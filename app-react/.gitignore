@@ -1,0 +1,19 @@
+# dependências
+node_modules/
+
+# build
+dist/
+dist-ssr/
+
+# logs
+*.log
+npm-debug.log*
+
+# editor
+.vscode/
+.idea/
+.DS_Store
+
+# variáveis de ambiente (se você mover as credenciais pra cá)
+.env
+.env.local

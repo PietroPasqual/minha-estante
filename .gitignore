@@ -1,0 +1,22 @@
+# dependências (do app-react)
+node_modules/
+**/node_modules/
+
+# build
+dist/
+**/dist/
+
+# logs
+*.log
+npm-debug.log*
+
+# editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# variáveis de ambiente
+.env
+.env.local
+**/.env

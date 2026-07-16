@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#F4EDDF" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="Minha Estante" />
+<title>Minha Estante</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>📚</text></svg>" />
+<link rel="manifest" href="data:application/json,{%22name%22:%20%22Minha%20Estante%22,%20%22short_name%22:%20%22Estante%22,%20%22description%22:%20%22Sua%20estante%20de%20mang\u00e1s,%20manhwas,%20s\u00e9ries,%20animes,%20doramas,%20filmes%20e%20livros.%22,%20%22start_url%22:%20%22./%22,%20%22display%22:%20%22standalone%22,%20%22orientation%22:%20%22portrait%22,%20%22background_color%22:%20%22%23181410%22,%20%22theme_color%22:%20%22%23181410%22,%20%22icons%22:%20[{%22src%22:%20%22data:image/svg+xml,<svg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'><rect%20width='100'%20height='100'%20fill='%23181410'/><text%20y='78'%20x='50'%20font-size='70'%20text-anchor='middle'>\ud83d\udcda</text></svg>%22,%20%22sizes%22:%20%22any%22,%20%22type%22:%20%22image/svg+xml%22}]}" />
+<link rel="stylesheet" href="style.css" />
+<script>
+  // aplica o tema escolhido manualmente (se houver) antes de pintar a página, evitando "flash" de tema errado
+  (function () {
+    try {
+      var salvo = localStorage.getItem('me-theme');
+      if (salvo === 'light' || salvo === 'dark') {
+        document.documentElement.setAttribute('data-theme', salvo);
+      }
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+
+<!-- ============ TELA DE CONFIGURAÇÃO ============ -->
+<div id="setup-view" class="hidden">
+  <div class="setup-card">
+    <h2 class="display">Falta configurar o Supabase</h2>
+    <ol>
+      <li>Crie um projeto grátis em <strong>supabase.com</strong></li>
+      <li>No painel, rode <code>setup.sql</code> no <strong>SQL Editor</strong> (projeto novo) ou <code>upgrade.sql</code> (se já tinha a versão anterior)</li>
+      <li>Em <strong>Authentication → Sign In / Providers → Email</strong>, desative "Confirm email"</li>
+      <li>Em <strong>Settings → API</strong>, copie a <strong>Project URL</strong> e a chave <strong>anon public</strong></li>
+      <li>Cole as duas no topo do <code>&lt;script&gt;</code> deste arquivo</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============ TELA DE LOGIN / CADASTRO ============ -->
+<div id="auth-view" class="hidden">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <h1 class="display">Minha Estante<span class="bar"></span></h1>
+    </div>
+  </header>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2 class="display" id="auth-title">Entrar</h2>
+      <p class="sub" id="auth-sub">Sua estante te acompanha em qualquer dispositivo.</p>
+      <form id="auth-form">
+        <div class="field hidden" id="auth-name-field">
+          <label for="auth-name">Nome de usuário</label>
+          <input id="auth-name" type="text" autocomplete="nickname" maxlength="30" placeholder="Como quer ser chamado?" />
+        </div>
+        <div class="field hidden" id="auth-nick-field">
+          <label for="auth-nick">Seu @nick <span class="label-hint">(único, para amigos te acharem)</span></label>
+          <div class="name-row">
+            <span class="nick-prefix">@</span>
+            <input id="auth-nick" type="text" maxlength="20" placeholder="pietro_leitor" autocomplete="off" autocapitalize="none" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" type="email" autocomplete="email" required placeholder="voce@email.com" />
+        </div>
+        <div class="field">
+          <label for="auth-pass">Senha</label>
+          <input id="auth-pass" type="password" autocomplete="current-password" required minlength="6" placeholder="mínimo 6 caracteres" />
+        </div>
+        <div id="auth-msg" class="auth-msg"></div>
+        <div class="auth-actions">
+          <button type="submit" class="btn-primary" id="btn-auth-submit">Entrar</button>
+        </div>
+      </form>
+      <p class="auth-switch">
+        <span id="auth-switch-text">Não tem conta?</span>
+        <button type="button" class="link-btn" id="auth-toggle">Criar conta</button>
+      </p>
+      <p class="auth-switch" id="auth-esqueci-row">
+        <button type="button" class="link-btn" id="btn-esqueci" style="color:var(--muted);">Esqueci minha senha</button>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app-view" class="hidden">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <h1 class="display">Minha Estante<span class="bar"></span></h1>
+      <div class="user-row">
+        <span class="user-badge">
+          <span class="user-badge-label" id="user-badge-label">Leitor</span>
+          <span id="user-name" class="display"></span>
+        </span>
+        <span class="spacer"></span>
+        <span class="user-actions">
+          <a class="logout-btn hidden" id="btn-make-own" href="#">Criar a minha</a>
+          <button class="logout-btn" id="btn-guia">❔ Guia</button>
+        <button class="logout-btn owner-only desktop-only" id="btn-profile">⚙ Perfil</button>
+          <button class="logout-btn owner-only desktop-only" id="btn-logout">Sair</button>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="toolbar">
+      <input class="search" id="search" type="search" placeholder="Buscar nome, #tag ou pasta…" aria-label="Buscar obra pelo nome" autocomplete="off" />
+      <button class="add-btn owner-only" id="btn-add">+ Nova obra</button>
+    </div>
+
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="tabs-social-row" id="tabs-social" role="tablist" aria-label="Recursos sociais"></div>
+
+    <div class="subbar">
+      <span id="stats" class="mono"></span>
+      <span class="spacer"></span>
+      <button id="btn-view" class="stats-btn owner-only" title="Alternar entre lista e grade">▦<span class="btn-txt"> Grade</span></button>
+      <button id="btn-roll" class="stats-btn" title="Sortear o que ler">🎲<span class="btn-txt"> Sortear</span></button>
+      <button id="btn-stats" class="stats-btn owner-only" title="Estatísticas de leitura">📊<span class="btn-txt"> Stats</span></button>
+      <select id="filtro-tipo" class="sort-select owner-only" title="Filtrar por tipo de mídia">
+        <option value="">Todos os tipos</option>
+        <option value="manga">📚 Mangá/Manhwa</option>
+        <option value="serie">📺 Série/TV</option>
+        <option value="dorama">🎭 Dorama</option>
+        <option value="anime">🌸 Anime</option>
+        <option value="filme">🎬 Filme</option>
+        <option value="livro">📖 Livro</option>
+      </select>
+      <label for="sort">Ordenar:</label>
+      <select id="sort" class="sort-select">
+        <option value="recent">Recentes</option>
+        <option value="behind">Atrasados</option>
+        <option value="az">A–Z</option>
+        <option value="chapter">Capítulo</option>
+        <option value="rating">Nota</option>
+      </select>
+    </div>
+
+    <div class="tipbar owner-only hidden" id="tipbar">
+      <span>💡</span><span id="tip-text"></span><span class="spacer"></span>
+      <button id="tip-close" aria-label="Não mostrar mais dicas" title="Não mostrar mais">✕</button>
+    </div>
+    <div class="tagbar hidden" id="tagbar"></div>
+    <div id="list"></div>
+  </main>
+  <button class="fab owner-only" id="btn-fab" aria-label="Adicionar nova obra" title="Nova obra">+</button>
+
+  <nav class="bottom-nav owner-only" id="bottom-nav" aria-label="Navegação principal">
+    <button class="bnav-item" data-nav="lib" aria-label="Estante">
+      <span class="bnav-ico">📚</span><span class="bnav-txt">Estante</span>
+    </button>
+    <button class="bnav-item" data-nav="social" aria-label="Social">
+      <span class="bnav-ico">👥</span><span class="bnav-txt">Social</span>
+      <span class="bnav-dot" id="bnav-social-dot"></span>
+    </button>
+    <button class="bnav-item" data-nav="perfil" aria-label="Perfil">
+      <span class="bnav-ico">⚙️</span><span class="bnav-txt">Perfil</span>
+    </button>
+  </nav>
+  <button class="to-top" id="btn-to-top" aria-label="Voltar ao topo" title="Voltar ao topo">↑</button>
+</div>
+
+<!-- ============ MODAL DE OBRA ============ -->
+<div class="overlay hidden" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 class="display" id="modal-title">Nova obra</h2>
+    <div class="field">
+      <label>Tipo de mídia</label>
+      <div class="chips tipos" id="f-tipo"></div>
+    </div>
+    <div class="field">
+      <label for="f-name">Nome *</label>
+      <input id="f-name" type="text" placeholder="Ex.: Solo Leveling" enterkeyhint="next" />
+      <div class="field-error hidden" id="err-f-name"></div>
+    </div>
+    <div class="field">
+      <label for="f-link">Link do site</label>
+      <input id="f-link" type="url" inputmode="url" placeholder="Ex.: onde você acompanha" enterkeyhint="next" />
+      <div class="field-error hidden" id="err-f-link"></div>
+    </div>
+    <div class="field-row" id="chap-row">
+      <div class="field" id="temporada-field" style="display:none;flex:0 0 100px;">
+        <label for="f-temporada">Temporada</label>
+        <input id="f-temporada" type="text" inputmode="numeric" placeholder="Ex.: 1" enterkeyhint="next" />
+      </div>
+      <div class="field" style="flex:1;">
+        <label for="f-chap" id="lbl-chap">Capítulo atual</label>
+        <input id="f-chap" type="text" inputmode="decimal" placeholder="Ex.: 142" enterkeyhint="next" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Status</label>
+      <div class="chips" id="f-status"></div>
+    </div>
+    <div class="field">
+      <label>Destaque</label>
+      <div class="chips">
+        <button type="button" class="chip c-fav" id="f-fav">☆ Favoritar</button>
+      </div>
+    </div>
+
+    <button type="button" class="btn-more" id="btn-form-more">▾ Mais detalhes (capa, nota, tags, pasta…)</button>
+
+    <div id="form-avancado" class="hidden">
+      <div class="field">
+        <label for="f-cover">Capa</label>
+        <div class="capa-row">
+          <div class="capa-preview" id="capa-preview" aria-hidden="true"></div>
+          <div class="capa-controles">
+            <input id="f-cover" type="url" inputmode="url" placeholder="Cole uma URL de imagem…" enterkeyhint="done" />
+            <div class="capa-ou">ou</div>
+            <button type="button" class="btn-fetch" id="btn-capa-arquivo">📁 Escolher do dispositivo</button>
+            <button type="button" class="btn-capa-limpar" id="btn-capa-limpar" style="display:none;">✕ Remover capa</button>
+          </div>
+        </div>
+        <input type="file" id="f-cover-file" accept="image/*" style="display:none;" />
+        <div class="fetch-hint" id="capa-hint">Cole um link ou escolha uma imagem do seu aparelho.</div>
+        <div class="field-error hidden" id="err-f-cover"></div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="f-first">Cap. inicial</label>
+          <input id="f-first" type="text" inputmode="decimal" placeholder="Ex.: 1" enterkeyhint="next" />
+        </div>
+        <div class="field">
+          <label for="f-last">Cap. final</label>
+          <input id="f-last" type="text" inputmode="decimal" placeholder="Ex.: 210" enterkeyhint="done" />
+        </div>
+      </div>
+      <div class="field-error hidden" id="err-f-chapters"></div>
+      <div style="display:flex;align-items:center;gap:4px;margin:-4px 0 14px;">
+        <button type="button" class="btn-more" id="btn-buscar-caps" style="margin:0;flex:1;">🔎 Buscar quantos capítulos a obra já tem</button>
+        <i class="info-ico" data-tip="tip-buscar" role="button" tabindex="0" aria-label="Ajuda">i</i>
+      </div>
+      <div class="info-tip" id="tip-buscar">Funciona melhor com o nome em inglês. Preencher capítulo inicial e final ativa a barra de progresso e o "Faltam X".</div>
+      <div class="field">
+        <label>Situação da obra <span class="label-hint">(pelo autor/scan)</span><i class="info-ico" data-tip="tip-pub" role="button" tabindex="0" aria-label="Ajuda">i</i></label>
+        <div class="chips" id="f-pub">
+          <button type="button" class="chip" data-pub="lancamento">📢 Em lançamento</button>
+          <button type="button" class="chip" data-pub="finalizada">🏁 Finalizada</button>
+          <button type="button" class="chip" data-pub="pausada">⏸ Pausada</button>
+        </div>
+        <div class="info-tip" id="tip-pub">Em lançamento estende o final ao passar dele; Finalizada move para "Finalizados" ao concluir.</div>
+      </div>
+      <div class="field">
+        <label>Nota <span class="label-hint">(toque de novo para limpar)</span></label>
+        <div class="rating-chips" id="f-rating"></div>
+      </div>
+      <div class="field">
+        <label for="f-tags">Tags <span class="label-hint">(separadas por vírgula)</span></label>
+        <input id="f-tags" type="text" placeholder="Ex.: ação, murim, sistema" enterkeyhint="next" />
+      </div>
+      <div class="field">
+        <label for="f-serie">Pasta / Coleção <span class="label-hint">(agrupa obras da mesma série)</span></label>
+        <input id="f-serie" type="text" maxlength="60" list="series-list" placeholder="Ex.: Tower of God" enterkeyhint="next" />
+        <datalist id="series-list"></datalist>
+      </div>
+      <div class="field">
+        <label for="f-notes">Anotações</label>
+        <textarea id="f-notes" maxlength="600" placeholder="Sua mini-resenha, onde parou na história, etc." enterkeyhint="done"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="btn-cancel">Cancelar</button>
+      <button type="button" class="btn-primary" id="btn-save">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL DE NOVA SENHA (recuperação) ============ -->
+<div class="overlay hidden" id="recovery-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Definir nova senha">
+    <h2 class="display">🔑 Nova senha</h2>
+    <p class="sub" style="font-size:13px;color:var(--muted);margin:0 0 14px;">Você chegou pelo link de recuperação — defina a nova senha abaixo.</p>
+    <div class="field">
+      <label for="r-pass">Nova senha</label>
+      <input id="r-pass" type="password" autocomplete="new-password" minlength="6" placeholder="mínimo 6 caracteres" />
+    </div>
+    <div class="field">
+      <label for="r-pass2">Confirmar nova senha</label>
+      <input id="r-pass2" type="password" autocomplete="new-password" placeholder="repita a senha" />
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="btn-recovery-save">Salvar nova senha</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL DE PERFIL ============ -->
+<div class="overlay hidden" id="profile-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Perfil do usuário">
+    <h2 class="display">Perfil</h2>
+    <div class="field">
+      <label for="p-name">Nome de usuário</label>
+      <input id="p-name" type="text" maxlength="30" placeholder="Como quer ser chamado?" />
+    </div>
+    <div class="field">
+      <label for="p-nick">Seu @nick <span class="label-hint">(como amigos te encontram)</span></label>
+      <div class="name-row">
+        <span class="nick-prefix">@</span>
+        <input id="p-nick" type="text" maxlength="20" placeholder="seu_nick" autocomplete="off" autocapitalize="none" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Email da conta</label>
+      <input id="p-email" type="email" disabled />
+    </div>
+    <hr class="divider" />
+    <div class="field">
+      <label for="p-atual">Senha atual <span class="label-hint">(obrigatória para trocar a senha)</span></label>
+      <input id="p-atual" type="password" autocomplete="current-password" placeholder="sua senha de hoje" />
+    </div>
+    <div class="field">
+      <label for="p-pass">Nova senha <span class="label-hint">(deixe em branco para não alterar)</span></label>
+      <input id="p-pass" type="password" autocomplete="new-password" minlength="6" placeholder="mínimo 6 caracteres" />
+    </div>
+    <div class="field">
+      <label for="p-pass2">Confirmar nova senha</label>
+      <input id="p-pass2" type="password" autocomplete="new-password" placeholder="repita a nova senha" />
+    </div>
+    <hr class="divider" />
+    <div class="field">
+      <label>Aparência</label>
+      <div class="chips">
+        <button type="button" class="chip" id="p-theme-toggle">🌙 Modo escuro</button>
+      </div>
+    </div>
+    <hr class="divider" />
+    <div class="field">
+      <label>Estante pública <span class="label-hint">(link somente-leitura para compartilhar)</span></label>
+      <div class="chips">
+        <button type="button" class="chip" id="p-share-toggle">Carregando…</button>
+      </div>
+      <div class="share-row hidden" id="share-row">
+        <input class="share-input mono" id="share-link" readonly />
+        <button type="button" class="btn-ghost" id="btn-copy-share" style="padding:8px 12px;font-size:12px;">Copiar</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="btn-profile-cancel">Cancelar</button>
+      <button type="button" class="btn-primary" id="btn-profile-save">Salvar</button>
+    </div>
+    <button type="button" class="btn-sair-perfil mobile-only" id="btn-logout-perfil">🚪 Sair da conta</button>
+  </div>
+</div>
+
+<!-- ============ MODAL DE CONEXÕES ============ -->
+<div class="overlay hidden" id="conexoes-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Conexões">
+    <h2 class="display">👥 Amigos</h2>
+    <div class="views-box mono" id="views-box">👁 — visualizações na sua estante</div>
+    <div class="field" style="margin-top:14px;">
+      <label for="con-nick">Adicionar por nick</label>
+      <div class="name-row">
+        <span class="nick-prefix">@</span>
+        <input id="con-nick" type="text" maxlength="20" placeholder="nick_do_amigo" autocomplete="off" autocapitalize="none" />
+        <button type="button" class="btn-fetch" id="btn-convidar">Adicionar</button>
+      </div>
+      <div class="fetch-hint">Peça o @nick do seu amigo — bem mais fácil que email!</div>
+    </div>
+    <div id="conexoes-body"><div class="loading mono">carregando…</div></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="btn-conexoes-close">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL DO CHAT ============ -->
+<div class="overlay hidden" id="chat-overlay">
+  <div class="modal chat-modal" role="dialog" aria-modal="true" aria-label="Chat">
+    <div class="chat-head">
+      <h2 class="display" id="chat-nome">💬</h2>
+      <button type="button" class="logout-btn" id="btn-chat-close">✕</button>
+    </div>
+    <div class="chat-msgs" id="chat-msgs"></div>
+    <div class="name-row" style="margin-top:10px;">
+      <input id="chat-input" type="text" maxlength="500" placeholder="Escreva uma mensagem…" autocomplete="off" />
+      <button type="button" class="btn-fetch btn-enviar" id="btn-chat-send" style="background:var(--red);border-color:var(--ink);color:#fff;" aria-label="Enviar">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL CRIAR GRUPO ============ -->
+<div class="overlay hidden" id="grupo-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Novo grupo">
+    <h2 class="display">🫂 Novo grupo</h2>
+    <div class="field">
+      <label for="g-emoji">Emoji</label>
+      <input id="g-emoji" type="text" maxlength="2" value="📚" style="width:70px;text-align:center;font-size:24px;" />
+    </div>
+    <div class="field">
+      <label for="g-nome">Nome do grupo</label>
+      <input id="g-nome" type="text" maxlength="60" placeholder="Ex.: Clube do Murim" />
+    </div>
+    <div class="field">
+      <label>Convidar amigos <span class="label-hint">(marque quem entra já)</span></label>
+      <div id="g-amigos" class="chips" style="flex-direction:column;align-items:stretch;gap:6px;"></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="btn-grupo-cancel">Cancelar</button>
+      <button type="button" class="btn-primary" id="btn-grupo-save">Criar grupo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL CHAT DE GRUPO ============ -->
+<div class="overlay hidden" id="gchat-overlay">
+  <div class="modal chat-modal" role="dialog" aria-modal="true" aria-label="Chat do grupo">
+    <div class="chat-head">
+      <h2 class="display" id="gchat-nome">🫂</h2>
+      <button type="button" class="logout-btn" id="btn-gchat-close">✕</button>
+    </div>
+    <div class="chat-msgs" id="gchat-msgs"></div>
+    <div class="name-row" style="margin-top:10px;">
+      <input id="gchat-input" type="text" maxlength="500" placeholder="Mensagem para o grupo…" autocomplete="off" />
+      <button type="button" class="btn-fetch btn-enviar" id="btn-gchat-send" style="background:var(--social);border-color:var(--ink);color:#fff;" aria-label="Enviar">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL DO GUIA ============ -->
+<div class="overlay hidden" id="guia-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Guia de funções">
+    <h2 class="display">❔ Guia da Estante</h2>
+    <div class="achv-grid guia-grid">
+      <div class="achv"><span class="emo">🔎</span><span><span class="nm">Buscar capítulos</span><br><span class="ds">No formulário, acha quantos capítulos a obra já tem (MangaDex)</span></span></div>
+      <div class="achv"><span class="emo">🔗</span><span><span class="nm">Compartilhadas</span><br><span class="ds">Na estante do amigo, ➕ adiciona a obra à sua com a marca dele</span></span></div>
+      <div class="achv"><span class="emo">🫂</span><span><span class="nm">Grupos</span><br><span class="ds">Crie grupos, convide amigos e converse com todos de uma vez</span></span></div>
+      <div class="achv"><span class="emo">🎬</span><span><span class="nm">Tipos de mídia</span><br><span class="ds">Mangá, série, dorama, anime, filme ou livro — filtre pela barra</span></span></div>
+      <div class="achv"><span class="emo">🔖</span><span><span class="nm">@nick</span><br><span class="ds">Adicione amigos pelo @nick deles — mais fácil que email</span></span></div>
+      <div class="achv"><span class="emo">🛤</span><span><span class="nm">Trilha</span><br><span class="ds">Aba que mostra em que capítulo cada conexão está na mesma obra</span></span></div>
+      <div class="achv"><span class="emo">📁</span><span><span class="nm">Pastas</span><br><span class="ds">Mesma coleção em 2+ obras vira pilha; toque e abre em A–Z</span></span></div>
+      <div class="achv"><span class="emo">🔢</span><span><span class="nm">Capítulo rápido</span><br><span class="ds">Toque no número e digite direto; −/+ ajusta de 1 em 1</span></span></div>
+      <div class="achv"><span class="emo">📉</span><span><span class="nm">Faltam X</span><br><span class="ds">Preencha o Cap. final: barra de progresso + atraso no card</span></span></div>
+      <div class="achv"><span class="emo">🎲</span><span><span class="nm">Sortear</span><br><span class="ds">Escolhe sua próxima leitura da fila "Começar"</span></span></div>
+      <div class="achv"><span class="emo">🏆</span><span><span class="nm">Conquistas</span><br><span class="ds">12 medalhas desbloqueáveis dentro do 📊 Stats</span></span></div>
+      <div class="achv"><span class="emo">📊</span><span><span class="nm">Stats</span><br><span class="ds">Totais + gráfico de capítulos lidos por semana</span></span></div>
+      <div class="achv"><span class="emo">🏷️</span><span><span class="nm">Tags</span><br><span class="ds">Viram filtros clicáveis na barra e nos cards</span></span></div>
+      <div class="achv"><span class="emo">⭐</span><span><span class="nm">Favoritos</span><br><span class="ds">A estrela destaca; aba própria mantendo o status</span></span></div>
+      <div class="achv"><span class="emo">🔗</span><span><span class="nm">Estante pública</span><br><span class="ds">No Perfil: link somente-leitura pra compartilhar</span></span></div>
+      <div class="achv"><span class="emo">🧩</span><span><span class="nm">Extensão</span><br><span class="ds">Salva o capítulo direto do site de leitura (Chrome no PC)</span></span></div>
+      <div class="achv"><span class="emo">👥</span><span><span class="nm">Conexões</span><br><span class="ds">Convide amigos: veja estantes, curta ❤ e converse no chat</span></span></div>
+      <div class="achv"><span class="emo">▦</span><span><span class="nm">Grade</span><br><span class="ds">Alterne entre lista e prateleira de capas no botão ▦</span></span></div>
+      <div class="achv"><span class="emo">↕️</span><span><span class="nm">Ordenações</span><br><span class="ds">Recentes, A–Z, Capítulo, Nota e Atrasados</span></span></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="btn-guia-close">Entendi!</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL DA ROLETA ============ -->
+<div class="overlay hidden" id="roll-overlay">
+  <div class="modal roll-modal" role="dialog" aria-modal="true" aria-label="Sorteio de leitura">
+    <h2 class="display">🎲 O destino escolheu:</h2>
+    <div id="roll-body"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="btn-roll-close">Fechar</button>
+      <button type="button" class="btn-primary" id="btn-roll-again">Sortear de novo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL DE ESTATÍSTICAS ============ -->
+<div class="overlay hidden" id="stats-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Estatísticas de leitura">
+    <h2 class="display">📊 Estatísticas</h2>
+    <div id="stats-body"><div class="loading mono">carregando…</div></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="btn-stats-close">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>
