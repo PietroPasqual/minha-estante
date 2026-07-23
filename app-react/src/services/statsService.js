@@ -1,0 +1,43 @@
+import { sb } from "../lib/supabase";
+
+// ---------- Camada de serviço: Estatísticas ----------
+
+const SEMANA_MS = 7 * 864e5;
+
+// Segunda-feira da semana de uma data.
+export function inicioSemana(d) {
+  const x = new Date(d);
+  const dia = (x.getDay() + 6) % 7;
+  x.setDate(x.getDate() - dia);
+  x.setHours(0, 0, 0, 0);
+  return x;
+}
+
+// Capítulos lidos nas últimas 8 semanas (a última é a atual).
+export async function leiturasPorSemana() {
+  const atual = inicioSemana(new Date()).getTime();
+  const inicios = Array.from({ length: 8 }, (_, i) => atual - (7 - i) * SEMANA_MS);
+  const valores = new Array(8).fill(0);
+
+  const { data, error } = await sb
+    .from("leituras")
+    .select("delta,created_at")
+    .gte("created_at", new Date(inicios[0]).toISOString());
+
+  if (!error && data) {
+    data.forEach((l) => {
+      const i = Math.floor((inicioSemana(new Date(l.created_at)).getTime() - inicios[0]) / SEMANA_MS);
+      if (i >= 0 && i < 8) valores[i] += Number(l.delta);
+    });
+  }
+
+  return {
+    inicios,
+    valores: valores.map((v) => Math.max(0, Math.round(v * 10) / 10)),
+  };
+}
+
+// Registra a leitura (usado para o gráfico).
+export function registrarLeituraNoBanco(obraId, delta) {
+  return sb.from("leituras").insert({ obra_id: obraId, delta });
+}

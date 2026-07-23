@@ -1,0 +1,52 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { CONQUISTAS, calcularStats, contarDesbloqueadas } from "./conquistas";
+
+const obra = (o = {}) => ({
+  name: "X", chapter: 1, status: "lendo", favorite: false, tags: [],
+  cover_url: null, link: "", rating: null, notes: null, tipo: "manga",
+  serie: null, temporada: null, compartilhada_de: null,
+  created_at: new Date().toISOString(), ...o,
+});
+
+describe("conquistas", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("tem 44 conquistas, sem emoji repetido", () => {
+    expect(CONQUISTAS).toHaveLength(44);
+    const emos = CONQUISTAS.map((c) => c.emo);
+    expect(new Set(emos).size).toBe(emos.length);
+  });
+
+  it("estante vazia não desbloqueia nada", () => {
+    expect(contarDesbloqueadas(calcularStats([]))).toBe(0);
+  });
+
+  it("primeira obra desbloqueia 'Primeira página'", () => {
+    const s = calcularStats([obra()]);
+    expect(CONQUISTAS.find((c) => c.nome === "Primeira página").test(s)).toBe(true);
+  });
+
+  it("conta tipos de mídia distintos", () => {
+    const s = calcularStats([obra({ tipo: "manga" }), obra({ tipo: "anime" }), obra({ tipo: "filme" })]);
+    expect(s.tiposUsados).toBe(3);
+    expect(CONQUISTAS.find((c) => c.nome === "Multimídia").test(s)).toBe(true);
+  });
+
+  it("'Escalada' exige capítulo 300", () => {
+    const alvo = CONQUISTAS.find((c) => c.nome === "Escalada");
+    expect(alvo.test(calcularStats([obra({ chapter: 299 })]))).toBe(false);
+    expect(alvo.test(calcularStats([obra({ chapter: 300 })]))).toBe(true);
+  });
+
+  it("conquistas de ação leem os marcadores locais", () => {
+    expect(calcularStats([]).fezBackup).toBe(false);
+    localStorage.setItem("achv:backup", "1");
+    expect(calcularStats([]).fezBackup).toBe(true);
+  });
+
+  it("conta amigos e grupos vindos de fora", () => {
+    const s = calcularStats([], { amigos: 5, grupos: 3 });
+    expect(CONQUISTAS.find((c) => c.nome === "Rede formada").test(s)).toBe(true);
+    expect(CONQUISTAS.find((c) => c.nome === "Comunidade").test(s)).toBe(true);
+  });
+});

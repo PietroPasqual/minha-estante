@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fmtChap, tipoDe, statusLabel, tempoRel, TIPOS } from "./helpers";
+import { fmtChap, tipoDe, statusLabel, tempoRel, limparNick, TIPOS } from "./helpers";
 
 // ---------- Testes dos helpers ----------
 // Funções puras (mesma entrada = mesma saída) são as mais fáceis de testar.
@@ -49,5 +49,18 @@ describe("tempoRel", () => {
   it("formata horas", () => {
     const duasHorasAtras = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
     expect(tempoRel(duasHorasAtras)).toBe("há 2h");
+  });
+});
+
+describe("limparNick", () => {
+  it("tira acentos, espaços e maiúsculas", () => {
+    expect(limparNick("Pietro Pasqual")).toBe("pietropasqual");
+    expect(limparNick("João_Leitor")).toBe("joao_leitor");
+  });
+  it("descarta símbolos", () => {
+    expect(limparNick("@pietro!#")).toBe("pietro");
+  });
+  it("limita a 20 caracteres", () => {
+    expect(limparNick("a".repeat(30))).toHaveLength(20);
   });
 });

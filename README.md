@@ -27,9 +27,11 @@ app-atual/
 Não precisa de build nem instalação — é HTML/CSS/JS puro.
 
 ### `app-react/` — versão nova, em migração 🚧
-Reescrita em **React + Vite + Zustand**, com arquitetura modular (componentes,
-estado organizado, etc.). Ainda **em construção** — só a estante básica foi migrada;
-social, chat e perfil estão como placeholders.
+Reescrita em **React + Vite + Zustand**, com arquitetura modular, camada de
+serviços e testes (Vitest). Já dá para **entrar, cadastrar, ver a estante nas 3
+visualizações, criar/editar/excluir obras (com Desfazer)** — com o mesmo visual
+do app atual. Faltam social, chat, perfil, stats e a fila offline.
+Veja a tabela de status em `app-react/README.md`.
 
 **Como rodar:**
 ```bash

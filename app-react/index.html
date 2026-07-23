@@ -4,16 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#181410" />
+  <meta name="description" content="Sua estante pessoal de mangás, manhwas, séries, animes, doramas, filmes e livros." />
+  <meta property="og:title" content="Minha Estante 📚" />
+  <meta property="og:description" content="Acompanhe seus mangás, séries, animes e livros num lugar só." />
+  <meta property="og:type" content="website" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Minha Estante" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>📚</text></svg>" />
   <title>Minha Estante</title>
+  <script>
+    // aplica o tema salvo antes da página pintar, evitando "flash" de tema errado
+    (function () {
+      try {
+        var t = localStorage.getItem("me-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
-  <!-- O React monta tudo aqui dentro. É o único elemento no HTML. -->
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
+  <script>
+    // service worker (arquivo físico em public/sw.js)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
 </body>
 </html>

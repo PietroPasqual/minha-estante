@@ -1,34 +1,50 @@
 import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: Perfil ----------
-// Isola as operações de perfil e a busca de amigos por @nick.
 
-// busca o perfil de um usuário
 export async function buscarPerfil(userId) {
-  const { data } = await sb
-    .from("perfis")
-    .select("*")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const { data } = await sb.from("perfis").select("*").eq("user_id", userId).maybeSingle();
   return data;
 }
 
-// salva o perfil MESCLANDO com o existente.
-// (importante: ler antes de gravar evita apagar campos — bug conhecido do app antigo)
+// Grava MESCLANDO com o perfil existente.
+// (ler antes de gravar evita apagar share_id/username — bug real do app antigo)
 export async function salvarPerfil(userId, campos) {
   const atual = (await buscarPerfil(userId)) || {};
   const { data, error } = await sb
     .from("perfis")
-    .upsert({ ...atual, user_id: userId, ...campos })
+    .upsert({ ...atual, user_id: userId, ...campos }, { onConflict: "user_id" })
     .select()
-    .single();
+    .maybeSingle();
   if (error) throw error;
   return data;
 }
 
-// procura um usuário pelo @nick (para adicionar amigo)
-export async function buscarPorNick(nick) {
-  const { data, error } = await sb.rpc("buscar_por_nick", { p_nick: nick });
+// O @nick ainda está livre?
+export async function nickDisponivel(nick) {
+  const { data, error } = await sb.rpc("nick_disponivel", { nick });
   if (error) throw error;
-  return data;
+  return data !== false;
+}
+
+// Liga/desliga a estante pública preservando o resto do perfil.
+export async function alternarEstantePublica(userId) {
+  const atual = (await buscarPerfil(userId)) || {};
+  return salvarPerfil(userId, { share_enabled: !atual.share_enabled });
+}
+
+// Nome exibido e/ou nova senha (dados da conta, não do perfil).
+export async function atualizarConta({ displayName, novaSenha }) {
+  const payload = {};
+  if (displayName) payload.data = { display_name: displayName };
+  if (novaSenha) payload.password = novaSenha;
+  const { data, error } = await sb.auth.updateUser(payload);
+  if (error) throw error;
+  return data.user;
+}
+
+// Confere a senha atual antes de permitir a troca.
+export async function conferirSenha(email, senha) {
+  const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+  return !error;
 }

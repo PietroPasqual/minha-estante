@@ -1,0 +1,126 @@
+import { sb } from "../lib/supabase";
+
+// ---------- Camada de serviço: busca de capítulos ----------
+// Descobre quantos capítulos a obra já tem, a situação da publicação
+// e a capa oficial. Tenta MangaDex primeiro (mais atualizado para
+// manhwa/scan) e cai para o AniList.
+
+const MANGADEX_BASE = "https://api.mangadex.org";
+
+// A API do MangaDex não libera acesso direto do navegador (CORS),
+// então passamos por uma Edge Function do Supabase ou por proxies públicos.
+const PROXIES = [
+  (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u),
+  (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+  (u) => "https://corsproxy.org/?url=" + encodeURIComponent(u),
+];
+
+const fetchComTimeout = (url, ms = 8000, opcoes = {}) => {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { ...opcoes, signal: ctrl.signal }).finally(() => clearTimeout(t));
+};
+
+async function proxyFetch(url) {
+  let ultimoErro;
+  for (const montar of PROXIES) {
+    try {
+      const r = await fetchComTimeout(montar(url));
+      if (!r.ok) { ultimoErro = new Error("HTTP " + r.status); continue; }
+      const txt = await r.text();
+      try { return JSON.parse(txt); } catch (e) { ultimoErro = new Error("resposta inválida"); }
+    } catch (e) { ultimoErro = e; }
+  }
+  throw ultimoErro || new Error("todos os proxies falharam");
+}
+
+async function mangadexFetch(path) {
+  try {
+    const { data, error } = await sb.functions.invoke("buscar-mangadex", { body: { path } });
+    if (!error && data) return data;
+  } catch (e) { /* Edge Function indisponível: cai para o proxy */ }
+  return proxyFetch(MANGADEX_BASE + path);
+}
+
+const TEXTO_ESTADO = { finalizada: "finalizada", lancamento: "em lançamento", pausada: "em hiato" };
+
+export async function buscarViaMangaDex(nome) {
+  const path = "/manga?limit=5&order[relevance]=desc"
+    + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic"
+    + "&includes[]=cover_art"
+    + "&title=" + encodeURIComponent(nome);
+
+  const bj = await mangadexFetch(path);
+  const lista = (bj && bj.data) || [];
+  if (!lista.length) return null;
+
+  const manga = lista.find((m) => m.attributes && m.attributes.lastChapter) || lista[0];
+  const titulo = manga.attributes.title.en || Object.values(manga.attributes.title)[0] || nome;
+  let total = manga.attributes.lastChapter ? parseFloat(manga.attributes.lastChapter) : 0;
+  if (isNaN(total)) total = 0;
+
+  // Obra em lançamento não tem "lastChapter": pegamos o maior já publicado.
+  let aprox = false;
+  if (!total) {
+    try {
+      const feed = `/manga/${manga.id}/feed?limit=1&order[chapter]=desc`
+        + "&translatedLanguage[]=pt-br&translatedLanguage[]=en"
+        + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica";
+      const fj = await mangadexFetch(feed);
+      const c = fj && fj.data && fj.data[0];
+      if (c && c.attributes && c.attributes.chapter) {
+        total = parseFloat(c.attributes.chapter) || 0;
+        aprox = total > 0;
+      }
+    } catch (e) { /* sem feed, segue com 0 */ }
+  }
+
+  const estado = ({ completed: "finalizada", ongoing: "lancamento", hiatus: "pausada", cancelled: "pausada" })[manga.attributes.status] || "lancamento";
+
+  // Capa: o relationship cover_art traz o fileName; a URL segue o padrão do MangaDex.
+  let capa = null;
+  const cov = (manga.relationships || []).find((r) => r.type === "cover_art");
+  if (cov && cov.attributes && cov.attributes.fileName) {
+    capa = `https://uploads.mangadex.org/covers/${manga.id}/${cov.attributes.fileName}.512.jpg`;
+  }
+
+  return { titulo, total, aprox, pub: estado, estadoTxt: TEXTO_ESTADO[estado], capa };
+}
+
+export async function buscarViaAniList(nome) {
+  const res = await fetchComTimeout("https://graphql.anilist.co", 8000, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      query: `query ($q: String) { Media(search: $q, type: MANGA) { title { english romaji } chapters status coverImage { large } } }`,
+      variables: { q: nome },
+    }),
+  });
+  if (!res.ok) throw new Error("anilist");
+
+  const j = await res.json();
+  const m = j && j.data && j.data.Media;
+  if (!m) return null;
+
+  const estado = ({ FINISHED: "finalizada", RELEASING: "lancamento", HIATUS: "pausada", CANCELLED: "pausada" })[m.status] || "lancamento";
+  return {
+    titulo: m.title.english || m.title.romaji || nome,
+    total: m.chapters || 0,
+    aprox: false,
+    pub: estado,
+    estadoTxt: TEXTO_ESTADO[estado],
+    capa: (m.coverImage && m.coverImage.large) || null,
+  };
+}
+
+// Tenta os provedores em ordem e devolve o primeiro resultado útil.
+export async function buscarCapitulos(nome) {
+  for (const buscar of [buscarViaMangaDex, buscarViaAniList]) {
+    try {
+      const r = await buscar(nome);
+      if (r && r.total > 0) return r;
+      if (r) return r;      // achou a obra, mas sem contagem
+    } catch (e) { /* tenta o próximo */ }
+  }
+  return null;
+}

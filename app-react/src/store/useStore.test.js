@@ -1,50 +1,78 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-// Mock da camada de serviço: os testes do store não devem tocar o Supabase real.
+// A camada de serviço é substituída: os testes não tocam o Supabase real.
 vi.mock("../services/estanteService", () => ({
   listarObras: vi.fn(async () => []),
-  atualizarObra: vi.fn(async () => ({})),
-  criarObra: vi.fn(async () => ({})),
+  atualizarObra: vi.fn(async (id, campos) => campos),
+  criarObra: vi.fn(async (o) => ({ ...o, id: "novo" })),
   removerObra: vi.fn(async () => {}),
+}));
+
+// o gráfico de leituras também não deve tocar o banco nos testes
+vi.mock("../services/statsService", () => ({
+  registrarLeituraNoBanco: vi.fn(async () => ({})),
+  leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
+  inicioSemana: (d) => d,
 }));
 
 import { useStore } from "./useStore";
 
-// ---------- Testes do store (Zustand) ----------
-
 describe("useStore", () => {
   beforeEach(() => {
-    // reseta o estado antes de cada teste
     useStore.setState({
       obras: [
-        { id: "1", chapter: 5, favorite: false },
-        { id: "2", chapter: 10, favorite: true },
+        { id: "1", name: "A", chapter: 5, favorite: false, status: "lendo" },
+        { id: "2", name: "B", chapter: 10, favorite: true, status: "lendo" },
       ],
-      tab: "todos",
+      aba: "todos",
+      confirmarId: null,
+      toast: null,
     });
   });
 
-  it("atualizarCap incrementa o capítulo", async () => {
-    await useStore.getState().atualizarCap("1", +1);
-    const obra = useStore.getState().obras.find((o) => o.id === "1");
-    expect(obra.chapter).toBe(6);
+  it("mudarCap incrementa o capítulo", async () => {
+    await useStore.getState().mudarCap("1", +1);
+    expect(useStore.getState().obras.find((o) => o.id === "1").chapter).toBe(6);
   });
 
-  it("atualizarCap não deixa capítulo negativo", async () => {
-    useStore.setState({ obras: [{ id: "1", chapter: 0, favorite: false }] });
-    await useStore.getState().atualizarCap("1", -1);
-    const obra = useStore.getState().obras.find((o) => o.id === "1");
-    expect(obra.chapter).toBe(0);
+  it("mudarCap não deixa capítulo negativo", async () => {
+    useStore.setState({ obras: [{ id: "1", name: "A", chapter: 0, status: "lendo" }] });
+    await useStore.getState().mudarCap("1", -1);
+    expect(useStore.getState().obras[0].chapter).toBe(0);
   });
 
   it("toggleFavorito inverte o favorito", async () => {
     await useStore.getState().toggleFavorito("1");
-    const obra = useStore.getState().obras.find((o) => o.id === "1");
-    expect(obra.favorite).toBe(true);
+    expect(useStore.getState().obras.find((o) => o.id === "1").favorite).toBe(true);
   });
 
-  it("setTab muda a aba ativa", () => {
-    useStore.getState().setTab("favoritos");
-    expect(useStore.getState().tab).toBe("favoritos");
+  it("mudarStatus troca o status", async () => {
+    await useStore.getState().mudarStatus("1", "finalizado");
+    expect(useStore.getState().obras.find((o) => o.id === "1").status).toBe("finalizado");
+  });
+
+  it("setAba muda a aba ativa", () => {
+    useStore.getState().setAba("favoritos");
+    expect(useStore.getState().aba).toBe("favoritos");
+  });
+
+  it("primeiro clique em excluir só pede confirmação", () => {
+    useStore.getState().pedirExclusao("1");
+    expect(useStore.getState().confirmarId).toBe("1");
+    expect(useStore.getState().obras).toHaveLength(2);
+  });
+
+  it("segundo clique remove da tela e oferece Desfazer", () => {
+    useStore.getState().pedirExclusao("1");
+    useStore.getState().pedirExclusao("1");
+    expect(useStore.getState().obras).toHaveLength(1);
+    expect(useStore.getState().toast.desfazer).toBeTypeOf("function");
+  });
+
+  it("Desfazer devolve a obra à lista", () => {
+    useStore.getState().pedirExclusao("1");
+    useStore.getState().pedirExclusao("1");
+    useStore.getState().toast.desfazer();
+    expect(useStore.getState().obras.find((o) => o.id === "1")).toBeTruthy();
   });
 });

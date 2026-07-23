@@ -1,95 +1,132 @@
 import { useStore } from "../store/useStore";
-import { tipoDe, statusLabel, fmtChap, tempoRel } from "../lib/helpers";
+import { STATUS, fmtChap, tipoDe, statusLabel, tempoRel, hostOf, progressoDe } from "../lib/helpers";
+import { IconLapis, IconLixeira, IconeTipo } from "./Icons";
 
-// ---------- Componente Card ----------
-// Compare com o app antigo: lá isso era uma STRING gigante montada
-// dentro de render() com innerHTML, e cada botão precisava de listener
-// manual via delegação de eventos.
-//
-// Aqui é declarativo: descrevo COMO o card deve ser, e o onClick já
-// está "colado" no botão. O React atualiza só o que muda (ex.: o número
-// do capítulo) sem recriar o card inteiro. É por isso que os bugs de
-// "card quebrando" somem.
-
-export default function Card({ obra }) {
-  const { atualizarCap, toggleFavorito } = useStore();
+// ---------- Selos do card (tipo, nota, atraso, tags) ----------
+function Badges({ obra }) {
+  const setBusca = useStore((s) => s.setBusca);
   const t = tipoDe(obra);
+  const partes = [];
 
-  // barra de progresso (só aparece se tiver capítulo final)
-  const temMeta = obra.last_chapter && obra.last_chapter > 0;
-  const pct = temMeta
-    ? Math.min(100, Math.round((obra.chapter / obra.last_chapter) * 100))
-    : 0;
-  const faltam = temMeta ? obra.last_chapter - obra.chapter : null;
+  if (obra.tipo && obra.tipo !== "manga") {
+    partes.push(
+      <span className="badge tipo" key="tipo">
+        <IconeTipo tipo={obra.tipo} /> {t.label}
+        {obra.temporada ? ` · T${obra.temporada}` : ""}
+      </span>
+    );
+  }
+  if (obra.rating !== null && obra.rating !== undefined) {
+    partes.push(<span className="badge rating" key="nota">★ {fmtChap(obra.rating)}/10</span>);
+  }
+  if (obra.last_chapter !== null && obra.last_chapter !== undefined) {
+    const faltam = Number(obra.last_chapter) - Number(obra.chapter || 0);
+    partes.push(
+      faltam > 0
+        ? <span className="badge behind" key="falta">Faltam {fmtChap(faltam)}</span>
+        : <span className="badge uptodate" key="emdia">Em dia ✓</span>
+    );
+  }
+  (obra.tags || []).forEach((tag) => {
+    partes.push(
+      <button className="tagchip" key={"t" + tag} onClick={() => setBusca("#" + tag)}>
+        #{tag}
+      </button>
+    );
+  });
+  if (obra.pub_status === "pausada") {
+    partes.push(<span className="badge pausada" key="pausada">⏸ Pausada</span>);
+  }
+
+  if (!partes.length) return null;
+  return <div className="badges">{partes}</div>;
+}
+
+// ---------- Card da obra ----------
+// Antes isso era uma string gigante montada com innerHTML, e todo botão
+// dependia de delegação de evento. Aqui cada botão carrega sua própria
+// ação, e o React redesenha só o pedaço que mudou.
+export default function Card({ obra }) {
+  const { mudarCap, toggleFavorito, mudarStatus, abrirForm, pedirExclusao, confirmarId } = useStore();
+  const t = tipoDe(obra);
+  const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
+  const pct = progressoDe(obra);
 
   return (
-    <article className="card">
+    <article className={`card st-${obra.status}`} data-id={obra.id}>
       <div className="card-top">
-        <span className={`status-static ${obra.status}`}>
-          {statusLabel(obra, obra.status)}
+        <span className="status-wrap">
+          <select
+            className={`status-select ${obra.status}`}
+            value={obra.status}
+            onChange={(e) => mudarStatus(obra.id, e.target.value)}
+            aria-label={`Status de ${obra.name}`}
+          >
+            {Object.keys(STATUS).map((k) => (
+              <option value={k} key={k}>{statusLabel(obra, k)}</option>
+            ))}
+          </select>
         </span>
         <button
           className={`fav-btn ${obra.favorite ? "on" : ""}`}
           onClick={() => toggleFavorito(obra.id)}
-          aria-label="Favoritar"
+          aria-pressed={!!obra.favorite}
+          title={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
         >
           {obra.favorite ? "★" : "☆"}
         </button>
       </div>
 
       <div className="card-main">
-        {obra.cover_url && (
-          <img
-            className="cover"
-            src={obra.cover_url}
-            alt=""
-            loading="lazy"
-            decoding="async"
-          />
-        )}
-        <div className="card-info">
-          <h3 className="card-title">{obra.name}</h3>
+        {obra.cover_url
+          ? <img className="cover" src={obra.cover_url} alt={`Capa de ${obra.name}`} loading="lazy" decoding="async" />
+          : <div className="cover cover-ph display" aria-hidden="true">{inicial}</div>}
+        <div className="card-content">
+          <h3 className="card-title display">{obra.name}</h3>
+          <Badges obra={obra} />
           <div className="card-meta">
-            {obra.rating != null && <span className="rating">★ {obra.rating}/10</span>}
-            {faltam != null && faltam > 0 && (
-              <span className="faltam">Faltam {faltam}</span>
+            {obra.link && (
+              <a className="card-link" href={obra.link} target="_blank" rel="noopener noreferrer">
+                Ler ↗ <span className="host">{hostOf(obra.link)}</span>
+              </a>
             )}
-            {(obra.tags || []).map((tag) => (
-              <span key={tag} className="tag">#{tag}</span>
-            ))}
+            <span className="card-updated mono">{tempoRel(obra.updated_at)}</span>
           </div>
-          {obra.link && (
-            <a className="ler-btn" href={obra.link} target="_blank" rel="noreferrer">
-              LER ↗ {new URL(obra.link).hostname.replace("www.", "")}
-            </a>
-          )}
-          <span className="tempo">{tempoRel(obra.updated_at)}</span>
         </div>
       </div>
+
+      {obra.notes && <div className="card-notes">{obra.notes}</div>}
 
       <div className="card-bottom">
         <span className="cap-controls">
           <span className="cap-label">
-            {obra.temporada ? `T${obra.temporada} · ` : ""}
-            {t.unidade.toUpperCase()}
+            {obra.temporada ? `T${obra.temporada} · ` : ""}{t.unidade.toUpperCase()}
           </span>
-          <button className="stepper" onClick={() => atualizarCap(obra.id, -1)}>−</button>
-          <span className="cap-num">{fmtChap(obra.chapter)}</span>
-          <button className="stepper" onClick={() => atualizarCap(obra.id, +1)}>+</button>
-          {temMeta && <span className="cap-total">/ {obra.last_chapter}</span>}
+          <button className="stepper" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir capítulo">−</button>
+          <span className="cap-num display">{fmtChap(obra.chapter)}</span>
+          <button className="stepper" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar capítulo">+</button>
+          {obra.last_chapter !== null && obra.last_chapter !== undefined && (
+            <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
+          )}
         </span>
         <span className="card-tools">
-          <button className="icon-btn" aria-label="Editar">✎</button>
-          <button className="icon-btn danger" aria-label="Excluir">🗑</button>
+          <button className="icon-btn" onClick={() => abrirForm(obra)} title="Editar" aria-label={`Editar ${obra.name}`}>
+            <IconLapis />
+          </button>
+          <button
+            className={`icon-btn danger ${confirmarId === obra.id ? "confirm" : ""}`}
+            onClick={() => pedirExclusao(obra.id)}
+            title="Excluir"
+            aria-label={`Excluir ${obra.name}`}
+          >
+            {confirmarId === obra.id ? "Confirmar?" : <IconLixeira />}
+          </button>
         </span>
       </div>
 
-      {temMeta && (
-        <div className="progress">
-          <div
-            className={`progress-fill ${pct >= 100 ? "done" : ""}`}
-            style={{ width: `${pct}%` }}
-          />
+      {pct !== null && (
+        <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+          {pct > 0 && <div className={`progress-fill ${pct >= 100 ? "done" : ""}`} style={{ width: `${pct}%` }} />}
         </div>
       )}
     </article>

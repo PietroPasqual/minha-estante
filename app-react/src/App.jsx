@@ -1,40 +1,42 @@
-import { useState } from "react";
 import { useAuth } from "./hooks/useAuth";
+import { useSync } from "./hooks/useSync";
+import { useStore } from "./store/useStore";
+import AuthScreen from "./features/auth/AuthScreen";
 import HomePage from "./pages/HomePage";
-import BottomNav from "./components/BottomNav";
+import ObraForm from "./features/estante/ObraForm";
+import PerfilModal from "./features/perfil/PerfilModal";
+import ChatModal from "./features/chat/ChatModal";
+import StatsModal from "./features/stats/StatsModal";
+import WrappedModal from "./features/stats/WrappedModal";
+import RoletaModal from "./features/estante/RoletaModal";
+import Toast from "./components/Toast";
 
-// ---------- Componente raiz ----------
-// Cuida da autenticacao e do layout de nivel mais alto (FAB, bottom nav).
-// A tela em si fica na HomePage (pages/).
+// ---------- Raiz ----------
+// Decide entre tela de entrada e app, e monta o que é global
+// (modal de obra e avisos).
 export default function App() {
-  const { user } = useAuth();
-  const [modalAberto, setModalAberto] = useState(null);
+  const { user, carregandoSessao } = useAuth();
+  useSync();
+  const formAberto = useStore((s) => s.formAberto);
+  const perfilAberto = useStore((s) => s.perfilAberto);
+  const chatAberto = useStore((s) => s.chatAberto);
+  const statsAberto = useStore((s) => s.statsAberto);
+  const wrappedAberto = useStore((s) => s.wrappedAberto);
+  const roletaAberta = useStore((s) => s.roletaAberta);
 
-  // enquanto nao logou, mostra tela simples
-  // (a tela de login completa sera migrada depois)
-  if (!user) {
-    return (
-      <div className="auth-wrap">
-        <h1>Minha Estante</h1>
-        <p>Faca login para ver sua estante.</p>
-      </div>
-    );
-  }
+  if (carregandoSessao) return <div className="loading mono">carregando…</div>;
+  if (!user) return <><AuthScreen /><Toast /></>;
 
   return (
-    <div className="container">
+    <>
       <HomePage />
-
-      {/* botao flutuante (PC) */}
-      <button className="fab" onClick={() => setModalAberto("nova")} aria-label="Nova obra">
-        +
-      </button>
-
-      {/* navegacao inferior (celular) */}
-      <BottomNav
-        onNovaObra={() => setModalAberto("nova")}
-        onPerfil={() => setModalAberto("perfil")}
-      />
-    </div>
+      {formAberto && <ObraForm key={formAberto.id || "nova"} />}
+      {perfilAberto && <PerfilModal />}
+      {chatAberto && <ChatModal key={chatAberto.tipo + chatAberto.id} />}
+      {statsAberto && <StatsModal />}
+      {wrappedAberto && <WrappedModal />}
+      {roletaAberta && <RoletaModal />}
+      <Toast />
+    </>
   );
 }

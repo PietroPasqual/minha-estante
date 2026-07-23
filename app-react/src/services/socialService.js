@@ -1,0 +1,105 @@
+import { sb } from "../lib/supabase";
+
+// ---------- Camada de serviço: Social ----------
+// Amizades, grupos e leitura da estante de um amigo.
+
+// Dada uma linha de amizade, devolve o "outro lado" (quem não sou eu).
+export const outroLado = (amizade, meuId) =>
+  amizade.de === meuId ? amizade.para : amizade.de;
+
+export async function listarAmizades() {
+  const { data, error } = await sb.from("amizades").select("*");
+  if (error) throw error;
+  return data || [];
+}
+
+// Nomes/@nicks das pessoas envolvidas, para exibir nos cards.
+export async function nomesDe(ids) {
+  if (!ids.length) return {};
+  const { data } = await sb.from("perfis").select("user_id,display_name,username").in("user_id", ids);
+  const mapa = {};
+  (data || []).forEach((p) => {
+    mapa[p.user_id] = { nome: p.display_name || "Leitor", nick: p.username || "" };
+  });
+  return mapa;
+}
+
+// Convida alguém pelo @nick.
+export async function convidarPorNick(nick) {
+  const { data, error } = await sb.rpc("buscar_por_nick", { nick });
+  if (error) throw error;
+  const achado = Array.isArray(data) ? data[0] : data;
+  if (!achado) throw new Error(`Ninguém encontrado com o @${nick}.`);
+  const { error: e2 } = await sb.from("amizades").insert({ para: achado.user_id });
+  if (e2) throw new Error(/duplicate|unique/i.test(e2.message) ? "Vocês já têm um convite ou amizade." : e2.message);
+  return achado;
+}
+
+export async function aceitarAmizade(id) {
+  const { error } = await sb.from("amizades").update({ status: "aceita" }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function removerAmizade(id) {
+  const { error } = await sb.from("amizades").delete().eq("id", id);
+  if (error) throw error;
+}
+
+// ---------- grupos ----------
+
+export async function listarGrupos(meuId) {
+  const { data: gm } = await sb.from("grupo_membros").select("grupo_id").eq("user_id", meuId);
+  const ids = (gm || []).map((g) => g.grupo_id);
+  if (!ids.length) return { grupos: [], membros: {} };
+
+  const { data: grupos } = await sb.from("grupos").select("*").in("id", ids).order("created_at", { ascending: false });
+  const { data: todos } = await sb.from("grupo_membros").select("grupo_id,user_id").in("grupo_id", ids);
+
+  const membros = {};
+  (todos || []).forEach((m) => {
+    (membros[m.grupo_id] = membros[m.grupo_id] || []).push(m.user_id);
+  });
+  return { grupos: grupos || [], membros };
+}
+
+export async function criarGrupo(nome, emoji, meuId, convidados = []) {
+  const { data: g, error } = await sb.from("grupos").insert({ nome, emoji, dono: meuId }).select().single();
+  if (error) throw error;
+  const linhas = [{ grupo_id: g.id, user_id: meuId, papel: "dono" }]
+    .concat(convidados.map((uid) => ({ grupo_id: g.id, user_id: uid, papel: "membro" })));
+  await sb.from("grupo_membros").insert(linhas);
+  return g;
+}
+
+// Dono apaga o grupo; membro apenas sai.
+export async function sairDoGrupo(grupoId, meuId, souDono) {
+  if (souDono) {
+    const { error } = await sb.from("grupos").delete().eq("id", grupoId);
+    if (error) throw error;
+  } else {
+    const { error } = await sb.from("grupo_membros").delete().eq("grupo_id", grupoId).eq("user_id", meuId);
+    if (error) throw error;
+  }
+}
+
+// ---------- estante do amigo (somente leitura) ----------
+
+export async function obrasDoAmigo(uid) {
+  const { data, error } = await sb
+    .from("obras")
+    .select("*")
+    .eq("user_id", uid)
+    .order("updated_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+// Obras de vários amigos de uma vez (usado pela Trilha).
+export async function obrasDeVarios(ids) {
+  if (!ids.length) return [];
+  const { data } = await sb
+    .from("obras")
+    .select("user_id,name,chapter,last_chapter,updated_at")
+    .in("user_id", ids);
+  return data || [];
+}

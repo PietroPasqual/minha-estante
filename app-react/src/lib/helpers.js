@@ -1,4 +1,6 @@
-// ---------- Constantes ----------
+// ---------- Constantes e utilitários ----------
+// Espelham o app antigo, mas sem SVG em string: os ícones agora são
+// componentes React (veja components/Icons.jsx).
 
 export const STATUS = {
   lendo: { label: "Lendo" },
@@ -6,59 +8,46 @@ export const STATUS = {
   finalizado: { label: "Finalizado" },
 };
 
-// Tipos de mídia — cada um adapta o vocabulário (capítulo/episódio/página).
 export const TIPOS = {
   manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo" },
   serie:  { label: "Série/TV",     emoji: "📺", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
   dorama: { label: "Dorama",       emoji: "🎭", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
   anime:  { label: "Anime",        emoji: "🌸", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
-  filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto", temporadas: false, verbo: "Vendo", minutos: true },
+  filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto",   temporadas: false, verbo: "Vendo", minutos: true },
   livro:  { label: "Livro",        emoji: "📖", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo" },
 };
 
-export const TABS = [
-  { id: "todos", label: "Todos", group: "lib" },
-  { id: "lendo", label: "Lendo", group: "lib" },
-  { id: "comecar", label: "Começar", group: "lib" },
-  { id: "finalizado", label: "Finalizados", group: "lib" },
-  { id: "favoritos", label: "★ Favoritos", group: "lib" },
-  { id: "amigos", label: "👥 Amigos", group: "social" },
-  { id: "grupos", label: "🫂 Grupos", group: "social" },
-  { id: "trilha", label: "🛤 Trilha", group: "social" },
+export const ABAS = [
+  { id: "todos", label: "Todos" },
+  { id: "lendo", label: "Lendo" },
+  { id: "comecar", label: "Começar" },
+  { id: "finalizado", label: "Finalizados" },
+  { id: "favoritos", label: "★ Favoritos" },
 ];
 
-export const EMPTY_COPY = {
+export const VAZIO = {
   todos: ["Estante vazia.", "Toque em + para adicionar mangá, série, dorama, anime, filme ou livro.", "(⊙_⊙)"],
   lendo: ["Nada em leitura por aqui.", "Adicione a obra que você está acompanhando agora.", "(＞﹏＜)"],
   comecar: ["Sua fila está vazia.", "Salve aqui os títulos que você quer começar depois.", "(・_・;)"],
   finalizado: ["Nenhuma obra finalizada ainda.", "Quando terminar uma leitura, mova ela para cá.", "(￣^￣)ゞ"],
   favoritos: ["Nenhum favorito marcado.", "Toque na ★ de qualquer obra para destacá-la aqui.", "(☆ω☆)"],
+  busca: ["Nada encontrado", "Nenhuma obra com esse filtro nesta aba.", "(¬_¬ )"],
 };
 
-// ---------- Funções utilitárias ----------
-
-// No React NÃO precisamos mais de esc() para escapar HTML:
-// o JSX já escapa tudo automaticamente. Mantido aqui só se precisar
-// em algum caso específico (ex.: montar string fora do JSX).
-export const esc = (s) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
-  );
-
-// Formata número de capítulo (remove decimais desnecessários).
+// Formata capítulo (tira decimal desnecessário).
 export const fmtChap = (n) =>
   n === null || n === undefined || isNaN(n) ? "0" : String(Number(n));
 
-// Retorna a config do tipo de mídia de uma obra.
-export const tipoDe = (it) => TIPOS[(it && it.tipo)] || TIPOS.manga;
+// Config do tipo de mídia de uma obra (cai em mangá se inválido).
+export const tipoDe = (it) => TIPOS[it && it.tipo] || TIPOS.manga;
 
-// Rótulo do status "lendo" muda conforme o tipo (Lendo p/ mangá, Vendo p/ vídeo).
+// "Lendo" vira "Vendo" em séries/animes/filmes.
 export const statusLabel = (it, k) => {
   if (k === "lendo") return tipoDe(it).verbo || "Lendo";
   return STATUS[k] ? STATUS[k].label : k;
 };
 
-// Tempo relativo simples ("há 2h", "há 3d").
+// Tempo relativo curto ("agora", "há 2h", "há 3 d").
 export const tempoRel = (iso) => {
   if (!iso) return "";
   const diff = Date.now() - new Date(iso).getTime();
@@ -67,6 +56,52 @@ export const tempoRel = (iso) => {
   if (min < 60) return `há ${min}min`;
   const h = Math.floor(min / 60);
   if (h < 24) return `há ${h}h`;
-  const d = Math.floor(h / 24);
-  return `há ${d}d`;
+  return `há ${Math.floor(h / 24)} d`;
 };
+
+// Domínio do link, sem "www." (mostrado no botão Ler).
+export const hostOf = (url) => {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return "link"; }
+};
+
+// Porcentagem lida, considerando o capítulo inicial.
+export const progressoDe = (it) => {
+  if (!it.last_chapter) return null;
+  const ini = Number(it.first_chapter) || 0;
+  const fim = Number(it.last_chapter);
+  const span = fim - ini;
+  const atual = Number(it.chapter || 0);
+  const pct = span > 0
+    ? Math.max(0, Math.min(100, ((atual - ini) / span) * 100))
+    : (atual >= fim ? 100 : 0);
+  return pct;
+};
+
+// Normaliza o @nick: minúsculas, sem acento, só letras/números/underline.
+export const limparNick = (v) =>
+  String(v || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9_]/g, "")
+    .slice(0, 20);
+
+// Tema: lê, aplica e alterna (mesma chave do app atual).
+export const temaAtual = () => localStorage.getItem("me-theme")
+  || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+export const aplicarTema = (t) => {
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("me-theme", t);
+};
+
+// Normaliza nomes para comparar obras entre estantes diferentes
+// ("Solo Leveling!" e "solo leveling" viram a mesma chave).
+export const normalizar = (s) =>
+  String(s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();

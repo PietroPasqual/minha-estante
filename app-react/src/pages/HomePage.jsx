@@ -1,31 +1,40 @@
 import { useStore } from "../store/useStore";
 import Masthead from "../components/Masthead";
 import Tabs from "../components/Tabs";
-import Estante from "../features/estante/Estante";
+import TabsSocial from "../components/TabsSocial";
+import BottomNav from "../components/BottomNav";
 import Toolbar from "../features/estante/Toolbar";
+import Estante from "../features/estante/Estante";
+import MetaBar from "../features/estante/MetaBar";
 import Social from "../features/social/Social";
+import EstanteAmigo from "../features/social/EstanteAmigo";
 
-// ---------- Página: Home ----------
-// Uma "página" representa uma tela inteira. Ela COMPÕE os blocos
-// menores das features. Aqui: cabeçalho + abas + (estante OU social).
-//
-// A diferença pra uma "feature": a página organiza o layout geral;
-// as features são os blocos reutilizáveis dentro dela.
+// ---------- Página principal ----------
+// As duas linhas de abas (estante e social) ficam sempre visíveis,
+// como no app atual — é assim que se chega ao social no PC.
 export default function HomePage() {
-  const { navSecao } = useStore();
+  const { secao, amigoAberto } = useStore();
 
   return (
-    <>
+    <div id="app-view">
       <Masthead />
-      <Tabs />
-      {navSecao === "lib" ? (
-        <>
-          <Toolbar />
-          <Estante />
-        </>
-      ) : (
-        <Social />
-      )}
-    </>
+      <main className="container">
+        <Toolbar />
+        <Tabs />
+        <TabsSocial />
+
+        {amigoAberto ? (
+          <EstanteAmigo />
+        ) : secao === "social" ? (
+          <Social />
+        ) : (
+          <>
+            <MetaBar />
+            <Estante />
+          </>
+        )}
+      </main>
+      <BottomNav />
+    </div>
   );
 }

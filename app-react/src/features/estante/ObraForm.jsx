@@ -1,0 +1,198 @@
+import { useState } from "react";
+import { useStore } from "../../store/useStore";
+import { TIPOS, STATUS, statusLabel } from "../../lib/helpers";
+import { IconeTipo } from "../../components/Icons";
+import { buscarCapitulos } from "../../services/capitulosService";
+
+// ---------- Modal Nova obra / Editar ----------
+// Cada campo é um estado controlado: nada de ler valores do DOM na hora
+// de salvar, como o app antigo fazia com $("f-name").value.
+export default function ObraForm() {
+  const { formAberto, fecharForm, salvarObra } = useStore();
+  const edit = formAberto && formAberto.id ? formAberto : null;
+
+  const [tipo, setTipo] = useState(edit?.tipo || "manga");
+  const [nome, setNome] = useState(edit?.name || "");
+  const [link, setLink] = useState(edit?.link || "");
+  const [chap, setChap] = useState(edit?.chapter ?? 1);
+  const [status, setStatus] = useState(edit?.status || "lendo");
+  const [fav, setFav] = useState(!!edit?.favorite);
+  const [mais, setMais] = useState(false);
+  const [capa, setCapa] = useState(edit?.cover_url || "");
+  const [nota, setNota] = useState(edit?.rating ?? "");
+  const [tags, setTags] = useState((edit?.tags || []).join(", "));
+  const [pasta, setPasta] = useState(edit?.serie || "");
+  const [ultimo, setUltimo] = useState(edit?.last_chapter ?? "");
+  const [temporada, setTemporada] = useState(edit?.temporada ?? "");
+  const [notas, setNotas] = useState(edit?.notes || "");
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [buscando, setBuscando] = useState(false);
+  const [dica, setDica] = useState("");
+  const mostrarToast = useStore((st) => st.mostrarToast);
+
+  const t = TIPOS[tipo];
+
+  // Busca capítulos + capa nas APIs e preenche o formulário.
+  const buscar = async () => {
+    if (!nome.trim()) { setErro("Digite o nome primeiro."); return; }
+    setBuscando(true);
+    setDica("Procurando…");
+    try {
+      const r = await buscarCapitulos(nome.trim());
+      if (!r) { setDica("Não encontrei essa obra nas bases."); return; }
+
+      let extra = "";
+      if (r.total > 0) { setUltimo(String(Math.min(99999, r.total))); setMais(true); }
+      if (r.capa && !capa.trim()) { setCapa(r.capa); extra = " + capa"; }
+
+      setDica(`"${r.titulo}": ${r.aprox ? "~" : ""}${r.total || "?"} caps${extra} · ${r.estadoTxt}`);
+      mostrarToast(`Dados de "${r.titulo}" preenchidos.`);
+    } catch (e) {
+      setDica("As bases não responderam agora. Tente de novo.");
+    } finally {
+      setBuscando(false);
+    }
+  };
+
+  const enviar = async () => {
+    if (!nome.trim()) { setErro("Dê um nome para a obra."); return; }
+    setSalvando(true);
+    await salvarObra({
+      name: nome.trim(),
+      link: link.trim(),
+      chapter: Number(chap) || 0,
+      status,
+      favorite: fav,
+      tipo,
+      cover_url: capa.trim() || null,
+      rating: nota === "" ? null : Number(nota),
+      tags: tags.split(",").map((s) => s.trim()).filter(Boolean),
+      serie: pasta.trim() || null,
+      last_chapter: ultimo === "" ? null : Number(ultimo),
+      temporada: temporada === "" ? null : Number(temporada),
+      notes: notas.trim() || null,
+    });
+    setSalvando(false);
+  };
+
+  return (
+    <div className="overlay" onClick={(e) => e.target === e.currentTarget && fecharForm()}>
+      <div className="modal" role="dialog" aria-modal="true">
+        <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
+
+        <div className="field">
+          <label>Tipo de mídia</label>
+          <div className="chips tipos">
+            {Object.entries(TIPOS).map(([k, v]) => (
+              <button
+                type="button"
+                key={k}
+                className={`chip chip-tipo ${tipo === k ? "on" : ""}`}
+                data-tipo={k}
+                onClick={() => setTipo(k)}
+              >
+                <IconeTipo tipo={k} /> {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="f-name">Nome *</label>
+          <input
+            id="f-name"
+            value={nome}
+            onChange={(e) => { setNome(e.target.value); setErro(""); }}
+            placeholder="Ex.: Solo Leveling"
+            autoFocus
+          />
+          {erro && <div className="field-error">{erro}</div>}
+          <div className="capa-controles">
+            <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
+              🔎 {buscando ? "Buscando…" : "Buscar capítulos e capa"}
+            </button>
+          </div>
+          {dica && <div className="fetch-hint">{dica}</div>}
+        </div>
+
+        <div className="field">
+          <label htmlFor="f-link">Link do site</label>
+          <input id="f-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Ex.: onde você acompanha" />
+        </div>
+
+        <div className="field">
+          <label htmlFor="f-chap">{t.unidadeLonga} atual</label>
+          <input id="f-chap" type="number" inputMode="numeric" min="0" value={chap} onChange={(e) => setChap(e.target.value)} />
+        </div>
+
+        <div className="field">
+          <label>Status</label>
+          <div className="chips">
+            {Object.keys(STATUS).map((k) => (
+              <button type="button" key={k} className={`chip ${status === k ? "on" : ""}`} onClick={() => setStatus(k)}>
+                {statusLabel({ tipo }, k)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field">
+          <label>Destaque</label>
+          <div className="chips">
+            <button type="button" className={`chip c-fav ${fav ? "on" : ""}`} onClick={() => setFav(!fav)}>
+              {fav ? "★" : "☆"} Favoritar
+            </button>
+          </div>
+        </div>
+
+        <button type="button" className="btn-more" onClick={() => setMais(!mais)}>
+          {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags, pasta…)
+        </button>
+
+        {mais && (
+          <>
+            <div className="field">
+              <label htmlFor="f-cover">Capa (URL)</label>
+              <input id="f-cover" value={capa} onChange={(e) => setCapa(e.target.value)} placeholder="https://…" />
+              {capa && <img className="capa-preview" src={capa} alt="" />}
+            </div>
+            <div className="field">
+              <label htmlFor="f-rating">Nota (0–10)</label>
+              <input id="f-rating" type="number" inputMode="numeric" min="0" max="10" value={nota} onChange={(e) => setNota(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="f-tags">Tags <span className="label-hint">(separadas por vírgula)</span></label>
+              <input id="f-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="acao, fantasia" />
+            </div>
+            <div className="field">
+              <label htmlFor="f-serie">Pasta / coleção</label>
+              <input id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="f-last">{t.unidadeLonga} final <span className="label-hint">(ativa a barra de progresso)</span></label>
+              <input id="f-last" type="number" inputMode="numeric" min="0" value={ultimo} onChange={(e) => setUltimo(e.target.value)} />
+            </div>
+            {t.temporadas && (
+              <div className="field">
+                <label htmlFor="f-temp">Temporada</label>
+                <input id="f-temp" type="number" inputMode="numeric" min="1" value={temporada} onChange={(e) => setTemporada(e.target.value)} />
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="f-notes">Anotações</label>
+              <textarea id="f-notes" rows="3" value={notas} onChange={(e) => setNotas(e.target.value)} />
+            </div>
+          </>
+        )}
+
+        <div className="modal-actions">
+          <button type="button" className="btn-ghost" onClick={fecharForm}>Cancelar</button>
+          <button type="button" className="btn-primary" onClick={enviar} disabled={salvando}>
+            {salvando ? "Salvando…" : edit ? "Salvar alterações" : "Adicionar"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

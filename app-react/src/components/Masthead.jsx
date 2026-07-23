@@ -1,24 +1,27 @@
 import { useStore } from "../store/useStore";
+import * as authService from "../services/authService";
 
 // ---------- Cabeçalho ----------
-// O "MINHA ESTANTE" com o badge do leitor e o botão Guia.
+// Os ids user-badge-label e user-name são usados pelo CSS (herdado do
+// app atual) para estilizar o nome — sem eles o texto fica sem cor.
 export default function Masthead() {
-  const { perfil, user } = useStore();
+  const { user, perfil, abrirPerfil } = useStore();
   const nome = perfil?.display_name || user?.user_metadata?.display_name || "Leitor";
 
   return (
     <header className="masthead">
       <div className="masthead-inner">
-        <h1>
-          Minha Estante
-          <span className="bar" />
-        </h1>
-        <div className="masthead-row">
+        <h1 className="display">Minha Estante<span className="bar" /></h1>
+        <div className="user-row">
           <span className="user-badge">
-            <span className="user-badge-label">Leitor</span>
-            <strong>{nome}</strong>
+            <span className="user-badge-label" id="user-badge-label">Leitor</span>
+            <span id="user-name" className="display">{nome}</span>
           </span>
-          <button className="logout-btn">❔ Guia</button>
+          <span className="spacer" />
+          <span className="user-actions">
+            <button className="logout-btn desktop-only" onClick={abrirPerfil}>⚙ Perfil</button>
+            <button className="logout-btn desktop-only" onClick={() => authService.logout()}>Sair</button>
+          </span>
         </div>
       </div>
     </header>

@@ -1,84 +1,81 @@
 # Minha Estante — versão React + Vite
 
-Reestruturação do app (antes um único `index.html`) para uma arquitetura
-modular com React, Vite, Zustand e camada de serviços.
+Migração do app (antes um `index.html` único) para arquitetura modular:
+React + Vite + Zustand + camada de serviços + testes com Vitest.
 
-## Como rodar
-
-Precisa do **Node.js** (https://nodejs.org — versão LTS).
+## Rodar
 
 ```bash
-npm install       # instala dependências (primeira vez)
-npm run dev       # desenvolvimento (localhost:3000)
-npm run build     # gera dist/ para publicar
-npm run test      # roda os testes automatizados
+npm install     # primeira vez
+npm run dev     # localhost:3000
+npm run test    # testes
+npm run build   # gera dist/ para publicar
 ```
 
-## Deploy no Netlify
+Deploy no Netlify: **build** `npm run build`, **publish** `dist`.
 
-Automático via GitHub: *Add new site → Import from GitHub*.
-- **Build command:** `npm run build`
-- **Publish directory:** `dist`
+## Status da migração
 
-## Arquitetura
+| Área | Situação |
+|---|---|
+| Login, cadastro, recuperar senha | ✅ migrado |
+| Sessão e carregamento da estante | ✅ migrado |
+| Cabeçalho, abas, busca, filtros, ordenação | ✅ migrado |
+| Card completo (status, favorito, +/−, progresso, selos, tags) | ✅ migrado |
+| 3 visualizações (lista, grade, compacta) | ✅ migrado |
+| Nova obra / editar (com "mais detalhes") | ✅ migrado |
+| Excluir com confirmação + Desfazer | ✅ migrado |
+| Design completo (CSS espelhado do app atual, dark mode) | ✅ migrado |
+| Ícones SVG como componentes | ✅ migrado |
+| Amigos (convite por @nick, aceitar/recusar) | ✅ migrado |
+| Grupos (criar, listar, sair/excluir) | ✅ migrado |
+| Ver estante de amigo (leitura) | ✅ migrado |
+| Trilha (comparar capítulos com amigos) | ✅ migrado |
+| Chat 1-a-1 e de grupo (tempo real) | ✅ migrado |
+| Perfil, @nick, senha, tema, estante pública | ✅ migrado |
+| Stats + gráfico semanal | ✅ migrado |
+| 44 conquistas | ✅ migrado |
+| Estante Wrapped | ✅ migrado |
+| Roleta (sortear o que ler) | ✅ migrado |
+| Backup (exportar/importar) | ✅ migrado |
+| Meta semanal | ✅ migrado |
+| Busca de capítulos + capa automática | ✅ migrado |
+| Fila de sincronização offline | ✅ migrado |
+
+## Estrutura
 
 ```
 src/
-├── main.jsx            ponto de entrada
-├── App.jsx             raiz: auth + layout (FAB, bottom nav)
-│
-├── pages/              TELAS INTEIRAS (compõem features)
-│   └── HomePage.jsx
-│
-├── features/           BLOCOS por área de negócio
-│   ├── estante/        lista + toolbar  ✅
-│   ├── social/         amigos, grupos   🚧
-│   ├── chat/           chat realtime    🚧
-│   └── perfil/         perfil, nick     🚧
-│
-├── components/         PEÇAS reutilizáveis
-│   ├── Card.jsx
-│   ├── Masthead.jsx
-│   ├── Tabs.jsx
-│   └── BottomNav.jsx
-│
-├── services/           COMUNICAÇÃO com o Supabase (isolada)
-│   ├── estanteService.js
-│   ├── authService.js
-│   └── perfilService.js
-│
-├── store/              ESTADO GLOBAL (Zustand)
-│   ├── useStore.js
-│   └── useStore.test.js
-│
-├── hooks/              lógica reutilizável (useAuth)
-├── lib/                supabase (cliente) + helpers + testes
-├── assets/             recursos visuais importados no código
-└── styles/             CSS global
+├── main.jsx            entrada
+├── App.jsx             decide entre login e app
+├── pages/HomePage.jsx  compõe a tela principal
+├── features/
+│   ├── auth/           tela de entrada
+│   ├── estante/        lista, toolbar, formulário de obra
+│   ├── social/         (placeholder)
+│   ├── chat/           (placeholder)
+│   └── perfil/         (placeholder)
+├── components/         Card, Tabs, Masthead, BottomNav, Toast, Icons
+├── services/           toda a conversa com o Supabase
+├── store/useStore.js   estado global (Zustand) + testes
+├── hooks/useAuth.js    sessão
+├── lib/                supabase, helpers + testes
+└── styles/index.css    CSS espelhado do app atual
 ```
 
-## Conceitos da arquitetura
+## Paridade alcançada 🎉
 
-- **pages/ vs features/vs components/**: `pages` são telas (compõem tudo),
-  `features` são blocos por área (estante, social...), `components` são peças
-  reutilizáveis (Card, Tabs).
-- **services/**: TODA conversa com o Supabase fica aqui. Os componentes e o
-  store chamam essas funções — nunca o `sb` diretamente. Facilita manutenção e testes.
-- **store/**: estado global com Zustand (substitui as ~79 variáveis globais soltas
-  do app antigo).
+Todas as funcionalidades do `app-atual/` foram migradas. O que ainda difere:
 
-## Testes
+- **Extensão do Chrome** e **estante pública por link** (`?share=`) continuam
+  atendidas pelo `app-atual/`, que segue publicado.
+- **Guia da Estante** e **dicas rotativas** não foram trazidos (conteúdo, não lógica).
 
-Rode `npm run test`. Há testes para os helpers (`lib/helpers.test.js`) e para o
-store (`store/useStore.test.js`). Use-os como modelo ao migrar novas features.
+### Antes de trocar o deploy
 
-## O que falta migrar
+1. Rode `npm run dev` e use o app por alguns dias com sua conta real.
+2. Confira as regras de RLS no chat e na estante de amigos.
+3. No Netlify, mude a *base directory* para `app-react`, com build
+   `npm run build` e publish `dist`.
 
-`features/social`, `features/chat`, `features/perfil`, modal de Nova Obra,
-estatísticas e roleta. Migre uma de cada vez, testando com `npm run dev`.
-Veja a ordem sugerida no histórico do projeto.
-
-## Próximo passo opcional: TypeScript
-
-O Vite suporta `.tsx`/`.ts` nativamente. Migrar pra TypeScript ajudaria a tipar
-os dados que vêm do Supabase (Obra, Perfil, Mensagem) e pegar erros antes de rodar.
+Enquanto isso, o `app-atual/` continua sendo o que está no ar.

@@ -1,0 +1,161 @@
+// ---------- Ícones ----------
+// No app antigo os SVGs eram strings dentro de template literals.
+// Aqui viram componentes de verdade: dá pra reaproveitar, tipar e
+// mudar tamanho/cor por props sem mexer no HTML.
+
+const base = {
+  viewBox: "0 0 24 24",
+  stroke: "currentColor",
+  strokeWidth: 2.2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  fill: "none",
+};
+
+export const IconLivroFechado = (p) => (
+  <svg {...base} {...p}>
+    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+  </svg>
+);
+
+export const IconTV = (p) => (
+  <svg {...base} {...p}>
+    <rect x="2" y="7" width="20" height="14" rx="2" />
+    <path d="m17 2-5 5-5-5" />
+  </svg>
+);
+
+export const IconMascara = (p) => (
+  <svg {...base} {...p}>
+    <path d="M5 3h14v8a7 7 0 0 1-14 0z" />
+    <path d="M9 8h.01" />
+    <path d="M15 8h.01" />
+    <path d="M9.5 12.5a3.5 3.5 0 0 0 5 0" />
+    <path d="M12 18v3" />
+  </svg>
+);
+
+export const IconFlor = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5" />
+  </svg>
+);
+
+export const IconClaquete = (p) => (
+  <svg {...base} {...p}>
+    <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />
+    <path d="m6.2 5.3 3.1 3.9" />
+    <path d="m12.4 3.4 3.1 4" />
+  </svg>
+);
+
+export const IconLivroAberto = (p) => (
+  <svg {...base} {...p}>
+    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+  </svg>
+);
+
+export const IconLapis = (p) => (
+  <svg {...base} {...p}>
+    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+  </svg>
+);
+
+export const IconLixeira = (p) => (
+  <svg {...base} {...p}>
+    <path d="M3 6h18" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    <line x1="10" y1="11" x2="10" y2="17" />
+    <line x1="14" y1="11" x2="14" y2="17" />
+  </svg>
+);
+
+export const IconPessoas = (p) => (
+  <svg {...base} {...p}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </svg>
+);
+
+export const IconPerfil = (p) => (
+  <svg {...base} {...p}>
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+);
+
+export const IconGrafico = (p) => (
+  <svg {...base} {...p}>
+    <line x1="6" y1="20" x2="6" y2="14" />
+    <line x1="12" y1="20" x2="12" y2="8" />
+    <line x1="18" y1="20" x2="18" y2="4" />
+  </svg>
+);
+
+export const IconDado = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="18" height="18" rx="4" />
+    <circle cx="8.3" cy="8.3" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="15.7" cy="8.3" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="8.3" cy="15.7" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="15.7" cy="15.7" r="1.3" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const IconAlvo = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const IconOlho = (p) => (
+  <svg {...base} {...p}>
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+// mapa: tipo de mídia -> componente de ícone
+export const ICONE_TIPO = {
+  manga: IconLivroFechado,
+  serie: IconTV,
+  dorama: IconMascara,
+  anime: IconFlor,
+  filme: IconClaquete,
+  livro: IconLivroAberto,
+};
+
+// helper: renderiza o ícone do tipo de uma obra
+export function IconeTipo({ tipo, ...rest }) {
+  const Comp = ICONE_TIPO[tipo] || ICONE_TIPO.manga;
+  return <Comp {...rest} />;
+}
+
+export const IconPessoas3 = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="6" r="2.6" />
+    <circle cx="5" cy="9" r="2.2" />
+    <circle cx="19" cy="9" r="2.2" />
+    <path d="M7.5 21v-1a4.5 4.5 0 0 1 9 0v1" />
+    <path d="M1.5 17.5V17a3.5 3.5 0 0 1 4.6-3.3" />
+    <path d="M22.5 17.5V17a3.5 3.5 0 0 0-4.6-3.3" />
+  </svg>
+);
+
+export const IconRota = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="6" cy="19" r="3" />
+    <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+    <circle cx="18" cy="5" r="3" />
+  </svg>
+);

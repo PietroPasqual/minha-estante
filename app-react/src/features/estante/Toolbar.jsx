@@ -1,51 +1,70 @@
 import { useStore } from "../../store/useStore";
-import { TIPOS } from "../../lib/helpers";
+import { TIPOS, fmtChap } from "../../lib/helpers";
+import { IconGrafico, IconDado } from "../../components/Icons";
 
-// ---------- Barra de ferramentas ----------
-// Busca + filtro de tipo + ordenação + contagem.
+// ---------- Busca, filtros e contagem ----------
 export default function Toolbar() {
-  const { busca, setBusca, filtroTipo, setFiltroTipo, ordem, setOrdem, obras } = useStore();
+  const {
+    busca, setBusca, filtroTipo, setFiltroTipo, ordem, setOrdem,
+    obras, viewMode, ciclarView, abrirForm, abrirStats, abrirRoleta, pendentes,
+  } = useStore();
 
-  const totalCap = obras.reduce((s, o) => s + (o.chapter || 0), 0);
+  const totalCaps = obras.reduce((s, o) => s + (Number(o.chapter) || 0), 0);
+  const proximo = { lista: "Grade", grade: "Compacto", compacto: "Lista" };
+  const icone = { lista: "▦", grade: "≡", compacto: "☰" };
 
   return (
     <>
       <div className="toolbar">
         <input
           className="search"
-          type="text"
+          type="search"
           placeholder="Buscar nome, #tag ou pasta…"
+          aria-label="Buscar obra pelo nome"
+          autoComplete="off"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
+        <button className="add-btn" onClick={() => abrirForm(null)}>+ Nova obra</button>
       </div>
 
       <div className="subbar">
+        <span className="mono">{obras.length} obras · {fmtChap(totalCaps)} cap. lidos</span>
+        {pendentes > 0 && (
+          <span className="fila-badge" title="Alterações aguardando conexão">
+            {pendentes === 1 ? "1 pendente" : `${pendentes} pendentes`}
+          </span>
+        )}
+        <span className="spacer" />
+        <button className="stats-btn" onClick={ciclarView} title="Alternar visualização">
+          {icone[viewMode]}<span className="btn-txt"> {proximo[viewMode]}</span>
+        </button>
+        <button className="stats-btn" title="Sortear o que ler" onClick={abrirRoleta}>
+          <IconDado /><span className="btn-txt"> Sortear</span>
+        </button>
+        <button className="stats-btn" title="Estatísticas" onClick={abrirStats}>
+          <IconGrafico /><span className="btn-txt"> Stats</span>
+        </button>
         <select
           className="sort-select"
           value={filtroTipo}
           onChange={(e) => setFiltroTipo(e.target.value)}
+          title="Filtrar por tipo de mídia"
         >
           <option value="">Todos os tipos</option>
           {Object.entries(TIPOS).map(([k, v]) => (
-            <option key={k} value={k}>{v.emoji} {v.label}</option>
+            <option value={k} key={k}>{v.emoji} {v.label}</option>
           ))}
         </select>
-
-        <select
-          className="sort-select"
-          value={ordem}
-          onChange={(e) => setOrdem(e.target.value)}
-        >
-          <option value="recentes">Recentes</option>
-          <option value="nome">Nome</option>
-          <option value="nota">Nota</option>
-        </select>
+        <span className="ordenar-wrap">
+          <label htmlFor="sort">Ordenar:</label>
+          <select id="sort" className="sort-select" value={ordem} onChange={(e) => setOrdem(e.target.value)}>
+            <option value="recent">Recentes</option>
+            <option value="behind">Atrasados</option>
+            <option value="az">A–Z</option>
+          </select>
+        </span>
       </div>
-
-      <p className="contagem">
-        {obras.length} obras · {totalCap} cap. lidos
-      </p>
     </>
   );
 }

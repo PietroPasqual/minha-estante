@@ -1,31 +1,32 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
+import { buscarPerfil } from "../services/perfilService";
 
-// Hook que cuida da sessão do usuário.
-// Quando o app abre, ele verifica se já tem alguém logado
-// e fica "ouvindo" mudanças (login/logout).
+// ---------- Sessão do usuário ----------
+// Verifica se já há alguém logado e fica ouvindo login/logout.
 export function useAuth() {
-  const { user, setUser, carregarObras } = useStore();
+  const { user, setUser, setPerfil, carregarObras } = useStore();
+  const [carregandoSessao, setCarregandoSessao] = useState(true);
 
   useEffect(() => {
-    // 1. checa sessão atual ao carregar
     sb.auth.getSession().then(({ data }) => {
       setUser(data.session?.user ?? null);
+      setCarregandoSessao(false);
     });
 
-    // 2. escuta mudanças de login/logout
-    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = sb.auth.onAuthStateChange((_e, session) => {
       setUser(session?.user ?? null);
     });
-
     return () => sub.subscription.unsubscribe();
   }, [setUser]);
 
-  // sempre que o usuário mudar (login), carrega as obras dele
+  // ao logar: carrega estante e perfil
   useEffect(() => {
-    if (user) carregarObras();
-  }, [user, carregarObras]);
+    if (!user) return;
+    carregarObras();
+    buscarPerfil(user.id).then((p) => p && setPerfil(p)).catch(() => {});
+  }, [user, carregarObras, setPerfil]);
 
-  return { user };
+  return { user, carregandoSessao };
 }
