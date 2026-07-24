@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
 import { buscarCapitulos } from "../../services/capitulosService";
+import { enviarCapa } from "../../services/capaService";
+import Estrelas from "../../components/Estrelas";
+import Modal from "../../components/Modal";
 
 // ---------- Modal Nova obra / Editar ----------
 // Cada campo é um estado controlado: nada de ler valores do DOM na hora
@@ -22,6 +25,7 @@ export default function ObraForm() {
   const [nota, setNota] = useState(edit?.rating ?? "");
   const [tags, setTags] = useState((edit?.tags || []).join(", "));
   const [pasta, setPasta] = useState(edit?.serie || "");
+  const [primeiro, setPrimeiro] = useState(edit?.first_chapter ?? "");
   const [ultimo, setUltimo] = useState(edit?.last_chapter ?? "");
   const [temporada, setTemporada] = useState(edit?.temporada ?? "");
   const [notas, setNotas] = useState(edit?.notes || "");
@@ -30,6 +34,24 @@ export default function ObraForm() {
   const [buscando, setBuscando] = useState(false);
   const [dica, setDica] = useState("");
   const mostrarToast = useStore((st) => st.mostrarToast);
+  const user = useStore((st) => st.user);
+  const capaRef = useRef(null);
+  const [enviandoCapa, setEnviandoCapa] = useState(false);
+
+  const escolherArquivo = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    setEnviandoCapa(true);
+    try {
+      setCapa(await enviarCapa(file, user.id));
+      mostrarToast("Capa enviada!");
+    } catch (err) {
+      mostrarToast(err.message);
+    } finally {
+      setEnviandoCapa(false);
+    }
+  };
 
   const t = TIPOS[tipo];
 
@@ -69,6 +91,7 @@ export default function ObraForm() {
       rating: nota === "" ? null : Number(nota),
       tags: tags.split(",").map((s) => s.trim()).filter(Boolean),
       serie: pasta.trim() || null,
+      first_chapter: primeiro === "" ? null : Number(primeiro),
       last_chapter: ultimo === "" ? null : Number(ultimo),
       temporada: temporada === "" ? null : Number(temporada),
       notes: notas.trim() || null,
@@ -77,8 +100,7 @@ export default function ObraForm() {
   };
 
   return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && fecharForm()}>
-      <div className="modal" role="dialog" aria-modal="true">
+    <Modal onClose={fecharForm} rotulo="Nova obra">
         <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
 
         <div className="field">
@@ -155,11 +177,21 @@ export default function ObraForm() {
             <div className="field">
               <label htmlFor="f-cover">Capa (URL)</label>
               <input id="f-cover" value={capa} onChange={(e) => setCapa(e.target.value)} placeholder="https://…" />
+              <div className="capa-controles">
+                <button type="button" className="btn-fetch" onClick={() => capaRef.current?.click()} disabled={enviandoCapa}>
+                  {enviandoCapa ? "📤 enviando…" : "📤 Enviar imagem"}
+                </button>
+                {capa && (
+                  <button type="button" className="btn-capa-limpar" onClick={() => setCapa("")}>✕ limpar</button>
+                )}
+                <span className="capa-ou">ou cole a URL acima</span>
+                <input ref={capaRef} type="file" accept="image/*" style={{ display: "none" }} onChange={escolherArquivo} />
+              </div>
               {capa && <img className="capa-preview" src={capa} alt="" />}
             </div>
             <div className="field">
-              <label htmlFor="f-rating">Nota (0–10)</label>
-              <input id="f-rating" type="number" inputMode="numeric" min="0" max="10" value={nota} onChange={(e) => setNota(e.target.value)} />
+              <label>Nota</label>
+              <Estrelas valor={nota} onChange={setNota} />
             </div>
             <div className="field">
               <label htmlFor="f-tags">Tags <span className="label-hint">(separadas por vírgula)</span></label>
@@ -168,6 +200,10 @@ export default function ObraForm() {
             <div className="field">
               <label htmlFor="f-serie">Pasta / coleção</label>
               <input id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="f-first">{t.unidadeLonga} inicial <span className="label-hint">(se a obra não começa no 1)</span></label>
+              <input id="f-first" type="number" inputMode="numeric" min="0" value={primeiro} onChange={(e) => setPrimeiro(e.target.value)} />
             </div>
             <div className="field">
               <label htmlFor="f-last">{t.unidadeLonga} final <span className="label-hint">(ativa a barra de progresso)</span></label>
@@ -192,7 +228,6 @@ export default function ObraForm() {
             {salvando ? "Salvando…" : edit ? "Salvar alterações" : "Adicionar"}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

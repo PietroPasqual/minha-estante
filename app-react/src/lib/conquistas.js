@@ -70,7 +70,7 @@ export const CONQUISTAS = [
 ];
 
 // Monta o objeto que as conquistas recebem.
-export function calcularStats(obras, { amigos = 0, grupos = 0 } = {}) {
+export function calcularStats(obras, { amigos = 0, grupos = 0, maxSemana = 0 } = {}) {
   const notas = obras.map((it) => Number(it.rating)).filter((n) => !isNaN(n) && n > 0);
   const tags = new Set();
   obras.forEach((it) => (it.tags || []).forEach((t) => tags.add(t)));
@@ -103,7 +103,7 @@ export function calcularStats(obras, { amigos = 0, grupos = 0 } = {}) {
     metaBatida: meta.alvo > 0 && meta.lidos >= meta.alvo,
     amigos,
     numGrupos: grupos,
-    maxSemana: 0,
+    maxSemana,
     fezBackup: localStorage.getItem("achv:backup") === "1",
     viuWrapped: localStorage.getItem("achv:wrapped") === "1",
     coruja: localStorage.getItem("achv:coruja") === "1",

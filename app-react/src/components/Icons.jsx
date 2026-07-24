@@ -159,3 +159,7 @@ export const IconRota = (p) => (
     <circle cx="18" cy="5" r="3" />
   </svg>
 );
+
+export const IconChatBalao = (p) => (
+  <svg {...base} {...p}><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
+);

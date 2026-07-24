@@ -3,7 +3,7 @@ import { IconLivroFechado, IconPessoas, IconPerfil } from "./Icons";
 
 // ---------- Navegação inferior (celular) ----------
 export default function BottomNav() {
-  const { abrirForm, abrirPerfil, secao, setSecao, amizades, user } = useStore();
+  const { abrirForm, abrirPerfil, secao, setSecao, amizades, user, naoLidas } = useStore();
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
 
   return (
@@ -25,6 +25,7 @@ export default function BottomNav() {
         <span className="bnav-ico"><IconPessoas /></span>
         <span className="bnav-txt">Social</span>
         {pendentes > 0 && <span className="con-badge">{pendentes}</span>}
+        {naoLidas.length > 0 && <span className="bnav-dot" aria-label="Mensagens não lidas" />}
       </button>
 
       <button className="bnav-item" data-nav="perfil" onClick={abrirPerfil}>

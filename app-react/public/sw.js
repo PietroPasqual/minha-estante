@@ -2,36 +2,53 @@
 // Faz cache do "esqueleto" do app (HTML/CSS/JS) para funcionar offline.
 // Assim, se o usuário recarregar sem internet, a interface ainda abre.
 
-const CACHE = "minha-estante-v1";
+const CACHE = "minha-estante-v2";
 
-// instala e guarda os arquivos base
-self.addEventListener("install", (e) => {
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
-// limpa caches antigos ao ativar
+// limpa caches de versões anteriores ao ativar
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys().then((chaves) =>
       Promise.all(chaves.filter((c) => c !== CACHE).map((c) => caches.delete(c)))
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-// estratégia: tenta a rede primeiro, cai no cache se offline
+// estratégia: rede primeiro, cai no cache se offline
 self.addEventListener("fetch", (e) => {
-  // só cuida de navegação/GET (não mexe nas chamadas do Supabase)
-  if (e.request.method !== "GET") return;
-  if (e.request.url.includes("supabase")) return;
+  const req = e.request;
+
+  // só cuida de GET; não intercepta Supabase nem outras APIs
+  if (req.method !== "GET") return;
+  if (req.url.includes("supabase") || req.url.includes("/rest/") || req.url.includes("/auth/")) return;
 
   e.respondWith(
-    fetch(e.request)
+    fetch(req)
       .then((resp) => {
-        const copia = resp.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copia));
+        // guarda uma cópia só de respostas boas e do mesmo domínio
+        if (resp && resp.ok && resp.type === "basic") {
+          const copia = resp.clone();
+          caches.open(CACHE).then((c) => c.put(req, copia));
+        }
         return resp;
       })
-      .catch(() => caches.match(e.request))
+      .catch(async () => {
+        // offline: tenta o cache; se for navegação e não houver, cai na raiz
+        const cacheado = await caches.match(req);
+        if (cacheado) return cacheado;
+        if (req.mode === "navigate") {
+          const raiz = await caches.match("/");
+          if (raiz) return raiz;
+        }
+        // último recurso: resposta explícita em vez de undefined
+        return new Response("Sem conexão e sem versão em cache.", {
+          status: 503,
+          statusText: "Offline",
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      })
   );
 });

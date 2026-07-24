@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { useStore } from "../store/useStore";
 import { STATUS, fmtChap, tipoDe, statusLabel, tempoRel, hostOf, progressoDe } from "../lib/helpers";
 import { IconLapis, IconLixeira, IconeTipo } from "./Icons";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra }) {
-  const setBusca = useStore((s) => s.setBusca);
+  const alternarTag = useStore((s) => s.alternarTag);
   const t = tipoDe(obra);
   const partes = [];
 
@@ -29,7 +30,7 @@ function Badges({ obra }) {
   }
   (obra.tags || []).forEach((tag) => {
     partes.push(
-      <button className="tagchip" key={"t" + tag} onClick={() => setBusca("#" + tag)}>
+      <button className="tagchip" key={"t" + tag} onClick={() => alternarTag(tag)} title="Filtrar por esta tag">
         #{tag}
       </button>
     );
@@ -47,7 +48,9 @@ function Badges({ obra }) {
 // dependia de delegação de evento. Aqui cada botão carrega sua própria
 // ação, e o React redesenha só o pedaço que mudou.
 export default function Card({ obra }) {
-  const { mudarCap, toggleFavorito, mudarStatus, abrirForm, pedirExclusao, confirmarId } = useStore();
+  const { mudarCap, toggleFavorito, mudarStatus, abrirForm, pedirExclusao, confirmarId, definirCap } = useStore();
+  const [editandoCap, setEditandoCap] = useState(false);
+  const [notasAbertas, setNotasAbertas] = useState(false);
   const t = tipoDe(obra);
   const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
   const pct = progressoDe(obra);
@@ -95,7 +98,15 @@ export default function Card({ obra }) {
         </div>
       </div>
 
-      {obra.notes && <div className="card-notes">{obra.notes}</div>}
+      {obra.notes && (
+        <button
+          className={`card-notes ${notasAbertas ? "aberta" : ""}`}
+          onClick={() => setNotasAbertas(!notasAbertas)}
+          title={notasAbertas ? "Toque para recolher" : "Toque para expandir"}
+        >
+          {obra.notes}
+        </button>
+      )}
 
       <div className="card-bottom">
         <span className="cap-controls">
@@ -103,7 +114,30 @@ export default function Card({ obra }) {
             {obra.temporada ? `T${obra.temporada} · ` : ""}{t.unidade.toUpperCase()}
           </span>
           <button className="stepper" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir capítulo">−</button>
-          <span className="cap-num display">{fmtChap(obra.chapter)}</span>
+          {editandoCap ? (
+            <input
+              className="cap-input"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              autoFocus
+              defaultValue={obra.chapter}
+              onBlur={(e) => { definirCap(obra.id, e.target.value); setEditandoCap(false); }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.target.blur();
+                if (e.key === "Escape") setEditandoCap(false);
+              }}
+              aria-label="Digite o capítulo"
+            />
+          ) : (
+            <button
+              className="cap-num display"
+              onClick={() => setEditandoCap(true)}
+              title="Toque para digitar o capítulo"
+            >
+              {fmtChap(obra.chapter)}
+            </button>
+          )}
           <button className="stepper" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar capítulo">+</button>
           {obra.last_chapter !== null && obra.last_chapter !== undefined && (
             <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>

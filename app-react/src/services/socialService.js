@@ -103,3 +103,55 @@ export async function obrasDeVarios(ids) {
     .in("user_id", ids);
   return data || [];
 }
+
+// ---------- curtidas ----------
+
+export async function curtidasDe(obraIds, meuId) {
+  if (!obraIds.length) return {};
+  const { data } = await sb.from("curtidas").select("obra_id,user_id").in("obra_id", obraIds);
+  const mapa = {};
+  (data || []).forEach((c) => {
+    mapa[c.obra_id] = mapa[c.obra_id] || { n: 0, eu: false };
+    mapa[c.obra_id].n++;
+    if (c.user_id === meuId) mapa[c.obra_id].eu = true;
+  });
+  return mapa;
+}
+
+export async function alternarCurtida(obraId, jaCurtiu, meuId) {
+  if (jaCurtiu) {
+    await sb.from("curtidas").delete().eq("obra_id", obraId).eq("user_id", meuId);
+  } else {
+    const { error } = await sb.from("curtidas").insert({ obra_id: obraId });
+    if (error) throw error;
+  }
+}
+
+// Última obra mexida por cada amigo (mostrada no card dele).
+export async function atividadeDeAmigos(ids) {
+  if (!ids.length) return {};
+  const { data } = await sb
+    .from("obras")
+    .select("user_id,name,chapter,status,updated_at")
+    .in("user_id", ids)
+    .order("updated_at", { ascending: false })
+    .limit(80);
+  const ultima = {};
+  (data || []).forEach((o) => { if (!ultima[o.user_id]) ultima[o.user_id] = o; });
+  return ultima;
+}
+
+// Quantas visualizações a sua estante recebeu.
+export async function totalVisitas() {
+  const { data } = await sb.from("visitas").select("total").maybeSingle();
+  return data ? data.total : 0;
+}
+
+// Registra que você visitou a estante de alguém (não bloqueia a tela).
+export function registrarVisita(donoId) {
+  sb.rpc("registrar_visita", { dono_id: donoId }).then(() => {}, () => {});
+}
+
+export function registrarVisitaShare(shareId) {
+  sb.rpc("registrar_visita_share", { share: shareId }).then(() => {}, () => {});
+}

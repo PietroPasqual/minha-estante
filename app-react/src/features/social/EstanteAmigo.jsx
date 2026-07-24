@@ -1,28 +1,47 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
+import AmigosBar from "../../components/AmigosBar";
 import { fmtChap, tipoDe, statusLabel, tempoRel } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
 
 // ---------- Estante de um amigo (somente leitura) ----------
 // Reaproveita as classes do card, mas sem nenhum controle de edição.
 export default function EstanteAmigo() {
-  const { amigoAberto, fecharEstanteAmigo, mostrarToast } = useStore();
+  const { amigoAberto, fecharEstanteAmigo, mostrarToast, user, importarDoAmigo } = useStore();
   const [obras, setObras] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [curtidas, setCurtidas] = useState({});
 
   useEffect(() => {
     let vivo = true;
     setCarregando(true);
     social.obrasDoAmigo(amigoAberto.id)
-      .then((o) => vivo && setObras(o))
+      .then(async (o) => {
+        if (!vivo) return;
+        setObras(o);
+        setCurtidas(await social.curtidasDe(o.map((x) => x.id), user.id));
+      })
       .catch(() => mostrarToast("Não foi possível abrir a estante."))
       .finally(() => vivo && setCarregando(false));
     return () => { vivo = false; };
-  }, [amigoAberto.id, mostrarToast]);
+  }, [amigoAberto.id, mostrarToast, user.id]);
+
+  const curtir = async (obraId) => {
+    const atual = curtidas[obraId] || { n: 0, eu: false };
+    // atualiza na hora e desfaz se o banco recusar
+    setCurtidas({ ...curtidas, [obraId]: { n: atual.n + (atual.eu ? -1 : 1), eu: !atual.eu } });
+    try {
+      await social.alternarCurtida(obraId, atual.eu, user.id);
+    } catch (e) {
+      setCurtidas({ ...curtidas, [obraId]: atual });
+      mostrarToast("Não foi possível curtir.");
+    }
+  };
 
   return (
     <>
+      <AmigosBar />
       <div className="amigos-switcher">
         <button className="con-btn" onClick={fecharEstanteAmigo}>← Voltar</button>
         <span className="con-nome">Estante de {amigoAberto.nome}</span>
@@ -65,6 +84,21 @@ export default function EstanteAmigo() {
                 <span className="cap-label">{tipoDe(o).unidade.toUpperCase()}</span>
                 <span className="cap-num-static display">{fmtChap(o.chapter)}</span>
                 {o.last_chapter != null && <span className="cap-total mono">/ {fmtChap(o.last_chapter)}</span>}
+                <span className="spacer" />
+                <button
+                  className={`curtir-chip ${curtidas[o.id]?.eu ? "on" : ""}`}
+                  onClick={() => curtir(o.id)}
+                  aria-label="Curtir"
+                >
+                  {curtidas[o.id]?.eu ? "❤" : "♡"} {curtidas[o.id]?.n || 0}
+                </button>
+                <button
+                  className="con-btn"
+                  onClick={() => importarDoAmigo(o, amigoAberto.id)}
+                  title="Adicionar à minha estante"
+                >
+                  ＋ Adicionar
+                </button>
               </div>
             </article>
           ))}

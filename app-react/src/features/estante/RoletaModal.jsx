@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { fmtChap, tipoDe } from "../../lib/helpers";
+import Modal from "../../components/Modal";
 
 const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
@@ -28,17 +29,10 @@ export default function RoletaModal() {
     return () => { clearInterval(t); clearTimeout(fim); };
   }, [fila]);
 
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && fecharRoleta();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [fecharRoleta]);
-
   const mostrada = escolhida || previa;
 
   return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && fecharRoleta()}>
-      <div className="modal roll-modal" role="dialog" aria-modal="true" aria-label="Sorteio de leitura">
+    <Modal onClose={fecharRoleta} className="roll-modal" rotulo="Sorteio de leitura">
         <h2 className="display">🎲 O destino escolheu:</h2>
 
         {!fila.length ? (
@@ -82,7 +76,6 @@ export default function RoletaModal() {
             </button>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

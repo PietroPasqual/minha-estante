@@ -50,3 +50,11 @@ describe("conquistas", () => {
     expect(CONQUISTAS.find((c) => c.nome === "Comunidade").test(s)).toBe(true);
   });
 });
+
+describe("Velocista (pico semanal)", () => {
+  it("usa o pico vindo do gráfico, não zero fixo", () => {
+    const alvo = CONQUISTAS.find((c) => c.nome === "Velocista");
+    expect(alvo.test(calcularStats([], { maxSemana: 49 }))).toBe(false);
+    expect(alvo.test(calcularStats([], { maxSemana: 50 }))).toBe(true);
+  });
+});

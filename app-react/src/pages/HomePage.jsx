@@ -6,6 +6,8 @@ import BottomNav from "../components/BottomNav";
 import Toolbar from "../features/estante/Toolbar";
 import Estante from "../features/estante/Estante";
 import MetaBar from "../features/estante/MetaBar";
+import Tagbar from "../components/Tagbar";
+import Tipbar from "../components/Tipbar";
 import Social from "../features/social/Social";
 import EstanteAmigo from "../features/social/EstanteAmigo";
 
@@ -29,7 +31,9 @@ export default function HomePage() {
           <Social />
         ) : (
           <>
+            <Tipbar />
             <MetaBar />
+            <Tagbar />
             <Estante />
           </>
         )}

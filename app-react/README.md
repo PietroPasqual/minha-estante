@@ -63,13 +63,74 @@ src/
 └── styles/index.css    CSS espelhado do app atual
 ```
 
-## Paridade alcançada 🎉
+## Paridade
 
-Todas as funcionalidades do `app-atual/` foram migradas. O que ainda difere:
+Tudo do `app-atual/` foi migrado, incluindo estante pública por link (`?share=`),
+tela de nova senha, pastas/coleções, barra de tags, curtidas, importar obra de
+amigo e sincronização em tempo real entre dispositivos.
 
-- **Extensão do Chrome** e **estante pública por link** (`?share=`) continuam
-  atendidas pelo `app-atual/`, que segue publicado.
-- **Guia da Estante** e **dicas rotativas** não foram trazidos (conteúdo, não lógica).
+Também migrados: upload de capa por arquivo, capítulo inicial, aviso de
+mensagem não lida, convite de amigos ao criar grupo, contador de visualizações
+da estante, última atividade dos amigos e persistência de aba/ordem/filtro.
+
+Conferência feita comparando **tabelas, RPCs e chaves de armazenamento** dos
+dois apps: todas as tabelas e RPCs usadas pelo `app-atual/` já são usadas aqui.
+
+Migrados também: Guia da Estante, dicas rotativas, barra de amigos, nota por
+estrelas, capítulo rápido (digitar direto no card), tiles completos na grade,
+avatares dos membros nos grupos, esqueleto de carregamento e voltar ao topo.
+
+Os modais também fecham arrastando para baixo no celular, e as anotações do
+card expandem ao toque.
+
+**Ainda não trazido:** a **extensão do Chrome**, que continua apontando para o
+`app-atual/`.
+
+## Correções recentes
+
+- **Faltava o redirect de SPA no Netlify (`public/_redirects`):** sem ele, abrir
+  um link `?share=` direto ou recarregar a página daria 404 em produção — logo,
+  a estante pública não abriria para quem recebesse o link. Corrigido.
+- **Service worker podia falhar em vez de degradar:** ao ficar offline sem o
+  recurso em cache, retornava `undefined` (erro de rede). Agora sempre devolve
+  uma resposta válida, com fallback para a raiz em navegação. Versão do cache
+  subiu para `v2` (limpa o antigo no deploy).
+- **Estante pública podia atualizar após sair da tela:** o carregamento por
+  link agora aborta se você fechar ou trocar de `?share=` no meio (flag `vivo`
+  no efeito), evitando erro de estado no React.
+- **Botão "Confirmar?" de exclusão ficava preso ao navegar:** pedir a exclusão,
+  trocar de aba e voltar deixava a obra marcada. Agora troca de aba/seção/pasta
+  ou abrir estante de amigo cancela a confirmação pendente.
+- **Chat de grupo duplicava a própria mensagem:** a mensagem enviada voltava
+  pelo realtime com o id do banco e não batia com a versão otimista (id
+  temporário), aparecendo duas vezes. Agora a lógica de reconciliação
+  (`lib/chatMsgs.js`, com testes) troca a otimista pela oficial.
+
+## Além do app atual
+
+**Animações (biblioteca Motion).** Os modais entram e saem com transição
+(no celular, sobem de baixo como bottom sheet e fecham ao arrastar), e os
+cards deslizam para a nova posição quando você filtra ou reordena. Respeita
+quem pediu menos animação no sistema. Todos os modais usam um componente
+único (`components/Modal.jsx`), em vez de repetir a lógica de ESC/clique
+fora/arraste em cada um.
+
+O `app-react/` também tem uma funcionalidade que o `app-atual/` não tem:
+**filtros combinados** — várias tags ao mesmo tempo (modo "todas" ⋂ ou
+"qualquer uma" ⋃), cruzando com tipo de mídia, aba e nota mínima.
+A lógica fica em `lib/filtros.js` como função pura, coberta por 12 testes.
+
+### Como a paridade foi conferida
+
+Quatro comparações automáticas entre os dois apps:
+1. tabelas e RPCs do Supabase usados;
+2. chaves de `localStorage`;
+3. classes de CSS presentes na interface;
+4. ações (`data-action`) e eventos globais.
+
+**Diferença conhecida:** o app atual agrupa vários cliques no `+` antes de
+salvar (espera ~0,45 s); o React salva a cada clique. Funciona igual, mas
+faz mais requisições — vale otimizar se incomodar.
 
 ### Antes de trocar o deploy
 

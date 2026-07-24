@@ -28,10 +28,10 @@ export const useStore = create((set, get) => ({
   setObras: (obras) => set({ obras }),
 
   // --- UI ---
-  aba: "todos",
+  aba: localStorage.getItem("estante:tab") || "todos",
   busca: "",
-  filtroTipo: "",
-  ordem: "recent",
+  filtroTipo: localStorage.getItem("estante:filtro-tipo") || "",
+  ordem: localStorage.getItem("estante:sort") || "recent",
   viewMode: localStorage.getItem("estante:view") || "lista",
   formAberto: null,      // null | obra (editar) | {} (nova)
   perfilAberto: false,   // modal do perfil
@@ -39,10 +39,19 @@ export const useStore = create((set, get) => ({
   abaSocial: "amigos",   // amigos | grupos | trilha
   amigoAberto: null,     // { id, nome } — estante de amigo aberta
   chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
+  naoLidas: [],          // ids de amigos com mensagem não lida
+  atividade: {},         // user_id -> última obra mexida
+  visitas: 0,            // visualizações da sua estante
   statsAberto: false,
   pendentes: filaTamanho(),   // quantas escritas esperam a internet
   wrappedAberto: false,
   roletaAberta: false,
+  recoveryAberto: false,   // definir nova senha (link do email)
+  guiaAberto: !localStorage.getItem("estante:guia-v1"),   // abre sozinho na 1ª visita
+  pastaAberta: null,       // nome da coleção aberta
+  tagsAtivas: [],          // filtro por tags (combinadas)
+  modoTag: localStorage.getItem("estante:modo-tag") || "e",   // "e" ou "ou"
+  notaMin: 0,              // nota mínima
 
   // --- social ---
   amizades: [],
@@ -56,20 +65,27 @@ export const useStore = create((set, get) => ({
   confirmarId: null,     // obra aguardando "Confirmar?"
   toast: null,           // { msg, desfazer }
 
-  setAba: (aba) => set({ aba }),
+  setAba: (aba) => { localStorage.setItem("estante:tab", aba); set({ aba, confirmarId: null }); },
   setBusca: (busca) => set({ busca }),
-  setFiltroTipo: (filtroTipo) => set({ filtroTipo }),
-  setOrdem: (ordem) => set({ ordem }),
+  setFiltroTipo: (filtroTipo) => { localStorage.setItem("estante:filtro-tipo", filtroTipo); set({ filtroTipo }); },
+  setOrdem: (ordem) => { localStorage.setItem("estante:sort", ordem); set({ ordem }); },
   abrirForm: (obra) => set({ formAberto: obra || {} }),
   fecharForm: () => set({ formAberto: null }),
   abrirPerfil: () => set({ perfilAberto: true }),
   fecharPerfil: () => set({ perfilAberto: false }),
-  setSecao: (secao) => set({ secao, amigoAberto: null }),
+  setSecao: (secao) => set({ secao, amigoAberto: null, confirmarId: null }),
   setAbaSocial: (abaSocial) => set({ abaSocial, amigoAberto: null }),
   irParaSocial: (abaSocial) => set({ secao: "social", abaSocial, amigoAberto: null }),
-  abrirEstanteAmigo: (id, nome) => set({ amigoAberto: { id, nome } }),
+  abrirEstanteAmigo: (id, nome) => {
+    socialService.registrarVisita(id);
+    set({ amigoAberto: { id, nome }, confirmarId: null });
+  },
   fecharEstanteAmigo: () => set({ amigoAberto: null }),
-  abrirChat: (tipo, id, nome) => set({ chatAberto: { tipo, id, nome } }),
+  abrirChat: (tipo, id, nome) => set({
+    chatAberto: { tipo, id, nome },
+    naoLidas: get().naoLidas.filter((x) => x !== id),   // abriu: deixa de ser não lida
+  }),
+  marcarNaoLida: (id) => set({ naoLidas: [...new Set([...get().naoLidas, id])] }),
   fecharChat: () => set({ chatAberto: null }),
   abrirStats: () => set({ statsAberto: true }),
   fecharStats: () => set({ statsAberto: false }),
@@ -77,6 +93,19 @@ export const useStore = create((set, get) => ({
   fecharWrapped: () => set({ wrappedAberto: false }),
   abrirRoleta: () => set({ roletaAberta: true }),
   fecharRoleta: () => set({ roletaAberta: false }),
+  abrirGuia: () => set({ guiaAberto: true }),
+  fecharGuia: () => set({ guiaAberto: false }),
+  abrirRecovery: () => set({ recoveryAberto: true }),
+  fecharRecovery: () => set({ recoveryAberto: false }),
+  abrirPasta: (serie) => set({ pastaAberta: serie, confirmarId: null }),
+  fecharPasta: () => set({ pastaAberta: null }),
+  alternarTag: (tag) => {
+    const atuais = get().tagsAtivas;
+    set({ tagsAtivas: atuais.includes(tag) ? atuais.filter((t) => t !== tag) : [...atuais, tag] });
+  },
+  setModoTag: (modoTag) => { localStorage.setItem("estante:modo-tag", modoTag); set({ modoTag }); },
+  setNotaMin: (notaMin) => set({ notaMin: Number(notaMin) || 0 }),
+  limparFiltros: () => set({ tagsAtivas: [], notaMin: 0, busca: "", filtroTipo: "" }),
 
   // Carrega amizades, nomes e grupos de uma vez.
   carregarSocial: async () => {
@@ -90,6 +119,11 @@ export const useStore = create((set, get) => ({
         socialService.listarGrupos(user.id),
       ]);
       set({ amizades, nomes, grupos, membrosGrupo: membros });
+
+      // complementos que não devem travar a tela
+      const aceitos = amizades.filter((a) => a.status === "aceita").map((a) => socialService.outroLado(a, user.id));
+      socialService.atividadeDeAmigos(aceitos).then((atividade) => set({ atividade })).catch(() => {});
+      socialService.totalVisitas().then((visitas) => set({ visitas })).catch(() => {});
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
     }
@@ -167,6 +201,20 @@ export const useStore = create((set, get) => ({
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
   },
 
+  // Define o capítulo digitado direto no card.
+  definirCap: async (id, valor) => {
+    const novo = Math.max(0, Number(valor) || 0);
+    const obra = get().obras.find((o) => o.id === id);
+    if (!obra || novo === Number(obra.chapter)) return;
+    const delta = novo - Number(obra.chapter || 0);
+    set({ obras: get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)) });
+    if (delta > 0) {
+      set({ meta: registrarLeitura(delta) });
+      registrarLeituraNoBanco(id, delta).catch(() => {});
+    }
+    await get().salvarCampos(id, { chapter: novo }, "capítulo");
+  },
+
   toggleFavorito: async (id) => {
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
@@ -234,6 +282,33 @@ export const useStore = create((set, get) => ({
       } else {
         get().mostrarToast("Não foi possível salvar.");
       }
+    }
+  },
+
+  // Copia uma obra da estante do amigo para a sua, guardando de quem veio.
+  importarDoAmigo: async (obra, deQuem) => {
+    const { user, obras } = get();
+    if (obras.some((o) => (o.name || "").toLowerCase() === (obra.name || "").toLowerCase())) {
+      get().mostrarToast("Essa obra já está na sua estante.");
+      return;
+    }
+    try {
+      const nova = await estanteService.criarObra({
+        user_id: user.id,
+        name: obra.name,
+        tipo: obra.tipo || "manga",
+        chapter: 0,
+        status: "comecar",
+        cover_url: obra.cover_url || null,
+        link: obra.link || null,
+        last_chapter: obra.last_chapter ?? null,
+        tags: obra.tags || [],
+        compartilhada_de: deQuem,
+      });
+      set({ obras: [nova, ...obras] });
+      get().mostrarToast(`"${obra.name}" foi para sua fila de leitura.`);
+    } catch (e) {
+      get().mostrarToast("Não foi possível importar a obra.");
     }
   },
 

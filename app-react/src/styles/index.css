@@ -2251,3 +2251,12 @@
 
   /* rótulo "Ordenar:" acompanha o seletor ao quebrar linha */
   .ordenar-wrap { display: inline-flex; align-items: center; gap: 8px; }
+
+  /* ---------- área social (React) ---------- */
+  .conexoes { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .grupo-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* filtros combinados */
+  .tagchip-modo { border-style: dashed; font-weight: 800; }
+  .tagchip-limpar { border-color: var(--red); color: var(--red); }
+  .tagbar .sort-select { padding: 4px 8px; font-size: 12px; }

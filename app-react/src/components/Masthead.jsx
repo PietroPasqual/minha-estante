@@ -5,7 +5,7 @@ import * as authService from "../services/authService";
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
 // app atual) para estilizar o nome — sem eles o texto fica sem cor.
 export default function Masthead() {
-  const { user, perfil, abrirPerfil } = useStore();
+  const { user, perfil, abrirPerfil, abrirGuia } = useStore();
   const nome = perfil?.display_name || user?.user_metadata?.display_name || "Leitor";
 
   return (
@@ -19,6 +19,7 @@ export default function Masthead() {
           </span>
           <span className="spacer" />
           <span className="user-actions">
+            <button className="logout-btn" onClick={abrirGuia}>❔ Guia</button>
             <button className="logout-btn desktop-only" onClick={abrirPerfil}>⚙ Perfil</button>
             <button className="logout-btn desktop-only" onClick={() => authService.logout()}>Sair</button>
           </span>

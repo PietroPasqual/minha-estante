@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as chatService from "../../services/chatService";
+import Modal from "../../components/Modal";
+import { reconciliarMensagem } from "../../lib/chatMsgs";
 
 const hora = (iso) => {
   const d = new Date(iso);
@@ -39,18 +41,13 @@ export default function ChatModal() {
   useEffect(() => {
     return chatService.assinarChat(
       { tipo, meuId: user.id, alvoId },
-      (nova) => setMsgs((atuais) => (atuais.some((m) => m.id === nova.id) ? atuais : [...atuais, nova]))
+      (nova) => setMsgs((atuais) => reconciliarMensagem(atuais, nova, user.id))
     );
   }, [tipo, alvoId, user.id]);
 
   useEffect(rolarPraBaixo, [msgs, carregando]);
 
   // fecha com ESC
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && fecharChat();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [fecharChat]);
 
   const enviar = async () => {
     const t = texto.trim();
@@ -70,14 +67,13 @@ export default function ChatModal() {
   const autorDe = (m) => (nomes[m.de] && nomes[m.de].nome) || "Leitor";
 
   return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && fecharChat()}>
-      <div className="modal chat-modal" role="dialog" aria-modal="true" aria-label={`Chat com ${nome}`}>
+    <Modal onClose={fecharChat} className="chat-modal" rotulo="Chat">
         <div className="chat-head">
           <h2 className="display">{nome}</h2>
-          <button className="btn-ghost" onClick={fecharChat}>Fechar</button>
+          <button type="button" className="logout-btn" onClick={fecharChat} aria-label="Fechar chat">✕</button>
         </div>
 
-        <div className="chat-msgs">
+        <div className="chat-msgs" id="chat-msgs">
           {carregando ? (
             <div className="loading mono">carregando…</div>
           ) : msgs.length === 0 ? (
@@ -99,18 +95,28 @@ export default function ChatModal() {
           <div ref={fimRef} />
         </div>
 
-        <div className="chat-inputbar">
+        <div className="name-row" style={{ marginTop: 10 }}>
           <input
-            className="chat-input"
+            id="chat-input"
+            type="text"
+            maxLength={500}
+            autoComplete="off"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && enviar()}
             placeholder="Escreva uma mensagem…"
             aria-label="Mensagem"
           />
-          <button className="chat-send" onClick={enviar} aria-label="Enviar">➤</button>
+          <button
+            type="button"
+            className="btn-fetch btn-enviar"
+            onClick={enviar}
+            aria-label="Enviar"
+            style={{ background: "var(--red)", borderColor: "var(--ink)", color: "#fff" }}
+          >
+            ➤
+          </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

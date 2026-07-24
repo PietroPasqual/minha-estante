@@ -3,6 +3,7 @@ import { useStore } from "../../store/useStore";
 import { CONQUISTAS, calcularStats } from "../../lib/conquistas";
 import { leiturasPorSemana } from "../../services/statsService";
 import { fmtChap } from "../../lib/helpers";
+import Modal from "../../components/Modal";
 
 const diaMes = (t) => {
   const d = new Date(t);
@@ -22,22 +23,16 @@ export default function StatsModal() {
     return () => { vivo = false; };
   }, []);
 
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && fecharStats();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [fecharStats]);
-
   const amigos = amizades.filter((a) => a.status === "aceita").length;
-  const stats = calcularStats(obras, { amigos, grupos: grupos.length });
+  const maxSemana = semanas ? Math.max(...semanas.valores, 0) : 0;
+  const stats = calcularStats(obras, { amigos, grupos: grupos.length, maxSemana });
   const notas = obras.map((o) => Number(o.rating)).filter((n) => !isNaN(n) && n > 0);
   const media = notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1) : "—";
   const feitas = CONQUISTAS.filter((c) => c.test(stats)).length;
   const maximo = semanas ? Math.max(...semanas.valores, 1) : 1;
 
   return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && fecharStats()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Estatísticas de leitura">
+    <Modal onClose={fecharStats} rotulo="Estatísticas de leitura">
         <h2 className="display">📊 Estatísticas</h2>
 
         <div className="stat-grid">
@@ -90,7 +85,6 @@ export default function StatsModal() {
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={fecharStats}>Fechar</button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

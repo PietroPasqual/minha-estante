@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
-import { limparNick } from "../../lib/helpers";
+import { limparNick, fmtChap, tempoRel } from "../../lib/helpers";
 import { IconLivroFechado } from "../../components/Icons";
 
 // ---------- Aba Amigos ----------
 export default function Amigos() {
-  const { user, amizades, nomes, carregarSocial, mostrarToast, abrirEstanteAmigo, abrirChat } = useStore();
+  const { user, amizades, nomes, carregarSocial, mostrarToast, abrirEstanteAmigo, abrirChat, naoLidas, atividade, visitas } = useStore();
   const [nick, setNick] = useState("");
   const [convidando, setConvidando] = useState(false);
 
@@ -17,6 +17,13 @@ export default function Amigos() {
   const recebidos = amizades.filter((a) => a.status === "pendente" && a.para === meuId);
   const enviados = amizades.filter((a) => a.status === "pendente" && a.de === meuId);
   const nomeDe = (uid) => (nomes[uid] && nomes[uid].nome) || "Leitor";
+
+  const textoAtividade = (uid) => {
+    const u = atividade[uid];
+    if (!u) return "sem atividade recente";
+    const verbo = u.status === "finalizado" ? "🏁 finalizou" : "lendo";
+    return `${verbo} ${u.name} · cap. ${fmtChap(u.chapter)} · ${tempoRel(u.updated_at)}`;
+  };
 
   const convidar = async () => {
     const limpo = limparNick(nick);
@@ -84,6 +91,8 @@ export default function Amigos() {
         </>
       )}
 
+      <div className="views-box mono">👁 {visitas} visualizações na sua estante</div>
+
       <p className="con-sec">Amigos {aceitos.length > 0 && `· ${aceitos.length}`}</p>
       {aceitos.length === 0 ? (
         <p className="con-vazio">Nenhum amigo ainda. Convide alguém pelo @nick acima.</p>
@@ -96,8 +105,14 @@ export default function Amigos() {
               <button className="con-btn" onClick={() => abrirEstanteAmigo(uid, nomeDe(uid))}>
                 <IconLivroFechado /> Ver estante
               </button>
-              <button className="con-btn" onClick={() => abrirChat("amigo", uid, nomeDe(uid))}>💬 Chat</button>
+              <button
+                className={`con-btn ${naoLidas.includes(uid) ? "pulsa" : ""}`}
+                onClick={() => abrirChat("amigo", uid, nomeDe(uid))}
+              >
+                💬 Chat{naoLidas.includes(uid) ? " ●" : ""}
+              </button>
               <button className="con-btn" onClick={() => agir(social.removerAmizade, a.id, "Amizade desfeita.")}>Remover</button>
+              <p className="con-ult">{textoAtividade(uid)}</p>
             </div>
           );
         })

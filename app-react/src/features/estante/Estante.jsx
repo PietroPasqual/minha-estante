@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import { IconeTipo } from "../../components/Icons";
-import { VAZIO, fmtChap, tipoDe } from "../../lib/helpers";
+import { VAZIO, fmtChap, tipoDe, progressoDe } from "../../lib/helpers";
+import { filtrarObras } from "../../lib/filtros";
+import Skeleton from "../../components/Skeleton";
+import { motion, AnimatePresence } from "motion/react";
 
 // Uma linha do modo compacto.
 function LinhaCompacta({ obra }) {
@@ -28,53 +31,122 @@ function LinhaCompacta({ obra }) {
 
 // Um tile do modo grade.
 function Tile({ obra }) {
-  const abrirForm = useStore((s) => s.abrirForm);
+  const { abrirForm, toggleFavorito } = useStore();
   const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
+  const pct = progressoDe(obra);
+
   return (
-    <button className={`tile st-${obra.status}`} onClick={() => abrirForm(obra)} data-id={obra.id}>
-      {obra.cover_url
-        ? <img className="tile-cover" src={obra.cover_url} alt="" loading="lazy" decoding="async" />
-        : <div className="tile-cover cover-ph display">{inicial}</div>}
-      <div className="tile-nome">{obra.name}</div>
-      <div className="tile-cap mono">{fmtChap(obra.chapter)} {tipoDe(obra).unidade}</div>
-    </button>
+    <article
+      className={`tile st-${obra.status}`}
+      data-id={obra.id}
+      role="button"
+      tabIndex={0}
+      onClick={() => abrirForm(obra)}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && abrirForm(obra)}
+      aria-label={`Editar ${obra.name}`}
+    >
+      <div className="tile-capa-wrap">
+        {obra.cover_url
+          ? <img className="tile-cover" src={obra.cover_url} alt="" loading="lazy" decoding="async" />
+          : <div className="tile-cover tile-ph display">{inicial}</div>}
+        <button
+          className={`tile-fav ${obra.favorite ? "on" : ""}`}
+          onClick={(e) => { e.stopPropagation(); toggleFavorito(obra.id); }}
+          aria-pressed={!!obra.favorite}
+          title="Favoritar"
+        >
+          {obra.favorite ? "★" : "☆"}
+        </button>
+        {pct !== null && (
+          <div className="tile-prog">
+            <div style={{ width: `${pct}%` }} className={pct >= 100 ? "done" : ""} />
+          </div>
+        )}
+      </div>
+      <div className="tile-nome display" title={obra.name}>{obra.name}</div>
+      <div className="tile-cap mono">
+        cap. {fmtChap(obra.chapter)}{obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
+      </div>
+    </article>
+  );
+}
+
+// Pilha de obras da mesma coleção.
+function Pasta({ serie, membros }) {
+  const abrirPasta = useStore((s) => s.abrirPasta);
+  const caps = membros.reduce((s, m) => s + Number(m.chapter || 0), 0);
+  return (
+    <article
+      className="pasta"
+      role="button"
+      tabIndex={0}
+      onClick={() => abrirPasta(serie)}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && abrirPasta(serie)}
+      aria-label={`Abrir pasta ${serie} com ${membros.length} obras`}
+    >
+      <div className="pasta-covers">
+        {membros.slice(0, 3).map((m) =>
+          m.cover_url
+            ? <img className="mini-cover" src={m.cover_url} alt="" key={m.id} loading="lazy" />
+            : <div className="mini-cover display" key={m.id}>{((m.name || "?").trim()[0] || "?").toUpperCase()}</div>
+        )}
+      </div>
+      <div className="pasta-info">
+        <span className="pasta-badge">📁 Pasta</span>
+        <h3 className="card-title display">{serie}</h3>
+        <div className="pasta-meta mono">
+          {membros.length} obras · {fmtChap(caps)} cap. · toque para abrir
+        </div>
+      </div>
+    </article>
   );
 }
 
 // ---------- Lista principal ----------
 export default function Estante() {
-  const { obras, aba, busca, filtroTipo, ordem, viewMode, carregando } = useStore();
+  const { obras, aba, busca, filtroTipo, ordem, viewMode, carregando, tagsAtivas, modoTag, notaMin, pastaAberta, fecharPasta } = useStore();
 
-  const lista = useMemo(() => {
-    let r = [...obras];
+  const lista = useMemo(
+    () => filtrarObras(obras, { aba, busca, tipo: filtroTipo, tags: tagsAtivas, modoTag, notaMin, ordem }),
+    [obras, aba, busca, filtroTipo, tagsAtivas, modoTag, notaMin, ordem]
+  );
 
-    if (aba === "favoritos") r = r.filter((o) => o.favorite);
-    else if (aba !== "todos") r = r.filter((o) => o.status === aba);
+  // Obras com a mesma coleção (2+) viram uma pilha.
+  const entradas = useMemo(() => {
+    const porSerie = {};
+    lista.forEach((it) => { if (it.serie) (porSerie[it.serie] = porSerie[it.serie] || []).push(it); });
+    const vistos = new Set();
+    const saida = [];
+    lista.forEach((it) => {
+      if (it.serie && porSerie[it.serie].length >= 2) {
+        if (vistos.has(it.serie)) return;
+        vistos.add(it.serie);
+        saida.push({ tipo: "pasta", serie: it.serie, membros: porSerie[it.serie] });
+      } else {
+        saida.push({ tipo: "obra", it });
+      }
+    });
+    return saida;
+  }, [lista]);
 
-    if (filtroTipo) r = r.filter((o) => (o.tipo || "manga") === filtroTipo);
+  if (carregando) return <Skeleton n={3} />;
 
-    const q = busca.trim().toLowerCase();
-    if (q) {
-      const soTag = q.startsWith("#") ? q.slice(1) : null;
-      r = r.filter((o) =>
-        soTag
-          ? (o.tags || []).some((t) => t.toLowerCase() === soTag)
-          : o.name.toLowerCase().includes(q) ||
-            (o.tags || []).some((t) => t.toLowerCase().includes(q)) ||
-            (o.serie || "").toLowerCase().includes(q)
-      );
-    }
-
-    if (ordem === "az") r.sort((a, b) => a.name.localeCompare(b.name));
-    else if (ordem === "behind") {
-      const atraso = (o) => (o.last_chapter ? Number(o.last_chapter) - Number(o.chapter || 0) : -1);
-      r.sort((a, b) => atraso(b) - atraso(a));
-    } else r.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
-
-    return r;
-  }, [obras, aba, busca, filtroTipo, ordem]);
-
-  if (carregando) return <div className="loading mono">carregando…</div>;
+  // dentro de uma pasta: só as obras dela
+  if (pastaAberta) {
+    const membros = obras.filter((o) => o.serie === pastaAberta);
+    return (
+      <>
+        <div className="pasta-header">
+          <button className="btn-voltar" onClick={fecharPasta}>← Voltar</button>
+          <span className="pasta-title display">📁 {pastaAberta}</span>
+          <span className="pasta-count mono">{membros.length} obras</span>
+        </div>
+        <div className="cards">
+          {[...membros].sort((a, b) => a.name.localeCompare(b.name)).map((o) => <Card obra={o} key={o.id} />)}
+        </div>
+      </>
+    );
+  }
 
   if (!lista.length) {
     const [titulo, sub, kao] = busca.trim() ? VAZIO.busca : (VAZIO[aba] || VAZIO.todos);
@@ -88,10 +160,35 @@ export default function Estante() {
   }
 
   if (viewMode === "grade") {
-    return <div className="grade">{lista.map((o) => <Tile obra={o} key={o.id} />)}</div>;
+    return (
+      <div className="grade">
+        {entradas.map((e) => e.tipo === "pasta"
+          ? <Pasta serie={e.serie} membros={e.membros} key={"p" + e.serie} />
+          : <Tile obra={e.it} key={e.it.id} />)}
+      </div>
+    );
   }
   if (viewMode === "compacto") {
     return <div className="lista-compacta">{lista.map((o) => <LinhaCompacta obra={o} key={o.id} />)}</div>;
   }
-  return <div className="cards">{lista.map((o) => <Card obra={o} key={o.id} />)}</div>;
+  return (
+    <motion.div className="cards" layout>
+      <AnimatePresence mode="popLayout">
+        {entradas.map((e) => (
+          <motion.div
+            key={e.tipo === "pasta" ? "p" + e.serie : e.it.id}
+            layout
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.94 }}
+            transition={{ type: "spring", stiffness: 500, damping: 40 }}
+          >
+            {e.tipo === "pasta"
+              ? <Pasta serie={e.serie} membros={e.membros} />
+              : <Card obra={e.it} />}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </motion.div>
+  );
 }

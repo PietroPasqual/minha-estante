@@ -76,3 +76,29 @@ describe("useStore", () => {
     expect(useStore.getState().obras.find((o) => o.id === "1")).toBeTruthy();
   });
 });
+
+describe("navegação limpa o estado de exclusão", () => {
+  beforeEach(() => {
+    useStore.setState({
+      obras: [{ id: "1", name: "A", chapter: 1, status: "lendo" }],
+      confirmarId: "1",
+      secao: "lib",
+      aba: "todos",
+    });
+  });
+
+  it("trocar de aba cancela o 'Confirmar?' pendente", () => {
+    useStore.getState().setAba("lendo");
+    expect(useStore.getState().confirmarId).toBeNull();
+  });
+
+  it("ir para o social cancela o 'Confirmar?' pendente", () => {
+    useStore.getState().setSecao("social");
+    expect(useStore.getState().confirmarId).toBeNull();
+  });
+
+  it("abrir uma pasta cancela o 'Confirmar?' pendente", () => {
+    useStore.getState().abrirPasta("Minha Série");
+    expect(useStore.getState().confirmarId).toBeNull();
+  });
+});

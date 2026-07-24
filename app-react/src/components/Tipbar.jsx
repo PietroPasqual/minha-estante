@@ -1,0 +1,25 @@
+import { useState } from "react";
+import { DICAS } from "../lib/guia";
+
+// ---------- Dica rotativa ----------
+// Sorteia uma dica por sessão; dá pra desligar de vez.
+export default function Tipbar() {
+  const [oculta, setOculta] = useState(localStorage.getItem("estante:dicas-off") === "1");
+  const [dica] = useState(() => DICAS[Math.floor(Math.random() * DICAS.length)]);
+
+  if (oculta) return null;
+
+  return (
+    <div className="tipbar">
+      <span>💡 {dica}</span>
+      <button
+        type="button"
+        className="tagchip"
+        onClick={() => { localStorage.setItem("estante:dicas-off", "1"); setOculta(true); }}
+        title="Não mostrar mais dicas"
+      >
+        ✕
+      </button>
+    </div>
+  );
+}

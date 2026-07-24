@@ -18,10 +18,12 @@ para facilitar a manutenção (antes era tudo num `index.html` só):
 
 ```
 app-atual/
-├── index.html   → o HTML
-├── style.css    → todo o visual
-└── app.js       → toda a lógica
+├── index.html   → o HTML (≈570 linhas)
+├── style.css    → todo o visual (≈2250 linhas)
+└── app.js       → toda a lógica (≈3260 linhas)
 ```
+
+Estes arquivos espelham a versão publicada em produção.
 
 **Como publicar:** arraste os 3 arquivos (ou a pasta) na aba *Deploys* do Netlify.
 Não precisa de build nem instalação — é HTML/CSS/JS puro.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import { fmtChap, tipoDe, TIPOS } from "../../lib/helpers";
+import Modal from "../../components/Modal";
 
 // ---------- Estante Wrapped ----------
 // Retrospectiva em cards deslizáveis, montada a partir das obras.
@@ -9,12 +10,6 @@ export default function WrappedModal() {
 
   // marca a conquista "Retrospectiva" na primeira vez
   useEffect(() => { localStorage.setItem("achv:wrapped", "1"); }, []);
-
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && fecharWrapped();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [fecharWrapped]);
 
   const slides = useMemo(() => {
     const totalCaps = obras.reduce((s, o) => s + (Number(o.chapter) || 0), 0);
@@ -62,8 +57,7 @@ export default function WrappedModal() {
   }, [obras]);
 
   return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && fecharWrapped()}>
-      <div className="modal wrapped-modal" role="dialog" aria-modal="true" aria-label="Retrospectiva">
+    <Modal onClose={fecharWrapped} className="wrapped-modal" rotulo="Retrospectiva">
         <h2 className="display">✨ Minha Estante Wrapped</h2>
 
         <div className="wrapped-scroll">
@@ -83,7 +77,6 @@ export default function WrappedModal() {
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={fecharWrapped}>Fechar</button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -3,6 +3,12 @@
 Esta é a versão **completa e funcional** do Minha Estante, que está no ar.
 Foi separada em 3 arquivos para facilitar a manutenção.
 
+> **Mantendo sincronizado:** estes 3 arquivos são a separação do `index.html`
+> que está publicado. Se você editar o app pelo arquivo único, regere-os
+> (extraia o `<style>` para `style.css` e o script principal para `app.js`,
+> trocando-os por `<link>` e `<script src>`). O script curto do tema e o do
+> Service Worker devem continuar inline.
+
 ## Arquivos
 
 - **index.html** — estrutura da página. Carrega o `style.css` e o `app.js`.

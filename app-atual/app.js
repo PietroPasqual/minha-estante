@@ -12,12 +12,12 @@ const STATUS = {
 };
 // tipos de mídia — cada um adapta o vocabulário (capítulo/episódio/página)
 const TIPOS = {
-  manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo" },
-  serie:  { label: "Série/TV",     emoji: "📺", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
-  dorama: { label: "Dorama",       emoji: "🎭", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
-  anime:  { label: "Anime",        emoji: "🌸", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
-  filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto", temporadas: false, verbo: "Vendo", minutos: true },
-  livro:  { label: "Livro",        emoji: "📖", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo" },
+  manga:  { label: "Mangá/Manhwa", emoji: "📚", icone: "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20\"/><path d=\"M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z\"/></svg>", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo" },
+  serie:  { label: "Série/TV",     emoji: "📺", icone: "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"m17 2-5 5-5-5\"/></svg>", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
+  dorama: { label: "Dorama",       emoji: "🎭", icone: "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M5 3h14v8a7 7 0 0 1-14 0z\"/><path d=\"M9 8h.01\"/><path d=\"M15 8h.01\"/><path d=\"M9.5 12.5a3.5 3.5 0 0 0 5 0\"/><path d=\"M12 18v3\"/></svg>", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
+  anime:  { label: "Anime",        emoji: "🌸", icone: "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5\"/></svg>", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
+  filme:  { label: "Filme",        emoji: "🎬", icone: "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\"/><path d=\"m6.2 5.3 3.1 3.9\"/><path d=\"m12.4 3.4 3.1 4\"/></svg>", unidade: "min",  unidadeLonga: "Minuto", temporadas: false, verbo: "Vendo", minutos: true },
+  livro:  { label: "Livro",        emoji: "📖", icone: "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/></svg>", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo" },
 };
 const tipoDe = (it) => TIPOS[it && it.tipo] || TIPOS.manga;
 // rótulo do status "lendo" muda conforme o tipo (Lendo p/ mangá/livro, Vendo p/ vídeo)
@@ -32,9 +32,9 @@ const TABS = [
   { id: "comecar", label: "Começar", group: "lib" },
   { id: "finalizado", label: "Finalizados", group: "lib" },
   { id: "favoritos", label: "★ Favoritos", group: "lib" },
-  { id: "amigos", label: "👥 Amigos", group: "social" },
-  { id: "grupos", label: "🫂 Grupos", group: "social" },
-  { id: "trilha", label: "🛤 Trilha", group: "social" },
+  { id: "amigos", label: "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg> Amigos", group: "social" },
+  { id: "grupos", label: "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><circle cx=\"12\" cy=\"6\" r=\"2.6\"/><circle cx=\"5\" cy=\"9\" r=\"2.2\"/><circle cx=\"19\" cy=\"9\" r=\"2.2\"/><path d=\"M7.5 21v-1a4.5 4.5 0 0 1 9 0v1\"/><path d=\"M1.5 17.5V17a3.5 3.5 0 0 1 4.6-3.3\"/><path d=\"M22.5 17.5V17a3.5 3.5 0 0 0-4.6-3.3\"/></svg> Grupos", group: "social" },
+  { id: "trilha", label: "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><circle cx=\"6\" cy=\"19\" r=\"3\"/><path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\"/><circle cx=\"18\" cy=\"5\" r=\"3\"/></svg> Trilha", group: "social" },
 ];
 const EMPTY_COPY = {
   todos: ["Estante vazia.", "Toque em + para adicionar mangá, série, dorama, anime, filme ou livro.", "(⊙_⊙)"],
@@ -51,7 +51,7 @@ let items = [];
 let readOnly = false;
 let tab = ["todos", "lendo", "comecar", "finalizado", "favoritos", "amigos", "grupos", "trilha"].includes(localStorage.getItem("estante:tab"))
   ? localStorage.getItem("estante:tab") : "lendo";
-let viewMode = ["lista", "grade"].includes(localStorage.getItem("estante:view"))
+let viewMode = ["lista", "grade", "compacto"].includes(localStorage.getItem("estante:view"))
   ? localStorage.getItem("estante:view") : "lista";
 let filtroTipo = localStorage.getItem("estante:filtro-tipo") || "";
 let sortMode = ["recent", "az", "chapter", "rating", "behind"].includes(localStorage.getItem("estante:sort"))
@@ -195,6 +195,26 @@ const showToast = (msg) => {
   t.classList.remove("hidden");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.add("hidden"), 3200);
+};
+
+// toast especial com botão "Desfazer" — usado na exclusão de obra
+const showToastDesfazer = (msg, aoDesfazer, ms = 5000) => {
+  const t = $("toast");
+  t.innerHTML = "";
+  const span = document.createElement("span");
+  span.textContent = msg;
+  const btn = document.createElement("button");
+  btn.className = "toast-desfazer";
+  btn.textContent = "Desfazer";
+  btn.addEventListener("click", () => {
+    clearTimeout(toastTimer);
+    t.classList.add("hidden");
+    aoDesfazer();
+  });
+  t.append(span, btn);
+  t.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), ms);
 };
 const showView = (name) => {
   ["setup-view", "auth-view", "app-view"].forEach((v) =>
@@ -449,6 +469,69 @@ function bindAuth() {
     showToast(enabling ? "Estante pública ativada!" : "Estante pública desativada.");
   });
 
+  // ---------- Backup: exportar / importar ----------
+  function exportarDados() {
+    if (!items || items.length === 0) { showToast("Nada para exportar ainda."); return; }
+    // limpa campos internos, mantém só o conteúdo da obra
+    const limpo = items.map((it) => {
+      const { id, user_id, share_id, created_at, updated_at, compartilhada_de, ...resto } = it;
+      return resto;
+    });
+    const backup = {
+      app: "Minha Estante",
+      versao: 1,
+      exportado_em: new Date().toISOString(),
+      total: limpo.length,
+      obras: limpo,
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const data = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `minha-estante-${data}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    localStorage.setItem("achv:backup", "1");
+    showToast(`Exportadas ${limpo.length} obras.`);
+  }
+
+  async function importarDados(file) {
+    try {
+      const texto = await file.text();
+      const dados = JSON.parse(texto);
+      const lista = Array.isArray(dados) ? dados : dados.obras;
+      if (!Array.isArray(lista) || lista.length === 0) {
+        showToast("Arquivo sem obras válidas."); return;
+      }
+      // evita duplicar: pula obras com nome que já existe (ignora maiúsculas)
+      const existentes = new Set(items.map((it) => (it.name || "").toLowerCase().trim()));
+      const novas = lista.filter((o) => o.name && !existentes.has(o.name.toLowerCase().trim()));
+      if (novas.length === 0) { showToast("Todas as obras do arquivo já estão na estante."); return; }
+
+      let ok = 0;
+      for (const o of novas) {
+        const { id, user_id, share_id, created_at, updated_at, compartilhada_de, ...resto } = o;
+        const inserida = await dbInsert({ ...resto, user_id: user.id });
+        if (inserida) ok++;
+      }
+      await fetchItems();
+      render();
+      renderTagbar();
+      showToast(`Importadas ${ok} obras novas.`);
+    } catch (e) {
+      showToast("Arquivo inválido ou corrompido.");
+    }
+  }
+
+  $("btn-exportar").addEventListener("click", exportarDados);
+  $("btn-importar").addEventListener("click", () => $("import-file").click());
+  $("import-file").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (file) importarDados(file);
+    e.target.value = ""; // permite reimportar o mesmo arquivo
+  });
+
   $("btn-copy-share").addEventListener("click", async () => {
     const link = $("share-link").value;
     try {
@@ -618,23 +701,176 @@ async function fetchItems() {
   items = data || [];
 }
 
+// ---------- fila de sincronizacao offline ----------
+// Quando nao ha internet, as escritas ficam guardadas no aparelho
+// e sao enviadas sozinhas assim que a conexao volta.
+const FILA_KEY = "sync:fila";
+let sincronizando = false;
+
+function estaOffline() {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+function erroDeRede(e) {
+  const m = String((e && e.message) || e || "");
+  return /fetch|network|Load failed|timeout|conexão|offline/i.test(m);
+}
+
+function filaLer() {
+  try { return JSON.parse(localStorage.getItem(FILA_KEY) || "[]"); } catch (e) { return []; }
+}
+
+function filaGravar(f) {
+  try { localStorage.setItem(FILA_KEY, JSON.stringify(f)); } catch (e) {}
+  atualizarBadgeFila();
+}
+
+// Adiciona uma operacao, resolvendo conflitos entre elas:
+// - update de obra ainda nao criada -> funde no proprio insert pendente
+// - updates repetidos da mesma obra -> viram um so (evita 50 ops de +1)
+// - delete -> cancela insert/updates pendentes daquela obra
+function filaAdd(op) {
+  let f = filaLer();
+
+  if (op.t === "update") {
+    const ins = f.find((x) => x.t === "insert" && x.tmp === op.id);
+    if (ins) { Object.assign(ins.obra, op.fields); filaGravar(f); return; }
+    const ja = f.find((x) => x.t === "update" && x.id === op.id);
+    if (ja) { Object.assign(ja.fields, op.fields); filaGravar(f); return; }
+  }
+
+  if (op.t === "delete") {
+    const eraNova = f.some((x) => x.t === "insert" && x.tmp === op.id);
+    f = f.filter((x) => !(x.t === "insert" && x.tmp === op.id) && !(x.t === "update" && x.id === op.id));
+    if (eraNova) { filaGravar(f); return; } // nunca existiu no banco: some da fila
+  }
+
+  f.push(op);
+  filaGravar(f);
+}
+
+function atualizarBadgeFila() {
+  const b = $("fila-badge");
+  if (!b) return;
+  const n = filaLer().length;
+  b.textContent = n === 1 ? "1 pendente" : n + " pendentes";
+  b.classList.toggle("hidden", n === 0);
+}
+
+// Envia tudo o que esta na fila, na ordem. O que falhar continua guardado.
+async function flushFila() {
+  if (sincronizando || estaOffline() || !user || readOnly) return;
+  const f = filaLer();
+  if (!f.length) return;
+
+  sincronizando = true;
+  const mapa = {};      // id temporario -> id real vindo do banco
+  const restantes = [];
+  let enviados = 0;
+
+  for (const op of f) {
+    const alvo = mapa[op.id] || op.id;
+    try {
+      if (op.t === "insert") {
+        const { data, error } = await sb.from("obras").insert(op.obra).select().single();
+        if (error) throw error;
+        mapa[op.tmp] = data.id;
+        const local = items.find((x) => x.id === op.tmp);
+        if (local) Object.assign(local, data);   // troca o id temporario pelo real
+        enviados++;
+      } else if (op.t === "update") {
+        if (String(alvo).startsWith("tmp_")) { restantes.push(op); continue; }
+        const { error } = await sb.from("obras").update(op.fields).eq("id", alvo);
+        if (error) throw error;
+        enviados++;
+      } else if (op.t === "delete") {
+        if (String(alvo).startsWith("tmp_")) { enviados++; continue; }
+        const { error } = await sb.from("obras").delete().eq("id", alvo);
+        if (error) throw error;
+        enviados++;
+      }
+    } catch (e) {
+      restantes.push(op);   // guarda pra proxima tentativa
+    }
+  }
+
+  filaGravar(restantes);
+  sincronizando = false;
+
+  if (enviados) {
+    render();
+    renderTagbar();
+    showToast(enviados === 1 ? "Sincronizado: 1 alteração enviada." : `Sincronizado: ${enviados} alterações enviadas.`);
+  }
+}
+
+function guardarInsertLocal(obra) {
+  const tmp = "tmp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+  filaAdd({ t: "insert", tmp, obra });
+  const agora = new Date().toISOString();
+  return { ...obra, id: tmp, created_at: agora, updated_at: agora };
+}
+
 async function dbInsert(obra) {
-  const { data, error } = await sb.from("obras").insert(obra).select().single();
-  if (error) { showToast("Não foi possível salvar: " + error.message); return null; }
-  return data;
+  if (estaOffline()) {
+    showToast("Sem conexão — salvo no aparelho, envio quando voltar.");
+    return guardarInsertLocal(obra);
+  }
+  try {
+    const { data, error } = await sb.from("obras").insert(obra).select().single();
+    if (error) throw error;
+    return data;
+  } catch (e) {
+    if (erroDeRede(e)) {
+      showToast("Sem conexão — salvo no aparelho, envio quando voltar.");
+      return guardarInsertLocal(obra);
+    }
+    showToast("Não foi possível salvar: " + ((e && e.message) || e));
+    return null;
+  }
 }
 
 async function dbUpdate(id, fields) {
   fields.updated_at = new Date().toISOString();
-  const { error } = await sb.from("obras").update(fields).eq("id", id);
-  if (error) { showToast("Não foi possível salvar: " + error.message); await fetchItems(); render(); renderTagbar(); return false; }
-  return true;
+  // obra ainda nao enviada (id temporario) ou sem internet: vai pra fila
+  if (estaOffline() || String(id).startsWith("tmp_")) {
+    filaAdd({ t: "update", id, fields });
+    return true;
+  }
+  try {
+    const { error } = await sb.from("obras").update(fields).eq("id", id);
+    if (error) throw error;
+    return true;
+  } catch (e) {
+    if (erroDeRede(e)) {
+      filaAdd({ t: "update", id, fields });
+      showToast("Sem conexão — alteração guardada no aparelho.");
+      return true;
+    }
+    showToast("Não foi possível salvar: " + ((e && e.message) || e));
+    await fetchItems(); render(); renderTagbar();
+    return false;
+  }
 }
 
 async function dbDelete(id) {
-  const { error } = await sb.from("obras").delete().eq("id", id);
-  if (error) { showToast("Não foi possível excluir: " + error.message); return false; }
-  return true;
+  if (estaOffline() || String(id).startsWith("tmp_")) {
+    filaAdd({ t: "delete", id });
+    return true;
+  }
+  try {
+    const { error } = await sb.from("obras").delete().eq("id", id);
+    if (error) throw error;
+    return true;
+  } catch (e) {
+    if (erroDeRede(e)) {
+      filaAdd({ t: "delete", id });
+      showToast("Sem conexão — exclusão guardada no aparelho.");
+      return true;
+    }
+    showToast("Não foi possível excluir: " + ((e && e.message) || e));
+    return false;
+  }
 }
 
 // ---- salvamento de capítulo com debounce: vários toques = 1 requisição ----
@@ -691,6 +927,50 @@ function logLeitura(obraId, delta) {
   sb.from("leituras").insert({ obra_id: obraId, delta }).then(({ error }) => {
     if (error) console.warn("leituras:", error.message);
   });
+  // conta pra meta semanal (só incrementos positivos)
+  if (delta > 0) {
+    registrarMeta(delta);
+    const h = new Date().getHours();
+    if (h >= 0 && h < 5) localStorage.setItem("achv:coruja", "1");
+  }
+}
+
+// ---------- Meta semanal (localStorage) ----------
+function semanaAtual() {
+  // identifica a semana pelo ano + número da semana (segunda a domingo)
+  const d = new Date();
+  const dia = (d.getDay() + 6) % 7; // 0 = segunda
+  d.setDate(d.getDate() - dia);
+  return d.toISOString().slice(0, 10); // data da segunda-feira
+}
+
+function lerMeta() {
+  const alvo = parseInt(localStorage.getItem("meta:alvo") || "30", 10);
+  const semana = semanaAtual();
+  let dados = {};
+  try { dados = JSON.parse(localStorage.getItem("meta:progresso") || "{}"); } catch (e) {}
+  const lidos = dados.semana === semana ? (dados.lidos || 0) : 0;
+  return { alvo, lidos, semana };
+}
+
+function registrarMeta(qtd) {
+  const { alvo, lidos, semana } = lerMeta();
+  const novo = lidos + qtd;
+  localStorage.setItem("meta:progresso", JSON.stringify({ semana, lidos: novo }));
+  atualizarMetaUI();
+  atualizarBadgeFila();
+  flushFila();
+}
+
+function atualizarMetaUI() {
+  const bar = $("meta-bar");
+  if (!bar) return;
+  const { alvo, lidos } = lerMeta();
+  const pct = alvo > 0 ? Math.min(100, Math.round((lidos / alvo) * 100)) : 0;
+  $("meta-progresso").textContent = `${lidos} / ${alvo}`;
+  const fill = $("meta-fill");
+  fill.style.width = pct + "%";
+  fill.classList.toggle("completa", lidos >= alvo);
 }
 
 // ---------- UI: abas / chips ----------
@@ -759,7 +1039,7 @@ function buildTabs() {
 
 function buildTipoChips() {
   $("f-tipo").innerHTML = Object.entries(TIPOS).map(([k, v]) =>
-    `<button type="button" class="chip chip-tipo" data-tipo="${k}">${v.emoji} ${v.label}</button>`
+    `<button type="button" class="chip chip-tipo" data-tipo="${k}">${v.icone || v.emoji} ${v.label}</button>`
   ).join("");
   $("f-tipo").addEventListener("click", (e) => {
     const btn = e.target.closest(".chip");
@@ -1055,6 +1335,14 @@ function render() {
     return;
   }
 
+  if (viewMode === "compacto" && !readOnly) {
+    root.innerHTML = '<div class="lista-compacta">' + entradas.map((e) =>
+      e.tipo === "pasta" ? "" : linhaCompactaHTML(e.it)
+    ).join("") + "</div>";
+    return;
+  }
+
+  // (linhaCompactaHTML definida abaixo)
   root.innerHTML = '<div class="cards">' + entradas.map((e) =>
     e.tipo === "pasta" ? pastaHTML(e.serie, e.membros) : cardHTML(e.it)
   ).join("") + "</div>";
@@ -1198,7 +1486,7 @@ function pastaHTML(serie, membros) {
 function badgesHTML(it) {
   const parts = [];
   if (it.tipo && it.tipo !== "manga")
-    parts.push(`<span class="badge tipo">${tipoDe(it).emoji} ${tipoDe(it).label}${it.temporada ? " · T" + it.temporada : ""}</span>`);
+    parts.push(`<span class="badge tipo">${tipoDe(it).icone || tipoDe(it).emoji} ${tipoDe(it).label}${it.temporada ? " · T" + it.temporada : ""}</span>`);
   if (it.rating !== null && it.rating !== undefined)
     parts.push(`<span class="badge rating">★ ${fmtChap(it.rating)}/10</span>`);
   if (it.last_chapter !== null && it.last_chapter !== undefined) {
@@ -1217,6 +1505,23 @@ function badgesHTML(it) {
     if (chip) parts.push(chip);
   }
   return parts.length ? `<div class="badges">${parts.join("")}</div>` : "";
+}
+
+function linhaCompactaHTML(it) {
+  const t = tipoDe(it);
+  const total = (it.last_chapter !== null && it.last_chapter !== undefined)
+    ? ` / ${it.last_chapter}` : "";
+  const fav = it.favorite ? '<span class="lc-fav">★</span>' : "";
+  return `<div class="lc-row" data-id="${it.id}">
+    <span class="lc-status ${it.status}"></span>
+    <span class="lc-nome">${fav}${esc(it.name)}</span>
+    <span class="lc-tipo">${t.icone || t.emoji}</span>
+    <span class="lc-cap">
+      <button class="lc-btn" data-action="minus" aria-label="Diminuir">−</button>
+      <span class="lc-num">${fmtChap(it.chapter)}${total}</span>
+      <button class="lc-btn" data-action="plus" aria-label="Aumentar">+</button>
+    </span>
+  </div>`;
 }
 
 function cardHTML(it) {
@@ -1302,10 +1607,10 @@ function cardHTML(it) {
           ${capTotal}
         </span>
         <span class="card-tools">
-          <button class="icon-btn" data-action="edit" title="Editar" aria-label="Editar ${esc(it.name)}">✎</button>
+          <button class="icon-btn" data-action="edit" title="Editar" aria-label="Editar ${esc(it.name)}"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
           <button class="icon-btn danger ${confirmDeleteId === it.id ? "confirm" : ""}" data-action="delete"
             title="Excluir" aria-label="Excluir ${esc(it.name)}">
-            ${confirmDeleteId === it.id ? "Confirmar?" : "🗑"}
+            ${confirmDeleteId === it.id ? "Confirmar?" : '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>'}
           </button>
         </span>
       </div>
@@ -1358,7 +1663,23 @@ function bindApp() {
   // reaplica ao girar/redimensionar
   window.addEventListener("resize", aplicarNavSecao);
   btnTopo.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-  window.addEventListener("offline", () => showToast("Sem conexão — as alterações podem não salvar."));
+  window.addEventListener("offline", () => {
+    showToast("Sem conexão — suas alterações ficam salvas aqui e sobem depois.");
+    atualizarBadgeFila();
+  });
+  // ao voltar a internet, envia o que ficou pendente
+  window.addEventListener("online", () => { flushFila(); });
+  // mostrar/ocultar senha (funciona pra qualquer .pass-eye)
+  document.addEventListener("click", (e) => {
+    const eye = e.target.closest(".pass-eye");
+    if (!eye) return;
+    const campo = document.getElementById(eye.dataset.eye);
+    if (!campo) return;
+    const mostrar = campo.type === "password";
+    campo.type = mostrar ? "text" : "password";
+    eye.classList.toggle("on", mostrar);
+    campo.focus();
+  });
   window.addEventListener("online", () => showToast("Conexão de volta!"));
 
   $("btn-add").addEventListener("click", () => openForm(null));
@@ -1374,13 +1695,29 @@ function bindApp() {
   });
 
   const rotuloView = () => {
-    $("btn-view").innerHTML = viewMode === "grade"
-      ? '☰<span class="btn-txt"> Lista</span>'
-      : '▦<span class="btn-txt"> Grade</span>';
+    // mostra o PRÓXIMO modo do ciclo (lista -> grade -> compacto -> lista)
+    const proximo = { lista: "Grade", grade: "Compacto", compacto: "Lista" };
+    const icone = { lista: "▦", grade: "≡", compacto: "☰" };
+    $("btn-view").innerHTML = `${icone[viewMode]}<span class="btn-txt"> ${proximo[viewMode]}</span>`;
   };
   rotuloView();
+
+  // meta semanal: inicializa e conecta o botão de editar
+  atualizarMetaUI();
+  $("meta-editar").addEventListener("click", () => {
+    const { alvo } = lerMeta();
+    const novo = prompt("Quantos capítulos você quer ler por semana?", alvo);
+    if (novo === null) return;
+    const n = parseInt(novo, 10);
+    if (isNaN(n) || n < 1) { showToast("Digite um número válido."); return; }
+    localStorage.setItem("meta:alvo", String(n));
+    atualizarMetaUI();
+    showToast(`Meta definida: ${n} capítulos por semana.`);
+  });
+
   $("btn-view").addEventListener("click", () => {
-    viewMode = viewMode === "grade" ? "lista" : "grade";
+    const ciclo = { lista: "grade", grade: "compacto", compacto: "lista" };
+    viewMode = ciclo[viewMode] || "lista";
     localStorage.setItem("estante:view", viewMode);
     rotuloView();
     render();
@@ -1488,6 +1825,8 @@ function bindApp() {
   fecharComCliqueFora($("roll-overlay"), () => { clearInterval(rollTimer); $("roll-overlay").classList.add("hidden"); });
   $("btn-stats").addEventListener("click", openStats);
   $("btn-stats-close").addEventListener("click", () => $("stats-overlay").classList.add("hidden"));
+  $("btn-wrapped-close").addEventListener("click", () => $("wrapped-overlay").classList.add("hidden"));
+  fecharComCliqueFora($("wrapped-overlay"), () => $("wrapped-overlay").classList.add("hidden"));
   fecharComCliqueFora($("stats-overlay"), () => $("stats-overlay").classList.add("hidden"));
 
   window.addEventListener("keydown", (e) => {
@@ -1504,6 +1843,7 @@ function bindApp() {
       grupoChatAberto = null;
       $("gchat-overlay").classList.add("hidden");
       $("grupo-overlay").classList.add("hidden");
+      $("wrapped-overlay").classList.add("hidden");
     }
   });
 
@@ -1635,10 +1975,18 @@ function bindApp() {
           clearTimeout(confirmTimer);
           confirmDeleteId = null;
           cancelarCapPend(id);
+          const obraRemovida = items.find((x) => x.id === id);
           items = items.filter((x) => x.id !== id);
           render();
           renderTagbar();
-          await dbDelete(id);
+          // exclusão adiada: 5s para desfazer antes de apagar do banco
+          let cancelado = false;
+          showToastDesfazer(`"${obraRemovida ? obraRemovida.name : "Obra"}" excluída.`, () => {
+            cancelado = true;
+            if (obraRemovida) { items.unshift(obraRemovida); render(); renderTagbar(); }
+            showToast("Exclusão desfeita. 👍");
+          });
+          setTimeout(async () => { if (!cancelado) await dbDelete(id); }, 5200);
         } else {
           confirmDeleteId = id;
           clearTimeout(confirmTimer);
@@ -1841,8 +2189,8 @@ function cardPerfilAmigoHTML(uid) {
     ${u ? `<p class="con-ult" style="margin:10px 0 0;">${verbo} <b>${esc(u.name)}</b> · cap. ${fmtChap(u.chapter)} · ${tempoRel(u.updated_at)}</p>`
         : `<p class="con-ult" style="margin:10px 0 0;">sem atividade recente</p>`}
     <div class="card-bottom">
-      <button class="con-btn" data-af="estante" data-uid="${uid}">📚 Ver estante</button>
-      <button class="con-btn ${naoLidas.has(uid) ? "pulsa" : ""}" data-af="chat" data-uid="${uid}">💬 Chat${naoLidas.has(uid) ? " ●" : ""}</button>
+      <button class="con-btn" data-af="estante" data-uid="${uid}"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Ver estante</button>
+      <button class="con-btn ${naoLidas.has(uid) ? "pulsa" : ""}" data-af="chat" data-uid="${uid}"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> Chat${naoLidas.has(uid) ? " ●" : ""}</button>
     </div>
   </article>`;
 }
@@ -1922,7 +2270,7 @@ function gruposMainHTML() {
       </div>
       <div class="grupo-avatares">${avatares}${mem.length > 5 ? `<span class="grupo-av">+${mem.length - 5}</span>` : ""}</div>
       <div class="card-bottom" style="border-top:2px dashed rgba(var(--ink-rgb), 0.25);margin-top:12px;padding-top:11px;">
-        <button class="con-btn" data-gchat="${g.id}">💬 Chat do grupo</button>
+        <button class="con-btn" data-gchat="${g.id}"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> Chat do grupo</button>
         ${souDono ? `<button class="con-btn" data-gconvidar="${g.id}">➕ Convidar</button>` : ""}
         <span class="spacer"></span>
         <button class="con-btn no" data-gsair="${g.id}">${souDono ? "🗑 Apagar" : "🚪 Sair"}</button>
@@ -2026,7 +2374,7 @@ function chipsAmigosHTML(uidAtivo) {
         <span class="ini display">${esc((nome.trim()[0] || "?").toUpperCase())}</span>${esc(nome.split(" ")[0])}
       </button>
       <button class="chatbtn ${naoLidas.has(uid) ? "dot" : ""}" data-af="chat" data-uid="${uid}"
-        title="Chat com ${esc(nome)}">💬</button>
+        title="Chat com ${esc(nome)}"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></button>
     </span>`;
   }).join("") + `</div>`;
 }
@@ -2325,7 +2673,7 @@ async function buscarViaAniList(nome) {
     signal: ctrl.signal,
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      query: `query ($q: String) { Media(search: $q, type: MANGA) { title { english romaji } chapters status } }`,
+      query: `query ($q: String) { Media(search: $q, type: MANGA) { title { english romaji } chapters status coverImage { large } } }`,
       variables: { q: nome },
     }),
   }).finally(() => clearTimeout(t));
@@ -2339,6 +2687,7 @@ async function buscarViaAniList(nome) {
     total: m.chapters || 0,
     pub: estado,
     estadoTxt: ({ finalizada: "finalizada", lancamento: "em lançamento", pausada: "em hiato" })[estado],
+    capa: (m.coverImage && m.coverImage.large) || null,
   };
 }
 
@@ -2386,6 +2735,7 @@ const mangadexFetch = async (path) => {
 async function buscarViaMangaDex(nome) {
   const path = "/manga?limit=5&order[relevance]=desc"
     + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic"
+    + "&includes[]=cover_art"
     + "&title=" + encodeURIComponent(nome);
   const bj = await mangadexFetch(path);
   const lista = (bj && bj.data) || [];
@@ -2407,12 +2757,21 @@ async function buscarViaMangaDex(nome) {
     } catch { /* sem feed, segue com 0 */ }
   }
   const estado = ({ completed: "finalizada", ongoing: "lancamento", hiatus: "pausada", cancelled: "pausada" })[manga.attributes.status] || "lancamento";
+  // capa: o relationship cover_art traz o fileName; a URL segue o padrão do MangaDex
+  let capa = null;
+  try {
+    const cov = (manga.relationships || []).find((r) => r.type === "cover_art");
+    if (cov && cov.attributes && cov.attributes.fileName) {
+      capa = `https://uploads.mangadex.org/covers/${manga.id}/${cov.attributes.fileName}.512.jpg`;
+    }
+  } catch { /* sem capa, segue */ }
   return {
     titulo,
     total: isNaN(total) ? 0 : total,
     aprox: !manga.attributes.lastChapter && total > 0, // veio do feed = "último publicado"
     pub: estado,
     estadoTxt: ({ finalizada: "finalizada", lancamento: "em lançamento", pausada: "em hiato" })[estado],
+    capa,
   };
 }
 
@@ -2450,7 +2809,14 @@ async function buscarCapitulos() {
     $("f-last").value = String(Math.min(99999, r.total));
     formPub = r.pub;
     refreshFormChips();
-    showToast(`"${r.titulo}": ${r.aprox ? "~" : ""}${fmtChap(r.total)} caps${r.aprox ? " publicados" : ""} · ${r.estadoTxt}.`);
+    // capa automática: preenche só se o usuário ainda não colocou uma
+    let comCapa = "";
+    if (r.capa && !$("f-cover").value.trim()) {
+      $("f-cover").value = r.capa;
+      atualizarPreviewCapa(r.capa);
+      comCapa = " + capa";
+    }
+    showToast(`"${r.titulo}": ${r.aprox ? "~" : ""}${fmtChap(r.total)} caps${r.aprox ? " publicados" : ""}${comCapa} · ${r.estadoTxt}.`);
   } catch (e) {
     showToast("Sem resposta dos serviços de busca agora — preencha o final na mão ou tente mais tarde.");
   } finally {
@@ -2691,6 +3057,56 @@ const CONQUISTAS = [
   { emo: "👑", nome: "Obra-prima", desc: "Dê nota 10 a alguma obra", test: (s) => s.temNota10 },
   { emo: "⚡", nome: "Velocista", desc: "50 caps em uma semana", test: (s) => s.maxSemana >= 50 },
   { emo: "🏷️", nome: "Organizado", desc: "Use 5 tags diferentes", test: (s) => s.numTags >= 5 },
+
+  // ---- acervo ----
+  { emo: "🏛️", nome: "Biblioteca", desc: "25 obras na estante", test: (s) => s.totalObras >= 25 },
+  { emo: "🌌", nome: "Imortal", desc: "2500 capítulos lidos", test: (s) => s.totalCaps >= 2500 },
+  { emo: "🥇", nome: "Ponto final", desc: "10 obras finalizadas", test: (s) => s.finalizadas >= 10 },
+  { emo: "💖", nome: "Apaixonado", desc: "10 favoritos marcados", test: (s) => s.favoritos >= 10 },
+  { emo: "🗻", nome: "Escalada", desc: "Chegue ao capítulo 300 de uma obra", test: (s) => s.maiorObra >= 300 },
+
+  // ---- variedade de mídia ----
+  { emo: "🎪", nome: "Multimídia", desc: "Use 3 tipos de mídia diferentes", test: (s) => s.tiposUsados >= 3 },
+  { emo: "🌈", nome: "Sem preferência", desc: "Tenha obras dos 6 tipos de mídia", test: (s) => s.tiposUsados >= 6 },
+  { emo: "🎬", nome: "Cinéfilo", desc: "5 filmes na estante", test: (s) => s.filmes >= 5 },
+  { emo: "📕", nome: "Rato de biblioteca", desc: "5 livros na estante", test: (s) => s.livros >= 5 },
+
+  // ---- organização ----
+  { emo: "🖼️", nome: "Estante ilustrada", desc: "5 obras com capa", test: (s) => s.comCapa >= 5 },
+  { emo: "📝", nome: "Anotador", desc: "Deixe anotações em 3 obras", test: (s) => s.comNotas >= 3 },
+  { emo: "📁", nome: "Arquivista", desc: "Monte 3 pastas de coleção", test: (s) => s.pastas >= 3 },
+  { emo: "✅", nome: "Meta batida", desc: "Cumpra sua meta semanal", test: (s) => s.metaBatida },
+
+  // ---- social ----
+  { emo: "🤝", nome: "Sociável", desc: "Adicione seu primeiro amigo", test: (s) => s.amigos >= 1 },
+  { emo: "🎉", nome: "Rede formada", desc: "5 amigos conectados", test: (s) => s.amigos >= 5 },
+  { emo: "📥", nome: "Boa indicação", desc: "Importe uma obra da estante de um amigo", test: (s) => s.importadas >= 1 },
+
+  // ---- ritmo de leitura ----
+  { emo: "🌱", nome: "Fila cheia", desc: "5 obras esperando em Começar", test: (s) => s.naFila >= 5 },
+  { emo: "🧭", nome: "Malabarista", desc: "10 obras em andamento ao mesmo tempo", test: (s) => s.lendoAgora >= 10 },
+  { emo: "🧵", nome: "Saga sem fim", desc: "Chegue ao capítulo 1000 de uma obra", test: (s) => s.maiorObra >= 1000 },
+  { emo: "🚀", nome: "Além do horizonte", desc: "5000 capítulos lidos", test: (s) => s.totalCaps >= 5000 },
+  { emo: "🎞️", nome: "Segunda temporada", desc: "Acompanhe uma obra na temporada 2 ou além", test: (s) => s.maiorTemporada >= 2 },
+
+  // ---- curadoria ----
+  { emo: "🔗", nome: "Tudo à mão", desc: "Salve o link de 5 obras", test: (s) => s.comLink >= 5 },
+  { emo: "🏅", nome: "Júri exigente", desc: "Dê nota a 10 obras", test: (s) => s.notasDadas >= 10 },
+  { emo: "🌟", nome: "Padrão ouro", desc: "3 obras com nota 10", test: (s) => s.notas10 >= 3 },
+  { emo: "🎨", nome: "Taxonomista", desc: "Use 15 tags diferentes", test: (s) => s.numTags >= 15 },
+
+  // ---- comunidade ----
+  { emo: "🫂", nome: "Em boa companhia", desc: "Participe de um grupo", test: (s) => s.numGrupos >= 1 },
+  { emo: "🏟️", nome: "Comunidade", desc: "Participe de 3 grupos", test: (s) => s.numGrupos >= 3 },
+
+  // ---- tempo de casa ----
+  { emo: "⏳", nome: "Um mês de estante", desc: "30 dias desde sua primeira obra", test: (s) => s.diasEstante >= 30 },
+  { emo: "🎂", nome: "Um ano juntos", desc: "365 dias desde sua primeira obra", test: (s) => s.diasEstante >= 365 },
+
+  // ---- exploradores do app ----
+  { emo: "💾", nome: "Precavido", desc: "Exporte um backup da sua estante", test: (s) => s.fezBackup },
+  { emo: "📽️", nome: "Retrospectiva", desc: "Veja seu Wrapped pela primeira vez", test: (s) => s.viuWrapped },
+  { emo: "🌙", nome: "Coruja", desc: "Registre uma leitura entre 0h e 5h", test: (s) => s.coruja },
 ];
 
 function conquistasHTML(s) {
@@ -2775,6 +3191,72 @@ async function openStats() {
       temNota10: notas.some((n) => n >= 10),
       maxSemana: Math.max(...clean, 0),
       numTags: todasTags.size,
+      // dados extras para as conquistas novas
+      tiposUsados: new Set(items.map((it) => it.tipo || "manga")).size,
+      filmes: items.filter((it) => it.tipo === "filme").length,
+      livros: items.filter((it) => it.tipo === "livro").length,
+      comCapa: items.filter((it) => it.cover_url).length,
+      comNotas: items.filter((it) => (it.notes || "").trim()).length,
+      pastas: new Set(items.map((it) => it.serie).filter(Boolean)).size,
+      importadas: items.filter((it) => it.compartilhada_de).length,
+      amigos: (conexoes || []).filter((c) => c.status === "aceita").length,
+      maiorObra: items.reduce((m, it) => Math.max(m, Number(it.chapter) || 0), 0),
+      metaBatida: (() => { const m = lerMeta(); return m.alvo > 0 && m.lidos >= m.alvo; })(),
+      naFila: items.filter((it) => it.status === "comecar").length,
+      lendoAgora: items.filter((it) => it.status === "lendo").length,
+      comLink: items.filter((it) => (it.link || "").trim()).length,
+      maiorTemporada: items.reduce((m, it) => Math.max(m, Number(it.temporada) || 0), 0),
+      notas10: notas.filter((n) => n >= 10).length,
+      numGrupos: (grupos || []).length,
+      diasEstante: (() => {
+        const datas = items.map((it) => new Date(it.created_at).getTime()).filter((t) => !isNaN(t));
+        if (!datas.length) return 0;
+        return Math.floor((Date.now() - Math.min(...datas)) / 86400000);
+      })(),
+      fezBackup: localStorage.getItem("achv:backup") === "1",
+      viuWrapped: localStorage.getItem("achv:wrapped") === "1",
+      coruja: localStorage.getItem("achv:coruja") === "1",
     })}
+    <button class="btn-wrapped" id="btn-wrapped">✨ Ver minha retrospectiva</button>
   `;
+  const bw = $("btn-wrapped");
+  if (bw) bw.addEventListener("click", () => gerarWrapped({ totalObras, totalCaps, finalizadas, media, notas }));
+}
+
+// ---------- Estante Wrapped (retrospectiva) ----------
+function gerarWrapped(base) {
+  // obra mais avançada (mais capítulos)
+  const maisLida = [...items].sort((a, b) => (b.chapter || 0) - (a.chapter || 0))[0];
+  // gênero/tag favorito (mais frequente)
+  const contTags = {};
+  for (const it of items) (it.tags || []).forEach((t) => { contTags[t] = (contTags[t] || 0) + 1; });
+  const topTag = Object.entries(contTags).sort((a, b) => b[1] - a[1])[0];
+  // tipo de mídia dominante
+  const contTipos = {};
+  for (const it of items) { const tp = it.tipo || "manga"; contTipos[tp] = (contTipos[tp] || 0) + 1; }
+  const topTipo = Object.entries(contTipos).sort((a, b) => b[1] - a[1])[0];
+  // melhor avaliada
+  const melhorNota = [...items].filter((it) => it.rating).sort((a, b) => b.rating - a.rating)[0];
+
+  const slides = [
+    { emoji: "📚", num: base.totalObras, txt: "obras na sua estante" },
+    { emoji: "🔥", num: fmtChap(base.totalCaps), txt: "capítulos/episódios acompanhados" },
+    { emoji: "🏁", num: base.finalizadas, txt: "obras finalizadas" },
+    maisLida ? { emoji: "👑", num: "", txt: `Sua obra mais avançada:<br><strong>${esc(maisLida.name)}</strong><br><small>${fmtChap(maisLida.chapter)} ${tipoDe(maisLida).unidade}</small>` } : null,
+    topTipo ? { emoji: tipoDe({ tipo: topTipo[0] }).emoji, num: "", txt: `Seu formato favorito:<br><strong>${tipoDe({ tipo: topTipo[0] }).label}</strong><br><small>${topTipo[1]} obras</small>` } : null,
+    topTag ? { emoji: "🏷️", num: "", txt: `Seu gênero mais presente:<br><strong>#${esc(topTag[0])}</strong><br><small>${topTag[1]} obras</small>` } : null,
+    melhorNota ? { emoji: "⭐", num: "", txt: `Sua nota mais alta:<br><strong>${esc(melhorNota.name)}</strong><br><small>${melhorNota.rating}/10</small>` } : null,
+    { emoji: "✨", num: "", txt: `Nota média geral: <strong>${base.media}</strong><br><small>Continue enchendo essa estante!</small>` },
+  ].filter(Boolean);
+
+  const cards = slides.map((s) => `
+    <div class="wrapped-card">
+      <div class="wrapped-emoji">${s.emoji}</div>
+      ${s.num !== "" ? `<div class="wrapped-num display">${s.num}</div>` : ""}
+      <div class="wrapped-txt">${s.txt}</div>
+    </div>`).join("");
+
+  localStorage.setItem("achv:wrapped", "1");
+  $("wrapped-body").innerHTML = cards;
+  $("wrapped-overlay").classList.remove("hidden");
 }

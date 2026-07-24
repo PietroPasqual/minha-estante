@@ -5,6 +5,7 @@ import * as authService from "../../services/authService";
 import * as backupService from "../../services/backupService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
 import { IconOlho } from "../../components/Icons";
+import Modal from "../../components/Modal";
 
 // ---------- Modal do Perfil ----------
 // Nome, @nick, senha, tema, estante pública e backup.
@@ -23,11 +24,6 @@ export default function PerfilModal() {
   const [ocupadoShare, setOcupadoShare] = useState(false);
 
   // fecha com ESC, como no app atual
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && fecharPerfil();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [fecharPerfil]);
 
   const linkPublico = perfil?.share_id
     ? `${location.origin}${location.pathname}?share=${perfil.share_id}`
@@ -110,8 +106,7 @@ export default function PerfilModal() {
   };
 
   return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && fecharPerfil()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Perfil">
+    <Modal onClose={fecharPerfil} rotulo="Perfil">
         <h2 className="display">Perfil</h2>
 
         <div className="field">
@@ -234,7 +229,6 @@ export default function PerfilModal() {
         <button type="button" className="btn-sair-perfil mobile-only" onClick={() => authService.logout()}>
           🚪 Sair da conta
         </button>
-      </div>
-    </div>
+    </Modal>
   );
 }

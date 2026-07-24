@@ -1,0 +1,34 @@
+import { useEffect } from "react";
+import { sb } from "../lib/supabase";
+import { useStore } from "../store/useStore";
+
+// ---------- Aviso de mensagem nova ----------
+// Assina as mensagens destinadas a você o tempo todo (não só com o chat
+// aberto), para mostrar o aviso e o pontinho de não lida.
+export function useMensagens() {
+  const { user, mostrarToast, marcarNaoLida, nomes } = useStore();
+
+  useEffect(() => {
+    if (!user) return;
+
+    const canal = sb
+      .channel("msgs-" + user.id)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "mensagens", filter: `para=eq.${user.id}` },
+        (payload) => {
+          const de = payload.new.de;
+          const chat = useStore.getState().chatAberto;
+          // se o chat com essa pessoa já está aberto, ele mesmo mostra
+          if (chat && chat.tipo === "amigo" && chat.id === de) return;
+          marcarNaoLida(de);
+          const quem = (useStore.getState().nomes[de] || {}).nome || "um amigo";
+          mostrarToast(`💬 Mensagem de ${quem}`);
+        }
+      )
+      .subscribe();
+
+    return () => sb.removeChannel(canal);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+}
