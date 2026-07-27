@@ -52,3 +52,32 @@ self.addEventListener("fetch", (e) => {
       })
   );
 });
+
+// ---------- Push de capítulo novo ----------
+// Recebe o aviso enviado pela Edge Function (veja /supabase).
+self.addEventListener("push", (e) => {
+  let dados = { titulo: "Capítulo novo", corpo: "Saiu capítulo novo de uma obra sua." };
+  try { if (e.data) dados = { ...dados, ...e.data.json() }; } catch (err) {}
+
+  e.waitUntil(
+    self.registration.showNotification(dados.titulo, {
+      body: dados.corpo,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: "capitulos-novos",
+    })
+  );
+});
+
+// tocar na notificação abre o app
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((lista) => {
+      for (const c of lista) {
+        if ("focus" in c) return c.focus();
+      }
+      return clients.openWindow("/");
+    })
+  );
+});

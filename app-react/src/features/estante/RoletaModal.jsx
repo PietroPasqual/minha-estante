@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { fmtChap, tipoDe } from "../../lib/helpers";
+import { sortearComPeso, motivoDe } from "../../lib/roleta";
+import { prefereMenosMovimento } from "../../lib/media";
 import Modal from "../../components/Modal";
+import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
-const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)];
+// sorteio com peso: favoritas, nota alta e obras atrasadas aparecem mais
+const sortear = (lista) => sortearComPeso(lista);
 
 // ---------- Roleta ----------
 // Sorteia uma obra da fila "Começar". Faz um suspense curto trocando
 // nomes antes de revelar — a não ser que o aparelho peça menos animação.
 export default function RoletaModal() {
-  const { obras, fecharRoleta, setAba } = useStore();
+  const { fecharRoleta, setAba } = useStore();
+  const obras = useObrasAtivas();
 
   const fila = useMemo(() => obras.filter((o) => o.status === "comecar"), [obras]);
   const [escolhida, setEscolhida] = useState(null);
@@ -19,7 +24,7 @@ export default function RoletaModal() {
   useEffect(() => {
     if (!fila.length) { setGirando(false); return; }
 
-    const reduzMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduzMovimento = prefereMenosMovimento();
     const revelar = () => { setEscolhida(sortear(fila)); setGirando(false); };
 
     if (reduzMovimento || fila.length === 1) { revelar(); return; }
@@ -46,6 +51,9 @@ export default function RoletaModal() {
               ? <img className="roll-cover" src={mostrada.cover_url} alt="" />
               : <div className="roll-cover cover-ph display">{(mostrada?.name || "?")[0].toUpperCase()}</div>}
             <div className={`roll-name display ${girando ? "girando" : ""}`}>{mostrada?.name}</div>
+            {escolhida && (
+              <div className="roll-motivo">{motivoDe(escolhida)}</div>
+            )}
             {escolhida && (
               <div className="roll-meta mono">
                 {tipoDe(escolhida).label} · cap. {fmtChap(escolhida.chapter)}

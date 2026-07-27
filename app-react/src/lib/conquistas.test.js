@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { CONQUISTAS, calcularStats, contarDesbloqueadas } from "./conquistas";
+import { CONQUISTAS, calcularStats, contarDesbloqueadas, progressoDe } from "./conquistas";
 
 const obra = (o = {}) => ({
   name: "X", chapter: 1, status: "lendo", favorite: false, tags: [],
@@ -56,5 +56,33 @@ describe("Velocista (pico semanal)", () => {
     const alvo = CONQUISTAS.find((c) => c.nome === "Velocista");
     expect(alvo.test(calcularStats([], { maxSemana: 49 }))).toBe(false);
     expect(alvo.test(calcularStats([], { maxSemana: 50 }))).toBe(true);
+  });
+});
+
+describe("progresso das conquistas", () => {
+  it("lê o alvo do próprio teste da conquista", () => {
+    const c = CONQUISTAS.find((x) => x.nome === "Centenário");   // 100 capítulos
+    const p = progressoDe(c, calcularStats([obra({ chapter: 40 })]));
+    expect(p.alvo).toBe(100);
+    expect(p.atual).toBe(40);
+    expect(p.pct).toBe(40);
+  });
+
+  it("não passa de 100%", () => {
+    const c = CONQUISTAS.find((x) => x.nome === "Centenário");
+    const p = progressoDe(c, calcularStats([obra({ chapter: 500 })]));
+    expect(p.pct).toBe(100);
+    expect(p.atual).toBe(100);
+  });
+
+  it("conquista de sim/não não tem progresso", () => {
+    const c = CONQUISTAS.find((x) => x.nome === "Precavido");
+    expect(progressoDe(c, calcularStats([]))).toBeNull();
+  });
+
+  it("todas as conquistas numéricas têm progresso legível", () => {
+    const s = calcularStats([obra()]);
+    const comProgresso = CONQUISTAS.filter((c) => progressoDe(c, s) !== null);
+    expect(comProgresso.length).toBeGreaterThan(35);
   });
 });

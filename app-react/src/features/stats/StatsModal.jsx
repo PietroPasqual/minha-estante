@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
-import { CONQUISTAS, calcularStats } from "../../lib/conquistas";
+import { CONQUISTAS, calcularStats, progressoDe } from "../../lib/conquistas";
+import { Heatmap } from "../../components/StreakBar";
 import { leiturasPorSemana } from "../../services/statsService";
 import { fmtChap } from "../../lib/helpers";
 import Modal from "../../components/Modal";
+import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
 const diaMes = (t) => {
   const d = new Date(t);
@@ -12,7 +14,8 @@ const diaMes = (t) => {
 
 // ---------- Modal de Estatísticas ----------
 export default function StatsModal() {
-  const { obras, amizades, grupos, fecharStats, abrirWrapped } = useStore();
+  const { amizades, grupos, fecharStats, abrirWrapped } = useStore();
+  const obras = useObrasAtivas();
   const [semanas, setSemanas] = useState(null);
 
   useEffect(() => {
@@ -64,16 +67,27 @@ export default function StatsModal() {
           </>
         )}
 
+        <Heatmap />
+
         <p className="achv-title">Conquistas · {feitas}/{CONQUISTAS.length}</p>
         <div className="achv-grid">
           {CONQUISTAS.map((c) => {
             const ok = c.test(stats);
+            const prog = ok ? null : progressoDe(c, stats);
             return (
               <div className={`achv ${ok ? "" : "locked"}`} key={c.nome} title={c.desc}>
                 <span className="emo">{ok ? c.emo : "🔒"}</span>
                 <span>
                   <span className="nm">{c.nome}</span><br />
                   <span className="ds">{c.desc}</span>
+                  {prog && (
+                    <>
+                      <span className="achv-prog">
+                        <span style={{ width: `${prog.pct}%` }} />
+                      </span>
+                      <span className="achv-num mono">{prog.atual}/{prog.alvo}</span>
+                    </>
+                  )}
                 </span>
               </div>
             );

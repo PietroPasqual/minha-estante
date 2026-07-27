@@ -40,6 +40,217 @@
     --disabled-bg: #F4EDDF;
   }
   /* segue a preferência do sistema, a menos que o usuário tenha escolhido manualmente */
+  /* ---------- selo de capítulo novo ---------- */
+  .badge.novos {
+    background: var(--green);
+    color: #fff;
+    border-color: var(--ink);
+    font-weight: 800;
+  }
+
+  /* ---------- sequência de leitura ---------- */
+  .streak-bar {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 14px;
+    padding: 9px 14px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--tip-bg);
+    box-shadow: 2px 2px 0 var(--ink);
+    flex-wrap: wrap;
+  }
+  .streak-chama { font-size: 1.3rem; filter: grayscale(1); opacity: 0.5; }
+  .streak-chama.aceso { filter: none; opacity: 1; }
+  .streak-num { font-size: 1.6rem; line-height: 1; color: var(--red); }
+  .streak-txt { font-size: 13px; font-weight: 700; color: var(--tip-ink); }
+  .streak-melhor { margin-left: auto; font-size: 11px; color: var(--muted); }
+
+  /* ---------- mapa de calor ---------- */
+  .heatmap { display: flex; gap: 3px; overflow-x: auto; padding: 4px 0 8px; }
+  .hm-semana { display: flex; flex-direction: column; gap: 3px; }
+  .hm-dia {
+    width: 11px; height: 11px;
+    border-radius: 2px;
+    background: rgba(var(--ink-rgb), 0.08);
+    display: inline-block;
+  }
+  .hm-dia.n1 { background: rgba(46, 158, 99, 0.35); }
+  .hm-dia.n2 { background: rgba(46, 158, 99, 0.55); }
+  .hm-dia.n3 { background: rgba(46, 158, 99, 0.78); }
+  .hm-dia.n4 { background: var(--green); }
+  .hm-legenda {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 10px; color: var(--muted); margin-bottom: 14px;
+  }
+
+  /* ---------- conquistas: progresso ---------- */
+  .achv-prog {
+    display: block;
+    height: 4px;
+    margin-top: 5px;
+    border-radius: 2px;
+    background: rgba(var(--ink-rgb), 0.12);
+    overflow: hidden;
+  }
+  .achv-prog > span { display: block; height: 100%; background: var(--gold); }
+  .achv-num { font-size: 10px; color: var(--muted); }
+
+  /* ---------- roleta: motivo da escolha ---------- */
+  .roll-motivo {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--social);
+    margin-top: 6px;
+    text-transform: lowercase;
+  }
+
+  /* ---------- escolher amigo para recomendar ---------- */
+  .con-escolha {
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .con-escolha:hover { box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
+  .con-escolha .con-btn { margin-left: auto; pointer-events: none; }
+
+  /* ---------- quadro kanban ---------- */
+  .kanban {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+    align-items: start;
+  }
+  .kb-col {
+    background: rgba(var(--ink-rgb), 0.04);
+    border: 2px dashed rgba(var(--ink-rgb), 0.25);
+    border-radius: 10px;
+    padding: 8px;
+    min-height: 180px;
+  }
+  .kb-head {
+    display: flex; align-items: center; gap: 6px;
+    font-weight: 800; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    padding: 4px 6px 8px;
+  }
+  .kb-head .count {
+    background: var(--ink); color: var(--paper);
+    border-radius: 10px; padding: 1px 7px; font-size: 11px;
+  }
+  .kb-head.lendo { color: var(--red); }
+  .kb-head.comecar { color: var(--blue); }
+  .kb-head.finalizado { color: var(--green); }
+  .kb-lista { display: flex; flex-direction: column; gap: 8px; }
+  .kb-vazia {
+    font-size: 11px; color: var(--muted); text-align: center;
+    padding: 16px 4px; margin: 0;
+  }
+  .kb-card {
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    box-shadow: 2px 2px 0 var(--ink);
+    padding: 9px 10px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .kb-card.arrastando { cursor: grabbing; box-shadow: 5px 5px 0 var(--ink); }
+  .kb-topo { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
+  .kb-tipo svg { width: 13px; height: 13px; }
+  .kb-fav { color: var(--gold); font-size: 12px; }
+  .kb-novos {
+    margin-left: auto; font-size: 9px; font-weight: 800;
+    background: var(--green); color: #fff;
+    border-radius: 8px; padding: 1px 5px;
+  }
+  .kb-nome { font-size: 13px; line-height: 1.25; }
+  .kb-cap { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+  /* ---------- sugestões ao criar obra ---------- */
+  .sugestoes {
+    display: flex; flex-direction: column; gap: 6px;
+    margin-top: 8px; max-height: 260px; overflow-y: auto;
+    border: 2px solid var(--ink); border-radius: 8px; padding: 6px;
+    background: var(--surface);
+  }
+  .sug-item {
+    display: flex; align-items: center; gap: 10px;
+    background: none; border: none; border-radius: 6px;
+    padding: 6px; cursor: pointer; text-align: left; width: 100%;
+  }
+  .sug-item:hover { background: rgba(var(--ink-rgb), 0.07); }
+  .sug-capa {
+    width: 38px; height: 54px; object-fit: cover; flex: 0 0 auto;
+    border: 1.5px solid var(--ink); border-radius: 4px; background: var(--cover-bg);
+  }
+  .sug-ph { display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+  .sug-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .sug-nome { font-weight: 800; font-size: 13px; line-height: 1.2; }
+  .sug-meta { font-size: 11px; color: var(--muted); }
+
+  /* ---------- seleção múltipla ---------- */
+  .card.selecionada { box-shadow: 0 0 0 3px var(--blue), 4px 4px 0 var(--ink); }
+  .card.arquivada { opacity: 0.62; }
+  .card-check {
+    position: absolute; top: 10px; left: 10px;
+    width: 22px; height: 22px; border-radius: 5px;
+    border: 2px solid var(--ink); background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 13px; z-index: 2;
+  }
+  .card-check.on { background: var(--blue); color: #fff; border-color: var(--ink); }
+
+  .barra-selecao {
+    position: sticky; bottom: 12px; z-index: var(--z-tabs);
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    margin-top: 14px; padding: 10px 14px;
+    border: 2.5px solid var(--ink); border-radius: 10px;
+    background: var(--paper); box-shadow: 4px 4px 0 var(--ink);
+  }
+  .sel-conta { font-size: 1.4rem; line-height: 1; color: var(--blue); }
+  .sel-txt { font-size: 12px; font-weight: 700; }
+  .sel-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .sel-fechar { border-color: var(--red); color: var(--red); }
+
+  /* ---------- histórico da obra ---------- */
+  .hist-emdia {
+    background: rgba(46, 158, 99, 0.14); border: 2px solid var(--green);
+    border-radius: 8px; padding: 8px 12px; font-size: 13px;
+    font-weight: 700; color: var(--green); margin: 12px 0 0;
+  }
+  .hist-lista { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .hist-item { display: flex; align-items: center; gap: 9px; }
+  .hist-data { font-size: 11px; color: var(--muted); flex: 0 0 84px; }
+  .hist-barra {
+    flex: 1; height: 9px; border-radius: 5px;
+    background: rgba(var(--ink-rgb), 0.1); overflow: hidden;
+  }
+  .hist-barra > span { display: block; height: 100%; background: var(--red); }
+  .hist-total { font-size: 11px; flex: 0 0 auto; font-weight: 700; }
+
+  /* ---------- ranking ---------- */
+  .rank-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .rank-linha {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border: 2px solid var(--ink); border-radius: 8px;
+    background: var(--surface);
+  }
+  .rank-linha.eu { background: var(--tip-bg); box-shadow: 3px 3px 0 var(--ink); }
+  .rank-pos { font-size: 1.15rem; flex: 0 0 34px; }
+  .rank-nome { font-weight: 800; font-size: 13px; }
+  .rank-dados { font-size: 11px; color: var(--muted); margin-left: auto; text-align: right; }
+  .rank-ativo { color: var(--green); font-weight: 700; }
+
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
@@ -503,13 +714,38 @@
   .tagchip:hover { background: rgba(var(--ink-rgb), 0.13); }
   .tagchip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .tagchip-toggle {
-    border-style: dashed;
+    /* .tagchip tem border:none, então a borda precisa de largura própria */
+    border: 1.5px dashed rgba(var(--ink-rgb), 0.4);
     color: var(--muted);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.3px;
   }
   .tagchip-toggle:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* alterna entre exigir todas as tags (⋂) ou qualquer uma (⋃).
+     Tracejado porque muda a REGRA do filtro, não o filtro em si. */
+  .tagchip-modo {
+    border: 1.5px dashed var(--social);
+    color: var(--social);
+    font-weight: 800;
+    letter-spacing: 0.2px;
+  }
+  .tagchip-modo:hover { background: rgba(10, 110, 114, 0.12); }
+
+  /* limpar filtros: ação de descarte, por isso vermelho */
+  .tagchip-limpar {
+    border: 1.5px solid var(--red);
+    color: var(--red);
+    font-weight: 800;
+  }
+  .tagchip-limpar:hover { background: rgba(226, 59, 46, 0.12); }
+
+  /* seletor de nota mínima dentro da barra de filtros */
+  .tagbar .sort-select { height: 24px; padding: 0 8px; font-size: 12px; }
+
+  /* rótulo "Ordenar:" acompanha o seletor ao quebrar a linha */
+  .ordenar-wrap { display: inline-flex; align-items: center; gap: 8px; }
 
   /* ---------- cards ---------- */
   .cards { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
@@ -1084,7 +1320,6 @@
     z-index: var(--z-overlay);
     padding: 16px;
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    animation: overlayFade 0.2s ease-out;
   }
   @keyframes overlayFade { from { opacity: 0; } to { opacity: 1; } }
   @media (min-width: 560px) { .overlay { align-items: center; } }
@@ -1101,7 +1336,9 @@
     100% { transform: translateY(0); opacity: 1; }
   }
   .modal {
-    animation: sheetIn 0.22s ease-out;
+    /* a animação de entrada/saída é feita pelo Motion (components/Modal.jsx).
+       Manter uma animação CSS aqui fazia as duas competirem pelo transform,
+       causando salto na abertura — especialmente no celular. */
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     background: var(--paper);
@@ -1202,6 +1439,10 @@
     transition: transform 0.1s, box-shadow 0.1s;
   }
   .btn-wrapped:active { transform: translate(2px,2px); box-shadow: none; }
+  /* a retrospectiva mostra cards que rolam na horizontal: mais largura
+     que o modal padrão para eles respirarem */
+  .wrapped-modal { max-width: 560px; }
+
   .wrapped-scroll {
     display: flex;
     gap: 14px;
@@ -1540,6 +1781,10 @@
   .con-ult { flex-basis: 100%; font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
   /* ---------- conexões ---------- */
+  /* coluna que envolve convites, lista de amigos e grupos */
+  .conexoes { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  /* botões de ação no pé do card de grupo */
+  .grupo-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .views-box {
     border: 2px solid var(--ink);
     border-radius: 8px;
@@ -1835,7 +2080,8 @@
       box-shadow: 0 -4px 0 var(--ink);
       padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
       max-height: 92vh;
-      animation: sheetUp 0.3s var(--ease);
+      /* o "subir de baixo" é feito pelo Motion, que também controla o gesto
+         de arrastar para fechar. Animar aqui competia pelo transform. */
     }
     /* alça de arrastar no topo do sheet */
     .modal::before {
@@ -2238,6 +2484,16 @@
     .bnav-dot.on { display: block; }
     /* esconde a fileira social do topo no celular — vira o botão Social embaixo */
     .tabs-social-row { display: none; }
+    /* kanban no celular: colunas lado a lado com rolagem horizontal */
+    .kanban {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 10px;
+      padding-bottom: 8px;
+    }
+    .kb-col { flex: 0 0 78%; scroll-snap-align: center; }
+
     /* toast acima da barra de navegação (não cobre Estante/Social/Perfil) */
     .toast { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
     /* espaço generoso no fim pra o FAB não cobrir o último card */
@@ -2248,15 +2504,3 @@
   }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-
-  /* rótulo "Ordenar:" acompanha o seletor ao quebrar linha */
-  .ordenar-wrap { display: inline-flex; align-items: center; gap: 8px; }
-
-  /* ---------- área social (React) ---------- */
-  .conexoes { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .grupo-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-
-  /* filtros combinados */
-  .tagchip-modo { border-style: dashed; font-weight: 800; }
-  .tagchip-limpar { border-color: var(--red); color: var(--red); }
-  .tagbar .sort-select { padding: 4px 8px; font-size: 12px; }

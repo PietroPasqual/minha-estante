@@ -4,6 +4,8 @@
 
 const texto = (s) => String(s || "").toLowerCase();
 
+import { estaArquivada } from "./arquivo";
+
 export function filtrarObras(obras, criterios = {}) {
   const {
     aba = "todos",
@@ -13,9 +15,13 @@ export function filtrarObras(obras, criterios = {}) {
     modoTag = "e",     // "e" = precisa ter todas | "ou" = basta uma
     notaMin = 0,
     ordem = "recent",
+    mostrarArquivadas = false,
   } = criterios;
 
   let r = [...obras];
+
+  // arquivadas ficam fora da lista, a não ser que você peça para ver
+  r = mostrarArquivadas ? r.filter(estaArquivada) : r.filter((o) => !estaArquivada(o));
 
   // aba
   if (aba === "favoritos") r = r.filter((o) => o.favorite);

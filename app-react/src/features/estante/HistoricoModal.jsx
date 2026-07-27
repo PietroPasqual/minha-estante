@@ -1,0 +1,115 @@
+import { useEffect, useState } from "react";
+import { useStore } from "../../store/useStore";
+import Modal from "../../components/Modal";
+import { leiturasDaObra } from "../../services/statsService";
+import { porMes, sessoes, ritmoDe, previsaoDe } from "../../lib/historico";
+import { fmtChap, tipoDe } from "../../lib/helpers";
+
+const dataCurta = (iso) => {
+  const [a, m, d] = iso.split("-");
+  return `${d}/${m}`;
+};
+
+// ---------- Histórico de leitura de uma obra ----------
+// Usa a tabela `leituras`, que sempre guardou esses dados sem que
+// nada no app os mostrasse.
+export default function HistoricoModal() {
+  const { historicoObra, fecharHistorico } = useStore();
+  const obra = historicoObra;
+  const [leituras, setLeituras] = useState(null);
+
+  useEffect(() => {
+    let vivo = true;
+    leiturasDaObra(obra.id)
+      .then((l) => vivo && setLeituras(l))
+      .catch(() => vivo && setLeituras([]));
+    return () => { vivo = false; };
+  }, [obra.id]);
+
+  const meses = leituras ? porMes(leituras) : [];
+  const grupos = leituras ? sessoes(leituras) : [];
+  const ritmo = leituras ? ritmoDe(leituras) : null;
+  const previsao = leituras ? previsaoDe(obra, leituras) : null;
+  const maximo = Math.max(...meses.map((m) => m.total), 1);
+  const unidade = tipoDe(obra).unidade;
+
+  return (
+    <Modal onClose={fecharHistorico} rotulo={`Histórico de ${obra.name}`}>
+      <h2 className="display">{obra.name}</h2>
+
+      {!leituras ? (
+        <div className="loading mono">carregando…</div>
+      ) : !leituras.length ? (
+        <p className="con-vazio">
+          Ainda não há histórico desta obra. Ele começa a ser guardado quando
+          você marca capítulos pelo + ou digitando o número.
+        </p>
+      ) : (
+        <>
+          <div className="stat-grid">
+            <div className="stat-box">
+              <div className="stat-num display">{fmtChap(leituras.reduce((s, l) => s + Math.max(0, Number(l.delta)), 0))}</div>
+              <div className="stat-lab">{unidade} registrados</div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-num display">{grupos.length}</div>
+              <div className="stat-lab">{grupos.length === 1 ? "período" : "períodos"}</div>
+            </div>
+            {ritmo && (
+              <div className="stat-box">
+                <div className="stat-num display">{ritmo.porDiaAtivo.toFixed(1)}</div>
+                <div className="stat-lab">por dia de leitura</div>
+              </div>
+            )}
+            {previsao && previsao.texto && (
+              <div className="stat-box">
+                <div className="stat-num display" style={{ fontSize: "1.1rem" }}>{previsao.texto}</div>
+                <div className="stat-lab">para alcançar</div>
+              </div>
+            )}
+          </div>
+
+          {previsao && previsao.emDia && (
+            <p className="hist-emdia">✓ Você está em dia com esta obra.</p>
+          )}
+
+          {meses.length > 1 && (
+            <>
+              <p className="chart-title">Por mês</p>
+              <div className="chart">
+                {meses.map((m) => (
+                  <div className="bar-col" key={m.mes}>
+                    <span className="bar-val mono">{m.total}</span>
+                    <div className="bar" style={{ height: `${Math.max(6, (m.total / maximo) * 100)}%` }} />
+                  </div>
+                ))}
+              </div>
+              <div className="chart-labels">
+                {meses.map((m) => <span className="bar-label mono" key={m.mes}>{m.label}</span>)}
+              </div>
+            </>
+          )}
+
+          <p className="chart-title">Períodos de leitura</p>
+          <div className="hist-lista">
+            {grupos.slice(0, 12).map((g) => (
+              <div className="hist-item" key={g.inicio}>
+                <span className="hist-data mono">
+                  {g.inicio === g.fim ? dataCurta(g.inicio) : `${dataCurta(g.inicio)} – ${dataCurta(g.fim)}`}
+                </span>
+                <span className="hist-barra">
+                  <span style={{ width: `${Math.min(100, (g.total / maximo) * 100)}%` }} />
+                </span>
+                <span className="hist-total mono">{fmtChap(g.total)} {unidade}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="modal-actions">
+        <button type="button" className="btn-primary" onClick={fecharHistorico}>Fechar</button>
+      </div>
+    </Modal>
+  );
+}

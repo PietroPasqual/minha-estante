@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
+import { ehCelular } from "../lib/media";
 
 // ---------- Modal ----------
 // Um componente só para todos os modais: fundo escuro com blur, entrada
@@ -8,8 +9,6 @@ import { motion } from "motion/react";
 //
 // O arraste usa o próprio Motion (em vez de mexer no transform na mão),
 // então o gesto e a animação não brigam pelo mesmo estilo.
-
-const ehCelular = () => window.matchMedia("(max-width: 559px)").matches;
 
 export default function Modal({ onClose, className = "", rotulo, children }) {
   const [celular] = useState(ehCelular);

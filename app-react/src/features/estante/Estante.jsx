@@ -1,10 +1,14 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import { IconeTipo } from "../../components/Icons";
 import { VAZIO, fmtChap, tipoDe, progressoDe } from "../../lib/helpers";
 import { filtrarObras } from "../../lib/filtros";
 import Skeleton from "../../components/Skeleton";
+
+// o quadro só é baixado quando a pessoa escolhe essa visualização
+const Kanban = lazy(() => import("./Kanban"));
+
 import { motion, AnimatePresence } from "motion/react";
 
 // Uma linha do modo compacto.
@@ -104,11 +108,11 @@ function Pasta({ serie, membros }) {
 
 // ---------- Lista principal ----------
 export default function Estante() {
-  const { obras, aba, busca, filtroTipo, ordem, viewMode, carregando, tagsAtivas, modoTag, notaMin, pastaAberta, fecharPasta } = useStore();
+  const { obras, aba, busca, filtroTipo, ordem, viewMode, carregando, tagsAtivas, modoTag, notaMin, pastaAberta, fecharPasta, confirmarId, novidades, mostrarArquivadas, selecionadas, alternarSelecao } = useStore();
 
   const lista = useMemo(
-    () => filtrarObras(obras, { aba, busca, tipo: filtroTipo, tags: tagsAtivas, modoTag, notaMin, ordem }),
-    [obras, aba, busca, filtroTipo, tagsAtivas, modoTag, notaMin, ordem]
+    () => filtrarObras(obras, { aba, busca, tipo: filtroTipo, tags: tagsAtivas, modoTag, notaMin, ordem, mostrarArquivadas }),
+    [obras, aba, busca, filtroTipo, tagsAtivas, modoTag, notaMin, ordem, mostrarArquivadas]
   );
 
   // Obras com a mesma coleção (2+) viram uma pilha.
@@ -142,7 +146,7 @@ export default function Estante() {
           <span className="pasta-count mono">{membros.length} obras</span>
         </div>
         <div className="cards">
-          {[...membros].sort((a, b) => a.name.localeCompare(b.name)).map((o) => <Card obra={o} key={o.id} />)}
+          {[...membros].sort((a, b) => a.name.localeCompare(b.name)).map((o) => <Card obra={o} confirmando={confirmarId === o.id} novos={novidades[o.id] || 0} selecionada={selecionadas.includes(o.id)} key={o.id} />)}
         </div>
       </>
     );
@@ -156,6 +160,14 @@ export default function Estante() {
         <div className="big display">{titulo}</div>
         <p>{sub}</p>
       </div>
+    );
+  }
+
+  if (viewMode === "kanban") {
+    return (
+      <Suspense fallback={<Skeleton n={2} />}>
+        <Kanban />
+      </Suspense>
     );
   }
 
@@ -185,7 +197,7 @@ export default function Estante() {
           >
             {e.tipo === "pasta"
               ? <Pasta serie={e.serie} membros={e.membros} />
-              : <Card obra={e.it} />}
+              : <Card obra={e.it} confirmando={confirmarId === e.it.id} novos={novidades[e.it.id] || 0} selecionada={selecionadas.includes(e.it.id)} />}
           </motion.div>
         ))}
       </AnimatePresence>

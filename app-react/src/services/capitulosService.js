@@ -124,3 +124,53 @@ export async function buscarCapitulos(nome) {
   }
   return null;
 }
+
+// Confere várias obras em sequência (com pausa entre elas, para não
+// esbarrar no limite das APIs públicas). Devolve { [obraId]: resultado }.
+export async function conferirVarias(obras, aoProgresso) {
+  const saida = {};
+  for (let i = 0; i < obras.length; i++) {
+    const o = obras[i];
+    if (aoProgresso) aoProgresso(i + 1, obras.length, o.name);
+    try {
+      const r = await buscarCapitulos(o.name);
+      if (r && r.total > 0) saida[o.id] = r;
+    } catch (e) { /* ignora a que falhar e segue */ }
+    if (i < obras.length - 1) await new Promise((r) => setTimeout(r, 350));
+  }
+  return saida;
+}
+
+// Sugestões enquanto a pessoa digita o nome: várias opções com capa e
+// total de capítulos, para escolher em vez de digitar tudo na mão.
+export async function buscarSugestoes(nome, limite = 5) {
+  if (!nome || nome.trim().length < 3) return [];
+  const termo = nome.trim();
+
+  try {
+    const path = `/manga?limit=${limite}&order[relevance]=desc`
+      + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic"
+      + "&includes[]=cover_art&title=" + encodeURIComponent(termo);
+
+    const bj = await mangadexFetch(path);
+    const lista = (bj && bj.data) || [];
+
+    return lista.map((m) => {
+      const titulo = m.attributes.title.en || Object.values(m.attributes.title)[0] || termo;
+      const total = parseFloat(m.attributes.lastChapter) || 0;
+      const estado = ({ completed: "finalizada", ongoing: "lancamento",
+                        hiatus: "pausada", cancelled: "pausada" })[m.attributes.status] || "lancamento";
+
+      let capa = null;
+      const cov = (m.relationships || []).find((r) => r.type === "cover_art");
+      if (cov && cov.attributes && cov.attributes.fileName) {
+        capa = `https://uploads.mangadex.org/covers/${m.id}/${cov.attributes.fileName}.256.jpg`;
+      }
+
+      const ano = m.attributes.year || null;
+      return { id: m.id, titulo, total, pub: estado, capa, ano };
+    });
+  } catch (e) {
+    return [];   // sem sugestão é melhor que erro na cara do usuário
+  }
+}

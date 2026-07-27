@@ -2,11 +2,13 @@ import { useEffect, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import { fmtChap, tipoDe, TIPOS } from "../../lib/helpers";
 import Modal from "../../components/Modal";
+import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
 // ---------- Estante Wrapped ----------
 // Retrospectiva em cards deslizáveis, montada a partir das obras.
 export default function WrappedModal() {
-  const { obras, fecharWrapped } = useStore();
+  const { fecharWrapped } = useStore();
+  const obras = useObrasAtivas();
 
   // marca a conquista "Retrospectiva" na primeira vez
   useEffect(() => { localStorage.setItem("achv:wrapped", "1"); }, []);

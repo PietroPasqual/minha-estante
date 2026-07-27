@@ -48,3 +48,11 @@ export async function conferirSenha(email, senha) {
   const { error } = await sb.auth.signInWithPassword({ email, password: senha });
   return !error;
 }
+
+// Guarda a inscrição de push desta pessoa (uma por aparelho).
+export async function salvarInscricaoPush(userId, inscricao) {
+  const { error } = await sb
+    .from("push_inscricoes")
+    .upsert({ user_id: userId, ...inscricao }, { onConflict: "endpoint" });
+  if (error) throw error;
+}

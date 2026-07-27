@@ -155,3 +155,17 @@ export function registrarVisita(donoId) {
 export function registrarVisitaShare(shareId) {
   sb.rpc("registrar_visita_share", { share: shareId }).then(() => {}, () => {});
 }
+
+// Estantes de vários amigos de uma vez (usado pelo ranking).
+export async function estantesDe(ids) {
+  if (!ids.length) return {};
+  const { data } = await sb
+    .from("obras")
+    .select("user_id,chapter,status,updated_at")
+    .in("user_id", ids);
+  const porPessoa = {};
+  (data || []).forEach((o) => {
+    (porPessoa[o.user_id] = porPessoa[o.user_id] || []).push(o);
+  });
+  return porPessoa;
+}

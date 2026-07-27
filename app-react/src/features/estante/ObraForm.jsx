@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
-import { buscarCapitulos } from "../../services/capitulosService";
+import { buscarCapitulos, buscarSugestoes } from "../../services/capitulosService";
 import { enviarCapa } from "../../services/capaService";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
@@ -32,6 +32,8 @@ export default function ObraForm() {
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [buscando, setBuscando] = useState(false);
+  const [sugestoes, setSugestoes] = useState([]);
+  const [buscandoSug, setBuscandoSug] = useState(false);
   const [dica, setDica] = useState("");
   const mostrarToast = useStore((st) => st.mostrarToast);
   const user = useStore((st) => st.user);
@@ -54,6 +56,29 @@ export default function ObraForm() {
   };
 
   const t = TIPOS[tipo];
+
+  // Sugestões enquanto digita (só em obra nova, e com atraso para não
+  // disparar uma busca por tecla).
+  useEffect(() => {
+    if (edit || nome.trim().length < 3) { setSugestoes([]); return; }
+    let vivo = true;
+    setBuscandoSug(true);
+    const t = setTimeout(() => {
+      buscarSugestoes(nome)
+        .then((r) => vivo && setSugestoes(r))
+        .finally(() => vivo && setBuscandoSug(false));
+    }, 600);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [nome, edit]);
+
+  // Preenche o formulário com a sugestão escolhida.
+  const usarSugestao = (sug) => {
+    setNome(sug.titulo);
+    if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
+    if (sug.capa) setCapa(sug.capa);
+    setSugestoes([]);
+    setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} caps` : ""} preenchido.`);
+  };
 
   // Busca capítulos + capa nas APIs e preenche o formulário.
   const buscar = async () => {
@@ -130,6 +155,29 @@ export default function ObraForm() {
             autoFocus
           />
           {erro && <div className="field-error">{erro}</div>}
+          {sugestoes.length > 0 && (
+            <div className="sugestoes">
+              {sugestoes.map((sug) => (
+                <button type="button" className="sug-item" key={sug.id} onClick={() => usarSugestao(sug)}>
+                  {sug.capa
+                    ? <img className="sug-capa" src={sug.capa} alt="" loading="lazy" />
+                    : <span className="sug-capa sug-ph display">{sug.titulo[0]}</span>}
+                  <span className="sug-info">
+                    <span className="sug-nome">{sug.titulo}</span>
+                    <span className="sug-meta mono">
+                      {sug.total ? `${sug.total} caps` : "sem contagem"}
+                      {sug.ano ? ` · ${sug.ano}` : ""}
+                      {sug.pub === "finalizada" ? " · finalizada" : ""}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {buscandoSug && sugestoes.length === 0 && (
+            <div className="fetch-hint">procurando sugestões…</div>
+          )}
+
           <div className="capa-controles">
             <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
               🔎 {buscando ? "Buscando…" : "Buscar capítulos e capa"}

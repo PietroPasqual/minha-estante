@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
 import { normalizar, fmtChap } from "../../lib/helpers";
+import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
 // ---------- Trilha ----------
 // Mostra, para cada obra que você e algum amigo têm em comum,
 // quem está mais adiantado.
 export default function Trilha() {
-  const { user, obras, amizades, nomes, mostrarToast } = useStore();
+  const { user, amizades, nomes, mostrarToast } = useStore();
+  const obras = useObrasAtivas();
   const [obrasAmigos, setObrasAmigos] = useState([]);
   const [carregando, setCarregando] = useState(true);
 

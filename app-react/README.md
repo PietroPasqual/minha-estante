@@ -86,7 +86,113 @@ card expandem ao toque.
 **Ainda não trazido:** a **extensão do Chrome**, que continua apontando para o
 `app-atual/`.
 
+## Eficiência
+
+Três otimizações medidas (não palpite):
+
+**1. Bundle dividido em pedaços.** Antes o app era um arquivo de 175 kB (gzip)
+que o navegador baixava inteiro antes de mostrar qualquer coisa. Agora:
+
+| | antes | depois |
+|---|---|---|
+| carga inicial | 175 kB | **36 kB** |
+| Supabase / React / Motion | no mesmo arquivo | chunks cacheáveis |
+| modais raros (Stats, Wrapped, Guia…) | sempre baixados | só ao abrir |
+
+Ao publicar uma atualização, o usuário rebaixa apenas os 36 kB do app — as
+bibliotecas continuam em cache.
+
+**2. Cards memoizados.** Marcar capítulo numa obra redesenhava a lista toda.
+Agora cada card só redesenha quando a *própria* obra muda. Depende do store
+preservar as referências das obras não alteradas, o que está coberto por
+testes (`lib/referencias.test.js`) para a otimização não se perder sem aviso.
+
+**3. Cliques no +/− agrupados.** Cada clique fazia uma requisição: avançar 10
+capítulos = 10 gravações. Agora espera ~450 ms e grava uma vez com o valor
+final (`lib/agrupamento.test.js` prova: 5 cliques → 1 requisição). A tela
+continua respondendo na hora; só a gravação é que espera.
+
+O agrupamento tem duas proteções, ambas testadas: a gravação é descarregada
+se a página for escondida ou fechada antes do prazo (nada se perde), e
+digitar o capítulo direto no card cancela a pendência em vez de ser
+sobrescrito por ela.
+
+## Testes
+
+94 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+agrupamento de gravações) **e renderização de componentes** — os de render
+usam `@testing-library/react` e montam os componentes de verdade, o que pegou
+um erro que nenhuma verificação estática tinha achado.
+
+Destaque: `components/__tests__/memo.test.jsx` prova que mexer numa obra não
+redesenha as outras. Se alguém remover o `memo` do Card ou quebrar as
+referências no store, esses testes falham — o ganho de desempenho não se
+perde em silêncio.
+
+## Refino do CSS
+
+O CSS foi espelhado do app antigo e ganhou regras avulsas conforme os
+componentes React nasceram. Nesta passada:
+
+- **Conflito de animação nos modais (corrigido):** o CSS animava `.overlay` e
+  `.modal` (inclusive o "subir de baixo" no celular) *e* o Motion animava os
+  mesmos elementos. As duas competiam pelo `transform`, causando salto na
+  abertura. Agora o Motion é o único responsável pela animação dos modais.
+- **Bordas que nunca apareciam (corrigido):** `.tagchip` define `border: none`,
+  então `border-style: dashed` nos chips de filtro não renderizava nada. Os
+  três chips afetados agora declaram a largura da borda.
+- **Regras fora de ordem (corrigido):** as adições estavam *depois* das media
+  queries, onde nenhum override de celular as alcançaria. Movidas para as
+  seções corretas.
+- **`.wrapped-modal` sem estilo (adicionado):** a retrospectiva rola na
+  horizontal e agora tem largura própria, maior que o modal padrão.
+
+Os chips de filtro derivam dos tokens existentes (`--social` para o
+alternador ⋂/⋃, `--red` para limpar), em vez de valores avulsos.
+
+**Não removido de propósito:** há ~40 classes órfãs de recursos que ficaram no
+app antigo (sidebar social de desktop, tooltips ⓘ). Somam 3% do arquivo — não
+compensa o risco de apagar.
+
 ## Correções recentes
+
+- **Segurar o botão + selecionava a obra:** o gesto de segurar valia em
+  qualquer ponto do card, então um clique demorado num controle interno
+  entrava em modo de seleção. Agora o gesto ignora botões, links e campos.
+- **O gesto de segurar se anulava sozinho:** ao soltar o dedo, o clique que
+  o navegador dispara em seguida desmarcava o que o próprio gesto tinha
+  acabado de marcar — resultado prático: nada acontecia.
+- **Controles ativos durante a seleção:** com obras marcadas, tocar num card
+  podia alterar capítulo ou favoritar sem querer. No modo de seleção o clique
+  é interceptado e vira apenas marcar/desmarcar.
+
+- **Seleção múltipla estava inacessível:** o card só entrava em modo de
+  seleção se já houvesse algo selecionado — não havia como marcar o primeiro.
+  Agora entra segurando o card (celular) ou pelo botão ☑️ Selecionar.
+- **Arquivar não valia fora da estante:** a obra sumia da lista, mas continuava
+  aparecendo no Kanban, na roleta, nas estatísticas, no Wrapped e na trilha.
+  Resolvido com o hook `useObrasAtivas`, usado por todas essas telas.
+- **Regressão de desempenho evitada:** a primeira versão do filtro de
+  arquivadas criava um array novo a cada renderização, o que invalidaria os
+  `useMemo` e desligaria a memoização dos cards. Virou hook memoizado, com
+  teste de estabilidade de referência.
+- **Nome duplicado no store:** `alternarArquivo` era ao mesmo tempo a ação do
+  store e a função importada da lib. Funcionava por escopo, mas quebraria
+  em qualquer refatoração — o import agora é `calcularTagsArquivo`.
+
+- **`matchMedia` podia derrubar um modal:** as três consultas de mídia
+  (celular, menos movimento, tema escuro) chamavam `window.matchMedia`
+  diretamente, e o `Modal` faz isso durante a renderização — um ambiente sem
+  essa API impedia o modal de abrir. Centralizadas em `lib/media.js`, que
+  nunca lança e cai no padrão.
+
+- **Teste de filtros era instável:** as obras de exemplo usavam `new Date()`,
+  então caíam em milissegundos diferentes e a ordem por "recentes" variava
+  entre execuções — a suíte falhava de forma intermitente sem que houvesse
+  bug no app. Fixture agora usa datas fixas e distintas.
+- **Gravação de capítulo desperdiçada ao excluir:** clicar no `+` e excluir a
+  obra em seguida ainda gastava uma requisição atualizando algo que seria
+  apagado. A exclusão agora descarta a pendência.
 
 - **Faltava o redirect de SPA no Netlify (`public/_redirects`):** sem ele, abrir
   um link `?share=` direto ou recarregar a página daria 404 em produção — logo,
@@ -108,6 +214,51 @@ card expandem ao toque.
 
 ## Além do app atual
 
+**Histórico por obra.** O botão 🕐 no card abre a linha do tempo daquela obra:
+capítulos por mês, períodos de leitura, seu ritmo e a previsão de quando você
+alcança o último capítulo. Vem da tabela `leituras`, que guardava esses dados
+desde sempre sem que nada os mostrasse.
+
+**Sugestões ao criar obra.** Digitando 3 letras, o formulário busca opções com
+capa, ano e total de capítulos — escolher preenche tudo de uma vez.
+
+**Seleção múltipla e arquivo.** Marcar várias obras e mudar status, favoritar
+ou arquivar em lote. Arquivar usa uma tag reservada (`_arquivada`), escondida
+da interface, então **não precisou de coluna nova no banco**.
+
+**Ranking entre amigos.** Comparação por capítulos acumulados nas estantes.
+Usa as estantes (legíveis entre amigos) e não a tabela de leituras, que é
+privada de cada pessoa.
+
+**Avisos de capítulo novo.** Ative no Perfil. O app confere uma vez por dia
+enquanto aberto e mostra a notificação do sistema. Para receber com o app
+**fechado**, veja `supabase/README-push.md`.
+
+
+**Aviso de capítulo novo.** O botão 🔎 Novidades confere nas APIs se saíram
+capítulos dos mangás em leitura e marca as obras com 🆕. Guarda o total
+conhecido de cada obra, então "3 novos" quer dizer *desde a última conferida*,
+não "faltam 3 para você". Ler a obra limpa o aviso.
+
+**Sequência de leitura 🔥 e mapa de calor.** Dias seguidos lendo, com recorde,
+e um mapa dos últimos 6 meses nas estatísticas. Calculados a partir da tabela
+`leituras` que já existia — nenhuma coluna nova no banco.
+
+**Quadro Kanban.** Quarta visualização: colunas Começar / Lendo / Finalizado
+com cartões arrastáveis (arrastar entre colunas muda o status). No celular as
+colunas rolam na horizontal.
+
+**Recomendar obra no chat.** Botão no card envia a obra — com sua nota e o
+link — direto na conversa com o amigo escolhido.
+
+**Roleta inteligente.** O sorteio agora tem peso: favoritas, nota alta, obras
+atrasadas e paradas há tempo aparecem mais; obras em hiato aparecem menos. O
+modal explica por que aquela obra foi escolhida.
+
+**Conquistas com progresso.** As bloqueadas mostram barra e "37/50". O alvo é
+lido do próprio código do teste da conquista, então nunca diverge dele.
+
+
 **Animações (biblioteca Motion).** Os modais entram e saem com transição
 (no celular, sobem de baixo como bottom sheet e fecham ao arrastar), e os
 cards deslizam para a nova posição quando você filtra ou reordena. Respeita
@@ -128,9 +279,7 @@ Quatro comparações automáticas entre os dois apps:
 3. classes de CSS presentes na interface;
 4. ações (`data-action`) e eventos globais.
 
-**Diferença conhecida:** o app atual agrupa vários cliques no `+` antes de
-salvar (espera ~0,45 s); o React salva a cada clique. Funciona igual, mas
-faz mais requisições — vale otimizar se incomodar.
+
 
 ### Antes de trocar o deploy
 

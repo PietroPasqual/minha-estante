@@ -163,3 +163,24 @@ export const IconRota = (p) => (
 export const IconChatBalao = (p) => (
   <svg {...base} {...p}><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
 );
+
+export const IconCompartilhar = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="18" cy="5" r="3" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="19" r="3" />
+    <line x1="8.6" y1="10.5" x2="15.4" y2="6.5" />
+    <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
+  </svg>
+);
+
+export const IconRelogio = (p) => (
+  <svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+);
+
+export const IconCaixa = (p) => (
+  <svg {...base} {...p}>
+    <path d="M3 8h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <path d="M2 4h20v4H2z" /><path d="M10 12h4" />
+  </svg>
+);

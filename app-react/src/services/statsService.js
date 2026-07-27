@@ -41,3 +41,26 @@ export async function leiturasPorSemana() {
 export function registrarLeituraNoBanco(obraId, delta) {
   return sb.from("leituras").insert({ obra_id: obraId, delta });
 }
+
+// Leituras dos últimos N dias (usado pela sequência e pelo mapa de calor).
+export async function leiturasRecentes(dias = 182) {
+  const desde = new Date(Date.now() - dias * 86400000).toISOString();
+  const { data, error } = await sb
+    .from("leituras")
+    .select("delta,created_at")
+    .gte("created_at", desde)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+// Todas as leituras de uma obra específica (histórico e ritmo).
+export async function leiturasDaObra(obraId) {
+  const { data, error } = await sb
+    .from("leituras")
+    .select("delta,created_at")
+    .eq("obra_id", obraId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return data || [];
+}

@@ -6,12 +6,12 @@ import { IconGrafico, IconDado } from "../../components/Icons";
 export default function Toolbar() {
   const {
     busca, setBusca, filtroTipo, setFiltroTipo, ordem, setOrdem,
-    obras, viewMode, ciclarView, abrirForm, abrirStats, abrirRoleta, pendentes,
+    obras, viewMode, ciclarView, abrirForm, abrirStats, abrirRoleta, pendentes, conferirNovidades, conferindo, mostrarArquivadas, alternarArquivadas, selecionarPrimeira, selecionadas,
   } = useStore();
 
   const totalCaps = obras.reduce((s, o) => s + (Number(o.chapter) || 0), 0);
-  const proximo = { lista: "Grade", grade: "Compacto", compacto: "Lista" };
-  const icone = { lista: "▦", grade: "≡", compacto: "☰" };
+  const proximo = { lista: "Grade", grade: "Compacto", compacto: "Quadro", kanban: "Lista" };
+  const icone = { lista: "▦", grade: "≡", compacto: "▤", kanban: "☰" };
 
   return (
     <>
@@ -39,6 +39,14 @@ export default function Toolbar() {
         <button className="stats-btn" onClick={ciclarView} title="Alternar visualização">
           {icone[viewMode]}<span className="btn-txt"> {proximo[viewMode]}</span>
         </button>
+        <button
+          className="stats-btn"
+          title="Conferir se saíram capítulos novos"
+          onClick={conferirNovidades}
+          disabled={!!conferindo}
+        >
+          🔎<span className="btn-txt"> {conferindo ? `${conferindo.feitas}/${conferindo.total}` : "Novidades"}</span>
+        </button>
         <button className="stats-btn" title="Sortear o que ler" onClick={abrirRoleta}>
           <IconDado /><span className="btn-txt"> Sortear</span>
         </button>
@@ -57,7 +65,21 @@ export default function Toolbar() {
           ))}
         </select>
         <span className="ordenar-wrap">
-          <label htmlFor="sort">Ordenar:</label>
+          <button
+          className={`stats-btn ${selecionadas.length ? "on" : ""}`}
+          onClick={selecionarPrimeira}
+          title="Selecionar várias obras"
+        >
+          ☑️<span className="btn-txt"> Selecionar</span>
+        </button>
+        <button
+          className={`stats-btn ${mostrarArquivadas ? "on" : ""}`}
+          onClick={alternarArquivadas}
+          title={mostrarArquivadas ? "Voltar para a estante" : "Ver obras arquivadas"}
+        >
+          📦<span className="btn-txt"> {mostrarArquivadas ? "Estante" : "Arquivo"}</span>
+        </button>
+        <label htmlFor="sort">Ordenar:</label>
           <select id="sort" className="sort-select" value={ordem} onChange={(e) => setOrdem(e.target.value)}>
             <option value="recent">Recentes</option>
             <option value="behind">Atrasados</option>

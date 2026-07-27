@@ -111,3 +111,26 @@ export function calcularStats(obras, { amigos = 0, grupos = 0, maxSemana = 0 } =
 }
 
 export const contarDesbloqueadas = (stats) => CONQUISTAS.filter((c) => c.test(stats)).length;
+
+// ---------- Progresso das conquistas ----------
+// Em vez de anotar o alvo em cada uma das 44 (e correr o risco de a anotação
+// divergir do teste), o progresso é lido do próprio código do teste:
+// "s.totalCaps >= 500" devolve campo "totalCaps" e alvo 500.
+// Conquistas de sim/não não têm progresso — devolvem null.
+const ALVO = /s\.(\w+)\s*>=\s*(\d+)/;
+
+export function progressoDe(conquista, stats) {
+  const m = ALVO.exec(String(conquista.test));
+  if (!m) return null;
+
+  const [, campo, alvoTexto] = m;
+  const alvo = Number(alvoTexto);
+  const atual = Number(stats[campo]) || 0;
+  if (!alvo) return null;
+
+  return {
+    atual: Math.min(atual, alvo),
+    alvo,
+    pct: Math.max(0, Math.min(100, Math.round((atual / alvo) * 100))),
+  };
+}

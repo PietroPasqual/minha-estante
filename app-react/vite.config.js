@@ -10,10 +10,20 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
+    rollupOptions: {
+      output: {
+        // separa as bibliotecas grandes em arquivos próprios: o navegador
+        // as guarda em cache e não rebaixa tudo a cada atualização do app
+        manualChunks: {
+          supabase: ["@supabase/supabase-js"],
+          motion: ["motion"],
+          vendor: ["react", "react-dom", "zustand"],
+        },
+      },
+    },
   },
-  // configuracao dos testes (Vitest)
   test: {
-    environment: "jsdom", // simula o navegador nos testes
-    globals: true,        // permite usar describe/it/expect sem importar
+    environment: "jsdom",
+    globals: true,
   },
 });

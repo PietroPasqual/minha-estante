@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { memo, useRef, useState } from "react";
 import { useStore } from "../store/useStore";
 import { STATUS, fmtChap, tipoDe, statusLabel, tempoRel, hostOf, progressoDe } from "../lib/helpers";
-import { IconLapis, IconLixeira, IconeTipo } from "./Icons";
+import { IconLapis, IconLixeira, IconeTipo, IconCompartilhar, IconRelogio, IconCaixa } from "./Icons";
+import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra }) {
@@ -20,6 +21,9 @@ function Badges({ obra }) {
   if (obra.rating !== null && obra.rating !== undefined) {
     partes.push(<span className="badge rating" key="nota">★ {fmtChap(obra.rating)}/10</span>);
   }
+  if (obra.novos > 0) {
+    partes.push(<span className="badge novos" key="novos">🆕 {obra.novos} novo{obra.novos > 1 ? "s" : ""}</span>);
+  }
   if (obra.last_chapter !== null && obra.last_chapter !== undefined) {
     const faltam = Number(obra.last_chapter) - Number(obra.chapter || 0);
     partes.push(
@@ -28,7 +32,7 @@ function Badges({ obra }) {
         : <span className="badge uptodate" key="emdia">Em dia ✓</span>
     );
   }
-  (obra.tags || []).forEach((tag) => {
+  tagsVisiveis(obra).forEach((tag) => {
     partes.push(
       <button className="tagchip" key={"t" + tag} onClick={() => alternarTag(tag)} title="Filtrar por esta tag">
         #{tag}
@@ -47,8 +51,36 @@ function Badges({ obra }) {
 // Antes isso era uma string gigante montada com innerHTML, e todo botão
 // dependia de delegação de evento. Aqui cada botão carrega sua própria
 // ação, e o React redesenha só o pedaço que mudou.
-export default function Card({ obra }) {
-  const { mudarCap, toggleFavorito, mudarStatus, abrirForm, pedirExclusao, confirmarId, definirCap } = useStore();
+function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
+  const { mudarCap, toggleFavorito, mudarStatus, abrirForm, pedirExclusao, definirCap, recomendar,
+          abrirHistorico, alternarArquivo, selecionadas, alternarSelecao } = useStore();
+  const modoSelecao = selecionadas.length > 0;
+
+  // Pressionar e segurar começa a seleção múltipla (padrão de app de
+  // celular). Dois cuidados aprendidos na prática:
+  //  - segurar um BOTÃO do card (+, ★, editar…) não deve selecionar;
+  //  - o clique que chega junto com o soltar não pode desmarcar o que
+  //    o próprio segurar acabou de marcar.
+  const segurar = useRef(null);
+  const acabouDeSegurar = useRef(false);
+
+  const iniciarSegurar = (e) => {
+    if (modoSelecao) return;
+    if (e.target.closest("button, a, select, input, textarea")) return;
+    segurar.current = setTimeout(() => {
+      acabouDeSegurar.current = true;
+      alternarSelecao(obra.id);
+    }, 500);
+  };
+  const cancelarSegurar = () => {
+    clearTimeout(segurar.current);
+    segurar.current = null;
+  };
+  // Fora do modo de seleção o card não tem clique próprio; o que existe
+  // é a captura abaixo, que só age quando a seleção está ativa.
+  const aoClicar = () => {
+    if (acabouDeSegurar.current) acabouDeSegurar.current = false;
+  };
   const [editandoCap, setEditandoCap] = useState(false);
   const [notasAbertas, setNotasAbertas] = useState(false);
   const t = tipoDe(obra);
@@ -56,7 +88,29 @@ export default function Card({ obra }) {
   const pct = progressoDe(obra);
 
   return (
-    <article className={`card st-${obra.status}`} data-id={obra.id}>
+    <article
+      className={`card st-${obra.status} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}
+      data-id={obra.id}
+      onClick={aoClicar}
+      onPointerDown={iniciarSegurar}
+      onPointerUp={cancelarSegurar}
+      onPointerLeave={cancelarSegurar}
+      onContextMenu={(e) => { if (modoSelecao) e.preventDefault(); }}
+      onClickCapture={(e) => {
+        // no modo seleção, o clique nunca chega aos botões internos:
+        // é interceptado aqui e vira marcar/desmarcar
+        if (!modoSelecao) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (acabouDeSegurar.current) { acabouDeSegurar.current = false; return; }
+        alternarSelecao(obra.id);
+      }}
+    >
+      {modoSelecao && (
+        <span className={`card-check ${selecionada ? "on" : ""}`} aria-hidden="true">
+          {selecionada ? "✓" : ""}
+        </span>
+      )}
       <div className="card-top">
         <span className="status-wrap">
           <select
@@ -86,7 +140,7 @@ export default function Card({ obra }) {
           : <div className="cover cover-ph display" aria-hidden="true">{inicial}</div>}
         <div className="card-content">
           <h3 className="card-title display">{obra.name}</h3>
-          <Badges obra={obra} />
+          <Badges obra={{ ...obra, novos }} />
           <div className="card-meta">
             {obra.link && (
               <a className="card-link" href={obra.link} target="_blank" rel="noopener noreferrer">
@@ -144,16 +198,40 @@ export default function Card({ obra }) {
           )}
         </span>
         <span className="card-tools">
+          <button
+            className="icon-btn"
+            onClick={() => abrirHistorico(obra)}
+            title="Histórico de leitura"
+            aria-label={`Histórico de ${obra.name}`}
+          >
+            <IconRelogio />
+          </button>
+          <button
+            className="icon-btn"
+            onClick={() => alternarArquivo(obra.id)}
+            title={estaArquivada(obra) ? "Tirar do arquivo" : "Arquivar"}
+            aria-label={estaArquivada(obra) ? "Tirar do arquivo" : "Arquivar"}
+          >
+            <IconCaixa />
+          </button>
+          <button
+            className="icon-btn"
+            onClick={() => recomendar(obra)}
+            title="Recomendar para um amigo"
+            aria-label={`Recomendar ${obra.name}`}
+          >
+            <IconCompartilhar />
+          </button>
           <button className="icon-btn" onClick={() => abrirForm(obra)} title="Editar" aria-label={`Editar ${obra.name}`}>
             <IconLapis />
           </button>
           <button
-            className={`icon-btn danger ${confirmarId === obra.id ? "confirm" : ""}`}
+            className={`icon-btn danger ${confirmando ? "confirm" : ""}`}
             onClick={() => pedirExclusao(obra.id)}
             title="Excluir"
             aria-label={`Excluir ${obra.name}`}
           >
-            {confirmarId === obra.id ? "Confirmar?" : <IconLixeira />}
+            {confirmando ? "Confirmar?" : <IconLixeira />}
           </button>
         </span>
       </div>
@@ -166,3 +244,12 @@ export default function Card({ obra }) {
     </article>
   );
 }
+
+// Memoizado: um card só redesenha quando A SUA obra muda ou quando ele
+// entra/sai do estado "Confirmar?". Clicar em outro card não o afeta.
+const Card = memo(CardBase, (a, b) =>
+  a.obra === b.obra && a.confirmando === b.confirmando && a.novos === b.novos &&
+  a.selecionada === b.selecionada
+);
+
+export default Card;

@@ -1,8 +1,14 @@
 import { create } from "zustand";
 import * as estanteService from "../services/estanteService";
 import * as socialService from "../services/socialService";
+import * as chatService from "../services/chatService";
 import { lerMeta, registrarLeitura } from "../lib/meta";
-import { registrarLeituraNoBanco } from "../services/statsService";
+import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
+import { conferirVarias } from "../services/capitulosService";
+import { calcularStreak, melhorStreak } from "../lib/streak";
+import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
+import { estaArquivada, alternarArquivo as calcularTagsArquivo, TAG_ARQUIVO } from "../lib/arquivo";
+import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import {
   estaOffline, erroDeRede, idTemporario, ehTemporario,
   filaAdd, filaEnviar, filaTamanho,
@@ -14,6 +20,7 @@ import {
 
 let confirmTimer = null;
 let toastTimer = null;
+const pendenteCap = {};   // id -> gravação de capítulo aguardando (agrupa cliques)
 
 export const useStore = create((set, get) => ({
   // --- sessão ---
@@ -41,6 +48,16 @@ export const useStore = create((set, get) => ({
   chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
   naoLidas: [],          // ids de amigos com mensagem não lida
   atividade: {},         // user_id -> última obra mexida
+  leituras: [],          // histórico recente (sequência e mapa de calor)
+  streak: { atual: 0, hojeLido: false },
+  melhor: 0,
+  novidades: {},         // obraId -> capítulos novos desde a última conferida
+  conferindo: null,      // { feitas, total, nome } enquanto confere
+  recomendando: null,    // obra escolhida para recomendar a um amigo
+  historicoObra: null,   // obra com o histórico aberto
+  rankingAberto: false,
+  selecionadas: [],      // ids marcados no modo de seleção múltipla
+  mostrarArquivadas: false,
   visitas: 0,            // visualizações da sua estante
   statsAberto: false,
   pendentes: filaTamanho(),   // quantas escritas esperam a internet
@@ -130,7 +147,7 @@ export const useStore = create((set, get) => ({
   },
 
   ciclarView: () => {
-    const ciclo = { lista: "grade", grade: "compacto", compacto: "lista" };
+    const ciclo = { lista: "grade", grade: "compacto", compacto: "kanban", kanban: "lista" };
     const viewMode = ciclo[get().viewMode] || "lista";
     localStorage.setItem("estante:view", viewMode);
     set({ viewMode });
@@ -173,13 +190,28 @@ export const useStore = create((set, get) => ({
     }
   },
 
+  // Obras que contam para o app: tudo menos as arquivadas.
+  // Kanban, roleta, estatísticas, Wrapped e trilha usam esta lista —
+  // só a tela de Arquivo enxerga as arquivadas.
+  obrasAtivas: () => get().obras.filter((o) => !estaArquivada(o)),
+
   // --- ações de dados ---
   carregarObras: async () => {
     const { user } = get();
     if (!user) return;
     set({ carregando: true });
     try {
-      set({ obras: await estanteService.listarObras(user.id) });
+      const obras = await estanteService.listarObras(user.id);
+      set({ obras, novidades: novidadesDe(obras) });
+
+      // histórico de leituras: alimenta sequência e mapa de calor
+      leiturasRecentes()
+        .then((leituras) => set({
+          leituras,
+          streak: calcularStreak(leituras),
+          melhor: melhorStreak(leituras),
+        }))
+        .catch(() => {});
     } catch (e) {
       get().mostrarToast("Erro ao carregar a estante.");
     } finally {
@@ -187,29 +219,223 @@ export const useStore = create((set, get) => ({
     }
   },
 
-  mudarCap: async (id, delta) => {
+  // Confere nas APIs se saíram capítulos novos nas obras em andamento.
+  conferirNovidades: async () => {
+    const { obras, conferindo } = get();
+    if (conferindo) return;
+
+    const alvo = get().obrasAtivas().filter((o) => o.status === "lendo" && o.tipo === "manga");
+    if (!alvo.length) { get().mostrarToast("Nenhum mangá em leitura para conferir."); return; }
+
+    set({ conferindo: { feitas: 0, total: alvo.length, nome: "" } });
+    try {
+      const resultados = await conferirVarias(alvo, (feitas, total, nome) =>
+        set({ conferindo: { feitas, total, nome } })
+      );
+      const { novidades, atualizar } = aplicarConferida(alvo, resultados);
+
+      // grava os novos totais no banco e no estado
+      if (atualizar.length) {
+        set({
+          obras: get().obras.map((o) => {
+            const up = atualizar.find((u) => u.id === o.id);
+            return up ? { ...o, last_chapter: up.last_chapter } : o;
+          }),
+        });
+        for (const u of atualizar) {
+          await get().salvarCampos(u.id, { last_chapter: u.last_chapter }, "capítulo final");
+        }
+      }
+
+      set({ novidades });
+      marcarConferidaHoje();
+      avisarNovidades(novidades, get().obras);   // notificação do sistema
+      const n = Object.keys(novidades).length;
+      get().mostrarToast(
+        n === 0 ? "Nenhum capítulo novo por enquanto."
+          : n === 1 ? "1 obra com capítulo novo!"
+          : `${n} obras com capítulos novos!`
+      );
+    } catch (e) {
+      get().mostrarToast("Não foi possível conferir agora.");
+    } finally {
+      set({ conferindo: null });
+    }
+  },
+
+  // Confere sozinho ao abrir o app, no máximo uma vez por dia.
+  conferirSeNecessario: () => {
+    if (jaConferiuHoje()) return;
+    if (get().obrasAtivas().filter((o) => o.status === "lendo" && o.tipo === "manga").length === 0) return;
+    setTimeout(() => get().conferirNovidades(), 4000);   // deixa a tela carregar antes
+  },
+
+  // Marca as novidades de uma obra como vistas (ao ler ou abrir).
+  // Abre a escolha de amigo para recomendar uma obra.
+  recomendar: (obra) => {
+    const { amizades, user } = get();
+    if (!amizades.some((a) => a.status === "aceita")) {
+      get().mostrarToast("Adicione um amigo primeiro para recomendar obras.");
+      return;
+    }
+    set({ recomendando: obra });
+  },
+  fecharRecomendar: () => set({ recomendando: null }),
+  abrirHistorico: (obra) => set({ historicoObra: obra }),
+  fecharHistorico: () => set({ historicoObra: null }),
+  abrirRanking: () => set({ rankingAberto: true }),
+  fecharRanking: () => set({ rankingAberto: false }),
+  alternarArquivadas: () => set({ mostrarArquivadas: !get().mostrarArquivadas }),
+
+  // --- seleção múltipla ---
+  alternarSelecao: (id) => {
+    const atuais = get().selecionadas;
+    set({ selecionadas: atuais.includes(id) ? atuais.filter((x) => x !== id) : [...atuais, id] });
+  },
+  limparSelecao: () => set({ selecionadas: [] }),
+
+  // Entra no modo de seleção pelo botão da barra (no celular também dá
+  // para começar segurando um card).
+  selecionarPrimeira: () => {
+    const { selecionadas, obras } = get();
+    if (selecionadas.length) { set({ selecionadas: [] }); return; }   // já ativo: cancela
+    if (obras.length) set({ selecionadas: [obras[0].id] });
+  },
+
+  // Aplica a mesma mudança em todas as obras marcadas.
+  aplicarEmLote: async (campos, descricao) => {
+    const { selecionadas, obras } = get();
+    if (!selecionadas.length) return;
+
+    set({
+      obras: obras.map((o) => (selecionadas.includes(o.id) ? { ...o, ...campos } : o)),
+      selecionadas: [],
+    });
+    for (const id of selecionadas) {
+      await get().salvarCampos(id, campos, descricao);
+    }
+    get().mostrarToast(
+      selecionadas.length === 1 ? `1 obra atualizada.` : `${selecionadas.length} obras atualizadas.`
+    );
+  },
+
+  // Arquivar/desarquivar (usa uma tag reservada, sem coluna nova no banco).
+  alternarArquivo: async (id) => {
+    const obra = get().obras.find((o) => o.id === id);
+    if (!obra) return;
+    const tags = calcularTagsArquivo(obra);   // função da lib, não esta ação
+    const arquivando = !estaArquivada(obra);
+    set({ obras: get().obras.map((o) => (o.id === id ? { ...o, tags } : o)) });
+    await get().salvarCampos(id, { tags }, "arquivamento");
+    get().mostrarToast(arquivando ? `"${obra.name}" foi arquivada.` : `"${obra.name}" voltou para a estante.`);
+  },
+
+  // Arquiva tudo que estiver marcado.
+  arquivarSelecionadas: async () => {
+    const { selecionadas, obras } = get();
+    if (!selecionadas.length) return;
+    const n = selecionadas.length;
+    set({ selecionadas: [] });
+    for (const id of selecionadas) {
+      const obra = obras.find((o) => o.id === id);
+      if (!obra || estaArquivada(obra)) continue;
+      const tags = [...(obra.tags || []), TAG_ARQUIVO];
+      set({ obras: get().obras.map((o) => (o.id === id ? { ...o, tags } : o)) });
+      await get().salvarCampos(id, { tags }, "arquivamento");
+    }
+    get().mostrarToast(n === 1 ? "1 obra arquivada." : `${n} obras arquivadas.`);
+  },
+
+  // Envia a recomendação como mensagem no chat com o amigo.
+  enviarRecomendacao: async (amigoId, obra, nomeAmigo) => {
+    const texto = `📚 Recomendo: ${obra.name}` +
+      (obra.rating ? ` (dei ${obra.rating}/10)` : "") +
+      (obra.link ? `\n${obra.link}` : "");
+    try {
+      await chatService.enviarMensagem(amigoId, texto);
+      set({ recomendando: null });
+      get().mostrarToast(`Recomendação enviada para ${nomeAmigo}.`);
+    } catch (e) {
+      get().mostrarToast(e.message || "Não foi possível enviar.");
+    }
+  },
+
+  verNovidade: (id) => {
+    const obra = get().obras.find((o) => o.id === id);
+    if (!obra) return;
+    limparNovidade(id, obra.last_chapter);
+    const n = { ...get().novidades };
+    delete n[id];
+    set({ novidades: n });
+  },
+
+  // Primeira vez: guarda o estado atual para as próximas comparações.
+  iniciarNovidades: () => { marcarComoVisto(get().obras); },
+
+  mudarCap: (id, delta) => {
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     const novo = Math.max(0, (Number(obra.chapter) || 0) + delta);
     set({ obras: get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)) });
     if (delta > 0) {
       set({ meta: registrarLeitura(delta) });        // conta para a meta semanal
-      registrarLeituraNoBanco(id, delta).catch(() => {});   // alimenta o gráfico
       const h = new Date().getHours();
       if (h < 5) localStorage.setItem("achv:coruja", "1");  // conquista Coruja
     }
-    await get().salvarCampos(id, { chapter: novo }, "capítulo");
+    if (delta > 0 && get().novidades[id]) get().verNovidade(id);
+    get().agendarSalvarCap(id, novo, delta);
   },
 
-  // Define o capítulo digitado direto no card.
+  // Agrupa cliques rápidos no +/− numa única gravação.
+  // Sem isso, avançar 10 capítulos = 10 requisições ao banco.
+  agendarSalvarCap: (id, novo, delta) => {
+    const p = pendenteCap[id] || { delta: 0 };
+    clearTimeout(p.timer);
+    pendenteCap[id] = {
+      valor: novo,
+      delta: p.delta + delta,
+      timer: setTimeout(() => get().gravarCapPendente(id), 450),
+    };
+  },
+
+  // Grava uma pendência específica agora (usada pelo timer e pelo flush).
+  gravarCapPendente: async (id) => {
+    const p = pendenteCap[id];
+    if (!p) return;
+    clearTimeout(p.timer);
+    delete pendenteCap[id];
+    if (p.delta > 0) registrarLeituraNoBanco(id, p.delta).catch(() => {});  // alimenta o gráfico
+    await get().salvarCampos(id, { chapter: p.valor }, "capítulo");
+  },
+
+  // Descarrega tudo que está esperando. Chamado ao esconder/fechar a
+  // página: sem isso, clicar no + e sair na mesma hora perderia o capítulo.
+  gravarCapsPendentes: () => {
+    Object.keys(pendenteCap).forEach((id) => get().gravarCapPendente(id));
+  },
+
+  // Define o capítulo digitado direto no card (grava na hora, sem esperar).
   definirCap: async (id, valor) => {
     const novo = Math.max(0, Number(valor) || 0);
     const obra = get().obras.find((o) => o.id === id);
-    if (!obra || novo === Number(obra.chapter)) return;
-    const delta = novo - Number(obra.chapter || 0);
+    if (!obra) return;
+
+    // cancela uma gravação agrupada pendente desta obra: senão o timer
+    // dispararia depois e sobrescreveria o valor digitado
+    const p = pendenteCap[id];
+    let deltaPendente = 0;
+    if (p) {
+      clearTimeout(p.timer);
+      deltaPendente = p.delta;
+      delete pendenteCap[id];
+    }
+
+    if (novo === Number(obra.chapter) && !deltaPendente) return;
+
+    const delta = novo - Number(obra.chapter || 0) + deltaPendente;
     set({ obras: get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)) });
     if (delta > 0) {
-      set({ meta: registrarLeitura(delta) });
+      set({ meta: registrarLeitura(Math.max(0, novo - Number(obra.chapter || 0))) });
       registrarLeituraNoBanco(id, delta).catch(() => {});
     }
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
@@ -321,6 +547,11 @@ export const useStore = create((set, get) => ({
       return;
     }
     clearTimeout(confirmTimer);
+    // descarta gravação de capítulo pendente: a obra está saindo, não faz
+    // sentido gastar uma requisição atualizando algo que será apagado
+    const pend = pendenteCap[id];
+    if (pend) { clearTimeout(pend.timer); delete pendenteCap[id]; }
+
     const obra = get().obras.find((o) => o.id === id);
     set({ confirmarId: null, obras: get().obras.filter((o) => o.id !== id) });
 
