@@ -93,3 +93,29 @@ describe("barra de ferramentas enxuta", () => {
     expect(container.textContent).toContain("1 obras");
   });
 });
+
+// Os amigos só carregavam ao abrir a aba Social: até lá o app achava
+// que você não tinha nenhum, e o botão Recomendar recusava.
+describe("social carrega junto com o login", () => {
+  beforeEach(() => {
+    useStore.setState({
+      user: { id: "u1" }, amizades: [], nomes: {}, grupos: [], toast: null,
+      obras: [obra], recomendando: null,
+    });
+  });
+  afterEach(cleanup);
+
+  it("sem amigos carregados, recomendar avisa em vez de abrir vazio", () => {
+    useStore.getState().recomendar(obra);
+    expect(useStore.getState().recomendando).toBeNull();
+    expect(useStore.getState().toast.msg).toContain("amigo");
+  });
+
+  it("com amigos carregados, recomendar abre a escolha", () => {
+    useStore.setState({
+      amizades: [{ id: "a1", de: "u1", para: "amigo", status: "aceita" }],
+    });
+    useStore.getState().recomendar(obra);
+    expect(useStore.getState().recomendando).toBeTruthy();
+  });
+});

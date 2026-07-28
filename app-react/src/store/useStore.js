@@ -21,6 +21,7 @@ import {
 let confirmTimer = null;
 let toastTimer = null;
 const pendenteCap = {};   // id -> gravação de capítulo aguardando (agrupa cliques)
+let socialBuscadoEm = 0;  // quando o social foi carregado pela última vez
 
 export const useStore = create((set, get) => ({
   // --- sessão ---
@@ -125,9 +126,12 @@ export const useStore = create((set, get) => ({
   limparFiltros: () => set({ tagsAtivas: [], notaMin: 0, busca: "", filtroTipo: "" }),
 
   // Carrega amizades, nomes e grupos de uma vez.
-  carregarSocial: async () => {
+  carregarSocial: async (forcar = false) => {
     const { user } = get();
     if (!user) return;
+    // evita repetir a busca quando a aba Social abre logo após o login
+    if (!forcar && Date.now() - socialBuscadoEm < 30000) return;
+    socialBuscadoEm = Date.now();
     try {
       const amizades = await socialService.listarAmizades();
       const ids = [...new Set(amizades.map((a) => socialService.outroLado(a, user.id)))];

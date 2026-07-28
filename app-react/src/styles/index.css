@@ -217,13 +217,18 @@
   .menu-lista svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
   /* menu "⋯" com as ações menos usadas do card */
+  /* menu "⋯" do card: chips compactos numa linha, não blocos empilhados
+     (empilhado dobrava a altura do card no celular) */
   .card-menu {
-    display: flex; gap: 7px; flex-wrap: wrap;
-    margin-top: 10px; padding-top: 10px;
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-top: 9px; padding-top: 9px;
     border-top: 2px dashed rgba(var(--ink-rgb), 0.2);
   }
-  .card-menu .con-btn { font-size: 12px; }
-  .card-menu svg { width: 13px; height: 13px; vertical-align: -2px; }
+  .card-menu .con-btn {
+    font-size: 11.5px; padding: 5px 10px; gap: 5px;
+    display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .card-menu svg { width: 12px; height: 12px; flex: 0 0 auto; }
   .icon-btn.on { background: var(--ink); color: var(--paper); }
 
   /* ---------- seleção múltipla ---------- */
@@ -1791,8 +1796,14 @@
     border-left: 2px solid var(--ink);
     position: relative;
     font-size: 14px;
-    padding: 6px 8px;
+    padding: 6px 9px;
+    /* sem isto o ícone não tinha tamanho e o chip ficava com um
+       espaço vazio à direita */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
+  .amigo-chip .chatbtn svg { width: 15px; height: 15px; }
   .amigo-chip .chatbtn.dot::after {
     content: "";
     position: absolute;
@@ -2572,4 +2583,44 @@
   /* no celular o menu não pode passar da borda da tela */
   @media (max-width: 559px) {
     .menu-lista { right: 0; left: auto; max-width: calc(100vw - 32px); }
+  }
+
+
+  /* ---------- densidade no celular ---------- */
+  /* Cada card ocupava quase uma tela inteira; estes ajustes mostram
+     mais obras de uma vez sem apertar os alvos de toque. */
+  @media (max-width: 559px) {
+    /* espaço no fim para o botão + não cobrir o último item */
+    .cards, .grade, .lista-compacta, .conexoes { padding-bottom: 74px; }
+
+    .card { padding: 12px 13px; gap: 9px; }
+    .card-main { gap: 10px; }
+    .cover { width: 62px; height: 88px; }
+    .card-title { font-size: 1.05rem; line-height: 1.15; }
+    .badges { gap: 5px; }
+    .badge, .tagchip { font-size: 10.5px; padding: 2px 7px; }
+    .card-bottom { gap: 6px; padding-top: 9px; }
+    .card-tools { gap: 4px; }
+    .cap-label { font-size: 10px; letter-spacing: 0.5px; }
+    .cap-num { font-size: 1.45rem; min-width: 52px; }
+
+    /* botões de ação do social em linha, não em blocos empilhados */
+    .con-item { gap: 7px; padding: 10px 11px; }
+    .con-btn {
+      font-size: 11.5px; padding: 6px 10px;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .con-nome { font-size: 13px; }
+    .con-ult { font-size: 10.5px; }
+
+    /* o "Ver ranking" não precisa gritar */
+    .conexoes > .add-btn {
+      align-self: flex-start;
+      font-size: 12.5px;
+      padding: 8px 14px;
+    }
+
+    /* a barra de amigos rola sem cortar os chips */
+    .amigosbar { gap: 7px; padding: 2px 0 8px; }
+    .amigo-chip { flex: 0 0 auto; }
   }

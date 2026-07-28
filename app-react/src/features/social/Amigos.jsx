@@ -33,7 +33,7 @@ export default function Amigos() {
       const achado = await social.convidarPorNick(limpo);
       mostrarToast(`Convite enviado para ${achado.display_name || "@" + limpo}.`);
       setNick("");
-      carregarSocial();
+      carregarSocial(true);
     } catch (e) {
       mostrarToast(e.message);
     } finally {
@@ -42,7 +42,7 @@ export default function Amigos() {
   };
 
   const agir = async (fn, id, msg) => {
-    try { await fn(id); mostrarToast(msg); carregarSocial(); }
+    try { await fn(id); mostrarToast(msg); carregarSocial(true); }
     catch (e) { mostrarToast("Não foi possível concluir."); }
   };
 

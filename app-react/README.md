@@ -156,6 +156,19 @@ compensa o risco de apagar.
 
 ## Correções recentes
 
+- **Amigos só carregavam ao abrir a aba Social:** até você entrar lá, o app
+  se comportava como se não houvesse nenhum — o botão Recomendar recusava,
+  o ranking vinha vazio e os contadores mostravam 0. O social passou a ser
+  carregado junto com a estante, no login (com uma janela de 30 s para não
+  repetir a busca quando a aba abre em seguida).
+- **Densidade no celular:** cada card ocupava quase uma tela inteira. Card,
+  capa, selos e botões de ação ficaram mais compactos, e o menu `⋯` virou
+  uma linha de chips em vez de blocos empilhados — cabe bem mais obra por tela
+  sem apertar os alvos de toque.
+- **Botão + cobria o último item da lista:** as listas ganharam espaço no fim.
+- **Chips da barra de amigos com espaço vazio:** o ícone de chat não tinha
+  tamanho definido dentro do chip.
+
 Uma varredura procurando os **mesmos padrões** dos bugs relatados no celular
 (API do navegador sem proteção; controles demais numa linha) encontrou:
 

@@ -25,7 +25,7 @@ export default function Grupos() {
       await social.criarGrupo(nome.trim(), emoji, user.id, convidados);
       mostrarToast("Grupo criado!");
       setNome(""); setConvidados([]); setCriando(false);
-      carregarSocial();
+      carregarSocial(true);
     } catch (e) {
       mostrarToast("Não foi possível criar o grupo.");
     }
@@ -36,7 +36,7 @@ export default function Grupos() {
     try {
       await social.sairDoGrupo(g.id, user.id, souDono);
       mostrarToast(souDono ? "Grupo excluído." : "Você saiu do grupo.");
-      carregarSocial();
+      carregarSocial(true);
     } catch (e) {
       mostrarToast("Não foi possível concluir.");
     }
