@@ -14,7 +14,10 @@ export default function ToTop() {
   return (
     <button
       className="to-top"
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      onClick={() => {
+        try { window.scrollTo({ top: 0, behavior: "smooth" }); }
+        catch (e) { window.scrollTo(0, 0); }
+      }}
       aria-label="Voltar ao topo"
       title="Voltar ao topo"
     >

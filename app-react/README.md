@@ -156,6 +156,42 @@ compensa o risco de apagar.
 
 ## Correções recentes
 
+Uma varredura procurando os **mesmos padrões** dos bugs relatados no celular
+(API do navegador sem proteção; controles demais numa linha) encontrou:
+
+- **Copiar o link da estante mentia:** `navigator.clipboard.writeText` rejeita
+  quando o navegador nega, mas o app avisava "Link copiado!" de qualquer jeito
+  e deixava a promessa solta. Agora tenta um caminho alternativo e só confirma
+  se copiou de verdade.
+- **Exportar backup podia falhar em silêncio:** o download não tinha proteção
+  nem aviso. Agora avisa se o navegador bloquear.
+- **Barra de ferramentas com 8 controles:** virava três linhas embaralhadas no
+  celular. Ficaram à mão visualização, novidades, tipo e ordenação; o resto foi
+  para um menu `⋯ Mais`.
+- **Nomes longos estouravam o layout:** sete elementos que exibem texto seu
+  (obra, grupo, pessoa) não tinham proteção contra palavras grandes.
+- **Menu na camada errada:** aparecia junto dos modais em vez de acima da
+  barra.
+
+As APIs de navegador ficaram centralizadas em `lib/navegador.js`, que nunca
+lança — foi a origem da tela preta no chat.
+
+- **Tela preta ao abrir o chat (crítico):** rolar até a última mensagem
+  chamava `scrollIntoView` sem proteção; quando falhava, o erro derrubava o
+  app inteiro e sobrava uma tela vazia sem saída. A rolagem virou opcional
+  **e** o app ganhou `ErrorBoundary`: agora um erro fica contido no
+  componente, com botão de voltar, em vez de apagar tudo.
+- **Botão + do capítulo sumia no celular:** eram 5 ícones e 2 steppers numa
+  linha só, e o `+` era empurrado para fora da tela. O card ficou com os
+  controles essenciais; histórico, recomendar e arquivar foram para um
+  menu `⋯`.
+- **Barra de seleção cobria os cards e o botão +:** no celular ela agora fica
+  fixa acima da navegação, e o `+` some enquanto há obras marcadas.
+- **Arquivo vazio dizia "Estante vazia":** a mensagem sugeria adicionar obras
+  quando você estava olhando o arquivo. Agora tem texto próprio.
+- **Barra de ferramentas da estante aparecia na aba Social:** ficava poluído e
+  sem função ali. Passa a aparecer só na estante.
+
 - **Segurar o botão + selecionava a obra:** o gesto de segurar valia em
   qualquer ponto do card, então um clique demorado num controle interno
   entrava em modo de seleção. Agora o gesto ignora botões, links e campos.

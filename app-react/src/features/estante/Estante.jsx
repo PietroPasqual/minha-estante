@@ -153,7 +153,9 @@ export default function Estante() {
   }
 
   if (!lista.length) {
-    const [titulo, sub, kao] = busca.trim() ? VAZIO.busca : (VAZIO[aba] || VAZIO.todos);
+    const [titulo, sub, kao] = mostrarArquivadas ? VAZIO.arquivo
+      : busca.trim() ? VAZIO.busca
+      : (VAZIO[aba] || VAZIO.todos);
     return (
       <div className="empty">
         <div className="kao">{kao}</div>

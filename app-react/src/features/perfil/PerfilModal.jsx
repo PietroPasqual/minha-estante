@@ -4,6 +4,7 @@ import * as perfilService from "../../services/perfilService";
 import * as authService from "../../services/authService";
 import * as backupService from "../../services/backupService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
+import { copiarTexto } from "../../lib/navegador";
 import { pedirPermissao, permissaoAtual, suportaNotificacao, pushConfigurado, inscreverPush } from "../../lib/notificacao";
 import { IconOlho } from "../../components/Icons";
 import Modal from "../../components/Modal";
@@ -242,7 +243,10 @@ export default function PerfilModal() {
               <button
                 type="button"
                 className="btn-ghost"
-                onClick={() => { navigator.clipboard?.writeText(linkPublico); mostrarToast("Link copiado!"); }}
+                onClick={async () => {
+                  const ok = await copiarTexto(linkPublico);
+                  mostrarToast(ok ? "Link copiado!" : "Não consegui copiar — selecione e copie o link acima.");
+                }}
               >
                 Copiar
               </button>

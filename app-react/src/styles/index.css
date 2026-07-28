@@ -198,6 +198,34 @@
   .sug-nome { font-weight: 800; font-size: 13px; line-height: 1.2; }
   .sug-meta { font-size: 11px; color: var(--muted); }
 
+  /* menu "⋯ Mais" da barra de ferramentas */
+  .menu-wrap { position: relative; display: inline-flex; }
+  .menu-lista {
+    /* acima da barra e dos cards, mas abaixo dos modais e do toast */
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-bottomnav);
+    display: flex; flex-direction: column; min-width: 200px;
+    background: var(--paper); border: 2.5px solid var(--ink);
+    border-radius: 9px; box-shadow: 5px 5px 0 var(--ink); padding: 5px;
+  }
+  .menu-lista button {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: none; border-radius: 6px;
+    padding: 9px 11px; font: inherit; font-size: 13px; font-weight: 700;
+    color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap;
+  }
+  .menu-lista button:hover { background: rgba(var(--ink-rgb), 0.09); }
+  .menu-lista svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+  /* menu "⋯" com as ações menos usadas do card */
+  .card-menu {
+    display: flex; gap: 7px; flex-wrap: wrap;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 2px dashed rgba(var(--ink-rgb), 0.2);
+  }
+  .card-menu .con-btn { font-size: 12px; }
+  .card-menu svg { width: 13px; height: 13px; vertical-align: -2px; }
+  .icon-btn.on { background: var(--ink); color: var(--paper); }
+
   /* ---------- seleção múltipla ---------- */
   .card.selecionada { box-shadow: 0 0 0 3px var(--blue), 4px 4px 0 var(--ink); }
   .card.arquivada { opacity: 0.62; }
@@ -212,6 +240,8 @@
 
   .barra-selecao {
     position: sticky; bottom: 12px; z-index: var(--z-tabs);
+    /* deixa espaço à direita para o botão + não ficar por cima */
+    padding-right: 78px;
     display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
     margin-top: 14px; padding: 10px 14px;
     border: 2.5px solid var(--ink); border-radius: 10px;
@@ -2484,6 +2514,17 @@
     .bnav-dot.on { display: block; }
     /* esconde a fileira social do topo no celular — vira o botão Social embaixo */
     .tabs-social-row { display: none; }
+    /* barra de seleção acima da navegação inferior, sem cobrir cards */
+    .barra-selecao {
+      position: fixed;
+      left: 10px; right: 10px;
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+      padding-right: 14px;
+      margin: 0;
+    }
+    /* com a seleção ativa, o + sai da frente */
+    .selecionando .fab { display: none; }
+
     /* kanban no celular: colunas lado a lado com rolagem horizontal */
     .kanban {
       display: flex;
@@ -2504,3 +2545,31 @@
   }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+  /* ---------- textos vindos do usuário ---------- */
+  /* Nomes de obra, grupo e pessoa podem ser longos ou não ter espaços.
+     Sem isto, um título grande empurra o layout e estoura o card. */
+  .kb-nome, .grupo-nome, .rank-nome, .sug-nome, .roll-name, .pasta-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .kb-nome, .sug-nome {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .chat-head h2 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rank-nome { flex: 1 1 auto; }
+  .grupo-nome { flex: 1 1 auto; }
+
+  /* no celular o menu não pode passar da borda da tela */
+  @media (max-width: 559px) {
+    .menu-lista { right: 0; left: auto; max-width: calc(100vw - 32px); }
+  }

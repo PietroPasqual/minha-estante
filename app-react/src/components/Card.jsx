@@ -83,6 +83,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   };
   const [editandoCap, setEditandoCap] = useState(false);
   const [notasAbertas, setNotasAbertas] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
   const t = tipoDe(obra);
   const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
   const pct = progressoDe(obra);
@@ -199,28 +200,13 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         </span>
         <span className="card-tools">
           <button
-            className="icon-btn"
-            onClick={() => abrirHistorico(obra)}
-            title="Histórico de leitura"
-            aria-label={`Histórico de ${obra.name}`}
+            className={`icon-btn ${menuAberto ? "on" : ""}`}
+            onClick={() => setMenuAberto(!menuAberto)}
+            title="Mais ações"
+            aria-label={`Mais ações para ${obra.name}`}
+            aria-expanded={menuAberto}
           >
-            <IconRelogio />
-          </button>
-          <button
-            className="icon-btn"
-            onClick={() => alternarArquivo(obra.id)}
-            title={estaArquivada(obra) ? "Tirar do arquivo" : "Arquivar"}
-            aria-label={estaArquivada(obra) ? "Tirar do arquivo" : "Arquivar"}
-          >
-            <IconCaixa />
-          </button>
-          <button
-            className="icon-btn"
-            onClick={() => recomendar(obra)}
-            title="Recomendar para um amigo"
-            aria-label={`Recomendar ${obra.name}`}
-          >
-            <IconCompartilhar />
+            ⋯
           </button>
           <button className="icon-btn" onClick={() => abrirForm(obra)} title="Editar" aria-label={`Editar ${obra.name}`}>
             <IconLapis />
@@ -235,6 +221,20 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
           </button>
         </span>
       </div>
+
+      {menuAberto && (
+        <div className="card-menu">
+          <button className="con-btn" onClick={() => { setMenuAberto(false); abrirHistorico(obra); }}>
+            <IconRelogio /> Histórico
+          </button>
+          <button className="con-btn" onClick={() => { setMenuAberto(false); recomendar(obra); }}>
+            <IconCompartilhar /> Recomendar
+          </button>
+          <button className="con-btn" onClick={() => { setMenuAberto(false); alternarArquivo(obra.id); }}>
+            <IconCaixa /> {estaArquivada(obra) ? "Desarquivar" : "Arquivar"}
+          </button>
+        </div>
+      )}
 
       {pct !== null && (
         <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>

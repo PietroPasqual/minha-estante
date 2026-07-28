@@ -33,6 +33,7 @@ export const VAZIO = {
   finalizado: ["Nenhuma obra finalizada ainda.", "Quando terminar uma leitura, mova ela para cá.", "(￣^￣)ゞ"],
   favoritos: ["Nenhum favorito marcado.", "Toque na ★ de qualquer obra para destacá-la aqui.", "(☆ω☆)"],
   busca: ["Nada encontrado", "Nenhuma obra com esse filtro nesta aba.", "(¬_¬ )"],
+  arquivo: ["Arquivo vazio.", "Obras arquivadas ficam guardadas aqui, fora da estante.", "(－_－) zzZ"],
 };
 
 // Formata capítulo (tira decimal desnecessário).

@@ -1,4 +1,5 @@
 import * as estanteService from "./estanteService";
+import { baixarArquivo } from "../lib/navegador";
 
 // ---------- Camada de serviço: Backup ----------
 // Exporta as obras num JSON e importa de volta sem duplicar.
@@ -20,13 +21,10 @@ export function exportarObras(obras) {
     total: obras.length,
     obras: obras.map(limpar),
   };
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `minha-estante-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const nome = `minha-estante-${new Date().toISOString().slice(0, 10)}.json`;
+  const ok = baixarArquivo(JSON.stringify(backup, null, 2), nome);
+  if (!ok) throw new Error("O navegador bloqueou o download. Tente por outro navegador.");
+
   localStorage.setItem("achv:backup", "1");   // conquista "Precavido"
   return obras.length;
 }

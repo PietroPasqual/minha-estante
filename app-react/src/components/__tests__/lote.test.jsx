@@ -162,3 +162,22 @@ describe("entrar no modo de seleção", () => {
     expect(useStore.getState().selecionadas).toContain("2");
   });
 });
+
+// O modo arquivo mostrava "Estante vazia. Toque em + para adicionar",
+// o que não faz sentido quando você está olhando o arquivo.
+describe("estado vazio do arquivo", () => {
+  beforeEach(() => useStore.setState({ ...base, obras: [obra("1")], mostrarArquivadas: true }));
+  afterEach(cleanup);
+
+  it("no arquivo vazio, a mensagem fala de arquivo", () => {
+    const { container } = render(<Estante />);
+    expect(container.textContent).toContain("Arquivo vazio");
+    expect(container.textContent).not.toContain("Toque em + para adicionar");
+  });
+
+  it("na estante vazia, a mensagem continua a de sempre", () => {
+    useStore.setState({ obras: [], mostrarArquivadas: false });
+    const { container } = render(<Estante />);
+    expect(container.textContent).toContain("Estante vazia");
+  });
+});

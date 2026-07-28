@@ -17,13 +17,14 @@ import EstanteAmigo from "../features/social/EstanteAmigo";
 // As duas linhas de abas (estante e social) ficam sempre visíveis,
 // como no app atual — é assim que se chega ao social no PC.
 export default function HomePage() {
-  const { secao, amigoAberto } = useStore();
+  const { secao, amigoAberto, selecionadas } = useStore();
 
   return (
-    <div id="app-view">
+    <div id="app-view" className={selecionadas.length ? "selecionando" : ""}>
       <Masthead />
       <main className="container">
-        <Toolbar />
+        {/* a barra de ferramentas é da estante: não faz sentido no social */}
+        {secao === "lib" && !amigoAberto && <Toolbar />}
         <Tabs />
         <TabsSocial />
 

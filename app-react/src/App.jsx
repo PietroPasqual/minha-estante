@@ -9,6 +9,7 @@ import { useStore } from "./store/useStore";
 import HomePage from "./pages/HomePage";
 import ToTop from "./components/ToTop";
 import Toast from "./components/Toast";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 // Telas que aparecem sempre continuam no bundle principal.
 import AuthScreen from "./features/auth/AuthScreen";
@@ -71,23 +72,24 @@ export default function App() {
 
   return (
     <>
-      <HomePage />
+      <ErrorBoundary><HomePage /></ErrorBoundary>
       {/* AnimatePresence por FORA do Suspense: assim a animação de saída
           roda com o componente já carregado. Ao contrário, o Suspense
           poderia desmontar antes de o exit terminar. */}
       <AnimatePresence>
         <Suspense fallback={null}>
+          {/* cada modal protegido: um erro fecha só ele */}
           {formAberto && <ObraForm key={formAberto.id || "nova"} />}
-          {perfilAberto && <PerfilModal />}
-          {chatAberto && <ChatModal key={chatAberto.tipo + chatAberto.id} />}
-          {statsAberto && <StatsModal />}
-          {wrappedAberto && <WrappedModal />}
-          {roletaAberta && <RoletaModal />}
+          {perfilAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharPerfil()}><PerfilModal /></ErrorBoundary>}
+          {chatAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharChat()}><ChatModal key={chatAberto.tipo + chatAberto.id} /></ErrorBoundary>}
+          {statsAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}><StatsModal /></ErrorBoundary>}
+          {wrappedAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharWrapped()}><WrappedModal /></ErrorBoundary>}
+          {roletaAberta && <ErrorBoundary aoFechar={() => useStore.getState().fecharRoleta()}><RoletaModal /></ErrorBoundary>}
           {recoveryAberto && <RecoveryModal />}
-          {guiaAberto && <GuiaModal />}
-          {recomendando && <RecomendarModal />}
-          {historicoObra && <HistoricoModal key={historicoObra.id} />}
-          {rankingAberto && <RankingModal />}
+          {guiaAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharGuia()}><GuiaModal /></ErrorBoundary>}
+          {recomendando && <ErrorBoundary aoFechar={() => useStore.getState().fecharRecomendar()}><RecomendarModal /></ErrorBoundary>}
+          {historicoObra && <ErrorBoundary aoFechar={() => useStore.getState().fecharHistorico()}><HistoricoModal key={historicoObra.id} /></ErrorBoundary>}
+          {rankingAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharRanking()}><RankingModal /></ErrorBoundary>}
         </Suspense>
       </AnimatePresence>
       <ToTop />

@@ -3,6 +3,7 @@ import { useStore } from "../../store/useStore";
 import * as chatService from "../../services/chatService";
 import Modal from "../../components/Modal";
 import { reconciliarMensagem } from "../../lib/chatMsgs";
+import { rolarAteVer } from "../../lib/navegador";
 
 const hora = (iso) => {
   const d = new Date(iso);
@@ -21,7 +22,7 @@ export default function ChatModal() {
   const [carregando, setCarregando] = useState(true);
   const fimRef = useRef(null);
 
-  const rolarPraBaixo = () => fimRef.current?.scrollIntoView({ block: "end" });
+  const rolarPraBaixo = () => rolarAteVer(fimRef.current);
 
   // carrega o histórico
   useEffect(() => {

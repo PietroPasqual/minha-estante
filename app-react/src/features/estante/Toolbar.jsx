@@ -1,17 +1,38 @@
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, fmtChap } from "../../lib/helpers";
 import { IconGrafico, IconDado } from "../../components/Icons";
+import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
 // ---------- Busca, filtros e contagem ----------
+// A barra tinha 8 controles lado a lado e virava três linhas embaralhadas
+// no celular. Ficaram à mão os do dia a dia (visualização, novidades,
+// tipo e ordenação); o resto foi para um menu "⋯ Mais".
 export default function Toolbar() {
   const {
     busca, setBusca, filtroTipo, setFiltroTipo, ordem, setOrdem,
-    obras, viewMode, ciclarView, abrirForm, abrirStats, abrirRoleta, pendentes, conferirNovidades, conferindo, mostrarArquivadas, alternarArquivadas, selecionarPrimeira, selecionadas,
+    viewMode, ciclarView, abrirForm, abrirStats, abrirRoleta, pendentes,
+    conferirNovidades, conferindo, mostrarArquivadas, alternarArquivadas,
+    selecionarPrimeira, selecionadas,
   } = useStore();
 
+  const obras = useObrasAtivas();
   const totalCaps = obras.reduce((s, o) => s + (Number(o.chapter) || 0), 0);
   const proximo = { lista: "Grade", grade: "Compacto", compacto: "Quadro", kanban: "Lista" };
   const icone = { lista: "▦", grade: "≡", compacto: "▤", kanban: "☰" };
+
+  const [menu, setMenu] = useState(false);
+  const caixa = useRef(null);
+
+  // fecha o menu ao tocar fora
+  useEffect(() => {
+    if (!menu) return;
+    const fora = (e) => { if (caixa.current && !caixa.current.contains(e.target)) setMenu(false); };
+    document.addEventListener("pointerdown", fora);
+    return () => document.removeEventListener("pointerdown", fora);
+  }, [menu]);
+
+  const noMenu = (acao) => () => { setMenu(false); acao(); };
 
   return (
     <>
@@ -29,16 +50,21 @@ export default function Toolbar() {
       </div>
 
       <div className="subbar">
-        <span className="mono">{obras.length} obras · {fmtChap(totalCaps)} cap. lidos</span>
+        <span className="mono">
+          {obras.length} obras · {fmtChap(totalCaps)} cap. lidos
+          {mostrarArquivadas && " · vendo o arquivo"}
+        </span>
         {pendentes > 0 && (
           <span className="fila-badge" title="Alterações aguardando conexão">
             {pendentes === 1 ? "1 pendente" : `${pendentes} pendentes`}
           </span>
         )}
         <span className="spacer" />
+
         <button className="stats-btn" onClick={ciclarView} title="Alternar visualização">
           {icone[viewMode]}<span className="btn-txt"> {proximo[viewMode]}</span>
         </button>
+
         <button
           className="stats-btn"
           title="Conferir se saíram capítulos novos"
@@ -47,12 +73,36 @@ export default function Toolbar() {
         >
           🔎<span className="btn-txt"> {conferindo ? `${conferindo.feitas}/${conferindo.total}` : "Novidades"}</span>
         </button>
-        <button className="stats-btn" title="Sortear o que ler" onClick={abrirRoleta}>
-          <IconDado /><span className="btn-txt"> Sortear</span>
-        </button>
-        <button className="stats-btn" title="Estatísticas" onClick={abrirStats}>
-          <IconGrafico /><span className="btn-txt"> Stats</span>
-        </button>
+
+        {/* menos usados ficam agrupados para a barra não estourar */}
+        <span className="menu-wrap" ref={caixa}>
+          <button
+            className={`stats-btn ${menu ? "on" : ""}`}
+            onClick={() => setMenu(!menu)}
+            aria-expanded={menu}
+            title="Mais opções"
+          >
+            ⋯<span className="btn-txt"> Mais</span>
+          </button>
+
+          {menu && (
+            <div className="menu-lista" role="menu">
+              <button role="menuitem" onClick={noMenu(abrirStats)}>
+                <IconGrafico /> Estatísticas
+              </button>
+              <button role="menuitem" onClick={noMenu(abrirRoleta)}>
+                <IconDado /> Sortear o que ler
+              </button>
+              <button role="menuitem" onClick={noMenu(selecionarPrimeira)}>
+                ☑️ {selecionadas.length ? "Cancelar seleção" : "Selecionar várias"}
+              </button>
+              <button role="menuitem" onClick={noMenu(alternarArquivadas)}>
+                📦 {mostrarArquivadas ? "Voltar à estante" : "Ver arquivadas"}
+              </button>
+            </div>
+          )}
+        </span>
+
         <select
           className="sort-select"
           value={filtroTipo}
@@ -64,22 +114,9 @@ export default function Toolbar() {
             <option value={k} key={k}>{v.emoji} {v.label}</option>
           ))}
         </select>
+
         <span className="ordenar-wrap">
-          <button
-          className={`stats-btn ${selecionadas.length ? "on" : ""}`}
-          onClick={selecionarPrimeira}
-          title="Selecionar várias obras"
-        >
-          ☑️<span className="btn-txt"> Selecionar</span>
-        </button>
-        <button
-          className={`stats-btn ${mostrarArquivadas ? "on" : ""}`}
-          onClick={alternarArquivadas}
-          title={mostrarArquivadas ? "Voltar para a estante" : "Ver obras arquivadas"}
-        >
-          📦<span className="btn-txt"> {mostrarArquivadas ? "Estante" : "Arquivo"}</span>
-        </button>
-        <label htmlFor="sort">Ordenar:</label>
+          <label htmlFor="sort">Ordenar:</label>
           <select id="sort" className="sort-select" value={ordem} onChange={(e) => setOrdem(e.target.value)}>
             <option value="recent">Recentes</option>
             <option value="behind">Atrasados</option>
