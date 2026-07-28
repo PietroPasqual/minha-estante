@@ -1,0 +1,122 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const listarObras = vi.fn(async () => [{ id: "B1", name: "Obra do outro", chapter: 1, status: "lendo", tags: [] }]);
+vi.mock("../services/estanteService", () => ({
+  listarObras: (...a) => listarObras(...a), atualizarObra: vi.fn(async () => ({})),
+  criarObra: vi.fn(async (o) => o), removerObra: vi.fn(async () => {}),
+}));
+vi.mock("../services/statsService", () => ({
+  registrarLeituraNoBanco: vi.fn(async () => ({})),
+  leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
+  leiturasRecentes: vi.fn(async () => []), leiturasDaObra: vi.fn(async () => []),
+  inicioSemana: (d) => d,
+}));
+
+import { useStore } from "./useStore";
+
+const estadoDeA = {
+  user: { id: "A" },
+  obras: [{ id: "A1", name: "Obra da conta A", chapter: 5, status: "lendo", tags: [] }],
+  amizades: [{ id: "am1", de: "A", para: "X", status: "aceita" }],
+  nomes: { X: { nome: "Amigo do A" } },
+  grupos: [{ id: "g1", nome: "Grupo do A" }],
+  perfil: { display_name: "Pessoa A", username: "pessoa_a" },
+  naoLidas: ["X"], visitas: 42, carregando: false, novidades: {},
+  leituras: [{ delta: 1, created_at: "2026-01-01T12:00:00Z" }],
+};
+
+// Sair e entrar com outra conta deixava a estante anterior na tela até a
+// rede responder — quem pegasse o aparelho veria as obras de quem saiu.
+describe("trocar de conta não vaza dados", () => {
+  beforeEach(() => { localStorage.clear(); useStore.setState(estadoDeA); });
+
+  it("as obras da conta anterior somem na hora", () => {
+    useStore.getState().setUser({ id: "B" });
+    expect(useStore.getState().obras).toEqual([]);
+  });
+
+  it("amigos, grupos e perfil também somem", () => {
+    useStore.getState().setUser({ id: "B" });
+    const e = useStore.getState();
+    expect(e.amizades).toEqual([]);
+    expect(e.nomes).toEqual({});
+    expect(e.grupos).toEqual([]);
+    expect(e.perfil).toBeNull();
+    expect(e.naoLidas).toEqual([]);
+    expect(e.visitas).toBe(0);
+  });
+
+  it("o histórico de leitura da conta anterior some", () => {
+    useStore.getState().setUser({ id: "B" });
+    expect(useStore.getState().leituras).toEqual([]);
+    expect(useStore.getState().streak.atual).toBe(0);
+  });
+
+  it("telas abertas da conta anterior são fechadas", () => {
+    useStore.setState({ chatAberto: { tipo: "amigo", id: "X", nome: "Amigo" }, amigoAberto: { id: "X" } });
+    useStore.getState().setUser({ id: "B" });
+    expect(useStore.getState().chatAberto).toBeNull();
+    expect(useStore.getState().amigoAberto).toBeNull();
+  });
+
+  it("sair (user null) também limpa", () => {
+    useStore.getState().setUser(null);
+    expect(useStore.getState().obras).toEqual([]);
+  });
+
+  it("o MESMO usuário não perde os dados", () => {
+    useStore.getState().setUser({ id: "A", email: "novo-objeto@x.com" });
+    expect(useStore.getState().obras).toHaveLength(1);   // nada foi apagado
+  });
+
+  it("depois de trocar, carrega a estante da conta nova", async () => {
+    useStore.getState().setUser({ id: "B" });
+    await useStore.getState().carregarObras();
+    expect(useStore.getState().obras[0].name).toBe("Obra do outro");
+  });
+});
+
+// A fila offline é por conta: alterações pendentes de quem sai não podem
+// acabar enviadas na conta de quem entra — nem serem descartadas.
+describe("sair com alterações pendentes", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useStore.setState({ ...estadoDeA, pendentes: 0, toast: null });
+  });
+
+  it("sem pendências, sair é liberado direto", async () => {
+    const ok = await useStore.getState().sairComSeguranca();
+    expect(ok).toBe(true);
+  });
+
+  it("offline com pendências, avisa e não deixa sair", async () => {
+    Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+    useStore.setState({ pendentes: 3 });
+
+    const ok = await useStore.getState().sairComSeguranca();
+    expect(ok).toBe(false);
+    expect(useStore.getState().toast.msg).toContain("Conecte-se");
+
+    Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+  });
+
+  it("online com pendências, envia antes de liberar a saída", async () => {
+    const { filaAdd, filaLer } = await import("../lib/fila");
+    filaAdd({ t: "update", id: "A1", fields: { chapter: 9 } });
+    useStore.setState({ pendentes: 1 });
+
+    const ok = await useStore.getState().sairComSeguranca();
+    expect(ok).toBe(true);
+    expect(filaLer()).toEqual([]);      // fila enviada e limpa
+  });
+
+  it("a fila não sobra para a próxima conta", async () => {
+    const { filaAdd, filaLer } = await import("../lib/fila");
+    filaAdd({ t: "update", id: "A1", fields: { chapter: 9 } });
+    useStore.setState({ pendentes: 1 });
+
+    await useStore.getState().sairComSeguranca();
+    useStore.getState().setUser({ id: "B" });
+    expect(filaLer()).toEqual([]);
+  });
+});

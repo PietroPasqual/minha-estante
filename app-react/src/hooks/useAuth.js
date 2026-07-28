@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
 import { buscarPerfil } from "../services/perfilService";
+import { lerCache, gravarCache } from "../lib/cache";
 
 // ---------- Sessão do usuário ----------
 // Verifica se já há alguém logado e fica ouvindo login/logout.
@@ -11,12 +12,20 @@ export function useAuth() {
 
   useEffect(() => {
     sb.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
+      const inicial = data.session?.user ?? null;
+      if (inicial?.id !== useStore.getState().user?.id) setUser(inicial);
       setCarregandoSessao(false);
     });
 
     const { data: sub } = sb.auth.onAuthStateChange((evento, session) => {
-      setUser(session?.user ?? null);
+      // O Supabase entrega um objeto novo a cada evento (inclusive na
+      // renovação de token, de hora em hora). Trocar o user por um objeto
+      // diferente com o MESMO id fazia o app recarregar a estante e
+      // recriar os canais de tempo real à toa.
+      const novo = session?.user ?? null;
+      const atual = useStore.getState().user;
+      if (novo?.id !== atual?.id) setUser(novo);
+
       // chegou pelo link de "esqueci minha senha": pede a nova senha
       if (evento === "PASSWORD_RECOVERY") abrirRecovery();
     });
@@ -31,8 +40,14 @@ export function useAuth() {
     if (!user) return;
     carregarObras();
     carregarSocial();
-    buscarPerfil(user.id).then((p) => p && setPerfil(p)).catch(() => {});
-  }, [user, carregarObras, carregarSocial, setPerfil]);
+
+    const perfilSalvo = lerCache("perfil", user.id);
+    if (perfilSalvo) setPerfil(perfilSalvo);
+    buscarPerfil(user.id)
+      .then((p) => { if (p) { setPerfil(p); gravarCache("perfil", user.id, p); } })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   return { user, carregandoSessao };
 }

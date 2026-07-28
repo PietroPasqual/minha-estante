@@ -18,19 +18,20 @@ export function useSync() {
     // "hidden" cobre trocar de aba, minimizar e fechar no celular —
     // é mais confiável que beforeunload em mobile
     const aoEsconder = () => {
-      if (document.visibilityState === "hidden") gravarCapsPendentes();
+      if (document.visibilityState !== "hidden") return;
+      gravarCapsPendentes();
     };
 
     window.addEventListener("online", aoVoltar);
     window.addEventListener("offline", aoCair);
     document.addEventListener("visibilitychange", aoEsconder);
-    window.addEventListener("pagehide", gravarCapsPendentes);
+    window.addEventListener("pagehide", aoEsconder);
 
     return () => {
       window.removeEventListener("online", aoVoltar);
       window.removeEventListener("offline", aoCair);
       document.removeEventListener("visibilitychange", aoEsconder);
-      window.removeEventListener("pagehide", gravarCapsPendentes);
+      window.removeEventListener("pagehide", aoEsconder);
     };
   }, [sincronizar, mostrarToast, gravarCapsPendentes]);
 }

@@ -52,8 +52,11 @@ export async function listarGrupos(meuId) {
   const ids = (gm || []).map((g) => g.grupo_id);
   if (!ids.length) return { grupos: [], membros: {} };
 
-  const { data: grupos } = await sb.from("grupos").select("*").in("id", ids).order("created_at", { ascending: false });
-  const { data: todos } = await sb.from("grupo_membros").select("grupo_id,user_id").in("grupo_id", ids);
+  // as duas consultas seguintes não dependem uma da outra: vão juntas
+  const [{ data: grupos }, { data: todos }] = await Promise.all([
+    sb.from("grupos").select("*").in("id", ids).order("created_at", { ascending: false }),
+    sb.from("grupo_membros").select("grupo_id,user_id").in("grupo_id", ids),
+  ]);
 
   const membros = {};
   (todos || []).forEach((m) => {

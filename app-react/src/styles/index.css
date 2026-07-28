@@ -2624,3 +2624,7 @@
     .amigosbar { gap: 7px; padding: 2px 0 8px; }
     .amigo-chip { flex: 0 0 auto; }
   }
+
+  /* o esqueleto inicial some assim que o React assume */
+  .carga-inicial { animation: aparecerCarga 0.4s ease-out; }
+  @keyframes aparecerCarga { from { opacity: 0; } to { opacity: 1; } }

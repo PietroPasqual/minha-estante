@@ -12,7 +12,7 @@ import Modal from "../../components/Modal";
 // ---------- Modal do Perfil ----------
 // Nome, @nick, senha, tema, estante pública e backup.
 export default function PerfilModal() {
-  const { user, perfil, setPerfil, obras, setObras, fecharPerfil, mostrarToast } = useStore();
+  const { user, perfil, setPerfil, obras, setObras, fecharPerfil, mostrarToast, sairComSeguranca } = useStore();
   const arquivoRef = useRef(null);
 
   const [nome, setNome] = useState(user?.user_metadata?.display_name || "");
@@ -275,7 +275,7 @@ export default function PerfilModal() {
           </button>
         </div>
 
-        <button type="button" className="btn-sair-perfil mobile-only" onClick={() => authService.logout()}>
+        <button type="button" className="btn-sair-perfil mobile-only" onClick={async () => { if (await sairComSeguranca()) authService.logout(); }}>
           🚪 Sair da conta
         </button>
     </Modal>

@@ -30,5 +30,5 @@ export function useRealtimeObras() {
 
     return () => sb.removeChannel(canal);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user?.id]);
 }

@@ -8,10 +8,11 @@ import { conferirVarias } from "../services/capitulosService";
 import { calcularStreak, melhorStreak } from "../lib/streak";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
 import { estaArquivada, alternarArquivo as calcularTagsArquivo, TAG_ARQUIVO } from "../lib/arquivo";
+import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import {
   estaOffline, erroDeRede, idTemporario, ehTemporario,
-  filaAdd, filaEnviar, filaTamanho,
+  filaAdd, filaEnviar, filaTamanho, filaLimpar,
 } from "../lib/fila";
 
 // ---------- Estado global ----------
@@ -27,13 +28,48 @@ export const useStore = create((set, get) => ({
   // --- sessão ---
   user: null,
   perfil: null,
-  setUser: (user) => set({ user }),
+  // Sair com segurança: envia o que estiver na fila antes, para as
+  // alterações feitas offline não irem parar na próxima conta (nem se
+  // perderem). Se não der para enviar, avisa e deixa a escolha.
+  sairComSeguranca: async () => {
+    const { pendentes } = get();
+    if (pendentes > 0) {
+      if (estaOffline()) {
+        get().mostrarToast(`${pendentes} alteração(ões) ainda não enviada(s). Conecte-se antes de sair.`);
+        return false;
+      }
+      await get().sincronizar();
+      if (filaTamanho() > 0) {
+        get().mostrarToast("Não consegui enviar tudo. Tente novamente em instantes.");
+        return false;
+      }
+    }
+    filaLimpar();
+    return true;
+  },
+
+  // Trocar de conta (ou sair) precisa apagar tudo que era da conta
+  // anterior: sem isto, a estante de quem estava logado continuava na
+  // tela até a rede responder pela conta nova.
+  setUser: (user) => {
+    const anterior = get().user;
+    if (anterior && anterior.id !== user?.id) {
+      set({
+        obras: [], novidades: {}, leituras: [], streak: { atual: 0, hojeLido: false }, melhor: 0,
+        amizades: [], nomes: {}, grupos: [], membrosGrupo: {}, atividade: {}, visitas: 0,
+        naoLidas: [], perfil: null, selecionadas: [], confirmarId: null,
+        pastaAberta: null, amigoAberto: null, chatAberto: null, formAberto: null,
+        carregando: true,
+      });
+    }
+    set({ user });
+  },
   setPerfil: (perfil) => set({ perfil }),
 
   // --- dados ---
   obras: [],
   carregando: true,
-  setObras: (obras) => set({ obras }),
+  setObras: (obras) => get().definirObras(obras),
 
   // --- UI ---
   aba: localStorage.getItem("estante:tab") || "todos",
@@ -132,14 +168,22 @@ export const useStore = create((set, get) => ({
     // evita repetir a busca quando a aba Social abre logo após o login
     if (!forcar && Date.now() - socialBuscadoEm < 30000) return;
     socialBuscadoEm = Date.now();
+    // dados de antes aparecem na hora; a busca real vem logo atrás
+    const salvo = lerCache("social", user.id);
+    if (salvo) set(salvo);
+
     try {
-      const amizades = await socialService.listarAmizades();
-      const ids = [...new Set(amizades.map((a) => socialService.outroLado(a, user.id)))];
-      const [nomes, { grupos, membros }] = await Promise.all([
-        socialService.nomesDe(ids),
+      // amizades e grupos não dependem um do outro: buscam juntos
+      const [amizades, { grupos, membros }] = await Promise.all([
+        socialService.listarAmizades(),
         socialService.listarGrupos(user.id),
       ]);
-      set({ amizades, nomes, grupos, membrosGrupo: membros });
+      const ids = [...new Set(amizades.map((a) => socialService.outroLado(a, user.id)))];
+      const nomes = await socialService.nomesDe(ids);
+
+      const social = { amizades, nomes, grupos, membrosGrupo: membros };
+      set(social);
+      gravarCache("social", user.id, social);
 
       // complementos que não devem travar a tela
       const aceitos = amizades.filter((a) => a.status === "aceita").map((a) => socialService.outroLado(a, user.id));
@@ -183,7 +227,7 @@ export const useStore = create((set, get) => ({
     });
 
     if (Object.keys(remapeados).length) {
-      set({ obras: get().obras.map((o) => (remapeados[o.id] ? { ...o, id: remapeados[o.id] } : o)) });
+      get().definirObras(get().obras.map((o) => (remapeados[o.id] ? { ...o, id: remapeados[o.id] } : o)));
     }
     set({ pendentes: filaTamanho() });
 
@@ -192,6 +236,15 @@ export const useStore = create((set, get) => ({
         ? "Sincronizado: 1 alteração enviada."
         : `Sincronizado: ${enviados} alterações enviadas.`);
     }
+  },
+
+  // Atualiza a estante E o cache de uma vez. Usar isto em vez de
+  // set({ obras }) evita que o cache fique parado no momento do
+  // carregamento — era o que fazia o app reabrir com números antigos.
+  definirObras: (obras) => {
+    set({ obras });
+    const { user } = get();
+    if (user) gravarObrasNoCache(user.id, obras);
   },
 
   // Obras que contam para o app: tudo menos as arquivadas.
@@ -203,19 +256,37 @@ export const useStore = create((set, get) => ({
   carregarObras: async () => {
     const { user } = get();
     if (!user) return;
-    set({ carregando: true });
+
+    // mostra o que já se sabe enquanto a rede responde
+    const salvas = lerCache("obras", user.id);
+    if (salvas && salvas.length) {
+      set({ obras: salvas, novidades: novidadesDe(salvas), carregando: false });
+    } else {
+      set({ carregando: true });
+    }
+
     try {
       const obras = await estanteService.listarObras(user.id);
       set({ obras, novidades: novidadesDe(obras) });
+      gravarObrasNoCache(user.id, obras);
 
       // histórico de leituras: alimenta sequência e mapa de calor
-      leiturasRecentes()
-        .then((leituras) => set({
-          leituras,
-          streak: calcularStreak(leituras),
-          melhor: melhorStreak(leituras),
-        }))
+      // Histórico de leituras: 6 meses de dados só para a sequência e o
+      // mapa de calor. Vem do cache na hora; a busca real espera a tela
+      // assentar para não competir com o que o usuário quer ver primeiro.
+      const guardadas = lerCache("leituras", user.id);
+      if (guardadas) {
+        set({ leituras: guardadas, streak: calcularStreak(guardadas), melhor: melhorStreak(guardadas) });
+      }
+      const buscarHistorico = () => leiturasRecentes()
+        .then((leituras) => {
+          set({ leituras, streak: calcularStreak(leituras), melhor: melhorStreak(leituras) });
+          gravarCache("leituras", user.id, leituras);
+        })
         .catch(() => {});
+
+      if (typeof requestIdleCallback === "function") requestIdleCallback(buscarHistorico, { timeout: 3000 });
+      else setTimeout(buscarHistorico, 1200);
     } catch (e) {
       get().mostrarToast("Erro ao carregar a estante.");
     } finally {
@@ -246,9 +317,9 @@ export const useStore = create((set, get) => ({
             return up ? { ...o, last_chapter: up.last_chapter } : o;
           }),
         });
-        for (const u of atualizar) {
-          await get().salvarCampos(u.id, { last_chapter: u.last_chapter }, "capítulo final");
-        }
+        await Promise.all(atualizar.map((u) =>
+          get().salvarCampos(u.id, { last_chapter: u.last_chapter }, "capítulo final")
+        ));
       }
 
       set({ novidades });
@@ -311,13 +382,12 @@ export const useStore = create((set, get) => ({
     const { selecionadas, obras } = get();
     if (!selecionadas.length) return;
 
-    set({
-      obras: obras.map((o) => (selecionadas.includes(o.id) ? { ...o, ...campos } : o)),
-      selecionadas: [],
-    });
-    for (const id of selecionadas) {
-      await get().salvarCampos(id, campos, descricao);
-    }
+    set({ selecionadas: [] });
+    get().definirObras(obras.map((o) => (selecionadas.includes(o.id) ? { ...o, ...campos } : o)));
+
+    // as gravações não dependem umas das outras: vão juntas em vez de
+    // uma de cada vez (10 obras eram 10 esperas em fila)
+    await Promise.all(selecionadas.map((id) => get().salvarCampos(id, campos, descricao)));
     get().mostrarToast(
       selecionadas.length === 1 ? `1 obra atualizada.` : `${selecionadas.length} obras atualizadas.`
     );
@@ -329,7 +399,7 @@ export const useStore = create((set, get) => ({
     if (!obra) return;
     const tags = calcularTagsArquivo(obra);   // função da lib, não esta ação
     const arquivando = !estaArquivada(obra);
-    set({ obras: get().obras.map((o) => (o.id === id ? { ...o, tags } : o)) });
+    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, tags } : o)));
     await get().salvarCampos(id, { tags }, "arquivamento");
     get().mostrarToast(arquivando ? `"${obra.name}" foi arquivada.` : `"${obra.name}" voltou para a estante.`);
   },
@@ -340,13 +410,16 @@ export const useStore = create((set, get) => ({
     if (!selecionadas.length) return;
     const n = selecionadas.length;
     set({ selecionadas: [] });
-    for (const id of selecionadas) {
-      const obra = obras.find((o) => o.id === id);
-      if (!obra || estaArquivada(obra)) continue;
-      const tags = [...(obra.tags || []), TAG_ARQUIVO];
-      set({ obras: get().obras.map((o) => (o.id === id ? { ...o, tags } : o)) });
-      await get().salvarCampos(id, { tags }, "arquivamento");
-    }
+
+    const paraArquivar = selecionadas
+      .map((id) => obras.find((o) => o.id === id))
+      .filter((o) => o && !estaArquivada(o))
+      .map((o) => ({ id: o.id, tags: [...(o.tags || []), TAG_ARQUIVO] }));
+
+    // atualiza a tela de uma vez só, depois envia tudo em paralelo
+    const mapa = Object.fromEntries(paraArquivar.map((x) => [x.id, x.tags]));
+    get().definirObras(get().obras.map((o) => (mapa[o.id] ? { ...o, tags: mapa[o.id] } : o)));
+    await Promise.all(paraArquivar.map((x) => get().salvarCampos(x.id, { tags: x.tags }, "arquivamento")));
     get().mostrarToast(n === 1 ? "1 obra arquivada." : `${n} obras arquivadas.`);
   },
 
@@ -380,7 +453,7 @@ export const useStore = create((set, get) => ({
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     const novo = Math.max(0, (Number(obra.chapter) || 0) + delta);
-    set({ obras: get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)) });
+    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)));
     if (delta > 0) {
       set({ meta: registrarLeitura(delta) });        // conta para a meta semanal
       const h = new Date().getHours();
@@ -437,7 +510,7 @@ export const useStore = create((set, get) => ({
     if (novo === Number(obra.chapter) && !deltaPendente) return;
 
     const delta = novo - Number(obra.chapter || 0) + deltaPendente;
-    set({ obras: get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)) });
+    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)));
     if (delta > 0) {
       set({ meta: registrarLeitura(Math.max(0, novo - Number(obra.chapter || 0))) });
       registrarLeituraNoBanco(id, delta).catch(() => {});
@@ -449,12 +522,12 @@ export const useStore = create((set, get) => ({
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     const favorite = !obra.favorite;
-    set({ obras: get().obras.map((o) => (o.id === id ? { ...o, favorite } : o)) });
+    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, favorite } : o)));
     await get().salvarCampos(id, { favorite }, "favorito");
   },
 
   mudarStatus: async (id, status) => {
-    set({ obras: get().obras.map((o) => (o.id === id ? { ...o, status } : o)) });
+    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, status } : o)));
     await get().salvarCampos(id, { status }, "status");
   },
 
@@ -498,7 +571,8 @@ export const useStore = create((set, get) => ({
           return;
         }
         const nova = await estanteService.criarObra(obra);
-        set({ obras: [nova, ...get().obras], formAberto: null });
+        set({ formAberto: null });
+        get().definirObras([nova, ...get().obras]);
         get().mostrarToast("Obra adicionada.");
       }
     } catch (e) {
@@ -535,7 +609,7 @@ export const useStore = create((set, get) => ({
         tags: obra.tags || [],
         compartilhada_de: deQuem,
       });
-      set({ obras: [nova, ...obras] });
+      get().definirObras([nova, ...obras]);
       get().mostrarToast(`"${obra.name}" foi para sua fila de leitura.`);
     } catch (e) {
       get().mostrarToast("Não foi possível importar a obra.");
@@ -557,12 +631,13 @@ export const useStore = create((set, get) => ({
     if (pend) { clearTimeout(pend.timer); delete pendenteCap[id]; }
 
     const obra = get().obras.find((o) => o.id === id);
-    set({ confirmarId: null, obras: get().obras.filter((o) => o.id !== id) });
+    set({ confirmarId: null });
+    get().definirObras(get().obras.filter((o) => o.id !== id));
 
     let cancelado = false;
     get().mostrarToast(`"${obra ? obra.name : "Obra"}" excluída.`, () => {
       cancelado = true;
-      if (obra) set({ obras: [obra, ...get().obras] });
+      if (obra) get().definirObras([obra, ...get().obras]);
       get().fecharToast();
     });
     setTimeout(async () => {

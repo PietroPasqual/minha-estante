@@ -86,6 +86,38 @@ card expandem ao toque.
 **Ainda não trazido:** a **extensão do Chrome**, que continua apontando para o
 `app-atual/`.
 
+## Velocidade de carregamento
+
+**A tela nunca fica em branco.** O `index.html` já traz o cabeçalho e três
+esqueletos de card, com o estilo mínimo embutido — aparece no primeiro
+instante, antes de o JavaScript e o CSS terminarem de baixar. O React
+substitui isso ao montar.
+
+**O histórico de leituras (6 meses) saiu do caminho crítico.** Ele alimenta a
+sequência 🔥 e o mapa de calor; agora vem do cache na hora e a busca real
+espera a tela assentar (`requestIdleCallback`).
+
+
+Três mudanças, da que mais se nota para a que menos:
+
+**1. O app abre com os dados de antes.** Estante, social, perfil e histórico
+ficam guardados no aparelho (`lib/cache.js`). Ao abrir, a tela aparece
+preenchida na hora e a busca real acontece em segundo plano, atualizando
+sozinha. Antes era tela vazia até a rede responder. O cache vale 7 dias, é
+separado por conta e é apagado ao sair — nenhum dado de uma conta aparece
+para outra.
+
+**2. Fim da cascata de consultas.** As buscas do login eram uma fila em que
+cada uma esperava a anterior:
+
+```
+antes:  sessão → obras → amizades → nomes → membros → grupos → membros → perfil
+agora:  sessão → [obras | amizades + grupos | perfil]  (juntas) → nomes
+```
+
+**3. Grupos em 2 consultas em vez de 3.** As duas últimas não dependiam uma
+da outra e agora vão juntas.
+
 ## Eficiência
 
 Três otimizações medidas (não palpite):
@@ -155,6 +187,55 @@ app antigo (sidebar social de desktop, tooltips ⓘ). Somam 3% do arquivo — n�
 compensa o risco de apagar.
 
 ## Correções recentes
+
+- **Trocar de conta mostrava a estante da conta anterior:** ao sair e entrar
+  com outro login, as obras, amigos, grupos e perfil de quem saiu ficavam na
+  tela até a rede responder pela conta nova. Quem pegasse o aparelho veria
+  dados alheios por alguns instantes. Agora a troca de usuário limpa o estado
+  na hora — e só quando o `id` realmente muda, para a renovação de token não
+  apagar nada.
+- **A fila offline sobrevivia ao logout:** alterações pendentes de uma conta
+  podiam ser enviadas na conta seguinte. Sair agora envia a fila antes; se
+  estiver sem internet, avisa e não deixa sair, em vez de descartar o que
+  você fez.
+
+- **Renovação de token recarregava o app inteiro:** o Supabase renova a sessão
+  de hora em hora e entrega um objeto `user` novo a cada evento. Como os
+  efeitos dependiam do objeto (e não do `id`), a cada renovação a estante era
+  recarregada e os canais de tempo real eram derrubados e recriados — sem
+  nada ter mudado. Agora tudo depende do `user?.id`; trocar de conta continua
+  recarregando, como deve.
+
+- **Importar backup ia obra por obra:** um arquivo com 100 obras eram 100
+  inserções em fila. Agora vai em blocos de 10, e uma que falhe não derruba
+  a importação inteira.
+
+### Uma otimização que foi desfeita
+
+Cheguei a agrupar as gravações do cache (esperar 400 ms e gravar uma vez).
+Depois medi: com 12 obras o custo é **0,04 ms por clique**; com 200, 0,2 ms.
+O agrupamento resolvia um problema inexistente e, em troca, criava um risco
+real — a última alteração podia se perder ao fechar o app. Foi revertido, e o
+`lib/cache.js` voltou a ter 54 linhas.
+
+- **Quatro caminhos escapavam do cache:** sincronizar a fila offline, importar
+  obra de amigo, desfazer uma exclusão e mudanças vindas de outro aparelho
+  atualizavam a tela mas não o cache — o app reabriria com dados velhos. O
+  mais grave era a sincronização: os ids temporários viravam reais sem que o
+  cache soubesse. Tudo passa por `definirObras` agora.
+- **Gravações em lote iam em fila:** marcar 10 obras eram 10 esperas seguidas.
+  Agora vão juntas — medido, 10× mais rápido. Vale para ação em lote,
+  arquivar em lote e a atualização após conferir novidades.
+- **Esqueleto podia ficar girando para sempre:** se o JavaScript não
+  carregasse (rede ruim, bloqueador), a pessoa ficava olhando os blocos
+  animados sem resposta. Após 12 s aparece um aviso com botão de recarregar.
+
+- **O cache ficava parado no momento do carregamento:** marcar capítulos e
+  reabrir o app mostrava os números antigos até a rede responder. Agora toda
+  mudança na estante atualiza o cache junto (`definirObras`).
+- **Obras criadas offline não podem entrar no cache:** elas ainda têm id
+  temporário e apareceriam duplicadas depois de sincronizar — uma com o id
+  temporário, outra com o id real. O cache filtra essas.
 
 - **Amigos só carregavam ao abrir a aba Social:** até você entrar lá, o app
   se comportava como se não houvesse nenhum — o botão Recomendar recusava,

@@ -38,9 +38,18 @@ export async function importarObras(file, obrasAtuais, userId) {
   const existentes = new Set(obrasAtuais.map((o) => (o.name || "").toLowerCase().trim()));
   const novas = lista.filter((o) => o.name && !existentes.has(o.name.toLowerCase().trim()));
 
+  // Em blocos: uma de cada vez deixava a importação de um backup grande
+  // lentíssima (100 obras = 100 esperas), e todas de uma vez sobrecarrega
+  // o banco. Dez por vez é um meio-termo confortável.
   const criadas = [];
-  for (const o of novas) {
-    criadas.push(await estanteService.criarObra({ ...limpar(o), user_id: userId }));
+  const BLOCO = 10;
+  for (let i = 0; i < novas.length; i += BLOCO) {
+    const parte = novas.slice(i, i + BLOCO);
+    const feitas = await Promise.all(
+      parte.map((o) => estanteService.criarObra({ ...limpar(o), user_id: userId })
+        .catch(() => null))     // uma que falhe não derruba a importação toda
+    );
+    criadas.push(...feitas.filter(Boolean));
   }
   return criadas;
 }
