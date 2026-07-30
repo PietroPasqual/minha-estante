@@ -200,7 +200,12 @@ export default function ObraForm() {
           <label>Status</label>
           <div className="chips">
             {Object.keys(STATUS).map((k) => (
-              <button type="button" key={k} className={`chip ${status === k ? "on" : ""}`} onClick={() => setStatus(k)}>
+              <button
+                type="button"
+                key={k}
+                className={`chip c-${k} ${status === k ? "on" : ""}`}
+                onClick={() => setStatus(k)}
+              >
                 {statusLabel({ tipo }, k)}
               </button>
             ))}

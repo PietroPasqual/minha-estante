@@ -188,6 +188,17 @@ compensa o risco de apagar.
 
 ## Correções recentes
 
+- **Busca de capítulos errava a obra em mangás ainda lançando:** a escolha
+  entre os resultados priorizava quem tivesse `lastChapter` preenchido — mas
+  obras em lançamento nunca têm esse campo, então o app pulava a obra certa
+  (a mais relevante, na posição 0) e pegava outra qualquer que por acaso já
+  estivesse completa. Agora usa sempre o resultado mais relevante, que é
+  como a própria API já ordena.
+- **Botão de status selecionado ficava invisível:** o chip de status
+  (Lendo/Começar/Finalizado) não recebia a classe `c-lendo`/`c-comecar`/
+  `c-finalizado` que o CSS precisa para colorir o fundo — o selecionado
+  ficava com texto branco sobre fundo claro, ilegível.
+
 - **Trocar de conta mostrava a estante da conta anterior:** ao sair e entrar
   com outro login, as obras, amigos, grupos e perfil de quem saiu ficavam na
   tela até a rede responder pela conta nova. Quem pegasse o aparelho veria

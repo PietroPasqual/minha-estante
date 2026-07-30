@@ -54,7 +54,12 @@ export async function buscarViaMangaDex(nome) {
   const lista = (bj && bj.data) || [];
   if (!lista.length) return null;
 
-  const manga = lista.find((m) => m.attributes && m.attributes.lastChapter) || lista[0];
+  // O resultado mais relevante é sempre o certo (é a própria API quem
+  // ordena por relevância). Mangás em lançamento não têm "lastChapter"
+  // preenchido — usar isso como critério de escolha (como era antes)
+  // fazia o app pular a obra correta e pegar outra qualquer da lista
+  // que por acaso já estivesse completa.
+  const manga = lista[0];
   const titulo = manga.attributes.title.en || Object.values(manga.attributes.title)[0] || nome;
   let total = manga.attributes.lastChapter ? parseFloat(manga.attributes.lastChapter) : 0;
   if (isNaN(total)) total = 0;
