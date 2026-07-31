@@ -2,10 +2,12 @@ import { create } from "zustand";
 import * as estanteService from "../services/estanteService";
 import * as socialService from "../services/socialService";
 import * as chatService from "../services/chatService";
+import * as capaService from "../services/capaService";
 import { lerMeta, registrarLeitura } from "../lib/meta";
 import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
 import { conferirVarias } from "../services/capitulosService";
 import { calcularStreak, melhorStreak } from "../lib/streak";
+import { ultimaDeCada } from "../lib/trilha";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
 import { estaArquivada, alternarArquivo as calcularTagsArquivo, TAG_ARQUIVO } from "../lib/arquivo";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
@@ -57,6 +59,7 @@ export const useStore = create((set, get) => ({
       set({
         obras: [], novidades: {}, leituras: [], streak: { atual: 0, hojeLido: false }, melhor: 0,
         amizades: [], nomes: {}, grupos: [], membrosGrupo: {}, atividade: {}, visitas: 0,
+        obrasAmigos: null,
         naoLidas: [], perfil: null, selecionadas: [], confirmarId: null,
         pastaAberta: null, amigoAberto: null, chatAberto: null, formAberto: null,
         carregando: true,
@@ -85,6 +88,7 @@ export const useStore = create((set, get) => ({
   chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
   naoLidas: [],          // ids de amigos com mensagem não lida
   atividade: {},         // user_id -> última obra mexida
+  obrasAmigos: null,     // estantes dos amigos (null = ainda carregando)
   leituras: [],          // histórico recente (sequência e mapa de calor)
   streak: { atual: 0, hojeLido: false },
   melhor: 0,
@@ -125,7 +129,11 @@ export const useStore = create((set, get) => ({
   setOrdem: (ordem) => { localStorage.setItem("estante:sort", ordem); set({ ordem }); },
   abrirForm: (obra) => set({ formAberto: obra || {} }),
   fecharForm: () => set({ formAberto: null }),
-  abrirPerfil: () => set({ secao: "perfil" }),
+  // O perfil de amigo e a estante de amigo são desenhados POR CIMA da
+  // seção, então trocar só a seção não bastava: com o perfil de alguém
+  // aberto, tocar em "Perfil" continuava mostrando o perfil da pessoa —
+  // parecia que você tinha entrado no perfil dela.
+  abrirPerfil: () => set({ secao: "perfil", amigoAberto: null, amigoPerfilAberto: null }),
   fecharPerfil: () => set({ secao: "lib" }),
   setSecao: (secao) => set({ secao, amigoAberto: null, amigoPerfilAberto: null, confirmarId: null }),
   // trocar de aba pelo menu começa do zero: sem conversa escolhida, a
@@ -202,7 +210,13 @@ export const useStore = create((set, get) => ({
 
       // complementos que não devem travar a tela
       const aceitos = amizades.filter((a) => a.status === "aceita").map((a) => socialService.outroLado(a, user.id));
-      socialService.atividadeDeAmigos(aceitos).then((atividade) => set({ atividade })).catch(() => {});
+      // uma busca só: as estantes dos amigos alimentam a trilha E a linha
+      // "está lendo X" da lista. Eram duas consultas à mesma tabela, e a
+      // da trilha só acontecia com a aba aberta — por isso a aba do topo
+      // mostrava 0 mesmo havendo obras em comum.
+      socialService.obrasDeVarios(aceitos)
+        .then((obrasAmigos) => set({ obrasAmigos, atividade: ultimaDeCada(obrasAmigos) }))
+        .catch(() => set({ obrasAmigos: [] }));
       socialService.totalVisitas().then((visitas) => set({ visitas })).catch(() => {});
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
@@ -695,6 +709,13 @@ export const useStore = create((set, get) => ({
       if (estaOffline() || ehTemporario(id)) { get().enfileirar({ t: "delete", id }); return; }
       try {
         await estanteService.removerObra(id);
+        // a capa que VOCÊ enviou some junto — mas só depois de a obra
+        // sair do banco de verdade, e só se nenhuma outra obra sua
+        // ainda apontar para o mesmo arquivo
+        const capa = obra && obra.cover_url;
+        if (capa && !get().obras.some((o) => o.cover_url === capa)) {
+          capaService.apagarCapa(capa, get().user?.id);
+        }
       } catch (e) {
         if (erroDeRede(e)) get().enfileirar({ t: "delete", id });
         else get().mostrarToast("Não foi possível excluir.");

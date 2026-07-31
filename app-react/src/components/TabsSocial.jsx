@@ -1,5 +1,6 @@
 import { useStore } from "../store/useStore";
 import { IconPessoas, IconRota } from "./Icons";
+import { useTrilhas } from "../hooks/useTrilhas";
 
 // ---------- Abas sociais ----------
 // Ficam sempre visíveis (inclusive no PC, onde não existe barra
@@ -12,6 +13,7 @@ export default function TabsSocial() {
   const grupos = useStore((s) => s.grupos);
   const user = useStore((s) => s.user);
   const naoLidas = useStore((s) => s.naoLidas);
+  const { trilhas } = useTrilhas();
 
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
   const aceitos = amizades.filter((a) => a.status === "aceita").length;
@@ -23,7 +25,9 @@ export default function TabsSocial() {
   // coisas pedem a mesma atenção.
   const abas = [
     { id: "amigos", label: "Amigos", n: aceitos + grupos.length, Icone: IconPessoas, avisos: pendentes + naoLidas.length },
-    { id: "trilha", label: "Trilha", n: 0, Icone: IconRota, avisos: 0 },
+    // era um zero fixo aqui: a aba mostrava "0" com quatro obras em
+    // comum na tela, porque a conta só existia dentro da aba aberta
+    { id: "trilha", label: "Trilha", n: trilhas.length, Icone: IconRota, avisos: 0 },
   ];
 
   return (
