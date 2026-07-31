@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
-import { TIPOS, STATUS, statusLabel } from "../../lib/helpers";
+import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarSugestoes } from "../../services/capitulosService";
 import { enviarCapa } from "../../services/capaService";
@@ -55,7 +55,11 @@ export default function ObraForm() {
     }
   };
 
-  const t = TIPOS[tipo];
+  // via tipoDe, que cai em "mangá" no desconhecido: um tipo que o app não
+  // conhece (backup importado, dado antigo) fazia TIPOS[tipo] vir undefined
+  // e o formulário estourava em t.unidadeLonga — sem ErrorBoundary em volta,
+  // levava a tela inteira junto.
+  const t = tipoDe({ tipo });
 
   // Sugestões enquanto digita (só em obra nova, e com atraso para não
   // disparar uma busca por tecla).
