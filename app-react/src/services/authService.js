@@ -1,5 +1,5 @@
 import { sb } from "../lib/supabase";
-import { limparCache } from "../lib/cache";
+import { limparCache, limparDadosDaConta } from "../lib/cache";
 
 // ---------- Camada de serviço: Autenticação ----------
 // Isola login, cadastro, logout e recuperação de senha.
@@ -21,7 +21,12 @@ export async function cadastrar(email, senha, displayName) {
 }
 
 export async function logout() {
-  limparCache();   // não deixa dados de uma conta visíveis na próxima
+  // não deixa dados de uma conta visíveis na próxima: o cache da estante
+  // e também o progresso guardado solto no aparelho (meta da semana,
+  // capítulos já conhecidos, conquistas). As preferências do aparelho
+  // — tema, modo de visualização, ordenação — continuam.
+  limparCache();
+  limparDadosDaConta();
   const { error } = await sb.auth.signOut();
   if (error) throw error;
 }

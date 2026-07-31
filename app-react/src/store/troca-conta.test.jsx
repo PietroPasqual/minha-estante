@@ -120,3 +120,43 @@ describe("sair com alterações pendentes", () => {
     expect(filaLer()).toEqual([]);
   });
 });
+
+// Além do estado em memória e da fila, o app guarda progresso solto no
+// aparelho: meta da semana, capítulos "já conhecidos" e conquistas.
+// Como essas chaves não são por usuário, quem entrasse depois herdava
+// tudo — a meta de outra pessoa aparecia já preenchida.
+describe("progresso guardado no aparelho não passa para a próxima conta", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("sair limpa meta, capítulos conhecidos e conquistas", async () => {
+    vi.resetModules();
+    vi.doMock("../lib/supabase", () => ({ sb: { auth: { signOut: async () => ({ error: null }) } } }));
+    const { logout } = await import("../services/authService");
+    const { registrarLeitura, lerMeta } = await import("../lib/meta");
+    const { marcarComoVisto, lerConhecidos } = await import("../lib/novidades");
+
+    registrarLeitura(20);
+    marcarComoVisto([{ id: "obra1", last_chapter: 50 }]);
+    localStorage.setItem("achv:coruja", "1");
+    expect(lerMeta().lidos).toBe(20);
+
+    await logout();
+
+    expect(lerMeta().lidos).toBe(0);
+    expect(lerConhecidos()).toEqual({});
+    expect(localStorage.getItem("achv:coruja")).toBeNull();
+  });
+
+  it("as preferências do aparelho continuam depois de sair", async () => {
+    vi.resetModules();
+    vi.doMock("../lib/supabase", () => ({ sb: { auth: { signOut: async () => ({ error: null }) } } }));
+    const { logout } = await import("../services/authService");
+
+    localStorage.setItem("me-theme", "dark");
+    localStorage.setItem("estante:view", "grade");
+    await logout();
+
+    expect(localStorage.getItem("me-theme")).toBe("dark");
+    expect(localStorage.getItem("estante:view")).toBe("grade");
+  });
+});

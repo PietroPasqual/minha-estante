@@ -2151,20 +2151,44 @@
       border-radius: 18px 18px 0 0;
       border-left: none; border-right: none; border-bottom: none;
       box-shadow: 0 -4px 0 var(--ink);
-      padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      /* sem respiro no topo: quem ocupa essa faixa é a alça, que fica
+         grudada ali e precisa cobrir o conteúdo passando por baixo */
+      padding: 0 20px calc(24px + env(safe-area-inset-bottom, 0px));
       max-height: 92vh;
       /* o "subir de baixo" é feito pelo Motion, que também controla o gesto
          de arrastar para fechar. Animar aqui competia pelo transform. */
     }
-    /* alça de arrastar no topo do sheet */
-    .modal::before {
+    /* O Motion marca o modal com touch-action: pan-x por causa do
+       arrastar-para-fechar, e isso desligava a rolagem vertical: modais
+       altos (editar obra, configurações) não desciam de jeito nenhum.
+       Aqui a rolagem é devolvida; o arraste sai só da alça abaixo. */
+    .modal { touch-action: pan-y !important; }
+
+    /* Alça de arrastar no topo do sheet. É um elemento real (não um
+       ::before) porque é dela que o gesto de fechar parte, e ela fica
+       grudada no topo: como o arraste agora só sai daqui, sumir junto
+       com a rolagem deixaria o gesto inalcançável. A faixa inteira
+       arrasta — alvo bem maior que o risquinho de 40px. */
+    .modal-alca {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 30px;
+      margin: 0 -20px 8px;
+      background: var(--paper);
+      touch-action: none;
+      cursor: grab;
+    }
+    .modal-alca::after {
       content: "";
-      display: block;
       width: 40px; height: 5px;
       background: rgba(var(--ink-rgb), 0.25);
       border-radius: 999px;
-      margin: 0 auto 14px;
     }
+    .modal-alca:active { cursor: grabbing; }
     .modal h2 { font-size: 1.35rem; }
     .chat-modal { max-height: 92vh; height: 88vh; max-width: 100%; }
     .chat-msgs { max-height: none; flex: 1; }
@@ -2218,7 +2242,9 @@
     .grade { gap: 10px; }
     .tile { padding: 6px 6px 8px; }
     .tile-nome { font-size: 0.85rem; }
-    .modal { padding: 16px; max-height: 92vh; }
+    /* o topo fica em 0: é a faixa da alça que ocupa essa área */
+    .modal { padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px)); max-height: 92vh; }
+    .modal-alca { margin: 0 -16px 8px; }
     .pasta { padding: 12px; gap: 11px; }
     .trilha-nome { width: 74px; font-size: 11px; }
     .amigo-chip button { padding: 5px 8px; font-size: 11px; }
@@ -2242,7 +2268,8 @@
     .sort-select { font-size: 11px; padding: 8px 4px; }
     .stats-btn { font-size: 14px; padding: 8px 3px; }
     .fab { width: 54px; height: 54px; font-size: 28px; }
-    .modal { padding: 14px; }
+    .modal { padding: 0 14px calc(18px + env(safe-area-inset-bottom, 0px)); }
+    .modal-alca { margin: 0 -14px 8px; }
     .modal h2 { font-size: 1.3rem; }
     .chip { font-size: 11px; padding: 8px 10px; }
     .trilha-nome { width: 62px; font-size: 10px; }
