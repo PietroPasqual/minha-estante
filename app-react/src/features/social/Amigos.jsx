@@ -6,7 +6,7 @@ import { IconLivroFechado } from "../../components/Icons";
 
 // ---------- Aba Amigos ----------
 export default function Amigos() {
-  const { user, amizades, nomes, carregarSocial, mostrarToast, abrirEstanteAmigo, abrirChat, naoLidas, atividade, visitas } = useStore();
+  const { user, amizades, nomes, carregarSocial, mostrarToast, abrirEstanteAmigo, abrirPerfilAmigo, abrirChat, naoLidas, atividade, visitas } = useStore();
   const [nick, setNick] = useState("");
   const [convidando, setConvidando] = useState(false);
 
@@ -102,6 +102,9 @@ export default function Amigos() {
           return (
             <div className="con-item" key={a.id}>
               <span className="con-nome">{nomeDe(uid)}</span>
+              <button className="con-btn" onClick={() => abrirPerfilAmigo(uid, nomeDe(uid))}>
+                👤 Ver perfil
+              </button>
               <button className="con-btn" onClick={() => abrirEstanteAmigo(uid, nomeDe(uid))}>
                 <IconLivroFechado /> Ver estante
               </button>

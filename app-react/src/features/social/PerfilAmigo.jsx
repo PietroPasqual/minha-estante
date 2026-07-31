@@ -1,0 +1,85 @@
+import { useEffect, useState } from "react";
+import { useStore } from "../../store/useStore";
+import * as social from "../../services/socialService";
+import { estaArquivada } from "../../lib/arquivo";
+import StatsCard from "../perfil/StatsCard";
+import { agruparStats } from "../perfil/statsPerfil";
+import "../perfil/perfil.css";
+
+const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
+const TIPOS_MANGA = ["manga", "livro"];
+
+// ---------- Perfil de um amigo (somente leitura) ----------
+// Mesmos cartões de estatística/favoritos do seu próprio Perfil, mas
+// sem nada editável e sem a sequência (leituras são privadas).
+export default function PerfilAmigo() {
+  const { amigoPerfilAberto, fecharPerfilAmigo, nomes, mostrarToast, abrirEstanteAmigo } = useStore();
+  const [obras, setObras] = useState(null);
+
+  useEffect(() => {
+    let vivo = true;
+    setObras(null);
+    social.obrasDoAmigo(amigoPerfilAberto.id)
+      .then((o) => { if (vivo) setObras(o); })
+      .catch(() => mostrarToast("Não foi possível abrir o perfil."));
+    return () => { vivo = false; };
+  }, [amigoPerfilAberto.id, mostrarToast]);
+
+  const info = nomes[amigoPerfilAberto.id] || {};
+  const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
+  const favoritas = (obras || []).filter((o) => o.favorite && !estaArquivada(o));
+
+  return (
+    <div className="perfil-page">
+      <div className="perfil-topbar-row">
+        <button className="perfil-voltar" onClick={fecharPerfilAmigo}>← Voltar</button>
+      </div>
+
+      <section className="perfil-card">
+        <span className="perfil-handle">Leitor</span>
+        <div className="perfil-hero-top">
+          <div className="perfil-avatar" aria-hidden="true" style={{ cursor: "default" }}>
+            {info.avatarUrl
+              ? <img src={info.avatarUrl} alt="" />
+              : <span>{nome.slice(0, 1).toUpperCase()}</span>}
+          </div>
+          <div>
+            <h2 className="perfil-hero-nome display">{nome}</h2>
+            <button className="perfil-pill social" onClick={() => abrirEstanteAmigo(amigoPerfilAberto.id, nome)}>
+              Ver estante
+            </button>
+          </div>
+        </div>
+        {info.bio && <p className="perfil-bio">{info.bio}</p>}
+      </section>
+
+      {!obras ? (
+        <p className="perfil-empty" style={{ marginTop: 20 }}>Carregando…</p>
+      ) : (
+        <>
+          <StatsCard titulo="Anime, séries & filmes" dados={agruparStats(obras, TIPOS_ANIME)} tipoRef={{ tipo: "anime" }} mostrarBotao={false} />
+          <StatsCard titulo="Mangá & livros" handle="verde" dados={agruparStats(obras, TIPOS_MANGA)} tipoRef={{ tipo: "manga" }} mostrarBotao={false} />
+
+          <section className="perfil-card">
+            <span className="perfil-handle verde">Favoritos</span>
+            <h3 className="perfil-section-title display">Obras favoritas</h3>
+            {favoritas.length === 0 ? (
+              <p className="perfil-empty">Nada favoritado ainda.</p>
+            ) : (
+              <div className="perfil-fav-grid">
+                {favoritas.map((o) => (
+                  <div className="perfil-fav-item somente-ver" key={o.id}>
+                    {o.cover_url
+                      ? <img className="cover" src={o.cover_url} alt="" loading="lazy" />
+                      : <div className="cover cover-ph display" aria-hidden="true">{(o.name || "?").trim()[0]?.toUpperCase()}</div>}
+                    <span className="perfil-fav-nome">{o.name}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

@@ -2,7 +2,7 @@ import { useStore } from "../../store/useStore";
 import { statusLabel } from "../../lib/helpers";
 
 // ---------- Cartão de estatísticas (reutilizado para anime e mangá) ----------
-export default function StatsCard({ titulo, handle = "", dados, tipoRef }) {
+export default function StatsCard({ titulo, handle = "", dados, tipoRef, mostrarBotao = true }) {
   const abrirStats = useStore((s) => s.abrirStats);
   const { total, notaMedia, favoritos, arquivadas, porStatus } = dados;
   const somaBarra = total || 1;
@@ -60,9 +60,11 @@ export default function StatsCard({ titulo, handle = "", dados, tipoRef }) {
         </>
       )}
 
-      <button className="perfil-btn-detail" onClick={abrirStats}>
-        Ver estatísticas detalhadas
-      </button>
+      {mostrarBotao && (
+        <button className="perfil-btn-detail" onClick={abrirStats}>
+          Ver estatísticas detalhadas
+        </button>
+      )}
     </section>
   );
 }

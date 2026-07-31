@@ -12,7 +12,9 @@ export default function Social() {
 
   return (
     <>
-      <AmigosBar />
+      {/* na aba Amigos a lista abaixo já mostra todo mundo, com mais
+          detalhe — a barra aqui só ajudaria em Grupos/Trilha */}
+      {abaSocial !== "amigos" && <AmigosBar />}
       <button className="add-btn" onClick={abrirRanking}>🏆 Ver ranking</button>
       {abaSocial === "grupos" ? <Grupos /> : abaSocial === "trilha" ? <Trilha /> : <Amigos />}
     </>

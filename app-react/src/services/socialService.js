@@ -13,13 +13,13 @@ export async function listarAmizades() {
   return data || [];
 }
 
-// Nomes/@nicks das pessoas envolvidas, para exibir nos cards.
+// Nomes/@nicks/fotos das pessoas envolvidas, para exibir nos cards.
 export async function nomesDe(ids) {
   if (!ids.length) return {};
-  const { data } = await sb.from("perfis").select("user_id,display_name,username").in("user_id", ids);
+  const { data } = await sb.from("perfis").select("user_id,display_name,username,avatar_url,bio").in("user_id", ids);
   const mapa = {};
   (data || []).forEach((p) => {
-    mapa[p.user_id] = { nome: p.display_name || "Leitor", nick: p.username || "" };
+    mapa[p.user_id] = { nome: p.display_name || "Leitor", nick: p.username || "", avatarUrl: p.avatar_url || "", bio: p.bio || "" };
   });
   return mapa;
 }

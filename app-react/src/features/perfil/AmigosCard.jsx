@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
-import { IconChatBalao, IconLivroFechado } from "../../components/Icons";
+import { IconChatBalao } from "../../components/Icons";
 
-// ---------- Amigos reais, com ações de estante e chat ----------
+// ---------- Amigos reais: foto, nome e um atalho pro perfil ----------
+// "Ver estante" já vive na aba Social — aqui só o essencial.
 export default function AmigosCard() {
   const {
-    user, amizades, nomes, carregarSocial, abrirEstanteAmigo, abrirChat, naoLidas, abrirRanking,
+    user, amizades, nomes, carregarSocial, abrirPerfilAmigo, abrirChat, naoLidas, abrirRanking,
   } = useStore();
 
   useEffect(() => { carregarSocial(); }, [carregarSocial]);
@@ -32,17 +33,18 @@ export default function AmigosCard() {
           {aceitos.map((a) => {
             const uid = social.outroLado(a, meuId);
             const nome = nomeDe(uid);
+            const avatarUrl = nomes[uid]?.avatarUrl;
             return (
               <div className="perfil-friend-card" key={a.id}>
                 <div className="perfil-avatar-circle perfil-avatar-sm" aria-hidden="true">
-                  {nome.slice(0, 1).toUpperCase()}
+                  {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
                 </div>
                 <div className="perfil-friend-info">
                   <span className="perfil-friend-nome">{nome}</span>
                 </div>
                 <div className="perfil-friend-actions">
-                  <button className="perfil-pill social" onClick={() => abrirEstanteAmigo(uid, nome)}>
-                    <IconLivroFechado /> Ver estante
+                  <button className="perfil-pill social" onClick={() => abrirPerfilAmigo(uid, nome)}>
+                    Ver perfil
                   </button>
                   <button
                     className={`perfil-pill ${naoLidas.includes(uid) ? "pulsa" : ""}`}
