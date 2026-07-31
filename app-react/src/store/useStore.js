@@ -79,7 +79,7 @@ export const useStore = create((set, get) => ({
   viewMode: localStorage.getItem("estante:view") || "lista",
   formAberto: null,      // null | obra (editar) | {} (nova)
   secao: "lib",          // "lib" (estante), "social" ou "perfil"
-  abaSocial: "amigos",   // amigos | grupos | trilha
+  abaSocial: "amigos",   // amigos | chat | grupos | trilha
   amigoAberto: null,     // { id, nome } — estante de amigo aberta
   amigoPerfilAberto: null,   // { id, nome } — perfil de amigo aberto
   chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
@@ -128,8 +128,10 @@ export const useStore = create((set, get) => ({
   abrirPerfil: () => set({ secao: "perfil" }),
   fecharPerfil: () => set({ secao: "lib" }),
   setSecao: (secao) => set({ secao, amigoAberto: null, amigoPerfilAberto: null, confirmarId: null }),
-  setAbaSocial: (abaSocial) => set({ abaSocial, amigoAberto: null, amigoPerfilAberto: null }),
-  irParaSocial: (abaSocial) => set({ secao: "social", abaSocial, amigoAberto: null, amigoPerfilAberto: null }),
+  // trocar de aba pelo menu começa do zero: sem conversa escolhida, a
+  // aba "Conversas" abre mostrando a lista (no celular ela é a tela toda)
+  setAbaSocial: (abaSocial) => set({ abaSocial, amigoAberto: null, amigoPerfilAberto: null, chatAberto: null }),
+  irParaSocial: (abaSocial) => set({ secao: "social", abaSocial, amigoAberto: null, amigoPerfilAberto: null, chatAberto: null }),
   abrirEstanteAmigo: (id, nome) => {
     socialService.registrarVisita(id);
     set({ amigoAberto: { id, nome }, amigoPerfilAberto: null, confirmarId: null });
@@ -140,7 +142,15 @@ export const useStore = create((set, get) => ({
     set({ amigoPerfilAberto: { id, nome }, amigoAberto: null, confirmarId: null });
   },
   fecharPerfilAmigo: () => set({ amigoPerfilAberto: null }),
+  // O chat deixou de ser um modal por cima de tudo: agora é a aba
+  // "Conversas" do social, com a lista de gente ao lado. Por isso abrir
+  // uma conversa de qualquer lugar (perfil, lista de amigos, grupos)
+  // leva para lá em vez de cobrir a tela.
   abrirChat: (tipo, id, nome) => set({
+    secao: "social",
+    abaSocial: "chat",
+    amigoAberto: null,
+    amigoPerfilAberto: null,
     chatAberto: { tipo, id, nome },
     naoLidas: get().naoLidas.filter((x) => x !== id),   // abriu: deixa de ser não lida
   }),

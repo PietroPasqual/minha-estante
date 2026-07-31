@@ -17,7 +17,6 @@ import ObraForm from "./features/estante/ObraForm";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Wrapped, do Guia, etc.
-const ChatModal      = lazy(() => import("./features/chat/ChatModal"));
 const StatsModal     = lazy(() => import("./features/stats/StatsModal"));
 const WrappedModal   = lazy(() => import("./features/stats/WrappedModal"));
 const RoletaModal    = lazy(() => import("./features/estante/RoletaModal"));
@@ -40,7 +39,6 @@ export default function App() {
   // ?share=... abre a estante pública de alguém, sem precisar de login
   const shareId = new URLSearchParams(location.search).get("share");
   const formAberto = useStore((s) => s.formAberto);
-  const chatAberto = useStore((s) => s.chatAberto);
   const statsAberto = useStore((s) => s.statsAberto);
   const wrappedAberto = useStore((s) => s.wrappedAberto);
   const roletaAberta = useStore((s) => s.roletaAberta);
@@ -78,7 +76,6 @@ export default function App() {
         <Suspense fallback={null}>
           {/* cada modal protegido: um erro fecha só ele */}
           {formAberto && <ObraForm key={formAberto.id || "nova"} />}
-          {chatAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharChat()}><ChatModal key={chatAberto.tipo + chatAberto.id} /></ErrorBoundary>}
           {statsAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}><StatsModal /></ErrorBoundary>}
           {wrappedAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharWrapped()}><WrappedModal /></ErrorBoundary>}
           {roletaAberta && <ErrorBoundary aoFechar={() => useStore.getState().fecharRoleta()}><RoletaModal /></ErrorBoundary>}

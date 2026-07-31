@@ -2357,6 +2357,124 @@
     border: 1.5px solid var(--surface);
   }
   .social-main { flex: 1; min-width: 0; }
+
+  /* ---------- conversas (lista + chat, estilo Discord/WhatsApp Web) ---------- */
+  /* A tela toda vira uma coluna: cabeçalho e abas ficam parados e só o
+     miolo rola. Sem isto o painel de mensagens crescia com o histórico e
+     empurrava o campo de escrever para fora da janela — era preciso rolar
+     a página inteira para responder. */
+  /* o corpo reserva 80px de respiro no fim da página; sem descontá-los a
+     tela cheia deixava a janela com uma rolagem fantasma de 80px */
+  #app-view.tela-cheia { display: flex; flex-direction: column; height: calc(100dvh - 80px); }
+  /* onde dá para alcançar o corpo pelo filho, some com o respiro e a
+     conversa ganha os 80px de volta; sem :has() fica o desconto acima */
+  @supports selector(:has(*)) {
+    body:has(#app-view.tela-cheia) { padding-bottom: 0; }
+    #app-view.tela-cheia { height: 100dvh; }
+  }
+  #app-view.tela-cheia .container {
+    flex: 1;
+    /* o miolo é centrado com "margin: 0 auto"; margem automática no eixo
+       transversal cancela o stretch do flex e a largura passa a seguir o
+       conteúdo — a fileira de abas, larga de propósito, esticava tudo
+       para 606px numa tela de 393px. Largura explícita resolve. */
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  /* item de flex não encolhe abaixo do próprio conteúdo por padrão: sem
+     isto a fileira de abas (que é larga de propósito e rola sozinha)
+     esticava o miolo para 606px numa tela de 393px */
+  #app-view.tela-cheia .container > * { min-width: 0; }
+  #app-view.tela-cheia .conversas { flex: 1; min-height: 0; margin-bottom: 14px; }
+
+  .conversas { align-items: stretch; }
+  .conversas .social-side {
+    max-height: 100%;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .conversas .social-main { display: flex; flex-direction: column; min-height: 0; }
+  .conversas .social-side h4 { margin-top: 10px; }
+  .conversas .social-side h4:first-child { margin-top: 0; }
+  .side-ini img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .side-ini { overflow: hidden; }
+
+  .conversa {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 320px;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 4px 4px 0 var(--ink);
+    overflow: hidden;
+  }
+  .conversa-topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    padding: 10px 14px;
+    border-bottom: 2.5px solid var(--ink);
+    background: var(--paper);
+  }
+  .conversa-nome {
+    font-size: 1.15rem;
+    text-transform: uppercase;
+    line-height: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* o "voltar" só existe no celular, onde a lista dá lugar à conversa */
+  .conversa-voltar {
+    display: none;
+    flex-shrink: 0;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+    width: 34px; height: 34px;
+    cursor: pointer;
+  }
+  .conversa .chat-msgs {
+    flex: 1;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--surface);
+    min-height: 0;
+  }
+  .conversa-barra {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 10px;
+    border-top: 2px solid rgba(var(--ink-rgb), 0.15);
+    background: var(--paper);
+  }
+  .conversa-barra .btn-enviar { background: var(--red); border-color: var(--ink); color: #fff; }
+  .conversa-vazia {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1;
+    min-height: 320px;
+    border: 2.5px dashed rgba(var(--ink-rgb), 0.35);
+    border-radius: 10px;
+    color: var(--muted);
+    text-align: center;
+    padding: 20px;
+  }
+  .conversa-vazia .kao { font-size: 1.7rem; color: rgba(var(--ink-rgb), 0.55); }
+  .conversa-vazia p { margin: 0; font-size: 14px; font-weight: 600; }
   .amigos-switcher {
     display: flex;
     gap: 8px;
@@ -2434,6 +2552,34 @@
     }
     .side-nome { max-width: 90px; }
     .side-add { width: auto; flex-shrink: 0; white-space: nowrap; padding: 7px 12px; margin-top: 0; }
+
+    /* ---------- conversas no celular ---------- */
+    /* Não cabem as duas colunas: ou a lista, ou a conversa. A lista vira
+       uma coluna normal (não a fileira horizontal do resto do social) e
+       some quando há conversa aberta; o "←" do topo dela traz de volta. */
+    .conversas .social-side {
+      display: block;
+      overflow-x: visible;
+      overflow-y: auto;
+      max-height: 100%;
+    }
+    .conversas .social-side h4 { display: block; }
+    .conversas .side-item { width: 100%; margin-bottom: 7px; padding: 8px 10px; }
+    .conversas .side-nome { max-width: none; }
+
+    .conversas.com-conversa .social-side { display: none; }
+    .conversas:not(.com-conversa) .social-main { display: none; }
+
+    /* o corpo já reserva a altura da navegação de baixo; descontá-la aqui
+       evita que a tela cheia empurre a página e crie rolagem sobrando */
+    #app-view.tela-cheia { height: calc(100dvh - 76px - env(safe-area-inset-bottom, 0px)); }
+    #app-view.tela-cheia .conversas { margin-bottom: 8px; }
+    /* a fileira de filtros é da estante e não faz nada aqui dentro; no
+       celular ela roubava 68px de uma conversa que já é apertada, e a
+       navegação de baixo continua levando de volta à estante */
+    #app-view.tela-cheia .tabs { display: none; }
+    .conversa, .conversa-vazia { min-height: 0; }
+    .conversa-voltar { display: flex; align-items: center; justify-content: center; }
   }
 
   .capa-row { display: flex; gap: 12px; align-items: flex-start; }
@@ -2578,8 +2724,12 @@
       background: var(--red); display: none;
     }
     .bnav-dot.on { display: block; }
-    /* esconde a fileira social do topo no celular — vira o botão Social embaixo */
+    /* Na estante a fileira social só polui: quem vai ao social usa o
+       botão de baixo. Mas DENTRO do social ela é a única navegação —
+       escondê-la ali deixava Grupos, Trilha e Conversas inalcançáveis
+       no celular. */
     .tabs-social-row { display: none; }
+    #app-view.secao-social .tabs-social-row { display: flex; }
     /* barra de seleção acima da navegação inferior, sem cobrir cards */
     .barra-selecao {
       position: fixed;

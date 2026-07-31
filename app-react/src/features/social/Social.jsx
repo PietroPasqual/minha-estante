@@ -2,6 +2,7 @@ import { useStore } from "../../store/useStore";
 import Amigos from "./Amigos";
 import Grupos from "./Grupos";
 import Trilha from "./Trilha";
+import Conversas from "../chat/Conversas";
 import AmigosBar from "../../components/AmigosBar";
 import { IconTrofeu } from "../../components/Icons";
 
@@ -10,6 +11,10 @@ import { IconTrofeu } from "../../components/Icons";
 export default function Social() {
   const abaSocial = useStore((s) => s.abaSocial);
   const abrirRanking = useStore((s) => s.abrirRanking);
+
+  // a aba de conversas é uma tela cheia de duas colunas: a barra de
+  // amigos e o botão de ranking só atrapalhariam ali
+  if (abaSocial === "chat") return <Conversas />;
 
   return (
     <>

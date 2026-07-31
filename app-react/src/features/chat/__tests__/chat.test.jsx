@@ -6,42 +6,94 @@ vi.mock("../../../services/chatService", () => ({
   enviarMensagem: vi.fn(async () => {}), enviarMensagemGrupo: vi.fn(async () => {}),
   assinarChat: vi.fn(() => () => {}),
 }));
+vi.mock("../../../services/socialService", () => ({
+  outroLado: (a, meu) => (a.de === meu ? a.para : a.de),
+}));
 import { useStore } from "../../../store/useStore";
-import ChatModal from "../ChatModal";
+import Conversa from "../Conversa";
+import Conversas from "../Conversas";
 
-describe("ChatModal renderiza", () => {
-  beforeEach(() => useStore.setState({
-    user: { id: "u1" }, chatAberto: { tipo: "amigo", id: "amigo", nome: "Duller" },
-    nomes: {}, toast: null,
-  }));
+const comConversa = {
+  user: { id: "u1" }, chatAberto: { tipo: "amigo", id: "amigo", nome: "Duller" },
+  nomes: {}, toast: null, amizades: [], grupos: [], naoLidas: [],
+};
+
+describe("Conversa renderiza", () => {
+  beforeEach(() => useStore.setState(comConversa));
   afterEach(cleanup);
 
   it("monta sem quebrar", async () => {
-    const { container } = render(<ChatModal />);
-    await waitFor(() => expect(container.querySelector(".chat-modal")).toBeTruthy());
-    console.log("  conteúdo:", container.textContent.slice(0, 60));
+    const { container } = render(<Conversa />);
+    await waitFor(() => expect(container.querySelector(".conversa")).toBeTruthy());
   });
 });
 
 // A tela preta no celular vinha daqui: rolar até a última mensagem
 // lançava erro e derrubava o app inteiro.
 describe("chat resiste a ambiente sem scrollIntoView", () => {
-  beforeEach(() => useStore.setState({
-    user: { id: "u1" }, chatAberto: { tipo: "amigo", id: "amigo", nome: "Duller" },
-    nomes: {}, toast: null,
-  }));
+  beforeEach(() => useStore.setState(comConversa));
   afterEach(cleanup);
 
   it("abre e mostra as mensagens mesmo assim", async () => {
-    const { container } = render(<ChatModal />);
-    await waitFor(() => expect(container.querySelector(".chat-modal")).toBeTruthy());
+    const { container } = render(<Conversa />);
+    await waitFor(() => expect(container.querySelector(".conversa")).toBeTruthy());
     expect(container.textContent).toContain("oi");
     expect(container.textContent).toContain("Duller");
   });
 
   it("mostra a barra de digitar", async () => {
-    const { container } = render(<ChatModal />);
+    const { container } = render(<Conversa />);
     await waitFor(() => expect(container.querySelector("#chat-input")).toBeTruthy());
     expect(container.querySelector(".btn-enviar")).toBeTruthy();
+  });
+});
+
+// O chat virou duas colunas (lista + conversa) em vez de um modal por
+// cima de tudo, como Discord/WhatsApp Web.
+describe("Conversas: lista ao lado da conversa", () => {
+  afterEach(cleanup);
+
+  it("lista amigos e grupos na coluna da esquerda", () => {
+    useStore.setState({
+      ...comConversa,
+      chatAberto: null,
+      amizades: [{ id: "a1", de: "u1", para: "u2", status: "aceita" }],
+      grupos: [{ id: "g1", nome: "Leitores de Manhwa", emoji: "📚" }],
+      nomes: { u2: { nome: "Yorick" } },
+    });
+    const { container } = render(<Conversas />);
+    const itens = [...container.querySelectorAll(".side-item")].map((n) => n.textContent);
+    expect(itens.join(" ")).toContain("Yorick");
+    expect(itens.join(" ")).toContain("Leitores de Manhwa");
+  });
+
+  it("sem conversa escolhida, mostra o convite para escolher alguém", () => {
+    useStore.setState({
+      ...comConversa,
+      chatAberto: null,
+      amizades: [{ id: "a1", de: "u1", para: "u2", status: "aceita" }],
+      nomes: { u2: { nome: "Yorick" } },
+    });
+    const { container } = render(<Conversas />);
+    expect(container.querySelector(".conversa-vazia")).toBeTruthy();
+  });
+
+  it("marca como ativa a conversa aberta", () => {
+    useStore.setState({
+      ...comConversa,
+      chatAberto: { tipo: "amigo", id: "u2", nome: "Yorick" },
+      amizades: [{ id: "a1", de: "u1", para: "u2", status: "aceita" }],
+      nomes: { u2: { nome: "Yorick" } },
+    });
+    const { container } = render(<Conversas />);
+    const ativo = container.querySelector(".side-item.ativo");
+    expect(ativo).toBeTruthy();
+    expect(ativo.textContent).toContain("Yorick");
+  });
+
+  it("sem amigos nem grupos, explica o que fazer", () => {
+    useStore.setState({ ...comConversa, chatAberto: null, amizades: [], grupos: [] });
+    const { container } = render(<Conversas />);
+    expect(container.textContent).toContain("adicione um amigo");
   });
 });
