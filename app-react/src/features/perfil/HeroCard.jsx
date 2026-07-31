@@ -5,13 +5,32 @@ import * as avatarService from "../../services/avatarService";
 import AvatarCropModal from "./AvatarCropModal";
 import { IconLapis } from "../../components/Icons";
 
-const fmtData = (iso) => iso
-  ? new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso))
-  : "—";
+// O formato do navegador em pt-BR sai "10 de jun. de 2026" e não cabe
+// numa linha das caixinhas — quebrava no meio e deixava tudo torto.
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const dois = (n) => String(n).padStart(2, "0");
 
-const fmtDataHora = (iso) => iso
-  ? new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso))
-  : "—";
+const dataDe = (iso) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+const fmtData = (iso) => {
+  const d = dataDe(iso);
+  return d ? `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}` : "—";
+};
+
+// "última vez online" quase sempre é deste ano: repetir o ano só fazia a
+// linha quebrar dentro da caixinha
+const fmtDataHora = (iso) => {
+  const d = dataDe(iso);
+  if (!d) return "—";
+  const dia = d.getFullYear() === new Date().getFullYear()
+    ? `${d.getDate()} ${MESES[d.getMonth()]}`
+    : fmtData(iso);
+  return `${dia} · ${dois(d.getHours())}:${dois(d.getMinutes())}`;
+};
 
 // ---------- Cartão principal: avatar, nome, bio e atividade real ----------
 export default function HeroCard({ amigosCount, obrasCount }) {

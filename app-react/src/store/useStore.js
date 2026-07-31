@@ -578,6 +578,26 @@ export const useStore = create((set, get) => ({
   salvarObra: async (dados) => {
     const { user, formAberto } = get();
     const editando = formAberto && formAberto.id;
+
+    // Editar sem rede tem de virar UPDATE na fila. Enfileirar um insert
+    // (o que acontecia) criava uma cópia da obra quando a conexão
+    // voltava, e a edição sumia da original.
+    const guardarEdicao = (id) => {
+      get().enfileirar({ t: "update", id, fields: dados });
+      set({ formAberto: null });
+      get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, ...dados } : o)));
+      get().mostrarToast(estaOffline()
+        ? "Sem conexão — alteração guardada no aparelho."
+        : "Obra atualizada.");
+    };
+
+    // obra criada offline ainda não existe no banco: o update se funde
+    // ao insert que está esperando na fila
+    if (editando && (estaOffline() || ehTemporario(formAberto.id))) {
+      guardarEdicao(formAberto.id);
+      return;
+    }
+
     try {
       if (editando) {
         const atualizada = await estanteService.atualizarObra(formAberto.id, dados);
@@ -603,7 +623,11 @@ export const useStore = create((set, get) => ({
         get().mostrarToast("Obra adicionada.");
       }
     } catch (e) {
-      if (erroDeRede(e)) {
+      if (!erroDeRede(e)) {
+        get().mostrarToast("Não foi possível salvar.");
+      } else if (editando) {
+        guardarEdicao(formAberto.id);
+      } else {
         const tmp = idTemporario();
         const obra = { ...dados, user_id: user.id };
         get().enfileirar({ t: "insert", tmp, obra });
@@ -611,8 +635,6 @@ export const useStore = create((set, get) => ({
         set({ formAberto: null });
         get().definirObras([{ ...obra, id: tmp, created_at: agora, updated_at: agora }, ...get().obras]);
         get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
-      } else {
-        get().mostrarToast("Não foi possível salvar.");
       }
     }
   },

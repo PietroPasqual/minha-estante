@@ -68,14 +68,25 @@
   .streak-melhor { margin-left: auto; font-size: 11px; color: var(--muted); }
 
   /* ---------- mapa de calor ---------- */
-  .heatmap { display: flex; gap: 3px; overflow-x: auto; padding: 4px 0 8px; }
-  .hm-semana { display: flex; flex-direction: column; gap: 3px; }
+  /* As 26 semanas em quadrados fixos de 11px davam ~364px e não cabiam
+     no cartão do celular: sobrava uma barra de rolagem preta cruzando o
+     mapa. Agora cada coluna divide a largura disponível e o quadrado
+     acompanha, com um teto para não virar bloco no PC. */
+  .heatmap {
+    display: flex;
+    gap: 3px;
+    padding: 4px 0 8px;
+    width: 100%;
+    max-width: 400px;
+  }
+  .hm-semana { display: flex; flex-direction: column; gap: 3px; flex: 1 1 0; min-width: 0; }
   .hm-dia {
     width: 11px; height: 11px;
     border-radius: 2px;
     background: rgba(var(--ink-rgb), 0.08);
     display: inline-block;
   }
+  .heatmap .hm-dia { width: auto; height: auto; aspect-ratio: 1; }
   .hm-dia.n1 { background: rgba(46, 158, 99, 0.35); }
   .hm-dia.n2 { background: rgba(46, 158, 99, 0.55); }
   .hm-dia.n3 { background: rgba(46, 158, 99, 0.78); }
