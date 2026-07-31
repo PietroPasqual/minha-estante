@@ -4,6 +4,7 @@ import { CONQUISTAS, calcularStats, progressoDe } from "../../lib/conquistas";
 import { Heatmap } from "../../components/StreakBar";
 import { leiturasPorSemana } from "../../services/statsService";
 import { fmtChap } from "../../lib/helpers";
+import { IconGrafico } from "../../components/Icons";
 import Modal from "../../components/Modal";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
@@ -36,7 +37,7 @@ export default function StatsModal() {
 
   return (
     <Modal onClose={fecharStats} rotulo="Estatísticas de leitura">
-        <h2 className="display">📊 Estatísticas</h2>
+        <h2 className="display"><IconGrafico /> Estatísticas</h2>
 
         <div className="stat-grid">
           <div className="stat-box"><div className="stat-num display">{stats.totalObras}</div><div className="stat-lab">Obras</div></div>
@@ -55,7 +56,8 @@ export default function StatsModal() {
                 <div className="bar-col" key={i}>
                   <span className="bar-val mono">{v > 0 ? fmtChap(v) : ""}</span>
                   <div
-                    className={`bar ${i === 7 ? "now" : ""}`}
+                    // a semana atual é sempre a última que o serviço devolve
+                    className={`bar ${i === semanas.valores.length - 1 ? "now" : ""}`}
                     style={{ height: v > 0 ? `${Math.max(6, (v / maximo) * 100)}%` : 0 }}
                   />
                 </div>

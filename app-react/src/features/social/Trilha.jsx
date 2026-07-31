@@ -18,15 +18,20 @@ export default function Trilha() {
     [amizades, user.id]
   );
 
+  // a chave é o texto dos ids: a lista de amizades ganha identidade nova
+  // a cada carregarSocial(), e como dependência do efeito fazia a trilha
+  // rebuscar as estantes de todo mundo à toa
+  const chave = idsAmigos.join(",");
+
   useEffect(() => {
     let vivo = true;
     setCarregando(true);
-    social.obrasDeVarios(idsAmigos)
+    social.obrasDeVarios(chave ? chave.split(",") : [])
       .then((o) => vivo && setObrasAmigos(o))
-      .catch(() => mostrarToast("Não foi possível carregar a trilha."))
+      .catch(() => vivo && mostrarToast("Não foi possível carregar a trilha."))
       .finally(() => vivo && setCarregando(false));
     return () => { vivo = false; };
-  }, [idsAmigos, mostrarToast]);
+  }, [chave, mostrarToast]);
 
   const trilhas = useMemo(() => {
     const minhas = {};
