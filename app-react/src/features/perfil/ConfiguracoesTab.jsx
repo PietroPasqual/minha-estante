@@ -6,7 +6,7 @@ import * as backupService from "../../services/backupService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
 import { copiarTexto } from "../../lib/navegador";
 import { pedirPermissao, permissaoAtual, suportaNotificacao, pushConfigurado, inscreverPush } from "../../lib/notificacao";
-import { IconOlho } from "../../components/Icons";
+import { IconOlho, IconSino, IconSair } from "../../components/Icons";
 
 // ---------- Aba Configurações: nome, @nick, e-mail, senha, tema, estante pública e backup ----------
 export default function ConfiguracoesTab() {
@@ -220,9 +220,9 @@ export default function ConfiguracoesTab() {
               onClick={ativarAvisos}
               disabled={permissao === "granted"}
             >
-              {permissao === "granted" ? "🔔 Ativados"
-                : permissao === "denied" ? "🔕 Bloqueados no navegador"
-                : "🔔 Ativar avisos"}
+              <IconSino /> {permissao === "granted" ? "Ativados"
+                : permissao === "denied" ? "Bloqueados no navegador"
+                : "Ativar avisos"}
             </button>
           </div>
           <div className="fetch-hint" style={{ marginTop: 6 }}>
@@ -283,7 +283,7 @@ export default function ConfiguracoesTab() {
       </div>
 
       <button type="button" className="btn-sair-perfil" onClick={async () => { if (await sairComSeguranca()) authService.logout(); }}>
-        🚪 Sair da conta
+        <IconSair /> Sair da conta
       </button>
     </div>
   );

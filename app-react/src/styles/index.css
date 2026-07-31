@@ -610,6 +610,7 @@
     .toolbar .add-btn { display: none; }
     body { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
   }
+  .add-btn svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
   .add-btn:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.35); }
   .add-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(var(--ink-rgb), 0.35); }
 
@@ -1287,6 +1288,7 @@
     cursor: pointer;
     transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
   }
+  .chip svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
   @media (hover: hover) { .chip:hover { box-shadow: 2px 2px 0 var(--ink); } }
   .chip.on { color: #fff; transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
   .chip.on.c-lendo { background: var(--ink); color: var(--paper); }
@@ -1409,6 +1411,7 @@
     position: relative;
     padding-bottom: 10px;
   }
+  .modal h2 svg { width: 0.85em; height: 0.85em; vertical-align: -0.08em; margin-right: 2px; }
   .modal h2::after {
     content: "";
     position: absolute;
@@ -2490,6 +2493,8 @@
     padding: 12px;
     cursor: pointer;
   }
+  .btn-sair-perfil svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; }
+  .logout-btn svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
   @media (max-width: 559px) {
     .bottom-nav {
       display: flex;

@@ -17,7 +17,7 @@ const TIPOS_MANGA = ["manga", "livro"];
 // Uma seção própria, no mesmo nível de Estante e Social — não um modal.
 // Aba "Perfil": vitrine com dados reais. Aba "Configurações": conta.
 export default function Perfil() {
-  const { obras, amizades } = useStore();
+  const { obras, amizades, setSecao } = useStore();
   const [aba, setAba] = useState("perfil");
 
   const amigosCount = amizades.filter((a) => a.status === "aceita").length;
@@ -26,23 +26,28 @@ export default function Perfil() {
 
   return (
     <div className="perfil-page">
-      <div className="perfil-tabs" role="tablist">
-        <button
-          className={`perfil-tab ${aba === "perfil" ? "ativa" : ""}`}
-          role="tab"
-          aria-selected={aba === "perfil"}
-          onClick={() => setAba("perfil")}
-        >
-          Perfil
+      <div className="perfil-topbar-row">
+        <button className="perfil-voltar" onClick={() => setSecao("lib")}>
+          ← Estante
         </button>
-        <button
-          className={`perfil-tab ${aba === "config" ? "ativa" : ""}`}
-          role="tab"
-          aria-selected={aba === "config"}
-          onClick={() => setAba("config")}
-        >
-          Configurações
-        </button>
+        <div className="perfil-tabs" role="tablist">
+          <button
+            className={`perfil-tab ${aba === "perfil" ? "ativa" : ""}`}
+            role="tab"
+            aria-selected={aba === "perfil"}
+            onClick={() => setAba("perfil")}
+          >
+            Perfil
+          </button>
+          <button
+            className={`perfil-tab ${aba === "config" ? "ativa" : ""}`}
+            role="tab"
+            aria-selected={aba === "config"}
+            onClick={() => setAba("config")}
+          >
+            Configurações
+          </button>
+        </div>
       </div>
 
       {aba === "config" ? (

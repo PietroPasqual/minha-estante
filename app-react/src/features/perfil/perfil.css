@@ -8,7 +8,24 @@
 
 .perfil-page { padding-bottom: 12px; }
 
-.perfil-tabs { display: flex; gap: 8px; margin: 18px 0 4px; }
+.perfil-topbar-row { display: flex; align-items: center; gap: 8px; margin: 18px 0 4px; }
+.perfil-voltar {
+  flex: 0 0 auto;
+  border: 2.5px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.perfil-voltar:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
+.perfil-tabs { display: flex; gap: 8px; flex: 1; margin: 0; min-width: 0; }
 .perfil-tab {
   flex: 1;
   border: 2.5px solid var(--ink);
@@ -99,6 +116,7 @@
   overflow: hidden;
 }
 .perfil-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.perfil-avatar-editar svg { width: 11px; height: 11px; }
 .perfil-avatar-editar {
   position: absolute;
   right: -6px; bottom: -6px;
@@ -237,6 +255,7 @@
 }
 .perfil-fav-item .cover { width: 100%; max-width: 72px; height: 100px; }
 .perfil-fav-nome { font-size: 11px; font-weight: 700; line-height: 1.2; word-break: break-word; }
+.perfil-fav-item.somente-ver { cursor: default; }
 
 /* ---------- amigos ---------- */
 .perfil-friends { display: flex; flex-direction: column; gap: 10px; }
@@ -261,7 +280,9 @@
   color: var(--ink);
   background: var(--cover-bg);
   flex-shrink: 0;
+  overflow: hidden;
 }
+.perfil-avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
 .perfil-avatar-sm { width: 40px; height: 40px; font-size: 12px; }
 .perfil-pill {
   border: 2px solid var(--ink);
@@ -291,6 +312,39 @@
 .perfil-list-item.verde { border-color: var(--green); }
 .perfil-list-title { font-size: 13px; font-weight: 700; }
 .perfil-list-sub { font-size: 11.5px; color: var(--muted); margin: 2px 0 0; }
+
+/* ---------- ajuste de foto (corte/zoom) ---------- */
+.crop-area {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  margin: 4px auto 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 3px solid var(--ink);
+  background: var(--cover-bg);
+  cursor: grab;
+  touch-action: none;
+}
+.crop-area:active { cursor: grabbing; }
+.crop-area img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 260px;
+  margin: 14px auto 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+.crop-zoom input[type="range"] { flex: 1; }
 
 /* ---------- aba configurações ---------- */
 .config-tab { margin-top: 20px; }

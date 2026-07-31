@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
 import { limparNick, fmtChap, tempoRel } from "../../lib/helpers";
-import { IconLivroFechado } from "../../components/Icons";
+import { IconLivroFechado, IconPerfil, IconChatBalao } from "../../components/Icons";
 
 // ---------- Aba Amigos ----------
 export default function Amigos() {
-  const { user, amizades, nomes, carregarSocial, mostrarToast, abrirEstanteAmigo, abrirChat, naoLidas, atividade, visitas } = useStore();
+  const { user, amizades, nomes, carregarSocial, mostrarToast, abrirEstanteAmigo, abrirPerfilAmigo, abrirChat, naoLidas, atividade, visitas } = useStore();
   const [nick, setNick] = useState("");
   const [convidando, setConvidando] = useState(false);
 
@@ -102,6 +102,9 @@ export default function Amigos() {
           return (
             <div className="con-item" key={a.id}>
               <span className="con-nome">{nomeDe(uid)}</span>
+              <button className="con-btn" onClick={() => abrirPerfilAmigo(uid, nomeDe(uid))}>
+                <IconPerfil /> Ver perfil
+              </button>
               <button className="con-btn" onClick={() => abrirEstanteAmigo(uid, nomeDe(uid))}>
                 <IconLivroFechado /> Ver estante
               </button>
@@ -109,7 +112,7 @@ export default function Amigos() {
                 className={`con-btn ${naoLidas.includes(uid) ? "pulsa" : ""}`}
                 onClick={() => abrirChat("amigo", uid, nomeDe(uid))}
               >
-                💬 Chat{naoLidas.includes(uid) ? " ●" : ""}
+                <IconChatBalao /> Chat{naoLidas.includes(uid) ? " ●" : ""}
               </button>
               <button className="con-btn" onClick={() => agir(social.removerAmizade, a.id, "Amizade desfeita.")}>Remover</button>
               <p className="con-ult">{textoAtividade(uid)}</p>

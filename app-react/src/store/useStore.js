@@ -81,6 +81,7 @@ export const useStore = create((set, get) => ({
   secao: "lib",          // "lib" (estante), "social" ou "perfil"
   abaSocial: "amigos",   // amigos | grupos | trilha
   amigoAberto: null,     // { id, nome } — estante de amigo aberta
+  amigoPerfilAberto: null,   // { id, nome } — perfil de amigo aberto
   chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
   naoLidas: [],          // ids de amigos com mensagem não lida
   atividade: {},         // user_id -> última obra mexida
@@ -126,14 +127,19 @@ export const useStore = create((set, get) => ({
   fecharForm: () => set({ formAberto: null }),
   abrirPerfil: () => set({ secao: "perfil" }),
   fecharPerfil: () => set({ secao: "lib" }),
-  setSecao: (secao) => set({ secao, amigoAberto: null, confirmarId: null }),
-  setAbaSocial: (abaSocial) => set({ abaSocial, amigoAberto: null }),
-  irParaSocial: (abaSocial) => set({ secao: "social", abaSocial, amigoAberto: null }),
+  setSecao: (secao) => set({ secao, amigoAberto: null, amigoPerfilAberto: null, confirmarId: null }),
+  setAbaSocial: (abaSocial) => set({ abaSocial, amigoAberto: null, amigoPerfilAberto: null }),
+  irParaSocial: (abaSocial) => set({ secao: "social", abaSocial, amigoAberto: null, amigoPerfilAberto: null }),
   abrirEstanteAmigo: (id, nome) => {
     socialService.registrarVisita(id);
-    set({ amigoAberto: { id, nome }, confirmarId: null });
+    set({ amigoAberto: { id, nome }, amigoPerfilAberto: null, confirmarId: null });
   },
   fecharEstanteAmigo: () => set({ amigoAberto: null }),
+  abrirPerfilAmigo: (id, nome) => {
+    socialService.registrarVisita(id);
+    set({ amigoPerfilAberto: { id, nome }, amigoAberto: null, confirmarId: null });
+  },
+  fecharPerfilAmigo: () => set({ amigoPerfilAberto: null }),
   abrirChat: (tipo, id, nome) => set({
     chatAberto: { tipo, id, nome },
     naoLidas: get().naoLidas.filter((x) => x !== id),   // abriu: deixa de ser não lida
