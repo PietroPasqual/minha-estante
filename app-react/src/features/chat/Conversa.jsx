@@ -3,9 +3,12 @@ import { useStore } from "../../store/useStore";
 import * as chatService from "../../services/chatService";
 import { reconciliarMensagem } from "../../lib/chatMsgs";
 import { rolarAteVer } from "../../lib/navegador";
+import { IconPerfil, IconLivroFechado } from "../../components/Icons";
 
 const hora = (iso) => {
   const d = new Date(iso);
+  // data inválida virava um "NaN:NaN" no balão; sem hora é melhor que isso
+  if (Number.isNaN(d.getTime())) return "";
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
@@ -19,6 +22,8 @@ export default function Conversa() {
   const fecharChat = useStore((s) => s.fecharChat);
   const nomes = useStore((s) => s.nomes);
   const mostrarToast = useStore((s) => s.mostrarToast);
+  const abrirPerfilAmigo = useStore((s) => s.abrirPerfilAmigo);
+  const abrirEstanteAmigo = useStore((s) => s.abrirEstanteAmigo);
 
   const [msgs, setMsgs] = useState([]);
   const [texto, setTexto] = useState("");
@@ -60,7 +65,7 @@ export default function Conversa() {
     return (
       <div className="conversa-vazia">
         <div className="kao">(・∀・)</div>
-        <p>Escolha alguém ao lado para conversar.</p>
+        <p>Escolha alguém na lista para conversar.</p>
       </div>
     );
   }
@@ -88,6 +93,18 @@ export default function Conversa() {
         {/* no celular a lista some quando a conversa abre: este botão volta */}
         <button className="conversa-voltar" onClick={fecharChat} aria-label="Voltar para a lista">←</button>
         <span className="conversa-nome display">{nome}</span>
+        {/* ver perfil e ver estante viviam na lista de amigos, repetidos
+            em cada linha; aqui já se sabe de quem se trata */}
+        {tipo === "amigo" && (
+          <span className="conversa-acoes">
+            <button className="con-btn" onClick={() => abrirPerfilAmigo(alvoId, nome)}>
+              <IconPerfil /> Perfil
+            </button>
+            <button className="con-btn" onClick={() => abrirEstanteAmigo(alvoId, nome)}>
+              <IconLivroFechado /> Estante
+            </button>
+          </span>
+        )}
       </div>
 
       <div className="chat-msgs">

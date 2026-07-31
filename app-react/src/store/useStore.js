@@ -79,7 +79,7 @@ export const useStore = create((set, get) => ({
   viewMode: localStorage.getItem("estante:view") || "lista",
   formAberto: null,      // null | obra (editar) | {} (nova)
   secao: "lib",          // "lib" (estante), "social" ou "perfil"
-  abaSocial: "amigos",   // amigos | chat | grupos | trilha
+  abaSocial: "amigos",   // amigos (gente + conversas) | grupos | trilha
   amigoAberto: null,     // { id, nome } — estante de amigo aberta
   amigoPerfilAberto: null,   // { id, nome } — perfil de amigo aberto
   chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
@@ -143,12 +143,12 @@ export const useStore = create((set, get) => ({
   },
   fecharPerfilAmigo: () => set({ amigoPerfilAberto: null }),
   // O chat deixou de ser um modal por cima de tudo: agora é a aba
-  // "Conversas" do social, com a lista de gente ao lado. Por isso abrir
-  // uma conversa de qualquer lugar (perfil, lista de amigos, grupos)
-  // leva para lá em vez de cobrir a tela.
+  // "Amigos" do social, com a lista de gente ao lado. Por isso abrir uma
+  // conversa de qualquer lugar (perfil, grupos) leva para lá em vez de
+  // cobrir a tela.
   abrirChat: (tipo, id, nome) => set({
     secao: "social",
-    abaSocial: "chat",
+    abaSocial: "amigos",
     amigoAberto: null,
     amigoPerfilAberto: null,
     chatAberto: { tipo, id, nome },

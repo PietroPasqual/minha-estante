@@ -37,27 +37,38 @@ describe("classe tela-cheia da aba de conversas", () => {
 
   const raiz = () => document.querySelector("#app-view");
 
-  it("marca a raiz quando as conversas estão abertas", () => {
-    useStore.setState({ ...base, secao: "social", abaSocial: "chat" });
+  const conversa = { tipo: "amigo", id: "u2", nome: "Yorick" };
+
+  it("marca a raiz quando há uma conversa aberta", () => {
+    useStore.setState({ ...base, secao: "social", abaSocial: "amigos", chatAberto: conversa });
     render(<HomePage />);
     expect(raiz().classList.contains("tela-cheia")).toBe(true);
   });
 
+  // sem conversa a mesma aba mostra os convites, que são conteúdo comum:
+  // prender a altura ali cortaria a lista de convites
+  it("não marca na mesma aba sem conversa escolhida", () => {
+    useStore.setState({ ...base, secao: "social", abaSocial: "amigos", chatAberto: null });
+    render(<HomePage />);
+    expect(raiz().classList.contains("tela-cheia")).toBe(false);
+  });
+
   it("não marca nas outras abas do social", () => {
-    useStore.setState({ ...base, secao: "social", abaSocial: "amigos" });
+    useStore.setState({ ...base, secao: "social", abaSocial: "grupos", chatAberto: conversa });
     render(<HomePage />);
     expect(raiz().classList.contains("tela-cheia")).toBe(false);
   });
 
   it("não marca na estante", () => {
-    useStore.setState({ ...base, secao: "lib", abaSocial: "chat" });
+    useStore.setState({ ...base, secao: "lib", abaSocial: "amigos", chatAberto: conversa });
     render(<HomePage />);
     expect(raiz().classList.contains("tela-cheia")).toBe(false);
   });
 
   it("não marca enquanto se olha o perfil de um amigo", () => {
     useStore.setState({
-      ...base, secao: "social", abaSocial: "chat", amigoPerfilAberto: "u2",
+      ...base, secao: "social", abaSocial: "amigos", chatAberto: conversa,
+      amigoPerfilAberto: { id: "u2", nome: "Yorick" },
     });
     render(<HomePage />);
     expect(raiz().classList.contains("tela-cheia")).toBe(false);

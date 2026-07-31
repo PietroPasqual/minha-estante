@@ -24,12 +24,15 @@ export default function HomePage() {
   const abaSocial = useStore((s) => s.abaSocial);
   const amigoAberto = useStore((s) => s.amigoAberto);
   const amigoPerfilAberto = useStore((s) => s.amigoPerfilAberto);
+  const chatAberto = useStore((s) => s.chatAberto);
   const selecionando = useStore((s) => s.selecionadas.length > 0);
 
-  // as conversas são a única tela que ocupa a altura toda da janela: o
-  // painel rola por dentro e o campo de escrever fica sempre à vista,
-  // como no Discord/WhatsApp Web.
-  const telaCheia = secao === "social" && abaSocial === "chat" && !amigoAberto && !amigoPerfilAberto;
+  // uma conversa aberta é a única tela que ocupa a altura toda da janela:
+  // o painel rola por dentro e o campo de escrever fica sempre à vista,
+  // como no Discord/WhatsApp Web. Sem conversa a mesma aba mostra os
+  // convites, que são conteúdo comum e rolam com a página.
+  const telaCheia = secao === "social" && abaSocial === "amigos" && chatAberto
+    && !amigoAberto && !amigoPerfilAberto;
 
   // a seção vira classe no elemento raiz: no celular as abas sociais ficam
   // escondidas para não poluir a estante, mas DENTRO do social elas são a

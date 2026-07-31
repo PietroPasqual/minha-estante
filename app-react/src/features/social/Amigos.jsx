@@ -1,29 +1,29 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
-import { limparNick, fmtChap, tempoRel } from "../../lib/helpers";
-import { IconLivroFechado, IconPerfil, IconChatBalao } from "../../components/Icons";
+import { limparNick } from "../../lib/helpers";
 
-// ---------- Aba Amigos ----------
+// ---------- Convites (o miolo da aba Amigos quando não há conversa) ----------
+// Era uma aba inteira que repetia a lista de amigos já mostrada ao lado.
+// Sobrou o que só existe aqui: convidar pelo @nick e responder convites.
+// Ver perfil, ver estante e desfazer a amizade agora ficam no topo da
+// conversa e no perfil da pessoa, onde há contexto de quem é.
 export default function Amigos() {
-  const { user, amizades, nomes, carregarSocial, mostrarToast, abrirEstanteAmigo, abrirPerfilAmigo, abrirChat, naoLidas, atividade, visitas } = useStore();
+  const user = useStore((s) => s.user);
+  const amizades = useStore((s) => s.amizades);
+  const nomes = useStore((s) => s.nomes);
+  const visitas = useStore((s) => s.visitas);
+  const carregarSocial = useStore((s) => s.carregarSocial);
+  const mostrarToast = useStore((s) => s.mostrarToast);
+
   const [nick, setNick] = useState("");
   const [convidando, setConvidando] = useState(false);
-
-  useEffect(() => { carregarSocial(); }, [carregarSocial]);
 
   const meuId = user?.id;
   const aceitos = amizades.filter((a) => a.status === "aceita");
   const recebidos = amizades.filter((a) => a.status === "pendente" && a.para === meuId);
   const enviados = amizades.filter((a) => a.status === "pendente" && a.de === meuId);
   const nomeDe = (uid) => (nomes[uid] && nomes[uid].nome) || "Leitor";
-
-  const textoAtividade = (uid) => {
-    const u = atividade[uid];
-    if (!u) return "sem atividade recente";
-    const verbo = u.status === "finalizado" ? "🏁 finalizou" : "lendo";
-    return `${verbo} ${u.name} · cap. ${fmtChap(u.chapter)} · ${tempoRel(u.updated_at)}`;
-  };
 
   const convidar = async () => {
     const limpo = limparNick(nick);
@@ -93,33 +93,12 @@ export default function Amigos() {
 
       <div className="views-box mono">👁 {visitas} visualizações na sua estante</div>
 
-      <p className="con-sec">Amigos {aceitos.length > 0 && `· ${aceitos.length}`}</p>
-      {aceitos.length === 0 ? (
-        <p className="con-vazio">Nenhum amigo ainda. Convide alguém pelo @nick acima.</p>
-      ) : (
-        aceitos.map((a) => {
-          const uid = social.outroLado(a, meuId);
-          return (
-            <div className="con-item" key={a.id}>
-              <span className="con-nome">{nomeDe(uid)}</span>
-              <button className="con-btn" onClick={() => abrirPerfilAmigo(uid, nomeDe(uid))}>
-                <IconPerfil /> Ver perfil
-              </button>
-              <button className="con-btn" onClick={() => abrirEstanteAmigo(uid, nomeDe(uid))}>
-                <IconLivroFechado /> Ver estante
-              </button>
-              <button
-                className={`con-btn ${naoLidas.includes(uid) ? "pulsa" : ""}`}
-                onClick={() => abrirChat("amigo", uid, nomeDe(uid))}
-              >
-                <IconChatBalao /> Chat{naoLidas.includes(uid) ? " ●" : ""}
-              </button>
-              <button className="con-btn" onClick={() => agir(social.removerAmizade, a.id, "Amizade desfeita.")}>Remover</button>
-              <p className="con-ult">{textoAtividade(uid)}</p>
-            </div>
-          );
-        })
-      )}
+      {/* "ao lado" só vale no PC: no celular a lista fica acima */}
+      <p className="con-vazio">
+        {aceitos.length === 0
+          ? "Nenhum amigo ainda. Convide alguém pelo @nick acima."
+          : "Escolha alguém na lista para conversar."}
+      </p>
     </div>
   );
 }

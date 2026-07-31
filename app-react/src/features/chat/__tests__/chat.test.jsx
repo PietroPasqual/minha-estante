@@ -67,7 +67,10 @@ describe("Conversas: lista ao lado da conversa", () => {
     expect(itens.join(" ")).toContain("Leitores de Manhwa");
   });
 
-  it("sem conversa escolhida, mostra o convite para escolher alguém", () => {
+  // As abas Amigos e Conversas viraram uma só: sem conversa escolhida, o
+  // miolo mostra o que sobrou da antiga aba Amigos — convidar pelo @nick
+  // e responder convites. Se isso sumir, não há mais como fazer amizade.
+  it("sem conversa escolhida, mostra os convites no lugar da conversa", () => {
     useStore.setState({
       ...comConversa,
       chatAberto: null,
@@ -75,7 +78,21 @@ describe("Conversas: lista ao lado da conversa", () => {
       nomes: { u2: { nome: "Yorick" } },
     });
     const { container } = render(<Conversas />);
-    expect(container.querySelector(".conversa-vazia")).toBeTruthy();
+    expect(container.querySelector("#con-nick")).toBeTruthy();
+    expect(container.textContent).toContain("Escolha alguém na lista");
+  });
+
+  // a lista da esquerda absorveu a informação que a aba Amigos repetia
+  it("mostra o que cada amigo está lendo embaixo do nome", () => {
+    useStore.setState({
+      ...comConversa,
+      chatAberto: null,
+      amizades: [{ id: "a1", de: "u1", para: "u2", status: "aceita" }],
+      nomes: { u2: { nome: "Yorick" } },
+      atividade: { u2: { name: "Berserk", chapter: 370, status: "lendo", updated_at: new Date().toISOString() } },
+    });
+    const { container } = render(<Conversas />);
+    expect(container.querySelector(".side-sub").textContent).toContain("Berserk");
   });
 
   it("marca como ativa a conversa aberta", () => {
@@ -91,9 +108,10 @@ describe("Conversas: lista ao lado da conversa", () => {
     expect(ativo.textContent).toContain("Yorick");
   });
 
-  it("sem amigos nem grupos, explica o que fazer", () => {
+  it("sem amigos nem grupos, some com a coluna vazia e explica o que fazer", () => {
     useStore.setState({ ...comConversa, chatAberto: null, amizades: [], grupos: [] });
     const { container } = render(<Conversas />);
-    expect(container.textContent).toContain("adicione um amigo");
+    expect(container.querySelector(".social-side")).toBeNull();
+    expect(container.textContent).toContain("Convide alguém pelo @nick");
   });
 });

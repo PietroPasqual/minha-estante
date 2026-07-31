@@ -1,5 +1,4 @@
 import { useStore } from "../../store/useStore";
-import Amigos from "./Amigos";
 import Grupos from "./Grupos";
 import Trilha from "./Trilha";
 import Conversas from "../chat/Conversas";
@@ -12,17 +11,16 @@ export default function Social() {
   const abaSocial = useStore((s) => s.abaSocial);
   const abrirRanking = useStore((s) => s.abrirRanking);
 
-  // a aba de conversas é uma tela cheia de duas colunas: a barra de
-  // amigos e o botão de ranking só atrapalhariam ali
-  if (abaSocial === "chat") return <Conversas />;
+  // A aba Amigos é a tela de duas colunas (gente à esquerda, conversa ou
+  // convites no meio). Ocupa a largura toda: a barra de amigos e o botão
+  // de ranking só atrapalhariam ali.
+  if (abaSocial === "amigos") return <Conversas />;
 
   return (
     <>
-      {/* na aba Amigos a lista abaixo já mostra todo mundo, com mais
-          detalhe — a barra aqui só ajudaria em Grupos/Trilha */}
-      {abaSocial !== "amigos" && <AmigosBar />}
+      <AmigosBar />
       <button className="add-btn" onClick={abrirRanking}><IconTrofeu /> Ver ranking</button>
-      {abaSocial === "grupos" ? <Grupos /> : abaSocial === "trilha" ? <Trilha /> : <Amigos />}
+      {abaSocial === "trilha" ? <Trilha /> : <Grupos />}
     </>
   );
 }
