@@ -14,7 +14,7 @@ import {
   amigos, atualizacoesLista, comentarios, linksSociais, linksSite,
 } from "./malData";
 
-// ---------- Página: Perfil de usuário MAL, com a estética Minha Estante ----------
+// ---------- Página: Perfil do usuário, com layout inspirado no MyAnimeList ----------
 export default function PerfilMAL() {
   // o body global tem seu próprio padding e fundo (tema claro/escuro do
   // resto do site); sem isto eles aparecem como uma faixa sob esta página

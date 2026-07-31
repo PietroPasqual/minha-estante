@@ -51,11 +51,15 @@ body.mal-body {
 }
 .mal-logo {
   margin: 0;
-  font-size: 1.5rem;
-  letter-spacing: 0.5px;
+  font-size: 1.1rem;
+  letter-spacing: 0.3px;
   text-transform: uppercase;
   color: var(--mal-ink);
   text-shadow: 2px 2px 0 var(--mal-red), 4px 4px 0 rgba(255, 90, 71, 0.28);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 .mal-topbar-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .mal-icon-btn {

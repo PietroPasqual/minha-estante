@@ -9,7 +9,7 @@ export default function ProfileHeroCard({ usuario }) {
 
   return (
     <section className="mal-card">
-      <span className="mal-handle">Membro MAL</span>
+      <span className="mal-handle">Leitor</span>
       <div className="mal-hero-top">
         <div className="mal-avatar" aria-hidden="true">
           {usuario.nome.slice(0, 1).toUpperCase()}
@@ -17,7 +17,7 @@ export default function ProfileHeroCard({ usuario }) {
         <div>
           <h2 className="mal-hero-nome display">{usuario.nome}</h2>
           <span className="mal-badge-membro">
-            <span>Membro MAL</span>
+            <span>Leitor</span>
             <span>desde {usuario.joined}</span>
           </span>
         </div>

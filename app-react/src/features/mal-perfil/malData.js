@@ -1,4 +1,4 @@
-// ---------- Dados de exemplo para o perfil MAL redesenhado ----------
+// ---------- Dados de exemplo para o perfil do usuário ----------
 // Estático de propósito: esta página é uma vitrine visual, não uma
 // integração real com a API do MyAnimeList.
 
