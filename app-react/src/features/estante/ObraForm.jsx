@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel } from "../../lib/helpers";
-import { IconeTipo } from "../../components/Icons";
+import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarSugestoes } from "../../services/capitulosService";
 import { enviarCapa } from "../../services/capaService";
 import Estrelas from "../../components/Estrelas";
@@ -192,7 +192,7 @@ export default function ObraForm() {
 
           <div className="capa-controles">
             <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
-              🔎 {buscando ? "Buscando…" : "Buscar capítulos e capa"}
+              <IconBusca /> {buscando ? "Buscando…" : "Buscar capítulos e capa"}
             </button>
           </div>
           {dica && <div className="fetch-hint">{dica}</div>}
@@ -244,7 +244,7 @@ export default function ObraForm() {
               <input id="f-cover" value={capa} onChange={(e) => setCapa(e.target.value)} placeholder="https://…" />
               <div className="capa-controles">
                 <button type="button" className="btn-fetch" onClick={() => capaRef.current?.click()} disabled={enviandoCapa}>
-                  {enviandoCapa ? "📤 enviando…" : "📤 Enviar imagem"}
+                  <IconEnviar /> {enviandoCapa ? "enviando…" : "Enviar imagem"}
                 </button>
                 {capa && (
                   <button type="button" className="btn-capa-limpar" onClick={() => setCapa("")}>✕ limpar</button>
