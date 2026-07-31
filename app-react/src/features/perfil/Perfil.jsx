@@ -1,18 +1,61 @@
-// ---------- Feature: Perfil (a migrar) ----------
-// Nome, @nick, troca de senha, estante pública.
-// No app atual: função abrirPerfil() e o modal #profile-overlay.
-//
-// Ponto de atenção na migração: o salvamento do perfil precisa
-// LER o perfil existente e MESCLAR antes de gravar (upsert), senão
-// apaga campos. Esse foi um bug real no app antigo — manter o cuidado:
-//
-//   const atual = await buscarPerfil(user.id);
-//   await sb.from("perfis").upsert({ ...atual, nick: novoNick });
+import { useState } from "react";
+import { useStore } from "../../store/useStore";
+import HeroCard from "./HeroCard";
+import StatsCard from "./StatsCard";
+import FavoritosCard from "./FavoritosCard";
+import AmigosCard from "./AmigosCard";
+import AtividadeCard from "./AtividadeCard";
+import ConfiguracoesTab from "./ConfiguracoesTab";
+import { agruparStats } from "./statsPerfil";
+import "./perfil.css";
 
+const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
+const TIPOS_MANGA = ["manga", "livro"];
+
+// ---------- Página: Perfil (seu cantinho) ----------
+// Uma seção própria, no mesmo nível de Estante e Social — não um modal.
+// Aba "Perfil": vitrine com dados reais. Aba "Configurações": conta.
 export default function Perfil() {
+  const { obras, amizades } = useStore();
+  const [aba, setAba] = useState("perfil");
+
+  const amigosCount = amizades.filter((a) => a.status === "aceita").length;
+  const animeStats = agruparStats(obras, TIPOS_ANIME);
+  const mangaStats = agruparStats(obras, TIPOS_MANGA);
+
   return (
-    <div className="perfil-placeholder">
-      <p>Perfil, @nick, senha, estante pública — a migrar.</p>
+    <div className="perfil-page">
+      <div className="perfil-tabs" role="tablist">
+        <button
+          className={`perfil-tab ${aba === "perfil" ? "ativa" : ""}`}
+          role="tab"
+          aria-selected={aba === "perfil"}
+          onClick={() => setAba("perfil")}
+        >
+          Perfil
+        </button>
+        <button
+          className={`perfil-tab ${aba === "config" ? "ativa" : ""}`}
+          role="tab"
+          aria-selected={aba === "config"}
+          onClick={() => setAba("config")}
+        >
+          Configurações
+        </button>
+      </div>
+
+      {aba === "config" ? (
+        <ConfiguracoesTab />
+      ) : (
+        <>
+          <HeroCard amigosCount={amigosCount} obrasCount={obras.length} />
+          <StatsCard titulo="Anime, séries & filmes" handle="vermelho" dados={animeStats} tipoRef={{ tipo: "anime" }} />
+          <StatsCard titulo="Mangá & livros" handle="verde" dados={mangaStats} tipoRef={{ tipo: "manga" }} />
+          <FavoritosCard obras={obras} />
+          <AmigosCard />
+          <AtividadeCard />
+        </>
+      )}
     </div>
   );
 }

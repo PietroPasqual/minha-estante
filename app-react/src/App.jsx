@@ -17,7 +17,6 @@ import ObraForm from "./features/estante/ObraForm";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Wrapped, do Guia, etc.
-const PerfilModal    = lazy(() => import("./features/perfil/PerfilModal"));
 const ChatModal      = lazy(() => import("./features/chat/ChatModal"));
 const StatsModal     = lazy(() => import("./features/stats/StatsModal"));
 const WrappedModal   = lazy(() => import("./features/stats/WrappedModal"));
@@ -28,7 +27,6 @@ const RecomendarModal = lazy(() => import("./features/social/RecomendarModal"));
 const HistoricoModal  = lazy(() => import("./features/estante/HistoricoModal"));
 const RankingModal    = lazy(() => import("./features/social/RankingModal"));
 const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
-const PerfilMAL       = lazy(() => import("./features/mal-perfil/PerfilMAL"));
 
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.
@@ -41,10 +39,7 @@ export default function App() {
 
   // ?share=... abre a estante pública de alguém, sem precisar de login
   const shareId = new URLSearchParams(location.search).get("share");
-  // ?mal=1 abre a vitrine do perfil MAL redesenhado, sem precisar de login
-  const malPreview = new URLSearchParams(location.search).has("mal");
   const formAberto = useStore((s) => s.formAberto);
-  const perfilAberto = useStore((s) => s.perfilAberto);
   const chatAberto = useStore((s) => s.chatAberto);
   const statsAberto = useStore((s) => s.statsAberto);
   const wrappedAberto = useStore((s) => s.wrappedAberto);
@@ -59,13 +54,6 @@ export default function App() {
     return (
       <Suspense fallback={<div className="loading mono">carregando…</div>}>
         <EstantePublica shareId={shareId} />
-      </Suspense>
-    );
-  }
-  if (malPreview) {
-    return (
-      <Suspense fallback={<div className="loading mono">carregando…</div>}>
-        <PerfilMAL />
       </Suspense>
     );
   }
@@ -90,7 +78,6 @@ export default function App() {
         <Suspense fallback={null}>
           {/* cada modal protegido: um erro fecha só ele */}
           {formAberto && <ObraForm key={formAberto.id || "nova"} />}
-          {perfilAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharPerfil()}><PerfilModal /></ErrorBoundary>}
           {chatAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharChat()}><ChatModal key={chatAberto.tipo + chatAberto.id} /></ErrorBoundary>}
           {statsAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}><StatsModal /></ErrorBoundary>}
           {wrappedAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharWrapped()}><WrappedModal /></ErrorBoundary>}

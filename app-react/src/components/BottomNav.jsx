@@ -28,12 +28,12 @@ export default function BottomNav() {
         {naoLidas.length > 0 && <span className="bnav-dot" aria-label="Mensagens não lidas" />}
       </button>
 
-      <button className="bnav-item" data-nav="perfil" onClick={abrirPerfil}>
+      <button className={`bnav-item ${secao === "perfil" ? "ativo" : ""}`} data-nav="perfil" onClick={abrirPerfil}>
         <span className="bnav-ico"><IconPerfil /></span>
         <span className="bnav-txt">Perfil</span>
       </button>
 
-      <button className="fab" onClick={() => abrirForm(null)} aria-label="Nova obra">+</button>
+      {secao === "lib" && <button className="fab" onClick={() => abrirForm(null)} aria-label="Nova obra">+</button>}
     </nav>
   );
 }

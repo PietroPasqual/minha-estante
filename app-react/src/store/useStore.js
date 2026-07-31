@@ -78,8 +78,7 @@ export const useStore = create((set, get) => ({
   ordem: localStorage.getItem("estante:sort") || "recent",
   viewMode: localStorage.getItem("estante:view") || "lista",
   formAberto: null,      // null | obra (editar) | {} (nova)
-  perfilAberto: false,   // modal do perfil
-  secao: "lib",          // "lib" (estante) ou "social"
+  secao: "lib",          // "lib" (estante), "social" ou "perfil"
   abaSocial: "amigos",   // amigos | grupos | trilha
   amigoAberto: null,     // { id, nome } — estante de amigo aberta
   chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
@@ -125,8 +124,8 @@ export const useStore = create((set, get) => ({
   setOrdem: (ordem) => { localStorage.setItem("estante:sort", ordem); set({ ordem }); },
   abrirForm: (obra) => set({ formAberto: obra || {} }),
   fecharForm: () => set({ formAberto: null }),
-  abrirPerfil: () => set({ perfilAberto: true }),
-  fecharPerfil: () => set({ perfilAberto: false }),
+  abrirPerfil: () => set({ secao: "perfil" }),
+  fecharPerfil: () => set({ secao: "lib" }),
   setSecao: (secao) => set({ secao, amigoAberto: null, confirmarId: null }),
   setAbaSocial: (abaSocial) => set({ abaSocial, amigoAberto: null }),
   irParaSocial: (abaSocial) => set({ secao: "social", abaSocial, amigoAberto: null }),

@@ -33,10 +33,13 @@ export async function alternarEstantePublica(userId) {
   return salvarPerfil(userId, { share_enabled: !atual.share_enabled });
 }
 
-// Nome exibido e/ou nova senha (dados da conta, não do perfil).
-export async function atualizarConta({ displayName, novaSenha }) {
+// Nome exibido, e-mail e/ou nova senha (dados da conta, não do perfil).
+// Trocar o e-mail dispara uma confirmação por link para o endereço novo;
+// a conta só passa a usá-lo depois que a pessoa clicar no link.
+export async function atualizarConta({ displayName, novoEmail, novaSenha }) {
   const payload = {};
   if (displayName) payload.data = { display_name: displayName };
+  if (novoEmail) payload.email = novoEmail;
   if (novaSenha) payload.password = novaSenha;
   const { data, error } = await sb.auth.updateUser(payload);
   if (error) throw error;
