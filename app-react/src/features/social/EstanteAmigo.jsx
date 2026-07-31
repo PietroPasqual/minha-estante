@@ -29,12 +29,14 @@ export default function EstanteAmigo() {
 
   const curtir = async (obraId) => {
     const atual = curtidas[obraId] || { n: 0, eu: false };
-    // atualiza na hora e desfaz se o banco recusar
-    setCurtidas({ ...curtidas, [obraId]: { n: atual.n + (atual.eu ? -1 : 1), eu: !atual.eu } });
+    // Sempre pela forma de função: o `curtidas` do fechamento é o de
+    // quando o botão foi tocado. Espalhá-lo de novo no desfazer apagava
+    // as curtidas dadas em outros cards enquanto esta ia e voltava.
+    setCurtidas((c) => ({ ...c, [obraId]: { n: atual.n + (atual.eu ? -1 : 1), eu: !atual.eu } }));
     try {
       await social.alternarCurtida(obraId, atual.eu, user.id);
     } catch (e) {
-      setCurtidas({ ...curtidas, [obraId]: atual });
+      setCurtidas((c) => ({ ...c, [obraId]: atual }));
       mostrarToast("Não foi possível curtir.");
     }
   };

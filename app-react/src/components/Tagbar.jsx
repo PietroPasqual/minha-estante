@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../store/useStore";
 import { contarFiltros } from "../lib/filtros";
+import { IconEtiqueta } from "./Icons";
 
 // ---------- Barra de tags e filtros combinados ----------
 // Dá pra marcar várias tags ao mesmo tempo e escolher se a obra precisa
@@ -27,7 +28,7 @@ export default function Tagbar() {
     <div className="tagbar" id="tagbar">
       {todas.length > 0 && (
         <button type="button" className="tagchip tagchip-toggle" onClick={alternarPainel}>
-          {aberta ? "▴ Ocultar filtros" : `🏷️ Filtros (${todas.length} tags)`}
+          {aberta ? "▴ Ocultar filtros" : <><IconEtiqueta /> Filtros ({todas.length} tags)</>}
         </button>
       )}
 

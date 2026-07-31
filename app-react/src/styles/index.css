@@ -1284,6 +1284,8 @@
     color: var(--tip-ink);
     margin-top: 12px;
   }
+  .tipbar > span { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .tipbar svg { width: 14px; height: 14px; flex: 0 0 auto; color: var(--gold); }
   .tipbar button {
     background: none;
     border: none;
@@ -2729,6 +2731,7 @@
   }
   .btn-sair-perfil svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; }
   .logout-btn svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+  .tagchip svg { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
   @media (max-width: 559px) {
     .bottom-nav {
       display: flex;

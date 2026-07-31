@@ -1,12 +1,20 @@
 import { useStore } from "../store/useStore";
 import * as authService from "../services/authService";
-import { IconSair } from "./Icons";
+import { IconSair, IconGuia, IconEngrenagem } from "./Icons";
 
 // ---------- Cabeçalho ----------
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
 // app atual) para estilizar o nome — sem eles o texto fica sem cor.
 export default function Masthead() {
-  const { user, perfil, abrirPerfil, abrirGuia, sairComSeguranca, streak } = useStore();
+  // seletores por campo: o cabeçalho está em toda tela, e assinar a loja
+  // inteira o redesenhava a cada toast e a cada capítulo marcado
+  const user = useStore((s) => s.user);
+  const perfil = useStore((s) => s.perfil);
+  const abrirPerfil = useStore((s) => s.abrirPerfil);
+  const abrirGuia = useStore((s) => s.abrirGuia);
+  const sairComSeguranca = useStore((s) => s.sairComSeguranca);
+  const streak = useStore((s) => s.streak);
+
   const nome = perfil?.display_name || user?.user_metadata?.display_name || "Leitor";
 
   return (
@@ -29,8 +37,8 @@ export default function Masthead() {
           )}
           <span className="spacer" />
           <span className="user-actions">
-            <button className="logout-btn" onClick={abrirGuia}>❔ Guia</button>
-            <button className="logout-btn desktop-only" onClick={abrirPerfil}>⚙ Perfil</button>
+            <button className="logout-btn" onClick={abrirGuia}><IconGuia /> Guia</button>
+            <button className="logout-btn desktop-only" onClick={abrirPerfil}><IconEngrenagem /> Perfil</button>
             <button className="logout-btn desktop-only" onClick={async () => { if (await sairComSeguranca()) authService.logout(); }}>
               <IconSair /> Sair
             </button>
