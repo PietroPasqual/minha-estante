@@ -2580,6 +2580,10 @@
        uma coluna normal (não a fileira horizontal do resto do social) e
        some quando há conversa aberta; o "←" do topo dela traz de volta. */
     .conversas .social-side {
+      /* a largura fixa é do PC, onde a lista é uma coluna ao lado da
+         conversa; aqui ela é a tela toda e presa em 225px sobrava um
+         vão à direita de cada nome */
+      width: 100%;
       display: block;
       overflow-x: visible;
       overflow-y: auto;
