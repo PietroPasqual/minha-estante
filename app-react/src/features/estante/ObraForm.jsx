@@ -87,13 +87,25 @@ export default function ObraForm() {
     setDica("Procurando…");
     try {
       const r = await buscarCapitulos(nome.trim());
-      if (!r) { setDica("Não encontrei essa obra nas bases."); return; }
+      if (!r) {
+        setDica("Não encontrei essa obra com certeza nas bases — preencha o capítulo final à mão.");
+        return;
+      }
+
+      if (r.incerto) {
+        if (r.capa && !capa.trim()) setCapa(r.capa);
+        setDica(`"${r.titulo}": as fontes discordam (${r.opcoes.join(" ou ")} caps) — confira e preencha à mão.`);
+        mostrarToast(`"${r.titulo}" encontrado, mas a contagem de capítulos ficou incerta.`);
+        return;
+      }
 
       let extra = "";
       if (r.total > 0) { setUltimo(String(Math.min(99999, r.total))); setMais(true); }
       if (r.capa && !capa.trim()) { setCapa(r.capa); extra = " + capa"; }
 
-      setDica(`"${r.titulo}": ${r.aprox ? "~" : ""}${r.total || "?"} caps${extra} · ${r.estadoTxt}`);
+      setDica(r.total > 0
+        ? `"${r.titulo}": ${r.aprox ? "~" : ""}${r.total} caps${extra} · ${r.estadoTxt}`
+        : `"${r.titulo}" encontrado, mas sem contagem de capítulos — preencha à mão.${extra}`);
       mostrarToast(`Dados de "${r.titulo}" preenchidos.`);
     } catch (e) {
       setDica("As bases não responderam agora. Tente de novo.");

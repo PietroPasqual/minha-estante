@@ -1,4 +1,5 @@
 import { sb } from "../lib/supabase";
+import { normalizar } from "../lib/helpers";
 
 // ---------- Camada de serviço: busca de capítulos ----------
 // Descobre quantos capítulos a obra já tem, a situação da publicação
@@ -118,16 +119,51 @@ export async function buscarViaAniList(nome) {
   };
 }
 
-// Tenta os provedores em ordem e devolve o primeiro resultado útil.
+// A busca por relevância às vezes acha uma obra parecida (spin-off,
+// versão colorida, algo com uma palavra em comum), não a certa. Só
+// confia na contagem se o título achado for realmente o que foi
+// buscado — senão é melhor devolver nada do que preencher errado.
+function tituloConfiavel(buscado, encontrado) {
+  const a = normalizar(buscado);
+  const b = normalizar(encontrado);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const [menor, maior] = a.length <= b.length ? [a, b] : [b, a];
+  return maior.startsWith(menor) && menor.length / maior.length >= 0.6;
+}
+
+// Consulta MangaDex e AniList ao mesmo tempo (em vez de só cair para o
+// segundo quando o primeiro falha) e cruza os dois resultados:
+//  - nenhum título bate com o que foi buscado -> devolve null (fica em
+//    branco no formulário, para preencher à mão);
+//  - só um título bate -> usa esse;
+//  - os dois batem e concordam na contagem -> usa com confiança alta;
+//  - os dois batem mas DISCORDAM na contagem -> devolve "incerto" com
+//    as duas opções, sem preencher nada sozinho.
 export async function buscarCapitulos(nome) {
-  for (const buscar of [buscarViaMangaDex, buscarViaAniList]) {
-    try {
-      const r = await buscar(nome);
-      if (r && r.total > 0) return r;
-      if (r) return r;      // achou a obra, mas sem contagem
-    } catch (e) { /* tenta o próximo */ }
+  const [mdR, alR] = await Promise.allSettled([buscarViaMangaDex(nome), buscarViaAniList(nome)]);
+  const md = mdR.status === "fulfilled" ? mdR.value : null;
+  const al = alR.status === "fulfilled" ? alR.value : null;
+
+  const mdOk = !!(md && tituloConfiavel(nome, md.titulo));
+  const alOk = !!(al && tituloConfiavel(nome, al.titulo));
+
+  if (!mdOk && !alOk) return null;
+  if (mdOk && !alOk) return md;
+  if (alOk && !mdOk) return al;
+
+  if (md.total > 0 && al.total > 0 && md.total !== al.total) {
+    return {
+      titulo: md.titulo,
+      total: 0,
+      incerto: true,
+      opcoes: [md.total, al.total],
+      pub: md.pub,
+      estadoTxt: md.estadoTxt,
+      capa: md.capa || al.capa,
+    };
   }
-  return null;
+  return md.total >= al.total ? md : al;
 }
 
 // Confere várias obras em sequência (com pausa entre elas, para não
