@@ -116,6 +116,7 @@
   overflow: hidden;
 }
 .perfil-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.perfil-avatar-editar svg { width: 11px; height: 11px; }
 .perfil-avatar-editar {
   position: absolute;
   right: -6px; bottom: -6px;

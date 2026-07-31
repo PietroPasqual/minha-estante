@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
-import { IconChatBalao } from "../../components/Icons";
+import { IconChatBalao, IconPerfil, IconTrofeu } from "../../components/Icons";
 
 // ---------- Amigos reais: foto, nome e um atalho pro perfil ----------
 // "Ver estante" já vive na aba Social — aqui só o essencial.
@@ -22,7 +22,7 @@ export default function AmigosCard() {
       <div className="perfil-card-head">
         <h3 className="perfil-section-title display">Amigos {aceitos.length > 0 && `(${aceitos.length})`}</h3>
         {aceitos.length > 0 && (
-          <button className="perfil-pill" onClick={abrirRanking}>🏆 Ver ranking</button>
+          <button className="perfil-pill" onClick={abrirRanking}><IconTrofeu /> Ver ranking</button>
         )}
       </div>
 
@@ -44,7 +44,7 @@ export default function AmigosCard() {
                 </div>
                 <div className="perfil-friend-actions">
                   <button className="perfil-pill social" onClick={() => abrirPerfilAmigo(uid, nome)}>
-                    Ver perfil
+                    <IconPerfil /> Ver perfil
                   </button>
                   <button
                     className={`perfil-pill ${naoLidas.includes(uid) ? "pulsa" : ""}`}

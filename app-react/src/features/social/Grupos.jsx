@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
+import { IconChatBalao } from "../../components/Icons";
 
 // ---------- Aba Grupos ----------
 export default function Grupos() {
@@ -114,7 +115,7 @@ export default function Grupos() {
                 </span>
               </div>
               <div className="grupo-acoes">
-                <button className="con-btn" onClick={() => abrirChat("grupo", g.id, g.nome)}>💬 Chat do grupo</button>
+                <button className="con-btn" onClick={() => abrirChat("grupo", g.id, g.nome)}><IconChatBalao /> Chat do grupo</button>
                 <button className="con-btn" onClick={() => sair(g)}>
                   {g.dono === user.id ? "Excluir" : "Sair"}
                 </button>

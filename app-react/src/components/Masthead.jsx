@@ -1,5 +1,6 @@
 import { useStore } from "../store/useStore";
 import * as authService from "../services/authService";
+import { IconSair } from "./Icons";
 
 // ---------- Cabeçalho ----------
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
@@ -30,7 +31,9 @@ export default function Masthead() {
           <span className="user-actions">
             <button className="logout-btn" onClick={abrirGuia}>❔ Guia</button>
             <button className="logout-btn desktop-only" onClick={abrirPerfil}>⚙ Perfil</button>
-            <button className="logout-btn desktop-only" onClick={async () => { if (await sairComSeguranca()) authService.logout(); }}>Sair</button>
+            <button className="logout-btn desktop-only" onClick={async () => { if (await sairComSeguranca()) authService.logout(); }}>
+              <IconSair /> Sair
+            </button>
           </span>
         </div>
       </div>

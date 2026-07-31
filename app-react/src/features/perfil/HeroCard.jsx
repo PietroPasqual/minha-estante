@@ -3,6 +3,7 @@ import { useStore } from "../../store/useStore";
 import * as perfilService from "../../services/perfilService";
 import * as avatarService from "../../services/avatarService";
 import AvatarCropModal from "./AvatarCropModal";
+import { IconLapis } from "../../components/Icons";
 
 const fmtData = (iso) => iso
   ? new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso))
@@ -68,7 +69,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
           {perfil?.avatar_url
             ? <img src={perfil.avatar_url} alt="" />
             : <span aria-hidden="true">{nome.slice(0, 1).toUpperCase()}</span>}
-          <span className="perfil-avatar-editar">{enviando ? "…" : "✎"}</span>
+          <span className="perfil-avatar-editar">{enviando ? "…" : <IconLapis />}</span>
         </button>
         <input ref={arquivoRef} type="file" accept="image/*" style={{ display: "none" }} onChange={escolherArquivo} />
 

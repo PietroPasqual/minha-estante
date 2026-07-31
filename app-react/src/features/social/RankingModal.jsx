@@ -4,6 +4,7 @@ import Modal from "../../components/Modal";
 import { estantesDe, outroLado } from "../../services/socialService";
 import { montarRanking } from "../../lib/ranking";
 import { fmtChap } from "../../lib/helpers";
+import { IconTrofeu } from "../../components/Icons";
 
 const MEDALHA = ["🥇", "🥈", "🥉"];
 
@@ -30,7 +31,7 @@ export default function RankingModal() {
 
   return (
     <Modal onClose={fecharRanking} rotulo="Ranking entre amigos">
-      <h2 className="display">🏆 Ranking</h2>
+      <h2 className="display"><IconTrofeu /> Ranking</h2>
       <p className="sub">Comparação por capítulos acumulados nas estantes.</p>
 
       {!linhas ? (

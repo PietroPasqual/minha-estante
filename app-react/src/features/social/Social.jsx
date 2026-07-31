@@ -3,6 +3,7 @@ import Amigos from "./Amigos";
 import Grupos from "./Grupos";
 import Trilha from "./Trilha";
 import AmigosBar from "../../components/AmigosBar";
+import { IconTrofeu } from "../../components/Icons";
 
 // ---------- Área Social ----------
 // As abas ficam em TabsSocial (sempre visíveis); aqui só o conteúdo.
@@ -15,7 +16,7 @@ export default function Social() {
       {/* na aba Amigos a lista abaixo já mostra todo mundo, com mais
           detalhe — a barra aqui só ajudaria em Grupos/Trilha */}
       {abaSocial !== "amigos" && <AmigosBar />}
-      <button className="add-btn" onClick={abrirRanking}>🏆 Ver ranking</button>
+      <button className="add-btn" onClick={abrirRanking}><IconTrofeu /> Ver ranking</button>
       {abaSocial === "grupos" ? <Grupos /> : abaSocial === "trilha" ? <Trilha /> : <Amigos />}
     </>
   );

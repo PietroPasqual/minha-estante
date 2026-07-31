@@ -5,6 +5,7 @@ import { sortearComPeso, motivoDe } from "../../lib/roleta";
 import { prefereMenosMovimento } from "../../lib/media";
 import Modal from "../../components/Modal";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { IconDado } from "../../components/Icons";
 
 // sorteio com peso: favoritas, nota alta e obras atrasadas aparecem mais
 const sortear = (lista) => sortearComPeso(lista);
@@ -38,7 +39,7 @@ export default function RoletaModal() {
 
   return (
     <Modal onClose={fecharRoleta} className="roll-modal" rotulo="Sorteio de leitura">
-        <h2 className="display">🎲 O destino escolheu:</h2>
+        <h2 className="display"><IconDado /> O destino escolheu:</h2>
 
         {!fila.length ? (
           <p className="con-vazio">
