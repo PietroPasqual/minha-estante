@@ -7,7 +7,15 @@ import { lerCache, gravarCache } from "../lib/cache";
 // ---------- Sessão do usuário ----------
 // Verifica se já há alguém logado e fica ouvindo login/logout.
 export function useAuth() {
-  const { user, setUser, setPerfil, carregarObras, carregarSocial, abrirRecovery } = useStore();
+  // seletores: só `user` varia; o resto são ações de referência fixa.
+  // Como este hook vive no App, assinar o estado inteiro fazia cada
+  // mudança do store redesenhar a aplicação toda.
+  const user = useStore((s) => s.user);
+  const setUser = useStore((s) => s.setUser);
+  const setPerfil = useStore((s) => s.setPerfil);
+  const carregarObras = useStore((s) => s.carregarObras);
+  const carregarSocial = useStore((s) => s.carregarSocial);
+  const abrirRecovery = useStore((s) => s.abrirRecovery);
   const [carregandoSessao, setCarregandoSessao] = useState(true);
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+import { Profiler } from "react";
 import { render, cleanup, act, waitFor } from "@testing-library/react";
 
 vi.mock("../../services/estanteService", () => ({
@@ -142,5 +143,53 @@ describe("obras ativas mantêm referência estável", () => {
     act(() => { useStore.setState({ toast: { msg: "oi" } }); });
 
     expect(container.querySelector('article.card[data-id="1"]')).toBe(antes);
+  });
+});
+
+// O teste acima olha os nós do DOM, mas o React reaproveita nós mesmo
+// quando redesenha — ele passava mesmo com a estante inteira sendo
+// redesenhada à toa. Este conta os redesenhos de verdade: assinar o
+// store sem seletor (`const { ... } = useStore()`) fazia cada toast e
+// cada passo do "conferir novidades" redesenhar a lista completa.
+describe("estado alheio não redesenha a estante", () => {
+  beforeEach(() => {
+    useStore.setState({
+      obras: Array.from({ length: 20 }, (_, i) => obra(String(i))),
+      user: { id: "u1" }, aba: "todos", secao: "lib", busca: "",
+      filtroTipo: "", ordem: "recent", tagsAtivas: [], notaMin: 0, modoTag: "e",
+      viewMode: "lista", carregando: false, confirmarId: null, novidades: {},
+      pastaAberta: null, toast: null, selecionadas: [], mostrarArquivadas: false,
+      conferindo: null,
+    });
+  });
+  afterEach(cleanup);
+
+  it("toast e progresso da conferência não custam redesenho da lista", () => {
+    let renders = 0;
+    render(
+      <Profiler id="estante" onRender={() => { renders++; }}>
+        <Estante />
+      </Profiler>
+    );
+    const naMontagem = renders;
+
+    act(() => { useStore.setState({ toast: { msg: "oi", desfazer: null } }); });
+    act(() => { useStore.setState({ toast: null }); });
+    act(() => { useStore.setState({ conferindo: { feitas: 1, total: 5, nome: "x" } }); });
+    act(() => { useStore.setState({ conferindo: { feitas: 2, total: 5, nome: "y" } }); });
+
+    expect(renders).toBe(naMontagem);
+  });
+
+  it("mudar uma obra ainda redesenha a lista (o seletor não quebrou nada)", () => {
+    let renders = 0;
+    render(
+      <Profiler id="estante" onRender={() => { renders++; }}>
+        <Estante />
+      </Profiler>
+    );
+    const naMontagem = renders;
+    act(() => { useStore.getState().mudarCap("1", +1); });
+    expect(renders).toBeGreaterThan(naMontagem);
   });
 });

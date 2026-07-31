@@ -52,9 +52,23 @@ function Badges({ obra }) {
 // dependia de delegação de evento. Aqui cada botão carrega sua própria
 // ação, e o React redesenha só o pedaço que mudou.
 function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
-  const { mudarCap, toggleFavorito, mudarStatus, abrirForm, pedirExclusao, definirCap, recomendar,
-          abrirHistorico, alternarArquivo, selecionadas, alternarSelecao } = useStore();
-  const modoSelecao = selecionadas.length > 0;
+  // Seletores um a um de propósito: `useStore()` sem seletor assina o
+  // estado inteiro, então QUALQUER mudança (um toast, o progresso da
+  // conferência) redesenhava todos os cards da estante — o memo() lá
+  // embaixo não ajuda nesse caso, porque a assinatura é do componente.
+  // As ações são referências fixas; só o modo de seleção varia, e como
+  // booleano ele só muda quando a seleção começa ou termina.
+  const mudarCap = useStore((s) => s.mudarCap);
+  const toggleFavorito = useStore((s) => s.toggleFavorito);
+  const mudarStatus = useStore((s) => s.mudarStatus);
+  const abrirForm = useStore((s) => s.abrirForm);
+  const pedirExclusao = useStore((s) => s.pedirExclusao);
+  const definirCap = useStore((s) => s.definirCap);
+  const recomendar = useStore((s) => s.recomendar);
+  const abrirHistorico = useStore((s) => s.abrirHistorico);
+  const alternarArquivo = useStore((s) => s.alternarArquivo);
+  const alternarSelecao = useStore((s) => s.alternarSelecao);
+  const modoSelecao = useStore((s) => s.selecionadas.length > 0);
 
   // Pressionar e segurar começa a seleção múltipla (padrão de app de
   // celular). Dois cuidados aprendidos na prática:

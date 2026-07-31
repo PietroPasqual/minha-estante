@@ -5,7 +5,12 @@ import { useStore } from "../store/useStore";
 // ---------- Sincronização entre dispositivos ----------
 // Se você marca um capítulo no celular, o PC atualiza sozinho.
 export function useRealtimeObras() {
-  const { user, obras, setObras } = useStore();
+  // Seletores em vez de `useStore()`: estes hooks moram no App, então
+  // assinar o estado inteiro fazia QUALQUER mudança (um toast, marcar um
+  // capítulo) redesenhar a árvore toda. `obras` nem era usado aqui — o
+  // efeito lê a lista atual com getState() na hora do evento.
+  const user = useStore((s) => s.user);
+  const setObras = useStore((s) => s.setObras);
 
   useEffect(() => {
     if (!user) return;

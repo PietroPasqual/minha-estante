@@ -7,7 +7,11 @@ import { useStore } from "../store/useStore";
 // escondida ou fechada — senão clicar no + e sair na mesma hora
 // perderia o capítulo.
 export function useSync() {
-  const { sincronizar, mostrarToast, gravarCapsPendentes } = useStore();
+  // seletores: as três são ações (referência fixa), então este hook —
+  // que vive no App — deixa de redesenhar a árvore a cada mudança
+  const sincronizar = useStore((s) => s.sincronizar);
+  const mostrarToast = useStore((s) => s.mostrarToast);
+  const gravarCapsPendentes = useStore((s) => s.gravarCapsPendentes);
 
   useEffect(() => {
     sincronizar();                       // pendências de sessões anteriores

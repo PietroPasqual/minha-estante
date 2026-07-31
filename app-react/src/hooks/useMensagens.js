@@ -6,7 +6,12 @@ import { useStore } from "../store/useStore";
 // Assina as mensagens destinadas a você o tempo todo (não só com o chat
 // aberto), para mostrar o aviso e o pontinho de não lida.
 export function useMensagens() {
-  const { user, mostrarToast, marcarNaoLida, nomes } = useStore();
+  // seletores: `nomes` nem era usado aqui (o efeito lê a versão atual com
+  // getState() na hora do evento) e este hook mora no App, onde assinar o
+  // estado inteiro redesenha a árvore a cada mudança
+  const user = useStore((s) => s.user);
+  const mostrarToast = useStore((s) => s.mostrarToast);
+  const marcarNaoLida = useStore((s) => s.marcarNaoLida);
 
   useEffect(() => {
     if (!user) return;
