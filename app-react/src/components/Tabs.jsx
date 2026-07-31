@@ -1,15 +1,25 @@
+import { useMemo } from "react";
 import { useCampos } from "../store/useCampos";
 import { ABAS } from "../lib/helpers";
+import { estaArquivada } from "../lib/arquivo";
 
 // ---------- Abas da estante ----------
 export default function Tabs() {
-  const { aba, setAba, obras, secao, setSecao } =
-    useCampos("aba", "setAba", "obras", "secao", "setSecao");
+  const { aba, setAba, obras, secao, setSecao, mostrarArquivadas } =
+    useCampos("aba", "setAba", "obras", "secao", "setSecao", "mostrarArquivadas");
+
+  // Contava a lista crua, com as arquivadas dentro: "TODOS 7" em cima de
+  // uma lista de 6, e "LENDO 3" mostrando 2. Aqui conta o mesmo conjunto
+  // que a lista desenha — inclusive quando se está vendo o arquivo.
+  const contaveis = useMemo(
+    () => obras.filter((o) => (mostrarArquivadas ? estaArquivada(o) : !estaArquivada(o))),
+    [obras, mostrarArquivadas]
+  );
 
   const contar = (id) => {
-    if (id === "todos") return obras.length;
-    if (id === "favoritos") return obras.filter((o) => o.favorite).length;
-    return obras.filter((o) => o.status === id).length;
+    if (id === "todos") return contaveis.length;
+    if (id === "favoritos") return contaveis.filter((o) => o.favorite).length;
+    return contaveis.filter((o) => o.status === id).length;
   };
 
   return (

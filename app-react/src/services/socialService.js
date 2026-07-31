@@ -87,10 +87,16 @@ export async function sairDoGrupo(grupoId, meuId, souDono) {
 
 // ---------- estante do amigo (somente leitura) ----------
 
+// As colunas que as telas de amigo realmente mostram. Era select("*"),
+// que trazia junto o campo `notes` — a anotação PRIVADA de cada obra. A
+// tela não desenha isso, mas o dado chegava ao navegador do amigo, a um
+// F12 de distância. O que a interface não mostra também não deve descer.
+const COLUNAS_VISIVEIS = "id,user_id,name,chapter,last_chapter,status,tipo,cover_url,favorite,rating,tags,updated_at";
+
 export async function obrasDoAmigo(uid) {
   const { data, error } = await sb
     .from("obras")
-    .select("*")
+    .select(COLUNAS_VISIVEIS)
     .eq("user_id", uid)
     .order("updated_at", { ascending: false });
   if (error) throw error;

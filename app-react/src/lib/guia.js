@@ -15,7 +15,7 @@ export const GUIA = [
   {
     "emo": "🫂",
     "nome": "Grupos",
-    "desc": "Crie grupos, convide amigos e converse com todos de uma vez"
+    "desc": "Crie na aba Amigos, convide gente e converse com todos de uma vez"
   },
   {
     "emo": "🎬",
@@ -30,7 +30,7 @@ export const GUIA = [
   {
     "emo": "🛤",
     "nome": "Trilha",
-    "desc": "Aba que mostra em que capítulo cada conexão está na mesma obra"
+    "desc": "Aba que mostra em que capítulo cada amigo está na mesma obra"
   },
   {
     "emo": "📁",
@@ -109,13 +109,13 @@ export const GUIA = [
   },
   {
     "emo": "☰",
-    "nome": "3 visualizações",
-    "desc": "Lista, grade ou compacta — alterne no botão da barra"
+    "nome": "4 visualizações",
+    "desc": "Lista, grade, compacta ou quadro — alterne no botão da barra"
   },
   {
     "emo": "👥",
-    "nome": "Conexões",
-    "desc": "Convide amigos: veja estantes, curta ❤ e converse no chat"
+    "nome": "Amigos",
+    "desc": "Convide pelo @nick: veja estantes, curta ❤ e converse na mesma aba"
   },
   {
     "emo": "▦",
@@ -125,7 +125,7 @@ export const GUIA = [
   {
     "emo": "↕️",
     "nome": "Ordenações",
-    "desc": "Recentes, A–Z, Capítulo, Nota e Atrasados"
+    "desc": "Recentes, Atrasados ou A–Z, no seletor da barra"
   }
 ];
 
@@ -134,15 +134,15 @@ export const DICAS = [
   "Preencha o Cap. final e ganhe barra de progresso + aviso de quantos faltam.",
   "Dê o mesmo nome de Pasta a duas obras e elas viram uma pilha 📁.",
   "No formulário, o 🔎 busca quantos capítulos a obra já lançou.",
-  "Na aba 🛤 Trilha você vê em que capítulo cada amigo está nas obras em comum.",
+  "Na aba Trilha você vê em que capítulo cada amigo está nas obras em comum.",
   "Na estante de um amigo, toque em ➕ pra importar a obra como compartilhada.",
-  "Prefere ver capas? O botão ▦ Grade vira sua estante numa prateleira.",
-  "Indeciso? O 🎲 Sortear escolhe sua próxima leitura da fila.",
+  "Prefere ver capas? O botão de visualização vira sua estante numa prateleira.",
+  "Indeciso? Em ⋯ Mais › Sortear o app escolhe sua próxima leitura da fila.",
   "Toque numa tag pra filtrar a estante por ela.",
   "Anotações ficam recolhidas no card — toque nelas pra expandir.",
-  "No ⚙ Perfil você gera um link público da estante pra compartilhar.",
-  "Abra o 📊 Stats pra ver o gráfico semanal e suas conquistas 🏆.",
+  "Em Perfil › Configurações você gera um link público da estante.",
+  "Em ⋯ Mais › Estatísticas ficam o gráfico semanal e suas conquistas.",
   "Ordene por \"Atrasados\" pra ver o que mais acumulou capítulo.",
   "Enter em qualquer campo do formulário já salva a obra.",
-  "Em 👥 Conexões você convida amigos, curte obras deles e conversa no chat."
+  "Na aba Amigos você convida pelo @nick, vê a estante de cada um e conversa."
 ];
