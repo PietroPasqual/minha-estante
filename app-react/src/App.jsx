@@ -28,6 +28,7 @@ const RecomendarModal = lazy(() => import("./features/social/RecomendarModal"));
 const HistoricoModal  = lazy(() => import("./features/estante/HistoricoModal"));
 const RankingModal    = lazy(() => import("./features/social/RankingModal"));
 const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
+const PerfilMAL       = lazy(() => import("./features/mal-perfil/PerfilMAL"));
 
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.
@@ -40,6 +41,8 @@ export default function App() {
 
   // ?share=... abre a estante pública de alguém, sem precisar de login
   const shareId = new URLSearchParams(location.search).get("share");
+  // ?mal=1 abre a vitrine do perfil MAL redesenhado, sem precisar de login
+  const malPreview = new URLSearchParams(location.search).has("mal");
   const formAberto = useStore((s) => s.formAberto);
   const perfilAberto = useStore((s) => s.perfilAberto);
   const chatAberto = useStore((s) => s.chatAberto);
@@ -56,6 +59,13 @@ export default function App() {
     return (
       <Suspense fallback={<div className="loading mono">carregando…</div>}>
         <EstantePublica shareId={shareId} />
+      </Suspense>
+    );
+  }
+  if (malPreview) {
+    return (
+      <Suspense fallback={<div className="loading mono">carregando…</div>}>
+        <PerfilMAL />
       </Suspense>
     );
   }

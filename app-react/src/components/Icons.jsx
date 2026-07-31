@@ -184,3 +184,17 @@ export const IconCaixa = (p) => (
     <path d="M2 4h20v4H2z" /><path d="M10 12h4" />
   </svg>
 );
+
+export const IconBusca = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+);
+
+export const IconSino = (p) => (
+  <svg {...base} {...p}>
+    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+  </svg>
+);
