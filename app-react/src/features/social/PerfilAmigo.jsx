@@ -13,8 +13,12 @@ const TIPOS_MANGA = ["manga", "livro"];
 // Mesmos cartões de estatística/favoritos do seu próprio Perfil, mas
 // sem nada editável e sem a sequência (leituras são privadas).
 export default function PerfilAmigo() {
-  const { amigoPerfilAberto, fecharPerfilAmigo, nomes, mostrarToast, abrirEstanteAmigo } = useStore();
+  const { amigoPerfilAberto, fecharPerfilAmigo, nomes, mostrarToast, abrirEstanteAmigo, amizades, carregarSocial } = useStore();
   const [obras, setObras] = useState(null);
+  // desfazer amizade em dois toques: o botão vira "Confirmar?" antes de
+  // valer. Era uma linha a mais em cada amigo da lista antiga — aqui está
+  // ao lado de quem é a pessoa, e não a um toque de distância por engano.
+  const [confirmando, setConfirmando] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -28,6 +32,23 @@ export default function PerfilAmigo() {
   const info = nomes[amigoPerfilAberto.id] || {};
   const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
   const favoritas = (obras || []).filter((o) => o.favorite && !estaArquivada(o));
+
+  const amizade = amizades.find(
+    (a) => a.status === "aceita" && (a.de === amigoPerfilAberto.id || a.para === amigoPerfilAberto.id)
+  );
+
+  const desfazer = async () => {
+    if (!confirmando) { setConfirmando(true); return; }
+    try {
+      await social.removerAmizade(amizade.id);
+      mostrarToast("Amizade desfeita.");
+      carregarSocial(true);
+      fecharPerfilAmigo();
+    } catch (e) {
+      mostrarToast("Não foi possível concluir.");
+      setConfirmando(false);
+    }
+  };
 
   return (
     <div className="perfil-page">
@@ -51,6 +72,15 @@ export default function PerfilAmigo() {
           </div>
         </div>
         {info.bio && <p className="perfil-bio">{info.bio}</p>}
+        {amizade && (
+          <button
+            className={`perfil-desfazer ${confirmando ? "confirmando" : ""}`}
+            onClick={desfazer}
+            onBlur={() => setConfirmando(false)}
+          >
+            {confirmando ? "Confirmar? Desfazer amizade" : "Desfazer amizade"}
+          </button>
+        )}
       </section>
 
       {!obras ? (

@@ -42,6 +42,24 @@ export function limparCache() {
   } catch (e) {}
 }
 
+// ---------- Dados de progresso da conta ----------
+// Diferente do cache, estes não são guardados por usuário: são chaves
+// soltas no aparelho. Sem limpar na saída, quem entrasse depois herdava
+// a meta semanal, os capítulos "já conhecidos" e as conquistas de quem
+// saiu. As preferências do APARELHO (tema, modo de visualização, aba,
+// ordenação) não entram aqui de propósito — elas são de quem usa o
+// aparelho, não da conta.
+const CHAVES_DA_CONTA = ["caps:conhecidos", "novidades:ultima-conferida"];
+const PREFIXOS_DA_CONTA = ["meta:", "achv:"];
+
+export function limparDadosDaConta() {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => CHAVES_DA_CONTA.includes(k) || PREFIXOS_DA_CONTA.some((p) => k.startsWith(p)))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch (e) {}
+}
+
 
 // ---------- Cache da estante ----------
 // Guardar obras exige um cuidado: as criadas offline ainda têm id

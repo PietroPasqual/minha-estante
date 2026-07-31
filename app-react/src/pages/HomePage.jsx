@@ -18,10 +18,30 @@ import Perfil from "../features/perfil/Perfil";
 // As duas linhas de abas (estante e social) ficam sempre visíveis,
 // como no app atual — é assim que se chega ao social no PC.
 export default function HomePage() {
-  const { secao, amigoAberto, amigoPerfilAberto, selecionadas } = useStore();
+  // seletores por campo: assinar a loja inteira fazia a página (e tudo
+  // abaixo dela) redesenhar a cada tecla digitada na busca
+  const secao = useStore((s) => s.secao);
+  const abaSocial = useStore((s) => s.abaSocial);
+  const amigoAberto = useStore((s) => s.amigoAberto);
+  const amigoPerfilAberto = useStore((s) => s.amigoPerfilAberto);
+  const chatAberto = useStore((s) => s.chatAberto);
+  const selecionando = useStore((s) => s.selecionadas.length > 0);
 
+  // uma conversa aberta é a única tela que ocupa a altura toda da janela:
+  // o painel rola por dentro e o campo de escrever fica sempre à vista,
+  // como no Discord/WhatsApp Web. Sem conversa a mesma aba mostra os
+  // convites, que são conteúdo comum e rolam com a página.
+  const telaCheia = secao === "social" && abaSocial === "amigos" && chatAberto
+    && !amigoAberto && !amigoPerfilAberto;
+
+  // a seção vira classe no elemento raiz: no celular as abas sociais ficam
+  // escondidas para não poluir a estante, mas DENTRO do social elas são a
+  // única navegação — sem isso, Grupos e Trilha ficavam inalcançáveis lá.
   return (
-    <div id="app-view" className={selecionadas.length ? "selecionando" : ""}>
+    <div
+      id="app-view"
+      className={`secao-${secao} ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""}`}
+    >
       <Masthead />
       <main className="container">
         {/* a barra de ferramentas é da estante: não faz sentido no social/perfil */}

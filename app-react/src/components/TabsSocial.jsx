@@ -5,20 +5,30 @@ import { IconPessoas, IconPessoas3, IconRota } from "./Icons";
 // Ficam sempre visíveis (inclusive no PC, onde não existe barra
 // inferior). Clicar em uma delas troca para a seção social.
 export default function TabsSocial() {
-  const { secao, abaSocial, irParaSocial, amizades, grupos, user } = useStore();
+  const secao = useStore((s) => s.secao);
+  const abaSocial = useStore((s) => s.abaSocial);
+  const irParaSocial = useStore((s) => s.irParaSocial);
+  const amizades = useStore((s) => s.amizades);
+  const grupos = useStore((s) => s.grupos);
+  const user = useStore((s) => s.user);
+  const naoLidas = useStore((s) => s.naoLidas);
 
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
   const aceitos = amizades.filter((a) => a.status === "aceita").length;
 
+  // "Amigos" e "Conversas" eram duas abas com a mesma lista de gente:
+  // agora são uma só, onde a lista da esquerda abre a conversa e o resto
+  // (convites, @nick) fica ao lado. O aviso soma convites e mensagens
+  // novas — as duas coisas pedem a mesma atenção.
   const abas = [
-    { id: "amigos", label: "Amigos", n: aceitos, Icone: IconPessoas },
-    { id: "grupos", label: "Grupos", n: grupos.length, Icone: IconPessoas3 },
-    { id: "trilha", label: "Trilha", n: 0, Icone: IconRota },
+    { id: "amigos", label: "Amigos", n: aceitos, Icone: IconPessoas, avisos: pendentes + naoLidas.length },
+    { id: "grupos", label: "Grupos", n: grupos.length, Icone: IconPessoas3, avisos: 0 },
+    { id: "trilha", label: "Trilha", n: 0, Icone: IconRota, avisos: 0 },
   ];
 
   return (
     <div className="tabs-social-row" role="tablist" aria-label="Recursos sociais">
-      {abas.map(({ id, label, n, Icone }) => {
+      {abas.map(({ id, label, n, Icone, avisos }) => {
         const ativa = secao === "social" && abaSocial === id;
         return (
           <button
@@ -31,7 +41,9 @@ export default function TabsSocial() {
           >
             <Icone /> {label}
             <span className="count">{n}</span>
-            {id === "amigos" && pendentes > 0 && <span className="con-badge">{pendentes}</span>}
+            {avisos > 0 && (
+              <span className="con-badge" aria-label={`${avisos} entre convites e mensagens novas`}>{avisos}</span>
+            )}
           </button>
         );
       })}

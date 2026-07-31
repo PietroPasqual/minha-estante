@@ -4,14 +4,22 @@ vi.mock("../../services/estanteService", () => ({ listarObras: vi.fn(async()=>[]
 vi.mock("../../services/statsService", () => ({ registrarLeituraNoBanco: vi.fn(async()=>({})), leiturasPorSemana: vi.fn(async()=>({inicios:[],valores:[]})), leiturasRecentes: vi.fn(async()=>[]), leiturasDaObra: vi.fn(async()=>[]), inicioSemana:(d)=>d }));
 vi.mock("../../services/chatService", () => ({ listarMensagens: vi.fn(async()=>[]), listarMensagensGrupo: vi.fn(async()=>[]), enviarMensagem: vi.fn(async()=>{}), enviarMensagemGrupo: vi.fn(async()=>{}), assinarChat: () => () => {} }));
 import { useStore } from "../../store/useStore";
-import ChatModal from "../../features/chat/ChatModal";
+import Conversa from "../../features/chat/Conversa";
 
-describe("modal durante a animação de saída", () => {
-  it("chatAberto vira null enquanto o modal ainda está montado", () => {
+// O painel de conversa fica montado o tempo todo na aba Conversas, e
+// passa por momentos SEM conversa escolhida (ao entrar na aba, ao voltar
+// da conversa no celular). Nesses instantes ele não pode quebrar.
+describe("conversa sem nada escolhido", () => {
+  it("chatAberto null não derruba o componente", () => {
     useStore.setState({ user: { id: "u1" }, chatAberto: null, nomes: {}, toast: null });
     let erro = null;
-    try { render(<ChatModal />); } catch (e) { erro = e.message; }
-    console.log("  resultado:", erro ? "QUEBROU -> " + erro.split("\n")[0] : "sobreviveu");
-    expect(true).toBe(true);
+    try { render(<Conversa />); } catch (e) { erro = e.message; }
+    expect(erro).toBeNull();
+  });
+
+  it("mostra o convite para escolher alguém", () => {
+    useStore.setState({ user: { id: "u1" }, chatAberto: null, nomes: {}, toast: null });
+    const { container } = render(<Conversa />);
+    expect(container.querySelector(".conversa-vazia")).toBeTruthy();
   });
 });
