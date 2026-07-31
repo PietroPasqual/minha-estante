@@ -2,6 +2,7 @@ import { create } from "zustand";
 import * as estanteService from "../services/estanteService";
 import * as socialService from "../services/socialService";
 import * as chatService from "../services/chatService";
+import * as capaService from "../services/capaService";
 import { lerMeta, registrarLeitura } from "../lib/meta";
 import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
 import { conferirVarias } from "../services/capitulosService";
@@ -695,6 +696,13 @@ export const useStore = create((set, get) => ({
       if (estaOffline() || ehTemporario(id)) { get().enfileirar({ t: "delete", id }); return; }
       try {
         await estanteService.removerObra(id);
+        // a capa que VOCÊ enviou some junto — mas só depois de a obra
+        // sair do banco de verdade, e só se nenhuma outra obra sua
+        // ainda apontar para o mesmo arquivo
+        const capa = obra && obra.cover_url;
+        if (capa && !get().obras.some((o) => o.cover_url === capa)) {
+          capaService.apagarCapa(capa, get().user?.id);
+        }
       } catch (e) {
         if (erroDeRede(e)) get().enfileirar({ t: "delete", id });
         else get().mostrarToast("Não foi possível excluir.");

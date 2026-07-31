@@ -21,3 +21,35 @@ export async function enviarCapa(file, userId) {
 
   return sb.storage.from("capas").getPublicUrl(caminho).data.publicUrl;
 }
+
+// ---------- Apagar a capa de uma obra excluída ----------
+// Diferente da foto de perfil, capa NÃO é apagada ao ser trocada: quando
+// um amigo usa "Adicionar" na estante dele, a obra copiada aponta para
+// este mesmo arquivo. Apagar na troca deixaria a estante dele com imagem
+// quebrada. Ao excluir a obra o risco continua existindo, mas aí o
+// arquivo perdeu o dono — e quem chama confere antes se nenhuma outra
+// obra sua ainda usa a mesma URL.
+
+// O caminho dentro do bucket, e só se o arquivo for mesmo nosso: link
+// colado de fora, capa vinda de API ou arquivo de outra pessoa não são
+// nossos para apagar.
+export function caminhoDaCapa(url, userId) {
+  if (typeof url !== "string" || !userId) return null;
+  const partes = url.split("/capas/");
+  if (partes.length !== 2) return null;
+  const caminho = decodeURIComponent(partes[1].split("?")[0]);
+  return caminho.startsWith(`${userId}/`) ? caminho : null;
+}
+
+// Oportunista de propósito: a obra já saiu da estante, e falhar a faxina
+// não pode virar erro na cara de quem excluiu.
+export async function apagarCapa(url, userId) {
+  const caminho = caminhoDaCapa(url, userId);
+  if (!caminho) return false;
+  try {
+    const { error } = await sb.storage.from("capas").remove([caminho]);
+    return !error;
+  } catch (e) {
+    return false;
+  }
+}
