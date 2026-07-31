@@ -5,7 +5,7 @@ import * as authService from "../services/authService";
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
 // app atual) para estilizar o nome — sem eles o texto fica sem cor.
 export default function Masthead() {
-  const { user, perfil, abrirPerfil, abrirGuia, sairComSeguranca } = useStore();
+  const { user, perfil, abrirPerfil, abrirGuia, sairComSeguranca, streak } = useStore();
   const nome = perfil?.display_name || user?.user_metadata?.display_name || "Leitor";
 
   return (
@@ -17,6 +17,15 @@ export default function Masthead() {
             <span className="user-badge-label" id="user-badge-label">Leitor</span>
             <span id="user-name" className="display">{nome}</span>
           </span>
+          {streak.atual > 0 && (
+            <button
+              className="streak-chip-mini"
+              onClick={abrirPerfil}
+              title={`${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo — veja no Perfil`}
+            >
+              <span className={streak.hojeLido ? "aceso" : ""}>🔥</span> {streak.atual}
+            </button>
+          )}
           <span className="spacer" />
           <span className="user-actions">
             <button className="logout-btn" onClick={abrirGuia}>❔ Guia</button>

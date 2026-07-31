@@ -9,9 +9,9 @@ import MetaBar from "../features/estante/MetaBar";
 import BarraSelecao from "../features/estante/BarraSelecao";
 import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
-import { StreakBar } from "../components/StreakBar";
 import Social from "../features/social/Social";
 import EstanteAmigo from "../features/social/EstanteAmigo";
+import Perfil from "../features/perfil/Perfil";
 
 // ---------- Página principal ----------
 // As duas linhas de abas (estante e social) ficam sempre visíveis,
@@ -23,18 +23,19 @@ export default function HomePage() {
     <div id="app-view" className={selecionadas.length ? "selecionando" : ""}>
       <Masthead />
       <main className="container">
-        {/* a barra de ferramentas é da estante: não faz sentido no social */}
+        {/* a barra de ferramentas é da estante: não faz sentido no social/perfil */}
         {secao === "lib" && !amigoAberto && <Toolbar />}
-        <Tabs />
-        <TabsSocial />
+        {secao !== "perfil" && <Tabs />}
+        {secao !== "perfil" && <TabsSocial />}
 
         {amigoAberto ? (
           <EstanteAmigo />
+        ) : secao === "perfil" ? (
+          <Perfil />
         ) : secao === "social" ? (
           <Social />
         ) : (
           <>
-            <StreakBar />
             <Tipbar />
             <MetaBar />
             <Tagbar />
