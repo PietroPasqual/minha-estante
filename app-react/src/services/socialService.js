@@ -100,9 +100,11 @@ export async function obrasDoAmigo(uid) {
 // Obras de vários amigos de uma vez (usado pela Trilha).
 export async function obrasDeVarios(ids) {
   if (!ids.length) return [];
+  // `status` entrou aqui para esta busca servir também à "última obra
+  // que o amigo mexeu", que antes era uma segunda consulta à mesma tabela
   const { data } = await sb
     .from("obras")
-    .select("user_id,name,chapter,last_chapter,updated_at")
+    .select("user_id,name,chapter,last_chapter,status,updated_at")
     .in("user_id", ids);
   return data || [];
 }

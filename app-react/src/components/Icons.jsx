@@ -185,6 +185,13 @@ export const IconCaixa = (p) => (
   </svg>
 );
 
+export const IconBandeira = (p) => (
+  <svg {...base} {...p}>
+    <path d="M5 21V3" />
+    <path d="M5 4h9l-1.2 3.2L14 10.5H5z" />
+  </svg>
+);
+
 export const IconLampada = (p) => (
   <svg {...base} {...p}>
     <path d="M9 18h6" /><path d="M10 21.5h4" />

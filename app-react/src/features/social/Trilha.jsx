@@ -1,70 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
-import * as social from "../../services/socialService";
-import { normalizar, fmtChap } from "../../lib/helpers";
-import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { fmtChap } from "../../lib/helpers";
+import { useTrilhas } from "../../hooks/useTrilhas";
+import { IconBandeira } from "../../components/Icons";
 
 // ---------- Trilha ----------
-// Mostra, para cada obra que você e algum amigo têm em comum,
-// quem está mais adiantado.
+// Mostra, para cada obra que você e algum amigo têm em comum, quem está
+// mais adiantado. A conta em si mora em lib/trilha.js: a aba do topo
+// precisa do mesmo número para o contador.
 export default function Trilha() {
-  const { user, amizades, nomes, mostrarToast } = useStore();
-  const obras = useObrasAtivas();
-  const [obrasAmigos, setObrasAmigos] = useState([]);
-  const [carregando, setCarregando] = useState(true);
+  const carregarSocial = useStore((s) => s.carregarSocial);
+  const { trilhas, carregando } = useTrilhas();
 
-  const idsAmigos = useMemo(
-    () => amizades.filter((a) => a.status === "aceita").map((a) => social.outroLado(a, user.id)),
-    [amizades, user.id]
-  );
-
-  // a chave é o texto dos ids: a lista de amizades ganha identidade nova
-  // a cada carregarSocial(), e como dependência do efeito fazia a trilha
-  // rebuscar as estantes de todo mundo à toa
-  const chave = idsAmigos.join(",");
-
-  useEffect(() => {
-    let vivo = true;
-    setCarregando(true);
-    social.obrasDeVarios(chave ? chave.split(",") : [])
-      .then((o) => vivo && setObrasAmigos(o))
-      .catch(() => vivo && mostrarToast("Não foi possível carregar a trilha."))
-      .finally(() => vivo && setCarregando(false));
-    return () => { vivo = false; };
-  }, [chave, mostrarToast]);
-
-  const trilhas = useMemo(() => {
-    const minhas = {};
-    obras.forEach((it) => { minhas[normalizar(it.name)] = it; });
-
-    const juntas = {};
-    obrasAmigos.forEach((o) => {
-      const k = normalizar(o.name);
-      if (!minhas[k]) return;           // só obras que EU também tenho
-      (juntas[k] = juntas[k] || []).push(o);
-    });
-
-    return Object.entries(juntas)
-      .map(([k, naObra]) => {
-        const minha = minhas[k];
-        const partes = [
-          { nome: "Você", eu: true, cap: Number(minha.chapter) || 0 },
-          ...naObra.map((o) => ({
-            nome: (nomes[o.user_id] && nomes[o.user_id].nome) || "Leitor",
-            eu: false,
-            cap: Number(o.chapter) || 0,
-          })),
-        ].sort((a, b) => b.cap - a.cap);
-
-        const final = Math.max(
-          Number(minha.last_chapter) || 0,
-          ...naObra.map((o) => Number(o.last_chapter) || 0)
-        ) || null;
-
-        return { obra: minha, partes, final };
-      })
-      .sort((a, b) => b.partes.length - a.partes.length);
-  }, [obras, obrasAmigos, nomes]);
+  useEffect(() => { carregarSocial(); }, [carregarSocial]);
 
   if (carregando) return <div className="loading mono">carregando…</div>;
 
@@ -91,7 +39,8 @@ export default function Trilha() {
               <div style={{ minWidth: 0 }}>
                 <h3 className="card-title display">{obra.name}</h3>
                 <div className="pasta-meta mono">
-                  {partes.length} na corrida{final ? ` · 🏁 cap. ${fmtChap(final)}` : ""}
+                  {partes.length} na corrida
+                  {final ? <> · <IconBandeira /> cap. {fmtChap(final)}</> : ""}
                 </div>
               </div>
             </div>
