@@ -2038,6 +2038,8 @@
     margin-bottom: 6px;
   }
   .pasta-meta { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 5px; }
+  /* sem tamanho, o SVG solto no meio do texto ocupa a linha inteira */
+  .pasta-meta svg { width: 12px; height: 12px; vertical-align: -2px; }
   .pasta-header {
     display: flex;
     align-items: center;
