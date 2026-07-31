@@ -53,6 +53,15 @@
 }
 .perfil-handle.verde { background: var(--green); transform: rotate(2.5deg); left: auto; right: 20px; }
 
+.perfil-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.perfil-card-head .perfil-section-title { margin-bottom: 0; }
 .perfil-section-title {
   margin: 0 0 14px;
   font-size: 1.15rem;

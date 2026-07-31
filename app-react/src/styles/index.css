@@ -479,6 +479,22 @@
     letter-spacing: 0.5px;
     line-height: 1;
   }
+  .streak-chip-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 12.5px;
+    padding: 4px 10px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--red);
+  }
+  .streak-chip-mini span { filter: grayscale(1); opacity: 0.6; }
+  .streak-chip-mini span.aceso { filter: none; opacity: 1; }
   .user-actions { display: flex; gap: 8px; align-items: center; }
   .logout-btn {
     border: 2px solid var(--ink);

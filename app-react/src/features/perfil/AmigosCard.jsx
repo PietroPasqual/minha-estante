@@ -6,7 +6,7 @@ import { IconChatBalao, IconLivroFechado } from "../../components/Icons";
 // ---------- Amigos reais, com ações de estante e chat ----------
 export default function AmigosCard() {
   const {
-    user, amizades, nomes, carregarSocial, abrirEstanteAmigo, abrirChat, naoLidas,
+    user, amizades, nomes, carregarSocial, abrirEstanteAmigo, abrirChat, naoLidas, abrirRanking,
   } = useStore();
 
   useEffect(() => { carregarSocial(); }, [carregarSocial]);
@@ -18,7 +18,12 @@ export default function AmigosCard() {
   return (
     <section className="perfil-card">
       <span className="perfil-handle">Amigos</span>
-      <h3 className="perfil-section-title display">Amigos {aceitos.length > 0 && `(${aceitos.length})`}</h3>
+      <div className="perfil-card-head">
+        <h3 className="perfil-section-title display">Amigos {aceitos.length > 0 && `(${aceitos.length})`}</h3>
+        {aceitos.length > 0 && (
+          <button className="perfil-pill" onClick={abrirRanking}>🏆 Ver ranking</button>
+        )}
+      </div>
 
       {aceitos.length === 0 ? (
         <p className="perfil-empty">Nenhum amigo ainda — adicione alguém pelo @nick na aba Social.</p>

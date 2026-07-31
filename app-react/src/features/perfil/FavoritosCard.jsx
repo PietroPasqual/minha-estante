@@ -1,9 +1,10 @@
 import { useStore } from "../../store/useStore";
+import { estaArquivada } from "../../lib/arquivo";
 
 // ---------- Obras favoritas — toque para abrir e editar ----------
 export default function FavoritosCard({ obras }) {
   const abrirForm = useStore((s) => s.abrirForm);
-  const favoritas = obras.filter((o) => o.favorite);
+  const favoritas = obras.filter((o) => o.favorite && !estaArquivada(o));
 
   return (
     <section className="perfil-card">

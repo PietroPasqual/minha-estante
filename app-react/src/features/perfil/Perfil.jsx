@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import HeroCard from "./HeroCard";
+import StreakCard from "./StreakCard";
 import StatsCard from "./StatsCard";
 import FavoritosCard from "./FavoritosCard";
 import AmigosCard from "./AmigosCard";
@@ -49,7 +50,8 @@ export default function Perfil() {
       ) : (
         <>
           <HeroCard amigosCount={amigosCount} obrasCount={obras.length} />
-          <StatsCard titulo="Anime, séries & filmes" handle="vermelho" dados={animeStats} tipoRef={{ tipo: "anime" }} />
+          <StreakCard />
+          <StatsCard titulo="Anime, séries & filmes" dados={animeStats} tipoRef={{ tipo: "anime" }} />
           <StatsCard titulo="Mangá & livros" handle="verde" dados={mangaStats} tipoRef={{ tipo: "manga" }} />
           <FavoritosCard obras={obras} />
           <AmigosCard />

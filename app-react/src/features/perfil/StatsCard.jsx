@@ -2,7 +2,7 @@ import { useStore } from "../../store/useStore";
 import { statusLabel } from "../../lib/helpers";
 
 // ---------- Cartão de estatísticas (reutilizado para anime e mangá) ----------
-export default function StatsCard({ titulo, handle, dados, tipoRef }) {
+export default function StatsCard({ titulo, handle = "", dados, tipoRef }) {
   const abrirStats = useStore((s) => s.abrirStats);
   const { total, notaMedia, favoritos, arquivadas, porStatus } = dados;
   const somaBarra = total || 1;

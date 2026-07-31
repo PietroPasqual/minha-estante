@@ -9,7 +9,6 @@ import MetaBar from "../features/estante/MetaBar";
 import BarraSelecao from "../features/estante/BarraSelecao";
 import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
-import { StreakBar } from "../components/StreakBar";
 import Social from "../features/social/Social";
 import EstanteAmigo from "../features/social/EstanteAmigo";
 import Perfil from "../features/perfil/Perfil";
@@ -37,7 +36,6 @@ export default function HomePage() {
           <Social />
         ) : (
           <>
-            <StreakBar />
             <Tipbar />
             <MetaBar />
             <Tagbar />
