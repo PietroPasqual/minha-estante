@@ -1,9 +1,10 @@
 import { lazy, Suspense, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
-import { IconeTipo } from "../../components/Icons";
+import { IconeTipo, IconPasta } from "../../components/Icons";
 import { VAZIO, fmtChap, tipoDe, progressoDe } from "../../lib/helpers";
 import { filtrarObras } from "../../lib/filtros";
+import { estaArquivada } from "../../lib/arquivo";
 import Skeleton from "../../components/Skeleton";
 
 // o quadro só é baixado quando a pessoa escolhe essa visualização
@@ -99,7 +100,7 @@ function Pasta({ serie, membros }) {
         )}
       </div>
       <div className="pasta-info">
-        <span className="pasta-badge">📁 Pasta</span>
+        <span className="pasta-badge"><IconPasta /> Pasta</span>
         <h3 className="card-title display">{serie}</h3>
         <div className="pasta-meta mono">
           {membros.length} obras · {fmtChap(caps)} cap. · toque para abrir
@@ -155,14 +156,17 @@ export default function Estante() {
 
   if (carregando) return <Skeleton n={3} />;
 
-  // dentro de uma pasta: só as obras dela
+  // dentro de uma pasta: só as obras dela — e obedecendo o arquivo, que
+  // a lista de fora respeita. Sem isto, abrir uma pasta era o jeito de
+  // ver obra arquivada sem pedir para ver o arquivo.
   if (pastaAberta) {
-    const membros = obras.filter((o) => o.serie === pastaAberta);
+    const membros = obras.filter((o) => o.serie === pastaAberta
+      && (mostrarArquivadas ? estaArquivada(o) : !estaArquivada(o)));
     return (
       <>
         <div className="pasta-header">
           <button className="btn-voltar" onClick={fecharPasta}>← Voltar</button>
-          <span className="pasta-title display">📁 {pastaAberta}</span>
+          <span className="pasta-title display"><IconPasta /> {pastaAberta}</span>
           <span className="pasta-count mono">{membros.length} obras</span>
         </div>
         <div className="cards">

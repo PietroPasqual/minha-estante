@@ -36,7 +36,7 @@ export default function HomePage() {
 
   // a seção vira classe no elemento raiz: no celular as abas sociais ficam
   // escondidas para não poluir a estante, mas DENTRO do social elas são a
-  // única navegação — sem isso, Grupos e Trilha ficavam inalcançáveis lá.
+  // única navegação — sem isso, a Trilha ficava inalcançável lá.
   return (
     <div
       id="app-view"

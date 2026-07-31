@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, fmtChap } from "../../lib/helpers";
-import { IconGrafico, IconDado, IconBusca } from "../../components/Icons";
+import { IconGrafico, IconDado, IconBusca, IconMarcar, IconCaixa } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
 // ---------- Busca, filtros e contagem ----------
@@ -94,10 +94,10 @@ export default function Toolbar() {
                 <IconDado /> Sortear o que ler
               </button>
               <button role="menuitem" onClick={noMenu(selecionarPrimeira)}>
-                ☑️ {selecionadas.length ? "Cancelar seleção" : "Selecionar várias"}
+                <IconMarcar /> {selecionadas.length ? "Cancelar seleção" : "Selecionar várias"}
               </button>
               <button role="menuitem" onClick={noMenu(alternarArquivadas)}>
-                📦 {mostrarArquivadas ? "Voltar à estante" : "Ver arquivadas"}
+                <IconCaixa /> {mostrarArquivadas ? "Voltar à estante" : "Ver arquivadas"}
               </button>
             </div>
           )}

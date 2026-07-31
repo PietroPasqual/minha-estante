@@ -185,6 +185,19 @@ export const IconCaixa = (p) => (
   </svg>
 );
 
+export const IconPasta = (p) => (
+  <svg {...base} {...p}>
+    <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z" />
+  </svg>
+);
+
+export const IconMarcar = (p) => (
+  <svg {...base} {...p}>
+    <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5z" />
+    <path d="m7.5 12 3 3 6-6" />
+  </svg>
+);
+
 export const IconTrofeu = (p) => (
   <svg {...base} {...p}>
     <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
