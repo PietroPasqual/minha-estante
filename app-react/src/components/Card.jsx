@@ -71,16 +71,22 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const modoSelecao = useStore((s) => s.selecionadas.length > 0);
 
   // Pressionar e segurar começa a seleção múltipla (padrão de app de
-  // celular). Dois cuidados aprendidos na prática:
+  // celular). Três cuidados aprendidos na prática:
   //  - segurar um BOTÃO do card (+, ★, editar…) não deve selecionar;
   //  - o clique que chega junto com o soltar não pode desmarcar o que
-  //    o próprio segurar acabou de marcar.
+  //    o próprio segurar acabou de marcar;
+  //  - rolar a tela com o dedo em cima de um card não é segurar. Quando
+  //    o navegador assume a rolagem ele manda "pointercancel" e para de
+  //    mandar "pointerup" — sem ouvir isso, meio segundo de rolagem
+  //    jogava a estante em modo de seleção sozinha.
   const segurar = useRef(null);
   const acabouDeSegurar = useRef(false);
+  const inicio = useRef({ x: 0, y: 0 });
 
   const iniciarSegurar = (e) => {
     if (modoSelecao) return;
     if (e.target.closest("button, a, select, input, textarea")) return;
+    inicio.current = { x: e.clientX, y: e.clientY };
     segurar.current = setTimeout(() => {
       acabouDeSegurar.current = true;
       alternarSelecao(obra.id);
@@ -89,6 +95,12 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const cancelarSegurar = () => {
     clearTimeout(segurar.current);
     segurar.current = null;
+  };
+  // o dedo nunca fica imóvel: só desiste quando andou de verdade
+  const talvezCancelar = (e) => {
+    if (!segurar.current) return;
+    const andou = Math.hypot(e.clientX - inicio.current.x, e.clientY - inicio.current.y);
+    if (andou > 10) cancelarSegurar();
   };
   // Fora do modo de seleção o card não tem clique próprio; o que existe
   // é a captura abaixo, que só age quando a seleção está ativa.
@@ -110,6 +122,8 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       onPointerDown={iniciarSegurar}
       onPointerUp={cancelarSegurar}
       onPointerLeave={cancelarSegurar}
+      onPointerCancel={cancelarSegurar}
+      onPointerMove={talvezCancelar}
       onContextMenu={(e) => { if (modoSelecao) e.preventDefault(); }}
       onClickCapture={(e) => {
         // no modo seleção, o clique nunca chega aos botões internos:

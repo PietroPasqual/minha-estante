@@ -1,14 +1,18 @@
 import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
-import { IconChatBalao, IconPerfil, IconTrofeu } from "../../components/Icons";
+import { IconPerfil, IconTrofeu } from "../../components/Icons";
 
 // ---------- Amigos reais: foto, nome e um atalho pro perfil ----------
-// "Ver estante" já vive na aba Social — aqui só o essencial.
+// Só "ver perfil": conversar e ver a estante são coisas da aba Social,
+// e aqui o cartão é uma vitrine, não um painel de controle.
 export default function AmigosCard() {
-  const {
-    user, amizades, nomes, carregarSocial, abrirPerfilAmigo, abrirChat, naoLidas, abrirRanking,
-  } = useStore();
+  const user = useStore((s) => s.user);
+  const amizades = useStore((s) => s.amizades);
+  const nomes = useStore((s) => s.nomes);
+  const carregarSocial = useStore((s) => s.carregarSocial);
+  const abrirPerfilAmigo = useStore((s) => s.abrirPerfilAmigo);
+  const abrirRanking = useStore((s) => s.abrirRanking);
 
   useEffect(() => { carregarSocial(); }, [carregarSocial]);
 
@@ -20,7 +24,7 @@ export default function AmigosCard() {
     <section className="perfil-card">
       <span className="perfil-handle">Amigos</span>
       <div className="perfil-card-head">
-        <h3 className="perfil-section-title display">Amigos {aceitos.length > 0 && `(${aceitos.length})`}</h3>
+        <h3 className="perfil-section-title display">Quem você acompanha {aceitos.length > 0 && `(${aceitos.length})`}</h3>
         {aceitos.length > 0 && (
           <button className="perfil-pill" onClick={abrirRanking}><IconTrofeu /> Ver ranking</button>
         )}
@@ -45,13 +49,6 @@ export default function AmigosCard() {
                 <div className="perfil-friend-actions">
                   <button className="perfil-pill social" onClick={() => abrirPerfilAmigo(uid, nome)}>
                     <IconPerfil /> Ver perfil
-                  </button>
-                  <button
-                    className={`perfil-pill ${naoLidas.includes(uid) ? "pulsa" : ""}`}
-                    onClick={() => abrirChat("amigo", uid, nome)}
-                    aria-label={`Conversar com ${nome}`}
-                  >
-                    <IconChatBalao />
                   </button>
                 </div>
               </div>

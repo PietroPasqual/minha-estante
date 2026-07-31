@@ -88,7 +88,7 @@ export default function PerfilAmigo() {
       ) : (
         <>
           <StatsCard titulo="Anime, séries & filmes" dados={agruparStats(obras, TIPOS_ANIME)} tipoRef={{ tipo: "anime" }} mostrarBotao={false} />
-          <StatsCard titulo="Mangá & livros" handle="verde" dados={agruparStats(obras, TIPOS_MANGA)} tipoRef={{ tipo: "manga" }} mostrarBotao={false} />
+          <StatsCard titulo="Mangá & livros" cor="verde" dados={agruparStats(obras, TIPOS_MANGA)} tipoRef={{ tipo: "manga" }} mostrarBotao={false} />
 
           <section className="perfil-card">
             <span className="perfil-handle verde">Favoritos</span>

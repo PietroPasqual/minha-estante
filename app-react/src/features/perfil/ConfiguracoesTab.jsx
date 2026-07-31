@@ -66,23 +66,26 @@ export default function ConfiguracoesTab() {
 
     setSalvando(true);
     try {
+      // O @nick é conferido ANTES de mexer na conta. Ao contrário, uma
+      // troca de senha já tinha ido para o servidor quando o nick vinha
+      // ocupado — a mensagem dizia só "@ já está em uso" e a pessoa saía
+      // achando que nada havia mudado, mas a senha era outra.
+      const campos = { display_name: nome.trim(), bio: bio.trim().slice(0, 300) };
+      const limpo = limparNick(nick);
+      if (limpo && limpo !== (perfil?.username || "")) {
+        if (limpo.length < 3) { mostrarToast("O @nick precisa ter ao menos 3 caracteres."); return; }
+        if (!(await perfilService.nickDisponivel(limpo))) {
+          mostrarToast(`O @${limpo} já está em uso — escolha outro.`);
+          return;
+        }
+        campos.username = limpo;
+      }
+
       await perfilService.atualizarConta({
         displayName: nome.trim(),
         novoEmail: trocandoEmail ? email.trim() : undefined,
         novaSenha: nova || undefined,
       });
-
-      const campos = { display_name: nome.trim(), bio: bio.trim().slice(0, 300) };
-      const limpo = limparNick(nick);
-      if (limpo && limpo !== (perfil?.username || "")) {
-        if (limpo.length < 3) { mostrarToast("O @nick precisa ter ao menos 3 caracteres."); setSalvando(false); return; }
-        if (!(await perfilService.nickDisponivel(limpo))) {
-          mostrarToast(`O @${limpo} já está em uso — escolha outro.`);
-          setSalvando(false);
-          return;
-        }
-        campos.username = limpo;
-      }
 
       setPerfil(await perfilService.salvarPerfil(user.id, campos));
       mostrarToast(trocandoEmail

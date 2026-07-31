@@ -30,7 +30,11 @@ export default function HistoricoModal() {
   const grupos = leituras ? sessoes(leituras) : [];
   const ritmo = leituras ? ritmoDe(leituras) : null;
   const previsao = leituras ? previsaoDe(obra, leituras) : null;
+  // duas escalas diferentes: as barras de mês se comparam entre meses e
+  // as de período entre períodos. Usar o teto do mês nas duas achatava
+  // todo período contra o mês inteiro — quase sempre um tracinho.
   const maximo = Math.max(...meses.map((m) => m.total), 1);
+  const maxSessao = Math.max(...grupos.map((g) => g.total), 1);
   const unidade = tipoDe(obra).unidade;
 
   return (
@@ -98,7 +102,7 @@ export default function HistoricoModal() {
                   {g.inicio === g.fim ? dataCurta(g.inicio) : `${dataCurta(g.inicio)} – ${dataCurta(g.fim)}`}
                 </span>
                 <span className="hist-barra">
-                  <span style={{ width: `${Math.min(100, (g.total / maximo) * 100)}%` }} />
+                  <span style={{ width: `${Math.max(4, (g.total / maxSessao) * 100)}%` }} />
                 </span>
                 <span className="hist-total mono">{fmtChap(g.total)} {unidade}</span>
               </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useStore } from "../store/useStore";
+import { useCampos } from "../store/useCampos";
 import { contarFiltros } from "../lib/filtros";
+import { IconEtiqueta } from "./Icons";
 
 // ---------- Barra de tags e filtros combinados ----------
 // Dá pra marcar várias tags ao mesmo tempo e escolher se a obra precisa
@@ -9,7 +10,10 @@ export default function Tagbar() {
   const {
     obras, tagsAtivas, alternarTag, modoTag, setModoTag,
     notaMin, setNotaMin, limparFiltros, filtroTipo, busca,
-  } = useStore();
+  } = useCampos(
+    "obras", "tagsAtivas", "alternarTag", "modoTag", "setModoTag",
+    "notaMin", "setNotaMin", "limparFiltros", "filtroTipo", "busca"
+  );
 
   const [aberta, setAberta] = useState(localStorage.getItem("estante:tags-abertas") === "1");
   const todas = [...new Set(obras.flatMap((o) => o.tags || []))].sort((a, b) => a.localeCompare(b));
@@ -27,7 +31,7 @@ export default function Tagbar() {
     <div className="tagbar" id="tagbar">
       {todas.length > 0 && (
         <button type="button" className="tagchip tagchip-toggle" onClick={alternarPainel}>
-          {aberta ? "▴ Ocultar filtros" : `🏷️ Filtros (${todas.length} tags)`}
+          {aberta ? "▴ Ocultar filtros" : <><IconEtiqueta /> Filtros ({todas.length} tags)</>}
         </button>
       )}
 

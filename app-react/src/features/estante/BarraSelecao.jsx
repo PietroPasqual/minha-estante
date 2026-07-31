@@ -4,7 +4,11 @@ import { STATUS, statusLabel } from "../../lib/helpers";
 // ---------- Ações em lote ----------
 // Aparece quando há obras marcadas e some quando a seleção é limpa.
 export default function BarraSelecao() {
-  const { selecionadas, limparSelecao, aplicarEmLote, arquivarSelecionadas } = useStore();
+  const selecionadas = useStore((s) => s.selecionadas);
+  const limparSelecao = useStore((s) => s.limparSelecao);
+  const aplicarEmLote = useStore((s) => s.aplicarEmLote);
+  const arquivarSelecionadas = useStore((s) => s.arquivarSelecionadas);
+
   if (!selecionadas.length) return null;
 
   const n = selecionadas.length;

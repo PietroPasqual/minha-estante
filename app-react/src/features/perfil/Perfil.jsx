@@ -57,7 +57,7 @@ export default function Perfil() {
           <HeroCard amigosCount={amigosCount} obrasCount={obras.length} />
           <StreakCard />
           <StatsCard titulo="Anime, séries & filmes" dados={animeStats} tipoRef={{ tipo: "anime" }} />
-          <StatsCard titulo="Mangá & livros" handle="verde" dados={mangaStats} tipoRef={{ tipo: "manga" }} />
+          <StatsCard titulo="Mangá & livros" cor="verde" dados={mangaStats} tipoRef={{ tipo: "manga" }} />
           <FavoritosCard obras={obras} />
           <AmigosCard />
           <AtividadeCard />

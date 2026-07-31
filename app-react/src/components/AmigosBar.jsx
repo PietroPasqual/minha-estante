@@ -5,7 +5,16 @@ import { IconChatBalao } from "./Icons";
 // ---------- Barra de amigos ----------
 // Atalho horizontal para pular entre as estantes dos amigos.
 export default function AmigosBar() {
-  const { user, amizades, nomes, amigoAberto, abrirEstanteAmigo, abrirChat, naoLidas } = useStore();
+  // seletores por campo: assinar a loja inteira redesenhava a barra a
+  // cada toast e a cada capítulo marcado
+  const user = useStore((s) => s.user);
+  const amizades = useStore((s) => s.amizades);
+  const nomes = useStore((s) => s.nomes);
+  const amigoAberto = useStore((s) => s.amigoAberto);
+  const abrirEstanteAmigo = useStore((s) => s.abrirEstanteAmigo);
+  const abrirChat = useStore((s) => s.abrirChat);
+  const naoLidas = useStore((s) => s.naoLidas);
+
   const aceitos = amizades.filter((a) => a.status === "aceita");
   if (!aceitos.length) return null;
 

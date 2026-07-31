@@ -2,7 +2,9 @@ import { useStore } from "../../store/useStore";
 import { statusLabel } from "../../lib/helpers";
 
 // ---------- Cartão de estatísticas (reutilizado para anime e mangá) ----------
-export default function StatsCard({ titulo, handle = "", dados, tipoRef, mostrarBotao = true }) {
+// O selo diz a categoria do cartão e o título diz de que mídia ele fala.
+// Os dois traziam o mesmo texto, palavra por palavra, um em cima do outro.
+export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBotao = true }) {
   const abrirStats = useStore((s) => s.abrirStats);
   const { total, notaMedia, favoritos, arquivadas, porStatus } = dados;
   const somaBarra = total || 1;
@@ -16,7 +18,7 @@ export default function StatsCard({ titulo, handle = "", dados, tipoRef, mostrar
 
   return (
     <section className="perfil-card">
-      <span className={`perfil-handle ${handle}`}>{titulo}</span>
+      <span className={`perfil-handle ${cor}`}>Estatísticas</span>
       <h3 className="perfil-section-title display">{titulo}</h3>
 
       {total === 0 ? (

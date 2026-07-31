@@ -1,5 +1,5 @@
 import { useStore } from "../store/useStore";
-import { IconPessoas, IconPessoas3, IconRota } from "./Icons";
+import { IconPessoas, IconRota } from "./Icons";
 
 // ---------- Abas sociais ----------
 // Ficam sempre visíveis (inclusive no PC, onde não existe barra
@@ -16,13 +16,13 @@ export default function TabsSocial() {
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
   const aceitos = amizades.filter((a) => a.status === "aceita").length;
 
-  // "Amigos" e "Conversas" eram duas abas com a mesma lista de gente:
-  // agora são uma só, onde a lista da esquerda abre a conversa e o resto
-  // (convites, @nick) fica ao lado. O aviso soma convites e mensagens
-  // novas — as duas coisas pedem a mesma atenção.
+  // Amigos, Conversas e Grupos eram três abas para a mesma lista de
+  // gente. Sobrou uma: a lista da esquerda tem amigos E grupos, abre a
+  // conversa de qualquer um, e o resto (convites, @nick, novo grupo)
+  // fica ao lado. O aviso soma convites e mensagens novas — as duas
+  // coisas pedem a mesma atenção.
   const abas = [
-    { id: "amigos", label: "Amigos", n: aceitos, Icone: IconPessoas, avisos: pendentes + naoLidas.length },
-    { id: "grupos", label: "Grupos", n: grupos.length, Icone: IconPessoas3, avisos: 0 },
+    { id: "amigos", label: "Amigos", n: aceitos + grupos.length, Icone: IconPessoas, avisos: pendentes + naoLidas.length },
     { id: "trilha", label: "Trilha", n: 0, Icone: IconRota, avisos: 0 },
   ];
 

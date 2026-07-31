@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "../../store/useStore";
-import { fmtChap, tipoDe, TIPOS } from "../../lib/helpers";
+import { fmtChap, tipoDe } from "../../lib/helpers";
 import Modal from "../../components/Modal";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
@@ -39,9 +39,12 @@ export default function WrappedModal() {
         titulo: "Sua obra mais avançada:", destaque: maisLida.name,
         sub: `${fmtChap(maisLida.chapter)} ${tipoDe(maisLida).unidade}`,
       },
+      // via tipoDe, que cai em "mangá" no desconhecido: um backup com um
+      // tipo que o app não conhece derrubava a retrospectiva inteira em
+      // TIPOS[k].emoji — e a importação aceita o que vier no arquivo
       topTipo && {
-        emoji: TIPOS[topTipo[0]].emoji, num: "",
-        titulo: "Seu formato favorito:", destaque: TIPOS[topTipo[0]].label,
+        emoji: tipoDe({ tipo: topTipo[0] }).emoji, num: "",
+        titulo: "Seu formato favorito:", destaque: tipoDe({ tipo: topTipo[0] }).label,
         sub: `${topTipo[1]} obras`,
       },
       topTag && {

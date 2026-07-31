@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
 import { limparNick } from "../../lib/helpers";
+import { IconOlho } from "../../components/Icons";
+import NovoGrupo from "./NovoGrupo";
 
 // ---------- Convites (o miolo da aba Amigos quando não há conversa) ----------
 // Era uma aba inteira que repetia a lista de amigos já mostrada ao lado.
@@ -65,6 +67,10 @@ export default function Amigos() {
         </div>
       </div>
 
+      {/* criar grupo é fazer conexão, igual convidar pelo @nick: veio da
+          aba Grupos, que saiu de cima porque os grupos já estão na lista */}
+      <NovoGrupo />
+
       {recebidos.length > 0 && (
         <>
           <p className="con-sec">Convites recebidos</p>
@@ -91,7 +97,7 @@ export default function Amigos() {
         </>
       )}
 
-      <div className="views-box mono">👁 {visitas} visualizações na sua estante</div>
+      <div className="views-box mono"><IconOlho /> {visitas} visualizações na sua estante</div>
 
       {/* "ao lado" só vale no PC: no celular a lista fica acima */}
       <p className="con-vazio">

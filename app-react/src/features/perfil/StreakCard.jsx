@@ -9,8 +9,9 @@ export default function StreakCard() {
 
   return (
     <section className="perfil-card">
-      <span className="perfil-handle verde">Sequência</span>
-      <h3 className="perfil-section-title display">Sequência de leitura</h3>
+      {/* sem título grande: o selo já diz "sequência" e a barra logo
+          abaixo diz quantos dias — três vezes a mesma palavra era demais */}
+      <span className="perfil-handle verde">Sequência de leitura</span>
       <StreakBar />
       <Heatmap />
     </section>

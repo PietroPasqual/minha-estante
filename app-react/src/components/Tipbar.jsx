@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DICAS } from "../lib/guia";
+import { IconLampada } from "./Icons";
 
 // ---------- Dica rotativa ----------
 // Sorteia uma dica por sessão; dá pra desligar de vez.
@@ -11,7 +12,7 @@ export default function Tipbar() {
 
   return (
     <div className="tipbar">
-      <span>💡 {dica}</span>
+      <span><IconLampada /> {dica}</span>
       <button
         type="button"
         className="tagchip"

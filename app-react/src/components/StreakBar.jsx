@@ -1,10 +1,11 @@
 import { useStore } from "../store/useStore";
+import { useCampos } from "../store/useCampos";
 import { mapaDeCalor } from "../lib/streak";
 
 // ---------- Sequência de leitura e mapa do ano ----------
 // A sequência aparece na estante; o mapa completo fica nas estatísticas.
 export function StreakBar() {
-  const { streak, melhor } = useStore();
+  const { streak, melhor } = useCampos("streak", "melhor");
   if (!streak.atual && !melhor) return null;
 
   return (

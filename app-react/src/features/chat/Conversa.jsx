@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as chatService from "../../services/chatService";
+import * as socialService from "../../services/socialService";
 import { reconciliarMensagem } from "../../lib/chatMsgs";
 import { rolarAteVer } from "../../lib/navegador";
 import { IconPerfil, IconLivroFechado } from "../../components/Icons";
@@ -24,10 +25,14 @@ export default function Conversa() {
   const mostrarToast = useStore((s) => s.mostrarToast);
   const abrirPerfilAmigo = useStore((s) => s.abrirPerfilAmigo);
   const abrirEstanteAmigo = useStore((s) => s.abrirEstanteAmigo);
+  const grupos = useStore((s) => s.grupos);
+  const membrosGrupo = useStore((s) => s.membrosGrupo);
+  const carregarSocial = useStore((s) => s.carregarSocial);
 
   const [msgs, setMsgs] = useState([]);
   const [texto, setTexto] = useState("");
   const [carregando, setCarregando] = useState(true);
+  const [saindo, setSaindo] = useState(false);
   const fimRef = useRef(null);
 
   // guardas: o componente pode ficar montado um instante sem conversa
@@ -87,6 +92,24 @@ export default function Conversa() {
 
   const autorDe = (m) => (nomes[m.de] && nomes[m.de].nome) || "Leitor";
 
+  // dados do grupo: membros e sair/excluir vinham da aba Grupos, que saiu
+  const grupo = tipo === "grupo" ? grupos.find((g) => g.id === alvoId) : null;
+  const membros = grupo ? (membrosGrupo[grupo.id] || []) : [];
+  const souDono = grupo && grupo.dono === user.id;
+
+  const sairDoGrupo = async () => {
+    if (!saindo) { setSaindo(true); return; }   // dois toques: o segundo confirma
+    try {
+      await socialService.sairDoGrupo(grupo.id, user.id, souDono);
+      mostrarToast(souDono ? "Grupo excluído." : "Você saiu do grupo.");
+      fecharChat();
+      carregarSocial(true);
+    } catch (e) {
+      mostrarToast("Não foi possível concluir.");
+      setSaindo(false);
+    }
+  };
+
   return (
     <div className="conversa">
       <div className="conversa-topo">
@@ -102,6 +125,18 @@ export default function Conversa() {
             </button>
             <button className="con-btn" onClick={() => abrirEstanteAmigo(alvoId, nome)}>
               <IconLivroFechado /> Estante
+            </button>
+          </span>
+        )}
+        {/* do grupo: quantos são e como sair — o resto (criar) fica no
+            painel de convites, ao lado da lista */}
+        {grupo && (
+          <span className="conversa-acoes">
+            <span className="conversa-membros mono">
+              {membros.length} {membros.length === 1 ? "membro" : "membros"}
+            </span>
+            <button className={`con-btn ${saindo ? "perigo" : ""}`} onClick={sairDoGrupo} onBlur={() => setSaindo(false)}>
+              {saindo ? "Confirmar?" : souDono ? "Excluir" : "Sair"}
             </button>
           </span>
         )}

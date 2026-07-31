@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import { TIPOS, fmtChap } from "../../lib/helpers";
-import { IconGrafico, IconDado, IconBusca } from "../../components/Icons";
+import { IconGrafico, IconDado, IconBusca, IconMarcar, IconCaixa } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
 // ---------- Busca, filtros e contagem ----------
@@ -14,7 +14,12 @@ export default function Toolbar() {
     viewMode, ciclarView, abrirForm, abrirStats, abrirRoleta, pendentes,
     conferirNovidades, conferindo, mostrarArquivadas, alternarArquivadas,
     selecionarPrimeira, selecionadas,
-  } = useStore();
+  } = useCampos(
+    "busca", "setBusca", "filtroTipo", "setFiltroTipo", "ordem", "setOrdem",
+    "viewMode", "ciclarView", "abrirForm", "abrirStats", "abrirRoleta", "pendentes",
+    "conferirNovidades", "conferindo", "mostrarArquivadas", "alternarArquivadas",
+    "selecionarPrimeira", "selecionadas"
+  );
 
   const obras = useObrasAtivas();
   const totalCaps = obras.reduce((s, o) => s + (Number(o.chapter) || 0), 0);
@@ -94,10 +99,10 @@ export default function Toolbar() {
                 <IconDado /> Sortear o que ler
               </button>
               <button role="menuitem" onClick={noMenu(selecionarPrimeira)}>
-                ☑️ {selecionadas.length ? "Cancelar seleção" : "Selecionar várias"}
+                <IconMarcar /> {selecionadas.length ? "Cancelar seleção" : "Selecionar várias"}
               </button>
               <button role="menuitem" onClick={noMenu(alternarArquivadas)}>
-                📦 {mostrarArquivadas ? "Voltar à estante" : "Ver arquivadas"}
+                <IconCaixa /> {mostrarArquivadas ? "Voltar à estante" : "Ver arquivadas"}
               </button>
             </div>
           )}

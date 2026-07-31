@@ -68,14 +68,25 @@
   .streak-melhor { margin-left: auto; font-size: 11px; color: var(--muted); }
 
   /* ---------- mapa de calor ---------- */
-  .heatmap { display: flex; gap: 3px; overflow-x: auto; padding: 4px 0 8px; }
-  .hm-semana { display: flex; flex-direction: column; gap: 3px; }
+  /* As 26 semanas em quadrados fixos de 11px davam ~364px e não cabiam
+     no cartão do celular: sobrava uma barra de rolagem preta cruzando o
+     mapa. Agora cada coluna divide a largura disponível e o quadrado
+     acompanha, com um teto para não virar bloco no PC. */
+  .heatmap {
+    display: flex;
+    gap: 3px;
+    padding: 4px 0 8px;
+    width: 100%;
+    max-width: 400px;
+  }
+  .hm-semana { display: flex; flex-direction: column; gap: 3px; flex: 1 1 0; min-width: 0; }
   .hm-dia {
     width: 11px; height: 11px;
     border-radius: 2px;
     background: rgba(var(--ink-rgb), 0.08);
     display: inline-block;
   }
+  .heatmap .hm-dia { width: auto; height: auto; aspect-ratio: 1; }
   .hm-dia.n1 { background: rgba(46, 158, 99, 0.35); }
   .hm-dia.n2 { background: rgba(46, 158, 99, 0.55); }
   .hm-dia.n3 { background: rgba(46, 158, 99, 0.78); }
@@ -1273,6 +1284,8 @@
     color: var(--tip-ink);
     margin-top: 12px;
   }
+  .tipbar > span { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .tipbar svg { width: 14px; height: 14px; flex: 0 0 auto; color: var(--gold); }
   .tipbar button {
     background: none;
     border: none;
@@ -1576,6 +1589,19 @@
   .meta-info { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .meta-titulo { font-weight: 800; font-size: 13px; }
   .meta-progresso { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--social); }
+  /* edição da meta no lugar, no lugar do prompt() do navegador */
+  .meta-input {
+    width: 56px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 1px 4px;
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .meta-input:focus { outline: none; box-shadow: 2px 2px 0 var(--ink); }
   .meta-editar {
     border: none; background: none; cursor: pointer;
     font-size: 13px; color: var(--muted); padding: 2px 4px;
@@ -1859,6 +1885,9 @@
   /* botões de ação no pé do card de grupo */
   .grupo-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .views-box {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     border: 2px solid var(--ink);
     border-radius: 8px;
     background: var(--surface);
@@ -1867,6 +1896,7 @@
     font-size: 13px;
     font-weight: 700;
   }
+  .views-box svg { width: 15px; height: 15px; flex: 0 0 auto; }
   .con-sec { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin: 16px 0 8px; }
   .con-item {
     display: flex;
@@ -1994,7 +2024,9 @@
   .mini-cover:nth-child(3) { left: 34px; top: 5px; transform: rotate(8deg); z-index: 3; }
   .pasta-info { flex: 1; min-width: 0; }
   .pasta-badge {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
@@ -2026,7 +2058,9 @@
     box-shadow: 2px 2px 0 var(--ink);
   }
   .pasta-header .btn-voltar:active { transform: translate(1px,1px); box-shadow: none; }
-  .pasta-title { font-size: 1.4rem; text-transform: uppercase; line-height: 1; }
+  .pasta-title { font-size: 1.4rem; text-transform: uppercase; line-height: 1; display: inline-flex; align-items: center; gap: 7px; }
+  .pasta-badge svg { width: 12px; height: 12px; }
+  .pasta-title svg { width: 20px; height: 20px; }
   .pasta-count { font-size: 12px; color: var(--muted); font-weight: 700; }
 
   /* ---------- roleta ---------- */
@@ -2450,8 +2484,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .conversa-acoes { display: flex; gap: 6px; flex-shrink: 0; }
+  .conversa-acoes { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .conversa-acoes .con-btn { margin: 0; white-space: nowrap; }
+  .conversa-membros { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  /* passo de confirmar de sair/excluir grupo */
+  .con-btn.perigo { border-color: var(--red); background: var(--red); color: #fff; }
+  .grupo-emoji-input { max-width: 64px; text-align: center; }
   /* o "voltar" só existe no celular, onde a lista dá lugar à conversa */
   .conversa-voltar {
     display: none;
@@ -2706,6 +2744,7 @@
   }
   .btn-sair-perfil svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; }
   .logout-btn svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+  .tagchip svg { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
   @media (max-width: 559px) {
     .bottom-nav {
       display: flex;

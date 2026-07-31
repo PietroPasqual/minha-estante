@@ -4,12 +4,16 @@ import { useStore } from "../../store/useStore";
 import { STATUS, statusLabel, fmtChap, tipoDe } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { colunaNoPonto, pontoDoArraste } from "../../lib/kanban";
 
 // ---------- Quadro Kanban ----------
 // Arrastar um cartão para outra coluna muda o status da obra.
 // Usa o drag do Motion; no celular as colunas rolam na horizontal.
 function Cartao({ obra, novos }) {
-  const { mudarStatus, abrirForm } = useStore();
+  // seletores por campo: `useStore()` sem seletor assinava o estado
+  // inteiro e redesenhava todo cartão do quadro a cada toast
+  const mudarStatus = useStore((s) => s.mudarStatus);
+  const abrirForm = useStore((s) => s.abrirForm);
   const [arrastando, setArrastando] = useState(false);
 
   return (
@@ -23,10 +27,14 @@ function Cartao({ obra, novos }) {
       onDragStart={() => setArrastando(true)}
       onDragEnd={(e, info) => {
         setArrastando(false);
-        // descobre em qual coluna o cartão foi solto
-        const alvo = document.elementFromPoint(info.point.x, info.point.y);
-        const coluna = alvo && alvo.closest("[data-coluna]");
-        const novo = coluna && coluna.dataset.coluna;
+        // em qual coluna o cartão foi solto — por geometria, porque o
+        // cartão arrastado fica sob o ponteiro e escondia a coluna de
+        // destino de quem perguntasse ao elementFromPoint
+        const { x, y } = pontoDoArraste(e, info);
+        const colunas = [...document.querySelectorAll("[data-coluna]")].map((c) => ({
+          col: c.dataset.coluna, rect: c.getBoundingClientRect(),
+        }));
+        const novo = colunaNoPonto(x, y, colunas);
         if (novo && novo !== obra.status) mudarStatus(obra.id, novo);
       }}
       onClick={() => !arrastando && abrirForm(obra)}
