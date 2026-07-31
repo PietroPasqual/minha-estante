@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as perfilService from "../../services/perfilService";
 import * as authService from "../../services/authService";
@@ -25,6 +25,18 @@ export default function ConfiguracoesTab() {
   const [salvando, setSalvando] = useState(false);
   const [ocupadoShare, setOcupadoShare] = useState(false);
   const [permissao, setPermissao] = useState(permissaoAtual());
+
+  // O perfil vem do banco DEPOIS que a tela monta. Como estes campos só
+  // liam o valor inicial, abrir Configurações nesse intervalo mostrava
+  // @nick e bio em branco — e "Salvar alterações" gravava o branco por
+  // cima da bio que estava lá. Só preenche o que ainda está vazio, para
+  // nunca atropelar o que a pessoa digitou.
+  useEffect(() => {
+    if (!perfil) return;
+    setNick((v) => v || perfil.username || "");
+    setBio((v) => v || perfil.bio || "");
+    setNome((v) => v || perfil.display_name || "");
+  }, [perfil]);
 
   // Liga os avisos de capítulo novo. A notificação local já funciona com a
   // permissão; o push com o app fechado depende da configuração do servidor.
