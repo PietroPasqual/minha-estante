@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel } from "../../lib/helpers";
-import { IconeTipo } from "../../components/Icons";
+import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarSugestoes } from "../../services/capitulosService";
 import { enviarCapa } from "../../services/capaService";
 import Estrelas from "../../components/Estrelas";
@@ -87,13 +87,25 @@ export default function ObraForm() {
     setDica("Procurando…");
     try {
       const r = await buscarCapitulos(nome.trim());
-      if (!r) { setDica("Não encontrei essa obra nas bases."); return; }
+      if (!r) {
+        setDica("Não encontrei essa obra com certeza nas bases — preencha o capítulo final à mão.");
+        return;
+      }
+
+      if (r.incerto) {
+        if (r.capa && !capa.trim()) setCapa(r.capa);
+        setDica(`"${r.titulo}": as fontes discordam (${r.opcoes.join(" ou ")} caps) — confira e preencha à mão.`);
+        mostrarToast(`"${r.titulo}" encontrado, mas a contagem de capítulos ficou incerta.`);
+        return;
+      }
 
       let extra = "";
       if (r.total > 0) { setUltimo(String(Math.min(99999, r.total))); setMais(true); }
       if (r.capa && !capa.trim()) { setCapa(r.capa); extra = " + capa"; }
 
-      setDica(`"${r.titulo}": ${r.aprox ? "~" : ""}${r.total || "?"} caps${extra} · ${r.estadoTxt}`);
+      setDica(r.total > 0
+        ? `"${r.titulo}": ${r.aprox ? "~" : ""}${r.total} caps${extra} · ${r.estadoTxt}`
+        : `"${r.titulo}" encontrado, mas sem contagem de capítulos — preencha à mão.${extra}`);
       mostrarToast(`Dados de "${r.titulo}" preenchidos.`);
     } catch (e) {
       setDica("As bases não responderam agora. Tente de novo.");
@@ -180,7 +192,7 @@ export default function ObraForm() {
 
           <div className="capa-controles">
             <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
-              🔎 {buscando ? "Buscando…" : "Buscar capítulos e capa"}
+              <IconBusca /> {buscando ? "Buscando…" : "Buscar capítulos e capa"}
             </button>
           </div>
           {dica && <div className="fetch-hint">{dica}</div>}
@@ -232,7 +244,7 @@ export default function ObraForm() {
               <input id="f-cover" value={capa} onChange={(e) => setCapa(e.target.value)} placeholder="https://…" />
               <div className="capa-controles">
                 <button type="button" className="btn-fetch" onClick={() => capaRef.current?.click()} disabled={enviandoCapa}>
-                  {enviandoCapa ? "📤 enviando…" : "📤 Enviar imagem"}
+                  <IconEnviar /> {enviandoCapa ? "enviando…" : "Enviar imagem"}
                 </button>
                 {capa && (
                   <button type="button" className="btn-capa-limpar" onClick={() => setCapa("")}>✕ limpar</button>

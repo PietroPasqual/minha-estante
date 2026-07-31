@@ -316,12 +316,12 @@ export const useStore = create((set, get) => ({
 
       // grava os novos totais no banco e no estado
       if (atualizar.length) {
-        set({
-          obras: get().obras.map((o) => {
-            const up = atualizar.find((u) => u.id === o.id);
-            return up ? { ...o, last_chapter: up.last_chapter } : o;
-          }),
-        });
+        // um índice em vez de um find() por obra: com a estante grande
+        // isto era uma varredura da lista de atualizações para cada obra
+        const porId = new Map(atualizar.map((u) => [u.id, u.last_chapter]));
+        get().definirObras(get().obras.map((o) => (
+          porId.has(o.id) ? { ...o, last_chapter: porId.get(o.id) } : o
+        )));
         await Promise.all(atualizar.map((u) =>
           get().salvarCampos(u.id, { last_chapter: u.last_chapter }, "capítulo final")
         ));
@@ -413,18 +413,24 @@ export const useStore = create((set, get) => ({
   arquivarSelecionadas: async () => {
     const { selecionadas, obras } = get();
     if (!selecionadas.length) return;
-    const n = selecionadas.length;
     set({ selecionadas: [] });
 
+    // um índice das obras: com muitas marcadas, o find() por id fazia uma
+    // varredura da estante inteira para cada seleção
+    const porId = new Map(obras.map((o) => [o.id, o]));
     const paraArquivar = selecionadas
-      .map((id) => obras.find((o) => o.id === id))
+      .map((id) => porId.get(id))
       .filter((o) => o && !estaArquivada(o))
       .map((o) => ({ id: o.id, tags: [...(o.tags || []), TAG_ARQUIVO] }));
+
+    if (!paraArquivar.length) { get().mostrarToast("Essas obras já estavam arquivadas."); return; }
 
     // atualiza a tela de uma vez só, depois envia tudo em paralelo
     const mapa = Object.fromEntries(paraArquivar.map((x) => [x.id, x.tags]));
     get().definirObras(get().obras.map((o) => (mapa[o.id] ? { ...o, tags: mapa[o.id] } : o)));
     await Promise.all(paraArquivar.map((x) => get().salvarCampos(x.id, { tags: x.tags }, "arquivamento")));
+    // conta o que realmente foi arquivado: as já arquivadas ficam de fora
+    const n = paraArquivar.length;
     get().mostrarToast(n === 1 ? "1 obra arquivada." : `${n} obras arquivadas.`);
   },
 
@@ -486,7 +492,11 @@ export const useStore = create((set, get) => ({
     if (!p) return;
     clearTimeout(p.timer);
     delete pendenteCap[id];
-    if (p.delta > 0) registrarLeituraNoBanco(id, p.delta).catch(() => {});  // alimenta o gráfico
+    // o histórico alimenta só o gráfico: se ele falhar (ou nem chegar a
+    // ser uma Promise), o capítulo em si ainda precisa ser gravado
+    if (p.delta > 0) {
+      try { registrarLeituraNoBanco(id, p.delta).catch(() => {}); } catch (e) { /* não bloqueia */ }
+    }
     await get().salvarCampos(id, { chapter: p.valor }, "capítulo");
   },
 
@@ -518,7 +528,8 @@ export const useStore = create((set, get) => ({
     get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)));
     if (delta > 0) {
       set({ meta: registrarLeitura(Math.max(0, novo - Number(obra.chapter || 0))) });
-      registrarLeituraNoBanco(id, delta).catch(() => {});
+      // idem: o histórico é acessório, o capítulo não pode ficar sem gravar
+      try { registrarLeituraNoBanco(id, delta).catch(() => {}); } catch (e) { /* não bloqueia */ }
     }
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
   },
@@ -560,10 +571,10 @@ export const useStore = create((set, get) => ({
     try {
       if (editando) {
         const atualizada = await estanteService.atualizarObra(formAberto.id, dados);
-        set({
-          obras: get().obras.map((o) => (o.id === formAberto.id ? { ...o, ...atualizada } : o)),
-          formAberto: null,
-        });
+        set({ formAberto: null });
+        get().definirObras(
+          get().obras.map((o) => (o.id === formAberto.id ? { ...o, ...atualizada } : o))
+        );
         get().mostrarToast("Obra atualizada.");
       } else {
         const obra = { ...dados, user_id: user.id };
@@ -571,7 +582,8 @@ export const useStore = create((set, get) => ({
           const tmp = idTemporario();
           get().enfileirar({ t: "insert", tmp, obra });
           const agora = new Date().toISOString();
-          set({ obras: [{ ...obra, id: tmp, created_at: agora, updated_at: agora }, ...get().obras], formAberto: null });
+          set({ formAberto: null });
+          get().definirObras([{ ...obra, id: tmp, created_at: agora, updated_at: agora }, ...get().obras]);
           get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
           return;
         }
@@ -586,7 +598,8 @@ export const useStore = create((set, get) => ({
         const obra = { ...dados, user_id: user.id };
         get().enfileirar({ t: "insert", tmp, obra });
         const agora = new Date().toISOString();
-        set({ obras: [{ ...obra, id: tmp, created_at: agora, updated_at: agora }, ...get().obras], formAberto: null });
+        set({ formAberto: null });
+        get().definirObras([{ ...obra, id: tmp, created_at: agora, updated_at: agora }, ...get().obras]);
         get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
       } else {
         get().mostrarToast("Não foi possível salvar.");

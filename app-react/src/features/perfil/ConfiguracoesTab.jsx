@@ -6,7 +6,7 @@ import * as backupService from "../../services/backupService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
 import { copiarTexto } from "../../lib/navegador";
 import { pedirPermissao, permissaoAtual, suportaNotificacao, pushConfigurado, inscreverPush } from "../../lib/notificacao";
-import { IconOlho, IconSino, IconSair } from "../../components/Icons";
+import { IconOlho, IconSino, IconSair, IconBaixar, IconEnviar } from "../../components/Icons";
 
 // ---------- Aba Configurações: nome, @nick, e-mail, senha, tema, estante pública e backup ----------
 export default function ConfiguracoesTab() {
@@ -267,8 +267,8 @@ export default function ConfiguracoesTab() {
       <div className="field">
         <label>Backup <span className="label-hint">(salve ou restaure sua estante)</span></label>
         <div className="backup-row">
-          <button type="button" className="btn-fetch" onClick={exportar}>⬇ Exportar dados</button>
-          <button type="button" className="btn-fetch" onClick={() => arquivoRef.current?.click()}>⬆ Importar dados</button>
+          <button type="button" className="btn-fetch" onClick={exportar}><IconBaixar /> Exportar dados</button>
+          <button type="button" className="btn-fetch" onClick={() => arquivoRef.current?.click()}><IconEnviar /> Importar dados</button>
           <input ref={arquivoRef} type="file" accept="application/json" style={{ display: "none" }} onChange={importar} />
         </div>
         <div className="fetch-hint" style={{ marginTop: 6 }}>

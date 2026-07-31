@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, fmtChap } from "../../lib/helpers";
-import { IconGrafico, IconDado } from "../../components/Icons";
+import { IconGrafico, IconDado, IconBusca } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
 // ---------- Busca, filtros e contagem ----------
@@ -71,7 +71,7 @@ export default function Toolbar() {
           onClick={conferirNovidades}
           disabled={!!conferindo}
         >
-          🔎<span className="btn-txt"> {conferindo ? `${conferindo.feitas}/${conferindo.total}` : "Novidades"}</span>
+          <IconBusca /><span className="btn-txt"> {conferindo ? `${conferindo.feitas}/${conferindo.total}` : "Novidades"}</span>
         </button>
 
         {/* menos usados ficam agrupados para a barra não estourar */}

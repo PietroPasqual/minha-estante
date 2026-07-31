@@ -38,8 +38,14 @@ export async function leiturasPorSemana() {
 }
 
 // Registra a leitura (usado para o gráfico).
-export function registrarLeituraNoBanco(obraId, delta) {
-  return sb.from("leituras").insert({ obra_id: obraId, delta });
+// `async` de propósito: o construtor de consulta do Supabase é um
+// "thenable" (só tem .then), não uma Promise de verdade. Devolvê-lo cru
+// fazia o .catch() de quem chama estourar TypeError — e, como o erro
+// acontecia antes do await seguinte, a gravação do capítulo nem chegava
+// a sair. Com async, isto vira uma Promise normal.
+export async function registrarLeituraNoBanco(obraId, delta) {
+  const { error } = await sb.from("leituras").insert({ obra_id: obraId, delta });
+  if (error) throw error;
 }
 
 // Leituras dos últimos N dias (usado pela sequência e pelo mapa de calor).

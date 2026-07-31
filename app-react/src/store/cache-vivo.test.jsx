@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 vi.mock("../services/estanteService", () => ({
-  listarObras: vi.fn(async () => []), atualizarObra: vi.fn(async () => ({})),
+  listarObras: vi.fn(async () => []),
+  atualizarObra: vi.fn(async (id, campos) => ({ id, ...campos })),
   criarObra: vi.fn(async (o) => ({ ...o, id: "real" })), removerObra: vi.fn(async () => {}),
 }));
 vi.mock("../services/statsService", () => ({
@@ -118,6 +119,18 @@ describe("todos os caminhos atualizam o cache", () => {
     );
     const c = lerCache("obras", "u1") || [];
     expect(c.some((o) => o.name === "Do amigo")).toBe(true);
+  });
+
+  // Este caminho passava por set({ obras }) direto: a tela mostrava o
+  // nome novo, mas o app reabria com o antigo até a rede responder.
+  it("editar uma obra pelo formulário atualiza o cache", async () => {
+    useStore.getState().definirObras([obra({ name: "Nome Antigo" })]);
+    useStore.setState({ formAberto: obra({ name: "Nome Antigo" }) });
+
+    await useStore.getState().salvarObra({ name: "Nome Novo", chapter: 10, status: "lendo", tags: [] });
+
+    expect(useStore.getState().obras[0].name).toBe("Nome Novo");
+    expect(lerCache("obras", "u1")[0].name).toBe("Nome Novo");
   });
 });
 

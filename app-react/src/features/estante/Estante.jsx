@@ -35,7 +35,10 @@ function LinhaCompacta({ obra }) {
 
 // Um tile do modo grade.
 function Tile({ obra }) {
-  const { abrirForm, toggleFavorito } = useStore();
+  // seletores separados: as ações são referências fixas, então o tile
+  // não é redesenhado por mudanças de estado que não são dele
+  const abrirForm = useStore((s) => s.abrirForm);
+  const toggleFavorito = useStore((s) => s.toggleFavorito);
   const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
   const pct = progressoDe(obra);
 
@@ -108,7 +111,24 @@ function Pasta({ serie, membros }) {
 
 // ---------- Lista principal ----------
 export default function Estante() {
-  const { obras, aba, busca, filtroTipo, ordem, viewMode, carregando, tagsAtivas, modoTag, notaMin, pastaAberta, fecharPasta, confirmarId, novidades, mostrarArquivadas, selecionadas, alternarSelecao } = useStore();
+  // Um seletor por campo: assinar o estado inteiro fazia a lista toda
+  // ser redesenhada a cada toast ou a cada passo do "conferir novidades".
+  const obras = useStore((s) => s.obras);
+  const aba = useStore((s) => s.aba);
+  const busca = useStore((s) => s.busca);
+  const filtroTipo = useStore((s) => s.filtroTipo);
+  const ordem = useStore((s) => s.ordem);
+  const viewMode = useStore((s) => s.viewMode);
+  const carregando = useStore((s) => s.carregando);
+  const tagsAtivas = useStore((s) => s.tagsAtivas);
+  const modoTag = useStore((s) => s.modoTag);
+  const notaMin = useStore((s) => s.notaMin);
+  const pastaAberta = useStore((s) => s.pastaAberta);
+  const fecharPasta = useStore((s) => s.fecharPasta);
+  const confirmarId = useStore((s) => s.confirmarId);
+  const novidades = useStore((s) => s.novidades);
+  const mostrarArquivadas = useStore((s) => s.mostrarArquivadas);
+  const selecionadas = useStore((s) => s.selecionadas);
 
   const lista = useMemo(
     () => filtrarObras(obras, { aba, busca, tipo: filtroTipo, tags: tagsAtivas, modoTag, notaMin, ordem, mostrarArquivadas }),
