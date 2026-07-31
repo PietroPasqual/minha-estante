@@ -1,9 +1,10 @@
-import { useStore } from "../store/useStore";
+import { useCampos } from "../store/useCampos";
 import { ABAS } from "../lib/helpers";
 
 // ---------- Abas da estante ----------
 export default function Tabs() {
-  const { aba, setAba, obras, secao, setSecao } = useStore();
+  const { aba, setAba, obras, secao, setSecao } =
+    useCampos("aba", "setAba", "obras", "secao", "setSecao");
 
   const contar = (id) => {
     if (id === "todos") return obras.length;

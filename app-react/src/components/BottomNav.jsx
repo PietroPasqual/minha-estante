@@ -1,9 +1,10 @@
-import { useStore } from "../store/useStore";
+import { useCampos } from "../store/useCampos";
 import { IconLivroFechado, IconPessoas, IconPerfil } from "./Icons";
 
 // ---------- Navegação inferior (celular) ----------
 export default function BottomNav() {
-  const { abrirForm, abrirPerfil, secao, setSecao, amizades, user, naoLidas } = useStore();
+  const { abrirForm, abrirPerfil, secao, setSecao, amizades, user, naoLidas } =
+    useCampos("abrirForm", "abrirPerfil", "secao", "setSecao", "amizades", "user", "naoLidas");
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
 
   return (

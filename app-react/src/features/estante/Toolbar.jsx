@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import { TIPOS, fmtChap } from "../../lib/helpers";
 import { IconGrafico, IconDado, IconBusca, IconMarcar, IconCaixa } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
@@ -14,7 +14,12 @@ export default function Toolbar() {
     viewMode, ciclarView, abrirForm, abrirStats, abrirRoleta, pendentes,
     conferirNovidades, conferindo, mostrarArquivadas, alternarArquivadas,
     selecionarPrimeira, selecionadas,
-  } = useStore();
+  } = useCampos(
+    "busca", "setBusca", "filtroTipo", "setFiltroTipo", "ordem", "setOrdem",
+    "viewMode", "ciclarView", "abrirForm", "abrirStats", "abrirRoleta", "pendentes",
+    "conferirNovidades", "conferindo", "mostrarArquivadas", "alternarArquivadas",
+    "selecionarPrimeira", "selecionadas"
+  );
 
   const obras = useObrasAtivas();
   const totalCaps = obras.reduce((s, o) => s + (Number(o.chapter) || 0), 0);

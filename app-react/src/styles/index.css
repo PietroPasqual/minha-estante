@@ -1589,6 +1589,19 @@
   .meta-info { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .meta-titulo { font-weight: 800; font-size: 13px; }
   .meta-progresso { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--social); }
+  /* edição da meta no lugar, no lugar do prompt() do navegador */
+  .meta-input {
+    width: 56px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 1px 4px;
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .meta-input:focus { outline: none; box-shadow: 2px 2px 0 var(--ink); }
   .meta-editar {
     border: none; background: none; cursor: pointer;
     font-size: 13px; color: var(--muted); padding: 2px 4px;

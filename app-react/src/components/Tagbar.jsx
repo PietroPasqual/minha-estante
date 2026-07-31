@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useStore } from "../store/useStore";
+import { useCampos } from "../store/useCampos";
 import { contarFiltros } from "../lib/filtros";
 import { IconEtiqueta } from "./Icons";
 
@@ -10,7 +10,10 @@ export default function Tagbar() {
   const {
     obras, tagsAtivas, alternarTag, modoTag, setModoTag,
     notaMin, setNotaMin, limparFiltros, filtroTipo, busca,
-  } = useStore();
+  } = useCampos(
+    "obras", "tagsAtivas", "alternarTag", "modoTag", "setModoTag",
+    "notaMin", "setNotaMin", "limparFiltros", "filtroTipo", "busca"
+  );
 
   const [aberta, setAberta] = useState(localStorage.getItem("estante:tags-abertas") === "1");
   const todas = [...new Set(obras.flatMap((o) => o.tags || []))].sort((a, b) => a.localeCompare(b));
