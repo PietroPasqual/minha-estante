@@ -73,17 +73,18 @@ painel.
 O `supabase/` guarda o SQL de configuração que dá para rodar no editor do
 painel:
 
-- `esquema-atual.sql` — retrato das 11 tabelas e das funções (RPCs)
+- `esquema-atual.sql` — retrato das 11 tabelas, funções, chaves e índices
 - `politicas-atuais.sql` — retrato de todas as políticas RLS
 - `correcoes-seguranca.sql` — o que a auditoria apontou, para revisar e rodar
+- `melhorias-banco.sql` — índices que faltam e integridade, para revisar e rodar
 - `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`
 - `push-setup.sql` — tabela de inscrições e a função de aviso
 - `limpar-storage.sql` — faxina de fotos órfãs
 
-Os dois "retratos" são registro do que está em produção, exportados do banco:
-servem para revisar as regras de acesso lendo o repositório, sem abrir o
-painel. Não recriam o banco do zero (faltam chaves e índices) — para isso,
-`npx supabase db dump`.
+Os dois "retratos" são registro do que está em produção, exportados do banco
+(`information_schema`, `pg_policies`, `pg_constraint`, `pg_indexes`): servem
+para revisar as regras de acesso lendo o repositório, sem abrir o painel. Para
+um dump gerado pelo próprio Postgres, `npx supabase db dump`.
 
 ## Extensão do Chrome
 
