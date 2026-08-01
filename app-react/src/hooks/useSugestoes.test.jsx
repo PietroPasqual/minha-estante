@@ -10,15 +10,18 @@ vi.mock("../services/capitulosService", () => ({
 import { useSugestoes } from "./useSugestoes";
 
 // espelha o hook num objeto para o teste inspecionar sem tela
-const montar = (nome, ativo = true) => {
+const montar = (nome, ativo = true, tipo = "manga") => {
   const visto = { atual: null, desenhos: 0 };
-  const Espia = ({ nome, ativo }) => {
-    visto.atual = useSugestoes(nome, ativo);
+  const Espia = ({ nome, ativo, tipo }) => {
+    visto.atual = useSugestoes(nome, ativo, tipo);
     visto.desenhos++;
     return null;
   };
-  const r = render(<Espia nome={nome} ativo={ativo} />);
-  return { visto, redesenhar: (n, a = true) => r.rerender(<Espia nome={n} ativo={a} />) };
+  const r = render(<Espia nome={nome} ativo={ativo} tipo={tipo} />);
+  return {
+    visto,
+    redesenhar: (n, a = true, t = "manga") => r.rerender(<Espia nome={n} ativo={a} tipo={t} />),
+  };
 };
 
 const passar = async (ms) => { await act(async () => { vi.advanceTimersByTime(ms); }); };
@@ -33,7 +36,21 @@ describe("sugestões enquanto se digita", () => {
     expect(buscarSugestoes).not.toHaveBeenCalled();
     redesenhar("ber");
     await passar(1000);
-    expect(buscarSugestoes).toHaveBeenCalledWith("ber");
+    expect(buscarSugestoes).toHaveBeenCalledWith("ber", "manga");
+  });
+
+  // Trocar o tipo troca o catálogo consultado: sem o tipo nas
+  // dependências, a lista de mangás continuava na tela depois de o
+  // formulário já estar em "anime".
+  it("trocar o tipo com o nome digitado busca de novo, na fonte certa", async () => {
+    const { redesenhar } = montar("berserk", true, "manga");
+    await passar(1000);
+    expect(buscarSugestoes).toHaveBeenCalledWith("berserk", "manga");
+
+    redesenhar("berserk", true, "anime");
+    await passar(1000);
+    expect(buscarSugestoes).toHaveBeenLastCalledWith("berserk", "anime");
+    expect(buscarSugestoes).toHaveBeenCalledTimes(2);
   });
 
   it("digitar rápido dispara UMA busca, não uma por tecla", async () => {
@@ -41,7 +58,7 @@ describe("sugestões enquanto se digita", () => {
     redesenhar("bers"); redesenhar("berse"); redesenhar("berserk");
     await passar(1000);
     expect(buscarSugestoes).toHaveBeenCalledTimes(1);
-    expect(buscarSugestoes).toHaveBeenCalledWith("berserk");
+    expect(buscarSugestoes).toHaveBeenCalledWith("berserk", "manga");
   });
 
   it("resposta atrasada de uma busca antiga não sobrescreve a nova", async () => {

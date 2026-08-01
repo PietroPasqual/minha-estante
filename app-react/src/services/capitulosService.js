@@ -8,6 +8,36 @@ import { normalizar } from "../lib/helpers";
 
 const MANGADEX_BASE = "https://api.mangadex.org";
 
+// ---------- Onde procurar cada tipo de obra ----------
+// O app rastreia seis tipos, mas a busca era toda de mangá: procurar um
+// ANIME devolvia a contagem de capítulos do mangá dele e gravava isso
+// como total de episódios. Aqui cada tipo diz onde procurar e qual campo
+// é o "total" dele.
+//
+// O MangaDex é só de mangá/manhwa. O AniList tem os dois catálogos, e
+// quem escolhe é o `type` do GraphQL.
+//
+// Série, dorama e filme apontam para ANIME porque é a fonte gratuita e
+// sem chave mais próxima: acha o que for animação japonesa (inclusive
+// filme e temporada) e não acha o resto — que é melhor do que devolver
+// o número errado, como acontecia antes.
+//
+// `campo` existe porque o total não é a mesma coisa em todo tipo: filme
+// guarda MINUTOS em chapter (veja TIPOS.filme.minutos em helpers), então
+// para ele o total é a duração, não a contagem de episódios.
+export const FONTES = {
+  manga:  { anilist: "MANGA", mangadex: true,  campo: "chapters" },
+  livro:  { anilist: "MANGA", mangadex: false, campo: "chapters" },
+  anime:  { anilist: "ANIME", mangadex: false, campo: "episodes" },
+  serie:  { anilist: "ANIME", mangadex: false, campo: "episodes" },
+  dorama: { anilist: "ANIME", mangadex: false, campo: "episodes" },
+  filme:  { anilist: "ANIME", mangadex: false, campo: "duration" },
+};
+
+// tipo desconhecido (backup antigo, dado estranho) cai em mangá, igual
+// ao tipoDe() de helpers
+export const fonteDe = (tipo) => FONTES[tipo] || FONTES.manga;
+
 // A API do MangaDex não libera acesso direto do navegador (CORS),
 // então passamos por uma Edge Function do Supabase ou por proxies públicos.
 const PROXIES = [
@@ -43,7 +73,19 @@ async function mangadexFetch(path) {
   return proxyFetch(MANGADEX_BASE + path);
 }
 
-const TEXTO_ESTADO = { finalizada: "finalizada", lancamento: "em lançamento", pausada: "em hiato" };
+// "finalizada" combina com mangá, "finalizado / no ar" com anime.
+const TEXTO_ESTADO = {
+  MANGA: { finalizada: "finalizada", lancamento: "em lançamento", pausada: "em hiato" },
+  ANIME: { finalizada: "finalizado", lancamento: "no ar",         pausada: "em hiato" },
+};
+
+// NOT_YET_RELEASED só aparece em anime (temporada anunciada e ainda não
+// exibida). Vira "lançamento" porque é o mais próximo entre os três
+// valores que a coluna pub_status aceita.
+const ESTADO_ANILIST = {
+  FINISHED: "finalizada", RELEASING: "lancamento", HIATUS: "pausada",
+  CANCELLED: "pausada", NOT_YET_RELEASED: "lancamento",
+};
 
 export async function buscarViaMangaDex(nome) {
   const path = "/manga?limit=5&order[relevance]=desc"
@@ -90,31 +132,41 @@ export async function buscarViaMangaDex(nome) {
     capa = `https://uploads.mangadex.org/covers/${manga.id}/${cov.attributes.fileName}.512.jpg`;
   }
 
-  return { titulo, total, aprox, pub: estado, estadoTxt: TEXTO_ESTADO[estado], capa };
+  return { titulo, total, aprox, pub: estado, estadoTxt: TEXTO_ESTADO.MANGA[estado], capa };
 }
 
-export async function buscarViaAniList(nome) {
-  const res = await fetchComTimeout("https://graphql.anilist.co", 8000, {
+// Os três campos de total vêm juntos no mesmo objeto Media: o AniList
+// devolve null no que não se aplica (episodes num mangá, chapters num
+// anime), então pedir os três de uma vez não custa nada e evita montar
+// uma query diferente por tipo.
+const CAMPOS_ANILIST = "title { english romaji } chapters episodes duration status coverImage { large }";
+
+const anilistFetch = (query, variables) =>
+  fetchComTimeout("https://graphql.anilist.co", 8000, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      query: `query ($q: String) { Media(search: $q, type: MANGA) { title { english romaji } chapters status coverImage { large } } }`,
-      variables: { q: nome },
-    }),
+    body: JSON.stringify({ query, variables }),
   });
+
+export async function buscarViaAniList(nome, tipo = "manga") {
+  const fonte = fonteDe(tipo);
+  const res = await anilistFetch(
+    `query ($q: String, $t: MediaType) { Media(search: $q, type: $t) { ${CAMPOS_ANILIST} } }`,
+    { q: nome, t: fonte.anilist }
+  );
   if (!res.ok) throw new Error("anilist");
 
   const j = await res.json();
   const m = j && j.data && j.data.Media;
   if (!m) return null;
 
-  const estado = ({ FINISHED: "finalizada", RELEASING: "lancamento", HIATUS: "pausada", CANCELLED: "pausada" })[m.status] || "lancamento";
+  const estado = ESTADO_ANILIST[m.status] || "lancamento";
   return {
     titulo: m.title.english || m.title.romaji || nome,
-    total: m.chapters || 0,
+    total: m[fonte.campo] || 0,
     aprox: false,
     pub: estado,
-    estadoTxt: TEXTO_ESTADO[estado],
+    estadoTxt: TEXTO_ESTADO[fonte.anilist][estado],
     capa: (m.coverImage && m.coverImage.large) || null,
   };
 }
@@ -140,8 +192,18 @@ function tituloConfiavel(buscado, encontrado) {
 //  - os dois batem e concordam na contagem -> usa com confiança alta;
 //  - os dois batem mas DISCORDAM na contagem -> devolve "incerto" com
 //    as duas opções, sem preencher nada sozinho.
-export async function buscarCapitulos(nome) {
-  const [mdR, alR] = await Promise.allSettled([buscarViaMangaDex(nome), buscarViaAniList(nome)]);
+export async function buscarCapitulos(nome, tipo = "manga") {
+  // Fora do mangá só existe o AniList — não há segunda fonte para
+  // cruzar. A proteção que sobra é o tituloConfiavel: sem ele, procurar
+  // uma série qualquer traria o anime de nome parecido e gravaria a
+  // contagem de episódios dele como se fosse da obra certa.
+  if (!fonteDe(tipo).mangadex) {
+    let al = null;
+    try { al = await buscarViaAniList(nome, tipo); } catch (e) { return null; }
+    return al && tituloConfiavel(nome, al.titulo) ? al : null;
+  }
+
+  const [mdR, alR] = await Promise.allSettled([buscarViaMangaDex(nome), buscarViaAniList(nome, tipo)]);
   const md = mdR.status === "fulfilled" ? mdR.value : null;
   const al = alR.status === "fulfilled" ? alR.value : null;
 
@@ -174,7 +236,7 @@ export async function conferirVarias(obras, aoProgresso) {
     const o = obras[i];
     if (aoProgresso) aoProgresso(i + 1, obras.length, o.name);
     try {
-      const r = await buscarCapitulos(o.name);
+      const r = await buscarCapitulos(o.name, o.tipo);
       if (r && r.total > 0) saida[o.id] = r;
     } catch (e) { /* ignora a que falhar e segue */ }
     if (i < obras.length - 1) await new Promise((r) => setTimeout(r, 350));
@@ -184,10 +246,48 @@ export async function conferirVarias(obras, aoProgresso) {
 
 // Sugestões enquanto a pessoa digita o nome: várias opções com capa e
 // total de capítulos, para escolher em vez de digitar tudo na mão.
-export async function buscarSugestoes(nome, limite = 5) {
+export async function buscarSugestoes(nome, tipo = "manga", limite = 5) {
   if (!nome || nome.trim().length < 3) return [];
   const termo = nome.trim();
+  const fonte = fonteDe(tipo);
+  return fonte.mangadex
+    ? sugestoesViaMangaDex(termo, limite)
+    : sugestoesViaAniList(termo, fonte, limite);
+}
 
+// SEARCH_MATCH ordena por proximidade com o que foi digitado, que é o
+// equivalente ao order[relevance] do MangaDex.
+async function sugestoesViaAniList(termo, fonte, limite) {
+  try {
+    const res = await anilistFetch(
+      `query ($q: String, $t: MediaType, $n: Int) {
+         Page(perPage: $n) {
+           media(search: $q, type: $t, sort: SEARCH_MATCH) {
+             id startDate { year } ${CAMPOS_ANILIST}
+           }
+         }
+       }`,
+      { q: termo, t: fonte.anilist, n: limite }
+    );
+    if (!res.ok) return [];
+
+    const j = await res.json();
+    const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
+
+    return lista.map((m) => ({
+      id: String(m.id),
+      titulo: m.title.english || m.title.romaji || termo,
+      total: m[fonte.campo] || 0,
+      pub: ESTADO_ANILIST[m.status] || "lancamento",
+      capa: (m.coverImage && m.coverImage.large) || null,
+      ano: (m.startDate && m.startDate.year) || null,
+    }));
+  } catch (e) {
+    return [];   // sem sugestão é melhor que erro na cara do usuário
+  }
+}
+
+async function sugestoesViaMangaDex(termo, limite) {
   try {
     const path = `/manga?limit=${limite}&order[relevance]=desc`
       + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic"

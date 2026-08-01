@@ -11,7 +11,7 @@ const ATRASO = 600;    // ms parado antes de ir à rede
 //   - a resposta de uma busca antiga pode chegar DEPOIS da nova e
 //     sobrescrever o resultado certo (daí o "vivo");
 //   - trocar de tela no meio deixa a resposta caindo no vazio.
-export function useSugestoes(nome, ativo = true) {
+export function useSugestoes(nome, ativo = true, tipo = "manga") {
   const [sugestoes, setSugestoes] = useState([]);
   const [buscando, setBuscando] = useState(false);
 
@@ -24,14 +24,17 @@ export function useSugestoes(nome, ativo = true) {
     let vivo = true;
     setBuscando(true);
     const t = setTimeout(() => {
-      buscarSugestoes(nome)
+      buscarSugestoes(nome, tipo)
         .then((r) => vivo && setSugestoes(r || []))
         .catch(() => vivo && setSugestoes([]))
         .finally(() => vivo && setBuscando(false));
     }, ATRASO);
 
     return () => { vivo = false; clearTimeout(t); };
-  }, [nome, ativo]);
+    // tipo entra nas dependências porque trocar de "mangá" para "anime"
+    // com o nome já digitado muda o catálogo consultado — a lista antiga
+    // ficaria na tela apontando para a fonte errada
+  }, [nome, ativo, tipo]);
 
   return { sugestoes, buscando, limpar: () => setSugestoes([]) };
 }
