@@ -21,8 +21,13 @@ legacy/        a primeira versão, congelada (não é usada)
 ```bash
 cd app-react
 npm install
-npm run dev      # abre em localhost:3000
+cp .env.example .env     # e preencha com as chaves do seu projeto Supabase
+npm run dev              # abre em localhost:3000
 ```
+
+Sem o `.env` o app sobe, mas nenhuma requisição chega ao banco — o console
+diz o que falta. As chaves ficam em `app-react/.env`, que **não vai para o
+git**; o `.env.example`, versionado, mostra os nomes sem os valores.
 
 ## Testes
 
@@ -44,6 +49,17 @@ O Netlify constrói a partir do repositório:
 | Base directory | `app-react` |
 | Build command | `npm run build` |
 | Publish directory | `app-react/dist` |
+| Variáveis de ambiente | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+
+As duas variáveis precisam existir no painel do Netlify (*Site settings ›
+Environment variables*). O Vite as embute no JavaScript **no momento do
+build**, então mudar uma delas exige um novo deploy — não basta salvar no
+painel.
+
+> A `anon key` é pública por natureza: ela viaja no JavaScript para o
+> navegador de todo visitante, em qualquer configuração. Quem protege os
+> dados é a RLS do banco, não o sigilo da chave. Tirá-la do código serve
+> para poder apontar para um projeto de testes sem editar arquivo.
 
 ## Tecnologias
 
@@ -57,16 +73,22 @@ O Netlify constrói a partir do repositório:
 O `supabase/` guarda o SQL de configuração que dá para rodar no editor do
 painel:
 
+- **`rodar-tudo.sql`** — as correções e melhorias pendentes num arquivo só,
+  com um relatório no fim dizendo o que ficou de pé. **É este que você roda.**
+- `esquema-atual.sql` — retrato das 11 tabelas, funções, chaves e índices
+- `politicas-atuais.sql` — retrato de todas as políticas RLS
+- `correcoes-seguranca.sql` — o que a auditoria de RLS apontou, explicado bloco
+  a bloco (já está dentro do `rodar-tudo.sql`)
+- `melhorias-banco.sql` — os mesmos índices, com `CONCURRENTLY`, para quando as
+  tabelas forem grandes demais para travar
 - `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`
 - `push-setup.sql` — tabela de inscrições e a função de aviso
-- `limpar-storage.sql` — faxina de fotos órfãs e a política de exclusão de capas
+- `limpar-storage.sql` — faxina de fotos órfãs
 
-> **Aviso:** as políticas RLS das tabelas principais (`obras`, `perfis`,
-> `amizades`, `mensagens`, `grupos`, `curtidas`, `leituras`, `visitas`) existem
-> só no painel do Supabase, não neste repositório. Isso significa que ninguém
-> consegue revisar nem recriar as regras de acesso a partir do código. Vale
-> exportar (`select * from pg_policies where schemaname = 'public'`) e
-> versionar aqui.
+Os dois "retratos" são registro do que está em produção, exportados do banco
+(`information_schema`, `pg_policies`, `pg_constraint`, `pg_indexes`): servem
+para revisar as regras de acesso lendo o repositório, sem abrir o painel. Para
+um dump gerado pelo próprio Postgres, `npx supabase db dump`.
 
 ## Extensão do Chrome
 

@@ -6,13 +6,23 @@ React + Vite + Zustand + camada de serviços + testes com Vitest.
 ## Rodar
 
 ```bash
-npm install     # primeira vez
-npm run dev     # localhost:3000
-npm run test    # testes
-npm run build   # gera dist/ para publicar
+npm install              # primeira vez
+cp .env.example .env     # e preencha com as chaves do seu Supabase
+npm run dev              # localhost:3000
+npm run test             # testes
+npm run build            # gera dist/ para publicar
 ```
 
-Deploy no Netlify: **build** `npm run build`, **publish** `dist`.
+As credenciais vêm de `.env` (que não vai para o git). Sem elas o app sobe,
+mas nenhuma requisição chega ao banco — o console diz exatamente o que
+falta. Os testes não dependem do `.env`: usam valores de mentira definidos
+no `vite.config.js`.
+
+Deploy no Netlify: **base** `app-react`, **build** `npm run build`,
+**publish** `dist`, e as variáveis `VITE_SUPABASE_URL` e
+`VITE_SUPABASE_ANON_KEY` em *Site settings › Environment variables*. O Vite
+embute os valores no momento do build, então trocar uma variável exige um
+novo deploy.
 
 ## Status da migração
 

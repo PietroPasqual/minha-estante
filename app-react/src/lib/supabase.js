@@ -1,10 +1,37 @@
 import { createClient } from "@supabase/supabase-js";
 
-// Credenciais do Supabase (as mesmas do app atual).
-// Dica: no futuro dá pra mover isso pra um arquivo .env
-// (VITE_SUPABASE_URL etc.) pra não deixar exposto no código.
-const SUPABASE_URL = "https://tyeaxmbsndzmjxnreklm.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_Co0KgsWJKzBLiYH99FxHDQ_SMqEwyfb";
+// ---------- Cliente do Supabase ----------
+// As credenciais vêm do ambiente: arquivo .env aqui, painel do Netlify
+// na publicação. O .env.example lista os nomes, sem os valores.
+//
+// Sobre a "anon key": ela é PÚBLICA por natureza — vai junto com o
+// JavaScript para o navegador de qualquer visitante, não há como
+// escondê-la. Quem protege os dados é a RLS do banco, não o sigilo da
+// chave. Tirá-la do código serve para outra coisa: poder apontar para um
+// projeto de testes sem editar arquivo, e não obrigar quem clona o
+// repositório a mexer no banco de produção.
 
-// Um único cliente compartilhado por todo o app.
-export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const URL = import.meta.env.VITE_SUPABASE_URL;
+const CHAVE = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+if (!URL || !CHAVE) {
+  // Sem lançar exceção de propósito: um throw aqui, no import, deixaria
+  // a tela branca e sem explicação. Assim o app carrega, as requisições
+  // falham com os avisos que ele já sabe mostrar, e o motivo fica escrito
+  // no console.
+  console.error(
+    "[Minha Estante] Faltam as credenciais do Supabase.\n" +
+    "Crie um arquivo .env dentro de app-react/ com:\n" +
+    "  VITE_SUPABASE_URL=...\n" +
+    "  VITE_SUPABASE_ANON_KEY=...\n" +
+    "(copie o .env.example). Na publicação, as mesmas variáveis vão no " +
+    "painel do Netlify, em Site settings › Environment variables."
+  );
+}
+
+// O endereço de reserva não existe: as chamadas falham como falha de
+// rede, que é o caminho que o app já trata.
+export const sb = createClient(
+  URL || "https://sem-credenciais.invalid",
+  CHAVE || "sem-credenciais"
+);
