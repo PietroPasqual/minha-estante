@@ -1,17 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as perfilService from "../../services/perfilService";
 import * as authService from "../../services/authService";
-import * as backupService from "../../services/backupService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
-import { copiarTexto } from "../../lib/navegador";
-import { pedirPermissao, permissaoAtual, suportaNotificacao, pushConfigurado, inscreverPush } from "../../lib/notificacao";
-import { IconOlho, IconSino, IconSair, IconBaixar, IconEnviar } from "../../components/Icons";
+import { IconOlho, IconSair } from "../../components/Icons";
+import AvisosCard from "./AvisosCard";
+import EstantePublicaCard from "./EstantePublicaCard";
+import BackupCard from "./BackupCard";
 
-// ---------- Aba Configurações: nome, @nick, e-mail, senha, tema, estante pública e backup ----------
+// ---------- Aba Configurações ----------
+// Aqui fica só a CONTA: nome, @nick, bio, e-mail, senha e tema. Avisos,
+// estante pública e backup viraram cartões próprios — cada um tem estado
+// e serviço só seus, então não precisam de nada daqui e não recebem prop.
 export default function ConfiguracoesTab() {
-  const { user, perfil, setPerfil, obras, setObras, mostrarToast, sairComSeguranca } = useStore();
-  const arquivoRef = useRef(null);
+  const user = useStore((s) => s.user);
+  const perfil = useStore((s) => s.perfil);
+  const setPerfil = useStore((s) => s.setPerfil);
+  const mostrarToast = useStore((s) => s.mostrarToast);
+  const sairComSeguranca = useStore((s) => s.sairComSeguranca);
 
   const [nome, setNome] = useState(user?.user_metadata?.display_name || "");
   const [nick, setNick] = useState(perfil?.username || "");
@@ -23,8 +29,6 @@ export default function ConfiguracoesTab() {
   const [verSenha, setVerSenha] = useState(false);
   const [tema, setTema] = useState(temaAtual());
   const [salvando, setSalvando] = useState(false);
-  const [ocupadoShare, setOcupadoShare] = useState(false);
-  const [permissao, setPermissao] = useState(permissaoAtual());
 
   // O perfil vem do banco DEPOIS que a tela monta. Como estes campos só
   // liam o valor inicial, abrir Configurações nesse intervalo mostrava
@@ -37,30 +41,6 @@ export default function ConfiguracoesTab() {
     setBio((v) => v || perfil.bio || "");
     setNome((v) => v || perfil.display_name || "");
   }, [perfil]);
-
-  // Liga os avisos de capítulo novo. A notificação local já funciona com a
-  // permissão; o push com o app fechado depende da configuração do servidor.
-  const ativarAvisos = async () => {
-    const r = await pedirPermissao();
-    setPermissao(r);
-    if (r !== "granted") {
-      mostrarToast(r === "denied"
-        ? "Avisos bloqueados. Libere nas configurações do navegador."
-        : "Avisos não ativados.");
-      return;
-    }
-    mostrarToast("Avisos ativados! Você será avisado quando sair capítulo novo.");
-
-    if (pushConfigurado()) {
-      try {
-        await perfilService.salvarInscricaoPush(user.id, await inscreverPush());
-      } catch (e) { /* segue só com o aviso local */ }
-    }
-  };
-
-  const linkPublico = perfil?.share_id
-    ? `${location.origin}${location.pathname}?share=${perfil.share_id}`
-    : "";
 
   const salvar = async () => {
     if (!nome.trim()) { mostrarToast("O nome de usuário não pode ficar vazio."); return; }
@@ -109,42 +89,6 @@ export default function ConfiguracoesTab() {
         : "Erro ao salvar: " + (e.message || e));
     } finally {
       setSalvando(false);
-    }
-  };
-
-  const alternarShare = async () => {
-    setOcupadoShare(true);
-    try {
-      const novo = await perfilService.alternarEstantePublica(user.id);
-      setPerfil(novo);
-      mostrarToast(novo.share_enabled ? "Estante pública ativada!" : "Estante pública desativada.");
-    } catch (e) {
-      mostrarToast("Erro ao alterar a estante pública.");
-    } finally {
-      setOcupadoShare(false);
-    }
-  };
-
-  const exportar = () => {
-    try {
-      const n = backupService.exportarObras(obras);
-      mostrarToast(`Exportadas ${n} obras.`);
-    } catch (e) {
-      mostrarToast(e.message);
-    }
-  };
-
-  const importar = async (e) => {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    try {
-      const criadas = await backupService.importarObras(file, obras, user.id);
-      if (!criadas.length) { mostrarToast("Todas as obras do arquivo já estão na estante."); return; }
-      setObras([...criadas, ...obras]);
-      mostrarToast(`Importadas ${criadas.length} obras novas.`);
-    } catch (err) {
-      mostrarToast("Arquivo inválido ou corrompido.");
     }
   };
 
@@ -225,71 +169,15 @@ export default function ConfiguracoesTab() {
 
       <hr className="divider" />
 
-      {suportaNotificacao() && (
-        <div className="field">
-          <label>Avisos de capítulo novo</label>
-          <div className="chips">
-            <button
-              type="button"
-              className={`chip ${permissao === "granted" ? "on c-fav" : ""}`}
-              onClick={ativarAvisos}
-              disabled={permissao === "granted"}
-            >
-              <IconSino /> {permissao === "granted" ? "Ativados"
-                : permissao === "denied" ? "Bloqueados no navegador"
-                : "Ativar avisos"}
-            </button>
-          </div>
-          <div className="fetch-hint" style={{ marginTop: 6 }}>
-            Avisa quando sair capítulo novo dos mangás que você está lendo.
-          </div>
-        </div>
-      )}
+      <AvisosCard />
 
       <hr className="divider" />
 
-      <div className="field">
-        <label>Estante pública <span className="label-hint">(link só de leitura)</span></label>
-        <div className="chips">
-          <button
-            type="button"
-            className={`chip ${perfil?.share_enabled ? "on c-fav" : ""}`}
-            onClick={alternarShare}
-            disabled={ocupadoShare}
-          >
-            {perfil?.share_enabled ? "Ativada" : "Desativada"}
-          </button>
-        </div>
-        {perfil?.share_enabled && linkPublico && (
-          <div className="share-row">
-            <input className="share-input mono" readOnly value={linkPublico} />
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={async () => {
-                const ok = await copiarTexto(linkPublico);
-                mostrarToast(ok ? "Link copiado!" : "Não consegui copiar — selecione e copie o link acima.");
-              }}
-            >
-              Copiar
-            </button>
-          </div>
-        )}
-      </div>
+      <EstantePublicaCard />
 
       <hr className="divider" />
 
-      <div className="field">
-        <label>Backup <span className="label-hint">(salve ou restaure sua estante)</span></label>
-        <div className="backup-row">
-          <button type="button" className="btn-fetch" onClick={exportar}><IconBaixar /> Exportar dados</button>
-          <button type="button" className="btn-fetch" onClick={() => arquivoRef.current?.click()}><IconEnviar /> Importar dados</button>
-          <input ref={arquivoRef} type="file" accept="application/json" style={{ display: "none" }} onChange={importar} />
-        </div>
-        <div className="fetch-hint" style={{ marginTop: 6 }}>
-          Exporta suas obras num arquivo. Guarde como segurança ou leve para outra conta.
-        </div>
-      </div>
+      <BackupCard />
 
       <div className="modal-actions">
         <button type="button" className="btn-primary" onClick={salvar} disabled={salvando}>

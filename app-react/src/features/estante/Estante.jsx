@@ -4,6 +4,7 @@ import Card from "../../components/Card";
 import { IconeTipo, IconPasta } from "../../components/Icons";
 import { VAZIO, fmtChap, tipoDe, progressoDe } from "../../lib/helpers";
 import { filtrarObras } from "../../lib/filtros";
+import { agruparEmPastas } from "../../lib/pastas";
 import { estaArquivada } from "../../lib/arquivo";
 import Skeleton from "../../components/Skeleton";
 
@@ -136,23 +137,8 @@ export default function Estante() {
     [obras, aba, busca, filtroTipo, tagsAtivas, modoTag, notaMin, ordem, mostrarArquivadas]
   );
 
-  // Obras com a mesma coleção (2+) viram uma pilha.
-  const entradas = useMemo(() => {
-    const porSerie = {};
-    lista.forEach((it) => { if (it.serie) (porSerie[it.serie] = porSerie[it.serie] || []).push(it); });
-    const vistos = new Set();
-    const saida = [];
-    lista.forEach((it) => {
-      if (it.serie && porSerie[it.serie].length >= 2) {
-        if (vistos.has(it.serie)) return;
-        vistos.add(it.serie);
-        saida.push({ tipo: "pasta", serie: it.serie, membros: porSerie[it.serie] });
-      } else {
-        saida.push({ tipo: "obra", it });
-      }
-    });
-    return saida;
-  }, [lista]);
+  // Obras com a mesma coleção (2+) viram uma pilha — regra em lib/pastas.js
+  const entradas = useMemo(() => agruparEmPastas(lista), [lista]);
 
   if (carregando) return <Skeleton n={3} />;
 
@@ -199,7 +185,7 @@ export default function Estante() {
 
   if (viewMode === "grade") {
     return (
-      <div className="grade">
+      <div className="grade" id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
         {entradas.map((e) => e.tipo === "pasta"
           ? <Pasta serie={e.serie} membros={e.membros} key={"p" + e.serie} />
           : <Tile obra={e.it} key={e.it.id} />)}
@@ -207,10 +193,14 @@ export default function Estante() {
     );
   }
   if (viewMode === "compacto") {
-    return <div className="lista-compacta">{lista.map((o) => <LinhaCompacta obra={o} key={o.id} />)}</div>;
+    return (
+      <div className="lista-compacta" id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
+        {lista.map((o) => <LinhaCompacta obra={o} key={o.id} />)}
+      </div>
+    );
   }
   return (
-    <motion.div className="cards" layout>
+    <motion.div className="cards" layout id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
       <AnimatePresence mode="popLayout">
         {entradas.map((e) => (
           <motion.div

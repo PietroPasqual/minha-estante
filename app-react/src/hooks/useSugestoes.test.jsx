@@ -1,0 +1,86 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, act, cleanup } from "@testing-library/react";
+
+const buscarSugestoes = vi.fn(async () => []);
+vi.mock("../services/capitulosService", () => ({
+  buscarSugestoes: (...a) => buscarSugestoes(...a),
+  buscarCapitulos: vi.fn(),
+}));
+
+import { useSugestoes } from "./useSugestoes";
+
+// espelha o hook num objeto para o teste inspecionar sem tela
+const montar = (nome, ativo = true) => {
+  const visto = { atual: null, desenhos: 0 };
+  const Espia = ({ nome, ativo }) => {
+    visto.atual = useSugestoes(nome, ativo);
+    visto.desenhos++;
+    return null;
+  };
+  const r = render(<Espia nome={nome} ativo={ativo} />);
+  return { visto, redesenhar: (n, a = true) => r.rerender(<Espia nome={n} ativo={a} />) };
+};
+
+const passar = async (ms) => { await act(async () => { vi.advanceTimersByTime(ms); }); };
+
+describe("sugestões enquanto se digita", () => {
+  beforeEach(() => { vi.useFakeTimers(); buscarSugestoes.mockClear(); buscarSugestoes.mockResolvedValue([]); });
+  afterEach(() => { vi.useRealTimers(); cleanup(); });
+
+  it("não vai à rede com menos de 3 letras", async () => {
+    const { redesenhar } = montar("be");
+    await passar(1000);
+    expect(buscarSugestoes).not.toHaveBeenCalled();
+    redesenhar("ber");
+    await passar(1000);
+    expect(buscarSugestoes).toHaveBeenCalledWith("ber");
+  });
+
+  it("digitar rápido dispara UMA busca, não uma por tecla", async () => {
+    const { redesenhar } = montar("ber");
+    redesenhar("bers"); redesenhar("berse"); redesenhar("berserk");
+    await passar(1000);
+    expect(buscarSugestoes).toHaveBeenCalledTimes(1);
+    expect(buscarSugestoes).toHaveBeenCalledWith("berserk");
+  });
+
+  it("resposta atrasada de uma busca antiga não sobrescreve a nova", async () => {
+    let resolverAntiga;
+    buscarSugestoes.mockImplementationOnce(() => new Promise((r) => { resolverAntiga = r; }));
+    const { visto, redesenhar } = montar("berserk");
+    await passar(700);                       // a antiga saiu e está pendente
+
+    buscarSugestoes.mockResolvedValueOnce([{ id: "novo", titulo: "Vagabond" }]);
+    redesenhar("vagabond");
+    await passar(700);                       // a nova saiu e respondeu
+
+    await act(async () => { resolverAntiga([{ id: "velho", titulo: "Berserk" }]); });
+    expect(visto.atual.sugestoes.map((s) => s.titulo)).toEqual(["Vagabond"]);
+  });
+
+  it("desligado (edição de obra) não busca nada", async () => {
+    montar("berserk", false);
+    await passar(1000);
+    expect(buscarSugestoes).not.toHaveBeenCalled();
+  });
+
+  it("erro na busca não deixa lista velha na tela", async () => {
+    buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "Berserk" }]);
+    const { visto, redesenhar } = montar("berserk");
+    await passar(700);
+    expect(visto.atual.sugestoes).toHaveLength(1);
+
+    buscarSugestoes.mockRejectedValueOnce(new Error("rede caiu"));
+    redesenhar("vagabond");
+    await passar(700);
+    expect(visto.atual.sugestoes).toEqual([]);
+  });
+
+  it("limpar esvazia a lista", async () => {
+    buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "Berserk" }]);
+    const { visto } = montar("berserk");
+    await passar(700);
+    await act(async () => { visto.atual.limpar(); });
+    expect(visto.atual.sugestoes).toEqual([]);
+  });
+});

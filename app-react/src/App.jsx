@@ -75,7 +75,13 @@ export default function App() {
       <AnimatePresence>
         <Suspense fallback={null}>
           {/* cada modal protegido: um erro fecha só ele */}
-          {formAberto && <ObraForm key={formAberto.id || "nova"} />}
+          {/* o mais usado de todos era o único sem rede de proteção: um
+              erro aqui não fechava só o formulário, apagava a tela */}
+          {formAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharForm()}>
+              <ObraForm key={formAberto.id || "nova"} />
+            </ErrorBoundary>
+          )}
           {statsAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}><StatsModal /></ErrorBoundary>}
           {wrappedAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharWrapped()}><WrappedModal /></ErrorBoundary>}
           {roletaAberta && <ErrorBoundary aoFechar={() => useStore.getState().fecharRoleta()}><RoletaModal /></ErrorBoundary>}

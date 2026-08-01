@@ -2,59 +2,91 @@
 
 Sua estante pessoal para acompanhar mangás, manhwas, séries, animes, doramas,
 filmes e livros — com capítulos, notas, tags, favoritos, amigos, grupos e chat
-em tempo real. Feito com Supabase (banco + login + realtime) e publicado no Netlify.
+em tempo real.
 
 Site no ar: https://minhaestantepessoal.netlify.app
 
 ---
 
-## 📁 Este repositório tem duas versões do app
-
-Estou reestruturando o projeto. As duas versões convivem aqui:
-
-### `app-atual/` — versão em produção ✅
-O app **completo e funcionando**, que está no ar hoje. Foi separado em 3 arquivos
-para facilitar a manutenção (antes era tudo num `index.html` só):
+## O que tem neste repositório
 
 ```
-app-atual/
-├── index.html   → o HTML (≈570 linhas)
-├── style.css    → todo o visual (≈2250 linhas)
-└── app.js       → toda a lógica (≈3260 linhas)
+app-react/     o app  ← é isto que está no ar
+supabase/      SQL de configuração do banco e do storage
+legacy/        a primeira versão, congelada (não é usada)
 ```
 
-Estes arquivos espelham a versão publicada em produção.
+## Rodar na sua máquina
 
-**Como publicar:** arraste os 3 arquivos (ou a pasta) na aba *Deploys* do Netlify.
-Não precisa de build nem instalação — é HTML/CSS/JS puro.
-
-### `app-react/` — versão nova, em migração 🚧
-Reescrita em **React + Vite + Zustand**, com arquitetura modular, camada de
-serviços e testes (Vitest). Já dá para **entrar, cadastrar, ver a estante nas 3
-visualizações, criar/editar/excluir obras (com Desfazer)** — com o mesmo visual
-do app atual. Faltam social, chat, perfil, stats e a fila offline.
-Veja a tabela de status em `app-react/README.md`.
-
-**Como rodar:**
 ```bash
 cd app-react
 npm install
-npm run dev      # abre localhost:3000
+npm run dev      # abre em localhost:3000
 ```
 
-Veja o `app-react/README.md` para detalhes e a ordem de migração.
+## Testes
 
----
+```bash
+cd app-react
+npm test           # roda uma vez
+npm run test:ui    # com interface
+```
 
-## Por que duas versões?
+São 370+ testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
+(`services/`), o estado global (`store/`) e as telas críticas.
 
-A migração pra React é feita **feature por feature**, com calma. Enquanto isso,
-o `app-atual/` continua sendo o que está no ar de verdade. Quando o `app-react/`
-estiver completo, ele assume o lugar.
+## Publicar
+
+O Netlify constrói a partir do repositório:
+
+| Campo | Valor |
+|---|---|
+| Base directory | `app-react` |
+| Build command | `npm run build` |
+| Publish directory | `app-react/dist` |
 
 ## Tecnologias
 
+- **App:** React 18, Vite, Zustand, Motion
 - **Backend:** Supabase (PostgreSQL, Auth, Storage, Realtime)
+- **Testes:** Vitest + Testing Library
 - **Hospedagem:** Netlify
-- **app-atual:** HTML + CSS + JavaScript puro
-- **app-react:** React 18, Vite, Zustand
+
+## Banco de dados
+
+O `supabase/` guarda o SQL de configuração que dá para rodar no editor do
+painel:
+
+- `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`
+- `push-setup.sql` — tabela de inscrições e a função de aviso
+- `limpar-storage.sql` — faxina de fotos órfãs e a política de exclusão de capas
+
+> **Aviso:** as políticas RLS das tabelas principais (`obras`, `perfis`,
+> `amizades`, `mensagens`, `grupos`, `curtidas`, `leituras`, `visitas`) existem
+> só no painel do Supabase, não neste repositório. Isso significa que ninguém
+> consegue revisar nem recriar as regras de acesso a partir do código. Vale
+> exportar (`select * from pg_policies where schemaname = 'public'`) e
+> versionar aqui.
+
+## Extensão do Chrome
+
+A extensão **não faz parte deste repositório** e não foi atualizada junto com a
+migração. O que ela precisa saber:
+
+| O que ela pode usar | Mudou com o React? |
+|---|---|
+| Endereço do site | **Não** — mesmo domínio no Netlify |
+| Projeto e chaves do Supabase | **Não** — mesmo projeto, mesma anon key |
+| Chave da sessão no `localStorage` (`sb-<ref>-auth-token`) | **Não** — mesmo cliente `supabase-js` |
+| Chaves de preferência (`estante:tab`, `estante:view`, `meta:alvo`…) | **Não** — os mesmos nomes |
+| Link de estante pública (`?share=<id>`) | **Não** — continua igual |
+| **HTML da página** (classes, ids, ordem dos elementos) | **Sim, completamente** |
+
+Ou seja: se a extensão fala com o Supabase ou lê o `localStorage`, ela continua
+funcionando. Se ela **lê ou injeta coisas na página** (`querySelector`,
+*content script* mexendo no DOM), aí quebra — o HTML agora é gerado pelo React e
+não tem relação com o do `legacy/app-atual/index.html`.
+
+Duas chaves novas que o app antigo não tinha, caso sejam úteis para ela:
+`sync:fila` (escritas guardadas offline) e `cache:obras:<user_id>` (cópia local
+da estante).

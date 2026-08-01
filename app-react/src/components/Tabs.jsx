@@ -22,14 +22,20 @@ export default function Tabs() {
     return contaveis.filter((o) => o.status === id).length;
   };
 
+  // A fileira promete um painel para o leitor de tela: aria-controls
+  // aponta para a lista de obras, que agora se identifica como tabpanel
+  // (em Estante.jsx). Sem isso, o anúncio era "aba 1 de 5" e nada mais —
+  // a pessoa não tinha como saber o que a aba controla.
   return (
-    <div className="tabs" role="tablist">
+    <div className="tabs" role="tablist" aria-label="Filtrar a estante">
       {ABAS.map((t) => (
         <button
           key={t.id}
           className={`tab ${secao === "lib" && aba === t.id ? "active" : ""}`}
           role="tab"
           aria-selected={secao === "lib" && aba === t.id}
+          aria-controls="lista-obras"
+          id={`aba-${t.id}`}
           data-tab={t.id}
           onClick={() => { if (secao !== "lib") setSecao("lib"); setAba(t.id); }}
         >

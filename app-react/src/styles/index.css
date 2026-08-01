@@ -1469,7 +1469,17 @@
   }
   .stat-num { font-size: 1.6rem; line-height: 1; }
   .stat-lab { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-top: 4px; }
-  .chart-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin: 0 0 4px; }
+  /* O que vem antes destes títulos é sempre uma caixa com sombra sólida
+     de 2px, desenhada FORA do box e portanto invisível para o layout.
+     Sem margem de topo, a sombra caía em cima da primeira linha do
+     título ("ÚLTIMOS 6 MESES" com um risco atravessado). */
+  .chart-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin: 16px 0 6px;
+  }
   .chart {
     display: flex;
     align-items: flex-end;
@@ -2882,6 +2892,23 @@
     .badge, .tagchip { font-size: 10.5px; padding: 2px 7px; }
     .card-bottom { gap: 6px; padding-top: 9px; }
     .card-tools { gap: 4px; }
+
+    /* ---------- alvos de toque ----------
+       Medidos no Pixel 5, alguns botões davam 16x24px — abaixo de
+       qualquer recomendação (Android pede 48dp, Apple 44pt) e chatos de
+       acertar com o polegar. Os chips ganham altura de verdade; os
+       ícones soltos ganham área invisível ao redor, sem mudar o
+       desenho nem empurrar o que está do lado. */
+    .tagchip { min-height: 32px; }
+    .tipbar button, .meta-editar, .streak-chip-mini, .curtir-chip { position: relative; }
+    .tipbar button::after,
+    .meta-editar::after,
+    .streak-chip-mini::after,
+    .curtir-chip::after {
+      content: "";
+      position: absolute;
+      inset: -9px;
+    }
     .cap-label { font-size: 10px; letter-spacing: 0.5px; }
     .cap-num, .cap-num-static { font-size: 1.45rem; min-width: 46px; }
 
