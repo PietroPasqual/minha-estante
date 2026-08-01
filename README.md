@@ -73,16 +73,17 @@ painel.
 O `supabase/` guarda o SQL de configuração que dá para rodar no editor do
 painel:
 
+- `esquema-atual.sql` — retrato das 11 tabelas e das funções (RPCs)
+- `politicas-atuais.sql` — retrato de todas as políticas RLS
+- `correcoes-seguranca.sql` — o que a auditoria apontou, para revisar e rodar
 - `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`
 - `push-setup.sql` — tabela de inscrições e a função de aviso
-- `limpar-storage.sql` — faxina de fotos órfãs e a política de exclusão de capas
+- `limpar-storage.sql` — faxina de fotos órfãs
 
-> **Aviso:** as políticas RLS das tabelas principais (`obras`, `perfis`,
-> `amizades`, `mensagens`, `grupos`, `curtidas`, `leituras`, `visitas`) existem
-> só no painel do Supabase, não neste repositório. Isso significa que ninguém
-> consegue revisar nem recriar as regras de acesso a partir do código. Vale
-> exportar (`select * from pg_policies where schemaname = 'public'`) e
-> versionar aqui.
+Os dois "retratos" são registro do que está em produção, exportados do banco:
+servem para revisar as regras de acesso lendo o repositório, sem abrir o
+painel. Não recriam o banco do zero (faltam chaves e índices) — para isso,
+`npx supabase db dump`.
 
 ## Extensão do Chrome
 
