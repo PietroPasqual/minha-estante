@@ -65,7 +65,8 @@ src/
 
 ## Paridade
 
-Tudo do `app-atual/` foi migrado, incluindo estante pública por link (`?share=`),
+Tudo da primeira versão (hoje em `legacy/app-atual/`) foi migrado, incluindo
+estante pública por link (`?share=`),
 tela de nova senha, pastas/coleções, barra de tags, curtidas, importar obra de
 amigo e sincronização em tempo real entre dispositivos.
 
@@ -74,7 +75,7 @@ mensagem não lida, convite de amigos ao criar grupo, contador de visualizaçõe
 da estante, última atividade dos amigos e persistência de aba/ordem/filtro.
 
 Conferência feita comparando **tabelas, RPCs e chaves de armazenamento** dos
-dois apps: todas as tabelas e RPCs usadas pelo `app-atual/` já são usadas aqui.
+dois apps: todas as tabelas e RPCs da versão antiga já são usadas aqui.
 
 Migrados também: Guia da Estante, dicas rotativas, barra de amigos, nota por
 estrelas, capítulo rápido (digitar direto no card), tiles completos na grade,
@@ -83,8 +84,9 @@ avatares dos membros nos grupos, esqueleto de carregamento e voltar ao topo.
 Os modais também fecham arrastando para baixo no celular, e as anotações do
 card expandem ao toque.
 
-**Ainda não trazido:** a **extensão do Chrome**, que continua apontando para o
-`app-atual/`.
+**Ainda não trazido:** a **extensão do Chrome**, que não está neste repositório.
+O README da raiz lista o que ela usa e o que mudou (resumo: Supabase e
+`localStorage` continuam iguais; o HTML da página mudou por completo).
 
 ## Velocidade de carregamento
 
@@ -407,7 +409,7 @@ quem pediu menos animação no sistema. Todos os modais usam um componente
 único (`components/Modal.jsx`), em vez de repetir a lógica de ESC/clique
 fora/arraste em cada um.
 
-O `app-react/` também tem uma funcionalidade que o `app-atual/` não tem:
+Este app também tem uma funcionalidade que a versão antiga não tinha:
 **filtros combinados** — várias tags ao mesmo tempo (modo "todas" ⋂ ou
 "qualquer uma" ⋃), cruzando com tipo de mídia, aba e nota mínima.
 A lógica fica em `lib/filtros.js` como função pura, coberta por 12 testes.
@@ -422,11 +424,10 @@ Quatro comparações automáticas entre os dois apps:
 
 
 
-### Antes de trocar o deploy
+### O deploy
 
-1. Rode `npm run dev` e use o app por alguns dias com sua conta real.
-2. Confira as regras de RLS no chat e na estante de amigos.
-3. No Netlify, mude a *base directory* para `app-react`, com build
-   `npm run build` e publish `dist`.
+Já é este app que está no ar. No Netlify: *base directory* `app-react`, build
+`npm run build`, publish `dist`.
 
-Enquanto isso, o `app-atual/` continua sendo o que está no ar.
+A versão antiga foi para `legacy/app-atual/` e está congelada — nada ali é
+usado pelo site, e não deve receber correção nem funcionalidade nova.
