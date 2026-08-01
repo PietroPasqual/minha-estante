@@ -185,7 +185,7 @@ export default function Estante() {
 
   if (viewMode === "grade") {
     return (
-      <div className="grade">
+      <div className="grade" id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
         {entradas.map((e) => e.tipo === "pasta"
           ? <Pasta serie={e.serie} membros={e.membros} key={"p" + e.serie} />
           : <Tile obra={e.it} key={e.it.id} />)}
@@ -193,10 +193,14 @@ export default function Estante() {
     );
   }
   if (viewMode === "compacto") {
-    return <div className="lista-compacta">{lista.map((o) => <LinhaCompacta obra={o} key={o.id} />)}</div>;
+    return (
+      <div className="lista-compacta" id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
+        {lista.map((o) => <LinhaCompacta obra={o} key={o.id} />)}
+      </div>
+    );
   }
   return (
-    <motion.div className="cards" layout>
+    <motion.div className="cards" layout id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
       <AnimatePresence mode="popLayout">
         {entradas.map((e) => (
           <motion.div
