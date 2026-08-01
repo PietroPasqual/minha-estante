@@ -12,6 +12,10 @@
 --  Rode as partes 1 e 2 primeiro (só olham) e confira os números antes
 --  de rodar a parte 3, que apaga. Apagar arquivo do Storage não tem
 --  desfazer.
+--
+--  NÃO rode o arquivo de uma vez só: o editor do Supabase mostra
+--  apenas o resultado do último comando, e você perderia justamente a
+--  contagem que serve para conferir. Selecione um bloco por vez.
 -- ============================================================
 
 
@@ -76,22 +80,21 @@ order by o.bucket_id, o.created_at;
 
 
 -- ============================================================
---  4) Política de exclusão do balde de capas
+--  4) Política de exclusão do balde de capas — NÃO PRECISA MAIS
 --
---  Daqui pra frente o app apaga a capa que você enviou quando a obra
---  é excluída — mas só consegue se existir política de DELETE. O balde
---  "avatars" já tem a dele (perfil-avatar-setup.sql); o de capas foi
---  criado pelo painel e talvez não tenha.
+--  Aqui havia um CREATE POLICY "capas: apagar da própria pasta", para
+--  o caso de o balde de capas não ter política de DELETE (sem ela, o
+--  app não consegue apagar a capa quando a obra é excluída).
 --
---  Como toda política aqui, ela é limitada à própria pasta
---  (<user_id>/...): ninguém apaga arquivo de ninguém.
+--  A auditoria de RLS mostrou que o balde JÁ TINHA a sua, chamada
+--  "usuario apaga sua capa", com regra idêntica — então esta aqui só
+--  criava uma segunda política dizendo a mesma coisa. O
+--  rodar-tudo.sql apagou a duplicata.
+--
+--  Por isso o create saiu daqui: rodar este arquivo inteiro traria a
+--  sujeira de volta. A política que vale é:
+--
+--    "usuario apaga sua capa" on storage.objects for delete
+--      using (bucket_id = 'capas'
+--             and (storage.foldername(name))[1] = auth.uid()::text)
 -- ============================================================
-
-drop policy if exists "capas: apagar da própria pasta" on storage.objects;
-
-create policy "capas: apagar da própria pasta"
-  on storage.objects for delete
-  using (
-    bucket_id = 'capas'
-    and (storage.foldername(name))[1] = auth.uid()::text
-  );
