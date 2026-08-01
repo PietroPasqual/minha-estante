@@ -1,0 +1,52 @@
+# Roda a suíte e o build a cada push.
+#
+# O gatilho é só `push`, sem `pull_request`, de propósito: os PRs deste
+# repositório saem de branches daqui mesmo, e o resultado da verificação
+# fica preso ao commit — então o PR mostra o mesmo check sem precisar
+# rodar tudo duas vezes.
+
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+# um push novo cancela a verificação do anterior na mesma branch: o que
+# importa é o último commit
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Testes e build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: app-react
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app-react/package-lock.json
+
+      # ci em vez de install: instala exatamente o que está no
+      # package-lock e falha se os dois estiverem fora de sincronia
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes
+        run: npm test
+
+      # o build não precisa das chaves do Supabase para compilar; as
+      # de verdade ficam no painel do Netlify
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ci.invalid
+          VITE_SUPABASE_ANON_KEY: chave-de-ci
