@@ -9,6 +9,11 @@
 --  dá para rodar com o site no ar. Em compensação, precisam rodar FORA
 --  de uma transação — no editor SQL do Supabase, execute UMA linha de
 --  cada vez (selecione a linha e mande rodar).
+--
+--  Se isso for chato demais, use rodar-tudo.sql: são os mesmos índices
+--  sem o CONCURRENTLY, num script único que roda de uma vez. Com o
+--  tamanho atual das tabelas, o bloqueio dura milissegundos. Este
+--  arquivo aqui passa a valer quando elas ficarem grandes.
 -- ============================================================
 
 

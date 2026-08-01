@@ -73,10 +73,14 @@ painel.
 O `supabase/` guarda o SQL de configuração que dá para rodar no editor do
 painel:
 
+- **`rodar-tudo.sql`** — as correções e melhorias pendentes num arquivo só,
+  com um relatório no fim dizendo o que ficou de pé. **É este que você roda.**
 - `esquema-atual.sql` — retrato das 11 tabelas, funções, chaves e índices
 - `politicas-atuais.sql` — retrato de todas as políticas RLS
-- `correcoes-seguranca.sql` — o que a auditoria apontou, para revisar e rodar
-- `melhorias-banco.sql` — índices que faltam e integridade, para revisar e rodar
+- `correcoes-seguranca.sql` — o que a auditoria de RLS apontou, explicado bloco
+  a bloco (já está dentro do `rodar-tudo.sql`)
+- `melhorias-banco.sql` — os mesmos índices, com `CONCURRENTLY`, para quando as
+  tabelas forem grandes demais para travar
 - `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`
 - `push-setup.sql` — tabela de inscrições e a função de aviso
 - `limpar-storage.sql` — faxina de fotos órfãs

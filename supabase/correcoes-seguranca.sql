@@ -4,6 +4,10 @@
 --  Cada bloco é independente: dá para rodar um, conferir o app, e só
 --  então rodar o próximo. Leia o comentário antes de executar; o
 --  bloco 1 muda comportamento de produto, não só de segurança.
+--
+--  Se você quer só resolver e seguir, tudo isto já está dentro de
+--  rodar-tudo.sql, junto com os índices. Este arquivo existe para ler
+--  com calma e aplicar em pedaços.
 -- ============================================================
 
 
@@ -56,8 +60,15 @@ create policy "dono adiciona membros" on grupo_membros for insert
 -- coisa bem mais pessoal. Não deve sair no link público.
 --
 -- Esta versão é idêntica à atual, sem `notes`.
+--
+-- Precisa de DROP antes: tirar uma coluna muda o tipo de retorno, e
+-- "create or replace" não faz isso — recusa com "cannot change return
+-- type of existing function". O drop leva os grants junto, por isso
+-- eles voltam logo depois.
 
-create or replace function public.estante_publica(share uuid)
+drop function if exists public.estante_publica(uuid);
+
+create function public.estante_publica(share uuid)
 returns table (
   id uuid, name text, link text, chapter numeric, status text,
   favorite boolean, rating numeric, cover_url text, tags text[],
@@ -76,6 +87,10 @@ as $function$
   join auth.users u on u.id = p.user_id
   where p.share_id = share and p.share_enabled = true
 $function$;
+
+-- o link público é aberto por quem nem tem conta: sem isto, o `anon`
+-- perde o direito de chamar a função e a estante compartilhada quebra
+grant execute on function public.estante_publica(uuid) to anon, authenticated;
 
 
 -- ------------------------------------------------------------
