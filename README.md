@@ -21,8 +21,13 @@ legacy/        a primeira versão, congelada (não é usada)
 ```bash
 cd app-react
 npm install
-npm run dev      # abre em localhost:3000
+cp .env.example .env     # e preencha com as chaves do seu projeto Supabase
+npm run dev              # abre em localhost:3000
 ```
+
+Sem o `.env` o app sobe, mas nenhuma requisição chega ao banco — o console
+diz o que falta. As chaves ficam em `app-react/.env`, que **não vai para o
+git**; o `.env.example`, versionado, mostra os nomes sem os valores.
 
 ## Testes
 
@@ -44,6 +49,17 @@ O Netlify constrói a partir do repositório:
 | Base directory | `app-react` |
 | Build command | `npm run build` |
 | Publish directory | `app-react/dist` |
+| Variáveis de ambiente | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+
+As duas variáveis precisam existir no painel do Netlify (*Site settings ›
+Environment variables*). O Vite as embute no JavaScript **no momento do
+build**, então mudar uma delas exige um novo deploy — não basta salvar no
+painel.
+
+> A `anon key` é pública por natureza: ela viaja no JavaScript para o
+> navegador de todo visitante, em qualquer configuração. Quem protege os
+> dados é a RLS do banco, não o sigilo da chave. Tirá-la do código serve
+> para poder apontar para um projeto de testes sem editar arquivo.
 
 ## Tecnologias
 

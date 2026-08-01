@@ -14,6 +14,7 @@ npm-debug.log*
 .idea/
 .DS_Store
 
-# variáveis de ambiente (se você mover as credenciais pra cá)
+# variáveis de ambiente — as credenciais moram aqui
+# (o .env.example, sem valores, esse VAI para o git)
 .env
 .env.local
