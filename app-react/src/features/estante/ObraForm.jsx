@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
-import { buscarCapitulos, buscarSugestoes } from "../../services/capitulosService";
+import { buscarCapitulos } from "../../services/capitulosService";
+import { useSugestoes } from "../../hooks/useSugestoes";
 import { enviarCapa } from "../../services/capaService";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
@@ -32,8 +33,6 @@ export default function ObraForm() {
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [buscando, setBuscando] = useState(false);
-  const [sugestoes, setSugestoes] = useState([]);
-  const [buscandoSug, setBuscandoSug] = useState(false);
   const [dica, setDica] = useState("");
   const mostrarToast = useStore((st) => st.mostrarToast);
   const user = useStore((st) => st.user);
@@ -61,26 +60,15 @@ export default function ObraForm() {
   // levava a tela inteira junto.
   const t = tipoDe({ tipo });
 
-  // Sugestões enquanto digita (só em obra nova, e com atraso para não
-  // disparar uma busca por tecla).
-  useEffect(() => {
-    if (edit || nome.trim().length < 3) { setSugestoes([]); return; }
-    let vivo = true;
-    setBuscandoSug(true);
-    const t = setTimeout(() => {
-      buscarSugestoes(nome)
-        .then((r) => vivo && setSugestoes(r))
-        .finally(() => vivo && setBuscandoSug(false));
-    }, 600);
-    return () => { vivo = false; clearTimeout(t); };
-  }, [nome, edit]);
+  // só em obra nova: quem está editando já escolheu o título
+  const { sugestoes, buscando: buscandoSug, limpar: limparSugestoes } = useSugestoes(nome, !edit);
 
   // Preenche o formulário com a sugestão escolhida.
   const usarSugestao = (sug) => {
     setNome(sug.titulo);
     if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
     if (sug.capa) setCapa(sug.capa);
-    setSugestoes([]);
+    limparSugestoes();
     setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} caps` : ""} preenchido.`);
   };
 
