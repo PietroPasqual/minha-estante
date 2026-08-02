@@ -72,7 +72,7 @@ export default function Toolbar() {
 
         <button
           className="stats-btn"
-          title="Conferir se saíram capítulos novos"
+          title="Conferir se saíram capítulos ou episódios novos"
           onClick={conferirNovidades}
           disabled={!!conferindo}
         >

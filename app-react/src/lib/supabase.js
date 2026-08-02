@@ -14,7 +14,13 @@ import { createClient } from "@supabase/supabase-js";
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const CHAVE = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-if (!URL || !CHAVE) {
+// Quem lê isto é o AvisoConfig, que põe o motivo NA TELA. Só o
+// console.error abaixo não bastava: o site já foi ao ar uma vez sem as
+// variáveis, e quem tentou entrar viu "Failed to fetch" — a mensagem do
+// navegador para um domínio que não existe, que não diz nada a ninguém.
+export const semCredenciais = !URL || !CHAVE;
+
+if (semCredenciais) {
   // Sem lançar exceção de propósito: um throw aqui, no import, deixaria
   // a tela branca e sem explicação. Assim o app carrega, as requisições
   // falham com os avisos que ele já sabe mostrar, e o motivo fica escrito

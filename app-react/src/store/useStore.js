@@ -328,8 +328,14 @@ export const useStore = create((set, get) => ({
     const { obras, conferindo } = get();
     if (conferindo) return;
 
-    const alvo = get().obrasAtivas().filter((o) => o.status === "lendo" && o.tipo === "manga");
-    if (!alvo.length) { get().mostrarToast("Nenhum mangá em leitura para conferir."); return; }
+    // Mangá e anime são os dois tipos com fonte boa (MangaDex/AniList).
+    // Série, dorama, filme e livro passam pelo AniList também, mas a
+    // cobertura é fraca demais para valer a espera de 350ms por obra —
+    // seria uma barra de progresso longa para quase nada.
+    const alvo = get().obrasAtivas().filter(
+      (o) => o.status === "lendo" && (o.tipo === "manga" || o.tipo === "anime")
+    );
+    if (!alvo.length) { get().mostrarToast("Nenhum mangá ou anime em leitura para conferir."); return; }
 
     set({ conferindo: { feitas: 0, total: alvo.length, nome: "" } });
     try {

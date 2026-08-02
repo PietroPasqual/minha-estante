@@ -44,19 +44,25 @@ no PR.
 
 ## Publicar
 
-O Netlify constrói a partir do repositório:
+O Netlify constrói a partir do repositório. Base, comando, pasta de saída e o
+redirect de página única estão no **`netlify.toml`** da raiz — versionados, não
+mais só no painel.
 
-| Campo | Valor |
+O que continua no painel, porque não vai para o git:
+
+| Variável | Onde achar |
 |---|---|
-| Base directory | `app-react` |
-| Build command | `npm run build` |
-| Publish directory | `app-react/dist` |
-| Variáveis de ambiente | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+| `VITE_SUPABASE_URL` | Supabase › Project Settings › API › Project URL |
+| `VITE_SUPABASE_ANON_KEY` | mesma tela › anon public |
 
-As duas variáveis precisam existir no painel do Netlify (*Site settings ›
-Environment variables*). O Vite as embute no JavaScript **no momento do
-build**, então mudar uma delas exige um novo deploy — não basta salvar no
-painel.
+Em *Site settings › Environment variables*. O Vite as embute no JavaScript **no
+momento do build**, então mudar uma delas exige um deploy novo — salvar no
+painel não basta.
+
+> Sem essas duas, o build vai ao ar apontando para um endereço que não existe e
+> o login falha com "Failed to fetch". O app mostra um aviso vermelho no topo
+> explicando exatamente isso (`components/AvisoConfig.jsx`) — se ele aparecer,
+> é isso.
 
 > A `anon key` é pública por natureza: ela viaja no JavaScript para o
 > navegador de todo visitante, em qualquer configuração. Quem protege os

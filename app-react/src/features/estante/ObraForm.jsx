@@ -61,7 +61,7 @@ export default function ObraForm() {
   const t = tipoDe({ tipo });
 
   // só em obra nova: quem está editando já escolheu o título
-  const { sugestoes, buscando: buscandoSug, limpar: limparSugestoes } = useSugestoes(nome, !edit);
+  const { sugestoes, buscando: buscandoSug, limpar: limparSugestoes } = useSugestoes(nome, !edit, tipo);
 
   // Preenche o formulário com a sugestão escolhida.
   const usarSugestao = (sug) => {
@@ -69,7 +69,7 @@ export default function ObraForm() {
     if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
     if (sug.capa) setCapa(sug.capa);
     limparSugestoes();
-    setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} caps` : ""} preenchido.`);
+    setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} ${t.unidade}` : ""} preenchido.`);
   };
 
   // Busca capítulos + capa nas APIs e preenche o formulário.
@@ -78,16 +78,16 @@ export default function ObraForm() {
     setBuscando(true);
     setDica("Procurando…");
     try {
-      const r = await buscarCapitulos(nome.trim());
+      const r = await buscarCapitulos(nome.trim(), tipo);
       if (!r) {
-        setDica("Não encontrei essa obra com certeza nas bases — preencha o capítulo final à mão.");
+        setDica(`Não encontrei essa obra com certeza nas bases — preencha o ${t.unidadeLonga.toLowerCase()} final à mão.`);
         return;
       }
 
       if (r.incerto) {
         if (r.capa && !capa.trim()) setCapa(r.capa);
-        setDica(`"${r.titulo}": as fontes discordam (${r.opcoes.join(" ou ")} caps) — confira e preencha à mão.`);
-        mostrarToast(`"${r.titulo}" encontrado, mas a contagem de capítulos ficou incerta.`);
+        setDica(`"${r.titulo}": as fontes discordam (${r.opcoes.join(" ou ")} ${t.unidade}) — confira e preencha à mão.`);
+        mostrarToast(`"${r.titulo}" encontrado, mas a contagem ficou incerta.`);
         return;
       }
 
@@ -96,8 +96,8 @@ export default function ObraForm() {
       if (r.capa && !capa.trim()) { setCapa(r.capa); extra = " + capa"; }
 
       setDica(r.total > 0
-        ? `"${r.titulo}": ${r.aprox ? "~" : ""}${r.total} caps${extra} · ${r.estadoTxt}`
-        : `"${r.titulo}" encontrado, mas sem contagem de capítulos — preencha à mão.${extra}`);
+        ? `"${r.titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${extra} · ${r.estadoTxt}`
+        : `"${r.titulo}" encontrado, mas sem contagem — preencha à mão.${extra}`);
       mostrarToast(`Dados de "${r.titulo}" preenchidos.`);
     } catch (e) {
       setDica("As bases não responderam agora. Tente de novo.");
