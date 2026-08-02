@@ -53,7 +53,14 @@ export function aplicarConferida(obras, resultados) {
     const antes = conhecidos[o.id] != null ? Number(conhecidos[o.id]) : Number(o.last_chapter);
 
     if (antes != null && !isNaN(antes) && total > antes) novidades[o.id] = total - antes;
-    if (Number(o.last_chapter) !== total) atualizar.push({ id: o.id, last_chapter: total });
+
+    // As APIs devolvem a situação da publicação junto com a contagem, e
+    // até agora ela era jogada fora. É por aqui que uma estante antiga
+    // descobre de uma vez o que já acabou e o que ainda está saindo.
+    const campos = {};
+    if (Number(o.last_chapter) !== total) campos.last_chapter = total;
+    if (r.pub && r.pub !== o.pub_status) campos.pub_status = r.pub;
+    if (Object.keys(campos).length) atualizar.push({ id: o.id, ...campos });
 
     conhecidos[o.id] = total;
   });

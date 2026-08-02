@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
+import { PUB, pubDe } from "../../lib/publicacao";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -29,6 +30,10 @@ export default function ObraForm() {
   const [primeiro, setPrimeiro] = useState(edit?.first_chapter ?? "");
   const [ultimo, setUltimo] = useState(edit?.last_chapter ?? "");
   const [temporada, setTemporada] = useState(edit?.temporada ?? "");
+  // O app antigo tinha este campo e a migração para React o deixou para
+  // trás: a coluna passou a ficar sempre no default, e o badge "em hiato"
+  // e o peso da roleta liam um dado que ninguém mais escrevia.
+  const [pub, setPub] = useState(pubDe(edit || {}));
   const [notas, setNotas] = useState(edit?.notes || "");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -68,6 +73,7 @@ export default function ObraForm() {
     setNome(sug.titulo);
     if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
     if (sug.capa) setCapa(sug.capa);
+    if (sug.pub) setPub(sug.pub);
     limparSugestoes();
     setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} ${t.unidade}` : ""} preenchido.`);
   };
@@ -83,6 +89,10 @@ export default function ObraForm() {
         setDica(`Não encontrei essa obra com certeza nas bases — preencha o ${t.unidadeLonga.toLowerCase()} final à mão.`);
         return;
       }
+
+      // vale mesmo no caso "incerto": as fontes discordam na CONTAGEM,
+      // não em se a obra ainda está saindo
+      if (r.pub) setPub(r.pub);
 
       if (r.incerto) {
         if (r.capa && !capa.trim()) setCapa(r.capa);
@@ -123,6 +133,7 @@ export default function ObraForm() {
       first_chapter: primeiro === "" ? null : Number(primeiro),
       last_chapter: ultimo === "" ? null : Number(ultimo),
       temporada: temporada === "" ? null : Number(temporada),
+      pub_status: pub,
       notes: notas.trim() || null,
     });
     setSalvando(false);
@@ -265,6 +276,14 @@ export default function ObraForm() {
             <div className="field">
               <label htmlFor="f-last">{t.unidadeLonga} final <span className="label-hint">(ativa a barra de progresso)</span></label>
               <input id="f-last" type="number" inputMode="numeric" min="0" value={ultimo} onChange={(e) => setUltimo(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="f-pub">Situação da obra <span className="label-hint">(a busca preenche sozinha)</span></label>
+              <select id="f-pub" value={pub} onChange={(e) => setPub(e.target.value)}>
+                {Object.entries(PUB).map(([chave, { label }]) => (
+                  <option key={chave} value={chave}>{label}</option>
+                ))}
+              </select>
             </div>
             {t.temporadas && (
               <div className="field">
