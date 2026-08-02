@@ -102,12 +102,23 @@ export default function ObraForm() {
       }
 
       let extra = "";
-      if (r.total > 0) { setUltimo(String(Math.min(99999, r.total))); setMais(true); }
       if (r.capa && !capa.trim()) { setCapa(r.capa); extra = " + capa"; }
 
-      setDica(r.total > 0
-        ? `"${r.titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${extra} · ${r.estadoTxt}`
-        : `"${r.titulo}" encontrado, mas sem contagem — preencha à mão.${extra}`);
+      // O total das APIs é o maior capítulo que AQUELA fonte tem, não
+      // necessariamente o que a obra já publicou. Se o campo já tem um
+      // número MAIOR — corrigido à mão ou achado antes — trocar seria
+      // piorar. Nesse caso o app mostra os dois e deixa a escolha.
+      const jaTem = ultimo === "" ? null : Number(ultimo);
+      const rebaixaria = r.total > 0 && jaTem != null && !isNaN(jaTem) && r.total < jaTem;
+
+      if (r.total > 0 && !rebaixaria) { setUltimo(String(Math.min(99999, r.total))); setMais(true); }
+
+      setDica(
+        rebaixaria
+          ? `"${r.titulo}": a fonte só tem até ${r.total} ${t.unidade} e você já tem ${jaTem} — mantive o seu.${extra} · ${r.estadoTxt}`
+          : r.total > 0
+            ? `"${r.titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${extra} · ${r.estadoTxt}`
+            : `"${r.titulo}" encontrado, mas sem contagem — preencha à mão.${extra}`);
       mostrarToast(`Dados de "${r.titulo}" preenchidos.`);
     } catch (e) {
       setDica("As bases não responderam agora. Tente de novo.");

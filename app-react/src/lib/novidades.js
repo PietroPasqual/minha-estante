@@ -58,11 +58,23 @@ export function aplicarConferida(obras, resultados) {
     // até agora ela era jogada fora. É por aqui que uma estante antiga
     // descobre de uma vez o que já acabou e o que ainda está saindo.
     const campos = {};
-    if (Number(o.last_chapter) !== total) campos.last_chapter = total;
+
+    // NUNCA rebaixar o total. O número que volta da API é o maior
+    // capítulo que AQUELA fonte tem — um piso, não um teto. O MangaDex é
+    // hospedagem de scan: uma obra que já está no 112 no site onde você
+    // lê pode estar no 76 lá, porque ninguém subiu o resto. Sobrescrever
+    // apagaria tanto a correção feita à mão quanto o número maior que uma
+    // conferida anterior já tinha achado.
+    const atual = o.last_chapter == null ? -Infinity : Number(o.last_chapter);
+    if (total > atual) campos.last_chapter = total;
+
     if (r.pub && r.pub !== o.pub_status) campos.pub_status = r.pub;
     if (Object.keys(campos).length) atualizar.push({ id: o.id, ...campos });
 
-    conhecidos[o.id] = total;
+    // guardar o maior já visto, pela mesma razão: senão a fonte voltando
+    // de 76 para 80 anunciaria "4 capítulos novos" numa obra que o app
+    // já sabe estar no 112
+    conhecidos[o.id] = Math.max(total, isNaN(atual) ? -Infinity : atual);
   });
 
   gravarConhecidos(conhecidos);

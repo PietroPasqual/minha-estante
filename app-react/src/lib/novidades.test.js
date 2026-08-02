@@ -55,4 +55,39 @@ describe("novidades de capítulo", () => {
     const r = aplicarConferida([obra("1", 50)], { "1": { total: 0 } });
     expect(r.novidades).toEqual({});
   });
+
+  // O número que volta da API é o maior capítulo que AQUELA fonte tem —
+  // um piso, não um teto. O MangaDex é hospedagem de scan: uma obra que
+  // já está no 112 no site onde a pessoa lê fica no 76 lá, porque
+  // ninguém subiu o resto. Rebaixar apagaria a correção feita à mão.
+  it("NÃO rebaixa um total maior do que o app já tem", () => {
+    const r = aplicarConferida([obra("1", 112)], { "1": { total: 76 } });
+    expect(r.atualizar).toEqual([]);
+    expect(r.novidades).toEqual({});
+  });
+
+  it("mesmo sem mexer no total, ainda corrige a situação da publicação", () => {
+    const o = { ...obra("1", 112), pub_status: "lancamento" };
+    const r = aplicarConferida([o], { "1": { total: 76, pub: "pausada" } });
+    expect(r.atualizar).toEqual([{ id: "1", pub_status: "pausada" }]);
+  });
+
+  // senão a fonte indo de 76 para 80 anunciaria "4 capítulos novos" numa
+  // obra que o app já sabe estar no 112
+  it("lembra do maior já visto, não do último que a fonte devolveu", () => {
+    aplicarConferida([obra("1", 112)], { "1": { total: 76 } });
+    expect(lerConhecidos()["1"]).toBe(112);
+    expect(aplicarConferida([obra("1", 112)], { "1": { total: 80 } }).novidades).toEqual({});
+  });
+
+  it("a situação da publicação é gravada junto com o total", () => {
+    const o = { ...obra("1", 50), pub_status: "lancamento" };
+    const r = aplicarConferida([o], { "1": { total: 55, pub: "finalizada" } });
+    expect(r.atualizar).toEqual([{ id: "1", last_chapter: 55, pub_status: "finalizada" }]);
+  });
+
+  it("situação igual à gravada não vira atualização à toa", () => {
+    const o = { ...obra("1", 55), pub_status: "pausada" };
+    expect(aplicarConferida([o], { "1": { total: 55, pub: "pausada" } }).atualizar).toEqual([]);
+  });
 });
