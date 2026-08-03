@@ -240,6 +240,7 @@ describe("sugestões enquanto digita", () => {
 // Este objeto é a resposta REAL da série 35590700362.
 const MU_REAL = {
   title: "The Knight Only Lives Today",
+  type: "Manhwa",
   latest_chapter: 108,
   completed: false,
   status: "112 Chapters + Prologue (On Hiatus)\n\nS1: 112 Chapters (1 ~112)\nS2: TBA",
