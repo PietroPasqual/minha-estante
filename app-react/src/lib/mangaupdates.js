@@ -47,11 +47,25 @@ export function estadoDoStatus(texto, completed) {
   return completed ? "finalizada" : "lancamento";
 }
 
+// O que NÃO é história em quadrinhos. A MangaUpdates cataloga a NOVELA e
+// a adaptação como entradas separadas, com títulos quase iguais — e a
+// novela costuma vir primeiro na relevância. Foi assim que um manhwa no
+// capítulo 270 apareceu no app com 890, que é escala de web novel.
+//
+// A função de borda já escolhe pelo tipo, mas a recusa é repetida aqui:
+// se uma versão antiga dela continuar publicada, o app ainda se protege
+// sozinho, sem depender de republicação.
+const NAO_E_QUADRINHO = ["novel", "artbook", "doujinshi", "drama cd"];
+
+export const ehQuadrinho = (tipo) =>
+  !NAO_E_QUADRINHO.includes(String(tipo || "").toLowerCase());
+
 // O total final é o maior entre o que o texto diz e o campo numérico:
 // um cobre o outro quando o texto não traz contagem ("Ongoing" sozinho)
 // ou quando o campo está atrasado, como no exemplo acima.
 export function lerSerie(detalhe) {
   if (!detalhe) return null;
+  if (!ehQuadrinho(detalhe.type)) return null;
   const doTexto = totalDoStatus(detalhe.status);
   const doCampo = Number(detalhe.latest_chapter) || 0;
   return {

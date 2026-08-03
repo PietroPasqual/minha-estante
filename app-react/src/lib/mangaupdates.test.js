@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { totalDoStatus, estadoDoStatus, lerSerie } from "./mangaupdates";
+import { totalDoStatus, estadoDoStatus, lerSerie, ehQuadrinho } from "./mangaupdates";
 
 // Resposta REAL da API, copiada da série 35590700362. É o caso que
 // motivou tudo isto: o app mostrava 76 (MangaDex), o campo numérico da
@@ -93,5 +93,39 @@ describe("lerSerie: junta os dois campos", () => {
 
   it("detalhe vazio não estoura", () => {
     expect(lerSerie({})).toEqual({ titulo: "", total: 0, aprox: true, pub: "lancamento" });
+  });
+});
+
+// A MangaUpdates cataloga a NOVELA e a adaptação em quadrinhos como
+// entradas separadas, com títulos quase iguais, e a novela costuma vir
+// primeiro na relevância. Relatado no app: um manhwa que está no
+// capítulo 270 apareceu com 890 — a contagem da web novel.
+describe("recusa o que não é história em quadrinhos", () => {
+  it("novela é descartada mesmo com contagem e título certos", () => {
+    expect(lerSerie({ title: "X", type: "Novel", latest_chapter: 890, status: "890 Chapters (Complete)", completed: true })).toBeNull();
+  });
+
+  it("os tipos de quadrinho passam, inclusive os regionais", () => {
+    for (const tipo of ["Manhwa", "Manga", "Manhua", "OEL", "Filipino"]) {
+      expect(ehQuadrinho(tipo)).toBe(true);
+    }
+  });
+
+  it("artbook, doujinshi e drama CD também ficam de fora", () => {
+    expect(ehQuadrinho("Artbook")).toBe(false);
+    expect(ehQuadrinho("Doujinshi")).toBe(false);
+    expect(ehQuadrinho("Drama CD")).toBe(false);
+  });
+
+  // resposta de uma versão antiga da função de borda, que não mandava o
+  // campo: melhor aceitar do que recusar tudo
+  it("sem o campo type, não recusa", () => {
+    expect(ehQuadrinho(undefined)).toBe(true);
+    expect(lerSerie({ title: "X", latest_chapter: 112, status: "112 Chapters (Ongoing)" }).total).toBe(112);
+  });
+
+  it("comparação não depende de maiúscula", () => {
+    expect(ehQuadrinho("NOVEL")).toBe(false);
+    expect(ehQuadrinho("novel")).toBe(false);
   });
 });

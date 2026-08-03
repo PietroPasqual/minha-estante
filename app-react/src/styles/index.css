@@ -1157,7 +1157,7 @@
     margin-bottom: 6px;
     color: var(--ink);
   }
-  .field input, .field textarea {
+  .field input, .field textarea, .field select {
     width: 100%;
     border: 2px solid transparent;
     border-radius: 6px;
@@ -1169,9 +1169,33 @@
     box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
     transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
   }
+  /* Sem o appearance:none o navegador desenha o select do jeito dele e
+     ignora quase tudo acima — foi assim que o campo de situação da obra
+     nasceu destoando de todos os vizinhos. Tirando a aparência nativa,
+     some também a setinha, daí o wrap com ::after (mesmo arranjo do
+     .status-wrap no card). */
+  .field select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 34px;
+    cursor: pointer;
+  }
+  /* a lista aberta é desenhada pelo sistema: sem isto ela sai preta no
+     tema claro e ilegível no escuro */
+  .field select option { color: var(--ink); background: var(--surface); }
+  .select-wrap { position: relative; display: block; }
+  .select-wrap::after {
+    content: "▾";
+    position: absolute;
+    right: 13px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+    pointer-events: none;   /* o clique tem que chegar no select */
+  }
   .field input::placeholder, .field textarea::placeholder { color: rgba(var(--ink-rgb), 0.55); }
   .field textarea { min-height: 84px; resize: vertical; }
-  .field input:focus, .field textarea:focus {
+  .field input:focus, .field textarea:focus, .field select:focus {
     outline: none;
     background: var(--surface);
     border-color: var(--ink);
