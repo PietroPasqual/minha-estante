@@ -290,11 +290,16 @@ export default function ObraForm() {
             </div>
             <div className="field">
               <label htmlFor="f-pub">Situação da obra <span className="label-hint">(a busca preenche sozinha)</span></label>
-              <select id="f-pub" value={pub} onChange={(e) => setPub(e.target.value)}>
-                {Object.entries(PUB).map(([chave, { label }]) => (
-                  <option key={chave} value={chave}>{label}</option>
-                ))}
-              </select>
+              {/* o wrap existe só para pendurar a seta, como em .status-wrap:
+                  o select tem appearance:none para poder ter a mesma cara
+                  dos outros campos, e aí a seta do navegador some junto */}
+              <span className="select-wrap">
+                <select id="f-pub" value={pub} onChange={(e) => setPub(e.target.value)}>
+                  {Object.entries(PUB).map(([chave, { label }]) => (
+                    <option key={chave} value={chave}>{label}</option>
+                  ))}
+                </select>
+              </span>
             </div>
             {t.temporadas && (
               <div className="field">

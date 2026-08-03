@@ -45,18 +45,31 @@ Deno.serve(async (req) => {
       return json({ erro: "nome muito curto" }, 400);
     }
 
-    // 1) busca: só o primeiro resultado interessa. Se ele é a obra certa
-    //    quem decide é o cliente, com o mesmo tituloConfiavel que já
-    //    vale para as outras fontes — assim a regra fica num lugar só.
+    // 1) busca. Pede mais de um resultado porque o primeiro da relevância
+    //    costuma ser a NOVELA quando existe adaptação: a MangaUpdates
+    //    guarda as duas como entradas separadas, com títulos quase
+    //    iguais. Foi assim que um manhwa apareceu com 890 capítulos, que
+    //    é escala de web novel.
     const busca = await fetch(`${API}/series/search`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ search: nome.trim(), perpage: 1 }),
+      body: JSON.stringify({ search: nome.trim(), perpage: 8 }),
     });
     if (!busca.ok) return json({ erro: `busca falhou (${busca.status})` }, 502);
 
     const achados = await busca.json();
-    const id = achados?.results?.[0]?.record?.series_id;
+    const lista = achados?.results ?? [];
+
+    // O que NÃO é história em quadrinhos. Lista de recusa em vez de lista
+    // de aceite porque a MangaUpdates tem uma dúzia de tipos regionais
+    // (Manhwa, Manhua, OEL, Filipino, Thai…) e todos servem.
+    const RECUSA = ["novel", "artbook", "doujinshi", "drama cd"];
+    const serve = (r: any) => !RECUSA.includes(String(r?.record?.type ?? "").toLowerCase());
+
+    // primeiro que serve; se a busca só devolveu novela, é melhor não
+    // devolver nada do que devolver a contagem errada
+    const escolhido = lista.find(serve);
+    const id = escolhido?.record?.series_id;
     if (!id) return json({ vazio: true });
 
     // 2) detalhe: é aqui que estão latest_chapter e status
@@ -75,6 +88,10 @@ Deno.serve(async (req) => {
       status: d?.status ?? "",
       image: d?.image?.url?.original ?? null,
       year: d?.year ?? null,
+      // vai junto para o cliente poder recusar por conta própria: assim
+      // uma versão antiga desta função, ainda publicada, não consegue
+      // empurrar uma novela para dentro do app
+      type: d?.type ?? escolhido?.record?.type ?? null,
     });
   } catch (e) {
     return json({ erro: String(e) }, 500);
