@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as perfilService from "../../services/perfilService";
-import { copiarTexto } from "../../lib/navegador";
+import { copiarTexto, compartilhar } from "../../lib/navegador";
 
 // ---------- Estante pública (link só de leitura) ----------
 // Ilha independente dentro de Configurações: mexe só no perfil e tem o
@@ -35,6 +35,18 @@ export default function EstantePublicaCard() {
     mostrarToast(ok ? "Link copiado!" : "Não consegui copiar — selecione e copie o link acima.");
   };
 
+  // No celular abre a folha do sistema (WhatsApp, Discord…); no desktop,
+  // onde a Web Share API não existe, cai para copiar — que é o que a
+  // pessoa faria de qualquer jeito.
+  const enviar = async () => {
+    const r = await compartilhar({
+      titulo: "Minha estante",
+      texto: "Dá uma olhada no que ando lendo 📚",
+      url: link,
+    });
+    if (r === "reserva") copiar();
+  };
+
   return (
     <div className="field">
       <label>Estante pública <span className="label-hint">(link só de leitura)</span></label>
@@ -51,6 +63,7 @@ export default function EstantePublicaCard() {
       {perfil?.share_enabled && link && (
         <div className="share-row">
           <input className="share-input mono" readOnly value={link} />
+          <button type="button" className="btn-ghost" onClick={enviar}>Enviar</button>
           <button type="button" className="btn-ghost" onClick={copiar}>Copiar</button>
         </div>
       )}

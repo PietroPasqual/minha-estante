@@ -1,14 +1,19 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { fmtChap, tipoDe } from "../../lib/helpers";
 import Modal from "../../components/Modal";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { gerarStory } from "../../lib/story";
+import { compartilhar, baixarBlob } from "../../lib/navegador";
 
 // ---------- Estante Wrapped ----------
 // Retrospectiva em cards deslizáveis, montada a partir das obras.
 export default function WrappedModal() {
   const { fecharWrapped } = useStore();
   const obras = useObrasAtivas();
+  const mostrarToast = useStore((st) => st.mostrarToast);
+  const user = useStore((st) => st.user);
+  const [gerando, setGerando] = useState(false);
 
   // marca a conquista "Retrospectiva" na primeira vez
   useEffect(() => { localStorage.setItem("achv:wrapped", "1"); }, []);
@@ -61,6 +66,35 @@ export default function WrappedModal() {
     ].filter(Boolean);
   }, [obras]);
 
+  // Gera a imagem 9:16 e oferece pelo menu do sistema. Sem a Web Share
+  // API — todo desktop e parte dos celulares — cai para download, que
+  // resolve o mesmo problema com um passo a mais.
+  const compartilharStory = async () => {
+    setGerando(true);
+    try {
+      const blob = await gerarStory({ slides, nome: user?.user_metadata?.display_name });
+      if (!blob) { mostrarToast("Não consegui gerar a imagem neste navegador."); return; }
+
+      const arquivo = new File([blob], "minha-estante-wrapped.png", { type: "image/png" });
+      const r = await compartilhar({
+        titulo: "Minha Estante Wrapped",
+        texto: "Minha retrospectiva de leitura 📚",
+        arquivos: [arquivo],
+      });
+
+      // "cancelado" é a pessoa fechando a folha do sistema: não é erro,
+      // e avisar qualquer coisa aqui seria ruído
+      if (r === "reserva") {
+        baixarBlob(blob, "minha-estante-wrapped.png");
+        mostrarToast("Imagem baixada!");
+      }
+    } catch (e) {
+      mostrarToast("Não consegui gerar a imagem.");
+    } finally {
+      setGerando(false);
+    }
+  };
+
   return (
     <Modal onClose={fecharWrapped} className="wrapped-modal" rotulo="Retrospectiva">
         <h2 className="display">✨ Minha Estante Wrapped</h2>
@@ -80,6 +114,9 @@ export default function WrappedModal() {
         </div>
 
         <div className="modal-actions">
+          <button type="button" className="btn-ghost" onClick={compartilharStory} disabled={gerando}>
+            {gerando ? "Gerando…" : "📤 Compartilhar"}
+          </button>
           <button type="button" className="btn-primary" onClick={fecharWrapped}>Fechar</button>
         </div>
     </Modal>
