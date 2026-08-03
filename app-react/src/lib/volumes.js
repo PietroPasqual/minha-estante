@@ -1,3 +1,5 @@
+import { TIPOS } from "./helpers";
+
 // ---------- Mapa de volumes ----------
 // Diz quais capítulos formam cada volume encadernado:
 //
@@ -99,3 +101,29 @@ export function problemas(mapa) {
 
   return avisos;
 }
+
+// ---------- Como chamar a faixa, por tipo de obra ----------
+// A estrutura é a mesma: "temporada 2 vai do episódio 13 ao 24" tem a
+// mesma forma que "volume 2 vai do capítulo 5 ao 10". Só o nome muda.
+//
+// Isto NÃO substitui a coluna `temporada`: aquela diz "esta entrada É a
+// 2ª temporada", para quem cadastra uma entrada por temporada. O mapa é
+// para quem cadastra a série inteira numa entrada só, com episódios
+// numerados direto. Os dois jeitos convivem.
+export const ROTULOS = {
+  temporada: {
+    um: "Temporada", oUm: "a temporada", plural: "Temporadas",
+    formato: "temporada:primeiro-último",
+    exemplo: "1:1-12, 2:13-24",
+    selo: (n) => `T${n}`,
+  },
+  volume: {
+    um: "Volume", oUm: "o volume", plural: "Volumes",
+    formato: "volume:primeiro-último",
+    exemplo: "1:1-4, 2:5-10, 3:11-18",
+    selo: (n) => `vol. ${n}`,
+  },
+};
+
+export const rotuloDe = (tipo) =>
+  (TIPOS[tipo] || TIPOS.manga).temporadas ? ROTULOS.temporada : ROTULOS.volume;

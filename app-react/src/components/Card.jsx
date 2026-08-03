@@ -3,7 +3,7 @@ import { useStore } from "../store/useStore";
 import { STATUS, fmtChap, tipoDe, statusLabel, tempoRel, hostOf, progressoDe } from "../lib/helpers";
 import { IconLapis, IconLixeira, IconeTipo, IconCompartilhar, IconRelogio, IconCaixa } from "./Icons";
 import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
-import { volumeDe } from "../lib/volumes";
+import { volumeDe, rotuloDe } from "../lib/volumes";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra }) {
@@ -25,9 +25,11 @@ function Badges({ obra }) {
   // Fica aqui, e não na linha do capítulo, porque lá não cabe: no
   // celular o rótulo era cortado pelos botões de menu. Esta fileira
   // quebra linha sozinha, e é onde a temporada já mora (o "· T2" acima).
-  const vol = volumeDe(obra.volumes, obra.chapter);
+  // Suprimido quando a obra já tem `temporada` preenchida: ali a entrada
+  // JÁ é uma temporada só, e mostrar as duas coisas se contradiria.
+  const vol = obra.temporada ? null : volumeDe(obra.volumes, obra.chapter);
   if (vol !== null) {
-    partes.push(<span className="badge volume" key="vol">vol. {vol}</span>);
+    partes.push(<span className="badge volume" key="vol">{rotuloDe(obra.tipo).selo(vol)}</span>);
   }
   if (obra.novos > 0) {
     partes.push(<span className="badge novos" key="novos">🆕 {obra.novos} novo{obra.novos > 1 ? "s" : ""}</span>);

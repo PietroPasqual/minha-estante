@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   deTexto, paraTexto, normalizar, volumeDe, faixaDe,
   totalDeVolumes, ultimoCapitulo, problemas,
+  rotuloDe,
 } from "./volumes";
 
 // O caso que motivou a funcionalidade: volumes de tamanhos diferentes.
@@ -148,5 +149,36 @@ describe("problemas: o que merece aviso na tela", () => {
   // ter só parte da coleção mapeada é uso legítimo, não erro
   it("buraco entre volumes NÃO é problema", () => {
     expect(problemas([{ v: 1, de: 1, ate: 4 }, { v: 3, de: 11, ate: 18 }])).toEqual([]);
+  });
+});
+
+// A estrutura serve igual para série: "temporada 2 vai do episódio 13 ao
+// 24" tem a mesma forma que "volume 2 vai do capítulo 5 ao 10". Só o
+// nome muda, e ele vem do tipo da obra.
+describe("rotuloDe: como chamar a faixa em cada tipo", () => {
+  it("mangá e livro falam em volume", () => {
+    expect(rotuloDe("manga").plural).toBe("Volumes");
+    expect(rotuloDe("livro").plural).toBe("Volumes");
+    expect(rotuloDe("manga").selo(2)).toBe("vol. 2");
+  });
+
+  it("série, dorama e anime falam em temporada", () => {
+    for (const tipo of ["serie", "dorama", "anime"]) {
+      expect(rotuloDe(tipo).plural).toBe("Temporadas");
+      expect(rotuloDe(tipo).selo(2)).toBe("T2");
+    }
+  });
+
+  // filme não tem nem um nem outro, mas precisa devolver algo em vez de
+  // estourar — cai em volume, como o resto do app cai em mangá
+  it("tipo sem temporadas e tipo desconhecido caem em volume", () => {
+    expect(rotuloDe("filme").plural).toBe("Volumes");
+    expect(rotuloDe("coisa-nova").plural).toBe("Volumes");
+    expect(rotuloDe(undefined).plural).toBe("Volumes");
+  });
+
+  it("o exemplo do campo combina com o tipo", () => {
+    expect(rotuloDe("serie").exemplo).toBe("1:1-12, 2:13-24");
+    expect(rotuloDe("manga").exemplo).toBe("1:1-4, 2:5-10, 3:11-18");
   });
 });

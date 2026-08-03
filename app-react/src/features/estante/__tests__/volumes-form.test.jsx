@@ -43,9 +43,18 @@ describe("campo de volumes no formulário", () => {
     expect(screen.getByLabelText(/Capítulo atual/i).value).toBe("10");
   });
 
-  // série e anime contam por episódio e temporada: volume não se aplica
-  it("não aparece em obra com temporadas", () => {
+  // A mesma estrutura serve para série, só com outro nome: "temporada 2
+  // vai do episódio 13 ao 24" tem a mesma forma.
+  it("em série o campo vira Temporadas, com exemplo de episódio", () => {
     abrir({ tipo: "serie" });
-    expect(screen.queryByLabelText(/Volumes/)).toBeNull();
+    const campo = screen.getByLabelText(/Temporadas/);
+    expect(campo.placeholder).toBe("1:1-12, 2:13-24");
+    expect(screen.queryByLabelText(/^Volumes/)).toBeNull();
+  });
+
+  it("em série o atalho fala em temporada", () => {
+    abrir({ tipo: "serie" });
+    fireEvent.change(screen.getByLabelText(/Temporadas/), { target: { value: "1:1-12, 2:13-24" } });
+    expect(screen.getByText(/Terminei a temporada/i)).toBeTruthy();
   });
 });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
-import { deTexto, paraTexto, normalizar, problemas, totalDeVolumes, ultimoCapitulo, faixaDe } from "../../lib/volumes";
+import { deTexto, paraTexto, normalizar, problemas, totalDeVolumes, ultimoCapitulo, faixaDe, rotuloDe } from "../../lib/volumes";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -136,6 +136,8 @@ export default function ObraForm() {
   // curto — não vale um useMemo
   const mapaVolumes = normalizar(deTexto(volumes));
   const avisosVolume = problemas(mapaVolumes);
+  // "Volumes" em mangá e livro, "Temporadas" em série, dorama e anime
+  const rotuloVol = rotuloDe(tipo);
 
   const enviar = async () => {
     if (!nome.trim()) { setErro("Dê um nome para a obra."); return; }
@@ -301,21 +303,23 @@ export default function ObraForm() {
               <label htmlFor="f-last">{t.unidadeLonga} final <span className="label-hint">(ativa a barra de progresso)</span></label>
               <input id="f-last" type="number" inputMode="numeric" min="0" value={ultimo} onChange={(e) => setUltimo(e.target.value)} />
             </div>
-            {!t.temporadas && (
+            {(
               <div className="field">
                 <label htmlFor="f-vols">
-                  Volumes <span className="label-hint">(opcional — mangá e livro)</span>
+                  {rotuloVol.plural}{" "}
+                  <span className="label-hint">(opcional)</span>
                 </label>
                 <input
                   id="f-vols"
                   value={volumes}
                   onChange={(e) => setVolumes(e.target.value)}
-                  placeholder="1:1-4, 2:5-10, 3:11-18"
+                  placeholder={rotuloVol.exemplo}
                   aria-describedby="f-vols-ajuda"
                 />
                 <p className="campo-ajuda" id="f-vols-ajuda">
-                  Um volume por vírgula, no formato <code>volume:primeiro-último</code>.
-                  Volumes não têm tamanho fixo, então cada faixa é escrita à parte.
+                  {rotuloVol.um} por vírgula, no formato{" "}
+                  <code>{rotuloVol.formato}</code>. Cada faixa é escrita à parte
+                  porque {rotuloVol.plural.toLowerCase()} não têm tamanho fixo.
                 </p>
 
                 {avisosVolume.map((a) => (
@@ -325,13 +329,14 @@ export default function ObraForm() {
                 {mapaVolumes.length > 0 && (
                   <>
                     <p className="campo-ajuda">
-                      {totalDeVolumes(mapaVolumes)} volume{totalDeVolumes(mapaVolumes) > 1 ? "s" : ""},
+                      {totalDeVolumes(mapaVolumes)}{" "}
+                      {totalDeVolumes(mapaVolumes) > 1 ? rotuloVol.plural.toLowerCase() : rotuloVol.um.toLowerCase()},
                       cobrindo até o {t.unidadeLonga.toLowerCase()} {ultimoCapitulo(mapaVolumes)}.
                     </p>
                     {/* o atalho que motivou o mapa: terminei um volume, o
                         app põe o capítulo no fim dele */}
                     <div className="vol-atalhos">
-                      <span className="vol-atalhos-rotulo">Terminei o volume:</span>
+                      <span className="vol-atalhos-rotulo">Terminei {rotuloVol.oUm}:</span>
                       {mapaVolumes.map((f) => (
                         <button
                           type="button"
