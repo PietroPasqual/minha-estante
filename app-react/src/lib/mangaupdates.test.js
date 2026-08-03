@@ -6,6 +6,7 @@ import { totalDoStatus, estadoDoStatus, lerSerie, ehQuadrinho } from "./mangaupd
 // MangaUpdates diz 108, e o número certo — 112 — só existe no texto.
 const REAL = {
   title: "The Knight Only Lives Today",
+  type: "Manhwa",
   latest_chapter: 108,
   completed: false,
   status: "112 Chapters + Prologue (On Hiatus)\n\nS1: 112 Chapters (1 ~112)\nS2: TBA",
@@ -76,13 +77,13 @@ describe("lerSerie: junta os dois campos", () => {
 
   // o inverso também acontece: texto sem contagem, campo em dia
   it("quando o texto não traz número, usa o campo", () => {
-    const r = lerSerie({ title: "X", latest_chapter: 45, completed: false, status: "Ongoing" });
+    const r = lerSerie({ title: "X", type: "Manga", latest_chapter: 45, completed: false, status: "Ongoing" });
     expect(r.total).toBe(45);
     expect(r.pub).toBe("lancamento");
   });
 
   it("obra completa não é marcada como aproximada", () => {
-    const r = lerSerie({ title: "X", latest_chapter: 98, completed: true, status: "98 Chapters (Complete)" });
+    const r = lerSerie({ title: "X", type: "Manhua", latest_chapter: 98, completed: true, status: "98 Chapters (Complete)" });
     expect(r).toEqual({ titulo: "X", total: 98, aprox: false, pub: "finalizada" });
   });
 
@@ -91,8 +92,14 @@ describe("lerSerie: junta os dois campos", () => {
     expect(lerSerie(undefined)).toBeNull();
   });
 
-  it("detalhe vazio não estoura", () => {
-    expect(lerSerie({})).toEqual({ titulo: "", total: 0, aprox: true, pub: "lancamento" });
+  // objeto vazio não tem `type`, e sem ele a leitura recusa — ver o
+  // bloco abaixo sobre função de borda desatualizada
+  it("detalhe vazio não estoura, e não é aproveitado", () => {
+    expect(lerSerie({})).toBeNull();
+  });
+
+  it("com tipo válido, um detalhe sem contagem devolve zero em vez de estourar", () => {
+    expect(lerSerie({ type: "Manga" })).toEqual({ titulo: "", total: 0, aprox: true, pub: "lancamento" });
   });
 });
 
@@ -117,11 +124,16 @@ describe("recusa o que não é história em quadrinhos", () => {
     expect(ehQuadrinho("Drama CD")).toBe(false);
   });
 
-  // resposta de uma versão antiga da função de borda, que não mandava o
-  // campo: melhor aceitar do que recusar tudo
-  it("sem o campo type, não recusa", () => {
-    expect(ehQuadrinho(undefined)).toBe(true);
-    expect(lerSerie({ title: "X", latest_chapter: 112, status: "112 Chapters (Ongoing)" }).total).toBe(112);
+  // Resposta de uma versão ANTIGA da função de borda, que não mandava o
+  // campo. Aceitar aqui foi um erro meu que chegou a produção: a versão
+  // antiga é justamente a que não filtra novela, então "tipo
+  // desconhecido" e "provavelmente novela" são o mesmo caso. Recusando,
+  // o app cai para as outras fontes até a função ser republicada.
+  it("sem o campo type, RECUSA — é sinal de função desatualizada", () => {
+    expect(ehQuadrinho(undefined)).toBe(false);
+    expect(ehQuadrinho("")).toBe(false);
+    expect(ehQuadrinho(null)).toBe(false);
+    expect(lerSerie({ title: "X", latest_chapter: 890, status: "890 Chapters (Complete)" })).toBeNull();
   });
 
   it("comparação não depende de maiúscula", () => {

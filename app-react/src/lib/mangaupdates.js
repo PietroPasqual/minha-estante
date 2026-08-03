@@ -57,8 +57,18 @@ export function estadoDoStatus(texto, completed) {
 // sozinho, sem depender de republicação.
 const NAO_E_QUADRINHO = ["novel", "artbook", "doujinshi", "drama cd"];
 
-export const ehQuadrinho = (tipo) =>
-  !NAO_E_QUADRINHO.includes(String(tipo || "").toLowerCase());
+// Tipo AUSENTE também é recusa, e isso é deliberado. O detalhe da
+// MangaUpdates sempre traz `type` — se ele não chegou, quem respondeu foi
+// uma versão antiga da função de borda, a mesma que não sabe filtrar
+// novela. Aceitar nesse caso é aceitar justamente o que se quer evitar:
+// foi assim que um manhwa no capítulo 270 recebeu os 890 da web novel.
+//
+// Recusando, o app cai para MangaDex e AniList enquanto a função não for
+// republicada. Erra para menos, que é o erro reversível.
+export const ehQuadrinho = (tipo) => {
+  const t = String(tipo || "").toLowerCase().trim();
+  return t !== "" && !NAO_E_QUADRINHO.includes(t);
+};
 
 // O total final é o maior entre o que o texto diz e o campo numérico:
 // um cobre o outro quando o texto não traz contagem ("Ongoing" sozinho)
