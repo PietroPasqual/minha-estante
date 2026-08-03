@@ -10,6 +10,11 @@ import { enviarCapa } from "../../services/capaService";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
 
+// Tipos que caem no AniList por falta de coisa melhor: ele acha o que
+// for animação japonesa e não acha o resto. Ver FONTES em
+// capitulosService.
+const SEM_FONTE_BOA = ["serie", "dorama", "filme"];
+
 // ---------- Modal Nova obra / Editar ----------
 // Cada campo é um estado controlado: nada de ler valores do DOM na hora
 // de salvar, como o app antigo fazia com $("f-name").value.
@@ -91,7 +96,14 @@ export default function ObraForm() {
     try {
       const r = await buscarCapitulos(nome.trim(), tipo);
       if (!r) {
-        setDica(`Não encontrei essa obra com certeza nas bases — preencha o ${t.unidadeLonga.toLowerCase()} final à mão.`);
+        // As bases que o app usa (MangaDex e AniList) são catálogos de
+        // mangá e anime JAPONÊS. Série ocidental, dorama e filme fora
+        // desse universo simplesmente não estão lá — e antes o app dizia
+        // só "não encontrei", o que parecia defeito da busca em vez de
+        // limite da fonte.
+        setDica(SEM_FONTE_BOA.includes(tipo)
+          ? `Não achei "${nome.trim()}". As bases do app cobrem bem mangá e anime japonês, mas não série ocidental nem filme comum — preencha à mão.`
+          : `Não encontrei essa obra com certeza nas bases — preencha o ${t.unidadeLonga.toLowerCase()} final à mão.`);
         return;
       }
 
@@ -221,7 +233,7 @@ export default function ObraForm() {
 
           <div className="capa-controles">
             <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
-              <IconBusca /> {buscando ? "Buscando…" : "Buscar capítulos e capa"}
+              <IconBusca /> {buscando ? "Buscando…" : `Buscar ${t.unidadeLonga.toLowerCase()}s e capa`}
             </button>
           </div>
           {dica && <div className="fetch-hint">{dica}</div>}
