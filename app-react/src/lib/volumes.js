@@ -1,0 +1,129 @@
+import { TIPOS } from "./helpers";
+
+// ---------- Mapa de volumes ----------
+// Diz quais capítulos formam cada volume encadernado:
+//
+//     [{ v: 1, de: 1, ate: 4 }, { v: 2, de: 5, ate: 10 }]
+//
+// Precisa ser um mapa, e não uma divisão, porque volume não tem tamanho
+// fixo: o primeiro pode trazer 4 capítulos e o segundo, 6. Dividir o
+// total pela quantidade de volumes acerta na média e erra em todos.
+//
+// Vale para mangá e livro. Manhwa quase nunca tem volume — é publicado
+// por episódio e não é encadernado — então o campo fica vazio, e vazio
+// aqui significa "esta obra não tem volumes", não "faltou preencher".
+
+// Texto compacto, do jeito que se lê na lombada: "1:1-4, 2:5-10, 3:11-18".
+// Também aceita volume de um capítulo só ("4:19") e ponto e vírgula ou
+// quebra de linha no lugar da vírgula.
+const LINHA = /^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*(?:-\s*(\d+(?:\.\d+)?))?\s*$/;
+
+export function deTexto(txt) {
+  if (!txt || typeof txt !== "string") return [];
+  return txt
+    .split(/[,;\n]/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => {
+      const m = LINHA.exec(p);
+      if (!m) return null;
+      const de = parseFloat(m[2]);
+      // "4:19" é um volume com um capítulo só: o fim é o próprio começo
+      const ate = m[3] === undefined ? de : parseFloat(m[3]);
+      return { v: parseFloat(m[1]), de, ate };
+    })
+    .filter(Boolean);
+}
+
+export const paraTexto = (mapa) =>
+  (mapa || [])
+    .map(({ v, de, ate }) => (de === ate ? `${v}:${de}` : `${v}:${de}-${ate}`))
+    .join(", ");
+
+// Ordena por capítulo inicial e joga fora o que não faz sentido. Não
+// conserta sobreposição: isso é decisão de quem digitou, e o formulário
+// avisa em vez de adivinhar.
+export function normalizar(mapa) {
+  return (mapa || [])
+    .filter((f) => f && isFinite(f.v) && isFinite(f.de) && isFinite(f.ate) && f.ate >= f.de)
+    .sort((a, b) => a.de - b.de || a.v - b.v);
+}
+
+// Em que volume está o capítulo. null quando não há mapa, quando o
+// capítulo é anterior ao primeiro volume, ou quando cai num buraco.
+export function volumeDe(mapa, capitulo) {
+  const cap = Number(capitulo);
+  if (!isFinite(cap)) return null;
+  const faixa = normalizar(mapa).find((f) => cap >= f.de && cap <= f.ate);
+  return faixa ? faixa.v : null;
+}
+
+// A faixa de um volume, para o botão "marquei o volume 6".
+export function faixaDe(mapa, volume) {
+  const v = Number(volume);
+  return normalizar(mapa).find((f) => f.v === v) || null;
+}
+
+export const totalDeVolumes = (mapa) => normalizar(mapa).length;
+
+// O último capítulo coberto pelo mapa — serve para dizer "o mapa vai até
+// o capítulo 18" e comparar com o total conhecido da obra.
+export function ultimoCapitulo(mapa) {
+  const n = normalizar(mapa);
+  return n.length ? Math.max(...n.map((f) => f.ate)) : null;
+}
+
+// Problemas que valem um aviso na tela. Devolve frases prontas, na ordem
+// em que incomodam. Buraco entre volumes NÃO entra: é comum ter só parte
+// da coleção mapeada, e reclamar disso seria implicar com uso legítimo.
+export function problemas(mapa) {
+  const lista = normalizar(mapa);
+  const avisos = [];
+
+  const repetidos = new Set();
+  const vistos = new Set();
+  for (const { v } of lista) {
+    if (vistos.has(v)) repetidos.add(v);
+    vistos.add(v);
+  }
+  if (repetidos.size) {
+    avisos.push(`Volume ${[...repetidos].sort((a, b) => a - b).join(", ")} aparece mais de uma vez.`);
+  }
+
+  for (let i = 1; i < lista.length; i++) {
+    const ant = lista[i - 1];
+    const at = lista[i];
+    if (at.de <= ant.ate) {
+      avisos.push(`Volumes ${ant.v} e ${at.v} se sobrepõem no capítulo ${at.de}.`);
+      break;   // um aviso basta; a pessoa conserta e vê o próximo
+    }
+  }
+
+  return avisos;
+}
+
+// ---------- Como chamar a faixa, por tipo de obra ----------
+// A estrutura é a mesma: "temporada 2 vai do episódio 13 ao 24" tem a
+// mesma forma que "volume 2 vai do capítulo 5 ao 10". Só o nome muda.
+//
+// Isto NÃO substitui a coluna `temporada`: aquela diz "esta entrada É a
+// 2ª temporada", para quem cadastra uma entrada por temporada. O mapa é
+// para quem cadastra a série inteira numa entrada só, com episódios
+// numerados direto. Os dois jeitos convivem.
+export const ROTULOS = {
+  temporada: {
+    um: "Temporada", oUm: "a temporada", plural: "Temporadas",
+    formato: "temporada:primeiro-último",
+    exemplo: "1:1-12, 2:13-24",
+    selo: (n) => `T${n}`,
+  },
+  volume: {
+    um: "Volume", oUm: "o volume", plural: "Volumes",
+    formato: "volume:primeiro-último",
+    exemplo: "1:1-4, 2:5-10, 3:11-18",
+    selo: (n) => `vol. ${n}`,
+  },
+};
+
+export const rotuloDe = (tipo) =>
+  (TIPOS[tipo] || TIPOS.manga).temporadas ? ROTULOS.temporada : ROTULOS.volume;

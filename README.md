@@ -89,6 +89,7 @@ painel:
   a bloco (já está dentro do `rodar-tudo.sql`)
 - `melhorias-banco.sql` — os mesmos índices, com `CONCURRENTLY`, para quando as
   tabelas forem grandes demais para travar
+- `volumes.sql` — coluna do mapa de volumes (`obras.volumes`), para revisar e rodar
 - `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`
 - `push-setup.sql` — tabela de inscrições e a função de aviso
 - `limpar-storage.sql` — faxina de fotos órfãs
