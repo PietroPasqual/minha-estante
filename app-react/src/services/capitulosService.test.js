@@ -1,6 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("../lib/supabase", () => ({ sb: { functions: { invoke: async () => ({ error: 1 }) } } }));
+// vi.hoisted porque o vi.mock sobe para o topo do arquivo: sem isso, a
+// fábrica rodaria antes de `invoke` existir.
+const { invoke } = vi.hoisted(() => ({ invoke: vi.fn(async () => ({ error: 1 })) }));
+vi.mock("../lib/supabase", () => ({ sb: { functions: { invoke } } }));
+
+// As duas Edge Functions passam pelo MESMO invoke, então o mock precisa
+// responder por nome — senão a resposta da MangaUpdates voltaria também
+// para a chamada do MangaDex, e o teste passaria por acidente.
+const soMangaUpdates = (dados) =>
+  invoke.mockImplementation(async (fn) =>
+    fn === "buscar-mangaupdates" ? dados : { error: 1 });
 
 // As chamadas do MangaDex passam pelo proxy (codetabs/allorigins/corsproxy);
 // as do AniList vão direto para graphql.anilist.co. Roteamos pela URL em
@@ -214,5 +224,78 @@ describe("sugestões enquanto digita", () => {
   it("AniList fora do ar devolve lista vazia, não erro", async () => {
     global.fetch.mockRejectedValueOnce(new Error("caiu"));
     expect(await buscarSugestoes("Frieren", "anime")).toEqual([]);
+  });
+});
+
+// A MangaUpdates entra como terceira fonte para mangá. Ela é catálogo,
+// não hospedagem, e por isso acerta onde as outras duas erram por motivo
+// estrutural: o MangaDex só conhece o que subiram lá (uma obra no
+// capítulo 112 aparecia como 76) e o AniList deixa `chapters` vazio até
+// a obra terminar.
+//
+// A chamada vai por Edge Function porque a api.mangaupdates.com não
+// manda Access-Control-Allow-Origin — conferido no navegador, na origem
+// do site publicado.
+//
+// Este objeto é a resposta REAL da série 35590700362.
+const MU_REAL = {
+  title: "The Knight Only Lives Today",
+  latest_chapter: 108,
+  completed: false,
+  status: "112 Chapters + Prologue (On Hiatus)\n\nS1: 112 Chapters (1 ~112)\nS2: TBA",
+  image: null,
+};
+
+describe("MangaUpdates como terceira fonte", () => {
+  beforeEach(() => {
+    filaManga = []; filaAniList = []; corpos = [];
+    global.fetch.mockClear();
+    invoke.mockReset();
+    invoke.mockResolvedValue({ error: 1 });   // padrão: nenhuma função responde
+  });
+
+  it("vence o MangaDex quando acha a obra certa", async () => {
+    soMangaUpdates({ data: MU_REAL, error: null });
+    filaManga.push(mdManga("The Knight Only Lives Today", 76));
+    filaAniList.push(alManga("The Knight Only Lives Today", 0));
+
+    const r = await buscarCapitulos("The Knight Only Lives Today", "manga");
+    expect(r.total).toBe(112);      // e não 76
+    expect(r.pub).toBe("pausada");  // o hiato vem junto
+  });
+
+  // é a fonte melhor, mas não é imune: título errado continua errado
+  it("título que não bate é descartado, e as outras seguem", async () => {
+    soMangaUpdates({ data: { ...MU_REAL, title: "Outra Obra Qualquer" }, error: null });
+    filaManga.push(mdManga("Vinland Saga", 210));
+    filaAniList.push(alManga("Vinland Saga", 210));
+
+    expect((await buscarCapitulos("Vinland Saga", "manga")).total).toBe(210);
+  });
+
+  it("Edge Function ausente não quebra nada", async () => {
+    soMangaUpdates({ data: null, error: { message: "Function not found" } });
+    filaManga.push(mdManga("Solo Leveling", 179));
+    filaAniList.push(alManga("Solo Leveling", 179));
+
+    expect((await buscarCapitulos("Solo Leveling", "manga")).total).toBe(179);
+  });
+
+  it("resposta sem contagem nenhuma é ignorada", async () => {
+    soMangaUpdates({ data: { ...MU_REAL, latest_chapter: null, status: "Ongoing" }, error: null });
+    filaManga.push(mdManga("Solo Leveling", 179));
+    filaAniList.push(alManga("Solo Leveling", 179));
+
+    expect((await buscarCapitulos("Solo Leveling", "manga")).total).toBe(179);
+  });
+
+  // o catálogo é de obra escrita: anime não passa por lá
+  it("anime não chama a MangaUpdates", async () => {
+    soMangaUpdates({ data: MU_REAL, error: null });
+    filaAniList.push(alMedia("Frieren", { episodes: 28 }));
+
+    const r = await buscarCapitulos("Frieren", "anime");
+    expect(r.total).toBe(28);
+    expect(invoke).not.toHaveBeenCalled();
   });
 });

@@ -344,16 +344,17 @@ export const useStore = create((set, get) => ({
       );
       const { novidades, atualizar } = aplicarConferida(alvo, resultados);
 
-      // grava os novos totais no banco e no estado
+      // grava no banco e no estado o que mudou: o total e/ou a situação
+      // da publicação (uma obra pode ter só um dos dois para atualizar)
       if (atualizar.length) {
         // um índice em vez de um find() por obra: com a estante grande
         // isto era uma varredura da lista de atualizações para cada obra
-        const porId = new Map(atualizar.map((u) => [u.id, u.last_chapter]));
+        const porId = new Map(atualizar.map(({ id, ...campos }) => [id, campos]));
         get().definirObras(get().obras.map((o) => (
-          porId.has(o.id) ? { ...o, last_chapter: porId.get(o.id) } : o
+          porId.has(o.id) ? { ...o, ...porId.get(o.id) } : o
         )));
-        await Promise.all(atualizar.map((u) =>
-          get().salvarCampos(u.id, { last_chapter: u.last_chapter }, "capítulo final")
+        await Promise.all(atualizar.map(({ id, ...campos }) =>
+          get().salvarCampos(id, campos, "dados da obra")
         ));
       }
 

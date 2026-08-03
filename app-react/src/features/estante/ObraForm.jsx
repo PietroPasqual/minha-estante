@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
+import { PUB, pubDe } from "../../lib/publicacao";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -29,6 +30,10 @@ export default function ObraForm() {
   const [primeiro, setPrimeiro] = useState(edit?.first_chapter ?? "");
   const [ultimo, setUltimo] = useState(edit?.last_chapter ?? "");
   const [temporada, setTemporada] = useState(edit?.temporada ?? "");
+  // O app antigo tinha este campo e a migração para React o deixou para
+  // trás: a coluna passou a ficar sempre no default, e o badge "em hiato"
+  // e o peso da roleta liam um dado que ninguém mais escrevia.
+  const [pub, setPub] = useState(pubDe(edit || {}));
   const [notas, setNotas] = useState(edit?.notes || "");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -68,6 +73,7 @@ export default function ObraForm() {
     setNome(sug.titulo);
     if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
     if (sug.capa) setCapa(sug.capa);
+    if (sug.pub) setPub(sug.pub);
     limparSugestoes();
     setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} ${t.unidade}` : ""} preenchido.`);
   };
@@ -84,6 +90,10 @@ export default function ObraForm() {
         return;
       }
 
+      // vale mesmo no caso "incerto": as fontes discordam na CONTAGEM,
+      // não em se a obra ainda está saindo
+      if (r.pub) setPub(r.pub);
+
       if (r.incerto) {
         if (r.capa && !capa.trim()) setCapa(r.capa);
         setDica(`"${r.titulo}": as fontes discordam (${r.opcoes.join(" ou ")} ${t.unidade}) — confira e preencha à mão.`);
@@ -92,12 +102,23 @@ export default function ObraForm() {
       }
 
       let extra = "";
-      if (r.total > 0) { setUltimo(String(Math.min(99999, r.total))); setMais(true); }
       if (r.capa && !capa.trim()) { setCapa(r.capa); extra = " + capa"; }
 
-      setDica(r.total > 0
-        ? `"${r.titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${extra} · ${r.estadoTxt}`
-        : `"${r.titulo}" encontrado, mas sem contagem — preencha à mão.${extra}`);
+      // O total das APIs é o maior capítulo que AQUELA fonte tem, não
+      // necessariamente o que a obra já publicou. Se o campo já tem um
+      // número MAIOR — corrigido à mão ou achado antes — trocar seria
+      // piorar. Nesse caso o app mostra os dois e deixa a escolha.
+      const jaTem = ultimo === "" ? null : Number(ultimo);
+      const rebaixaria = r.total > 0 && jaTem != null && !isNaN(jaTem) && r.total < jaTem;
+
+      if (r.total > 0 && !rebaixaria) { setUltimo(String(Math.min(99999, r.total))); setMais(true); }
+
+      setDica(
+        rebaixaria
+          ? `"${r.titulo}": a fonte só tem até ${r.total} ${t.unidade} e você já tem ${jaTem} — mantive o seu.${extra} · ${r.estadoTxt}`
+          : r.total > 0
+            ? `"${r.titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${extra} · ${r.estadoTxt}`
+            : `"${r.titulo}" encontrado, mas sem contagem — preencha à mão.${extra}`);
       mostrarToast(`Dados de "${r.titulo}" preenchidos.`);
     } catch (e) {
       setDica("As bases não responderam agora. Tente de novo.");
@@ -123,6 +144,7 @@ export default function ObraForm() {
       first_chapter: primeiro === "" ? null : Number(primeiro),
       last_chapter: ultimo === "" ? null : Number(ultimo),
       temporada: temporada === "" ? null : Number(temporada),
+      pub_status: pub,
       notes: notas.trim() || null,
     });
     setSalvando(false);
@@ -265,6 +287,14 @@ export default function ObraForm() {
             <div className="field">
               <label htmlFor="f-last">{t.unidadeLonga} final <span className="label-hint">(ativa a barra de progresso)</span></label>
               <input id="f-last" type="number" inputMode="numeric" min="0" value={ultimo} onChange={(e) => setUltimo(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="f-pub">Situação da obra <span className="label-hint">(a busca preenche sozinha)</span></label>
+              <select id="f-pub" value={pub} onChange={(e) => setPub(e.target.value)}>
+                {Object.entries(PUB).map(([chave, { label }]) => (
+                  <option key={chave} value={chave}>{label}</option>
+                ))}
+              </select>
             </div>
             {t.temporadas && (
               <div className="field">

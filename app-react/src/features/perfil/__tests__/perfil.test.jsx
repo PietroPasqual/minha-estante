@@ -48,8 +48,12 @@ describe("Perfil (seção própria)", () => {
     expect(screen.getByText("Pietro")).toBeTruthy();
     expect(screen.getByText("Obras favoritas")).toBeTruthy();
     expect(screen.getByText("Amigo Um")).toBeTruthy();
-    // uma obra favoritada (Solo Leveling) deve aparecer na vitrine
-    expect(screen.getByTitle("Editar Solo Leveling")).toBeTruthy();
+    // uma obra favoritada (Solo Leveling) deve aparecer na vitrine.
+    // Buscar pelo título sozinho traria também o card "Em exibição
+    // agora", que lista a mesma obra por outro motivo — daí olhar
+    // dentro da grade de favoritos.
+    const grade = document.querySelector(".perfil-fav-grid");
+    expect(grade.querySelector('[title="Editar Solo Leveling"]')).toBeTruthy();
   });
 
   it("troca para a aba Configurações e mostra o formulário da conta", () => {

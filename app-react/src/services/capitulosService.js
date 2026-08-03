@@ -1,5 +1,6 @@
 import { sb } from "../lib/supabase";
 import { normalizar } from "../lib/helpers";
+import { lerSerie } from "../lib/mangaupdates";
 
 // ---------- Camada de serviço: busca de capítulos ----------
 // Descobre quantos capítulos a obra já tem, a situação da publicação
@@ -171,6 +172,36 @@ export async function buscarViaAniList(nome, tipo = "manga") {
   };
 }
 
+// ---------- MangaUpdates ----------
+// Catálogo, não hospedagem: por isso costuma acertar onde o MangaDex
+// erra. O MangaDex só tem o que alguém subiu, e manhwa coreano quase
+// sempre está incompleto lá — foi assim que uma obra no capítulo 112
+// aparecia como 76 no app.
+//
+// A API não manda Access-Control-Allow-Origin, então a chamada só
+// funciona pela Edge Function. Se ela não estiver publicada, esta fonte
+// devolve null e o app segue com as outras duas, como antes.
+export async function buscarViaMangaUpdates(nome) {
+  try {
+    const { data, error } = await sb.functions.invoke("buscar-mangaupdates", { body: { nome } });
+    if (error || !data || data.erro || data.vazio) return null;
+
+    const r = lerSerie(data);
+    if (!r || !r.total) return null;
+
+    return {
+      titulo: r.titulo,
+      total: r.total,
+      aprox: r.aprox,
+      pub: r.pub,
+      estadoTxt: TEXTO_ESTADO.MANGA[r.pub],
+      capa: data.image || null,
+    };
+  } catch (e) {
+    return null;   // função ausente ou fora do ar: as outras fontes seguem
+  }
+}
+
 // A busca por relevância às vezes acha uma obra parecida (spin-off,
 // versão colorida, algo com uma palavra em comum), não a certa. Só
 // confia na contagem se o título achado for realmente o que foi
@@ -203,9 +234,30 @@ export async function buscarCapitulos(nome, tipo = "manga") {
     return al && tituloConfiavel(nome, al.titulo) ? al : null;
   }
 
-  const [mdR, alR] = await Promise.allSettled([buscarViaMangaDex(nome), buscarViaAniList(nome, tipo)]);
+  const [mdR, alR, muR] = await Promise.allSettled([
+    buscarViaMangaDex(nome),
+    buscarViaAniList(nome, tipo),
+    buscarViaMangaUpdates(nome),
+  ]);
   const md = mdR.status === "fulfilled" ? mdR.value : null;
   const al = alR.status === "fulfilled" ? alR.value : null;
+  const mu = muR.status === "fulfilled" ? muR.value : null;
+
+  // A MangaUpdates ganha das outras duas quando acha a obra certa. Não é
+  // preferência de gosto: as outras duas erram por motivo estrutural. O
+  // MangaDex só conhece o que subiram lá, e o AniList deixa `chapters`
+  // vazio enquanto a obra não termina. A MangaUpdates é catálogo — o
+  // trabalho dela é justamente saber em que capítulo a obra está.
+  //
+  // Ela não entra no cruzamento md/al abaixo de propósito: aquele existe
+  // para decidir entre duas fontes igualmente falíveis. Com uma fonte
+  // melhor disponível, "discordam, então não preencho" só faria o app
+  // deixar em branco um dado que ele tem.
+  if (mu && tituloConfiavel(nome, mu.titulo)) {
+    // a capa do MangaDex costuma ser melhor; aproveita se a outra não veio
+    if (!mu.capa && md && md.capa) mu.capa = md.capa;
+    return mu;
+  }
 
   const mdOk = !!(md && tituloConfiavel(nome, md.titulo));
   const alOk = !!(al && tituloConfiavel(nome, al.titulo));

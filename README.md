@@ -98,6 +98,30 @@ Os dois "retratos" são registro do que está em produção, exportados do banco
 para revisar as regras de acesso lendo o repositório, sem abrir o painel. Para
 um dump gerado pelo próprio Postgres, `npx supabase db dump`.
 
+## Edge Functions
+
+`supabase/functions/` guarda o que roda no servidor. Publicar:
+
+```bash
+npx supabase functions deploy <nome> --no-verify-jwt
+```
+
+- `avisar-capitulos` — agendada por cron, manda push de capítulo novo
+- `buscar-mangaupdates` — consulta o catálogo da MangaUpdates, que é a
+  fonte mais certa para contagem de capítulo de manhwa
+
+O `--no-verify-jwt` vale para a `buscar-mangaupdates`: ela não toca em dado de
+ninguém, recebe um nome e devolve o que um catálogo público diz. Sem a flag ela
+exige token e a chamada do app volta 401.
+
+Sem ela publicada o app **continua funcionando** — a busca cai para MangaDex e
+AniList, como antes. O que muda é a qualidade do número.
+
+> Há uma terceira função que o código chama e que **não está aqui**:
+> `buscar-mangadex`, invocada em `capitulosService.js`. Ou está publicada sem
+> estar versionada, ou nunca existiu — nesse caso todo acesso ao MangaDex está
+> caindo nos três proxies CORS públicos do `PROXIES`, que é a parte frágil.
+
 ## Extensão do Chrome
 
 A extensão **não faz parte deste repositório** e não foi atualizada junto com a
