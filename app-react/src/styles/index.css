@@ -41,6 +41,7 @@
   }
   /* segue a preferência do sistema, a menos que o usuário tenha escolhido manualmente */
   /* ---------- selo de capítulo novo ---------- */
+  .badge.volume { background: var(--cover-bg); color: var(--muted); }
   .badge.novos {
     background: var(--green);
     color: #fff;
@@ -1049,6 +1050,7 @@
     color: var(--ink);
   }
   .cap-total { font-size: 13.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+
   .cap-input {
     width: 74px;
     font-size: 1.2rem;
@@ -1213,6 +1215,47 @@
     color: var(--red);
   }
   .label-hint { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  /* explicação de formato: fica embaixo do campo e não grita */
+  .campo-ajuda {
+    margin: 6px 0 0;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .campo-ajuda code {
+    background: rgba(var(--ink-rgb), 0.08);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  /* aviso de mapa inconsistente: chama atenção sem impedir de salvar,
+     porque um mapa pela metade ainda é útil */
+  .campo-aviso {
+    margin: 6px 0 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .vol-atalhos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .vol-atalhos-rotulo { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .vol-btn {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0 8px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .vol-btn:hover { background: var(--ink); color: var(--paper); }
   .divider { border: none; border-top: 2px dashed rgba(var(--ink-rgb), 0.25); margin: 18px 0; }
   .name-row { display: flex; gap: 8px; }
   .name-row input { flex: 1; min-width: 0; }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
+import { deTexto, paraTexto, normalizar, problemas, totalDeVolumes, ultimoCapitulo, faixaDe } from "../../lib/volumes";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -34,6 +35,10 @@ export default function ObraForm() {
   // trás: a coluna passou a ficar sempre no default, e o badge "em hiato"
   // e o peso da roleta liam um dado que ninguém mais escrevia.
   const [pub, setPub] = useState(pubDe(edit || {}));
+  // guardado como texto enquanto se digita ("1:1-4, 2:5-10") e convertido
+  // para lista só na hora de salvar: assim dá para digitar um mapa pela
+  // metade sem o campo brigar a cada tecla
+  const [volumes, setVolumes] = useState(paraTexto(edit?.volumes));
   const [notas, setNotas] = useState(edit?.notes || "");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -127,6 +132,11 @@ export default function ObraForm() {
     }
   };
 
+  // recalculado a cada tecla, mas é uma expressão regular sobre um texto
+  // curto — não vale um useMemo
+  const mapaVolumes = normalizar(deTexto(volumes));
+  const avisosVolume = problemas(mapaVolumes);
+
   const enviar = async () => {
     if (!nome.trim()) { setErro("Dê um nome para a obra."); return; }
     setSalvando(true);
@@ -145,6 +155,9 @@ export default function ObraForm() {
       last_chapter: ultimo === "" ? null : Number(ultimo),
       temporada: temporada === "" ? null : Number(temporada),
       pub_status: pub,
+      // nulo, e não lista vazia: obra sem volumes é a regra (todo
+      // manhwa), e nulo diz "não tem" em vez de "tem zero"
+      volumes: mapaVolumes.length ? mapaVolumes : null,
       notes: notas.trim() || null,
     });
     setSalvando(false);
@@ -288,6 +301,54 @@ export default function ObraForm() {
               <label htmlFor="f-last">{t.unidadeLonga} final <span className="label-hint">(ativa a barra de progresso)</span></label>
               <input id="f-last" type="number" inputMode="numeric" min="0" value={ultimo} onChange={(e) => setUltimo(e.target.value)} />
             </div>
+            {!t.temporadas && (
+              <div className="field">
+                <label htmlFor="f-vols">
+                  Volumes <span className="label-hint">(opcional — mangá e livro)</span>
+                </label>
+                <input
+                  id="f-vols"
+                  value={volumes}
+                  onChange={(e) => setVolumes(e.target.value)}
+                  placeholder="1:1-4, 2:5-10, 3:11-18"
+                  aria-describedby="f-vols-ajuda"
+                />
+                <p className="campo-ajuda" id="f-vols-ajuda">
+                  Um volume por vírgula, no formato <code>volume:primeiro-último</code>.
+                  Volumes não têm tamanho fixo, então cada faixa é escrita à parte.
+                </p>
+
+                {avisosVolume.map((a) => (
+                  <p className="campo-aviso" key={a}>{a}</p>
+                ))}
+
+                {mapaVolumes.length > 0 && (
+                  <>
+                    <p className="campo-ajuda">
+                      {totalDeVolumes(mapaVolumes)} volume{totalDeVolumes(mapaVolumes) > 1 ? "s" : ""},
+                      cobrindo até o {t.unidadeLonga.toLowerCase()} {ultimoCapitulo(mapaVolumes)}.
+                    </p>
+                    {/* o atalho que motivou o mapa: terminei um volume, o
+                        app põe o capítulo no fim dele */}
+                    <div className="vol-atalhos">
+                      <span className="vol-atalhos-rotulo">Terminei o volume:</span>
+                      {mapaVolumes.map((f) => (
+                        <button
+                          type="button"
+                          className="vol-btn"
+                          key={f.v}
+                          onClick={() => setChap(String(faixaDe(mapaVolumes, f.v).ate))}
+                          title={`Marca o ${t.unidadeLonga.toLowerCase()} ${f.ate}`}
+                        >
+                          {f.v}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="field">
               <label htmlFor="f-pub">Situação da obra <span className="label-hint">(a busca preenche sozinha)</span></label>
               {/* o wrap existe só para pendurar a seta, como em .status-wrap:
