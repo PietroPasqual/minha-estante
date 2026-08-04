@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { relatar } from "../lib/observador";
 
 // ---------- Proteção contra tela preta ----------
 // Sem isto, um erro em qualquer componente apaga o app inteiro e o
@@ -16,6 +17,10 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(erro, info) {
     console.error("Erro na interface:", erro, info);
+    // A tela se recupera, mas o problema continua existindo. Era
+    // exatamente aqui que os erros morriam: quem usa vê a mensagem
+    // amigável, fecha, e ninguém mais fica sabendo.
+    relatar(erro, "ErrorBoundary");
   }
 
   render() {
