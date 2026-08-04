@@ -32,7 +32,7 @@ global.fetch = vi.fn(async (url, opcoes) => {
 const chamouMangaDex = () =>
   global.fetch.mock.calls.some(([u]) => typeof u === "string" && u.includes("mangadex"));
 
-import { buscarViaMangaDex, buscarCapitulos, buscarSugestoes, fonteDe } from "./capitulosService";
+import { buscarViaMangaDex, buscarCapitulos, buscarSugestoes, fonteDe, buscarVolumes } from "./capitulosService";
 
 // Obras em lançamento não têm "lastChapter" preenchido. Escolher a obra
 // por esse campo (em vez da relevância que a própria API já ordena)
@@ -298,5 +298,55 @@ describe("MangaUpdates como terceira fonte", () => {
     const r = await buscarCapitulos("Frieren", "anime");
     expect(r.total).toBe(28);
     expect(invoke).not.toHaveBeenCalled();
+  });
+});
+
+// O mapa de volumes vem da rota /aggregate do MangaDex. Formato
+// confirmado numa consulta real; os capítulos vêm em ordem DECRESCENTE.
+const mdBusca = (...titulos) => ({
+  data: titulos.map((t, i) => ({ id: "id" + i, attributes: { title: { en: t } } })),
+});
+const mdAgg = (volumes) => ({ volumes });
+
+describe("buscarVolumes: o mapa pronto do MangaDex", () => {
+  beforeEach(() => { filaManga = []; filaAniList = []; global.fetch.mockClear(); invoke.mockReset(); invoke.mockResolvedValue({ error: 1 }); });
+
+  it("acha a obra e devolve o mapa", async () => {
+    filaManga.push(mdBusca("Berserk"));
+    filaManga.push(mdAgg({ "1": { chapters: { "3": {}, "2": {}, "1": {} } } }));
+    const r = await buscarVolumes("Berserk");
+    expect(r.titulo).toBe("Berserk");
+    expect(r.mapa).toEqual([{ v: 1, de: 1, ate: 3 }]);
+  });
+
+  // numa consulta real, "Mob Psycho 100" devolveu em PRIMEIRO lugar o
+  // "Mob Psycho 100 Official Fanbook." — daí pedir 5 e escolher
+  it("pula o resultado cujo título não bate e usa o certo", async () => {
+    filaManga.push(mdBusca("Mob Psycho 100 Official Fanbook.", "Mob Psycho 100"));
+    filaManga.push(mdAgg({ "1": { chapters: { "2": {}, "1": {} } } }));
+    const r = await buscarVolumes("Mob Psycho 100");
+    expect(r.titulo).toBe("Mob Psycho 100");
+  });
+
+  it("nenhum título confiável devolve null", async () => {
+    filaManga.push(mdBusca("Outra Coisa Bem Diferente"));
+    expect(await buscarVolumes("Berserk")).toBeNull();
+  });
+
+  // obra sem volume atribuído: a API devolve [] em vez de {}
+  it("aggregate vazio devolve null, não mapa vazio", async () => {
+    filaManga.push(mdBusca("Berserk"));
+    filaManga.push(mdAgg([]));
+    expect(await buscarVolumes("Berserk")).toBeNull();
+  });
+
+  it("nome curto nem vai à rede", async () => {
+    expect(await buscarVolumes("ab")).toBeNull();
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("rede caindo devolve null em vez de estourar", async () => {
+    global.fetch.mockRejectedValueOnce(new Error("sem rede"));
+    expect(await buscarVolumes("Berserk")).toBeNull();
   });
 });

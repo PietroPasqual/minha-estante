@@ -4,7 +4,7 @@ import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
 import { deTexto, paraTexto, normalizar, problemas, totalDeVolumes, ultimoCapitulo, faixaDe, rotuloDe } from "../../lib/volumes";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
-import { buscarCapitulos } from "../../services/capitulosService";
+import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
 import { enviarCapa } from "../../services/capaService";
 import Estrelas from "../../components/Estrelas";
@@ -53,6 +53,7 @@ export default function ObraForm() {
   const user = useStore((st) => st.user);
   const capaRef = useRef(null);
   const [enviandoCapa, setEnviandoCapa] = useState(false);
+  const [buscandoVols, setBuscandoVols] = useState(false);
 
   const escolherArquivo = async (e) => {
     const file = e.target.files[0];
@@ -150,6 +151,26 @@ export default function ObraForm() {
   const avisosVolume = problemas(mapaVolumes);
   // "Volumes" em mangá e livro, "Temporadas" em série, dorama e anime
   const rotuloVol = rotuloDe(tipo);
+
+  // O MangaDex guarda quais capítulos formam cada volume. Só serve para
+  // mangá: o catálogo é de obra escrita, e série/anime usam temporada.
+  const buscarMapaVolumes = async () => {
+    if (!nome.trim()) { setErro("Digite o nome primeiro."); return; }
+    setBuscandoVols(true);
+    try {
+      const r = await buscarVolumes(nome.trim());
+      if (!r) {
+        mostrarToast("Não achei os volumes dessa obra no MangaDex.");
+        return;
+      }
+      setVolumes(paraTexto(r.mapa));
+      mostrarToast(`${r.mapa.length} volumes de "${r.titulo}" preenchidos.`);
+    } catch (e) {
+      mostrarToast("O MangaDex não respondeu agora.");
+    } finally {
+      setBuscandoVols(false);
+    }
+  };
 
   const enviar = async () => {
     if (!nome.trim()) { setErro("Dê um nome para a obra."); return; }
@@ -328,6 +349,16 @@ export default function ObraForm() {
                   placeholder={rotuloVol.exemplo}
                   aria-describedby="f-vols-ajuda"
                 />
+                {!t.temporadas && (
+                  <button
+                    type="button"
+                    className="btn-fetch"
+                    onClick={buscarMapaVolumes}
+                    disabled={buscandoVols}
+                  >
+                    <IconBusca /> {buscandoVols ? "Procurando…" : "Buscar volumes"}
+                  </button>
+                )}
                 <p className="campo-ajuda" id="f-vols-ajuda">
                   {rotuloVol.um} por vírgula, no formato{" "}
                   <code>{rotuloVol.formato}</code>. Cada faixa é escrita à parte

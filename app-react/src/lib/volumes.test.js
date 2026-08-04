@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   deTexto, paraTexto, normalizar, volumeDe, faixaDe,
   totalDeVolumes, ultimoCapitulo, problemas,
-  rotuloDe,
+  rotuloDe, mapaDoAggregate,
 } from "./volumes";
 
 // O caso que motivou a funcionalidade: volumes de tamanhos diferentes.
@@ -180,5 +180,63 @@ describe("rotuloDe: como chamar a faixa em cada tipo", () => {
   it("o exemplo do campo combina com o tipo", () => {
     expect(rotuloDe("serie").exemplo).toBe("1:1-12, 2:13-24");
     expect(rotuloDe("manga").exemplo).toBe("1:1-4, 2:5-10, 3:11-18");
+  });
+});
+
+// Formato confirmado numa consulta real ao MangaDex. Os capítulos vêm em
+// ordem DECRESCENTE, e há chaves "none" nos dois níveis.
+const capsDe = (...ns) => Object.fromEntries(ns.map((n) => [String(n), { chapter: String(n) }]));
+
+describe("mapaDoAggregate: o mapa pronto do MangaDex", () => {
+  it("lê o formato real, com capítulos em ordem decrescente", () => {
+    const agg = { volumes: { "1": { volume: "1", count: 6, chapters: capsDe(6, 5, 4, 3, 2, 1) } } };
+    expect(mapaDoAggregate(agg)).toEqual([{ v: 1, de: 1, ate: 6 }]);
+  });
+
+  it("vários volumes saem ordenados", () => {
+    const agg = { volumes: {
+      "2": { chapters: capsDe(10, 9, 8, 7) },
+      "1": { chapters: capsDe(6, 5, 4, 3, 2, 1) },
+    } };
+    expect(mapaDoAggregate(agg)).toEqual([
+      { v: 1, de: 1, ate: 6 },
+      { v: 2, de: 7, ate: 10 },
+    ]);
+  });
+
+  // "none" é o balde do que não tem volume atribuído: entraria como NaN
+  it("ignora o volume 'none'", () => {
+    const agg = { volumes: {
+      "1": { chapters: capsDe(1, 2) },
+      none: { chapters: capsDe(99) },
+    } };
+    expect(mapaDoAggregate(agg)).toEqual([{ v: 1, de: 1, ate: 2 }]);
+  });
+
+  it("ignora capítulo 'none' dentro de um volume", () => {
+    const agg = { volumes: { "1": { chapters: { ...capsDe(1, 2), none: {} } } } };
+    expect(mapaDoAggregate(agg)).toEqual([{ v: 1, de: 1, ate: 2 }]);
+  });
+
+  it("volume que só tem capítulo sem número é descartado", () => {
+    const agg = { volumes: { "1": { chapters: { none: {} } } } };
+    expect(mapaDoAggregate(agg)).toEqual([]);
+  });
+
+  it("aceita capítulo com decimal", () => {
+    const agg = { volumes: { "1": { chapters: capsDe(1, 2, "2.5") } } };
+    expect(mapaDoAggregate(agg)).toEqual([{ v: 1, de: 1, ate: 2.5 }]);
+  });
+
+  // sem resultado a API devolve [] em vez de {}, herança do PHP —
+  // checar "é objeto" não basta, porque array também é
+  it("lista vazia da API vira mapa vazio", () => {
+    expect(mapaDoAggregate({ volumes: [] })).toEqual([]);
+  });
+
+  it("resposta estranha não estoura", () => {
+    expect(mapaDoAggregate(null)).toEqual([]);
+    expect(mapaDoAggregate({})).toEqual([]);
+    expect(mapaDoAggregate({ volumes: null })).toEqual([]);
   });
 });

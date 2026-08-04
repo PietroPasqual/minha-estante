@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { useStore } from "../../../store/useStore";
 import ObraForm from "../ObraForm";
 
+const buscarVolumes = vi.hoisted(() => vi.fn(async () => null));
 vi.mock("../../../services/capitulosService", () => ({
   buscarCapitulos: vi.fn(async () => null),
   buscarSugestoes: vi.fn(async () => []),
+  buscarVolumes,
 }));
 
 const abrir = (obra) => {
@@ -56,5 +58,33 @@ describe("campo de volumes no formulário", () => {
     abrir({ tipo: "serie" });
     fireEvent.change(screen.getByLabelText(/Temporadas/), { target: { value: "1:1-12, 2:13-24" } });
     expect(screen.getByText(/Terminei a temporada/i)).toBeTruthy();
+  });
+});
+
+// O MangaDex guarda quais capítulos formam cada volume. Poupa digitar
+// "1:1-4, 2:5-10, 3:11-18" para uma coleção inteira.
+describe("buscar o mapa de volumes pronto", () => {
+  it("preenche o campo com o mapa achado", async () => {
+    buscarVolumes.mockResolvedValueOnce({
+      titulo: "Berserk",
+      mapa: [{ v: 1, de: 1, ate: 4 }, { v: 2, de: 5, ate: 10 }],
+    });
+    abrir({});
+    fireEvent.click(screen.getByRole("button", { name: /Buscar volumes/i }));
+    await waitFor(() => expect(screen.getByLabelText(/Volumes/).value).toBe("1:1-4, 2:5-10"));
+  });
+
+  it("não achar não apaga o que já estava escrito", async () => {
+    buscarVolumes.mockResolvedValueOnce(null);
+    abrir({ volumes: [{ v: 1, de: 1, ate: 4 }] });
+    fireEvent.click(screen.getByRole("button", { name: /Buscar volumes/i }));
+    await waitFor(() => expect(buscarVolumes).toHaveBeenCalled());
+    expect(screen.getByLabelText(/Volumes/).value).toBe("1:1-4");
+  });
+
+  // o catálogo é de obra escrita; série e anime usam temporada
+  it("o botão não aparece em série", () => {
+    abrir({ tipo: "serie" });
+    expect(screen.queryByRole("button", { name: /Buscar volumes/i })).toBeNull();
   });
 });
