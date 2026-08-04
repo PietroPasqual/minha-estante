@@ -1,6 +1,7 @@
 import { sb } from "../lib/supabase";
 import { normalizar } from "../lib/helpers";
 import { lerSerie } from "../lib/mangaupdates";
+import { mapaDoAggregate } from "../lib/volumes";
 
 // ---------- Camada de serviço: busca de capítulos ----------
 // Descobre quantos capítulos a obra já tem, a situação da publicação
@@ -365,5 +366,50 @@ async function sugestoesViaMangaDex(termo, limite) {
     });
   } catch (e) {
     return [];   // sem sugestão é melhor que erro na cara do usuário
+  }
+}
+
+// ---------- Mapa de volumes pronto, do MangaDex ----------
+// Evita digitar "1:1-4, 2:5-10, 3:11-18" à mão para uma coleção inteira.
+//
+// Não precisa de Edge Function nova: a rota /aggregate é GET, e o
+// mangadexFetch acima já cuida do caminho (função de borda primeiro,
+// proxies públicos depois).
+//
+// Duas chamadas: a busca acha o id, o aggregate traz os volumes. A busca
+// pede 5 resultados e não 1 porque numa consulta real "Mob Psycho 100"
+// devolveu em primeiro lugar o "Mob Psycho 100 Official Fanbook." — o
+// tituloConfiavel derruba esse caso, mas só se houver outros candidatos
+// para escolher.
+export async function buscarVolumes(nome) {
+  if (!nome || nome.trim().length < 3) return null;
+  const termo = nome.trim();
+
+  try {
+    const busca = await mangadexFetch(
+      "/manga?limit=5&order[relevance]=desc"
+      + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic"
+      + "&title=" + encodeURIComponent(termo)
+    );
+
+    const achado = ((busca && busca.data) || []).find((m) => {
+      const t = m.attributes.title.en || Object.values(m.attributes.title)[0] || "";
+      return tituloConfiavel(termo, t);
+    });
+    if (!achado) return null;
+
+    // SEM filtro de idioma de propósito: volume é propriedade da obra,
+    // não da tradução, e filtrar por inglês devolvia vazio em obra
+    // licenciada — que é justamente a que tem volume encadernado.
+    const agg = await mangadexFetch(`/manga/${achado.id}/aggregate`);
+    const mapa = mapaDoAggregate(agg);
+    if (!mapa.length) return null;
+
+    return {
+      titulo: achado.attributes.title.en || Object.values(achado.attributes.title)[0] || termo,
+      mapa,
+    };
+  } catch (e) {
+    return null;
   }
 }

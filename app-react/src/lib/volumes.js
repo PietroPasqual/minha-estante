@@ -127,3 +127,40 @@ export const ROTULOS = {
 
 export const rotuloDe = (tipo) =>
   (TIPOS[tipo] || TIPOS.manga).temporadas ? ROTULOS.temporada : ROTULOS.volume;
+
+// ---------- Ler o mapa pronto do MangaDex ----------
+// A rota /manga/{id}/aggregate devolve os volumes com os capítulos de
+// cada um. Formato confirmado numa consulta real:
+//
+//   { volumes: { "1": { volume: "1", count: 6,
+//                       chapters: { "6": {...}, "5": {...}, ... } } } }
+//
+// Três armadilhas que só aparecem olhando a resposta de verdade:
+//
+//  - os capítulos vêm em ordem DECRESCENTE, então é mínimo e máximo, não
+//    primeiro e último;
+//  - a chave "none" existe, nos dois níveis, para o que não tem volume
+//    ou número — e viraria NaN se entrasse na conta;
+//  - quando não há nada que case com o filtro, a API devolve `[]` em vez
+//    de `{}` (herança do PHP), então checar "é objeto" não basta.
+export function mapaDoAggregate(agg) {
+  const volumes = agg && agg.volumes;
+  if (!volumes || typeof volumes !== "object" || Array.isArray(volumes)) return [];
+
+  const faixas = [];
+
+  for (const [chaveVol, dados] of Object.entries(volumes)) {
+    const v = parseFloat(chaveVol);
+    if (!isFinite(v)) continue;                 // "none"
+
+    const caps = (dados && dados.chapters) || {};
+    const numeros = Object.keys(caps)
+      .map(parseFloat)
+      .filter((n) => isFinite(n));              // "none" de novo
+    if (!numeros.length) continue;
+
+    faixas.push({ v, de: Math.min(...numeros), ate: Math.max(...numeros) });
+  }
+
+  return normalizar(faixas);
+}
