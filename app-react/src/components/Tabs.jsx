@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useCampos } from "../store/useCampos";
 import { ABAS } from "../lib/helpers";
 import { estaArquivada } from "../lib/arquivo";
+import { prefereMenosMovimento } from "../lib/media";
 
 // ---------- Abas da estante ----------
 export default function Tabs() {
@@ -22,12 +23,32 @@ export default function Tabs() {
     return contaveis.filter((o) => o.status === id).length;
   };
 
+  // ---------- a aba escolhida precisa estar VISÍVEL ----------
+  // A fileira rola de lado e, num celular de 360px, só três das seis
+  // abas cabem. Como a aba fica guardada no localStorage, abrir o app
+  // em "Em pausa" ou "Favoritos" mostrava a fileira no começo, sem
+  // nenhuma aba marcada na tela — a lista vinha filtrada e nada dizia
+  // por quê.
+  //
+  // `block: "nearest"` importa: a fileira é sticky no topo, e sem isso o
+  // scrollIntoView arrastaria a PÁGINA junto.
+  const fileira = useRef(null);
+  useEffect(() => {
+    const ativa = fileira.current && fileira.current.querySelector(".tab.active");
+    if (!ativa || typeof ativa.scrollIntoView !== "function") return;
+    ativa.scrollIntoView({
+      inline: "center",
+      block: "nearest",
+      behavior: prefereMenosMovimento() ? "auto" : "smooth",
+    });
+  }, [aba, secao]);
+
   // A fileira promete um painel para o leitor de tela: aria-controls
   // aponta para a lista de obras, que agora se identifica como tabpanel
   // (em Estante.jsx). Sem isso, o anúncio era "aba 1 de 5" e nada mais —
   // a pessoa não tinha como saber o que a aba controla.
   return (
-    <div className="tabs" role="tablist" aria-label="Filtrar a estante">
+    <div className="tabs" role="tablist" aria-label="Filtrar a estante" ref={fileira}>
       {ABAS.map((t) => (
         <button
           key={t.id}

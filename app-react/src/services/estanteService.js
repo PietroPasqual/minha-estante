@@ -27,6 +27,14 @@ export async function criarObra(obra) {
   return data;
 }
 
+// Lê UMA obra do banco. Serve para recolocar na tela a verdade do
+// servidor quando uma gravação é recusada — sem baixar a estante toda.
+export async function lerObra(id) {
+  const { data, error } = await sb.from("obras").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
 // atualiza campos de uma obra
 export async function atualizarObra(id, campos) {
   const { data, error } = await sb

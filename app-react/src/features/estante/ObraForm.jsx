@@ -5,6 +5,7 @@ import { PUB, pubDe } from "../../lib/publicacao";
 import { deTexto, paraTexto, normalizar, problemas, totalDeVolumes, ultimoCapitulo, faixaDe, rotuloDe } from "../../lib/volumes";
 import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
+import { TAG_ARQUIVO, tagsVisiveis, estaArquivada } from "../../lib/arquivo";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -34,7 +35,11 @@ export default function ObraForm() {
   const [mais, setMais] = useState(false);
   const [capa, setCapa] = useState(edit?.cover_url || "");
   const [nota, setNota] = useState(edit?.rating ?? "");
-  const [tags, setTags] = useState((edit?.tags || []).join(", "));
+  // `tagsVisiveis` e não `tags`: a reservada `_arquivada` existe para
+  // ficar escondida, e vinha parar dentro do campo de texto. Quem
+  // editasse uma obra arquivada via "_arquivada" no meio das próprias
+  // tags — e, ao mexer no campo, DESARQUIVAVA a obra sem querer.
+  const [tags, setTags] = useState(tagsVisiveis(edit || {}).join(", "));
   const [pasta, setPasta] = useState(edit?.serie || "");
   const [primeiro, setPrimeiro] = useState(edit?.first_chapter ?? "");
   const [ultimo, setUltimo] = useState(edit?.last_chapter ?? "");
@@ -89,6 +94,12 @@ export default function ObraForm() {
     generosDoCatalogo,
     tags.split(",").map((s) => s.trim())
   );
+
+  const tagsDigitadas = () => {
+    const escritas = tags.split(",").map((s) => s.trim()).filter(Boolean)
+      .filter((t) => t !== TAG_ARQUIVO);
+    return estaArquivada(edit || {}) ? [...escritas, TAG_ARQUIVO] : escritas;
+  };
 
   const adicionarTag = (g) => {
     setTags((atual) => {
@@ -265,7 +276,10 @@ export default function ObraForm() {
       tipo,
       cover_url: capa.trim() || null,
       rating: nota === "" ? null : Number(nota),
-      tags: tags.split(",").map((s) => s.trim()).filter(Boolean),
+      // O estado de arquivo é decidido pelo botão Arquivar, nunca pelo
+      // que se digita aqui: a reservada é tirada do texto e recolocada
+      // só se a obra já estava arquivada.
+      tags: tagsDigitadas(),
       serie: pasta.trim() || null,
       first_chapter: primeiro === "" ? null : Number(primeiro),
       last_chapter: ultimo === "" ? null : Number(ultimo),
