@@ -6,10 +6,11 @@ import ObraForm from "../ObraForm";
 const buscarSugestoes = vi.fn(async () => []);
 const esperaDoAniList = vi.fn(() => 0);
 const vincular = vi.fn(async () => null);
+const buscarCapitulos = vi.fn(async () => null);
 vi.mock("../../../services/midiasService", () => ({ vincular: (...a) => vincular(...a) }));
 const salvarObra = vi.fn(async () => {});
 vi.mock("../../../services/capitulosService", () => ({
-  buscarCapitulos: vi.fn(async () => null),
+  buscarCapitulos: (...a) => buscarCapitulos(...a),
   buscarVolumes: vi.fn(async () => null),
   buscarSugestoes: (...a) => buscarSugestoes(...a),
   esperaDoAniList: (...a) => esperaDoAniList(...a),
@@ -47,6 +48,8 @@ beforeEach(() => {
   esperaDoAniList.mockReturnValue(0);
   vincular.mockClear();
   vincular.mockResolvedValue(null);
+  buscarCapitulos.mockClear();
+  buscarCapitulos.mockResolvedValue(null);
   salvarObra.mockClear();
   useStore.setState({ formAberto: null });
 });
@@ -309,5 +312,46 @@ describe("trocar de sugestão não deixa o vínculo antigo", () => {
     await new Promise((r) => setTimeout(r, 0));
 
     expect((await salvar()).midia_id).toBe("uuid-do-berserk");
+  });
+});
+
+// O MangaDex deixa `lastChapter` nulo enquanto a obra está saindo, então
+// "Lookism" — no capítulo 618 — aparecia na lista como "sem contagem".
+// A lista não pode consertar isso (seriam 5 requisições por pausa de
+// digitação), mas o toque pode: uma só.
+describe("sugestão sem contagem completa no toque", () => {
+  const escolher = async (s) => {
+    buscarSugestoes.mockResolvedValue([s]);
+    abrir();
+    await ate(() => expect(screen.getByText(s.titulo)).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+  };
+
+  it("busca a contagem e preenche", async () => {
+    buscarCapitulos.mockResolvedValue({
+      titulo: "Lookism", total: 618, aprox: true, pub: "lancamento", estadoTxt: "em lançamento",
+    });
+    await escolher(sugestao({ titulo: "Lookism", total: 0 }));
+
+    await ate(() => expect(buscarCapitulos).toHaveBeenCalledWith("Lookism", "manga"));
+    await ate(() => expect(screen.getByDisplayValue("618")).toBeTruthy());
+  });
+
+  it("sugestão que JÁ tem contagem não gasta requisição nenhuma", async () => {
+    await escolher(sugestao({ titulo: "Chainsaw Man", total: 97 }));
+    expect(buscarCapitulos).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue("97")).toBeTruthy();
+  });
+
+  it("fonte sem o número explica, em vez de deixar a pessoa esperando", async () => {
+    buscarCapitulos.mockResolvedValue(null);
+    await escolher(sugestao({ titulo: "Obra Obscura", total: 0 }));
+    await ate(() => expect(screen.getByText(/preencha à mão/)).toBeTruthy());
+  });
+
+  it("busca que estoura não derruba o formulário", async () => {
+    buscarCapitulos.mockRejectedValue(new Error("sem rede"));
+    await escolher(sugestao({ titulo: "Obra Obscura", total: 0 }));
+    await ate(() => expect(screen.getByText(/A contagem não veio/)).toBeTruthy());
   });
 });
