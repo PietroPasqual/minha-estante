@@ -5,6 +5,9 @@ import ObraForm from "../ObraForm";
 
 const buscarSugestoes = vi.fn(async () => []);
 const esperaDoAniList = vi.fn(() => 0);
+const vincular = vi.fn(async () => null);
+vi.mock("../../../services/midiasService", () => ({ vincular: (...a) => vincular(...a) }));
+const salvarObra = vi.fn(async () => {});
 vi.mock("../../../services/capitulosService", () => ({
   buscarCapitulos: vi.fn(async () => null),
   buscarVolumes: vi.fn(async () => null),
@@ -19,7 +22,7 @@ const abrir = (tipo = "manga", nome = "Chainsaw Man") => {
   // formAberto sem `id` é obra nova — e obra nova ignora o que vier aqui:
   // o tipo nasce "manga" e o nome, vazio. Escolher e digitar é o único
   // caminho, e é o mesmo da pessoa de verdade.
-  useStore.setState({ formAberto: {}, user: { id: "u1" } });
+  useStore.setState({ formAberto: {}, user: { id: "u1" }, salvarObra });
   render(<ObraForm />);
   if (tipo !== "manga") fireEvent.click(document.querySelector(`.chip-tipo[data-tipo="${tipo}"]`));
   fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), { target: { value: nome } });
@@ -42,6 +45,9 @@ beforeEach(() => {
   buscarSugestoes.mockClear();
   buscarSugestoes.mockResolvedValue([]);
   esperaDoAniList.mockReturnValue(0);
+  vincular.mockClear();
+  vincular.mockResolvedValue(null);
+  salvarObra.mockClear();
   useStore.setState({ formAberto: null });
 });
 
@@ -177,5 +183,65 @@ describe("a pausa do catálogo é explicada", () => {
 
     await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
     expect(screen.queryByText(/O catálogo pediu uma pausa/)).toBeNull();
+  });
+});
+
+// A obra é vinculada ao catálogo canônico ao escolher uma sugestão. O
+// vínculo é enfeite: nada na tela depende dele, e nada pode quebrar por
+// causa dele.
+describe("vínculo com o catálogo", () => {
+  const escolher = async (s = sugestao()) => {
+    buscarSugestoes.mockResolvedValue([s]);
+    abrir();
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+  };
+
+  const salvar = async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Adicionar/i }));
+    await ate(() => expect(salvarObra).toHaveBeenCalled());
+    return salvarObra.mock.calls[0][0];
+  };
+
+  it("manda o midia_id quando o catálogo respondeu", async () => {
+    vincular.mockResolvedValue("uuid-do-catalogo");
+    await escolher();
+    await ate(() => expect(vincular).toHaveBeenCalled());
+    expect((await salvar()).midia_id).toBe("uuid-do-catalogo");
+  });
+
+  // Esta é a que importa de verdade: se o supabase/midias.sql ainda não
+  // foi rodado, a coluna `obras.midia_id` NÃO existe, e mandar o campo
+  // (mesmo nulo) faria o PostgREST recusar o salvamento inteiro.
+  it("sem vínculo, o campo nem aparece no que é salvo", async () => {
+    vincular.mockResolvedValue(null);
+    await escolher();
+    const salvo = await salvar();
+    expect("midia_id" in salvo).toBe(false);
+  });
+
+  it("obra digitada à mão, sem escolher sugestão, também não manda o campo", async () => {
+    abrir();
+    expect("midia_id" in (await salvar())).toBe(false);
+    expect(vincular).not.toHaveBeenCalled();
+  });
+
+  it("catálogo demorando não impede de salvar", async () => {
+    vincular.mockReturnValue(new Promise(() => {}));   // nunca responde
+    await escolher();
+    const salvo = await salvar();
+    expect(salvo.name).toBe("Chainsaw Man");
+    expect("midia_id" in salvo).toBe(false);
+  });
+
+  it("o tipo escolhido vai junto para o catálogo", async () => {
+    vincular.mockResolvedValue("uuid-1");
+    buscarSugestoes.mockResolvedValue([sugestao({ titulo: "Frieren" })]);
+    abrir("anime", "Frieren");
+    await ate(() => expect(screen.getByText("Frieren")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    await ate(() => expect(vincular).toHaveBeenCalled());
+    expect(vincular.mock.calls[0][1]).toBe("anime");
   });
 });

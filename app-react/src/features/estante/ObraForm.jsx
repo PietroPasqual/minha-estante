@@ -9,6 +9,7 @@ import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
 import { enviarCapa } from "../../services/capaService";
+import { vincular } from "../../services/midiasService";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
 
@@ -96,9 +97,21 @@ export default function ObraForm() {
     });
   };
 
+  // Vínculo com o catálogo canônico. Fica de fora da edição: quem
+  // edita já tem (ou não tem) o vínculo gravado, e a lista de sugestões
+  // nem aparece.
+  const [midiaId, setMidiaId] = useState(edit?.midia_id || null);
+
   // Preenche o formulário com a sugestão escolhida.
   const usarSugestao = (sug) => {
     setNome(sug.titulo);
+
+    // Sai na frente e não é esperado: a pessoa continua preenchendo o
+    // resto enquanto isso. Se ela salvar antes da resposta, a obra vai
+    // sem vínculo — que é o mesmo estado de toda obra de hoje, e não
+    // atrapalha nada.
+    vincular(sug, tipo).then((id) => id && setMidiaId(id));
+
     if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
     if (sug.capa) setCapa(sug.capa);
     if (sug.pub) setPub(sug.pub);
@@ -214,6 +227,16 @@ export default function ObraForm() {
       // manhwa), e nulo diz "não tem" em vez de "tem zero"
       volumes: mapaVolumes.length ? mapaVolumes : null,
       notes: notas.trim() || null,
+      // O campo só entra quando HÁ vínculo, e isso não é estilo: se
+      // este código subir antes de o `supabase/midias.sql` ser rodado,
+      // a coluna `obras.midia_id` não existe e mandá-la (mesmo nula)
+      // faria o PostgREST recusar o salvamento inteiro — todo mundo
+      // sem conseguir gravar nada.
+      //
+      // A garantia é fechada: `midiaId` só deixa de ser nulo quando a
+      // função `vincular_midia` responde, e ela só existe se o SQL foi
+      // rodado — o mesmo SQL que cria a coluna.
+      ...(midiaId ? { midia_id: midiaId } : {}),
     });
     setSalvando(false);
   };
