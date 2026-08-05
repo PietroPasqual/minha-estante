@@ -431,7 +431,7 @@ async function sugestoesViaMangaDex(termo, limite) {
     // já vem nesta MESMA resposta — o app é que só lia quatro campos e
     // descartava o resto. Não há requisição nova aqui.
     return lista.map((m) => {
-      const meta = doMangaDex(m);
+      const meta = doMangaDex(m, termo);
       const a = m.attributes || {};
       const titulo = meta.titulo || termo;
       const total = parseFloat(a.lastChapter) || 0;

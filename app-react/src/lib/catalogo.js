@@ -1,4 +1,5 @@
 import { limpar } from "./sinopse";
+import { normalizar } from "./helpers";
 
 // ---------- Metadado de catálogo, num formato só ----------
 // MangaDex e AniList descrevem a mesma obra de jeitos incompatíveis: um
@@ -76,26 +77,100 @@ function descricaoMangaDex(mapa) {
   return primeira || "";
 }
 
-// `altTitles` é uma lista de mapas de uma chave só: [{ ja: "…" }, { en: "…" }].
-// Achatar e tirar repetido (e o próprio título principal, que às vezes
-// aparece de novo em outro idioma).
-function alternativosMangaDex(lista, principal) {
-  const vistos = new Set([(principal || "").toLowerCase()]);
+// Todos os outros nomes da obra, tirando o que foi escolhido para
+// mostrar. Sai do MESMO conjunto de candidatos, e não só do altTitles —
+// senão o título principal (que agora pode perder a escolha) sumiria da
+// lista de alternativos e a busca por ele deixaria de funcionar.
+function outrosTitulos(candidatos, escolhido) {
+  const vistos = new Set([(escolhido || "").toLowerCase()]);
   const saida = [];
-  for (const item of lista || []) {
-    for (const t of Object.values(item || {})) {
-      const s = typeof t === "string" ? t.trim() : "";
-      if (!s || vistos.has(s.toLowerCase())) continue;
-      vistos.add(s.toLowerCase());
-      saida.push(s);
-    }
+  for (const { texto } of candidatos) {
+    const s = texto.trim();
+    if (!s || vistos.has(s.toLowerCase())) continue;
+    vistos.add(s.toLowerCase());
+    saida.push(s);
   }
   return saida;
 }
 
-export function doMangaDex(m) {
+// ---------- Qual dos títulos mostrar ----------
+// O MangaDex guarda o título principal no idioma ORIGINAL, e o resto em
+// `altTitles`. Consulta real de "Lookism":
+//
+//   title:    { "ko-ro": "Oemo Jisangjuui" }
+//   altTitles: [{ "en": "Lookism" }, { "ko": "외모지상주의" }, …]
+//
+// Pegar `title.en || o primeiro que aparecer` mostrava "Oemo
+// Jisangjuui" para quem digitou "Lookism" — a obra certa, com um nome
+// que a pessoa não reconhece, ao lado de um spin-off que ela reconhece.
+// Numa lista de escolha, isso faz escolher errado.
+//
+// A regra: ganha o título que se parece com O QUE FOI DIGITADO. Depois
+// dele, o inglês, que é o nome pelo qual mangá e manhwa circulam. Só
+// então o principal, como veio.
+//
+// Português NÃO tem preferência aqui, e é de propósito — diferente da
+// sinopse, onde tem. Quem procura em português digita o nome que
+// conhece, e aí a primeira regra já resolve; forçar pt traria tradução
+// obscura no lugar do nome pelo qual a obra é conhecida.
+function candidatosDeTitulo(a) {
+  const lista = [];
+  for (const [lang, t] of Object.entries((a && a.title) || {})) {
+    if (typeof t === "string" && t.trim()) lista.push({ lang, texto: t.trim(), principal: true });
+  }
+  for (const item of Array.isArray(a && a.altTitles) ? a.altTitles : []) {
+    for (const [lang, t] of Object.entries(item || {})) {
+      if (typeof t === "string" && t.trim()) lista.push({ lang, texto: t.trim() });
+    }
+  }
+  return lista;
+}
+
+// `normalizar` do helpers joga fora tudo que não é a-z0-9 — então
+// "외모지상주의" e "看臉時代" viram string VAZIA. Duas consequências, as
+// duas descobertas por teste:
+//
+//  - quem procura no idioma original nunca acharia nada;
+//  - e, pior, `"berserk".startsWith("")` é verdadeiro, então todo título
+//    em coreano ou chinês pontuava como se fosse o que foi digitado.
+//
+// A saída é cair para o texto cru em minúsculas quando não sobra nada.
+// Aí "외모지상주의" se compara com "외모지상주의", que é o que se espera.
+const chave = (s) => normalizar(s) || String(s || "").trim().toLowerCase();
+
+export function melhorTitulo(a, termo = "") {
+  const lista = candidatosDeTitulo(a);
+  if (!lista.length) return "";
+
+  const alvo = chave(termo);
+  const principal = lista.find((c) => c.principal) || lista[0];
+  if (!alvo) return (lista.find((c) => c.lang === "en") || principal).texto;
+
+  const nota = (c) => {
+    const n = chave(c.texto);
+    if (!n) return 0;
+    if (n === alvo) return 4;                                  // é exatamente o que digitou
+    if (n.startsWith(alvo) || alvo.startsWith(n)) return 3;    // digitou pela metade
+    if (n.includes(alvo)) return 2;                            // está lá dentro
+    if (c.lang === "en") return 1;                             // o nome pelo qual circula
+    return 0;
+  };
+
+  // Em empate, o primeiro da lista vence — e a ordem é: título
+  // principal, depois os alternativos na ordem da API.
+  let melhor = principal;
+  let melhorNota = nota(principal);
+  for (const c of lista) {
+    const n = nota(c);
+    if (n > melhorNota) { melhor = c; melhorNota = n; }
+  }
+  return melhor.texto;
+}
+
+export function doMangaDex(m, termo = "") {
   const a = (m && m.attributes) || {};
-  const titulo = a.title ? (a.title.en || Object.values(a.title)[0] || "") : "";
+  const candidatos = candidatosDeTitulo(a);
+  const titulo = melhorTitulo(a, termo);
   const links = a.links || {};
 
   // Só o grupo "genre". O MangaDex também tem "theme", "format" e
@@ -109,7 +184,7 @@ export function doMangaDex(m) {
   return {
     fonte: "mangadex",
     titulo,
-    altTitles: alternativosMangaDex(a.altTitles, titulo),
+    altTitles: outrosTitulos(candidatos, titulo),
     sinopse: limpar(descricaoMangaDex(a.description)),
     generos,
     ano: a.year || null,

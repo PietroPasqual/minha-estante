@@ -106,6 +106,32 @@ export default function ObraForm() {
   // depois da segunda e grava o id da obra errada.
   const escolhaAtual = useRef(0);
 
+  // Completa o total quando a sugestão veio sem ele. Não usa o `nome` do
+  // estado de propósito: o setNome desta mesma função ainda não valeu.
+  const completarContagem = async (titulo, minhaVez) => {
+    setBuscando(true);
+    setDica("Procurando a contagem…");
+    try {
+      const r = await buscarCapitulos(titulo, tipo);
+      if (escolhaAtual.current !== minhaVez) return;   // já trocou de obra
+
+      if (!r || !(r.total > 0)) {
+        setDica(`"${titulo}" preenchido. A fonte não sabe quantos ${t.unidade} tem — preencha à mão.`);
+        return;
+      }
+      setUltimo(String(Math.min(99999, r.total)));
+      setMais(true);
+      if (r.pub) setPub(r.pub);
+      setDica(`"${titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade} · ${r.estadoTxt}`);
+    } catch (e) {
+      if (escolhaAtual.current === minhaVez) {
+        setDica(`"${titulo}" preenchido. A contagem não veio — preencha à mão.`);
+      }
+    } finally {
+      setBuscando(false);
+    }
+  };
+
   // Preenche o formulário com a sugestão escolhida.
   const usarSugestao = (sug) => {
     setNome(sug.titulo);
@@ -127,6 +153,16 @@ export default function ObraForm() {
     if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
     if (sug.capa) setCapa(sug.capa);
     if (sug.pub) setPub(sug.pub);
+
+    // ---------- "sem contagem" em obra que está no capítulo 618 ----------
+    // O MangaDex deixa `lastChapter` NULO enquanto a obra está saindo —
+    // justamente as que mais se acompanha. A lista não pode consertar
+    // isso sozinha: descobrir o maior capítulo publicado custa uma
+    // requisição POR OBRA, e seriam cinco a cada pausa de digitação.
+    //
+    // No toque são só uma, e a busca que o botão 🔎 já faz resolve —
+    // ela tem o remendo do feed e ainda cruza com AniList e MangaUpdates.
+    if (!(sug.total > 0)) completarContagem(sug.titulo, minhaVez);
     // abre "Mais detalhes" se houver gênero para oferecer, senão a
     // pessoa nunca veria que existe
     if (sug.generos && sug.generos.length) { setGenerosDoCatalogo(sug.generos); setMais(true); }

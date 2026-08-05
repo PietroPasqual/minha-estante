@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { idExterno, idDeLink, doMangaDex, doAniList, paraMidia } from "./catalogo";
+import { idExterno, idDeLink, doMangaDex, doAniList, paraMidia, melhorTitulo } from "./catalogo";
 
 describe("idExterno: tudo vira string", () => {
   // O motivo do arquivo existir. Em jsonb, 12345 e "12345" são valores
@@ -315,5 +315,78 @@ describe("paraMidia", () => {
   it("o total de capítulos NÃO vai para o catálogo", () => {
     const r = paraMidia(sug({ total: 97 }));
     expect(JSON.stringify(r)).not.toContain("97");
+  });
+});
+
+// ---------- melhorTitulo: payload REAL de "Lookism" ----------
+// O MangaDex guarda o principal no idioma original. Esta resposta veio
+// de uma consulta de verdade, e é o caso que fez a lista mostrar
+// "Oemo Jisangjuui" para quem digitou "Lookism".
+const lookism = {
+  title: { "ko-ro": "Oemo Jisangjuui" },
+  altTitles: [
+    { en: "Lookism" }, { zh: "看臉時代" }, { ko: "외모지상주의" },
+    { uk: "Лукізм" }, { vi: "Hoán Đổi Diệu Kỳ" }, { ja: "外見至上主義" },
+  ],
+  links: { al: "86848", mal: "111202", mu: "0udr4gz", ap: "lookism" },
+  status: "ongoing",
+};
+
+describe("melhorTitulo", () => {
+  it("mostra o nome que a pessoa digitou, não o do idioma original", () => {
+    expect(melhorTitulo(lookism, "Lookism")).toBe("Lookism");
+  });
+
+  it("nome digitado pela metade também acha", () => {
+    expect(melhorTitulo(lookism, "look")).toBe("Lookism");
+    expect(melhorTitulo(lookism, "LOOKISM")).toBe("Lookism");
+  });
+
+  it("quem digita no idioma original recebe o idioma original", () => {
+    expect(melhorTitulo(lookism, "외모지상주의")).toBe("외모지상주의");
+    expect(melhorTitulo(lookism, "Oemo Jisangjuui")).toBe("Oemo Jisangjuui");
+  });
+
+  it("sem termo nenhum, cai no inglês — o nome pelo qual a obra circula", () => {
+    expect(melhorTitulo(lookism, "")).toBe("Lookism");
+    expect(melhorTitulo(lookism)).toBe("Lookism");
+  });
+
+  it("termo que não bate com nada também cai no inglês", () => {
+    expect(melhorTitulo(lookism, "berserk")).toBe("Lookism");
+  });
+
+  // Sem inglês em lugar nenhum, o principal continua valendo.
+  it("sem título em inglês, fica o principal", () => {
+    const so = { title: { ja: "ワンピース" }, altTitles: [{ ja: "One Piece JP" }] };
+    expect(melhorTitulo(so, "algo")).toBe("ワンピース");
+  });
+
+  it("resposta sem título nenhum não vira 'undefined' na tela", () => {
+    expect(melhorTitulo({}, "x")).toBe("");
+    expect(melhorTitulo(null, "x")).toBe("");
+    expect(melhorTitulo({ title: {}, altTitles: [] }, "x")).toBe("");
+  });
+
+  // Se altTitles vier torto, o for...of estouraria e o catch da busca
+  // devolveria lista VAZIA — "sem sugestões" sem explicação.
+  it("altTitles fora do formato não derruba a lista", () => {
+    expect(() => melhorTitulo({ title: { en: "X" }, altTitles: { en: "Y" } }, "x")).not.toThrow();
+    expect(melhorTitulo({ title: { en: "X" }, altTitles: "nada" }, "")).toBe("X");
+  });
+});
+
+describe("doMangaDex com o termo buscado", () => {
+  it("usa o título que combina com a busca", () => {
+    const r = doMangaDex({ id: "u1", attributes: lookism }, "Lookism");
+    expect(r.titulo).toBe("Lookism");
+    // e o nome original não some: vira alternativo
+    expect(r.altTitles).toContain("Oemo Jisangjuui");
+  });
+
+  it("os ids do payload real são lidos, inclusive o slug da MangaUpdates", () => {
+    expect(doMangaDex({ id: "u1", attributes: lookism }, "Lookism").ids).toEqual({
+      mangadex: "u1", anilist: "86848", mal: "111202", mangaupdates: "0udr4gz",
+    });
   });
 });
