@@ -2,15 +2,16 @@
 // Guardada no próprio aparelho (não precisa de tabela no banco).
 // A semana começa na segunda-feira.
 
+import { segundaDaSemana } from "./datas";
+
 const CHAVE_ALVO = "meta:alvo";
 const CHAVE_PROGRESSO = "meta:progresso";
 
-export function semanaAtual() {
-  const d = new Date();
-  const dia = (d.getDay() + 6) % 7;   // 0 = segunda
-  d.setDate(d.getDate() - dia);
-  return d.toISOString().slice(0, 10);
-}
+// Achava a segunda em horário LOCAL e formatava em UTC. Entre 21h e
+// meia-noite (no Brasil) a chave mudava no meio da semana: a meta zerava
+// na tela e o que fosse lido nesse intervalo era gravado numa chave que
+// sumia na manhã seguinte. Ver lib/datas.js.
+export const semanaAtual = () => segundaDaSemana();
 
 export function lerMeta() {
   const alvo = parseInt(localStorage.getItem(CHAVE_ALVO) || "30", 10);

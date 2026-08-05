@@ -2,13 +2,14 @@
 // Funções puras sobre a lista de leituras vinda do banco.
 // Cada leitura é { delta, created_at }.
 
-const soData = (iso) => String(iso).slice(0, 10);   // "2026-07-24"
+import { diaLocal, somarDias } from "./datas";
 
-const diaSeguinte = (data) => {
-  const d = new Date(data + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-};
+// O dia é o do relógio de quem está usando, e não o de UTC: ler às 20h
+// de um dia e às 22h do seguinte virava um buraco (5 e 7 de agosto),
+// e a sequência quebrava sem motivo. Ver lib/datas.js.
+const soData = (iso) => diaLocal(iso);
+
+const diaSeguinte = (data) => somarDias(data, 1);
 
 // Conjunto dos dias em que houve leitura (só incrementos contam).
 export function diasComLeitura(leituras) {
@@ -22,15 +23,11 @@ export function diasComLeitura(leituras) {
 // Sequência de dias seguidos lendo, contando de hoje para trás.
 // Ler ontem mas não hoje mantém a sequência viva (você ainda tem o dia
 // de hoje para continuar) — por isso a contagem pode começar em ontem.
-export function calcularStreak(leituras, hoje = new Date().toISOString().slice(0, 10)) {
+export function calcularStreak(leituras, hoje = diaLocal()) {
   const dias = diasComLeitura(leituras);
   if (!dias.size) return { atual: 0, hojeLido: false };
 
-  const ontem = (() => {
-    const d = new Date(hoje + "T12:00:00Z");
-    d.setUTCDate(d.getUTCDate() - 1);
-    return d.toISOString().slice(0, 10);
-  })();
+  const ontem = somarDias(hoje, -1);
 
   const hojeLido = dias.has(hoje);
   let cursor = hojeLido ? hoje : (dias.has(ontem) ? ontem : null);
@@ -39,9 +36,7 @@ export function calcularStreak(leituras, hoje = new Date().toISOString().slice(0
   let atual = 0;
   while (dias.has(cursor)) {
     atual++;
-    const d = new Date(cursor + "T12:00:00Z");
-    d.setUTCDate(d.getUTCDate() - 1);
-    cursor = d.toISOString().slice(0, 10);
+    cursor = somarDias(cursor, -1);
   }
   return { atual, hojeLido };
 }
@@ -63,7 +58,7 @@ export function melhorStreak(leituras) {
 
 // Dados do mapa de calor: um valor por dia nos últimos N dias.
 // Devolve [{ dia, total, nivel }] onde nível vai de 0 a 4.
-export function mapaDeCalor(leituras, dias = 182, hoje = new Date().toISOString().slice(0, 10)) {
+export function mapaDeCalor(leituras, dias = 182, hoje = diaLocal()) {
   const porDia = {};
   (leituras || []).forEach((l) => {
     const n = Number(l.delta);
@@ -74,11 +69,8 @@ export function mapaDeCalor(leituras, dias = 182, hoje = new Date().toISOString(
   });
 
   const saida = [];
-  const base = new Date(hoje + "T12:00:00Z");
   for (let i = dias - 1; i >= 0; i--) {
-    const d = new Date(base);
-    d.setUTCDate(d.getUTCDate() - i);
-    const chave = d.toISOString().slice(0, 10);
+    const chave = somarDias(hoje, -i);
     saida.push({ dia: chave, total: porDia[chave] || 0, nivel: 0 });
   }
 

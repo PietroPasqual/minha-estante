@@ -68,3 +68,39 @@ describe("mapa de calor", () => {
     expect(m[m.length - 1].nivel).toBeGreaterThan(0);
   });
 });
+
+// ---------- O dia é o de quem lê, não o de Greenwich ----------
+// O app usava `created_at.slice(0, 10)`, que é o dia em UTC. Quem lê no
+// Brasil (UTC-3) às 20h de um dia e às 22h do seguinte tinha essas duas
+// leituras gravadas como 5 e 7 de agosto — um buraco — e a sequência
+// quebrava sem ter havido falha nenhuma.
+//
+// As datas aqui são montadas por COMPONENTES locais, então o teste vale
+// em qualquer fuso: no CI, que roda em UTC, e no celular de quem usa.
+describe("sequência com leitura noturna", () => {
+  const noite = (ano, mes, dia, hora) => new Date(ano, mes - 1, dia, hora, 0).toISOString();
+
+  it("dois dias seguidos lendo à noite contam como dois", () => {
+    const leituras = [
+      { delta: 1, created_at: noite(2026, 8, 5, 20) },
+      { delta: 1, created_at: noite(2026, 8, 6, 22) },
+    ];
+    expect([...diasComLeitura(leituras)]).toEqual(["2026-08-05", "2026-08-06"]);
+    expect(calcularStreak(leituras, "2026-08-06").atual).toBe(2);
+    expect(melhorStreak(leituras)).toBe(2);
+  });
+
+  // O caso exato que quebrava: um dia lido de tarde, o outro de noite.
+  it("tarde de um dia e noite do seguinte não abrem buraco", () => {
+    const leituras = [
+      { delta: 1, created_at: noite(2026, 8, 5, 15) },
+      { delta: 1, created_at: noite(2026, 8, 6, 23) },
+    ];
+    expect(calcularStreak(leituras, "2026-08-06").atual).toBe(2);
+  });
+
+  it("o mapa de calor pinta o quadradinho do dia certo", () => {
+    const mapa = mapaDeCalor([{ delta: 7, created_at: noite(2026, 8, 5, 23) }], 3, "2026-08-05");
+    expect(mapa[mapa.length - 1]).toMatchObject({ dia: "2026-08-05", total: 7 });
+  });
+});

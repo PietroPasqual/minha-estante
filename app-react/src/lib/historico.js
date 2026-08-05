@@ -2,7 +2,10 @@
 // A tabela `leituras` já guardava obra_id, quantidade e data desde sempre,
 // mas nada no app usava isso. Aqui viram sessões, ritmo e previsão.
 
-const soData = (iso) => String(iso).slice(0, 10);
+import { diaLocal } from "./datas";
+
+// dia do relógio de quem usa, não o de UTC — ver lib/datas.js
+const soData = (iso) => diaLocal(iso);
 
 const nomeMes = (chave) => {
   const [ano, mes] = chave.split("-");

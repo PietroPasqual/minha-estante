@@ -5,6 +5,8 @@
 // 2. Push de verdade (app fechado) — precisa da Edge Function e da
 //    tabela de inscrições que estão em /supabase. Veja o README.
 
+import { diaLocal } from "./datas";
+
 export const suportaNotificacao = () =>
   typeof window !== "undefined" && "Notification" in window;
 
@@ -58,11 +60,11 @@ export async function avisarNovidades(novidades, obras) {
 const CHAVE_DIA = "novidades:ultima-conferida";
 
 export function jaConferiuHoje() {
-  return localStorage.getItem(CHAVE_DIA) === new Date().toISOString().slice(0, 10);
+  return localStorage.getItem(CHAVE_DIA) === diaLocal();
 }
 
 export function marcarConferidaHoje() {
-  localStorage.setItem(CHAVE_DIA, new Date().toISOString().slice(0, 10));
+  localStorage.setItem(CHAVE_DIA, diaLocal());
 }
 
 // ---------- Inscrição no push (app fechado) ----------
