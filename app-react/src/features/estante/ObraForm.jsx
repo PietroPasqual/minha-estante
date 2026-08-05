@@ -3,6 +3,7 @@ import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
 import { deTexto, paraTexto, normalizar, problemas, totalDeVolumes, ultimoCapitulo, faixaDe, rotuloDe } from "../../lib/volumes";
+import { resumo } from "../../lib/sinopse";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -77,7 +78,7 @@ export default function ObraForm() {
   const t = tipoDe({ tipo });
 
   // só em obra nova: quem está editando já escolheu o título
-  const { sugestoes, buscando: buscandoSug, limpar: limparSugestoes } = useSugestoes(nome, !edit, tipo);
+  const { sugestoes, buscando: buscandoSug, espera: esperaSug, limpar: limparSugestoes } = useSugestoes(nome, !edit, tipo);
 
   // Preenche o formulário com a sugestão escolhida.
   const usarSugestao = (sug) => {
@@ -239,10 +240,24 @@ export default function ObraForm() {
                   <span className="sug-info">
                     <span className="sug-nome">{sug.titulo}</span>
                     <span className="sug-meta mono">
-                      {sug.total ? `${sug.total} caps` : "sem contagem"}
+                      {/* era "caps" fixo: anime e filme apareciam com a
+                          unidade de mangá na hora de escolher */}
+                      {sug.total ? `${sug.total} ${t.unidade}` : "sem contagem"}
                       {sug.ano ? ` · ${sug.ano}` : ""}
+                      {sug.nota ? ` · ★ ${sug.nota.toFixed(1)}` : ""}
                       {sug.pub === "finalizada" ? " · finalizada" : ""}
                     </span>
+                    {sug.sinopse && <span className="sug-sinopse">{resumo(sug.sinopse, 150)}</span>}
+                    {sug.generos && sug.generos.length > 0 && (
+                      <span className="sug-generos">
+                        {/* três bastam para reconhecer a obra; cinco
+                            empurrariam a lista para fora da tela no
+                            celular, que é onde o app mais é usado */}
+                        {sug.generos.slice(0, 3).map((g) => (
+                          <span className="sug-genero" key={g}>{g}</span>
+                        ))}
+                      </span>
+                    )}
                   </span>
                 </button>
               ))}
@@ -250,6 +265,15 @@ export default function ObraForm() {
           )}
           {buscandoSug && sugestoes.length === 0 && (
             <div className="fetch-hint">procurando sugestões…</div>
+          )}
+          {/* Sem isto, limite de requisição chega na tela igual a "não
+              achei nada" — e a pessoa digita de novo, que é exatamente o
+              que empurra o limite para frente. */}
+          {!buscandoSug && esperaSug > 0 && sugestoes.length === 0 && (
+            <div className="fetch-hint">
+              O catálogo pediu uma pausa (muitas buscas seguidas). Tente de novo em {esperaSug}s
+              — ou preencha à mão, que funciona igual.
+            </div>
           )}
 
           <div className="capa-controles">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { buscarSugestoes } from "../services/capitulosService";
+import { buscarSugestoes, esperaDoAniList } from "../services/capitulosService";
 
 const MINIMO = 3;      // menos que isso devolve o catálogo inteiro
 const ATRASO = 600;    // ms parado antes de ir à rede
@@ -14,6 +14,10 @@ const ATRASO = 600;    // ms parado antes de ir à rede
 export function useSugestoes(nome, ativo = true, tipo = "manga") {
   const [sugestoes, setSugestoes] = useState([]);
   const [buscando, setBuscando] = useState(false);
+  // Segundos de pausa pedidos pelo catálogo. Sem isto, um 429 chega na
+  // tela igualzinho a "não achei nada" — e a pessoa tenta de novo, que é
+  // o pior momento possível.
+  const [espera, setEspera] = useState(0);
 
   useEffect(() => {
     if (!ativo || (nome || "").trim().length < MINIMO) {
@@ -27,7 +31,11 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
       buscarSugestoes(nome, tipo)
         .then((r) => vivo && setSugestoes(r || []))
         .catch(() => vivo && setSugestoes([]))
-        .finally(() => vivo && setBuscando(false));
+        .finally(() => {
+          if (!vivo) return;
+          setBuscando(false);
+          setEspera(esperaDoAniList());
+        });
     }, ATRASO);
 
     return () => { vivo = false; clearTimeout(t); };
@@ -36,5 +44,5 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
     // ficaria na tela apontando para a fonte errada
   }, [nome, ativo, tipo]);
 
-  return { sugestoes, buscando, limpar: () => setSugestoes([]) };
+  return { sugestoes, buscando, espera, limpar: () => setSugestoes([]) };
 }
