@@ -295,6 +295,90 @@ describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
   });
 });
 
+// O AniList cobra por requisição, não por campo — mas cobra em bytes.
+// A lista de sugestões pede 5 mídias por tecla-pausa; o caminho de
+// contagem pede uma. Uma lista de campos compartilhada faria o
+// formulário arrastar cinco vezes o peso que a contagem precisa.
+describe("as duas listas de campos do AniList", () => {
+  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+
+  const query = () => corpos[corpos.length - 1].query;
+
+  it("a contagem continua pedindo só o que usa", async () => {
+    filaAniList.push(alMedia("Frieren", { episodes: 28 }));
+    await buscarCapitulos("Frieren", "anime");
+
+    expect(query()).toContain("chapters episodes duration");
+    expect(query()).not.toContain("description");
+    expect(query()).not.toContain("genres");
+    expect(query()).not.toContain("averageScore");
+  });
+
+  it("a sugestão pede o que ajuda a escolher — e nada da ficha completa", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren", episodes: 28 }]));
+    await buscarSugestoes("Frieren", "anime");
+
+    expect(query()).toContain("description");
+    expect(query()).toContain("genres");
+    expect(query()).toContain("idMal");
+
+    // O peso que fica para a página da obra (B1): pedir isto por tecla
+    // digitada seria pagar cinco fichas completas para escolher uma.
+    expect(query()).not.toContain("recommendations");
+    expect(query()).not.toContain("relations");
+    expect(query()).not.toContain("staff");
+    expect(query()).not.toContain("bannerImage");
+  });
+
+  it("continua sendo UMA requisição, como antes", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren", episodes: 28 }]));
+    await buscarSugestoes("Frieren", "anime");
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sugestões de anime: o metadado do AniList", () => {
+  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+
+  it("traz sinopse limpa, gêneros, ids e a nota na escala da estante", async () => {
+    filaAniList.push(alPagina([{
+      titulo: "Frieren", episodes: 28, idMal: 52991,
+      title: { english: "Frieren", romaji: "Sousou no Frieren", native: "葬送のフリーレン" },
+      description: "A elfa segue viagem.<br><i>Baseado no mangá.</i>",
+      genres: ["Adventure", "Drama", "Fantasy"],
+      seasonYear: 2023, season: "FALL", averageScore: 89, isAdult: false,
+    }]));
+
+    const r = await buscarSugestoes("Frieren", "anime");
+    expect(r[0]).toMatchObject({
+      titulo: "Frieren",
+      total: 28,
+      ano: 2023,
+      sinopse: "A elfa segue viagem.\nBaseado no mangá.",
+      generos: ["Adventure", "Drama", "Fantasy"],
+      adulto: false,
+      ids: { anilist: "1", mal: "52991" },
+    });
+    // 89/100 no AniList vira 8.9/10, a mesma escala das estrelas
+    expect(r[0].nota).toBeCloseTo(8.9);
+    expect(r[0].altTitles).toContain("Sousou no Frieren");
+  });
+
+  it("obra sem nota não inventa zero", async () => {
+    filaAniList.push(alPagina([{ titulo: "Obra Nova", episodes: 0, averageScore: null }]));
+    const r = await buscarSugestoes("Obra Nova", "anime");
+    expect(r[0].nota).toBe(null);
+  });
+
+  it("mangá sem temporada cai no ano de início", async () => {
+    // `season`/`seasonYear` são conceitos de anime: em mangá vêm nulos,
+    // e o ano tem que sair do startDate ou a sugestão fica sem data.
+    filaAniList.push(alPagina([{ titulo: "Berserk", chapters: 374, seasonYear: null, startDate: { year: 1989 } }]));
+    const r = await buscarSugestoes("Berserk", "livro");
+    expect(r[0].ano).toBe(1989);
+  });
+});
+
 // A MangaUpdates entra como terceira fonte para mangá. Ela é catálogo,
 // não hospedagem, e por isso acerta onde as outras duas erram por motivo
 // estrutural: o MangaDex só conhece o que subiram lá (uma obra no

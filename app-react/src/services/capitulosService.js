@@ -2,7 +2,7 @@ import { sb } from "../lib/supabase";
 import { normalizar } from "../lib/helpers";
 import { lerSerie } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
-import { doMangaDex } from "../lib/catalogo";
+import { doMangaDex, doAniList } from "../lib/catalogo";
 
 // ---------- Camada de serviço: busca de capítulos ----------
 // Descobre quantos capítulos a obra já tem, a situação da publicação
@@ -142,7 +142,45 @@ export async function buscarViaMangaDex(nome) {
 // devolve null no que não se aplica (episodes num mangá, chapters num
 // anime), então pedir os três de uma vez não custa nada e evita montar
 // uma query diferente por tipo.
-const CAMPOS_ANILIST = "title { english romaji } chapters episodes duration status coverImage { large }";
+//
+// ---------- Por que são DUAS listas de campos ----------
+// O AniList cobra por REQUISIÇÃO, não por campo — então ampliar a query
+// é de graça em número de chamadas. Mas não é de graça em bytes, e os
+// dois caminhos que consultam o AniList têm necessidades opostas:
+//
+//   buscarViaAniList     um Media só, e o que se quer dele é o NÚMERO.
+//                        Sinopse e gênero seriam payload jogado fora.
+//   sugestoesViaAniList  Page de 5, e o que se quer é ajudar a escolher
+//                        entre eles — aí sinopse e gênero são o ponto.
+//
+// Com uma lista compartilhada, cada tecla-pausa no formulário pediria
+// cinco vezes o peso do caminho de contagem. No celular, com o dedo
+// parado esperando, isso aparece.
+// O pedaço comum fica separado do `title` de propósito: as duas listas
+// pedem títulos diferentes (a sugestão quer o nativo, para os títulos
+// alternativos), e repetir `title { … }` na mesma seleção depende da
+// fusão de campos do GraphQL para funcionar. Funciona, é spec — mas não
+// dá para conferir contra a API de verdade a partir dos testes, e uma
+// query recusada deixaria TODA sugestão fora de mangá em branco.
+const CAMPOS_CONTAGEM = "chapters episodes duration status coverImage { large }";
+
+const CAMPOS_TOTAL = `title { english romaji } ${CAMPOS_CONTAGEM}`;
+
+const CAMPOS_SUGESTAO = `id idMal
+  title { english romaji native } synonyms
+  ${CAMPOS_CONTAGEM}
+  genres description(asHtml: false)
+  season seasonYear startDate { year }
+  averageScore isAdult`;
+
+// A ficha completa — `relations`, `recommendations(perPage: 8)`,
+// `staff(perPage: 4)`, `tags { name rank isGeneralSpoiler }`,
+// `bannerImage`, `siteUrl`, `countryOfOrigin`, `nextAiringEpisode` — não
+// está escrita aqui de propósito. Ela pesa cinco vezes mais e só faz
+// sentido para UMA obra escolhida, que é a página da obra (B1). Escrever
+// a constante agora seria código morto até lá, e código morto apodrece:
+// quando B1 chegar, a query vai ser montada olhando o payload real, não
+// uma lista de campos de seis meses atrás.
 
 const anilistFetch = (query, variables) =>
   fetchComTimeout("https://graphql.anilist.co", 8000, {
@@ -154,7 +192,7 @@ const anilistFetch = (query, variables) =>
 export async function buscarViaAniList(nome, tipo = "manga") {
   const fonte = fonteDe(tipo);
   const res = await anilistFetch(
-    `query ($q: String, $t: MediaType) { Media(search: $q, type: $t) { ${CAMPOS_ANILIST} } }`,
+    `query ($q: String, $t: MediaType) { Media(search: $q, type: $t) { ${CAMPOS_TOTAL} } }`,
     { q: nome, t: fonte.anilist }
   );
   if (!res.ok) throw new Error("anilist");
@@ -317,7 +355,7 @@ async function sugestoesViaAniList(termo, fonte, limite) {
       `query ($q: String, $t: MediaType, $n: Int) {
          Page(perPage: $n) {
            media(search: $q, type: $t, sort: SEARCH_MATCH) {
-             id startDate { year } ${CAMPOS_ANILIST}
+             ${CAMPOS_SUGESTAO}
            }
          }
        }`,
@@ -328,14 +366,25 @@ async function sugestoesViaAniList(termo, fonte, limite) {
     const j = await res.json();
     const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
 
-    return lista.map((m) => ({
-      id: String(m.id),
-      titulo: m.title.english || m.title.romaji || termo,
-      total: m[fonte.campo] || 0,
-      pub: ESTADO_ANILIST[m.status] || "lancamento",
-      capa: (m.coverImage && m.coverImage.large) || null,
-      ano: (m.startDate && m.startDate.year) || null,
-    }));
+    return lista.map((m) => {
+      const meta = doAniList(m) || {};
+      return {
+        id: String(m.id),
+        titulo: meta.titulo || termo,
+        total: m[fonte.campo] || 0,
+        pub: ESTADO_ANILIST[m.status] || "lancamento",
+        capa: (m.coverImage && m.coverImage.large) || null,
+        ano: meta.ano,
+        sinopse: meta.sinopse,
+        generos: meta.generos,
+        altTitles: meta.altTitles,
+        adulto: meta.adulto,
+        ids: meta.ids,
+        // 0-100 no AniList, 0-10 na estante — a mesma escala das
+        // estrelas, senão a nota da comunidade e a sua não se comparam.
+        nota: isFinite(m.averageScore) && m.averageScore > 0 ? m.averageScore / 10 : null,
+      };
+    });
   } catch (e) {
     return [];   // sem sugestão é melhor que erro na cara do usuário
   }
