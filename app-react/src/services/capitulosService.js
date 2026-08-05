@@ -3,6 +3,7 @@ import { normalizar } from "../lib/helpers";
 import { lerSerie } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
 import { doMangaDex, doAniList } from "../lib/catalogo";
+import { criarPorteiro } from "../lib/limite";
 
 // ---------- Camada de serviço: busca de capítulos ----------
 // Descobre quantos capítulos a obra já tem, a situação da publicação
@@ -182,12 +183,37 @@ const CAMPOS_SUGESTAO = `id idMal
 // quando B1 chegar, a query vai ser montada olhando o payload real, não
 // uma lista de campos de seis meses atrás.
 
-const anilistFetch = (query, variables) =>
-  fetchComTimeout("https://graphql.anilist.co", 8000, {
+// 90 requisições por minuto, 30 quando a API está degradada. Quem mais
+// se aproxima disso é a lista de sugestões: uma busca por pausa de
+// digitação, com o nome sendo corrigido letra a letra.
+const porteiroAniList = criarPorteiro();
+
+// Quanto falta para o AniList voltar a atender. A tela usa isto para
+// dizer "o catálogo pediu uma pausa" em vez de "não achei nada" — que
+// era o que a pessoa via, e que a fazia tentar de novo na hora errada.
+export const esperaDoAniList = () => porteiroAniList.espera();
+
+// Devolve null quando o porteiro está de pé: nem sai da máquina. Insistir
+// durante o castigo é o que empurra o limite para frente.
+async function anilistFetch(query, variables) {
+  if (porteiroAniList.barrado()) return null;
+
+  const res = await fetchComTimeout("https://graphql.anilist.co", 8000, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables }),
   });
+
+  if (res.status === 429) {
+    // O `get` do Headers devolve null quando o cabeçalho não veio, e o
+    // porteiro já sabe o que fazer com null.
+    const quanto = porteiroAniList.barrar(res.headers && res.headers.get ? res.headers.get("Retry-After") : null);
+    console.warn(`[estante] AniList pediu ${quanto}s de pausa (429).`);
+    return null;
+  }
+
+  return res;
+}
 
 export async function buscarViaAniList(nome, tipo = "manga") {
   const fonte = fonteDe(tipo);
@@ -195,7 +221,9 @@ export async function buscarViaAniList(nome, tipo = "manga") {
     `query ($q: String, $t: MediaType) { Media(search: $q, type: $t) { ${CAMPOS_TOTAL} } }`,
     { q: nome, t: fonte.anilist }
   );
-  if (!res.ok) throw new Error("anilist");
+  // null = o porteiro barrou antes de sair; sem isso, um 429 vira
+  // "não encontrei essa obra", que é mentira e faz tentar de novo.
+  if (!res || !res.ok) throw new Error("anilist");
 
   const j = await res.json();
   const m = j && j.data && j.data.Media;
@@ -361,7 +389,7 @@ async function sugestoesViaAniList(termo, fonte, limite) {
        }`,
       { q: termo, t: fonte.anilist, n: limite }
     );
-    if (!res.ok) return [];
+    if (!res || !res.ok) return [];
 
     const j = await res.json();
     const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];

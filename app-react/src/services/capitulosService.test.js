@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // vi.hoisted porque o vi.mock sobe para o topo do arquivo: sem isso, a
 // fábrica rodaria antes de `invoke` existir.
@@ -32,7 +32,7 @@ global.fetch = vi.fn(async (url, opcoes) => {
 const chamouMangaDex = () =>
   global.fetch.mock.calls.some(([u]) => typeof u === "string" && u.includes("mangadex"));
 
-import { buscarViaMangaDex, buscarCapitulos, buscarSugestoes, fonteDe, buscarVolumes } from "./capitulosService";
+import { buscarViaMangaDex, buscarCapitulos, buscarSugestoes, fonteDe, buscarVolumes, esperaDoAniList } from "./capitulosService";
 
 // Obras em lançamento não têm "lastChapter" preenchido. Escolher a obra
 // por esse campo (em vez da relevância que a própria API já ordena)
@@ -376,6 +376,97 @@ describe("sugestões de anime: o metadado do AniList", () => {
     filaAniList.push(alPagina([{ titulo: "Berserk", chapters: 374, seasonYear: null, startDate: { year: 1989 } }]));
     const r = await buscarSugestoes("Berserk", "livro");
     expect(r[0].ano).toBe(1989);
+  });
+});
+
+// O 429 era indistinguível de "não achei": a lista sumia, a pessoa
+// apagava uma letra e digitava de novo, e cada tentativa empurrava o
+// limite mais para frente. O app pedia mais justamente quando devia
+// pedir menos.
+//
+// O relógio é controlado no teste (Date.now) porque o porteiro é estado
+// de módulo: sem isso, um 429 aqui deixaria os testes seguintes barrados
+// por um minuto de relógio de verdade.
+describe("429 do AniList", () => {
+  // Âncora no PASSADO de propósito. Com uma data futura, a pausa que
+  // estes testes gravam continuaria valendo depois do mockRestore — o
+  // porteiro é estado de módulo, e os testes seguintes começariam todos
+  // barrados. Levou dois testes vermelhos para aparecer.
+  const T0 = Date.parse("2020-01-01T00:00:00Z");
+  let relogio;
+  let rodada = 0;
+
+  const resposta429 = (retryAfter) => ({
+    ok: false, status: 429,
+    headers: { get: (h) => (h === "Retry-After" ? retryAfter : null) },
+  });
+
+  beforeEach(() => {
+    filaManga = []; filaAniList = []; corpos = [];
+    global.fetch.mockClear();
+    // cada teste começa dez minutos depois do anterior: mais que o teto
+    // do porteiro, então todos começam com o caminho livre
+    rodada += 1;
+    relogio = vi.spyOn(Date, "now").mockReturnValue(T0 + rodada * 600000);
+  });
+  afterEach(() => relogio.mockRestore());
+
+  it("não derruba a tela: devolve lista vazia, como qualquer outra falha", async () => {
+    const agora = Date.now();
+    global.fetch.mockResolvedValueOnce(resposta429("30"));
+    expect(await buscarSugestoes("Frieren", "anime")).toEqual([]);
+    expect(esperaDoAniList()).toBe(30);
+
+    relogio.mockReturnValue(agora + 30000);
+    expect(esperaDoAniList()).toBe(0);
+  });
+
+  it("durante a pausa, nem sai da máquina", async () => {
+    global.fetch.mockResolvedValueOnce(resposta429("30"));
+    await buscarSugestoes("Frieren", "anime");
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
+    // insistir é o que empurra o limite para frente — estas três não
+    // podem virar requisição
+    filaAniList.push(alPagina([{ titulo: "Frieren" }]));
+    await buscarSugestoes("Frieren", "anime");
+    await buscarSugestoes("Frieren s", "anime");
+    await buscarSugestoes("Frieren so", "anime");
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem Retry-After espera a janela do AniList", async () => {
+    global.fetch.mockResolvedValueOnce(resposta429(null));
+    await buscarSugestoes("Frieren", "anime");
+    expect(esperaDoAniList()).toBe(60);
+  });
+
+  it("volta a atender sozinho quando o tempo passa", async () => {
+    const agora = Date.now();
+    global.fetch.mockResolvedValueOnce(resposta429("30"));
+    await buscarSugestoes("Frieren", "anime");
+
+    relogio.mockReturnValue(agora + 31000);
+    filaAniList.push(alPagina([{ titulo: "Frieren", episodes: 28 }]));
+    const r = await buscarSugestoes("Frieren", "anime");
+    expect(r[0]).toMatchObject({ titulo: "Frieren", total: 28 });
+  });
+
+  // O caminho do botão 🔎 não pode dizer "não encontrei essa obra"
+  // quando o que houve foi limite — é mentira, e faz tentar de novo.
+  it("a busca do botão trata como falha, não como obra inexistente", async () => {
+    global.fetch.mockResolvedValueOnce(resposta429("45"));
+    expect(await buscarCapitulos("Frieren", "anime")).toBeNull();
+    expect(esperaDoAniList()).toBe(45);
+  });
+
+  it("o MangaDex continua atendendo com o AniList barrado", async () => {
+    global.fetch.mockResolvedValueOnce(resposta429("60"));
+    await buscarSugestoes("Frieren", "anime");
+
+    filaManga.push({ data: [{ id: "m", attributes: { title: { en: "Berserk" }, lastChapter: "374", status: "hiatus" }, relationships: [] }] });
+    const r = await buscarSugestoes("Berserk", "manga");
+    expect(r[0]).toMatchObject({ titulo: "Berserk", total: 374 });
   });
 });
 
