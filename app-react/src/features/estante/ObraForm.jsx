@@ -3,10 +3,13 @@ import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
 import { deTexto, paraTexto, normalizar, problemas, totalDeVolumes, ultimoCapitulo, faixaDe, rotuloDe } from "../../lib/volumes";
+import { resumo } from "../../lib/sinopse";
+import { emPortugues, aOferecer } from "../../lib/generos";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
 import { enviarCapa } from "../../services/capaService";
+import { vincular } from "../../services/midiasService";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
 
@@ -77,14 +80,56 @@ export default function ObraForm() {
   const t = tipoDe({ tipo });
 
   // só em obra nova: quem está editando já escolheu o título
-  const { sugestoes, buscando: buscandoSug, limpar: limparSugestoes } = useSugestoes(nome, !edit, tipo);
+  const { sugestoes, buscando: buscandoSug, espera: esperaSug, limpar: limparSugestoes } = useSugestoes(nome, !edit, tipo);
+
+  // Gêneros que a obra escolhida tem. Ficam guardados até virarem tag ou
+  // o formulário fechar — não são gravados em lugar nenhum enquanto isso.
+  const [generosDoCatalogo, setGenerosDoCatalogo] = useState([]);
+  const generosOferecidos = aOferecer(
+    generosDoCatalogo,
+    tags.split(",").map((s) => s.trim())
+  );
+
+  const adicionarTag = (g) => {
+    setTags((atual) => {
+      const limpo = atual.trim().replace(/,\s*$/, "");
+      return limpo ? `${limpo}, ${g}` : g;
+    });
+  };
+
+  // Vínculo com o catálogo canônico. Fica de fora da edição: quem
+  // edita já tem (ou não tem) o vínculo gravado, e a lista de sugestões
+  // nem aparece.
+  const [midiaId, setMidiaId] = useState(edit?.midia_id || null);
+  // Qual escolha está valendo. Sem isto, trocar de sugestão no meio do
+  // caminho deixa o vínculo da ANTERIOR: a resposta da primeira chega
+  // depois da segunda e grava o id da obra errada.
+  const escolhaAtual = useRef(0);
 
   // Preenche o formulário com a sugestão escolhida.
   const usarSugestao = (sug) => {
     setNome(sug.titulo);
+
+    // Escolher de novo apaga o vínculo anterior na hora. Se a segunda
+    // busca falhar, a obra salva SEM vínculo — e não com o da primeira,
+    // que seria uma obra diferente.
+    const minhaVez = ++escolhaAtual.current;
+    setMidiaId(null);
+
+    // Sai na frente e não é esperado: a pessoa continua preenchendo o
+    // resto enquanto isso. Se ela salvar antes da resposta, a obra vai
+    // sem vínculo — que é o mesmo estado de toda obra de hoje, e não
+    // atrapalha nada.
+    vincular(sug, tipo).then((id) => {
+      if (id && escolhaAtual.current === minhaVez) setMidiaId(id);
+    });
+
     if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
     if (sug.capa) setCapa(sug.capa);
     if (sug.pub) setPub(sug.pub);
+    // abre "Mais detalhes" se houver gênero para oferecer, senão a
+    // pessoa nunca veria que existe
+    if (sug.generos && sug.generos.length) { setGenerosDoCatalogo(sug.generos); setMais(true); }
     limparSugestoes();
     setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} ${t.unidade}` : ""} preenchido.`);
   };
@@ -194,6 +239,16 @@ export default function ObraForm() {
       // manhwa), e nulo diz "não tem" em vez de "tem zero"
       volumes: mapaVolumes.length ? mapaVolumes : null,
       notes: notas.trim() || null,
+      // O campo só entra quando HÁ vínculo, e isso não é estilo: se
+      // este código subir antes de o `supabase/midias.sql` ser rodado,
+      // a coluna `obras.midia_id` não existe e mandá-la (mesmo nula)
+      // faria o PostgREST recusar o salvamento inteiro — todo mundo
+      // sem conseguir gravar nada.
+      //
+      // A garantia é fechada: `midiaId` só deixa de ser nulo quando a
+      // função `vincular_midia` responde, e ela só existe se o SQL foi
+      // rodado — o mesmo SQL que cria a coluna.
+      ...(midiaId ? { midia_id: midiaId } : {}),
     });
     setSalvando(false);
   };
@@ -239,10 +294,24 @@ export default function ObraForm() {
                   <span className="sug-info">
                     <span className="sug-nome">{sug.titulo}</span>
                     <span className="sug-meta mono">
-                      {sug.total ? `${sug.total} caps` : "sem contagem"}
+                      {/* era "caps" fixo: anime e filme apareciam com a
+                          unidade de mangá na hora de escolher */}
+                      {sug.total ? `${sug.total} ${t.unidade}` : "sem contagem"}
                       {sug.ano ? ` · ${sug.ano}` : ""}
+                      {sug.nota ? ` · ★ ${sug.nota.toFixed(1)}` : ""}
                       {sug.pub === "finalizada" ? " · finalizada" : ""}
                     </span>
+                    {sug.sinopse && <span className="sug-sinopse">{resumo(sug.sinopse, 150)}</span>}
+                    {sug.generos && sug.generos.length > 0 && (
+                      <span className="sug-generos">
+                        {/* três bastam para reconhecer a obra; cinco
+                            empurrariam a lista para fora da tela no
+                            celular, que é onde o app mais é usado */}
+                        {sug.generos.slice(0, 3).map((g) => (
+                          <span className="sug-genero" key={g}>{emPortugues(g)}</span>
+                        ))}
+                      </span>
+                    )}
                   </span>
                 </button>
               ))}
@@ -250,6 +319,15 @@ export default function ObraForm() {
           )}
           {buscandoSug && sugestoes.length === 0 && (
             <div className="fetch-hint">procurando sugestões…</div>
+          )}
+          {/* Sem isto, limite de requisição chega na tela igual a "não
+              achei nada" — e a pessoa digita de novo, que é exatamente o
+              que empurra o limite para frente. */}
+          {!buscandoSug && esperaSug > 0 && sugestoes.length === 0 && (
+            <div className="fetch-hint">
+              O catálogo pediu uma pausa (muitas buscas seguidas). Tente de novo em {esperaSug}s
+              — ou preencha à mão, que funciona igual.
+            </div>
           )}
 
           <div className="capa-controles">
@@ -323,6 +401,20 @@ export default function ObraForm() {
             <div className="field">
               <label htmlFor="f-tags">Tags <span className="label-hint">(separadas por vírgula)</span></label>
               <input id="f-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="acao, fantasia" />
+              {/* Gêneros do catálogo, oferecidos um a um. Nunca entram
+                  sozinhos: tag é campo da pessoa, e despejar oito
+                  rótulos do catálogo dentro dele misturaria os dois
+                  eixos que o filtro combinado existe para separar. */}
+              {generosOferecidos.length > 0 && (
+                <div className="tags-sugeridas">
+                  <span className="label-hint">Do catálogo:</span>
+                  {generosOferecidos.map((g) => (
+                    <button type="button" className="tag-sug" key={g} onClick={() => adicionarTag(g)}>
+                      + {g}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="field">
               <label htmlFor="f-serie">Pasta / coleção</label>

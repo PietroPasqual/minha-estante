@@ -191,12 +191,17 @@
   /* ---------- sugestões ao criar obra ---------- */
   .sugestoes {
     display: flex; flex-direction: column; gap: 6px;
-    margin-top: 8px; max-height: 260px; overflow-y: auto;
+    /* 260px cabiam 4 sugestões quando a linha era só título + números.
+       Com sinopse e gêneros a linha passou de 66 para ~92px, e o mesmo
+       teto mostrava só duas e meia. */
+    margin-top: 8px; max-height: 310px; overflow-y: auto;
     border: 2px solid var(--ink); border-radius: 8px; padding: 6px;
     background: var(--surface);
   }
   .sug-item {
-    display: flex; align-items: center; gap: 10px;
+    /* flex-start, e não center: a linha cresceu com sinopse e gêneros,
+       e com o alinhamento no meio a capa ficava boiando no vazio */
+    display: flex; align-items: flex-start; gap: 10px;
     background: none; border: none; border-radius: 6px;
     padding: 6px; cursor: pointer; text-align: left; width: 100%;
   }
@@ -206,9 +211,43 @@
     border: 1.5px solid var(--ink); border-radius: 4px; background: var(--cover-bg);
   }
   .sug-ph { display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
-  .sug-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .sug-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
   .sug-nome { font-weight: 800; font-size: 13px; line-height: 1.2; }
   .sug-meta { font-size: 11px; color: var(--muted); }
+
+  /* Duas linhas: o suficiente para reconhecer a obra, pouco o bastante
+     para caberem cinco sugestões numa tela de celular. */
+  .sug-sinopse {
+    font-size: 11px; line-height: 1.35; color: var(--muted);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .sug-generos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 1px; }
+  /* Cor diferente das tags do usuário de propósito: gênero vem do
+     catálogo e não é editável, tag é sua. Misturar os dois eixos é o
+     que o filtro combinado existe para evitar. */
+  .sug-genero {
+    font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+    padding: 1px 5px; border-radius: 999px;
+    border: 1px solid rgba(var(--ink-rgb), 0.35); color: var(--muted);
+  }
+
+  /* Gêneros oferecidos como tag, embaixo do campo. Tracejado de
+     propósito: é convite, não estado — ainda não é uma tag sua. */
+  .tags-sugeridas {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px;
+  }
+  /* 32px é a altura dos .chip do app — medida, não chutada. Com o
+     padding só do texto o alvo saía com 20px, pequeno demais para o
+     dedo num app que é usado no celular. */
+  .tag-sug {
+    display: inline-flex; align-items: center; min-height: 32px;
+    font-size: 11px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px; cursor: pointer;
+    border: 1.5px dashed rgba(var(--ink-rgb), 0.45);
+    background: none; color: var(--muted);
+  }
+  .tag-sug:hover { border-style: solid; color: var(--ink); background: rgba(var(--ink-rgb), 0.06); }
 
   /* menu "⋯ Mais" da barra de ferramentas */
   .menu-wrap { position: relative; display: inline-flex; }

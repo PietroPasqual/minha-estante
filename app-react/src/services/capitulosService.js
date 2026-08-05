@@ -2,6 +2,8 @@ import { sb } from "../lib/supabase";
 import { normalizar } from "../lib/helpers";
 import { lerSerie } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
+import { doMangaDex, doAniList } from "../lib/catalogo";
+import { criarPorteiro } from "../lib/limite";
 
 // ---------- Camada de serviço: busca de capítulos ----------
 // Descobre quantos capítulos a obra já tem, a situação da publicação
@@ -141,22 +143,87 @@ export async function buscarViaMangaDex(nome) {
 // devolve null no que não se aplica (episodes num mangá, chapters num
 // anime), então pedir os três de uma vez não custa nada e evita montar
 // uma query diferente por tipo.
-const CAMPOS_ANILIST = "title { english romaji } chapters episodes duration status coverImage { large }";
+//
+// ---------- Por que são DUAS listas de campos ----------
+// O AniList cobra por REQUISIÇÃO, não por campo — então ampliar a query
+// é de graça em número de chamadas. Mas não é de graça em bytes, e os
+// dois caminhos que consultam o AniList têm necessidades opostas:
+//
+//   buscarViaAniList     um Media só, e o que se quer dele é o NÚMERO.
+//                        Sinopse e gênero seriam payload jogado fora.
+//   sugestoesViaAniList  Page de 5, e o que se quer é ajudar a escolher
+//                        entre eles — aí sinopse e gênero são o ponto.
+//
+// Com uma lista compartilhada, cada tecla-pausa no formulário pediria
+// cinco vezes o peso do caminho de contagem. No celular, com o dedo
+// parado esperando, isso aparece.
+// O pedaço comum fica separado do `title` de propósito: as duas listas
+// pedem títulos diferentes (a sugestão quer o nativo, para os títulos
+// alternativos), e repetir `title { … }` na mesma seleção depende da
+// fusão de campos do GraphQL para funcionar. Funciona, é spec — mas não
+// dá para conferir contra a API de verdade a partir dos testes, e uma
+// query recusada deixaria TODA sugestão fora de mangá em branco.
+const CAMPOS_CONTAGEM = "chapters episodes duration status coverImage { large }";
 
-const anilistFetch = (query, variables) =>
-  fetchComTimeout("https://graphql.anilist.co", 8000, {
+const CAMPOS_TOTAL = `title { english romaji } ${CAMPOS_CONTAGEM}`;
+
+const CAMPOS_SUGESTAO = `id idMal
+  title { english romaji native } synonyms
+  ${CAMPOS_CONTAGEM}
+  genres description(asHtml: false)
+  season seasonYear startDate { year }
+  averageScore isAdult`;
+
+// A ficha completa — `relations`, `recommendations(perPage: 8)`,
+// `staff(perPage: 4)`, `tags { name rank isGeneralSpoiler }`,
+// `bannerImage`, `siteUrl`, `countryOfOrigin`, `nextAiringEpisode` — não
+// está escrita aqui de propósito. Ela pesa cinco vezes mais e só faz
+// sentido para UMA obra escolhida, que é a página da obra (B1). Escrever
+// a constante agora seria código morto até lá, e código morto apodrece:
+// quando B1 chegar, a query vai ser montada olhando o payload real, não
+// uma lista de campos de seis meses atrás.
+
+// 90 requisições por minuto, 30 quando a API está degradada. Quem mais
+// se aproxima disso é a lista de sugestões: uma busca por pausa de
+// digitação, com o nome sendo corrigido letra a letra.
+const porteiroAniList = criarPorteiro();
+
+// Quanto falta para o AniList voltar a atender. A tela usa isto para
+// dizer "o catálogo pediu uma pausa" em vez de "não achei nada" — que
+// era o que a pessoa via, e que a fazia tentar de novo na hora errada.
+export const esperaDoAniList = () => porteiroAniList.espera();
+
+// Devolve null quando o porteiro está de pé: nem sai da máquina. Insistir
+// durante o castigo é o que empurra o limite para frente.
+async function anilistFetch(query, variables) {
+  if (porteiroAniList.barrado()) return null;
+
+  const res = await fetchComTimeout("https://graphql.anilist.co", 8000, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables }),
   });
 
+  if (res.status === 429) {
+    // O `get` do Headers devolve null quando o cabeçalho não veio, e o
+    // porteiro já sabe o que fazer com null.
+    const quanto = porteiroAniList.barrar(res.headers && res.headers.get ? res.headers.get("Retry-After") : null);
+    console.warn(`[estante] AniList pediu ${quanto}s de pausa (429).`);
+    return null;
+  }
+
+  return res;
+}
+
 export async function buscarViaAniList(nome, tipo = "manga") {
   const fonte = fonteDe(tipo);
   const res = await anilistFetch(
-    `query ($q: String, $t: MediaType) { Media(search: $q, type: $t) { ${CAMPOS_ANILIST} } }`,
+    `query ($q: String, $t: MediaType) { Media(search: $q, type: $t) { ${CAMPOS_TOTAL} } }`,
     { q: nome, t: fonte.anilist }
   );
-  if (!res.ok) throw new Error("anilist");
+  // null = o porteiro barrou antes de sair; sem isso, um 429 vira
+  // "não encontrei essa obra", que é mentira e faz tentar de novo.
+  if (!res || !res.ok) throw new Error("anilist");
 
   const j = await res.json();
   const m = j && j.data && j.data.Media;
@@ -316,25 +383,36 @@ async function sugestoesViaAniList(termo, fonte, limite) {
       `query ($q: String, $t: MediaType, $n: Int) {
          Page(perPage: $n) {
            media(search: $q, type: $t, sort: SEARCH_MATCH) {
-             id startDate { year } ${CAMPOS_ANILIST}
+             ${CAMPOS_SUGESTAO}
            }
          }
        }`,
       { q: termo, t: fonte.anilist, n: limite }
     );
-    if (!res.ok) return [];
+    if (!res || !res.ok) return [];
 
     const j = await res.json();
     const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
 
-    return lista.map((m) => ({
-      id: String(m.id),
-      titulo: m.title.english || m.title.romaji || termo,
-      total: m[fonte.campo] || 0,
-      pub: ESTADO_ANILIST[m.status] || "lancamento",
-      capa: (m.coverImage && m.coverImage.large) || null,
-      ano: (m.startDate && m.startDate.year) || null,
-    }));
+    return lista.map((m) => {
+      const meta = doAniList(m) || {};
+      return {
+        id: String(m.id),
+        titulo: meta.titulo || termo,
+        total: m[fonte.campo] || 0,
+        pub: ESTADO_ANILIST[m.status] || "lancamento",
+        capa: (m.coverImage && m.coverImage.large) || null,
+        ano: meta.ano,
+        sinopse: meta.sinopse,
+        generos: meta.generos,
+        altTitles: meta.altTitles,
+        adulto: meta.adulto,
+        ids: meta.ids,
+        // 0-100 no AniList, 0-10 na estante — a mesma escala das
+        // estrelas, senão a nota da comunidade e a sua não se comparam.
+        nota: isFinite(m.averageScore) && m.averageScore > 0 ? m.averageScore / 10 : null,
+      };
+    });
   } catch (e) {
     return [];   // sem sugestão é melhor que erro na cara do usuário
   }
@@ -349,11 +427,16 @@ async function sugestoesViaMangaDex(termo, limite) {
     const bj = await mangadexFetch(path);
     const lista = (bj && bj.data) || [];
 
+    // O metadado (sinopse, gêneros, títulos alternativos, ids externos)
+    // já vem nesta MESMA resposta — o app é que só lia quatro campos e
+    // descartava o resto. Não há requisição nova aqui.
     return lista.map((m) => {
-      const titulo = m.attributes.title.en || Object.values(m.attributes.title)[0] || termo;
-      const total = parseFloat(m.attributes.lastChapter) || 0;
+      const meta = doMangaDex(m);
+      const a = m.attributes || {};
+      const titulo = meta.titulo || termo;
+      const total = parseFloat(a.lastChapter) || 0;
       const estado = ({ completed: "finalizada", ongoing: "lancamento",
-                        hiatus: "pausada", cancelled: "pausada" })[m.attributes.status] || "lancamento";
+                        hiatus: "pausada", cancelled: "pausada" })[a.status] || "lancamento";
 
       let capa = null;
       const cov = (m.relationships || []).find((r) => r.type === "cover_art");
@@ -361,8 +444,15 @@ async function sugestoesViaMangaDex(termo, limite) {
         capa = `https://uploads.mangadex.org/covers/${m.id}/${cov.attributes.fileName}.256.jpg`;
       }
 
-      const ano = m.attributes.year || null;
-      return { id: m.id, titulo, total, pub: estado, capa, ano };
+      return {
+        id: m.id, titulo, total, pub: estado, capa,
+        ano: meta.ano,
+        sinopse: meta.sinopse,
+        generos: meta.generos,
+        altTitles: meta.altTitles,
+        adulto: meta.adulto,
+        ids: meta.ids,
+      };
     });
   } catch (e) {
     return [];   // sem sugestão é melhor que erro na cara do usuário

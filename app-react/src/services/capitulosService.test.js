@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // vi.hoisted porque o vi.mock sobe para o topo do arquivo: sem isso, a
 // fábrica rodaria antes de `invoke` existir.
@@ -32,7 +32,7 @@ global.fetch = vi.fn(async (url, opcoes) => {
 const chamouMangaDex = () =>
   global.fetch.mock.calls.some(([u]) => typeof u === "string" && u.includes("mangadex"));
 
-import { buscarViaMangaDex, buscarCapitulos, buscarSugestoes, fonteDe, buscarVolumes } from "./capitulosService";
+import { buscarViaMangaDex, buscarCapitulos, buscarSugestoes, fonteDe, buscarVolumes, esperaDoAniList } from "./capitulosService";
 
 // Obras em lançamento não têm "lastChapter" preenchido. Escolher a obra
 // por esse campo (em vez da relevância que a própria API já ordena)
@@ -224,6 +224,249 @@ describe("sugestões enquanto digita", () => {
   it("AniList fora do ar devolve lista vazia, não erro", async () => {
     global.fetch.mockRejectedValueOnce(new Error("caiu"));
     expect(await buscarSugestoes("Frieren", "anime")).toEqual([]);
+  });
+});
+
+// A resposta de busca do MangaDex sempre trouxe sinopse, gêneros,
+// títulos alternativos e os ids do AniList/MAL/MangaUpdates — o app lia
+// quatro campos e jogava o resto fora. Ler o que já chegou não custa
+// requisição nenhuma.
+describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
+  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+
+  const completo = {
+    id: "a1c7c817-4e59-43b7-9365-09675a149a6f",
+    attributes: {
+      title: { en: "Chainsaw Man" },
+      altTitles: [{ ja: "チェンソーマン" }],
+      description: { "pt-br": "Denji quer uma vida simples.", en: "Denji wants a simple life." },
+      links: { al: "105778", mal: "116778" },
+      tags: [
+        { attributes: { name: { en: "Action" }, group: "genre" } },
+        { attributes: { name: { en: "Demons" }, group: "theme" } },
+      ],
+      lastChapter: "97", status: "completed", year: 2018, contentRating: "safe",
+    },
+    relationships: [],
+  };
+
+  it("traz sinopse, gêneros, alternativos e ids sem uma requisição a mais", async () => {
+    filaManga.push({ data: [completo] });
+    const r = await buscarSugestoes("Chainsaw Man", "manga");
+
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(r[0]).toMatchObject({
+      titulo: "Chainsaw Man",
+      total: 97,
+      pub: "finalizada",
+      ano: 2018,
+      sinopse: "Denji quer uma vida simples.",
+      generos: ["Action"],
+      altTitles: ["チェンソーマン"],
+      adulto: false,
+      ids: { mangadex: "a1c7c817-4e59-43b7-9365-09675a149a6f", anilist: "105778", mal: "116778" },
+    });
+  });
+
+  it("obra sem metadado nenhum continua virando sugestão", async () => {
+    filaManga.push({ data: [{ id: "x", attributes: { title: { en: "Obra Crua" }, lastChapter: "10", status: "ongoing" }, relationships: [] }] });
+    const r = await buscarSugestoes("Obra Crua", "manga");
+
+    expect(r[0]).toMatchObject({ titulo: "Obra Crua", total: 10, sinopse: "", generos: [], ano: null });
+    expect(r[0].ids).toEqual({ mangadex: "x" });
+  });
+
+  // O modo de falha que o catch genérico desta função esconde: um campo
+  // estranho estourando no meio do .map() derrubaria a lista INTEIRA
+  // para [], e a pessoa veria "sem sugestões" sem nunca saber por quê.
+  it("item quebrado no meio da lista não leva os outros junto", async () => {
+    filaManga.push({ data: [completo, { id: "y" }, { id: "z", attributes: { title: { en: "Terceira" } }, relationships: [] }] });
+    const r = await buscarSugestoes("Chainsaw Man", "manga");
+
+    expect(r).toHaveLength(3);
+    expect(r[0].titulo).toBe("Chainsaw Man");
+    expect(r[2].titulo).toBe("Terceira");
+  });
+
+  it("classificação adulta chega marcada, para o filtro de conteúdo", async () => {
+    filaManga.push({ data: [{ ...completo, attributes: { ...completo.attributes, contentRating: "pornographic" } }] });
+    const r = await buscarSugestoes("Chainsaw Man", "manga");
+    expect(r[0].adulto).toBe(true);
+  });
+});
+
+// O AniList cobra por requisição, não por campo — mas cobra em bytes.
+// A lista de sugestões pede 5 mídias por tecla-pausa; o caminho de
+// contagem pede uma. Uma lista de campos compartilhada faria o
+// formulário arrastar cinco vezes o peso que a contagem precisa.
+describe("as duas listas de campos do AniList", () => {
+  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+
+  const query = () => corpos[corpos.length - 1].query;
+
+  it("a contagem continua pedindo só o que usa", async () => {
+    filaAniList.push(alMedia("Frieren", { episodes: 28 }));
+    await buscarCapitulos("Frieren", "anime");
+
+    expect(query()).toContain("chapters episodes duration");
+    expect(query()).not.toContain("description");
+    expect(query()).not.toContain("genres");
+    expect(query()).not.toContain("averageScore");
+  });
+
+  it("a sugestão pede o que ajuda a escolher — e nada da ficha completa", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren", episodes: 28 }]));
+    await buscarSugestoes("Frieren", "anime");
+
+    expect(query()).toContain("description");
+    expect(query()).toContain("genres");
+    expect(query()).toContain("idMal");
+
+    // O peso que fica para a página da obra (B1): pedir isto por tecla
+    // digitada seria pagar cinco fichas completas para escolher uma.
+    expect(query()).not.toContain("recommendations");
+    expect(query()).not.toContain("relations");
+    expect(query()).not.toContain("staff");
+    expect(query()).not.toContain("bannerImage");
+  });
+
+  it("continua sendo UMA requisição, como antes", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren", episodes: 28 }]));
+    await buscarSugestoes("Frieren", "anime");
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sugestões de anime: o metadado do AniList", () => {
+  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+
+  it("traz sinopse limpa, gêneros, ids e a nota na escala da estante", async () => {
+    filaAniList.push(alPagina([{
+      titulo: "Frieren", episodes: 28, idMal: 52991,
+      title: { english: "Frieren", romaji: "Sousou no Frieren", native: "葬送のフリーレン" },
+      description: "A elfa segue viagem.<br><i>Baseado no mangá.</i>",
+      genres: ["Adventure", "Drama", "Fantasy"],
+      seasonYear: 2023, season: "FALL", averageScore: 89, isAdult: false,
+    }]));
+
+    const r = await buscarSugestoes("Frieren", "anime");
+    expect(r[0]).toMatchObject({
+      titulo: "Frieren",
+      total: 28,
+      ano: 2023,
+      sinopse: "A elfa segue viagem.\nBaseado no mangá.",
+      generos: ["Adventure", "Drama", "Fantasy"],
+      adulto: false,
+      ids: { anilist: "1", mal: "52991" },
+    });
+    // 89/100 no AniList vira 8.9/10, a mesma escala das estrelas
+    expect(r[0].nota).toBeCloseTo(8.9);
+    expect(r[0].altTitles).toContain("Sousou no Frieren");
+  });
+
+  it("obra sem nota não inventa zero", async () => {
+    filaAniList.push(alPagina([{ titulo: "Obra Nova", episodes: 0, averageScore: null }]));
+    const r = await buscarSugestoes("Obra Nova", "anime");
+    expect(r[0].nota).toBe(null);
+  });
+
+  it("mangá sem temporada cai no ano de início", async () => {
+    // `season`/`seasonYear` são conceitos de anime: em mangá vêm nulos,
+    // e o ano tem que sair do startDate ou a sugestão fica sem data.
+    filaAniList.push(alPagina([{ titulo: "Berserk", chapters: 374, seasonYear: null, startDate: { year: 1989 } }]));
+    const r = await buscarSugestoes("Berserk", "livro");
+    expect(r[0].ano).toBe(1989);
+  });
+});
+
+// O 429 era indistinguível de "não achei": a lista sumia, a pessoa
+// apagava uma letra e digitava de novo, e cada tentativa empurrava o
+// limite mais para frente. O app pedia mais justamente quando devia
+// pedir menos.
+//
+// O relógio é controlado no teste (Date.now) porque o porteiro é estado
+// de módulo: sem isso, um 429 aqui deixaria os testes seguintes barrados
+// por um minuto de relógio de verdade.
+describe("429 do AniList", () => {
+  // Âncora no PASSADO de propósito. Com uma data futura, a pausa que
+  // estes testes gravam continuaria valendo depois do mockRestore — o
+  // porteiro é estado de módulo, e os testes seguintes começariam todos
+  // barrados. Levou dois testes vermelhos para aparecer.
+  const T0 = Date.parse("2020-01-01T00:00:00Z");
+  let relogio;
+  let rodada = 0;
+
+  const resposta429 = (retryAfter) => ({
+    ok: false, status: 429,
+    headers: { get: (h) => (h === "Retry-After" ? retryAfter : null) },
+  });
+
+  beforeEach(() => {
+    filaManga = []; filaAniList = []; corpos = [];
+    global.fetch.mockClear();
+    // cada teste começa dez minutos depois do anterior: mais que o teto
+    // do porteiro, então todos começam com o caminho livre
+    rodada += 1;
+    relogio = vi.spyOn(Date, "now").mockReturnValue(T0 + rodada * 600000);
+  });
+  afterEach(() => relogio.mockRestore());
+
+  it("não derruba a tela: devolve lista vazia, como qualquer outra falha", async () => {
+    const agora = Date.now();
+    global.fetch.mockResolvedValueOnce(resposta429("30"));
+    expect(await buscarSugestoes("Frieren", "anime")).toEqual([]);
+    expect(esperaDoAniList()).toBe(30);
+
+    relogio.mockReturnValue(agora + 30000);
+    expect(esperaDoAniList()).toBe(0);
+  });
+
+  it("durante a pausa, nem sai da máquina", async () => {
+    global.fetch.mockResolvedValueOnce(resposta429("30"));
+    await buscarSugestoes("Frieren", "anime");
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
+    // insistir é o que empurra o limite para frente — estas três não
+    // podem virar requisição
+    filaAniList.push(alPagina([{ titulo: "Frieren" }]));
+    await buscarSugestoes("Frieren", "anime");
+    await buscarSugestoes("Frieren s", "anime");
+    await buscarSugestoes("Frieren so", "anime");
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem Retry-After espera a janela do AniList", async () => {
+    global.fetch.mockResolvedValueOnce(resposta429(null));
+    await buscarSugestoes("Frieren", "anime");
+    expect(esperaDoAniList()).toBe(60);
+  });
+
+  it("volta a atender sozinho quando o tempo passa", async () => {
+    const agora = Date.now();
+    global.fetch.mockResolvedValueOnce(resposta429("30"));
+    await buscarSugestoes("Frieren", "anime");
+
+    relogio.mockReturnValue(agora + 31000);
+    filaAniList.push(alPagina([{ titulo: "Frieren", episodes: 28 }]));
+    const r = await buscarSugestoes("Frieren", "anime");
+    expect(r[0]).toMatchObject({ titulo: "Frieren", total: 28 });
+  });
+
+  // O caminho do botão 🔎 não pode dizer "não encontrei essa obra"
+  // quando o que houve foi limite — é mentira, e faz tentar de novo.
+  it("a busca do botão trata como falha, não como obra inexistente", async () => {
+    global.fetch.mockResolvedValueOnce(resposta429("45"));
+    expect(await buscarCapitulos("Frieren", "anime")).toBeNull();
+    expect(esperaDoAniList()).toBe(45);
+  });
+
+  it("o MangaDex continua atendendo com o AniList barrado", async () => {
+    global.fetch.mockResolvedValueOnce(resposta429("60"));
+    await buscarSugestoes("Frieren", "anime");
+
+    filaManga.push({ data: [{ id: "m", attributes: { title: { en: "Berserk" }, lastChapter: "374", status: "hiatus" }, relationships: [] }] });
+    const r = await buscarSugestoes("Berserk", "manga");
+    expect(r[0]).toMatchObject({ titulo: "Berserk", total: 374 });
   });
 });
 

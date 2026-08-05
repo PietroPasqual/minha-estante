@@ -1,0 +1,313 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { render, screen, cleanup, waitFor, fireEvent } from "@testing-library/react";
+import { useStore } from "../../../store/useStore";
+import ObraForm from "../ObraForm";
+
+const buscarSugestoes = vi.fn(async () => []);
+const esperaDoAniList = vi.fn(() => 0);
+const vincular = vi.fn(async () => null);
+vi.mock("../../../services/midiasService", () => ({ vincular: (...a) => vincular(...a) }));
+const salvarObra = vi.fn(async () => {});
+vi.mock("../../../services/capitulosService", () => ({
+  buscarCapitulos: vi.fn(async () => null),
+  buscarVolumes: vi.fn(async () => null),
+  buscarSugestoes: (...a) => buscarSugestoes(...a),
+  esperaDoAniList: (...a) => esperaDoAniList(...a),
+}));
+
+// Sugestão só aparece em obra NOVA (quem edita já escolheu o título), e
+// obra nova nasce com o campo vazio — o nome precisa ser DIGITADO, senão
+// o hook nem chega a procurar. É o mesmo caminho da pessoa de verdade.
+const abrir = (tipo = "manga", nome = "Chainsaw Man") => {
+  // formAberto sem `id` é obra nova — e obra nova ignora o que vier aqui:
+  // o tipo nasce "manga" e o nome, vazio. Escolher e digitar é o único
+  // caminho, e é o mesmo da pessoa de verdade.
+  useStore.setState({ formAberto: {}, user: { id: "u1" }, salvarObra });
+  render(<ObraForm />);
+  if (tipo !== "manga") fireEvent.click(document.querySelector(`.chip-tipo[data-tipo="${tipo}"]`));
+  fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), { target: { value: nome } });
+};
+
+// 600ms de espera antes de ir à rede: o padrão de 1s do waitFor fica
+// apertado demais para caber a busca depois disso.
+const ate = (fn) => waitFor(fn, { timeout: 3000 });
+
+const sugestao = (extra = {}) => ({
+  id: "1", titulo: "Chainsaw Man", total: 97, pub: "finalizada", capa: null, ano: 2018,
+  sinopse: "Denji é um jovem endividado que vive com Pochita, um demônio-motosserra.",
+  generos: ["Action", "Horror", "Comedy", "Drama"],
+  altTitles: ["チェンソーマン"], adulto: false, ids: { anilist: "105778" },
+  ...extra,
+});
+
+beforeEach(() => {
+  cleanup();
+  buscarSugestoes.mockClear();
+  buscarSugestoes.mockResolvedValue([]);
+  esperaDoAniList.mockReturnValue(0);
+  vincular.mockClear();
+  vincular.mockResolvedValue(null);
+  salvarObra.mockClear();
+  useStore.setState({ formAberto: null });
+});
+
+describe("a sugestão mostra o que ajuda a escolher", () => {
+  // O app é em português; o catálogo devolve em inglês. Mostrar
+  // "Slice of Life" deixaria a estante bilíngue sem ninguém pedir.
+  it("sinopse curta e gêneros — em português — aparecem na linha", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    abrir();
+
+    await ate(() => expect(screen.getByText(/Denji é um jovem endividado/)).toBeTruthy());
+    expect(screen.getByText("Ação")).toBeTruthy();
+    expect(screen.getByText("Terror")).toBeTruthy();
+    expect(screen.queryByText("Action")).toBeNull();
+  });
+
+  // Cinco gêneros empurrariam a linha para fora da tela no celular, que é
+  // onde o app mais é usado.
+  it("no máximo três gêneros", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    abrir();
+
+    await ate(() => expect(screen.getByText("Ação")).toBeTruthy());
+    expect(document.querySelectorAll(".sug-genero")).toHaveLength(3);
+    expect(screen.queryByText("Drama")).toBeNull();
+  });
+
+  // Era "caps" fixo no JSX: escolher um anime mostrava a unidade de mangá.
+  it("a unidade é a do tipo, não 'caps' para tudo", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao({ titulo: "Frieren", total: 28 })]);
+    abrir("anime", "Frieren");
+
+    await ate(() => expect(screen.getByText(/28 ep\./)).toBeTruthy());
+  });
+
+  it("a nota da comunidade sai na escala das estrelas", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao({ nota: 8.94 })]);
+    abrir();
+
+    await ate(() => expect(screen.getByText(/★ 8\.9/)).toBeTruthy());
+  });
+
+  it("obra sem sinopse nem gênero não deixa buraco na linha", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao({ sinopse: "", generos: [] })]);
+    abrir();
+
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    expect(document.querySelector(".sug-sinopse")).toBeNull();
+    expect(document.querySelector(".sug-generos")).toBeNull();
+  });
+});
+
+// Tag é campo da PESSOA. Despejar oito rótulos do catálogo dentro dele
+// misturaria os dois eixos que o filtro combinado existe para separar —
+// por isso o gênero é oferecido, um toque de cada vez, nunca preenchido.
+describe("gêneros oferecidos como tag", () => {
+  const escolher = async () => {
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    abrir();
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+  };
+
+  it("escolher a obra NÃO preenche as tags sozinho", async () => {
+    await escolher();
+    expect(screen.getByLabelText(/Tags/i).value).toBe("");
+    // mas oferece, e oferece traduzido
+    expect(screen.getByRole("button", { name: "+ Ação" })).toBeTruthy();
+  });
+
+  it("um toque põe o gênero nas tags", async () => {
+    await escolher();
+    fireEvent.click(screen.getByRole("button", { name: "+ Ação" }));
+    expect(screen.getByLabelText(/Tags/i).value).toBe("Ação");
+
+    fireEvent.click(screen.getByRole("button", { name: "+ Terror" }));
+    expect(screen.getByLabelText(/Tags/i).value).toBe("Ação, Terror");
+  });
+
+  it("o que já virou tag sai da lista de oferecidos", async () => {
+    await escolher();
+    fireEvent.click(screen.getByRole("button", { name: "+ Ação" }));
+    expect(screen.queryByRole("button", { name: "+ Ação" })).toBeNull();
+    expect(screen.getByRole("button", { name: "+ Terror" })).toBeTruthy();
+  });
+
+  it("gênero que a pessoa já tinha digitado não é oferecido", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    abrir();
+    fireEvent.click(screen.getByText(/Mais detalhes/i));
+    fireEvent.change(screen.getByLabelText(/Tags/i), { target: { value: "ação" } });
+
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    expect(screen.queryByRole("button", { name: "+ Ação" })).toBeNull();
+    expect(screen.getByRole("button", { name: "+ Terror" })).toBeTruthy();
+  });
+
+  it("obra sem gênero não mostra a linha de oferta", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao({ generos: [] })]);
+    abrir();
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    expect(document.querySelector(".tags-sugeridas")).toBeNull();
+  });
+});
+
+// Limite de requisição chegava na tela igual a "não achei nada" — e a
+// pessoa digitava de novo, que é exatamente o que empurra o limite.
+describe("a pausa do catálogo é explicada", () => {
+  it("diz quantos segundos faltam quando a lista veio vazia por limite", async () => {
+    esperaDoAniList.mockReturnValue(42);
+    abrir();
+
+    await ate(() => expect(screen.getByText(/O catálogo pediu uma pausa/)).toBeTruthy());
+    expect(screen.getByText(/42s/)).toBeTruthy();
+    // continua dando para cadastrar à mão: o aviso não bloqueia nada
+    expect(screen.getByText(/preencha à mão/)).toBeTruthy();
+  });
+
+  it("lista vazia sem limite não inventa aviso nenhum", async () => {
+    abrir();
+    await ate(() => expect(buscarSugestoes).toHaveBeenCalled());
+    expect(screen.queryByText(/O catálogo pediu uma pausa/)).toBeNull();
+  });
+
+  it("com sugestões na tela, o aviso não aparece", async () => {
+    esperaDoAniList.mockReturnValue(42);
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    abrir();
+
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    expect(screen.queryByText(/O catálogo pediu uma pausa/)).toBeNull();
+  });
+});
+
+// A obra é vinculada ao catálogo canônico ao escolher uma sugestão. O
+// vínculo é enfeite: nada na tela depende dele, e nada pode quebrar por
+// causa dele.
+describe("vínculo com o catálogo", () => {
+  const escolher = async (s = sugestao()) => {
+    buscarSugestoes.mockResolvedValue([s]);
+    abrir();
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+  };
+
+  const salvar = async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Adicionar/i }));
+    await ate(() => expect(salvarObra).toHaveBeenCalled());
+    return salvarObra.mock.calls[0][0];
+  };
+
+  it("manda o midia_id quando o catálogo respondeu", async () => {
+    vincular.mockResolvedValue("uuid-do-catalogo");
+    await escolher();
+    await ate(() => expect(vincular).toHaveBeenCalled());
+    expect((await salvar()).midia_id).toBe("uuid-do-catalogo");
+  });
+
+  // Esta é a que importa de verdade: se o supabase/midias.sql ainda não
+  // foi rodado, a coluna `obras.midia_id` NÃO existe, e mandar o campo
+  // (mesmo nulo) faria o PostgREST recusar o salvamento inteiro.
+  it("sem vínculo, o campo nem aparece no que é salvo", async () => {
+    vincular.mockResolvedValue(null);
+    await escolher();
+    const salvo = await salvar();
+    expect("midia_id" in salvo).toBe(false);
+  });
+
+  it("obra digitada à mão, sem escolher sugestão, também não manda o campo", async () => {
+    abrir();
+    expect("midia_id" in (await salvar())).toBe(false);
+    expect(vincular).not.toHaveBeenCalled();
+  });
+
+  it("catálogo demorando não impede de salvar", async () => {
+    vincular.mockReturnValue(new Promise(() => {}));   // nunca responde
+    await escolher();
+    const salvo = await salvar();
+    expect(salvo.name).toBe("Chainsaw Man");
+    expect("midia_id" in salvo).toBe(false);
+  });
+
+  it("o tipo escolhido vai junto para o catálogo", async () => {
+    vincular.mockResolvedValue("uuid-1");
+    buscarSugestoes.mockResolvedValue([sugestao({ titulo: "Frieren" })]);
+    abrir("anime", "Frieren");
+    await ate(() => expect(screen.getByText("Frieren")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    await ate(() => expect(vincular).toHaveBeenCalled());
+    expect(vincular.mock.calls[0][1]).toBe("anime");
+  });
+});
+
+// Trocar de ideia no meio do caminho. Sem cuidado, a obra sai gravada
+// com o vínculo da sugestão ERRADA — que é pior do que sair sem vínculo
+// nenhum, porque ninguém percebe.
+describe("trocar de sugestão não deixa o vínculo antigo", () => {
+  const listar = async (...s) => {
+    buscarSugestoes.mockResolvedValue(s);
+    abrir();
+    await ate(() => expect(document.querySelectorAll(".sug-item").length).toBe(s.length));
+  };
+
+  const salvar = async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Adicionar/i }));
+    await ate(() => expect(salvarObra).toHaveBeenCalled());
+    return salvarObra.mock.calls[0][0];
+  };
+
+  it("segunda escolha sem vínculo NÃO herda o da primeira", async () => {
+    const a = sugestao({ id: "a", titulo: "Chainsaw Man", ids: { anilist: "1" } });
+    const b = sugestao({ id: "b", titulo: "Berserk", ids: {} });
+    await listar(a, b);
+
+    vincular.mockResolvedValueOnce("uuid-do-chainsaw");
+    fireEvent.click(document.querySelectorAll(".sug-item")[0]);
+    await ate(() => expect(vincular).toHaveBeenCalledTimes(1));
+
+    buscarSugestoes.mockResolvedValue([b]);
+    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), { target: { value: "Berserk" } });
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+
+    vincular.mockResolvedValueOnce(null);
+    fireEvent.click(document.querySelector(".sug-item"));
+    await ate(() => expect(vincular).toHaveBeenCalledTimes(2));
+
+    const salvo = await salvar();
+    expect(salvo.name).toBe("Berserk");
+    expect("midia_id" in salvo).toBe(false);
+  });
+
+  // A resposta da primeira escolha chegando DEPOIS da segunda. Sem o
+  // controle de vez, ela sobrescreveria o vínculo certo.
+  it("resposta atrasada da escolha antiga é ignorada", async () => {
+    const a = sugestao({ id: "a", titulo: "Chainsaw Man", ids: { anilist: "1" } });
+    const b = sugestao({ id: "b", titulo: "Berserk", ids: { anilist: "2" } });
+    await listar(a, b);
+
+    let responderPrimeira;
+    vincular.mockReturnValueOnce(new Promise((r) => { responderPrimeira = r; }));
+    fireEvent.click(document.querySelectorAll(".sug-item")[0]);
+    await ate(() => expect(vincular).toHaveBeenCalledTimes(1));
+
+    buscarSugestoes.mockResolvedValue([b]);
+    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), { target: { value: "Berserk" } });
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+
+    vincular.mockResolvedValueOnce("uuid-do-berserk");
+    fireEvent.click(document.querySelector(".sug-item"));
+    await ate(() => expect(vincular).toHaveBeenCalledTimes(2));
+
+    // só agora a primeira responde, atrasada
+    responderPrimeira("uuid-do-chainsaw");
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect((await salvar()).midia_id).toBe("uuid-do-berserk");
+  });
+});

@@ -37,7 +37,7 @@ npm test             # roda uma vez e sai
 npm run test:watch   # fica observando os arquivos
 ```
 
-São 400 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
+São 699 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
 (`services/`), o estado global (`store/`) e as telas críticas. O GitHub Actions
 roda `npm test` e `npm run build` a cada push — o resultado aparece no commit e
 no PR.
@@ -81,6 +81,7 @@ painel não basta.
 O `supabase/` guarda o SQL de configuração que dá para rodar no editor do
 painel:
 
+- **`conferir.sql`** — não muda nada: diz o que já está aplicado e o que falta
 - **`rodar-tudo.sql`** — as correções e melhorias pendentes num arquivo só,
   com um relatório no fim dizendo o que ficou de pé. **É este que você roda.**
 - `esquema-atual.sql` — retrato das 11 tabelas, funções, chaves e índices
@@ -89,6 +90,7 @@ painel:
   a bloco (já está dentro do `rodar-tudo.sql`)
 - `melhorias-banco.sql` — os mesmos índices, com `CONCURRENTLY`, para quando as
   tabelas forem grandes demais para travar
+- `midias.sql` — o catálogo canônico (`midias` + `obras.midia_id`), para revisar e rodar
 - `volumes.sql` — coluna do mapa de volumes (`obras.volumes`), para revisar e rodar
 - `erros.sql` — tabela onde os erros de produção caem, para revisar e rodar
 - `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`

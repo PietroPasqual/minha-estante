@@ -2,8 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, act, cleanup } from "@testing-library/react";
 
 const buscarSugestoes = vi.fn(async () => []);
+const esperaDoAniList = vi.fn(() => 0);
 vi.mock("../services/capitulosService", () => ({
   buscarSugestoes: (...a) => buscarSugestoes(...a),
+  esperaDoAniList: (...a) => esperaDoAniList(...a),
   buscarCapitulos: vi.fn(),
 }));
 
@@ -99,5 +101,34 @@ describe("sugestões enquanto se digita", () => {
     await passar(700);
     await act(async () => { visto.atual.limpar(); });
     expect(visto.atual.sugestoes).toEqual([]);
+  });
+
+  // Lista vazia por limite de requisição e lista vazia por "não existe"
+  // são a mesma coisa na tela se o hook não contar a diferença — e é a
+  // primeira que faz a pessoa tentar de novo na pior hora possível.
+  describe("pausa pedida pelo catálogo", () => {
+    beforeEach(() => esperaDoAniList.mockReturnValue(0));
+
+    it("sem limite, não há espera para mostrar", async () => {
+      const { visto } = montar("berserk");
+      await passar(700);
+      expect(visto.atual.espera).toBe(0);
+    });
+
+    it("com limite, o hook diz quantos segundos faltam", async () => {
+      esperaDoAniList.mockReturnValue(42);
+      const { visto } = montar("berserk");
+      await passar(700);
+      expect(visto.atual.espera).toBe(42);
+      expect(visto.atual.sugestoes).toEqual([]);
+    });
+
+    it("a espera é lida mesmo quando a busca falha", async () => {
+      buscarSugestoes.mockRejectedValueOnce(new Error("rede caiu"));
+      esperaDoAniList.mockReturnValue(15);
+      const { visto } = montar("berserk");
+      await passar(700);
+      expect(visto.atual.espera).toBe(15);
+    });
   });
 });
