@@ -68,6 +68,26 @@ export const statusLabel = (it, k) => {
   return STATUS[k] ? STATUS[k].label : k;
 };
 
+// ---------- O que o amigo está fazendo com a obra ----------
+// A frase da atividade e do chat era um `status === "finalizado" ?
+// "finalizou" : "está lendo"` — escrito duas vezes, em componentes
+// diferentes. Com três status isso já mentia: obra na FILA aparecia
+// como "está lendo". Com "em pausa" mentiria de novo.
+//
+// O verbo não muda por tipo de mídia (não vira "está vendo" em anime)
+// porque `socialService.atividadeDeAmigos` não traz a coluna `tipo` —
+// e pedir uma coluna a mais para trocar uma palavra não paga.
+export const ATIVIDADE = {
+  lendo:      { verbo: "está lendo",   emoji: "📖" },
+  comecar:    { verbo: "quer começar", emoji: "🔖" },
+  em_pausa:   { verbo: "pausou",       emoji: "⏸" },
+  finalizado: { verbo: "finalizou",    emoji: "🏁" },
+};
+
+// Status estranho (backup antigo, linha importada) cai em "está lendo",
+// que é o que a tela mostrava antes para qualquer coisa.
+export const atividadeDe = (status) => ATIVIDADE[status] || ATIVIDADE.lendo;
+
 // Tempo relativo curto ("agora", "há 2h", "há 3 d").
 export const tempoRel = (iso) => {
   if (!iso) return "";

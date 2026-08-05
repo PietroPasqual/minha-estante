@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fmtChap, tipoDe, statusLabel, tempoRel, limparNick, TIPOS, STATUS, ABAS, VAZIO } from "./helpers";
+import { fmtChap, tipoDe, statusLabel, tempoRel, limparNick, TIPOS, STATUS, ABAS, VAZIO, ATIVIDADE, atividadeDe } from "./helpers";
 
 // ---------- Testes dos helpers ----------
 // Funções puras (mesma entrada = mesma saída) são as mais fáceis de testar.
@@ -98,5 +98,34 @@ describe("em_pausa", () => {
     expect(statusLabel({ tipo: "manga" }, "em_pausa")).toBe("Em pausa");
     expect(statusLabel({ tipo: "anime" }, "em_pausa")).toBe("Em pausa");
     expect(statusLabel({ tipo: "filme" }, "em_pausa")).toBe("Em pausa");
+  });
+});
+
+// A frase da atividade e do chat era um ternário escrito duas vezes, em
+// componentes diferentes: `finalizado ? "finalizou" : "está lendo"`.
+// Com três status já mentia — obra na FILA aparecia como "está lendo".
+describe("atividadeDe: o que o amigo está fazendo com a obra", () => {
+  it("cada status tem seu verbo", () => {
+    expect(atividadeDe("lendo").verbo).toBe("está lendo");
+    expect(atividadeDe("comecar").verbo).toBe("quer começar");
+    expect(atividadeDe("em_pausa").verbo).toBe("pausou");
+    expect(atividadeDe("finalizado").verbo).toBe("finalizou");
+  });
+
+  it("cada status tem seu emoji, e eles não se repetem", () => {
+    const emojis = Object.keys(STATUS).map((k) => atividadeDe(k).emoji);
+    expect(new Set(emojis).size).toBe(emojis.length);
+  });
+
+  it("todo status conhecido tem entrada — nenhum cai no padrão sem querer", () => {
+    for (const k of Object.keys(STATUS)) {
+      expect(ATIVIDADE[k], `faltou ${k}`).toBeTruthy();
+    }
+  });
+
+  it("status estranho cai em 'está lendo', como a tela fazia antes", () => {
+    expect(atividadeDe("sei_la").verbo).toBe("está lendo");
+    expect(atividadeDe(null).verbo).toBe("está lendo");
+    expect(atividadeDe(undefined).emoji).toBe("📖");
   });
 });

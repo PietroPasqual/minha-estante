@@ -1,5 +1,5 @@
 import { useStore } from "../../store/useStore";
-import { fmtChap, tempoRel } from "../../lib/helpers";
+import { fmtChap, tempoRel, atividadeDe } from "../../lib/helpers";
 
 // ---------- Últimas atualizações dos amigos ----------
 export default function AtividadeCard() {
@@ -24,7 +24,7 @@ export default function AtividadeCard() {
         {aceitos.map((uid, i) => {
           const u = atividade[uid];
           const nome = (nomes[uid] && nomes[uid].nome) || "Leitor";
-          const verbo = u.status === "finalizado" ? "finalizou" : "está lendo";
+          const verbo = atividadeDe(u.status).verbo;
           return (
             <div className={`perfil-list-item ${i % 2 ? "verde" : ""}`} key={uid}>
               <span className="perfil-list-title">{nome} {verbo} {u.name}</span>
