@@ -93,12 +93,43 @@ export async function sairDoGrupo(grupoId, meuId, souDono) {
 // F12 de distância. O que a interface não mostra também não deve descer.
 const COLUNAS_VISIVEIS = "id,user_id,name,chapter,last_chapter,status,tipo,cover_url,favorite,rating,tags,updated_at";
 
+// `midia_id` é o vínculo com o catálogo canônico, e é o que vai deixar
+// a trilha comparar obras por IDENTIDADE em vez de adivinhar pelo nome.
+//
+// Só que a coluna existe depois de o `supabase/midias.sql` ser rodado no
+// painel — e pedir coluna que não existe faz o PostgREST recusar a
+// consulta INTEIRA (código 42703). A estante do amigo e a trilha
+// ficariam vazias até alguém rodar o SQL.
+//
+// Então: pede; se o banco disser que não conhece a coluna, anota e passa
+// a pedir sem ela. Uma tentativa perdida por sessão, e nada quebra —
+// nem antes de rodar o SQL, nem depois.
+let temCatalogo = true;
+
+const colunaAusente = (erro) =>
+  !!erro && (erro.code === "42703" || /midia_id/.test(erro.message || ""));
+
+const comCatalogo = (colunas) => (temCatalogo ? `${colunas},midia_id` : colunas);
+
+// Roda a consulta e, se ela só falhou por causa da coluna nova, tenta
+// de novo sem ela.
+async function tolerandoSemCatalogo(consultar) {
+  let r = await consultar(comCatalogo);
+  if (r.error && temCatalogo && colunaAusente(r.error)) {
+    temCatalogo = false;
+    r = await consultar(comCatalogo);
+  }
+  return r;
+}
+
 export async function obrasDoAmigo(uid) {
-  const { data, error } = await sb
-    .from("obras")
-    .select(COLUNAS_VISIVEIS)
-    .eq("user_id", uid)
-    .order("updated_at", { ascending: false });
+  const { data, error } = await tolerandoSemCatalogo((com) =>
+    sb
+      .from("obras")
+      .select(com(COLUNAS_VISIVEIS))
+      .eq("user_id", uid)
+      .order("updated_at", { ascending: false })
+  );
   if (error) throw error;
   return data || [];
 }
@@ -108,10 +139,12 @@ export async function obrasDeVarios(ids) {
   if (!ids.length) return [];
   // `status` entrou aqui para esta busca servir também à "última obra
   // que o amigo mexeu", que antes era uma segunda consulta à mesma tabela
-  const { data } = await sb
-    .from("obras")
-    .select("user_id,name,chapter,last_chapter,status,updated_at")
-    .in("user_id", ids);
+  const { data } = await tolerandoSemCatalogo((com) =>
+    sb
+      .from("obras")
+      .select(com("user_id,name,chapter,last_chapter,status,updated_at"))
+      .in("user_id", ids)
+  );
   return data || [];
 }
 
