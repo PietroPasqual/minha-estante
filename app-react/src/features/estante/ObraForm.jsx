@@ -101,16 +101,28 @@ export default function ObraForm() {
   // edita já tem (ou não tem) o vínculo gravado, e a lista de sugestões
   // nem aparece.
   const [midiaId, setMidiaId] = useState(edit?.midia_id || null);
+  // Qual escolha está valendo. Sem isto, trocar de sugestão no meio do
+  // caminho deixa o vínculo da ANTERIOR: a resposta da primeira chega
+  // depois da segunda e grava o id da obra errada.
+  const escolhaAtual = useRef(0);
 
   // Preenche o formulário com a sugestão escolhida.
   const usarSugestao = (sug) => {
     setNome(sug.titulo);
 
+    // Escolher de novo apaga o vínculo anterior na hora. Se a segunda
+    // busca falhar, a obra salva SEM vínculo — e não com o da primeira,
+    // que seria uma obra diferente.
+    const minhaVez = ++escolhaAtual.current;
+    setMidiaId(null);
+
     // Sai na frente e não é esperado: a pessoa continua preenchendo o
     // resto enquanto isso. Se ela salvar antes da resposta, a obra vai
     // sem vínculo — que é o mesmo estado de toda obra de hoje, e não
     // atrapalha nada.
-    vincular(sug, tipo).then((id) => id && setMidiaId(id));
+    vincular(sug, tipo).then((id) => {
+      if (id && escolhaAtual.current === minhaVez) setMidiaId(id);
+    });
 
     if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
     if (sug.capa) setCapa(sug.capa);

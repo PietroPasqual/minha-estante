@@ -81,6 +81,7 @@ painel não basta.
 O `supabase/` guarda o SQL de configuração que dá para rodar no editor do
 painel:
 
+- **`conferir.sql`** — não muda nada: diz o que já está aplicado e o que falta
 - **`rodar-tudo.sql`** — as correções e melhorias pendentes num arquivo só,
   com um relatório no fim dizendo o que ficou de pé. **É este que você roda.**
 - `esquema-atual.sql` — retrato das 11 tabelas, funções, chaves e índices

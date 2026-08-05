@@ -245,3 +245,69 @@ describe("vínculo com o catálogo", () => {
     expect(vincular.mock.calls[0][1]).toBe("anime");
   });
 });
+
+// Trocar de ideia no meio do caminho. Sem cuidado, a obra sai gravada
+// com o vínculo da sugestão ERRADA — que é pior do que sair sem vínculo
+// nenhum, porque ninguém percebe.
+describe("trocar de sugestão não deixa o vínculo antigo", () => {
+  const listar = async (...s) => {
+    buscarSugestoes.mockResolvedValue(s);
+    abrir();
+    await ate(() => expect(document.querySelectorAll(".sug-item").length).toBe(s.length));
+  };
+
+  const salvar = async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Adicionar/i }));
+    await ate(() => expect(salvarObra).toHaveBeenCalled());
+    return salvarObra.mock.calls[0][0];
+  };
+
+  it("segunda escolha sem vínculo NÃO herda o da primeira", async () => {
+    const a = sugestao({ id: "a", titulo: "Chainsaw Man", ids: { anilist: "1" } });
+    const b = sugestao({ id: "b", titulo: "Berserk", ids: {} });
+    await listar(a, b);
+
+    vincular.mockResolvedValueOnce("uuid-do-chainsaw");
+    fireEvent.click(document.querySelectorAll(".sug-item")[0]);
+    await ate(() => expect(vincular).toHaveBeenCalledTimes(1));
+
+    buscarSugestoes.mockResolvedValue([b]);
+    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), { target: { value: "Berserk" } });
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+
+    vincular.mockResolvedValueOnce(null);
+    fireEvent.click(document.querySelector(".sug-item"));
+    await ate(() => expect(vincular).toHaveBeenCalledTimes(2));
+
+    const salvo = await salvar();
+    expect(salvo.name).toBe("Berserk");
+    expect("midia_id" in salvo).toBe(false);
+  });
+
+  // A resposta da primeira escolha chegando DEPOIS da segunda. Sem o
+  // controle de vez, ela sobrescreveria o vínculo certo.
+  it("resposta atrasada da escolha antiga é ignorada", async () => {
+    const a = sugestao({ id: "a", titulo: "Chainsaw Man", ids: { anilist: "1" } });
+    const b = sugestao({ id: "b", titulo: "Berserk", ids: { anilist: "2" } });
+    await listar(a, b);
+
+    let responderPrimeira;
+    vincular.mockReturnValueOnce(new Promise((r) => { responderPrimeira = r; }));
+    fireEvent.click(document.querySelectorAll(".sug-item")[0]);
+    await ate(() => expect(vincular).toHaveBeenCalledTimes(1));
+
+    buscarSugestoes.mockResolvedValue([b]);
+    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), { target: { value: "Berserk" } });
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+
+    vincular.mockResolvedValueOnce("uuid-do-berserk");
+    fireEvent.click(document.querySelector(".sug-item"));
+    await ate(() => expect(vincular).toHaveBeenCalledTimes(2));
+
+    // só agora a primeira responde, atrasada
+    responderPrimeira("uuid-do-chainsaw");
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect((await salvar()).midia_id).toBe("uuid-do-berserk");
+  });
+});
