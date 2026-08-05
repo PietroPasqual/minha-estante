@@ -46,13 +46,16 @@ beforeEach(() => {
 });
 
 describe("a sugestão mostra o que ajuda a escolher", () => {
-  it("sinopse curta e gêneros aparecem na linha", async () => {
+  // O app é em português; o catálogo devolve em inglês. Mostrar
+  // "Slice of Life" deixaria a estante bilíngue sem ninguém pedir.
+  it("sinopse curta e gêneros — em português — aparecem na linha", async () => {
     buscarSugestoes.mockResolvedValue([sugestao()]);
     abrir();
 
     await ate(() => expect(screen.getByText(/Denji é um jovem endividado/)).toBeTruthy());
-    expect(screen.getByText("Action")).toBeTruthy();
-    expect(screen.getByText("Horror")).toBeTruthy();
+    expect(screen.getByText("Ação")).toBeTruthy();
+    expect(screen.getByText("Terror")).toBeTruthy();
+    expect(screen.queryByText("Action")).toBeNull();
   });
 
   // Cinco gêneros empurrariam a linha para fora da tela no celular, que é
@@ -61,7 +64,7 @@ describe("a sugestão mostra o que ajuda a escolher", () => {
     buscarSugestoes.mockResolvedValue([sugestao()]);
     abrir();
 
-    await ate(() => expect(screen.getByText("Action")).toBeTruthy());
+    await ate(() => expect(screen.getByText("Ação")).toBeTruthy());
     expect(document.querySelectorAll(".sug-genero")).toHaveLength(3);
     expect(screen.queryByText("Drama")).toBeNull();
   });
@@ -88,6 +91,63 @@ describe("a sugestão mostra o que ajuda a escolher", () => {
     await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
     expect(document.querySelector(".sug-sinopse")).toBeNull();
     expect(document.querySelector(".sug-generos")).toBeNull();
+  });
+});
+
+// Tag é campo da PESSOA. Despejar oito rótulos do catálogo dentro dele
+// misturaria os dois eixos que o filtro combinado existe para separar —
+// por isso o gênero é oferecido, um toque de cada vez, nunca preenchido.
+describe("gêneros oferecidos como tag", () => {
+  const escolher = async () => {
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    abrir();
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+  };
+
+  it("escolher a obra NÃO preenche as tags sozinho", async () => {
+    await escolher();
+    expect(screen.getByLabelText(/Tags/i).value).toBe("");
+    // mas oferece, e oferece traduzido
+    expect(screen.getByRole("button", { name: "+ Ação" })).toBeTruthy();
+  });
+
+  it("um toque põe o gênero nas tags", async () => {
+    await escolher();
+    fireEvent.click(screen.getByRole("button", { name: "+ Ação" }));
+    expect(screen.getByLabelText(/Tags/i).value).toBe("Ação");
+
+    fireEvent.click(screen.getByRole("button", { name: "+ Terror" }));
+    expect(screen.getByLabelText(/Tags/i).value).toBe("Ação, Terror");
+  });
+
+  it("o que já virou tag sai da lista de oferecidos", async () => {
+    await escolher();
+    fireEvent.click(screen.getByRole("button", { name: "+ Ação" }));
+    expect(screen.queryByRole("button", { name: "+ Ação" })).toBeNull();
+    expect(screen.getByRole("button", { name: "+ Terror" })).toBeTruthy();
+  });
+
+  it("gênero que a pessoa já tinha digitado não é oferecido", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    abrir();
+    fireEvent.click(screen.getByText(/Mais detalhes/i));
+    fireEvent.change(screen.getByLabelText(/Tags/i), { target: { value: "ação" } });
+
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    expect(screen.queryByRole("button", { name: "+ Ação" })).toBeNull();
+    expect(screen.getByRole("button", { name: "+ Terror" })).toBeTruthy();
+  });
+
+  it("obra sem gênero não mostra a linha de oferta", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao({ generos: [] })]);
+    abrir();
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    expect(document.querySelector(".tags-sugeridas")).toBeNull();
   });
 });
 

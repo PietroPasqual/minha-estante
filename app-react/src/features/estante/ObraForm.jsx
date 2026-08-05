@@ -4,6 +4,7 @@ import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
 import { deTexto, paraTexto, normalizar, problemas, totalDeVolumes, ultimoCapitulo, faixaDe, rotuloDe } from "../../lib/volumes";
 import { resumo } from "../../lib/sinopse";
+import { emPortugues, aOferecer } from "../../lib/generos";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -80,12 +81,30 @@ export default function ObraForm() {
   // só em obra nova: quem está editando já escolheu o título
   const { sugestoes, buscando: buscandoSug, espera: esperaSug, limpar: limparSugestoes } = useSugestoes(nome, !edit, tipo);
 
+  // Gêneros que a obra escolhida tem. Ficam guardados até virarem tag ou
+  // o formulário fechar — não são gravados em lugar nenhum enquanto isso.
+  const [generosDoCatalogo, setGenerosDoCatalogo] = useState([]);
+  const generosOferecidos = aOferecer(
+    generosDoCatalogo,
+    tags.split(",").map((s) => s.trim())
+  );
+
+  const adicionarTag = (g) => {
+    setTags((atual) => {
+      const limpo = atual.trim().replace(/,\s*$/, "");
+      return limpo ? `${limpo}, ${g}` : g;
+    });
+  };
+
   // Preenche o formulário com a sugestão escolhida.
   const usarSugestao = (sug) => {
     setNome(sug.titulo);
     if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
     if (sug.capa) setCapa(sug.capa);
     if (sug.pub) setPub(sug.pub);
+    // abre "Mais detalhes" se houver gênero para oferecer, senão a
+    // pessoa nunca veria que existe
+    if (sug.generos && sug.generos.length) { setGenerosDoCatalogo(sug.generos); setMais(true); }
     limparSugestoes();
     setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} ${t.unidade}` : ""} preenchido.`);
   };
@@ -254,7 +273,7 @@ export default function ObraForm() {
                             empurrariam a lista para fora da tela no
                             celular, que é onde o app mais é usado */}
                         {sug.generos.slice(0, 3).map((g) => (
-                          <span className="sug-genero" key={g}>{g}</span>
+                          <span className="sug-genero" key={g}>{emPortugues(g)}</span>
                         ))}
                       </span>
                     )}
@@ -347,6 +366,20 @@ export default function ObraForm() {
             <div className="field">
               <label htmlFor="f-tags">Tags <span className="label-hint">(separadas por vírgula)</span></label>
               <input id="f-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="acao, fantasia" />
+              {/* Gêneros do catálogo, oferecidos um a um. Nunca entram
+                  sozinhos: tag é campo da pessoa, e despejar oito
+                  rótulos do catálogo dentro dele misturaria os dois
+                  eixos que o filtro combinado existe para separar. */}
+              {generosOferecidos.length > 0 && (
+                <div className="tags-sugeridas">
+                  <span className="label-hint">Do catálogo:</span>
+                  {generosOferecidos.map((g) => (
+                    <button type="button" className="tag-sug" key={g} onClick={() => adicionarTag(g)}>
+                      + {g}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="field">
               <label htmlFor="f-serie">Pasta / coleção</label>
