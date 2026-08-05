@@ -9,14 +9,15 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
   const { total, notaMedia, favoritos, arquivadas, porStatus } = dados;
   const somaBarra = total || 1;
 
-  // Dourado para "em pausa" porque é a cor que o selo ⏸ do card já usa
-  // para hiato — a ideia de "parado" fica com a mesma cor nos dois
-  // lugares, mesmo sendo uma sobre a obra e outra sobre você.
+  // Roxo para "em pausa" — a mesma cor que o status tem no resto do app
+  // (faixa do card, coluna do kanban, aba, pílula), e a mesma família do
+  // selo ⏸ de hiato. Um status com duas cores diferentes dependendo da
+  // tela é o tipo de coisa que ninguém reporta e todo mundo estranha.
   const segmentos = [
     { chave: "lendo", label: statusLabel(tipoRef, "lendo"), valor: porStatus.lendo, cor: "verde" },
     { chave: "finalizado", label: statusLabel(tipoRef, "finalizado"), valor: porStatus.finalizado, cor: "azul" },
     { chave: "comecar", label: statusLabel(tipoRef, "comecar"), valor: porStatus.comecar, cor: "cinza" },
-    { chave: "em_pausa", label: statusLabel(tipoRef, "em_pausa"), valor: porStatus.em_pausa, cor: "dourado" },
+    { chave: "em_pausa", label: statusLabel(tipoRef, "em_pausa"), valor: porStatus.em_pausa, cor: "roxo" },
     { chave: "arquivadas", label: "Arquivadas", valor: arquivadas, cor: "vermelho" },
   ];
 

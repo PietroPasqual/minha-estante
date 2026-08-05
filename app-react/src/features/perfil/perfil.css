@@ -214,7 +214,7 @@
 .perfil-bar-seg.verde { background: var(--green); }
 .perfil-bar-seg.azul { background: var(--blue); }
 .perfil-bar-seg.cinza { background: rgba(var(--ink-rgb), 0.35); }
-.perfil-bar-seg.dourado { background: var(--gold); }
+.perfil-bar-seg.roxo { background: var(--purple); }
 .perfil-bar-seg.vermelho { background: var(--red); }
 .perfil-legend { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; }
 .perfil-legend-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
@@ -222,7 +222,7 @@
 .perfil-dot.verde { background: var(--green); }
 .perfil-dot.azul { background: var(--blue); }
 .perfil-dot.cinza { background: rgba(var(--ink-rgb), 0.35); }
-.perfil-dot.dourado { background: var(--gold); }
+.perfil-dot.roxo { background: var(--purple); }
 .perfil-dot.vermelho { background: var(--red); }
 .perfil-legend-label { flex: 1; }
 .perfil-legend-val { font-weight: 700; }
