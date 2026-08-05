@@ -11,6 +11,11 @@
     --blue: #2B59C3;
     --green: #2E9E63;
     --gold: #F0A521;
+    /* "em pausa" no status. Roxo porque o selo ⏸ do card já usa roxo
+       para hiato (--badge-paused-*): a ideia de "parado" já tinha cor
+       neste app, e agora as duas combinam. Escuro o bastante para o
+       texto branco das pílulas de status ler em cima dele. */
+    --purple: #6B3FA0;
     --social: #0A6E72;
     --muted: rgba(var(--ink-rgb), 0.74);
     --ease: cubic-bezier(.16,1,.3,1);
@@ -162,6 +167,7 @@
   .kb-head.lendo { color: var(--red); }
   .kb-head.comecar { color: var(--blue); }
   .kb-head.finalizado { color: var(--green); }
+  .kb-head.em_pausa { color: var(--purple); }
   .kb-lista { display: flex; flex-direction: column; gap: 8px; }
   .kb-vazia {
     font-size: 11px; color: var(--muted); text-align: center;
@@ -354,6 +360,7 @@
       --blue: #6C93E8;
       --green: #47C381;
       --gold: #F5B94A;
+      --purple: #A77BEA;
       --social: #21B8BE;
       --cover-bg: #2E2820;
       --tip-bg: #3A2E17;
@@ -386,6 +393,7 @@
     --blue: #6C93E8;
     --green: #47C381;
     --gold: #F5B94A;
+    --purple: #A77BEA;
     --social: #21B8BE;
     --cover-bg: #2E2820;
     --tip-bg: #3A2E17;
@@ -726,6 +734,7 @@
   .tab.active[data-tab="lendo"] { background: var(--red); }
   .tab.active[data-tab="comecar"] { background: var(--blue); }
   .tab.active[data-tab="finalizado"] { background: var(--green); }
+  .tab.active[data-tab="em_pausa"] { background: var(--purple); }
   .tab.active[data-tab="favoritos"] { background: var(--gold); color: var(--ink); }
   .tab.active[data-tab="favoritos"] .count { background: rgba(var(--ink-rgb), 0.15); color: var(--ink); }
 
@@ -892,6 +901,7 @@
   .card.st-lendo::before { background: var(--red); }
   .card.st-comecar::before { background: var(--blue); }
   .card.st-finalizado::before { background: var(--green); }
+  .card.st-em_pausa::before { background: var(--purple); }
   .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .status-wrap { position: relative; display: inline-block; }
   .status-select {
@@ -911,6 +921,7 @@
   .status-select.lendo, .status-static.lendo { background: var(--red); }
   .status-select.comecar, .status-static.comecar { background: var(--blue); }
   .status-select.finalizado, .status-static.finalizado { background: var(--green); }
+  .status-select.em_pausa, .status-static.em_pausa { background: var(--purple); }
   .status-select option { color: var(--ink); background: var(--surface); font-weight: 600; }
   .status-wrap::after {
     content: "▾";
@@ -1423,6 +1434,7 @@
   .chip.on.c-lendo { background: var(--red); }
   .chip.on.c-comecar { background: var(--blue); }
   .chip.on.c-finalizado { background: var(--green); }
+  .chip.on.c-em_pausa { background: var(--purple); }
   /* situação da obra: cores semânticas (nada de vermelho pra "ativo") */
   .chip.on[data-pub="lancamento"] { background: var(--social); border-color: var(--ink); }
   .chip.on[data-pub="finalizada"] { background: var(--green); border-color: var(--ink); }
@@ -1748,6 +1760,7 @@
   .lc-status.lendo { background: var(--red); }
   .lc-status.comecar { background: var(--blue); }
   .lc-status.finalizado { background: var(--green); }
+  .lc-status.em_pausa { background: var(--purple); }
   .lc-nome {
     flex: 1;
     font-weight: 700;
@@ -1815,6 +1828,7 @@
   .tile.st-lendo::before { background: var(--red); }
   .tile.st-comecar::before { background: var(--blue); }
   .tile.st-finalizado::before { background: var(--green); }
+  .tile.st-em_pausa::before { background: var(--purple); }
   .tile.tile-pasta::before { background: var(--ink); }
   .tile-capa-wrap { position: relative; margin-top: 6px; }
   .tile-cover {

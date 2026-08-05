@@ -98,9 +98,14 @@ describe("quadro kanban", () => {
   });
   afterEach(cleanup);
 
-  it("monta as três colunas", async () => {
+  // Uma coluna por status. A ORDEM importa: ela vem de
+  // Object.keys(STATUS), e "em pausa" fica entre "começar" e
+  // "finalizado" — perto de "lendo", que é de onde se arrasta para ela.
+  it("monta uma coluna por status, na ordem de STATUS", async () => {
     const { container } = render(<Estante />);
-    await waitFor(() => expect(container.querySelectorAll(".kb-col")).toHaveLength(3));
+    await waitFor(() => expect(container.querySelectorAll(".kb-col")).toHaveLength(4));
+    expect([...container.querySelectorAll(".kb-col")].map((c) => c.dataset.coluna))
+      .toEqual(["lendo", "comecar", "em_pausa", "finalizado"]);
   });
 
   it("cada obra vai para a coluna do seu status", async () => {

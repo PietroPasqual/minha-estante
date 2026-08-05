@@ -30,6 +30,14 @@ with itens as (
              where schemaname = 'public' and tablename = 'erros' and cmd = 'INSERT')
 
   union all select
+    'status "Em pausa" aceito em obras.status',
+    'supabase/status-em-pausa.sql',
+    coalesce((select position('em_pausa' in pg_get_constraintdef(oid)) > 0
+                from pg_constraint
+               where conrelid = 'public.obras'::regclass
+                 and conname = 'obras_status_check'), false)
+
+  union all select
     'tabela midias (catálogo canônico)',
     'supabase/midias.sql',
     to_regclass('public.midias') is not null
