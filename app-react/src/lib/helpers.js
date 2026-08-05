@@ -3,9 +3,26 @@ import { prefereTemaEscuro } from "./media";
 // Espelham o app antigo, mas sem SVG em string: os ícones agora são
 // componentes React (veja components/Icons.jsx).
 
+// ---------- Os quatro status ----------
+// A ORDEM aqui não é enfeite: o quadro kanban monta as colunas com
+// Object.keys(STATUS), e a barra de seleção monta os botões de mover em
+// lote do mesmo jeito. `em_pausa` entra ANTES de "finalizado" porque é
+// onde ela cai na história de uma obra — e porque assim a coluna fica o
+// mais perto possível de "lendo", que é de onde se arrasta para ela.
+//
+// `em_pausa`, e não `pausada`: `obras.pub_status` já usa 'pausada' para
+// dizer que a OBRA está em hiato no mundo (o autor parou de publicar).
+// Este aqui fala de VOCÊ — parou de ler, pretende voltar. Dois valores
+// iguais em colunas diferentes da mesma tabela seria confusão barata de
+// evitar agora e cara de desfazer depois. Ver lib/publicacao.js.
+//
+// E "abandonada" não entra: já existe, como a tag reservada `_arquivada`
+// (lib/arquivo.js). Desistir e pausar são coisas diferentes, e só uma
+// faltava.
 export const STATUS = {
   lendo: { label: "Lendo" },
   comecar: { label: "Começar" },
+  em_pausa: { label: "Em pausa" },
   finalizado: { label: "Finalizado" },
 };
 
@@ -22,6 +39,7 @@ export const ABAS = [
   { id: "todos", label: "Todos" },
   { id: "lendo", label: "Lendo" },
   { id: "comecar", label: "Começar" },
+  { id: "em_pausa", label: "Em pausa" },
   { id: "finalizado", label: "Finalizados" },
   { id: "favoritos", label: "★ Favoritos" },
 ];
@@ -30,6 +48,7 @@ export const VAZIO = {
   todos: ["Estante vazia.", "Toque em + para adicionar mangá, série, dorama, anime, filme ou livro.", "(⊙_⊙)"],
   lendo: ["Nada em leitura por aqui.", "Adicione a obra que você está acompanhando agora.", "(＞﹏＜)"],
   comecar: ["Sua fila está vazia.", "Salve aqui os títulos que você quer começar depois.", "(・_・;)"],
+  em_pausa: ["Nada em pausa.", "Parou uma obra no meio e pretende voltar? Mova ela para cá — ela sai da aba Lendo sem sair da estante.", "(￣～￣;)"],
   finalizado: ["Nenhuma obra finalizada ainda.", "Quando terminar uma leitura, mova ela para cá.", "(￣^￣)ゞ"],
   favoritos: ["Nenhum favorito marcado.", "Toque na ★ de qualquer obra para destacá-la aqui.", "(☆ω☆)"],
   busca: ["Nada encontrado", "Nenhuma obra com esse filtro nesta aba.", "(¬_¬ )"],
