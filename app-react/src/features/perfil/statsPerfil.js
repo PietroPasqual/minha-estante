@@ -1,4 +1,5 @@
 import { estaArquivada } from "../../lib/arquivo";
+import { STATUS } from "../../lib/helpers";
 
 // ---------- Estatísticas do perfil ----------
 // Agrupa as obras da estante por "tipos" (ex.: anime-like vs mangá-like)
@@ -10,7 +11,11 @@ export function agruparStats(obras, tipos) {
   const ativas = grupo.filter((o) => !estaArquivada(o));
   const arquivadas = grupo.length - ativas.length;
 
-  const porStatus = { lendo: 0, comecar: 0, finalizado: 0 };
+  // Sai de STATUS, e não de uma lista escrita à mão aqui. Com o objeto
+  // literal, um status novo não aparecia neste cartão — e não aparecia
+  // em SILÊNCIO: o `!== undefined` abaixo simplesmente não contava a
+  // obra, e o total do cartão passava a não bater com a estante.
+  const porStatus = Object.fromEntries(Object.keys(STATUS).map((k) => [k, 0]));
   let favoritos = 0;
   let somaNota = 0;
   let qtdNota = 0;
