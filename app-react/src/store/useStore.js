@@ -591,8 +591,31 @@ export const useStore = create((set, get) => ({
         get().enfileirar({ t: "update", id, fields: campos });
         get().mostrarToast("Sem conexão — alteração guardada no aparelho.");
       } else {
+        // Recusa do banco (regra violada, permissão, campo fora de
+        // faixa): a tela já mostrava o valor novo, porque a alteração é
+        // aplicada antes de sair. Sem desfazer, o app AVISA que falhou e
+        // continua exibindo o que o servidor não tem — e o valor some
+        // sozinho no próximo carregamento, parecendo perda de dado.
         get().mostrarToast(`Não foi possível salvar o ${oque}.`);
+        get().reverterObra(id);
       }
+    }
+  },
+
+  // Recoloca na tela o que o banco realmente tem para uma obra.
+  reverterObra: async (id) => {
+    try {
+      const real = await estanteService.lerObra(id);
+      get().definirObras(
+        real
+          ? get().obras.map((o) => (o.id === id ? real : o))
+          // sumiu do banco (apagada em outro aparelho): sai da lista
+          : get().obras.filter((o) => o.id !== id)
+      );
+    } catch (e) {
+      // sem resposta agora: a tela fica como está e o próximo
+      // carregamento acerta. Insistir aqui só empilharia erro em cima
+      // de erro.
     }
   },
 
