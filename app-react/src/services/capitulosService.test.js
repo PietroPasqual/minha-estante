@@ -227,6 +227,74 @@ describe("sugestões enquanto digita", () => {
   });
 });
 
+// A resposta de busca do MangaDex sempre trouxe sinopse, gêneros,
+// títulos alternativos e os ids do AniList/MAL/MangaUpdates — o app lia
+// quatro campos e jogava o resto fora. Ler o que já chegou não custa
+// requisição nenhuma.
+describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
+  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+
+  const completo = {
+    id: "a1c7c817-4e59-43b7-9365-09675a149a6f",
+    attributes: {
+      title: { en: "Chainsaw Man" },
+      altTitles: [{ ja: "チェンソーマン" }],
+      description: { "pt-br": "Denji quer uma vida simples.", en: "Denji wants a simple life." },
+      links: { al: "105778", mal: "116778" },
+      tags: [
+        { attributes: { name: { en: "Action" }, group: "genre" } },
+        { attributes: { name: { en: "Demons" }, group: "theme" } },
+      ],
+      lastChapter: "97", status: "completed", year: 2018, contentRating: "safe",
+    },
+    relationships: [],
+  };
+
+  it("traz sinopse, gêneros, alternativos e ids sem uma requisição a mais", async () => {
+    filaManga.push({ data: [completo] });
+    const r = await buscarSugestoes("Chainsaw Man", "manga");
+
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(r[0]).toMatchObject({
+      titulo: "Chainsaw Man",
+      total: 97,
+      pub: "finalizada",
+      ano: 2018,
+      sinopse: "Denji quer uma vida simples.",
+      generos: ["Action"],
+      altTitles: ["チェンソーマン"],
+      adulto: false,
+      ids: { mangadex: "a1c7c817-4e59-43b7-9365-09675a149a6f", anilist: "105778", mal: "116778" },
+    });
+  });
+
+  it("obra sem metadado nenhum continua virando sugestão", async () => {
+    filaManga.push({ data: [{ id: "x", attributes: { title: { en: "Obra Crua" }, lastChapter: "10", status: "ongoing" }, relationships: [] }] });
+    const r = await buscarSugestoes("Obra Crua", "manga");
+
+    expect(r[0]).toMatchObject({ titulo: "Obra Crua", total: 10, sinopse: "", generos: [], ano: null });
+    expect(r[0].ids).toEqual({ mangadex: "x" });
+  });
+
+  // O modo de falha que o catch genérico desta função esconde: um campo
+  // estranho estourando no meio do .map() derrubaria a lista INTEIRA
+  // para [], e a pessoa veria "sem sugestões" sem nunca saber por quê.
+  it("item quebrado no meio da lista não leva os outros junto", async () => {
+    filaManga.push({ data: [completo, { id: "y" }, { id: "z", attributes: { title: { en: "Terceira" } }, relationships: [] }] });
+    const r = await buscarSugestoes("Chainsaw Man", "manga");
+
+    expect(r).toHaveLength(3);
+    expect(r[0].titulo).toBe("Chainsaw Man");
+    expect(r[2].titulo).toBe("Terceira");
+  });
+
+  it("classificação adulta chega marcada, para o filtro de conteúdo", async () => {
+    filaManga.push({ data: [{ ...completo, attributes: { ...completo.attributes, contentRating: "pornographic" } }] });
+    const r = await buscarSugestoes("Chainsaw Man", "manga");
+    expect(r[0].adulto).toBe(true);
+  });
+});
+
 // A MangaUpdates entra como terceira fonte para mangá. Ela é catálogo,
 // não hospedagem, e por isso acerta onde as outras duas erram por motivo
 // estrutural: o MangaDex só conhece o que subiram lá (uma obra no

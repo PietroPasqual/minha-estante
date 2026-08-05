@@ -2,6 +2,7 @@ import { sb } from "../lib/supabase";
 import { normalizar } from "../lib/helpers";
 import { lerSerie } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
+import { doMangaDex } from "../lib/catalogo";
 
 // ---------- Camada de serviço: busca de capítulos ----------
 // Descobre quantos capítulos a obra já tem, a situação da publicação
@@ -349,11 +350,16 @@ async function sugestoesViaMangaDex(termo, limite) {
     const bj = await mangadexFetch(path);
     const lista = (bj && bj.data) || [];
 
+    // O metadado (sinopse, gêneros, títulos alternativos, ids externos)
+    // já vem nesta MESMA resposta — o app é que só lia quatro campos e
+    // descartava o resto. Não há requisição nova aqui.
     return lista.map((m) => {
-      const titulo = m.attributes.title.en || Object.values(m.attributes.title)[0] || termo;
-      const total = parseFloat(m.attributes.lastChapter) || 0;
+      const meta = doMangaDex(m);
+      const a = m.attributes || {};
+      const titulo = meta.titulo || termo;
+      const total = parseFloat(a.lastChapter) || 0;
       const estado = ({ completed: "finalizada", ongoing: "lancamento",
-                        hiatus: "pausada", cancelled: "pausada" })[m.attributes.status] || "lancamento";
+                        hiatus: "pausada", cancelled: "pausada" })[a.status] || "lancamento";
 
       let capa = null;
       const cov = (m.relationships || []).find((r) => r.type === "cover_art");
@@ -361,8 +367,15 @@ async function sugestoesViaMangaDex(termo, limite) {
         capa = `https://uploads.mangadex.org/covers/${m.id}/${cov.attributes.fileName}.256.jpg`;
       }
 
-      const ano = m.attributes.year || null;
-      return { id: m.id, titulo, total, pub: estado, capa, ano };
+      return {
+        id: m.id, titulo, total, pub: estado, capa,
+        ano: meta.ano,
+        sinopse: meta.sinopse,
+        generos: meta.generos,
+        altTitles: meta.altTitles,
+        adulto: meta.adulto,
+        ids: meta.ids,
+      };
     });
   } catch (e) {
     return [];   // sem sugestão é melhor que erro na cara do usuário
