@@ -90,6 +90,7 @@ painel:
   a bloco (já está dentro do `rodar-tudo.sql`)
 - `melhorias-banco.sql` — os mesmos índices, com `CONCURRENTLY`, para quando as
   tabelas forem grandes demais para travar
+- `status-em-pausa.sql` — o status "Em pausa" no CHECK de `obras`; **rode antes do deploy**
 - `midias.sql` — o catálogo canônico (`midias` + `obras.midia_id`), para revisar e rodar
 - `volumes.sql` — coluna do mapa de volumes (`obras.volumes`), para revisar e rodar
 - `erros.sql` — tabela onde os erros de produção caem, para revisar e rodar
