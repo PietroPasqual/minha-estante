@@ -77,6 +77,24 @@ alter table public.midias
   add constraint midias_sinopse_check
   check (sinopse is null or char_length(sinopse) <= 5000);
 
+alter table public.midias drop constraint if exists midias_capa_check;
+alter table public.midias
+  add constraint midias_capa_check
+  check (capa_url is null or char_length(capa_url) <= 2000);
+
+-- Listas também precisam de teto. O app corta em 12 e 10, mas o app é
+-- justamente a parte em que não dá para confiar: um cliente adulterado
+-- mandaria dez mil gêneros, e a linha é lida por todo mundo.
+alter table public.midias drop constraint if exists midias_generos_check;
+alter table public.midias
+  add constraint midias_generos_check
+  check (coalesce(array_length(generos, 1), 0) <= 12);
+
+alter table public.midias drop constraint if exists midias_titulo_alt_check;
+alter table public.midias
+  add constraint midias_titulo_alt_check
+  check (coalesce(array_length(titulo_alt, 1), 0) <= 10);
+
 alter table public.midias drop constraint if exists midias_ano_check;
 alter table public.midias
   add constraint midias_ano_check
@@ -306,10 +324,14 @@ begin
     case when p_tipo in ('manga','serie','dorama','anime','filme','livro')
          then p_tipo else 'manga' end,
     v_titulo,
-    coalesce(p_titulo_alt, '{}'),
+    -- corta em vez de recusar: uma lista comprida demais é motivo para
+    -- ignorar o excesso, não para a pessoa não conseguir catalogar
+    (select coalesce(array_agg(x), '{}')
+       from unnest(coalesce(p_titulo_alt, '{}')) with ordinality t(x, n) where n <= 10),
     left(nullif(trim(both from coalesce(p_sinopse, '')), ''), 5000),
-    nullif(trim(both from coalesce(p_capa_url, '')), ''),
-    coalesce(p_generos, '{}'),
+    left(nullif(trim(both from coalesce(p_capa_url, '')), ''), 2000),
+    (select coalesce(array_agg(x), '{}')
+       from unnest(coalesce(p_generos, '{}')) with ordinality t(x, n) where n <= 12),
     case when p_ano between 1000 and 2200 then p_ano else null end,
     case when p_temporada in ('WINTER','SPRING','SUMMER','FALL') then p_temporada else null end,
     coalesce(p_adulto, false),

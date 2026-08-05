@@ -153,6 +153,71 @@ export function doAniList(m) {
   };
 }
 
+// ---------- O registro do jeito que a função do banco espera ----------
+// `vincular_midia(p_ids, p_tipo, p_titulo, …)` recebe parâmetros
+// nomeados, e o supabase-js manda o objeto como veio. Montar isso aqui
+// (e não no serviço) deixa a regra testável sem banco e sem rede.
+//
+// Devolve null quando NÃO dá para catalogar. Isso não é detalhe: sem id
+// externo a função do banco recusa, e uma chamada que já se sabe que vai
+// falhar é uma requisição desperdiçada e um erro no console por nada.
+
+// Tetos iguais aos CHECK da tabela, para a recusa acontecer aqui — de
+// graça — em vez de virar ida ao servidor.
+const LIMITES = { titulo: 300, sinopse: 5000, generos: 12, alt: 10, fonte: 40 };
+
+const TEMPORADAS = ["WINTER", "SPRING", "SUMMER", "FALL"];
+
+const texto = (v, max) => {
+  const s = typeof v === "string" ? v.trim() : "";
+  return s ? s.slice(0, max) : null;
+};
+
+const lista = (v, max) =>
+  (Array.isArray(v) ? v : [])
+    .map((s) => (typeof s === "string" ? s.trim() : ""))
+    .filter(Boolean)
+    .slice(0, max);
+
+export function paraMidia(sug, tipo = "manga") {
+  if (!sug) return null;
+
+  const ids = sug.ids && typeof sug.ids === "object" ? sug.ids : {};
+  const limpos = {};
+  for (const chave of ["anilist", "mangadex", "mal", "mangaupdates"]) {
+    const v = idExterno(ids[chave]);
+    if (v) limpos[chave] = v;
+  }
+  if (!Object.keys(limpos).length) return null;
+
+  const titulo = texto(sug.titulo, LIMITES.titulo);
+  if (!titulo) return null;
+
+  const ano = Number(sug.ano);
+
+  return {
+    p_ids: limpos,
+    p_tipo: tipo,
+    p_titulo: titulo,
+    p_titulo_alt: lista(sug.altTitles, LIMITES.alt),
+    p_sinopse: texto(sug.sinopse, LIMITES.sinopse),
+    p_capa_url: texto(sug.capa || sug.capa_url, 2000),
+    p_generos: lista(sug.generos, LIMITES.generos),
+    p_ano: Number.isInteger(ano) && ano >= 1000 && ano <= 2200 ? ano : null,
+    p_temporada: TEMPORADAS.includes(sug.temporada) ? sug.temporada : null,
+    p_adulto: sug.adulto === true,
+    // De onde veio o registro. O MangaDex ganha quando os dois estão
+    // presentes porque foi ele quem trouxe o conjunto de ids completo.
+    p_fonte: limpos.mangadex ? "mangadex" : "anilist",
+  };
+}
+
+// O total de capítulos NÃO vai para o catálogo, de propósito. Com a
+// regra "primeiro que escreve ganha", o número da primeira pessoa a
+// catalogar ficaria congelado para todo mundo — e obra em lançamento
+// muda de total toda semana. Total continua por pessoa, em
+// `obras.last_chapter`, onde o botão 🔎 já sabe atualizar.
+
 // As `tags` do AniList ficam de fora de propósito. Elas trazem
 // `isGeneralSpoiler`, e uma tag de spoiler numa lista de sugestões
 // entrega o final da obra que a pessoa está prestes a adicionar. Quando

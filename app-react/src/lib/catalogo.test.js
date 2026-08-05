@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { idExterno, idDeLink, doMangaDex, doAniList } from "./catalogo";
+import { idExterno, idDeLink, doMangaDex, doAniList, paraMidia } from "./catalogo";
 
 describe("idExterno: tudo vira string", () => {
   // O motivo do arquivo existir. Em jsonb, 12345 e "12345" são valores
@@ -206,5 +206,114 @@ describe("doAniList", () => {
     expect(magro.titulo).toBe("");
     expect(magro.generos).toEqual([]);
     expect(magro.ids).toEqual({ anilist: "1" });
+  });
+});
+
+// ---------- paraMidia: o registro que vai para a função do banco ----------
+const sug = (extra = {}) => ({
+  id: "1", titulo: "Chainsaw Man", total: 97, pub: "finalizada",
+  capa: "https://uploads.mangadex.org/covers/x/y.256.jpg", ano: 2018,
+  sinopse: "Denji quer uma vida simples.", generos: ["Action", "Horror"],
+  altTitles: ["チェンソーマン"], adulto: false,
+  ids: { mangadex: "a1c7", anilist: "105778" },
+  ...extra,
+});
+
+describe("paraMidia", () => {
+  it("monta os parâmetros com os nomes que a função espera", () => {
+    expect(paraMidia(sug(), "manga")).toEqual({
+      p_ids: { anilist: "105778", mangadex: "a1c7" },
+      p_tipo: "manga",
+      p_titulo: "Chainsaw Man",
+      p_titulo_alt: ["チェンソーマン"],
+      p_sinopse: "Denji quer uma vida simples.",
+      p_capa_url: "https://uploads.mangadex.org/covers/x/y.256.jpg",
+      p_generos: ["Action", "Horror"],
+      p_ano: 2018,
+      p_temporada: null,
+      p_adulto: false,
+      p_fonte: "mangadex",
+    });
+  });
+
+  // Sem id externo a função do banco recusa. Descobrir isso aqui evita
+  // uma requisição que já se sabe que vai falhar.
+  it("sem id externo não vira chamada nenhuma", () => {
+    expect(paraMidia(sug({ ids: {} }))).toBe(null);
+    expect(paraMidia(sug({ ids: null }))).toBe(null);
+    expect(paraMidia(sug({ ids: undefined }))).toBe(null);
+    expect(paraMidia(sug({ ids: { outrafonte: "9" } }))).toBe(null);
+    expect(paraMidia(sug({ ids: { anilist: "" } }))).toBe(null);
+    expect(paraMidia(sug({ ids: { anilist: 0 } }))).toBe(null);
+    expect(paraMidia(null)).toBe(null);
+  });
+
+  it("sem título também não vai", () => {
+    expect(paraMidia(sug({ titulo: "" }))).toBe(null);
+    expect(paraMidia(sug({ titulo: "   " }))).toBe(null);
+    expect(paraMidia(sug({ titulo: null }))).toBe(null);
+  });
+
+  it("id numérico vira texto antes de sair daqui", () => {
+    expect(paraMidia(sug({ ids: { anilist: 105778 } })).p_ids).toEqual({ anilist: "105778" });
+  });
+
+  it("chave desconhecida não passa junto com as boas", () => {
+    const r = paraMidia(sug({ ids: { anilist: "1", lixo: "x", __proto__: "y" } }));
+    expect(r.p_ids).toEqual({ anilist: "1" });
+  });
+
+  // Os mesmos tetos dos CHECK da tabela, para a recusa sair de graça
+  // aqui em vez de virar ida ao servidor.
+  it("corta o que passaria do tamanho aceito", () => {
+    const r = paraMidia(sug({
+      titulo: "a".repeat(400),
+      sinopse: "b".repeat(6000),
+      generos: Array.from({ length: 30 }, (_, i) => `g${i}`),
+      altTitles: Array.from({ length: 30 }, (_, i) => `t${i}`),
+    }));
+    expect(r.p_titulo).toHaveLength(300);
+    expect(r.p_sinopse).toHaveLength(5000);
+    expect(r.p_generos).toHaveLength(12);
+    expect(r.p_titulo_alt).toHaveLength(10);
+  });
+
+  it("ano fora da faixa e temporada inventada viram null", () => {
+    expect(paraMidia(sug({ ano: 3000 })).p_ano).toBe(null);
+    expect(paraMidia(sug({ ano: 0 })).p_ano).toBe(null);
+    expect(paraMidia(sug({ ano: null })).p_ano).toBe(null);
+    expect(paraMidia(sug({ ano: 2018.5 })).p_ano).toBe(null);
+    expect(paraMidia(sug({ temporada: "OUTONO" })).p_temporada).toBe(null);
+    expect(paraMidia(sug({ temporada: "FALL" })).p_temporada).toBe("FALL");
+  });
+
+  it("campo vazio vira null, não string vazia", () => {
+    const r = paraMidia(sug({ sinopse: "   ", capa: "" }));
+    expect(r.p_sinopse).toBe(null);
+    expect(r.p_capa_url).toBe(null);
+    expect(r.p_generos).toEqual(["Action", "Horror"]);
+  });
+
+  it("adulto só é verdade quando é verdade", () => {
+    expect(paraMidia(sug({ adulto: true })).p_adulto).toBe(true);
+    expect(paraMidia(sug({ adulto: "sim" })).p_adulto).toBe(false);
+    expect(paraMidia(sug({ adulto: undefined })).p_adulto).toBe(false);
+  });
+
+  it("a fonte é o MangaDex quando ele está entre os ids", () => {
+    expect(paraMidia(sug()).p_fonte).toBe("mangadex");
+    expect(paraMidia(sug({ ids: { anilist: "1", mal: "2" } })).p_fonte).toBe("anilist");
+  });
+
+  it("o tipo vem de quem chamou, não da sugestão", () => {
+    expect(paraMidia(sug(), "anime").p_tipo).toBe("anime");
+  });
+
+  // Com "primeiro que escreve ganha", o total da primeira pessoa a
+  // catalogar ficaria congelado para todo mundo — e obra em lançamento
+  // muda de total toda semana.
+  it("o total de capítulos NÃO vai para o catálogo", () => {
+    const r = paraMidia(sug({ total: 97 }));
+    expect(JSON.stringify(r)).not.toContain("97");
   });
 });
