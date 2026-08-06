@@ -34,6 +34,82 @@ import { diaLocal } from "./datas";
 // Os tipos que se acumulam. Os outros nunca se juntam.
 export const AGRUPAVEIS = new Set(["adicionou", "favoritou"]);
 
+// ---------- O que se publica por padrão ----------
+// A mesma lista do DEFAULT em supabase/feed-preferencias.sql, e as duas
+// concordam de propósito: quem tem `feed_tipos` nulo (perfil antigo,
+// coluna ainda não criada, resposta que não veio) publica exatamente o
+// que o banco daria a quem acabou de se cadastrar.
+//
+// Só dois, e o motivo de cada exclusão está no cabeçalho daquele
+// arquivo. O resumo: `avaliou` é juízo e não fato, `adicionou` é o
+// volume, `favoritou` fala de gosto, e releitura é íntima.
+export const TIPOS_PADRAO = ["iniciou", "finalizou"];
+
+// Publicar é opt-in. `null`/ausente cai no padrão; lista vazia é uma
+// escolha legítima ("não publicar nada") e NÃO cai no padrão — por isso
+// a checagem é de Array e não de valor-verdade.
+export function podePublicar(tipo, feedTipos) {
+  const lista = Array.isArray(feedTipos) ? feedTipos : TIPOS_PADRAO;
+  return lista.includes(tipo);
+}
+
+// ---------- A porta única por onde nasce um evento ----------
+// Mesma disciplina do `carimbarFim` em lib/releitura.js, pelo mesmo
+// motivo: as mudanças de obra entram por vários caminhos (o card, o
+// kanban, o formulário, o lote), e espalhar "publique isto aqui" por
+// todos eles garante que o próximo caminho a existir vai esquecer.
+//
+// Recebe a obra COMO ESTÁ e os campos que vão ser gravados; devolve os
+// eventos que aquela mudança merece. Pura: não sabe de rede, de
+// preferência nem de usuário.
+export function eventosDe(antes, campos) {
+  if (!antes || !campos) return [];
+  const eventos = [];
+  const evento = (tipo, dados) => eventos.push({ tipo, obra_id: antes.id, dados: dados || {} });
+
+  // `iniciou` é a SAÍDA de "começar", não a entrada em "lendo": quem
+  // volta de "em pausa" para "lendo" não começou nada — retomou. Sem
+  // essa distinção, pausar e despausar uma obra viraria um "começou a
+  // ver" no feed de todo mundo a cada vez.
+  if (campos.status === "lendo" && antes.status === "comecar") evento("iniciou");
+
+  // Atravessar para finalizado, exatamente como o `carimbarFim`: quem
+  // já estava lá e é marcado de novo (arrastar dentro da coluna, lote
+  // com obras já terminadas) não terminou nada agora.
+  if (campos.status === "finalizado" && antes.status !== "finalizado") evento("finalizou");
+
+  // A nota. Só quando MUDA e só quando vira número — apagar a nota não
+  // é avaliar, e regravar a mesma nota não é avaliar de novo.
+  if ("rating" in campos) {
+    const nova = Number(campos.rating);
+    if (nova > 0 && nova !== Number(antes.rating)) evento("avaliou", { nota: nova });
+  }
+
+  // Favoritar sim, desfavoritar não. Tirar da lista é o tipo de gesto
+  // que ninguém quer anunciado.
+  if (campos.favorite === true && antes.favorite !== true) evento("favoritou");
+
+  // Releitura: a lista cresceu. O número é o da leitura que começa
+  // agora, que é o tamanho da lista + 1.
+  if (Array.isArray(campos.releituras)) {
+    const antesN = Array.isArray(antes.releituras) ? antes.releituras.length : 0;
+    if (campos.releituras.length > antesN) evento("releu", { n: campos.releituras.length + 1 });
+  }
+
+  return eventos;
+}
+
+// ---------- O evento de nascimento ----------
+// Separado do `eventosDe` porque não há "antes": a obra acabou de
+// existir. E é UM evento, nunca dois — a obra adicionada já em leitura
+// gera `iniciou` e não `adicionou` + `iniciou`, senão toda obra nova
+// ocuparia duas linhas do feed dizendo a mesma coisa.
+export function eventoDeCriacao(obra) {
+  if (!obra || !obra.id) return [];
+  const tipo = obra.status === "comecar" ? "adicionou" : "iniciou";
+  return [{ tipo, obra_id: obra.id, dados: {} }];
+}
+
 // Uma linha do feed. `eventos` traz sempre o conjunto — mesmo com um
 // só —, para a tela não precisar de dois caminhos de renderização.
 const linha = (eventos) => ({

@@ -26,6 +26,7 @@ import * as estanteService from "../services/estanteService";
 import * as capaService from "../services/capaService";
 import { lerMeta, registrarLeitura } from "../lib/meta";
 import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
+import { publicarAtividades } from "../services/feedService";
 import { conferirVarias } from "../services/capitulosService";
 import { calcularStreak, melhorStreak } from "../lib/streak";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
@@ -44,6 +45,7 @@ import {
   carimbarFim,
   semCarimbo,
 } from "../lib/releitura";
+import { eventosDe, eventoDeCriacao, podePublicar } from "../lib/feed";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import { estaOffline, erroDeRede, idTemporario, ehTemporario } from "../lib/fila";
@@ -224,6 +226,8 @@ export const criarEstanteSlice = (set, get) => ({
     // as gravações não dependem umas das outras: vão juntas em vez de
     // uma de cada vez (10 obras eram 10 esperas em fila)
     await Promise.all(selecionadas.map((id) => get().salvarOpcional(id, mapa[id], descricao)));
+    // Uma leva só: dez obras marcadas viram um insert, não dez.
+    get().publicarNoFeed(selecionadas.flatMap((id) => eventosDe(porId.get(id), mapa[id])));
     get().mostrarToast(
       selecionadas.length === 1 ? `1 obra atualizada.` : `${selecionadas.length} obras atualizadas.`
     );
@@ -358,6 +362,41 @@ export const criarEstanteSlice = (set, get) => ({
     }
   },
 
+  // ---------- Publicar no feed ----------
+  // Nunca trava nada e nunca avisa de erro. Um evento social que não
+  // sai é um evento social que não sai; o capítulo, a nota e o status
+  // já foram gravados antes de chegar aqui. Nessa ordem, sempre.
+  //
+  // O filtro por preferência acontece AQUI e não no banco: o que a
+  // pessoa não quer publicar não deve nem virar linha, e uma política
+  // que recusasse o insert faria o app tentar e apanhar toda vez.
+  publicarNoFeed: (eventos) => {
+    const lista = (eventos || []).filter((e) =>
+      podePublicar(e.tipo, get().perfil && get().perfil.feed_tipos)
+    );
+    if (!lista.length) return;
+
+    const quando = new Date().toISOString();
+    const enfileirar = () =>
+      lista.forEach((e) => get().enfileirar({ t: "atividade", ...e, quando }));
+
+    if (estaOffline() || lista.some((e) => e.obra_id && ehTemporario(e.obra_id))) {
+      enfileirar();
+      return;
+    }
+    try {
+      publicarAtividades(lista).catch((e) => {
+        // Rede caiu no meio: a fila tenta de novo, com o horário certo.
+        // Qualquer OUTRO erro morre aqui de propósito — o mais provável
+        // é a tabela ainda não existir (quem não rodou o
+        // atividades.sql), e insistir seria apanhar a cada clique.
+        if (erroDeRede(e)) enfileirar();
+      });
+    } catch (e) {
+      enfileirar();
+    }
+  },
+
   // Grava uma pendência específica agora (usada pelo timer e pelo flush).
   gravarCapPendente: async (id) => {
     const p = pendenteCap[id];
@@ -429,6 +468,7 @@ export const criarEstanteSlice = (set, get) => ({
       get().salvarOpcional(id, volta, "status");
     });
     get().salvarOpcional(id, fim, "status");
+    get().publicarNoFeed(eventosDe(obra, fim));
   },
 
   // ---------- Reler ----------
@@ -450,6 +490,7 @@ export const criarEstanteSlice = (set, get) => ({
     get().definirObras(trocarObra(get().obras, id, mudanca));
     get().mostrarToast(`"${obra.name}" — ${leituraAtual(mudanca)}ª vez começando agora.`);
     await get().salvarReleitura(id, mudanca);
+    get().publicarNoFeed(eventosDe(obra, mudanca));
   },
 
   // ---------- Gravar com colunas que talvez não existam ----------
@@ -501,6 +542,7 @@ export const criarEstanteSlice = (set, get) => ({
     const favorite = !obra.favorite;
     get().definirObras(trocarObra(get().obras, id, { favorite }));
     await get().salvarCampos(id, { favorite }, "favorito");
+    get().publicarNoFeed(eventosDe(obra, { favorite }));
   },
 
   // O <select> do card e o arrastar do kanban. Passa pelo carimbo como
@@ -511,6 +553,7 @@ export const criarEstanteSlice = (set, get) => ({
     const mudanca = carimbarFim(obra, { status });
     get().definirObras(trocarObra(get().obras, id, mudanca));
     await get().salvarOpcional(id, mudanca, "status");
+    get().publicarNoFeed(eventosDe(obra, mudanca));
   },
 
   // Grava campos de uma obra, caindo para a fila quando não dá.
@@ -561,16 +604,28 @@ export const criarEstanteSlice = (set, get) => ({
     const { user, formAberto } = get();
     const editando = formAberto && formAberto.id;
 
+    // ---------- o formulário é a QUINTA porta ----------
+    // As outras quatro (o + do card, o <select>, o kanban e o lote) já
+    // passavam pelo carimbo de fim e pelo feed; esta não passava, e o
+    // sintoma era mudo: mudar o status para "Finalizado" pelo
+    // formulário gravava o status e não gravava a data. Exatamente o
+    // que os comentários de `carimbarFim` e `eventosDe` avisam que
+    // acontece quando a regra não tem porta única.
+    const antes = editando ? get().obras.find((o) => o.id === formAberto.id) : null;
+    const campos = editando ? carimbarFim(antes, dados) : dados;
+    const publicar = () => editando && get().publicarNoFeed(eventosDe(antes, campos));
+
     // Editar sem rede tem de virar UPDATE na fila. Enfileirar um insert
     // (o que acontecia) criava uma cópia da obra quando a conexão
     // voltava, e a edição sumia da original.
     const guardarEdicao = (id) => {
-      get().enfileirar({ t: "update", id, fields: dados });
+      get().enfileirar({ t: "update", id, fields: campos });
       set({ formAberto: null });
-      get().definirObras(trocarObra(get().obras, id, dados));
+      get().definirObras(trocarObra(get().obras, id, campos));
       get().mostrarToast(
         estaOffline() ? "Sem conexão — alteração guardada no aparelho." : "Obra atualizada."
       );
+      publicar();
     };
 
     // obra criada offline ainda não existe no banco: o update se funde
@@ -582,10 +637,14 @@ export const criarEstanteSlice = (set, get) => ({
 
     try {
       if (editando) {
-        const atualizada = await estanteService.atualizarObra(formAberto.id, dados);
+        // `salvarOpcional` e não `atualizarObra` direto: `campos` pode
+        // levar `finalizacoes`, e quem não rodou o SQL teria a gravação
+        // INTEIRA recusada — a obra nem mudaria de status.
+        await get().salvarOpcional(formAberto.id, campos, "obra");
         set({ formAberto: null });
-        get().definirObras(trocarObra(get().obras, formAberto.id, atualizada));
+        get().definirObras(trocarObra(get().obras, formAberto.id, campos));
         get().mostrarToast("Obra atualizada.");
+        publicar();
       } else {
         const obra = { ...dados, user_id: user.id };
         if (estaOffline()) {
@@ -598,12 +657,16 @@ export const criarEstanteSlice = (set, get) => ({
             ...get().obras,
           ]);
           get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
+          // id temporário: `publicarNoFeed` reconhece e enfileira, e a
+          // fila só solta o evento depois que o insert devolver o id real
+          get().publicarNoFeed(eventoDeCriacao({ ...obra, id: tmp }));
           return;
         }
         const nova = await estanteService.criarObra(obra);
         set({ formAberto: null });
         get().definirObras([nova, ...get().obras]);
         get().mostrarToast("Obra adicionada.");
+        get().publicarNoFeed(eventoDeCriacao(nova));
       }
     } catch (e) {
       if (!erroDeRede(e)) {
