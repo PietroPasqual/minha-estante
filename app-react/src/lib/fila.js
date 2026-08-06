@@ -11,10 +11,44 @@ export const estaOffline = () =>
 export const erroDeRede = (e) =>
   /fetch|network|Load failed|timeout|offline/i.test(String((e && e.message) || e || ""));
 
-export const idTemporario = () =>
-  "tmp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+// ---------- Por que o id nasce AQUI ----------
+// A obra criada offline ganha um uuid de verdade antes de sair do
+// aparelho, e é esse uuid que vai como `id` no insert. Assim, se a
+// gravação chegar ao banco mas a RESPOSTA se perder (rede caindo no
+// milissegundo errado), a fila reenvia e o banco recusa por chave
+// duplicada — em vez de criar uma segunda cópia da mesma obra.
+//
+// O prefixo "tmp_" continua marcando "ainda não confirmada pelo banco",
+// que é o que o resto do app usa para não mandar update de uma linha
+// que talvez ainda não exista.
+const uuid = () => {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+};
+
+export const idTemporario = () => "tmp_" + uuid();
 
 export const ehTemporario = (id) => String(id).startsWith("tmp_");
+
+// O uuid dentro do id temporário. Fila gravada por uma versão ANTIGA do
+// app tem "tmp_<data>_<aleatório>", que não é uuid — mandar isso como
+// `id` faria o Postgres recusar a linha inteira. Nesse caso devolve
+// null e o insert sai sem id, como era antes.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function idRealDe(tmp) {
+  const s = String(tmp || "").replace(/^tmp_/, "");
+  return UUID.test(s) ? s : null;
+}
+
+// "já existe" do Postgres (23505). É sucesso disfarçado de erro: quer
+// dizer que a tentativa anterior chegou.
+export const ehDuplicata = (e) =>
+  String((e && e.code) || "") === "23505" ||
+  /duplicate key|already exists/i.test(String((e && e.message) || ""));
 
 export function filaLer() {
   try { return JSON.parse(localStorage.getItem(CHAVE) || "[]"); } catch (e) { return []; }
@@ -71,8 +105,17 @@ export async function filaEnviar({ criar, atualizar, remover }) {
     const alvo = remapeados[op.id] || op.id;
     try {
       if (op.t === "insert") {
-        const nova = await criar(op.obra);
-        remapeados[op.tmp] = nova.id;
+        const id = idRealDe(op.tmp);
+        try {
+          const nova = await criar(id ? { ...op.obra, id } : op.obra);
+          remapeados[op.tmp] = nova.id;
+        } catch (e) {
+          // chave duplicada = a tentativa anterior CHEGOU e só a
+          // resposta se perdeu. Reenviar de novo criaria a cópia que
+          // este id existe para impedir.
+          if (!id || !ehDuplicata(e)) throw e;
+          remapeados[op.tmp] = id;
+        }
         enviados++;
       } else if (op.t === "update") {
         if (ehTemporario(alvo)) { restantes.push(op); continue; }
