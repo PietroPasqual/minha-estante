@@ -1,12 +1,16 @@
 import { useStore } from "../../store/useStore";
 import { statusLabel } from "../../lib/helpers";
+import { seloDeReleitura } from "../../lib/releitura";
 
 // ---------- Cartão de estatísticas (reutilizado para anime e mangá) ----------
 // O selo diz a categoria do cartão e o título diz de que mídia ele fala.
 // Os dois traziam o mesmo texto, palavra por palavra, um em cima do outro.
 export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBotao = true }) {
   const abrirStats = useStore((s) => s.abrirStats);
-  const { total, notaMedia, favoritos, arquivadas, porStatus } = dados;
+  const { total, notaMedia, favoritos, arquivadas, porStatus, releituras, campeas } = dados;
+  // Nem toda chamada passa (o cartão é reaproveitado), e quem nunca
+  // releu nada não precisa ver um "0" ocupando espaço.
+  const relidas = releituras && releituras.vezes > 0 ? releituras : null;
   const somaBarra = total || 1;
 
   // Roxo para "em pausa" — a mesma cor que o status tem no resto do app
@@ -64,6 +68,32 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
               </div>
             ))}
           </div>
+
+          {/* Releitura fica FORA da barra de status de propósito: ela não
+              é um estado da obra, é uma coisa que aconteceu. Somá-la aos
+              segmentos faria o total do cartão parar de bater com a
+              estante. */}
+          {relidas && (
+            <div className="perfil-releituras">
+              <p className="perfil-releituras-topo mono">
+                ↺ {relidas.vezes} {relidas.vezes === 1 ? "releitura" : "releituras"}
+                {" · "}
+                {relidas.obras} {relidas.obras === 1 ? "obra" : "obras"}
+              </p>
+              {/* O MESMO texto do selo do card, e não "4×": o cabeçalho
+                  conta releituras (6) e a linha contaria leituras (4+3+2
+                  = 9), convidando a uma soma que não fecha. Um ordinal
+                  não se soma, e é o que a pessoa já viu na estante. */}
+              <div className="perfil-legend mono">
+                {campeas.map(({ obra }) => (
+                  <div className="perfil-legend-row" key={obra.id}>
+                    <span className="perfil-legend-label">{obra.name}</span>
+                    <span className="perfil-legend-val">{seloDeReleitura(obra)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
 

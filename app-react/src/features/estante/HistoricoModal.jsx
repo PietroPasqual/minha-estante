@@ -4,10 +4,20 @@ import Modal from "../../components/Modal";
 import { leiturasDaObra } from "../../services/statsService";
 import { porMes, sessoes, ritmoDe, previsaoDe } from "../../lib/historico";
 import { fmtChap, tipoDe } from "../../lib/helpers";
+import { diaLocal } from "../../lib/datas";
+import { linhasDeLeitura, vezesRelida } from "../../lib/releitura";
 
 const dataCurta = (iso) => {
   const [a, m, d] = iso.split("-");
   return `${d}/${m}`;
+};
+
+// Com o ano, porque as releituras se espalham por anos — "06/08" sem o
+// ano não distinguiria a 2ª da 3ª leitura da mesma obra.
+const dataCheia = (iso) => {
+  if (!iso) return "";
+  const [a, m, d] = diaLocal(iso).split("-");
+  return `${d}/${m}/${a}`;
 };
 
 // ---------- Histórico de leitura de uma obra ----------
@@ -40,6 +50,27 @@ export default function HistoricoModal() {
   return (
     <Modal onClose={fecharHistorico} rotulo={`Histórico de ${obra.name}`}>
       <h2 className="display">{obra.name}</h2>
+
+      {/* ---------- As leituras ----------
+          Fica FORA do bloco de baixo de propósito: aquele depende da
+          tabela `leituras`, que só existe se você marcou capítulo pelo +.
+          Uma obra pode ter sido relida sem nenhum registro de capítulo, e
+          a releitura aconteceu do mesmo jeito. */}
+      {vezesRelida(obra) > 0 && (
+        <div className="hist-leituras">
+          <p className="chart-title">Suas leituras</p>
+          <div className="hist-lista">
+            {linhasDeLeitura(obra).map((l) => (
+              <div className="hist-item leitura" key={l.n}>
+                <span className="hist-leitura-n mono">{l.rotulo}</span>
+                <span className="hist-leitura-quando mono">
+                  {l.quando ? `começou em ${dataCheia(l.quando)}` : "início não registrado"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {!leituras ? (
         <div className="loading mono">carregando…</div>

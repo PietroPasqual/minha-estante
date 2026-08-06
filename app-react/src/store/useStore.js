@@ -10,6 +10,7 @@ import { calcularStreak, melhorStreak } from "../lib/streak";
 import { ultimaDeCada } from "../lib/trilha";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
 import { estaArquivada, alternarArquivo as calcularTagsArquivo, TAG_ARQUIVO } from "../lib/arquivo";
+import { chegouAoFim, capTravado, reler as calcularReleitura, leituraAtual } from "../lib/releitura";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import {
@@ -494,6 +495,9 @@ export const useStore = create((set, get) => ({
   mudarCap: (id, delta) => {
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
+    // Obra finalizada não mexe mais no capítulo. É a trava que faz a
+    // contagem de releitura valer alguma coisa — ver lib/releitura.js.
+    if (capTravado(obra)) return;
     const novo = Math.max(0, (Number(obra.chapter) || 0) + delta);
     get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)));
     if (delta > 0) {
@@ -503,6 +507,10 @@ export const useStore = create((set, get) => ({
     }
     if (delta > 0 && get().novidades[id]) get().verNovidade(id);
     get().agendarSalvarCap(id, novo, delta);
+    // depois de agendar: o `obra` daqui ainda é o de ANTES, que é
+    // justamente o que `chegouAoFim` precisa para saber se a linha foi
+    // atravessada agora ou já tinha sido
+    if (chegouAoFim(obra, novo)) get().finalizarSozinha(id);
   },
 
   // Agrupa cliques rápidos no +/− numa única gravação.
@@ -542,6 +550,7 @@ export const useStore = create((set, get) => ({
     const novo = Math.max(0, Number(valor) || 0);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
+    if (capTravado(obra)) return;   // mesma trava do +/−
 
     // cancela uma gravação agrupada pendente desta obra: senão o timer
     // dispararia depois e sobrescreveria o valor digitado
@@ -563,6 +572,70 @@ export const useStore = create((set, get) => ({
       try { registrarLeituraNoBanco(id, delta).catch(() => {}); } catch (e) { /* não bloqueia */ }
     }
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
+    if (chegouAoFim(obra, novo)) get().finalizarSozinha(id);
+  },
+
+  // ---------- Chegou no fim: finaliza sozinha ----------
+  // COM Desfazer, e isso não é enfeite. O total vem de uma API, e a API
+  // às vezes está atrasada: o MangaDex dizia que Lookism tinha 618
+  // capítulos enquanto a obra continuava saindo. Sem o desfazer, marcar
+  // o capítulo 618 jogaria a obra em "Finalizado" e travaria o +, e a
+  // saída seria arrastar de volta no kanban sem entender o que houve.
+  finalizarSozinha: (id) => {
+    const obra = get().obras.find((o) => o.id === id);
+    if (!obra || obra.status === "finalizado") return;
+    const anterior = obra.status;
+
+    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, status: "finalizado" } : o)));
+    // "Chegou ao fim" serve para mangá, série e filme igualmente —
+    // "finalizada" pediria concordância diferente em cada tipo.
+    get().mostrarToast(`🏁 Chegou ao fim de "${obra.name}"!`,
+      () => {
+        get().fecharToast();
+        get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, status: anterior } : o)));
+        get().salvarCampos(id, { status: anterior }, "status");
+      });
+    get().salvarCampos(id, { status: "finalizado" }, "status");
+  },
+
+  // ---------- Reler ----------
+  // A saída da trava, e o que faz a contagem existir. Zera o capítulo,
+  // devolve a obra para "Lendo" e guarda a data desta releitura.
+  reler: async (id) => {
+    const obra = get().obras.find((o) => o.id === id);
+    if (!obra) return;
+
+    // qualquer gravação de capítulo em voo é de ANTES do recomeço:
+    // deixá-la disparar depois sobrescreveria o zero
+    const p = pendenteCap[id];
+    if (p) { clearTimeout(p.timer); delete pendenteCap[id]; }
+
+    const mudanca = calcularReleitura(obra);
+    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, ...mudanca } : o)));
+    get().mostrarToast(`"${obra.name}" — ${leituraAtual(mudanca)}ª vez começando agora.`);
+    await get().salvarReleitura(id, mudanca);
+  },
+
+  // A coluna `releituras` só existe depois do supabase/releituras.sql.
+  // Sem ela, o PostgREST recusa a gravação INTEIRA (código 42703) e a
+  // obra nem voltaria para "Lendo". Então: tenta com; se o banco disser
+  // que não conhece a coluna, grava o resto e segue. Perde-se a
+  // contagem, não a releitura.
+  salvarReleitura: async (id, mudanca) => {
+    const { releituras, ...semContagem } = mudanca;
+    try {
+      await estanteService.atualizarObra(id, mudanca);
+    } catch (e) {
+      if (erroDeRede(e) || estaOffline() || ehTemporario(id)) {
+        get().enfileirar({ t: "update", id, fields: mudanca });
+        get().mostrarToast("Sem conexão — releitura guardada no aparelho.");
+      } else if (String(e && e.code) === "42703" || /releituras/.test(String(e && e.message))) {
+        await get().salvarCampos(id, semContagem, "releitura");
+      } else {
+        get().mostrarToast("Não foi possível salvar a releitura.");
+        get().reverterObra(id);
+      }
+    }
   },
 
   toggleFavorito: async (id) => {

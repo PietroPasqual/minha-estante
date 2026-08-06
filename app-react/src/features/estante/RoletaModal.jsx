@@ -57,7 +57,7 @@ export default function RoletaModal() {
             )}
             {escolhida && (
               <div className="roll-meta mono">
-                {tipoDe(escolhida).label} · cap. {fmtChap(escolhida.chapter)}
+                {tipoDe(escolhida).label} · {tipoDe(escolhida).unidade} {fmtChap(escolhida.chapter)}
                 {escolhida.last_chapter ? ` de ${fmtChap(escolhida.last_chapter)}` : ""}
               </div>
             )}

@@ -4,6 +4,7 @@ import { STATUS, fmtChap, tipoDe, statusLabel, tempoRel, hostOf, progressoDe } f
 import { IconLapis, IconLixeira, IconeTipo, IconCompartilhar, IconRelogio, IconCaixa } from "./Icons";
 import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
 import { volumeDe, rotuloDe } from "../lib/volumes";
+import { seloDeReleitura, capTravado } from "../lib/releitura";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra }) {
@@ -21,6 +22,12 @@ function Badges({ obra }) {
   }
   if (obra.rating !== null && obra.rating !== undefined) {
     partes.push(<span className="badge rating" key="nota">★ {fmtChap(obra.rating)}/10</span>);
+  }
+  // Só a partir da segunda: um "1ª vez" em toda obra da estante seria
+  // ruído, e o que interessa é justamente o que destoa.
+  const selo = seloDeReleitura(obra);
+  if (selo) {
+    partes.push(<span className="badge releitura" key="releitura">↺ {selo}</span>);
   }
   // Fica aqui, e não na linha do capítulo, porque lá não cabe: no
   // celular o rótulo era cortado pelos botões de menu. Esta fileira
@@ -74,6 +81,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const abrirForm = useStore((s) => s.abrirForm);
   const pedirExclusao = useStore((s) => s.pedirExclusao);
   const definirCap = useStore((s) => s.definirCap);
+  const reler = useStore((s) => s.reler);
   const recomendar = useStore((s) => s.recomendar);
   const abrirHistorico = useStore((s) => s.abrirHistorico);
   const alternarArquivo = useStore((s) => s.alternarArquivo);
@@ -123,6 +131,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const t = tipoDe(obra);
   const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
   const pct = progressoDe(obra);
+  const travado = capTravado(obra);
 
   return (
     <article
@@ -202,6 +211,34 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       )}
 
       <div className="card-bottom">
+        {/* ---------- Obra finalizada: o capítulo trava ----------
+            Nem −, nem +, nem digitar. É a trava que faz a contagem de
+            releitura valer alguma coisa: sem ela, "reler" seria rebaixar
+            o número à mão, e ninguém saberia se você releu ou se só
+            corrigiu um erro de clique. Ver lib/releitura.js.
+
+            A saída é a de sempre — tirar a obra de "Finalizado" no
+            seletor acima destrava tudo de novo. */}
+        {travado ? (
+          <span className="cap-controls travado">
+            <span className="cap-label">
+              {obra.temporada ? `T${obra.temporada} · ` : ""}{t.unidade.toUpperCase()}
+            </span>
+            <span className="cap-num-static display" title="Obra finalizada — use Reler para começar de novo">
+              {fmtChap(obra.chapter)}
+            </span>
+            {obra.last_chapter !== null && obra.last_chapter !== undefined && (
+              <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
+            )}
+            <button
+              className="btn-reler"
+              onClick={() => reler(obra.id)}
+              title={`Começar a ${t.verbo === "Lendo" ? "ler" : "ver"} de novo`}
+            >
+              ↺ Reler
+            </button>
+          </span>
+        ) : (
         <span className="cap-controls">
           <span className="cap-label">
             {obra.temporada ? `T${obra.temporada} · ` : ""}{t.unidade.toUpperCase()}
@@ -236,6 +273,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
             <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
           )}
         </span>
+        )}
         <span className="card-tools">
           <button
             className={`icon-btn ${menuAberto ? "on" : ""}`}

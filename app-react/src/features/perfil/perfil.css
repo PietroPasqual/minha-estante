@@ -226,6 +226,31 @@
 .perfil-dot.vermelho { background: var(--red); }
 .perfil-legend-label { flex: 1; }
 .perfil-legend-val { font-weight: 700; }
+
+/* ---------- Releituras ----------
+   Separada por uma linha, porque não é mais um segmento da barra de
+   status: releitura não é um ESTADO da obra, é uma coisa que aconteceu.
+   O nome longo é cortado com reticências em vez de empurrar o número
+   para fora — no celular de 360px "Frieren: Beyond Journey's End" não
+   cabe de jeito nenhum. */
+.perfil-releituras {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(var(--ink-rgb), 0.18);
+}
+.perfil-releituras-topo {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--social);
+  margin: 0;
+}
+.perfil-releituras .perfil-legend { margin-top: 8px; }
+.perfil-releituras .perfil-legend-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
 .perfil-btn-detail {
   width: 100%;
   margin-top: 16px;

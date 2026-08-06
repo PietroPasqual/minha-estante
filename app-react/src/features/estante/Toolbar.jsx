@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
-import { TIPOS, fmtChap } from "../../lib/helpers";
+import { TIPOS, totalLido } from "../../lib/helpers";
 import { IconGrafico, IconDado, IconBusca, IconMarcar, IconCaixa } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
@@ -22,7 +22,9 @@ export default function Toolbar() {
   );
 
   const obras = useObrasAtivas();
-  const totalCaps = obras.reduce((s, o) => s + (Number(o.chapter) || 0), 0);
+  // Separado por unidade: somar capítulo de mangá com episódio de anime e
+  // MINUTO de filme dava um número sem significado, rotulado "cap.".
+  const lido = totalLido(obras);
   const proximo = { lista: "Grade", grade: "Compacto", compacto: "Quadro", kanban: "Lista" };
   const icone = { lista: "▦", grade: "≡", compacto: "▤", kanban: "☰" };
 
@@ -56,7 +58,7 @@ export default function Toolbar() {
 
       <div className="subbar">
         <span className="mono">
-          {obras.length} obras · {fmtChap(totalCaps)} cap. lidos
+          {obras.length} obras{lido ? ` · ${lido} lidos` : ""}
           {mostrarArquivadas && " · vendo o arquivo"}
         </span>
         {pendentes > 0 && (

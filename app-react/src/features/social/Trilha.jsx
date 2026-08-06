@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
-import { fmtChap } from "../../lib/helpers";
+import { fmtChap, tipoDe } from "../../lib/helpers";
 import { useTrilhas } from "../../hooks/useTrilhas";
 import { IconBandeira } from "../../components/Icons";
 
@@ -30,6 +30,9 @@ export default function Trilha() {
       {trilhas.map(({ obra, partes, final }) => {
         const maximo = Math.max(final || 0, ...partes.map((p) => p.cap), 1);
         const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
+        // a unidade é da obra: numa trilha de anime, "cap." era o nome
+        // errado do mesmo número que o card mostra como "EP."
+        const un = tipoDe(obra).unidade;
         return (
           <article className={`card st-${obra.status}`} key={obra.id}>
             <div className="trilha-head">
@@ -40,7 +43,7 @@ export default function Trilha() {
                 <h3 className="card-title display">{obra.name}</h3>
                 <div className="pasta-meta mono">
                   {partes.length} na corrida
-                  {final ? <> · <IconBandeira /> cap. {fmtChap(final)}</> : ""}
+                  {final ? <> · <IconBandeira /> {un} {fmtChap(final)}</> : ""}
                 </div>
               </div>
             </div>
@@ -56,7 +59,7 @@ export default function Trilha() {
                       style={{ width: `${Math.min(100, (p.cap / maximo) * 100)}%` }}
                     />
                   </div>
-                  <span className="trilha-cap mono">cap. {fmtChap(p.cap)}</span>
+                  <span className="trilha-cap mono">{un} {fmtChap(p.cap)}</span>
                 </div>
               ))}
             </div>

@@ -2,10 +2,11 @@ import { lazy, Suspense, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import { IconeTipo, IconPasta } from "../../components/Icons";
-import { VAZIO, fmtChap, tipoDe, progressoDe } from "../../lib/helpers";
+import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helpers";
 import { filtrarObras } from "../../lib/filtros";
 import { agruparEmPastas } from "../../lib/pastas";
 import { estaArquivada } from "../../lib/arquivo";
+import { capTravado } from "../../lib/releitura";
 import Skeleton from "../../components/Skeleton";
 
 // o quadro só é baixado quando a pessoa escolhe essa visualização
@@ -16,6 +17,7 @@ import { motion, AnimatePresence } from "motion/react";
 // Uma linha do modo compacto.
 function LinhaCompacta({ obra }) {
   const mudarCap = useStore((s) => s.mudarCap);
+  const reler = useStore((s) => s.reler);
   const total = obra.last_chapter !== null && obra.last_chapter !== undefined
     ? ` / ${fmtChap(obra.last_chapter)}` : "";
   return (
@@ -26,10 +28,23 @@ function LinhaCompacta({ obra }) {
         {obra.name}
       </span>
       <span className="lc-tipo"><IconeTipo tipo={obra.tipo} /></span>
+      {/* Obra finalizada trava o capítulo aqui também. O store já recusa
+          a mudança, mas botão que não faz nada é pior que botão que não
+          existe: some, e no lugar entra o ↺ que leva ao mesmo Reler do
+          card. Ver lib/releitura.js. */}
       <span className="lc-cap">
-        <button className="lc-btn" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir">−</button>
-        <span className="lc-num">{fmtChap(obra.chapter)}{total}</span>
-        <button className="lc-btn" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar">+</button>
+        {capTravado(obra) ? (
+          <>
+            <span className="lc-num">{fmtChap(obra.chapter)}{total}</span>
+            <button className="lc-btn" onClick={() => reler(obra.id)} aria-label={`Reler ${obra.name}`} title="Reler">↺</button>
+          </>
+        ) : (
+          <>
+            <button className="lc-btn" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir">−</button>
+            <span className="lc-num">{fmtChap(obra.chapter)}{total}</span>
+            <button className="lc-btn" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar">+</button>
+          </>
+        )}
       </span>
     </div>
   );
@@ -74,7 +89,7 @@ function Tile({ obra }) {
       </div>
       <div className="tile-nome display" title={obra.name}>{obra.name}</div>
       <div className="tile-cap mono">
-        cap. {fmtChap(obra.chapter)}{obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
+        {tipoDe(obra).unidade} {fmtChap(obra.chapter)}{obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
       </div>
     </article>
   );
@@ -83,7 +98,10 @@ function Tile({ obra }) {
 // Pilha de obras da mesma coleção.
 function Pasta({ serie, membros }) {
   const abrirPasta = useStore((s) => s.abrirPasta);
-  const caps = membros.reduce((s, m) => s + Number(m.chapter || 0), 0);
+  // Separado por unidade: uma pasta com o mangá e o anime da mesma obra
+  // mostrava a soma dos dois rotulada "cap.", e o card logo abaixo dizia
+  // "EP." — o mesmo número com dois nomes.
+  const lido = totalLido(membros);
   return (
     <article
       className="pasta"
@@ -104,7 +122,7 @@ function Pasta({ serie, membros }) {
         <span className="pasta-badge"><IconPasta /> Pasta</span>
         <h3 className="card-title display">{serie}</h3>
         <div className="pasta-meta mono">
-          {membros.length} obras · {fmtChap(caps)} cap. · toque para abrir
+          {membros.length} obras{lido ? ` · ${lido}` : ""} · toque para abrir
         </div>
       </div>
     </article>

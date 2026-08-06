@@ -62,6 +62,37 @@ export const fmtChap = (n) =>
 // Config do tipo de mídia de uma obra (cai em mangá se inválido).
 export const tipoDe = (it) => TIPOS[it && it.tipo] || TIPOS.manga;
 
+// ---------- A unidade de um CONJUNTO de obras ----------
+// A pasta, a barra da estante e a estante pública somavam o `chapter` de
+// todas as obras e escreviam "cap." em cima. Numa pasta de anime saía
+// "30 cap.", e o card logo abaixo dizia "EP." — o mesmo número com dois
+// nomes.
+//
+// Pior que o rótulo é a conta: somar capítulo de mangá com episódio de
+// anime e MINUTO de filme dá um número que não quer dizer nada. Então
+// aqui o total é separado por unidade, e cada parte sai com o nome
+// certo. Estante só de mangá continua vendo uma linha só, como antes.
+//
+// A ordem vem de TIPOS, não da estante: assim "cap. · ep." não vira
+// "ep. · cap." só porque você adicionou uma obra nova.
+export function somaPorUnidade(obras) {
+  const totais = new Map();
+  for (const o of obras || []) {
+    const { unidade } = tipoDe(o);
+    const n = Number(o && o.chapter) || 0;
+    if (n > 0) totais.set(unidade, (totais.get(unidade) || 0) + n);
+  }
+  const ordem = [...new Set(Object.values(TIPOS).map((t) => t.unidade))];
+  return ordem
+    .filter((u) => totais.has(u))
+    .map((unidade) => ({ unidade, total: totais.get(unidade) }));
+}
+
+// "210 cap. · 130 ep." — vazio quando ninguém leu nada ainda, para a
+// linha não mostrar um "0 cap." que não informa nada.
+export const totalLido = (obras) =>
+  somaPorUnidade(obras).map(({ unidade, total }) => `${fmtChap(total)} ${unidade}`).join(" · ");
+
 // "Lendo" vira "Vendo" em séries/animes/filmes.
 export const statusLabel = (it, k) => {
   if (k === "lendo") return tipoDe(it).verbo || "Lendo";

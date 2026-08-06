@@ -1,0 +1,229 @@
+import { describe, it, expect } from "vitest";
+import {
+  datasDeReleitura, vezesRelida, leituraAtual, ordinal, seloDeReleitura,
+  chegouAoFim, capTravado, reler, linhasDeLeitura, totaisDeReleitura, maisRelidas,
+} from "./releitura";
+
+const obra = (extra = {}) => ({
+  id: "1", name: "Friends", status: "lendo", chapter: 100, last_chapter: 228,
+  releituras: [], created_at: "2025-01-10T12:00:00.000Z", ...extra,
+});
+
+// Quem não rodou o releituras.sql tem obras SEM esse campo, e o app
+// precisa continuar de pé. Nada aqui pode estourar.
+describe("datasDeReleitura aguenta a coluna não existir", () => {
+  it("campo ausente, nulo ou de outro tipo vira lista vazia", () => {
+    expect(datasDeReleitura({})).toEqual([]);
+    expect(datasDeReleitura({ releituras: null })).toEqual([]);
+    expect(datasDeReleitura({ releituras: 2 })).toEqual([]);
+    expect(datasDeReleitura({ releituras: "duas" })).toEqual([]);
+    expect(datasDeReleitura(null)).toEqual([]);
+    expect(datasDeReleitura(undefined)).toEqual([]);
+  });
+
+  // O cache local (`cache:obras:<user_id>`) pode ser de uma versão
+  // anterior; o CHECK do banco não alcança o navegador.
+  it("joga fora o que não for texto, em vez de virar 'Invalid Date' na tela", () => {
+    expect(datasDeReleitura({ releituras: ["2026-01-01T00:00:00Z", 3, null, "  ", { a: 1 }] }))
+      .toEqual(["2026-01-01T00:00:00Z"]);
+  });
+});
+
+describe("em que leitura a obra está", () => {
+  it("sem releitura nenhuma, é a primeira", () => {
+    expect(vezesRelida(obra())).toBe(0);
+    expect(leituraAtual(obra())).toBe(1);
+  });
+
+  it("uma releitura põe a obra na segunda leitura", () => {
+    const o = obra({ releituras: ["2026-01-01T00:00:00Z"] });
+    expect(vezesRelida(o)).toBe(1);
+    expect(leituraAtual(o)).toBe(2);
+  });
+
+  it("ordinal não tem irregularidade em português", () => {
+    expect(ordinal(1)).toBe("1ª");
+    expect(ordinal(2)).toBe("2ª");
+    expect(ordinal(11)).toBe("11ª");
+    expect(ordinal(0)).toBe("1ª");
+    expect(ordinal(NaN)).toBe("1ª");
+  });
+});
+
+// Um "1ª vez" em toda obra da estante seria ruído: o que interessa é o
+// que destoa.
+describe("o selo do card", () => {
+  it("não aparece na primeira leitura", () => {
+    expect(seloDeReleitura(obra())).toBe(null);
+    expect(seloDeReleitura({})).toBe(null);
+  });
+
+  it("aparece a partir da segunda", () => {
+    expect(seloDeReleitura(obra({ releituras: ["a"] }))).toBe("2ª vez");
+    expect(seloDeReleitura(obra({ releituras: ["a", "b", "c"] }))).toBe("4ª vez");
+  });
+});
+
+describe("chegouAoFim: quando a obra finaliza sozinha", () => {
+  it("bater no último dispara", () => {
+    expect(chegouAoFim(obra({ chapter: 227 }), 228)).toBe(true);
+  });
+
+  it("passar do último também", () => {
+    expect(chegouAoFim(obra({ chapter: 227 }), 300)).toBe(true);
+  });
+
+  it("no meio do caminho, não", () => {
+    expect(chegouAoFim(obra({ chapter: 100 }), 101)).toBe(false);
+  });
+
+  // Sem esta guarda, clicar no + de uma obra parada em 228/228 mostraria
+  // o aviso "finalizada!" de novo a cada toque.
+  it("quem já estava no fim não 'termina' de novo", () => {
+    expect(chegouAoFim(obra({ chapter: 228 }), 228)).toBe(false);
+    expect(chegouAoFim(obra({ chapter: 230 }), 231)).toBe(false);
+  });
+
+  it("obra já finalizada nunca dispara", () => {
+    expect(chegouAoFim(obra({ chapter: 227, status: "finalizado" }), 228)).toBe(false);
+  });
+
+  // A maioria dos manhwas em lançamento não tem total conhecido — não
+  // há fim para bater, e inventar um seria pior que não finalizar.
+  it("sem total conhecido, nunca finaliza sozinha", () => {
+    expect(chegouAoFim(obra({ last_chapter: null }), 999)).toBe(false);
+    expect(chegouAoFim(obra({ last_chapter: 0 }), 999)).toBe(false);
+    expect(chegouAoFim(obra({ last_chapter: undefined }), 999)).toBe(false);
+  });
+
+  it("valor sem sentido não dispara", () => {
+    expect(chegouAoFim(obra({ chapter: 1 }), NaN)).toBe(false);
+    expect(chegouAoFim(null, 5)).toBe(false);
+  });
+
+  // Em filme o total é a DURAÇÃO em minutos — o mesmo caminho serve.
+  it("filme finaliza ao chegar na duração", () => {
+    const f = obra({ name: "Interestelar", chapter: 160, last_chapter: 169 });
+    expect(chegouAoFim(f, 169)).toBe(true);
+  });
+});
+
+describe("capTravado", () => {
+  it("finalizada trava", () => {
+    expect(capTravado(obra({ status: "finalizado" }))).toBe(true);
+  });
+
+  // A saída é a de sempre: tirar do "Finalizado" destrava. A trava olha
+  // para o status, não para como a obra chegou nele.
+  it("qualquer outro status é livre", () => {
+    expect(capTravado(obra({ status: "lendo" }))).toBe(false);
+    expect(capTravado(obra({ status: "em_pausa" }))).toBe(false);
+    expect(capTravado(obra({ status: "comecar" }))).toBe(false);
+    expect(capTravado(null)).toBe(false);
+  });
+});
+
+describe("reler: o recomeço", () => {
+  const quando = new Date("2026-08-06T02:15:00.000Z");
+
+  it("zera o capítulo, volta para Lendo e guarda a data", () => {
+    expect(reler(obra({ status: "finalizado", chapter: 228 }), quando)).toEqual({
+      chapter: 0,
+      status: "lendo",
+      releituras: ["2026-08-06T02:15:00.000Z"],
+    });
+  });
+
+  it("a data nova entra no fim, sem apagar as anteriores", () => {
+    const o = obra({ releituras: ["2025-01-01T00:00:00.000Z"] });
+    expect(reler(o, quando).releituras).toEqual([
+      "2025-01-01T00:00:00.000Z",
+      "2026-08-06T02:15:00.000Z",
+    ]);
+  });
+
+  // Numa obra que começa no capítulo 5, zerar para 5 diria "já li o 5",
+  // e zerar para 0 faria o + levar ao capítulo 1, que não existe.
+  it("obra que não começa no 1 volta para antes do primeiro", () => {
+    expect(reler(obra({ first_chapter: 5 }), quando).chapter).toBe(4);
+  });
+
+  it("sem capítulo inicial, volta para zero", () => {
+    expect(reler(obra({ first_chapter: null }), quando).chapter).toBe(0);
+    expect(reler(obra({ first_chapter: 1 }), quando).chapter).toBe(0);
+  });
+
+  it("data inválida vira agora, em vez de gravar 'Invalid Date'", () => {
+    const r = reler(obra(), "não é data");
+    expect(r.releituras).toHaveLength(1);
+    expect(isNaN(new Date(r.releituras[0]).getTime())).toBe(false);
+  });
+
+  // O mesmo teto do CHECK do banco. Bater nele é clique preso, não uso —
+  // e é melhor parar de contar do que a gravação ser recusada e a obra
+  // não voltar para "Lendo".
+  it("para de crescer em 100, do jeito que o banco exige", () => {
+    const cheia = obra({ releituras: Array.from({ length: 100 }, (_, i) => `2020-01-01T00:00:0${i % 10}.000Z`) });
+    const r = reler(cheia, quando);
+    expect(r.releituras).toHaveLength(100);
+    expect(r.releituras[99]).toBe("2026-08-06T02:15:00.000Z");
+  });
+});
+
+describe("linhasDeLeitura: o que o histórico mostra", () => {
+  it("só a primeira, quando nunca releu", () => {
+    expect(linhasDeLeitura(obra())).toEqual([
+      { n: 1, rotulo: "1ª leitura", quando: "2025-01-10T12:00:00.000Z" },
+    ]);
+  });
+
+  it("a mais recente primeiro, como o resto do histórico", () => {
+    const o = obra({ releituras: ["2025-06-01T00:00:00Z", "2026-08-06T00:00:00Z"] });
+    expect(linhasDeLeitura(o)).toEqual([
+      { n: 3, rotulo: "3ª leitura", quando: "2026-08-06T00:00:00Z" },
+      { n: 2, rotulo: "2ª leitura", quando: "2025-06-01T00:00:00Z" },
+      { n: 1, rotulo: "1ª leitura", quando: "2025-01-10T12:00:00.000Z" },
+    ]);
+  });
+
+  // Obra ainda não sincronizada não tem created_at. A leitura existiu de
+  // qualquer jeito — a linha aparece sem data em vez de sumir.
+  it("sem created_at, a primeira linha fica sem data em vez de sumir", () => {
+    expect(linhasDeLeitura({ created_at: undefined })).toEqual([
+      { n: 1, rotulo: "1ª leitura", quando: null },
+    ]);
+  });
+});
+
+describe("os totais do perfil", () => {
+  const estante = [
+    obra({ id: "a", releituras: ["x", "y", "z"], name: "Berserk" }),
+    obra({ id: "b", releituras: ["x"], name: "Friends" }),
+    obra({ id: "c", releituras: [] }),
+    obra({ id: "d" }),                       // sem a coluna
+  ];
+
+  // "Quantas vezes eu reli" e "quantas obras eu reli" são perguntas
+  // diferentes, e a tela mostra as duas.
+  it("conta as vezes e as obras separadamente", () => {
+    expect(totaisDeReleitura(estante)).toEqual({ vezes: 4, obras: 2 });
+  });
+
+  it("estante vazia não estoura", () => {
+    expect(totaisDeReleitura([])).toEqual({ vezes: 0, obras: 0 });
+    expect(totaisDeReleitura(null)).toEqual({ vezes: 0, obras: 0 });
+  });
+
+  it("a mais relida vem na frente", () => {
+    const top = maisRelidas(estante);
+    expect(top.map((x) => [x.obra.name, x.vezes])).toEqual([["Berserk", 3], ["Friends", 1]]);
+  });
+
+  it("empate desempata pelo nome, para a lista não dançar a cada carga", () => {
+    const top = maisRelidas([
+      obra({ name: "Zelda", releituras: ["x"] }),
+      obra({ name: "Akira", releituras: ["x"] }),
+    ]);
+    expect(top.map((x) => x.obra.name)).toEqual(["Akira", "Zelda"]);
+  });
+});

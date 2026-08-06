@@ -3,6 +3,12 @@
   :root {
     color-scheme: light dark;
     --paper: #FBF7EF;
+    /* Altura dos controles da linha do capítulo (−, +, ⋯, ✎, 🗑, Reler).
+       Como variável porque são TRÊS breakpoints e agora CINCO botões: com
+       a altura escrita em cada regra, o Reler ficou 40px enquanto o
+       stepper ao lado tinha 38, e a linha inteira pulava 2px quando a
+       obra finalizava. */
+    --alt-controle: 34px;
     --ink: #181410;
     --ink-rgb: 24, 20, 16;
     --paper-rgb: 251, 247, 239;
@@ -330,6 +336,15 @@
   .hist-barra > span { display: block; height: 100%; background: var(--red); }
   .hist-total { font-size: 11px; flex: 0 0 auto; font-weight: 700; }
 
+  /* ---------- A lista de leituras ----------
+     Sem barra: aqui não há quantidade para comparar, só a ordem. O
+     número da leitura fica em negrito e a data recua para cinza, porque
+     o que se procura ao abrir isto é "quantas vezes", não "quando". */
+  .hist-leituras { margin-bottom: 18px; }
+  .hist-item.leitura { justify-content: flex-start; gap: 8px; }
+  .hist-leitura-n { font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+  .hist-leitura-quando { font-size: 11px; color: var(--muted); }
+
   /* ---------- ranking ---------- */
   .rank-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
   .rank-linha {
@@ -582,8 +597,8 @@
      não acompanhava o padding menor do celular e a página inteira ficava
      arrastável de lado alguns pixels. */
   :root { --pad-lat: 16px; }
-  @media (max-width: 559px) { :root { --pad-lat: 12px; } }
-  @media (max-width: 379px) { :root { --pad-lat: 10px; } }
+  @media (max-width: 559px) { :root { --pad-lat: 12px; --alt-controle: 40px; } }
+  @media (max-width: 379px) { :root { --pad-lat: 10px; --alt-controle: 38px; } }
 
   .container {
     max-width: 680px;
@@ -1009,6 +1024,10 @@
   .badge.shared { background: var(--badge-shared-bg); color: var(--social); }
   .badge.tipo { background: var(--ink); color: var(--paper); }
   .badge.pausada { background: var(--badge-paused-bg); color: var(--badge-paused-ink); }
+  /* Releitura usa a cor do social, e não uma nova: a fileira de selos já
+     tem seis famílias, e uma sétima cor faria o card virar arco-íris.
+     O ↺ na frente já distingue à primeira vista. */
+  .badge.releitura { background: var(--badge-shared-bg); color: var(--social); }
   .card-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 9px; }
   .card-link {
     display: inline-flex;
@@ -1101,6 +1120,35 @@
   }
   .cap-total { font-size: 13.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
 
+  /* ---------- Obra finalizada: o capítulo trava ----------
+     Os steppers saem e o número fica estático, com o botão Reler no
+     lugar deles. O número perde o sublinhado vermelho de propósito: ele
+     é o convite para tocar e digitar, e aqui não há o que digitar. */
+  .cap-controls.travado .cap-num-static { opacity: 0.75; }
+  .btn-reler {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    /* a MESMA altura dos steppers que ele substitui, sempre: assim a
+       linha não pula quando a obra finaliza */
+    height: var(--alt-controle);
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    box-shadow: 2px 2px 0 var(--ink);
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn-reler:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
+  .btn-reler:active { transform: translate(1px,1px); box-shadow: none; }
+
   .cap-input {
     width: 74px;
     font-size: 1.2rem;
@@ -1124,7 +1172,7 @@
   .progress-fill { height: 100%; background: var(--red); border-right: 2px solid var(--ink); }
   .progress-fill.done { background: var(--green); border-right: none; }
   .stepper, .icon-btn {
-    width: 34px; height: 34px;
+    width: 34px; height: var(--alt-controle);
     border: 2px solid var(--ink);
     border-radius: 8px;
     background: var(--surface);
@@ -2407,8 +2455,9 @@
     .cap-controls { gap: 5px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
     .card-tools { gap: 5px; flex-shrink: 0; }
     /* steppers e ícones mais compactos no celular pra caber tudo */
-    .stepper, .icon-btn { width: 38px; height: 40px; font-size: 15px; }
+    .stepper, .icon-btn { width: 38px; font-size: 15px; }
     .cap-num, .cap-num-static { font-size: 1.3rem; min-width: 30px; }
+    .btn-reler { padding: 0 9px; font-size: 11px; }
     .cap-total { font-size: 11px; }
     .cap-label { font-size: 10px; letter-spacing: 0.5px; }
     /* Abaixo de 380px o rótulo "CAP." é o que faz o total não caber na
@@ -2442,7 +2491,7 @@
     .cover { width: 50px; height: 72px; }
     .card-title { font-size: 1.05rem; }
     .cap-num, .cap-num-static { font-size: 1.2rem; min-width: 28px; }
-    .stepper, .icon-btn { width: 36px; height: 38px; font-size: 14px; }
+    .stepper, .icon-btn { width: 36px; font-size: 14px; }
     .badge { font-size: 9px; padding: 2px 4px; }
     .sort-select { font-size: 11px; padding: 8px 4px; }
     .stats-btn { font-size: 14px; padding: 8px 3px; }
