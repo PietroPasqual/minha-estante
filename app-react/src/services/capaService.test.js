@@ -32,7 +32,9 @@ describe("de quem é a capa", () => {
   });
 
   it("outro bucket nosso não é o de capas", () => {
-    expect(caminhoDaCapa("https://abc.supabase.co/storage/v1/object/public/avatars/u1/f.jpg", "u1")).toBeNull();
+    expect(
+      caminhoDaCapa("https://abc.supabase.co/storage/v1/object/public/avatars/u1/f.jpg", "u1")
+    ).toBeNull();
   });
 
   it("ignora a query string do link", () => {
@@ -52,7 +54,10 @@ describe("de quem é a capa", () => {
 });
 
 describe("apagar a capa", () => {
-  beforeEach(() => { remove.mockClear(); remove.mockResolvedValue({ error: null }); });
+  beforeEach(() => {
+    remove.mockClear();
+    remove.mockResolvedValue({ error: null });
+  });
 
   it("apaga só o arquivo daquela obra", async () => {
     expect(await apagarCapa(`${URL_BASE}/u1/123-abc.jpg`, "u1")).toBe(true);

@@ -1,5 +1,5 @@
 import { useStore } from "../../store/useStore";
-import { statusLabel } from "../../lib/helpers";
+import { statusLabel, tipoDe } from "../../lib/helpers";
 import { seloDeReleitura } from "../../lib/releitura";
 
 // ---------- Cartão de estatísticas (reutilizado para anime e mangá) ----------
@@ -19,9 +19,24 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
   // tela é o tipo de coisa que ninguém reporta e todo mundo estranha.
   const segmentos = [
     { chave: "lendo", label: statusLabel(tipoRef, "lendo"), valor: porStatus.lendo, cor: "verde" },
-    { chave: "finalizado", label: statusLabel(tipoRef, "finalizado"), valor: porStatus.finalizado, cor: "azul" },
-    { chave: "comecar", label: statusLabel(tipoRef, "comecar"), valor: porStatus.comecar, cor: "cinza" },
-    { chave: "em_pausa", label: statusLabel(tipoRef, "em_pausa"), valor: porStatus.em_pausa, cor: "roxo" },
+    {
+      chave: "finalizado",
+      label: statusLabel(tipoRef, "finalizado"),
+      valor: porStatus.finalizado,
+      cor: "azul",
+    },
+    {
+      chave: "comecar",
+      label: statusLabel(tipoRef, "comecar"),
+      valor: porStatus.comecar,
+      cor: "cinza",
+    },
+    {
+      chave: "em_pausa",
+      label: statusLabel(tipoRef, "em_pausa"),
+      valor: porStatus.em_pausa,
+      cor: "roxo",
+    },
     { chave: "arquivadas", label: "Arquivadas", valor: arquivadas, cor: "vermelho" },
   ];
 
@@ -50,13 +65,16 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
           </div>
 
           <div className="perfil-bar" role="img" aria-label={`Distribuição de status de ${titulo}`}>
-            {segmentos.map((s) => s.valor > 0 && (
-              <span
-                key={s.chave}
-                className={`perfil-bar-seg ${s.cor}`}
-                style={{ width: `${(s.valor / somaBarra) * 100}%` }}
-              />
-            ))}
+            {segmentos.map(
+              (s) =>
+                s.valor > 0 && (
+                  <span
+                    key={s.chave}
+                    className={`perfil-bar-seg ${s.cor}`}
+                    style={{ width: `${(s.valor / somaBarra) * 100}%` }}
+                  />
+                )
+            )}
           </div>
 
           <div className="perfil-legend mono">
@@ -75,10 +93,14 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
               estante. */}
           {relidas && (
             <div className="perfil-releituras">
+              {/* "6 releituras" não serve para o cartão de séries, e
+                  "revisões" quer dizer outra coisa. O verbo no passado
+                  funciona nos dois: "Releu 3 obras" / "Reviu 3 obras". */}
               <p className="perfil-releituras-topo mono">
-                ↺ {relidas.vezes} {relidas.vezes === 1 ? "releitura" : "releituras"}
+                ↺ {tipoDe(tipoRef).rePassado} {relidas.obras}{" "}
+                {relidas.obras === 1 ? "obra" : "obras"}
                 {" · "}
-                {relidas.obras} {relidas.obras === 1 ? "obra" : "obras"}
+                {relidas.vezes} {relidas.vezes === 1 ? "vez" : "vezes"}
               </p>
               {/* O MESMO texto do selo do card, e não "4×": o cabeçalho
                   conta releituras (6) e a linha contaria leituras (4+3+2

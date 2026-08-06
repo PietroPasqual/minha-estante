@@ -26,9 +26,10 @@ const fmtData = (iso) => {
 const fmtDataHora = (iso) => {
   const d = dataDe(iso);
   if (!d) return "—";
-  const dia = d.getFullYear() === new Date().getFullYear()
-    ? `${d.getDate()} ${MESES[d.getMonth()]}`
-    : fmtData(iso);
+  const dia =
+    d.getFullYear() === new Date().getFullYear()
+      ? `${d.getDate()} ${MESES[d.getMonth()]}`
+      : fmtData(iso);
   return `${dia} · ${dois(d.getHours())}:${dois(d.getMinutes())}`;
 };
 
@@ -48,7 +49,10 @@ export default function HeroCard({ amigosCount, obrasCount }) {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) { mostrarToast("Escolha um arquivo de imagem."); return; }
+    if (!file.type.startsWith("image/")) {
+      mostrarToast("Escolha um arquivo de imagem.");
+      return;
+    }
     setFotoParaCortar(URL.createObjectURL(file));
   };
 
@@ -74,66 +78,74 @@ export default function HeroCard({ amigosCount, obrasCount }) {
 
   return (
     <>
-    <section className="perfil-card">
-      <span className="perfil-handle">Leitor</span>
-      <div className="perfil-hero-top">
-        <button
-          type="button"
-          className="perfil-avatar"
-          onClick={() => arquivoRef.current?.click()}
-          disabled={enviando}
-          title="Trocar foto de perfil"
-          aria-label="Trocar foto de perfil"
-        >
-          {perfil?.avatar_url
-            ? <img src={perfil.avatar_url} alt="" />
-            : <span aria-hidden="true">{nome.slice(0, 1).toUpperCase()}</span>}
-          <span className="perfil-avatar-editar">{enviando ? "…" : <IconLapis />}</span>
-        </button>
-        <input ref={arquivoRef} type="file" accept="image/*" style={{ display: "none" }} onChange={escolherArquivo} />
+      <section className="perfil-card">
+        <span className="perfil-handle">Leitor</span>
+        <div className="perfil-hero-top">
+          <button
+            type="button"
+            className="perfil-avatar"
+            onClick={() => arquivoRef.current?.click()}
+            disabled={enviando}
+            title="Trocar foto de perfil"
+            aria-label="Trocar foto de perfil"
+          >
+            {perfil?.avatar_url ? (
+              <img src={perfil.avatar_url} alt="" />
+            ) : (
+              <span aria-hidden="true">{nome.slice(0, 1).toUpperCase()}</span>
+            )}
+            <span className="perfil-avatar-editar">{enviando ? "…" : <IconLapis />}</span>
+          </button>
+          <input
+            ref={arquivoRef}
+            type="file"
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={escolherArquivo}
+          />
 
-        <div>
-          <h2 className="perfil-hero-nome display">{nome}</h2>
-          <span className="perfil-badge-membro">
-            <span>Leitor</span>
-            <span>desde {fmtData(user?.created_at)}</span>
-          </span>
+          <div>
+            <h2 className="perfil-hero-nome display">{nome}</h2>
+            <span className="perfil-badge-membro">
+              <span>Leitor</span>
+              <span>desde {fmtData(user?.created_at)}</span>
+            </span>
+          </div>
         </div>
-      </div>
 
-      {bio && (
-        <p className="perfil-bio">
-          {bioCurta}
-          {bio.length > 90 && (
-            <button type="button" onClick={() => setBioAberta(!bioAberta)}>
-              {bioAberta ? "ler menos" : "ler mais"}
-            </button>
-          )}
-        </p>
+        {bio && (
+          <p className="perfil-bio">
+            {bioCurta}
+            {bio.length > 90 && (
+              <button type="button" onClick={() => setBioAberta(!bioAberta)}>
+                {bioAberta ? "ler menos" : "ler mais"}
+              </button>
+            )}
+          </p>
+        )}
+
+        <div className="perfil-activity mono">
+          <div className="perfil-activity-item">
+            <span className="perfil-activity-label">Entrou</span>
+            <span className="perfil-activity-value">{fmtData(user?.created_at)}</span>
+          </div>
+          <div className="perfil-activity-item">
+            <span className="perfil-activity-label">Última vez online</span>
+            <span className="perfil-activity-value">{fmtDataHora(user?.last_sign_in_at)}</span>
+          </div>
+          <div className="perfil-activity-item">
+            <span className="perfil-activity-label">Amigos</span>
+            <span className="perfil-activity-value">{amigosCount}</span>
+          </div>
+          <div className="perfil-activity-item">
+            <span className="perfil-activity-label">Obras na estante</span>
+            <span className="perfil-activity-value">{obrasCount}</span>
+          </div>
+        </div>
+      </section>
+      {fotoParaCortar && (
+        <AvatarCropModal src={fotoParaCortar} onCancel={fecharCorte} onSave={salvarAvatarCortado} />
       )}
-
-      <div className="perfil-activity mono">
-        <div className="perfil-activity-item">
-          <span className="perfil-activity-label">Entrou</span>
-          <span className="perfil-activity-value">{fmtData(user?.created_at)}</span>
-        </div>
-        <div className="perfil-activity-item">
-          <span className="perfil-activity-label">Última vez online</span>
-          <span className="perfil-activity-value">{fmtDataHora(user?.last_sign_in_at)}</span>
-        </div>
-        <div className="perfil-activity-item">
-          <span className="perfil-activity-label">Amigos</span>
-          <span className="perfil-activity-value">{amigosCount}</span>
-        </div>
-        <div className="perfil-activity-item">
-          <span className="perfil-activity-label">Obras na estante</span>
-          <span className="perfil-activity-value">{obrasCount}</span>
-        </div>
-      </div>
-    </section>
-    {fotoParaCortar && (
-      <AvatarCropModal src={fotoParaCortar} onCancel={fecharCorte} onSave={salvarAvatarCortado} />
-    )}
     </>
   );
 }

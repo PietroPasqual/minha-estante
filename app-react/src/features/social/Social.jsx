@@ -19,7 +19,9 @@ export default function Social() {
   return (
     <>
       <AmigosBar />
-      <button className="add-btn" onClick={abrirRanking}><IconTrofeu /> Ver ranking</button>
+      <button className="add-btn" onClick={abrirRanking}>
+        <IconTrofeu /> Ver ranking
+      </button>
       <Trilha />
     </>
   );

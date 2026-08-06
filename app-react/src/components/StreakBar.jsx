@@ -49,7 +49,9 @@ export function Heatmap() {
       </div>
       <div className="hm-legenda mono">
         <span>menos</span>
-        {[0, 1, 2, 3, 4].map((n) => <span className={`hm-dia n${n}`} key={n} />)}
+        {[0, 1, 2, 3, 4].map((n) => (
+          <span className={`hm-dia n${n}`} key={n} />
+        ))}
         <span>mais</span>
       </div>
     </>

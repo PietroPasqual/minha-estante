@@ -29,7 +29,10 @@ export default function Amigos() {
 
   const convidar = async () => {
     const limpo = limparNick(nick);
-    if (limpo.length < 3) { mostrarToast("Digite o @nick da pessoa (3+ caracteres)."); return; }
+    if (limpo.length < 3) {
+      mostrarToast("Digite o @nick da pessoa (3+ caracteres).");
+      return;
+    }
     setConvidando(true);
     try {
       const achado = await social.convidarPorNick(limpo);
@@ -44,8 +47,13 @@ export default function Amigos() {
   };
 
   const agir = async (fn, id, msg) => {
-    try { await fn(id); mostrarToast(msg); carregarSocial(true); }
-    catch (e) { mostrarToast("Não foi possível concluir."); }
+    try {
+      await fn(id);
+      mostrarToast(msg);
+      carregarSocial(true);
+    } catch (e) {
+      mostrarToast("Não foi possível concluir.");
+    }
   };
 
   return (
@@ -63,7 +71,9 @@ export default function Amigos() {
             placeholder="nick_do_amigo"
             autoCapitalize="none"
           />
-          <button className="btn-fetch" onClick={convidar} disabled={convidando}>Convidar</button>
+          <button className="btn-fetch" onClick={convidar} disabled={convidando}>
+            Convidar
+          </button>
         </div>
       </div>
 
@@ -77,8 +87,18 @@ export default function Amigos() {
           {recebidos.map((a) => (
             <div className="con-item" key={a.id}>
               <span className="con-nome">{nomeDe(a.de)}</span>
-              <button className="con-btn" onClick={() => agir(social.aceitarAmizade, a.id, "Amizade aceita!")}>Aceitar</button>
-              <button className="con-btn" onClick={() => agir(social.removerAmizade, a.id, "Convite recusado.")}>Recusar</button>
+              <button
+                className="con-btn"
+                onClick={() => agir(social.aceitarAmizade, a.id, "Amizade aceita!")}
+              >
+                Aceitar
+              </button>
+              <button
+                className="con-btn"
+                onClick={() => agir(social.removerAmizade, a.id, "Convite recusado.")}
+              >
+                Recusar
+              </button>
             </div>
           ))}
         </>
@@ -91,13 +111,20 @@ export default function Amigos() {
             <div className="con-item" key={a.id}>
               <span className="con-nome">{nomeDe(a.para)}</span>
               <span className="con-ult mono">aguardando</span>
-              <button className="con-btn" onClick={() => agir(social.removerAmizade, a.id, "Convite cancelado.")}>Cancelar</button>
+              <button
+                className="con-btn"
+                onClick={() => agir(social.removerAmizade, a.id, "Convite cancelado.")}
+              >
+                Cancelar
+              </button>
             </div>
           ))}
         </>
       )}
 
-      <div className="views-box mono"><IconOlho /> {visitas} visualizações na sua estante</div>
+      <div className="views-box mono">
+        <IconOlho /> {visitas} visualizações na sua estante
+      </div>
 
       {/* "ao lado" só vale no PC: no celular a lista fica acima */}
       <p className="con-vazio">

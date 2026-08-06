@@ -13,7 +13,8 @@ vi.mock("../services/estanteService", () => ({
 vi.mock("../services/statsService", () => ({
   registrarLeituraNoBanco: vi.fn(async () => ({})),
   leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
-  leiturasRecentes: vi.fn(async () => []), leiturasDaObra: vi.fn(async () => []),
+  leiturasRecentes: vi.fn(async () => []),
+  leiturasDaObra: vi.fn(async () => []),
   inicioSemana: (d) => d,
 }));
 
@@ -23,8 +24,15 @@ import { filaLer, filaLimpar, filaAdd } from "../lib/fila";
 const online = (v) => Object.defineProperty(navigator, "onLine", { value: v, configurable: true });
 
 const obra = (id, p = {}) => ({
-  id, user_id: "u1", name: "Berserk", chapter: 10, status: "lendo", tags: [],
-  updated_at: "2026-01-01T12:00:00.000Z", created_at: "2026-01-01T12:00:00.000Z", ...p,
+  id,
+  user_id: "u1",
+  name: "Berserk",
+  chapter: 10,
+  status: "lendo",
+  tags: [],
+  updated_at: "2026-01-01T12:00:00.000Z",
+  created_at: "2026-01-01T12:00:00.000Z",
+  ...p,
 });
 
 // A fila em si (lib/fila.js) já tem os seus testes. O que faltava era a
@@ -35,7 +43,9 @@ const obra = (id, p = {}) => ({
 describe("sincronizar: a costura entre a fila e a estante", () => {
   beforeEach(() => {
     filaLimpar();
-    criarObra.mockClear(); atualizarObra.mockClear(); removerObra.mockClear();
+    criarObra.mockClear();
+    atualizarObra.mockClear();
+    removerObra.mockClear();
     criarObra.mockImplementation(async (o) => ({ ...o, id: "real_123" }));
     online(true);
     useStore.setState({ user: { id: "u1" }, obras: [], toast: null, pendentes: 0 });
@@ -82,7 +92,10 @@ describe("sincronizar: a costura entre a fila e a estante", () => {
     await useStore.getState().sincronizar();
 
     const nomes = useStore.getState().obras.map((o) => [o.id, o.name]);
-    expect(nomes).toEqual([["real_123", "Berserk"], ["o9", "Vagabond"]]);
+    expect(nomes).toEqual([
+      ["real_123", "Berserk"],
+      ["o9", "Vagabond"],
+    ]);
   });
 
   it("o que falha continua pendente para a próxima tentativa", async () => {
@@ -94,7 +107,7 @@ describe("sincronizar: a costura entre a fila e a estante", () => {
 
     expect(filaLer()).toHaveLength(1);
     expect(useStore.getState().pendentes).toBe(1);
-    expect(useStore.getState().obras[0].id).toBe("tmp_1");   // sem id real, sem troca
+    expect(useStore.getState().obras[0].id).toBe("tmp_1"); // sem id real, sem troca
   });
 
   it("avisa quantas alterações subiram", async () => {

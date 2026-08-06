@@ -17,14 +17,14 @@ import ObraForm from "./features/estante/ObraForm";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Wrapped, do Guia, etc.
-const StatsModal     = lazy(() => import("./features/stats/StatsModal"));
-const WrappedModal   = lazy(() => import("./features/stats/WrappedModal"));
-const RoletaModal    = lazy(() => import("./features/estante/RoletaModal"));
-const RecoveryModal  = lazy(() => import("./features/auth/RecoveryModal"));
-const GuiaModal      = lazy(() => import("./features/guia/GuiaModal"));
+const StatsModal = lazy(() => import("./features/stats/StatsModal"));
+const WrappedModal = lazy(() => import("./features/stats/WrappedModal"));
+const RoletaModal = lazy(() => import("./features/estante/RoletaModal"));
+const RecoveryModal = lazy(() => import("./features/auth/RecoveryModal"));
+const GuiaModal = lazy(() => import("./features/guia/GuiaModal"));
 const RecomendarModal = lazy(() => import("./features/social/RecomendarModal"));
-const HistoricoModal  = lazy(() => import("./features/estante/HistoricoModal"));
-const RankingModal    = lazy(() => import("./features/social/RankingModal"));
+const HistoricoModal = lazy(() => import("./features/estante/HistoricoModal"));
+const RankingModal = lazy(() => import("./features/social/RankingModal"));
 const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
 
 // ---------- Raiz ----------
@@ -68,7 +68,9 @@ export default function App() {
 
   return (
     <>
-      <ErrorBoundary><HomePage /></ErrorBoundary>
+      <ErrorBoundary>
+        <HomePage />
+      </ErrorBoundary>
       {/* AnimatePresence por FORA do Suspense: assim a animação de saída
           roda com o componente já carregado. Ao contrário, o Suspense
           poderia desmontar antes de o exit terminar. */}
@@ -82,14 +84,42 @@ export default function App() {
               <ObraForm key={formAberto.id || "nova"} />
             </ErrorBoundary>
           )}
-          {statsAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}><StatsModal /></ErrorBoundary>}
-          {wrappedAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharWrapped()}><WrappedModal /></ErrorBoundary>}
-          {roletaAberta && <ErrorBoundary aoFechar={() => useStore.getState().fecharRoleta()}><RoletaModal /></ErrorBoundary>}
+          {statsAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}>
+              <StatsModal />
+            </ErrorBoundary>
+          )}
+          {wrappedAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharWrapped()}>
+              <WrappedModal />
+            </ErrorBoundary>
+          )}
+          {roletaAberta && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharRoleta()}>
+              <RoletaModal />
+            </ErrorBoundary>
+          )}
           {recoveryAberto && <RecoveryModal />}
-          {guiaAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharGuia()}><GuiaModal /></ErrorBoundary>}
-          {recomendando && <ErrorBoundary aoFechar={() => useStore.getState().fecharRecomendar()}><RecomendarModal /></ErrorBoundary>}
-          {historicoObra && <ErrorBoundary aoFechar={() => useStore.getState().fecharHistorico()}><HistoricoModal key={historicoObra.id} /></ErrorBoundary>}
-          {rankingAberto && <ErrorBoundary aoFechar={() => useStore.getState().fecharRanking()}><RankingModal /></ErrorBoundary>}
+          {guiaAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharGuia()}>
+              <GuiaModal />
+            </ErrorBoundary>
+          )}
+          {recomendando && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharRecomendar()}>
+              <RecomendarModal />
+            </ErrorBoundary>
+          )}
+          {historicoObra && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharHistorico()}>
+              <HistoricoModal key={historicoObra.id} />
+            </ErrorBoundary>
+          )}
+          {rankingAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharRanking()}>
+              <RankingModal />
+            </ErrorBoundary>
+          )}
         </Suspense>
       </AnimatePresence>
       <ToTop />

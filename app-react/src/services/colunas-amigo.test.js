@@ -30,8 +30,9 @@ describe("estante de amigo não traz campo privado", () => {
     await obrasDoAmigo("u2");
     const pedidas = colunasPedidas();
     // capa, nota e favorito aparecem no perfil; tags decidem o arquivado
-    ["id", "name", "chapter", "status", "tipo", "cover_url", "favorite", "rating", "tags"]
-      .forEach((c) => expect(pedidas).toContain(c));
+    ["id", "name", "chapter", "status", "tipo", "cover_url", "favorite", "rating", "tags"].forEach(
+      (c) => expect(pedidas).toContain(c)
+    );
   });
 
   it("trilha e ranking também são enxutos", async () => {

@@ -6,8 +6,14 @@ import { prefereMenosMovimento } from "../lib/media";
 
 // ---------- Abas da estante ----------
 export default function Tabs() {
-  const { aba, setAba, obras, secao, setSecao, mostrarArquivadas } =
-    useCampos("aba", "setAba", "obras", "secao", "setSecao", "mostrarArquivadas");
+  const { aba, setAba, obras, secao, setSecao, mostrarArquivadas } = useCampos(
+    "aba",
+    "setAba",
+    "obras",
+    "secao",
+    "setSecao",
+    "mostrarArquivadas"
+  );
 
   // Contava a lista crua, com as arquivadas dentro: "TODOS 7" em cima de
   // uma lista de 6, e "LENDO 3" mostrando 2. Aqui conta o mesmo conjunto
@@ -58,9 +64,13 @@ export default function Tabs() {
           aria-controls="lista-obras"
           id={`aba-${t.id}`}
           data-tab={t.id}
-          onClick={() => { if (secao !== "lib") setSecao("lib"); setAba(t.id); }}
+          onClick={() => {
+            if (secao !== "lib") setSecao("lib");
+            setAba(t.id);
+          }}
         >
-          {t.label}<span className="count">{contar(t.id)}</span>
+          {t.label}
+          <span className="count">{contar(t.id)}</span>
         </button>
       ))}
     </div>

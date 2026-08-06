@@ -23,68 +23,98 @@ export default function RoletaModal() {
   const [previa, setPrevia] = useState(null);
 
   useEffect(() => {
-    if (!fila.length) { setGirando(false); return; }
+    if (!fila.length) {
+      setGirando(false);
+      return;
+    }
 
     const reduzMovimento = prefereMenosMovimento();
-    const revelar = () => { setEscolhida(sortear(fila)); setGirando(false); };
+    const revelar = () => {
+      setEscolhida(sortear(fila));
+      setGirando(false);
+    };
 
-    if (reduzMovimento || fila.length === 1) { revelar(); return; }
+    if (reduzMovimento || fila.length === 1) {
+      revelar();
+      return;
+    }
 
     const t = setInterval(() => setPrevia(sortear(fila)), 90);
-    const fim = setTimeout(() => { clearInterval(t); revelar(); }, 900);
-    return () => { clearInterval(t); clearTimeout(fim); };
+    const fim = setTimeout(() => {
+      clearInterval(t);
+      revelar();
+    }, 900);
+    return () => {
+      clearInterval(t);
+      clearTimeout(fim);
+    };
   }, [fila]);
 
   const mostrada = escolhida || previa;
 
   return (
     <Modal onClose={fecharRoleta} className="roll-modal" rotulo="Sorteio de leitura">
-        <h2 className="display"><IconDado /> O destino escolheu:</h2>
+      <h2 className="display">
+        <IconDado /> O destino escolheu:
+      </h2>
 
-        {!fila.length ? (
-          <p className="con-vazio">
-            Sua fila "Começar" está vazia. Marque algumas obras como <strong>Começar</strong> para
-            sortear entre elas.
-          </p>
-        ) : (
-          <div>
-            {mostrada?.cover_url
-              ? <img className="roll-cover" src={mostrada.cover_url} alt="" />
-              : <div className="roll-cover cover-ph display">{(mostrada?.name || "?")[0].toUpperCase()}</div>}
-            <div className={`roll-name display ${girando ? "girando" : ""}`}>{mostrada?.name}</div>
-            {escolhida && (
-              <div className="roll-motivo">{motivoDe(escolhida)}</div>
-            )}
-            {escolhida && (
-              <div className="roll-meta mono">
-                {tipoDe(escolhida).label} · {tipoDe(escolhida).unidade} {fmtChap(escolhida.chapter)}
-                {escolhida.last_chapter ? ` de ${fmtChap(escolhida.last_chapter)}` : ""}
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="modal-actions">
-          <button type="button" className="btn-ghost" onClick={fecharRoleta}>Fechar</button>
-          {fila.length > 1 && (
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={() => { setGirando(true); setTimeout(() => { setEscolhida(sortear(fila)); setGirando(false); }, 300); }}
-            >
-              Sortear de novo
-            </button>
+      {!fila.length ? (
+        <p className="con-vazio">
+          Sua fila "Começar" está vazia. Marque algumas obras como <strong>Começar</strong> para
+          sortear entre elas.
+        </p>
+      ) : (
+        <div>
+          {mostrada?.cover_url ? (
+            <img className="roll-cover" src={mostrada.cover_url} alt="" />
+          ) : (
+            <div className="roll-cover cover-ph display">
+              {(mostrada?.name || "?")[0].toUpperCase()}
+            </div>
           )}
+          <div className={`roll-name display ${girando ? "girando" : ""}`}>{mostrada?.name}</div>
+          {escolhida && <div className="roll-motivo">{motivoDe(escolhida)}</div>}
           {escolhida && (
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => { setAba("comecar"); fecharRoleta(); }}
-            >
-              Ver na estante
-            </button>
+            <div className="roll-meta mono">
+              {tipoDe(escolhida).label} · {tipoDe(escolhida).unidade} {fmtChap(escolhida.chapter)}
+              {escolhida.last_chapter ? ` de ${fmtChap(escolhida.last_chapter)}` : ""}
+            </div>
           )}
         </div>
+      )}
+
+      <div className="modal-actions">
+        <button type="button" className="btn-ghost" onClick={fecharRoleta}>
+          Fechar
+        </button>
+        {fila.length > 1 && (
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => {
+              setGirando(true);
+              setTimeout(() => {
+                setEscolhida(sortear(fila));
+                setGirando(false);
+              }, 300);
+            }}
+          >
+            Sortear de novo
+          </button>
+        )}
+        {escolhida && (
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              setAba("comecar");
+              fecharRoleta();
+            }}
+          >
+            Ver na estante
+          </button>
+        )}
+      </div>
     </Modal>
   );
 }

@@ -18,8 +18,10 @@ import { motion, AnimatePresence } from "motion/react";
 function LinhaCompacta({ obra }) {
   const mudarCap = useStore((s) => s.mudarCap);
   const reler = useStore((s) => s.reler);
-  const total = obra.last_chapter !== null && obra.last_chapter !== undefined
-    ? ` / ${fmtChap(obra.last_chapter)}` : "";
+  const total =
+    obra.last_chapter !== null && obra.last_chapter !== undefined
+      ? ` / ${fmtChap(obra.last_chapter)}`
+      : "";
   return (
     <div className="lc-row" data-id={obra.id}>
       <span className={`lc-status ${obra.status}`} />
@@ -27,7 +29,9 @@ function LinhaCompacta({ obra }) {
         {obra.favorite && <span className="lc-fav">★</span>}
         {obra.name}
       </span>
-      <span className="lc-tipo"><IconeTipo tipo={obra.tipo} /></span>
+      <span className="lc-tipo">
+        <IconeTipo tipo={obra.tipo} />
+      </span>
       {/* Obra finalizada trava o capítulo aqui também. O store já recusa
           a mudança, mas botão que não faz nada é pior que botão que não
           existe: some, e no lugar entra o ↺ que leva ao mesmo Reler do
@@ -35,14 +39,31 @@ function LinhaCompacta({ obra }) {
       <span className="lc-cap">
         {capTravado(obra) ? (
           <>
-            <span className="lc-num">{fmtChap(obra.chapter)}{total}</span>
-            <button className="lc-btn" onClick={() => reler(obra.id)} aria-label={`Reler ${obra.name}`} title="Reler">↺</button>
+            <span className="lc-num">
+              {fmtChap(obra.chapter)}
+              {total}
+            </span>
+            <button
+              className="lc-btn"
+              onClick={() => reler(obra.id)}
+              aria-label={`${tipoDe(obra).reVerbo} ${obra.name}`}
+              title={tipoDe(obra).reVerbo}
+            >
+              ↺
+            </button>
           </>
         ) : (
           <>
-            <button className="lc-btn" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir">−</button>
-            <span className="lc-num">{fmtChap(obra.chapter)}{total}</span>
-            <button className="lc-btn" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar">+</button>
+            <button className="lc-btn" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir">
+              −
+            </button>
+            <span className="lc-num">
+              {fmtChap(obra.chapter)}
+              {total}
+            </span>
+            <button className="lc-btn" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar">
+              +
+            </button>
           </>
         )}
       </span>
@@ -59,8 +80,11 @@ function Tile({ obra }) {
   const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
   const pct = progressoDe(obra);
 
+  // `div` e não `article`: o elemento se comporta como botão (tabIndex,
+  // Enter/Espaço, aria-label) e `article` é conteúdo, não controle — um
+  // leitor de tela anunciava "artigo" e "botão" ao mesmo tempo.
   return (
-    <article
+    <div
       className={`tile st-${obra.status}`}
       data-id={obra.id}
       role="button"
@@ -70,12 +94,17 @@ function Tile({ obra }) {
       aria-label={`Editar ${obra.name}`}
     >
       <div className="tile-capa-wrap">
-        {obra.cover_url
-          ? <img className="tile-cover" src={obra.cover_url} alt="" loading="lazy" decoding="async" />
-          : <div className="tile-cover tile-ph display">{inicial}</div>}
+        {obra.cover_url ? (
+          <img className="tile-cover" src={obra.cover_url} alt="" loading="lazy" decoding="async" />
+        ) : (
+          <div className="tile-cover tile-ph display">{inicial}</div>
+        )}
         <button
           className={`tile-fav ${obra.favorite ? "on" : ""}`}
-          onClick={(e) => { e.stopPropagation(); toggleFavorito(obra.id); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleFavorito(obra.id);
+          }}
           aria-pressed={!!obra.favorite}
           title="Favoritar"
         >
@@ -87,11 +116,14 @@ function Tile({ obra }) {
           </div>
         )}
       </div>
-      <div className="tile-nome display" title={obra.name}>{obra.name}</div>
-      <div className="tile-cap mono">
-        {tipoDe(obra).unidade} {fmtChap(obra.chapter)}{obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
+      <div className="tile-nome display" title={obra.name}>
+        {obra.name}
       </div>
-    </article>
+      <div className="tile-cap mono">
+        {tipoDe(obra).unidade} {fmtChap(obra.chapter)}
+        {obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
+      </div>
+    </div>
   );
 }
 
@@ -102,8 +134,9 @@ function Pasta({ serie, membros }) {
   // mostrava a soma dos dois rotulada "cap.", e o card logo abaixo dizia
   // "EP." — o mesmo número com dois nomes.
   const lido = totalLido(membros);
+  // idem ao tile: comporta-se como botão, então não é `article`
   return (
-    <article
+    <div
       className="pasta"
       role="button"
       tabIndex={0}
@@ -113,19 +146,25 @@ function Pasta({ serie, membros }) {
     >
       <div className="pasta-covers">
         {membros.slice(0, 3).map((m) =>
-          m.cover_url
-            ? <img className="mini-cover" src={m.cover_url} alt="" key={m.id} loading="lazy" />
-            : <div className="mini-cover display" key={m.id}>{((m.name || "?").trim()[0] || "?").toUpperCase()}</div>
+          m.cover_url ? (
+            <img className="mini-cover" src={m.cover_url} alt="" key={m.id} loading="lazy" />
+          ) : (
+            <div className="mini-cover display" key={m.id}>
+              {((m.name || "?").trim()[0] || "?").toUpperCase()}
+            </div>
+          )
         )}
       </div>
       <div className="pasta-info">
-        <span className="pasta-badge"><IconPasta /> Pasta</span>
+        <span className="pasta-badge">
+          <IconPasta /> Pasta
+        </span>
         <h3 className="card-title display">{serie}</h3>
         <div className="pasta-meta mono">
           {membros.length} obras{lido ? ` · ${lido}` : ""} · toque para abrir
         </div>
       </div>
-    </article>
+    </div>
   );
 }
 
@@ -151,7 +190,17 @@ export default function Estante() {
   const selecionadas = useStore((s) => s.selecionadas);
 
   const lista = useMemo(
-    () => filtrarObras(obras, { aba, busca, tipo: filtroTipo, tags: tagsAtivas, modoTag, notaMin, ordem, mostrarArquivadas }),
+    () =>
+      filtrarObras(obras, {
+        aba,
+        busca,
+        tipo: filtroTipo,
+        tags: tagsAtivas,
+        modoTag,
+        notaMin,
+        ordem,
+        mostrarArquivadas,
+      }),
     [obras, aba, busca, filtroTipo, tagsAtivas, modoTag, notaMin, ordem, mostrarArquivadas]
   );
 
@@ -164,26 +213,43 @@ export default function Estante() {
   // a lista de fora respeita. Sem isto, abrir uma pasta era o jeito de
   // ver obra arquivada sem pedir para ver o arquivo.
   if (pastaAberta) {
-    const membros = obras.filter((o) => o.serie === pastaAberta
-      && (mostrarArquivadas ? estaArquivada(o) : !estaArquivada(o)));
+    const membros = obras.filter(
+      (o) => o.serie === pastaAberta && (mostrarArquivadas ? estaArquivada(o) : !estaArquivada(o))
+    );
     return (
       <>
         <div className="pasta-header">
-          <button className="btn-voltar" onClick={fecharPasta}>← Voltar</button>
-          <span className="pasta-title display"><IconPasta /> {pastaAberta}</span>
+          <button className="btn-voltar" onClick={fecharPasta}>
+            ← Voltar
+          </button>
+          <span className="pasta-title display">
+            <IconPasta /> {pastaAberta}
+          </span>
           <span className="pasta-count mono">{membros.length} obras</span>
         </div>
         <div className="cards">
-          {[...membros].sort((a, b) => a.name.localeCompare(b.name)).map((o) => <Card obra={o} confirmando={confirmarId === o.id} novos={novidades[o.id] || 0} selecionada={selecionadas.includes(o.id)} key={o.id} />)}
+          {[...membros]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((o) => (
+              <Card
+                obra={o}
+                confirmando={confirmarId === o.id}
+                novos={novidades[o.id] || 0}
+                selecionada={selecionadas.includes(o.id)}
+                key={o.id}
+              />
+            ))}
         </div>
       </>
     );
   }
 
   if (!lista.length) {
-    const [titulo, sub, kao] = mostrarArquivadas ? VAZIO.arquivo
-      : busca.trim() ? VAZIO.busca
-      : (VAZIO[aba] || VAZIO.todos);
+    const [titulo, sub, kao] = mostrarArquivadas
+      ? VAZIO.arquivo
+      : busca.trim()
+        ? VAZIO.busca
+        : VAZIO[aba] || VAZIO.todos;
     return (
       <div className="empty">
         <div className="kao">{kao}</div>
@@ -204,21 +270,38 @@ export default function Estante() {
   if (viewMode === "grade") {
     return (
       <div className="grade" id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
-        {entradas.map((e) => e.tipo === "pasta"
-          ? <Pasta serie={e.serie} membros={e.membros} key={"p" + e.serie} />
-          : <Tile obra={e.it} key={e.it.id} />)}
+        {entradas.map((e) =>
+          e.tipo === "pasta" ? (
+            <Pasta serie={e.serie} membros={e.membros} key={"p" + e.serie} />
+          ) : (
+            <Tile obra={e.it} key={e.it.id} />
+          )
+        )}
       </div>
     );
   }
   if (viewMode === "compacto") {
     return (
-      <div className="lista-compacta" id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
-        {lista.map((o) => <LinhaCompacta obra={o} key={o.id} />)}
+      <div
+        className="lista-compacta"
+        id="lista-obras"
+        role="tabpanel"
+        aria-labelledby={`aba-${aba}`}
+      >
+        {lista.map((o) => (
+          <LinhaCompacta obra={o} key={o.id} />
+        ))}
       </div>
     );
   }
   return (
-    <motion.div className="cards" layout id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
+    <motion.div
+      className="cards"
+      layout
+      id="lista-obras"
+      role="tabpanel"
+      aria-labelledby={`aba-${aba}`}
+    >
       <AnimatePresence mode="popLayout">
         {entradas.map((e) => (
           <motion.div
@@ -229,9 +312,16 @@ export default function Estante() {
             exit={{ opacity: 0, scale: 0.94 }}
             transition={{ type: "spring", stiffness: 500, damping: 40 }}
           >
-            {e.tipo === "pasta"
-              ? <Pasta serie={e.serie} membros={e.membros} />
-              : <Card obra={e.it} confirmando={confirmarId === e.it.id} novos={novidades[e.it.id] || 0} selecionada={selecionadas.includes(e.it.id)} />}
+            {e.tipo === "pasta" ? (
+              <Pasta serie={e.serie} membros={e.membros} />
+            ) : (
+              <Card
+                obra={e.it}
+                confirmando={confirmarId === e.it.id}
+                novos={novidades[e.it.id] || 0}
+                selecionada={selecionadas.includes(e.it.id)}
+              />
+            )}
           </motion.div>
         ))}
       </AnimatePresence>

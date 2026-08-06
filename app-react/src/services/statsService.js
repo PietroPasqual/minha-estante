@@ -26,7 +26,9 @@ export async function leiturasPorSemana() {
 
   if (!error && data) {
     data.forEach((l) => {
-      const i = Math.floor((inicioSemana(new Date(l.created_at)).getTime() - inicios[0]) / SEMANA_MS);
+      const i = Math.floor(
+        (inicioSemana(new Date(l.created_at)).getTime() - inicios[0]) / SEMANA_MS
+      );
       if (i >= 0 && i < 8) valores[i] += Number(l.delta);
     });
   }

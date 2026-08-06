@@ -25,7 +25,7 @@ describe("histórico por obra", () => {
   it("separa sessões distantes no tempo", () => {
     const s = sessoes([ler("2026-03-01", 2), ler("2026-06-01", 4)]);
     expect(s).toHaveLength(2);
-    expect(s[0].inicio).toBe("2026-06-01");   // mais recente primeiro
+    expect(s[0].inicio).toBe("2026-06-01"); // mais recente primeiro
   });
 
   it("sem leituras, não há sessão", () => {
@@ -49,7 +49,7 @@ describe("histórico por obra", () => {
   it("prevê quando termina com base no ritmo", () => {
     const hoje = Date.now();
     const dia = (n) => new Date(hoje - n * 86400000).toISOString().slice(0, 10);
-    const leituras = [ler(dia(1), 15), ler(dia(3), 15)];   // 30 caps / 30 dias = 1/dia
+    const leituras = [ler(dia(1), 15), ler(dia(3), 15)]; // 30 caps / 30 dias = 1/dia
     const p = previsaoDe({ chapter: 100, last_chapter: 110 }, leituras);
     expect(p.faltam).toBe(10);
     expect(p.dias).toBe(10);

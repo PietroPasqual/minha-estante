@@ -37,8 +37,10 @@ export default function EstantePublicaCard() {
 
   return (
     <div className="field">
-      <label>Estante pública <span className="label-hint">(link só de leitura)</span></label>
-      <div className="chips">
+      <span className="rotulo-grupo" id="g-publica">
+        Estante pública <span className="label-hint">(link só de leitura)</span>
+      </span>
+      <div className="chips" role="group" aria-labelledby="g-publica">
         <button
           type="button"
           className={`chip ${perfil?.share_enabled ? "on c-fav" : ""}`}
@@ -51,7 +53,9 @@ export default function EstantePublicaCard() {
       {perfil?.share_enabled && link && (
         <div className="share-row">
           <input className="share-input mono" readOnly value={link} />
-          <button type="button" className="btn-ghost" onClick={copiar}>Copiar</button>
+          <button type="button" className="btn-ghost" onClick={copiar}>
+            Copiar
+          </button>
         </div>
       )}
     </div>

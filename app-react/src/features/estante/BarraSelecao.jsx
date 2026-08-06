@@ -28,9 +28,19 @@ export default function BarraSelecao() {
             {statusLabel({ tipo: "manga" }, k)}
           </button>
         ))}
-        <button className="con-btn" onClick={() => aplicarEmLote({ favorite: true }, "favorito")}>★</button>
-        <button className="con-btn" onClick={arquivarSelecionadas}>Arquivar</button>
-        <button className="con-btn sel-fechar" onClick={limparSelecao} aria-label="Cancelar seleção">✕</button>
+        <button className="con-btn" onClick={() => aplicarEmLote({ favorite: true }, "favorito")}>
+          ★
+        </button>
+        <button className="con-btn" onClick={arquivarSelecionadas}>
+          Arquivar
+        </button>
+        <button
+          className="con-btn sel-fechar"
+          onClick={limparSelecao}
+          aria-label="Cancelar seleção"
+        >
+          ✕
+        </button>
       </span>
     </div>
   );

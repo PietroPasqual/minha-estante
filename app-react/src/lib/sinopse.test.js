@@ -11,7 +11,9 @@ describe("limpar: entrada estranha não derruba nada", () => {
   });
 
   it("deixa texto limpo como está", () => {
-    expect(limpar("Um garoto vira caçador de demônios.")).toBe("Um garoto vira caçador de demônios.");
+    expect(limpar("Um garoto vira caçador de demônios.")).toBe(
+      "Um garoto vira caçador de demônios."
+    );
   });
 });
 
@@ -22,7 +24,9 @@ describe("limpar: HTML do AniList", () => {
   });
 
   it("tira as tags de ênfase sem comer o texto", () => {
-    expect(limpar("<i>Nota:</i> o autor é <b>Tatsuki Fujimoto</b>.")).toBe("Nota: o autor é Tatsuki Fujimoto.");
+    expect(limpar("<i>Nota:</i> o autor é <b>Tatsuki Fujimoto</b>.")).toBe(
+      "Nota: o autor é Tatsuki Fujimoto."
+    );
   });
 
   it("separa parágrafo em </p>", () => {
@@ -65,20 +69,27 @@ describe("limpar: spoiler do AniList some inteiro", () => {
 
 describe("limpar: Markdown do MangaDex", () => {
   it("guarda o texto do link e joga a url fora", () => {
-    expect(limpar("Leia em [Shonen Jump](https://exemplo.com/algo) agora.")).toBe("Leia em Shonen Jump agora.");
+    expect(limpar("Leia em [Shonen Jump](https://exemplo.com/algo) agora.")).toBe(
+      "Leia em Shonen Jump agora."
+    );
   });
 
   it("tira asterisco de negrito e itálico", () => {
-    expect(limpar("**Aviso:** contém _violência_ e *sangue*.")).toBe("Aviso: contém violência e sangue.");
+    expect(limpar("**Aviso:** contém _violência_ e *sangue*.")).toBe(
+      "Aviso: contém violência e sangue."
+    );
   });
 
   it("corta o rodapé depois da linha de hífens", () => {
-    const bruto = "Denji sonha com uma vida simples.\n\n---\n\n**Links:** https://exemplo.com\nTítulo em japonês: チェンソーマン";
+    const bruto =
+      "Denji sonha com uma vida simples.\n\n---\n\n**Links:** https://exemplo.com\nTítulo em japonês: チェンソーマン";
     expect(limpar(bruto)).toBe("Denji sonha com uma vida simples.");
   });
 
   it("hífen no meio da frase não corta nada", () => {
-    expect(limpar("Uma história pós-apocalíptica - e triste.")).toBe("Uma história pós-apocalíptica - e triste.");
+    expect(limpar("Uma história pós-apocalíptica - e triste.")).toBe(
+      "Uma história pós-apocalíptica - e triste."
+    );
   });
 
   it("url solta que sobrou vira nada", () => {
@@ -99,7 +110,10 @@ describe("cortar", () => {
   });
 
   it("corta na palavra inteira e marca com reticência", () => {
-    const t = cortar("Denji é um caçador de demônios endividado que vive com um cão-motosserra", 30);
+    const t = cortar(
+      "Denji é um caçador de demônios endividado que vive com um cão-motosserra",
+      30
+    );
     expect(t).toBe("Denji é um caçador de demônios…");
     expect(t.length).toBeLessThanOrEqual(31);
   });

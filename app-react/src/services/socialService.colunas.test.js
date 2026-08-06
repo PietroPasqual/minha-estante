@@ -10,7 +10,10 @@ const { pedidos, fila, from } = vi.hoisted(() => {
   const fila = [];
   const construtor = () => {
     const q = {
-      select: (colunas) => { pedidos.push(colunas); return q; },
+      select: (colunas) => {
+        pedidos.push(colunas);
+        return q;
+      },
       eq: () => q,
       in: () => q,
       order: () => q,
@@ -25,7 +28,7 @@ vi.mock("../lib/supabase", () => ({ sb: { from } }));
 
 import { obrasDoAmigo, obrasDeVarios } from "./socialService";
 
-const erroDeColuna = { code: "42703", message: 'column obras.midia_id does not exist' };
+const erroDeColuna = { code: "42703", message: "column obras.midia_id does not exist" };
 
 beforeEach(() => {
   pedidos.length = 0;

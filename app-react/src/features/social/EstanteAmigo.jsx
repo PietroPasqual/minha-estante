@@ -16,15 +16,23 @@ export default function EstanteAmigo() {
   useEffect(() => {
     let vivo = true;
     setCarregando(true);
-    social.obrasDoAmigo(amigoAberto.id)
+    social
+      .obrasDoAmigo(amigoAberto.id)
       .then(async (o) => {
         if (!vivo) return;
         setObras(o);
-        setCurtidas(await social.curtidasDe(o.map((x) => x.id), user.id));
+        setCurtidas(
+          await social.curtidasDe(
+            o.map((x) => x.id),
+            user.id
+          )
+        );
       })
       .catch(() => mostrarToast("Não foi possível abrir a estante."))
       .finally(() => vivo && setCarregando(false));
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, [amigoAberto.id, mostrarToast, user.id]);
 
   const curtir = async (obraId) => {
@@ -45,7 +53,9 @@ export default function EstanteAmigo() {
     <>
       <AmigosBar />
       <div className="amigos-switcher">
-        <button className="con-btn" onClick={fecharEstanteAmigo}>← Voltar</button>
+        <button className="con-btn" onClick={fecharEstanteAmigo}>
+          ← Voltar
+        </button>
         <span className="con-nome">Estante de {amigoAberto.nome}</span>
       </div>
 
@@ -63,19 +73,29 @@ export default function EstanteAmigo() {
             <article className={`card st-${o.status}`} key={o.id}>
               <div className="card-top">
                 <span className={`status-static ${o.status}`}>{statusLabel(o, o.status)}</span>
-                {o.favorite && <span className="fav-static" aria-label="Favorito">★</span>}
+                {o.favorite && (
+                  <span className="fav-static" aria-label="Favorito">
+                    ★
+                  </span>
+                )}
               </div>
               <div className="card-main">
-                {o.cover_url
-                  ? <img className="cover" src={o.cover_url} alt="" loading="lazy" />
-                  : <div className="cover cover-ph display">{(o.name || "?")[0].toUpperCase()}</div>}
+                {o.cover_url ? (
+                  <img className="cover" src={o.cover_url} alt="" loading="lazy" />
+                ) : (
+                  <div className="cover cover-ph display">{(o.name || "?")[0].toUpperCase()}</div>
+                )}
                 <div className="card-content">
                   <h3 className="card-title display">{o.name}</h3>
                   <div className="badges">
                     {o.tipo && o.tipo !== "manga" && (
-                      <span className="badge tipo"><IconeTipo tipo={o.tipo} /> {tipoDe(o).label}</span>
+                      <span className="badge tipo">
+                        <IconeTipo tipo={o.tipo} /> {tipoDe(o).label}
+                      </span>
                     )}
-                    {o.rating != null && <span className="badge rating">★ {fmtChap(o.rating)}/10</span>}
+                    {o.rating != null && (
+                      <span className="badge rating">★ {fmtChap(o.rating)}/10</span>
+                    )}
                   </div>
                   <div className="card-meta">
                     <span className="card-updated mono">{tempoRel(o.updated_at)}</span>
@@ -85,7 +105,9 @@ export default function EstanteAmigo() {
               <div className="card-bottom">
                 <span className="cap-label">{tipoDe(o).unidade.toUpperCase()}</span>
                 <span className="cap-num-static display">{fmtChap(o.chapter)}</span>
-                {o.last_chapter != null && <span className="cap-total mono">/ {fmtChap(o.last_chapter)}</span>}
+                {o.last_chapter != null && (
+                  <span className="cap-total mono">/ {fmtChap(o.last_chapter)}</span>
+                )}
                 <span className="spacer" />
                 <button
                   className={`curtir-chip ${curtidas[o.id]?.eu ? "on" : ""}`}

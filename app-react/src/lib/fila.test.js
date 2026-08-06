@@ -1,5 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { filaAdd, filaLer, filaLimpar, filaEnviar, ehTemporario, idTemporario, idRealDe, filaTamanho } from "./fila";
+import {
+  filaAdd,
+  filaLer,
+  filaLimpar,
+  filaEnviar,
+  ehTemporario,
+  idTemporario,
+  idRealDe,
+  filaTamanho,
+} from "./fila";
 
 describe("fila offline", () => {
   beforeEach(() => filaLimpar());
@@ -60,7 +69,9 @@ describe("fila offline", () => {
     filaAdd({ t: "update", id: "o1", fields: { chapter: 1 } });
     filaAdd({ t: "update", id: "o2", fields: { chapter: 2 } });
 
-    const atualizar = vi.fn(async (id) => { if (id === "o2") throw new Error("falhou"); });
+    const atualizar = vi.fn(async (id) => {
+      if (id === "o2") throw new Error("falhou");
+    });
     const r = await filaEnviar({ criar: vi.fn(), atualizar, remover: vi.fn() });
 
     expect(r.enviados).toBe(1);
@@ -81,7 +92,8 @@ describe("fila offline", () => {
 describe("insert reenviado depois de resposta perdida", () => {
   beforeEach(() => localStorage.clear());
 
-  const duplicata = () => Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" });
+  const duplicata = () =>
+    Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" });
 
   it("o id vai junto no insert, decidido no aparelho", async () => {
     const tmp = idTemporario();
@@ -97,20 +109,24 @@ describe("insert reenviado depois de resposta perdida", () => {
     const tmp = idTemporario();
     filaAdd({ t: "insert", tmp, obra: { name: "Berserk" } });
 
-    const criar = vi.fn(async () => { throw duplicata(); });
+    const criar = vi.fn(async () => {
+      throw duplicata();
+    });
     const r = await filaEnviar({ criar, atualizar: vi.fn(), remover: vi.fn() });
 
     expect(criar).toHaveBeenCalledTimes(1);
     expect(r.enviados).toBe(1);
     expect(r.remapeados[tmp]).toBe(idRealDe(tmp));
-    expect(filaTamanho()).toBe(0);        // saiu da fila: não tenta de novo
+    expect(filaTamanho()).toBe(0); // saiu da fila: não tenta de novo
   });
 
   it("falha de rede continua guardada para a próxima vez", async () => {
     const tmp = idTemporario();
     filaAdd({ t: "insert", tmp, obra: { name: "Berserk" } });
 
-    const criar = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+    const criar = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
     await filaEnviar({ criar, atualizar: vi.fn(), remover: vi.fn() });
 
     expect(filaTamanho()).toBe(1);

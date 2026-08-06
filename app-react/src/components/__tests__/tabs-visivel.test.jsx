@@ -18,7 +18,10 @@ describe("a aba escolhida fica visível", () => {
     };
     useStore.setState({ obras: [], secao: "lib", aba: "todos", mostrarArquivadas: false });
   });
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   it("rola até a aba ativa ao abrir", () => {
     useStore.setState({ aba: "em_pausa" });
@@ -37,7 +40,9 @@ describe("a aba escolhida fica visível", () => {
   it("rola de novo quando a aba muda", () => {
     render(<Tabs />);
     chamadas.length = 0;
-    act(() => { useStore.getState().setAba("finalizado"); });
+    act(() => {
+      useStore.getState().setAba("finalizado");
+    });
     expect(chamadas).toHaveLength(1);
     expect(chamadas[0].classe).toContain("active");
   });

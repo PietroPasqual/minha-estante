@@ -1,12 +1,17 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { useStore } from "../../../store/useStore";
 import NoArCard from "../NoArCard";
 
 const obra = (extra) => ({
   id: Math.random().toString(36).slice(2),
-  name: "Obra", status: "lendo", chapter: 3, tags: [],
-  tipo: "manga", updated_at: "2026-01-01", ...extra,
+  name: "Obra",
+  status: "lendo",
+  chapter: 3,
+  tags: [],
+  tipo: "manga",
+  updated_at: "2026-01-01",
+  ...extra,
 });
 
 const montar = (obras) => {
@@ -14,7 +19,10 @@ const montar = (obras) => {
   render(<NoArCard />);
 };
 
-beforeEach(() => { cleanup(); useStore.setState({ obras: [], formAberto: null }); });
+beforeEach(() => {
+  cleanup();
+  useStore.setState({ obras: [], formAberto: null });
+});
 
 describe("card Em exibição agora", () => {
   it("lista só as obras em lançamento", () => {
@@ -54,7 +62,9 @@ describe("card Em exibição agora", () => {
   });
 
   it("corta em 8 e diz quantas sobraram", () => {
-    montar(Array.from({ length: 11 }, (_, i) => obra({ name: `Obra ${i}`, pub_status: "lancamento" })));
+    montar(
+      Array.from({ length: 11 }, (_, i) => obra({ name: `Obra ${i}`, pub_status: "lancamento" }))
+    );
     expect(screen.getByText(/e mais 3 obras/i)).toBeTruthy();
   });
 

@@ -3,7 +3,11 @@ import { pubDe, noAr, nuncaConferido, atrasadas } from "./publicacao";
 
 const obra = (extra) => ({
   id: Math.random().toString(36).slice(2),
-  name: "Obra", status: "lendo", tags: [], updated_at: "2026-01-01", ...extra,
+  name: "Obra",
+  status: "lendo",
+  tags: [],
+  updated_at: "2026-01-01",
+  ...extra,
 });
 
 describe("pubDe: valor da coluna, com defesa", () => {
@@ -33,10 +37,7 @@ describe("noAr: o que ainda tem coisa saindo", () => {
 
   // arquivar é tirar da estante de propósito; não faz sentido reaparecer
   it("arquivada não entra", () => {
-    const r = noAr([
-      obra({ name: "Normal" }),
-      obra({ name: "Guardada", tags: ["_arquivada"] }),
-    ]);
+    const r = noAr([obra({ name: "Normal" }), obra({ name: "Guardada", tags: ["_arquivada"] })]);
     expect(r.map((o) => o.name)).toEqual(["Normal"]);
   });
 
@@ -88,11 +89,13 @@ describe("nuncaConferido: a coluna foi preenchida alguma vez?", () => {
 
 describe("atrasadas: quantas têm capítulo esperando", () => {
   it("conta só quem tem total conhecido e está atrás dele", () => {
-    expect(atrasadas([
-      obra({ chapter: 10, last_chapter: 20 }),   // 10 atrás
-      obra({ chapter: 20, last_chapter: 20 }),   // em dia
-      obra({ chapter: 30, last_chapter: 20 }),   // adiantada (dado torto)
-      obra({ chapter: 5, last_chapter: null }),  // total desconhecido
-    ])).toBe(1);
+    expect(
+      atrasadas([
+        obra({ chapter: 10, last_chapter: 20 }), // 10 atrás
+        obra({ chapter: 20, last_chapter: 20 }), // em dia
+        obra({ chapter: 30, last_chapter: 20 }), // adiantada (dado torto)
+        obra({ chapter: 5, last_chapter: null }), // total desconhecido
+      ])
+    ).toBe(1);
   });
 });

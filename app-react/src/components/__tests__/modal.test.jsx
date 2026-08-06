@@ -23,20 +23,32 @@ describe("modal no celular: arraste vem da alça, não da folha inteira", () => 
 
   it("renderiza uma alça própria para o gesto de fechar", () => {
     celular = true;
-    const { container } = render(<Modal onClose={() => {}} rotulo="X"><p>conteúdo</p></Modal>);
+    const { container } = render(
+      <Modal onClose={() => {}} rotulo="X">
+        <p>conteúdo</p>
+      </Modal>
+    );
     expect(container.querySelector(".modal-alca")).toBeTruthy();
   });
 
   it("no PC não existe alça (lá não há arrastar para fechar)", () => {
     celular = false;
-    const { container } = render(<Modal onClose={() => {}} rotulo="X"><p>conteúdo</p></Modal>);
+    const { container } = render(
+      <Modal onClose={() => {}} rotulo="X">
+        <p>conteúdo</p>
+      </Modal>
+    );
     expect(container.querySelector(".modal-alca")).toBeNull();
   });
 
   it("Escape fecha", () => {
     celular = true;
     const fechar = vi.fn();
-    render(<Modal onClose={fechar} rotulo="X"><p>conteúdo</p></Modal>);
+    render(
+      <Modal onClose={fechar} rotulo="X">
+        <p>conteúdo</p>
+      </Modal>
+    );
     fireEvent.keyDown(window, { key: "Escape" });
     expect(fechar).toHaveBeenCalled();
   });
@@ -44,7 +56,11 @@ describe("modal no celular: arraste vem da alça, não da folha inteira", () => 
   it("clicar fora fecha, clicar dentro não", () => {
     celular = true;
     const fechar = vi.fn();
-    const { container } = render(<Modal onClose={fechar} rotulo="X"><p>conteúdo</p></Modal>);
+    const { container } = render(
+      <Modal onClose={fechar} rotulo="X">
+        <p>conteúdo</p>
+      </Modal>
+    );
 
     fireEvent.click(container.querySelector(".modal"));
     expect(fechar).not.toHaveBeenCalled();

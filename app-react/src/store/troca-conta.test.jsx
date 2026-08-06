@@ -1,14 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const listarObras = vi.fn(async () => [{ id: "B1", name: "Obra do outro", chapter: 1, status: "lendo", tags: [] }]);
+const listarObras = vi.fn(async () => [
+  { id: "B1", name: "Obra do outro", chapter: 1, status: "lendo", tags: [] },
+]);
 vi.mock("../services/estanteService", () => ({
-  listarObras: (...a) => listarObras(...a), atualizarObra: vi.fn(async () => ({})),
-  criarObra: vi.fn(async (o) => o), removerObra: vi.fn(async () => {}),
+  listarObras: (...a) => listarObras(...a),
+  atualizarObra: vi.fn(async () => ({})),
+  criarObra: vi.fn(async (o) => o),
+  removerObra: vi.fn(async () => {}),
 }));
 vi.mock("../services/statsService", () => ({
   registrarLeituraNoBanco: vi.fn(async () => ({})),
   leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
-  leiturasRecentes: vi.fn(async () => []), leiturasDaObra: vi.fn(async () => []),
+  leiturasRecentes: vi.fn(async () => []),
+  leiturasDaObra: vi.fn(async () => []),
   inicioSemana: (d) => d,
 }));
 
@@ -21,14 +26,20 @@ const estadoDeA = {
   nomes: { X: { nome: "Amigo do A" } },
   grupos: [{ id: "g1", nome: "Grupo do A" }],
   perfil: { display_name: "Pessoa A", username: "pessoa_a" },
-  naoLidas: ["X"], visitas: 42, carregando: false, novidades: {},
+  naoLidas: ["X"],
+  visitas: 42,
+  carregando: false,
+  novidades: {},
   leituras: [{ delta: 1, created_at: "2026-01-01T12:00:00Z" }],
 };
 
 // Sair e entrar com outra conta deixava a estante anterior na tela até a
 // rede responder — quem pegasse o aparelho veria as obras de quem saiu.
 describe("trocar de conta não vaza dados", () => {
-  beforeEach(() => { localStorage.clear(); useStore.setState(estadoDeA); });
+  beforeEach(() => {
+    localStorage.clear();
+    useStore.setState(estadoDeA);
+  });
 
   it("as obras da conta anterior somem na hora", () => {
     useStore.getState().setUser({ id: "B" });
@@ -53,7 +64,10 @@ describe("trocar de conta não vaza dados", () => {
   });
 
   it("telas abertas da conta anterior são fechadas", () => {
-    useStore.setState({ chatAberto: { tipo: "amigo", id: "X", nome: "Amigo" }, amigoAberto: { id: "X" } });
+    useStore.setState({
+      chatAberto: { tipo: "amigo", id: "X", nome: "Amigo" },
+      amigoAberto: { id: "X" },
+    });
     useStore.getState().setUser({ id: "B" });
     expect(useStore.getState().chatAberto).toBeNull();
     expect(useStore.getState().amigoAberto).toBeNull();
@@ -66,7 +80,7 @@ describe("trocar de conta não vaza dados", () => {
 
   it("o MESMO usuário não perde os dados", () => {
     useStore.getState().setUser({ id: "A", email: "novo-objeto@x.com" });
-    expect(useStore.getState().obras).toHaveLength(1);   // nada foi apagado
+    expect(useStore.getState().obras).toHaveLength(1); // nada foi apagado
   });
 
   it("depois de trocar, carrega a estante da conta nova", async () => {
@@ -107,7 +121,7 @@ describe("sair com alterações pendentes", () => {
 
     const ok = await useStore.getState().sairComSeguranca();
     expect(ok).toBe(true);
-    expect(filaLer()).toEqual([]);      // fila enviada e limpa
+    expect(filaLer()).toEqual([]); // fila enviada e limpa
   });
 
   it("a fila não sobra para a próxima conta", async () => {
@@ -130,7 +144,9 @@ describe("progresso guardado no aparelho não passa para a próxima conta", () =
 
   it("sair limpa meta, capítulos conhecidos e conquistas", async () => {
     vi.resetModules();
-    vi.doMock("../lib/supabase", () => ({ sb: { auth: { signOut: async () => ({ error: null }) } } }));
+    vi.doMock("../lib/supabase", () => ({
+      sb: { auth: { signOut: async () => ({ error: null }) } },
+    }));
     const { logout } = await import("../services/authService");
     const { registrarLeitura, lerMeta } = await import("../lib/meta");
     const { marcarComoVisto, lerConhecidos } = await import("../lib/novidades");
@@ -149,7 +165,9 @@ describe("progresso guardado no aparelho não passa para a próxima conta", () =
 
   it("as preferências do aparelho continuam depois de sair", async () => {
     vi.resetModules();
-    vi.doMock("../lib/supabase", () => ({ sb: { auth: { signOut: async () => ({ error: null }) } } }));
+    vi.doMock("../lib/supabase", () => ({
+      sb: { auth: { signOut: async () => ({ error: null }) } },
+    }));
     const { logout } = await import("../services/authService");
 
     localStorage.setItem("me-theme", "dark");

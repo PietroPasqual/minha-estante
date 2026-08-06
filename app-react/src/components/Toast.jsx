@@ -10,7 +10,9 @@ export default function Toast() {
     <div className="toast" role="status" aria-live="polite">
       <span>{toast.msg}</span>
       {toast.desfazer && (
-        <button className="toast-desfazer" onClick={toast.desfazer}>Desfazer</button>
+        <button className="toast-desfazer" onClick={toast.desfazer}>
+          Desfazer
+        </button>
       )}
     </div>
   );

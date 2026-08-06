@@ -11,7 +11,8 @@ vi.mock("../services/estanteService", () => ({
 vi.mock("../services/statsService", () => ({
   registrarLeituraNoBanco: vi.fn(async () => ({})),
   leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
-  leiturasRecentes: vi.fn(async () => []), leiturasDaObra: vi.fn(async () => []),
+  leiturasRecentes: vi.fn(async () => []),
+  leiturasDaObra: vi.fn(async () => []),
   inicioSemana: (d) => d,
 }));
 
@@ -32,7 +33,11 @@ describe("editar obra sem internet", () => {
     atualizarObra.mockClear();
     criarObra.mockClear();
     useStore.setState({
-      user: { id: "u1" }, obras: [obra], formAberto: obra, toast: null, novidades: {},
+      user: { id: "u1" },
+      obras: [obra],
+      formAberto: obra,
+      toast: null,
+      novidades: {},
     });
   });
   afterEach(() => semRede(true));

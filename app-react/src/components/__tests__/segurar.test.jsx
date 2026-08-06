@@ -2,13 +2,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup, fireEvent, act } from "@testing-library/react";
 
 vi.mock("../../services/estanteService", () => ({
-  listarObras: vi.fn(async () => []), atualizarObra: vi.fn(async () => ({})),
-  criarObra: vi.fn(async (o) => o), removerObra: vi.fn(async () => {}),
+  listarObras: vi.fn(async () => []),
+  atualizarObra: vi.fn(async () => ({})),
+  criarObra: vi.fn(async (o) => o),
+  removerObra: vi.fn(async () => {}),
 }));
 vi.mock("../../services/statsService", () => ({
   registrarLeituraNoBanco: vi.fn(async () => ({})),
   leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
-  leiturasRecentes: vi.fn(async () => []), leiturasDaObra: vi.fn(async () => []),
+  leiturasRecentes: vi.fn(async () => []),
+  leiturasDaObra: vi.fn(async () => []),
   inicioSemana: (d) => d,
 }));
 
@@ -16,10 +19,23 @@ import { useStore } from "../../store/useStore";
 import Card from "../Card";
 
 const obra = {
-  id: "o1", name: "Berserk", chapter: 300, status: "lendo", favorite: false,
-  tags: [], cover_url: null, link: "", rating: null, notes: null,
-  last_chapter: null, first_chapter: null, tipo: "manga", temporada: null,
-  serie: null, updated_at: "2026-01-01T12:00:00.000Z", created_at: "2026-01-01T12:00:00.000Z",
+  id: "o1",
+  name: "Berserk",
+  chapter: 300,
+  status: "lendo",
+  favorite: false,
+  tags: [],
+  cover_url: null,
+  link: "",
+  rating: null,
+  notes: null,
+  last_chapter: null,
+  first_chapter: null,
+  tipo: "manga",
+  temporada: null,
+  serie: null,
+  updated_at: "2026-01-01T12:00:00.000Z",
+  created_at: "2026-01-01T12:00:00.000Z",
 };
 
 // o PointerEvent do jsdom não carrega clientX/clientY; um MouseEvent com
@@ -30,7 +46,13 @@ const pressionar = comCoords("pointerdown");
 const mover = comCoords("pointermove");
 
 const montar = () => {
-  useStore.setState({ user: { id: "u1" }, obras: [obra], selecionadas: [], toast: null, confirmarId: null });
+  useStore.setState({
+    user: { id: "u1" },
+    obras: [obra],
+    selecionadas: [],
+    toast: null,
+    confirmarId: null,
+  });
   const { container } = render(<Card obra={obra} />);
   return container.querySelector(".card");
 };
@@ -41,7 +63,10 @@ const montar = () => {
 // seguia correndo e a estante entrava em modo de seleção sozinha.
 describe("segurar o card para selecionar", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => { vi.useRealTimers(); cleanup(); });
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
 
   it("segurar parado seleciona", () => {
     const card = montar();

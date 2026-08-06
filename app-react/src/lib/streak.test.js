@@ -41,8 +41,13 @@ describe("streak de leitura", () => {
   });
 
   it("melhor sequência olha todo o histórico", () => {
-    const l = [ler("2026-01-01"), ler("2026-01-02"), ler("2026-01-03"), ler("2026-01-04"),
-               ler("2026-07-24")];
+    const l = [
+      ler("2026-01-01"),
+      ler("2026-01-02"),
+      ler("2026-01-03"),
+      ler("2026-01-04"),
+      ler("2026-07-24"),
+    ];
     expect(melhorStreak(l)).toBe(4);
   });
 });

@@ -4,7 +4,14 @@ import { baixarArquivo } from "../lib/navegador";
 // ---------- Camada de serviço: Backup ----------
 // Exporta as obras num JSON e importa de volta sem duplicar.
 
-const CAMPOS_INTERNOS = ["id", "user_id", "share_id", "created_at", "updated_at", "compartilhada_de"];
+const CAMPOS_INTERNOS = [
+  "id",
+  "user_id",
+  "share_id",
+  "created_at",
+  "updated_at",
+  "compartilhada_de",
+];
 
 function limpar(obra) {
   const copia = { ...obra };
@@ -25,7 +32,7 @@ export function exportarObras(obras) {
   const ok = baixarArquivo(JSON.stringify(backup, null, 2), nome);
   if (!ok) throw new Error("O navegador bloqueou o download. Tente por outro navegador.");
 
-  localStorage.setItem("achv:backup", "1");   // conquista "Precavido"
+  localStorage.setItem("achv:backup", "1"); // conquista "Precavido"
   return obras.length;
 }
 
@@ -46,8 +53,9 @@ export async function importarObras(file, obrasAtuais, userId) {
   for (let i = 0; i < novas.length; i += BLOCO) {
     const parte = novas.slice(i, i + BLOCO);
     const feitas = await Promise.all(
-      parte.map((o) => estanteService.criarObra({ ...limpar(o), user_id: userId })
-        .catch(() => null))     // uma que falhe não derruba a importação toda
+      parte.map((o) =>
+        estanteService.criarObra({ ...limpar(o), user_id: userId }).catch(() => null)
+      ) // uma que falhe não derruba a importação toda
     );
     criadas.push(...feitas.filter(Boolean));
   }

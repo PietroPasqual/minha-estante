@@ -34,30 +34,38 @@ export default function NoArCard() {
 
       {lista.length === 0 ? (
         <p className="perfil-empty">
-          Nenhuma obra sua está em lançamento — o que você acompanha já foi
-          finalizado ou está em hiato.
+          Nenhuma obra sua está em lançamento — o que você acompanha já foi finalizado ou está em
+          hiato.
         </p>
       ) : (
         <>
           {semDado && (
             <p className="noar-aviso">
-              O app ainda não conferiu quais das suas obras continuam saindo, então esta
-              lista é um chute. Toque em <strong>Novidades</strong> na estante para
-              descobrir de uma vez — ou ajuste “Situação da obra” ao editar cada uma.
+              O app ainda não conferiu quais das suas obras continuam saindo, então esta lista é um
+              chute. Toque em <strong>Novidades</strong> na estante para descobrir de uma vez — ou
+              ajuste “Situação da obra” ao editar cada uma.
             </p>
           )}
 
           <ul className="noar-lista">
             {mostrar.map((o) => {
               const t = tipoDe(o);
-              const atrasada = o.last_chapter != null
-                && Number(o.chapter || 0) < Number(o.last_chapter);
+              const atrasada =
+                o.last_chapter != null && Number(o.chapter || 0) < Number(o.last_chapter);
               return (
                 <li key={o.id}>
-                  <button className="noar-item" onClick={() => abrirForm(o)} title={`Editar ${o.name}`}>
-                    {o.cover_url
-                      ? <img className="noar-capa" src={o.cover_url} alt="" loading="lazy" />
-                      : <span className="noar-capa noar-capa-ph" aria-hidden="true">{t.emoji}</span>}
+                  <button
+                    className="noar-item"
+                    onClick={() => abrirForm(o)}
+                    title={`Editar ${o.name}`}
+                  >
+                    {o.cover_url ? (
+                      <img className="noar-capa" src={o.cover_url} alt="" loading="lazy" />
+                    ) : (
+                      <span className="noar-capa noar-capa-ph" aria-hidden="true">
+                        {t.emoji}
+                      </span>
+                    )}
                     <span className="noar-txt">
                       <span className="noar-nome">{o.name}</span>
                       <span className="noar-sub mono">
@@ -73,7 +81,9 @@ export default function NoArCard() {
           </ul>
 
           {resto > 0 && (
-            <p className="perfil-empty">e mais {resto} {resto === 1 ? "obra" : "obras"}.</p>
+            <p className="perfil-empty">
+              e mais {resto} {resto === 1 ? "obra" : "obras"}.
+            </p>
           )}
         </>
       )}

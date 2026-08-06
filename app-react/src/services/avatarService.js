@@ -4,13 +4,14 @@ import { sb } from "../lib/supabase";
 // Envia a imagem para o bucket "avatars" e devolve a URL pública.
 // Veja /supabase/perfil-avatar-setup.sql para criar o bucket e as políticas.
 
-const TAMANHO_MAX = 5 * 1024 * 1024;   // 5 MB
+const TAMANHO_MAX = 5 * 1024 * 1024; // 5 MB
 
 export async function enviarAvatar(file, userId) {
   if (!file.type.startsWith("image/")) throw new Error("Escolha um arquivo de imagem.");
   if (file.size > TAMANHO_MAX) throw new Error("Imagem muito grande (máx. 5 MB).");
 
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const ext =
+    (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
   const nome = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const caminho = `${userId}/${nome}`;
 
@@ -39,9 +40,9 @@ export async function enviarAvatar(file, userId) {
 async function limparAntigos(userId, manter) {
   try {
     const { data } = await sb.storage.from("avatars").list(userId);
-    const velhos = (data || [])
-      .filter((f) => f.name !== manter)
-      .map((f) => `${userId}/${f.name}`);
+    const velhos = (data || []).filter((f) => f.name !== manter).map((f) => `${userId}/${f.name}`);
     if (velhos.length) await sb.storage.from("avatars").remove(velhos);
-  } catch (e) { /* fica para a próxima troca de foto */ }
+  } catch (e) {
+    /* fica para a próxima troca de foto */
+  }
 }

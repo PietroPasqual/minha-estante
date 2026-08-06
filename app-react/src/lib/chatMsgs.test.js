@@ -17,7 +17,7 @@ describe("reconciliarMensagem", () => {
     const atual = [{ id: "tmp-123", de: "eu", texto: "fala galera" }];
     const r = reconciliarMensagem(atual, { id: "real-9", de: "eu", texto: "fala galera" }, "eu");
     expect(r).toHaveLength(1);
-    expect(r[0].id).toBe("real-9");   // virou a oficial
+    expect(r[0].id).toBe("real-9"); // virou a oficial
   });
 
   it("minha msg nova (sem otimista correspondente) é adicionada", () => {

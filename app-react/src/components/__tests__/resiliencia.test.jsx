@@ -4,7 +4,9 @@ import ErrorBoundary from "../ErrorBoundary";
 
 // Um erro de renderização apagava o app inteiro (tela preta, sem saída).
 // Foi o que aconteceu com o chat no celular.
-const Quebra = () => { throw new Error("falha proposital"); };
+const Quebra = () => {
+  throw new Error("falha proposital");
+};
 
 describe("proteção contra tela preta", () => {
   afterEach(cleanup);
@@ -12,7 +14,9 @@ describe("proteção contra tela preta", () => {
   it("erro no componente não apaga a tela", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { container } = render(
-      <ErrorBoundary><Quebra /></ErrorBoundary>
+      <ErrorBoundary>
+        <Quebra />
+      </ErrorBoundary>
     );
     expect(container.textContent).toContain("Algo deu errado");
     console.error.mockRestore();
@@ -23,7 +27,9 @@ describe("proteção contra tela preta", () => {
     const { container } = render(
       <>
         <p>estante intacta</p>
-        <ErrorBoundary><Quebra /></ErrorBoundary>
+        <ErrorBoundary>
+          <Quebra />
+        </ErrorBoundary>
       </>
     );
     expect(container.textContent).toContain("estante intacta");
@@ -34,7 +40,9 @@ describe("proteção contra tela preta", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const fechar = vi.fn();
     const { container } = render(
-      <ErrorBoundary aoFechar={fechar}><Quebra /></ErrorBoundary>
+      <ErrorBoundary aoFechar={fechar}>
+        <Quebra />
+      </ErrorBoundary>
     );
     fireEvent.click(container.querySelector(".btn-primary"));
     expect(fechar).toHaveBeenCalled();
@@ -43,7 +51,9 @@ describe("proteção contra tela preta", () => {
 
   it("sem erro, mostra o conteúdo normal", () => {
     const { container } = render(
-      <ErrorBoundary><p>tudo certo</p></ErrorBoundary>
+      <ErrorBoundary>
+        <p>tudo certo</p>
+      </ErrorBoundary>
     );
     expect(container.textContent).toBe("tudo certo");
   });

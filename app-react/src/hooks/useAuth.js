@@ -52,7 +52,12 @@ export function useAuth() {
     const perfilSalvo = lerCache("perfil", user.id);
     if (perfilSalvo) setPerfil(perfilSalvo);
     buscarPerfil(user.id)
-      .then((p) => { if (p) { setPerfil(p); gravarCache("perfil", user.id, p); } })
+      .then((p) => {
+        if (p) {
+          setPerfil(p);
+          gravarCache("perfil", user.id, p);
+        }
+      })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);

@@ -1249,7 +1249,13 @@
 
   /* ---------- forms ---------- */
   .field { margin-bottom: 14px; }
-  .field label {
+  /* `.rotulo-grupo` acompanha `.field label` porque faz o mesmo papel
+     visual — só que rotulando um GRUPO de botões em vez de um campo.
+     Um `<label>` sem controle associado não é lido por leitor de tela:
+     quem usasse leitor ouvia os chips de "Tipo de mídia" e de "Status"
+     sem saber do que eram. Agora o grupo tem `role="group"` e aponta
+     para este rótulo por `aria-labelledby`. */
+  .field label, .field .rotulo-grupo {
     display: block;
     font-size: 13px;
     font-weight: 700;
@@ -1418,7 +1424,7 @@
   .info-tip.aberto { display: block; animation: sheetIn 0.15s ease-out; }
   .field-row { display: flex; gap: 12px; }
   .field { margin-bottom: 20px; }
-  .field label { margin-top: 2px; }
+  .field label, .field .rotulo-grupo { margin-top: 2px; }
   .btn-more {
     width: 100%;
     border: 2px dashed rgba(var(--ink-rgb), 0.4);

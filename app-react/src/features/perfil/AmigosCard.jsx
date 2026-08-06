@@ -14,7 +14,9 @@ export default function AmigosCard() {
   const abrirPerfilAmigo = useStore((s) => s.abrirPerfilAmigo);
   const abrirRanking = useStore((s) => s.abrirRanking);
 
-  useEffect(() => { carregarSocial(); }, [carregarSocial]);
+  useEffect(() => {
+    carregarSocial();
+  }, [carregarSocial]);
 
   const meuId = user?.id;
   const aceitos = amizades.filter((a) => a.status === "aceita");
@@ -24,14 +26,20 @@ export default function AmigosCard() {
     <section className="perfil-card">
       <span className="perfil-handle">Amigos</span>
       <div className="perfil-card-head">
-        <h3 className="perfil-section-title display">Quem você acompanha {aceitos.length > 0 && `(${aceitos.length})`}</h3>
+        <h3 className="perfil-section-title display">
+          Quem você acompanha {aceitos.length > 0 && `(${aceitos.length})`}
+        </h3>
         {aceitos.length > 0 && (
-          <button className="perfil-pill" onClick={abrirRanking}><IconTrofeu /> Ver ranking</button>
+          <button className="perfil-pill" onClick={abrirRanking}>
+            <IconTrofeu /> Ver ranking
+          </button>
         )}
       </div>
 
       {aceitos.length === 0 ? (
-        <p className="perfil-empty">Nenhum amigo ainda — adicione alguém pelo @nick na aba Social.</p>
+        <p className="perfil-empty">
+          Nenhum amigo ainda — adicione alguém pelo @nick na aba Social.
+        </p>
       ) : (
         <div className="perfil-friends">
           {aceitos.map((a) => {
@@ -47,7 +55,10 @@ export default function AmigosCard() {
                   <span className="perfil-friend-nome">{nome}</span>
                 </div>
                 <div className="perfil-friend-actions">
-                  <button className="perfil-pill social" onClick={() => abrirPerfilAmigo(uid, nome)}>
+                  <button
+                    className="perfil-pill social"
+                    onClick={() => abrirPerfilAmigo(uid, nome)}
+                  >
                     <IconPerfil /> Ver perfil
                   </button>
                 </div>

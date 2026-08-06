@@ -4,8 +4,7 @@ import { sb } from "../lib/supabase";
 // Amizades, grupos e leitura da estante de um amigo.
 
 // Dada uma linha de amizade, devolve o "outro lado" (quem não sou eu).
-export const outroLado = (amizade, meuId) =>
-  amizade.de === meuId ? amizade.para : amizade.de;
+export const outroLado = (amizade, meuId) => (amizade.de === meuId ? amizade.para : amizade.de);
 
 export async function listarAmizades() {
   const { data, error } = await sb.from("amizades").select("*");
@@ -16,10 +15,18 @@ export async function listarAmizades() {
 // Nomes/@nicks/fotos das pessoas envolvidas, para exibir nos cards.
 export async function nomesDe(ids) {
   if (!ids.length) return {};
-  const { data } = await sb.from("perfis").select("user_id,display_name,username,avatar_url,bio").in("user_id", ids);
+  const { data } = await sb
+    .from("perfis")
+    .select("user_id,display_name,username,avatar_url,bio")
+    .in("user_id", ids);
   const mapa = {};
   (data || []).forEach((p) => {
-    mapa[p.user_id] = { nome: p.display_name || "Leitor", nick: p.username || "", avatarUrl: p.avatar_url || "", bio: p.bio || "" };
+    mapa[p.user_id] = {
+      nome: p.display_name || "Leitor",
+      nick: p.username || "",
+      avatarUrl: p.avatar_url || "",
+      bio: p.bio || "",
+    };
   });
   return mapa;
 }
@@ -31,7 +38,10 @@ export async function convidarPorNick(nick) {
   const achado = Array.isArray(data) ? data[0] : data;
   if (!achado) throw new Error(`Ninguém encontrado com o @${nick}.`);
   const { error: e2 } = await sb.from("amizades").insert({ para: achado.user_id });
-  if (e2) throw new Error(/duplicate|unique/i.test(e2.message) ? "Vocês já têm um convite ou amizade." : e2.message);
+  if (e2)
+    throw new Error(
+      /duplicate|unique/i.test(e2.message) ? "Vocês já têm um convite ou amizade." : e2.message
+    );
   return achado;
 }
 
@@ -66,10 +76,15 @@ export async function listarGrupos(meuId) {
 }
 
 export async function criarGrupo(nome, emoji, meuId, convidados = []) {
-  const { data: g, error } = await sb.from("grupos").insert({ nome, emoji, dono: meuId }).select().single();
+  const { data: g, error } = await sb
+    .from("grupos")
+    .insert({ nome, emoji, dono: meuId })
+    .select()
+    .single();
   if (error) throw error;
-  const linhas = [{ grupo_id: g.id, user_id: meuId, papel: "dono" }]
-    .concat(convidados.map((uid) => ({ grupo_id: g.id, user_id: uid, papel: "membro" })));
+  const linhas = [{ grupo_id: g.id, user_id: meuId, papel: "dono" }].concat(
+    convidados.map((uid) => ({ grupo_id: g.id, user_id: uid, papel: "membro" }))
+  );
   await sb.from("grupo_membros").insert(linhas);
   return g;
 }
@@ -80,7 +95,11 @@ export async function sairDoGrupo(grupoId, meuId, souDono) {
     const { error } = await sb.from("grupos").delete().eq("id", grupoId);
     if (error) throw error;
   } else {
-    const { error } = await sb.from("grupo_membros").delete().eq("grupo_id", grupoId).eq("user_id", meuId);
+    const { error } = await sb
+      .from("grupo_membros")
+      .delete()
+      .eq("grupo_id", grupoId)
+      .eq("user_id", meuId);
     if (error) throw error;
   }
 }
@@ -91,7 +110,8 @@ export async function sairDoGrupo(grupoId, meuId, souDono) {
 // que trazia junto o campo `notes` — a anotação PRIVADA de cada obra. A
 // tela não desenha isso, mas o dado chegava ao navegador do amigo, a um
 // F12 de distância. O que a interface não mostra também não deve descer.
-const COLUNAS_VISIVEIS = "id,user_id,name,chapter,last_chapter,status,tipo,cover_url,favorite,rating,tags,updated_at";
+const COLUNAS_VISIVEIS =
+  "id,user_id,name,chapter,last_chapter,status,tipo,cover_url,favorite,rating,tags,updated_at";
 
 // `midia_id` é o vínculo com o catálogo canônico, e é o que vai deixar
 // a trilha comparar obras por IDENTIDADE em vez de adivinhar pelo nome.
@@ -176,12 +196,18 @@ export async function atividadeDeAmigos(ids) {
   if (!ids.length) return {};
   const { data } = await sb
     .from("obras")
-    .select("user_id,name,chapter,status,updated_at")
+    // `tipo` entra para a tela poder dizer "ep." num anime e "está
+    // vendo" num dorama. É uma coluna a mais numa consulta que já roda
+    // e já é limitada a 80 linhas — e sem ela as duas telas caíam no
+    // default `manga` e escreviam "cap." em tudo.
+    .select("user_id,name,chapter,status,tipo,updated_at")
     .in("user_id", ids)
     .order("updated_at", { ascending: false })
     .limit(80);
   const ultima = {};
-  (data || []).forEach((o) => { if (!ultima[o.user_id]) ultima[o.user_id] = o; });
+  (data || []).forEach((o) => {
+    if (!ultima[o.user_id]) ultima[o.user_id] = o;
+  });
   return ultima;
 }
 
@@ -193,11 +219,17 @@ export async function totalVisitas() {
 
 // Registra que você visitou a estante de alguém (não bloqueia a tela).
 export function registrarVisita(donoId) {
-  sb.rpc("registrar_visita", { dono_id: donoId }).then(() => {}, () => {});
+  sb.rpc("registrar_visita", { dono_id: donoId }).then(
+    () => {},
+    () => {}
+  );
 }
 
 export function registrarVisitaShare(shareId) {
-  sb.rpc("registrar_visita_share", { share: shareId }).then(() => {}, () => {});
+  sb.rpc("registrar_visita_share", { share: shareId }).then(
+    () => {},
+    () => {}
+  );
 }
 
 // Estantes de vários amigos de uma vez (usado pelo ranking).

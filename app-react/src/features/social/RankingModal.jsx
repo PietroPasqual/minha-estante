@@ -34,7 +34,9 @@ export default function RankingModal() {
     estantesDe(chave ? chave.split(",") : [])
       .then((porPessoa) => vivo && setEstantes(porPessoa))
       .catch(() => vivo && setEstantes({}));
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, [chave]);
 
   // o seu total sai da estante que já está na memória: muda na hora, sem
@@ -46,7 +48,9 @@ export default function RankingModal() {
 
   return (
     <Modal onClose={fecharRanking} rotulo="Ranking entre amigos">
-      <h2 className="display"><IconTrofeu /> Ranking</h2>
+      <h2 className="display">
+        <IconTrofeu /> Ranking
+      </h2>
       <p className="sub">Comparação por capítulos acumulados nas estantes.</p>
 
       {!linhas ? (
@@ -62,7 +66,10 @@ export default function RankingModal() {
               <span className="rank-dados mono">
                 {l.lido || `${fmtChap(l.caps)}`} · {l.obras} {l.obras === 1 ? "obra" : "obras"}
                 {l.ativas > 0 && (
-                  <span className="rank-ativo"> · {l.ativas} {l.ativas === 1 ? "ativa" : "ativas"}</span>
+                  <span className="rank-ativo">
+                    {" "}
+                    · {l.ativas} {l.ativas === 1 ? "ativa" : "ativas"}
+                  </span>
                 )}
               </span>
             </div>
@@ -71,7 +78,9 @@ export default function RankingModal() {
       )}
 
       <div className="modal-actions">
-        <button type="button" className="btn-primary" onClick={fecharRanking}>Fechar</button>
+        <button type="button" className="btn-primary" onClick={fecharRanking}>
+          Fechar
+        </button>
       </div>
     </Modal>
   );

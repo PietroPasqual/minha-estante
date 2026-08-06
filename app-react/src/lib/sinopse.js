@@ -17,17 +17,28 @@
 // completa seria enfeite: o que não estiver aqui cai no tratamento
 // numérico abaixo ou fica como está, que é feio mas não quebra nada.
 const ENTIDADES = {
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
-  nbsp: " ", mdash: "—", ndash: "–", hellip: "…", rsquo: "’", lsquo: "‘",
-  ldquo: "“", rdquo: "”",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  mdash: "—",
+  ndash: "–",
+  hellip: "…",
+  rsquo: "’",
+  lsquo: "‘",
+  ldquo: "“",
+  rdquo: "”",
 };
 
 const decodificar = (txt) =>
   txt.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (inteiro, corpo) => {
     if (corpo[0] === "#") {
-      const n = corpo[1] === "x" || corpo[1] === "X"
-        ? parseInt(corpo.slice(2), 16)
-        : parseInt(corpo.slice(1), 10);
+      const n =
+        corpo[1] === "x" || corpo[1] === "X"
+          ? parseInt(corpo.slice(2), 16)
+          : parseInt(corpo.slice(1), 10);
       // Fora da faixa válida de Unicode o fromCodePoint estoura. Texto
       // de catálogo não deveria chegar aqui, mas devolver o original é
       // melhor do que derrubar a lista de sugestões inteira.
@@ -97,9 +108,7 @@ export function cortar(texto, max = 160) {
   const espaco = pedaco.lastIndexOf(" ");
   // Palavra única maior que o limite (acontece com url ou nome longo):
   // aí corta no seco mesmo, senão devolveria vazio.
-  const base = cortouEmPalavraInteira || espaco <= max * 0.5
-    ? pedaco
-    : pedaco.slice(0, espaco);
+  const base = cortouEmPalavraInteira || espaco <= max * 0.5 ? pedaco : pedaco.slice(0, espaco);
 
   return base.replace(/[\s,;:.!?—–-]+$/, "") + "…";
 }

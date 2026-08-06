@@ -5,7 +5,11 @@ vi.mock("./supabase", () => ({ sb: { from: () => ({ insert }) } }));
 
 import { iniciarObservador, relatar, _reiniciar } from "./observador";
 
-beforeEach(() => { _reiniciar(); insert.mockClear(); insert.mockResolvedValue({ error: null }); });
+beforeEach(() => {
+  _reiniciar();
+  insert.mockClear();
+  insert.mockResolvedValue({ error: null });
+});
 
 const linha = () => insert.mock.calls[0][0];
 
@@ -44,7 +48,9 @@ describe("relatar", () => {
   it("o mesmo erro repetido manda uma vez só", async () => {
     iniciarObservador();
     const e = new Error("igual");
-    await relatar(e); await relatar(e); await relatar(e);
+    await relatar(e);
+    await relatar(e);
+    await relatar(e);
     expect(insert).toHaveBeenCalledTimes(1);
   });
 
@@ -93,7 +99,9 @@ describe("captura automática", () => {
 
   it("pega promessa rejeitada sem catch", async () => {
     iniciarObservador();
-    window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error("sem catch") }));
+    window.dispatchEvent(
+      Object.assign(new Event("unhandledrejection"), { reason: new Error("sem catch") })
+    );
     await new Promise((r) => setTimeout(r, 0));
     expect(linha().mensagem).toBe("sem catch");
   });

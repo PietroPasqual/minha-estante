@@ -11,6 +11,9 @@ import { estaArquivada } from "./arquivo";
 // Quem preenche é a busca nas APIs (MangaDex/AniList devolvem isso junto
 // com a contagem) e o campo manual do formulário.
 
+// Alinhada à mão: rótulo longo e curto lado a lado, para dar para ver
+// se os dois dizem a mesma coisa.
+// prettier-ignore
 export const PUB = {
   lancamento: { label: "Em lançamento", curto: "no ar" },
   finalizada: { label: "Finalizada",    curto: "finalizada" },
@@ -50,5 +53,6 @@ export function nuncaConferido(obras) {
 
 // Quantas obras têm capítulo/episódio esperando você.
 export const atrasadas = (obras) =>
-  (obras || []).filter((o) => o.last_chapter != null
-    && Number(o.chapter || 0) < Number(o.last_chapter)).length;
+  (obras || []).filter(
+    (o) => o.last_chapter != null && Number(o.chapter || 0) < Number(o.last_chapter)
+  ).length;

@@ -2,8 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup, act } from "@testing-library/react";
 
 vi.mock("../services/estanteService", () => ({
-  listarObras: vi.fn(async () => []), atualizarObra: vi.fn(async () => ({})),
-  criarObra: vi.fn(async (o) => o), removerObra: vi.fn(async () => {}),
+  listarObras: vi.fn(async () => []),
+  atualizarObra: vi.fn(async () => ({})),
+  criarObra: vi.fn(async (o) => o),
+  removerObra: vi.fn(async () => {}),
 }));
 
 import { useStore } from "./useStore";
@@ -19,7 +21,11 @@ describe("useCampos assina só o que foi pedido", () => {
 
   const contar = (chaves) => {
     const desenhos = { n: 0 };
-    const Espia = () => { const c = useCampos(...chaves); desenhos.n++; return <i>{String(c.aba)}</i>; };
+    const Espia = () => {
+      const c = useCampos(...chaves);
+      desenhos.n++;
+      return <i>{String(c.aba)}</i>;
+    };
     render(<Espia />);
     return desenhos;
   };
@@ -49,7 +55,10 @@ describe("useCampos assina só o que foi pedido", () => {
   it("entrega os valores certos", () => {
     useStore.setState({ aba: "favoritos", busca: "x" });
     let visto = null;
-    const Espia = () => { visto = useCampos("aba", "busca"); return null; };
+    const Espia = () => {
+      visto = useCampos("aba", "busca");
+      return null;
+    };
     render(<Espia />);
     expect(visto).toEqual({ aba: "favoritos", busca: "x" });
   });

@@ -7,8 +7,7 @@
 
 import { diaLocal } from "./datas";
 
-export const suportaNotificacao = () =>
-  typeof window !== "undefined" && "Notification" in window;
+export const suportaNotificacao = () => typeof window !== "undefined" && "Notification" in window;
 
 export const permissaoAtual = () =>
   suportaNotificacao() ? Notification.permission : "unsupported";
@@ -16,7 +15,11 @@ export const permissaoAtual = () =>
 export async function pedirPermissao() {
   if (!suportaNotificacao()) return "unsupported";
   if (Notification.permission !== "default") return Notification.permission;
-  try { return await Notification.requestPermission(); } catch (e) { return "denied"; }
+  try {
+    return await Notification.requestPermission();
+  } catch (e) {
+    return "denied";
+  }
 }
 
 // Mostra a notificação pelo Service Worker quando possível (assim ela
@@ -32,14 +35,18 @@ export async function avisarNovidades(novidades, obras) {
     return o ? o.name : "uma obra";
   };
 
-  const titulo = ids.length === 1
-    ? `Capítulo novo de ${nomeDe(ids[0])}`
-    : `${ids.length} obras com capítulos novos`;
+  const titulo =
+    ids.length === 1
+      ? `Capítulo novo de ${nomeDe(ids[0])}`
+      : `${ids.length} obras com capítulos novos`;
 
-  const corpo = ids.length === 1
-    ? `${novidades[ids[0]]} capítulo(s) desde a última vez.`
-    : ids.slice(0, 3).map((id) => `${nomeDe(id)} (+${novidades[id]})`).join(", ")
-      + (ids.length > 3 ? "…" : "");
+  const corpo =
+    ids.length === 1
+      ? `${novidades[ids[0]]} capítulo(s) desde a última vez.`
+      : ids
+          .slice(0, 3)
+          .map((id) => `${nomeDe(id)} (+${novidades[id]})`)
+          .join(", ") + (ids.length > 3 ? "…" : "");
 
   const opcoes = {
     body: corpo,
@@ -50,10 +57,20 @@ export async function avisarNovidades(novidades, obras) {
 
   try {
     const reg = await navigator.serviceWorker?.ready;
-    if (reg) { await reg.showNotification(titulo, opcoes); return true; }
-  } catch (e) { /* cai para a notificação simples */ }
+    if (reg) {
+      await reg.showNotification(titulo, opcoes);
+      return true;
+    }
+  } catch (e) {
+    /* cai para a notificação simples */
+  }
 
-  try { new Notification(titulo, opcoes); return true; } catch (e) { return false; }
+  try {
+    new Notification(titulo, opcoes);
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 // Confere no máximo uma vez por dia, para não gastar as APIs à toa.
@@ -86,10 +103,12 @@ export async function inscreverPush() {
   const reg = await navigator.serviceWorker.ready;
 
   const existente = await reg.pushManager.getSubscription();
-  const inscricao = existente || await reg.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: base64ParaBytes(CHAVE_PUBLICA),
-  });
+  const inscricao =
+    existente ||
+    (await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: base64ParaBytes(CHAVE_PUBLICA),
+    }));
 
   const j = inscricao.toJSON();
   return { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth };

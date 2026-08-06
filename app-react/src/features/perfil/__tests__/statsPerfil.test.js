@@ -4,7 +4,12 @@ import { STATUS } from "../../../lib/helpers";
 
 const obra = (p = {}) => ({
   id: Math.random().toString(36).slice(2),
-  name: "Obra", tipo: "manga", status: "lendo", tags: [], favorite: false, rating: null,
+  name: "Obra",
+  tipo: "manga",
+  status: "lendo",
+  tags: [],
+  favorite: false,
+  rating: null,
   ...p,
 });
 
@@ -21,12 +26,15 @@ describe("agruparStats: contagem por status", () => {
   });
 
   it("conta obra em pausa", () => {
-    const r = agruparStats([
-      obra({ status: "lendo" }),
-      obra({ status: "em_pausa" }),
-      obra({ status: "em_pausa" }),
-      obra({ status: "finalizado" }),
-    ], MANGA);
+    const r = agruparStats(
+      [
+        obra({ status: "lendo" }),
+        obra({ status: "em_pausa" }),
+        obra({ status: "em_pausa" }),
+        obra({ status: "finalizado" }),
+      ],
+      MANGA
+    );
 
     expect(r.porStatus.em_pausa).toBe(2);
     expect(r.porStatus.lendo).toBe(1);
@@ -37,8 +45,10 @@ describe("agruparStats: contagem por status", () => {
   // barra de distribuição mente.
   it("a soma dos status bate com o total ativo", () => {
     const obras = [
-      obra({ status: "lendo" }), obra({ status: "comecar" }),
-      obra({ status: "em_pausa" }), obra({ status: "finalizado" }),
+      obra({ status: "lendo" }),
+      obra({ status: "comecar" }),
+      obra({ status: "em_pausa" }),
+      obra({ status: "finalizado" }),
     ];
     const r = agruparStats(obras, MANGA);
     const soma = Object.values(r.porStatus).reduce((a, b) => a + b, 0);
@@ -46,10 +56,10 @@ describe("agruparStats: contagem por status", () => {
   });
 
   it("arquivada continua fora da contagem por status", () => {
-    const r = agruparStats([
-      obra({ status: "em_pausa" }),
-      obra({ status: "em_pausa", tags: ["_arquivada"] }),
-    ], MANGA);
+    const r = agruparStats(
+      [obra({ status: "em_pausa" }), obra({ status: "em_pausa", tags: ["_arquivada"] })],
+      MANGA
+    );
 
     expect(r.porStatus.em_pausa).toBe(1);
     expect(r.arquivadas).toBe(1);
@@ -66,10 +76,10 @@ describe("agruparStats: contagem por status", () => {
   });
 
   it("só conta as obras do grupo de tipos pedido", () => {
-    const r = agruparStats([
-      obra({ status: "em_pausa", tipo: "manga" }),
-      obra({ status: "em_pausa", tipo: "anime" }),
-    ], MANGA);
+    const r = agruparStats(
+      [obra({ status: "em_pausa", tipo: "manga" }), obra({ status: "em_pausa", tipo: "anime" })],
+      MANGA
+    );
     expect(r.porStatus.em_pausa).toBe(1);
   });
 });
@@ -77,12 +87,15 @@ describe("agruparStats: contagem por status", () => {
 // ---------- Releituras no cartão ----------
 describe("agruparStats: releituras", () => {
   it("soma as vezes e conta as obras separadamente", () => {
-    const r = agruparStats([
-      obra({ releituras: ["a", "b", "c"] }),
-      obra({ releituras: ["a"] }),
-      obra({ releituras: [] }),
-      obra({}),                                   // sem a coluna no banco
-    ], MANGA);
+    const r = agruparStats(
+      [
+        obra({ releituras: ["a", "b", "c"] }),
+        obra({ releituras: ["a"] }),
+        obra({ releituras: [] }),
+        obra({}), // sem a coluna no banco
+      ],
+      MANGA
+    );
     expect(r.releituras).toEqual({ vezes: 4, obras: 2 });
   });
 
@@ -95,10 +108,10 @@ describe("agruparStats: releituras", () => {
   });
 
   it("só entra no grupo do tipo certo", () => {
-    const r = agruparStats([
-      obra({ tipo: "manga", releituras: ["a"] }),
-      obra({ tipo: "anime", releituras: ["a", "b"] }),
-    ], MANGA);
+    const r = agruparStats(
+      [obra({ tipo: "manga", releituras: ["a"] }), obra({ tipo: "anime", releituras: ["a", "b"] })],
+      MANGA
+    );
     expect(r.releituras).toEqual({ vezes: 1, obras: 1 });
   });
 
@@ -107,12 +120,15 @@ describe("agruparStats: releituras", () => {
   });
 
   it("as campeãs vêm ordenadas, no máximo três", () => {
-    const r = agruparStats([
-      obra({ name: "A", releituras: ["1"] }),
-      obra({ name: "B", releituras: ["1", "2", "3"] }),
-      obra({ name: "C", releituras: ["1", "2"] }),
-      obra({ name: "D", releituras: ["1"] }),
-    ], MANGA);
+    const r = agruparStats(
+      [
+        obra({ name: "A", releituras: ["1"] }),
+        obra({ name: "B", releituras: ["1", "2", "3"] }),
+        obra({ name: "C", releituras: ["1", "2"] }),
+        obra({ name: "D", releituras: ["1"] }),
+      ],
+      MANGA
+    );
     expect(r.campeas.map((x) => x.obra.name)).toEqual(["B", "C", "A"]);
   });
 });

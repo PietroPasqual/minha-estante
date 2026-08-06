@@ -32,7 +32,8 @@ function Cartao({ obra, novos }) {
         // destino de quem perguntasse ao elementFromPoint
         const { x, y } = pontoDoArraste(e, info);
         const colunas = [...document.querySelectorAll("[data-coluna]")].map((c) => ({
-          col: c.dataset.coluna, rect: c.getBoundingClientRect(),
+          col: c.dataset.coluna,
+          rect: c.getBoundingClientRect(),
         }));
         const novo = colunaNoPonto(x, y, colunas);
         if (novo && novo !== obra.status) mudarStatus(obra.id, novo);
@@ -41,13 +42,16 @@ function Cartao({ obra, novos }) {
       whileDrag={{ scale: 1.04, zIndex: 5 }}
     >
       <div className="kb-topo">
-        <span className="kb-tipo"><IconeTipo tipo={obra.tipo} /></span>
+        <span className="kb-tipo">
+          <IconeTipo tipo={obra.tipo} />
+        </span>
         {obra.favorite && <span className="kb-fav">★</span>}
         {novos > 0 && <span className="kb-novos">🆕 {novos}</span>}
       </div>
       <div className="kb-nome display">{obra.name}</div>
       <div className="kb-cap mono">
-        {fmtChap(obra.chapter)}{obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""} {tipoDe(obra).unidade}
+        {fmtChap(obra.chapter)}
+        {obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""} {tipoDe(obra).unidade}
       </div>
     </motion.article>
   );
@@ -56,7 +60,7 @@ function Cartao({ obra, novos }) {
 export default function Kanban() {
   const novidades = useStore((s) => s.novidades);
   const obras = useObrasAtivas();
-  const colunas = Object.keys(STATUS);   // comecar, lendo, finalizado
+  const colunas = Object.keys(STATUS); // comecar, lendo, finalizado
 
   return (
     <div className="kanban">
@@ -70,7 +74,9 @@ export default function Kanban() {
             </header>
             <div className="kb-lista">
               {daColuna.length === 0 && <p className="kb-vazia">arraste um cartão para cá</p>}
-              {daColuna.map((o) => <Cartao obra={o} novos={novidades[o.id] || 0} key={o.id} />)}
+              {daColuna.map((o) => (
+                <Cartao obra={o} novos={novidades[o.id] || 0} key={o.id} />
+              ))}
             </div>
           </section>
         );

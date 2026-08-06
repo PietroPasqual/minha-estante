@@ -8,7 +8,7 @@ import { diaLocal } from "../../lib/datas";
 import { linhasDeLeitura, vezesRelida } from "../../lib/releitura";
 
 const dataCurta = (iso) => {
-  const [a, m, d] = iso.split("-");
+  const [, m, d] = iso.split("-");
   return `${d}/${m}`;
 };
 
@@ -33,7 +33,9 @@ export default function HistoricoModal() {
     leiturasDaObra(obra.id)
       .then((l) => vivo && setLeituras(l))
       .catch(() => vivo && setLeituras([]));
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, [obra.id]);
 
   const meses = leituras ? porMes(leituras) : [];
@@ -58,7 +60,7 @@ export default function HistoricoModal() {
           a releitura aconteceu do mesmo jeito. */}
       {vezesRelida(obra) > 0 && (
         <div className="hist-leituras">
-          <p className="chart-title">Suas leituras</p>
+          <p className="chart-title">{tipoDe(obra).reTitulo}</p>
           <div className="hist-lista">
             {linhasDeLeitura(obra).map((l) => (
               <div className="hist-item leitura" key={l.n}>
@@ -76,14 +78,16 @@ export default function HistoricoModal() {
         <div className="loading mono">carregando…</div>
       ) : !leituras.length ? (
         <p className="con-vazio">
-          Ainda não há histórico desta obra. Ele começa a ser guardado quando
-          você marca capítulos pelo + ou digitando o número.
+          Ainda não há histórico desta obra. Ele começa a ser guardado quando você marca capítulos
+          pelo + ou digitando o número.
         </p>
       ) : (
         <>
           <div className="stat-grid">
             <div className="stat-box">
-              <div className="stat-num display">{fmtChap(leituras.reduce((s, l) => s + Math.max(0, Number(l.delta)), 0))}</div>
+              <div className="stat-num display">
+                {fmtChap(leituras.reduce((s, l) => s + Math.max(0, Number(l.delta)), 0))}
+              </div>
               <div className="stat-lab">{unidade} registrados</div>
             </div>
             <div className="stat-box">
@@ -98,7 +102,9 @@ export default function HistoricoModal() {
             )}
             {previsao && previsao.texto && (
               <div className="stat-box">
-                <div className="stat-num display" style={{ fontSize: "1.1rem" }}>{previsao.texto}</div>
+                <div className="stat-num display" style={{ fontSize: "1.1rem" }}>
+                  {previsao.texto}
+                </div>
                 <div className="stat-lab">para alcançar</div>
               </div>
             )}
@@ -115,12 +121,19 @@ export default function HistoricoModal() {
                 {meses.map((m) => (
                   <div className="bar-col" key={m.mes}>
                     <span className="bar-val mono">{m.total}</span>
-                    <div className="bar" style={{ height: `${Math.max(6, (m.total / maximo) * 100)}%` }} />
+                    <div
+                      className="bar"
+                      style={{ height: `${Math.max(6, (m.total / maximo) * 100)}%` }}
+                    />
                   </div>
                 ))}
               </div>
               <div className="chart-labels">
-                {meses.map((m) => <span className="bar-label mono" key={m.mes}>{m.label}</span>)}
+                {meses.map((m) => (
+                  <span className="bar-label mono" key={m.mes}>
+                    {m.label}
+                  </span>
+                ))}
               </div>
             </>
           )}
@@ -130,12 +143,16 @@ export default function HistoricoModal() {
             {grupos.slice(0, 12).map((g) => (
               <div className="hist-item" key={g.inicio}>
                 <span className="hist-data mono">
-                  {g.inicio === g.fim ? dataCurta(g.inicio) : `${dataCurta(g.inicio)} – ${dataCurta(g.fim)}`}
+                  {g.inicio === g.fim
+                    ? dataCurta(g.inicio)
+                    : `${dataCurta(g.inicio)} – ${dataCurta(g.fim)}`}
                 </span>
                 <span className="hist-barra">
                   <span style={{ width: `${Math.max(4, (g.total / maxSessao) * 100)}%` }} />
                 </span>
-                <span className="hist-total mono">{fmtChap(g.total)} {unidade}</span>
+                <span className="hist-total mono">
+                  {fmtChap(g.total)} {unidade}
+                </span>
               </div>
             ))}
           </div>
@@ -143,7 +160,9 @@ export default function HistoricoModal() {
       )}
 
       <div className="modal-actions">
-        <button type="button" className="btn-primary" onClick={fecharHistorico}>Fechar</button>
+        <button type="button" className="btn-primary" onClick={fecharHistorico}>
+          Fechar
+        </button>
       </div>
     </Modal>
   );

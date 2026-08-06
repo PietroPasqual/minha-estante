@@ -27,11 +27,11 @@ if (semCredenciais) {
   // no console.
   console.error(
     "[Minha Estante] Faltam as credenciais do Supabase.\n" +
-    "Crie um arquivo .env dentro de app-react/ com:\n" +
-    "  VITE_SUPABASE_URL=...\n" +
-    "  VITE_SUPABASE_ANON_KEY=...\n" +
-    "(copie o .env.example). Na publicação, as mesmas variáveis vão no " +
-    "painel do Netlify, em Site settings › Environment variables."
+      "Crie um arquivo .env dentro de app-react/ com:\n" +
+      "  VITE_SUPABASE_URL=...\n" +
+      "  VITE_SUPABASE_ANON_KEY=...\n" +
+      "(copie o .env.example). Na publicação, as mesmas variáveis vão no " +
+      "painel do Netlify, em Site settings › Environment variables."
   );
 }
 

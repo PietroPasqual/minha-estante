@@ -60,8 +60,17 @@ export default function Perfil() {
           {/* logo depois da sequência: os dois respondem "o que está
               acontecendo agora", antes dos números do acervo inteiro */}
           <NoArCard />
-          <StatsCard titulo="Anime, séries & filmes" dados={animeStats} tipoRef={{ tipo: "anime" }} />
-          <StatsCard titulo="Mangá & livros" cor="verde" dados={mangaStats} tipoRef={{ tipo: "manga" }} />
+          <StatsCard
+            titulo="Anime, séries & filmes"
+            dados={animeStats}
+            tipoRef={{ tipo: "anime" }}
+          />
+          <StatsCard
+            titulo="Mangá & livros"
+            cor="verde"
+            dados={mangaStats}
+            tipoRef={{ tipo: "manga" }}
+          />
           <FavoritosCard obras={obras} />
           <AmigosCard />
           <AtividadeCard />

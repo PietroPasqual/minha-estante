@@ -9,8 +9,7 @@ vi.mock("../lib/supabase", () => ({ sb: { functions: { invoke } } }));
 // responder por nome — senão a resposta da MangaUpdates voltaria também
 // para a chamada do MangaDex, e o teste passaria por acidente.
 const soMangaUpdates = (dados) =>
-  invoke.mockImplementation(async (fn) =>
-    fn === "buscar-mangaupdates" ? dados : { error: 1 });
+  invoke.mockImplementation(async (fn) => (fn === "buscar-mangaupdates" ? dados : { error: 1 }));
 
 // As chamadas do MangaDex passam pelo proxy (codetabs/allorigins/corsproxy);
 // as do AniList vão direto para graphql.anilist.co. Roteamos pela URL em
@@ -18,7 +17,7 @@ const soMangaUpdates = (dados) =>
 // ao mesmo tempo — a ordem das chamadas não é previsível.
 let filaManga = [];
 let filaAniList = [];
-let corpos = [];        // o body de cada chamada ao AniList, para conferir a query
+let corpos = []; // o body de cada chamada ao AniList, para conferir a query
 global.fetch = vi.fn(async (url, opcoes) => {
   if (typeof url === "string" && url.includes("anilist.co")) {
     corpos.push(JSON.parse(opcoes.body));
@@ -32,29 +31,53 @@ global.fetch = vi.fn(async (url, opcoes) => {
 const chamouMangaDex = () =>
   global.fetch.mock.calls.some(([u]) => typeof u === "string" && u.includes("mangadex"));
 
-import { buscarViaMangaDex, buscarCapitulos, buscarSugestoes, fonteDe, buscarVolumes, esperaDoAniList } from "./capitulosService";
+import {
+  buscarViaMangaDex,
+  buscarCapitulos,
+  buscarSugestoes,
+  fonteDe,
+  buscarVolumes,
+  esperaDoAniList,
+} from "./capitulosService";
 
 // Obras em lançamento não têm "lastChapter" preenchido. Escolher a obra
 // por esse campo (em vez da relevância que a própria API já ordena)
 // fazia o app pegar uma obra ERRADA quando a certa ainda estava saindo.
 describe("busca de capítulos em obras ainda lançando", () => {
-  beforeEach(() => { filaManga = []; filaAniList = []; });
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+  });
 
   it("escolhe a obra mais relevante, mesmo sem lastChapter", async () => {
     filaManga.push({
       data: [
-        { id: "certa", attributes: { title: { en: "Ragnarok" }, lastChapter: null, status: "ongoing" }, relationships: [] },
-        { id: "errada", attributes: { title: { en: "Outra Coisa" }, lastChapter: "50", status: "completed" }, relationships: [] },
+        {
+          id: "certa",
+          attributes: { title: { en: "Ragnarok" }, lastChapter: null, status: "ongoing" },
+          relationships: [],
+        },
+        {
+          id: "errada",
+          attributes: { title: { en: "Outra Coisa" }, lastChapter: "50", status: "completed" },
+          relationships: [],
+        },
       ],
     });
-    filaManga.push({ data: [] });   // feed vazio nesse teste
+    filaManga.push({ data: [] }); // feed vazio nesse teste
     const r = await buscarViaMangaDex("Ragnarok");
     expect(r.titulo).toBe("Ragnarok");
   });
 
   it("obra finalizada continua pegando o total certo", async () => {
     filaManga.push({
-      data: [{ id: "x", attributes: { title: { en: "Completa" }, lastChapter: "120", status: "completed" }, relationships: [] }],
+      data: [
+        {
+          id: "x",
+          attributes: { title: { en: "Completa" }, lastChapter: "120", status: "completed" },
+          relationships: [],
+        },
+      ],
     });
     const r = await buscarViaMangaDex("Completa");
     expect(r.total).toBe(120);
@@ -63,7 +86,13 @@ describe("busca de capítulos em obras ainda lançando", () => {
 
   it("obra em lançamento busca o total pelo feed (aproximado)", async () => {
     filaManga.push({
-      data: [{ id: "y", attributes: { title: { en: "Lançando" }, lastChapter: null, status: "ongoing" }, relationships: [] }],
+      data: [
+        {
+          id: "y",
+          attributes: { title: { en: "Lançando" }, lastChapter: null, status: "ongoing" },
+          relationships: [],
+        },
+      ],
     });
     filaManga.push({ data: [{ attributes: { chapter: "87" } }] });
     const r = await buscarViaMangaDex("Lançando");
@@ -79,7 +108,13 @@ describe("busca de capítulos em obras ainda lançando", () => {
 
   it("obra em hiato usa o texto certo", async () => {
     filaManga.push({
-      data: [{ id: "z", attributes: { title: { en: "Pausada" }, lastChapter: null, status: "hiatus" }, relationships: [] }],
+      data: [
+        {
+          id: "z",
+          attributes: { title: { en: "Pausada" }, lastChapter: null, status: "hiatus" },
+          relationships: [],
+        },
+      ],
     });
     filaManga.push({ data: [] });
     const r = await buscarViaMangaDex("Pausada");
@@ -93,14 +128,30 @@ describe("busca de capítulos em obras ainda lançando", () => {
 // quando as fontes concordam — caso contrário devolve null/"incerto"
 // para o formulário deixar em branco em vez de arriscar um número errado.
 const mdManga = (titulo, lastChapter) => ({
-  data: [{ id: "m1", attributes: { title: { en: titulo }, lastChapter: String(lastChapter), status: "completed" }, relationships: [] }],
+  data: [
+    {
+      id: "m1",
+      attributes: { title: { en: titulo }, lastChapter: String(lastChapter), status: "completed" },
+      relationships: [],
+    },
+  ],
 });
 const alManga = (titulo, chapters) => ({
-  data: { Media: { title: { english: titulo, romaji: titulo }, chapters, status: "FINISHED", coverImage: null } },
+  data: {
+    Media: {
+      title: { english: titulo, romaji: titulo },
+      chapters,
+      status: "FINISHED",
+      coverImage: null,
+    },
+  },
 });
 
 describe("buscarCapitulos: cruza MangaDex e AniList", () => {
-  beforeEach(() => { filaManga = []; filaAniList = []; });
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+  });
 
   it("as duas fontes concordam: preenche com confiança", async () => {
     filaManga.push(mdManga("Solo Leveling", 179));
@@ -139,17 +190,37 @@ describe("buscarCapitulos: cruza MangaDex e AniList", () => {
 // como total de episódios: "Attack on Titan" virava 139 episódios em vez
 // de 87. Cada tipo agora diz onde procurar e qual campo é o total dele.
 const alMedia = (titulo, campos) => ({
-  data: { Media: { title: { english: titulo, romaji: titulo }, status: "FINISHED", coverImage: null, ...campos } },
+  data: {
+    Media: {
+      title: { english: titulo, romaji: titulo },
+      status: "FINISHED",
+      coverImage: null,
+      ...campos,
+    },
+  },
 });
 const alPagina = (itens) => ({
-  data: { Page: { media: itens.map((i, n) => ({
-    id: n + 1, title: { english: i.titulo, romaji: i.titulo }, status: "RELEASING",
-    coverImage: { large: "capa.jpg" }, startDate: { year: 2013 }, ...i,
-  })) } },
+  data: {
+    Page: {
+      media: itens.map((i, n) => ({
+        id: n + 1,
+        title: { english: i.titulo, romaji: i.titulo },
+        status: "RELEASING",
+        coverImage: { large: "capa.jpg" },
+        startDate: { year: 2013 },
+        ...i,
+      })),
+    },
+  },
 });
 
 describe("busca por tipo de obra", () => {
-  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+  });
 
   it("anime usa episodes, não a contagem de capítulos do mangá", async () => {
     filaAniList.push(alMedia("Attack on Titan", { episodes: 87, chapters: 139 }));
@@ -185,7 +256,7 @@ describe("busca por tipo de obra", () => {
   it("temporada anunciada e ainda não exibida conta como lançamento", async () => {
     filaAniList.push(alMedia("Vinland Saga", { episodes: 24, status: "NOT_YET_RELEASED" }));
     const r = await buscarCapitulos("Vinland Saga", "anime");
-    expect(r.pub).toBe("lancamento");     // pub_status só aceita três valores
+    expect(r.pub).toBe("lancamento"); // pub_status só aceita três valores
     expect(r.estadoTxt).toBe("no ar");
   });
 
@@ -200,7 +271,12 @@ describe("busca por tipo de obra", () => {
 });
 
 describe("sugestões enquanto digita", () => {
-  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+  });
 
   it("anime busca no AniList, com o total em episódios", async () => {
     filaAniList.push(alPagina([{ titulo: "Frieren", episodes: 28, chapters: 139 }]));
@@ -210,7 +286,20 @@ describe("sugestões enquanto digita", () => {
   });
 
   it("mangá continua no MangaDex", async () => {
-    filaManga.push({ data: [{ id: "m", attributes: { title: { en: "Berserk" }, lastChapter: "374", status: "hiatus", year: 1989 }, relationships: [] }] });
+    filaManga.push({
+      data: [
+        {
+          id: "m",
+          attributes: {
+            title: { en: "Berserk" },
+            lastChapter: "374",
+            status: "hiatus",
+            year: 1989,
+          },
+          relationships: [],
+        },
+      ],
+    });
     const r = await buscarSugestoes("Berserk", "manga");
     expect(chamouMangaDex()).toBe(true);
     expect(r[0]).toMatchObject({ titulo: "Berserk", total: 374, pub: "pausada" });
@@ -232,7 +321,12 @@ describe("sugestões enquanto digita", () => {
 // quatro campos e jogava o resto fora. Ler o que já chegou não custa
 // requisição nenhuma.
 describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
-  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+  });
 
   const completo = {
     id: "a1c7c817-4e59-43b7-9365-09675a149a6f",
@@ -245,7 +339,10 @@ describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
         { attributes: { name: { en: "Action" }, group: "genre" } },
         { attributes: { name: { en: "Demons" }, group: "theme" } },
       ],
-      lastChapter: "97", status: "completed", year: 2018, contentRating: "safe",
+      lastChapter: "97",
+      status: "completed",
+      year: 2018,
+      contentRating: "safe",
     },
     relationships: [],
   };
@@ -269,10 +366,24 @@ describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
   });
 
   it("obra sem metadado nenhum continua virando sugestão", async () => {
-    filaManga.push({ data: [{ id: "x", attributes: { title: { en: "Obra Crua" }, lastChapter: "10", status: "ongoing" }, relationships: [] }] });
+    filaManga.push({
+      data: [
+        {
+          id: "x",
+          attributes: { title: { en: "Obra Crua" }, lastChapter: "10", status: "ongoing" },
+          relationships: [],
+        },
+      ],
+    });
     const r = await buscarSugestoes("Obra Crua", "manga");
 
-    expect(r[0]).toMatchObject({ titulo: "Obra Crua", total: 10, sinopse: "", generos: [], ano: null });
+    expect(r[0]).toMatchObject({
+      titulo: "Obra Crua",
+      total: 10,
+      sinopse: "",
+      generos: [],
+      ano: null,
+    });
     expect(r[0].ids).toEqual({ mangadex: "x" });
   });
 
@@ -280,7 +391,13 @@ describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
   // estranho estourando no meio do .map() derrubaria a lista INTEIRA
   // para [], e a pessoa veria "sem sugestões" sem nunca saber por quê.
   it("item quebrado no meio da lista não leva os outros junto", async () => {
-    filaManga.push({ data: [completo, { id: "y" }, { id: "z", attributes: { title: { en: "Terceira" } }, relationships: [] }] });
+    filaManga.push({
+      data: [
+        completo,
+        { id: "y" },
+        { id: "z", attributes: { title: { en: "Terceira" } }, relationships: [] },
+      ],
+    });
     const r = await buscarSugestoes("Chainsaw Man", "manga");
 
     expect(r).toHaveLength(3);
@@ -289,7 +406,11 @@ describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
   });
 
   it("classificação adulta chega marcada, para o filtro de conteúdo", async () => {
-    filaManga.push({ data: [{ ...completo, attributes: { ...completo.attributes, contentRating: "pornographic" } }] });
+    filaManga.push({
+      data: [
+        { ...completo, attributes: { ...completo.attributes, contentRating: "pornographic" } },
+      ],
+    });
     const r = await buscarSugestoes("Chainsaw Man", "manga");
     expect(r[0].adulto).toBe(true);
   });
@@ -300,7 +421,12 @@ describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
 // contagem pede uma. Uma lista de campos compartilhada faria o
 // formulário arrastar cinco vezes o peso que a contagem precisa.
 describe("as duas listas de campos do AniList", () => {
-  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+  });
 
   const query = () => corpos[corpos.length - 1].query;
 
@@ -338,16 +464,30 @@ describe("as duas listas de campos do AniList", () => {
 });
 
 describe("sugestões de anime: o metadado do AniList", () => {
-  beforeEach(() => { filaManga = []; filaAniList = []; corpos = []; global.fetch.mockClear(); });
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+  });
 
   it("traz sinopse limpa, gêneros, ids e a nota na escala da estante", async () => {
-    filaAniList.push(alPagina([{
-      titulo: "Frieren", episodes: 28, idMal: 52991,
-      title: { english: "Frieren", romaji: "Sousou no Frieren", native: "葬送のフリーレン" },
-      description: "A elfa segue viagem.<br><i>Baseado no mangá.</i>",
-      genres: ["Adventure", "Drama", "Fantasy"],
-      seasonYear: 2023, season: "FALL", averageScore: 89, isAdult: false,
-    }]));
+    filaAniList.push(
+      alPagina([
+        {
+          titulo: "Frieren",
+          episodes: 28,
+          idMal: 52991,
+          title: { english: "Frieren", romaji: "Sousou no Frieren", native: "葬送のフリーレン" },
+          description: "A elfa segue viagem.<br><i>Baseado no mangá.</i>",
+          genres: ["Adventure", "Drama", "Fantasy"],
+          seasonYear: 2023,
+          season: "FALL",
+          averageScore: 89,
+          isAdult: false,
+        },
+      ])
+    );
 
     const r = await buscarSugestoes("Frieren", "anime");
     expect(r[0]).toMatchObject({
@@ -373,7 +513,9 @@ describe("sugestões de anime: o metadado do AniList", () => {
   it("mangá sem temporada cai no ano de início", async () => {
     // `season`/`seasonYear` são conceitos de anime: em mangá vêm nulos,
     // e o ano tem que sair do startDate ou a sugestão fica sem data.
-    filaAniList.push(alPagina([{ titulo: "Berserk", chapters: 374, seasonYear: null, startDate: { year: 1989 } }]));
+    filaAniList.push(
+      alPagina([{ titulo: "Berserk", chapters: 374, seasonYear: null, startDate: { year: 1989 } }])
+    );
     const r = await buscarSugestoes("Berserk", "livro");
     expect(r[0].ano).toBe(1989);
   });
@@ -397,12 +539,15 @@ describe("429 do AniList", () => {
   let rodada = 0;
 
   const resposta429 = (retryAfter) => ({
-    ok: false, status: 429,
+    ok: false,
+    status: 429,
     headers: { get: (h) => (h === "Retry-After" ? retryAfter : null) },
   });
 
   beforeEach(() => {
-    filaManga = []; filaAniList = []; corpos = [];
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
     global.fetch.mockClear();
     // cada teste começa dez minutos depois do anterior: mais que o teto
     // do porteiro, então todos começam com o caminho livre
@@ -464,7 +609,15 @@ describe("429 do AniList", () => {
     global.fetch.mockResolvedValueOnce(resposta429("60"));
     await buscarSugestoes("Frieren", "anime");
 
-    filaManga.push({ data: [{ id: "m", attributes: { title: { en: "Berserk" }, lastChapter: "374", status: "hiatus" }, relationships: [] }] });
+    filaManga.push({
+      data: [
+        {
+          id: "m",
+          attributes: { title: { en: "Berserk" }, lastChapter: "374", status: "hiatus" },
+          relationships: [],
+        },
+      ],
+    });
     const r = await buscarSugestoes("Berserk", "manga");
     expect(r[0]).toMatchObject({ titulo: "Berserk", total: 374 });
   });
@@ -492,10 +645,12 @@ const MU_REAL = {
 
 describe("MangaUpdates como terceira fonte", () => {
   beforeEach(() => {
-    filaManga = []; filaAniList = []; corpos = [];
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
     global.fetch.mockClear();
     invoke.mockReset();
-    invoke.mockResolvedValue({ error: 1 });   // padrão: nenhuma função responde
+    invoke.mockResolvedValue({ error: 1 }); // padrão: nenhuma função responde
   });
 
   it("vence o MangaDex quando acha a obra certa", async () => {
@@ -504,8 +659,8 @@ describe("MangaUpdates como terceira fonte", () => {
     filaAniList.push(alManga("The Knight Only Lives Today", 0));
 
     const r = await buscarCapitulos("The Knight Only Lives Today", "manga");
-    expect(r.total).toBe(112);      // e não 76
-    expect(r.pub).toBe("pausada");  // o hiato vem junto
+    expect(r.total).toBe(112); // e não 76
+    expect(r.pub).toBe("pausada"); // o hiato vem junto
   });
 
   // é a fonte melhor, mas não é imune: título errado continua errado
@@ -552,11 +707,17 @@ const mdBusca = (...titulos) => ({
 const mdAgg = (volumes) => ({ volumes });
 
 describe("buscarVolumes: o mapa pronto do MangaDex", () => {
-  beforeEach(() => { filaManga = []; filaAniList = []; global.fetch.mockClear(); invoke.mockReset(); invoke.mockResolvedValue({ error: 1 }); });
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    global.fetch.mockClear();
+    invoke.mockReset();
+    invoke.mockResolvedValue({ error: 1 });
+  });
 
   it("acha a obra e devolve o mapa", async () => {
     filaManga.push(mdBusca("Berserk"));
-    filaManga.push(mdAgg({ "1": { chapters: { "3": {}, "2": {}, "1": {} } } }));
+    filaManga.push(mdAgg({ 1: { chapters: { 3: {}, 2: {}, 1: {} } } }));
     const r = await buscarVolumes("Berserk");
     expect(r.titulo).toBe("Berserk");
     expect(r.mapa).toEqual([{ v: 1, de: 1, ate: 3 }]);
@@ -566,7 +727,7 @@ describe("buscarVolumes: o mapa pronto do MangaDex", () => {
   // "Mob Psycho 100 Official Fanbook." — daí pedir 5 e escolher
   it("pula o resultado cujo título não bate e usa o certo", async () => {
     filaManga.push(mdBusca("Mob Psycho 100 Official Fanbook.", "Mob Psycho 100"));
-    filaManga.push(mdAgg({ "1": { chapters: { "2": {}, "1": {} } } }));
+    filaManga.push(mdAgg({ 1: { chapters: { 2: {}, 1: {} } } }));
     const r = await buscarVolumes("Mob Psycho 100");
     expect(r.titulo).toBe("Mob Psycho 100");
   });
@@ -599,18 +760,28 @@ describe("buscarVolumes: o mapa pronto do MangaDex", () => {
 // formulário tinha uma mensagem de desculpa no lugar de uma busca.
 describe("TMDB entra para série, dorama e filme", () => {
   beforeEach(() => {
-    filaManga = []; filaAniList = []; corpos = [];
-    global.fetch.mockClear(); invoke.mockReset();
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+    invoke.mockReset();
     invoke.mockResolvedValue({ error: 1 });
   });
 
   const soTmdb = (dados) =>
-    invoke.mockImplementation(async (fn) => (fn === "buscar-tmdb" ? { data: dados } : { error: 1 }));
+    invoke.mockImplementation(async (fn) =>
+      fn === "buscar-tmdb" ? { data: dados } : { error: 1 }
+    );
 
   const FRIENDS = {
-    midia: "tv", id: 1668, name: "Friends", status: "Ended",
-    poster_path: "/f.jpg", first_air_date: "1994-09-22",
-    number_of_episodes: 228, overview: "Seis jovens.",
+    midia: "tv",
+    id: 1668,
+    name: "Friends",
+    status: "Ended",
+    poster_path: "/f.jpg",
+    first_air_date: "1994-09-22",
+    number_of_episodes: 228,
+    overview: "Seis jovens.",
     seasons: [
       { season_number: 0, episode_count: 39 },
       { season_number: 1, episode_count: 24 },
@@ -624,9 +795,11 @@ describe("TMDB entra para série, dorama e filme", () => {
     soTmdb(FRIENDS);
     const r = await buscarCapitulos("Friends", "serie");
 
-    expect(invoke).toHaveBeenCalledWith("buscar-tmdb", { body: { nome: "Friends", tipo: "serie" } });
+    expect(invoke).toHaveBeenCalledWith("buscar-tmdb", {
+      body: { nome: "Friends", tipo: "serie" },
+    });
     expect(r).toMatchObject({ titulo: "Friends", total: 228, pub: "finalizada" });
-    expect(global.fetch).not.toHaveBeenCalled();   // nem encostou no AniList
+    expect(global.fetch).not.toHaveBeenCalled(); // nem encostou no AniList
   });
 
   // O que o AniList não tem de jeito nenhum, e que o mangá já tinha.
@@ -640,8 +813,16 @@ describe("TMDB entra para série, dorama e filme", () => {
   });
 
   it("filme usa a duração em minutos", async () => {
-    soTmdb({ midia: "movie", id: 157336, title: "Interestelar", runtime: 169,
-             status: "Released", release_date: "2014-11-05", imdb_id: "tt0816692", resultados: [] });
+    soTmdb({
+      midia: "movie",
+      id: 157336,
+      title: "Interestelar",
+      runtime: 169,
+      status: "Released",
+      release_date: "2014-11-05",
+      imdb_id: "tt0816692",
+      resultados: [],
+    });
     const r = await buscarCapitulos("Interestelar", "filme");
     expect(r).toMatchObject({ titulo: "Interestelar", total: 169 });
   });
@@ -690,19 +871,35 @@ describe("TMDB entra para série, dorama e filme", () => {
 
 describe("sugestões de série vêm do TMDB", () => {
   beforeEach(() => {
-    filaManga = []; filaAniList = []; corpos = [];
-    global.fetch.mockClear(); invoke.mockReset();
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+    invoke.mockReset();
     invoke.mockResolvedValue({ error: 1 });
   });
 
   const comLista = (resultados) =>
     invoke.mockImplementation(async (fn) =>
-      fn === "buscar-tmdb" ? { data: { midia: "tv", id: 1, name: "x", resultados } } : { error: 1 });
+      fn === "buscar-tmdb" ? { data: { midia: "tv", id: 1, name: "x", resultados } } : { error: 1 }
+    );
 
   it("a lista sai da MESMA resposta da busca, sem requisição a mais", async () => {
     comLista([
-      { id: 1668, name: "Friends", overview: "Seis jovens.", poster_path: "/f.jpg", first_air_date: "1994-09-22" },
-      { id: 2, name: "Friends from College", overview: "Outra.", poster_path: null, first_air_date: "2017-07-14" },
+      {
+        id: 1668,
+        name: "Friends",
+        overview: "Seis jovens.",
+        poster_path: "/f.jpg",
+        first_air_date: "1994-09-22",
+      },
+      {
+        id: 2,
+        name: "Friends from College",
+        overview: "Outra.",
+        poster_path: null,
+        first_air_date: "2017-07-14",
+      },
     ]);
 
     const r = await buscarSugestoes("Friends", "serie");
@@ -716,12 +913,16 @@ describe("sugestões de série vêm do TMDB", () => {
   // obra. É o mesmo caso do mangá em lançamento: escolher a sugestão
   // dispara a busca do número.
   it("a sugestão vem sem contagem, para o toque completar", async () => {
-    comLista([{ id: 1, name: "Friends", overview: "", poster_path: null, first_air_date: "1994-09-22" }]);
+    comLista([
+      { id: 1, name: "Friends", overview: "", poster_path: null, first_air_date: "1994-09-22" },
+    ]);
     expect((await buscarSugestoes("Friends", "serie"))[0].total).toBe(0);
   });
 
   it("o id do TMDB já vem no formato do catálogo", async () => {
-    comLista([{ id: 1668, name: "Friends", overview: "", poster_path: null, first_air_date: "1994-09-22" }]);
+    comLista([
+      { id: 1668, name: "Friends", overview: "", poster_path: null, first_air_date: "1994-09-22" },
+    ]);
     expect((await buscarSugestoes("Friends", "serie"))[0].ids).toEqual({ tmdb: "1668" });
   });
 

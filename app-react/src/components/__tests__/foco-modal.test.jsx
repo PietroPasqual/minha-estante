@@ -9,14 +9,15 @@ import Modal from "../Modal";
 describe("modal e o teclado", () => {
   afterEach(cleanup);
 
-  const abrir = (extra) => render(
-    <Modal onClose={() => {}} rotulo="Teste">
-      <button>primeiro</button>
-      <input aria-label="meio" />
-      <button>último</button>
-      {extra}
-    </Modal>
-  );
+  const abrir = (extra) =>
+    render(
+      <Modal onClose={() => {}} rotulo="Teste">
+        <button>primeiro</button>
+        <input aria-label="meio" />
+        <button>último</button>
+        {extra}
+      </Modal>
+    );
 
   it("anuncia-se como diálogo", () => {
     const { container } = abrir();
@@ -52,7 +53,11 @@ describe("modal e o teclado", () => {
 
   it("Esc pede para fechar", () => {
     const fechar = vi.fn();
-    render(<Modal onClose={fechar} rotulo="Teste"><button>x</button></Modal>);
+    render(
+      <Modal onClose={fechar} rotulo="Teste">
+        <button>x</button>
+      </Modal>
+    );
     fireEvent.keyDown(window, { key: "Escape" });
     expect(fechar).toHaveBeenCalled();
   });
@@ -63,10 +68,16 @@ describe("modal e o teclado", () => {
     document.body.appendChild(abridor);
     abridor.focus();
 
-    const r = render(<Modal onClose={() => {}} rotulo="Teste"><button>dentro</button></Modal>);
+    const r = render(
+      <Modal onClose={() => {}} rotulo="Teste">
+        <button>dentro</button>
+      </Modal>
+    );
     r.unmount();
-    document.body.focus();                       // o fechamento deixa o foco solto
-    await act(async () => { vi.runAllTimers(); });
+    document.body.focus(); // o fechamento deixa o foco solto
+    await act(async () => {
+      vi.runAllTimers();
+    });
 
     expect(document.activeElement).toBe(abridor);
     abridor.remove();
@@ -80,13 +91,20 @@ describe("modal e o teclado", () => {
     document.body.append(abridor, outro);
     abridor.focus();
 
-    const r = render(<Modal onClose={() => {}} rotulo="Teste"><button>dentro</button></Modal>);
+    const r = render(
+      <Modal onClose={() => {}} rotulo="Teste">
+        <button>dentro</button>
+      </Modal>
+    );
     r.unmount();
-    outro.focus();                               // algo já assumiu o foco
-    await act(async () => { vi.runAllTimers(); });
+    outro.focus(); // algo já assumiu o foco
+    await act(async () => {
+      vi.runAllTimers();
+    });
 
     expect(document.activeElement).toBe(outro);
-    abridor.remove(); outro.remove();
+    abridor.remove();
+    outro.remove();
     vi.useRealTimers();
   });
 });

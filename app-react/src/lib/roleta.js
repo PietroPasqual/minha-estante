@@ -6,10 +6,10 @@
 export function pesoDe(obra) {
   let peso = 1;
 
-  if (obra.favorite) peso += 3;                          // você marcou como favorita
+  if (obra.favorite) peso += 3; // você marcou como favorita
 
   const nota = Number(obra.rating);
-  if (!isNaN(nota) && nota > 0) peso += Math.max(0, (nota - 5) / 2);   // nota alta puxa
+  if (!isNaN(nota) && nota > 0) peso += Math.max(0, (nota - 5) / 2); // nota alta puxa
 
   // atrasada: quanto mais capítulos disponíveis, mais convidativa
   if (obra.last_chapter != null) {
@@ -21,7 +21,7 @@ export function pesoDe(obra) {
   const dias = (Date.now() - new Date(obra.updated_at).getTime()) / 86400000;
   if (!isNaN(dias) && dias > 14) peso += Math.min(2, dias / 60);
 
-  if (obra.pub_status === "pausada") peso *= 0.4;        // em hiato: menos provável
+  if (obra.pub_status === "pausada") peso *= 0.4; // em hiato: menos provável
 
   return Math.max(0.1, peso);
 }

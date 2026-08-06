@@ -42,11 +42,13 @@ describe("capaDe", () => {
 // "temporada 2, episódio 12" — então as faixas são cumulativas.
 describe("mapaDeTemporadas", () => {
   it("soma as temporadas em faixas contínuas", () => {
-    expect(mapaDeTemporadas([
-      { season_number: 1, episode_count: 12 },
-      { season_number: 2, episode_count: 12 },
-      { season_number: 3, episode_count: 10 },
-    ])).toEqual([
+    expect(
+      mapaDeTemporadas([
+        { season_number: 1, episode_count: 12 },
+        { season_number: 2, episode_count: 12 },
+        { season_number: 3, episode_count: 10 },
+      ])
+    ).toEqual([
       { v: 1, de: 1, ate: 12 },
       { v: 2, de: 13, ate: 24 },
       { v: 3, de: 25, ate: 34 },
@@ -56,26 +58,32 @@ describe("mapaDeTemporadas", () => {
   // `season_number: 0` é "Especiais" no TMDB. Entraria como temporada
   // zero na frente da primeira e empurraria toda a numeração.
   it("Especiais (temporada 0) fica de fora", () => {
-    expect(mapaDeTemporadas([
-      { season_number: 0, episode_count: 5 },
-      { season_number: 1, episode_count: 12 },
-    ])).toEqual([{ v: 1, de: 1, ate: 12 }]);
+    expect(
+      mapaDeTemporadas([
+        { season_number: 0, episode_count: 5 },
+        { season_number: 1, episode_count: 12 },
+      ])
+    ).toEqual([{ v: 1, de: 1, ate: 12 }]);
   });
 
   // Temporada anunciada e ainda não exibida vem com episode_count 0; uma
   // faixa vazia bagunçaria a contagem de todas as seguintes.
   it("temporada ainda sem episódio não entra", () => {
-    expect(mapaDeTemporadas([
-      { season_number: 1, episode_count: 8 },
-      { season_number: 2, episode_count: 0 },
-    ])).toEqual([{ v: 1, de: 1, ate: 8 }]);
+    expect(
+      mapaDeTemporadas([
+        { season_number: 1, episode_count: 8 },
+        { season_number: 2, episode_count: 0 },
+      ])
+    ).toEqual([{ v: 1, de: 1, ate: 8 }]);
   });
 
   it("temporadas fora de ordem são ordenadas antes de somar", () => {
-    expect(mapaDeTemporadas([
-      { season_number: 2, episode_count: 10 },
-      { season_number: 1, episode_count: 6 },
-    ])).toEqual([
+    expect(
+      mapaDeTemporadas([
+        { season_number: 2, episode_count: 10 },
+        { season_number: 1, episode_count: 6 },
+      ])
+    ).toEqual([
       { v: 1, de: 1, ate: 6 },
       { v: 2, de: 7, ate: 16 },
     ]);
@@ -207,7 +215,8 @@ const FRIENDS = {
   original_name: "Friends",
   title: null,
   original_title: null,
-  overview: "Seis jovens são unidos por laços familiares, românticos e, principalmente, de amizade, enquanto tentam vingar em Nova York.",
+  overview:
+    "Seis jovens são unidos por laços familiares, românticos e, principalmente, de amizade, enquanto tentam vingar em Nova York.",
   poster_path: "/oY3ck2Sdu8qsEWFnuiX2HEfr65k.jpg",
   first_air_date: "1994-09-22",
   release_date: null,
@@ -236,21 +245,70 @@ const FRIENDS = {
   // outras quatro opções da busca, que viram a lista de sugestões.
   genres: ["Comédia"],
   resultados: [
-    { id: 1668, name: "Friends", original_name: "Friends", title: null, original_title: null,
-      overview: "Seis jovens são unidos por laços familiares, românticos e, principalmente, de amizade, enquanto tentam vingar em Nova York.",
-      poster_path: "/oY3ck2Sdu8qsEWFnuiX2HEfr65k.jpg", first_air_date: "1994-09-22", release_date: null, adult: false },
-    { id: 241609, name: "Seus Amigos e Vizinhos", original_name: "Your Friends & Neighbors", title: null, original_title: null,
-      overview: "Quando o titã das finanças de repente se descobre divorciado e desempregado, ele começa a roubar de seus vizinhos ricos para manter seu padrão de vida.",
-      poster_path: "/o5Vm3l82wzNSsvyr3lqNAUFJMQb.jpg", first_air_date: "2025-04-10", release_date: null, adult: false },
-    { id: 2304, name: "Thomas e Seus Amigos", original_name: "Thomas & Friends", title: null, original_title: null,
-      overview: "Uma série de televisão infantil estadunidense-britânica baseada na série de livros The Railway Series.",
-      poster_path: "/uLrK6UqD6JWUBuCK2JxkSgex6H0.jpg", first_air_date: "1984-10-09", release_date: null, adult: false },
-    { id: 4887, name: "Barney e Seus Amigos", original_name: "Barney & Friends", title: null, original_title: null,
-      overview: "A série apresenta Barney, um dinossauro púrpura e verde de quase dois metros de altura.",
-      poster_path: "/ijt54PA1pZ2ae68ODBk3vfWSKOe.jpg", first_air_date: "1992-04-06", release_date: null, adult: false },
-    { id: 4606, name: "Garfield e Seus Amigos", original_name: "Garfield and Friends", title: null, original_title: null,
+    {
+      id: 1668,
+      name: "Friends",
+      original_name: "Friends",
+      title: null,
+      original_title: null,
+      overview:
+        "Seis jovens são unidos por laços familiares, românticos e, principalmente, de amizade, enquanto tentam vingar em Nova York.",
+      poster_path: "/oY3ck2Sdu8qsEWFnuiX2HEfr65k.jpg",
+      first_air_date: "1994-09-22",
+      release_date: null,
+      adult: false,
+    },
+    {
+      id: 241609,
+      name: "Seus Amigos e Vizinhos",
+      original_name: "Your Friends & Neighbors",
+      title: null,
+      original_title: null,
+      overview:
+        "Quando o titã das finanças de repente se descobre divorciado e desempregado, ele começa a roubar de seus vizinhos ricos para manter seu padrão de vida.",
+      poster_path: "/o5Vm3l82wzNSsvyr3lqNAUFJMQb.jpg",
+      first_air_date: "2025-04-10",
+      release_date: null,
+      adult: false,
+    },
+    {
+      id: 2304,
+      name: "Thomas e Seus Amigos",
+      original_name: "Thomas & Friends",
+      title: null,
+      original_title: null,
+      overview:
+        "Uma série de televisão infantil estadunidense-britânica baseada na série de livros The Railway Series.",
+      poster_path: "/uLrK6UqD6JWUBuCK2JxkSgex6H0.jpg",
+      first_air_date: "1984-10-09",
+      release_date: null,
+      adult: false,
+    },
+    {
+      id: 4887,
+      name: "Barney e Seus Amigos",
+      original_name: "Barney & Friends",
+      title: null,
+      original_title: null,
+      overview:
+        "A série apresenta Barney, um dinossauro púrpura e verde de quase dois metros de altura.",
+      poster_path: "/ijt54PA1pZ2ae68ODBk3vfWSKOe.jpg",
+      first_air_date: "1992-04-06",
+      release_date: null,
+      adult: false,
+    },
+    {
+      id: 4606,
+      name: "Garfield e Seus Amigos",
+      original_name: "Garfield and Friends",
+      title: null,
+      original_title: null,
       overview: "Jon Arbuckle é um solteirão convicto que está sempre metido em trapalhadas.",
-      poster_path: "/77BdW2capfbFCzXz4t1Tx0jAm8x.jpg", first_air_date: "1988-09-17", release_date: null, adult: false },
+      poster_path: "/77BdW2capfbFCzXz4t1Tx0jAm8x.jpg",
+      first_air_date: "1988-09-17",
+      release_date: null,
+      adult: false,
+    },
   ],
 };
 
@@ -372,7 +430,8 @@ const INTERESTELAR = {
   original_name: null,
   title: "Interestelar",
   original_title: "Interstellar",
-  overview: "As reservas naturais da Terra estão chegando ao fim e um grupo de astronautas recebe a missão de verificar possíveis planetas para receberem a população mundial.",
+  overview:
+    "As reservas naturais da Terra estão chegando ao fim e um grupo de astronautas recebe a missão de verificar possíveis planetas para receberem a população mundial.",
   poster_path: "/6ricSDD83BClJsFdGB6x7cMOMFQ.jpg",
   first_air_date: null,
   release_date: "2014-11-05",

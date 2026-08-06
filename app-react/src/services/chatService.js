@@ -39,17 +39,27 @@ export async function enviarMensagemGrupo(grupoId, texto) {
 // Devolve a função de cancelamento — o componente chama isso ao fechar,
 // o que evita o vazamento de canais que o app antigo precisava controlar na mão.
 export function assinarChat({ tipo, meuId, alvoId }, aoChegar) {
-  const canal = tipo === "grupo"
-    ? sb.channel(`gchat-${alvoId}`).on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "grupo_mensagens", filter: `grupo_id=eq.${alvoId}` },
-        (payload) => aoChegar(payload.new)
-      )
-    : sb.channel(`chat-${meuId}-${alvoId}`).on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "mensagens", filter: `para=eq.${meuId}` },
-        (payload) => { if (payload.new.de === alvoId) aoChegar(payload.new); }
-      );
+  const canal =
+    tipo === "grupo"
+      ? sb.channel(`gchat-${alvoId}`).on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "grupo_mensagens",
+            filter: `grupo_id=eq.${alvoId}`,
+          },
+          (payload) => aoChegar(payload.new)
+        )
+      : sb
+          .channel(`chat-${meuId}-${alvoId}`)
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "mensagens", filter: `para=eq.${meuId}` },
+            (payload) => {
+              if (payload.new.de === alvoId) aoChegar(payload.new);
+            }
+          );
 
   canal.subscribe();
   return () => sb.removeChannel(canal);

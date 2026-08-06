@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { buscarSugestoes, esperaDoAniList } from "../services/capitulosService";
 
-const MINIMO = 3;      // menos que isso devolve o catálogo inteiro
-const ATRASO = 600;    // ms parado antes de ir à rede
+const MINIMO = 3; // menos que isso devolve o catálogo inteiro
+const ATRASO = 600; // ms parado antes de ir à rede
 
 // ---------- Sugestões enquanto se digita o nome ----------
 // Sai do formulário porque tem três armadilhas que só aparecem quando
@@ -38,7 +38,10 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
         });
     }, ATRASO);
 
-    return () => { vivo = false; clearTimeout(t); };
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
     // tipo entra nas dependências porque trocar de "mangá" para "anime"
     // com o nome já digitado muda o catálogo consultado — a lista antiga
     // ficaria na tela apontando para a fonte errada

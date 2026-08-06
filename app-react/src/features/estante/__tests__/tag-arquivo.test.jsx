@@ -28,11 +28,20 @@ const salvar = async () => {
 };
 
 const obra = (p = {}) => ({
-  id: "o1", name: "Berserk", tipo: "manga", status: "lendo", chapter: 10,
-  tags: [], ...p,
+  id: "o1",
+  name: "Berserk",
+  tipo: "manga",
+  status: "lendo",
+  chapter: 10,
+  tags: [],
+  ...p,
 });
 
-beforeEach(() => { cleanup(); salvarObra.mockClear(); useStore.setState({ formAberto: null }); });
+beforeEach(() => {
+  cleanup();
+  salvarObra.mockClear();
+  useStore.setState({ formAberto: null });
+});
 
 // `_arquivada` é tag RESERVADA: existe para não precisar de coluna nova
 // no banco, e para ficar escondida. Ela vazava para o campo de texto do

@@ -1,12 +1,27 @@
 import { describe, it, expect } from "vitest";
 import {
-  datasDeReleitura, vezesRelida, leituraAtual, ordinal, seloDeReleitura,
-  chegouAoFim, capTravado, reler, linhasDeLeitura, totaisDeReleitura, maisRelidas,
+  datasDeReleitura,
+  vezesRelida,
+  leituraAtual,
+  ordinal,
+  seloDeReleitura,
+  chegouAoFim,
+  capTravado,
+  reler,
+  linhasDeLeitura,
+  totaisDeReleitura,
+  maisRelidas,
 } from "./releitura";
 
 const obra = (extra = {}) => ({
-  id: "1", name: "Friends", status: "lendo", chapter: 100, last_chapter: 228,
-  releituras: [], created_at: "2025-01-10T12:00:00.000Z", ...extra,
+  id: "1",
+  name: "Friends",
+  status: "lendo",
+  chapter: 100,
+  last_chapter: 228,
+  releituras: [],
+  created_at: "2025-01-10T12:00:00.000Z",
+  ...extra,
 });
 
 // Quem não rodou o releituras.sql tem obras SEM esse campo, e o app
@@ -24,8 +39,9 @@ describe("datasDeReleitura aguenta a coluna não existir", () => {
   // O cache local (`cache:obras:<user_id>`) pode ser de uma versão
   // anterior; o CHECK do banco não alcança o navegador.
   it("joga fora o que não for texto, em vez de virar 'Invalid Date' na tela", () => {
-    expect(datasDeReleitura({ releituras: ["2026-01-01T00:00:00Z", 3, null, "  ", { a: 1 }] }))
-      .toEqual(["2026-01-01T00:00:00Z"]);
+    expect(
+      datasDeReleitura({ releituras: ["2026-01-01T00:00:00Z", 3, null, "  ", { a: 1 }] })
+    ).toEqual(["2026-01-01T00:00:00Z"]);
   });
 });
 
@@ -163,7 +179,9 @@ describe("reler: o recomeço", () => {
   // e é melhor parar de contar do que a gravação ser recusada e a obra
   // não voltar para "Lendo".
   it("para de crescer em 100, do jeito que o banco exige", () => {
-    const cheia = obra({ releituras: Array.from({ length: 100 }, (_, i) => `2020-01-01T00:00:0${i % 10}.000Z`) });
+    const cheia = obra({
+      releituras: Array.from({ length: 100 }, (_, i) => `2020-01-01T00:00:0${i % 10}.000Z`),
+    });
     const r = reler(cheia, quando);
     expect(r.releituras).toHaveLength(100);
     expect(r.releituras[99]).toBe("2026-08-06T02:15:00.000Z");
@@ -200,7 +218,7 @@ describe("os totais do perfil", () => {
     obra({ id: "a", releituras: ["x", "y", "z"], name: "Berserk" }),
     obra({ id: "b", releituras: ["x"], name: "Friends" }),
     obra({ id: "c", releituras: [] }),
-    obra({ id: "d" }),                       // sem a coluna
+    obra({ id: "d" }), // sem a coluna
   ];
 
   // "Quantas vezes eu reli" e "quantas obras eu reli" são perguntas
@@ -216,7 +234,10 @@ describe("os totais do perfil", () => {
 
   it("a mais relida vem na frente", () => {
     const top = maisRelidas(estante);
-    expect(top.map((x) => [x.obra.name, x.vezes])).toEqual([["Berserk", 3], ["Friends", 1]]);
+    expect(top.map((x) => [x.obra.name, x.vezes])).toEqual([
+      ["Berserk", 3],
+      ["Friends", 1],
+    ]);
   });
 
   it("empate desempata pelo nome, para a lista não dançar a cada carga", () => {
@@ -225,5 +246,28 @@ describe("os totais do perfil", () => {
       obra({ name: "Akira", releituras: ["x"] }),
     ]);
     expect(top.map((x) => x.obra.name)).toEqual(["Akira", "Zelda"]);
+  });
+});
+
+// ---------- A palavra certa para cada mídia ----------
+// "3ª leitura" num dorama é o mesmo erro que "cap." num anime. Em mangá
+// e livro o substantivo existe; nos outros o que serve é "3ª vez", que é
+// o que o selo do card já diz.
+describe("linhasDeLeitura fala a língua do tipo", () => {
+  const comDuas = (tipo) => linhasDeLeitura(obra({ tipo, releituras: ["2026-01-01T00:00:00Z"] }));
+
+  it("mangá e livro dizem 'leitura'", () => {
+    expect(comDuas("manga").map((l) => l.rotulo)).toEqual(["2ª leitura", "1ª leitura"]);
+    expect(comDuas("livro").map((l) => l.rotulo)).toEqual(["2ª leitura", "1ª leitura"]);
+  });
+
+  it("série, dorama, anime e filme dizem 'vez'", () => {
+    for (const t of ["serie", "dorama", "anime", "filme"]) {
+      expect(comDuas(t).map((l) => l.rotulo)).toEqual(["2ª vez", "1ª vez"]);
+    }
+  });
+
+  it("obra sem tipo cai em mangá, que é o default da coluna", () => {
+    expect(comDuas(undefined).map((l) => l.rotulo)).toEqual(["2ª leitura", "1ª leitura"]);
   });
 });

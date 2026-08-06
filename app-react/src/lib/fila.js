@@ -5,8 +5,7 @@
 
 const CHAVE = "sync:fila";
 
-export const estaOffline = () =>
-  typeof navigator !== "undefined" && navigator.onLine === false;
+export const estaOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
 export const erroDeRede = (e) =>
   /fetch|network|Load failed|timeout|offline/i.test(String((e && e.message) || e || ""));
@@ -51,11 +50,17 @@ export const ehDuplicata = (e) =>
   /duplicate key|already exists/i.test(String((e && e.message) || ""));
 
 export function filaLer() {
-  try { return JSON.parse(localStorage.getItem(CHAVE) || "[]"); } catch (e) { return []; }
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE) || "[]");
+  } catch (e) {
+    return [];
+  }
 }
 
 export function filaGravar(f) {
-  try { localStorage.setItem(CHAVE, JSON.stringify(f)); } catch (e) {}
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(f));
+  } catch (e) {}
   return f;
 }
 
@@ -74,16 +79,24 @@ export function filaAdd(op) {
 
   if (op.t === "update") {
     const ins = f.find((x) => x.t === "insert" && x.tmp === op.id);
-    if (ins) { Object.assign(ins.obra, op.fields); return filaGravar(f); }
+    if (ins) {
+      Object.assign(ins.obra, op.fields);
+      return filaGravar(f);
+    }
 
     const ja = f.find((x) => x.t === "update" && x.id === op.id);
-    if (ja) { Object.assign(ja.fields, op.fields); return filaGravar(f); }
+    if (ja) {
+      Object.assign(ja.fields, op.fields);
+      return filaGravar(f);
+    }
   }
 
   if (op.t === "delete") {
     const eraNova = f.some((x) => x.t === "insert" && x.tmp === op.id);
-    f = f.filter((x) => !(x.t === "insert" && x.tmp === op.id) && !(x.t === "update" && x.id === op.id));
-    if (eraNova) return filaGravar(f);   // nunca existiu no banco: some da fila
+    f = f.filter(
+      (x) => !(x.t === "insert" && x.tmp === op.id) && !(x.t === "update" && x.id === op.id)
+    );
+    if (eraNova) return filaGravar(f); // nunca existiu no banco: some da fila
   }
 
   f.push(op);
@@ -118,11 +131,17 @@ export async function filaEnviar({ criar, atualizar, remover }) {
         }
         enviados++;
       } else if (op.t === "update") {
-        if (ehTemporario(alvo)) { restantes.push(op); continue; }
+        if (ehTemporario(alvo)) {
+          restantes.push(op);
+          continue;
+        }
         await atualizar(alvo, op.fields);
         enviados++;
       } else if (op.t === "delete") {
-        if (ehTemporario(alvo)) { enviados++; continue; }
+        if (ehTemporario(alvo)) {
+          enviados++;
+          continue;
+        }
         await remover(alvo);
         enviados++;
       }

@@ -25,8 +25,11 @@ describe("importar backup", () => {
   });
 
   it("não duplica o que já existe na estante", async () => {
-    const r = await importarObras(arquivo([{ name: "A" }, { name: "Nova" }]),
-      [{ name: "a" }], "u1");        // compara sem diferenciar maiúsculas
+    const r = await importarObras(
+      arquivo([{ name: "A" }, { name: "Nova" }]),
+      [{ name: "a" }],
+      "u1"
+    ); // compara sem diferenciar maiúsculas
     expect(r).toHaveLength(1);
     expect(r[0].name).toBe("Nova");
   });
@@ -39,7 +42,9 @@ describe("importar backup", () => {
   });
 
   it("uma obra com erro não derruba a importação inteira", async () => {
-    criarObra.mockImplementationOnce(async () => { throw new Error("falhou"); });
+    criarObra.mockImplementationOnce(async () => {
+      throw new Error("falhou");
+    });
     const r = await importarObras(arquivo([{ name: "Ruim" }, { name: "Boa" }]), [], "u1");
     expect(r).toHaveLength(1);
     expect(r[0].name).toBe("Boa");

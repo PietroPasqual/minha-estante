@@ -12,7 +12,9 @@ vi.mock("../lib/supabase", () => ({
 import { enviarAvatar } from "./avatarService";
 
 const arquivo = (nome = "foto.jpg") => ({
-  name: nome, type: "image/jpeg", size: 1000,
+  name: nome,
+  type: "image/jpeg",
+  size: 1000,
 });
 
 // Trocar a foto criava um arquivo novo e abandonava o anterior no
@@ -20,13 +22,18 @@ const arquivo = (nome = "foto.jpg") => ({
 // a recém-enviada é lixo — e ela mora numa pasta só dela.
 describe("faxina das fotos de perfil antigas", () => {
   beforeEach(() => {
-    upload.mockClear(); list.mockClear(); remove.mockClear();
+    upload.mockClear();
+    list.mockClear();
+    remove.mockClear();
     upload.mockResolvedValue({ error: null });
   });
 
   it("apaga as anteriores e mantém a nova", async () => {
     let enviada = null;
-    upload.mockImplementation(async (caminho) => { enviada = caminho; return { error: null }; });
+    upload.mockImplementation(async (caminho) => {
+      enviada = caminho;
+      return { error: null };
+    });
     list.mockImplementation(async () => ({
       data: [{ name: "antiga1.jpg" }, { name: "antiga2.png" }, { name: enviada.split("/")[1] }],
     }));
@@ -41,7 +48,10 @@ describe("faxina das fotos de perfil antigas", () => {
 
   it("primeira foto da conta: nada a apagar", async () => {
     let enviada = null;
-    upload.mockImplementation(async (caminho) => { enviada = caminho; return { error: null }; });
+    upload.mockImplementation(async (caminho) => {
+      enviada = caminho;
+      return { error: null };
+    });
     list.mockImplementation(async () => ({ data: [{ name: enviada.split("/")[1] }] }));
 
     await enviarAvatar(arquivo(), "u1");
@@ -68,8 +78,9 @@ describe("faxina das fotos de perfil antigas", () => {
   });
 
   it("arquivo que não é imagem é recusado antes de tudo", async () => {
-    await expect(enviarAvatar({ name: "x.pdf", type: "application/pdf", size: 10 }, "u1"))
-      .rejects.toThrow(/imagem/i);
+    await expect(
+      enviarAvatar({ name: "x.pdf", type: "application/pdf", size: 10 }, "u1")
+    ).rejects.toThrow(/imagem/i);
     expect(upload).not.toHaveBeenCalled();
   });
 });

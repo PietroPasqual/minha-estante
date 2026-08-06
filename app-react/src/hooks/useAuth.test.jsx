@@ -18,26 +18,34 @@ vi.mock("../lib/supabase", () => ({
       const c = { on: () => c, subscribe: () => c };
       return c;
     },
-    removeChannel: () => { canais.pop(); },
+    removeChannel: () => {
+      canais.pop();
+    },
   },
 }));
 
 const listarObras = vi.fn(async () => []);
 vi.mock("../services/estanteService", () => ({
-  listarObras: (...a) => listarObras(...a), atualizarObra: vi.fn(async () => ({})),
-  criarObra: vi.fn(async (o) => o), removerObra: vi.fn(async () => {}),
+  listarObras: (...a) => listarObras(...a),
+  atualizarObra: vi.fn(async () => ({})),
+  criarObra: vi.fn(async (o) => o),
+  removerObra: vi.fn(async () => {}),
 }));
 vi.mock("../services/statsService", () => ({
   registrarLeituraNoBanco: vi.fn(async () => ({})),
   leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
-  leiturasRecentes: vi.fn(async () => []), leiturasDaObra: vi.fn(async () => []),
+  leiturasRecentes: vi.fn(async () => []),
+  leiturasDaObra: vi.fn(async () => []),
   inicioSemana: (d) => d,
 }));
 vi.mock("../services/perfilService", () => ({ buscarPerfil: vi.fn(async () => null) }));
 vi.mock("../services/socialService", () => ({
-  listarAmizades: vi.fn(async () => []), listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),
-  nomesDe: vi.fn(async () => ({})), atividadeDeAmigos: vi.fn(async () => ({})),
-  totalVisitas: vi.fn(async () => 0), outroLado: (a, m) => (a.de === m ? a.para : a.de),
+  listarAmizades: vi.fn(async () => []),
+  listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),
+  nomesDe: vi.fn(async () => ({})),
+  atividadeDeAmigos: vi.fn(async () => ({})),
+  totalVisitas: vi.fn(async () => 0),
+  outroLado: (a, m) => (a.de === m ? a.para : a.de),
 }));
 
 import { useAuth } from "./useAuth";
@@ -77,7 +85,7 @@ describe("renovação de sessão não recarrega o app", () => {
     });
     await new Promise((r) => setTimeout(r, 50));
 
-    expect(listarObras).toHaveBeenCalledTimes(1);   // continua uma vez só
+    expect(listarObras).toHaveBeenCalledTimes(1); // continua uma vez só
   });
 
   it("renovar o token não recria os canais de tempo real", async () => {

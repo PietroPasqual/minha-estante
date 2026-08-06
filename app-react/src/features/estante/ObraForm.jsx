@@ -2,7 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
-import { deTexto, paraTexto, normalizar, problemas, totalDeVolumes, ultimoCapitulo, faixaDe, rotuloDe } from "../../lib/volumes";
+import {
+  deTexto,
+  paraTexto,
+  normalizar,
+  problemas,
+  totalDeVolumes,
+  ultimoCapitulo,
+  faixaDe,
+  rotuloDe,
+} from "../../lib/volumes";
 import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
 import { TAG_ARQUIVO, tagsVisiveis, estaArquivada } from "../../lib/arquivo";
@@ -87,7 +96,12 @@ export default function ObraForm() {
   const t = tipoDe({ tipo });
 
   // só em obra nova: quem está editando já escolheu o título
-  const { sugestoes, buscando: buscandoSug, espera: esperaSug, limpar: limparSugestoes } = useSugestoes(nome, !edit, tipo);
+  const {
+    sugestoes,
+    buscando: buscandoSug,
+    espera: esperaSug,
+    limpar: limparSugestoes,
+  } = useSugestoes(nome, !edit, tipo);
 
   // Gêneros que a obra escolhida tem. Ficam guardados até virarem tag ou
   // o formulário fechar — não são gravados em lugar nenhum enquanto isso.
@@ -98,7 +112,10 @@ export default function ObraForm() {
   );
 
   const tagsDigitadas = () => {
-    const escritas = tags.split(",").map((s) => s.trim()).filter(Boolean)
+    const escritas = tags
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
       .filter((t) => t !== TAG_ARQUIVO);
     return estaArquivada(edit || {}) ? [...escritas, TAG_ARQUIVO] : escritas;
   };
@@ -133,8 +150,17 @@ export default function ObraForm() {
   // Por ref, e não pelo estado: a busca é assíncrona e quem começou a
   // digitar o mapa DURANTE a espera veria o que digitou sumir — o valor
   // que a closure guardou ainda seria o vazio de antes.
+  //
+  // A cópia é feita num efeito, e não direto no corpo do componente.
+  // Escrever numa ref durante a renderização é o que a regra
+  // `react-hooks/refs` proíbe, e com razão: em modo concorrente o React
+  // pode renderizar sem chegar a mostrar o resultado, e a ref já teria
+  // sido escrita. O efeito roda depois de cada renderização que valeu —
+  // que é exatamente quando o valor passa a ser verdade na tela.
   const volumesRef = useRef(volumes);
-  volumesRef.current = volumes;
+  useEffect(() => {
+    volumesRef.current = volumes;
+  }, [volumes]);
 
   const preencherTemporadas = (r) => {
     const mapa = r && Array.isArray(r.temporadas) ? r.temporadas : [];
@@ -153,20 +179,24 @@ export default function ObraForm() {
     setDica("Procurando a contagem…");
     try {
       const r = await buscarCapitulos(titulo, tipo);
-      if (escolhaAtual.current !== minhaVez) return;   // já trocou de obra
+      if (escolhaAtual.current !== minhaVez) return; // já trocou de obra
 
       if (!r || !(r.total > 0)) {
         // O mapa pode ter vindo mesmo sem o total (série sem
         // `number_of_episodes` no TMDB), e vale por si só.
         preencherTemporadas(r);
-        setDica(`"${titulo}" preenchido. A fonte não sabe quantos ${t.unidade} tem — preencha à mão.`);
+        setDica(
+          `"${titulo}" preenchido. A fonte não sabe quantos ${t.unidade} tem — preencha à mão.`
+        );
         return;
       }
       setUltimo(String(Math.min(99999, r.total)));
       setMais(true);
       if (r.pub) setPub(r.pub);
       const temps = preencherTemporadas(r);
-      setDica(`"${titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${temps ? ` + ${r.temporadas.length} temporadas` : ""} · ${r.estadoTxt}`);
+      setDica(
+        `"${titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${temps ? ` + ${r.temporadas.length} temporadas` : ""} · ${r.estadoTxt}`
+      );
     } catch (e) {
       if (escolhaAtual.current === minhaVez) {
         setDica(`"${titulo}" preenchido. A contagem não veio — preencha à mão.`);
@@ -194,7 +224,10 @@ export default function ObraForm() {
       if (id && escolhaAtual.current === minhaVez) setMidiaId(id);
     });
 
-    if (sug.total > 0) { setUltimo(String(sug.total)); setMais(true); }
+    if (sug.total > 0) {
+      setUltimo(String(sug.total));
+      setMais(true);
+    }
     if (sug.capa) setCapa(sug.capa);
     if (sug.pub) setPub(sug.pub);
 
@@ -209,14 +242,20 @@ export default function ObraForm() {
     if (!(sug.total > 0)) completarContagem(sug.titulo, minhaVez);
     // abre "Mais detalhes" se houver gênero para oferecer, senão a
     // pessoa nunca veria que existe
-    if (sug.generos && sug.generos.length) { setGenerosDoCatalogo(sug.generos); setMais(true); }
+    if (sug.generos && sug.generos.length) {
+      setGenerosDoCatalogo(sug.generos);
+      setMais(true);
+    }
     limparSugestoes();
     setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} ${t.unidade}` : ""} preenchido.`);
   };
 
   // Busca capítulos + capa nas APIs e preenche o formulário.
   const buscar = async () => {
-    if (!nome.trim()) { setErro("Digite o nome primeiro."); return; }
+    if (!nome.trim()) {
+      setErro("Digite o nome primeiro.");
+      return;
+    }
     setBuscando(true);
     setDica("Procurando…");
     try {
@@ -226,9 +265,11 @@ export default function ObraForm() {
         // de ser um pedido de desculpa pela ausência de fonte e virou o
         // que ajuda de verdade: o TMDB indexa muito pelo título
         // original, e é aí que a segunda tentativa costuma acertar.
-        setDica(FONTE_TMDB.includes(tipo)
-          ? `Não achei "${nome.trim()}". A base de série e filme é o TMDB, que acha melhor pelo título original — tente assim ou preencha à mão.`
-          : `Não encontrei essa obra com certeza nas bases — preencha o ${t.unidadeLonga.toLowerCase()} final à mão.`);
+        setDica(
+          FONTE_TMDB.includes(tipo)
+            ? `Não achei "${nome.trim()}". A base de série e filme é o TMDB, que acha melhor pelo título original — tente assim ou preencha à mão.`
+            : `Não encontrei essa obra com certeza nas bases — preencha o ${t.unidadeLonga.toLowerCase()} final à mão.`
+        );
         return;
       }
 
@@ -238,13 +279,18 @@ export default function ObraForm() {
 
       if (r.incerto) {
         if (r.capa && !capa.trim()) setCapa(r.capa);
-        setDica(`"${r.titulo}": as fontes discordam (${r.opcoes.join(" ou ")} ${t.unidade}) — confira e preencha à mão.`);
+        setDica(
+          `"${r.titulo}": as fontes discordam (${r.opcoes.join(" ou ")} ${t.unidade}) — confira e preencha à mão.`
+        );
         mostrarToast(`"${r.titulo}" encontrado, mas a contagem ficou incerta.`);
         return;
       }
 
       let extra = "";
-      if (r.capa && !capa.trim()) { setCapa(r.capa); extra = " + capa"; }
+      if (r.capa && !capa.trim()) {
+        setCapa(r.capa);
+        extra = " + capa";
+      }
       if (preencherTemporadas(r)) extra += ` + ${r.temporadas.length} temporadas`;
 
       // O total das APIs é o maior capítulo que AQUELA fonte tem, não
@@ -254,14 +300,18 @@ export default function ObraForm() {
       const jaTem = ultimo === "" ? null : Number(ultimo);
       const rebaixaria = r.total > 0 && jaTem != null && !isNaN(jaTem) && r.total < jaTem;
 
-      if (r.total > 0 && !rebaixaria) { setUltimo(String(Math.min(99999, r.total))); setMais(true); }
+      if (r.total > 0 && !rebaixaria) {
+        setUltimo(String(Math.min(99999, r.total)));
+        setMais(true);
+      }
 
       setDica(
         rebaixaria
           ? `"${r.titulo}": a fonte só tem até ${r.total} ${t.unidade} e você já tem ${jaTem} — mantive o seu.${extra} · ${r.estadoTxt}`
           : r.total > 0
             ? `"${r.titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${extra} · ${r.estadoTxt}`
-            : `"${r.titulo}" encontrado, mas sem contagem — preencha à mão.${extra}`);
+            : `"${r.titulo}" encontrado, mas sem contagem — preencha à mão.${extra}`
+      );
       mostrarToast(`Dados de "${r.titulo}" preenchidos.`);
     } catch (e) {
       setDica("As bases não responderam agora. Tente de novo.");
@@ -280,7 +330,10 @@ export default function ObraForm() {
   // O MangaDex guarda quais capítulos formam cada volume. Só serve para
   // mangá: o catálogo é de obra escrita, e série/anime usam temporada.
   const buscarMapaVolumes = async () => {
-    if (!nome.trim()) { setErro("Digite o nome primeiro."); return; }
+    if (!nome.trim()) {
+      setErro("Digite o nome primeiro.");
+      return;
+    }
     setBuscandoVols(true);
     try {
       const r = await buscarVolumes(nome.trim());
@@ -298,7 +351,10 @@ export default function ObraForm() {
   };
 
   const enviar = async () => {
-    if (!nome.trim()) { setErro("Dê um nome para a obra."); return; }
+    if (!nome.trim()) {
+      setErro("Dê um nome para a obra.");
+      return;
+    }
     setSalvando(true);
     await salvarObra({
       name: nome.trim(),
@@ -338,272 +394,374 @@ export default function ObraForm() {
 
   return (
     <Modal onClose={fecharForm} rotulo="Nova obra">
-        <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
+      <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
 
-        <div className="field">
-          <label>Tipo de mídia</label>
-          <div className="chips tipos">
-            {Object.entries(TIPOS).map(([k, v]) => (
+      <div className="field">
+        <span className="rotulo-grupo" id="g-tipo">
+          Tipo de mídia
+        </span>
+        <div className="chips tipos" role="group" aria-labelledby="g-tipo">
+          {Object.entries(TIPOS).map(([k, v]) => (
+            <button
+              type="button"
+              key={k}
+              className={`chip chip-tipo ${tipo === k ? "on" : ""}`}
+              data-tipo={k}
+              onClick={() => setTipo(k)}
+            >
+              <IconeTipo tipo={k} /> {v.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="f-name">Nome *</label>
+        <input
+          id="f-name"
+          value={nome}
+          onChange={(e) => {
+            setNome(e.target.value);
+            setErro("");
+          }}
+          placeholder="Ex.: Solo Leveling"
+          autoFocus
+        />
+        {erro && <div className="field-error">{erro}</div>}
+        {sugestoes.length > 0 && (
+          <div className="sugestoes">
+            {sugestoes.map((sug) => (
               <button
                 type="button"
-                key={k}
-                className={`chip chip-tipo ${tipo === k ? "on" : ""}`}
-                data-tipo={k}
-                onClick={() => setTipo(k)}
+                className="sug-item"
+                key={sug.id}
+                onClick={() => usarSugestao(sug)}
               >
-                <IconeTipo tipo={k} /> {v.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="field">
-          <label htmlFor="f-name">Nome *</label>
-          <input
-            id="f-name"
-            value={nome}
-            onChange={(e) => { setNome(e.target.value); setErro(""); }}
-            placeholder="Ex.: Solo Leveling"
-            autoFocus
-          />
-          {erro && <div className="field-error">{erro}</div>}
-          {sugestoes.length > 0 && (
-            <div className="sugestoes">
-              {sugestoes.map((sug) => (
-                <button type="button" className="sug-item" key={sug.id} onClick={() => usarSugestao(sug)}>
-                  {sug.capa
-                    ? <img className="sug-capa" src={sug.capa} alt="" loading="lazy" />
-                    : <span className="sug-capa sug-ph display">{sug.titulo[0]}</span>}
-                  <span className="sug-info">
-                    <span className="sug-nome">{sug.titulo}</span>
-                    <span className="sug-meta mono">
-                      {/* era "caps" fixo: anime e filme apareciam com a
+                {sug.capa ? (
+                  <img className="sug-capa" src={sug.capa} alt="" loading="lazy" />
+                ) : (
+                  <span className="sug-capa sug-ph display">{sug.titulo[0]}</span>
+                )}
+                <span className="sug-info">
+                  <span className="sug-nome">{sug.titulo}</span>
+                  <span className="sug-meta mono">
+                    {/* era "caps" fixo: anime e filme apareciam com a
                           unidade de mangá na hora de escolher */}
-                      {sug.total ? `${sug.total} ${t.unidade}` : "sem contagem"}
-                      {sug.ano ? ` · ${sug.ano}` : ""}
-                      {sug.nota ? ` · ★ ${sug.nota.toFixed(1)}` : ""}
-                      {sug.pub === "finalizada" ? " · finalizada" : ""}
-                    </span>
-                    {sug.sinopse && <span className="sug-sinopse">{resumo(sug.sinopse, 150)}</span>}
-                    {sug.generos && sug.generos.length > 0 && (
-                      <span className="sug-generos">
-                        {/* três bastam para reconhecer a obra; cinco
+                    {sug.total ? `${sug.total} ${t.unidade}` : "sem contagem"}
+                    {sug.ano ? ` · ${sug.ano}` : ""}
+                    {sug.nota ? ` · ★ ${sug.nota.toFixed(1)}` : ""}
+                    {sug.pub === "finalizada" ? " · finalizada" : ""}
+                  </span>
+                  {sug.sinopse && <span className="sug-sinopse">{resumo(sug.sinopse, 150)}</span>}
+                  {sug.generos && sug.generos.length > 0 && (
+                    <span className="sug-generos">
+                      {/* três bastam para reconhecer a obra; cinco
                             empurrariam a lista para fora da tela no
                             celular, que é onde o app mais é usado */}
-                        {sug.generos.slice(0, 3).map((g) => (
-                          <span className="sug-genero" key={g}>{emPortugues(g)}</span>
-                        ))}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-          {buscandoSug && sugestoes.length === 0 && (
-            <div className="fetch-hint">procurando sugestões…</div>
-          )}
-          {/* Sem isto, limite de requisição chega na tela igual a "não
-              achei nada" — e a pessoa digita de novo, que é exatamente o
-              que empurra o limite para frente. */}
-          {!buscandoSug && esperaSug > 0 && sugestoes.length === 0 && (
-            <div className="fetch-hint">
-              O catálogo pediu uma pausa (muitas buscas seguidas). Tente de novo em {esperaSug}s
-              — ou preencha à mão, que funciona igual.
-            </div>
-          )}
-
-          <div className="capa-controles">
-            <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
-              <IconBusca /> {buscando ? "Buscando…" : `Buscar ${t.unidadeLonga.toLowerCase()}s e capa`}
-            </button>
-          </div>
-          {dica && <div className="fetch-hint">{dica}</div>}
-        </div>
-
-        <div className="field">
-          <label htmlFor="f-link">Link do site</label>
-          <input id="f-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Ex.: onde você acompanha" />
-        </div>
-
-        <div className="field">
-          <label htmlFor="f-chap">{t.unidadeLonga} atual</label>
-          <input id="f-chap" type="number" inputMode="numeric" min="0" value={chap} onChange={(e) => setChap(e.target.value)} />
-        </div>
-
-        <div className="field">
-          <label>Status</label>
-          <div className="chips">
-            {Object.keys(STATUS).map((k) => (
-              <button
-                type="button"
-                key={k}
-                className={`chip c-${k} ${status === k ? "on" : ""}`}
-                onClick={() => setStatus(k)}
-              >
-                {statusLabel({ tipo }, k)}
+                      {sug.generos.slice(0, 3).map((g) => (
+                        <span className="sug-genero" key={g}>
+                          {emPortugues(g)}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="field">
-          <label>Destaque</label>
-          <div className="chips">
-            <button type="button" className={`chip c-fav ${fav ? "on" : ""}`} onClick={() => setFav(!fav)}>
-              {fav ? "★" : "☆"} Favoritar
-            </button>
+        )}
+        {buscandoSug && sugestoes.length === 0 && (
+          <div className="fetch-hint">procurando sugestões…</div>
+        )}
+        {/* Sem isto, limite de requisição chega na tela igual a "não
+              achei nada" — e a pessoa digita de novo, que é exatamente o
+              que empurra o limite para frente. */}
+        {!buscandoSug && esperaSug > 0 && sugestoes.length === 0 && (
+          <div className="fetch-hint">
+            O catálogo pediu uma pausa (muitas buscas seguidas). Tente de novo em {esperaSug}s — ou
+            preencha à mão, que funciona igual.
           </div>
+        )}
+
+        <div className="capa-controles">
+          <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
+            <IconBusca />{" "}
+            {buscando ? "Buscando…" : `Buscar ${t.unidadeLonga.toLowerCase()}s e capa`}
+          </button>
         </div>
+        {dica && <div className="fetch-hint">{dica}</div>}
+      </div>
 
-        <button type="button" className="btn-more" onClick={() => setMais(!mais)}>
-          {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags, pasta…)
-        </button>
+      <div className="field">
+        <label htmlFor="f-link">Link do site</label>
+        <input
+          id="f-link"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          placeholder="Ex.: onde você acompanha"
+        />
+      </div>
 
-        {mais && (
-          <>
-            <div className="field">
-              <label htmlFor="f-cover">Capa (URL)</label>
-              <input id="f-cover" value={capa} onChange={(e) => setCapa(e.target.value)} placeholder="https://…" />
-              <div className="capa-controles">
-                <button type="button" className="btn-fetch" onClick={() => capaRef.current?.click()} disabled={enviandoCapa}>
-                  <IconEnviar /> {enviandoCapa ? "enviando…" : "Enviar imagem"}
+      <div className="field">
+        <label htmlFor="f-chap">{t.unidadeLonga} atual</label>
+        <input
+          id="f-chap"
+          type="number"
+          inputMode="numeric"
+          min="0"
+          value={chap}
+          onChange={(e) => setChap(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <span className="rotulo-grupo" id="g-status">
+          Status
+        </span>
+        <div className="chips" role="group" aria-labelledby="g-status">
+          {Object.keys(STATUS).map((k) => (
+            <button
+              type="button"
+              key={k}
+              className={`chip c-${k} ${status === k ? "on" : ""}`}
+              onClick={() => setStatus(k)}
+            >
+              {statusLabel({ tipo }, k)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="field">
+        <span className="rotulo-grupo" id="g-destaque">
+          Destaque
+        </span>
+        <div className="chips" role="group" aria-labelledby="g-destaque">
+          <button
+            type="button"
+            className={`chip c-fav ${fav ? "on" : ""}`}
+            onClick={() => setFav(!fav)}
+          >
+            {fav ? "★" : "☆"} Favoritar
+          </button>
+        </div>
+      </div>
+
+      <button type="button" className="btn-more" onClick={() => setMais(!mais)}>
+        {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags, pasta…)
+      </button>
+
+      {mais && (
+        <>
+          <div className="field">
+            <label htmlFor="f-cover">Capa (URL)</label>
+            <input
+              id="f-cover"
+              value={capa}
+              onChange={(e) => setCapa(e.target.value)}
+              placeholder="https://…"
+            />
+            <div className="capa-controles">
+              <button
+                type="button"
+                className="btn-fetch"
+                onClick={() => capaRef.current?.click()}
+                disabled={enviandoCapa}
+              >
+                <IconEnviar /> {enviandoCapa ? "enviando…" : "Enviar imagem"}
+              </button>
+              {capa && (
+                <button type="button" className="btn-capa-limpar" onClick={() => setCapa("")}>
+                  ✕ limpar
                 </button>
-                {capa && (
-                  <button type="button" className="btn-capa-limpar" onClick={() => setCapa("")}>✕ limpar</button>
-                )}
-                <span className="capa-ou">ou cole a URL acima</span>
-                <input ref={capaRef} type="file" accept="image/*" style={{ display: "none" }} onChange={escolherArquivo} />
-              </div>
-              {capa && <img className="capa-preview" src={capa} alt="" />}
+              )}
+              <span className="capa-ou">ou cole a URL acima</span>
+              <input
+                ref={capaRef}
+                type="file"
+                accept="image/*"
+                style={{ display: "none" }}
+                onChange={escolherArquivo}
+              />
             </div>
-            <div className="field">
-              <label>Nota</label>
-              <Estrelas valor={nota} onChange={setNota} />
-            </div>
-            <div className="field">
-              <label htmlFor="f-tags">Tags <span className="label-hint">(separadas por vírgula)</span></label>
-              <input id="f-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="acao, fantasia" />
-              {/* Gêneros do catálogo, oferecidos um a um. Nunca entram
+            {capa && <img className="capa-preview" src={capa} alt="" />}
+          </div>
+          <div className="field">
+            <span className="rotulo-grupo" id="g-nota">
+              Nota
+            </span>
+            <Estrelas valor={nota} onChange={setNota} rotuladoPor="g-nota" />
+          </div>
+          <div className="field">
+            <label htmlFor="f-tags">
+              Tags <span className="label-hint">(separadas por vírgula)</span>
+            </label>
+            <input
+              id="f-tags"
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              placeholder="acao, fantasia"
+            />
+            {/* Gêneros do catálogo, oferecidos um a um. Nunca entram
                   sozinhos: tag é campo da pessoa, e despejar oito
                   rótulos do catálogo dentro dele misturaria os dois
                   eixos que o filtro combinado existe para separar. */}
-              {generosOferecidos.length > 0 && (
-                <div className="tags-sugeridas">
-                  <span className="label-hint">Do catálogo:</span>
-                  {generosOferecidos.map((g) => (
-                    <button type="button" className="tag-sug" key={g} onClick={() => adicionarTag(g)}>
-                      + {g}
-                    </button>
-                  ))}
-                </div>
+            {generosOferecidos.length > 0 && (
+              <div className="tags-sugeridas">
+                <span className="label-hint">Do catálogo:</span>
+                {generosOferecidos.map((g) => (
+                  <button type="button" className="tag-sug" key={g} onClick={() => adicionarTag(g)}>
+                    + {g}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="field">
+            <label htmlFor="f-serie">Pasta / coleção</label>
+            <input id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="f-first">
+              {t.unidadeLonga} inicial{" "}
+              <span className="label-hint">(se a obra não começa no 1)</span>
+            </label>
+            <input
+              id="f-first"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={primeiro}
+              onChange={(e) => setPrimeiro(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="f-last">
+              {t.unidadeLonga} final{" "}
+              <span className="label-hint">(ativa a barra de progresso)</span>
+            </label>
+            <input
+              id="f-last"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={ultimo}
+              onChange={(e) => setUltimo(e.target.value)}
+            />
+          </div>
+          {
+            <div className="field">
+              <label htmlFor="f-vols">
+                {rotuloVol.plural} <span className="label-hint">(opcional)</span>
+              </label>
+              <input
+                id="f-vols"
+                value={volumes}
+                onChange={(e) => setVolumes(e.target.value)}
+                placeholder={rotuloVol.exemplo}
+                aria-describedby="f-vols-ajuda"
+              />
+              {!t.temporadas && (
+                <button
+                  type="button"
+                  className="btn-fetch"
+                  onClick={buscarMapaVolumes}
+                  disabled={buscandoVols}
+                >
+                  <IconBusca /> {buscandoVols ? "Procurando…" : "Buscar volumes"}
+                </button>
+              )}
+              <p className="campo-ajuda" id="f-vols-ajuda">
+                {rotuloVol.um} por vírgula, no formato <code>{rotuloVol.formato}</code>. Cada faixa
+                é escrita à parte porque {rotuloVol.plural.toLowerCase()} não têm tamanho fixo.
+              </p>
+
+              {avisosVolume.map((a) => (
+                <p className="campo-aviso" key={a}>
+                  {a}
+                </p>
+              ))}
+
+              {mapaVolumes.length > 0 && (
+                <>
+                  <p className="campo-ajuda">
+                    {totalDeVolumes(mapaVolumes)}{" "}
+                    {totalDeVolumes(mapaVolumes) > 1
+                      ? rotuloVol.plural.toLowerCase()
+                      : rotuloVol.um.toLowerCase()}
+                    , cobrindo até o {t.unidadeLonga.toLowerCase()} {ultimoCapitulo(mapaVolumes)}.
+                  </p>
+                  {/* o atalho que motivou o mapa: terminei um volume, o
+                        app põe o capítulo no fim dele */}
+                  <div className="vol-atalhos">
+                    <span className="vol-atalhos-rotulo">Terminei {rotuloVol.oUm}:</span>
+                    {mapaVolumes.map((f) => (
+                      <button
+                        type="button"
+                        className="vol-btn"
+                        key={f.v}
+                        onClick={() => setChap(String(faixaDe(mapaVolumes, f.v).ate))}
+                        title={`Marca o ${t.unidadeLonga.toLowerCase()} ${f.ate}`}
+                      >
+                        {f.v}
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
-            <div className="field">
-              <label htmlFor="f-serie">Pasta / coleção</label>
-              <input id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)} />
-            </div>
-            <div className="field">
-              <label htmlFor="f-first">{t.unidadeLonga} inicial <span className="label-hint">(se a obra não começa no 1)</span></label>
-              <input id="f-first" type="number" inputMode="numeric" min="0" value={primeiro} onChange={(e) => setPrimeiro(e.target.value)} />
-            </div>
-            <div className="field">
-              <label htmlFor="f-last">{t.unidadeLonga} final <span className="label-hint">(ativa a barra de progresso)</span></label>
-              <input id="f-last" type="number" inputMode="numeric" min="0" value={ultimo} onChange={(e) => setUltimo(e.target.value)} />
-            </div>
-            {(
-              <div className="field">
-                <label htmlFor="f-vols">
-                  {rotuloVol.plural}{" "}
-                  <span className="label-hint">(opcional)</span>
-                </label>
-                <input
-                  id="f-vols"
-                  value={volumes}
-                  onChange={(e) => setVolumes(e.target.value)}
-                  placeholder={rotuloVol.exemplo}
-                  aria-describedby="f-vols-ajuda"
-                />
-                {!t.temporadas && (
-                  <button
-                    type="button"
-                    className="btn-fetch"
-                    onClick={buscarMapaVolumes}
-                    disabled={buscandoVols}
-                  >
-                    <IconBusca /> {buscandoVols ? "Procurando…" : "Buscar volumes"}
-                  </button>
-                )}
-                <p className="campo-ajuda" id="f-vols-ajuda">
-                  {rotuloVol.um} por vírgula, no formato{" "}
-                  <code>{rotuloVol.formato}</code>. Cada faixa é escrita à parte
-                  porque {rotuloVol.plural.toLowerCase()} não têm tamanho fixo.
-                </p>
+          }
 
-                {avisosVolume.map((a) => (
-                  <p className="campo-aviso" key={a}>{a}</p>
-                ))}
-
-                {mapaVolumes.length > 0 && (
-                  <>
-                    <p className="campo-ajuda">
-                      {totalDeVolumes(mapaVolumes)}{" "}
-                      {totalDeVolumes(mapaVolumes) > 1 ? rotuloVol.plural.toLowerCase() : rotuloVol.um.toLowerCase()},
-                      cobrindo até o {t.unidadeLonga.toLowerCase()} {ultimoCapitulo(mapaVolumes)}.
-                    </p>
-                    {/* o atalho que motivou o mapa: terminei um volume, o
-                        app põe o capítulo no fim dele */}
-                    <div className="vol-atalhos">
-                      <span className="vol-atalhos-rotulo">Terminei {rotuloVol.oUm}:</span>
-                      {mapaVolumes.map((f) => (
-                        <button
-                          type="button"
-                          className="vol-btn"
-                          key={f.v}
-                          onClick={() => setChap(String(faixaDe(mapaVolumes, f.v).ate))}
-                          title={`Marca o ${t.unidadeLonga.toLowerCase()} ${f.ate}`}
-                        >
-                          {f.v}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            <div className="field">
-              <label htmlFor="f-pub">Situação da obra <span className="label-hint">(a busca preenche sozinha)</span></label>
-              {/* o wrap existe só para pendurar a seta, como em .status-wrap:
+          <div className="field">
+            <label htmlFor="f-pub">
+              Situação da obra <span className="label-hint">(a busca preenche sozinha)</span>
+            </label>
+            {/* o wrap existe só para pendurar a seta, como em .status-wrap:
                   o select tem appearance:none para poder ter a mesma cara
                   dos outros campos, e aí a seta do navegador some junto */}
-              <span className="select-wrap">
-                <select id="f-pub" value={pub} onChange={(e) => setPub(e.target.value)}>
-                  {Object.entries(PUB).map(([chave, { label }]) => (
-                    <option key={chave} value={chave}>{label}</option>
-                  ))}
-                </select>
-              </span>
-            </div>
-            {t.temporadas && (
-              <div className="field">
-                <label htmlFor="f-temp">Temporada</label>
-                <input id="f-temp" type="number" inputMode="numeric" min="1" value={temporada} onChange={(e) => setTemporada(e.target.value)} />
-              </div>
-            )}
+            <span className="select-wrap">
+              <select id="f-pub" value={pub} onChange={(e) => setPub(e.target.value)}>
+                {Object.entries(PUB).map(([chave, { label }]) => (
+                  <option key={chave} value={chave}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </div>
+          {t.temporadas && (
             <div className="field">
-              <label htmlFor="f-notes">Anotações</label>
-              <textarea id="f-notes" rows="3" value={notas} onChange={(e) => setNotas(e.target.value)} />
+              <label htmlFor="f-temp">Temporada</label>
+              <input
+                id="f-temp"
+                type="number"
+                inputMode="numeric"
+                min="1"
+                value={temporada}
+                onChange={(e) => setTemporada(e.target.value)}
+              />
             </div>
-          </>
-        )}
+          )}
+          <div className="field">
+            <label htmlFor="f-notes">Anotações</label>
+            <textarea
+              id="f-notes"
+              rows="3"
+              value={notas}
+              onChange={(e) => setNotas(e.target.value)}
+            />
+          </div>
+        </>
+      )}
 
-        <div className="modal-actions">
-          <button type="button" className="btn-ghost" onClick={fecharForm}>Cancelar</button>
-          <button type="button" className="btn-primary" onClick={enviar} disabled={salvando}>
-            {salvando ? "Salvando…" : edit ? "Salvar alterações" : "Adicionar"}
-          </button>
-        </div>
+      <div className="modal-actions">
+        <button type="button" className="btn-ghost" onClick={fecharForm}>
+          Cancelar
+        </button>
+        <button type="button" className="btn-primary" onClick={enviar} disabled={salvando}>
+          {salvando ? "Salvando…" : edit ? "Salvar alterações" : "Adicionar"}
+        </button>
+      </div>
     </Modal>
   );
 }

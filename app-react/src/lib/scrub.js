@@ -51,7 +51,8 @@ export function limparEndereco(url) {
   const semQuery = limparUrl(url);
   if (typeof semQuery !== "string") return semQuery;
   return semQuery.replace(/#.*$/, (frag) =>
-    /access_token|refresh_token|type=recovery/i.test(frag) ? "#" + SEGREDO : frag);
+    /access_token|refresh_token|type=recovery/i.test(frag) ? "#" + SEGREDO : frag
+  );
 }
 
 // Migalha de rede: é onde o filtro do PostgREST aparece com mais
@@ -94,7 +95,10 @@ export function limparEvento(evento) {
   if (Array.isArray(e.breadcrumbs)) {
     e.breadcrumbs = e.breadcrumbs.map(limparMigalha).filter(Boolean);
   } else if (e.breadcrumbs && Array.isArray(e.breadcrumbs.values)) {
-    e.breadcrumbs = { ...e.breadcrumbs, values: e.breadcrumbs.values.map(limparMigalha).filter(Boolean) };
+    e.breadcrumbs = {
+      ...e.breadcrumbs,
+      values: e.breadcrumbs.values.map(limparMigalha).filter(Boolean),
+    };
   }
 
   // O texto de um erro pode carregar o que o usuário digitou: uma
@@ -104,8 +108,9 @@ export function limparEvento(evento) {
   if (e.exception && Array.isArray(e.exception.values)) {
     e.exception = {
       ...e.exception,
-      values: e.exception.values.map((v) => (v && typeof v.value === "string"
-        ? { ...v, value: limparTexto(v.value) } : v)),
+      values: e.exception.values.map((v) =>
+        v && typeof v.value === "string" ? { ...v, value: limparTexto(v.value) } : v
+      ),
     };
   }
 
@@ -118,8 +123,10 @@ const URL_NO_TEXTO = /https?:\/\/[^\s"')]+/g;
 
 export function limparTexto(texto) {
   if (!texto || typeof texto !== "string") return texto;
-  return texto
-    .replace(URL_NO_TEXTO, (u) => limparEndereco(u))
-    // e-mail solto: aparece em erro de autenticação do Supabase
-    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, SEGREDO);
+  return (
+    texto
+      .replace(URL_NO_TEXTO, (u) => limparEndereco(u))
+      // e-mail solto: aparece em erro de autenticação do Supabase
+      .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, SEGREDO)
+  );
 }

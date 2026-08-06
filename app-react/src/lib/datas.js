@@ -45,7 +45,7 @@ export function somarDias(dia, n) {
 export function segundaDaSemana(quando = new Date()) {
   const d = quando instanceof Date ? new Date(quando) : new Date(quando);
   if (isNaN(d.getTime())) return diaLocal();
-  const dia = (d.getDay() + 6) % 7;      // 0 = segunda
+  const dia = (d.getDay() + 6) % 7; // 0 = segunda
   d.setDate(d.getDate() - dia);
   return diaLocal(d);
 }

@@ -27,12 +27,17 @@ export default function NovoGrupo() {
     setConvidados((c) => (c.includes(uid) ? c.filter((x) => x !== uid) : [...c, uid]));
 
   const criar = async () => {
-    if (!nome.trim()) { mostrarToast("Dê um nome ao grupo."); return; }
+    if (!nome.trim()) {
+      mostrarToast("Dê um nome ao grupo.");
+      return;
+    }
     setSalvando(true);
     try {
       await social.criarGrupo(nome.trim(), emoji, user.id, convidados);
       mostrarToast("Grupo criado!");
-      setNome(""); setConvidados([]); setCriando(false);
+      setNome("");
+      setConvidados([]);
+      setCriando(false);
       carregarSocial(true);
     } catch (e) {
       mostrarToast("Não foi possível criar o grupo.");
@@ -42,7 +47,11 @@ export default function NovoGrupo() {
   };
 
   if (!criando) {
-    return <button className="add-btn" onClick={() => setCriando(true)}>+ Novo grupo</button>;
+    return (
+      <button className="add-btn" onClick={() => setCriando(true)}>
+        + Novo grupo
+      </button>
+    );
   }
 
   return (
@@ -68,8 +77,10 @@ export default function NovoGrupo() {
       </div>
       {amigos.length > 0 && (
         <>
-          <label style={{ marginTop: 10 }}>Convidar amigos</label>
-          <div className="chips">
+          <span className="rotulo-grupo" id="g-convidar" style={{ marginTop: 10 }}>
+            Convidar amigos
+          </span>
+          <div className="chips" role="group" aria-labelledby="g-convidar">
             {amigos.map((uid) => (
               <button
                 type="button"
@@ -87,7 +98,9 @@ export default function NovoGrupo() {
         <button className="btn-fetch" onClick={criar} disabled={salvando}>
           {salvando ? "Criando…" : "Criar grupo"}
         </button>
-        <button className="btn-ghost" onClick={() => setCriando(false)}>Cancelar</button>
+        <button className="btn-ghost" onClick={() => setCriando(false)}>
+          Cancelar
+        </button>
       </div>
     </div>
   );

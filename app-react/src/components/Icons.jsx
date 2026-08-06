@@ -125,8 +125,10 @@ export const IconOlho = (p) => (
   </svg>
 );
 
-// mapa: tipo de mídia -> componente de ícone
-export const ICONE_TIPO = {
+// mapa: tipo de mídia -> componente de ícone. Sem `export`: só o
+// `IconeTipo` abaixo usa, e exportar um objeto junto dos componentes
+// quebra o hot reload do arquivo inteiro (react-refresh).
+const ICONE_TIPO = {
   manga: IconLivroFechado,
   serie: IconTV,
   dorama: IconMascara,
@@ -161,7 +163,9 @@ export const IconRota = (p) => (
 );
 
 export const IconChatBalao = (p) => (
-  <svg {...base} {...p}><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
+  <svg {...base} {...p}>
+    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+  </svg>
 );
 
 export const IconCompartilhar = (p) => (
@@ -175,13 +179,17 @@ export const IconCompartilhar = (p) => (
 );
 
 export const IconRelogio = (p) => (
-  <svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
 );
 
 export const IconCaixa = (p) => (
   <svg {...base} {...p}>
     <path d="M3 8h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-    <path d="M2 4h20v4H2z" /><path d="M10 12h4" />
+    <path d="M2 4h20v4H2z" />
+    <path d="M10 12h4" />
   </svg>
 );
 
@@ -194,7 +202,8 @@ export const IconBandeira = (p) => (
 
 export const IconLampada = (p) => (
   <svg {...base} {...p}>
-    <path d="M9 18h6" /><path d="M10 21.5h4" />
+    <path d="M9 18h6" />
+    <path d="M10 21.5h4" />
     <path d="M12 2.5a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9v.7h5v-.7c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 2.5z" />
   </svg>
 );

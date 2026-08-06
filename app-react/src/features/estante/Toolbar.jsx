@@ -10,15 +10,43 @@ import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 // tipo e ordenação); o resto foi para um menu "⋯ Mais".
 export default function Toolbar() {
   const {
-    busca, setBusca, filtroTipo, setFiltroTipo, ordem, setOrdem,
-    viewMode, ciclarView, abrirForm, abrirStats, abrirRoleta, pendentes,
-    conferirNovidades, conferindo, mostrarArquivadas, alternarArquivadas,
-    selecionarPrimeira, selecionadas,
+    busca,
+    setBusca,
+    filtroTipo,
+    setFiltroTipo,
+    ordem,
+    setOrdem,
+    viewMode,
+    ciclarView,
+    abrirForm,
+    abrirStats,
+    abrirRoleta,
+    pendentes,
+    conferirNovidades,
+    conferindo,
+    mostrarArquivadas,
+    alternarArquivadas,
+    selecionarPrimeira,
+    selecionadas,
   } = useCampos(
-    "busca", "setBusca", "filtroTipo", "setFiltroTipo", "ordem", "setOrdem",
-    "viewMode", "ciclarView", "abrirForm", "abrirStats", "abrirRoleta", "pendentes",
-    "conferirNovidades", "conferindo", "mostrarArquivadas", "alternarArquivadas",
-    "selecionarPrimeira", "selecionadas"
+    "busca",
+    "setBusca",
+    "filtroTipo",
+    "setFiltroTipo",
+    "ordem",
+    "setOrdem",
+    "viewMode",
+    "ciclarView",
+    "abrirForm",
+    "abrirStats",
+    "abrirRoleta",
+    "pendentes",
+    "conferirNovidades",
+    "conferindo",
+    "mostrarArquivadas",
+    "alternarArquivadas",
+    "selecionarPrimeira",
+    "selecionadas"
   );
 
   const obras = useObrasAtivas();
@@ -34,12 +62,17 @@ export default function Toolbar() {
   // fecha o menu ao tocar fora
   useEffect(() => {
     if (!menu) return;
-    const fora = (e) => { if (caixa.current && !caixa.current.contains(e.target)) setMenu(false); };
+    const fora = (e) => {
+      if (caixa.current && !caixa.current.contains(e.target)) setMenu(false);
+    };
     document.addEventListener("pointerdown", fora);
     return () => document.removeEventListener("pointerdown", fora);
   }, [menu]);
 
-  const noMenu = (acao) => () => { setMenu(false); acao(); };
+  const noMenu = (acao) => () => {
+    setMenu(false);
+    acao();
+  };
 
   return (
     <>
@@ -53,7 +86,9 @@ export default function Toolbar() {
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
-        <button className="add-btn" onClick={() => abrirForm(null)}>+ Nova obra</button>
+        <button className="add-btn" onClick={() => abrirForm(null)}>
+          + Nova obra
+        </button>
       </div>
 
       <div className="subbar">
@@ -69,7 +104,8 @@ export default function Toolbar() {
         <span className="spacer" />
 
         <button className="stats-btn" onClick={ciclarView} title="Alternar visualização">
-          {icone[viewMode]}<span className="btn-txt"> {proximo[viewMode]}</span>
+          {icone[viewMode]}
+          <span className="btn-txt"> {proximo[viewMode]}</span>
         </button>
 
         <button
@@ -78,7 +114,11 @@ export default function Toolbar() {
           onClick={conferirNovidades}
           disabled={!!conferindo}
         >
-          <IconBusca /><span className="btn-txt"> {conferindo ? `${conferindo.feitas}/${conferindo.total}` : "Novidades"}</span>
+          <IconBusca />
+          <span className="btn-txt">
+            {" "}
+            {conferindo ? `${conferindo.feitas}/${conferindo.total}` : "Novidades"}
+          </span>
         </button>
 
         {/* menos usados ficam agrupados para a barra não estourar */}
@@ -118,13 +158,20 @@ export default function Toolbar() {
         >
           <option value="">Todos os tipos</option>
           {Object.entries(TIPOS).map(([k, v]) => (
-            <option value={k} key={k}>{v.emoji} {v.label}</option>
+            <option value={k} key={k}>
+              {v.emoji} {v.label}
+            </option>
           ))}
         </select>
 
         <span className="ordenar-wrap">
           <label htmlFor="sort">Ordenar:</label>
-          <select id="sort" className="sort-select" value={ordem} onChange={(e) => setOrdem(e.target.value)}>
+          <select
+            id="sort"
+            className="sort-select"
+            value={ordem}
+            onChange={(e) => setOrdem(e.target.value)}
+          >
             <option value="recent">Recentes</option>
             <option value="behind">Atrasados</option>
             <option value="az">A–Z</option>

@@ -8,11 +8,27 @@ import { IconEtiqueta } from "./Icons";
 // ter TODAS (E) ou pelo menos UMA (OU).
 export default function Tagbar() {
   const {
-    obras, tagsAtivas, alternarTag, modoTag, setModoTag,
-    notaMin, setNotaMin, limparFiltros, filtroTipo, busca,
+    obras,
+    tagsAtivas,
+    alternarTag,
+    modoTag,
+    setModoTag,
+    notaMin,
+    setNotaMin,
+    limparFiltros,
+    filtroTipo,
+    busca,
   } = useCampos(
-    "obras", "tagsAtivas", "alternarTag", "modoTag", "setModoTag",
-    "notaMin", "setNotaMin", "limparFiltros", "filtroTipo", "busca"
+    "obras",
+    "tagsAtivas",
+    "alternarTag",
+    "modoTag",
+    "setModoTag",
+    "notaMin",
+    "setNotaMin",
+    "limparFiltros",
+    "filtroTipo",
+    "busca"
   );
 
   const [aberta, setAberta] = useState(localStorage.getItem("estante:tags-abertas") === "1");
@@ -31,16 +47,28 @@ export default function Tagbar() {
     <div className="tagbar" id="tagbar">
       {todas.length > 0 && (
         <button type="button" className="tagchip tagchip-toggle" onClick={alternarPainel}>
-          {aberta ? "▴ Ocultar filtros" : <><IconEtiqueta /> Filtros ({todas.length} tags)</>}
+          {aberta ? (
+            "▴ Ocultar filtros"
+          ) : (
+            <>
+              <IconEtiqueta /> Filtros ({todas.length} tags)
+            </>
+          )}
         </button>
       )}
 
       {/* tags escolhidas continuam visíveis mesmo com o painel fechado */}
-      {!aberta && tagsAtivas.map((t) => (
-        <button key={t} className="tagchip on" onClick={() => alternarTag(t)} title="Remover do filtro">
-          #{t} ✕
-        </button>
-      ))}
+      {!aberta &&
+        tagsAtivas.map((t) => (
+          <button
+            key={t}
+            className="tagchip on"
+            onClick={() => alternarTag(t)}
+            title="Remover do filtro"
+          >
+            #{t} ✕
+          </button>
+        ))}
 
       {aberta && (
         <>
@@ -73,7 +101,11 @@ export default function Tagbar() {
             aria-label="Nota mínima"
           >
             <option value="0">Qualquer nota</option>
-            {[6, 7, 8, 9, 10].map((n) => <option value={n} key={n}>★ {n}+</option>)}
+            {[6, 7, 8, 9, 10].map((n) => (
+              <option value={n} key={n}>
+                ★ {n}+
+              </option>
+            ))}
           </select>
         </>
       )}

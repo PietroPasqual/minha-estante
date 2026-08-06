@@ -22,7 +22,9 @@ export function ultimaDeCada(obras) {
 // menos. Só entram obras que VOCÊ também tem.
 export function montarTrilhas(minhasObras, obrasAmigos, nomes = {}) {
   const minhas = {};
-  (minhasObras || []).forEach((it) => { minhas[normalizar(it.name)] = it; });
+  (minhasObras || []).forEach((it) => {
+    minhas[normalizar(it.name)] = it;
+  });
 
   const juntas = {};
   (obrasAmigos || []).forEach((o) => {
@@ -43,10 +45,11 @@ export function montarTrilhas(minhasObras, obrasAmigos, nomes = {}) {
         })),
       ].sort((a, b) => b.cap - a.cap);
 
-      const final = Math.max(
-        Number(minha.last_chapter) || 0,
-        ...naObra.map((o) => Number(o.last_chapter) || 0)
-      ) || null;
+      const final =
+        Math.max(
+          Number(minha.last_chapter) || 0,
+          ...naObra.map((o) => Number(o.last_chapter) || 0)
+        ) || null;
 
       return { obra: minha, partes, final };
     })

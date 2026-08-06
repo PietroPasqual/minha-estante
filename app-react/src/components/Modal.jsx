@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useDragControls } from "motion/react";
 import { ehCelular } from "../lib/media";
 
-const FOCAVEIS = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCAVEIS =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // ---------- Modal ----------
 // Um componente só para todos os modais: fundo escuro com blur, entrada
@@ -34,39 +35,50 @@ export default function Modal({ onClose, className = "", rotulo, children }) {
   // do modal — e devolver o foco a um campo que acabou de sair do DOM
   // deixa o foco no body, que foi exatamente o que medi.
   const [aberturaVeioDe] = useState(() =>
-    (typeof document !== "undefined" ? document.activeElement : null)
+    typeof document !== "undefined" ? document.activeElement : null
   );
 
-  useEffect(() => () => {
-    // Depois do quadro, e só se o foco tiver ficado órfão no <body>.
-    // Duas razões: em desenvolvimento o StrictMode monta, desmonta e
-    // monta de novo — devolver o foco na hora tirava o foco de dentro do
-    // modal recém-aberto; e, num fechamento de verdade, o foco cai no
-    // body justamente porque o elemento focado saiu com o modal.
-    const alvo = aberturaVeioDe;
-    setTimeout(() => {
-      const solto = !document.activeElement || document.activeElement === document.body;
-      if (solto && alvo && alvo.isConnected && alvo.focus) alvo.focus();
-    }, 0);
-  }, [aberturaVeioDe]);
+  useEffect(
+    () => () => {
+      // Depois do quadro, e só se o foco tiver ficado órfão no <body>.
+      // Duas razões: em desenvolvimento o StrictMode monta, desmonta e
+      // monta de novo — devolver o foco na hora tirava o foco de dentro do
+      // modal recém-aberto; e, num fechamento de verdade, o foco cai no
+      // body justamente porque o elemento focado saiu com o modal.
+      const alvo = aberturaVeioDe;
+      setTimeout(() => {
+        const solto = !document.activeElement || document.activeElement === document.body;
+        if (solto && alvo && alvo.isConnected && alvo.focus) alvo.focus();
+      }, 0);
+    },
+    [aberturaVeioDe]
+  );
 
   useEffect(() => {
     // Prende o Tab dentro do modal. `aria-modal` só avisa o leitor de
     // tela — não segura o teclado: medido, o Tab passeava pela estante
     // atrás do modal em 30 de 40 paradas, com o overlay por cima.
     const onKey = (e) => {
-      if (e.key === "Escape") { onClose(); return; }
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
       if (e.key !== "Tab" || !caixa.current) return;
 
-      const candidatos = [...caixa.current.querySelectorAll(FOCAVEIS)]
-        .filter((el) => !el.hasAttribute("hidden") && el.getAttribute("aria-hidden") !== "true");
+      const candidatos = [...caixa.current.querySelectorAll(FOCAVEIS)].filter(
+        (el) => !el.hasAttribute("hidden") && el.getAttribute("aria-hidden") !== "true"
+      );
       // Descarta o que está escondido — mas só quando dá para saber: em
       // ambiente sem layout (os testes) TODO offsetParent é null, e
       // filtrar por ele esvaziava a lista e derrubava a armadilha.
       const visiveis = candidatos.filter((el) => el.offsetParent !== null);
       const focaveis = visiveis.length ? visiveis : candidatos;
 
-      if (!focaveis.length) { e.preventDefault(); caixa.current.focus(); return; }
+      if (!focaveis.length) {
+        e.preventDefault();
+        caixa.current.focus();
+        return;
+      }
 
       const primeiro = focaveis[0];
       const ultimo = focaveis[focaveis.length - 1];
@@ -116,7 +128,9 @@ export default function Modal({ onClose, className = "", rotulo, children }) {
         dragControls={controles}
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.6 }}
-        onDragEnd={(_e, info) => { if (info.offset.y > 110) onClose(); }}
+        onDragEnd={(_e, info) => {
+          if (info.offset.y > 110) onClose();
+        }}
       >
         {celular && (
           <div

@@ -18,11 +18,7 @@ export async function listarObras(userId) {
 
 // cria uma nova obra
 export async function criarObra(obra) {
-  const { data, error } = await sb
-    .from("obras")
-    .insert(obra)
-    .select()
-    .single();
+  const { data, error } = await sb.from("obras").insert(obra).select().single();
   if (error) throw error;
   return data;
 }

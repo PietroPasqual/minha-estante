@@ -2,9 +2,16 @@ import { describe, it, expect } from "vitest";
 import { pesoDe, sortearComPeso, motivoDe } from "./roleta";
 
 const obra = (p = {}) => ({
-  id: "1", name: "X", chapter: 10, status: "comecar", favorite: false,
-  rating: null, last_chapter: null, pub_status: "lancamento",
-  updated_at: new Date().toISOString(), ...p,
+  id: "1",
+  name: "X",
+  chapter: 10,
+  status: "comecar",
+  favorite: false,
+  rating: null,
+  last_chapter: null,
+  pub_status: "lancamento",
+  updated_at: new Date().toISOString(),
+  ...p,
 });
 
 describe("roleta com peso", () => {
@@ -58,7 +65,7 @@ describe("roleta com peso", () => {
     for (let i = 0; i < 1000; i++) {
       if (sortearComPeso(lista, Math.random).id === "fav") favs++;
     }
-    expect(favs).toBeGreaterThan(600);   // peso ~5.5 contra 1
+    expect(favs).toBeGreaterThan(600); // peso ~5.5 contra 1
   });
 
   it("explica o motivo da escolha", () => {

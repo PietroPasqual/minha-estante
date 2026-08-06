@@ -2,10 +2,21 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { CONQUISTAS, calcularStats, contarDesbloqueadas, progressoDe } from "./conquistas";
 
 const obra = (o = {}) => ({
-  name: "X", chapter: 1, status: "lendo", favorite: false, tags: [],
-  cover_url: null, link: "", rating: null, notes: null, tipo: "manga",
-  serie: null, temporada: null, compartilhada_de: null,
-  created_at: new Date().toISOString(), ...o,
+  name: "X",
+  chapter: 1,
+  status: "lendo",
+  favorite: false,
+  tags: [],
+  cover_url: null,
+  link: "",
+  rating: null,
+  notes: null,
+  tipo: "manga",
+  serie: null,
+  temporada: null,
+  compartilhada_de: null,
+  created_at: new Date().toISOString(),
+  ...o,
 });
 
 describe("conquistas", () => {
@@ -27,7 +38,11 @@ describe("conquistas", () => {
   });
 
   it("conta tipos de mídia distintos", () => {
-    const s = calcularStats([obra({ tipo: "manga" }), obra({ tipo: "anime" }), obra({ tipo: "filme" })]);
+    const s = calcularStats([
+      obra({ tipo: "manga" }),
+      obra({ tipo: "anime" }),
+      obra({ tipo: "filme" }),
+    ]);
     expect(s.tiposUsados).toBe(3);
     expect(CONQUISTAS.find((c) => c.nome === "Multimídia").test(s)).toBe(true);
   });
@@ -61,7 +76,7 @@ describe("Velocista (pico semanal)", () => {
 
 describe("progresso das conquistas", () => {
   it("lê o alvo do próprio teste da conquista", () => {
-    const c = CONQUISTAS.find((x) => x.nome === "Centenário");   // 100 capítulos
+    const c = CONQUISTAS.find((x) => x.nome === "Centenário"); // 100 capítulos
     const p = progressoDe(c, calcularStats([obra({ chapter: 40 })]));
     expect(p.alvo).toBe(100);
     expect(p.atual).toBe(40);
