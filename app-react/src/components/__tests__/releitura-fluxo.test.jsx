@@ -43,7 +43,6 @@ const montar = (o) => {
 
 const atual = () => useStore.getState().obras[0];
 const mais = () => screen.getByLabelText("Aumentar capítulo");
-const menos = () => screen.getByLabelText("Diminuir capítulo");
 // A obra padrão destes testes é uma SÉRIE, então o botão diz "Rever".
 // Em mangá ele diz "Reler" — o describe do fim prende os dois.
 const botaoReler = () => screen.getByRole("button", { name: /Re(ler|ver)/i });

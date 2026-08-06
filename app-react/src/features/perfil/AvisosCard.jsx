@@ -39,8 +39,8 @@ export default function AvisosCard() {
 
   return (
     <div className="field">
-      <label>Avisos de capítulo novo</label>
-      <div className="chips">
+      <span className="rotulo-grupo" id="g-avisos">Avisos de capítulo novo</span>
+      <div className="chips" role="group" aria-labelledby="g-avisos">
         <button
           type="button"
           className={`chip ${permissao === "granted" ? "on c-fav" : ""}`}

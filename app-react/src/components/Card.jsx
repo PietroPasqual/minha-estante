@@ -134,6 +134,21 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const travado = capTravado(obra);
 
   return (
+    // O clique aqui NÃO é a ação principal do card: tudo que ele faz —
+    // avançar capítulo, favoritar, editar, excluir, abrir o menu — está
+    // em botões de verdade, alcançáveis por Tab. O que este `onClick`
+    // faz é a seleção múltipla, que começa por SEGURAR o card (padrão de
+    // celular) e é interceptada na captura.
+    //
+    // Pôr `role="button"` e `tabIndex` no artigo seria pior: criaria uma
+    // parada de Tab que engole os botões de dentro, e o leitor de tela
+    // anunciaria "botão" numa coisa que é um cartão com sete controles.
+    //
+    // A lacuna real: quem usa só teclado não tem como entrar no modo de
+    // seleção. A saída certa é um botão "Selecionar" na barra — que já
+    // existe (`selecionarPrimeira`) e é alcançável por Tab. Por isso a
+    // regra fica desligada AQUI, e não no arquivo de configuração.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
       className={`card st-${obra.status} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}
       data-id={obra.id}

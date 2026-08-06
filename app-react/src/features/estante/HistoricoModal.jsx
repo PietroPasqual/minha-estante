@@ -8,7 +8,7 @@ import { diaLocal } from "../../lib/datas";
 import { linhasDeLeitura, vezesRelida } from "../../lib/releitura";
 
 const dataCurta = (iso) => {
-  const [a, m, d] = iso.split("-");
+  const [, m, d] = iso.split("-");
   return `${d}/${m}`;
 };
 

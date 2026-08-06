@@ -125,8 +125,10 @@ export const IconOlho = (p) => (
   </svg>
 );
 
-// mapa: tipo de mídia -> componente de ícone
-export const ICONE_TIPO = {
+// mapa: tipo de mídia -> componente de ícone. Sem `export`: só o
+// `IconeTipo` abaixo usa, e exportar um objeto junto dos componentes
+// quebra o hot reload do arquivo inteiro (react-refresh).
+const ICONE_TIPO = {
   manga: IconLivroFechado,
   serie: IconTV,
   dorama: IconMascara,

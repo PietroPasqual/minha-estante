@@ -115,7 +115,7 @@ export const criarEstanteSlice = (set, get) => ({
 
   // Confere nas APIs se saíram capítulos novos nas obras em andamento.
   conferirNovidades: async () => {
-    const { obras, conferindo } = get();
+    const { conferindo } = get();
     if (conferindo) return;
 
     // Mangá e anime são os dois tipos com fonte boa (MangaDex/AniList).

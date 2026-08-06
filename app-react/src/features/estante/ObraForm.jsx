@@ -133,8 +133,15 @@ export default function ObraForm() {
   // Por ref, e não pelo estado: a busca é assíncrona e quem começou a
   // digitar o mapa DURANTE a espera veria o que digitou sumir — o valor
   // que a closure guardou ainda seria o vazio de antes.
+  //
+  // A cópia é feita num efeito, e não direto no corpo do componente.
+  // Escrever numa ref durante a renderização é o que a regra
+  // `react-hooks/refs` proíbe, e com razão: em modo concorrente o React
+  // pode renderizar sem chegar a mostrar o resultado, e a ref já teria
+  // sido escrita. O efeito roda depois de cada renderização que valeu —
+  // que é exatamente quando o valor passa a ser verdade na tela.
   const volumesRef = useRef(volumes);
-  volumesRef.current = volumes;
+  useEffect(() => { volumesRef.current = volumes; }, [volumes]);
 
   const preencherTemporadas = (r) => {
     const mapa = r && Array.isArray(r.temporadas) ? r.temporadas : [];
@@ -341,8 +348,8 @@ export default function ObraForm() {
         <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
 
         <div className="field">
-          <label>Tipo de mídia</label>
-          <div className="chips tipos">
+          <span className="rotulo-grupo" id="g-tipo">Tipo de mídia</span>
+          <div className="chips tipos" role="group" aria-labelledby="g-tipo">
             {Object.entries(TIPOS).map(([k, v]) => (
               <button
                 type="button"
@@ -432,8 +439,8 @@ export default function ObraForm() {
         </div>
 
         <div className="field">
-          <label>Status</label>
-          <div className="chips">
+          <span className="rotulo-grupo" id="g-status">Status</span>
+          <div className="chips" role="group" aria-labelledby="g-status">
             {Object.keys(STATUS).map((k) => (
               <button
                 type="button"
@@ -448,8 +455,8 @@ export default function ObraForm() {
         </div>
 
         <div className="field">
-          <label>Destaque</label>
-          <div className="chips">
+          <span className="rotulo-grupo" id="g-destaque">Destaque</span>
+          <div className="chips" role="group" aria-labelledby="g-destaque">
             <button type="button" className={`chip c-fav ${fav ? "on" : ""}`} onClick={() => setFav(!fav)}>
               {fav ? "★" : "☆"} Favoritar
             </button>
@@ -478,8 +485,8 @@ export default function ObraForm() {
               {capa && <img className="capa-preview" src={capa} alt="" />}
             </div>
             <div className="field">
-              <label>Nota</label>
-              <Estrelas valor={nota} onChange={setNota} />
+              <span className="rotulo-grupo" id="g-nota">Nota</span>
+              <Estrelas valor={nota} onChange={setNota} rotuladoPor="g-nota" />
             </div>
             <div className="field">
               <label htmlFor="f-tags">Tags <span className="label-hint">(separadas por vírgula)</span></label>

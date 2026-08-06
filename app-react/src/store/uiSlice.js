@@ -189,7 +189,7 @@ export const criarUiSlice = (set, get) => ({
   // Toda escrita passa por aqui: se não houver internet (ou se a obra
   // ainda nem existe no banco), a operação entra na fila.
   recomendar: (obra) => {
-    const { amizades, user } = get();
+    const { amizades } = get();
     if (!amizades.some((a) => a.status === "aceita")) {
       get().mostrarToast("Adicione um amigo primeiro para recomendar obras.");
       return;

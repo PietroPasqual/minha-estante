@@ -68,8 +68,8 @@ export default function NovoGrupo() {
       </div>
       {amigos.length > 0 && (
         <>
-          <label style={{ marginTop: 10 }}>Convidar amigos</label>
-          <div className="chips">
+          <span className="rotulo-grupo" id="g-convidar" style={{ marginTop: 10 }}>Convidar amigos</span>
+          <div className="chips" role="group" aria-labelledby="g-convidar">
             {amigos.map((uid) => (
               <button
                 type="button"

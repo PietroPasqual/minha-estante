@@ -64,8 +64,11 @@ function Tile({ obra }) {
   const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
   const pct = progressoDe(obra);
 
+  // `div` e não `article`: o elemento se comporta como botão (tabIndex,
+  // Enter/Espaço, aria-label) e `article` é conteúdo, não controle — um
+  // leitor de tela anunciava "artigo" e "botão" ao mesmo tempo.
   return (
-    <article
+    <div
       className={`tile st-${obra.status}`}
       data-id={obra.id}
       role="button"
@@ -96,7 +99,7 @@ function Tile({ obra }) {
       <div className="tile-cap mono">
         {tipoDe(obra).unidade} {fmtChap(obra.chapter)}{obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
       </div>
-    </article>
+    </div>
   );
 }
 
@@ -107,8 +110,9 @@ function Pasta({ serie, membros }) {
   // mostrava a soma dos dois rotulada "cap.", e o card logo abaixo dizia
   // "EP." — o mesmo número com dois nomes.
   const lido = totalLido(membros);
+  // idem ao tile: comporta-se como botão, então não é `article`
   return (
-    <article
+    <div
       className="pasta"
       role="button"
       tabIndex={0}
@@ -130,7 +134,7 @@ function Pasta({ serie, membros }) {
           {membros.length} obras{lido ? ` · ${lido}` : ""} · toque para abrir
         </div>
       </div>
-    </article>
+    </div>
   );
 }
 

@@ -155,8 +155,8 @@ export default function ConfiguracoesTab() {
       <hr className="divider" />
 
       <div className="field">
-        <label>Aparência</label>
-        <div className="chips">
+        <span className="rotulo-grupo" id="g-aparencia">Aparência</span>
+        <div className="chips" role="group" aria-labelledby="g-aparencia">
           <button
             type="button"
             className="chip"

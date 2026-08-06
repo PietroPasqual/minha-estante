@@ -40,8 +40,8 @@ export default function BackupCard() {
 
   return (
     <div className="field">
-      <label>Backup <span className="label-hint">(salve ou restaure sua estante)</span></label>
-      <div className="backup-row">
+      <span className="rotulo-grupo" id="g-backup">Backup <span className="label-hint">(salve ou restaure sua estante)</span></span>
+      <div className="backup-row" role="group" aria-labelledby="g-backup">
         <button type="button" className="btn-fetch" onClick={exportar}>
           <IconBaixar /> Exportar dados
         </button>
