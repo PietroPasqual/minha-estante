@@ -126,6 +126,14 @@ npx supabase functions deploy buscar-tmdb --no-verify-jwt
   Sem a chave, a função responde `{ semChave: true }` e o app segue com
   o AniList — igual a antes.
 
+  Ela aceita `GET` além do `POST` que o app usa, só para dar para
+  conferir abrindo um endereço no navegador — inclusive do celular, que
+  é onde este app mais é usado e onde não há terminal:
+
+```
+https://<projeto>.supabase.co/functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie
+```
+
 O `--no-verify-jwt` vale para a `buscar-mangaupdates`: ela não toca em dado de
 ninguém, recebe um nome e devolve o que um catálogo público diz. Sem a flag ela
 exige token e a chamada do app volta 401.

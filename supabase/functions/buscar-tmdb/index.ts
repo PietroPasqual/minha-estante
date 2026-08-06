@@ -18,6 +18,11 @@
 //  Sem ela publicada, esta função devolve { semChave: true } e o app
 //  segue com o AniList, como antes — mesma regra da buscar-mangaupdates.
 //
+//  CONFERIR PELO NAVEGADOR
+//  Além do POST que o app usa, ela aceita GET com os parâmetros na
+//  URL — dá para abrir no celular e ver o JSON:
+//      .../functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie
+//
 //  Publicar:
 //      npx supabase functions deploy buscar-tmdb --no-verify-jwt
 //
@@ -30,7 +35,7 @@ const API = "https://api.themoviedb.org/3";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
 const json = (corpo: unknown, status = 200) =>
@@ -53,7 +58,25 @@ Deno.serve(async (req) => {
   if (!chave) return json({ semChave: true });
 
   try {
-    const { nome, tipo } = await req.json();
+    // O app chama por POST. O GET existe para dar para conferir a função
+    // abrindo um endereço no navegador — inclusive do celular, que é
+    // onde este app mais é usado e onde não há terminal:
+    //
+    //   .../functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie
+    //
+    // Não muda em nada quem pode chamar: a função já é pública (roda com
+    // --no-verify-jwt) e só lê catálogo público. A chave continua do
+    // lado do servidor nos dois caminhos.
+    let nome: unknown;
+    let tipo: unknown;
+    if (req.method === "GET") {
+      const q = new URL(req.url).searchParams;
+      nome = q.get("nome");
+      tipo = q.get("tipo");
+    } else {
+      ({ nome, tipo } = await req.json());
+    }
+
     if (!nome || typeof nome !== "string" || nome.trim().length < 3) {
       return json({ erro: "nome muito curto" }, 400);
     }
