@@ -1,6 +1,7 @@
 import { useStore } from "../store/useStore";
 import { useCampos } from "../store/useCampos";
 import { mapaDeCalor } from "../lib/streak";
+import { IconChama } from "./Icons";
 
 // ---------- Sequência de leitura e mapa do ano ----------
 // A sequência aparece na estante; o mapa completo fica nas estatísticas.
@@ -10,7 +11,11 @@ export function StreakBar() {
 
   return (
     <div className="streak-bar">
-      <span className={`streak-chama ${streak.hojeLido ? "aceso" : ""}`}>🔥</span>
+      {/* decorativa: o número e o texto ao lado já dizem tudo, e um
+          "chama" lido em voz alta antes de "5 dias seguidos" só atrapalha */}
+      <span className={`streak-chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
+        <IconChama />
+      </span>
       <span className="streak-num display">{streak.atual}</span>
       <span className="streak-txt">
         {streak.atual === 1 ? "dia seguido" : "dias seguidos"}

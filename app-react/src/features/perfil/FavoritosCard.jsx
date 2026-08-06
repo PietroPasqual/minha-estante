@@ -8,7 +8,7 @@ export default function FavoritosCard({ obras }) {
 
   return (
     <section className="perfil-card">
-      <span className="perfil-handle verde">Favoritos</span>
+      <span className="perfil-handle alt">Favoritos</span>
       <h3 className="perfil-section-title display">Obras favoritas</h3>
 
       {favoritas.length === 0 ? (

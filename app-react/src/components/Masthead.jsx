@@ -1,6 +1,6 @@
 import { useStore } from "../store/useStore";
 import * as authService from "../services/authService";
-import { IconSair, IconGuia, IconEngrenagem } from "./Icons";
+import { IconSair, IconGuia, IconEngrenagem, IconChama } from "./Icons";
 
 // ---------- Cabeçalho ----------
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
@@ -39,7 +39,10 @@ export default function Masthead() {
               onClick={abrirPerfil}
               title={`${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo — veja no Perfil`}
             >
-              <span className={streak.hojeLido ? "aceso" : ""}>🔥</span> {streak.atual}
+              <span className={`chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
+                <IconChama />
+              </span>{" "}
+              {streak.atual}
             </button>
           )}
           <span className="spacer" />

@@ -67,7 +67,7 @@ export default function Perfil() {
           />
           <StatsCard
             titulo="Mangá & livros"
-            cor="verde"
+            cor="alt"
             dados={mangaStats}
             tipoRef={{ tipo: "manga" }}
           />
