@@ -63,6 +63,14 @@ with itens as (
         and indexname like '%_unico') >= 4
 
   union all select
+    'catálogo aceita as chaves tmdb/imdb',
+    'supabase/midias-tmdb.sql',
+    coalesce((select position('tmdb' in pg_get_functiondef(p.oid)) > 0
+                from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+               where n.nspname = 'public' and p.proname = 'vincular_midia'
+               limit 1), false)
+
+  union all select
     'estante_publica() sem vazar `notes`',
     'supabase/rodar-tudo.sql',
     coalesce((select position('notes' in pg_get_functiondef(p.oid)) = 0

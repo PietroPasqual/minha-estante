@@ -37,7 +37,7 @@ npm test             # roda uma vez e sai
 npm run test:watch   # fica observando os arquivos
 ```
 
-São 699 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
+São 818 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
 (`services/`), o estado global (`store/`) e as telas críticas. O GitHub Actions
 roda `npm test` e `npm run build` a cada push — o resultado aparece no commit e
 no PR.
@@ -92,6 +92,7 @@ painel:
   tabelas forem grandes demais para travar
 - `status-em-pausa.sql` — o status "Em pausa" no CHECK de `obras`; **rode antes do deploy**
 - `midias.sql` — o catálogo canônico (`midias` + `obras.midia_id`), para revisar e rodar
+- `midias-tmdb.sql` — o catálogo passa a aceitar as chaves `tmdb` e `imdb`; **não bloqueia nada**, só destrava o vínculo de série, dorama e filme
 - `volumes.sql` — coluna do mapa de volumes (`obras.volumes`), para revisar e rodar
 - `erros.sql` — tabela onde os erros de produção caem, para revisar e rodar
 - `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`
