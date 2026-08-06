@@ -1,5 +1,5 @@
 import { useStore } from "../../store/useStore";
-import { statusLabel } from "../../lib/helpers";
+import { statusLabel, tipoDe } from "../../lib/helpers";
 import { seloDeReleitura } from "../../lib/releitura";
 
 // ---------- Cartão de estatísticas (reutilizado para anime e mangá) ----------
@@ -75,10 +75,14 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
               estante. */}
           {relidas && (
             <div className="perfil-releituras">
+              {/* "6 releituras" não serve para o cartão de séries, e
+                  "revisões" quer dizer outra coisa. O verbo no passado
+                  funciona nos dois: "Releu 3 obras" / "Reviu 3 obras". */}
               <p className="perfil-releituras-topo mono">
-                ↺ {relidas.vezes} {relidas.vezes === 1 ? "releitura" : "releituras"}
+                ↺ {tipoDe(tipoRef).rePassado} {relidas.obras}{" "}
+                {relidas.obras === 1 ? "obra" : "obras"}
                 {" · "}
-                {relidas.obras} {relidas.obras === 1 ? "obra" : "obras"}
+                {relidas.vezes} {relidas.vezes === 1 ? "vez" : "vezes"}
               </p>
               {/* O MESMO texto do selo do card, e não "4×": o cabeçalho
                   conta releituras (6) e a linha contaria leituras (4+3+2

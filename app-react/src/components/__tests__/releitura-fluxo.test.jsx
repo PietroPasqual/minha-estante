@@ -44,6 +44,9 @@ const montar = (o) => {
 const atual = () => useStore.getState().obras[0];
 const mais = () => screen.getByLabelText("Aumentar capítulo");
 const menos = () => screen.getByLabelText("Diminuir capítulo");
+// A obra padrão destes testes é uma SÉRIE, então o botão diz "Rever".
+// Em mangá ele diz "Reler" — o describe do fim prende os dois.
+const botaoReler = () => screen.getByRole("button", { name: /Re(ler|ver)/i });
 
 beforeEach(() => { localStorage.clear(); atualizarObra.mockClear(); });
 afterEach(cleanup);
@@ -127,15 +130,15 @@ describe("obra finalizada não mexe mais no capítulo", () => {
 describe("o botão Reler", () => {
   it("só aparece em obra finalizada", () => {
     montar(obra());
-    expect(screen.queryByRole("button", { name: /Reler/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Re(ler|ver)/i })).toBeNull();
     cleanup();
     montar(obra({ status: "finalizado" }));
-    expect(screen.getByRole("button", { name: /Reler/i })).toBeTruthy();
+    expect(botaoReler()).toBeTruthy();
   });
 
   it("zera o capítulo, devolve para Lendo e conta a vez", async () => {
     montar(obra({ status: "finalizado", chapter: 228 }));
-    fireEvent.click(screen.getByRole("button", { name: /Reler/i }));
+    fireEvent.click(botaoReler());
 
     await waitFor(() => expect(atual().status).toBe("lendo"));
     expect(atual().chapter).toBe(0);
@@ -144,13 +147,13 @@ describe("o botão Reler", () => {
 
   it("depois de reler, os steppers voltam", async () => {
     montar(obra({ status: "finalizado", chapter: 228 }));
-    fireEvent.click(screen.getByRole("button", { name: /Reler/i }));
+    fireEvent.click(botaoReler());
     await waitFor(() => expect(screen.getByLabelText("Aumentar capítulo")).toBeTruthy());
   });
 
   it("grava a releitura no banco", async () => {
     montar(obra({ status: "finalizado", chapter: 228 }));
-    fireEvent.click(screen.getByRole("button", { name: /Reler/i }));
+    fireEvent.click(botaoReler());
     await waitFor(() => expect(atualizarObra).toHaveBeenCalled());
     const [, campos] = atualizarObra.mock.calls[0];
     expect(campos.status).toBe("lendo");
@@ -168,7 +171,7 @@ describe("o botão Reler", () => {
       return Promise.reject(e);
     });
     montar(obra({ status: "finalizado", chapter: 228 }));
-    fireEvent.click(screen.getByRole("button", { name: /Reler/i }));
+    fireEvent.click(botaoReler());
 
     await waitFor(() => expect(atualizarObra).toHaveBeenCalledTimes(2));
     // a segunda tentativa vai sem o campo que o banco não conhece
@@ -193,7 +196,7 @@ describe("o selo do card", () => {
 
   it("conta certo depois de reler de novo", async () => {
     montar(obra({ status: "finalizado", chapter: 228, releituras: ["2025-01-01T00:00:00.000Z"] }));
-    fireEvent.click(screen.getByRole("button", { name: /Reler/i }));
+    fireEvent.click(botaoReler());
     await waitFor(() => expect(document.querySelector(".badge.releitura").textContent).toMatch(/3ª vez/));
   });
 
@@ -201,12 +204,45 @@ describe("o selo do card", () => {
   // dois discordarem, é porque a contagem passou a ser feita duas vezes.
   it("o aviso do Reler diz a mesma vez que o selo", async () => {
     montar(obra({ status: "finalizado", chapter: 228, releituras: ["2025-01-01T00:00:00.000Z"] }));
-    fireEvent.click(screen.getByRole("button", { name: /Reler/i }));
+    fireEvent.click(botaoReler());
     await waitFor(() => {
       const selo = document.querySelector(".badge.releitura").textContent;
       const aviso = document.querySelector(".toast").textContent;
       expect(aviso).toMatch(/3ª vez começando agora/);
       expect(selo).toMatch(/3ª vez/);
     });
+  });
+});
+
+// ---------- 5. A palavra certa para cada mídia ----------
+// "Reler" num dorama é o mesmo erro que "cap." num anime: o app fala de
+// mangá e de série com as mesmas palavras, e quase todas as que servem
+// para um soam estranhas para o outro.
+describe("o verbo segue o tipo da obra", () => {
+  it("série manda REVER", () => {
+    montar(obra({ status: "finalizado", tipo: "serie" }));
+    expect(screen.getByRole("button", { name: /Rever/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^↺ Reler$/ })).toBeNull();
+  });
+
+  it("dorama e filme também", () => {
+    montar(obra({ status: "finalizado", tipo: "dorama" }));
+    expect(screen.getByRole("button", { name: /Rever/i })).toBeTruthy();
+    cleanup();
+    montar(obra({ status: "finalizado", tipo: "filme" }));
+    expect(screen.getByRole("button", { name: /Rever/i })).toBeTruthy();
+  });
+
+  it("mangá e livro mandam RELER", () => {
+    montar(obra({ status: "finalizado", tipo: "manga" }));
+    expect(screen.getByRole("button", { name: /Reler/i })).toBeTruthy();
+    cleanup();
+    montar(obra({ status: "finalizado", tipo: "livro" }));
+    expect(screen.getByRole("button", { name: /Reler/i })).toBeTruthy();
+  });
+
+  it("obra sem tipo cai em mangá, que é o default da coluna", () => {
+    montar(obra({ status: "finalizado", tipo: undefined }));
+    expect(screen.getByRole("button", { name: /Reler/i })).toBeTruthy();
   });
 });

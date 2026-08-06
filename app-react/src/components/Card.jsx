@@ -230,12 +230,14 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
             {obra.last_chapter !== null && obra.last_chapter !== undefined && (
               <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
             )}
+            {/* "Reler" num dorama está errado — o verbo vem do tipo,
+                como o do status já vem. Ver TIPOS em helpers. */}
             <button
               className="btn-reler"
               onClick={() => reler(obra.id)}
-              title={`Começar a ${t.verbo === "Lendo" ? "ler" : "ver"} de novo`}
+              title={`${t.reVerbo} ${obra.name} do começo`}
             >
-              ↺ Reler
+              ↺ {t.reVerbo}
             </button>
           </span>
         ) : (

@@ -227,3 +227,26 @@ describe("os totais do perfil", () => {
     expect(top.map((x) => x.obra.name)).toEqual(["Akira", "Zelda"]);
   });
 });
+
+// ---------- A palavra certa para cada mídia ----------
+// "3ª leitura" num dorama é o mesmo erro que "cap." num anime. Em mangá
+// e livro o substantivo existe; nos outros o que serve é "3ª vez", que é
+// o que o selo do card já diz.
+describe("linhasDeLeitura fala a língua do tipo", () => {
+  const comDuas = (tipo) => linhasDeLeitura(obra({ tipo, releituras: ["2026-01-01T00:00:00Z"] }));
+
+  it("mangá e livro dizem 'leitura'", () => {
+    expect(comDuas("manga").map((l) => l.rotulo)).toEqual(["2ª leitura", "1ª leitura"]);
+    expect(comDuas("livro").map((l) => l.rotulo)).toEqual(["2ª leitura", "1ª leitura"]);
+  });
+
+  it("série, dorama, anime e filme dizem 'vez'", () => {
+    for (const t of ["serie", "dorama", "anime", "filme"]) {
+      expect(comDuas(t).map((l) => l.rotulo)).toEqual(["2ª vez", "1ª vez"]);
+    }
+  });
+
+  it("obra sem tipo cai em mangá, que é o default da coluna", () => {
+    expect(comDuas(undefined).map((l) => l.rotulo)).toEqual(["2ª leitura", "1ª leitura"]);
+  });
+});

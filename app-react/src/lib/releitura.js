@@ -11,6 +11,8 @@
 //   2. capTravado   -> obra finalizada não mexe mais no capítulo
 //   3. reler        -> volta ao começo e GUARDA a data
 //
+import { tipoDe } from "./helpers";
+
 // O dado mora em `obras.releituras`, uma lista de datas ISO — uma por
 // vez que o botão Reler foi usado. Ver supabase/releituras.sql para o
 // motivo de ser lista e não contador.
@@ -105,20 +107,24 @@ export function reler(obra, quando = new Date()) {
 // já se apresenta.
 export function linhasDeLeitura(obra) {
   const datas = datasDeReleitura(obra);
+  // "3ª leitura" num dorama está errado do mesmo jeito que "Reler".
+  // Em mangá e livro o substantivo existe; nos outros o que serve é
+  // "3ª vez", que é o que o selo do card já diz. Ver TIPOS em helpers.
+  const nome = tipoDe(obra).reNome;
   // A lista do banco é cronológica; a tela quer o contrário. Inverter
   // SÓ as releituras e depois pôr a primeira no fim — inverter o
   // conjunto inteiro jogaria a 1ª leitura para o topo.
   const linhas = datas
     .map((quando, i) => ({
       n: i + 2,                     // a 1ª leitura não está na lista
-      rotulo: `${ordinal(i + 2)} leitura`,
+      rotulo: `${ordinal(i + 2)} ${nome}`,
       quando,
     }))
     .reverse();
 
   linhas.push({
     n: 1,
-    rotulo: "1ª leitura",
+    rotulo: `1ª ${nome}`,
     // sem `created_at` (obra ainda não sincronizada) a linha aparece
     // sem data, em vez de sumir: a leitura existiu de qualquer jeito
     quando: (obra && obra.created_at) || null,

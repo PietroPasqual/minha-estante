@@ -58,7 +58,7 @@ export default function HistoricoModal() {
           a releitura aconteceu do mesmo jeito. */}
       {vezesRelida(obra) > 0 && (
         <div className="hist-leituras">
-          <p className="chart-title">Suas leituras</p>
+          <p className="chart-title">{tipoDe(obra).reTitulo}</p>
           <div className="hist-lista">
             {linhasDeLeitura(obra).map((l) => (
               <div className="hist-item leitura" key={l.n}>

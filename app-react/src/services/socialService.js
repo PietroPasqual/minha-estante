@@ -176,7 +176,11 @@ export async function atividadeDeAmigos(ids) {
   if (!ids.length) return {};
   const { data } = await sb
     .from("obras")
-    .select("user_id,name,chapter,status,updated_at")
+    // `tipo` entra para a tela poder dizer "ep." num anime e "está
+    // vendo" num dorama. É uma coluna a mais numa consulta que já roda
+    // e já é limitada a 80 linhas — e sem ela as duas telas caíam no
+    // default `manga` e escreviam "cap." em tudo.
+    .select("user_id,name,chapter,status,tipo,updated_at")
     .in("user_id", ids)
     .order("updated_at", { ascending: false })
     .limit(80);

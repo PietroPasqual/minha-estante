@@ -24,7 +24,9 @@ export default function AtividadeCard() {
         {aceitos.map((uid, i) => {
           const u = atividade[uid];
           const nome = (nomes[uid] && nomes[uid].nome) || "Leitor";
-          const verbo = atividadeDe(u.status).verbo;
+          // a obra vai junto: "está lendo" num dorama é o mesmo erro
+          // que "cap." num anime
+          const verbo = atividadeDe(u.status, u).verbo;
           return (
             <div className={`perfil-list-item ${i % 2 ? "verde" : ""}`} key={uid}>
               <span className="perfil-list-title">{nome} {verbo} {u.name}</span>

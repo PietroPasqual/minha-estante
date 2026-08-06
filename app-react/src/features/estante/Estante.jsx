@@ -36,7 +36,12 @@ function LinhaCompacta({ obra }) {
         {capTravado(obra) ? (
           <>
             <span className="lc-num">{fmtChap(obra.chapter)}{total}</span>
-            <button className="lc-btn" onClick={() => reler(obra.id)} aria-label={`Reler ${obra.name}`} title="Reler">↺</button>
+            <button
+              className="lc-btn"
+              onClick={() => reler(obra.id)}
+              aria-label={`${tipoDe(obra).reVerbo} ${obra.name}`}
+              title={tipoDe(obra).reVerbo}
+            >↺</button>
           </>
         ) : (
           <>

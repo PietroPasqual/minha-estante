@@ -26,13 +26,28 @@ export const STATUS = {
   finalizado: { label: "Finalizado" },
 };
 
+// `re*` são para o fluxo de releitura: "Reler" num dorama está errado, e
+// "leitura" também. Ficam aqui junto do `verbo` porque é o mesmo
+// problema — o app fala de mangá e de série com as mesmas palavras, e
+// quase todas as que servem para um soam estranhas para o outro.
+//
+//   reVerbo   o botão do card             -> "Reler" / "Rever"
+//   reTitulo  o cabeçalho do histórico    -> "Quantas vezes você já leu"
+//   reNome    cada linha da lista         -> "3ª leitura" / "3ª vez"
+//   rePassado o resumo do perfil          -> "Releu 3 obras" / "Reviu 3 obras"
 export const TIPOS = {
-  manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo" },
-  serie:  { label: "Série/TV",     emoji: "📺", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
-  dorama: { label: "Dorama",       emoji: "🎭", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
-  anime:  { label: "Anime",        emoji: "🌸", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo" },
-  filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto",   temporadas: false, verbo: "Vendo", minutos: true },
-  livro:  { label: "Livro",        emoji: "📖", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo" },
+  manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo",
+            reVerbo: "Reler", reTitulo: "Quantas vezes você já leu", reNome: "leitura", rePassado: "Releu" },
+  serie:  { label: "Série/TV",     emoji: "📺", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo",
+            reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
+  dorama: { label: "Dorama",       emoji: "🎭", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo",
+            reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
+  anime:  { label: "Anime",        emoji: "🌸", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo",
+            reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
+  filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto",   temporadas: false, verbo: "Vendo", minutos: true,
+            reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
+  livro:  { label: "Livro",        emoji: "📖", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo",
+            reVerbo: "Reler", reTitulo: "Quantas vezes você já leu", reNome: "leitura", rePassado: "Releu" },
 };
 
 export const ABAS = [
@@ -104,10 +119,6 @@ export const statusLabel = (it, k) => {
 // "finalizou" : "está lendo"` — escrito duas vezes, em componentes
 // diferentes. Com três status isso já mentia: obra na FILA aparecia
 // como "está lendo". Com "em pausa" mentiria de novo.
-//
-// O verbo não muda por tipo de mídia (não vira "está vendo" em anime)
-// porque `socialService.atividadeDeAmigos` não traz a coluna `tipo` —
-// e pedir uma coluna a mais para trocar uma palavra não paga.
 export const ATIVIDADE = {
   lendo:      { verbo: "está lendo",   emoji: "📖" },
   comecar:    { verbo: "quer começar", emoji: "🔖" },
@@ -115,9 +126,23 @@ export const ATIVIDADE = {
   finalizado: { verbo: "finalizou",    emoji: "🏁" },
 };
 
+// "Fulano está lendo Round 6" para um dorama é o mesmo erro do "cap."
+// num anime. Antes o verbo não variava porque a consulta da atividade
+// não trazia a coluna `tipo`; agora traz (socialService.atividadeDeAmigos).
+//
+// A obra é OPCIONAL: sem ela o verbo é o de leitura, que é o que a tela
+// mostrava antes. Só "lendo" muda — "quer começar", "pausou" e
+// "finalizou" servem igual para mangá e para série.
+//
 // Status estranho (backup antigo, linha importada) cai em "está lendo",
 // que é o que a tela mostrava antes para qualquer coisa.
-export const atividadeDe = (status) => ATIVIDADE[status] || ATIVIDADE.lendo;
+export const atividadeDe = (status, obra = null) => {
+  const base = ATIVIDADE[status] || ATIVIDADE.lendo;
+  if (!obra || base.verbo !== ATIVIDADE.lendo.verbo) return base;
+  return tipoDe(obra).verbo === "Vendo"
+    ? { verbo: "está vendo", emoji: "📺" }
+    : base;
+};
 
 // Tempo relativo curto ("agora", "há 2h", "há 3 d").
 export const tempoRel = (iso) => {

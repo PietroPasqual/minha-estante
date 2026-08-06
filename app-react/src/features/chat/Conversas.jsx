@@ -33,7 +33,7 @@ export default function Conversas() {
   const lendo = (uid) => {
     const u = atividade[uid];
     if (!u) return null;
-    return `${atividadeDe(u.status).emoji} ${u.name} · ${tipoDe(u).unidade} ${fmtChap(u.chapter)} · ${tempoRel(u.updated_at)}`;
+    return `${atividadeDe(u.status, u).emoji} ${u.name} · ${tipoDe(u).unidade} ${fmtChap(u.chapter)} · ${tempoRel(u.updated_at)}`;
   };
 
   const amigos = amizades

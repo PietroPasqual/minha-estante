@@ -129,3 +129,61 @@ describe("atividadeDe: o que o amigo está fazendo com a obra", () => {
     expect(atividadeDe(undefined).emoji).toBe("📖");
   });
 });
+
+// ---------- As palavras do fluxo de releitura ----------
+// "Reler" num dorama está errado, e "leitura" também. Mesma família do
+// `verbo` que já fazia "Lendo" virar "Vendo".
+describe("TIPOS: as palavras de releitura", () => {
+  it("todo tipo tem as quatro, senão a tela mostra undefined", () => {
+    for (const [chave, t] of Object.entries(TIPOS)) {
+      for (const campo of ["reVerbo", "reTitulo", "reNome", "rePassado"]) {
+        expect(typeof t[campo], `${chave}.${campo}`).toBe("string");
+        expect(t[campo].length, `${chave}.${campo}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("quem se lê usa ler; quem se vê usa ver", () => {
+    for (const chave of ["manga", "livro"]) {
+      expect(TIPOS[chave].reVerbo).toBe("Reler");
+      expect(TIPOS[chave].rePassado).toBe("Releu");
+      expect(TIPOS[chave].reNome).toBe("leitura");
+    }
+    for (const chave of ["serie", "dorama", "anime", "filme"]) {
+      expect(TIPOS[chave].reVerbo).toBe("Rever");
+      expect(TIPOS[chave].rePassado).toBe("Reviu");
+      expect(TIPOS[chave].reNome).toBe("vez");
+    }
+  });
+
+  // A palavra de releitura tem que combinar com o `verbo` do status: um
+  // tipo que diz "Vendo" na pílula e "Reler" no botão seria incoerente.
+  it("a palavra combina com o verbo do status", () => {
+    for (const t of Object.values(TIPOS)) {
+      expect(t.reVerbo).toBe(t.verbo === "Lendo" ? "Reler" : "Rever");
+    }
+  });
+});
+
+// ---------- O verbo da atividade do amigo ----------
+describe("atividadeDe com a obra junto", () => {
+  it("sem a obra, continua sendo o de leitura — como a tela mostrava antes", () => {
+    expect(atividadeDe("lendo").verbo).toBe("está lendo");
+  });
+
+  it("com um dorama, vira 'está vendo'", () => {
+    expect(atividadeDe("lendo", { tipo: "dorama" }).verbo).toBe("está vendo");
+    expect(atividadeDe("lendo", { tipo: "serie" }).emoji).toBe("📺");
+  });
+
+  it("com um mangá, continua 'está lendo'", () => {
+    expect(atividadeDe("lendo", { tipo: "manga" }).verbo).toBe("está lendo");
+  });
+
+  // Só "lendo" muda: os outros três servem igual para as duas famílias.
+  it("os outros status não mudam com o tipo", () => {
+    expect(atividadeDe("finalizado", { tipo: "serie" }).verbo).toBe("finalizou");
+    expect(atividadeDe("em_pausa", { tipo: "filme" }).verbo).toBe("pausou");
+    expect(atividadeDe("comecar", { tipo: "anime" }).verbo).toBe("quer começar");
+  });
+});
