@@ -593,3 +593,142 @@ describe("buscarVolumes: o mapa pronto do MangaDex", () => {
     expect(await buscarVolumes("Berserk")).toBeNull();
   });
 });
+
+// ---------- TMDB: a fonte de série, dorama e filme ----------
+// Esses três caíam no AniList, que é catálogo de animação japonesa — o
+// formulário tinha uma mensagem de desculpa no lugar de uma busca.
+describe("TMDB entra para série, dorama e filme", () => {
+  beforeEach(() => {
+    filaManga = []; filaAniList = []; corpos = [];
+    global.fetch.mockClear(); invoke.mockReset();
+    invoke.mockResolvedValue({ error: 1 });
+  });
+
+  const soTmdb = (dados) =>
+    invoke.mockImplementation(async (fn) => (fn === "buscar-tmdb" ? { data: dados } : { error: 1 }));
+
+  const FRIENDS = {
+    midia: "tv", id: 1668, name: "Friends", status: "Ended",
+    poster_path: "/f.jpg", first_air_date: "1994-09-22",
+    number_of_episodes: 228, overview: "Seis jovens.",
+    seasons: [
+      { season_number: 0, episode_count: 39 },
+      { season_number: 1, episode_count: 24 },
+      { season_number: 2, episode_count: 24 },
+    ],
+    external_ids: { imdb_id: "tt0108778" },
+    resultados: [],
+  };
+
+  it("série procura no TMDB, não no AniList", async () => {
+    soTmdb(FRIENDS);
+    const r = await buscarCapitulos("Friends", "serie");
+
+    expect(invoke).toHaveBeenCalledWith("buscar-tmdb", { body: { nome: "Friends", tipo: "serie" } });
+    expect(r).toMatchObject({ titulo: "Friends", total: 228, pub: "finalizada" });
+    expect(global.fetch).not.toHaveBeenCalled();   // nem encostou no AniList
+  });
+
+  // O que o AniList não tem de jeito nenhum, e que o mangá já tinha.
+  it("a série vem com o mapa de temporadas pronto", async () => {
+    soTmdb(FRIENDS);
+    const r = await buscarCapitulos("Friends", "serie");
+    expect(r.temporadas).toEqual([
+      { v: 1, de: 1, ate: 24 },
+      { v: 2, de: 25, ate: 48 },
+    ]);
+  });
+
+  it("filme usa a duração em minutos", async () => {
+    soTmdb({ midia: "movie", id: 157336, title: "Interestelar", runtime: 169,
+             status: "Released", release_date: "2014-11-05", imdb_id: "tt0816692", resultados: [] });
+    const r = await buscarCapitulos("Interestelar", "filme");
+    expect(r).toMatchObject({ titulo: "Interestelar", total: 169 });
+  });
+
+  // ANIME continua no AniList de propósito: ele conhece temporada,
+  // formato e o mangá de origem; o TMDB mistura anime com série
+  // ocidental de um jeito que atrapalharia a contagem.
+  it("anime NÃO vai para o TMDB", async () => {
+    filaAniList.push(alMedia("Frieren", { episodes: 28 }));
+    await buscarCapitulos("Frieren", "anime");
+    expect(invoke).not.toHaveBeenCalledWith("buscar-tmdb", expect.anything());
+  });
+
+  it("mangá também não", async () => {
+    filaManga.push(mdManga("Berserk", 374));
+    filaAniList.push(alManga("Berserk", 374));
+    await buscarCapitulos("Berserk", "manga");
+    expect(invoke).not.toHaveBeenCalledWith("buscar-tmdb", expect.anything());
+  });
+
+  // Sem a chave cadastrada, a função responde { semChave: true }. Isso
+  // não é erro: é fonte não configurada, e o app tem de seguir como
+  // seguia antes de o TMDB existir.
+  it("sem a chave, cai no AniList em silêncio", async () => {
+    soTmdb({ semChave: true });
+    filaAniList.push(alMedia("Breaking Bad", { episodes: 62 }));
+    const r = await buscarCapitulos("Breaking Bad", "serie");
+    expect(r).toMatchObject({ titulo: "Breaking Bad", total: 62 });
+  });
+
+  it("função fora do ar também cai no AniList", async () => {
+    invoke.mockRejectedValue(new Error("sem função"));
+    filaAniList.push(alMedia("Breaking Bad", { episodes: 62 }));
+    expect((await buscarCapitulos("Breaking Bad", "serie")).total).toBe(62);
+  });
+
+  // O tituloConfiavel continua valendo: se o TMDB devolver outra obra,
+  // é melhor tentar o AniList do que gravar o número errado.
+  it("título que não bate deixa o AniList tentar", async () => {
+    soTmdb({ ...FRIENDS, name: "Outra Coisa Bem Diferente" });
+    filaAniList.push(alMedia("Friends", { episodes: 236 }));
+    const r = await buscarCapitulos("Friends", "serie");
+    expect(r.total).toBe(236);
+  });
+});
+
+describe("sugestões de série vêm do TMDB", () => {
+  beforeEach(() => {
+    filaManga = []; filaAniList = []; corpos = [];
+    global.fetch.mockClear(); invoke.mockReset();
+    invoke.mockResolvedValue({ error: 1 });
+  });
+
+  const comLista = (resultados) =>
+    invoke.mockImplementation(async (fn) =>
+      fn === "buscar-tmdb" ? { data: { midia: "tv", id: 1, name: "x", resultados } } : { error: 1 });
+
+  it("a lista sai da MESMA resposta da busca, sem requisição a mais", async () => {
+    comLista([
+      { id: 1668, name: "Friends", overview: "Seis jovens.", poster_path: "/f.jpg", first_air_date: "1994-09-22" },
+      { id: 2, name: "Friends from College", overview: "Outra.", poster_path: null, first_air_date: "2017-07-14" },
+    ]);
+
+    const r = await buscarSugestoes("Friends", "serie");
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatchObject({ titulo: "Friends", ano: 1994, sinopse: "Seis jovens." });
+    expect(r[0].capa).toBe("https://image.tmdb.org/t/p/w500/f.jpg");
+  });
+
+  // A busca do TMDB não traz contagem — ela só existe no detalhe, um por
+  // obra. É o mesmo caso do mangá em lançamento: escolher a sugestão
+  // dispara a busca do número.
+  it("a sugestão vem sem contagem, para o toque completar", async () => {
+    comLista([{ id: 1, name: "Friends", overview: "", poster_path: null, first_air_date: "1994-09-22" }]);
+    expect((await buscarSugestoes("Friends", "serie"))[0].total).toBe(0);
+  });
+
+  it("o id do TMDB já vem no formato do catálogo", async () => {
+    comLista([{ id: 1668, name: "Friends", overview: "", poster_path: null, first_air_date: "1994-09-22" }]);
+    expect((await buscarSugestoes("Friends", "serie"))[0].ids).toEqual({ tmdb: "1668" });
+  });
+
+  it("TMDB sem resultado deixa o AniList tentar", async () => {
+    comLista([]);
+    filaAniList.push(alPagina([{ titulo: "Friends", episodes: 236 }]));
+    const r = await buscarSugestoes("Friends", "serie");
+    expect(r[0]).toMatchObject({ titulo: "Friends", total: 236 });
+  });
+});

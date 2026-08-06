@@ -37,7 +37,7 @@ npm test             # roda uma vez e sai
 npm run test:watch   # fica observando os arquivos
 ```
 
-São 699 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
+São 831 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
 (`services/`), o estado global (`store/`) e as telas críticas. O GitHub Actions
 roda `npm test` e `npm run build` a cada push — o resultado aparece no commit e
 no PR.
@@ -92,6 +92,7 @@ painel:
   tabelas forem grandes demais para travar
 - `status-em-pausa.sql` — o status "Em pausa" no CHECK de `obras`; **rode antes do deploy**
 - `midias.sql` — o catálogo canônico (`midias` + `obras.midia_id`), para revisar e rodar
+- `midias-tmdb.sql` — o catálogo passa a aceitar as chaves `tmdb` e `imdb`; **não bloqueia nada**, só destrava o vínculo de série, dorama e filme
 - `volumes.sql` — coluna do mapa de volumes (`obras.volumes`), para revisar e rodar
 - `erros.sql` — tabela onde os erros de produção caem, para revisar e rodar
 - `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`
@@ -114,6 +115,25 @@ npx supabase functions deploy <nome> --no-verify-jwt
 - `avisar-capitulos` — agendada por cron, manda push de capítulo novo
 - `buscar-mangaupdates` — consulta o catálogo da MangaUpdates, que é a
   fonte mais certa para contagem de capítulo de manhwa
+- `buscar-tmdb` — série, dorama e filme, que o AniList não cobre por ser
+  catálogo de animação japonesa. **Precisa de uma chave**, guardada como
+  segredo e nunca no código:
+
+```bash
+npx supabase secrets set TMDB_KEY=<sua chave v3 do themoviedb.org>
+npx supabase functions deploy buscar-tmdb --no-verify-jwt
+```
+
+  Sem a chave, a função responde `{ semChave: true }` e o app segue com
+  o AniList — igual a antes.
+
+  Ela aceita `GET` além do `POST` que o app usa, só para dar para
+  conferir abrindo um endereço no navegador — inclusive do celular, que
+  é onde este app mais é usado e onde não há terminal:
+
+```
+https://<projeto>.supabase.co/functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie
+```
 
 O `--no-verify-jwt` vale para a `buscar-mangaupdates`: ela não toca em dado de
 ninguém, recebe um nome e devolve o que um catálogo público diz. Sem a flag ela

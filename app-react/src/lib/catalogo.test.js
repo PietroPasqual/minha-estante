@@ -390,3 +390,30 @@ describe("doMangaDex com o termo buscado", () => {
     });
   });
 });
+
+// Série, dorama e filme não existem em nenhuma das quatro fontes de
+// mangá e anime: a identidade deles é o id do TMDB.
+describe("paraMidia com as chaves do TMDB", () => {
+  const serie = {
+    id: "1668", titulo: "Friends", total: 228, capa: "https://image.tmdb.org/t/p/w500/f.jpg",
+    ano: 1994, sinopse: "Seis jovens.", generos: ["Comédia"], altTitles: [], adulto: false,
+    ids: { tmdb: "1668", imdb: "tt0108778" },
+  };
+
+  it("as duas chaves passam", () => {
+    expect(paraMidia(serie, "serie").p_ids).toEqual({ tmdb: "1668", imdb: "tt0108778" });
+  });
+
+  it("a fonte registrada é o TMDB", () => {
+    expect(paraMidia(serie, "serie").p_fonte).toBe("tmdb");
+  });
+
+  it("id numérico do TMDB vira texto, como todos os outros", () => {
+    expect(paraMidia({ ...serie, ids: { tmdb: 1668 } }, "serie").p_ids).toEqual({ tmdb: "1668" });
+  });
+
+  it("o tipo vai junto, para o catálogo saber o que é", () => {
+    expect(paraMidia(serie, "dorama").p_tipo).toBe("dorama");
+    expect(paraMidia(serie, "filme").p_tipo).toBe("filme");
+  });
+});

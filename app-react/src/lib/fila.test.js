@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { filaAdd, filaLer, filaLimpar, filaEnviar, ehTemporario, idTemporario } from "./fila";
+import { filaAdd, filaLer, filaLimpar, filaEnviar, ehTemporario, idTemporario, idRealDe, filaTamanho } from "./fila";
 
 describe("fila offline", () => {
   beforeEach(() => filaLimpar());
@@ -71,5 +71,65 @@ describe("fila offline", () => {
   it("reconhece ids temporários", () => {
     expect(ehTemporario(idTemporario())).toBe(true);
     expect(ehTemporario("abc-123")).toBe(false);
+  });
+});
+
+// ---------- Reenviar não pode criar cópia ----------
+// Se a gravação chega ao banco mas a RESPOSTA se perde (rede caindo no
+// milissegundo errado), a fila guarda a operação e reenvia. Sem um id
+// decidido no aparelho, o reenvio criava uma SEGUNDA obra igual.
+describe("insert reenviado depois de resposta perdida", () => {
+  beforeEach(() => localStorage.clear());
+
+  const duplicata = () => Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" });
+
+  it("o id vai junto no insert, decidido no aparelho", async () => {
+    const tmp = idTemporario();
+    filaAdd({ t: "insert", tmp, obra: { name: "Berserk" } });
+
+    const criar = vi.fn(async (o) => ({ ...o, id: o.id }));
+    await filaEnviar({ criar, atualizar: vi.fn(), remover: vi.fn() });
+
+    expect(criar.mock.calls[0][0].id).toBe(idRealDe(tmp));
+  });
+
+  it("chave duplicada conta como enviado, sem criar a cópia", async () => {
+    const tmp = idTemporario();
+    filaAdd({ t: "insert", tmp, obra: { name: "Berserk" } });
+
+    const criar = vi.fn(async () => { throw duplicata(); });
+    const r = await filaEnviar({ criar, atualizar: vi.fn(), remover: vi.fn() });
+
+    expect(criar).toHaveBeenCalledTimes(1);
+    expect(r.enviados).toBe(1);
+    expect(r.remapeados[tmp]).toBe(idRealDe(tmp));
+    expect(filaTamanho()).toBe(0);        // saiu da fila: não tenta de novo
+  });
+
+  it("falha de rede continua guardada para a próxima vez", async () => {
+    const tmp = idTemporario();
+    filaAdd({ t: "insert", tmp, obra: { name: "Berserk" } });
+
+    const criar = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+    await filaEnviar({ criar, atualizar: vi.fn(), remover: vi.fn() });
+
+    expect(filaTamanho()).toBe(1);
+  });
+
+  // Fila gravada por uma versão ANTIGA do app: "tmp_<data>_<aleatório>"
+  // não é uuid, e mandar isso como id faria o Postgres recusar a linha.
+  it("fila antiga, sem uuid, sai sem id — como era antes", async () => {
+    filaAdd({ t: "insert", tmp: "tmp_1754000000000_ab12x", obra: { name: "Antiga" } });
+
+    const criar = vi.fn(async (o) => ({ ...o, id: "id-do-banco" }));
+    await filaEnviar({ criar, atualizar: vi.fn(), remover: vi.fn() });
+
+    expect("id" in criar.mock.calls[0][0]).toBe(false);
+  });
+
+  it("id temporário antigo é reconhecido como temporário", () => {
+    expect(ehTemporario("tmp_1754000000000_ab12x")).toBe(true);
+    expect(idRealDe("tmp_1754000000000_ab12x")).toBe(null);
+    expect(idRealDe(idTemporario())).toMatch(/^[0-9a-f-]{36}$/);
   });
 });

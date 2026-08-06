@@ -259,7 +259,9 @@ export function paraMidia(sug, tipo = "manga") {
 
   const ids = sug.ids && typeof sug.ids === "object" ? sug.ids : {};
   const limpos = {};
-  for (const chave of ["anilist", "mangadex", "mal", "mangaupdates"]) {
+  // tmdb e imdb entram aqui porque série, dorama e filme não existem
+  // em nenhuma das outras quatro fontes — a identidade deles é o TMDB.
+  for (const chave of ["anilist", "mangadex", "mal", "mangaupdates", "tmdb", "imdb"]) {
     const v = idExterno(ids[chave]);
     if (v) limpos[chave] = v;
   }
@@ -283,7 +285,7 @@ export function paraMidia(sug, tipo = "manga") {
     p_adulto: sug.adulto === true,
     // De onde veio o registro. O MangaDex ganha quando os dois estão
     // presentes porque foi ele quem trouxe o conjunto de ids completo.
-    p_fonte: limpos.mangadex ? "mangadex" : "anilist",
+    p_fonte: limpos.mangadex ? "mangadex" : limpos.tmdb ? "tmdb" : "anilist",
   };
 }
 

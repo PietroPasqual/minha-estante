@@ -14,10 +14,12 @@ import { vincular } from "../../services/midiasService";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
 
-// Tipos que caem no AniList por falta de coisa melhor: ele acha o que
-// for animação japonesa e não acha o resto. Ver FONTES em
-// capitulosService.
-const SEM_FONTE_BOA = ["serie", "dorama", "filme"];
+// Tipos cuja fonte boa é o TMDB, e não o AniList (ver FONTES em
+// capitulosService). O aviso continua existindo porque essa fonte
+// depende de uma chave cadastrada no servidor: sem ela a Edge Function
+// responde `semChave` e a busca cai no AniList, que é catálogo de
+// animação japonesa e não conhece série ocidental nem filme comum.
+const FONTE_TMDB = ["serie", "dorama", "filme"];
 
 // ---------- Modal Nova obra / Editar ----------
 // Cada campo é um estado controlado: nada de ler valores do DOM na hora
@@ -117,6 +119,33 @@ export default function ObraForm() {
   // depois da segunda e grava o id da obra errada.
   const escolhaAtual = useRef(0);
 
+  // ---------- O mapa de temporadas, de graça ----------
+  // O detalhe do TMDB já vem com quantos episódios tem cada temporada, na
+  // MESMA resposta que traz o total. Montar esse mapa à mão é o trabalho
+  // mais chato do formulário — são dez linhas para uma série longa — e a
+  // fonte já sabe a resposta.
+  //
+  // Só preenche campo VAZIO. Mapa digitado é correção de quem assiste e
+  // sabe onde a contagem da fonte não bate (temporada dividida em duas
+  // partes, episódio especial contado ou não); sobrescrever seria apagar
+  // um trabalho manual com um palpite.
+  //
+  // Por ref, e não pelo estado: a busca é assíncrona e quem começou a
+  // digitar o mapa DURANTE a espera veria o que digitou sumir — o valor
+  // que a closure guardou ainda seria o vazio de antes.
+  const volumesRef = useRef(volumes);
+  volumesRef.current = volumes;
+
+  const preencherTemporadas = (r) => {
+    const mapa = r && Array.isArray(r.temporadas) ? r.temporadas : [];
+    if (!mapa.length || deTexto(volumesRef.current).length) return false;
+    const txt = paraTexto(mapa);
+    volumesRef.current = txt;
+    setVolumes(txt);
+    setMais(true);
+    return true;
+  };
+
   // Completa o total quando a sugestão veio sem ele. Não usa o `nome` do
   // estado de propósito: o setNome desta mesma função ainda não valeu.
   const completarContagem = async (titulo, minhaVez) => {
@@ -127,13 +156,17 @@ export default function ObraForm() {
       if (escolhaAtual.current !== minhaVez) return;   // já trocou de obra
 
       if (!r || !(r.total > 0)) {
+        // O mapa pode ter vindo mesmo sem o total (série sem
+        // `number_of_episodes` no TMDB), e vale por si só.
+        preencherTemporadas(r);
         setDica(`"${titulo}" preenchido. A fonte não sabe quantos ${t.unidade} tem — preencha à mão.`);
         return;
       }
       setUltimo(String(Math.min(99999, r.total)));
       setMais(true);
       if (r.pub) setPub(r.pub);
-      setDica(`"${titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade} · ${r.estadoTxt}`);
+      const temps = preencherTemporadas(r);
+      setDica(`"${titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${temps ? ` + ${r.temporadas.length} temporadas` : ""} · ${r.estadoTxt}`);
     } catch (e) {
       if (escolhaAtual.current === minhaVez) {
         setDica(`"${titulo}" preenchido. A contagem não veio — preencha à mão.`);
@@ -189,13 +222,12 @@ export default function ObraForm() {
     try {
       const r = await buscarCapitulos(nome.trim(), tipo);
       if (!r) {
-        // As bases que o app usa (MangaDex e AniList) são catálogos de
-        // mangá e anime JAPONÊS. Série ocidental, dorama e filme fora
-        // desse universo simplesmente não estão lá — e antes o app dizia
-        // só "não encontrei", o que parecia defeito da busca em vez de
-        // limite da fonte.
-        setDica(SEM_FONTE_BOA.includes(tipo)
-          ? `Não achei "${nome.trim()}". As bases do app cobrem bem mangá e anime japonês, mas não série ocidental nem filme comum — preencha à mão.`
+        // Série, dorama e filme agora têm o TMDB, então a mensagem deixou
+        // de ser um pedido de desculpa pela ausência de fonte e virou o
+        // que ajuda de verdade: o TMDB indexa muito pelo título
+        // original, e é aí que a segunda tentativa costuma acertar.
+        setDica(FONTE_TMDB.includes(tipo)
+          ? `Não achei "${nome.trim()}". A base de série e filme é o TMDB, que acha melhor pelo título original — tente assim ou preencha à mão.`
           : `Não encontrei essa obra com certeza nas bases — preencha o ${t.unidadeLonga.toLowerCase()} final à mão.`);
         return;
       }
@@ -213,6 +245,7 @@ export default function ObraForm() {
 
       let extra = "";
       if (r.capa && !capa.trim()) { setCapa(r.capa); extra = " + capa"; }
+      if (preencherTemporadas(r)) extra += ` + ${r.temporadas.length} temporadas`;
 
       // O total das APIs é o maior capítulo que AQUELA fonte tem, não
       // necessariamente o que a obra já publicou. Se o campo já tem um
