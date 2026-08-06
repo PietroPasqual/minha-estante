@@ -293,3 +293,61 @@ describe("Friends: a resposta que veio da função publicada", () => {
     expect(lerSerie(FRIENDS).total).toBe(228);
   });
 });
+
+// Também da função publicada, no mesmo dia. Filme tem uma forma
+// DIFERENTE de série, e é bom que os dois estejam presos por teste.
+const INTERESTELAR = {
+  midia: "movie",
+  id: 157336,
+  name: null,
+  original_name: null,
+  title: "Interestelar",
+  original_title: "Interstellar",
+  overview: "As reservas naturais da Terra estão chegando ao fim e um grupo de astronautas recebe a missão de verificar possíveis planetas para receberem a população mundial.",
+  poster_path: "/6ricSDD83BClJsFdGB6x7cMOMFQ.jpg",
+  first_air_date: null,
+  release_date: "2014-11-05",
+  status: "Released",
+  adult: false,
+  number_of_episodes: null,
+  number_of_seasons: null,
+  seasons: [],
+  external_ids: { imdb_id: null },
+  runtime: 169,
+  imdb_id: "tt0816692",
+};
+
+describe("Interestelar: a resposta de FILME que veio da função publicada", () => {
+  it("o total é a duração em minutos, que é o que a coluna guarda", () => {
+    expect(lerFilme(INTERESTELAR)).toMatchObject({
+      titulo: "Interestelar",
+      total: 169,
+      pub: "finalizada",
+      ano: 2014,
+      adulto: false,
+    });
+  });
+
+  // Melhor que o AniList, que só tem inglês e romaji: o TMDB devolve o
+  // título em português e guarda o original em `original_title`.
+  it("o título vem traduzido", () => {
+    expect(lerFilme(INTERESTELAR).titulo).toBe("Interestelar");
+    expect(lerFilme({ ...INTERESTELAR, title: null }).titulo).toBe("Interstellar");
+  });
+
+  // A diferença que obrigou o leitor a olhar nos dois lugares: em FILME
+  // o imdb_id vem solto e o external_ids vem nulo. Em SÉRIE é o inverso.
+  it("o imdb do filme está solto, e o external_ids vem nulo", () => {
+    expect(lerFilme(INTERESTELAR).ids).toEqual({ tmdb: "157336", imdb: "tt0816692" });
+  });
+
+  it("filme não tem temporada nenhuma, e isso não é um erro", () => {
+    expect(lerFilme(INTERESTELAR).temporadas).toEqual([]);
+  });
+
+  // Os campos de série vêm nulos aqui; o leitor de filme não pode
+  // tropeçar neles.
+  it("campos de série vindo nulos não atrapalham", () => {
+    expect(() => lerFilme(INTERESTELAR)).not.toThrow();
+  });
+});
