@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { estadoDe, capaDe, mapaDeTemporadas, lerSerie, lerFilme } from "./tmdb";
+import { estadoDe, capaDe, mapaDeTemporadas, lerSerie, lerFilme, lerLista } from "./tmdb";
 
 describe("estadoDe: a situação da obra no mundo", () => {
   it("cai nos três valores que a coluna pub_status aceita", () => {
@@ -231,6 +231,27 @@ const FRIENDS = {
   external_ids: { imdb_id: "tt0108778" },
   runtime: null,
   imdb_id: null,
+  // Os dois campos que só existem na versão republicada da função: os
+  // gêneros por extenso (a busca só manda `genre_ids` numérico) e as
+  // outras quatro opções da busca, que viram a lista de sugestões.
+  genres: ["Comédia"],
+  resultados: [
+    { id: 1668, name: "Friends", original_name: "Friends", title: null, original_title: null,
+      overview: "Seis jovens são unidos por laços familiares, românticos e, principalmente, de amizade, enquanto tentam vingar em Nova York.",
+      poster_path: "/oY3ck2Sdu8qsEWFnuiX2HEfr65k.jpg", first_air_date: "1994-09-22", release_date: null, adult: false },
+    { id: 241609, name: "Seus Amigos e Vizinhos", original_name: "Your Friends & Neighbors", title: null, original_title: null,
+      overview: "Quando o titã das finanças de repente se descobre divorciado e desempregado, ele começa a roubar de seus vizinhos ricos para manter seu padrão de vida.",
+      poster_path: "/o5Vm3l82wzNSsvyr3lqNAUFJMQb.jpg", first_air_date: "2025-04-10", release_date: null, adult: false },
+    { id: 2304, name: "Thomas e Seus Amigos", original_name: "Thomas & Friends", title: null, original_title: null,
+      overview: "Uma série de televisão infantil estadunidense-britânica baseada na série de livros The Railway Series.",
+      poster_path: "/uLrK6UqD6JWUBuCK2JxkSgex6H0.jpg", first_air_date: "1984-10-09", release_date: null, adult: false },
+    { id: 4887, name: "Barney e Seus Amigos", original_name: "Barney & Friends", title: null, original_title: null,
+      overview: "A série apresenta Barney, um dinossauro púrpura e verde de quase dois metros de altura.",
+      poster_path: "/ijt54PA1pZ2ae68ODBk3vfWSKOe.jpg", first_air_date: "1992-04-06", release_date: null, adult: false },
+    { id: 4606, name: "Garfield e Seus Amigos", original_name: "Garfield and Friends", title: null, original_title: null,
+      overview: "Jon Arbuckle é um solteirão convicto que está sempre metido em trapalhadas.",
+      poster_path: "/77BdW2capfbFCzXz4t1Tx0jAm8x.jpg", first_air_date: "1988-09-17", release_date: null, adult: false },
+  ],
 };
 
 describe("Friends: a resposta que veio da função publicada", () => {
@@ -291,6 +312,54 @@ describe("Friends: a resposta que veio da função publicada", () => {
   it("campos de filme vindo nulos não atrapalham", () => {
     expect(() => lerSerie(FRIENDS)).not.toThrow();
     expect(lerSerie(FRIENDS).total).toBe(228);
+  });
+
+  // O detalhe manda o gênero POR EXTENSO e em português; a busca só
+  // manda `genre_ids` numérico, que não diz nada a ninguém. É por isso
+  // que os gêneros só aparecem depois de escolher a obra.
+  it("os gêneros vêm em português, prontos para virar tag", () => {
+    expect(lerSerie(FRIENDS).generos).toEqual(["Comédia"]);
+  });
+});
+
+// A lista de sugestões sai da MESMA requisição que trouxe o detalhe.
+// "Friends" é o pior caso possível: quatro das cinco opções são séries
+// infantis que só têm a palavra "Friends" no título original, e a certa
+// vem em primeiro por relevância.
+describe("Friends: as cinco opções da lista de sugestões", () => {
+  const lista = lerLista(FRIENDS, "serie");
+
+  it("são cinco, e a certa vem primeiro", () => {
+    expect(lista).toHaveLength(5);
+    expect(lista[0]).toMatchObject({ id: "1668", titulo: "Friends", ano: 1994 });
+  });
+
+  // Título traduzido é o que a pessoa reconhece na lista. Se o app
+  // mostrasse `original_name`, "Seus Amigos e Vizinhos" apareceria como
+  // "Your Friends & Neighbors".
+  it("mostram o título em português, que é o que se reconhece", () => {
+    expect(lista.map((s) => s.titulo)).toEqual([
+      "Friends",
+      "Seus Amigos e Vizinhos",
+      "Thomas e Seus Amigos",
+      "Barney e Seus Amigos",
+      "Garfield e Seus Amigos",
+    ]);
+  });
+
+  // A busca do TMDB não devolve contagem — só o detalhe tem. Escolher
+  // uma dispara a segunda busca, que completa o número. É o mesmo
+  // caminho do mangá em lançamento, que chega sem `lastChapter`.
+  it("vêm sem contagem de propósito: quem escolher dispara a busca", () => {
+    expect(lista.every((s) => s.total === 0)).toBe(true);
+  });
+
+  it("cada uma já traz o id do TMDB, para o vínculo com o catálogo", () => {
+    expect(lista.map((s) => s.ids.tmdb)).toEqual(["1668", "241609", "2304", "4887", "4606"]);
+  });
+
+  it("e a capa montada, para o card não ficar cinza", () => {
+    expect(lista[0].capa).toBe("https://image.tmdb.org/t/p/w500/oY3ck2Sdu8qsEWFnuiX2HEfr65k.jpg");
   });
 });
 
