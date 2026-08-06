@@ -39,13 +39,22 @@ describe("o botão de busca fala a língua do tipo", () => {
   });
 });
 
-// As bases do app são catálogos de mangá e anime japonês. Dizer só "não
-// encontrei" fazia parecer defeito da busca em vez de limite da fonte.
-describe("quando não acha, explica o porquê nos tipos sem fonte boa", () => {
-  it("série ocidental ganha a explicação", async () => {
+// Antes o aviso pedia desculpa por não existir fonte para série. Agora
+// existe (o TMDB), então ele deixou de ser desculpa e virou instrução:
+// o TMDB indexa muito pelo título original, e é ali que a segunda
+// tentativa costuma acertar.
+describe("quando não acha, a mensagem ajuda em vez de pedir desculpa", () => {
+  it("série manda tentar pelo título original, citando a base certa", async () => {
     abrir("serie");
     fireEvent.click(screen.getByRole("button", { name: /Buscar episódios e capa/i }));
-    await waitFor(() => expect(screen.getByText(/cobrem bem mangá e anime japonês/i)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/TMDB, que acha melhor pelo título original/i)).toBeTruthy());
+  });
+
+  it("e não repete mais que as bases só cobrem mangá e anime japonês", async () => {
+    abrir("filme");
+    fireEvent.click(screen.getByRole("button", { name: /Buscar minutos e capa/i }));
+    await waitFor(() => expect(screen.getByText(/TMDB/i)).toBeTruthy());
+    expect(screen.queryByText(/cobrem bem mangá e anime japonês/i)).toBeNull();
   });
 
   it("mangá mantém a mensagem curta, porque ali a fonte cobre", async () => {
