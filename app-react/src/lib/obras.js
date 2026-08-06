@@ -1,0 +1,114 @@
+// ---------- Trocar uma obra dentro da lista, sem recriar as outras ----------
+//
+// POR QUE ISTO EXISTE
+// A memoização do Card depende de uma propriedade que, até aqui, não era
+// um mecanismo — era uma disciplina. Dezesseis lugares do store faziam,
+// na mão:
+//
+//     obras.map((o) => (o.id === id ? { ...o, campo } : o))
+//
+// Está certo: só a obra alterada vira objeto novo, e as outras saem com
+// a MESMA referência, que é o que faz `memo()` pular o redesenho.
+//
+// O problema é que nada garantia isso. Bastava alguém escrever
+// `obras.map((o) => ({ ...o }))` — que parece igual e é inofensivo à
+// primeira vista — para todos os cards da estante voltarem a redesenhar
+// a cada toque. E o teste que protege a propriedade
+// (`lib/referencias.test.js`) cobre TRÊS dos dezesseis caminhos: mudar
+// capítulo, favoritar e mudar status. Os outros treze não tinham rede.
+//
+// Aqui a propriedade vira função pura, com teste próprio. O store passa
+// a chamar isto em vez de repetir o `.map()`, e quem escrever o
+// caminho dezessete ganha o comportamento de graça.
+//
+// GANHO EXTRA: a lista inteira também mantém a referência quando nada
+// muda. O `.map()` devolvia um array novo mesmo quando nenhuma obra
+// tinha mudado — o que fazia todo `useMemo([obras])` (a lista filtrada,
+// o agrupamento em pastas) recalcular à toa.
+
+// Uma mudança é "nada" quando todo campo dela já vale o que vale.
+// Comparação rasa de propósito: `releituras` e `tags` são arrays novos a
+// cada chamada e PRECISAM contar como mudança — recomparar item a item
+// diria "igual" e a tela não atualizaria.
+function mudaAlgo(obra, mudanca) {
+  for (const k in mudanca) {
+    if (obra[k] !== mudanca[k]) return true;
+  }
+  return false;
+}
+
+// ---------- Uma obra, mesclando campos ----------
+// `trocarObra(obras, "3", { chapter: 12 })`
+//
+// Devolve o MESMO array quando o id não existe ou quando a mudança não
+// muda nada. Nas outras vezes, um array novo em que só a obra alterada é
+// um objeto novo.
+export function trocarObra(obras, id, mudanca) {
+  const lista = Array.isArray(obras) ? obras : [];
+  const i = lista.findIndex((o) => o && o.id === id);
+  if (i === -1) return lista;
+  if (!mudanca || !mudaAlgo(lista[i], mudanca)) return lista;
+
+  const nova = lista.slice();
+  nova[i] = { ...lista[i], ...mudanca };
+  return nova;
+}
+
+// ---------- Uma obra, trocando o objeto inteiro ----------
+// Para `reverterObra`, que recoloca na tela o que o banco REALMENTE tem.
+// Ali mesclar seria errado: um campo que o servidor não tem sobreviveria
+// à mesclagem, e o ponto da função é justamente descartá-lo.
+export function porObra(obras, id, nova) {
+  const lista = Array.isArray(obras) ? obras : [];
+  const i = lista.findIndex((o) => o && o.id === id);
+  if (i === -1 || lista[i] === nova) return lista;
+
+  const saida = lista.slice();
+  saida[i] = nova;
+  return saida;
+}
+
+// ---------- Várias de uma vez ----------
+// `trocarVarias(obras, { "1": { tags: [...] }, "7": { tags: [...] } })`
+//
+// Existe porque arquivar em lote, aplicar status em lote e o remapeamento
+// de ids depois da sincronização mexem em N obras numa gravação só. Fazer
+// N chamadas de `trocarObra` daria N arrays intermediários.
+//
+// Aceita objeto simples ou Map — o store usa os dois.
+export function trocarVarias(obras, mapa) {
+  const lista = Array.isArray(obras) ? obras : [];
+  if (!mapa) return lista;
+  const pegar = (id) => (mapa instanceof Map ? mapa.get(id) : mapa[id]);
+
+  let saida = null;
+  for (let i = 0; i < lista.length; i++) {
+    const o = lista[i];
+    const mudanca = o && pegar(o.id);
+    if (!mudanca || !mudaAlgo(o, mudanca)) continue;
+    if (!saida) saida = lista.slice();
+    saida[i] = { ...o, ...mudanca };
+  }
+  return saida || lista;
+}
+
+// ---------- A mesma mudança em vários ids ----------
+// `aplicarEmLote` manda o mesmo `{ status: "finalizado" }` para tudo que
+// está marcado. Sem isto, quem chama monta um objeto id->mudanca com o
+// mesmo valor repetido N vezes.
+export function trocarTodas(obras, ids, mudanca) {
+  const alvo = new Set(ids || []);
+  if (!alvo.size) return Array.isArray(obras) ? obras : [];
+  const mapa = new Map();
+  for (const id of alvo) mapa.set(id, mudanca);
+  return trocarVarias(obras, mapa);
+}
+
+// ---------- Tirar da lista ----------
+// Devolve o mesmo array quando não havia nada para tirar: apagar uma obra
+// que já sumiu (outro aparelho apagou antes) não pode fazer a estante
+// inteira redesenhar.
+export function semObra(obras, id) {
+  const lista = Array.isArray(obras) ? obras : [];
+  return lista.some((o) => o && o.id === id) ? lista.filter((o) => o && o.id !== id) : lista;
+}

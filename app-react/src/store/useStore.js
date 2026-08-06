@@ -9,7 +9,11 @@ import { conferirVarias } from "../services/capitulosService";
 import { calcularStreak, melhorStreak } from "../lib/streak";
 import { ultimaDeCada } from "../lib/trilha";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
-import { estaArquivada, alternarArquivo as calcularTagsArquivo, TAG_ARQUIVO } from "../lib/arquivo";
+import { estaArquivada, soAtivas, alternarArquivo as calcularTagsArquivo, TAG_ARQUIVO } from "../lib/arquivo";
+// A preservação de referência que sustenta a memoização do Card era uma
+// disciplina repetida em dezesseis `.map()` — agora é função pura com
+// teste próprio. Ver lib/obras.js.
+import { trocarObra, porObra, trocarVarias, trocarTodas, semObra } from "../lib/obras";
 import { chegouAoFim, capTravado, reler as calcularReleitura, leituraAtual } from "../lib/releitura";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
@@ -257,7 +261,11 @@ export const useStore = create((set, get) => ({
     });
 
     if (Object.keys(remapeados).length) {
-      get().definirObras(get().obras.map((o) => (remapeados[o.id] ? { ...o, id: remapeados[o.id] } : o)));
+      // `remapeados` já é id-antigo -> id-novo, que é exatamente a forma
+      // que `trocarVarias` espera, só que o valor é o id cru
+      const paraId = {};
+      for (const antigo in remapeados) paraId[antigo] = { id: remapeados[antigo] };
+      get().definirObras(trocarVarias(get().obras, paraId));
     }
     set({ pendentes: filaTamanho() });
 
@@ -276,11 +284,6 @@ export const useStore = create((set, get) => ({
     const { user } = get();
     if (user) gravarObrasNoCache(user.id, obras);
   },
-
-  // Obras que contam para o app: tudo menos as arquivadas.
-  // Kanban, roleta, estatísticas, Wrapped e trilha usam esta lista —
-  // só a tela de Arquivo enxerga as arquivadas.
-  obrasAtivas: () => get().obras.filter((o) => !estaArquivada(o)),
 
   // --- ações de dados ---
   carregarObras: async () => {
@@ -333,7 +336,7 @@ export const useStore = create((set, get) => ({
     // Série, dorama, filme e livro passam pelo AniList também, mas a
     // cobertura é fraca demais para valer a espera de 350ms por obra —
     // seria uma barra de progresso longa para quase nada.
-    const alvo = get().obrasAtivas().filter(
+    const alvo = soAtivas(get().obras).filter(
       (o) => o.status === "lendo" && (o.tipo === "manga" || o.tipo === "anime")
     );
     if (!alvo.length) { get().mostrarToast("Nenhum mangá ou anime em leitura para conferir."); return; }
@@ -351,9 +354,7 @@ export const useStore = create((set, get) => ({
         // um índice em vez de um find() por obra: com a estante grande
         // isto era uma varredura da lista de atualizações para cada obra
         const porId = new Map(atualizar.map(({ id, ...campos }) => [id, campos]));
-        get().definirObras(get().obras.map((o) => (
-          porId.has(o.id) ? { ...o, ...porId.get(o.id) } : o
-        )));
+        get().definirObras(trocarVarias(get().obras, porId));
         await Promise.all(atualizar.map(({ id, ...campos }) =>
           get().salvarCampos(id, campos, "dados da obra")
         ));
@@ -378,7 +379,7 @@ export const useStore = create((set, get) => ({
   // Confere sozinho ao abrir o app, no máximo uma vez por dia.
   conferirSeNecessario: () => {
     if (jaConferiuHoje()) return;
-    if (get().obrasAtivas().filter((o) => o.status === "lendo" && o.tipo === "manga").length === 0) return;
+    if (soAtivas(get().obras).filter((o) => o.status === "lendo" && o.tipo === "manga").length === 0) return;
     setTimeout(() => get().conferirNovidades(), 4000);   // deixa a tela carregar antes
   },
 
@@ -420,7 +421,7 @@ export const useStore = create((set, get) => ({
     if (!selecionadas.length) return;
 
     set({ selecionadas: [] });
-    get().definirObras(obras.map((o) => (selecionadas.includes(o.id) ? { ...o, ...campos } : o)));
+    get().definirObras(trocarTodas(obras, selecionadas, campos));
 
     // as gravações não dependem umas das outras: vão juntas em vez de
     // uma de cada vez (10 obras eram 10 esperas em fila)
@@ -436,7 +437,7 @@ export const useStore = create((set, get) => ({
     if (!obra) return;
     const tags = calcularTagsArquivo(obra);   // função da lib, não esta ação
     const arquivando = !estaArquivada(obra);
-    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, tags } : o)));
+    get().definirObras(trocarObra(get().obras, id, { tags }));
     await get().salvarCampos(id, { tags }, "arquivamento");
     get().mostrarToast(arquivando ? `"${obra.name}" foi arquivada.` : `"${obra.name}" voltou para a estante.`);
   },
@@ -458,8 +459,10 @@ export const useStore = create((set, get) => ({
     if (!paraArquivar.length) { get().mostrarToast("Essas obras já estavam arquivadas."); return; }
 
     // atualiza a tela de uma vez só, depois envia tudo em paralelo
-    const mapa = Object.fromEntries(paraArquivar.map((x) => [x.id, x.tags]));
-    get().definirObras(get().obras.map((o) => (mapa[o.id] ? { ...o, tags: mapa[o.id] } : o)));
+    // id -> MUDANÇA (e não id -> tags): `trocarVarias` espalha o valor
+    // sobre a obra, e um array espalhado viraria `{ 0: "_arquivada" }`.
+    const mapa = Object.fromEntries(paraArquivar.map((x) => [x.id, { tags: x.tags }]));
+    get().definirObras(trocarVarias(get().obras, mapa));
     await Promise.all(paraArquivar.map((x) => get().salvarCampos(x.id, { tags: x.tags }, "arquivamento")));
     // conta o que realmente foi arquivado: as já arquivadas ficam de fora
     const n = paraArquivar.length;
@@ -499,7 +502,7 @@ export const useStore = create((set, get) => ({
     // contagem de releitura valer alguma coisa — ver lib/releitura.js.
     if (capTravado(obra)) return;
     const novo = Math.max(0, (Number(obra.chapter) || 0) + delta);
-    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)));
+    get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
     if (delta > 0) {
       set({ meta: registrarLeitura(delta) });        // conta para a meta semanal
       const h = new Date().getHours();
@@ -565,7 +568,7 @@ export const useStore = create((set, get) => ({
     if (novo === Number(obra.chapter) && !deltaPendente) return;
 
     const delta = novo - Number(obra.chapter || 0) + deltaPendente;
-    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, chapter: novo } : o)));
+    get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
     if (delta > 0) {
       set({ meta: registrarLeitura(Math.max(0, novo - Number(obra.chapter || 0))) });
       // idem: o histórico é acessório, o capítulo não pode ficar sem gravar
@@ -586,13 +589,13 @@ export const useStore = create((set, get) => ({
     if (!obra || obra.status === "finalizado") return;
     const anterior = obra.status;
 
-    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, status: "finalizado" } : o)));
+    get().definirObras(trocarObra(get().obras, id, { status: "finalizado" }));
     // "Chegou ao fim" serve para mangá, série e filme igualmente —
     // "finalizada" pediria concordância diferente em cada tipo.
     get().mostrarToast(`🏁 Chegou ao fim de "${obra.name}"!`,
       () => {
         get().fecharToast();
-        get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, status: anterior } : o)));
+        get().definirObras(trocarObra(get().obras, id, { status: anterior }));
         get().salvarCampos(id, { status: anterior }, "status");
       });
     get().salvarCampos(id, { status: "finalizado" }, "status");
@@ -611,7 +614,7 @@ export const useStore = create((set, get) => ({
     if (p) { clearTimeout(p.timer); delete pendenteCap[id]; }
 
     const mudanca = calcularReleitura(obra);
-    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, ...mudanca } : o)));
+    get().definirObras(trocarObra(get().obras, id, mudanca));
     get().mostrarToast(`"${obra.name}" — ${leituraAtual(mudanca)}ª vez começando agora.`);
     await get().salvarReleitura(id, mudanca);
   },
@@ -642,12 +645,12 @@ export const useStore = create((set, get) => ({
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     const favorite = !obra.favorite;
-    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, favorite } : o)));
+    get().definirObras(trocarObra(get().obras, id, { favorite }));
     await get().salvarCampos(id, { favorite }, "favorito");
   },
 
   mudarStatus: async (id, status) => {
-    get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, status } : o)));
+    get().definirObras(trocarObra(get().obras, id, { status }));
     await get().salvarCampos(id, { status }, "status");
   },
 
@@ -679,11 +682,14 @@ export const useStore = create((set, get) => ({
   reverterObra: async (id) => {
     try {
       const real = await estanteService.lerObra(id);
+      // `porObra` e não `trocarObra`: aqui a intenção é DESCARTAR o que a
+      // tela tinha e ficar com o que o banco respondeu. Mesclar deixaria
+      // sobreviver justamente o campo que o servidor recusou.
       get().definirObras(
         real
-          ? get().obras.map((o) => (o.id === id ? real : o))
+          ? porObra(get().obras, id, real)
           // sumiu do banco (apagada em outro aparelho): sai da lista
-          : get().obras.filter((o) => o.id !== id)
+          : semObra(get().obras, id)
       );
     } catch (e) {
       // sem resposta agora: a tela fica como está e o próximo
@@ -702,7 +708,7 @@ export const useStore = create((set, get) => ({
     const guardarEdicao = (id) => {
       get().enfileirar({ t: "update", id, fields: dados });
       set({ formAberto: null });
-      get().definirObras(get().obras.map((o) => (o.id === id ? { ...o, ...dados } : o)));
+      get().definirObras(trocarObra(get().obras, id, dados));
       get().mostrarToast(estaOffline()
         ? "Sem conexão — alteração guardada no aparelho."
         : "Obra atualizada.");
@@ -719,9 +725,7 @@ export const useStore = create((set, get) => ({
       if (editando) {
         const atualizada = await estanteService.atualizarObra(formAberto.id, dados);
         set({ formAberto: null });
-        get().definirObras(
-          get().obras.map((o) => (o.id === formAberto.id ? { ...o, ...atualizada } : o))
-        );
+        get().definirObras(trocarObra(get().obras, formAberto.id, atualizada));
         get().mostrarToast("Obra atualizada.");
       } else {
         const obra = { ...dados, user_id: user.id };
@@ -799,7 +803,7 @@ export const useStore = create((set, get) => ({
 
     const obra = get().obras.find((o) => o.id === id);
     set({ confirmarId: null });
-    get().definirObras(get().obras.filter((o) => o.id !== id));
+    get().definirObras(semObra(get().obras, id));
 
     let cancelado = false;
     get().mostrarToast(`"${obra ? obra.name : "Obra"}" excluída.`, () => {

@@ -15,7 +15,7 @@ vi.mock("../../services/statsService", () => ({
 import { useStore } from "../../store/useStore";
 import Estante from "../../features/estante/Estante";
 import BarraSelecao from "../../features/estante/BarraSelecao";
-import { TAG_ARQUIVO } from "../../lib/arquivo";
+import { TAG_ARQUIVO, soAtivas } from "../../lib/arquivo";
 
 const obra = (id, p = {}) => ({
   id, name: "Obra " + id, chapter: 10, status: "lendo", favorite: false,
@@ -114,7 +114,7 @@ describe("arquivadas ficam fora de todo o resto", () => {
   afterEach(cleanup);
 
   it("obrasAtivas exclui as arquivadas", () => {
-    const ativas = useStore.getState().obrasAtivas();
+    const ativas = soAtivas(useStore.getState().obras);
     expect(ativas).toHaveLength(2);
     expect(ativas.find((o) => o.id === "2")).toBeUndefined();
   });
@@ -128,7 +128,7 @@ describe("arquivadas ficam fora de todo o resto", () => {
 
   it("desarquivar traz a obra de volta para as ativas", async () => {
     await act(async () => { await useStore.getState().alternarArquivo("2"); });
-    expect(useStore.getState().obrasAtivas()).toHaveLength(3);
+    expect(soAtivas(useStore.getState().obras)).toHaveLength(3);
   });
 });
 
