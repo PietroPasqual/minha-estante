@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { criarUiSlice } from "./uiSlice";
 import * as estanteService from "../services/estanteService";
 import * as socialService from "../services/socialService";
 import * as chatService from "../services/chatService";
@@ -27,13 +28,20 @@ import {
 // Toda escrita no banco passa pela camada de services.
 
 let confirmTimer = null;
-let toastTimer = null;
 const pendenteCap = {};   // id -> gravação de capítulo aguardando (agrupa cliques)
 let socialBuscadoEm = 0;  // quando o social foi carregado pela última vez
 
+// ---------- O store, composto de fatias ----------
+// `useStore` continua sendo O ponto de entrada: todo componente e todo
+// teste importam daqui, e a API pública não mudou uma vírgula. As fatias
+// recebem o mesmo `set`/`get` e enxergam o store inteiro — ver o
+// cabeçalho de uiSlice.js sobre por que isso é de propósito.
 export const useStore = create((set, get) => ({
+  ...criarUiSlice(set, get),
+
   // --- sessão ---
   user: null,
+
   perfil: null,
   // Sair com segurança: envia o que estiver na fila antes, para as
   // alterações feitas offline não irem parar na próxima conta (nem se
@@ -58,6 +66,12 @@ export const useStore = create((set, get) => ({
   // Trocar de conta (ou sair) precisa apagar tudo que era da conta
   // anterior: sem isto, a estante de quem estava logado continuava na
   // tela até a rede responder pela conta nova.
+  //
+  // O `set` abaixo zera chaves que hoje moram no uiSlice (`selecionadas`,
+  // `pastaAberta`, `formAberto`…). Não é engano: as fatias compartilham
+  // um estado plano só, então quem limpa limpa tudo de uma vez. Separar
+  // isso em "cada fatia limpa a sua" espalharia por cinco arquivos uma
+  // regra que é uma só — trocou de conta, nada de antes fica na tela.
   setUser: (user) => {
     const anterior = get().user;
     if (anterior && anterior.id !== user?.id) {
@@ -72,124 +86,52 @@ export const useStore = create((set, get) => ({
     }
     set({ user });
   },
+
   setPerfil: (perfil) => set({ perfil }),
 
   // --- dados ---
   obras: [],
+
   carregando: true,
+
   setObras: (obras) => get().definirObras(obras),
 
   // --- UI ---
-  aba: localStorage.getItem("estante:tab") || "todos",
-  busca: "",
-  filtroTipo: localStorage.getItem("estante:filtro-tipo") || "",
-  ordem: localStorage.getItem("estante:sort") || "recent",
-  viewMode: localStorage.getItem("estante:view") || "lista",
-  formAberto: null,      // null | obra (editar) | {} (nova)
-  secao: "lib",          // "lib" (estante), "social" ou "perfil"
-  abaSocial: "amigos",   // amigos (gente + conversas) | grupos | trilha
-  amigoAberto: null,     // { id, nome } — estante de amigo aberta
-  amigoPerfilAberto: null,   // { id, nome } — perfil de amigo aberto
-  chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
   naoLidas: [],          // ids de amigos com mensagem não lida
-  atividade: {},         // user_id -> última obra mexida
-  obrasAmigos: null,     // estantes dos amigos (null = ainda carregando)
-  leituras: [],          // histórico recente (sequência e mapa de calor)
-  streak: { atual: 0, hojeLido: false },
-  melhor: 0,
-  novidades: {},         // obraId -> capítulos novos desde a última conferida
-  conferindo: null,      // { feitas, total, nome } enquanto confere
-  recomendando: null,    // obra escolhida para recomendar a um amigo
-  historicoObra: null,   // obra com o histórico aberto
-  rankingAberto: false,
-  selecionadas: [],      // ids marcados no modo de seleção múltipla
-  mostrarArquivadas: false,
-  visitas: 0,            // visualizações da sua estante
-  statsAberto: false,
-  pendentes: filaTamanho(),   // quantas escritas esperam a internet
-  wrappedAberto: false,
-  roletaAberta: false,
-  recoveryAberto: false,   // definir nova senha (link do email)
-  guiaAberto: !localStorage.getItem("estante:guia-v1"),   // abre sozinho na 1ª visita
-  pastaAberta: null,       // nome da coleção aberta
-  tagsAtivas: [],          // filtro por tags (combinadas)
-  modoTag: localStorage.getItem("estante:modo-tag") || "e",   // "e" ou "ou"
-  notaMin: 0,              // nota mínima
 
-  // --- social ---
+  atividade: {},         // user_id -> última obra mexida
+
+  obrasAmigos: null,     // estantes dos amigos (null = ainda carregando)
+
+  leituras: [],          // histórico recente (sequência e mapa de calor)
+
+  streak: { atual: 0, hojeLido: false },
+
+  melhor: 0,
+
+  novidades: {},         // obraId -> capítulos novos desde a última conferida
+
+  conferindo: null,      // { feitas, total, nome } enquanto confere
+
+  visitas: 0,            // visualizações da sua estante
+
+  pendentes: filaTamanho(),   // quantas escritas esperam a internet
+
   amizades: [],
+
   nomes: {},             // user_id -> { nome, nick }
+
   grupos: [],
+
   membrosGrupo: {},      // grupo_id -> [user_id]
 
   // --- meta semanal ---
   meta: lerMeta(),
+
   atualizarMeta: () => set({ meta: lerMeta() }),
-  confirmarId: null,     // obra aguardando "Confirmar?"
-  toast: null,           // { msg, desfazer }
 
-  setAba: (aba) => { localStorage.setItem("estante:tab", aba); set({ aba, confirmarId: null }); },
-  setBusca: (busca) => set({ busca }),
-  setFiltroTipo: (filtroTipo) => { localStorage.setItem("estante:filtro-tipo", filtroTipo); set({ filtroTipo }); },
-  setOrdem: (ordem) => { localStorage.setItem("estante:sort", ordem); set({ ordem }); },
-  abrirForm: (obra) => set({ formAberto: obra || {} }),
-  fecharForm: () => set({ formAberto: null }),
-  // O perfil de amigo e a estante de amigo são desenhados POR CIMA da
-  // seção, então trocar só a seção não bastava: com o perfil de alguém
-  // aberto, tocar em "Perfil" continuava mostrando o perfil da pessoa —
-  // parecia que você tinha entrado no perfil dela.
-  abrirPerfil: () => set({ secao: "perfil", amigoAberto: null, amigoPerfilAberto: null }),
-  fecharPerfil: () => set({ secao: "lib" }),
-  setSecao: (secao) => set({ secao, amigoAberto: null, amigoPerfilAberto: null, confirmarId: null }),
-  // trocar de aba pelo menu começa do zero: sem conversa escolhida, a
-  // aba "Conversas" abre mostrando a lista (no celular ela é a tela toda)
-  setAbaSocial: (abaSocial) => set({ abaSocial, amigoAberto: null, amigoPerfilAberto: null, chatAberto: null }),
-  irParaSocial: (abaSocial) => set({ secao: "social", abaSocial, amigoAberto: null, amigoPerfilAberto: null, chatAberto: null }),
-  abrirEstanteAmigo: (id, nome) => {
-    socialService.registrarVisita(id);
-    set({ amigoAberto: { id, nome }, amigoPerfilAberto: null, confirmarId: null });
-  },
-  fecharEstanteAmigo: () => set({ amigoAberto: null }),
-  abrirPerfilAmigo: (id, nome) => {
-    socialService.registrarVisita(id);
-    set({ amigoPerfilAberto: { id, nome }, amigoAberto: null, confirmarId: null });
-  },
-  fecharPerfilAmigo: () => set({ amigoPerfilAberto: null }),
-  // O chat deixou de ser um modal por cima de tudo: agora é a aba
-  // "Amigos" do social, com a lista de gente ao lado. Por isso abrir uma
-  // conversa de qualquer lugar (perfil, grupos) leva para lá em vez de
-  // cobrir a tela.
-  abrirChat: (tipo, id, nome) => set({
-    secao: "social",
-    abaSocial: "amigos",
-    amigoAberto: null,
-    amigoPerfilAberto: null,
-    chatAberto: { tipo, id, nome },
-    naoLidas: get().naoLidas.filter((x) => x !== id),   // abriu: deixa de ser não lida
-  }),
   marcarNaoLida: (id) => set({ naoLidas: [...new Set([...get().naoLidas, id])] }),
-  fecharChat: () => set({ chatAberto: null }),
-  abrirStats: () => set({ statsAberto: true }),
-  fecharStats: () => set({ statsAberto: false }),
-  abrirWrapped: () => set({ wrappedAberto: true }),
-  fecharWrapped: () => set({ wrappedAberto: false }),
-  abrirRoleta: () => set({ roletaAberta: true }),
-  fecharRoleta: () => set({ roletaAberta: false }),
-  abrirGuia: () => set({ guiaAberto: true }),
-  fecharGuia: () => set({ guiaAberto: false }),
-  abrirRecovery: () => set({ recoveryAberto: true }),
-  fecharRecovery: () => set({ recoveryAberto: false }),
-  abrirPasta: (serie) => set({ pastaAberta: serie, confirmarId: null }),
-  fecharPasta: () => set({ pastaAberta: null }),
-  alternarTag: (tag) => {
-    const atuais = get().tagsAtivas;
-    set({ tagsAtivas: atuais.includes(tag) ? atuais.filter((t) => t !== tag) : [...atuais, tag] });
-  },
-  setModoTag: (modoTag) => { localStorage.setItem("estante:modo-tag", modoTag); set({ modoTag }); },
-  setNotaMin: (notaMin) => set({ notaMin: Number(notaMin) || 0 }),
-  limparFiltros: () => set({ tagsAtivas: [], notaMin: 0, busca: "", filtroTipo: "" }),
 
-  // Carrega amizades, nomes e grupos de uma vez.
   carregarSocial: async (forcar = false) => {
     const { user } = get();
     if (!user) return;
@@ -228,23 +170,6 @@ export const useStore = create((set, get) => ({
     }
   },
 
-  ciclarView: () => {
-    const ciclo = { lista: "grade", grade: "compacto", compacto: "kanban", kanban: "lista" };
-    const viewMode = ciclo[get().viewMode] || "lista";
-    localStorage.setItem("estante:view", viewMode);
-    set({ viewMode });
-  },
-
-  mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200) => {
-    clearTimeout(toastTimer);
-    set({ toast: { msg, desfazer } });
-    toastTimer = setTimeout(() => set({ toast: null }), ms);
-  },
-  fecharToast: () => { clearTimeout(toastTimer); set({ toast: null }); },
-
-  // --- sincronização offline ---
-  // Toda escrita passa por aqui: se não houver internet (ou se a obra
-  // ainda nem existe no banco), a operação entra na fila.
   enfileirar: (op) => {
     filaAdd(op);
     set({ pendentes: filaTamanho() });
@@ -385,35 +310,6 @@ export const useStore = create((set, get) => ({
 
   // Marca as novidades de uma obra como vistas (ao ler ou abrir).
   // Abre a escolha de amigo para recomendar uma obra.
-  recomendar: (obra) => {
-    const { amizades, user } = get();
-    if (!amizades.some((a) => a.status === "aceita")) {
-      get().mostrarToast("Adicione um amigo primeiro para recomendar obras.");
-      return;
-    }
-    set({ recomendando: obra });
-  },
-  fecharRecomendar: () => set({ recomendando: null }),
-  abrirHistorico: (obra) => set({ historicoObra: obra }),
-  fecharHistorico: () => set({ historicoObra: null }),
-  abrirRanking: () => set({ rankingAberto: true }),
-  fecharRanking: () => set({ rankingAberto: false }),
-  alternarArquivadas: () => set({ mostrarArquivadas: !get().mostrarArquivadas }),
-
-  // --- seleção múltipla ---
-  alternarSelecao: (id) => {
-    const atuais = get().selecionadas;
-    set({ selecionadas: atuais.includes(id) ? atuais.filter((x) => x !== id) : [...atuais, id] });
-  },
-  limparSelecao: () => set({ selecionadas: [] }),
-
-  // Entra no modo de seleção pelo botão da barra (no celular também dá
-  // para começar segurando um card).
-  selecionarPrimeira: () => {
-    const { selecionadas, obras } = get();
-    if (selecionadas.length) { set({ selecionadas: [] }); return; }   // já ativo: cancela
-    if (obras.length) set({ selecionadas: [obras[0].id] });
-  },
 
   // Aplica a mesma mudança em todas as obras marcadas.
   aplicarEmLote: async (campos, descricao) => {

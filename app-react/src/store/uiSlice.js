@@ -1,0 +1,228 @@
+// ---------- Fatia: interface ----------
+// Tudo que só existe porque há uma TELA: qual aba está aberta, quais
+// modais, os filtros, a seleção múltipla e o aviso flutuante.
+//
+// A DIVISÃO É POR CHAVE, NÃO PELOS COMENTÁRIOS ANTIGOS
+// O `useStore` tinha um bloco marcado `// --- UI ---` que, na prática,
+// guardava oito coisas que não são de interface: `naoLidas`, `atividade`,
+// `obrasAmigos` e `visitas` são de social; `leituras`, `streak`, `melhor`,
+// `novidades` e `conferindo` são de dados; `pendentes` é da fila. Cortar
+// pelo comentário teria levado tudo isso junto. Foi cortado chave a
+// chave, e o que não é de tela ficou onde estava.
+//
+// AS FATIAS SÃO ORGANIZAÇÃO, NÃO FRONTEIRA
+// Em Zustand `get()` devolve o store INTEIRO, então `mostrarToast` daqui
+// é chamado 32 vezes pela parte de estante e pela de sincronização, e
+// continua funcionando. Vale dizer em voz alta: separar em arquivos
+// torna o código navegável, não desacoplado. Quem procurar independência
+// real entre as fatias não vai encontrar, e forçá-la custaria mais do
+// que paga.
+//
+// `toastTimer` mora aqui porque só estas duas ações mexem nele.
+
+import * as socialService from "../services/socialService";
+
+let toastTimer = null;
+
+export const criarUiSlice = (set, get) => ({
+  aba: localStorage.getItem("estante:tab") || "todos",
+
+  busca: "",
+
+  filtroTipo: localStorage.getItem("estante:filtro-tipo") || "",
+
+  ordem: localStorage.getItem("estante:sort") || "recent",
+
+  viewMode: localStorage.getItem("estante:view") || "lista",
+
+  formAberto: null,      // null | obra (editar) | {} (nova)
+
+  secao: "lib",          // "lib" (estante), "social" ou "perfil"
+
+  abaSocial: "amigos",   // amigos (gente + conversas) | grupos | trilha
+
+  amigoAberto: null,     // { id, nome } — estante de amigo aberta
+
+  amigoPerfilAberto: null,   // { id, nome } — perfil de amigo aberto
+
+  chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
+
+  recomendando: null,    // obra escolhida para recomendar a um amigo
+
+  historicoObra: null,   // obra com o histórico aberto
+
+  rankingAberto: false,
+
+  selecionadas: [],      // ids marcados no modo de seleção múltipla
+
+  mostrarArquivadas: false,
+
+  statsAberto: false,
+
+  wrappedAberto: false,
+
+  roletaAberta: false,
+
+  recoveryAberto: false,   // definir nova senha (link do email)
+
+  guiaAberto: !localStorage.getItem("estante:guia-v1"),   // abre sozinho na 1ª visita
+
+  pastaAberta: null,       // nome da coleção aberta
+
+  tagsAtivas: [],          // filtro por tags (combinadas)
+
+  modoTag: localStorage.getItem("estante:modo-tag") || "e",   // "e" ou "ou"
+
+  notaMin: 0,              // nota mínima
+
+  // --- social ---
+  confirmarId: null,     // obra aguardando "Confirmar?"
+
+  toast: null,           // { msg, desfazer }
+
+  setAba: (aba) => { localStorage.setItem("estante:tab", aba); set({ aba, confirmarId: null }); },
+
+  setBusca: (busca) => set({ busca }),
+
+  setFiltroTipo: (filtroTipo) => { localStorage.setItem("estante:filtro-tipo", filtroTipo); set({ filtroTipo }); },
+
+  setOrdem: (ordem) => { localStorage.setItem("estante:sort", ordem); set({ ordem }); },
+
+  abrirForm: (obra) => set({ formAberto: obra || {} }),
+
+  fecharForm: () => set({ formAberto: null }),
+  // O perfil de amigo e a estante de amigo são desenhados POR CIMA da
+  // seção, então trocar só a seção não bastava: com o perfil de alguém
+  // aberto, tocar em "Perfil" continuava mostrando o perfil da pessoa —
+  // parecia que você tinha entrado no perfil dela.
+  abrirPerfil: () => set({ secao: "perfil", amigoAberto: null, amigoPerfilAberto: null }),
+
+  fecharPerfil: () => set({ secao: "lib" }),
+
+  setSecao: (secao) => set({ secao, amigoAberto: null, amigoPerfilAberto: null, confirmarId: null }),
+  // trocar de aba pelo menu começa do zero: sem conversa escolhida, a
+  // aba "Conversas" abre mostrando a lista (no celular ela é a tela toda)
+  setAbaSocial: (abaSocial) => set({ abaSocial, amigoAberto: null, amigoPerfilAberto: null, chatAberto: null }),
+
+  irParaSocial: (abaSocial) => set({ secao: "social", abaSocial, amigoAberto: null, amigoPerfilAberto: null, chatAberto: null }),
+
+  abrirEstanteAmigo: (id, nome) => {
+    socialService.registrarVisita(id);
+    set({ amigoAberto: { id, nome }, amigoPerfilAberto: null, confirmarId: null });
+  },
+
+  fecharEstanteAmigo: () => set({ amigoAberto: null }),
+
+  abrirPerfilAmigo: (id, nome) => {
+    socialService.registrarVisita(id);
+    set({ amigoPerfilAberto: { id, nome }, amigoAberto: null, confirmarId: null });
+  },
+
+  fecharPerfilAmigo: () => set({ amigoPerfilAberto: null }),
+  // O chat deixou de ser um modal por cima de tudo: agora é a aba
+  // "Amigos" do social, com a lista de gente ao lado. Por isso abrir uma
+  // conversa de qualquer lugar (perfil, grupos) leva para lá em vez de
+  // cobrir a tela.
+  abrirChat: (tipo, id, nome) => set({
+    secao: "social",
+    abaSocial: "amigos",
+    amigoAberto: null,
+    amigoPerfilAberto: null,
+    chatAberto: { tipo, id, nome },
+    naoLidas: get().naoLidas.filter((x) => x !== id),   // abriu: deixa de ser não lida
+  }),
+
+  fecharChat: () => set({ chatAberto: null }),
+
+  abrirStats: () => set({ statsAberto: true }),
+
+  fecharStats: () => set({ statsAberto: false }),
+
+  abrirWrapped: () => set({ wrappedAberto: true }),
+
+  fecharWrapped: () => set({ wrappedAberto: false }),
+
+  abrirRoleta: () => set({ roletaAberta: true }),
+
+  fecharRoleta: () => set({ roletaAberta: false }),
+
+  abrirGuia: () => set({ guiaAberto: true }),
+
+  fecharGuia: () => set({ guiaAberto: false }),
+
+  abrirRecovery: () => set({ recoveryAberto: true }),
+
+  fecharRecovery: () => set({ recoveryAberto: false }),
+
+  abrirPasta: (serie) => set({ pastaAberta: serie, confirmarId: null }),
+
+  fecharPasta: () => set({ pastaAberta: null }),
+
+  alternarTag: (tag) => {
+    const atuais = get().tagsAtivas;
+    set({ tagsAtivas: atuais.includes(tag) ? atuais.filter((t) => t !== tag) : [...atuais, tag] });
+  },
+
+  setModoTag: (modoTag) => { localStorage.setItem("estante:modo-tag", modoTag); set({ modoTag }); },
+
+  setNotaMin: (notaMin) => set({ notaMin: Number(notaMin) || 0 }),
+
+  limparFiltros: () => set({ tagsAtivas: [], notaMin: 0, busca: "", filtroTipo: "" }),
+
+  // Carrega amizades, nomes e grupos de uma vez.
+  ciclarView: () => {
+    const ciclo = { lista: "grade", grade: "compacto", compacto: "kanban", kanban: "lista" };
+    const viewMode = ciclo[get().viewMode] || "lista";
+    localStorage.setItem("estante:view", viewMode);
+    set({ viewMode });
+  },
+
+  mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200) => {
+    clearTimeout(toastTimer);
+    set({ toast: { msg, desfazer } });
+    toastTimer = setTimeout(() => set({ toast: null }), ms);
+  },
+
+  fecharToast: () => { clearTimeout(toastTimer); set({ toast: null }); },
+
+  // --- sincronização offline ---
+  // Toda escrita passa por aqui: se não houver internet (ou se a obra
+  // ainda nem existe no banco), a operação entra na fila.
+  recomendar: (obra) => {
+    const { amizades, user } = get();
+    if (!amizades.some((a) => a.status === "aceita")) {
+      get().mostrarToast("Adicione um amigo primeiro para recomendar obras.");
+      return;
+    }
+    set({ recomendando: obra });
+  },
+
+  fecharRecomendar: () => set({ recomendando: null }),
+
+  abrirHistorico: (obra) => set({ historicoObra: obra }),
+
+  fecharHistorico: () => set({ historicoObra: null }),
+
+  abrirRanking: () => set({ rankingAberto: true }),
+
+  fecharRanking: () => set({ rankingAberto: false }),
+
+  alternarArquivadas: () => set({ mostrarArquivadas: !get().mostrarArquivadas }),
+
+  // --- seleção múltipla ---
+  alternarSelecao: (id) => {
+    const atuais = get().selecionadas;
+    set({ selecionadas: atuais.includes(id) ? atuais.filter((x) => x !== id) : [...atuais, id] });
+  },
+
+  limparSelecao: () => set({ selecionadas: [] }),
+
+  // Entra no modo de seleção pelo botão da barra (no celular também dá
+  // para começar segurando um card).
+  selecionarPrimeira: () => {
+    const { selecionadas, obras } = get();
+    if (selecionadas.length) { set({ selecionadas: [] }); return; }   // já ativo: cancela
+    if (obras.length) set({ selecionadas: [obras[0].id] });
+  },
+
+});
