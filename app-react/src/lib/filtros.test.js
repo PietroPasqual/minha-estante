@@ -5,20 +5,43 @@ import { filtrarObras, contarFiltros } from "./filtros";
 // milissegundo (ou não) e a ordem por "recentes" variava entre rodadas,
 // deixando o teste instável. Aqui a ordem esperada é sempre a mesma.
 const o = (p) => ({
-  name: "X", status: "lendo", favorite: false, tags: [], tipo: "manga",
-  rating: null, serie: null, chapter: 1, last_chapter: null,
-  updated_at: "2026-01-01T12:00:00.000Z", ...p,
+  name: "X",
+  status: "lendo",
+  favorite: false,
+  tags: [],
+  tipo: "manga",
+  rating: null,
+  serie: null,
+  chapter: 1,
+  last_chapter: null,
+  updated_at: "2026-01-01T12:00:00.000Z",
+  ...p,
 });
 
 const acervo = [
-  o({ name: "Solo Leveling", tags: ["acao", "sistema"], rating: 10, tipo: "manga",
-      updated_at: "2026-01-04T12:00:00.000Z" }),
-  o({ name: "Vincenzo", tags: ["acao"], rating: 8, tipo: "dorama", status: "finalizado",
-      updated_at: "2026-01-03T12:00:00.000Z" }),
-  o({ name: "Duna", tags: ["sistema"], rating: 6, tipo: "livro",
-      updated_at: "2026-01-02T12:00:00.000Z" }),
-  o({ name: "Sem tags", tags: [],
-      updated_at: "2026-01-01T12:00:00.000Z" }),
+  o({
+    name: "Solo Leveling",
+    tags: ["acao", "sistema"],
+    rating: 10,
+    tipo: "manga",
+    updated_at: "2026-01-04T12:00:00.000Z",
+  }),
+  o({
+    name: "Vincenzo",
+    tags: ["acao"],
+    rating: 8,
+    tipo: "dorama",
+    status: "finalizado",
+    updated_at: "2026-01-03T12:00:00.000Z",
+  }),
+  o({
+    name: "Duna",
+    tags: ["sistema"],
+    rating: 6,
+    tipo: "livro",
+    updated_at: "2026-01-02T12:00:00.000Z",
+  }),
+  o({ name: "Sem tags", tags: [], updated_at: "2026-01-01T12:00:00.000Z" }),
 ];
 
 describe("filtros combinados", () => {

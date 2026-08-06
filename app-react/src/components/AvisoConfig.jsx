@@ -15,15 +15,13 @@ export default function AvisoConfig() {
 
   return (
     <div className="aviso-config" role="alert">
-      <strong>App sem configuração.</strong>{" "}
-      Faltam as credenciais do Supabase, então nenhuma requisição chega ao
-      banco — o login vai falhar com “Failed to fetch”.
+      <strong>App sem configuração.</strong> Faltam as credenciais do Supabase, então nenhuma
+      requisição chega ao banco — o login vai falhar com “Failed to fetch”.
       <span className="aviso-config-como">
-        Publicação: defina <code>VITE_SUPABASE_URL</code> e{" "}
-        <code>VITE_SUPABASE_ANON_KEY</code> no painel do Netlify e{" "}
-        <strong>rode um deploy novo</strong> — o Vite embute os valores no
-        build, então salvar sozinho não resolve. Na sua máquina: copie o{" "}
-        <code>.env.example</code> para <code>.env</code>.
+        Publicação: defina <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code> no
+        painel do Netlify e <strong>rode um deploy novo</strong> — o Vite embute os valores no
+        build, então salvar sozinho não resolve. Na sua máquina: copie o <code>.env.example</code>{" "}
+        para <code>.env</code>.
       </span>
     </div>
   );

@@ -32,7 +32,14 @@ export default function Estrelas({ valor, onChange, rotuladoPor }) {
           </span>
         );
       })}
-      <button type="button" className="rating-limpar" title="Limpar nota" onClick={() => onChange("")}>✕</button>
+      <button
+        type="button"
+        className="rating-limpar"
+        title="Limpar nota"
+        onClick={() => onChange("")}
+      >
+        ✕
+      </button>
       <span className="rating-num mono">{n ? `${n}/10` : ""}</span>
     </div>
   );

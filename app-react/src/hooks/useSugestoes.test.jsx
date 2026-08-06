@@ -26,11 +26,22 @@ const montar = (nome, ativo = true, tipo = "manga") => {
   };
 };
 
-const passar = async (ms) => { await act(async () => { vi.advanceTimersByTime(ms); }); };
+const passar = async (ms) => {
+  await act(async () => {
+    vi.advanceTimersByTime(ms);
+  });
+};
 
 describe("sugestões enquanto se digita", () => {
-  beforeEach(() => { vi.useFakeTimers(); buscarSugestoes.mockClear(); buscarSugestoes.mockResolvedValue([]); });
-  afterEach(() => { vi.useRealTimers(); cleanup(); });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    buscarSugestoes.mockClear();
+    buscarSugestoes.mockResolvedValue([]);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
 
   it("não vai à rede com menos de 3 letras", async () => {
     const { redesenhar } = montar("be");
@@ -57,7 +68,9 @@ describe("sugestões enquanto se digita", () => {
 
   it("digitar rápido dispara UMA busca, não uma por tecla", async () => {
     const { redesenhar } = montar("ber");
-    redesenhar("bers"); redesenhar("berse"); redesenhar("berserk");
+    redesenhar("bers");
+    redesenhar("berse");
+    redesenhar("berserk");
     await passar(1000);
     expect(buscarSugestoes).toHaveBeenCalledTimes(1);
     expect(buscarSugestoes).toHaveBeenCalledWith("berserk", "manga");
@@ -65,15 +78,22 @@ describe("sugestões enquanto se digita", () => {
 
   it("resposta atrasada de uma busca antiga não sobrescreve a nova", async () => {
     let resolverAntiga;
-    buscarSugestoes.mockImplementationOnce(() => new Promise((r) => { resolverAntiga = r; }));
+    buscarSugestoes.mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          resolverAntiga = r;
+        })
+    );
     const { visto, redesenhar } = montar("berserk");
-    await passar(700);                       // a antiga saiu e está pendente
+    await passar(700); // a antiga saiu e está pendente
 
     buscarSugestoes.mockResolvedValueOnce([{ id: "novo", titulo: "Vagabond" }]);
     redesenhar("vagabond");
-    await passar(700);                       // a nova saiu e respondeu
+    await passar(700); // a nova saiu e respondeu
 
-    await act(async () => { resolverAntiga([{ id: "velho", titulo: "Berserk" }]); });
+    await act(async () => {
+      resolverAntiga([{ id: "velho", titulo: "Berserk" }]);
+    });
     expect(visto.atual.sugestoes.map((s) => s.titulo)).toEqual(["Vagabond"]);
   });
 
@@ -99,7 +119,9 @@ describe("sugestões enquanto se digita", () => {
     buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "Berserk" }]);
     const { visto } = montar("berserk");
     await passar(700);
-    await act(async () => { visto.atual.limpar(); });
+    await act(async () => {
+      visto.atual.limpar();
+    });
     expect(visto.atual.sugestoes).toEqual([]);
   });
 

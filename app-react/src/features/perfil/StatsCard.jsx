@@ -19,9 +19,24 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
   // tela é o tipo de coisa que ninguém reporta e todo mundo estranha.
   const segmentos = [
     { chave: "lendo", label: statusLabel(tipoRef, "lendo"), valor: porStatus.lendo, cor: "verde" },
-    { chave: "finalizado", label: statusLabel(tipoRef, "finalizado"), valor: porStatus.finalizado, cor: "azul" },
-    { chave: "comecar", label: statusLabel(tipoRef, "comecar"), valor: porStatus.comecar, cor: "cinza" },
-    { chave: "em_pausa", label: statusLabel(tipoRef, "em_pausa"), valor: porStatus.em_pausa, cor: "roxo" },
+    {
+      chave: "finalizado",
+      label: statusLabel(tipoRef, "finalizado"),
+      valor: porStatus.finalizado,
+      cor: "azul",
+    },
+    {
+      chave: "comecar",
+      label: statusLabel(tipoRef, "comecar"),
+      valor: porStatus.comecar,
+      cor: "cinza",
+    },
+    {
+      chave: "em_pausa",
+      label: statusLabel(tipoRef, "em_pausa"),
+      valor: porStatus.em_pausa,
+      cor: "roxo",
+    },
     { chave: "arquivadas", label: "Arquivadas", valor: arquivadas, cor: "vermelho" },
   ];
 
@@ -50,13 +65,16 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
           </div>
 
           <div className="perfil-bar" role="img" aria-label={`Distribuição de status de ${titulo}`}>
-            {segmentos.map((s) => s.valor > 0 && (
-              <span
-                key={s.chave}
-                className={`perfil-bar-seg ${s.cor}`}
-                style={{ width: `${(s.valor / somaBarra) * 100}%` }}
-              />
-            ))}
+            {segmentos.map(
+              (s) =>
+                s.valor > 0 && (
+                  <span
+                    key={s.chave}
+                    className={`perfil-bar-seg ${s.cor}`}
+                    style={{ width: `${(s.valor / somaBarra) * 100}%` }}
+                  />
+                )
+            )}
           </div>
 
           <div className="perfil-legend mono">

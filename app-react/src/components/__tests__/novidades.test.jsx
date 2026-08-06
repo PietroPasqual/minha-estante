@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { render, cleanup, act , waitFor } from "@testing-library/react";
+import { render, cleanup, act, waitFor } from "@testing-library/react";
 
 vi.mock("../../services/estanteService", () => ({
-  listarObras: vi.fn(async () => []), atualizarObra: vi.fn(async () => ({})),
-  criarObra: vi.fn(async (o) => ({ ...o, id: "novo" })), removerObra: vi.fn(async () => {}),
+  listarObras: vi.fn(async () => []),
+  atualizarObra: vi.fn(async () => ({})),
+  criarObra: vi.fn(async (o) => ({ ...o, id: "novo" })),
+  removerObra: vi.fn(async () => {}),
 }));
 vi.mock("../../services/statsService", () => ({
   registrarLeituraNoBanco: vi.fn(async () => ({})),
@@ -17,22 +19,50 @@ import Estante from "../../features/estante/Estante";
 import { StreakBar } from "../StreakBar";
 
 const obra = (id, p = {}) => ({
-  id, name: "Obra " + id, chapter: 10, status: "lendo", favorite: false,
-  tags: [], cover_url: null, link: "", rating: null, notes: null,
-  last_chapter: 20, first_chapter: null, pub_status: "lancamento", tipo: "manga",
-  temporada: null, serie: null, compartilhada_de: null,
-  updated_at: "2026-01-04T12:00:00.000Z", created_at: "2026-01-01T12:00:00.000Z", ...p,
+  id,
+  name: "Obra " + id,
+  chapter: 10,
+  status: "lendo",
+  favorite: false,
+  tags: [],
+  cover_url: null,
+  link: "",
+  rating: null,
+  notes: null,
+  last_chapter: 20,
+  first_chapter: null,
+  pub_status: "lancamento",
+  tipo: "manga",
+  temporada: null,
+  serie: null,
+  compartilhada_de: null,
+  updated_at: "2026-01-04T12:00:00.000Z",
+  created_at: "2026-01-01T12:00:00.000Z",
+  ...p,
 });
 
 describe("selo de capítulo novo e sequência", () => {
   beforeEach(() => {
     localStorage.clear();
     useStore.setState({
-      obras: [obra("1"), obra("2")], user: { id: "u1" },
-      aba: "todos", secao: "lib", busca: "", filtroTipo: "", ordem: "recent",
-      tagsAtivas: [], notaMin: 0, viewMode: "lista", carregando: false,
-      confirmarId: null, pastaAberta: null, toast: null,
-      novidades: {}, streak: { atual: 0, hojeLido: false }, melhor: 0, leituras: [],
+      obras: [obra("1"), obra("2")],
+      user: { id: "u1" },
+      aba: "todos",
+      secao: "lib",
+      busca: "",
+      filtroTipo: "",
+      ordem: "recent",
+      tagsAtivas: [],
+      notaMin: 0,
+      viewMode: "lista",
+      carregando: false,
+      confirmarId: null,
+      pastaAberta: null,
+      toast: null,
+      novidades: {},
+      streak: { atual: 0, hojeLido: false },
+      melhor: 0,
+      leituras: [],
     });
   });
   afterEach(cleanup);
@@ -43,7 +73,7 @@ describe("selo de capítulo novo e sequência", () => {
   });
 
   it("com novidade, o selo mostra a quantidade", () => {
-    useStore.setState({ novidades: { "1": 3 } });
+    useStore.setState({ novidades: { 1: 3 } });
     const { container } = render(<Estante />);
     const selo = container.querySelector(".badge.novos");
     expect(selo).toBeTruthy();
@@ -51,7 +81,7 @@ describe("selo de capítulo novo e sequência", () => {
   });
 
   it("o selo aparece só na obra que teve novidade", () => {
-    useStore.setState({ novidades: { "2": 1 } });
+    useStore.setState({ novidades: { 2: 1 } });
     const { container } = render(<Estante />);
     expect(container.querySelectorAll(".badge.novos")).toHaveLength(1);
     const card = container.querySelector('article.card[data-id="2"]');
@@ -59,9 +89,11 @@ describe("selo de capítulo novo e sequência", () => {
   });
 
   it("ler um capítulo limpa a novidade daquela obra", () => {
-    useStore.setState({ novidades: { "1": 3 } });
+    useStore.setState({ novidades: { 1: 3 } });
     render(<Estante />);
-    act(() => { useStore.getState().mudarCap("1", +1); });
+    act(() => {
+      useStore.getState().mudarCap("1", +1);
+    });
     expect(useStore.getState().novidades["1"]).toBeUndefined();
   });
 
@@ -89,11 +121,24 @@ describe("selo de capítulo novo e sequência", () => {
 describe("quadro kanban", () => {
   beforeEach(() => {
     useStore.setState({
-      obras: [obra("1", { status: "lendo" }), obra("2", { status: "comecar" }),
-              obra("3", { status: "finalizado" })],
-      user: { id: "u1" }, viewMode: "kanban", carregando: false,
-      novidades: {}, aba: "todos", secao: "lib", busca: "", filtroTipo: "",
-      ordem: "recent", tagsAtivas: [], notaMin: 0, pastaAberta: null, confirmarId: null,
+      obras: [
+        obra("1", { status: "lendo" }),
+        obra("2", { status: "comecar" }),
+        obra("3", { status: "finalizado" }),
+      ],
+      user: { id: "u1" },
+      viewMode: "kanban",
+      carregando: false,
+      novidades: {},
+      aba: "todos",
+      secao: "lib",
+      busca: "",
+      filtroTipo: "",
+      ordem: "recent",
+      tagsAtivas: [],
+      notaMin: 0,
+      pastaAberta: null,
+      confirmarId: null,
     });
   });
   afterEach(cleanup);
@@ -104,8 +149,12 @@ describe("quadro kanban", () => {
   it("monta uma coluna por status, na ordem de STATUS", async () => {
     const { container } = render(<Estante />);
     await waitFor(() => expect(container.querySelectorAll(".kb-col")).toHaveLength(4));
-    expect([...container.querySelectorAll(".kb-col")].map((c) => c.dataset.coluna))
-      .toEqual(["lendo", "comecar", "em_pausa", "finalizado"]);
+    expect([...container.querySelectorAll(".kb-col")].map((c) => c.dataset.coluna)).toEqual([
+      "lendo",
+      "comecar",
+      "em_pausa",
+      "finalizado",
+    ]);
   });
 
   it("cada obra vai para a coluna do seu status", async () => {

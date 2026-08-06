@@ -4,7 +4,7 @@ import { IconOlho } from "../../components/Icons";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
 export default function AuthScreen() {
-  const [modo, setModo] = useState("login");   // login | cadastro
+  const [modo, setModo] = useState("login"); // login | cadastro
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -31,7 +31,10 @@ export default function AuthScreen() {
   };
 
   const esqueci = async () => {
-    if (!email.trim()) { setMsg("Digite seu email primeiro."); return; }
+    if (!email.trim()) {
+      setMsg("Digite seu email primeiro.");
+      return;
+    }
     try {
       await authService.recuperarSenha(email);
       setMsg("Enviamos um link de recuperação para seu email.");
@@ -44,7 +47,10 @@ export default function AuthScreen() {
     <div id="auth-view">
       <header className="masthead">
         <div className="masthead-inner">
-          <h1 className="display">Minha Estante<span className="bar" /></h1>
+          <h1 className="display">
+            Minha Estante
+            <span className="bar" />
+          </h1>
         </div>
       </header>
 
@@ -119,7 +125,10 @@ export default function AuthScreen() {
             <button
               type="button"
               className="link-btn"
-              onClick={() => { setModo(modo === "login" ? "cadastro" : "login"); setMsg(""); }}
+              onClick={() => {
+                setModo(modo === "login" ? "cadastro" : "login");
+                setMsg("");
+              }}
             >
               {modo === "login" ? "Criar conta" : "Entrar"}
             </button>
@@ -127,7 +136,12 @@ export default function AuthScreen() {
 
           {modo === "login" && (
             <p className="auth-switch">
-              <button type="button" className="link-btn" style={{ color: "var(--muted)" }} onClick={esqueci}>
+              <button
+                type="button"
+                className="link-btn"
+                style={{ color: "var(--muted)" }}
+                onClick={esqueci}
+              >
                 Esqueci minha senha
               </button>
             </p>

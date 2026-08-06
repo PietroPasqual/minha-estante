@@ -20,11 +20,18 @@ export default function Masthead() {
   return (
     <header className="masthead">
       <div className="masthead-inner">
-        <h1 className="display">Minha Estante<span className="bar" /></h1>
+        <h1 className="display">
+          Minha Estante
+          <span className="bar" />
+        </h1>
         <div className="user-row">
           <span className="user-badge">
-            <span className="user-badge-label" id="user-badge-label">Leitor</span>
-            <span id="user-name" className="display">{nome}</span>
+            <span className="user-badge-label" id="user-badge-label">
+              Leitor
+            </span>
+            <span id="user-name" className="display">
+              {nome}
+            </span>
           </span>
           {streak.atual > 0 && (
             <button
@@ -37,9 +44,18 @@ export default function Masthead() {
           )}
           <span className="spacer" />
           <span className="user-actions">
-            <button className="logout-btn" onClick={abrirGuia}><IconGuia /> Guia</button>
-            <button className="logout-btn desktop-only" onClick={abrirPerfil}><IconEngrenagem /> Perfil</button>
-            <button className="logout-btn desktop-only" onClick={async () => { if (await sairComSeguranca()) authService.logout(); }}>
+            <button className="logout-btn" onClick={abrirGuia}>
+              <IconGuia /> Guia
+            </button>
+            <button className="logout-btn desktop-only" onClick={abrirPerfil}>
+              <IconEngrenagem /> Perfil
+            </button>
+            <button
+              className="logout-btn desktop-only"
+              onClick={async () => {
+                if (await sairComSeguranca()) authService.logout();
+              }}
+            >
               <IconSair /> Sair
             </button>
           </span>

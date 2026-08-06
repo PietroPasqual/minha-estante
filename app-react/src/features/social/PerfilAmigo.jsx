@@ -13,7 +13,15 @@ const TIPOS_MANGA = ["manga", "livro"];
 // Mesmos cartões de estatística/favoritos do seu próprio Perfil, mas
 // sem nada editável e sem a sequência (leituras são privadas).
 export default function PerfilAmigo() {
-  const { amigoPerfilAberto, fecharPerfilAmigo, nomes, mostrarToast, abrirEstanteAmigo, amizades, carregarSocial } = useStore();
+  const {
+    amigoPerfilAberto,
+    fecharPerfilAmigo,
+    nomes,
+    mostrarToast,
+    abrirEstanteAmigo,
+    amizades,
+    carregarSocial,
+  } = useStore();
   const [obras, setObras] = useState(null);
   // desfazer amizade em dois toques: o botão vira "Confirmar?" antes de
   // valer. Era uma linha a mais em cada amigo da lista antiga — aqui está
@@ -23,10 +31,15 @@ export default function PerfilAmigo() {
   useEffect(() => {
     let vivo = true;
     setObras(null);
-    social.obrasDoAmigo(amigoPerfilAberto.id)
-      .then((o) => { if (vivo) setObras(o); })
+    social
+      .obrasDoAmigo(amigoPerfilAberto.id)
+      .then((o) => {
+        if (vivo) setObras(o);
+      })
       .catch(() => mostrarToast("Não foi possível abrir o perfil."));
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, [amigoPerfilAberto.id, mostrarToast]);
 
   const info = nomes[amigoPerfilAberto.id] || {};
@@ -34,11 +47,15 @@ export default function PerfilAmigo() {
   const favoritas = (obras || []).filter((o) => o.favorite && !estaArquivada(o));
 
   const amizade = amizades.find(
-    (a) => a.status === "aceita" && (a.de === amigoPerfilAberto.id || a.para === amigoPerfilAberto.id)
+    (a) =>
+      a.status === "aceita" && (a.de === amigoPerfilAberto.id || a.para === amigoPerfilAberto.id)
   );
 
   const desfazer = async () => {
-    if (!confirmando) { setConfirmando(true); return; }
+    if (!confirmando) {
+      setConfirmando(true);
+      return;
+    }
     try {
       await social.removerAmizade(amizade.id);
       mostrarToast("Amizade desfeita.");
@@ -53,20 +70,27 @@ export default function PerfilAmigo() {
   return (
     <div className="perfil-page">
       <div className="perfil-topbar-row">
-        <button className="perfil-voltar" onClick={fecharPerfilAmigo}>← Voltar</button>
+        <button className="perfil-voltar" onClick={fecharPerfilAmigo}>
+          ← Voltar
+        </button>
       </div>
 
       <section className="perfil-card">
         <span className="perfil-handle">Leitor</span>
         <div className="perfil-hero-top">
           <div className="perfil-avatar" aria-hidden="true" style={{ cursor: "default" }}>
-            {info.avatarUrl
-              ? <img src={info.avatarUrl} alt="" />
-              : <span>{nome.slice(0, 1).toUpperCase()}</span>}
+            {info.avatarUrl ? (
+              <img src={info.avatarUrl} alt="" />
+            ) : (
+              <span>{nome.slice(0, 1).toUpperCase()}</span>
+            )}
           </div>
           <div>
             <h2 className="perfil-hero-nome display">{nome}</h2>
-            <button className="perfil-pill social" onClick={() => abrirEstanteAmigo(amigoPerfilAberto.id, nome)}>
+            <button
+              className="perfil-pill social"
+              onClick={() => abrirEstanteAmigo(amigoPerfilAberto.id, nome)}
+            >
               Ver estante
             </button>
           </div>
@@ -84,11 +108,24 @@ export default function PerfilAmigo() {
       </section>
 
       {!obras ? (
-        <p className="perfil-empty" style={{ marginTop: 20 }}>Carregando…</p>
+        <p className="perfil-empty" style={{ marginTop: 20 }}>
+          Carregando…
+        </p>
       ) : (
         <>
-          <StatsCard titulo="Anime, séries & filmes" dados={agruparStats(obras, TIPOS_ANIME)} tipoRef={{ tipo: "anime" }} mostrarBotao={false} />
-          <StatsCard titulo="Mangá & livros" cor="verde" dados={agruparStats(obras, TIPOS_MANGA)} tipoRef={{ tipo: "manga" }} mostrarBotao={false} />
+          <StatsCard
+            titulo="Anime, séries & filmes"
+            dados={agruparStats(obras, TIPOS_ANIME)}
+            tipoRef={{ tipo: "anime" }}
+            mostrarBotao={false}
+          />
+          <StatsCard
+            titulo="Mangá & livros"
+            cor="verde"
+            dados={agruparStats(obras, TIPOS_MANGA)}
+            tipoRef={{ tipo: "manga" }}
+            mostrarBotao={false}
+          />
 
           <section className="perfil-card">
             <span className="perfil-handle verde">Favoritos</span>
@@ -99,9 +136,13 @@ export default function PerfilAmigo() {
               <div className="perfil-fav-grid">
                 {favoritas.map((o) => (
                   <div className="perfil-fav-item somente-ver" key={o.id}>
-                    {o.cover_url
-                      ? <img className="cover" src={o.cover_url} alt="" loading="lazy" />
-                      : <div className="cover cover-ph display" aria-hidden="true">{(o.name || "?").trim()[0]?.toUpperCase()}</div>}
+                    {o.cover_url ? (
+                      <img className="cover" src={o.cover_url} alt="" loading="lazy" />
+                    ) : (
+                      <div className="cover cover-ph display" aria-hidden="true">
+                        {(o.name || "?").trim()[0]?.toUpperCase()}
+                      </div>
+                    )}
                     <span className="perfil-fav-nome">{o.name}</span>
                   </div>
                 ))}

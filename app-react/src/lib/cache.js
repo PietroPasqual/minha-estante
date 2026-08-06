@@ -6,7 +6,7 @@
 // O cache nunca é a fonte da verdade: é só o que evita a espera inicial.
 
 const PREFIXO = "cache:";
-const VALIDADE = 7 * 86400000;   // 7 dias — depois disso, nem mostra
+const VALIDADE = 7 * 86400000; // 7 dias — depois disso, nem mostra
 
 const chave = (nome, userId) => `${PREFIXO}${nome}:${userId}`;
 
@@ -59,7 +59,6 @@ export function limparDadosDaConta() {
       .forEach((k) => localStorage.removeItem(k));
   } catch (e) {}
 }
-
 
 // ---------- Cache da estante ----------
 // Guardar obras exige um cuidado: as criadas offline ainda têm id

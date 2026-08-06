@@ -23,7 +23,13 @@ const fabricas = {
 
 // `set` e `get` de mentira: as fábricas só montam o objeto, nenhuma
 // delas chama isto na hora de criar.
-const chavesDe = (fabrica) => Object.keys(fabrica(() => {}, () => ({})));
+const chavesDe = (fabrica) =>
+  Object.keys(
+    fabrica(
+      () => {},
+      () => ({})
+    )
+  );
 
 describe("as cinco fatias não brigam por chave", () => {
   it("nenhuma chave é definida em duas fatias", () => {
@@ -61,9 +67,19 @@ describe("a API pública que os testes do contrato usam continua de pé", () => 
   it("as ações que mexem em obras existem e são funções", () => {
     const s = useStore.getState();
     for (const nome of [
-      "mudarCap", "definirCap", "toggleFavorito", "mudarStatus", "reler",
-      "definirObras", "salvarCampos", "reverterObra", "salvarObra",
-      "aplicarEmLote", "arquivarSelecionadas", "alternarArquivo", "pedirExclusao",
+      "mudarCap",
+      "definirCap",
+      "toggleFavorito",
+      "mudarStatus",
+      "reler",
+      "definirObras",
+      "salvarCampos",
+      "reverterObra",
+      "salvarObra",
+      "aplicarEmLote",
+      "arquivarSelecionadas",
+      "alternarArquivo",
+      "pedirExclusao",
     ]) {
       expect(typeof s[nome], nome).toBe("function");
     }

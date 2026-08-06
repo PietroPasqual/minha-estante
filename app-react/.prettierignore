@@ -1,0 +1,17 @@
+dist
+node_modules
+coverage
+package-lock.json
+
+# ---------- CSS fica de fora ----------
+# Não é preguiça: rodar o Prettier no `styles/index.css` levava o arquivo
+# de 2921 para 5388 linhas — mais 84%. Ele tira a indentação que o autor
+# usou para agrupar, quebra as regras de uma linha (`.field-row { display:
+# flex; gap: 12px; }` vira quatro linhas) e ainda troca as cores de
+# maiúscula para minúscula.
+#
+# Em JavaScript o formatador resolve ambiguidade real e evita discussão.
+# Neste CSS não há ambiguidade: ele tem um autor só, é consistente, e a
+# forma compacta é o que deixa rolar 3 mil linhas procurando um seletor.
+# Dobrar isso para ganhar consistência que já existe é prejuízo.
+*.css

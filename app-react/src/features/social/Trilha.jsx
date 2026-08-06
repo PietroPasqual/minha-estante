@@ -12,15 +12,17 @@ export default function Trilha() {
   const carregarSocial = useStore((s) => s.carregarSocial);
   const { trilhas, carregando } = useTrilhas();
 
-  useEffect(() => { carregarSocial(); }, [carregarSocial]);
+  useEffect(() => {
+    carregarSocial();
+  }, [carregarSocial]);
 
   if (carregando) return <div className="loading mono">carregando…</div>;
 
   if (!trilhas.length) {
     return (
       <p className="con-vazio">
-        Nenhuma obra em comum ainda. Quando você e um amigo acompanharem a mesma
-        obra, ela aparece aqui com a comparação de capítulos.
+        Nenhuma obra em comum ainda. Quando você e um amigo acompanharem a mesma obra, ela aparece
+        aqui com a comparação de capítulos.
       </p>
     );
   }
@@ -36,14 +38,25 @@ export default function Trilha() {
         return (
           <article className={`card st-${obra.status}`} key={obra.id}>
             <div className="trilha-head">
-              {obra.cover_url
-                ? <img className="cover" src={obra.cover_url} alt="" loading="lazy" />
-                : <div className="cover cover-ph display" aria-hidden="true">{inicial}</div>}
+              {obra.cover_url ? (
+                <img className="cover" src={obra.cover_url} alt="" loading="lazy" />
+              ) : (
+                <div className="cover cover-ph display" aria-hidden="true">
+                  {inicial}
+                </div>
+              )}
               <div style={{ minWidth: 0 }}>
                 <h3 className="card-title display">{obra.name}</h3>
                 <div className="pasta-meta mono">
                   {partes.length} na corrida
-                  {final ? <> · <IconBandeira /> {un} {fmtChap(final)}</> : ""}
+                  {final ? (
+                    <>
+                      {" "}
+                      · <IconBandeira /> {un} {fmtChap(final)}
+                    </>
+                  ) : (
+                    ""
+                  )}
                 </div>
               </div>
             </div>
@@ -51,7 +64,8 @@ export default function Trilha() {
               {partes.map((p, i) => (
                 <div className="trilha-row" key={p.nome + i}>
                   <span className="trilha-nome" title={p.nome}>
-                    {i === 0 && p.cap > 0 ? "👑 " : ""}{p.nome}
+                    {i === 0 && p.cap > 0 ? "👑 " : ""}
+                    {p.nome}
                   </span>
                   <div className="trilha-bar">
                     <div
@@ -59,7 +73,9 @@ export default function Trilha() {
                       style={{ width: `${Math.min(100, (p.cap / maximo) * 100)}%` }}
                     />
                   </div>
-                  <span className="trilha-cap mono">{un} {fmtChap(p.cap)}</span>
+                  <span className="trilha-cap mono">
+                    {un} {fmtChap(p.cap)}
+                  </span>
                 </div>
               ))}
             </div>

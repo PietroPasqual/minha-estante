@@ -17,8 +17,10 @@ export function lerMeta() {
   const alvo = parseInt(localStorage.getItem(CHAVE_ALVO) || "30", 10);
   const semana = semanaAtual();
   let dados = {};
-  try { dados = JSON.parse(localStorage.getItem(CHAVE_PROGRESSO) || "{}"); } catch (e) {}
-  const lidos = dados.semana === semana ? (dados.lidos || 0) : 0;   // zera sozinho na semana nova
+  try {
+    dados = JSON.parse(localStorage.getItem(CHAVE_PROGRESSO) || "{}");
+  } catch (e) {}
+  const lidos = dados.semana === semana ? dados.lidos || 0 : 0; // zera sozinho na semana nova
   return { alvo, lidos, semana };
 }
 

@@ -24,7 +24,13 @@ export default function TabsSocial() {
   // fica ao lado. O aviso soma convites e mensagens novas — as duas
   // coisas pedem a mesma atenção.
   const abas = [
-    { id: "amigos", label: "Amigos", n: aceitos + grupos.length, Icone: IconPessoas, avisos: pendentes + naoLidas.length },
+    {
+      id: "amigos",
+      label: "Amigos",
+      n: aceitos + grupos.length,
+      Icone: IconPessoas,
+      avisos: pendentes + naoLidas.length,
+    },
     // era um zero fixo aqui: a aba mostrava "0" com quatro obras em
     // comum na tela, porque a conta só existia dentro da aba aberta
     { id: "trilha", label: "Trilha", n: trilhas.length, Icone: IconRota, avisos: 0 },
@@ -46,7 +52,9 @@ export default function TabsSocial() {
             <Icone /> {label}
             <span className="count">{n}</span>
             {avisos > 0 && (
-              <span className="con-badge" aria-label={`${avisos} entre convites e mensagens novas`}>{avisos}</span>
+              <span className="con-badge" aria-label={`${avisos} entre convites e mensagens novas`}>
+                {avisos}
+              </span>
             )}
           </button>
         );

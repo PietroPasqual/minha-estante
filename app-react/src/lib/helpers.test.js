@@ -1,5 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { fmtChap, tipoDe, statusLabel, tempoRel, limparNick, TIPOS, STATUS, ABAS, VAZIO, ATIVIDADE, atividadeDe } from "./helpers";
+import {
+  fmtChap,
+  tipoDe,
+  statusLabel,
+  tempoRel,
+  limparNick,
+  TIPOS,
+  STATUS,
+  ABAS,
+  VAZIO,
+  ATIVIDADE,
+  atividadeDe,
+} from "./helpers";
 
 // ---------- Testes dos helpers ----------
 // Funções puras (mesma entrada = mesma saída) são as mais fáceis de testar.

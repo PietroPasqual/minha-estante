@@ -1,14 +1,19 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 vi.mock("../services/socialService", () => ({
-  registrarVisita: vi.fn(), outroLado: (a, meu) => (a.de === meu ? a.para : a.de),
-  listarAmizades: vi.fn(async () => []), listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),
-  nomesDe: vi.fn(async () => ({})), obrasDeVarios: vi.fn(async () => []),
+  registrarVisita: vi.fn(),
+  outroLado: (a, meu) => (a.de === meu ? a.para : a.de),
+  listarAmizades: vi.fn(async () => []),
+  listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),
+  nomesDe: vi.fn(async () => ({})),
+  obrasDeVarios: vi.fn(async () => []),
   totalVisitas: vi.fn(async () => 0),
 }));
 vi.mock("../services/estanteService", () => ({
-  listarObras: vi.fn(async () => []), atualizarObra: vi.fn(async () => ({})),
-  criarObra: vi.fn(async (o) => o), removerObra: vi.fn(async () => {}),
+  listarObras: vi.fn(async () => []),
+  atualizarObra: vi.fn(async () => ({})),
+  criarObra: vi.fn(async (o) => o),
+  removerObra: vi.fn(async () => {}),
 }));
 
 import { useStore } from "./useStore";
@@ -19,9 +24,14 @@ import { useStore } from "./useStore";
 // isso, tocar em "Perfil" com o perfil de alguém aberto continuava
 // mostrando a pessoa, como se você tivesse entrado no perfil dela.
 describe("ir para o meu perfil fecha o do outro", () => {
-  beforeEach(() => useStore.setState({
-    user: { id: "u1" }, secao: "social", amigoAberto: null, amigoPerfilAberto: null,
-  }));
+  beforeEach(() =>
+    useStore.setState({
+      user: { id: "u1" },
+      secao: "social",
+      amigoAberto: null,
+      amigoPerfilAberto: null,
+    })
+  );
 
   it("com o perfil de um amigo aberto", () => {
     useStore.getState().abrirPerfilAmigo("u2", "Duller");

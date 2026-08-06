@@ -29,8 +29,12 @@ export default function AtividadeCard() {
           const verbo = atividadeDe(u.status, u).verbo;
           return (
             <div className={`perfil-list-item ${i % 2 ? "verde" : ""}`} key={uid}>
-              <span className="perfil-list-title">{nome} {verbo} {u.name}</span>
-              <p className="perfil-list-sub mono">{tipoDe(u).unidade} {fmtChap(u.chapter)} · {tempoRel(u.updated_at)}</p>
+              <span className="perfil-list-title">
+                {nome} {verbo} {u.name}
+              </span>
+              <p className="perfil-list-sub mono">
+                {tipoDe(u).unidade} {fmtChap(u.chapter)} · {tempoRel(u.updated_at)}
+              </p>
             </div>
           );
         })}

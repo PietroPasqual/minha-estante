@@ -16,7 +16,9 @@ describe("diaLocal", () => {
   it("não pula para o dia seguinte à noite", () => {
     const noite = new Date(2026, 7, 5, 23, 30);
     expect(diaLocal(noite)).toBe("2026-08-05");
-    expect(diaLocal(noite)).not.toBe(noite.toISOString().slice(0, 10) === "2026-08-06" ? "2026-08-06" : "");
+    expect(diaLocal(noite)).not.toBe(
+      noite.toISOString().slice(0, 10) === "2026-08-06" ? "2026-08-06" : ""
+    );
   });
 
   it("mês e dia sempre com dois dígitos", () => {
@@ -44,7 +46,7 @@ describe("somarDias", () => {
   it("vira o mês e o ano", () => {
     expect(somarDias("2026-08-31", 1)).toBe("2026-09-01");
     expect(somarDias("2026-01-01", -1)).toBe("2025-12-31");
-    expect(somarDias("2024-02-28", 1)).toBe("2024-02-29");   // bissexto
+    expect(somarDias("2024-02-28", 1)).toBe("2024-02-29"); // bissexto
   });
 
   // Ancorado ao meio-dia: somar 24h em cima da meia-noite erra na virada
@@ -65,7 +67,7 @@ describe("segundaDaSemana", () => {
     // 2026-08-03 é uma segunda-feira
     expect(segundaDaSemana(new Date(2026, 7, 3, 10))).toBe("2026-08-03");
     expect(segundaDaSemana(new Date(2026, 7, 5, 10))).toBe("2026-08-03");
-    expect(segundaDaSemana(new Date(2026, 7, 9, 10))).toBe("2026-08-03");   // domingo
+    expect(segundaDaSemana(new Date(2026, 7, 9, 10))).toBe("2026-08-03"); // domingo
   });
 
   // O defeito de verdade: a conta achava a segunda em horário local e

@@ -87,7 +87,9 @@ export function problemas(mapa) {
     vistos.add(v);
   }
   if (repetidos.size) {
-    avisos.push(`Volume ${[...repetidos].sort((a, b) => a - b).join(", ")} aparece mais de uma vez.`);
+    avisos.push(
+      `Volume ${[...repetidos].sort((a, b) => a - b).join(", ")} aparece mais de uma vez.`
+    );
   }
 
   for (let i = 1; i < lista.length; i++) {
@@ -95,7 +97,7 @@ export function problemas(mapa) {
     const at = lista[i];
     if (at.de <= ant.ate) {
       avisos.push(`Volumes ${ant.v} e ${at.v} se sobrepõem no capítulo ${at.de}.`);
-      break;   // um aviso basta; a pessoa conserta e vê o próximo
+      break; // um aviso basta; a pessoa conserta e vê o próximo
     }
   }
 
@@ -112,13 +114,17 @@ export function problemas(mapa) {
 // numerados direto. Os dois jeitos convivem.
 export const ROTULOS = {
   temporada: {
-    um: "Temporada", oUm: "a temporada", plural: "Temporadas",
+    um: "Temporada",
+    oUm: "a temporada",
+    plural: "Temporadas",
     formato: "temporada:primeiro-último",
     exemplo: "1:1-12, 2:13-24",
     selo: (n) => `T${n}`,
   },
   volume: {
-    um: "Volume", oUm: "o volume", plural: "Volumes",
+    um: "Volume",
+    oUm: "o volume",
+    plural: "Volumes",
     formato: "volume:primeiro-último",
     exemplo: "1:1-4, 2:5-10, 3:11-18",
     selo: (n) => `vol. ${n}`,
@@ -151,12 +157,12 @@ export function mapaDoAggregate(agg) {
 
   for (const [chaveVol, dados] of Object.entries(volumes)) {
     const v = parseFloat(chaveVol);
-    if (!isFinite(v)) continue;                 // "none"
+    if (!isFinite(v)) continue; // "none"
 
     const caps = (dados && dados.chapters) || {};
     const numeros = Object.keys(caps)
       .map(parseFloat)
-      .filter((n) => isFinite(n));              // "none" de novo
+      .filter((n) => isFinite(n)); // "none" de novo
     if (!numeros.length) continue;
 
     faixas.push({ v, de: Math.min(...numeros), ate: Math.max(...numeros) });

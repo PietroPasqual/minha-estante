@@ -19,12 +19,9 @@ export const estaArquivada = (obra) => (obra.tags || []).includes(TAG_ARQUIVO);
 export const soAtivas = (obras) => (obras || []).filter((o) => !estaArquivada(o));
 
 // Tags visíveis: a reservada nunca aparece na interface.
-export const tagsVisiveis = (obra) =>
-  (obra.tags || []).filter((t) => t !== TAG_ARQUIVO);
+export const tagsVisiveis = (obra) => (obra.tags || []).filter((t) => t !== TAG_ARQUIVO);
 
 export function alternarArquivo(obra) {
   const tags = obra.tags || [];
-  return estaArquivada(obra)
-    ? tags.filter((t) => t !== TAG_ARQUIVO)
-    : [...tags, TAG_ARQUIVO];
+  return estaArquivada(obra) ? tags.filter((t) => t !== TAG_ARQUIVO) : [...tags, TAG_ARQUIVO];
 }

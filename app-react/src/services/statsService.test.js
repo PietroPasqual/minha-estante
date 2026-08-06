@@ -20,7 +20,9 @@ vi.mock("../lib/supabase", () => ({
 import { registrarLeituraNoBanco } from "./statsService";
 
 describe("registrar leitura devolve uma Promise de verdade", () => {
-  beforeEach(() => { inserido = null; });
+  beforeEach(() => {
+    inserido = null;
+  });
 
   // Devolver o construtor cru fazia o .catch() de quem chama estourar
   // TypeError. Como isso acontecia ANTES do await que grava o capítulo,

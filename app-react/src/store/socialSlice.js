@@ -22,19 +22,19 @@ import * as chatService from "../services/chatService";
 import { ultimaDeCada } from "../lib/trilha";
 import { lerCache, gravarCache } from "../lib/cache";
 
-let socialBuscadoEm = 0;  // quando o social foi carregado pela última vez
+let socialBuscadoEm = 0; // quando o social foi carregado pela última vez
 
 export const criarSocialSlice = (set, get) => ({
   // --- social (vai para socialSlice) ---
-  naoLidas: [],          // ids de amigos com mensagem não lida
+  naoLidas: [], // ids de amigos com mensagem não lida
 
-  atividade: {},         // user_id -> última obra mexida
-  obrasAmigos: null,     // estantes dos amigos (null = ainda carregando)
-  visitas: 0,            // visualizações da sua estante
+  atividade: {}, // user_id -> última obra mexida
+  obrasAmigos: null, // estantes dos amigos (null = ainda carregando)
+  visitas: 0, // visualizações da sua estante
   amizades: [],
-  nomes: {},             // user_id -> { nome, nick }
+  nomes: {}, // user_id -> { nome, nick }
   grupos: [],
-  membrosGrupo: {},      // grupo_id -> [user_id]
+  membrosGrupo: {}, // grupo_id -> [user_id]
   marcarNaoLida: (id) => set({ naoLidas: [...new Set([...get().naoLidas, id])] }),
   carregarSocial: async (forcar = false) => {
     const { user } = get();
@@ -60,15 +60,21 @@ export const criarSocialSlice = (set, get) => ({
       gravarCache("social", user.id, social);
 
       // complementos que não devem travar a tela
-      const aceitos = amizades.filter((a) => a.status === "aceita").map((a) => socialService.outroLado(a, user.id));
+      const aceitos = amizades
+        .filter((a) => a.status === "aceita")
+        .map((a) => socialService.outroLado(a, user.id));
       // uma busca só: as estantes dos amigos alimentam a trilha E a linha
       // "está lendo X" da lista. Eram duas consultas à mesma tabela, e a
       // da trilha só acontecia com a aba aberta — por isso a aba do topo
       // mostrava 0 mesmo havendo obras em comum.
-      socialService.obrasDeVarios(aceitos)
+      socialService
+        .obrasDeVarios(aceitos)
         .then((obrasAmigos) => set({ obrasAmigos, atividade: ultimaDeCada(obrasAmigos) }))
         .catch(() => set({ obrasAmigos: [] }));
-      socialService.totalVisitas().then((visitas) => set({ visitas })).catch(() => {});
+      socialService
+        .totalVisitas()
+        .then((visitas) => set({ visitas }))
+        .catch(() => {});
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
     }
@@ -76,7 +82,8 @@ export const criarSocialSlice = (set, get) => ({
 
   // Envia a recomendação como mensagem no chat com o amigo.
   enviarRecomendacao: async (amigoId, obra, nomeAmigo) => {
-    const texto = `📚 Recomendo: ${obra.name}` +
+    const texto =
+      `📚 Recomendo: ${obra.name}` +
       (obra.rating ? ` (dei ${obra.rating}/10)` : "") +
       (obra.link ? `\n${obra.link}` : "");
     try {

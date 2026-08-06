@@ -35,25 +35,25 @@ export const criarUiSlice = (set, get) => ({
 
   viewMode: localStorage.getItem("estante:view") || "lista",
 
-  formAberto: null,      // null | obra (editar) | {} (nova)
+  formAberto: null, // null | obra (editar) | {} (nova)
 
-  secao: "lib",          // "lib" (estante), "social" ou "perfil"
+  secao: "lib", // "lib" (estante), "social" ou "perfil"
 
-  abaSocial: "amigos",   // amigos (gente + conversas) | grupos | trilha
+  abaSocial: "amigos", // amigos (gente + conversas) | grupos | trilha
 
-  amigoAberto: null,     // { id, nome } — estante de amigo aberta
+  amigoAberto: null, // { id, nome } — estante de amigo aberta
 
-  amigoPerfilAberto: null,   // { id, nome } — perfil de amigo aberto
+  amigoPerfilAberto: null, // { id, nome } — perfil de amigo aberto
 
-  chatAberto: null,      // { tipo: "amigo"|"grupo", id, nome }
+  chatAberto: null, // { tipo: "amigo"|"grupo", id, nome }
 
-  recomendando: null,    // obra escolhida para recomendar a um amigo
+  recomendando: null, // obra escolhida para recomendar a um amigo
 
-  historicoObra: null,   // obra com o histórico aberto
+  historicoObra: null, // obra com o histórico aberto
 
   rankingAberto: false,
 
-  selecionadas: [],      // ids marcados no modo de seleção múltipla
+  selecionadas: [], // ids marcados no modo de seleção múltipla
 
   mostrarArquivadas: false,
 
@@ -63,30 +63,39 @@ export const criarUiSlice = (set, get) => ({
 
   roletaAberta: false,
 
-  recoveryAberto: false,   // definir nova senha (link do email)
+  recoveryAberto: false, // definir nova senha (link do email)
 
-  guiaAberto: !localStorage.getItem("estante:guia-v1"),   // abre sozinho na 1ª visita
+  guiaAberto: !localStorage.getItem("estante:guia-v1"), // abre sozinho na 1ª visita
 
-  pastaAberta: null,       // nome da coleção aberta
+  pastaAberta: null, // nome da coleção aberta
 
-  tagsAtivas: [],          // filtro por tags (combinadas)
+  tagsAtivas: [], // filtro por tags (combinadas)
 
-  modoTag: localStorage.getItem("estante:modo-tag") || "e",   // "e" ou "ou"
+  modoTag: localStorage.getItem("estante:modo-tag") || "e", // "e" ou "ou"
 
-  notaMin: 0,              // nota mínima
+  notaMin: 0, // nota mínima
 
   // --- social ---
-  confirmarId: null,     // obra aguardando "Confirmar?"
+  confirmarId: null, // obra aguardando "Confirmar?"
 
-  toast: null,           // { msg, desfazer }
+  toast: null, // { msg, desfazer }
 
-  setAba: (aba) => { localStorage.setItem("estante:tab", aba); set({ aba, confirmarId: null }); },
+  setAba: (aba) => {
+    localStorage.setItem("estante:tab", aba);
+    set({ aba, confirmarId: null });
+  },
 
   setBusca: (busca) => set({ busca }),
 
-  setFiltroTipo: (filtroTipo) => { localStorage.setItem("estante:filtro-tipo", filtroTipo); set({ filtroTipo }); },
+  setFiltroTipo: (filtroTipo) => {
+    localStorage.setItem("estante:filtro-tipo", filtroTipo);
+    set({ filtroTipo });
+  },
 
-  setOrdem: (ordem) => { localStorage.setItem("estante:sort", ordem); set({ ordem }); },
+  setOrdem: (ordem) => {
+    localStorage.setItem("estante:sort", ordem);
+    set({ ordem });
+  },
 
   abrirForm: (obra) => set({ formAberto: obra || {} }),
 
@@ -99,12 +108,21 @@ export const criarUiSlice = (set, get) => ({
 
   fecharPerfil: () => set({ secao: "lib" }),
 
-  setSecao: (secao) => set({ secao, amigoAberto: null, amigoPerfilAberto: null, confirmarId: null }),
+  setSecao: (secao) =>
+    set({ secao, amigoAberto: null, amigoPerfilAberto: null, confirmarId: null }),
   // trocar de aba pelo menu começa do zero: sem conversa escolhida, a
   // aba "Conversas" abre mostrando a lista (no celular ela é a tela toda)
-  setAbaSocial: (abaSocial) => set({ abaSocial, amigoAberto: null, amigoPerfilAberto: null, chatAberto: null }),
+  setAbaSocial: (abaSocial) =>
+    set({ abaSocial, amigoAberto: null, amigoPerfilAberto: null, chatAberto: null }),
 
-  irParaSocial: (abaSocial) => set({ secao: "social", abaSocial, amigoAberto: null, amigoPerfilAberto: null, chatAberto: null }),
+  irParaSocial: (abaSocial) =>
+    set({
+      secao: "social",
+      abaSocial,
+      amigoAberto: null,
+      amigoPerfilAberto: null,
+      chatAberto: null,
+    }),
 
   abrirEstanteAmigo: (id, nome) => {
     socialService.registrarVisita(id);
@@ -123,14 +141,15 @@ export const criarUiSlice = (set, get) => ({
   // "Amigos" do social, com a lista de gente ao lado. Por isso abrir uma
   // conversa de qualquer lugar (perfil, grupos) leva para lá em vez de
   // cobrir a tela.
-  abrirChat: (tipo, id, nome) => set({
-    secao: "social",
-    abaSocial: "amigos",
-    amigoAberto: null,
-    amigoPerfilAberto: null,
-    chatAberto: { tipo, id, nome },
-    naoLidas: get().naoLidas.filter((x) => x !== id),   // abriu: deixa de ser não lida
-  }),
+  abrirChat: (tipo, id, nome) =>
+    set({
+      secao: "social",
+      abaSocial: "amigos",
+      amigoAberto: null,
+      amigoPerfilAberto: null,
+      chatAberto: { tipo, id, nome },
+      naoLidas: get().naoLidas.filter((x) => x !== id), // abriu: deixa de ser não lida
+    }),
 
   fecharChat: () => set({ chatAberto: null }),
 
@@ -163,7 +182,10 @@ export const criarUiSlice = (set, get) => ({
     set({ tagsAtivas: atuais.includes(tag) ? atuais.filter((t) => t !== tag) : [...atuais, tag] });
   },
 
-  setModoTag: (modoTag) => { localStorage.setItem("estante:modo-tag", modoTag); set({ modoTag }); },
+  setModoTag: (modoTag) => {
+    localStorage.setItem("estante:modo-tag", modoTag);
+    set({ modoTag });
+  },
 
   setNotaMin: (notaMin) => set({ notaMin: Number(notaMin) || 0 }),
 
@@ -183,7 +205,10 @@ export const criarUiSlice = (set, get) => ({
     toastTimer = setTimeout(() => set({ toast: null }), ms);
   },
 
-  fecharToast: () => { clearTimeout(toastTimer); set({ toast: null }); },
+  fecharToast: () => {
+    clearTimeout(toastTimer);
+    set({ toast: null });
+  },
 
   // --- sincronização offline ---
   // Toda escrita passa por aqui: se não houver internet (ou se a obra
@@ -221,8 +246,10 @@ export const criarUiSlice = (set, get) => ({
   // para começar segurando um card).
   selecionarPrimeira: () => {
     const { selecionadas, obras } = get();
-    if (selecionadas.length) { set({ selecionadas: [] }); return; }   // já ativo: cancela
+    if (selecionadas.length) {
+      set({ selecionadas: [] });
+      return;
+    } // já ativo: cancela
     if (obras.length) set({ selecionadas: [obras[0].id] });
   },
-
 });

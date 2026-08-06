@@ -66,7 +66,9 @@ const NAO_E_QUADRINHO = ["novel", "artbook", "doujinshi", "drama cd"];
 // Recusando, o app cai para MangaDex e AniList enquanto a função não for
 // republicada. Erra para menos, que é o erro reversível.
 export const ehQuadrinho = (tipo) => {
-  const t = String(tipo || "").toLowerCase().trim();
+  const t = String(tipo || "")
+    .toLowerCase()
+    .trim();
   return t !== "" && !NAO_E_QUADRINHO.includes(t);
 };
 

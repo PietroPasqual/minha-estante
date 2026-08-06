@@ -1,9 +1,12 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { render, cleanup, waitFor } from "@testing-library/react";
 vi.mock("../../../services/chatService", () => ({
-  listarMensagens: vi.fn(async () => [{ id: "m1", de: "amigo", texto: "oi", created_at: "2026-07-24T12:00:00Z" }]),
+  listarMensagens: vi.fn(async () => [
+    { id: "m1", de: "amigo", texto: "oi", created_at: "2026-07-24T12:00:00Z" },
+  ]),
   listarMensagensGrupo: vi.fn(async () => []),
-  enviarMensagem: vi.fn(async () => {}), enviarMensagemGrupo: vi.fn(async () => {}),
+  enviarMensagem: vi.fn(async () => {}),
+  enviarMensagemGrupo: vi.fn(async () => {}),
   assinarChat: vi.fn(() => () => {}),
 }));
 vi.mock("../../../services/socialService", () => ({
@@ -14,8 +17,13 @@ import Conversa from "../Conversa";
 import Conversas from "../Conversas";
 
 const comConversa = {
-  user: { id: "u1" }, chatAberto: { tipo: "amigo", id: "amigo", nome: "Duller" },
-  nomes: {}, toast: null, amizades: [], grupos: [], naoLidas: [],
+  user: { id: "u1" },
+  chatAberto: { tipo: "amigo", id: "amigo", nome: "Duller" },
+  nomes: {},
+  toast: null,
+  amizades: [],
+  grupos: [],
+  naoLidas: [],
 };
 
 describe("Conversa renderiza", () => {
@@ -89,7 +97,14 @@ describe("Conversas: lista ao lado da conversa", () => {
       chatAberto: null,
       amizades: [{ id: "a1", de: "u1", para: "u2", status: "aceita" }],
       nomes: { u2: { nome: "Yorick" } },
-      atividade: { u2: { name: "Berserk", chapter: 370, status: "lendo", updated_at: new Date().toISOString() } },
+      atividade: {
+        u2: {
+          name: "Berserk",
+          chapter: 370,
+          status: "lendo",
+          updated_at: new Date().toISOString(),
+        },
+      },
     });
     const { container } = render(<Conversas />);
     expect(container.querySelector(".side-sub").textContent).toContain("Berserk");

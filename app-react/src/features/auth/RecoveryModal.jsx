@@ -15,17 +15,25 @@ export default function RecoveryModal() {
   const [salvando, setSalvando] = useState(false);
 
   const salvar = async () => {
-    if (nova.length < 6) { setMsg("A senha precisa ter ao menos 6 caracteres."); return; }
-    if (nova !== nova2) { setMsg("As senhas não conferem."); return; }
+    if (nova.length < 6) {
+      setMsg("A senha precisa ter ao menos 6 caracteres.");
+      return;
+    }
+    if (nova !== nova2) {
+      setMsg("As senhas não conferem.");
+      return;
+    }
     setSalvando(true);
     try {
       await atualizarConta({ novaSenha: nova });
       mostrarToast("Senha alterada! Você já está conectado.");
       fecharRecovery();
     } catch (e) {
-      setMsg(/same password|different from the old/i.test(e.message || "")
-        ? "A nova senha precisa ser diferente da anterior."
-        : e.message || "Não foi possível alterar a senha.");
+      setMsg(
+        /same password|different from the old/i.test(e.message || "")
+          ? "A nova senha precisa ser diferente da anterior."
+          : e.message || "Não foi possível alterar a senha."
+      );
     } finally {
       setSalvando(false);
     }
@@ -33,48 +41,61 @@ export default function RecoveryModal() {
 
   return (
     <Modal onClose={fecharRecovery} rotulo="Definir nova senha">
-        <h2 className="display">Nova senha</h2>
-        <p className="sub">Você chegou pelo link de recuperação. Escolha uma senha nova.</p>
+      <h2 className="display">Nova senha</h2>
+      <p className="sub">Você chegou pelo link de recuperação. Escolha uma senha nova.</p>
 
-        <div className="field">
-          <label htmlFor="rec-pass">Nova senha</label>
-          <div className="pass-wrap">
-            <input
-              id="rec-pass"
-              type={ver ? "text" : "password"}
-              autoComplete="new-password"
-              minLength={6}
-              value={nova}
-              onChange={(e) => { setNova(e.target.value); setMsg(""); }}
-              placeholder="mínimo 6 caracteres"
-              autoFocus
-            />
-            <button type="button" className={`pass-eye ${ver ? "on" : ""}`} onClick={() => setVer(!ver)} aria-label="Mostrar ou ocultar a senha">
-              <IconOlho />
-            </button>
-          </div>
-        </div>
-
-        <div className="field">
-          <label htmlFor="rec-pass2">Confirmar nova senha</label>
+      <div className="field">
+        <label htmlFor="rec-pass">Nova senha</label>
+        <div className="pass-wrap">
           <input
-            id="rec-pass2"
-            type="password"
+            id="rec-pass"
+            type={ver ? "text" : "password"}
             autoComplete="new-password"
-            value={nova2}
-            onChange={(e) => { setNova2(e.target.value); setMsg(""); }}
-            onKeyDown={(e) => e.key === "Enter" && salvar()}
+            minLength={6}
+            value={nova}
+            onChange={(e) => {
+              setNova(e.target.value);
+              setMsg("");
+            }}
+            placeholder="mínimo 6 caracteres"
+            autoFocus
           />
-        </div>
-
-        {msg && <div className="auth-msg">{msg}</div>}
-
-        <div className="modal-actions">
-          <button type="button" className="btn-ghost" onClick={fecharRecovery}>Agora não</button>
-          <button type="button" className="btn-primary" onClick={salvar} disabled={salvando}>
-            {salvando ? "Salvando…" : "Salvar nova senha"}
+          <button
+            type="button"
+            className={`pass-eye ${ver ? "on" : ""}`}
+            onClick={() => setVer(!ver)}
+            aria-label="Mostrar ou ocultar a senha"
+          >
+            <IconOlho />
           </button>
         </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="rec-pass2">Confirmar nova senha</label>
+        <input
+          id="rec-pass2"
+          type="password"
+          autoComplete="new-password"
+          value={nova2}
+          onChange={(e) => {
+            setNova2(e.target.value);
+            setMsg("");
+          }}
+          onKeyDown={(e) => e.key === "Enter" && salvar()}
+        />
+      </div>
+
+      {msg && <div className="auth-msg">{msg}</div>}
+
+      <div className="modal-actions">
+        <button type="button" className="btn-ghost" onClick={fecharRecovery}>
+          Agora não
+        </button>
+        <button type="button" className="btn-primary" onClick={salvar} disabled={salvando}>
+          {salvando ? "Salvando…" : "Salvar nova senha"}
+        </button>
+      </div>
     </Modal>
   );
 }

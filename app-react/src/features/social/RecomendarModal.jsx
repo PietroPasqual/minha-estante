@@ -41,7 +41,9 @@ export default function RecomendarModal() {
       </div>
 
       <div className="modal-actions">
-        <button type="button" className="btn-ghost" onClick={fecharRecomendar}>Cancelar</button>
+        <button type="button" className="btn-ghost" onClick={fecharRecomendar}>
+          Cancelar
+        </button>
       </div>
     </Modal>
   );

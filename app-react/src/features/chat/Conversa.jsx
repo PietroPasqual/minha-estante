@@ -45,26 +45,30 @@ export default function Conversa() {
     if (!alvoId) return;
     let vivo = true;
     setCarregando(true);
-    const carregar = tipo === "grupo"
-      ? chatService.listarMensagensGrupo(alvoId)
-      : chatService.listarMensagens(user.id, alvoId);
+    const carregar =
+      tipo === "grupo"
+        ? chatService.listarMensagensGrupo(alvoId)
+        : chatService.listarMensagens(user.id, alvoId);
     carregar
       .then((m) => vivo && setMsgs(m))
       .catch(() => mostrarToast("Erro ao carregar o chat."))
       .finally(() => vivo && setCarregando(false));
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, [tipo, alvoId, user?.id, mostrarToast]);
 
   // tempo real: assina ao abrir e CANCELA ao trocar de conversa
   useEffect(() => {
     if (!alvoId) return;
-    return chatService.assinarChat(
-      { tipo, meuId: user.id, alvoId },
-      (nova) => setMsgs((atuais) => reconciliarMensagem(atuais, nova, user.id))
+    return chatService.assinarChat({ tipo, meuId: user.id, alvoId }, (nova) =>
+      setMsgs((atuais) => reconciliarMensagem(atuais, nova, user.id))
     );
   }, [tipo, alvoId, user?.id]);
 
-  useEffect(() => { rolarAteVer(fimRef.current); }, [msgs, carregando]);
+  useEffect(() => {
+    rolarAteVer(fimRef.current);
+  }, [msgs, carregando]);
 
   if (!chatAberto) {
     return (
@@ -79,7 +83,12 @@ export default function Conversa() {
     const t = texto.trim();
     if (!t) return;
     setTexto("");
-    const otimista = { id: "tmp-" + Date.now(), de: user.id, texto: t, created_at: new Date().toISOString() };
+    const otimista = {
+      id: "tmp-" + Date.now(),
+      de: user.id,
+      texto: t,
+      created_at: new Date().toISOString(),
+    };
     setMsgs((m) => [...m, otimista]);
     try {
       if (tipo === "grupo") await chatService.enviarMensagemGrupo(alvoId, t);
@@ -94,11 +103,14 @@ export default function Conversa() {
 
   // dados do grupo: membros e sair/excluir vinham da aba Grupos, que saiu
   const grupo = tipo === "grupo" ? grupos.find((g) => g.id === alvoId) : null;
-  const membros = grupo ? (membrosGrupo[grupo.id] || []) : [];
+  const membros = grupo ? membrosGrupo[grupo.id] || [] : [];
   const souDono = grupo && grupo.dono === user.id;
 
   const sairDoGrupo = async () => {
-    if (!saindo) { setSaindo(true); return; }   // dois toques: o segundo confirma
+    if (!saindo) {
+      setSaindo(true);
+      return;
+    } // dois toques: o segundo confirma
     try {
       await socialService.sairDoGrupo(grupo.id, user.id, souDono);
       mostrarToast(souDono ? "Grupo excluído." : "Você saiu do grupo.");
@@ -114,7 +126,9 @@ export default function Conversa() {
     <div className="conversa">
       <div className="conversa-topo">
         {/* no celular a lista some quando a conversa abre: este botão volta */}
-        <button className="conversa-voltar" onClick={fecharChat} aria-label="Voltar para a lista">←</button>
+        <button className="conversa-voltar" onClick={fecharChat} aria-label="Voltar para a lista">
+          ←
+        </button>
         <span className="conversa-nome display">{nome}</span>
         {/* ver perfil e ver estante viviam na lista de amigos, repetidos
             em cada linha; aqui já se sabe de quem se trata */}
@@ -135,7 +149,11 @@ export default function Conversa() {
             <span className="conversa-membros mono">
               {membros.length} {membros.length === 1 ? "membro" : "membros"}
             </span>
-            <button className={`con-btn ${saindo ? "perigo" : ""}`} onClick={sairDoGrupo} onBlur={() => setSaindo(false)}>
+            <button
+              className={`con-btn ${saindo ? "perigo" : ""}`}
+              onClick={sairDoGrupo}
+              onBlur={() => setSaindo(false)}
+            >
               {saindo ? "Confirmar?" : souDono ? "Excluir" : "Sair"}
             </button>
           </span>
@@ -176,7 +194,9 @@ export default function Conversa() {
           placeholder="Escreva uma mensagem…"
           aria-label="Mensagem"
         />
-        <button type="button" className="btn-fetch btn-enviar" onClick={enviar} aria-label="Enviar">➤</button>
+        <button type="button" className="btn-fetch btn-enviar" onClick={enviar} aria-label="Enviar">
+          ➤
+        </button>
       </div>
     </div>
   );

@@ -31,8 +31,12 @@ export default function HomePage() {
   // o painel rola por dentro e o campo de escrever fica sempre à vista,
   // como no Discord/WhatsApp Web. Sem conversa a mesma aba mostra os
   // convites, que são conteúdo comum e rolam com a página.
-  const telaCheia = secao === "social" && abaSocial === "amigos" && chatAberto
-    && !amigoAberto && !amigoPerfilAberto;
+  const telaCheia =
+    secao === "social" &&
+    abaSocial === "amigos" &&
+    chatAberto &&
+    !amigoAberto &&
+    !amigoPerfilAberto;
 
   // a seção vira classe no elemento raiz: no celular as abas sociais ficam
   // escondidas para não poluir a estante, mas DENTRO do social elas são a

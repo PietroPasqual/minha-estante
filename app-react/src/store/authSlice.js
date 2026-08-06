@@ -26,7 +26,9 @@ export const criarAuthSlice = (set, get) => ({
     const { pendentes } = get();
     if (pendentes > 0) {
       if (estaOffline()) {
-        get().mostrarToast(`${pendentes} alteração(ões) ainda não enviada(s). Conecte-se antes de sair.`);
+        get().mostrarToast(
+          `${pendentes} alteração(ões) ainda não enviada(s). Conecte-se antes de sair.`
+        );
         return false;
       }
       await get().sincronizar();
@@ -52,11 +54,26 @@ export const criarAuthSlice = (set, get) => ({
     const anterior = get().user;
     if (anterior && anterior.id !== user?.id) {
       set({
-        obras: [], novidades: {}, leituras: [], streak: { atual: 0, hojeLido: false }, melhor: 0,
-        amizades: [], nomes: {}, grupos: [], membrosGrupo: {}, atividade: {}, visitas: 0,
+        obras: [],
+        novidades: {},
+        leituras: [],
+        streak: { atual: 0, hojeLido: false },
+        melhor: 0,
+        amizades: [],
+        nomes: {},
+        grupos: [],
+        membrosGrupo: {},
+        atividade: {},
+        visitas: 0,
         obrasAmigos: null,
-        naoLidas: [], perfil: null, selecionadas: [], confirmarId: null,
-        pastaAberta: null, amigoAberto: null, chatAberto: null, formAberto: null,
+        naoLidas: [],
+        perfil: null,
+        selecionadas: [],
+        confirmarId: null,
+        pastaAberta: null,
+        amigoAberto: null,
+        chatAberto: null,
+        formAberto: null,
         carregando: true,
       });
     }
@@ -64,5 +81,4 @@ export const criarAuthSlice = (set, get) => ({
   },
 
   setPerfil: (perfil) => set({ perfil }),
-
 });

@@ -24,7 +24,7 @@ export function montarRanking(obrasPorPessoa, nomes, meuId) {
 
     return {
       uid,
-      nome: uid === meuId ? "Você" : ((nomes[uid] && nomes[uid].nome) || "Leitor"),
+      nome: uid === meuId ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor",
       eu: uid === meuId,
       obras: obras.length,
       caps,
@@ -38,5 +38,4 @@ export function montarRanking(obrasPorPessoa, nomes, meuId) {
 }
 
 // Posição de alguém no ranking (1 = primeiro).
-export const posicaoDe = (ranking, uid) =>
-  ranking.findIndex((l) => l.uid === uid) + 1;
+export const posicaoDe = (ranking, uid) => ranking.findIndex((l) => l.uid === uid) + 1;

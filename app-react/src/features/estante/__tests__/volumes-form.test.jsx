@@ -11,16 +11,35 @@ vi.mock("../../../services/capitulosService", () => ({
 }));
 
 const abrir = (obra) => {
-  useStore.setState({ formAberto: { id: "1", name: "X", tipo: "manga", chapter: 1, status: "lendo", tags: [], ...obra }, user: { id: "u1" } });
+  useStore.setState({
+    formAberto: {
+      id: "1",
+      name: "X",
+      tipo: "manga",
+      chapter: 1,
+      status: "lendo",
+      tags: [],
+      ...obra,
+    },
+    user: { id: "u1" },
+  });
   render(<ObraForm />);
   fireEvent.click(screen.getByText(/Mais detalhes/));
 };
 
-beforeEach(() => { cleanup(); useStore.setState({ formAberto: null }); });
+beforeEach(() => {
+  cleanup();
+  useStore.setState({ formAberto: null });
+});
 
 describe("campo de volumes no formulário", () => {
   it("mostra o mapa salvo no formato de texto", () => {
-    abrir({ volumes: [{ v: 1, de: 1, ate: 4 }, { v: 2, de: 5, ate: 10 }] });
+    abrir({
+      volumes: [
+        { v: 1, de: 1, ate: 4 },
+        { v: 2, de: 5, ate: 10 },
+      ],
+    });
     expect(screen.getByLabelText(/Volumes/).value).toBe("1:1-4, 2:5-10");
   });
 
@@ -67,7 +86,10 @@ describe("buscar o mapa de volumes pronto", () => {
   it("preenche o campo com o mapa achado", async () => {
     buscarVolumes.mockResolvedValueOnce({
       titulo: "Berserk",
-      mapa: [{ v: 1, de: 1, ate: 4 }, { v: 2, de: 5, ate: 10 }],
+      mapa: [
+        { v: 1, de: 1, ate: 4 },
+        { v: 2, de: 5, ate: 10 },
+      ],
     });
     abrir({});
     fireEvent.click(screen.getByRole("button", { name: /Buscar volumes/i }));

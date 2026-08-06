@@ -8,7 +8,7 @@ export default function GuiaModal() {
   const fecharGuia = useStore((s) => s.fecharGuia);
 
   useEffect(() => {
-    localStorage.setItem("estante:guia-v1", "1");   // não abre sozinho de novo
+    localStorage.setItem("estante:guia-v1", "1"); // não abre sozinho de novo
     const onKey = (e) => e.key === "Escape" && fecharGuia();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -16,21 +16,24 @@ export default function GuiaModal() {
 
   return (
     <Modal onClose={fecharGuia} rotulo="Guia da Estante">
-        <h2 className="display">❔ Guia da Estante</h2>
-        <div className="guia-grid">
-          {GUIA.map((g) => (
-            <div className="achv" key={g.nome}>
-              <span className="emo">{g.emo}</span>
-              <span>
-                <span className="nm">{g.nome}</span><br />
-                <span className="ds">{g.desc}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-        <div className="modal-actions">
-          <button type="button" className="btn-primary" onClick={fecharGuia}>Entendi</button>
-        </div>
+      <h2 className="display">❔ Guia da Estante</h2>
+      <div className="guia-grid">
+        {GUIA.map((g) => (
+          <div className="achv" key={g.nome}>
+            <span className="emo">{g.emo}</span>
+            <span>
+              <span className="nm">{g.nome}</span>
+              <br />
+              <span className="ds">{g.desc}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="modal-actions">
+        <button type="button" className="btn-primary" onClick={fecharGuia}>
+          Entendi
+        </button>
+      </div>
     </Modal>
   );
 }

@@ -30,7 +30,7 @@ export function calcularStreak(leituras, hoje = diaLocal()) {
   const ontem = somarDias(hoje, -1);
 
   const hojeLido = dias.has(hoje);
-  let cursor = hojeLido ? hoje : (dias.has(ontem) ? ontem : null);
+  let cursor = hojeLido ? hoje : dias.has(ontem) ? ontem : null;
   if (!cursor) return { atual: 0, hojeLido: false };
 
   let atual = 0;
@@ -75,7 +75,10 @@ export function mapaDeCalor(leituras, dias = 182, hoje = diaLocal()) {
   }
 
   // níveis por faixa, calculados sobre o próprio histórico da pessoa
-  const totais = saida.map((x) => x.total).filter((n) => n > 0).sort((a, b) => a - b);
+  const totais = saida
+    .map((x) => x.total)
+    .filter((n) => n > 0)
+    .sort((a, b) => a - b);
   if (totais.length) {
     const p = (f) => totais[Math.min(totais.length - 1, Math.floor(totais.length * f))];
     const [a, b, c] = [p(0.25), p(0.5), p(0.75)];

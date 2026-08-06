@@ -33,8 +33,9 @@ describe("cada status tem cor em todas as telas", () => {
   for (const { nome, selo } of FAMILIAS) {
     it(nome, () => {
       for (const k of Object.keys(STATUS)) {
-        expect(css, `faltou ${selo(k)} — o status "${k}" fica sem cor na ${nome}`)
-          .toContain(selo(k));
+        expect(css, `faltou ${selo(k)} — o status "${k}" fica sem cor na ${nome}`).toContain(
+          selo(k)
+        );
       }
     });
   }

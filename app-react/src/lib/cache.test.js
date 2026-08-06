@@ -29,7 +29,7 @@ describe("cache local", () => {
   it("cache velho demais é descartado", () => {
     gravarCache("obras", "u1", [{ id: "1" }]);
     vi.useFakeTimers();
-    vi.setSystemTime(Date.now() + 8 * 86400000);   // 8 dias depois
+    vi.setSystemTime(Date.now() + 8 * 86400000); // 8 dias depois
     expect(lerCache("obras", "u1")).toBeNull();
   });
 
@@ -81,4 +81,3 @@ describe("cache da estante ignora obras não sincronizadas", () => {
     expect(lerCache("obras", "u1")).toEqual([]);
   });
 });
-

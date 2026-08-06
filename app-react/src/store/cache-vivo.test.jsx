@@ -3,12 +3,14 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 vi.mock("../services/estanteService", () => ({
   listarObras: vi.fn(async () => []),
   atualizarObra: vi.fn(async (id, campos) => ({ id, ...campos })),
-  criarObra: vi.fn(async (o) => ({ ...o, id: "real" })), removerObra: vi.fn(async () => {}),
+  criarObra: vi.fn(async (o) => ({ ...o, id: "real" })),
+  removerObra: vi.fn(async () => {}),
 }));
 vi.mock("../services/statsService", () => ({
   registrarLeituraNoBanco: vi.fn(async () => ({})),
   leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
-  leiturasRecentes: vi.fn(async () => []), leiturasDaObra: vi.fn(async () => []),
+  leiturasRecentes: vi.fn(async () => []),
+  leiturasDaObra: vi.fn(async () => []),
   inicioSemana: (d) => d,
 }));
 
@@ -16,8 +18,16 @@ import { useStore } from "./useStore";
 import { lerCache } from "../lib/cache";
 
 const obra = (p = {}) => ({
-  id: "1", name: "A", chapter: 10, status: "lendo", favorite: false, tags: [],
-  last_chapter: null, tipo: "manga", updated_at: "2026-01-01T12:00:00.000Z", ...p,
+  id: "1",
+  name: "A",
+  chapter: 10,
+  status: "lendo",
+  favorite: false,
+  tags: [],
+  last_chapter: null,
+  tipo: "manga",
+  updated_at: "2026-01-01T12:00:00.000Z",
+  ...p,
 });
 
 // O cache era gravado só ao carregar: mexer numa obra e reabrir o app
@@ -26,8 +36,14 @@ describe("cache acompanha o que você faz", () => {
   beforeEach(() => {
     localStorage.clear();
     useStore.setState({
-      user: { id: "u1" }, obras: [obra()], carregando: false, novidades: {},
-      pendentes: 0, toast: null, selecionadas: [], confirmarId: null,
+      user: { id: "u1" },
+      obras: [obra()],
+      carregando: false,
+      novidades: {},
+      pendentes: 0,
+      toast: null,
+      selecionadas: [],
+      confirmarId: null,
     });
   });
 
@@ -59,7 +75,9 @@ describe("cache acompanha o que você faz", () => {
 
   it("obra criada offline não entra no cache", async () => {
     Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
-    await useStore.getState().salvarObra({ name: "Offline", chapter: 0, status: "comecar", tags: [] });
+    await useStore
+      .getState()
+      .salvarObra({ name: "Offline", chapter: 0, status: "comecar", tags: [] });
     const guardadas = lerCache("obras", "u1") || [];
     expect(guardadas.some((o) => String(o.id).startsWith("tmp_"))).toBe(false);
     expect(useStore.getState().obras.some((o) => String(o.id).startsWith("tmp_"))).toBe(true);
@@ -74,14 +92,23 @@ describe("todos os caminhos atualizam o cache", () => {
   beforeEach(() => {
     localStorage.clear();
     useStore.setState({
-      user: { id: "u1" }, obras: [obra()], carregando: false, novidades: {},
-      pendentes: 0, toast: null, selecionadas: [], confirmarId: null, amizades: [],
+      user: { id: "u1" },
+      obras: [obra()],
+      carregando: false,
+      novidades: {},
+      pendentes: 0,
+      toast: null,
+      selecionadas: [],
+      confirmarId: null,
+      amizades: [],
     });
   });
 
   it("obra criada offline entra no cache só depois de sincronizar", async () => {
     Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
-    await useStore.getState().salvarObra({ name: "Offline", chapter: 0, status: "comecar", tags: [] });
+    await useStore
+      .getState()
+      .salvarObra({ name: "Offline", chapter: 0, status: "comecar", tags: [] });
     const antes = lerCache("obras", "u1") || [];
     expect(antes.some((o) => o.name === "Offline")).toBe(false);
 
@@ -114,9 +141,9 @@ describe("todos os caminhos atualizam o cache", () => {
   });
 
   it("importar obra de amigo atualiza o cache", async () => {
-    await useStore.getState().importarDoAmigo(
-      { name: "Do amigo", tipo: "manga", tags: [] }, "amigo1"
-    );
+    await useStore
+      .getState()
+      .importarDoAmigo({ name: "Do amigo", tipo: "manga", tags: [] }, "amigo1");
     const c = lerCache("obras", "u1") || [];
     expect(c.some((o) => o.name === "Do amigo")).toBe(true);
   });
@@ -127,7 +154,9 @@ describe("todos os caminhos atualizam o cache", () => {
     useStore.getState().definirObras([obra({ name: "Nome Antigo" })]);
     useStore.setState({ formAberto: obra({ name: "Nome Antigo" }) });
 
-    await useStore.getState().salvarObra({ name: "Nome Novo", chapter: 10, status: "lendo", tags: [] });
+    await useStore
+      .getState()
+      .salvarObra({ name: "Nome Novo", chapter: 10, status: "lendo", tags: [] });
 
     expect(useStore.getState().obras[0].name).toBe("Nome Novo");
     expect(lerCache("obras", "u1")[0].name).toBe("Nome Novo");
@@ -141,8 +170,14 @@ describe("gravações em lote vão juntas", () => {
     localStorage.clear();
     const muitas = Array.from({ length: 10 }, (_, i) => obra({ id: String(i) }));
     useStore.setState({
-      user: { id: "u1" }, obras: muitas, selecionadas: muitas.map((o) => o.id),
-      toast: null, pendentes: 0, carregando: false, novidades: {}, confirmarId: null,
+      user: { id: "u1" },
+      obras: muitas,
+      selecionadas: muitas.map((o) => o.id),
+      toast: null,
+      pendentes: 0,
+      carregando: false,
+      novidades: {},
+      confirmarId: null,
     });
   });
 

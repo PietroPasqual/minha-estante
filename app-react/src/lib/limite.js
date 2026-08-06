@@ -71,6 +71,8 @@ export function criarPorteiro({ padrao = 60, teto = 300 } = {}) {
       return segundos;
     },
 
-    liberar() { liberadoEm = 0; },
+    liberar() {
+      liberadoEm = 0;
+    },
   };
 }

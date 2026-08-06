@@ -35,8 +35,8 @@ describe("store preserva referências (base da memoização do Card)", () => {
     await useStore.getState().mudarCap("2", +1);
     const depois = useStore.getState().obras;
 
-    expect(depois[1]).not.toBe(antes[1]);   // a alterada é nova
-    expect(depois[0]).toBe(antes[0]);       // as outras seguem idênticas
+    expect(depois[1]).not.toBe(antes[1]); // a alterada é nova
+    expect(depois[0]).toBe(antes[0]); // as outras seguem idênticas
     expect(depois[2]).toBe(antes[2]);
   });
 
@@ -79,8 +79,13 @@ describe("os outros caminhos preservam referência também", () => {
   beforeEach(() => {
     localStorage.clear();
     useStore.setState({
-      obras: tres(), user: { id: "u1" }, selecionadas: [], toast: null,
-      novidades: {}, pendentes: 0, confirmarId: null,
+      obras: tres(),
+      user: { id: "u1" },
+      selecionadas: [],
+      toast: null,
+      novidades: {},
+      pendentes: 0,
+      confirmarId: null,
     });
   });
 
@@ -123,7 +128,9 @@ describe("os outros caminhos preservam referência também", () => {
   });
 
   it("reler", async () => {
-    useStore.setState({ obras: tres().map((o) => (o.id === "3" ? { ...o, status: "finalizado" } : o)) });
+    useStore.setState({
+      obras: tres().map((o) => (o.id === "3" ? { ...o, status: "finalizado" } : o)),
+    });
     const antes = useStore.getState().obras;
     await useStore.getState().reler("3");
     const depois = useStore.getState().obras;

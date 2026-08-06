@@ -14,10 +14,11 @@ export function useSync() {
   const gravarCapsPendentes = useStore((s) => s.gravarCapsPendentes);
 
   useEffect(() => {
-    sincronizar();                       // pendências de sessões anteriores
+    sincronizar(); // pendências de sessões anteriores
 
     const aoVoltar = () => sincronizar();
-    const aoCair = () => mostrarToast("Sem conexão — suas alterações ficam salvas aqui e sobem depois.");
+    const aoCair = () =>
+      mostrarToast("Sem conexão — suas alterações ficam salvas aqui e sobem depois.");
 
     // "hidden" cobre trocar de aba, minimizar e fechar no celular —
     // é mais confiável que beforeunload em mobile

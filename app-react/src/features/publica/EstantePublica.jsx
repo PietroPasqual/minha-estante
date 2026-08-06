@@ -9,7 +9,7 @@ import { IconeTipo } from "../../components/Icons";
 export default function EstantePublica({ shareId }) {
   const [obras, setObras] = useState([]);
   const [dono, setDono] = useState("");
-  const [estado, setEstado] = useState("carregando");   // carregando | ok | vazia
+  const [estado, setEstado] = useState("carregando"); // carregando | ok | vazia
 
   useEffect(() => {
     let vivo = true;
@@ -17,28 +17,42 @@ export default function EstantePublica({ shareId }) {
     estantePublica(shareId)
       .then((lista) => {
         if (!vivo) return;
-        if (!lista.length) { setEstado("vazia"); return; }
+        if (!lista.length) {
+          setEstado("vazia");
+          return;
+        }
         setObras(lista);
         setDono(lista[0].dono || "Leitor");
         setEstado("ok");
       })
       .catch(() => vivo && setEstado("vazia"));
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, [shareId]);
 
   return (
     <div id="app-view">
       <header className="masthead">
         <div className="masthead-inner">
-          <h1 className="display">Minha Estante<span className="bar" /></h1>
+          <h1 className="display">
+            Minha Estante
+            <span className="bar" />
+          </h1>
           <div className="user-row">
             <span className="user-badge">
-              <span className="user-badge-label" id="user-badge-label">Estante de</span>
-              <span id="user-name" className="display">{dono || "…"}</span>
+              <span className="user-badge-label" id="user-badge-label">
+                Estante de
+              </span>
+              <span id="user-name" className="display">
+                {dono || "…"}
+              </span>
             </span>
             <span className="spacer" />
             <span className="user-actions">
-              <a className="logout-btn" href={location.pathname}>Criar a minha</a>
+              <a className="logout-btn" href={location.pathname}>
+                Criar a minha
+              </a>
             </span>
           </div>
         </div>
@@ -68,16 +82,24 @@ export default function EstantePublica({ shareId }) {
                     {o.favorite && <span className="fav-static">★</span>}
                   </div>
                   <div className="card-main">
-                    {o.cover_url
-                      ? <img className="cover" src={o.cover_url} alt="" loading="lazy" />
-                      : <div className="cover cover-ph display">{(o.name || "?")[0].toUpperCase()}</div>}
+                    {o.cover_url ? (
+                      <img className="cover" src={o.cover_url} alt="" loading="lazy" />
+                    ) : (
+                      <div className="cover cover-ph display">
+                        {(o.name || "?")[0].toUpperCase()}
+                      </div>
+                    )}
                     <div className="card-content">
                       <h3 className="card-title display">{o.name}</h3>
                       <div className="badges">
                         {o.tipo && o.tipo !== "manga" && (
-                          <span className="badge tipo"><IconeTipo tipo={o.tipo} /> {tipoDe(o).label}</span>
+                          <span className="badge tipo">
+                            <IconeTipo tipo={o.tipo} /> {tipoDe(o).label}
+                          </span>
                         )}
-                        {o.rating != null && <span className="badge rating">★ {fmtChap(o.rating)}/10</span>}
+                        {o.rating != null && (
+                          <span className="badge rating">★ {fmtChap(o.rating)}/10</span>
+                        )}
                       </div>
                       <div className="card-meta">
                         <span className="card-updated mono">{tempoRel(o.updated_at)}</span>
@@ -87,7 +109,9 @@ export default function EstantePublica({ shareId }) {
                   <div className="card-bottom">
                     <span className="cap-label">{tipoDe(o).unidade.toUpperCase()}</span>
                     <span className="cap-num-static display">{fmtChap(o.chapter)}</span>
-                    {o.last_chapter != null && <span className="cap-total mono">/ {fmtChap(o.last_chapter)}</span>}
+                    {o.last_chapter != null && (
+                      <span className="cap-total mono">/ {fmtChap(o.last_chapter)}</span>
+                    )}
                   </div>
                 </article>
               ))}

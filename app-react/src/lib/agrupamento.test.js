@@ -35,18 +35,18 @@ describe("agrupamento de cliques no capítulo", () => {
     mudarCap("1", +1);
     mudarCap("1", +1);
     mudarCap("1", +1);
-    expect(useStore.getState().obras[0].chapter).toBe(13);   // resposta imediata
+    expect(useStore.getState().obras[0].chapter).toBe(13); // resposta imediata
   });
 
   it("5 cliques rápidos geram só 1 gravação no banco", async () => {
     const { mudarCap } = useStore.getState();
     for (let i = 0; i < 5; i++) mudarCap("1", +1);
 
-    expect(atualizarObra).not.toHaveBeenCalled();   // ainda esperando
+    expect(atualizarObra).not.toHaveBeenCalled(); // ainda esperando
 
     await vi.advanceTimersByTimeAsync(500);
     expect(atualizarObra).toHaveBeenCalledTimes(1);
-    expect(atualizarObra.mock.calls[0][1].chapter).toBe(15);   // valor final
+    expect(atualizarObra.mock.calls[0][1].chapter).toBe(15); // valor final
   });
 
   it("o total de capítulos lidos é somado numa única entrada", async () => {
@@ -57,7 +57,7 @@ describe("agrupamento de cliques no capítulo", () => {
 
     await vi.advanceTimersByTimeAsync(500);
     expect(registrarLeituraNoBanco).toHaveBeenCalledTimes(1);
-    expect(registrarLeituraNoBanco.mock.calls[0][1]).toBe(3);   // 3 de uma vez
+    expect(registrarLeituraNoBanco.mock.calls[0][1]).toBe(3); // 3 de uma vez
   });
 
   it("voltar capítulo (−) não registra leitura", async () => {
@@ -88,7 +88,7 @@ describe("descarregar pendências ao sair", () => {
     mudarCap("1", +1);
     expect(atualizarObra).not.toHaveBeenCalled();
 
-    gravarCapsPendentes();          // simula fechar/esconder a página
+    gravarCapsPendentes(); // simula fechar/esconder a página
     await vi.advanceTimersByTimeAsync(0);
 
     expect(atualizarObra).toHaveBeenCalledTimes(1);
@@ -100,7 +100,7 @@ describe("descarregar pendências ao sair", () => {
     mudarCap("1", +1);
     gravarCapsPendentes();
     await vi.advanceTimersByTimeAsync(1000);
-    expect(atualizarObra).toHaveBeenCalledTimes(1);   // uma vez só
+    expect(atualizarObra).toHaveBeenCalledTimes(1); // uma vez só
   });
 
   it("sem pendência, o flush não faz nada", async () => {
@@ -125,10 +125,10 @@ describe("digitar capítulo cancela a gravação pendente", () => {
 
   it("o valor digitado não é sobrescrito pelo timer do +", async () => {
     const { mudarCap, definirCap } = useStore.getState();
-    mudarCap("1", +1);            // fica pendente (11)
-    await definirCap("1", 50);    // digita 50, grava na hora
+    mudarCap("1", +1); // fica pendente (11)
+    await definirCap("1", 50); // digita 50, grava na hora
 
-    await vi.advanceTimersByTimeAsync(1000);   // o timer antigo não deve agir
+    await vi.advanceTimersByTimeAsync(1000); // o timer antigo não deve agir
 
     expect(useStore.getState().obras[0].chapter).toBe(50);
     const ultima = atualizarObra.mock.calls[atualizarObra.mock.calls.length - 1];
@@ -152,7 +152,10 @@ describe("excluir descarta a pendência", () => {
     localStorage.clear();
     useStore.setState({
       obras: [{ id: "1", name: "A", chapter: 10, status: "lendo", favorite: false }],
-      user: { id: "u1" }, pendentes: 0, confirmarId: null, toast: null,
+      user: { id: "u1" },
+      pendentes: 0,
+      confirmarId: null,
+      toast: null,
     });
   });
 
@@ -160,7 +163,7 @@ describe("excluir descarta a pendência", () => {
     const s = useStore.getState();
     s.mudarCap("1", +1);
     s.pedirExclusao("1");
-    s.pedirExclusao("1");                      // confirma
+    s.pedirExclusao("1"); // confirma
     await vi.advanceTimersByTimeAsync(6000);
     expect(atualizarObra).not.toHaveBeenCalled();
   });
@@ -170,7 +173,7 @@ describe("excluir descarta a pendência", () => {
     s.mudarCap("1", +1);
     s.pedirExclusao("1");
     s.pedirExclusao("1");
-    useStore.getState().toast.desfazer();      // desfaz na hora
+    useStore.getState().toast.desfazer(); // desfaz na hora
     await vi.advanceTimersByTimeAsync(6000);
     expect(useStore.getState().obras.find((o) => o.id === "1")).toBeTruthy();
     expect(atualizarObra).not.toHaveBeenCalled();

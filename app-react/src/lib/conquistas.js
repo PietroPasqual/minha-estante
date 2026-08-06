@@ -5,14 +5,24 @@ import { lerMeta } from "./meta";
 // o que torna todas testáveis sem tocar em banco nem em tela.
 
 export const CONQUISTAS = [
-  { emo: "📖", nome: "Primeira página", desc: "Adicione sua primeira obra", test: (s) => s.totalObras >= 1 },
+  {
+    emo: "📖",
+    nome: "Primeira página",
+    desc: "Adicione sua primeira obra",
+    test: (s) => s.totalObras >= 1,
+  },
   { emo: "📚", nome: "Colecionador", desc: "10 obras na estante", test: (s) => s.totalObras >= 10 },
   { emo: "💯", nome: "Centenário", desc: "100 capítulos lidos", test: (s) => s.totalCaps >= 100 },
   { emo: "🔥", nome: "Devorador", desc: "500 capítulos lidos", test: (s) => s.totalCaps >= 500 },
   { emo: "🐉", nome: "Lendário", desc: "1000 capítulos lidos", test: (s) => s.totalCaps >= 1000 },
   { emo: "🏁", nome: "Fim de jornada", desc: "Finalize uma obra", test: (s) => s.finalizadas >= 1 },
   { emo: "🏆", nome: "Maratonista", desc: "5 obras finalizadas", test: (s) => s.finalizadas >= 5 },
-  { emo: "⭐", nome: "Coração dividido", desc: "3 favoritos marcados", test: (s) => s.favoritos >= 3 },
+  {
+    emo: "⭐",
+    nome: "Coração dividido",
+    desc: "3 favoritos marcados",
+    test: (s) => s.favoritos >= 3,
+  },
   { emo: "🎯", nome: "Crítico", desc: "Dê nota a 5 obras", test: (s) => s.notasDadas >= 5 },
   { emo: "👑", nome: "Obra-prima", desc: "Dê nota 10 a alguma obra", test: (s) => s.temNota10 },
   { emo: "⚡", nome: "Velocista", desc: "50 caps em uma semana", test: (s) => s.maxSemana >= 50 },
@@ -21,15 +31,40 @@ export const CONQUISTAS = [
   // ---- acervo ----
   { emo: "🏛️", nome: "Biblioteca", desc: "25 obras na estante", test: (s) => s.totalObras >= 25 },
   { emo: "🌌", nome: "Imortal", desc: "2500 capítulos lidos", test: (s) => s.totalCaps >= 2500 },
-  { emo: "🥇", nome: "Ponto final", desc: "10 obras finalizadas", test: (s) => s.finalizadas >= 10 },
+  {
+    emo: "🥇",
+    nome: "Ponto final",
+    desc: "10 obras finalizadas",
+    test: (s) => s.finalizadas >= 10,
+  },
   { emo: "💖", nome: "Apaixonado", desc: "10 favoritos marcados", test: (s) => s.favoritos >= 10 },
-  { emo: "🗻", nome: "Escalada", desc: "Chegue ao capítulo 300 de uma obra", test: (s) => s.maiorObra >= 300 },
+  {
+    emo: "🗻",
+    nome: "Escalada",
+    desc: "Chegue ao capítulo 300 de uma obra",
+    test: (s) => s.maiorObra >= 300,
+  },
 
   // ---- variedade de mídia ----
-  { emo: "🎪", nome: "Multimídia", desc: "Use 3 tipos de mídia diferentes", test: (s) => s.tiposUsados >= 3 },
-  { emo: "🌈", nome: "Sem preferência", desc: "Tenha obras dos 6 tipos de mídia", test: (s) => s.tiposUsados >= 6 },
+  {
+    emo: "🎪",
+    nome: "Multimídia",
+    desc: "Use 3 tipos de mídia diferentes",
+    test: (s) => s.tiposUsados >= 3,
+  },
+  {
+    emo: "🌈",
+    nome: "Sem preferência",
+    desc: "Tenha obras dos 6 tipos de mídia",
+    test: (s) => s.tiposUsados >= 6,
+  },
   { emo: "🎬", nome: "Cinéfilo", desc: "5 filmes na estante", test: (s) => s.filmes >= 5 },
-  { emo: "📕", nome: "Rato de biblioteca", desc: "5 livros na estante", test: (s) => s.livros >= 5 },
+  {
+    emo: "📕",
+    nome: "Rato de biblioteca",
+    desc: "5 livros na estante",
+    test: (s) => s.livros >= 5,
+  },
 
   // ---- organização ----
   { emo: "🖼️", nome: "Estante ilustrada", desc: "5 obras com capa", test: (s) => s.comCapa >= 5 },
@@ -40,14 +75,44 @@ export const CONQUISTAS = [
   // ---- social ----
   { emo: "🤝", nome: "Sociável", desc: "Adicione seu primeiro amigo", test: (s) => s.amigos >= 1 },
   { emo: "🎉", nome: "Rede formada", desc: "5 amigos conectados", test: (s) => s.amigos >= 5 },
-  { emo: "📥", nome: "Boa indicação", desc: "Importe uma obra da estante de um amigo", test: (s) => s.importadas >= 1 },
+  {
+    emo: "📥",
+    nome: "Boa indicação",
+    desc: "Importe uma obra da estante de um amigo",
+    test: (s) => s.importadas >= 1,
+  },
 
   // ---- ritmo de leitura ----
-  { emo: "🌱", nome: "Fila cheia", desc: "5 obras esperando em Começar", test: (s) => s.naFila >= 5 },
-  { emo: "🧭", nome: "Malabarista", desc: "10 obras em andamento ao mesmo tempo", test: (s) => s.lendoAgora >= 10 },
-  { emo: "🧵", nome: "Saga sem fim", desc: "Chegue ao capítulo 1000 de uma obra", test: (s) => s.maiorObra >= 1000 },
-  { emo: "🚀", nome: "Além do horizonte", desc: "5000 capítulos lidos", test: (s) => s.totalCaps >= 5000 },
-  { emo: "🎞️", nome: "Segunda temporada", desc: "Acompanhe uma obra na temporada 2 ou além", test: (s) => s.maiorTemporada >= 2 },
+  {
+    emo: "🌱",
+    nome: "Fila cheia",
+    desc: "5 obras esperando em Começar",
+    test: (s) => s.naFila >= 5,
+  },
+  {
+    emo: "🧭",
+    nome: "Malabarista",
+    desc: "10 obras em andamento ao mesmo tempo",
+    test: (s) => s.lendoAgora >= 10,
+  },
+  {
+    emo: "🧵",
+    nome: "Saga sem fim",
+    desc: "Chegue ao capítulo 1000 de uma obra",
+    test: (s) => s.maiorObra >= 1000,
+  },
+  {
+    emo: "🚀",
+    nome: "Além do horizonte",
+    desc: "5000 capítulos lidos",
+    test: (s) => s.totalCaps >= 5000,
+  },
+  {
+    emo: "🎞️",
+    nome: "Segunda temporada",
+    desc: "Acompanhe uma obra na temporada 2 ou além",
+    test: (s) => s.maiorTemporada >= 2,
+  },
 
   // ---- curadoria ----
   { emo: "🔗", nome: "Tudo à mão", desc: "Salve o link de 5 obras", test: (s) => s.comLink >= 5 },
@@ -56,16 +121,41 @@ export const CONQUISTAS = [
   { emo: "🎨", nome: "Taxonomista", desc: "Use 15 tags diferentes", test: (s) => s.numTags >= 15 },
 
   // ---- comunidade ----
-  { emo: "🫂", nome: "Em boa companhia", desc: "Participe de um grupo", test: (s) => s.numGrupos >= 1 },
+  {
+    emo: "🫂",
+    nome: "Em boa companhia",
+    desc: "Participe de um grupo",
+    test: (s) => s.numGrupos >= 1,
+  },
   { emo: "🏟️", nome: "Comunidade", desc: "Participe de 3 grupos", test: (s) => s.numGrupos >= 3 },
 
   // ---- tempo de casa ----
-  { emo: "⏳", nome: "Um mês de estante", desc: "30 dias desde sua primeira obra", test: (s) => s.diasEstante >= 30 },
-  { emo: "🎂", nome: "Um ano juntos", desc: "365 dias desde sua primeira obra", test: (s) => s.diasEstante >= 365 },
+  {
+    emo: "⏳",
+    nome: "Um mês de estante",
+    desc: "30 dias desde sua primeira obra",
+    test: (s) => s.diasEstante >= 30,
+  },
+  {
+    emo: "🎂",
+    nome: "Um ano juntos",
+    desc: "365 dias desde sua primeira obra",
+    test: (s) => s.diasEstante >= 365,
+  },
 
   // ---- exploradores do app ----
-  { emo: "💾", nome: "Precavido", desc: "Exporte um backup da sua estante", test: (s) => s.fezBackup },
-  { emo: "📽️", nome: "Retrospectiva", desc: "Veja seu Wrapped pela primeira vez", test: (s) => s.viuWrapped },
+  {
+    emo: "💾",
+    nome: "Precavido",
+    desc: "Exporte um backup da sua estante",
+    test: (s) => s.fezBackup,
+  },
+  {
+    emo: "📽️",
+    nome: "Retrospectiva",
+    desc: "Veja seu Wrapped pela primeira vez",
+    test: (s) => s.viuWrapped,
+  },
   { emo: "🌙", nome: "Coruja", desc: "Registre uma leitura entre 0h e 5h", test: (s) => s.coruja },
 ];
 

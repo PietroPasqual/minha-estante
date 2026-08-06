@@ -19,14 +19,14 @@ import { limparEvento } from "./scrub";
 
 import { sb } from "./supabase";
 
-const LIMITE_POR_SESSAO = 20;   // não vira canhão contra o próprio banco
+const LIMITE_POR_SESSAO = 20; // não vira canhão contra o próprio banco
 const TAM_MENSAGEM = 2000;
 const TAM_PILHA = 8000;
 
 let ligado = false;
 let enviados = 0;
-let enviando = false;           // trava anti-laço: erro do envio não se reporta
-const vistos = new Set();       // dedupe: o mesmo erro em loop manda uma vez
+let enviando = false; // trava anti-laço: erro do envio não se reporta
+const vistos = new Set(); // dedupe: o mesmo erro em loop manda uma vez
 
 // Assinatura do erro para o dedupe: mensagem + primeira linha da pilha.
 // Sem isto, um erro dentro de um render em laço enche a tabela sozinho.

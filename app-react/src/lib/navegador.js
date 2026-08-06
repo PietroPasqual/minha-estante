@@ -9,7 +9,9 @@ export async function copiarTexto(texto) {
       await navigator.clipboard.writeText(texto);
       return true;
     }
-  } catch (e) { /* negado ou sem permissão: tenta o jeito antigo */ }
+  } catch (e) {
+    /* negado ou sem permissão: tenta o jeito antigo */
+  }
 
   // reserva: campo temporário + execCommand (funciona em navegador antigo
   // e quando a área de transferência exige gesto do usuário)
@@ -53,5 +55,7 @@ export function rolarAteVer(el, opcoes = { block: "end" }) {
   try {
     if (typeof el.scrollIntoView === "function") el.scrollIntoView(opcoes);
     else if (el.parentElement) el.parentElement.scrollTop = el.parentElement.scrollHeight;
-  } catch (e) { /* sem rolagem automática, mas nada quebra */ }
+  } catch (e) {
+    /* sem rolagem automática, mas nada quebra */
+  }
 }

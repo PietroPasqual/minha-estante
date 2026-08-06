@@ -17,7 +17,11 @@ const abrir = (tipo) => {
   render(<ObraForm />);
 };
 
-beforeEach(() => { cleanup(); buscarCapitulos.mockClear(); useStore.setState({ formAberto: null }); });
+beforeEach(() => {
+  cleanup();
+  buscarCapitulos.mockClear();
+  useStore.setState({ formAberto: null });
+});
 
 // O botão dizia "Buscar capítulos e capa" em toda obra. Com "Série/TV"
 // escolhido e nada sendo encontrado, parecia que a busca ignorava o tipo
@@ -47,7 +51,9 @@ describe("quando não acha, a mensagem ajuda em vez de pedir desculpa", () => {
   it("série manda tentar pelo título original, citando a base certa", async () => {
     abrir("serie");
     fireEvent.click(screen.getByRole("button", { name: /Buscar episódios e capa/i }));
-    await waitFor(() => expect(screen.getByText(/TMDB, que acha melhor pelo título original/i)).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText(/TMDB, que acha melhor pelo título original/i)).toBeTruthy()
+    );
   });
 
   it("e não repete mais que as bases só cobrem mangá e anime japonês", async () => {
@@ -60,7 +66,9 @@ describe("quando não acha, a mensagem ajuda em vez de pedir desculpa", () => {
   it("mangá mantém a mensagem curta, porque ali a fonte cobre", async () => {
     abrir("manga");
     fireEvent.click(screen.getByRole("button", { name: /Buscar capítulos e capa/i }));
-    await waitFor(() => expect(screen.getByText(/Não encontrei essa obra com certeza/i)).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText(/Não encontrei essa obra com certeza/i)).toBeTruthy()
+    );
   });
 
   it("a busca recebe o tipo escolhido", async () => {

@@ -35,6 +35,11 @@ export const STATUS = {
 //   reTitulo  o cabeçalho do histórico    -> "Quantas vezes você já leu"
 //   reNome    cada linha da lista         -> "3ª leitura" / "3ª vez"
 //   rePassado o resumo do perfil          -> "Releu 3 obras" / "Reviu 3 obras"
+// Alinhada à mão, e o `prettier-ignore` existe para continuar assim.
+// Esta tabela é lida por COLUNA — "dorama usa ep. ou cap.?", "quais
+// tipos têm temporada?" — e uma propriedade por linha transformaria
+// seis linhas de resposta imediata em setenta e duas de rolagem.
+// prettier-ignore
 export const TIPOS = {
   manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo",
             reVerbo: "Reler", reTitulo: "Quantas vezes você já leu", reNome: "leitura", rePassado: "Releu" },
@@ -60,19 +65,46 @@ export const ABAS = [
 ];
 
 export const VAZIO = {
-  todos: ["Estante vazia.", "Toque em + para adicionar mangá, série, dorama, anime, filme ou livro.", "(⊙_⊙)"],
-  lendo: ["Nada em leitura por aqui.", "Adicione a obra que você está acompanhando agora.", "(＞﹏＜)"],
-  comecar: ["Sua fila está vazia.", "Salve aqui os títulos que você quer começar depois.", "(・_・;)"],
-  em_pausa: ["Nada em pausa.", "Parou uma obra no meio e pretende voltar? Mova ela para cá — ela sai da aba Lendo sem sair da estante.", "(￣～￣;)"],
-  finalizado: ["Nenhuma obra finalizada ainda.", "Quando terminar uma leitura, mova ela para cá.", "(￣^￣)ゞ"],
-  favoritos: ["Nenhum favorito marcado.", "Toque na ★ de qualquer obra para destacá-la aqui.", "(☆ω☆)"],
+  todos: [
+    "Estante vazia.",
+    "Toque em + para adicionar mangá, série, dorama, anime, filme ou livro.",
+    "(⊙_⊙)",
+  ],
+  lendo: [
+    "Nada em leitura por aqui.",
+    "Adicione a obra que você está acompanhando agora.",
+    "(＞﹏＜)",
+  ],
+  comecar: [
+    "Sua fila está vazia.",
+    "Salve aqui os títulos que você quer começar depois.",
+    "(・_・;)",
+  ],
+  em_pausa: [
+    "Nada em pausa.",
+    "Parou uma obra no meio e pretende voltar? Mova ela para cá — ela sai da aba Lendo sem sair da estante.",
+    "(￣～￣;)",
+  ],
+  finalizado: [
+    "Nenhuma obra finalizada ainda.",
+    "Quando terminar uma leitura, mova ela para cá.",
+    "(￣^￣)ゞ",
+  ],
+  favoritos: [
+    "Nenhum favorito marcado.",
+    "Toque na ★ de qualquer obra para destacá-la aqui.",
+    "(☆ω☆)",
+  ],
   busca: ["Nada encontrado", "Nenhuma obra com esse filtro nesta aba.", "(¬_¬ )"],
-  arquivo: ["Arquivo vazio.", "Obras arquivadas ficam guardadas aqui, fora da estante.", "(－_－) zzZ"],
+  arquivo: [
+    "Arquivo vazio.",
+    "Obras arquivadas ficam guardadas aqui, fora da estante.",
+    "(－_－) zzZ",
+  ],
 };
 
 // Formata capítulo (tira decimal desnecessário).
-export const fmtChap = (n) =>
-  n === null || n === undefined || isNaN(n) ? "0" : String(Number(n));
+export const fmtChap = (n) => (n === null || n === undefined || isNaN(n) ? "0" : String(Number(n)));
 
 // Config do tipo de mídia de uma obra (cai em mangá se inválido).
 export const tipoDe = (it) => TIPOS[it && it.tipo] || TIPOS.manga;
@@ -106,7 +138,9 @@ export function somaPorUnidade(obras) {
 // "210 cap. · 130 ep." — vazio quando ninguém leu nada ainda, para a
 // linha não mostrar um "0 cap." que não informa nada.
 export const totalLido = (obras) =>
-  somaPorUnidade(obras).map(({ unidade, total }) => `${fmtChap(total)} ${unidade}`).join(" · ");
+  somaPorUnidade(obras)
+    .map(({ unidade, total }) => `${fmtChap(total)} ${unidade}`)
+    .join(" · ");
 
 // "Lendo" vira "Vendo" em séries/animes/filmes.
 export const statusLabel = (it, k) => {
@@ -119,6 +153,10 @@ export const statusLabel = (it, k) => {
 // "finalizou" : "está lendo"` — escrito duas vezes, em componentes
 // diferentes. Com três status isso já mentia: obra na FILA aparecia
 // como "está lendo". Com "em pausa" mentiria de novo.
+// Alinhada à mão: com os verbos e os emojis em coluna dá para conferir
+// de um relance que os quatro status têm frase própria — que é
+// justamente o bug que esta tabela veio consertar.
+// prettier-ignore
 export const ATIVIDADE = {
   lendo:      { verbo: "está lendo",   emoji: "📖" },
   comecar:    { verbo: "quer começar", emoji: "🔖" },
@@ -139,9 +177,7 @@ export const ATIVIDADE = {
 export const atividadeDe = (status, obra = null) => {
   const base = ATIVIDADE[status] || ATIVIDADE.lendo;
   if (!obra || base.verbo !== ATIVIDADE.lendo.verbo) return base;
-  return tipoDe(obra).verbo === "Vendo"
-    ? { verbo: "está vendo", emoji: "📺" }
-    : base;
+  return tipoDe(obra).verbo === "Vendo" ? { verbo: "está vendo", emoji: "📺" } : base;
 };
 
 // Tempo relativo curto ("agora", "há 2h", "há 3 d").
@@ -158,7 +194,11 @@ export const tempoRel = (iso) => {
 
 // Domínio do link, sem "www." (mostrado no botão Ler).
 export const hostOf = (url) => {
-  try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return "link"; }
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch (e) {
+    return "link";
+  }
 };
 
 // Porcentagem lida, considerando o capítulo inicial.
@@ -168,9 +208,8 @@ export const progressoDe = (it) => {
   const fim = Number(it.last_chapter);
   const span = fim - ini;
   const atual = Number(it.chapter || 0);
-  const pct = span > 0
-    ? Math.max(0, Math.min(100, ((atual - ini) / span) * 100))
-    : (atual >= fim ? 100 : 0);
+  const pct =
+    span > 0 ? Math.max(0, Math.min(100, ((atual - ini) / span) * 100)) : atual >= fim ? 100 : 0;
   return pct;
 };
 

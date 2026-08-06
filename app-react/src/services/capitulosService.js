@@ -35,6 +35,10 @@ const MANGADEX_BASE = "https://api.mangadex.org";
 // O AniList continua como reserva nos três: se o TMDB não achar — ou se
 // a chave dele nunca tiver sido cadastrada —, a busca cai para lá, que
 // é exatamente o comportamento de hoje.
+// Alinhada à mão, e vale mais aqui do que em qualquer outro lugar: a
+// pergunta que se faz a esta tabela é "quais tipos usam o TMDB?" e
+// "quem procura no MangaDex?" — respostas de coluna, não de linha.
+// prettier-ignore
 export const FONTES = {
   manga:  { anilist: "MANGA", mangadex: true,  tmdb: false, campo: "chapters" },
   livro:  { anilist: "MANGA", mangadex: false, tmdb: false, campo: "chapters" },
@@ -67,10 +71,19 @@ async function proxyFetch(url) {
   for (const montar of PROXIES) {
     try {
       const r = await fetchComTimeout(montar(url));
-      if (!r.ok) { ultimoErro = new Error("HTTP " + r.status); continue; }
+      if (!r.ok) {
+        ultimoErro = new Error("HTTP " + r.status);
+        continue;
+      }
       const txt = await r.text();
-      try { return JSON.parse(txt); } catch (e) { ultimoErro = new Error("resposta inválida"); }
-    } catch (e) { ultimoErro = e; }
+      try {
+        return JSON.parse(txt);
+      } catch (e) {
+        ultimoErro = new Error("resposta inválida");
+      }
+    } catch (e) {
+      ultimoErro = e;
+    }
   }
   throw ultimoErro || new Error("todos os proxies falharam");
 }
@@ -79,11 +92,16 @@ async function mangadexFetch(path) {
   try {
     const { data, error } = await sb.functions.invoke("buscar-mangadex", { body: { path } });
     if (!error && data) return data;
-  } catch (e) { /* Edge Function indisponível: cai para o proxy */ }
+  } catch (e) {
+    /* Edge Function indisponível: cai para o proxy */
+  }
   return proxyFetch(MANGADEX_BASE + path);
 }
 
 // "finalizada" combina com mangá, "finalizado / no ar" com anime.
+// Alinhada à mão para as duas linhas ficarem comparáveis: é a mesma
+// situação dita com palavra de mangá e com palavra de anime.
+// prettier-ignore
 const TEXTO_ESTADO = {
   MANGA: { finalizada: "finalizada", lancamento: "em lançamento", pausada: "em hiato" },
   ANIME: { finalizada: "finalizado", lancamento: "no ar",         pausada: "em hiato" },
@@ -93,15 +111,20 @@ const TEXTO_ESTADO = {
 // exibida). Vira "lançamento" porque é o mais próximo entre os três
 // valores que a coluna pub_status aceita.
 const ESTADO_ANILIST = {
-  FINISHED: "finalizada", RELEASING: "lancamento", HIATUS: "pausada",
-  CANCELLED: "pausada", NOT_YET_RELEASED: "lancamento",
+  FINISHED: "finalizada",
+  RELEASING: "lancamento",
+  HIATUS: "pausada",
+  CANCELLED: "pausada",
+  NOT_YET_RELEASED: "lancamento",
 };
 
 export async function buscarViaMangaDex(nome) {
-  const path = "/manga?limit=5&order[relevance]=desc"
-    + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic"
-    + "&includes[]=cover_art"
-    + "&title=" + encodeURIComponent(nome);
+  const path =
+    "/manga?limit=5&order[relevance]=desc" +
+    "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic" +
+    "&includes[]=cover_art" +
+    "&title=" +
+    encodeURIComponent(nome);
 
   const bj = await mangadexFetch(path);
   const lista = (bj && bj.data) || [];
@@ -121,19 +144,25 @@ export async function buscarViaMangaDex(nome) {
   let aprox = false;
   if (!total) {
     try {
-      const feed = `/manga/${manga.id}/feed?limit=1&order[chapter]=desc`
-        + "&translatedLanguage[]=pt-br&translatedLanguage[]=en"
-        + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica";
+      const feed =
+        `/manga/${manga.id}/feed?limit=1&order[chapter]=desc` +
+        "&translatedLanguage[]=pt-br&translatedLanguage[]=en" +
+        "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica";
       const fj = await mangadexFetch(feed);
       const c = fj && fj.data && fj.data[0];
       if (c && c.attributes && c.attributes.chapter) {
         total = parseFloat(c.attributes.chapter) || 0;
         aprox = total > 0;
       }
-    } catch (e) { /* sem feed, segue com 0 */ }
+    } catch (e) {
+      /* sem feed, segue com 0 */
+    }
   }
 
-  const estado = ({ completed: "finalizada", ongoing: "lancamento", hiatus: "pausada", cancelled: "pausada" })[manga.attributes.status] || "lancamento";
+  const estado =
+    { completed: "finalizada", ongoing: "lancamento", hiatus: "pausada", cancelled: "pausada" }[
+      manga.attributes.status
+    ] || "lancamento";
 
   // Capa: o relationship cover_art traz o fileName; a URL segue o padrão do MangaDex.
   let capa = null;
@@ -213,7 +242,9 @@ async function anilistFetch(query, variables) {
   if (res.status === 429) {
     // O `get` do Headers devolve null quando o cabeçalho não veio, e o
     // porteiro já sabe o que fazer com null.
-    const quanto = porteiroAniList.barrar(res.headers && res.headers.get ? res.headers.get("Retry-After") : null);
+    const quanto = porteiroAniList.barrar(
+      res.headers && res.headers.get ? res.headers.get("Retry-After") : null
+    );
     console.warn(`[estante] AniList pediu ${quanto}s de pausa (429).`);
     return null;
   }
@@ -272,7 +303,7 @@ export async function buscarViaMangaUpdates(nome) {
       capa: data.image || null,
     };
   } catch (e) {
-    return null;   // função ausente ou fora do ar: as outras fontes seguem
+    return null; // função ausente ou fora do ar: as outras fontes seguem
   }
 }
 
@@ -293,7 +324,7 @@ async function tmdbBruto(nome, tipo) {
     if (data.limite) return null;
     return data;
   } catch (e) {
-    return null;   // função ausente ou fora do ar: as outras fontes seguem
+    return null; // função ausente ou fora do ar: as outras fontes seguem
   }
 }
 
@@ -353,7 +384,11 @@ export async function buscarCapitulos(nome, tipo = "manga") {
 
   if (!fonte.mangadex) {
     let al = null;
-    try { al = await buscarViaAniList(nome, tipo); } catch (e) { return null; }
+    try {
+      al = await buscarViaAniList(nome, tipo);
+    } catch (e) {
+      return null;
+    }
     return al && tituloConfiavel(nome, al.titulo) ? al : null;
   }
 
@@ -413,7 +448,9 @@ export async function conferirVarias(obras, aoProgresso) {
     try {
       const r = await buscarCapitulos(o.name, o.tipo);
       if (r && r.total > 0) saida[o.id] = r;
-    } catch (e) { /* ignora a que falhar e segue */ }
+    } catch (e) {
+      /* ignora a que falhar e segue */
+    }
     if (i < obras.length - 1) await new Promise((r) => setTimeout(r, 350));
   }
   return saida;
@@ -476,15 +513,17 @@ async function sugestoesViaAniList(termo, fonte, limite) {
       };
     });
   } catch (e) {
-    return [];   // sem sugestão é melhor que erro na cara do usuário
+    return []; // sem sugestão é melhor que erro na cara do usuário
   }
 }
 
 async function sugestoesViaMangaDex(termo, limite) {
   try {
-    const path = `/manga?limit=${limite}&order[relevance]=desc`
-      + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic"
-      + "&includes[]=cover_art&title=" + encodeURIComponent(termo);
+    const path =
+      `/manga?limit=${limite}&order[relevance]=desc` +
+      "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic" +
+      "&includes[]=cover_art&title=" +
+      encodeURIComponent(termo);
 
     const bj = await mangadexFetch(path);
     const lista = (bj && bj.data) || [];
@@ -497,8 +536,10 @@ async function sugestoesViaMangaDex(termo, limite) {
       const a = m.attributes || {};
       const titulo = meta.titulo || termo;
       const total = parseFloat(a.lastChapter) || 0;
-      const estado = ({ completed: "finalizada", ongoing: "lancamento",
-                        hiatus: "pausada", cancelled: "pausada" })[a.status] || "lancamento";
+      const estado =
+        { completed: "finalizada", ongoing: "lancamento", hiatus: "pausada", cancelled: "pausada" }[
+          a.status
+        ] || "lancamento";
 
       let capa = null;
       const cov = (m.relationships || []).find((r) => r.type === "cover_art");
@@ -507,7 +548,11 @@ async function sugestoesViaMangaDex(termo, limite) {
       }
 
       return {
-        id: m.id, titulo, total, pub: estado, capa,
+        id: m.id,
+        titulo,
+        total,
+        pub: estado,
+        capa,
         ano: meta.ano,
         sinopse: meta.sinopse,
         generos: meta.generos,
@@ -517,7 +562,7 @@ async function sugestoesViaMangaDex(termo, limite) {
       };
     });
   } catch (e) {
-    return [];   // sem sugestão é melhor que erro na cara do usuário
+    return []; // sem sugestão é melhor que erro na cara do usuário
   }
 }
 
@@ -539,9 +584,10 @@ export async function buscarVolumes(nome) {
 
   try {
     const busca = await mangadexFetch(
-      "/manga?limit=5&order[relevance]=desc"
-      + "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic"
-      + "&title=" + encodeURIComponent(termo)
+      "/manga?limit=5&order[relevance]=desc" +
+        "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic" +
+        "&title=" +
+        encodeURIComponent(termo)
     );
 
     const achado = ((busca && busca.data) || []).find((m) => {

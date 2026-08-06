@@ -30,7 +30,10 @@ export default function BackupCard() {
     if (!file) return;
     try {
       const criadas = await backupService.importarObras(file, obras, user.id);
-      if (!criadas.length) { mostrarToast("Todas as obras do arquivo já estão na estante."); return; }
+      if (!criadas.length) {
+        mostrarToast("Todas as obras do arquivo já estão na estante.");
+        return;
+      }
       setObras([...criadas, ...obras]);
       mostrarToast(`Importadas ${criadas.length} obras novas.`);
     } catch (err) {
@@ -40,7 +43,9 @@ export default function BackupCard() {
 
   return (
     <div className="field">
-      <span className="rotulo-grupo" id="g-backup">Backup <span className="label-hint">(salve ou restaure sua estante)</span></span>
+      <span className="rotulo-grupo" id="g-backup">
+        Backup <span className="label-hint">(salve ou restaure sua estante)</span>
+      </span>
       <div className="backup-row" role="group" aria-labelledby="g-backup">
         <button type="button" className="btn-fetch" onClick={exportar}>
           <IconBaixar /> Exportar dados

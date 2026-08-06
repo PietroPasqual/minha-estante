@@ -26,7 +26,7 @@ import { normalizar } from "./helpers";
 // Normalizar aqui, num lugar só, é o que impede isso.
 export function idExterno(valor) {
   if (valor === null || valor === undefined) return null;
-  if (typeof valor === "object") return null;          // {} , [] , nada disso é id
+  if (typeof valor === "object") return null; // {} , [] , nada disso é id
   if (typeof valor === "number" && !isFinite(valor)) return null;
 
   const s = String(valor).trim();
@@ -51,7 +51,7 @@ export function idDeLink(valor) {
     const ultimo = u.pathname.split("/").filter(Boolean).pop() || "";
     return idExterno(ultimo.replace(/\.html?$/i, ""));
   } catch (e) {
-    return s;   // URL torta: melhor guardar como veio do que perder o dado
+    return s; // URL torta: melhor guardar como veio do que perder o dado
   }
 }
 
@@ -136,7 +136,11 @@ function candidatosDeTitulo(a) {
 //
 // A saída é cair para o texto cru em minúsculas quando não sobra nada.
 // Aí "외모지상주의" se compara com "외모지상주의", que é o que se espera.
-const chave = (s) => normalizar(s) || String(s || "").trim().toLowerCase();
+const chave = (s) =>
+  normalizar(s) ||
+  String(s || "")
+    .trim()
+    .toLowerCase();
 
 export function melhorTitulo(a, termo = "") {
   const lista = candidatosDeTitulo(a);
@@ -149,10 +153,10 @@ export function melhorTitulo(a, termo = "") {
   const nota = (c) => {
     const n = chave(c.texto);
     if (!n) return 0;
-    if (n === alvo) return 4;                                  // é exatamente o que digitou
-    if (n.startsWith(alvo) || alvo.startsWith(n)) return 3;    // digitou pela metade
-    if (n.includes(alvo)) return 2;                            // está lá dentro
-    if (c.lang === "en") return 1;                             // o nome pelo qual circula
+    if (n === alvo) return 4; // é exatamente o que digitou
+    if (n.startsWith(alvo) || alvo.startsWith(n)) return 3; // digitou pela metade
+    if (n.includes(alvo)) return 2; // está lá dentro
+    if (c.lang === "en") return 1; // o nome pelo qual circula
     return 0;
   };
 
@@ -162,7 +166,10 @@ export function melhorTitulo(a, termo = "") {
   let melhorNota = nota(principal);
   for (const c of lista) {
     const n = nota(c);
-    if (n > melhorNota) { melhor = c; melhorNota = n; }
+    if (n > melhorNota) {
+      melhor = c;
+      melhorNota = n;
+    }
   }
   return melhor.texto;
 }
@@ -178,7 +185,10 @@ export function doMangaDex(m, termo = "") {
   // rótulo sem eixo comum com os `genres` do AniList.
   const generos = (a.tags || [])
     .filter((t) => t && t.attributes && t.attributes.group === "genre")
-    .map((t) => (t.attributes.name && (t.attributes.name.en || Object.values(t.attributes.name)[0])) || "")
+    .map(
+      (t) =>
+        (t.attributes.name && (t.attributes.name.en || Object.values(t.attributes.name)[0])) || ""
+    )
     .filter(Boolean);
 
   return {
@@ -188,7 +198,7 @@ export function doMangaDex(m, termo = "") {
     sinopse: limpar(descricaoMangaDex(a.description)),
     generos,
     ano: a.year || null,
-    temporada: null,                       // o MangaDex não tem esse dado
+    temporada: null, // o MangaDex não tem esse dado
     adulto: a.contentRating === "erotica" || a.contentRating === "pornographic",
     ids: soPreenchidos({
       mangadex: idExterno(m && m.id),

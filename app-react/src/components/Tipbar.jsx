@@ -12,11 +12,16 @@ export default function Tipbar() {
 
   return (
     <div className="tipbar">
-      <span><IconLampada /> {dica}</span>
+      <span>
+        <IconLampada /> {dica}
+      </span>
       <button
         type="button"
         className="tagchip"
-        onClick={() => { localStorage.setItem("estante:dicas-off", "1"); setOculta(true); }}
+        onClick={() => {
+          localStorage.setItem("estante:dicas-off", "1");
+          setOculta(true);
+        }}
         title="Não mostrar mais dicas"
       >
         ✕

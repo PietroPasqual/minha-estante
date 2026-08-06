@@ -6,11 +6,17 @@
 const CHAVE = "caps:conhecidos";
 
 export function lerConhecidos() {
-  try { return JSON.parse(localStorage.getItem(CHAVE) || "{}"); } catch (e) { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE) || "{}");
+  } catch (e) {
+    return {};
+  }
 }
 
 function gravarConhecidos(mapa) {
-  try { localStorage.setItem(CHAVE, JSON.stringify(mapa)); } catch (e) {}
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(mapa));
+  } catch (e) {}
 }
 
 // Registra o estado atual como "já conhecido" (sem novidade a mostrar).
@@ -31,7 +37,7 @@ export function novidadesDe(obras, conhecidos = lerConhecidos()) {
     if (o.last_chapter == null) return;
     const atual = Number(o.last_chapter);
     const antes = conhecidos[o.id];
-    if (antes == null) return;              // nunca conferido: nada a comparar
+    if (antes == null) return; // nunca conferido: nada a comparar
     const novos = atual - Number(antes);
     if (novos > 0) saida[o.id] = novos;
   });

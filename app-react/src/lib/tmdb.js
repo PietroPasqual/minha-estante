@@ -26,21 +26,25 @@ import { limpar } from "./sinopse";
 //   In Production / Planned     anunciada          -> lancamento
 //   Pilot                       só o piloto        -> lancamento
 const ESTADO = {
-  "ended": "finalizada",
-  "canceled": "pausada",
-  "cancelled": "pausada",
+  ended: "finalizada",
+  canceled: "pausada",
+  cancelled: "pausada",
   "returning series": "lancamento",
   "in production": "lancamento",
-  "planned": "lancamento",
-  "pilot": "lancamento",
+  planned: "lancamento",
+  pilot: "lancamento",
   // filme: quando saiu, não muda mais
-  "released": "finalizada",
+  released: "finalizada",
   "post production": "lancamento",
-  "rumored": "lancamento",
+  rumored: "lancamento",
 };
 
 export const estadoDe = (status) =>
-  ESTADO[String(status || "").trim().toLowerCase()] || "lancamento";
+  ESTADO[
+    String(status || "")
+      .trim()
+      .toLowerCase()
+  ] || "lancamento";
 
 const CAPA = "https://image.tmdb.org/t/p/w500";
 
@@ -108,7 +112,7 @@ export function lerSerie(d) {
     ano: ano(d.first_air_date),
     sinopse: limpar(texto(d.overview) || ""),
     adulto: d.adult === true,
-    generos: Array.isArray(d.generos || d.genres) ? (d.generos || d.genres) : [],
+    generos: Array.isArray(d.generos || d.genres) ? d.generos || d.genres : [],
     temporadas,
     ids: idsDe(d),
   };
@@ -133,7 +137,7 @@ export function lerFilme(d) {
     ano: ano(d.release_date),
     sinopse: limpar(texto(d.overview) || ""),
     adulto: d.adult === true,
-    generos: Array.isArray(d.generos || d.genres) ? (d.generos || d.genres) : [],
+    generos: Array.isArray(d.generos || d.genres) ? d.generos || d.genres : [],
     temporadas: [],
     ids: idsDe(d),
   };

@@ -34,10 +34,17 @@ const abrir = (tipo = "manga", nome = "Chainsaw Man") => {
 const ate = (fn) => waitFor(fn, { timeout: 3000 });
 
 const sugestao = (extra = {}) => ({
-  id: "1", titulo: "Chainsaw Man", total: 97, pub: "finalizada", capa: null, ano: 2018,
+  id: "1",
+  titulo: "Chainsaw Man",
+  total: 97,
+  pub: "finalizada",
+  capa: null,
+  ano: 2018,
   sinopse: "Denji é um jovem endividado que vive com Pochita, um demônio-motosserra.",
   generos: ["Action", "Horror", "Comedy", "Drama"],
-  altTitles: ["チェンソーマン"], adulto: false, ids: { anilist: "105778" },
+  altTitles: ["チェンソーマン"],
+  adulto: false,
+  ids: { anilist: "105778" },
   ...extra,
 });
 
@@ -230,7 +237,7 @@ describe("vínculo com o catálogo", () => {
   });
 
   it("catálogo demorando não impede de salvar", async () => {
-    vincular.mockReturnValue(new Promise(() => {}));   // nunca responde
+    vincular.mockReturnValue(new Promise(() => {})); // nunca responde
     await escolher();
     const salvo = await salvar();
     expect(salvo.name).toBe("Chainsaw Man");
@@ -275,7 +282,9 @@ describe("trocar de sugestão não deixa o vínculo antigo", () => {
     await ate(() => expect(vincular).toHaveBeenCalledTimes(1));
 
     buscarSugestoes.mockResolvedValue([b]);
-    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), { target: { value: "Berserk" } });
+    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), {
+      target: { value: "Berserk" },
+    });
     await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
 
     vincular.mockResolvedValueOnce(null);
@@ -295,12 +304,18 @@ describe("trocar de sugestão não deixa o vínculo antigo", () => {
     await listar(a, b);
 
     let responderPrimeira;
-    vincular.mockReturnValueOnce(new Promise((r) => { responderPrimeira = r; }));
+    vincular.mockReturnValueOnce(
+      new Promise((r) => {
+        responderPrimeira = r;
+      })
+    );
     fireEvent.click(document.querySelectorAll(".sug-item")[0]);
     await ate(() => expect(vincular).toHaveBeenCalledTimes(1));
 
     buscarSugestoes.mockResolvedValue([b]);
-    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), { target: { value: "Berserk" } });
+    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), {
+      target: { value: "Berserk" },
+    });
     await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
 
     vincular.mockResolvedValueOnce("uuid-do-berserk");
@@ -329,7 +344,11 @@ describe("sugestão sem contagem completa no toque", () => {
 
   it("busca a contagem e preenche", async () => {
     buscarCapitulos.mockResolvedValue({
-      titulo: "Lookism", total: 618, aprox: true, pub: "lancamento", estadoTxt: "em lançamento",
+      titulo: "Lookism",
+      total: 618,
+      aprox: true,
+      pub: "lancamento",
+      estadoTxt: "em lançamento",
     });
     await escolher(sugestao({ titulo: "Lookism", total: 0 }));
 

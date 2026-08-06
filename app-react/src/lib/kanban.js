@@ -7,8 +7,8 @@
 
 export function colunaNoPonto(x, y, colunas) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-  const achada = (colunas || []).find(({ rect }) =>
-    rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+  const achada = (colunas || []).find(
+    ({ rect }) => rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
   );
   return achada ? achada.col : null;
 }

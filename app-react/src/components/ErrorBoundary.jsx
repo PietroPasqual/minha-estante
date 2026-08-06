@@ -32,14 +32,15 @@ export default class ErrorBoundary extends Component {
         <div className="overlay">
           <div className="modal" role="alertdialog" aria-label="Algo deu errado">
             <h2 className="display">Algo deu errado</h2>
-            <p className="sub">
-              Esta parte do app teve um problema. O resto continua funcionando.
-            </p>
+            <p className="sub">Esta parte do app teve um problema. O resto continua funcionando.</p>
             <div className="modal-actions">
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => { this.setState({ erro: null }); this.props.aoFechar(); }}
+                onClick={() => {
+                  this.setState({ erro: null });
+                  this.props.aoFechar();
+                }}
               >
                 Voltar
               </button>

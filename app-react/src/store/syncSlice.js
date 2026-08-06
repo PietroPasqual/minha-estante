@@ -20,7 +20,7 @@ import { estaOffline, filaAdd, filaEnviar, filaTamanho } from "../lib/fila";
 
 export const criarSyncSlice = (set, get) => ({
   // --- fila offline (vai para syncSlice) ---
-  pendentes: filaTamanho(),   // quantas escritas esperam a internet
+  pendentes: filaTamanho(), // quantas escritas esperam a internet
 
   enfileirar: (op) => {
     filaAdd(op);
@@ -47,9 +47,11 @@ export const criarSyncSlice = (set, get) => ({
     set({ pendentes: filaTamanho() });
 
     if (enviados) {
-      get().mostrarToast(enviados === 1
-        ? "Sincronizado: 1 alteração enviada."
-        : `Sincronizado: ${enviados} alterações enviadas.`);
+      get().mostrarToast(
+        enviados === 1
+          ? "Sincronizado: 1 alteração enviada."
+          : `Sincronizado: ${enviados} alterações enviadas.`
+      );
     }
   },
 });

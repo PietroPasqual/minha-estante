@@ -45,7 +45,12 @@ const MAPA = {
   "boys' love": "Boys' love",
 };
 
-export const emPortugues = (g) => MAPA[String(g || "").trim().toLowerCase()] || g;
+export const emPortugues = (g) =>
+  MAPA[
+    String(g || "")
+      .trim()
+      .toLowerCase()
+  ] || g;
 
 // Gêneros que ainda não estão nas tags da pessoa. Compara sem diferenciar
 // maiúscula nem espaço em volta, porque quem digitou "ação" à mão não
@@ -59,7 +64,7 @@ export function aOferecer(generos, tagsAtuais) {
     const pt = emPortugues(g);
     const chave = String(pt).trim().toLowerCase();
     if (!chave || jaTem.has(chave)) continue;
-    jaTem.add(chave);                 // dois gêneros que traduzem igual não repetem
+    jaTem.add(chave); // dois gêneros que traduzem igual não repetem
     saida.push(pt);
   }
   return saida;

@@ -11,7 +11,10 @@ async function montar(semCredenciais) {
   render(<AvisoConfig />);
 }
 
-afterEach(() => { cleanup(); vi.doUnmock("../../lib/supabase"); });
+afterEach(() => {
+  cleanup();
+  vi.doUnmock("../../lib/supabase");
+});
 
 // O site foi ao ar uma vez sem as variáveis de ambiente: o cliente
 // apontava para um domínio inexistente e o login falhava com "Failed to

@@ -39,13 +39,17 @@ describe("coluna onde o cartão foi solto", () => {
 
 describe("ponto do fim do arraste", () => {
   it("prefere o evento nativo", () => {
-    expect(pontoDoArraste({ clientX: 10, clientY: 20 }, { point: { x: 999, y: 999 } }))
-      .toEqual({ x: 10, y: 20 });
+    expect(pontoDoArraste({ clientX: 10, clientY: 20 }, { point: { x: 999, y: 999 } })).toEqual({
+      x: 10,
+      y: 20,
+    });
   });
 
   it("cai no toque quando o evento não traz clientX", () => {
-    expect(pontoDoArraste({ changedTouches: [{ clientX: 5, clientY: 6 }] }, null))
-      .toEqual({ x: 5, y: 6 });
+    expect(pontoDoArraste({ changedTouches: [{ clientX: 5, clientY: 6 }] }, null)).toEqual({
+      x: 5,
+      y: 6,
+    });
   });
 
   it("por último, usa o ponto do Motion", () => {
@@ -53,7 +57,9 @@ describe("ponto do fim do arraste", () => {
   });
 
   it("zero é coordenada válida, não ausência", () => {
-    expect(pontoDoArraste({ clientX: 0, clientY: 0 }, { point: { x: 50, y: 50 } }))
-      .toEqual({ x: 0, y: 0 });
+    expect(pontoDoArraste({ clientX: 0, clientY: 0 }, { point: { x: 50, y: 50 } })).toEqual({
+      x: 0,
+      y: 0,
+    });
   });
 });

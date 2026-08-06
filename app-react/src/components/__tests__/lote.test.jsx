@@ -1,14 +1,17 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { render, cleanup, act, fireEvent , waitFor } from "@testing-library/react";
+import { render, cleanup, act, fireEvent, waitFor } from "@testing-library/react";
 
 vi.mock("../../services/estanteService", () => ({
-  listarObras: vi.fn(async () => []), atualizarObra: vi.fn(async () => ({})),
-  criarObra: vi.fn(async (o) => ({ ...o, id: "novo" })), removerObra: vi.fn(async () => {}),
+  listarObras: vi.fn(async () => []),
+  atualizarObra: vi.fn(async () => ({})),
+  criarObra: vi.fn(async (o) => ({ ...o, id: "novo" })),
+  removerObra: vi.fn(async () => {}),
 }));
 vi.mock("../../services/statsService", () => ({
   registrarLeituraNoBanco: vi.fn(async () => ({})),
   leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
-  leiturasRecentes: vi.fn(async () => []), leiturasDaObra: vi.fn(async () => []),
+  leiturasRecentes: vi.fn(async () => []),
+  leiturasDaObra: vi.fn(async () => []),
   inicioSemana: (d) => d,
 }));
 
@@ -18,22 +21,52 @@ import BarraSelecao from "../../features/estante/BarraSelecao";
 import { TAG_ARQUIVO, soAtivas } from "../../lib/arquivo";
 
 const obra = (id, p = {}) => ({
-  id, name: "Obra " + id, chapter: 10, status: "lendo", favorite: false,
-  tags: [], cover_url: null, link: "", rating: null, notes: null,
-  last_chapter: 20, first_chapter: null, pub_status: "lancamento", tipo: "manga",
-  temporada: null, serie: null, compartilhada_de: null,
-  updated_at: "2026-01-04T12:00:00.000Z", created_at: "2026-01-01T12:00:00.000Z", ...p,
+  id,
+  name: "Obra " + id,
+  chapter: 10,
+  status: "lendo",
+  favorite: false,
+  tags: [],
+  cover_url: null,
+  link: "",
+  rating: null,
+  notes: null,
+  last_chapter: 20,
+  first_chapter: null,
+  pub_status: "lancamento",
+  tipo: "manga",
+  temporada: null,
+  serie: null,
+  compartilhada_de: null,
+  updated_at: "2026-01-04T12:00:00.000Z",
+  created_at: "2026-01-01T12:00:00.000Z",
+  ...p,
 });
 
 const base = {
-  user: { id: "u1" }, aba: "todos", secao: "lib", busca: "", filtroTipo: "",
-  ordem: "recent", tagsAtivas: [], notaMin: 0, viewMode: "lista", carregando: false,
-  confirmarId: null, pastaAberta: null, toast: null, novidades: {},
-  selecionadas: [], mostrarArquivadas: false, pendentes: 0,
+  user: { id: "u1" },
+  aba: "todos",
+  secao: "lib",
+  busca: "",
+  filtroTipo: "",
+  ordem: "recent",
+  tagsAtivas: [],
+  notaMin: 0,
+  viewMode: "lista",
+  carregando: false,
+  confirmarId: null,
+  pastaAberta: null,
+  toast: null,
+  novidades: {},
+  selecionadas: [],
+  mostrarArquivadas: false,
+  pendentes: 0,
 };
 
 describe("arquivar obras", () => {
-  beforeEach(() => useStore.setState({ ...base, obras: [obra("1"), obra("2", { tags: [TAG_ARQUIVO] })] }));
+  beforeEach(() =>
+    useStore.setState({ ...base, obras: [obra("1"), obra("2", { tags: [TAG_ARQUIVO] })] })
+  );
   afterEach(cleanup);
 
   it("obra arquivada não aparece na estante", () => {
@@ -74,25 +107,33 @@ describe("seleção múltipla", () => {
   });
 
   it("marcar e desmarcar funciona", () => {
-    act(() => { useStore.getState().alternarSelecao("1"); });
+    act(() => {
+      useStore.getState().alternarSelecao("1");
+    });
     expect(useStore.getState().selecionadas).toEqual(["1"]);
-    act(() => { useStore.getState().alternarSelecao("1"); });
+    act(() => {
+      useStore.getState().alternarSelecao("1");
+    });
     expect(useStore.getState().selecionadas).toEqual([]);
   });
 
   it("aplicar em lote muda todas as marcadas e limpa a seleção", async () => {
     useStore.setState({ selecionadas: ["1", "3"] });
-    await act(async () => { await useStore.getState().aplicarEmLote({ status: "finalizado" }, "status"); });
+    await act(async () => {
+      await useStore.getState().aplicarEmLote({ status: "finalizado" }, "status");
+    });
     const obras = useStore.getState().obras;
     expect(obras.find((o) => o.id === "1").status).toBe("finalizado");
     expect(obras.find((o) => o.id === "3").status).toBe("finalizado");
-    expect(obras.find((o) => o.id === "2").status).toBe("lendo");   // não marcada
+    expect(obras.find((o) => o.id === "2").status).toBe("lendo"); // não marcada
     expect(useStore.getState().selecionadas).toEqual([]);
   });
 
   it("arquivar em lote adiciona a tag em todas", async () => {
     useStore.setState({ selecionadas: ["1", "2"] });
-    await act(async () => { await useStore.getState().arquivarSelecionadas(); });
+    await act(async () => {
+      await useStore.getState().arquivarSelecionadas();
+    });
     const obras = useStore.getState().obras;
     expect(obras.find((o) => o.id === "1").tags).toContain(TAG_ARQUIVO);
     expect(obras.find((o) => o.id === "2").tags).toContain(TAG_ARQUIVO);
@@ -107,10 +148,12 @@ describe("seleção múltipla", () => {
 
 // Arquivar precisa valer em TODO o app, não só na lista da estante.
 describe("arquivadas ficam fora de todo o resto", () => {
-  beforeEach(() => useStore.setState({
-    ...base,
-    obras: [obra("1"), obra("2", { tags: [TAG_ARQUIVO] }), obra("3", { status: "comecar" })],
-  }));
+  beforeEach(() =>
+    useStore.setState({
+      ...base,
+      obras: [obra("1"), obra("2", { tags: [TAG_ARQUIVO] }), obra("3", { status: "comecar" })],
+    })
+  );
   afterEach(cleanup);
 
   it("obrasAtivas exclui as arquivadas", () => {
@@ -127,7 +170,9 @@ describe("arquivadas ficam fora de todo o resto", () => {
   });
 
   it("desarquivar traz a obra de volta para as ativas", async () => {
-    await act(async () => { await useStore.getState().alternarArquivo("2"); });
+    await act(async () => {
+      await useStore.getState().alternarArquivo("2");
+    });
     expect(soAtivas(useStore.getState().obras)).toHaveLength(3);
   });
 });
@@ -138,19 +183,27 @@ describe("entrar no modo de seleção", () => {
   afterEach(cleanup);
 
   it("o botão da barra marca a primeira obra", () => {
-    act(() => { useStore.getState().selecionarPrimeira(); });
+    act(() => {
+      useStore.getState().selecionarPrimeira();
+    });
     expect(useStore.getState().selecionadas).toHaveLength(1);
   });
 
   it("apertar de novo cancela a seleção", () => {
-    act(() => { useStore.getState().selecionarPrimeira(); });
-    act(() => { useStore.getState().selecionarPrimeira(); });
+    act(() => {
+      useStore.getState().selecionarPrimeira();
+    });
+    act(() => {
+      useStore.getState().selecionarPrimeira();
+    });
     expect(useStore.getState().selecionadas).toEqual([]);
   });
 
   it("com a estante vazia, não quebra", () => {
     useStore.setState({ obras: [] });
-    act(() => { useStore.getState().selecionarPrimeira(); });
+    act(() => {
+      useStore.getState().selecionarPrimeira();
+    });
     expect(useStore.getState().selecionadas).toEqual([]);
   });
 

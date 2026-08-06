@@ -29,15 +29,25 @@ import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsServ
 import { conferirVarias } from "../services/capitulosService";
 import { calcularStreak, melhorStreak } from "../lib/streak";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
-import { estaArquivada, soAtivas, alternarArquivo as calcularTagsArquivo, TAG_ARQUIVO } from "../lib/arquivo";
+import {
+  estaArquivada,
+  soAtivas,
+  alternarArquivo as calcularTagsArquivo,
+  TAG_ARQUIVO,
+} from "../lib/arquivo";
 import { trocarObra, porObra, trocarVarias, trocarTodas, semObra } from "../lib/obras";
-import { chegouAoFim, capTravado, reler as calcularReleitura, leituraAtual } from "../lib/releitura";
+import {
+  chegouAoFim,
+  capTravado,
+  reler as calcularReleitura,
+  leituraAtual,
+} from "../lib/releitura";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import { estaOffline, erroDeRede, idTemporario, ehTemporario } from "../lib/fila";
 
 let confirmTimer = null;
-const pendenteCap = {};   // id -> gravação de capítulo aguardando (agrupa cliques)
+const pendenteCap = {}; // id -> gravação de capítulo aguardando (agrupa cliques)
 
 export const criarEstanteSlice = (set, get) => ({
   // --- dados ---
@@ -52,12 +62,12 @@ export const criarEstanteSlice = (set, get) => ({
   // abaixo já apontam para onde elas vão nos próximos passos.
 
   // --- histórico de leitura (sequência 🔥 e mapa de calor) ---
-  leituras: [],          // histórico recente (sequência e mapa de calor)
+  leituras: [], // histórico recente (sequência e mapa de calor)
 
   streak: { atual: 0, hojeLido: false },
   melhor: 0,
-  novidades: {},         // obraId -> capítulos novos desde a última conferida
-  conferindo: null,      // { feitas, total, nome } enquanto confere
+  novidades: {}, // obraId -> capítulos novos desde a última conferida
+  conferindo: null, // { feitas, total, nome } enquanto confere
   // --- meta semanal ---
   meta: lerMeta(),
 
@@ -95,16 +105,22 @@ export const criarEstanteSlice = (set, get) => ({
       // assentar para não competir com o que o usuário quer ver primeiro.
       const guardadas = lerCache("leituras", user.id);
       if (guardadas) {
-        set({ leituras: guardadas, streak: calcularStreak(guardadas), melhor: melhorStreak(guardadas) });
+        set({
+          leituras: guardadas,
+          streak: calcularStreak(guardadas),
+          melhor: melhorStreak(guardadas),
+        });
       }
-      const buscarHistorico = () => leiturasRecentes()
-        .then((leituras) => {
-          set({ leituras, streak: calcularStreak(leituras), melhor: melhorStreak(leituras) });
-          gravarCache("leituras", user.id, leituras);
-        })
-        .catch(() => {});
+      const buscarHistorico = () =>
+        leiturasRecentes()
+          .then((leituras) => {
+            set({ leituras, streak: calcularStreak(leituras), melhor: melhorStreak(leituras) });
+            gravarCache("leituras", user.id, leituras);
+          })
+          .catch(() => {});
 
-      if (typeof requestIdleCallback === "function") requestIdleCallback(buscarHistorico, { timeout: 3000 });
+      if (typeof requestIdleCallback === "function")
+        requestIdleCallback(buscarHistorico, { timeout: 3000 });
       else setTimeout(buscarHistorico, 1200);
     } catch (e) {
       get().mostrarToast("Erro ao carregar a estante.");
@@ -125,7 +141,10 @@ export const criarEstanteSlice = (set, get) => ({
     const alvo = soAtivas(get().obras).filter(
       (o) => o.status === "lendo" && (o.tipo === "manga" || o.tipo === "anime")
     );
-    if (!alvo.length) { get().mostrarToast("Nenhum mangá ou anime em leitura para conferir."); return; }
+    if (!alvo.length) {
+      get().mostrarToast("Nenhum mangá ou anime em leitura para conferir.");
+      return;
+    }
 
     set({ conferindo: { feitas: 0, total: alvo.length, nome: "" } });
     try {
@@ -141,19 +160,21 @@ export const criarEstanteSlice = (set, get) => ({
         // isto era uma varredura da lista de atualizações para cada obra
         const porId = new Map(atualizar.map(({ id, ...campos }) => [id, campos]));
         get().definirObras(trocarVarias(get().obras, porId));
-        await Promise.all(atualizar.map(({ id, ...campos }) =>
-          get().salvarCampos(id, campos, "dados da obra")
-        ));
+        await Promise.all(
+          atualizar.map(({ id, ...campos }) => get().salvarCampos(id, campos, "dados da obra"))
+        );
       }
 
       set({ novidades });
       marcarConferidaHoje();
-      avisarNovidades(novidades, get().obras);   // notificação do sistema
+      avisarNovidades(novidades, get().obras); // notificação do sistema
       const n = Object.keys(novidades).length;
       get().mostrarToast(
-        n === 0 ? "Nenhum capítulo novo por enquanto."
-          : n === 1 ? "1 obra com capítulo novo!"
-          : `${n} obras com capítulos novos!`
+        n === 0
+          ? "Nenhum capítulo novo por enquanto."
+          : n === 1
+            ? "1 obra com capítulo novo!"
+            : `${n} obras com capítulos novos!`
       );
     } catch (e) {
       get().mostrarToast("Não foi possível conferir agora.");
@@ -165,8 +186,11 @@ export const criarEstanteSlice = (set, get) => ({
   // Confere sozinho ao abrir o app, no máximo uma vez por dia.
   conferirSeNecessario: () => {
     if (jaConferiuHoje()) return;
-    if (soAtivas(get().obras).filter((o) => o.status === "lendo" && o.tipo === "manga").length === 0) return;
-    setTimeout(() => get().conferirNovidades(), 4000);   // deixa a tela carregar antes
+    if (
+      soAtivas(get().obras).filter((o) => o.status === "lendo" && o.tipo === "manga").length === 0
+    )
+      return;
+    setTimeout(() => get().conferirNovidades(), 4000); // deixa a tela carregar antes
   },
 
   // Marca as novidades de uma obra como vistas (ao ler ou abrir).
@@ -192,11 +216,13 @@ export const criarEstanteSlice = (set, get) => ({
   alternarArquivo: async (id) => {
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
-    const tags = calcularTagsArquivo(obra);   // função da lib, não esta ação
+    const tags = calcularTagsArquivo(obra); // função da lib, não esta ação
     const arquivando = !estaArquivada(obra);
     get().definirObras(trocarObra(get().obras, id, { tags }));
     await get().salvarCampos(id, { tags }, "arquivamento");
-    get().mostrarToast(arquivando ? `"${obra.name}" foi arquivada.` : `"${obra.name}" voltou para a estante.`);
+    get().mostrarToast(
+      arquivando ? `"${obra.name}" foi arquivada.` : `"${obra.name}" voltou para a estante.`
+    );
   },
 
   // Arquiva tudo que estiver marcado.
@@ -213,14 +239,19 @@ export const criarEstanteSlice = (set, get) => ({
       .filter((o) => o && !estaArquivada(o))
       .map((o) => ({ id: o.id, tags: [...(o.tags || []), TAG_ARQUIVO] }));
 
-    if (!paraArquivar.length) { get().mostrarToast("Essas obras já estavam arquivadas."); return; }
+    if (!paraArquivar.length) {
+      get().mostrarToast("Essas obras já estavam arquivadas.");
+      return;
+    }
 
     // atualiza a tela de uma vez só, depois envia tudo em paralelo
     // id -> MUDANÇA (e não id -> tags): `trocarVarias` espalha o valor
     // sobre a obra, e um array espalhado viraria `{ 0: "_arquivada" }`.
     const mapa = Object.fromEntries(paraArquivar.map((x) => [x.id, { tags: x.tags }]));
     get().definirObras(trocarVarias(get().obras, mapa));
-    await Promise.all(paraArquivar.map((x) => get().salvarCampos(x.id, { tags: x.tags }, "arquivamento")));
+    await Promise.all(
+      paraArquivar.map((x) => get().salvarCampos(x.id, { tags: x.tags }, "arquivamento"))
+    );
     // conta o que realmente foi arquivado: as já arquivadas ficam de fora
     const n = paraArquivar.length;
     get().mostrarToast(n === 1 ? "1 obra arquivada." : `${n} obras arquivadas.`);
@@ -236,7 +267,9 @@ export const criarEstanteSlice = (set, get) => ({
   },
 
   // Primeira vez: guarda o estado atual para as próximas comparações.
-  iniciarNovidades: () => { marcarComoVisto(get().obras); },
+  iniciarNovidades: () => {
+    marcarComoVisto(get().obras);
+  },
 
   mudarCap: (id, delta) => {
     const obra = get().obras.find((o) => o.id === id);
@@ -247,9 +280,9 @@ export const criarEstanteSlice = (set, get) => ({
     const novo = Math.max(0, (Number(obra.chapter) || 0) + delta);
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
     if (delta > 0) {
-      set({ meta: registrarLeitura(delta) });        // conta para a meta semanal
+      set({ meta: registrarLeitura(delta) }); // conta para a meta semanal
       const h = new Date().getHours();
-      if (h < 5) localStorage.setItem("achv:coruja", "1");  // conquista Coruja
+      if (h < 5) localStorage.setItem("achv:coruja", "1"); // conquista Coruja
     }
     if (delta > 0 && get().novidades[id]) get().verNovidade(id);
     get().agendarSalvarCap(id, novo, delta);
@@ -280,7 +313,11 @@ export const criarEstanteSlice = (set, get) => ({
     // o histórico alimenta só o gráfico: se ele falhar (ou nem chegar a
     // ser uma Promise), o capítulo em si ainda precisa ser gravado
     if (p.delta > 0) {
-      try { registrarLeituraNoBanco(id, p.delta).catch(() => {}); } catch (e) { /* não bloqueia */ }
+      try {
+        registrarLeituraNoBanco(id, p.delta).catch(() => {});
+      } catch (e) {
+        /* não bloqueia */
+      }
     }
     await get().salvarCampos(id, { chapter: p.valor }, "capítulo");
   },
@@ -296,7 +333,7 @@ export const criarEstanteSlice = (set, get) => ({
     const novo = Math.max(0, Number(valor) || 0);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
-    if (capTravado(obra)) return;   // mesma trava do +/−
+    if (capTravado(obra)) return; // mesma trava do +/−
 
     // cancela uma gravação agrupada pendente desta obra: senão o timer
     // dispararia depois e sobrescreveria o valor digitado
@@ -315,7 +352,11 @@ export const criarEstanteSlice = (set, get) => ({
     if (delta > 0) {
       set({ meta: registrarLeitura(Math.max(0, novo - Number(obra.chapter || 0))) });
       // idem: o histórico é acessório, o capítulo não pode ficar sem gravar
-      try { registrarLeituraNoBanco(id, delta).catch(() => {}); } catch (e) { /* não bloqueia */ }
+      try {
+        registrarLeituraNoBanco(id, delta).catch(() => {});
+      } catch (e) {
+        /* não bloqueia */
+      }
     }
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
     if (chegouAoFim(obra, novo)) get().finalizarSozinha(id);
@@ -335,12 +376,11 @@ export const criarEstanteSlice = (set, get) => ({
     get().definirObras(trocarObra(get().obras, id, { status: "finalizado" }));
     // "Chegou ao fim" serve para mangá, série e filme igualmente —
     // "finalizada" pediria concordância diferente em cada tipo.
-    get().mostrarToast(`🏁 Chegou ao fim de "${obra.name}"!`,
-      () => {
-        get().fecharToast();
-        get().definirObras(trocarObra(get().obras, id, { status: anterior }));
-        get().salvarCampos(id, { status: anterior }, "status");
-      });
+    get().mostrarToast(`🏁 Chegou ao fim de "${obra.name}"!`, () => {
+      get().fecharToast();
+      get().definirObras(trocarObra(get().obras, id, { status: anterior }));
+      get().salvarCampos(id, { status: anterior }, "status");
+    });
     get().salvarCampos(id, { status: "finalizado" }, "status");
   },
 
@@ -354,7 +394,10 @@ export const criarEstanteSlice = (set, get) => ({
     // qualquer gravação de capítulo em voo é de ANTES do recomeço:
     // deixá-la disparar depois sobrescreveria o zero
     const p = pendenteCap[id];
-    if (p) { clearTimeout(p.timer); delete pendenteCap[id]; }
+    if (p) {
+      clearTimeout(p.timer);
+      delete pendenteCap[id];
+    }
 
     const mudanca = calcularReleitura(obra);
     get().definirObras(trocarObra(get().obras, id, mudanca));
@@ -431,8 +474,8 @@ export const criarEstanteSlice = (set, get) => ({
       get().definirObras(
         real
           ? porObra(get().obras, id, real)
-          // sumiu do banco (apagada em outro aparelho): sai da lista
-          : semObra(get().obras, id)
+          : // sumiu do banco (apagada em outro aparelho): sai da lista
+            semObra(get().obras, id)
       );
     } catch (e) {
       // sem resposta agora: a tela fica como está e o próximo
@@ -452,9 +495,9 @@ export const criarEstanteSlice = (set, get) => ({
       get().enfileirar({ t: "update", id, fields: dados });
       set({ formAberto: null });
       get().definirObras(trocarObra(get().obras, id, dados));
-      get().mostrarToast(estaOffline()
-        ? "Sem conexão — alteração guardada no aparelho."
-        : "Obra atualizada.");
+      get().mostrarToast(
+        estaOffline() ? "Sem conexão — alteração guardada no aparelho." : "Obra atualizada."
+      );
     };
 
     // obra criada offline ainda não existe no banco: o update se funde
@@ -477,7 +520,10 @@ export const criarEstanteSlice = (set, get) => ({
           get().enfileirar({ t: "insert", tmp, obra });
           const agora = new Date().toISOString();
           set({ formAberto: null });
-          get().definirObras([{ ...obra, id: tmp, created_at: agora, updated_at: agora }, ...get().obras]);
+          get().definirObras([
+            { ...obra, id: tmp, created_at: agora, updated_at: agora },
+            ...get().obras,
+          ]);
           get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
           return;
         }
@@ -497,7 +543,10 @@ export const criarEstanteSlice = (set, get) => ({
         get().enfileirar({ t: "insert", tmp, obra });
         const agora = new Date().toISOString();
         set({ formAberto: null });
-        get().definirObras([{ ...obra, id: tmp, created_at: agora, updated_at: agora }, ...get().obras]);
+        get().definirObras([
+          { ...obra, id: tmp, created_at: agora, updated_at: agora },
+          ...get().obras,
+        ]);
         get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
       }
     }
@@ -542,7 +591,10 @@ export const criarEstanteSlice = (set, get) => ({
     // descarta gravação de capítulo pendente: a obra está saindo, não faz
     // sentido gastar uma requisição atualizando algo que será apagado
     const pend = pendenteCap[id];
-    if (pend) { clearTimeout(pend.timer); delete pendenteCap[id]; }
+    if (pend) {
+      clearTimeout(pend.timer);
+      delete pendenteCap[id];
+    }
 
     const obra = get().obras.find((o) => o.id === id);
     set({ confirmarId: null });
@@ -556,7 +608,10 @@ export const criarEstanteSlice = (set, get) => ({
     });
     setTimeout(async () => {
       if (cancelado) return;
-      if (estaOffline() || ehTemporario(id)) { get().enfileirar({ t: "delete", id }); return; }
+      if (estaOffline() || ehTemporario(id)) {
+        get().enfileirar({ t: "delete", id });
+        return;
+      }
       try {
         await estanteService.removerObra(id);
         // a capa que VOCÊ enviou some junto — mas só depois de a obra

@@ -43,17 +43,32 @@ export default function ConfiguracoesTab() {
   }, [perfil]);
 
   const salvar = async () => {
-    if (!nome.trim()) { mostrarToast("O nome de usuário não pode ficar vazio."); return; }
+    if (!nome.trim()) {
+      mostrarToast("O nome de usuário não pode ficar vazio.");
+      return;
+    }
 
     const trocandoEmail = email.trim() && email.trim() !== user?.email;
 
     // troca de senha: valida antes de mexer na conta
     if (nova || nova2) {
-      if (nova.length < 6) { mostrarToast("A nova senha precisa ter ao menos 6 caracteres."); return; }
-      if (nova !== nova2) { mostrarToast("As senhas não conferem."); return; }
-      if (!senhaAtual) { mostrarToast("Digite a senha atual para confirmar a troca."); return; }
+      if (nova.length < 6) {
+        mostrarToast("A nova senha precisa ter ao menos 6 caracteres.");
+        return;
+      }
+      if (nova !== nova2) {
+        mostrarToast("As senhas não conferem.");
+        return;
+      }
+      if (!senhaAtual) {
+        mostrarToast("Digite a senha atual para confirmar a troca.");
+        return;
+      }
       const ok = await perfilService.conferirSenha(user.email, senhaAtual);
-      if (!ok) { mostrarToast("Senha atual incorreta."); return; }
+      if (!ok) {
+        mostrarToast("Senha atual incorreta.");
+        return;
+      }
     }
 
     setSalvando(true);
@@ -65,7 +80,10 @@ export default function ConfiguracoesTab() {
       const campos = { display_name: nome.trim(), bio: bio.trim().slice(0, 300) };
       const limpo = limparNick(nick);
       if (limpo && limpo !== (perfil?.username || "")) {
-        if (limpo.length < 3) { mostrarToast("O @nick precisa ter ao menos 3 caracteres."); return; }
+        if (limpo.length < 3) {
+          mostrarToast("O @nick precisa ter ao menos 3 caracteres.");
+          return;
+        }
         if (!(await perfilService.nickDisponivel(limpo))) {
           mostrarToast(`O @${limpo} já está em uso — escolha outro.`);
           return;
@@ -80,13 +98,19 @@ export default function ConfiguracoesTab() {
       });
 
       setPerfil(await perfilService.salvarPerfil(user.id, campos));
-      mostrarToast(trocandoEmail
-        ? "Perfil atualizado! Confira seu e-mail antigo para confirmar a troca."
-        : nova ? "Perfil e senha atualizados!" : "Perfil atualizado!");
+      mostrarToast(
+        trocandoEmail
+          ? "Perfil atualizado! Confira seu e-mail antigo para confirmar a troca."
+          : nova
+            ? "Perfil e senha atualizados!"
+            : "Perfil atualizado!"
+      );
     } catch (e) {
-      mostrarToast(/same password|different from the old/i.test(e.message || "")
-        ? "A nova senha precisa ser diferente da atual."
-        : "Erro ao salvar: " + (e.message || e));
+      mostrarToast(
+        /same password|different from the old/i.test(e.message || "")
+          ? "A nova senha precisa ser diferente da atual."
+          : "Erro ao salvar: " + (e.message || e)
+      );
     } finally {
       setSalvando(false);
     }
@@ -100,7 +124,9 @@ export default function ConfiguracoesTab() {
       </div>
 
       <div className="field">
-        <label htmlFor="p-nick">Seu @nick <span className="label-hint">(único, para amigos te acharem)</span></label>
+        <label htmlFor="p-nick">
+          Seu @nick <span className="label-hint">(único, para amigos te acharem)</span>
+        </label>
         <div className="name-row">
           <span className="nick-prefix">@</span>
           <input
@@ -115,8 +141,16 @@ export default function ConfiguracoesTab() {
       </div>
 
       <div className="field">
-        <label htmlFor="p-bio">Bio <span className="label-hint">(aparece no seu perfil)</span></label>
-        <textarea id="p-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} placeholder="Conte um pouco sobre você…" />
+        <label htmlFor="p-bio">
+          Bio <span className="label-hint">(aparece no seu perfil)</span>
+        </label>
+        <textarea
+          id="p-bio"
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          maxLength={300}
+          placeholder="Conte um pouco sobre você…"
+        />
       </div>
 
       <div className="field">
@@ -127,11 +161,21 @@ export default function ConfiguracoesTab() {
       <hr className="divider" />
 
       <div className="field">
-        <label htmlFor="p-atual">Senha atual <span className="label-hint">(só para trocar a senha)</span></label>
-        <input id="p-atual" type="password" autoComplete="current-password" value={senhaAtual} onChange={(e) => setSenhaAtual(e.target.value)} />
+        <label htmlFor="p-atual">
+          Senha atual <span className="label-hint">(só para trocar a senha)</span>
+        </label>
+        <input
+          id="p-atual"
+          type="password"
+          autoComplete="current-password"
+          value={senhaAtual}
+          onChange={(e) => setSenhaAtual(e.target.value)}
+        />
       </div>
       <div className="field">
-        <label htmlFor="p-pass">Nova senha <span className="label-hint">(deixe em branco para não alterar)</span></label>
+        <label htmlFor="p-pass">
+          Nova senha <span className="label-hint">(deixe em branco para não alterar)</span>
+        </label>
         <div className="pass-wrap">
           <input
             id="p-pass"
@@ -142,25 +186,42 @@ export default function ConfiguracoesTab() {
             onChange={(e) => setNova(e.target.value)}
             placeholder="mínimo 6 caracteres"
           />
-          <button type="button" className={`pass-eye ${verSenha ? "on" : ""}`} onClick={() => setVerSenha(!verSenha)} aria-label="Mostrar ou ocultar a senha">
+          <button
+            type="button"
+            className={`pass-eye ${verSenha ? "on" : ""}`}
+            onClick={() => setVerSenha(!verSenha)}
+            aria-label="Mostrar ou ocultar a senha"
+          >
             <IconOlho />
           </button>
         </div>
       </div>
       <div className="field">
         <label htmlFor="p-pass2">Confirmar nova senha</label>
-        <input id="p-pass2" type="password" autoComplete="new-password" value={nova2} onChange={(e) => setNova2(e.target.value)} />
+        <input
+          id="p-pass2"
+          type="password"
+          autoComplete="new-password"
+          value={nova2}
+          onChange={(e) => setNova2(e.target.value)}
+        />
       </div>
 
       <hr className="divider" />
 
       <div className="field">
-        <span className="rotulo-grupo" id="g-aparencia">Aparência</span>
+        <span className="rotulo-grupo" id="g-aparencia">
+          Aparência
+        </span>
         <div className="chips" role="group" aria-labelledby="g-aparencia">
           <button
             type="button"
             className="chip"
-            onClick={() => { const t = tema === "dark" ? "light" : "dark"; aplicarTema(t); setTema(t); }}
+            onClick={() => {
+              const t = tema === "dark" ? "light" : "dark";
+              aplicarTema(t);
+              setTema(t);
+            }}
           >
             {tema === "dark" ? "🌙 Tema escuro" : "☀️ Tema claro"}
           </button>
@@ -185,7 +246,13 @@ export default function ConfiguracoesTab() {
         </button>
       </div>
 
-      <button type="button" className="btn-sair-perfil" onClick={async () => { if (await sairComSeguranca()) authService.logout(); }}>
+      <button
+        type="button"
+        className="btn-sair-perfil"
+        onClick={async () => {
+          if (await sairComSeguranca()) authService.logout();
+        }}
+      >
         <IconSair /> Sair da conta
       </button>
     </div>

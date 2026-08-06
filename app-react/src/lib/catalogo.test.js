@@ -89,12 +89,20 @@ describe("doMangaDex", () => {
   it("prefere português na sinopse — o app é em português", () => {
     expect(doMangaDex(md()).sinopse).toBe("Denji quer uma vida simples.");
     expect(doMangaDex(md({ description: { en: "Only english." } })).sinopse).toBe("Only english.");
-    expect(doMangaDex(md({ description: { ru: "Только русский." } })).sinopse).toBe("Только русский.");
+    expect(doMangaDex(md({ description: { ru: "Только русский." } })).sinopse).toBe(
+      "Только русский."
+    );
     expect(doMangaDex(md({ description: {} })).sinopse).toBe("");
   });
 
   it("limpa a sinopse pelo caminho", () => {
-    const r = doMangaDex(md({ description: { en: "**Aviso:** leia em [Jump](https://x.com).\n\n---\n\nLinks: https://x.com" } }));
+    const r = doMangaDex(
+      md({
+        description: {
+          en: "**Aviso:** leia em [Jump](https://x.com).\n\n---\n\nLinks: https://x.com",
+        },
+      })
+    );
     expect(r.sinopse).toBe("Aviso: leia em Jump.");
   });
 
@@ -121,7 +129,11 @@ describe("doMangaDex", () => {
   });
 
   it("títulos alternativos achatados, sem repetir o principal", () => {
-    const r = doMangaDex(md({ altTitles: [{ ja: "チェンソーマン" }, { en: "chainsaw man" }, { pt: "Homem Motosserra" }] }));
+    const r = doMangaDex(
+      md({
+        altTitles: [{ ja: "チェンソーマン" }, { en: "chainsaw man" }, { pt: "Homem Motosserra" }],
+      })
+    );
     expect(r.altTitles).toEqual(["チェンソーマン", "Homem Motosserra"]);
   });
 
@@ -178,13 +190,20 @@ describe("doAniList", () => {
   });
 
   it("cai para romaji e depois para o nativo quando não há inglês", () => {
-    expect(doAniList(al({ title: { romaji: "Kimetsu no Yaiba" } })).titulo).toBe("Kimetsu no Yaiba");
+    expect(doAniList(al({ title: { romaji: "Kimetsu no Yaiba" } })).titulo).toBe(
+      "Kimetsu no Yaiba"
+    );
     expect(doAniList(al({ title: { native: "鬼滅の刃" } })).titulo).toBe("鬼滅の刃");
     expect(doAniList(al({ title: {} })).titulo).toBe("");
   });
 
   it("os outros títulos viram alternativos, sem repetir o principal", () => {
-    const r = doAniList(al({ title: { english: "Attack on Titan", romaji: "Shingeki no Kyojin" }, synonyms: ["AoT", "Attack on Titan"] }));
+    const r = doAniList(
+      al({
+        title: { english: "Attack on Titan", romaji: "Shingeki no Kyojin" },
+        synonyms: ["AoT", "Attack on Titan"],
+      })
+    );
     expect(r.altTitles).toEqual(["Shingeki no Kyojin", "AoT"]);
   });
 
@@ -211,10 +230,16 @@ describe("doAniList", () => {
 
 // ---------- paraMidia: o registro que vai para a função do banco ----------
 const sug = (extra = {}) => ({
-  id: "1", titulo: "Chainsaw Man", total: 97, pub: "finalizada",
-  capa: "https://uploads.mangadex.org/covers/x/y.256.jpg", ano: 2018,
-  sinopse: "Denji quer uma vida simples.", generos: ["Action", "Horror"],
-  altTitles: ["チェンソーマン"], adulto: false,
+  id: "1",
+  titulo: "Chainsaw Man",
+  total: 97,
+  pub: "finalizada",
+  capa: "https://uploads.mangadex.org/covers/x/y.256.jpg",
+  ano: 2018,
+  sinopse: "Denji quer uma vida simples.",
+  generos: ["Action", "Horror"],
+  altTitles: ["チェンソーマン"],
+  adulto: false,
   ids: { mangadex: "a1c7", anilist: "105778" },
   ...extra,
 });
@@ -266,12 +291,14 @@ describe("paraMidia", () => {
   // Os mesmos tetos dos CHECK da tabela, para a recusa sair de graça
   // aqui em vez de virar ida ao servidor.
   it("corta o que passaria do tamanho aceito", () => {
-    const r = paraMidia(sug({
-      titulo: "a".repeat(400),
-      sinopse: "b".repeat(6000),
-      generos: Array.from({ length: 30 }, (_, i) => `g${i}`),
-      altTitles: Array.from({ length: 30 }, (_, i) => `t${i}`),
-    }));
+    const r = paraMidia(
+      sug({
+        titulo: "a".repeat(400),
+        sinopse: "b".repeat(6000),
+        generos: Array.from({ length: 30 }, (_, i) => `g${i}`),
+        altTitles: Array.from({ length: 30 }, (_, i) => `t${i}`),
+      })
+    );
     expect(r.p_titulo).toHaveLength(300);
     expect(r.p_sinopse).toHaveLength(5000);
     expect(r.p_generos).toHaveLength(12);
@@ -325,8 +352,12 @@ describe("paraMidia", () => {
 const lookism = {
   title: { "ko-ro": "Oemo Jisangjuui" },
   altTitles: [
-    { en: "Lookism" }, { zh: "看臉時代" }, { ko: "외모지상주의" },
-    { uk: "Лукізм" }, { vi: "Hoán Đổi Diệu Kỳ" }, { ja: "外見至上主義" },
+    { en: "Lookism" },
+    { zh: "看臉時代" },
+    { ko: "외모지상주의" },
+    { uk: "Лукізм" },
+    { vi: "Hoán Đổi Diệu Kỳ" },
+    { ja: "外見至上主義" },
   ],
   links: { al: "86848", mal: "111202", mu: "0udr4gz", ap: "lookism" },
   status: "ongoing",
@@ -386,7 +417,10 @@ describe("doMangaDex com o termo buscado", () => {
 
   it("os ids do payload real são lidos, inclusive o slug da MangaUpdates", () => {
     expect(doMangaDex({ id: "u1", attributes: lookism }, "Lookism").ids).toEqual({
-      mangadex: "u1", anilist: "86848", mal: "111202", mangaupdates: "0udr4gz",
+      mangadex: "u1",
+      anilist: "86848",
+      mal: "111202",
+      mangaupdates: "0udr4gz",
     });
   });
 });
@@ -395,8 +429,15 @@ describe("doMangaDex com o termo buscado", () => {
 // mangá e anime: a identidade deles é o id do TMDB.
 describe("paraMidia com as chaves do TMDB", () => {
   const serie = {
-    id: "1668", titulo: "Friends", total: 228, capa: "https://image.tmdb.org/t/p/w500/f.jpg",
-    ano: 1994, sinopse: "Seis jovens.", generos: ["Comédia"], altTitles: [], adulto: false,
+    id: "1668",
+    titulo: "Friends",
+    total: 228,
+    capa: "https://image.tmdb.org/t/p/w500/f.jpg",
+    ano: 1994,
+    sinopse: "Seis jovens.",
+    generos: ["Comédia"],
+    altTitles: [],
+    adulto: false,
     ids: { tmdb: "1668", imdb: "tt0108778" },
   };
 

@@ -9,8 +9,20 @@ const soData = (iso) => diaLocal(iso);
 
 const nomeMes = (chave) => {
   const [ano, mes] = chave.split("-");
-  const meses = ["jan", "fev", "mar", "abr", "mai", "jun",
-                 "jul", "ago", "set", "out", "nov", "dez"];
+  const meses = [
+    "jan",
+    "fev",
+    "mar",
+    "abr",
+    "mai",
+    "jun",
+    "jul",
+    "ago",
+    "set",
+    "out",
+    "nov",
+    "dez",
+  ];
   return `${meses[Number(mes) - 1]}/${ano.slice(2)}`;
 };
 
@@ -20,12 +32,16 @@ export function porMes(leituras) {
   (leituras || []).forEach((l) => {
     const n = Number(l.delta);
     if (n <= 0) return;
-    const chave = soData(l.created_at).slice(0, 7);   // "2026-03"
+    const chave = soData(l.created_at).slice(0, 7); // "2026-03"
     mapa[chave] = (mapa[chave] || 0) + n;
   });
-  return Object.keys(mapa).sort().map((mes) => ({
-    mes, total: mapa[mes], label: nomeMes(mes),
-  }));
+  return Object.keys(mapa)
+    .sort()
+    .map((mes) => ({
+      mes,
+      total: mapa[mes],
+      label: nomeMes(mes),
+    }));
 }
 
 // Junta leituras próximas numa "sessão": dias seguidos de leitura viram
@@ -78,8 +94,8 @@ export function ritmoDe(leituras, janelaDias = 30, hoje = Date.now()) {
   return {
     total,
     diasAtivos: diasDistintos,
-    porDia: total / janelaDias,             // média diluída no período
-    porDiaAtivo: total / diasDistintos,     // média nos dias em que leu
+    porDia: total / janelaDias, // média diluída no período
+    porDiaAtivo: total / diasDistintos, // média nos dias em que leu
   };
 }
 
@@ -99,10 +115,15 @@ export function previsaoDe(obra, leituras) {
   return {
     faltam,
     dias,
-    texto: dias <= 1 ? "hoje mesmo"
-      : dias <= 13 ? `em ${dias} dias`
-      : dias <= 60 ? `em ${semanas} semanas`
-      : meses <= 1 ? "em cerca de um mês"
-      : `em ${meses} meses`,
+    texto:
+      dias <= 1
+        ? "hoje mesmo"
+        : dias <= 13
+          ? `em ${dias} dias`
+          : dias <= 60
+            ? `em ${semanas} semanas`
+            : meses <= 1
+              ? "em cerca de um mês"
+              : `em ${meses} meses`,
   };
 }

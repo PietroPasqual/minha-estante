@@ -3,130 +3,130 @@
 
 export const GUIA = [
   {
-    "emo": "🔎",
-    "nome": "Buscar capítulos",
-    "desc": "No formulário, acha quantos capítulos a obra já tem (MangaDex)"
+    emo: "🔎",
+    nome: "Buscar capítulos",
+    desc: "No formulário, acha quantos capítulos a obra já tem (MangaDex)",
   },
   {
-    "emo": "🔗",
-    "nome": "Compartilhadas",
-    "desc": "Na estante do amigo, ➕ adiciona a obra à sua com a marca dele"
+    emo: "🔗",
+    nome: "Compartilhadas",
+    desc: "Na estante do amigo, ➕ adiciona a obra à sua com a marca dele",
   },
   {
-    "emo": "🫂",
-    "nome": "Grupos",
-    "desc": "Crie na aba Amigos, convide gente e converse com todos de uma vez"
+    emo: "🫂",
+    nome: "Grupos",
+    desc: "Crie na aba Amigos, convide gente e converse com todos de uma vez",
   },
   {
-    "emo": "🎬",
-    "nome": "Tipos de mídia",
-    "desc": "Mangá, série, dorama, anime, filme ou livro — filtre pela barra"
+    emo: "🎬",
+    nome: "Tipos de mídia",
+    desc: "Mangá, série, dorama, anime, filme ou livro — filtre pela barra",
   },
   {
-    "emo": "🔖",
-    "nome": "@nick",
-    "desc": "Adicione amigos pelo @nick deles — mais fácil que email"
+    emo: "🔖",
+    nome: "@nick",
+    desc: "Adicione amigos pelo @nick deles — mais fácil que email",
   },
   {
-    "emo": "🛤",
-    "nome": "Trilha",
-    "desc": "Aba que mostra em que capítulo cada amigo está na mesma obra"
+    emo: "🛤",
+    nome: "Trilha",
+    desc: "Aba que mostra em que capítulo cada amigo está na mesma obra",
   },
   {
-    "emo": "📁",
-    "nome": "Pastas",
-    "desc": "Mesma coleção em 2+ obras vira pilha; toque e abre em A–Z"
+    emo: "📁",
+    nome: "Pastas",
+    desc: "Mesma coleção em 2+ obras vira pilha; toque e abre em A–Z",
   },
   {
-    "emo": "🔢",
-    "nome": "Capítulo rápido",
-    "desc": "Toque no número e digite direto; −/+ ajusta de 1 em 1"
+    emo: "🔢",
+    nome: "Capítulo rápido",
+    desc: "Toque no número e digite direto; −/+ ajusta de 1 em 1",
   },
   {
-    "emo": "📉",
-    "nome": "Faltam X",
-    "desc": "Preencha o Cap. final: barra de progresso + atraso no card"
+    emo: "📉",
+    nome: "Faltam X",
+    desc: "Preencha o Cap. final: barra de progresso + atraso no card",
   },
   {
-    "emo": "🎲",
-    "nome": "Sortear",
-    "desc": "Escolhe sua próxima leitura da fila \"Começar\""
+    emo: "🎲",
+    nome: "Sortear",
+    desc: 'Escolhe sua próxima leitura da fila "Começar"',
   },
   {
-    "emo": "🏆",
-    "nome": "Conquistas",
-    "desc": "44 medalhas desbloqueáveis dentro do 📊 Stats"
+    emo: "🏆",
+    nome: "Conquistas",
+    desc: "44 medalhas desbloqueáveis dentro do 📊 Stats",
   },
   {
-    "emo": "📊",
-    "nome": "Stats",
-    "desc": "Totais + gráfico de capítulos lidos por semana"
+    emo: "📊",
+    nome: "Stats",
+    desc: "Totais + gráfico de capítulos lidos por semana",
   },
   {
-    "emo": "🏷️",
-    "nome": "Tags",
-    "desc": "Viram filtros clicáveis na barra e nos cards"
+    emo: "🏷️",
+    nome: "Tags",
+    desc: "Viram filtros clicáveis na barra e nos cards",
   },
   {
-    "emo": "⭐",
-    "nome": "Favoritos",
-    "desc": "A estrela destaca; aba própria mantendo o status"
+    emo: "⭐",
+    nome: "Favoritos",
+    desc: "A estrela destaca; aba própria mantendo o status",
   },
   {
-    "emo": "🔗",
-    "nome": "Estante pública",
-    "desc": "No Perfil: link somente-leitura pra compartilhar"
+    emo: "🔗",
+    nome: "Estante pública",
+    desc: "No Perfil: link somente-leitura pra compartilhar",
   },
   {
-    "emo": "🧩",
-    "nome": "Extensão",
-    "desc": "Salva o capítulo direto do site de leitura (Chrome no PC)"
+    emo: "🧩",
+    nome: "Extensão",
+    desc: "Salva o capítulo direto do site de leitura (Chrome no PC)",
   },
   {
-    "emo": "🎯",
-    "nome": "Meta semanal",
-    "desc": "Defina quantos caps ler por semana; a barra enche a cada +"
+    emo: "🎯",
+    nome: "Meta semanal",
+    desc: "Defina quantos caps ler por semana; a barra enche a cada +",
   },
   {
-    "emo": "✨",
-    "nome": "Wrapped",
-    "desc": "Sua retrospectiva em cards — dentro do 📊 Stats"
+    emo: "✨",
+    nome: "Wrapped",
+    desc: "Sua retrospectiva em cards — dentro do 📊 Stats",
   },
   {
-    "emo": "📦",
-    "nome": "Backup",
-    "desc": "No Perfil: exporte suas obras num arquivo e importe quando quiser"
+    emo: "📦",
+    nome: "Backup",
+    desc: "No Perfil: exporte suas obras num arquivo e importe quando quiser",
   },
   {
-    "emo": "↩️",
-    "nome": "Desfazer",
-    "desc": "Excluiu sem querer? Toque em Desfazer no aviso (5s)"
+    emo: "↩️",
+    nome: "Desfazer",
+    desc: "Excluiu sem querer? Toque em Desfazer no aviso (5s)",
   },
   {
-    "emo": "📶",
-    "nome": "Funciona offline",
-    "desc": "Sem internet? Continue lendo e marcando; tudo sobe sozinho ao reconectar"
+    emo: "📶",
+    nome: "Funciona offline",
+    desc: "Sem internet? Continue lendo e marcando; tudo sobe sozinho ao reconectar",
   },
   {
-    "emo": "☰",
-    "nome": "4 visualizações",
-    "desc": "Lista, grade, compacta ou quadro — alterne no botão da barra"
+    emo: "☰",
+    nome: "4 visualizações",
+    desc: "Lista, grade, compacta ou quadro — alterne no botão da barra",
   },
   {
-    "emo": "👥",
-    "nome": "Amigos",
-    "desc": "Convide pelo @nick: veja estantes, curta ❤ e converse na mesma aba"
+    emo: "👥",
+    nome: "Amigos",
+    desc: "Convide pelo @nick: veja estantes, curta ❤ e converse na mesma aba",
   },
   {
-    "emo": "▦",
-    "nome": "Grade",
-    "desc": "Alterne entre lista e prateleira de capas no botão ▦"
+    emo: "▦",
+    nome: "Grade",
+    desc: "Alterne entre lista e prateleira de capas no botão ▦",
   },
   {
-    "emo": "↕️",
-    "nome": "Ordenações",
-    "desc": "Recentes, Atrasados ou A–Z, no seletor da barra"
-  }
+    emo: "↕️",
+    nome: "Ordenações",
+    desc: "Recentes, Atrasados ou A–Z, no seletor da barra",
+  },
 ];
 
 export const DICAS = [
@@ -142,7 +142,7 @@ export const DICAS = [
   "Anotações ficam recolhidas no card — toque nelas pra expandir.",
   "Em Perfil › Configurações você gera um link público da estante.",
   "Em ⋯ Mais › Estatísticas ficam o gráfico semanal e suas conquistas.",
-  "Ordene por \"Atrasados\" pra ver o que mais acumulou capítulo.",
+  'Ordene por "Atrasados" pra ver o que mais acumulou capítulo.',
   "Enter em qualquer campo do formulário já salva a obra.",
-  "Na aba Amigos você convida pelo @nick, vê a estante de cada um e conversa."
+  "Na aba Amigos você convida pelo @nick, vê a estante de cada um e conversa.",
 ];

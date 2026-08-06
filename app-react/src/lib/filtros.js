@@ -12,7 +12,7 @@ export function filtrarObras(obras, criterios = {}) {
     busca = "",
     tipo = "",
     tags = [],
-    modoTag = "e",     // "e" = precisa ter todas | "ou" = basta uma
+    modoTag = "e", // "e" = precisa ter todas | "ou" = basta uma
     notaMin = 0,
     ordem = "recent",
     mostrarArquivadas = false,

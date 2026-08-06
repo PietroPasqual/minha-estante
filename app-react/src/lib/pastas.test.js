@@ -17,17 +17,13 @@ describe("pilhas de coleção", () => {
   });
 
   it("a pilha entra na posição da primeira, preservando a ordenação", () => {
-    const r = agruparEmPastas([
-      obra("1"), obra("2", "Miura"), obra("3"), obra("4", "Miura"),
-    ]);
+    const r = agruparEmPastas([obra("1"), obra("2", "Miura"), obra("3"), obra("4", "Miura")]);
     expect(r.map((e) => e.tipo)).toEqual(["obra", "pasta", "obra"]);
     expect(r[1].serie).toBe("Miura");
   });
 
   it("coleções diferentes não se misturam", () => {
-    const r = agruparEmPastas([
-      obra("1", "A"), obra("2", "A"), obra("3", "B"), obra("4", "B"),
-    ]);
+    const r = agruparEmPastas([obra("1", "A"), obra("2", "A"), obra("3", "B"), obra("4", "B")]);
     expect(r).toHaveLength(2);
     expect(r.map((e) => e.serie)).toEqual(["A", "B"]);
   });

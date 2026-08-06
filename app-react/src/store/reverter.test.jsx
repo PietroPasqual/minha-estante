@@ -21,15 +21,24 @@ vi.mock("../services/statsService", () => ({
 import { useStore } from "./useStore";
 
 const obra = (p = {}) => ({
-  id: "o1", user_id: "u1", name: "Berserk", status: "lendo", chapter: 10,
-  tags: [], favorite: false, rating: null, tipo: "manga",
-  updated_at: "2026-01-01T00:00:00.000Z", ...p,
+  id: "o1",
+  user_id: "u1",
+  name: "Berserk",
+  status: "lendo",
+  chapter: 10,
+  tags: [],
+  favorite: false,
+  rating: null,
+  tipo: "manga",
+  updated_at: "2026-01-01T00:00:00.000Z",
+  ...p,
 });
 
 const recusa = () => Object.assign(new Error("violates check constraint"), { code: "23514" });
 
 beforeEach(() => {
-  atualizarObra.mockReset(); lerObra.mockReset();
+  atualizarObra.mockReset();
+  lerObra.mockReset();
   atualizarObra.mockResolvedValue({});
   lerObra.mockResolvedValue(null);
   useStore.setState({ user: { id: "u1" }, obras: [obra()], toast: null });

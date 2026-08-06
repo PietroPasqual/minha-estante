@@ -1,8 +1,15 @@
 import { describe, it, expect } from "vitest";
 import {
-  deTexto, paraTexto, normalizar, volumeDe, faixaDe,
-  totalDeVolumes, ultimoCapitulo, problemas,
-  rotuloDe, mapaDoAggregate,
+  deTexto,
+  paraTexto,
+  normalizar,
+  volumeDe,
+  faixaDe,
+  totalDeVolumes,
+  ultimoCapitulo,
+  problemas,
+  rotuloDe,
+  mapaDoAggregate,
 } from "./volumes";
 
 // O caso que motivou a funcionalidade: volumes de tamanhos diferentes.
@@ -70,19 +77,21 @@ describe("normalizar", () => {
   });
 
   it("joga fora faixa invertida e valores não numéricos", () => {
-    expect(normalizar([
-      { v: 1, de: 10, ate: 5 },        // fim antes do começo
-      { v: 2, de: "x", ate: 3 },
-      { v: 3, de: 1, ate: 4 },
-    ])).toEqual([{ v: 3, de: 1, ate: 4 }]);
+    expect(
+      normalizar([
+        { v: 1, de: 10, ate: 5 }, // fim antes do começo
+        { v: 2, de: "x", ate: 3 },
+        { v: 3, de: 1, ate: 4 },
+      ])
+    ).toEqual([{ v: 3, de: 1, ate: 4 }]);
   });
 });
 
 describe("volumeDe: em que volume está o capítulo", () => {
   it("acha no meio e nas bordas da faixa", () => {
     expect(volumeDe(IRREGULAR, 7)).toBe(2);
-    expect(volumeDe(IRREGULAR, 5)).toBe(2);    // primeiro do volume
-    expect(volumeDe(IRREGULAR, 10)).toBe(2);   // último do volume
+    expect(volumeDe(IRREGULAR, 5)).toBe(2); // primeiro do volume
+    expect(volumeDe(IRREGULAR, 10)).toBe(2); // último do volume
     expect(volumeDe(IRREGULAR, 11)).toBe(3);
   });
 
@@ -104,7 +113,15 @@ describe("volumeDe: em que volume está o capítulo", () => {
 
   // buraco proposital: quem mapeou só parte da coleção
   it("capítulo num buraco entre volumes devolve null", () => {
-    expect(volumeDe([{ v: 1, de: 1, ate: 4 }, { v: 3, de: 11, ate: 18 }], 7)).toBeNull();
+    expect(
+      volumeDe(
+        [
+          { v: 1, de: 1, ate: 4 },
+          { v: 3, de: 11, ate: 18 },
+        ],
+        7
+      )
+    ).toBeNull();
   });
 });
 
@@ -137,18 +154,29 @@ describe("problemas: o que merece aviso na tela", () => {
   });
 
   it("avisa sobreposição", () => {
-    const r = problemas([{ v: 1, de: 1, ate: 6 }, { v: 2, de: 5, ate: 10 }]);
+    const r = problemas([
+      { v: 1, de: 1, ate: 6 },
+      { v: 2, de: 5, ate: 10 },
+    ]);
     expect(r[0]).toMatch(/sobrep/i);
   });
 
   it("avisa volume repetido", () => {
-    const r = problemas([{ v: 2, de: 1, ate: 4 }, { v: 2, de: 5, ate: 10 }]);
+    const r = problemas([
+      { v: 2, de: 1, ate: 4 },
+      { v: 2, de: 5, ate: 10 },
+    ]);
     expect(r[0]).toMatch(/mais de uma vez/i);
   });
 
   // ter só parte da coleção mapeada é uso legítimo, não erro
   it("buraco entre volumes NÃO é problema", () => {
-    expect(problemas([{ v: 1, de: 1, ate: 4 }, { v: 3, de: 11, ate: 18 }])).toEqual([]);
+    expect(
+      problemas([
+        { v: 1, de: 1, ate: 4 },
+        { v: 3, de: 11, ate: 18 },
+      ])
+    ).toEqual([]);
   });
 });
 
@@ -189,15 +217,17 @@ const capsDe = (...ns) => Object.fromEntries(ns.map((n) => [String(n), { chapter
 
 describe("mapaDoAggregate: o mapa pronto do MangaDex", () => {
   it("lê o formato real, com capítulos em ordem decrescente", () => {
-    const agg = { volumes: { "1": { volume: "1", count: 6, chapters: capsDe(6, 5, 4, 3, 2, 1) } } };
+    const agg = { volumes: { 1: { volume: "1", count: 6, chapters: capsDe(6, 5, 4, 3, 2, 1) } } };
     expect(mapaDoAggregate(agg)).toEqual([{ v: 1, de: 1, ate: 6 }]);
   });
 
   it("vários volumes saem ordenados", () => {
-    const agg = { volumes: {
-      "2": { chapters: capsDe(10, 9, 8, 7) },
-      "1": { chapters: capsDe(6, 5, 4, 3, 2, 1) },
-    } };
+    const agg = {
+      volumes: {
+        2: { chapters: capsDe(10, 9, 8, 7) },
+        1: { chapters: capsDe(6, 5, 4, 3, 2, 1) },
+      },
+    };
     expect(mapaDoAggregate(agg)).toEqual([
       { v: 1, de: 1, ate: 6 },
       { v: 2, de: 7, ate: 10 },
@@ -206,25 +236,27 @@ describe("mapaDoAggregate: o mapa pronto do MangaDex", () => {
 
   // "none" é o balde do que não tem volume atribuído: entraria como NaN
   it("ignora o volume 'none'", () => {
-    const agg = { volumes: {
-      "1": { chapters: capsDe(1, 2) },
-      none: { chapters: capsDe(99) },
-    } };
+    const agg = {
+      volumes: {
+        1: { chapters: capsDe(1, 2) },
+        none: { chapters: capsDe(99) },
+      },
+    };
     expect(mapaDoAggregate(agg)).toEqual([{ v: 1, de: 1, ate: 2 }]);
   });
 
   it("ignora capítulo 'none' dentro de um volume", () => {
-    const agg = { volumes: { "1": { chapters: { ...capsDe(1, 2), none: {} } } } };
+    const agg = { volumes: { 1: { chapters: { ...capsDe(1, 2), none: {} } } } };
     expect(mapaDoAggregate(agg)).toEqual([{ v: 1, de: 1, ate: 2 }]);
   });
 
   it("volume que só tem capítulo sem número é descartado", () => {
-    const agg = { volumes: { "1": { chapters: { none: {} } } } };
+    const agg = { volumes: { 1: { chapters: { none: {} } } } };
     expect(mapaDoAggregate(agg)).toEqual([]);
   });
 
   it("aceita capítulo com decimal", () => {
-    const agg = { volumes: { "1": { chapters: capsDe(1, 2, "2.5") } } };
+    const agg = { volumes: { 1: { chapters: capsDe(1, 2, "2.5") } } };
     expect(mapaDoAggregate(agg)).toEqual([{ v: 1, de: 1, ate: 2.5 }]);
   });
 

@@ -24,11 +24,25 @@ import Skeleton from "../Skeleton";
 import Estrelas from "../Estrelas";
 
 const obra = (p = {}) => ({
-  id: "1", name: "Solo Leveling", chapter: 12, status: "lendo", favorite: false,
-  tags: ["acao"], cover_url: null, link: "", rating: 9, notes: null,
-  last_chapter: 179, first_chapter: null, pub_status: "lancamento",
-  tipo: "manga", temporada: null, serie: null, compartilhada_de: null,
-  updated_at: "2026-01-04T12:00:00.000Z", created_at: "2026-01-01T12:00:00.000Z",
+  id: "1",
+  name: "Solo Leveling",
+  chapter: 12,
+  status: "lendo",
+  favorite: false,
+  tags: ["acao"],
+  cover_url: null,
+  link: "",
+  rating: 9,
+  notes: null,
+  last_chapter: 179,
+  first_chapter: null,
+  pub_status: "lancamento",
+  tipo: "manga",
+  temporada: null,
+  serie: null,
+  compartilhada_de: null,
+  updated_at: "2026-01-04T12:00:00.000Z",
+  created_at: "2026-01-01T12:00:00.000Z",
   ...p,
 });
 
@@ -38,10 +52,23 @@ const obra = (p = {}) => ({
 describe("renderização dos componentes", () => {
   beforeEach(() => {
     useStore.setState({
-      obras: [obra()], user: { id: "u1" }, perfil: null,
-      aba: "todos", secao: "lib", busca: "", filtroTipo: "", ordem: "recent",
-      tagsAtivas: [], notaMin: 0, confirmarId: null, toast: null,
-      carregando: false, amizades: [], grupos: [], nomes: {}, naoLidas: [],
+      obras: [obra()],
+      user: { id: "u1" },
+      perfil: null,
+      aba: "todos",
+      secao: "lib",
+      busca: "",
+      filtroTipo: "",
+      ordem: "recent",
+      tagsAtivas: [],
+      notaMin: 0,
+      confirmarId: null,
+      toast: null,
+      carregando: false,
+      amizades: [],
+      grupos: [],
+      nomes: {},
+      naoLidas: [],
     });
   });
   afterEach(cleanup);
@@ -71,14 +98,22 @@ describe("renderização dos componentes", () => {
   });
 
   it("Modal monta com o conteúdo e o rótulo de acessibilidade", () => {
-    render(<Modal onClose={() => {}} rotulo="Teste">conteúdo aqui</Modal>);
+    render(
+      <Modal onClose={() => {}} rotulo="Teste">
+        conteúdo aqui
+      </Modal>
+    );
     expect(screen.getByText("conteúdo aqui")).toBeTruthy();
     expect(screen.getByLabelText("Teste")).toBeTruthy();
   });
 
   it("Modal fecha ao apertar ESC", () => {
     const fechar = vi.fn();
-    render(<Modal onClose={fechar} rotulo="Teste">x</Modal>);
+    render(
+      <Modal onClose={fechar} rotulo="Teste">
+        x
+      </Modal>
+    );
     fireEvent.keyDown(window, { key: "Escape" });
     expect(fechar).toHaveBeenCalled();
   });
@@ -119,12 +154,21 @@ describe("barra de filtros", () => {
         obra({ id: "1", tags: ["acao", "sistema"] }),
         obra({ id: "2", name: "Outra", tags: ["comedia"] }),
       ],
-      tagsAtivas: [], notaMin: 0, filtroTipo: "", busca: "",
-      aba: "todos", secao: "lib", carregando: false, toast: null,
+      tagsAtivas: [],
+      notaMin: 0,
+      filtroTipo: "",
+      busca: "",
+      aba: "todos",
+      secao: "lib",
+      carregando: false,
+      toast: null,
     });
-    localStorage.setItem("estante:tags-abertas", "1");   // painel aberto
+    localStorage.setItem("estante:tags-abertas", "1"); // painel aberto
   });
-  afterEach(() => { cleanup(); localStorage.clear(); });
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
 
   it("mostra uma tag por obra, sem repetir", async () => {
     const { default: Tagbar } = await import("../Tagbar");
@@ -139,7 +183,9 @@ describe("barra de filtros", () => {
     const { container, rerender } = render(<Tagbar />);
     expect(container.querySelector(".tagchip-modo")).toBeNull();
 
-    act(() => { useStore.setState({ tagsAtivas: ["acao", "sistema"] }); });
+    act(() => {
+      useStore.setState({ tagsAtivas: ["acao", "sistema"] });
+    });
     rerender(<Tagbar />);
     expect(container.querySelector(".tagchip-modo")).toBeTruthy();
   });

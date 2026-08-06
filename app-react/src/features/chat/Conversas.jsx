@@ -23,7 +23,9 @@ export default function Conversas() {
   const abrirChat = useStore((s) => s.abrirChat);
   const carregarSocial = useStore((s) => s.carregarSocial);
 
-  useEffect(() => { carregarSocial(); }, [carregarSocial]);
+  useEffect(() => {
+    carregarSocial();
+  }, [carregarSocial]);
 
   const meuId = user?.id;
   const nomeDe = (uid) => (nomes[uid] && nomes[uid].nome) || "Leitor";
@@ -41,13 +43,21 @@ export default function Conversas() {
     .map((a) => {
       const uid = outroLado(a, meuId);
       return {
-        chave: "amigo:" + uid, tipo: "amigo", id: uid, nome: nomeDe(uid),
-        avatarUrl: nomes[uid]?.avatarUrl, sub: lendo(uid),
+        chave: "amigo:" + uid,
+        tipo: "amigo",
+        id: uid,
+        nome: nomeDe(uid),
+        avatarUrl: nomes[uid]?.avatarUrl,
+        sub: lendo(uid),
       };
     });
 
   const salas = grupos.map((g) => ({
-    chave: "grupo:" + g.id, tipo: "grupo", id: g.id, nome: g.nome, emoji: g.emoji || "📚",
+    chave: "grupo:" + g.id,
+    tipo: "grupo",
+    id: g.id,
+    nome: g.nome,
+    emoji: g.emoji || "📚",
   }));
 
   const Item = ({ c }) => {
@@ -60,11 +70,13 @@ export default function Conversas() {
         aria-current={ativo ? "true" : undefined}
       >
         <span className="side-ini display" aria-hidden="true">
-          {c.tipo === "grupo"
-            ? c.emoji
-            : c.avatarUrl
-              ? <img src={c.avatarUrl} alt="" />
-              : (c.nome.trim()[0] || "?").toUpperCase()}
+          {c.tipo === "grupo" ? (
+            c.emoji
+          ) : c.avatarUrl ? (
+            <img src={c.avatarUrl} alt="" />
+          ) : (
+            (c.nome.trim()[0] || "?").toUpperCase()
+          )}
         </span>
         <span className="side-txt">
           <span className="side-nome">{c.nome}</span>
@@ -86,21 +98,23 @@ export default function Conversas() {
           {amigos.length > 0 && (
             <>
               <h4>Amigos</h4>
-              {amigos.map((c) => <Item c={c} key={c.chave} />)}
+              {amigos.map((c) => (
+                <Item c={c} key={c.chave} />
+              ))}
             </>
           )}
           {salas.length > 0 && (
             <>
               <h4>Grupos</h4>
-              {salas.map((c) => <Item c={c} key={c.chave} />)}
+              {salas.map((c) => (
+                <Item c={c} key={c.chave} />
+              ))}
             </>
           )}
         </aside>
       )}
 
-      <section className="social-main">
-        {chatAberto ? <Conversa /> : <Convites />}
-      </section>
+      <section className="social-main">{chatAberto ? <Conversa /> : <Convites />}</section>
     </div>
   );
 }

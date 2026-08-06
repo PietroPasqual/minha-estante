@@ -116,7 +116,7 @@ export function linhasDeLeitura(obra) {
   // conjunto inteiro jogaria a 1ª leitura para o topo.
   const linhas = datas
     .map((quando, i) => ({
-      n: i + 2,                     // a 1ª leitura não está na lista
+      n: i + 2, // a 1ª leitura não está na lista
       rotulo: `${ordinal(i + 2)} ${nome}`,
       quando,
     }))
@@ -141,7 +141,10 @@ export function totaisDeReleitura(obras) {
   let quantas = 0;
   for (const o of lista) {
     const n = vezesRelida(o);
-    if (n > 0) { vezes += n; quantas++; }
+    if (n > 0) {
+      vezes += n;
+      quantas++;
+    }
   }
   return { vezes, obras: quantas };
 }
@@ -151,6 +154,9 @@ export function maisRelidas(obras, limite = 3) {
   return (Array.isArray(obras) ? obras : [])
     .map((o) => ({ obra: o, vezes: vezesRelida(o) }))
     .filter((x) => x.vezes > 0)
-    .sort((a, b) => b.vezes - a.vezes || String(a.obra.name || "").localeCompare(String(b.obra.name || "")))
+    .sort(
+      (a, b) =>
+        b.vezes - a.vezes || String(a.obra.name || "").localeCompare(String(b.obra.name || ""))
+    )
     .slice(0, limite);
 }

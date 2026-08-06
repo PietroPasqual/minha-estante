@@ -1,7 +1,22 @@
 import { memo, useRef, useState } from "react";
 import { useStore } from "../store/useStore";
-import { STATUS, fmtChap, tipoDe, statusLabel, tempoRel, hostOf, progressoDe } from "../lib/helpers";
-import { IconLapis, IconLixeira, IconeTipo, IconCompartilhar, IconRelogio, IconCaixa } from "./Icons";
+import {
+  STATUS,
+  fmtChap,
+  tipoDe,
+  statusLabel,
+  tempoRel,
+  hostOf,
+  progressoDe,
+} from "../lib/helpers";
+import {
+  IconLapis,
+  IconLixeira,
+  IconeTipo,
+  IconCompartilhar,
+  IconRelogio,
+  IconCaixa,
+} from "./Icons";
 import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
 import { volumeDe, rotuloDe } from "../lib/volumes";
 import { seloDeReleitura, capTravado } from "../lib/releitura";
@@ -21,13 +36,21 @@ function Badges({ obra }) {
     );
   }
   if (obra.rating !== null && obra.rating !== undefined) {
-    partes.push(<span className="badge rating" key="nota">★ {fmtChap(obra.rating)}/10</span>);
+    partes.push(
+      <span className="badge rating" key="nota">
+        ★ {fmtChap(obra.rating)}/10
+      </span>
+    );
   }
   // Só a partir da segunda: um "1ª vez" em toda obra da estante seria
   // ruído, e o que interessa é justamente o que destoa.
   const selo = seloDeReleitura(obra);
   if (selo) {
-    partes.push(<span className="badge releitura" key="releitura">↺ {selo}</span>);
+    partes.push(
+      <span className="badge releitura" key="releitura">
+        ↺ {selo}
+      </span>
+    );
   }
   // Fica aqui, e não na linha do capítulo, porque lá não cabe: no
   // celular o rótulo era cortado pelos botões de menu. Esta fileira
@@ -36,28 +59,51 @@ function Badges({ obra }) {
   // JÁ é uma temporada só, e mostrar as duas coisas se contradiria.
   const vol = obra.temporada ? null : volumeDe(obra.volumes, obra.chapter);
   if (vol !== null) {
-    partes.push(<span className="badge volume" key="vol">{rotuloDe(obra.tipo).selo(vol)}</span>);
+    partes.push(
+      <span className="badge volume" key="vol">
+        {rotuloDe(obra.tipo).selo(vol)}
+      </span>
+    );
   }
   if (obra.novos > 0) {
-    partes.push(<span className="badge novos" key="novos">🆕 {obra.novos} novo{obra.novos > 1 ? "s" : ""}</span>);
+    partes.push(
+      <span className="badge novos" key="novos">
+        🆕 {obra.novos} novo{obra.novos > 1 ? "s" : ""}
+      </span>
+    );
   }
   if (obra.last_chapter !== null && obra.last_chapter !== undefined) {
     const faltam = Number(obra.last_chapter) - Number(obra.chapter || 0);
     partes.push(
-      faltam > 0
-        ? <span className="badge behind" key="falta">Faltam {fmtChap(faltam)}</span>
-        : <span className="badge uptodate" key="emdia">Em dia ✓</span>
+      faltam > 0 ? (
+        <span className="badge behind" key="falta">
+          Faltam {fmtChap(faltam)}
+        </span>
+      ) : (
+        <span className="badge uptodate" key="emdia">
+          Em dia ✓
+        </span>
+      )
     );
   }
   tagsVisiveis(obra).forEach((tag) => {
     partes.push(
-      <button className="tagchip" key={"t" + tag} onClick={() => alternarTag(tag)} title="Filtrar por esta tag">
+      <button
+        className="tagchip"
+        key={"t" + tag}
+        onClick={() => alternarTag(tag)}
+        title="Filtrar por esta tag"
+      >
         #{tag}
       </button>
     );
   });
   if (obra.pub_status === "pausada") {
-    partes.push(<span className="badge pausada" key="pausada">⏸ Pausada</span>);
+    partes.push(
+      <span className="badge pausada" key="pausada">
+        ⏸ Pausada
+      </span>
+    );
   }
 
   if (!partes.length) return null;
@@ -158,14 +204,19 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       onPointerLeave={cancelarSegurar}
       onPointerCancel={cancelarSegurar}
       onPointerMove={talvezCancelar}
-      onContextMenu={(e) => { if (modoSelecao) e.preventDefault(); }}
+      onContextMenu={(e) => {
+        if (modoSelecao) e.preventDefault();
+      }}
       onClickCapture={(e) => {
         // no modo seleção, o clique nunca chega aos botões internos:
         // é interceptado aqui e vira marcar/desmarcar
         if (!modoSelecao) return;
         e.preventDefault();
         e.stopPropagation();
-        if (acabouDeSegurar.current) { acabouDeSegurar.current = false; return; }
+        if (acabouDeSegurar.current) {
+          acabouDeSegurar.current = false;
+          return;
+        }
         alternarSelecao(obra.id);
       }}
     >
@@ -183,7 +234,9 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
             aria-label={`Status de ${obra.name}`}
           >
             {Object.keys(STATUS).map((k) => (
-              <option value={k} key={k}>{statusLabel(obra, k)}</option>
+              <option value={k} key={k}>
+                {statusLabel(obra, k)}
+              </option>
             ))}
           </select>
         </span>
@@ -198,9 +251,19 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       </div>
 
       <div className="card-main">
-        {obra.cover_url
-          ? <img className="cover" src={obra.cover_url} alt={`Capa de ${obra.name}`} loading="lazy" decoding="async" />
-          : <div className="cover cover-ph display" aria-hidden="true">{inicial}</div>}
+        {obra.cover_url ? (
+          <img
+            className="cover"
+            src={obra.cover_url}
+            alt={`Capa de ${obra.name}`}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="cover cover-ph display" aria-hidden="true">
+            {inicial}
+          </div>
+        )}
         <div className="card-content">
           <h3 className="card-title display">{obra.name}</h3>
           <Badges obra={{ ...obra, novos }} />
@@ -237,9 +300,13 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         {travado ? (
           <span className="cap-controls travado">
             <span className="cap-label">
-              {obra.temporada ? `T${obra.temporada} · ` : ""}{t.unidade.toUpperCase()}
+              {obra.temporada ? `T${obra.temporada} · ` : ""}
+              {t.unidade.toUpperCase()}
             </span>
-            <span className="cap-num-static display" title="Obra finalizada — use Reler para começar de novo">
+            <span
+              className="cap-num-static display"
+              title="Obra finalizada — use Reler para começar de novo"
+            >
               {fmtChap(obra.chapter)}
             </span>
             {obra.last_chapter !== null && obra.last_chapter !== undefined && (
@@ -256,40 +323,56 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
             </button>
           </span>
         ) : (
-        <span className="cap-controls">
-          <span className="cap-label">
-            {obra.temporada ? `T${obra.temporada} · ` : ""}{t.unidade.toUpperCase()}
-          </span>
-          <button className="stepper" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir capítulo">−</button>
-          {editandoCap ? (
-            <input
-              className="cap-input"
-              type="number"
-              inputMode="numeric"
-              min="0"
-              autoFocus
-              defaultValue={obra.chapter}
-              onBlur={(e) => { definirCap(obra.id, e.target.value); setEditandoCap(false); }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") e.target.blur();
-                if (e.key === "Escape") setEditandoCap(false);
-              }}
-              aria-label="Digite o capítulo"
-            />
-          ) : (
+          <span className="cap-controls">
+            <span className="cap-label">
+              {obra.temporada ? `T${obra.temporada} · ` : ""}
+              {t.unidade.toUpperCase()}
+            </span>
             <button
-              className="cap-num display"
-              onClick={() => setEditandoCap(true)}
-              title="Toque para digitar o capítulo"
+              className="stepper"
+              onClick={() => mudarCap(obra.id, -1)}
+              aria-label="Diminuir capítulo"
             >
-              {fmtChap(obra.chapter)}
+              −
             </button>
-          )}
-          <button className="stepper" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar capítulo">+</button>
-          {obra.last_chapter !== null && obra.last_chapter !== undefined && (
-            <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
-          )}
-        </span>
+            {editandoCap ? (
+              <input
+                className="cap-input"
+                type="number"
+                inputMode="numeric"
+                min="0"
+                autoFocus
+                defaultValue={obra.chapter}
+                onBlur={(e) => {
+                  definirCap(obra.id, e.target.value);
+                  setEditandoCap(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.target.blur();
+                  if (e.key === "Escape") setEditandoCap(false);
+                }}
+                aria-label="Digite o capítulo"
+              />
+            ) : (
+              <button
+                className="cap-num display"
+                onClick={() => setEditandoCap(true)}
+                title="Toque para digitar o capítulo"
+              >
+                {fmtChap(obra.chapter)}
+              </button>
+            )}
+            <button
+              className="stepper"
+              onClick={() => mudarCap(obra.id, +1)}
+              aria-label="Aumentar capítulo"
+            >
+              +
+            </button>
+            {obra.last_chapter !== null && obra.last_chapter !== undefined && (
+              <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
+            )}
+          </span>
         )}
         <span className="card-tools">
           <button
@@ -301,7 +384,12 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
           >
             ⋯
           </button>
-          <button className="icon-btn" onClick={() => abrirForm(obra)} title="Editar" aria-label={`Editar ${obra.name}`}>
+          <button
+            className="icon-btn"
+            onClick={() => abrirForm(obra)}
+            title="Editar"
+            aria-label={`Editar ${obra.name}`}
+          >
             <IconLapis />
           </button>
           <button
@@ -317,21 +405,50 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
 
       {menuAberto && (
         <div className="card-menu">
-          <button className="con-btn" onClick={() => { setMenuAberto(false); abrirHistorico(obra); }}>
+          <button
+            className="con-btn"
+            onClick={() => {
+              setMenuAberto(false);
+              abrirHistorico(obra);
+            }}
+          >
             <IconRelogio /> Histórico
           </button>
-          <button className="con-btn" onClick={() => { setMenuAberto(false); recomendar(obra); }}>
+          <button
+            className="con-btn"
+            onClick={() => {
+              setMenuAberto(false);
+              recomendar(obra);
+            }}
+          >
             <IconCompartilhar /> Recomendar
           </button>
-          <button className="con-btn" onClick={() => { setMenuAberto(false); alternarArquivo(obra.id); }}>
+          <button
+            className="con-btn"
+            onClick={() => {
+              setMenuAberto(false);
+              alternarArquivo(obra.id);
+            }}
+          >
             <IconCaixa /> {estaArquivada(obra) ? "Desarquivar" : "Arquivar"}
           </button>
         </div>
       )}
 
       {pct !== null && (
-        <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-          {pct > 0 && <div className={`progress-fill ${pct >= 100 ? "done" : ""}`} style={{ width: `${pct}%` }} />}
+        <div
+          className="progress"
+          role="progressbar"
+          aria-valuenow={Math.round(pct)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          {pct > 0 && (
+            <div
+              className={`progress-fill ${pct >= 100 ? "done" : ""}`}
+              style={{ width: `${pct}%` }}
+            />
+          )}
         </div>
       )}
     </article>
@@ -340,9 +457,13 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
 
 // Memoizado: um card só redesenha quando A SUA obra muda ou quando ele
 // entra/sai do estado "Confirmar?". Clicar em outro card não o afeta.
-const Card = memo(CardBase, (a, b) =>
-  a.obra === b.obra && a.confirmando === b.confirmando && a.novos === b.novos &&
-  a.selecionada === b.selecionada
+const Card = memo(
+  CardBase,
+  (a, b) =>
+    a.obra === b.obra &&
+    a.confirmando === b.confirmando &&
+    a.novos === b.novos &&
+    a.selecionada === b.selecionada
 );
 
 export default Card;

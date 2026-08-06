@@ -9,9 +9,16 @@ vi.mock("../lib/fila", () => ({ estaOffline: (...a) => offline(...a) }));
 import { vincular } from "./midiasService";
 
 const sug = (extra = {}) => ({
-  id: "1", titulo: "Chainsaw Man", total: 97, capa: "capa.jpg", ano: 2018,
-  sinopse: "Denji quer uma vida simples.", generos: ["Action"],
-  altTitles: [], adulto: false, ids: { anilist: "105778" },
+  id: "1",
+  titulo: "Chainsaw Man",
+  total: 97,
+  capa: "capa.jpg",
+  ano: 2018,
+  sinopse: "Denji quer uma vida simples.",
+  generos: ["Action"],
+  altTitles: [],
+  adulto: false,
+  ids: { anilist: "105778" },
   ...extra,
 });
 
@@ -55,7 +62,10 @@ describe("toda falha vira null, e ninguém fica sem salvar", () => {
   // O caso mais provável no dia a dia: o supabase/midias.sql ainda não
   // foi rodado no painel, então a função não existe.
   it("função inexistente no banco devolve null, sem estourar", async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: 'function public.vincular_midia does not exist' } });
+    rpc.mockResolvedValue({
+      data: null,
+      error: { message: "function public.vincular_midia does not exist" },
+    });
     expect(await vincular(sug())).toBe(null);
   });
 
@@ -81,14 +91,16 @@ describe("requisição pendurada não segura o formulário", () => {
   afterEach(() => vi.useRealTimers());
 
   it("desiste depois de 8 segundos", async () => {
-    rpc.mockReturnValue(new Promise(() => {}));   // nunca resolve
+    rpc.mockReturnValue(new Promise(() => {})); // nunca resolve
     const p = vincular(sug());
     await vi.advanceTimersByTimeAsync(8000);
     expect(await p).toBe(null);
   });
 
   it("resposta que chega antes do limite continua valendo", async () => {
-    rpc.mockReturnValue(new Promise((r) => setTimeout(() => r({ data: "uuid-2", error: null }), 3000)));
+    rpc.mockReturnValue(
+      new Promise((r) => setTimeout(() => r({ data: "uuid-2", error: null }), 3000))
+    );
     const p = vincular(sug());
     await vi.advanceTimersByTimeAsync(3000);
     expect(await p).toBe("uuid-2");

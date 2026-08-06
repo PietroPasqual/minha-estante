@@ -20,7 +20,10 @@ export default function MetaBar() {
   const salvar = (valor) => {
     setEditando(false);
     const n = parseInt(valor, 10);
-    if (isNaN(n) || n < 1) { mostrarToast("Digite um número de 1 para cima."); return; }
+    if (isNaN(n) || n < 1) {
+      mostrarToast("Digite um número de 1 para cima.");
+      return;
+    }
     if (n === meta.alvo) return;
     definirAlvo(n);
     atualizarMeta();
@@ -30,7 +33,9 @@ export default function MetaBar() {
   return (
     <div className="meta-bar">
       <div className="meta-info">
-        <span className="meta-titulo"><IconAlvo /> Meta semanal</span>
+        <span className="meta-titulo">
+          <IconAlvo /> Meta semanal
+        </span>
         {editando ? (
           <span className="meta-progresso mono">
             {meta.lidos} /{" "}
@@ -50,7 +55,9 @@ export default function MetaBar() {
             />
           </span>
         ) : (
-          <span className="meta-progresso mono">{meta.lidos} / {meta.alvo}</span>
+          <span className="meta-progresso mono">
+            {meta.lidos} / {meta.alvo}
+          </span>
         )}
         <button
           className="meta-editar"

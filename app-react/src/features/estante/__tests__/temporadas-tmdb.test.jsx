@@ -43,7 +43,8 @@ const abrir = (tipo = "serie", extra = {}, detalhes = false) => {
 };
 
 const campoTemporadas = () => screen.getByLabelText(/Temporadas/i);
-const buscar = () => fireEvent.click(screen.getByRole("button", { name: /Buscar episódios e capa/i }));
+const buscar = () =>
+  fireEvent.click(screen.getByRole("button", { name: /Buscar episódios e capa/i }));
 
 beforeEach(() => {
   cleanup();
@@ -85,7 +86,12 @@ describe("o mapa de temporadas vem junto com a busca", () => {
   // campo vazio de antes e apagaria o que foi digitado.
   it("nem em mapa digitado DURANTE a espera da resposta", async () => {
     let responder;
-    buscarCapitulos.mockImplementation(() => new Promise((r) => { responder = r; }));
+    buscarCapitulos.mockImplementation(
+      () =>
+        new Promise((r) => {
+          responder = r;
+        })
+    );
     abrir("serie", {}, true);
     buscar();
     await waitFor(() => expect(responder).toBeTruthy());
@@ -101,8 +107,13 @@ describe("o mapa de temporadas vem junto com a busca", () => {
   // propósito — o campo não pode ganhar um mapa inventado.
   it("filme não ganha mapa nenhum", async () => {
     buscarCapitulos.mockResolvedValue({
-      titulo: "Interestelar", total: 169, aprox: false, pub: "finalizado",
-      capa: "", estadoTxt: "finalizada", temporadas: [],
+      titulo: "Interestelar",
+      total: 169,
+      aprox: false,
+      pub: "finalizado",
+      capa: "",
+      estadoTxt: "finalizada",
+      temporadas: [],
     });
     abrir("filme", {}, true);
     fireEvent.click(screen.getByRole("button", { name: /Buscar minutos e capa/i }));

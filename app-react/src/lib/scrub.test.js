@@ -25,7 +25,7 @@ describe("limparUrl: o token de compartilhamento", () => {
     const r = limparUrl("https://p.supabase.co/rest/v1/obras?user_id=eq.11111111-2222&select=*");
     expect(r).not.toContain("11111111-2222");
     expect(r).toContain("select=*");
-    expect(r).toContain("/rest/v1/obras");   // o caminho ajuda a achar o bug
+    expect(r).toContain("/rest/v1/obras"); // o caminho ajuda a achar o bug
   });
 
   it("URL sem nada sensível volta idêntica", () => {
@@ -61,7 +61,10 @@ describe("limparEndereco: o fragmento", () => {
 
 describe("limparMigalha", () => {
   it("limpa a URL da migalha de rede", () => {
-    const r = limparMigalha({ category: "fetch", data: { url: "https://p/rest/v1/mensagens?para=eq.uuid-do-amigo" } });
+    const r = limparMigalha({
+      category: "fetch",
+      data: { url: "https://p/rest/v1/mensagens?para=eq.uuid-do-amigo" },
+    });
     expect(r.data.url).not.toContain("uuid-do-amigo");
   });
 
@@ -141,6 +144,8 @@ describe("limparTexto", () => {
   });
 
   it("texto comum passa inteiro", () => {
-    expect(limparTexto("Cannot read properties of undefined")).toBe("Cannot read properties of undefined");
+    expect(limparTexto("Cannot read properties of undefined")).toBe(
+      "Cannot read properties of undefined"
+    );
   });
 });

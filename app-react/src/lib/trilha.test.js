@@ -2,10 +2,18 @@ import { describe, it, expect } from "vitest";
 import { montarTrilhas, ultimaDeCada } from "./trilha";
 
 const minha = (nome, cap, extra = {}) => ({
-  id: "m-" + nome, name: nome, chapter: cap, status: "lendo", ...extra,
+  id: "m-" + nome,
+  name: nome,
+  chapter: cap,
+  status: "lendo",
+  ...extra,
 });
 const dele = (uid, nome, cap, extra = {}) => ({
-  user_id: uid, name: nome, chapter: cap, updated_at: "2026-07-01T10:00:00Z", ...extra,
+  user_id: uid,
+  name: nome,
+  chapter: cap,
+  updated_at: "2026-07-01T10:00:00Z",
+  ...extra,
 });
 
 const NOMES = { u2: { nome: "Duller" }, u3: { nome: "Zulli" } };
@@ -26,7 +34,11 @@ describe("montar as trilhas", () => {
   });
 
   it("compara acentos e caixa como o mesmo título", () => {
-    const t = montarTrilhas([minha("Ataque dos Titãs", 100)], [dele("u2", "ATAQUE DOS TITAS", 90)], NOMES);
+    const t = montarTrilhas(
+      [minha("Ataque dos Titãs", 100)],
+      [dele("u2", "ATAQUE DOS TITAS", 90)],
+      NOMES
+    );
     expect(t).toHaveLength(1);
   });
 

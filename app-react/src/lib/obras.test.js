@@ -96,7 +96,7 @@ describe("porObra troca o objeto inteiro", () => {
 describe("trocarVarias", () => {
   it("mexe só nas que estão no mapa", () => {
     const antes = lista();
-    const depois = trocarVarias(antes, { "1": { chapter: 10 }, "3": { chapter: 30 } });
+    const depois = trocarVarias(antes, { 1: { chapter: 10 }, 3: { chapter: 30 } });
 
     expect(depois[0].chapter).toBe(10);
     expect(depois[2].chapter).toBe(30);
@@ -112,7 +112,7 @@ describe("trocarVarias", () => {
 
   it("um array novo só, não um por obra alterada", () => {
     const antes = lista();
-    const depois = trocarVarias(antes, { "1": { chapter: 10 }, "2": { chapter: 20 } });
+    const depois = trocarVarias(antes, { 1: { chapter: 10 }, 2: { chapter: 20 } });
     expect(depois).not.toBe(antes);
     expect(depois).toHaveLength(3);
   });
@@ -121,7 +121,7 @@ describe("trocarVarias", () => {
     const antes = lista();
     expect(trocarVarias(antes, {})).toBe(antes);
     expect(trocarVarias(antes, null)).toBe(antes);
-    expect(trocarVarias(antes, { "1": { chapter: 1 } })).toBe(antes);
+    expect(trocarVarias(antes, { 1: { chapter: 1 } })).toBe(antes);
     expect(trocarVarias(antes, { "nao-existe": { chapter: 9 } })).toBe(antes);
   });
 });
