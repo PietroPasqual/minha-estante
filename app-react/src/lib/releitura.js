@@ -1,0 +1,150 @@
+// ---------- Releitura: o fim de uma leitura e o começo da próxima ----------
+//
+// O app não tinha fluxo de status nenhum: dava para estar em "Finalizado"
+// e continuar clicando no −, e não havia como dizer "já li isto três
+// vezes" a não ser rebaixando o capítulo à mão e perdendo a informação.
+//
+// Aqui ficam as três regras, todas puras, para poderem ser testadas sem
+// banco e sem tela:
+//
+//   1. chegouAoFim  -> quando bater no último, a obra finaliza sozinha
+//   2. capTravado   -> obra finalizada não mexe mais no capítulo
+//   3. reler        -> volta ao começo e GUARDA a data
+//
+// O dado mora em `obras.releituras`, uma lista de datas ISO — uma por
+// vez que o botão Reler foi usado. Ver supabase/releituras.sql para o
+// motivo de ser lista e não contador.
+
+// A coluna pode simplesmente não existir: quem não rodou o
+// releituras.sql tem obras sem esse campo, e o app precisa continuar
+// funcionando. Tudo aqui trata ausência como "nunca releu".
+export function datasDeReleitura(obra) {
+  const bruto = obra && obra.releituras;
+  if (!Array.isArray(bruto)) return [];
+  // Só texto: o CHECK do banco garante isso, mas o cache local do
+  // navegador (`cache:obras:<user_id>`) pode ser de uma versão anterior,
+  // e uma data inválida virava "Invalid Date" na tela.
+  return bruto.filter((d) => typeof d === "string" && d.trim() !== "");
+}
+
+// Quantas vezes esta obra foi RElida. Zero para quem leu só uma vez.
+export const vezesRelida = (obra) => datasDeReleitura(obra).length;
+
+// Em qual leitura ela está: 1 na primeira, 2 depois de um Reler.
+export const leituraAtual = (obra) => vezesRelida(obra) + 1;
+
+// "1ª", "2ª", "3ª"… em português não tem irregularidade nenhuma, então
+// não vale tabela.
+export const ordinal = (n) => `${Math.max(1, Math.floor(Number(n) || 1))}ª`;
+
+// O selo do card. Nulo na primeira leitura: um "1ª vez" em toda obra da
+// estante seria ruído, e o que interessa é justamente o que destoa.
+export function seloDeReleitura(obra) {
+  const n = leituraAtual(obra);
+  return n > 1 ? `${ordinal(n)} vez` : null;
+}
+
+// ---------- 1. O fim ----------
+// Só finaliza sozinha quem TEM um total conhecido. Obra sem
+// `last_chapter` (a maioria dos manhwas em lançamento) nunca dispara
+// isto — não há fim para bater.
+//
+// E nunca redispara em obra já finalizada: sem essa guarda, cada clique
+// no + de uma obra terminada mostraria o aviso "finalizada!" de novo.
+export function chegouAoFim(obra, novoCap) {
+  if (!obra || obra.status === "finalizado") return false;
+  const fim = Number(obra.last_chapter);
+  if (!(fim > 0)) return false;
+  const atual = Number(obra.chapter) || 0;
+  const novo = Number(novoCap);
+  if (!isFinite(novo)) return false;
+  // Precisa ATRAVESSAR a linha. Quem já estava em 228/228 e digitou 228
+  // de novo não acabou de terminar nada — e veria o aviso à toa.
+  return novo >= fim && atual < fim;
+}
+
+// ---------- 2. A trava ----------
+// Obra finalizada não mexe mais no capítulo: nem o −, nem o +, nem
+// digitar. Não é capricho — é o que faz a contagem de releitura valer
+// alguma coisa. Sem a trava, "reler" seria rebaixar o número à mão, e
+// aí ninguém saberia se você releu ou se só corrigiu um erro de clique.
+//
+// A saída existe e é a de sempre: tirar a obra de "Finalizado" (no
+// kanban ou no formulário) destrava tudo de novo. A trava olha só para
+// o status, não para COMO ela chegou nele.
+export const capTravado = (obra) => !!obra && obra.status === "finalizado";
+
+// ---------- 3. O recomeço ----------
+// Devolve o que muda na obra, não a obra inteira: quem grava é o store,
+// e é ele que sabe lidar com a coluna que talvez não exista.
+//
+// O capítulo volta para ANTES do primeiro: numa obra que começa no
+// capítulo 5, zerar para 5 diria "já li o 5", e zerar para 0 faria o +
+// levar ao capítulo 1, que não existe. `first_chapter - 1` acerta os
+// dois casos — e vira 0 quando não há capítulo inicial, que é o normal.
+export function reler(obra, quando = new Date()) {
+  const inicio = Number(obra && obra.first_chapter);
+  const chapter = inicio > 0 ? inicio - 1 : 0;
+  const d = quando instanceof Date ? quando : new Date(quando);
+  const data = isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+
+  return {
+    chapter,
+    status: "lendo",
+    // O teto de 100 é o mesmo do CHECK do banco. Bater nele significa
+    // clique preso, não uso — e é melhor parar de contar do que ver a
+    // gravação ser recusada e a obra não voltar para "Lendo".
+    releituras: [...datasDeReleitura(obra), data].slice(-100),
+  };
+}
+
+// ---------- O histórico ----------
+// Cada leitura vira uma linha: a 1ª começou quando a obra entrou na
+// estante, e cada releitura tem a data em que o botão foi usado.
+// Da mais recente para a mais antiga, que é como o resto do histórico
+// já se apresenta.
+export function linhasDeLeitura(obra) {
+  const datas = datasDeReleitura(obra);
+  // A lista do banco é cronológica; a tela quer o contrário. Inverter
+  // SÓ as releituras e depois pôr a primeira no fim — inverter o
+  // conjunto inteiro jogaria a 1ª leitura para o topo.
+  const linhas = datas
+    .map((quando, i) => ({
+      n: i + 2,                     // a 1ª leitura não está na lista
+      rotulo: `${ordinal(i + 2)} leitura`,
+      quando,
+    }))
+    .reverse();
+
+  linhas.push({
+    n: 1,
+    rotulo: "1ª leitura",
+    // sem `created_at` (obra ainda não sincronizada) a linha aparece
+    // sem data, em vez de sumir: a leitura existiu de qualquer jeito
+    quando: (obra && obra.created_at) || null,
+  });
+  return linhas;
+}
+
+// Soma para o perfil. É a conta de "quantas vezes eu reli", não de
+// "quantas obras eu reli" — as duas são interessantes, e a tela mostra
+// as duas.
+export function totaisDeReleitura(obras) {
+  const lista = Array.isArray(obras) ? obras : [];
+  let vezes = 0;
+  let quantas = 0;
+  for (const o of lista) {
+    const n = vezesRelida(o);
+    if (n > 0) { vezes += n; quantas++; }
+  }
+  return { vezes, obras: quantas };
+}
+
+// A obra mais relida, para o perfil ter o que mostrar além do número.
+export function maisRelidas(obras, limite = 3) {
+  return (Array.isArray(obras) ? obras : [])
+    .map((o) => ({ obra: o, vezes: vezesRelida(o) }))
+    .filter((x) => x.vezes > 0)
+    .sort((a, b) => b.vezes - a.vezes || String(a.obra.name || "").localeCompare(String(b.obra.name || "")))
+    .slice(0, limite);
+}

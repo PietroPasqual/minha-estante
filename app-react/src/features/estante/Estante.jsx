@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import { IconeTipo, IconPasta } from "../../components/Icons";
-import { VAZIO, fmtChap, tipoDe, progressoDe } from "../../lib/helpers";
+import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helpers";
 import { filtrarObras } from "../../lib/filtros";
 import { agruparEmPastas } from "../../lib/pastas";
 import { estaArquivada } from "../../lib/arquivo";
@@ -74,7 +74,7 @@ function Tile({ obra }) {
       </div>
       <div className="tile-nome display" title={obra.name}>{obra.name}</div>
       <div className="tile-cap mono">
-        cap. {fmtChap(obra.chapter)}{obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
+        {tipoDe(obra).unidade} {fmtChap(obra.chapter)}{obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
       </div>
     </article>
   );
@@ -83,7 +83,10 @@ function Tile({ obra }) {
 // Pilha de obras da mesma coleção.
 function Pasta({ serie, membros }) {
   const abrirPasta = useStore((s) => s.abrirPasta);
-  const caps = membros.reduce((s, m) => s + Number(m.chapter || 0), 0);
+  // Separado por unidade: uma pasta com o mangá e o anime da mesma obra
+  // mostrava a soma dos dois rotulada "cap.", e o card logo abaixo dizia
+  // "EP." — o mesmo número com dois nomes.
+  const lido = totalLido(membros);
   return (
     <article
       className="pasta"
@@ -104,7 +107,7 @@ function Pasta({ serie, membros }) {
         <span className="pasta-badge"><IconPasta /> Pasta</span>
         <h3 className="card-title display">{serie}</h3>
         <div className="pasta-meta mono">
-          {membros.length} obras · {fmtChap(caps)} cap. · toque para abrir
+          {membros.length} obras{lido ? ` · ${lido}` : ""} · toque para abrir
         </div>
       </div>
     </article>

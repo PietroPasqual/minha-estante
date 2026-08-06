@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { estantePublica } from "../../services/publicaService";
 import { registrarVisitaShare } from "../../services/socialService";
-import { fmtChap, tipoDe, statusLabel, tempoRel } from "../../lib/helpers";
+import { fmtChap, tipoDe, statusLabel, tempoRel, totalLido } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
 
 // ---------- Estante pública (?share=...) ----------
@@ -58,7 +58,7 @@ export default function EstantePublica({ shareId }) {
         {estado === "ok" && (
           <>
             <p className="mono" style={{ marginTop: 16, opacity: 0.8 }}>
-              {obras.length} obras · {fmtChap(obras.reduce((s, o) => s + (Number(o.chapter) || 0), 0))} cap. lidos
+              {obras.length} obras{totalLido(obras) ? ` · ${totalLido(obras)} lidos` : ""}
             </p>
             <div className="cards">
               {obras.map((o) => (

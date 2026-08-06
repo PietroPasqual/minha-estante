@@ -60,7 +60,7 @@ export default function RankingModal() {
               <span className="rank-pos display">{MEDALHA[i] || `${i + 1}º`}</span>
               <span className="rank-nome">{l.nome}</span>
               <span className="rank-dados mono">
-                {fmtChap(l.caps)} cap. · {l.obras} {l.obras === 1 ? "obra" : "obras"}
+                {l.lido || `${fmtChap(l.caps)}`} · {l.obras} {l.obras === 1 ? "obra" : "obras"}
                 {l.ativas > 0 && (
                   <span className="rank-ativo"> · {l.ativas} {l.ativas === 1 ? "ativa" : "ativas"}</span>
                 )}

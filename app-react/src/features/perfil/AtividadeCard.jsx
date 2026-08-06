@@ -1,5 +1,5 @@
 import { useStore } from "../../store/useStore";
-import { fmtChap, tempoRel, atividadeDe } from "../../lib/helpers";
+import { fmtChap, tempoRel, atividadeDe, tipoDe } from "../../lib/helpers";
 
 // ---------- Últimas atualizações dos amigos ----------
 export default function AtividadeCard() {
@@ -28,7 +28,7 @@ export default function AtividadeCard() {
           return (
             <div className={`perfil-list-item ${i % 2 ? "verde" : ""}`} key={uid}>
               <span className="perfil-list-title">{nome} {verbo} {u.name}</span>
-              <p className="perfil-list-sub mono">cap. {fmtChap(u.chapter)} · {tempoRel(u.updated_at)}</p>
+              <p className="perfil-list-sub mono">{tipoDe(u).unidade} {fmtChap(u.chapter)} · {tempoRel(u.updated_at)}</p>
             </div>
           );
         })}

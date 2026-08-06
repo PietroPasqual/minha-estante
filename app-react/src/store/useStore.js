@@ -10,6 +10,7 @@ import { calcularStreak, melhorStreak } from "../lib/streak";
 import { ultimaDeCada } from "../lib/trilha";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
 import { estaArquivada, alternarArquivo as calcularTagsArquivo, TAG_ARQUIVO } from "../lib/arquivo";
+import { chegouAoFim, capTravado, reler as calcularReleitura, leituraAtual } from "../lib/releitura";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import {
