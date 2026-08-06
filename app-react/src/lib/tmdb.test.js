@@ -194,3 +194,102 @@ describe("lerFilme", () => {
     expect(lerFilme({ id: 1 })).toBe(null);
   });
 });
+
+// ---------- Resposta REAL, conferida no ar ----------
+// Consulta de verdade à Edge Function publicada, em 2026. Vale mais que
+// qualquer suposição tirada da documentação — e foi assim que a
+// MangaUpdates nos ensinou, com o número certo escondido num campo de
+// texto em vez do campo numérico.
+const FRIENDS = {
+  midia: "tv",
+  id: 1668,
+  name: "Friends",
+  original_name: "Friends",
+  title: null,
+  original_title: null,
+  overview: "Seis jovens são unidos por laços familiares, românticos e, principalmente, de amizade, enquanto tentam vingar em Nova York.",
+  poster_path: "/oY3ck2Sdu8qsEWFnuiX2HEfr65k.jpg",
+  first_air_date: "1994-09-22",
+  release_date: null,
+  status: "Ended",
+  adult: false,
+  number_of_episodes: 228,
+  number_of_seasons: 10,
+  seasons: [
+    { season_number: 0, episode_count: 39, name: "Especiais" },
+    { season_number: 1, episode_count: 24, name: "Temporada 1" },
+    { season_number: 2, episode_count: 24, name: "Temporada 2" },
+    { season_number: 3, episode_count: 25, name: "Temporada 3" },
+    { season_number: 4, episode_count: 23, name: "Temporada 4" },
+    { season_number: 5, episode_count: 23, name: "Temporada 5" },
+    { season_number: 6, episode_count: 23, name: "Temporada 6" },
+    { season_number: 7, episode_count: 23, name: "Temporada 7" },
+    { season_number: 8, episode_count: 23, name: "Temporada 8" },
+    { season_number: 9, episode_count: 23, name: "Temporada 9" },
+    { season_number: 10, episode_count: 17, name: "Temporada 10" },
+  ],
+  external_ids: { imdb_id: "tt0108778" },
+  runtime: null,
+  imdb_id: null,
+};
+
+describe("Friends: a resposta que veio da função publicada", () => {
+  it("lê o que o card mostra", () => {
+    expect(lerSerie(FRIENDS)).toMatchObject({
+      titulo: "Friends",
+      total: 228,
+      aprox: false,
+      pub: "finalizada",
+      ano: 1994,
+      adulto: false,
+      capa: "https://image.tmdb.org/t/p/w500/oY3ck2Sdu8qsEWFnuiX2HEfr65k.jpg",
+    });
+  });
+
+  it("a sinopse vem em português, sem precisar traduzir nada", () => {
+    expect(lerSerie(FRIENDS).sinopse).toMatch(/Seis jovens/);
+  });
+
+  // A suposição mais arriscada que eu tinha escrito, agora confirmada:
+  // "Especiais" É a temporada 0, e tem 39 episódios. Sem tirá-la, a
+  // primeira temporada começaria no episódio 40.
+  it("os 39 Especiais não empurram a temporada 1", () => {
+    const t = lerSerie(FRIENDS).temporadas;
+    expect(t[0]).toEqual({ v: 1, de: 1, ate: 24 });
+    expect(t.some((f) => f.v === 0)).toBe(false);
+  });
+
+  it("as dez temporadas viram faixas contínuas", () => {
+    expect(lerSerie(FRIENDS).temporadas).toEqual([
+      { v: 1, de: 1, ate: 24 },
+      { v: 2, de: 25, ate: 48 },
+      { v: 3, de: 49, ate: 73 },
+      { v: 4, de: 74, ate: 96 },
+      { v: 5, de: 97, ate: 119 },
+      { v: 6, de: 120, ate: 142 },
+      { v: 7, de: 143, ate: 165 },
+      { v: 8, de: 166, ate: 188 },
+      { v: 9, de: 189, ate: 211 },
+      { v: 10, de: 212, ate: 228 },
+    ]);
+  });
+
+  // As duas contas do TMDB fecham entre si: o `number_of_episodes`
+  // oficial também exclui os especiais. Se um dia deixarem de fechar,
+  // este teste avisa antes de o número errado chegar na estante.
+  it("o fim do mapa bate com o total oficial", () => {
+    const r = lerSerie(FRIENDS);
+    expect(r.temporadas[r.temporadas.length - 1].ate).toBe(r.total);
+  });
+
+  it("os ids saem prontos para o catálogo canônico", () => {
+    expect(lerSerie(FRIENDS).ids).toEqual({ tmdb: "1668", imdb: "tt0108778" });
+  });
+
+  // Em série o TMDB manda `runtime` e `imdb_id` nulos — eles são campos
+  // de filme. O leitor de série não pode tropeçar neles.
+  it("campos de filme vindo nulos não atrapalham", () => {
+    expect(() => lerSerie(FRIENDS)).not.toThrow();
+    expect(lerSerie(FRIENDS).total).toBe(228);
+  });
+});
