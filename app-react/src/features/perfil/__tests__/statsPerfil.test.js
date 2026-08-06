@@ -73,3 +73,46 @@ describe("agruparStats: contagem por status", () => {
     expect(r.porStatus.em_pausa).toBe(1);
   });
 });
+
+// ---------- Releituras no cartão ----------
+describe("agruparStats: releituras", () => {
+  it("soma as vezes e conta as obras separadamente", () => {
+    const r = agruparStats([
+      obra({ releituras: ["a", "b", "c"] }),
+      obra({ releituras: ["a"] }),
+      obra({ releituras: [] }),
+      obra({}),                                   // sem a coluna no banco
+    ], MANGA);
+    expect(r.releituras).toEqual({ vezes: 4, obras: 2 });
+  });
+
+  // Ter lido três vezes é um fato do passado, e arquivar não o desfaz —
+  // diferente de `porStatus`, que fala do que está acontecendo agora.
+  it("obra arquivada continua contando", () => {
+    const r = agruparStats([obra({ tags: ["_arquivada"], releituras: ["a", "b"] })], MANGA);
+    expect(r.releituras.vezes).toBe(2);
+    expect(r.arquivadas).toBe(1);
+  });
+
+  it("só entra no grupo do tipo certo", () => {
+    const r = agruparStats([
+      obra({ tipo: "manga", releituras: ["a"] }),
+      obra({ tipo: "anime", releituras: ["a", "b"] }),
+    ], MANGA);
+    expect(r.releituras).toEqual({ vezes: 1, obras: 1 });
+  });
+
+  it("estante sem releitura nenhuma devolve zero, e não undefined", () => {
+    expect(agruparStats([obra({})], MANGA).releituras).toEqual({ vezes: 0, obras: 0 });
+  });
+
+  it("as campeãs vêm ordenadas, no máximo três", () => {
+    const r = agruparStats([
+      obra({ name: "A", releituras: ["1"] }),
+      obra({ name: "B", releituras: ["1", "2", "3"] }),
+      obra({ name: "C", releituras: ["1", "2"] }),
+      obra({ name: "D", releituras: ["1"] }),
+    ], MANGA);
+    expect(r.campeas.map((x) => x.obra.name)).toEqual(["B", "C", "A"]);
+  });
+});

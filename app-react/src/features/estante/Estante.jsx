@@ -6,6 +6,7 @@ import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helper
 import { filtrarObras } from "../../lib/filtros";
 import { agruparEmPastas } from "../../lib/pastas";
 import { estaArquivada } from "../../lib/arquivo";
+import { capTravado } from "../../lib/releitura";
 import Skeleton from "../../components/Skeleton";
 
 // o quadro só é baixado quando a pessoa escolhe essa visualização
@@ -16,6 +17,7 @@ import { motion, AnimatePresence } from "motion/react";
 // Uma linha do modo compacto.
 function LinhaCompacta({ obra }) {
   const mudarCap = useStore((s) => s.mudarCap);
+  const reler = useStore((s) => s.reler);
   const total = obra.last_chapter !== null && obra.last_chapter !== undefined
     ? ` / ${fmtChap(obra.last_chapter)}` : "";
   return (
@@ -26,10 +28,23 @@ function LinhaCompacta({ obra }) {
         {obra.name}
       </span>
       <span className="lc-tipo"><IconeTipo tipo={obra.tipo} /></span>
+      {/* Obra finalizada trava o capítulo aqui também. O store já recusa
+          a mudança, mas botão que não faz nada é pior que botão que não
+          existe: some, e no lugar entra o ↺ que leva ao mesmo Reler do
+          card. Ver lib/releitura.js. */}
       <span className="lc-cap">
-        <button className="lc-btn" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir">−</button>
-        <span className="lc-num">{fmtChap(obra.chapter)}{total}</span>
-        <button className="lc-btn" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar">+</button>
+        {capTravado(obra) ? (
+          <>
+            <span className="lc-num">{fmtChap(obra.chapter)}{total}</span>
+            <button className="lc-btn" onClick={() => reler(obra.id)} aria-label={`Reler ${obra.name}`} title="Reler">↺</button>
+          </>
+        ) : (
+          <>
+            <button className="lc-btn" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir">−</button>
+            <span className="lc-num">{fmtChap(obra.chapter)}{total}</span>
+            <button className="lc-btn" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar">+</button>
+          </>
+        )}
       </span>
     </div>
   );

@@ -1,5 +1,6 @@
 import { estaArquivada } from "../../lib/arquivo";
 import { STATUS } from "../../lib/helpers";
+import { totaisDeReleitura, maisRelidas } from "../../lib/releitura";
 
 // ---------- Estatísticas do perfil ----------
 // Agrupa as obras da estante por "tipos" (ex.: anime-like vs mangá-like)
@@ -29,11 +30,17 @@ export function agruparStats(obras, tipos) {
     }
   });
 
+  // Releitura conta do grupo INTEIRO, arquivada incluída: ter lido três
+  // vezes é um fato do passado, e arquivar não o desfaz.
+  const releituras = totaisDeReleitura(grupo);
+
   return {
     total: grupo.length,
     notaMedia: qtdNota ? somaNota / qtdNota : 0,
     favoritos,
     arquivadas,
     porStatus,
+    releituras,
+    campeas: maisRelidas(grupo, 3),
   };
 }

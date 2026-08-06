@@ -85,3 +85,10 @@ select
   case when pronto then '—' else arquivo end            as rode_este_arquivo
 from itens
 order by pronto, item;
+
+-- ---------- releituras.sql ----------
+select 'releituras.sql' as arquivo,
+  case when exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'obras' and column_name = 'releituras'
+  ) then 'aplicado' else 'FALTA RODAR' end as situacao;
