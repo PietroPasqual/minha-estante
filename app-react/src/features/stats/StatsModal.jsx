@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { CONQUISTAS, calcularStats, progressoDe } from "../../lib/conquistas";
-import { Heatmap } from "../../components/StreakBar";
+import { SeisMeses } from "../../components/StreakBar";
 import { leiturasPorSemana } from "../../services/statsService";
 import { fmtChap } from "../../lib/helpers";
 import { IconGrafico } from "../../components/Icons";
@@ -89,7 +89,7 @@ export default function StatsModal() {
         </>
       )}
 
-      <Heatmap />
+      <SeisMeses />
 
       <p className="achv-title">
         Conquistas · {feitas}/{CONQUISTAS.length}
