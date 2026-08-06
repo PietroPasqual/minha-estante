@@ -37,7 +37,7 @@ npm test             # roda uma vez e sai
 npm run test:watch   # fica observando os arquivos
 ```
 
-São 938 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
+São 965 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
 (`services/`), o estado global (`store/`) e as telas críticas. O GitHub Actions
 roda `npm test` e `npm run build` a cada push — o resultado aparece no commit e
 no PR.

@@ -7,6 +7,7 @@ import {
   seloDeReleitura,
   chegouAoFim,
   capTravado,
+  inicioDaPrimeira,
   reler,
   linhasDeLeitura,
   totaisDeReleitura,
@@ -191,16 +192,16 @@ describe("reler: o recomeço", () => {
 describe("linhasDeLeitura: o que o histórico mostra", () => {
   it("só a primeira, quando nunca releu", () => {
     expect(linhasDeLeitura(obra())).toEqual([
-      { n: 1, rotulo: "1ª leitura", quando: "2025-01-10T12:00:00.000Z" },
+      { n: 1, rotulo: "1ª leitura", quando: "2025-01-10T12:00:00.000Z", exato: true },
     ]);
   });
 
   it("a mais recente primeiro, como o resto do histórico", () => {
     const o = obra({ releituras: ["2025-06-01T00:00:00Z", "2026-08-06T00:00:00Z"] });
     expect(linhasDeLeitura(o)).toEqual([
-      { n: 3, rotulo: "3ª leitura", quando: "2026-08-06T00:00:00Z" },
-      { n: 2, rotulo: "2ª leitura", quando: "2025-06-01T00:00:00Z" },
-      { n: 1, rotulo: "1ª leitura", quando: "2025-01-10T12:00:00.000Z" },
+      { n: 3, rotulo: "3ª leitura", quando: "2026-08-06T00:00:00Z", exato: true },
+      { n: 2, rotulo: "2ª leitura", quando: "2025-06-01T00:00:00Z", exato: true },
+      { n: 1, rotulo: "1ª leitura", quando: "2025-01-10T12:00:00.000Z", exato: true },
     ]);
   });
 
@@ -208,7 +209,7 @@ describe("linhasDeLeitura: o que o histórico mostra", () => {
   // qualquer jeito — a linha aparece sem data em vez de sumir.
   it("sem created_at, a primeira linha fica sem data em vez de sumir", () => {
     expect(linhasDeLeitura({ created_at: undefined })).toEqual([
-      { n: 1, rotulo: "1ª leitura", quando: null },
+      { n: 1, rotulo: "1ª leitura", quando: null, exato: true },
     ]);
   });
 });
@@ -269,5 +270,100 @@ describe("linhasDeLeitura fala a língua do tipo", () => {
 
   it("obra sem tipo cai em mangá, que é o default da coluna", () => {
     expect(comDuas(undefined).map((l) => l.rotulo)).toEqual(["2ª leitura", "1ª leitura"]);
+  });
+});
+
+// ---------- A porta única para data de leitura ----------
+// O `created_at` é a data do REGISTRO, não da leitura, e erra em dois
+// casos reais. Estes testes existem por causa deles.
+describe("inicioDaPrimeira concilia as duas fontes", () => {
+  it("sem nada além do created_at, é ele mesmo", () => {
+    expect(inicioDaPrimeira(obra())).toEqual({
+      quando: "2025-01-10T12:00:00.000Z",
+      exato: true,
+    });
+  });
+
+  // RESTAURAR BACKUP: o arquivo não leva o `created_at` (está em
+  // CAMPOS_INTERNOS do backupService) mas leva o `releituras`. Ao
+  // restaurar, as releituras voltam com as datas reais e o created_at
+  // vira hoje — e a 1ª leitura aparecia DEPOIS da segunda.
+  it("releitura anterior ao created_at puxa a primeira para trás", () => {
+    const restaurada = obra({
+      created_at: "2026-08-06T00:00:00.000Z",
+      releituras: ["2025-03-01T00:00:00.000Z"],
+    });
+    // `exato: false` porque a releitura é um TETO, não o início: sabe-se
+    // que começou antes dela, não que começou nela.
+    expect(inicioDaPrimeira(restaurada)).toEqual({
+      quando: "2025-03-01T00:00:00.000Z",
+      exato: false,
+    });
+  });
+
+  // Antes a 1ª leitura aparecia com data de 2026 embaixo de uma 2ª de
+  // 2025. Agora as duas ficam no mesmo instante e a de baixo é marcada
+  // como teto — a tela escreve "começou antes de", que é o que se sabe.
+  it("a 1ª leitura para de aparecer DEPOIS da segunda", () => {
+    const restaurada = obra({
+      created_at: "2026-08-06T00:00:00.000Z",
+      releituras: ["2025-03-01T00:00:00.000Z"],
+    });
+    const linhas = linhasDeLeitura(restaurada);
+    const t = (l) => new Date(l.quando).getTime();
+    expect(t(linhas[0])).toBeGreaterThanOrEqual(t(linhas[1]));
+    expect(linhas[1].exato).toBe(false);
+  });
+
+  // OBRA CRIADA OFFLINE: `created_at` é `default now()` do SERVIDOR.
+  // Adicionar na sexta sem rede e sincronizar na segunda fazia a 1ª
+  // leitura começar na segunda. A leitura registrada denuncia.
+  it("leitura registrada antes do created_at também puxa para trás", () => {
+    const o = obra({ created_at: "2026-01-05T00:00:00.000Z" });
+    const leituras = [
+      { delta: 3, created_at: "2026-01-02T09:00:00.000Z" },
+      { delta: 5, created_at: "2026-01-06T09:00:00.000Z" },
+    ];
+    expect(inicioDaPrimeira(o, leituras)).toEqual({
+      quando: "2026-01-02T09:00:00.000Z",
+      exato: false,
+    });
+  });
+
+  it("pega a MENOR entre as três fontes", () => {
+    const o = obra({
+      created_at: "2026-01-05T00:00:00.000Z",
+      releituras: ["2024-06-01T00:00:00.000Z"],
+    });
+    const leituras = [{ delta: 1, created_at: "2025-01-01T00:00:00.000Z" }];
+    expect(inicioDaPrimeira(o, leituras)).toEqual({
+      quando: "2024-06-01T00:00:00.000Z",
+      exato: false,
+    });
+  });
+
+  it("data inválida em qualquer fonte é ignorada, não estoura", () => {
+    const o = obra({ created_at: "não é data", releituras: ["nem isto"] });
+    expect(inicioDaPrimeira(o, [{ created_at: "2025-05-05T00:00:00.000Z" }])).toEqual({
+      quando: "2025-05-05T00:00:00.000Z",
+      exato: false,
+    });
+  });
+
+  // Obra ainda não sincronizada não tem data nenhuma. A linha aparece
+  // sem data em vez de sumir — some-la seria mentir mais do que não
+  // saber quando foi.
+  it("sem fonte nenhuma devolve null, e a linha continua existindo", () => {
+    expect(inicioDaPrimeira({})).toBe(null);
+    expect(inicioDaPrimeira(null)).toBe(null);
+    expect(linhasDeLeitura({})).toEqual([
+      { n: 1, rotulo: "1ª leitura", quando: null, exato: true },
+    ]);
+  });
+
+  it("leituras ausente ou capenga não atrapalha", () => {
+    const esperado = { quando: "2025-01-10T12:00:00.000Z", exato: true };
+    expect(inicioDaPrimeira(obra(), null)).toEqual(esperado);
+    expect(inicioDaPrimeira(obra(), [null, {}, { created_at: "" }])).toEqual(esperado);
   });
 });

@@ -291,3 +291,28 @@ export const IconSino = (p) => (
     <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
   </svg>
 );
+
+// ---------- A chama da sequência de leitura ----------
+// Substitui o emoji 🔥, que tinha dois problemas: o desenho era do
+// SISTEMA (um no Android, outro no PC, outro no iPhone — o app não
+// controlava nada), e a única forma de mostrar "não li hoje" era
+// `filter: grayscale(1)`, que deixava o selo com cara de imagem que não
+// carregou.
+//
+// São duas peças de propósito. O corpo é sempre desenhado; o núcleo só
+// aparece quando a sequência está acesa (o CSS decide). Assim os dois
+// estados se distinguem pela FORMA e não só pela cor — que é o que
+// funciona para quem não separa bem laranja de cinza, e continua
+// funcionando no tema escuro.
+export const IconChama = (p) => (
+  <svg {...base} strokeWidth={2} {...p}>
+    <path
+      className="chama-corpo"
+      d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+    />
+    <path
+      className="chama-nucleo"
+      d="M12 20a3 3 0 0 1-3-3c0-1.4 1-2.2 1.6-3 .6-.7 1.1-1.4 1.4-2.2.3.8.8 1.5 1.4 2.2.6.8 1.6 1.6 1.6 3a3 3 0 0 1-3 3z"
+    />
+  </svg>
+);

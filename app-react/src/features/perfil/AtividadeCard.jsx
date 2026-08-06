@@ -17,7 +17,7 @@ export default function AtividadeCard() {
 
   return (
     <section className="perfil-card">
-      <span className="perfil-handle verde">Atividade</span>
+      <span className="perfil-handle alt">Atividade</span>
       <h3 className="perfil-section-title display">Últimas atualizações</h3>
 
       <div className="perfil-list">
@@ -28,7 +28,7 @@ export default function AtividadeCard() {
           // que "cap." num anime
           const verbo = atividadeDe(u.status, u).verbo;
           return (
-            <div className={`perfil-list-item ${i % 2 ? "verde" : ""}`} key={uid}>
+            <div className={`perfil-list-item ${i % 2 ? "alt" : ""}`} key={uid}>
               <span className="perfil-list-title">
                 {nome} {verbo} {u.name}
               </span>

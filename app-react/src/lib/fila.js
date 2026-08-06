@@ -94,10 +94,23 @@ export function filaAdd(op) {
   if (op.t === "delete") {
     const eraNova = f.some((x) => x.t === "insert" && x.tmp === op.id);
     f = f.filter(
-      (x) => !(x.t === "insert" && x.tmp === op.id) && !(x.t === "update" && x.id === op.id)
+      (x) =>
+        !(x.t === "insert" && x.tmp === op.id) &&
+        !(x.t === "update" && x.id === op.id) &&
+        // leitura de obra que está sendo apagada não tem para onde ir:
+        // a FK de `leituras` é `on delete cascade`, então o banco a
+        // apagaria em seguida — e enviar seria gastar uma requisição
+        // para criar uma linha condenada.
+        !(x.t === "leitura" && x.id === op.id)
     );
     if (eraNova) return filaGravar(f); // nunca existiu no banco: some da fila
   }
+
+  // `leitura` NÃO se funde com outra igual, ao contrário do `update`.
+  // Duas leituras da mesma obra são dois momentos diferentes — somar os
+  // deltas juntaria a leitura de terça com a de quinta num carimbo só, e
+  // é justamente o "quando" que esta operação existe para preservar.
+  // Cliques rápidos no + já foram agrupados antes, pelo `agendarSalvarCap`.
 
   f.push(op);
   return filaGravar(f);
@@ -106,7 +119,7 @@ export function filaAdd(op) {
 // Envia a fila na ordem, usando as funções de banco recebidas.
 // O que falhar continua guardado para a próxima tentativa.
 // Devolve { enviados, remapeados } — remapeados liga id temporário → id real.
-export async function filaEnviar({ criar, atualizar, remover }) {
+export async function filaEnviar({ criar, atualizar, remover, leitura }) {
   const f = filaLer();
   if (!f.length) return { enviados: 0, remapeados: {} };
 
@@ -143,6 +156,23 @@ export async function filaEnviar({ criar, atualizar, remover }) {
           continue;
         }
         await remover(alvo);
+        enviados++;
+      } else if (op.t === "leitura") {
+        // Sem `leitura` nas funções recebidas, a operação FICA na fila em
+        // vez de sumir: quem chamou o envio sem ela não deve apagar
+        // histórico por omissão.
+        if (!leitura) {
+          restantes.push(op);
+          continue;
+        }
+        // id ainda temporário significa que o insert da obra não passou.
+        // A leitura espera: `leituras.obra_id` tem FK, e mandar agora
+        // seria erro de chave estrangeira garantido.
+        if (ehTemporario(alvo)) {
+          restantes.push(op);
+          continue;
+        }
+        await leitura(alvo, op.delta, op.quando);
         enviados++;
       }
     } catch (e) {

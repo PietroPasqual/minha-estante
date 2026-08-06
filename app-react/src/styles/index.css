@@ -14,6 +14,11 @@
     --paper-rgb: 251, 247, 239;
     --surface: #fff;
     --red: #E23B2E;
+    /* O mesmo laranja em componentes, para os degradês (mapa de calor,
+       chama apagada). Sem isto, quem precisa de opacidade escreve
+       `rgba(226, 59, 46, .35)` na mão — e no tema escuro continua
+       usando o tom claro, porque o número não segue o token. */
+    --red-rgb: 226, 59, 46;
     --blue: #2B59C3;
     --green: #2E9E63;
     --gold: #F0A521;
@@ -73,8 +78,43 @@
     box-shadow: 2px 2px 0 var(--ink);
     flex-wrap: wrap;
   }
-  .streak-chama { font-size: 1.3rem; filter: grayscale(1); opacity: 0.5; }
-  .streak-chama.aceso { filter: none; opacity: 1; }
+  /* ---------- a chama ----------
+     Duas aparências para o MESMO desenho (ver IconChama em Icons.jsx):
+     apagada é só o contorno, num cinza que não puxa o olho; acesa ganha
+     corpo preenchido e o núcleo quente. A diferença é de forma, não só
+     de cor — o `filter: grayscale(1)` de antes dependia da cor sozinha
+     e ainda por cima fazia o emoji parecer imagem quebrada. */
+  .streak-chama,
+  .streak-chip-mini .chama {
+    display: inline-flex;
+    align-items: center;
+    color: rgba(var(--ink-rgb), 0.4);
+  }
+  .streak-chama svg { width: 22px; height: 22px; }
+  .streak-chip-mini .chama svg { width: 15px; height: 15px; }
+  .chama-nucleo { display: none; }
+  .streak-chama.aceso,
+  .streak-chip-mini .chama.aceso { color: var(--red); }
+  .streak-chama.aceso .chama-corpo,
+  .streak-chip-mini .chama.aceso .chama-corpo { fill: rgba(var(--red-rgb), 0.2); }
+  .streak-chama.aceso .chama-nucleo,
+  .streak-chip-mini .chama.aceso .chama-nucleo {
+    display: inline;
+    fill: var(--gold);
+    stroke: var(--gold);
+  }
+  /* Só na barra grande. No cabeçalho o selo fica visível o tempo todo, e
+     algo pulsando ali em cima vira distração em vez de destaque.
+     A regra global de `prefers-reduced-motion` no fim deste arquivo
+     desliga isto para quem pediu menos movimento. */
+  .streak-chama.aceso svg {
+    transform-origin: 50% 70%;
+    animation: chama-pulsa 2.6s var(--ease) infinite;
+  }
+  @keyframes chama-pulsa {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
   .streak-num { font-size: 1.6rem; line-height: 1; color: var(--red); }
   .streak-txt { font-size: 13px; font-weight: 700; color: var(--tip-ink); }
   .streak-melhor { margin-left: auto; font-size: 11px; color: var(--muted); }
@@ -99,10 +139,16 @@
     display: inline-block;
   }
   .heatmap .hm-dia { width: auto; height: auto; aspect-ratio: 1; }
-  .hm-dia.n1 { background: rgba(46, 158, 99, 0.35); }
-  .hm-dia.n2 { background: rgba(46, 158, 99, 0.55); }
-  .hm-dia.n3 { background: rgba(46, 158, 99, 0.78); }
-  .hm-dia.n4 { background: var(--green); }
+  /* Laranja, não verde. O verde é a cor de STATUS ("Lendo", "Finalizado")
+     e aparece com esse sentido no resto do app; aqui ele não significava
+     status nenhum — era só a cor de mapa de calor que todo mundo copia do
+     GitHub, e destoava do laranja do site. Além disso a escala agora vem
+     de `--red-rgb`, então ela clareia junto no tema escuro; antes os três
+     primeiros níveis eram um verde-claro fixo enquanto o quarto trocava. */
+  .hm-dia.n1 { background: rgba(var(--red-rgb), 0.30); }
+  .hm-dia.n2 { background: rgba(var(--red-rgb), 0.52); }
+  .hm-dia.n3 { background: rgba(var(--red-rgb), 0.76); }
+  .hm-dia.n4 { background: var(--red); }
   .hm-legenda {
     display: flex; align-items: center; gap: 4px;
     font-size: 10px; color: var(--muted); margin-bottom: 14px;
@@ -372,6 +418,7 @@
       --muted: rgba(241, 234, 220, 0.68);
       /* acentos um pouco mais suaves para não estourar em fundo escuro */
       --red: #FF5A47;
+      --red-rgb: 255, 90, 71;
       --blue: #6C93E8;
       --green: #47C381;
       --gold: #F5B94A;
@@ -405,6 +452,7 @@
     --mast-ink-rgb: 241, 234, 220;
     --muted: rgba(241, 234, 220, 0.68);
     --red: #FF5A47;
+    --red-rgb: 255, 90, 71;
     --blue: #6C93E8;
     --green: #47C381;
     --gold: #F5B94A;
@@ -567,8 +615,8 @@
     cursor: pointer;
     box-shadow: 2px 2px 0 var(--red);
   }
-  .streak-chip-mini span { filter: grayscale(1); opacity: 0.6; }
-  .streak-chip-mini span.aceso { filter: none; opacity: 1; }
+  /* a cor e o preenchimento da chama estão na seção "sequência de
+     leitura", junto com os da barra grande — é o mesmo ícone */
   .user-actions { display: flex; gap: 8px; align-items: center; }
   .logout-btn {
     border: 2px solid var(--ink);
@@ -1678,7 +1726,34 @@
     box-shadow: 2px 0 0 rgba(var(--ink-rgb), 0.25);
   }
   .bar.now { background: var(--red); }
-  .bar-val { font-size: 10px; font-weight: 800; }
+  .bar-val { font-size: 10px; font-weight: 800; min-height: 12px; }
+
+  /* ---------- trocar de vista (mapa ↔ colunas) ----------
+     O título e o par de botões dividem a linha para o gráfico não perder
+     altura no celular. Em 360px, com nome de mês longo, o par cai para a
+     linha de baixo em vez de espremer o título. */
+  .chart-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chart-vistas { display: inline-flex; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
+  .chart-vista {
+    border: none;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 4px 9px;
+    cursor: pointer;
+  }
+  .chart-vista + .chart-vista { border-left: 2px solid var(--ink); }
+  .chart-vista.on { background: var(--red); color: #fff; }
   .chart-labels { display: flex; gap: 7px; padding: 4px 2px 0; }
   .bar-label { flex: 1; text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; }
 

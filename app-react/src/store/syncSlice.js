@@ -15,6 +15,7 @@
 // parar na próxima conta nem sumir.
 
 import * as estanteService from "../services/estanteService";
+import { registrarLeituraNoBanco } from "../services/statsService";
 import { trocarVarias } from "../lib/obras";
 import { estaOffline, filaAdd, filaEnviar, filaTamanho } from "../lib/fila";
 
@@ -35,6 +36,9 @@ export const criarSyncSlice = (set, get) => ({
       criar: estanteService.criarObra,
       atualizar: estanteService.atualizarObra,
       remover: estanteService.removerObra,
+      // o quarto tipo: a leitura que não coube quando não havia rede.
+      // Vai com o carimbo de QUANDO aconteceu, não de agora.
+      leitura: registrarLeituraNoBanco,
     });
 
     if (Object.keys(remapeados).length) {

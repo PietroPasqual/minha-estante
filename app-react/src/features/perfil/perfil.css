@@ -68,7 +68,13 @@
   border-radius: 4px;
   box-shadow: 2px 2px 0 var(--ink);
 }
-.perfil-handle.verde { background: var(--green); transform: rotate(2.5deg); left: auto; right: 20px; }
+/* A etiqueta alternada. Ela existe para os cartões não ficarem todos com
+   a mesma marca no mesmo canto — o que varia é o LADO e a inclinação, não
+   mais a cor. A cor era `--green`, e verde neste app quer dizer status
+   ("Lendo", "Finalizado"): num cartão de sequência de leitura ou de
+   favoritos ele não significava nada e ainda destoava do laranja que o
+   resto da página usa. Por isso a classe se chama `alt` e não `verde`. */
+.perfil-handle.alt { transform: rotate(2.5deg); left: auto; right: 20px; }
 
 .perfil-card-head {
   display: flex;
@@ -360,7 +366,10 @@
 /* ---------- listas (atividade) ---------- */
 .perfil-list { display: flex; flex-direction: column; gap: 10px; }
 .perfil-list-item { border-left: 3px solid var(--red); padding: 4px 0 4px 12px; }
-.perfil-list-item.verde { border-color: var(--green); }
+/* Zebra: a barrinha alterna só para as linhas se separarem sem precisar
+   de moldura. Era verde e não queria dizer nada com isso — agora alterna
+   entre os dois quentes do app. Ver `.perfil-handle.alt`. */
+.perfil-list-item.alt { border-color: var(--gold); }
 .perfil-list-title { font-size: 13px; font-weight: 700; }
 .perfil-list-sub { font-size: 11.5px; color: var(--muted); margin: 2px 0 0; }
 

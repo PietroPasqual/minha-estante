@@ -56,6 +56,68 @@ export function melhorStreak(leituras) {
   return melhor;
 }
 
+// ---------- Os mesmos seis meses, em colunas ----------
+// O mapa de calor responde "com que CONSTÂNCIA eu li" — e é bom nisso.
+// É péssimo na outra pergunta: 182 quadradinhos em quatro tons não
+// deixam comparar março com junho, porque a partir do nível 4 tudo tem
+// exatamente a mesma cor. Uma coluna com altura proporcional responde
+// "QUANTO eu li" e sai da mesma base (`leituras`), então as duas vistas
+// se alternam no mesmo lugar em vez de se empilharem.
+//
+// Mês sem leitura entra com zero, de propósito. `historico.porMes` omite
+// os meses vazios, o que serve para uma obra ("li em jan e em jul") mas
+// mentiria aqui: um gráfico de seis meses com quatro colunas esconde
+// justamente o buraco que a pessoa quer ver.
+const NOMES_MES = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+];
+
+export function porMesDeLeitura(leituras, meses = 6, hoje = diaLocal()) {
+  const totais = {};
+  const diasDoMes = {};
+  (leituras || []).forEach((l) => {
+    const n = Number(l.delta);
+    if (!(n > 0)) return;
+    const dia = soData(l.created_at);
+    const chave = dia.slice(0, 7); // "2026-03"
+    totais[chave] = (totais[chave] || 0) + n;
+    (diasDoMes[chave] || (diasDoMes[chave] = new Set())).add(dia);
+  });
+
+  const [ano, mes] = hoje.split("-").map(Number);
+  const saida = [];
+  for (let i = meses - 1; i >= 0; i--) {
+    // Conta em (ano, mês) inteiros e não em Date: `setMonth(m - 1)` em
+    // 31 de março cai em 3 de março, porque fevereiro não tem dia 31.
+    const desloc = mes - 1 - i;
+    const a = ano + Math.floor(desloc / 12);
+    const m = ((desloc % 12) + 12) % 12;
+    const chave = `${a}-${String(m + 1).padStart(2, "0")}`;
+    saida.push({
+      mes: chave,
+      label: NOMES_MES[m],
+      ano: a,
+      total: totais[chave] || 0,
+      // quantos dias daquele mês tiveram leitura — é o que separa "li
+      // 300 capítulos numa virada de noite" de "li todo dia"
+      dias: diasDoMes[chave] ? diasDoMes[chave].size : 0,
+      atual: i === 0,
+    });
+  }
+  return saida;
+}
+
 // Dados do mapa de calor: um valor por dia nos últimos N dias.
 // Devolve [{ dia, total, nivel }] onde nível vai de 0 a 4.
 export function mapaDeCalor(leituras, dias = 182, hoje = diaLocal()) {

@@ -100,13 +100,93 @@ export function reler(obra, quando = new Date()) {
   };
 }
 
+// ---------- A porta única para data de leitura ----------
+// Existem DUAS fontes para "quando eu li isto", e elas não se falam:
+//
+//   `leituras`         uma linha por avanço, com timestamp. Privada.
+//   `obras.releituras` um array de datas, uma por vez que se releu.
+//
+// Nenhum caminho do código escreve nas duas — o que é pior que
+// contradição, porque não dá para detectar divergência comparando.
+// Estas funções são a ÚNICA porta por onde a tela lê data de leitura, e
+// existem para conciliar as duas num lugar só.
+//
+// ---------- por que a 1ª leitura não pode ser o `created_at` ----------
+// Ele é a data do REGISTRO, não da leitura, e erra em dois casos reais:
+//
+//   RESTAURAR BACKUP  `backupService` tira o `created_at` do arquivo
+//     (está em CAMPOS_INTERNOS) mas MANTÉM o `releituras`. Ao restaurar,
+//     as releituras voltam com as datas de 2025 e o `created_at` vira
+//     hoje — e a tela mostrava "2ª leitura em 01/01/2025" acima de
+//     "1ª leitura em 06/08/2026". A primeira depois da segunda.
+//
+//   OBRA CRIADA OFFLINE  o `created_at` é `default now()` do SERVIDOR.
+//     Adicionar na sexta sem rede e sincronizar na segunda faz a 1ª
+//     leitura começar na segunda.
+//
+// A saída não custa coluna nova nem migração: a 1ª leitura começou no
+// MENOR instante que se conhece da obra.
+//
+// ---------- e por que devolve `exato` ----------
+// Quando o menor instante é o próprio `created_at`, nada o contradiz e a
+// tela pode dizer "começou em 10/01/2025".
+//
+// Quando o menor é uma releitura ou uma leitura ANTERIOR ao registro, o
+// que se sabe é outra coisa: o `created_at` está provadamente errado, e
+// aquela data é um LIMITE SUPERIOR — a leitura começou em algum momento
+// antes dela, não nela. Dizer "começou em 01/03/2025" seria afirmar o
+// que não se sabe; a tela diz "começou antes de 01/03/2025".
+//
+// É a mesma distinção que `lib/tmdb.js` faz com `aprox`: número que veio
+// somado não é o mesmo que número oficial, e a tela mostra o "~".
+export function inicioDaPrimeira(obra, leituras = []) {
+  const instante = (v) => {
+    if (!v) return null;
+    const t = new Date(v).getTime();
+    return isNaN(t) ? null : t;
+  };
+
+  const registro = instante(obra && obra.created_at);
+
+  const anteriores = [];
+  // a 1ª releitura só pode ter acontecido DEPOIS da 1ª leitura
+  datasDeReleitura(obra).forEach((d) => {
+    const t = instante(d);
+    if (t !== null) anteriores.push(t);
+  });
+  // e a leitura mais antiga registrada idem
+  (Array.isArray(leituras) ? leituras : []).forEach((l) => {
+    const t = instante(l && l.created_at);
+    if (t !== null) anteriores.push(t);
+  });
+
+  const menorEvento = anteriores.length ? Math.min(...anteriores) : null;
+
+  // nada se sabe da obra: a linha aparece sem data em vez de sumir
+  if (registro === null && menorEvento === null) return null;
+
+  // o registro é a menor data conhecida, e nada o contradiz
+  if (registro !== null && (menorEvento === null || registro <= menorEvento)) {
+    return { quando: new Date(registro).toISOString(), exato: true };
+  }
+
+  // há evento ANTES do registro: o `created_at` está errado, e o que
+  // sobra é um teto — começou antes disto
+  return { quando: new Date(menorEvento).toISOString(), exato: false };
+}
+
 // ---------- O histórico ----------
 // Cada leitura vira uma linha: a 1ª começou quando a obra entrou na
 // estante, e cada releitura tem a data em que o botão foi usado.
 // Da mais recente para a mais antiga, que é como o resto do histórico
 // já se apresenta.
-export function linhasDeLeitura(obra) {
+//
+// `leituras` é opcional: quem tiver as linhas da tabela em mãos passa,
+// e a data da 1ª leitura fica mais precisa. Quem não tiver (o card, o
+// perfil) chama sem, e o resultado continua correto — só menos preciso.
+export function linhasDeLeitura(obra, leituras = []) {
   const datas = datasDeReleitura(obra);
+  const inicio = inicioDaPrimeira(obra, leituras);
   // "3ª leitura" num dorama está errado do mesmo jeito que "Reler".
   // Em mangá e livro o substantivo existe; nos outros o que serve é
   // "3ª vez", que é o que o selo do card já diz. Ver TIPOS em helpers.
@@ -119,15 +199,22 @@ export function linhasDeLeitura(obra) {
       n: i + 2, // a 1ª leitura não está na lista
       rotulo: `${ordinal(i + 2)} ${nome}`,
       quando,
+      // releitura tem data exata: é o instante em que o botão foi usado
+      exato: true,
     }))
     .reverse();
 
   linhas.push({
     n: 1,
     rotulo: `1ª ${nome}`,
-    // sem `created_at` (obra ainda não sincronizada) a linha aparece
-    // sem data, em vez de sumir: a leitura existiu de qualquer jeito
-    quando: (obra && obra.created_at) || null,
+    // Derivada, não lida do `created_at` — ver `inicioDaPrimeira`.
+    // Sem nenhuma data conhecida (obra ainda não sincronizada) a linha
+    // aparece sem data em vez de sumir: a leitura existiu de qualquer
+    // jeito, e sumir com ela seria mentir mais do que não saber quando.
+    quando: inicio ? inicio.quando : null,
+    // `false` quando a data é um teto e não o início — a tela escreve
+    // "começou antes de" em vez de "começou em".
+    exato: inicio ? inicio.exato : true,
   });
   return linhas;
 }
