@@ -1,15 +1,14 @@
 import { create } from "zustand";
+import { criarSocialSlice } from "./socialSlice";
+import { criarSyncSlice } from "./syncSlice";
 import { criarAuthSlice } from "./authSlice";
 import { criarUiSlice } from "./uiSlice";
 import * as estanteService from "../services/estanteService";
-import * as socialService from "../services/socialService";
-import * as chatService from "../services/chatService";
 import * as capaService from "../services/capaService";
 import { lerMeta, registrarLeitura } from "../lib/meta";
 import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
 import { conferirVarias } from "../services/capitulosService";
 import { calcularStreak, melhorStreak } from "../lib/streak";
-import { ultimaDeCada } from "../lib/trilha";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
 import { estaArquivada, soAtivas, alternarArquivo as calcularTagsArquivo, TAG_ARQUIVO } from "../lib/arquivo";
 // A preservação de referência que sustenta a memoização do Card era uma
@@ -30,7 +29,6 @@ import {
 
 let confirmTimer = null;
 const pendenteCap = {};   // id -> gravação de capítulo aguardando (agrupa cliques)
-let socialBuscadoEm = 0;  // quando o social foi carregado pela última vez
 
 // ---------- O store, composto de fatias ----------
 // `useStore` continua sendo O ponto de entrada: todo componente e todo
@@ -40,11 +38,14 @@ let socialBuscadoEm = 0;  // quando o social foi carregado pela última vez
 export const useStore = create((set, get) => ({
   ...criarUiSlice(set, get),
   ...criarAuthSlice(set, get),
+  ...criarSyncSlice(set, get),
+  ...criarSocialSlice(set, get),
 
+  // --- dados ---
   obras: [],
+
   carregando: true,
   setObras: (obras) => get().definirObras(obras),
-
   // Estas chaves estavam sob um comentário `// --- UI ---` que não valia:
   // nenhuma delas é de interface. O rótulo errado quase levou as nove
   // junto quando a fatia de tela foi extraída, e derrubou a suíte
@@ -53,97 +54,15 @@ export const useStore = create((set, get) => ({
 
   // --- histórico de leitura (sequência 🔥 e mapa de calor) ---
   leituras: [],          // histórico recente (sequência e mapa de calor)
+
   streak: { atual: 0, hojeLido: false },
   melhor: 0,
   novidades: {},         // obraId -> capítulos novos desde a última conferida
   conferindo: null,      // { feitas, total, nome } enquanto confere
-
-  // --- social (vai para socialSlice) ---
-  naoLidas: [],          // ids de amigos com mensagem não lida
-  atividade: {},         // user_id -> última obra mexida
-  obrasAmigos: null,     // estantes dos amigos (null = ainda carregando)
-  visitas: 0,            // visualizações da sua estante
-  amizades: [],
-  nomes: {},             // user_id -> { nome, nick }
-  grupos: [],
-  membrosGrupo: {},      // grupo_id -> [user_id]
-
-  // --- fila offline (vai para syncSlice) ---
-  pendentes: filaTamanho(),   // quantas escritas esperam a internet
-
   // --- meta semanal ---
   meta: lerMeta(),
+
   atualizarMeta: () => set({ meta: lerMeta() }),
-  marcarNaoLida: (id) => set({ naoLidas: [...new Set([...get().naoLidas, id])] }),
-  carregarSocial: async (forcar = false) => {
-    const { user } = get();
-    if (!user) return;
-    // evita repetir a busca quando a aba Social abre logo após o login
-    if (!forcar && Date.now() - socialBuscadoEm < 30000) return;
-    socialBuscadoEm = Date.now();
-    // dados de antes aparecem na hora; a busca real vem logo atrás
-    const salvo = lerCache("social", user.id);
-    if (salvo) set(salvo);
-
-    try {
-      // amizades e grupos não dependem um do outro: buscam juntos
-      const [amizades, { grupos, membros }] = await Promise.all([
-        socialService.listarAmizades(),
-        socialService.listarGrupos(user.id),
-      ]);
-      const ids = [...new Set(amizades.map((a) => socialService.outroLado(a, user.id)))];
-      const nomes = await socialService.nomesDe(ids);
-
-      const social = { amizades, nomes, grupos, membrosGrupo: membros };
-      set(social);
-      gravarCache("social", user.id, social);
-
-      // complementos que não devem travar a tela
-      const aceitos = amizades.filter((a) => a.status === "aceita").map((a) => socialService.outroLado(a, user.id));
-      // uma busca só: as estantes dos amigos alimentam a trilha E a linha
-      // "está lendo X" da lista. Eram duas consultas à mesma tabela, e a
-      // da trilha só acontecia com a aba aberta — por isso a aba do topo
-      // mostrava 0 mesmo havendo obras em comum.
-      socialService.obrasDeVarios(aceitos)
-        .then((obrasAmigos) => set({ obrasAmigos, atividade: ultimaDeCada(obrasAmigos) }))
-        .catch(() => set({ obrasAmigos: [] }));
-      socialService.totalVisitas().then((visitas) => set({ visitas })).catch(() => {});
-    } catch (e) {
-      get().mostrarToast("Não foi possível carregar o social.");
-    }
-  },
-
-  enfileirar: (op) => {
-    filaAdd(op);
-    set({ pendentes: filaTamanho() });
-  },
-
-  sincronizar: async () => {
-    const { user, pendentes } = get();
-    if (!user || estaOffline() || !pendentes) return;
-
-    const { enviados, remapeados } = await filaEnviar({
-      criar: estanteService.criarObra,
-      atualizar: estanteService.atualizarObra,
-      remover: estanteService.removerObra,
-    });
-
-    if (Object.keys(remapeados).length) {
-      // `remapeados` já é id-antigo -> id-novo, que é exatamente a forma
-      // que `trocarVarias` espera, só que o valor é o id cru
-      const paraId = {};
-      for (const antigo in remapeados) paraId[antigo] = { id: remapeados[antigo] };
-      get().definirObras(trocarVarias(get().obras, paraId));
-    }
-    set({ pendentes: filaTamanho() });
-
-    if (enviados) {
-      get().mostrarToast(enviados === 1
-        ? "Sincronizado: 1 alteração enviada."
-        : `Sincronizado: ${enviados} alterações enviadas.`);
-    }
-  },
-
   // Atualiza a estante E o cache de uma vez. Usar isto em vez de
   // set({ obras }) evita que o cache fique parado no momento do
   // carregamento — era o que fazia o app reabrir com números antigos.
@@ -308,20 +227,6 @@ export const useStore = create((set, get) => ({
     get().mostrarToast(n === 1 ? "1 obra arquivada." : `${n} obras arquivadas.`);
   },
 
-  // Envia a recomendação como mensagem no chat com o amigo.
-  enviarRecomendacao: async (amigoId, obra, nomeAmigo) => {
-    const texto = `📚 Recomendo: ${obra.name}` +
-      (obra.rating ? ` (dei ${obra.rating}/10)` : "") +
-      (obra.link ? `\n${obra.link}` : "");
-    try {
-      await chatService.enviarMensagem(amigoId, texto);
-      set({ recomendando: null });
-      get().mostrarToast(`Recomendação enviada para ${nomeAmigo}.`);
-    } catch (e) {
-      get().mostrarToast(e.message || "Não foi possível enviar.");
-    }
-  },
-
   verNovidade: (id) => {
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
@@ -333,6 +238,7 @@ export const useStore = create((set, get) => ({
 
   // Primeira vez: guarda o estado atual para as próximas comparações.
   iniciarNovidades: () => { marcarComoVisto(get().obras); },
+
   mudarCap: (id, delta) => {
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;

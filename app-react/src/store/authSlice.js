@@ -65,5 +65,4 @@ export const criarAuthSlice = (set, get) => ({
 
   setPerfil: (perfil) => set({ perfil }),
 
-  // --- dados ---
 });
