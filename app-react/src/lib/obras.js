@@ -92,17 +92,19 @@ export function trocarVarias(obras, mapa) {
   return saida || lista;
 }
 
-// ---------- A mesma mudança em vários ids ----------
-// `aplicarEmLote` manda o mesmo `{ status: "finalizado" }` para tudo que
-// está marcado. Sem isto, quem chama monta um objeto id->mudanca com o
-// mesmo valor repetido N vezes.
-export function trocarTodas(obras, ids, mudanca) {
-  const alvo = new Set(ids || []);
-  if (!alvo.size) return Array.isArray(obras) ? obras : [];
-  const mapa = new Map();
-  for (const id of alvo) mapa.set(id, mudanca);
-  return trocarVarias(obras, mapa);
-}
+// ---------- por que NÃO existe um `trocarTodas` ----------
+// Existia: recebia uma lista de ids e a MESMA mudança para todos, para
+// o `aplicarEmLote`. Saiu quando o carimbo de fim entrou.
+//
+// A armadilha é que ele parece feito justamente para o caso em que não
+// serve. "Marcar dez obras como Finalizado" não é a mesma mudança dez
+// vezes: as que já estavam finalizadas não podem ser carimbadas de
+// novo, então cada obra tem a sua. Quem alcançasse o atalho escreveria
+// o bug de volta sem perceber, e ele só apareceria como datas
+// duplicadas no diário de alguém, semanas depois.
+//
+// `trocarVarias` com um mapa id->mudança faz o mesmo trabalho e obriga
+// a decidir por obra, que é o que o caso pede.
 
 // ---------- Tirar da lista ----------
 // Devolve o mesmo array quando não havia nada para tirar: apagar uma obra

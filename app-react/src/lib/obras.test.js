@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { trocarObra, porObra, trocarVarias, trocarTodas, semObra } from "./obras";
+import { trocarObra, porObra, trocarVarias, semObra } from "./obras";
 
 const lista = () => [
   { id: "1", name: "A", chapter: 1, status: "lendo", tags: [] },
@@ -123,29 +123,6 @@ describe("trocarVarias", () => {
     expect(trocarVarias(antes, null)).toBe(antes);
     expect(trocarVarias(antes, { 1: { chapter: 1 } })).toBe(antes);
     expect(trocarVarias(antes, { "nao-existe": { chapter: 9 } })).toBe(antes);
-  });
-});
-
-describe("trocarTodas: a mesma mudança em vários ids", () => {
-  it("aplica o mesmo campo em todos os marcados", () => {
-    const antes = lista();
-    const depois = trocarTodas(antes, ["1", "3"], { status: "finalizado" });
-
-    expect(depois[0].status).toBe("finalizado");
-    expect(depois[2].status).toBe("finalizado");
-    expect(depois[1]).toBe(antes[1]);
-  });
-
-  it("lista de ids vazia devolve o MESMO array", () => {
-    const antes = lista();
-    expect(trocarTodas(antes, [], { status: "x" })).toBe(antes);
-    expect(trocarTodas(antes, null, { status: "x" })).toBe(antes);
-  });
-
-  it("id repetido não aplica duas vezes nem quebra", () => {
-    const depois = trocarTodas(lista(), ["1", "1"], { chapter: 7 });
-    expect(depois[0].chapter).toBe(7);
-    expect(depois).toHaveLength(3);
   });
 });
 

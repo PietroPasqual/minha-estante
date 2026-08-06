@@ -32,6 +32,53 @@ export function datasDeReleitura(obra) {
 // Quantas vezes esta obra foi RElida. Zero para quem leu só uma vez.
 export const vezesRelida = (obra) => datasDeReleitura(obra).length;
 
+// ---------- A outra ponta: quando cada leitura TERMINOU ----------
+// Mora em `obras.finalizacoes`, lista irmã do `releituras`:
+// `finalizacoes[i]` é o fim da leitura i+1. Ver supabase/finalizacoes.sql
+// para por que é lista e não um `finalizada_em` só.
+//
+// Vale a mesma cautela do `releituras`: quem não rodou o SQL tem obras
+// sem esse campo, e o cache local do navegador pode ser de uma versão
+// anterior. Ausência é tratada como "não sei quando terminou".
+export function datasDeFim(obra) {
+  const bruto = obra && obra.finalizacoes;
+  if (!Array.isArray(bruto)) return [];
+  return bruto.filter((d) => typeof d === "string" && d.trim() !== "");
+}
+
+const carimbo = (quando) => {
+  const d = quando instanceof Date ? quando : new Date(quando);
+  return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+};
+
+// ---------- A porta única por onde `finalizacoes` cresce ----------
+// Há QUATRO caminhos para uma obra virar "Finalizado": bater no último
+// capítulo, o <select> do card, arrastar no kanban e a barra de seleção
+// em lote. Carimbar em cada um dos quatro é como o `tipo` sumiu da
+// consulta de atividade — uma hora alguém acrescenta o quinto.
+//
+// Então a regra é uma função só: recebe a obra COMO ESTÁ e os campos
+// que vão ser gravados, e devolve os campos com o carimbo quando (e só
+// quando) a mudança atravessa para "finalizado".
+//
+// Atravessar é o ponto. Quem já estava em "Finalizado" e é marcado
+// como "Finalizado" de novo — arrastar dentro da mesma coluna, marcar
+// dez obras em lote onde metade já acabou — não terminou nada agora, e
+// ganharia uma data falsa a cada clique.
+export function carimbarFim(obra, campos, quando = new Date()) {
+  if (!campos || campos.status !== "finalizado") return campos;
+  if (obra && obra.status === "finalizado") return campos;
+  // O teto de 100 é o do CHECK do banco. Bater nele é clique preso, e é
+  // melhor parar de carimbar do que ver a gravação inteira recusada e a
+  // obra não ir para "Finalizado".
+  return { ...campos, finalizacoes: [...datasDeFim(obra), carimbo(quando)].slice(-100) };
+}
+
+// O par do carimbo, para o Desfazer do toast. Não é "tira o último": é
+// "volta a ser exatamente o que era", que é a única forma de o desfazer
+// não deixar rastro quando o carimbo nem chegou a acontecer.
+export const semCarimbo = (obra, status) => ({ status, finalizacoes: datasDeFim(obra) });
+
 // Em qual leitura ela está: 1 na primeira, 2 depois de um Reler.
 export const leituraAtual = (obra) => vezesRelida(obra) + 1;
 
@@ -154,6 +201,14 @@ export function inicioDaPrimeira(obra, leituras = []) {
     const t = instante(d);
     if (t !== null) anteriores.push(t);
   });
+  // e o 1º término idem. Vale pelo mesmo motivo do backup restaurado:
+  // `backupService` tira o `created_at` do arquivo mas mantém as duas
+  // listas, então uma obra restaurada pode ter término em 2025 e
+  // registro hoje. Terminar antes de começar não existe.
+  datasDeFim(obra).forEach((d) => {
+    const t = instante(d);
+    if (t !== null) anteriores.push(t);
+  });
   // e a leitura mais antiga registrada idem
   (Array.isArray(leituras) ? leituras : []).forEach((l) => {
     const t = instante(l && l.created_at);
@@ -186,7 +241,13 @@ export function inicioDaPrimeira(obra, leituras = []) {
 // perfil) chama sem, e o resultado continua correto — só menos preciso.
 export function linhasDeLeitura(obra, leituras = []) {
   const datas = datasDeReleitura(obra);
+  const fins = datasDeFim(obra);
   const inicio = inicioDaPrimeira(obra, leituras);
+  // `finalizacoes[i]` fecha a leitura i+1. Quem não rodou o
+  // finalizacoes.sql, ou terminou a obra antes de rodá-lo, tem a lista
+  // curta — e as leituras sem par ficam com `terminou: null`, que a
+  // tela mostra como "sem data de término". É o que se sabe.
+  const fimDe = (n) => fins[n - 1] || null;
   // "3ª leitura" num dorama está errado do mesmo jeito que "Reler".
   // Em mangá e livro o substantivo existe; nos outros o que serve é
   // "3ª vez", que é o que o selo do card já diz. Ver TIPOS em helpers.
@@ -201,12 +262,14 @@ export function linhasDeLeitura(obra, leituras = []) {
       quando,
       // releitura tem data exata: é o instante em que o botão foi usado
       exato: true,
+      terminou: fimDe(i + 2),
     }))
     .reverse();
 
   linhas.push({
     n: 1,
     rotulo: `1ª ${nome}`,
+    terminou: fimDe(1),
     // Derivada, não lida do `created_at` — ver `inicioDaPrimeira`.
     // Sem nenhuma data conhecida (obra ainda não sincronizada) a linha
     // aparece sem data em vez de sumir: a leitura existiu de qualquer

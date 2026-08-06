@@ -75,6 +75,11 @@ export default function HistoricoModal() {
                     : l.exato
                       ? `começou em ${dataCheia(l.quando)}`
                       : `começou antes de ${dataCheia(l.quando)}`}
+                  {/* A outra ponta, quando se sabe. Fica em branco para a
+                      leitura em curso e para as que terminaram antes do
+                      supabase/finalizacoes.sql — inventar uma data a
+                      partir do `updated_at` seria pior que não ter. */}
+                  {l.terminou && ` · terminou em ${dataCheia(l.terminou)}`}
                 </span>
               </div>
             ))}

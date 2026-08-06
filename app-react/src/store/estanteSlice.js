@@ -35,16 +35,25 @@ import {
   alternarArquivo as calcularTagsArquivo,
   TAG_ARQUIVO,
 } from "../lib/arquivo";
-import { trocarObra, porObra, trocarVarias, trocarTodas, semObra } from "../lib/obras";
+import { trocarObra, porObra, trocarVarias, semObra } from "../lib/obras";
 import {
   chegouAoFim,
   capTravado,
   reler as calcularReleitura,
   leituraAtual,
+  carimbarFim,
+  semCarimbo,
 } from "../lib/releitura";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import { estaOffline, erroDeRede, idTemporario, ehTemporario } from "../lib/fila";
+
+// O banco não conhece a coluna: quem não rodou `releituras.sql` ou
+// `finalizacoes.sql`. O código do PostgREST é o do PostgreSQL
+// (42703, undefined_column), mas a mensagem também é conferida porque
+// nem todo caminho de erro do supabase-js preenche o `code`.
+const colunaDesconhecida = (e) =>
+  String(e && e.code) === "42703" || /releituras|finalizacoes/.test(String(e && e.message));
 
 let confirmTimer = null;
 const pendenteCap = {}; // id -> gravação de capítulo aguardando (agrupa cliques)
@@ -202,11 +211,19 @@ export const criarEstanteSlice = (set, get) => ({
     if (!selecionadas.length) return;
 
     set({ selecionadas: [] });
-    get().definirObras(trocarTodas(obras, selecionadas, campos));
+
+    // Cada obra ganha a SUA mudança, não a mesma para todas: o carimbo
+    // de fim depende do que já havia em cada uma. Marcar dez obras como
+    // "Finalizado" quando quatro já estavam carimbaria as quatro de
+    // novo — e um `trocarTodas` com um objeto só não teria como saber.
+    const porId = new Map(obras.map((o) => [o.id, o]));
+    const mapa = {};
+    for (const id of selecionadas) mapa[id] = carimbarFim(porId.get(id), campos);
+    get().definirObras(trocarVarias(obras, mapa));
 
     // as gravações não dependem umas das outras: vão juntas em vez de
     // uma de cada vez (10 obras eram 10 esperas em fila)
-    await Promise.all(selecionadas.map((id) => get().salvarCampos(id, campos, descricao)));
+    await Promise.all(selecionadas.map((id) => get().salvarOpcional(id, mapa[id], descricao)));
     get().mostrarToast(
       selecionadas.length === 1 ? `1 obra atualizada.` : `${selecionadas.length} obras atualizadas.`
     );
@@ -397,15 +414,21 @@ export const criarEstanteSlice = (set, get) => ({
     if (!obra || obra.status === "finalizado") return;
     const anterior = obra.status;
 
-    get().definirObras(trocarObra(get().obras, id, { status: "finalizado" }));
+    // As duas mudanças saem daqui, da obra COMO ELA ESTÁ agora: a de ir
+    // e a de voltar. Calcular o desfazer depois seria calculá-lo em
+    // cima da obra já carimbada.
+    const fim = carimbarFim(obra, { status: "finalizado" });
+    const volta = semCarimbo(obra, anterior);
+
+    get().definirObras(trocarObra(get().obras, id, fim));
     // "Chegou ao fim" serve para mangá, série e filme igualmente —
     // "finalizada" pediria concordância diferente em cada tipo.
     get().mostrarToast(`🏁 Chegou ao fim de "${obra.name}"!`, () => {
       get().fecharToast();
-      get().definirObras(trocarObra(get().obras, id, { status: anterior }));
-      get().salvarCampos(id, { status: anterior }, "status");
+      get().definirObras(trocarObra(get().obras, id, volta));
+      get().salvarOpcional(id, volta, "status");
     });
-    get().salvarCampos(id, { status: "finalizado" }, "status");
+    get().salvarOpcional(id, fim, "status");
   },
 
   // ---------- Reler ----------
@@ -429,27 +452,48 @@ export const criarEstanteSlice = (set, get) => ({
     await get().salvarReleitura(id, mudanca);
   },
 
-  // A coluna `releituras` só existe depois do supabase/releituras.sql.
-  // Sem ela, o PostgREST recusa a gravação INTEIRA (código 42703) e a
-  // obra nem voltaria para "Lendo". Então: tenta com; se o banco disser
-  // que não conhece a coluna, grava o resto e segue. Perde-se a
-  // contagem, não a releitura.
-  salvarReleitura: async (id, mudanca) => {
-    const { releituras, ...semContagem } = mudanca;
+  // ---------- Gravar com colunas que talvez não existam ----------
+  // `releituras` e `finalizacoes` só existem depois de rodar os SQL de
+  // mesmo nome. Sem elas o PostgREST recusa a gravação INTEIRA (código
+  // 42703) — e o estrago não é perder a data: é a obra não voltar para
+  // "Lendo" nem ir para "Finalizado", porque o `status` ia no mesmo
+  // pacote.
+  //
+  // Então: tenta com tudo; se o banco disser que não conhece a coluna,
+  // tira as opcionais e grava o resto. Perde-se o registro, não a ação.
+  salvarOpcional: async (id, mudanca, oque) => {
+    // as duas opcionais saem, o resto fica (`ignoreRestSiblings` no
+    // eslint.config.js é o que deixa este descarte ser explícito)
+    const { releituras, finalizacoes, ...essencial } = mudanca;
+
+    // A mesma guarda de `salvarCampos`, e ela não é otimização: obra
+    // criada offline tem id TEMPORÁRIO, que não existe no banco. Mandar
+    // assim mesmo não dá erro de rede — dá recusa do servidor, e a
+    // recusa cai no ramo que reverte a obra na tela. O status voltava
+    // atrás sozinho na frente de quem acabou de mudá-lo.
+    if (estaOffline() || ehTemporario(id)) {
+      get().enfileirar({ t: "update", id, fields: mudanca });
+      return;
+    }
     try {
       await estanteService.atualizarObra(id, mudanca);
     } catch (e) {
       if (erroDeRede(e) || estaOffline() || ehTemporario(id)) {
+        // A fila guarda a mudança COMPLETA: quando ela sair, a coluna
+        // pode já existir. Descartar aqui apagaria uma data que o banco
+        // aceitaria daqui a cinco minutos.
         get().enfileirar({ t: "update", id, fields: mudanca });
-        get().mostrarToast("Sem conexão — releitura guardada no aparelho.");
-      } else if (String(e && e.code) === "42703" || /releituras/.test(String(e && e.message))) {
-        await get().salvarCampos(id, semContagem, "releitura");
+        get().mostrarToast("Sem conexão — alteração guardada no aparelho.");
+      } else if (colunaDesconhecida(e)) {
+        await get().salvarCampos(id, essencial, oque);
       } else {
-        get().mostrarToast("Não foi possível salvar a releitura.");
+        get().mostrarToast(`Não foi possível salvar o ${oque}.`);
         get().reverterObra(id);
       }
     }
   },
+
+  salvarReleitura: async (id, mudanca) => get().salvarOpcional(id, mudanca, "releitura"),
 
   toggleFavorito: async (id) => {
     const obra = get().obras.find((o) => o.id === id);
@@ -459,9 +503,14 @@ export const criarEstanteSlice = (set, get) => ({
     await get().salvarCampos(id, { favorite }, "favorito");
   },
 
+  // O <select> do card e o arrastar do kanban. Passa pelo carimbo como
+  // todo mundo: terminar arrastando conta tanto quanto terminar batendo
+  // no último capítulo.
   mudarStatus: async (id, status) => {
-    get().definirObras(trocarObra(get().obras, id, { status }));
-    await get().salvarCampos(id, { status }, "status");
+    const obra = get().obras.find((o) => o.id === id);
+    const mudanca = carimbarFim(obra, { status });
+    get().definirObras(trocarObra(get().obras, id, mudanca));
+    await get().salvarOpcional(id, mudanca, "status");
   },
 
   // Grava campos de uma obra, caindo para a fila quando não dá.
