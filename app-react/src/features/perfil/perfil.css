@@ -471,3 +471,75 @@
   white-space: nowrap;
 }
 .noar-sub { font-size: 11px; color: var(--muted); }
+
+/* ---------- diário de leitura ---------- */
+.diario { display: flex; flex-direction: column; gap: 18px; }
+/* A linha do mês. O resumo cai para baixo em telas estreitas em vez de
+   espremer o nome do mês, que é o que ancora a rolagem. */
+.diario-cabeca {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid rgba(var(--ink-rgb), 0.15);
+  padding-bottom: 5px;
+  margin-bottom: 8px;
+}
+.diario-mes-nome {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+.diario-mes-resumo { font-size: 10.5px; color: var(--muted); }
+
+.diario-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+/* O dia fica numa coluna fixa para os eventos alinharem verticalmente:
+   com ele no fluxo do texto, cada linha começava num lugar e a lista
+   virava um bloco de texto em vez de uma linha do tempo. */
+.diario-item { display: flex; align-items: baseline; gap: 9px; }
+.diario-dia {
+  flex: 0 0 44px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+/* Um botão, porque abre o histórico da obra. Sem cara de botão, porque
+   uma lista de vinte retângulos não é uma linha do tempo. */
+.diario-texto {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  border-left: 3px solid rgba(var(--ink-rgb), 0.18);
+  padding-left: 10px;
+}
+.diario-item.terminou .diario-texto { border-color: var(--red); }
+.diario-item.recomecou .diario-texto { border-color: var(--gold); }
+.diario-frase { color: var(--muted); }
+.diario-obra { font-weight: 700; }
+.diario-texto:hover .diario-obra { text-decoration: underline; }
+
+.diario-mais {
+  margin-top: 16px;
+  width: 100%;
+  padding: 9px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.diario-mais:active { transform: translate(2px, 2px); box-shadow: none; }
