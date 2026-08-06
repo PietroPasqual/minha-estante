@@ -304,21 +304,50 @@ export const criarEstanteSlice = (set, get) => ({
     };
   },
 
+  // ---------- Registrar a leitura sem perder o "quando" ----------
+  // `registrarNoHistorico` e não `registrarLeitura`: este arquivo já
+  // importa um `registrarLeitura` do lib/meta, que é outra coisa (a meta
+  // SEMANAL, guardada no aparelho). Dois nomes iguais no mesmo arquivo,
+  // um chamado por `get()` e outro solto, é armadilha para quem lê.
+  // Era `registrarLeituraNoBanco(...).catch(() => {})`: falhou, sumiu.
+  // Quem lia 30 capítulos no metrô via `obras.chapter` subir 30 pela
+  // fila, e `leituras` não ganhava NADA — a sequência 🔥 e o mapa de
+  // calor já mentiam por causa disso.
+  //
+  // Agora a leitura entra na mesma fila do capítulo, carregando o
+  // instante em que aconteceu. Sem esse carimbo ela cairia no dia da
+  // sincronização, e o mapa de calor mostraria a leitura de sexta na
+  // segunda-feira.
+  //
+  // Continua sem travar nada: se falhar por qualquer outro motivo, o
+  // capítulo já foi gravado e o histórico é o que se perde — nessa
+  // ordem, nunca o contrário.
+  registrarNoHistorico: (id, delta) => {
+    if (!(delta > 0)) return;
+    const quando = new Date().toISOString();
+
+    // obra ainda sem id real, ou sem rede: direto para a fila
+    if (estaOffline() || ehTemporario(id)) {
+      get().enfileirar({ t: "leitura", id, delta, quando });
+      return;
+    }
+    try {
+      registrarLeituraNoBanco(id, delta, quando).catch((e) => {
+        // rede caiu no meio: a fila tenta de novo, com o horário certo
+        if (erroDeRede(e)) get().enfileirar({ t: "leitura", id, delta, quando });
+      });
+    } catch (e) {
+      get().enfileirar({ t: "leitura", id, delta, quando });
+    }
+  },
+
   // Grava uma pendência específica agora (usada pelo timer e pelo flush).
   gravarCapPendente: async (id) => {
     const p = pendenteCap[id];
     if (!p) return;
     clearTimeout(p.timer);
     delete pendenteCap[id];
-    // o histórico alimenta só o gráfico: se ele falhar (ou nem chegar a
-    // ser uma Promise), o capítulo em si ainda precisa ser gravado
-    if (p.delta > 0) {
-      try {
-        registrarLeituraNoBanco(id, p.delta).catch(() => {});
-      } catch (e) {
-        /* não bloqueia */
-      }
-    }
+    get().registrarNoHistorico(id, p.delta);
     await get().salvarCampos(id, { chapter: p.valor }, "capítulo");
   },
 
@@ -351,12 +380,7 @@ export const criarEstanteSlice = (set, get) => ({
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
     if (delta > 0) {
       set({ meta: registrarLeitura(Math.max(0, novo - Number(obra.chapter || 0))) });
-      // idem: o histórico é acessório, o capítulo não pode ficar sem gravar
-      try {
-        registrarLeituraNoBanco(id, delta).catch(() => {});
-      } catch (e) {
-        /* não bloqueia */
-      }
+      get().registrarNoHistorico(id, delta);
     }
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
     if (chegouAoFim(obra, novo)) get().finalizarSozinha(id);

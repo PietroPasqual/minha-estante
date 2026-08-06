@@ -45,8 +45,19 @@ export async function leiturasPorSemana() {
 // fazia o .catch() de quem chama estourar TypeError — e, como o erro
 // acontecia antes do await seguinte, a gravação do capítulo nem chegava
 // a sair. Com async, isto vira uma Promise normal.
-export async function registrarLeituraNoBanco(obraId, delta) {
-  const { error } = await sb.from("leituras").insert({ obra_id: obraId, delta });
+//
+// `quando` só é passado pela FILA OFFLINE, e é o que faz a leitura cair
+// no dia certo. Sem ele o banco carimba `now()`, que é a hora da
+// sincronização — quem leu no metrô na sexta apareceria no mapa de calor
+// na segunda, quando o celular voltou a ter rede.
+//
+// A RLS não impede mandar `created_at`: a política de insert só exige
+// `auth.uid() = user_id`. E como a tabela não tem update nem delete, o
+// carimbo que entra é o que fica.
+export async function registrarLeituraNoBanco(obraId, delta, quando) {
+  const linha = { obra_id: obraId, delta };
+  if (quando) linha.created_at = quando;
+  const { error } = await sb.from("leituras").insert(linha);
   if (error) throw error;
 }
 
