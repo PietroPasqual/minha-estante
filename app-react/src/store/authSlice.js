@@ -1,0 +1,69 @@
+// ---------- Fatia: sessão ----------
+// Quem está logado, o perfil dessa pessoa, e a saída.
+//
+// É a menor das cinco fatias e a que mais toca as outras — de propósito.
+// `setUser` limpa estante, social, fila e telas de uma vez, e isso É a
+// regra: trocou de conta, nada de antes fica na tela. Espalhar a limpeza
+// em "cada fatia limpa a sua" quebraria em cinco arquivos uma decisão
+// que é uma só, e bastaria esquecer de uma para a estante de quem saiu
+// aparecer na conta de quem entrou.
+//
+// `sairComSeguranca` chama `sincronizar`, que fica na parte de
+// sincronização. Funciona porque `get()` devolve o store inteiro — ver
+// o cabeçalho de uiSlice.js.
+
+import { estaOffline, filaTamanho, filaLimpar } from "../lib/fila";
+
+export const criarAuthSlice = (set, get) => ({
+  // --- sessão ---
+  user: null,
+
+  perfil: null,
+  // Sair com segurança: envia o que estiver na fila antes, para as
+  // alterações feitas offline não irem parar na próxima conta (nem se
+  // perderem). Se não der para enviar, avisa e deixa a escolha.
+  sairComSeguranca: async () => {
+    const { pendentes } = get();
+    if (pendentes > 0) {
+      if (estaOffline()) {
+        get().mostrarToast(`${pendentes} alteração(ões) ainda não enviada(s). Conecte-se antes de sair.`);
+        return false;
+      }
+      await get().sincronizar();
+      if (filaTamanho() > 0) {
+        get().mostrarToast("Não consegui enviar tudo. Tente novamente em instantes.");
+        return false;
+      }
+    }
+    filaLimpar();
+    return true;
+  },
+
+  // Trocar de conta (ou sair) precisa apagar tudo que era da conta
+  // anterior: sem isto, a estante de quem estava logado continuava na
+  // tela até a rede responder pela conta nova.
+  //
+  // O `set` abaixo zera chaves que hoje moram no uiSlice (`selecionadas`,
+  // `pastaAberta`, `formAberto`…). Não é engano: as fatias compartilham
+  // um estado plano só, então quem limpa limpa tudo de uma vez. Separar
+  // isso em "cada fatia limpa a sua" espalharia por cinco arquivos uma
+  // regra que é uma só — trocou de conta, nada de antes fica na tela.
+  setUser: (user) => {
+    const anterior = get().user;
+    if (anterior && anterior.id !== user?.id) {
+      set({
+        obras: [], novidades: {}, leituras: [], streak: { atual: 0, hojeLido: false }, melhor: 0,
+        amizades: [], nomes: {}, grupos: [], membrosGrupo: {}, atividade: {}, visitas: 0,
+        obrasAmigos: null,
+        naoLidas: [], perfil: null, selecionadas: [], confirmarId: null,
+        pastaAberta: null, amigoAberto: null, chatAberto: null, formAberto: null,
+        carregando: true,
+      });
+    }
+    set({ user });
+  },
+
+  setPerfil: (perfil) => set({ perfil }),
+
+  // --- dados ---
+});

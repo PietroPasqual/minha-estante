@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { criarAuthSlice } from "./authSlice";
 import { criarUiSlice } from "./uiSlice";
 import * as estanteService from "../services/estanteService";
 import * as socialService from "../services/socialService";
@@ -38,100 +39,42 @@ let socialBuscadoEm = 0;  // quando o social foi carregado pela última vez
 // cabeçalho de uiSlice.js sobre por que isso é de propósito.
 export const useStore = create((set, get) => ({
   ...criarUiSlice(set, get),
+  ...criarAuthSlice(set, get),
 
-  // --- sessão ---
-  user: null,
-
-  perfil: null,
-  // Sair com segurança: envia o que estiver na fila antes, para as
-  // alterações feitas offline não irem parar na próxima conta (nem se
-  // perderem). Se não der para enviar, avisa e deixa a escolha.
-  sairComSeguranca: async () => {
-    const { pendentes } = get();
-    if (pendentes > 0) {
-      if (estaOffline()) {
-        get().mostrarToast(`${pendentes} alteração(ões) ainda não enviada(s). Conecte-se antes de sair.`);
-        return false;
-      }
-      await get().sincronizar();
-      if (filaTamanho() > 0) {
-        get().mostrarToast("Não consegui enviar tudo. Tente novamente em instantes.");
-        return false;
-      }
-    }
-    filaLimpar();
-    return true;
-  },
-
-  // Trocar de conta (ou sair) precisa apagar tudo que era da conta
-  // anterior: sem isto, a estante de quem estava logado continuava na
-  // tela até a rede responder pela conta nova.
-  //
-  // O `set` abaixo zera chaves que hoje moram no uiSlice (`selecionadas`,
-  // `pastaAberta`, `formAberto`…). Não é engano: as fatias compartilham
-  // um estado plano só, então quem limpa limpa tudo de uma vez. Separar
-  // isso em "cada fatia limpa a sua" espalharia por cinco arquivos uma
-  // regra que é uma só — trocou de conta, nada de antes fica na tela.
-  setUser: (user) => {
-    const anterior = get().user;
-    if (anterior && anterior.id !== user?.id) {
-      set({
-        obras: [], novidades: {}, leituras: [], streak: { atual: 0, hojeLido: false }, melhor: 0,
-        amizades: [], nomes: {}, grupos: [], membrosGrupo: {}, atividade: {}, visitas: 0,
-        obrasAmigos: null,
-        naoLidas: [], perfil: null, selecionadas: [], confirmarId: null,
-        pastaAberta: null, amigoAberto: null, chatAberto: null, formAberto: null,
-        carregando: true,
-      });
-    }
-    set({ user });
-  },
-
-  setPerfil: (perfil) => set({ perfil }),
-
-  // --- dados ---
   obras: [],
-
   carregando: true,
-
   setObras: (obras) => get().definirObras(obras),
 
-  // --- UI ---
-  naoLidas: [],          // ids de amigos com mensagem não lida
+  // Estas chaves estavam sob um comentário `// --- UI ---` que não valia:
+  // nenhuma delas é de interface. O rótulo errado quase levou as nove
+  // junto quando a fatia de tela foi extraída, e derrubou a suíte
+  // inteira. Agora cada grupo diz o que é, e as três primeiras linhas
+  // abaixo já apontam para onde elas vão nos próximos passos.
 
-  atividade: {},         // user_id -> última obra mexida
-
-  obrasAmigos: null,     // estantes dos amigos (null = ainda carregando)
-
+  // --- histórico de leitura (sequência 🔥 e mapa de calor) ---
   leituras: [],          // histórico recente (sequência e mapa de calor)
-
   streak: { atual: 0, hojeLido: false },
-
   melhor: 0,
-
   novidades: {},         // obraId -> capítulos novos desde a última conferida
-
   conferindo: null,      // { feitas, total, nome } enquanto confere
 
+  // --- social (vai para socialSlice) ---
+  naoLidas: [],          // ids de amigos com mensagem não lida
+  atividade: {},         // user_id -> última obra mexida
+  obrasAmigos: null,     // estantes dos amigos (null = ainda carregando)
   visitas: 0,            // visualizações da sua estante
-
-  pendentes: filaTamanho(),   // quantas escritas esperam a internet
-
   amizades: [],
-
   nomes: {},             // user_id -> { nome, nick }
-
   grupos: [],
-
   membrosGrupo: {},      // grupo_id -> [user_id]
+
+  // --- fila offline (vai para syncSlice) ---
+  pendentes: filaTamanho(),   // quantas escritas esperam a internet
 
   // --- meta semanal ---
   meta: lerMeta(),
-
   atualizarMeta: () => set({ meta: lerMeta() }),
-
   marcarNaoLida: (id) => set({ naoLidas: [...new Set([...get().naoLidas, id])] }),
-
   carregarSocial: async (forcar = false) => {
     const { user } = get();
     if (!user) return;
@@ -390,7 +333,6 @@ export const useStore = create((set, get) => ({
 
   // Primeira vez: guarda o estado atual para as próximas comparações.
   iniciarNovidades: () => { marcarComoVisto(get().obras); },
-
   mudarCap: (id, delta) => {
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
