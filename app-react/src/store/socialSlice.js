@@ -19,6 +19,8 @@
 
 import * as socialService from "../services/socialService";
 import * as chatService from "../services/chatService";
+import { paginaDoFeed } from "../services/feedService";
+import { cursorDe, temMais } from "../lib/feed";
 import { ultimaDeCada } from "../lib/trilha";
 import { lerCache, gravarCache } from "../lib/cache";
 
@@ -29,6 +31,15 @@ export const criarSocialSlice = (set, get) => ({
   naoLidas: [], // ids de amigos com mensagem não lida
 
   atividade: {}, // user_id -> última obra mexida
+
+  // --- feed ---
+  // `null` é "ainda não busquei", `[]` é "busquei e não tem nada". A
+  // tela precisa separar os dois: um feed vazio e um feed carregando
+  // pedem textos diferentes.
+  feed: null,
+  feedCursor: null,
+  feedFim: false, // acabou: não há mais página
+  feedBuscando: false,
   obrasAmigos: null, // estantes dos amigos (null = ainda carregando)
   visitas: 0, // visualizações da sua estante
   amizades: [],
@@ -77,6 +88,45 @@ export const criarSocialSlice = (set, get) => ({
         .catch(() => {});
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
+    }
+  },
+
+  // ---------- Uma página do feed ----------
+  // `mais = true` continua de onde parou; `false` recomeça. Sem a
+  // guarda do `feedBuscando`, rolar rápido dispararia a mesma página
+  // duas vezes e ela apareceria duplicada.
+  carregarFeed: async (mais = false) => {
+    const { user, amizades, feedBuscando, feedFim, feedCursor } = get();
+    if (!user || feedBuscando) return;
+    if (mais && feedFim) return;
+
+    const amigos = amizades
+      .filter((a) => a.status === "aceita")
+      .map((a) => socialService.outroLado(a, user.id));
+    // Você entra na lista: o feed sem a própria pessoa é uma tela que
+    // não dá para conferir — não daria para ver o efeito de ligar um
+    // tipo nas preferências sem pedir para um amigo olhar.
+    const ids = [...new Set([user.id, ...amigos])];
+
+    set({ feedBuscando: true });
+    try {
+      const eventos = await paginaDoFeed(ids, mais ? feedCursor : null, 20);
+      const anteriores = mais && Array.isArray(get().feed) ? get().feed : [];
+      set({
+        feed: [...anteriores, ...eventos],
+        // O cursor sai desta página, não do acumulado: o acumulado
+        // termina no mesmo lugar, mas depender disso quebraria no dia em
+        // que a lista passasse por qualquer filtro.
+        feedCursor: cursorDe(eventos) || feedCursor,
+        feedFim: !temMais(eventos, 20),
+      });
+    } catch (e) {
+      // A tabela `atividades` só existe depois do SQL. Até lá o feed
+      // fica vazio e em silêncio — um aviso de erro a cada visita ao
+      // perfil seria pior do que a ausência.
+      set({ feed: Array.isArray(get().feed) ? get().feed : [], feedFim: true });
+    } finally {
+      set({ feedBuscando: false });
     }
   },
 

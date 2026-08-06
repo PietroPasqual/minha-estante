@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { agruparFeed, cursorDe, temMais, AGRUPAVEIS } from "./feed";
+import { agruparFeed, cursorDe, temMais, fraseDoFeed, AGRUPAVEIS } from "./feed";
+import { tipoDe } from "./helpers";
 
 let n = 0;
 const ev = (p = {}) => ({
@@ -189,5 +190,70 @@ describe("saber se há mais página", () => {
     expect(temMais([ev(), ev()], 20)).toBe(false);
     expect(temMais([], 20)).toBe(false);
     expect(temMais(null, 20)).toBe(false);
+  });
+});
+
+// ---------- a frase ----------
+describe("o que cada linha diz", () => {
+  const linha = (tipo, p = {}) => ({
+    tipo,
+    n: p.n || 1,
+    eventos: [{ dados: p.dados || {} }],
+  });
+  const manga = tipoDe({ tipo: "manga" });
+  const anime = tipoDe({ tipo: "anime" });
+
+  it("iniciou fala a língua do tipo", () => {
+    expect(fraseDoFeed(linha("iniciou"), manga)).toEqual({ acao: "começou a ler", comObra: true });
+    expect(fraseDoFeed(linha("iniciou"), anime)).toEqual({ acao: "começou a ver", comObra: true });
+  });
+
+  it("finalizou serve para os seis tipos", () => {
+    expect(fraseDoFeed(linha("finalizou"), anime).acao).toBe("terminou");
+  });
+
+  // A nota é o assunto da linha; sem ela sobraria "avaliou", que não
+  // conta nada que o feed já não tenha contado.
+  it("avaliou traz a nota", () => {
+    expect(fraseDoFeed(linha("avaliou", { dados: { nota: 9 } }), manga).acao).toBe("deu 9 para");
+  });
+
+  it("releu conta a vez, na palavra do tipo", () => {
+    expect(fraseDoFeed(linha("releu", { dados: { n: 3 } }), manga).acao).toBe(
+      "começou a 3ª leitura de"
+    );
+    expect(fraseDoFeed(linha("releu", { dados: { n: 2 } }), anime).acao).toBe(
+      "começou a 2ª vez de"
+    );
+  });
+
+  // `dados` pode vir vazio de uma versão antiga do app ou de uma linha
+  // que a fila mandou sem ele. Melhor "2ª" do que "undefinedª".
+  it("releu sem número não vira 'undefinedª'", () => {
+    expect(fraseDoFeed(linha("releu"), manga).acao).toBe("começou a 2ª leitura de");
+  });
+
+  // "adicionou 12 obras Berserk" não é frase.
+  it("a linha agrupada se basta, sem nome de obra depois", () => {
+    expect(fraseDoFeed(linha("adicionou", { n: 12 }), manga)).toEqual({
+      acao: "adicionou 12 obras",
+      comObra: false,
+    });
+    expect(fraseDoFeed(linha("favoritou", { n: 3 }), manga)).toEqual({
+      acao: "favoritou 3 obras",
+      comObra: false,
+    });
+  });
+
+  // O banco aceita nove tipos; esta versão do app conhece seis. Uma
+  // linha sem graça é melhor do que uma linha em branco no meio do feed.
+  it("tipo que o app ainda não conhece não vira linha vazia", () => {
+    for (const t of ["resenhou", "listou", "conquistou"]) {
+      expect(fraseDoFeed(linha(t), manga).acao).toBeTruthy();
+    }
+  });
+
+  it("sem o tipo da obra, cai em mangá — o default da coluna", () => {
+    expect(fraseDoFeed(linha("iniciou"), null).acao).toBe("começou a ler");
   });
 });

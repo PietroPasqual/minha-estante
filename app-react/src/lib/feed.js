@@ -181,3 +181,54 @@ export function cursorDe(eventos) {
 // EVENTOS e não de linhas: vinte eventos que viraram três linhas ainda
 // são uma página cheia, e parar aí deixaria o feed curto sem motivo.
 export const temMais = (eventos, limite) => (eventos || []).length >= limite;
+
+// ---------- A frase de cada linha ----------
+// Devolve o que vem DEPOIS do nome de quem fez, e um aviso de se o nome
+// da obra entra em seguida:
+//
+//   { acao: "terminou",          comObra: true  }  -> "Ana terminou Berserk"
+//   { acao: "adicionou 12 obras", comObra: false }  -> "Ana adicionou 12 obras"
+//
+// A linha agrupada se basta: "adicionou 12 obras Berserk" não é frase.
+// Os nomes das doze aparecem embaixo, se a tela quiser.
+//
+// Fica aqui e não no componente pelo mesmo motivo do diário: a escolha
+// entre "ler" e "ver" é a regra que o resto do app já aplica, e assim
+// ela tem teste sem precisar de tela.
+export function fraseDoFeed(linha, tipoDaObra) {
+  const t = tipoDaObra || {};
+  const n = linha.n || 1;
+  const dados = (linha.eventos && linha.eventos[0] && linha.eventos[0].dados) || {};
+
+  if (n > 1) {
+    // Só `adicionou` e `favoritou` chegam aqui — ver AGRUPAVEIS.
+    const verbo = linha.tipo === "favoritou" ? "favoritou" : "adicionou";
+    return { acao: `${verbo} ${n} obras`, comObra: false };
+  }
+
+  switch (linha.tipo) {
+    case "iniciou":
+      return { acao: `começou a ${t.infinitivo || "ler"}`, comObra: true };
+    case "finalizou":
+      return { acao: "terminou", comObra: true };
+    case "avaliou":
+      // A nota é o assunto da linha; sem ela sobraria "avaliou", que não
+      // conta nada que o feed já não tenha contado.
+      return { acao: `deu ${dados.nota} para`, comObra: true };
+    case "releu": {
+      // `n` aqui é o da RELEITURA e vem do `dados` — não confundir com o
+      // `linha.n`, que é quantos eventos a linha juntou.
+      const vez = Number(dados.n) > 1 ? `${Math.floor(dados.n)}ª` : "2ª";
+      return { acao: `começou a ${vez} ${t.reNome || "leitura"} de`, comObra: true };
+    }
+    case "favoritou":
+      return { acao: "favoritou", comObra: true };
+    case "adicionou":
+      return { acao: "adicionou", comObra: true };
+    default:
+      // Tipo que o banco aceita e esta versão do app ainda não conhece
+      // (resenhou, listou, conquistou). Melhor uma linha sem graça do
+      // que uma linha em branco no meio do feed.
+      return { acao: "mexeu em", comObra: true };
+  }
+}

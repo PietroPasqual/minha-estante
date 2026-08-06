@@ -1,0 +1,95 @@
+import { useEffect } from "react";
+import { useStore } from "../../store/useStore";
+import { agruparFeed, fraseDoFeed } from "../../lib/feed";
+import { tempoRel, tipoDe } from "../../lib/helpers";
+
+// ---------- O feed ----------
+// Substitui o cartão "Últimas atualizações", que mostrava uma linha por
+// amigo com a última obra que ele mexeu. Aquilo era um retrato, não uma
+// linha do tempo: não havia "o que aconteceu na terça", e a data vinha
+// do `updated_at`, que anda em toda edição — corrigir a capa de uma
+// obra parada há um ano republicava a pessoa no topo.
+//
+// Aqui cada linha é um EVENTO gravado quando aconteceu. Ver
+// supabase/atividades.sql e lib/feed.js.
+export default function FeedCard() {
+  const { feed, feedFim, feedBuscando, carregarFeed, nomes, user, amizades } = useStore();
+
+  // `amizades.length` na dependência e não o array: a lista é
+  // reconstruída a cada carga do social, e o array como dependência
+  // rebuscaria o feed inteiro sem nada ter mudado.
+  const quantosAmigos = amizades.filter((a) => a.status === "aceita").length;
+  useEffect(() => {
+    carregarFeed(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quantosAmigos]);
+
+  const linhas = agruparFeed(feed || []);
+  const nomeDe = (uid) =>
+    uid === (user && user.id) ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor";
+
+  return (
+    <section className="perfil-card">
+      <span className="perfil-handle alt">Feed</span>
+      <h3 className="perfil-section-title display">O que anda acontecendo</h3>
+
+      {feed === null ? (
+        <div className="loading mono">carregando…</div>
+      ) : linhas.length === 0 ? (
+        <p className="perfil-empty">
+          Nada por aqui ainda. O feed enche sozinho conforme você e seus amigos começam e terminam
+          obras — e você escolhe o que publicar nas Configurações.
+        </p>
+      ) : (
+        <>
+          <div className="feed">
+            {linhas.map((l) => {
+              const obra = l.eventos[0].obras;
+              const { acao, comObra } = fraseDoFeed(l, tipoDe(obra || {}));
+              return (
+                <div className={`feed-item ${l.tipo}`} key={l.id}>
+                  {obra && obra.cover_url ? (
+                    <img className="feed-capa" src={obra.cover_url} alt="" loading="lazy" />
+                  ) : (
+                    <div className="feed-capa feed-capa-ph display" aria-hidden="true">
+                      {((obra && obra.name) || "?").trim()[0]?.toUpperCase()}
+                    </div>
+                  )}
+                  <div className="feed-txt">
+                    <p className="feed-frase">
+                      <span className="feed-quem">{nomeDe(l.user_id)}</span> {acao}
+                      {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
+                    </p>
+                    {/* Na linha agrupada, os nomes das obras vão aqui —
+                        "adicionou 12 obras" sem dizer quais é um número
+                        sem assunto. */}
+                    {!comObra && (
+                      <p className="feed-obras mono">
+                        {l.eventos
+                          .slice(0, 4)
+                          .map((e) => (e.obras && e.obras.name) || "?")
+                          .join(", ")}
+                        {l.n > 4 ? ` e mais ${l.n - 4}` : ""}
+                      </p>
+                    )}
+                    <p className="feed-quando mono">{tempoRel(l.quando)}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {!feedFim && (
+            <button
+              className="diario-mais"
+              onClick={() => carregarFeed(true)}
+              disabled={feedBuscando}
+            >
+              {feedBuscando ? "Carregando…" : "Ver mais"}
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

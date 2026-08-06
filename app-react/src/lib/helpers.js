@@ -167,7 +167,7 @@ export const ATIVIDADE = {
 
 // "Fulano está lendo Round 6" para um dorama é o mesmo erro do "cap."
 // num anime. Antes o verbo não variava porque a consulta da atividade
-// não trazia a coluna `tipo`; agora traz (socialService.atividadeDeAmigos).
+// não trazia a coluna `tipo`; agora traz (socialService.obrasDeVarios).
 //
 // A obra é OPCIONAL: sem ela o verbo é o de leitura, que é o que a tela
 // mostrava antes. Só "lendo" muda — "quer começar", "pausou" e

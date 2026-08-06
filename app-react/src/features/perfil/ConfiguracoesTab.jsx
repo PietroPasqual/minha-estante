@@ -3,10 +3,24 @@ import { useStore } from "../../store/useStore";
 import * as perfilService from "../../services/perfilService";
 import * as authService from "../../services/authService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
+import { podePublicar, TIPOS_PADRAO } from "../../lib/feed";
 import { IconOlho, IconSair } from "../../components/Icons";
 import AvisosCard from "./AvisosCard";
 import EstantePublicaCard from "./EstantePublicaCard";
 import BackupCard from "./BackupCard";
+
+// Os SEIS tipos que o app gera hoje. Os outros três do CHECK do banco
+// (resenhou, listou, conquistou) não têm o que publicar ainda — mostrar
+// um interruptor para eles seria prometer o que não existe.
+// prettier-ignore
+const ROTULOS_FEED = [
+  ["iniciou",   "Comecei uma obra"],
+  ["finalizou", "Terminei uma obra"],
+  ["releu",     "Voltei a ler/ver"],
+  ["avaliou",   "Dei nota"],
+  ["favoritou", "Favoritei"],
+  ["adicionou", "Adicionei à estante"],
+];
 
 // ---------- Aba Configurações ----------
 // Aqui fica só a CONTA: nome, @nick, bio, e-mail, senha e tema. Avisos,
@@ -29,6 +43,24 @@ export default function ConfiguracoesTab() {
   const [verSenha, setVerSenha] = useState(false);
   const [tema, setTema] = useState(temaAtual());
   const [salvando, setSalvando] = useState(false);
+
+  // ---------- o interruptor do feed ----------
+  // Grava na hora, sem esperar o "Salvar alterações": é um botão de
+  // liga/desliga, e um que só vale depois de outro botão é o tipo de
+  // coisa que faz a pessoa achar que publicou o que não publicou.
+  const publica = (tipo) => podePublicar(tipo, perfil && perfil.feed_tipos);
+  const alternarTipo = async (tipo) => {
+    const atual = Array.isArray(perfil && perfil.feed_tipos) ? perfil.feed_tipos : TIPOS_PADRAO;
+    const novos = atual.includes(tipo) ? atual.filter((t) => t !== tipo) : [...atual, tipo];
+    // A tela vira antes da rede: o toque tem de responder na hora.
+    setPerfil({ ...(perfil || { user_id: user.id }), feed_tipos: novos });
+    try {
+      await perfilService.salvarPerfil(user.id, { feed_tipos: novos });
+    } catch (e) {
+      setPerfil({ ...(perfil || { user_id: user.id }), feed_tipos: atual });
+      mostrarToast("Não foi possível salvar a preferência.");
+    }
+  };
 
   // O perfil vem do banco DEPOIS que a tela monta. Como estes campos só
   // liam o valor inicial, abrir Configurações nesse intervalo mostrava
@@ -156,6 +188,38 @@ export default function ConfiguracoesTab() {
       <div className="field">
         <label htmlFor="p-email">E-mail da conta</label>
         <input id="p-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
+
+      <hr className="divider" />
+
+      {/* ---------- o que vai para o feed ----------
+          Uma lista do que PUBLICA e não do que bloqueia: quando um tipo
+          novo existir, ele simplesmente não estará na lista de ninguém e
+          nasce desligado. Ver supabase/feed-preferencias.sql. */}
+      <div className="field">
+        {/* <span> e não <label>: um rótulo de GRUPO não tem controle
+            único para apontar, e o `<label>` sem `htmlFor` não criava
+            grupo nenhum — o leitor de tela lia seis botões soltos.
+            Mesmo par `rotulo-grupo` + `aria-labelledby` do ObraForm. */}
+        <span className="rotulo-grupo" id="g-feed">
+          O que seus amigos veem <span className="label-hint">(o resto fica só seu)</span>
+        </span>
+        <div className="chips" role="group" aria-labelledby="g-feed">
+          {ROTULOS_FEED.map(([id, rotulo]) => {
+            const ligado = publica(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`chip ${ligado ? "on" : ""}`}
+                aria-pressed={ligado}
+                onClick={() => alternarTipo(id)}
+              >
+                {rotulo}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <hr className="divider" />

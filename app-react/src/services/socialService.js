@@ -190,26 +190,16 @@ export async function alternarCurtida(obraId, jaCurtiu, meuId) {
     if (error) throw error;
   }
 }
-
-// Última obra mexida por cada amigo (mostrada no card dele).
-export async function atividadeDeAmigos(ids) {
-  if (!ids.length) return {};
-  const { data } = await sb
-    .from("obras")
-    // `tipo` entra para a tela poder dizer "ep." num anime e "está
-    // vendo" num dorama. É uma coluna a mais numa consulta que já roda
-    // e já é limitada a 80 linhas — e sem ela as duas telas caíam no
-    // default `manga` e escreviam "cap." em tudo.
-    .select("user_id,name,chapter,status,tipo,updated_at")
-    .in("user_id", ids)
-    .order("updated_at", { ascending: false })
-    .limit(80);
-  const ultima = {};
-  (data || []).forEach((o) => {
-    if (!ultima[o.user_id]) ultima[o.user_id] = o;
-  });
-  return ultima;
-}
+// ---------- por que NÃO há mais um `atividadeDeAmigos` ----------
+// Existia, e já não era chamado por ninguém: o "está lendo X" da lista
+// de conversas passou a sair de `obrasDeVarios` + `ultimaDeCada`, e
+// esta função ficou para trás com um defeito dentro — o `limit(80)`
+// dela era para TODOS os amigos somados, então um amigo que editasse 80
+// obras esconderia todos os outros.
+//
+// Saiu junto com o cartão "Últimas atualizações", que o feed
+// substituiu. Deixá-la seria guardar um bug para quem um dia precisasse
+// de "a última obra de cada amigo" e a encontrasse pelo nome.
 
 // Quantas visualizações a sua estante recebeu.
 export async function totalVisitas() {
