@@ -1,9 +1,10 @@
 import { sb } from "../lib/supabase";
 import { normalizar } from "../lib/helpers";
-import { lerSerie } from "../lib/mangaupdates";
+import { lerSerie as lerSerieMangaUpdates } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
 import { doMangaDex, doAniList } from "../lib/catalogo";
 import { criarPorteiro } from "../lib/limite";
+import { lerSerie as lerSerieTmdb, lerFilme, lerLista } from "../lib/tmdb";
 
 // ---------- Camada de serviço: busca de capítulos ----------
 // Descobre quantos capítulos a obra já tem, a situação da publicação
@@ -21,21 +22,26 @@ const MANGADEX_BASE = "https://api.mangadex.org";
 // O MangaDex é só de mangá/manhwa. O AniList tem os dois catálogos, e
 // quem escolhe é o `type` do GraphQL.
 //
-// Série, dorama e filme apontam para ANIME porque é a fonte gratuita e
-// sem chave mais próxima: acha o que for animação japonesa (inclusive
-// filme e temporada) e não acha o resto — que é melhor do que devolver
-// o número errado, como acontecia antes.
-//
 // `campo` existe porque o total não é a mesma coisa em todo tipo: filme
 // guarda MINUTOS em chapter (veja TIPOS.filme.minutos em helpers), então
 // para ele o total é a duração, não a contagem de episódios.
+// `tmdb` é a fonte de série ocidental, dorama com atores e filme comum —
+// tudo que o AniList não tem por ser catálogo de animação japonesa.
+//
+// ANIME NÃO usa TMDB de propósito: o AniList é melhor nisso (conhece
+// temporada, formato e o mangá de origem), e o TMDB mistura anime com
+// série ocidental de um jeito que atrapalharia a contagem.
+//
+// O AniList continua como reserva nos três: se o TMDB não achar — ou se
+// a chave dele nunca tiver sido cadastrada —, a busca cai para lá, que
+// é exatamente o comportamento de hoje.
 export const FONTES = {
-  manga:  { anilist: "MANGA", mangadex: true,  campo: "chapters" },
-  livro:  { anilist: "MANGA", mangadex: false, campo: "chapters" },
-  anime:  { anilist: "ANIME", mangadex: false, campo: "episodes" },
-  serie:  { anilist: "ANIME", mangadex: false, campo: "episodes" },
-  dorama: { anilist: "ANIME", mangadex: false, campo: "episodes" },
-  filme:  { anilist: "ANIME", mangadex: false, campo: "duration" },
+  manga:  { anilist: "MANGA", mangadex: true,  tmdb: false, campo: "chapters" },
+  livro:  { anilist: "MANGA", mangadex: false, tmdb: false, campo: "chapters" },
+  anime:  { anilist: "ANIME", mangadex: false, tmdb: false, campo: "episodes" },
+  serie:  { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "episodes" },
+  dorama: { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "episodes" },
+  filme:  { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "duration" },
 };
 
 // tipo desconhecido (backup antigo, dado estranho) cai em mangá, igual
@@ -254,7 +260,7 @@ export async function buscarViaMangaUpdates(nome) {
     const { data, error } = await sb.functions.invoke("buscar-mangaupdates", { body: { nome } });
     if (error || !data || data.erro || data.vazio) return null;
 
-    const r = lerSerie(data);
+    const r = lerSerieMangaUpdates(data);
     if (!r || !r.total) return null;
 
     return {
@@ -268,6 +274,45 @@ export async function buscarViaMangaUpdates(nome) {
   } catch (e) {
     return null;   // função ausente ou fora do ar: as outras fontes seguem
   }
+}
+
+// ---------- TMDB ----------
+// Série, dorama e filme. Passa pela Edge Function porque a chave do
+// TMDB não pode ir embutida no JavaScript do navegador.
+//
+// Uma requisição serve aos DOIS usos: a função devolve o detalhe da
+// obra mais relevante e, junto, a lista de cinco resultados da busca —
+// que é o que a lista de sugestões precisa.
+async function tmdbBruto(nome, tipo) {
+  try {
+    const { data, error } = await sb.functions.invoke("buscar-tmdb", { body: { nome, tipo } });
+    if (error || !data || data.erro || data.vazio) return null;
+    // função publicada mas sem a chave cadastrada: não é erro, é fonte
+    // não configurada. O app segue com o AniList, como antes.
+    if (data.semChave) return null;
+    if (data.limite) return null;
+    return data;
+  } catch (e) {
+    return null;   // função ausente ou fora do ar: as outras fontes seguem
+  }
+}
+
+export async function buscarViaTmdb(nome, tipo) {
+  const bruto = await tmdbBruto(nome, tipo);
+  if (!bruto) return null;
+
+  const r = tipo === "filme" ? lerFilme(bruto) : lerSerieTmdb(bruto);
+  if (!r || !r.titulo) return null;
+
+  return {
+    ...r,
+    estadoTxt: TEXTO_ESTADO.ANIME[r.pub],
+  };
+}
+
+async function sugestoesViaTmdb(termo, tipo) {
+  const bruto = await tmdbBruto(termo, tipo);
+  return bruto ? lerLista(bruto, tipo) : [];
 }
 
 // A busca por relevância às vezes acha uma obra parecida (spin-off,
@@ -296,7 +341,17 @@ export async function buscarCapitulos(nome, tipo = "manga") {
   // cruzar. A proteção que sobra é o tituloConfiavel: sem ele, procurar
   // uma série qualquer traria o anime de nome parecido e gravaria a
   // contagem de episódios dele como se fosse da obra certa.
-  if (!fonteDe(tipo).mangadex) {
+  const fonte = fonteDe(tipo);
+
+  // Série, dorama e filme: TMDB primeiro. Ele é o único dos dois que
+  // conhece série ocidental — e, quando acha, traz o mapa de temporadas
+  // junto, que o AniList não tem.
+  if (fonte.tmdb) {
+    const tm = await buscarViaTmdb(nome, tipo);
+    if (tm && tituloConfiavel(nome, tm.titulo)) return tm;
+  }
+
+  if (!fonte.mangadex) {
     let al = null;
     try { al = await buscarViaAniList(nome, tipo); } catch (e) { return null; }
     return al && tituloConfiavel(nome, al.titulo) ? al : null;
@@ -370,9 +425,16 @@ export async function buscarSugestoes(nome, tipo = "manga", limite = 5) {
   if (!nome || nome.trim().length < 3) return [];
   const termo = nome.trim();
   const fonte = fonteDe(tipo);
-  return fonte.mangadex
-    ? sugestoesViaMangaDex(termo, limite)
-    : sugestoesViaAniList(termo, fonte, limite);
+  if (fonte.mangadex) return sugestoesViaMangaDex(termo, limite);
+
+  // TMDB primeiro nos tipos que ele cobre; lista vazia (fonte não
+  // configurada, ou nada achado) cai para o AniList, como antes.
+  if (fonte.tmdb) {
+    const doTmdb = await sugestoesViaTmdb(termo, tipo);
+    if (doTmdb.length) return doTmdb.slice(0, limite);
+  }
+
+  return sugestoesViaAniList(termo, fonte, limite);
 }
 
 // SEARCH_MATCH ordena por proximidade com o que foi digitado, que é o

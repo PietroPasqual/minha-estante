@@ -1,4 +1,5 @@
 import { normalizar as normalizarFaixas } from "./volumes";
+import { limpar } from "./sinopse";
 
 // ---------- Leitura da resposta do TMDB ----------
 // O TMDB (themoviedb.org) é a fonte que faltava: série ocidental, dorama
@@ -105,8 +106,9 @@ export function lerSerie(d) {
     pub: estadoDe(d.status),
     capa: capaDe(d.poster_path),
     ano: ano(d.first_air_date),
-    sinopse: texto(d.overview) || "",
+    sinopse: limpar(texto(d.overview) || ""),
     adulto: d.adult === true,
+    generos: Array.isArray(d.generos || d.genres) ? (d.generos || d.genres) : [],
     temporadas,
     ids: idsDe(d),
   };
@@ -129,11 +131,53 @@ export function lerFilme(d) {
     pub: estadoDe(d.status),
     capa: capaDe(d.poster_path),
     ano: ano(d.release_date),
-    sinopse: texto(d.overview) || "",
+    sinopse: limpar(texto(d.overview) || ""),
     adulto: d.adult === true,
+    generos: Array.isArray(d.generos || d.genres) ? (d.generos || d.genres) : [],
     temporadas: [],
     ids: idsDe(d),
   };
+}
+
+// ---------- A lista de sugestões ----------
+// Sai da MESMA resposta: a busca do TMDB devolve cinco resultados, e a
+// função agora repassa em `resultados`. O que a lista NÃO tem é a
+// contagem de episódios (ou a duração) — isso só existe no detalhe, um
+// por obra.
+//
+// Não é problema: é exatamente o caso do MangaDex, onde obra em
+// lançamento vem sem `lastChapter`. A sugestão aparece sem contagem, e
+// escolher uma completa o número com UMA busca.
+export function lerLista(resposta, tipo = "serie") {
+  const brutos = resposta && Array.isArray(resposta.resultados) ? resposta.resultados : [];
+  const ehFilme = tipo === "filme";
+
+  return brutos
+    .map((r) => {
+      const titulo = ehFilme
+        ? texto(r.title) || texto(r.original_title)
+        : texto(r.name) || texto(r.original_name);
+      if (!titulo) return null;
+
+      return {
+        id: String(r.id),
+        titulo,
+        // a busca não traz contagem; quem escolhe dispara a busca do
+        // número, como já acontece com mangá em lançamento
+        total: 0,
+        pub: "lancamento",
+        capa: capaDe(r.poster_path),
+        ano: ano(ehFilme ? r.release_date : r.first_air_date),
+        sinopse: limpar(r.overview),
+        // o `genre_ids` da busca é numérico e não diz nada a ninguém; os
+        // gêneros por extenso só vêm no detalhe, ao escolher
+        generos: [],
+        altTitles: [],
+        adulto: r.adult === true,
+        ids: idsDe(r),
+      };
+    })
+    .filter(Boolean);
 }
 
 // O id do TMDB e o do IMDb, no formato de string que o catálogo canônico

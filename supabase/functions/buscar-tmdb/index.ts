@@ -98,6 +98,29 @@ Deno.serve(async (req) => {
     const lista = Array.isArray(achados?.results) ? achados.results : [];
     if (!lista.length) return json({ vazio: true });
 
+    // ---------- A lista, de graça ----------
+    // A busca JÁ devolveu cinco resultados com título, ano, sinopse e
+    // capa — a função estava jogando fora e ficando só com o primeiro.
+    // A lista de sugestões do formulário precisa exatamente disso, e não
+    // custa uma requisição a mais.
+    //
+    // O que ela NÃO tem é a contagem de episódios (ou a duração): isso
+    // só vem no detalhe, um por obra. O app resolve como já resolve com
+    // o MangaDex — a sugestão aparece sem contagem, e escolher uma
+    // completa o número com UMA busca.
+    const resultados = lista.slice(0, 5).map((r: any) => ({
+      id: r?.id ?? null,
+      name: r?.name ?? null,
+      original_name: r?.original_name ?? null,
+      title: r?.title ?? null,
+      original_title: r?.original_title ?? null,
+      overview: r?.overview ?? "",
+      poster_path: r?.poster_path ?? null,
+      first_air_date: r?.first_air_date ?? null,
+      release_date: r?.release_date ?? null,
+      adult: r?.adult ?? false,
+    }));
+
     // O primeiro da relevância. Diferente da MangaUpdates, aqui não há
     // "novela x quadrinho" para desempatar: o catálogo já é do tipo
     // certo, porque a rota é.
@@ -131,6 +154,9 @@ Deno.serve(async (req) => {
       release_date: d?.release_date ?? null,
       status: d?.status ?? "",
       adult: d?.adult ?? false,
+      // vêm em português no detalhe, com nome e tudo — diferente do
+      // `genre_ids` numérico que a busca devolve
+      genres: Array.isArray(d?.genres) ? d.genres.map((g: any) => g?.name).filter(Boolean) : [],
       // série
       number_of_episodes: d?.number_of_episodes ?? null,
       number_of_seasons: d?.number_of_seasons ?? null,
@@ -145,6 +171,8 @@ Deno.serve(async (req) => {
       // filme
       runtime: d?.runtime ?? null,
       imdb_id: d?.imdb_id ?? null,
+      // as outras opções da busca, para a lista de sugestões
+      resultados,
     });
   } catch (e) {
     return json({ erro: String(e) }, 500);
