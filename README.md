@@ -114,6 +114,17 @@ npx supabase functions deploy <nome> --no-verify-jwt
 - `avisar-capitulos` — agendada por cron, manda push de capítulo novo
 - `buscar-mangaupdates` — consulta o catálogo da MangaUpdates, que é a
   fonte mais certa para contagem de capítulo de manhwa
+- `buscar-tmdb` — série, dorama e filme, que o AniList não cobre por ser
+  catálogo de animação japonesa. **Precisa de uma chave**, guardada como
+  segredo e nunca no código:
+
+```bash
+npx supabase secrets set TMDB_KEY=<sua chave v3 do themoviedb.org>
+npx supabase functions deploy buscar-tmdb --no-verify-jwt
+```
+
+  Sem a chave, a função responde `{ semChave: true }` e o app segue com
+  o AniList — igual a antes.
 
 O `--no-verify-jwt` vale para a `buscar-mangaupdates`: ela não toca em dado de
 ninguém, recebe um nome e devolve o que um catálogo público diz. Sem a flag ela
