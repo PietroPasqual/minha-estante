@@ -62,11 +62,19 @@ export default function HistoricoModal() {
         <div className="hist-leituras">
           <p className="chart-title">{tipoDe(obra).reTitulo}</p>
           <div className="hist-lista">
-            {linhasDeLeitura(obra).map((l) => (
+            {/* `leituras` entra na conta: uma leitura registrada ANTES do
+                `created_at` denuncia que o registro está errado (obra
+                criada offline, backup restaurado) e puxa o início para
+                trás. Ver `inicioDaPrimeira` em lib/releitura.js. */}
+            {linhasDeLeitura(obra, leituras || []).map((l) => (
               <div className="hist-item leitura" key={l.n}>
                 <span className="hist-leitura-n mono">{l.rotulo}</span>
                 <span className="hist-leitura-quando mono">
-                  {l.quando ? `começou em ${dataCheia(l.quando)}` : "início não registrado"}
+                  {!l.quando
+                    ? "início não registrado"
+                    : l.exato
+                      ? `começou em ${dataCheia(l.quando)}`
+                      : `começou antes de ${dataCheia(l.quando)}`}
                 </span>
               </div>
             ))}
