@@ -99,6 +99,18 @@ export function eventosDe(antes, campos) {
   return eventos;
 }
 
+// ---------- O evento de publicar uma lista ----------
+// Porta única, como o `eventosDe`. Não fica junto dele porque não há
+// obra nenhuma envolvida: `eventosDe` recebe "a obra antes" e "os campos
+// que vão ser gravados", e aqui não existe nem um nem outro.
+//
+// `obra_id` fica nulo, e é isso que torna este evento diferente de todos
+// os outros — ver o filtro em `agruparFeed`.
+export function eventoDeLista(nome) {
+  if (!nome) return [];
+  return [{ tipo: "listou", obra_id: null, colecao: nome, dados: {} }];
+}
+
 // ---------- O evento de nascimento ----------
 // Separado do `eventosDe` porque não há "antes": a obra acabou de
 // existir. E é UM evento, nunca dois — a obra adicionada já em leitura
@@ -132,8 +144,30 @@ const linha = (eventos) => ({
 // `finalizou` no meio continuam duas linhas — juntá-los teria de mover
 // um evento para fora do lugar dele na ordem, e a linha do tempo
 // deixaria de ser uma linha do tempo.
+// ---------- a obra que a RLS escondeu ----------
+// Isto era um `obras!inner` na consulta, e o join fazia o banco sumir com
+// o evento cuja obra a política esconde — senão ele voltaria com
+// `obras: null` e viraria uma linha muda no feed.
+//
+// O `inner` teve de sair quando nasceu o `listou`, que NÃO é sobre uma
+// obra: com ele, todo evento de `obra_id` nulo era descartado pelo
+// próprio join, e a lista publicada nunca chegaria ao feed de ninguém.
+//
+// Então a regra desceu para cá, e a diferença está na segunda metade:
+// evento SEM obra passa (não há o que esconder); evento COM obra só
+// passa se a obra veio junto.
+//
+// E ela mora no agrupamento, não na consulta, de propósito: filtrar
+// antes faria a página voltar mais curta que o `limite`, e o `temMais` e
+// o `cursorDe` leem a página CRUA para decidir o que vem depois. Filtrar
+// lá encurtaria o feed sem motivo e, pior, faria o cursor pular as
+// linhas escondidas de novo a cada página.
+const obraVisivel = (e) => !e.obra_id || !!e.obras;
+
 export function agruparFeed(eventos) {
-  const lista = (Array.isArray(eventos) ? eventos : []).filter((e) => e && e.created_at);
+  const lista = (Array.isArray(eventos) ? eventos : []).filter(
+    (e) => e && e.created_at && obraVisivel(e)
+  );
   const linhas = [];
   let atual = null;
 
@@ -220,6 +254,13 @@ export function fraseDoFeed(linha, tipoDaObra) {
       // `linha.n`, que é quantos eventos a linha juntou.
       const vez = Number(dados.n) > 1 ? `${Math.floor(dados.n)}ª` : "2ª";
       return { acao: `começou a ${vez} ${t.reNome || "leitura"} de`, comObra: true };
+    }
+    case "listou": {
+      // O assunto é a COLEÇÃO, não uma obra — por isso o nome entra na
+      // própria frase e o `comObra` é falso. Deixar o nome de fora daria
+      // "Ana publicou uma lista", que não diz qual.
+      const nome = linha.eventos && linha.eventos[0] && linha.eventos[0].colecao;
+      return { acao: nome ? `publicou a lista ${nome}` : "publicou uma lista", comObra: false };
     }
     case "favoritou":
       return { acao: "favoritou", comObra: true };

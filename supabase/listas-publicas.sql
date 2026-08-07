@@ -239,8 +239,18 @@ grant execute on function public.colecao_publica(uuid) to anon, authenticated;
 -- dentro do JSON, despublicar a lista deixaria o nome vivo nos posts
 -- antigos, fora do alcance da regra que deveria escondê-lo.
 --
--- Com coluna e chave estrangeira, o feed junta com `colecoes` e a
--- visibilidade de LÁ decide o que aparece. Uma fonte, uma regra.
+-- Coluna, então — e com chave estrangeira, que é o que dá a integridade
+-- e o CASCADE de baixo.
+--
+-- ⚠️ O que NÃO dá para fazer, e é bom estar escrito: o feed não pode
+-- juntar com `colecoes` para consultar a visibilidade. A RLS do bloco 2
+-- é de DONO, e tem de ser, porque a linha carrega o `share_id` — para o
+-- feed de um amigo, esta tabela simplesmente não existe.
+--
+-- Então despublicar APAGA os eventos `listou` daquela coleção, do lado
+-- do app (services/colecaoService.js). É coerente com a casa:
+-- `atividades` já não tem UPDATE de propósito, e o próprio arquivo diz
+-- "quem se arrepende apaga". Despublicar é arrepender-se.
 alter table public.atividades
   add column if not exists colecao text;
 

@@ -10,9 +10,13 @@ import EstantePublicaCard from "./EstantePublicaCard";
 import ListasOrfasCard from "./ListasOrfasCard";
 import BackupCard from "./BackupCard";
 
-// Os SEIS tipos que o app gera hoje. Os outros três do CHECK do banco
-// (resenhou, listou, conquistou) não têm o que publicar ainda — mostrar
-// um interruptor para eles seria prometer o que não existe.
+// Os SETE tipos que o app gera hoje. `listou` entrou com as listas
+// públicas; `resenhou` e `conquistou` continuam sem o que publicar, e
+// mostrar um interruptor para eles seria prometer o que não existe.
+//
+// `listou` nasce DESLIGADO como todos os outros fora do padrão
+// (TIPOS_PADRAO é só iniciou/finalizou). Publicar uma lista e anunciar
+// que publicou são duas decisões, e a segunda é opt-in.
 // prettier-ignore
 const ROTULOS_FEED = [
   ["iniciou",   "Comecei uma obra"],
@@ -21,6 +25,7 @@ const ROTULOS_FEED = [
   ["avaliou",   "Dei nota"],
   ["favoritou", "Favoritei"],
   ["adicionou", "Adicionei à estante"],
+  ["listou",    "Publiquei uma lista"],
 ];
 
 // ---------- Aba Configurações ----------

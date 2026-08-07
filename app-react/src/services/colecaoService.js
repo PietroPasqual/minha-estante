@@ -57,6 +57,38 @@ export async function removerColecao(userId, nome) {
   if (error) throw error;
 }
 
+// ---------- Retirar o anúncio da lista ----------
+// Despublicar apaga os eventos `listou` daquela coleção.
+//
+// ---------- por que apagar, e não esconder ----------
+// O bloco 4 do atividades.sql proíbe guardar em `atividades` uma cópia
+// do que outra tabela governa, e o nome da coleção é exatamente isso: a
+// visibilidade dela mora em `colecoes`. O plano era o feed juntar as
+// duas tabelas e deixar a visibilidade decidir.
+//
+// Só que a RLS de `colecoes` é de DONO — e tem de ser, porque a linha
+// carrega o `share_id`. Então o feed de um amigo não consegue fazer esse
+// join: para ele, a tabela não existe. A opção de abrir `colecoes` para
+// terceiros está fora de questão pelo token.
+//
+// Sobra apagar, e isso está de acordo com a casa: `atividades` já não
+// tem UPDATE de propósito ("quem se arrepende apaga"). Despublicar é
+// arrepender-se, e deixar "Ana publicou a lista X" no feed de todo mundo
+// depois que a Ana retirou a lista é justamente o que o bloco 4 queria
+// evitar.
+//
+// Falha em silêncio é problema de quem chama: não conseguir apagar o
+// anúncio não pode impedir a despublicação de acontecer.
+export async function apagarEventosDaLista(userId, nome) {
+  const { error } = await sb
+    .from("atividades")
+    .delete()
+    .eq("user_id", userId)
+    .eq("tipo", "listou")
+    .eq("colecao", nome);
+  if (error) throw error;
+}
+
 // ---------- A lista aberta por link ----------
 // Sem login, como a estante pública. Quem protege é a função no banco:
 // ela só responde para coleção com `visibilidade = 'link'`.

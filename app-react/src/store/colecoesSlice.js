@@ -21,6 +21,7 @@
 // caminho do EstantePublicaCard, que também espera a resposta.
 
 import * as colecaoService from "../services/colecaoService";
+import { eventoDeLista } from "../lib/feed";
 
 let colecoesBuscadasEm = 0;
 
@@ -83,6 +84,18 @@ export const criarColecoesSlice = (set, get) => ({
       // estava privada, e nesse caso não há o que guardar.
       const sem = lista.filter((c) => c.nome !== nome);
       set({ colecoes: linha ? [...sem, linha] : sem });
+
+      // ---------- o feed vem DEPOIS, e nunca atrapalha ----------
+      // A publicação já está gravada quando se chega aqui. Mesma ordem
+      // do `publicarNoFeed` no estanteSlice, e pelo mesmo motivo: um
+      // evento social que não sai é um evento social que não sai.
+      if (publicada) {
+        // Despublicou: retira o anúncio. Ver o porquê de apagar (e não
+        // esconder) em services/colecaoService.js.
+        colecaoService.apagarEventosDaLista(user.id, nome).catch(() => {});
+      } else {
+        get().publicarNoFeed(eventoDeLista(nome));
+      }
     } catch (e) {
       get().mostrarToast(
         publicada ? "Não foi possível despublicar a lista." : "Não foi possível publicar a lista."

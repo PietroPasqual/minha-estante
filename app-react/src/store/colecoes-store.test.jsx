@@ -5,12 +5,14 @@ const listarColecoes = vi.hoisted(() => vi.fn(async () => []));
 const publicarColecao = vi.hoisted(() => vi.fn());
 const despublicarColecao = vi.hoisted(() => vi.fn());
 const removerColecao = vi.hoisted(() => vi.fn(async () => {}));
+const apagarEventosDaLista = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock("../services/colecaoService", () => ({
   listarColecoes: (...a) => listarColecoes(...a),
   publicarColecao: (...a) => publicarColecao(...a),
   despublicarColecao: (...a) => despublicarColecao(...a),
   removerColecao: (...a) => removerColecao(...a),
+  apagarEventosDaLista: (...a) => apagarEventosDaLista(...a),
   listaPublica: vi.fn(async () => []),
 }));
 
@@ -36,6 +38,7 @@ beforeEach(() => {
   publicarColecao.mockImplementation(async () => PUBLICADA);
   despublicarColecao.mockImplementation(async () => PRIVADA);
   removerColecao.mockImplementation(async () => {});
+  apagarEventosDaLista.mockImplementation(async () => {});
   montar();
 });
 
@@ -203,5 +206,58 @@ describe("remover a linha da coleção órfã", () => {
     montar({ colecoes: [PUBLICADA] });
     await act(async () => useStore.getState().removerColecao("Berserk"));
     expect(useStore.getState().colecaoOcupada).toBe(null);
+  });
+});
+
+describe("o anúncio no feed", () => {
+  const publicarNoFeed = vi.fn();
+
+  const comFeed = (p = {}) => {
+    montar({ publicarNoFeed, ...p });
+    publicarNoFeed.mockClear();
+    apagarEventosDaLista.mockClear();
+  };
+
+  it("publicar anuncia a lista", async () => {
+    comFeed();
+    await act(async () => useStore.getState().alternarColecao("Berserk"));
+
+    expect(publicarNoFeed).toHaveBeenCalledWith([
+      { tipo: "listou", obra_id: null, colecao: "Berserk", dados: {} },
+    ]);
+    expect(apagarEventosDaLista).not.toHaveBeenCalled();
+  });
+
+  // Despublicar é retirar. Deixar "publicou a lista X" no feed de todo
+  // mundo depois de retirá-la é o que o bloco 4 do atividades.sql quer
+  // evitar — e o feed não pode consultar `colecoes`, que é só do dono.
+  it("despublicar retira o anúncio", async () => {
+    comFeed({ colecoes: [PUBLICADA] });
+    await act(async () => useStore.getState().alternarColecao("Berserk"));
+
+    expect(apagarEventosDaLista).toHaveBeenCalledWith("eu", "Berserk");
+    expect(publicarNoFeed).not.toHaveBeenCalled();
+  });
+
+  // O feed vem depois da gravação e nunca a atrapalha.
+  it("falhar ao retirar o anúncio não desfaz a despublicação", async () => {
+    comFeed({ colecoes: [PUBLICADA] });
+    apagarEventosDaLista.mockImplementation(async () => {
+      throw new Error("sem rede");
+    });
+    await act(async () => useStore.getState().alternarColecao("Berserk"));
+
+    expect(linhas()).toEqual([PRIVADA]);
+    expect(useStore.getState().toast).toBe(null);
+  });
+
+  it("publicação que falhou não anuncia nada", async () => {
+    comFeed();
+    publicarColecao.mockImplementation(async () => {
+      throw new Error("sem rede");
+    });
+    await act(async () => useStore.getState().alternarColecao("Berserk"));
+
+    expect(publicarNoFeed).not.toHaveBeenCalled();
   });
 });

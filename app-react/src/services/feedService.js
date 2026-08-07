@@ -16,6 +16,9 @@ export async function publicarAtividades(eventos) {
     linhas.map((e) => ({
       tipo: e.tipo,
       obra_id: e.obra_id || null,
+      // O assunto do `listou`. Nulo em todos os outros tipos, e o CHECK
+      // do banco exige exatamente isso — ver listas-publicas.sql.
+      colecao: e.colecao || null,
       dados: e.dados || {},
       // `created_at` vai junto quando o evento veio da fila: sem ele o
       // banco põe `now()`, que é a hora da SINCRONIZAÇÃO. O que
@@ -30,14 +33,19 @@ export async function publicarAtividades(eventos) {
 // Cursor em (created_at, id) e nunca offset — ver o índice em
 // supabase/atividades.sql para a medição que sustenta isso.
 //
-// `!inner` no join de obras não é enfeite: sem ele, um evento cuja obra
-// a RLS esconde voltaria com `obras: null` e viraria uma linha muda no
-// feed. Com ele, some — que é o que a política queria dizer.
+// O join de obras é FROUXO (sem `!inner`), e isso mudou por causa do
+// `listou`: ele não é sobre uma obra e tem `obra_id` nulo, então o join
+// estrito o descartava — a lista publicada nunca chegava ao feed.
+//
+// O que o `!inner` fazia (sumir com o evento cuja obra a RLS esconde)
+// não se perdeu: virou regra no `agruparFeed`. Está lá, e não aqui,
+// porque a página precisa voltar CRUA — `temMais` e `cursorDe` decidem a
+// paginação pela contagem que o banco devolveu.
 export async function paginaDoFeed(ids, cursor, limite = 20) {
   if (!ids || !ids.length) return [];
   let q = sb
     .from("atividades")
-    .select("id,user_id,tipo,obra_id,dados,created_at,obras!inner(id,name,tipo,cover_url)")
+    .select("id,user_id,tipo,obra_id,colecao,dados,created_at,obras(id,name,tipo,cover_url)")
     .in("user_id", ids)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
