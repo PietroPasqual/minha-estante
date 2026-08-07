@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Estanty">
+  <!-- O ícone do Estanty.
+
+       Era o emoji de livros desenhado como texto dentro de um SVG, em
+       DOIS lugares (no index.html e no manifest.json), com fundo em um e
+       sem fundo no outro. Emoji como ícone tem um defeito que só aparece
+       na aba: cada sistema o desenha com a própria fonte, e a 16px não
+       sobra forma nenhuma. Vira um borrão colorido diferente em cada
+       máquina, e não diz o nome do app.
+
+       Este é feito de retângulos, então é o MESMO em todo lugar. Um "E"
+       de Estanty nas três cores da marca, com a barra vermelha embaixo
+       que é a assinatura do topo do app. As medidas saíram de olhar o
+       resultado renderizado a 16, 20, 32 e 96 px: mais margem ficava
+       ilegível na aba, menos ficava espremido no ícone grande.
+
+       Cuidado ao editar este comentário: em XML a sequência de dois
+       hifens é proibida dentro de comentário. O separador de seção que o
+       resto do projeto usa em JavaScript torna este arquivo malformado,
+       e o navegador simplesmente não desenha o ícone, sem erro nenhum na
+       tela. Foi o que aconteceu na primeira versão.
+
+       Um arquivo só, servindo o favicon e o manifest. -->
+  <rect width="100" height="100" rx="20" fill="#181410" />
+  <rect x="16" y="14" width="19" height="72" fill="#FBF7EF" />
+  <rect x="16" y="14" width="64" height="19" fill="#FBF7EF" />
+  <rect x="16" y="40.5" width="50" height="19" fill="#FBF7EF" />
+  <rect x="16" y="67" width="64" height="19" fill="#E23B2E" />
+</svg>

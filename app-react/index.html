@@ -11,7 +11,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Estanty" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>📚</text></svg>" />
+  <!-- Um arquivo, não um data: URI repetido: o ícone estava escrito aqui
+       E no manifest.json, e as duas cópias já tinham divergido (só uma
+       tinha fundo). Ver public/icone.svg para o resto do motivo. -->
+  <link rel="icon" type="image/svg+xml" href="/icone.svg" />
   <title>Estanty</title>
   <style>
     /* Estilo mínimo do esqueleto, embutido de propósito: o CSS principal
