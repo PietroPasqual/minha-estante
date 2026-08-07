@@ -192,16 +192,28 @@ describe("reler: o recomeço", () => {
 describe("linhasDeLeitura: o que o histórico mostra", () => {
   it("só a primeira, quando nunca releu", () => {
     expect(linhasDeLeitura(obra())).toEqual([
-      { n: 1, rotulo: "1ª leitura", quando: "2025-01-10T12:00:00.000Z", exato: true },
+      {
+        n: 1,
+        rotulo: "1ª leitura",
+        quando: "2025-01-10T12:00:00.000Z",
+        exato: true,
+        terminou: null,
+      },
     ]);
   });
 
   it("a mais recente primeiro, como o resto do histórico", () => {
     const o = obra({ releituras: ["2025-06-01T00:00:00Z", "2026-08-06T00:00:00Z"] });
     expect(linhasDeLeitura(o)).toEqual([
-      { n: 3, rotulo: "3ª leitura", quando: "2026-08-06T00:00:00Z", exato: true },
-      { n: 2, rotulo: "2ª leitura", quando: "2025-06-01T00:00:00Z", exato: true },
-      { n: 1, rotulo: "1ª leitura", quando: "2025-01-10T12:00:00.000Z", exato: true },
+      { n: 3, rotulo: "3ª leitura", quando: "2026-08-06T00:00:00Z", exato: true, terminou: null },
+      { n: 2, rotulo: "2ª leitura", quando: "2025-06-01T00:00:00Z", exato: true, terminou: null },
+      {
+        n: 1,
+        rotulo: "1ª leitura",
+        quando: "2025-01-10T12:00:00.000Z",
+        exato: true,
+        terminou: null,
+      },
     ]);
   });
 
@@ -209,7 +221,7 @@ describe("linhasDeLeitura: o que o histórico mostra", () => {
   // qualquer jeito — a linha aparece sem data em vez de sumir.
   it("sem created_at, a primeira linha fica sem data em vez de sumir", () => {
     expect(linhasDeLeitura({ created_at: undefined })).toEqual([
-      { n: 1, rotulo: "1ª leitura", quando: null, exato: true },
+      { n: 1, rotulo: "1ª leitura", quando: null, exato: true, terminou: null },
     ]);
   });
 });
@@ -357,7 +369,7 @@ describe("inicioDaPrimeira concilia as duas fontes", () => {
     expect(inicioDaPrimeira({})).toBe(null);
     expect(inicioDaPrimeira(null)).toBe(null);
     expect(linhasDeLeitura({})).toEqual([
-      { n: 1, rotulo: "1ª leitura", quando: null, exato: true },
+      { n: 1, rotulo: "1ª leitura", quando: null, exato: true, terminou: null },
     ]);
   });
 

@@ -16,6 +16,7 @@
 
 import * as estanteService from "../services/estanteService";
 import { registrarLeituraNoBanco } from "../services/statsService";
+import { publicarAtividades } from "../services/feedService";
 import { trocarVarias } from "../lib/obras";
 import { estaOffline, filaAdd, filaEnviar, filaTamanho } from "../lib/fila";
 
@@ -39,6 +40,10 @@ export const criarSyncSlice = (set, get) => ({
       // o quarto tipo: a leitura que não coube quando não havia rede.
       // Vai com o carimbo de QUANDO aconteceu, não de agora.
       leitura: registrarLeituraNoBanco,
+      // o quinto: o evento de feed que não coube. Também com o carimbo
+      // do momento — sem ele, o que você terminou na sexta apareceria
+      // no feed dos amigos como se fosse de segunda.
+      atividade: (ev) => publicarAtividades([ev]),
     });
 
     if (Object.keys(remapeados).length) {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
 import { estaArquivada } from "../../lib/arquivo";
+import { relacaoCom, acaoDeSeguir } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
 import { agruparStats } from "../perfil/statsPerfil";
 import "../perfil/perfil.css";
@@ -21,6 +22,9 @@ export default function PerfilAmigo() {
     abrirEstanteAmigo,
     amizades,
     carregarSocial,
+    seguindo,
+    alternarSeguir,
+    user,
   } = useStore();
   const [obras, setObras] = useState(null);
   // desfazer amizade em dois toques: o botão vira "Confirmar?" antes de
@@ -45,6 +49,9 @@ export default function PerfilAmigo() {
   const info = nomes[amigoPerfilAberto.id] || {};
   const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
   const favoritas = (obras || []).filter((o) => o.favorite && !estaArquivada(o));
+
+  const relacao = relacaoCom(user && user.id, amigoPerfilAberto.id, { amizades, seguindo });
+  const botao = acaoDeSeguir(relacao);
 
   const amizade = amizades.find(
     (a) =>
@@ -96,6 +103,25 @@ export default function PerfilAmigo() {
           </div>
         </div>
         {info.bio && <p className="perfil-bio">{info.bio}</p>}
+
+        {/* Seguir e ser amigo CONVIVEM: são níveis, não alternativas.
+            Por isso o botão aparece mesmo para quem já é amigo — a
+            regra é uma só e mora em lib/relacao.js.
+
+            Só some enquanto `seguindo` é null (ainda não sei quem eu
+            sigo): desenhar antes faria o botão piscar de "Seguir" para
+            "Seguindo" assim que a resposta chegasse. */}
+        {botao && seguindo !== null && (
+          <button
+            className={`perfil-seguir ${relacao.euSigo ? "seguindo" : ""}`}
+            onClick={() => alternarSeguir(amigoPerfilAberto.id)}
+            title={botao.titulo}
+            aria-pressed={relacao.euSigo}
+          >
+            {botao.rotulo}
+          </button>
+        )}
+
         {amizade && (
           <button
             className={`perfil-desfazer ${confirmando ? "confirmando" : ""}`}
@@ -128,7 +154,7 @@ export default function PerfilAmigo() {
           />
 
           <section className="perfil-card">
-            <span className="perfil-handle verde">Favoritos</span>
+            <span className="perfil-handle alt">Favoritos</span>
             <h3 className="perfil-section-title display">Obras favoritas</h3>
             {favoritas.length === 0 ? (
               <p className="perfil-empty">Nada favoritado ainda.</p>

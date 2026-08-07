@@ -31,6 +31,7 @@ export const STATUS = {
 // problema — o app fala de mangá e de série com as mesmas palavras, e
 // quase todas as que servem para um soam estranhas para o outro.
 //
+//   infinitivo o diário                   -> "começou a LER" / "a VER"
 //   reVerbo   o botão do card             -> "Reler" / "Rever"
 //   reTitulo  o cabeçalho do histórico    -> "Quantas vezes você já leu"
 //   reNome    cada linha da lista         -> "3ª leitura" / "3ª vez"
@@ -41,17 +42,17 @@ export const STATUS = {
 // seis linhas de resposta imediata em setenta e duas de rolagem.
 // prettier-ignore
 export const TIPOS = {
-  manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo",
+  manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo", infinitivo: "ler",
             reVerbo: "Reler", reTitulo: "Quantas vezes você já leu", reNome: "leitura", rePassado: "Releu" },
-  serie:  { label: "Série/TV",     emoji: "📺", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo",
+  serie:  { label: "Série/TV",     emoji: "📺", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo", infinitivo: "ver",
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
-  dorama: { label: "Dorama",       emoji: "🎭", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo",
+  dorama: { label: "Dorama",       emoji: "🎭", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo", infinitivo: "ver",
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
-  anime:  { label: "Anime",        emoji: "🌸", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo",
+  anime:  { label: "Anime",        emoji: "🌸", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo", infinitivo: "ver",
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
-  filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto",   temporadas: false, verbo: "Vendo", minutos: true,
+  filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto",   temporadas: false, verbo: "Vendo", infinitivo: "ver", minutos: true,
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
-  livro:  { label: "Livro",        emoji: "📖", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo",
+  livro:  { label: "Livro",        emoji: "📖", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo", infinitivo: "ler",
             reVerbo: "Reler", reTitulo: "Quantas vezes você já leu", reNome: "leitura", rePassado: "Releu" },
 };
 
@@ -166,7 +167,7 @@ export const ATIVIDADE = {
 
 // "Fulano está lendo Round 6" para um dorama é o mesmo erro do "cap."
 // num anime. Antes o verbo não variava porque a consulta da atividade
-// não trazia a coluna `tipo`; agora traz (socialService.atividadeDeAmigos).
+// não trazia a coluna `tipo`; agora traz (socialService.obrasDeVarios).
 //
 // A obra é OPCIONAL: sem ela o verbo é o de leitura, que é o que a tela
 // mostrava antes. Só "lendo" muda — "quer começar", "pausou" e

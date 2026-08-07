@@ -101,7 +101,12 @@ export function filaAdd(op) {
         // a FK de `leituras` é `on delete cascade`, então o banco a
         // apagaria em seguida — e enviar seria gastar uma requisição
         // para criar uma linha condenada.
-        !(x.t === "leitura" && x.id === op.id)
+        !(x.t === "leitura" && x.id === op.id) &&
+        // idem para o feed: `atividades.obra_id` também é `on delete
+        // cascade`. E aqui há um segundo motivo, mais forte que
+        // economia: publicar "finalizou" uma obra que a pessoa acabou
+        // de apagar é anunciar o que ela mandou sumir.
+        !(x.t === "atividade" && x.obra_id === op.id)
     );
     if (eraNova) return filaGravar(f); // nunca existiu no banco: some da fila
   }
@@ -119,7 +124,7 @@ export function filaAdd(op) {
 // Envia a fila na ordem, usando as funções de banco recebidas.
 // O que falhar continua guardado para a próxima tentativa.
 // Devolve { enviados, remapeados } — remapeados liga id temporário → id real.
-export async function filaEnviar({ criar, atualizar, remover, leitura }) {
+export async function filaEnviar({ criar, atualizar, remover, leitura, atividade }) {
   const f = filaLer();
   if (!f.length) return { enviados: 0, remapeados: {} };
 
@@ -173,6 +178,23 @@ export async function filaEnviar({ criar, atualizar, remover, leitura }) {
           continue;
         }
         await leitura(alvo, op.delta, op.quando);
+        enviados++;
+      } else if (op.t === "atividade") {
+        // Mesma regra do `leitura`: sem a função, fica guardada.
+        if (!atividade) {
+          restantes.push(op);
+          continue;
+        }
+        // `atividades.obra_id` tem FK; o insert da obra vem primeiro.
+        const alvoObra = op.obra_id ? remapeados[op.obra_id] || op.obra_id : null;
+        if (alvoObra && ehTemporario(alvoObra)) {
+          restantes.push(op);
+          continue;
+        }
+        // Leva o carimbo do momento em que aconteceu. Sem ele, o que
+        // você terminou na sexta sem rede apareceria no feed dos seus
+        // amigos como se fosse de segunda — e no lugar errado da ordem.
+        await atividade({ tipo: op.tipo, obra_id: alvoObra, dados: op.dados, quando: op.quando });
         enviados++;
       }
     } catch (e) {

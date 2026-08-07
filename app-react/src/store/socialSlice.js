@@ -19,6 +19,8 @@
 
 import * as socialService from "../services/socialService";
 import * as chatService from "../services/chatService";
+import { paginaDoFeed } from "../services/feedService";
+import { cursorDe, temMais } from "../lib/feed";
 import { ultimaDeCada } from "../lib/trilha";
 import { lerCache, gravarCache } from "../lib/cache";
 
@@ -29,6 +31,20 @@ export const criarSocialSlice = (set, get) => ({
   naoLidas: [], // ids de amigos com mensagem não lida
 
   atividade: {}, // user_id -> última obra mexida
+
+  // Quem eu sigo, como Set: a pergunta é sempre "está aí?".
+  // `null` = ainda não busquei, e a tela não deve desenhar o botão de
+  // seguir antes de saber — senão ele pisca de "Seguir" para "Seguindo".
+  seguindo: null,
+
+  // --- feed ---
+  // `null` é "ainda não busquei", `[]` é "busquei e não tem nada". A
+  // tela precisa separar os dois: um feed vazio e um feed carregando
+  // pedem textos diferentes.
+  feed: null,
+  feedCursor: null,
+  feedFim: false, // acabou: não há mais página
+  feedBuscando: false,
   obrasAmigos: null, // estantes dos amigos (null = ainda carregando)
   visitas: 0, // visualizações da sua estante
   amizades: [],
@@ -75,8 +91,90 @@ export const criarSocialSlice = (set, get) => ({
         .totalVisitas()
         .then((visitas) => set({ visitas }))
         .catch(() => {});
+      // Quem eu sigo. Falha em silêncio para quem não rodou o
+      // seguidores.sql: vira Set vazio, o botão diz "Seguir", e a
+      // tentativa é que vai avisar — não a carga da tela inteira.
+      socialService
+        .quemEuSigo(user.id)
+        .then((seguindo) => set({ seguindo }))
+        .catch(() => set({ seguindo: new Set() }));
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
+    }
+  },
+
+  // ---------- Seguir ----------
+  // Sem aceite e sem confirmação: é a diferença para a amizade, e um
+  // "tem certeza?" para seguir alguém seria cerimônia sem risco.
+  //
+  // A tela vira ANTES da rede e desfaz se falhar, como o interruptor do
+  // feed — um botão que espera a resposta parece travado no celular.
+  alternarSeguir: async (quem) => {
+    const { user, seguindo } = get();
+    if (!user || !quem || quem === user.id) return;
+
+    const atual = seguindo instanceof Set ? seguindo : new Set();
+    const jaSeguia = atual.has(quem);
+    const novo = new Set(atual);
+    if (jaSeguia) novo.delete(quem);
+    else novo.add(quem);
+    set({ seguindo: novo });
+
+    try {
+      if (jaSeguia) await socialService.deixarDeSeguir(quem);
+      else await socialService.seguir(quem);
+      // O feed muda de conteúdo: recomeça do zero em vez de somar
+      // páginas de uma lista de gente que já não é a mesma.
+      get().carregarFeed(false);
+    } catch (e) {
+      set({ seguindo: atual });
+      get().mostrarToast(
+        jaSeguia ? "Não foi possível deixar de seguir." : "Não foi possível seguir."
+      );
+    }
+  },
+
+  // ---------- Uma página do feed ----------
+  // `mais = true` continua de onde parou; `false` recomeça. Sem a
+  // guarda do `feedBuscando`, rolar rápido dispararia a mesma página
+  // duas vezes e ela apareceria duplicada.
+  carregarFeed: async (mais = false) => {
+    const { user, amizades, feedBuscando, feedFim, feedCursor } = get();
+    if (!user || feedBuscando) return;
+    if (mais && feedFim) return;
+
+    const amigos = amizades
+      .filter((a) => a.status === "aceita")
+      .map((a) => socialService.outroLado(a, user.id));
+    const sigo = get().seguindo instanceof Set ? [...get().seguindo] : [];
+    // Você entra na lista: o feed sem a própria pessoa é uma tela que
+    // não dá para conferir — não daria para ver o efeito de ligar um
+    // tipo nas preferências sem pedir para um amigo olhar.
+    //
+    // Amigos E quem eu sigo, juntos e sem repetir. Quem é as duas
+    // coisas aparece uma vez só; a RLS do banco decide o resto, e o
+    // `Set` aqui é só para não mandar o mesmo id duas vezes na consulta.
+    const ids = [...new Set([user.id, ...amigos, ...sigo])];
+
+    set({ feedBuscando: true });
+    try {
+      const eventos = await paginaDoFeed(ids, mais ? feedCursor : null, 20);
+      const anteriores = mais && Array.isArray(get().feed) ? get().feed : [];
+      set({
+        feed: [...anteriores, ...eventos],
+        // O cursor sai desta página, não do acumulado: o acumulado
+        // termina no mesmo lugar, mas depender disso quebraria no dia em
+        // que a lista passasse por qualquer filtro.
+        feedCursor: cursorDe(eventos) || feedCursor,
+        feedFim: !temMais(eventos, 20),
+      });
+    } catch (e) {
+      // A tabela `atividades` só existe depois do SQL. Até lá o feed
+      // fica vazio e em silêncio — um aviso de erro a cada visita ao
+      // perfil seria pior do que a ausência.
+      set({ feed: Array.isArray(get().feed) ? get().feed : [], feedFim: true });
+    } finally {
+      set({ feedBuscando: false });
     }
   },
 

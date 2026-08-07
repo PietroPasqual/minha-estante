@@ -4,9 +4,10 @@ import HeroCard from "./HeroCard";
 import StreakCard from "./StreakCard";
 import NoArCard from "./NoArCard";
 import StatsCard from "./StatsCard";
+import DiarioCard from "./DiarioCard";
 import FavoritosCard from "./FavoritosCard";
 import AmigosCard from "./AmigosCard";
-import AtividadeCard from "./AtividadeCard";
+import FeedCard from "./FeedCard";
 import ConfiguracoesTab from "./ConfiguracoesTab";
 import { agruparStats } from "./statsPerfil";
 import "./perfil.css";
@@ -71,9 +72,13 @@ export default function Perfil() {
             dados={mangaStats}
             tipoRef={{ tipo: "manga" }}
           />
+          {/* depois dos números do acervo e antes dos favoritos: os
+              números dizem "quanto", o diário diz "quando" — e os dois
+              olham para trás, ao contrário da sequência e do No ar */}
+          <DiarioCard obras={obras} />
           <FavoritosCard obras={obras} />
           <AmigosCard />
-          <AtividadeCard />
+          <FeedCard />
         </>
       )}
     </div>
