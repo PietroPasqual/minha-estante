@@ -1,4 +1,4 @@
-# Minha Estante — versão React + Vite
+# Estanty — versão React + Vite
 
 Migração do app (antes um `index.html` único) para arquitetura modular:
 React + Vite + Zustand + camada de serviços + testes com Vitest.

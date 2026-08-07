@@ -1,6 +1,6 @@
 {
-  "name": "Minha Estante",
-  "short_name": "Estante",
+  "name": "Estanty",
+  "short_name": "Estanty",
   "description": "Sua estante de mangás, manhwas, séries, animes, doramas, filmes e livros.",
   "start_url": "/",
   "display": "standalone",

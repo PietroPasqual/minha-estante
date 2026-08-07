@@ -26,7 +26,7 @@ if (semCredenciais) {
   // falham com os avisos que ele já sabe mostrar, e o motivo fica escrito
   // no console.
   console.error(
-    "[Minha Estante] Faltam as credenciais do Supabase.\n" +
+    "[Estanty] Faltam as credenciais do Supabase.\n" +
       "Crie um arquivo .env dentro de app-react/ com:\n" +
       "  VITE_SUPABASE_URL=...\n" +
       "  VITE_SUPABASE_ANON_KEY=...\n" +

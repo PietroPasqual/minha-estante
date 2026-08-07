@@ -1,10 +1,13 @@
-# Minha Estante 📚
+# Estanty 📚
+
+> O app se chamava **Minha Estante** e o repositório guardou o nome antigo.
+> O produto, o domínio (`estanty.com.br`) e tudo que aparece na tela são Estanty.
 
 Sua estante pessoal para acompanhar mangás, manhwas, séries, animes, doramas,
 filmes e livros — com capítulos, notas, tags, favoritos, amigos, grupos e chat
 em tempo real.
 
-Site no ar: https://minhaestantepessoal.netlify.app
+Site no ar: https://estanty.com.br
 
 ---
 
@@ -37,7 +40,7 @@ npm test             # roda uma vez e sai
 npm run test:watch   # fica observando os arquivos
 ```
 
-São 1385 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
+São 1497 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
 (`services/`), o estado global (`store/`) e as telas críticas. O GitHub Actions
 roda `npm test` e `npm run build` a cada push — o resultado aparece no commit e
 no PR.

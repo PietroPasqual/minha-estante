@@ -22,13 +22,17 @@ function limpar(obra) {
 export function exportarObras(obras) {
   if (!obras.length) throw new Error("Nada para exportar ainda.");
   const backup = {
-    app: "Minha Estante",
+    // O nome mudou de "Minha Estante" para "Estanty", e trocar aqui é
+    // seguro porque a LEITURA nunca conferiu este campo: o `importarObras`
+    // abaixo procura `dados.obras` e ignora o resto. Arquivo exportado
+    // com o nome antigo continua entrando sem nenhum tratamento especial.
+    app: "Estanty",
     versao: 1,
     exportado_em: new Date().toISOString(),
     total: obras.length,
     obras: obras.map(limpar),
   };
-  const nome = `minha-estante-${new Date().toISOString().slice(0, 10)}.json`;
+  const nome = `estanty-${new Date().toISOString().slice(0, 10)}.json`;
   const ok = baixarArquivo(JSON.stringify(backup, null, 2), nome);
   if (!ok) throw new Error("O navegador bloqueou o download. Tente por outro navegador.");
 

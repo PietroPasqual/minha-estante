@@ -21,7 +21,7 @@ export default function Masthead() {
     <header className="masthead">
       <div className="masthead-inner">
         <h1 className="display">
-          Minha Estante
+          Estanty
           <span className="bar" />
         </h1>
         <div className="user-row">
