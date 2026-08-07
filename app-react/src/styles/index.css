@@ -3136,8 +3136,23 @@
   .grupo-nome { flex: 1 1 auto; }
 
   /* no celular o menu não pode passar da borda da tela */
+  /* O `max-width` sozinho NÃO resolvia, e o menu vazava 77px para fora da
+     esquerda a 360px (medido). O problema nunca foi a largura: era a
+     âncora. Com `right: 0` o menu alinha pela direita do botão ⋯ e cresce
+     para a esquerda — e o ⋯ fica a 99px da borda, com 200px de menu. O
+     `max-width` de 328px nunca chegava a valer.
+     Pior que vazar para a direita: para a esquerda não gera rolagem
+     nenhuma (scrollWidth ignora coordenada negativa), então os rótulos
+     ficavam cortados e inalcançáveis.
+     Ancorar em `left: 0` consertaria HOJE e quebraria de novo quando o ⋯
+     mudasse de lugar — e ele muda, porque a barra quebra conforme o
+     tamanho do texto "N obras · N cap. · N ep. lidos". Então o menu sai
+     do espaço do botão e passa a se medir pela BARRA, ocupando a largura
+     dela. Onde o ⋯ cai deixa de importar. */
   @media (max-width: 559px) {
-    .menu-lista { right: 0; left: auto; max-width: calc(100vw - 32px); }
+    .subbar { position: relative; }
+    .menu-wrap { position: static; }
+    .menu-lista { top: calc(100% + 6px); left: 0; right: 0; min-width: 0; max-width: none; }
   }
 
 
