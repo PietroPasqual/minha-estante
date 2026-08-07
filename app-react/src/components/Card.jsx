@@ -19,7 +19,7 @@ import {
 } from "./Icons";
 import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
 import { volumeDe, rotuloDe } from "../lib/volumes";
-import { seloDeReleitura, capTravado } from "../lib/releitura";
+import { seloDeReleitura, capTravado, statusTravado, avisoDeStatusTravado } from "../lib/releitura";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra }) {
@@ -178,6 +178,10 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
   const pct = progressoDe(obra);
   const travado = capTravado(obra);
+  // As duas travas são diferentes: `travado` é a do capítulo (todo
+  // finalizado), `statusPreso` é a do status (só quem chegou ao fim de
+  // um total conhecido). Ver lib/releitura.js.
+  const statusPreso = statusTravado(obra);
 
   return (
     // O clique aqui NÃO é a ação principal do card: tudo que ele faz —
@@ -227,10 +231,17 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       )}
       <div className="card-top">
         <span className="status-wrap">
+          {/* Obra que chegou ao fim não muda de status por aqui — a
+              saída é o Reler, ou sair capítulo novo. Quem garante é o
+              `mudarStatus` no store (o arraste do kanban não tem como
+              ser desabilitado); isto aqui é só para não oferecer o que
+              vai ser recusado. */}
           <select
             className={`status-select ${obra.status}`}
             value={obra.status}
             onChange={(e) => mudarStatus(obra.id, e.target.value)}
+            disabled={statusPreso}
+            title={statusPreso ? avisoDeStatusTravado(obra) : undefined}
             aria-label={`Status de ${obra.name}`}
           >
             {Object.keys(STATUS).map((k) => (
@@ -295,18 +306,17 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
             o número à mão, e ninguém saberia se você releu ou se só
             corrigiu um erro de clique. Ver lib/releitura.js.
 
-            A saída é a de sempre — tirar a obra de "Finalizado" no
-            seletor acima destrava tudo de novo. */}
+            A saída depende de COMO ela terminou. Se acabaram os
+            capítulos, o seletor acima também está travado e resta o
+            Reler (ou sair capítulo novo). Se alguém só marcou como
+            finalizada, o seletor continua livre e destrava tudo. */}
         {travado ? (
           <span className="cap-controls travado">
             <span className="cap-label">
               {obra.temporada ? `T${obra.temporada} · ` : ""}
               {t.unidade.toUpperCase()}
             </span>
-            <span
-              className="cap-num-static display"
-              title="Obra finalizada — use Reler para começar de novo"
-            >
+            <span className="cap-num-static display" title={avisoDeStatusTravado(obra)}>
               {fmtChap(obra.chapter)}
             </span>
             {obra.last_chapter !== null && obra.last_chapter !== undefined && (

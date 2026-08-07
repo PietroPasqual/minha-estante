@@ -15,6 +15,7 @@ import {
 import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
 import { TAG_ARQUIVO, tagsVisiveis, estaArquivada } from "../../lib/arquivo";
+import { statusTravado, avisoDeStatusTravado } from "../../lib/releitura";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -55,6 +56,27 @@ export default function ObraForm() {
   const [primeiro, setPrimeiro] = useState(edit?.first_chapter ?? "");
   const [ultimo, setUltimo] = useState(edit?.last_chapter ?? "");
   const [temporada, setTemporada] = useState(edit?.temporada ?? "");
+
+  // ---------- a trava do status, aqui e agora ----------
+  // Lê o total do CAMPO e não do que está gravado: este formulário é o
+  // lugar onde se corrige "o mangá tem 151 e não 150", e a pessoa espera
+  // que digitar isso já libere o status na mesma tela — sem salvar,
+  // reabrir e tentar de novo.
+  //
+  // O capítulo, ao contrário, vem do que está GRAVADO. Se saísse do
+  // campo, baixar o número à mão aqui viraria uma terceira saída da
+  // trava — e é justamente essa saída que o fluxo de releitura existe
+  // para fechar (ver o comentário do `capTravado`).
+  //
+  // `status` também vem do gravado: é o chip que estamos decidindo se
+  // pode mudar, então usar o valor da tela faria a trava se abrir
+  // sozinha ao primeiro clique.
+  const statusPreso = statusTravado({
+    tipo,
+    status: edit?.status,
+    chapter: edit?.chapter,
+    last_chapter: ultimo === "" ? null : Number(ultimo),
+  });
   // O app antigo tinha este campo e a migração para React o deixou para
   // trás: a coluna passou a ficar sempre no default, e o badge "em hiato"
   // e o peso da roleta liam um dado que ninguém mais escrevia.
@@ -525,11 +547,18 @@ export default function ObraForm() {
               key={k}
               className={`chip c-${k} ${status === k ? "on" : ""}`}
               onClick={() => setStatus(k)}
+              disabled={statusPreso && k !== edit.status}
+              title={statusPreso ? avisoDeStatusTravado(edit) : undefined}
             >
               {statusLabel({ tipo }, k)}
             </button>
           ))}
         </div>
+        {statusPreso && (
+          <span className="label-hint">
+            {avisoDeStatusTravado(edit)} O total ali embaixo continua editável.
+          </span>
+        )}
       </div>
 
       <div className="field">
