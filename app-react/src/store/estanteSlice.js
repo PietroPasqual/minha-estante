@@ -195,12 +195,19 @@ export const criarEstanteSlice = (set, get) => ({
   },
 
   // Confere sozinho ao abrir o app, no máximo uma vez por dia.
+  //
+  // A porta aqui precisa aceitar os MESMOS tipos que o `conferirNovidades`
+  // confere — mangá e anime. Ela só olhava mangá, e a diferença passava
+  // despercebida porque o botão da barra cobria o buraco: quem só tinha
+  // anime em leitura nunca ganhava a conferida automática, mas podia
+  // pedir à mão. Com o botão fora, uma porta mais estreita que a ação
+  // viraria anime sem conferida nenhuma.
   conferirSeNecessario: () => {
     if (jaConferiuHoje()) return;
-    if (
-      soAtivas(get().obras).filter((o) => o.status === "lendo" && o.tipo === "manga").length === 0
-    )
-      return;
+    const alvo = soAtivas(get().obras).filter(
+      (o) => o.status === "lendo" && (o.tipo === "manga" || o.tipo === "anime")
+    );
+    if (!alvo.length) return;
     setTimeout(() => get().conferirNovidades(), 4000); // deixa a tela carregar antes
   },
 

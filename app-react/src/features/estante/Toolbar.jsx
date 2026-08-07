@@ -1,13 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import { TIPOS, totalLido } from "../../lib/helpers";
-import { IconGrafico, IconDado, IconBusca, IconMarcar, IconCaixa } from "../../components/Icons";
+import { IconGrafico, IconDado, IconMarcar, IconCaixa } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
 // ---------- Busca, filtros e contagem ----------
 // A barra tinha 8 controles lado a lado e virava três linhas embaralhadas
-// no celular. Ficaram à mão os do dia a dia (visualização, novidades,
-// tipo e ordenação); o resto foi para um menu "⋯ Mais".
+// no celular. Ficaram à mão os do dia a dia (visualização, tipo e
+// ordenação); o resto foi para um menu "⋯ Mais".
+//
+// ---------- o botão "Novidades" saiu daqui ----------
+// Ele disparava à mão a conferida de capítulos novos — que o
+// `useNovidades` já faz sozinho, uma vez por dia, ao abrir o app. Era um
+// gatilho manual para algo automático.
+//
+// E o ícone atrapalhava: era uma LUPA, logo abaixo do campo de busca, e
+// no celular o rótulo some (`.subbar .btn-txt { display: none }`). Sobrava
+// um ícone de pesquisa que não pesquisava nada.
+//
+// O que se perdeu: forçar uma re-conferida no mesmo dia. O
+// `jaConferiuHoje()` segura a automática até o dia virar, e agora não há
+// como furar essa espera. Se um dia isso incomodar, o lugar é o menu
+// "⋯ Mais", com o rótulo por extenso — não um ícone mudo na barra.
 export default function Toolbar() {
   const {
     busca,
@@ -22,8 +36,6 @@ export default function Toolbar() {
     abrirStats,
     abrirRoleta,
     pendentes,
-    conferirNovidades,
-    conferindo,
     mostrarArquivadas,
     alternarArquivadas,
     selecionarPrimeira,
@@ -41,8 +53,6 @@ export default function Toolbar() {
     "abrirStats",
     "abrirRoleta",
     "pendentes",
-    "conferirNovidades",
-    "conferindo",
     "mostrarArquivadas",
     "alternarArquivadas",
     "selecionarPrimeira",
@@ -106,19 +116,6 @@ export default function Toolbar() {
         <button className="stats-btn" onClick={ciclarView} title="Alternar visualização">
           {icone[viewMode]}
           <span className="btn-txt"> {proximo[viewMode]}</span>
-        </button>
-
-        <button
-          className="stats-btn"
-          title="Conferir se saíram capítulos ou episódios novos"
-          onClick={conferirNovidades}
-          disabled={!!conferindo}
-        >
-          <IconBusca />
-          <span className="btn-txt">
-            {" "}
-            {conferindo ? `${conferindo.feitas}/${conferindo.total}` : "Novidades"}
-          </span>
         </button>
 
         {/* menos usados ficam agrupados para a barra não estourar */}
