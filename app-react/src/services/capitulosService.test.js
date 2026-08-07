@@ -5,6 +5,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn(async () => ({ error: 1 })) }));
 vi.mock("../lib/supabase", () => ({ sb: { functions: { invoke } } }));
 
+// O cache de busca é por termo e sobrevive entre testes deste arquivo —
+// e vários deles procuram o MESMO nome esperando ir à rede de novo. Sem
+// limpar, o segundo recebia a resposta do primeiro. Ver
+// services/buscaCacheService.js.
+import { limparBuscas } from "./buscaCacheService";
+beforeEach(() => limparBuscas());
+
 // As duas Edge Functions passam pelo MESMO invoke, então o mock precisa
 // responder por nome — senão a resposta da MangaUpdates voltaria também
 // para a chamada do MangaDex, e o teste passaria por acidente.

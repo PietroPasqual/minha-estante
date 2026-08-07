@@ -4,6 +4,7 @@ import { lerSerie as lerSerieMangaUpdates } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
 import { doMangaDex, doAniList } from "../lib/catalogo";
 import { criarPorteiro } from "../lib/limite";
+import { comCache } from "./buscaCacheService";
 import { lerSerie as lerSerieTmdb, lerFilme, lerLista } from "../lib/tmdb";
 
 // ---------- Camada de serviço: busca de capítulos ----------
@@ -367,7 +368,19 @@ function tituloConfiavel(buscado, encontrado) {
 //  - os dois batem e concordam na contagem -> usa com confiança alta;
 //  - os dois batem mas DISCORDAM na contagem -> devolve "incerto" com
 //    as duas opções, sem preencher nada sozinho.
-export async function buscarCapitulos(nome, tipo = "manga") {
+// ---------- O cache fica na CASCA, não no miolo ----------
+// A função foi renomeada e ganhou um invólucro, em vez de um `if` no
+// começo do corpo. O motivo é o de sempre neste repositório: assim há um
+// caminho só. Um `if (cache) return` lá dentro conviveria com quatro
+// `return` espalhados pelas fontes, e o próximo `return` a ser
+// acrescentado sairia sem passar pela gravação.
+//
+// `limite` é 0 aqui porque esta busca não tem um: entra na chave mesmo
+// assim, para não colidir com a chave das sugestões do mesmo termo.
+export const buscarCapitulos = (nome, tipo = "manga") =>
+  comCache(nome, tipo, 0, () => buscarCapitulosNaRede(nome, tipo));
+
+async function buscarCapitulosNaRede(nome, tipo = "manga") {
   // Fora do mangá só existe o AniList — não há segunda fonte para
   // cruzar. A proteção que sobra é o tituloConfiavel: sem ele, procurar
   // uma série qualquer traria o anime de nome parecido e gravaria a
@@ -458,7 +471,10 @@ export async function conferirVarias(obras, aoProgresso) {
 
 // Sugestões enquanto a pessoa digita o nome: várias opções com capa e
 // total de capítulos, para escolher em vez de digitar tudo na mão.
-export async function buscarSugestoes(nome, tipo = "manga", limite = 5) {
+export const buscarSugestoes = (nome, tipo = "manga", limite = 5) =>
+  comCache(nome, tipo, limite, () => buscarSugestoesNaRede(nome, tipo, limite));
+
+async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
   if (!nome || nome.trim().length < 3) return [];
   const termo = nome.trim();
   const fonte = fonteDe(tipo);

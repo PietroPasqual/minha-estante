@@ -51,6 +51,7 @@ novo deploy.
 | Meta semanal | ✅ migrado |
 | Busca de capítulos + capa automática | ✅ migrado |
 | Fila de sincronização offline | ✅ migrado |
+| Cache local das buscas no catálogo | ✅ novo |
 
 ## Estrutura
 
