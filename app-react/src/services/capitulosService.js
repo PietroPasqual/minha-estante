@@ -113,7 +113,7 @@ const TEXTO_ESTADO = {
 // NOT_YET_RELEASED só aparece em anime (temporada anunciada e ainda não
 // exibida). Vira "lançamento" porque é o mais próximo entre os três
 // valores que a coluna pub_status aceita.
-const ESTADO_ANILIST = {
+export const ESTADO_ANILIST = {
   FINISHED: "finalizada",
   RELEASING: "lancamento",
   HIATUS: "pausada",
@@ -233,10 +233,15 @@ export const esperaDoAniList = () => porteiroAniList.espera();
 
 // Devolve null quando o porteiro está de pé: nem sai da máquina. Insistir
 // durante o castigo é o que empurra o limite para frente.
-async function anilistFetch(query, variables) {
+// `ms` é parâmetro porque a importação passa por aqui com uma lista
+// inteira na resposta: 500 obras com capa não cabem nos 8 segundos que
+// servem para buscar UMA. E ela precisa passar por aqui, e não por um
+// fetch próprio, senão o porteiro do 429 valeria só para metade das
+// chamadas ao AniList.
+export async function anilistFetch(query, variables, ms = 8000) {
   if (porteiroAniList.barrado()) return null;
 
-  const res = await fetchComTimeout("https://graphql.anilist.co", 8000, {
+  const res = await fetchComTimeout("https://graphql.anilist.co", ms, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables }),

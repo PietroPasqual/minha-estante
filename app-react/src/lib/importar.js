@@ -1,0 +1,203 @@
+// ---------- Importar uma lista de fora ----------
+// Quem já acompanha em outro site tem uma lista pronta lá — às vezes
+// centenas de obras. Recadastrar tudo à mão é o motivo mais comum de
+// alguém abrir o app uma vez e não voltar.
+//
+// Aqui ficam só as REGRAS, puras: como o status de lá vira o status
+// daqui, o que uma entrada externa vira como obra, e o que já está na
+// estante. Quem fala com a rede é o services/importers/anilist.js; quem
+// lê o arquivo é o services/importers/mal.js; quem grava é o
+// services/importService.js. Este arquivo não sabe de nenhum dos três.
+//
+// ---------- o contrato do meio ----------
+// Cada importador devolve ENTRADAS neste formato, e é só isto que as
+// funções abaixo entendem:
+//
+//   { fonte, idExterno, titulo, titulos[], tipo, statusExterno,
+//     progresso, total, nota, pub, capa, notas }
+//
+// Ter um formato só é o que permite acrescentar uma terceira fonte
+// (Kitsu, Trakt) mexendo em um arquivo novo e em nenhum antigo.
+
+import { normalizar } from "./helpers";
+import { TAG_ARQUIVO } from "./arquivo";
+
+// ---------- Uma tabela de status para as duas fontes ----------
+// A chave é o valor da plataforma em MAIÚSCULAS e sem espaço nem hífen,
+// então "On-Hold" do MAL e "PAUSED" do AniList entram na mesma tabela
+// sem cada importador precisar da sua.
+//
+// Uma tabela por plataforma seria o caminho natural — e seria o mesmo
+// erro que este repositório já pagou duas vezes: a regra espalhada
+// garante que a terceira fonte vai esquecer metade dela.
+//
+// `arquivar` só existe para DROPPED/Dropped. Desistir não é pausar, e o
+// app já tem onde guardar isso: a tag reservada `_arquivada`. Sem ela, a
+// pessoa importaria cinquenta obras abandonadas direto para dentro da
+// estante ativa.
+// prettier-ignore
+const MAPA_STATUS = {
+  CURRENT:     { status: "lendo" },
+  WATCHING:    { status: "lendo" },
+  READING:     { status: "lendo" },
+  // Relendo é ler. A releitura em si não é importada: `obras.releituras`
+  // é coluna opcional (releituras.sql), e mandá-la faria o PostgREST
+  // recusar a obra INTEIRA em quem não rodou aquele arquivo.
+  REPEATING:   { status: "lendo" },
+  PLANNING:    { status: "comecar" },
+  PLANTOREAD:  { status: "comecar" },
+  PLANTOWATCH: { status: "comecar" },
+  COMPLETED:   { status: "finalizado" },
+  PAUSED:      { status: "em_pausa" },
+  ONHOLD:      { status: "em_pausa" },
+  // "em_pausa" e não "lendo": obra abandonada em `lendo` entraria na
+  // conferida diária de capítulos, e cinquenta delas viram cinquenta
+  // requisições por dia para saber de obra que ninguém vai ler.
+  DROPPED:     { status: "em_pausa", arquivar: true },
+};
+
+export const chaveDeStatus = (bruto) =>
+  String(bruto || "")
+    .toUpperCase()
+    .replace(/[\s_-]/g, "");
+
+// Status que a tabela não conhece vira "comecar" — a fila. É o único
+// destino que não afirma nada de errado: não diz que você leu, não diz
+// que terminou, não some da estante. Devolver null aqui faria a entrada
+// ser DESCARTADA, e perder obra em silêncio é pior que classificá-la na
+// prateleira mais neutra.
+export function statusDe(bruto) {
+  return MAPA_STATUS[chaveDeStatus(bruto)] || { status: "comecar" };
+}
+
+// ---------- Já está na estante? ----------
+// `normalizar` é o mesmo que a trilha, o ranking e o cache de busca usam
+// para decidir se dois nomes são a mesma obra. O backup compara com
+// `toLowerCase().trim()`, que é mais frouxo: "Re:Zero" e "re zero"
+// passariam como obras diferentes por causa dos dois-pontos.
+export const chaveDeObra = (nome) => normalizar(nome);
+
+// Todos os nomes pelos quais a entrada pode já estar salva. O AniList
+// devolve inglês, romaji e nativo; quem cadastrou "Kimetsu no Yaiba" à
+// mão não quer receber um "Demon Slayer" duplicado.
+export function chavesDaEntrada(entrada) {
+  const nomes = [entrada && entrada.titulo, ...((entrada && entrada.titulos) || [])];
+  const vistas = new Set();
+  for (const n of nomes) {
+    const k = chaveDeObra(n);
+    if (k) vistas.add(k);
+  }
+  return [...vistas];
+}
+
+// ---------- Uma entrada externa vira uma obra ----------
+// Só campos que existem em `obras` desde o esquema original. Nada de
+// `releituras`, `finalizacoes` ou `midia_id` — são colunas opcionais, e
+// uma delas faltando faria o banco recusar a linha inteira.
+export function obraDeEntrada(entrada) {
+  if (!entrada || !entrada.titulo) return null;
+
+  const { status, arquivar } = statusDe(entrada.statusExterno);
+  const total = inteiroPositivo(entrada.total);
+  let chapter = inteiroPositivo(entrada.progresso);
+
+  // Terminou lá, então terminou aqui — com o número no fim. O MAL exporta
+  // `my_watched_episodes` em 0 para série que a pessoa marcou como
+  // completa sem contar episódio, e sem esta linha a obra chegaria
+  // "finalizada no capítulo 0". Pior: a trava de status (lib/releitura.js)
+  // só prende obra que chegou ao fim, então a inconsistência ficaria
+  // destravada e invisível.
+  if (status === "finalizado" && total > 0 && chapter < total) chapter = total;
+
+  // Progresso maior que o total acontece de verdade: a lista de fora está
+  // no capítulo 112 e o catálogo dela ainda diz 76. Quem manda é o
+  // progresso — ele é o que a PESSOA sabe.
+  const last = total > 0 ? Math.max(total, chapter) : null;
+
+  const obra = {
+    name: String(entrada.titulo).trim(),
+    tipo: entrada.tipo || "manga",
+    chapter,
+    status,
+    last_chapter: last,
+    tags: arquivar ? [TAG_ARQUIVO] : [],
+  };
+
+  const nota = Number(entrada.nota);
+  if (isFinite(nota) && nota > 0) obra.rating = Math.min(10, Math.round(nota * 10) / 10);
+  if (entrada.capa) obra.cover_url = entrada.capa;
+  if (entrada.pub) obra.pub_status = entrada.pub;
+
+  // O comentário pessoal cai em `notes`, que é a coluna PRIVADA — nunca
+  // sai na estante pública nem no perfil. É o lugar certo: o que a pessoa
+  // escreveu para si mesma continua sendo para si mesma.
+  const notas = String(entrada.notas || "").trim();
+  if (notas) obra.notes = notas;
+
+  return obra;
+}
+
+const inteiroPositivo = (v) => {
+  const n = Math.floor(Number(v));
+  return isFinite(n) && n > 0 ? n : 0;
+};
+
+// ---------- A prévia ----------
+// Separa o que é novo do que já está na estante, ANTES de gravar
+// qualquer coisa. É o passo que existe para ninguém descobrir depois
+// que importou trezentas obras repetidas.
+//
+// `duplicadas` volta com a obra que já existe junto, porque a tela
+// mostra as duas lado a lado — sem isso ela teria de procurar de novo.
+export function prepararImportacao(entradas, obras) {
+  const naEstante = new Map();
+  for (const o of obras || []) {
+    const k = chaveDeObra(o && o.name);
+    if (k && !naEstante.has(k)) naEstante.set(k, o);
+  }
+
+  const novas = [];
+  const duplicadas = [];
+  const invalidas = [];
+  // A lista de fora repete: a mesma obra sai no export de anime e no de
+  // mangá quando alguém acompanha as duas versões, e o XML do MAL às
+  // vezes traz a mesma linha duas vezes. Sem isto a segunda passaria,
+  // porque na hora da conferência ela ainda não estava na estante.
+  const jaVistas = new Set();
+
+  for (const entrada of entradas || []) {
+    const obra = obraDeEntrada(entrada);
+    if (!obra) {
+      invalidas.push(entrada);
+      continue;
+    }
+
+    const chaves = chavesDaEntrada(entrada);
+    const igual = chaves.map((k) => naEstante.get(k)).find(Boolean);
+    if (igual) {
+      duplicadas.push({ entrada, obra, existente: igual });
+      continue;
+    }
+    if (chaves.some((k) => jaVistas.has(k))) {
+      duplicadas.push({ entrada, obra, existente: null });
+      continue;
+    }
+
+    chaves.forEach((k) => jaVistas.add(k));
+    novas.push({ entrada, obra });
+  }
+
+  return { novas, duplicadas, invalidas };
+}
+
+// ---------- O resumo do fim ----------
+// X importadas, Y falharam, Z já estavam. Sai daqui, e não de um
+// template no componente, porque é a frase que a pessoa lê para saber se
+// deu certo — e porque contar errado num `${}` solto é invisível.
+export function resumoDaImportacao({ criadas = 0, falhas = 0, duplicadas = 0 } = {}) {
+  const partes = [];
+  partes.push(criadas === 1 ? "1 obra importada" : `${criadas} obras importadas`);
+  if (duplicadas) partes.push(duplicadas === 1 ? "1 já estava" : `${duplicadas} já estavam`);
+  if (falhas) partes.push(falhas === 1 ? "1 falhou" : `${falhas} falharam`);
+  return partes.join(" · ") + ".";
+}
