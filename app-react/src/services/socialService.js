@@ -1,4 +1,5 @@
 import { sb } from "../lib/supabase";
+import { ehDuplicata } from "../lib/fila";
 
 // ---------- Camada de serviço: Social ----------
 // Amizades, grupos e leitura da estante de um amigo.
@@ -234,4 +235,40 @@ export async function estantesDe(ids) {
     (porPessoa[o.user_id] = porPessoa[o.user_id] || []).push(o);
   });
   return porPessoa;
+}
+
+// ---------- seguir ----------
+// Só existe depois do supabase/seguidores.sql. Antes disso tudo aqui
+// falha, e quem chama trata — não seguir alguém não pode derrubar a
+// tela do perfil.
+
+// Quem eu sigo. Devolve um Set porque é sempre usado como "está aí?".
+export async function quemEuSigo(meuId) {
+  const { data, error } = await sb.from("seguidores").select("seguido").eq("seguidor", meuId);
+  if (error) throw error;
+  return new Set((data || []).map((r) => r.seguido));
+}
+
+export async function seguir(quem) {
+  const { error } = await sb.from("seguidores").insert({ seguido: quem });
+  // 23505 é "já seguia" — sucesso disfarçado de erro, igual ao que a
+  // lib/fila.js já trata. Dois toques rápidos não devem virar aviso.
+  if (error && !ehDuplicata(error)) throw error;
+}
+
+export async function deixarDeSeguir(quem) {
+  const { error } = await sb.from("seguidores").delete().eq("seguido", quem);
+  if (error) throw error;
+}
+
+// Quantos seguem uma pessoa. `head: true` pede só a contagem, sem
+// trazer as linhas — a lista de seguidores de alguém não é sua para ver
+// (ver a RLS em seguidores.sql), e o número é o que a tela mostra.
+export async function contarSeguidores(quem) {
+  const { count, error } = await sb
+    .from("seguidores")
+    .select("seguido", { count: "exact", head: true })
+    .eq("seguido", quem);
+  if (error) throw error;
+  return count || 0;
 }

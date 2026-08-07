@@ -32,6 +32,11 @@ export const criarSocialSlice = (set, get) => ({
 
   atividade: {}, // user_id -> última obra mexida
 
+  // Quem eu sigo, como Set: a pergunta é sempre "está aí?".
+  // `null` = ainda não busquei, e a tela não deve desenhar o botão de
+  // seguir antes de saber — senão ele pisca de "Seguir" para "Seguindo".
+  seguindo: null,
+
   // --- feed ---
   // `null` é "ainda não busquei", `[]` é "busquei e não tem nada". A
   // tela precisa separar os dois: um feed vazio e um feed carregando
@@ -86,8 +91,46 @@ export const criarSocialSlice = (set, get) => ({
         .totalVisitas()
         .then((visitas) => set({ visitas }))
         .catch(() => {});
+      // Quem eu sigo. Falha em silêncio para quem não rodou o
+      // seguidores.sql: vira Set vazio, o botão diz "Seguir", e a
+      // tentativa é que vai avisar — não a carga da tela inteira.
+      socialService
+        .quemEuSigo(user.id)
+        .then((seguindo) => set({ seguindo }))
+        .catch(() => set({ seguindo: new Set() }));
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
+    }
+  },
+
+  // ---------- Seguir ----------
+  // Sem aceite e sem confirmação: é a diferença para a amizade, e um
+  // "tem certeza?" para seguir alguém seria cerimônia sem risco.
+  //
+  // A tela vira ANTES da rede e desfaz se falhar, como o interruptor do
+  // feed — um botão que espera a resposta parece travado no celular.
+  alternarSeguir: async (quem) => {
+    const { user, seguindo } = get();
+    if (!user || !quem || quem === user.id) return;
+
+    const atual = seguindo instanceof Set ? seguindo : new Set();
+    const jaSeguia = atual.has(quem);
+    const novo = new Set(atual);
+    if (jaSeguia) novo.delete(quem);
+    else novo.add(quem);
+    set({ seguindo: novo });
+
+    try {
+      if (jaSeguia) await socialService.deixarDeSeguir(quem);
+      else await socialService.seguir(quem);
+      // O feed muda de conteúdo: recomeça do zero em vez de somar
+      // páginas de uma lista de gente que já não é a mesma.
+      get().carregarFeed(false);
+    } catch (e) {
+      set({ seguindo: atual });
+      get().mostrarToast(
+        jaSeguia ? "Não foi possível deixar de seguir." : "Não foi possível seguir."
+      );
     }
   },
 
@@ -103,10 +146,15 @@ export const criarSocialSlice = (set, get) => ({
     const amigos = amizades
       .filter((a) => a.status === "aceita")
       .map((a) => socialService.outroLado(a, user.id));
+    const sigo = get().seguindo instanceof Set ? [...get().seguindo] : [];
     // Você entra na lista: o feed sem a própria pessoa é uma tela que
     // não dá para conferir — não daria para ver o efeito de ligar um
     // tipo nas preferências sem pedir para um amigo olhar.
-    const ids = [...new Set([user.id, ...amigos])];
+    //
+    // Amigos E quem eu sigo, juntos e sem repetir. Quem é as duas
+    // coisas aparece uma vez só; a RLS do banco decide o resto, e o
+    // `Set` aqui é só para não mandar o mesmo id duas vezes na consulta.
+    const ids = [...new Set([user.id, ...amigos, ...sigo])];
 
     set({ feedBuscando: true });
     try {

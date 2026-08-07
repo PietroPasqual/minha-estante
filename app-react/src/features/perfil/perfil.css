@@ -568,3 +568,28 @@
    app e ganha o laranja; a releitura pega o dourado, como no diário. */
 .feed-item.finalizou .feed-capa { border-color: var(--red); box-shadow: 2px 2px 0 var(--red); }
 .feed-item.releu .feed-capa { border-color: var(--gold); box-shadow: 2px 2px 0 var(--gold); }
+
+/* ---------- seguir ----------
+   Mesma forma do "Desfazer amizade" logo abaixo, cor invertida: seguir
+   é o gesto que se OFERECE, desfazer é o que se esconde um pouco. */
+.perfil-seguir {
+  margin-top: 14px;
+  width: 100%;
+  padding: 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+/* Já seguindo vira estado, não convite: fundo neutro, e o hover conta o
+   que o clique faz. */
+.perfil-seguir.seguindo { background: var(--surface); color: var(--ink); }
+.perfil-seguir.seguindo:hover { background: var(--red); color: #fff; }
+.perfil-seguir:active { transform: translate(3px, 3px); box-shadow: none; }
