@@ -1013,8 +1013,20 @@
     font-size: 10px;
     pointer-events: none;
   }
-  /* a seta some e vira cadeado: não há para onde abrir */
-  .status-wrap:has(select:disabled)::after { content: "🔒"; font-size: 9px; opacity: 0.85; }
+  /* A seta some quando não há para onde abrir; o cadeado que entra no
+     lugar é um SVG de verdade (`IconCadeado`), desenhado no card. Era um
+     emoji aqui no `content`: colorido no meio de um conjunto de ícones
+     monocromáticos, de outra família tipográfica, e renderizado do jeito
+     que cada sistema quisesse. */
+  .status-wrap:has(select:disabled)::after { content: none; }
+  .status-cadeado {
+    position: absolute;
+    right: 6px; top: 50%;
+    transform: translateY(-50%);
+    width: 11px; height: 11px;
+    color: #fff;
+    pointer-events: none;
+  }
   .status-static {
     display: inline-block;
     border: 2px solid var(--ink);
@@ -1821,11 +1833,22 @@
   .wrapped-card {
     flex: 0 0 82%;
     scroll-snap-align: center;
-    background: linear-gradient(160deg, var(--social), #0a5559);
-    border: 2px solid var(--ink);
+    /* `--wrap-cor` vem do componente, uma por cartão. O escurecimento do
+       fim do gradiente é feito com `color-mix` em cima dela, em vez de
+       um segundo tom escrito à mão para cada cor — assim acrescentar uma
+       cor à paleta não pede um par novo aqui. */
+    /* Duas declarações, e a primeira não é sobra: se o navegador não
+       conhecer `color-mix`, ele DESCARTA a linha inteira de baixo — e o
+       cartão ficaria sem fundo nenhum, com o texto branco por cima do
+       papel. A cor chapada é o que sobra nesse caso. */
+    background: var(--wrap-cor, var(--social));
+    background: linear-gradient(160deg, var(--wrap-cor, var(--social)), color-mix(in srgb, var(--wrap-cor, var(--social)) 55%, #000));
+    border: 2.5px solid var(--ink);
     border-radius: 18px;
-    box-shadow: 4px 4px 0 var(--ink);
-    padding: 36px 24px;
+    /* a sombra dupla é a mesma da pasta e do card: é o que dá o relevo
+       que o resto do app tem, e que faltava aqui */
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 34px 22px;
     text-align: center;
     color: #fff;
     min-height: 280px;
@@ -1834,9 +1857,21 @@
     align-items: center;
     justify-content: center;
     gap: 14px;
+    position: relative;
   }
-  .wrapped-emoji { font-size: 3.5rem; }
-  .wrapped-num { font-size: 3.5rem; line-height: 1; color: #fff; }
+  /* Quantos são e onde estou. Fica no canto e não no meio para não
+     disputar com o número grande, que é o assunto do cartão. */
+  .wrapped-passo {
+    position: absolute;
+    top: 12px; right: 14px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #fff;
+    opacity: 0.75;
+  }
+  .wrapped-emoji { font-size: 3.5rem; line-height: 1; }
+  .wrapped-num { font-size: 3.6rem; line-height: 1; color: #fff; }
   .wrapped-txt { font-size: 1.1rem; font-weight: 700; line-height: 1.4; }
   .wrapped-txt small { font-size: 0.85rem; opacity: 0.85; font-weight: 600; }
   .wrapped-txt strong { font-size: 1.3rem; }

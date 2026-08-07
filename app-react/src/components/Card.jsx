@@ -16,6 +16,7 @@ import {
   IconCompartilhar,
   IconRelogio,
   IconCaixa,
+  IconCadeado,
 } from "./Icons";
 import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
 import { volumeDe, rotuloDe } from "../lib/volumes";
@@ -250,6 +251,11 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
               </option>
             ))}
           </select>
+          {/* O cadeado era um emoji no `content` do CSS — colorido, de
+              outra família, e do tamanho que o sistema quisesse. Aqui é
+              o mesmo SVG traçado dos outros ícones do app, herdando cor
+              do texto do seletor. */}
+          {statusPreso && <IconCadeado className="status-cadeado" aria-hidden="true" />}
         </span>
         <button
           className={`fav-btn ${obra.favorite ? "on" : ""}`}
