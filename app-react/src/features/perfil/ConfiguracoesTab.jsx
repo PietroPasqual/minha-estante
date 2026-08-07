@@ -7,6 +7,7 @@ import { podePublicar, TIPOS_PADRAO } from "../../lib/feed";
 import { IconOlho, IconSair } from "../../components/Icons";
 import AvisosCard from "./AvisosCard";
 import EstantePublicaCard from "./EstantePublicaCard";
+import ListasOrfasCard from "./ListasOrfasCard";
 import BackupCard from "./BackupCard";
 
 // Os SEIS tipos que o app gera hoje. Os outros três do CHECK do banco
@@ -299,6 +300,10 @@ export default function ConfiguracoesTab() {
       <hr className="divider" />
 
       <EstantePublicaCard />
+
+      {/* Some sozinho quando não há órfã, então não leva divisor próprio:
+          um <hr> solto acima de nada é pior do que a falta dele. */}
+      <ListasOrfasCard />
 
       <hr className="divider" />
 
