@@ -17,10 +17,18 @@
   command = "npm run build"
   publish = "dist"
 
-# A versão do Node não é fixada aqui: o Netlify lê sozinho o
-# `app-react/.nvmrc` (dentro do `base` acima), o mesmo arquivo que o CI e
-# o Cloudflare Pages leem. Um número num lugar só — repeti-lo aqui seria
-# um segundo lugar para desalinhar.
+[build.environment]
+  # O mesmo número do `app-react/.nvmrc`, repetido de propósito — e o
+  # motivo é honesto: NÃO foi confirmado que o Netlify lê o `.nvmrc` de
+  # dentro do `base`. A tentativa de deixar só o arquivo aconteceu, mas o
+  # deploy que testaria isso falhou por outra coisa (o repositório virou
+  # privado e o Netlify perdeu acesso para clonar), então a pergunta
+  # ficou sem resposta.
+  #
+  # Enquanto não houver um deploy verde que prove o contrário, o pino
+  # explícito fica. Custa um número em dois lugares; a alternativa custa
+  # um deploy quebrado por um motivo que ninguém vai procurar aqui.
+  NODE_VERSION = "20"
 
 # O app é uma página só (SPA): quem abre /?share=... ou recarrega uma URL
 # qualquer precisa receber o index.html em vez de 404, e o React resolve o

@@ -101,8 +101,15 @@ sozinho — não precisa copiar CNAME à mão.
 
 ### Node
 
-As duas plataformas e o CI leem **`app-react/.nvmrc`** para saber a versão —
-um número num lugar só, em vez de três que podiam desalinhar.
+O CI e o Cloudflare Pages leem **`app-react/.nvmrc`** — os dois com deploy
+verde confirmando. O Netlify mantém o número repetido no `netlify.toml`
+porque não houve como confirmar que ele lê o `.nvmrc` de dentro do `base`:
+o deploy que testaria isso falhou por outro motivo. Mudar de versão,
+portanto, são dois lugares até alguém provar que um basta.
+
+> Aviso de dívida: o `@supabase/supabase-js` declara `engines.node >= 22`, e
+> aqui está fixado 20. O npm só avisa, não bloqueia, e a suíte e o build
+> passam — mas está fora do que a biblioteca pede.
 
 > A `anon key` é pública por natureza, nos dois provedores: ela viaja no
 > JavaScript para o navegador de todo visitante, em qualquer configuração.
