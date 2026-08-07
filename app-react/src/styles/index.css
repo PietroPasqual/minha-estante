@@ -3123,6 +3123,50 @@
   }
   .backup-row { display: flex; gap: 8px; }
   .backup-row .btn-fetch { flex: 1; }
+
+  /* ---------- importar lista de outro site ---------- */
+  /* `flex-wrap` e não `overflow-x`: a 360px são dois nomes curtos que
+     cabem, mas um terceiro site amanhã desce de linha em vez de sumir
+     para fora da tela sem dar sinal de que existe. */
+  .import-fontes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .import-erro { color: var(--red); font-size: 13px; font-weight: 700; margin: 10px 0 0; }
+  .import-topo { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+
+  /* A prévia pode ter 300 linhas. Sem teto, os botões de confirmar
+     ficariam a três telas de rolagem do texto que explica o que vai
+     acontecer. */
+  .import-lista {
+    max-height: 46vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 10px;
+  }
+  .import-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  .import-item input { width: 17px; height: 17px; flex: none; accent-color: var(--ink); }
+  .import-nome { font-weight: 800; font-size: 13.5px; flex: 1; min-width: 110px; word-break: break-word; }
+  /* Largura inteira: em 360px o "📚 Lendo · 100/374 cap." não cabe na
+     mesma linha de um título comprido, e espremido ele quebrava letra a
+     letra. */
+  .import-meta { font-size: 11.5px; color: var(--muted); font-weight: 700; width: 100%; }
+  .import-vazio { font-size: 13px; color: var(--muted); font-weight: 700; text-align: center; padding: 14px 0; }
+
+  .import-dup { margin-bottom: 12px; font-size: 12.5px; }
+  .import-dup summary { cursor: pointer; font-weight: 800; color: var(--muted); }
+  .import-dup ul { margin: 8px 0 0; padding-left: 18px; max-height: 22vh; overflow-y: auto; }
+  .import-dup li { color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+
+  .import-andamento { font-size: 26px; font-weight: 900; text-align: center; margin: 18px 0; }
   .btn-sair-perfil {
     width: 100%;
     margin-top: 12px;

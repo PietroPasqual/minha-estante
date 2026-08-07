@@ -1,0 +1,326 @@
+import { useRef, useState } from "react";
+import { useStore } from "../../store/useStore";
+import Modal from "../../components/Modal";
+import { lerFonte, importarObras } from "../../services/importService";
+import { prepararImportacao, resumoDaImportacao } from "../../lib/importar";
+import { STATUS, tipoDe } from "../../lib/helpers";
+
+// ---------- Importar a lista de outro site ----------
+// Quatro fases, e a ordem é a promessa que a tela faz: escolher a fonte,
+// VER o que vai entrar, gravar, e saber o que aconteceu. A prévia não é
+// enfeite — é o passo que evita a pessoa descobrir depois que importou
+// trezentas obras repetidas em cima da estante que ela já tinha.
+//
+// Nada é gravado antes do botão da prévia. A leitura da fonte não toca no
+// Supabase, e o `prepararImportacao` é puro.
+
+const FONTES = [
+  { id: "anilist", nome: "AniList" },
+  { id: "mal", nome: "MyAnimeList" },
+];
+
+// A linha de uma obra na prévia. Sai como componente para o `map` não
+// virar vinte linhas de JSX aninhado.
+function LinhaPrevia({ item, marcada, aoMarcar }) {
+  const { obra } = item;
+  const t = tipoDe(obra);
+  const status = (STATUS[obra.status] || {}).label || obra.status;
+  const progresso = obra.last_chapter
+    ? `${obra.chapter}/${obra.last_chapter} ${t.unidade}`
+    : `${obra.chapter} ${t.unidade}`;
+
+  return (
+    <label className="import-item">
+      <input type="checkbox" checked={marcada} onChange={aoMarcar} />
+      <span className="import-nome">{obra.name}</span>
+      <span className="import-meta">
+        {t.emoji} {status} · {progresso}
+      </span>
+    </label>
+  );
+}
+
+export default function ImportarModal({ onClose }) {
+  const user = useStore((s) => s.user);
+  const obras = useStore((s) => s.obras);
+  const setObras = useStore((s) => s.setObras);
+  const mostrarToast = useStore((s) => s.mostrarToast);
+
+  const [fase, setFase] = useState("fonte"); // fonte | previa | gravando | fim
+  const [fonte, setFonte] = useState("anilist");
+  const [nick, setNick] = useState("");
+  const [arquivo, setArquivo] = useState(null);
+  const [erro, setErro] = useState("");
+  const [lendo, setLendo] = useState(false);
+  const [previa, setPrevia] = useState(null);
+  // Índices marcados. Um Set de índice, e não uma cópia da lista com
+  // `marcada` dentro: desmarcar não pode reconstruir trezentos objetos a
+  // cada toque.
+  const [marcadas, setMarcadas] = useState(() => new Set());
+  const [andamento, setAndamento] = useState({ feitas: 0, total: 0 });
+  const [fim, setFim] = useState(null);
+  const arquivoRef = useRef(null);
+
+  const ler = async () => {
+    setErro("");
+    setLendo(true);
+    try {
+      const entradas = await lerFonte(fonte, fonte === "anilist" ? nick : arquivo);
+      const r = prepararImportacao(entradas, obras);
+      if (!r.novas.length && !r.duplicadas.length) {
+        setErro("Não achei obras nessa lista.");
+        return;
+      }
+      setPrevia(r);
+      // Tudo marcado de saída: quem quer a lista inteira — que é quase
+      // todo mundo — não precisa tocar em nada. Quem quer escolher
+      // desmarca, e é a mesma tela.
+      setMarcadas(new Set(r.novas.map((_, i) => i)));
+      setFase("previa");
+    } catch (e) {
+      // A mensagem vem pronta dos importadores, em português e dizendo o
+      // que fazer. Trocá-la por uma genérica aqui apagaria justamente a
+      // parte útil.
+      setErro(e.message || "Não consegui ler essa lista.");
+    } finally {
+      setLendo(false);
+    }
+  };
+
+  const escolhidas = () => (previa ? previa.novas.filter((_, i) => marcadas.has(i)) : []);
+
+  const gravar = async () => {
+    const itens = escolhidas();
+    if (!itens.length) return;
+
+    setFase("gravando");
+    setAndamento({ feitas: 0, total: itens.length });
+    const { criadas, falhas } = await importarObras(itens, user.id, setAndamento);
+
+    // A estante recebe as novas na frente, como qualquer obra recém
+    // criada. Sem isto a pessoa fecharia o modal numa estante que
+    // continua igual, e só veria a diferença ao recarregar.
+    if (criadas.length) setObras([...criadas, ...obras]);
+    setFim({ criadas: criadas.length, falhas, duplicadas: previa.duplicadas.length });
+    setFase("fim");
+  };
+
+  const alternar = (i) => {
+    setMarcadas((antes) => {
+      const novo = new Set(antes);
+      if (novo.has(i)) novo.delete(i);
+      else novo.add(i);
+      return novo;
+    });
+  };
+
+  const fechar = () => {
+    if (fim && fim.criadas) mostrarToast(resumoDaImportacao(fim));
+    onClose();
+  };
+
+  return (
+    <Modal onClose={fase === "gravando" ? () => {} : fechar} rotulo="Importar lista">
+      <h2 className="display">Importar lista</h2>
+
+      {fase === "fonte" && (
+        <>
+          <p className="sub">
+            Traga sua lista de outro site. Você vê tudo o que vai entrar antes de qualquer coisa ser
+            salva.
+          </p>
+
+          <div className="import-fontes" role="group" aria-label="De onde importar">
+            {FONTES.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`chip ${fonte === f.id ? "on" : ""}`}
+                onClick={() => {
+                  setFonte(f.id);
+                  setErro("");
+                }}
+              >
+                {f.nome}
+              </button>
+            ))}
+          </div>
+
+          {fonte === "anilist" ? (
+            <div className="field">
+              <label htmlFor="import-nick">Seu usuário no AniList</label>
+              <input
+                id="import-nick"
+                type="text"
+                value={nick}
+                onChange={(e) => setNick(e.target.value)}
+                placeholder="fulano"
+                autoComplete="off"
+              />
+              <div className="fetch-hint">
+                A lista precisa estar pública no AniList (Settings → Lists). Mangá e anime vêm
+                juntos.
+              </div>
+            </div>
+          ) : (
+            <div className="field">
+              <span className="rotulo-grupo" id="g-import-arq">
+                Arquivo exportado
+              </span>
+              <div className="backup-row" role="group" aria-labelledby="g-import-arq">
+                <button
+                  type="button"
+                  className="btn-fetch"
+                  onClick={() => arquivoRef.current?.click()}
+                >
+                  {arquivo ? arquivo.name : "Escolher arquivo"}
+                </button>
+                <input
+                  ref={arquivoRef}
+                  type="file"
+                  accept=".xml,.gz,application/xml,text/xml,application/gzip"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const f = e.target.files[0];
+                    e.target.value = "";
+                    if (f) {
+                      setArquivo(f);
+                      setErro("");
+                    }
+                  }}
+                />
+              </div>
+              <div className="fetch-hint">
+                No MyAnimeList: Lista → Export. Pode enviar o .xml.gz do jeito que baixou.
+              </div>
+            </div>
+          )}
+
+          {erro && <p className="import-erro">{erro}</p>}
+
+          <div className="modal-actions">
+            <button type="button" className="btn-ghost" onClick={fechar}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={ler}
+              disabled={lendo || (fonte === "anilist" ? !nick.trim() : !arquivo)}
+            >
+              {lendo ? "Lendo…" : "Ver prévia"}
+            </button>
+          </div>
+        </>
+      )}
+
+      {fase === "previa" && (
+        <>
+          <p className="sub">
+            <strong>{previa.novas.length}</strong> {previa.novas.length === 1 ? "obra" : "obras"}{" "}
+            para importar
+            {previa.duplicadas.length > 0 && (
+              <>
+                {" · "}
+                {previa.duplicadas.length} {previa.duplicadas.length === 1 ? "já está" : "já estão"}{" "}
+                na estante
+              </>
+            )}
+          </p>
+
+          {previa.novas.length > 0 && (
+            <div className="import-topo">
+              <button
+                type="button"
+                className="chip"
+                onClick={() =>
+                  setMarcadas(
+                    marcadas.size === previa.novas.length
+                      ? new Set()
+                      : new Set(previa.novas.map((_, i) => i))
+                  )
+                }
+              >
+                {marcadas.size === previa.novas.length ? "Desmarcar todas" : "Marcar todas"}
+              </button>
+            </div>
+          )}
+
+          <div className="import-lista">
+            {previa.novas.map((item, i) => (
+              <LinhaPrevia
+                key={`${item.obra.name}-${i}`}
+                item={item}
+                marcada={marcadas.has(i)}
+                aoMarcar={() => alternar(i)}
+              />
+            ))}
+            {previa.novas.length === 0 && (
+              <p className="import-vazio">
+                Tudo dessa lista já está na sua estante. Nada a importar.
+              </p>
+            )}
+          </div>
+
+          {/* As repetidas ficam à vista, mas fechadas: são a resposta de
+              "cadê as outras 200?" e não podem empurrar as novas para
+              fora da tela. */}
+          {previa.duplicadas.length > 0 && (
+            <details className="import-dup">
+              <summary>
+                {previa.duplicadas.length}{" "}
+                {previa.duplicadas.length === 1
+                  ? "já está na estante (não será importada)"
+                  : "já estão na estante (não serão importadas)"}
+              </summary>
+              <ul>
+                {previa.duplicadas.map((d, i) => (
+                  <li key={`${d.obra.name}-${i}`}>{d.obra.name}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          <div className="modal-actions">
+            <button type="button" className="btn-ghost" onClick={() => setFase("fonte")}>
+              Voltar
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={gravar}
+              disabled={marcadas.size === 0}
+            >
+              Importar {marcadas.size > 0 ? marcadas.size : ""}
+            </button>
+          </div>
+        </>
+      )}
+
+      {fase === "gravando" && (
+        <>
+          <p className="sub">Importando… não feche esta janela.</p>
+          <p className="import-andamento">
+            {andamento.feitas} de {andamento.total}
+          </p>
+        </>
+      )}
+
+      {fase === "fim" && (
+        <>
+          <p className="sub">{resumoDaImportacao(fim)}</p>
+          {fim.falhas > 0 && (
+            <p className="fetch-hint">
+              As que falharam não entraram e podem ser adicionadas à mão — o resto está na estante.
+            </p>
+          )}
+          <div className="modal-actions">
+            <button type="button" className="btn-primary" onClick={fechar}>
+              Fechar
+            </button>
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}

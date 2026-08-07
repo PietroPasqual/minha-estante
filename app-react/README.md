@@ -52,6 +52,8 @@ novo deploy.
 | Busca de capítulos + capa automática | ✅ migrado |
 | Fila de sincronização offline | ✅ migrado |
 | Cache local das buscas no catálogo | ✅ novo |
+| Cache compartilhado de buscas (`midias` + `buscas`) | ✅ novo |
+| Importar lista do AniList e do MyAnimeList | ✅ novo |
 
 ## Estrutura
 
@@ -164,7 +166,7 @@ sobrescrito por ela.
 
 ## Testes
 
-94 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+1497 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
