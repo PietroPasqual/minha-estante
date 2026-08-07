@@ -26,6 +26,7 @@ const RecomendarModal = lazy(() => import("./features/social/RecomendarModal"));
 const HistoricoModal = lazy(() => import("./features/estante/HistoricoModal"));
 const RankingModal = lazy(() => import("./features/social/RankingModal"));
 const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
+const ListaPublica = lazy(() => import("./features/publica/ListaPublica"));
 
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.
@@ -37,7 +38,11 @@ export default function App() {
   useNovidades();
 
   // ?share=... abre a estante pública de alguém, sem precisar de login
-  const shareId = new URLSearchParams(location.search).get("share");
+  // ?lista=... abre UMA coleção publicada, idem. São tokens diferentes e
+  // portas diferentes: desligar a estante não desliga as listas.
+  const busca = new URLSearchParams(location.search);
+  const shareId = busca.get("share");
+  const listaId = busca.get("lista");
   const formAberto = useStore((s) => s.formAberto);
   const statsAberto = useStore((s) => s.statsAberto);
   const wrappedAberto = useStore((s) => s.wrappedAberto);
@@ -48,10 +53,19 @@ export default function App() {
   const historicoObra = useStore((s) => s.historicoObra);
   const rankingAberto = useStore((s) => s.rankingAberto);
 
+  // Antes da sessão, como o `?share=`: quem abre um link público não
+  // espera ver tela de login, e a maioria de quem abre nem tem conta.
   if (shareId) {
     return (
       <Suspense fallback={<div className="loading mono">carregando…</div>}>
         <EstantePublica shareId={shareId} />
+      </Suspense>
+    );
+  }
+  if (listaId) {
+    return (
+      <Suspense fallback={<div className="loading mono">carregando…</div>}>
+        <ListaPublica shareId={listaId} />
       </Suspense>
     );
   }
