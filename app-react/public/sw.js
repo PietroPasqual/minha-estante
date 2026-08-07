@@ -23,6 +23,25 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+// ---------- A armadilha do redirecionamento de página única ----------
+// O app é uma SPA: a hospedagem devolve o `index.html` para QUALQUER
+// caminho que não exista (é a regra `/* /index.html 200` do
+// public/_redirects). Isso é o que faz recarregar /?share=... funcionar.
+//
+// Mas tem um efeito que só aparece depois de um deploy: os arquivos em
+// /assets/ têm o conteúdo no nome (index-B1o_vpmP.js), e o deploy novo
+// troca esse nome. Se o navegador ainda tiver um `index.html` velho, ele
+// vai pedir um /assets/ que não existe mais — e em vez de 404 recebe o
+// index.html com status 200. O navegador tenta ler HTML como módulo
+// JavaScript, estoura, e o app NUNCA MONTA: fica no esqueleto para
+// sempre. Sem 404 no registro de rede, o que torna a coisa difícil de
+// enxergar.
+//
+// Guardar essa resposta no cache era o que transformava um tropeço numa
+// pane permanente. Agora ela passa direto e não fica.
+const htmlOndeNaoDevia = (req, resp) =>
+  req.mode !== "navigate" && (resp.headers.get("content-type") || "").includes("text/html");
+
 // estratégia: rede primeiro, cai no cache se offline
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -35,7 +54,7 @@ self.addEventListener("fetch", (e) => {
     fetch(req)
       .then((resp) => {
         // guarda uma cópia só de respostas boas e do mesmo domínio
-        if (resp && resp.ok && resp.type === "basic") {
+        if (resp && resp.ok && resp.type === "basic" && !htmlOndeNaoDevia(req, resp)) {
           const copia = resp.clone();
           caches.open(CACHE).then((c) => c.put(req, copia));
         }
