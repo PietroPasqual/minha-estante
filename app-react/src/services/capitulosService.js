@@ -4,6 +4,9 @@ import { lerSerie as lerSerieMangaUpdates } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
 import { doMangaDex, doAniList } from "../lib/catalogo";
 import { criarPorteiro } from "../lib/limite";
+import { comCache } from "./buscaCacheService";
+import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
+import { termoDeBusca, resultadoDeMidia } from "../lib/buscaCache";
 import { lerSerie as lerSerieTmdb, lerFilme, lerLista } from "../lib/tmdb";
 
 // ---------- Camada de serviço: busca de capítulos ----------
@@ -110,7 +113,7 @@ const TEXTO_ESTADO = {
 // NOT_YET_RELEASED só aparece em anime (temporada anunciada e ainda não
 // exibida). Vira "lançamento" porque é o mais próximo entre os três
 // valores que a coluna pub_status aceita.
-const ESTADO_ANILIST = {
+export const ESTADO_ANILIST = {
   FINISHED: "finalizada",
   RELEASING: "lancamento",
   HIATUS: "pausada",
@@ -230,10 +233,15 @@ export const esperaDoAniList = () => porteiroAniList.espera();
 
 // Devolve null quando o porteiro está de pé: nem sai da máquina. Insistir
 // durante o castigo é o que empurra o limite para frente.
-async function anilistFetch(query, variables) {
+// `ms` é parâmetro porque a importação passa por aqui com uma lista
+// inteira na resposta: 500 obras com capa não cabem nos 8 segundos que
+// servem para buscar UMA. E ela precisa passar por aqui, e não por um
+// fetch próprio, senão o porteiro do 429 valeria só para metade das
+// chamadas ao AniList.
+export async function anilistFetch(query, variables, ms = 8000) {
   if (porteiroAniList.barrado()) return null;
 
-  const res = await fetchComTimeout("https://graphql.anilist.co", 8000, {
+  const res = await fetchComTimeout("https://graphql.anilist.co", ms, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables }),
@@ -367,7 +375,61 @@ function tituloConfiavel(buscado, encontrado) {
 //  - os dois batem e concordam na contagem -> usa com confiança alta;
 //  - os dois batem mas DISCORDAM na contagem -> devolve "incerto" com
 //    as duas opções, sem preencher nada sozinho.
-export async function buscarCapitulos(nome, tipo = "manga") {
+// ---------- O cache fica na CASCA, não no miolo ----------
+// A função foi renomeada e ganhou um invólucro, em vez de um `if` no
+// começo do corpo. O motivo é o de sempre neste repositório: assim há um
+// caminho só. Um `if (cache) return` lá dentro conviveria com quatro
+// `return` espalhados pelas fontes, e o próximo `return` a ser
+// acrescentado sairia sem passar pela gravação.
+//
+// `limite` é 0 aqui porque esta busca não tem um: entra na chave mesmo
+// assim, para não colidir com a chave das sugestões do mesmo termo.
+export const buscarCapitulos = (nome, tipo = "manga") =>
+  comCache(nome, tipo, 0, async () => {
+    // Três camadas, nesta ordem: o aparelho, o catálogo, a rede.
+    const doCatalogo = await lerDoCatalogo(nome, tipo);
+    if (doCatalogo) return doCatalogo;
+    return buscarCapitulosNaRede(nome, tipo);
+  });
+
+// ---------- o cache COMPARTILHADO entra aqui, e só aqui ----------
+// Não entra no `buscarSugestoes`, e a diferença não é preguiça:
+//
+//   buscarCapitulos  quer UMA resposta — quantos capítulos esta obra
+//                    tem. Uma linha guardada no catálogo é exatamente
+//                    isso, e é esta a busca que o app repete em massa:
+//                    a conferida de novidades chama uma por obra em
+//                    leitura, todo dia, e o mesmo mangá popular está na
+//                    estante de várias pessoas.
+//
+//   buscarSugestoes  quer uma LISTA para escolher. O que o catálogo
+//                    guarda é a obra que as pessoas escolheram, uma só —
+//                    servir isso como "as sugestões" esconderia as
+//                    outras opções de quem procurava justamente a
+//                    spin-off. A camada local já cobre o caso real ali,
+//                    que é apagar e redigitar o mesmo nome.
+async function lerDoCatalogo(nome, tipo) {
+  const termo = termoDeBusca(nome);
+  if (!termo) return null;
+
+  const linhas = await lerBuscaCompartilhada(termo, tipo);
+  // Sem total guardado não serve: o motivo desta busca existir é o
+  // número, e devolver uma linha com total 0 faria o formulário dizer
+  // "sem contagem" quando a fonte externa saberia responder.
+  const util = (linhas || []).find((l) => l && Number(l.total) > 0);
+  if (!util) return null;
+
+  const r = resultadoDeMidia(util);
+  if (!r) return null;
+
+  // O texto do estado é da tabela daqui, não do catálogo: ele depende do
+  // TIPO ("finalizada" para mangá, "encerrada" para série), e guardar a
+  // frase pronta no banco seria guardar tradução.
+  const fonte = fonteDe(tipo);
+  return { ...r, estadoTxt: TEXTO_ESTADO[fonte.anilist][r.pub] || "" };
+}
+
+async function buscarCapitulosNaRede(nome, tipo = "manga") {
   // Fora do mangá só existe o AniList — não há segunda fonte para
   // cruzar. A proteção que sobra é o tituloConfiavel: sem ele, procurar
   // uma série qualquer traria o anime de nome parecido e gravaria a
@@ -458,7 +520,10 @@ export async function conferirVarias(obras, aoProgresso) {
 
 // Sugestões enquanto a pessoa digita o nome: várias opções com capa e
 // total de capítulos, para escolher em vez de digitar tudo na mão.
-export async function buscarSugestoes(nome, tipo = "manga", limite = 5) {
+export const buscarSugestoes = (nome, tipo = "manga", limite = 5) =>
+  comCache(nome, tipo, limite, () => buscarSugestoesNaRede(nome, tipo, limite));
+
+async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
   if (!nome || nome.trim().length < 3) return [];
   const termo = nome.trim();
   const fonte = fonteDe(tipo);

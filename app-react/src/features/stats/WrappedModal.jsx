@@ -6,6 +6,14 @@ import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 
 // ---------- Estante Wrapped ----------
 // Retrospectiva em cards deslizáveis, montada a partir das obras.
+//
+// ---------- uma cor por cartão ----------
+// Os oito saíam do mesmo gradiente verde-azulado. Num carrossel isso
+// custa caro: deslizar não parecia AVANÇAR, porque o que entrava era
+// igual ao que saiu. As cores vêm da paleta que o app já usa nos status
+// e nos selos — nenhuma nova —, e o ciclo é por índice, então
+// acrescentar um slide não repinta os outros.
+const CORES = ["--social", "--red", "--blue", "--purple", "--green", "--gold"];
 export default function WrappedModal() {
   const { fecharWrapped } = useStore();
   const obras = useObrasAtivas();
@@ -90,7 +98,21 @@ export default function WrappedModal() {
 
       <div className="wrapped-scroll">
         {slides.map((s, i) => (
-          <div className="wrapped-card" key={i}>
+          <div
+            className="wrapped-card"
+            key={i}
+            style={{ "--wrap-cor": `var(${CORES[i % CORES.length]})` }}
+          >
+            {/* Quantos são e onde estou. A barra de rolagem do carrossel
+                é escondida (`scrollbar-width: none`), então sem isto a
+                única pista de que há mais cartões é a beirada do
+                próximo aparecendo — e no último não há nem isso.
+                Estático de propósito: um contador que segue a rolagem
+                pediria um listener de scroll para responder a mesma
+                pergunta que o índice já responde. */}
+            <span className="wrapped-passo mono">
+              {i + 1} / {slides.length}
+            </span>
             <div className="wrapped-emoji">{s.emoji}</div>
             {s.num !== "" && <div className="wrapped-num display">{s.num}</div>}
             <div className="wrapped-txt">

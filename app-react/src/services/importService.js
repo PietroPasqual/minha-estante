@@ -1,0 +1,104 @@
+import * as estanteService from "./estanteService";
+import * as anilist from "./importers/anilist";
+import * as mal from "./importers/mal";
+import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
+import { termoDeBusca, resultadoDeMidia } from "../lib/buscaCache";
+
+// ---------- Camada de serviço: importar uma lista de fora ----------
+// Recebe o que a prévia aprovou e grava. As regras (status, duplicata,
+// o formato da obra) estão no lib/importar.js; ler a fonte é dos
+// importers/. Aqui só sobra o que precisa de rede e de banco.
+
+// ---------- A porta de entrada das fontes ----------
+// A tela pede "leia o AniList do @fulano" sem saber que isso é uma
+// consulta GraphQL, e "leia este arquivo" sem saber que ele pode vir
+// comprimido. Acrescentar uma terceira fonte é mexer aqui e em mais
+// nenhum lugar da interface.
+export function lerFonte(fonte, alvo) {
+  if (fonte === "anilist") return anilist.lerLista(alvo);
+  if (fonte === "mal") return mal.lerArquivo(alvo);
+  return Promise.reject(new Error("Fonte de importação desconhecida."));
+}
+
+// Dez por vez, o mesmo do backup e pelo mesmo motivo: uma de cada vez
+// deixa uma lista de trezentas obras lentíssima, e trezentas de uma vez
+// derrubam o banco.
+const BLOCO = 10;
+
+// ---------- O que o catálogo compartilhado ainda pode dar ----------
+// O AniList entrega capa e total na própria resposta da lista. O export
+// do MAL não tem capa nenhuma, e deixa `series_episodes` em 0 para série
+// que ainda está no ar.
+//
+// Então: só para o que está FALTANDO, e só contra o catálogo — nunca
+// contra a API externa. Trezentas obras seriam trezentas requisições
+// numa fonte com limite, para preencher enfeite. Aqui é o banco dele
+// mesmo, e a falha é silenciosa: sem capa a obra entra igual.
+async function completar(obra, entrada) {
+  const faltaCapa = !obra.cover_url;
+  // `last_chapter` só quando a obra NÃO está finalizada: preencher o
+  // total de quem terminou no 1090 com o 1122 do catálogo deixaria a
+  // obra "finalizada faltando 32", que é uma contradição que nem a trava
+  // de status pega.
+  const faltaTotal = !obra.last_chapter && obra.status !== "finalizado";
+  if (!faltaCapa && !faltaTotal) return obra;
+
+  const termo = termoDeBusca(entrada && entrada.titulo);
+  if (!termo) return obra;
+
+  const linhas = await lerBuscaCompartilhada(termo, obra.tipo);
+  const achado = (linhas || []).map(resultadoDeMidia).find(Boolean);
+  if (!achado) return obra;
+
+  const completa = { ...obra };
+  if (faltaCapa && achado.capa) completa.cover_url = achado.capa;
+  if (faltaTotal && achado.total > 0 && achado.total >= completa.chapter) {
+    completa.last_chapter = achado.total;
+  }
+  return completa;
+}
+
+// ---------- A gravação ----------
+// `itens` é o que a prévia aprovou: `[{ entrada, obra }]`. Devolve as
+// obras criadas e quantas falharam — a tela conta o resto.
+//
+// ---------- por que NÃO passa pelo salvarObra ----------
+// O caminho normal de criar obra publica um evento no feed
+// (`eventoDeCriacao`). Importar trezentas obras despejaria trezentas
+// linhas no feed de todos os amigos de uma vez — o oposto de um feed.
+// Uma importação é UM acontecimento, e por enquanto nem esse é
+// publicado: ninguém pediu para anunciar que migrou de site.
+export async function importarObras(itens, userId, aoAndar) {
+  const lista = (itens || []).filter((i) => i && i.obra);
+  const criadas = [];
+  let falhas = 0;
+
+  for (let i = 0; i < lista.length; i += BLOCO) {
+    const parte = lista.slice(i, i + BLOCO);
+    const feitas = await Promise.all(
+      parte.map(async ({ obra, entrada }) => {
+        try {
+          const completa = await completar(obra, entrada);
+          return await estanteService.criarObra({ ...completa, user_id: userId });
+        } catch (e) {
+          // Uma obra recusada pelo banco (nome gigante, caractere
+          // estranho, coluna que falta) não pode levar as outras 299
+          // junto. Ela vira número no resumo do fim.
+          return null;
+        }
+      })
+    );
+
+    for (const nova of feitas) {
+      if (nova) criadas.push(nova);
+      else falhas++;
+    }
+
+    // O progresso é contado sobre o que já foi TENTADO, não sobre o que
+    // deu certo: a barra que anda só quando acerta trava na cara de quem
+    // tem obra com problema, e parece que o app morreu.
+    if (aoAndar) aoAndar({ feitas: Math.min(i + BLOCO, lista.length), total: lista.length });
+  }
+
+  return { criadas, falhas };
+}

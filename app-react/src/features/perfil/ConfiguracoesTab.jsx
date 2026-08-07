@@ -9,6 +9,7 @@ import AvisosCard from "./AvisosCard";
 import EstantePublicaCard from "./EstantePublicaCard";
 import ListasOrfasCard from "./ListasOrfasCard";
 import BackupCard from "./BackupCard";
+import ImportarCard from "./ImportarCard";
 
 // Os SETE tipos que o app gera hoje. `listou` entrou com as listas
 // públicas; `resenhou` e `conquistou` continuam sem o que publicar, e
@@ -313,6 +314,8 @@ export default function ConfiguracoesTab() {
       <hr className="divider" />
 
       <BackupCard />
+
+      <ImportarCard />
 
       <div className="modal-actions">
         <button type="button" className="btn-primary" onClick={salvar} disabled={salvando}>
