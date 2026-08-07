@@ -8,6 +8,11 @@
   <meta property="og:title" content="Estanty 📚" />
   <meta property="og:description" content="Acompanhe seus mangás, séries, animes e livros num lugar só." />
   <meta property="og:type" content="website" />
+  <!-- As duas, e não uma só: a `apple-` está marcada como obsoleta e o
+       Chrome reclama dela no console, mas o Safari do iPhone ainda é
+       quem lê essa. Trocar por só a nova tiraria o aviso e, junto, o
+       modo tela cheia de quem instalou pelo iPhone. -->
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Estanty" />
   <link rel="manifest" href="/manifest.json" />
