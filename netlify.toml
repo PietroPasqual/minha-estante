@@ -18,7 +18,16 @@
   publish = "dist"
 
 [build.environment]
-  # a mesma versão que o CI do GitHub Actions usa
+  # O mesmo número do `app-react/.nvmrc`, repetido de propósito — e o
+  # motivo é honesto: NÃO foi confirmado que o Netlify lê o `.nvmrc` de
+  # dentro do `base`. A tentativa de deixar só o arquivo aconteceu, mas o
+  # deploy que testaria isso falhou por outra coisa (o repositório virou
+  # privado e o Netlify perdeu acesso para clonar), então a pergunta
+  # ficou sem resposta.
+  #
+  # Enquanto não houver um deploy verde que prove o contrário, o pino
+  # explícito fica. Custa um número em dois lugares; a alternativa custa
+  # um deploy quebrado por um motivo que ninguém vai procurar aqui.
   NODE_VERSION = "20"
 
 # O app é uma página só (SPA): quem abre /?share=... ou recarrega uma URL
