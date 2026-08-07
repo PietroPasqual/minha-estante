@@ -94,7 +94,7 @@ export default function WrappedModal() {
 
   return (
     <Modal onClose={fecharWrapped} className="wrapped-modal" rotulo="Retrospectiva">
-      <h2 className="display">✨ Minha Estante Wrapped</h2>
+      <h2 className="display">✨ Estanty Wrapped</h2>
 
       <div className="wrapped-scroll">
         {slides.map((s, i) => (

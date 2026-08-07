@@ -48,7 +48,7 @@ export default function AuthScreen() {
       <header className="masthead">
         <div className="masthead-inner">
           <h1 className="display">
-            Minha Estante
+            Estanty
             <span className="bar" />
           </h1>
         </div>

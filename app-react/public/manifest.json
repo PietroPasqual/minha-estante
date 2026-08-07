@@ -1,6 +1,6 @@
 {
-  "name": "Minha Estante",
-  "short_name": "Estante",
+  "name": "Estanty",
+  "short_name": "Estanty",
   "description": "Sua estante de mangás, manhwas, séries, animes, doramas, filmes e livros.",
   "start_url": "/",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "theme_color": "#181410",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23181410'/><text y='78' x='50' font-size='70' text-anchor='middle'>📚</text></svg>",
+      "src": "/icone.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }

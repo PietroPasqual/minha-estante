@@ -2,7 +2,13 @@
 // Faz cache do "esqueleto" do app (HTML/CSS/JS) para funcionar offline.
 // Assim, se o usuário recarregar sem internet, a interface ainda abre.
 
-const CACHE = "minha-estante-v2";
+// O nome do cache MUDA junto com o nome do app, e não é enfeite: este
+// service worker guarda o esqueleto em HTML, que traz o título na tela.
+// Sem trocar a chave, quem já usava continuaria vendo "Minha Estante"
+// escrito no primeiro instante do carregamento, servido do cache antigo,
+// até o React montar por cima. O `activate` apaga toda chave diferente
+// desta, então a troca do nome é a própria invalidação.
+const CACHE = "estanty-v3";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
