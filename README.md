@@ -44,9 +44,14 @@ no PR.
 
 ## Publicar
 
-O Netlify constrói a partir do repositório. Base, comando, pasta de saída e o
-redirect de página única estão no **`netlify.toml`** da raiz — versionados, não
-mais só no painel.
+Dois provedores constroem a partir do mesmo repositório. Cada um tem o
+próprio cadastro de variáveis de ambiente — nenhuma é compartilhada entre
+os dois, e as duas cópias precisam ser mantidas manualmente em sincronia.
+
+### Netlify
+
+Base, comando, pasta de saída e o redirect de página única estão no
+**`netlify.toml`** da raiz — versionados, não só no painel.
 
 O que continua no painel, porque não vai para o git:
 
@@ -64,17 +69,53 @@ painel não basta.
 > explicando exatamente isso (`components/AvisoConfig.jsx`) — se ele aparecer,
 > é isso.
 
-> A `anon key` é pública por natureza: ela viaja no JavaScript para o
-> navegador de todo visitante, em qualquer configuração. Quem protege os
-> dados é a RLS do banco, não o sigilo da chave. Tirá-la do código serve
-> para poder apontar para um projeto de testes sem editar arquivo.
+### Cloudflare Pages
+
+O domínio próprio (`estanty.com.br`) sobe por aqui. Ao conectar o
+repositório, os campos do painel equivalem ao que o `netlify.toml` descreve:
+
+| Campo | Valor |
+|---|---|
+| Diretório raiz | `app-react` |
+| Comando de build | `npm run build` |
+| Diretório de saída | `dist` |
+
+O redirect de página única não precisa de nada novo: **`app-react/public/_redirects`**
+já existe (era do Netlify) e o Cloudflare Pages lê o mesmo arquivo, mesmo
+formato.
+
+As mesmas duas variáveis, cadastradas de novo — *Settings › Environment
+variables* do projeto no Pages, um cadastro **separado** do Netlify:
+
+| Variável | Onde achar |
+|---|---|
+| `VITE_SUPABASE_URL` | Supabase › Project Settings › API › Project URL |
+| `VITE_SUPABASE_ANON_KEY` | mesma tela › anon public |
+
+> Mesmo aviso do Netlify: sem as duas o login falha com "Failed to fetch",
+> e o app mostra o mesmo aviso vermelho (`components/AvisoConfig.jsx`).
+
+O domínio já está registrado na mesma conta Cloudflare: depois que o Pages
+publicar pelo menos uma vez, *Custom domains* no projeto cria o registro DNS
+sozinho — não precisa copiar CNAME à mão.
+
+### Node
+
+As duas plataformas e o CI leem **`app-react/.nvmrc`** para saber a versão —
+um número num lugar só, em vez de três que podiam desalinhar.
+
+> A `anon key` é pública por natureza, nos dois provedores: ela viaja no
+> JavaScript para o navegador de todo visitante, em qualquer configuração.
+> Quem protege os dados é a RLS do banco, não o sigilo da chave. Tirá-la do
+> código serve para poder apontar para um projeto de testes sem editar
+> arquivo.
 
 ## Tecnologias
 
 - **App:** React 18, Vite, Zustand, Motion
 - **Backend:** Supabase (PostgreSQL, Auth, Storage, Realtime)
 - **Testes:** Vitest + Testing Library
-- **Hospedagem:** Netlify
+- **Hospedagem:** Netlify e Cloudflare Pages (domínio próprio `estanty.com.br`)
 
 ## Banco de dados
 

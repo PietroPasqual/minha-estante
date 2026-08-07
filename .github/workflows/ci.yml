@@ -31,7 +31,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: app-react/.nvmrc
           cache: npm
           cache-dependency-path: app-react/package-lock.json
 
@@ -54,7 +54,8 @@ jobs:
         run: npm test
 
       # o build não precisa das chaves do Supabase para compilar; as
-      # de verdade ficam no painel do Netlify
+      # de verdade ficam nos painéis do Netlify e do Cloudflare Pages —
+      # cada provedor tem o próprio cadastro, nenhum lê o do outro
       - name: Build
         run: npm run build
         env:

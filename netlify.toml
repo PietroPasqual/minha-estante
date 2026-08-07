@@ -17,9 +17,10 @@
   command = "npm run build"
   publish = "dist"
 
-[build.environment]
-  # a mesma versão que o CI do GitHub Actions usa
-  NODE_VERSION = "20"
+# A versão do Node não é fixada aqui: o Netlify lê sozinho o
+# `app-react/.nvmrc` (dentro do `base` acima), o mesmo arquivo que o CI e
+# o Cloudflare Pages leem. Um número num lugar só — repeti-lo aqui seria
+# um segundo lugar para desalinhar.
 
 # O app é uma página só (SPA): quem abre /?share=... ou recarrega uma URL
 # qualquer precisa receber o index.html em vez de 404, e o React resolve o
