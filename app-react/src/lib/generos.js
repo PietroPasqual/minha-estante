@@ -52,17 +52,50 @@ export const emPortugues = (g) =>
       .toLowerCase()
   ] || g;
 
+// ---------- A chave de comparação, uma só ----------
+// "Ação", "ação", "  AÇÃO  " e "acao" são o mesmo gênero. O acento entra
+// na conta porque tag é campo digitado à mão: quem escreve sem acento
+// não deveria ganhar uma segunda oferta do que já tem, nem aparecer duas
+// vezes na contagem por gênero.
+//
+// Fica aqui, e não repetida em cada função, porque "dois nomes são o
+// mesmo gênero?" é UMA pergunta. Duas definições dela divergiriam no dia
+// em que uma ganhasse o tratamento de acento e a outra não — que é
+// exatamente o estado em que este arquivo estava.
+export const chaveDeGenero = (s) =>
+  String(s || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim()
+    .toLowerCase();
+
+// ---------- Nome canônico ----------
+// Recebe qualquer forma (a tag da pessoa, o gênero em inglês do catálogo)
+// e devolve como o app escreve, ou null se não for gênero conhecido.
+//
+// É isto que separa gênero de rótulo pessoal: a lista dos dois catálogos
+// é FECHADA, então "reler depois" e "_arquivada" simplesmente não estão
+// nela. Sem esse corte, a estatística por gênero contaria as anotações
+// particulares de cada um como se fossem gênero.
+const CANONICO = new Map();
+for (const [ingles, portugues] of Object.entries(MAPA)) {
+  CANONICO.set(chaveDeGenero(ingles), portugues);
+  CANONICO.set(chaveDeGenero(portugues), portugues);
+}
+
+export const nomeDeGenero = (tag) => CANONICO.get(chaveDeGenero(tag)) || null;
+
+export const ehGenero = (tag) => nomeDeGenero(tag) !== null;
+
 // Gêneros que ainda não estão nas tags da pessoa. Compara sem diferenciar
-// maiúscula nem espaço em volta, porque quem digitou "ação" à mão não
-// deveria receber "Ação" de novo como novidade.
+// maiúscula, acento nem espaço em volta, porque quem digitou "ação" à mão
+// não deveria receber "Ação" de novo como novidade.
 export function aOferecer(generos, tagsAtuais) {
-  const jaTem = new Set(
-    (tagsAtuais || []).map((t) => String(t).trim().toLowerCase()).filter(Boolean)
-  );
+  const jaTem = new Set((tagsAtuais || []).map(chaveDeGenero).filter(Boolean));
   const saida = [];
   for (const g of generos || []) {
     const pt = emPortugues(g);
-    const chave = String(pt).trim().toLowerCase();
+    const chave = chaveDeGenero(pt);
     if (!chave || jaTem.has(chave)) continue;
     jaTem.add(chave); // dois gêneros que traduzem igual não repetem
     saida.push(pt);

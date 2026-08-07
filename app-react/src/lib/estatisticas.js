@@ -15,6 +15,8 @@
 // zero", é "não avaliei" — o app nunca grava zero como avaliação, e é
 // por isso que todo cálculo aqui começa descartando o que não é > 0.
 
+import { nomeDeGenero } from "./generos";
+
 // Abaixo disso, desvio padrão é ruído com aparência de precisão: com
 // três notas, uma obra que você odiou muda o número inteiro. A tela
 // mostra a média e diz que ainda faltam notas, em vez de desenhar uma
@@ -148,3 +150,107 @@ export function contraAmigos(media, mediaAmigos) {
 // Para a tela poder dizer "faltam 2 notas" em vez de "dados
 // insuficientes", que não diz o que fazer.
 export const faltamParaDesvio = (n) => Math.max(0, MINIMO_NOTAS - (Number(n) || 0));
+
+// ---------- Gêneros ----------
+// ---------- de onde vem o gênero, e por quê ----------
+// Havia duas procedências possíveis, e elas divergem:
+//
+//   `midias.generos[]` — gênero de verdade, vindo do catálogo. Só que o
+//   cliente NUNCA lê essa coluna de volta (nenhum service busca), e ela
+//   só existe para obra vinculada pelo `vincular()`, que roda unicamente
+//   quando alguém ESCOLHE uma sugestão no formulário. Obra digitada à
+//   mão, restaurada de backup ou importada do AniList/MyAnimeList não
+//   tem `midia_id` nenhum.
+//
+//   `obras.tags` — está sempre em memória, cobre 100% da estante, mas
+//   mistura gênero com rótulo pessoal ("reler depois", "_arquivada").
+//
+// A escolha é cruzar os dois: conta a TAG, mas só quando ela é um gênero
+// conhecido. A lista dos dois catálogos é fechada e mora no
+// lib/generos.js, que já é a porta única do assunto — então "reler
+// depois" não vira gênero, e obra sem vínculo nenhum continua contando.
+//
+// O preço: gênero que o catálogo conhece mas não está naquele mapa fica
+// de fora. É o preço certo — errar para menos numa contagem é melhor do
+// que inventar categorias com as anotações particulares de cada um.
+
+// Abaixo disso, "melhor avaliado" é sorte. Um gênero com uma obra nota
+// 10 lideraria o ranking para sempre, e a lista diria mais sobre o acaso
+// do que sobre gosto.
+export const MINIMO_POR_GENERO = 3;
+
+// Os gêneros de UMA obra, já no nome que o app escreve, sem repetir.
+// Repetição acontece de verdade: quem tem "ação" e "Ação" nas tags (uma
+// digitada, outra aceita da sugestão) contaria a mesma obra duas vezes.
+export function generosDaObra(obra) {
+  const vistos = new Set();
+  const saida = [];
+  for (const t of (obra && obra.tags) || []) {
+    const nome = nomeDeGenero(t);
+    if (!nome || vistos.has(nome)) continue;
+    vistos.add(nome);
+    saida.push(nome);
+  }
+  return saida;
+}
+
+// ---------- A tabela por gênero ----------
+// Devolve contagem E nota média juntas, porque são a mesma varredura e
+// porque a comparação entre as duas é justamente o que interessa: o
+// gênero que você mais consome raramente é o que você mais gosta.
+//
+// `comNota` é separado de `n` de propósito. Um gênero com 12 obras e 2
+// avaliadas tem média de 2 notas, não de 12 — quem ordenar por média
+// precisa saber disso, e um número só esconderia.
+export function porGenero(obras) {
+  const mapa = new Map();
+
+  for (const o of obras || []) {
+    const nota = Number(o && o.rating);
+    const temNota = isFinite(nota) && nota > 0;
+
+    for (const g of generosDaObra(o)) {
+      if (!mapa.has(g)) mapa.set(g, { genero: g, n: 0, comNota: 0, soma: 0 });
+      const linha = mapa.get(g);
+      linha.n++;
+      if (temNota) {
+        linha.comNota++;
+        linha.soma += Math.min(10, nota);
+      }
+    }
+  }
+
+  return [...mapa.values()].map(({ genero, n, comNota, soma }) => ({
+    genero,
+    n,
+    comNota,
+    media: comNota ? Math.round((soma / comNota) * 10) / 10 : null,
+  }));
+}
+
+// ---------- Os dois rankings ----------
+// Separados porque respondem a perguntas diferentes. O desempate é pelo
+// nome, e não é detalhe: sem ele a ordem de dois gêneros empatados muda
+// a cada carregamento — a lista "pisca" e ninguém entende por quê.
+export function generosMaisLidos(obras, limite = 5) {
+  return porGenero(obras)
+    .sort((a, b) => b.n - a.n || a.genero.localeCompare(b.genero, "pt-BR"))
+    .slice(0, limite);
+}
+
+// Só entra quem tem nota suficiente para a média significar alguma
+// coisa. Devolver os outros "ordenados por média nula" seria pior do que
+// não devolvê-los.
+export function generosMelhorAvaliados(obras, limite = 5, minimo = MINIMO_POR_GENERO) {
+  return porGenero(obras)
+    .filter((g) => g.comNota >= minimo)
+    .sort((a, b) => b.media - a.media || a.genero.localeCompare(b.genero, "pt-BR"))
+    .slice(0, limite);
+}
+
+// ---------- Quantas obras a contagem não enxerga ----------
+// A tela precisa poder dizer "18 obras sem gênero" em vez de mostrar um
+// gráfico que parece cobrir a estante inteira. É a mesma disciplina do
+// `faltamParaDesvio`: nomear o buraco em vez de deixá-lo invisível.
+export const semGenero = (obras) =>
+  (obras || []).filter((o) => generosDaObra(o).length === 0).length;

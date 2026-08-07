@@ -7,6 +7,12 @@ import {
   contraAmigos,
   faltamParaDesvio,
   MINIMO_NOTAS,
+  generosDaObra,
+  porGenero,
+  generosMaisLidos,
+  generosMelhorAvaliados,
+  semGenero,
+  MINIMO_POR_GENERO,
 } from "./estatisticas";
 
 const com = (...notas) => notas.map((rating, i) => ({ id: String(i), name: `Obra ${i}`, rating }));
@@ -188,5 +194,123 @@ describe("contra a média dos amigos", () => {
     expect(contraAmigos(8, undefined)).toBe(null);
     expect(contraAmigos(8, 0)).toBe(null);
     expect(contraAmigos(null, 8)).toBe(null);
+  });
+});
+
+// ---------- Gêneros ----------
+// A procedência é a TAG, filtrada pelo que o lib/generos.js reconhece
+// como gênero. Ver o comentário longo no estatisticas.js para o porquê:
+// `midias.generos[]` só existe para obra vinculada por escolha de
+// sugestão, e o cliente nunca lê essa coluna de volta.
+const obra = (tags, rating) => ({ id: String(Math.random()), tags, rating });
+
+describe("os gêneros de uma obra", () => {
+  it("só as tags que são gênero, no nome que o app escreve", () => {
+    expect(generosDaObra(obra(["ação", "reler depois", "horror"], 8))).toEqual(["Ação", "Terror"]);
+  });
+
+  // Quem tem "ação" digitada e "Ação" aceita da sugestão contaria a
+  // mesma obra duas vezes no gráfico.
+  it("a mesma tag escrita de dois jeitos conta uma vez", () => {
+    expect(generosDaObra(obra(["ação", "Ação", "AÇÃO"], 8))).toEqual(["Ação"]);
+  });
+
+  it("obra sem tag, ou só com rótulo pessoal, não tem gênero", () => {
+    expect(generosDaObra(obra([], 8))).toEqual([]);
+    expect(generosDaObra(obra(["reler depois", "_arquivada"], 8))).toEqual([]);
+    expect(generosDaObra({})).toEqual([]);
+  });
+});
+
+describe("a tabela por gênero", () => {
+  const estante = [
+    obra(["Ação", "Terror"], 10),
+    obra(["Ação"], 6),
+    obra(["Ação"], 0), // sem nota
+    obra(["Romance"], 9),
+  ];
+
+  it("conta a obra em cada gênero dela", () => {
+    const t = porGenero(estante);
+    expect(t.find((g) => g.genero === "Ação").n).toBe(3);
+    expect(t.find((g) => g.genero === "Terror").n).toBe(1);
+  });
+
+  // Um gênero com 12 obras e 2 avaliadas tem média de 2 notas, não de 12.
+  // Um número só esconderia isso de quem ordena por média.
+  it("separa quantas obras têm do quantas foram avaliadas", () => {
+    const acao = porGenero(estante).find((g) => g.genero === "Ação");
+    expect(acao.n).toBe(3);
+    expect(acao.comNota).toBe(2);
+    expect(acao.media).toBe(8);
+  });
+
+  it("gênero sem nota nenhuma tem média nula, não zero", () => {
+    const t = porGenero([obra(["Ação"], 0)]);
+    expect(t[0].media).toBe(null);
+    expect(t[0].comNota).toBe(0);
+  });
+
+  it("estante vazia não quebra", () => {
+    expect(porGenero([])).toEqual([]);
+    expect(porGenero(null)).toEqual([]);
+  });
+});
+
+// O gênero que você mais consome raramente é o que você mais gosta — os
+// dois rankings existem para mostrar essa diferença.
+describe("os dois rankings", () => {
+  const estante = [
+    ...Array.from({ length: 5 }, () => obra(["Ação"], 6)),
+    ...Array.from({ length: 3 }, () => obra(["Terror"], 10)),
+  ];
+
+  it("mais lidos é por contagem", () => {
+    expect(generosMaisLidos(estante).map((g) => g.genero)).toEqual(["Ação", "Terror"]);
+  });
+
+  it("melhor avaliados é por nota, e dá outra ordem", () => {
+    expect(generosMelhorAvaliados(estante).map((g) => g.genero)).toEqual(["Terror", "Ação"]);
+  });
+
+  // Um gênero com uma obra nota 10 lideraria o ranking para sempre, e a
+  // lista diria mais sobre o acaso do que sobre gosto.
+  it("gênero com poucas notas fica fora do ranking de nota", () => {
+    const com1 = [...estante, obra(["Romance"], 10)];
+    expect(generosMelhorAvaliados(com1).map((g) => g.genero)).not.toContain("Romance");
+    // mas continua contando no de mais lidos
+    expect(generosMaisLidos(com1).map((g) => g.genero)).toContain("Romance");
+  });
+
+  it("no mínimo exato já entra", () => {
+    const tres = [
+      ...estante,
+      ...Array.from({ length: MINIMO_POR_GENERO }, () => obra(["Romance"], 9)),
+    ];
+    expect(generosMelhorAvaliados(tres).map((g) => g.genero)).toContain("Romance");
+  });
+
+  it("respeita o limite pedido", () => {
+    expect(generosMaisLidos(estante, 1)).toHaveLength(1);
+  });
+
+  // Sem desempate estável a ordem de dois empatados muda a cada
+  // carregamento: a lista "pisca" e ninguém entende por quê.
+  it("empate desempata pelo nome, sempre igual", () => {
+    const empate = [obra(["Terror"], 8), obra(["Ação"], 8)];
+    expect(generosMaisLidos(empate).map((g) => g.genero)).toEqual(["Ação", "Terror"]);
+  });
+});
+
+// Nomear o buraco em vez de deixá-lo invisível: sem isso o gráfico
+// pareceria cobrir a estante inteira.
+describe("o que a contagem não enxerga", () => {
+  it("conta as obras sem gênero nenhum", () => {
+    expect(semGenero([obra(["Ação"], 8), obra([], 8), obra(["reler depois"], 8)])).toBe(2);
+  });
+
+  it("estante vazia não quebra", () => {
+    expect(semGenero([])).toBe(0);
+    expect(semGenero(null)).toBe(0);
   });
 });
