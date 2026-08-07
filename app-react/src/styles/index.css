@@ -1552,14 +1552,26 @@
   }
   .chip svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
   @media (hover: hover) { .chip:hover { box-shadow: 2px 2px 0 var(--ink); } }
-  .chip.on { color: #fff; transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
-  .chip.on.c-lendo { background: var(--red); }
-  .chip.on.c-comecar { background: var(--blue); }
-  .chip.on.c-finalizado { background: var(--green); }
-  .chip.on.c-em_pausa { background: var(--purple); }
+  /* ---------- o chip ativo SEM cor semântica ----------
+     Esta regra dava só `color: #fff` e contava com uma classe de cor
+     (`c-lendo`, `c-fav`…) trazer o fundo escuro. Onde não havia nenhuma
+     — as preferências do feed e o convite de grupo — o fundo continuava
+     `var(--surface)`, que no tema claro é #fff: texto branco em fundo
+     branco, contraste 1.00, medido. Os chips ligados ficavam EM BRANCO.
+     No escuro passava despercebido, porque lá o surface é escuro.
+     O par ink/paper é o mesmo que o `.tagchip.on` já usa para dizer
+     "selecionado" sem cor semântica, e ele inverte junto com o tema.
+     As variantes coloridas abaixo têm especificidade maior e continuam
+     mandando no fundo; o texto branco delas passou a ser EXPLÍCITO, para
+     não voltar a depender do que esta regra faz. */
+  .chip.on { background: var(--ink); color: var(--paper); transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
+  .chip.on.c-lendo { background: var(--red); color: #fff; }
+  .chip.on.c-comecar { background: var(--blue); color: #fff; }
+  .chip.on.c-finalizado { background: var(--green); color: #fff; }
+  .chip.on.c-em_pausa { background: var(--purple); color: #fff; }
   /* situação da obra: cores semânticas (nada de vermelho pra "ativo") */
-  .chip.on[data-pub="lancamento"] { background: var(--social); border-color: var(--ink); }
-  .chip.on[data-pub="finalizada"] { background: var(--green); border-color: var(--ink); }
+  .chip.on[data-pub="lancamento"] { background: var(--social); color: #fff; border-color: var(--ink); }
+  .chip.on[data-pub="finalizada"] { background: var(--green); color: #fff; border-color: var(--ink); }
   .chip.on[data-pub="pausada"] { background: var(--gold); color: var(--sobre-gold); border-color: var(--ink); }
   .chip.on.c-fav { background: var(--gold); color: var(--sobre-gold); }
   .rating-chips { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
@@ -2317,6 +2329,32 @@
     margin-bottom: 6px;
   }
   .pasta-meta { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 5px; }
+
+  /* ---------- a mesma pasta, na grade ----------
+     `.pasta` é uma LINHA: capas à esquerda, texto à direita, largura de
+     container. Na grade a coluna tem ~100px, e as capas sozinhas já
+     ocupam 78px fixos (`flex-shrink: 0`) — sobravam 50px para o título,
+     medido, e "RE:ZERO" saía empilhado um caractere por linha, com o
+     "4 obras · 7 ep. · toque para abrir" virando uma coluna de letras.
+     Na grade ela vira uma PILHA: capas em cima, texto embaixo, como o
+     tile ao lado. Mesma marcação, mesmo componente — só a direção muda,
+     que é o que a grade pedia desde que existe. */
+  .grade .pasta {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+    margin-bottom: 0;
+  }
+  .grade .pasta-covers { width: 100%; height: 72px; }
+  /* centraliza o leque de capas na coluna, em vez de encostá-lo à
+     esquerda como na linha */
+  .grade .mini-cover:nth-child(1) { left: calc(50% - 37px); }
+  .grade .mini-cover:nth-child(2) { left: calc(50% - 20px); }
+  .grade .mini-cover:nth-child(3) { left: calc(50% - 3px); }
+  .grade .pasta-info { flex: none; }
+  .grade .pasta .card-title { font-size: 1rem; line-height: 1.15; }
+  .grade .pasta-meta { font-size: 10.5px; margin-top: 3px; }
   /* sem tamanho, o SVG solto no meio do texto ocupa a linha inteira */
   .pasta-meta svg { width: 12px; height: 12px; vertical-align: -2px; }
   .pasta-header {
@@ -2543,7 +2581,19 @@
     .user-row { gap: 6px; margin-top: 12px; }
     .toolbar { margin: 14px 0 10px; }
     .tab { padding: 8px 11px; font-size: 12px; }
-    .tabs-social-row { padding: 6px 8px; margin: 0 0 8px; }
+    /* ---------- a linha social QUEBRA, não rola ----------
+       Com DUAS abas sobrava espaço. Com a terceira (Feed) o conteúdo
+       passou a 351px numa linha de 328 — medido —, e a última ficava
+       cortada. A linha tem `overflow-x: auto`, mas a barra de rolagem
+       é escondida (`scrollbar-width: none`): o que se vê é uma aba pela
+       metade, sem nenhuma pista de que dá para arrastar. Navegação que
+       precisa de gesto para ser descoberta não é navegação.
+       Apertar espaçamento resolveria HOJE por alguns pixels e voltaria a
+       quebrar na próxima aba, ou num aparelho mais estreito. Quebrar
+       linha custa uma fileira a mais só quando não couber, e nunca corta
+       nada. */
+    .tabs-social-row { padding: 6px 8px; margin: 0 0 8px; gap: 6px; flex-wrap: wrap; overflow-x: visible; }
+    .tabs-social-row .tab { padding-left: 10px; padding-right: 10px; }
     .tabs-social-label { font-size: 9px; }
     .subbar { row-gap: 6px; }
     .subbar .btn-txt { display: none; }

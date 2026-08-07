@@ -4,6 +4,12 @@ import { agruparFeed, fraseDoFeed } from "../../lib/feed";
 import { tempoRel, tipoDe } from "../../lib/helpers";
 
 // ---------- O feed ----------
+// Mora em `social/` e não em `perfil/` porque é conteúdo dos OUTROS: o
+// Perfil é a sua conta e os seus números, e o feed é o que os seus
+// amigos andaram fazendo. Ficou no Perfil enquanto era um cartão entre
+// outros; virou aba própria quando parou de caber lá — estava no fim da
+// página, depois de rolar a lista inteira de amigos.
+//
 // Substitui o cartão "Últimas atualizações", que mostrava uma linha por
 // amigo com a última obra que ele mexeu. Aquilo era um retrato, não uma
 // linha do tempo: não havia "o que aconteceu na terça", e a data vinha
