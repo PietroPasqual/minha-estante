@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { criarAuthSlice } from "./authSlice";
+import { criarColecoesSlice } from "./colecoesSlice";
 import { criarEstanteSlice } from "./estanteSlice";
 import { criarSocialSlice } from "./socialSlice";
 import { criarSyncSlice } from "./syncSlice";
@@ -15,6 +16,7 @@ import { useStore } from "./useStore";
 // segura.
 const fabricas = {
   authSlice: criarAuthSlice,
+  colecoesSlice: criarColecoesSlice,
   estanteSlice: criarEstanteSlice,
   socialSlice: criarSocialSlice,
   syncSlice: criarSyncSlice,
@@ -31,7 +33,7 @@ const chavesDe = (fabrica) =>
     )
   );
 
-describe("as cinco fatias não brigam por chave", () => {
+describe("as fatias não brigam por chave", () => {
   it("nenhuma chave é definida em duas fatias", () => {
     const dono = {};
     const brigas = [];

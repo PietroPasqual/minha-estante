@@ -3,11 +3,15 @@ import { agruparFeed, cursorDe, temMais, fraseDoFeed, AGRUPAVEIS } from "./feed"
 import { tipoDe } from "./helpers";
 
 let n = 0;
+// `obras` vem junto porque é assim que a consulta devolve: o join com
+// obras é frouxo, e a chave só some (vira null) quando a RLS esconde a
+// obra. Uma fábrica sem ela testaria uma forma que o banco nunca manda.
 const ev = (p = {}) => ({
   id: `e${++n}`,
   user_id: "u1",
   tipo: "adicionou",
   obra_id: "o1",
+  obras: { id: "o1", name: "Obra", tipo: "manga", cover_url: null },
   dados: {},
   created_at: "2026-08-06T15:00:00.000Z",
   ...p,

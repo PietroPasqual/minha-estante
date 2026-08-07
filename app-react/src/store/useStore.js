@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { criarAuthSlice } from "./authSlice";
+import { criarColecoesSlice } from "./colecoesSlice";
 import { criarEstanteSlice } from "./estanteSlice";
 import { criarSocialSlice } from "./socialSlice";
 import { criarSyncSlice } from "./syncSlice";
@@ -8,6 +9,9 @@ import { criarUiSlice } from "./uiSlice";
 // ---------- Estado global ----------
 // Substitui as ~79 variáveis globais soltas do app antigo. Era um
 // arquivo só, de 828 linhas, e virou cinco fatias mais esta composição.
+// A sexta, `colecoes`, veio depois: coleção é estante, mas o
+// estanteSlice já tem 766 linhas e é dívida anotada — pôr mais lá seria
+// piorar de propósito o que está marcado para melhorar.
 //
 // ISTO CONTINUA SENDO O PONTO DE ENTRADA
 // Todo componente e todo teste importam `useStore` daqui, e a API
@@ -37,6 +41,7 @@ import { criarUiSlice } from "./uiSlice";
 // de depender de quem foi colado por último.
 export const useStore = create((set, get) => ({
   ...criarAuthSlice(set, get),
+  ...criarColecoesSlice(set, get),
   ...criarEstanteSlice(set, get),
   ...criarSocialSlice(set, get),
   ...criarSyncSlice(set, get),

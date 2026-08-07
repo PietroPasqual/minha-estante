@@ -8,6 +8,7 @@ import { agruparEmPastas } from "../../lib/pastas";
 import { estaArquivada } from "../../lib/arquivo";
 import { capTravado } from "../../lib/releitura";
 import Skeleton from "../../components/Skeleton";
+import PublicarPasta from "./PublicarPasta";
 
 // o quadro só é baixado quando a pessoa escolhe essa visualização
 const Kanban = lazy(() => import("./Kanban"));
@@ -227,6 +228,7 @@ export default function Estante() {
           </span>
           <span className="pasta-count mono">{membros.length} obras</span>
         </div>
+        <PublicarPasta nome={pastaAberta} />
         <div className="cards">
           {[...membros]
             .sort((a, b) => a.name.localeCompare(b.name))

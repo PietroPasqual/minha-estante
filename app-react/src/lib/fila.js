@@ -194,7 +194,17 @@ export async function filaEnviar({ criar, atualizar, remover, leitura, atividade
         // Leva o carimbo do momento em que aconteceu. Sem ele, o que
         // você terminou na sexta sem rede apareceria no feed dos seus
         // amigos como se fosse de segunda — e no lugar errado da ordem.
-        await atividade({ tipo: op.tipo, obra_id: alvoObra, dados: op.dados, quando: op.quando });
+        // `colecao` viaja junto: sem ela, uma lista publicada sem rede
+        // chegava ao banco como `listou` sem assunto, e o CHECK
+        // (tipo = 'listou') = (colecao is not null) recusava a linha —
+        // a operação ficaria na fila para sempre, tentando e apanhando.
+        await atividade({
+          tipo: op.tipo,
+          obra_id: alvoObra,
+          colecao: op.colecao || null,
+          dados: op.dados,
+          quando: op.quando,
+        });
         enviados++;
       }
     } catch (e) {

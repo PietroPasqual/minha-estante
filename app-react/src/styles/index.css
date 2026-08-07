@@ -22,6 +22,15 @@
     --blue: #2B59C3;
     --green: #2E9E63;
     --gold: #F0A521;
+    /* Texto escrito EM CIMA do dourado. Literal, e declarado só aqui: os
+       blocos de tema escuro NÃO o redefinem, e é esse o ponto.
+       O dourado é claro nos DOIS temas (#F0A521 / #F5B94A), então quem
+       escreve em cima dele precisa ser escuro nos dois. Usar `--ink`
+       funcionava no claro (8.82 de contraste) e quebrava no escuro: o ink
+       vira #F1EADC e dava 1.47 — texto claro sobre fundo claro, ilegível.
+       Pegava o "Ativada" da estante pública, o dos avisos, o botão
+       Favorita do formulário e a aba Favoritos. Ninguém tinha medido. */
+    --sobre-gold: #181410;
     /* "em pausa" no status. Roxo porque o selo ⏸ do card já usa roxo
        para hiato (--badge-paused-*): a ideia de "parado" já tinha cor
        neste app, e agora as duas combinam. Escuro o bastante para o
@@ -798,8 +807,8 @@
   .tab.active[data-tab="comecar"] { background: var(--blue); }
   .tab.active[data-tab="finalizado"] { background: var(--green); }
   .tab.active[data-tab="em_pausa"] { background: var(--purple); }
-  .tab.active[data-tab="favoritos"] { background: var(--gold); color: var(--ink); }
-  .tab.active[data-tab="favoritos"] .count { background: rgba(var(--ink-rgb), 0.15); color: var(--ink); }
+  .tab.active[data-tab="favoritos"] { background: var(--gold); color: var(--sobre-gold); }
+  .tab.active[data-tab="favoritos"] .count { background: rgba(24, 20, 16, 0.15); color: var(--sobre-gold); }
 
   .tab.tab-social {
     background: rgba(10,110,114,0.08);
@@ -1540,8 +1549,8 @@
   /* situação da obra: cores semânticas (nada de vermelho pra "ativo") */
   .chip.on[data-pub="lancamento"] { background: var(--social); border-color: var(--ink); }
   .chip.on[data-pub="finalizada"] { background: var(--green); border-color: var(--ink); }
-  .chip.on[data-pub="pausada"] { background: var(--gold); color: var(--ink); border-color: var(--ink); }
-  .chip.on.c-fav { background: var(--gold); color: var(--ink); }
+  .chip.on[data-pub="pausada"] { background: var(--gold); color: var(--sobre-gold); border-color: var(--ink); }
+  .chip.on.c-fav { background: var(--gold); color: var(--sobre-gold); }
   .rating-chips { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
   .star { position: relative; display: inline-block; width: 44px; height: 44px; }
   .star-ico {
@@ -2323,6 +2332,19 @@
   .pasta-badge svg { width: 12px; height: 12px; }
   .pasta-title svg { width: 20px; height: 20px; }
   .pasta-count { font-size: 12px; color: var(--muted); font-weight: 700; }
+
+  /* publicar a coleção aberta: fica ABAIXO do cabeçalho, não dentro dele.
+     No cabeçalho ele seria o quarto item de um flex que já quebra a 360px,
+     e o botão cairia numa linha sozinha, colado no "N obras", parecendo
+     parte da contagem. */
+  .pasta-publicar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 11px; }
+  /* a dica ocupa o que sobra da linha do botão e quebra sozinha quando
+     não couber — `flex: 1 1 160px` em vez de largura fixa porque o texto
+     muda de tamanho conforme o estado */
+  .pasta-publicar-hint { flex: 1 1 160px; font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.35; }
+  /* o link ocupa a linha inteira: com 360px o input e o "Copiar" lado a
+     lado já são a largura toda */
+  .pasta-publicar .share-row { flex-basis: 100%; margin-top: 0; }
 
   /* ---------- roleta ---------- */
   .roll-modal { text-align: center; }
@@ -3136,8 +3158,23 @@
   .grupo-nome { flex: 1 1 auto; }
 
   /* no celular o menu não pode passar da borda da tela */
+  /* O `max-width` sozinho NÃO resolvia, e o menu vazava 77px para fora da
+     esquerda a 360px (medido). O problema nunca foi a largura: era a
+     âncora. Com `right: 0` o menu alinha pela direita do botão ⋯ e cresce
+     para a esquerda — e o ⋯ fica a 99px da borda, com 200px de menu. O
+     `max-width` de 328px nunca chegava a valer.
+     Pior que vazar para a direita: para a esquerda não gera rolagem
+     nenhuma (scrollWidth ignora coordenada negativa), então os rótulos
+     ficavam cortados e inalcançáveis.
+     Ancorar em `left: 0` consertaria HOJE e quebraria de novo quando o ⋯
+     mudasse de lugar — e ele muda, porque a barra quebra conforme o
+     tamanho do texto "N obras · N cap. · N ep. lidos". Então o menu sai
+     do espaço do botão e passa a se medir pela BARRA, ocupando a largura
+     dela. Onde o ⋯ cai deixa de importar. */
   @media (max-width: 559px) {
-    .menu-lista { right: 0; left: auto; max-width: calc(100vw - 32px); }
+    .subbar { position: relative; }
+    .menu-wrap { position: static; }
+    .menu-lista { top: calc(100% + 6px); left: 0; right: 0; min-width: 0; max-width: none; }
   }
 
 
