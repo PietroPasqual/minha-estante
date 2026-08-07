@@ -112,16 +112,68 @@ export function chegouAoFim(obra, novoCap) {
   return novo >= fim && atual < fim;
 }
 
-// ---------- 2. A trava ----------
+// ---------- 2. A trava do capítulo ----------
 // Obra finalizada não mexe mais no capítulo: nem o −, nem o +, nem
 // digitar. Não é capricho — é o que faz a contagem de releitura valer
 // alguma coisa. Sem a trava, "reler" seria rebaixar o número à mão, e
 // aí ninguém saberia se você releu ou se só corrigiu um erro de clique.
 //
-// A saída existe e é a de sempre: tirar a obra de "Finalizado" (no
-// kanban ou no formulário) destrava tudo de novo. A trava olha só para
-// o status, não para COMO ela chegou nele.
+// Esta olha só para o status, não para COMO a obra chegou nele. Quem
+// olha para isso é a `statusTravado`, logo abaixo.
 export const capTravado = (obra) => !!obra && obra.status === "finalizado";
+
+// ---------- 2b. A trava do STATUS ----------
+// A saída da trava de cima era mudar o status — tirar a obra de
+// "Finalizado" no kanban ou no formulário. Esta função fecha essa saída,
+// e por isso o comentário do `capTravado` mudou junto: o que ele
+// descrevia como "a saída de sempre" deixou de existir para uma parte
+// das obras.
+//
+// ---------- e só para uma parte, de propósito ----------
+// A trava vale para quem terminou porque ACABARAM os capítulos. Há dois
+// jeitos de uma obra virar "Finalizado" e só um é este:
+//
+//   bateu no último   `chegouAoFim`, que exige `last_chapter` conhecido.
+//                     É este caso.
+//
+//   marcou à mão      o <select> do card, o kanban, o lote, o
+//                     formulário — inclusive em obra SEM `last_chapter`,
+//                     que é a maioria dos manhwas em lançamento.
+//
+// Se a trava olhasse só o status, uma obra sem total conhecido marcada
+// por engano ficaria presa, e a única saída seria o Reler — que grava
+// uma releitura FALSA e suja o diário, o feed e as estatísticas. Uma
+// trava que obriga a mentir sobre o que se leu não é uma trava boa.
+//
+// ---------- as duas saídas, e como as duas caem daqui ----------
+//   RELER          zera o capítulo e devolve o status para "lendo". Nos
+//                  dois casos o `>=` deixa de valer, e destrava.
+//
+//   MAIS CAPÍTULO  saiu capítulo novo e `last_chapter` cresceu acima do
+//                  que você leu. Também destrava, pela mesma conta.
+//
+// Não há terceira, e não há caso especial: a mesma comparação responde
+// as duas. É o que impede a regra de divergir de si mesma quando alguém
+// acrescentar a próxima tela que muda status.
+export function statusTravado(obra) {
+  if (!obra || obra.status !== "finalizado") return false;
+  const fim = Number(obra.last_chapter);
+  // Sem total conhecido não há "acabaram os capítulos" — não foi assim
+  // que esta obra chegou em finalizado.
+  if (!(fim > 0)) return false;
+  return (Number(obra.chapter) || 0) >= fim;
+}
+
+// O que dizer para quem tenta mudar. Fica aqui, e não nas telas, pelo
+// mesmo motivo do `acaoDeSeguir`: são TRÊS telas oferecendo a mudança, e
+// três textos escritos à mão divergem.
+//
+// O verbo vem do tipo: o card já dizia "use Reler para começar de novo"
+// fixo, e num dorama isso está errado do mesmo jeito que "3ª leitura".
+export function avisoDeStatusTravado(obra) {
+  const t = tipoDe(obra);
+  return `Você chegou ao fim — use ${t.reVerbo} para começar de novo, ou espere sair ${t.unidade} novo.`;
+}
 
 // ---------- 3. O recomeço ----------
 // Devolve o que muda na obra, não a obra inteira: quem grava é o store,
