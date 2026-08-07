@@ -37,7 +37,7 @@ npm test             # roda uma vez e sai
 npm run test:watch   # fica observando os arquivos
 ```
 
-São 965 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
+São 1385 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
 (`services/`), o estado global (`store/`) e as telas críticas. O GitHub Actions
 roda `npm test` e `npm run build` a cada push — o resultado aparece no commit e
 no PR.
@@ -95,6 +95,8 @@ painel:
 - `midias-tmdb.sql` — o catálogo passa a aceitar as chaves `tmdb` e `imdb`; **não bloqueia nada**, só destrava o vínculo de série, dorama e filme
 - `releituras.sql` — guarda quantas vezes você releu cada obra (e quando); **não bloqueia nada**, sem ele o botão Reler funciona e só a contagem se perde
 - `volumes.sql` — coluna do mapa de volumes (`obras.volumes`), para revisar e rodar
+- `listas-publicas.sql` — publica uma pasta da estante por link (`colecoes` + `colecao_publica()`); **privado por padrão**, nada sai sem você mandar
+- `busca-cache.sql` — a `midias` passa a guardar total, situação e quem procurou o quê (`buscas` + `busca_em_cache()`), para a busca de capítulo não repetir na API o que outra pessoa já perguntou; **não bloqueia nada**, sem ele a busca vai à rede como sempre foi. Fecha também um furo do `midias.sql`: o `vincular_midia` estava liberado para visitante não logado
 - `erros.sql` — tabela onde os erros de produção caem, para revisar e rodar
 - `perfil-avatar-setup.sql` — coluna de foto/bio e o balde `avatars`
 - `push-setup.sql` — tabela de inscrições e a função de aviso

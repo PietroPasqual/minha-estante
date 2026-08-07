@@ -8,6 +8,10 @@ const esperaDoAniList = vi.fn(() => 0);
 const vincular = vi.fn(async () => null);
 const buscarCapitulos = vi.fn(async () => null);
 vi.mock("../../../services/midiasService", () => ({ vincular: (...a) => vincular(...a) }));
+const registrarEscolha = vi.fn();
+vi.mock("../../../services/buscaCompartilhadaService", () => ({
+  registrarEscolha: (...a) => registrarEscolha(...a),
+}));
 const salvarObra = vi.fn(async () => {});
 vi.mock("../../../services/capitulosService", () => ({
   buscarCapitulos: (...a) => buscarCapitulos(...a),
@@ -57,6 +61,7 @@ beforeEach(() => {
   vincular.mockResolvedValue(null);
   buscarCapitulos.mockClear();
   buscarCapitulos.mockResolvedValue(null);
+  registrarEscolha.mockClear();
   salvarObra.mockClear();
   useStore.setState({ formAberto: null });
 });
@@ -253,6 +258,91 @@ describe("vínculo com o catálogo", () => {
 
     await ate(() => expect(vincular).toHaveBeenCalled());
     expect(vincular.mock.calls[0][1]).toBe("anime");
+  });
+});
+
+// Escolher uma sugestão é o momento de maior sinal que existe: não é
+// "estas cinco apareceram", é "esta é a que a pessoa queria". É isso que
+// faz a próxima pessoa que procurar o mesmo nome não ir à API.
+describe("a escolha alimenta o cache compartilhado", () => {
+  const escolher = async (s = sugestao(), nome = "Chainsaw Man") => {
+    buscarSugestoes.mockResolvedValue([s]);
+    abrir("manga", nome);
+    await ate(() => expect(screen.getByText(s.titulo)).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+  };
+
+  it("manda o termo, o tipo e o que se sabe da obra", async () => {
+    vincular.mockResolvedValue("uuid-do-catalogo");
+    await escolher();
+
+    await ate(() => expect(registrarEscolha).toHaveBeenCalled());
+    expect(registrarEscolha.mock.calls[0][0]).toEqual({
+      midiaId: "uuid-do-catalogo",
+      termo: "chainsaw man",
+      tipo: "manga",
+      total: 97,
+      pub: "finalizada",
+    });
+  });
+
+  // O termo é o MESMO que o `lerDoCatalogo` vai perguntar depois. Se os
+  // dois lados normalizassem diferente, ninguém acharia o que foi
+  // gravado — e nada avisaria, porque cache que erra só parece lento.
+  it("o termo vai normalizado, como a leitura vai perguntar", async () => {
+    vincular.mockResolvedValue("uuid-1");
+    await escolher(sugestao(), "  Chainsaw   Man!  ");
+
+    await ate(() => expect(registrarEscolha).toHaveBeenCalled());
+    expect(registrarEscolha.mock.calls[0][0].termo).toBe("chainsaw man");
+  });
+
+  // Sem linha no catálogo não há a que apontar o termo. Gravar assim
+  // mesmo seria gravar uma busca que leva a lugar nenhum.
+  it("sem vínculo, não registra nada", async () => {
+    vincular.mockResolvedValue(null);
+    await escolher();
+
+    await ate(() => expect(vincular).toHaveBeenCalled());
+    expect(registrarEscolha).not.toHaveBeenCalled();
+  });
+
+  // De propósito FORA do controle de vez que protege o `midia_id`:
+  // aquele decide o que o formulário mostra agora, e este registra um
+  // fato que aconteceu. A pessoa procurou "Chainsaw Man" e escolheu
+  // aquela obra — trocar de ideia depois não desfaz isso.
+  it("a escolha antiga é registrada mesmo com outra por cima", async () => {
+    const a = sugestao({ id: "a", titulo: "Chainsaw Man", ids: { anilist: "1" } });
+    const b = sugestao({ id: "b", titulo: "Berserk", ids: { anilist: "2" } });
+    buscarSugestoes.mockResolvedValue([a]);
+    abrir();
+    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+
+    let responderPrimeira;
+    vincular.mockReturnValueOnce(
+      new Promise((r) => {
+        responderPrimeira = r;
+      })
+    );
+    fireEvent.click(document.querySelector(".sug-item"));
+    await ate(() => expect(vincular).toHaveBeenCalledTimes(1));
+
+    buscarSugestoes.mockResolvedValue([b]);
+    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), {
+      target: { value: "Berserk" },
+    });
+    await ate(() => expect(screen.getByText("Berserk")).toBeTruthy());
+
+    vincular.mockResolvedValueOnce("uuid-do-berserk");
+    fireEvent.click(document.querySelector(".sug-item"));
+    await ate(() => expect(registrarEscolha).toHaveBeenCalledTimes(1));
+
+    responderPrimeira("uuid-do-chainsaw");
+    await ate(() => expect(registrarEscolha).toHaveBeenCalledTimes(2));
+    expect(registrarEscolha.mock.calls.map((c) => c[0].midiaId).sort()).toEqual([
+      "uuid-do-berserk",
+      "uuid-do-chainsaw",
+    ]);
   });
 });
 

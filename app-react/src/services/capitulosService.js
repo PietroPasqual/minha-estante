@@ -5,6 +5,8 @@ import { mapaDoAggregate } from "../lib/volumes";
 import { doMangaDex, doAniList } from "../lib/catalogo";
 import { criarPorteiro } from "../lib/limite";
 import { comCache } from "./buscaCacheService";
+import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
+import { termoDeBusca, resultadoDeMidia } from "../lib/buscaCache";
 import { lerSerie as lerSerieTmdb, lerFilme, lerLista } from "../lib/tmdb";
 
 // ---------- Camada de serviço: busca de capítulos ----------
@@ -378,7 +380,49 @@ function tituloConfiavel(buscado, encontrado) {
 // `limite` é 0 aqui porque esta busca não tem um: entra na chave mesmo
 // assim, para não colidir com a chave das sugestões do mesmo termo.
 export const buscarCapitulos = (nome, tipo = "manga") =>
-  comCache(nome, tipo, 0, () => buscarCapitulosNaRede(nome, tipo));
+  comCache(nome, tipo, 0, async () => {
+    // Três camadas, nesta ordem: o aparelho, o catálogo, a rede.
+    const doCatalogo = await lerDoCatalogo(nome, tipo);
+    if (doCatalogo) return doCatalogo;
+    return buscarCapitulosNaRede(nome, tipo);
+  });
+
+// ---------- o cache COMPARTILHADO entra aqui, e só aqui ----------
+// Não entra no `buscarSugestoes`, e a diferença não é preguiça:
+//
+//   buscarCapitulos  quer UMA resposta — quantos capítulos esta obra
+//                    tem. Uma linha guardada no catálogo é exatamente
+//                    isso, e é esta a busca que o app repete em massa:
+//                    a conferida de novidades chama uma por obra em
+//                    leitura, todo dia, e o mesmo mangá popular está na
+//                    estante de várias pessoas.
+//
+//   buscarSugestoes  quer uma LISTA para escolher. O que o catálogo
+//                    guarda é a obra que as pessoas escolheram, uma só —
+//                    servir isso como "as sugestões" esconderia as
+//                    outras opções de quem procurava justamente a
+//                    spin-off. A camada local já cobre o caso real ali,
+//                    que é apagar e redigitar o mesmo nome.
+async function lerDoCatalogo(nome, tipo) {
+  const termo = termoDeBusca(nome);
+  if (!termo) return null;
+
+  const linhas = await lerBuscaCompartilhada(termo, tipo);
+  // Sem total guardado não serve: o motivo desta busca existir é o
+  // número, e devolver uma linha com total 0 faria o formulário dizer
+  // "sem contagem" quando a fonte externa saberia responder.
+  const util = (linhas || []).find((l) => l && Number(l.total) > 0);
+  if (!util) return null;
+
+  const r = resultadoDeMidia(util);
+  if (!r) return null;
+
+  // O texto do estado é da tabela daqui, não do catálogo: ele depende do
+  // TIPO ("finalizada" para mangá, "encerrada" para série), e guardar a
+  // frase pronta no banco seria guardar tradução.
+  const fonte = fonteDe(tipo);
+  return { ...r, estadoTxt: TEXTO_ESTADO[fonte.anilist][r.pub] || "" };
+}
 
 async function buscarCapitulosNaRede(nome, tipo = "manga") {
   // Fora do mangá só existe o AniList — não há segunda fonte para

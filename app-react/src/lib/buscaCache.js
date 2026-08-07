@@ -58,6 +58,43 @@ export function chaveDeBusca(nome, tipo = "manga", limite = 5) {
 // Vale guardar esta busca? Curta demais, não — ver MINIMO.
 export const valeCachear = (nome) => String(nome || "").trim().length >= MINIMO;
 
+// O termo como o banco compartilhado o guarda: só a parte normalizada da
+// chave, sem tipo nem limite. Sai daqui, e não de um `normalizar()`
+// solto no serviço, para os dois lados usarem a MESMA definição de
+// "mesma busca" — o SQL não normaliza nada, confia nesta função.
+export const termoDeBusca = (nome) => normalizar(nome) || null;
+
+// ---------- Uma linha de `midias` no formato de um resultado ----------
+// O `buscarCapitulos` devolve `{titulo, total, aprox, pub, capa}`, e é
+// esse formato que o formulário lê. O catálogo guarda os mesmos fatos
+// com outros nomes.
+//
+// `aprox` é sempre falso: o total que está no catálogo veio de uma fonte
+// que o afirmou, não de uma soma de temporadas — que é o único caso em
+// que o app marca "~" (ver lib/tmdb.js).
+//
+// ---------- o que NÃO vem, e a tela precisa aguentar ----------
+// A nota da comunidade. O `averageScore` é buscado e usado na lista de
+// sugestões, mas nunca foi gravado — a `midias` não tem coluna para ele,
+// e isso está anotado como lacuna desde que o catálogo nasceu. Resultado
+// vindo do cache compartilhado não tem estrela, e a linha da sugestão já
+// trata isso (`sug.nota ? … : ""`).
+export function resultadoDeMidia(linha) {
+  if (!linha || !linha.titulo) return null;
+  const total = Number(linha.total);
+  return {
+    titulo: linha.titulo,
+    total: isFinite(total) && total > 0 ? total : 0,
+    aprox: false,
+    pub: linha.pub || "lancamento",
+    capa: linha.capa_url || null,
+    // Marca de procedência. Serve para quem chama saber que este
+    // resultado não passou por fonte externa agora — e para o teste
+    // poder afirmar isso sem espionar a rede.
+    doCatalogo: true,
+  };
+}
+
 // ---------- Venceu? ----------
 // Entrada sem carimbo conta como vencida. É de propósito: uma versão
 // anterior do app pode ter gravado em outro formato, e tratar o

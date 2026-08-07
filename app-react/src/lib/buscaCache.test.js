@@ -1,5 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { chaveDeBusca, valeCachear, venceu, podar, VALIDADE, MINIMO, MAXIMO } from "./buscaCache";
+import {
+  chaveDeBusca,
+  valeCachear,
+  venceu,
+  podar,
+  termoDeBusca,
+  resultadoDeMidia,
+  VALIDADE,
+  MINIMO,
+  MAXIMO,
+} from "./buscaCache";
 
 describe("a chave da busca", () => {
   it("normaliza o termo: a mesma pergunta cai na mesma entrada", () => {
@@ -134,5 +144,73 @@ describe("podar quando encher", () => {
 
   it("o teto padrão é o do arquivo", () => {
     expect(podar(entradas(MAXIMO + 2))).toHaveLength(2);
+  });
+});
+
+// ---------- O termo, e a linha do catálogo ----------
+// As duas peças que ligam o cache local ao compartilhado.
+describe("o termo do banco compartilhado", () => {
+  it("é a mesma normalização da chave local, sem tipo nem limite", () => {
+    expect(termoDeBusca("  Solo  Leveling!  ")).toBe("solo leveling");
+    expect(chaveDeBusca("  Solo  Leveling!  ", "manga", 5)).toBe(
+      `${termoDeBusca("Solo Leveling")}|manga|5`
+    );
+  });
+
+  // Quem chama manda direto para o RPC: um "" viraria uma consulta ao
+  // banco por nada, e o CHECK do termo recusaria de qualquer jeito.
+  it("nome que não sobra nada vira null, não texto vazio", () => {
+    expect(termoDeBusca("")).toBe(null);
+    expect(termoDeBusca("   ")).toBe(null);
+    expect(termoDeBusca("!!!")).toBe(null);
+    expect(termoDeBusca(null)).toBe(null);
+  });
+});
+
+describe("uma linha de midias vira um resultado", () => {
+  const linha = (extra = {}) => ({
+    titulo: "Berserk",
+    total: 374,
+    pub: "finalizada",
+    capa_url: "c.jpg",
+    ...extra,
+  });
+
+  it("os nomes do banco viram os nomes do formulário", () => {
+    expect(resultadoDeMidia(linha())).toEqual({
+      titulo: "Berserk",
+      total: 374,
+      aprox: false,
+      pub: "finalizada",
+      capa: "c.jpg",
+      doCatalogo: true,
+    });
+  });
+
+  // "~112" é a marca de total SOMADO (temporadas do TMDB, feed do
+  // MangaDex). O que está no catálogo veio de uma fonte que o afirmou.
+  it("nunca sai marcado como aproximado", () => {
+    expect(resultadoDeMidia(linha({ total: 112.5 })).aprox).toBe(false);
+  });
+
+  it("total ausente ou estragado vira 0, não NaN na tela", () => {
+    expect(resultadoDeMidia(linha({ total: null })).total).toBe(0);
+    expect(resultadoDeMidia(linha({ total: "muitos" })).total).toBe(0);
+    expect(resultadoDeMidia(linha({ total: -5 })).total).toBe(0);
+  });
+
+  it("sem situação guardada, assume lançamento", () => {
+    expect(resultadoDeMidia(linha({ pub: null })).pub).toBe("lancamento");
+  });
+
+  it("linha sem título não é resultado nenhum", () => {
+    expect(resultadoDeMidia(linha({ titulo: "" }))).toBe(null);
+    expect(resultadoDeMidia(null)).toBe(null);
+  });
+
+  // A lacuna conhecida: `midias` nunca guardou o averageScore. A linha da
+  // sugestão já trata a ausência, mas ela É uma diferença visível.
+  it("não inventa nota da comunidade", () => {
+    expect(resultadoDeMidia(linha()).nota).toBeUndefined();
   });
 });

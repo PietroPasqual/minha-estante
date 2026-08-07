@@ -2,15 +2,29 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // vi.hoisted porque o vi.mock sobe para o topo do arquivo: sem isso, a
 // fábrica rodaria antes de `invoke` existir.
-const { invoke } = vi.hoisted(() => ({ invoke: vi.fn(async () => ({ error: 1 })) }));
-vi.mock("../lib/supabase", () => ({ sb: { functions: { invoke } } }));
+const { invoke, rpc } = vi.hoisted(() => ({
+  invoke: vi.fn(async () => ({ error: 1 })),
+  // O catálogo compartilhado responde por `rpc`. O padrão é lista vazia:
+  // sem isso, TODO teste deste arquivo passaria a depender de a chamada
+  // ao banco falhar por acidente para chegar na rede — que é o que se
+  // quer medir aqui.
+  rpc: vi.fn(async () => ({ data: [], error: null })),
+}));
+vi.mock("../lib/supabase", () => ({ sb: { functions: { invoke }, rpc } }));
 
 // O cache de busca é por termo e sobrevive entre testes deste arquivo —
 // e vários deles procuram o MESMO nome esperando ir à rede de novo. Sem
 // limpar, o segundo recebia a resposta do primeiro. Ver
 // services/buscaCacheService.js.
 import { limparBuscas } from "./buscaCacheService";
-beforeEach(() => limparBuscas());
+beforeEach(() => {
+  limparBuscas();
+  // O catálogo compartilhado volta a ser "não sei" a cada teste. Um
+  // mockResolvedValue de um teste vale para o arquivo inteiro, e um
+  // catálogo que responde é justamente o que impede a rede de acontecer.
+  rpc.mockClear();
+  rpc.mockResolvedValue({ data: [], error: null });
+});
 
 // As duas Edge Functions passam pelo MESMO invoke, então o mock precisa
 // responder por nome — senão a resposta da MangaUpdates voltaria também
@@ -189,6 +203,100 @@ describe("buscarCapitulos: cruza MangaDex e AniList", () => {
     filaAniList.push(alManga("Outra Coisa Completamente Diferente", 5));
     const r = await buscarCapitulos("Nome Buscado");
     expect(r).toBeNull();
+  });
+});
+
+// ---------- A camada do meio: o catálogo compartilhado ----------
+// Entre o cache do aparelho e a rede. O que outra pessoa já procurou e
+// escolheu está na `midias`; a conferida de novidades roda todo dia, uma
+// busca por obra em leitura, e o mesmo mangá popular está na estante de
+// muita gente.
+const doCatalogo = (extra = {}) => ({
+  data: [
+    { id: "uuid-1", titulo: "Berserk", total: 374, pub: "finalizada", capa_url: "c.jpg", ...extra },
+  ],
+  error: null,
+});
+
+describe("o catálogo compartilhado entra antes da rede", () => {
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    global.fetch.mockClear();
+    rpc.mockClear();
+    rpc.mockResolvedValue({ data: [], error: null });
+  });
+
+  it("achou no catálogo: nem sai para a rede", async () => {
+    rpc.mockResolvedValue(doCatalogo());
+    const r = await buscarCapitulos("Berserk", "manga");
+    expect(r.total).toBe(374);
+    expect(r.doCatalogo).toBe(true);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("a linha do catálogo vira o mesmo formato que a rede devolveria", async () => {
+    rpc.mockResolvedValue(doCatalogo());
+    const r = await buscarCapitulos("Berserk", "manga");
+    expect(r).toMatchObject({
+      titulo: "Berserk",
+      total: 374,
+      aprox: false,
+      pub: "finalizada",
+      capa: "c.jpg",
+      estadoTxt: "finalizada",
+    });
+  });
+
+  // O texto do estado depende do TIPO, e é por isso que ele não vem do
+  // banco: a mesma situação se diz "finalizada" em mangá e "finalizado"
+  // em anime.
+  it("o texto do estado é o do tipo pedido, não o do catálogo", async () => {
+    rpc.mockResolvedValue(doCatalogo());
+    const r = await buscarCapitulos("Berserk", "anime");
+    expect(r.estadoTxt).toBe("finalizado");
+  });
+
+  it("pergunta pelo termo normalizado, com o tipo junto", async () => {
+    await buscarCapitulos("  Solo  Leveling! ", "anime");
+    expect(rpc).toHaveBeenCalledWith("busca_em_cache", {
+      p_termo: "solo leveling",
+      p_tipo: "anime",
+    });
+  });
+
+  // O motivo desta busca existir é o NÚMERO. Uma linha sem total
+  // guardado responderia "sem contagem" quando a fonte externa saberia
+  // dizer — então ela não serve, e a rede acontece como sempre.
+  it("linha sem total não serve: a busca segue para a rede", async () => {
+    rpc.mockResolvedValue(doCatalogo({ total: 0 }));
+    filaManga.push(mdManga("Berserk", 374));
+    filaAniList.push(alManga("Berserk", 374));
+
+    const r = await buscarCapitulos("Berserk", "manga");
+    expect(r.doCatalogo).toBeFalsy();
+    expect(r.total).toBe(374);
+    expect(chamouMangaDex()).toBe(true);
+  });
+
+  it("catálogo vazio: a busca de sempre acontece", async () => {
+    filaManga.push(mdManga("Berserk", 374));
+    filaAniList.push(alManga("Berserk", 374));
+
+    const r = await buscarCapitulos("Berserk", "manga");
+    expect(r.total).toBe(374);
+    expect(chamouMangaDex()).toBe(true);
+  });
+
+  // Ver o comentário em lerDoCatalogo: o catálogo guarda a obra que as
+  // pessoas ESCOLHERAM, uma só. Servir isso como "as sugestões"
+  // esconderia justamente a spin-off que alguém foi procurar.
+  it("a lista de sugestões NÃO passa pelo catálogo", async () => {
+    rpc.mockResolvedValue(doCatalogo());
+    filaManga.push({ data: [] });
+
+    await buscarSugestoes("Berserk", "manga", 5);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 

@@ -21,6 +21,8 @@ import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService"
 import { useSugestoes } from "../../hooks/useSugestoes";
 import { enviarCapa } from "../../services/capaService";
 import { vincular } from "../../services/midiasService";
+import { registrarEscolha } from "../../services/buscaCompartilhadaService";
+import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
 
@@ -244,6 +246,25 @@ export default function ObraForm() {
     // atrapalha nada.
     vincular(sug, tipo).then((id) => {
       if (id && escolhaAtual.current === minhaVez) setMidiaId(id);
+
+      // ---------- o cache compartilhado aprende AQUI ----------
+      // Escolher uma sugestão é o momento de maior sinal que existe: não
+      // é "estas cinco apareceram", é "esta é a que a pessoa queria".
+      // Guardar o termo apontando para esta obra é o que faz a próxima
+      // pessoa que procurar o mesmo nome não precisar ir à API.
+      //
+      // Fora do `if` da vez: mesmo que a pessoa já tenha escolhido outra
+      // sugestão nesse meio-tempo, ESTA escolha aconteceu, e o que se
+      // registra é o fato, não o estado atual do formulário.
+      if (id) {
+        registrarEscolha({
+          midiaId: id,
+          termo: termoDeBusca(nome),
+          tipo,
+          total: sug.total,
+          pub: sug.pub,
+        });
+      }
     });
 
     if (sug.total > 0) {
