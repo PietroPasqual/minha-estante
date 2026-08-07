@@ -160,13 +160,39 @@ describe("obra finalizada não mexe mais no capítulo", () => {
     expect(atual().chapter).toBe(228);
   });
 
-  // A saída é a de sempre: tirar do "Finalizado" destrava tudo.
-  it("voltar para Lendo destrava", async () => {
-    montar(obra({ status: "finalizado", chapter: 228 }));
+  // ---------- este teste dizia o CONTRÁRIO ----------
+  // Ele se chamava "voltar para Lendo destrava" e afirmava que tirar do
+  // "Finalizado" era a saída de sempre. Passou a ser mentira para quem
+  // chegou ao fim de um total conhecido: é justamente essa saída que a
+  // trava de status fecha. Ver `statusTravado` em lib/releitura.js.
+  it("quem chegou ao fim não volta para Lendo pelo status", async () => {
+    montar(obra({ status: "finalizado", chapter: 228, last_chapter: 228 }));
     await act(async () => {
       await useStore.getState().mudarStatus("1", "lendo");
     });
+    expect(atual().status).toBe("finalizado");
+    // e o capítulo continua travado, porque nada mudou
+    expect(screen.queryByLabelText("Diminuir capítulo")).toBeNull();
+  });
+
+  // O outro lado, e é o que impede a trava de prender quem não deveria:
+  // sem total conhecido, ninguém "chegou ao fim" — alguém marcou.
+  it("finalizada à mão, sem total, continua voltando para Lendo", async () => {
+    montar(obra({ status: "finalizado", chapter: 228, last_chapter: null }));
+    await act(async () => {
+      await useStore.getState().mudarStatus("1", "lendo");
+    });
+    expect(atual().status).toBe("lendo");
     expect(screen.getByLabelText("Diminuir capítulo")).toBeTruthy();
+  });
+
+  // A segunda saída: saiu capítulo novo, e o status abre sozinho.
+  it("com capítulo novo à vista, o status volta a mudar", async () => {
+    montar(obra({ status: "finalizado", chapter: 228, last_chapter: 229 }));
+    await act(async () => {
+      await useStore.getState().mudarStatus("1", "lendo");
+    });
+    expect(atual().status).toBe("lendo");
   });
 });
 

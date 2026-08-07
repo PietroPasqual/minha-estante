@@ -40,6 +40,8 @@ import { trocarObra, porObra, trocarVarias, semObra } from "../lib/obras";
 import {
   chegouAoFim,
   capTravado,
+  statusTravado,
+  avisoDeStatusTravado,
   reler as calcularReleitura,
   leituraAtual,
   carimbarFim,
@@ -56,6 +58,11 @@ import { estaOffline, erroDeRede, idTemporario, ehTemporario } from "../lib/fila
 // nem todo caminho de erro do supabase-js preenche o `code`.
 const colunaDesconhecida = (e) =>
   String(e && e.code) === "42703" || /releituras|finalizacoes/.test(String(e && e.message));
+
+// Obra que ainda pode ganhar capítulo novo. Ver o bloco no
+// `conferirNovidades` para por que a finalizada em lançamento entra.
+const emConferida = (o) =>
+  o.status === "lendo" || (o.status === "finalizado" && o.pub_status === "lancamento");
 
 let confirmTimer = null;
 const pendenteCap = {}; // id -> gravação de capítulo aguardando (agrupa cliques)
@@ -141,6 +148,23 @@ export const criarEstanteSlice = (set, get) => ({
   },
 
   // Confere nas APIs se saíram capítulos novos nas obras em andamento.
+  // ---------- quem entra na conferida ----------
+  // Era só `status === "lendo"`. Passou a incluir a obra FINALIZADA que
+  // ainda está em lançamento, e sem isso metade da trava de status não
+  // funcionaria: `statusTravado` destrava quando `last_chapter` cresce
+  // acima do que você leu, e `last_chapter` só cresce por aqui. Obra
+  // finalizada nunca era conferida, então aquele destravamento nunca
+  // aconteceria sozinho — a trava fecharia e não abriria mais.
+  //
+  // `pub_status` é o que separa os dois casos, e a distinção importa: a
+  // obra cuja PUBLICAÇÃO acabou não vai ganhar capítulo nunca mais, e
+  // conferi-la para sempre é gastar a API à toa. Quem continua saindo é
+  // exatamente quem pode destravar.
+  //
+  // Fica como função e não como duas cópias do filtro porque são DOIS
+  // lugares que precisam da mesma lista — este e o `conferirSeNecessario`
+  // —, e eles já divergiram uma vez: a porta automática só olhava mangá
+  // enquanto a ação conferia mangá e anime.
   conferirNovidades: async () => {
     const { conferindo } = get();
     if (conferindo) return;
@@ -150,7 +174,7 @@ export const criarEstanteSlice = (set, get) => ({
     // cobertura é fraca demais para valer a espera de 350ms por obra —
     // seria uma barra de progresso longa para quase nada.
     const alvo = soAtivas(get().obras).filter(
-      (o) => o.status === "lendo" && (o.tipo === "manga" || o.tipo === "anime")
+      (o) => emConferida(o) && (o.tipo === "manga" || o.tipo === "anime")
     );
     if (!alvo.length) {
       get().mostrarToast("Nenhum mangá ou anime em leitura para conferir.");
@@ -205,7 +229,7 @@ export const criarEstanteSlice = (set, get) => ({
   conferirSeNecessario: () => {
     if (jaConferiuHoje()) return;
     const alvo = soAtivas(get().obras).filter(
-      (o) => o.status === "lendo" && (o.tipo === "manga" || o.tipo === "anime")
+      (o) => emConferida(o) && (o.tipo === "manga" || o.tipo === "anime")
     );
     if (!alvo.length) return;
     setTimeout(() => get().conferirNovidades(), 4000); // deixa a tela carregar antes
@@ -221,22 +245,47 @@ export const criarEstanteSlice = (set, get) => ({
 
     set({ selecionadas: [] });
 
+    const porId = new Map(obras.map((o) => [o.id, o]));
+
+    // ---------- a trava, em lote ----------
+    // Só quando a mudança MEXE no status: marcar dez obras como favorita
+    // não tem nada a ver com a trava, e filtrar sempre esconderia obras
+    // de uma operação que as aceita.
+    //
+    // Aplica no que dá e conta o resto. Recusar as dez porque três estão
+    // travadas seria punir as sete; e pular em silêncio deixaria a
+    // pessoa achando que funcionou em todas.
+    const alvos = campos.status
+      ? selecionadas.filter((id) => !statusTravado(porId.get(id)))
+      : selecionadas;
+    const barradas = selecionadas.length - alvos.length;
+
+    if (!alvos.length) {
+      get().mostrarToast(
+        barradas === 1
+          ? "A obra chegou ao fim — use Reler para começar de novo."
+          : `As ${barradas} obras chegaram ao fim — use Reler para começar de novo.`
+      );
+      return;
+    }
+
     // Cada obra ganha a SUA mudança, não a mesma para todas: o carimbo
     // de fim depende do que já havia em cada uma. Marcar dez obras como
     // "Finalizado" quando quatro já estavam carimbaria as quatro de
     // novo — e um `trocarTodas` com um objeto só não teria como saber.
-    const porId = new Map(obras.map((o) => [o.id, o]));
     const mapa = {};
-    for (const id of selecionadas) mapa[id] = carimbarFim(porId.get(id), campos);
+    for (const id of alvos) mapa[id] = carimbarFim(porId.get(id), campos);
     get().definirObras(trocarVarias(obras, mapa));
 
     // as gravações não dependem umas das outras: vão juntas em vez de
     // uma de cada vez (10 obras eram 10 esperas em fila)
-    await Promise.all(selecionadas.map((id) => get().salvarOpcional(id, mapa[id], descricao)));
+    await Promise.all(alvos.map((id) => get().salvarOpcional(id, mapa[id], descricao)));
     // Uma leva só: dez obras marcadas viram um insert, não dez.
-    get().publicarNoFeed(selecionadas.flatMap((id) => eventosDe(porId.get(id), mapa[id])));
+    get().publicarNoFeed(alvos.flatMap((id) => eventosDe(porId.get(id), mapa[id])));
+
+    const feitas = alvos.length === 1 ? "1 obra atualizada" : `${alvos.length} obras atualizadas`;
     get().mostrarToast(
-      selecionadas.length === 1 ? `1 obra atualizada.` : `${selecionadas.length} obras atualizadas.`
+      barradas ? `${feitas} — ${barradas} já no fim ficaram de fora.` : `${feitas}.`
     );
   },
 
@@ -557,6 +606,22 @@ export const criarEstanteSlice = (set, get) => ({
   // no último capítulo.
   mudarStatus: async (id, status) => {
     const obra = get().obras.find((o) => o.id === id);
+
+    // ---------- a trava mora AQUI, não só nas telas ----------
+    // O <select> do card e os chips do formulário dá para desabilitar; o
+    // arraste do kanban NÃO — não existe "botão desabilitado" para um
+    // gesto. Como os três caminhos desembocam nesta função, é ela que
+    // segura, e o cartão arrastado volta sozinho para a coluna de origem
+    // (o `dragSnapToOrigin` do Motion) enquanto o toast explica por quê.
+    //
+    // As telas continuam desabilitando o que podem, pelo motivo de
+    // sempre: oferecer o que vai ser recusado é pior do que não
+    // oferecer. Mas quem garante é esta linha.
+    if (statusTravado(obra)) {
+      get().mostrarToast(avisoDeStatusTravado(obra));
+      return;
+    }
+
     const mudanca = carimbarFim(obra, { status });
     get().definirObras(trocarObra(get().obras, id, mudanca));
     await get().salvarOpcional(id, mudanca, "status");

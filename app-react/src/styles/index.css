@@ -995,6 +995,15 @@
   .status-select.finalizado, .status-static.finalizado { background: var(--green); }
   .status-select.em_pausa, .status-static.em_pausa { background: var(--purple); }
   .status-select option { color: var(--ink); background: var(--surface); font-weight: 600; }
+  /* ---------- status travado: a obra chegou ao fim ----------
+     O `disabled` do navegador não muda NADA aqui — a regra acima pinta
+     `background` e `color: #fff` por classe, e o estilo padrão de campo
+     desabilitado perde para ela. Medido: o card travado e o livre saíam
+     pixel a pixel iguais, e no celular não há `title` para consultar.
+     Então a pista tem de ser desenhada à mão. Cor não basta sozinha
+     (daltonismo, e o verde do "finalizado" já é uma cor): o cadeado
+     abaixo é o sinal que não depende de enxergar matiz. */
+  .status-select:disabled { opacity: 0.62; cursor: not-allowed; }
   .status-wrap::after {
     content: "▾";
     position: absolute;
@@ -1004,6 +1013,8 @@
     font-size: 10px;
     pointer-events: none;
   }
+  /* a seta some e vira cadeado: não há para onde abrir */
+  .status-wrap:has(select:disabled)::after { content: "🔒"; font-size: 9px; opacity: 0.85; }
   .status-static {
     display: inline-block;
     border: 2px solid var(--ink);
