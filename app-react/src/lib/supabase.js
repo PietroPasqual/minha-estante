@@ -1,8 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 
 // ---------- Cliente do Supabase ----------
-// As credenciais vêm do ambiente: arquivo .env aqui, painel do Netlify
-// na publicação. O .env.example lista os nomes, sem os valores.
+// As credenciais vêm do ambiente: arquivo .env aqui, painel da
+// Cloudflare Pages na publicação. O .env.example lista os nomes, sem os
+// valores.
 //
 // Sobre a "anon key": ela é PÚBLICA por natureza — vai junto com o
 // JavaScript para o navegador de qualquer visitante, não há como
@@ -31,7 +32,9 @@ if (semCredenciais) {
       "  VITE_SUPABASE_URL=...\n" +
       "  VITE_SUPABASE_ANON_KEY=...\n" +
       "(copie o .env.example). Na publicação, as mesmas variáveis vão no " +
-      "painel do Netlify, em Site settings › Environment variables."
+      "painel da Cloudflare Pages, em Settings › Variables and Secrets — e " +
+      "Production e Preview são ambientes SEPARADOS: definir num não vale " +
+      "para o outro."
   );
 }
 

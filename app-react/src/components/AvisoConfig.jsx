@@ -17,11 +17,19 @@ export default function AvisoConfig() {
     <div className="aviso-config" role="alert">
       <strong>App sem configuração.</strong> Faltam as credenciais do Supabase, então nenhuma
       requisição chega ao banco — o login vai falhar com “Failed to fetch”.
+      {/* ---------- o "por ambiente" não é detalhe ----------
+          A Cloudflare Pages guarda as variáveis separadas para Production
+          e para Preview. Definir só na Production faz TODO preview subir
+          com esta faixa — o que parece defeito e não é. Foi assim que a
+          mensagem apareceu num preview e me fez notar que ela ainda
+          mandava para o painel do Netlify, de onde o site já saiu. */}
       <span className="aviso-config-como">
         Publicação: defina <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code> no
-        painel do Netlify e <strong>rode um deploy novo</strong> — o Vite embute os valores no
-        build, então salvar sozinho não resolve. Na sua máquina: copie o <code>.env.example</code>{" "}
-        para <code>.env</code>.
+        painel da Cloudflare Pages, em Settings › Variables and Secrets,{" "}
+        <strong>no ambiente certo</strong> (Production e Preview são separados) e{" "}
+        <strong>rode um deploy novo</strong> — o Vite embute os valores no build, então salvar
+        sozinho não resolve. Na sua máquina: copie o <code>.env.example</code> para{" "}
+        <code>.env</code>.
       </span>
     </div>
   );
