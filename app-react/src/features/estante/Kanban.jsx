@@ -3,7 +3,6 @@ import { motion } from "motion/react";
 import { useStore } from "../../store/useStore";
 import { STATUS, statusLabel, fmtChap, tipoDe } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
-import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { colunaNoPonto, pontoDoArraste } from "../../lib/kanban";
 
 // ---------- Quadro Kanban ----------
@@ -57,9 +56,19 @@ function Cartao({ obra, novos }) {
   );
 }
 
-export default function Kanban() {
+// ---------- as obras vêm de fora ----------
+// Este componente chamava `useObrasAtivas()`, que só tira as arquivadas.
+// Resultado: o quadro era o único modo que ignorava busca, tipo, tags,
+// nota mínima e aba — os 140 cartões ficavam lá enquanto a busca dizia
+// outra coisa. Agora quem manda a lista é o `Estante`, com o mesmo
+// resultado que alimenta a Lista, a Grade e o Compacto.
+//
+// Inclusive a ABA: com "Lendo" escolhida, as outras duas colunas ficam
+// vazias. É o que se pediu ao escolher a aba, e arrastar um cartão para
+// uma coluna vazia continua funcionando — ele muda de status e sai do
+// filtro, exatamente como sai da lista nos outros modos.
+export default function Kanban({ obras = [] }) {
   const novidades = useStore((s) => s.novidades);
-  const obras = useObrasAtivas();
   const colunas = Object.keys(STATUS); // comecar, lendo, finalizado
 
   return (

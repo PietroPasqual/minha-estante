@@ -3,6 +3,7 @@ import { useCampos } from "../../store/useCampos";
 import { TIPOS, totalLido } from "../../lib/helpers";
 import { IconGrafico, IconDado, IconMarcar, IconCaixa } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 
 // ---------- Busca, filtros e contagem ----------
 // A barra tinha 8 controles lado a lado e virava três linhas embaralhadas
@@ -59,10 +60,22 @@ export default function Toolbar() {
     "selecionadas"
   );
 
-  const obras = useObrasAtivas();
+  // ---------- a contagem descreve A LISTA, não a estante ----------
+  // Era `useObrasAtivas()`, ou seja, tudo que não está arquivado. Ela
+  // dizia "142 obras" com a busca cheia e três cartões na tela — e
+  // mentia antes mesmo de qualquer busca, porque escolher a aba "Lendo"
+  // já não mudava o número.
+  //
+  // As duas listas ficam porque as duas informações importam: `lista` é
+  // o que está desenhado logo abaixo desta linha, `todas` é o tamanho da
+  // estante. Quando as duas divergem, o texto mostra as duas ("3 de
+  // 142") em vez de escolher uma e esconder a outra.
+  const lista = useObrasFiltradas();
+  const todas = useObrasAtivas();
   // Separado por unidade: somar capítulo de mangá com episódio de anime e
   // MINUTO de filme dava um número sem significado, rotulado "cap.".
-  const lido = totalLido(obras);
+  // Segue a lista, e não a estante, pelo mesmo motivo do número ao lado.
+  const lido = totalLido(lista);
   const proximo = { lista: "Grade", grade: "Compacto", compacto: "Quadro", kanban: "Lista" };
   const icone = { lista: "▦", grade: "≡", compacto: "▤", kanban: "☰" };
 
@@ -103,7 +116,10 @@ export default function Toolbar() {
 
       <div className="subbar">
         <span className="mono">
-          {obras.length} obras{lido ? ` · ${lido} lidos` : ""}
+          {lista.length === todas.length
+            ? `${lista.length} obras`
+            : `${lista.length} de ${todas.length} obras`}
+          {lido ? ` · ${lido} lidos` : ""}
           {mostrarArquivadas && " · vendo o arquivo"}
         </span>
         {pendentes > 0 && (
