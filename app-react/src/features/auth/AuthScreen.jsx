@@ -1,5 +1,6 @@
 import { useState } from "react";
 import * as authService from "../../services/authService";
+import { mensagemDeAuth } from "../../lib/erroAuth";
 import { IconOlho } from "../../components/Icons";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
@@ -24,7 +25,7 @@ export default function AuthScreen() {
         setMsg("Conta criada! Confira seu email se for pedido.");
       }
     } catch (err) {
-      setMsg(err.message || "Não foi possível continuar.");
+      setMsg(mensagemDeAuth(err));
     } finally {
       setOcupado(false);
     }
@@ -39,7 +40,7 @@ export default function AuthScreen() {
       await authService.recuperarSenha(email);
       setMsg("Enviamos um link de recuperação para seu email.");
     } catch (err) {
-      setMsg(err.message || "Não foi possível enviar o link.");
+      setMsg(mensagemDeAuth(err, "Não foi possível enviar o link."));
     }
   };
 
