@@ -59,19 +59,43 @@ export default function Tabs() {
   // em jsdom toda medida de rolagem é zero, e um teste que perguntasse
   // ao elemento passaria vazio sem nunca exercitar a conta.
   //
-  // O `resize` entra porque a largura da faixa muda sem ninguém rolar
-  // nada — virar o celular, abrir o teclado, arrastar a janela.
+  // ---------- por que não basta escutar `scroll` ----------
+  // A largura da faixa muda sem ninguém rolar nada, e o caso que pega é
+  // a FONTE: o app carrega a Archivo do Google com `display=swap`, então
+  // as abas nascem numa fonte de reserva e trocam para a definitiva
+  // depois. A medição da montagem acontece ANTES da troca, e nenhum
+  // evento avisa — o esmaecido ficava faltando (ou sobrando sobre uma
+  // aba inteira) até alguém rolar ou virar o aparelho.
+  //
+  // O `ResizeObserver` pega isso e mais tudo o que muda o tamanho da
+  // faixa sem passar pelo `resize` da janela. O `resize` fica só como
+  // reserva para navegador sem ResizeObserver.
   const [temMais, setTemMais] = useState(false);
   useEffect(() => {
     const el = fileira.current;
     if (!el) return;
     const conferir = () => setTemMais(haMaisAoLado(el));
     conferir();
+
     el.addEventListener("scroll", conferir, { passive: true });
     window.addEventListener("resize", conferir);
+
+    let observador = null;
+    if (typeof ResizeObserver === "function") {
+      observador = new ResizeObserver(conferir);
+      observador.observe(el);
+    }
+    // Cinto e suspensório: o ResizeObserver não dispara quando o texto
+    // muda de largura sem mudar a caixa, que é justamente o caso da
+    // faixa rolável — o conteúdo cresce para dentro do transbordo.
+    if (typeof document !== "undefined" && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(conferir).catch(() => {});
+    }
+
     return () => {
       el.removeEventListener("scroll", conferir);
       window.removeEventListener("resize", conferir);
+      if (observador) observador.disconnect();
     };
     // as contagens mudam de largura ao ganhar um dígito, e aí a conta muda
   }, [contaveis.length, aba, secao]);

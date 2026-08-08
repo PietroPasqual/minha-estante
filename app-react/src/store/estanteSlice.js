@@ -123,8 +123,17 @@ export const criarEstanteSlice = (set, get) => ({
     // quadro que a estante guardada. Na primeira visita de um aparelho
     // não há cache e o número não existe ainda — aí ele entra quando a
     // busca de verdade responder, e não há o que adiantar.
+    //
+    // `Array.isArray` e não `if (guardadas)`: este bloco está FORA do
+    // try/catch de propósito (precisa rodar antes do await), e por isso
+    // uma exceção aqui escapa de `carregarObras` depois de
+    // `carregando: true` — deixando o esqueleto girando para sempre, que
+    // é o pior defeito que este app já teve. `calcularStreak` faz
+    // `.forEach` no que receber, e cache corrompido ou de uma versão
+    // antiga não é lista. Conferir o tipo mata o caminho da exceção em
+    // vez de escondê-la num catch.
     const guardadas = lerCache("leituras", user.id);
-    if (guardadas) {
+    if (Array.isArray(guardadas)) {
       set({
         leituras: guardadas,
         streak: calcularStreak(guardadas),

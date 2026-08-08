@@ -143,11 +143,30 @@ export const criarSocialSlice = (set, get) => ({
       return false;
     }
     const antes = get().amizades || [];
-    set({
-      amizades: aceitar
-        ? antes.map((a) => (a.id === id ? { ...a, status: "aceita" } : a))
-        : antes.filter((a) => a.id !== id),
-    });
+    const amizades = aceitar
+      ? antes.map((a) => (a.id === id ? { ...a, status: "aceita" } : a))
+      : antes.filter((a) => a.id !== id);
+    set({ amizades });
+
+    // ---------- o cache também precisa saber ----------
+    // Mudar só a memória adiava o defeito em vez de matá-lo: o cache
+    // continuava com o convite PENDENTE, e quem só grava o cache é uma
+    // releitura BEM-SUCEDIDA. Então, se a releitura logo abaixo falhasse
+    // (a rede caindo, que é o caso que motivou tudo isto), a tela ficava
+    // certa nesta sessão e o convite ressuscitava na PRÓXIMA abertura do
+    // app, quando `carregarSocial` pinta o cache antes de buscar.
+    //
+    // O `if (user)` não é decoração: esta função NÃO confere sessão no
+    // começo (quem grava é o banco, e a RLS recusa sem sessão), então
+    // aqui é o primeiro lugar que precisa do id — e `chave()` do cache
+    // devolve `cache:social:undefined` se ele faltar, gravando num
+    // balde que ninguém lê.
+    const { user } = get();
+    if (user) {
+      const salvo = lerCache("social", user.id);
+      if (salvo) gravarCache("social", user.id, { ...salvo, amizades });
+    }
+
     get().carregarSocial(true);
     return true;
   },

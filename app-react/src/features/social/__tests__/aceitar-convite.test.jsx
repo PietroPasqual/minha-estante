@@ -33,7 +33,7 @@ vi.mock("../../chat/Conversa", () => ({ default: () => <div>CONVERSA</div> }));
 
 import { useStore } from "../../../store/useStore";
 import * as servico from "../../../services/socialService";
-import { gravarCache } from "../../../lib/cache";
+import { gravarCache, lerCache } from "../../../lib/cache";
 import Conversas from "../../chat/Conversas";
 
 const PENDENTE = { id: "a1", de: "amigo", para: "eu", status: "pendente" };
@@ -93,6 +93,29 @@ describe("responder a um convite", () => {
     await clicar("Aceitar");
 
     expect(status()).toEqual(["aceita"]);
+  });
+
+  // ---------- o defeito adiado ----------
+  // Mudar só a memória não bastava. Quem grava o cache é uma releitura
+  // BEM-SUCEDIDA — então, com a releitura falhando, a tela ficava certa
+  // nesta sessão e o convite ressuscitava na PRÓXIMA abertura do app,
+  // quando `carregarSocial` pinta o cache antes de buscar.
+  it("rede caiu: o cache também aprende, para o convite não voltar amanhã", async () => {
+    gravarCache("social", "eu", {
+      amizades: [{ ...PENDENTE }],
+      nomes: { amigo: { nome: "Isa" } },
+      grupos: [],
+      membrosGrupo: {},
+    });
+    servico.listarAmizades.mockImplementation(async () => {
+      throw new Error("sem rede");
+    });
+
+    render(<Conversas />);
+    await clicar("Aceitar");
+
+    // é isto que a próxima abertura do app vai pintar na tela
+    expect(lerCache("social", "eu").amizades[0].status).toBe("aceita");
   });
 
   it("recusar tira o convite da lista", async () => {

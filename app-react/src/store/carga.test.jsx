@@ -23,7 +23,19 @@ describe("carregamento instantâneo", () => {
   beforeEach(() => {
     localStorage.clear();
     listarObras.mockClear();
-    useStore.setState({ user: { id: "u1" }, obras: [], carregando: true, novidades: {} });
+    // `streak` e `leituras` entram no reset porque um teste deixava o
+    // valor para o seguinte: a sequência calculada em "aparece sem
+    // esperar a estante" vazava para o teste do cache corrompido e o
+    // fazia passar por engano.
+    useStore.setState({
+      user: { id: "u1" },
+      obras: [],
+      carregando: true,
+      novidades: {},
+      leituras: [],
+      streak: { atual: 0, hojeLido: false },
+      melhor: 0,
+    });
   });
 
   it("com cache, a estante aparece sem esperar a rede", async () => {
@@ -77,5 +89,25 @@ describe("carregamento instantâneo", () => {
 
     soltarRede([]);
     await p;
+  });
+
+  // ---------- o esqueleto eterno, de novo ----------
+  // Subir o bloco para antes do `await` tirou ele do try/catch. Uma
+  // exceção ali escapa de `carregarObras` DEPOIS de `carregando: true`,
+  // e a tela fica girando para sempre — o pior defeito que este app já
+  // teve, voltando por uma porta nova. `calcularStreak` faz `.forEach`
+  // no que receber, e cache corrompido ou de uma versão antiga não é
+  // lista.
+  it("cache de leituras corrompido não trava a tela no esqueleto", async () => {
+    localStorage.setItem(
+      "cache:leituras:u1",
+      JSON.stringify({ em: Date.now(), dados: { nao: "sou lista" } })
+    );
+
+    await useStore.getState().carregarObras();
+
+    expect(useStore.getState().carregando).toBe(false);
+    expect(useStore.getState().obras[0].name).toBe("Do banco");
+    expect(useStore.getState().streak).toEqual({ atual: 0, hojeLido: false });
   });
 });

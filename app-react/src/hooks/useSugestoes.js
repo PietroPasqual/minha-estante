@@ -21,9 +21,14 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
   // o pior momento possível.
   const [espera, setEspera] = useState(0);
 
-  // O título que a pessoa ACABOU de escolher na lista. Não é estado
-  // porque não desenha nada — é só memória de "esta pergunta já foi
+  // A escolha que a pessoa ACABOU de fazer na lista: título E tipo. Não é
+  // estado porque não desenha nada — é só memória de "esta pergunta já foi
   // respondida"; ver `limpar`, no fim do arquivo.
+  //
+  // O TIPO faz parte da pergunta. Guardando só o título, trocar o chip de
+  // mídia depois de escolher (escolheu o mangá, quis o anime) caía neste
+  // mesmo guarda e a lista nunca vinha do catálogo novo — o defeito que
+  // este hook já teve uma vez, quando `tipo` não estava nas dependências.
   const jaEscolhido = useRef(null);
 
   useEffect(() => {
@@ -32,8 +37,11 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
       setBuscando(false);
       return;
     }
-    // O nome é exatamente o que a pessoa escolheu: não há o que sugerir.
-    if (jaEscolhido.current !== null && jaEscolhido.current === nome) {
+    // O nome E o tipo são exatamente o que a pessoa escolheu: não há o
+    // que sugerir. Trocar qualquer um dos dois volta a valer como
+    // pergunta nova.
+    const escolha = jaEscolhido.current;
+    if (escolha && escolha.nome === nome && escolha.tipo === tipo) {
       setSugestoes([]);
       setBuscando(false);
       return;
@@ -78,7 +86,7 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
   //
   // Sem argumento (limpar()) continua sendo só "esvazie a lista".
   const limpar = (tituloEscolhido = null) => {
-    jaEscolhido.current = tituloEscolhido;
+    jaEscolhido.current = tituloEscolhido === null ? null : { nome: tituloEscolhido, tipo };
     setSugestoes([]);
   };
 
