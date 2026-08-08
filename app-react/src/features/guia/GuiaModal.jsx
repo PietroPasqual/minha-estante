@@ -29,7 +29,9 @@ export default function GuiaModal() {
           </div>
         ))}
       </div>
-      <div className="modal-actions">
+      {/* `fixa`: são 25 verbetes, e a 360px a saída ficava no fim de uma
+          rolagem longa. Ver .modal-actions.fixa no CSS. */}
+      <div className="modal-actions fixa">
         <button type="button" className="btn-primary" onClick={fecharGuia}>
           Entendi
         </button>

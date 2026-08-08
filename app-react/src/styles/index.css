@@ -350,6 +350,28 @@
   .icon-btn.on { background: var(--ink); color: var(--paper); }
 
   /* ---------- seleção múltipla ---------- */
+  /* No modo de seleção o card inteiro é UM alvo. O JS já garantia isso —
+     o `onClickCapture` intercepta o clique antes de ele chegar em
+     qualquer botão de dentro —, mas o CSS continuava prometendo o
+     contrário: o +, o ★, o lápis e a lixeira acendiam no hover e o
+     cursor virava o de botão, em controles que estavam desligados.
+     Estilo prometendo interação que o JS já tinha cancelado.
+
+     `pointer-events: none` nos filhos em vez de apagar cada `:hover` um
+     por um: são seis famílias de botão dentro do card, em cinco blocos
+     de `@media (hover: hover)` diferentes, e a lista ia divergir na
+     primeira que alguém acrescentasse. Assim o card volta a ser uma
+     superfície só, e o clique chega inteiro no `onClickCapture`.
+
+     Não afeta o teclado (pointer-events é só ponteiro), e nem precisa:
+     o Enter num botão de dentro dispara um clique que sobe pela mesma
+     captura. */
+  .card.modo-selecao { cursor: pointer; }
+  .card.modo-selecao button,
+  .card.modo-selecao select,
+  .card.modo-selecao a,
+  .card.modo-selecao input { pointer-events: none; }
+
   .card.selecionada { box-shadow: 0 0 0 3px var(--blue), 4px 4px 0 var(--ink); }
   .card.arquivada { opacity: 0.62; }
   .card-check {
@@ -1797,6 +1819,13 @@
     100% { transform: translateY(0); opacity: 1; }
   }
   .modal {
+    /* ---------- o padding lateral vira variável ----------
+       Ele tem QUATRO valores (26 / 20 / 16 / 14) em quatro blocos, e o
+       `.modal-alca` já repetia os quatro como margem negativa para
+       sangrar de ponta a ponta. O rodapé preso do guia precisa da mesma
+       sangria, e seria a quinta cópia — então o número passa a morar num
+       lugar só, e quem sangra pede a variável. */
+    --modal-pad: 26px;
     /* a animação de entrada/saída é feita pelo Motion (components/Modal.jsx).
        Manter uma animação CSS aqui fazia as duas competirem pelo transform,
        causando salto na abertura — especialmente no celular. */
@@ -1829,6 +1858,32 @@
     border-radius: 999px;
   }
   .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+  /* ---------- rodapé preso, para modal comprido ----------
+     O guia tem 25 verbetes. A 360px isso é rolagem longa até o "Entendi",
+     e ele é a única saída óbvia — o X do canto e o arrastar para baixo
+     existem, mas o botão é o que a pessoa procura.
+
+     `sticky` e não `fixed`: o contêiner de rolagem é o próprio `.modal`
+     (`overflow-y: auto` logo acima), então `bottom: 0` já o prende no
+     rodapé da parte visível. `fixed` sairia do modal e ficaria colado na
+     janela, atravessando o sheet no celular.
+
+     As margens negativas comem o padding lateral do modal para a faixa
+     ir de ponta a ponta; sem elas, o conteúdo rolaria por dentro dos
+     10px de cada lado e apareceria por baixo do botão.
+
+     É modificador opt-in (`.fixa`) e não a regra de todo `.modal-actions`
+     porque a maioria dos modais é curta, e ali a faixa com borda seria
+     peso visual sem motivo. */
+  .modal-actions.fixa {
+    position: sticky;
+    bottom: 0;
+    margin: 20px calc(-1 * var(--modal-pad)) 0;
+    padding: 14px var(--modal-pad);
+    background: var(--paper);
+    border-top: 2.5px solid var(--ink);
+  }
 
   /* ---------- perfil: estante pública ---------- */
   .share-row { display: flex; gap: 8px; margin-top: 10px; }
@@ -2743,7 +2798,8 @@
       box-shadow: 0 -4px 0 var(--ink);
       /* sem respiro no topo: quem ocupa essa faixa é a alça, que fica
          grudada ali e precisa cobrir o conteúdo passando por baixo */
-      padding: 0 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      --modal-pad: 20px;
+      padding: 0 var(--modal-pad) calc(24px + env(safe-area-inset-bottom, 0px));
       max-height: 92vh;
       /* o "subir de baixo" é feito pelo Motion, que também controla o gesto
          de arrastar para fechar. Animar aqui competia pelo transform. */
@@ -2767,7 +2823,10 @@
       align-items: center;
       justify-content: center;
       height: 30px;
-      margin: 0 -20px 8px;
+      /* sangra até a borda pedindo o padding do modal, em vez de repetir
+         o número — eram três cópias (-20, -16, -14) que precisavam ser
+         mantidas em sincronia à mão */
+      margin: 0 calc(-1 * var(--modal-pad)) 8px;
       background: var(--paper);
       touch-action: none;
       cursor: grab;
@@ -2859,8 +2918,7 @@
     .tile { padding: 6px 6px 8px; }
     .tile-nome { font-size: 0.85rem; }
     /* o topo fica em 0: é a faixa da alça que ocupa essa área */
-    .modal { padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px)); max-height: 92vh; }
-    .modal-alca { margin: 0 -16px 8px; }
+    .modal { --modal-pad: 16px; padding: 0 var(--modal-pad) calc(20px + env(safe-area-inset-bottom, 0px)); max-height: 92vh; }
     .pasta { padding: 12px; gap: 11px; }
     .trilha-nome { width: 74px; font-size: 11px; }
     .amigo-chip button { padding: 5px 8px; font-size: 11px; }
@@ -2884,8 +2942,7 @@
     .sort-select { font-size: 11px; padding: 8px 4px; }
     .stats-btn { font-size: 14px; padding: 8px 3px; }
     .fab { width: 54px; height: 54px; font-size: 28px; }
-    .modal { padding: 0 14px calc(18px + env(safe-area-inset-bottom, 0px)); }
-    .modal-alca { margin: 0 -14px 8px; }
+    .modal { --modal-pad: 14px; padding: 0 var(--modal-pad) calc(18px + env(safe-area-inset-bottom, 0px)); }
     .modal h2 { font-size: 1.3rem; }
     .chip { font-size: 11px; padding: 8px 10px; }
     .trilha-nome { width: 62px; font-size: 10px; }
