@@ -4,7 +4,10 @@ const { rpc, insert, from } = vi.hoisted(() => {
   const insert = vi.fn(async () => ({ error: null }));
   return {
     insert,
-    rpc: vi.fn(async () => ({ data: [{ user_id: "u-amigo", display_name: "Amigo" }], error: null })),
+    rpc: vi.fn(async () => ({
+      data: [{ user_id: "u-amigo", display_name: "Amigo" }],
+      error: null,
+    })),
     from: vi.fn(() => ({ insert })),
   };
 });
@@ -63,7 +66,9 @@ describe("convidar pelo @nick", () => {
   });
 
   it("convite repetido vira frase, não erro cru do banco", async () => {
-    insert.mockResolvedValue({ error: { message: 'duplicate key value violates unique constraint' } });
+    insert.mockResolvedValue({
+      error: { message: "duplicate key value violates unique constraint" },
+    });
     await expect(convidarPorNick("fulano", "u-eu")).rejects.toThrow(/já têm um convite/);
   });
 });

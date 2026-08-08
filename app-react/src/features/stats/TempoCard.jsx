@@ -92,8 +92,9 @@ export default function TempoCard({ obras }) {
       {resumo.pelaMetade > 0 && (
         <p className="stats-frase fraca">
           {resumo.pelaMetade} {resumo.pelaMetade === 1 ? "leitura começou" : "leituras começaram"}{" "}
-          antes de entrar na estante, então {resumo.pelaMetade === 1 ? "a duração dela é" : "as durações delas são"}{" "}
-          um piso, não uma medida.
+          antes de entrar na estante, então{" "}
+          {resumo.pelaMetade === 1 ? "a duração dela é" : "as durações delas são"} um piso, não uma
+          medida.
         </p>
       )}
     </>

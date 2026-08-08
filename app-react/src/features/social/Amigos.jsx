@@ -84,10 +84,7 @@ export default function Amigos() {
           {recebidos.map((a) => (
             <div className="con-item" key={a.id}>
               <span className="con-nome">{nomeDe(a.de)}</span>
-              <button
-                className="con-btn"
-                onClick={() => responder(a.id, true, "Amizade aceita!")}
-              >
+              <button className="con-btn" onClick={() => responder(a.id, true, "Amizade aceita!")}>
                 Aceitar
               </button>
               <button
