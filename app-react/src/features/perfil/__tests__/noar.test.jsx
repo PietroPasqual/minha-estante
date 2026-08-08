@@ -61,11 +61,52 @@ describe("card Em exibição agora", () => {
     expect(screen.getAllByText("atrás")).toHaveLength(1);
   });
 
-  it("corta em 8 e diz quantas sobraram", () => {
+  // ---------- "e mais 3 obras." era texto morto ----------
+  // Dava para saber que existiam mais três e não dava para vê-las. E
+  // cada linha daqui abre o editor da obra, então esconder metade da
+  // lista é esconder o atalho.
+  it("corta em 8 e oferece o resto", () => {
     montar(
       Array.from({ length: 11 }, (_, i) => obra({ name: `Obra ${i}`, pub_status: "lancamento" }))
     );
-    expect(screen.getByText(/e mais 3 obras/i)).toBeTruthy();
+    expect(document.querySelectorAll(".noar-item")).toHaveLength(8);
+    expect(screen.getByRole("button", { name: /ver mais 3 obras/i })).toBeTruthy();
+  });
+
+  it("o botão abre o resto da lista", () => {
+    montar(
+      Array.from({ length: 11 }, (_, i) => obra({ name: `Obra ${i}`, pub_status: "lancamento" }))
+    );
+    fireEvent.click(screen.getByRole("button", { name: /ver mais/i }));
+    expect(document.querySelectorAll(".noar-item")).toHaveLength(11);
+    expect(screen.getByText("Obra 10")).toBeTruthy();
+  });
+
+  // Aberta a lista, `resto` é zero — sem o `|| tudo` na condição o botão
+  // sumiria e não haveria como fechar de volta.
+  it("e fecha de volta", () => {
+    montar(
+      Array.from({ length: 11 }, (_, i) => obra({ name: `Obra ${i}`, pub_status: "lancamento" }))
+    );
+    fireEvent.click(screen.getByRole("button", { name: /ver mais/i }));
+    const fechar = screen.getByRole("button", { name: /ver menos/i });
+    expect(fechar).toBeTruthy();
+    fireEvent.click(fechar);
+    expect(document.querySelectorAll(".noar-item")).toHaveLength(8);
+  });
+
+  it("cabendo tudo, não há botão nenhum", () => {
+    montar(
+      Array.from({ length: 5 }, (_, i) => obra({ name: `Obra ${i}`, pub_status: "lancamento" }))
+    );
+    expect(screen.queryByRole("button", { name: /ver mais|ver menos/i })).toBeNull();
+  });
+
+  it("uma sobrando fala no singular", () => {
+    montar(
+      Array.from({ length: 9 }, (_, i) => obra({ name: `Obra ${i}`, pub_status: "lancamento" }))
+    );
+    expect(screen.getByRole("button", { name: /ver mais 1 obra$/i })).toBeTruthy();
   });
 
   it("clicar numa obra abre o formulário dela", () => {

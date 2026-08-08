@@ -334,6 +334,11 @@
   .menu-lista button:hover { background: rgba(var(--ink-rgb), 0.09); }
   /* Dica do gesto ao lado do rótulo: peso menor e sem caixa alta, para
      ler como explicação e não como uma segunda opção do menu. */
+  /* O `.btn-more` nasceu no formulário, onde há campos abaixo dele — daí
+     o `margin-bottom: 16px`. No fim de um card do perfil aquilo vira um
+     buraco entre o botão e a borda. */
+  .noar-mais { margin: 8px 0 0; }
+
   .menu-lista .menu-dica {
     font-size: 11px; font-weight: 600; opacity: 0.62; white-space: nowrap;
   }
