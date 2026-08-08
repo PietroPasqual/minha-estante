@@ -35,3 +35,14 @@ export const ehToque = () => consultar("(pointer: coarse)");
 // `autoFocus={false}` e a ausência do atributo não são a mesma coisa em
 // todo navegador.
 export const focoAutomatico = () => (ehToque() ? {} : { autoFocus: true });
+
+// ---------- Ainda há conteúdo para o lado? ----------
+// Pura, e recebe os três números em vez do elemento, para poder ser
+// testada sem DOM — em jsdom toda medida de rolagem é zero, e um teste
+// que perguntasse ao elemento passaria vazio.
+//
+// A folga de 1px não é preciosismo: com zoom do navegador, `scrollLeft`
+// vira fracionário e `esquerda + visível` fica um triz abaixo do total
+// mesmo com a faixa no fim. Sem ela, o esmaecido nunca sumiria.
+export const haMaisAoLado = ({ scrollLeft = 0, clientWidth = 0, scrollWidth = 0 } = {}) =>
+  scrollWidth - clientWidth - scrollLeft > 1;
