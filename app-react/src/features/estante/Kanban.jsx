@@ -1,19 +1,44 @@
 import { useState } from "react";
-import { motion } from "motion/react";
+import { motion, useDragControls } from "motion/react";
 import { useStore } from "../../store/useStore";
 import { STATUS, statusLabel, fmtChap, tipoDe } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
 import { colunaNoPonto, pontoDoArraste } from "../../lib/kanban";
+import { ehToque } from "../../lib/media";
 
 // ---------- Quadro Kanban ----------
 // Arrastar um cartão para outra coluna muda o status da obra.
 // Usa o drag do Motion; no celular as colunas rolam na horizontal.
+//
+// ---------- no celular o arraste sai SÓ da alça ----------
+// O quadro era impossível de percorrer no celular: "não consegui chegar
+// ao outro lado da lista porque fiquei pegando obra sem querer".
+//
+// A causa é o `touch-action: none` que o arraste exige. Ele diz ao
+// navegador "nunca role a partir daqui", e no celular o cartão ocupa
+// quase toda a superfície da coluna (`.kb-col { flex: 0 0 78% }`) —
+// então praticamente todo toque virava arraste, e a rolagem horizontal
+// do `.kanban` nunca recebia o gesto.
+//
+// É o MESMO defeito que o modal já teve, com a mesma solução: o Motion
+// marca o elemento arrastável com `touch-action`, e a saída é
+// `dragListener={false}` + `dragControls`, com o gesto partindo de uma
+// alça pequena. Ver o cabeçalho de components/Modal.jsx.
+//
+// No computador não há conflito — o quadro é grid de três colunas, sem
+// rolagem — então lá o cartão inteiro continua arrastando e a alça nem
+// aparece. Mesma escolha que o modal faz com a alça dele.
 function Cartao({ obra, novos }) {
   // seletores por campo: `useStore()` sem seletor assinava o estado
   // inteiro e redesenhava todo cartão do quadro a cada toast
   const mudarStatus = useStore((s) => s.mudarStatus);
   const abrirForm = useStore((s) => s.abrirForm);
   const [arrastando, setArrastando] = useState(false);
+  // `pointer: coarse` e não largura de tela: um tablet deitado passa dos
+  // 559px e continua sendo dedo. Lido uma vez, no primeiro desenho — o
+  // tipo de ponteiro não muda no meio da sessão.
+  const [toque] = useState(ehToque);
+  const controles = useDragControls();
 
   return (
     <motion.article
@@ -21,6 +46,8 @@ function Cartao({ obra, novos }) {
       layoutId={obra.id}
       className={`kb-card ${arrastando ? "arrastando" : ""}`}
       drag
+      dragListener={!toque}
+      dragControls={controles}
       dragSnapToOrigin
       dragElastic={0.2}
       onDragStart={() => setArrastando(true)}
@@ -46,6 +73,19 @@ function Cartao({ obra, novos }) {
         </span>
         {obra.favorite && <span className="kb-fav">★</span>}
         {novos > 0 && <span className="kb-novos">🆕 {novos}</span>}
+        {/* A alça: único ponto do cartão que segura o toque. Fica no topo
+            à direita, longe do polegar que rola — e o resto do cartão
+            volta a ser rolagem e toque para abrir. */}
+        {toque && (
+          <span
+            className="kb-alca"
+            onPointerDown={(e) => controles.start(e)}
+            aria-hidden="true"
+            title="Arraste para mudar de coluna"
+          >
+            ⠿
+          </span>
+        )}
       </div>
       <div className="kb-nome display">{obra.name}</div>
       <div className="kb-cap mono">

@@ -3509,6 +3509,41 @@
     }
     .kb-col { flex: 0 0 78%; scroll-snap-align: center; }
 
+    /* ---------- o cartão devolve o gesto de rolar ----------
+       O Motion marca todo elemento arrastável com `touch-action: none`
+       em estilo INLINE — daí o `!important`, que é a mesma saída que o
+       `.modal` já usa por causa do arrastar-para-fechar.
+
+       Sem isto, o cartão come todo toque que começa nele. E como ele
+       ocupa quase a coluna inteira (78% acima), o quadro ficava
+       impossível de percorrer: a rolagem horizontal nunca recebia o
+       gesto, e o dedo saía arrastando obra sem querer. */
+    .kb-card { touch-action: auto !important; cursor: default; }
+
+    /* A alça é o único ponto que ainda segura o toque. `touch-action` é
+       resolvido pelo elemento onde o dedo encosta, então `none` aqui
+       vence o `auto` do cartão em volta. */
+    .kb-alca {
+      touch-action: none !important;
+      cursor: grab;
+      font-size: 16px;
+      line-height: 1;
+      color: var(--muted);
+      /* ---------- alvo de toque de verdade ----------
+         Medida a primeira versão (padding 6px 4px), a alça dava 18x26px —
+         abaixo de qualquer recomendação (Android pede 48dp, Apple 44pt) e
+         chata de acertar com o polegar. E ela é o ÚNICO jeito de arrastar
+         no celular: errar o toque aqui é errar a função inteira.
+
+         O padding cresce a área clicável; as margens negativas comem o
+         padding do próprio cartão para a linha do topo não ficar mais
+         alta por causa disso. Mesma técnica dos ícones do card, no bloco
+         de densidade mais abaixo. */
+      padding: 12px 14px;
+      margin: -12px -10px -12px auto;
+    }
+    .kb-alca:active { cursor: grabbing; }
+
     /* toast acima da barra de navegação (não cobre Estante/Social/Perfil) */
     .toast { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
     /* o body só precisa limpar a barra de navegação de baixo (~56px) */
