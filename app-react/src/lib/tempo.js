@@ -114,13 +114,23 @@ export function duracaoDaEstante(obras, leiturasPorObra = {}) {
   // cada carregamento e a tela "pisca" sem ninguém entender por quê.
   const porDias = (a, b) =>
     a.dias - b.dias || String(a.obra.name || "").localeCompare(String(b.obra.name || ""), "pt-BR");
-  const ordenado = [...registros].sort(porDias);
+  // ---------- o pódio só aceita duração MEDIDA ----------
+  // Piso não serve para extremo, e a TELA provou por quê: uma obra
+  // restaurada de backup tem início desconhecido, vira piso de 0 dias, e
+  // aparecia como "0 dias na mais rápida" — que é dizer "li num dia só"
+  // sobre uma leitura de que não se sabe o começo.
+  //
+  // A MEDIANA continua contando os pisos: eles são dado, e quem tem a
+  // estante toda importada veria um bloco vazio se não contassem — o
+  // `pelaMetade` é que avisa. Extremo é diferente de tendência: um
+  // número que ilustra precisa ser verdadeiro sozinho.
+  const medidos = registros.filter((r) => !r.peloMenos).sort(porDias);
 
   return {
     n: registros.length,
     mediana: medianaDeDias(registros.map((r) => r.dias)),
-    maisRapida: ordenado[0],
-    maisLenta: ordenado[ordenado.length - 1],
+    maisRapida: medidos[0] || null,
+    maisLenta: medidos.length ? medidos[medidos.length - 1] : null,
     pelaMetade: registros.filter((r) => r.peloMenos).length,
     // A porta única do "dado insuficiente", igual à do desvio das notas.
     suficiente: registros.length >= MINIMO_DURACOES,
@@ -148,6 +158,71 @@ export function ritmoDe(dias, capitulos) {
   if (!Number.isFinite(dias) || dias < 0 || !Number.isFinite(caps) || caps <= 0) return null;
   if (dias === 0) return { porDia: null, mesmoDia: true, capitulos: caps };
   return { porDia: Math.round((caps / dias) * 10) / 10, mesmoDia: false, capitulos: caps };
+}
+
+// ---------- Maratona ----------
+// A leitura mais intensa: muitos capítulos em pouco tempo.
+//
+// ---------- de onde saem os capítulos ----------
+// `chapter` primeiro, `last_chapter` como reserva. Numa obra terminada
+// os dois são o total, e a diferença só aparece em dado velho: obra
+// finalizada antes de o app conhecer o total tem `last_chapter` nulo, e
+// obra cujo total cresceu depois (mangá que voltou do hiato) tem
+// `last_chapter` maior do que a pessoa leu naquela vez. O que ela leu é
+// o `chapter`.
+//
+// Não é exato para releitura: quem releu uma obra de 300 capítulos leu
+// 300 de novo, e é isso que se conta. Sem um registro por leitura — que
+// não existe — não há como fazer melhor, e chutar menos seria inventar.
+const capitulosDe = (obra) => {
+  for (const v of [obra && obra.chapter, obra && obra.last_chapter]) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return null;
+};
+
+// As leituras mais intensas, da mais para a menos.
+//
+// ---------- a ordem, que é a regra inteira ----------
+// Quem terminou NO MESMO DIA vem na frente, sempre, ordenado por
+// capítulo. Não é preferência: `ritmoDe` devolve `porDia: null` para
+// duração zero (dividir por zero daria Infinity), então esses casos não
+// TÊM ritmo para comparar — e são justamente as maiores maratonas. Pô-los
+// no fim por falta de número seria deixar o pódio para quem leu menos.
+//
+// Depois deles, por capítulos por dia. O desempate final é pelo nome,
+// senão duas leituras iguais trocam de lugar a cada carregamento.
+export function maratonas(obras, leiturasPorObra = {}, limite = 3) {
+  const linhas = [];
+
+  for (const o of obras || []) {
+    const caps = capitulosDe(o);
+    if (caps === null) continue;
+
+    const leituras = (o && leiturasPorObra[o.id]) || [];
+    for (const d of duracoesDe(o, leituras)) {
+      // ---------- maratona exige começo CONHECIDO ----------
+      // Duração que é piso não vira intensidade. Obra restaurada de
+      // backup tem início desconhecido e cai em 0 dias — e aparecia no
+      // pódio como "100 capítulos no mesmo dia", que é a afirmação mais
+      // forte da tela inteira tirada do dado mais fraco que existe.
+      // Peguei olhando a tela renderizada, não lendo o código.
+      if (d.peloMenos) continue;
+      const ritmo = ritmoDe(d.dias, caps);
+      if (!ritmo) continue;
+      linhas.push({ obra: o, n: d.n, dias: d.dias, ...ritmo });
+    }
+  }
+
+  const nome = (x) => String(x.obra.name || "");
+  return linhas
+    .sort((a, b) => {
+      if (a.mesmoDia !== b.mesmoDia) return a.mesmoDia ? -1 : 1;
+      const chave = a.mesmoDia ? b.capitulos - a.capitulos : b.porDia - a.porDia;
+      return chave || nome(a).localeCompare(nome(b), "pt-BR");
+    })
+    .slice(0, limite);
 }
 
 // ---------- A frase ----------

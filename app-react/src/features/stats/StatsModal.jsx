@@ -7,6 +7,12 @@ import { fmtChap } from "../../lib/helpers";
 import { IconGrafico } from "../../components/Icons";
 import Modal from "../../components/Modal";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { mediaEDesvio } from "../../lib/estatisticas";
+import GraficoBarras from "./GraficoBarras";
+import NotasCard from "./NotasCard";
+import GenerosCard from "./GenerosCard";
+import TempoCard from "./TempoCard";
+import AnosCard from "./AnosCard";
 
 const diaMes = (t) => {
   const d = new Date(t);
@@ -32,10 +38,15 @@ export default function StatsModal() {
   const amigos = amizades.filter((a) => a.status === "aceita").length;
   const maxSemana = semanas ? Math.max(...semanas.valores, 0) : 0;
   const stats = calcularStats(obras, { amigos, grupos: grupos.length, maxSemana });
-  const notas = obras.map((o) => Number(o.rating)).filter((n) => !isNaN(n) && n > 0);
-  const media = notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1) : "—";
   const feitas = CONQUISTAS.filter((c) => c.test(stats)).length;
-  const maximo = semanas ? Math.max(...semanas.valores, 1) : 1;
+
+  // ---------- a média sai de lib/estatisticas.js ----------
+  // Estava calculada à mão aqui, com um `.filter(n => n > 0)` próprio —
+  // uma segunda definição de "o que conta como nota", ao lado da que já
+  // existia na biblioteca. Duas contas para a mesma coisa divergem no
+  // dia em que uma delas mudar, e aí ninguém sabe qual está certa.
+  const resumoNotas = mediaEDesvio(obras);
+  const media = resumoNotas.media === null ? "—" : resumoNotas.media;
 
   return (
     <Modal onClose={fecharStats} rotulo="Estatísticas de leitura">
@@ -66,30 +77,24 @@ export default function StatsModal() {
       {!semanas ? (
         <div className="loading mono">carregando…</div>
       ) : (
-        <>
-          <div className="chart">
-            {semanas.valores.map((v, i) => (
-              <div className="bar-col" key={i}>
-                <span className="bar-val mono">{v > 0 ? fmtChap(v) : ""}</span>
-                <div
-                  // a semana atual é sempre a última que o serviço devolve
-                  className={`bar ${i === semanas.valores.length - 1 ? "now" : ""}`}
-                  style={{ height: v > 0 ? `${Math.max(6, (v / maximo) * 100)}%` : 0 }}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="chart-labels">
-            {semanas.inicios.map((t) => (
-              <span className="bar-label mono" key={t}>
-                {diaMes(t)}
-              </span>
-            ))}
-          </div>
-        </>
+        <GraficoBarras
+          formatar={fmtChap}
+          barras={semanas.valores.map((v, i) => ({
+            chave: semanas.inicios[i],
+            rotulo: diaMes(semanas.inicios[i]),
+            valor: v,
+            // a semana atual é sempre a última que o serviço devolve
+            destaque: i === semanas.valores.length - 1,
+          }))}
+        />
       )}
 
       <SeisMeses />
+
+      <NotasCard obras={obras} />
+      <GenerosCard obras={obras} />
+      <TempoCard obras={obras} />
+      <AnosCard obras={obras} />
 
       <p className="achv-title">
         Conquistas · {feitas}/{CONQUISTAS.length}
