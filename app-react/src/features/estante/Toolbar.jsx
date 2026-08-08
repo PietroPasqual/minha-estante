@@ -153,8 +153,25 @@ export default function Toolbar() {
               <button role="menuitem" onClick={noMenu(abrirRoleta)}>
                 <IconDado /> Sortear o que ler
               </button>
+              {/* ---------- o gesto precisa ser dito em algum lugar ----------
+                  No celular a seleção nasce SEGURANDO um card, e nada na
+                  tela anunciava isso: quem não descobrisse por acidente
+                  nunca saberia que existe.
+
+                  A dica fica aqui, e não num aviso flutuante, porque este
+                  é o lugar onde a pessoa já veio procurar a função — e ela
+                  aparece toda vez, não só na primeira. O verbete do guia
+                  cobre quem procura antes; esta linha cobre quem procura
+                  na hora. */}
               <button role="menuitem" onClick={noMenu(selecionarPrimeira)}>
-                <IconMarcar /> {selecionadas.length ? "Cancelar seleção" : "Selecionar várias"}
+                <IconMarcar />{" "}
+                {selecionadas.length ? (
+                  "Cancelar seleção"
+                ) : (
+                  <>
+                    Selecionar várias <span className="menu-dica">ou segure um card</span>
+                  </>
+                )}
               </button>
               <button role="menuitem" onClick={noMenu(alternarArquivadas)}>
                 <IconCaixa /> {mostrarArquivadas ? "Voltar à estante" : "Ver arquivadas"}

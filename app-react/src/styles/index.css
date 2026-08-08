@@ -332,6 +332,11 @@
     color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap;
   }
   .menu-lista button:hover { background: rgba(var(--ink-rgb), 0.09); }
+  /* Dica do gesto ao lado do rótulo: peso menor e sem caixa alta, para
+     ler como explicação e não como uma segunda opção do menu. */
+  .menu-lista .menu-dica {
+    font-size: 11px; font-weight: 600; opacity: 0.62; white-space: nowrap;
+  }
   .menu-lista svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
   /* menu "⋯" com as ações menos usadas do card */
