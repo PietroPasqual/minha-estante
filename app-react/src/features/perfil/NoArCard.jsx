@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import { noAr, nuncaConferido } from "../../lib/publicacao";
 import { fmtChap, tipoDe, statusLabel } from "../../lib/helpers";
 
+// Quantas cabem antes de a lista virar rolagem no meio do perfil. Não é
+// um teto: é o ponto em que ela passa a ser dobrável — ver o botão no fim
+// do arquivo.
 const LIMITE = 8;
 
 // ---------- Em exibição agora ----------
@@ -17,6 +21,7 @@ const LIMITE = 8;
 export default function NoArCard() {
   const obras = useStore((s) => s.obras);
   const abrirForm = useStore((s) => s.abrirForm);
+  const [tudo, setTudo] = useState(false);
 
   const lista = noAr(obras);
   // A coluna tem default 'lancamento' e ficou sem ninguém escrever nela
@@ -24,7 +29,7 @@ export default function NoArCard() {
   // no ar" não é um dado — é o default aparecendo. Dizer isso é melhor
   // do que exibir a estante inteira como se fosse resposta.
   const semDado = nuncaConferido(obras);
-  const mostrar = lista.slice(0, LIMITE);
+  const mostrar = tudo ? lista : lista.slice(0, LIMITE);
   const resto = lista.length - mostrar.length;
 
   return (
@@ -80,10 +85,28 @@ export default function NoArCard() {
             })}
           </ul>
 
-          {resto > 0 && (
-            <p className="perfil-empty">
-              e mais {resto} {resto === 1 ? "obra" : "obras"}.
-            </p>
+          {/* ---------- "e mais 12 obras." era texto morto ----------
+              A lista corta em 8 e o resto era anunciado numa frase que
+              não levava a lugar nenhum: dava para saber que existiam mais
+              doze e não dava para vê-las. E cada linha daqui abre o
+              editor da obra, então esconder metade é esconder o atalho.
+
+              `.btn-more` é o mesmo botão do "Mais detalhes" do
+              formulário: o app já tinha um jeito de dobrar conteúdo, e
+              inventar um segundo seria mais uma família de botão.
+
+              A condição carrega o `|| tudo` porque, aberta a lista,
+              `resto` é zero — sem isso o botão sumiria e não haveria como
+              voltar a fechar. */}
+          {(resto > 0 || tudo) && (
+            <button
+              type="button"
+              className="btn-more noar-mais"
+              onClick={() => setTudo(!tudo)}
+              aria-expanded={tudo}
+            >
+              {tudo ? "Ver menos" : `Ver mais ${resto} ${resto === 1 ? "obra" : "obras"}`}
+            </button>
           )}
         </>
       )}
