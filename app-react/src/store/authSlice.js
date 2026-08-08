@@ -56,6 +56,7 @@ export const criarAuthSlice = (set, get) => ({
       set({
         obras: [],
         novidades: {},
+        notasComunidade: {},
         leituras: [],
         streak: { atual: 0, hojeLido: false },
         melhor: 0,

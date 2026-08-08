@@ -21,10 +21,23 @@ import {
 import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
 import { volumeDe, rotuloDe } from "../lib/volumes";
 import { seloDeReleitura, capTravado, statusTravado, avisoDeStatusTravado } from "../lib/releitura";
+import { seloDaComunidade } from "../lib/comunidade";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra }) {
   const alternarTag = useStore((s) => s.alternarTag);
+  // ---------- a média dos outros, lida do estado e não recebida ----------
+  // Por seletor, e não como prop vinda da lista, porque ela chega TARDE:
+  // a estante aparece na hora (cache) e as notas vêm de uma ida ao banco
+  // depois. Como prop, ela teria de atravessar Estante → Card → Badges e
+  // furar o `memo` do Card obra por obra.
+  //
+  // O seletor devolve a MESMA referência enquanto o mapa não é trocado,
+  // e `undefined` para quem não está nele — que é o caso comum (obra
+  // cadastrada à mão não tem `midia_id`, obra com menos de três notas
+  // não vem do banco). Zustand compara por `Object.is`, então isso não
+  // redesenha nada sozinho.
+  const nota = useStore((s) => (obra.midia_id ? s.notasComunidade[obra.midia_id] : undefined));
   const t = tipoDe(obra);
   const partes = [];
 
@@ -40,6 +53,25 @@ function Badges({ obra }) {
     partes.push(
       <span className="badge rating" key="nota">
         ★ {fmtChap(obra.rating)}/10
+      </span>
+    );
+  }
+  // ---------- logo depois da SUA nota, e não em outro canto ----------
+  // Os dois números respondem à mesma pergunta ("quanto vale?") e só
+  // fazem sentido lado a lado: separados, o da comunidade viraria mais um
+  // número solto na fileira. O contorno em vez do fundo cheio é o que
+  // diz, sem palavra nenhuma, que este não é seu — ver .badge.comunidade
+  // no CSS.
+  const daComunidade = seloDaComunidade(nota);
+  if (daComunidade) {
+    partes.push(
+      <span
+        className="badge comunidade"
+        key="comunidade"
+        title={daComunidade.descricao}
+        aria-label={daComunidade.descricao}
+      >
+        {daComunidade.texto}
       </span>
     );
   }
