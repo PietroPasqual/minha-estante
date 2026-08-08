@@ -1,16 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buscarSugestoes, esperaDoAniList } from "../services/capitulosService";
 
 const MINIMO = 3; // menos que isso devolve o catálogo inteiro
 const ATRASO = 600; // ms parado antes de ir à rede
 
 // ---------- Sugestões enquanto se digita o nome ----------
-// Sai do formulário porque tem três armadilhas que só aparecem quando
+// Sai do formulário porque tem quatro armadilhas que só aparecem quando
 // alguém digita rápido, e nenhuma delas dá para ver lendo o JSX:
 //   - uma busca por tecla afogaria a API (daí o atraso);
 //   - a resposta de uma busca antiga pode chegar DEPOIS da nova e
 //     sobrescrever o resultado certo (daí o "vivo");
-//   - trocar de tela no meio deixa a resposta caindo no vazio.
+//   - trocar de tela no meio deixa a resposta caindo no vazio;
+//   - ESCOLHER uma sugestão escreve o título no campo, e o campo é a
+//     entrada deste hook — a lista voltava sozinha (ver `limpar`).
 export function useSugestoes(nome, ativo = true, tipo = "manga") {
   const [sugestoes, setSugestoes] = useState([]);
   const [buscando, setBuscando] = useState(false);
@@ -19,8 +21,19 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
   // o pior momento possível.
   const [espera, setEspera] = useState(0);
 
+  // O título que a pessoa ACABOU de escolher na lista. Não é estado
+  // porque não desenha nada — é só memória de "esta pergunta já foi
+  // respondida"; ver `limpar`, no fim do arquivo.
+  const jaEscolhido = useRef(null);
+
   useEffect(() => {
     if (!ativo || (nome || "").trim().length < MINIMO) {
+      setSugestoes([]);
+      setBuscando(false);
+      return;
+    }
+    // O nome é exatamente o que a pessoa escolheu: não há o que sugerir.
+    if (jaEscolhido.current !== null && jaEscolhido.current === nome) {
       setSugestoes([]);
       setBuscando(false);
       return;
@@ -47,5 +60,27 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
     // ficaria na tela apontando para a fonte errada
   }, [nome, ativo, tipo]);
 
-  return { sugestoes, buscando, espera, limpar: () => setSugestoes([]) };
+  // ---------- por que `limpar` recebe um título ----------
+  // Escolher uma sugestão escreve o título dela no campo Nome — e o campo
+  // é a entrada deste hook. Esvaziar a lista não bastava: 600ms depois o
+  // efeito rodava de novo com o nome novo, ia à rede e a MESMA lista
+  // reaparecia por cima do formulário já preenchido.
+  //
+  // Na tela isso parecia que o toque não tinha funcionado, e o segundo
+  // toque só reescolhia a mesma obra — dava certo por acidente. No
+  // celular era pior ainda: a lista voltava depois de a pessoa já ter
+  // rolado para os outros campos.
+  //
+  // Passando o título escolhido, o efeito reconhece a pergunta que ele
+  // mesmo acabou de responder e fica quieto. Qualquer edição posterior
+  // no campo muda o nome, e aí volta a sugerir — corrigir o título não
+  // pode deixar a pessoa sem lista.
+  //
+  // Sem argumento (limpar()) continua sendo só "esvazie a lista".
+  const limpar = (tituloEscolhido = null) => {
+    jaEscolhido.current = tituloEscolhido;
+    setSugestoes([]);
+  };
+
+  return { sugestoes, buscando, espera, limpar };
 }
