@@ -16,3 +16,22 @@ export const ehCelular = () => consultar("(max-width: 559px)");
 export const prefereMenosMovimento = () => consultar("(prefers-reduced-motion: reduce)");
 
 export const prefereTemaEscuro = () => consultar("(prefers-color-scheme: dark)");
+
+// Aparelho de toque — o que importa aqui é ter TECLADO NA TELA, não o
+// tamanho. Um tablet deitado passa dos 559px do `ehCelular` e mesmo
+// assim abre teclado por cima de metade da página.
+export const ehToque = () => consultar("(pointer: coarse)");
+
+// ---------- autoFocus que não abre o teclado sem ser chamado ----------
+// Espalhado no JSX como `{...focoAutomatico()}`.
+//
+// No computador, focar o primeiro campo de um formulário longo é gentil:
+// dá para sair digitando. No celular é o contrário — o teclado sobe junto
+// com a folha e come metade da tela, e no formulário de Nova obra ele
+// cobre justamente os chips de tipo de mídia, que é a PRIMEIRA escolha a
+// fazer. A pessoa tem de fechar o teclado antes de começar.
+//
+// Devolve um objeto para espalhar, e não um booleano, porque
+// `autoFocus={false}` e a ausência do atributo não são a mesma coisa em
+// todo navegador.
+export const focoAutomatico = () => (ehToque() ? {} : { autoFocus: true });

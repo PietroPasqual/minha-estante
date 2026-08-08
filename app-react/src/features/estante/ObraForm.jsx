@@ -25,6 +25,7 @@ import { registrarEscolha } from "../../services/buscaCompartilhadaService";
 import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
+import { focoAutomatico } from "../../lib/media";
 
 // Tipos cuja fonte boa é o TMDB, e não o AniList (ver FONTES em
 // capitulosService). O aviso continua existindo porque essa fonte
@@ -95,6 +96,9 @@ export default function ObraForm() {
   const mostrarToast = useStore((st) => st.mostrarToast);
   const user = useStore((st) => st.user);
   const capaRef = useRef(null);
+  // Lido uma vez, na abertura: a regra não muda enquanto a folha está no
+  // ar, e reler a cada desenho só daria trabalho ao matchMedia.
+  const [foco] = useState(focoAutomatico);
   const [enviandoCapa, setEnviandoCapa] = useState(false);
   const [buscandoVols, setBuscandoVols] = useState(false);
 
@@ -289,7 +293,10 @@ export default function ObraForm() {
       setGenerosDoCatalogo(sug.generos);
       setMais(true);
     }
-    limparSugestoes();
+    // Com o título: o campo Nome acabou de virar exatamente este texto, e
+    // sem avisar o hook a lista voltaria em 600ms como se nada tivesse
+    // sido escolhido.
+    limparSugestoes(sug.titulo);
     setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} ${t.unidade}` : ""} preenchido.`);
   };
 
@@ -468,7 +475,7 @@ export default function ObraForm() {
             setErro("");
           }}
           placeholder="Ex.: Solo Leveling"
-          autoFocus
+          {...foco}
         />
         {erro && <div className="field-error">{erro}</div>}
         {sugestoes.length > 0 && (

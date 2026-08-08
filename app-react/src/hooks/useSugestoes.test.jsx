@@ -125,6 +125,52 @@ describe("sugestões enquanto se digita", () => {
     expect(visto.atual.sugestoes).toEqual([]);
   });
 
+  // ---------- o clique que precisava de um segundo clique ----------
+  // Escolher uma sugestão escreve o título no campo Nome. O nome é
+  // dependência do efeito, então 600ms depois a busca saía DE NOVO e a
+  // mesma lista reaparecia por cima do formulário já preenchido. Parecia
+  // que o toque não tinha pego — e o segundo toque só reescolhia a mesma
+  // obra, o que dava certo por acidente.
+  //
+  // Fora que era uma requisição por escolha, do lado errado da conta: a
+  // resposta já estava na mão.
+  it("depois de escolher, o nome preenchido não dispara busca nova", async () => {
+    buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "I'm the Max-Level Newbie" }]);
+    const { visto, redesenhar } = montar("max level");
+    await passar(700);
+    expect(visto.atual.sugestoes).toHaveLength(1);
+
+    // é o que o formulário faz ao escolher: escreve o título e limpa
+    await act(async () => {
+      visto.atual.limpar("I'm the Max-Level Newbie");
+    });
+    redesenhar("I'm the Max-Level Newbie");
+    await passar(1000);
+
+    expect(visto.atual.sugestoes).toEqual([]);
+    expect(buscarSugestoes).toHaveBeenCalledTimes(1);
+  });
+
+  // Mas o campo continua sendo um campo: mexer nele depois volta a
+  // sugerir, senão corrigir o título deixaria a pessoa sem lista.
+  it("editar o nome depois de escolher volta a sugerir", async () => {
+    buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "Berserk" }]);
+    const { visto, redesenhar } = montar("bers");
+    await passar(700);
+    await act(async () => {
+      visto.atual.limpar("Berserk");
+    });
+    redesenhar("Berserk");
+    await passar(1000);
+    expect(buscarSugestoes).toHaveBeenCalledTimes(1);
+
+    buscarSugestoes.mockResolvedValueOnce([{ id: "2", titulo: "Berserk of Gluttony" }]);
+    redesenhar("Berserk of");
+    await passar(1000);
+    expect(buscarSugestoes).toHaveBeenCalledTimes(2);
+    expect(visto.atual.sugestoes).toHaveLength(1);
+  });
+
   // Lista vazia por limite de requisição e lista vazia por "não existe"
   // são a mesma coisa na tela se o hook não contar a diferença — e é a
   // primeira que faz a pessoa tentar de novo na pior hora possível.

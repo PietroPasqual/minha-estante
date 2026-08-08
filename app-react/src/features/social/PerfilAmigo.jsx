@@ -21,7 +21,7 @@ export default function PerfilAmigo() {
     mostrarToast,
     abrirEstanteAmigo,
     amizades,
-    carregarSocial,
+    responderAmizade,
     seguindo,
     alternarSeguir,
     user,
@@ -63,13 +63,14 @@ export default function PerfilAmigo() {
       setConfirmando(true);
       return;
     }
-    try {
-      await social.removerAmizade(amizade.id);
+    // Mesma porta do aceitar/recusar: quem tira a linha da lista é o
+    // store. Antes daqui saía a chamada crua ao serviço mais um
+    // `carregarSocial(true)`, e a amizade desfeita voltava à tela se a
+    // releitura falhasse — o mesmo defeito do convite aceito.
+    if (await responderAmizade(amizade.id, false)) {
       mostrarToast("Amizade desfeita.");
-      carregarSocial(true);
       fecharPerfilAmigo();
-    } catch (e) {
-      mostrarToast("Não foi possível concluir.");
+    } else {
       setConfirmando(false);
     }
   };

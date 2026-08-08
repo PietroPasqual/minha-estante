@@ -16,6 +16,7 @@ export default function Amigos() {
   const nomes = useStore((s) => s.nomes);
   const visitas = useStore((s) => s.visitas);
   const carregarSocial = useStore((s) => s.carregarSocial);
+  const responderAmizade = useStore((s) => s.responderAmizade);
   const mostrarToast = useStore((s) => s.mostrarToast);
 
   const [nick, setNick] = useState("");
@@ -46,14 +47,10 @@ export default function Amigos() {
     }
   };
 
-  const agir = async (fn, id, msg) => {
-    try {
-      await fn(id);
-      mostrarToast(msg);
-      carregarSocial(true);
-    } catch (e) {
-      mostrarToast("Não foi possível concluir.");
-    }
+  // Quem muda a lista é o store (`responderAmizade`); aqui só sai o
+  // elogio quando deu certo. O aviso de erro sai de lá, junto do motivo.
+  const responder = async (id, aceitar, msg) => {
+    if (await responderAmizade(id, aceitar)) mostrarToast(msg);
   };
 
   return (
@@ -89,13 +86,13 @@ export default function Amigos() {
               <span className="con-nome">{nomeDe(a.de)}</span>
               <button
                 className="con-btn"
-                onClick={() => agir(social.aceitarAmizade, a.id, "Amizade aceita!")}
+                onClick={() => responder(a.id, true, "Amizade aceita!")}
               >
                 Aceitar
               </button>
               <button
                 className="con-btn"
-                onClick={() => agir(social.removerAmizade, a.id, "Convite recusado.")}
+                onClick={() => responder(a.id, false, "Convite recusado.")}
               >
                 Recusar
               </button>
@@ -113,7 +110,7 @@ export default function Amigos() {
               <span className="con-ult mono">aguardando</span>
               <button
                 className="con-btn"
-                onClick={() => agir(social.removerAmizade, a.id, "Convite cancelado.")}
+                onClick={() => responder(a.id, false, "Convite cancelado.")}
               >
                 Cancelar
               </button>
