@@ -58,9 +58,16 @@ export const criarSocialSlice = (set, get) => ({
     // evita repetir a busca quando a aba Social abre logo após o login
     if (!forcar && Date.now() - socialBuscadoEm < 30000) return;
     socialBuscadoEm = Date.now();
-    // dados de antes aparecem na hora; a busca real vem logo atrás
-    const salvo = lerCache("social", user.id);
-    if (salvo) set(salvo);
+    // ---------- o cache só vale para a PRIMEIRA pintura ----------
+    // Dados de antes aparecem na hora; a busca real vem logo atrás. Mas
+    // numa releitura FORÇADA o cache é, por definição, mais velho do que
+    // o que acabou de acontecer — quem força é justamente quem acabou de
+    // gravar algo. Devolvê-lo à tela desfazia na cara da pessoa o aceite
+    // que ela tinha acabado de dar, e o convite reaparecia.
+    if (!forcar) {
+      const salvo = lerCache("social", user.id);
+      if (salvo) set(salvo);
+    }
 
     try {
       // amizades e grupos não dependem um do outro: buscam juntos
@@ -101,6 +108,48 @@ export const criarSocialSlice = (set, get) => ({
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
     }
+  },
+
+  // ---------- Responder a um convite de amizade ----------
+  // `aceitar = true` aceita; `false` recusa (e serve também para cancelar
+  // um convite que EU mandei, que no banco é a mesma linha apagada).
+  //
+  // A LISTA MUDA AQUI, e não na releitura que vem depois.
+  //
+  // O caminho antigo vivia na tela: gravava no banco e chamava
+  // `carregarSocial(true)`, contando com a releitura para mostrar o
+  // resultado. Duas coisas quebravam isso:
+  //
+  //  1. `carregarSocial` começa devolvendo o CACHE, que é o estado de
+  //     ANTES do aceite. Se a releitura falhasse — rede caindo, que no
+  //     celular é o normal —, o convite VOLTAVA para a tela. Aceito no
+  //     banco e pendente na tela: o pior dos dois mundos, porque a
+  //     pessoa clica de novo e aí sim recebe erro.
+  //  2. Mesmo dando tudo certo, a amizade só aparecia depois de duas
+  //     idas ao banco (a linha de amizades e os nomes), e no meio disso
+  //     a tela ficava igual — parecia que o clique não pegou.
+  //
+  // Agora: grava, aplica a mudança na lista que já está em memória, e só
+  // então pede a releitura — que virou conferência, não a única fonte.
+  //
+  // Devolve `true`/`false` para a tela saber se dá para comemorar; o
+  // aviso de erro sai daqui porque o motivo é daqui.
+  responderAmizade: async (id, aceitar) => {
+    try {
+      if (aceitar) await socialService.aceitarAmizade(id);
+      else await socialService.removerAmizade(id);
+    } catch (e) {
+      get().mostrarToast("Não foi possível concluir.");
+      return false;
+    }
+    const antes = get().amizades || [];
+    set({
+      amizades: aceitar
+        ? antes.map((a) => (a.id === id ? { ...a, status: "aceita" } : a))
+        : antes.filter((a) => a.id !== id),
+    });
+    get().carregarSocial(true);
+    return true;
   },
 
   // ---------- Seguir ----------

@@ -1662,7 +1662,18 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
   @keyframes overlayFade { from { opacity: 0; } to { opacity: 1; } }
-  @media (min-width: 560px) { .overlay { align-items: center; } }
+  @media (min-width: 560px) {
+    /* ---------- as abas quebram linha em vez de sumir ---------- */
+    /* `.tabs` é uma faixa rolável, e no celular isso é o certo: seis
+       abas não cabem em 360px de jeito nenhum. Numa tela larga, porém,
+       a rolagem não parece rolagem — parece corte. Medido a 1280px: a
+       faixa mostra 820px e o conteúdo tem 851, então "★ Favoritos"
+       ficava 31px para fora, sem nada indicando que havia mais.
+       Trinta e um pixels, e a aba de favoritos era inalcançável sem
+       arrastar uma faixa que não parece arrastável. */
+    .tabs { flex-wrap: wrap; overflow-x: visible; scroll-snap-type: none; }
+    .overlay { align-items: center; }
+  }
   @keyframes sheetIn {
     from { transform: translateY(26px); opacity: 0; }
     to { transform: none; opacity: 1; }
@@ -2208,6 +2219,15 @@
   /* ---------- conexões ---------- */
   /* coluna que envolve convites, lista de amigos e grupos */
   .conexoes { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  /* ---------- o botão não ocupa a linha inteira ---------- */
+  /* `.conexoes` é uma coluna flex, e coluna flex estica os filhos por
+     padrão. O "+ Novo grupo" é vermelho e maiúsculo — desenhado para ser
+     o botão principal de uma tela — e esticado para 549px no desktop ele
+     vira a coisa mais chamativa de uma aba cujo assunto é conversar.
+     Medido: 549x42 no desktop contra 135x34 no celular.
+     O curioso é que o celular JÁ tinha este ajuste, num @media só dele:
+     a tela com espaço de sobra era a única que esticava. */
+  .conexoes > .add-btn { align-self: flex-start; }
   /* botões de ação no pé do card de grupo */
   .grupo-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .views-box {
@@ -2249,7 +2269,18 @@
   .con-btn:active { transform: translate(1px,1px); }
   .con-btn.ok { background: var(--green); color: #fff; }
   .con-btn.no { background: var(--surface); color: var(--red); border-color: var(--red); }
+  /* Era uma linha solta no pé da coluna, depois do contador de visitas,
+     parecendo rodapé. Ela é o ESTADO VAZIO do painel de conversa — o que
+     ocupa o lugar da conversa enquanto nenhuma está aberta —, e passa a
+     parecer isso: centralizada, com ar em volta e um traço tracejado que
+     a separa do que veio antes. */
   .con-vazio { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .conexoes > .con-vazio {
+    text-align: center;
+    padding: 22px 12px;
+    margin-top: 6px;
+    border-top: 2px dashed rgba(var(--ink-rgb), 0.18);
+  }
   .con-badge { color: #fff; background: var(--red); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
   .con-badge:empty { display: none; }
   .curtir-chip {
