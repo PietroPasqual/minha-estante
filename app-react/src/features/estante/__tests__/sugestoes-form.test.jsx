@@ -54,10 +54,15 @@ const sugestao = (extra = {}) => ({
 
 beforeEach(() => {
   cleanup();
-  buscarSugestoes.mockClear();
+  // `mockReset` e não `mockClear` nos dois que recebem `...Once` neste
+  // arquivo: `mockClear` zera as chamadas e DEIXA a fila de respostas
+  // enfileiradas. Um teste que enfileira e não consome entrega a resposta
+  // ao teste seguinte — aconteceu no useSugestoes.test.jsx, e lá um teste
+  // passou por acidente com a resposta do vizinho.
+  buscarSugestoes.mockReset();
   buscarSugestoes.mockResolvedValue([]);
   esperaDoAniList.mockReturnValue(0);
-  vincular.mockClear();
+  vincular.mockReset();
   vincular.mockResolvedValue(null);
   buscarCapitulos.mockClear();
   buscarCapitulos.mockResolvedValue(null);
@@ -462,5 +467,71 @@ describe("sugestão sem contagem completa no toque", () => {
     buscarCapitulos.mockRejectedValue(new Error("sem rede"));
     await escolher(sugestao({ titulo: "Obra Obscura", total: 0 }));
     await ate(() => expect(screen.getByText(/A contagem não veio/)).toBeTruthy());
+  });
+});
+
+// ---------- "não achei" e "ainda não procurei" eram iguais na tela ----------
+// A lista de sugestões simplesmente não aparecia, e nada distinguia os
+// dois casos. O botão de buscar capa, logo abaixo, sempre disse o que
+// aconteceu — era a lista que ficava muda.
+describe("o catálogo respondeu e não tinha nada", () => {
+  const semSugestao = () => screen.queryByText(/Não achei "/i);
+
+  it("diz que não achou, com o nome procurado", async () => {
+    buscarSugestoes.mockResolvedValue([]);
+    abrir("manga", "Obra Que Não Existe");
+    await ate(() => expect(semSugestao()).toBeTruthy());
+    expect(semSugestao().textContent).toContain("Obra Que Não Existe");
+  });
+
+  it("e diz que dá para seguir à mão", async () => {
+    buscarSugestoes.mockResolvedValue([]);
+    abrir("manga", "Obra Que Não Existe");
+    await ate(() => expect(semSugestao()).toBeTruthy());
+    expect(semSugestao().textContent).toMatch(/à mão/i);
+  });
+
+  it("com sugestões, a mensagem não aparece", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    abrir();
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+    expect(semSugestao()).toBe(null);
+  });
+
+  // O nome ainda está curto: não houve busca, então não há o que dizer.
+  it("com menos de 3 letras, não diz nada", async () => {
+    abrir("manga", "ob");
+    await new Promise((r) => setTimeout(r, 900));
+    expect(semSugestao()).toBe(null);
+    expect(buscarSugestoes).not.toHaveBeenCalled();
+  });
+
+  // ---------- a pausa vem antes ----------
+  // Quando o catálogo pede espera, o motivo de não haver lista é o 429 —
+  // não a obra faltar. As duas mensagens juntas se contradiriam.
+  it("com pausa pedida, só a mensagem da pausa aparece", async () => {
+    buscarSugestoes.mockResolvedValue([]);
+    esperaDoAniList.mockReturnValue(30);
+    abrir("manga", "Obra Que Não Existe");
+    await ate(() => expect(screen.getByText(/pediu uma pausa/i)).toBeTruthy());
+    expect(semSugestao()).toBe(null);
+  });
+
+  // ---------- o caso que derruba a versão ingênua ----------
+  // Escolher uma sugestão esvazia a lista de propósito. Se a mensagem
+  // saísse de "lista vazia", ela apareceria logo depois de a obra ter
+  // sido ACHADA e escolhida — o oposto do que ela diz.
+  it("escolher uma sugestão não faz surgir o 'não achei'", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    abrir();
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    // O título escolhido vai para o campo, o hook reconhece a pergunta que
+    // ele mesmo respondeu e some com a lista. Passado o atraso inteiro,
+    // nada pode ter surgido no lugar dela.
+    await new Promise((r) => setTimeout(r, 900));
+    expect(document.querySelector(".sug-item")).toBe(null);
+    expect(semSugestao()).toBe(null);
   });
 });

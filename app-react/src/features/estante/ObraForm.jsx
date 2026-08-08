@@ -128,6 +128,7 @@ export default function ObraForm() {
     sugestoes,
     buscando: buscandoSug,
     espera: esperaSug,
+    vazio: semSugestao,
     limpar: limparSugestoes,
   } = useSugestoes(nome, !edit, tipo);
 
@@ -530,6 +531,21 @@ export default function ObraForm() {
           <div className="fetch-hint">
             O catálogo pediu uma pausa (muitas buscas seguidas). Tente de novo em {esperaSug}s — ou
             preencha à mão, que funciona igual.
+          </div>
+        )}
+        {/* ---------- o catálogo respondeu e não tinha nada ----------
+            Sem esta linha, "não achei" e "ainda não procurei" ficavam
+            iguais na tela: a lista simplesmente não aparecia. O botão de
+            buscar capa logo abaixo sempre disse o que aconteceu; a lista
+            de sugestões, não.
+
+            Depois da pausa de propósito: quando o catálogo pede espera,
+            o motivo de não haver lista é o 429, não a obra faltar — e as
+            duas mensagens ao mesmo tempo seriam contraditórias. */}
+        {!buscandoSug && !esperaSug && semSugestao && (
+          <div className="fetch-hint">
+            Não achei &quot;{nome.trim()}&quot; no catálogo. Dá para preencher à mão — funciona
+            igual, só não vem a capa nem a contagem.
           </div>
         )}
 
