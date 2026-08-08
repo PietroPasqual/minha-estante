@@ -44,7 +44,7 @@ const abrir = (tipo = "serie", extra = {}, detalhes = false) => {
 
 const campoTemporadas = () => screen.getByLabelText(/Temporadas/i);
 const buscar = () =>
-  fireEvent.click(screen.getByRole("button", { name: /Buscar episódios e capa/i }));
+  fireEvent.click(screen.getByRole("button", { name: /Buscar episódio final e capa/i }));
 
 beforeEach(() => {
   cleanup();
@@ -116,7 +116,7 @@ describe("o mapa de temporadas vem junto com a busca", () => {
       temporadas: [],
     });
     abrir("filme", {}, true);
-    fireEvent.click(screen.getByRole("button", { name: /Buscar minutos e capa/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Buscar duração e capa/i }));
     await waitFor(() => expect(screen.getByText(/169/)).toBeTruthy());
     expect(screen.getByLabelText(/Volumes/i).value).toBe("");
   });

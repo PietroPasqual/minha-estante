@@ -27,19 +27,19 @@ beforeEach(() => {
 // escolhido e nada sendo encontrado, parecia que a busca ignorava o tipo
 // e continuava procurando mangá.
 describe("o botão de busca fala a língua do tipo", () => {
-  it("mangá pede capítulos", () => {
+  it("mangá pede o capítulo final", () => {
     abrir("manga");
-    expect(screen.getByRole("button", { name: /Buscar capítulos e capa/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Buscar capítulo final e capa/i })).toBeTruthy();
   });
 
-  it("série pede episódios", () => {
+  it("série pede o episódio final", () => {
     abrir("serie");
-    expect(screen.getByRole("button", { name: /Buscar episódios e capa/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Buscar episódio final e capa/i })).toBeTruthy();
   });
 
-  it("filme pede minutos", () => {
+  it('filme pede a duração, não "minutos"', () => {
     abrir("filme");
-    expect(screen.getByRole("button", { name: /Buscar minutos e capa/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Buscar duração e capa/i })).toBeTruthy();
   });
 });
 
@@ -50,7 +50,7 @@ describe("o botão de busca fala a língua do tipo", () => {
 describe("quando não acha, a mensagem ajuda em vez de pedir desculpa", () => {
   it("série manda tentar pelo título original, citando a base certa", async () => {
     abrir("serie");
-    fireEvent.click(screen.getByRole("button", { name: /Buscar episódios e capa/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Buscar episódio final e capa/i }));
     await waitFor(() =>
       expect(screen.getByText(/TMDB, que acha melhor pelo título original/i)).toBeTruthy()
     );
@@ -58,14 +58,14 @@ describe("quando não acha, a mensagem ajuda em vez de pedir desculpa", () => {
 
   it("e não repete mais que as bases só cobrem mangá e anime japonês", async () => {
     abrir("filme");
-    fireEvent.click(screen.getByRole("button", { name: /Buscar minutos e capa/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Buscar duração e capa/i }));
     await waitFor(() => expect(screen.getByText(/TMDB/i)).toBeTruthy());
     expect(screen.queryByText(/cobrem bem mangá e anime japonês/i)).toBeNull();
   });
 
   it("mangá mantém a mensagem curta, porque ali a fonte cobre", async () => {
     abrir("manga");
-    fireEvent.click(screen.getByRole("button", { name: /Buscar capítulos e capa/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Buscar capítulo final e capa/i }));
     await waitFor(() =>
       expect(screen.getByText(/Não encontrei essa obra com certeza/i)).toBeTruthy()
     );
@@ -73,7 +73,63 @@ describe("quando não acha, a mensagem ajuda em vez de pedir desculpa", () => {
 
   it("a busca recebe o tipo escolhido", async () => {
     abrir("serie");
-    fireEvent.click(screen.getByRole("button", { name: /Buscar episódios e capa/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Buscar episódio final e capa/i }));
     await waitFor(() => expect(buscarCapitulos).toHaveBeenCalledWith("Rick and Morty", "serie"));
+  });
+});
+
+// ---------- posição x total ----------
+// `unidadeLonga` e `rotuloTotal` eram a mesma palavra, e para filme isso
+// saía errado nos dois sentidos: o botão pedia "minutos" e o campo do fim
+// dizia "Minuto final". A duração de um filme não é um minuto.
+describe("o campo do total fala do TODO, não da posição", () => {
+  it("filme: o total é a Duração, a posição continua em minutos", () => {
+    abrir("filme");
+    fireEvent.click(screen.getByText(/Mais detalhes/i));
+    expect(screen.getByLabelText(/^Duração/)).toBeTruthy();
+    // e o campo de onde você parou continua sendo o minuto
+    expect(screen.getByLabelText(/Minuto atual/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/Minuto final/i)).toBeNull();
+  });
+
+  it("mangá: capítulo final e capítulo atual", () => {
+    abrir("manga");
+    fireEvent.click(screen.getByText(/Mais detalhes/i));
+    expect(screen.getByLabelText(/^Capítulo final/)).toBeTruthy();
+    expect(screen.getByLabelText(/Capítulo atual/i)).toBeTruthy();
+  });
+
+  // O botão diz exatamente o nome do campo que ele preenche — antes ele
+  // dizia "capítulos" e preenchia um campo chamado "Capítulo final".
+  it("o botão nomeia o campo que preenche", () => {
+    abrir("filme");
+    expect(screen.getByRole("button", { name: /Buscar duração e capa/i })).toBeTruthy();
+    fireEvent.click(screen.getByText(/Mais detalhes/i));
+    expect(screen.getByLabelText(/^Duração/)).toBeTruthy();
+  });
+});
+
+// A mensagem de "não encontrei" citava o campo com artigo ("preencha o
+// minuto final"), e nenhum artigo serve para os dois: é "o capítulo
+// final" e "a duração". Citar o campo entre aspas resolve a concordância
+// e ainda diz para onde ir.
+//
+// Só mangá e livro chegam nesta mensagem: série, dorama e filme caem no
+// ramo do TMDB logo acima (FONTE_TMDB no ObraForm), que tem texto
+// próprio. A primeira versão deste bloco tinha um teste "filme cita a
+// Duração" que conferia só a palavra TMDB — ou seja, não testava a
+// concordância nem o campo citado. Ele saiu.
+describe("a mensagem de não-encontrado aponta o campo", () => {
+  it("mangá cita o Capítulo final, entre aspas", async () => {
+    abrir("manga");
+    fireEvent.click(screen.getByRole("button", { name: /Buscar capítulo final e capa/i }));
+    await waitFor(() => expect(screen.getByText(/"Capítulo final"/)).toBeTruthy());
+  });
+
+  it("e não usa artigo, que não serviria para os dois gêneros", async () => {
+    abrir("manga");
+    fireEvent.click(screen.getByRole("button", { name: /Buscar capítulo final e capa/i }));
+    await waitFor(() => expect(screen.getByText(/"Capítulo final"/)).toBeTruthy());
+    expect(screen.queryByText(/preencha o capítulo final/i)).toBeNull();
   });
 });

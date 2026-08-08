@@ -319,7 +319,7 @@ export default function ObraForm() {
         setDica(
           FONTE_TMDB.includes(tipo)
             ? `Não achei "${nome.trim()}". A base de série e filme é o TMDB, que acha melhor pelo título original — tente assim ou preencha à mão.`
-            : `Não encontrei essa obra com certeza nas bases — preencha o ${t.unidadeLonga.toLowerCase()} final à mão.`
+            : `Não encontrei essa obra com certeza nas bases — preencha à mão o campo "${t.rotuloTotal}".`
         );
         return;
       }
@@ -551,8 +551,7 @@ export default function ObraForm() {
 
         <div className="capa-controles">
           <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
-            <IconBusca />{" "}
-            {buscando ? "Buscando…" : `Buscar ${t.unidadeLonga.toLowerCase()}s e capa`}
+            <IconBusca /> {buscando ? "Buscando…" : `Buscar ${t.rotuloTotal.toLowerCase()} e capa`}
           </button>
         </div>
         {dica && <div className="fetch-hint">{dica}</div>}
@@ -710,8 +709,7 @@ export default function ObraForm() {
           </div>
           <div className="field">
             <label htmlFor="f-last">
-              {t.unidadeLonga} final{" "}
-              <span className="label-hint">(ativa a barra de progresso)</span>
+              {t.rotuloTotal} <span className="label-hint">(ativa a barra de progresso)</span>
             </label>
             <input
               id="f-last"
