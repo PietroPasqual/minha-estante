@@ -1877,6 +1877,54 @@
   .bar.now { background: var(--red); }
   .bar-val { font-size: 10px; font-weight: 800; min-height: 12px; }
 
+  /* ---------- os blocos de estatística ---------- */
+  /* Frase antes de número: "1.9" não significa nada para quem não pensa
+     em desvio padrão; "suas notas variam bastante" significa. A `fraca`
+     é para o que ressalva ou explica uma ausência — precisa ser legível
+     e não pode competir com a frase principal. */
+  .stats-frases { margin: 12px 0 4px; }
+  .stats-frase {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .stats-frase.fraca { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+  .stats-vazio {
+    margin: 8px 0 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  /* Duas colunas no celular de 360px também: são listas de cinco linhas
+     curtas, e empilhá-las jogaria a segunda para fora da dobra — junto
+     com a comparação, que é o motivo de as duas existirem. */
+  .genero-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+  .genero-titulo {
+    margin: 12px 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+  }
+  .genero-lista { list-style: none; margin: 0; padding: 0; }
+  .genero-lista li {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 0;
+    border-bottom: 1.5px dashed rgba(var(--ink-rgb), 0.14);
+    font-size: 12.5px;
+  }
+  .genero-lista li:last-child { border-bottom: none; }
+  /* O nome encolhe e corta; o número nunca — ele é a resposta, e um
+     "12" virando "1…" seria pior do que um título abreviado. */
+  .genero-nome { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .genero-num { margin-left: auto; flex: 0 0 auto; font-weight: 800; color: var(--muted); }
+
   /* ---------- trocar de vista (mapa ↔ colunas) ----------
      O título e o par de botões dividem a linha para o gráfico não perder
      altura no celular. Em 360px, com nome de mês longo, o par cai para a

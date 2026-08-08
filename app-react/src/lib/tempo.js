@@ -114,13 +114,23 @@ export function duracaoDaEstante(obras, leiturasPorObra = {}) {
   // cada carregamento e a tela "pisca" sem ninguém entender por quê.
   const porDias = (a, b) =>
     a.dias - b.dias || String(a.obra.name || "").localeCompare(String(b.obra.name || ""), "pt-BR");
-  const ordenado = [...registros].sort(porDias);
+  // ---------- o pódio só aceita duração MEDIDA ----------
+  // Piso não serve para extremo, e a TELA provou por quê: uma obra
+  // restaurada de backup tem início desconhecido, vira piso de 0 dias, e
+  // aparecia como "0 dias na mais rápida" — que é dizer "li num dia só"
+  // sobre uma leitura de que não se sabe o começo.
+  //
+  // A MEDIANA continua contando os pisos: eles são dado, e quem tem a
+  // estante toda importada veria um bloco vazio se não contassem — o
+  // `pelaMetade` é que avisa. Extremo é diferente de tendência: um
+  // número que ilustra precisa ser verdadeiro sozinho.
+  const medidos = registros.filter((r) => !r.peloMenos).sort(porDias);
 
   return {
     n: registros.length,
     mediana: medianaDeDias(registros.map((r) => r.dias)),
-    maisRapida: ordenado[0],
-    maisLenta: ordenado[ordenado.length - 1],
+    maisRapida: medidos[0] || null,
+    maisLenta: medidos.length ? medidos[medidos.length - 1] : null,
     pelaMetade: registros.filter((r) => r.peloMenos).length,
     // A porta única do "dado insuficiente", igual à do desvio das notas.
     suficiente: registros.length >= MINIMO_DURACOES,
@@ -192,9 +202,16 @@ export function maratonas(obras, leiturasPorObra = {}, limite = 3) {
 
     const leituras = (o && leiturasPorObra[o.id]) || [];
     for (const d of duracoesDe(o, leituras)) {
+      // ---------- maratona exige começo CONHECIDO ----------
+      // Duração que é piso não vira intensidade. Obra restaurada de
+      // backup tem início desconhecido e cai em 0 dias — e aparecia no
+      // pódio como "100 capítulos no mesmo dia", que é a afirmação mais
+      // forte da tela inteira tirada do dado mais fraco que existe.
+      // Peguei olhando a tela renderizada, não lendo o código.
+      if (d.peloMenos) continue;
       const ritmo = ritmoDe(d.dias, caps);
       if (!ritmo) continue;
-      linhas.push({ obra: o, n: d.n, dias: d.dias, ...ritmo, peloMenos: d.peloMenos });
+      linhas.push({ obra: o, n: d.n, dias: d.dias, ...ritmo });
     }
   }
 

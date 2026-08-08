@@ -164,6 +164,36 @@ describe("resumo da estante", () => {
     expect(duracaoDaEstante([...lista].reverse()).maisRapida.obra.name).toBe("Abelha");
   });
 
+  // ---------- este teste veio da TELA, não do código ----------
+  // Uma obra restaurada de backup tem início desconhecido, vira piso de
+  // 0 dias, e aparecia como "0 dias na mais rápida" — dizer "li num dia
+  // só" sobre uma leitura de que não se sabe o começo. Só apareceu
+  // olhando o painel renderizado com dados de verdade.
+  //
+  // A mediana continua contando os pisos (são dado, e o `pelaMetade`
+  // avisa); o pódio, não. Extremo é diferente de tendência.
+  it("o pódio ignora piso, e a mediana não", () => {
+    const piso = obra({
+      id: "p",
+      name: "Restaurada",
+      created_at: em(BASE + 90 * DIA),
+      finalizacoes: [em(BASE)],
+    });
+    const r = duracaoDaEstante([piso, terminada("a", "Medida", 20), terminada("b", "Outra", 40)]);
+
+    expect(r.maisRapida.obra.name).toBe("Medida"); // e não a de piso 0
+    expect(r.n).toBe(3); // a de piso continua contando
+    expect(r.pelaMetade).toBe(1);
+  });
+
+  it("só pisos: não há pódio, mas há mediana", () => {
+    const piso = obra({ id: "p", created_at: em(BASE + 90 * DIA), finalizacoes: [em(BASE)] });
+    const r = duracaoDaEstante([piso]);
+    expect(r.maisRapida).toBe(null);
+    expect(r.maisLenta).toBe(null);
+    expect(r.mediana).toBe(0);
+  });
+
   it("conta quantas durações são piso, para a tela poder avisar", () => {
     const r = duracaoDaEstante([
       terminada("a", "Um", 3),
@@ -262,6 +292,23 @@ describe("maratonas", () => {
 
   it("leitura em andamento não entra: não tem duração", () => {
     expect(maratonas([obra({ chapter: 50 })])).toEqual([]);
+  });
+
+  // Mesma origem do teste do pódio: veio da tela. "100 capítulos no
+  // mesmo dia" era a afirmação mais forte do painel tirada do dado mais
+  // fraco que existe — um começo que não se sabe.
+  it("duração que é piso não vira maratona", () => {
+    const piso = obra({
+      id: "p",
+      name: "Restaurada",
+      chapter: 100,
+      created_at: em(BASE + 90 * DIA),
+      finalizacoes: [em(BASE)],
+    });
+    expect(maratonas([piso])).toEqual([]);
+    // e não atrapalha as legítimas
+    const m = maratonas([piso, lida("v", "Verdadeira", 0, 40)]);
+    expect(m.map((x) => x.obra.name)).toEqual(["Verdadeira"]);
   });
 
   it("respeita o limite pedido", () => {
