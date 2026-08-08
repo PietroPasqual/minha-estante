@@ -24,6 +24,32 @@ import * as socialService from "../services/socialService";
 
 let toastTimer = null;
 
+// ---------- O que NÃO sobrevive a uma troca de tela ----------
+// Cinco ações mudam a `secao` — `setSecao`, `abrirPerfil`,
+// `fecharPerfil`, `irParaSocial` e `abrirChat` — e cada uma limpava um
+// conjunto diferente. Só a primeira zerava o `confirmarId`, e NENHUMA
+// zerava a seleção múltipla.
+//
+// O sintoma: marcar cinco obras, ir ao Perfil, voltar, e a barra de
+// seleção ainda estar lá, com uma seleção que a pessoa já esqueceu que
+// fez — e um "Arquivar" a um toque de distância. O mesmo valia para o
+// "Confirmar?" da exclusão em três das cinco portas.
+//
+// Vira constante e não uma função porque o `set` de cada porta precisa
+// acrescentar as chaves DELA (a seção de destino, a aba, a conversa).
+// Espalhar isto primeiro e o específico depois deixa cada ação com uma
+// linha só e sem escolha a fazer.
+//
+// `chatAberto` ficou de fora de propósito: sair para o Perfil e voltar
+// para o Social com a conversa ainda aberta é o que se espera de uma
+// conversa. Quem a fecha é o `setAbaSocial`, que é outra pergunta.
+const AO_TROCAR_DE_TELA = {
+  amigoAberto: null,
+  amigoPerfilAberto: null,
+  confirmarId: null,
+  selecionadas: [],
+};
+
 export const criarUiSlice = (set, get) => ({
   aba: localStorage.getItem("estante:tab") || "todos",
 
@@ -104,12 +130,11 @@ export const criarUiSlice = (set, get) => ({
   // seção, então trocar só a seção não bastava: com o perfil de alguém
   // aberto, tocar em "Perfil" continuava mostrando o perfil da pessoa —
   // parecia que você tinha entrado no perfil dela.
-  abrirPerfil: () => set({ secao: "perfil", amigoAberto: null, amigoPerfilAberto: null }),
+  abrirPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "perfil" }),
 
-  fecharPerfil: () => set({ secao: "lib" }),
+  fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
 
-  setSecao: (secao) =>
-    set({ secao, amigoAberto: null, amigoPerfilAberto: null, confirmarId: null }),
+  setSecao: (secao) => set({ ...AO_TROCAR_DE_TELA, secao }),
   // trocar de aba pelo menu começa do zero: sem conversa escolhida, a
   // aba "Conversas" abre mostrando a lista (no celular ela é a tela toda)
   setAbaSocial: (abaSocial) =>
@@ -117,10 +142,9 @@ export const criarUiSlice = (set, get) => ({
 
   irParaSocial: (abaSocial) =>
     set({
+      ...AO_TROCAR_DE_TELA,
       secao: "social",
       abaSocial,
-      amigoAberto: null,
-      amigoPerfilAberto: null,
       chatAberto: null,
     }),
 
@@ -143,10 +167,9 @@ export const criarUiSlice = (set, get) => ({
   // cobrir a tela.
   abrirChat: (tipo, id, nome) =>
     set({
+      ...AO_TROCAR_DE_TELA,
       secao: "social",
       abaSocial: "amigos",
-      amigoAberto: null,
-      amigoPerfilAberto: null,
       chatAberto: { tipo, id, nome },
       naoLidas: get().naoLidas.filter((x) => x !== id), // abriu: deixa de ser não lida
     }),
