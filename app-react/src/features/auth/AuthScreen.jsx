@@ -1,6 +1,7 @@
 import { useState } from "react";
 import * as authService from "../../services/authService";
 import { mensagemDeAuth } from "../../lib/erroAuth";
+import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 import { IconOlho } from "../../components/Icons";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
@@ -15,6 +16,18 @@ export default function AuthScreen() {
 
   const enviar = async (e) => {
     e.preventDefault();
+
+    // A conferida acontece ANTES da rede, e só no cadastro: no login a
+    // senha já existe, e recusar aqui trancaria quem criou a conta
+    // quando a regra do servidor era outra.
+    if (modo === "cadastro") {
+      const problema = problemaNaSenha(senha);
+      if (problema) {
+        setMsg(problema);
+        return;
+      }
+    }
+
     setOcupado(true);
     setMsg(modo === "login" ? "Entrando…" : "Criando sua conta…");
     try {
@@ -96,8 +109,8 @@ export default function AuthScreen() {
                   type={verSenha ? "text" : "password"}
                   autoComplete={modo === "login" ? "current-password" : "new-password"}
                   required
-                  minLength={6}
-                  placeholder="mínimo 6 caracteres"
+                  minLength={MINIMO_SENHA}
+                  placeholder={DICA_SENHA}
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
                 />

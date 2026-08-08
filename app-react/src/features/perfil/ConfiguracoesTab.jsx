@@ -6,6 +6,7 @@ import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
 import { podePublicar, TIPOS_PADRAO } from "../../lib/feed";
 import { IconOlho, IconSair } from "../../components/Icons";
 import { mensagemDeAuth } from "../../lib/erroAuth";
+import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 import AvisosCard from "./AvisosCard";
 import EstantePublicaCard from "./EstantePublicaCard";
 import ListasOrfasCard from "./ListasOrfasCard";
@@ -92,8 +93,13 @@ export default function ConfiguracoesTab() {
 
     // troca de senha: valida antes de mexer na conta
     if (nova || nova2) {
-      if (nova.length < 6) {
-        mostrarToast("A nova senha precisa ter ao menos 6 caracteres.");
+      // A regra mora em lib/senha.js e espelha a do servidor. Aqui só
+      // havia o tamanho — e com "Letters and digits" ligado no painel,
+      // uma senha só de letras passava por esta tela e era recusada lá,
+      // depois da viagem.
+      const problema = problemaNaSenha(nova);
+      if (problema) {
+        mostrarToast(problema);
         return;
       }
       if (nova !== nova2) {
@@ -253,10 +259,10 @@ export default function ConfiguracoesTab() {
             id="p-pass"
             type={verSenha ? "text" : "password"}
             autoComplete="new-password"
-            minLength={6}
+            minLength={MINIMO_SENHA}
             value={nova}
             onChange={(e) => setNova(e.target.value)}
-            placeholder="mínimo 6 caracteres"
+            placeholder={DICA_SENHA}
           />
           <button
             type="button"
