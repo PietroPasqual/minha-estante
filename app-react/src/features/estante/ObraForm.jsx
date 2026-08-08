@@ -123,14 +123,26 @@ export default function ObraForm() {
   // levava a tela inteira junto.
   const t = tipoDe({ tipo });
 
-  // só em obra nova: quem está editando já escolheu o título
+  // ---------- vincular uma obra que JÁ existe ----------
+  // As sugestões nasceram só para obra nova, e a consequência não era
+  // óbvia: `midia_id` só podia ser gravado no instante da criação. Toda
+  // obra cadastrada à mão, e toda obra que existia antes do catálogo,
+  // ficava impossível de vincular para sempre — sem tela nenhuma que
+  // pudesse consertar.
+  //
+  // Aqui a lista volta a aparecer na edição, mas só quando pedida. Ela
+  // continua desligada por padrão pelo motivo de sempre: quem edita já
+  // escolheu o título, e uma lista aparecendo sozinha por cima de um
+  // formulário preenchido é o defeito que o `jaEscolhido` do hook existe
+  // para evitar.
+  const [vinculando, setVinculando] = useState(false);
   const {
     sugestoes,
     buscando: buscandoSug,
     espera: esperaSug,
     vazio: semSugestao,
     limpar: limparSugestoes,
-  } = useSugestoes(nome, !edit, tipo);
+  } = useSugestoes(nome, !edit || vinculando, tipo);
 
   // Gêneros que a obra escolhida tem. Ficam guardados até virarem tag ou
   // o formulário fechar — não são gravados em lugar nenhum enquanto isso.
@@ -156,9 +168,9 @@ export default function ObraForm() {
     });
   };
 
-  // Vínculo com o catálogo canônico. Fica de fora da edição: quem
-  // edita já tem (ou não tem) o vínculo gravado, e a lista de sugestões
-  // nem aparece.
+  // Vínculo com o catálogo canônico. Na edição ele começa com o que a
+  // obra já tem — e agora pode passar de nulo para preenchido, pelo
+  // `vincularExistente` mais abaixo.
   const [midiaId, setMidiaId] = useState(edit?.midia_id || null);
   // Qual escolha está valendo. Sem isto, trocar de sugestão no meio do
   // caminho deixa o vínculo da ANTERIOR: a resposta da primeira chega
@@ -299,6 +311,49 @@ export default function ObraForm() {
     // sido escolhido.
     limparSugestoes(sug.titulo);
     setDica(`"${sug.titulo}"${sug.total ? ` · ${sug.total} ${t.unidade}` : ""} preenchido.`);
+  };
+
+  // ---------- vincular sem reescrever nada ----------
+  // Deliberadamente NÃO é o `usarSugestao`. Aquele preenche o formulário
+  // inteiro — título, capa, contagem, situação, gêneros — porque a obra
+  // está nascendo e não há o que preservar.
+  //
+  // Aqui há: quem edita já corrigiu o nome, escolheu a capa, ajustou o
+  // capítulo final. Sobrescrever isso porque a pessoa quis ligar a obra
+  // ao catálogo seria trocar o trabalho dela pelo palpite da fonte —
+  // e ninguém pediu isso ao tocar em "vincular".
+  //
+  // Então esta função grava UMA coisa: o vínculo.
+  const vincularExistente = (sug) => {
+    const minhaVez = ++escolhaAtual.current;
+
+    // A lista some na hora. `nome` e não `sug.titulo` porque o campo NÃO
+    // muda: é o nome atual que o hook precisa reconhecer como pergunta
+    // já respondida, senão a lista volta em 600ms.
+    limparSugestoes(nome);
+    setVinculando(false);
+    setDica("Vinculando ao catálogo…");
+
+    vincular(sug, tipo).then((id) => {
+      if (escolhaAtual.current !== minhaVez) return;
+      if (id) {
+        setMidiaId(id);
+        setDica(`Vinculada a "${sug.titulo}" no catálogo.`);
+        registrarEscolha({
+          midiaId: id,
+          termo: termoDeBusca(nome),
+          tipo,
+          total: sug.total,
+          pub: sug.pub,
+        });
+      } else {
+        // `vincular` devolve null em toda falha (offline, catálogo fora
+        // do ar, SQL não rodado) e nunca estoura — ver o cabeçalho do
+        // midiasService. Sem aviso aqui, o toque simplesmente não faria
+        // nada e pareceria defeito.
+        setDica("Não consegui vincular agora. A obra salva do mesmo jeito.");
+      }
+    });
   };
 
   // Busca capítulos + capa nas APIs e preenche o formulário.
@@ -486,7 +541,7 @@ export default function ObraForm() {
                 type="button"
                 className="sug-item"
                 key={sug.id}
-                onClick={() => usarSugestao(sug)}
+                onClick={() => (edit ? vincularExistente(sug) : usarSugestao(sug))}
               >
                 {sug.capa ? (
                   <img className="sug-capa" src={sug.capa} alt="" loading="lazy" />
@@ -542,6 +597,36 @@ export default function ObraForm() {
             Depois da pausa de propósito: quando o catálogo pede espera,
             o motivo de não haver lista é o 429, não a obra faltar — e as
             duas mensagens ao mesmo tempo seriam contraditórias. */}
+        {/* ---------- vincular uma obra que já existe ----------
+            Só na edição, e só quando ainda não há vínculo. O vínculo é
+            o que liga a obra ao catálogo compartilhado — é dele que saem
+            a nota da comunidade e a comparação da trilha por identidade
+            em vez de por nome.
+
+            Ficava impossível de conseguir depois da criação: as
+            sugestões eram desligadas na edição, então obra cadastrada à
+            mão (ou anterior ao catálogo) nunca teria como ganhar um.
+
+            O estado vinculado é mostrado em vez de escondido: sem isso
+            não haveria como saber se a obra tem vínculo, e o botão
+            reapareceria como se nada tivesse acontecido.
+
+            "Fechar sugestões" e não "Cancelar": o formulário já tem um
+            Cancelar no rodapé, e dois botões com o mesmo nome na mesma
+            tela, fazendo coisas diferentes, é armadilha. Só apareceu
+            porque o teste não conseguiu escolher entre os dois. */}
+        {edit &&
+          (midiaId ? (
+            <p className="fetch-hint vinculo-ok">✓ Vinculada ao catálogo</p>
+          ) : vinculando ? (
+            <button type="button" className="btn-more" onClick={() => setVinculando(false)}>
+              Fechar sugestões
+            </button>
+          ) : (
+            <button type="button" className="btn-more" onClick={() => setVinculando(true)}>
+              Vincular ao catálogo
+            </button>
+          ))}
         {!buscandoSug && !esperaSug && semSugestao && (
           <div className="fetch-hint">
             Não achei &quot;{nome.trim()}&quot; no catálogo. Dá para preencher à mão — funciona

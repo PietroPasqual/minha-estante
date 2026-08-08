@@ -535,3 +535,118 @@ describe("o catálogo respondeu e não tinha nada", () => {
     expect(semSugestao()).toBe(null);
   });
 });
+
+// ---------- vincular uma obra que JÁ existe ----------
+// As sugestões nasceram só para obra nova, e a consequência não era
+// óbvia: `midia_id` só podia ser gravado no instante da criação. Toda
+// obra cadastrada à mão, e toda obra anterior ao catálogo, ficava
+// impossível de vincular para sempre.
+describe("vincular obra já existente ao catálogo", () => {
+  const editar = (extra = {}) => {
+    useStore.setState({
+      formAberto: {
+        id: "o1",
+        name: "Solo Leveling",
+        tipo: "manga",
+        chapter: 100,
+        status: "lendo",
+        tags: [],
+        cover_url: "https://minha.capa/x.jpg",
+        last_chapter: 179,
+        ...extra,
+      },
+      user: { id: "u1" },
+      salvarObra,
+    });
+    render(<ObraForm />);
+  };
+
+  const botaoVincular = () => screen.queryByRole("button", { name: /vincular ao catálogo/i });
+
+  it("obra sem vínculo oferece o botão", () => {
+    editar();
+    expect(botaoVincular()).toBeTruthy();
+  });
+
+  // Sem mostrar o estado não haveria como saber se a obra tem vínculo, e
+  // o botão reapareceria como se nada tivesse acontecido.
+  it("obra já vinculada mostra o estado, não o botão", () => {
+    editar({ midia_id: "uuid-catalogo" });
+    expect(botaoVincular()).toBeNull();
+    expect(screen.getByText(/vinculada ao catálogo/i)).toBeTruthy();
+  });
+
+  it("em obra NOVA o botão não existe — ali a lista já aparece sozinha", () => {
+    abrir();
+    expect(botaoVincular()).toBeNull();
+  });
+
+  // A lista fica desligada na edição por padrão: quem edita já escolheu o
+  // título, e ela aparecendo sozinha por cima de um formulário
+  // preenchido é o defeito que o `jaEscolhido` do hook existe para
+  // evitar.
+  it("a lista só aparece depois de pedir", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao({ titulo: "Solo Leveling" })]);
+    editar();
+    await new Promise((r) => setTimeout(r, 900));
+    expect(document.querySelector(".sug-item")).toBeNull();
+
+    fireEvent.click(botaoVincular());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+  });
+
+  // ---------- o ponto inteiro desta tela ----------
+  // Quem edita já corrigiu o nome, escolheu a capa e ajustou o capítulo
+  // final. Sobrescrever isso porque a pessoa quis LIGAR a obra ao
+  // catálogo seria trocar o trabalho dela pelo palpite da fonte.
+  it("vincular grava o vínculo e não reescreve mais nada", async () => {
+    vincular.mockResolvedValueOnce("uuid-do-catalogo");
+    buscarSugestoes.mockResolvedValue([
+      sugestao({ titulo: "Solo Leveling: Outro Nome", total: 999, capa: "https://outra/capa.jpg" }),
+    ]);
+    editar();
+    fireEvent.click(botaoVincular());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    await ate(() => expect(screen.getByText(/Vinculada a "/)).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+    await ate(() => expect(salvarObra).toHaveBeenCalled());
+
+    const salvo = salvarObra.mock.calls[0][0];
+    expect(salvo.midia_id).toBe("uuid-do-catalogo");
+    expect(salvo.name).toBe("Solo Leveling"); // o nome NÃO virou o da sugestão
+    expect(salvo.cover_url).toBe("https://minha.capa/x.jpg"); // nem a capa
+    expect(salvo.last_chapter).toBe(179); // nem a contagem
+  });
+
+  // `vincular` devolve null em toda falha (offline, catálogo fora do ar,
+  // SQL não rodado) e nunca estoura. Sem aviso, o toque não faria nada e
+  // pareceria defeito.
+  it("falha ao vincular avisa, e a obra continua salvável", async () => {
+    vincular.mockResolvedValueOnce(null);
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    editar();
+    fireEvent.click(botaoVincular());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    await ate(() => expect(screen.getByText(/não consegui vincular/i)).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+    await ate(() => expect(salvarObra).toHaveBeenCalled());
+    expect("midia_id" in salvarObra.mock.calls[0][0]).toBe(false);
+  });
+
+  it("dá para desistir sem escolher nada", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao()]);
+    editar();
+    fireEvent.click(botaoVincular());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: /fechar sugestões/i }));
+    expect(document.querySelector(".sug-item")).toBeNull();
+    expect(botaoVincular()).toBeTruthy();
+  });
+});
