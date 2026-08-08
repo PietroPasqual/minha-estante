@@ -1203,3 +1203,81 @@ describe("sugestões de mangá juntam os dois catálogos", () => {
     expect(r[0].titulo).toBe("Solo Leveling");
   });
 });
+
+// ---------- a capa bloqueada nasce nula, e não sobrevive a nada ----------
+// Confirmado na tela pelo usuário: a entrada que não tinha par no AniList
+// (e por isso mantinha a URL do MangaDex) apareceu com o cartão branco
+// "You can read the at MANGADEX" na lista de sugestões. A regra existia,
+// mas só era aplicada ao FUNDIR duas entradas — quem ficava sozinho
+// passava direto.
+describe("nenhuma capa do uploads.mangadex.org escapa", () => {
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+  });
+
+  const mdComCapa = (titulo, lastChapter, al) => ({
+    data: [
+      {
+        id: "uuid-" + titulo,
+        attributes: {
+          title: { en: titulo },
+          links: al ? { al } : {},
+          status: "completed",
+          lastChapter,
+          contentRating: "safe",
+        },
+        relationships: [{ type: "cover_art", attributes: { fileName: "capa.jpg" } }],
+      },
+    ],
+  });
+
+  // O caso da captura: obra que só o MangaDex conhece.
+  it("sugestão SEM par no AniList também perde a capa bloqueada", async () => {
+    filaManga.push(mdComCapa("Lookism (Pre-Serialization)", "9.5", null));
+    filaAniList.push({ data: { Page: { media: [] } } });
+
+    const r = await buscarSugestoes("Lookism", "manga");
+    expect(r).toHaveLength(1);
+    expect(r[0].capa).toBe(null);
+  });
+
+  // Pior que a lista: esta capa é a que o botão de busca GRAVA em
+  // `obras.cover_url`. O aviso ficaria no card para sempre.
+  it("o botão de busca não devolve capa bloqueada", async () => {
+    filaManga.push(mdComCapa("Berserk", "374", null));
+    const r = await buscarViaMangaDex("Berserk");
+    expect(r.capa).toBe(null);
+  });
+
+  // A decisão entre as duas fontes é pela CONTAGEM. Sem emprestar a capa,
+  // o MangaDex ganhar por ter mais capítulos jogaria fora a capa do
+  // AniList que está do lado.
+  it("MangaDex ganhando na contagem ainda usa a capa do AniList", async () => {
+    filaManga.push(mdComCapa("Berserk", "374", null));
+    // `data.Media` e não `data.Page.media`: `buscarCapitulos` pede UMA
+    // obra, `buscarSugestoes` pede uma lista. São queries diferentes, e
+    // a primeira versão deste teste usou a forma da lista — o AniList
+    // voltava nulo e a capa dava null pelo motivo errado.
+    //
+    // MESMA contagem que o MangaDex de propósito: fontes que discordam
+    // caem no ramo do "incerto", que é outro caminho e tem capa própria.
+    // O que se exercita aqui é a escolha entre as duas.
+    filaAniList.push({
+      data: {
+        Media: {
+          title: { english: "Berserk", romaji: "Berserk" },
+          chapters: 374,
+          status: "FINISHED",
+          coverImage: { large: "https://s4.anilist.co/berserk.jpg" },
+        },
+      },
+    });
+
+    const r = await buscarCapitulos("Berserk");
+    expect(r.total).toBe(374);
+    expect(r.capa).toBe("https://s4.anilist.co/berserk.jpg"); // e a capa veio da outra
+  });
+});
