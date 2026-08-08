@@ -35,7 +35,7 @@ export default function Amigos() {
     }
     setConvidando(true);
     try {
-      const achado = await social.convidarPorNick(limpo);
+      const achado = await social.convidarPorNick(limpo, user?.id);
       mostrarToast(`Convite enviado para ${achado.display_name || "@" + limpo}.`);
       setNick("");
       carregarSocial(true);

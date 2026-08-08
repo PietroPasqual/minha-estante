@@ -5,9 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#181410" />
   <meta name="description" content="Sua estante pessoal de mangás, manhwas, séries, animes, doramas, filmes e livros." />
+  <!-- A prévia que aparece quando alguém cola o link no WhatsApp, no
+       Discord ou numa rede. Sem `og:image` o link vira uma linha de texto
+       cinza, que é o que ele era até aqui.
+
+       As URLs são ABSOLUTAS de propósito: caminho relativo não funciona
+       em og:image nem em og:url — quem lê essas metas é um servidor
+       alheio, que não tem como saber de onde o caminho parte. É o único
+       lugar do app onde o domínio fica escrito, e se ele mudar de novo,
+       muda aqui.
+
+       A prévia leva alguns dias para trocar: WhatsApp e companhia
+       guardam o que leram da primeira vez, por URL. Não é sinal de que
+       deu errado. -->
   <meta property="og:title" content="Estanty 📚" />
-  <meta property="og:description" content="Acompanhe seus mangás, séries, animes e livros num lugar só." />
+  <meta property="og:description" content="Acompanhe mangás, animes, séries e livros num lugar só. Importe sua lista do AniList ou do MyAnimeList." />
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Estanty" />
+  <meta property="og:url" content="https://estanty.com.br/" />
+  <meta property="og:image" content="https://estanty.com.br/previa.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Estanty" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- As duas, e não uma só: a `apple-` está marcada como obsoleta e o
+       Chrome reclama dela no console, mas o Safari do iPhone ainda é
+       quem lê essa. Trocar por só a nova tiraria o aviso e, junto, o
+       modo tela cheia de quem instalou pelo iPhone. -->
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Estanty" />
   <link rel="manifest" href="/manifest.json" />

@@ -150,6 +150,33 @@ export function fraseDoEvento(ev) {
   return `começou a ${t.infinitivo}`;
 }
 
+// ---------- O título do diário ----------
+// Era "O que você andou lendo", fixo no componente. Num diário que lista
+// anime, série e dorama — e o do autor lista —, o cabeçalho contradiz as
+// próprias linhas logo abaixo, que dizem "começou a VER".
+//
+// A escolha entre ler e ver é a MESMA regra do `fraseDoEvento` aí em
+// cima, e por isso mora aqui e não no JSX: são duas leituras do mesmo
+// `TIPOS[].infinitivo`, e separá-las garantiria que um dia uma mudasse
+// sem a outra.
+//
+// Quem chama passa TODOS os eventos, não só os do mês visível: o título
+// descreve o diário inteiro, e calcular sobre a fatia faria a frase mudar
+// quando alguém clicasse em "ver mais".
+export function tituloDoDiario(eventos) {
+  let le = false;
+  let ve = false;
+  for (const ev of eventos || []) {
+    if (tipoDe(ev && ev.obra).infinitivo === "ler") le = true;
+    else ve = true;
+  }
+  if (le && ve) return "O que você andou lendo e vendo";
+  if (ve) return "O que você andou vendo";
+  // Diário vazio cai aqui também, e "lendo" é o certo: sem obra nenhuma
+  // não há o que afirmar, e esta é a palavra que o app já usava.
+  return "O que você andou lendo";
+}
+
 // ---------- Agrupado por mês ----------
 // O mês vem do relógio de quem usa, não de UTC: um término às 22h de 31
 // de julho no Brasil cairia em agosto pela conta de UTC, e o diário

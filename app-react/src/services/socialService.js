@@ -33,12 +33,26 @@ export async function nomesDe(ids) {
 }
 
 // Convida alguém pelo @nick.
-export async function convidarPorNick(nick) {
+//
+// ---------- por que o `de` vai explícito ----------
+// Ele NÃO tem default no banco. Toda outra tabela do app tem
+// `default auth.uid()` na coluna do dono (`obras.user_id`,
+// `mensagens.de`, `seguidores.seguidor`, `atividades.user_id`…), e a
+// `amizades.de` é a única que ficou de fora — é `not null` e mais nada.
+//
+// Omiti-lo mandava a coluna nula, e a política de insert
+// (`with check (auth.uid() = de)`) comparava com nulo: nem verdadeiro
+// nem falso, então RECUSA. O convite morria com "new row violates
+// row-level security policy for table amizades", que aponta para a
+// política — o lugar errado. A política está certa; faltava o valor.
+export async function convidarPorNick(nick, meuId) {
   const { data, error } = await sb.rpc("buscar_por_nick", { nick });
   if (error) throw error;
   const achado = Array.isArray(data) ? data[0] : data;
   if (!achado) throw new Error(`Ninguém encontrado com o @${nick}.`);
-  const { error: e2 } = await sb.from("amizades").insert({ para: achado.user_id });
+  if (!meuId) throw new Error("Faça login de novo para convidar alguém.");
+  if (achado.user_id === meuId) throw new Error("Esse @ é o seu.");
+  const { error: e2 } = await sb.from("amizades").insert({ de: meuId, para: achado.user_id });
   if (e2)
     throw new Error(
       /duplicate|unique/i.test(e2.message) ? "Vocês já têm um convite ou amizade." : e2.message
