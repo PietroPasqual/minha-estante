@@ -3,6 +3,8 @@ import { useStore } from "../../store/useStore";
 import { atualizarConta } from "../../services/perfilService";
 import { IconOlho } from "../../components/Icons";
 import Modal from "../../components/Modal";
+import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
+import { mensagemDeAuth } from "../../lib/erroAuth";
 
 // ---------- Definir nova senha ----------
 // Aparece quando o usuário chega pelo link de recuperação do email.
@@ -15,8 +17,16 @@ export default function RecoveryModal() {
   const [salvando, setSalvando] = useState(false);
 
   const salvar = async () => {
-    if (nova.length < 6) {
-      setMsg("A senha precisa ter ao menos 6 caracteres.");
+    // ---------- a TERCEIRA tela que pede senha ----------
+    // As outras duas (entrada e Configurações) já passavam por
+    // lib/senha.js; esta ficou para trás e conferia só o tamanho. Com
+    // "Letters and digits" ligado no painel do Supabase, uma senha só de
+    // letras passava daqui e era recusada pelo servidor — e justamente
+    // quem chega aqui não tem alternativa: veio pelo link de
+    // recuperação, está trancado para fora da conta.
+    const problema = problemaNaSenha(nova);
+    if (problema) {
+      setMsg(problema);
       return;
     }
     if (nova !== nova2) {
@@ -29,11 +39,9 @@ export default function RecoveryModal() {
       mostrarToast("Senha alterada! Você já está conectado.");
       fecharRecovery();
     } catch (e) {
-      setMsg(
-        /same password|different from the old/i.test(e.message || "")
-          ? "A nova senha precisa ser diferente da anterior."
-          : e.message || "Não foi possível alterar a senha."
-      );
+      // A tradução do "same password" estava escrita à mão aqui também,
+      // e era a terceira cópia da mesma coisa. Agora é a porta única.
+      setMsg(mensagemDeAuth(e, "Não foi possível alterar a senha."));
     } finally {
       setSalvando(false);
     }
@@ -51,13 +59,13 @@ export default function RecoveryModal() {
             id="rec-pass"
             type={ver ? "text" : "password"}
             autoComplete="new-password"
-            minLength={6}
+            minLength={MINIMO_SENHA}
             value={nova}
             onChange={(e) => {
               setNova(e.target.value);
               setMsg("");
             }}
-            placeholder="mínimo 6 caracteres"
+            placeholder={DICA_SENHA}
             autoFocus
           />
           <button
