@@ -8,7 +8,11 @@ describe("o erro do Auth em português", () => {
   // Sem esta tradução ela lê "weak and easy to guess" e conclui que
   // precisa de uma senha MAIOR, que não é o problema.
   it("senha vazada é dita pelo que é, e não como se fosse tamanho", () => {
-    const m = mensagemDeAuth({ code: "weak_password", reasons: ["pwned"], message: "Password is known to be weak and easy to guess, please choose a different one." });
+    const m = mensagemDeAuth({
+      code: "weak_password",
+      reasons: ["pwned"],
+      message: "Password is known to be weak and easy to guess, please choose a different one.",
+    });
     expect(m).toMatch(/vazamentos/i);
     expect(m).toMatch(/tamanho não é o problema/i);
   });
@@ -64,15 +68,17 @@ describe("o erro do Auth em português", () => {
 
   // Estava escrito à mão dentro do ConfiguracoesTab, e só lá.
   it("nova senha igual à atual", () => {
-    expect(mensagemDeAuth({ message: "New password should be different from the old password." })).toMatch(
-      /diferente da atual/i
-    );
+    expect(
+      mensagemDeAuth({ message: "New password should be different from the old password." })
+    ).toMatch(/diferente da atual/i);
   });
 
   // O servidor disse quantos segundos. Trocar isso por "espere um pouco"
   // joga fora a única informação útil da mensagem.
   it("a espera do servidor mantém o número", () => {
-    const m = mensagemDeAuth({ message: "For security purposes, you can only request this after 47 seconds." });
+    const m = mensagemDeAuth({
+      message: "For security purposes, you can only request this after 47 seconds.",
+    });
     expect(m).toMatch(/47 segundos/);
   });
 

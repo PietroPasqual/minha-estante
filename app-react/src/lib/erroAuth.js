@@ -47,19 +47,27 @@ function porMotivo(erro) {
 // o texto do Supabase muda entre versões, e é melhor reconhecer a mais
 // do que deixar passar.
 const PELA_FRASE = [
-  [/pwned|leaked|known to be weak|easy to guess/i,
-   "Essa senha já apareceu em vazamentos conhecidos. Escolha outra — o tamanho não é o problema."],
-  [/should be different|same password|different from the old/i,
-   "A nova senha precisa ser diferente da atual."],
+  [
+    /pwned|leaked|known to be weak|easy to guess/i,
+    "Essa senha já apareceu em vazamentos conhecidos. Escolha outra — o tamanho não é o problema.",
+  ],
+  [
+    /should be different|same password|different from the old/i,
+    "A nova senha precisa ser diferente da atual.",
+  ],
   [/password should be at least/i, "Senha curta demais. Use pelo menos 6 caracteres."],
   [/invalid login credentials/i, "E-mail ou senha incorretos."],
-  [/already registered|already been registered|user already exists/i,
-   "Esse e-mail já tem conta. Tente entrar em vez de criar."],
+  [
+    /already registered|already been registered|user already exists/i,
+    "Esse e-mail já tem conta. Tente entrar em vez de criar.",
+  ],
   [/email not confirmed/i, "Confirme seu e-mail pelo link que enviamos antes de entrar."],
   [/invalid email|unable to validate email/i, "Esse e-mail não parece válido."],
   [/rate limit|too many requests/i, "Muitas tentativas seguidas. Espere um pouco e tente de novo."],
-  [/failed to fetch|network|networkerror/i,
-   "Sem conexão com o servidor. Verifique a internet e tente de novo."],
+  [
+    /failed to fetch|network|networkerror/i,
+    "Sem conexão com o servidor. Verifique a internet e tente de novo.",
+  ],
 ];
 
 // "For security purposes, you can only request this after 47 seconds."

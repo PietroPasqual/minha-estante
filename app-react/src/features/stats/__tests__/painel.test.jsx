@@ -104,10 +104,7 @@ describe("o painel de estatísticas", () => {
   // Os gêneros saem das TAGS, filtradas pelo mapa de lib/generos.js —
   // "reler depois" não é gênero.
   it("conta gênero pela tag, e só o que é gênero conhecido", () => {
-    montar([
-      obra({ id: "a", tags: ["Ação", "reler depois"] }),
-      obra({ id: "b", tags: ["ação"] }),
-    ]);
+    montar([obra({ id: "a", tags: ["Ação", "reler depois"] }), obra({ id: "b", tags: ["ação"] })]);
     expect(screen.getByText("Ação")).toBeTruthy();
     expect(screen.queryByText("reler depois")).toBeNull();
   });

@@ -107,7 +107,14 @@ export function duracaoDaEstante(obras, leiturasPorObra = {}) {
   }
 
   if (!registros.length) {
-    return { n: 0, mediana: null, maisRapida: null, maisLenta: null, pelaMetade: 0, suficiente: false };
+    return {
+      n: 0,
+      mediana: null,
+      maisRapida: null,
+      maisLenta: null,
+      pelaMetade: 0,
+      suficiente: false,
+    };
   }
 
   // Desempate pelo nome: sem ele, duas obras de 3 dias trocam de lugar a

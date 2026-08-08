@@ -3,7 +3,7 @@ import { normalizar } from "../lib/helpers";
 import { lerSerie as lerSerieMangaUpdates } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
 import { doMangaDex, doAniList } from "../lib/catalogo";
-import { mesclarSugestoes } from "../lib/sugestoes";
+import { mesclarSugestoes, capaQueCarrega } from "../lib/sugestoes";
 import { criarPorteiro } from "../lib/limite";
 import { comCache } from "./buscaCacheService";
 import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
@@ -168,11 +168,25 @@ export async function buscarViaMangaDex(nome) {
       manga.attributes.status
     ] || "lancamento";
 
-  // Capa: o relationship cover_art traz o fileName; a URL segue o padrão do MangaDex.
+  // ---------- a capa do MangaDex não serve fora do MangaDex ----------
+  // O `uploads.mangadex.org` responde com um cartão escrito "You can read
+  // the at MANGADEX" quando a imagem é pedida de outro domínio — e às
+  // vezes nem responde, e a <img> fica vazia. Confirmado na tela: a
+  // entrada que não tinha par no AniList (e por isso manteve esta URL)
+  // apareceu com o cartão branco na lista de sugestões.
+  //
+  // Aqui é PIOR que na lista, porque esta capa é a que o botão de busca
+  // grava em `obras.cover_url`: o aviso ficaria no card para sempre.
+  //
+  // A regra mora no lib/sugestoes e é aplicada onde a URL NASCE, e não
+  // onde é consumida — assim o `md.capa || al.capa` mais abaixo cai
+  // sozinho para o AniList, sem cada consumidor precisar lembrar.
   let capa = null;
   const cov = (manga.relationships || []).find((r) => r.type === "cover_art");
   if (cov && cov.attributes && cov.attributes.fileName) {
-    capa = `https://uploads.mangadex.org/covers/${manga.id}/${cov.attributes.fileName}.512.jpg`;
+    capa = capaQueCarrega(
+      `https://uploads.mangadex.org/covers/${manga.id}/${cov.attributes.fileName}.512.jpg`
+    );
   }
 
   return { titulo, total, aprox, pub: estado, estadoTxt: TEXTO_ESTADO.MANGA[estado], capa };
@@ -475,8 +489,10 @@ async function buscarCapitulosNaRede(nome, tipo = "manga") {
   // melhor disponível, "discordam, então não preencho" só faria o app
   // deixar em branco um dado que ele tem.
   if (mu && tituloConfiavel(nome, mu.titulo)) {
-    // a capa do MangaDex costuma ser melhor; aproveita se a outra não veio
-    if (!mu.capa && md && md.capa) mu.capa = md.capa;
+    // Empresta a capa de quem tiver uma. Era só do MangaDex; hoje a dele
+    // nasce nula (a URL não carrega fora do site dele — ver
+    // `buscarViaMangaDex`), então o AniList entra como a fonte real.
+    if (!mu.capa) mu.capa = (md && md.capa) || (al && al.capa) || null;
     return mu;
   }
 
@@ -498,7 +514,15 @@ async function buscarCapitulosNaRede(nome, tipo = "manga") {
       capa: md.capa || al.capa,
     };
   }
-  return md.total >= al.total ? md : al;
+
+  // ---------- a escolhida empresta a capa da outra ----------
+  // `md.capa` nasce nula desde que a regra do hotlink passou a valer, e
+  // a decisão aqui é pela CONTAGEM. Sem emprestar, o MangaDex ganhar por
+  // ter mais capítulos jogaria fora a capa do AniList que está do lado —
+  // e a obra ficaria sem capa por causa de uma comparação que não é
+  // sobre capa nenhuma.
+  const [escolhida, outra] = md.total >= al.total ? [md, al] : [al, md];
+  return escolhida.capa ? escolhida : { ...escolhida, capa: outra.capa || null };
 }
 
 // Confere várias obras em sequência (com pausa entre elas, para não
@@ -636,10 +660,15 @@ async function sugestoesViaMangaDex(termo, limite) {
           a.status
         ] || "lancamento";
 
+      // Mesma regra do `buscarViaMangaDex`: a URL nasce já filtrada, e
+      // não sobrevive em entrada que não encontre par no AniList — que
+      // era exatamente o caso que ainda mostrava o cartão branco.
       let capa = null;
       const cov = (m.relationships || []).find((r) => r.type === "cover_art");
       if (cov && cov.attributes && cov.attributes.fileName) {
-        capa = `https://uploads.mangadex.org/covers/${m.id}/${cov.attributes.fileName}.256.jpg`;
+        capa = capaQueCarrega(
+          `https://uploads.mangadex.org/covers/${m.id}/${cov.attributes.fileName}.256.jpg`
+        );
       }
 
       return {
