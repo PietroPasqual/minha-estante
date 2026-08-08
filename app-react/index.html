@@ -97,41 +97,41 @@
   </div>
   <script type="module" src="/src/main.jsx"></script>
   <script>
-    // Se o JavaScript não carregar (rede ruim, bloqueador), o esqueleto
-    // ficaria girando para sempre. Depois de 12 s, avisa e oferece
-    // recarregar em vez de deixar a pessoa esperando sem resposta.
-    setTimeout(function () {
-      var carga = document.querySelector(".carga-inicial");
-      if (!carga) return;   // o React já assumiu
+    // ---------- Quando o app não monta ----------
+    // O esqueleto acima é HTML puro: ele aparece no primeiro instante e
+    // some quando o React assume. Se o React nunca assumir, ele fica
+    // girando para sempre — e este bloco é quem percebe e reage.
+    (function () {
+      var jaCurou = false;
 
-      // ---------- primeiro, tenta se curar sozinho ----------
-      // A causa mais comum de chegar aqui NÃO é a conexão: é um
-      // `index.html` velho guardado no aparelho, apontando para arquivos
-      // de /assets/ que o deploy seguinte renomeou. Dizer "verifique sua
-      // conexão" para quem está com a internet ótima é mandar a pessoa
-      // procurar no lugar errado — e não há como ela adivinhar que
-      // precisa limpar o service worker.
+      // ---------- por que a cura é limpar o cache ----------
+      // A causa mais comum de o app não montar NÃO é a conexão: é um
+      // `index.html` velho guardado pelo service worker, apontando para
+      // arquivos de /assets/ que o deploy seguinte renomeou. Dizer
+      // "verifique sua conexão" para quem está com a internet ótima é
+      // mandar a pessoa procurar no lugar errado — e não há como ela
+      // adivinhar que precisa limpar o service worker.
       //
-      // Então: apaga o cache, tira o service worker do caminho e recarrega
-      // UMA vez. O `sessionStorage` é o que impede isso de virar laço
-      // infinito de recarregamento quando o problema for outro.
-      //
-      // O try/catch em volta dele não é paranoia: ler o sessionStorage
-      // ESTOURA quando o navegador está com armazenamento bloqueado (aba
-      // anônima de alguns navegadores, cookies barrados). Sem ele, a
-      // exceção derrubaria o resto desta função — e a pessoa ficaria no
-      // esqueleto para sempre, sem nem a mensagem de erro. Seria trocar
-      // um defeito por outro pior. Falhou ao ler? Trata como "já tentei"
-      // e vai direto para a mensagem, que é o comportamento de antes.
-      var podeTentar = false;
-      try {
-        podeTentar = !sessionStorage.getItem("recarga-limpa");
-        if (podeTentar) sessionStorage.setItem("recarga-limpa", "1");
-      } catch (err) {
-        podeTentar = false;
-      }
+      // O `sessionStorage` impede que isto vire laço infinito de
+      // recarregamento quando o problema for outro. O try/catch em volta
+      // dele não é paranoia: LER o sessionStorage estoura quando o
+      // navegador está com armazenamento bloqueado (aba anônima de
+      // alguns navegadores, cookies barrados). Sem ele a exceção
+      // derrubaria o resto, e a pessoa ficaria no esqueleto sem nem a
+      // mensagem de erro. Falhou ao ler? Trata como "já tentei".
+      function curar() {
+        if (jaCurou) return false;
+        jaCurou = true;
 
-      if (podeTentar) {
+        var podeTentar = false;
+        try {
+          podeTentar = !sessionStorage.getItem("recarga-limpa");
+          if (podeTentar) sessionStorage.setItem("recarga-limpa", "1");
+        } catch (err) {
+          podeTentar = false;
+        }
+        if (!podeTentar) return false;
+
         var limpezas = [];
         if (window.caches && caches.keys) {
           limpezas.push(caches.keys().then(function (ks) {
@@ -143,21 +143,70 @@
             return Promise.all(rs.map(function (r) { return r.unregister(); }));
           }));
         }
-        Promise.all(limpezas)
-          .catch(function () {})
-          .then(function () { location.reload(); });
-        return;
+        Promise.all(limpezas).catch(function () {}).then(function () {
+          // ---------- por que não é um reload simples ----------
+          // `location.reload()` recarrega pelo MESMO endereço, e o
+          // service worker que acabou de ser desregistrado ainda pode
+          // controlar esta navegação — devolvendo do cache o mesmo
+          // `index.html` velho que causou o problema. Aconteceu: a cura
+          // rodou, recarregou, e falhou de novo.
+          //
+          // Com um parâmetro novo na URL, nenhuma camada de cache tem
+          // essa entrada guardada, e a busca precisa ir à rede. O
+          // parâmetro é lido por ninguém e some na recarga seguinte.
+          var url = location.pathname + (location.search ? location.search + "&" : "?")
+            + "recarga=" + Date.now() + location.hash;
+          location.replace(url);
+        });
+        return true;
       }
 
-      carga.innerHTML =
-        '<div style="padding:40px 20px;text-align:center;font-family:system-ui,sans-serif">' +
-        '<p style="font-size:2rem;margin:0 0 8px">(×_×)</p>' +
-        '<p style="font-weight:700;margin:0 0 6px">Não consegui carregar o app</p>' +
-        '<p style="opacity:.7;font-size:14px;margin:0 0 16px">Já limpei o cache e tentei de novo. ' +
-        'Se insistir, o problema é a conexão ou algum bloqueador de script.</p>' +
-        '<button onclick="location.reload()" style="font:inherit;font-weight:700;padding:10px 18px;' +
-        'border:2px solid currentColor;border-radius:8px;background:none;cursor:pointer">Recarregar</button></div>';
-    }, 12000);
+      function mensagem() {
+        var carga = document.querySelector(".carga-inicial");
+        if (!carga) return;
+        carga.innerHTML =
+          '<div style="padding:40px 20px;text-align:center;font-family:system-ui,sans-serif">' +
+          '<p style="font-size:2rem;margin:0 0 8px">(×_×)</p>' +
+          '<p style="font-weight:700;margin:0 0 6px">Não consegui carregar o app</p>' +
+          '<p style="opacity:.7;font-size:14px;margin:0 0 16px">Já limpei o cache e tentei de novo. ' +
+          'Se insistir, o problema é a conexão ou algum bloqueador de script.</p>' +
+          '<button onclick="location.reload()" style="font:inherit;font-weight:700;padding:10px 18px;' +
+          'border:2px solid currentColor;border-radius:8px;background:none;cursor:pointer">Recarregar</button></div>';
+      }
+
+      // ---------- o sinal de verdade, e não um cronômetro ----------
+      // Um `<script type="module">` que recebe HTML no lugar de
+      // JavaScript é RECUSADO pela checagem estrita de MIME, e isso
+      // dispara um evento `error` no elemento. É exatamente o que
+      // acontece com o `index.html` velho: ele pede um /assets/ que não
+      // existe mais, o `_redirects` responde com a própria página
+      // (status 200, tipo text/html), e o módulo não carrega.
+      //
+      // Escutar esse evento é a diferença entre curar em um segundo e
+      // curar em doze. E, mais importante: só cura quando há defeito de
+      // verdade. O cronômetro não distinguia "o script falhou" de "o
+      // script ainda está baixando na rede ruim" — e limpar o cache no
+      // segundo caso PIORA, porque a recarga passa a buscar tudo do zero.
+      //
+      // A captura (terceiro argumento) é obrigatória: erro de
+      // carregamento de recurso não sobe pela árvore.
+      window.addEventListener("error", function (e) {
+        var alvo = e.target;
+        if (alvo && alvo.tagName === "SCRIPT" && alvo.type === "module") {
+          if (!curar()) mensagem();
+        }
+      }, true);
+
+      // A rede de segurança, para o que o evento não pega: script
+      // bloqueado por extensão, JavaScript desligado no meio do caminho,
+      // ou um erro dentro do próprio app antes de ele desenhar. Agora
+      // são 20s em vez de 12 — o evento cobre o caso rápido, e este aqui
+      // não pode disparar em cima de quem só está numa conexão lenta.
+      setTimeout(function () {
+        if (!document.querySelector(".carga-inicial")) return;   // o React já assumiu
+        if (!curar()) mensagem();
+      }, 20000);
+    })();
   </script>
   <script>
     // service worker (arquivo físico em public/sw.js)
