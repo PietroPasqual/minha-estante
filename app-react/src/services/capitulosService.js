@@ -527,7 +527,25 @@ async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
   if (!nome || nome.trim().length < 3) return [];
   const termo = nome.trim();
   const fonte = fonteDe(tipo);
-  if (fonte.mangadex) return sugestoesViaMangaDex(termo, limite);
+  // ---------- MangaDex primeiro, AniList como plano B ----------
+  // Era um `return` direto, e mangá ficava sendo o ÚNICO tipo sem plano
+  // B: o TMDB já caía para o AniList quando não achava nada, e o
+  // MangaDex não caía para lugar nenhum.
+  //
+  // `sugestoesViaMangaDex` devolve `[]` tanto para "não achei" quanto
+  // para "os proxies falharam" (ele engole a exceção de propósito — sem
+  // sugestão é melhor que erro na cara). Ou seja: uma instabilidade do
+  // MangaDex deixava sem sugestão NENHUMA justamente o tipo mais usado
+  // do app, com o AniList ao lado sabendo responder.
+  //
+  // A ordem continua sendo MangaDex primeiro, e isso é de propósito: ele
+  // casa melhor com o que se digita em manhwa/manhua, traz a contagem de
+  // capítulos de verdade e o estado da publicação. O AniList entra só
+  // quando o primeiro não tem o que dizer.
+  if (fonte.mangadex) {
+    const doMangaDex = await sugestoesViaMangaDex(termo, limite);
+    if (doMangaDex.length) return doMangaDex;
+  }
 
   // TMDB primeiro nos tipos que ele cobre; lista vazia (fonte não
   // configurada, ou nada achado) cai para o AniList, como antes.

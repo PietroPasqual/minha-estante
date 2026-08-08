@@ -1171,6 +1171,22 @@
     letter-spacing: 0.3px;
   }
   .badge.rating { background: var(--badge-rating-bg); color: var(--badge-rating-ink); }
+  /* ---------- a média dos outros: mesma cor, vazada ----------
+     Não ganha família própria pelo motivo do comentário da releitura mais
+     abaixo — a fileira já tem seis cores. Mas também não pode ser IGUAL
+     ao selo da sua nota, que fica logo do lado: dois chips amarelos
+     cheios lado a lado viram um bloco só, e ninguém descobre qual é qual.
+     O contorno resolve os dois: mesma família (é a mesma grandeza), peso
+     visual menor (a sua nota é que é sua).
+
+     `inset box-shadow` e não `border`: `.badge` tem `border: none` e
+     altura fixa de 24px, e devolver a borda mudaria a caixa deste selo
+     em 3px — ele ficaria mais alto que os vizinhos na mesma linha. */
+  .badge.comunidade {
+    background: transparent;
+    color: var(--badge-rating-ink);
+    box-shadow: inset 0 0 0 1.5px var(--badge-rating-ink);
+  }
   .badge.behind { background: var(--red); color: #fff; }
   .badge.uptodate { background: var(--green); color: #fff; }
   .badge.shared { background: var(--badge-shared-bg); color: var(--social); }

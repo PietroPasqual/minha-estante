@@ -26,6 +26,7 @@ import * as estanteService from "../services/estanteService";
 import * as capaService from "../services/capaService";
 import { lerMeta, registrarLeitura } from "../lib/meta";
 import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
+import { notasDaComunidade } from "../services/notasService";
 import { publicarAtividades } from "../services/feedService";
 import { conferirVarias } from "../services/capitulosService";
 import { calcularStreak, melhorStreak } from "../lib/streak";
@@ -86,6 +87,13 @@ export const criarEstanteSlice = (set, get) => ({
   melhor: 0,
   novidades: {}, // obraId -> capítulos novos desde a última conferida
   conferindo: null, // { feitas, total, nome } enquanto confere
+  // --- a nota que os OUTROS deram (midia_id -> { media, n }) ---
+  // Sem cache no aparelho de propósito, ao contrário de `obras` e
+  // `leituras`: é uma média que muda com o que os outros fazem, e
+  // guardá-la deixaria o card mostrando um número velho como se fosse o
+  // de agora. Ela chega depois da estante e não segura nada — se não
+  // chegar, o selo simplesmente não existe.
+  notasComunidade: {},
   // --- meta semanal ---
   meta: lerMeta(),
 
@@ -158,9 +166,33 @@ export const criarEstanteSlice = (set, get) => ({
           })
           .catch(() => {});
 
+      // A média dos outros usuários, para o selo do card. Só as obras
+      // ligadas ao catálogo têm o que perguntar — quem foi cadastrado à
+      // mão não tem `midia_id`, e mandar `null` faria a lista inteira
+      // ser um pedido por nada.
+      //
+      // O `.catch` existe porque o serviço só engole o erro que o
+      // PostgREST devolve; uma queda de rede no meio vira exceção, e
+      // aqui ela não pode escapar — a estante já está na tela e nada
+      // disto vale um toast.
+      const buscarNotas = () => {
+        const midias = get()
+          .obras.map((o) => o.midia_id)
+          .filter(Boolean);
+        if (!midias.length) return;
+        return notasDaComunidade(midias)
+          .then((notasComunidade) => set({ notasComunidade }))
+          .catch(() => {});
+      };
+
+      const depoisDaTela = () => {
+        buscarHistorico();
+        buscarNotas();
+      };
+
       if (typeof requestIdleCallback === "function")
-        requestIdleCallback(buscarHistorico, { timeout: 3000 });
-      else setTimeout(buscarHistorico, 1200);
+        requestIdleCallback(depoisDaTela, { timeout: 3000 });
+      else setTimeout(depoisDaTela, 1200);
     } catch (e) {
       get().mostrarToast("Erro ao carregar a estante.");
     } finally {
