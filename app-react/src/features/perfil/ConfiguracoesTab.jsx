@@ -5,6 +5,7 @@ import * as authService from "../../services/authService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
 import { podePublicar, TIPOS_PADRAO } from "../../lib/feed";
 import { IconOlho, IconSair } from "../../components/Icons";
+import { mensagemDeAuth } from "../../lib/erroAuth";
 import AvisosCard from "./AvisosCard";
 import EstantePublicaCard from "./EstantePublicaCard";
 import ListasOrfasCard from "./ListasOrfasCard";
@@ -145,11 +146,11 @@ export default function ConfiguracoesTab() {
             : "Perfil atualizado!"
       );
     } catch (e) {
-      mostrarToast(
-        /same password|different from the old/i.test(e.message || "")
-          ? "A nova senha precisa ser diferente da atual."
-          : "Erro ao salvar: " + (e.message || e)
-      );
+      // A tradução do "same password" morava aqui, escrita à mão, e só
+      // aqui — a tela de entrada mostrava o inglês cru. Agora as duas
+      // passam por lib/erroAuth.js, que é onde entrou também a recusa de
+      // senha vazada. Ver o cabeçalho de lá.
+      mostrarToast(mensagemDeAuth(e, "Não foi possível salvar."));
     } finally {
       setSalvando(false);
     }
