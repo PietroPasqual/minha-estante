@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Não encontrado · Estanty</title>
+  <style>
+    /* Sem depender do CSS do app: esta página existe justamente para os
+       casos em que um arquivo do app não foi encontrado. */
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: #F5F1E8; color: #181410;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      text-align: center; padding: 24px;
+    }
+    @media (prefers-color-scheme: dark) { body { background: #181410; color: #F1EADC; } }
+    h1 { font-size: 2rem; margin: 0 0 8px; }
+    p { margin: 0 0 18px; opacity: .75; line-height: 1.5; }
+    a {
+      display: inline-block; font-weight: 700; text-decoration: none;
+      color: inherit; border: 2px solid currentColor; border-radius: 8px;
+      padding: 10px 18px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Quem chega aqui é, quase sempre, um pedido de arquivo de /assets/
+       que o deploy renomeou. Ver o comentário do public/_redirects: esta
+       página existe para esse caso responder 404 de verdade em vez de
+       devolver o index.html com status 200, que é o que fazia o app
+       travar no esqueleto sem deixar rastro no log de rede. -->
+  <main>
+    <h1>(×_×)</h1>
+    <p>Este endereço não existe — ou o arquivo mudou de nome num<br />
+       lançamento recente.</p>
+    <a href="/">Voltar para a Estanty</a>
+  </main>
+</body>
+</html>

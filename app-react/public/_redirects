@@ -1,1 +1,24 @@
-/*    /index.html   200
+# ---------- Regras de rota da Cloudflare Pages ----------
+# A ordem importa: a primeira que casar vence. E arquivo estático que
+# EXISTE é servido antes de qualquer regra daqui — dá para afirmar isso
+# porque o curinga de baixo sempre esteve aqui e os /assets/ sempre
+# funcionaram; se a regra viesse antes do arquivo, o app nunca teria
+# carregado uma vez sequer.
+
+# ---------- por que /assets/ precisa de linha própria ----------
+# Os arquivos de /assets/ têm o conteúdo no nome (index-B1o_vpmP.js), e
+# cada deploy troca esse nome. Um navegador com `index.html` velho pede
+# um arquivo que não existe mais — e, caindo no curinga de baixo, recebia
+# a PRÓPRIA PÁGINA com status 200. O navegador tenta ler HTML como módulo
+# JavaScript, recusa pela checagem de MIME, e o app não monta. Sem 404
+# nenhum no log de rede, o que torna o defeito quase invisível.
+#
+# Com esta linha, arquivo que sumiu volta a ser 404 de verdade: visível
+# no log, e é o que faz o salva-vidas do index.html reagir na hora (ele
+# escuta o evento `error` do script).
+/assets/*   /404.html     404
+
+# ---------- o curinga da SPA ----------
+# Todo o resto é rota do app (/?share=..., /lista/...), tratada pelo
+# JavaScript. Sem isto, recarregar dentro do app daria 404.
+/*          /index.html   200
