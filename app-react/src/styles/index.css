@@ -512,7 +512,9 @@
     position: relative;
     padding-top: max(26px, calc(env(safe-area-inset-top, 0px) + 14px));
     border-bottom: 5px solid var(--red);
-    padding: 30px 20px 24px;
+    /* Sem respiro LATERAL aqui: ele mudou para o `.masthead-inner`, que
+       é quem tem a largura da coluna. Ver o comentário de lá. */
+    padding: 30px 0 24px;
     background-color: var(--mast-bg);
     background-image:
       radial-gradient(rgba(var(--mast-ink-rgb), 0.10) 1.2px, transparent 1.2px),
@@ -541,13 +543,26 @@
     -webkit-mask-image: linear-gradient(to right, transparent, #000 38%);
     mask-image: linear-gradient(to right, transparent, #000 38%);
   }
-  /* Acompanha o `.container` nos MESMOS pontos de quebra, e é por isso
-     que os três números estão juntos aqui embaixo em vez de espalhados.
-     Enquanto ele ficava preso em 680 e o conteúdo ia a 820, o título
-     começava 70px à direita da primeira coluna de cards — em qualquer
-     desktop, medido a 1024, 1440 e 2000px. Um cabeçalho de jornal
-     desalinhado da matéria. */
-  .masthead-inner { max-width: 680px; margin: 0 auto; position: relative; z-index: 1; }
+  /* ---------- a MESMA coluna do conteúdo, de verdade ----------
+     Acompanha o `.container` nos mesmos pontos de quebra (os três
+     números estão juntos lá embaixo, não espalhados) E com o mesmo
+     respiro lateral. As duas coisas são necessárias, e eu já errei isto
+     uma vez: igualar só o `max-width` alinha as CAIXAS, não o que se
+     vê. O `.container` tem `padding: 0 var(--pad-lat)` por dentro, então
+     o primeiro card começava 16px à direita do título — medido a 1024,
+     1440 e 2000px, sempre os mesmos 16px.
+     Como eu tinha medido as caixas em vez do texto contra o card,
+     declarei alinhado o que não estava. O respiro do `.masthead` saiu
+     de lá e veio para cá justamente para as duas colunas passarem a ser
+     uma só, em qualquer largura. */
+  .masthead-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 max(var(--pad-lat), env(safe-area-inset-right)) 0
+      max(var(--pad-lat), env(safe-area-inset-left));
+    position: relative;
+    z-index: 1;
+  }
   .eyebrow {
     display: inline-block;
     font-size: 11px;
@@ -2716,7 +2731,7 @@
     .star-ico { font-size: 40px; }
     .curtir-chip { font-size: 10.5px; }
     .amigosbar { gap: 6px; }
-    .masthead { padding: 18px 16px 15px; }
+    .masthead { padding: 18px 0 15px; }
     .masthead h1 { font-size: clamp(1.9rem, 9vw, 2.5rem); }
     .stamp { font-size: 9px; padding: 4px 6px; }
     #user-name { font-size: 1rem; }
@@ -2789,7 +2804,7 @@
 
   /* ---------- telas muito estreitas (<380px) ---------- */
   @media (max-width: 379px) {
-    .masthead { padding: 15px 13px 13px; }
+    .masthead { padding: 15px 0 13px; }
     .masthead h1 { font-size: clamp(1.6rem, 8.5vw, 2.1rem); }
     .toolbar { gap: 7px; }
     .search { padding: 10px; }
@@ -2814,7 +2829,7 @@
 
   /* ---------- celular deitado (landscape baixo) ---------- */
   @media (max-height: 480px) and (orientation: landscape) {
-    .masthead { padding: 12px 16px 10px; }
+    .masthead { padding: 12px 0 10px; }
     .masthead h1 { font-size: 1.6rem; }
     .tabs { position: static; }
     .modal { max-height: 96vh; }

@@ -38,4 +38,31 @@ describe("o cabeçalho segue a coluna de conteúdo", () => {
     expect(sozinhos).toHaveLength(1);
     expect(sozinhos[0]).toContain("680px");
   });
+
+  // ---------- o que os testes acima NÃO pegavam ----------
+  // Igualar `max-width` alinha as CAIXAS, não o que se vê. O
+  // `.container` tem respiro lateral POR DENTRO (`--pad-lat`), então
+  // durante um PR inteiro o primeiro card começou 16px à direita do
+  // título — e este arquivo passava verde, porque só conferia números de
+  // largura. Eu tinha medido as caixas em vez do texto contra o card.
+  //
+  // Nenhum teste de texto prova alinhamento; quem prova é a régua no
+  // navegador (título e card em 606/606 a 2000px, 36/36 a 800px, 12/12 a
+  // 520px). O que dá para prender aqui é o MECANISMO: os dois usam o
+  // mesmo respiro, e o `.masthead` não tem respiro lateral próprio para
+  // desempatar.
+  it("o cabeçalho usa o mesmo respiro lateral do conteúdo", () => {
+    const inner = css.match(/\.masthead-inner\s*\{[^}]*\}/)[0];
+    expect(inner).toMatch(/padding:[^;]*--pad-lat/);
+  });
+
+  it("o `.masthead` não tem respiro lateral próprio", () => {
+    // qualquer `padding: A B C` com B diferente de 0 desalinha de novo
+    for (const regra of css.match(/\.masthead\s*\{[^}]*\}/g) || []) {
+      const p = regra.match(/padding:\s*([^;]+);/);
+      if (!p) continue;
+      const partes = p[1].trim().split(/\s+/);
+      if (partes.length >= 2) expect(partes[1]).toBe("0");
+    }
+  });
 });

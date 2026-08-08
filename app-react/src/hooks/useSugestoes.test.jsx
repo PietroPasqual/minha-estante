@@ -151,6 +151,30 @@ describe("sugestões enquanto se digita", () => {
     expect(buscarSugestoes).toHaveBeenCalledTimes(1);
   });
 
+  // ---------- o tipo faz parte da pergunta ----------
+  // A primeira versão do guarda olhava só o TÍTULO. Escolher a sugestão
+  // e depois trocar o chip de mídia (escolheu o mangá, quis o anime)
+  // caía no mesmo guarda, e a lista nunca vinha do catálogo novo — o
+  // defeito que este hook já teve uma vez, quando `tipo` não estava nas
+  // dependências, voltando por outra porta.
+  it("trocar o tipo depois de escolher volta a buscar, na fonte nova", async () => {
+    buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "Berserk" }]);
+    const { visto, redesenhar } = montar("bers", true, "manga");
+    await passar(700);
+    await act(async () => {
+      visto.atual.limpar("Berserk");
+    });
+    redesenhar("Berserk", true, "manga");
+    await passar(1000);
+    expect(buscarSugestoes).toHaveBeenCalledTimes(1); // quieto, como deve
+
+    buscarSugestoes.mockResolvedValueOnce([{ id: "2", titulo: "Berserk (1997)" }]);
+    redesenhar("Berserk", true, "anime");
+    await passar(1000);
+    expect(buscarSugestoes).toHaveBeenLastCalledWith("Berserk", "anime");
+    expect(visto.atual.sugestoes).toHaveLength(1);
+  });
+
   // Mas o campo continua sendo um campo: mexer nele depois volta a
   // sugerir, senão corrigir o título deixaria a pessoa sem lista.
   it("editar o nome depois de escolher volta a sugerir", async () => {
