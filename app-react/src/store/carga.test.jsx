@@ -48,4 +48,34 @@ describe("carregamento instantâneo", () => {
     const { lerCache } = await import("../lib/cache");
     expect(lerCache("obras", "u1")[0].name).toBe("Do banco");
   });
+
+  // ---------- a sequência entra junto, e não depois ----------
+  // O 🔥 do cabeçalho tem cache próprio e não depende de obra nenhuma,
+  // mas a leitura desse cache morava DEPOIS do `await listarObras`.
+  // Resultado: o número aparecia uma ida ao servidor mais tarde que o
+  // resto da página, piscando na cara de quem já estava lendo a tela.
+  //
+  // A rede é segurada de propósito neste teste: se a ordem voltar a ser
+  // a antiga, o `streak` fica em 0 aqui e o teste cai. Sem segurar, o
+  // teste passaria vazio — a promessa resolveria antes da conferência e
+  // o número estaria lá de qualquer jeito.
+  it("com cache, a sequência aparece sem esperar a estante", async () => {
+    let soltarRede;
+    listarObras.mockImplementationOnce(() => new Promise((r) => (soltarRede = r)));
+
+    const hoje = new Date();
+    const ontem = new Date(Date.now() - 86400000);
+    gravarCache("leituras", "u1", [
+      { delta: 1, created_at: hoje.toISOString() },
+      { delta: 1, created_at: ontem.toISOString() },
+    ]);
+
+    const p = useStore.getState().carregarObras();
+    // a estante ainda NÃO respondeu, e o número já está na tela
+    expect(useStore.getState().streak.atual).toBe(2);
+    expect(useStore.getState().streak.hojeLido).toBe(true);
+
+    soltarRede([]);
+    await p;
+  });
 });

@@ -112,23 +112,35 @@ export const criarEstanteSlice = (set, get) => ({
       set({ carregando: true });
     }
 
+    // ---------- a sequência entra JUNTO com a estante ----------
+    // Este bloco morava lá embaixo, dentro do `try`, DEPOIS do
+    // `await listarObras`. O 🔥 do cabeçalho tem cache próprio e não
+    // depende de obra nenhuma — mas estava esperando uma ida ao servidor
+    // que não era dele, e por isso aparecia um tempo depois do resto da
+    // página, piscando na cara de quem já estava lendo a tela.
+    //
+    // `lerCache` é síncrono (localStorage), então isto acontece no mesmo
+    // quadro que a estante guardada. Na primeira visita de um aparelho
+    // não há cache e o número não existe ainda — aí ele entra quando a
+    // busca de verdade responder, e não há o que adiantar.
+    const guardadas = lerCache("leituras", user.id);
+    if (guardadas) {
+      set({
+        leituras: guardadas,
+        streak: calcularStreak(guardadas),
+        melhor: melhorStreak(guardadas),
+      });
+    }
+
     try {
       const obras = await estanteService.listarObras(user.id);
       set({ obras, novidades: novidadesDe(obras) });
       gravarObrasNoCache(user.id, obras);
 
-      // histórico de leituras: alimenta sequência e mapa de calor
       // Histórico de leituras: 6 meses de dados só para a sequência e o
-      // mapa de calor. Vem do cache na hora; a busca real espera a tela
-      // assentar para não competir com o que o usuário quer ver primeiro.
-      const guardadas = lerCache("leituras", user.id);
-      if (guardadas) {
-        set({
-          leituras: guardadas,
-          streak: calcularStreak(guardadas),
-          melhor: melhorStreak(guardadas),
-        });
-      }
+      // mapa de calor. O cache já foi lido lá em cima, antes do await; a
+      // busca real espera a tela assentar para não competir com o que o
+      // usuário quer ver primeiro.
       const buscarHistorico = () =>
         leiturasRecentes()
           .then((leituras) => {
