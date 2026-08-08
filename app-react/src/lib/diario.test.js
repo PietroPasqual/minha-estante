@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { eventosDoDiario, diarioPorMes, fraseDoEvento, resumoDoMes, nomeDoMes } from "./diario";
+import {
+  eventosDoDiario,
+  diarioPorMes,
+  fraseDoEvento,
+  resumoDoMes,
+  nomeDoMes,
+  tituloDoDiario,
+} from "./diario";
 
 const obra = (p = {}) => ({
   id: "1",
@@ -259,5 +266,39 @@ describe("nomeDoMes", () => {
   it("chave estranha volta como veio em vez de virar undefined", () => {
     expect(nomeDoMes("2026-13")).toBe("2026-13");
     expect(nomeDoMes("")).toBe("");
+  });
+});
+
+// ---------- O título ----------
+// Era "O que você andou lendo", fixo no JSX. Num diário que lista anime,
+// série e dorama o cabeçalho contradizia as próprias linhas abaixo, que
+// já diziam "começou a VER".
+describe("o título do diário", () => {
+  const ev = (tipo) => ({ tipo: "comecou", n: 1, obra: { id: tipo, tipo }, quando: "2026-01-01" });
+
+  it("só coisa de ler: lendo", () => {
+    expect(tituloDoDiario([ev("manga"), ev("livro")])).toBe("O que você andou lendo");
+  });
+
+  it("só coisa de ver: vendo", () => {
+    expect(tituloDoDiario([ev("anime"), ev("serie"), ev("filme"), ev("dorama")])).toBe(
+      "O que você andou vendo"
+    );
+  });
+
+  // O caso do autor: o diário dele tem mangá e anime no mesmo mês.
+  it("os dois: lendo e vendo", () => {
+    expect(tituloDoDiario([ev("manga"), ev("anime")])).toBe("O que você andou lendo e vendo");
+  });
+
+  // Sem obra nenhuma não há o que afirmar, e "lendo" é a palavra que o
+  // app já usava.
+  it("diário vazio não quebra e não inventa", () => {
+    expect(tituloDoDiario([])).toBe("O que você andou lendo");
+    expect(tituloDoDiario(null)).toBe("O que você andou lendo");
+  });
+
+  it("obra sem tipo cai em mangá, como o resto do app", () => {
+    expect(tituloDoDiario([{ tipo: "comecou", obra: {} }])).toBe("O que você andou lendo");
   });
 });

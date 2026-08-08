@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import { estaArquivada } from "../../lib/arquivo";
-import { diarioPorMes, fraseDoEvento, resumoDoMes } from "../../lib/diario";
+import { diarioPorMes, fraseDoEvento, resumoDoMes, tituloDoDiario } from "../../lib/diario";
 import { diaLocal } from "../../lib/datas";
 
 // Três meses cabem sem transformar o perfil num rolo. O botão abre o
@@ -29,18 +29,22 @@ export default function DiarioCard({ obras }) {
   // O histórico da obra continua lá, para quem for procurar.
   const ativas = obras.filter((o) => !estaArquivada(o));
   const todos = diarioPorMes(ativas);
+  // Todos os eventos, e não só os dos meses visíveis: o título descreve
+  // o diário inteiro, e calcular sobre a fatia faria a frase mudar
+  // quando alguém clicasse em "ver mais".
+  const todosOsEventos = todos.flatMap((m) => m.eventos);
   const meses = tudo ? todos : todos.slice(0, MESES_DE_INICIO);
   const escondidos = todos.length - meses.length;
 
   return (
     <section className="perfil-card">
       <span className="perfil-handle">Diário</span>
-      <h3 className="perfil-section-title display">O que você andou lendo</h3>
+      <h3 className="perfil-section-title display">{tituloDoDiario(todosOsEventos)}</h3>
 
       {todos.length === 0 ? (
         <p className="perfil-empty">
-          O diário se escreve sozinho: cada obra que você começa, termina ou volta a ler vira uma
-          linha aqui.
+          O diário se escreve sozinho: cada obra que você começa, termina ou retoma vira uma linha
+          aqui.
         </p>
       ) : (
         <>
