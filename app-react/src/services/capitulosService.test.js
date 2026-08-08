@@ -420,6 +420,42 @@ describe("sugestões enquanto digita", () => {
     expect(r[0]).toMatchObject({ titulo: "Berserk", total: 374, pub: "pausada" });
   });
 
+  // ---------- mangá era o ÚNICO tipo sem plano B ----------
+  // O TMDB, quando não achava nada, caía para o AniList. O MangaDex
+  // retornava direto, sem cair para lugar nenhum. E
+  // `sugestoesViaMangaDex` devolve `[]` tanto para "não achei" quanto
+  // para "os proxies falharam" — ele engole a exceção de propósito.
+  //
+  // Ou seja: uma instabilidade do MangaDex deixava sem sugestão nenhuma
+  // justamente o tipo mais usado do app, com o AniList ao lado sabendo
+  // responder.
+  it("MangaDex fora do ar cai para o AniList, em vez de ficar sem nada", async () => {
+    filaManga.push(null); // o proxy falhou: a função engole e devolve []
+    filaAniList.push(alPagina([{ titulo: "Berserk", chapters: 374 }]));
+
+    const r = await buscarSugestoes("Berserk", "manga");
+
+    expect(chamouMangaDex()).toBe(true); // tentou o preferido primeiro
+    expect(r[0]).toMatchObject({ titulo: "Berserk", total: 374 });
+  });
+
+  // A ordem não pode inverter: o MangaDex casa melhor com o que se
+  // digita em manhwa/manhua e traz a contagem de capítulos de verdade.
+  it("com resposta do MangaDex, o AniList nem é chamado", async () => {
+    filaManga.push({
+      data: [
+        {
+          id: "m",
+          attributes: { title: { en: "Berserk" }, lastChapter: "374", status: "ongoing" },
+          relationships: [],
+        },
+      ],
+    });
+    const r = await buscarSugestoes("Berserk", "manga");
+    expect(r[0]).toMatchObject({ titulo: "Berserk", total: 374 });
+    expect(filaAniList).toHaveLength(0); // nada foi consumido da fila do AniList
+  });
+
   it("nome curto demais não vai à rede, em nenhum tipo", async () => {
     expect(await buscarSugestoes("ab", "anime")).toEqual([]);
     expect(global.fetch).not.toHaveBeenCalled();
