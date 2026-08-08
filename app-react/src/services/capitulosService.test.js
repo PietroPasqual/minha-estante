@@ -502,7 +502,15 @@ describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
     filaManga.push({ data: [completo] });
     const r = await buscarSugestoes("Chainsaw Man", "manga");
 
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    // A afirmação aqui é "o metadado veio na MESMA resposta", e não "só
+    // houve uma requisição no total": a busca de mangá agora pergunta
+    // também ao AniList, em paralelo. Contar o total confundia as duas
+    // coisas — o que precisa continuar valendo é que não há uma SEGUNDA
+    // ida ao MangaDex só para buscar sinopse, gêneros e ids.
+    const idasAoMangaDex = global.fetch.mock.calls.filter(
+      ([u]) => typeof u === "string" && u.includes("mangadex")
+    );
+    expect(idasAoMangaDex).toHaveLength(1);
     expect(r[0]).toMatchObject({
       titulo: "Chainsaw Man",
       total: 97,
@@ -1082,5 +1090,116 @@ describe("sugestões de série vêm do TMDB", () => {
     filaAniList.push(alPagina([{ titulo: "Friends", episodes: 236 }]));
     const r = await buscarSugestoes("Friends", "serie");
     expect(r[0]).toMatchObject({ titulo: "Friends", total: 236 });
+  });
+});
+
+// ---------- mangá perguntava a um catálogo só ----------
+// Era cascata: se o MangaDex respondesse qualquer coisa, o AniList nunca
+// era consultado. Medido nas duas telas do mesmo termo: "Solo leveling"
+// como MANGÁ dava capa de aviso, "sem contagem" em 3 de 4 e nota
+// nenhuma; o MESMO termo como LIVRO (que consulta o AniList, porque
+// FONTES.livro aponta para lá) dava capa de verdade, 201 cap. e ★ 8.4.
+describe("sugestões de mangá juntam os dois catálogos", () => {
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+  });
+
+  // Como o MangaDex responde de verdade: sem lastChapter, capa do
+  // uploads.mangadex.org, e o id do AniList em links.al.
+  const mdMagro = (titulo, al) => ({
+    data: [
+      {
+        id: "uuid-" + titulo,
+        attributes: {
+          title: { en: titulo },
+          links: al ? { al } : {},
+          status: "completed",
+          lastChapter: null,
+          contentRating: "safe",
+        },
+        relationships: [{ type: "cover_art", attributes: { fileName: "capa.jpg" } }],
+      },
+    ],
+  });
+
+  const alRico = (titulo, id, chapters, score) => ({
+    data: {
+      Page: {
+        media: [
+          {
+            id,
+            title: { english: titulo },
+            chapters,
+            status: "FINISHED",
+            coverImage: { large: "https://s4.anilist.co/x.jpg" },
+            averageScore: score,
+            genres: ["Action"],
+          },
+        ],
+      },
+    },
+  });
+
+  it("consulta as duas fontes, e não só a primeira que responder", async () => {
+    filaManga.push(mdMagro("Solo Leveling", "105398"));
+    filaAniList.push(alRico("Solo Leveling", 105398, 201, 84));
+    await buscarSugestoes("Solo leveling", "manga");
+
+    expect(chamouMangaDex()).toBe(true);
+    expect(corpos).toHaveLength(1); // o AniList também foi perguntado
+  });
+
+  it("a obra vira uma linha só, com o melhor de cada", async () => {
+    filaManga.push(mdMagro("Solo Leveling", "105398"));
+    filaAniList.push(alRico("Solo Leveling", 105398, 201, 84));
+    const r = await buscarSugestoes("Solo leveling", "manga");
+
+    expect(r).toHaveLength(1);
+    expect(r[0].total).toBe(201); // veio do AniList
+    expect(r[0].nota).toBe(8.4); // o MangaDex não tem nota nenhuma
+    expect(r[0].capa).toBe("https://s4.anilist.co/x.jpg");
+  });
+
+  // O `uploads.mangadex.org` responde com um cartão escrito "You can
+  // read the at MANGADEX" quando a imagem é pedida de outro domínio: a
+  // requisição dá certo e o que aparece na lista é um aviso.
+  it("a capa do uploads.mangadex.org não é usada quando há outra", async () => {
+    filaManga.push(mdMagro("Solo Leveling", "105398"));
+    filaAniList.push(alRico("Solo Leveling", 105398, 201, 84));
+    const r = await buscarSugestoes("Solo leveling", "manga");
+    expect(r[0].capa).not.toMatch(/uploads\.mangadex\.org/);
+  });
+
+  // Sem id em comum não há como afirmar que é a mesma obra — "Solo
+  // Leveling" e "Solo Leveling: Ragnarok" são histórias diferentes com
+  // nomes parecidos.
+  it("obras diferentes continuam separadas", async () => {
+    filaManga.push(mdMagro("Solo Leveling", "105398"));
+    filaAniList.push(alRico("Solo Leveling: Ragnarok", 777, 30, 75));
+    const r = await buscarSugestoes("Solo leveling", "manga");
+    expect(r).toHaveLength(2);
+  });
+
+  // O plano B que já existia continua valendo: o MangaDex engole a
+  // exceção e devolve [], e a lista não pode ficar vazia por causa disso.
+  it("MangaDex fora do ar: a lista vem do AniList", async () => {
+    global.fetch.mockImplementationOnce(async () => {
+      throw new Error("proxy caiu");
+    });
+    filaAniList.push(alRico("Solo Leveling", 105398, 201, 84));
+    const r = await buscarSugestoes("Solo leveling", "manga");
+    expect(r).toHaveLength(1);
+    expect(r[0].total).toBe(201);
+  });
+
+  it("AniList fora do ar: a lista vem do MangaDex", async () => {
+    filaManga.push(mdMagro("Solo Leveling", "105398"));
+    filaAniList.push(null); // resposta sem data: o hook trata como vazio
+    const r = await buscarSugestoes("Solo leveling", "manga");
+    expect(r).toHaveLength(1);
+    expect(r[0].titulo).toBe("Solo Leveling");
   });
 });

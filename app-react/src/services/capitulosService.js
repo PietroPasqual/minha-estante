@@ -3,6 +3,7 @@ import { normalizar } from "../lib/helpers";
 import { lerSerie as lerSerieMangaUpdates } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
 import { doMangaDex, doAniList } from "../lib/catalogo";
+import { mesclarSugestoes } from "../lib/sugestoes";
 import { criarPorteiro } from "../lib/limite";
 import { comCache } from "./buscaCacheService";
 import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
@@ -527,24 +528,35 @@ async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
   if (!nome || nome.trim().length < 3) return [];
   const termo = nome.trim();
   const fonte = fonteDe(tipo);
-  // ---------- MangaDex primeiro, AniList como plano B ----------
-  // Era um `return` direto, e mangá ficava sendo o ÚNICO tipo sem plano
-  // B: o TMDB já caía para o AniList quando não achava nada, e o
-  // MangaDex não caía para lugar nenhum.
+  // ---------- mangá pergunta às DUAS fontes e junta ----------
+  // Era cascata: `if (doMangaDex.length) return doMangaDex`. Ou seja, se
+  // o MangaDex respondesse qualquer coisa, o AniList nunca era
+  // consultado — e a lista ficava com os defeitos do MangaDex mesmo
+  // quando o AniList sabia responder melhor.
   //
-  // `sugestoesViaMangaDex` devolve `[]` tanto para "não achei" quanto
-  // para "os proxies falharam" (ele engole a exceção de propósito — sem
-  // sugestão é melhor que erro na cara). Ou seja: uma instabilidade do
-  // MangaDex deixava sem sugestão NENHUMA justamente o tipo mais usado
-  // do app, com o AniList ao lado sabendo responder.
+  // Medido nas duas telas do mesmo termo: "Solo leveling" como MANGÁ
+  // dava capa de aviso, "sem contagem" em 3 de 4 e nota nenhuma; o mesmo
+  // termo como LIVRO dava capa de verdade, 201 capítulos e ★ 8.4. A
+  // diferença não era o acervo — era que `FONTES.livro` consulta o
+  // AniList e `FONTES.manga` não chegava lá.
   //
-  // A ordem continua sendo MangaDex primeiro, e isso é de propósito: ele
-  // casa melhor com o que se digita em manhwa/manhua, traz a contagem de
-  // capítulos de verdade e o estado da publicação. O AniList entra só
-  // quando o primeiro não tem o que dizer.
+  // As duas em PARALELO, não em sequência: são serviços diferentes, uma
+  // não depende da resposta da outra, e em série a espera seria a soma.
+  //
+  // O MangaDex vai primeiro na mescla porque é o que casa melhor com o
+  // que se digita em manhwa/manhua — o título dele é o que a pessoa
+  // reconhece. O que o AniList tem de melhor (capa que carrega, contagem,
+  // nota) entra campo a campo; ver lib/sugestoes.js.
   if (fonte.mangadex) {
-    const doMangaDex = await sugestoesViaMangaDex(termo, limite);
-    if (doMangaDex.length) return doMangaDex;
+    // Nomes diferentes de `doMangaDex`/`doAniList` de propósito: aqueles
+    // são os normalizadores importados do lib/catalogo, e sombreá-los
+    // aqui dentro seria armadilha para quem ler depois.
+    const [listaMangaDex, listaAniList] = await Promise.all([
+      sugestoesViaMangaDex(termo, limite),
+      sugestoesViaAniList(termo, fonte, limite),
+    ]);
+    const juntas = mesclarSugestoes([listaMangaDex, listaAniList], limite);
+    if (juntas.length) return juntas;
   }
 
   // TMDB primeiro nos tipos que ele cobre; lista vazia (fonte não
