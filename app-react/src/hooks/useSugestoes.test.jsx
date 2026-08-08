@@ -35,7 +35,16 @@ const passar = async (ms) => {
 describe("sugestões enquanto se digita", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    buscarSugestoes.mockClear();
+    // ---------- `mockReset` e não `mockClear` ----------
+    // `mockClear` zera as CHAMADAS e deixa a fila de `...Once` intacta.
+    // Um teste que enfileira uma resposta e não chega a consumi-la — por
+    // exemplo, avançando 300ms quando o atraso é 600 — entrega essa
+    // resposta ao teste SEGUINTE.
+    //
+    // Foi o que aconteceu aqui: o teste de falha de rede recebeu o
+    // "Berserk" enfileirado dois testes antes, e o de escolher sugestão
+    // passou por acidente, com a resposta errada.
+    buscarSugestoes.mockReset();
     buscarSugestoes.mockResolvedValue([]);
   });
   afterEach(() => {
@@ -221,6 +230,119 @@ describe("sugestões enquanto se digita", () => {
       const { visto } = montar("berserk");
       await passar(700);
       expect(visto.atual.espera).toBe(15);
+    });
+  });
+
+  // ---------- "o catálogo respondeu e não tinha nada" ----------
+  // A lista fica vazia em cinco situações e só UMA delas é "não achei".
+  // Sem separar, o formulário não tinha como dizer a diferença — e a
+  // ausência de lista era indistinguível de "ainda não procurei".
+  //
+  // O `vazio` é estado próprio de propósito: derivá-lo de
+  // `!buscando && !sugestoes.length` poria "não encontrei" bem no
+  // instante em que a obra ACABOU de ser escolhida, que é o caso do
+  // penúltimo teste daqui.
+  describe("nenhuma obra encontrada", () => {
+    beforeEach(() => esperaDoAniList.mockReturnValue(0));
+
+    it("catálogo respondeu sem nada: é vazio", async () => {
+      buscarSugestoes.mockResolvedValueOnce([]);
+      const { visto } = montar("obraquenaoexiste");
+      await passar(700);
+      expect(visto.atual.vazio).toBe(true);
+    });
+
+    it("catálogo respondeu com obras: não é vazio", async () => {
+      buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "Berserk" }]);
+      const { visto } = montar("berserk");
+      await passar(700);
+      expect(visto.atual.vazio).toBe(false);
+    });
+
+    it("nome curto demais não é 'não achei'", async () => {
+      const { visto } = montar("be");
+      await passar(1000);
+      expect(visto.atual.vazio).toBe(false);
+    });
+
+    it("durante a busca ainda não se sabe", async () => {
+      const { visto } = montar("berserk");
+      await passar(300); // antes do ATRASO de 600ms
+      expect(visto.atual.buscando).toBe(true);
+      expect(visto.atual.vazio).toBe(false);
+    });
+
+    // Uma busca que não terminou não pode carregar a resposta da
+    // anterior: sem zerar ao começar, digitar mais uma letra depois de um
+    // "não achei" deixaria a mensagem na tela enquanto a nova roda.
+    it("digitar de novo apaga o 'não achei' enquanto busca", async () => {
+      buscarSugestoes.mockResolvedValueOnce([]);
+      const { visto, redesenhar } = montar("obraquenaoexiste");
+      await passar(700);
+      expect(visto.atual.vazio).toBe(true);
+
+      buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "Berserk" }]);
+      redesenhar("berserk");
+      await passar(300);
+      expect(visto.atual.vazio).toBe(false);
+    });
+
+    // ---------- o caso que derruba a versão derivada ----------
+    // Escolher uma sugestão chama `limpar(titulo)`, que esvazia a lista
+    // de propósito e faz o efeito ficar quieto na volta. Se o "não achei"
+    // saísse de `sugestoes.length === 0`, ele apareceria exatamente aí —
+    // logo depois de a obra ter sido ACHADA e escolhida.
+    it("escolher uma sugestão não vira 'não achei'", async () => {
+      buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "Berserk" }]);
+      const { visto, redesenhar } = montar("bers");
+      await passar(700);
+      expect(visto.atual.sugestoes).toHaveLength(1);
+
+      act(() => visto.atual.limpar("Berserk"));
+      redesenhar("Berserk"); // escolher escreve o título no campo
+      await passar(1000);
+
+      expect(visto.atual.sugestoes).toEqual([]);
+      expect(visto.atual.vazio).toBe(false);
+    });
+
+    // ---------- voltar ao título já escolhido ----------
+    // O caminho que o guarda do `jaEscolhido` cobre, e o único em que
+    // zerar ali muda alguma coisa: escolhe "Berserk", troca o nome por
+    // algo que não existe (vira "não achei"), e volta a escrever
+    // "Berserk". O efeito reconhece a pergunta que já respondeu e sai
+    // cedo — sem zerar, a mensagem de "não achei" ficaria na tela com o
+    // título escolhido no campo.
+    //
+    // Este teste nasceu de uma mutação que sobreviveu: apagar o
+    // `setVazio(false)` do guarda não derrubava nada.
+    it("voltar ao título escolhido apaga o 'não achei'", async () => {
+      buscarSugestoes.mockResolvedValueOnce([{ id: "1", titulo: "Berserk" }]);
+      const { visto, redesenhar } = montar("bers");
+      await passar(700);
+
+      act(() => visto.atual.limpar("Berserk"));
+      redesenhar("Berserk");
+      await passar(1000);
+
+      buscarSugestoes.mockResolvedValueOnce([]);
+      redesenhar("naoexisteisso");
+      await passar(1000);
+      expect(visto.atual.vazio).toBe(true);
+
+      redesenhar("Berserk"); // apagou e reescreveu o título escolhido
+      await passar(1000);
+      expect(visto.atual.vazio).toBe(false);
+    });
+
+    // "O catálogo não respondeu" é outra coisa de "o catálogo não tem".
+    // Mandar preencher à mão porque a rede caiu é conselho errado.
+    it("falha de rede não é 'não achei'", async () => {
+      buscarSugestoes.mockRejectedValueOnce(new Error("rede caiu"));
+      const { visto } = montar("berserk");
+      await passar(700);
+      expect(visto.atual.sugestoes).toEqual([]);
+      expect(visto.atual.vazio).toBe(false);
     });
   });
 });

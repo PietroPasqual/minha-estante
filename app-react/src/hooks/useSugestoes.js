@@ -21,6 +21,20 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
   // o pior momento possível.
   const [espera, setEspera] = useState(0);
 
+  // ---------- "o catálogo respondeu e não tinha nada" ----------
+  // Precisa ser estado PRÓPRIO, e não `!buscando && !sugestoes.length`.
+  // A lista fica vazia em cinco situações e só UMA delas é "não achei":
+  // nome curto demais, nada digitado ainda, busca em andamento, catálogo
+  // pedindo pausa, e — a pior — logo depois de a pessoa ESCOLHER uma
+  // sugestão, quando o `limpar` esvazia a lista de propósito.
+  //
+  // Derivar da lista vazia poria "Nenhuma obra encontrada" exatamente no
+  // instante em que a obra ACABOU de ser encontrada e escolhida.
+  //
+  // Por isso ele só é ligado por uma resposta concluída do catálogo, e
+  // desligado por todo o resto.
+  const [vazio, setVazio] = useState(false);
+
   // A escolha que a pessoa ACABOU de fazer na lista: título E tipo. Não é
   // estado porque não desenha nada — é só memória de "esta pergunta já foi
   // respondida"; ver `limpar`, no fim do arquivo.
@@ -35,6 +49,7 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
     if (!ativo || (nome || "").trim().length < MINIMO) {
       setSugestoes([]);
       setBuscando(false);
+      setVazio(false);
       return;
     }
     // O nome E o tipo são exatamente o que a pessoa escolheu: não há o
@@ -44,13 +59,23 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
     if (escolha && escolha.nome === nome && escolha.tipo === tipo) {
       setSugestoes([]);
       setBuscando(false);
+      setVazio(false);
       return;
     }
     let vivo = true;
     setBuscando(true);
+    setVazio(false);
     const t = setTimeout(() => {
       buscarSugestoes(nome, tipo)
-        .then((r) => vivo && setSugestoes(r || []))
+        .then((r) => {
+          if (!vivo) return;
+          const achados = r || [];
+          setSugestoes(achados);
+          setVazio(achados.length === 0);
+        })
+        // A falha NÃO liga o `vazio`: "o catálogo não respondeu" é outra
+        // coisa de "o catálogo não tem". Dizer "nenhuma obra encontrada"
+        // quando a rede caiu manda a pessoa preencher à mão sem motivo.
         .catch(() => vivo && setSugestoes([]))
         .finally(() => {
           if (!vivo) return;
@@ -88,7 +113,17 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
   const limpar = (tituloEscolhido = null) => {
     jaEscolhido.current = tituloEscolhido === null ? null : { nome: tituloEscolhido, tipo };
     setSugestoes([]);
+    // ---------- e NÃO mexe no `vazio` ----------
+    // A primeira versão zerava aqui também, por simetria. É inalcançável:
+    // `limpar` sempre vem de escolher uma sugestão, e para haver sugestão
+    // para escolher a busca precisa ter achado algo — ou seja, `vazio` já
+    // é falso. E o efeito que roda logo depois cai no guarda do
+    // `jaEscolhido`, que zera de novo.
+    //
+    // Ficou de fora porque a mutação provou: apagar aquela linha não
+    // derrubava teste nenhum. Linha que nenhum teste consegue matar é
+    // linha que faz a suíte parecer mais forte do que é.
   };
 
-  return { sugestoes, buscando, espera, limpar };
+  return { sugestoes, buscando, espera, vazio, limpar };
 }

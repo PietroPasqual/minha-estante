@@ -40,19 +40,30 @@ export const STATUS = {
 // Esta tabela é lida por COLUNA — "dorama usa ep. ou cap.?", "quais
 // tipos têm temporada?" — e uma propriedade por linha transformaria
 // seis linhas de resposta imediata em setenta e duas de rolagem.
+// ---------- `unidadeLonga` diz a POSIÇÃO, `rotuloTotal` diz o TODO ----------
+// Eram a mesma palavra, e para filme isso saía errado nos dois sentidos:
+// o botão pedia "Buscar minutos e capa" e o campo do fim dizia "Minuto
+// final". A duração de um filme não é um minuto — é a soma deles.
+//
+// `unidadeLonga` fica com a posição ("Minuto atual", "Capítulo inicial"),
+// que é onde ela sempre esteve certa. `rotuloTotal` é o nome do fim da
+// obra, e é o que aparece no botão de busca e no campo do total.
+//
+// Ele já vem com a palavra "final" embutida em vez de ser montado por
+// concatenação, porque "Duração final" não existe — é só "Duração".
 // prettier-ignore
 export const TIPOS = {
-  manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo", infinitivo: "ler",
+  manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", rotuloTotal: "Capítulo final", temporadas: false, verbo: "Lendo", infinitivo: "ler",
             reVerbo: "Reler", reTitulo: "Quantas vezes você já leu", reNome: "leitura", rePassado: "Releu" },
-  serie:  { label: "Série/TV",     emoji: "📺", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo", infinitivo: "ver",
+  serie:  { label: "Série/TV",     emoji: "📺", unidade: "ep.",  unidadeLonga: "Episódio", rotuloTotal: "Episódio final", temporadas: true,  verbo: "Vendo", infinitivo: "ver",
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
-  dorama: { label: "Dorama",       emoji: "🎭", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo", infinitivo: "ver",
+  dorama: { label: "Dorama",       emoji: "🎭", unidade: "ep.",  unidadeLonga: "Episódio", rotuloTotal: "Episódio final", temporadas: true,  verbo: "Vendo", infinitivo: "ver",
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
-  anime:  { label: "Anime",        emoji: "🌸", unidade: "ep.",  unidadeLonga: "Episódio", temporadas: true,  verbo: "Vendo", infinitivo: "ver",
+  anime:  { label: "Anime",        emoji: "🌸", unidade: "ep.",  unidadeLonga: "Episódio", rotuloTotal: "Episódio final", temporadas: true,  verbo: "Vendo", infinitivo: "ver",
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
-  filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto",   temporadas: false, verbo: "Vendo", infinitivo: "ver", minutos: true,
+  filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto", rotuloTotal: "Duração", temporadas: false, verbo: "Vendo", infinitivo: "ver", minutos: true,
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
-  livro:  { label: "Livro",        emoji: "📖", unidade: "cap.", unidadeLonga: "Capítulo", temporadas: false, verbo: "Lendo", infinitivo: "ler",
+  livro:  { label: "Livro",        emoji: "📖", unidade: "cap.", unidadeLonga: "Capítulo", rotuloTotal: "Capítulo final", temporadas: false, verbo: "Lendo", infinitivo: "ler",
             reVerbo: "Reler", reTitulo: "Quantas vezes você já leu", reNome: "leitura", rePassado: "Releu" },
 };
 

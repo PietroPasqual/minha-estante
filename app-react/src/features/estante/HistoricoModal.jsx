@@ -113,12 +113,28 @@ export default function HistoricoModal() {
                 <div className="stat-lab">por dia de leitura</div>
               </div>
             )}
+            {/* ---------- "para alcançar" não dizia alcançar o quê ----------
+                O valor é "em 3 semanas" e o rótulo completava com "para
+                alcançar" — uma frase pela metade, sobre um alvo que não
+                estava escrito em lugar nenhum.
+
+                O alvo é o `last_chapter`: o fim do que já saiu. Chegar lá
+                é ficar EM DIA, que é a palavra que o próprio modal usa na
+                mensagem logo abaixo ("Você está em dia com esta obra"). O
+                rótulo passa a usar a mesma, e as duas viram uma dupla em
+                vez de dois vocabulários.
+
+                O `title` diz de onde sai o número, porque uma previsão
+                sem premissa é chute: ela vem do ritmo da caixa ao lado. */}
             {previsao && previsao.texto && (
-              <div className="stat-box">
+              <div
+                className="stat-box"
+                title={`No seu ritmo, faltam ${fmtChap(previsao.faltam)} ${unidade} para você ficar em dia.`}
+              >
                 <div className="stat-num display" style={{ fontSize: "1.1rem" }}>
                   {previsao.texto}
                 </div>
-                <div className="stat-lab">para alcançar</div>
+                <div className="stat-lab">para ficar em dia</div>
               </div>
             )}
           </div>

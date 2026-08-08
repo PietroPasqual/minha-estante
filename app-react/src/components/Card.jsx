@@ -233,7 +233,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
     // regra fica desligada AQUI, e não no arquivo de configuração.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
-      className={`card st-${obra.status} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}
+      className={`card st-${obra.status} ${modoSelecao ? "modo-selecao" : ""} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}
       data-id={obra.id}
       onClick={aoClicar}
       onPointerDown={iniciarSegurar}

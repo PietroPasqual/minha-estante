@@ -3,7 +3,7 @@ import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import { IconeTipo, IconPasta } from "../../components/Icons";
 import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helpers";
-import { filtrarObras } from "../../lib/filtros";
+import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas } from "../../lib/pastas";
 import { estaArquivada } from "../../lib/arquivo";
 import { capTravado } from "../../lib/releitura";
@@ -176,13 +176,8 @@ export default function Estante() {
   const obras = useStore((s) => s.obras);
   const aba = useStore((s) => s.aba);
   const busca = useStore((s) => s.busca);
-  const filtroTipo = useStore((s) => s.filtroTipo);
-  const ordem = useStore((s) => s.ordem);
   const viewMode = useStore((s) => s.viewMode);
   const carregando = useStore((s) => s.carregando);
-  const tagsAtivas = useStore((s) => s.tagsAtivas);
-  const modoTag = useStore((s) => s.modoTag);
-  const notaMin = useStore((s) => s.notaMin);
   const pastaAberta = useStore((s) => s.pastaAberta);
   const fecharPasta = useStore((s) => s.fecharPasta);
   const confirmarId = useStore((s) => s.confirmarId);
@@ -190,20 +185,10 @@ export default function Estante() {
   const mostrarArquivadas = useStore((s) => s.mostrarArquivadas);
   const selecionadas = useStore((s) => s.selecionadas);
 
-  const lista = useMemo(
-    () =>
-      filtrarObras(obras, {
-        aba,
-        busca,
-        tipo: filtroTipo,
-        tags: tagsAtivas,
-        modoTag,
-        notaMin,
-        ordem,
-        mostrarArquivadas,
-      }),
-    [obras, aba, busca, filtroTipo, tagsAtivas, modoTag, notaMin, ordem, mostrarArquivadas]
-  );
+  // O cálculo saiu daqui para o hook. Enquanto ele morava neste arquivo,
+  // quem precisava da lista do lado de fora não tinha como pedi-la — e
+  // derivava por conta própria, errado. Ver o cabeçalho do hook.
+  const lista = useObrasFiltradas();
 
   // Obras com a mesma coleção (2+) viram uma pilha — regra em lib/pastas.js
   const entradas = useMemo(() => agruparEmPastas(lista), [lista]);
@@ -264,7 +249,11 @@ export default function Estante() {
   if (viewMode === "kanban") {
     return (
       <Suspense fallback={<Skeleton n={2} />}>
-        <Kanban />
+        {/* A lista vai por PROP, e não pelo store: o quadro é o único
+            modo de visualização que buscava as obras sozinho, e era por
+            isso que o filtro não chegava nele. Recebendo daqui, ele
+            desenha exatamente o que os outros três modos desenham. */}
+        <Kanban obras={lista} />
       </Suspense>
     );
   }
