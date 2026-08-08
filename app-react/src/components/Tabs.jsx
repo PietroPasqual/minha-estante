@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCampos } from "../store/useCampos";
 import { ABAS } from "../lib/helpers";
 import { estaArquivada } from "../lib/arquivo";
-import { prefereMenosMovimento } from "../lib/media";
+import { prefereMenosMovimento, haMaisAoLado } from "../lib/media";
 
 // ---------- Abas da estante ----------
 export default function Tabs() {
@@ -49,6 +49,33 @@ export default function Tabs() {
     });
   }, [aba, secao]);
 
+  // ---------- o esmaecido da ponta ----------
+  // A faixa rola, mas rolagem sem barra não parece rolagem — parece
+  // corte, e a aba escondida na borda fica inalcançável para quem não
+  // adivinha que dá para arrastar. O degradê só aparece quando há
+  // mesmo aba para o lado, e some ao chegar no fim.
+  //
+  // Quem responde a pergunta é `haMaisAoLado`, que é pura e tem teste:
+  // em jsdom toda medida de rolagem é zero, e um teste que perguntasse
+  // ao elemento passaria vazio sem nunca exercitar a conta.
+  //
+  // O `resize` entra porque a largura da faixa muda sem ninguém rolar
+  // nada — virar o celular, abrir o teclado, arrastar a janela.
+  const [temMais, setTemMais] = useState(false);
+  useEffect(() => {
+    const el = fileira.current;
+    if (!el) return;
+    const conferir = () => setTemMais(haMaisAoLado(el));
+    conferir();
+    el.addEventListener("scroll", conferir, { passive: true });
+    window.addEventListener("resize", conferir);
+    return () => {
+      el.removeEventListener("scroll", conferir);
+      window.removeEventListener("resize", conferir);
+    };
+    // as contagens mudam de largura ao ganhar um dígito, e aí a conta muda
+  }, [contaveis.length, aba, secao]);
+
   // A fileira promete um painel para o leitor de tela: aria-controls
   // aponta para a lista de obras, que agora se identifica como tabpanel
   // (em Estante.jsx). Sem isso, o anúncio era "aba 1 de 5" e nada mais —
@@ -73,6 +100,12 @@ export default function Tabs() {
           <span className="count">{contar(t.id)}</span>
         </button>
       ))}
+      {/* Mora aqui dentro, e não em volta, porque precisa ser `sticky`
+          DENTRO do rolador para parar na borda visível — em volta, ele
+          rolaria junto com as abas e ficaria preso ao fim da lista.
+          `aria-hidden` porque isto é uma tablist: o leitor de tela conta
+          as abas, e um filho a mais viraria "aba 7 de 7" sem existir. */}
+      {temMais && <span className="tabs-fade" aria-hidden="true" />}
     </div>
   );
 }

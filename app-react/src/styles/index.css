@@ -792,6 +792,45 @@
     scrollbar-width: none;
   }
   .tabs::-webkit-scrollbar { display: none; }
+  /* ---------- a ponta que avisa que a faixa continua ---------- */
+  /* O defeito: a faixa rola, mas rolagem sem barra não parece rolagem —
+     parece corte. "★ Favoritos" sumia na borda sem nada indicando que
+     houvesse mais, e a aba era inalcançável para quem não adivinhasse
+     que dava para arrastar.
+     Tentei antes quebrar linha, e trocou um problema por outro: cinco
+     abas em cima e uma sozinha embaixo, que parece defeito.
+     Aqui é um esmaecido do papel sobre a última aba visível.
+     ---------- por que é um filho, e não uma máscara ----------
+     `mask-image` na própria `.tabs` seria menos código e está errado:
+     a faixa é `sticky` e tem fundo opaco JUSTAMENTE para os cards
+     passarem por baixo dela sem aparecer. Mascarar o elemento apaga
+     junto o fundo, e o card de trás apareceria por dentro do esmaecido
+     enquanto a página rola.
+     ---------- por que quem decide se ele existe é o JavaScript ----------
+     Tentei sem: elemento de largura zero, `sticky right: 0`, contando
+     que ele parasse na borda direita e caísse sobre papel vazio quando
+     as abas coubessem. MEDIDO, e está errado: `sticky` não EMPURRA um
+     elemento para a borda, só o segura para não sair. Sem transbordo ele
+     fica onde caiu no fluxo — logo depois da última aba —, e o degradê
+     apagava a ponta de "★ Favoritos" numa faixa onde não havia nada
+     cortado.
+     Então quem responde "ainda há aba para o lado?" é `haMaisAoLado`,
+     que é pura e tem teste. O elemento só existe quando a resposta é
+     sim, e some ao chegar no fim da rolagem.
+     ---------- a margem negativa ----------
+     Ele tem 34px de pintura e 0 de espaço. Sem isso, aparecer o
+     esmaecido aumentaria a largura do conteúdo, que é justamente a conta
+     que decide se ele deve aparecer. */
+  .tabs-fade {
+    position: sticky;
+    right: 0;
+    flex: 0 0 auto;
+    width: 34px;
+    margin-right: -34px;
+    align-self: stretch;
+    pointer-events: none;
+    background: linear-gradient(to left, var(--paper), rgba(var(--paper-rgb), 0));
+  }
   .tab { scroll-snap-align: start; }
   .tab {
     border: 2px solid transparent;
@@ -1697,25 +1736,19 @@
   }
   @keyframes overlayFade { from { opacity: 0; } to { opacity: 1; } }
   @media (min-width: 560px) {
-    /* ---------- as abas cabem numa linha, e a sobra quebra ---------- */
-    /* `.tabs` é uma faixa rolável, e no celular isso é o certo: seis abas
-       não cabem em 360px de jeito nenhum. Numa tela larga, porém, a
-       rolagem não parece rolagem — parece corte, e "★ Favoritos" ficava
-       de fora sem nada indicando que houvesse mais.
-       Quebrar linha resolveu o corte e criou outro problema: as cinco
-       primeiras numa linha e "★ Favoritos" sozinha embaixo, o que parece
-       defeito, não escolha.
-       Então as abas emagrecem o suficiente para caberem: medido na
-       coluna de 820px, as seis pediam 846 e sobrava −58. Com o respiro
-       lateral em 12px, o vão em 6 e a bolinha da contagem no mesmo
-       tamanho que ela já tem no celular, passam a pedir 758 e sobram 30
-       — folga para as contagens virarem três dígitos sem quebrar.
+    /* ---------- as abas emagrecem para caber numa linha ---------- */
+    /* Medido na coluna de 820px: as seis pediam 846 e sobrava −58, então
+       "★ Favoritos" ficava de fora. Com o respiro lateral em 12px, o vão
+       em 6 e a bolinha da contagem no mesmo tamanho que ela já tem no
+       celular, passam a pedir 758 e sobram 30 — folga para as contagens
+       virarem três dígitos sem apertar.
        O corpo da letra fica em 12.5px de propósito: apertar a fonte para
        ganhar mais 15px mudaria o peso de TODA a barra por causa de uma
-       aba. Entre 560 e 900px a coluna é de 680/760 e não há emagrecimento
-       que faça caber — ali ainda quebra, e quebrar continua sendo melhor
-       do que sumir. */
-    .tabs { flex-wrap: wrap; overflow-x: visible; scroll-snap-type: none; gap: 6px; }
+       aba.
+       Entre 560 e 900px a coluna é de 680/760 e não há emagrecimento que
+       faça as seis caberem. Ali a faixa rola, como no celular — e quem
+       avisa que há mais é o esmaecido da ponta (ver `.tabs-fade`). */
+    .tabs { gap: 6px; }
     .tab { padding: 9px 12px; gap: 6px; }
     .tab .count { padding: 1px 5px; }
     .overlay { align-items: center; }
