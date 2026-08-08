@@ -150,6 +150,64 @@ export function ritmoDe(dias, capitulos) {
   return { porDia: Math.round((caps / dias) * 10) / 10, mesmoDia: false, capitulos: caps };
 }
 
+// ---------- Maratona ----------
+// A leitura mais intensa: muitos capítulos em pouco tempo.
+//
+// ---------- de onde saem os capítulos ----------
+// `chapter` primeiro, `last_chapter` como reserva. Numa obra terminada
+// os dois são o total, e a diferença só aparece em dado velho: obra
+// finalizada antes de o app conhecer o total tem `last_chapter` nulo, e
+// obra cujo total cresceu depois (mangá que voltou do hiato) tem
+// `last_chapter` maior do que a pessoa leu naquela vez. O que ela leu é
+// o `chapter`.
+//
+// Não é exato para releitura: quem releu uma obra de 300 capítulos leu
+// 300 de novo, e é isso que se conta. Sem um registro por leitura — que
+// não existe — não há como fazer melhor, e chutar menos seria inventar.
+const capitulosDe = (obra) => {
+  for (const v of [obra && obra.chapter, obra && obra.last_chapter]) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return null;
+};
+
+// As leituras mais intensas, da mais para a menos.
+//
+// ---------- a ordem, que é a regra inteira ----------
+// Quem terminou NO MESMO DIA vem na frente, sempre, ordenado por
+// capítulo. Não é preferência: `ritmoDe` devolve `porDia: null` para
+// duração zero (dividir por zero daria Infinity), então esses casos não
+// TÊM ritmo para comparar — e são justamente as maiores maratonas. Pô-los
+// no fim por falta de número seria deixar o pódio para quem leu menos.
+//
+// Depois deles, por capítulos por dia. O desempate final é pelo nome,
+// senão duas leituras iguais trocam de lugar a cada carregamento.
+export function maratonas(obras, leiturasPorObra = {}, limite = 3) {
+  const linhas = [];
+
+  for (const o of obras || []) {
+    const caps = capitulosDe(o);
+    if (caps === null) continue;
+
+    const leituras = (o && leiturasPorObra[o.id]) || [];
+    for (const d of duracoesDe(o, leituras)) {
+      const ritmo = ritmoDe(d.dias, caps);
+      if (!ritmo) continue;
+      linhas.push({ obra: o, n: d.n, dias: d.dias, ...ritmo, peloMenos: d.peloMenos });
+    }
+  }
+
+  const nome = (x) => String(x.obra.name || "");
+  return linhas
+    .sort((a, b) => {
+      if (a.mesmoDia !== b.mesmoDia) return a.mesmoDia ? -1 : 1;
+      const chave = a.mesmoDia ? b.capitulos - a.capitulos : b.porDia - a.porDia;
+      return chave || nome(a).localeCompare(nome(b), "pt-BR");
+    })
+    .slice(0, limite);
+}
+
 // ---------- A frase ----------
 // Um número de dias sozinho não diz nada sobre quem lê. "7" não
 // significa; "você termina o que começa em cerca de uma semana"

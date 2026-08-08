@@ -6,6 +6,7 @@ import {
   faltamParaMediana,
   ritmoDe,
   fraseDeTempo,
+  maratonas,
   MINIMO_DURACOES,
 } from "./tempo";
 
@@ -202,6 +203,70 @@ describe("ritmo", () => {
   it("duração ausente ou negativa não afirma nada", () => {
     expect(ritmoDe(null, 90)).toBe(null);
     expect(ritmoDe(-3, 90)).toBe(null);
+  });
+});
+
+describe("maratonas", () => {
+  const lida = (id, nome, dias, caps) =>
+    obra({ id, name: nome, chapter: caps, finalizacoes: [em(BASE + dias * DIA)] });
+
+  it("ordena pelas mais intensas", () => {
+    const m = maratonas([
+      lida("a", "Devagar", 100, 100), // 1/dia
+      lida("b", "Rápida", 4, 200), // 50/dia
+      lida("c", "Média", 10, 100), // 10/dia
+    ]);
+    expect(m.map((x) => x.obra.name)).toEqual(["Rápida", "Média", "Devagar"]);
+    expect(m[0].porDia).toBe(50);
+  });
+
+  // ---------- a regra inteira está nesta ordem ----------
+  // `ritmoDe` devolve `porDia: null` para duração zero — dividir por
+  // zero daria Infinity. Esses casos não TÊM ritmo para comparar, e são
+  // justamente as maiores maratonas: pô-los no fim por falta de número
+  // seria deixar o pódio para quem leu menos.
+  it("quem terminou no mesmo dia vem na frente de qualquer ritmo", () => {
+    const m = maratonas([
+      lida("a", "Num dia só", 0, 40),
+      lida("b", "Muito rápida", 1, 300), // 300/dia, e ainda assim atrás
+    ]);
+    expect(m[0].obra.name).toBe("Num dia só");
+    expect(m[0]).toMatchObject({ mesmoDia: true, porDia: null, capitulos: 40 });
+  });
+
+  it("entre as de mesmo dia, ganha quem leu mais", () => {
+    const m = maratonas([lida("a", "Curta", 0, 12), lida("b", "Longa", 0, 90)]);
+    expect(m.map((x) => x.obra.name)).toEqual(["Longa", "Curta"]);
+  });
+
+  // Sem desempate, duas leituras iguais trocam de lugar a cada
+  // carregamento e o pódio "pisca".
+  it("empate é desempatado pelo nome, sempre igual", () => {
+    const lista = [lida("a", "Zebra", 2, 100), lida("b", "Abelha", 2, 100)];
+    expect(maratonas(lista)[0].obra.name).toBe("Abelha");
+    expect(maratonas([...lista].reverse())[0].obra.name).toBe("Abelha");
+  });
+
+  it("obra sem contagem de capítulo fica de fora", () => {
+    const semCaps = obra({ id: "x", chapter: 0, finalizacoes: [em(BASE + DIA)] });
+    expect(maratonas([semCaps])).toEqual([]);
+  });
+
+  // `last_chapter` é reserva: obra finalizada antes de o app conhecer o
+  // total tem `chapter` preenchido e `last_chapter` nulo, e o contrário
+  // também acontece.
+  it("usa `last_chapter` quando não há `chapter`", () => {
+    const o = obra({ id: "y", chapter: 0, last_chapter: 80, finalizacoes: [em(BASE + 2 * DIA)] });
+    expect(maratonas([o])[0].capitulos).toBe(80);
+  });
+
+  it("leitura em andamento não entra: não tem duração", () => {
+    expect(maratonas([obra({ chapter: 50 })])).toEqual([]);
+  });
+
+  it("respeita o limite pedido", () => {
+    const lista = [1, 2, 3, 4, 5].map((i) => lida("o" + i, "Obra " + i, i, 100));
+    expect(maratonas(lista, {}, 2)).toHaveLength(2);
   });
 });
 
