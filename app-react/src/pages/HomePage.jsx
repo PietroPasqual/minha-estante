@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { useStore } from "../store/useStore";
 import Masthead from "../components/Masthead";
 import Tabs from "../components/Tabs";
@@ -9,10 +10,26 @@ import MetaBar from "../features/estante/MetaBar";
 import BarraSelecao from "../features/estante/BarraSelecao";
 import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
-import Social from "../features/social/Social";
-import EstanteAmigo from "../features/social/EstanteAmigo";
-import PerfilAmigo from "../features/social/PerfilAmigo";
-import Perfil from "../features/perfil/Perfil";
+
+// ---------- as outras duas seções são baixadas quando abertas ----------
+// A seção padrão é a estante, e estas quatro telas só existem depois de
+// alguém tocar em Social ou Perfil — mas vinham no pedaço principal,
+// baixadas por todo mundo em toda visita.
+//
+// Medido no build: o JS inicial caiu de 249,5 kB para 186,1 kB (80,3 →
+// 62,0 gzip) e o CSS de 94,0 para 81,0 kB (18,2 → 16,3 gzip). O CSS cai
+// junto porque o `perfil.css` viaja no pedaço do Perfil.
+//
+// `EstanteAmigo` e `PerfilAmigo` entram na conta mesmo sendo pequenos:
+// eles são desenhados POR CIMA da seção e só se alcança tocando num
+// amigo, que é ainda mais raro que abrir o social.
+//
+// A estante NÃO entra: ela é a primeira tela, e adiá-la trocaria o
+// tamanho do download por uma espera na cara de quem abre o app.
+const Social = lazy(() => import("../features/social/Social"));
+const EstanteAmigo = lazy(() => import("../features/social/EstanteAmigo"));
+const PerfilAmigo = lazy(() => import("../features/social/PerfilAmigo"));
+const Perfil = lazy(() => import("../features/perfil/Perfil"));
 
 // ---------- Página principal ----------
 // As duas linhas de abas (estante e social) ficam sempre visíveis,
@@ -53,23 +70,29 @@ export default function HomePage() {
         {secao !== "perfil" && <Tabs />}
         {secao !== "perfil" && <TabsSocial />}
 
-        {amigoAberto ? (
-          <EstanteAmigo />
-        ) : amigoPerfilAberto ? (
-          <PerfilAmigo />
-        ) : secao === "perfil" ? (
-          <Perfil />
-        ) : secao === "social" ? (
-          <Social />
-        ) : (
-          <>
-            <Tipbar />
-            <MetaBar />
-            <Tagbar />
-            <Estante />
-            <BarraSelecao />
-          </>
-        )}
+        {/* O ramo da estante não tem componente adiado, então o
+            Suspense nunca segura nada nele — o `fallback` só aparece na
+            primeira vez que se abre o social ou o perfil, e uma vez por
+            visita. */}
+        <Suspense fallback={<div className="loading mono">carregando…</div>}>
+          {amigoAberto ? (
+            <EstanteAmigo />
+          ) : amigoPerfilAberto ? (
+            <PerfilAmigo />
+          ) : secao === "perfil" ? (
+            <Perfil />
+          ) : secao === "social" ? (
+            <Social />
+          ) : (
+            <>
+              <Tipbar />
+              <MetaBar />
+              <Tagbar />
+              <Estante />
+              <BarraSelecao />
+            </>
+          )}
+        </Suspense>
       </main>
       <BottomNav />
     </div>
