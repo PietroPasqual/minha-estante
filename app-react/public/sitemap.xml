@@ -1,24 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ---------- O mapa do site ----------
+<!-- ========== O mapa do site ==========
      O Estanty tem UMA página para o buscador: a inicial. Todo o resto é
      uma de duas coisas, e nenhuma entra aqui:
 
-       - o app em si, que só existe depois do login — o rastreador nunca
-         chega lá, e não adiantaria listar;
-       - `?share=` e `?lista=`, que são a estante de uma pessoa aberta
-         por um token. Listar um desses aqui seria ENTREGAR o token ao
-         Google com as próprias mãos.
+       o app em si, que só existe depois do login. O rastreador nunca
+       chega lá, e não adiantaria listar;
 
-     ---------- por que só <loc> ----------
+       `?share=` e `?lista=`, que são a estante de uma pessoa aberta por
+       um token. Listar um desses aqui seria ENTREGAR o token ao Google
+       com as próprias mãos.
+
+     ========== por que só <loc> ==========
      Sem `changefreq` nem `priority`: o Google diz, na documentação dele,
      que ignora os dois. E sem `lastmod` porque a data teria de ser
-     atualizada a cada deploy para não mentir — e um `lastmod` que mente
-     é pior que nenhum, já que o buscador deixa de confiar nele e passa a
+     atualizada a cada deploy para não mentir, e um `lastmod` que mente é
+     pior que nenhum: o buscador deixa de confiar nele e passa a
      reagendar a visita por conta própria.
 
+     ========== por que o traço aqui é `=` ==========
+     O separador desta casa é o traço repetido, e ele NÃO CABE em XML:
+     dois hifens seguidos são proibidos dentro de comentário, e o arquivo
+     inteiro passa a não parsear. Isso já foi para produção uma vez, e
+     quem viu foi o navegador do usuário. Há um teste que agora PARSEIA o
+     arquivo, em vez de procurar texto nele: src/lib/sitemap.test.js.
+
      O domínio aparece aqui, no robots.txt, no index.html e no
-     security.txt. Há um teste que exige que os quatro digam o mesmo:
-     src/lib/sitemap.test.js. -->
+     security.txt. O mesmo teste exige que os quatro digam a mesma
+     coisa. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://estanty.com.br/</loc>

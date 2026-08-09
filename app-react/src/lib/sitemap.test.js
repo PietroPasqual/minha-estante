@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { resolve, join, extname } from "node:path";
 
 const arquivo = (p) => {
   const caminho = resolve(process.cwd(), p);
@@ -30,11 +30,26 @@ describe("o mapa do site", () => {
     expect(sitemap, "public/sitemap.xml sumiu").not.toBe("");
   });
 
-  it("é XML de sitemap de verdade", () => {
+  // ---------- parsear, e não só procurar texto ----------
+  // Este teste conferia a declaração e o namespace por regex, e passava
+  // com um arquivo que NENHUM parser aceita: o estilo de comentário da
+  // casa é `---------- título ----------`, e XML proíbe `--` dentro de
+  // comentário. O arquivo subiu para produção quebrado e quem viu foi o
+  // navegador, não o teste. Procurar texto não é ler XML.
+  it("é XML que um parser aceita", () => {
+    const doc = new DOMParser().parseFromString(sitemap, "text/xml");
+    const erro = doc.querySelector("parsererror");
+    expect(erro && erro.textContent, "o XML não parseia").toBeFalsy();
+  });
+
+  it("tem a declaração e o namespace que o Google exige", () => {
     expect(sitemap).toMatch(/^<\?xml version="1\.0" encoding="UTF-8"\?>/);
-    expect(sitemap, "sem o namespace, o Google recusa o arquivo inteiro").toContain(
-      'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
-    );
+    const doc = new DOMParser().parseFromString(sitemap, "text/xml");
+    expect(doc.documentElement.tagName).toBe("urlset");
+    expect(
+      doc.documentElement.namespaceURI,
+      "sem o namespace, o Google recusa o arquivo inteiro"
+    ).toBe("http://www.sitemaps.org/schemas/sitemap/0.9");
   });
 
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -54,6 +69,48 @@ describe("o mapa do site", () => {
     // entram, e a explicação não pode disparar a própria conferência
     const semComentario = sitemap.replace(/<!--[\s\S]*?-->/g, "");
     expect(semComentario, "token de estante alheia no sitemap").not.toMatch(/share=|lista=/);
+  });
+});
+
+// ---------- o defeito não era do sitemap, era de classe ----------
+// O `--` proibido em comentário XML derrubou o sitemap inteiro em
+// produção. O `public/` tem outros arquivos que um programa alheio
+// PARSEIA — o ícone SVG, o manifest do app — e nenhum deles falha de
+// jeito visível: o SVG some, o manifest tira o "instalar" do navegador.
+// Nada disso aparece na tela de quem desenvolve.
+describe("todo arquivo estruturado do public/ parseia", () => {
+  const varrer = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const caminho = join(dir, e.name);
+      return e.isDirectory() ? varrer(caminho) : [caminho];
+    });
+
+  const raiz = resolve(process.cwd(), "public");
+  const alvos = varrer(raiz).filter((f) => [".svg", ".xml", ".json"].includes(extname(f)));
+
+  it("a varredura acha os arquivos", () => {
+    // sem isto, um `public/` renomeado faria os testes abaixo passarem
+    // sobre uma lista vazia
+    expect(alvos.length, "nenhum arquivo estruturado encontrado no public/").toBeGreaterThan(2);
+  });
+
+  it("nenhum tem erro de sintaxe", () => {
+    const quebrados = [];
+    for (const f of alvos) {
+      const texto = readFileSync(f, "utf8");
+      const nome = f.slice(raiz.length + 1);
+      if (extname(f) === ".json") {
+        try {
+          JSON.parse(texto);
+        } catch (e) {
+          quebrados.push(`${nome}: ${e.message}`);
+        }
+        continue;
+      }
+      const erro = new DOMParser().parseFromString(texto, "text/xml").querySelector("parsererror");
+      if (erro) quebrados.push(`${nome}: ${erro.textContent}`);
+    }
+    expect(quebrados).toEqual([]);
   });
 });
 
