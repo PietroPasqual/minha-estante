@@ -1,4 +1,5 @@
 import { lerMeta } from "./meta";
+import { ler } from "./armazenamento";
 
 // ---------- Conquistas ----------
 // Cada uma é uma função pura sobre o objeto de estatísticas,
@@ -194,9 +195,9 @@ export function calcularStats(obras, { amigos = 0, grupos = 0, maxSemana = 0 } =
     amigos,
     numGrupos: grupos,
     maxSemana,
-    fezBackup: localStorage.getItem("achv:backup") === "1",
-    viuWrapped: localStorage.getItem("achv:wrapped") === "1",
-    coruja: localStorage.getItem("achv:coruja") === "1",
+    fezBackup: ler("achv:backup") === "1",
+    viuWrapped: ler("achv:wrapped") === "1",
+    coruja: ler("achv:coruja") === "1",
   };
 }
 

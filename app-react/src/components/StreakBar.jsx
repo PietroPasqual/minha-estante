@@ -4,6 +4,7 @@ import { useCampos } from "../store/useCampos";
 import { mapaDeCalor, porMesDeLeitura } from "../lib/streak";
 import { fmtChap } from "../lib/helpers";
 import { IconChama } from "./Icons";
+import { escrever, ler } from "../lib/armazenamento";
 
 // ---------- Sequência de leitura e mapa do ano ----------
 // A sequência aparece na estante; o mapa completo fica nas estatísticas.
@@ -127,7 +128,7 @@ const CHAVE_VISTA = "streak:vista";
 
 const vistaGuardada = () => {
   try {
-    return localStorage.getItem(CHAVE_VISTA) === "colunas" ? "colunas" : "mapa";
+    return ler(CHAVE_VISTA) === "colunas" ? "colunas" : "mapa";
   } catch {
     // modo privado de alguns navegadores recusa até a leitura
     return "mapa";
@@ -142,7 +143,7 @@ export function SeisMeses() {
   const trocar = (v) => {
     setVista(v);
     try {
-      localStorage.setItem(CHAVE_VISTA, v);
+      escrever(CHAVE_VISTA, v);
     } catch {
       // sem espaço ou sem permissão: a vista vale para esta sessão e
       // pronto — perder a preferência não pode derrubar o gráfico

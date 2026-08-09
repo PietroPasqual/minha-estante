@@ -3,20 +3,17 @@
 // lembra qual era esse número na conferida anterior, para poder dizer
 // "saíram 3 capítulos novos" em vez de só "faltam 3 para você".
 
+import { escreverJson, lerJson } from "./armazenamento";
+
 const CHAVE = "caps:conhecidos";
 
 export function lerConhecidos() {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE) || "{}");
-  } catch (e) {
-    return {};
-  }
+  const m = lerJson(CHAVE, {});
+  return m && typeof m === "object" && !Array.isArray(m) ? m : {};
 }
 
 function gravarConhecidos(mapa) {
-  try {
-    localStorage.setItem(CHAVE, JSON.stringify(mapa));
-  } catch (e) {}
+  escreverJson(CHAVE, mapa);
 }
 
 // Registra o estado atual como "já conhecido" (sem novidade a mostrar).

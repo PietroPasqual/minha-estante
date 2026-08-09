@@ -2,13 +2,14 @@ import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
 import { GUIA } from "../../lib/guia";
 import Modal from "../../components/Modal";
+import { escrever } from "../../lib/armazenamento";
 
 // ---------- Guia da Estante ----------
 export default function GuiaModal() {
   const fecharGuia = useStore((s) => s.fecharGuia);
 
   useEffect(() => {
-    localStorage.setItem("estante:guia-v1", "1"); // não abre sozinho de novo
+    escrever("estante:guia-v1", "1"); // não abre sozinho de novo
     const onKey = (e) => e.key === "Escape" && fecharGuia();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

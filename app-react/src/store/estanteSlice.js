@@ -52,6 +52,7 @@ import { eventosDe, eventoDeCriacao, podePublicar } from "../lib/feed";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import { estaOffline, erroDeRede, idTemporario, ehTemporario } from "../lib/fila";
+import { escrever } from "../lib/armazenamento";
 
 // O banco não conhece a coluna: quem não rodou `releituras.sql` ou
 // `finalizacoes.sql`. O código do PostgREST é o do PostgreSQL
@@ -412,7 +413,7 @@ export const criarEstanteSlice = (set, get) => ({
     if (delta > 0) {
       set({ meta: registrarLeitura(delta) }); // conta para a meta semanal
       const h = new Date().getHours();
-      if (h < 5) localStorage.setItem("achv:coruja", "1"); // conquista Coruja
+      if (h < 5) escrever("achv:coruja", "1"); // conquista Coruja
     }
     if (delta > 0 && get().novidades[id]) get().verNovidade(id);
     get().agendarSalvarCap(id, novo, delta);

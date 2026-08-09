@@ -3,6 +3,7 @@ import { useStore } from "../../store/useStore";
 import { fmtChap, tipoDe } from "../../lib/helpers";
 import Modal from "../../components/Modal";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { escrever } from "../../lib/armazenamento";
 
 // ---------- Estante Wrapped ----------
 // Retrospectiva em cards deslizáveis, montada a partir das obras.
@@ -20,7 +21,7 @@ export default function WrappedModal() {
 
   // marca a conquista "Retrospectiva" na primeira vez
   useEffect(() => {
-    localStorage.setItem("achv:wrapped", "1");
+    escrever("achv:wrapped", "1");
   }, []);
 
   const slides = useMemo(() => {

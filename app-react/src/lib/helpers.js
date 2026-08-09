@@ -1,4 +1,5 @@
 import { prefereTemaEscuro } from "./media";
+import { escrever, ler } from "./armazenamento";
 // ---------- Constantes e utilitários ----------
 // Espelham o app antigo, mas sem SVG em string: os ícones agora são
 // componentes React (veja components/Icons.jsx).
@@ -235,12 +236,11 @@ export const limparNick = (v) =>
     .slice(0, 20);
 
 // Tema: lê, aplica e alterna (mesma chave do app atual).
-export const temaAtual = () =>
-  localStorage.getItem("me-theme") || (prefereTemaEscuro() ? "dark" : "light");
+export const temaAtual = () => ler("me-theme") || (prefereTemaEscuro() ? "dark" : "light");
 
 export const aplicarTema = (t) => {
   document.documentElement.setAttribute("data-theme", t);
-  localStorage.setItem("me-theme", t);
+  escrever("me-theme", t);
 };
 
 // Normaliza nomes para comparar obras entre estantes diferentes
