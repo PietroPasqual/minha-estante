@@ -107,11 +107,20 @@ describe("o guia prende a saída no rodapé", () => {
   });
 });
 
-// ---------- o padding lateral do modal tem quatro valores ----------
-// 26 / 20 / 16 / 14, em quatro blocos. Quem precisa sangrar até a borda
-// (a alça do topo, o rodapé preso) precisa do negativo desse número — e
-// eram três cópias escritas à mão, que precisavam ser mantidas em
-// sincronia. Este teste existe para não nascer a quinta.
+// ---------- o padding lateral do modal tem três valores ----------
+// 26 / 16 / 14, em três blocos. Quem precisa sangrar até a borda (a alça
+// do topo, o rodapé preso) precisa do negativo desse número — e eram
+// três cópias escritas à mão, que precisavam ser mantidas em sincronia.
+// Este teste existe para não nascer a quarta.
+//
+// Eram QUATRO, e um deles era mentira: o bloco `@media (max-width:559px)`
+// tinha dois `.modal` declarando padding, e o de baixo (`16px`) vencia o
+// de cima (`20px`) por ordem. Medido a 430px: saía 20px de respiro, o que
+// só a regra de baixo explica. Este comentário e o número abaixo
+// descreviam um valor que nunca chegou à tela.
+//
+// Quem acusou foi o src/styles/__tests__/declaracao-morta.test.js, que
+// varre o arquivo inteiro atrás desse padrão.
 describe("quem sangra até a borda pede a variável", () => {
   // Cada `.modal { ... }` que define `padding` precisa definir também o
   // `--modal-pad`, senão a variável fica com o valor do bloco anterior e
@@ -125,8 +134,8 @@ describe("quem sangra até a borda pede a variável", () => {
     expect(semVariavel).toEqual([]);
   });
 
-  it("são 4 blocos declarando o padding do modal", () => {
-    expect(blocosDoModal.filter((b) => b.includes("--modal-pad:"))).toHaveLength(4);
+  it("são 3 blocos declarando o padding do modal", () => {
+    expect(blocosDoModal.filter((b) => b.includes("--modal-pad:"))).toHaveLength(3);
   });
 
   for (const [nome, seletor] of [

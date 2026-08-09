@@ -143,17 +143,6 @@ export function IconeTipo({ tipo, ...rest }) {
   return <Comp {...rest} />;
 }
 
-export const IconPessoas3 = (p) => (
-  <svg {...base} {...p}>
-    <circle cx="12" cy="6" r="2.6" />
-    <circle cx="5" cy="9" r="2.2" />
-    <circle cx="19" cy="9" r="2.2" />
-    <path d="M7.5 21v-1a4.5 4.5 0 0 1 9 0v1" />
-    <path d="M1.5 17.5V17a3.5 3.5 0 0 1 4.6-3.3" />
-    <path d="M22.5 17.5V17a3.5 3.5 0 0 0-4.6-3.3" />
-  </svg>
-);
-
 export const IconRota = (p) => (
   <svg {...base} {...p}>
     <circle cx="6" cy="19" r="3" />
