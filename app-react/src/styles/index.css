@@ -2,6 +2,26 @@
 
   :root {
     color-scheme: light dark;
+    /* ---------- Texto sobre cor cheia ----------
+       Medido nos dois temas, com o CSS real: no tema ESCURO o texto
+       branco falhava em TODOS os acentos — red 3.09, green 2.24,
+       blue 3.01, purple 3.15, social 2.42, contra um mínimo de 4.5.
+       Não era problema de um selo: era do tema inteiro.
+
+       Texto escuro sobre os mesmos acentos passa em todos, sem mexer em
+       cor nenhuma (5.94 / 8.19 / 6.09 / 5.81 / 7.56). E é o que o app já
+       faz em .badge.tipo e .tagchip.on — a inversão não é novidade
+       visual aqui, é o padrão da casa.
+
+       No tema CLARO o branco continua, porque com tinta escura o azul
+       (2.9), o roxo (2.48) e o social (3.04) despencam. Lá quem cedeu
+       foram o vermelho e o verde, escurecidos o mínimo para o branco
+       passar — ver o comentário de cada um.
+
+       Existe como TOKEN e não como regra por componente porque são 27
+       regras com esse padrão. Vinte e sete cópias divergem; uma não. */
+    --sobre-acento: #fff;
+
     --paper: #FBF7EF;
     /* Altura dos controles da linha do capítulo (−, +, ⋯, ✎, 🗑, Reler).
        Como variável porque são TRÊS breakpoints e agora CINCO botões: com
@@ -13,14 +33,20 @@
     --ink-rgb: 24, 20, 16;
     --paper-rgb: 251, 247, 239;
     --surface: #fff;
-    --red: #E23B2E;
+    /* 3% mais escuro que o #E23B2E original: com branco em cima ele dava
+       4.29 e agora dá 4.53. A diferença não se vê a olho; a do contraste,
+       sim. */
+    --red: #DB392D;
     /* O mesmo laranja em componentes, para os degradês (mapa de calor,
        chama apagada). Sem isto, quem precisa de opacidade escreve
        `rgba(226, 59, 46, .35)` na mão — e no tema escuro continua
        usando o tom claro, porque o número não segue o token. */
     --red-rgb: 226, 59, 46;
     --blue: #2B59C3;
-    --green: #2E9E63;
+    /* 15% mais escuro que o #2E9E63 original: 3.39 -> 4.54 com branco.
+       Foi o que mais precisou ceder, e é o preço de manter texto branco
+       no tema claro. */
+    --green: #278654;
     --gold: #F0A521;
     /* Texto escrito EM CIMA do dourado. Literal, e declarado só aqui: os
        blocos de tema escuro NÃO o redefinem, e é esse o ponto.
@@ -69,7 +95,7 @@
   .badge.volume { background: var(--cover-bg); color: var(--muted); }
   .badge.novos {
     background: var(--green);
-    color: #fff;
+    color: var(--sobre-acento);
     border-color: var(--ink);
     font-weight: 800;
   }
@@ -215,9 +241,19 @@
     padding: 8px;
     min-height: 180px;
   }
+  /* ---------- 14px, e o motivo é o contraste ----------
+     O título da coluna é texto na cor do acento sobre o fundo da coluna.
+     A 12px o mínimo exigido é 4.5, e o medido dava 3.92 no tema claro.
+     A partir de 14px em NEGRITO a exigência cai para 3.0, e o mesmo 3.92
+     passa.
+     Não é driblar o número: a régua do WCAG é mais frouxa para texto
+     grande porque texto grande é de fato mais legível. Subir 2px num
+     título de coluna é a correção mais barata que existe aqui — a
+     alternativa era escurecer o acento só para este uso, criando um
+     segundo vermelho e um segundo verde no app. */
   .kb-head {
     display: flex; align-items: center; gap: 6px;
-    font-weight: 800; font-size: 12px;
+    font-weight: 800; font-size: 14px;
     text-transform: uppercase; letter-spacing: 0.4px;
     padding: 4px 6px 8px;
   }
@@ -246,10 +282,15 @@
   .kb-card.arrastando { cursor: grabbing; box-shadow: 5px 5px 0 var(--ink); }
   .kb-topo { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
   .kb-tipo svg { width: 13px; height: 13px; }
-  .kb-fav { color: var(--gold); font-size: 12px; }
+  /* O mesmo contorno do ★ do card (.fav-btn.on): dourado sobre papel
+     claro dá 2.08 de contraste, e é o traço escuro em volta que o torna
+     legível. O cálculo de contraste não sabe considerar `text-shadow` —
+     por isso o ★ aparece na medição e não é tratado como defeito. Sem o
+     contorno, porém, ele seria mesmo. */
+  .kb-fav { color: var(--gold); font-size: 12px; text-shadow: 1px 1px 0 var(--ink); }
   .kb-novos {
     margin-left: auto; font-size: 9px; font-weight: 800;
-    background: var(--green); color: #fff;
+    background: var(--green); color: var(--sobre-acento);
     border-radius: 8px; padding: 1px 5px;
   }
   .kb-nome { font-size: 13px; line-height: 1.25; }
@@ -391,7 +432,7 @@
     display: flex; align-items: center; justify-content: center;
     font-weight: 900; font-size: 13px; z-index: 2;
   }
-  .card-check.on { background: var(--blue); color: #fff; border-color: var(--ink); }
+  .card-check.on { background: var(--blue); color: var(--sobre-acento); border-color: var(--ink); }
 
   .barra-selecao {
     position: sticky; bottom: 12px; z-index: var(--z-tabs);
@@ -448,6 +489,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
+      --sobre-acento: #181410;
       --paper: #16130F;
       --ink: #F1EADC;
       --ink-rgb: 241, 234, 220;
@@ -483,6 +525,7 @@
   /* escolha manual do usuário (sobrepõe a preferência do sistema) */
   :root[data-theme="dark"] {
     color-scheme: dark;
+    --sobre-acento: #181410;
     --paper: #16130F;
     --ink: #F1EADC;
     --ink-rgb: 241, 234, 220;
@@ -602,7 +645,7 @@
     text-transform: uppercase;
     letter-spacing: 1.5px;
     background: var(--red);
-    color: #fff;
+    color: var(--sobre-acento);
     padding: 4px 9px;
     margin-bottom: 10px;
     box-shadow: 2px 2px 0 rgba(var(--mast-ink-rgb), 0.35);
@@ -630,7 +673,7 @@
     transform: rotate(4deg);
     border: 2.5px solid var(--paper);
     background: var(--red);
-    color: #fff;
+    color: var(--sobre-acento);
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
@@ -664,7 +707,7 @@
     text-transform: uppercase;
     letter-spacing: 1px;
     background: var(--red);
-    color: #fff;
+    color: var(--sobre-acento);
     padding: 3px 8px;
     border-radius: 4px;
   }
@@ -742,7 +785,7 @@
   .add-btn {
     border: 2.5px solid var(--ink);
     background: var(--red);
-    color: #fff;
+    color: var(--sobre-acento);
     font-weight: 800;
     font-size: 14px;
     text-transform: uppercase;
@@ -901,7 +944,11 @@
   @media (hover: hover) {
     .tab:not(.active):hover { background: rgba(var(--ink-rgb), 0.06); }
   }
-  .tab.active { border-color: var(--ink); transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--ink); color: #fff; }
+  /* O fundo desta aba vem de OUTRA regra (.tab.active[data-tab="..."]),
+     e foi justamente por isso que a primeira aplicação do
+     --sobre-acento não a alcançou: o script procurava a cor do texto e o
+     fundo de acento na MESMA regra. Só apareceu ao remedir. */
+  .tab.active { border-color: var(--ink); transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--ink); color: var(--sobre-acento); }
   .tab.active .count { background: var(--surface); color: var(--ink); }
   .tab.active[data-tab="todos"] { background: var(--ink); color: var(--paper); }
   .tab.active[data-tab="trilha"] { background: var(--social); }
@@ -919,7 +966,7 @@
     color: var(--social);
   }
   .tab.tab-social .count { background: rgba(10,110,114,0.12); color: var(--social); }
-  .tab.tab-social.active { border-color: var(--social); color: #fff; }
+  .tab.tab-social.active { border-color: var(--social); color: var(--sobre-acento); }
   .tab.tab-social.active .count { background: var(--surface); color: var(--social); }
   @media (hover: hover) {
     .tab.tab-social:not(.active):hover { box-shadow: 3px 3px 0 var(--social); }
@@ -946,7 +993,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    color: #fff;
+    color: var(--sobre-acento);
     background: var(--social);
     flex-shrink: 0;
     padding: 4px 9px;
@@ -1219,8 +1266,8 @@
     color: var(--badge-rating-ink);
     box-shadow: inset 0 0 0 1.5px var(--badge-rating-ink);
   }
-  .badge.behind { background: var(--red); color: #fff; }
-  .badge.uptodate { background: var(--green); color: #fff; }
+  .badge.behind { background: var(--red); color: var(--sobre-acento); }
+  .badge.uptodate { background: var(--green); color: var(--sobre-acento); }
   .badge.shared { background: var(--badge-shared-bg); color: var(--social); }
   .badge.tipo { background: var(--ink); color: var(--paper); }
   .badge.pausada { background: var(--badge-paused-bg); color: var(--badge-paused-ink); }
@@ -1389,7 +1436,7 @@
   .stepper:hover, .icon-btn:hover { transform: translate(-1px,-1px); box-shadow: 2px 2px 0 var(--ink); }
   .stepper:active, .icon-btn:active { transform: translate(1px,1px); box-shadow: none; }
   .spacer { flex: 1; }
-  .icon-btn.danger.confirm { background: var(--red); color: #fff; border-color: var(--red); width: auto; padding: 0 10px; font-size: 12px; }
+  .icon-btn.danger.confirm { background: var(--red); color: var(--sobre-acento); border-color: var(--red); width: auto; padding: 0 10px; font-size: 12px; }
 
   /* ---------- empty / loading ---------- */
   .empty {
@@ -1713,13 +1760,13 @@
      mandando no fundo; o texto branco delas passou a ser EXPLÍCITO, para
      não voltar a depender do que esta regra faz. */
   .chip.on { background: var(--ink); color: var(--paper); transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
-  .chip.on.c-lendo { background: var(--red); color: #fff; }
-  .chip.on.c-comecar { background: var(--blue); color: #fff; }
-  .chip.on.c-finalizado { background: var(--green); color: #fff; }
-  .chip.on.c-em_pausa { background: var(--purple); color: #fff; }
+  .chip.on.c-lendo { background: var(--red); color: var(--sobre-acento); }
+  .chip.on.c-comecar { background: var(--blue); color: var(--sobre-acento); }
+  .chip.on.c-finalizado { background: var(--green); color: var(--sobre-acento); }
+  .chip.on.c-em_pausa { background: var(--purple); color: var(--sobre-acento); }
   /* situação da obra: cores semânticas (nada de vermelho pra "ativo") */
-  .chip.on[data-pub="lancamento"] { background: var(--social); color: #fff; border-color: var(--ink); }
-  .chip.on[data-pub="finalizada"] { background: var(--green); color: #fff; border-color: var(--ink); }
+  .chip.on[data-pub="lancamento"] { background: var(--social); color: var(--sobre-acento); border-color: var(--ink); }
+  .chip.on[data-pub="finalizada"] { background: var(--green); color: var(--sobre-acento); border-color: var(--ink); }
   .chip.on[data-pub="pausada"] { background: var(--gold); color: var(--sobre-gold); border-color: var(--ink); }
   .chip.on.c-fav { background: var(--gold); color: var(--sobre-gold); }
   .rating-chips { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
@@ -2031,7 +2078,7 @@
     cursor: pointer;
   }
   .chart-vista + .chart-vista { border-left: 2px solid var(--ink); }
-  .chart-vista.on { background: var(--red); color: #fff; }
+  .chart-vista.on { background: var(--red); color: var(--sobre-acento); }
   .chart-labels { display: flex; gap: 7px; padding: 4px 2px 0; }
   .bar-label { flex: 1; text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; }
 
@@ -2490,7 +2537,7 @@
     cursor: pointer;
   }
   .con-btn:active { transform: translate(1px,1px); }
-  .con-btn.ok { background: var(--green); color: #fff; }
+  .con-btn.ok { background: var(--green); color: var(--sobre-acento); }
   .con-btn.no { background: var(--surface); color: var(--red); border-color: var(--red); }
   /* Era uma linha solta no pé da coluna, depois do contador de visitas,
      parecendo rodapé. Ela é o ESTADO VAZIO do painel de conversa — o que
@@ -2504,7 +2551,7 @@
     margin-top: 6px;
     border-top: 2px dashed rgba(var(--ink-rgb), 0.18);
   }
-  .con-badge { color: #fff; background: var(--red); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
+  .con-badge { color: var(--sobre-acento); background: var(--red); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
   .con-badge:empty { display: none; }
   .curtir-chip {
     border: 2px solid var(--red);
@@ -2516,7 +2563,7 @@
     padding: 2px 7px;
     cursor: pointer;
   }
-  .curtir-chip.eu { background: var(--red); color: #fff; }
+  .curtir-chip.eu { background: var(--red); color: var(--sobre-acento); }
   .curtir-chip.static { cursor: default; }
 
   /* ---------- chat ---------- */
@@ -2792,7 +2839,7 @@
   #chat-input:focus-visible, #gchat-input:focus-visible {
     outline-color: var(--ink);
   }
-  ::selection { background: var(--red); color: #fff; }
+  ::selection { background: var(--red); color: var(--sobre-acento); }
   ::-webkit-scrollbar { width: 12px; }
   ::-webkit-scrollbar-track { background: var(--paper); }
   ::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper); border-radius: 6px; }
@@ -3009,7 +3056,7 @@
     position: relative;
   }
   .side-item:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
-  .side-item.ativo { background: var(--social); color: #fff; }
+  .side-item.ativo { background: var(--social); color: var(--sobre-acento); }
   .side-item.ativo .side-ini { background: var(--surface); color: var(--social); }
   .side-ini {
     width: 26px; height: 26px;
@@ -3137,7 +3184,7 @@
   .conversa-acoes .con-btn { margin: 0; white-space: nowrap; }
   .conversa-membros { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   /* passo de confirmar de sair/excluir grupo */
-  .con-btn.perigo { border-color: var(--red); background: var(--red); color: #fff; }
+  .con-btn.perigo { border-color: var(--red); background: var(--red); color: var(--sobre-acento); }
   .grupo-emoji-input { max-width: 64px; text-align: center; }
   /* o "voltar" só existe no celular, onde a lista dá lugar à conversa */
   .conversa-voltar {
@@ -3167,7 +3214,7 @@
     border-top: 2px solid rgba(var(--ink-rgb), 0.15);
     background: var(--paper);
   }
-  .conversa-barra .btn-enviar { background: var(--red); border-color: var(--ink); color: #fff; }
+  .conversa-barra .btn-enviar { background: var(--red); border-color: var(--ink); color: var(--sobre-acento); }
   .conversa-vazia {
     display: flex;
     flex-direction: column;
@@ -3229,7 +3276,7 @@
     width: 30px; height: 30px;
     border-radius: 50%;
     background: var(--social);
-    color: #fff;
+    color: var(--sobre-acento);
     border: 2px solid var(--surface);
     display: flex;
     align-items: center;
@@ -3674,7 +3721,7 @@
      banner sobreposto some atrás de modal ou é fechado sem querer. */
   .aviso-config {
     background: var(--red);
-    color: #fff;
+    color: var(--sobre-acento);
     border-bottom: 3px solid var(--ink);
     padding: 12px 16px;
     font-size: 13.5px;

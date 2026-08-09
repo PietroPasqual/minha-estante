@@ -1,18 +1,33 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCampos } from "../store/useCampos";
-import { ABAS } from "../lib/helpers";
+import { ABAS, STATUS } from "../lib/helpers";
 import { estaArquivada } from "../lib/arquivo";
 import { prefereMenosMovimento, haMaisAoLado } from "../lib/media";
 
 // ---------- Abas da estante ----------
 export default function Tabs() {
-  const { aba, setAba, obras, secao, setSecao, mostrarArquivadas } = useCampos(
+  const { aba, setAba, obras, secao, setSecao, mostrarArquivadas, viewMode } = useCampos(
     "aba",
     "setAba",
     "obras",
     "secao",
     "setSecao",
-    "mostrarArquivadas"
+    "mostrarArquivadas",
+    "viewMode"
+  );
+
+  // ---------- no Quadro, as abas de status são as colunas ----------
+  // Mostrar as duas coisas é oferecer o mesmo controle duas vezes, e a
+  // versão de cima estraga a de baixo: escolher "Em pausa" deixaria três
+  // das quatro colunas vazias.
+  //
+  // Sobram `Todos` e `★ Favoritos`, que não são status — filtrar o
+  // quadro por favorito continua fazendo sentido. Quem larga o filtro ao
+  // entrar no quadro é o `ciclarView`, no uiSlice; sem isso a aba
+  // ficaria ativa e invisível.
+  const abas = useMemo(
+    () => (viewMode === "kanban" ? ABAS.filter((t) => !STATUS[t.id]) : ABAS),
+    [viewMode]
   );
 
   // Contava a lista crua, com as arquivadas dentro: "TODOS 7" em cima de
@@ -106,7 +121,7 @@ export default function Tabs() {
   // a pessoa não tinha como saber o que a aba controla.
   return (
     <div className="tabs" role="tablist" aria-label="Filtrar a estante" ref={fileira}>
-      {ABAS.map((t) => (
+      {abas.map((t) => (
         <button
           key={t.id}
           className={`tab ${secao === "lib" && aba === t.id ? "active" : ""}`}
