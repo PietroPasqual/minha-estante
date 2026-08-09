@@ -3159,6 +3159,25 @@
   @media (max-width: 559px) and (pointer: coarse) {
     .tab, .stats-btn, .sort-select, .con-btn, .logout-btn { min-height: 44px; }
     .fav-btn { min-width: 44px; min-height: 44px; }
+
+    /* ---------- alvo de toque tem DUAS medidas ----------
+       Esta regra sempre cuidou só da altura, e por isso o "⋯ Mais"
+       passava batido: no celular o rótulo é escondido (`.btn-txt`), sobra
+       o glifo, e o padding daqui é de 3px de cada lado. Medido no
+       Chromium a 360px, com o DOM real da barra:
+
+         ▦ Grade          62,6 x 44
+         ⋯ Mais           24,0 x 44   <- uma lasca alta e fina
+         Todos os tipos   91,0 x 44
+         Recentes         73,7 x 44
+
+       24px de largura é menos que o mínimo de 44 que o resto do app
+       respeita — e é o que a pessoa descreveu como "espremido".
+
+       `min-width` no `.stats-btn` inteiro e não só no de ⋯: o botão de
+       visualização vira ícone sozinho quando o rótulo do modo é curto, e
+       a regra tem de valer para os dois. Quem já é largo não muda. */
+    .stats-btn { min-width: 44px; }
     .tile-fav { width: 38px; height: 38px; }
     .rating-limpar { width: 40px; height: 40px; }
 

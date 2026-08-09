@@ -457,6 +457,29 @@ export const criarEstanteSlice = (set, get) => ({
     if (!(delta > 0)) return;
     const quando = new Date().toISOString();
 
+    // ---------- a sequência tem de subir NA HORA ----------
+    // O capítulo já subia na hora, porque `mudarCap` faz um
+    // `definirObras` otimista. A leitura não tinha esse gêmeo: ela ia
+    // para o banco (ou para a fila) e só voltava para a tela no
+    // `leiturasRecentes()` da abertura seguinte. Resultado relatado:
+    // "li um capítulo e não atualizou a streak, tive que atualizar a
+    // página".
+    //
+    // A mesma linha que vai para o banco entra aqui, com o mesmo
+    // carimbo. `calcularStreak` e o mapa de calor leem `delta` e
+    // `created_at`, e é só disso que eles precisam.
+    //
+    // Vale igual offline: é justamente aí que a espera seria maior, e
+    // não faria sentido a sequência ficar esperando a rede voltar para
+    // reconhecer o que a pessoa leu.
+    const leituras = [{ obra_id: id, delta, created_at: quando }, ...get().leituras];
+    set({ leituras, streak: calcularStreak(leituras), melhor: melhorStreak(leituras) });
+    // e no cache também, senão recarregar a página antes da próxima
+    // busca real devolveria a sequência antiga — que é exatamente a
+    // queixa, só que ao contrário
+    const dono = get().user;
+    if (dono) gravarCache("leituras", dono.id, leituras);
+
     // obra ainda sem id real, ou sem rede: direto para a fila
     if (estaOffline() || ehTemporario(id)) {
       get().enfileirar({ t: "leitura", id, delta, quando });
