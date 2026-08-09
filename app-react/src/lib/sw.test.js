@@ -1,0 +1,207 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+// ---------- por que o service worker tem teste de unidade ----------
+// Ele decide o que vem da rede e o que vem do cache, e errar ali tem
+// dois desfechos ruins e silenciosos: o app congelado numa versão
+// antiga, ou o modo offline que não funciona.
+//
+// Medir isso num navegador de verdade não deu certo: no headless o
+// service worker não chegou a assumir o controle da página (`registros:
+// 0`, nenhum cache criado), então o que se contava era a ausência dele.
+// Aqui o arquivo é executado com um `self`, um `caches` e um `fetch` de
+// mentira, e o que se verifica é a DECISÃO — que é a parte que é nossa.
+
+const codigo = readFileSync(resolve(process.cwd(), "public/sw.js"), "utf8");
+
+// Monta um mundo falso e roda o sw.js dentro dele, guardando os
+// ouvintes que ele registrar.
+function montarMundo({ noCache = {}, respostaDaRede, redeFalha = false } = {}) {
+  const ouvintes = {};
+  const guardado = new Map(Object.entries(noCache));
+  const registros = { put: [], waitUntil: 0, fetches: [] };
+
+  const cacheFalso = {
+    put: (req, resp) => {
+      registros.put.push(req.url);
+      guardado.set(req.url, resp);
+      return Promise.resolve();
+    },
+    keys: () => Promise.resolve([...guardado.keys()]),
+  };
+  const caches = {
+    match: (req) => Promise.resolve(guardado.get(req.url || req)),
+    open: () => Promise.resolve(cacheFalso),
+    keys: () => Promise.resolve(["estanty-v4"]),
+    delete: () => Promise.resolve(true),
+  };
+  const fetch = vi.fn((req) => {
+    registros.fetches.push(req.url);
+    if (redeFalha) return Promise.reject(new TypeError("offline"));
+    return Promise.resolve(
+      respostaDaRede || {
+        ok: true,
+        type: "basic",
+        headers: { get: () => "text/javascript" },
+        clone: () => ({ corpo: "cópia" }),
+        corpo: "da rede",
+      }
+    );
+  });
+
+  const self = {
+    addEventListener: (nome, fn) => (ouvintes[nome] = fn),
+    skipWaiting: () => {},
+    clients: { claim: () => Promise.resolve(), matchAll: () => Promise.resolve([]) },
+    registration: { showNotification: () => {} },
+  };
+
+  const rodar = new Function(
+    "self",
+    "caches",
+    "fetch",
+    "Response",
+    "clients",
+    "URL",
+    codigo + "\n//# sourceURL=sw.js"
+  );
+  rodar(self, caches, fetch, class Resposta {}, self.clients, URL);
+
+  return { ouvintes, registros, guardado, fetch };
+}
+
+// Um FetchEvent de mentira: guarda o que foi respondido e conta as
+// promessas entregues ao `waitUntil`.
+function evento(url, { method = "GET", mode = "no-cors" } = {}) {
+  const e = {
+    request: { url, method, mode },
+    respondida: null,
+    esperas: [],
+    respondWith: (p) => (e.respondida = p),
+    waitUntil: (p) => e.esperas.push(p),
+  };
+  return e;
+}
+
+const ASSET = "https://estanty.com.br/assets/index-B6BE84hi.js";
+const PAGINA = "https://estanty.com.br/";
+
+let mundo;
+beforeEach(() => {
+  mundo = null;
+});
+
+describe("arquivo de /assets/ vem do cache sem perguntar à rede", () => {
+  // O nome carrega o hash do conteúdo: `index-B6BE84hi.js` não pode
+  // mudar sem mudar de nome. Perguntar à rede é uma ida que nunca traz
+  // resposta diferente.
+  it("com a cópia guardada, a rede não é tocada", async () => {
+    mundo = montarMundo({ noCache: { [ASSET]: { corpo: "do cache" } } });
+    const e = evento(ASSET);
+    mundo.ouvintes.fetch(e);
+    await expect(e.respondida).resolves.toEqual({ corpo: "do cache" });
+    expect(mundo.fetch).not.toHaveBeenCalled();
+  });
+
+  it("sem a cópia, busca e guarda", async () => {
+    mundo = montarMundo();
+    const e = evento(ASSET);
+    mundo.ouvintes.fetch(e);
+    await e.respondida;
+    await Promise.all(e.esperas);
+    expect(mundo.registros.fetches).toEqual([ASSET]);
+    expect(mundo.registros.put).toEqual([ASSET]);
+  });
+});
+
+describe("a navegação continua perguntando à rede", () => {
+  // É isto que faz um deploy novo ser visto. Servir o index.html do
+  // cache congelaria o app na versão em que a pessoa estava.
+  it("mesmo com cópia guardada, a rede vem primeiro", async () => {
+    mundo = montarMundo({
+      noCache: { [PAGINA]: { corpo: "index velho" } },
+      respostaDaRede: {
+        ok: true,
+        type: "basic",
+        headers: { get: () => "text/html" },
+        clone: () => ({}),
+        corpo: "index novo",
+      },
+    });
+    const e = evento(PAGINA, { mode: "navigate" });
+    mundo.ouvintes.fetch(e);
+    await expect(e.respondida).resolves.toMatchObject({ corpo: "index novo" });
+    expect(mundo.registros.fetches).toEqual([PAGINA]);
+  });
+
+  it("sem rede, cai na cópia guardada", async () => {
+    mundo = montarMundo({ noCache: { [PAGINA]: { corpo: "index velho" } }, redeFalha: true });
+    const e = evento(PAGINA, { mode: "navigate" });
+    mundo.ouvintes.fetch(e);
+    await expect(e.respondida).resolves.toEqual({ corpo: "index velho" });
+  });
+});
+
+// ---------- a gravação precisa de waitUntil ----------
+// O navegador pode encerrar o service worker assim que a resposta é
+// devolvida. Um `caches.open(...).then(...)` solto é trabalho que
+// ninguém prometeu terminar — e o cache fica vazio, sem erro em lugar
+// nenhum. Só se descobre offline, quando o app não abre.
+describe("a gravação no cache é prometida ao navegador", () => {
+  it("o put entra num waitUntil", async () => {
+    mundo = montarMundo();
+    const e = evento(ASSET);
+    mundo.ouvintes.fetch(e);
+    await e.respondida;
+    expect(e.esperas.length, "a gravação ficou solta: o SW pode morrer antes").toBeGreaterThan(0);
+    await Promise.all(e.esperas);
+    expect(mundo.registros.put).toEqual([ASSET]);
+  });
+});
+
+// ---------- a armadilha do redirecionamento de página única ----------
+// A hospedagem devolve o index.html para qualquer caminho que não
+// exista. Depois de um deploy, um index.html velho pede um /assets/ que
+// sumiu — e recebe HTML com status 200 em vez de 404. Guardar isso no
+// cache transforma um tropeço em pane permanente: o navegador tenta ler
+// HTML como módulo e o app nunca monta.
+describe("HTML respondido no lugar de um asset não é guardado", () => {
+  it("passa direto e não fica", async () => {
+    mundo = montarMundo({
+      respostaDaRede: {
+        ok: true,
+        type: "basic",
+        headers: { get: () => "text/html; charset=utf-8" },
+        clone: () => ({}),
+        corpo: "<!doctype html>",
+      },
+    });
+    const e = evento(ASSET);
+    mundo.ouvintes.fetch(e);
+    await e.respondida;
+    await Promise.all(e.esperas);
+    expect(mundo.registros.put, "HTML foi guardado sob a URL de um asset").toEqual([]);
+  });
+});
+
+describe("o que não é nosso passa sem ser tocado", () => {
+  for (const [nome, url] of [
+    ["Supabase", "https://abc.supabase.co/rest/v1/obras"],
+    ["autenticação", "https://abc.supabase.co/auth/v1/token"],
+  ]) {
+    it(`${nome} não é interceptado`, () => {
+      mundo = montarMundo();
+      const e = evento(url);
+      mundo.ouvintes.fetch(e);
+      expect(e.respondida, `${nome} passou pelo service worker`).toBe(null);
+    });
+  }
+
+  it("POST não é interceptado", () => {
+    mundo = montarMundo();
+    const e = evento(ASSET, { method: "POST" });
+    mundo.ouvintes.fetch(e);
+    expect(e.respondida).toBe(null);
+  });
+});
