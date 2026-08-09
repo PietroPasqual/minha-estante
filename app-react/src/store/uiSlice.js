@@ -21,6 +21,7 @@
 // `toastTimer` mora aqui porque só estas duas ações mexem nele.
 
 import * as socialService from "../services/socialService";
+import { STATUS } from "../lib/helpers";
 
 let toastTimer = null;
 
@@ -215,11 +216,26 @@ export const criarUiSlice = (set, get) => ({
   limparFiltros: () => set({ tagsAtivas: [], notaMin: 0, busca: "", filtroTipo: "" }),
 
   // Carrega amizades, nomes e grupos de uma vez.
+  // ---------- entrar no Quadro larga o filtro de status ----------
+  // As colunas do quadro SÃO os status. Ter as abas de status ali é
+  // redundante, e não só isso: escolher "Em pausa" deixaria três das
+  // quatro colunas vazias — um quadro que não é mais quadro.
+  //
+  // As abas de status somem no quadro (ver Tabs.jsx), então o filtro
+  // precisa sair JUNTO. Um filtro ativo sem controle visível na tela é
+  // pior que um controle redundante: a pessoa vê o quadro quase vazio e
+  // não tem como descobrir por quê.
+  //
+  // `todos` e `★ Favoritos` ficam: favorito não é status, e filtrar o
+  // quadro por ele continua fazendo sentido.
   ciclarView: () => {
     const ciclo = { lista: "grade", grade: "compacto", compacto: "kanban", kanban: "lista" };
     const viewMode = ciclo[get().viewMode] || "lista";
     localStorage.setItem("estante:view", viewMode);
-    set({ viewMode });
+
+    const aba = viewMode === "kanban" && STATUS[get().aba] ? "todos" : get().aba;
+    if (aba !== get().aba) localStorage.setItem("estante:tab", aba);
+    set({ viewMode, aba });
   },
 
   mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200) => {
