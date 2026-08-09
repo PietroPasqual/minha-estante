@@ -1,0 +1,24 @@
+# ---------- Como avisar sobre uma falha de segurança ----------
+# Formato do RFC 9116. O endereço canônico é este mesmo,
+# /.well-known/security.txt, e é onde pesquisador e ferramenta procuram
+# antes de tentar adivinhar um contato.
+#
+# Fica no repositório e não no painel da Cloudflare de propósito: assim
+# ele é versionado junto com o app e sobe no mesmo deploy. O Vite copia
+# o `public/` inteiro para o `dist/`, inclusive diretório que começa com
+# ponto — isso foi testado, porque é justamente o tipo de coisa que
+# falha em silêncio.
+#
+# ---------- o `Expires` não é enfeite ----------
+# O RFC exige a data e recomenda menos de um ano. Um security.txt vencido
+# é pior que nenhum: diz que existe um canal e não garante que alguém
+# ainda lê aquele endereço.
+#
+# Para não depender de memória, há um teste que começa a falhar 30 dias
+# ANTES do vencimento: src/lib/security-txt.test.js. Quando ele reclamar,
+# confirme que o e-mail abaixo ainda é lido e empurre a data.
+
+Contact: mailto:osunoob12356@gmail.com
+Expires: 2027-08-01T00:00:00.000Z
+Preferred-Languages: pt-BR, en
+Canonical: https://estanty.com.br/.well-known/security.txt
