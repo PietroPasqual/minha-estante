@@ -78,9 +78,10 @@ describe("a silhueta preenchida", () => {
   );
 
   it("quase todo ícone tem uma silhueta marcada", () => {
-    // "quase": um punhado é linha aberta (a mão que assina, por exemplo),
-    // onde preencher fecharia um contorno que não existe. O número alto
-    // é o que impede a marcação de sumir sem ninguém notar.
+    // "quase": um punhado é linha aberta — o elo de "Tudo à mão" são
+    // dois arcos que não fecham — onde preencher inventaria um contorno
+    // que não existe. O número alto é o que impede a marcação de sumir
+    // dos outros sem ninguém notar.
     expect(comCorpo.length, "a marcação `corpo` sumiu dos ícones").toBeGreaterThanOrEqual(40);
   });
 
