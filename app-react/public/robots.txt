@@ -1,0 +1,25 @@
+# ---------- O que o rastreador pode ler ----------
+# Sem este arquivo o buscador assume que tudo é livre. Aqui isso não
+# serve: o Estanty tem uma página pública — a inicial — e dois endereços
+# que são a estante de OUTRA pessoa.
+#
+# ---------- por que barrar ?share= e ?lista= ----------
+# Esses links abrem a estante ou a lista de alguém sem pedir login; o que
+# os protege é o token na URL, conhecido só por quem recebeu o link.
+# Nada aponta para eles — mas basta uma pessoa colar o próprio link num
+# fórum, num comentário ou numa rede para o rastreador seguir dali. A
+# partir daí a estante dela vira resultado de busca, com o nome e as
+# obras. Privado por padrão é a regra da casa, e ela vale para o robô.
+#
+# ---------- barrar aqui, e não com noindex ----------
+# São dois caminhos e eles se ANULAM: um `noindex` na página só funciona
+# se o robô puder abrir a página para ler o `noindex`, e quem está
+# barrado aqui nunca abre. Como nada aponta para esses endereços, barrar
+# antes é o mais simples — e não depende de o JavaScript da página ter
+# rodado no rastreador.
+
+User-agent: *
+Disallow: /*share=
+Disallow: /*lista=
+
+Sitemap: https://estanty.com.br/sitemap.xml

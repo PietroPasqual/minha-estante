@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ---------- O mapa do site ----------
+     O Estanty tem UMA página para o buscador: a inicial. Todo o resto é
+     uma de duas coisas, e nenhuma entra aqui:
+
+       - o app em si, que só existe depois do login — o rastreador nunca
+         chega lá, e não adiantaria listar;
+       - `?share=` e `?lista=`, que são a estante de uma pessoa aberta
+         por um token. Listar um desses aqui seria ENTREGAR o token ao
+         Google com as próprias mãos.
+
+     ---------- por que só <loc> ----------
+     Sem `changefreq` nem `priority`: o Google diz, na documentação dele,
+     que ignora os dois. E sem `lastmod` porque a data teria de ser
+     atualizada a cada deploy para não mentir — e um `lastmod` que mente
+     é pior que nenhum, já que o buscador deixa de confiar nele e passa a
+     reagendar a visita por conta própria.
+
+     O domínio aparece aqui, no robots.txt, no index.html e no
+     security.txt. Há um teste que exige que os quatro digam o mesmo:
+     src/lib/sitemap.test.js. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://estanty.com.br/</loc>
+  </url>
+</urlset>
