@@ -8,7 +8,13 @@
 // escrito no primeiro instante do carregamento, servido do cache antigo,
 // até o React montar por cima. O `activate` apaga toda chave diferente
 // desta, então a troca do nome é a própria invalidação.
-const CACHE = "estanty-v3";
+// A v4 troca a estratégia dos /assets/ (ver abaixo). Trocar a chave junto
+// não é obrigatório para a correção, e é para a segurança: uma entrada
+// ruim que tivesse sobrado de uma versão anterior à guarda do
+// `htmlOndeNaoDevia` passaria a ser servida SEM perguntar à rede, e o
+// app nunca mais montaria naquele aparelho. Um download a mais, uma vez,
+// em troca de não deixar essa porta aberta.
+const CACHE = "estanty-v4";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -42,7 +48,55 @@ self.addEventListener("activate", (e) => {
 const htmlOndeNaoDevia = (req, resp) =>
   req.mode !== "navigate" && (resp.headers.get("content-type") || "").includes("text/html");
 
-// estratégia: rede primeiro, cai no cache se offline
+// Busca na rede e guarda a cópia. É o miolo das duas estratégias abaixo.
+//
+// ---------- a gravação precisa de `waitUntil` ----------
+// O navegador pode ENCERRAR o service worker assim que a resposta é
+// devolvida — ele não é uma página, é um processo que acorda por evento.
+// Um `caches.open(...).then(...)` solto é trabalho que ninguém prometeu
+// terminar, e a gravação pode nunca acontecer: o cache fica vazio, e o
+// modo offline, que é a razão deste arquivo existir, não funciona.
+//
+// `e.waitUntil` é a promessa de "não me mate antes disto". Por isso o
+// evento é passado até aqui em vez de a função se virar sozinha.
+const daRede = (req, e) =>
+  fetch(req).then((resp) => {
+    // guarda uma cópia só de respostas boas e do mesmo domínio
+    if (resp && resp.ok && resp.type === "basic" && !htmlOndeNaoDevia(req, resp)) {
+      const copia = resp.clone();
+      e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copia)));
+    }
+    return resp;
+  });
+
+// ---------- /assets/ tem o hash do conteúdo no NOME ----------
+// `index-B6BE84hi.js` não pode mudar de conteúdo sem mudar de nome — é
+// o Vite quem garante isso. Perguntar à rede por ele é uma ida que nunca
+// pode trazer resposta diferente da que já está guardada.
+//
+// São cinco arquivos, ~197 kB gzip, e a estratégia antiga pedia os cinco
+// à rede em toda visita — o cache só entrava quando a rede falhava.
+//
+// Aqui a ordem se inverte: cache primeiro, rede só se não houver. O
+// `index.html` (navegação) continua rede-primeiro, e é ele que faz o
+// deploy novo ser visto — sem isso o app congelaria numa versão.
+//
+// ---------- o que NÃO foi medido, e por quê ----------
+// Tentei medir isto no navegador, servindo o `dist/` e contando o que
+// chega ao servidor. O número não vale: no headless o service worker
+// não chegou a assumir o controle (`registros: 0`, nenhum cache criado),
+// então as idas contadas eram "não há service worker", e não "o service
+// worker perguntou primeiro". A decisão daqui é verificada por teste de
+// unidade (src/lib/sw.test.js), que é onde ela realmente mora; o ganho
+// de rede fica por conta do argumento, que é o hash no nome.
+const ehImutavel = (req) => {
+  try {
+    return new URL(req.url).pathname.startsWith("/assets/");
+  } catch {
+    return false;
+  }
+};
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
 
@@ -50,31 +104,35 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   if (req.url.includes("supabase") || req.url.includes("/rest/") || req.url.includes("/auth/")) return;
 
+  if (ehImutavel(req)) {
+    e.respondWith(
+      caches
+        .match(req)
+        .then((cacheado) => cacheado || daRede(req, e))
+        // sem rede e sem cache: deixa o erro seguir como seguiria sem
+        // service worker nenhum, para o `<script type=module>` disparar o
+        // `error` que o index.html escuta
+        .catch(() => fetch(req))
+    );
+    return;
+  }
+
   e.respondWith(
-    fetch(req)
-      .then((resp) => {
-        // guarda uma cópia só de respostas boas e do mesmo domínio
-        if (resp && resp.ok && resp.type === "basic" && !htmlOndeNaoDevia(req, resp)) {
-          const copia = resp.clone();
-          caches.open(CACHE).then((c) => c.put(req, copia));
-        }
-        return resp;
-      })
-      .catch(async () => {
-        // offline: tenta o cache; se for navegação e não houver, cai na raiz
-        const cacheado = await caches.match(req);
-        if (cacheado) return cacheado;
-        if (req.mode === "navigate") {
-          const raiz = await caches.match("/");
-          if (raiz) return raiz;
-        }
-        // último recurso: resposta explícita em vez de undefined
-        return new Response("Sem conexão e sem versão em cache.", {
-          status: 503,
-          statusText: "Offline",
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        });
-      })
+    daRede(req, e).catch(async () => {
+      // offline: tenta o cache; se for navegação e não houver, cai na raiz
+      const cacheado = await caches.match(req);
+      if (cacheado) return cacheado;
+      if (req.mode === "navigate") {
+        const raiz = await caches.match("/");
+        if (raiz) return raiz;
+      }
+      // último recurso: resposta explícita em vez de undefined
+      return new Response("Sem conexão e sem versão em cache.", {
+        status: 503,
+        statusText: "Offline",
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    })
   );
 });
 
