@@ -59,3 +59,26 @@ export async function salvarInscricaoPush(userId, inscricao) {
     .upsert({ user_id: userId, ...inscricao }, { onConflict: "endpoint" });
   if (error) throw error;
 }
+
+// ---------- o título da conta ----------
+// Grava só esta coluna, e não pelo `salvarPerfil`: aquele lê o perfil
+// inteiro e regrava tudo, o que aqui significaria três idas ao servidor
+// para trocar uma palavra — e uma janela em que outra aba poderia
+// sobrescrever o que acabou de mudar.
+//
+// `null` é o padrão ("Leitor"): guardar a palavra faria o valor depender
+// de ela continuar escrita igual no código.
+//
+// O erro NÃO é engolido de propósito. Quem chama precisa distinguir
+// "falhou" de "a coluna ainda não existe neste banco" (42703, de quem
+// não rodou supabase/titulo-perfil.sql) para dizer a coisa certa.
+export async function salvarTitulo(userId, titulo) {
+  const { data, error } = await sb
+    .from("perfis")
+    .update({ titulo })
+    .eq("user_id", userId)
+    .select()
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}

@@ -670,6 +670,8 @@
       --tip-ink: rgba(241, 234, 220, 0.85);
       --msg-mine-bg: #4A2420;
       --achv-bg: #3A2E17;
+      /* Ver o bloco claro. Aqui o passo é para CIMA, porque no escuro é
+         a luz que destaca, não a saturação. */
       --badge-rating-bg: #4A3A12;
       --badge-rating-ink: #F5C463;
       --badge-paused-bg: #34294A;
@@ -716,6 +718,8 @@
     --tip-ink: rgba(241, 234, 220, 0.85);
     --msg-mine-bg: #4A2420;
     --achv-bg: #3A2E17;
+    /* Ver o bloco claro. Aqui o passo é para CIMA, porque no escuro é
+       a luz que destaca, não a saturação. */
     --badge-rating-bg: #4A3A12;
     --badge-rating-ink: #F5C463;
     --badge-paused-bg: #34294A;
@@ -3081,7 +3085,30 @@
     align-items: center;
     box-shadow: 2px 2px 0 var(--ink);
   }
+  /* ---------- o ícone da conquista ----------
+     Era um emoji de 1.5rem. Virou traçado (ver IconesConquista.jsx), e
+     traçado herda a cor do texto — o que resolve os dois temas e o
+     estado travado sem regra de cor nenhuma.
+
+     `flex: 0 0` com tamanho fixo impede o desenho de esmagar quando o
+     nome da conquista é longo. */
   .achv .emo { font-size: 1.5rem; line-height: 1; }
+  .achv-grid .achv .emo {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    color: var(--gold);
+  }
+  .achv-grid .achv .emo svg { width: 100%; height: 100%; }
+  /* A lavagem por baixo do contorno — o mesmo truque da chama do selo de
+     sequência (ver `.chama-corpo`). Sai da PRÓPRIA cor do ícone, então
+     continua um desenho só: nada de segunda cor, nada de degradê. */
+  .achv-grid .achv .emo .corpo { fill: color-mix(in srgb, currentColor 24%, transparent); }
+  /* Trancada: o mesmo desenho de cadeado, apagado. Sem `grayscale`,
+     que era o truque necessário quando isto era emoji colorido. */
+  .achv-grid .achv.locked .emo { color: rgba(var(--ink-rgb), 0.45); }
   .achv .nm { font-size: 12px; font-weight: 800; text-transform: uppercase; line-height: 1.15; }
   .achv .ds { font-size: 10.5px; color: var(--muted); font-weight: 600; line-height: 1.2; }
   .achv.locked { background: var(--surface); opacity: 0.55; box-shadow: none; border-style: dashed; }

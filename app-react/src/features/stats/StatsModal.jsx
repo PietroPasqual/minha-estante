@@ -5,6 +5,7 @@ import { SeisMeses } from "../../components/StreakBar";
 import { leiturasPorSemana } from "../../services/statsService";
 import { fmtChap } from "../../lib/helpers";
 import { IconGrafico } from "../../components/Icons";
+import { ICONES_CONQUISTA, IconTrancada } from "../../components/IconesConquista";
 import Modal from "../../components/Modal";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { mediaEDesvio } from "../../lib/estatisticas";
@@ -103,9 +104,16 @@ export default function StatsModal() {
         {CONQUISTAS.map((c) => {
           const ok = c.test(stats);
           const prog = ok ? null : progressoDe(c, stats);
+          const Icone = ICONES_CONQUISTA[c.nome];
           return (
             <div className={`achv ${ok ? "" : "locked"}`} key={c.nome} title={c.desc}>
-              <span className="emo">{ok ? c.emo : "🔒"}</span>
+              {/* Ícone traçado, e não o emoji: 📖 é chapado, 🏆 é
+                  lustroso e 🐉 é 3D — três famílias de desenho lado a
+                  lado, cada uma renderizada de um jeito diferente em
+                  cada aparelho. Ver components/IconesConquista.jsx. */}
+              <span className="emo" aria-hidden="true">
+                {ok ? <Icone /> : <IconTrancada />}
+              </span>
               <span>
                 <span className="nm">{c.nome}</span>
                 <br />
