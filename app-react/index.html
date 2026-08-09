@@ -4,7 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#181410" />
-  <meta name="description" content="Sua estante pessoal de mangás, manhwas, séries, animes, doramas, filmes e livros." />
+  <!-- ---------- o que aparece no resultado da busca ----------
+       Estas duas linhas SÃO o anúncio do app no Google, e eram as duas
+       um beco sem saída: o título era só a marca, e "Estanty" é palavra
+       inventada — ninguém digita o nome de um app que ainda não conhece.
+       A descrição definia o produto ("Sua estante pessoal de...") em vez
+       de dizer o que a pessoa vai poder fazer.
+
+       Agora as duas carregam as palavras que alguém realmente digita:
+       acompanhar mangá, anime, série, livro. A marca continua na frente
+       porque quem já conhece procura por ela, e porque é o nome do site.
+
+       ---------- por que o tamanho importa ----------
+       O Google corta o título por volta de 60 caracteres e a descrição
+       por volta de 160, no meio da palavra. Um teste segura os dois
+       limites: src/lib/titulo-busca.test.js.
+
+       A descrição NÃO é fator de posição — o Google mesmo diz isso. Ela
+       decide outra coisa: quem viu o resultado clicar ou não. Por isso
+       ela promete uma AÇÃO e cita o que o app faz de diferente (importar
+       de AniList e MyAnimeList), em vez de repetir o título. -->
+  <meta name="description" content="Marque o capítulo e o episódio de cada obra num lugar só: mangás, manhwas, animes, séries, doramas, filmes e livros. Importe do AniList ou do MyAnimeList." />
   <!-- A prévia que aparece quando alguém cola o link no WhatsApp, no
        Discord ou numa rede. Sem `og:image` o link vira uma linha de texto
        cinza, que é o que ele era até aqui.
@@ -61,7 +81,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&display=swap" />
-  <title>Estanty</title>
+  <!-- Escrito AQUI, e não por `document.title` no JavaScript: o
+       rastreador lê o HTML como ele chega do servidor. Um título posto
+       depois, quando o app monta, é o título que alguns leitores nunca
+       veem — e o app inteiro só monta depois do login. -->
+  <title>Estanty — acompanhe mangás, animes, séries e livros</title>
   <style>
     /* Estilo mínimo do esqueleto, embutido de propósito: o CSS principal
        é um arquivo à parte e também precisa ser baixado. Sem isto, o
