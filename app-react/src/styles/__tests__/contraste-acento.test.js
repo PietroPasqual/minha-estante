@@ -1,0 +1,133 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+
+// ---------- por que este arquivo calcula em vez de olhar ----------
+// Nenhum teste da suíte olhava COR. Dava para deixar o tema escuro
+// inteiro com texto branco sobre acento — contraste de 2.24 a 3.15, todos
+// abaixo do mínimo de 4.5 — e os 1832 testes continuavam verdes.
+//
+// Medido no Chromium, o defeito era do tema todo e não de um selo: red
+// 3.09, green 2.24, blue 3.01, purple 3.15, social 2.42. A correção foi
+// um token só (`--sobre-acento`), escuro no tema escuro.
+//
+// O cálculo aqui é o do WCAG, e roda em cima dos valores que estão no
+// arquivo. Não precisa de navegador e não depende de eu lembrar de
+// remedir.
+
+const luminancia = (hex) => {
+  // ---------- `#fff` tem TRÊS dígitos ----------
+  // A primeira versão fazia `parseInt("fff", 16)` = 4095 e lia isso como
+  // rgb(0, 15, 255) — um azul. O teste acusou "social deu 1.39" onde o
+  // valor real é 6.02, e o defeito era do medidor, não do CSS.
+  //
+  // A forma curta é legítima em CSS e é justamente a que
+  // `--sobre-acento: #fff` usa, então expandir aqui não é detalhe.
+  const curto = hex.length === 4;
+  const cheio = curto
+    ? "#" +
+      hex
+        .slice(1)
+        .split("")
+        .map((c) => c + c)
+        .join("")
+    : hex;
+  const n = parseInt(cheio.slice(1), 16);
+  const canais = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * canais[0] + 0.7152 * canais[1] + 0.0722 * canais[2];
+};
+
+const contraste = (a, b) => {
+  const [claro, escuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return +((claro + 0.05) / (escuro + 0.05)).toFixed(2);
+};
+
+// O arquivo tem três blocos de variáveis: o claro, o do
+// `prefers-color-scheme: dark` e o do `[data-theme="dark"]`. Os dois
+// últimos precisam ser idênticos — quem escolhe o tema à mão tem de ver
+// a mesma coisa de quem deixa no automático.
+const blocos = {
+  claro: css.slice(0, css.indexOf("@media (prefers-color-scheme: dark)")),
+  automatico: (() => {
+    const i = css.indexOf("@media (prefers-color-scheme: dark)");
+    return css.slice(i, css.indexOf('[data-theme="dark"]', i));
+  })(),
+  escolhido: css.slice(css.indexOf('[data-theme="dark"]')),
+};
+
+const token = (bloco, nome) => {
+  const m = blocos[bloco].match(new RegExp(`--${nome}:\\s*(#[0-9A-Fa-f]{3,8})`));
+  return m && m[1];
+};
+
+const ACENTOS = ["red", "green", "blue", "purple", "social"];
+
+describe("texto sobre cor cheia passa no mínimo do WCAG", () => {
+  it("o token existe nos três blocos", () => {
+    for (const bloco of Object.keys(blocos)) {
+      expect(token(bloco, "sobre-acento"), `--sobre-acento faltou no bloco ${bloco}`).toBeTruthy();
+    }
+  });
+
+  // Os dois blocos escuros descrevem o MESMO tema. Divergir aqui daria
+  // uma tela para quem escolhe no botão e outra para quem deixa no
+  // automático do sistema.
+  it("os dois blocos escuros combinam", () => {
+    for (const nome of [...ACENTOS, "sobre-acento"]) {
+      expect(token("automatico", nome), nome).toBe(token("escolhido", nome));
+    }
+  });
+
+  for (const bloco of ["claro", "escolhido"]) {
+    for (const acento of ACENTOS) {
+      it(`${bloco}: ${acento} com --sobre-acento em cima`, () => {
+        const fundo = token(bloco, acento);
+        const texto = token(bloco, "sobre-acento");
+        const v = contraste(texto, fundo);
+        // 4.5 é o mínimo do WCAG AA para texto pequeno, que é o caso dos
+        // selos, chips e abas — 10 a 12px, mesmo em negrito.
+        expect(v, `${acento} deu ${v} sobre ${fundo} com texto ${texto}`).toBeGreaterThanOrEqual(
+          4.5
+        );
+      });
+    }
+  }
+});
+
+// ---------- o detector, e o que ele NÃO alcança ----------
+// A troca original varreu as regras procurando `background: var(--acento)`
+// e `color: #fff` na MESMA regra, e trocou 27. Faltaram duas: `.tab.active`
+// define a cor do texto numa regra e recebe o fundo de outra
+// (`.tab.active[data-tab="lendo"]`). Só apareceu ao remedir no navegador.
+//
+// Por isso são duas conferências: a genérica, que pega o padrão comum, e
+// a lista fixa dos casos partidos, que nenhuma varredura de regra isolada
+// encontraria.
+describe("nenhuma regra volta a escrever o branco à mão", () => {
+  const regras = css.match(/[^{}]+\{[^{}]*\}/g) || [];
+  const comAcento = /background:\s*var\(--(red|green|blue|purple|social|gold)\)/;
+
+  it("cor do texto e fundo de acento na mesma regra", () => {
+    const ruins = regras
+      .filter((r) => comAcento.test(r) && /color:\s*#fff/i.test(r))
+      .map((r) => r.split("{")[0].trim().replace(/\s+/g, " "));
+    expect(ruins).toEqual([]);
+  });
+
+  // Lista fixa porque a varredura acima não os encontra: o fundo mora em
+  // outra regra. Se aparecer um terceiro caso assim, ele entra aqui à mão.
+  for (const seletor of [".tab.active {", ".tab.tab-social.active {"]) {
+    it(`${seletor} usa o token`, () => {
+      const i = css.indexOf(seletor);
+      expect(i, `${seletor} sumiu`).toBeGreaterThan(-1);
+      const corpo = css.slice(i, css.indexOf("}", i));
+      expect(corpo).toContain("var(--sobre-acento)");
+      expect(corpo).not.toMatch(/color:\s*#fff/i);
+    });
+  }
+});
