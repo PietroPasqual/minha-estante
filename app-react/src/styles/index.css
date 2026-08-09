@@ -670,6 +670,8 @@
       --tip-ink: rgba(241, 234, 220, 0.85);
       --msg-mine-bg: #4A2420;
       --achv-bg: #3A2E17;
+      /* Ver o bloco claro. Aqui o passo é para CIMA, porque no escuro é
+         a luz que destaca, não a saturação. */
       --badge-rating-bg: #4A3A12;
       --badge-rating-ink: #F5C463;
       --badge-paused-bg: #34294A;
@@ -716,6 +718,8 @@
     --tip-ink: rgba(241, 234, 220, 0.85);
     --msg-mine-bg: #4A2420;
     --achv-bg: #3A2E17;
+    /* Ver o bloco claro. Aqui o passo é para CIMA, porque no escuro é
+       a luz que destaca, não a saturação. */
     --badge-rating-bg: #4A3A12;
     --badge-rating-ink: #F5C463;
     --badge-paused-bg: #34294A;

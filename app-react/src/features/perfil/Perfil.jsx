@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import HeroCard from "./HeroCard";
 import StreakCard from "./StreakCard";
+import TituloCard from "./TituloCard";
 import NoArCard from "./NoArCard";
 import StatsCard from "./StatsCard";
 import DiarioCard from "./DiarioCard";
@@ -57,6 +58,7 @@ export default function Perfil() {
         <>
           <HeroCard amigosCount={amigosCount} obrasCount={obras.length} />
           <StreakCard />
+          <TituloCard />
           {/* logo depois da sequência: os dois respondem "o que está
               acontecendo agora", antes dos números do acervo inteiro */}
           <NoArCard />

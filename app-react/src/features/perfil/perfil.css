@@ -593,3 +593,66 @@
 .perfil-seguir.seguindo { background: var(--surface); color: var(--ink); }
 .perfil-seguir.seguindo:hover { background: var(--red); color: #fff; }
 .perfil-seguir:active { transform: translate(3px, 3px); box-shadow: none; }
+
+/* ---------- escolher o título da conta ---------- */
+/* O selo do cabeçalho passou a sair das conquistas. Os chips são a
+   lista do que já foi desbloqueado; o marcado é o que está em uso.
+
+   `.tagchip` do app faz quase isto, mas ele é um FILTRO — clicar liga e
+   desliga, e vários podem estar ligados ao mesmo tempo. Aqui a escolha
+   é uma só, e o desenho precisa dizer isso: por isso o marcado ganha
+   tinta cheia e sombra, e não só um fundo mais forte. */
+.titulo-ajuda {
+  margin: 4px 0 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.titulo-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.titulo-chip {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.titulo-chip.on {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 2px 2px 0 var(--gold);
+}
+
+.titulo-chip:disabled { opacity: 0.6; cursor: progress; }
+.titulo-chip:active { transform: translate(1px, 1px); }
+
+@media (hover: hover) {
+  .titulo-chip:hover:not(.on):not(:disabled) { box-shadow: 2px 2px 0 var(--ink); }
+}
+
+/* Alvo de toque: a mesma conta do resto do app — ver o bloco de alvos
+   confortáveis no index.css. Sem isto o chip fica com 30px de altura. */
+@media (max-width: 559px) and (pointer: coarse) {
+  .titulo-chip { min-height: 44px; }
+}
+
+.titulo-faltam {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}

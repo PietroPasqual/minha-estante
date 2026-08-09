@@ -1,7 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useStore } from "../store/useStore";
 import { IconGuia, IconEngrenagem, IconChama } from "./Icons";
 import { nivelDe, proximoMarco } from "../lib/marcos";
+import { calcularStats } from "../lib/conquistas";
+import { tituloEmUso } from "../lib/titulos";
+import { soAtivas } from "../lib/arquivo";
 
 // ---------- Cabeçalho ----------
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
@@ -33,6 +36,30 @@ export default function Masthead() {
 
   const nome = perfil?.display_name || user?.user_metadata?.display_name || "Leitor";
 
+  // ---------- o selo ao lado do nome é escolhido, não fixo ----------
+  // Era a palavra "Leitor" escrita à mão. Agora sai das conquistas: a
+  // pessoa escolhe no Perfil, e aqui se confere se ela AINDA tem direito
+  // ao que escolheu.
+  //
+  // A conferência acontece no desenho, e não na gravação, porque uma
+  // conquista pode voltar a travar — apagar obras derruba "Colecionador".
+  // O banco guarda a escolha; o direito é recalculado.
+  //
+  // `maxSemana` fica de fora: ele custa uma ida ao servidor
+  // (`leiturasPorSemana`) e o cabeçalho está em TODA tela. O efeito é
+  // que "Velocista" só aparece na lista depois de abrir o Stats — e é
+  // melhor um título entrar tarde do que o cabeçalho puxar rede.
+  const obras = useStore((s) => s.obras);
+  const amizades = useStore((s) => s.amizades);
+  const grupos = useStore((s) => s.grupos);
+  const titulo = useMemo(() => {
+    const stats = calcularStats(soAtivas(obras), {
+      amigos: amizades.filter((a) => a.status === "aceita").length,
+      grupos: grupos.length,
+    });
+    return tituloEmUso(perfil?.titulo, stats);
+  }, [obras, amizades, grupos, perfil?.titulo]);
+
   return (
     <header className="masthead">
       <div className="masthead-inner">
@@ -43,7 +70,7 @@ export default function Masthead() {
         <div className="user-row">
           <span className="user-badge">
             <span className="user-badge-label" id="user-badge-label">
-              Leitor
+              {titulo}
             </span>
             <span id="user-name" className="display">
               {nome}
