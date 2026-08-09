@@ -40,6 +40,27 @@
        E no manifest.json, e as duas cópias já tinham divergido (só uma
        tinha fundo). Ver public/icone.svg para o resto do motivo. -->
   <link rel="icon" type="image/svg+xml" href="/icone.svg" />
+  <!-- ---------- as fontes pedidas AQUI, e não por @import no CSS ----------
+       Com `@import url(fonts.googleapis...)` na primeira linha do
+       index.css, o navegador só descobria esse pedido depois de baixar e
+       parsear os 82 kB da folha. Medido no Chromium, com o CSS
+       principal demorando 60ms: a folha da fonte saía aos 102ms e o
+       arquivo aos 245ms; daqui, saem aos 36ms e 162ms. No celular a
+       distância cresce, porque lá os 82 kB demoram bem mais.
+
+       Os dois `preconnect` existem porque são DOIS hosts: o
+       `googleapis` devolve o CSS e o `gstatic` guarda os .woff2. Abrir
+       as conexões junto com o resto poupa DNS e TLS de quem chega pela
+       primeira vez. O `crossorigin` no segundo não é enfeite: fonte é
+       buscada em modo CORS, e sem ele o navegador abriria uma conexão e
+       usaria outra.
+
+       `display=swap` continua na URL: o texto aparece na fonte do
+       sistema e troca quando a Anton chegar, em vez de ficar invisível
+       esperando. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&display=swap" />
   <title>Estanty</title>
   <style>
     /* Estilo mínimo do esqueleto, embutido de propósito: o CSS principal

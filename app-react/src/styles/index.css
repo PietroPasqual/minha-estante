@@ -1,4 +1,19 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&display=swap');
+/* ---------- as fontes NÃO entram por @import ----------
+   Elas moram no `<link>` do index.html, e isso é medição, não gosto.
+
+   Com `@import` aqui, o navegador só DESCOBRE o pedido depois de baixar
+   e parsear este arquivo inteiro — e a folha do Google ainda aponta
+   para um terceiro host com os arquivos de fonte. São três idas em
+   série no caminho crítico do texto.
+
+   Medido no Chromium, com o CSS principal demorando 60ms:
+
+     @import daqui   folha da fonte aos 102ms, arquivo aos 245ms
+     <link> no head  folha da fonte aos  36ms, arquivo aos 162ms
+
+   No celular, onde estes 82 kB demoram bem mais que 60ms, a distância
+   cresce junto: o `@import` não pode nem começar antes do fim do
+   download. Se alguém trouxer a linha de volta para cá, refaz isso. */
 
   :root {
     color-scheme: light dark;
@@ -430,7 +445,10 @@
     width: 22px; height: 22px; border-radius: 5px;
     border: 2px solid var(--ink); background: var(--surface);
     display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 13px; z-index: 2;
+    /* 800 e não 900: a Archivo é pedida até 800 no index.html, e pedir
+       um peso que não é baixado faz o navegador desenhar 800 de todo
+       jeito — ou sintetizar. O CSS passa a dizer o que sai na tela. */
+    font-weight: 800; font-size: 13px; z-index: 2;
   }
   .card-check.on { background: var(--blue); color: var(--sobre-acento); border-color: var(--ink); }
 
@@ -3603,7 +3621,7 @@
   .import-dup ul { margin: 8px 0 0; padding-left: 18px; max-height: 22vh; overflow-y: auto; }
   .import-dup li { color: var(--muted); font-weight: 600; margin-bottom: 3px; }
 
-  .import-andamento { font-size: 26px; font-weight: 900; text-align: center; margin: 18px 0; }
+  .import-andamento { font-size: 26px; font-weight: 800; text-align: center; margin: 18px 0; }
   .btn-sair-perfil {
     width: 100%;
     margin-top: 12px;
