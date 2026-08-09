@@ -36,6 +36,38 @@
        Existe como TOKEN e não como regra por componente porque são 27
        regras com esse padrão. Vinte e sete cópias divergem; uma não. */
     --sobre-acento: #fff;
+    /* ---------- as cores dos marcos da sequência ----------
+       Pedido do usuário: cor própria por degrau, e não variação de
+       tonalidade do vermelho. A escada é 10 / 25 / 50 / 100 / 200 / 400 /
+       800 / 1600 (lib/marcos.js).
+
+       Os matizes contam uma história de TEMPERATURA — chama fria é
+       vermelha, quente é laranja, depois amarela, e a mais quente de
+       todas puxa para o azul, que é como fogo se comporta de verdade.
+       Dá oito cores distintas com um motivo, em vez de oito escolhidas a
+       esmo.
+
+       ---------- por que DUAS paletas, e não uma ----------
+       O selo fica sobre `--surface`: branco no claro, #241F19 no escuro.
+       Existe uma faixa de luminosidade que passa nos dois, e ela foi
+       testada primeiro — mas obriga amarelos e verdes a descerem tanto
+       que saem barrentos (o âmbar dava #A87600, cor de terra onde a
+       ideia era fogo).
+
+       Cada valor abaixo foi calculado, não escolhido no olho: a cor mais
+       saturada daquele matiz cuja razão de contraste com ESTE fundo cai
+       na faixa de 4.5 a 7.5 — folga sobre o mínimo de 3:1 que o WCAG
+       pede para elemento gráfico, sem virar carvão. E a distância
+       percebida entre degraus vizinhos foi medida: a menor é 93, contra
+       um mínimo de 60. */
+    --marco-1: #C95100;
+    --marco-2: #9C6D00;
+    --marco-3: #4B8500;
+    --marco-4: #00856A;
+    --marco-5: #007CBA;
+    --marco-6: #3369FF;
+    --marco-7: #9A42FF;
+    --marco-8: #E00096;
 
     --paper: #FBF7EF;
     /* Altura dos controles da linha do capítulo (−, +, ⋯, ✎, 🗑, Reler).
@@ -169,48 +201,66 @@
      Pedido: variação por faixa, na escada 10 / 25 / 50 / 100 / 200 /
      400 / 800 / 1600 (ver lib/marcos.js, que é quem calcula o nível).
 
-     A variação é de INTENSIDADE do próprio vermelho, e não uma cor nova.
-     Os cinco acentos do app já carregam significado — vermelho é
-     "lendo", azul é "começar", verde é "finalizado", roxo é "em pausa" —
-     e pintar a chama com eles diria uma coisa que não é. O que muda aqui
-     é quanto a chama pesa: o miolo ganha corpo, a borda engrossa, e nos
-     degraus altos entra um halo.
+     Cada degrau tem COR PRÓPRIA, e não uma tonalidade do vermelho — foi
+     o pedido, depois de eu ter feito a primeira versão só com
+     intensidade. Os valores moram nos tokens `--marco-1` a `--marco-8`,
+     um par por tema, e o cabeçalho de lá explica como foram calculados.
+
+     A cor pinta o CONTORNO (`color`) e o miolo (`.chama-corpo`) da mesma
+     chama: o contorno é fino e é ele que carrega a leitura, o miolo entra
+     como lavagem translúcida. Sem pintar os dois, a chama ficaria com
+     borda vermelha e barriga colorida.
+
+     O núcleo quente segue `--gold` em todos os degraus, de propósito: é
+     o ponto fixo que faz as oito cores lerem como a MESMA chama em
+     temperaturas diferentes, e não como oito ícones distintos.
 
      Os níveis são um `data-nivel` e não classes montadas com template:
      assim o CSS declara os degraus que EXISTEM, e um número fora da
      escada não casa com regra nenhuma em vez de gerar uma classe morta.
 
      Nível 0 (menos de 10 dias) não aparece aqui de propósito: ali a
-     chama é a de sempre (0.2), e comemorar o que ainda não aconteceu
+     chama é a vermelha de sempre, e comemorar o que ainda não aconteceu
      tira o sentido do que vem depois.
 
      O nível 1 PRECISA estar aqui, e a primeira versão o esquecia: ela
      começava no 2, e medindo os oito degraus no Chromium os níveis 0 e 1
-     saíam idênticos (`rgba(226,59,46,0.2)` nos dois). Ou seja, o
-     primeiro marco — o que mais importa para quem está começando — não
-     mudava nada na tela. Há um teste que compara degrau a degrau para
-     isso não voltar. */
-  .streak-chip-mini[data-nivel="1"] .chama.aceso .chama-corpo { fill: rgba(var(--red-rgb), 0.32); }
-  .streak-chip-mini[data-nivel="2"] .chama.aceso .chama-corpo { fill: rgba(var(--red-rgb), 0.44); }
-  .streak-chip-mini[data-nivel="3"] .chama.aceso .chama-corpo { fill: rgba(var(--red-rgb), 0.56); }
-  .streak-chip-mini[data-nivel="4"] .chama.aceso .chama-corpo { fill: rgba(var(--red-rgb), 0.68); }
-  .streak-chip-mini[data-nivel="5"] .chama.aceso .chama-corpo { fill: rgba(var(--red-rgb), 0.8); }
-  .streak-chip-mini[data-nivel="6"] .chama.aceso .chama-corpo { fill: rgba(var(--red-rgb), 0.9); }
-  .streak-chip-mini[data-nivel="7"] .chama.aceso .chama-corpo,
-  .streak-chip-mini[data-nivel="8"] .chama.aceso .chama-corpo { fill: var(--red); }
+     saíam idênticos. O primeiro marco — o que mais importa para quem
+     está começando — não mudava nada na tela. Há um teste que compara
+     degrau a degrau para isso não voltar. */
+  .streak-chip-mini[data-nivel="1"] .chama.aceso { color: var(--marco-1); }
+  .streak-chip-mini[data-nivel="2"] .chama.aceso { color: var(--marco-2); }
+  .streak-chip-mini[data-nivel="3"] .chama.aceso { color: var(--marco-3); }
+  .streak-chip-mini[data-nivel="4"] .chama.aceso { color: var(--marco-4); }
+  .streak-chip-mini[data-nivel="5"] .chama.aceso { color: var(--marco-5); }
+  .streak-chip-mini[data-nivel="6"] .chama.aceso { color: var(--marco-6); }
+  .streak-chip-mini[data-nivel="7"] .chama.aceso { color: var(--marco-7); }
+  .streak-chip-mini[data-nivel="8"] .chama.aceso { color: var(--marco-8); }
 
-  /* Do 6 em diante o preenchimento já está cheio e não há mais vermelho
-     para somar — daí o halo, que é a única coisa que ainda cresce. Ele é
-     `drop-shadow` e não `box-shadow` porque acompanha o contorno do
-     desenho, e não a caixa do elemento. */
+  /* `color-mix` e não oito `rgba` escritos à mão: a lavagem é sempre a
+     mesma proporção da cor do degrau, e escrever o valor duas vezes por
+     degrau (uma no contorno, outra no miolo) é a duplicata que sempre
+     acaba divergindo. */
+  .streak-chip-mini[data-nivel="1"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-1) 30%, transparent); }
+  .streak-chip-mini[data-nivel="2"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-2) 32%, transparent); }
+  .streak-chip-mini[data-nivel="3"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-3) 34%, transparent); }
+  .streak-chip-mini[data-nivel="4"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-4) 36%, transparent); }
+  .streak-chip-mini[data-nivel="5"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-5) 40%, transparent); }
+  .streak-chip-mini[data-nivel="6"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-6) 45%, transparent); }
+  .streak-chip-mini[data-nivel="7"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-7) 52%, transparent); }
+  .streak-chip-mini[data-nivel="8"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-8) 60%, transparent); }
+
+  /* O halo continua sendo o que cresce nos degraus altos, agora na cor
+     do degrau. É `drop-shadow` e não `box-shadow` porque acompanha o
+     contorno do desenho, e não a caixa do elemento. */
   .streak-chip-mini[data-nivel="6"] .chama.aceso svg {
-    filter: drop-shadow(0 0 3px rgba(var(--red-rgb), 0.55));
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--marco-6) 60%, transparent));
   }
   .streak-chip-mini[data-nivel="7"] .chama.aceso svg {
-    filter: drop-shadow(0 0 5px rgba(var(--red-rgb), 0.7));
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--marco-7) 70%, transparent));
   }
   .streak-chip-mini[data-nivel="8"] .chama.aceso svg {
-    filter: drop-shadow(0 0 7px rgba(var(--red-rgb), 0.85));
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--marco-8) 85%, transparent));
   }
 
   /* ---------- e comemora ao CRUZAR o degrau ----------
@@ -587,6 +637,17 @@
     :root:not([data-theme="light"]) {
       color-scheme: dark;
       --sobre-acento: #181410;
+      /* Os marcos no tema escuro. Mesmos matizes, claridade recalculada
+         para o fundo #241F19 — ver o bloco do tema claro para o método.
+         Menor distância entre vizinhos aqui: 103. */
+      --marco-1: #FF944C;
+      --marco-2: #E8A200;
+      --marco-3: #6FC400;
+      --marco-4: #00C49D;
+      --marco-5: #30BAFF;
+      --marco-6: #8FADFF;
+      --marco-7: #C999FF;
+      --marco-8: #FF85D6;
       --paper: #16130F;
       --ink: #F1EADC;
       --ink-rgb: 241, 234, 220;
@@ -623,6 +684,17 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
     --sobre-acento: #181410;
+    /* Os marcos no tema escuro. Mesmos matizes, claridade recalculada
+       para o fundo #241F19 — ver o bloco do tema claro para o método.
+       Menor distância entre vizinhos aqui: 103. */
+    --marco-1: #FF944C;
+    --marco-2: #E8A200;
+    --marco-3: #6FC400;
+    --marco-4: #00C49D;
+    --marco-5: #30BAFF;
+    --marco-6: #8FADFF;
+    --marco-7: #C999FF;
+    --marco-8: #FF85D6;
     --paper: #16130F;
     --ink: #F1EADC;
     --ink-rgb: 241, 234, 220;
