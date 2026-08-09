@@ -1308,6 +1308,12 @@
   .card-link:active { transform: translate(1px,1px); box-shadow: none; }
   .card-updated { font-size: 12.5px; font-weight: 600; color: var(--muted); }
   .card-notes {
+    /* A exceção do `user-select: none` que vale para todo `button` (ver a
+       regra lá embaixo, junto do .btn-primary): isto é um botão porque
+       expande e recolhe, mas o que está escrito aqui é a anotação DA
+       PESSOA. Bloquear a cópia seria tirar acesso ao que ela escreveu. */
+    -webkit-user-select: text;
+    user-select: text;
     margin: 10px 0 0;
     font-size: 13.5px;
     font-style: italic;
@@ -1798,6 +1804,21 @@
   }
   .rating-num { margin-left: 8px; font-size: 15px; font-weight: 800; color: var(--gold); }
   .rchip.on { background: var(--gold); box-shadow: 2px 2px 0 var(--ink); }
+  /* ---------- rótulo de botão não é texto para copiar ----------
+     Fotografado pelo usuário: o "ENTENDI" do guia apareceu com um bloco
+     vermelho em volta. Não era defeito de layout — era a SELEÇÃO de
+     texto, pintada pelo `::selection` (que usa o vermelho do app).
+     No celular basta o toque escorregar um pouco para o Android entender
+     "selecionar palavra", e o rótulo do botão vira texto marcado.
+     A regra vale para todo `button` porque a razão vale para todos: o
+     que está escrito num controle é o NOME dele, não conteúdo.
+     A exceção é uma só, e mora na própria regra do `.card-notes`, mais
+     acima: ali é um `button` que guarda a anotação da PESSOA, e a classe
+     vence o seletor de elemento por especificidade — não por ordem. */
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
   .btn-primary {
     flex: 1;
     border: 2.5px solid var(--ink);
