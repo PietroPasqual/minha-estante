@@ -3143,6 +3143,18 @@
     .fav-btn { min-width: 44px; min-height: 44px; }
     .tile-fav { width: 38px; height: 38px; }
     .rating-limpar { width: 40px; height: 40px; }
+
+    /* A lista do `<select>` passou a ser desenhada por nós (ver o
+       `@supports (appearance: base-select)`), e com ela veio a conta de
+       sempre: medida no Chromium a 360px, cada opção dava 33px de altura.
+       O sistema desenhava as dele com folga; a nossa herdou o padding do
+       `.menu-lista`, que nasceu para o mouse.
+
+       Dentro do `@supports` porque sem ele a `<option>` é do sistema, e
+       impor altura nela estraga a lista em vez de melhorá-la. */
+    @supports (appearance: base-select) {
+      option { min-height: 44px; }
+    }
   }
 
   /* ---------- área social com sidebar ---------- */

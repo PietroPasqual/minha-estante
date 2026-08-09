@@ -4,6 +4,7 @@ import { MotionConfig } from "motion/react";
 import App from "./App";
 import AvisoConfig from "./components/AvisoConfig";
 import { iniciarObservador } from "./lib/observador";
+import { ligarFecharSelectNoToque } from "./lib/select-toque";
 import "./styles/index.css";
 
 // Ponto de entrada: monta o App dentro do <div id="root"> do index.html.
@@ -13,6 +14,10 @@ import "./styles/index.css";
 // Fora do caminho de render de propósito: se o rastreador falhar, a
 // tela não espera nem quebra por causa dele.
 iniciarObservador();
+
+// Um ouvinte só, para os cinco `<select>` do app: no celular, tocar de
+// novo no controle aberto tem de fechar a lista. Ver lib/select-toque.js.
+ligarFecharSelectNoToque();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
