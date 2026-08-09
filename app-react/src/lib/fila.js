@@ -1,3 +1,4 @@
+import { escreverJson, lerJson, remover } from "./armazenamento";
 // ---------- Fila de sincronização offline ----------
 // Guarda as escritas feitas sem internet e resolve os conflitos entre
 // elas. Tudo aqui é função pura sobre o localStorage — por isso dá
@@ -50,24 +51,21 @@ export const ehDuplicata = (e) =>
   /duplicate key|already exists/i.test(String((e && e.message) || ""));
 
 export function filaLer() {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE) || "[]");
-  } catch (e) {
-    return [];
-  }
+  const f = lerJson(CHAVE, []);
+  // lista é o contrato: um valor guardado que não seja array (chave
+  // sobrescrita à mão, formato antigo) derrubaria todo mundo que itera
+  return Array.isArray(f) ? f : [];
 }
 
 export function filaGravar(f) {
-  try {
-    localStorage.setItem(CHAVE, JSON.stringify(f));
-  } catch (e) {}
+  escreverJson(CHAVE, f);
   return f;
 }
 
 export const filaTamanho = () => filaLer().length;
 
 export function filaLimpar() {
-  localStorage.removeItem(CHAVE);
+  remover(CHAVE);
 }
 
 // Adiciona uma operação resolvendo conflitos:

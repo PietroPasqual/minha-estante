@@ -1,3 +1,4 @@
+import { escreverJson, lerJson } from "./armazenamento";
 // ---------- Novidades: capítulos que saíram desde a última conferida ----------
 // O app já guarda o último capítulo publicado (last_chapter). Aqui a gente
 // lembra qual era esse número na conferida anterior, para poder dizer
@@ -6,17 +7,12 @@
 const CHAVE = "caps:conhecidos";
 
 export function lerConhecidos() {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE) || "{}");
-  } catch (e) {
-    return {};
-  }
+  const m = lerJson(CHAVE, {});
+  return m && typeof m === "object" && !Array.isArray(m) ? m : {};
 }
 
 function gravarConhecidos(mapa) {
-  try {
-    localStorage.setItem(CHAVE, JSON.stringify(mapa));
-  } catch (e) {}
+  escreverJson(CHAVE, mapa);
 }
 
 // Registra o estado atual como "já conhecido" (sem novidade a mostrar).

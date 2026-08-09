@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useCampos } from "../store/useCampos";
 import { contarFiltros } from "../lib/filtros";
 import { IconEtiqueta } from "./Icons";
+import { escrever, ler } from "../lib/armazenamento";
 
 // ---------- Barra de tags e filtros combinados ----------
 // Dá pra marcar várias tags ao mesmo tempo e escolher se a obra precisa
@@ -31,7 +32,7 @@ export default function Tagbar() {
     "busca"
   );
 
-  const [aberta, setAberta] = useState(localStorage.getItem("estante:tags-abertas") === "1");
+  const [aberta, setAberta] = useState(ler("estante:tags-abertas") === "1");
   const todas = [...new Set(obras.flatMap((o) => o.tags || []))].sort((a, b) => a.localeCompare(b));
   const ativos = contarFiltros({ tipo: filtroTipo, tags: tagsAtivas, notaMin, busca });
 
@@ -40,7 +41,7 @@ export default function Tagbar() {
   const alternarPainel = () => {
     const nova = !aberta;
     setAberta(nova);
-    localStorage.setItem("estante:tags-abertas", nova ? "1" : "0");
+    escrever("estante:tags-abertas", nova ? "1" : "0");
   };
 
   return (

@@ -1,3 +1,4 @@
+import { chaves, escreverJson, lerJson, remover } from "./armazenamento";
 // ---------- Cache local ----------
 // Guarda a última resposta do banco para o app abrir mostrando os dados
 // de sempre, em vez de uma tela vazia enquanto a rede responde. Depois a
@@ -12,34 +13,23 @@ const chave = (nome, userId) => `${PREFIXO}${nome}:${userId}`;
 
 export function lerCache(nome, userId) {
   if (!userId) return null;
-  try {
-    const cru = localStorage.getItem(chave(nome, userId));
-    if (!cru) return null;
-
-    const { em, dados } = JSON.parse(cru);
-    if (!em || Date.now() - em > VALIDADE) return null;
-    return dados;
-  } catch (e) {
-    return null;
-  }
+  const guardado = lerJson(chave(nome, userId), null);
+  if (!guardado) return null;
+  const { em, dados } = guardado;
+  if (!em || Date.now() - em > VALIDADE) return null;
+  return dados;
 }
 
 export function gravarCache(nome, userId, dados) {
   if (!userId) return;
-  try {
-    localStorage.setItem(chave(nome, userId), JSON.stringify({ em: Date.now(), dados }));
-  } catch (e) {
-    // sem espaço: limpa o cache antigo e desiste em silêncio
-    limparCache();
-  }
+  // sem espaço: limpa o cache antigo e desiste em silêncio
+  if (!escreverJson(chave(nome, userId), { em: Date.now(), dados })) limparCache();
 }
 
 export function limparCache() {
-  try {
-    Object.keys(localStorage)
-      .filter((k) => k.startsWith(PREFIXO))
-      .forEach((k) => localStorage.removeItem(k));
-  } catch (e) {}
+  chaves()
+    .filter((k) => k.startsWith(PREFIXO))
+    .forEach(remover);
 }
 
 // ---------- Dados de progresso da conta ----------
@@ -53,11 +43,9 @@ const CHAVES_DA_CONTA = ["caps:conhecidos", "novidades:ultima-conferida"];
 const PREFIXOS_DA_CONTA = ["meta:", "achv:"];
 
 export function limparDadosDaConta() {
-  try {
-    Object.keys(localStorage)
-      .filter((k) => CHAVES_DA_CONTA.includes(k) || PREFIXOS_DA_CONTA.some((p) => k.startsWith(p)))
-      .forEach((k) => localStorage.removeItem(k));
-  } catch (e) {}
+  chaves()
+    .filter((k) => CHAVES_DA_CONTA.includes(k) || PREFIXOS_DA_CONTA.some((p) => k.startsWith(p)))
+    .forEach(remover);
 }
 
 // ---------- Cache da estante ----------

@@ -3,6 +3,7 @@
 // A semana começa na segunda-feira.
 
 import { segundaDaSemana } from "./datas";
+import { escrever, escreverJson, ler, lerJson } from "./armazenamento";
 
 const CHAVE_ALVO = "meta:alvo";
 const CHAVE_PROGRESSO = "meta:progresso";
@@ -14,22 +15,19 @@ const CHAVE_PROGRESSO = "meta:progresso";
 export const semanaAtual = () => segundaDaSemana();
 
 export function lerMeta() {
-  const alvo = parseInt(localStorage.getItem(CHAVE_ALVO) || "30", 10);
+  const alvo = parseInt(ler(CHAVE_ALVO) || "30", 10);
   const semana = semanaAtual();
-  let dados = {};
-  try {
-    dados = JSON.parse(localStorage.getItem(CHAVE_PROGRESSO) || "{}");
-  } catch (e) {}
+  const dados = lerJson(CHAVE_PROGRESSO, {});
   const lidos = dados.semana === semana ? dados.lidos || 0 : 0; // zera sozinho na semana nova
   return { alvo, lidos, semana };
 }
 
 export function definirAlvo(n) {
-  localStorage.setItem(CHAVE_ALVO, String(n));
+  escrever(CHAVE_ALVO, n);
 }
 
 export function registrarLeitura(qtd) {
   const { lidos, semana } = lerMeta();
-  localStorage.setItem(CHAVE_PROGRESSO, JSON.stringify({ semana, lidos: lidos + qtd }));
+  escreverJson(CHAVE_PROGRESSO, { semana, lidos: lidos + qtd });
   return lerMeta();
 }

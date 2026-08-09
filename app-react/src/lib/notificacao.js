@@ -6,6 +6,7 @@
 //    tabela de inscrições que estão em /supabase. Veja o README.
 
 import { diaLocal } from "./datas";
+import { escrever, ler } from "./armazenamento";
 
 export const suportaNotificacao = () => typeof window !== "undefined" && "Notification" in window;
 
@@ -77,11 +78,11 @@ export async function avisarNovidades(novidades, obras) {
 const CHAVE_DIA = "novidades:ultima-conferida";
 
 export function jaConferiuHoje() {
-  return localStorage.getItem(CHAVE_DIA) === diaLocal();
+  return ler(CHAVE_DIA) === diaLocal();
 }
 
 export function marcarConferidaHoje() {
-  localStorage.setItem(CHAVE_DIA, diaLocal());
+  escrever(CHAVE_DIA, diaLocal());
 }
 
 // ---------- Inscrição no push (app fechado) ----------

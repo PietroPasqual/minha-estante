@@ -1,4 +1,9 @@
 import { chaveDeBusca, valeCachear, venceu, podar } from "../lib/buscaCache";
+import {
+  escreverJson as escreverGuardado,
+  lerJson as lerGuardado,
+  remover,
+} from "../lib/armazenamento";
 
 // ---------- Camada de serviço: o cache das buscas ----------
 // Fica POR FORA do capitulosService, e essa é a única coisa que importa
@@ -23,24 +28,16 @@ import { chaveDeBusca, valeCachear, venceu, podar } from "../lib/buscaCache";
 const CHAVE = "cache:buscas";
 
 function ler() {
-  try {
-    const cru = localStorage.getItem(CHAVE);
-    const m = cru ? JSON.parse(cru) : null;
-    return m && typeof m === "object" && !Array.isArray(m) ? m : {};
-  } catch (e) {
-    return {};
-  }
+  const m = lerGuardado(CHAVE, null);
+  return m && typeof m === "object" && !Array.isArray(m) ? m : {};
 }
 
 function gravar(mapa) {
-  try {
-    localStorage.setItem(CHAVE, JSON.stringify(mapa));
-  } catch (e) {
-    // Sem espaço. Não chama `limparCache()` de propósito: aquilo apaga a
-    // estante guardada e o histórico junto, e perder o cache da estante
-    // por causa de uma busca é trocar uma tela instantânea por um
-    // resultado de busca. Desiste desta gravação e segue.
-  }
+  // Sem espaço. Não chama `limparCache()` de propósito: aquilo apaga a
+  // estante guardada e o histórico junto, e perder o cache da estante por
+  // causa de uma busca é trocar uma tela instantânea por um resultado de
+  // busca. Desiste desta gravação e segue — daí ignorar o retorno.
+  escreverGuardado(CHAVE, mapa);
 }
 
 // ---------- só resultado CHEIO entra ----------
@@ -97,9 +94,7 @@ export function guardarBusca(nome, tipo, limite, dados) {
 // Esvazia só o cache de busca. Existe para o "conferir novidades" e o
 // formulário poderem forçar dado fresco sem derrubar o resto.
 export function limparBuscas() {
-  try {
-    localStorage.removeItem(CHAVE);
-  } catch (e) {}
+  remover(CHAVE);
 }
 
 // ---------- A porta única ----------

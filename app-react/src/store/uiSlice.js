@@ -22,6 +22,7 @@
 
 import * as socialService from "../services/socialService";
 import { STATUS } from "../lib/helpers";
+import { escrever, ler } from "../lib/armazenamento";
 
 let toastTimer = null;
 
@@ -52,15 +53,15 @@ const AO_TROCAR_DE_TELA = {
 };
 
 export const criarUiSlice = (set, get) => ({
-  aba: localStorage.getItem("estante:tab") || "todos",
+  aba: ler("estante:tab") || "todos",
 
   busca: "",
 
-  filtroTipo: localStorage.getItem("estante:filtro-tipo") || "",
+  filtroTipo: ler("estante:filtro-tipo") || "",
 
-  ordem: localStorage.getItem("estante:sort") || "recent",
+  ordem: ler("estante:sort") || "recent",
 
-  viewMode: localStorage.getItem("estante:view") || "lista",
+  viewMode: ler("estante:view") || "lista",
 
   formAberto: null, // null | obra (editar) | {} (nova)
 
@@ -92,13 +93,13 @@ export const criarUiSlice = (set, get) => ({
 
   recoveryAberto: false, // definir nova senha (link do email)
 
-  guiaAberto: !localStorage.getItem("estante:guia-v1"), // abre sozinho na 1ª visita
+  guiaAberto: !ler("estante:guia-v1"), // abre sozinho na 1ª visita
 
   pastaAberta: null, // nome da coleção aberta
 
   tagsAtivas: [], // filtro por tags (combinadas)
 
-  modoTag: localStorage.getItem("estante:modo-tag") || "e", // "e" ou "ou"
+  modoTag: ler("estante:modo-tag") || "e", // "e" ou "ou"
 
   notaMin: 0, // nota mínima
 
@@ -108,19 +109,19 @@ export const criarUiSlice = (set, get) => ({
   toast: null, // { msg, desfazer }
 
   setAba: (aba) => {
-    localStorage.setItem("estante:tab", aba);
+    escrever("estante:tab", aba);
     set({ aba, confirmarId: null });
   },
 
   setBusca: (busca) => set({ busca }),
 
   setFiltroTipo: (filtroTipo) => {
-    localStorage.setItem("estante:filtro-tipo", filtroTipo);
+    escrever("estante:filtro-tipo", filtroTipo);
     set({ filtroTipo });
   },
 
   setOrdem: (ordem) => {
-    localStorage.setItem("estante:sort", ordem);
+    escrever("estante:sort", ordem);
     set({ ordem });
   },
 
@@ -207,7 +208,7 @@ export const criarUiSlice = (set, get) => ({
   },
 
   setModoTag: (modoTag) => {
-    localStorage.setItem("estante:modo-tag", modoTag);
+    escrever("estante:modo-tag", modoTag);
     set({ modoTag });
   },
 
@@ -231,10 +232,10 @@ export const criarUiSlice = (set, get) => ({
   ciclarView: () => {
     const ciclo = { lista: "grade", grade: "compacto", compacto: "kanban", kanban: "lista" };
     const viewMode = ciclo[get().viewMode] || "lista";
-    localStorage.setItem("estante:view", viewMode);
+    escrever("estante:view", viewMode);
 
     const aba = viewMode === "kanban" && STATUS[get().aba] ? "todos" : get().aba;
-    if (aba !== get().aba) localStorage.setItem("estante:tab", aba);
+    if (aba !== get().aba) escrever("estante:tab", aba);
     set({ viewMode, aba });
   },
 
