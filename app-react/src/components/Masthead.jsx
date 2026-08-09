@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { useStore } from "../store/useStore";
 import { IconGuia, IconEngrenagem, IconChama } from "./Icons";
+import { nivelDe, proximoMarco } from "../lib/marcos";
 
 // ---------- Cabeçalho ----------
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
@@ -12,6 +14,22 @@ export default function Masthead() {
   const abrirPerfil = useStore((s) => s.abrirPerfil);
   const abrirGuia = useStore((s) => s.abrirGuia);
   const streak = useStore((s) => s.streak);
+  const marcoNovo = useStore((s) => s.marcoNovo);
+  const limparMarco = useStore((s) => s.limparMarco);
+
+  // ---------- a festa dura o tempo da festa ----------
+  // O `marcoNovo` é apagado por aqui e não pelo `animationend`: aquele
+  // evento não dispara para quem pediu menos movimento no sistema (a
+  // animação nem começa), e o selo ficaria marcado como "comemorando"
+  // para sempre — com o realce permanente na tela de quem justamente
+  // pediu menos.
+  //
+  // 1400ms é a animação inteira mais uma folga.
+  useEffect(() => {
+    if (!marcoNovo) return;
+    const t = setTimeout(limparMarco, 1400);
+    return () => clearTimeout(t);
+  }, [marcoNovo, limparMarco]);
 
   const nome = perfil?.display_name || user?.user_metadata?.display_name || "Leitor";
 
@@ -33,9 +51,18 @@ export default function Masthead() {
           </span>
           {streak.atual > 0 && (
             <button
-              className="streak-chip-mini"
+              className={`streak-chip-mini ${marcoNovo ? "comemora" : ""}`}
+              // O nível é o que o CSS pinta: a chama fica mais intensa a
+              // cada degrau da escada (10, 25, 50, 100...). Fica num
+              // `data-` e não numa classe montada com template porque
+              // assim o CSS declara os degraus que existem, e um número
+              // fora da escada simplesmente não casa com regra nenhuma.
+              data-nivel={nivelDe(streak.atual)}
               onClick={abrirPerfil}
-              title={`${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo — veja no Perfil`}
+              title={
+                `${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo` +
+                ` — faltam ${proximoMarco(streak.atual) - streak.atual} para o próximo marco`
+              }
             >
               <span className={`chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
                 <IconChama />

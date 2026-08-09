@@ -30,6 +30,7 @@ import { notasDaComunidade } from "../services/notasService";
 import { publicarAtividades } from "../services/feedService";
 import { conferirVarias } from "../services/capitulosService";
 import { calcularStreak, melhorStreak } from "../lib/streak";
+import { cruzouMarco } from "../lib/marcos";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
 import {
   estaArquivada,
@@ -52,7 +53,7 @@ import { eventosDe, eventoDeCriacao, podePublicar } from "../lib/feed";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import { estaOffline, erroDeRede, idTemporario, ehTemporario } from "../lib/fila";
-import { escrever } from "../lib/armazenamento";
+import { escrever, ler } from "../lib/armazenamento";
 
 // O banco não conhece a coluna: quem não rodou `releituras.sql` ou
 // `finalizacoes.sql`. O código do PostgREST é o do PostgreSQL
@@ -67,6 +68,8 @@ const emConferida = (o) =>
   o.status === "lendo" || (o.status === "finalizado" && o.pub_status === "lancamento");
 
 let confirmTimer = null;
+const CHAVE_MARCO = "streak:marco";
+
 const pendenteCap = {}; // id -> gravação de capítulo aguardando (agrupa cliques)
 
 export const criarEstanteSlice = (set, get) => ({
@@ -86,6 +89,18 @@ export const criarEstanteSlice = (set, get) => ({
 
   streak: { atual: 0, hojeLido: false },
   melhor: 0,
+
+  // ---------- o degrau recém-cruzado, para a tela comemorar ----------
+  // Fica `null` quase sempre. Vira um número no instante em que a
+  // sequência passa por um marco, e volta a `null` assim que a animação
+  // termina — quem apaga é o próprio componente, por `limparMarco`.
+  //
+  // A chave guardada no aparelho é o que impede a festa de recomeçar a
+  // cada abertura: sem ela, o `antes` viria do banco com a sequência já
+  // completa e o cruzamento pareceria novo de novo.
+  marcoNovo: null,
+
+  limparMarco: () => set({ marcoNovo: null }),
   novidades: {}, // obraId -> capítulos novos desde a última conferida
   conferindo: null, // { feitas, total, nome } enquanto confere
   // --- a nota que os OUTROS deram (midia_id -> { media, n }) ---
@@ -456,6 +471,46 @@ export const criarEstanteSlice = (set, get) => ({
   registrarNoHistorico: (id, delta) => {
     if (!(delta > 0)) return;
     const quando = new Date().toISOString();
+
+    // ---------- a sequência tem de subir NA HORA ----------
+    // O capítulo já subia na hora, porque `mudarCap` faz um
+    // `definirObras` otimista. A leitura não tinha esse gêmeo: ela ia
+    // para o banco (ou para a fila) e só voltava para a tela no
+    // `leiturasRecentes()` da abertura seguinte. Resultado relatado:
+    // "li um capítulo e não atualizou a streak, tive que atualizar a
+    // página".
+    //
+    // A mesma linha que vai para o banco entra aqui, com o mesmo
+    // carimbo. `calcularStreak` e o mapa de calor leem `delta` e
+    // `created_at`, e é só disso que eles precisam.
+    //
+    // Vale igual offline: é justamente aí que a espera seria maior, e
+    // não faria sentido a sequência ficar esperando a rede voltar para
+    // reconhecer o que a pessoa leu.
+    const leituras = [{ obra_id: id, delta, created_at: quando }, ...get().leituras];
+    const streak = calcularStreak(leituras);
+
+    // ---------- o marco é comemorado ao ser CRUZADO ----------
+    // Escolha do usuário: a animação toca no momento da mudança, e não
+    // toda vez que o app abre estando acima do degrau — o segundo vira
+    // ruído em duas semanas.
+    //
+    // Por isso a comparação é entre o ANTES e o DEPOIS. E por isso o
+    // marco comemorado é GUARDADO: sem isso, fechar e reabrir o app no
+    // mesmo dia recomeçaria a festa, já que o `antes` viria do banco
+    // com a sequência já completa.
+    const cruzado = cruzouMarco(get().streak.atual, streak.atual);
+    if (cruzado && Number(ler(CHAVE_MARCO) || 0) < cruzado) {
+      escrever(CHAVE_MARCO, cruzado);
+      set({ marcoNovo: cruzado });
+    }
+
+    set({ leituras, streak, melhor: melhorStreak(leituras) });
+    // e no cache também, senão recarregar a página antes da próxima
+    // busca real devolveria a sequência antiga — que é exatamente a
+    // queixa, só que ao contrário
+    const dono = get().user;
+    if (dono) gravarCache("leituras", dono.id, leituras);
 
     // obra ainda sem id real, ou sem rede: direto para a fila
     if (estaOffline() || ehTemporario(id)) {
