@@ -1958,9 +1958,35 @@
     position: sticky;
     bottom: 0;
     margin: 20px calc(-1 * var(--modal-pad)) 0;
-    padding: 14px var(--modal-pad);
+    /* o respiro de baixo sai daqui, e não do `padding-bottom` do modal
+       (que a regra abaixo zera): é esta faixa que encosta na borda, então
+       é ela que precisa reservar o vão do indicador do iPhone */
+    padding: 14px var(--modal-pad) calc(14px + env(safe-area-inset-bottom, 0px));
     background: var(--paper);
     border-top: 2.5px solid var(--ink);
+  }
+
+  /* ---------- o vão por onde o conteúdo vazava ----------
+     Fotografado pelo usuário: um cartão aparecendo ABAIXO da faixa do
+     "Entendi", entre ela e a borda de baixo do modal.
+
+     `bottom: 0` prende a faixa no fim da CAIXA DE CONTEÚDO, não no fim da
+     caixa de padding. Como o `.modal` tem `padding-bottom`, sobrava
+     exatamente essa altura de área rolável embaixo da faixa — e o
+     conteúdo passava por ali em qualquer posição de rolagem que não
+     fosse o fim. Medido no Chromium com o DOM real, em quatro larguras:
+     18px a 360, 20px a 430, 29px a 768 e a 1280, com 3 a 4 cartões
+     pintando dentro do vão.
+
+     Zerar o padding de baixo é o conserto de uma porta só: o número do
+     respiro passa a morar na faixa (acima), e nenhum dos quatro blocos
+     de `padding` do modal pode reabrir o buraco mexendo no valor dele.
+
+     O `:has()` é o que amarra as duas regras — sem ele, zerar o padding
+     de TODO modal tiraria o respiro dos curtos, que não têm faixa
+     nenhuma para devolvê-lo. */
+  .modal:has(.modal-actions.fixa) {
+    padding-bottom: 0;
   }
 
   /* ---------- perfil: estante pública ---------- */
