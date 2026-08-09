@@ -1,8 +1,9 @@
-import { escreverJson, lerJson } from "./armazenamento";
 // ---------- Novidades: capítulos que saíram desde a última conferida ----------
 // O app já guarda o último capítulo publicado (last_chapter). Aqui a gente
 // lembra qual era esse número na conferida anterior, para poder dizer
 // "saíram 3 capítulos novos" em vez de só "faltam 3 para você".
+
+import { escreverJson, lerJson } from "./armazenamento";
 
 const CHAVE = "caps:conhecidos";
 

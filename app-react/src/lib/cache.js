@@ -1,10 +1,11 @@
-import { chaves, escreverJson, lerJson, remover } from "./armazenamento";
 // ---------- Cache local ----------
 // Guarda a última resposta do banco para o app abrir mostrando os dados
 // de sempre, em vez de uma tela vazia enquanto a rede responde. Depois a
 // busca real acontece em segundo plano e a tela se atualiza sozinha.
 //
 // O cache nunca é a fonte da verdade: é só o que evita a espera inicial.
+
+import { chaves, escreverJson, lerJson, remover } from "./armazenamento";
 
 const PREFIXO = "cache:";
 const VALIDADE = 7 * 86400000; // 7 dias — depois disso, nem mostra
