@@ -1,7 +1,12 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ICONES_CONQUISTA, IconTrancada } from "../IconesConquista";
 import { CONQUISTAS } from "../../lib/conquistas";
+
+const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+const todos = [...Object.entries(ICONES_CONQUISTA), ["trancada", IconTrancada]];
 
 // ---------- os emoji viraram traçado ----------
 // O problema não era o tamanho, era a MISTURA: 📖 é chapado, 🏆 é
@@ -37,8 +42,6 @@ describe("todas as conquistas têm desenho", () => {
 // escrita à mão quebraria isso — e só apareceria no tema que ninguém
 // testou.
 describe("o traçado é o mesmo em todos", () => {
-  const todos = [...Object.entries(ICONES_CONQUISTA), ["trancada", IconTrancada]];
-
   it("desenha algo de verdade", () => {
     expect(todos.length, "a varredura não achou ícone nenhum").toBeGreaterThan(40);
     for (const [nome, Ic] of todos) {
@@ -60,6 +63,44 @@ describe("o traçado é o mesmo em todos", () => {
       const svg = renderToStaticMarkup(<Ic />);
       expect(svg, `${nome} fora do padrão`).toContain('viewBox="0 0 24 24"');
       expect(svg, `${nome} com espessura diferente`).toContain('stroke-width="2.2"');
+    }
+  });
+});
+
+// ---------- a lavagem por baixo do traço ----------
+// Contorno puro fica seco: 44 desenhos vazios numa lista longa lêem como
+// rascunho. Esta casa já resolveu isto uma vez, na chama do selo de
+// sequência — ela tem um `.chama-corpo` preenchido por baixo do contorno,
+// e é o que a faz parecer desenhada em vez de esboçada.
+describe("a silhueta preenchida", () => {
+  const comCorpo = Object.entries(ICONES_CONQUISTA).filter(([, Ic]) =>
+    renderToStaticMarkup(<Ic />).includes('class="corpo"')
+  );
+
+  it("quase todo ícone tem uma silhueta marcada", () => {
+    // "quase": um punhado é linha aberta (a mão que assina, por exemplo),
+    // onde preencher fecharia um contorno que não existe. O número alto
+    // é o que impede a marcação de sumir sem ninguém notar.
+    expect(comCorpo.length, "a marcação `corpo` sumiu dos ícones").toBeGreaterThanOrEqual(40);
+  });
+
+  // O preenchimento vem da PRÓPRIA cor do ícone. Uma cor escrita à mão
+  // aqui só apareceria errada no tema que ninguém abriu — e no estado
+  // travado, onde o ícone inteiro fica cinza.
+  it("o preenchimento sai da cor do texto, não de uma cor fixa", () => {
+    const regra = css.match(/\.achv-grid \.achv \.emo \.corpo \{([^}]*)\}/);
+    expect(regra, "a regra que preenche a silhueta sumiu").not.toBeNull();
+    expect(regra[1]).toContain("currentColor");
+    expect(regra[1], "cor escrita à mão na lavagem").not.toMatch(/#[0-9a-f]{3}/i);
+  });
+
+  // Nenhum `fill` no próprio SVG: se o desenho trouxesse preenchimento
+  // sólido, a lavagem viraria um borrão sólido e o traço sumiria dentro
+  // dele.
+  it("o desenho não traz preenchimento próprio", () => {
+    for (const [nome, Ic] of todos) {
+      const svg = renderToStaticMarkup(<Ic />);
+      expect(svg, `${nome} preenche sozinho`).not.toMatch(/fill="(?!none")[^"]+"/);
     }
   });
 });
