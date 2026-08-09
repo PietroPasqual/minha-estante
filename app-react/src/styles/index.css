@@ -446,7 +446,12 @@
   .sel-conta { font-size: 1.4rem; line-height: 1; color: var(--blue); }
   .sel-txt { font-size: 12px; font-weight: 700; }
   .sel-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-  .sel-fechar { border-color: var(--red); color: var(--red); }
+  /* Era `border-color` e `color` em `--red`, ou seja, o mesmo desenho do
+     `.con-btn.no` (o "não" dos diálogos de confirmação). Ali o vermelho
+     faz sentido, porque é metade de um par sim/não. Aqui ele é o sétimo
+     botão de uma fileira de AÇÕES — e o usuário leu como excluir.
+     Fica cinza porque não é ação: é a saída do modo. */
+  .sel-fechar { color: var(--muted); }
 
   /* ---------- histórico da obra ---------- */
   .hist-emdia {
@@ -1558,6 +1563,84 @@
   /* a lista aberta é desenhada pelo sistema: sem isto ela sai preta no
      tema claro e ilegível no escuro */
   .field select option { color: var(--ink); background: var(--surface); }
+  /* ---------- a lista que abre do <select> imita a de cima ----------
+     Fotografado pelo usuário, no PC e no celular: "o dropdown de ⋯Mais
+     está diferente dos outros". E estava — mas não por descuido. O menu
+     acima é `div` nosso; os cinco `<select>` do app (tipo, ordenação,
+     status do card, nota mínima, publicação) abrem uma lista desenhada
+     pelo SISTEMA, que até 2025 nenhum CSS alcançava. Daí o azul do
+     Windows no computador e a folha do Android com bolinhas de rádio no
+     celular.
+
+     `appearance: base-select` entrega essa lista ao CSS pelo
+     `::picker(select)` — e o `<select>` continua sendo um `<select>`:
+     teclado, leitor de tela, busca por digitação, tudo nativo. A saída
+     por JS seria reescrever à mão acessibilidade que já vem pronta.
+
+     O `@supports` não é enfeite: onde não houver suporte (Safari e
+     Firefox, hoje) o bloco inteiro é ignorado e fica a lista nativa de
+     sempre — que é feia, mas funciona. Nada aqui pode ser necessário
+     para o `<select>` FUNCIONAR, só para ele parecer com o resto.
+
+     As classes vão na lista junto do elemento porque `.status-select` e
+     `.field select` já pediam `appearance: none`, e elemento perde de
+     classe: sem repeti-las aqui, esses dois ficariam de fora e o defeito
+     continuaria exatamente onde a foto o pegou. */
+  @supports (appearance: base-select) {
+    select,
+    .status-select,
+    .field select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    /* mesmos números do `.menu-lista` acima — se um mudar, o outro muda */
+    ::picker(select) {
+      background: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 9px;
+      box-shadow: 5px 5px 0 var(--ink);
+      padding: 5px;
+    }
+
+    /* as regras antigas de `option` existiam para forçar cor legível na
+       lista do sistema; aqui elas viram estorvo, e por isso reaparecem
+       nominalmente — de novo, classe ganha de elemento */
+    option,
+    .status-select option,
+    .field select option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border-radius: 6px;
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      text-transform: none;
+      letter-spacing: normal;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    option:hover { background: rgba(var(--ink-rgb), 0.09); }
+
+    /* o valor de agora é marcado como o `.tagchip.on` da barra: bloco
+       cheio de tinta. O `::checkmark` que o navegador oferece some — ele
+       reserva uma coluna à esquerda de TODA opção, e um menu de quatro
+       itens ficaria com um vão vazio de um lado só. */
+    option:checked { background: var(--ink); color: var(--paper); }
+    option::checkmark { display: none; }
+
+    /* a seta do controle fechado. O `.status-select` já desenha a dele no
+       `.status-wrap::after` (branca, sobre a cor cheia do status): sem
+       isto, apareceriam duas. */
+    ::picker-icon { color: var(--muted); transition: rotate 0.15s; }
+    select:open::picker-icon { rotate: 180deg; }
+    .status-select::picker-icon { display: none; }
+  }
+
   .select-wrap { position: relative; display: block; }
   .select-wrap::after {
     content: "▾";
