@@ -1,0 +1,170 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, cleanup, screen, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+vi.mock("../../services/estanteService", () => ({
+  listarObras: vi.fn(async () => []),
+  atualizarObra: vi.fn(async () => ({})),
+  criarObra: vi.fn(async (o) => o),
+  removerObra: vi.fn(async () => {}),
+}));
+vi.mock("../../services/statsService", () => ({
+  registrarLeituraNoBanco: vi.fn(async () => ({})),
+  leiturasPorSemana: vi.fn(async () => ({ inicios: [], valores: [] })),
+  leiturasRecentes: vi.fn(async () => []),
+  leiturasDaObra: vi.fn(async () => []),
+  inicioSemana: (d) => d,
+}));
+// O módulo inteiro, e não só o que eu lembrei de listar: a primeira
+// versão deste mock tinha 8 funções e faltavam `obrasDoAmigo`,
+// `curtidasDe` e `contarSeguidores` — as telas que montam por último
+// estouravam ao chamar o que não existia no mock, e o erro aparecia como
+// falha da SEÇÃO, não do mock.
+vi.mock("../../services/socialService", () => ({
+  outroLado: (a, id) => (a.de === id ? a.para : a.de),
+  listarAmizades: vi.fn(async () => []),
+  nomesDe: vi.fn(async () => ({})),
+  convidarPorNick: vi.fn(async () => ({})),
+  aceitarAmizade: vi.fn(async () => ({})),
+  removerAmizade: vi.fn(async () => ({})),
+  listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),
+  criarGrupo: vi.fn(async () => ({})),
+  sairDoGrupo: vi.fn(async () => ({})),
+  obrasDoAmigo: vi.fn(async () => []),
+  obrasDeVarios: vi.fn(async () => []),
+  curtidasDe: vi.fn(async () => ({})),
+  alternarCurtida: vi.fn(async () => ({})),
+  totalVisitas: vi.fn(async () => 0),
+  registrarVisita: vi.fn(() => {}),
+  registrarVisitaShare: vi.fn(() => {}),
+  estantesDe: vi.fn(async () => []),
+  quemEuSigo: vi.fn(async () => new Set()),
+  seguir: vi.fn(async () => ({})),
+  deixarDeSeguir: vi.fn(async () => ({})),
+  contarSeguidores: vi.fn(async () => 0),
+}));
+
+import { useStore } from "../../store/useStore";
+import HomePage from "../HomePage";
+
+const base = {
+  user: { id: "u1", email: "p@x.com" },
+  obras: [],
+  carregando: false,
+  aba: "todos",
+  secao: "lib",
+  abaSocial: "amigos",
+  busca: "",
+  filtroTipo: "",
+  ordem: "recent",
+  tagsAtivas: [],
+  modoTag: "e",
+  notaMin: 0,
+  viewMode: "lista",
+  selecionadas: [],
+  novidades: {},
+  confirmarId: null,
+  pastaAberta: null,
+  mostrarArquivadas: false,
+  amizades: [],
+  nomes: {},
+  grupos: [],
+  membrosGrupo: {},
+  naoLidas: [],
+  amigoAberto: null,
+  amigoPerfilAberto: null,
+  chatAberto: null,
+  perfil: null,
+  pendentes: 0,
+};
+
+beforeEach(() => useStore.setState(base));
+afterEach(cleanup);
+
+// ---------- por que este arquivo existe ----------
+// Social, Perfil, EstanteAmigo e PerfilAmigo passaram a ser baixados só
+// quando abertos. A suíte inteira continuou verde com a mudança aplicada
+// — e isso NÃO era prova de nada: o `tela-cheia.test.jsx` monta a
+// HomePage com `secao: "social"`, mas só confere a classe do elemento
+// raiz, que fica FORA do `<Suspense>`. Nenhum teste chegava a renderizar
+// o conteúdo dessas seções.
+//
+// Ou seja: dava para quebrar as quatro telas e a suíte não notaria. Este
+// arquivo fecha esse buraco, e por isso ele espera o conteúdo aparecer
+// em vez de olhar o invólucro.
+describe("as seções adiadas realmente montam", () => {
+  it("a estante aparece sem esperar nada", () => {
+    render(<HomePage />);
+    // o ramo da estante não tem componente adiado: nada de fallback
+    expect(document.querySelector("#lista-obras, .empty")).toBeTruthy();
+    expect(screen.queryByText(/^carregando…$/)).toBeNull();
+  });
+
+  it("o Perfil monta quando a seção abre", async () => {
+    useStore.setState({ secao: "perfil" });
+    render(<HomePage />);
+    await waitFor(() => expect(document.querySelector(".perfil-card")).toBeTruthy());
+  });
+
+  it("o Social monta quando a seção abre", async () => {
+    useStore.setState({ secao: "social" });
+    render(<HomePage />);
+    await waitFor(() => expect(document.querySelector(".conexoes")).toBeTruthy());
+  });
+
+  it("a estante do amigo monta", async () => {
+    useStore.setState({ amigoAberto: { id: "u2", nome: "Fulano" } });
+    render(<HomePage />);
+    await waitFor(() => expect(screen.getByText(/Fulano/)).toBeTruthy());
+  });
+
+  it("o perfil do amigo monta", async () => {
+    useStore.setState({ amigoPerfilAberto: { id: "u2", nome: "Beltrano" } });
+    render(<HomePage />);
+    await waitFor(() => expect(screen.getByText(/Beltrano/)).toBeTruthy());
+  });
+});
+
+// ---------- e continuam FORA do pedaço principal ----------
+// Um `import` normal acrescentado por engano em qualquer um dos quatro
+// desfaz o ganho inteiro, sem quebrar teste nenhum e sem aparecer na
+// tela. O sintoma seria só o bundle voltando a crescer, que ninguém
+// percebe olhando o app.
+describe("as quatro continuam sendo baixadas sob demanda", () => {
+  const fonte = readFileSync(resolve(process.cwd(), "src/pages/HomePage.jsx"), "utf8");
+
+  for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil"]) {
+    it(`${nome} entra por lazy(), não por import direto`, () => {
+      expect(fonte).toMatch(new RegExp(`const ${nome} = lazy\\(`));
+      expect(fonte, `${nome} voltou a ser importado no topo`).not.toMatch(
+        new RegExp(`^import ${nome} from`, "m")
+      );
+    });
+  }
+
+  // A estante é a primeira tela: adiá-la trocaria tamanho de download por
+  // espera na cara de quem abre o app.
+  it("a Estante NÃO é adiada", () => {
+    expect(fonte).toMatch(/^import Estante from/m);
+  });
+
+  // ---------- o boundary, que este ambiente não consegue exercitar ----------
+  // Sem `<Suspense>` em volta, um componente `lazy` que suspende derruba a
+  // árvore em produção. Aqui não: apagar o boundary e rodar tudo de novo
+  // não produziu erro nenhum, porque no vitest os módulos já estão no
+  // grafo e resolvem antes de o React precisar suspender — a suspensão de
+  // verdade só acontece quando o pedaço vem da REDE.
+  //
+  // Ou seja, é um caso em que o teste de comportamento não existe, e
+  // fingir que existe seria pior. Sobra a conferência de que o boundary
+  // não sumiu — e este comentário, para quem apagar entender por que a
+  // suíte não reclamou.
+  it("as seções adiadas ficam dentro de um Suspense", () => {
+    expect(fonte).toMatch(/<Suspense fallback=/);
+    const dentro = fonte.slice(fonte.indexOf("<Suspense"), fonte.indexOf("</Suspense>"));
+    for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil"]) {
+      expect(dentro, `${nome} ficou fora do Suspense`).toContain(`<${nome} />`);
+    }
+  });
+});
