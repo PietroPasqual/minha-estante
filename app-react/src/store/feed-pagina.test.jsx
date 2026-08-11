@@ -137,11 +137,11 @@ describe("paginação", () => {
   });
 });
 
-// A tabela `atividades` só existe depois do SQL. Até lá o feed fica
-// vazio e em silêncio — um aviso de erro a cada visita ao perfil seria
-// pior do que a ausência.
-describe("banco sem a tabela", () => {
-  it("vira feed vazio, sem toast", async () => {
+// O silêncio total já causou um bug real (o embed do repost falhando
+// silenciosamente por cache de schema desatualizado, sem pista nenhuma
+// na tela) — agora o erro aparece, com o detalhe junto.
+describe("banco recusa a consulta", () => {
+  it("vira feed vazio, com um toast dizendo o motivo", async () => {
     paginaDoFeed.mockImplementation(async () => {
       const e = new Error('relation "public.atividades" does not exist');
       e.code = "42P01";
@@ -152,7 +152,8 @@ describe("banco sem a tabela", () => {
 
     expect(useStore.getState().feed).toEqual([]);
     expect(useStore.getState().feedFim).toBe(true);
-    expect(useStore.getState().toast).toBe(null);
+    expect(useStore.getState().toast.msg).toMatch(/Não foi possível carregar o feed/);
+    expect(useStore.getState().toast.msg).toContain("does not exist");
     // e não fica preso em "buscando", senão o botão nunca voltaria
     expect(useStore.getState().feedBuscando).toBe(false);
   });
