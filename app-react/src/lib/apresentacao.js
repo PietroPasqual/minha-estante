@@ -19,6 +19,7 @@
 // apresentacao.test.js) fica vermelho se isso acontecer, porque cada nome
 // da curadoria precisa bater com um verbete existente.
 import { GUIA } from "./guia";
+import { ler, escrever } from "./armazenamento";
 
 // A frase de efeito. Ainda não confirmada pelo usuário — ver o handoff.
 // Fica como export nomeado, e não inline no componente, porque é o tipo
@@ -61,4 +62,22 @@ const NOMES_CURADORIA = [
 
 export function destaquesDaApresentacao() {
   return NOMES_CURADORIA.map((nome) => GUIA.find((g) => g.nome === nome)).filter(Boolean);
+}
+
+// ---------- quem já entrou neste aparelho ----------
+// A apresentação existe para quem NUNCA usou o app; reapresentá-la a
+// cada visita seria o clique extra que ninguém pediu. A porta única de
+// armazenamento (lib/armazenamento.js) é quem decide onde o "1" mora de
+// verdade — aqui só nomeia a chave, para as duas pontas (quem grava, em
+// useAuth.js, e quem lê, em PortaDeEntrada.jsx) nunca divergirem por
+// causa de um literal digitado diferente em cada lugar.
+const CHAVE_JA_ENTROU = "estante:ja-entrou";
+
+export const jaEntrouNesteAparelho = () => ler(CHAVE_JA_ENTROU) === "1";
+
+// Chamada por useAuth.js assim que uma sessão vira válida — login,
+// cadastro ou sessão restaurada ao reabrir o app dão no mesmo aqui: as
+// três significam "este aparelho já sabe o que é o Estanty".
+export function marcarQueJaEntrou() {
+  escrever(CHAVE_JA_ENTROU, "1");
 }

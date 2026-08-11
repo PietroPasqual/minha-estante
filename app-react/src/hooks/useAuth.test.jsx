@@ -111,3 +111,21 @@ describe("renovação de sessão não recarrega o app", () => {
     await waitFor(() => expect(listarObras).toHaveBeenCalledTimes(2));
   });
 });
+
+// ---------- login marca o aparelho como "já sabe o que é o Estanty" ----------
+// É esse flag que a PortaDeEntrada lê para pular a apresentação da
+// próxima vez. Sem ele, quem já tem conta veria a apresentação de novo a
+// cada login em um aparelho novo — e nunca deixaria de ver, porque nada
+// jamais grava o "1".
+describe("sessão válida marca o aparelho", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useStore.setState({ user: null, obras: [], carregando: false, novidades: {} });
+  });
+  afterEach(cleanup);
+
+  it("grava o flag assim que a sessão inicial carrega", async () => {
+    render(<App />);
+    await waitFor(() => expect(localStorage.getItem("estante:ja-entrou")).toBe("1"));
+  });
+});

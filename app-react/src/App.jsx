@@ -12,7 +12,7 @@ import Toast from "./components/Toast";
 import ErrorBoundary from "./components/ErrorBoundary";
 
 // Telas que aparecem sempre continuam no bundle principal.
-import AuthScreen from "./features/auth/AuthScreen";
+import PortaDeEntrada from "./features/auth/PortaDeEntrada";
 import ObraForm from "./features/estante/ObraForm";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
@@ -73,7 +73,7 @@ export default function App() {
   if (!user) {
     return (
       <>
-        <AuthScreen />
+        <PortaDeEntrada />
         <Suspense fallback={null}>{recoveryAberto && <RecoveryModal />}</Suspense>
         <Toast />
       </>
