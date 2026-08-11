@@ -93,6 +93,19 @@ describe("criarPost", () => {
     expect(paginaDoFeed).not.toHaveBeenCalled();
   });
 
+  // O detalhe do erro vai no toast — "não deu certo" sozinho não diz o
+  // que corrigir, e a versão sem detalhe foi o que escondeu por dias um
+  // problema real de configuração do banco.
+  it("o toast inclui o motivo real do erro, não só 'não deu certo'", async () => {
+    publicarAtividades.mockRejectedValueOnce(
+      Object.assign(new Error('new row violates check constraint "atividades_tipo_check"'), {
+        code: "23514",
+      })
+    );
+    await act(async () => useStore.getState().criarPost("Isso vai falhar"));
+    expect(useStore.getState().toast.msg).toContain("atividades_tipo_check");
+  });
+
   // O post precisa aparecer sem a pessoa ter de recarregar a página —
   // era exatamente essa a expectativa que faltava.
   it("depois de publicar com sucesso, o feed recarrega do início", async () => {
