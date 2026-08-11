@@ -43,20 +43,20 @@ export async function publicarAtividades(eventos) {
 // não se perdeu: virou regra no `agruparFeed`. Está lá, e não aqui,
 // porque a página precisa voltar CRUA — `temMais` e `cursorDe` decidem a
 // paginação pela contagem que o banco devolveu.
-// O `original` é um AUTO-join (`atividades` embutindo `atividades`) —
-// por isso o hint `!atividades_repost_de_fkey` explícito: sem ele o
-// PostgREST não sabe se `repost_de` está apontando OUTRA linha desta
-// mesma tabela ou é só uma coluna qualquer. Vem cru, como o `obras` de
-// baixo — a RLS do original decide sozinha se ele volta preenchido ou
-// nulo (ver `originalVisivel` em lib/feed.js).
+// O `original` de um repost NÃO vem como embed (`atividades` se
+// consultando por dentro, via `repost_de`) — chegou a ser assim, mas um
+// AUTO-join numa tabela com RLS pode voltar vazio SEM ERRO NENHUM,
+// mesmo quando a linha existe e é visível (medido em produção: os
+// posts gravavam certo no banco e nunca voltavam na consulta, sem
+// nenhum erro pra investigar). Por segurança, o original é uma SEGUNDA
+// consulta, só pelos ids que apareceram na página — mais uma ida ao
+// banco por página com repost, mas sempre correto.
 export async function paginaDoFeed(ids, cursor, limite = 20) {
   if (!ids || !ids.length) return [];
   let q = sb
     .from("atividades")
     .select(
-      "id,user_id,tipo,obra_id,colecao,dados,created_at,repost_de," +
-        "obras(id,name,tipo,cover_url)," +
-        "original:atividades!atividades_repost_de_fkey(id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo,cover_url))"
+      "id,user_id,tipo,obra_id,colecao,dados,created_at,repost_de,obras(id,name,tipo,cover_url)"
     )
     .in("user_id", ids)
     .order("created_at", { ascending: false })
@@ -74,7 +74,24 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
 
   const { data, error } = await q;
   if (error) throw error;
-  return data || [];
+  const pagina = data || [];
+
+  const idsDosOriginais = [...new Set(pagina.filter((e) => e.repost_de).map((e) => e.repost_de))];
+  if (idsDosOriginais.length) {
+    const { data: originais } = await sb
+      .from("atividades")
+      .select("id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo,cover_url)")
+      .in("id", idsDosOriginais);
+    // Falha aqui não derruba a página inteira: sem os originais, os
+    // reposts ficam sem `original` (o `originalVisivel` do
+    // agruparFeed já sabe tratar isso como "escondido").
+    const porId = new Map((originais || []).map((o) => [o.id, o]));
+    pagina.forEach((e) => {
+      if (e.repost_de) e.original = porId.get(e.repost_de) || null;
+    });
+  }
+
+  return pagina;
 }
 
 // ---------- Curtir um post ----------

@@ -49,6 +49,7 @@ import {
   repostsDaPagina,
   repostar,
   desfazerRepost,
+  paginaDoFeed,
 } from "./feedService";
 
 beforeEach(() => {
@@ -248,5 +249,84 @@ describe("desfazerRepost", () => {
     expect(eq).toHaveBeenCalledWith("repost_de", "orig1");
     expect(eq).toHaveBeenCalledWith("user_id", "u1");
     expect(eq).toHaveBeenCalledWith("tipo", "repostou");
+  });
+});
+
+// A cadeia real do supabase-js encadeia E é "thenable" ao mesmo tempo
+// (`select().in().order().limit()` e depois `await` no resultado) — o
+// mock genérico de `tabela()` não sustenta isso porque o `.in()` dele já
+// devolve uma Promise. Estes testes usam a cadeia própria.
+function encadeavel(resultado) {
+  const q = {
+    select: () => q,
+    in: () => q,
+    order: () => q,
+    limit: () => q,
+    then: (resolve) => resolve(resultado),
+  };
+  return q;
+}
+
+// O bug de produção que motivou tirar o embed: `original:atividades!fk(...)`
+// (a tabela se consultando por dentro, via `repost_de`) podia voltar
+// vazio SEM ERRO nenhum, mesmo com a linha existindo e visível. A
+// segunda consulta, separada, não tem essa armadilha.
+describe("paginaDoFeed", () => {
+  it("sem reposts na página, uma consulta só", async () => {
+    const pagina = [{ id: "e1", tipo: "finalizou", repost_de: null, obras: null }];
+    from.mockReturnValueOnce(encadeavel({ data: pagina, error: null }));
+    const resultado = await paginaDoFeed(["u1"], null, 20);
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(resultado).toEqual(pagina);
+  });
+
+  it("com repost, busca os originais numa segunda consulta e anexa", async () => {
+    const pagina = [
+      { id: "r1", tipo: "repostou", repost_de: "orig1", obras: null },
+      { id: "e1", tipo: "finalizou", repost_de: null, obras: null },
+    ];
+    const original = { id: "orig1", tipo: "postou", user_id: "amigo", dados: {} };
+    from.mockReturnValueOnce(encadeavel({ data: pagina, error: null }));
+    from.mockReturnValueOnce(encadeavel({ data: [original], error: null }));
+
+    const resultado = await paginaDoFeed(["u1"], null, 20);
+
+    expect(from).toHaveBeenCalledTimes(2);
+    expect(resultado[0].original).toEqual(original);
+    // a linha sem repost não ganha a chave à toa
+    expect(resultado[1].original).toBeUndefined();
+  });
+
+  it("dois reposts do MESMO original pedem o id uma vez só", async () => {
+    const pagina = [
+      { id: "r1", tipo: "repostou", repost_de: "orig1", obras: null },
+      { id: "r2", tipo: "repostou", repost_de: "orig1", obras: null },
+    ];
+    let idsPedidos = null;
+    from.mockReturnValueOnce(encadeavel({ data: pagina, error: null }));
+    from.mockReturnValueOnce({
+      select: () => ({
+        in: (_col, ids) => {
+          idsPedidos = ids;
+          return encadeavel({ data: [{ id: "orig1" }], error: null });
+        },
+      }),
+    });
+    await paginaDoFeed(["u1"], null, 20);
+    expect(idsPedidos).toEqual(["orig1"]);
+  });
+
+  it("original que a RLS esconde (ou consulta que falha) não derruba a página", async () => {
+    const pagina = [{ id: "r1", tipo: "repostou", repost_de: "orig1", obras: null }];
+    from.mockReturnValueOnce(encadeavel({ data: pagina, error: null }));
+    from.mockReturnValueOnce(encadeavel({ data: null, error: { message: "falhou" } }));
+
+    const resultado = await paginaDoFeed(["u1"], null, 20);
+    expect(resultado[0].original).toBeNull();
+  });
+
+  it("erro na página principal ainda vira exceção, como antes", async () => {
+    from.mockReturnValueOnce(encadeavel({ data: null, error: { message: "caiu" } }));
+    await expect(paginaDoFeed(["u1"], null, 20)).rejects.toThrow();
   });
 });
