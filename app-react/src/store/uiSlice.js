@@ -86,6 +86,11 @@ export const criarUiSlice = (set, get) => ({
   // está esperando uma legenda. Ver `publicarComLegenda` no estanteSlice.
   legendaAberto: null,
 
+  // O compositor de um post LIVRE (tipo `postou`), sem obra por trás —
+  // ver `criarPost` no socialSlice. Só liga/desliga; sem `info` porque,
+  // ao contrário da legenda, não nasce de um evento que já aconteceu.
+  novoPostAberto: false,
+
   rankingAberto: false,
 
   selecionadas: [], // ids marcados no modo de seleção múltipla
@@ -282,6 +287,10 @@ export const criarUiSlice = (set, get) => ({
   abrirLegenda: (info) => set({ legendaAberto: info }),
 
   fecharLegenda: () => set({ legendaAberto: null }),
+
+  abrirNovoPost: () => set({ novoPostAberto: true }),
+
+  fecharNovoPost: () => set({ novoPostAberto: false }),
 
   abrirRanking: () => set({ rankingAberto: true }),
 

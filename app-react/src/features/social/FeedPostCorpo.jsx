@@ -34,12 +34,22 @@ export default function FeedPostCorpo({
         </div>
       </header>
 
-      <p className="feed-post-frase">
-        {acao}
-        {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
-      </p>
+      {/* Post livre (tipo `postou`): `acao` vem vazia — não há "Fulano
+          ___" nenhum para desenhar, e a legenda deixa de ser uma legenda
+          (aspas, itálico) para virar o próprio corpo do post. */}
+      {acao && (
+        <p className="feed-post-frase">
+          {acao}
+          {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
+        </p>
+      )}
 
-      {legenda && <p className="feed-legenda">"{legenda}"</p>}
+      {legenda &&
+        (acao ? (
+          <p className="feed-legenda">"{legenda}"</p>
+        ) : (
+          <p className="feed-post-texto">{legenda}</p>
+        ))}
       {trecho && resenhaSpoiler && !souEu ? <SpoilerBlur>{trecho}</SpoilerBlur> : trecho}
       {imagem && <img className="feed-imagem" src={imagem} alt="" loading="lazy" />}
     </>

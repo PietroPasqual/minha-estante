@@ -44,6 +44,7 @@ export default function FeedCard() {
     carregarCurtidasDoFeed,
     curtirPost,
     abrirComentarios,
+    abrirNovoPost,
     nomes,
     user,
     perfil,
@@ -103,6 +104,22 @@ export default function FeedCard() {
           </button>
         ))}
       </div>
+
+      {/* O compositor mora aqui, fora do bloco de baixo, para aparecer
+          mesmo com o feed vazio ou ainda carregando — a pessoa não
+          precisa esperar nada acontecer para poder publicar algo. */}
+      <button type="button" className="feed-compor" onClick={() => abrirNovoPost()}>
+        <span className="feed-avatar" aria-hidden="true">
+          {perfil && perfil.avatar_url ? (
+            <img src={perfil.avatar_url} alt="" />
+          ) : (
+            nomeDe(user && user.id)
+              .slice(0, 1)
+              .toUpperCase()
+          )}
+        </span>
+        <span className="feed-compor-texto">No que você está pensando?</span>
+      </button>
 
       {feed === null ? (
         <div className="loading mono">carregando…</div>

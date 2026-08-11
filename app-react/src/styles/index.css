@@ -3885,6 +3885,17 @@
   }
   .feed-aba.active { background: var(--ink); color: var(--paper); }
 
+  /* ---------- compor um post ---------- */
+  .feed-compor {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    border: 2px solid var(--ink); border-radius: 10px;
+    background: var(--surface); padding: 10px 14px;
+    margin-bottom: 14px; cursor: pointer; text-align: left;
+    font-family: inherit;
+  }
+  @media (hover: hover) { .feed-compor:hover { box-shadow: 3px 3px 0 var(--ink); } }
+  .feed-compor-texto { font-size: 13.5px; color: var(--muted); }
+
   /* ---------- cada post é o seu próprio cartão ----------
      Antes disto o feed era uma lista densa (capa pequena + uma linha de
      texto por evento). Virou cartões porque o Feed passou a ser a tela
@@ -3926,6 +3937,16 @@
     font-style: italic;
     color: var(--ink);
     margin: 4px 0 0;
+  }
+  /* O corpo de um post LIVRE (tipo `postou`) — sem "Fulano ___" em cima,
+     o texto é o post, não uma legenda. Por isso nem itálico nem aspas:
+     é o mesmo peso visual que `.feed-post-nome` daria a um parágrafo. */
+  .feed-post-texto {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+    margin: 2px 0 0;
+    white-space: pre-wrap;
   }
   /* ---------- Resenha marcada como spoiler ----------
      O texto (`.spoiler-blur-texto`) continua no DOM para leitor de tela

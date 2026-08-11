@@ -260,6 +260,13 @@ describe("o que cada linha diz", () => {
     expect(fraseDoFeed(linha("conquistou"), manga).acao).toBeTruthy();
   });
 
+  // Post livre: sem verbo e sem obra — o texto do post É a frase, não
+  // uma legenda em cima dela. `acao` vazia é o sinal para a tela pular
+  // a linha "Fulano ___".
+  it("postou não tem verbo nem obra: o texto é a frase", () => {
+    expect(fraseDoFeed(linha("postou"), manga)).toEqual({ acao: "", comObra: false });
+  });
+
   it("sem o tipo da obra, cai em mangá — o default da coluna", () => {
     expect(fraseDoFeed(linha("iniciou"), null).acao).toBe("começou a ler");
   });

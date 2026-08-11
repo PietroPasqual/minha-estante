@@ -94,10 +94,14 @@ describe("FeedCard — abas Para você / Seguindo", () => {
 
 // ---------- cabeçalho do post: avatar + nome + hora ----------
 describe("FeedCard — cabeçalho de cada post", () => {
+  // `.feed-avatar` também é a classe do avatar do compositor (o botão
+  // "No que você está pensando?", sempre presente) — por isso as
+  // consultas aqui buscam dentro de `.feed-post`, o avatar DO POST, não
+  // o primeiro `.feed-avatar` da tela.
   it("mostra a inicial do nome quando não há avatarUrl", () => {
     montar({ feed: [evento()], nomes: { amigo1: { nome: "Ana" } } });
     const { container } = render(<FeedCard />);
-    expect(container.querySelector(".feed-avatar").textContent).toBe("A");
+    expect(container.querySelector(".feed-post .feed-avatar").textContent).toBe("A");
   });
 
   it("mostra a foto quando existe avatarUrl", () => {
@@ -106,7 +110,7 @@ describe("FeedCard — cabeçalho de cada post", () => {
       nomes: { amigo1: { nome: "Ana", avatarUrl: "https://x/ana.jpg" } },
     });
     const { container } = render(<FeedCard />);
-    const img = container.querySelector(".feed-avatar img");
+    const img = container.querySelector(".feed-post .feed-avatar img");
     expect(img.src).toBe("https://x/ana.jpg");
   });
 
@@ -117,7 +121,7 @@ describe("FeedCard — cabeçalho de cada post", () => {
     });
     const { container, getByText } = render(<FeedCard />);
     expect(getByText("Você")).toBeTruthy();
-    expect(container.querySelector(".feed-avatar img").src).toBe("https://x/eu.jpg");
+    expect(container.querySelector(".feed-post .feed-avatar img").src).toBe("https://x/eu.jpg");
   });
 });
 

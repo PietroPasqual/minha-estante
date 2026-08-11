@@ -342,6 +342,27 @@ export const criarSocialSlice = (set, get) => ({
     }
   },
 
+  // ---------- Um post livre, sem obra por trás ----------
+  // O botão "Publicar" do feed, como um tweet solto — ver `podePublicar`
+  // em lib/feed.js para o motivo de ele nunca passar pela preferência
+  // "o que seus amigos veem". Usa `publicarNoFeed` (do estanteSlice, que
+  // esta fatia enxerga via `get()`) para herdar de graça a mesma fila
+  // offline e o mesmo retry que todo outro evento já tem.
+  criarPost: (texto, imagemUrl) => {
+    const limpo = (texto || "").trim();
+    if (!limpo && !imagemUrl) return;
+    get().publicarNoFeed([
+      {
+        tipo: "postou",
+        obra_id: null,
+        dados: {
+          ...(limpo ? { legenda: limpo } : {}),
+          ...(imagemUrl ? { imagem_url: imagemUrl } : {}),
+        },
+      },
+    ]);
+  },
+
   // Envia a recomendação como mensagem no chat com o amigo.
   enviarRecomendacao: async (amigoId, obra, nomeAmigo) => {
     const texto =

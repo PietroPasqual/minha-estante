@@ -49,7 +49,15 @@ export const TIPOS_PADRAO = ["iniciou", "finalizou"];
 // Publicar é opt-in. `null`/ausente cai no padrão; lista vazia é uma
 // escolha legítima ("não publicar nada") e NÃO cai no padrão — por isso
 // a checagem é de Array e não de valor-verdade.
+//
+// `postou` é a única exceção: os outros tipos nascem de uma mudança
+// AUTOMÁTICA (mudar status, dar nota…) e a preferência decide se ela
+// vira post. Um post livre nasce do botão "Publicar" — a pessoa já
+// decidiu publicar ao apertar o botão, e escondê-lo sem aviso atrás de
+// um interruptor que ela nem lembra que existe seria pior do que não
+// ter o interruptor.
 export function podePublicar(tipo, feedTipos) {
+  if (tipo === "postou") return true;
   const lista = Array.isArray(feedTipos) ? feedTipos : TIPOS_PADRAO;
   return lista.includes(tipo);
 }
@@ -280,6 +288,11 @@ export function fraseDoFeed(linha, tipoDaObra) {
       return { acao: "adicionou", comObra: true };
     case "resenhou":
       return { acao: "resenhou", comObra: true };
+    // Post livre: sem obra e sem verbo — o texto (em `dados.legenda`) É
+    // o post, não uma legenda em cima de uma frase. `acao` vazia diz à
+    // tela para não desenhar a linha "Fulano ___".
+    case "postou":
+      return { acao: "", comObra: false };
     default:
       // Tipo que o banco aceita e esta versão do app ainda não conhece
       // (conquistou). Melhor uma linha sem graça do que uma linha em
