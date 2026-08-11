@@ -21,6 +21,7 @@ import * as socialService from "../services/socialService";
 import * as chatService from "../services/chatService";
 import {
   paginaDoFeed,
+  publicarAtividades,
   curtidasDaPagina,
   alternarCurtidaAtividade,
   comentariosContagemDaPagina,
@@ -395,22 +396,34 @@ export const criarSocialSlice = (set, get) => ({
   // ---------- Um post livre, sem obra por trás ----------
   // O botão "Publicar" do feed, como um tweet solto — ver `podePublicar`
   // em lib/feed.js para o motivo de ele nunca passar pela preferência
-  // "o que seus amigos veem". Usa `publicarNoFeed` (do estanteSlice, que
-  // esta fatia enxerga via `get()`) para herdar de graça a mesma fila
-  // offline e o mesmo retry que todo outro evento já tem.
-  criarPost: (texto, imagemUrl) => {
+  // "o que seus amigos veem".
+  //
+  // NÃO usa `publicarNoFeed` (do estanteSlice), de propósito: aquele
+  // caminho existe para eventos que são efeito COLATERAL de uma ação
+  // maior (marcar capítulo, mudar status) — por isso ele nunca avisa de
+  // erro nem atualiza a tela na hora, "nunca trava nada" é a regra
+  // certa quando publicar é secundário. Aqui publicar É a ação inteira:
+  // quem aperta "Publicar" precisa ver o post aparecer, ou saber que
+  // falhou. Mesmo desenho de `repostar` — tenta, recarrega o feed se
+  // deu certo, avisa se não deu.
+  criarPost: async (texto, imagemUrl) => {
     const limpo = (texto || "").trim();
     if (!limpo && !imagemUrl) return;
-    get().publicarNoFeed([
-      {
-        tipo: "postou",
-        obra_id: null,
-        dados: {
-          ...(limpo ? { legenda: limpo } : {}),
-          ...(imagemUrl ? { imagem_url: imagemUrl } : {}),
+    try {
+      await publicarAtividades([
+        {
+          tipo: "postou",
+          obra_id: null,
+          dados: {
+            ...(limpo ? { legenda: limpo } : {}),
+            ...(imagemUrl ? { imagem_url: imagemUrl } : {}),
+          },
         },
-      },
-    ]);
+      ]);
+      get().carregarFeed(false);
+    } catch (e) {
+      get().mostrarToast("Não foi possível publicar.");
+    }
   },
 
   // Envia a recomendação como mensagem no chat com o amigo.
