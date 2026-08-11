@@ -68,19 +68,29 @@ export default function TituloCard() {
         Aparece ao lado do seu nome, no alto da estante. Cada conquista desbloqueia um.
       </p>
 
-      <div className="titulo-lista">
-        {disponiveis.map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={`titulo-chip ${t === atual ? "on" : ""}`}
-            aria-pressed={t === atual}
-            disabled={salvando}
-            onClick={() => escolher(t)}
-          >
-            {t}
-          </button>
-        ))}
+      {/* Era uma grade de botões — um por título desbloqueado. Com poucas
+          conquistas ficava bem, mas quem desbloqueou muitas via a lista
+          inteira toda vez que só queria trocar o selo: o cartão de
+          Título sozinho passou a ocupar mais tela que qualquer outro do
+          Perfil. Um <select> mostra só a escolha atual fechado, e a
+          lista inteira só quando a pessoa realmente quer trocar — mesmo
+          controle (e o mesmo `::picker(select)` estilizado) que o resto
+          do app já usa para status e ordenação, então não é nativo cru
+          nem um componente novo para manter. */}
+      <div className="select-wrap">
+        <select
+          className="titulo-select"
+          aria-label="Título da conta"
+          value={atual}
+          disabled={salvando}
+          onChange={(e) => escolher(e.target.value)}
+        >
+          {disponiveis.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Dizer quantos faltam é o que transforma a lista curta de hoje
