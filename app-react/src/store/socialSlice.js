@@ -422,7 +422,11 @@ export const criarSocialSlice = (set, get) => ({
       ]);
       get().carregarFeed(false);
     } catch (e) {
-      get().mostrarToast("Não foi possível publicar.");
+      // O detalhe do erro (`message`/`code` do Postgres) vai junto de
+      // propósito: sem ele, "não deu certo" não diz o que corrigir — e
+      // já mordemos essa exata dor com o silêncio do publicarNoFeed.
+      const detalhe = (e && (e.message || e.code)) || "";
+      get().mostrarToast(`Não foi possível publicar.${detalhe ? ` (${detalhe})` : ""}`);
     }
   },
 
