@@ -216,7 +216,13 @@ export async function buscarViaMangaDex(nome) {
 // fusão de campos do GraphQL para funcionar. Funciona, é spec — mas não
 // dá para conferir contra a API de verdade a partir dos testes, e uma
 // query recusada deixaria TODA sugestão fora de mangá em branco.
-const CAMPOS_CONTAGEM = "chapters episodes duration status coverImage { large }";
+// `extraLarge` além de `large`: a lista de sugestões continua usando
+// `large` (muitas capas de uma vez, tamanho pequeno na tela), mas a capa
+// que fica GRAVADA em `obras.cover_url` — usada em cards maiores, e como
+// imagem de post no feed quando não há foto — merece a versão mais
+// nítida que o AniList tem. Pedir os dois campos juntos não custa nada
+// extra na resposta de quem só usa um dos dois.
+const CAMPOS_CONTAGEM = "chapters episodes duration status coverImage { large extraLarge }";
 
 const CAMPOS_TOTAL = `title { english romaji } ${CAMPOS_CONTAGEM}`;
 
@@ -296,7 +302,9 @@ export async function buscarViaAniList(nome, tipo = "manga") {
     aprox: false,
     pub: estado,
     estadoTxt: TEXTO_ESTADO[fonte.anilist][estado],
-    capa: (m.coverImage && m.coverImage.large) || null,
+    // extraLarge primeiro: é a capa que fica salva na obra. `large` só
+    // entra se o AniList não tiver a maior (raro, mas acontece).
+    capa: (m.coverImage && (m.coverImage.extraLarge || m.coverImage.large)) || null,
   };
 }
 

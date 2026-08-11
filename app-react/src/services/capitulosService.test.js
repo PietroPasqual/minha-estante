@@ -1280,4 +1280,27 @@ describe("nenhuma capa do uploads.mangadex.org escapa", () => {
     expect(r.total).toBe(374);
     expect(r.capa).toBe("https://s4.anilist.co/berserk.jpg"); // e a capa veio da outra
   });
+
+  // A capa que fica GRAVADA na obra prefere a versão maior do AniList —
+  // mais nítida em cards grandes e como imagem de post no feed. Mesmo
+  // empate de contagem do teste acima, só pra cair no mesmo caminho.
+  it("prefere extraLarge quando o AniList tem os dois tamanhos", async () => {
+    filaManga.push(mdComCapa("Berserk", "374", null));
+    filaAniList.push({
+      data: {
+        Media: {
+          title: { english: "Berserk", romaji: "Berserk" },
+          chapters: 374,
+          status: "FINISHED",
+          coverImage: {
+            large: "https://s4.anilist.co/berserk-large.jpg",
+            extraLarge: "https://s4.anilist.co/berserk-extralarge.jpg",
+          },
+        },
+      },
+    });
+
+    const r = await buscarCapitulos("Berserk");
+    expect(r.capa).toBe("https://s4.anilist.co/berserk-extralarge.jpg");
+  });
 });
