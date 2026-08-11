@@ -30,6 +30,7 @@
 // partiria a noite de alguém em dois. Ver lib/datas.js.
 
 import { diaLocal } from "./datas";
+import { trechoDaResenha } from "./resenhas";
 
 // Os tipos que se acumulam. Os outros nunca se juntam.
 export const AGRUPAVEIS = new Set(["adicionou", "favoritou"]);
@@ -94,6 +95,17 @@ export function eventosDe(antes, campos) {
   if (Array.isArray(campos.releituras)) {
     const antesN = Array.isArray(antes.releituras) ? antes.releituras.length : 0;
     if (campos.releituras.length > antesN) evento("releu", { n: campos.releituras.length + 1 });
+  }
+
+  // Resenha: só na PRIMEIRA vez que o campo deixa de estar vazio — a
+  // mesma disciplina do favoritou. Reescrever ou completar uma resenha
+  // que já existia é edição, não um post novo; sem essa guarda, cada
+  // ajuste de frase spammaria o feed de novo.
+  if (campos.resenha && !antes.resenha) {
+    evento("resenhou", {
+      trecho: trechoDaResenha(campos.resenha),
+      spoiler: !!campos.resenha_spoiler,
+    });
   }
 
   return eventos;
@@ -266,10 +278,12 @@ export function fraseDoFeed(linha, tipoDaObra) {
       return { acao: "favoritou", comObra: true };
     case "adicionou":
       return { acao: "adicionou", comObra: true };
+    case "resenhou":
+      return { acao: "resenhou", comObra: true };
     default:
       // Tipo que o banco aceita e esta versão do app ainda não conhece
-      // (resenhou, listou, conquistou). Melhor uma linha sem graça do
-      // que uma linha em branco no meio do feed.
+      // (conquistou). Melhor uma linha sem graça do que uma linha em
+      // branco no meio do feed.
       return { acao: "mexeu em", comObra: true };
   }
 }

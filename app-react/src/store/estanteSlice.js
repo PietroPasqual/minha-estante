@@ -772,6 +772,19 @@ export const criarEstanteSlice = (set, get) => ({
     get().publicarNoFeed(eventosDe(obra, { favorite }));
   },
 
+  // Mesma forma do favorito: aplica na tela, grava, e só publica se
+  // `eventosDe` decidir que é a primeira vez (ver o guard em lib/feed.js).
+  // Editar uma resenha existente passa por aqui de novo e não gera um
+  // segundo post — é a mesma chamada tanto para escrever quanto para
+  // corrigir depois.
+  salvarResenha: async (id, campos) => {
+    const obra = get().obras.find((o) => o.id === id);
+    if (!obra) return;
+    get().definirObras(trocarObra(get().obras, id, campos));
+    await get().salvarCampos(id, campos, "resenha");
+    get().publicarNoFeed(eventosDe(obra, campos));
+  },
+
   // O <select> do card e o arrastar do kanban. Passa pelo carimbo como
   // todo mundo: terminar arrastando conta tanto quanto terminar batendo
   // no último capítulo.

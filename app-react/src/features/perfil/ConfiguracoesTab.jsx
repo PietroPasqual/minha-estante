@@ -22,13 +22,13 @@ const ROTULOS_VISIBILIDADE = [
   ["publico", "Qualquer pessoa"],
 ];
 
-// Os SETE tipos que o app gera hoje. `listou` entrou com as listas
-// públicas; `resenhou` e `conquistou` continuam sem o que publicar, e
-// mostrar um interruptor para eles seria prometer o que não existe.
+// Os OITO tipos que o app gera hoje. `conquistou` continua sem o que
+// publicar, e mostrar um interruptor para ele seria prometer o que não
+// existe.
 //
-// `listou` nasce DESLIGADO como todos os outros fora do padrão
-// (TIPOS_PADRAO é só iniciou/finalizou). Publicar uma lista e anunciar
-// que publicou são duas decisões, e a segunda é opt-in.
+// `resenhou` e `listou` nascem DESLIGADOS como todos os outros fora do
+// padrão (TIPOS_PADRAO é só iniciou/finalizou). Escrever uma resenha e
+// anunciar que escreveu são duas decisões, e a segunda é opt-in.
 // prettier-ignore
 const ROTULOS_FEED = [
   ["iniciou",   "Comecei uma obra"],
@@ -38,6 +38,7 @@ const ROTULOS_FEED = [
   ["favoritou", "Favoritei"],
   ["adicionou", "Adicionei à estante"],
   ["listou",    "Publiquei uma lista"],
+  ["resenhou",  "Escrevi uma resenha"],
 ];
 
 // ---------- Aba Configurações ----------

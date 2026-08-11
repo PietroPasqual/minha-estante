@@ -1,4 +1,5 @@
 import { tempoRel } from "../../lib/helpers";
+import SpoilerBlur from "../../components/SpoilerBlur";
 
 // ---------- O corpo de um post, sozinho ----------
 // Cabeçalho (avatar + nome + hora), a frase do que aconteceu, a
@@ -16,7 +17,11 @@ export default function FeedPostCorpo({
   obra,
   legenda,
   imagem,
+  resenhaTrecho,
+  resenhaSpoiler,
+  souEu,
 }) {
+  const trecho = resenhaTrecho && <p className="feed-legenda">"{resenhaTrecho}"</p>;
   return (
     <>
       <header className="feed-post-head">
@@ -35,6 +40,7 @@ export default function FeedPostCorpo({
       </p>
 
       {legenda && <p className="feed-legenda">"{legenda}"</p>}
+      {trecho && resenhaSpoiler && !souEu ? <SpoilerBlur>{trecho}</SpoilerBlur> : trecho}
       {imagem && <img className="feed-imagem" src={imagem} alt="" loading="lazy" />}
     </>
   );

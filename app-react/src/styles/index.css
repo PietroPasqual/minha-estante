@@ -620,6 +620,26 @@
   .hist-leitura-n { font-size: 12px; font-weight: 800; flex: 0 0 auto; }
   .hist-leitura-quando { font-size: 11px; color: var(--muted); }
 
+  /* ---------- Sua resenha ---------- */
+  .hist-resenha { margin-bottom: 18px; }
+  .hist-resenha-editar .field { margin-bottom: 8px; }
+  .hist-resenha-rodape {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 4px;
+  }
+  .hist-resenha-spoiler {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 700; color: var(--ink);
+  }
+  .hist-resenha-cont { font-size: 11px; color: var(--muted); }
+  .hist-resenha-leitura {
+    border: 2px solid var(--ink); border-radius: 8px;
+    background: var(--surface); padding: 12px 14px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .hist-resenha-corpo { font-size: 14px; line-height: 1.5; white-space: pre-wrap; margin: 0 0 8px; }
+  .hist-resenha-aviso { font-size: 11px; color: var(--gold); margin: 0 0 8px; }
+
   /* ---------- ranking ---------- */
   .rank-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
   .rank-linha {
@@ -3906,6 +3926,27 @@
     font-style: italic;
     color: var(--ink);
     margin: 4px 0 0;
+  }
+  /* ---------- Resenha marcada como spoiler ----------
+     O texto (`.spoiler-blur-texto`) continua no DOM para leitor de tela
+     (`aria-hidden` é só do lado visual), mas fica ilegível atrás do
+     blur — o clique troca este bloco pelo `<p>` normal, sem CSS
+     nenhum envolvido nisso (ver components/SpoilerBlur.jsx). */
+  .spoiler-blur {
+    position: relative;
+    display: block;
+    margin: 4px 0 0;
+    cursor: pointer;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .spoiler-blur-texto { display: block; filter: blur(6px); user-select: none; }
+  .spoiler-blur-aviso {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 4px 10px;
+    font-size: 11px; font-weight: 800;
+    background: rgba(var(--ink-rgb), 0.72); color: var(--paper);
   }
   /* Imagem principal do post: a foto anexada, ou (sem ela) a capa da
      obra — ver o comentário em FeedCard.jsx sobre por que nunca são as

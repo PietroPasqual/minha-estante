@@ -126,6 +126,11 @@ export default function FeedCard() {
               const dadosPost = l.n === 1 ? l.eventos[0].dados : null;
               const legenda = dadosPost && dadosPost.legenda;
               const imagemPost = dadosPost && dadosPost.imagem_url;
+              // Só existe em post `resenhou` — o trecho já vem cortado do
+              // banco (ver lib/resenhas.js), então é só exibir.
+              const resenhaTrecho = l.tipo === "resenhou" && dadosPost && dadosPost.trecho;
+              const resenhaSpoiler = !!(dadosPost && dadosPost.spoiler);
+              const souEu = l.user_id === (user && user.id);
               // A foto do post é a imagem principal quando existe; sem
               // ela, a capa da obra faz esse papel — as duas nunca
               // aparecem juntas, para o card não competir consigo mesmo.
@@ -147,6 +152,9 @@ export default function FeedCard() {
                       obra={obra}
                       legenda={legenda}
                       imagem={imagem}
+                      resenhaTrecho={resenhaTrecho}
+                      resenhaSpoiler={resenhaSpoiler}
+                      souEu={souEu}
                     />
                   ) : (
                     <>
@@ -201,6 +209,9 @@ export default function FeedCard() {
                             obra,
                             legenda,
                             imagem,
+                            resenhaTrecho,
+                            resenhaSpoiler,
+                            souEu,
                           })
                         }
                         aria-label="Comentar"

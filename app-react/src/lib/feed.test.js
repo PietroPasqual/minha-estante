@@ -249,12 +249,15 @@ describe("o que cada linha diz", () => {
     });
   });
 
-  // O banco aceita nove tipos; esta versão do app conhece seis. Uma
-  // linha sem graça é melhor do que uma linha em branco no meio do feed.
+  // resenhou é a linha certa; conquistou é o único tipo que o banco
+  // aceita e esta versão do app ainda não conhece — uma linha sem graça
+  // é melhor do que uma linha em branco no meio do feed.
+  it("resenhou tem frase própria", () => {
+    expect(fraseDoFeed(linha("resenhou"), manga).acao).toBe("resenhou");
+  });
+
   it("tipo que o app ainda não conhece não vira linha vazia", () => {
-    for (const t of ["resenhou", "listou", "conquistou"]) {
-      expect(fraseDoFeed(linha(t), manga).acao).toBeTruthy();
-    }
+    expect(fraseDoFeed(linha("conquistou"), manga).acao).toBeTruthy();
   });
 
   it("sem o tipo da obra, cai em mangá — o default da coluna", () => {
