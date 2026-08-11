@@ -1,0 +1,134 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+
+const select = vi.fn();
+const del = vi.fn(async () => ({ error: null }));
+const insert = vi.fn(async () => ({ error: null }));
+const eq = vi.fn();
+const order = vi.fn();
+const single = vi.fn(async () => ({ data: null, error: null }));
+
+// A cadeia do supabase-js é fluente (cada método devolve `this`), então
+// o mock precisa devolver o mesmo objeto em cada elo até o fim.
+function tabela() {
+  const q = {
+    select: (...a) => {
+      select(...a);
+      return q;
+    },
+    in: async () => ({ data: [], error: null }),
+    eq: (...a) => {
+      eq(...a);
+      return q;
+    },
+    order: (...a) => {
+      order(...a);
+      return q;
+    },
+    delete: () => {
+      del();
+      return q;
+    },
+    insert: (...a) => {
+      insert(...a);
+      return q;
+    },
+    single: () => single(),
+    then: (resolve) => resolve({ data: [], error: null }),
+  };
+  return q;
+}
+
+const from = vi.fn(() => tabela());
+vi.mock("../lib/supabase", () => ({ sb: { from: (...a) => from(...a) } }));
+
+import { curtidasDaPagina, alternarCurtidaAtividade, comentariosDe, comentar } from "./feedService";
+
+beforeEach(() => {
+  from.mockClear();
+  select.mockClear();
+  del.mockClear();
+  insert.mockClear();
+  eq.mockClear();
+  order.mockClear();
+});
+
+describe("curtidasDaPagina", () => {
+  it("lista vazia não consulta nada", async () => {
+    const mapa = await curtidasDaPagina([], "u1");
+    expect(mapa).toEqual({});
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("conta as curtidas e marca a minha", async () => {
+    from.mockReturnValueOnce({
+      select: () => ({
+        in: async () => ({
+          data: [
+            { atividade_id: "a1", user_id: "u1" },
+            { atividade_id: "a1", user_id: "u2" },
+            { atividade_id: "a2", user_id: "u2" },
+          ],
+        }),
+      }),
+    });
+    const mapa = await curtidasDaPagina(["a1", "a2"], "u1");
+    expect(mapa).toEqual({
+      a1: { n: 2, eu: true },
+      a2: { n: 1, eu: false },
+    });
+  });
+});
+
+describe("alternarCurtidaAtividade", () => {
+  it("já curtido: apaga a própria curtida", async () => {
+    await alternarCurtidaAtividade("a1", true, "u1");
+    expect(from).toHaveBeenCalledWith("curtidas_atividade");
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(eq).toHaveBeenCalledWith("atividade_id", "a1");
+    expect(eq).toHaveBeenCalledWith("user_id", "u1");
+  });
+
+  it("não curtido: insere — sem mandar o user_id, que o banco preenche", async () => {
+    await alternarCurtidaAtividade("a1", false, "u1");
+    expect(insert).toHaveBeenCalledWith({ atividade_id: "a1" });
+  });
+});
+
+describe("comentariosDe", () => {
+  it("pede os comentários do post, do mais antigo para o mais novo", async () => {
+    from.mockReturnValueOnce({
+      select: () => ({
+        eq: () => ({
+          order: async () => ({ data: [{ id: "c1" }], error: null }),
+        }),
+      }),
+    });
+    const lista = await comentariosDe("a1");
+    expect(lista).toEqual([{ id: "c1" }]);
+  });
+});
+
+describe("comentar", () => {
+  it("insere e devolve a linha criada", async () => {
+    from.mockReturnValueOnce({
+      insert: () => ({
+        select: () => ({
+          single: async () => ({ data: { id: "c1", texto: "oi" }, error: null }),
+        }),
+      }),
+    });
+    const criado = await comentar("a1", "oi");
+    expect(criado).toEqual({ id: "c1", texto: "oi" });
+  });
+
+  it("erro do banco vira exceção", async () => {
+    from.mockReturnValueOnce({
+      insert: () => ({
+        select: () => ({
+          single: async () => ({ data: null, error: { message: "falhou" } }),
+        }),
+      }),
+    });
+    await expect(comentar("a1", "oi")).rejects.toThrow();
+  });
+});

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { agruparFeed, fraseDoFeed } from "../../lib/feed";
-import { tempoRel, tipoDe } from "../../lib/helpers";
+import { tipoDe } from "../../lib/helpers";
+import FeedPostCorpo from "./FeedPostCorpo";
 
 const ABAS = [
   { id: "para-voce", label: "Para você" },
@@ -24,9 +25,31 @@ const ABAS = [
 // um FILTRO sobre a mesma página, não uma paginação própria: mostra só
 // quem você segue de propósito (e você mesmo, como no Twitter), contra
 // "Para você", que é tudo — amigos e seguidos juntos.
+//
+// ---------- curtir e comentar: só em post de evento único ----------
+// Uma linha agrupada ("adicionou 12 obras") não tem um `atividade_id`
+// sozinho para pendurar curtida ou comentário — a mesma fronteira já
+// usada pela legenda e pela foto. Comentar abre uma tela própria
+// (ComentariosModal), como no Twitter: tocar no balão leva para o post
+// pinado no topo com a conversa embaixo, em vez de abrir por dentro da
+// lista.
 export default function FeedCard() {
-  const { feed, feedFim, feedBuscando, carregarFeed, nomes, user, perfil, amizades, seguindo } =
-    useStore();
+  const {
+    feed,
+    feedFim,
+    feedBuscando,
+    carregarFeed,
+    feedCurtidas,
+    feedComentariosContagem,
+    carregarCurtidasDoFeed,
+    curtirPost,
+    abrirComentarios,
+    nomes,
+    user,
+    perfil,
+    amizades,
+    seguindo,
+  } = useStore();
   const [aba, setAba] = useState("para-voce");
 
   // `amizades.length` na dependência e não o array: a lista é
@@ -44,6 +67,18 @@ export default function FeedCard() {
     aba === "seguindo"
       ? todasAsLinhas.filter((l) => l.user_id === user?.id || sigo.has(l.user_id))
       : todasAsLinhas;
+
+  // Busca as curtidas/contagens dos posts que ainda não têm número — só
+  // dos de evento único, os únicos que podem ser curtidos. Roda de novo
+  // quando `feed` muda (nova página), e o próprio pedido filtra o que
+  // falta — reabrir a mesma página não refaz o que já chegou.
+  useEffect(() => {
+    const faltando = todasAsLinhas
+      .filter((l) => l.n === 1 && !(l.eventos[0].id in feedCurtidas))
+      .map((l) => l.eventos[0].id);
+    if (faltando.length) carregarCurtidasDoFeed(faltando);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feed]);
 
   const nomeDe = (uid) =>
     uid === (user && user.id) ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor";
@@ -97,39 +132,83 @@ export default function FeedCard() {
               const imagem = imagemPost || (comObra && obra && obra.cover_url) || null;
               const nome = nomeDe(l.user_id);
               const avatarUrl = avatarDe(l.user_id);
+              const atividadeId = l.n === 1 ? l.eventos[0].id : null;
+              const curtida = atividadeId ? feedCurtidas[atividadeId] || { n: 0, eu: false } : null;
 
               return (
                 <article className={`feed-post ${l.tipo}`} key={l.id}>
-                  <header className="feed-post-head">
-                    <span className="feed-avatar" aria-hidden="true">
-                      {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
-                    </span>
-                    <div className="feed-post-quem">
-                      <span className="feed-post-nome">{nome}</span>
-                      <span className="feed-post-tempo mono">{tempoRel(l.quando)}</span>
-                    </div>
-                  </header>
-
-                  <p className="feed-post-frase">
-                    {acao}
-                    {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
-                  </p>
-
-                  {/* Na linha agrupada, os nomes das obras vão aqui —
-                      "adicionou 12 obras" sem dizer quais é um número
-                      sem assunto. */}
-                  {!comObra && (
-                    <p className="feed-obras mono">
-                      {l.eventos
-                        .slice(0, 4)
-                        .map((e) => (e.obras && e.obras.name) || "?")
-                        .join(", ")}
-                      {l.n > 4 ? ` e mais ${l.n - 4}` : ""}
-                    </p>
+                  {atividadeId ? (
+                    <FeedPostCorpo
+                      nome={nome}
+                      avatarUrl={avatarUrl}
+                      quando={l.quando}
+                      acao={acao}
+                      comObra={comObra}
+                      obra={obra}
+                      legenda={legenda}
+                      imagem={imagem}
+                    />
+                  ) : (
+                    <>
+                      <header className="feed-post-head">
+                        <span className="feed-avatar" aria-hidden="true">
+                          {avatarUrl ? (
+                            <img src={avatarUrl} alt="" />
+                          ) : (
+                            nome.slice(0, 1).toUpperCase()
+                          )}
+                        </span>
+                        <div className="feed-post-quem">
+                          <span className="feed-post-nome">{nome}</span>
+                        </div>
+                      </header>
+                      <p className="feed-post-frase">
+                        {acao}
+                        {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
+                      </p>
+                      {/* Na linha agrupada, os nomes das obras vão aqui —
+                          "adicionou 12 obras" sem dizer quais é um número
+                          sem assunto. */}
+                      <p className="feed-obras mono">
+                        {l.eventos
+                          .slice(0, 4)
+                          .map((e) => (e.obras && e.obras.name) || "?")
+                          .join(", ")}
+                        {l.n > 4 ? ` e mais ${l.n - 4}` : ""}
+                      </p>
+                    </>
                   )}
 
-                  {legenda && <p className="feed-legenda">"{legenda}"</p>}
-                  {imagem && <img className="feed-imagem" src={imagem} alt="" loading="lazy" />}
+                  {atividadeId && (
+                    <footer className="feed-post-footer">
+                      <button
+                        className={`feed-acao ${curtida.eu ? "on" : ""}`}
+                        onClick={() => curtirPost(atividadeId)}
+                        aria-label={curtida.eu ? "Descurtir" : "Curtir"}
+                      >
+                        {curtida.eu ? "❤" : "♡"} {curtida.n || 0}
+                      </button>
+                      <button
+                        className="feed-acao"
+                        onClick={() =>
+                          abrirComentarios({
+                            atividadeId,
+                            nome,
+                            avatarUrl,
+                            quando: l.quando,
+                            acao,
+                            comObra,
+                            obra,
+                            legenda,
+                            imagem,
+                          })
+                        }
+                        aria-label="Comentar"
+                      >
+                        💬 {feedComentariosContagem[atividadeId] || ""}
+                      </button>
+                    </footer>
+                  )}
                 </article>
               );
             })}

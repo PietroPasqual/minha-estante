@@ -3923,6 +3923,70 @@
      app e ganha o laranja; a releitura pega o dourado, como no diário. */
   .feed-post.finalizou { border-color: var(--red); box-shadow: 3px 3px 0 var(--red); }
   .feed-post.releu { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
+
+  /* ---------- curtir e comentar ---------- */
+  .feed-post-footer {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1.5px solid rgba(var(--ink-rgb), 0.12);
+  }
+  .feed-acao {
+    border: none;
+    background: none;
+    padding: 2px 4px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .feed-acao.on { color: var(--red); }
+  /* o balão de comentário some da lista para o ComentariosModal, e lá
+     vira número puro — não faz sentido "comentar de novo" a partir de
+     dentro da própria conversa que já está aberta */
+  .feed-acao-muda { cursor: default; }
+
+  /* ---------- ComentariosModal: o post pinado no topo ---------- */
+  /* Mesmo `.feed-post`, mas sem a borda grossa por cor de tipo — aqui
+     ele não está numa lista ao lado de outros para se distinguir. */
+  .feed-post-pinado {
+    border-color: var(--ink) !important;
+    box-shadow: none !important;
+    padding: 0 0 12px;
+    margin-bottom: 12px;
+    border-width: 0 0 2px 0 !important;
+    border-radius: 0;
+  }
+  .comentarios-lista { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .feed-comentario { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
+  .feed-comentario-nome { font-weight: 800; margin-right: 4px; }
+  /* Fixo no rodapé do modal, como a caixa de responder do Twitter —
+     mesma técnica do `.modal-actions.fixa` (sticky dentro do `.modal`,
+     que já rola por dentro; ver o comentário lá para o porquê de cada
+     margem/padding). */
+  .comentario-novo {
+    display: flex;
+    gap: 8px;
+    position: sticky;
+    bottom: 0;
+    margin: 0 calc(-1 * var(--modal-pad));
+    padding: 12px var(--modal-pad) calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--paper);
+    border-top: 2.5px solid var(--ink);
+  }
+  .comentario-novo input {
+    flex: 1;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+
   @media (max-width: 559px) {
     .desktop-only { display: none !important; }
     .mobile-only { display: block; }

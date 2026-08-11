@@ -19,7 +19,14 @@
 
 import * as socialService from "../services/socialService";
 import * as chatService from "../services/chatService";
-import { paginaDoFeed } from "../services/feedService";
+import {
+  paginaDoFeed,
+  curtidasDaPagina,
+  alternarCurtidaAtividade,
+  comentariosContagemDaPagina,
+  comentariosDe,
+  comentar,
+} from "../services/feedService";
 import { cursorDe, temMais } from "../lib/feed";
 import { ultimaDeCada } from "../lib/trilha";
 import { lerCache, gravarCache } from "../lib/cache";
@@ -45,6 +52,15 @@ export const criarSocialSlice = (set, get) => ({
   feedCursor: null,
   feedFim: false, // acabou: não há mais página
   feedBuscando: false,
+  feedCurtidas: {}, // atividade_id -> { n, eu }
+  feedComentariosContagem: {}, // atividade_id -> total (a contagem, sem os textos)
+  feedComentarios: {}, // atividade_id -> [comentário...] (ausente = ainda não buscou)
+  // O post pinado no ComentariosModal: uma FOTOGRAFIA do que o FeedCard
+  // já tinha calculado (nome, avatar, frase…) no instante do toque —
+  // não um id sozinho, porque o modal é montado por FORA do Feed (em
+  // App.jsx, como todo modal) e não tem como recalcular `agruparFeed`
+  // sem duplicar o que o FeedCard já fez.
+  comentandoEm: null,
   obrasAmigos: null, // estantes dos amigos (null = ainda carregando)
   visitas: 0, // visualizações da sua estante
   amizades: [],
@@ -243,6 +259,84 @@ export const criarSocialSlice = (set, get) => ({
       set({ feed: Array.isArray(get().feed) ? get().feed : [], feedFim: true });
     } finally {
       set({ feedBuscando: false });
+    }
+  },
+
+  // ---------- Curtir e comentar: só em post de evento único ----------
+  // Uma linha AGRUPADA ("adicionou 12 obras") não tem um `atividade_id`
+  // sozinho para pendurar curtida ou comentário — é por isso que só o
+  // FeedCard, ao montar, decide quais ids passar aqui (os de `linha.n
+  // === 1`). Esta fatia não sabe de agrupamento; só de ids.
+
+  // Uma leva só, como o resto do feed: buscar curtida por curtida
+  // (`n` posts, `n` idas ao banco) é o mesmo erro que `publicarAtividades`
+  // já evita do lado de escrever.
+  carregarCurtidasDoFeed: async (atividadeIds) => {
+    const { user } = get();
+    if (!user || !atividadeIds || !atividadeIds.length) return;
+    try {
+      const [curtidas, comentariosContagem] = await Promise.all([
+        curtidasDaPagina(atividadeIds, user.id),
+        comentariosContagemDaPagina(atividadeIds),
+      ]);
+      set({
+        feedCurtidas: { ...get().feedCurtidas, ...curtidas },
+        feedComentariosContagem: { ...get().feedComentariosContagem, ...comentariosContagem },
+      });
+    } catch (e) {
+      /* a tabela pode não existir ainda — o feed segue sem os números */
+    }
+  },
+
+  // Mesmo desenho do `curtir` em EstanteAmigo.jsx: otimista, e volta
+  // atrás se o banco recusar.
+  curtirPost: async (atividadeId) => {
+    const { user, feedCurtidas } = get();
+    if (!user) return;
+    const atual = feedCurtidas[atividadeId] || { n: 0, eu: false };
+    set({
+      feedCurtidas: {
+        ...feedCurtidas,
+        [atividadeId]: { n: atual.n + (atual.eu ? -1 : 1), eu: !atual.eu },
+      },
+    });
+    try {
+      await alternarCurtidaAtividade(atividadeId, atual.eu, user.id);
+    } catch (e) {
+      set({ feedCurtidas: { ...get().feedCurtidas, [atividadeId]: atual } });
+      get().mostrarToast("Não foi possível curtir.");
+    }
+  },
+
+  // `info` chega pronto do FeedCard — ver o comentário em `comentandoEm`.
+  // Os TEXTOS só são buscados na primeira vez que o post abre; abrir de
+  // novo reaproveita o que já veio.
+  abrirComentarios: (info) => {
+    set({ comentandoEm: info });
+    const { atividadeId } = info;
+    if (get().feedComentarios[atividadeId]) return;
+    comentariosDe(atividadeId)
+      .then((lista) => set({ feedComentarios: { ...get().feedComentarios, [atividadeId]: lista } }))
+      .catch(() => get().mostrarToast("Não foi possível carregar os comentários."));
+  },
+
+  fecharComentarios: () => set({ comentandoEm: null }),
+
+  enviarComentario: async (atividadeId, texto) => {
+    const limpo = (texto || "").trim();
+    if (!limpo) return;
+    try {
+      const criado = await comentar(atividadeId, limpo);
+      const atuais = get().feedComentarios[atividadeId] || [];
+      set({
+        feedComentarios: { ...get().feedComentarios, [atividadeId]: [...atuais, criado] },
+        feedComentariosContagem: {
+          ...get().feedComentariosContagem,
+          [atividadeId]: (get().feedComentariosContagem[atividadeId] || 0) + 1,
+        },
+      });
+    } catch (e) {
+      get().mostrarToast("Não foi possível comentar.");
     }
   },
 

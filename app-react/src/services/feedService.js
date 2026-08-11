@@ -64,3 +64,75 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
   if (error) throw error;
   return data || [];
 }
+
+// ---------- Curtir um post ----------
+// Mesmo desenho de `curtidasDe`/`alternarCurtida` em socialService.js,
+// só que a chave é `atividade_id` em vez de `obra_id` — ver
+// supabase/curtidas-atividade.sql para por que são tabelas diferentes.
+export async function curtidasDaPagina(atividadeIds, meuId) {
+  if (!atividadeIds || !atividadeIds.length) return {};
+  const { data } = await sb
+    .from("curtidas_atividade")
+    .select("atividade_id,user_id")
+    .in("atividade_id", atividadeIds);
+  const mapa = {};
+  (data || []).forEach((c) => {
+    mapa[c.atividade_id] = mapa[c.atividade_id] || { n: 0, eu: false };
+    mapa[c.atividade_id].n++;
+    if (c.user_id === meuId) mapa[c.atividade_id].eu = true;
+  });
+  return mapa;
+}
+
+export async function alternarCurtidaAtividade(atividadeId, jaCurtiu, meuId) {
+  if (jaCurtiu) {
+    await sb
+      .from("curtidas_atividade")
+      .delete()
+      .eq("atividade_id", atividadeId)
+      .eq("user_id", meuId);
+  } else {
+    const { error } = await sb.from("curtidas_atividade").insert({ atividade_id: atividadeId });
+    if (error) throw error;
+  }
+}
+
+// A CONTAGEM de comentários de toda a página, numa leva só — para o
+// botão já nascer com o número certo ("💬 3") sem abrir a conversa. Os
+// TEXTOS continuam sob demanda: ver `comentariosDe`.
+export async function comentariosContagemDaPagina(atividadeIds) {
+  if (!atividadeIds || !atividadeIds.length) return {};
+  const { data } = await sb
+    .from("comentarios")
+    .select("atividade_id")
+    .in("atividade_id", atividadeIds);
+  const mapa = {};
+  (data || []).forEach((c) => {
+    mapa[c.atividade_id] = (mapa[c.atividade_id] || 0) + 1;
+  });
+  return mapa;
+}
+
+// ---------- Comentar um post ----------
+// Carregado só do post que se abre, nunca de todos de uma vez — a
+// página do feed já vem crua (ver o comentário acima), e pré-buscar
+// comentário de posts que ninguém vai abrir seria trabalho jogado fora.
+export async function comentariosDe(atividadeId) {
+  const { data, error } = await sb
+    .from("comentarios")
+    .select("id,atividade_id,user_id,texto,created_at")
+    .eq("atividade_id", atividadeId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function comentar(atividadeId, texto) {
+  const { data, error } = await sb
+    .from("comentarios")
+    .insert({ atividade_id: atividadeId, texto })
+    .select("id,atividade_id,user_id,texto,created_at")
+    .single();
+  if (error) throw error;
+  return data;
+}
