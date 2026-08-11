@@ -260,10 +260,14 @@ export const criarSocialSlice = (set, get) => ({
         feedFim: !temMais(eventos, 20),
       });
     } catch (e) {
-      // A tabela `atividades` só existe depois do SQL. Até lá o feed
-      // fica vazio e em silêncio — um aviso de erro a cada visita ao
-      // perfil seria pior do que a ausência.
       set({ feed: Array.isArray(get().feed) ? get().feed : [], feedFim: true });
+      // O silêncio original era para quem ainda não tinha rodado
+      // atividades.sql — hoje isso já não existe em produção, e ficar
+      // calado aqui só escondeu um erro real (o embed do `original` do
+      // repost falhando por cache de schema desatualizado). O detalhe
+      // do erro ajuda a apontar o motivo, como no criarPost.
+      const detalhe = (e && (e.message || e.code)) || "";
+      get().mostrarToast(`Não foi possível carregar o feed.${detalhe ? ` (${detalhe})` : ""}`);
     } finally {
       set({ feedBuscando: false });
     }
