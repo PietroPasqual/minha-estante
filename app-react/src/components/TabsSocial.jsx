@@ -1,5 +1,5 @@
 import { useStore } from "../store/useStore";
-import { IconPessoas, IconRota, IconRelogio } from "./Icons";
+import { IconPessoas, IconRota } from "./Icons";
 import { useTrilhas } from "../hooks/useTrilhas";
 
 // ---------- Abas sociais ----------
@@ -34,11 +34,6 @@ export default function TabsSocial() {
     // era um zero fixo aqui: a aba mostrava "0" com quatro obras em
     // comum na tela, porque a conta só existia dentro da aba aberta
     { id: "trilha", label: "Trilha", n: trilhas.length, Icone: IconRota, avisos: 0 },
-    // Sem contagem, e é o único caso: "12" ao lado de Feed seria o
-    // número de eventos da PÁGINA carregada, não de novidades — ele
-    // mudaria ao rolar e não significaria nada. As outras duas contam
-    // coisas estáveis (quantos amigos, quantas trilhas).
-    { id: "feed", label: "Feed", n: null, Icone: IconRelogio, avisos: 0 },
   ];
 
   return (

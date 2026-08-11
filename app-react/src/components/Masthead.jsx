@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "../store/useStore";
-import { IconGuia, IconEngrenagem, IconChama } from "./Icons";
+import { IconGuia, IconEngrenagem, IconChama, IconRelogio } from "./Icons";
 import { nivelDe, proximoMarco } from "../lib/marcos";
 import { calcularStats } from "../lib/conquistas";
 import { tituloEmUso } from "../lib/titulos";
@@ -16,6 +16,7 @@ export default function Masthead() {
   const perfil = useStore((s) => s.perfil);
   const abrirPerfil = useStore((s) => s.abrirPerfil);
   const abrirGuia = useStore((s) => s.abrirGuia);
+  const setSecao = useStore((s) => s.setSecao);
   const streak = useStore((s) => s.streak);
   const marcoNovo = useStore((s) => s.marcoNovo);
   const limparMarco = useStore((s) => s.limparMarco);
@@ -110,6 +111,11 @@ export default function Masthead() {
           <span className="user-actions">
             <button className="logout-btn" onClick={abrirGuia}>
               <IconGuia /> Guia
+            </button>
+            {/* o BottomNav (a única outra porta para o Feed) fica escondido
+                no PC, então precisa de um caminho aqui — igual ao Perfil */}
+            <button className="logout-btn desktop-only" onClick={() => setSecao("feed")}>
+              <IconRelogio /> Feed
             </button>
             <button className="logout-btn desktop-only" onClick={abrirPerfil}>
               <IconEngrenagem /> Perfil

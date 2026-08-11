@@ -1,7 +1,11 @@
 import { useCampos } from "../store/useCampos";
-import { IconLivroFechado, IconPessoas, IconPerfil } from "./Icons";
+import { IconRelogio, IconLivroFechado, IconPessoas, IconPerfil } from "./Icons";
 
 // ---------- Navegação inferior (celular) ----------
+// Quatro ícones, sem texto visível: Feed, Estante, Social e Perfil não
+// cabiam em rótulos legíveis lado a lado depois que o Feed virou o
+// quarto item. O nome de cada um continua existindo — só que só para
+// quem usa leitor de tela (classe `sr-only`, não `display:none`).
 export default function BottomNav() {
   const { abrirForm, abrirPerfil, secao, setSecao, amizades, user, naoLidas } = useCampos(
     "abrirForm",
@@ -17,6 +21,17 @@ export default function BottomNav() {
   return (
     <nav className="bottom-nav" aria-label="Navegação principal">
       <button
+        className={`bnav-item ${secao === "feed" ? "ativo" : ""}`}
+        data-nav="feed"
+        onClick={() => setSecao("feed")}
+      >
+        <span className="bnav-ico">
+          <IconRelogio />
+        </span>
+        <span className="bnav-txt sr-only">Feed</span>
+      </button>
+
+      <button
         className={`bnav-item ${secao === "lib" ? "ativo" : ""}`}
         data-nav="lib"
         onClick={() => setSecao("lib")}
@@ -24,7 +39,7 @@ export default function BottomNav() {
         <span className="bnav-ico">
           <IconLivroFechado />
         </span>
-        <span className="bnav-txt">Estante</span>
+        <span className="bnav-txt sr-only">Estante</span>
       </button>
 
       <button
@@ -35,7 +50,7 @@ export default function BottomNav() {
         <span className="bnav-ico">
           <IconPessoas />
         </span>
-        <span className="bnav-txt">Social</span>
+        <span className="bnav-txt sr-only">Social</span>
         {pendentes > 0 && <span className="con-badge">{pendentes}</span>}
         {naoLidas.length > 0 && <span className="bnav-dot" aria-label="Mensagens não lidas" />}
       </button>
@@ -48,7 +63,7 @@ export default function BottomNav() {
         <span className="bnav-ico">
           <IconPerfil />
         </span>
-        <span className="bnav-txt">Perfil</span>
+        <span className="bnav-txt sr-only">Perfil</span>
       </button>
 
       {secao === "lib" && (

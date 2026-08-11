@@ -65,9 +65,12 @@ export const criarUiSlice = (set, get) => ({
 
   formAberto: null, // null | obra (editar) | {} (nova)
 
-  secao: "lib", // "lib" (estante), "social" ou "perfil"
+  // "feed" é a porta de entrada — troféu de quem chega: as novidades dos
+  // amigos, e não a própria estante, é o que dá vontade de voltar todo
+  // dia. "lib" (estante), "social" e "perfil" continuam existindo.
+  secao: "feed",
 
-  abaSocial: "amigos", // amigos (gente + conversas) | grupos | trilha
+  abaSocial: "amigos", // amigos (gente + conversas) | trilha
 
   amigoAberto: null, // { id, nome } — estante de amigo aberta
 
@@ -134,7 +137,7 @@ export const criarUiSlice = (set, get) => ({
   // parecia que você tinha entrado no perfil dela.
   abrirPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "perfil" }),
 
-  fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
+  fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "feed" }),
 
   setSecao: (secao) => set({ ...AO_TROCAR_DE_TELA, secao }),
   // trocar de aba pelo menu começa do zero: sem conversa escolhida, a

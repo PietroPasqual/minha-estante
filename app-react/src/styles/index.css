@@ -1131,7 +1131,6 @@
      do `.tab-social` — no tema escuro o texto sumia contra o fundo, e
      nos dois temas sobrava só a sombra deslocada, parecendo uma pílula
      vazia. */
-  .tab.active[data-tab="feed"] { background: var(--social); }
   .tab.active[data-tab="lendo"] { background: var(--red); }
   .tab.active[data-tab="comecar"] { background: var(--blue); }
   .tab.active[data-tab="finalizado"] { background: var(--green); }
@@ -3788,6 +3787,20 @@
   /* ---------- adaptativo: PC vs celular ---------- */
   .bottom-nav { display: none; }
   .mobile-only { display: none; }
+  /* ---------- texto só para leitor de tela ---------- */
+  /* O BottomNav perdeu os rótulos visíveis (Feed, Estante, Social, Perfil)
+     quando virou quatro ícones — mas o nome de cada botão continua existindo
+     para quem navega por leitor de tela, só fora da tela em vez de invisível
+     (`display:none` some do leitor de tela também; isto não). */
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
   @media (max-width: 559px) {
     .desktop-only { display: none !important; }
     .mobile-only { display: block; }
@@ -3869,11 +3882,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      justify-content: center;
       border: none;
       background: none;
       cursor: pointer;
-      padding: 6px 4px;
+      padding: 10px 4px;
       border-radius: 10px;
       position: relative;
       color: rgba(var(--ink-rgb), 0.6);
@@ -3892,10 +3905,11 @@
       background: var(--red);
       border-radius: 0 0 3px 3px;
     }
-    .bnav-ico { font-size: 22px; line-height: 1; transition: transform 0.2s var(--ease); display: flex; }
-    .bnav-ico svg { width: 22px; height: 22px; }
+    /* sem rótulo visível, o ícone cresce um pouco para preencher o espaço
+       que o texto ocupava (ver .sr-only, acima) */
+    .bnav-ico { font-size: 24px; line-height: 1; transition: transform 0.2s var(--ease); display: flex; }
+    .bnav-ico svg { width: 24px; height: 24px; }
     .bnav-item.ativo .bnav-ico { transform: translateY(-1px) scale(1.12); }
-    .bnav-txt { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
     .bnav-dot {
       position: absolute; top: 4px; right: 50%; margin-right: -18px;
       width: 8px; height: 8px; border-radius: 50%;
