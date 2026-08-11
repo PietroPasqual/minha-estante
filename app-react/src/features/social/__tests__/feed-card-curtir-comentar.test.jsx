@@ -9,6 +9,7 @@ vi.mock("../../../services/feedService", () => ({
   comentariosContagemDaPagina: vi.fn(async () => ({})),
   comentariosDe: vi.fn(async () => []),
   comentar: vi.fn(async () => ({})),
+  repostsDaPagina: vi.fn(async () => ({})),
 }));
 
 import { useStore } from "../../../store/useStore";
@@ -46,11 +47,11 @@ afterEach(cleanup);
 // A mesma fronteira da legenda e da foto — uma linha agrupada
 // ("adicionou 12 obras") não tem um `atividade_id` sozinho.
 describe("FeedCard — rodapé de curtir e comentar", () => {
-  it("post de evento único ganha os dois botões", () => {
+  it("post de evento único ganha curtir, comentar, repostar e citar", () => {
     montar({ feed: [evento()] });
     const { container } = render(<FeedCard />);
     expect(container.querySelector(".feed-post-footer")).toBeTruthy();
-    expect(container.querySelectorAll(".feed-acao")).toHaveLength(2);
+    expect(container.querySelectorAll(".feed-acao")).toHaveLength(4);
   });
 
   it("linha agrupada não ganha rodapé nenhum", () => {

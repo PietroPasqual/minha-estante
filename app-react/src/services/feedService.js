@@ -19,6 +19,8 @@ export async function publicarAtividades(eventos) {
       // O assunto do `listou`. Nulo em todos os outros tipos, e o CHECK
       // do banco exige exatamente isso — ver listas-publicas.sql.
       colecao: e.colecao || null,
+      // O assunto do `repostou`: o id do original. Ver repost.sql.
+      repost_de: e.repost_de || null,
       dados: e.dados || {},
       // `created_at` vai junto quando o evento veio da fila: sem ele o
       // banco põe `now()`, que é a hora da SINCRONIZAÇÃO. O que
@@ -41,11 +43,21 @@ export async function publicarAtividades(eventos) {
 // não se perdeu: virou regra no `agruparFeed`. Está lá, e não aqui,
 // porque a página precisa voltar CRUA — `temMais` e `cursorDe` decidem a
 // paginação pela contagem que o banco devolveu.
+// O `original` é um AUTO-join (`atividades` embutindo `atividades`) —
+// por isso o hint `!atividades_repost_de_fkey` explícito: sem ele o
+// PostgREST não sabe se `repost_de` está apontando OUTRA linha desta
+// mesma tabela ou é só uma coluna qualquer. Vem cru, como o `obras` de
+// baixo — a RLS do original decide sozinha se ele volta preenchido ou
+// nulo (ver `originalVisivel` em lib/feed.js).
 export async function paginaDoFeed(ids, cursor, limite = 20) {
   if (!ids || !ids.length) return [];
   let q = sb
     .from("atividades")
-    .select("id,user_id,tipo,obra_id,colecao,dados,created_at,obras(id,name,tipo,cover_url)")
+    .select(
+      "id,user_id,tipo,obra_id,colecao,dados,created_at,repost_de," +
+        "obras(id,name,tipo,cover_url)," +
+        "original:atividades!atividades_repost_de_fkey(id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo,cover_url))"
+    )
     .in("user_id", ids)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -95,6 +107,51 @@ export async function alternarCurtidaAtividade(atividadeId, jaCurtiu, meuId) {
     const { error } = await sb.from("curtidas_atividade").insert({ atividade_id: atividadeId });
     if (error) throw error;
   }
+}
+
+// ---------- Repostar ----------
+// Ao contrário de curtir, o repost É um evento novo em `atividades` —
+// ver o cabeçalho de repost.sql. `repostsDaPagina` conta pelo id do
+// ORIGINAL, não pelo id da linha de repost: "quantas vezes ESTE post
+// foi repostado" e "eu já repostei ESTE post" são as duas perguntas que
+// o botão faz, não importa por qual repost específico a resposta veio.
+export async function repostsDaPagina(atividadeIds, meuId) {
+  if (!atividadeIds || !atividadeIds.length) return {};
+  const { data } = await sb
+    .from("atividades")
+    .select("repost_de,user_id")
+    .eq("tipo", "repostou")
+    .in("repost_de", atividadeIds);
+  const mapa = {};
+  (data || []).forEach((r) => {
+    mapa[r.repost_de] = mapa[r.repost_de] || { n: 0, eu: false };
+    mapa[r.repost_de].n++;
+    if (r.user_id === meuId) mapa[r.repost_de].eu = true;
+  });
+  return mapa;
+}
+
+// `legenda` vazia é o repost simples; preenchida é o "citar" — mesma
+// distinção de `eventoDeRepost` em lib/feed.js (usado por quem publica
+// pelo estanteSlice; este caminho é mais direto, como o `comentar`
+// acima). O índice único de repost.sql recusa a segunda vez sozinho; o
+// app não precisa conferir antes.
+export async function repostar(originalId, legenda) {
+  if (!originalId) return;
+  const limpo = (legenda || "").trim();
+  const { error } = await sb
+    .from("atividades")
+    .insert({ tipo: "repostou", repost_de: originalId, dados: limpo ? { legenda: limpo } : {} });
+  if (error) throw error;
+}
+
+export async function desfazerRepost(originalId, meuId) {
+  await sb
+    .from("atividades")
+    .delete()
+    .eq("repost_de", originalId)
+    .eq("user_id", meuId)
+    .eq("tipo", "repostou");
 }
 
 // A CONTAGEM de comentários de toda a página, numa leva só — para o

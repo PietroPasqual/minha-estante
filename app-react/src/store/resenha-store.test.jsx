@@ -15,6 +15,7 @@ vi.mock("../services/estanteService", () => ({
 vi.mock("../services/feedService", () => ({
   publicarAtividades: (...a) => publicarAtividades(...a),
   paginaDoFeed: vi.fn(async () => []),
+  repostsDaPagina: vi.fn(async () => ({})),
 }));
 vi.mock("../services/statsService", () => ({
   registrarLeituraNoBanco: vi.fn(async () => {}),

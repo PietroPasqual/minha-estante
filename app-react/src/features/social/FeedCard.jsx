@@ -33,6 +33,17 @@ const ABAS = [
 // (ComentariosModal), como no Twitter: tocar no balão leva para o post
 // pinado no topo com a conversa embaixo, em vez de abrir por dentro da
 // lista.
+// Qual atividade um botão de curtir/comentar/repostar deve mirar. Numa
+// linha `repostou` é a do ORIGINAL, nunca a da linha de repost — a
+// mesma função que decide isso no render decide o que falta buscar no
+// efeito abaixo, para as duas contas nunca desalinharem.
+const idDeEngajamento = (l) =>
+  l.tipo === "repostou"
+    ? l.eventos[0].original && l.eventos[0].original.id
+    : l.n === 1
+      ? l.eventos[0].id
+      : null;
+
 export default function FeedCard() {
   const {
     feed,
@@ -40,11 +51,15 @@ export default function FeedCard() {
     feedBuscando,
     carregarFeed,
     feedCurtidas,
+    feedReposts,
     feedComentariosContagem,
     carregarCurtidasDoFeed,
     curtirPost,
+    repostar,
+    desfazerRepost,
     abrirComentarios,
     abrirNovoPost,
+    abrirRepostar,
     nomes,
     user,
     perfil,
@@ -74,9 +89,7 @@ export default function FeedCard() {
   // quando `feed` muda (nova página), e o próprio pedido filtra o que
   // falta — reabrir a mesma página não refaz o que já chegou.
   useEffect(() => {
-    const faltando = todasAsLinhas
-      .filter((l) => l.n === 1 && !(l.eventos[0].id in feedCurtidas))
-      .map((l) => l.eventos[0].id);
+    const faltando = todasAsLinhas.map(idDeEngajamento).filter((id) => id && !(id in feedCurtidas));
     if (faltando.length) carregarCurtidasDoFeed(faltando);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed]);
@@ -133,46 +146,86 @@ export default function FeedCard() {
         <>
           <div className="feed">
             {linhas.map((l) => {
-              const obra = l.eventos[0].obras;
-              const { acao, comObra } = fraseDoFeed(l, tipoDe(obra || {}));
+              const ehRepost = l.tipo === "repostou";
+              // Num repost, TUDO que aparece do post em si (autor,
+              // frase, legenda, imagem, curtir/comentar) é do ORIGINAL
+              // — quem repostou só empresta a linha do tempo. Ver o
+              // cabeçalho de supabase/repost.sql.
+              const origem = ehRepost ? l.eventos[0].original : l.eventos[0];
+              const obra = origem.obras;
+              const linhaOrigem = ehRepost ? { tipo: origem.tipo, n: 1, eventos: [origem] } : l;
+              const { acao, comObra } = fraseDoFeed(linhaOrigem, tipoDe(obra || {}));
               // Só existe legenda (e foto) em post de um evento só (iniciou
               // ou finalizou, pelo <select> do card) — ver
               // publicarComLegenda. Uma linha agrupada ("adicionou 12
               // obras") não tem como ter uma legenda só sua, então nem olha
               // para `dados` nesse caso.
-              const dadosPost = l.n === 1 ? l.eventos[0].dados : null;
+              const dadosPost = ehRepost || l.n === 1 ? origem.dados : null;
               const legenda = dadosPost && dadosPost.legenda;
               const imagemPost = dadosPost && dadosPost.imagem_url;
               // Só existe em post `resenhou` — o trecho já vem cortado do
               // banco (ver lib/resenhas.js), então é só exibir.
-              const resenhaTrecho = l.tipo === "resenhou" && dadosPost && dadosPost.trecho;
+              const resenhaTrecho = origem.tipo === "resenhou" && dadosPost && dadosPost.trecho;
               const resenhaSpoiler = !!(dadosPost && dadosPost.spoiler);
-              const souEu = l.user_id === (user && user.id);
+              const souEu = origem.user_id === (user && user.id);
               // A foto do post é a imagem principal quando existe; sem
               // ela, a capa da obra faz esse papel — as duas nunca
               // aparecem juntas, para o card não competir consigo mesmo.
               const imagem = imagemPost || (comObra && obra && obra.cover_url) || null;
-              const nome = nomeDe(l.user_id);
-              const avatarUrl = avatarDe(l.user_id);
-              const atividadeId = l.n === 1 ? l.eventos[0].id : null;
+              const nome = nomeDe(origem.user_id);
+              const avatarUrl = avatarDe(origem.user_id);
+              const quando = ehRepost ? origem.created_at : l.quando;
+              const atividadeId = idDeEngajamento(l);
               const curtida = atividadeId ? feedCurtidas[atividadeId] || { n: 0, eu: false } : null;
+              const repost = atividadeId ? feedReposts[atividadeId] || { n: 0, eu: false } : null;
+              // Só para o selo "🔁 Fulano repostou" e a citação — as duas
+              // únicas coisas que pertencem a quem REPOSTOU, não ao
+              // original.
+              const nomeReposter = ehRepost ? nomeDe(l.user_id) : null;
+              const legendaDoRepost = ehRepost && l.eventos[0].dados && l.eventos[0].dados.legenda;
+              const infoDoPost = {
+                atividadeId,
+                nome,
+                avatarUrl,
+                quando,
+                acao,
+                comObra,
+                obra,
+                legenda,
+                imagem,
+                resenhaTrecho,
+                resenhaSpoiler,
+                souEu,
+              };
+              const corpo = (
+                <FeedPostCorpo
+                  nome={nome}
+                  avatarUrl={avatarUrl}
+                  quando={quando}
+                  acao={acao}
+                  comObra={comObra}
+                  obra={obra}
+                  legenda={legenda}
+                  imagem={imagem}
+                  resenhaTrecho={resenhaTrecho}
+                  resenhaSpoiler={resenhaSpoiler}
+                  souEu={souEu}
+                />
+              );
 
               return (
                 <article className={`feed-post ${l.tipo}`} key={l.id}>
-                  {atividadeId ? (
-                    <FeedPostCorpo
-                      nome={nome}
-                      avatarUrl={avatarUrl}
-                      quando={l.quando}
-                      acao={acao}
-                      comObra={comObra}
-                      obra={obra}
-                      legenda={legenda}
-                      imagem={imagem}
-                      resenhaTrecho={resenhaTrecho}
-                      resenhaSpoiler={resenhaSpoiler}
-                      souEu={souEu}
-                    />
+                  {ehRepost && (
+                    <p className="feed-repost-selo">
+                      🔁 {nomeReposter === "Você" ? "Você repostou" : `${nomeReposter} repostou`}
+                    </p>
+                  )}
+                  {legendaDoRepost && <p className="feed-post-texto">{legendaDoRepost}</p>}
+
+                  {ehRepost ? (
+                    <div className="feed-post-aninhado">{corpo}</div>
+                  ) : atividadeId ? (
+                    corpo
                   ) : (
                     <>
                       <header className="feed-post-head">
@@ -215,26 +268,40 @@ export default function FeedCard() {
                       </button>
                       <button
                         className="feed-acao"
-                        onClick={() =>
-                          abrirComentarios({
-                            atividadeId,
-                            nome,
-                            avatarUrl,
-                            quando: l.quando,
-                            acao,
-                            comObra,
-                            obra,
-                            legenda,
-                            imagem,
-                            resenhaTrecho,
-                            resenhaSpoiler,
-                            souEu,
-                          })
-                        }
+                        onClick={() => abrirComentarios(infoDoPost)}
                         aria-label="Comentar"
                       >
                         💬 {feedComentariosContagem[atividadeId] || ""}
                       </button>
+                      <button
+                        className={`feed-acao feed-acao-repost ${repost.eu ? "on" : ""}`}
+                        onClick={() =>
+                          repost.eu ? desfazerRepost(atividadeId) : repostar(atividadeId)
+                        }
+                        aria-label={repost.eu ? "Desfazer repost" : "Repostar"}
+                      >
+                        {/* 🔁 é emoji colorido: sozinho, o CSS de `.on` não
+                            muda a cor DELE, só do número ao lado — a
+                            mesma razão pela qual curtir troca ♡ por ❤
+                            em vez de colorir o coração vazio. Aqui troca
+                            por um símbolo neutro (↻) quando ainda não
+                            repostou. */}
+                        {repost.eu ? "🔁" : "↻"} {repost.n || 0}
+                      </button>
+                      {/* "Citar" some depois de repostar: um repost por
+                          pessoa por original (ver repost.sql) — citar de
+                          novo tentaria criar um segundo, que o banco já
+                          recusaria sozinho. Desfazer o repost simples
+                          traz o botão de volta. */}
+                      {!repost.eu && (
+                        <button
+                          className="feed-acao"
+                          onClick={() => abrirRepostar(infoDoPost)}
+                          aria-label="Citar"
+                        >
+                          ❝
+                        </button>
+                      )}
                     </footer>
                   )}
                 </article>

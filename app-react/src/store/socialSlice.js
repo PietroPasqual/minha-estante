@@ -26,6 +26,9 @@ import {
   comentariosContagemDaPagina,
   comentariosDe,
   comentar,
+  repostsDaPagina,
+  repostar as repostarNoServico,
+  desfazerRepost as desfazerRepostNoServico,
 } from "../services/feedService";
 import { cursorDe, temMais } from "../lib/feed";
 import { ultimaDeCada } from "../lib/trilha";
@@ -53,6 +56,9 @@ export const criarSocialSlice = (set, get) => ({
   feedFim: false, // acabou: não há mais página
   feedBuscando: false,
   feedCurtidas: {}, // atividade_id -> { n, eu }
+  // atividade_id do ORIGINAL -> { n, eu } — não da linha de repost. Ver
+  // o comentário de `repostsDaPagina` em feedService.js.
+  feedReposts: {},
   feedComentariosContagem: {}, // atividade_id -> total (a contagem, sem os textos)
   feedComentarios: {}, // atividade_id -> [comentário...] (ausente = ainda não buscou)
   // O post pinado no ComentariosModal: uma FOTOGRAFIA do que o FeedCard
@@ -275,13 +281,15 @@ export const criarSocialSlice = (set, get) => ({
     const { user } = get();
     if (!user || !atividadeIds || !atividadeIds.length) return;
     try {
-      const [curtidas, comentariosContagem] = await Promise.all([
+      const [curtidas, comentariosContagem, reposts] = await Promise.all([
         curtidasDaPagina(atividadeIds, user.id),
         comentariosContagemDaPagina(atividadeIds),
+        repostsDaPagina(atividadeIds, user.id),
       ]);
       set({
         feedCurtidas: { ...get().feedCurtidas, ...curtidas },
         feedComentariosContagem: { ...get().feedComentariosContagem, ...comentariosContagem },
+        feedReposts: { ...get().feedReposts, ...reposts },
       });
     } catch (e) {
       /* a tabela pode não existir ainda — o feed segue sem os números */
@@ -305,6 +313,48 @@ export const criarSocialSlice = (set, get) => ({
     } catch (e) {
       set({ feedCurtidas: { ...get().feedCurtidas, [atividadeId]: atual } });
       get().mostrarToast("Não foi possível curtir.");
+    }
+  },
+
+  // ---------- Repostar ----------
+  // `originalId` é sempre o id do post ORIGINAL, nunca o de uma linha de
+  // repost — ver o comentário em `feedReposts` acima. Otimista como o
+  // curtir, com o mesmo revert em caso de recusa.
+  //
+  // `legenda` vazia é o repost simples (um toque); com texto é o
+  // "citar" — a mesma chamada serve para os dois, então o botão de um
+  // toque e o RepostarModal usam esta ação sem se preocupar com qual é.
+  repostar: async (originalId, legenda) => {
+    const { user, feedReposts } = get();
+    if (!user) return;
+    const atual = feedReposts[originalId] || { n: 0, eu: false };
+    if (atual.eu) return; // já repostado — o botão vira "Repostado", não republica
+    set({ feedReposts: { ...feedReposts, [originalId]: { n: atual.n + 1, eu: true } } });
+    try {
+      await repostarNoServico(originalId, legenda);
+      // Um repost novo é uma linha nova no SEU feed — recomeça do zero
+      // para ela aparecer, o mesmo gesto de `alternarSeguir`.
+      get().carregarFeed(false);
+    } catch (e) {
+      set({ feedReposts: { ...get().feedReposts, [originalId]: atual } });
+      get().mostrarToast("Não foi possível repostar.");
+    }
+  },
+
+  desfazerRepost: async (originalId) => {
+    const { user, feedReposts } = get();
+    if (!user) return;
+    const atual = feedReposts[originalId] || { n: 0, eu: false };
+    if (!atual.eu) return;
+    set({
+      feedReposts: { ...feedReposts, [originalId]: { n: Math.max(0, atual.n - 1), eu: false } },
+    });
+    try {
+      await desfazerRepostNoServico(originalId, user.id);
+      get().carregarFeed(false);
+    } catch (e) {
+      set({ feedReposts: { ...get().feedReposts, [originalId]: atual } });
+      get().mostrarToast("Não foi possível desfazer o repost.");
     }
   },
 

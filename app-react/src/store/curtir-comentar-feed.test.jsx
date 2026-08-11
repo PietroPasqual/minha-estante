@@ -8,6 +8,7 @@ const comentariosDe = vi.hoisted(() => vi.fn(async () => []));
 const comentar = vi.hoisted(() =>
   vi.fn(async (id, texto) => ({ id: "c1", atividade_id: id, user_id: "u1", texto }))
 );
+const repostsDaPagina = vi.hoisted(() => vi.fn(async () => ({})));
 vi.mock("../services/feedService", () => ({
   paginaDoFeed: vi.fn(async () => []),
   publicarAtividades: vi.fn(async () => {}),
@@ -16,6 +17,9 @@ vi.mock("../services/feedService", () => ({
   comentariosContagemDaPagina: (...a) => comentariosContagemDaPagina(...a),
   comentariosDe: (...a) => comentariosDe(...a),
   comentar: (...a) => comentar(...a),
+  repostsDaPagina: (...a) => repostsDaPagina(...a),
+  repostar: vi.fn(async () => {}),
+  desfazerRepost: vi.fn(async () => {}),
 }));
 
 import { useStore } from "./useStore";
@@ -37,6 +41,7 @@ beforeEach(() => {
   comentariosContagemDaPagina.mockClear();
   comentariosDe.mockClear();
   comentar.mockClear();
+  repostsDaPagina.mockClear();
   montar();
 });
 afterEach(() => vi.clearAllMocks());

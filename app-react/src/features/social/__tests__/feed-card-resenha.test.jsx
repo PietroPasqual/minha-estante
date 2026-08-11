@@ -4,6 +4,7 @@ import { render, cleanup, fireEvent } from "@testing-library/react";
 vi.mock("../../../services/feedService", () => ({
   paginaDoFeed: vi.fn(async () => []),
   publicarAtividades: vi.fn(async () => {}),
+  repostsDaPagina: vi.fn(async () => ({})),
 }));
 
 import { useStore } from "../../../store/useStore";

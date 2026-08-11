@@ -4005,10 +4005,29 @@
     cursor: pointer;
   }
   .feed-acao.on { color: var(--red); }
+  /* Vermelho já é "curtido" — repostado usa verde, a mesma cor que o
+     resto do app usa para "concluído/positivo" (ver .chip.on.c-finalizado). */
+  .feed-acao-repost.on { color: var(--green); }
   /* o balão de comentário some da lista para o ComentariosModal, e lá
      vira número puro — não faz sentido "comentar de novo" a partir de
      dentro da própria conversa que já está aberta */
   .feed-acao-muda { cursor: default; }
+
+  /* ---------- Repost: o selo de quem repostou + o cartão aninhado ----------
+     O post original mora dentro de um cartão PRÓPRIO, mais claro que o
+     de fora — a mesma ideia do "tweet dentro do tweet": quem repostou
+     emprestou a linha do tempo, o conteúdo continua sendo do autor. */
+  .feed-repost-selo {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 800; color: var(--muted);
+    margin: 0 0 8px;
+  }
+  .feed-post-aninhado {
+    border: 2px solid rgba(var(--ink-rgb), 0.25);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 4px;
+  }
 
   /* ---------- ComentariosModal: tela própria, não um pop-up ----------
      Cobre a janela inteira (fixed + inset:0), acima até da barra

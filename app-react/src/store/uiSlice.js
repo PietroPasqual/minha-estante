@@ -91,6 +91,11 @@ export const criarUiSlice = (set, get) => ({
   // ao contrário da legenda, não nasce de um evento que já aconteceu.
   novoPostAberto: false,
 
+  // O post que está sendo REPOSTADO com citação — mesma forma de
+  // `comentandoEm` (uma fotografia do post pinado, calculada pelo
+  // FeedCard no instante do toque). `null` = fechado.
+  repostarAberto: null,
+
   rankingAberto: false,
 
   selecionadas: [], // ids marcados no modo de seleção múltipla
@@ -291,6 +296,10 @@ export const criarUiSlice = (set, get) => ({
   abrirNovoPost: () => set({ novoPostAberto: true }),
 
   fecharNovoPost: () => set({ novoPostAberto: false }),
+
+  abrirRepostar: (info) => set({ repostarAberto: info }),
+
+  fecharRepostar: () => set({ repostarAberto: null }),
 
   abrirRanking: () => set({ rankingAberto: true }),
 

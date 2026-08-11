@@ -12,6 +12,7 @@ vi.mock("../services/estanteService", () => ({
 vi.mock("../services/feedService", () => ({
   publicarAtividades: vi.fn(async () => {}),
   paginaDoFeed: vi.fn(async () => []),
+  repostsDaPagina: vi.fn(async () => ({})),
 }));
 vi.mock("../lib/notificacao", async (real) => ({
   ...(await real()),

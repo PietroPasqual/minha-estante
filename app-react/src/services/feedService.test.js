@@ -41,7 +41,15 @@ function tabela() {
 const from = vi.fn(() => tabela());
 vi.mock("../lib/supabase", () => ({ sb: { from: (...a) => from(...a) } }));
 
-import { curtidasDaPagina, alternarCurtidaAtividade, comentariosDe, comentar } from "./feedService";
+import {
+  curtidasDaPagina,
+  alternarCurtidaAtividade,
+  comentariosDe,
+  comentar,
+  repostsDaPagina,
+  repostar,
+  desfazerRepost,
+} from "./feedService";
 
 beforeEach(() => {
   from.mockClear();
@@ -158,5 +166,87 @@ describe("comentar", () => {
       }),
     });
     await expect(comentar("a1", "oi")).rejects.toThrow();
+  });
+});
+
+describe("repostsDaPagina", () => {
+  it("lista vazia não consulta nada", async () => {
+    const mapa = await repostsDaPagina([], "u1");
+    expect(mapa).toEqual({});
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("conta pelo ORIGINAL, não pela linha de repost", async () => {
+    from.mockReturnValueOnce({
+      select: () => ({
+        eq: () => ({
+          in: async () => ({
+            data: [
+              { repost_de: "orig1", user_id: "u1" },
+              { repost_de: "orig1", user_id: "u2" },
+              { repost_de: "orig2", user_id: "u2" },
+            ],
+          }),
+        }),
+      }),
+    });
+    const mapa = await repostsDaPagina(["orig1", "orig2"], "u1");
+    expect(mapa).toEqual({
+      orig1: { n: 2, eu: true },
+      orig2: { n: 1, eu: false },
+    });
+  });
+});
+
+describe("repostar", () => {
+  it("sem legenda, o repost é simples: dados vazio", async () => {
+    let payload = null;
+    from.mockReturnValueOnce({
+      insert: (p) => {
+        payload = p;
+        return { error: null };
+      },
+    });
+    await repostar("orig1");
+    expect(payload).toEqual({ tipo: "repostou", repost_de: "orig1", dados: {} });
+  });
+
+  it("com legenda, é o repost 'citando'", async () => {
+    let payload = null;
+    from.mockReturnValueOnce({
+      insert: (p) => {
+        payload = p;
+        return { error: null };
+      },
+    });
+    await repostar("orig1", "  olha só  ");
+    expect(payload).toEqual({
+      tipo: "repostou",
+      repost_de: "orig1",
+      dados: { legenda: "olha só" },
+    });
+  });
+
+  it("sem o id do original, não consulta nada", async () => {
+    await repostar(null);
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("erro do banco vira exceção", async () => {
+    from.mockReturnValueOnce({
+      insert: () => ({ error: { message: "duplicado" } }),
+    });
+    await expect(repostar("orig1")).rejects.toThrow();
+  });
+});
+
+describe("desfazerRepost", () => {
+  it("apaga pelo original, pelo autor e pelo tipo", async () => {
+    await desfazerRepost("orig1", "u1");
+    expect(from).toHaveBeenCalledWith("atividades");
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(eq).toHaveBeenCalledWith("repost_de", "orig1");
+    expect(eq).toHaveBeenCalledWith("user_id", "u1");
+    expect(eq).toHaveBeenCalledWith("tipo", "repostou");
   });
 });

@@ -21,6 +21,7 @@ vi.mock("../../../services/estanteService", () => ({
 vi.mock("../../../services/feedService", () => ({
   publicarAtividades: vi.fn(async () => {}),
   paginaDoFeed: vi.fn(async () => []),
+  repostsDaPagina: vi.fn(async () => ({})),
 }));
 
 import { useStore } from "../../../store/useStore";
