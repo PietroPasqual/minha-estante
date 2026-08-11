@@ -2,9 +2,10 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act } from "@testing-library/react";
 
 const publicarAtividades = vi.hoisted(() => vi.fn(async () => {}));
+const paginaDoFeed = vi.hoisted(() => vi.fn(async () => []));
 vi.mock("../services/feedService", () => ({
   publicarAtividades: (...a) => publicarAtividades(...a),
-  paginaDoFeed: vi.fn(async () => []),
+  paginaDoFeed: (...a) => paginaDoFeed(...a),
   repostsDaPagina: vi.fn(async () => ({})),
 }));
 vi.mock("../services/estanteService", () => ({
@@ -16,22 +17,25 @@ vi.mock("../services/estanteService", () => ({
 }));
 
 import { useStore } from "./useStore";
-import { filaLer, filaLimpar } from "../lib/fila";
 
 const publicados = () => publicarAtividades.mock.calls.flatMap((c) => c[0]);
-const semRede = (sim) =>
-  Object.defineProperty(navigator, "onLine", { value: !sim, configurable: true });
 
 beforeEach(() => {
-  filaLimpar();
   publicarAtividades.mockClear();
   publicarAtividades.mockImplementation(async () => {});
-  semRede(false);
+  paginaDoFeed.mockClear();
+  paginaDoFeed.mockResolvedValue([]);
   useStore.setState({
     user: { id: "u1" },
     obras: [],
     // preferência que bloqueia TUDO — prova que postou passa mesmo assim
     perfil: { user_id: "u1", feed_tipos: [] },
+    amizades: [],
+    seguindo: new Set(),
+    feed: [],
+    feedFim: true,
+    feedCursor: null,
+    feedBuscando: false,
     toast: null,
   });
 });
@@ -79,12 +83,20 @@ describe("criarPost", () => {
     expect(publicarAtividades).toHaveBeenCalledTimes(1);
   });
 
-  it("sem rede, vai para a fila", async () => {
-    semRede(true);
-    await act(async () => useStore.getState().criarPost("Offline mas vai"));
-    semRede(false);
-    const op = filaLer().find((x) => x.t === "atividade");
-    expect(op).toMatchObject({ tipo: "postou", obra_id: null });
-    expect(publicarAtividades).not.toHaveBeenCalled();
+  // O bug que motivou a troca: publicar em silêncio some se o insert
+  // falhar (CHECK ainda sem 'postou', RLS, etc.) e a pessoa não tem como
+  // saber que não funcionou — só via aqui que "não apareceu nada".
+  it("publicar não desenha nada no feed e NÃO avisa em silêncio: dá toast", async () => {
+    publicarAtividades.mockRejectedValueOnce(new Error("violates check constraint"));
+    await act(async () => useStore.getState().criarPost("Isso vai falhar"));
+    expect(useStore.getState().toast.msg).toMatch(/Não foi possível publicar/);
+    expect(paginaDoFeed).not.toHaveBeenCalled();
+  });
+
+  // O post precisa aparecer sem a pessoa ter de recarregar a página —
+  // era exatamente essa a expectativa que faltava.
+  it("depois de publicar com sucesso, o feed recarrega do início", async () => {
+    await act(async () => useStore.getState().criarPost("Devia aparecer na hora"));
+    expect(paginaDoFeed).toHaveBeenCalledTimes(1);
   });
 });
