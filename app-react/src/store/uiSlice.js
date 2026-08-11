@@ -82,6 +82,10 @@ export const criarUiSlice = (set, get) => ({
 
   historicoObra: null, // obra com o histórico aberto
 
+  // { evento, frase, onPublicar } — o post de "começou"/"terminou" que
+  // está esperando uma legenda. Ver `publicarComLegenda` no estanteSlice.
+  legendaAberto: null,
+
   rankingAberto: false,
 
   selecionadas: [], // ids marcados no modo de seleção múltipla
@@ -242,9 +246,13 @@ export const criarUiSlice = (set, get) => ({
     set({ viewMode, aba });
   },
 
-  mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200) => {
+  // `acao` é um segundo botão, opcional e diferente do "Desfazer": um
+  // rótulo próprio ({ label, onClick }) para avisos que oferecem uma
+  // ação sem ser "voltar atrás" — hoje só o convite para adicionar
+  // legenda ao post de começar/terminar (ver `publicarComLegenda`).
+  mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200, acao = null) => {
     clearTimeout(toastTimer);
-    set({ toast: { msg, desfazer } });
+    set({ toast: { msg, desfazer, acao } });
     toastTimer = setTimeout(() => set({ toast: null }), ms);
   },
 
@@ -270,6 +278,10 @@ export const criarUiSlice = (set, get) => ({
   abrirHistorico: (obra) => set({ historicoObra: obra }),
 
   fecharHistorico: () => set({ historicoObra: null }),
+
+  abrirLegenda: (info) => set({ legendaAberto: info }),
+
+  fecharLegenda: () => set({ legendaAberto: null }),
 
   abrirRanking: () => set({ rankingAberto: true }),
 

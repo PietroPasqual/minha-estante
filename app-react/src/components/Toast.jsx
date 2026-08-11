@@ -14,6 +14,11 @@ export default function Toast() {
           Desfazer
         </button>
       )}
+      {toast.acao && (
+        <button className="toast-desfazer" onClick={toast.acao.onClick}>
+          {toast.acao.label}
+        </button>
+      )}
     </div>
   );
 }

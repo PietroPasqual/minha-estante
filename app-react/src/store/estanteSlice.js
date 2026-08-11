@@ -562,6 +562,62 @@ export const criarEstanteSlice = (set, get) => ({
     }
   },
 
+  // ---------- Oferece legenda antes de publicar "começou"/"terminou" ----------
+  // Só o PRIMEIRO evento capturável da leva (iniciou ou finalizou) —
+  // qualquer evento além desse publica direto, sem esperar: uma legenda
+  // só faz sentido para UM post por vez, e este caminho nunca recebe
+  // mais de um mesmo assim (quem muda várias obras de uma vez usa o
+  // lote, que chama `publicarNoFeed` direto — ver `aplicarEmLote`).
+  //
+  // Sem rede, sem preferência ligada, ou com a obra ainda sem id real
+  // não há o que oferecer: publica na hora, como sempre.
+  //
+  // A legenda entra ANTES do insert, nunca depois — não existe policy
+  // de UPDATE em atividades.sql, de propósito (ver o comentário lá: um
+  // evento é o registro de um fato). O toast segura a publicação por
+  // alguns segundos; se ninguém tocar, o post sai puro, exatamente como
+  // saía antes deste recurso existir.
+  publicarComLegenda: (eventos) => {
+    const feedTipos = get().perfil && get().perfil.feed_tipos;
+    const podeCapturar = (e) =>
+      (e.tipo === "iniciou" || e.tipo === "finalizou") &&
+      podePublicar(e.tipo, feedTipos) &&
+      !estaOffline() &&
+      !ehTemporario(e.obra_id);
+
+    const alvo = (eventos || []).find(podeCapturar);
+    if (!alvo) {
+      get().publicarNoFeed(eventos);
+      return;
+    }
+
+    const resto = eventos.filter((e) => e !== alvo);
+    if (resto.length) get().publicarNoFeed(resto);
+
+    const obra = get().obras.find((o) => o.id === alvo.obra_id);
+    const verbo = alvo.tipo === "iniciou" ? "Começou a ler" : "Terminou";
+    const frase = obra ? `${verbo} "${obra.name}"` : verbo;
+
+    // trava simples: o toast (timeout) e o modal (onPublicar) são as
+    // duas portas para o mesmo post, e só a primeira a chegar vale
+    let decidido = false;
+    const publicar = (legenda) => {
+      if (decidido) return;
+      decidido = true;
+      get().publicarNoFeed([legenda ? { ...alvo, dados: { ...alvo.dados, legenda } } : alvo]);
+    };
+
+    const timer = setTimeout(() => publicar(null), 6000);
+    get().mostrarToast(`📣 ${frase} — publicado no feed.`, null, 6000, {
+      label: "Adicionar legenda",
+      onClick: () => {
+        clearTimeout(timer);
+        get().fecharToast();
+        get().abrirLegenda({ frase, onPublicar: publicar });
+      },
+    });
+  },
+
   // Grava uma pendência específica agora (usada pelo timer e pelo flush).
   gravarCapPendente: async (id) => {
     const p = pendenteCap[id];
@@ -713,7 +769,12 @@ export const criarEstanteSlice = (set, get) => ({
   // O <select> do card e o arrastar do kanban. Passa pelo carimbo como
   // todo mundo: terminar arrastando conta tanto quanto terminar batendo
   // no último capítulo.
-  mudarStatus: async (id, status) => {
+  //
+  // Só o <select> do card manda `{ legenda: true }`. O kanban não: um
+  // gesto de arrastar é rápido de propósito, e um toast de "adicionar
+  // legenda" no meio do arraste seria a última coisa que quem arrastou
+  // esperava ver.
+  mudarStatus: async (id, status, { legenda: podeLegenda = false } = {}) => {
     const obra = get().obras.find((o) => o.id === id);
 
     // ---------- a trava mora AQUI, não só nas telas ----------
@@ -734,7 +795,9 @@ export const criarEstanteSlice = (set, get) => ({
     const mudanca = carimbarFim(obra, { status });
     get().definirObras(trocarObra(get().obras, id, mudanca));
     await get().salvarOpcional(id, mudanca, "status");
-    get().publicarNoFeed(eventosDe(obra, mudanca));
+    const eventos = eventosDe(obra, mudanca);
+    if (podeLegenda) get().publicarComLegenda(eventos);
+    else get().publicarNoFeed(eventos);
   },
 
   // Grava campos de uma obra, caindo para a fila quando não dá.

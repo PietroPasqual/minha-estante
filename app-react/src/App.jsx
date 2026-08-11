@@ -24,6 +24,7 @@ const RecoveryModal = lazy(() => import("./features/auth/RecoveryModal"));
 const GuiaModal = lazy(() => import("./features/guia/GuiaModal"));
 const RecomendarModal = lazy(() => import("./features/social/RecomendarModal"));
 const HistoricoModal = lazy(() => import("./features/estante/HistoricoModal"));
+const LegendaModal = lazy(() => import("./features/estante/LegendaModal"));
 const RankingModal = lazy(() => import("./features/social/RankingModal"));
 const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
 const ListaPublica = lazy(() => import("./features/publica/ListaPublica"));
@@ -52,6 +53,7 @@ export default function App() {
   const recomendando = useStore((s) => s.recomendando);
   const historicoObra = useStore((s) => s.historicoObra);
   const rankingAberto = useStore((s) => s.rankingAberto);
+  const legendaAberto = useStore((s) => s.legendaAberto);
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
   // espera ver tela de login, e a maioria de quem abre nem tem conta.
@@ -132,6 +134,11 @@ export default function App() {
           {rankingAberto && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharRanking()}>
               <RankingModal />
+            </ErrorBoundary>
+          )}
+          {legendaAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharLegenda()}>
+              <LegendaModal />
             </ErrorBoundary>
           )}
         </Suspense>

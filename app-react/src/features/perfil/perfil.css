@@ -535,47 +535,13 @@
 .diario-obra { font-weight: 700; }
 .diario-texto:hover .diario-obra { text-decoration: underline; }
 
-.diario-mais {
-  margin-top: 16px;
-  width: 100%;
-  padding: 9px;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  background: var(--surface);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  cursor: pointer;
-  box-shadow: 2px 2px 0 var(--ink);
-}
-.diario-mais:active { transform: translate(2px, 2px); box-shadow: none; }
-
-/* ---------- feed ---------- */
-.feed { display: flex; flex-direction: column; gap: 14px; }
-.feed-item { display: flex; gap: 11px; align-items: flex-start; }
-.feed-capa {
-  width: 38px;
-  height: 52px;
-  flex: 0 0 auto;
-  object-fit: cover;
-  border-radius: 4px;
-  border: 2px solid var(--ink);
-  background: var(--cover-bg);
-}
-.feed-capa-ph { display: grid; place-items: center; font-size: 18px; color: var(--muted); }
-/* min-width: 0 para o nome longo quebrar em vez de esticar a linha */
-.feed-txt { min-width: 0; flex: 1; }
-.feed-frase { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-.feed-quem { font-weight: 800; color: var(--ink); }
-.feed-obra { font-weight: 700; color: var(--ink); }
-.feed-obras { font-size: 11px; color: var(--muted); margin: 3px 0 0; }
-.feed-quando { font-size: 10.5px; color: var(--muted); margin: 3px 0 0; }
-/* A cor diz o tipo sem gastar palavra. Terminar é o evento mais raro do
-   app e ganha o laranja; a releitura pega o dourado, como no diário. */
-.feed-item.finalizou .feed-capa { border-color: var(--red); box-shadow: 2px 2px 0 var(--red); }
-.feed-item.releu .feed-capa { border-color: var(--gold); box-shadow: 2px 2px 0 var(--gold); }
+/* ---------- .diario-mais e .feed-* moraram aqui, e não moram mais ----------
+   Foram para index.css. O Diário continua usando `.diario-mais` (a classe
+   fica com o nome de origem, só a REGRA se mudou de lugar) — mas o Feed
+   virou seção própria, carregada ANTES de qualquer chance de o pedaço do
+   Perfil ter chegado, e uma classe que só existe aqui nunca chegava a
+   estilizar o Feed de quem não tivesse aberto o Perfil antes na mesma
+   visita. Ver o comentário em index.css. */
 
 /* ---------- seguir ----------
    Mesma forma do "Desfazer amizade" logo abaixo, cor invertida: seguir

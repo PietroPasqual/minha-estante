@@ -272,7 +272,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
           <select
             className={`status-select ${obra.status}`}
             value={obra.status}
-            onChange={(e) => mudarStatus(obra.id, e.target.value)}
+            onChange={(e) => mudarStatus(obra.id, e.target.value, { legenda: true })}
             disabled={statusPreso}
             title={statusPreso ? avisoDeStatusTravado(obra) : undefined}
             aria-label={`Status de ${obra.name}`}
