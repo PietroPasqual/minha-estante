@@ -3111,6 +3111,21 @@
     color: var(--gold);
   }
   .achv-grid .achv .emo svg { width: 100%; height: 100%; }
+  /* Mesmo tratamento do .achv-grid acima (ver o comentário lá): traçado
+     em vez de emoji, para não depender do sistema operacional nem ficar
+     preso a uma cor fixa que não muda com o tema. Cor neutra
+     (--ink) e não --gold — aqui não é conquista, são 26 recursos
+     diferentes, e uma cor por ícone teria virado um arco-íris sem
+     motivo. */
+  .guia-grid .achv .emo {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    color: var(--ink);
+  }
+  .guia-grid .achv .emo svg { width: 100%; height: 100%; }
   /* A lavagem por baixo do contorno — o mesmo truque da chama do selo de
      sequência (ver `.chama-corpo`). Sai da PRÓPRIA cor do ícone, então
      continua um desenho só: nada de segunda cor, nada de degradê. */
@@ -4176,9 +4191,13 @@
   }
   .apresenta-emo {
     flex: 0 0 auto;
-    font-size: 1.4rem;
-    line-height: 1;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    color: var(--ink);
   }
+  .apresenta-emo svg { width: 100%; height: 100%; }
   .apresenta-txt { display: flex; flex-direction: column; gap: 3px; }
   .apresenta-nome {
     font-size: 12.5px;
