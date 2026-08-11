@@ -101,7 +101,6 @@ export default function FeedCard() {
 
   return (
     <section className="perfil-card feed-card">
-      <span className="perfil-handle alt">Feed</span>
       <h3 className="perfil-section-title display">O que anda acontecendo</h3>
 
       <div className="feed-abas" role="tablist" aria-label="Filtrar o feed">
