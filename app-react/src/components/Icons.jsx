@@ -288,6 +288,61 @@ export const IconSino = (p) => (
   </svg>
 );
 
+export const IconEstrela = (p) => (
+  <svg {...base} {...p}>
+    <path d="M12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2Z" />
+  </svg>
+);
+
+export const IconBrilho = (p) => (
+  <svg {...base} {...p}>
+    <path d="M9.9 2.5 12 8.5 18 10.6 12 12.7 9.9 18.7 7.8 12.7 1.8 10.6 7.8 8.5 9.9 2.5Z" />
+  </svg>
+);
+
+export const IconDesfazer = (p) => (
+  <svg {...base} {...p}>
+    <path d="M1 4v6h6" />
+    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+  </svg>
+);
+
+// ---------- o aparelho, não o sinal ----------
+// Duas tentativas com barra de sinal (três barras crescentes, depois um
+// arco) morreram no mesmo lugar: em 26px, um traço fino de curva
+// desenhada à mão vira borrão, não símbolo. As DUAS foram descartadas
+// olhando o resultado renderizado, não assumidas prontas.
+//
+// A saída foi trocar de ideia, não insistir no desenho: um aparelho com
+// visto — "já está no seu celular, funciona sem esperar rede nenhuma" —
+// só com retângulo, linha e segmentos retos. Nada que dependa de curva
+// bem calculada para não borrar pequeno.
+export const IconOffline = (p) => (
+  <svg {...base} {...p}>
+    <rect x="6" y="2.5" width="12" height="19" rx="2" />
+    <line x1="9" y1="19" x2="15" y2="19" />
+    <path d="m9.5 11.5 2 2 4-4" />
+  </svg>
+);
+
+export const IconGrade = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="8" height="8" rx="1.5" />
+    <rect x="13" y="3" width="8" height="8" rx="1.5" />
+    <rect x="3" y="13" width="8" height="8" rx="1.5" />
+    <rect x="13" y="13" width="8" height="8" rx="1.5" />
+  </svg>
+);
+
+export const IconOrdenar = (p) => (
+  <svg {...base} {...p}>
+    <path d="M8 20V4" />
+    <path d="M4 8 8 4 12 8" />
+    <path d="M16 4v16" />
+    <path d="M12 16 16 20 20 16" />
+  </svg>
+);
+
 // ---------- A chama da sequência de leitura ----------
 // Substitui o emoji 🔥, que tinha dois problemas: o desenho era do
 // SISTEMA (um no Android, outro no PC, outro no iPhone — o app não

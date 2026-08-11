@@ -603,13 +603,18 @@
 .perfil-seguir:active { transform: translate(3px, 3px); box-shadow: none; }
 
 /* ---------- escolher o título da conta ---------- */
-/* O selo do cabeçalho passou a sair das conquistas. Os chips são a
-   lista do que já foi desbloqueado; o marcado é o que está em uso.
+/* O selo do cabeçalho sai das conquistas. Já foi uma grade de chips, um
+   botão por título desbloqueado — com poucos títulos ficava bem, mas
+   quem tinha vinte e poucos via a lista inteira toda vez que só queria
+   trocar o selo, e o cartão de Título sozinho passou a ocupar mais tela
+   que qualquer outro do Perfil.
 
-   `.tagchip` do app faz quase isto, mas ele é um FILTRO — clicar liga e
-   desliga, e vários podem estar ligados ao mesmo tempo. Aqui a escolha
-   é uma só, e o desenho precisa dizer isso: por isso o marcado ganha
-   tinta cheia e sombra, e não só um fundo mais forte. */
+   Um `<select>` fechado mostra só a escolha atual; a lista completa
+   (o `::picker(select)` estilizado — ver o `@supports` em
+   styles/index.css) só aparece quando a pessoa abre para trocar. Sem
+   classe própria de setinha nem cor: `.select-wrap` e o `select` puro
+   já são o padrão do app para status e ordenação, então isto não é um
+   controle novo para manter, é o mesmo de sempre. */
 .titulo-ajuda {
   margin: 4px 0 12px;
   font-size: 12.5px;
@@ -618,45 +623,24 @@
   line-height: 1.35;
 }
 
-.titulo-lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.titulo-chip {
+.titulo-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
   border: 2px solid var(--ink);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  padding: 7px 12px;
+  padding: 10px 34px 10px 12px;
   cursor: pointer;
-  transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.titulo-chip.on {
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: 2px 2px 0 var(--gold);
-}
-
-.titulo-chip:disabled { opacity: 0.6; cursor: progress; }
-.titulo-chip:active { transform: translate(1px, 1px); }
-
-@media (hover: hover) {
-  .titulo-chip:hover:not(.on):not(:disabled) { box-shadow: 2px 2px 0 var(--ink); }
-}
-
-/* Alvo de toque: a mesma conta do resto do app — ver o bloco de alvos
-   confortáveis no index.css. Sem isto o chip fica com 30px de altura. */
-@media (max-width: 559px) and (pointer: coarse) {
-  .titulo-chip { min-height: 44px; }
-}
+.titulo-select:disabled { opacity: 0.6; cursor: progress; }
 
 .titulo-faltam {
   margin: 12px 0 0;

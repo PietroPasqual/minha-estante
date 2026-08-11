@@ -40,8 +40,9 @@ const montar = ({ obras = [], titulo = null } = {}) => {
   return render(<TituloCard />);
 };
 
-const chips = () => [...document.querySelectorAll(".titulo-chip")].map((b) => b.textContent);
-const chip = (nome) => screen.getByRole("button", { name: nome });
+const select = () => screen.getByRole("combobox", { name: /título/i });
+const opcoes = () => [...select().options].map((o) => o.value);
+const escolher = (titulo) => fireEvent.change(select(), { target: { value: titulo } });
 
 beforeEach(() => {
   perfilService.salvarTitulo.mockClear();
@@ -52,20 +53,25 @@ afterEach(cleanup);
 // Era a palavra "Leitor" escrita à mão. O que se pode escolher sai das
 // conquistas já desbloqueadas, reaproveitando o NOME delas — o que faz a
 // medalha aparecer todo dia, e não só na tela de estatísticas.
+//
+// Era uma grade de botões; virou <select> porque quem tinha muitos
+// títulos desbloqueados via a lista inteira toda vez que só queria
+// trocar o selo — o cartão sozinho passou a ocupar mais tela que
+// qualquer outro do Perfil.
 describe("a lista oferece o que já foi conquistado", () => {
   it("sem nada conquistado, só o padrão", () => {
     montar();
-    expect(chips()).toEqual(["Leitor"]);
+    expect(opcoes()).toEqual(["Leitor"]);
   });
 
   it("com uma obra, o primeiro título entra", () => {
     montar({ obras: [obra("1")] });
-    expect(chips()).toContain("Primeira página");
+    expect(opcoes()).toContain("Primeira página");
   });
 
   it("o que ainda não foi conquistado não aparece", () => {
     montar({ obras: [obra("1")] });
-    expect(chips()).not.toContain("Colecionador");
+    expect(opcoes()).not.toContain("Colecionador");
   });
 
   // Dizer quantas faltam transforma a lista curta numa promessa, em vez
@@ -78,15 +84,14 @@ describe("a lista oferece o que já foi conquistado", () => {
 });
 
 describe("escolher um título", () => {
-  it("marca o escolhido e desmarca o resto", () => {
+  it("mostra o escolhido como valor selecionado", () => {
     montar({ obras: [obra("1")], titulo: "Primeira página" });
-    expect(chip("Primeira página").getAttribute("aria-pressed")).toBe("true");
-    expect(chip("Leitor").getAttribute("aria-pressed")).toBe("false");
+    expect(select().value).toBe("Primeira página");
   });
 
-  it("clicar grava no perfil", async () => {
+  it("trocar grava no perfil", async () => {
     montar({ obras: [obra("1")] });
-    fireEvent.click(chip("Primeira página"));
+    escolher("Primeira página");
     await waitFor(() => expect(perfilService.salvarTitulo).toHaveBeenCalledTimes(1));
     expect(perfilService.salvarTitulo).toHaveBeenCalledWith("u1", "Primeira página");
   });
@@ -95,13 +100,16 @@ describe("escolher um título", () => {
   // ela continuar escrita igual no código.
   it("voltar ao padrão grava nulo", async () => {
     montar({ obras: [obra("1")], titulo: "Primeira página" });
-    fireEvent.click(chip("Leitor"));
+    escolher("Leitor");
     await waitFor(() => expect(perfilService.salvarTitulo).toHaveBeenCalledWith("u1", null));
   });
 
-  it("clicar no que já está em uso não grava nada", () => {
+  // O navegador não dispara `change` ao reselecionar o valor já
+  // escolhido — mas a guarda em `escolher()` continua existindo, e este
+  // teste prende ela diretamente, não só o caso comum.
+  it("selecionar o que já está em uso não grava nada", () => {
     montar({ obras: [obra("1")], titulo: "Primeira página" });
-    fireEvent.click(chip("Primeira página"));
+    escolher("Primeira página");
     expect(perfilService.salvarTitulo).not.toHaveBeenCalled();
   });
 });
@@ -113,8 +121,8 @@ describe("o direito de usar é recalculado no desenho", () => {
   it("título que não vale mais cai para o padrão", () => {
     // "Colecionador" pede 10 obras; a estante tem 1
     montar({ obras: [obra("1")], titulo: "Colecionador" });
-    expect(chip("Leitor").getAttribute("aria-pressed")).toBe("true");
-    expect(chips()).not.toContain("Colecionador");
+    expect(select().value).toBe("Leitor");
+    expect(opcoes()).not.toContain("Colecionador");
   });
 });
 
@@ -132,7 +140,7 @@ describe("quando falta a migração do banco", () => {
     useStore.setState({ mostrarToast: (m) => toasts.push(m) });
     montar({ obras: [obra("1")] });
 
-    fireEvent.click(chip("Primeira página"));
+    escolher("Primeira página");
     await waitFor(() => expect(toasts.length).toBeGreaterThan(0));
     expect(toasts[0]).toContain("titulo-perfil.sql");
   });
@@ -143,7 +151,7 @@ describe("quando falta a migração do banco", () => {
     useStore.setState({ mostrarToast: (m) => toasts.push(m) });
     montar({ obras: [obra("1")] });
 
-    fireEvent.click(chip("Primeira página"));
+    escolher("Primeira página");
     await waitFor(() => expect(toasts.length).toBeGreaterThan(0));
     expect(toasts[0]).not.toContain("titulo-perfil.sql");
     expect(toasts[0]).toMatch(/não foi possível/i);

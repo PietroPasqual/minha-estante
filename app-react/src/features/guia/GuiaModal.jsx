@@ -3,6 +3,7 @@ import { useStore } from "../../store/useStore";
 import { GUIA } from "../../lib/guia";
 import Modal from "../../components/Modal";
 import { escrever } from "../../lib/armazenamento";
+import { ICONE_GUIA } from "../../components/IconesGuia";
 
 // ---------- Guia da Estante ----------
 export default function GuiaModal() {
@@ -19,16 +20,21 @@ export default function GuiaModal() {
     <Modal onClose={fecharGuia} rotulo="Guia da Estante">
       <h2 className="display">❔ Guia da Estante</h2>
       <div className="guia-grid">
-        {GUIA.map((g) => (
-          <div className="achv" key={g.nome}>
-            <span className="emo">{g.emo}</span>
-            <span>
-              <span className="nm">{g.nome}</span>
-              <br />
-              <span className="ds">{g.desc}</span>
-            </span>
-          </div>
-        ))}
+        {GUIA.map((g) => {
+          const Icone = ICONE_GUIA[g.nome];
+          return (
+            <div className="achv" key={g.nome}>
+              <span className="emo">
+                <Icone />
+              </span>
+              <span>
+                <span className="nm">{g.nome}</span>
+                <br />
+                <span className="ds">{g.desc}</span>
+              </span>
+            </div>
+          );
+        })}
       </div>
       {/* `fixa`: são 25 verbetes, e a 360px a saída ficava no fim de uma
           rolagem longa. Ver .modal-actions.fixa no CSS. */}

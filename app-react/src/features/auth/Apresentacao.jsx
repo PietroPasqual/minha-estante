@@ -1,4 +1,5 @@
 import { TAGLINE, SUBTITULO, destaquesDaApresentacao } from "../../lib/apresentacao";
+import { ICONE_GUIA } from "../../components/IconesGuia";
 
 // ---------- Página de apresentação ----------
 // A tela que quem NUNCA usou o app vê primeiro. Existe porque a única
@@ -36,19 +37,25 @@ export default function Apresentacao({ aoEntrar }) {
         </section>
 
         {/* Os mesmos seis verbetes de lib/apresentacao.js, sem reescrever
-            texto aqui — se um `desc` mudar no Guia, muda aqui sozinho. */}
+            texto aqui — se um `desc` mudar no Guia, muda aqui sozinho. O
+            ícone vem do mesmo mapa do Guia (IconesGuia.js), pelo mesmo
+            motivo: uma fonte só, para as duas telas nunca desenharem o
+            mesmo recurso de dois jeitos diferentes. */}
         <ul className="apresenta-destaques">
-          {destaques.map((d) => (
-            <li className="apresenta-item" key={d.nome}>
-              <span className="apresenta-emo" aria-hidden="true">
-                {d.emo}
-              </span>
-              <span className="apresenta-txt">
-                <span className="apresenta-nome">{d.nome}</span>
-                <p className="apresenta-desc">{d.desc}</p>
-              </span>
-            </li>
-          ))}
+          {destaques.map((d) => {
+            const Icone = ICONE_GUIA[d.nome];
+            return (
+              <li className="apresenta-item" key={d.nome}>
+                <span className="apresenta-emo" aria-hidden="true">
+                  <Icone />
+                </span>
+                <span className="apresenta-txt">
+                  <span className="apresenta-nome">{d.nome}</span>
+                  <p className="apresenta-desc">{d.desc}</p>
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>
