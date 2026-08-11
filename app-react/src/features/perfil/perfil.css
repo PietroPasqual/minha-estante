@@ -52,14 +52,20 @@
   padding: 22px 18px 18px;
   margin-top: 26px;
 }
-/* Só o cartão do Feed ganha um teto: as linhas dele são curtas (capa
-   pequena + duas frases), e num monitor o cartão esticava até os 820px
-   do `.container` — a moldura inteira, sobrando vazia à direita de toda
-   linha. Os outros usos de `.perfil-card` (stats, conquistas) têm grade
-   própria que aproveita a largura toda, então o teto é só desta classe,
-   não da base. Sem media query: só entra em jogo quando o container já
-   é mais largo que isto, então não encolhe nada no celular. */
-.perfil-card.feed-card { max-width: 640px; }
+/* Só o cartão do Feed ganha um teto: os posts são uma coluna de
+   leitura (avatar + duas frases + imagem), não uma grade, e num monitor
+   o cartão esticava até os 820px do `.container` — cada post virava uma
+   linha larga demais para acompanhar. Os outros usos de `.perfil-card`
+   (stats, conquistas) têm grade própria que aproveita a largura toda,
+   então o teto é só desta classe, não da base. Sem media query: só
+   entra em jogo quando o container já é mais largo que isto, então não
+   encolhe nada no celular.
+   `margin: 0 auto` CENTRALIZA o teto dentro do container mais largo —
+   sem isso ele ficava colado à esquerda, com os 180px que sobram do
+   `max-width: 820px` do container inteiros do lado direito, como se a
+   coluna tivesse "escorregado". Centralizada, ela lê como uma coluna de
+   propósito, do jeito que Twitter/LinkedIn desenham o feed no PC. */
+.perfil-card.feed-card { max-width: 640px; margin-left: auto; margin-right: auto; }
 .perfil-handle {
   position: absolute;
   top: -15px;

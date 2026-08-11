@@ -322,11 +322,13 @@ export const criarSocialSlice = (set, get) => ({
 
   fecharComentarios: () => set({ comentandoEm: null }),
 
-  enviarComentario: async (atividadeId, texto) => {
+  // `texto` pode vir vazio se houver uma FOTO — a mesma regra do CHECK
+  // em comentarios.sql (precisa de um dos dois, não dos dois).
+  enviarComentario: async (atividadeId, texto, imagemUrl) => {
     const limpo = (texto || "").trim();
-    if (!limpo) return;
+    if (!limpo && !imagemUrl) return;
     try {
-      const criado = await comentar(atividadeId, limpo);
+      const criado = await comentar(atividadeId, limpo || null, imagemUrl);
       const atuais = get().feedComentarios[atividadeId] || [];
       set({
         feedComentarios: { ...get().feedComentarios, [atividadeId]: [...atuais, criado] },

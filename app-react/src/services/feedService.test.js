@@ -121,6 +121,34 @@ describe("comentar", () => {
     expect(criado).toEqual({ id: "c1", texto: "oi" });
   });
 
+  it("manda texto e imagem juntos quando os dois existem", async () => {
+    let payload = null;
+    from.mockReturnValueOnce({
+      insert: (p) => {
+        payload = p;
+        return { select: () => ({ single: async () => ({ data: p, error: null }) }) };
+      },
+    });
+    await comentar("a1", "oi", "https://x/foto.jpg");
+    expect(payload).toEqual({
+      atividade_id: "a1",
+      texto: "oi",
+      imagem_url: "https://x/foto.jpg",
+    });
+  });
+
+  it("sem imagem, manda imagem_url nulo — não some do payload", async () => {
+    let payload = null;
+    from.mockReturnValueOnce({
+      insert: (p) => {
+        payload = p;
+        return { select: () => ({ single: async () => ({ data: p, error: null }) }) };
+      },
+    });
+    await comentar("a1", "oi");
+    expect(payload).toEqual({ atividade_id: "a1", texto: "oi", imagem_url: null });
+  });
+
   it("erro do banco vira exceção", async () => {
     from.mockReturnValueOnce({
       insert: () => ({
