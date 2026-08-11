@@ -35,7 +35,7 @@ export default function FeedCard() {
     uid === (user && user.id) ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor";
 
   return (
-    <section className="perfil-card">
+    <section className="perfil-card feed-card">
       <span className="perfil-handle alt">Feed</span>
       <h3 className="perfil-section-title display">O que anda acontecendo</h3>
 

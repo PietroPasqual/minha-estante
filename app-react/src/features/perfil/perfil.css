@@ -52,6 +52,14 @@
   padding: 22px 18px 18px;
   margin-top: 26px;
 }
+/* Só o cartão do Feed ganha um teto: as linhas dele são curtas (capa
+   pequena + duas frases), e num monitor o cartão esticava até os 820px
+   do `.container` — a moldura inteira, sobrando vazia à direita de toda
+   linha. Os outros usos de `.perfil-card` (stats, conquistas) têm grade
+   própria que aproveita a largura toda, então o teto é só desta classe,
+   não da base. Sem media query: só entra em jogo quando o container já
+   é mais largo que isto, então não encolhe nada no celular. */
+.perfil-card.feed-card { max-width: 640px; }
 .perfil-handle {
   position: absolute;
   top: -15px;
