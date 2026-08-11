@@ -3,6 +3,7 @@ import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
 import { buscarPerfil } from "../services/perfilService";
 import { lerCache, gravarCache } from "../lib/cache";
+import { marcarQueJaEntrou } from "../lib/apresentacao";
 
 // ---------- Sessão do usuário ----------
 // Verifica se já há alguém logado e fica ouvindo login/logout.
@@ -46,6 +47,11 @@ export function useAuth() {
   // o ranking e os contadores das abas.
   useEffect(() => {
     if (!user) return;
+    // Login, cadastro ou sessão restaurada ao reabrir o app dão no mesmo
+    // aqui: as três significam "este aparelho já sabe o que é o
+    // Estanty", e é o que faz a PortaDeEntrada pular a apresentação da
+    // próxima vez que a pessoa deslogar e voltar.
+    marcarQueJaEntrou();
     carregarObras();
     carregarSocial();
 

@@ -1,0 +1,83 @@
+// ---------- Conteúdo da página de apresentação ----------
+// A única página indexável do site hoje é o formulário de login — não há
+// o que o Google mostre, e quem chega sem saber o que o app é bate num
+// campo de email e vai embora. Esta é a matéria-prima da tela que resolve
+// isso: dados puros, sem React e sem regra de exibição.
+//
+// ---------- por que os destaques SAEM de lib/guia.js, e não são escritos aqui ----------
+// `GUIA` já é a lista revisada do que o app realmente faz — 26 verbetes
+// que aparecem para quem já é usuário. Reescrever a mesma informação aqui
+// criaria DUAS fontes de verdade: alguém muda a descrição de "Funciona
+// offline" no Guia e a apresentação continua prometendo a frase antiga.
+// Pior — um recurso que sai do Guia (porque foi removido ou trocado)
+// continuaria anunciado para quem nunca usou o app, virando promessa
+// vazia para justamente quem não tem como notar a divergência.
+//
+// Por isso `destaquesDaApresentacao()` FILTRA `GUIA` pelo nome, em vez de
+// copiar `{ emo, nome, desc }` à mão. Renomear ou apagar um verbete no
+// Guia faz o item sumir daqui — e o teste deste arquivo (ver
+// apresentacao.test.js) fica vermelho se isso acontecer, porque cada nome
+// da curadoria precisa bater com um verbete existente.
+import { GUIA } from "./guia";
+import { ler, escrever } from "./armazenamento";
+
+// A frase de efeito. Ainda não confirmada pelo usuário — ver o handoff.
+// Fica como export nomeado, e não inline no componente, porque é o tipo
+// de linha que se ajusta depois de ver a tela renderizada, sem precisar
+// caçar onde ela mora no meio de JSX.
+export const TAGLINE = "Acompanhe o capítulo e o episódio de tudo que você lê e assiste.";
+
+// A mesma frase que já existia na tela de login — mantida por trazer uma
+// promessa concreta (multi-dispositivo) que a TAGLINE não cobre.
+export const SUBTITULO = "Sua estante te acompanha em qualquer dispositivo.";
+
+// ---------- a curadoria ----------
+// Seis verbetes, escolhidos para responder à pergunta de quem NUNCA usou
+// o app — "isso serve pra mim, e por que confiar nele?" — e não para
+// impressionar quem já é usuário (esse público já tem o Guia completo,
+// com os 26). Cada nome PRECISA existir em GUIA; a ordem aqui é a ordem
+// de exibição.
+//
+//   Tipos de mídia    responde "isso é só pra mangá?" logo de cara —
+//                      mangá, anime, série, dorama, filme e livro num
+//                      app só é o que diferencia de um app de leitura
+//   Funciona offline   a maior objeção de quem desconfia de app web:
+//                      "e se eu estiver sem internet no metrô?"
+//   Amigos             o que vira rede — sem isso a apresentação venderia
+//                      só metade do produto
+//   Meta semanal       mostra que o app AJUDA a manter o hábito, não só
+//                      regista o que já foi feito
+//   Conquistas         prova de que existe profundidade além de uma
+//                      lista — sem precisar listar as 44 aqui
+//   Estante pública     a prova social: dá pra mostrar pra alguém antes
+//                      mesmo de essa pessoa ter conta
+const NOMES_CURADORIA = [
+  "Tipos de mídia",
+  "Funciona offline",
+  "Amigos",
+  "Meta semanal",
+  "Conquistas",
+  "Estante pública",
+];
+
+export function destaquesDaApresentacao() {
+  return NOMES_CURADORIA.map((nome) => GUIA.find((g) => g.nome === nome)).filter(Boolean);
+}
+
+// ---------- quem já entrou neste aparelho ----------
+// A apresentação existe para quem NUNCA usou o app; reapresentá-la a
+// cada visita seria o clique extra que ninguém pediu. A porta única de
+// armazenamento (lib/armazenamento.js) é quem decide onde o "1" mora de
+// verdade — aqui só nomeia a chave, para as duas pontas (quem grava, em
+// useAuth.js, e quem lê, em PortaDeEntrada.jsx) nunca divergirem por
+// causa de um literal digitado diferente em cada lugar.
+const CHAVE_JA_ENTROU = "estante:ja-entrou";
+
+export const jaEntrouNesteAparelho = () => ler(CHAVE_JA_ENTROU) === "1";
+
+// Chamada por useAuth.js assim que uma sessão vira válida — login,
+// cadastro ou sessão restaurada ao reabrir o app dão no mesmo aqui: as
+// três significam "este aparelho já sabe o que é o Estanty".
+export function marcarQueJaEntrou() {
+  escrever(CHAVE_JA_ENTROU, "1");
+}
