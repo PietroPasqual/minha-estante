@@ -52,11 +52,14 @@ export default function FeedCard() {
             {linhas.map((l) => {
               const obra = l.eventos[0].obras;
               const { acao, comObra } = fraseDoFeed(l, tipoDe(obra || {}));
-              // Só existe legenda em post de um evento só (iniciou ou
-              // finalizou, pelo <select> do card) — ver publicarComLegenda.
-              // Uma linha agrupada ("adicionou 12 obras") não tem como ter
-              // uma legenda só, então nem olha lá.
-              const legenda = l.n === 1 ? l.eventos[0].dados && l.eventos[0].dados.legenda : null;
+              // Só existe legenda (e foto) em post de um evento só (iniciou
+              // ou finalizou, pelo <select> do card) — ver
+              // publicarComLegenda. Uma linha agrupada ("adicionou 12
+              // obras") não tem como ter uma legenda só sua, então nem olha
+              // para `dados` nesse caso.
+              const dadosPost = l.n === 1 ? l.eventos[0].dados : null;
+              const legenda = dadosPost && dadosPost.legenda;
+              const imagemUrl = dadosPost && dadosPost.imagem_url;
               return (
                 <div className={`feed-item ${l.tipo}`} key={l.id}>
                   {obra && obra.cover_url ? (
@@ -84,6 +87,9 @@ export default function FeedCard() {
                       </p>
                     )}
                     {legenda && <p className="feed-legenda">"{legenda}"</p>}
+                    {imagemUrl && (
+                      <img className="feed-imagem" src={imagemUrl} alt="" loading="lazy" />
+                    )}
                     <p className="feed-quando mono">{tempoRel(l.quando)}</p>
                   </div>
                 </div>

@@ -115,6 +115,34 @@ describe("mudarStatus com { legenda: true }", () => {
     ]);
   });
 
+  it("publicar pelo modal com foto manda imagem_url dentro de dados", async () => {
+    montar([obra("1", { status: "comecar" })]);
+    await act(async () => useStore.getState().mudarStatus("1", "lendo", { legenda: true }));
+    await act(async () => useStore.getState().toast.acao.onClick());
+    const { onPublicar } = useStore.getState().legendaAberto;
+
+    await act(async () => onPublicar("valeu a pena", "https://x/posts/u1/foto.jpg"));
+    expect(publicados()).toEqual([
+      {
+        tipo: "iniciou",
+        obra_id: "1",
+        dados: { legenda: "valeu a pena", imagem_url: "https://x/posts/u1/foto.jpg" },
+      },
+    ]);
+  });
+
+  it("foto sem legenda também entra em dados", async () => {
+    montar([obra("1", { status: "comecar" })]);
+    await act(async () => useStore.getState().mudarStatus("1", "lendo", { legenda: true }));
+    await act(async () => useStore.getState().toast.acao.onClick());
+    const { onPublicar } = useStore.getState().legendaAberto;
+
+    await act(async () => onPublicar(null, "https://x/posts/u1/foto.jpg"));
+    expect(publicados()).toEqual([
+      { tipo: "iniciou", obra_id: "1", dados: { imagem_url: "https://x/posts/u1/foto.jpg" } },
+    ]);
+  });
+
   it("publicar pelo modal sem digitar nada não grava legenda vazia", async () => {
     montar([obra("1", { status: "comecar" })]);
     await act(async () => useStore.getState().mudarStatus("1", "lendo", { legenda: true }));

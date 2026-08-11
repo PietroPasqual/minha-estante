@@ -2200,6 +2200,25 @@
   }
   .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
 
+  /* ---------- foto do LegendaModal ---------- */
+  /* A foto sobe assim que é escolhida (ver o comentário em
+     LegendaModal.jsx), então o botão de escolher e a prévia nunca
+     aparecem juntos — um esconde o outro. */
+  .legenda-foto-btn { width: 100%; }
+  .legenda-foto-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .legenda-foto-preview img {
+    width: 100%;
+    max-height: 200px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+  }
+
   /* ---------- rodapé preso, para modal comprido ----------
      O guia tem 25 verbetes. A 360px isso é rolagem longa até o "Entendi",
      e ele é a única saída óbvia — o X do canto e o arrastar para baixo
@@ -3851,6 +3870,15 @@
     font-style: italic;
     color: var(--ink);
     margin: 4px 0 0;
+  }
+  .feed-imagem {
+    display: block;
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+    margin: 6px 0 0;
   }
   .feed-quando { font-size: 10.5px; color: var(--muted); margin: 3px 0 0; }
   /* A cor diz o tipo sem gastar palavra. Terminar é o evento mais raro do
