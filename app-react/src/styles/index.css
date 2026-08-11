@@ -3847,22 +3847,58 @@
   }
   .diario-mais:active { transform: translate(2px, 2px); box-shadow: none; }
 
-  .feed { display: flex; flex-direction: column; gap: 14px; }
-  .feed-item { display: flex; gap: 11px; align-items: flex-start; }
-  .feed-capa {
-    width: 38px;
-    height: 52px;
-    flex: 0 0 auto;
-    object-fit: cover;
-    border-radius: 4px;
+  /* ---------- abas locais do Feed (Para você / Seguindo) ----------
+     Não são o `.tabs`/`.tab-social` do resto do app — aquelas duas
+     fileiras SOMEM na seção Feed (ver HomePage.jsx) de propósito: o
+     Feed tem a navegação dele, pequena e só dele, sem herdar a barra
+     rolável de abas que a Estante precisa e o Feed não. */
+  .feed-abas { display: flex; gap: 8px; margin: 10px 0 16px; }
+  .feed-aba {
     border: 2px solid var(--ink);
-    background: var(--cover-bg);
+    border-radius: 999px;
+    background: var(--surface);
+    padding: 6px 14px;
+    font-weight: 800;
+    font-size: 12.5px;
+    cursor: pointer;
+    color: var(--ink);
   }
-  .feed-capa-ph { display: grid; place-items: center; font-size: 18px; color: var(--muted); }
+  .feed-aba.active { background: var(--ink); color: var(--paper); }
+
+  /* ---------- cada post é o seu próprio cartão ----------
+     Antes disto o feed era uma lista densa (capa pequena + uma linha de
+     texto por evento). Virou cartões porque o Feed passou a ser a tela
+     inicial — no estilo LinkedIn/Twitter, onde QUEM postou lidera (foto
+     + nome + hora), e o que aconteceu vem depois, como o corpo do post. */
+  .feed { display: flex; flex-direction: column; gap: 14px; }
+  .feed-post {
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--surface);
+  }
+  .feed-post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .feed-avatar {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--cover-bg);
+    overflow: hidden;
+  }
+  .feed-avatar img { width: 100%; height: 100%; object-fit: cover; }
   /* min-width: 0 para o nome longo quebrar em vez de esticar a linha */
-  .feed-txt { min-width: 0; flex: 1; }
-  .feed-frase { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .feed-quem { font-weight: 800; color: var(--ink); }
+  .feed-post-quem { display: flex; flex-direction: column; min-width: 0; }
+  .feed-post-nome { font-weight: 800; color: var(--ink); font-size: 13.5px; }
+  .feed-post-tempo { font-size: 10.5px; color: var(--muted); }
+  .feed-post-frase { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
   .feed-obra { font-weight: 700; color: var(--ink); }
   .feed-obras { font-size: 11px; color: var(--muted); margin: 3px 0 0; }
   .feed-legenda {
@@ -3871,6 +3907,9 @@
     color: var(--ink);
     margin: 4px 0 0;
   }
+  /* Imagem principal do post: a foto anexada, ou (sem ela) a capa da
+     obra — ver o comentário em FeedCard.jsx sobre por que nunca são as
+     duas ao mesmo tempo. */
   .feed-imagem {
     display: block;
     width: 100%;
@@ -3878,13 +3917,12 @@
     object-fit: cover;
     border-radius: 8px;
     border: 2px solid var(--ink);
-    margin: 6px 0 0;
+    margin: 8px 0 0;
   }
-  .feed-quando { font-size: 10.5px; color: var(--muted); margin: 3px 0 0; }
   /* A cor diz o tipo sem gastar palavra. Terminar é o evento mais raro do
      app e ganha o laranja; a releitura pega o dourado, como no diário. */
-  .feed-item.finalizou .feed-capa { border-color: var(--red); box-shadow: 2px 2px 0 var(--red); }
-  .feed-item.releu .feed-capa { border-color: var(--gold); box-shadow: 2px 2px 0 var(--gold); }
+  .feed-post.finalizou { border-color: var(--red); box-shadow: 3px 3px 0 var(--red); }
+  .feed-post.releu { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
   @media (max-width: 559px) {
     .desktop-only { display: none !important; }
     .mobile-only { display: block; }

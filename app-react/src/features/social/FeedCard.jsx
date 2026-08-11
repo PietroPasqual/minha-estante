@@ -1,25 +1,33 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { agruparFeed, fraseDoFeed } from "../../lib/feed";
 import { tempoRel, tipoDe } from "../../lib/helpers";
 
+const ABAS = [
+  { id: "para-voce", label: "Para você" },
+  { id: "seguindo", label: "Seguindo" },
+];
+
 // ---------- O feed ----------
 // Mora em `social/` e não em `perfil/` porque é conteúdo dos OUTROS: o
 // Perfil é a sua conta e os seus números, e o feed é o que os seus
-// amigos andaram fazendo. Ficou no Perfil enquanto era um cartão entre
-// outros; virou aba própria quando parou de caber lá — estava no fim da
-// página, depois de rolar a lista inteira de amigos.
+// amigos andaram fazendo. Virou a seção padrão do app (ver HomePage.jsx)
+// — a "área social" que abre primeiro, no estilo LinkedIn/Twitter.
 //
-// Substitui o cartão "Últimas atualizações", que mostrava uma linha por
-// amigo com a última obra que ele mexeu. Aquilo era um retrato, não uma
-// linha do tempo: não havia "o que aconteceu na terça", e a data vinha
-// do `updated_at`, que anda em toda edição — corrigir a capa de uma
-// obra parada há um ano republicava a pessoa no topo.
+// Cada linha é um EVENTO gravado quando aconteceu, agrupado por
+// `lib/feed.js`. Ver supabase/atividades.sql.
 //
-// Aqui cada linha é um EVENTO gravado quando aconteceu. Ver
-// supabase/atividades.sql e lib/feed.js.
+// ---------- Para você vs. Seguindo ----------
+// `carregarFeed` já busca amigos + quem você segue + você mesmo NUMA
+// consulta só — dividir isso em duas buscas dobraria as idas ao banco
+// por uma coisa que dá para responder com o que já chegou. "Seguindo" é
+// um FILTRO sobre a mesma página, não uma paginação própria: mostra só
+// quem você segue de propósito (e você mesmo, como no Twitter), contra
+// "Para você", que é tudo — amigos e seguidos juntos.
 export default function FeedCard() {
-  const { feed, feedFim, feedBuscando, carregarFeed, nomes, user, amizades } = useStore();
+  const { feed, feedFim, feedBuscando, carregarFeed, nomes, user, perfil, amizades, seguindo } =
+    useStore();
+  const [aba, setAba] = useState("para-voce");
 
   // `amizades.length` na dependência e não o array: a lista é
   // reconstruída a cada carga do social, e o array como dependência
@@ -30,21 +38,44 @@ export default function FeedCard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quantosAmigos]);
 
-  const linhas = agruparFeed(feed || []);
+  const sigo = seguindo instanceof Set ? seguindo : new Set();
+  const todasAsLinhas = agruparFeed(feed || []);
+  const linhas =
+    aba === "seguindo"
+      ? todasAsLinhas.filter((l) => l.user_id === user?.id || sigo.has(l.user_id))
+      : todasAsLinhas;
+
   const nomeDe = (uid) =>
     uid === (user && user.id) ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor";
+  const avatarDe = (uid) =>
+    uid === (user && user.id) ? perfil && perfil.avatar_url : nomes[uid] && nomes[uid].avatarUrl;
 
   return (
     <section className="perfil-card feed-card">
       <span className="perfil-handle alt">Feed</span>
       <h3 className="perfil-section-title display">O que anda acontecendo</h3>
 
+      <div className="feed-abas" role="tablist" aria-label="Filtrar o feed">
+        {ABAS.map(({ id, label }) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={aba === id}
+            className={`feed-aba ${aba === id ? "active" : ""}`}
+            onClick={() => setAba(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {feed === null ? (
         <div className="loading mono">carregando…</div>
       ) : linhas.length === 0 ? (
         <p className="perfil-empty">
-          Nada por aqui ainda. O feed enche sozinho conforme você e seus amigos começam e terminam
-          obras — e você escolhe o que publicar nas Configurações.
+          {aba === "seguindo"
+            ? "Ninguém que você segue publicou nada ainda."
+            : "Nada por aqui ainda. O feed enche sozinho conforme você e seus amigos começam e terminam obras — e você escolhe o que publicar nas Configurações."}
         </p>
       ) : (
         <>
@@ -59,40 +90,47 @@ export default function FeedCard() {
               // para `dados` nesse caso.
               const dadosPost = l.n === 1 ? l.eventos[0].dados : null;
               const legenda = dadosPost && dadosPost.legenda;
-              const imagemUrl = dadosPost && dadosPost.imagem_url;
+              const imagemPost = dadosPost && dadosPost.imagem_url;
+              // A foto do post é a imagem principal quando existe; sem
+              // ela, a capa da obra faz esse papel — as duas nunca
+              // aparecem juntas, para o card não competir consigo mesmo.
+              const imagem = imagemPost || (comObra && obra && obra.cover_url) || null;
+              const nome = nomeDe(l.user_id);
+              const avatarUrl = avatarDe(l.user_id);
+
               return (
-                <div className={`feed-item ${l.tipo}`} key={l.id}>
-                  {obra && obra.cover_url ? (
-                    <img className="feed-capa" src={obra.cover_url} alt="" loading="lazy" />
-                  ) : (
-                    <div className="feed-capa feed-capa-ph display" aria-hidden="true">
-                      {((obra && obra.name) || "?").trim()[0]?.toUpperCase()}
+                <article className={`feed-post ${l.tipo}`} key={l.id}>
+                  <header className="feed-post-head">
+                    <span className="feed-avatar" aria-hidden="true">
+                      {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
+                    </span>
+                    <div className="feed-post-quem">
+                      <span className="feed-post-nome">{nome}</span>
+                      <span className="feed-post-tempo mono">{tempoRel(l.quando)}</span>
                     </div>
-                  )}
-                  <div className="feed-txt">
-                    <p className="feed-frase">
-                      <span className="feed-quem">{nomeDe(l.user_id)}</span> {acao}
-                      {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
+                  </header>
+
+                  <p className="feed-post-frase">
+                    {acao}
+                    {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
+                  </p>
+
+                  {/* Na linha agrupada, os nomes das obras vão aqui —
+                      "adicionou 12 obras" sem dizer quais é um número
+                      sem assunto. */}
+                  {!comObra && (
+                    <p className="feed-obras mono">
+                      {l.eventos
+                        .slice(0, 4)
+                        .map((e) => (e.obras && e.obras.name) || "?")
+                        .join(", ")}
+                      {l.n > 4 ? ` e mais ${l.n - 4}` : ""}
                     </p>
-                    {/* Na linha agrupada, os nomes das obras vão aqui —
-                        "adicionou 12 obras" sem dizer quais é um número
-                        sem assunto. */}
-                    {!comObra && (
-                      <p className="feed-obras mono">
-                        {l.eventos
-                          .slice(0, 4)
-                          .map((e) => (e.obras && e.obras.name) || "?")
-                          .join(", ")}
-                        {l.n > 4 ? ` e mais ${l.n - 4}` : ""}
-                      </p>
-                    )}
-                    {legenda && <p className="feed-legenda">"{legenda}"</p>}
-                    {imagemUrl && (
-                      <img className="feed-imagem" src={imagemUrl} alt="" loading="lazy" />
-                    )}
-                    <p className="feed-quando mono">{tempoRel(l.quando)}</p>
-                  </div>
-                </div>
+                  )}
+
+                  {legenda && <p className="feed-legenda">"{legenda}"</p>}
+                  {imagem && <img className="feed-imagem" src={imagem} alt="" loading="lazy" />}
+                </article>
               );
             })}
           </div>
