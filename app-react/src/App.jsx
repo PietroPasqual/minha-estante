@@ -24,6 +24,10 @@ const RecoveryModal = lazy(() => import("./features/auth/RecoveryModal"));
 const GuiaModal = lazy(() => import("./features/guia/GuiaModal"));
 const RecomendarModal = lazy(() => import("./features/social/RecomendarModal"));
 const HistoricoModal = lazy(() => import("./features/estante/HistoricoModal"));
+const LegendaModal = lazy(() => import("./features/estante/LegendaModal"));
+const ComentariosModal = lazy(() => import("./features/social/ComentariosModal"));
+const NovoPostModal = lazy(() => import("./features/social/NovoPostModal"));
+const RepostarModal = lazy(() => import("./features/social/RepostarModal"));
 const RankingModal = lazy(() => import("./features/social/RankingModal"));
 const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
 const ListaPublica = lazy(() => import("./features/publica/ListaPublica"));
@@ -52,6 +56,10 @@ export default function App() {
   const recomendando = useStore((s) => s.recomendando);
   const historicoObra = useStore((s) => s.historicoObra);
   const rankingAberto = useStore((s) => s.rankingAberto);
+  const legendaAberto = useStore((s) => s.legendaAberto);
+  const comentandoEm = useStore((s) => s.comentandoEm);
+  const novoPostAberto = useStore((s) => s.novoPostAberto);
+  const repostarAberto = useStore((s) => s.repostarAberto);
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
   // espera ver tela de login, e a maioria de quem abre nem tem conta.
@@ -132,6 +140,26 @@ export default function App() {
           {rankingAberto && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharRanking()}>
               <RankingModal />
+            </ErrorBoundary>
+          )}
+          {legendaAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharLegenda()}>
+              <LegendaModal />
+            </ErrorBoundary>
+          )}
+          {comentandoEm && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharComentarios()}>
+              <ComentariosModal />
+            </ErrorBoundary>
+          )}
+          {novoPostAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharNovoPost()}>
+              <NovoPostModal />
+            </ErrorBoundary>
+          )}
+          {repostarAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharRepostar()}>
+              <RepostarModal />
             </ErrorBoundary>
           )}
         </Suspense>

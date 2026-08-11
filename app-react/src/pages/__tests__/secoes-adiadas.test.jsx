@@ -44,6 +44,11 @@ vi.mock("../../services/socialService", () => ({
   deixarDeSeguir: vi.fn(async () => ({})),
   contarSeguidores: vi.fn(async () => 0),
 }));
+vi.mock("../../services/feedService", () => ({
+  paginaDoFeed: vi.fn(async () => []),
+  publicarAtividades: vi.fn(async () => {}),
+  repostsDaPagina: vi.fn(async () => ({})),
+}));
 
 import { useStore } from "../../store/useStore";
 import HomePage from "../HomePage";
@@ -113,6 +118,16 @@ describe("as seções adiadas realmente montam", () => {
     await waitFor(() => expect(document.querySelector(".conexoes")).toBeTruthy());
   });
 
+  // O Feed virou a seção padrão (ver uiSlice.js): é a primeira coisa que
+  // quem abre o app encontra, então o teste usa o `secao: "lib"` do
+  // `base` explicitamente — sem isso, todo teste desta suíte que não
+  // definisse `secao` cairia aqui por engano.
+  it("o Feed monta quando a seção abre", async () => {
+    useStore.setState({ secao: "feed", feed: [], amizades: [] });
+    render(<HomePage />);
+    await waitFor(() => expect(document.querySelector(".feed-card")).toBeTruthy());
+  });
+
   it("a estante do amigo monta", async () => {
     useStore.setState({ amigoAberto: { id: "u2", nome: "Fulano" } });
     render(<HomePage />);
@@ -127,14 +142,14 @@ describe("as seções adiadas realmente montam", () => {
 });
 
 // ---------- e continuam FORA do pedaço principal ----------
-// Um `import` normal acrescentado por engano em qualquer um dos quatro
+// Um `import` normal acrescentado por engano em qualquer uma das cinco
 // desfaz o ganho inteiro, sem quebrar teste nenhum e sem aparecer na
 // tela. O sintoma seria só o bundle voltando a crescer, que ninguém
 // percebe olhando o app.
-describe("as quatro continuam sendo baixadas sob demanda", () => {
+describe("as cinco continuam sendo baixadas sob demanda", () => {
   const fonte = readFileSync(resolve(process.cwd(), "src/pages/HomePage.jsx"), "utf8");
 
-  for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil"]) {
+  for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil", "FeedCard"]) {
     it(`${nome} entra por lazy(), não por import direto`, () => {
       expect(fonte).toMatch(new RegExp(`const ${nome} = lazy\\(`));
       expect(fonte, `${nome} voltou a ser importado no topo`).not.toMatch(
@@ -163,7 +178,7 @@ describe("as quatro continuam sendo baixadas sob demanda", () => {
   it("as seções adiadas ficam dentro de um Suspense", () => {
     expect(fonte).toMatch(/<Suspense fallback=/);
     const dentro = fonte.slice(fonte.indexOf("<Suspense"), fonte.indexOf("</Suspense>"));
-    for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil"]) {
+    for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil", "FeedCard"]) {
       expect(dentro, `${nome} ficou fora do Suspense`).toContain(`<${nome} />`);
     }
   });

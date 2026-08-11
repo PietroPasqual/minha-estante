@@ -4,6 +4,7 @@ import * as perfilService from "../../services/perfilService";
 import * as authService from "../../services/authService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
 import { podePublicar, TIPOS_PADRAO } from "../../lib/feed";
+import { visibilidadeDe } from "../../lib/relacao";
 import { IconOlho, IconSair } from "../../components/Icons";
 import { mensagemDeAuth } from "../../lib/erroAuth";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
@@ -13,13 +14,21 @@ import ListasOrfasCard from "./ListasOrfasCard";
 import BackupCard from "./BackupCard";
 import ImportarCard from "./ImportarCard";
 
-// Os SETE tipos que o app gera hoje. `listou` entrou com as listas
-// públicas; `resenhou` e `conquistou` continuam sem o que publicar, e
-// mostrar um interruptor para eles seria prometer o que não existe.
+// Os rótulos dos três valores de `VISIBILIDADES` (lib/relacao.js), na
+// mesma ordem — do mais fechado ao mais aberto.
+const ROTULOS_VISIBILIDADE = [
+  ["privado", "Só eu"],
+  ["amigos", "Amigos"],
+  ["publico", "Qualquer pessoa"],
+];
+
+// Os OITO tipos que o app gera hoje. `conquistou` continua sem o que
+// publicar, e mostrar um interruptor para ele seria prometer o que não
+// existe.
 //
-// `listou` nasce DESLIGADO como todos os outros fora do padrão
-// (TIPOS_PADRAO é só iniciou/finalizou). Publicar uma lista e anunciar
-// que publicou são duas decisões, e a segunda é opt-in.
+// `resenhou` e `listou` nascem DESLIGADOS como todos os outros fora do
+// padrão (TIPOS_PADRAO é só iniciou/finalizou). Escrever uma resenha e
+// anunciar que escreveu são duas decisões, e a segunda é opt-in.
 // prettier-ignore
 const ROTULOS_FEED = [
   ["iniciou",   "Comecei uma obra"],
@@ -29,6 +38,7 @@ const ROTULOS_FEED = [
   ["favoritou", "Favoritei"],
   ["adicionou", "Adicionei à estante"],
   ["listou",    "Publiquei uma lista"],
+  ["resenhou",  "Escrevi uma resenha"],
 ];
 
 // ---------- Aba Configurações ----------
@@ -67,6 +77,28 @@ export default function ConfiguracoesTab() {
       await perfilService.salvarPerfil(user.id, { feed_tipos: novos });
     } catch (e) {
       setPerfil({ ...(perfil || { user_id: user.id }), feed_tipos: atual });
+      mostrarToast("Não foi possível salvar a preferência.");
+    }
+  };
+
+  // ---------- quem pode ver o perfil e o feed ----------
+  // Mesmo desenho do interruptor do feed logo abaixo: grava na hora,
+  // sem esperar "Salvar alterações" — um controle de privacidade que só
+  // vale depois de outro botão é exatamente o tipo de coisa que faz
+  // alguém achar que já está protegido quando não está.
+  //
+  // A REGRA mora no banco (supabase/seguidores.sql) — isto aqui só
+  // manda o valor. `lib/relacao.js` é o espelho que decide o que a
+  // TELA oferece, não o que o servidor aceita.
+  const visibilidade = visibilidadeDe(perfil);
+  const alternarVisibilidade = async (v) => {
+    if (v === visibilidade) return;
+    const atual = visibilidade;
+    setPerfil({ ...(perfil || { user_id: user.id }), visibilidade: v });
+    try {
+      await perfilService.salvarPerfil(user.id, { visibilidade: v });
+    } catch (e) {
+      setPerfil({ ...(perfil || { user_id: user.id }), visibilidade: atual });
       mostrarToast("Não foi possível salvar a preferência.");
     }
   };
@@ -202,6 +234,33 @@ export default function ConfiguracoesTab() {
       <div className="field">
         <label htmlFor="p-email">E-mail da conta</label>
         <input id="p-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
+
+      <hr className="divider" />
+
+      {/* ---------- quem pode ver o perfil ----------
+          "Amigos" continua valendo mesmo aqui embaixo de "Só eu" — a
+          amizade aceita sempre vê (ver o comentário em
+          podeVerPerfil em lib/relacao.js). O que este controle decide é
+          só o degrau ACIMA da amizade: quem SEGUE sem ser amigo. */}
+      <div className="field">
+        <span className="rotulo-grupo" id="g-visibilidade">
+          Quem pode ver seu perfil e feed{" "}
+          <span className="label-hint">(amigos sempre veem; isto é para quem só segue)</span>
+        </span>
+        <div className="chips" role="group" aria-labelledby="g-visibilidade">
+          {ROTULOS_VISIBILIDADE.map(([v, rotulo]) => (
+            <button
+              key={v}
+              type="button"
+              className={`chip ${visibilidade === v ? "on" : ""}`}
+              aria-pressed={visibilidade === v}
+              onClick={() => alternarVisibilidade(v)}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
       </div>
 
       <hr className="divider" />

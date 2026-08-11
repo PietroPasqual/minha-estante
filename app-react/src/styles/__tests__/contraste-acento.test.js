@@ -132,23 +132,24 @@ describe("nenhuma regra volta a escrever o branco à mão", () => {
   }
 });
 
-// ---------- a aba Feed ficou sem fundo sólido quando nasceu ----------
+// ---------- toda aba social ativa precisa de fundo cheio ----------
 // `.tab.tab-social.active` dá `color: var(--sobre-acento)` a QUALQUER aba
-// social ativa — mas esse token só lê bem em cima de uma cor CHEIA. Amigos,
-// Trilha e Grupos ganham essa cor cheia numa regra `.tab.active[data-tab=…]`
-// separada; a de Feed nunca foi escrita. O texto não ficava errado — ficava
-// sem fundo nenhum por baixo, e no tema escuro (onde --sobre-acento é quase
-// preto) sumia contra o fundo quase transparente do `.tab-social`, sobrando
-// só a sombra deslocada do `.active`, como uma pílula vazia.
+// social ativa — mas esse token só lê bem em cima de uma cor CHEIA. Cada aba
+// ganha essa cor cheia numa regra `.tab.active[data-tab=…]` própria; sem
+// ela, o texto não fica errado — fica sem fundo nenhum por baixo, e no tema
+// escuro (onde --sobre-acento é quase preto) some contra o fundo quase
+// transparente do `.tab-social`, sobrando só a sombra deslocada do
+// `.active`, como uma pílula vazia. Foi o que aconteceu com o Feed antes de
+// ele virar seção própria (ver HomePage.jsx) e sair daqui de vez.
 //
 // Nenhum teste de contraste (acima) pega isso: ele mede o PAR de tokens, não
 // se a regra que aplicaria esse par numa aba existe. Por isso esta lista é
-// fixa e nomeada — as três abas que TabsSocial.jsx realmente renderiza —, e
-// não um cálculo: se uma quarta aba social nascer sem essa regra, o teste
-// cai e obriga a decisão consciente, em vez de a aba ficar ilegível até
-// alguém notar no aparelho.
+// fixa e nomeada — as abas que TabsSocial.jsx realmente renderiza —, e não
+// um cálculo: se uma aba nova nascer sem essa regra, o teste cai e obriga a
+// decisão consciente, em vez de a aba ficar ilegível até alguém notar no
+// aparelho.
 describe("toda aba social ativa tem fundo cheio, não só a sombra", () => {
-  const ABAS_SOCIAIS = ["amigos", "trilha", "feed"];
+  const ABAS_SOCIAIS = ["amigos", "trilha"];
 
   for (const id of ABAS_SOCIAIS) {
     it(`data-tab="${id}" define background: var(--social)`, () => {

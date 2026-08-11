@@ -19,6 +19,8 @@ export async function publicarAtividades(eventos) {
       // O assunto do `listou`. Nulo em todos os outros tipos, e o CHECK
       // do banco exige exatamente isso — ver listas-publicas.sql.
       colecao: e.colecao || null,
+      // O assunto do `repostou`: o id do original. Ver repost.sql.
+      repost_de: e.repost_de || null,
       dados: e.dados || {},
       // `created_at` vai junto quando o evento veio da fila: sem ele o
       // banco põe `now()`, que é a hora da SINCRONIZAÇÃO. O que
@@ -41,11 +43,21 @@ export async function publicarAtividades(eventos) {
 // não se perdeu: virou regra no `agruparFeed`. Está lá, e não aqui,
 // porque a página precisa voltar CRUA — `temMais` e `cursorDe` decidem a
 // paginação pela contagem que o banco devolveu.
+// O `original` é um AUTO-join (`atividades` embutindo `atividades`) —
+// por isso o hint `!atividades_repost_de_fkey` explícito: sem ele o
+// PostgREST não sabe se `repost_de` está apontando OUTRA linha desta
+// mesma tabela ou é só uma coluna qualquer. Vem cru, como o `obras` de
+// baixo — a RLS do original decide sozinha se ele volta preenchido ou
+// nulo (ver `originalVisivel` em lib/feed.js).
 export async function paginaDoFeed(ids, cursor, limite = 20) {
   if (!ids || !ids.length) return [];
   let q = sb
     .from("atividades")
-    .select("id,user_id,tipo,obra_id,colecao,dados,created_at,obras(id,name,tipo,cover_url)")
+    .select(
+      "id,user_id,tipo,obra_id,colecao,dados,created_at,repost_de," +
+        "obras(id,name,tipo,cover_url)," +
+        "original:atividades!atividades_repost_de_fkey(id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo,cover_url))"
+    )
     .in("user_id", ids)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -63,4 +75,124 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
   const { data, error } = await q;
   if (error) throw error;
   return data || [];
+}
+
+// ---------- Curtir um post ----------
+// Mesmo desenho de `curtidasDe`/`alternarCurtida` em socialService.js,
+// só que a chave é `atividade_id` em vez de `obra_id` — ver
+// supabase/curtidas-atividade.sql para por que são tabelas diferentes.
+export async function curtidasDaPagina(atividadeIds, meuId) {
+  if (!atividadeIds || !atividadeIds.length) return {};
+  const { data } = await sb
+    .from("curtidas_atividade")
+    .select("atividade_id,user_id")
+    .in("atividade_id", atividadeIds);
+  const mapa = {};
+  (data || []).forEach((c) => {
+    mapa[c.atividade_id] = mapa[c.atividade_id] || { n: 0, eu: false };
+    mapa[c.atividade_id].n++;
+    if (c.user_id === meuId) mapa[c.atividade_id].eu = true;
+  });
+  return mapa;
+}
+
+export async function alternarCurtidaAtividade(atividadeId, jaCurtiu, meuId) {
+  if (jaCurtiu) {
+    await sb
+      .from("curtidas_atividade")
+      .delete()
+      .eq("atividade_id", atividadeId)
+      .eq("user_id", meuId);
+  } else {
+    const { error } = await sb.from("curtidas_atividade").insert({ atividade_id: atividadeId });
+    if (error) throw error;
+  }
+}
+
+// ---------- Repostar ----------
+// Ao contrário de curtir, o repost É um evento novo em `atividades` —
+// ver o cabeçalho de repost.sql. `repostsDaPagina` conta pelo id do
+// ORIGINAL, não pelo id da linha de repost: "quantas vezes ESTE post
+// foi repostado" e "eu já repostei ESTE post" são as duas perguntas que
+// o botão faz, não importa por qual repost específico a resposta veio.
+export async function repostsDaPagina(atividadeIds, meuId) {
+  if (!atividadeIds || !atividadeIds.length) return {};
+  const { data } = await sb
+    .from("atividades")
+    .select("repost_de,user_id")
+    .eq("tipo", "repostou")
+    .in("repost_de", atividadeIds);
+  const mapa = {};
+  (data || []).forEach((r) => {
+    mapa[r.repost_de] = mapa[r.repost_de] || { n: 0, eu: false };
+    mapa[r.repost_de].n++;
+    if (r.user_id === meuId) mapa[r.repost_de].eu = true;
+  });
+  return mapa;
+}
+
+// `legenda` vazia é o repost simples; preenchida é o "citar" — mesma
+// distinção de `eventoDeRepost` em lib/feed.js (usado por quem publica
+// pelo estanteSlice; este caminho é mais direto, como o `comentar`
+// acima). O índice único de repost.sql recusa a segunda vez sozinho; o
+// app não precisa conferir antes.
+export async function repostar(originalId, legenda) {
+  if (!originalId) return;
+  const limpo = (legenda || "").trim();
+  const { error } = await sb
+    .from("atividades")
+    .insert({ tipo: "repostou", repost_de: originalId, dados: limpo ? { legenda: limpo } : {} });
+  if (error) throw error;
+}
+
+export async function desfazerRepost(originalId, meuId) {
+  await sb
+    .from("atividades")
+    .delete()
+    .eq("repost_de", originalId)
+    .eq("user_id", meuId)
+    .eq("tipo", "repostou");
+}
+
+// A CONTAGEM de comentários de toda a página, numa leva só — para o
+// botão já nascer com o número certo ("💬 3") sem abrir a conversa. Os
+// TEXTOS continuam sob demanda: ver `comentariosDe`.
+export async function comentariosContagemDaPagina(atividadeIds) {
+  if (!atividadeIds || !atividadeIds.length) return {};
+  const { data } = await sb
+    .from("comentarios")
+    .select("atividade_id")
+    .in("atividade_id", atividadeIds);
+  const mapa = {};
+  (data || []).forEach((c) => {
+    mapa[c.atividade_id] = (mapa[c.atividade_id] || 0) + 1;
+  });
+  return mapa;
+}
+
+// ---------- Comentar um post ----------
+// Carregado só do post que se abre, nunca de todos de uma vez — a
+// página do feed já vem crua (ver o comentário acima), e pré-buscar
+// comentário de posts que ninguém vai abrir seria trabalho jogado fora.
+export async function comentariosDe(atividadeId) {
+  const { data, error } = await sb
+    .from("comentarios")
+    .select("id,atividade_id,user_id,texto,imagem_url,created_at")
+    .eq("atividade_id", atividadeId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+// `texto` pode ser nulo — um comentário só de foto é válido (ver o
+// CHECK em comentarios.sql), do mesmo jeito que um post pode ser só a
+// legenda sem nunca ter tido imagem, ou vice-versa.
+export async function comentar(atividadeId, texto, imagemUrl) {
+  const { data, error } = await sb
+    .from("comentarios")
+    .insert({ atividade_id: atividadeId, texto: texto || null, imagem_url: imagemUrl || null })
+    .select("id,atividade_id,user_id,texto,imagem_url,created_at")
+    .single();
+  if (error) throw error;
+  return data;
 }

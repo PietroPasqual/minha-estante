@@ -6,6 +6,7 @@ import { porMes, sessoes, ritmoDe, previsaoDe } from "../../lib/historico";
 import { fmtChap, tipoDe } from "../../lib/helpers";
 import { diaLocal } from "../../lib/datas";
 import { linhasDeLeitura, vezesRelida } from "../../lib/releitura";
+import { resenhaValida, LIMITE_RESENHA } from "../../lib/resenhas";
 
 const dataCurta = (iso) => {
   const [, m, d] = iso.split("-");
@@ -24,9 +25,26 @@ const dataCheia = (iso) => {
 // Usa a tabela `leituras`, que sempre guardou esses dados sem que
 // nada no app os mostrasse.
 export default function HistoricoModal() {
-  const { historicoObra, fecharHistorico } = useStore();
+  const { historicoObra, fecharHistorico, salvarResenha } = useStore();
   const obra = historicoObra;
   const [leituras, setLeituras] = useState(null);
+  const [editandoResenha, setEditandoResenha] = useState(false);
+  const [textoResenha, setTextoResenha] = useState("");
+  const [comSpoiler, setComSpoiler] = useState(false);
+
+  const abrirEdicao = () => {
+    setTextoResenha(obra.resenha || "");
+    setComSpoiler(!!obra.resenha_spoiler);
+    setEditandoResenha(true);
+  };
+
+  const salvar = async () => {
+    await salvarResenha(obra.id, {
+      resenha: textoResenha.trim(),
+      resenha_spoiler: comSpoiler,
+    });
+    setEditandoResenha(false);
+  };
 
   useEffect(() => {
     let vivo = true;
@@ -52,6 +70,68 @@ export default function HistoricoModal() {
   return (
     <Modal onClose={fecharHistorico} rotulo={`Histórico de ${obra.name}`}>
       <h2 className="display">{obra.name}</h2>
+
+      {/* ---------- Sua resenha ----------
+          Coluna editável em `obras` (ver supabase/resenhas.sql), não um
+          evento — por isso mora aqui, junto da obra, e não no feed. O
+          feed só recebe o ANÚNCIO, na primeira vez que ela deixa de estar
+          vazia (lib/feed.js). */}
+      <div className="hist-resenha">
+        <p className="chart-title">Sua resenha</p>
+        {editandoResenha ? (
+          <div className="hist-resenha-editar">
+            <div className="field">
+              <textarea
+                value={textoResenha}
+                onChange={(e) => setTextoResenha(e.target.value.slice(0, LIMITE_RESENHA))}
+                placeholder="O que você achou desta obra?"
+                rows={5}
+                autoFocus
+              />
+            </div>
+            <div className="hist-resenha-rodape">
+              <label className="hist-resenha-spoiler">
+                <input
+                  type="checkbox"
+                  checked={comSpoiler}
+                  onChange={(e) => setComSpoiler(e.target.checked)}
+                />
+                Contém spoiler
+              </label>
+              <span className="hist-resenha-cont mono">
+                {textoResenha.length}/{LIMITE_RESENHA}
+              </span>
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="btn-ghost" onClick={() => setEditandoResenha(false)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!resenhaValida(textoResenha)}
+                onClick={salvar}
+              >
+                Salvar resenha
+              </button>
+            </div>
+          </div>
+        ) : obra.resenha ? (
+          <div className="hist-resenha-leitura">
+            <p className="hist-resenha-corpo">{obra.resenha}</p>
+            {obra.resenha_spoiler && (
+              <p className="hist-resenha-aviso mono">⚠ marcada como spoiler no feed</p>
+            )}
+            <button type="button" className="btn-ghost" onClick={abrirEdicao}>
+              Editar
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="btn-ghost" onClick={abrirEdicao}>
+            + Escrever resenha
+          </button>
+        )}
+      </div>
 
       {/* ---------- As leituras ----------
           Fica FORA do bloco de baixo de propósito: aquele depende da

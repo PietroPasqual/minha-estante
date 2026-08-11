@@ -65,9 +65,12 @@ export const criarUiSlice = (set, get) => ({
 
   formAberto: null, // null | obra (editar) | {} (nova)
 
-  secao: "lib", // "lib" (estante), "social" ou "perfil"
+  // "feed" é a porta de entrada — troféu de quem chega: as novidades dos
+  // amigos, e não a própria estante, é o que dá vontade de voltar todo
+  // dia. "lib" (estante), "social" e "perfil" continuam existindo.
+  secao: "feed",
 
-  abaSocial: "amigos", // amigos (gente + conversas) | grupos | trilha
+  abaSocial: "amigos", // amigos (gente + conversas) | trilha
 
   amigoAberto: null, // { id, nome } — estante de amigo aberta
 
@@ -78,6 +81,20 @@ export const criarUiSlice = (set, get) => ({
   recomendando: null, // obra escolhida para recomendar a um amigo
 
   historicoObra: null, // obra com o histórico aberto
+
+  // { evento, frase, onPublicar } — o post de "começou"/"terminou" que
+  // está esperando uma legenda. Ver `publicarComLegenda` no estanteSlice.
+  legendaAberto: null,
+
+  // O compositor de um post LIVRE (tipo `postou`), sem obra por trás —
+  // ver `criarPost` no socialSlice. Só liga/desliga; sem `info` porque,
+  // ao contrário da legenda, não nasce de um evento que já aconteceu.
+  novoPostAberto: false,
+
+  // O post que está sendo REPOSTADO com citação — mesma forma de
+  // `comentandoEm` (uma fotografia do post pinado, calculada pelo
+  // FeedCard no instante do toque). `null` = fechado.
+  repostarAberto: null,
 
   rankingAberto: false,
 
@@ -134,7 +151,7 @@ export const criarUiSlice = (set, get) => ({
   // parecia que você tinha entrado no perfil dela.
   abrirPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "perfil" }),
 
-  fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
+  fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "feed" }),
 
   setSecao: (secao) => set({ ...AO_TROCAR_DE_TELA, secao }),
   // trocar de aba pelo menu começa do zero: sem conversa escolhida, a
@@ -239,9 +256,13 @@ export const criarUiSlice = (set, get) => ({
     set({ viewMode, aba });
   },
 
-  mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200) => {
+  // `acao` é um segundo botão, opcional e diferente do "Desfazer": um
+  // rótulo próprio ({ label, onClick }) para avisos que oferecem uma
+  // ação sem ser "voltar atrás" — hoje só o convite para adicionar
+  // legenda ao post de começar/terminar (ver `publicarComLegenda`).
+  mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200, acao = null) => {
     clearTimeout(toastTimer);
-    set({ toast: { msg, desfazer } });
+    set({ toast: { msg, desfazer, acao } });
     toastTimer = setTimeout(() => set({ toast: null }), ms);
   },
 
@@ -267,6 +288,18 @@ export const criarUiSlice = (set, get) => ({
   abrirHistorico: (obra) => set({ historicoObra: obra }),
 
   fecharHistorico: () => set({ historicoObra: null }),
+
+  abrirLegenda: (info) => set({ legendaAberto: info }),
+
+  fecharLegenda: () => set({ legendaAberto: null }),
+
+  abrirNovoPost: () => set({ novoPostAberto: true }),
+
+  fecharNovoPost: () => set({ novoPostAberto: false }),
+
+  abrirRepostar: (info) => set({ repostarAberto: info }),
+
+  fecharRepostar: () => set({ repostarAberto: null }),
 
   abrirRanking: () => set({ rankingAberto: true }),
 

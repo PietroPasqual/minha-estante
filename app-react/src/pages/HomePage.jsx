@@ -11,10 +11,11 @@ import BarraSelecao from "../features/estante/BarraSelecao";
 import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
 
-// ---------- as outras duas seções são baixadas quando abertas ----------
-// A seção padrão é a estante, e estas quatro telas só existem depois de
-// alguém tocar em Social ou Perfil — mas vinham no pedaço principal,
-// baixadas por todo mundo em toda visita.
+// ---------- as outras seções são baixadas quando abertas ----------
+// O Feed é a seção padrão agora, mas continua indo no mesmo pedaço
+// adiado das outras: ele só pesa no primeiro carregamento (o Suspense
+// segura por um instante, uma vez por visita), e todo o resto do app —
+// Estante, Social, Perfil — segue fora do pedaço principal.
 //
 // Medido no build: o JS inicial caiu de 249,5 kB para 186,1 kB (80,3 →
 // 62,0 gzip) e o CSS de 94,0 para 81,0 kB (18,2 → 16,3 gzip). O CSS cai
@@ -24,16 +25,19 @@ import Tipbar from "../components/Tipbar";
 // eles são desenhados POR CIMA da seção e só se alcança tocando num
 // amigo, que é ainda mais raro que abrir o social.
 //
-// A estante NÃO entra: ela é a primeira tela, e adiá-la trocaria o
-// tamanho do download por uma espera na cara de quem abre o app.
+// A estante NÃO entra: é a seção mais pesada e a mais visitada depois
+// do Feed, então mantê-la fora do pedaço adiado evita que quem for para
+// lá pague uma segunda espera logo em seguida.
 const Social = lazy(() => import("../features/social/Social"));
 const EstanteAmigo = lazy(() => import("../features/social/EstanteAmigo"));
 const PerfilAmigo = lazy(() => import("../features/social/PerfilAmigo"));
 const Perfil = lazy(() => import("../features/perfil/Perfil"));
+const FeedCard = lazy(() => import("../features/social/FeedCard"));
 
 // ---------- Página principal ----------
-// As duas linhas de abas (estante e social) ficam sempre visíveis,
-// como no app atual — é assim que se chega ao social no PC.
+// As duas linhas de abas (estante e social) ficam sempre visíveis
+// dentro dessas seções, como no app atual — é assim que se chega ao
+// social no PC. No Feed e no Perfil elas somem.
 export default function HomePage() {
   // seletores por campo: assinar a loja inteira fazia a página (e tudo
   // abaixo dela) redesenhar a cada tecla digitada na busca
@@ -67,13 +71,13 @@ export default function HomePage() {
       <main className="container">
         {/* a barra de ferramentas é da estante: não faz sentido no social/perfil */}
         {secao === "lib" && !amigoAberto && !amigoPerfilAberto && <Toolbar />}
-        {secao !== "perfil" && <Tabs />}
-        {secao !== "perfil" && <TabsSocial />}
+        {secao !== "perfil" && secao !== "feed" && <Tabs />}
+        {secao !== "perfil" && secao !== "feed" && <TabsSocial />}
 
         {/* O ramo da estante não tem componente adiado, então o
-            Suspense nunca segura nada nele — o `fallback` só aparece na
-            primeira vez que se abre o social ou o perfil, e uma vez por
-            visita. */}
+            Suspense nunca segura nada nele — mas o Feed é a seção padrão,
+            então o `fallback` aparece logo na primeira visita, antes de
+            aparecer de novo (uma vez cada) ao abrir Social ou Perfil. */}
         <Suspense fallback={<div className="loading mono">carregando…</div>}>
           {amigoAberto ? (
             <EstanteAmigo />
@@ -81,6 +85,8 @@ export default function HomePage() {
             <PerfilAmigo />
           ) : secao === "perfil" ? (
             <Perfil />
+          ) : secao === "feed" ? (
+            <FeedCard />
           ) : secao === "social" ? (
             <Social />
           ) : (

@@ -30,6 +30,7 @@
 // partiria a noite de alguém em dois. Ver lib/datas.js.
 
 import { diaLocal } from "./datas";
+import { trechoDaResenha } from "./resenhas";
 
 // Os tipos que se acumulam. Os outros nunca se juntam.
 export const AGRUPAVEIS = new Set(["adicionou", "favoritou"]);
@@ -48,7 +49,15 @@ export const TIPOS_PADRAO = ["iniciou", "finalizou"];
 // Publicar é opt-in. `null`/ausente cai no padrão; lista vazia é uma
 // escolha legítima ("não publicar nada") e NÃO cai no padrão — por isso
 // a checagem é de Array e não de valor-verdade.
+//
+// `postou` e `repostou` são a exceção: os outros tipos nascem de uma
+// mudança AUTOMÁTICA (mudar status, dar nota…) e a preferência decide
+// se ela vira post. Publicar e repostar nascem de um BOTÃO — a pessoa
+// já decidiu publicar ao apertar o botão, e escondê-lo sem aviso atrás
+// de um interruptor que ela nem lembra que existe seria pior do que não
+// ter o interruptor.
 export function podePublicar(tipo, feedTipos) {
+  if (tipo === "postou" || tipo === "repostou") return true;
   const lista = Array.isArray(feedTipos) ? feedTipos : TIPOS_PADRAO;
   return lista.includes(tipo);
 }
@@ -96,6 +105,17 @@ export function eventosDe(antes, campos) {
     if (campos.releituras.length > antesN) evento("releu", { n: campos.releituras.length + 1 });
   }
 
+  // Resenha: só na PRIMEIRA vez que o campo deixa de estar vazio — a
+  // mesma disciplina do favoritou. Reescrever ou completar uma resenha
+  // que já existia é edição, não um post novo; sem essa guarda, cada
+  // ajuste de frase spammaria o feed de novo.
+  if (campos.resenha && !antes.resenha) {
+    evento("resenhou", {
+      trecho: trechoDaResenha(campos.resenha),
+      spoiler: !!campos.resenha_spoiler,
+    });
+  }
+
   return eventos;
 }
 
@@ -109,6 +129,25 @@ export function eventosDe(antes, campos) {
 export function eventoDeLista(nome) {
   if (!nome) return [];
   return [{ tipo: "listou", obra_id: null, colecao: nome, dados: {} }];
+}
+
+// ---------- O evento de repostar ----------
+// Igual ao `eventoDeLista`: sem "antes" nem obra, e por isso separado
+// do `eventosDe`. `legenda` vazia é o repost simples (um toque); com
+// texto é o "citar" — mesma coluna, mesmo teto de 280 de toda legenda
+// do app. Ver supabase/repost.sql para o porquê de `repost_de` ser uma
+// referência ao original, e não uma cópia dele.
+export function eventoDeRepost(originalId, legenda) {
+  if (!originalId) return [];
+  const limpo = (legenda || "").trim();
+  return [
+    {
+      tipo: "repostou",
+      obra_id: null,
+      repost_de: originalId,
+      dados: limpo ? { legenda: limpo } : {},
+    },
+  ];
 }
 
 // ---------- O evento de nascimento ----------
@@ -164,9 +203,16 @@ const linha = (eventos) => ({
 // linhas escondidas de novo a cada página.
 const obraVisivel = (e) => !e.obra_id || !!e.obras;
 
+// O mesmo problema, um andar acima: `repost_de` aponta para OUTRO
+// evento, e a RLS dele pode escondê-lo de quem olha (o autor original
+// deixou de ser seu amigo, fechou o perfil…). Sem isto, um repost
+// viraria "Fulano repostou" apontando para nada — pior que não
+// aparecer, porque promete um conteúdo que a tela não tem como mostrar.
+const originalVisivel = (e) => !e.repost_de || !!e.original;
+
 export function agruparFeed(eventos) {
   const lista = (Array.isArray(eventos) ? eventos : []).filter(
-    (e) => e && e.created_at && obraVisivel(e)
+    (e) => e && e.created_at && obraVisivel(e) && originalVisivel(e)
   );
   const linhas = [];
   let atual = null;
@@ -266,10 +312,23 @@ export function fraseDoFeed(linha, tipoDaObra) {
       return { acao: "favoritou", comObra: true };
     case "adicionou":
       return { acao: "adicionou", comObra: true };
+    case "resenhou":
+      return { acao: "resenhou", comObra: true };
+    // Post livre: sem obra e sem verbo — o texto (em `dados.legenda`) É
+    // o post, não uma legenda em cima de uma frase. `acao` vazia diz à
+    // tela para não desenhar a linha "Fulano ___".
+    case "postou":
+      return { acao: "", comObra: false };
+    // Repost: a frase é só "repostou", sem obra — o CONTEÚDO é o
+    // original, desenhado à parte pelo FeedCard num cartão aninhado
+    // (ele não passa por `fraseDoFeed` de novo; a tela monta uma linha
+    // sintética com os dados do original e usa este mesmo switch).
+    case "repostou":
+      return { acao: "repostou", comObra: false };
     default:
       // Tipo que o banco aceita e esta versão do app ainda não conhece
-      // (resenhou, listou, conquistou). Melhor uma linha sem graça do
-      // que uma linha em branco no meio do feed.
+      // (conquistou). Melhor uma linha sem graça do que uma linha em
+      // branco no meio do feed.
       return { acao: "mexeu em", comObra: true };
   }
 }

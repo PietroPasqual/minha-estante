@@ -194,6 +194,15 @@ describe("publicar é opt-in", () => {
     expect(podePublicar("finalizou", ["avaliou"])).toBe(false);
   });
 
+  // `postou` nasce do botão Publicar, não de uma mudança automática — a
+  // pessoa já decidiu publicar ao apertar o botão, então a preferência
+  // (que existe para o que é automático) não chega a valer para ele.
+  it("postou nunca passa pelo interruptor", () => {
+    expect(podePublicar("postou", null)).toBe(true);
+    expect(podePublicar("postou", [])).toBe(true);
+    expect(podePublicar("postou", ["iniciou"])).toBe(true);
+  });
+
   // O motivo de a preferência ser uma lista do que PUBLICA e não do que
   // bloqueia: um tipo novo simplesmente não está na lista de ninguém, e
   // nasce desligado. Com lista de bloqueio, nasceria ligado para todo

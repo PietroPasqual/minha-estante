@@ -1,25 +1,72 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { agruparFeed, fraseDoFeed } from "../../lib/feed";
-import { tempoRel, tipoDe } from "../../lib/helpers";
+import { tipoDe } from "../../lib/helpers";
+import FeedPostCorpo from "./FeedPostCorpo";
+
+const ABAS = [
+  { id: "para-voce", label: "Para você" },
+  { id: "seguindo", label: "Seguindo" },
+];
 
 // ---------- O feed ----------
 // Mora em `social/` e não em `perfil/` porque é conteúdo dos OUTROS: o
 // Perfil é a sua conta e os seus números, e o feed é o que os seus
-// amigos andaram fazendo. Ficou no Perfil enquanto era um cartão entre
-// outros; virou aba própria quando parou de caber lá — estava no fim da
-// página, depois de rolar a lista inteira de amigos.
+// amigos andaram fazendo. Virou a seção padrão do app (ver HomePage.jsx)
+// — a "área social" que abre primeiro, no estilo LinkedIn/Twitter.
 //
-// Substitui o cartão "Últimas atualizações", que mostrava uma linha por
-// amigo com a última obra que ele mexeu. Aquilo era um retrato, não uma
-// linha do tempo: não havia "o que aconteceu na terça", e a data vinha
-// do `updated_at`, que anda em toda edição — corrigir a capa de uma
-// obra parada há um ano republicava a pessoa no topo.
+// Cada linha é um EVENTO gravado quando aconteceu, agrupado por
+// `lib/feed.js`. Ver supabase/atividades.sql.
 //
-// Aqui cada linha é um EVENTO gravado quando aconteceu. Ver
-// supabase/atividades.sql e lib/feed.js.
+// ---------- Para você vs. Seguindo ----------
+// `carregarFeed` já busca amigos + quem você segue + você mesmo NUMA
+// consulta só — dividir isso em duas buscas dobraria as idas ao banco
+// por uma coisa que dá para responder com o que já chegou. "Seguindo" é
+// um FILTRO sobre a mesma página, não uma paginação própria: mostra só
+// quem você segue de propósito (e você mesmo, como no Twitter), contra
+// "Para você", que é tudo — amigos e seguidos juntos.
+//
+// ---------- curtir e comentar: só em post de evento único ----------
+// Uma linha agrupada ("adicionou 12 obras") não tem um `atividade_id`
+// sozinho para pendurar curtida ou comentário — a mesma fronteira já
+// usada pela legenda e pela foto. Comentar abre uma tela própria
+// (ComentariosModal), como no Twitter: tocar no balão leva para o post
+// pinado no topo com a conversa embaixo, em vez de abrir por dentro da
+// lista.
+// Qual atividade um botão de curtir/comentar/repostar deve mirar. Numa
+// linha `repostou` é a do ORIGINAL, nunca a da linha de repost — a
+// mesma função que decide isso no render decide o que falta buscar no
+// efeito abaixo, para as duas contas nunca desalinharem.
+const idDeEngajamento = (l) =>
+  l.tipo === "repostou"
+    ? l.eventos[0].original && l.eventos[0].original.id
+    : l.n === 1
+      ? l.eventos[0].id
+      : null;
+
 export default function FeedCard() {
-  const { feed, feedFim, feedBuscando, carregarFeed, nomes, user, amizades } = useStore();
+  const {
+    feed,
+    feedFim,
+    feedBuscando,
+    carregarFeed,
+    feedCurtidas,
+    feedReposts,
+    feedComentariosContagem,
+    carregarCurtidasDoFeed,
+    curtirPost,
+    repostar,
+    desfazerRepost,
+    abrirComentarios,
+    abrirNovoPost,
+    abrirRepostar,
+    nomes,
+    user,
+    perfil,
+    amizades,
+    seguindo,
+  } = useStore();
+  const [aba, setAba] = useState("para-voce");
 
   // `amizades.length` na dependência e não o array: a lista é
   // reconstruída a cada carga do social, e o array como dependência
@@ -30,46 +77,176 @@ export default function FeedCard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quantosAmigos]);
 
-  const linhas = agruparFeed(feed || []);
+  const sigo = seguindo instanceof Set ? seguindo : new Set();
+  const todasAsLinhas = agruparFeed(feed || []);
+  const linhas =
+    aba === "seguindo"
+      ? todasAsLinhas.filter((l) => l.user_id === user?.id || sigo.has(l.user_id))
+      : todasAsLinhas;
+
+  // Busca as curtidas/contagens dos posts que ainda não têm número — só
+  // dos de evento único, os únicos que podem ser curtidos. Roda de novo
+  // quando `feed` muda (nova página), e o próprio pedido filtra o que
+  // falta — reabrir a mesma página não refaz o que já chegou.
+  useEffect(() => {
+    const faltando = todasAsLinhas.map(idDeEngajamento).filter((id) => id && !(id in feedCurtidas));
+    if (faltando.length) carregarCurtidasDoFeed(faltando);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feed]);
+
   const nomeDe = (uid) =>
     uid === (user && user.id) ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor";
+  const avatarDe = (uid) =>
+    uid === (user && user.id) ? perfil && perfil.avatar_url : nomes[uid] && nomes[uid].avatarUrl;
 
   return (
     <section className="perfil-card feed-card">
       <span className="perfil-handle alt">Feed</span>
       <h3 className="perfil-section-title display">O que anda acontecendo</h3>
 
+      <div className="feed-abas" role="tablist" aria-label="Filtrar o feed">
+        {ABAS.map(({ id, label }) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={aba === id}
+            className={`feed-aba ${aba === id ? "active" : ""}`}
+            onClick={() => setAba(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* O compositor mora aqui, fora do bloco de baixo, para aparecer
+          mesmo com o feed vazio ou ainda carregando — a pessoa não
+          precisa esperar nada acontecer para poder publicar algo. */}
+      <button type="button" className="feed-compor" onClick={() => abrirNovoPost()}>
+        <span className="feed-avatar" aria-hidden="true">
+          {perfil && perfil.avatar_url ? (
+            <img src={perfil.avatar_url} alt="" />
+          ) : (
+            nomeDe(user && user.id)
+              .slice(0, 1)
+              .toUpperCase()
+          )}
+        </span>
+        <span className="feed-compor-texto">No que você está pensando?</span>
+      </button>
+
       {feed === null ? (
         <div className="loading mono">carregando…</div>
       ) : linhas.length === 0 ? (
         <p className="perfil-empty">
-          Nada por aqui ainda. O feed enche sozinho conforme você e seus amigos começam e terminam
-          obras — e você escolhe o que publicar nas Configurações.
+          {aba === "seguindo"
+            ? "Ninguém que você segue publicou nada ainda."
+            : "Nada por aqui ainda. O feed enche sozinho conforme você e seus amigos começam e terminam obras — e você escolhe o que publicar nas Configurações."}
         </p>
       ) : (
         <>
           <div className="feed">
             {linhas.map((l) => {
-              const obra = l.eventos[0].obras;
-              const { acao, comObra } = fraseDoFeed(l, tipoDe(obra || {}));
+              const ehRepost = l.tipo === "repostou";
+              // Num repost, TUDO que aparece do post em si (autor,
+              // frase, legenda, imagem, curtir/comentar) é do ORIGINAL
+              // — quem repostou só empresta a linha do tempo. Ver o
+              // cabeçalho de supabase/repost.sql.
+              const origem = ehRepost ? l.eventos[0].original : l.eventos[0];
+              const obra = origem.obras;
+              const linhaOrigem = ehRepost ? { tipo: origem.tipo, n: 1, eventos: [origem] } : l;
+              const { acao, comObra } = fraseDoFeed(linhaOrigem, tipoDe(obra || {}));
+              // Só existe legenda (e foto) em post de um evento só (iniciou
+              // ou finalizou, pelo <select> do card) — ver
+              // publicarComLegenda. Uma linha agrupada ("adicionou 12
+              // obras") não tem como ter uma legenda só sua, então nem olha
+              // para `dados` nesse caso.
+              const dadosPost = ehRepost || l.n === 1 ? origem.dados : null;
+              const legenda = dadosPost && dadosPost.legenda;
+              const imagemPost = dadosPost && dadosPost.imagem_url;
+              // Só existe em post `resenhou` — o trecho já vem cortado do
+              // banco (ver lib/resenhas.js), então é só exibir.
+              const resenhaTrecho = origem.tipo === "resenhou" && dadosPost && dadosPost.trecho;
+              const resenhaSpoiler = !!(dadosPost && dadosPost.spoiler);
+              const souEu = origem.user_id === (user && user.id);
+              // A foto do post é a imagem principal quando existe; sem
+              // ela, a capa da obra faz esse papel — as duas nunca
+              // aparecem juntas, para o card não competir consigo mesmo.
+              const imagem = imagemPost || (comObra && obra && obra.cover_url) || null;
+              const nome = nomeDe(origem.user_id);
+              const avatarUrl = avatarDe(origem.user_id);
+              const quando = ehRepost ? origem.created_at : l.quando;
+              const atividadeId = idDeEngajamento(l);
+              const curtida = atividadeId ? feedCurtidas[atividadeId] || { n: 0, eu: false } : null;
+              const repost = atividadeId ? feedReposts[atividadeId] || { n: 0, eu: false } : null;
+              // Só para o selo "🔁 Fulano repostou" e a citação — as duas
+              // únicas coisas que pertencem a quem REPOSTOU, não ao
+              // original.
+              const nomeReposter = ehRepost ? nomeDe(l.user_id) : null;
+              const legendaDoRepost = ehRepost && l.eventos[0].dados && l.eventos[0].dados.legenda;
+              const infoDoPost = {
+                atividadeId,
+                nome,
+                avatarUrl,
+                quando,
+                acao,
+                comObra,
+                obra,
+                legenda,
+                imagem,
+                resenhaTrecho,
+                resenhaSpoiler,
+                souEu,
+              };
+              const corpo = (
+                <FeedPostCorpo
+                  nome={nome}
+                  avatarUrl={avatarUrl}
+                  quando={quando}
+                  acao={acao}
+                  comObra={comObra}
+                  obra={obra}
+                  legenda={legenda}
+                  imagem={imagem}
+                  resenhaTrecho={resenhaTrecho}
+                  resenhaSpoiler={resenhaSpoiler}
+                  souEu={souEu}
+                />
+              );
+
               return (
-                <div className={`feed-item ${l.tipo}`} key={l.id}>
-                  {obra && obra.cover_url ? (
-                    <img className="feed-capa" src={obra.cover_url} alt="" loading="lazy" />
-                  ) : (
-                    <div className="feed-capa feed-capa-ph display" aria-hidden="true">
-                      {((obra && obra.name) || "?").trim()[0]?.toUpperCase()}
-                    </div>
-                  )}
-                  <div className="feed-txt">
-                    <p className="feed-frase">
-                      <span className="feed-quem">{nomeDe(l.user_id)}</span> {acao}
-                      {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
+                <article className={`feed-post ${l.tipo}`} key={l.id}>
+                  {ehRepost && (
+                    <p className="feed-repost-selo">
+                      🔁 {nomeReposter === "Você" ? "Você repostou" : `${nomeReposter} repostou`}
                     </p>
-                    {/* Na linha agrupada, os nomes das obras vão aqui —
-                        "adicionou 12 obras" sem dizer quais é um número
-                        sem assunto. */}
-                    {!comObra && (
+                  )}
+                  {legendaDoRepost && <p className="feed-post-texto">{legendaDoRepost}</p>}
+
+                  {ehRepost ? (
+                    <div className="feed-post-aninhado">{corpo}</div>
+                  ) : atividadeId ? (
+                    corpo
+                  ) : (
+                    <>
+                      <header className="feed-post-head">
+                        <span className="feed-avatar" aria-hidden="true">
+                          {avatarUrl ? (
+                            <img src={avatarUrl} alt="" />
+                          ) : (
+                            nome.slice(0, 1).toUpperCase()
+                          )}
+                        </span>
+                        <div className="feed-post-quem">
+                          <span className="feed-post-nome">{nome}</span>
+                        </div>
+                      </header>
+                      <p className="feed-post-frase">
+                        {acao}
+                        {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
+                      </p>
+                      {/* Na linha agrupada, os nomes das obras vão aqui —
+                          "adicionou 12 obras" sem dizer quais é um número
+                          sem assunto. */}
                       <p className="feed-obras mono">
                         {l.eventos
                           .slice(0, 4)
@@ -77,10 +254,57 @@ export default function FeedCard() {
                           .join(", ")}
                         {l.n > 4 ? ` e mais ${l.n - 4}` : ""}
                       </p>
-                    )}
-                    <p className="feed-quando mono">{tempoRel(l.quando)}</p>
-                  </div>
-                </div>
+                    </>
+                  )}
+
+                  {atividadeId && (
+                    <footer className="feed-post-footer">
+                      <button
+                        className={`feed-acao ${curtida.eu ? "on" : ""}`}
+                        onClick={() => curtirPost(atividadeId)}
+                        aria-label={curtida.eu ? "Descurtir" : "Curtir"}
+                      >
+                        {curtida.eu ? "❤" : "♡"} {curtida.n || 0}
+                      </button>
+                      <button
+                        className="feed-acao"
+                        onClick={() => abrirComentarios(infoDoPost)}
+                        aria-label="Comentar"
+                      >
+                        💬 {feedComentariosContagem[atividadeId] || ""}
+                      </button>
+                      <button
+                        className={`feed-acao feed-acao-repost ${repost.eu ? "on" : ""}`}
+                        onClick={() =>
+                          repost.eu ? desfazerRepost(atividadeId) : repostar(atividadeId)
+                        }
+                        aria-label={repost.eu ? "Desfazer repost" : "Repostar"}
+                      >
+                        {/* 🔁 é emoji colorido: sozinho, o CSS de `.on` não
+                            muda a cor DELE, só do número ao lado — a
+                            mesma razão pela qual curtir troca ♡ por ❤
+                            em vez de colorir o coração vazio. Aqui troca
+                            por um símbolo neutro (↻) quando ainda não
+                            repostou. */}
+                        {repost.eu ? "🔁" : "↻"} {repost.n || 0}
+                      </button>
+                      {/* "Citar" some depois de repostar: um repost por
+                          pessoa por original (ver repost.sql) — citar de
+                          novo tentaria criar um segundo, que o banco já
+                          recusaria sozinho. Desfazer o repost simples
+                          traz o botão de volta. */}
+                      {!repost.eu && (
+                        <button
+                          className="feed-acao"
+                          onClick={() => abrirRepostar(infoDoPost)}
+                          aria-label="Citar"
+                        >
+                          ❝
+                        </button>
+                      )}
+                    </footer>
+                  )}
+                </article>
               );
             })}
           </div>

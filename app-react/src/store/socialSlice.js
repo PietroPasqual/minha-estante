@@ -19,7 +19,17 @@
 
 import * as socialService from "../services/socialService";
 import * as chatService from "../services/chatService";
-import { paginaDoFeed } from "../services/feedService";
+import {
+  paginaDoFeed,
+  curtidasDaPagina,
+  alternarCurtidaAtividade,
+  comentariosContagemDaPagina,
+  comentariosDe,
+  comentar,
+  repostsDaPagina,
+  repostar as repostarNoServico,
+  desfazerRepost as desfazerRepostNoServico,
+} from "../services/feedService";
 import { cursorDe, temMais } from "../lib/feed";
 import { ultimaDeCada } from "../lib/trilha";
 import { lerCache, gravarCache } from "../lib/cache";
@@ -45,6 +55,18 @@ export const criarSocialSlice = (set, get) => ({
   feedCursor: null,
   feedFim: false, // acabou: não há mais página
   feedBuscando: false,
+  feedCurtidas: {}, // atividade_id -> { n, eu }
+  // atividade_id do ORIGINAL -> { n, eu } — não da linha de repost. Ver
+  // o comentário de `repostsDaPagina` em feedService.js.
+  feedReposts: {},
+  feedComentariosContagem: {}, // atividade_id -> total (a contagem, sem os textos)
+  feedComentarios: {}, // atividade_id -> [comentário...] (ausente = ainda não buscou)
+  // O post pinado no ComentariosModal: uma FOTOGRAFIA do que o FeedCard
+  // já tinha calculado (nome, avatar, frase…) no instante do toque —
+  // não um id sozinho, porque o modal é montado por FORA do Feed (em
+  // App.jsx, como todo modal) e não tem como recalcular `agruparFeed`
+  // sem duplicar o que o FeedCard já fez.
+  comentandoEm: null,
   obrasAmigos: null, // estantes dos amigos (null = ainda carregando)
   visitas: 0, // visualizações da sua estante
   amizades: [],
@@ -244,6 +266,151 @@ export const criarSocialSlice = (set, get) => ({
     } finally {
       set({ feedBuscando: false });
     }
+  },
+
+  // ---------- Curtir e comentar: só em post de evento único ----------
+  // Uma linha AGRUPADA ("adicionou 12 obras") não tem um `atividade_id`
+  // sozinho para pendurar curtida ou comentário — é por isso que só o
+  // FeedCard, ao montar, decide quais ids passar aqui (os de `linha.n
+  // === 1`). Esta fatia não sabe de agrupamento; só de ids.
+
+  // Uma leva só, como o resto do feed: buscar curtida por curtida
+  // (`n` posts, `n` idas ao banco) é o mesmo erro que `publicarAtividades`
+  // já evita do lado de escrever.
+  carregarCurtidasDoFeed: async (atividadeIds) => {
+    const { user } = get();
+    if (!user || !atividadeIds || !atividadeIds.length) return;
+    try {
+      const [curtidas, comentariosContagem, reposts] = await Promise.all([
+        curtidasDaPagina(atividadeIds, user.id),
+        comentariosContagemDaPagina(atividadeIds),
+        repostsDaPagina(atividadeIds, user.id),
+      ]);
+      set({
+        feedCurtidas: { ...get().feedCurtidas, ...curtidas },
+        feedComentariosContagem: { ...get().feedComentariosContagem, ...comentariosContagem },
+        feedReposts: { ...get().feedReposts, ...reposts },
+      });
+    } catch (e) {
+      /* a tabela pode não existir ainda — o feed segue sem os números */
+    }
+  },
+
+  // Mesmo desenho do `curtir` em EstanteAmigo.jsx: otimista, e volta
+  // atrás se o banco recusar.
+  curtirPost: async (atividadeId) => {
+    const { user, feedCurtidas } = get();
+    if (!user) return;
+    const atual = feedCurtidas[atividadeId] || { n: 0, eu: false };
+    set({
+      feedCurtidas: {
+        ...feedCurtidas,
+        [atividadeId]: { n: atual.n + (atual.eu ? -1 : 1), eu: !atual.eu },
+      },
+    });
+    try {
+      await alternarCurtidaAtividade(atividadeId, atual.eu, user.id);
+    } catch (e) {
+      set({ feedCurtidas: { ...get().feedCurtidas, [atividadeId]: atual } });
+      get().mostrarToast("Não foi possível curtir.");
+    }
+  },
+
+  // ---------- Repostar ----------
+  // `originalId` é sempre o id do post ORIGINAL, nunca o de uma linha de
+  // repost — ver o comentário em `feedReposts` acima. Otimista como o
+  // curtir, com o mesmo revert em caso de recusa.
+  //
+  // `legenda` vazia é o repost simples (um toque); com texto é o
+  // "citar" — a mesma chamada serve para os dois, então o botão de um
+  // toque e o RepostarModal usam esta ação sem se preocupar com qual é.
+  repostar: async (originalId, legenda) => {
+    const { user, feedReposts } = get();
+    if (!user) return;
+    const atual = feedReposts[originalId] || { n: 0, eu: false };
+    if (atual.eu) return; // já repostado — o botão vira "Repostado", não republica
+    set({ feedReposts: { ...feedReposts, [originalId]: { n: atual.n + 1, eu: true } } });
+    try {
+      await repostarNoServico(originalId, legenda);
+      // Um repost novo é uma linha nova no SEU feed — recomeça do zero
+      // para ela aparecer, o mesmo gesto de `alternarSeguir`.
+      get().carregarFeed(false);
+    } catch (e) {
+      set({ feedReposts: { ...get().feedReposts, [originalId]: atual } });
+      get().mostrarToast("Não foi possível repostar.");
+    }
+  },
+
+  desfazerRepost: async (originalId) => {
+    const { user, feedReposts } = get();
+    if (!user) return;
+    const atual = feedReposts[originalId] || { n: 0, eu: false };
+    if (!atual.eu) return;
+    set({
+      feedReposts: { ...feedReposts, [originalId]: { n: Math.max(0, atual.n - 1), eu: false } },
+    });
+    try {
+      await desfazerRepostNoServico(originalId, user.id);
+      get().carregarFeed(false);
+    } catch (e) {
+      set({ feedReposts: { ...get().feedReposts, [originalId]: atual } });
+      get().mostrarToast("Não foi possível desfazer o repost.");
+    }
+  },
+
+  // `info` chega pronto do FeedCard — ver o comentário em `comentandoEm`.
+  // Os TEXTOS só são buscados na primeira vez que o post abre; abrir de
+  // novo reaproveita o que já veio.
+  abrirComentarios: (info) => {
+    set({ comentandoEm: info });
+    const { atividadeId } = info;
+    if (get().feedComentarios[atividadeId]) return;
+    comentariosDe(atividadeId)
+      .then((lista) => set({ feedComentarios: { ...get().feedComentarios, [atividadeId]: lista } }))
+      .catch(() => get().mostrarToast("Não foi possível carregar os comentários."));
+  },
+
+  fecharComentarios: () => set({ comentandoEm: null }),
+
+  // `texto` pode vir vazio se houver uma FOTO — a mesma regra do CHECK
+  // em comentarios.sql (precisa de um dos dois, não dos dois).
+  enviarComentario: async (atividadeId, texto, imagemUrl) => {
+    const limpo = (texto || "").trim();
+    if (!limpo && !imagemUrl) return;
+    try {
+      const criado = await comentar(atividadeId, limpo || null, imagemUrl);
+      const atuais = get().feedComentarios[atividadeId] || [];
+      set({
+        feedComentarios: { ...get().feedComentarios, [atividadeId]: [...atuais, criado] },
+        feedComentariosContagem: {
+          ...get().feedComentariosContagem,
+          [atividadeId]: (get().feedComentariosContagem[atividadeId] || 0) + 1,
+        },
+      });
+    } catch (e) {
+      get().mostrarToast("Não foi possível comentar.");
+    }
+  },
+
+  // ---------- Um post livre, sem obra por trás ----------
+  // O botão "Publicar" do feed, como um tweet solto — ver `podePublicar`
+  // em lib/feed.js para o motivo de ele nunca passar pela preferência
+  // "o que seus amigos veem". Usa `publicarNoFeed` (do estanteSlice, que
+  // esta fatia enxerga via `get()`) para herdar de graça a mesma fila
+  // offline e o mesmo retry que todo outro evento já tem.
+  criarPost: (texto, imagemUrl) => {
+    const limpo = (texto || "").trim();
+    if (!limpo && !imagemUrl) return;
+    get().publicarNoFeed([
+      {
+        tipo: "postou",
+        obra_id: null,
+        dados: {
+          ...(limpo ? { legenda: limpo } : {}),
+          ...(imagemUrl ? { imagem_url: imagemUrl } : {}),
+        },
+      },
+    ]);
   },
 
   // Envia a recomendação como mensagem no chat com o amigo.

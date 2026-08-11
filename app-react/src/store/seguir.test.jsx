@@ -15,6 +15,7 @@ vi.mock("../services/socialService", async (real) => ({
 vi.mock("../services/feedService", () => ({
   paginaDoFeed: (...a) => paginaDoFeed(...a),
   publicarAtividades: vi.fn(async () => {}),
+  repostsDaPagina: vi.fn(async () => ({})),
 }));
 
 import { useStore } from "./useStore";
