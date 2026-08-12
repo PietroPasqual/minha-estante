@@ -45,6 +45,7 @@ const montar = (p = {}) =>
     perfil: { user_id: "u1", feed_tipos: null },
     historicoObra: { ...obraBase, ...p },
     obras: [{ ...obraBase, ...p }],
+    toast: null,
   });
 
 afterEach(cleanup);
@@ -114,5 +115,37 @@ describe("Sua resenha no histórico", () => {
     fireEvent.click(screen.getByText("Editar"));
     expect(screen.getByPlaceholderText("O que você achou desta obra?").value).toBe("Texto antigo.");
     expect(screen.getByRole("checkbox").checked).toBe(true);
+  });
+});
+
+// ---------- o filtro trava ANTES de salvar ----------
+// A resenha também publica um trecho no feed (ver lib/feed.js) — os
+// outros compositores de texto solto já passavam pelo filtro.
+describe("Sua resenha — filtro de baixo calão", () => {
+  it("com palavrão, não salva e avisa com a palavra censurada", async () => {
+    montar();
+    render(<HistoricoModal />);
+    fireEvent.click(screen.getByText("+ Escrever resenha"));
+    fireEvent.change(screen.getByPlaceholderText("O que você achou desta obra?"), {
+      target: { value: "isso é bosta" },
+    });
+    fireEvent.click(screen.getByText("Salvar resenha"));
+
+    expect(atualizarObra).not.toHaveBeenCalled();
+    await waitFor(() => expect(useStore.getState().toast).toBeTruthy());
+    expect(useStore.getState().toast.msg).toContain("b***a");
+  });
+
+  it("a edição continua aberta para a pessoa corrigir", async () => {
+    montar();
+    render(<HistoricoModal />);
+    fireEvent.click(screen.getByText("+ Escrever resenha"));
+    fireEvent.change(screen.getByPlaceholderText("O que você achou desta obra?"), {
+      target: { value: "que merda" },
+    });
+    fireEvent.click(screen.getByText("Salvar resenha"));
+
+    await waitFor(() => expect(useStore.getState().toast).toBeTruthy());
+    expect(screen.getByPlaceholderText("O que você achou desta obra?")).toBeTruthy();
   });
 });

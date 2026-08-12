@@ -7,17 +7,41 @@ export async function buscarPerfil(userId) {
   return data;
 }
 
+// Uma gravação por vez, por usuário — ver o comentário em `salvarPerfil`.
+const filaPerfil = new Map(); // userId -> promessa da última gravação em andamento
+
 // Grava MESCLANDO com o perfil existente.
 // (ler antes de gravar evita apagar share_id/username — bug real do app antigo)
-export async function salvarPerfil(userId, campos) {
-  const atual = (await buscarPerfil(userId)) || {};
-  const { data, error } = await sb
-    .from("perfis")
-    .upsert({ ...atual, user_id: userId, ...campos }, { onConflict: "user_id" })
-    .select()
-    .maybeSingle();
-  if (error) throw error;
-  return data;
+//
+// ---------- por que uma fila, e não só ler-e-gravar ----------
+// Ler-então-gravar tem uma corrida: duas chamadas para o MESMO usuário,
+// disparadas quase juntas (dois interruptores trocados rápido — ver
+// `alternarTipo`/`alternarVisibilidade` em ConfiguracoesTab.jsx), podem
+// cada uma ler o perfil ANTES de a outra terminar de gravar. Quem grava
+// por último então mescla com um "atual" já desatualizado, e apaga
+// silenciosamente o que a primeira tinha acabado de escrever — a tela
+// mostra os dois trocados, mas o banco perdeu um.
+//
+// Encadear pela fila (a gravação de um usuário espera a anterior DELE
+// terminar antes de ler) fecha essa janela dentro da mesma aba. Entre
+// abas ou aparelhos diferentes a corrida continua existindo — exigiria
+// controle de versão no banco —, mas é o caso raro; o daqui é o comum.
+export function salvarPerfil(userId, campos) {
+  const anterior = filaPerfil.get(userId) || Promise.resolve();
+  const proxima = anterior
+    .catch(() => {}) // uma falha anterior não pode travar as gravações seguintes
+    .then(async () => {
+      const atual = (await buscarPerfil(userId)) || {};
+      const { data, error } = await sb
+        .from("perfis")
+        .upsert({ ...atual, user_id: userId, ...campos }, { onConflict: "user_id" })
+        .select()
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    });
+  filaPerfil.set(userId, proxima);
+  return proxima;
 }
 
 // O @nick ainda está livre?

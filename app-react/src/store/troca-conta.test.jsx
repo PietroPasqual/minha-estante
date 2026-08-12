@@ -41,6 +41,8 @@ const estadoDeA = {
   comentandoEm: { atividadeId: "e1" },
   seguindo: new Set(["X"]),
   idsPublicos: ["X"],
+  colecoes: [{ nome: "Favoritas", visibilidade: "link", token: "abc123" }],
+  colecaoOcupada: null,
 };
 
 // Sair e entrar com outra conta deixava a estante anterior na tela até a
@@ -91,6 +93,16 @@ describe("trocar de conta não vaza dados", () => {
     expect(e.comentandoEm).toBeNull();
     expect(e.seguindo).toBeNull();
     expect(e.idsPublicos).toEqual([]);
+  });
+
+  // `carregarColecoes` (colecoesSlice) só busca de novo se `colecoes`
+  // estiver vazio ou a última busca tiver mais de 30s — sem limpar
+  // aqui, trocar de conta dentro dessa janela mostrava a lista de
+  // coleções publicadas de quem saiu.
+  it("as coleções publicadas da conta anterior somem", () => {
+    useStore.getState().setUser({ id: "B" });
+    expect(useStore.getState().colecoes).toBeNull();
+    expect(useStore.getState().colecaoOcupada).toBeNull();
   });
 
   it("telas abertas da conta anterior são fechadas", () => {
