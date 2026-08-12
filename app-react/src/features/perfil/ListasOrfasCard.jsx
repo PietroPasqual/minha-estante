@@ -48,7 +48,7 @@ export default function ListasOrfasCard() {
             className="chip"
             key={nome}
             onClick={() => removerColecao(nome)}
-            disabled={ocupada === nome}
+            disabled={ocupada.has(nome)}
             title={`Remover a lista publicada "${nome}"`}
           >
             {nome} ✕

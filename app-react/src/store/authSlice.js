@@ -100,7 +100,7 @@ export const criarAuthSlice = (set, get) => ({
         // dentro dessa janela via a lista de coleções publicadas de
         // quem saiu.
         colecoes: null,
-        colecaoOcupada: null,
+        colecaoOcupada: new Set(),
       });
     }
     set({ user });

@@ -13,7 +13,7 @@ const montar = (p = {}) =>
     user: { id: "eu" },
     obras: [],
     colecoes: [],
-    colecaoOcupada: null,
+    colecaoOcupada: new Set(),
     removerColecao,
     carregarColecoes: vi.fn(),
     ...p,
@@ -62,7 +62,9 @@ describe("as listas publicadas que perderam a coleção", () => {
   });
 
   it("removendo esta, o chip dela trava e os outros não", () => {
-    const { container } = montarE([], [linha("A"), linha("B")], { colecaoOcupada: "A" });
+    const { container } = montarE([], [linha("A"), linha("B")], {
+      colecaoOcupada: new Set(["A"]),
+    });
     const [a, b] = chips(container);
     expect(a.disabled).toBe(true);
     expect(b.disabled).toBe(false);

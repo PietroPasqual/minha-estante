@@ -21,7 +21,7 @@ const montar = (p = {}) =>
     user: { id: "eu" },
     obras: DUAS,
     colecoes: [],
-    colecaoOcupada: null,
+    colecaoOcupada: new Set(),
     toast: null,
     alternarColecao,
     carregarColecoes: vi.fn(),
@@ -77,13 +77,13 @@ describe("o controle de publicar a coleção", () => {
   });
 
   it("gravando esta coleção, o botão trava", () => {
-    montar({ colecaoOcupada: "Berserk" });
+    montar({ colecaoOcupada: new Set(["Berserk"]) });
     const { container } = desenhar();
     expect(botao(container).disabled).toBe(true);
   });
 
   it("gravando OUTRA coleção, este botão continua livre", () => {
-    montar({ colecaoOcupada: "Miura" });
+    montar({ colecaoOcupada: new Set(["Miura"]) });
     const { container } = desenhar();
     expect(botao(container).disabled).toBe(false);
   });

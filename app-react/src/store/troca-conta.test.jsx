@@ -42,7 +42,7 @@ const estadoDeA = {
   seguindo: new Set(["X"]),
   idsPublicos: ["X"],
   colecoes: [{ nome: "Favoritas", visibilidade: "link", token: "abc123" }],
-  colecaoOcupada: null,
+  colecaoOcupada: new Set(["Favoritas"]),
 };
 
 // Sair e entrar com outra conta deixava a estante anterior na tela até a
@@ -102,7 +102,7 @@ describe("trocar de conta não vaza dados", () => {
   it("as coleções publicadas da conta anterior somem", () => {
     useStore.getState().setUser({ id: "B" });
     expect(useStore.getState().colecoes).toBeNull();
-    expect(useStore.getState().colecaoOcupada).toBeNull();
+    expect(useStore.getState().colecaoOcupada).toEqual(new Set());
   });
 
   it("telas abertas da conta anterior são fechadas", () => {
