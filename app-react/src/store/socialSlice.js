@@ -377,13 +377,11 @@ export const criarSocialSlice = (set, get) => ({
 
   fecharComentarios: () => set({ comentandoEm: null }),
 
-  // `texto` pode vir vazio se houver uma FOTO — a mesma regra do CHECK
-  // em comentarios.sql (precisa de um dos dois, não dos dois).
-  enviarComentario: async (atividadeId, texto, imagemUrl) => {
+  enviarComentario: async (atividadeId, texto) => {
     const limpo = (texto || "").trim();
-    if (!limpo && !imagemUrl) return;
+    if (!limpo) return;
     try {
-      const criado = await comentar(atividadeId, limpo || null, imagemUrl);
+      const criado = await comentar(atividadeId, limpo);
       const atuais = get().feedComentarios[atividadeId] || [];
       set({
         feedComentarios: { ...get().feedComentarios, [atividadeId]: [...atuais, criado] },
@@ -410,18 +408,15 @@ export const criarSocialSlice = (set, get) => ({
   // quem aperta "Publicar" precisa ver o post aparecer, ou saber que
   // falhou. Mesmo desenho de `repostar` — tenta, recarrega o feed se
   // deu certo, avisa se não deu.
-  criarPost: async (texto, imagemUrl) => {
+  criarPost: async (texto) => {
     const limpo = (texto || "").trim();
-    if (!limpo && !imagemUrl) return;
+    if (!limpo) return;
     try {
       await publicarAtividades([
         {
           tipo: "postou",
           obra_id: null,
-          dados: {
-            ...(limpo ? { legenda: limpo } : {}),
-            ...(imagemUrl ? { imagem_url: imagemUrl } : {}),
-          },
+          dados: { legenda: limpo },
         },
       ]);
       get().carregarFeed(false);

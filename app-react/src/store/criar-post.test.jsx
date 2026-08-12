@@ -52,26 +52,8 @@ describe("criarPost", () => {
     ]);
   });
 
-  it("foto sozinha, sem texto, também publica", async () => {
-    await act(async () => useStore.getState().criarPost("", "https://x/posts/u1/foto.jpg"));
-    expect(publicados()).toEqual([
-      { tipo: "postou", obra_id: null, dados: { imagem_url: "https://x/posts/u1/foto.jpg" } },
-    ]);
-  });
-
-  it("texto e foto juntos vão os dois", async () => {
-    await act(async () => useStore.getState().criarPost("  Olha só  ", "https://x/foto.jpg"));
-    expect(publicados()).toEqual([
-      {
-        tipo: "postou",
-        obra_id: null,
-        dados: { legenda: "Olha só", imagem_url: "https://x/foto.jpg" },
-      },
-    ]);
-  });
-
-  it("sem texto e sem foto, não publica nada", async () => {
-    await act(async () => useStore.getState().criarPost("   ", null));
+  it("sem texto, não publica nada", async () => {
+    await act(async () => useStore.getState().criarPost("   "));
     expect(publicarAtividades).not.toHaveBeenCalled();
   });
 

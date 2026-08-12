@@ -1,11 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
 
-const enviarImagemDoPost = vi.hoisted(() => vi.fn(async () => "https://x/posts/eu/foto.jpg"));
-vi.mock("../../../services/postsService", () => ({
-  enviarImagemDoPost: (...a) => enviarImagemDoPost(...a),
-}));
-
 import { useStore } from "../../../store/useStore";
 import ComentariosModal from "../ComentariosModal";
 
@@ -34,12 +29,7 @@ const montar = (p = {}) =>
     ...p,
   });
 
-const foto = () => new File(["conteudo"], "foto.jpg", { type: "image/jpeg" });
-
-afterEach(() => {
-  cleanup();
-  enviarImagemDoPost.mockClear();
-});
+afterEach(cleanup);
 
 // ---------- é uma TELA, não um pop-up ----------
 // Sai do `Modal` compartilhado (bottom sheet no celular, diálogo
@@ -103,7 +93,10 @@ describe("ComentariosModal — o post pinado e a conversa", () => {
     expect(getByText("que emocionante!", { exact: false })).toBeTruthy();
   });
 
-  it("comentário com foto mostra a imagem", () => {
+  // Comentários antigos (de antes de a foto ter sido tirada do ar) ainda
+  // podem ter uma imagem gravada — continuam aparecendo normalmente,
+  // só não é mais possível ENVIAR uma nova.
+  it("comentário antigo com foto ainda mostra a imagem", () => {
     montar({
       feedComentarios: {
         a1: [{ id: "c1", user_id: "ana", texto: null, imagem_url: "https://x/foto.jpg" }],
@@ -124,14 +117,14 @@ describe("ComentariosModal — o post pinado e a conversa", () => {
 });
 
 describe("ComentariosModal — escrever um comentário", () => {
-  it("Enviar manda o texto (sem foto) e limpa o campo", async () => {
+  it("Enviar manda o texto e limpa o campo", async () => {
     const enviarComentario = vi.fn(async () => {});
     montar({ enviarComentario, feedComentarios: { a1: [] } });
     const { getByPlaceholderText, getByText } = render(<ComentariosModal />);
     const campo = getByPlaceholderText("Escreva um comentário…");
     fireEvent.change(campo, { target: { value: "concordo!" } });
     fireEvent.click(getByText("Enviar"));
-    await waitFor(() => expect(enviarComentario).toHaveBeenCalledWith("a1", "concordo!", null));
+    await waitFor(() => expect(enviarComentario).toHaveBeenCalledWith("a1", "concordo!"));
     expect(campo.value).toBe("");
   });
 
@@ -142,64 +135,12 @@ describe("ComentariosModal — escrever um comentário", () => {
     const campo = getByPlaceholderText("Escreva um comentário…");
     fireEvent.change(campo, { target: { value: "oi" } });
     fireEvent.keyDown(campo, { key: "Enter" });
-    await waitFor(() => expect(enviarComentario).toHaveBeenCalledWith("a1", "oi", null));
+    await waitFor(() => expect(enviarComentario).toHaveBeenCalledWith("a1", "oi"));
   });
 
-  it("texto vazio (sem foto) não habilita o Enviar", () => {
+  it("texto vazio não habilita o Enviar", () => {
     montar({ feedComentarios: { a1: [] } });
     const { getByText } = render(<ComentariosModal />);
     expect(getByText("Enviar").disabled).toBe(true);
-  });
-});
-
-// ---------- também dá para comentar só com foto ----------
-describe("ComentariosModal — foto no comentário", () => {
-  it("escolher uma foto sobe na hora e mostra a prévia", async () => {
-    montar({ feedComentarios: { a1: [] } });
-    const { container } = render(<ComentariosModal />);
-    const input = container.querySelector('input[type="file"]');
-    fireEvent.change(input, { target: { files: [foto()] } });
-
-    await waitFor(() => expect(container.querySelector(".comentario-novo-foto img")).toBeTruthy());
-    expect(enviarImagemDoPost).toHaveBeenCalledWith(expect.anything(), "eu");
-  });
-
-  it("com foto e sem texto, o Enviar já habilita", async () => {
-    const enviarComentario = vi.fn(async () => {});
-    montar({ enviarComentario, feedComentarios: { a1: [] } });
-    const { container, getByText } = render(<ComentariosModal />);
-    const input = container.querySelector('input[type="file"]');
-    fireEvent.change(input, { target: { files: [foto()] } });
-    await waitFor(() => expect(container.querySelector(".comentario-novo-foto img")).toBeTruthy());
-
-    expect(getByText("Enviar").disabled).toBe(false);
-    fireEvent.click(getByText("Enviar"));
-    await waitFor(() =>
-      expect(enviarComentario).toHaveBeenCalledWith("a1", "", "https://x/posts/eu/foto.jpg")
-    );
-  });
-
-  it("Remover foto tira a prévia e desabilita o Enviar de novo", async () => {
-    montar({ feedComentarios: { a1: [] } });
-    const { container, getByLabelText, getByText } = render(<ComentariosModal />);
-    const input = container.querySelector('input[type="file"]');
-    fireEvent.change(input, { target: { files: [foto()] } });
-    await waitFor(() => expect(container.querySelector(".comentario-novo-foto img")).toBeTruthy());
-
-    fireEvent.click(getByLabelText("Remover foto"));
-    expect(container.querySelector(".comentario-novo-foto")).toBeNull();
-    expect(getByText("Enviar").disabled).toBe(true);
-  });
-
-  it("falha no envio avisa e não trava o campo de texto", async () => {
-    enviarImagemDoPost.mockRejectedValueOnce(new Error("Imagem muito grande (máx. 5 MB)."));
-    montar({ feedComentarios: { a1: [] } });
-    const { container } = render(<ComentariosModal />);
-    const input = container.querySelector('input[type="file"]');
-    fireEvent.change(input, { target: { files: [foto()] } });
-
-    await waitFor(() => expect(useStore.getState().toast).toBeTruthy());
-    expect(useStore.getState().toast.msg).toMatch(/máx/i);
-    expect(container.querySelector(".comentario-novo-foto")).toBeNull();
   });
 });

@@ -154,27 +154,4 @@ describe("enviarComentario", () => {
     expect(useStore.getState().feedComentarios.a1).toBeUndefined();
     expect(useStore.getState().toast.msg).toMatch(/comentar/i);
   });
-
-  it("sem texto, mas com foto, ainda manda — a foto sozinha é conteúdo", async () => {
-    montar({ feedComentarios: { a1: [] } });
-    comentar.mockResolvedValueOnce({
-      id: "c1",
-      atividade_id: "a1",
-      user_id: "u1",
-      texto: null,
-      imagem_url: "https://x/posts/u1/foto.jpg",
-    });
-    await act(async () =>
-      useStore.getState().enviarComentario("a1", "", "https://x/posts/u1/foto.jpg")
-    );
-    expect(comentar).toHaveBeenCalledWith("a1", null, "https://x/posts/u1/foto.jpg");
-    expect(useStore.getState().feedComentarios.a1[0].imagem_url).toBe(
-      "https://x/posts/u1/foto.jpg"
-    );
-  });
-
-  it("sem texto e sem foto, não manda nada", async () => {
-    await act(async () => useStore.getState().enviarComentario("a1", "", null));
-    expect(comentar).not.toHaveBeenCalled();
-  });
 });
