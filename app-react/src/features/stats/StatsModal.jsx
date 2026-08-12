@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import { CONQUISTAS, calcularStats, progressoDe } from "../../lib/conquistas";
 import { SeisMeses } from "../../components/StreakBar";
 import { leiturasPorSemana } from "../../services/statsService";
@@ -22,7 +22,12 @@ const diaMes = (t) => {
 
 // ---------- Modal de Estatísticas ----------
 export default function StatsModal() {
-  const { amizades, grupos, fecharStats, abrirWrapped } = useStore();
+  const { amizades, grupos, fecharStats, abrirWrapped } = useCampos(
+    "amizades",
+    "grupos",
+    "fecharStats",
+    "abrirWrapped"
+  );
   const obras = useObrasAtivas();
   const [semanas, setSemanas] = useState(null);
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import Modal from "../../components/Modal";
 import { leiturasDaObra } from "../../services/statsService";
 import { porMes, sessoes, ritmoDe, previsaoDe } from "../../lib/historico";
@@ -26,7 +26,12 @@ const dataCheia = (iso) => {
 // Usa a tabela `leituras`, que sempre guardou esses dados sem que
 // nada no app os mostrasse.
 export default function HistoricoModal() {
-  const { historicoObra, fecharHistorico, salvarResenha, mostrarToast } = useStore();
+  const { historicoObra, fecharHistorico, salvarResenha, mostrarToast } = useCampos(
+    "historicoObra",
+    "fecharHistorico",
+    "salvarResenha",
+    "mostrarToast"
+  );
   const obra = historicoObra;
   const [leituras, setLeituras] = useState(null);
   const [editandoResenha, setEditandoResenha] = useState(false);

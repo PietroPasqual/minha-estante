@@ -16,7 +16,7 @@ import { escrever } from "../../lib/armazenamento";
 // acrescentar um slide não repinta os outros.
 const CORES = ["--social", "--red", "--blue", "--purple", "--green", "--gold"];
 export default function WrappedModal() {
-  const { fecharWrapped } = useStore();
+  const fecharWrapped = useStore((s) => s.fecharWrapped);
   const obras = useObrasAtivas();
 
   // marca a conquista "Retrospectiva" na primeira vez

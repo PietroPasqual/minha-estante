@@ -1,10 +1,10 @@
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import { StreakBar, SeisMeses } from "../../components/StreakBar";
 
 // ---------- Sequência de leitura, completa (a versão resumida vira
 // um selo no cabeçalho — aqui fica o detalhe: recorde e mapa do ano) ----------
 export default function StreakCard() {
-  const { streak, melhor, leituras } = useStore();
+  const { streak, melhor, leituras } = useCampos("streak", "melhor", "leituras");
   if (!streak.atual && !melhor && !leituras.length) return null;
 
   return (

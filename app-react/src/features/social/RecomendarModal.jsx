@@ -1,11 +1,18 @@
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import Modal from "../../components/Modal";
 import { outroLado } from "../../services/socialService";
 
 // ---------- Recomendar obra para um amigo ----------
 // Manda a obra como mensagem no chat, com a sua nota e o link.
 export default function RecomendarModal() {
-  const { user, amizades, nomes, recomendando, fecharRecomendar, enviarRecomendacao } = useStore();
+  const { user, amizades, nomes, recomendando, fecharRecomendar, enviarRecomendacao } = useCampos(
+    "user",
+    "amizades",
+    "nomes",
+    "recomendando",
+    "fecharRecomendar",
+    "enviarRecomendacao"
+  );
   const amigos = amizades.filter((a) => a.status === "aceita");
 
   return (
