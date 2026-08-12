@@ -12,10 +12,8 @@ import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
 
 // ---------- as outras seções são baixadas quando abertas ----------
-// O Feed é a seção padrão agora, mas continua indo no mesmo pedaço
-// adiado das outras: ele só pesa no primeiro carregamento (o Suspense
-// segura por um instante, uma vez por visita), e todo o resto do app —
-// Estante, Social, Perfil — segue fora do pedaço principal.
+// Social, Perfil e as telas de amigo só pesam quando alguém as abre (o
+// Suspense segura por um instante, uma vez por visita).
 //
 // Medido no build: o JS inicial caiu de 249,5 kB para 186,1 kB (80,3 →
 // 62,0 gzip) e o CSS de 94,0 para 81,0 kB (18,2 → 16,3 gzip). O CSS cai
@@ -25,20 +23,21 @@ import Tipbar from "../components/Tipbar";
 // eles são desenhados POR CIMA da seção e só se alcança tocando num
 // amigo, que é ainda mais raro que abrir o social.
 //
-// A estante NÃO entra: é a seção mais pesada e a mais visitada depois
-// do Feed, então mantê-la fora do pedaço adiado evita que quem for para
-// lá pague uma segunda espera logo em seguida.
+// A estante NÃO entra: é a seção mais pesada e agora também a de
+// entrada, então adiá-la só trocaria uma espera por outra.
+//
+// O `FeedCard` era o quinto adiado daqui. Saiu por segurança — o porquê
+// está em uiSlice.js, junto do `secao`. O arquivo continua no
+// repositório: religar é devolver esta linha e o ramo lá embaixo.
 const Social = lazy(() => import("../features/social/Social"));
 const EstanteAmigo = lazy(() => import("../features/social/EstanteAmigo"));
 const PerfilAmigo = lazy(() => import("../features/social/PerfilAmigo"));
 const Perfil = lazy(() => import("../features/perfil/Perfil"));
-const FeedCard = lazy(() => import("../features/social/FeedCard"));
 
 // ---------- Página principal ----------
 // As abas da estante (`Tabs`) ficam visíveis nela e no social; as abas
 // sociais (`TabsSocial`) só dentro do próprio social — chegar lá pelo PC
-// agora é o botão "Social" do Masthead. No Feed e no Perfil, as duas
-// somem.
+// agora é o botão "Social" do Masthead. No Perfil, as duas somem.
 export default function HomePage() {
   // seletores por campo: assinar a loja inteira fazia a página (e tudo
   // abaixo dela) redesenhar a cada tecla digitada na busca
@@ -74,13 +73,13 @@ export default function HomePage() {
       <main className="container">
         {/* a barra de ferramentas é da estante: não faz sentido no social/perfil */}
         {secao === "lib" && !amigoAberto && !amigoPerfilAberto && <Toolbar />}
-        {secao !== "perfil" && secao !== "feed" && <Tabs />}
+        {secao !== "perfil" && <Tabs />}
         {secao === "social" && <TabsSocial />}
 
-        {/* O ramo da estante não tem componente adiado, então o
-            Suspense nunca segura nada nele — mas o Feed é a seção padrão,
-            então o `fallback` aparece logo na primeira visita, antes de
-            aparecer de novo (uma vez cada) ao abrir Social ou Perfil. */}
+        {/* O ramo da estante não tem componente adiado, então o Suspense
+            nunca segura nada nele — e a estante é a seção de entrada.
+            O `fallback` só aparece ao abrir Social ou Perfil, uma vez
+            cada. */}
         <Suspense fallback={<div className="loading mono">carregando…</div>}>
           {amigoAberto ? (
             <EstanteAmigo />
@@ -88,8 +87,6 @@ export default function HomePage() {
             <PerfilAmigo />
           ) : secao === "perfil" ? (
             <Perfil />
-          ) : secao === "feed" ? (
-            <FeedCard />
           ) : secao === "social" ? (
             <Social />
           ) : (

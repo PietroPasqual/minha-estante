@@ -69,7 +69,7 @@ describe("trocar de tela larga o que era da tela anterior", () => {
     expect(useStore.getState().secao).toBe("perfil");
 
     useStore.getState().fecharPerfil();
-    expect(useStore.getState().secao).toBe("feed");
+    expect(useStore.getState().secao).toBe("lib");
 
     useStore.getState().irParaSocial("grupos");
     expect(useStore.getState().secao).toBe("social");
