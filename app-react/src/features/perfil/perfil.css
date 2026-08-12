@@ -620,3 +620,59 @@
   font-weight: 700;
   color: var(--muted);
 }
+
+/* ---------- no PC o perfil vira painel ---------- */
+/* Eram nove cartões numa pilha só: num monitor, uma coluna de 1320px de
+   largura e vários metros de altura, para mostrar o que caberia numa
+   tela. Este arquivo tinha UM `@media` em 622 linhas, e ele só mexia no
+   `.perfil-activity`.
+
+   ---------- por que duas colunas na ordem que já existe ----------
+   Os comentários do Perfil.jsx dizem que a sequência é deliberada:
+   "agora" (sequência, título, no ar) antes dos números do acervo, e os
+   números antes do diário, que olha para trás. A alternativa era fixar
+   cada grupo numa coluna.
+
+   Fica na ordem: a grade preenche fileira a fileira, então a LEITURA em
+   Z — esquerda, direita, próxima fileira — percorre exatamente a mesma
+   sequência de hoje. O que muda é que cartões vizinhos passam a ficar
+   lado a lado em vez de empilhados; a narrativa sobrevive inteira.
+   Fixar por coluna é que a quebraria: leria-se a primeira coluna toda e
+   depois a segunda, e "Amigos" acabaria acima dos números.
+
+   O cabeçalho da pessoa atravessa as duas: ele não é um bloco de
+   conteúdo, é quem a pessoa é. Idem a aba Configurações, que é um
+   formulário e não um painel.
+
+   ---------- e por que param em DUAS ----------
+   Três colunas acima de 1600px foram medidas antes de descartadas:
+
+     2 colunas a 2000px   cartão 631px   altura 1799px
+     3 colunas a 2000px   cartão 412px   altura 1668px
+
+   131px de altura (7%) em troca de cartões 35% mais estreitos. E o
+   desequilíbrio piora: o "No ar" lista obras e fica altíssimo, então
+   com três ele deixa DUAS colunas curtas paradas ao lado dele em vez de
+   uma. Com duas, a altura já caiu de 2796px para 1833px a 1440px — o
+   problema que esta etapa existe para resolver. */
+@media (min-width: 1200px) {
+  .perfil-page {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+    align-items: start;
+  }
+  .perfil-topbar-row,
+  .perfil-card-hero,
+  .config-tab {
+    grid-column: 1 / -1;
+  }
+  /* o respiro entre cartões passa a ser o `gap` da grade — mantido o
+     mesmo 26px de antes, para o ritmo vertical não mudar */
+  .perfil-page > .perfil-card {
+    margin-top: 0;
+  }
+  .perfil-topbar-row {
+    margin-bottom: 0;
+  }
+}
