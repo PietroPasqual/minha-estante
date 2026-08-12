@@ -1,12 +1,17 @@
 import { useCampos } from "../store/useCampos";
-import { IconRelogio, IconLivroFechado, IconPessoas, IconPerfil } from "./Icons";
+import { IconLivroFechado, IconPessoas, IconPerfil } from "./Icons";
 import { traduzir } from "../lib/i18n";
 
 // ---------- Navegação inferior (celular) ----------
-// Quatro ícones, sem texto visível: Feed, Estante, Social e Perfil não
-// cabiam em rótulos legíveis lado a lado depois que o Feed virou o
-// quarto item. O nome de cada um continua existindo — só que só para
-// quem usa leitor de tela (classe `sr-only`, não `display:none`).
+// Estante, Social e Perfil, sem texto visível: os rótulos não cabiam
+// lado a lado quando eram quatro. O nome de cada um continua existindo —
+// só que só para quem usa leitor de tela (classe `sr-only`, não
+// `display:none`). Ficaram três com a saída do Feed, e o texto segue
+// escondido: religá-lo devolve o quarto, e o rótulo visível teria de
+// sumir de novo.
+//
+// O Feed era o primeiro ícone. Foi desligado por segurança — o porquê
+// está em uiSlice.js, junto do `secao`.
 export default function BottomNav() {
   const { abrirForm, abrirPerfil, secao, setSecao, amizades, user, naoLidas, idioma } = useCampos(
     "abrirForm",
@@ -23,17 +28,6 @@ export default function BottomNav() {
 
   return (
     <nav className="bottom-nav" aria-label={t("Navegação principal")}>
-      <button
-        className={`bnav-item ${secao === "feed" ? "ativo" : ""}`}
-        data-nav="feed"
-        onClick={() => setSecao("feed")}
-      >
-        <span className="bnav-ico">
-          <IconRelogio />
-        </span>
-        <span className="bnav-txt sr-only">Feed</span>
-      </button>
-
       <button
         className={`bnav-item ${secao === "lib" ? "ativo" : ""}`}
         data-nav="lib"

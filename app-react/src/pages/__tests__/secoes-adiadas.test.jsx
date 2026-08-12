@@ -119,16 +119,6 @@ describe("as seções adiadas realmente montam", () => {
     await waitFor(() => expect(document.querySelector(".conexoes")).toBeTruthy());
   });
 
-  // O Feed virou a seção padrão (ver uiSlice.js): é a primeira coisa que
-  // quem abre o app encontra, então o teste usa o `secao: "lib"` do
-  // `base` explicitamente — sem isso, todo teste desta suíte que não
-  // definisse `secao` cairia aqui por engano.
-  it("o Feed monta quando a seção abre", async () => {
-    useStore.setState({ secao: "feed", feed: [], amizades: [] });
-    render(<HomePage />);
-    await waitFor(() => expect(document.querySelector(".feed-card")).toBeTruthy());
-  });
-
   it("a estante do amigo monta", async () => {
     useStore.setState({ amigoAberto: { id: "u2", nome: "Fulano" } });
     render(<HomePage />);
@@ -139,6 +129,19 @@ describe("as seções adiadas realmente montam", () => {
     useStore.setState({ amigoPerfilAberto: { id: "u2", nome: "Beltrano" } });
     render(<HomePage />);
     await waitFor(() => expect(screen.getByText(/Beltrano/)).toBeTruthy());
+  });
+
+  // ---------- e o Feed não monta mais ----------
+  // O ramo dele saiu daqui (ver uiSlice.js para o porquê). O que este
+  // teste garante não é só a ausência: é que uma `secao` desconhecida
+  // cai na estante em vez de deixar a página em branco. `secao: "feed"`
+  // é justamente o valor que uma aba velha, aberta desde antes da
+  // mudança, ainda pode estar segurando na memória.
+  it("com secao: feed, a página cai na estante em vez de ficar vazia", () => {
+    useStore.setState({ secao: "feed" });
+    render(<HomePage />);
+    expect(document.querySelector(".feed-card")).toBeNull();
+    expect(document.querySelector("#lista-obras, .empty")).toBeTruthy();
   });
 });
 
@@ -160,14 +163,17 @@ describe("as abas sociais não aparecem mais na estante", () => {
 });
 
 // ---------- e continuam FORA do pedaço principal ----------
-// Um `import` normal acrescentado por engano em qualquer uma das cinco
+// Um `import` normal acrescentado por engano em qualquer uma das quatro
 // desfaz o ganho inteiro, sem quebrar teste nenhum e sem aparecer na
 // tela. O sintoma seria só o bundle voltando a crescer, que ninguém
 // percebe olhando o app.
-describe("as cinco continuam sendo baixadas sob demanda", () => {
+//
+// Eram cinco: o `FeedCard` saiu com o Feed (ver uiSlice.js). Se ele
+// voltar, volta para as duas listas abaixo junto.
+describe("as quatro continuam sendo baixadas sob demanda", () => {
   const fonte = readFileSync(resolve(process.cwd(), "src/pages/HomePage.jsx"), "utf8");
 
-  for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil", "FeedCard"]) {
+  for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil"]) {
     it(`${nome} entra por lazy(), não por import direto`, () => {
       expect(fonte).toMatch(new RegExp(`const ${nome} = lazy\\(`));
       expect(fonte, `${nome} voltou a ser importado no topo`).not.toMatch(
@@ -196,7 +202,7 @@ describe("as cinco continuam sendo baixadas sob demanda", () => {
   it("as seções adiadas ficam dentro de um Suspense", () => {
     expect(fonte).toMatch(/<Suspense fallback=/);
     const dentro = fonte.slice(fonte.indexOf("<Suspense"), fonte.indexOf("</Suspense>"));
-    for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil", "FeedCard"]) {
+    for (const nome of ["Social", "EstanteAmigo", "PerfilAmigo", "Perfil"]) {
       expect(dentro, `${nome} ficou fora do Suspense`).toContain(`<${nome} />`);
     }
   });

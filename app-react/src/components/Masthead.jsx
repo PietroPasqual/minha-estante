@@ -1,13 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "../store/useStore";
-import {
-  IconGuia,
-  IconEngrenagem,
-  IconChama,
-  IconRelogio,
-  IconLivroFechado,
-  IconPessoas,
-} from "./Icons";
+import { IconGuia, IconEngrenagem, IconChama, IconLivroFechado, IconPessoas } from "./Icons";
 import { nivelDe, proximoMarco } from "../lib/marcos";
 import { calcularStats } from "../lib/conquistas";
 import { tituloEmUso } from "../lib/titulos";
@@ -125,10 +118,11 @@ export default function Masthead() {
               Então o caminho passa a ser UM só, igual nos dois. E o
               cabeçalho perde o botão mais perigoso da tela, que ficava
               a um dedo de distância de "Perfil". */}
-          {/* Os quatro espelham os quatro ícones do BottomNav (que fica
-              escondido no PC) — faltavam Estante e Social aqui, e sem
-              eles não havia caminho NENHUM de volta para a estante
-              depois de abrir o Feed ou o Perfil pelo PC. */}
+          {/* Estes espelham os ícones do BottomNav (que fica escondido no
+              PC) — faltavam Estante e Social aqui, e sem eles não havia
+              caminho NENHUM de volta para a estante depois de abrir o
+              Perfil pelo PC. Eram quatro: o Feed foi desligado por
+              segurança (o porquê está em uiSlice.js, junto do `secao`). */}
           <span className="user-actions">
             {/* Mostra a língua que o toque LEVA, não a atual — o mesmo
                 padrão da Wikipédia e da maioria dos apps: o rótulo já é
@@ -146,20 +140,13 @@ export default function Masthead() {
               <IconGuia /> {t("Guia")}
             </button>
             {/* ---------- qual seção está aberta ----------
-                Os quatro eram idênticos o tempo todo: num app de quatro
-                seções, nenhum caminho dizia onde a pessoa estava. No
-                celular o BottomNav marca o ativo; aqui não marcava nada.
+                Eram idênticos o tempo todo: nenhum caminho dizia onde a
+                pessoa estava. No celular o BottomNav marca o ativo; aqui
+                não marcava nada.
 
                 `aria-current="page"` junto com a classe, e não só a
                 classe: quem navega por leitor de tela recebe "página
                 atual" em vez de depender da cor invertida. */}
-            <button
-              className={`logout-btn desktop-only ${secao === "feed" ? "ativo" : ""}`}
-              aria-current={secao === "feed" ? "page" : undefined}
-              onClick={() => setSecao("feed")}
-            >
-              <IconRelogio /> Feed
-            </button>
             <button
               className={`logout-btn desktop-only ${secao === "lib" ? "ativo" : ""}`}
               aria-current={secao === "lib" ? "page" : undefined}

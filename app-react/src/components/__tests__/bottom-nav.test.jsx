@@ -19,35 +19,37 @@ const montar = (p = {}) =>
 beforeEach(() => montar());
 afterEach(cleanup);
 
-// ---------- quarto ícone, sem nome nenhum à vista ----------
-// O Feed entrou como primeiro botão quando virou seção própria (ver
-// uiSlice.js), e os quatro perderam o texto visível na mesma mudança —
-// cabiam mal lado a lado. O nome de cada um continua existindo no DOM
-// (classe `sr-only`, não `display:none`) para quem usa leitor de tela.
-describe("BottomNav com o Feed", () => {
-  it("mostra Feed, Estante, Social e Perfil nessa ordem", () => {
+// ---------- ícones sem nome nenhum à vista ----------
+// O texto visível saiu quando o Feed entrou e a barra virou quatro
+// botões — cabiam mal lado a lado. O Feed saiu depois (ver uiSlice.js) e
+// o texto continua escondido de propósito: religá-lo devolve o quarto.
+// O nome de cada um segue no DOM (classe `sr-only`, não `display:none`)
+// para quem usa leitor de tela.
+describe("BottomNav", () => {
+  it("mostra Estante, Social e Perfil nessa ordem", () => {
     const { container } = render(<BottomNav />);
     const nav = [...container.querySelectorAll(".bnav-item")].map((b) => b.dataset.nav);
-    expect(nav).toEqual(["feed", "lib", "social", "perfil"]);
+    expect(nav).toEqual(["lib", "social", "perfil"]);
   });
 
   it("o rótulo de cada botão está no DOM, mas escondido visualmente", () => {
     const { container } = render(<BottomNav />);
     const textos = [...container.querySelectorAll(".bnav-txt")];
-    expect(textos.map((t) => t.textContent)).toEqual(["Feed", "Estante", "Social", "Perfil"]);
+    expect(textos.map((t) => t.textContent)).toEqual(["Estante", "Social", "Perfil"]);
     for (const t of textos) expect(t.classList.contains("sr-only")).toBe(true);
   });
 
-  it("tocar em Feed muda a seção", () => {
+  it("tocar em Social muda a seção", () => {
+    montar({ secao: "lib" });
     const { container } = render(<BottomNav />);
-    fireEvent.click(container.querySelector('[data-nav="feed"]'));
-    expect(useStore.getState().secao).toBe("feed");
+    fireEvent.click(container.querySelector('[data-nav="social"]'));
+    expect(useStore.getState().secao).toBe("social");
   });
 
-  it("marca Feed como ativo quando é a seção atual", () => {
-    montar({ secao: "feed" });
+  it("marca a seção atual como ativa, e só ela", () => {
+    montar({ secao: "social" });
     const { container } = render(<BottomNav />);
-    expect(container.querySelector('[data-nav="feed"]').classList.contains("ativo")).toBe(true);
+    expect(container.querySelector('[data-nav="social"]').classList.contains("ativo")).toBe(true);
     expect(container.querySelector('[data-nav="lib"]').classList.contains("ativo")).toBe(false);
   });
 
@@ -55,6 +57,22 @@ describe("BottomNav com o Feed", () => {
     montar({ idioma: "en" });
     const { container } = render(<BottomNav />);
     const textos = [...container.querySelectorAll(".bnav-txt")];
-    expect(textos.map((t) => t.textContent)).toEqual(["Feed", "Shelf", "Social", "Profile"]);
+    expect(textos.map((t) => t.textContent)).toEqual(["Shelf", "Social", "Profile"]);
+  });
+
+  // ---------- o Feed não tem porta ----------
+  // Tirar o botão é o que desliga o Feed no celular: a seção continua
+  // existindo na loja, e voltar a escrever `setSecao("feed")` aqui a
+  // religa sem mais nada. Este teste é para isso não acontecer por
+  // descuido — quem religar de propósito muda o teste junto e assume a
+  // escolha (ver o porquê da saída em uiSlice.js).
+  it("nenhum botão leva ao Feed", () => {
+    const { container } = render(<BottomNav />);
+    expect(container.querySelector('[data-nav="feed"]')).toBeNull();
+
+    for (const b of container.querySelectorAll(".bnav-item")) {
+      fireEvent.click(b);
+      expect(useStore.getState().secao).not.toBe("feed");
+    }
   });
 });

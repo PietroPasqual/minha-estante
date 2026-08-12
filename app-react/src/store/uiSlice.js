@@ -66,10 +66,20 @@ export const criarUiSlice = (set, get) => ({
 
   formAberto: null, // null | obra (editar) | {} (nova)
 
-  // "feed" é a porta de entrada — troféu de quem chega: as novidades dos
-  // amigos, e não a própria estante, é o que dá vontade de voltar todo
-  // dia. "lib" (estante), "social" e "perfil" continuam existindo.
-  secao: "feed",
+  // ---------- o Feed está desligado ----------
+  // "feed" era a porta de entrada. Saiu POR ORA, por segurança: a linha
+  // do tempo mostra a atividade de qualquer perfil `publico` (ver
+  // supabase/feed-publico.sql), e `publico` virou o padrão — ou seja,
+  // ela alcançava gente que nunca escolheu aparecer para estranhos.
+  //
+  // O que saiu foi só o CAMINHO até ela: o `FeedCard` e tudo em volta
+  // continuam no repositório, sem nenhuma porta na navegação. Religar é
+  // devolver os botões e o ramo da HomePage — mas o que fecha o buraco
+  // de verdade é a política do banco, não esta linha (o comentário no
+  // topo de supabase/feed-publico.sql explica).
+  //
+  // A estante passa a ser a entrada. "social" e "perfil" seguem iguais.
+  secao: "lib",
 
   abaSocial: "amigos", // amigos (gente + conversas) | trilha
 
@@ -156,7 +166,7 @@ export const criarUiSlice = (set, get) => ({
   // parecia que você tinha entrado no perfil dela.
   abrirPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "perfil" }),
 
-  fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "feed" }),
+  fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
 
   setSecao: (secao) => set({ ...AO_TROCAR_DE_TELA, secao }),
   // trocar de aba pelo menu começa do zero: sem conversa escolhida, a

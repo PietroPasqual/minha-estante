@@ -29,7 +29,7 @@ const montar = (p = {}) =>
     grupos: [],
     toast: null,
     streak: { atual: 0, hojeLido: false },
-    secao: "feed",
+    secao: "lib",
     // fixo em português: o padrão real vem do idioma do navegador (ver
     // idiomaDoNavegador em lib/i18n.js), e o jsdom dos testes fala
     // "en-US" — sem isto, os textos em português abaixo quebrariam
@@ -43,14 +43,14 @@ afterEach(cleanup);
 // ---------- O BottomNav some no PC; o cabeçalho é a única navegação ----------
 // Antes deste teste, só Feed e Perfil tinham atalho aqui — quem abria o
 // Feed ou o Perfil pelo PC ficava sem caminho NENHUM de volta para a
-// Estante (nem para o Social).
-describe("o cabeçalho do PC dá os quatro caminhos", () => {
-  it("Estante e Social aparecem, além de Feed e Perfil", () => {
+// Estante (nem para o Social). O Feed saiu depois, por segurança (ver
+// uiSlice.js); os outros três continuam sendo a navegação inteira do PC.
+describe("o cabeçalho do PC dá os três caminhos", () => {
+  it("Estante, Social e Perfil aparecem", () => {
     montar();
     render(<Masthead />);
     expect(screen.getByText("Estante")).toBeTruthy();
     expect(screen.getByText("Social")).toBeTruthy();
-    expect(screen.getByText(/feed/i)).toBeTruthy();
     expect(screen.getByText(/perfil/i)).toBeTruthy();
   });
 
@@ -66,6 +66,21 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
     render(<Masthead />);
     fireEvent.click(screen.getByText("Social"));
     expect(useStore.getState().secao).toBe("social");
+  });
+
+  // ---------- e nenhum leva ao Feed ----------
+  // O par do teste que está no bottom-nav.test.jsx: no PC o cabeçalho é
+  // a navegação inteira, então é aqui que um `setSecao("feed")` de volta
+  // religaria a seção sem querer. Ver o porquê da saída em uiSlice.js.
+  it("nenhum botão leva ao Feed", () => {
+    montar();
+    const { container } = render(<Masthead />);
+    expect(screen.queryByText(/feed/i)).toBeNull();
+
+    for (const b of container.querySelectorAll("button")) {
+      fireEvent.click(b);
+      expect(useStore.getState().secao).not.toBe("feed");
+    }
   });
 
   it("convite de amizade parado aparece também no atalho do cabeçalho", () => {
@@ -85,10 +100,9 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
   });
 });
 
-// ---------- qual dos quatro está aberto ----------
-// Os quatro botões eram idênticos o tempo todo: num app de quatro
-// seções, nada dizia onde a pessoa estava. No celular o BottomNav já
-// marca o ativo; aqui não marcava.
+// ---------- qual deles está aberto ----------
+// Os botões eram idênticos o tempo todo: nada dizia onde a pessoa
+// estava. No celular o BottomNav já marca o ativo; aqui não marcava.
 describe("o cabeçalho marca a seção aberta", () => {
   const botao = (texto) => screen.getByText(texto).closest("button");
 
@@ -109,7 +123,7 @@ describe("o cabeçalho marca a seção aberta", () => {
   });
 
   it("o Perfil marca mesmo sendo aberto por outra ação (abrirPerfil)", () => {
-    montar({ secao: "feed" });
+    montar({ secao: "social" });
     render(<Masthead />);
     fireEvent.click(botao("Perfil"));
     expect(useStore.getState().secao).toBe("perfil");
