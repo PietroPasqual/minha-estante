@@ -12,6 +12,7 @@ import { nivelDe, proximoMarco } from "../lib/marcos";
 import { calcularStats } from "../lib/conquistas";
 import { tituloEmUso } from "../lib/titulos";
 import { soAtivas } from "../lib/arquivo";
+import { traduzir } from "../lib/i18n";
 
 // ---------- Cabeçalho ----------
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
@@ -27,6 +28,9 @@ export default function Masthead() {
   const streak = useStore((s) => s.streak);
   const marcoNovo = useStore((s) => s.marcoNovo);
   const limparMarco = useStore((s) => s.limparMarco);
+  const idioma = useStore((s) => s.idioma);
+  const trocarIdioma = useStore((s) => s.trocarIdioma);
+  const t = (texto) => traduzir(idioma, texto);
 
   // ---------- a festa dura o tempo da festa ----------
   // O `marcoNovo` é apagado por aqui e não pelo `animationend`: aquele
@@ -125,21 +129,33 @@ export default function Masthead() {
               eles não havia caminho NENHUM de volta para a estante
               depois de abrir o Feed ou o Perfil pelo PC. */}
           <span className="user-actions">
+            {/* Mostra a língua que o toque LEVA, não a atual — o mesmo
+                padrão da Wikipédia e da maioria dos apps: o rótulo já é
+                a próxima escolha, sem precisar de duas cores para dizer
+                qual está ativa. */}
+            <button
+              className="logout-btn"
+              onClick={() => trocarIdioma(idioma === "pt" ? "en" : "pt")}
+              aria-label={idioma === "pt" ? "Switch to English" : "Mudar para português"}
+              title={idioma === "pt" ? "Switch to English" : "Mudar para português"}
+            >
+              {idioma === "pt" ? "EN" : "PT"}
+            </button>
             <button className="logout-btn" onClick={abrirGuia}>
-              <IconGuia /> Guia
+              <IconGuia /> {t("Guia")}
             </button>
             <button className="logout-btn desktop-only" onClick={() => setSecao("feed")}>
               <IconRelogio /> Feed
             </button>
             <button className="logout-btn desktop-only" onClick={() => setSecao("lib")}>
-              <IconLivroFechado /> Estante
+              <IconLivroFechado /> {t("Estante")}
             </button>
             <button className="logout-btn desktop-only" onClick={() => setSecao("social")}>
               <IconPessoas /> Social
               {pendentes > 0 && <span className="con-badge">{pendentes}</span>}
             </button>
             <button className="logout-btn desktop-only" onClick={abrirPerfil}>
-              <IconEngrenagem /> Perfil
+              <IconEngrenagem /> {t("Perfil")}
             </button>
           </span>
         </div>
