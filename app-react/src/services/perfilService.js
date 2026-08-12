@@ -85,10 +85,15 @@ export async function salvarInscricaoPush(userId, inscricao) {
 }
 
 // ---------- o título da conta ----------
-// Grava só esta coluna, e não pelo `salvarPerfil`: aquele lê o perfil
-// inteiro e regrava tudo, o que aqui significaria três idas ao servidor
-// para trocar uma palavra — e uma janela em que outra aba poderia
-// sobrescrever o que acabou de mudar.
+// Grava só esta coluna, e não por um upsert do perfil inteiro: aquele
+// leria o perfil todo e regravaria tudo, o que aqui significaria três
+// idas ao servidor para trocar uma palavra.
+//
+// Ainda assim passa pela MESMA fila de `salvarPerfil`: sem isso, uma
+// gravação concorrente de `salvarPerfil` (outro interruptor em
+// ConfiguracoesTab.jsx) que tivesse lido o perfil ANTES desta gravação
+// terminar reescreveria a linha inteira com o `titulo` velho por cima —
+// a mesma corrida que a fila já fecha para os outros campos.
 //
 // `null` é o padrão ("Leitor"): guardar a palavra faria o valor depender
 // de ela continuar escrita igual no código.
@@ -96,13 +101,20 @@ export async function salvarInscricaoPush(userId, inscricao) {
 // O erro NÃO é engolido de propósito. Quem chama precisa distinguir
 // "falhou" de "a coluna ainda não existe neste banco" (42703, de quem
 // não rodou supabase/titulo-perfil.sql) para dizer a coisa certa.
-export async function salvarTitulo(userId, titulo) {
-  const { data, error } = await sb
-    .from("perfis")
-    .update({ titulo })
-    .eq("user_id", userId)
-    .select()
-    .maybeSingle();
-  if (error) throw error;
-  return data;
+export function salvarTitulo(userId, titulo) {
+  const anterior = filaPerfil.get(userId) || Promise.resolve();
+  const proxima = anterior
+    .catch(() => {})
+    .then(async () => {
+      const { data, error } = await sb
+        .from("perfis")
+        .update({ titulo })
+        .eq("user_id", userId)
+        .select()
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    });
+  filaPerfil.set(userId, proxima);
+  return proxima;
 }

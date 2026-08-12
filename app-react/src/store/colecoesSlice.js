@@ -32,10 +32,14 @@ export const criarColecoesSlice = (set, get) => ({
   // publicada, no instante entre abrir a pasta e a resposta chegar.
   colecoes: null,
 
-  // O nome da coleção com gravação em curso, para o botão dela — e só a
-  // dela — ficar desabilitado. Um booleano só travaria a tela inteira na
-  // lista de órfãs, onde há vários botões.
-  colecaoOcupada: null,
+  // Os nomes das coleções com gravação em curso, para o botão de cada
+  // uma — e só o dela — ficar desabilitado. Um único nome (ou um
+  // booleano) travava QUALQUER outro botão enquanto uma gravação
+  // qualquer estivesse em voo: publicar a lista A desabilitava também o
+  // botão de remover a lista B, sem aviso nenhum de que o clique não
+  // fez nada. Precisa ser um conjunto porque mais de uma pode estar em
+  // voo ao mesmo tempo.
+  colecaoOcupada: new Set(),
 
   // ---------- Carregar ----------
   // Preguiçoso: quem nunca abre uma pasta nunca paga esta consulta. A
@@ -64,13 +68,13 @@ export const criarColecoesSlice = (set, get) => ({
   // chance de decidir errado.
   alternarColecao: async (nome) => {
     const { user, colecoes } = get();
-    if (!user || !nome || get().colecaoOcupada) return;
+    if (!user || !nome || get().colecaoOcupada.has(nome)) return;
 
     const lista = colecoes || [];
     const atual = lista.find((c) => c.nome === nome);
     const publicada = atual && atual.visibilidade === "link";
 
-    set({ colecaoOcupada: nome });
+    set({ colecaoOcupada: new Set(get().colecaoOcupada).add(nome) });
     try {
       const linha = publicada
         ? await colecaoService.despublicarColecao(user.id, nome)
@@ -101,7 +105,9 @@ export const criarColecoesSlice = (set, get) => ({
         publicada ? "Não foi possível despublicar a lista." : "Não foi possível publicar a lista."
       );
     } finally {
-      set({ colecaoOcupada: null });
+      const restante = new Set(get().colecaoOcupada);
+      restante.delete(nome);
+      set({ colecaoOcupada: restante });
     }
   },
 
@@ -115,16 +121,18 @@ export const criarColecoesSlice = (set, get) => ({
   // `share_id`, para republicar não furar o endereço já compartilhado.
   removerColecao: async (nome) => {
     const { user } = get();
-    if (!user || !nome || get().colecaoOcupada) return;
+    if (!user || !nome || get().colecaoOcupada.has(nome)) return;
 
-    set({ colecaoOcupada: nome });
+    set({ colecaoOcupada: new Set(get().colecaoOcupada).add(nome) });
     try {
       await colecaoService.removerColecao(user.id, nome);
       set({ colecoes: (get().colecoes || []).filter((c) => c.nome !== nome) });
     } catch (e) {
       get().mostrarToast("Não foi possível remover a lista.");
     } finally {
-      set({ colecaoOcupada: null });
+      const restante = new Set(get().colecaoOcupada);
+      restante.delete(nome);
+      set({ colecaoOcupada: restante });
     }
   },
 });

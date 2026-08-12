@@ -53,7 +53,7 @@ export default function PublicarPasta({ nome }) {
         type="button"
         className={`chip ${acao.acao === "despublicar" ? "on c-fav" : ""}`}
         onClick={() => alternarColecao(nome)}
-        disabled={ocupada === nome}
+        disabled={ocupada.has(nome)}
         title={acao.titulo}
       >
         {acao.rotulo}

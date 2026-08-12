@@ -57,14 +57,25 @@ export function useAuth() {
 
     const perfilSalvo = lerCache("perfil", user.id);
     if (perfilSalvo) setPerfil(perfilSalvo);
+
+    // Sem o `vivo`, uma troca de conta rápida (a resposta desta busca
+    // chegando DEPOIS de a pessoa já ter deslogado e entrado com outra)
+    // sobrescreveria o perfil da conta nova com os dados velhos da
+    // anterior — mesma corrida que `useSugestoes.js` já fecha com este
+    // padrão.
+    let vivo = true;
     buscarPerfil(user.id)
       .then((p) => {
+        if (!vivo) return;
         if (p) {
           setPerfil(p);
           gravarCache("perfil", user.id, p);
         }
       })
       .catch(() => {});
+    return () => {
+      vivo = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 

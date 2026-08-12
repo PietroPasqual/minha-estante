@@ -25,7 +25,7 @@ const montar = (p = {}) =>
   useStore.setState({
     user: { id: "eu" },
     colecoes: [],
-    colecaoOcupada: null,
+    colecaoOcupada: new Set(),
     toast: null,
     ...p,
   });
@@ -166,13 +166,22 @@ describe("publicar e despublicar", () => {
       throw new Error("sem rede");
     });
     await act(async () => useStore.getState().alternarColecao("Berserk"));
-    expect(useStore.getState().colecaoOcupada).toBe(null);
+    expect(useStore.getState().colecaoOcupada).toEqual(new Set());
   });
 
-  it("com outra gravação em curso, não dispara a segunda", async () => {
-    montar({ colecaoOcupada: "Miura" });
+  it("com outra gravação DA MESMA coleção em curso, não dispara a segunda", async () => {
+    montar({ colecaoOcupada: new Set(["Berserk"]) });
     await act(async () => useStore.getState().alternarColecao("Berserk"));
     expect(publicarColecao).not.toHaveBeenCalled();
+  });
+
+  // O guard travava QUALQUER coleção enquanto outra estivesse em voo —
+  // publicar "Miura" desabilitava o clique em "Berserk" também, embora
+  // o botão de "Berserk" continuasse desenhado como livre.
+  it("com OUTRA coleção em gravação, esta dispara normalmente", async () => {
+    montar({ colecaoOcupada: new Set(["Miura"]) });
+    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    expect(publicarColecao).toHaveBeenCalledWith("eu", "Berserk");
   });
 
   it("sem usuário não tenta nada", async () => {
@@ -205,7 +214,15 @@ describe("remover a linha da coleção órfã", () => {
   it("solta o ocupado ao fim", async () => {
     montar({ colecoes: [PUBLICADA] });
     await act(async () => useStore.getState().removerColecao("Berserk"));
-    expect(useStore.getState().colecaoOcupada).toBe(null);
+    expect(useStore.getState().colecaoOcupada).toEqual(new Set());
+  });
+
+  // Mesmo bug do alternarColecao: remover a lista "Miura" não pode
+  // travar o botão de remover a lista "Berserk".
+  it("com OUTRA coleção em gravação, remove esta normalmente", async () => {
+    montar({ colecoes: [PUBLICADA], colecaoOcupada: new Set(["Miura"]) });
+    await act(async () => useStore.getState().removerColecao("Berserk"));
+    expect(removerColecao).toHaveBeenCalledWith("eu", "Berserk");
   });
 });
 
