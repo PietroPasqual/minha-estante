@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { m } from "motion/react";
+import { motion } from "motion/react";
 import { useStore } from "../../store/useStore";
 import FeedPostCorpo from "./FeedPostCorpo";
 import { tempoRel } from "../../lib/helpers";
@@ -61,7 +61,7 @@ export default function ComentariosModal() {
   };
 
   return (
-    <m.div
+    <motion.div
       className="tela-comentarios"
       role="dialog"
       aria-modal="true"
@@ -151,6 +151,6 @@ export default function ComentariosModal() {
           </button>
         </div>
       </div>
-    </m.div>
+    </motion.div>
   );
 }

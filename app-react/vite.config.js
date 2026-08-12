@@ -14,17 +14,9 @@ export default defineConfig({
       output: {
         // separa as bibliotecas grandes em arquivos próprios: o navegador
         // as guarda em cache e não rebaixa tudo a cada atualização do app
-        //
-        // A `motion` saiu desta lista de propósito. Forçá-la num pedaço
-        // só desfazia o `LazyMotion` de main.jsx: o Rollup juntava o
-        // núcleo (que é preciso já) com as features pesadas (que só
-        // fazem falta depois da primeira pintura) no MESMO arquivo, e
-        // ele voltava para o caminho crítico. Deixando o Rollup decidir,
-        // ele separa os dois pela alcançabilidade — o núcleo entra no
-        // `index` e as features viram o pedaço `animacoes`, buscado
-        // depois. Ver lib/animacoes.js.
         manualChunks: {
           supabase: ["@supabase/supabase-js"],
+          motion: ["motion"],
           vendor: ["react", "react-dom", "zustand"],
         },
       },

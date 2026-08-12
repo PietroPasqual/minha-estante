@@ -206,20 +206,6 @@
         return true;
       }
 
-      // ---------- a cura também serve para um PEDAÇO que falha ----------
-      // O ouvinte de `error` lá embaixo só pega o script de ENTRADA. O app
-      // carrega outros pedaços por `import()` (os modais, as seções, e as
-      // animações — ver LazyMotion em src/main.jsx), e um `import()` que
-      // falha não dispara evento nenhum: não há elemento <script> para
-      // escutar. O do pacote de animações é o pior deles, porque enquanto
-      // ele não chega os cards e os modais ficam parados em opacity 0 —
-      // ou seja, a tela fica em branco SEM erro nenhum aparecer.
-      //
-      // A causa é a mesma do resto deste bloco (um index.html velho
-      // pedindo um /assets/ que o deploy seguinte renomeou), então a cura
-      // é a mesma. Exposto aqui para o app poder chamar.
-      window.__curarCache = curar;
-
       function mensagem() {
         var carga = document.querySelector(".carga-inicial");
         if (!carga) return;
