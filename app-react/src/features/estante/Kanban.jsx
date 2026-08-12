@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { m, useDragControls } from "motion/react";
+import { motion, useDragControls } from "motion/react";
 import { useStore } from "../../store/useStore";
 import { STATUS, statusLabel, fmtChap, tipoDe } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
@@ -41,7 +41,7 @@ function Cartao({ obra, novos }) {
   const controles = useDragControls();
 
   return (
-    <m.article
+    <motion.article
       layout
       layoutId={obra.id}
       className={`kb-card ${arrastando ? "arrastando" : ""}`}
@@ -92,7 +92,7 @@ function Cartao({ obra, novos }) {
         {fmtChap(obra.chapter)}
         {obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""} {tipoDe(obra).unidade}
       </div>
-    </m.article>
+    </motion.article>
   );
 }
 
