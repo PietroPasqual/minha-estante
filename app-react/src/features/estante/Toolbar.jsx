@@ -10,6 +10,25 @@ import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 // no celular. Ficaram à mão os do dia a dia (visualização, tipo e
 // ordenação); o resto foi para um menu "⋯ Mais".
 //
+// ---------- e por que o "⋯ Mais" fica mesmo no PC ----------
+// A ideia parece óbvia depois que a estante ganhou largura: no monitor
+// sobra espaço, então o menu esconderia função sem precisar. Medido no
+// Chromium, com o container de 1080px (o degrau de 1200px):
+//
+//   espaço livre na barra                549px
+//   os 4 itens como botões inline        579px   (sem a dica do gesto)
+//
+// Faltam 30px — eles quebrariam a linha, que é exatamente o defeito que
+// criou o menu. Só cabem a partir de 1600px, onde o container vai a
+// 1320px e sobram 789px; fazer só lá significaria duas barras diferentes
+// no PC, uma para cada faixa de monitor.
+//
+// Cabe com rótulo curto ("Sortear", "Selecionar", "Arquivadas"): ~441px.
+// O custo é o de baixo — "ou segure um card" é a única coisa no app que
+// ensina o gesto de seleção, e some junto.
+//
+// Fica anotado para a conta não ser refeita: não é preguiça, é medida.
+//
 // ---------- o botão "Novidades" saiu daqui ----------
 // Ele disparava à mão a conferida de capítulos novos — que o
 // `useNovidades` já faz sozinho, uma vez por dia, ao abrir o app. Era um
