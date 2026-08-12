@@ -1,4 +1,5 @@
 import { tempoRel } from "../../lib/helpers";
+import { useCampos } from "../../store/useCampos";
 import SpoilerBlur from "../../components/SpoilerBlur";
 
 // ---------- O corpo de um post, sozinho ----------
@@ -9,6 +10,7 @@ import SpoilerBlur from "../../components/SpoilerBlur";
 // FORA do Feed, em App.jsx). Duplicar este bloco nos dois arriscaria
 // os dois desenhos se desalinharem com o tempo.
 export default function FeedPostCorpo({
+  userId,
   nome,
   avatarUrl,
   quando,
@@ -21,17 +23,41 @@ export default function FeedPostCorpo({
   resenhaSpoiler,
   souEu,
 }) {
+  const { abrirPerfilDoPost } = useCampos("abrirPerfilDoPost");
   const trecho = resenhaTrecho && <p className="feed-legenda">"{resenhaTrecho}"</p>;
+
+  // ---------- por que o cabeçalho às vezes não é botão ----------
+  // Post antigo, guardado antes de `userId` passar a ser enviado, não
+  // tem para onde ir. Um botão que não leva a lugar nenhum é pior do que
+  // texto: promete e não cumpre. Sem o id, volta a ser texto.
+  const podeAbrir = souEu || !!userId;
+  const quem = (
+    <>
+      <span className="feed-avatar" aria-hidden="true">
+        {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
+      </span>
+      <div className="feed-post-quem">
+        <span className="feed-post-nome">{nome}</span>
+        <span className="feed-post-tempo mono">{tempoRel(quando)}</span>
+      </div>
+    </>
+  );
+
   return (
     <>
       <header className="feed-post-head">
-        <span className="feed-avatar" aria-hidden="true">
-          {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
-        </span>
-        <div className="feed-post-quem">
-          <span className="feed-post-nome">{nome}</span>
-          <span className="feed-post-tempo mono">{tempoRel(quando)}</span>
-        </div>
+        {podeAbrir ? (
+          <button
+            type="button"
+            className="feed-post-autor"
+            onClick={() => abrirPerfilDoPost(userId, nome, souEu)}
+            title={souEu ? "Ver o seu perfil" : `Ver o perfil de ${nome}`}
+          >
+            {quem}
+          </button>
+        ) : (
+          quem
+        )}
       </header>
 
       {/* Post livre (tipo `postou`): `acao` vem vazia — não há "Fulano

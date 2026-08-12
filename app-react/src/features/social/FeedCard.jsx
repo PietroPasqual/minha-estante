@@ -206,6 +206,10 @@ export default function FeedCard() {
               const legendaDoRepost = ehRepost && l.eventos[0].dados && l.eventos[0].dados.legenda;
               const infoDoPost = {
                 atividadeId,
+                // quem escreveu, para o cabeçalho levar ao perfil dela —
+                // vale tanto na lista quanto na tela de comentários, que
+                // espalha este mesmo objeto dentro do FeedPostCorpo
+                userId: origem.user_id,
                 nome,
                 avatarUrl,
                 quando,
@@ -220,6 +224,7 @@ export default function FeedCard() {
               };
               const corpo = (
                 <FeedPostCorpo
+                  userId={origem.user_id}
                   nome={nome}
                   avatarUrl={avatarUrl}
                   quando={quando}

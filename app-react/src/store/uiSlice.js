@@ -185,6 +185,21 @@ export const criarUiSlice = (set, get) => ({
   },
 
   fecharPerfilAmigo: () => set({ amigoPerfilAberto: null }),
+
+  // ---------- abrir o perfil de quem escreveu, a partir do feed ----------
+  // Uma ação só, e não a tela escolhendo entre `abrirPerfil` e
+  // `abrirPerfilAmigo`: o post é seu ou de outra pessoa, e deixar essa
+  // decisão no desenho é dar a ele a chance de decidir errado — mesmo
+  // motivo do `alternarColecao` e do `alternarSeguir`.
+  //
+  // Fecha os comentários junto porque a tela de comentários é desenhada
+  // POR CIMA de tudo (App.jsx): sem isso, tocar no nome de dentro dela
+  // abriria o perfil embaixo, e a pessoa continuaria vendo a conversa.
+  abrirPerfilDoPost: (userId, nome, souEu) => {
+    set({ comentandoEm: null });
+    if (souEu) get().abrirPerfil();
+    else if (userId) get().abrirPerfilAmigo(userId, nome);
+  },
   // O chat deixou de ser um modal por cima de tudo: agora é a aba
   // "Amigos" do social, com a lista de gente ao lado. Por isso abrir uma
   // conversa de qualquer lugar (perfil, grupos) leva para lá em vez de
