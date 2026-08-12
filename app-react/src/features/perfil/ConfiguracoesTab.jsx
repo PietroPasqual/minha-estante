@@ -74,7 +74,13 @@ export default function ConfiguracoesTab() {
     // A tela vira antes da rede: o toque tem de responder na hora.
     setPerfil({ ...(perfil || { user_id: user.id }), feed_tipos: novos });
     try {
-      await perfilService.salvarPerfil(user.id, { feed_tipos: novos });
+      // `salvarPerfil` faz leitura-e-mescla no servidor e devolve a
+      // linha JÁ mesclada — adota ela, e não fica só com o palpite local
+      // (perfil + este campo). Sem isto, se outra aba/aparelho tivesse
+      // mudado algo (bio, avatar, @nick) depois da última busca completa
+      // desta tela, esse interruptor sozinho gravava certo no banco mas
+      // a tela ficava presa na foto velha até um recarregamento inteiro.
+      setPerfil(await perfilService.salvarPerfil(user.id, { feed_tipos: novos }));
     } catch (e) {
       setPerfil({ ...(perfil || { user_id: user.id }), feed_tipos: atual });
       mostrarToast("Não foi possível salvar a preferência.");
@@ -96,7 +102,10 @@ export default function ConfiguracoesTab() {
     const atual = visibilidade;
     setPerfil({ ...(perfil || { user_id: user.id }), visibilidade: v });
     try {
-      await perfilService.salvarPerfil(user.id, { visibilidade: v });
+      // Mesmo motivo do `alternarTipo` acima: adota a linha que o
+      // servidor devolve já mesclada, em vez de ficar só com o palpite
+      // local.
+      setPerfil(await perfilService.salvarPerfil(user.id, { visibilidade: v }));
     } catch (e) {
       setPerfil({ ...(perfil || { user_id: user.id }), visibilidade: atual });
       mostrarToast("Não foi possível salvar a preferência.");

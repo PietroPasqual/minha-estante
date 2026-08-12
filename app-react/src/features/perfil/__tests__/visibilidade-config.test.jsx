@@ -78,4 +78,41 @@ describe("Configurações — quem pode ver o perfil", () => {
     expect(getByText("Amigos").getAttribute("aria-pressed")).toBe("true");
     expect(getByText("Qualquer pessoa").getAttribute("aria-pressed")).toBe("false");
   });
+
+  // `salvarPerfil` faz leitura-e-mescla no SERVIDOR e devolve a linha já
+  // mesclada — se outro aparelho tivesse trocado o avatar entre a última
+  // busca completa desta tela e este toque, a linha devolvida já vem
+  // com o avatar novo. Ficar só com o palpite local (perfil desta tela +
+  // o campo trocado) perderia essa mudança até um recarregamento inteiro.
+  it("depois de gravar, adota a linha inteira que o servidor devolveu", async () => {
+    montar({ user_id: "u1", visibilidade: "amigos", avatar_url: "velho.png" });
+    salvarPerfil.mockResolvedValueOnce({
+      user_id: "u1",
+      visibilidade: "privado",
+      avatar_url: "novo-de-outro-aparelho.png",
+    });
+    const { getByText } = render(<ConfiguracoesTab />);
+    fireEvent.click(getByText("Só eu"));
+
+    await waitFor(() =>
+      expect(useStore.getState().perfil.avatar_url).toBe("novo-de-outro-aparelho.png")
+    );
+  });
+});
+
+describe("Configurações — o que vai para o feed", () => {
+  it("depois de gravar, adota a linha inteira que o servidor devolveu", async () => {
+    montar({ user_id: "u1", feed_tipos: ["iniciou", "finalizou"], avatar_url: "velho.png" });
+    salvarPerfil.mockResolvedValueOnce({
+      user_id: "u1",
+      feed_tipos: ["iniciou", "finalizou", "listou"],
+      avatar_url: "novo-de-outro-aparelho.png",
+    });
+    const { getByText } = render(<ConfiguracoesTab />);
+    fireEvent.click(getByText("Publiquei uma lista"));
+
+    await waitFor(() =>
+      expect(useStore.getState().perfil.avatar_url).toBe("novo-de-outro-aparelho.png")
+    );
+  });
 });

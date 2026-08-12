@@ -10,39 +10,131 @@ export const CONQUISTAS = [
     emo: "📖",
     nome: "Primeira página",
     desc: "Adicione sua primeira obra",
+    progressoCampo: "totalObras",
+    progressoAlvo: 1,
     test: (s) => s.totalObras >= 1,
   },
-  { emo: "📚", nome: "Colecionador", desc: "10 obras na estante", test: (s) => s.totalObras >= 10 },
-  { emo: "💯", nome: "Centenário", desc: "100 capítulos lidos", test: (s) => s.totalCaps >= 100 },
-  { emo: "🔥", nome: "Devorador", desc: "500 capítulos lidos", test: (s) => s.totalCaps >= 500 },
-  { emo: "🐉", nome: "Lendário", desc: "1000 capítulos lidos", test: (s) => s.totalCaps >= 1000 },
-  { emo: "🏁", nome: "Fim de jornada", desc: "Finalize uma obra", test: (s) => s.finalizadas >= 1 },
-  { emo: "🏆", nome: "Maratonista", desc: "5 obras finalizadas", test: (s) => s.finalizadas >= 5 },
+  {
+    emo: "📚",
+    nome: "Colecionador",
+    desc: "10 obras na estante",
+    progressoCampo: "totalObras",
+    progressoAlvo: 10,
+    test: (s) => s.totalObras >= 10,
+  },
+  {
+    emo: "💯",
+    nome: "Centenário",
+    desc: "100 capítulos lidos",
+    progressoCampo: "totalCaps",
+    progressoAlvo: 100,
+    test: (s) => s.totalCaps >= 100,
+  },
+  {
+    emo: "🔥",
+    nome: "Devorador",
+    desc: "500 capítulos lidos",
+    progressoCampo: "totalCaps",
+    progressoAlvo: 500,
+    test: (s) => s.totalCaps >= 500,
+  },
+  {
+    emo: "🐉",
+    nome: "Lendário",
+    desc: "1000 capítulos lidos",
+    progressoCampo: "totalCaps",
+    progressoAlvo: 1000,
+    test: (s) => s.totalCaps >= 1000,
+  },
+  {
+    emo: "🏁",
+    nome: "Fim de jornada",
+    desc: "Finalize uma obra",
+    progressoCampo: "finalizadas",
+    progressoAlvo: 1,
+    test: (s) => s.finalizadas >= 1,
+  },
+  {
+    emo: "🏆",
+    nome: "Maratonista",
+    desc: "5 obras finalizadas",
+    progressoCampo: "finalizadas",
+    progressoAlvo: 5,
+    test: (s) => s.finalizadas >= 5,
+  },
   {
     emo: "⭐",
     nome: "Coração dividido",
     desc: "3 favoritos marcados",
+    progressoCampo: "favoritos",
+    progressoAlvo: 3,
     test: (s) => s.favoritos >= 3,
   },
-  { emo: "🎯", nome: "Crítico", desc: "Dê nota a 5 obras", test: (s) => s.notasDadas >= 5 },
+  {
+    emo: "🎯",
+    nome: "Crítico",
+    desc: "Dê nota a 5 obras",
+    progressoCampo: "notasDadas",
+    progressoAlvo: 5,
+    test: (s) => s.notasDadas >= 5,
+  },
   { emo: "👑", nome: "Obra-prima", desc: "Dê nota 10 a alguma obra", test: (s) => s.temNota10 },
-  { emo: "⚡", nome: "Velocista", desc: "50 caps em uma semana", test: (s) => s.maxSemana >= 50 },
-  { emo: "🏷️", nome: "Organizado", desc: "Use 5 tags diferentes", test: (s) => s.numTags >= 5 },
+  {
+    emo: "⚡",
+    nome: "Velocista",
+    desc: "50 caps em uma semana",
+    progressoCampo: "maxSemana",
+    progressoAlvo: 50,
+    test: (s) => s.maxSemana >= 50,
+  },
+  {
+    emo: "🏷️",
+    nome: "Organizado",
+    desc: "Use 5 tags diferentes",
+    progressoCampo: "numTags",
+    progressoAlvo: 5,
+    test: (s) => s.numTags >= 5,
+  },
 
   // ---- acervo ----
-  { emo: "🏛️", nome: "Biblioteca", desc: "25 obras na estante", test: (s) => s.totalObras >= 25 },
-  { emo: "🌌", nome: "Imortal", desc: "2500 capítulos lidos", test: (s) => s.totalCaps >= 2500 },
+  {
+    emo: "🏛️",
+    nome: "Biblioteca",
+    desc: "25 obras na estante",
+    progressoCampo: "totalObras",
+    progressoAlvo: 25,
+    test: (s) => s.totalObras >= 25,
+  },
+  {
+    emo: "🌌",
+    nome: "Imortal",
+    desc: "2500 capítulos lidos",
+    progressoCampo: "totalCaps",
+    progressoAlvo: 2500,
+    test: (s) => s.totalCaps >= 2500,
+  },
   {
     emo: "🥇",
     nome: "Ponto final",
     desc: "10 obras finalizadas",
+    progressoCampo: "finalizadas",
+    progressoAlvo: 10,
     test: (s) => s.finalizadas >= 10,
   },
-  { emo: "💖", nome: "Apaixonado", desc: "10 favoritos marcados", test: (s) => s.favoritos >= 10 },
+  {
+    emo: "💖",
+    nome: "Apaixonado",
+    desc: "10 favoritos marcados",
+    progressoCampo: "favoritos",
+    progressoAlvo: 10,
+    test: (s) => s.favoritos >= 10,
+  },
   {
     emo: "🗻",
     nome: "Escalada",
     desc: "Chegue ao capítulo 300 de uma obra",
+    progressoCampo: "maiorObra",
+    progressoAlvo: 300,
     test: (s) => s.maiorObra >= 300,
   },
 
@@ -51,35 +143,85 @@ export const CONQUISTAS = [
     emo: "🎪",
     nome: "Multimídia",
     desc: "Use 3 tipos de mídia diferentes",
+    progressoCampo: "tiposUsados",
+    progressoAlvo: 3,
     test: (s) => s.tiposUsados >= 3,
   },
   {
     emo: "🌈",
     nome: "Sem preferência",
     desc: "Tenha obras dos 6 tipos de mídia",
+    progressoCampo: "tiposUsados",
+    progressoAlvo: 6,
     test: (s) => s.tiposUsados >= 6,
   },
-  { emo: "🎬", nome: "Cinéfilo", desc: "5 filmes na estante", test: (s) => s.filmes >= 5 },
+  {
+    emo: "🎬",
+    nome: "Cinéfilo",
+    desc: "5 filmes na estante",
+    progressoCampo: "filmes",
+    progressoAlvo: 5,
+    test: (s) => s.filmes >= 5,
+  },
   {
     emo: "📕",
     nome: "Rato de biblioteca",
     desc: "5 livros na estante",
+    progressoCampo: "livros",
+    progressoAlvo: 5,
     test: (s) => s.livros >= 5,
   },
 
   // ---- organização ----
-  { emo: "🖼️", nome: "Estante ilustrada", desc: "5 obras com capa", test: (s) => s.comCapa >= 5 },
-  { emo: "📝", nome: "Anotador", desc: "Deixe anotações em 3 obras", test: (s) => s.comNotas >= 3 },
-  { emo: "📁", nome: "Arquivista", desc: "Monte 3 pastas de coleção", test: (s) => s.pastas >= 3 },
+  {
+    emo: "🖼️",
+    nome: "Estante ilustrada",
+    desc: "5 obras com capa",
+    progressoCampo: "comCapa",
+    progressoAlvo: 5,
+    test: (s) => s.comCapa >= 5,
+  },
+  {
+    emo: "📝",
+    nome: "Anotador",
+    desc: "Deixe anotações em 3 obras",
+    progressoCampo: "comNotas",
+    progressoAlvo: 3,
+    test: (s) => s.comNotas >= 3,
+  },
+  {
+    emo: "📁",
+    nome: "Arquivista",
+    desc: "Monte 3 pastas de coleção",
+    progressoCampo: "pastas",
+    progressoAlvo: 3,
+    test: (s) => s.pastas >= 3,
+  },
   { emo: "✅", nome: "Meta batida", desc: "Cumpra sua meta semanal", test: (s) => s.metaBatida },
 
   // ---- social ----
-  { emo: "🤝", nome: "Sociável", desc: "Adicione seu primeiro amigo", test: (s) => s.amigos >= 1 },
-  { emo: "🎉", nome: "Rede formada", desc: "5 amigos conectados", test: (s) => s.amigos >= 5 },
+  {
+    emo: "🤝",
+    nome: "Sociável",
+    desc: "Adicione seu primeiro amigo",
+    progressoCampo: "amigos",
+    progressoAlvo: 1,
+    test: (s) => s.amigos >= 1,
+  },
+  {
+    emo: "🎉",
+    nome: "Rede formada",
+    desc: "5 amigos conectados",
+    progressoCampo: "amigos",
+    progressoAlvo: 5,
+    test: (s) => s.amigos >= 5,
+  },
   {
     emo: "📥",
     nome: "Boa indicação",
     desc: "Importe uma obra da estante de um amigo",
+    progressoCampo: "importadas",
+    progressoAlvo: 1,
     test: (s) => s.importadas >= 1,
   },
 
@@ -88,59 +230,110 @@ export const CONQUISTAS = [
     emo: "🌱",
     nome: "Fila cheia",
     desc: "5 obras esperando em Começar",
+    progressoCampo: "naFila",
+    progressoAlvo: 5,
     test: (s) => s.naFila >= 5,
   },
   {
     emo: "🧭",
     nome: "Malabarista",
     desc: "10 obras em andamento ao mesmo tempo",
+    progressoCampo: "lendoAgora",
+    progressoAlvo: 10,
     test: (s) => s.lendoAgora >= 10,
   },
   {
     emo: "🧵",
     nome: "Saga sem fim",
     desc: "Chegue ao capítulo 1000 de uma obra",
+    progressoCampo: "maiorObra",
+    progressoAlvo: 1000,
     test: (s) => s.maiorObra >= 1000,
   },
   {
     emo: "🚀",
     nome: "Além do horizonte",
     desc: "5000 capítulos lidos",
+    progressoCampo: "totalCaps",
+    progressoAlvo: 5000,
     test: (s) => s.totalCaps >= 5000,
   },
   {
     emo: "🎞️",
     nome: "Segunda temporada",
     desc: "Acompanhe uma obra na temporada 2 ou além",
+    progressoCampo: "maiorTemporada",
+    progressoAlvo: 2,
     test: (s) => s.maiorTemporada >= 2,
   },
 
   // ---- curadoria ----
-  { emo: "🔗", nome: "Tudo à mão", desc: "Salve o link de 5 obras", test: (s) => s.comLink >= 5 },
-  { emo: "🏅", nome: "Júri exigente", desc: "Dê nota a 10 obras", test: (s) => s.notasDadas >= 10 },
-  { emo: "🌟", nome: "Padrão ouro", desc: "3 obras com nota 10", test: (s) => s.notas10 >= 3 },
-  { emo: "🎨", nome: "Taxonomista", desc: "Use 15 tags diferentes", test: (s) => s.numTags >= 15 },
+  {
+    emo: "🔗",
+    nome: "Tudo à mão",
+    desc: "Salve o link de 5 obras",
+    progressoCampo: "comLink",
+    progressoAlvo: 5,
+    test: (s) => s.comLink >= 5,
+  },
+  {
+    emo: "🏅",
+    nome: "Júri exigente",
+    desc: "Dê nota a 10 obras",
+    progressoCampo: "notasDadas",
+    progressoAlvo: 10,
+    test: (s) => s.notasDadas >= 10,
+  },
+  {
+    emo: "🌟",
+    nome: "Padrão ouro",
+    desc: "3 obras com nota 10",
+    progressoCampo: "notas10",
+    progressoAlvo: 3,
+    test: (s) => s.notas10 >= 3,
+  },
+  {
+    emo: "🎨",
+    nome: "Taxonomista",
+    desc: "Use 15 tags diferentes",
+    progressoCampo: "numTags",
+    progressoAlvo: 15,
+    test: (s) => s.numTags >= 15,
+  },
 
   // ---- comunidade ----
   {
     emo: "🫂",
     nome: "Em boa companhia",
     desc: "Participe de um grupo",
+    progressoCampo: "numGrupos",
+    progressoAlvo: 1,
     test: (s) => s.numGrupos >= 1,
   },
-  { emo: "🏟️", nome: "Comunidade", desc: "Participe de 3 grupos", test: (s) => s.numGrupos >= 3 },
+  {
+    emo: "🏟️",
+    nome: "Comunidade",
+    desc: "Participe de 3 grupos",
+    progressoCampo: "numGrupos",
+    progressoAlvo: 3,
+    test: (s) => s.numGrupos >= 3,
+  },
 
   // ---- tempo de casa ----
   {
     emo: "⏳",
     nome: "Um mês de estante",
     desc: "30 dias desde sua primeira obra",
+    progressoCampo: "diasEstante",
+    progressoAlvo: 30,
     test: (s) => s.diasEstante >= 30,
   },
   {
     emo: "🎂",
     nome: "Um ano juntos",
     desc: "365 dias desde sua primeira obra",
+    progressoCampo: "diasEstante",
+    progressoAlvo: 365,
     test: (s) => s.diasEstante >= 365,
   },
 
@@ -204,20 +397,20 @@ export function calcularStats(obras, { amigos = 0, grupos = 0, maxSemana = 0 } =
 export const contarDesbloqueadas = (stats) => CONQUISTAS.filter((c) => c.test(stats)).length;
 
 // ---------- Progresso das conquistas ----------
-// Em vez de anotar o alvo em cada uma das 44 (e correr o risco de a anotação
-// divergir do teste), o progresso é lido do próprio código do teste:
-// "s.totalCaps >= 500" devolve campo "totalCaps" e alvo 500.
-// Conquistas de sim/não não têm progresso — devolvem null.
-const ALVO = /s\.(\w+)\s*>=\s*(\d+)/;
-
+// `progressoCampo`/`progressoAlvo`, ao lado do `test` de cada uma acima,
+// dizem o que mostrar na barra ("347/500"). Precisam ser anotados à mão
+// e não lidos do CÓDIGO do teste (via `Function.prototype.toString()`):
+// a versão anterior fazia isso com uma regex torcendo o texto fonte de
+// `test`, e o build de produção MINIFICA esse texto — o parâmetro `s`
+// virava `e`, a regex parava de bater, e a barra de progresso sumia
+// para as 44 conquistas em produção (funcionava só em `npm run dev` e
+// nos testes, que rodam sobre o código não minificado).
+// Conquistas de sim/não não têm as duas chaves — devolvem null.
 export function progressoDe(conquista, stats) {
-  const m = ALVO.exec(String(conquista.test));
-  if (!m) return null;
+  const { progressoCampo: campo, progressoAlvo: alvo } = conquista;
+  if (!campo || !alvo) return null;
 
-  const [, campo, alvoTexto] = m;
-  const alvo = Number(alvoTexto);
   const atual = Number(stats[campo]) || 0;
-  if (!alvo) return null;
 
   return {
     atual: Math.min(atual, alvo),

@@ -75,12 +75,29 @@ describe("Velocista (pico semanal)", () => {
 });
 
 describe("progresso das conquistas", () => {
-  it("lê o alvo do próprio teste da conquista", () => {
+  it("lê o alvo de progressoCampo/progressoAlvo da conquista", () => {
     const c = CONQUISTAS.find((x) => x.nome === "Centenário"); // 100 capítulos
     const p = progressoDe(c, calcularStats([obra({ chapter: 40 })]));
     expect(p.alvo).toBe(100);
     expect(p.atual).toBe(40);
     expect(p.pct).toBe(40);
+  });
+
+  // A versão anterior lia o alvo do TEXTO da função `test` (via
+  // `Function.prototype.toString()` + regex em cima do parâmetro `s`).
+  // O build de produção minifica esse texto e renomeia o parâmetro — a
+  // regex parava de bater e a barra sumia para as 44 conquistas, sem
+  // nenhum teste pegar (Vitest roda sobre o código não minificado). Este
+  // teste simula exatamente essa renomeação: se `progressoDe` voltasse a
+  // depender do texto de `test`, ele quebraria aqui.
+  it("não depende do texto do `test` — sobrevive a um parâmetro renomeado", () => {
+    const minificada = {
+      progressoCampo: "totalCaps",
+      progressoAlvo: 100,
+      test: (e) => e.totalCaps >= 100,
+    };
+    const p = progressoDe(minificada, calcularStats([obra({ chapter: 40 })]));
+    expect(p).toEqual({ atual: 40, alvo: 100, pct: 40 });
   });
 
   it("não passa de 100%", () => {

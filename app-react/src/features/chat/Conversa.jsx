@@ -4,6 +4,7 @@ import * as chatService from "../../services/chatService";
 import * as socialService from "../../services/socialService";
 import { reconciliarMensagem } from "../../lib/chatMsgs";
 import { rolarAteVer } from "../../lib/navegador";
+import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 import { IconPerfil, IconLivroFechado } from "../../components/Icons";
 
 const hora = (iso) => {
@@ -50,7 +51,14 @@ export default function Conversa() {
         ? chatService.listarMensagensGrupo(alvoId)
         : chatService.listarMensagens(user.id, alvoId);
     carregar
-      .then((m) => vivo && setMsgs(m))
+      .then((m) => {
+        if (!vivo) return;
+        // Mescla com o que já estava na tela, e não substitui: o canal
+        // de tempo real (efeito abaixo) pode entregar uma mensagem nova
+        // ANTES de este histórico responder, e sobrescrever tudo aqui
+        // apagaria essa mensagem até o próximo evento chegar.
+        setMsgs((atuais) => atuais.reduce((acc, msg) => reconciliarMensagem(acc, msg, user.id), m));
+      })
       .catch(() => mostrarToast("Erro ao carregar o chat."))
       .finally(() => vivo && setCarregando(false));
     return () => {
@@ -82,6 +90,14 @@ export default function Conversa() {
   const enviar = async () => {
     const t = texto.trim();
     if (!t) return;
+    // Mesmo filtro dos outros lugares que publicam texto livre (post,
+    // repost, comentário, resenha) — faltava aqui, e o chat é visível
+    // para quem está do outro lado sem passar por ninguém.
+    const palavrao = encontrarPalavrao(t);
+    if (palavrao) {
+      mostrarToast(`Revise o texto: "${censurar(palavrao)}" não é permitido.`);
+      return;
+    }
     setTexto("");
     const otimista = {
       id: "tmp-" + Date.now(),
