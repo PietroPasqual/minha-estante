@@ -4015,6 +4015,51 @@
      texto por evento). Virou cartões porque o Feed passou a ser a tela
      inicial — no estilo LinkedIn/Twitter, onde QUEM postou lidera (foto
      + nome + hora), e o que aconteceu vem depois, como o corpo do post. */
+  /* ---------- o cartão do Feed (e do Perfil) ---------- */
+  /* Estas três nasceram em features/perfil/perfil.css, junto dos cartões
+     do Perfil. Mas o FeedCard usa as mesmas — e o perfil.css viaja no
+     PEDAÇO do Perfil (ver o comentário em HomePage.jsx, que mediu a
+     economia disso). Resultado medido no navegador: quem abria o Feed
+     sem nunca ter passado pelo Perfil via o feed com borda 0, sem sombra,
+     sem respiro e ocupando 1288px — e o Feed é a seção PADRÃO, então era
+     o que a maioria via. Depois de visitar o Perfil uma vez, o mesmo
+     feed virava 640px com cartão. A largura dependia do caminho.
+     Aqui elas carregam sempre. O resto do perfil.css continua adiado. */
+  .perfil-card {
+    position: relative;
+    background: var(--surface);
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 22px 18px 18px;
+    margin-top: 26px;
+  }
+  /* Só o cartão do Feed ganha um teto: os posts são uma coluna de leitura
+     (avatar + duas frases + imagem), não uma grade, e sem isto cada post
+     vira uma linha larga demais para acompanhar. Os outros usos de
+     `.perfil-card` (stats, conquistas) têm grade própria que aproveita a
+     largura toda, então o teto é só desta classe.
+     `margin: 0 auto` centraliza a coluna no container mais largo — sem
+     isso ela fica colada à esquerda, como se tivesse escorregado. */
+  .perfil-card.feed-card { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .perfil-section-title {
+    margin: 0 0 14px;
+    font-size: 1.15rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--ink);
+    text-shadow: 2px 2px 0 var(--red);
+  }
+  .perfil-empty {
+    border: 2px dashed rgba(var(--ink-rgb), 0.3);
+    border-radius: 8px;
+    padding: 18px 14px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0;
+  }
+
   .feed { display: flex; flex-direction: column; gap: 14px; }
   .feed-post {
     border: 2px solid var(--ink);
