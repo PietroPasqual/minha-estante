@@ -37,10 +37,10 @@ afterEach(cleanup);
 // é o tipo de coisa que faz alguém achar que já está protegido quando
 // não está — ver o comentário em ConfiguracoesTab.jsx.
 describe("Configurações — quem pode ver o perfil", () => {
-  it("sem perfil (ou coluna ainda não criada), 'Amigos' aparece marcado — o padrão", () => {
+  it("sem perfil (ou coluna ainda não criada), 'Qualquer pessoa' aparece marcado — o padrão", () => {
     montar(null);
     const { getByText } = render(<ConfiguracoesTab />);
-    expect(getByText("Amigos").getAttribute("aria-pressed")).toBe("true");
+    expect(getByText("Qualquer pessoa").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("mostra o valor já salvo", () => {

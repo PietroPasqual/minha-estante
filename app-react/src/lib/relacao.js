@@ -15,10 +15,15 @@
 
 // Os mesmos três do CHECK em `perfis.visibilidade`.
 export const VISIBILIDADES = ["privado", "amigos", "publico"];
-export const VISIBILIDADE_PADRAO = "amigos";
+// Era "amigos" — o que o app praticava antes de a coluna existir.
+// Virou "publico" (ver supabase/visibilidade-publica-padrao.sql, que
+// também sobe quem já tinha conta e nunca mexeu nisso): quem quer
+// fechar o perfil ainda escolhe "amigos" ou "privado" em
+// Configurações, mas a conta nasce aberta, não fechada.
+export const VISIBILIDADE_PADRAO = "publico";
 
-// Perfil sem a coluna (quem não rodou o SQL) ou com lixo cai no padrão,
-// que é o que o app já praticava antes de a coluna existir.
+// Perfil sem a coluna (quem não rodou o SQL) ou com lixo cai no
+// padrão — hoje "publico".
 export function visibilidadeDe(perfil) {
   const v = perfil && perfil.visibilidade;
   return VISIBILIDADES.includes(v) ? v : VISIBILIDADE_PADRAO;
