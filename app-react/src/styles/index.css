@@ -1711,6 +1711,36 @@
      propósito — centralizar cortaria o cartão no celular deitado, com o
      teclado aberto. */
   .auth-wrap { max-width: 420px; margin: clamp(32px, 9vh, 104px) auto 0; padding: 0 16px 40px; }
+  /* ---------- no PC a entrada tem duas regiões ---------- */
+  /* Era um cartão de 420px no meio de um monitor: 90% de papel vazio. A
+     vitrine (features/auth/VitrineEntrada.jsx) explica o que ela mostra
+     e por quê.
+     Tudo aqui dentro de `min-width`, e o `.auth-wrap` base acima fica
+     intocado — abaixo de 1000px a tela continua exatamente como era. */
+  @media (min-width: 1000px) {
+    .auth-wrap.com-vitrine {
+      max-width: 980px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+    /* O cartão do formulário não estica: 420px é a largura em que ele foi
+       desenhado, e um campo de e-mail de 500px não fica melhor — fica só
+       maior. Quem cresce é a segunda coluna. */
+    .auth-wrap.com-vitrine > .auth-card { width: 420px; }
+    .auth-vitrine { min-width: 0; }
+    /* Inerte: os botões do card chamam a loja, e aqui não há obra nem
+       sessão para eles mexerem. */
+    .auth-vitrine .card { pointer-events: none; }
+    .auth-vitrine-frase {
+      margin: 0 0 18px;
+      font-size: 1.5rem;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+    .auth-vitrine-cards { display: flex; flex-direction: column; gap: 16px; }
+  }
   .auth-card {
     background: var(--surface);
     border: 3px solid var(--ink);

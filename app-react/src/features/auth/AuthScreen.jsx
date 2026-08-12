@@ -3,9 +3,14 @@ import * as authService from "../../services/authService";
 import { mensagemDeAuth } from "../../lib/erroAuth";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 import { IconOlho } from "../../components/Icons";
+import VitrineEntrada from "./VitrineEntrada";
+import { useTelaLarga } from "../../hooks/useTelaLarga";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
 export default function AuthScreen() {
+  // A vitrine do lado direito só existe acima deste piso — ver o
+  // comentário junto do JSX, lá embaixo.
+  const largo = useTelaLarga(1000);
   const [modo, setModo] = useState("login"); // login | cadastro
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -68,7 +73,13 @@ export default function AuthScreen() {
         </div>
       </header>
 
-      <div className="auth-wrap">
+      {/* ---------- a segunda região, só no PC ----------
+          Renderizada por condição e não escondida por CSS: a vitrine
+          monta um `Card` de verdade, que assina uma dúzia de campos da
+          loja. Com `display: none` ele continuaria montado no celular,
+          assinando e redesenhando, para nunca aparecer. Ver
+          hooks/useTelaLarga.js. */}
+      <div className={`auth-wrap ${largo ? "com-vitrine" : ""}`}>
         <div className="auth-card">
           <h2 className="display">{modo === "login" ? "Entrar" : "Criar conta"}</h2>
           <p className="sub">Sua estante te acompanha em qualquer dispositivo.</p>
@@ -161,6 +172,7 @@ export default function AuthScreen() {
             </p>
           )}
         </div>
+        {largo && <VitrineEntrada />}
       </div>
     </div>
   );
