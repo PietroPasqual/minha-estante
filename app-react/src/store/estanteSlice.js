@@ -423,7 +423,8 @@ export const criarEstanteSlice = (set, get) => ({
     // Obra finalizada não mexe mais no capítulo. É a trava que faz a
     // contagem de releitura valer alguma coisa — ver lib/releitura.js.
     if (capTravado(obra)) return;
-    const novo = Math.max(0, (Number(obra.chapter) || 0) + delta);
+    const antes = Number(obra.chapter) || 0;
+    const novo = Math.max(0, antes + delta);
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
     if (delta > 0) {
       set({ meta: registrarLeitura(delta) }); // conta para a meta semanal
@@ -431,7 +432,7 @@ export const criarEstanteSlice = (set, get) => ({
       if (h < 5) escrever("achv:coruja", "1"); // conquista Coruja
     }
     if (delta > 0 && get().novidades[id]) get().verNovidade(id);
-    get().agendarSalvarCap(id, novo, delta);
+    get().agendarSalvarCap(id, novo, antes);
     // depois de agendar: o `obra` daqui ainda é o de ANTES, que é
     // justamente o que `chegouAoFim` precisa para saber se a linha foi
     // atravessada agora ou já tinha sido
@@ -440,12 +441,27 @@ export const criarEstanteSlice = (set, get) => ({
 
   // Agrupa cliques rápidos no +/− numa única gravação.
   // Sem isso, avançar 10 capítulos = 10 requisições ao banco.
-  agendarSalvarCap: (id, novo, delta) => {
-    const p = pendenteCap[id] || { delta: 0 };
-    clearTimeout(p.timer);
+  //
+  // ---------- por que `inicial`, e não somar os deltas pedidos ----------
+  // Era `delta: p.delta + delta` — a soma dos deltas PEDIDOS, não do que
+  // de fato mudou. No capítulo 0, um "−" é travado (o capítulo não pode
+  // ficar negativo) e não muda nada na tela, mas ainda somava -1 no
+  // grupo; o "+" seguinte então fechava o grupo em 0 mesmo tendo
+  // avançado de verdade (0 → 1) — e `registrarNoHistorico` descarta
+  // delta que não é positivo, então a leitura sumia do histórico (a
+  // sequência 🔥 e o mapa de calor) mesmo com o capítulo salvo certo e a
+  // meta semanal contada certa.
+  //
+  // Guardar o valor de ANTES do primeiro clique do grupo (e medir o
+  // delta contra ELE, no fim) é imune a qualquer travamento no meio:
+  // não importa quantas vezes o número quicou, só importa onde começou
+  // e onde terminou.
+  agendarSalvarCap: (id, novo, antes) => {
+    const p = pendenteCap[id];
+    if (p) clearTimeout(p.timer);
     pendenteCap[id] = {
       valor: novo,
-      delta: p.delta + delta,
+      inicial: p ? p.inicial : antes,
       timer: setTimeout(() => get().gravarCapPendente(id), 450),
     };
   },
@@ -625,7 +641,7 @@ export const criarEstanteSlice = (set, get) => ({
     if (!p) return;
     clearTimeout(p.timer);
     delete pendenteCap[id];
-    get().registrarNoHistorico(id, p.delta);
+    get().registrarNoHistorico(id, p.valor - p.inicial);
     await get().salvarCampos(id, { chapter: p.valor }, "capítulo");
   },
 
@@ -643,21 +659,26 @@ export const criarEstanteSlice = (set, get) => ({
     if (capTravado(obra)) return; // mesma trava do +/−
 
     // cancela uma gravação agrupada pendente desta obra: senão o timer
-    // dispararia depois e sobrescreveria o valor digitado
+    // dispararia depois e sobrescreveria o valor digitado. `antes` é o
+    // valor de QUANDO O GRUPO COMEÇOU, não o `obra.chapter` da tela —
+    // que já está com o valor otimista dos cliques em voo. Sem essa
+    // distinção, digitar o mesmo número que os cliques pendentes já
+    // produziram (fechando o grupo por aqui em vez de pelo timer)
+    // mediria o delta contra o valor errado.
     const p = pendenteCap[id];
-    let deltaPendente = 0;
+    const antes = p ? p.inicial : Number(obra.chapter) || 0;
     if (p) {
       clearTimeout(p.timer);
-      deltaPendente = p.delta;
       delete pendenteCap[id];
     }
 
-    if (novo === Number(obra.chapter) && !deltaPendente) return;
+    // nada mudou: nem em tela, nem no que ainda estava pendente
+    if (novo === Number(obra.chapter) && !p) return;
 
-    const delta = novo - Number(obra.chapter || 0) + deltaPendente;
+    const delta = novo - antes;
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
     if (delta > 0) {
-      set({ meta: registrarLeitura(Math.max(0, novo - Number(obra.chapter || 0))) });
+      set({ meta: registrarLeitura(delta) });
       get().registrarNoHistorico(id, delta);
     }
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
@@ -682,15 +703,24 @@ export const criarEstanteSlice = (set, get) => ({
     const volta = semCarimbo(obra, anterior);
 
     get().definirObras(trocarObra(get().obras, id, fim));
+    // O post só sai depois que a janela do Desfazer (5s — é o `ms`
+    // padrão de `mostrarToast` quando há `desfazer`) passa. Publicar na
+    // hora e tentar voltar atrás se a pessoa desfizer não dava: uma vez
+    // no ar, o post não tem como sumir — não existe policy de UPDATE em
+    // atividades.sql, e o insert nem devolve o id de volta para tentar
+    // apagar (pode até ter ido para a fila offline, sem id nenhum
+    // ainda). Então ele simplesmente não nasce até a janela fechar —
+    // mesma ideia do convite de legenda em `publicarComLegenda`.
+    const timer = setTimeout(() => get().publicarNoFeed(eventosDe(obra, fim)), 5200);
     // "Chegou ao fim" serve para mangá, série e filme igualmente —
     // "finalizada" pediria concordância diferente em cada tipo.
     get().mostrarToast(`🏁 Chegou ao fim de "${obra.name}"!`, () => {
+      clearTimeout(timer);
       get().fecharToast();
       get().definirObras(trocarObra(get().obras, id, volta));
       get().salvarOpcional(id, volta, "status");
     });
     get().salvarOpcional(id, fim, "status");
-    get().publicarNoFeed(eventosDe(obra, fim));
   },
 
   // ---------- Reler ----------

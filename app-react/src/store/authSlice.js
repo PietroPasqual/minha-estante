@@ -76,6 +76,24 @@ export const criarAuthSlice = (set, get) => ({
         chatAberto: null,
         formAberto: null,
         carregando: true,
+        // O feed ficou de fora da primeira leva desta limpeza: sem
+        // isto, o feed de quem saiu continuava na tela até
+        // `quantosAmigos` (a dependência do efeito em FeedCard) mudar
+        // de valor — e se a conta nova tiver o MESMO número de amigos
+        // aceitos que a anterior (comum em conta nova, ambas com 0),
+        // o efeito não refaz a busca, e o feed de outra pessoa fica
+        // visível na sua conta indefinidamente.
+        feed: null,
+        feedCursor: null,
+        feedFim: false,
+        feedBuscando: false,
+        feedCurtidas: {},
+        feedReposts: {},
+        feedComentariosContagem: {},
+        feedComentarios: {},
+        comentandoEm: null,
+        seguindo: null,
+        idsPublicos: [],
       });
     }
     set({ user });

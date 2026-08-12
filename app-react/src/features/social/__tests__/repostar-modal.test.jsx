@@ -27,7 +27,7 @@ const abrir = (repostar = vi.fn(), p = {}) => {
 
 afterEach(() => {
   cleanup();
-  useStore.setState({ repostarAberto: null });
+  useStore.setState({ repostarAberto: null, toast: null });
 });
 
 describe("RepostarModal", () => {
@@ -76,5 +76,32 @@ describe("RepostarModal", () => {
     fireEvent.click(getByText("Cancelar"));
     expect(repostar).not.toHaveBeenCalled();
     expect(useStore.getState().repostarAberto).toBe(null);
+  });
+});
+
+// ---------- o filtro trava ANTES de repostar ----------
+// Faltava aqui: NovoPostModal, LegendaModal e ComentariosModal já
+// passavam pelo filtro, e a citação do repost publicava um palavrão
+// sem aviso nenhum.
+describe("RepostarModal — filtro de baixo calão", () => {
+  it("com palavrão na citação, não reposta e avisa com a palavra censurada", () => {
+    const repostar = abrir();
+    const { getByLabelText, getByText } = render(<RepostarModal />);
+    fireEvent.change(getByLabelText("Adicione um comentário (opcional)"), {
+      target: { value: "isso é bosta" },
+    });
+    fireEvent.click(getByText("Repostar", { selector: "button.btn-fetch" }));
+    expect(repostar).not.toHaveBeenCalled();
+    expect(useStore.getState().toast.msg).toContain("b***a");
+  });
+
+  it("o modal continua aberto para a pessoa corrigir", () => {
+    abrir();
+    const { getByLabelText, getByText } = render(<RepostarModal />);
+    fireEvent.change(getByLabelText("Adicione um comentário (opcional)"), {
+      target: { value: "que merda" },
+    });
+    fireEvent.click(getByText("Repostar", { selector: "button.btn-fetch" }));
+    expect(useStore.getState().repostarAberto).not.toBe(null);
   });
 });

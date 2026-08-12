@@ -131,6 +131,38 @@ describe("ler um capítulo mexe na sequência sem recarregar", () => {
     expect(useStore.getState().streak).toEqual({ atual: 0, hojeLido: false });
   });
 
+  // O "−" no capítulo 0 é travado (não existe capítulo negativo) — mas
+  // o grupo de cliques pendente ainda contava esse clique como se
+  // tivesse mudado algo. Um "+" logo depois fechava o grupo em delta 0
+  // mesmo o capítulo tendo avançado de verdade (0 → 1), e a leitura
+  // sumia da sequência (o número ficava em 0 apesar do capítulo salvo
+  // certo).
+  it("decrementar travado no zero, depois incrementar, ainda conta a leitura", () => {
+    useStore.setState({ obras: [obra("o1", { chapter: 0 })] });
+    useStore.getState().mudarCap("o1", -1);
+    useStore.getState().mudarCap("o1", +1);
+    vi.advanceTimersByTime(500);
+
+    expect(useStore.getState().obras[0].chapter).toBe(1);
+    expect(useStore.getState().leituras).toHaveLength(1);
+    expect(useStore.getState().leituras[0].delta).toBe(1);
+    expect(useStore.getState().streak).toEqual({ atual: 1, hojeLido: true });
+  });
+
+  // Digitar direto no card enquanto um clique de +/− ainda está dentro
+  // dos 450ms precisa medir o delta contra o INÍCIO do grupo pendente,
+  // não contra o valor já otimista da tela — senão a conta dava errado.
+  it("digitar um valor novo enquanto um clique está pendente conta certo", async () => {
+    useStore.setState({ obras: [obra("o1", { chapter: 5 })] });
+    useStore.getState().mudarCap("o1", +1); // pendente: 5 -> 6, ainda dentro dos 450ms
+    await useStore.getState().definirCap("o1", 10); // sobrescreve digitando
+    vi.advanceTimersByTime(500);
+
+    expect(useStore.getState().obras[0].chapter).toBe(10);
+    expect(useStore.getState().leituras).toHaveLength(1);
+    expect(useStore.getState().leituras[0].delta).toBe(5);
+  });
+
   // Offline é justamente quando esperar seria pior: a leitura vai para a
   // fila, e a sequência não pode ficar esperando a rede voltar.
   it("sem rede, a sequência sobe do mesmo jeito", () => {

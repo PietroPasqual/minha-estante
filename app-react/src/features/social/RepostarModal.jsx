@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import Modal from "../../components/Modal";
 import FeedPostCorpo from "./FeedPostCorpo";
+import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 
 const LIMITE = 280;
 
@@ -19,6 +20,7 @@ export default function RepostarModal() {
   const repostarAberto = useStore((s) => s.repostarAberto);
   const fecharRepostar = useStore((s) => s.fecharRepostar);
   const repostar = useStore((s) => s.repostar);
+  const mostrarToast = useStore((s) => s.mostrarToast);
   const [texto, setTexto] = useState("");
 
   if (!repostarAberto) return null;
@@ -29,7 +31,16 @@ export default function RepostarModal() {
     fecharRepostar();
   };
 
+  // O filtro trava ANTES de publicar, e de propósito não fecha o modal
+  // nesse caso — a pessoa precisa poder corrigir o texto, e ele já teria
+  // sumido da tela se `fechar()` rodasse aqui. Mesmo desenho de
+  // NovoPostModal/LegendaModal/ComentariosModal.
   const enviar = () => {
+    const palavrao = encontrarPalavrao(texto);
+    if (palavrao) {
+      mostrarToast(`Revise o texto: "${censurar(palavrao)}" não é permitido.`);
+      return;
+    }
     repostar(atividadeId, texto);
     fechar();
   };
