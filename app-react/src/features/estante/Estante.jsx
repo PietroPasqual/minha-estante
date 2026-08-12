@@ -13,7 +13,7 @@ import PublicarPasta from "./PublicarPasta";
 // o quadro só é baixado quando a pessoa escolhe essa visualização
 const Kanban = lazy(() => import("./Kanban"));
 
-import { motion, AnimatePresence } from "motion/react";
+import { m, AnimatePresence } from "motion/react";
 
 // Uma linha do modo compacto.
 function LinhaCompacta({ obra }) {
@@ -286,16 +286,10 @@ export default function Estante() {
     );
   }
   return (
-    <motion.div
-      className="cards"
-      layout
-      id="lista-obras"
-      role="tabpanel"
-      aria-labelledby={`aba-${aba}`}
-    >
+    <m.div className="cards" layout id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
       <AnimatePresence mode="popLayout">
         {entradas.map((e) => (
-          <motion.div
+          <m.div
             key={e.tipo === "pasta" ? "p" + e.serie : e.it.id}
             layout
             initial={{ opacity: 0, scale: 0.96 }}
@@ -313,9 +307,9 @@ export default function Estante() {
                 selecionada={selecionadas.includes(e.it.id)}
               />
             )}
-          </motion.div>
+          </m.div>
         ))}
       </AnimatePresence>
-    </motion.div>
+    </m.div>
   );
 }
