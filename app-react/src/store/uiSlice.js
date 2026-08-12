@@ -23,6 +23,7 @@
 import * as socialService from "../services/socialService";
 import { STATUS } from "../lib/helpers";
 import { escrever, ler } from "../lib/armazenamento";
+import { idiomaDoNavegador } from "../lib/i18n";
 
 let toastTimer = null;
 
@@ -111,6 +112,10 @@ export const criarUiSlice = (set, get) => ({
   recoveryAberto: false, // definir nova senha (link do email)
 
   guiaAberto: !ler("estante:guia-v1"), // abre sozinho na 1ª visita
+
+  // "pt" ou "en". Quem nunca trocou o seletor pega o que o navegador
+  // fala (ver `idiomaDoNavegador`); quem já trocou, o app lembra.
+  idioma: ler("estante:idioma") || idiomaDoNavegador(),
 
   pastaAberta: null, // nome da coleção aberta
 
@@ -210,6 +215,11 @@ export const criarUiSlice = (set, get) => ({
   abrirGuia: () => set({ guiaAberto: true }),
 
   fecharGuia: () => set({ guiaAberto: false }),
+
+  trocarIdioma: (idioma) => {
+    escrever("estante:idioma", idioma);
+    set({ idioma });
+  },
 
   abrirRecovery: () => set({ recoveryAberto: true }),
 

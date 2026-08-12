@@ -30,6 +30,11 @@ const montar = (p = {}) =>
     toast: null,
     streak: { atual: 0, hojeLido: false },
     secao: "feed",
+    // fixo em português: o padrão real vem do idioma do navegador (ver
+    // idiomaDoNavegador em lib/i18n.js), e o jsdom dos testes fala
+    // "en-US" — sem isto, os textos em português abaixo quebrariam
+    // toda vez que ninguém pedisse "en" de propósito.
+    idioma: "pt",
     ...p,
   });
 
@@ -77,5 +82,29 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
     render(<Masthead />);
     const social = screen.getByText("Social").closest("button");
     expect(social.textContent.trim()).toBe("Social");
+  });
+});
+
+// ---------- o seletor de idioma ----------
+describe("o cabeçalho tem o seletor PT/EN", () => {
+  it("em português, o botão mostra 'EN' — a língua que o toque leva", () => {
+    montar({ idioma: "pt" });
+    render(<Masthead />);
+    expect(screen.getByText("EN")).toBeTruthy();
+  });
+
+  it("em inglês, o botão mostra 'PT' e o resto do cabeçalho já traduziu", () => {
+    montar({ idioma: "en" });
+    render(<Masthead />);
+    expect(screen.getByText("PT")).toBeTruthy();
+    expect(screen.getByText("Shelf")).toBeTruthy();
+    expect(screen.getByText("Profile")).toBeTruthy();
+  });
+
+  it("tocar troca o idioma no estado", () => {
+    montar({ idioma: "pt" });
+    render(<Masthead />);
+    fireEvent.click(screen.getByText("EN"));
+    expect(useStore.getState().idioma).toBe("en");
   });
 });

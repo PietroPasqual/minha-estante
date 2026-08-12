@@ -28,6 +28,9 @@ beforeEach(() => {
     obras: [],
     toast: null,
     streak: { atual: 7, hojeLido: true },
+    // fixo em português — o jsdom dos testes fala "en-US", e o padrão
+    // real do idioma vem do navegador (ver idiomaDoNavegador).
+    idioma: "pt",
   });
 });
 afterEach(cleanup);

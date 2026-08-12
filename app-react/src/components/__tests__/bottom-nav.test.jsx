@@ -10,6 +10,9 @@ const montar = (p = {}) =>
     secao: "lib",
     amizades: [],
     naoLidas: [],
+    // fixo em português — o jsdom dos testes fala "en-US", e o padrão
+    // real do idioma vem do navegador (ver idiomaDoNavegador).
+    idioma: "pt",
     ...p,
   });
 
@@ -46,5 +49,12 @@ describe("BottomNav com o Feed", () => {
     const { container } = render(<BottomNav />);
     expect(container.querySelector('[data-nav="feed"]').classList.contains("ativo")).toBe(true);
     expect(container.querySelector('[data-nav="lib"]').classList.contains("ativo")).toBe(false);
+  });
+
+  it("em inglês, os rótulos escondidos traduzem também", () => {
+    montar({ idioma: "en" });
+    const { container } = render(<BottomNav />);
+    const textos = [...container.querySelectorAll(".bnav-txt")];
+    expect(textos.map((t) => t.textContent)).toEqual(["Feed", "Shelf", "Social", "Profile"]);
   });
 });

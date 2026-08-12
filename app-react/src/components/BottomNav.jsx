@@ -1,5 +1,6 @@
 import { useCampos } from "../store/useCampos";
 import { IconRelogio, IconLivroFechado, IconPessoas, IconPerfil } from "./Icons";
+import { traduzir } from "../lib/i18n";
 
 // ---------- Navegação inferior (celular) ----------
 // Quatro ícones, sem texto visível: Feed, Estante, Social e Perfil não
@@ -7,19 +8,21 @@ import { IconRelogio, IconLivroFechado, IconPessoas, IconPerfil } from "./Icons"
 // quarto item. O nome de cada um continua existindo — só que só para
 // quem usa leitor de tela (classe `sr-only`, não `display:none`).
 export default function BottomNav() {
-  const { abrirForm, abrirPerfil, secao, setSecao, amizades, user, naoLidas } = useCampos(
+  const { abrirForm, abrirPerfil, secao, setSecao, amizades, user, naoLidas, idioma } = useCampos(
     "abrirForm",
     "abrirPerfil",
     "secao",
     "setSecao",
     "amizades",
     "user",
-    "naoLidas"
+    "naoLidas",
+    "idioma"
   );
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
+  const t = (texto) => traduzir(idioma, texto);
 
   return (
-    <nav className="bottom-nav" aria-label="Navegação principal">
+    <nav className="bottom-nav" aria-label={t("Navegação principal")}>
       <button
         className={`bnav-item ${secao === "feed" ? "ativo" : ""}`}
         data-nav="feed"
@@ -39,7 +42,7 @@ export default function BottomNav() {
         <span className="bnav-ico">
           <IconLivroFechado />
         </span>
-        <span className="bnav-txt sr-only">Estante</span>
+        <span className="bnav-txt sr-only">{t("Estante")}</span>
       </button>
 
       <button
@@ -52,7 +55,7 @@ export default function BottomNav() {
         </span>
         <span className="bnav-txt sr-only">Social</span>
         {pendentes > 0 && <span className="con-badge">{pendentes}</span>}
-        {naoLidas.length > 0 && <span className="bnav-dot" aria-label="Mensagens não lidas" />}
+        {naoLidas.length > 0 && <span className="bnav-dot" aria-label={t("Mensagens não lidas")} />}
       </button>
 
       <button
@@ -63,11 +66,11 @@ export default function BottomNav() {
         <span className="bnav-ico">
           <IconPerfil />
         </span>
-        <span className="bnav-txt sr-only">Perfil</span>
+        <span className="bnav-txt sr-only">{t("Perfil")}</span>
       </button>
 
       {secao === "lib" && (
-        <button className="fab" onClick={() => abrirForm(null)} aria-label="Nova obra">
+        <button className="fab" onClick={() => abrirForm(null)} aria-label={t("Nova obra")}>
           +
         </button>
       )}
