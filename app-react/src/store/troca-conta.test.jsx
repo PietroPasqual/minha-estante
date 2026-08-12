@@ -31,6 +31,16 @@ const estadoDeA = {
   carregando: false,
   novidades: {},
   leituras: [{ delta: 1, created_at: "2026-01-01T12:00:00Z" }],
+  feed: [{ id: "e1", tipo: "postou", user_id: "A" }],
+  feedCursor: { created_at: "2026-01-01T12:00:00Z", id: "e1" },
+  feedFim: true,
+  feedCurtidas: { e1: { n: 1, eu: true } },
+  feedReposts: { e1: { n: 1, eu: true } },
+  feedComentariosContagem: { e1: 1 },
+  feedComentarios: { e1: [{ id: "c1", texto: "oi" }] },
+  comentandoEm: { atividadeId: "e1" },
+  seguindo: new Set(["X"]),
+  idsPublicos: ["X"],
 };
 
 // Sair e entrar com outra conta deixava a estante anterior na tela até a
@@ -61,6 +71,26 @@ describe("trocar de conta não vaza dados", () => {
     useStore.getState().setUser({ id: "B" });
     expect(useStore.getState().leituras).toEqual([]);
     expect(useStore.getState().streak.atual).toBe(0);
+  });
+
+  // Sem isto, o feed de quem saiu continuava na tela até `quantosAmigos`
+  // (a dependência do efeito em FeedCard) mudar de valor — e se a conta
+  // nova tiver o MESMO número de amigos aceitos que a anterior (comum
+  // com contas novas, ambas em 0), o efeito nunca refaz a busca, e o
+  // feed de outra pessoa fica visível indefinidamente.
+  it("o feed (posts, comentários, curtidas) da conta anterior some", () => {
+    useStore.getState().setUser({ id: "B" });
+    const e = useStore.getState();
+    expect(e.feed).toBeNull();
+    expect(e.feedCursor).toBeNull();
+    expect(e.feedFim).toBe(false);
+    expect(e.feedCurtidas).toEqual({});
+    expect(e.feedReposts).toEqual({});
+    expect(e.feedComentariosContagem).toEqual({});
+    expect(e.feedComentarios).toEqual({});
+    expect(e.comentandoEm).toBeNull();
+    expect(e.seguindo).toBeNull();
+    expect(e.idsPublicos).toEqual([]);
   });
 
   it("telas abertas da conta anterior são fechadas", () => {

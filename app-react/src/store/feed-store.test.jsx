@@ -78,12 +78,35 @@ describe("cada caminho publica o que deve", () => {
   });
 
   it("bater no último capítulo", async () => {
+    // finalizarSozinha segura o post até a janela do Desfazer passar
+    // (ver o comentário lá) — sem avançar o relógio, o evento nunca sai.
+    vi.useFakeTimers();
     montar([obra("1", { chapter: 227, last_chapter: 228 })]);
     await act(async () => {
       useStore.getState().mudarCap("1", +1);
       await useStore.getState().gravarCapPendente("1");
     });
+    await act(async () => vi.advanceTimersByTime(5200));
     expect(publicados().map((e) => e.tipo)).toEqual(["finalizou"]);
+    vi.useRealTimers();
+  });
+
+  // O total vem de uma API, e a API às vezes está atrasada — sem isto,
+  // desfazer um "chegou ao fim" errado deixava o post no ar para sempre
+  // (não existe UPDATE nem como saber o id de volta para apagar).
+  it("desfazer o 'chegou ao fim' cancela o post — ele nunca sai", async () => {
+    vi.useFakeTimers();
+    montar([obra("1", { chapter: 227, last_chapter: 228 })]);
+    await act(async () => {
+      useStore.getState().mudarCap("1", +1);
+      await useStore.getState().gravarCapPendente("1");
+    });
+
+    await act(async () => useStore.getState().toast.desfazer());
+    await act(async () => vi.advanceTimersByTime(10000));
+
+    expect(publicados()).toEqual([]);
+    vi.useRealTimers();
   });
 
   it("a barra de seleção, em lote", async () => {
