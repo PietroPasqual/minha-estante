@@ -4230,12 +4230,6 @@
       background: var(--red); display: none;
     }
     .bnav-dot.on { display: block; }
-    /* Na estante a fileira social só polui: quem vai ao social usa o
-       botão de baixo. Mas DENTRO do social ela é a única navegação —
-       escondê-la ali deixava Grupos, Trilha e Conversas inalcançáveis
-       no celular. */
-    .tabs-social-row { display: none; }
-    #app-view.secao-social .tabs-social-row { display: flex; }
     /* barra de seleção acima da navegação inferior, sem cobrir cards */
     .barra-selecao {
       position: fixed;

@@ -35,9 +35,10 @@ const Perfil = lazy(() => import("../features/perfil/Perfil"));
 const FeedCard = lazy(() => import("../features/social/FeedCard"));
 
 // ---------- Página principal ----------
-// As duas linhas de abas (estante e social) ficam sempre visíveis
-// dentro dessas seções, como no app atual — é assim que se chega ao
-// social no PC. No Feed e no Perfil elas somem.
+// As abas da estante (`Tabs`) ficam visíveis nela e no social; as abas
+// sociais (`TabsSocial`) só dentro do próprio social — chegar lá pelo PC
+// agora é o botão "Social" do Masthead. No Feed e no Perfil, as duas
+// somem.
 export default function HomePage() {
   // seletores por campo: assinar a loja inteira fazia a página (e tudo
   // abaixo dela) redesenhar a cada tecla digitada na busca
@@ -59,9 +60,11 @@ export default function HomePage() {
     !amigoAberto &&
     !amigoPerfilAberto;
 
-  // a seção vira classe no elemento raiz: no celular as abas sociais ficam
-  // escondidas para não poluir a estante, mas DENTRO do social elas são a
-  // única navegação — sem isso, a Trilha ficava inalcançável lá.
+  // a seção vira classe no elemento raiz. `TabsSocial` só entra DENTRO do
+  // social — ali ela é a navegação entre Amigos/Trilha, sem isso a Trilha
+  // ficava inalcançável no celular. Já existiu também na estante, como
+  // atalho para o social no PC (não havia BottomNav lá); o Masthead ganhou
+  // seu próprio botão "Social" depois, e o atalho aqui virou duplicado.
   return (
     <div
       id="app-view"
@@ -72,7 +75,7 @@ export default function HomePage() {
         {/* a barra de ferramentas é da estante: não faz sentido no social/perfil */}
         {secao === "lib" && !amigoAberto && !amigoPerfilAberto && <Toolbar />}
         {secao !== "perfil" && secao !== "feed" && <Tabs />}
-        {secao !== "perfil" && secao !== "feed" && <TabsSocial />}
+        {secao === "social" && <TabsSocial />}
 
         {/* O ramo da estante não tem componente adiado, então o
             Suspense nunca segura nada nele — mas o Feed é a seção padrão,
