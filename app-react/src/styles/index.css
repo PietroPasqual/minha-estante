@@ -2639,6 +2639,14 @@
        O `gap: 16px` da declaração base vale para grid também — repetir
        aqui seria declaração morta. */
     .cards { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+    /* ---------- e a grade para de encolher as capas ---------- */
+    /* O `auto-fill` enche o espaço com MAIS colunas, não com colunas
+       maiores — então cada uma cai para perto do piso do `minmax`. Medido
+       antes desta linha: a capa tinha 128px a 1024, 120px a 1440 e 113px
+       a 2000. Ou seja, quanto maior o monitor, MENOR a arte — o inverso
+       do que o modo grade existe para fazer. Subir o piso é o que faz a
+       largura virar tamanho de capa em vez de quantidade de coluna. */
+    .grade { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
   }
   @media (min-width: 1600px) {
     .container, .masthead-inner { max-width: 1320px; }
