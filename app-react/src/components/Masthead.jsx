@@ -1,6 +1,13 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "../store/useStore";
-import { IconGuia, IconEngrenagem, IconChama, IconRelogio } from "./Icons";
+import {
+  IconGuia,
+  IconEngrenagem,
+  IconChama,
+  IconRelogio,
+  IconLivroFechado,
+  IconPessoas,
+} from "./Icons";
 import { nivelDe, proximoMarco } from "../lib/marcos";
 import { calcularStats } from "../lib/conquistas";
 import { tituloEmUso } from "../lib/titulos";
@@ -61,6 +68,11 @@ export default function Masthead() {
     return tituloEmUso(perfil?.titulo, stats);
   }, [obras, amizades, grupos, perfil?.titulo]);
 
+  // Mesma contagem do BottomNav, para o atalho de Social do PC também
+  // avisar de convite parado — sem ela o convite ficava invisível para
+  // quem só usa o cabeçalho.
+  const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
+
   return (
     <header className="masthead">
       <div className="masthead-inner">
@@ -108,14 +120,23 @@ export default function Masthead() {
               Então o caminho passa a ser UM só, igual nos dois. E o
               cabeçalho perde o botão mais perigoso da tela, que ficava
               a um dedo de distância de "Perfil". */}
+          {/* Os quatro espelham os quatro ícones do BottomNav (que fica
+              escondido no PC) — faltavam Estante e Social aqui, e sem
+              eles não havia caminho NENHUM de volta para a estante
+              depois de abrir o Feed ou o Perfil pelo PC. */}
           <span className="user-actions">
             <button className="logout-btn" onClick={abrirGuia}>
               <IconGuia /> Guia
             </button>
-            {/* o BottomNav (a única outra porta para o Feed) fica escondido
-                no PC, então precisa de um caminho aqui — igual ao Perfil */}
             <button className="logout-btn desktop-only" onClick={() => setSecao("feed")}>
               <IconRelogio /> Feed
+            </button>
+            <button className="logout-btn desktop-only" onClick={() => setSecao("lib")}>
+              <IconLivroFechado /> Estante
+            </button>
+            <button className="logout-btn desktop-only" onClick={() => setSecao("social")}>
+              <IconPessoas /> Social
+              {pendentes > 0 && <span className="con-badge">{pendentes}</span>}
             </button>
             <button className="logout-btn desktop-only" onClick={abrirPerfil}>
               <IconEngrenagem /> Perfil
