@@ -263,6 +263,18 @@ export async function quemEuSigo(meuId) {
   return new Set((data || []).map((r) => r.seguido));
 }
 
+// ---------- Quem deixou o perfil público ----------
+// A visibilidade `publico` abre o feed para QUALQUER pessoa logada, sem
+// exigir seguir (ver supabase/feed-publico.sql). Por isso o feed de
+// todo mundo passa a incluir esta lista, e não só amigos + quem eu
+// sigo — a RLS já garante isto do lado do banco; esta busca é só para
+// o `carregarFeed` saber de QUEM pedir.
+export async function listarIdsPublicos() {
+  const { data, error } = await sb.from("perfis").select("user_id").eq("visibilidade", "publico");
+  if (error) throw error;
+  return (data || []).map((r) => r.user_id);
+}
+
 export async function seguir(quem) {
   const { error } = await sb.from("seguidores").insert({ seguido: quem });
   // 23505 é "já seguia" — sucesso disfarçado de erro, igual ao que a

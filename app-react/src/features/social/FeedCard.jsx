@@ -167,10 +167,12 @@ export default function FeedCard() {
               const resenhaTrecho = origem.tipo === "resenhou" && dadosPost && dadosPost.trecho;
               const resenhaSpoiler = !!(dadosPost && dadosPost.spoiler);
               const souEu = origem.user_id === (user && user.id);
-              // A foto do post é a imagem principal quando existe; sem
-              // ela, a capa da obra faz esse papel — as duas nunca
-              // aparecem juntas, para o card não competir consigo mesmo.
-              const imagem = imagemPost || (comObra && obra && obra.cover_url) || null;
+              // A capa da obra NÃO entra mais como imagem do feed — só
+              // a frase ("Fulano terminou Nome da Obra") já diz tudo, e
+              // a capa competia com ela por atenção. O que resta é a
+              // foto de um post antigo (de antes do envio de foto ter
+              // saído do ar): continua aparecendo, é dado que já existe.
+              const imagem = imagemPost || null;
               const nome = nomeDe(origem.user_id);
               const avatarUrl = avatarDe(origem.user_id);
               const quando = ehRepost ? origem.created_at : l.quando;

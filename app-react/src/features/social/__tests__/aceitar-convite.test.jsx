@@ -22,6 +22,7 @@ vi.mock("../../../services/socialService", async (real) => ({
   obrasDeVarios: vi.fn(async () => []),
   totalVisitas: vi.fn(async () => 0),
   quemEuSigo: vi.fn(async () => new Set()),
+  listarIdsPublicos: vi.fn(async () => []),
   aceitarAmizade: vi.fn(async (id) => {
     linhas = linhas.map((l) => (l.id === id ? { ...l, status: "aceita" } : l));
   }),

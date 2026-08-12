@@ -25,6 +25,7 @@ const montar = (p = {}) =>
     user: { id: "eu" },
     amizades: [{ de: "eu", para: "amigo", status: "aceita" }],
     seguindo: new Set(),
+    idsPublicos: [],
     feed: null,
     feedCursor: null,
     feedFim: false,
@@ -112,6 +113,22 @@ describe("quem entra no feed", () => {
   // `carregarSocial`), e o feed continua sendo o dos amigos.
   it("sem a tabela, o feed continua o de sempre", async () => {
     montar({ seguindo: new Set() });
+    await act(async () => useStore.getState().carregarFeed());
+    expect([...paginaDoFeed.mock.calls[0][0]].sort()).toEqual(["amigo", "eu"]);
+  });
+
+  // Quem deixou o perfil público entra no feed de todo mundo, mesmo sem
+  // ninguém seguir — ver supabase/feed-publico.sql.
+  it("quem deixou o perfil público entra também, mesmo sem seguir", async () => {
+    montar({ idsPublicos: ["desconhecido"] });
+    await act(async () => useStore.getState().carregarFeed());
+    expect([...paginaDoFeed.mock.calls[0][0]].sort()).toEqual(["amigo", "desconhecido", "eu"]);
+  });
+
+  // Quem não rodou o feed-publico.sql tem `idsPublicos` como lista
+  // vazia (o padrão do slice), e o feed continua o de sempre.
+  it("sem a lista de públicos, o feed continua o de sempre", async () => {
+    montar();
     await act(async () => useStore.getState().carregarFeed());
     expect([...paginaDoFeed.mock.calls[0][0]].sort()).toEqual(["amigo", "eu"]);
   });

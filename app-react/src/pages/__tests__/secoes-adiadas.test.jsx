@@ -40,6 +40,7 @@ vi.mock("../../services/socialService", () => ({
   registrarVisitaShare: vi.fn(() => {}),
   estantesDe: vi.fn(async () => []),
   quemEuSigo: vi.fn(async () => new Set()),
+  listarIdsPublicos: vi.fn(async () => []),
   seguir: vi.fn(async () => ({})),
   deixarDeSeguir: vi.fn(async () => ({})),
   contarSeguidores: vi.fn(async () => 0),

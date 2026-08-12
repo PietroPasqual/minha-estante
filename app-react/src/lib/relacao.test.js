@@ -132,12 +132,13 @@ describe("o feed", () => {
     expect(podeVerFeed(rel({ euSigo: true }), "privado")).toBe(false);
   });
 
-  // Ao contrário do perfil: `publico` abre o PERFIL para qualquer
-  // pessoa logada, mas o feed continua pedindo alguma relação. Ver o
-  // feed de quem você nem segue não é uma tela que exista.
-  it("perfil público não entrega o feed para quem não segue", () => {
+  // Igual ao perfil agora: `publico` abre o feed para qualquer pessoa
+  // logada, mesmo sem seguir. `amigos` continua exigindo seguir —
+  // é o que diferencia as duas visibilidades para quem não é amigo.
+  it("perfil público entrega o feed para qualquer um, mesmo sem seguir", () => {
     expect(podeVerPerfil(rel(), "publico")).toBe(true);
-    expect(podeVerFeed(rel(), "publico")).toBe(false);
+    expect(podeVerFeed(rel(), "publico")).toBe(true);
+    expect(podeVerFeed(rel(), "amigos")).toBe(false);
   });
 });
 
