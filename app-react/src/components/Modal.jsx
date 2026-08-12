@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useDragControls } from "motion/react";
+import { m, useDragControls } from "motion/react";
 import { ehCelular } from "../lib/media";
 
 const FOCAVEIS =
@@ -101,7 +101,7 @@ export default function Modal({ onClose, className = "", rotulo, children }) {
   }, [onClose]);
 
   return (
-    <motion.div
+    <m.div
       className="overlay"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -109,7 +109,7 @@ export default function Modal({ onClose, className = "", rotulo, children }) {
       transition={{ duration: 0.18 }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <motion.div
+      <m.div
         ref={caixa}
         className={`modal ${className}`}
         role="dialog"
@@ -140,7 +140,7 @@ export default function Modal({ onClose, className = "", rotulo, children }) {
           />
         )}
         {children}
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   );
 }
