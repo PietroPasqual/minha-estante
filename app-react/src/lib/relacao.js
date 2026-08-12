@@ -66,11 +66,18 @@ export function podeVerPerfil(relacao, visibilidade) {
 // Mesma regra do perfil, com uma diferença: o pendente NÃO entra. Ter
 // um convite parado não é relação nenhuma ainda, e o feed é o conteúdo,
 // não o cartão de visita.
+//
+// `publico` abre o feed para QUALQUER pessoa logada, sem exigir seguir
+// — o mesmo tanto que já abria o perfil. Antes disto o feed pedia
+// `euSigo` mesmo com `publico`, e a visibilidade não fazia diferença
+// nenhuma para quem só segue; agora ela faz: `amigos` continua exigindo
+// seguir, `publico` não exige mais nada.
 export function podeVerFeed(relacao, visibilidade) {
   if (!relacao) return false;
   if (relacao.euMesmo || relacao.amigo) return true;
   const v = VISIBILIDADES.includes(visibilidade) ? visibilidade : VISIBILIDADE_PADRAO;
-  return relacao.euSigo && (v === "publico" || v === "amigos");
+  if (v === "publico") return true;
+  return relacao.euSigo && v === "amigos";
 }
 
 // ---------- Estante ----------

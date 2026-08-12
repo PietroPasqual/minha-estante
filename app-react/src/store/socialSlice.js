@@ -48,6 +48,12 @@ export const criarSocialSlice = (set, get) => ({
   // seguir antes de saber — senão ele pisca de "Seguir" para "Seguindo".
   seguindo: null,
 
+  // Quem deixou o perfil público — entram no feed de TODO MUNDO, sem
+  // precisar seguir (ver supabase/feed-publico.sql). `[]` até a busca
+  // voltar: um feed que ainda não tem essa lista continua mostrando
+  // amigos + quem eu sigo normalmente, só sem o público extra ainda.
+  idsPublicos: [],
+
   // --- feed ---
   // `null` é "ainda não busquei", `[]` é "busquei e não tem nada". A
   // tela precisa separar os dois: um feed vazio e um feed carregando
@@ -128,6 +134,13 @@ export const criarSocialSlice = (set, get) => ({
         .quemEuSigo(user.id)
         .then((seguindo) => set({ seguindo }))
         .catch(() => set({ seguindo: new Set() }));
+      // Quem deixou o perfil público. Mesma disciplina: falha em
+      // silêncio para quem não rodou o feed-publico.sql, e o feed
+      // continua sendo o de sempre (amigos + quem eu sigo).
+      socialService
+        .listarIdsPublicos()
+        .then((idsPublicos) => set({ idsPublicos }))
+        .catch(() => set({ idsPublicos: [] }));
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
     }
@@ -238,14 +251,16 @@ export const criarSocialSlice = (set, get) => ({
       .filter((a) => a.status === "aceita")
       .map((a) => socialService.outroLado(a, user.id));
     const sigo = get().seguindo instanceof Set ? [...get().seguindo] : [];
+    const publicos = Array.isArray(get().idsPublicos) ? get().idsPublicos : [];
     // Você entra na lista: o feed sem a própria pessoa é uma tela que
     // não dá para conferir — não daria para ver o efeito de ligar um
     // tipo nas preferências sem pedir para um amigo olhar.
     //
-    // Amigos E quem eu sigo, juntos e sem repetir. Quem é as duas
-    // coisas aparece uma vez só; a RLS do banco decide o resto, e o
-    // `Set` aqui é só para não mandar o mesmo id duas vezes na consulta.
-    const ids = [...new Set([user.id, ...amigos, ...sigo])];
+    // Amigos, quem eu sigo E quem deixou o perfil público, juntos e sem
+    // repetir. Quem está em mais de um grupo aparece uma vez só; a RLS
+    // do banco decide o resto, e o `Set` aqui é só para não mandar o
+    // mesmo id duas vezes na consulta.
+    const ids = [...new Set([user.id, ...amigos, ...sigo, ...publicos])];
 
     set({ feedBuscando: true });
     try {

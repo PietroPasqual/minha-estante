@@ -126,9 +126,13 @@ describe("FeedCard — cabeçalho de cada post", () => {
   });
 });
 
-// ---------- imagem do post: a foto, ou (sem ela) a capa da obra ----------
-describe("FeedCard — imagem principal nunca duplica", () => {
-  it("com dados.imagem_url, usa a foto do post e não a capa", () => {
+// ---------- imagem do post: só a foto antiga do post, nunca a capa ----------
+// A capa da obra deixou de entrar como imagem do feed — "Ana terminou
+// Berserk" fica só na frase, sem competir com uma capa ao lado. O que
+// resta é a foto de um post antigo (de antes de o envio de foto ter
+// saído do ar): continua aparecendo, é dado que já existia.
+describe("FeedCard — imagem principal", () => {
+  it("com dados.imagem_url (post antigo), mostra a foto", () => {
     montar({
       feed: [
         evento({
@@ -143,7 +147,7 @@ describe("FeedCard — imagem principal nunca duplica", () => {
     expect(imgs[0].src).toBe("https://x/post.jpg");
   });
 
-  it("sem foto do post, usa a capa da obra como imagem principal", () => {
+  it("sem foto do post, a capa da obra NÃO aparece", () => {
     montar({
       feed: [
         evento({
@@ -152,8 +156,7 @@ describe("FeedCard — imagem principal nunca duplica", () => {
       ],
     });
     const { container } = render(<FeedCard />);
-    const img = container.querySelector(".feed-imagem");
-    expect(img.src).toBe("https://x/capa.jpg");
+    expect(container.querySelector(".feed-imagem")).toBeNull();
   });
 
   it("sem foto e sem capa, não desenha imagem nenhuma", () => {
