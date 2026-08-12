@@ -142,6 +142,23 @@ describe("as seções adiadas realmente montam", () => {
   });
 });
 
+// ---------- as abas sociais (Amigos/Trilha) só dentro do social ----------
+// Chegar ao social pelo PC virou o botão "Social" do Masthead; a fileira
+// aqui dentro da estante ficou um segundo caminho para o mesmo lugar, e
+// saiu. Ela continua existindo — só que agora só nasce em `secao: "social"`.
+describe("as abas sociais não aparecem mais na estante", () => {
+  it("na estante, não há Amigos/Trilha", () => {
+    render(<HomePage />);
+    expect(document.querySelector(".tabs-social-row")).toBeNull();
+  });
+
+  it("no social, Amigos/Trilha continuam lá", async () => {
+    useStore.setState({ secao: "social" });
+    render(<HomePage />);
+    await waitFor(() => expect(document.querySelector(".tabs-social-row")).toBeTruthy());
+  });
+});
+
 // ---------- e continuam FORA do pedaço principal ----------
 // Um `import` normal acrescentado por engano em qualquer uma das cinco
 // desfaz o ganho inteiro, sem quebrar teste nenhum e sem aparecer na

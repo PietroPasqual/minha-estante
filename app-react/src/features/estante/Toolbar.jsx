@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
-import { TIPOS, totalLido } from "../../lib/helpers";
+import { TIPOS } from "../../lib/helpers";
 import { IconGrafico, IconDado, IconMarcar, IconCaixa } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
@@ -72,10 +72,6 @@ export default function Toolbar() {
   // 142") em vez de escolher uma e esconder a outra.
   const lista = useObrasFiltradas();
   const todas = useObrasAtivas();
-  // Separado por unidade: somar capítulo de mangá com episódio de anime e
-  // MINUTO de filme dava um número sem significado, rotulado "cap.".
-  // Segue a lista, e não a estante, pelo mesmo motivo do número ao lado.
-  const lido = totalLido(lista);
   const proximo = { lista: "Grade", grade: "Compacto", compacto: "Quadro", kanban: "Lista" };
   const icone = { lista: "▦", grade: "≡", compacto: "▤", kanban: "☰" };
 
@@ -115,11 +111,15 @@ export default function Toolbar() {
       </div>
 
       <div className="subbar">
+        {/* O total de capítulos/episódios/minutos lidos saiu daqui: já
+            mora no Perfil, e repeti-lo na estante era a mesma conta
+            duas vezes na tela. A contagem de obras fica — ela descreve
+            ESTE filtro, não a leitura acumulada, e o Perfil não tem
+            como saber "3 de 142" de um filtro que só existe aqui. */}
         <span className="mono">
           {lista.length === todas.length
             ? `${lista.length} obras`
             : `${lista.length} de ${todas.length} obras`}
-          {lido ? ` · ${lido} lidos` : ""}
           {mostrarArquivadas && " · vendo o arquivo"}
         </span>
         {pendentes > 0 && (
