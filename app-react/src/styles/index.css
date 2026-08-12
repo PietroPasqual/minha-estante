@@ -2220,25 +2220,6 @@
   }
   .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
 
-  /* ---------- foto do LegendaModal ---------- */
-  /* A foto sobe assim que é escolhida (ver o comentário em
-     LegendaModal.jsx), então o botão de escolher e a prévia nunca
-     aparecem juntos — um esconde o outro. */
-  .legenda-foto-btn { width: 100%; }
-  .legenda-foto-preview {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  .legenda-foto-preview img {
-    width: 100%;
-    max-height: 200px;
-    object-fit: cover;
-    border-radius: 8px;
-    border: 2px solid var(--ink);
-  }
-
   /* ---------- rodapé preso, para modal comprido ----------
      O guia tem 25 verbetes. A 360px isso é rolagem longa até o "Entendi",
      e ele é a única saída óbvia — o X do canto e o arrastar para baixo
@@ -4128,47 +4109,6 @@
     font-size: 13px;
     background: var(--surface);
     color: var(--ink);
-  }
-  .comentario-novo-foto-btn {
-    flex: 0 0 auto;
-    width: 38px;
-    height: 38px;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: var(--surface);
-    font-size: 16px;
-    cursor: pointer;
-  }
-  .comentario-novo-foto {
-    position: relative;
-    display: inline-block;
-    max-width: 640px;
-    margin: 0 auto 10px;
-  }
-  /* mesmo motivo do `.feed-comentario-imagem`: tamanho FIXO para o
-     `object-fit` ter uma caixa de verdade, senão uma foto pequena
-     nascia do tamanho dela mesma em vez da miniatura. */
-  .comentario-novo-foto img {
-    display: block;
-    width: 100px;
-    height: 100px;
-    object-fit: cover;
-    border-radius: 8px;
-    border: 2px solid var(--ink);
-  }
-  .comentario-novo-foto-remover {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: 2px solid var(--ink);
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
   }
   @media (min-width: 700px) {
     .tela-comentarios-corpo { padding: 24px; }

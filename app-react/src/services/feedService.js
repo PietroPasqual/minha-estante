@@ -201,13 +201,10 @@ export async function comentariosDe(atividadeId) {
   return data || [];
 }
 
-// `texto` pode ser nulo — um comentário só de foto é válido (ver o
-// CHECK em comentarios.sql), do mesmo jeito que um post pode ser só a
-// legenda sem nunca ter tido imagem, ou vice-versa.
-export async function comentar(atividadeId, texto, imagemUrl) {
+export async function comentar(atividadeId, texto) {
   const { data, error } = await sb
     .from("comentarios")
-    .insert({ atividade_id: atividadeId, texto: texto || null, imagem_url: imagemUrl || null })
+    .insert({ atividade_id: atividadeId, texto })
     .select("id,atividade_id,user_id,texto,imagem_url,created_at")
     .single();
   if (error) throw error;

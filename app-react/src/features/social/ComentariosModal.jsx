@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { useStore } from "../../store/useStore";
 import FeedPostCorpo from "./FeedPostCorpo";
-import { enviarImagemDoPost } from "../../services/postsService";
 import { tempoRel } from "../../lib/helpers";
 
 const LIMITE = 280;
@@ -14,7 +13,7 @@ const LIMITE = 280;
 // responder fixo), tanto no celular quanto no PC. Não usa o `Modal`
 // compartilhado de propósito: aquele é uma folha (bottom sheet no
 // celular, diálogo centralizado no PC) pensada para uma pergunta
-// rápida, e uma conversa com fotos merece a tela inteira — é o que o
+// rápida, e uma conversa longa merece a tela inteira — é o que o
 // próprio Twitter faz, em vez de encaixar isso num pop-up pequeno.
 export default function ComentariosModal() {
   const comentandoEm = useStore((s) => s.comentandoEm);
@@ -26,12 +25,8 @@ export default function ComentariosModal() {
   const user = useStore((s) => s.user);
   const perfil = useStore((s) => s.perfil);
   const nomes = useStore((s) => s.nomes);
-  const mostrarToast = useStore((s) => s.mostrarToast);
   const [texto, setTexto] = useState("");
-  const [imagemUrl, setImagemUrl] = useState(null);
-  const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const arquivoRef = useRef(null);
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && fecharComentarios();
@@ -49,30 +44,12 @@ export default function ComentariosModal() {
   const avatarDe = (uid) =>
     uid === (user && user.id) ? perfil && perfil.avatar_url : nomes[uid] && nomes[uid].avatarUrl;
 
-  // A foto sobe assim que é escolhida, não junto do "Enviar" — mesmo
-  // desenho da capa em ObraForm.jsx e da foto do LegendaModal: uma
-  // falha de envio nunca trava o texto que já foi digitado.
-  const escolherFoto = async (e) => {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file || !user) return;
-    setEnviandoFoto(true);
-    try {
-      setImagemUrl(await enviarImagemDoPost(file, user.id));
-    } catch (err) {
-      mostrarToast(err.message || "Não foi possível enviar a imagem.");
-    } finally {
-      setEnviandoFoto(false);
-    }
-  };
-
   const enviar = async () => {
     const limpo = texto.trim();
-    if ((!limpo && !imagemUrl) || enviando) return;
+    if (!limpo || enviando) return;
     setEnviando(true);
-    await enviarComentario(atividadeId, limpo, imagemUrl);
+    await enviarComentario(atividadeId, limpo);
     setTexto("");
-    setImagemUrl(null);
     setEnviando(false);
   };
 
@@ -153,37 +130,7 @@ export default function ComentariosModal() {
       </div>
 
       <div className="comentario-novo">
-        {imagemUrl && (
-          <div className="comentario-novo-foto">
-            <img src={imagemUrl} alt="" />
-            <button
-              type="button"
-              className="comentario-novo-foto-remover"
-              onClick={() => setImagemUrl(null)}
-              aria-label="Remover foto"
-            >
-              ×
-            </button>
-          </div>
-        )}
         <div className="comentario-novo-linha">
-          <button
-            type="button"
-            className="comentario-novo-foto-btn"
-            onClick={() => arquivoRef.current?.click()}
-            disabled={enviandoFoto || !!imagemUrl}
-            aria-label="Adicionar foto"
-            title="Adicionar foto"
-          >
-            {enviandoFoto ? "…" : "🖼"}
-          </button>
-          <input
-            ref={arquivoRef}
-            type="file"
-            accept="image/*"
-            style={{ display: "none" }}
-            onChange={escolherFoto}
-          />
           <input
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -192,11 +139,7 @@ export default function ComentariosModal() {
             placeholder="Escreva um comentário…"
             aria-label="Escrever um comentário"
           />
-          <button
-            className="btn-fetch"
-            onClick={enviar}
-            disabled={(!texto.trim() && !imagemUrl) || enviando}
-          >
+          <button className="btn-fetch" onClick={enviar} disabled={!texto.trim() || enviando}>
             {enviando ? "…" : "Enviar"}
           </button>
         </div>

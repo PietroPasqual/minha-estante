@@ -601,15 +601,10 @@ export const criarEstanteSlice = (set, get) => ({
     // trava simples: o toast (timeout) e o modal (onPublicar) são as
     // duas portas para o mesmo post, e só a primeira a chegar vale
     let decidido = false;
-    const publicar = (legenda, imagemUrl) => {
+    const publicar = (legenda) => {
       if (decidido) return;
       decidido = true;
-      const extra = {};
-      if (legenda) extra.legenda = legenda;
-      if (imagemUrl) extra.imagem_url = imagemUrl;
-      const evento = Object.keys(extra).length
-        ? { ...alvo, dados: { ...alvo.dados, ...extra } }
-        : alvo;
+      const evento = legenda ? { ...alvo, dados: { ...alvo.dados, legenda } } : alvo;
       get().publicarNoFeed([evento]);
     };
 
