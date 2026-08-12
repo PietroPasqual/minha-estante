@@ -233,6 +233,38 @@ describe("a gravação e o fim", () => {
     terminar({ criadas: [], falhas: 0 });
   });
 
+  // `useRealtimeObras` atualiza a estante quando OUTRO aparelho mexe
+  // nela — e a importação demora (é em lotes, com rede a cada um). Sem
+  // ler o estado FRESCO na hora de gravar, uma mudança concorrente que
+  // chegasse nesse meio-tempo sumia quando a importação terminasse.
+  it("uma mudança na estante vinda de outro aparelho, no meio da importação, não se perde", async () => {
+    let terminar;
+    importarObras.mockReturnValue(
+      new Promise((r) => {
+        terminar = r;
+      })
+    );
+    await verPrevia([entrada()], [{ id: "velha", name: "Outra" }]);
+    fireEvent.click(screen.getByRole("button", { name: /^Importar/i }));
+    await ate(() => expect(screen.getByText(/não feche esta janela/)).toBeTruthy());
+
+    // simula o que `useRealtimeObras` faria: outro aparelho mudou a
+    // estante enquanto esta importação ainda estava em voo
+    useStore.setState({
+      obras: [
+        { id: "velha", name: "Outra" },
+        { id: "concorrente", name: "Chegou de outro aparelho" },
+      ],
+    });
+
+    terminar({ criadas: [{ id: "n1", name: "Berserk" }], falhas: 0 });
+    await ate(() => expect(setObras).toHaveBeenCalled());
+
+    const ids = setObras.mock.calls.at(-1)[0].map((o) => o.id);
+    expect(ids).toContain("concorrente");
+    expect(ids).toContain("n1");
+  });
+
   it("o andamento mostra quanto falta", async () => {
     let avisar;
     importarObras.mockImplementation(

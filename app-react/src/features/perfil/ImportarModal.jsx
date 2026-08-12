@@ -100,7 +100,13 @@ export default function ImportarModal({ onClose }) {
     // A estante recebe as novas na frente, como qualquer obra recém
     // criada. Sem isto a pessoa fecharia o modal numa estante que
     // continua igual, e só veria a diferença ao recarregar.
-    if (criadas.length) setObras([...criadas, ...obras]);
+    //
+    // `useStore.getState().obras` na hora de gravar, não a `obras` do
+    // fecho: a importação demora (é em lotes, com rede a cada um), e
+    // outro aparelho pode mudar a estante nesse meio-tempo — o
+    // `useRealtimeObras` existe exatamente para isso. Mesclar em cima
+    // do fecho VELHO apagaria essa mudança concorrente.
+    if (criadas.length) setObras([...criadas, ...useStore.getState().obras]);
     setFim({ criadas: criadas.length, falhas, duplicadas: previa.duplicadas.length });
     setFase("fim");
   };

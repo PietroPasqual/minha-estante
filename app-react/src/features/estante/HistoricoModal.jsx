@@ -7,6 +7,7 @@ import { fmtChap, tipoDe } from "../../lib/helpers";
 import { diaLocal } from "../../lib/datas";
 import { linhasDeLeitura, vezesRelida } from "../../lib/releitura";
 import { resenhaValida, LIMITE_RESENHA } from "../../lib/resenhas";
+import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 
 const dataCurta = (iso) => {
   const [, m, d] = iso.split("-");
@@ -25,7 +26,7 @@ const dataCheia = (iso) => {
 // Usa a tabela `leituras`, que sempre guardou esses dados sem que
 // nada no app os mostrasse.
 export default function HistoricoModal() {
-  const { historicoObra, fecharHistorico, salvarResenha } = useStore();
+  const { historicoObra, fecharHistorico, salvarResenha, mostrarToast } = useStore();
   const obra = historicoObra;
   const [leituras, setLeituras] = useState(null);
   const [editandoResenha, setEditandoResenha] = useState(false);
@@ -38,9 +39,19 @@ export default function HistoricoModal() {
     setEditandoResenha(true);
   };
 
+  // O filtro trava ANTES de publicar, e de propósito não fecha a edição
+  // nesse caso — a pessoa precisa poder corrigir o texto. Mesmo desenho
+  // de NovoPostModal/LegendaModal/ComentariosModal/RepostarModal: a
+  // resenha também publica um trecho no feed (ver lib/feed.js).
   const salvar = async () => {
+    const limpo = textoResenha.trim();
+    const palavrao = encontrarPalavrao(limpo);
+    if (palavrao) {
+      mostrarToast(`Revise o texto: "${censurar(palavrao)}" não é permitido.`);
+      return;
+    }
     await salvarResenha(obra.id, {
-      resenha: textoResenha.trim(),
+      resenha: limpo,
       resenha_spoiler: comSpoiler,
     });
     setEditandoResenha(false);

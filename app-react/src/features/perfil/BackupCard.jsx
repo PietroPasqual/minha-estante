@@ -34,7 +34,12 @@ export default function BackupCard() {
         mostrarToast("Todas as obras do arquivo já estão na estante.");
         return;
       }
-      setObras([...criadas, ...obras]);
+      // `useStore.getState().obras` na hora de gravar, não a `obras` do
+      // fecho: ler um arquivo grande e comparar contra a estante toda
+      // leva um tempo, e outro aparelho pode mudar a estante nesse
+      // meio-tempo (`useRealtimeObras`). Mesclar em cima do fecho VELHO
+      // apagaria essa mudança concorrente.
+      setObras([...criadas, ...useStore.getState().obras]);
       mostrarToast(`Importadas ${criadas.length} obras novas.`);
     } catch (err) {
       mostrarToast("Arquivo inválido ou corrompido.");

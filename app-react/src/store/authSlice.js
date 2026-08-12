@@ -94,6 +94,13 @@ export const criarAuthSlice = (set, get) => ({
         comentandoEm: null,
         seguindo: null,
         idsPublicos: [],
+        // Mesmo motivo do feed: `carregarColecoes` (colecoesSlice) só
+        // busca de novo se `colecoes` estiver vazio OU a última busca
+        // tiver mais de 30s — sem zerar aqui, quem trocasse de conta
+        // dentro dessa janela via a lista de coleções publicadas de
+        // quem saiu.
+        colecoes: null,
+        colecaoOcupada: null,
       });
     }
     set({ user });
