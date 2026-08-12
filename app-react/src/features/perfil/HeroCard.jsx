@@ -83,7 +83,12 @@ export default function HeroCard({ amigosCount, obrasCount }) {
 
   return (
     <>
-      <section className="perfil-card">
+      {/* `perfil-card-hero` não tem estilo próprio no celular: existe só
+          para o painel do PC saber qual cartão atravessa as duas colunas
+          (é o cabeçalho da pessoa, não um bloco de conteúdo). Uma classe
+          explícita em vez de `:nth-child`, que quebraria no dia em que
+          alguém trocasse a ordem em Perfil.jsx. */}
+      <section className="perfil-card perfil-card-hero">
         <span className="perfil-handle">Leitor</span>
         <div className="perfil-hero-top">
           <button
