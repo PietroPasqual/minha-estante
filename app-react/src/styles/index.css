@@ -947,6 +947,26 @@
   @media (hover: hover) {
     .logout-btn:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
   }
+  /* ---------- a seção aberta ---------- */
+  /* Os quatro botões de navegação do PC eram idênticos o tempo todo: num
+     app de quatro seções, nada dizia onde a pessoa estava. No celular o
+     BottomNav já marca o ativo; aqui não marcava.
+
+     A inversão tinta/papel não é enfeite nem escolha nova: é o que
+     `.badge.tipo` e `.tagchip.on` já fazem, e ela vira sozinha nos dois
+     temas porque os dois tokens trocam de valor junto. Contraste máximo
+     em ambos, sem precisar de cor própria. */
+  .logout-btn.ativo {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 0 0 var(--ink);
+    transform: translate(2px,2px);
+  }
+  @media (hover: hover) {
+    /* sem o "levantar" do hover: ele está pressionado, e levantar
+       desmentiria o próprio estado */
+    .logout-btn.ativo:hover { transform: translate(2px,2px); box-shadow: 0 0 0 var(--ink); }
+  }
 
   /* ---------- layout ---------- */
   /* O respiro lateral vive numa variável porque a barra de abas precisa
@@ -2625,6 +2645,14 @@
   @media (min-width: 1200px) {
     .container, .masthead-inner { max-width: 1080px; }
     .apresenta-wrap { max-width: 1080px; }
+    /* ---------- alvo de mouse, não de dedo ---------- */
+    /* Estes botões nasceram com medidas de celular e continuaram assim no
+       PC: 12px de texto e 13px de ícone. Num monitor, com ponteiro, é
+       pequeno para mirar e pequeno para ler. Só a partir daqui porque
+       entre 560 e 1200px eles dividem uma linha de 820px com o nome da
+       pessoa e a sequência — engordar lá arriscaria quebrar a linha. */
+    .logout-btn { font-size: 13px; padding: 8px 14px; }
+    .logout-btn svg { width: 15px; height: 15px; }
     /* ---------- e o modo lista vira duas colunas ---------- */
     /* Alargar o container sozinho não bastava: o vazio saía de FORA da
        coluna e entrava DENTRO do card. Medido: a sinopse (texto corrido)
@@ -2638,7 +2666,29 @@
 
        O `gap: 16px` da declaração base vale para grid também — repetir
        aqui seria declaração morta. */
-    .cards { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+    .cards { display: grid; grid-template-columns: 1fr 1fr; }
+    /* ---------- a pasta ao lado de um card ---------- */
+    /* A pasta é um bloco horizontal baixo (~94px) e o card tem ~300px.
+       Em coluna única isso não aparecia — eram duas fileiras de alturas
+       diferentes, e pronto. Lado a lado vira um buraco: a pasta acaba no
+       primeiro terço e sobra papel embaixo dela até o fim da fileira.
+
+       Duas coisas resolvem juntas. A primeira é a pasta ocupar a altura
+       da fileira: o `motion.div` que embrulha cada item não tem classe,
+       daí o `> div`. A segunda é a pasta ter conteúdo à altura — só
+       esticar deixaria uma caixa grande com três capinhas perdidas no
+       meio (ver as capas maiores logo abaixo). */
+    .cards > div { display: flex; }
+    .cards > div > * { flex: 1; margin-bottom: 0; }
+    /* As capinhas empilhadas dobram de tamanho: numa fileira alta, 40px
+       de capa não deixam reconhecer arte nenhuma — que é o mesmo motivo
+       de a grade ter subido o piso do `minmax`. */
+    .cards .pasta { padding: 22px 24px; gap: 22px; }
+    .cards .pasta-covers { width: 150px; height: 124px; }
+    .cards .mini-cover { width: 78px; height: 112px; }
+    .cards .mini-cover:nth-child(1) { left: 0; top: 8px; }
+    .cards .mini-cover:nth-child(2) { left: 34px; top: 0; }
+    .cards .mini-cover:nth-child(3) { left: 68px; top: 9px; }
     /* ---------- e a grade para de encolher as capas ---------- */
     /* O `auto-fill` enche o espaço com MAIS colunas, não com colunas
        maiores — então cada uma cai para perto do piso do `minmax`. Medido

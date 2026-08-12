@@ -85,6 +85,55 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
   });
 });
 
+// ---------- qual dos quatro está aberto ----------
+// Os quatro botões eram idênticos o tempo todo: num app de quatro
+// seções, nada dizia onde a pessoa estava. No celular o BottomNav já
+// marca o ativo; aqui não marcava.
+describe("o cabeçalho marca a seção aberta", () => {
+  const botao = (texto) => screen.getByText(texto).closest("button");
+
+  it("na estante, só o botão Estante fica marcado", () => {
+    montar({ secao: "lib" });
+    render(<Masthead />);
+    expect(botao("Estante").className).toContain("ativo");
+    expect(botao("Social").className).not.toContain("ativo");
+    expect(botao("Perfil").className).not.toContain("ativo");
+  });
+
+  it("trocar de seção move a marca junto", () => {
+    montar({ secao: "lib" });
+    render(<Masthead />);
+    fireEvent.click(botao("Social"));
+    expect(botao("Social").className).toContain("ativo");
+    expect(botao("Estante").className).not.toContain("ativo");
+  });
+
+  it("o Perfil marca mesmo sendo aberto por outra ação (abrirPerfil)", () => {
+    montar({ secao: "feed" });
+    render(<Masthead />);
+    fireEvent.click(botao("Perfil"));
+    expect(useStore.getState().secao).toBe("perfil");
+    expect(botao("Perfil").className).toContain("ativo");
+  });
+
+  // A cor invertida não chega a quem usa leitor de tela.
+  it("quem não vê a cor recebe `aria-current`", () => {
+    montar({ secao: "social" });
+    render(<Masthead />);
+    expect(botao("Social").getAttribute("aria-current")).toBe("page");
+    expect(botao("Estante").getAttribute("aria-current")).toBeNull();
+  });
+
+  // Idioma e Guia são configuração, não navegação: não fazem parte da
+  // escolha de seção e não podem entrar na marcação.
+  it("Guia e idioma nunca ficam marcados", () => {
+    montar({ secao: "lib" });
+    render(<Masthead />);
+    expect(botao("Guia").className).not.toContain("ativo");
+    expect(botao("EN").className).not.toContain("ativo");
+  });
+});
+
 // ---------- o seletor de idioma ----------
 describe("o cabeçalho tem o seletor PT/EN", () => {
   it("em português, o botão mostra 'EN' — a língua que o toque leva", () => {

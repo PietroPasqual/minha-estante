@@ -25,6 +25,7 @@ export default function Masthead() {
   const abrirPerfil = useStore((s) => s.abrirPerfil);
   const abrirGuia = useStore((s) => s.abrirGuia);
   const setSecao = useStore((s) => s.setSecao);
+  const secao = useStore((s) => s.secao);
   const streak = useStore((s) => s.streak);
   const marcoNovo = useStore((s) => s.marcoNovo);
   const limparMarco = useStore((s) => s.limparMarco);
@@ -144,17 +145,41 @@ export default function Masthead() {
             <button className="logout-btn" onClick={abrirGuia}>
               <IconGuia /> {t("Guia")}
             </button>
-            <button className="logout-btn desktop-only" onClick={() => setSecao("feed")}>
+            {/* ---------- qual seção está aberta ----------
+                Os quatro eram idênticos o tempo todo: num app de quatro
+                seções, nenhum caminho dizia onde a pessoa estava. No
+                celular o BottomNav marca o ativo; aqui não marcava nada.
+
+                `aria-current="page"` junto com a classe, e não só a
+                classe: quem navega por leitor de tela recebe "página
+                atual" em vez de depender da cor invertida. */}
+            <button
+              className={`logout-btn desktop-only ${secao === "feed" ? "ativo" : ""}`}
+              aria-current={secao === "feed" ? "page" : undefined}
+              onClick={() => setSecao("feed")}
+            >
               <IconRelogio /> Feed
             </button>
-            <button className="logout-btn desktop-only" onClick={() => setSecao("lib")}>
+            <button
+              className={`logout-btn desktop-only ${secao === "lib" ? "ativo" : ""}`}
+              aria-current={secao === "lib" ? "page" : undefined}
+              onClick={() => setSecao("lib")}
+            >
               <IconLivroFechado /> {t("Estante")}
             </button>
-            <button className="logout-btn desktop-only" onClick={() => setSecao("social")}>
+            <button
+              className={`logout-btn desktop-only ${secao === "social" ? "ativo" : ""}`}
+              aria-current={secao === "social" ? "page" : undefined}
+              onClick={() => setSecao("social")}
+            >
               <IconPessoas /> Social
               {pendentes > 0 && <span className="con-badge">{pendentes}</span>}
             </button>
-            <button className="logout-btn desktop-only" onClick={abrirPerfil}>
+            <button
+              className={`logout-btn desktop-only ${secao === "perfil" ? "ativo" : ""}`}
+              aria-current={secao === "perfil" ? "page" : undefined}
+              onClick={abrirPerfil}
+            >
               <IconEngrenagem /> {t("Perfil")}
             </button>
           </span>
