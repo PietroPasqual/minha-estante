@@ -67,11 +67,11 @@ describe("visibilidade sem a coluna cai no padrão", () => {
     expect(VISIBILIDADES).toEqual(["privado", "amigos", "publico"]);
   });
 
-  it("perfil sem a coluna, nulo, ou com lixo, vira 'amigos'", () => {
+  it("perfil sem a coluna, nulo, ou com lixo, vira 'publico'", () => {
     for (const p of [null, {}, { visibilidade: null }, { visibilidade: "aberto" }]) {
-      expect(visibilidadeDe(p)).toBe("amigos");
+      expect(visibilidadeDe(p)).toBe("publico");
     }
-    expect(visibilidadeDe({ visibilidade: "publico" })).toBe("publico");
+    expect(visibilidadeDe({ visibilidade: "amigos" })).toBe("amigos");
   });
 });
 
