@@ -21,12 +21,16 @@ export default function EstanteAmigo() {
       .then(async (o) => {
         if (!vivo) return;
         setObras(o);
-        setCurtidas(
-          await social.curtidasDe(
-            o.map((x) => x.id),
-            user.id
-          )
+        const c = await social.curtidasDe(
+          o.map((x) => x.id),
+          user.id
         );
+        // Segunda checagem: a pessoa pode ter trocado de amigo enquanto
+        // ESTA busca (a segunda das duas) ainda estava no ar. Sem isto,
+        // `setCurtidas` substituía o mapa inteiro pelo do amigo ANTERIOR
+        // por cima do que já estava certo para o amigo novo.
+        if (!vivo) return;
+        setCurtidas(c);
       })
       .catch(() => mostrarToast("Não foi possível abrir a estante."))
       .finally(() => vivo && setCarregando(false));
