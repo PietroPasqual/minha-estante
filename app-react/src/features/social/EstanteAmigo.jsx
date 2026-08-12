@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import * as social from "../../services/socialService";
 import AmigosBar from "../../components/AmigosBar";
 import { fmtChap, tipoDe, statusLabel, tempoRel } from "../../lib/helpers";
@@ -8,7 +8,13 @@ import { IconeTipo } from "../../components/Icons";
 // ---------- Estante de um amigo (somente leitura) ----------
 // Reaproveita as classes do card, mas sem nenhum controle de edição.
 export default function EstanteAmigo() {
-  const { amigoAberto, fecharEstanteAmigo, mostrarToast, user, importarDoAmigo } = useStore();
+  const { amigoAberto, fecharEstanteAmigo, mostrarToast, user, importarDoAmigo } = useCampos(
+    "amigoAberto",
+    "fecharEstanteAmigo",
+    "mostrarToast",
+    "user",
+    "importarDoAmigo"
+  );
   const [obras, setObras] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [curtidas, setCurtidas] = useState({});

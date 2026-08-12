@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import * as social from "../../services/socialService";
 import { estaArquivada } from "../../lib/arquivo";
 import { relacaoCom, acaoDeSeguir } from "../../lib/relacao";
@@ -25,7 +25,18 @@ export default function PerfilAmigo() {
     seguindo,
     alternarSeguir,
     user,
-  } = useStore();
+  } = useCampos(
+    "amigoPerfilAberto",
+    "fecharPerfilAmigo",
+    "nomes",
+    "mostrarToast",
+    "abrirEstanteAmigo",
+    "amizades",
+    "responderAmizade",
+    "seguindo",
+    "alternarSeguir",
+    "user"
+  );
   const [obras, setObras] = useState(null);
   // desfazer amizade em dois toques: o botão vira "Confirmar?" antes de
   // valer. Era uma linha a mais em cada amigo da lista antiga — aqui está

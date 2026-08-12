@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import { atualizarConta } from "../../services/perfilService";
 import { IconOlho } from "../../components/Icons";
 import Modal from "../../components/Modal";
@@ -9,7 +9,7 @@ import { mensagemDeAuth } from "../../lib/erroAuth";
 // ---------- Definir nova senha ----------
 // Aparece quando o usuário chega pelo link de recuperação do email.
 export default function RecoveryModal() {
-  const { fecharRecovery, mostrarToast } = useStore();
+  const { fecharRecovery, mostrarToast } = useCampos("fecharRecovery", "mostrarToast");
   const [nova, setNova] = useState("");
   const [nova2, setNova2] = useState("");
   const [ver, setVer] = useState(false);

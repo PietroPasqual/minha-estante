@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
 import {
@@ -38,7 +38,11 @@ const FONTE_TMDB = ["serie", "dorama", "filme"];
 // Cada campo é um estado controlado: nada de ler valores do DOM na hora
 // de salvar, como o app antigo fazia com $("f-name").value.
 export default function ObraForm() {
-  const { formAberto, fecharForm, salvarObra } = useStore();
+  const { formAberto, fecharForm, salvarObra } = useCampos(
+    "formAberto",
+    "fecharForm",
+    "salvarObra"
+  );
   const edit = formAberto && formAberto.id ? formAberto : null;
 
   const [tipo, setTipo] = useState(edit?.tipo || "manga");
@@ -93,8 +97,7 @@ export default function ObraForm() {
   const [salvando, setSalvando] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const [dica, setDica] = useState("");
-  const mostrarToast = useStore((st) => st.mostrarToast);
-  const user = useStore((st) => st.user);
+  const { mostrarToast, user } = useCampos("mostrarToast", "user");
   const capaRef = useRef(null);
   // Lido uma vez, na abertura: a regra não muda enquanto a folha está no
   // ar, e reler a cada desenho só daria trabalho ao matchMedia.

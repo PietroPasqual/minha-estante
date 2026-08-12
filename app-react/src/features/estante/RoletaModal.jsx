@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import { fmtChap, tipoDe } from "../../lib/helpers";
 import { sortearComPeso, motivoDe } from "../../lib/roleta";
 import { prefereMenosMovimento } from "../../lib/media";
@@ -14,7 +14,7 @@ const sortear = (lista) => sortearComPeso(lista);
 // Sorteia uma obra da fila "Começar". Faz um suspense curto trocando
 // nomes antes de revelar — a não ser que o aparelho peça menos animação.
 export default function RoletaModal() {
-  const { fecharRoleta, setAba } = useStore();
+  const { fecharRoleta, setAba } = useCampos("fecharRoleta", "setAba");
   const obras = useObrasAtivas();
 
   const fila = useMemo(() => obras.filter((o) => o.status === "comecar"), [obras]);

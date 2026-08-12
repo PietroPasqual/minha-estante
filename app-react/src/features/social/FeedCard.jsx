@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import { agruparFeed, fraseDoFeed } from "../../lib/feed";
 import { tipoDe } from "../../lib/helpers";
 import FeedPostCorpo from "./FeedPostCorpo";
@@ -65,7 +65,27 @@ export default function FeedCard() {
     perfil,
     amizades,
     seguindo,
-  } = useStore();
+  } = useCampos(
+    "feed",
+    "feedFim",
+    "feedBuscando",
+    "carregarFeed",
+    "feedCurtidas",
+    "feedReposts",
+    "feedComentariosContagem",
+    "carregarCurtidasDoFeed",
+    "curtirPost",
+    "repostar",
+    "desfazerRepost",
+    "abrirComentarios",
+    "abrirNovoPost",
+    "abrirRepostar",
+    "nomes",
+    "user",
+    "perfil",
+    "amizades",
+    "seguindo"
+  );
   const [aba, setAba] = useState("para-voce");
 
   // `amizades.length` na dependência e não o array: a lista é

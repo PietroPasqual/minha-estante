@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import * as perfilService from "../../services/perfilService";
 import * as avatarService from "../../services/avatarService";
 import AvatarCropModal from "./AvatarCropModal";
@@ -35,7 +35,12 @@ const fmtDataHora = (iso) => {
 
 // ---------- Cartão principal: avatar, nome, bio e atividade real ----------
 export default function HeroCard({ amigosCount, obrasCount }) {
-  const { user, perfil, setPerfil, mostrarToast } = useStore();
+  const { user, perfil, setPerfil, mostrarToast } = useCampos(
+    "user",
+    "perfil",
+    "setPerfil",
+    "mostrarToast"
+  );
   const arquivoRef = useRef(null);
   const [enviando, setEnviando] = useState(false);
   const [bioAberta, setBioAberta] = useState(false);

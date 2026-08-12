@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useStore } from "../../store/useStore";
+import { useCampos } from "../../store/useCampos";
 import HeroCard from "./HeroCard";
 import StreakCard from "./StreakCard";
 import TituloCard from "./TituloCard";
@@ -19,7 +19,7 @@ const TIPOS_MANGA = ["manga", "livro"];
 // Uma seção própria, no mesmo nível de Estante e Social — não um modal.
 // Aba "Perfil": vitrine com dados reais. Aba "Configurações": conta.
 export default function Perfil() {
-  const { obras, amizades, setSecao } = useStore();
+  const { obras, amizades, setSecao } = useCampos("obras", "amizades", "setSecao");
   const [aba, setAba] = useState("perfil");
 
   const amigosCount = amizades.filter((a) => a.status === "aceita").length;
