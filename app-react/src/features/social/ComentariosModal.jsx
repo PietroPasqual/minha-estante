@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { useStore } from "../../store/useStore";
 import FeedPostCorpo from "./FeedPostCorpo";
 import { tempoRel } from "../../lib/helpers";
+import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 
 const LIMITE = 280;
 
@@ -25,6 +26,7 @@ export default function ComentariosModal() {
   const user = useStore((s) => s.user);
   const perfil = useStore((s) => s.perfil);
   const nomes = useStore((s) => s.nomes);
+  const mostrarToast = useStore((s) => s.mostrarToast);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -47,6 +49,11 @@ export default function ComentariosModal() {
   const enviar = async () => {
     const limpo = texto.trim();
     if (!limpo || enviando) return;
+    const palavrao = encontrarPalavrao(limpo);
+    if (palavrao) {
+      mostrarToast(`Revise o texto: "${censurar(palavrao)}" não é permitido.`);
+      return;
+    }
     setEnviando(true);
     await enviarComentario(atividadeId, limpo);
     setTexto("");

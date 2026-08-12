@@ -26,6 +26,7 @@ const montar = (p = {}) =>
     curtirPost: vi.fn(),
     enviarComentario: vi.fn(async () => {}),
     fecharComentarios: vi.fn(),
+    toast: null,
     ...p,
   });
 
@@ -142,5 +143,28 @@ describe("ComentariosModal — escrever um comentário", () => {
     montar({ feedComentarios: { a1: [] } });
     const { getByText } = render(<ComentariosModal />);
     expect(getByText("Enviar").disabled).toBe(true);
+  });
+});
+
+// ---------- o filtro trava ANTES de enviar ----------
+describe("ComentariosModal — filtro de baixo calão", () => {
+  it("com palavrão, não envia e avisa com a palavra censurada", async () => {
+    const enviarComentario = vi.fn(async () => {});
+    montar({ enviarComentario, feedComentarios: { a1: [] } });
+    const { getByPlaceholderText, getByText } = render(<ComentariosModal />);
+    const campo = getByPlaceholderText("Escreva um comentário…");
+    fireEvent.change(campo, { target: { value: "isso é bosta" } });
+    fireEvent.click(getByText("Enviar"));
+    expect(enviarComentario).not.toHaveBeenCalled();
+    expect(useStore.getState().toast.msg).toContain("b***a");
+  });
+
+  it("o campo mantém o texto para a pessoa corrigir", async () => {
+    montar({ feedComentarios: { a1: [] } });
+    const { getByPlaceholderText, getByText } = render(<ComentariosModal />);
+    const campo = getByPlaceholderText("Escreva um comentário…");
+    fireEvent.change(campo, { target: { value: "que merda" } });
+    fireEvent.click(getByText("Enviar"));
+    expect(campo.value).toBe("que merda");
   });
 });

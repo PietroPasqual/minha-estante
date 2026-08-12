@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import Modal from "../../components/Modal";
+import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 
 const LIMITE = 280;
 
@@ -15,6 +16,7 @@ export default function NovoPostModal() {
   const novoPostAberto = useStore((s) => s.novoPostAberto);
   const fecharNovoPost = useStore((s) => s.fecharNovoPost);
   const criarPost = useStore((s) => s.criarPost);
+  const mostrarToast = useStore((s) => s.mostrarToast);
   const [texto, setTexto] = useState("");
 
   if (!novoPostAberto) return null;
@@ -26,8 +28,16 @@ export default function NovoPostModal() {
 
   const podePublicar = texto.trim().length > 0;
 
+  // O filtro trava ANTES de publicar, e de propósito não fecha o modal
+  // nesse caso — a pessoa precisa poder corrigir o texto, e ele já teria
+  // sumido da tela se `fechar()` rodasse aqui.
   const publicar = () => {
     if (!podePublicar) return;
+    const palavrao = encontrarPalavrao(texto);
+    if (palavrao) {
+      mostrarToast(`Revise o texto: "${censurar(palavrao)}" não é permitido.`);
+      return;
+    }
     criarPost(texto);
     fechar();
   };
