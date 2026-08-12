@@ -368,7 +368,17 @@
   /* ---------- quadro kanban ---------- */
   .kanban {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* QUATRO, que é quantos status existem em lib/helpers.js — o Kanban
+       monta as colunas com `Object.keys(STATUS)`. Ficou em três porque o
+       `em_pausa` entrou depois: ganhou coluna, ganhou cor (`.kb-head
+       .em_pausa`) e a grade não acompanhou, então a quarta quebrava
+       sozinha para uma segunda fileira.
+
+       O defeito era só do PC: no celular a `.kanban` vira `display: flex`
+       com rolagem horizontal, e `grid-template-columns` fica inerte num
+       container flex. Quem segura os dois números juntos daqui em diante
+       é o kanban-colunas.test.js. */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
     margin-top: 16px;
     align-items: start;

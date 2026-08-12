@@ -109,7 +109,12 @@ function Cartao({ obra, novos }) {
 // filtro, exatamente como sai da lista nos outros modos.
 export default function Kanban({ obras = [] }) {
   const novidades = useStore((s) => s.novidades);
-  const colunas = Object.keys(STATUS); // comecar, lendo, finalizado
+  // lendo, comecar, em_pausa, finalizado — na ordem de lib/helpers.js.
+  // O comentário aqui dizia "comecar, lendo, finalizado": três nomes, na
+  // ordem trocada, de antes de o `em_pausa` existir. Uma lista escrita à
+  // mão ao lado de um `Object.keys` sempre acaba assim; a contagem certa
+  // agora é assunto do kanban-colunas.test.js.
+  const colunas = Object.keys(STATUS);
 
   return (
     <div className="kanban">
