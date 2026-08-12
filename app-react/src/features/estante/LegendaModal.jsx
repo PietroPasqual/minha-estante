@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import Modal from "../../components/Modal";
+import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 
 const LIMITE = 280;
 
@@ -18,13 +19,24 @@ const LIMITE = 280;
 export default function LegendaModal() {
   const legendaAberto = useStore((s) => s.legendaAberto);
   const fecharLegenda = useStore((s) => s.fecharLegenda);
+  const mostrarToast = useStore((s) => s.mostrarToast);
   const [texto, setTexto] = useState("");
 
   if (!legendaAberto) return null;
   const { frase, onPublicar } = legendaAberto;
 
+  // O filtro trava ANTES de publicar, e de propósito não fecha o modal
+  // nesse caso — sem legenda nenhuma (comTexto false, ou "Publicar sem
+  // legenda") não há o que checar, e sempre publica; só o texto escrito
+  // passa pelo filtro.
   const publicar = (comTexto) => {
-    onPublicar(comTexto ? texto.trim() || null : null);
+    const limpo = comTexto ? texto.trim() : "";
+    const palavrao = limpo && encontrarPalavrao(limpo);
+    if (palavrao) {
+      mostrarToast(`Revise o texto: "${censurar(palavrao)}" não é permitido.`);
+      return;
+    }
+    onPublicar(limpo || null);
     fecharLegenda();
   };
 

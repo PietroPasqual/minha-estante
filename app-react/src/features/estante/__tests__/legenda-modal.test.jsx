@@ -6,7 +6,7 @@ import LegendaModal from "../LegendaModal";
 
 afterEach(() => {
   cleanup();
-  useStore.setState({ legendaAberto: null });
+  useStore.setState({ legendaAberto: null, toast: null });
 });
 
 const abrir = (onPublicar = vi.fn()) => {
@@ -72,5 +72,38 @@ describe("LegendaModal", () => {
     const { getByText } = render(<LegendaModal />);
     fireEvent.click(getByText("Publicar sem legenda"));
     expect(useStore.getState().legendaAberto).toBe(null);
+  });
+});
+
+// ---------- o filtro trava ANTES de publicar ----------
+describe("LegendaModal — filtro de baixo calão", () => {
+  it("com palavrão na legenda, não publica e avisa com a palavra censurada", () => {
+    const onPublicar = abrir();
+    const { getByLabelText, getByText } = render(<LegendaModal />);
+    fireEvent.change(getByLabelText("Legenda (opcional)"), {
+      target: { value: "que porra de final" },
+    });
+    fireEvent.click(getByText("Publicar"));
+    expect(onPublicar).not.toHaveBeenCalled();
+    expect(useStore.getState().toast.msg).toContain("p***a");
+  });
+
+  it("o modal continua aberto para a pessoa corrigir", () => {
+    abrir();
+    const { getByLabelText, getByText } = render(<LegendaModal />);
+    fireEvent.change(getByLabelText("Legenda (opcional)"), {
+      target: { value: "caralho que demora" },
+    });
+    fireEvent.click(getByText("Publicar"));
+    expect(useStore.getState().legendaAberto).not.toBe(null);
+  });
+
+  // "Publicar sem legenda" nunca tem texto para checar — sempre passa.
+  it("'Publicar sem legenda' não passa pelo filtro", () => {
+    const onPublicar = abrir();
+    const { getByLabelText, getByText } = render(<LegendaModal />);
+    fireEvent.change(getByLabelText("Legenda (opcional)"), { target: { value: "merda" } });
+    fireEvent.click(getByText("Publicar sem legenda"));
+    expect(onPublicar).toHaveBeenCalledWith(null);
   });
 });
