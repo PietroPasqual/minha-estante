@@ -2609,6 +2609,41 @@
     .container, .masthead-inner { max-width: 820px; }
     .apresenta-wrap { max-width: 820px; }
   }
+  /* ---------- acima de 900px o app parava de crescer ---------- */
+  /* O ponto de quebra mais largo era o de 900px. Num monitor de 1920px o
+     conteúdo ocupava 820px e sobravam ~550px de papel vazio de cada
+     lado; num de 2560px, ~870px. A tela crescia e o app não.
+     Medido no navegador a 1024, 1440 e 2000px.
+
+     O teto continua existindo de propósito: linha de texto muito larga
+     cansa de ler, e a sinopse do card é texto corrido. O que estes dois
+     degraus fazem é recuperar espaço, não abrir mão do limite.
+
+     `.container` e `.masthead-inner` andam SEMPRE juntos — mexer num e
+     esquecer o outro foi o defeito que pôs o título "Estanty" 70px à
+     direita da primeira coluna de cards. Ver coluna-unica.test.js. */
+  @media (min-width: 1200px) {
+    .container, .masthead-inner { max-width: 1080px; }
+    .apresenta-wrap { max-width: 1080px; }
+    /* ---------- e o modo lista vira duas colunas ---------- */
+    /* Alargar o container sozinho não bastava: o vazio saía de FORA da
+       coluna e entrava DENTRO do card. Medido: a sinopse (texto corrido)
+       passava a 148 caracteres por linha a 1440px e 183 a 2000px, contra
+       os 45-75 que se lê confortavelmente.
+       Em duas colunas volta a ~74 e ~90.
+
+       Duas, e não três: com três, cada card ficaria em torno de 430px, e
+       ele tem capa + título + selos + sinopse + stepper. Foi desenhado
+       para uma largura confortável, e 430px o aperta.
+
+       O `gap: 16px` da declaração base vale para grid também — repetir
+       aqui seria declaração morta. */
+    .cards { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  }
+  @media (min-width: 1600px) {
+    .container, .masthead-inner { max-width: 1320px; }
+    .apresenta-wrap { max-width: 1320px; }
+  }
   .tile {
     background: var(--surface);
     border: 2.5px solid var(--ink);

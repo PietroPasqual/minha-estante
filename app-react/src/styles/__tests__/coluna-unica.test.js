@@ -19,6 +19,12 @@ describe("o cabeçalho segue a coluna de conteúdo", () => {
   const larguras = [
     { ponto: "700px", largura: "760px" },
     { ponto: "900px", largura: "820px" },
+    // Acima de 900px o app parava de crescer: num monitor de 1920px
+    // sobravam ~550px de papel vazio de cada lado. Os dois degraus novos
+    // entram na mesma trava dos antigos — é aqui que o cabeçalho é
+    // impedido de ficar para trás de novo.
+    { ponto: "1200px", largura: "1080px" },
+    { ponto: "1600px", largura: "1320px" },
   ];
 
   for (const { ponto, largura } of larguras) {
