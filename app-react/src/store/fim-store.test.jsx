@@ -79,7 +79,7 @@ describe("terminar por qualquer caminho grava a data", () => {
     expect(carimboNoBanco("1").finalizacoes).toHaveLength(1);
   });
 
-  it("pelo <select> do card e pelo arrastar do kanban", async () => {
+  it("pelo <select> do card e pelos outros caminhos de status", async () => {
     montar([obra("1")]);
     await act(async () => useStore.getState().mudarStatus("1", "finalizado"));
     expect(naTela("1").finalizacoes).toHaveLength(1);

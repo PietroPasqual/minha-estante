@@ -52,10 +52,12 @@ const carimbo = (quando) => {
 };
 
 // ---------- A porta única por onde `finalizacoes` cresce ----------
-// Há QUATRO caminhos para uma obra virar "Finalizado": bater no último
-// capítulo, o <select> do card, arrastar no kanban e a barra de seleção
-// em lote. Carimbar em cada um dos quatro é como o `tipo` sumiu da
-// consulta de atividade — uma hora alguém acrescenta o quinto.
+// Há vários caminhos para uma obra virar "Finalizado": bater no último
+// capítulo, o <select> do card, a barra de seleção em lote e o
+// formulário. Carimbar em cada um deles é como o `tipo` sumiu da
+// consulta de atividade — uma hora alguém acrescenta mais um. (Já foram
+// cinco: o quadro tinha o dele, e some sem mexer nesta porta, que é o
+// ponto de haver uma só.)
 //
 // Então a regra é uma função só: recebe a obra COMO ESTÁ e os campos
 // que vão ser gravados, e devolve os campos com o carimbo quando (e só
@@ -124,7 +126,8 @@ export const capTravado = (obra) => !!obra && obra.status === "finalizado";
 
 // ---------- 2b. A trava do STATUS ----------
 // A saída da trava de cima era mudar o status — tirar a obra de
-// "Finalizado" no kanban ou no formulário. Esta função fecha essa saída,
+// "Finalizado" pelo <select> ou pelo formulário. Esta função fecha essa
+// saída,
 // e por isso o comentário do `capTravado` mudou junto: o que ele
 // descrevia como "a saída de sempre" deixou de existir para uma parte
 // das obras.
@@ -136,8 +139,8 @@ export const capTravado = (obra) => !!obra && obra.status === "finalizado";
 //   bateu no último   `chegouAoFim`, que exige `last_chapter` conhecido.
 //                     É este caso.
 //
-//   marcou à mão      o <select> do card, o kanban, o lote, o
-//                     formulário — inclusive em obra SEM `last_chapter`,
+//   marcou à mão      o <select> do card, o lote, o formulário —
+//                     inclusive em obra SEM `last_chapter`,
 //                     que é a maioria dos manhwas em lançamento.
 //
 // Se a trava olhasse só o status, uma obra sem total conhecido marcada

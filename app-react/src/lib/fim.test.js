@@ -38,10 +38,11 @@ describe("carimbarFim só carimba quem ATRAVESSA para finalizado", () => {
     expect(r.finalizacoes).toEqual(["2026-08-06T02:15:00.000Z"]);
   });
 
-  // Sem esta guarda, arrastar dentro da própria coluna do kanban, ou
-  // marcar dez obras em lote onde quatro já acabaram, geraria uma data
-  // por clique — e o diário mostraria a mesma obra terminada seis vezes
-  // no mesmo dia.
+  // Sem esta guarda, marcar dez obras em lote onde quatro já acabaram
+  // geraria uma data por clique — e o diário mostraria a mesma obra
+  // terminada seis vezes no mesmo dia. (O caso que descobriu isto era
+  // do quadro: arrastar um cartão dentro da própria coluna. O quadro
+  // saiu; o lote continua fazendo a mesma pergunta.)
   it("quem já estava finalizado não ganha data nova", () => {
     const o = obra({ status: "finalizado", finalizacoes: ["2025-03-01T00:00:00Z"] });
     const r = carimbarFim(o, { status: "finalizado" }, T);

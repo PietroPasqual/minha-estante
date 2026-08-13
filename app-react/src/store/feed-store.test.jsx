@@ -71,7 +71,7 @@ beforeEach(() => {
 // nenhum caminho do store a contorna, do mesmo jeito que os do
 // `carimbarFim`.
 describe("cada caminho publica o que deve", () => {
-  it("o <select> do card e o kanban", async () => {
+  it("o <select> do card e os outros caminhos de status", async () => {
     montar([obra("1", { status: "comecar" })]);
     await act(async () => useStore.getState().mudarStatus("1", "lendo"));
     expect(publicados()).toEqual([{ tipo: "iniciou", obra_id: "1", dados: {} }]);
