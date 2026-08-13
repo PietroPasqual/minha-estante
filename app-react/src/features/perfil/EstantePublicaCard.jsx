@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as perfilService from "../../services/perfilService";
-import { copiarTexto } from "../../lib/navegador";
+import { compartilhar } from "../../lib/navegador";
 
 // ---------- Estante pública (link só de leitura) ----------
 // Ilha independente dentro de Configurações: mexe só no perfil e tem o
@@ -30,9 +30,24 @@ export default function EstantePublicaCard() {
     }
   };
 
+  // ---------- a folha do sistema, quando existir ----------
+  // No celular, copiar é o primeiro de quatro passos ("abra o app, cole,
+  // envie"). A folha do sistema faz em um. No PC, e onde a API não
+  // existe, o `compartilhar` cai sozinho no copiar de sempre.
+  //
+  // Os quatro retornos viram três respostas na tela: quem compartilhou
+  // já viu o app de destino abrir e não precisa de aviso; quem cancelou
+  // desistiu de propósito, e um toast ali seria discordar dela.
   const copiar = async () => {
-    const ok = await copiarTexto(link);
-    mostrarToast(ok ? "Link copiado!" : "Não consegui copiar — selecione e copie o link acima.");
+    const r = await compartilhar({
+      titulo: "Estanty",
+      texto: "Minha estante no Estanty",
+      url: link,
+    });
+    if (r === "compartilhado" || r === "cancelado") return;
+    mostrarToast(
+      r === "copiado" ? "Link copiado!" : "Não consegui copiar — selecione e copie o link acima."
+    );
   };
 
   return (

@@ -1,11 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup, act, fireEvent } from "@testing-library/react";
 
-const copiarTexto = vi.hoisted(() => vi.fn(async () => true));
+// O componente chama `compartilhar`, não `copiarTexto` — a folha do
+// sistema quando existir, e o copiar de sempre onde não existir. Dublar
+// `copiarTexto` aqui não alcançaria nada: `compartilhar` mora no mesmo
+// módulo e chama a versão INTERNA dele, não a exportada que o mock
+// substitui.
+const compartilhar = vi.hoisted(() => vi.fn(async () => "copiado"));
 
 vi.mock("../../../lib/navegador", async (real) => ({
   ...(await real()),
-  copiarTexto: (...a) => copiarTexto(...a),
+  compartilhar: (...a) => compartilhar(...a),
 }));
 
 import { useStore } from "../../../store/useStore";
@@ -34,7 +39,7 @@ const botao = (c) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  copiarTexto.mockImplementation(async () => true);
+  compartilhar.mockImplementation(async () => "copiado");
   montar();
 });
 afterEach(cleanup);
@@ -115,12 +120,42 @@ describe("o controle de publicar a coleção", () => {
     );
 
     await act(async () => fireEvent.click(copiar));
-    expect(copiarTexto.mock.calls[0][0]).toContain("?lista=tok-1");
+    expect(compartilhar.mock.calls[0][0].url).toContain("?lista=tok-1");
     expect(useStore.getState().toast.msg).toMatch(/copiado/i);
   });
 
+  // ---------- quem compartilhou pela folha não precisa de aviso ----------
+  // Ela já viu o app de destino abrir. Um "link copiado!" ali seria
+  // mentira — nada foi para a área de transferência.
+  it("compartilhar pela folha do sistema não mostra toast", async () => {
+    compartilhar.mockImplementation(async () => "compartilhado");
+    montar({ colecoes: [{ nome: "Berserk", visibilidade: "link", share_id: "tok-1" }] });
+    const { container } = desenhar();
+    const copiar = [...container.querySelectorAll("button")].find((b) =>
+      /copiar/i.test(b.textContent)
+    );
+
+    await act(async () => fireEvent.click(copiar));
+    expect(useStore.getState().toast).toBeNull();
+  });
+
+  // ---------- e quem cancelou, menos ainda ----------
+  // Cancelar é uma decisão. Copiar depois disso é fazer o que a pessoa
+  // acabou de recusar, e anunciar seria discordar dela.
+  it("cancelar a folha não mostra toast nenhum", async () => {
+    compartilhar.mockImplementation(async () => "cancelado");
+    montar({ colecoes: [{ nome: "Berserk", visibilidade: "link", share_id: "tok-1" }] });
+    const { container } = desenhar();
+    const copiar = [...container.querySelectorAll("button")].find((b) =>
+      /copiar/i.test(b.textContent)
+    );
+
+    await act(async () => fireEvent.click(copiar));
+    expect(useStore.getState().toast).toBeNull();
+  });
+
   it("copiar falhou: manda selecionar à mão", async () => {
-    copiarTexto.mockImplementation(async () => false);
+    compartilhar.mockImplementation(async () => "falhou");
     montar({ colecoes: [{ nome: "Berserk", visibilidade: "link", share_id: "tok-1" }] });
     const { container } = desenhar();
     const copiar = [...container.querySelectorAll("button")].find((b) =>
