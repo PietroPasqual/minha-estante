@@ -15,15 +15,28 @@
 
 // Os mesmos três do CHECK em `perfis.visibilidade`.
 export const VISIBILIDADES = ["privado", "amigos", "publico"];
-// Era "amigos" — o que o app praticava antes de a coluna existir.
-// Virou "publico" (ver supabase/visibilidade-publica-padrao.sql, que
-// também sobe quem já tinha conta e nunca mexeu nisso): quem quer
-// fechar o perfil ainda escolhe "amigos" ou "privado" em
-// Configurações, mas a conta nasce aberta, não fechada.
-export const VISIBILIDADE_PADRAO = "publico";
+// ---------- e voltou a ser "amigos" ----------
+// A história, porque ela explica por que este valor não é uma preferência
+// de estilo:
+//
+//   1. Era "amigos" — o que o app praticava antes de a coluna existir.
+//   2. Virou "publico" (visibilidade-publica-padrao.sql), que também
+//      SUBIU quem já tinha conta e nunca mexeu nisso. Ou seja: gente que
+//      nunca escolheu aparecer para estranhos passou a aparecer.
+//   3. Voltou para "amigos" quando o passo 2 do feed-desligado.sql foi
+//      rodado — ele desce de volta todo mundo que estava em "publico".
+//
+// Este arquivo é o espelho da RLS (ver o cabeçalho): se ele discordar do
+// banco, o banco vence, e o sintoma é uma tela que promete e não
+// entrega. Com o `update` rodado e este valor em "publico", a conta nova
+// nasceria pública no app e fechada no banco — a discordância mais cara,
+// porque só aparece para quem acabou de se cadastrar.
+//
+// Quem quer abrir o perfil escolhe "publico" em Configurações. A conta
+// nasce fechada, não aberta.
+export const VISIBILIDADE_PADRAO = "amigos";
 
-// Perfil sem a coluna (quem não rodou o SQL) ou com lixo cai no
-// padrão — hoje "publico".
+// Perfil sem a coluna (quem não rodou o SQL) ou com lixo cai no padrão.
 export function visibilidadeDe(perfil) {
   const v = perfil && perfil.visibilidade;
   return VISIBILIDADES.includes(v) ? v : VISIBILIDADE_PADRAO;

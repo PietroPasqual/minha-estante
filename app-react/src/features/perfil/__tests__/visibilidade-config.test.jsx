@@ -37,10 +37,17 @@ afterEach(cleanup);
 // é o tipo de coisa que faz alguém achar que já está protegido quando
 // não está — ver o comentário em ConfiguracoesTab.jsx.
 describe("Configurações — quem pode ver o perfil", () => {
-  it("sem perfil (ou coluna ainda não criada), 'Qualquer pessoa' aparece marcado — o padrão", () => {
+  // ---------- o padrão voltou a ser "Amigos" ----------
+  // Este teste dizia "Qualquer pessoa", e estava certo enquanto o padrão
+  // era `publico`. O passo 2 do supabase/feed-desligado.sql desceu todo
+  // mundo de volta para `amigos`, e o app acompanhou (ver
+  // VISIBILIDADE_PADRAO em lib/relacao.js) — se os dois discordarem, a
+  // conta nova nasce aberta na tela e fechada no servidor.
+  it("sem perfil (ou coluna ainda não criada), 'Amigos' aparece marcado — o padrão", () => {
     montar(null);
     const { getByText } = render(<ConfiguracoesTab />);
-    expect(getByText("Qualquer pessoa").getAttribute("aria-pressed")).toBe("true");
+    expect(getByText("Amigos").getAttribute("aria-pressed")).toBe("true");
+    expect(getByText("Qualquer pessoa").getAttribute("aria-pressed")).toBe("false");
   });
 
   it("mostra o valor já salvo", () => {

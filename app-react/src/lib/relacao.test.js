@@ -7,6 +7,7 @@ import {
   acaoDeSeguir,
   visibilidadeDe,
   VISIBILIDADES,
+  VISIBILIDADE_PADRAO,
 } from "./relacao";
 
 const EU = "eu";
@@ -67,11 +68,32 @@ describe("visibilidade sem a coluna cai no padrão", () => {
     expect(VISIBILIDADES).toEqual(["privado", "amigos", "publico"]);
   });
 
-  it("perfil sem a coluna, nulo, ou com lixo, vira 'publico'", () => {
+  // ---------- o padrão é "amigos", e o número importa ----------
+  // Este arquivo é o espelho da RLS. O padrão já foi "amigos", virou
+  // "publico" (visibilidade-publica-padrao.sql, que subiu junto quem
+  // nunca mexeu nisso) e voltou para "amigos" quando o passo 2 do
+  // feed-desligado.sql foi rodado — ele desce de volta todo mundo que
+  // estava em "publico".
+  //
+  // A asserção é do VALOR, e não de `VISIBILIDADE_PADRAO` contra si
+  // mesmo: escrita assim, ela passaria com qualquer valor, e é
+  // justamente uma troca silenciosa deste que faz o app discordar do
+  // banco. Discordar aqui significa conta nova nascendo aberta no app e
+  // fechada no servidor.
+  it("o padrão é 'amigos' — a conta nasce fechada", () => {
+    expect(VISIBILIDADE_PADRAO).toBe("amigos");
+  });
+
+  it("perfil sem a coluna, nulo, ou com lixo, cai no padrão", () => {
     for (const p of [null, {}, { visibilidade: null }, { visibilidade: "aberto" }]) {
-      expect(visibilidadeDe(p)).toBe("publico");
+      expect(visibilidadeDe(p)).toBe(VISIBILIDADE_PADRAO);
     }
-    expect(visibilidadeDe({ visibilidade: "amigos" })).toBe("amigos");
+  });
+
+  it("e uma visibilidade válida é respeitada", () => {
+    for (const v of VISIBILIDADES) {
+      expect(visibilidadeDe({ visibilidade: v })).toBe(v);
+    }
   });
 });
 
