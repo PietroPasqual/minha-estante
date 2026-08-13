@@ -65,7 +65,7 @@ export function podePublicar(tipo, feedTipos) {
 // ---------- A porta única por onde nasce um evento ----------
 // Mesma disciplina do `carimbarFim` em lib/releitura.js, pelo mesmo
 // motivo: as mudanças de obra entram por vários caminhos (o card, o
-// kanban, o formulário, o lote), e espalhar "publique isto aqui" por
+// formulário, o lote), e espalhar "publique isto aqui" por
 // todos eles garante que o próximo caminho a existir vai esquecer.
 //
 // Recebe a obra COMO ESTÁ e os campos que vão ser gravados; devolve os

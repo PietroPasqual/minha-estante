@@ -690,7 +690,7 @@ export const criarEstanteSlice = (set, get) => ({
   // às vezes está atrasada: o MangaDex dizia que Lookism tinha 618
   // capítulos enquanto a obra continuava saindo. Sem o desfazer, marcar
   // o capítulo 618 jogaria a obra em "Finalizado" e travaria o +, e a
-  // saída seria arrastar de volta no kanban sem entender o que houve.
+  // saída seria mexer no status à mão sem entender o que houve.
   finalizarSozinha: (id) => {
     const obra = get().obras.find((o) => o.id === id);
     if (!obra || obra.status === "finalizado") return;
@@ -810,23 +810,25 @@ export const criarEstanteSlice = (set, get) => ({
     get().publicarNoFeed(eventosDe(obra, campos));
   },
 
-  // O <select> do card e o arrastar do kanban. Passa pelo carimbo como
-  // todo mundo: terminar arrastando conta tanto quanto terminar batendo
-  // no último capítulo.
+  // O <select> do card. Passa pelo carimbo como todo mundo: terminar
+  // por aqui conta tanto quanto terminar batendo no último capítulo.
   //
-  // Só o <select> do card manda `{ legenda: true }`. O kanban não: um
-  // gesto de arrastar é rápido de propósito, e um toast de "adicionar
-  // legenda" no meio do arraste seria a última coisa que quem arrastou
-  // esperava ver.
+  // O terceiro argumento (`{ legenda: true }`) existe porque nem todo
+  // chamador quer o convite de legenda. Enquanto o quadro existiu, ele
+  // era o exemplo: um gesto de arrastar é rápido de propósito, e um
+  // toast no meio do arraste era a última coisa que quem arrastou
+  // esperava ver. O quadro saiu; a distinção fica, porque o lote e o
+  // formulário continuam chamando sem ela.
   mudarStatus: async (id, status, { legenda: podeLegenda = false } = {}) => {
     const obra = get().obras.find((o) => o.id === id);
 
     // ---------- a trava mora AQUI, não só nas telas ----------
-    // O <select> do card e os chips do formulário dá para desabilitar; o
-    // arraste do kanban NÃO — não existe "botão desabilitado" para um
-    // gesto. Como os três caminhos desembocam nesta função, é ela que
-    // segura, e o cartão arrastado volta sozinho para a coluna de origem
-    // (o `dragSnapToOrigin` do Motion) enquanto o toast explica por quê.
+    // O <select> do card e os chips do formulário dá para desabilitar,
+    // mas desabilitar a TELA nunca foi garantia: enquanto o quadro
+    // existiu, o arraste não tinha como ser desabilitado (não existe
+    // "botão desabilitado" para um gesto), e foi ele que mostrou por que
+    // a trava precisa morar aqui. Como todos os caminhos desembocam
+    // nesta função, é ela que segura.
     //
     // As telas continuam desabilitando o que podem, pelo motivo de
     // sempre: oferecer o que vai ser recusado é pior do que não
@@ -892,8 +894,8 @@ export const criarEstanteSlice = (set, get) => ({
     const { user, formAberto } = get();
     const editando = formAberto && formAberto.id;
 
-    // ---------- o formulário é a QUINTA porta ----------
-    // As outras quatro (o + do card, o <select>, o kanban e o lote) já
+    // ---------- o formulário é a última porta ----------
+    // As outras (o + do card, o <select> e o lote) já
     // passavam pelo carimbo de fim e pelo feed; esta não passava, e o
     // sintoma era mudo: mudar o status para "Finalizado" pelo
     // formulário gravava o status e não gravava a data. Exatamente o

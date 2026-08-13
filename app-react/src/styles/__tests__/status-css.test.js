@@ -4,9 +4,12 @@ import { resolve } from "node:path";
 import { STATUS } from "../../lib/helpers";
 
 // ---------- Todo status precisa de cor ----------
-// Acrescentar uma chave em STATUS faz a coluna do kanban, a aba, o
-// <select> do card, a faixa lateral e os chips aparecerem sozinhos — mas
-// SEM COR, porque o CSS enumera os status um a um, em sete lugares.
+// Acrescentar uma chave em STATUS faz a aba, o <select> do card, a faixa
+// lateral e os chips aparecerem sozinhos — mas SEM COR, porque o CSS
+// enumera os status um a um, em seis lugares.
+//
+// Eram sete: a coluna do quadro (`.kb-head`) saiu da lista quando o
+// quadro foi removido do app.
 //
 // O estrago não é estético. `.status-select` tem `color: #fff` fixo:
 // sem a regra de fundo, o rótulo do status vira texto branco no papel
@@ -20,7 +23,6 @@ import { STATUS } from "../../lib/helpers";
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 
 const FAMILIAS = [
-  { nome: "coluna do kanban", selo: (k) => `.kb-head.${k}` },
   { nome: "aba ativa", selo: (k) => `.tab.active[data-tab="${k}"]` },
   { nome: "faixa do card", selo: (k) => `.card.st-${k}::before` },
   { nome: "pílula de status", selo: (k) => `.status-select.${k}` },

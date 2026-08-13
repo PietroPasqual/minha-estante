@@ -106,7 +106,7 @@ describe("bater no último episódio finaliza a obra", () => {
 
   // O total vem de uma API, e a API às vezes está atrasada: o MangaDex
   // dizia que Lookism tinha 618 capítulos enquanto a obra continuava
-  // saindo. Sem o desfazer, a saída seria arrastar de volta no kanban.
+  // saindo. Sem o desfazer, a saída seria mexer no status à mão.
   it("o Desfazer devolve a obra ao status anterior", async () => {
     montar(obra({ status: "em_pausa" }));
     fireEvent.click(mais());

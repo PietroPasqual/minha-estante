@@ -162,8 +162,11 @@ describe("arquivadas ficam fora de todo o resto", () => {
     expect(ativas.find((o) => o.id === "2")).toBeUndefined();
   });
 
-  it("o Kanban não mostra obra arquivada", async () => {
-    useStore.setState({ viewMode: "kanban" });
+  // Era "o Kanban não mostra obra arquivada". O quadro saiu; a pergunta
+  // continua valendo para o modo que a estante desenha por padrão — o
+  // filtro de arquivadas é do `useObrasFiltradas`, não do modo.
+  it("a estante não mostra obra arquivada", async () => {
+    useStore.setState({ viewMode: "lista" });
     const { container } = render(<Estante />);
     await waitFor(() => expect(container.textContent).toContain("Obra 1"));
     expect(container.textContent).not.toContain("Obra 2");

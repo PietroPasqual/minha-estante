@@ -266,9 +266,9 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         <span className="status-wrap">
           {/* Obra que chegou ao fim não muda de status por aqui — a
               saída é o Reler, ou sair capítulo novo. Quem garante é o
-              `mudarStatus` no store (o arraste do kanban não tem como
-              ser desabilitado); isto aqui é só para não oferecer o que
-              vai ser recusado. */}
+              `mudarStatus` no store — desabilitar a tela nunca foi
+              garantia, e a trava mora lá justamente por isso; isto aqui
+              é só para não oferecer o que vai ser recusado. */}
           <select
             className={`status-select ${obra.status}`}
             value={obra.status}

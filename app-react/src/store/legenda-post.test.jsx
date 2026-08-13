@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 // ---------- só o <select> do card pergunta ----------
-// O kanban continua chamando `mudarStatus` sem o terceiro argumento, e
+// O lote e o formulário chamam `mudarStatus` sem o terceiro argumento, e
 // isso não muda o que já era testado em feed-store.test.jsx — aqui só se
 // prova a PARTE NOVA: o convite de legenda, e só quando alguém pede por
 // ele.
@@ -156,7 +156,7 @@ describe("mudarStatus com { legenda: true }", () => {
     expect(publicarAtividades).not.toHaveBeenCalled();
   });
 
-  it("sem o terceiro argumento (kanban), publica direto como sempre", async () => {
+  it("sem o terceiro argumento (lote, formulário), publica direto como sempre", async () => {
     montar([obra("1", { status: "comecar" })]);
     await act(async () => useStore.getState().mudarStatus("1", "lendo"));
 

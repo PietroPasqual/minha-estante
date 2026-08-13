@@ -14,7 +14,7 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
   const somaBarra = total || 1;
 
   // Roxo para "em pausa" — a mesma cor que o status tem no resto do app
-  // (faixa do card, coluna do kanban, aba, pílula), e a mesma família do
+  // (faixa do card, aba, pílula), e a mesma família do
   // selo ⏸ de hiato. Um status com duas cores diferentes dependendo da
   // tela é o tipo de coisa que ninguém reporta e todo mundo estranha.
   const segmentos = [

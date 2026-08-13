@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { render, cleanup, act, waitFor } from "@testing-library/react";
+import { render, cleanup, act } from "@testing-library/react";
 
 vi.mock("../../services/estanteService", () => ({
   listarObras: vi.fn(async () => []),
@@ -16,7 +16,6 @@ vi.mock("../../services/statsService", () => ({
 
 import { useStore } from "../../store/useStore";
 import Estante from "../../features/estante/Estante";
-import Kanban from "../../features/estante/Kanban";
 import { StreakBar } from "../StreakBar";
 
 const obra = (id, p = {}) => ({
@@ -116,63 +115,5 @@ describe("selo de capítulo novo e sequência", () => {
     const { container } = render(<StreakBar />);
     expect(container.querySelector(".streak-chama.aceso")).toBeNull();
     expect(container.textContent).toContain("leia hoje");
-  });
-});
-
-// ---------- o Quadro saiu da estante, mas o componente ficou ----------
-// Não há mais `viewMode: "kanban"` que chegue nele (ver `VIEWS` no
-// uiSlice.js), então estes montam o `Kanban` DIRETO, com a lista por
-// prop — que é exatamente como o Estante.jsx o montava. O que eles
-// guardam continua valendo enquanto o arquivo existir no repositório.
-describe("quadro kanban (componente dormente)", () => {
-  beforeEach(() => {
-    useStore.setState({
-      obras: [
-        obra("1", { status: "lendo" }),
-        obra("2", { status: "comecar" }),
-        obra("3", { status: "finalizado" }),
-      ],
-      user: { id: "u1" },
-      carregando: false,
-      novidades: {},
-      aba: "todos",
-      secao: "lib",
-      busca: "",
-      filtroTipo: "",
-      ordem: "recent",
-      tagsAtivas: [],
-      notaMin: 0,
-      pastaAberta: null,
-      confirmarId: null,
-    });
-  });
-  afterEach(cleanup);
-
-  // Uma coluna por status. A ORDEM importa: ela vem de
-  // Object.keys(STATUS), e "em pausa" fica entre "começar" e
-  // "finalizado" — perto de "lendo", que é de onde se arrasta para ela.
-  it("monta uma coluna por status, na ordem de STATUS", async () => {
-    const { container } = render(<Kanban obras={useStore.getState().obras} />);
-    await waitFor(() => expect(container.querySelectorAll(".kb-col")).toHaveLength(4));
-    expect([...container.querySelectorAll(".kb-col")].map((c) => c.dataset.coluna)).toEqual([
-      "lendo",
-      "comecar",
-      "em_pausa",
-      "finalizado",
-    ]);
-  });
-
-  it("cada obra vai para a coluna do seu status", async () => {
-    const { container } = render(<Kanban obras={useStore.getState().obras} />);
-    await waitFor(() => expect(container.querySelector('[data-coluna="lendo"]')).toBeTruthy());
-    const lendo = container.querySelector('[data-coluna="lendo"]');
-    expect(lendo.textContent).toContain("Obra 1");
-    expect(lendo.textContent).not.toContain("Obra 2");
-  });
-
-  it("coluna vazia mostra o convite para arrastar", async () => {
-    useStore.setState({ obras: [obra("1", { status: "lendo" })] });
-    const { container } = render(<Kanban obras={useStore.getState().obras} />);
-    await waitFor(() => expect(container.querySelectorAll(".kb-vazia").length).toBeGreaterThan(0));
   });
 });
