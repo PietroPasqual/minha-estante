@@ -18,9 +18,9 @@ mas nenhuma requisição chega ao banco — o console diz exatamente o que
 falta. Os testes não dependem do `.env`: usam valores de mentira definidos
 no `vite.config.js`.
 
-Deploy no Netlify: **base** `app-react`, **build** `npm run build`,
-**publish** `dist`, e as variáveis `VITE_SUPABASE_URL` e
-`VITE_SUPABASE_ANON_KEY` em *Site settings › Environment variables*. O Vite
+Deploy no Cloudflare Pages: **diretório raiz** `app-react`, **build**
+`npm run build`, **saída** `dist`, e as variáveis `VITE_SUPABASE_URL` e
+`VITE_SUPABASE_ANON_KEY` em *Settings › Environment variables*. O Vite
 embute os valores no momento do build, então trocar uma variável exige um
 novo deploy.
 
@@ -350,7 +350,7 @@ lança — foi a origem da tela preta no chat.
   obra em seguida ainda gastava uma requisição atualizando algo que seria
   apagado. A exclusão agora descarta a pendência.
 
-- **Faltava o redirect de SPA no Netlify (`public/_redirects`):** sem ele, abrir
+- **Faltava o redirect de SPA (`public/_redirects`):** sem ele, abrir
   um link `?share=` direto ou recarregar a página daria 404 em produção — logo,
   a estante pública não abriria para quem recebesse o link. Corrigido.
 - **Service worker podia falhar em vez de degradar:** ao ficar offline sem o
@@ -439,8 +439,8 @@ Quatro comparações automáticas entre os dois apps:
 
 ### O deploy
 
-Já é este app que está no ar. No Netlify: *base directory* `app-react`, build
-`npm run build`, publish `dist`.
+Já é este app que está no ar. No Cloudflare Pages: *diretório raiz*
+`app-react`, build `npm run build`, saída `dist`.
 
 A versão antiga foi para `legacy/app-atual/` e está congelada — nada ali é
 usado pelo site, e não deve receber correção nem funcionalidade nova.
