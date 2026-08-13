@@ -173,6 +173,46 @@
     color: rgba(var(--ink-rgb), 0.4);
   }
   .streak-chama svg { width: 22px; height: 22px; }
+
+  /* ---------- o anel do próximo marco ----------
+     Envolve a chama e mostra o quanto falta para o próximo degrau. Ver
+     components/AnelMarco.jsx para o porquê: a informação já existia,
+     dentro de um `title` do cabeçalho, e `title` nunca aparece no
+     celular.
+
+     A medida sai da CHAMA (22px) mais o respiro e o traço, e não do
+     cartão — é isso que o mantém do mesmo tamanho no celular, onde o
+     Perfil é uma coluna estreita. Um anel dimensionado pelo cartão
+     precisaria de tamanho por faixa de largura; este não precisa de
+     nenhuma. */
+  .anel-marco {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+  }
+  .anel-marco-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* o zero fica no topo, e não às 3 horas, que é onde o SVG começa */
+    transform: rotate(-90deg);
+  }
+  .anel-marco-svg circle {
+    fill: none;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+  }
+  .anel-trilha { stroke: rgba(var(--ink-rgb), 0.16); }
+  .anel-feito {
+    stroke: var(--red);
+    transition: stroke-dashoffset 0.5s var(--ease);
+  }
+  /* o miolo é a chama, e ela não pode disputar espaço com o traço */
+  .anel-miolo { display: inline-flex; line-height: 0; }
   .streak-chip-mini .chama svg { width: 15px; height: 15px; }
   .chama-nucleo { display: none; }
   .streak-chama.aceso,
