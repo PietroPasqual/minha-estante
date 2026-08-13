@@ -29,6 +29,33 @@ import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 //
 // Fica anotado para a conta não ser refeita: não é preguiça, é medida.
 //
+// ---------- e por que também não vira COLUNA de filtros ----------
+// A ideia seguinte, quando a de cima é recusada: em vez de espalhar os
+// controles na barra horizontal, pôr uma coluna estreita à esquerda do
+// conteúdo, como fazem as galerias de componentes. Ela não disputa os
+// 549px da barra — disputa a largura do container. É outra pergunta, e
+// mereceu régua própria.
+//
+// Medido no Chromium, com o DOM real dos cards e o rail de 200px já
+// descontado. A largura de UM card em duas colunas:
+//
+//                     hoje    coluna 200px   coluna 160px
+//   1200px            457px       351px          371px
+//   1440px            495px       390px          409px
+//   1600px            611px       505px          524px
+//
+// O teto de conforto já está medido e escrito no `.cards` do index.css:
+// com TRÊS colunas o card ia a ~430px, e isso foi recusado por apertar
+// (ele tem capa + título + selos + sinopse + stepper).
+//
+// A coluna de filtros põe o card ABAIXO desse número em 1200 e em 1440
+// — 351px e 390px com 200px de coluna, e 371px e 409px mesmo
+// estreitando-a para 160px. Só passa a caber a partir de 1600px.
+//
+// E aí esbarra na mesma objeção do menu, logo acima: fazer só a partir
+// de 1600px é ter duas estantes diferentes no PC, uma para cada faixa
+// de monitor. A resposta é a mesma pelo mesmo motivo.
+//
 // ---------- o botão "Novidades" saiu daqui ----------
 // Ele disparava à mão a conferida de capítulos novos — que o
 // `useNovidades` já faz sozinho, uma vez por dia, ao abrir o app. Era um
