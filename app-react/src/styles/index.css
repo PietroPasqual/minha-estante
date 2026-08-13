@@ -3201,6 +3201,30 @@
     align-self: flex-start;
   }
   .msg-group.minha { align-self: flex-end; align-items: flex-end; }
+  /* ---------- porcentagem sozinha não é teto ----------
+     `82%` foi escrito para uma tela de celular, onde 82% de 362px são
+     297px — largura de balão. Num monitor a mesma conta cresce junto
+     com o painel. Medido no Chromium:
+
+        390px   painel 362px    balão 277px
+       1024px   painel 545px    balão 426px
+       1440px   painel 805px    balão 639px
+       2000px   painel 1045px   balão 837px
+
+     Um balão de mensagem de 837px é o mesmo defeito da linha de texto
+     larga demais em qualquer outro lugar do app — só que aqui a linha
+     costuma ter cinco palavras, e o balão fica quase todo vazio.
+
+     A porcentagem continua mandando enquanto ela é o menor dos dois: é
+     ela que faz o balão caber no celular e nas telas médias, onde 82%
+     ainda dá menos de 560px. O teto só entra a partir de ~683px de
+     painel.
+
+     Em `min-width` e não mexendo no `82%` de cima: assim o celular não
+     depende de o navegador entender `min()`. */
+  @media (min-width: 560px) {
+    .msg-group { max-width: min(82%, 560px); }
+  }
   .msg {
     width: fit-content;
     max-width: 100%;
@@ -3789,6 +3813,16 @@
   /* mais larga que a lista das outras abas: aqui cada linha carrega o que
      a pessoa está lendo embaixo do nome */
   .conversas .social-side { width: 225px; }
+  /* ---------- e mais larga ainda no monitor grande ----------
+     Cada linha carrega DUAS informações: o nome do amigo e o que ele
+     está lendo hoje (`.side-sub`). Em 225px as duas ficam apertadas, e
+     é justamente no monitor grande que há espaço sobrando ao lado.
+     Só a partir de 1600px, que é onde a coluna de conteúdo vai a
+     1320px: nos 1080px do degrau anterior, 225px já são 21% da largura
+     e alargar comeria o painel de mensagens. */
+  @media (min-width: 1600px) {
+    .conversas .social-side { width: 290px; }
+  }
   /* A tela toda vira uma coluna: cabeçalho e abas ficam parados e só o
      miolo rola. Sem isto o painel de mensagens crescia com o histórico e
      empurrava o campo de escrever para fora da janela — era preciso rolar
