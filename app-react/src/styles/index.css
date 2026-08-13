@@ -3808,6 +3808,33 @@
   }
   .grupo-av:first-child { margin-left: 0; }
 
+  /* ---------- o balão de mensagem ganha um teto absoluto ---------- */
+  /* `max-width: 82%` é proporção, e proporção não sabe ler: medido, um
+     balão chegava a 660px a 1440px e a 857px a 2000px — uma linha com
+     mais de 130 caracteres, o dobro dos 45-75 que se lê sem cansar. É o
+     mesmo defeito que o post largo tinha, na mesma classe de conserto.
+     A porcentagem continua mandando nas telas estreitas; o teto só entra
+     quando ela passaria dele.
+
+     A partir de 1200px porque é exatamente onde a conta estoura: até
+     1024px o painel de mensagens tem 549px e o balão para em 450px,
+     abaixo do teto. Pôr a regra mais cedo seria escrever algo que não
+     acontece. */
+  @media (min-width: 1200px) {
+    .msg-group { max-width: min(82%, 560px); }
+  }
+  /* ---------- e a lista de conversas respira no monitor grande ---------- */
+  /* Os 225px dão 164px de texto depois do avatar, e medido isso serve
+     para o caso comum: "Fulano de Tal" cabe com 81px de sobra e
+     "Vinland Saga · cap. 187" com 47. O corte só acontece na cauda — um
+     nome de 26 letras pede 179px, um título longo com o capítulo pede
+     185. A 1600px o container tem 1320px e o espaço é de graça: 280px
+     cobrem os dois casos, e não tiram nada da conversa, que agora para
+     no teto acima em vez de comer tudo que sobra. */
+  @media (min-width: 1600px) {
+    .conversas .social-side { width: 280px; }
+  }
+
   @media (max-width: 559px) {
     .social-layout { flex-direction: column; gap: 10px; }
     .social-side {
