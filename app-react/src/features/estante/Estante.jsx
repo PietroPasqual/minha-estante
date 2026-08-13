@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import { IconeTipo, IconPasta } from "../../components/Icons";
-import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helpers";
+import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido, tempoRel } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas } from "../../lib/pastas";
 import { estaArquivada } from "../../lib/arquivo";
@@ -68,6 +68,62 @@ function LinhaCompacta({ obra }) {
           </>
         )}
       </span>
+      {/* ---------- as duas colunas que só o PC vê ----------
+          Nota e "atualizado em" existem no card e faltavam aqui. Numa
+          linha de 1288px sobra vão para elas de sobra, e sem elas a
+          tabela não teria por que ser ordenável por nota nem por data —
+          que são duas das quatro ordens que o `filtrarObras` já sabe
+          fazer.
+          Ficam escondidas por CSS abaixo de 1200px (`display: none` na
+          regra base): no celular a linha continua sendo status, nome,
+          tipo e o contador, exatamente como era.
+          Nenhuma das duas puxa dado novo — `rating` e `updated_at` já
+          vêm na obra, e é o mesmo `tempoRel` que o card usa. */}
+      <span className="lc-nota mono">
+        {obra.rating !== null && obra.rating !== undefined ? `★ ${fmtChap(obra.rating)}` : "—"}
+      </span>
+      <span className="lc-quando mono">{tempoRel(obra.updated_at)}</span>
+    </div>
+  );
+}
+
+// ---------- o cabeçalho da tabela do PC ----------
+// A ordenação já existia, num `<select>` no fim da barra de ferramentas.
+// Numa tabela ela mora no cabeçalho da coluna, que é onde a pessoa
+// procura — e os dois continuam valendo ao mesmo tempo, porque ambos
+// escrevem no mesmo `ordem` da loja. Mexer aqui move o select, e vice
+// versa.
+//
+// As quatro ordens são as que o `lib/filtros.js` já implementa. Uma
+// delas, `nota`, nunca teve como ser escolhida: o select oferece só
+// recent, behind e az. A coluna de Nota é a primeira porta para ela.
+//
+// Não é `<table>`, então também não é `aria-sort`: são botões de
+// alternância, e o que o leitor de tela anuncia é `aria-pressed`.
+// O elemento inteiro é escondido abaixo de 1200px pelo CSS.
+function CabecalhoCompacto() {
+  const ordem = useStore((s) => s.ordem);
+  const setOrdem = useStore((s) => s.setOrdem);
+
+  const coluna = (chave, rotulo) => (
+    <button
+      type="button"
+      className={`lc-ord ${ordem === chave ? "ativo" : ""}`}
+      aria-pressed={ordem === chave}
+      onClick={() => setOrdem(chave)}
+    >
+      {rotulo}
+    </button>
+  );
+
+  return (
+    <div className="lc-head">
+      <span />
+      {coluna("az", "Nome")}
+      <span className="lc-head-fixo">Tipo</span>
+      {coluna("behind", "Progresso")}
+      {coluna("nota", "Nota")}
+      {coluna("recent", "Atualizado")}
     </div>
   );
 }
@@ -279,6 +335,7 @@ export default function Estante() {
         role="tabpanel"
         aria-labelledby={`aba-${aba}`}
       >
+        <CabecalhoCompacto />
         {lista.map((o) => (
           <LinhaCompacta obra={o} key={o.id} />
         ))}

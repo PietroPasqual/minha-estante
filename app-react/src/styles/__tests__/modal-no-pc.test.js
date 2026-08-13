@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { analisarCss } from "./analisar-css";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 
@@ -25,56 +26,7 @@ const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8")
 //  1024px  (sempre aberta) 15 de 15 campos   botão escondido, modal 706px
 //  1440px  (sempre aberta) 15 de 15 campos   botão escondido, modal 706px
 
-// Percorre as chaves de verdade e devolve uma entrada por SELETOR (a
-// lista `a, b { }` vira duas), com o `@media` que estava aberto ali.
-// Uma regex com `[^}]*` leria o contexto errado — é o mesmo motivo que
-// está explicado no declaracao-morta.test.js.
-const analisar = () => {
-  const fora = [];
-  const pilha = [];
-  const semComentario = (s) => s.replace(/\/\*[\s\S]*?\*\//g, " ").trim();
-  let i = 0;
-  let inicio = 0;
-
-  while (i < css.length) {
-    if (css.startsWith("/*", i)) {
-      const f = css.indexOf("*/", i);
-      i = f === -1 ? css.length : f + 2;
-      continue;
-    }
-    const c = css[i];
-    if (c === "{") {
-      const cabeca = semComentario(css.slice(inicio, i));
-      if (cabeca.startsWith("@")) pilha.push(cabeca);
-      else {
-        // corpo da regra: até a chave que a fecha
-        let prof = 1;
-        let j = i + 1;
-        for (; j < css.length && prof > 0; j++) {
-          if (css[j] === "{") prof++;
-          else if (css[j] === "}") prof--;
-        }
-        const corpo = css.slice(i + 1, j - 1);
-        const contexto = pilha.filter((p) => p.startsWith("@")).join(" > ");
-        for (const bruto of cabeca.split(",")) {
-          const sel = bruto.replace(/\s+/g, " ").trim();
-          if (sel) fora.push({ sel, contexto, corpo });
-        }
-        pilha.push("\0regra");
-      }
-      inicio = i + 1;
-    } else if (c === "}") {
-      pilha.pop();
-      inicio = i + 1;
-    } else if (c === ";") {
-      inicio = i + 1;
-    }
-    i++;
-  }
-  return fora;
-};
-
-const regras = analisar();
+const regras = analisarCss(css);
 const de = (seletor) => regras.filter((r) => r.sel === seletor);
 
 describe("o parser deste arquivo enxerga o CSS", () => {

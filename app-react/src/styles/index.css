@@ -2723,6 +2723,76 @@
   .lc-btn:active { transform: scale(0.92); }
   .lc-num { font-size: 13px; font-weight: 800; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 
+  /* ---------- o compacto é a visualização de PC, e não era tabela ----------
+     `.lc-row` é um flex com quatro coisas e um `flex: 1` no nome. Medido
+     no Chromium, com o DOM real: o nome ocupava 583px a 1024, 843px a
+     1440 e 1083px a 2000px. Ou seja, quanto maior o monitor, maior o vão
+     entre o nome e o contador — os quatro elementos esparramados, com o
+     meio da linha vazio.
+
+     No PC ele vira grade de colunas alinhadas, que é o que uma lista
+     densa é em qualquer app de computador. As colunas novas (nota e
+     "atualizado em") ficam escondidas aqui na regra base, e é aqui que
+     elas precisam continuar escondidas: elas existem no DOM em qualquer
+     largura, e é só o `display` que as segura fora do celular. */
+  .lc-head, .lc-nota, .lc-quando { display: none; }
+
+  @media (min-width: 1200px) {
+    /* A MESMA lista de colunas para o cabeçalho e para as linhas: são
+       duas grades independentes, e é a igualdade do template que as
+       alinha. Larguras fixas (e não `auto`) justamente por isso — com
+       `auto` cada linha mediria o próprio conteúdo e as colunas
+       dançariam de uma para a outra. */
+    .lc-head, .lc-row {
+      display: grid;
+      grid-template-columns: 8px minmax(0, 1fr) 20px 128px 62px 104px;
+      align-items: center;
+      gap: 12px;
+    }
+    .lc-nota, .lc-quando { display: block; }
+    .lc-nota { font-size: 12px; font-weight: 800; text-align: right; }
+    .lc-quando { font-size: 11.5px; color: var(--muted); font-weight: 700; text-align: right; }
+    /* o contador fica centrado na coluna dele: a linha travada mostra
+       "num ↺" e a solta "− num +", e sem isto as duas encostariam à
+       esquerda com larguras diferentes */
+    .lc-cap { justify-content: center; }
+    /* o cabeçalho não é cartão: sem borda, sem fundo, só a régua embaixo.
+       14px e não 12: a linha tem 12px de respiro MAIS 2px de borda, e o
+       cabeçalho não tem borda nenhuma. Com 12 aqui as colunas saíam 2px
+       fora do lugar — medido, e visível como um degrau no rótulo. */
+    .lc-head {
+      padding: 0 14px 8px;
+      margin-bottom: 2px;
+      border-bottom: 2px solid rgba(var(--ink-rgb), 0.15);
+    }
+    .lc-ord, .lc-head-fixo {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+    .lc-ord {
+      border: none;
+      background: none;
+      padding: 2px 0;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    /* Nota, Progresso e Atualizado ficam sobre colunas alinhadas à
+       direita ou ao centro — o rótulo acompanha, senão ele aponta para
+       a coluna errada. */
+    .lc-head > .lc-ord:nth-child(4) { text-align: center; }
+    .lc-head > .lc-ord:nth-child(5),
+    .lc-head > .lc-ord:nth-child(6) { text-align: right; }
+    .lc-ord.ativo { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+    .lc-ord:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  }
+  @media (hover: hover) and (min-width: 1200px) {
+    .lc-ord:hover { color: var(--ink); }
+  }
+
   /* ---------- modo grade ---------- */
   .grade {
     display: grid;
