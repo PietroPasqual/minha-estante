@@ -60,6 +60,18 @@
        E no manifest.json, e as duas cópias já tinham divergido (só uma
        tinha fundo). Ver public/icone.svg para o resto do motivo. -->
   <link rel="icon" type="image/svg+xml" href="/icone.svg" />
+  <!-- ---------- o único ícone que o Safari lê ----------
+       O iOS NÃO lê o manifest.json para escolher ícone, e não aceita SVG
+       nesse papel. Sem esta linha, quem instalava pela tela inicial do
+       iPhone recebia uma miniatura recortada da própria página no lugar
+       do ícone — todo o resto do caminho do iOS (as duas metas acima)
+       estava pronto, e faltava justamente a parte que se vê todo dia.
+
+       O PNG é gerado a partir do `icone.svg`, que continua sendo a arte
+       de origem — mas SEM o canto arredondado dele: o iOS aplica a
+       própria máscara, e entregar já arredondado arredonda duas vezes,
+       deixando um vinco escuro no canto. -->
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <!-- ---------- as fontes pedidas AQUI, e não por @import no CSS ----------
        Com `@import url(fonts.googleapis...)` na primeira linha do
        index.css, o navegador só descobria esse pedido depois de baixar e
