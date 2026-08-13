@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { MotionConfig } from "motion/react";
 import App from "./App";
 import AvisoConfig from "./components/AvisoConfig";
-import { iniciarObservador } from "./lib/observador";
+import { iniciarObservador } from "./services/observadorService";
 import { ligarFecharSelectNoToque } from "./lib/select-toque";
 import "./styles/index.css";
 

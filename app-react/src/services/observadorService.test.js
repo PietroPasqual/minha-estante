@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const insert = vi.hoisted(() => vi.fn(async () => ({ error: null })));
-vi.mock("./supabase", () => ({ sb: { from: () => ({ insert }) } }));
+vi.mock("../lib/supabase", () => ({ sb: { from: () => ({ insert }) } }));
 
-import { iniciarObservador, relatar, _reiniciar } from "./observador";
+import { iniciarObservador, relatar, _reiniciar } from "./observadorService";
 
 beforeEach(() => {
   _reiniciar();

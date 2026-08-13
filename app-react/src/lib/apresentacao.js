@@ -21,10 +21,11 @@
 import { GUIA } from "./guia";
 import { ler, escrever } from "./armazenamento";
 
-// A frase de efeito. Ainda não confirmada pelo usuário — ver o handoff.
-// Fica como export nomeado, e não inline no componente, porque é o tipo
-// de linha que se ajusta depois de ver a tela renderizada, sem precisar
-// caçar onde ela mora no meio de JSX.
+// A frase de efeito, confirmada pelo dono depois de ver a tela pronta —
+// ela entrou como provisória e ficou. Fica como export nomeado, e não
+// inline no componente, porque é a primeira linha que um visitante novo
+// lê e aparece em DUAS telas (a apresentação e a vitrine do PC): escrita
+// em cada uma, as duas divergiriam no primeiro ajuste.
 export const TAGLINE = "Acompanhe o capítulo e o episódio de tudo que você lê e assiste.";
 
 // A mesma frase que já existia na tela de login — mantida por trazer uma

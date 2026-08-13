@@ -1,5 +1,5 @@
 import { Component } from "react";
-import { relatar } from "../lib/observador";
+import { relatar } from "../services/observadorService";
 
 // ---------- Proteção contra tela preta ----------
 // Sem isto, um erro em qualquer componente apaga o app inteiro e o
