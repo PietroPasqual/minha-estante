@@ -46,6 +46,35 @@ export function proximoMarco(dias) {
   return proximo !== undefined ? proximo : d * 2;
 }
 
+// ---------- quanto falta, como fração do degrau ATUAL ----------
+// Não é `dias / proximoMarco`: essa conta reinicia visualmente a cada
+// degrau conquistado e mede a distância desde o ZERO, não desde onde a
+// pessoa está. Quem tem 12 dias já passou dos 10 — o que ele quer saber
+// é o quanto andou dos 10 para os 25, e não que tem "48% de 25".
+//
+// Por isso o degrau vira o intervalo: de `marcoDe` até `proximoMarco`.
+// Antes do primeiro marco o piso é 0, que é o certo — ali a pessoa
+// realmente está começando do zero.
+//
+// Devolve tudo o que a tela precisa, e não só o número, porque quem
+// desenha precisa dizer "faltam 13" junto do anel; calcular de novo lá
+// seria a mesma conta em dois lugares.
+export function progressoDoMarco(dias) {
+  const n = Math.max(0, Number(dias) || 0);
+  const de = marcoDe(n);
+  const ate = proximoMarco(n);
+  const vao = ate - de;
+  const andado = n - de;
+  return {
+    de,
+    ate,
+    faltam: Math.max(0, ate - n),
+    // clamp nos dois lados: `dias` vem do banco e um valor estranho não
+    // pode virar um anel desenhado para fora de si mesmo
+    fracao: vao > 0 ? Math.min(1, Math.max(0, andado / vao)) : 0,
+  };
+}
+
 // ---------- o nível é o que a tela PINTA ----------
 // A chama fica mais intensa a cada degrau, e o CSS precisa de um número
 // pequeno e estável para escolher a intensidade. O nível é a posição na

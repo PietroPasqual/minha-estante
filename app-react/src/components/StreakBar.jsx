@@ -4,6 +4,7 @@ import { useCampos } from "../store/useCampos";
 import { mapaDeCalor, porMesDeLeitura } from "../lib/streak";
 import { fmtChap } from "../lib/helpers";
 import { IconChama } from "./Icons";
+import AnelMarco from "./AnelMarco";
 import { escrever, ler } from "../lib/armazenamento";
 
 // ---------- Sequência de leitura e mapa do ano ----------
@@ -14,11 +15,17 @@ export function StreakBar() {
 
   return (
     <div className="streak-bar">
-      {/* decorativa: o número e o texto ao lado já dizem tudo, e um
-          "chama" lido em voz alta antes de "5 dias seguidos" só atrapalha */}
-      <span className={`streak-chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
-        <IconChama />
-      </span>
+      {/* ---------- a chama, agora dentro do anel ----------
+          A chama continua decorativa: o número e o texto ao lado já
+          dizem tudo, e um "chama" lido em voz alta antes de "5 dias
+          seguidos" só atrapalha. Quem fala é o anel — ele carrega o
+          "faltam X para o próximo marco", que até aqui só existia num
+          `title` do cabeçalho e nunca aparecia no celular. */}
+      <AnelMarco dias={streak.atual}>
+        <span className={`streak-chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
+          <IconChama />
+        </span>
+      </AnelMarco>
       <span className="streak-num display">{streak.atual}</span>
       <span className="streak-txt">
         {streak.atual === 1 ? "dia seguido" : "dias seguidos"}
