@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useStore } from "../store/useStore";
 import Masthead from "../components/Masthead";
+import RailNav from "../components/RailNav";
 import Tabs from "../components/Tabs";
 import TabsSocial from "../components/TabsSocial";
 import BottomNav from "../components/BottomNav";
@@ -65,10 +66,18 @@ export default function HomePage() {
   // atalho para o social no PC (não havia BottomNav lá); o Masthead ganhou
   // seu próprio botão "Social" depois, e o atalho aqui virou duplicado.
   return (
+    // ---------- `com-rail` ----------
+    // O recuo que abre espaço para a coluna da esquerda mora nesta
+    // classe, e não no `#app-view` solto, porque a estante pública e a
+    // lista pública TAMBÉM são `#app-view` — e elas não têm rail. Sem a
+    // classe, as duas ganhariam uma canaleta vazia de 200px no PC, que é
+    // o mesmo defeito da tira preta que o `.masthead` solto causou na
+    // tela de login.
     <div
       id="app-view"
-      className={`secao-${secao} ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""}`}
+      className={`secao-${secao} com-rail ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""}`}
     >
+      <RailNav />
       <Masthead />
       <main className="container">
         {/* a barra de ferramentas é da estante: não faz sentido no social/perfil */}
