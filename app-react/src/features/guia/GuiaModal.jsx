@@ -17,7 +17,7 @@ export default function GuiaModal() {
   }, [fecharGuia]);
 
   return (
-    <Modal onClose={fecharGuia} rotulo="Guia da Estante">
+    <Modal onClose={fecharGuia} className="medio" rotulo="Guia da Estante">
       <h2 className="display">❔ Guia da Estante</h2>
       <div className="guia-grid">
         {GUIA.map((g) => {

@@ -126,7 +126,11 @@ export default function ImportarModal({ onClose }) {
   };
 
   return (
-    <Modal onClose={fase === "gravando" ? () => {} : fechar} rotulo="Importar lista">
+    <Modal
+      onClose={fase === "gravando" ? () => {} : fechar}
+      className="medio"
+      rotulo="Importar lista"
+    >
       <h2 className="display">Importar lista</h2>
 
       {fase === "fonte" && (

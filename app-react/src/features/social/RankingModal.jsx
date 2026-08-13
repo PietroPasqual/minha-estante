@@ -47,7 +47,7 @@ export default function RankingModal() {
   );
 
   return (
-    <Modal onClose={fecharRanking} rotulo="Ranking entre amigos">
+    <Modal onClose={fecharRanking} className="medio" rotulo="Ranking entre amigos">
       <h2 className="display">
         <IconTrofeu /> Ranking
       </h2>

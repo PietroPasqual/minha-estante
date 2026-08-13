@@ -55,7 +55,7 @@ export default function StatsModal() {
   const media = resumoNotas.media === null ? "—" : resumoNotas.media;
 
   return (
-    <Modal onClose={fecharStats} rotulo="Estatísticas de leitura">
+    <Modal onClose={fecharStats} className="largo painel-stats" rotulo="Estatísticas de leitura">
       <h2 className="display">
         <IconGrafico /> Estatísticas
       </h2>

@@ -2054,6 +2054,51 @@
   }
   @media (hover: hover) { .btn-more:hover { background: rgba(var(--ink-rgb), 0.04); border-color: rgba(var(--ink-rgb), 0.6); } }
   .btn-more:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* ---------- a gaveta "Mais detalhes" ----------
+     Ela existe por causa de 460px: dezessete campos numa folha de
+     celular não cabem, e metade deles foi para trás de um botão. O
+     campo continua no DOM em qualquer largura — quem o mostra é o CSS,
+     não o JSX, para o estado `mais` (que cinco buscas de catálogo
+     ligam sozinhas) continuar valendo exatamente como antes no celular.
+
+     `display: contents` e não `block`: aberta, ela precisa DESAPARECER
+     como caixa, senão os campos de dentro não participam da grade de
+     duas colunas do PC — ficariam empilhados num item só. */
+  .mais-campos { display: none; }
+  .mais-campos.aberto { display: contents; }
+
+  /* ---------- no PC não há gaveta ----------
+     Acima de 900px o modal do formulário vai a 720px e os campos vão a
+     duas colunas: cabem todos de uma vez, e esconder metade deles
+     passa a ser esconder por um motivo que não existe mais.
+     Tudo dentro do `min-width`, e a gaveta base acima fica intocada —
+     no celular ela continua fechando e abrindo no botão. */
+  @media (min-width: 900px) {
+    .mais-campos { display: contents; }
+    .modal.form-obra > .btn-more { display: none; }
+    .modal.form-obra {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 22px;
+      /* sem `row-gap`: o respiro vertical já é o `margin-bottom: 20px`
+         do próprio `.field`, e somar os dois abriria um vão duplo */
+      align-items: start;
+    }
+    /* O que não é meia-coluna. O título e os botões são a moldura; o
+       resto desta lista são os campos que ficam ERRADOS em 349px:
+       o nome (a lista de sugestões abre embaixo dele e mostra capa +
+       sinopse), os grupos de chips (que já são grades próprias), a capa
+       (tem prévia da imagem), o mapa de volumes (tem ajuda e atalhos
+       embaixo) e as anotações (é um textarea). */
+    .modal.form-obra > h2,
+    .modal.form-obra > .modal-actions,
+    .modal.form-obra > .campo-largo,
+    .modal.form-obra .mais-campos > .campo-largo {
+      grid-column: 1 / -1;
+    }
+  }
+
   .tipbar {
     display: flex;
     align-items: center;
@@ -2330,6 +2375,31 @@
      nenhuma para devolvê-lo. */
   .modal:has(.modal-actions.fixa) {
     padding-bottom: 0;
+  }
+
+  /* ---------- o modal cabe no conteúdo, não o contrário ---------- */
+  /* Um `max-width: 460px` só servia QUINZE modais, do "tem certeza?" ao
+     painel de estatísticas inteiro. Medido no Chromium, com o DOM real
+     despejado dos próprios componentes: o modal desenhava 451px a 1024,
+     a 1440 e a 2000px — o mesmo número nas três, porque o teto nunca
+     dependeu da tela. O "tem certeza?" fica perdido nesse tamanho e o
+     painel de estatísticas fica espremido, pelo mesmo motivo.
+
+     São três degraus e não um contínuo: largura de modal é decisão de
+     conteúdo, e conteúdo se agrupa em três famílias. O padrão (460px)
+     continua sendo o de todo mundo — quem quer outro pede por classe,
+     e a classe só existe acima de 900px. Abaixo disso o celular já
+     força `max-width: 100%` (ver o bloco de 559px), então este bloco é
+     inalcançável lá.
+
+     Falta a retrospectiva (`.wrapped-modal`) na lista, de propósito: o
+     documento a punha no largo, mas `.wrapped-card` é `flex: 0 0 82%`
+     do modal — alargar não mostra MAIS cartões, mostra UM cartão de
+     800px com um número de 3.6rem no meio. Seria o defeito do post de
+     1320px, de novo. Ela fica nos 560px que já tinha. */
+  @media (min-width: 900px) {
+    .modal.medio { max-width: 720px; }
+    .modal.largo { max-width: 980px; }
   }
 
   /* ---------- perfil: estante pública ---------- */
@@ -2652,6 +2722,76 @@
   }
   .lc-btn:active { transform: scale(0.92); }
   .lc-num { font-size: 13px; font-weight: 800; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+
+  /* ---------- o compacto é a visualização de PC, e não era tabela ----------
+     `.lc-row` é um flex com quatro coisas e um `flex: 1` no nome. Medido
+     no Chromium, com o DOM real: o nome ocupava 583px a 1024, 843px a
+     1440 e 1083px a 2000px. Ou seja, quanto maior o monitor, maior o vão
+     entre o nome e o contador — os quatro elementos esparramados, com o
+     meio da linha vazio.
+
+     No PC ele vira grade de colunas alinhadas, que é o que uma lista
+     densa é em qualquer app de computador. As colunas novas (nota e
+     "atualizado em") ficam escondidas aqui na regra base, e é aqui que
+     elas precisam continuar escondidas: elas existem no DOM em qualquer
+     largura, e é só o `display` que as segura fora do celular. */
+  .lc-head, .lc-nota, .lc-quando { display: none; }
+
+  @media (min-width: 1200px) {
+    /* A MESMA lista de colunas para o cabeçalho e para as linhas: são
+       duas grades independentes, e é a igualdade do template que as
+       alinha. Larguras fixas (e não `auto`) justamente por isso — com
+       `auto` cada linha mediria o próprio conteúdo e as colunas
+       dançariam de uma para a outra. */
+    .lc-head, .lc-row {
+      display: grid;
+      grid-template-columns: 8px minmax(0, 1fr) 20px 128px 62px 104px;
+      align-items: center;
+      gap: 12px;
+    }
+    .lc-nota, .lc-quando { display: block; }
+    .lc-nota { font-size: 12px; font-weight: 800; text-align: right; }
+    .lc-quando { font-size: 11.5px; color: var(--muted); font-weight: 700; text-align: right; }
+    /* o contador fica centrado na coluna dele: a linha travada mostra
+       "num ↺" e a solta "− num +", e sem isto as duas encostariam à
+       esquerda com larguras diferentes */
+    .lc-cap { justify-content: center; }
+    /* o cabeçalho não é cartão: sem borda, sem fundo, só a régua embaixo.
+       14px e não 12: a linha tem 12px de respiro MAIS 2px de borda, e o
+       cabeçalho não tem borda nenhuma. Com 12 aqui as colunas saíam 2px
+       fora do lugar — medido, e visível como um degrau no rótulo. */
+    .lc-head {
+      padding: 0 14px 8px;
+      margin-bottom: 2px;
+      border-bottom: 2px solid rgba(var(--ink-rgb), 0.15);
+    }
+    .lc-ord, .lc-head-fixo {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+    .lc-ord {
+      border: none;
+      background: none;
+      padding: 2px 0;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    /* Nota, Progresso e Atualizado ficam sobre colunas alinhadas à
+       direita ou ao centro — o rótulo acompanha, senão ele aponta para
+       a coluna errada. */
+    .lc-head > .lc-ord:nth-child(4) { text-align: center; }
+    .lc-head > .lc-ord:nth-child(5),
+    .lc-head > .lc-ord:nth-child(6) { text-align: right; }
+    .lc-ord.ativo { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+    .lc-ord:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  }
+  @media (hover: hover) and (min-width: 1200px) {
+    .lc-ord:hover { color: var(--ink); }
+  }
 
   /* ---------- modo grade ---------- */
   .grade {
@@ -3061,6 +3201,30 @@
     align-self: flex-start;
   }
   .msg-group.minha { align-self: flex-end; align-items: flex-end; }
+  /* ---------- porcentagem sozinha não é teto ----------
+     `82%` foi escrito para uma tela de celular, onde 82% de 362px são
+     297px — largura de balão. Num monitor a mesma conta cresce junto
+     com o painel. Medido no Chromium:
+
+        390px   painel 362px    balão 277px
+       1024px   painel 545px    balão 426px
+       1440px   painel 805px    balão 639px
+       2000px   painel 1045px   balão 837px
+
+     Um balão de mensagem de 837px é o mesmo defeito da linha de texto
+     larga demais em qualquer outro lugar do app — só que aqui a linha
+     costuma ter cinco palavras, e o balão fica quase todo vazio.
+
+     A porcentagem continua mandando enquanto ela é o menor dos dois: é
+     ela que faz o balão caber no celular e nas telas médias, onde 82%
+     ainda dá menos de 560px. O teto só entra a partir de ~683px de
+     painel.
+
+     Em `min-width` e não mexendo no `82%` de cima: assim o celular não
+     depende de o navegador entender `min()`. */
+  @media (min-width: 560px) {
+    .msg-group { max-width: min(82%, 560px); }
+  }
   .msg {
     width: fit-content;
     max-width: 100%;
@@ -3235,6 +3399,28 @@
   .achv-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
   @media (min-width: 560px) {
     .achv-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  }
+  /* ---------- as estatísticas são um painel, não uma folha ----------
+     Quatro números, gráfico semanal, seis meses, notas, gêneros, tempo,
+     anos e as conquistas — tudo empilhado numa coluna de 460px.
+
+     Medido no Chromium, com o DOM real dos componentes, numa janela de
+     900px de altura:
+
+       antes    451px de largura    3212px de rolagem    3,6 telas
+       depois   960px de largura    2237px de rolagem    2,5 telas
+
+     A largura sozinha não fazia isso: as duas grades de dentro
+     continuavam contando colunas para uma folha estreita. Os quatro
+     números saem de 2x2 e viram uma fileira só (138px → 64px), e as
+     conquistas saem de duas colunas para três (2113px → 1303px).
+
+     Não chega a caber sem rolagem nenhuma, e não vai chegar: são oito
+     blocos de conteúdo. 3,6 telas viram 2,5 — o painel passa a ser
+     folheável em vez de uma descida longa. */
+  @media (min-width: 900px) {
+    .painel-stats .stat-grid { grid-template-columns: repeat(4, 1fr); }
+    .painel-stats .achv-grid { grid-template-columns: repeat(3, 1fr); }
   }
   .achv {
     border: 2px solid var(--ink);
@@ -3627,6 +3813,16 @@
   /* mais larga que a lista das outras abas: aqui cada linha carrega o que
      a pessoa está lendo embaixo do nome */
   .conversas .social-side { width: 225px; }
+  /* ---------- e mais larga ainda no monitor grande ----------
+     Cada linha carrega DUAS informações: o nome do amigo e o que ele
+     está lendo hoje (`.side-sub`). Em 225px as duas ficam apertadas, e
+     é justamente no monitor grande que há espaço sobrando ao lado.
+     Só a partir de 1600px, que é onde a coluna de conteúdo vai a
+     1320px: nos 1080px do degrau anterior, 225px já são 21% da largura
+     e alargar comeria o painel de mensagens. */
+  @media (min-width: 1600px) {
+    .conversas .social-side { width: 290px; }
+  }
   /* A tela toda vira uma coluna: cabeçalho e abas ficam parados e só o
      miolo rola. Sem isto o painel de mensagens crescia com o histórico e
      empurrava o campo de escrever para fora da janela — era preciso rolar
@@ -3962,6 +4158,110 @@
     /* abas e busca rolam junto com a página (sem grudar) para não sobrepor o cabeçalho */
     .tabs { position: static; margin-top: 0; z-index: auto; }
     .toolbar { position: static; }
+  }
+
+  /* ---------- no PC o cabeçalho também fica ----------
+     O celular tinha DUAS navegações permanentes (o `.bottom-nav` fixo e
+     o cabeçalho que gruda, logo acima). O PC não tinha nenhuma: os
+     caminhos para Estante, Social e Perfil moram no `.masthead`, e ele
+     rolava para fora da tela. Rolar a estante até o meio deixava a
+     pessoa sem caminho nenhum à vista — no computador, onde há espaço
+     de sobra, e não no celular, onde não há.
+
+     ---------- por que não é `top: 0` ----------
+     Seria uma linha só, e está errado. Medido no Chromium, o cabeçalho
+     tem 186px de altura em 1024, 1440 e 2000px (é sempre o mesmo: o
+     `clamp` do h1 chega no teto de 3.9rem já em ~567px de janela).
+     Grudar os 186px come 21% de uma janela de 900px, para sempre, em
+     toda tela do app.
+
+     Então o que gruda é só a FAIXA de baixo — a linha do usuário com os
+     caminhos, o respiro e a régua vermelha:
+
+        35px  a `.user-row`
+        24px  o respiro de baixo do `.masthead`
+         5px  a borda vermelha
+       ----
+        64px
+
+     O título sobe e sai; a faixa para. O `top` negativo é isso: o
+     elemento rola até faltar a faixa, e ali ele para (64 - 186 = -122).
+     É por isso que os dois números moram numa variável — mexer no
+     respiro do cabeçalho sem mexer aqui deixaria a faixa cortada.
+
+     Os 122px são a única medida FIXA da conta, e é por isso que é ela
+     que está escrita: tudo acima da linha do usuário (respiro de cima +
+     título + a régua vermelha do título) mede 122px em qualquer largura
+     a partir de 560px — o `clamp` do h1 já está no teto ali. A FAIXA,
+     essa varia, porque a linha do usuário quebra em duas quando o nome
+     é comprido. Medido, com um nome de 47 letras: 104px a 1024 e 109px
+     a 1440, contra 64px do nome curto. Nos três casos a linha inteira
+     continua à vista, que é o que importa — é ela que carrega os
+     caminhos.
+
+     ---------- e por que as abas param de grudar ----------
+     A `.tabs` era `sticky` em `top: 0` no PC. Com o cabeçalho preso por
+     cima, ela precisaria descer exatamente a altura da faixa — e a
+     altura da faixa depende do nome da pessoa. Medido: com nome
+     comprido, as abas presas em 64px ficam POR BAIXO do cabeçalho, a
+     1024 e a 1440.
+
+     Este é o mesmo conflito que o celular já teve, e a resposta é a
+     mesma que está escrita duas dúzias de linhas acima, no bloco de
+     559px: quando o cabeçalho gruda, as abas rolam junto com a página.
+     A troca é essa — o PC perde o filtro sempre à vista e ganha a
+     NAVEGAÇÃO sempre à vista, que é a que não existia em lugar nenhum.
+
+     O `z-index` precisa passar o da `.tabs` (que vem DEPOIS no DOM e
+     empataria), e continua abaixo do `--z-fab`. */
+  @media (min-width: 560px) {
+    :root {
+      /* o que sobe e sai: respiro de cima + título + régua */
+      --mast-acima: 122px;
+      /* a faixa que fica, no caso comum (nome curto) — só a
+         `.social-side` depende dela, e só para não encostar */
+      --mast-faixa: 64px;
+    }
+    /* ---------- `#app-view >` e não `.masthead` solto ----------
+       Cinco telas desenham um `.masthead`, e só três têm a linha do
+       usuário: as do `#app-view` (o app, a estante pública e a lista
+       pública). A entrada (`#auth-view`) e a apresentação
+       (`#apresentacao-view`) têm só o título.
+
+       Sem o escopo, o `top: -122px` também as alcançava — e como elas
+       têm 137px de altura, sobrava uma tira preta de 15px grudada no
+       alto da tela de login. Medido a 1024 e 1440px, nas duas telas.
+       Uma tira de 15px não é navegação nenhuma: é sujeira. */
+    #app-view > .masthead {
+      position: sticky;
+      top: calc(-1 * var(--mast-acima));
+      z-index: calc(var(--z-tabs) + 1);
+    }
+    .tabs { position: static; }
+    .social-side { top: calc(var(--mast-faixa) + 6px); }
+  }
+
+  /* ---------- os 80px que o PC reservava para nada ----------
+     O `body` reserva `padding-bottom: 80px` para o `.bottom-nav` não
+     cobrir o fim da lista. No PC o `.bottom-nav` não existe (ele só é
+     desenhado abaixo de 559px), e o respiro fica: 80px de papel em
+     branco no fim de TODA página, em toda tela do app.
+
+     Os outros dois flutuantes não precisam dele: o `.fab` mora dentro
+     do próprio `.bottom-nav`, e o `.to-top` fica a 16px da margem
+     ESQUERDA da janela — fora da coluna de conteúdo, que a partir de
+     900px já começa depois dos 130px. Por isso o piso é 900 e não 560:
+     entre os dois a coluna encosta na borda, e ali o botão passaria por
+     cima do último card.
+
+     A segunda linha é o par da primeira. A conversa em tela cheia
+     descontava esses mesmos 80px da altura da janela (`calc(100dvh -
+     80px)`), e um `@supports` já devolvia a altura inteira onde desse
+     para zerar o respiro pelo `:has()`. Sem esta linha, quem não tem
+     `:has()` passaria a descontar um respiro que não existe mais. */
+  @media (min-width: 900px) {
+    body { padding-bottom: 0; }
+    #app-view.tela-cheia { height: 100dvh; }
   }
 
   /* ---------- adaptativo: PC vs celular ---------- */
