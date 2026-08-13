@@ -1,34 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCampos } from "../store/useCampos";
-import { ABAS, STATUS } from "../lib/helpers";
+import { ABAS } from "../lib/helpers";
 import { estaArquivada } from "../lib/arquivo";
 import { prefereMenosMovimento, haMaisAoLado } from "../lib/media";
 
 // ---------- Abas da estante ----------
 export default function Tabs() {
-  const { aba, setAba, obras, secao, setSecao, mostrarArquivadas, viewMode } = useCampos(
+  const { aba, setAba, obras, secao, setSecao, mostrarArquivadas } = useCampos(
     "aba",
     "setAba",
     "obras",
     "secao",
     "setSecao",
-    "mostrarArquivadas",
-    "viewMode"
+    "mostrarArquivadas"
   );
 
-  // ---------- no Quadro, as abas de status são as colunas ----------
-  // Mostrar as duas coisas é oferecer o mesmo controle duas vezes, e a
-  // versão de cima estraga a de baixo: escolher "Em pausa" deixaria três
-  // das quatro colunas vazias.
+  // ---------- as abas valem em todos os modos ----------
+  // Havia uma exceção: no Quadro, as abas de status sumiam, porque as
+  // colunas dele ERAM os status — mostrar as duas coisas era oferecer o
+  // mesmo controle duas vezes, e escolher "Em pausa" deixava três das
+  // quatro colunas vazias.
   //
-  // Sobram `Todos` e `★ Favoritos`, que não são status — filtrar o
-  // quadro por favorito continua fazendo sentido. Quem larga o filtro ao
-  // entrar no quadro é o `ciclarView`, no uiSlice; sem isso a aba
-  // ficaria ativa e invisível.
-  const abas = useMemo(
-    () => (viewMode === "kanban" ? ABAS.filter((t) => !STATUS[t.id]) : ABAS),
-    [viewMode]
-  );
+  // O Quadro saiu (ver `VIEWS` no uiSlice.js) e a exceção saiu junto:
+  // lista, grade e compacto desenham a mesma lista filtrada, e nenhum
+  // deles repete o status como estrutura. Com ela foi embora também o
+  // `viewMode` daqui — este componente não depende mais do modo.
+  const abas = ABAS;
 
   // Contava a lista crua, com as arquivadas dentro: "TODOS 7" em cima de
   // uma lista de 6, e "LENDO 3" mostrando 2. Aqui conta o mesmo conjunto

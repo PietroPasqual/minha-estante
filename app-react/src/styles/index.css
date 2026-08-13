@@ -4230,6 +4230,124 @@
     #app-view.tela-cheia { height: 100dvh; }
   }
 
+  /* ---------- a coluna da esquerda (PC) ---------- */
+  /* A tese do documento de desktop: o app crescia em LARGURA e não em
+     ESTRUTURA. Alargar o container faz o conteúdo de celular ficar
+     MAIOR; não faz virar layout de PC. A diferença não é quantidade de
+     pixels, é quantas regiões existem ao mesmo tempo.
+
+     O rail é a segunda região. O cabeçalho preso (bloco de 560px acima)
+     já tinha devolvido navegação permanente ao monitor, mas dentro da
+     MESMA faixa horizontal do conteúdo — continuava uma pilha. Aqui a
+     navegação sai da pilha e vira coluna.
+
+     ---------- `fixed`, e não `#app-view` virando grade ----------
+     O documento perguntava qual das duas. É `fixed`, e o motivo é o
+     `#app-view.tela-cheia`: ele é `display: flex` com `height: 100dvh`,
+     e é a moldura da conversa aberta. Transformar o `#app-view` em
+     grade obrigaria a desfazer isso dentro da tela cheia, em toda
+     largura — mexer no elemento que carrega `secao-*`, `tela-cheia` e
+     `selecionando` é mexer no layout de TUDO, inclusive no celular.
+     Com `fixed`, o rail não participa do fluxo: o `#app-view` continua
+     exatamente o que era, e o que muda é um `padding-left`.
+
+     ---------- o conteúdo centraliza no que sobra ----------
+     A outra pergunta do documento. O `padding-left` responde sozinho:
+     o `.container` é `margin: 0 auto` DENTRO da caixa já recuada, então
+     ele centraliza no espaço restante e não na janela. Medido a 1200px,
+     onde é mais apertado: sobram 1000px e o container (teto de 1080px)
+     usa os 1000 — não estoura, porque `max-width` é máximo, não
+     largura.
+
+     ---------- `.com-rail` e não `#app-view` solto ----------
+     A estante pública e a lista pública também são `#app-view`, e não
+     têm rail. Sem a classe elas ganhariam uma canaleta vazia de 200px:
+     o mesmo defeito da tira preta que o `.masthead` solto causou na
+     tela de login. Quem põe a classe é o HomePage.jsx, que é quem
+     desenha o rail. */
+  .rail { display: none; }
+
+  @media (min-width: 1200px) {
+    :root { --rail-largura: 200px; }
+    .rail {
+      display: block;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: var(--rail-largura);
+      background: var(--mast-bg);
+      border-right: 2.5px solid var(--ink);
+      /* passa o cabeçalho preso (--z-tabs + 1) porque é moldura, e fica
+         abaixo do `--z-fab` e do `--z-overlay`: um modal aberto precisa
+         cobrir o rail, senão a navegação fica clicável por baixo do
+         fundo escurecido */
+      z-index: calc(var(--z-tabs) + 2);
+      padding: 22px 12px;
+      overflow-y: auto;
+    }
+    #app-view.com-rail { padding-left: var(--rail-largura); }
+    /* ---------- os dois flutuantes saem de cima do rail ----------
+       Os dois são `position: fixed`, então nenhum enxerga o recuo do
+       `#app-view` — eles se posicionam pela JANELA. O `.to-top` fica a
+       16px da margem esquerda, que agora é o rail (e ele tem `--z-fab`,
+       acima do rail, então ficaria pousado sobre a navegação). O toast
+       centraliza na janela, o que passa a ser 100px à esquerda do centro
+       do conteúdo. Os dois andam o mesmo tanto. */
+    .to-top { left: calc(var(--rail-largura) + 16px); }
+    .toast { left: calc(50% + var(--rail-largura) / 2); }
+    .rail-itens { display: flex; flex-direction: column; gap: 8px; }
+    .rail-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      background: none;
+      color: var(--mast-ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 11px 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .rail-ico { display: flex; flex: 0 0 auto; }
+    .rail-ico svg { width: 20px; height: 20px; }
+    /* ---------- a seção aberta ----------
+       A mesma inversão tinta/papel do `.logout-btn.ativo` e do
+       `.tagchip.on` — mas com os tokens do cabeçalho, porque aqui o
+       fundo é escuro. Ela vira sozinha nos dois temas. */
+    .rail-item.ativo {
+      background: var(--mast-ink);
+      color: var(--mast-bg);
+    }
+    .rail-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .rail-ponto {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      flex: 0 0 auto;
+      margin-left: auto;
+    }
+    /* ---------- e o cabeçalho devolve os três caminhos ----------
+       Eles eram a navegação inteira do PC; agora são a do rail. Manter
+       os dois seria a mesma escolha duas vezes na mesma tela, a 40px de
+       distância. O que fica no cabeçalho é o que nunca foi navegação:
+       o nome, a sequência, o idioma e o Guia.
+
+       Só a partir de 1200px: entre 560 e 1200 o rail não existe, e ali
+       os botões continuam sendo o único caminho — é a faixa que o
+       masthead-nav-pc.test.jsx guarda. */
+    .masthead .logout-btn.desktop-only { display: none; }
+  }
+  @media (hover: hover) and (min-width: 1200px) {
+    .rail-item:hover { background: rgba(var(--mast-ink-rgb), 0.12); }
+    .rail-item.ativo:hover { background: var(--mast-ink); }
+  }
+
   /* ---------- adaptativo: PC vs celular ---------- */
   .bottom-nav { display: none; }
   .mobile-only { display: none; }

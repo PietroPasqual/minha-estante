@@ -91,8 +91,12 @@ export default function Toolbar() {
   // 142") em vez de escolher uma e esconder a outra.
   const lista = useObrasFiltradas();
   const todas = useObrasAtivas();
-  const proximo = { lista: "Grade", grade: "Compacto", compacto: "Quadro", kanban: "Lista" };
-  const icone = { lista: "▦", grade: "≡", compacto: "▤", kanban: "☰" };
+  // Três modos, não quatro: o Quadro saiu (ver `VIEWS` no uiSlice.js).
+  // Um `viewMode` fora desta lista não chega aqui — o store saneia o que
+  // vem do localStorage —, senão este botão ficaria sem ícone e sem
+  // rótulo, que é pior que um botão errado.
+  const proximo = { lista: "Grade", grade: "Compacto", compacto: "Lista" };
+  const icone = { lista: "▦", grade: "≡", compacto: "▤" };
 
   const [menu, setMenu] = useState(false);
   const caixa = useRef(null);

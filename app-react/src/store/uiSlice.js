@@ -21,11 +21,42 @@
 // `toastTimer` mora aqui porque só estas duas ações mexem nele.
 
 import * as socialService from "../services/socialService";
-import { STATUS } from "../lib/helpers";
 import { escrever, ler } from "../lib/armazenamento";
 import { idiomaDoNavegador } from "../lib/i18n";
 
 let toastTimer = null;
+
+// ---------- os modos de ver a estante ----------
+// Eram quatro. O quadro (Kanban) saiu: pesado de olhar e pouco útil no
+// dia a dia — as colunas repetiam o que as abas de status já diziam, e
+// ele era o único modo que precisava desligar essas abas para não se
+// contradizer (a regra inteira sumiu junto, no `ciclarView`).
+//
+// Como o Feed, o que saiu foi o CAMINHO: `Kanban.jsx` e o CSS dele
+// continuam no repositório, sem porta nenhuma. Religar é devolver
+// "kanban" nesta lista, o passo no ciclo e o ramo do Estante.jsx.
+//
+// ---------- e por que isto é saneado, e não lido cru ----------
+// `estante:view` é gravado no localStorage. Quem estava no quadro na
+// última visita tem "kanban" guardado na máquina, e esse valor
+// sobrevive à atualização do app.
+//
+// Lido cru, ele voltaria como modo atual: o `Estante.jsx` não teria
+// ramo para ele e cairia na lista (por acaso, não por decisão), mas a
+// barra mostraria um botão de alternar VAZIO — `icone["kanban"]` e
+// `proximo["kanban"]` não existem mais. A pessoa veria um botão sem
+// rótulo e sem ícone, e nada explicando.
+//
+// É a mesma lição que a saída do Feed deixou: tirar a tela não basta,
+// é preciso cuidar de quem já estava nela.
+// `saneiaView` é pura e exportada de propósito: ela roda UMA vez, na
+// criação do store, e um teste que quisesse exercitá-la pela loja
+// precisaria remontar o módulo com o localStorage dublado. Pura, ela é
+// testada direto — que é o mesmo motivo do `haMaisAoLado` em media.js.
+export const VIEWS = ["lista", "grade", "compacto"];
+export const VIEW_PADRAO = "lista";
+export const saneiaView = (v) => (VIEWS.includes(v) ? v : VIEW_PADRAO);
+const viewGuardado = () => saneiaView(ler("estante:view"));
 
 // ---------- O que NÃO sobrevive a uma troca de tela ----------
 // Cinco ações mudam a `secao` — `setSecao`, `abrirPerfil`,
@@ -62,7 +93,8 @@ export const criarUiSlice = (set, get) => ({
 
   ordem: ler("estante:sort") || "recent",
 
-  viewMode: ler("estante:view") || "lista",
+  // O modo guardado é SANEADO, e não lido cru. Ver `VIEWS` no topo.
+  viewMode: viewGuardado(),
 
   formAberto: null, // null | obra (editar) | {} (nova)
 
@@ -269,26 +301,21 @@ export const criarUiSlice = (set, get) => ({
   limparFiltros: () => set({ tagsAtivas: [], notaMin: 0, busca: "", filtroTipo: "" }),
 
   // Carrega amizades, nomes e grupos de uma vez.
-  // ---------- entrar no Quadro larga o filtro de status ----------
-  // As colunas do quadro SÃO os status. Ter as abas de status ali é
-  // redundante, e não só isso: escolher "Em pausa" deixaria três das
-  // quatro colunas vazias — um quadro que não é mais quadro.
+  // ---------- o Quadro saiu ----------
+  // Eram quatro modos; agora são três. O quadro (Kanban) foi tirado por
+  // decisão de produto — ver o comentário de `VIEWS`, acima.
   //
-  // As abas de status somem no quadro (ver Tabs.jsx), então o filtro
-  // precisa sair JUNTO. Um filtro ativo sem controle visível na tela é
-  // pior que um controle redundante: a pessoa vê o quadro quase vazio e
-  // não tem como descobrir por quê.
-  //
-  // `todos` e `★ Favoritos` ficam: favorito não é status, e filtrar o
-  // quadro por ele continua fazendo sentido.
+  // O que saiu junto foi a regra de "entrar no Quadro larga o filtro de
+  // status": as colunas do quadro ERAM os status, então a aba de status
+  // e as colunas diziam a mesma coisa, e escolher "Em pausa" deixava
+  // três das quatro colunas vazias. Sem quadro, não há mais essa
+  // disputa — as abas valem em todos os modos que sobraram, e a `aba`
+  // não é mais mexida aqui.
   ciclarView: () => {
-    const ciclo = { lista: "grade", grade: "compacto", compacto: "kanban", kanban: "lista" };
-    const viewMode = ciclo[get().viewMode] || "lista";
+    const ciclo = { lista: "grade", grade: "compacto", compacto: "lista" };
+    const viewMode = ciclo[get().viewMode] || VIEW_PADRAO;
     escrever("estante:view", viewMode);
-
-    const aba = viewMode === "kanban" && STATUS[get().aba] ? "todos" : get().aba;
-    if (aba !== get().aba) escrever("estante:tab", aba);
-    set({ viewMode, aba });
+    set({ viewMode });
   },
 
   // `acao` é um segundo botão, opcional e diferente do "Desfazer": um
