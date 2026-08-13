@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from "react";
+import { useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import { IconeTipo, IconPasta } from "../../components/Icons";
@@ -10,8 +10,14 @@ import { capTravado } from "../../lib/releitura";
 import Skeleton from "../../components/Skeleton";
 import PublicarPasta from "./PublicarPasta";
 
-// o quadro só é baixado quando a pessoa escolhe essa visualização
-const Kanban = lazy(() => import("./Kanban"));
+// ---------- o Quadro saiu ----------
+// Era o quarto modo, e o único adiado com `lazy` — ele só era baixado
+// quando alguém o escolhia. Sem porta que leve até ele, o `import`
+// dinâmico saiu também: mantê-lo faria o Rollup continuar emitindo um
+// pedaço que ninguém pede.
+//
+// `Kanban.jsx` e o CSS dele continuam no repositório, como o FeedCard.
+// Ver `VIEWS` no uiSlice.js para o porquê e para o caminho de volta.
 
 import { motion, AnimatePresence } from "motion/react";
 
@@ -299,18 +305,6 @@ export default function Estante() {
         <div className="big display">{titulo}</div>
         <p>{sub}</p>
       </div>
-    );
-  }
-
-  if (viewMode === "kanban") {
-    return (
-      <Suspense fallback={<Skeleton n={2} />}>
-        {/* A lista vai por PROP, e não pelo store: o quadro é o único
-            modo de visualização que buscava as obras sozinho, e era por
-            isso que o filtro não chegava nele. Recebendo daqui, ele
-            desenha exatamente o que os outros três modos desenham. */}
-        <Kanban obras={lista} />
-      </Suspense>
     );
   }
 
