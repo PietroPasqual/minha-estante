@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { analisarCss } from "./analisar-css";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 
@@ -51,19 +52,54 @@ const contraste = (a, b) => {
 // `prefers-color-scheme: dark` e o do `[data-theme="dark"]`. Os dois
 // últimos precisam ser idênticos — quem escolhe o tema à mão tem de ver
 // a mesma coisa de quem deixa no automático.
+//
+// ---------- por que o parser, e não `indexOf` ----------
+// Estes três blocos eram recortados por posição de texto, e o recorte
+// mentia de três jeitos diferentes:
+//
+//   - o "escolhido" era `css.slice(css.indexOf('[data-theme="dark"]'))`,
+//     ou seja, do primeiro casamento até o FIM DO ARQUIVO. Um `--red:`
+//     declarado 3000 linhas abaixo, em qualquer regra de componente,
+//     podia ser lido como se fosse o token do tema;
+//   - o "claro" era tudo antes do `@media`, e só acertava porque o
+//     `:root` é o primeiro do arquivo;
+//   - e `indexOf` devolve -1 quando não acha. `slice(0, -1)` e
+//     `slice(-1)` não estouram: devolvem quase tudo e o último
+//     caractere. Renomear o `@media` não quebraria o teste — ele
+//     passaria a medir outra coisa, em silêncio.
+//
+// `analisarCss` responde "onde esta regra mora" de verdade, contando
+// chaves. O bloco vira o corpo da regra, e não uma fatia de texto.
+const REGRAS = analisarCss(css);
+const corpoDe = (sel, contexto = "") => {
+  const r = REGRAS.find((x) => x.sel === sel && x.contexto === contexto);
+  return r ? r.corpo : null;
+};
+
 const blocos = {
-  claro: css.slice(0, css.indexOf("@media (prefers-color-scheme: dark)")),
-  automatico: (() => {
-    const i = css.indexOf("@media (prefers-color-scheme: dark)");
-    return css.slice(i, css.indexOf('[data-theme="dark"]', i));
-  })(),
-  escolhido: css.slice(css.indexOf('[data-theme="dark"]')),
+  claro: corpoDe(":root"),
+  automatico: corpoDe(':root:not([data-theme="light"])', "@media (prefers-color-scheme: dark)"),
+  escolhido: corpoDe(':root[data-theme="dark"]'),
 };
 
 const token = (bloco, nome) => {
   const m = blocos[bloco].match(new RegExp(`--${nome}:\\s*(#[0-9A-Fa-f]{3,8})`));
   return m && m[1];
 };
+
+// Antes de qualquer medida: se um bloco não foi encontrado, todo o resto
+// deste arquivo mediria `null` e falharia por um motivo que não é o
+// verdadeiro. Esta é a conferência que diz que o recorte achou os três.
+describe("os três blocos de tema existem", () => {
+  for (const nome of ["claro", "automatico", "escolhido"]) {
+    it(`o bloco ${nome} foi encontrado`, () => {
+      expect(
+        blocos[nome],
+        `o seletor do bloco ${nome} mudou: o resto do arquivo mediria o nada`
+      ).toBeTruthy();
+    });
+  }
+});
 
 const ACENTOS = ["red", "green", "blue", "purple", "social"];
 
@@ -121,11 +157,14 @@ describe("nenhuma regra volta a escrever o branco à mão", () => {
 
   // Lista fixa porque a varredura acima não os encontra: o fundo mora em
   // outra regra. Se aparecer um terceiro caso assim, ele entra aqui à mão.
-  for (const seletor of [".tab.active {", ".tab.tab-social.active {"]) {
+  for (const seletor of [".tab.active", ".tab.tab-social.active"]) {
     it(`${seletor} usa o token`, () => {
-      const i = css.indexOf(seletor);
-      expect(i, `${seletor} sumiu`).toBeGreaterThan(-1);
-      const corpo = css.slice(i, css.indexOf("}", i));
+      // pelo parser: `indexOf(seletor)` acha o primeiro casamento de
+      // TEXTO — que pode estar dentro de um comentário ou de um seletor
+      // mais longo — e `indexOf("}")` para na primeira chave, que nem
+      // sempre é a que fecha a regra.
+      const corpo = corpoDe(seletor);
+      expect(corpo, `${seletor} sumiu`).toBeTruthy();
       expect(corpo).toContain("var(--sobre-acento)");
       expect(corpo).not.toMatch(/color:\s*#fff/i);
     });
@@ -154,9 +193,8 @@ describe("toda aba social ativa tem fundo cheio, não só a sombra", () => {
   for (const id of ABAS_SOCIAIS) {
     it(`data-tab="${id}" define background: var(--social)`, () => {
       const seletor = `.tab.active[data-tab="${id}"]`;
-      const i = css.indexOf(seletor);
-      expect(i, `${seletor} sumiu`).toBeGreaterThan(-1);
-      const corpo = css.slice(i, css.indexOf("}", i));
+      const corpo = corpoDe(seletor);
+      expect(corpo, `${seletor} sumiu`).toBeTruthy();
       expect(corpo).toContain("var(--social)");
     });
   }
