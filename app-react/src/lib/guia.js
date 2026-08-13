@@ -114,8 +114,11 @@ export const GUIA = [
   },
   {
     emo: "☰",
-    nome: "4 visualizações",
-    desc: "Lista, grade, compacta ou quadro — alterne no botão da barra",
+    // Eram quatro, com o quadro. Ele saiu (ver `VIEWS` no uiSlice.js), e
+    // o verbete precisou sair junto: o Guia é a tela que ENSINA o app —
+    // prometer um modo que não existe mais é pior que não falar dele.
+    nome: "3 visualizações",
+    desc: "Lista, grade ou compacta — alterne no botão da barra",
   },
   {
     emo: "👥",

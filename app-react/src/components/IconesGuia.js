@@ -68,7 +68,7 @@ export const ICONE_GUIA = {
   Backup: IconCaixa,
   Desfazer: IconDesfazer,
   "Funciona offline": IconOffline,
-  "4 visualizações": IconOlho,
+  "3 visualizações": IconOlho,
   Amigos: IconPessoas,
   Grade: IconGrade,
   Ordenações: IconOrdenar,
