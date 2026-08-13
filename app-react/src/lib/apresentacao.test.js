@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { GUIA } from "./guia";
 import { destaquesDaApresentacao, TAGLINE, SUBTITULO } from "./apresentacao";
 
@@ -77,5 +79,21 @@ describe("o texto de cabeçalho existe e não está vazio", () => {
     expect(SUBTITULO.length).toBeGreaterThan(10);
     // nem uma nem outra terminam sem pontuação — texto de vitrine, não rascunho
     expect(TAGLINE.trim().endsWith(".")).toBe(true);
+  });
+
+  // ---------- a frase aparece em duas telas e mora num lugar só ----------
+  // A apresentação (celular e PC) e a vitrine do PC mostram a mesma
+  // frase. Escrita à mão em cada uma, as duas divergiriam no primeiro
+  // ajuste — e a divergência não quebra nada: só faz o site dizer duas
+  // coisas diferentes para o mesmo visitante, dependendo da largura da
+  // janela.
+  it("nenhuma tela reescreve a frase à mão", () => {
+    const telas = ["src/features/auth/Apresentacao.jsx", "src/features/auth/VitrineEntrada.jsx"];
+    const trecho = TAGLINE.slice(0, 24);
+    for (const t of telas) {
+      const src = readFileSync(resolve(process.cwd(), t), "utf8");
+      expect(src, `${t} não usa a frase compartilhada`).toContain("TAGLINE");
+      expect(src, `${t} tem a frase escrita à mão`).not.toContain(trecho);
+    }
   });
 });
