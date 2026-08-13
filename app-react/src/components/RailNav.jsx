@@ -35,14 +35,26 @@ import { traduzir } from "../lib/i18n";
 // 1200px, onde o `.bottom-nav` já sumiu e o rail ainda não apareceu — e
 // é lá que os botões do cabeçalho continuam sendo a navegação inteira.
 export default function RailNav() {
-  const { secao, setSecao, abrirPerfil, amizades, user, naoLidas, idioma } = useCampos(
+  const {
+    secao,
+    setSecao,
+    abrirPerfil,
+    amizades,
+    user,
+    naoLidas,
+    idioma,
+    railRecolhido,
+    alternarRail,
+  } = useCampos(
     "secao",
     "setSecao",
     "abrirPerfil",
     "amizades",
     "user",
     "naoLidas",
-    "idioma"
+    "idioma",
+    "railRecolhido",
+    "alternarRail"
   );
   const t = (texto) => traduzir(idioma, texto);
 
@@ -71,6 +83,25 @@ export default function RailNav() {
 
   return (
     <nav className="rail" aria-label={t("Navegação principal")}>
+      {/* ---------- recolher não é esconder ----------
+          Recolhido, o rail vira uma tira de ícones e devolve 136px ao
+          conteúdo — mas continua na tela. Esconder de vez deixaria o PC
+          sem caminho nenhum à vista, que é o defeito que este componente
+          existe para consertar.
+
+          O rótulo do botão é o que o toque FAZ, não o estado atual — o
+          mesmo padrão do seletor de idioma no cabeçalho, que mostra a
+          língua para onde vai. `aria-expanded` conta o estado a quem usa
+          leitor de tela, que é onde essa informação pertence. */}
+      <button
+        className="rail-alternar"
+        onClick={alternarRail}
+        aria-expanded={!railRecolhido}
+        aria-label={railRecolhido ? t("Expandir menu") : t("Recolher menu")}
+        title={railRecolhido ? t("Expandir menu") : t("Recolher menu")}
+      >
+        <span aria-hidden="true">{railRecolhido ? "»" : "«"}</span>
+      </button>
       <div className="rail-itens">
         {item("lib", () => setSecao("lib"), IconLivroFechado, t("Estante"))}
         {item(

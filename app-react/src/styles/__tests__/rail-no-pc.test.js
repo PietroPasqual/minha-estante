@@ -65,6 +65,84 @@ describe("o rail não alcança o celular", () => {
   });
 });
 
+// ---------- o cabeçalho atravessa, o rail passa por baixo ----------
+// O primeiro desenho tinha o rail como laje escura de altura inteira ao
+// LADO do cabeçalho. A régua vermelha — que é o fim da faixa escura —
+// era cortada na borda do rail, e a coluna não pertencia a faixa
+// nenhuma: era o que fazia a tela parecer duas coisas coladas.
+//
+// A margem negativa devolve a caixa do cabeçalho à borda da janela, e o
+// recuo de mesmo tamanho põe o CONTEÚDO de volta no lugar. O par é o que
+// mantém o título alinhado com a primeira coluna de cards.
+//
+// Medido no Chromium, `.masthead-inner` contra `.container`:
+//
+//   1200px aberto      0..1200   os dois em x=200
+//   1440px aberto      0..1440   os dois em x=280
+//   2000px aberto      0..2000   os dois em x=440
+//   1440px recolhido   0..1440   os dois em x=212
+describe("o cabeçalho não é cortado pelo rail", () => {
+  const sangria = de("#app-view.com-rail > .masthead");
+
+  it("ele sangra para a borda da janela", () => {
+    expect(sangria.length, "sumiu a sangria do cabeçalho").toBe(1);
+    expect(sangria[0].corpo).toMatch(/margin-left:\s*calc\(-1 \* var\(--rail-largura\)\)/);
+  });
+
+  // Sem o recuo do mesmo tamanho, a sangria levaria o TÍTULO junto e ele
+  // deixaria de bater com a coluna de cards — o defeito que o
+  // coluna-unica.test.js existe para pegar.
+  it("e devolve o conteúdo para o lugar com um recuo igual", () => {
+    expect(sangria[0].corpo).toMatch(/padding-left:\s*var\(--rail-largura\)/);
+  });
+
+  it("os dois só valem acima do piso do rail", () => {
+    expect(sangria[0].contexto).toMatch(/min-width/);
+  });
+
+  // O rail precisa ficar ABAIXO do cabeçalho no empilhamento: é isso que
+  // faz a faixa escura cobrir o topo dele em vez de ser cortada.
+  it("o rail fica abaixo do cabeçalho preso", () => {
+    const rail = de(".rail").find((r) => /z-index/.test(r.corpo));
+    const valor = rail.corpo.replace(/\/\*[\s\S]*?\*\//g, " ").match(/z-index:\s*([^;]+)/)[1];
+    // o cabeçalho é `--z-tabs + 1`; o rail é `--z-tabs` puro, sem soma
+    expect(valor.trim()).toBe("var(--z-tabs)");
+  });
+});
+
+// ---------- recolher é uma largura, não um `display: none` ----------
+describe("o rail recolhido continua sendo navegação", () => {
+  it("recolher só troca a MEDIDA, e no ancestral", () => {
+    // A variável é redefinida no `#app-view` porque o recuo do conteúdo,
+    // a sangria do cabeçalho e o próprio rail leem a mesma medida — os
+    // três precisam andar juntos.
+    const rec = de("#app-view.com-rail.rail-recolhido");
+    expect(rec.length, "sumiu o estado recolhido").toBe(1);
+    expect(rec[0].corpo).toMatch(/--rail-largura:\s*\d+px/);
+    expect(rec[0].contexto).toMatch(/min-width/);
+  });
+
+  it("nada esconde o rail inteiro no estado recolhido", () => {
+    // `display: none` no rail recolhido deixaria o PC sem caminho nenhum
+    // à vista — o defeito que o rail existe para consertar.
+    const recolhidas = regras.filter((r) => /\.rail-recolhido/.test(r.sel));
+    for (const r of recolhidas) {
+      if (/^\.rail-recolhido\s*$|\.rail-recolhido \.rail$/.test(r.sel)) {
+        expect(r.corpo).not.toMatch(/display:\s*none/);
+      }
+    }
+    // e o que some é só o RÓTULO, não o botão
+    const some = regras.filter((r) => /rail-recolhido .rail-txt/.test(r.sel));
+    expect(some.length).toBeGreaterThan(0);
+  });
+
+  it("o estado recolhido é todo do PC", () => {
+    for (const r of regras.filter((x) => /rail-recolhido/.test(x.sel))) {
+      expect(r.contexto).toMatch(/min-width/);
+    }
+  });
+});
+
 // ---------- a faixa de 560 a 1200px ----------
 // O documento avisava que é "a que mais provavelmente quebra": ali o
 // `.bottom-nav` já sumiu (só existe até 559px) e o rail ainda não

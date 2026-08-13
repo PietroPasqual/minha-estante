@@ -48,6 +48,11 @@ export default function HomePage() {
   const amigoPerfilAberto = useStore((s) => s.amigoPerfilAberto);
   const chatAberto = useStore((s) => s.chatAberto);
   const selecionando = useStore((s) => s.selecionadas.length > 0);
+  // A largura do rail é uma variável de CSS, e ela precisa valer para o
+  // recuo do conteúdo, para a sangria do cabeçalho e para o próprio
+  // rail. Por isso a classe fica no `#app-view`, que é o ancestral dos
+  // três — não no rail.
+  const railRecolhido = useStore((s) => s.railRecolhido);
 
   // uma conversa aberta é a única tela que ocupa a altura toda da janela:
   // o painel rola por dentro e o campo de escrever fica sempre à vista,
@@ -75,7 +80,7 @@ export default function HomePage() {
     // tela de login.
     <div
       id="app-view"
-      className={`secao-${secao} com-rail ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""}`}
+      className={`secao-${secao} com-rail ${railRecolhido ? "rail-recolhido" : ""} ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""}`}
     >
       <RailNav />
       <Masthead />
