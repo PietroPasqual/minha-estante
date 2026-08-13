@@ -22,6 +22,7 @@ import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
 import { volumeDe, rotuloDe } from "../lib/volumes";
 import { seloDeReleitura, capTravado, statusTravado, avisoDeStatusTravado } from "../lib/releitura";
 import { seloDaComunidade } from "../lib/comunidade";
+import { vibrar } from "../lib/navegador";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra }) {
@@ -186,6 +187,16 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
     inicio.current = { x: e.clientX, y: e.clientY };
     segurar.current = setTimeout(() => {
       acabouDeSegurar.current = true;
+      // ---------- o toque que diz "pode soltar" ----------
+      // São 500ms de dedo parado sem nada confirmando que funcionou, e a
+      // resposta é só visual — que quem está segurando muitas vezes nem
+      // olha, porque está esperando SENTIR. É o único gesto do app sem
+      // confirmação imediata, e por isso o único que vibra.
+      //
+      // Não faz nada no iPhone: a Apple nunca implementou
+      // `navigator.vibrate`. Esperado, e nada aqui depende disso — o
+      // `vibrar` devolve false e a seleção acontece igual.
+      vibrar();
       alternarSelecao(obra.id);
     }, 500);
   };
