@@ -4189,19 +4189,44 @@
 
   @media (min-width: 1200px) {
     :root { --rail-largura: 200px; }
+
+    /* ---------- o cabeçalho atravessa por cima do rail ----------
+       Sem isto o `padding-left` do `#app-view` empurrava o cabeçalho
+       junto, e a régua vermelha dele — que é o fim da faixa escura —
+       era CORTADA na borda do rail. O resultado é o que se via na tela:
+       uma laje escura de altura inteira colada ao lado de um cabeçalho
+       que acabava antes dela, sem pertencer a faixa nenhuma.
+
+       A margem negativa devolve a caixa à borda da janela, e o recuo de
+       mesmo tamanho põe o CONTEÚDO de volta onde estava. É por isso que
+       o par existe: o título continua alinhado com a primeira coluna de
+       cards, que é o que o coluna-unica.test.js protege. */
+    #app-view.com-rail > .masthead {
+      margin-left: calc(-1 * var(--rail-largura));
+      padding-left: var(--rail-largura);
+    }
+
+    /* ---------- e o rail passa POR BAIXO dele ----------
+       O `z-index` desce para baixo do cabeçalho (que é `--z-tabs + 1`):
+       assim a faixa escura COBRE o topo do rail, em vez de ser cortada
+       por ele. Continua acima do conteúdo e abaixo do `--z-fab` e do
+       `--z-overlay` — um modal aberto precisa cobrir o rail, senão a
+       navegação fica clicável por baixo do fundo escurecido. */
     .rail {
       display: block;
       position: fixed;
       top: 0; left: 0; bottom: 0;
       width: var(--rail-largura);
-      background: var(--mast-bg);
+      z-index: var(--z-tabs);
+      /* o rail está no PAPEL: a faixa escura é do cabeçalho e acaba com
+         ele. Uma laje escura de altura inteira era a metade do problema
+         — ela não pertencia a faixa nenhuma. */
+      background: var(--paper);
       border-right: 2.5px solid var(--ink);
-      /* passa o cabeçalho preso (--z-tabs + 1) porque é moldura, e fica
-         abaixo do `--z-fab` e do `--z-overlay`: um modal aberto precisa
-         cobrir o rail, senão a navegação fica clicável por baixo do
-         fundo escurecido */
-      z-index: calc(var(--z-tabs) + 2);
-      padding: 22px 12px;
+      /* o respiro de cima livra a altura do cabeçalho em repouso (186px
+         medidos). Rolando, o cabeçalho encolhe para a faixa e o que
+         aparece acima dos itens é papel — o fundo da própria página. */
+      padding: 200px 14px 22px;
       overflow-y: auto;
     }
     #app-view.com-rail { padding-left: var(--rail-largura); }
@@ -4214,36 +4239,93 @@
        do conteúdo. Os dois andam o mesmo tanto. */
     .to-top { left: calc(var(--rail-largura) + 16px); }
     .toast { left: calc(50% + var(--rail-largura) / 2); }
-    .rail-itens { display: flex; flex-direction: column; gap: 8px; }
+    /* Os dois vivem FORA do `#app-view` (ver App.jsx), então não herdam
+       a variável redefinida lá. O `:has()` alcança o estado a partir do
+       body; sem ele os dois ficam no lugar do rail aberto, que é um
+       desencontro cosmético e não um defeito de uso. */
+    body:has(#app-view.rail-recolhido) .to-top { left: 80px; }
+    body:has(#app-view.rail-recolhido) .toast { left: calc(50% + 32px); }
+
+    .rail-itens { display: flex; flex-direction: column; gap: 10px; }
+
+    /* ---------- o botão de recolher ----------
+       Fica no alto da tira, acima dos caminhos, e é o único controle do
+       rail que não é navegação. Discreto de propósito: borda tracejada e
+       sem sombra, a mesma linguagem do `.btn-more` do formulário — ele
+       ajusta a moldura, não leva a lugar nenhum. */
+    .rail-alternar {
+      width: 100%;
+      margin-bottom: 14px;
+      border: 2px dashed rgba(var(--ink-rgb), 0.4);
+      border-radius: 8px;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 7px 0;
+      cursor: pointer;
+    }
+    .rail-alternar:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+    /* ---------- recolhido ----------
+       A largura vira variável no `#app-view` e não no `.rail`: o recuo
+       do conteúdo e a sangria do cabeçalho leem a MESMA medida, e os
+       três precisam andar juntos. Redefinir a variável no ancestral
+       move os três de uma vez.
+
+       64px é a conta do ícone (19px) mais o respiro (14px de cada lado)
+       mais a borda — nada de número redondo escolhido no olho. */
+    #app-view.com-rail.rail-recolhido { --rail-largura: 64px; }
+    .rail-recolhido .rail-txt,
+    .rail-recolhido .con-badge { display: none; }
+    /* sem rótulo, o ícone manda no alinhamento: centraliza, e o ponto de
+       "não lida" sai do canto para não sobrar meio soltinho */
+    .rail-recolhido .rail-item { justify-content: center; padding-left: 0; padding-right: 0; }
+    .rail-recolhido .rail-ponto {
+      position: absolute;
+      top: 5px; right: 5px;
+      margin-left: 0;
+    }
+
+    /* ---------- os itens são botões DESTE app ----------
+       Eram texto solto sobre o escuro: sem borda, sem sombra, sem
+       relação com nada em volta. Todo controle do Estanty tem borda de
+       2px de tinta e sombra sólida deslocada — o `.logout-btn`, o
+       `.chip`, a `.tab`. O rail passa a usar a mesma gramática, e a
+       seção aberta usa a MESMA inversão tinta/papel do
+       `.logout-btn.ativo` e do `.tagchip.on`, que vira sozinha nos dois
+       temas sem precisar de cor própria. */
     .rail-item {
       position: relative;
       display: flex;
       align-items: center;
       gap: 11px;
       width: 100%;
-      border: 2px solid transparent;
+      border: 2px solid var(--ink);
       border-radius: 8px;
-      background: none;
-      color: var(--mast-ink);
+      background: var(--surface);
+      box-shadow: 2px 2px 0 var(--ink);
+      color: var(--ink);
       font: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.5px;
       padding: 11px 12px;
       cursor: pointer;
       text-align: left;
     }
     .rail-ico { display: flex; flex: 0 0 auto; }
-    .rail-ico svg { width: 20px; height: 20px; }
-    /* ---------- a seção aberta ----------
-       A mesma inversão tinta/papel do `.logout-btn.ativo` e do
-       `.tagchip.on` — mas com os tokens do cabeçalho, porque aqui o
-       fundo é escuro. Ela vira sozinha nos dois temas. */
+    .rail-ico svg { width: 19px; height: 19px; }
     .rail-item.ativo {
-      background: var(--mast-ink);
-      color: var(--mast-bg);
+      background: var(--ink);
+      color: var(--paper);
+      box-shadow: 0 0 0 var(--ink);
+      transform: translate(2px, 2px);
     }
+    .rail-item:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
     .rail-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     .rail-ponto {
       width: 8px; height: 8px;
@@ -4252,6 +4334,7 @@
       flex: 0 0 auto;
       margin-left: auto;
     }
+    .rail-item.ativo .rail-ponto { background: var(--paper); }
     /* ---------- e o cabeçalho devolve os três caminhos ----------
        Eles eram a navegação inteira do PC; agora são a do rail. Manter
        os dois seria a mesma escolha duas vezes na mesma tela, a 40px de
@@ -4264,8 +4347,8 @@
     .masthead .logout-btn.desktop-only { display: none; }
   }
   @media (hover: hover) and (min-width: 1200px) {
-    .rail-item:hover { background: rgba(var(--mast-ink-rgb), 0.12); }
-    .rail-item.ativo:hover { background: var(--mast-ink); }
+    .rail-item:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+    .rail-item.ativo:hover { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
   }
 
   /* ---------- adaptativo: PC vs celular ---------- */

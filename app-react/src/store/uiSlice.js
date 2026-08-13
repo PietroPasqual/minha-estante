@@ -96,6 +96,19 @@ export const criarUiSlice = (set, get) => ({
   // O modo guardado é SANEADO, e não lido cru. Ver `VIEWS` no topo.
   viewMode: viewGuardado(),
 
+  // ---------- a coluna da esquerda recolhida ----------
+  // Só o PC tem rail, e nem todo mundo quer 200px dele o tempo todo —
+  // recolhido ele vira uma tira de ícones e devolve 136px ao conteúdo.
+  //
+  // Recolher NÃO é esconder: a navegação continua na tela, porque
+  // escondê-la de vez deixaria o PC sem caminho nenhum à vista, que é
+  // exatamente o defeito que o rail existe para consertar.
+  //
+  // Lido como texto porque o localStorage só guarda texto: `"1"` é
+  // recolhido, qualquer outra coisa (inclusive a ausência) é aberto —
+  // ou seja, quem nunca tocou no botão vê o rail inteiro.
+  railRecolhido: ler("estante:rail-recolhido") === "1",
+
   formAberto: null, // null | obra (editar) | {} (nova)
 
   // ---------- o Feed está desligado ----------
@@ -268,6 +281,12 @@ export const criarUiSlice = (set, get) => ({
   abrirRoleta: () => set({ roletaAberta: true }),
 
   fecharRoleta: () => set({ roletaAberta: false }),
+
+  alternarRail: () => {
+    const railRecolhido = !get().railRecolhido;
+    escrever("estante:rail-recolhido", railRecolhido ? "1" : "0");
+    set({ railRecolhido });
+  },
 
   abrirGuia: () => set({ guiaAberto: true }),
 

@@ -29,6 +29,7 @@ const montar = (p = {}) =>
     amizades: [],
     grupos: [],
     naoLidas: [],
+    railRecolhido: false,
     toast: null,
     streak: { atual: 0, hojeLido: false },
     secao: "lib",
@@ -169,6 +170,57 @@ describe("o rail avisa de convite e de mensagem", () => {
     const { container } = render(<RailNav />);
     expect(container.querySelector(".con-badge")).toBeNull();
     expect(container.querySelector(".rail-ponto")).toBeNull();
+  });
+});
+
+// ---------- recolher não é esconder ----------
+// Recolhido, o rail vira uma tira de ícones e devolve 136px ao conteúdo
+// (200px → 64px, medido) — mas continua na tela. Esconder de vez
+// deixaria o PC sem caminho nenhum à vista, que é o defeito que este
+// componente existe para consertar.
+describe("o rail recolhe e volta", () => {
+  const alternar = () => screen.getByRole("button", { name: /menu/i });
+
+  it("o botão está lá, e é o único que não é navegação", () => {
+    montar();
+    const { container } = render(<RailNav />);
+    expect(container.querySelector(".rail-alternar")).toBeTruthy();
+    // os três caminhos continuam sendo três
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
+  });
+
+  it("tocar recolhe, e tocar de novo devolve", () => {
+    montar({ railRecolhido: false });
+    render(<RailNav />);
+    fireEvent.click(alternar());
+    expect(useStore.getState().railRecolhido).toBe(true);
+    fireEvent.click(alternar());
+    expect(useStore.getState().railRecolhido).toBe(false);
+  });
+
+  // ---------- os caminhos continuam alcançáveis recolhido ----------
+  // É o que separa "recolher" de "esconder". Se recolher tirasse os
+  // botões do DOM, o rail viraria uma tira decorativa.
+  it("recolhido, os três caminhos continuam clicáveis", () => {
+    montar({ railRecolhido: true, secao: "lib" });
+    const { container } = render(<RailNav />);
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
+    fireEvent.click(screen.getByText("Social").closest("button"));
+    expect(useStore.getState().secao).toBe("social");
+  });
+
+  // O rótulo diz o que o TOQUE faz, não o estado atual — o mesmo padrão
+  // do seletor de idioma do cabeçalho, que mostra a língua de destino.
+  it("o rótulo é a ação, e o estado vai no `aria-expanded`", () => {
+    montar({ railRecolhido: false });
+    const { rerender } = render(<RailNav />);
+    expect(alternar().getAttribute("aria-label")).toMatch(/recolher/i);
+    expect(alternar().getAttribute("aria-expanded")).toBe("true");
+
+    useStore.setState({ railRecolhido: true });
+    rerender(<RailNav />);
+    expect(alternar().getAttribute("aria-label")).toMatch(/expandir/i);
+    expect(alternar().getAttribute("aria-expanded")).toBe("false");
   });
 });
 
