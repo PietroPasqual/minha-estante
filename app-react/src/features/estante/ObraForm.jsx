@@ -502,10 +502,17 @@ export default function ObraForm() {
   };
 
   return (
-    <Modal onClose={fecharForm} rotulo="Nova obra">
+    // ---------- `medio` e `form-obra`: o tamanho é do conteúdo ----------
+    // São dezessete campos. Em 460px eles não cabem, e foi por isso que
+    // metade nasceu atrás da gaveta "Mais detalhes". Acima de 900px o
+    // modal vai a 720px e os campos a duas colunas — cabem todos, e a
+    // gaveta some (por CSS; ver `.mais-campos` no index.css).
+    // `campo-largo` marca quem não pode virar meia-coluna. A classe não
+    // faz nada abaixo de 900px: no celular a folha continua idêntica.
+    <Modal onClose={fecharForm} className="medio form-obra" rotulo="Nova obra">
       <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
 
-      <div className="field">
+      <div className="field campo-largo">
         <span className="rotulo-grupo" id="g-tipo">
           Tipo de mídia
         </span>
@@ -524,7 +531,7 @@ export default function ObraForm() {
         </div>
       </div>
 
-      <div className="field">
+      <div className="field campo-largo">
         <label htmlFor="f-name">Nome *</label>
         <input
           id="f-name"
@@ -667,7 +674,7 @@ export default function ObraForm() {
         />
       </div>
 
-      <div className="field">
+      <div className="field campo-largo">
         <span className="rotulo-grupo" id="g-status">
           Status
         </span>
@@ -711,207 +718,219 @@ export default function ObraForm() {
         {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags, pasta…)
       </button>
 
-      {mais && (
-        <>
-          <div className="field">
-            <label htmlFor="f-cover">Capa (URL)</label>
-            <input
-              id="f-cover"
-              value={capa}
-              onChange={(e) => setCapa(e.target.value)}
-              placeholder="https://…"
-            />
-            <div className="capa-controles">
-              <button
-                type="button"
-                className="btn-fetch"
-                onClick={() => capaRef.current?.click()}
-                disabled={enviandoCapa}
-              >
-                <IconEnviar /> {enviandoCapa ? "enviando…" : "Enviar imagem"}
+      {/* ---------- a gaveta deixou de ser um `if` ----------
+          Era `{mais && (…)}`: os campos não existiam até alguém abrir.
+          Enquanto isso valesse, o PC não tinha como mostrá-los sem
+          clicar — CSS não revela o que não está no DOM, e a regra do
+          documento é que a diferença de PC não pode passar pelo JSX.
+
+          Agora eles estão sempre no DOM e quem decide é o CSS: fechada,
+          a gaveta é `display: none` (então nada dentro dela é focável
+          pelo Tab, nem lido por leitor de tela); no celular ela abre e
+          fecha no botão, exatamente como antes; acima de 900px ela está
+          sempre aberta e o botão some.
+
+          O estado `mais` continua existindo e continua sendo ligado
+          pelas cinco buscas de catálogo que preenchem campo avançado —
+          no PC elas viram inofensivas, porque lá já está tudo à vista. */}
+      <div className={`mais-campos ${mais ? "aberto" : ""}`}>
+        <div className="field campo-largo">
+          <label htmlFor="f-cover">Capa (URL)</label>
+          <input
+            id="f-cover"
+            value={capa}
+            onChange={(e) => setCapa(e.target.value)}
+            placeholder="https://…"
+          />
+          <div className="capa-controles">
+            <button
+              type="button"
+              className="btn-fetch"
+              onClick={() => capaRef.current?.click()}
+              disabled={enviandoCapa}
+            >
+              <IconEnviar /> {enviandoCapa ? "enviando…" : "Enviar imagem"}
+            </button>
+            {capa && (
+              <button type="button" className="btn-capa-limpar" onClick={() => setCapa("")}>
+                ✕ limpar
               </button>
-              {capa && (
-                <button type="button" className="btn-capa-limpar" onClick={() => setCapa("")}>
-                  ✕ limpar
-                </button>
-              )}
-              <span className="capa-ou">ou cole a URL acima</span>
-              <input
-                ref={capaRef}
-                type="file"
-                accept="image/*"
-                style={{ display: "none" }}
-                onChange={escolherArquivo}
-              />
-            </div>
-            {capa && <img className="capa-preview" src={capa} alt="" />}
-          </div>
-          <div className="field">
-            <span className="rotulo-grupo" id="g-nota">
-              Nota
-            </span>
-            <Estrelas valor={nota} onChange={setNota} rotuladoPor="g-nota" />
-          </div>
-          <div className="field">
-            <label htmlFor="f-tags">
-              Tags <span className="label-hint">(separadas por vírgula)</span>
-            </label>
+            )}
+            <span className="capa-ou">ou cole a URL acima</span>
             <input
-              id="f-tags"
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
-              placeholder="acao, fantasia"
+              ref={capaRef}
+              type="file"
+              accept="image/*"
+              style={{ display: "none" }}
+              onChange={escolherArquivo}
             />
-            {/* Gêneros do catálogo, oferecidos um a um. Nunca entram
+          </div>
+          {capa && <img className="capa-preview" src={capa} alt="" />}
+        </div>
+        <div className="field">
+          <span className="rotulo-grupo" id="g-nota">
+            Nota
+          </span>
+          <Estrelas valor={nota} onChange={setNota} rotuladoPor="g-nota" />
+        </div>
+        <div className="field">
+          <label htmlFor="f-tags">
+            Tags <span className="label-hint">(separadas por vírgula)</span>
+          </label>
+          <input
+            id="f-tags"
+            value={tags}
+            onChange={(e) => setTags(e.target.value)}
+            placeholder="acao, fantasia"
+          />
+          {/* Gêneros do catálogo, oferecidos um a um. Nunca entram
                   sozinhos: tag é campo da pessoa, e despejar oito
                   rótulos do catálogo dentro dele misturaria os dois
                   eixos que o filtro combinado existe para separar. */}
-            {generosOferecidos.length > 0 && (
-              <div className="tags-sugeridas">
-                <span className="label-hint">Do catálogo:</span>
-                {generosOferecidos.map((g) => (
-                  <button type="button" className="tag-sug" key={g} onClick={() => adicionarTag(g)}>
-                    + {g}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="field">
-            <label htmlFor="f-serie">Pasta / coleção</label>
-            <input id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="f-first">
-              {t.unidadeLonga} inicial{" "}
-              <span className="label-hint">(se a obra não começa no 1)</span>
-            </label>
-            <input
-              id="f-first"
-              type="number"
-              inputMode="numeric"
-              min="0"
-              value={primeiro}
-              onChange={(e) => setPrimeiro(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="f-last">
-              {t.rotuloTotal} <span className="label-hint">(ativa a barra de progresso)</span>
-            </label>
-            <input
-              id="f-last"
-              type="number"
-              inputMode="numeric"
-              min="0"
-              value={ultimo}
-              onChange={(e) => setUltimo(e.target.value)}
-            />
-          </div>
-          {
-            <div className="field">
-              <label htmlFor="f-vols">
-                {rotuloVol.plural} <span className="label-hint">(opcional)</span>
-              </label>
-              <input
-                id="f-vols"
-                value={volumes}
-                onChange={(e) => setVolumes(e.target.value)}
-                placeholder={rotuloVol.exemplo}
-                aria-describedby="f-vols-ajuda"
-              />
-              {!t.temporadas && (
-                <button
-                  type="button"
-                  className="btn-fetch"
-                  onClick={buscarMapaVolumes}
-                  disabled={buscandoVols}
-                >
-                  <IconBusca /> {buscandoVols ? "Procurando…" : "Buscar volumes"}
+          {generosOferecidos.length > 0 && (
+            <div className="tags-sugeridas">
+              <span className="label-hint">Do catálogo:</span>
+              {generosOferecidos.map((g) => (
+                <button type="button" className="tag-sug" key={g} onClick={() => adicionarTag(g)}>
+                  + {g}
                 </button>
-              )}
-              <p className="campo-ajuda" id="f-vols-ajuda">
-                {rotuloVol.um} por vírgula, no formato <code>{rotuloVol.formato}</code>. Cada faixa
-                é escrita à parte porque {rotuloVol.plural.toLowerCase()} não têm tamanho fixo.
-              </p>
-
-              {avisosVolume.map((a) => (
-                <p className="campo-aviso" key={a}>
-                  {a}
-                </p>
               ))}
-
-              {mapaVolumes.length > 0 && (
-                <>
-                  <p className="campo-ajuda">
-                    {totalDeVolumes(mapaVolumes)}{" "}
-                    {totalDeVolumes(mapaVolumes) > 1
-                      ? rotuloVol.plural.toLowerCase()
-                      : rotuloVol.um.toLowerCase()}
-                    , cobrindo até o {t.unidadeLonga.toLowerCase()} {ultimoCapitulo(mapaVolumes)}.
-                  </p>
-                  {/* o atalho que motivou o mapa: terminei um volume, o
-                        app põe o capítulo no fim dele */}
-                  <div className="vol-atalhos">
-                    <span className="vol-atalhos-rotulo">Terminei {rotuloVol.oUm}:</span>
-                    {mapaVolumes.map((f) => (
-                      <button
-                        type="button"
-                        className="vol-btn"
-                        key={f.v}
-                        onClick={() => setChap(String(faixaDe(mapaVolumes, f.v).ate))}
-                        title={`Marca o ${t.unidadeLonga.toLowerCase()} ${f.ate}`}
-                      >
-                        {f.v}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          }
-
-          <div className="field">
-            <label htmlFor="f-pub">
-              Situação da obra <span className="label-hint">(a busca preenche sozinha)</span>
-            </label>
-            {/* o wrap existe só para pendurar a seta, como em .status-wrap:
-                  o select tem appearance:none para poder ter a mesma cara
-                  dos outros campos, e aí a seta do navegador some junto */}
-            <span className="select-wrap">
-              <select id="f-pub" value={pub} onChange={(e) => setPub(e.target.value)}>
-                {Object.entries(PUB).map(([chave, { label }]) => (
-                  <option key={chave} value={chave}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </span>
-          </div>
-          {t.temporadas && (
-            <div className="field">
-              <label htmlFor="f-temp">Temporada</label>
-              <input
-                id="f-temp"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                value={temporada}
-                onChange={(e) => setTemporada(e.target.value)}
-              />
             </div>
           )}
+        </div>
+        <div className="field">
+          <label htmlFor="f-serie">Pasta / coleção</label>
+          <input id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="f-first">
+            {t.unidadeLonga} inicial <span className="label-hint">(se a obra não começa no 1)</span>
+          </label>
+          <input
+            id="f-first"
+            type="number"
+            inputMode="numeric"
+            min="0"
+            value={primeiro}
+            onChange={(e) => setPrimeiro(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="f-last">
+            {t.rotuloTotal} <span className="label-hint">(ativa a barra de progresso)</span>
+          </label>
+          <input
+            id="f-last"
+            type="number"
+            inputMode="numeric"
+            min="0"
+            value={ultimo}
+            onChange={(e) => setUltimo(e.target.value)}
+          />
+        </div>
+        {
+          <div className="field campo-largo">
+            <label htmlFor="f-vols">
+              {rotuloVol.plural} <span className="label-hint">(opcional)</span>
+            </label>
+            <input
+              id="f-vols"
+              value={volumes}
+              onChange={(e) => setVolumes(e.target.value)}
+              placeholder={rotuloVol.exemplo}
+              aria-describedby="f-vols-ajuda"
+            />
+            {!t.temporadas && (
+              <button
+                type="button"
+                className="btn-fetch"
+                onClick={buscarMapaVolumes}
+                disabled={buscandoVols}
+              >
+                <IconBusca /> {buscandoVols ? "Procurando…" : "Buscar volumes"}
+              </button>
+            )}
+            <p className="campo-ajuda" id="f-vols-ajuda">
+              {rotuloVol.um} por vírgula, no formato <code>{rotuloVol.formato}</code>. Cada faixa é
+              escrita à parte porque {rotuloVol.plural.toLowerCase()} não têm tamanho fixo.
+            </p>
+
+            {avisosVolume.map((a) => (
+              <p className="campo-aviso" key={a}>
+                {a}
+              </p>
+            ))}
+
+            {mapaVolumes.length > 0 && (
+              <>
+                <p className="campo-ajuda">
+                  {totalDeVolumes(mapaVolumes)}{" "}
+                  {totalDeVolumes(mapaVolumes) > 1
+                    ? rotuloVol.plural.toLowerCase()
+                    : rotuloVol.um.toLowerCase()}
+                  , cobrindo até o {t.unidadeLonga.toLowerCase()} {ultimoCapitulo(mapaVolumes)}.
+                </p>
+                {/* o atalho que motivou o mapa: terminei um volume, o
+                        app põe o capítulo no fim dele */}
+                <div className="vol-atalhos">
+                  <span className="vol-atalhos-rotulo">Terminei {rotuloVol.oUm}:</span>
+                  {mapaVolumes.map((f) => (
+                    <button
+                      type="button"
+                      className="vol-btn"
+                      key={f.v}
+                      onClick={() => setChap(String(faixaDe(mapaVolumes, f.v).ate))}
+                      title={`Marca o ${t.unidadeLonga.toLowerCase()} ${f.ate}`}
+                    >
+                      {f.v}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        }
+
+        <div className="field">
+          <label htmlFor="f-pub">
+            Situação da obra <span className="label-hint">(a busca preenche sozinha)</span>
+          </label>
+          {/* o wrap existe só para pendurar a seta, como em .status-wrap:
+                  o select tem appearance:none para poder ter a mesma cara
+                  dos outros campos, e aí a seta do navegador some junto */}
+          <span className="select-wrap">
+            <select id="f-pub" value={pub} onChange={(e) => setPub(e.target.value)}>
+              {Object.entries(PUB).map(([chave, { label }]) => (
+                <option key={chave} value={chave}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </span>
+        </div>
+        {t.temporadas && (
           <div className="field">
-            <label htmlFor="f-notes">Anotações</label>
-            <textarea
-              id="f-notes"
-              rows="3"
-              value={notas}
-              onChange={(e) => setNotas(e.target.value)}
+            <label htmlFor="f-temp">Temporada</label>
+            <input
+              id="f-temp"
+              type="number"
+              inputMode="numeric"
+              min="1"
+              value={temporada}
+              onChange={(e) => setTemporada(e.target.value)}
             />
           </div>
-        </>
-      )}
+        )}
+        <div className="field campo-largo">
+          <label htmlFor="f-notes">Anotações</label>
+          <textarea
+            id="f-notes"
+            rows="3"
+            value={notas}
+            onChange={(e) => setNotas(e.target.value)}
+          />
+        </div>
+      </div>
 
       <div className="modal-actions">
         <button type="button" className="btn-ghost" onClick={fecharForm}>

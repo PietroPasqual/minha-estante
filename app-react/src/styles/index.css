@@ -2054,6 +2054,51 @@
   }
   @media (hover: hover) { .btn-more:hover { background: rgba(var(--ink-rgb), 0.04); border-color: rgba(var(--ink-rgb), 0.6); } }
   .btn-more:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* ---------- a gaveta "Mais detalhes" ----------
+     Ela existe por causa de 460px: dezessete campos numa folha de
+     celular não cabem, e metade deles foi para trás de um botão. O
+     campo continua no DOM em qualquer largura — quem o mostra é o CSS,
+     não o JSX, para o estado `mais` (que cinco buscas de catálogo
+     ligam sozinhas) continuar valendo exatamente como antes no celular.
+
+     `display: contents` e não `block`: aberta, ela precisa DESAPARECER
+     como caixa, senão os campos de dentro não participam da grade de
+     duas colunas do PC — ficariam empilhados num item só. */
+  .mais-campos { display: none; }
+  .mais-campos.aberto { display: contents; }
+
+  /* ---------- no PC não há gaveta ----------
+     Acima de 900px o modal do formulário vai a 720px e os campos vão a
+     duas colunas: cabem todos de uma vez, e esconder metade deles
+     passa a ser esconder por um motivo que não existe mais.
+     Tudo dentro do `min-width`, e a gaveta base acima fica intocada —
+     no celular ela continua fechando e abrindo no botão. */
+  @media (min-width: 900px) {
+    .mais-campos { display: contents; }
+    .modal.form-obra > .btn-more { display: none; }
+    .modal.form-obra {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 22px;
+      /* sem `row-gap`: o respiro vertical já é o `margin-bottom: 20px`
+         do próprio `.field`, e somar os dois abriria um vão duplo */
+      align-items: start;
+    }
+    /* O que não é meia-coluna. O título e os botões são a moldura; o
+       resto desta lista são os campos que ficam ERRADOS em 349px:
+       o nome (a lista de sugestões abre embaixo dele e mostra capa +
+       sinopse), os grupos de chips (que já são grades próprias), a capa
+       (tem prévia da imagem), o mapa de volumes (tem ajuda e atalhos
+       embaixo) e as anotações (é um textarea). */
+    .modal.form-obra > h2,
+    .modal.form-obra > .modal-actions,
+    .modal.form-obra > .campo-largo,
+    .modal.form-obra .mais-campos > .campo-largo {
+      grid-column: 1 / -1;
+    }
+  }
+
   .tipbar {
     display: flex;
     align-items: center;
@@ -2330,6 +2375,31 @@
      nenhuma para devolvê-lo. */
   .modal:has(.modal-actions.fixa) {
     padding-bottom: 0;
+  }
+
+  /* ---------- o modal cabe no conteúdo, não o contrário ---------- */
+  /* Um `max-width: 460px` só servia QUINZE modais, do "tem certeza?" ao
+     painel de estatísticas inteiro. Medido no Chromium, com o DOM real
+     despejado dos próprios componentes: o modal desenhava 451px a 1024,
+     a 1440 e a 2000px — o mesmo número nas três, porque o teto nunca
+     dependeu da tela. O "tem certeza?" fica perdido nesse tamanho e o
+     painel de estatísticas fica espremido, pelo mesmo motivo.
+
+     São três degraus e não um contínuo: largura de modal é decisão de
+     conteúdo, e conteúdo se agrupa em três famílias. O padrão (460px)
+     continua sendo o de todo mundo — quem quer outro pede por classe,
+     e a classe só existe acima de 900px. Abaixo disso o celular já
+     força `max-width: 100%` (ver o bloco de 559px), então este bloco é
+     inalcançável lá.
+
+     Falta a retrospectiva (`.wrapped-modal`) na lista, de propósito: o
+     documento a punha no largo, mas `.wrapped-card` é `flex: 0 0 82%`
+     do modal — alargar não mostra MAIS cartões, mostra UM cartão de
+     800px com um número de 3.6rem no meio. Seria o defeito do post de
+     1320px, de novo. Ela fica nos 560px que já tinha. */
+  @media (min-width: 900px) {
+    .modal.medio { max-width: 720px; }
+    .modal.largo { max-width: 980px; }
   }
 
   /* ---------- perfil: estante pública ---------- */
@@ -3235,6 +3305,28 @@
   .achv-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
   @media (min-width: 560px) {
     .achv-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  }
+  /* ---------- as estatísticas são um painel, não uma folha ----------
+     Quatro números, gráfico semanal, seis meses, notas, gêneros, tempo,
+     anos e as conquistas — tudo empilhado numa coluna de 460px.
+
+     Medido no Chromium, com o DOM real dos componentes, numa janela de
+     900px de altura:
+
+       antes    451px de largura    3212px de rolagem    3,6 telas
+       depois   960px de largura    2237px de rolagem    2,5 telas
+
+     A largura sozinha não fazia isso: as duas grades de dentro
+     continuavam contando colunas para uma folha estreita. Os quatro
+     números saem de 2x2 e viram uma fileira só (138px → 64px), e as
+     conquistas saem de duas colunas para três (2113px → 1303px).
+
+     Não chega a caber sem rolagem nenhuma, e não vai chegar: são oito
+     blocos de conteúdo. 3,6 telas viram 2,5 — o painel passa a ser
+     folheável em vez de uma descida longa. */
+  @media (min-width: 900px) {
+    .painel-stats .stat-grid { grid-template-columns: repeat(4, 1fr); }
+    .painel-stats .achv-grid { grid-template-columns: repeat(3, 1fr); }
   }
   .achv {
     border: 2px solid var(--ink);
