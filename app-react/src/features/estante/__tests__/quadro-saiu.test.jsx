@@ -18,6 +18,8 @@ vi.mock("../../../services/statsService", () => ({
 import { useStore } from "../../../store/useStore";
 import { VIEWS, VIEW_PADRAO, saneiaView } from "../../../store/uiSlice";
 import { ABAS } from "../../../lib/helpers";
+import { GUIA } from "../../../lib/guia";
+import { ICONE_GUIA } from "../../../components/IconesGuia";
 import Estante from "../Estante";
 import Tabs from "../../../components/Tabs";
 
@@ -139,6 +141,42 @@ describe("com 'kanban' no estado, a estante desenha a lista", () => {
     useStore.setState({ viewMode: "kanban" });
     const { container } = render(<Estante />);
     expect(container.querySelectorAll("[data-id]").length).toBe(base.obras.length);
+  });
+});
+
+// ---------- o Guia é a tela que ENSINA o app ----------
+// Ele prometia "Lista, grade, compacta ou quadro" e continuou prometendo
+// depois da remoção: nenhum teste olhava para o texto dos verbetes, e o
+// Guia é a única tela que fala do app em vez de mostrá-lo. Prometer um
+// modo que não existe mais é pior do que não falar dele.
+//
+// A trava é pelo NÚMERO de modos, e não pela frase: o verbete pode ser
+// reescrito à vontade, desde que não volte a citar um modo a mais do
+// que existe.
+describe("o Guia não promete o Quadro", () => {
+  const verbete = GUIA.find((g) => /visualiza/i.test(g.nome));
+
+  it("o verbete das visualizações existe", () => {
+    expect(verbete, "sumiu o verbete que explica os modos").toBeTruthy();
+  });
+
+  it("o número no nome do verbete é o número de modos", () => {
+    expect(verbete.nome).toContain(String(VIEWS.length));
+  });
+
+  it("nem o nome nem a descrição citam o quadro", () => {
+    const texto = `${verbete.nome} ${verbete.desc}`.toLowerCase();
+    expect(texto).not.toContain("quadro");
+    expect(texto).not.toContain("kanban");
+  });
+
+  // O nome do verbete é a CHAVE do ícone (ver IconesGuia.js). Renomear o
+  // verbete sem renomear a chave deixa o Guia sem ícone — foi o que
+  // aconteceu ao trocar "4 visualizações" por "3 visualizações", e três
+  // arquivos de teste caíram de uma vez. O `icones-guia.test.jsx` já
+  // guarda isso para todos os verbetes; aqui fica só o lembrete.
+  it("e o verbete continua tendo ícone", () => {
+    expect(ICONE_GUIA[verbete.nome]).toBeTruthy();
   });
 });
 

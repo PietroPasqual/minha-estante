@@ -5,11 +5,16 @@ import { escrever, ler } from "./armazenamento";
 // componentes React (veja components/Icons.jsx).
 
 // ---------- Os quatro status ----------
-// A ORDEM aqui não é enfeite: o quadro kanban monta as colunas com
-// Object.keys(STATUS), e a barra de seleção monta os botões de mover em
-// lote do mesmo jeito. `em_pausa` entra ANTES de "finalizado" porque é
-// onde ela cai na história de uma obra — e porque assim a coluna fica o
-// mais perto possível de "lendo", que é de onde se arrasta para ela.
+// A ORDEM aqui não é enfeite: a barra de seleção monta os botões de
+// mover em lote com `Object.keys(STATUS)`, e as abas da estante seguem
+// a mesma sequência. `em_pausa` entra ANTES de "finalizado" porque é
+// onde ela cai na história de uma obra.
+//
+// O quadro kanban montava as colunas daqui também, e era dele que vinha
+// a segunda metade da justificativa: a coluna ficava o mais perto
+// possível de "lendo", que era de onde se arrastava para ela. O quadro
+// saiu (ver `VIEWS` no uiSlice.js) e esse motivo saiu junto — a ordem
+// fica pelo primeiro, que basta.
 //
 // `em_pausa`, e não `pausada`: `obras.pub_status` já usa 'pausada' para
 // dizer que a OBRA está em hiato no mundo (o autor parou de publicar).
