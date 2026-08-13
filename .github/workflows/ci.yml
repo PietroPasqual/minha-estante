@@ -54,7 +54,7 @@ jobs:
         run: npm test
 
       # o build não precisa das chaves do Supabase para compilar; as
-      # de verdade ficam nos painéis do Netlify e do Cloudflare Pages —
+      # de verdade ficam no painel do Cloudflare Pages —
       # cada provedor tem o próprio cadastro, nenhum lê o do outro
       - name: Build
         run: npm run build

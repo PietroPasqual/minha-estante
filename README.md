@@ -47,35 +47,18 @@ no PR.
 
 ## Publicar
 
-Dois provedores constroem a partir do mesmo repositório. Cada um tem o
-próprio cadastro de variáveis de ambiente — nenhuma é compartilhada entre
-os dois, e as duas cópias precisam ser mantidas manualmente em sincronia.
+**Cloudflare Pages**, a partir deste repositório. O domínio próprio
+(`estanty.com.br`) sobe por aqui.
 
-### Netlify
+> O Netlify também publicava, e saiu. O `netlify.toml` foi junto: ele
+> descrevia o build de um provedor que não existe mais, e o redirect de
+> página única — a única coisa dele que valia para os dois — já mora em
+> `app-react/public/_redirects`, que é o formato que o Pages lê.
 
-Base, comando, pasta de saída e o redirect de página única estão no
-**`netlify.toml`** da raiz — versionados, não só no painel.
+### Como o site é construído
 
-O que continua no painel, porque não vai para o git:
-
-| Variável | Onde achar |
-|---|---|
-| `VITE_SUPABASE_URL` | Supabase › Project Settings › API › Project URL |
-| `VITE_SUPABASE_ANON_KEY` | mesma tela › anon public |
-
-Em *Site settings › Environment variables*. O Vite as embute no JavaScript **no
-momento do build**, então mudar uma delas exige um deploy novo — salvar no
-painel não basta.
-
-> Sem essas duas, o build vai ao ar apontando para um endereço que não existe e
-> o login falha com "Failed to fetch". O app mostra um aviso vermelho no topo
-> explicando exatamente isso (`components/AvisoConfig.jsx`) — se ele aparecer,
-> é isso.
-
-### Cloudflare Pages
-
-O domínio próprio (`estanty.com.br`) sobe por aqui. Ao conectar o
-repositório, os campos do painel equivalem ao que o `netlify.toml` descreve:
+Ao conectar o repositório, os campos do painel são estes. **Esta tabela é
+o registro** — não há arquivo de configuração de build versionado:
 
 | Campo | Valor |
 |---|---|
@@ -83,20 +66,31 @@ repositório, os campos do painel equivalem ao que o `netlify.toml` descreve:
 | Comando de build | `npm run build` |
 | Diretório de saída | `dist` |
 
-O redirect de página única não precisa de nada novo: **`app-react/public/_redirects`**
-já existe (era do Netlify) e o Cloudflare Pages lê o mesmo arquivo, mesmo
-formato.
+O redirect de página única não precisa de campo nenhum:
+**`app-react/public/_redirects`** é versionado e o Vite o copia para o
+`dist/` a cada build. Ele tem duas regras, e a ordem importa — o
+comentário no topo do arquivo explica por que `/assets/*` precisa de
+linha própria (resumo: arquivo de deploy antigo tem de dar 404 de
+verdade, senão o navegador recebe HTML no lugar de JavaScript e o app
+não monta, sem deixar rastro no log de rede).
 
-As mesmas duas variáveis, cadastradas de novo — *Settings › Environment
-variables* do projeto no Pages, um cadastro **separado** do Netlify:
+### Variáveis de ambiente
+
+Não vão para o git. Em *Settings › Environment variables* do projeto no
+Pages:
 
 | Variável | Onde achar |
 |---|---|
 | `VITE_SUPABASE_URL` | Supabase › Project Settings › API › Project URL |
 | `VITE_SUPABASE_ANON_KEY` | mesma tela › anon public |
 
-> Mesmo aviso do Netlify: sem as duas o login falha com "Failed to fetch",
-> e o app mostra o mesmo aviso vermelho (`components/AvisoConfig.jsx`).
+O Vite as embute no JavaScript **no momento do build**, então mudar uma
+delas exige um deploy novo — salvar no painel não basta.
+
+> Sem essas duas, o build vai ao ar apontando para um endereço que não existe e
+> o login falha com "Failed to fetch". O app mostra um aviso vermelho no topo
+> explicando exatamente isso (`components/AvisoConfig.jsx`) — se ele aparecer,
+> é isso.
 
 O domínio já está registrado na mesma conta Cloudflare: depois que o Pages
 publicar pelo menos uma vez, *Custom domains* no projeto cria o registro DNS
@@ -104,17 +98,15 @@ sozinho — não precisa copiar CNAME à mão.
 
 ### Node
 
-O CI e o Cloudflare Pages leem **`app-react/.nvmrc`** — os dois com deploy
-verde confirmando. O Netlify mantém o número repetido no `netlify.toml`
-porque não houve como confirmar que ele lê o `.nvmrc` de dentro do `base`:
-o deploy que testaria isso falhou por outro motivo. Mudar de versão,
-portanto, são dois lugares até alguém provar que um basta.
+O CI e o Cloudflare Pages leem **`app-react/.nvmrc`**, os dois com deploy
+verde confirmando. Um lugar só: o número repetido que existia no
+`netlify.toml` saiu com ele.
 
 > Aviso de dívida: o `@supabase/supabase-js` declara `engines.node >= 22`, e
 > aqui está fixado 20. O npm só avisa, não bloqueia, e a suíte e o build
 > passam — mas está fora do que a biblioteca pede.
 
-> A `anon key` é pública por natureza, nos dois provedores: ela viaja no
+> A `anon key` é pública por natureza: ela viaja no
 > JavaScript para o navegador de todo visitante, em qualquer configuração.
 > Quem protege os dados é a RLS do banco, não o sigilo da chave. Tirá-la do
 > código serve para poder apontar para um projeto de testes sem editar
@@ -125,7 +117,7 @@ portanto, são dois lugares até alguém provar que um basta.
 - **App:** React 18, Vite, Zustand, Motion
 - **Backend:** Supabase (PostgreSQL, Auth, Storage, Realtime)
 - **Testes:** Vitest + Testing Library
-- **Hospedagem:** Netlify e Cloudflare Pages (domínio próprio `estanty.com.br`)
+- **Hospedagem:** Cloudflare Pages (domínio próprio `estanty.com.br`)
 
 ## Banco de dados
 
@@ -208,7 +200,7 @@ migração. O que ela precisa saber:
 
 | O que ela pode usar | Mudou com o React? |
 |---|---|
-| Endereço do site | **Não** — mesmo domínio no Netlify |
+| Endereço do site | **Não** — mesmo domínio |
 | Projeto e chaves do Supabase | **Não** — mesmo projeto, mesma anon key |
 | Chave da sessão no `localStorage` (`sb-<ref>-auth-token`) | **Não** — mesmo cliente `supabase-js` |
 | Chaves de preferência (`estante:tab`, `estante:view`, `meta:alvo`…) | **Não** — os mesmos nomes |
