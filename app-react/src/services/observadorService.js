@@ -1,4 +1,4 @@
-import { limparEvento } from "./scrub";
+import { limparEvento } from "../lib/scrub";
 
 // ---------- Rastreamento de erro em produção ----------
 // Até agora, quando o app quebrava no celular de outra pessoa, ninguém
@@ -17,7 +17,7 @@ import { limparEvento } from "./scrub";
 // erro não tratado e de promessa rejeitada, limpa com o mesmo scrub.js
 // testado, e grava numa tabela do Supabase.
 
-import { sb } from "./supabase";
+import { sb } from "../lib/supabase";
 
 const LIMITE_POR_SESSAO = 20; // não vira canhão contra o próprio banco
 const TAM_MENSAGEM = 2000;
