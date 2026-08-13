@@ -3789,7 +3789,6 @@
   /* mais larga que a lista das outras abas: aqui cada linha carrega o que
      a pessoa está lendo embaixo do nome */
   .conversas .social-side { width: 225px; }
-  }
   /* A tela toda vira uma coluna: cabeçalho e abas ficam parados e só o
      miolo rola. Sem isto o painel de mensagens crescia com o histórico e
      empurrava o campo de escrever para fora da janela — era preciso rolar
