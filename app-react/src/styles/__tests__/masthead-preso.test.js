@@ -28,17 +28,35 @@ const de = (seletor) => regras.filter((r) => r.sel === seletor);
 // inerte e nada muda: conferido a 390, 1024 e 1440px — rolagem da janela
 // 0px, painel de mensagens rolando por dentro, conversa não cortada.
 
+const PRESO = "#app-view > .masthead";
+
 describe("o cabeçalho fica preso no PC", () => {
   it("a regra que prende está sob um piso de largura", () => {
-    const presas = de(".masthead").filter((r) => /position:\s*sticky/.test(r.corpo));
+    const presas = de(PRESO).filter((r) => /position:\s*sticky/.test(r.corpo));
     const noPc = presas.filter((r) => /min-width/.test(r.contexto));
     expect(noPc.length, "sumiu o cabeçalho preso do PC").toBeGreaterThan(0);
+  });
+
+  // ---------- e não prende os cabeçalhos que não têm linha de usuário ----------
+  // Cinco telas desenham um `.masthead`. Três têm a linha do usuário (o
+  // app, a estante pública e a lista pública, todas dentro de
+  // `#app-view`); a entrada e a apresentação têm só o título, e medem
+  // 137px. Com a regra solta, o `top: -122px` deixava uma tira preta de
+  // 15px grudada no alto da tela de login — medido a 1024 e a 1440px.
+  it("a regra é escopada ao `#app-view`, e não a todo `.masthead`", () => {
+    const soltas = de(".masthead").filter(
+      (r) => /position:\s*sticky/.test(r.corpo) && /min-width/.test(r.contexto)
+    );
+    expect(
+      soltas,
+      "a entrada e a apresentação não têm linha de usuário: prendê-las deixa uma tira preta"
+    ).toHaveLength(0);
   });
 
   it("ela prende pela faixa de baixo, e não pelo cabeçalho inteiro", () => {
     // `top: 0` grudaria os 186px inteiros — 21% de uma janela de 900px,
     // para sempre, em toda tela do app.
-    const noPc = de(".masthead").filter(
+    const noPc = de(PRESO).filter(
       (r) => /position:\s*sticky/.test(r.corpo) && /min-width/.test(r.contexto)
     );
     for (const r of noPc) {
@@ -87,7 +105,7 @@ describe("com o cabeçalho preso, as abas rolam junto com a página", () => {
   // O cabeçalho vem ANTES da `.tabs` no DOM: empatando no `z-index`, a
   // `.tabs` ganharia e passaria por cima da faixa.
   it("o cabeçalho pinta por cima do que gruda depois dele", () => {
-    const noPc = de(".masthead").filter(
+    const noPc = de("#app-view > .masthead").filter(
       (r) => /position:\s*sticky/.test(r.corpo) && /min-width/.test(r.contexto)
     );
     for (const r of noPc) expect(r.corpo).toMatch(/z-index:[^;]*--z-tabs/);

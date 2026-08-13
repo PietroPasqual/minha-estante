@@ -4195,7 +4195,17 @@
          `.social-side` depende dela, e só para não encostar */
       --mast-faixa: 64px;
     }
-    .masthead {
+    /* ---------- `#app-view >` e não `.masthead` solto ----------
+       Cinco telas desenham um `.masthead`, e só três têm a linha do
+       usuário: as do `#app-view` (o app, a estante pública e a lista
+       pública). A entrada (`#auth-view`) e a apresentação
+       (`#apresentacao-view`) têm só o título.
+
+       Sem o escopo, o `top: -122px` também as alcançava — e como elas
+       têm 137px de altura, sobrava uma tira preta de 15px grudada no
+       alto da tela de login. Medido a 1024 e 1440px, nas duas telas.
+       Uma tira de 15px não é navegação nenhuma: é sujeira. */
+    #app-view > .masthead {
       position: sticky;
       top: calc(-1 * var(--mast-acima));
       z-index: calc(var(--z-tabs) + 1);
