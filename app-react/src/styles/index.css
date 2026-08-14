@@ -5744,7 +5744,33 @@
      Com 980px fixos, cada card fica em 466px e cada destaque em 316px —
      as duas medidas em que o texto preenche a caixa. Num monitor de
      2000px sobra papel dos lados, e isso é a escolha: um bloco denso e
-     centrado lê melhor que um esticado de ponta a ponta. */
+     centrado lê melhor que um esticado de ponta a ponta.
+
+     ---------- e por que ela volta a crescer, mas só a partir de 1600px ----------
+     O dono fotografou a tela larga e pediu o contrário: aproveitar o
+     papel dos lados. Eram 310px vazios de cada lado a 1600px, medidos.
+
+     O que NÃO se repete é o defeito do parágrafo acima. Lá a caixa
+     crescia com `1fr 1fr`, e o card crescia junto até os 500px em que
+     ele fica esticado. Aqui a coluna do card é FIXA em 466px — a medida
+     que já estava escolhida — e todo o espaço novo vai para o texto, que
+     é o que sabe usá-lo: a manchete sobe de 2.55 para 3rem e passa a
+     encher a coluna em vez de quebrar em quatro linhas curtas.
+
+     Medido no Chromium, a 1600px, antes → depois:
+
+       caixa      980 → 1180      sobra por lado  310 → 210
+       card       450 →  466      destaque        311 →  377
+       manchete  40.8 → 48px
+
+     O card fica dentro da faixa boa (o mesmo bloco acima registra que
+     abaixo de ~450px ele quebra os selos em duas linhas). O destaque
+     cresce, e cresce POR TEXTO: nos 377px as duas linhas dele preenchem
+     a caixa, que era exatamente o que faltava nos 349px reprovados.
+
+     O degrau é 1600px porque é onde o `.container` do resto do app já
+     dá o dele (1080 → 1320). Inventar um ponto próprio faria a
+     apresentação e o app respirarem em larguras diferentes. */
   @media (min-width: 1000px) {
     #apresentacao-view { --apres-larg: 980px; }
     .apresenta-wrap {
@@ -5799,6 +5825,25 @@
   }
   /* A mesma escada do `.container`, para o card de exemplo aparecer na
      largura em que o app de verdade desenha um card naquele monitor. */
+
+  /* ---------- o monitor largo deixa de ter 310px de papel de cada lado ----------
+     Ver o bloco de 1000px acima para a conta completa e o porquê de a
+     coluna do card ser fixa em vez de `1fr`. Em resumo: a caixa cresce,
+     o card não. */
+  @media (min-width: 1600px) {
+    #apresentacao-view { --apres-larg: 1180px; }
+    /* `minmax(0, 1fr)` e não `1fr` puro: sem o mínimo zero, um item de
+       grade não encolhe abaixo do próprio conteúdo, e a manchete (que é
+       `display` e não quebra em qualquer ponto) empurraria a coluna do
+       card para fora dos 466px que esta regra existe para prender. */
+    .apresenta-wrap { grid-template-columns: minmax(0, 1fr) 466px; }
+    /* O teto de 560px da regra base é guarda de comprimento de linha, e
+       continua sendo — só sobe junto com a coluna. Acima disto a
+       sub-linha ficaria comprida demais para o corpo de 15px. */
+    .apresenta-hero { max-width: 620px; }
+    .apresenta-tagline { font-size: 3rem; }
+  }
+
   /* ---------- a segunda porta não é um erro ---------- */
   /* `.link-btn` é vermelho e sublinhado, e no meio de um formulário isso
      lê como link. Sozinho embaixo do botão principal, numa tela que a

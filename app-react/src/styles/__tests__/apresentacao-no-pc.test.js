@@ -36,29 +36,59 @@ describe("a apresentação ocupa o monitor", () => {
     expect(titulo.corpo).toContain("max-width: var(--apres-larg)");
   });
 
-  // ---------- a caixa cresce uma vez, e PARA ----------
-  // Ela seguiu a escada do `.container` (1080 / 1320) por uma versão, e o
-  // dono reprovou olhando a tela. Alargar não adensou o conteúdo: a
-  // 1440px o card ia a 500px e o destaque a 349px, com o texto ocupando
-  // metade e o resto virando ar dentro da borda. Em 980px fixos o card
-  // fica em 466px e o destaque em 316px — as medidas em que o texto
-  // preenche a caixa.
+  // ---------- a caixa cresce em degraus, e cada um é mais largo ----------
+  // Esta parte já foi um TETO cravado em 980px. O motivo era real: a
+  // caixa tinha seguido a escada do `.container` (1080 / 1320) e o dono
+  // reprovou olhando a tela — a 1440px o card ia a 500px e o destaque a
+  // 349px, com o texto ocupando metade e o resto virando ar.
   //
-  // O teto é a parte que importa guardar: quem for "recuperar o vazio"
-  // de um monitor grande vai querer subir esse número de novo, e é isso
-  // que traz a tela esticada de volta.
-  it("a largura cresce uma vez e para em 980px", () => {
+  // Depois ele fotografou um monitor largo e pediu o contrário: 310px de
+  // papel vazio de cada lado a 1600px. A caixa voltou a crescer, e o teto
+  // saiu daqui.
+  //
+  // O que NÃO mudou entre as duas decisões é o que o teste seguinte
+  // guarda: o card não pode esticar junto. Era ELE o defeito, não a
+  // largura da caixa — e confundir os dois foi o que fez esta asserção
+  // prender o número errado.
+  it("a largura cresce a cada degrau, e nenhum encolhe", () => {
     const degraus = REGRAS.filter(
       (r) => r.sel === "#apresentacao-view" && /--apres-larg:/.test(r.corpo)
     );
     expect(degraus.length, "a largura da apresentação sumiu").toBeGreaterThanOrEqual(2);
     const larguras = degraus.map((r) => Number(r.corpo.match(/--apres-larg:\s*(\d+)px/)[1]));
     expect(larguras[0], "a base deixou de ser a largura de celular").toBe(680);
-    // cada degrau é mais largo que o anterior: uma escada que desce é
-    // um monitor grande recebendo menos app que um pequeno
+    // uma escada que desce é um monitor grande recebendo menos app que um
+    // pequeno
     for (let i = 1; i < larguras.length; i++)
       expect(larguras[i], `o degrau ${i} não cresce: ${larguras}`).toBeGreaterThan(larguras[i - 1]);
-    expect(Math.max(...larguras), "a apresentação voltou a esticar num monitor grande").toBe(980);
+  });
+
+  // ---------- o card é que não pode crescer ----------
+  // O defeito que o dono reprovou não era a caixa larga: era o card
+  // esticado dentro dela. Com `1fr 1fr` os dois cresciam juntos, e a
+  // 1440px o card chegava aos 500px em que o texto ocupa metade.
+  //
+  // A coluna do card virou medida FIXA justamente para separar as duas
+  // coisas: a caixa pode crescer o quanto o monitor der, e o espaço novo
+  // vai todo para o texto. Medido a 1600px: caixa 980 → 1180, card
+  // 450 → 466 (dentro da faixa boa), manchete 40.8 → 48px.
+  //
+  // Quem trocar isto de volta por `1fr` traz o "meio feio" junto.
+  it("no monitor largo, a coluna do card não é fração", () => {
+    const largo = REGRAS.filter(
+      (r) => r.sel === ".apresenta-wrap" && /grid-template-columns/.test(r.corpo)
+    ).filter((r) => /min-width:\s*1[6-9]\d\d/.test(r.contexto));
+    expect(largo.length, "sumiu a repartição do monitor largo").toBeGreaterThan(0);
+    for (const r of largo) {
+      const cols = r.corpo.match(/grid-template-columns:\s*([^;]+)/)[1];
+      expect(cols, "a segunda coluna voltou a ser fração: o card estica de novo").toMatch(
+        /\d+px\s*;?\s*$/
+      );
+      // e a primeira precisa poder encolher, senão a manchete (que é
+      // `display` e não quebra em qualquer ponto) empurra o card para
+      // fora da medida fixa
+      expect(cols, "sem `minmax(0, …)` a manchete rouba a coluna do card").toMatch(/minmax\(\s*0/);
+    }
   });
 
   // ---------- o respiro que o PC tinha perdido ----------
