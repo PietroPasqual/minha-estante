@@ -2905,8 +2905,25 @@
        (`margin-left: 0`), a folga vai toda para o outro lado — onde ela
        lê como margem de página em vez de buraco ao lado da coluna.
 
-       O `max-width` sobe junto para a folga não migrar inteira: a 1920px
-       ela cai de 200 de cada lado para 0 à esquerda e 160 à direita.
+       O `max-width` sobe junto para a folga não migrar inteira. O
+       número é 1720 por escolha do dono, e a conta é a tela dele: 1920
+       menos os 200px de reserva do rail dão exatamente 1720, então a
+       1920px não sobra nada de nenhum lado.
+
+       Medido, com rail, folga esquerda/direita:
+
+         antes         1600  40/40    1920  200/200   2560  520/520
+         com 1560      1600   0/0     1920    0/160   2560    0/800
+         com 1720      1600   0/0     1920    0/0     2560    0/640
+
+       O custo, dito: na vista de LISTA o card passa a ocupar os 1720px,
+       e card largo demais é o mesmo defeito que a apresentação já levou
+       reprovada. Na vista de GRADE não há custo — ela é
+       `repeat(auto-fill, minmax(160px, 1fr))`, então largura extra vira
+       mais colunas em vez de cards maiores.
+
+       Voltar para 1560 (ou qualquer outro) é trocar este número e mais
+       nada.
 
        ---------- o `.masthead-inner` vem JUNTO, e não é detalhe ----------
        Ele divide a escada de largura com o `.container` porque o título
@@ -2921,7 +2938,7 @@
     #app-view.com-rail > .masthead .masthead-inner {
       margin-left: 0;
       margin-right: auto;
-      max-width: 1560px;
+      max-width: 1720px;
     }
   }
   .tile {
