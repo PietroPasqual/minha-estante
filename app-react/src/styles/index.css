@@ -2819,6 +2819,23 @@
        ele tem capa + título + selos + sinopse + stepper. Foi desenhado
        para uma largura confortável, e 430px o aperta.
 
+       ---------- e onde exatamente ele aperta ----------
+       Os 430px acima eram julgamento; hoje há o número. Medido no
+       Chromium com o card DE VERDADE (o componente despejado, não um
+       retângulo), estreitando de 20 em 20:
+
+         640 → 460px    altura 250px, selos numa linha só
+         440px          altura 266px, os selos quebram em DUAS linhas
+         400px e abaixo altura 310px
+
+       Ou seja: 460px é o piso — daí para baixo o card cresce em altura
+       para caber, e é isso que "apertar" quer dizer aqui.
+
+       O número já pagou duas contas. Ele reprovou uma coluna de cards de
+       400px na apresentação (ver o bloco de PC dela, lá embaixo), e
+       confirma a recusa da coluna de filtros anotada no Toolbar.jsx: com
+       ela, o card fica abaixo deste piso em 1200 e em 1440px.
+
        O `gap: 16px` da declaração base vale para grid também — repetir
        aqui seria declaração morta. */
     .cards { display: grid; grid-template-columns: 1fr 1fr; }
