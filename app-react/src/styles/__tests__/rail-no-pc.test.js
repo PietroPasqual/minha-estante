@@ -69,59 +69,64 @@ describe("o rail não alcança o celular", () => {
   });
 });
 
-// ---------- duas regiões lado a lado, e não uma por cima da outra ----------
-// Houve um desenho no meio do caminho em que o cabeçalho ATRAVESSAVA por
-// cima do rail: uma sangria (`margin-left` negativo do tamanho da
-// reserva, mais um recuo igual) devolvia a caixa dele à borda da janela.
+// ---------- o cabeçalho atravessa, o rail passa por baixo ----------
+// A sangria (`margin-left` negativo do tamanho da reserva, mais um recuo
+// igual) devolve a caixa do cabeçalho à borda da janela. O par é o que
+// mantém o título alinhado com a primeira coluna de cards.
 //
-// Ela resolvia um problema que já não existe. Na época o rail era uma
-// laje ESCURA de altura inteira ao lado de um cabeçalho que acabava
-// antes dela, com a régua vermelha cortada no meio — a travessia
-// escondia a emenda. Depois o rail virou PAPEL, e a laje sumiu.
+// ---------- esta decisão foi desfeita e refeita ----------
+// Num passo intermediário a sangria SAIU, para aproximar os caminhos do
+// título: com o cabeçalho atravessando, ele cobre os 187px do alto da
+// coluna, e a navegação só pode começar depois disso. Sem ela as duas
+// regiões ficaram lado a lado e os caminhos subiram de y=200 para y=30.
 //
-// O que ficou da travessia foi o custo: o cabeçalho cobria os 187px do
-// alto da coluna, então a navegação só podia começar depois disso. Eram
-// 200px de vão até o primeiro botão. O dono fotografou e pediu para
-// aproximar.
+// O dono viu na tela e recusou: o cabeçalho passava a acabar na borda da
+// coluna, e a régua vermelha começava no meio da janela — "esse corte
+// feio". A sangria voltou, e os 200px de vão com ela.
 //
-// Medido no Chromium com o DOM real da casca, antes → depois:
+// Os testes deste bloco chegaram a guardar a decisão CONTRÁRIA. Estão
+// escritos de novo para guardar esta, que é a que está na tela.
 //
-//   botão de recolher     y=200 → y=30
-//   caminhos              y=247 → y=77
-//   borda direita do rail 2px #F1EADC → 0px
+// O que NÃO voltou: o risco divisório do rail. Aquele o dono pediu para
+// tirar, e o teste que o segura fora continua logo abaixo.
 //
-// E o alinhamento, que é o que não podia quebrar. `.masthead-inner`
-// contra `.container`, nos dois temas, parado e rolado 600px:
+// Medido no Chromium, `.masthead-inner` contra `.container`, nos dois
+// temas:
 //
 //   1200px   os dois em x=200
 //   1440px   os dois em x=280
 //   2000px   os dois em x=440
-//
-// Quem o garante agora é o `padding-left` do `#app-view.com-rail` — o
-// mesmo recuo do ancestral que já servia ao conteúdo.
-describe("o cabeçalho fica AO LADO da coluna, não por cima", () => {
-  // ---------- o guarda principal ----------
-  // A volta do defeito é uma linha: basta alguém repor a sangria. Nada
-  // quebraria à vista de imediato — o vão de 200px é que voltaria a ser
-  // obrigatório, e aí o pedido do dono se desfaz sozinho.
-  it("nada puxa o cabeçalho de volta para cima do rail", () => {
-    const puxam = regras.filter(
-      (r) =>
-        /\.masthead\s*$/.test(r.sel) && /margin-left:\s*calc\(\s*-1/.test(semComentario(r.corpo))
-    );
-    expect(
-      puxam.map((r) => r.sel),
-      "a sangria do cabeçalho voltou"
-    ).toEqual([]);
+describe("o cabeçalho não é cortado pelo rail", () => {
+  const sangria = de("#app-view.com-rail > .masthead");
+
+  it("ele sangra para a borda da janela", () => {
+    expect(sangria.length, "sumiu a sangria do cabeçalho").toBe(1);
+    expect(sangria[0].corpo).toMatch(/margin-left:\s*calc\(-1 \* var\(--rail-reserva\)\)/);
   });
 
-  // Sem o recuo do ancestral o cabeçalho encosta na janela e o título
-  // deixa de bater com a coluna de cards — o defeito que o
+  // Sem o recuo do mesmo tamanho, a sangria levaria o TÍTULO junto e ele
+  // deixaria de bater com a coluna de cards — o defeito que o
   // coluna-unica.test.js existe para pegar.
-  it("o alinhamento vem do recuo do ancestral", () => {
-    const app = de("#app-view.com-rail").filter((r) => /padding-left/.test(r.corpo));
-    expect(app.length, "sumiu o recuo que alinha cabeçalho e cards").toBeGreaterThan(0);
-    for (const r of app) expect(r.corpo).toMatch(/padding-left:\s*var\(--rail-reserva\)/);
+  it("e devolve o conteúdo para o lugar com um recuo igual", () => {
+    expect(sangria[0].corpo).toMatch(/padding-left:\s*var\(--rail-reserva\)/);
+  });
+
+  it("os dois só valem acima do piso do rail", () => {
+    expect(sangria[0].contexto).toMatch(/min-width/);
+  });
+
+  // ---------- e o vão de cima é obrigatório por causa dela ----------
+  // O rail fica ABAIXO do cabeçalho no empilhamento. Sem o vão, o botão
+  // de recolher e os três caminhos nascem escondidos atrás da faixa
+  // escura — navegação que existe no DOM e não aparece na tela.
+  //
+  // O piso de 150px é folgado de propósito: guarda a RELAÇÃO com a
+  // altura do cabeçalho (187px medidos) sem prender o valor exato.
+  it("a navegação começa depois da faixa escura", () => {
+    const noPc = de(".rail").find((r) => /padding:/.test(r.corpo));
+    expect(noPc, "sumiu o respiro da coluna").toBeTruthy();
+    const topo = Number(semComentario(noPc.corpo).match(/padding:\s*(\d+)px/)[1]);
+    expect(topo, `os caminhos ficariam atrás do cabeçalho (${topo}px)`).toBeGreaterThan(150);
   });
 
   // ---------- o risco branco que o dono fotografou ----------
@@ -140,21 +145,10 @@ describe("o cabeçalho fica AO LADO da coluna, não por cima", () => {
     }
   });
 
-  // ---------- e o vão de cima não volta ----------
-  // 200px era a altura do cabeçalho que passava por cima. Sem a
-  // travessia ele não tem função, e é o número que o dono viu como
-  // "solto". O teto de 100px é folgado de propósito: guarda a DECISÃO
-  // (os caminhos ficam no alto, ao lado do título) sem prender o valor.
-  it("os caminhos começam no alto da coluna", () => {
-    const noPc = de(".rail").find((r) => /padding:/.test(r.corpo));
-    expect(noPc, "sumiu o respiro da coluna").toBeTruthy();
-    const topo = Number(noPc.corpo.match(/padding:\s*(\d+)px/)[1]);
-    expect(topo, `o vão voltou a livrar o cabeçalho (${topo}px)`).toBeLessThan(100);
-  });
-
-  // O rail continua ABAIXO do cabeçalho no empilhamento. Eles não se
-  // encontram mais, mas a ordem segue valendo para baixo: um modal
-  // aberto precisa cobrir a navegação.
+  // O rail precisa ficar ABAIXO do cabeçalho no empilhamento: é isso que
+  // faz a faixa escura cobrir o topo dele em vez de ser cortada por ele.
+  // E vale para baixo também — um modal aberto precisa cobrir a
+  // navegação, senão ela continua clicável sob o fundo escurecido.
   it("o rail fica abaixo do cabeçalho preso", () => {
     const rail = de(".rail").find((r) => /z-index/.test(r.corpo));
     const valor = rail.corpo.replace(/\/\*[\s\S]*?\*\//g, " ").match(/z-index:\s*([^;]+)/)[1];
@@ -211,7 +205,13 @@ describe("entre o BottomNav e o rail, o cabeçalho continua sendo o caminho", ()
 
     // o mesmo piso em que o rail aparece: um pixel de diferença deixaria
     // uma faixa sem navegação nenhuma, ou com as duas ao mesmo tempo
-    const mostraRail = de(".rail").find((r) => /display:\s*block/.test(r.corpo));
+    // A mesma peneira do teste "ele só aparece dentro de um piso de
+    // largura", lá em cima, e não `display: block` cravado: o rail virou
+    // `flex` quando ganhou o rodapé de identidade (o `margin-top: auto`
+    // que empurra o bloco para baixo só existe em contêiner flex). Preso
+    // ao valor literal, este teste quebrava por uma troca que não tem
+    // nada a ver com o piso de largura que ele guarda.
+    const mostraRail = de(".rail").find((r) => /display:\s*(block|flex|grid)/.test(r.corpo));
     const pisoRail = mostraRail.contexto.match(/min-width:\s*(\d+)px/);
     expect(piso[1]).toBe(pisoRail[1]);
   });
@@ -249,5 +249,75 @@ describe("os flutuantes saem de cima do rail", () => {
     const valor = noPc.corpo.replace(/\/\*[\s\S]*?\*\//g, " ").match(/z-index:\s*([^;]+)/)[1];
     expect(valor).toMatch(/--z-tabs/);
     expect(valor).not.toMatch(/--z-overlay|--z-toast|--z-fab/);
+  });
+});
+
+// ---------- o rodapé de identidade ----------
+// Abaixo dos três caminhos o rail ia vazio até o fim da tela. Medido no
+// Chromium com o DOM real, janela de 820px: os caminhos acabam em y=232
+// e o rail vai até 820 — ~590px de nada, mais vazio do que ocupado.
+//
+// Depois, nos dois temas, a 1200 e 1600px, aberto e recolhido:
+//
+//   aberto      rodapé y=741  avatar 34×34  nome y=757  chip y=775
+//   recolhido   rodapé y=748  avatar 34×34  nome e chip fora
+//
+// E o que NÃO podia mexer, remedido nos quatro casos: o botão de
+// recolher continua em y=30 e os caminhos em y=77 — as mesmas
+// coordenadas de antes de o `.rail` virar flex.
+describe("o rodapé ocupa o vão da coluna", () => {
+  it("o rail é flex em coluna, senão o rodapé não desce", () => {
+    const rail = de(".rail").find((r) => /position:\s*fixed/.test(r.corpo));
+    expect(rail, "sumiu a regra do rail no PC").toBeTruthy();
+    const corpo = semComentario(rail.corpo);
+    expect(corpo, "sem flex, o `margin-top: auto` do rodapé não faz nada").toMatch(
+      /display:\s*flex/
+    );
+    expect(corpo).toMatch(/flex-direction:\s*column/);
+  });
+
+  it("o rodapé é empurrado para baixo, e não posicionado à mão", () => {
+    const rodape = de(".rail-rodape").find((r) => /margin-top/.test(r.corpo));
+    expect(rodape, "sumiu o rodapé do rail").toBeTruthy();
+    // `margin-top: auto` e não `position: absolute; bottom: 0`: assim o
+    // bloco empurra em vez de flutuar, e um rail com muitos itens no
+    // futuro o desce em vez de deixá-lo por cima deles.
+    expect(rodape.corpo).toMatch(/margin-top:\s*auto/);
+    expect(rodape.contexto).toMatch(/min-width/);
+  });
+
+  // Com 64px de largura não cabe nome nem chip; o avatar é o que ainda
+  // se reconhece. Mesmo critério do `.rail-txt`, que já some ali.
+  it("recolhido, sobra o avatar", () => {
+    const some = regras.filter((r) => /\.rail-recolhido \.rail-eu/.test(r.sel));
+    expect(some.length, "o nome e o chip não somem ao recolher").toBeGreaterThan(0);
+    for (const r of some) {
+      expect(r.corpo).toMatch(/display:\s*none/);
+      expect(r.contexto).toMatch(/min-width/);
+    }
+    // e o avatar NÃO some junto
+    const avatar = regras.filter((r) => /\.rail-recolhido .*\.rail-avatar/.test(r.sel));
+    for (const r of avatar) expect(r.corpo).not.toMatch(/display:\s*none/);
+  });
+
+  // O nome de 47 letras do teste do cabeçalho cabe aqui também: numa
+  // tira de 200px ele precisa reticenciar, e não empurrar o avatar para
+  // fora nem esticar a altura do rodapé.
+  it("nome comprido corta em vez de empurrar", () => {
+    const nome = de(".rail-nome")[0];
+    expect(nome, "sumiu a regra do nome").toBeTruthy();
+    expect(nome.corpo).toMatch(/text-overflow:\s*ellipsis/);
+    expect(nome.corpo).toMatch(/white-space:\s*nowrap/);
+    // sem `min-width: 0` no pai, o item flex nasce com a largura do
+    // conteúdo e o `ellipsis` nunca chega a valer
+    expect(de(".rail-eu")[0].corpo).toMatch(/min-width:\s*0/);
+  });
+
+  // Toda a decisão do rodapé vive acima do piso do rail. Uma delas
+  // escapando levaria o bloco para o celular, onde não há rail nenhum.
+  it("nada disto alcança o celular", () => {
+    const doRodape = regras.filter((r) => /\.rail-(rodape|avatar|eu|nome|streak)/.test(r.sel));
+    expect(doRodape.length, "a varredura não achou o rodapé").toBeGreaterThan(0);
+    for (const r of doRodape) expect(r.contexto, r.sel).toMatch(/min-width:\s*1200px/);
   });
 });

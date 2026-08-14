@@ -13,6 +13,7 @@ import { calcularStats } from "../lib/conquistas";
 import { tituloEmUso } from "../lib/titulos";
 import { soAtivas } from "../lib/arquivo";
 import { traduzir } from "../lib/i18n";
+import { nomeDeExibicao } from "../lib/helpers";
 
 // ---------- Cabeçalho ----------
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
@@ -47,7 +48,10 @@ export default function Masthead() {
     return () => clearTimeout(t);
   }, [marcoNovo, limparMarco]);
 
-  const nome = perfil?.display_name || user?.user_metadata?.display_name || "Leitor";
+  // Era esta mesma expressão escrita à mão. Virou helper porque o rodapé
+  // do rail passou a mostrar o nome também, e as duas ficam na mesma
+  // tela — uma cópia a mais seria uma chance a mais de divergirem.
+  const nome = nomeDeExibicao(perfil, user);
 
   // ---------- o selo ao lado do nome é escolhido, não fixo ----------
   // Era a palavra "Leitor" escrita à mão. Agora sai das conquistas: a

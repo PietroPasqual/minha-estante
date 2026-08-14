@@ -1,6 +1,8 @@
 import { useCampos } from "../store/useCampos";
-import { IconLivroFechado, IconPessoas, IconPerfil } from "./Icons";
+import { IconLivroFechado, IconPessoas, IconPerfil, IconChama } from "./Icons";
 import { traduzir } from "../lib/i18n";
+import { nivelDe } from "../lib/marcos";
+import { nomeDeExibicao, inicialDe } from "../lib/helpers";
 
 // ---------- Navegação lateral (PC) ----------
 // A coluna fixa à esquerda, acima de 1200px. É a resposta à tese do
@@ -45,6 +47,21 @@ export default function RailNav() {
     idioma,
     railRecolhido,
     alternarRail,
+    // ---------- os dois campos novos, e o que eles custam ----------
+    // `perfil` muda quando se troca nome, foto ou preferência — raro.
+    // `streak` muda a cada capítulo marcado, que é o gesto mais repetido
+    // do app: a tira passa a redesenhar junto.
+    //
+    // Medido pelo que ela É: três botões e um rodapé, sem lista e sem
+    // imagem além do avatar. O `Masthead` já redesenha nas duas mesmas
+    // mudanças e carrega muito mais que isso — inclusive um
+    // `calcularStats` sobre a estante inteira, que este não tem.
+    //
+    // O `useCampos` usa `useShallow`, então assinar os dois não traz o
+    // resto da loja junto: marcar capítulo não redesenha o rail por
+    // causa de `obras`, só por causa do `streak` que aquele gesto mexeu.
+    perfil,
+    streak,
   } = useCampos(
     "secao",
     "setSecao",
@@ -54,9 +71,12 @@ export default function RailNav() {
     "naoLidas",
     "idioma",
     "railRecolhido",
-    "alternarRail"
+    "alternarRail",
+    "perfil",
+    "streak"
   );
   const t = (texto) => traduzir(idioma, texto);
+  const nome = nomeDeExibicao(perfil, user);
 
   // Mesma contagem do BottomNav e do Masthead: convite parado precisa
   // aparecer em toda porta que leva ao Social, senão ele fica invisível
@@ -117,6 +137,52 @@ export default function RailNav() {
           </>
         )}
         {item("perfil", abrirPerfil, IconPerfil, t("Perfil"))}
+      </div>
+
+      {/* ---------- o rodapé de identidade ----------
+          Abaixo dos três caminhos o rail ia vazio até o fim da tela. Com
+          os itens no alto (eles subiram quando o cabeçalho parou de
+          atravessar por cima), o vão passou de ~590px numa janela de
+          820 — mais espaço vazio do que ocupado.
+
+          O que entra ali é ÂNCORA, não caminho: quem você é nesta conta,
+          e a sequência de leitura. `margin-top: auto` no CSS empurra
+          para baixo.
+
+          ---------- e por que NÃO é clicável ----------
+          O reflexo seria abrir o Perfil no toque, como o chip de
+          sequência do cabeçalho faz. Mas o item "Perfil" está a 150px
+          daqui, na mesma coluna: seriam duas portas para o mesmo lugar,
+          uma em cima da outra, e a de baixo sem rótulo dizendo para onde
+          vai. Quem usa leitor de tela ouviria dois controles com o mesmo
+          destino e nomes diferentes.
+
+          Então isto é texto. O caminho continua sendo um só. */}
+      <div className="rail-rodape">
+        <span className="rail-avatar" aria-hidden="true">
+          {perfil?.avatar_url ? <img src={perfil.avatar_url} alt="" /> : inicialDe(nome)}
+        </span>
+        {/* Some junto com os rótulos quando a tira recolhe — sobra o
+            avatar, que é o que ainda se reconhece com 64px de largura. */}
+        <span className="rail-eu">
+          <span className="rail-nome">{nome}</span>
+          {streak.atual > 0 && (
+            <span
+              className="rail-streak"
+              // Mesmo `data-nivel` do chip do cabeçalho: o CSS já declara
+              // os degraus da escada (10, 25, 50, 100…), e é ele que
+              // decide a intensidade da chama. Montar classe com template
+              // faria um número fora da escada não casar com nada.
+              data-nivel={nivelDe(streak.atual)}
+              title={`${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo`}
+            >
+              <span className={`chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
+                <IconChama />
+              </span>{" "}
+              {streak.atual}
+            </span>
+          )}
+        </span>
       </div>
     </nav>
   );

@@ -234,3 +234,95 @@ describe("o rail fala os dois idiomas", () => {
     expect(screen.getByText("Social")).toBeTruthy();
   });
 });
+
+// ---------- o rodapé de identidade ----------
+// O rail ia vazio dos três caminhos até o fim da tela — ~590px numa
+// janela de 820, mais espaço vazio do que ocupado. O rodapé o ocupa com
+// o que NÃO é caminho: quem você é, e há quantos dias está lendo.
+describe("o rodapé do rail", () => {
+  it("mostra o nome e a inicial de quem está na conta", () => {
+    montar({ perfil: { display_name: "Pietro Pasqual" } });
+    const { container } = render(<RailNav />);
+    expect(screen.getByText("Pietro Pasqual")).toBeTruthy();
+    expect(container.querySelector(".rail-avatar").textContent).toBe("P");
+  });
+
+  it("com foto, a inicial dá lugar à imagem", () => {
+    montar({ perfil: { display_name: "Pietro", avatar_url: "https://x/eu.jpg" } });
+    const { container } = render(<RailNav />);
+    const img = container.querySelector(".rail-avatar img");
+    expect(img).toBeTruthy();
+    expect(img.getAttribute("src")).toBe("https://x/eu.jpg");
+    expect(container.querySelector(".rail-avatar").textContent).toBe("");
+  });
+
+  // O nome do `perfil` ganha do nome da conta: é ele que a pessoa troca
+  // em Configurações. O cabeçalho decide igual (os dois leem o mesmo
+  // `nomeDeExibicao`), e os dois aparecem na MESMA tela — nomes
+  // diferentes lado a lado seriam o defeito mais visível dos dois.
+  it("o nome é o mesmo que o cabeçalho mostra", () => {
+    montar({
+      perfil: { display_name: "Do Perfil" },
+      user: { id: "u1", user_metadata: { display_name: "Da Conta" } },
+    });
+    render(<RailNav />);
+    expect(screen.getByText("Do Perfil")).toBeTruthy();
+    expect(screen.queryByText("Da Conta")).toBe(null);
+  });
+
+  it("sem nome em lugar nenhum, ainda sobra uma inicial", () => {
+    montar({ perfil: null, user: { id: "u1", user_metadata: {} } });
+    const { container } = render(<RailNav />);
+    expect(container.querySelector(".rail-avatar").textContent).toBe("L"); // "Leitor"
+  });
+
+  describe("a sequência de leitura", () => {
+    it("aparece com o número e o degrau da escada", () => {
+      montar({ streak: { atual: 13, hojeLido: true } });
+      const { container } = render(<RailNav />);
+      const chip = container.querySelector(".rail-streak");
+      expect(chip.textContent).toContain("13");
+      // `data-nivel` é o DEGRAU (1 = o marco de 10 dias), e não o marco
+      // em si: o CSS pinta a chama por degrau, com teto no 8. Um número
+      // de dias fora da escada não casa com regra nenhuma, que é o
+      // motivo de ir num `data-` em vez de uma classe montada na mão.
+      expect(chip.getAttribute("data-nivel")).toBe("1");
+      expect(container.querySelector(".chama.aceso")).toBeTruthy();
+    });
+
+    it("sem ler hoje, a chama fica apagada", () => {
+      montar({ streak: { atual: 4, hojeLido: false } });
+      const { container } = render(<RailNav />);
+      expect(container.querySelector(".chama.aceso")).toBe(null);
+      expect(container.querySelector(".chama")).toBeTruthy();
+    });
+
+    // Zero dias não é uma sequência — um chip com "0" seria um troféu de
+    // não ter feito nada.
+    it("sem sequência, o chip não existe", () => {
+      montar({ streak: { atual: 0, hojeLido: false } });
+      const { container } = render(<RailNav />);
+      expect(container.querySelector(".rail-streak")).toBe(null);
+    });
+  });
+
+  // ---------- e continua não sendo um caminho ----------
+  // O reflexo seria abrir o Perfil no toque, como o chip do cabeçalho
+  // faz. Mas o item "Perfil" está logo acima, na mesma coluna: seriam
+  // duas portas para o mesmo lugar, e a de baixo sem rótulo dizendo para
+  // onde vai. Este teste é o que segura a tentação.
+  it("não é botão: os caminhos continuam sendo três", () => {
+    montar({ streak: { atual: 13, hojeLido: true } });
+    const { container } = render(<RailNav />);
+    const rodape = container.querySelector(".rail-rodape");
+    // O PRÓPRIO bloco, e não só o que há dentro dele: `querySelectorAll`
+    // procura entre os DESCENDENTES, então trocar a `<div>` por um
+    // `<button>` passava batido — o mutante sobreviveu, e o teste é que
+    // estava fraco.
+    expect(rodape.tagName).toBe("DIV");
+    expect(rodape.querySelectorAll("button, a")).toHaveLength(0);
+    expect(rodape.getAttribute("onclick")).toBe(null);
+    // e o rail inteiro segue com os 3 caminhos + o botão de recolher
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
+  });
+});
