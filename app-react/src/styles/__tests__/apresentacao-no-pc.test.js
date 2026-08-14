@@ -61,6 +61,23 @@ describe("a apresentação ocupa o monitor", () => {
     expect(Math.max(...larguras), "a apresentação voltou a esticar num monitor grande").toBe(980);
   });
 
+  // ---------- o respiro que o PC tinha perdido ----------
+  // No celular quem afasta do cabeçalho é o `padding: 40px 0 8px` do
+  // hero. No PC o hero perde esse padding — ele vira coluna, e o padding
+  // empurraria só metade da linha — e a caixa não devolvia nada: o
+  // primeiro card nascia colado na faixa preta do cabeçalho. Foi o que o
+  // dono apontou olhando a tela ("menos colado com o header").
+  //
+  // Medido: 0px antes, 56px depois, de 1000px para cima, nos dois temas.
+  // Abaixo de 1000px nada muda (281px a 700px, como sempre foi).
+  it("os cards não nascem colados no cabeçalho", () => {
+    const wrap = regra(".apresenta-wrap", noPC);
+    expect(wrap, "o bloco de PC da apresentação sumiu").toBeTruthy();
+    const topo = wrap.corpo.match(/padding-top:\s*(\d+)px/);
+    expect(topo, "o respiro do topo sumiu: o card volta a colar no cabeçalho").toBeTruthy();
+    expect(Number(topo[1])).toBeGreaterThanOrEqual(32);
+  });
+
   // ---------- as duas regiões ----------
   // Texto e portas de um lado, o produto do outro — o arranjo que a
   // vitrine do PC já provou. Sem o `grid`, tudo volta a empilhar numa

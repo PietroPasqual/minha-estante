@@ -5280,6 +5280,14 @@
   @media (min-width: 1000px) {
     #apresentacao-view { --apres-larg: 980px; }
     .apresenta-wrap {
+      /* ---------- o respiro que o PC tinha perdido ---------- */
+      /* No celular quem afasta do cabeçalho é o `padding: 40px 0 8px` do
+         hero. Aqui o hero perde esse padding (ele vira coluna, e o padding
+         empurraria só metade da linha), e a caixa não devolvia nada — o
+         primeiro card nascia a 0px da faixa preta, colado. Medido: 56px
+         agora, contra 0 antes, de 1000px para cima. Abaixo disso nada
+         muda (281px a 700px, como sempre foi). */
+      padding-top: 56px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       column-gap: 48px;
