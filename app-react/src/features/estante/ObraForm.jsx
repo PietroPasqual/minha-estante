@@ -708,7 +708,7 @@ export default function ObraForm() {
         <span className="rotulo-grupo" id="g-status">
           Status
         </span>
-        <div className="chips" role="group" aria-labelledby="g-status">
+        <div className="chips status-obra" role="group" aria-labelledby="g-status">
           {Object.keys(STATUS).map((k) => (
             <button
               type="button"

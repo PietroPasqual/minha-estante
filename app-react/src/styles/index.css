@@ -1937,10 +1937,10 @@
   .name-row input { flex: 1; min-width: 0; }
   .btn-fetch {
     min-height: 44px;
-    border: 2px solid var(--social);
+    border: 2px solid var(--ink);
     border-radius: 8px;
-    background: rgba(10,110,114,0.08);
-    color: var(--social);
+    background: var(--surface);
+    color: var(--ink);
     font-weight: 800;
     font-size: 12px;
     text-transform: uppercase;
@@ -1949,8 +1949,8 @@
     white-space: nowrap;
     transition: background 0.12s;
   }
-  .btn-fetch:active { background: rgba(10,110,114,0.16); }
-  @media (hover: hover) { .btn-fetch:hover { background: rgba(10,110,114,0.14); } }
+  .btn-fetch:active { transform: translate(1px, 1px); }
+  @media (hover: hover) { .btn-fetch:hover { box-shadow: 3px 3px 0 var(--ink); } }
   .btn-fetch:disabled { opacity: 0.6; cursor: wait; }
   .btn-enviar {
     flex-shrink: 0;
@@ -4083,6 +4083,16 @@
     padding: 0 2px 0 4px;
   }
   .chips.tipos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  /* ---------- e os de STATUS, que tinham ficado de fora ---------- */
+  /* Os chips de tipo ganharam grade; os de status continuaram no
+     `flex-wrap` da classe base. São QUATRO, e a 390px eles quebravam
+     3 + 1 — "Finalizado" sozinho numa linha, com largura diferente das
+     outras três, porque o flex dá a cada um a largura do próprio texto.
+     Em 2x2 as quatro caixas ficam iguais e o bloco fecha.
+     Medido a 360, 390 e 430px: quatro caixas de mesma largura, sem
+     órfã. */
+  .chips.status-obra { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .chips.status-obra .chip { justify-content: center; text-align: center; }
   .chip-tipo { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 11.5px; padding: 11px 6px; text-align: center; }
   .chip-tipo.on { background: var(--ink); color: var(--paper); }
   @media (max-width: 379px) { .chips.tipos { grid-template-columns: repeat(2, 1fr); } }

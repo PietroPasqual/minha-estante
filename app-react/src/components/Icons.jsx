@@ -205,6 +205,22 @@ export const IconGuia = (p) => (
   </svg>
 );
 
+// ---------- Idioma ----------
+// O globo com os meridianos, que é o desenho que quase todo app usa para
+// "trocar de língua". Ele existe porque o botão era só as duas letras
+// ("EN") num quadrado, ao lado de outros que têm ícone + rótulo: lia como
+// uma sigla solta, e nada dizia que aquilo era o seletor de idioma.
+//
+// Os dois arcos verticais bastam: com mais meridianos o desenho vira
+// rabisco nos 15px em que ele é usado.
+export const IconGlobo = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18" />
+    <path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" />
+  </svg>
+);
+
 export const IconEngrenagem = (p) => (
   <svg {...base} {...p}>
     <circle cx="12" cy="12" r="3.2" />

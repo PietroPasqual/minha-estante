@@ -1,6 +1,13 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "../store/useStore";
-import { IconGuia, IconEngrenagem, IconChama, IconLivroFechado, IconPessoas } from "./Icons";
+import {
+  IconGuia,
+  IconEngrenagem,
+  IconChama,
+  IconLivroFechado,
+  IconPessoas,
+  IconGlobo,
+} from "./Icons";
 import { nivelDe, proximoMarco } from "../lib/marcos";
 import { calcularStats } from "../lib/conquistas";
 import { tituloEmUso } from "../lib/titulos";
@@ -148,7 +155,7 @@ export default function Masthead() {
               aria-label={idioma === "pt" ? "Switch to English" : "Mudar para português"}
               title={idioma === "pt" ? "Switch to English" : "Mudar para português"}
             >
-              {idioma === "pt" ? "EN" : "PT"}
+              <IconGlobo /> {idioma === "pt" ? "EN" : "PT"}
             </button>
             <button className="logout-btn" onClick={abrirGuia}>
               <IconGuia /> {t("Guia")}
