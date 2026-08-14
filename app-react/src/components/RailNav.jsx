@@ -92,6 +92,18 @@ export default function RailNav() {
       aria-current={secao === chave ? "page" : undefined}
       data-nav={chave}
       onClick={aoTocar}
+      // ---------- o `title` só quando o rótulo não está à vista ----------
+      // Recolhido sobra o ícone, e ícone sozinho é adivinhação para quem
+      // usa mouse. O `title` é o que o ponteiro descobre parando em cima.
+      //
+      // Condicional, e não sempre: com o rótulo visível o balão repetiria
+      // a palavra que já está escrita ao lado, a 11px de distância.
+      //
+      // Isto NÃO substitui o rótulo fora da tela (ver `.rail-recolhido
+      // .rail-txt` no CSS): `title` é dica de mouse, não nome acessível
+      // confiável — leitor de tela nenhum garante lê-lo. Os dois cobrem
+      // gente diferente.
+      title={railRecolhido ? rotulo : undefined}
     >
       <span className="rail-ico" aria-hidden="true">
         <Icone />

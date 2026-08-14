@@ -326,3 +326,45 @@ describe("o rodapé do rail", () => {
     expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
   });
 });
+
+// ---------- recolhido, o ícone sozinho é adivinhação ----------
+// O rótulo continua no DOM (fora da tela, ver rail-no-pc.test.js), o que
+// resolve o leitor de tela. Quem usa MOUSE não tem leitor nenhum: para
+// esse, o que descobre o ícone é o balão do `title`.
+describe("o rail recolhido se explica ao ponteiro", () => {
+  const caminho = (chave) => document.querySelector(`[data-nav="${chave}"]`);
+
+  it("recolhido, cada caminho ganha o balão com o próprio nome", () => {
+    montar({ railRecolhido: true });
+    render(<RailNav />);
+    expect(caminho("lib").getAttribute("title")).toBe("Estante");
+    expect(caminho("social").getAttribute("title")).toBe("Social");
+    expect(caminho("perfil").getAttribute("title")).toBe("Perfil");
+  });
+
+  // Com o rótulo à vista, o balão repetiria a palavra escrita a 11px de
+  // distância.
+  it("aberto, não há balão nenhum", () => {
+    montar({ railRecolhido: false });
+    render(<RailNav />);
+    for (const c of ["lib", "social", "perfil"]) {
+      expect(caminho(c).getAttribute("title")).toBe(null);
+    }
+  });
+
+  it("o balão fala o idioma da tela", () => {
+    montar({ railRecolhido: true, idioma: "en" });
+    render(<RailNav />);
+    expect(caminho("lib").getAttribute("title")).toBe("Shelf");
+  });
+
+  // O texto tem de continuar no DOM nos dois estados: é ele o nome
+  // acessível do botão. Este teste NÃO prova que ele está fora da tela
+  // — jsdom não aplica CSS —, só que ninguém o removeu do JSX.
+  it("o rótulo continua no DOM mesmo recolhido", () => {
+    montar({ railRecolhido: true });
+    render(<RailNav />);
+    expect(screen.getByRole("button", { name: /Estante/ })).toBeTruthy();
+    expect(caminho("social").querySelector(".rail-txt").textContent).toBe("Social");
+  });
+});

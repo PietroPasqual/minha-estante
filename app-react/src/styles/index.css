@@ -4543,7 +4543,47 @@
        64px é a conta do ícone (19px) mais o respiro (14px de cada lado)
        mais a borda — nada de número redondo escolhido no olho. */
     #app-view.com-rail.rail-recolhido { --rail-largura: 64px; }
-    .rail-recolhido .rail-txt,
+    /* ---------- o rótulo SAI DA TELA, não some ----------
+       Era `display: none` junto com o `.con-badge`. O ícone dentro do
+       botão é `aria-hidden="true"`, então o `display: none` no rótulo
+       deixava o `<button>` sem texto nenhum: recolhido, quem usa leitor
+       de tela ouvia três botões sem nome — e são os TRÊS caminhos do
+       app inteiro no PC.
+
+       Este projeto já tinha registrado a causa, no comentário do
+       `.sr-only` lá embaixo: `display: none` some do leitor de tela
+       também. Foi por isso que o BottomNav ficou com o rótulo fora da
+       tela quando virou quatro ícones. É a mesma receita, aplicada aqui.
+
+       ---------- por que copiada, e não a classe `.sr-only` ----------
+       O caminho óbvio seria o JSX pôr `sr-only` no rótulo quando
+       recolhido. Duas coisas impedem: a classe mora FORA de qualquer
+       `@media`, e o rail-no-pc.test.js exige que todo seletor com
+       `rail-recolhido` viva dentro de um `min-width` — a classe está no
+       `#app-view` em qualquer largura, então uma regra solta alcançaria
+       o celular. E o mesmo teste exige que continue existindo uma regra
+       casando `rail-recolhido .rail-txt`, que sumiria se a decisão
+       fosse para o componente.
+
+       Some o rótulo do fluxo do mesmo jeito (`position: absolute`), e o
+       `.rail-item` já é `position: relative` — o texto fica contido no
+       botão em vez de escapar para o rail. */
+    .rail-recolhido .rail-txt {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    /* O contador de convites continua sumindo de vez, e isso é uma
+       pergunta em aberto — não um esquecimento. Ele é o item C2 do
+       documento: recolhido, o convite parado desaparece enquanto a
+       bolinha de "não lida" sobrevive e ainda ganha um canto. São dois
+       avisos do MESMO item com destinos opostos, e decidir entre eles é
+       decisão de produto, não conserto. Fica separado para poder mudar
+       sozinho. */
     .rail-recolhido .con-badge { display: none; }
     /* sem rótulo, o ícone manda no alinhamento: centraliza, e o ponto de
        "não lida" sai do canto para não sobrar meio soltinho */
