@@ -216,6 +216,30 @@ export default function ObraForm() {
     return true;
   };
 
+  // ---------- de onde vem o gênero oferecido ----------
+  // O dono relatou que filme e série não traziam tag. Não é o mesmo
+  // caminho da importação (aquele passa pelo importador; este, pelo
+  // catálogo), e a causa é outra: o gênero CHEGA e era largado aqui.
+  //
+  // A lista de sugestões do TMDB manda `generos: []` de propósito — a
+  // busca dele só devolve `genre_ids` numérico, que não diz nada a
+  // ninguém (ver lib/tmdb.js). Os gêneros por extenso só existem no
+  // DETALHE, que é a busca que acontece ao escolher a obra; a função
+  // `buscar-tmdb` já os entrega por nome e em português. Quem lia essa
+  // resposta aproveitava total, situação e temporadas, e passava direto
+  // pelo `generos`.
+  //
+  // Uma função só, usada pelos três caminhos (escolher a sugestão,
+  // completar a contagem e o botão de busca): escrita em cada um, o
+  // próximo caminho a nascer sairia sem ela — que é como este defeito
+  // apareceu.
+  const oferecerGeneros = (generos) => {
+    if (!generos || !generos.length) return;
+    setGenerosDoCatalogo(generos);
+    // sem isto a pessoa nunca veria que existe gênero para pegar
+    setMais(true);
+  };
+
   // Completa o total quando a sugestão veio sem ele. Não usa o `nome` do
   // estado de propósito: o setNome desta mesma função ainda não valeu.
   const completarContagem = async (titulo, minhaVez) => {
@@ -227,8 +251,11 @@ export default function ObraForm() {
 
       if (!r || !(r.total > 0)) {
         // O mapa pode ter vindo mesmo sem o total (série sem
-        // `number_of_episodes` no TMDB), e vale por si só.
+        // `number_of_episodes` no TMDB), e vale por si só. O gênero
+        // também: filme costuma cair aqui, porque o "total" dele são
+        // minutos e o TMDB nem sempre traz a duração.
         preencherTemporadas(r);
+        oferecerGeneros(r && r.generos);
         setDica(
           `"${titulo}" preenchido. A fonte não sabe quantos ${t.unidade} tem — preencha à mão.`
         );
@@ -237,6 +264,7 @@ export default function ObraForm() {
       setUltimo(String(Math.min(99999, r.total)));
       setMais(true);
       if (r.pub) setPub(r.pub);
+      oferecerGeneros(r.generos);
       const temps = preencherTemporadas(r);
       setDica(
         `"${titulo}": ${r.aprox ? "~" : ""}${r.total} ${t.unidade}${temps ? ` + ${r.temporadas.length} temporadas` : ""} · ${r.estadoTxt}`
@@ -303,12 +331,9 @@ export default function ObraForm() {
     // No toque são só uma, e a busca que o botão 🔎 já faz resolve —
     // ela tem o remendo do feed e ainda cruza com AniList e MangaUpdates.
     if (!(sug.total > 0)) completarContagem(sug.titulo, minhaVez);
-    // abre "Mais detalhes" se houver gênero para oferecer, senão a
-    // pessoa nunca veria que existe
-    if (sug.generos && sug.generos.length) {
-      setGenerosDoCatalogo(sug.generos);
-      setMais(true);
-    }
+    // Mangá chega com gênero já na sugestão; filme e série chegam sem, e
+    // o deles vem do detalhe, pelo `completarContagem` acima.
+    oferecerGeneros(sug.generos);
     // Com o título: o campo Nome acabou de virar exatamente este texto, e
     // sem avisar o hook a lista voltaria em 600ms como se nada tivesse
     // sido escolhido.
@@ -400,6 +425,7 @@ export default function ObraForm() {
         setCapa(r.capa);
         extra = " + capa";
       }
+      oferecerGeneros(r.generos);
       if (preencherTemporadas(r)) extra += ` + ${r.temporadas.length} temporadas`;
 
       // O total das APIs é o maior capítulo que AQUELA fonte tem, não

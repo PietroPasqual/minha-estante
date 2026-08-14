@@ -129,6 +129,15 @@ export function obraDeEntrada(entrada) {
   //
   // Depois da tag de arquivo, e recebendo-a como "já tem": assim um
   // gênero jamais empurra `_arquivada` para fora nem entra duas vezes.
+  //
+  // ---------- e por que aqui o gênero ENTRA sozinho ----------
+  // No cadastro à mão a regra é o contrário, e está escrita lá: gênero do
+  // catálogo é OFERECIDO em botões, nunca aplicado, porque tag é campo da
+  // pessoa (ver ObraForm.jsx). A diferença não é descuido, é que lá existe
+  // alguém escolhendo UMA obra, e aqui chegam trezentas de uma vez — não
+  // há tela em que oferecer, e "oferecer" viraria "não trazer", que é
+  // justamente a perda relatada. Quem importa pode apagar a tag depois;
+  // quem nunca a recebeu não tem o que apagar.
   const tags = arquivar ? [TAG_ARQUIVO] : [];
   tags.push(...aOferecer(entrada.generos, tags));
 
