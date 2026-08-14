@@ -74,7 +74,23 @@ describe("quando não acha, a mensagem ajuda em vez de pedir desculpa", () => {
   it("a busca recebe o tipo escolhido", async () => {
     abrir("serie");
     fireEvent.click(screen.getByRole("button", { name: /Buscar episódio final e capa/i }));
-    await waitFor(() => expect(buscarCapitulos).toHaveBeenCalledWith("Rick and Morty", "serie"));
+    await waitFor(() => expect(buscarCapitulos).toHaveBeenCalled());
+    // O tipo é o que este teste guarda; o terceiro argumento é assunto do
+    // teste abaixo.
+    const [nome, tipo] = buscarCapitulos.mock.calls[0];
+    expect([nome, tipo]).toEqual(["Rick and Morty", "serie"]);
+  });
+
+  // ---------- e pede a capa, não só a contagem ----------
+  // Este botão promete as duas coisas no próprio rótulo. Sem o terceiro
+  // argumento, uma linha do catálogo com número e SEM capa era aceita — e
+  // aceitar encerra a busca antes da rede, deixando a obra impossível de
+  // ilustrar por mais que se aperte. Ver `lerDoCatalogo`.
+  it("e pede a capa junto, não só a contagem", async () => {
+    abrir("serie");
+    fireEvent.click(screen.getByRole("button", { name: /Buscar episódio final e capa/i }));
+    await waitFor(() => expect(buscarCapitulos).toHaveBeenCalled());
+    expect(buscarCapitulos.mock.calls[0][2], "o botão parou de pedir a capa").toBe(true);
   });
 });
 
