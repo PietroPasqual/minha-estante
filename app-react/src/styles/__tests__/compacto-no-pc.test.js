@@ -81,3 +81,39 @@ describe("o cabeçalho e as linhas usam a mesma lista de colunas", () => {
     expect(new Set(sozinhas.map((r) => r.corpo)).size).toBe(1);
   });
 });
+
+// ---------- o par mapa/colunas não encosta no gráfico ----------
+// O espaço abaixo do título vinha do `margin-bottom: 6px` do próprio
+// `.chart-title`. Mas o par de botões é MAIS ALTO que o título mais essa
+// margem, então quem definia a base da linha era ele — e ele não tem
+// margem nenhuma.
+//
+// Medido no Chromium, nos dois temas, a 390, 900 e 1440px, nas duas
+// vistas — doze casos, todos iguais:
+//
+//   antes   6px abaixo do título,  0px abaixo dos botões
+//   depois  16px abaixo do título, 10px abaixo dos botões
+//
+// Fotografado pelo dono: os botões encostados no mapa e no gráfico.
+describe("o cabeçalho do gráfico de 6 meses tem respiro embaixo", () => {
+  it("o respiro mora no `.chart-head`", () => {
+    const head = de(".chart-head");
+    expect(head.length, "sumiu a regra do cabeçalho do gráfico").toBeGreaterThan(0);
+    const corpo = head[0].corpo.replace(/\/\*[\s\S]*?\*\//g, " ");
+    expect(corpo, "os botões voltam a encostar no gráfico").toMatch(/margin-bottom:\s*[1-9]/);
+  });
+
+  // ---------- e NÃO no `.chart-title` ----------
+  // O título é usado em catorze lugares (Ano a ano, Seus gêneros, Sua
+  // resenha, Por mês…) e só um deles tem o par de botões ao lado. Pôr o
+  // respiro nele empurraria todos os outros gráficos do app para
+  // resolver um caso.
+  it("o título continua com a margem que sempre teve", () => {
+    const titulo = de(".chart-title")[0];
+    expect(titulo, "sumiu a regra do título").toBeTruthy();
+    const corpo = titulo.corpo.replace(/\/\*[\s\S]*?\*\//g, " ");
+    expect(corpo, "o respiro foi parar no título e mexeu nos outros gráficos").toMatch(
+      /margin:\s*16px 0 6px/
+    );
+  });
+});
