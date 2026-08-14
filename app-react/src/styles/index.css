@@ -4321,28 +4321,45 @@
        dono, não um esquecimento. */
     :root { --rail-largura: 200px; --rail-reserva: 200px; }
 
-    /* ---------- o cabeçalho atravessa por cima do rail ----------
-       Sem isto o `padding-left` do `#app-view` empurrava o cabeçalho
-       junto, e a régua vermelha dele — que é o fim da faixa escura —
-       era CORTADA na borda do rail. O resultado é o que se via na tela:
-       uma laje escura de altura inteira colada ao lado de um cabeçalho
-       que acabava antes dela, sem pertencer a faixa nenhuma.
+    /* ---------- o cabeçalho para NA borda da coluna ----------
+       Aqui havia o contrário: uma sangria (`margin-left` negativo do
+       tamanho da reserva, mais um recuo igual) que devolvia o cabeçalho
+       à borda da janela e o fazia atravessar por cima do rail.
 
-       A margem negativa devolve a caixa à borda da janela, e o recuo de
-       mesmo tamanho põe o CONTEÚDO de volta onde estava. É por isso que
-       o par existe: o título continua alinhado com a primeira coluna de
-       cards, que é o que o coluna-unica.test.js protege. */
-    #app-view.com-rail > .masthead {
-      margin-left: calc(-1 * var(--rail-reserva));
-      padding-left: var(--rail-reserva);
-    }
+       Ela existia por um motivo que já não vale. Na época o rail era uma
+       laje ESCURA de altura inteira ao lado de um cabeçalho que acabava
+       antes dela — duas coisas coladas, e a régua vermelha cortada no
+       meio. A travessia escondia a emenda. Depois disso o rail passou a
+       ser PAPEL (ver `.rail`, logo abaixo), e a laje escura, que era
+       metade do problema, deixou de existir.
 
-    /* ---------- e o rail passa POR BAIXO dele ----------
-       O `z-index` desce para baixo do cabeçalho (que é `--z-tabs + 1`):
-       assim a faixa escura COBRE o topo do rail, em vez de ser cortada
-       por ele. Continua acima do conteúdo e abaixo do `--z-fab` e do
-       `--z-overlay` — um modal aberto precisa cobrir o rail, senão a
-       navegação fica clicável por baixo do fundo escurecido. */
+       O que sobrou da travessia foi só o custo, e ele estava à vista: o
+       cabeçalho cobria os 187px do alto do rail, então a navegação
+       precisava começar depois disso — 200px de vão até o primeiro
+       botão, com o `#app-view` inteiro do lado. Pedido do dono, com a
+       tela na frente: aproximar os caminhos do título.
+
+       Sem a sangria, o `padding-left` do `#app-view` volta a valer para
+       o cabeçalho e as duas regiões ficam lado a lado — coluna à
+       esquerda, cabeçalho e conteúdo à direita, começando na mesma
+       vertical. Medido no Chromium, `.masthead-inner` contra
+       `.container`, nos dois temas: x=200 a 1200px, x=280 a 1440px,
+       x=440 a 2000px. O alinhamento que o coluna-unica.test.js protege
+       é o mesmo de antes — quem o garantia era o recuo, e agora é o
+       recuo do ancestral.
+
+       A troca, dita: a régua vermelha do cabeçalho passa a começar na
+       borda da coluna em vez da borda da janela. É o que faz dela a
+       régua do CONTEÚDO, que é onde ela pertence agora que a navegação
+       não mora mais debaixo dela. */
+
+    /* ---------- o empilhamento, agora que ninguém atravessa ----------
+       O `z-index` fica abaixo do cabeçalho (que é `--z-tabs + 1`). Com
+       as duas regiões lado a lado eles não se encontram mais, mas a
+       ordem continua importando para BAIXO: acima do conteúdo, e abaixo
+       do `--z-fab` e do `--z-overlay` — um modal aberto precisa cobrir o
+       rail, senão a navegação fica clicável por baixo do fundo
+       escurecido. */
     .rail {
       display: block;
       position: fixed;
@@ -4353,11 +4370,25 @@
          ele. Uma laje escura de altura inteira era a metade do problema
          — ela não pertencia a faixa nenhuma. */
       background: var(--paper);
-      border-right: 2.5px solid var(--ink);
-      /* o respiro de cima livra a altura do cabeçalho em repouso (186px
-         medidos). Rolando, o cabeçalho encolhe para a faixa e o que
-         aparece acima dos itens é papel — o fundo da própria página. */
-      padding: 200px 14px 22px;
+      /* ---------- sem risco divisório ----------
+         Havia um `border-right: 2.5px solid var(--ink)` aqui. No tema
+         escuro `--ink` é #F1EADC, então a divisa saía como um risco
+         quase branco de cima a baixo da tela — foi o que o dono
+         fotografou e pediu para tirar, e a medição confirmou a cor.
+
+         Nada entra no lugar: o cabeçalho tem fundo próprio (--mast-bg,
+         mais escuro que o papel) e começa exatamente na borda da coluna,
+         então o degrau de cor já separa as duas regiões onde elas se
+         encostam. Abaixo do cabeçalho não há o que separar — é papel de
+         um lado e papel do outro, e um risco ali seria decoração.
+
+         ---------- e o vão de cima ----------
+         Eram 200px, para livrar a altura do cabeçalho que atravessava
+         por cima (187px medidos). Sem a travessia o vão perdeu a função,
+         e os 30px são os mesmos do `padding-top` do `.masthead`: o botão
+         de recolher nasce na altura em que o título nasce, e os caminhos
+         ficam ao lado dele em vez de um terço da tela abaixo. */
+      padding: 30px 14px 22px;
       overflow-y: auto;
     }
     #app-view.com-rail { padding-left: var(--rail-reserva); }

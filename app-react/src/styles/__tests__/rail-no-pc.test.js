@@ -6,6 +6,10 @@ import { analisarCss } from "./analisar-css";
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 const regras = analisarCss(css);
 const de = (seletor) => regras.filter((r) => r.sel === seletor);
+// Vários testes daqui procuram uma declaração que SAIU, e o comentário
+// que explica a saída cita justamente o que ela dizia. Sem tirar os
+// comentários, o teste casa com a explicação e acusa a volta do defeito.
+const semComentario = (corpo) => corpo.replace(/\/\*[\s\S]*?\*\//g, " ");
 
 // ---------- o rail é o maior risco de vazamento do documento ----------
 // Ele é um elemento novo no JSX, dentro do `HomePage.jsx`, que é a
@@ -65,47 +69,92 @@ describe("o rail não alcança o celular", () => {
   });
 });
 
-// ---------- o cabeçalho atravessa, o rail passa por baixo ----------
-// O primeiro desenho tinha o rail como laje escura de altura inteira ao
-// LADO do cabeçalho. A régua vermelha — que é o fim da faixa escura —
-// era cortada na borda do rail, e a coluna não pertencia a faixa
-// nenhuma: era o que fazia a tela parecer duas coisas coladas.
+// ---------- duas regiões lado a lado, e não uma por cima da outra ----------
+// Houve um desenho no meio do caminho em que o cabeçalho ATRAVESSAVA por
+// cima do rail: uma sangria (`margin-left` negativo do tamanho da
+// reserva, mais um recuo igual) devolvia a caixa dele à borda da janela.
 //
-// A margem negativa devolve a caixa do cabeçalho à borda da janela, e o
-// recuo de mesmo tamanho põe o CONTEÚDO de volta no lugar. O par é o que
-// mantém o título alinhado com a primeira coluna de cards.
+// Ela resolvia um problema que já não existe. Na época o rail era uma
+// laje ESCURA de altura inteira ao lado de um cabeçalho que acabava
+// antes dela, com a régua vermelha cortada no meio — a travessia
+// escondia a emenda. Depois o rail virou PAPEL, e a laje sumiu.
 //
-// Medido no Chromium, `.masthead-inner` contra `.container`:
+// O que ficou da travessia foi o custo: o cabeçalho cobria os 187px do
+// alto da coluna, então a navegação só podia começar depois disso. Eram
+// 200px de vão até o primeiro botão. O dono fotografou e pediu para
+// aproximar.
 //
-//   1200px aberto      0..1200   os dois em x=200
-//   1440px aberto      0..1440   os dois em x=280
-//   2000px aberto      0..2000   os dois em x=440
+// Medido no Chromium com o DOM real da casca, antes → depois:
 //
-// O par lê `--rail-reserva`, e não `--rail-largura`: a reserva é
-// constante, então recolher a tira não move mais o cabeçalho nem a
-// coluna. Remedido nos dois estados, o deslocamento é 0 em todas as
-// larguras acima — ver rail-parado.test.js, que guarda essa separação.
-describe("o cabeçalho não é cortado pelo rail", () => {
-  const sangria = de("#app-view.com-rail > .masthead");
-
-  it("ele sangra para a borda da janela", () => {
-    expect(sangria.length, "sumiu a sangria do cabeçalho").toBe(1);
-    expect(sangria[0].corpo).toMatch(/margin-left:\s*calc\(-1 \* var\(--rail-reserva\)\)/);
+//   botão de recolher     y=200 → y=30
+//   caminhos              y=247 → y=77
+//   borda direita do rail 2px #F1EADC → 0px
+//
+// E o alinhamento, que é o que não podia quebrar. `.masthead-inner`
+// contra `.container`, nos dois temas, parado e rolado 600px:
+//
+//   1200px   os dois em x=200
+//   1440px   os dois em x=280
+//   2000px   os dois em x=440
+//
+// Quem o garante agora é o `padding-left` do `#app-view.com-rail` — o
+// mesmo recuo do ancestral que já servia ao conteúdo.
+describe("o cabeçalho fica AO LADO da coluna, não por cima", () => {
+  // ---------- o guarda principal ----------
+  // A volta do defeito é uma linha: basta alguém repor a sangria. Nada
+  // quebraria à vista de imediato — o vão de 200px é que voltaria a ser
+  // obrigatório, e aí o pedido do dono se desfaz sozinho.
+  it("nada puxa o cabeçalho de volta para cima do rail", () => {
+    const puxam = regras.filter(
+      (r) =>
+        /\.masthead\s*$/.test(r.sel) && /margin-left:\s*calc\(\s*-1/.test(semComentario(r.corpo))
+    );
+    expect(
+      puxam.map((r) => r.sel),
+      "a sangria do cabeçalho voltou"
+    ).toEqual([]);
   });
 
-  // Sem o recuo do mesmo tamanho, a sangria levaria o TÍTULO junto e ele
-  // deixaria de bater com a coluna de cards — o defeito que o
+  // Sem o recuo do ancestral o cabeçalho encosta na janela e o título
+  // deixa de bater com a coluna de cards — o defeito que o
   // coluna-unica.test.js existe para pegar.
-  it("e devolve o conteúdo para o lugar com um recuo igual", () => {
-    expect(sangria[0].corpo).toMatch(/padding-left:\s*var\(--rail-reserva\)/);
+  it("o alinhamento vem do recuo do ancestral", () => {
+    const app = de("#app-view.com-rail").filter((r) => /padding-left/.test(r.corpo));
+    expect(app.length, "sumiu o recuo que alinha cabeçalho e cards").toBeGreaterThan(0);
+    for (const r of app) expect(r.corpo).toMatch(/padding-left:\s*var\(--rail-reserva\)/);
   });
 
-  it("os dois só valem acima do piso do rail", () => {
-    expect(sangria[0].contexto).toMatch(/min-width/);
+  // ---------- o risco branco que o dono fotografou ----------
+  // Era `border-right: 2.5px solid var(--ink)`, e no tema escuro `--ink`
+  // é #F1EADC: um risco quase branco de cima a baixo da tela. Quem separa
+  // as duas regiões agora é o fundo próprio do cabeçalho, onde elas se
+  // encostam.
+  it("a coluna não tem risco divisório", () => {
+    for (const r of de(".rail")) {
+      // só as DECLARAÇÕES: o comentário desta regra cita o
+      // `border-right` que saiu, para dizer por que saiu, e casaria por
+      // engano — a mesma armadilha que o teste do z-index já desviava
+      expect(semComentario(r.corpo), "o risco divisório do rail voltou").not.toMatch(
+        /border-right:\s*[1-9]/
+      );
+    }
   });
 
-  // O rail precisa ficar ABAIXO do cabeçalho no empilhamento: é isso que
-  // faz a faixa escura cobrir o topo dele em vez de ser cortada.
+  // ---------- e o vão de cima não volta ----------
+  // 200px era a altura do cabeçalho que passava por cima. Sem a
+  // travessia ele não tem função, e é o número que o dono viu como
+  // "solto". O teto de 100px é folgado de propósito: guarda a DECISÃO
+  // (os caminhos ficam no alto, ao lado do título) sem prender o valor.
+  it("os caminhos começam no alto da coluna", () => {
+    const noPc = de(".rail").find((r) => /padding:/.test(r.corpo));
+    expect(noPc, "sumiu o respiro da coluna").toBeTruthy();
+    const topo = Number(noPc.corpo.match(/padding:\s*(\d+)px/)[1]);
+    expect(topo, `o vão voltou a livrar o cabeçalho (${topo}px)`).toBeLessThan(100);
+  });
+
+  // O rail continua ABAIXO do cabeçalho no empilhamento. Eles não se
+  // encontram mais, mas a ordem segue valendo para baixo: um modal
+  // aberto precisa cobrir a navegação.
   it("o rail fica abaixo do cabeçalho preso", () => {
     const rail = de(".rail").find((r) => /z-index/.test(r.corpo));
     const valor = rail.corpo.replace(/\/\*[\s\S]*?\*\//g, " ").match(/z-index:\s*([^;]+)/)[1];
