@@ -4228,7 +4228,29 @@
   .rail { display: none; }
 
   @media (min-width: 1200px) {
-    :root { --rail-largura: 200px; }
+    /* ---------- duas medidas, e não uma ----------
+       `--rail-largura` é o tamanho VISUAL da tira. `--rail-reserva` é o
+       espaço que o layout guarda para ela, e é constante.
+
+       Eram a mesma variável, e recolher mexia no layout inteiro. Medido
+       no Chromium, nos dois estados, com o DOM real da casca:
+
+         janela 1200px → a coluna ia de 1000px para 1080px e o cabeçalho
+                         andava 108px para a esquerda;
+         janela 1240px → esticava 40px, andava 88px;
+         de 1280px para cima → não esticava, mas ainda andava 68px.
+
+       Duas causas diferentes. O ESTICÃO só existe abaixo de 1280px,
+       porque com a tira aberta a coluna nem alcança o `max-width` de
+       1080px. O ESCORREGÃO existe em toda largura, porque a coluna é
+       `margin: 0 auto` dentro de uma caixa cujo recuo mudava.
+
+       Separando as duas, recolher passa a mexer só na tira: o cabeçalho
+       e os cards não sabem que ela encolheu. O preço está escolhido e é
+       este: os 136px liberados viram papel vazio em vez de largura de
+       leitura. Trocar a estabilidade da página por eles foi a decisão do
+       dono, não um esquecimento. */
+    :root { --rail-largura: 200px; --rail-reserva: 200px; }
 
     /* ---------- o cabeçalho atravessa por cima do rail ----------
        Sem isto o `padding-left` do `#app-view` empurrava o cabeçalho
@@ -4242,8 +4264,8 @@
        o par existe: o título continua alinhado com a primeira coluna de
        cards, que é o que o coluna-unica.test.js protege. */
     #app-view.com-rail > .masthead {
-      margin-left: calc(-1 * var(--rail-largura));
-      padding-left: var(--rail-largura);
+      margin-left: calc(-1 * var(--rail-reserva));
+      padding-left: var(--rail-reserva);
     }
 
     /* ---------- e o rail passa POR BAIXO dele ----------
@@ -4269,7 +4291,7 @@
       padding: 200px 14px 22px;
       overflow-y: auto;
     }
-    #app-view.com-rail { padding-left: var(--rail-largura); }
+    #app-view.com-rail { padding-left: var(--rail-reserva); }
     /* ---------- os dois flutuantes saem de cima do rail ----------
        Os dois são `position: fixed`, então nenhum enxerga o recuo do
        `#app-view` — eles se posicionam pela JANELA. O `.to-top` fica a
@@ -4277,14 +4299,14 @@
        acima do rail, então ficaria pousado sobre a navegação). O toast
        centraliza na janela, o que passa a ser 100px à esquerda do centro
        do conteúdo. Os dois andam o mesmo tanto. */
-    .to-top { left: calc(var(--rail-largura) + 16px); }
-    .toast { left: calc(50% + var(--rail-largura) / 2); }
-    /* Os dois vivem FORA do `#app-view` (ver App.jsx), então não herdam
-       a variável redefinida lá. O `:has()` alcança o estado a partir do
-       body; sem ele os dois ficam no lugar do rail aberto, que é um
-       desencontro cosmético e não um defeito de uso. */
-    body:has(#app-view.rail-recolhido) .to-top { left: 80px; }
-    body:has(#app-view.rail-recolhido) .toast { left: calc(50% + 32px); }
+    .to-top { left: calc(var(--rail-reserva) + 16px); }
+    .toast { left: calc(50% + var(--rail-reserva) / 2); }
+    /* Aqui havia duas regras com `:has(#app-view.rail-recolhido)` que
+       puxavam os dois para 80px e para o novo centro quando a tira
+       encolhia. Elas existiam porque o CONTEÚDO andava junto; agora ele
+       não anda, e seguir a tira faria os dois flutuantes serem a única
+       coisa a se mexer na tela — exatamente o que se quis tirar. Lendo a
+       reserva, eles ficam parados com o resto. */
 
     .rail-itens { display: flex; flex-direction: column; gap: 10px; }
 
@@ -4310,10 +4332,11 @@
     .rail-alternar:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
     /* ---------- recolhido ----------
-       A largura vira variável no `#app-view` e não no `.rail`: o recuo
-       do conteúdo e a sangria do cabeçalho leem a MESMA medida, e os
-       três precisam andar juntos. Redefinir a variável no ancestral
-       move os três de uma vez.
+       Só a tira encolhe. A variável continua sendo redefinida no
+       `#app-view` e não no `.rail` porque quem lê `--rail-largura` são
+       os filhos da tira; mas o recuo do conteúdo e a sangria do
+       cabeçalho passaram a ler `--rail-reserva`, que não muda — é o que
+       mantém a página parada ao abrir e fechar.
 
        64px é a conta do ícone (19px) mais o respiro (14px de cada lado)
        mais a borda — nada de número redondo escolhido no olho. */

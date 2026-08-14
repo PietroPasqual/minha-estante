@@ -80,20 +80,24 @@ describe("o rail não alcança o celular", () => {
 //   1200px aberto      0..1200   os dois em x=200
 //   1440px aberto      0..1440   os dois em x=280
 //   2000px aberto      0..2000   os dois em x=440
-//   1440px recolhido   0..1440   os dois em x=212
+//
+// O par lê `--rail-reserva`, e não `--rail-largura`: a reserva é
+// constante, então recolher a tira não move mais o cabeçalho nem a
+// coluna. Remedido nos dois estados, o deslocamento é 0 em todas as
+// larguras acima — ver rail-parado.test.js, que guarda essa separação.
 describe("o cabeçalho não é cortado pelo rail", () => {
   const sangria = de("#app-view.com-rail > .masthead");
 
   it("ele sangra para a borda da janela", () => {
     expect(sangria.length, "sumiu a sangria do cabeçalho").toBe(1);
-    expect(sangria[0].corpo).toMatch(/margin-left:\s*calc\(-1 \* var\(--rail-largura\)\)/);
+    expect(sangria[0].corpo).toMatch(/margin-left:\s*calc\(-1 \* var\(--rail-reserva\)\)/);
   });
 
   // Sem o recuo do mesmo tamanho, a sangria levaria o TÍTULO junto e ele
   // deixaria de bater com a coluna de cards — o defeito que o
   // coluna-unica.test.js existe para pegar.
   it("e devolve o conteúdo para o lugar com um recuo igual", () => {
-    expect(sangria[0].corpo).toMatch(/padding-left:\s*var\(--rail-largura\)/);
+    expect(sangria[0].corpo).toMatch(/padding-left:\s*var\(--rail-reserva\)/);
   });
 
   it("os dois só valem acima do piso do rail", () => {
@@ -113,9 +117,10 @@ describe("o cabeçalho não é cortado pelo rail", () => {
 // ---------- recolher é uma largura, não um `display: none` ----------
 describe("o rail recolhido continua sendo navegação", () => {
   it("recolher só troca a MEDIDA, e no ancestral", () => {
-    // A variável é redefinida no `#app-view` porque o recuo do conteúdo,
-    // a sangria do cabeçalho e o próprio rail leem a mesma medida — os
-    // três precisam andar juntos.
+    // A variável é redefinida no `#app-view` porque quem a lê são os
+    // filhos da tira. O recuo do conteúdo e a sangria do cabeçalho NÃO
+    // leem mais essa medida: eles leem `--rail-reserva`, que é constante
+    // — é o que faz a página ficar parada ao recolher.
     const rec = de("#app-view.com-rail.rail-recolhido");
     expect(rec.length, "sumiu o estado recolhido").toBe(1);
     expect(rec[0].corpo).toMatch(/--rail-largura:\s*\d+px/);
@@ -173,10 +178,13 @@ describe("entre o BottomNav e o rail, o cabeçalho continua sendo o caminho", ()
 // `#app-view`, porque os dois se posicionam pela JANELA. E o `.to-top`
 // tem `--z-fab`, acima do rail — sem o desvio, ele fica pousado em cima
 // da coluna de navegação.
+//
+// Desviam da RESERVA, não da largura da tira: seguindo a tira, eles
+// seriam a única coisa a se mexer quando ela recolhe.
 describe("os flutuantes saem de cima do rail", () => {
   for (const classe of [".to-top", ".toast"]) {
-    it(`${classe} desvia da largura do rail, e só acima do piso`, () => {
-      const desvio = regras.filter((r) => r.sel === classe && /--rail-largura/.test(r.corpo));
+    it(`${classe} desvia do espaço do rail, e só acima do piso`, () => {
+      const desvio = regras.filter((r) => r.sel === classe && /--rail-reserva/.test(r.corpo));
       expect(desvio.length, `${classe} não desvia do rail`).toBeGreaterThan(0);
       for (const r of desvio) expect(r.contexto).toMatch(/min-width/);
     });
