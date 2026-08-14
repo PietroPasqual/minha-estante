@@ -614,3 +614,94 @@ describe("a tira recolhida não estoura com um ajuste de respiro", () => {
     );
   });
 });
+
+// ---------- a seção aberta ganha uma segunda marca ----------
+// Marcar só invertendo tinta e papel funciona, mas a inversão é PARECIDA
+// com o `:active`, que também afunda 2px e come a sombra. Parado numa
+// tela, "aberto" e "sendo clicado" desenhavam quase a mesma coisa.
+//
+// Medido no Chromium, nos dois temas, a 1200 e 1600px, contando da borda
+// esquerda do botão:
+//
+//   aberto      item 172px   faixa 2..5   ícone 14..33
+//   recolhido   item  36px   faixa 2..5   ícone  9..28
+//
+// Recolhido é o caso apertado, e sobram 4px entre a faixa e o ícone.
+describe("o item ativo tem faixa, além da inversão", () => {
+  const faixa = () => regras.filter((r) => /\.rail-item\.ativo::before/.test(r.sel));
+
+  it("a faixa existe e é vermelha", () => {
+    const rs = faixa();
+    expect(rs.length, "sumiu a faixa do item ativo").toBeGreaterThan(0);
+    const corpo = semComentario(rs[0].corpo);
+    expect(corpo).toMatch(/background:\s*var\(--red\)/);
+    expect(corpo).toMatch(/width:\s*3px/);
+    expect(rs[0].contexto).toMatch(/min-width/);
+  });
+
+  // ---------- ela ACRESCENTA, não substitui ----------
+  // Sem a inversão, a faixa sozinha seria uma marca mais fraca do que a
+  // que existia antes — e o item ativo pareceria menos ativo.
+  it("a inversão de tinta e papel continua lá", () => {
+    const ativo = de(".rail-item.ativo").find((r) => /background:/.test(r.corpo));
+    expect(ativo, "sumiu a regra do item ativo").toBeTruthy();
+    const corpo = semComentario(ativo.corpo);
+    expect(corpo).toMatch(/background:\s*var\(--ink\)/);
+    expect(corpo).toMatch(/color:\s*var\(--paper\)/);
+  });
+
+  // ---------- `::before`, e não `border-left` ----------
+  // Uma borda de 3px entraria na conta da caixa e empurraria o ícone 3px
+  // para dentro SÓ no item ativo: trocar de seção passaria a mexer no
+  // alinhamento dos três.
+  it("a faixa não ocupa espaço na caixa", () => {
+    for (const r of de(".rail-item.ativo")) {
+      expect(
+        semComentario(r.corpo),
+        "borda entra na conta da caixa e desalinha o ícone do item ativo"
+      ).not.toMatch(/border-left:\s*[1-9]/);
+    }
+    expect(semComentario(faixa()[0].corpo)).toMatch(/position:\s*absolute/);
+  });
+});
+
+// ---------- o rail deixa de parecer outro sistema ----------
+// Ele era liso ao lado de um conteúdo pontilhado. A causa não era falta
+// de textura: o padrão mora no `body` e o `background: var(--paper)`
+// opaco do rail o cobria.
+describe("a tira tem a mesma textura da página", () => {
+  const doRail = () => de(".rail").find((r) => /position:\s*fixed/.test(r.corpo));
+
+  it("a tira desenha o padrão de pontos", () => {
+    const corpo = semComentario(doRail().corpo);
+    expect(corpo, "a tira voltou a ser lisa").toMatch(/background-image:\s*radial-gradient/);
+    expect(corpo).toMatch(/background-size:\s*16px 16px/);
+  });
+
+  // ---------- e é o MESMO padrão, não um parecido ----------
+  // Uma opacidade "bem baixinha" mas diferente manteria as duas colunas
+  // parecendo dois sistemas, que é justamente o que se queria resolver.
+  it("é o mesmo gradiente do `body`, valor por valor", () => {
+    const doBody = regras.filter((r) => r.sel === "body" && /radial-gradient/.test(r.corpo))[0];
+    expect(doBody, "sumiu a textura do body").toBeTruthy();
+    const tirar = (c) =>
+      semComentario(c).match(/background-image:\s*(radial-gradient\([^;]+\))/)[1];
+    const tamanho = (c) =>
+      semComentario(c)
+        .match(/background-size:\s*([^;]+)/)[1]
+        .trim();
+    expect(tirar(doRail().corpo)).toBe(tirar(doBody.corpo));
+    expect(tamanho(doRail().corpo)).toBe(tamanho(doBody.corpo));
+  });
+
+  // O fundo continua opaco: hoje nada rola por baixo da tira, mas um
+  // rail transparente deixaria de ser parede no dia em que o
+  // `padding-left` do `#app-view` mudasse.
+  it("a tira continua sendo uma parede opaca", () => {
+    const corpo = semComentario(doRail().corpo);
+    expect(corpo, "sem cor de fundo, o conteúdo aparece por baixo da navegação").toMatch(
+      /background-color:\s*var\(--paper\)/
+    );
+    expect(corpo).not.toMatch(/background(-color)?:\s*(none|transparent)/);
+  });
+});

@@ -4382,8 +4382,29 @@
       z-index: var(--z-tabs);
       /* o rail está no PAPEL: a faixa escura é do cabeçalho e acaba com
          ele. Uma laje escura de altura inteira era a metade do problema
-         — ela não pertencia a faixa nenhuma. */
-      background: var(--paper);
+         — ela não pertencia a faixa nenhuma.
+
+         ---------- e a textura é a MESMA do resto da página ----------
+         A tira parecia lisa ao lado de um conteúdo pontilhado, e as duas
+         colunas davam a impressão de terem sido desenhadas por sistemas
+         diferentes. A causa não era falta de textura: o padrão de pontos
+         mora no `body` (gradiente radial de 1px a 5% de tinta, a cada
+         16px) e este fundo opaco o COBRIA.
+
+         Nada foi imitado — é o mesmo gradiente, o mesmo tamanho e a
+         mesma opacidade, copiados de lá para voltarem a aparecer por
+         cima do papel. Um valor "bem baixinho" e diferente manteria as
+         duas colunas parecendo dois sistemas, que é o que se queria
+         resolver.
+
+         O fundo continua OPACO em vez de deixar o do `body` passar
+         sozinho: hoje nada rola por baixo da tira, porque o
+         `padding-left` do `#app-view` reserva a coluna — mas um rail
+         transparente deixaria de ser parede no dia em que essa reserva
+         mudasse, e o conteúdo passaria por baixo da navegação. */
+      background-color: var(--paper);
+      background-image: radial-gradient(rgba(var(--ink-rgb), 0.05) 1px, transparent 1px);
+      background-size: 16px 16px;
       /* ---------- sem risco divisório ----------
          Havia um `border-right: 2.5px solid var(--ink)` aqui. No tema
          escuro `--ink` é #F1EADC, então a divisa saía como um risco
@@ -4766,6 +4787,45 @@
       color: var(--paper);
       box-shadow: 0 0 0 var(--ink);
       transform: translate(2px, 2px);
+    }
+    /* ---------- e a faixa vermelha, que não substitui a inversão ----------
+       Marcar a seção aberta só invertendo tinta e papel funciona, mas a
+       inversão é PARECIDA com o `:active` — que também afunda 2px e come
+       a sombra. Parado numa tela, "aberto" e "sendo clicado" desenham
+       quase a mesma coisa.
+
+       A faixa é o que os separa, e ela ACRESCENTA: a inversão fica
+       exatamente como estava, e o vermelho aparece por cima. Um estado
+       tem duas marcas, o outro tem uma.
+
+       ---------- `::before`, e não `border-left` ----------
+       Uma borda de 3px entraria na conta da caixa e empurraria o ícone
+       3px para dentro só no item ativo — trocar de seção passaria a
+       mexer no alinhamento dos três. O pseudo-elemento não ocupa espaço:
+       o `.rail-item` já é `position: relative` (por causa do badge e da
+       bolinha), então basta ancorar na borda esquerda.
+
+       O raio é 6px e não 8px: o `inset: 0` de um absoluto se mede pela
+       caixa de PADDING, que fica dentro da borda de 2px do botão — o
+       canto interno tem o raio do botão menos a borda. Com 8px a faixa
+       escaparia do arredondado.
+
+       Vale nos dois estados. Medido no Chromium, nos dois temas, a 1200
+       e 1600px, contando da borda esquerda do botão:
+
+         aberto      item 172px   faixa 2..5   ícone 14..33
+         recolhido   item  36px   faixa 2..5   ícone  9..28
+
+       Recolhido é o caso apertado, e sobram 4px entre a faixa e o
+       ícone. */
+    .rail-item.ativo::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 3px;
+      border-radius: 6px 0 0 6px;
+      background: var(--red);
+      pointer-events: none;
     }
     .rail-item:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
     .rail-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
