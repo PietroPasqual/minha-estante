@@ -4142,11 +4142,27 @@
      empataria), e continua abaixo do `--z-fab`. */
   @media (min-width: 560px) {
     :root {
-      /* o que sobe e sai: respiro de cima + título + régua */
-      --mast-acima: 122px;
+      /* ---------- o que sobe e sai: título + régua ----------
+         Eram 122px, e levavam junto TODO o respiro de cima. Medido no
+         Chromium a 1440px, com a página rolada, nos dois temas: a linha
+         do usuário parava em y=0 e o selo em y=-1 — encostado no topo da
+         janela e cortado em um pixel. Abaixo dela sobravam 29px. A faixa
+         era assimétrica e o dono viu isso na tela antes de mim.
+
+         Agora ficam 12px de ar. O número não é escolhido no olho: a
+         `.user-row` já tem `margin-top: 14px`, e é DENTRO dessa margem
+         que o corte passa a cair — 12 dos 14, deixando 2px de folga para
+         a régua vermelha do título não aparecer como um toco no alto.
+         Revelar mais que isso não dá ar nenhum: traz a régua junto, e
+         foi o que a renderização mostrou quando tentei 24px.
+
+         Custo: a faixa presa vai de 64px para 76px. O cabeçalho em
+         repouso não muda de altura — o ar sai de uma margem que já
+         existia. */
+      --mast-acima: 110px;
       /* a faixa que fica, no caso comum (nome curto) — só a
          `.social-side` depende dela, e só para não encostar */
-      --mast-faixa: 64px;
+      --mast-faixa: 76px;
     }
     /* ---------- `#app-view >` e não `.masthead` solto ----------
        Cinco telas desenham um `.masthead`, e só três têm a linha do
