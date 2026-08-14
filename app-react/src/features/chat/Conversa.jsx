@@ -69,7 +69,7 @@ export default function Conversa() {
   // tempo real: assina ao abrir e CANCELA ao trocar de conversa
   useEffect(() => {
     if (!alvoId) return;
-    return chatService.assinarChat({ tipo, meuId: user.id, alvoId }, (nova) =>
+    return chatService.assinarChat({ tipo, alvoId }, (nova) =>
       setMsgs((atuais) => reconciliarMensagem(atuais, nova, user.id))
     );
   }, [tipo, alvoId, user?.id]);
