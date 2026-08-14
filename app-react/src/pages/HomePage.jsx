@@ -38,9 +38,9 @@ const PerfilAmigo = lazy(() => import("../features/social/PerfilAmigo"));
 const Perfil = lazy(() => import("../features/perfil/Perfil"));
 
 // ---------- Página principal ----------
-// As abas da estante (`Tabs`) ficam visíveis nela e no social; as abas
-// sociais (`TabsSocial`) só dentro do próprio social — chegar lá pelo PC
-// agora é o botão "Social" do Masthead. No Perfil, as duas somem.
+// Cada seção mostra a sua própria barra e só ela: as abas da estante
+// (`Tabs`) na estante, as sociais (`TabsSocial`) no social, nenhuma no
+// Perfil. Chegar ao social pelo PC é o botão do `Masthead`.
 export default function HomePage() {
   // seletores por campo: assinar a loja inteira fazia a página (e tudo
   // abaixo dela) redesenhar a cada tecla digitada na busca
@@ -134,7 +134,25 @@ export default function HomePage() {
       <main className="container">
         {/* a barra de ferramentas é da estante: não faz sentido no social/perfil */}
         {secao === "lib" && !amigoAberto && !amigoPerfilAberto && <Toolbar />}
-        {secao !== "perfil" && <Tabs />}
+        {/* ---------- as abas da estante são DA ESTANTE ---------- */}
+        {/* Elas apareciam no social também, como atalho de volta: clicar
+            em "Lendo" lá dentro levava para a estante já filtrada. Saiu a
+            pedido do dono, e a foto mostra por quê — no social a fileira
+            ocupa uma linha inteira mostrando "TODOS 37 · LENDO 2 ·
+            COMEÇAR 1", contagens da estante em cima de uma lista de
+            amigos, e nenhuma delas marcada (a marca só acende em `lib`).
+            Uma barra que não descreve o que está na tela e não indica
+            onde se está.
+
+            Nada fica inalcançável: voltar para a estante é o primeiro
+            botão da `BottomNav` no celular e o do `RailNav` no PC. O que
+            se perde é chegar lá JÁ filtrado por status, que é um atalho
+            de um toque a menos.
+
+            Vale para a estante do amigo também: `EstanteAmigo` mora na
+            seção social, e a `aba` filtra a estante de QUEM ESTÁ VENDO —
+            nunca a que está na tela. */}
+        {secao === "lib" && <Tabs />}
         {secao === "social" && <TabsSocial />}
 
         {/* O ramo da estante não tem componente adiado, então o Suspense
