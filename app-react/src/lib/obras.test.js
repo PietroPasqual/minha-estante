@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { trocarObra, porObra, trocarVarias, semObra } from "./obras";
+import { inserirObra, trocarObra, porObra, trocarVarias, semObra } from "./obras";
 
 const lista = () => [
   { id: "1", name: "A", chapter: 1, status: "lendo", tags: [] },
@@ -142,5 +142,37 @@ describe("semObra", () => {
     const antes = lista();
     expect(semObra(antes, "nao-existe")).toBe(antes);
     expect(semObra([], "1")).toEqual([]);
+  });
+});
+
+// ---------- a obra que entrava duas vezes ----------
+// Foto do dono: uma série adicionada virou dois cartões idênticos. Dois
+// caminhos inserem a mesma obra (a resposta do `criarObra` e o aviso do
+// Realtime), e quando o aviso chega primeiro os dois inserem.
+describe("inserirObra", () => {
+  const a = { id: "1", name: "A" };
+  const b = { id: "2", name: "B" };
+
+  it("põe na frente quando é nova", () => {
+    expect(inserirObra([b], a)).toEqual([a, b]);
+  });
+
+  it("não duplica quando o id já está na lista", () => {
+    const lista = inserirObra([a, b], { ...a });
+    expect(lista.map((o) => o.id)).toEqual(["1", "2"]);
+  });
+
+  // Troca em vez de ignorar: quem chega depois é a versão do servidor,
+  // com o que o banco preencheu.
+  it("troca pelo que chegou, sem mudar a ordem", () => {
+    const lista = inserirObra([a, b], { id: "1", name: "A do servidor" });
+    expect(lista[0].name).toBe("A do servidor");
+    expect(lista.map((o) => o.id)).toEqual(["1", "2"]);
+  });
+
+  it("aguenta lista estranha e obra sem id", () => {
+    expect(inserirObra(null, a)).toEqual([a]);
+    expect(inserirObra([a], null)).toEqual([a]);
+    expect(inserirObra([a], { name: "sem id" })).toEqual([a]);
   });
 });
