@@ -144,22 +144,25 @@ describe("o cabeçalho marca a seção aberta", () => {
     montar({ secao: "lib" });
     render(<Masthead />);
     expect(botao("Guia").className).not.toContain("ativo");
-    expect(botao("EN").className).not.toContain("ativo");
+    expect(botao("PT").className).not.toContain("ativo");
   });
 });
 
 // ---------- o seletor de idioma ----------
+// O rótulo mostra a língua ATUAL, e não o destino do toque. Era o
+// contrário (o padrão da Wikipédia), e foi trocado a pedido do dono.
 describe("o cabeçalho tem o seletor PT/EN", () => {
-  it("em português, o botão mostra 'EN' — a língua que o toque leva", () => {
+  it("em português, o botão mostra 'PT' — a língua de agora", () => {
     montar({ idioma: "pt" });
     render(<Masthead />);
-    expect(screen.getByText("EN")).toBeTruthy();
+    expect(screen.getByText("PT")).toBeTruthy();
+    expect(screen.queryByText("EN")).toBeNull();
   });
 
-  it("em inglês, o botão mostra 'PT' e o resto do cabeçalho já traduziu", () => {
+  it("em inglês, o botão mostra 'EN' e o resto do cabeçalho já traduziu", () => {
     montar({ idioma: "en" });
     render(<Masthead />);
-    expect(screen.getByText("PT")).toBeTruthy();
+    expect(screen.getByText("EN")).toBeTruthy();
     expect(screen.getByText("Shelf")).toBeTruthy();
     expect(screen.getByText("Profile")).toBeTruthy();
   });
@@ -167,7 +170,23 @@ describe("o cabeçalho tem o seletor PT/EN", () => {
   it("tocar troca o idioma no estado", () => {
     montar({ idioma: "pt" });
     render(<Masthead />);
-    fireEvent.click(screen.getByText("EN"));
+    fireEvent.click(screen.getByText("PT"));
     expect(useStore.getState().idioma).toBe("en");
+  });
+
+  // ---------- o rótulo curto virou ESTADO, então a ação tem que estar dita ----------
+  // Com "PT" na tela, o texto sozinho não diz mais o que o toque faz — e
+  // "PT" até convida à leitura errada ("clique para pôr em português").
+  // Quem usa leitor de tela nunca dependeu do rótulo curto: a ação está
+  // por extenso no `aria-label`, e é ele que precisa continuar certo.
+  it("o rótulo diz o estado; o aria-label diz a AÇÃO", () => {
+    montar({ idioma: "pt" });
+    render(<Masthead />);
+    expect(screen.getByLabelText(/Switch to English/i)).toBeTruthy();
+
+    cleanup();
+    montar({ idioma: "en" });
+    render(<Masthead />);
+    expect(screen.getByLabelText(/Mudar para português/i)).toBeTruthy();
   });
 });
