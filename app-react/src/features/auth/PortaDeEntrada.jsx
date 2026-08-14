@@ -16,7 +16,11 @@ import { jaEntrouNesteAparelho } from "../../lib/apresentacao";
 // formulário depois (pelo botão "Entrar" da apresentação) é local: não
 // precisa reler o armazenamento de novo.
 export default function PortaDeEntrada() {
-  const [querEntrar, setQuerEntrar] = useState(jaEntrouNesteAparelho);
-  if (querEntrar) return <AuthScreen />;
-  return <Apresentacao aoEntrar={() => setQuerEntrar(true)} />;
+  // guarda o MODO pedido, e não só "quer entrar": quem clicou em "Criar
+  // conta" na apresentação precisa cair no formulário já em cadastro —
+  // mandá-lo para "Entrar" faria a pessoa procurar de novo o caminho que
+  // ela acabou de escolher.
+  const [porta, setPorta] = useState(() => (jaEntrouNesteAparelho() ? "login" : null));
+  if (porta) return <AuthScreen modoInicial={porta} />;
+  return <Apresentacao aoEntrar={setPorta} />;
 }

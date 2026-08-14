@@ -1,5 +1,5 @@
 import Card from "../../components/Card";
-import { TAGLINE } from "../../lib/apresentacao";
+import { TAGLINE, EXEMPLOS } from "../../lib/apresentacao";
 
 // ---------- O lado direito da entrada, no PC ----------
 // A tela de entrada era um cartão de 420px no meio de um monitor: 90% de
@@ -32,38 +32,6 @@ import { TAGLINE } from "../../lib/apresentacao";
 // no CSS impede o toque, e `aria-hidden` tira do caminho de quem usa
 // leitor de tela: para essa pessoa o que importa nesta tela é o
 // formulário, e um card que não faz nada seria só ruído.
-const AGORA = new Date().toISOString();
-
-const EXEMPLOS = [
-  {
-    id: "vitrine-manga",
-    user_id: "vitrine",
-    name: "Berserk",
-    tipo: "manga",
-    chapter: 212,
-    last_chapter: 364,
-    status: "lendo",
-    favorite: true,
-    rating: 10,
-    tags: ["ação", "sobrenatural"],
-    created_at: AGORA,
-    updated_at: AGORA,
-  },
-  {
-    id: "vitrine-serie",
-    user_id: "vitrine",
-    name: "Arcane",
-    tipo: "serie",
-    chapter: 9,
-    last_chapter: 9,
-    temporada: 2,
-    status: "finalizado",
-    rating: 9,
-    tags: ["animação"],
-    created_at: AGORA,
-    updated_at: AGORA,
-  },
-];
 
 export default function VitrineEntrada() {
   return (

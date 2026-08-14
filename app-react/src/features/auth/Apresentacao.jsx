@@ -1,4 +1,6 @@
 import { TAGLINE, SUBTITULO, destaquesDaApresentacao } from "../../lib/apresentacao";
+import Card from "../../components/Card";
+import { EXEMPLOS } from "../../lib/apresentacao";
 import { ICONE_GUIA } from "../../components/IconesGuia";
 
 // ---------- Página de apresentação ----------
@@ -31,10 +33,34 @@ export default function Apresentacao({ aoEntrar }) {
         <section className="apresenta-hero">
           <p className="apresenta-tagline">{TAGLINE}</p>
           <p className="apresenta-sub">{SUBTITULO}</p>
-          <button type="button" className="btn-primary" onClick={aoEntrar}>
-            Entrar
-          </button>
+          {/* Dois caminhos, e não um. O botão único levava sempre ao
+              modo "Entrar", e quem chega pela apresentação é justamente
+              quem NÃO tem conta — tinha de entrar no formulário e achar
+              o "criar conta" lá dentro. */}
+          <div className="apresenta-portas">
+            <button type="button" className="btn-primary" onClick={() => aoEntrar("cadastro")}>
+              Criar conta
+            </button>
+            <button type="button" className="link-btn" onClick={() => aoEntrar("login")}>
+              Já tenho conta
+            </button>
+          </div>
         </section>
+
+        {/* ---------- o produto, e não um desenho dele ----------
+            São os componentes `Card` DE VERDADE, os mesmos dois da
+            vitrine do PC (ver VitrineEntrada.jsx, que explica por que
+            card e não capa). Mostrar o componente acompanha o tema
+            sozinho, não custa byte de imagem e não envelhece — uma
+            captura de tela mentiria no dia seguinte a qualquer mudança.
+
+            Inerte: os botões do card chamam a loja, e aqui não há sessão
+            para eles mexerem. */}
+        <div className="apresenta-exemplo" aria-hidden="true">
+          {EXEMPLOS.map((obra) => (
+            <Card key={obra.id} obra={obra} confirmando={false} novos={0} selecionada={false} />
+          ))}
+        </div>
 
         {/* Os mesmos seis verbetes de lib/apresentacao.js, sem reescrever
             texto aqui — se um `desc` mudar no Guia, muda aqui sozinho. O

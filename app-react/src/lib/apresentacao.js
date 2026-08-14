@@ -82,3 +82,46 @@ export const jaEntrouNesteAparelho = () => ler(CHAVE_JA_ENTROU) === "1";
 export function marcarQueJaEntrou() {
   escrever(CHAVE_JA_ENTROU, "1");
 }
+
+// ---------- as obras de exemplo ----------
+// A vitrine do PC e a apresentação mostram os MESMOS dois cartões. Dois
+// lugares com dados próprios divergiriam no primeiro ajuste, e o
+// visitante veria duas versões do produto conforme a porta por onde
+// entrou. Moram aqui, e não num dos componentes, porque são dado puro —
+// e porque `lib/` é o único lugar que as duas telas podem importar sem
+// uma depender da outra.
+//
+// Um mangá com CAP. e uma série com EP.: os dois dizem, sem texto, que
+// cabem na mesma estante.
+const AGORA = new Date().toISOString();
+
+export const EXEMPLOS = [
+  {
+    id: "vitrine-manga",
+    user_id: "vitrine",
+    name: "Berserk",
+    tipo: "manga",
+    chapter: 212,
+    last_chapter: 364,
+    status: "lendo",
+    favorite: true,
+    rating: 10,
+    tags: ["ação", "sobrenatural"],
+    created_at: AGORA,
+    updated_at: AGORA,
+  },
+  {
+    id: "vitrine-serie",
+    user_id: "vitrine",
+    name: "Arcane",
+    tipo: "serie",
+    chapter: 9,
+    last_chapter: 9,
+    temporada: 2,
+    status: "finalizado",
+    rating: 9,
+    tags: ["animação"],
+    created_at: AGORA,
+    updated_at: AGORA,
+  },
+];

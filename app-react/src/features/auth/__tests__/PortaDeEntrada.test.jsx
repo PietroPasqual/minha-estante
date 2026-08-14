@@ -27,7 +27,8 @@ afterEach(cleanup);
 describe("PortaDeEntrada escolhe entre apresentação e formulário", () => {
   it("quem nunca entrou neste aparelho vê a apresentação, não o formulário", () => {
     render(<PortaDeEntrada />);
-    expect(screen.getByText("Entrar")).toBeTruthy();
+    expect(screen.getByText("Criar conta")).toBeTruthy();
+    expect(screen.getByText("Já tenho conta")).toBeTruthy();
     expect(document.getElementById("auth-pass")).toBeNull();
   });
 
@@ -38,10 +39,28 @@ describe("PortaDeEntrada escolhe entre apresentação e formulário", () => {
     expect(document.getElementById("apresentacao-view")).toBeNull();
   });
 
-  it("clicar em Entrar na apresentação abre o formulário", () => {
+  it("clicar em Já tenho conta abre o formulário de entrada", () => {
     render(<PortaDeEntrada />);
-    fireEvent.click(screen.getByText("Entrar"));
+    fireEvent.click(screen.getByText("Já tenho conta"));
     expect(document.getElementById("auth-pass")).not.toBeNull();
     expect(document.getElementById("apresentacao-view")).toBeNull();
+  });
+});
+
+// ---------- quem chega pela apresentação não tem conta ----------
+// O botão único levava sempre ao modo "Entrar", e a pessoa tinha de
+// achar o "criar conta" dentro do formulário — procurando de novo o
+// caminho que ela acabou de escolher.
+describe("a porta escolhida decide o modo do formulário", () => {
+  it("Criar conta abre o formulário já em cadastro", () => {
+    render(<PortaDeEntrada />);
+    fireEvent.click(screen.getByText("Criar conta"));
+    expect(screen.getByRole("heading", { name: /criar conta/i })).toBeTruthy();
+  });
+
+  it("Já tenho conta abre em entrar", () => {
+    render(<PortaDeEntrada />);
+    fireEvent.click(screen.getByText("Já tenho conta"));
+    expect(screen.getByRole("heading", { name: /entrar/i })).toBeTruthy();
   });
 });
