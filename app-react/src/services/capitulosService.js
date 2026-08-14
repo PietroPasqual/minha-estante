@@ -599,6 +599,49 @@ export async function conferirVarias(obras, aoProgresso) {
   return saida;
 }
 
+// ---------- as capas que faltam, em lote ----------
+// Mesmo desenho do `conferirVarias` logo acima — uma de cada vez, com
+// pausa, e a que falhar não leva as outras junto. Devolve
+// `{ [obraId]: { capa } }`.
+//
+// ---------- `true` no terceiro argumento, e é o ponto ----------
+// É o `precisaCapa` do `buscarCapitulos`. Sem ele, uma linha do catálogo
+// com contagem e SEM `capa_url` responde a busca e encerra: a obra volta
+// sem capa por mais que se procure. Foi exatamente esse beco que fez o
+// dono apertar o 🔎 repetidas vezes sem resultado, e é a razão de este
+// lote existir. Chamar sem o `true` aqui devolveria 700 obras sem capa
+// em silêncio — a varredura correria inteira, e não acharia nada.
+//
+// ---------- por que dá para parar no meio ----------
+// O `conferirVarias` não tem parada, e não precisa: ele roda sobre as
+// obras EM LEITURA, que são poucas. Este roda sobre tudo que não tem
+// capa — 700 obras a 350ms são quatro minutos. Quatro minutos sem
+// botão de parar é uma tela travada.
+//
+// `deveParar` é conferido ANTES de cada obra, e não durante: a que já
+// saiu para a rede termina e conta. Parar no meio não desfaz nada — o
+// que já foi encontrado até ali é gravado pelo store do mesmo jeito.
+export async function buscarCapasDe(obras, aoProgresso, deveParar) {
+  const saida = {};
+  const lista = Array.isArray(obras) ? obras : [];
+
+  for (let i = 0; i < lista.length; i++) {
+    if (deveParar && deveParar()) return { capas: saida, tentadas: i, parou: true };
+
+    const o = lista[i];
+    if (aoProgresso) aoProgresso(i + 1, lista.length, o.name);
+    try {
+      const r = await buscarCapitulos(o.name, o.tipo, true);
+      if (r && r.capa) saida[o.id] = { capa: r.capa };
+    } catch (e) {
+      /* ignora a que falhar e segue */
+    }
+    if (i < lista.length - 1) await new Promise((r) => setTimeout(r, 350));
+  }
+
+  return { capas: saida, tentadas: lista.length, parou: false };
+}
+
 // Sugestões enquanto a pessoa digita o nome: várias opções com capa e
 // total de capítulos, para escolher em vez de digitar tudo na mão.
 export const buscarSugestoes = (nome, tipo = "manga", limite = 5) =>

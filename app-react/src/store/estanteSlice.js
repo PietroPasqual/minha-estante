@@ -28,7 +28,8 @@ import { lerMeta, registrarLeitura } from "../lib/meta";
 import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
 import { notasDaComunidade } from "../services/notasService";
 import { publicarAtividades } from "../services/feedService";
-import { conferirVarias } from "../services/capitulosService";
+import { conferirVarias, buscarCapasDe } from "../services/capitulosService";
+import { semCapa, aplicarCapas, resumoDasCapas } from "../lib/capas";
 import { calcularStreak, melhorStreak } from "../lib/streak";
 import { cruzouMarco } from "../lib/marcos";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
@@ -103,6 +104,16 @@ export const criarEstanteSlice = (set, get) => ({
   limparMarco: () => set({ marcoNovo: null }),
   novidades: {}, // obraId -> capítulos novos desde a última conferida
   conferindo: null, // { feitas, total, nome } enquanto confere
+  // { feitas, total, nome } enquanto o lote de capas roda, e `null`
+  // fora dele. É o mesmo formato do `conferindo` de propósito: as duas
+  // telas mostram a mesma barra, e um formato só evita dois jeitos de
+  // dizer "vai em 40 de 700".
+  preenchendoCapas: null,
+  // Vira `true` quando a pessoa aperta "Parar". O lote confere isto
+  // antes de cada obra. É estado do store, e não um `useRef` da tela,
+  // porque quem lê é o serviço — e porque fechar Configurações no meio
+  // não pode deixar um lote correndo sem ninguém para pará-lo.
+  pararCapas: false,
   // --- a nota que os OUTROS deram (midia_id -> { media, n }) ---
   // Sem cache no aparelho de propósito, ao contrário de `obras` e
   // `leituras`: é uma média que muda com o que os outros fazem, e
@@ -303,6 +314,64 @@ export const criarEstanteSlice = (set, get) => ({
     if (!alvo.length) return;
     setTimeout(() => get().conferirNovidades(), 4000); // deixa a tela carregar antes
   },
+
+  // ---------- o lote de capas ----------
+  // Procura capa para TODA obra que não tem uma. Quem decide o alvo e o
+  // que gravar é o `lib/capas.js`; a rede é do `buscarCapasDe`.
+  //
+  // Nasceu de um caso real: 700 obras importadas do AniList numa noite
+  // de internet ruim, parte sem capa, e um botão 🔎 que conserta uma de
+  // cada vez.
+  //
+  // ---------- a gravação vem DEPOIS, e de uma vez ----------
+  // O `conferirNovidades` grava assim e pelo mesmo motivo: um
+  // `salvarCampos` por obra durante a varredura seriam 700 idas ao banco
+  // intercaladas com 700 idas à rede, e a barra de progresso passaria a
+  // medir as duas coisas somadas. Aqui a varredura é só leitura, e o
+  // banco leva uma rajada no fim.
+  preencherCapas: async () => {
+    if (get().preenchendoCapas) return;
+
+    const alvo = semCapa(get().obras);
+    if (!alvo.length) {
+      get().mostrarToast("Todas as obras já têm capa.");
+      return;
+    }
+
+    set({ preenchendoCapas: { feitas: 0, total: alvo.length, nome: "" }, pararCapas: false });
+    try {
+      const { capas, tentadas, parou } = await buscarCapasDe(
+        alvo,
+        (feitas, total, nome) => set({ preenchendoCapas: { feitas, total, nome } }),
+        () => get().pararCapas
+      );
+
+      // `get().obras` agora, e não o `alvo` de minutos atrás: o lote é
+      // longo, e nesse tempo a capa pode ter chegado à mão ou por outro
+      // aparelho (`useRealtimeObras`). O `aplicarCapas` descarta quem já
+      // tem capa — gravar por cima desfaria a escolha mais nova.
+      const atualizar = aplicarCapas(get().obras, capas);
+
+      if (atualizar.length) {
+        const porId = new Map(atualizar.map(({ id, ...campos }) => [id, campos]));
+        get().definirObras(trocarVarias(get().obras, porId));
+        await Promise.all(
+          atualizar.map(({ id, ...campos }) => get().salvarCampos(id, campos, "capa"))
+        );
+      }
+
+      get().mostrarToast(resumoDasCapas({ achadas: atualizar.length, tentadas, parou }));
+    } catch (e) {
+      get().mostrarToast("Não foi possível procurar as capas agora.");
+    } finally {
+      set({ preenchendoCapas: null, pararCapas: false });
+    }
+  },
+
+  // O botão "Parar". Não interrompe a obra que já saiu para a rede: ela
+  // termina e conta. O que já foi encontrado até aqui é gravado — parar
+  // não desfaz nada.
+  pararDePreencherCapas: () => set({ pararCapas: true }),
 
   // Marca as novidades de uma obra como vistas (ao ler ou abrir).
   // Abre a escolha de amigo para recomendar uma obra.
