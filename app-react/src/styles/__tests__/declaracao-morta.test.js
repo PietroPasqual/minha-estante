@@ -98,6 +98,58 @@ describe("nenhuma declaração do CSS morre em silêncio", () => {
     expect(regras.size, "o parser não achou regra nenhuma: ele quebrou").toBeGreaterThan(500);
   });
 
+  // ---------- a morte que atravessa contextos ----------
+  // O teste acima só enxerga duas regras no MESMO contexto. Falta a outra
+  // metade, e ela é pior de achar: uma regra dentro de `@media` que uma
+  // regra BASE, escrita mais abaixo no arquivo, sobrescreve. `@media` não
+  // acrescenta especificidade nenhuma — empatando, a cascata decide por
+  // ordem, e quem está por último vence, esteja ou não dentro de uma
+  // consulta de mídia.
+  //
+  // Não é hipótese, e não é uma vez só. Quando este teste foi escrito a
+  // varredura achou duas, e o navegador confirmou as duas:
+  //
+  //   `.apresenta-wrap`  pedia 760 / 820 / 1080 / 1320px de largura em
+  //                      quatro degraus, e desenhava 680px a 1024, 1440 e
+  //                      2000px — as quatro mortas. Confirmado por
+  //                      mutação: trocar o 1320 por 1900 não mexeu um
+  //                      pixel a 2000px.
+  //   `.logout-btn svg`  pedia 15px acima de 1200px e desenhava 13px em
+  //                      1200, 1440 e 2000px — metade do "alvo de mouse,
+  //                      não de dedo" nunca chegou à tela, enquanto a
+  //                      outra metade (a fonte) chegava.
+  //
+  // O conserto das duas foi o mesmo, e é o que este teste protege: a
+  // regra da `@media` vai para DEPOIS da base, ou o par troca de forma
+  // (o `--apres-larg`, lido pela caixa e pelo título, é o caso da
+  // apresentação). Escrever a `@media` antes da base é escrever letra
+  // morta com cara de regra viva.
+  it("nenhuma regra de @media morre para uma regra base escrita depois", () => {
+    const mortas = [];
+    for (const [chave, ocorrencias] of regras) {
+      const [ctx, sel] = chave.split(" || ");
+      if (!/width/.test(ctx || "")) continue;
+      // contexto vazio = regra de topo; a chave nasce com o `|| ` na frente
+      const base = regras.get(" || " + sel);
+      if (!base) continue;
+      for (const dentro of ocorrencias) {
+        const props = propriedadesDe(dentro.corpo);
+        for (const depois of base) {
+          if (depois.linha <= dentro.linha) continue;
+          const daBase = propriedadesDe(depois.corpo);
+          for (const [prop, valor] of props)
+            if (daBase.has(prop))
+              mortas.push(
+                `linha ${dentro.linha}: \`${sel} { ${prop}: ${valor} }\` dentro de ` +
+                  `[${ctx}] nunca chega à tela — a linha ${depois.linha} redeclara ` +
+                  `(${daBase.get(prop)}) na base, DEPOIS, e @media não dá especificidade`
+              );
+        }
+      }
+    }
+    expect([...new Set(mortas)]).toEqual([]);
+  });
+
   it("nenhuma propriedade é redeclarada pelo mesmo seletor no mesmo contexto", () => {
     const mortas = [];
     for (const [chave, ocorrencias] of regras) {
