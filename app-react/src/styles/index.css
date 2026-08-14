@@ -4577,14 +4577,35 @@
       white-space: nowrap;
       border: 0;
     }
-    /* O contador de convites continua sumindo de vez, e isso é uma
-       pergunta em aberto — não um esquecimento. Ele é o item C2 do
-       documento: recolhido, o convite parado desaparece enquanto a
-       bolinha de "não lida" sobrevive e ainda ganha um canto. São dois
-       avisos do MESMO item com destinos opostos, e decidir entre eles é
-       decisão de produto, não conserto. Fica separado para poder mudar
-       sozinho. */
-    .rail-recolhido .con-badge { display: none; }
+    /* ---------- o convite parado também sobrevive ao recolher ----------
+       Ele levava `display: none` aqui, enquanto a bolinha de "não lida"
+       sobrevivia e ainda ganhava um canto. Dois avisos do MESMO item
+       "Social", com destinos opostos.
+
+       O documento oferecia deixar como estava, argumentando que o
+       convite seria recuperável pelo cabeçalho. Não é: o `.con-badge` do
+       Masthead mora dentro de `.logout-btn.desktop-only`, e essa classe
+       é `display: none` a partir de 1200px — exatamente onde o rail
+       existe. Com a tira recolhida, o convite não aparecia em lugar
+       NENHUM da tela. Não era escolha de desenho, era um aviso perdido.
+
+       ---------- por que os dois não dividem o mesmo canto ----------
+       Recolhido sobram 36px úteis (64px de tira menos 14px de cada
+       lado). A bolinha fica em `top/right: 5px`. Um badge de dois
+       dígitos mede ~20px: posto à esquerda com 5px de recuo, ele iria de
+       5 a 25px, e a bolinha começa em 23px — encostam.
+
+       Por isso a separação é VERTICAL, e não horizontal: é o único eixo
+       que sobra. A bolinha fica onde já estava (não se mexe no que
+       funciona) e o número desce para o pé do botão. */
+    .rail-recolhido .con-badge {
+      position: absolute;
+      bottom: 3px; right: 3px;
+      margin-left: 0;
+      /* a mesma linha de base do texto do badge aberto, sem o respiro
+         lateral que só faz sentido ao lado de um rótulo */
+      line-height: 1.4;
+    }
     /* sem rótulo, o ícone manda no alinhamento: centraliza, e o ponto de
        "não lida" sai do canto para não sobrar meio soltinho */
     .rail-recolhido .rail-item { justify-content: center; padding-left: 0; padding-right: 0; }
@@ -4632,6 +4653,25 @@
     }
     .rail-item:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
     .rail-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    /* ---------- e a bolinha CONTINUA bolinha ----------
+       Perguntado (item C6 do documento) se ela não deveria virar um
+       número, como o `.con-badge` do mesmo item. A resposta é não, por
+       duas razões que só apareceram olhando o dado.
+
+       A primeira: `naoLidas` guarda IDS DE AMIGOS com mensagem não lida
+       (socialSlice.js), e não mensagens. Um "3" ali diria "três amigos",
+       mas seria lido como "três mensagens" — informação errada, e mais
+       errada do que não ter número nenhum.
+
+       A segunda: o BottomNav já resolve os dois do mesmo jeito, com
+       `.con-badge` numérico para convite e `.bnav-dot` para não lida. O
+       rail existe justamente para quem aprendeu a navegar no celular não
+       reaprender nada no PC — e há teste prendendo os dois com os mesmos
+       caminhos na mesma ordem. Divergir aqui criaria a segunda gramática
+       de aviso do app.
+
+       Então a distinção não é inconsistência: número é o que se CONTA
+       (convites), bolinha é o que só se sabe que existe. */
     .rail-ponto {
       width: 8px; height: 8px;
       border-radius: 50%;
