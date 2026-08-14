@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { analisarCss } from "./analisar-css";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 
@@ -57,5 +58,62 @@ describe("botão que vira só ícone continua alcançável com o dedo", () => {
   it("as duas medidas moram no mesmo bloco, e não soltas", () => {
     const solta = css.replace(bloco, "").match(/^\s*\.stats-btn\s*\{[^}]*min-width:\s*44px/m);
     expect(solta, "a largura mínima escapou do bloco de toque e vale no PC também").toBe(null);
+  });
+});
+
+// ---------- e o que some no celular não pode levar o NOME junto ----------
+// O C1 do rail achou o padrão: rótulo escondido com `display: none` ao
+// lado de um ícone que não conta como texto. `display: none` some do
+// leitor de tela também, então o controle fica sem nome nenhum.
+//
+// Varrido o resto do app atrás do mesmo caso, a barra da estante tinha
+// TRÊS, todos abaixo de 560px:
+//
+//   `<select id="sort">`  o `<label for=sort>` é a única fonte de nome
+//                         dele (sem `aria-label`, sem `title`, ao
+//                         contrário do select de tipo logo acima) — e o
+//                         rótulo levava `display: none`
+//   botão de vista        `▦`/`≡`/`▤` são CARACTERES, não SVG: contam
+//                         como texto, e o nome virava o glifo
+//   botão "⋯ Mais"        o mesmo, com `⋯`
+//
+// Os dois botões já tinham `title` bom; o que faltava era o glifo dizer
+// que é decoração, para o nome cair nele.
+//
+// ---------- por que o guarda é daqui, e não de um teste de componente ----------
+// Em jsdom não há folha de estilo aplicada: o rótulo do `sort` está
+// "visível" lá em qualquer largura, e o teste do Toolbar não teria como
+// cair. Só a leitura do CSS pega.
+describe("o que some no celular não leva o nome do controle junto", () => {
+  // `analisarCss` e não regex: ele diz em QUAL `@media` cada regra mora.
+  // Uma busca por texto acha primeiro a regra base do rótulo (a que dá
+  // cor e peso, fora de qualquer media) e conclui a coisa errada — foi o
+  // que aconteceu na primeira versão deste teste.
+  const regras = analisarCss(css).filter((r) => r.sel === '.subbar label[for="sort"]');
+
+  it("a regra base e a do celular existem", () => {
+    expect(regras.length, "sumiu a regra do rótulo de ordenação").toBeGreaterThanOrEqual(2);
+    expect(
+      regras.some((r) => !r.contexto),
+      "sumiu o estilo visual do rótulo"
+    ).toBe(true);
+    expect(
+      regras.some((r) => /max-width/.test(r.contexto)),
+      "sumiu a regra do celular"
+    ).toBe(true);
+  });
+
+  it("no celular ele sai da tela, e não some", () => {
+    const noCelular = regras.filter((r) => /max-width/.test(r.contexto));
+    expect(noCelular.length).toBeGreaterThan(0);
+    for (const r of noCelular) {
+      const corpo = r.corpo.replace(/\/\*[\s\S]*?\*\//g, " ");
+      expect(
+        corpo,
+        "`display: none` tira o rótulo do leitor de tela: o select fica sem nome"
+      ).not.toMatch(/display:\s*none/);
+      expect(corpo).toMatch(/position:\s*absolute/);
+      expect(corpo).toMatch(/clip:\s*rect\(0, 0, 0, 0\)/);
+    }
   });
 });
