@@ -481,9 +481,15 @@ describe("o botão de recolher não foge do ponteiro", () => {
 
   it("é um quadrado, e não a largura da tira", () => {
     const corpo = semComentario(btn().corpo);
-    expect(corpo, "voltou a ocupar a linha inteira").not.toMatch(/width:\s*100%/);
-    expect(corpo).toMatch(/width:\s*3[0-9]px/);
-    expect(corpo).toMatch(/height:\s*3[0-9]px/);
+    // `(?<!-)` porque o botão TEM um `max-width: 100%` — o teto que o C8
+    // pôs para ele encolher em vez de vazar. Sem a âncora, a regex casa
+    // com o teto e acusa o defeito contrário do que existe.
+    expect(corpo, "voltou a ocupar a linha inteira").not.toMatch(/(?<!-)\bwidth:\s*100%/);
+    expect(corpo).toMatch(/(?<!-)\bwidth:\s*3[0-9]px/);
+    // o quadrado vem do `aspect-ratio`, e não de uma altura fixa igual à
+    // largura: com altura fixa o `max-width` do C8 morderia só um lado e
+    // o botão viraria retângulo
+    expect(corpo).toMatch(/aspect-ratio:\s*1/);
   });
 
   // ---------- o guarda que importa ----------
@@ -551,6 +557,60 @@ describe("recolher é um movimento, não um salto", () => {
   it("quem pediu menos movimento não vê a transição", () => {
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*\s*\{[^}]*transition:\s*none\s*!important/
+    );
+  });
+});
+
+// ---------- nada na tira estreita passa raspando ----------
+// O avatar mantinha os 34px do estado aberto dentro de 36px úteis (64px
+// de tira menos 14px de respiro de cada lado). Passava por 2px, e só
+// porque tudo aqui é `border-box`.
+//
+// Medido no Chromium, mexendo só no respiro da tira, ANTES:
+//
+//   respiro 14  útil 36  avatar 34  sobra  2  ok
+//   respiro 15  útil 34  avatar 34  sobra  0  encostando
+//   respiro 16  útil 32  avatar 34  sobra -2  vaza
+//   respiro 18  útil 28  avatar 34  sobra -6  vaza e abre rolagem lateral
+//
+// A mesma varredura DEPOIS mostrou que o defeito não era só do avatar: a
+// partir de 17px de respiro quem estourava era o `.rail-alternar`, de
+// 32px fixos. Os dois ganharam o mesmo teto, e agora:
+//
+//   respiro 14  sobra 8   respiro 18  sobra 0   respiro 22  encolhe para 20
+//   vaza=não e rolagem=não em todos
+describe("a tira recolhida não estoura com um ajuste de respiro", () => {
+  // Quem tem medida fixa dentro de 36px úteis: o avatar do rodapé e o
+  // botão de recolher. Os itens de navegação não entram — são `stretch`
+  // e acompanham a caixa sozinhos.
+  const comTeto = [
+    [".rail-recolhido .rail-avatar", "o avatar do rodapé"],
+    [".rail-alternar", "o botão de recolher"],
+  ];
+
+  for (const [sel, oque] of comTeto) {
+    it(`${oque} encolhe em vez de vazar`, () => {
+      const r = regras.filter((x) => x.sel === sel).find((x) => /width:\s*\d+px/.test(x.corpo));
+      expect(r, `sumiu a regra de ${oque}`).toBeTruthy();
+      const corpo = semComentario(r.corpo);
+      expect(corpo, `${oque} volta a vazar quando o respiro da tira mudar`).toMatch(
+        /max-width:\s*100%/
+      );
+      // sem o `aspect-ratio`, o `max-width` morde só a largura e o
+      // quadrado/círculo vira elipse
+      expect(corpo, `${oque} deforma quando o teto morde`).toMatch(/aspect-ratio:\s*1/);
+      expect(corpo, "altura fixa ignora o teto e desmancha a forma").not.toMatch(/height:\s*\d+px/);
+    });
+  }
+
+  // O avatar não pode manter a medida do estado aberto: é ela que
+  // passava por 2px.
+  it("o avatar recolhido é menor que o aberto", () => {
+    const aberto = de(".rail-avatar").find((r) => /width:\s*\d+px/.test(r.corpo));
+    const recolhido = de(".rail-recolhido .rail-avatar")[0];
+    const px = (c) => Number(semComentario(c).match(/width:\s*(\d+)px/)[1]);
+    expect(px(recolhido.corpo), "o avatar voltou ao tamanho do estado aberto").toBeLessThan(
+      px(aberto.corpo)
     );
   });
 });
