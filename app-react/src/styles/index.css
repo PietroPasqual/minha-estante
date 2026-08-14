@@ -2483,6 +2483,23 @@
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
+    /* ---------- o respiro que o par de botões não tinha ----------
+       O espaço abaixo do título vinha do `margin-bottom: 6px` do próprio
+       `.chart-title`. Só que o par de botões é MAIS ALTO que o título
+       mais essa margem, então quem definia a base da linha era ele — e
+       ele não tem margem nenhuma.
+
+       Medido no Chromium, nos dois temas, a 390, 900 e 1440px, nas duas
+       vistas: 6px abaixo do título e ZERO abaixo dos botões, nos doze
+       casos. Os botões encostavam no mapa e no gráfico, que foi o que o
+       dono fotografou.
+
+       A margem fica AQUI, e não no `.chart-title`: o título é usado em
+       catorze lugares (Ano a ano, Seus gêneros, Sua resenha…) e só este
+       tem o par de botões ao lado. Mexer nele empurraria todos os outros
+       gráficos do app para resolver um caso. O `.chart-head` só existe
+       no bloco dos seis meses, então a regra nasce escopada. */
+    margin-bottom: 10px;
   }
   .chart-vistas { display: inline-flex; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
   .chart-vista {
