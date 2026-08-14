@@ -33,6 +33,19 @@ const montar = (p = {}) =>
     toast: null,
     streak: { atual: 0, hojeLido: false },
     secao: "lib",
+    // ---------- este precisa ser zerado, e o motivo é sutil ----------
+    // O `cleanup` desmonta o componente, mas a loja é módulo e sobrevive
+    // entre testes: `setState` MESCLA, então o que um teste liga fica
+    // ligado para o próximo.
+    //
+    // Morde aqui de verdade: o teste "nenhum botão leva ao Feed" clica em
+    // TODOS os botões do rail, e um deles passou a ser o de arquivadas.
+    // Sem esta linha ele deixava `mostrarArquivadas: true`, e os testes
+    // seguintes procuravam "Ver arquivadas" num botão que já dizia
+    // "Voltar à estante".
+    mostrarArquivadas: false,
+    statsAberto: false,
+    roletaAberta: false,
     // fixo em português: o padrão real vem do idioma do navegador, e o
     // jsdom fala "en-US" — sem isto os textos abaixo quebrariam
     idioma: "pt",
@@ -491,5 +504,88 @@ describe("o botão de recolher mostra um chevron de verdade", () => {
     render(<RailNav />);
     expect(alternar().querySelector("[aria-hidden]")).toBeTruthy();
     expect(screen.getByRole("button", { name: /menu/i })).toBeTruthy();
+  });
+});
+
+// ---------- o vão do rail virou destino ----------
+// Abaixo dos três caminhos o rail ia vazio até o rodapé — ~500px numa
+// janela de 820, e o dono pediu para ocupar. O que entra não é invenção:
+// Estatísticas, Sortear e Arquivo já existiam atrás do "⋯ Mais" da barra
+// da estante, que os agrupou "para a barra não estourar". É falta de
+// espaço na barra, e no rail sobra.
+describe("os destinos secundários do rail", () => {
+  const extra = (nome) => screen.getByText(nome).closest("button");
+
+  it("os três aparecem", () => {
+    montar();
+    render(<RailNav />);
+    expect(extra("Estatísticas")).toBeTruthy();
+    expect(extra("Sortear")).toBeTruthy();
+    expect(extra("Ver arquivadas")).toBeTruthy();
+  });
+
+  it("Estatísticas abre as estatísticas", () => {
+    montar();
+    render(<RailNav />);
+    fireEvent.click(extra("Estatísticas"));
+    expect(useStore.getState().statsAberto).toBe(true);
+  });
+
+  it("Sortear abre a roleta", () => {
+    montar();
+    render(<RailNav />);
+    fireEvent.click(extra("Sortear"));
+    expect(useStore.getState().roletaAberta).toBe(true);
+  });
+
+  // O rótulo diz o que o toque FAZ, e este alterna: nas arquivadas ele
+  // precisa oferecer a volta, senão vira um caminho só de ida.
+  it("Arquivo alterna, e o rótulo acompanha o estado", () => {
+    montar({ mostrarArquivadas: false });
+    const { rerender } = render(<RailNav />);
+    fireEvent.click(extra("Ver arquivadas"));
+    expect(useStore.getState().mostrarArquivadas).toBe(true);
+
+    rerender(<RailNav />);
+    expect(screen.queryByText("Ver arquivadas")).toBe(null);
+    expect(extra("Voltar à estante")).toBeTruthy();
+  });
+
+  // ---------- e eles NÃO viram navegação ----------
+  // Os três de cima são as seções do app e carregam `data-nav` e
+  // `aria-current`. Estes são atalhos: dar-lhes o mesmo tratamento faria
+  // a coluna anunciar seis destinos de igual peso, e o teste que conta
+  // os caminhos passaria a contar seis.
+  it("os caminhos continuam sendo três", () => {
+    montar();
+    const { container } = render(<RailNav />);
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
+    expect(container.querySelectorAll(".rail-extra")).toHaveLength(3);
+    for (const b of container.querySelectorAll(".rail-extra")) {
+      expect(b.getAttribute("aria-current")).toBe(null);
+      expect(b.className, "o atalho ganhou a caixa dos caminhos").not.toContain("rail-item");
+    }
+  });
+
+  // Mesma regra dos caminhos (ver C1): recolhido, o rótulo sai da tela
+  // pelo CSS e o balão cobre o mouse.
+  it("recolhido, cada atalho ganha o balão com o próprio nome", () => {
+    montar({ railRecolhido: true });
+    render(<RailNav />);
+    expect(extra("Estatísticas").getAttribute("title")).toBe("Estatísticas");
+    expect(extra("Sortear").getAttribute("title")).toBe("Sortear");
+  });
+
+  it("aberto, não há balão", () => {
+    montar({ railRecolhido: false });
+    render(<RailNav />);
+    expect(extra("Estatísticas").getAttribute("title")).toBe(null);
+  });
+
+  it("e falam inglês", () => {
+    montar({ idioma: "en" });
+    render(<RailNav />);
+    expect(screen.getByText("Stats")).toBeTruthy();
+    expect(screen.getByText("Shuffle")).toBeTruthy();
   });
 });

@@ -1,8 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { analisarCss } from "./analisar-css";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+// Este arquivo nasceu lendo o CSS como TEXTO puro. O bloco do fim
+// precisa saber em qual `@media` cada regra mora, e para isso texto não
+// serve — é o mesmo parser que os vizinhos usam.
+const REGRAS = analisarCss(css);
 
 // ---------- O cabeçalho e a matéria são a MESMA coluna ----------
 // `.masthead-inner` ficou preso em 680px enquanto `.container` crescia
@@ -70,5 +75,56 @@ describe("o cabeçalho segue a coluna de conteúdo", () => {
       const partes = p[1].trim().split(/\s+/);
       if (partes.length >= 2) expect(partes[1]).toBe("0");
     }
+  });
+});
+
+// ---------- a faixa morta ao lado do rail ----------
+// Com o rail na tela, o conteúdo se centralizava no que SOBRA depois
+// dele, e metade dessa sobra virava uma tira vazia colada na navegação.
+// O dono circulou ela numa foto.
+//
+// Medida no Chromium, com rail, antes → depois:
+//
+//   1200px    0 →   0        1440px   80 →  80 (abaixo do piso)
+//   1600px   40 →   0        1920px  200 →   0        2560px  520 → 0
+//
+// E o desalinho título/cards, que é o que este arquivo existe para
+// guardar: 0 em todas as larguras, antes e depois.
+describe("o conteúdo encosta no rail em vez de deixar tira vazia", () => {
+  const doPar = () =>
+    REGRAS.filter(
+      (r) =>
+        /#app-view\.com-rail\s*>\s*\.(container|masthead)/.test(r.sel) &&
+        /margin-left:\s*0/.test(r.corpo)
+    );
+
+  it("a regra existe, e só no monitor grande", () => {
+    const rs = doPar();
+    expect(rs.length, "sumiu o encosto do conteúdo no rail").toBeGreaterThan(0);
+    for (const r of rs)
+      expect(r.contexto).toMatch(/min-width:\s*1[6-9]\d\d|min-width:\s*[2-9]\d\d\d/);
+  });
+
+  // ---------- o par não pode se separar ----------
+  // O `.masthead-inner` divide a escada de largura com o `.container`
+  // porque o título precisa nascer na mesma vertical que a primeira
+  // coluna de cards. Movendo só o container, o "Estanty" ficava 215px à
+  // direita dos cards a 1920px — apareceu na primeira renderização.
+  it("o título anda junto com os cards", () => {
+    const alvos = doPar().map((r) => r.sel);
+    expect(
+      alvos.some((s) => /\.container/.test(s)),
+      "o conteúdo não encosta: a tira volta"
+    ).toBe(true);
+    expect(
+      alvos.some((s) => /masthead/.test(s)),
+      "o título ficou para trás: ele desalinha dos cards"
+    ).toBe(true);
+  });
+
+  // Sem subir o teto, a folga inteira migra para a direita: a 1920px
+  // seriam 400px de um lado só, o que troca uma tira por outra maior.
+  it("a largura sobe junto, para a folga não migrar inteira", () => {
+    for (const r of doPar()) expect(r.corpo).toMatch(/max-width:\s*\d+px/);
   });
 });

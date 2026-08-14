@@ -37,6 +37,18 @@ const EN = {
   // passou a fazer essa varredura sozinho.
   "Expandir menu": "Expand menu",
   "Recolher menu": "Collapse menu",
+  // ---------- os destinos que subiram do "⋯ Mais" para o rail ----------
+  // Estes quatro já existiam na barra da estante, em português fixo,
+  // porque ali nada é traduzido ainda. Ao aparecerem no rail — que é
+  // navegação, e navegação É traduzida — passaram a precisar do par.
+  //
+  // Nenhum deles ficou de fora por engano: o `chaves-completas.test.js`
+  // acusou os quatro no primeiro `npm test` depois da mudança, que é
+  // exatamente o serviço para o qual ele foi escrito.
+  Estatísticas: "Stats",
+  Sortear: "Shuffle",
+  "Ver arquivadas": "See archived",
+  "Voltar à estante": "Back to shelf",
 };
 
 // `navigator.language` vem tipo "en-US", "pt-BR", "es-ES"... Só

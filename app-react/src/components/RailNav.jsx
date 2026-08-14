@@ -6,6 +6,9 @@ import {
   IconChama,
   IconChevronEsq,
   IconChevronDir,
+  IconGrafico,
+  IconDado,
+  IconCaixa,
 } from "./Icons";
 import { traduzir } from "../lib/i18n";
 import { nivelDe } from "../lib/marcos";
@@ -54,6 +57,10 @@ export default function RailNav() {
     idioma,
     railRecolhido,
     alternarRail,
+    abrirStats,
+    abrirRoleta,
+    alternarArquivadas,
+    mostrarArquivadas,
     // ---------- os dois campos novos, e o que eles custam ----------
     // `perfil` muda quando se troca nome, foto ou preferência — raro.
     // `streak` muda a cada capítulo marcado, que é o gesto mais repetido
@@ -80,7 +87,14 @@ export default function RailNav() {
     "railRecolhido",
     "alternarRail",
     "perfil",
-    "streak"
+    "streak",
+    // Os três secundários, que a barra da estante guardava no "⋯ Mais".
+    // Nenhum muda com frequência: `mostrarArquivadas` só ao trocar de
+    // vista, e os outros dois são ações.
+    "abrirStats",
+    "abrirRoleta",
+    "alternarArquivadas",
+    "mostrarArquivadas"
   );
   const t = (texto) => traduzir(idioma, texto);
   const nome = nomeDeExibicao(perfil, user);
@@ -117,6 +131,25 @@ export default function RailNav() {
       </span>
       <span className="rail-txt">{rotulo}</span>
       {extra}
+    </button>
+  );
+
+  // Os secundários não têm estado "ativo" — nenhum deles é uma seção. Por
+  // isso `extra` é um helper à parte, e não o `item` com um argumento a
+  // mais: metade do que o `item` faz (`aria-current`, a classe `ativo`, o
+  // `data-nav`) não teria sentido aqui.
+  const extra = (aoTocar, Icone, rotulo) => (
+    <button
+      className="rail-extra"
+      onClick={aoTocar}
+      // Mesma regra dos caminhos: o balão só quando o rótulo não está à
+      // vista, senão ele repete a palavra escrita ao lado.
+      title={railRecolhido ? rotulo : undefined}
+    >
+      <span className="rail-ico" aria-hidden="true">
+        <Icone />
+      </span>
+      <span className="rail-txt">{rotulo}</span>
     </button>
   );
 
@@ -173,6 +206,38 @@ export default function RailNav() {
           </>
         )}
         {item("perfil", abrirPerfil, IconPerfil, t("Perfil"))}
+      </div>
+
+      {/* ---------- os destinos que o ⋯ escondia ----------
+          Abaixo dos caminhos o rail ia vazio até o rodapé — ~500px numa
+          janela de 820. O dono viu e pediu para ocupar.
+
+          O que entra aqui não é invenção: Estatísticas, Sortear e
+          Arquivo já existem, atrás do "⋯ Mais" da barra da estante. O
+          comentário de lá diz por que foram parar num menu — "menos
+          usados ficam agrupados para a barra não estourar". É restrição
+          de ESPAÇO da barra, e o rail tem espaço sobrando.
+
+          ---------- e por que isto não é a "segunda porta" que recusei ----------
+          O rodapé de identidade ficou sem clique porque abrir o Perfil
+          por ele seria a segunda porta VISÍVEL para o mesmo lugar, a
+          150px da primeira. Aqui é diferente: no ⋯ os três estão
+          escondidos atrás de um clique, então não há duas portas à vista
+          disputando — há uma gaveta e um atalho.
+
+          Eles CONTINUAM no menu, e não é esquecimento: abaixo de 1200px
+          o rail não existe, e ali o ⋯ é o único caminho. */}
+      <div className="rail-extras">
+        {extra(abrirStats, IconGrafico, t("Estatísticas"))}
+        {/* "Sortear", e não "Sortear o que ler" como no menu: na tira de
+            200px a frase inteira quebra em duas linhas e desalinha das
+            vizinhas, que cabem numa. O dado ao lado já diz o resto. */}
+        {extra(abrirRoleta, IconDado, t("Sortear"))}
+        {extra(
+          alternarArquivadas,
+          IconCaixa,
+          mostrarArquivadas ? t("Voltar à estante") : t("Ver arquivadas")
+        )}
       </div>
 
       {/* ---------- o rodapé de identidade ----------
