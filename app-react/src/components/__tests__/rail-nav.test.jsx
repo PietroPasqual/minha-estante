@@ -423,3 +423,39 @@ describe("o botão de recolher traduz", () => {
     );
   });
 });
+
+// ---------- recolhido, o convite não pode sumir do JSX ----------
+// O CSS já garante que ele não é escondido (rail-no-pc.test.js). Este
+// guarda o outro lado: ninguém pode "resolver" deixando de renderizar o
+// contador quando a tira está recolhida.
+describe("os avisos sobrevivem à tira recolhida", () => {
+  it("o contador de convites continua no DOM", () => {
+    montar({
+      railRecolhido: true,
+      amizades: [
+        { id: "a1", de: "x", para: "u1", status: "pendente" },
+        { id: "a2", de: "y", para: "u1", status: "pendente" },
+      ],
+    });
+    const { container } = render(<RailNav />);
+    expect(container.querySelector(".con-badge")).toBeTruthy();
+    expect(container.querySelector(".con-badge").textContent).toBe("2");
+  });
+
+  it("a bolinha de não lida também", () => {
+    montar({ railRecolhido: true, naoLidas: ["amigo1"] });
+    const { container } = render(<RailNav />);
+    expect(container.querySelector(".rail-ponto")).toBeTruthy();
+  });
+
+  // C6: `naoLidas` guarda ids de AMIGOS, não mensagens. Um número ali
+  // diria "3 amigos" e seria lido como "3 mensagens".
+  it("a bolinha não vira número", () => {
+    montar({ railRecolhido: true, naoLidas: ["a1", "a2", "a3"] });
+    const { container } = render(<RailNav />);
+    expect(
+      container.querySelector(".rail-ponto").textContent,
+      "`naoLidas` conta amigos, não mensagens: o número mentiria"
+    ).toBe("");
+  });
+});

@@ -376,16 +376,93 @@ describe("recolhido, o rótulo sai da tela em vez de sumir", () => {
   //
   // O que denuncia a fusão é o CORPO: reunidos, o contador passaria a
   // receber a receita do `.sr-only` em vez do `display: none`.
-  it("o contador de convites tem regra própria, e ela ainda o esconde", () => {
+  // ---------- e o contador tem regra SÓ DELE ----------
+  // Quando os dois dividiam uma regra, o rótulo herdou o `display: none`
+  // que era do contador — foi assim que o defeito nasceu. Separados,
+  // cada um pôde seguir o seu caminho: o rótulo saiu para fora da tela
+  // (aqui) e o contador ganhou um canto próprio (item C2, no bloco lá
+  // embaixo).
+  //
+  // Esta asserção já cobrou `display: none` do contador, porque era o
+  // estado dele na época. Deixou de cobrar quando o C2 o trouxe de
+  // volta: o que importa é a SEPARAÇÃO, e não o valor que cada um tem
+  // num dado momento.
+  it("o contador de convites tem regra própria", () => {
     const badge = regras.filter((r) => /\.rail-recolhido\s+\.con-badge/.test(r.sel));
     expect(badge.length, "sumiu a regra do contador recolhido").toBeGreaterThan(0);
     for (const r of badge) {
+      // o parser dá a linha: mesma linha = voltaram a ser a mesma regra
+      expect(r.linha, "rótulo e contador voltaram a dividir a regra").not.toBe(
+        regraDoRotulo()[0].linha
+      );
+    }
+  });
+});
+
+// ---------- recolhido, os DOIS avisos do Social sobrevivem ----------
+// O contador de convites levava `display: none` no estado recolhido,
+// enquanto a bolinha de "não lida" sobrevivia e ainda ganhava um canto.
+// Dois avisos do mesmo item, com destinos opostos.
+//
+// O que fecha a questão é que o convite não sobrava em lugar nenhum: o
+// `.con-badge` do Masthead mora dentro de `.logout-btn.desktop-only`, e
+// essa classe é `display: none` a partir de 1200px — exatamente onde o
+// rail existe. Recolhido, o convite parado ficava invisível na tela
+// inteira.
+//
+// Medido no Chromium com o DOM real, nos dois temas, a 1200 e 1600px,
+// com 1, 2 e 3 dígitos:
+//
+//   item 36px   badge 18x14 / 24x14 / 30x14   sobrepõe=não   vaza=não
+describe("recolhido, o convite parado continua à vista", () => {
+  const doBadge = () => regras.filter((r) => /\.rail-recolhido\s+\.con-badge/.test(r.sel));
+  const doPonto = () => regras.filter((r) => /\.rail-recolhido\s+\.rail-ponto/.test(r.sel));
+
+  it("o contador não é mais escondido", () => {
+    const rs = doBadge();
+    expect(rs.length, "sumiu a regra do contador recolhido").toBeGreaterThan(0);
+    for (const r of rs) {
       expect(
         semComentario(r.corpo),
-        "o contador foi junto com o rótulo: decidir isso é o item C2"
-      ).toMatch(/display:\s*none/);
-      // e as duas regras não podem ser a MESMA (o parser dá a linha)
-      expect(r.linha).not.toBe(regraDoRotulo()[0].linha);
+        "recolhido, o convite volta a não existir em tela nenhuma"
+      ).not.toMatch(/display:\s*none/);
     }
+  });
+
+  it("ele ganha um canto próprio, como a bolinha", () => {
+    expect(semComentario(doBadge()[0].corpo)).toMatch(/position:\s*absolute/);
+  });
+
+  // ---------- e os dois cantos são em eixos opostos ----------
+  // Em 36px úteis, dois indicadores no mesmo eixo horizontal se
+  // encostam já com dois dígitos: o badge iria de 5 a 25px e a bolinha
+  // começa em 23px. A separação tem de ser VERTICAL — é o único eixo
+  // que sobra.
+  it("um ancora em cima e o outro embaixo", () => {
+    const badge = semComentario(doBadge()[0].corpo);
+    const ponto = semComentario(doPonto()[0].corpo);
+    expect(ponto, "a bolinha saiu do topo").toMatch(/top:\s*\d/);
+    expect(badge, "o número subiu para o mesmo eixo da bolinha").toMatch(/bottom:\s*\d/);
+    expect(badge, "o número foi para o topo, onde a bolinha já está").not.toMatch(/top:\s*\d/);
+  });
+});
+
+// ---------- C6: a bolinha continua sendo bolinha ----------
+// Perguntado se ela não deveria virar número, como o contador do mesmo
+// item. Não deveria, e o motivo está no dado: `naoLidas` guarda IDS DE
+// AMIGOS com mensagem não lida, não mensagens. Um "3" diria "três
+// amigos" e seria lido como "três mensagens".
+//
+// O BottomNav já resolve os dois assim — número para convite, ponto para
+// não lida —, e o rail existe para não obrigar a reaprender nada no PC.
+describe("os dois avisos falam línguas diferentes de propósito", () => {
+  it("a bolinha não tem texto, tem tamanho", () => {
+    const ponto = de(".rail-ponto")[0];
+    expect(ponto, "sumiu a bolinha").toBeTruthy();
+    const corpo = semComentario(ponto.corpo);
+    // um indicador que vira número perde a redondeza fixa e ganha padding
+    expect(corpo).toMatch(/border-radius:\s*50%/);
+    expect(corpo).toMatch(/width:\s*\d+px/);
+    expect(corpo).toMatch(/height:\s*\d+px/);
   });
 });
