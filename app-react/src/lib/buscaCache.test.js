@@ -183,8 +183,31 @@ describe("uma linha de midias vira um resultado", () => {
       aprox: false,
       pub: "finalizada",
       capa: "c.jpg",
+      generos: [],
       doCatalogo: true,
     });
+  });
+
+  // ---------- o gênero vinha do banco e morria aqui ----------
+  // A coluna existe e é indexada (`midias.generos`), a `busca_em_cache` a
+  // devolve e o lib/catalogo.js a preenche ao vincular — só esta função
+  // não a lia. O efeito era a MESMA obra oferecer gênero quando a
+  // resposta vinha da rede e nenhum quando vinha do catálogo, sem nada na
+  // tela explicando a diferença.
+  it("o gênero guardado no catálogo chega ao formulário", () => {
+    expect(resultadoDeMidia(linha({ generos: ["Action", "Horror"] })).generos).toEqual([
+      "Action",
+      "Horror",
+    ]);
+  });
+
+  // Linha antiga, gravada antes da coluna, e linha suja não podem virar
+  // `undefined` numa tela que faz `.length` em cima.
+  it("linha sem gênero vira lista vazia, não undefined", () => {
+    expect(resultadoDeMidia(linha()).generos).toEqual([]);
+    expect(resultadoDeMidia(linha({ generos: null })).generos).toEqual([]);
+    expect(resultadoDeMidia(linha({ generos: "Ação" })).generos).toEqual([]);
+    expect(resultadoDeMidia(linha({ generos: ["Ação", null, ""] })).generos).toEqual(["Ação"]);
   });
 
   // "~112" é a marca de total SOMADO (temporadas do TMDB, feed do
