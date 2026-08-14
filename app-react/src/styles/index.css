@@ -2771,9 +2771,11 @@
      680px a 1024, 1440 e 2000px, nos dois temas. Confirmado por mutação
      — trocar o 1320 por 1900 não mexeu um pixel a 2000px.
 
-     A escada da apresentação agora fica no fim da seção dela, DEPOIS da
-     regra base, que é onde ela ganha. Ver o bloco "no PC a apresentação
-     tem duas regiões". */
+     A largura da apresentação agora mora no fim da seção dela, DEPOIS da
+     regra base, que é onde ela ganha — e ela não acompanha mais esta
+     escada nem depois de consertada: a apresentação para de crescer em
+     980px, porque alargar além disso esticou o conteúdo em vez de
+     adensá-lo. Ver o bloco "no PC a apresentação tem duas regiões". */
   @media (min-width: 700px) {
     .container, .masthead-inner { max-width: 760px; }
     .grade { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; }
@@ -5255,7 +5257,26 @@
      A repartição é a que a vitrine já provou: o texto e as portas de um
      lado, o produto do outro. Os destaques passam por baixo, em faixa
      larga, porque seis cartões numa coluna de meia tela voltariam a ser
-     uma lista estreita — e as 3 colunas deles já existem desde 900px. */
+     uma lista estreita — e as 3 colunas deles já existem desde 900px.
+
+     ---------- e por que a caixa PARA de crescer em 980px ----------
+     Ela seguiu a escada do `.container` (1080 a 1200px, 1320 a 1600px)
+     por uma versão, e o dono reprovou olhando a tela: "meio feio". Ele
+     estava certo, e o diagnóstico é que alargar a caixa não deixou o
+     conteúdo mais denso — deixou tudo esticado. A 1440px cada card ia a
+     500px e cada destaque a 349px, com o texto ocupando metade e o resto
+     virando ar dentro da borda.
+
+     Testei o caminho oposto antes deste (coluna do card fixa em 400px) e
+     a renderização recusou: abaixo de ~450px o card quebra os selos em
+     duas linhas e as ferramentas caem para uma linha própria, o que o
+     deixa MAIS alto e mais bagunçado. O card tem uma faixa boa, e ela
+     não é "o mais largo possível" nem "o mais estreito que couber".
+
+     Com 980px fixos, cada card fica em 466px e cada destaque em 316px —
+     as duas medidas em que o texto preenche a caixa. Num monitor de
+     2000px sobra papel dos lados, e isso é a escolha: um bloco denso e
+     centrado lê melhor que um esticado de ponta a ponta. */
   @media (min-width: 1000px) {
     #apresentacao-view { --apres-larg: 980px; }
     .apresenta-wrap {
@@ -5279,7 +5300,7 @@
        resto e 1.7rem basta; aqui ela é a coluna inteira da esquerda, e no
        tamanho de antes ficava menor que o título de um card ao lado —
        o que punha o exemplo gritando mais alto que a promessa. */
-    .apresenta-tagline { font-size: 2.2rem; margin-bottom: 14px; }
+    .apresenta-tagline { font-size: 2.55rem; margin-bottom: 16px; }
     .apresenta-sub { font-size: 15px; margin-bottom: 26px; }
     .apresenta-hero .btn-primary { margin: 0; }
     /* `flex-start` e não `stretch`: esticado, o botão principal continuava
@@ -5302,12 +5323,6 @@
   }
   /* A mesma escada do `.container`, para o card de exemplo aparecer na
      largura em que o app de verdade desenha um card naquele monitor. */
-  @media (min-width: 1200px) {
-    #apresentacao-view { --apres-larg: 1080px; }
-  }
-  @media (min-width: 1600px) {
-    #apresentacao-view { --apres-larg: 1320px; }
-  }
   /* ---------- a segunda porta não é um erro ---------- */
   /* `.link-btn` é vermelho e sublinhado, e no meio de um formulário isso
      lê como link. Sozinho embaixo do botão principal, numa tela que a

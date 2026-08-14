@@ -36,18 +36,29 @@ describe("a apresentação ocupa o monitor", () => {
     expect(titulo.corpo).toContain("max-width: var(--apres-larg)");
   });
 
-  it("a largura da apresentação cresce com o monitor", () => {
+  // ---------- a caixa cresce uma vez, e PARA ----------
+  // Ela seguiu a escada do `.container` (1080 / 1320) por uma versão, e o
+  // dono reprovou olhando a tela. Alargar não adensou o conteúdo: a
+  // 1440px o card ia a 500px e o destaque a 349px, com o texto ocupando
+  // metade e o resto virando ar dentro da borda. Em 980px fixos o card
+  // fica em 466px e o destaque em 316px — as medidas em que o texto
+  // preenche a caixa.
+  //
+  // O teto é a parte que importa guardar: quem for "recuperar o vazio"
+  // de um monitor grande vai querer subir esse número de novo, e é isso
+  // que traz a tela esticada de volta.
+  it("a largura cresce uma vez e para em 980px", () => {
     const degraus = REGRAS.filter(
       (r) => r.sel === "#apresentacao-view" && /--apres-larg:/.test(r.corpo)
     );
-    // base + os três degraus de PC
-    expect(degraus.length, "a escada da apresentação sumiu").toBeGreaterThanOrEqual(4);
+    expect(degraus.length, "a largura da apresentação sumiu").toBeGreaterThanOrEqual(2);
     const larguras = degraus.map((r) => Number(r.corpo.match(/--apres-larg:\s*(\d+)px/)[1]));
     expect(larguras[0], "a base deixou de ser a largura de celular").toBe(680);
     // cada degrau é mais largo que o anterior: uma escada que desce é
     // um monitor grande recebendo menos app que um pequeno
     for (let i = 1; i < larguras.length; i++)
       expect(larguras[i], `o degrau ${i} não cresce: ${larguras}`).toBeGreaterThan(larguras[i - 1]);
+    expect(Math.max(...larguras), "a apresentação voltou a esticar num monitor grande").toBe(980);
   });
 
   // ---------- as duas regiões ----------
