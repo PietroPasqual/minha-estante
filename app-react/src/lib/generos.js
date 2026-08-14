@@ -43,6 +43,29 @@ const MAPA = {
   wuxia: "Wuxia",
   "girls' love": "Girls' love",
   "boys' love": "Boys' love",
+
+  // ---------- a Open Library escreve as MESMAS coisas com outras palavras ----------
+  // Ela não tem lista fechada: `subject` é campo aberto de catalogação de
+  // biblioteca, e um livro traz dezenas ("Fiction", "Accessible book",
+  // "Protected DAISY"). O lib/openlibrary.js filtra por ESTE mapa
+  // justamente para só passar o que o app entende como gênero.
+  //
+  // Então o que entra aqui são apenas GRAFIAS novas de gêneros que já
+  // existem acima — nenhum gênero novo. Se "Science fiction" virasse uma
+  // entrada própria em vez de apontar para "Ficção científica", a
+  // estatística por gênero contaria o mesmo livro em duas fatias
+  // conforme a fonte que o cadastrou.
+  //
+  // A cobertura é parcial por natureza, e isso não é defeito: vocabulário
+  // aberto não se esgota em tabela. O que não for reconhecido é
+  // descartado, que é melhor que virar tag de biblioteca na estante.
+  "science fiction": "Ficção científica",
+  "fantasy fiction": "Fantasia",
+  "historical fiction": "Histórico",
+  "detective and mystery stories": "Mistério",
+  "adventure stories": "Aventura",
+  humor: "Comédia",
+  thrillers: "Suspense",
 };
 
 export const emPortugues = (g) =>
