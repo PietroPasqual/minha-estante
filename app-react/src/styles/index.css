@@ -5937,18 +5937,62 @@
      Ver o bloco de 1000px acima para a conta completa e o porquê de a
      coluna do card ser fixa em vez de `1fr`. Em resumo: a caixa cresce,
      o card não. */
+  /* ---------- no monitor largo: um card de cada lado, texto no meio ----------
+     Pedido do dono, olhando a tela: os dois cards de exemplo nas pontas,
+     a frase com "Criar conta" e "Já tenho conta" centralizados entre
+     eles, e o "como funciona" (os seis destaques) embaixo.
+
+     ---------- por que só a partir de 1600px ----------
+     Três colunas têm um piso que não é opinião: o card de obra quebra os
+     selos em duas linhas abaixo de ~450px (medido, e registrado no bloco
+     de 1000px acima). Dois cards a 466px mais os vãos já comem 1028px, e
+     o que sobra é a coluna do texto. Em 980px — a largura do arranjo de
+     duas colunas — sobrariam 0px para a frase.
+
+     Por isso a caixa sobe para 1480px aqui, e por isso o arranjo de duas
+     colunas continua valendo entre 1000 e 1599: ali ele não é uma versão
+     pior deste, é o único que cabe.
+
+     ---------- `display: contents` no invólucro dos cards ----------
+     Os dois cards nascem dentro de um `.apresenta-exemplo`. Para irem
+     para colunas OPOSTAS eles precisam ser itens da MESMA grade que a
+     frase — e é isso que o `contents` faz: some com a caixa do
+     invólucro e promove os filhos a itens do avô.
+
+     A alternativa seria dividir o `EXEMPLOS.map` em dois blocos no JSX.
+     Não vale: o componente passaria a ter uma estrutura que só existe
+     por causa de uma largura, e o celular carregaria a divisão sem usá-la.
+
+     Medido no Chromium, a 1600, 1920 e 2560px, nos dois temas: os dois
+     cards em 466px e a mesma linha do texto (`grid-row: 1` nos três),
+     com a frase em 420px no meio. */
   @media (min-width: 1600px) {
-    #apresentacao-view { --apres-larg: 1180px; }
-    /* `minmax(0, 1fr)` e não `1fr` puro: sem o mínimo zero, um item de
-       grade não encolhe abaixo do próprio conteúdo, e a manchete (que é
-       `display` e não quebra em qualquer ponto) empurraria a coluna do
-       card para fora dos 466px que esta regra existe para prender. */
-    .apresenta-wrap { grid-template-columns: minmax(0, 1fr) 466px; }
-    /* O teto de 560px da regra base é guarda de comprimento de linha, e
-       continua sendo — só sobe junto com a coluna. Acima disto a
-       sub-linha ficaria comprida demais para o corpo de 15px. */
-    .apresenta-hero { max-width: 620px; }
-    .apresenta-tagline { font-size: 3rem; }
+    #apresentacao-view { --apres-larg: 1480px; }
+    .apresenta-wrap { grid-template-columns: 466px minmax(0, 1fr) 466px; }
+
+    .apresenta-exemplo { display: contents; }
+    .apresenta-exemplo > *:first-child { grid-column: 1; grid-row: 1; }
+    .apresenta-exemplo > *:last-child { grid-column: 3; grid-row: 1; }
+
+    /* A frase sai da primeira coluna e vai para o meio. O teto de
+       largura some porque quem limita agora é a própria coluna — e
+       `align-self: center` alinha o bloco pelo meio dos cards, que são
+       mais altos que ele. */
+    .apresenta-hero {
+      grid-column: 2;
+      grid-row: 1;
+      max-width: none;
+      text-align: center;
+      align-self: center;
+    }
+    /* Centralizados de verdade: o `flex-start` do bloco de 1000px
+       encostava as duas portas à esquerda, que é o certo quando a frase
+       é uma coluna lateral e o errado quando ela é o miolo. */
+    .apresenta-portas { align-items: center; }
+    /* 2.7rem e não os 3rem do arranjo de duas colunas: aqui a coluna do
+       texto é mais estreita (420px contra 620), e no tamanho maior a
+       frase passava de quatro linhas. */
+    .apresenta-tagline { font-size: 2.7rem; }
   }
 
   /* ---------- a segunda porta não é um erro ---------- */
