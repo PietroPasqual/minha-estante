@@ -3601,7 +3601,26 @@
     .tabs-social-label { font-size: 9px; }
     .subbar { row-gap: 6px; }
     .subbar .btn-txt { display: none; }
-    .subbar label[for="sort"] { display: none; }
+    /* ---------- o "Ordenar:" SAI DA TELA, não some ----------
+       Era `display: none`, e com isso o `<select id="sort">` ficava sem
+       nome nenhum no celular: o rótulo é a ÚNICA fonte de nome dele —
+       não tem `aria-label` nem `title`, ao contrário do select de tipo
+       logo acima, que ganhou `title="Filtrar por tipo de mídia"`. Quem
+       usa leitor de tela ouvia uma caixa de seleção sem dizer do quê.
+
+       É o mesmo defeito que o rail tinha com os três caminhos, e a mesma
+       receita do `.sr-only`: `display: none` some do leitor de tela
+       também. O layout não muda — `position: absolute` tira do fluxo
+       igual. */
+    .subbar label[for="sort"] {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .subbar .spacer { display: none; }
     .stats-btn { flex: 1; text-align: center; padding: 9px 4px; font-size: 15px; }
     .sort-select { flex: 1.5; padding: 9px 6px; font-size: 12px; }

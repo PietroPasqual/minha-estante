@@ -179,8 +179,17 @@ export default function Toolbar() {
         )}
         <span className="spacer" />
 
+        {/* ---------- o glifo é decoração, e precisa dizer isso ----------
+            `▦`, `≡` e `▤` são CARACTERES, não SVG — então contam como
+            texto do botão. No celular o rótulo ao lado some
+            (`.subbar .btn-txt`), e sem o `aria-hidden` o nome acessível
+            do botão passava a ser o próprio glifo: quem usa leitor de
+            tela ouvia "▦" em vez de "Alternar visualização".
+
+            Escondido o glifo, o nome cai no `title` — que é o mesmo
+            caminho que o select de tipo logo abaixo já usa. */}
         <button className="stats-btn" onClick={ciclarView} title="Alternar visualização">
-          {icone[viewMode]}
+          <span aria-hidden="true">{icone[viewMode]}</span>
           <span className="btn-txt"> {proximo[viewMode]}</span>
         </button>
 
@@ -192,7 +201,10 @@ export default function Toolbar() {
             aria-expanded={menu}
             title="Mais opções"
           >
-            ⋯<span className="btn-txt"> Mais</span>
+            {/* mesmo caso do glifo acima: sem o `aria-hidden`, o nome do
+                botão no celular virava "⋯" em vez de "Mais opções" */}
+            <span aria-hidden="true">⋯</span>
+            <span className="btn-txt"> Mais</span>
           </button>
 
           {menu && (

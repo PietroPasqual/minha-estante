@@ -81,3 +81,55 @@ describe("como se descobre a seleção múltipla", () => {
     expect(DICAS.some((d) => /segure um card/i.test(d))).toBe(true);
   });
 });
+
+// ---------- os glifos da barra são decoração ----------
+// `▦`, `≡`, `▤` e `⋯` são CARACTERES, não SVG — então contam como texto
+// do botão. No celular o rótulo ao lado some (`.subbar .btn-txt`), e sem
+// o `aria-hidden` o nome acessível do botão passava a ser o próprio
+// glifo: "▦" em vez de "Alternar visualização", "⋯" em vez de "Mais
+// opções".
+//
+// É o mesmo padrão que o rail tinha com os três caminhos. Aqui os botões
+// já tinham `title` bom; o que faltava era o glifo dizer que é
+// decoração, para o nome cair nele.
+//
+// Este teste vive em jsdom porque o `aria-hidden` está no DOM. O outro
+// lado — o rótulo do `<select>` que precisava sair da tela em vez de
+// sumir — só a leitura do CSS pega, e está no alvo-de-toque.test.js.
+describe("os glifos da barra não viram nome de botão", () => {
+  it("o glifo da visualização é escondido do leitor de tela", () => {
+    render(<Toolbar />);
+    const b = screen.getByTitle("Alternar visualização");
+    const glifo = b.querySelector("[aria-hidden='true']");
+    expect(glifo, "sem `aria-hidden`, o nome do botão vira o glifo").toBeTruthy();
+    expect(["▦", "≡", "▤"]).toContain(glifo.textContent.trim());
+  });
+
+  it("o `⋯` do menu também", () => {
+    render(<Toolbar />);
+    const b = screen.getByTitle("Mais opções");
+    const glifo = b.querySelector("[aria-hidden='true']");
+    expect(glifo, "sem `aria-hidden`, o nome do botão vira `⋯`").toBeTruthy();
+    expect(glifo.textContent.trim()).toBe("⋯");
+  });
+
+  // O rótulo por extenso continua no DOM: é ele o nome no PC, onde está
+  // à vista. Escondê-lo do leitor de tela junto com o glifo deixaria o
+  // botão dependendo só do `title` nas duas larguras.
+  it("o rótulo por extenso continua legível", () => {
+    render(<Toolbar />);
+    const b = screen.getByTitle("Mais opções");
+    expect(b.querySelector(".btn-txt").textContent.trim()).toBe("Mais");
+    expect(b.querySelector(".btn-txt").getAttribute("aria-hidden")).toBe(null);
+  });
+
+  // O select de tipo já tinha `title`; o de ordenação não tem nada além
+  // do `<label>` — por isso o rótulo dele precisa sobreviver ao celular.
+  it("o select de ordenação depende do rótulo, e ele existe", () => {
+    const { container } = render(<Toolbar />);
+    const sel = container.querySelector("#sort");
+    expect(sel.getAttribute("aria-label"), "se ganhar aria-label, revise o CSS junto").toBe(null);
+    expect(sel.getAttribute("title")).toBe(null);
+    expect(container.querySelector('label[for="sort"]')).toBeTruthy();
+  });
+});
