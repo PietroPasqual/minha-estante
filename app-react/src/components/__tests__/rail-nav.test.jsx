@@ -459,3 +459,37 @@ describe("os avisos sobrevivem à tira recolhida", () => {
     ).toBe("");
   });
 });
+
+// ---------- a seta virou ícone ----------
+// Eram os caracteres « e » soltos: os únicos glifos de texto fazendo
+// trabalho de ícone na interface. Não herdavam espessura de traço nem
+// alinhamento óptico dos vizinhos.
+describe("o botão de recolher mostra um chevron de verdade", () => {
+  const alternar = () => document.querySelector(".rail-alternar");
+
+  it("é um SVG, e não um caractere", () => {
+    montar();
+    render(<RailNav />);
+    expect(alternar().querySelector("svg"), "a seta voltou a ser texto").toBeTruthy();
+    expect(alternar().textContent, "sobrou glifo de texto no botão").toBe("");
+  });
+
+  // A ponta aponta para onde a tira VAI, não para onde ela está — o
+  // mesmo critério do `aria-label`, que diz a ação e não o estado.
+  it("a ponta troca de lado conforme o estado", () => {
+    montar({ railRecolhido: false });
+    const { rerender } = render(<RailNav />);
+    const aberto = alternar().querySelector("path").getAttribute("d");
+    useStore.setState({ railRecolhido: true });
+    rerender(<RailNav />);
+    expect(alternar().querySelector("path").getAttribute("d")).not.toBe(aberto);
+  });
+
+  // O ícone é decoração: quem nomeia o botão é o `aria-label`.
+  it("o ícone não é anunciado", () => {
+    montar();
+    render(<RailNav />);
+    expect(alternar().querySelector("[aria-hidden]")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /menu/i })).toBeTruthy();
+  });
+});

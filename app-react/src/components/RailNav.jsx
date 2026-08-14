@@ -1,5 +1,12 @@
 import { useCampos } from "../store/useCampos";
-import { IconLivroFechado, IconPessoas, IconPerfil, IconChama } from "./Icons";
+import {
+  IconLivroFechado,
+  IconPessoas,
+  IconPerfil,
+  IconChama,
+  IconChevronEsq,
+  IconChevronDir,
+} from "./Icons";
 import { traduzir } from "../lib/i18n";
 import { nivelDe } from "../lib/marcos";
 import { nomeDeExibicao, inicialDe } from "../lib/helpers";
@@ -145,7 +152,11 @@ export default function RailNav() {
         aria-label={railRecolhido ? t("Expandir menu") : t("Recolher menu")}
         title={railRecolhido ? t("Expandir menu") : t("Recolher menu")}
       >
-        <span aria-hidden="true">{railRecolhido ? "»" : "«"}</span>
+        {/* A ponta aponta para onde a tira VAI, não para onde ela está —
+            o mesmo critério do `aria-label` logo acima. */}
+        <span className="rail-alternar-ico" aria-hidden="true">
+          {railRecolhido ? <IconChevronDir /> : <IconChevronEsq />}
+        </span>
       </button>
       <div className="rail-itens">
         {item("lib", () => setSecao("lib"), IconLivroFechado, t("Estante"))}
