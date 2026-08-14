@@ -13,6 +13,7 @@ import EstantePublicaCard from "./EstantePublicaCard";
 import ListasOrfasCard from "./ListasOrfasCard";
 import BackupCard from "./BackupCard";
 import ImportarCard from "./ImportarCard";
+import CapasCard from "./CapasCard";
 
 // Os rótulos dos três valores de `VISIBILIDADES` (lib/relacao.js), na
 // mesma ordem — do mais fechado ao mais aberto.
@@ -391,6 +392,11 @@ export default function ConfiguracoesTab() {
       <BackupCard />
 
       <ImportarCard />
+
+      {/* Logo abaixo do Importar, e não em outro canto: quem acabou de
+          trazer a lista de outro site é exatamente quem fica com obra
+          sem capa. O conserto tem de estar onde o problema nasce. */}
+      <CapasCard />
 
       <div className="modal-actions">
         <button type="button" className="btn-primary" onClick={salvar} disabled={salvando}>

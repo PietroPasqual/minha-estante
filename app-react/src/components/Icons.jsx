@@ -274,6 +274,17 @@ export const IconBusca = (p) => (
   </svg>
 );
 
+// Moldura com morro e sol: o desenho universal de "imagem". Usado pelo
+// lote de capas, que é o único lugar que fala da imagem em si e não da
+// obra por trás dela.
+export const IconImagem = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <circle cx="8.5" cy="8.5" r="1.5" />
+    <path d="m21 15-5-5L5 21" />
+  </svg>
+);
+
 export const IconBaixar = (p) => (
   <svg {...base} {...p}>
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />

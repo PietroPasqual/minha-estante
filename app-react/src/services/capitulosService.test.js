@@ -68,6 +68,7 @@ import {
   fonteDe,
   buscarVolumes,
   esperaDoAniList,
+  buscarCapasDe,
 } from "./capitulosService";
 
 // Obras em lançamento não têm "lastChapter" preenchido. Escolher a obra
@@ -1507,5 +1508,119 @@ describe("livro pergunta à Open Library", () => {
     filaAniList.push({ data: { Page: { media: [] } } });
     await buscarSugestoes("Berserk", "manga");
     expect(urlsOpenLibrary).toEqual([]);
+  });
+});
+
+// ---------- o lote de capas ----------
+// Nasceu de um caso real: 700 obras importadas do AniList numa noite de
+// internet ruim, parte sem capa, e um botão 🔎 que conserta uma por vez.
+describe("buscarCapasDe: as capas que faltam, em lote", () => {
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    global.fetch.mockClear();
+    rpc.mockClear();
+    rpc.mockResolvedValue({ data: [], error: null });
+  });
+
+  const obra = (id, name = "Berserk") => ({ id, name, tipo: "manga" });
+
+  it("devolve a capa achada por obra", async () => {
+    rpc.mockResolvedValue(doCatalogo());
+    const r = await buscarCapasDe([obra("a")]);
+    expect(r.capas).toEqual({ a: { capa: "c.jpg" } });
+    expect(r.tentadas).toBe(1);
+    expect(r.parou).toBe(false);
+  });
+
+  // ---------- o `precisaCapa`, que é o ponto do lote ----------
+  // Uma linha do catálogo COM contagem e SEM `capa_url` respondia a
+  // busca e a encerrava: a obra voltava sem capa por mais que se
+  // procurasse. Foi esse beco que fez o dono apertar o 🔎 repetidas
+  // vezes sem resultado.
+  //
+  // Chamando sem o `true`, a varredura das 700 correria inteira e não
+  // acharia nada — em silêncio, sem erro nenhum. Este teste é o que
+  // pega isso: o catálogo responde sem capa, e a rede TEM de acontecer.
+  it("linha do catálogo sem capa não encerra a busca: vai à rede", async () => {
+    rpc.mockResolvedValue(doCatalogo({ capa_url: null }));
+    filaManga.push(mdManga("Berserk", 374));
+    filaAniList.push({
+      data: {
+        Media: {
+          title: { english: "Berserk", romaji: "Berserk" },
+          chapters: 374,
+          status: "FINISHED",
+          coverImage: { large: "https://anilist/capa.jpg" },
+        },
+      },
+    });
+
+    const r = await buscarCapasDe([obra("a")]);
+    expect(global.fetch, "o lote parou no catálogo e nunca procurou capa").toHaveBeenCalled();
+    expect(r.capas.a.capa).toBe("https://anilist/capa.jpg");
+  });
+
+  it("obra sem capa em base nenhuma simplesmente não aparece no resultado", async () => {
+    rpc.mockResolvedValue(doCatalogo({ capa_url: null }));
+    filaManga.push({ data: [] });
+    filaAniList.push({ data: { Media: null } });
+
+    const r = await buscarCapasDe([obra("a")]);
+    expect(r.capas).toEqual({});
+    expect(r.tentadas).toBe(1);
+  });
+
+  it("conta o progresso com o nome da obra da vez", async () => {
+    rpc.mockResolvedValue(doCatalogo());
+    const passos = [];
+    await buscarCapasDe([obra("a", "Berserk"), obra("b", "Vagabond")], (feitas, total, nome) =>
+      passos.push([feitas, total, nome])
+    );
+    expect(passos).toEqual([
+      [1, 2, "Berserk"],
+      [2, 2, "Vagabond"],
+    ]);
+  });
+
+  // ---------- parar ----------
+  // 700 obras a 350ms são quatro minutos. Sem parada, é uma tela travada.
+  it("para antes da próxima obra, e diz que parou", async () => {
+    rpc.mockResolvedValue(doCatalogo());
+    let vistas = 0;
+    const r = await buscarCapasDe(
+      [obra("a"), obra("b"), obra("c")],
+      () => vistas++,
+      () => vistas >= 1 // para logo depois da primeira
+    );
+    expect(r.parou).toBe(true);
+    expect(r.tentadas).toBe(1);
+    // e o que já tinha sido achado continua lá: parar não desfaz nada
+    expect(r.capas).toEqual({ a: { capa: "c.jpg" } });
+  });
+
+  it("sem pedido de parada, roda a lista inteira", async () => {
+    rpc.mockResolvedValue(doCatalogo());
+    const r = await buscarCapasDe([obra("a"), obra("b")], null, () => false);
+    expect(r.parou).toBe(false);
+    expect(Object.keys(r.capas).sort()).toEqual(["a", "b"]);
+  });
+
+  // Uma obra com nome estranho que faça a busca explodir não pode levar
+  // as outras 699 junto — o mesmo desenho do `conferirVarias`.
+  it("a que falhar não derruba as outras", async () => {
+    rpc.mockImplementation(async (_fn, args) => {
+      if (args.p_termo === "quebrada") throw new Error("caiu");
+      return doCatalogo();
+    });
+    const r = await buscarCapasDe([obra("a", "quebrada"), obra("b", "Berserk")]);
+    expect(r.capas).toEqual({ b: { capa: "c.jpg" } });
+    expect(r.tentadas).toBe(2);
+  });
+
+  it("lista vazia não faz nada", async () => {
+    const r = await buscarCapasDe([]);
+    expect(r).toEqual({ capas: {}, tentadas: 0, parou: false });
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 });
