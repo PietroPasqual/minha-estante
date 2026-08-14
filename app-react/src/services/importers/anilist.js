@@ -50,7 +50,6 @@ const CONSULTA = `query ($u: String, $t: MediaType) {
         media {
           id
           type
-          format
           chapters
           episodes
           status
@@ -68,30 +67,26 @@ const CONSULTA = `query ($u: String, $t: MediaType) {
 // e o progresso que o AniList dá é "1 episódio assistido" — que viraria
 // um filme de 1 minuto na estante.
 //
-// ---------- NOVEL continua virando livro, e agora há uma ressalva ----------
-// A justificativa era "mesma unidade (capítulo), prateleira certa". A
-// prateleira continua certa; a unidade não é mais a mesma. `TIPOS.livro`
-// passou a contar PÁGINA (decisão do dono, ver helpers.js), e o que o
-// AniList dá de light novel é CAPÍTULO.
+// ---------- NOVEL vira MANGÁ, e não livro ----------
+// A regra antiga mandava light novel para a prateleira de `livro`, com a
+// justificativa de ser "a mesma unidade (capítulo), prateleira certa".
+// A unidade deixou de ser a mesma: `TIPOS.livro` passou a contar PÁGINA
+// (ver helpers.js), e o que o AniList sabe de light novel é CAPÍTULO.
 //
-// Ou seja: uma light novel importada com 120 capítulos entra mostrando
-// "pág. 120". O número não é lixo — é o progresso real da pessoa, com o
-// rótulo errado —, e ela consegue corrigir no formulário.
+// Mantendo `livro`, uma obra de 120 capítulos entraria mostrando
+// "pág. 120": número certo, rótulo errado. Decisão do dono: prefere a
+// unidade certa à prateleira certa.
 //
-// Não mexi nisso de propósito, porque as três saídas são decisão de
-// produto e nenhuma é obviamente certa:
+// É a MESMA escolha que a linha do MOVIE logo acima já tinha feito, e
+// pelo mesmo motivo — lá o filme fica em `anime` para o progresso não
+// virar "um filme de 1 minuto". Este arquivo agora responde igual às
+// duas perguntas do tipo "o tipo bonito ou o número com sentido?".
 //
-//   deixar como está   o número certo com o rótulo errado
-//   zerar a contagem   sem número, sem mentira, e perde o progresso
-//   NOVEL → manga      unidade certa, prateleira errada (é o que o MOVIE
-//                      logo acima faz: preferiu o tipo que mantém o
-//                      número com sentido)
-//
-// Fica anotado para o dono escolher em vez de eu escolher por ele.
+// O custo, dito: quem acompanha light novel a encontra junto dos mangás,
+// e o filtro por tipo não a separa. Trocar para `livro` é um toque no
+// formulário, e aí a pessoa escolhe a unidade que quiser.
 function tipoDe(media) {
-  if (!media) return "manga";
-  if (media.type === "ANIME") return "anime";
-  return media.format === "NOVEL" ? "livro" : "manga";
+  return media && media.type === "ANIME" ? "anime" : "manga";
 }
 
 function entradaDe(e) {

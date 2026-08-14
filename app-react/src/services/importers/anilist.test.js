@@ -11,7 +11,6 @@ import { lerLista } from "./anilist";
 const media = (extra = {}) => ({
   id: 30002,
   type: "MANGA",
-  format: "MANGA",
   chapters: 374,
   episodes: null,
   status: "FINISHED",
@@ -133,24 +132,38 @@ describe("o tipo de cada obra", () => {
   };
 
   it("anime é anime, e o total dele são episódios", async () => {
-    const e = await tipoDe({ type: "ANIME", format: "TV", episodes: 26, chapters: null });
+    const e = await tipoDe({ type: "ANIME", episodes: 26, chapters: null });
     expect(e.tipo).toBe("anime");
     expect(e.total).toBe(26);
   });
 
   it("mangá conta capítulo", async () => {
-    expect((await tipoDe({})).total).toBe(374);
+    const e = await tipoDe({});
+    expect(e.tipo).toBe("manga");
+    expect(e.total).toBe(374);
   });
 
-  it("light novel vai para a prateleira de livro", async () => {
-    expect((await tipoDe({ format: "NOVEL" })).tipo).toBe("livro");
-  });
-
-  // O tipo `filme` guarda MINUTOS na coluna chapter. O progresso que o
-  // AniList dá é "1 episódio assistido" — que viraria um filme de 1
-  // minuto na estante.
-  it("filme do AniList entra como anime, não como filme", async () => {
-    expect((await tipoDe({ type: "ANIME", format: "MOVIE", episodes: 1 })).tipo).toBe("anime");
+  // ---------- subformato nenhum muda a prateleira ----------
+  // Light novel chega do AniList como `type: MANGA`, e filme como
+  // `type: ANIME`. O que separaria os dois é o `format`, e ele deixou de
+  // ser pedido na consulta — por decisão, não por esquecimento:
+  //
+  // - light novel fica em `manga` porque `TIPOS.livro` passou a contar
+  //   PÁGINA (ver helpers.js) e o que o AniList sabe é CAPÍTULO;
+  // - filme fica em `anime` porque `TIPOS.filme` conta MINUTO e o que o
+  //   AniList dá é "1 episódio assistido".
+  //
+  // Nos dois casos a unidade certa ganhou da prateleira certa.
+  //
+  // Este é o teste que morde: sem o campo na resposta, NENHUMA entrada
+  // consegue distinguir os casos, então só a consulta pode ser conferida.
+  // Ele quebra se alguém devolver o campo e a regra antiga junto.
+  it("não pergunta o formato ao AniList", async () => {
+    responder([entrada()]);
+    await lerLista("fulano");
+    // A linha do campo, e não a palavra: `score(format: POINT_10_DECIMAL)`
+    // continua na consulta e não tem nada a ver com isto.
+    expect(anilistFetch.mock.calls[0][0]).not.toMatch(/^\s*format\s*$/m);
   });
 });
 
