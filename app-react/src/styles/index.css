@@ -2889,6 +2889,40 @@
   }
   @media (min-width: 1600px) {
     .container, .masthead-inner { max-width: 1320px; }
+
+    /* ---------- a faixa morta ao lado do rail ----------
+       Com o rail na tela, o conteúdo continuava se centralizando no que
+       SOBRA depois dele — e a metade esquerda dessa sobra virava uma
+       tira vazia colada na navegação. O dono circulou ela numa foto.
+
+       Medida, com rail, antes:
+
+         1200px  faixa   0    1440px  faixa  80
+         1600px  faixa  40    1920px  faixa 200    2560px  faixa 520
+
+       Ela cresce com o monitor porque é metade da folga, e a folga é o
+       que o `margin: 0 auto` reparte. Encostando o conteúdo no rail
+       (`margin-left: 0`), a folga vai toda para o outro lado — onde ela
+       lê como margem de página em vez de buraco ao lado da coluna.
+
+       O `max-width` sobe junto para a folga não migrar inteira: a 1920px
+       ela cai de 200 de cada lado para 0 à esquerda e 160 à direita.
+
+       ---------- o `.masthead-inner` vem JUNTO, e não é detalhe ----------
+       Ele divide a escada de largura com o `.container` porque o título
+       precisa nascer na mesma vertical que a primeira coluna de cards —
+       é o que o coluna-unica.test.js protege. Movendo só o container, o
+       "Estanty" ficava 215px à direita dos cards a 1920px. Apareceu na
+       primeira renderização, antes de virar regra.
+
+       Só a partir de 1600px: abaixo disso a folga é 80px ou menos, e
+       encostar ali tiraria o respiro sem devolver nada. */
+    #app-view.com-rail > .container,
+    #app-view.com-rail > .masthead .masthead-inner {
+      margin-left: 0;
+      margin-right: auto;
+      max-width: 1560px;
+    }
   }
   .tile {
     background: var(--surface);
@@ -4513,6 +4547,58 @@
 
     .rail-itens { display: flex; flex-direction: column; gap: 10px; }
 
+    /* ---------- os destinos secundários ----------
+       Abaixo dos caminhos o rail ia vazio até o rodapé — ~500px numa
+       janela de 820, e o dono pediu para ocupar. O que entra são três
+       destinos que já existiam atrás do "⋯ Mais" da barra da estante
+       (Estatísticas, Sortear, Arquivo). O comentário de lá explica por
+       que foram para um menu: "para a barra não estourar". É falta de
+       espaço na barra, e aqui sobra.
+
+       ---------- eles NÃO copiam a gramática dos caminhos ----------
+       Sem borda, sem sombra sólida, sem a inversão do item ativo. Os
+       três de cima são a navegação do app e ganham o peso todo; estes
+       são atalhos para o que estava numa gaveta. Dar a mesma caixa aos
+       seis faria a coluna ter seis coisas de igual importância, e ela
+       não tem.
+
+       A linha tracejada é a mesma do rodapé, e pelo mesmo motivo: separa
+       duas áreas da mesma coluna sem desenhar um controle. */
+    .rail-extras {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
+    }
+    .rail-extra {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      border: none;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-align: left;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 0.18s var(--ease), background-color 0.18s var(--ease);
+    }
+    .rail-extra:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .rail-extra .rail-ico svg { width: 16px; height: 16px; }
+    /* Recolhido some o rótulo como nos caminhos — e pelo mesmo motivo do
+       C1: fora da tela, não `display: none`, senão o botão fica sem nome
+       para quem usa leitor de tela. A regra do `.rail-txt` já cobre os
+       dois, porque é a mesma classe. */
+    .rail-recolhido .rail-extra { justify-content: center; padding-left: 0; padding-right: 0; }
+
     /* ---------- o rodapé de identidade ----------
        O rail ia vazio dos itens até o fim da tela. Com os caminhos no
        alto o vão ficou maior ainda: ~590px numa janela de 820. Isto o
@@ -4909,6 +4995,10 @@
     /* O de recolher responde com TINTA, não com caixa: ele não é um
        caminho, e crescer o colocaria no mesmo peso dos três de cima. */
     .rail-alternar:hover { color: var(--ink); border-color: var(--ink); }
+    /* Os secundários também respondem por TINTA, e não por caixa: um
+       fundo leve mais a tinta cheia. Dar-lhes a sombra deslocada os
+       igualaria aos três caminhos, que é o que a hierarquia não quer. */
+    .rail-extra:hover { color: var(--ink); background: rgba(var(--ink-rgb), 0.07); }
   }
 
   /* ---------- adaptativo: PC vs celular ---------- */
