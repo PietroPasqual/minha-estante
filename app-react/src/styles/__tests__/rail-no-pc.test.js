@@ -321,3 +321,71 @@ describe("o rodapé ocupa o vão da coluna", () => {
     for (const r of doRodape) expect(r.contexto, r.sel).toMatch(/min-width:\s*1200px/);
   });
 });
+
+// ---------- recolhido, os caminhos precisam continuar tendo NOME ----------
+// O ícone de cada item é `aria-hidden="true"`, então o único texto do
+// `<button>` é o `.rail-txt`. Ele levava `display: none` no estado
+// recolhido — e `display: none` some do leitor de tela, não só da vista.
+// Resultado: os TRÊS caminhos do PC viravam três botões sem nome.
+//
+// Este projeto já tinha topado com isso e registrado a resposta no
+// comentário do `.sr-only`: o BottomNav ficou com o rótulo fora da tela,
+// e não escondido, quando virou quatro ícones.
+//
+// ---------- e por que o guarda é daqui, e não do teste de componente ----------
+// Em jsdom não existe folha de estilo aplicada: o `rail-nav.test.jsx`
+// enxerga o texto no DOM tanto com `display: none` quanto sem. Ele não
+// tem como cair se alguém reverter isto. Só a leitura do CSS pega.
+describe("recolhido, o rótulo sai da tela em vez de sumir", () => {
+  const regraDoRotulo = () => regras.filter((r) => /\.rail-recolhido\s+\.rail-txt/.test(r.sel));
+
+  it("a regra existe e continua sendo só do PC", () => {
+    const rs = regraDoRotulo();
+    expect(rs.length, "sumiu a regra do rótulo recolhido").toBeGreaterThan(0);
+    for (const r of rs) expect(r.contexto).toMatch(/min-width/);
+  });
+
+  it("ela NÃO esconde o rótulo", () => {
+    for (const r of regraDoRotulo()) {
+      expect(
+        semComentario(r.corpo),
+        "`display: none` tira o rótulo do leitor de tela: os caminhos ficam sem nome"
+      ).not.toMatch(/display:\s*none/);
+    }
+  });
+
+  it("ela usa a mesma receita do `.sr-only`", () => {
+    const corpo = semComentario(regraDoRotulo()[0].corpo);
+    // as três que fazem o trabalho: fora do fluxo, sem tamanho, recortada
+    expect(corpo).toMatch(/position:\s*absolute/);
+    expect(corpo).toMatch(/width:\s*1px/);
+    expect(corpo).toMatch(/clip:\s*rect\(0,\s*0,\s*0,\s*0\)/);
+  });
+
+  // O `.con-badge` continua com `display: none` de propósito — é o item
+  // C2, uma decisão de produto em aberto. O que se guarda aqui é que as
+  // duas coisas ficaram em regras SEPARADAS: juntas, o rótulo herdava o
+  // destino do contador, que é exatamente como ele tinha ido parar no
+  // `display: none`.
+  //
+  // ---------- e por que NÃO se olha o seletor ----------
+  // A tentação era conferir que `r.sel` não contém `con-badge`. Não
+  // funciona, e o mutante provou: o `analisarCss` devolve UMA ENTRADA
+  // POR SELETOR (está escrito no topo dele — `a, b { }` vira duas), então
+  // `r.sel` nunca é uma lista e a checagem não podia falhar nunca.
+  //
+  // O que denuncia a fusão é o CORPO: reunidos, o contador passaria a
+  // receber a receita do `.sr-only` em vez do `display: none`.
+  it("o contador de convites tem regra própria, e ela ainda o esconde", () => {
+    const badge = regras.filter((r) => /\.rail-recolhido\s+\.con-badge/.test(r.sel));
+    expect(badge.length, "sumiu a regra do contador recolhido").toBeGreaterThan(0);
+    for (const r of badge) {
+      expect(
+        semComentario(r.corpo),
+        "o contador foi junto com o rótulo: decidir isso é o item C2"
+      ).toMatch(/display:\s*none/);
+      // e as duas regras não podem ser a MESMA (o parser dá a linha)
+      expect(r.linha).not.toBe(regraDoRotulo()[0].linha);
+    }
+  });
+});
