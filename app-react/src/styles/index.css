@@ -5942,16 +5942,34 @@
      a frase com "Criar conta" e "Já tenho conta" centralizados entre
      eles, e o "como funciona" (os seis destaques) embaixo.
 
-     ---------- por que só a partir de 1600px ----------
-     Três colunas têm um piso que não é opinião: o card de obra quebra os
-     selos em duas linhas abaixo de ~450px (medido, e registrado no bloco
-     de 1000px acima). Dois cards a 466px mais os vãos já comem 1028px, e
-     o que sobra é a coluna do texto. Em 980px — a largura do arranjo de
-     duas colunas — sobrariam 0px para a frase.
+     ---------- o piso é 1400px, e a conta é a que manda ----------
+     Três colunas têm um mínimo que não é opinião. Dois cards a 466px
+     mais os dois vãos de 28px comem 988px, e o que sobra é a coluna do
+     texto — em 980px, a largura do arranjo de duas colunas, sobraria
+     MENOS QUE ZERO. Por isso a caixa sobe para 1480px aqui, e por isso o
+     arranjo de duas colunas continua valendo abaixo do piso: ali ele não
+     é uma versão pior deste, é o único que cabe.
 
-     Por isso a caixa sobe para 1480px aqui, e por isso o arranjo de duas
-     colunas continua valendo entre 1000 e 1599: ali ele não é uma versão
-     pior deste, é o único que cabe.
+     ---------- e por que o piso NÃO é 1600 ----------
+     Ele era, e o dono não via a mudança na tela dele. A causa é que a
+     largura em CSS não é a do monitor: num notebook de 1920px com a
+     escala de 125% do Windows — padrão em muitos — o navegador reporta
+     1536px. O arranjo existia e nunca chegava a valer.
+
+     ---------- e por que o card continua em 466, e não em 450 ----------
+     Tentei 450 para baixar o piso até 1360, e a renderização recusou: a
+     450px o ARCANE quebra "#animação" para uma segunda linha. É
+     exatamente o sintoma que o bloco de 1000px registra como o limite do
+     card, e vê-lo acontecer foi o que fixou o número.
+
+     Medido no Chromium, com 466px e vão de 28:
+
+       1400px   card 466 | frase 380 | card 466   na mesma linha
+       1440px   card 466 | frase 420 | card 466
+       1536px   card 466 | frase 460 | card 466
+
+     A 1366px o arranjo de duas colunas volta, e está certo: ali as três
+     não cabem sem espremer o card.
 
      ---------- `display: contents` no invólucro dos cards ----------
      Os dois cards nascem dentro de um `.apresenta-exemplo`. Para irem
@@ -5966,9 +5984,11 @@
      Medido no Chromium, a 1600, 1920 e 2560px, nos dois temas: os dois
      cards em 466px e a mesma linha do texto (`grid-row: 1` nos três),
      com a frase em 420px no meio. */
-  @media (min-width: 1600px) {
+  @media (min-width: 1400px) {
     #apresentacao-view { --apres-larg: 1480px; }
-    .apresenta-wrap { grid-template-columns: 466px minmax(0, 1fr) 466px; }
+    /* O vão cai de 48 para 28: cada pixel a mais nas laterais sai da
+       coluna da frase, que é a mais apertada das três. */
+    .apresenta-wrap { grid-template-columns: 466px minmax(0, 1fr) 466px; column-gap: 28px; }
 
     .apresenta-exemplo { display: contents; }
     .apresenta-exemplo > *:first-child { grid-column: 1; grid-row: 1; }
@@ -5989,10 +6009,10 @@
        encostava as duas portas à esquerda, que é o certo quando a frase
        é uma coluna lateral e o errado quando ela é o miolo. */
     .apresenta-portas { align-items: center; }
-    /* 2.7rem e não os 3rem do arranjo de duas colunas: aqui a coluna do
-       texto é mais estreita (420px contra 620), e no tamanho maior a
-       frase passava de quatro linhas. */
-    .apresenta-tagline { font-size: 2.7rem; }
+    /* 2.4rem e não os 3rem do arranjo de duas colunas: aqui a coluna do
+       texto vai de 380px (no piso) a 460px, contra os 620 de lá — no
+       tamanho maior a frase passava de quatro linhas já a 1400px. */
+    .apresenta-tagline { font-size: 2.4rem; }
   }
 
   /* ---------- a segunda porta não é um erro ---------- */
