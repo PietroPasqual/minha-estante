@@ -4539,6 +4539,43 @@
     .rail-recolhido .rail-eu { display: none; }
     .rail-recolhido .rail-rodape { justify-content: center; }
 
+    /* ---------- e o avatar deixa de passar raspando ----------
+       Ele mantinha os 34px do estado aberto dentro de 36px úteis (64px
+       de tira menos 14px de respiro de cada lado). Passava por 2px, e só
+       porque tudo aqui é `border-box` — a borda de 2px cabe DENTRO da
+       medida em vez de somar.
+
+       Medido no Chromium, mexendo só no respiro da tira:
+
+         respiro 14   útil 36   sobra  2   ok
+         respiro 15   útil 34   sobra  0   encostando
+         respiro 16   útil 32   sobra -2   vaza do respiro
+         respiro 18   útil 28   sobra -6   vaza e abre rolagem lateral
+
+       Dois pixels de ajuste no respiro e o círculo já sai da caixa. Não
+       é margem de segurança nenhuma: é coincidência de dois números que
+       ninguém amarrou.
+
+       ---------- 28px, e um teto que não depende de mim ----------
+       Os 28px são folga de verdade (8px) e resolvem o outro lado da
+       coisa: a 34px o círculo encostava nas duas bordas e parecia
+       espremido, enquanto os ícones acima dele têm ar de sobra.
+
+       Mas trocar 34 por 28 seria trocar um número mágico por outro, e o
+       defeito voltaria no dia em que o respiro mudasse. O `max-width`
+       com `aspect-ratio` é o que fecha a porta: se a caixa útil ficar
+       menor que o avatar, ele encolhe junto em vez de vazar, e continua
+       redondo porque a altura passa a ser derivada da largura.
+
+       Remedido com a mesma varredura, agora sem vazar em respiro
+       nenhum. */
+    .rail-recolhido .rail-avatar {
+      width: 28px;
+      height: auto;
+      aspect-ratio: 1;
+      max-width: 100%;
+    }
+
     /* ---------- o botão de recolher ----------
        Fica no alto da tira, acima dos caminhos, e é o único controle do
        rail que não é navegação. Discreto de propósito: borda tracejada e
@@ -4567,8 +4604,18 @@
        sair. */
     .rail-alternar {
       align-self: flex-start;
+      /* ---------- o mesmo teto do avatar, e pelo mesmo motivo ----------
+         32px numa caixa útil de 36px é a folga de 4px. A varredura do C8
+         (que existia para o avatar) mostrou que a partir de 17px de
+         respiro na tira é ESTE botão que estoura e abre rolagem lateral
+         no rail — o defeito não era só do rodapé.
+
+         Encolher junto é melhor que vazar: o `aspect-ratio` mantém o
+         quadrado quando o `max-width` morde. */
       width: 32px;
-      height: 32px;
+      height: auto;
+      aspect-ratio: 1;
+      max-width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
