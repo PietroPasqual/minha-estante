@@ -7,11 +7,14 @@ import VitrineEntrada from "./VitrineEntrada";
 import { useTelaLarga } from "../../hooks/useTelaLarga";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
-export default function AuthScreen() {
+// `modoInicial` chega da PortaDeEntrada: quem clicou em "Criar conta" na
+// apresentação já cai no formulário de cadastro. O padrão continua sendo
+// "login", que é o caso de quem abre o app direto.
+export default function AuthScreen({ modoInicial = "login" }) {
   // A vitrine do lado direito só existe acima deste piso — ver o
   // comentário junto do JSX, lá embaixo.
   const largo = useTelaLarga(1000);
-  const [modo, setModo] = useState("login"); // login | cadastro
+  const [modo, setModo] = useState(modoInicial); // login | cadastro
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");

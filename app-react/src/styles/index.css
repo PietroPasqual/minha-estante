@@ -5121,6 +5121,32 @@
     max-width: 280px;
     margin: 0 auto;
   }
+  /* ---------- as duas portas ----------
+     Empilhadas e não lado a lado: a 360px dois botões na mesma linha
+     ficam com 160px cada, e "Já tenho conta" quebra em duas linhas
+     dentro do botão. Empilhar mantém o alvo de toque inteiro nas duas
+     larguras, e deixa claro qual é o caminho principal. */
+  .apresenta-portas {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  /* ---------- o produto, mostrado e não descrito ----------
+     São os componentes `Card` de verdade (ver VitrineEntrada.jsx). Aqui
+     eles são amostra, não estante: `pointer-events: none` porque os
+     botões do card chamam a loja e não há sessão para eles mexerem — o
+     mesmo cuidado que a vitrine do PC já tinha. */
+  .apresenta-exemplo {
+    margin: 26px 0 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    pointer-events: none;
+  }
+  @media (min-width: 720px) {
+    .apresenta-exemplo { grid-template-columns: 1fr 1fr; }
+  }
   .apresenta-destaques {
     list-style: none;
     margin: 28px 0 0;
