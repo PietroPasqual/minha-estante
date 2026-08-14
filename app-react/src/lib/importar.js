@@ -14,13 +14,14 @@
 // funções abaixo entendem:
 //
 //   { fonte, idExterno, titulo, titulos[], tipo, statusExterno,
-//     progresso, total, nota, pub, capa, notas }
+//     progresso, total, nota, pub, capa, notas, generos[] }
 //
 // Ter um formato só é o que permite acrescentar uma terceira fonte
 // (Kitsu, Trakt) mexendo em um arquivo novo e em nenhum antigo.
 
 import { normalizar } from "./helpers";
 import { TAG_ARQUIVO } from "./arquivo";
+import { aOferecer } from "./generos";
 
 // ---------- Uma tabela de status para as duas fontes ----------
 // A chave é o valor da plataforma em MAIÚSCULAS e sem espaço nem hífen,
@@ -114,13 +115,30 @@ export function obraDeEntrada(entrada) {
   // progresso — ele é o que a PESSOA sabe.
   const last = total > 0 ? Math.max(total, chapter) : null;
 
+  // ---------- o gênero vira tag ----------
+  // O dono relatou que a importação não trazia tag nenhuma. A causa
+  // estava na consulta do anilist.js, que nunca pedia `genres`; aqui é o
+  // outro lado, onde o gênero pedido vira tag de verdade.
+  //
+  // `aOferecer` e não um `map` próprio: ela já traduz para português e já
+  // sabe que "Ação", "ação" e "acao" são o mesmo gênero — a mesma função
+  // que a tela de cadastro usa para oferecer gênero do catálogo. Uma
+  // segunda ideia de "dois nomes são o mesmo gênero?" divergiria da
+  // primeira no dia em que só uma ganhasse tratamento de acento, que é
+  // exatamente o estado de que o lib/generos.js saiu.
+  //
+  // Depois da tag de arquivo, e recebendo-a como "já tem": assim um
+  // gênero jamais empurra `_arquivada` para fora nem entra duas vezes.
+  const tags = arquivar ? [TAG_ARQUIVO] : [];
+  tags.push(...aOferecer(entrada.generos, tags));
+
   const obra = {
     name: String(entrada.titulo).trim(),
     tipo: entrada.tipo || "manga",
     chapter,
     status,
     last_chapter: last,
-    tags: arquivar ? [TAG_ARQUIVO] : [],
+    tags,
   };
 
   const nota = Number(entrada.nota);
