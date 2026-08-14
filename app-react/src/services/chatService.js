@@ -1,4 +1,5 @@
 import { sb } from "../lib/supabase";
+import { ouvirMensagens } from "../lib/mensagensRecebidas";
 
 // ---------- Camada de serviço: Chat ----------
 // Cobre os dois modos: conversa com um amigo e chat de grupo.
@@ -61,28 +62,48 @@ export async function enviarMensagemGrupo(grupoId, texto) {
 // Assina mensagens novas em tempo real.
 // Devolve a função de cancelamento — o componente chama isso ao fechar,
 // o que evita o vazamento de canais que o app antigo precisava controlar na mão.
-export function assinarChat({ tipo, meuId, alvoId }, aoChegar) {
-  const canal =
-    tipo === "grupo"
-      ? sb.channel(`gchat-${alvoId}`).on(
-          "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "grupo_mensagens",
-            filter: `grupo_id=eq.${alvoId}`,
-          },
-          (payload) => aoChegar(payload.new)
-        )
-      : sb
-          .channel(`chat-${meuId}-${alvoId}`)
-          .on(
-            "postgres_changes",
-            { event: "INSERT", schema: "public", table: "mensagens", filter: `para=eq.${meuId}` },
-            (payload) => {
-              if (payload.new.de === alvoId) aoChegar(payload.new);
-            }
-          );
+export function assinarChat({ tipo, alvoId }, aoChegar) {
+  // ---------- o 1:1 NÃO abre canal, e é de propósito ----------
+  // Ele abria: `chat-<meuId>-<alvoId>`, em `mensagens`, com filtro
+  // `para=eq.<meuId>`. O `useMensagens` (montado no App, sempre ligado)
+  // já assinava a MESMA tabela com o MESMO filtro, byte a byte.
+  //
+  // O `meuId` saiu junto do parâmetro: ele existia SÓ para montar aquele
+  // filtro. Quem filtra por destinatário agora é o canal de sempre, com
+  // o id da sessão — este lado só precisa saber de quem é a conversa.
+  //
+  // Dois canais com o mesmo filtro recebem duas ENTREGAS do mesmo
+  // INSERT, e a cota de Realtime conta as duas: com uma conversa aberta,
+  // toda mensagem custava o dobro. E não havia dado a mais para buscar —
+  // o canal de sempre já recebe tudo dirigido a você; este só filtrava
+  // `de === alvoId` no cliente.
+  //
+  // Agora ele escuta o carteiro local, que o `useMensagens` alimenta.
+  // O contrato para quem chama não mudou: mesma função, mesmos
+  // argumentos, e o retorno continua sendo o cancelamento.
+  //
+  // A dependência nova, dita: sem o `useMensagens` montado, isto não
+  // recebe nada. Ele vive no App e cobre toda a sessão — mas é uma
+  // ligação que antes não existia, e há teste prendendo as duas pontas.
+  if (tipo !== "grupo") {
+    return ouvirMensagens((msg) => {
+      if (msg && msg.de === alvoId) aoChegar(msg);
+    });
+  }
+
+  // ---------- o grupo continua com canal próprio ----------
+  // Outra tabela (`grupo_mensagens`), outro filtro (`grupo_id`), e
+  // ninguém mais a assina — nunca houve duplicata aqui.
+  const canal = sb.channel(`gchat-${alvoId}`).on(
+    "postgres_changes",
+    {
+      event: "INSERT",
+      schema: "public",
+      table: "grupo_mensagens",
+      filter: `grupo_id=eq.${alvoId}`,
+    },
+    (payload) => aoChegar(payload.new)
+  );
 
   canal.subscribe();
   return () => sb.removeChannel(canal);
