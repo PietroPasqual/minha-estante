@@ -330,11 +330,24 @@ export const criarUiSlice = (set, get) => ({
   // três das quatro colunas vazias. Sem quadro, não há mais essa
   // disputa — as abas valem em todos os modos que sobraram, e a `aba`
   // não é mais mexida aqui.
-  ciclarView: () => {
-    const ciclo = { lista: "grade", grade: "compacto", compacto: "lista" };
-    const viewMode = ciclo[get().viewMode] || VIEW_PADRAO;
+  // ---------- trocar de modo por NOME ----------
+  // O botão da barra cicla, e por muito tempo ciclar era o único jeito de
+  // trocar — então a gravação morava dentro dele. A paleta de comandos
+  // ("Ver em grade") precisa ir direto a um modo, e o caminho barato
+  // seria ela chamar `escrever` + `set` por conta própria: duas mãos
+  // gravando a mesma chave, e a segunda esquecendo o `saneia` no dia em
+  // que alguém acrescentar um modo.
+  //
+  // Então quem grava é este, e o ciclo passou a ser um cliente dele.
+  setView: (v) => {
+    const viewMode = saneiaView(v);
     escrever("estante:view", viewMode);
     set({ viewMode });
+  },
+
+  ciclarView: () => {
+    const ciclo = { lista: "grade", grade: "compacto", compacto: "lista" };
+    get().setView(ciclo[get().viewMode] || VIEW_PADRAO);
   },
 
   // `acao` é um segundo botão, opcional e diferente do "Desfazer": um

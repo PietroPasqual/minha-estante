@@ -38,11 +38,20 @@ const soMangaUpdates = (dados) =>
 // ao mesmo tempo — a ordem das chamadas não é previsível.
 let filaManga = [];
 let filaAniList = [];
+let filaOpenLibrary = [];
+let urlsOpenLibrary = []; // para conferir o que foi PEDIDO, e não só a resposta
 let corpos = []; // o body de cada chamada ao AniList, para conferir a query
 global.fetch = vi.fn(async (url, opcoes) => {
   if (typeof url === "string" && url.includes("anilist.co")) {
     corpos.push(JSON.parse(opcoes.body));
     const r = filaAniList.shift();
+    return { ok: true, json: async () => r };
+  }
+  // A Open Library vai DIRETO do navegador (sem proxy, sem Edge
+  // Function): a API é aberta e responde com CORS liberado.
+  if (typeof url === "string" && url.includes("openlibrary.org")) {
+    urlsOpenLibrary.push(url);
+    const r = filaOpenLibrary.shift();
     return { ok: true, json: async () => r };
   }
   const r = filaManga.shift();
@@ -1302,5 +1311,126 @@ describe("nenhuma capa do uploads.mangadex.org escapa", () => {
 
     const r = await buscarCapitulos("Berserk");
     expect(r.capa).toBe("https://s4.anilist.co/berserk-extralarge.jpg");
+  });
+});
+
+// ---------- Livro ganhou fonte própria ----------
+// Ele era o único tipo sem catálogo: caía no AniList com `type: MANGA`,
+// que só conhece light novel. Procurar "Dom Casmurro" ali não devolvia
+// nada, e a pessoa cadastrava tudo à mão.
+describe("livro pergunta à Open Library", () => {
+  const docOL = (extra = {}) => ({
+    key: "/works/OL45804W",
+    title: "Duna",
+    first_publish_year: 1965,
+    cover_i: 8231990,
+    number_of_pages_median: 604,
+    subject: ["Science fiction"],
+    ...extra,
+  });
+
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    filaOpenLibrary = [];
+    urlsOpenLibrary = [];
+    corpos = [];
+  });
+
+  it("acha o livro que o AniList nunca teve", async () => {
+    filaOpenLibrary.push({ docs: [docOL()] });
+    filaAniList.push({ data: { Page: { media: [] } } });
+
+    const r = await buscarSugestoes("Duna", "livro");
+    expect(r.map((s) => s.titulo)).toContain("Duna");
+    expect(r[0].ano).toBe(1965);
+  });
+
+  // Página não é capítulo. Converter no chute seria o mesmo erro que o
+  // importador se recusa a cometer com "volume × 9".
+  it("não transforma páginas em capítulos", async () => {
+    filaOpenLibrary.push({ docs: [docOL()] });
+    filaAniList.push({ data: { Page: { media: [] } } });
+
+    const [s] = await buscarSugestoes("Duna", "livro");
+    expect(s.total).toBe(0);
+  });
+
+  // Pedir só os campos que se usa é a diferença entre uma resposta de KB
+  // e uma de centenas deles no celular.
+  it("pede só os campos que o app lê", async () => {
+    filaOpenLibrary.push({ docs: [] });
+    filaAniList.push({ data: { Page: { media: [] } } });
+    await buscarSugestoes("Duna", "livro");
+
+    expect(urlsOpenLibrary[0]).toMatch(/fields=/);
+    expect(urlsOpenLibrary[0]).toMatch(/first_publish_year/);
+  });
+
+  // ---------- a mescla, e por que não é cascata ----------
+  // "Open Library primeiro, AniList se ela não achar" perderia o que o
+  // AniList tem de melhor em livro: light novel com contagem de verdade.
+  // A Open Library não conta capítulo nenhum, então em cascata "Solo
+  // Leveling" como LIVRO voltaria a aparecer sem número.
+  it("junta a cobertura de uma com a contagem da outra", async () => {
+    filaOpenLibrary.push({ docs: [docOL({ title: "Solo Leveling", cover_i: 1 })] });
+    filaAniList.push({
+      data: {
+        Page: {
+          media: [
+            {
+              id: 105398,
+              title: { english: "Solo Leveling", romaji: "Solo Leveling" },
+              chapters: 201,
+              status: "FINISHED",
+              coverImage: { large: "https://s4.anilist.co/sl.jpg" },
+              averageScore: 84,
+            },
+          ],
+        },
+      },
+    });
+
+    const r = await buscarSugestoes("Solo Leveling", "livro");
+    const sl = r.find((s) => s.titulo === "Solo Leveling");
+    expect(sl, "a obra sumiu na mescla").toBeTruthy();
+    // o número veio do AniList, que é quem sabe contar
+    expect(sl.total).toBe(201);
+    expect(sl.nota).toBe(8.4);
+  });
+
+  // Se a Open Library estiver fora do ar — ou se o formato da resposta
+  // não for o que este código supõe —, a lista sai vazia e o AniList
+  // responde sozinho: exatamente o comportamento de antes dela existir.
+  it("Open Library muda ou fora do ar devolve o comportamento antigo", async () => {
+    filaOpenLibrary.push({ isto: "não é o que o código espera" });
+    filaAniList.push({
+      data: {
+        Page: {
+          media: [
+            {
+              id: 1,
+              title: { english: "Solo Leveling", romaji: "Solo Leveling" },
+              chapters: 201,
+              status: "FINISHED",
+              coverImage: { large: "x.jpg" },
+            },
+          ],
+        },
+      },
+    });
+
+    const r = await buscarSugestoes("Solo Leveling", "livro");
+    expect(r.map((s) => s.titulo)).toEqual(["Solo Leveling"]);
+  });
+
+  // Os outros tipos não podem passar a consultar a Open Library: ela é
+  // catálogo de LIVRO, e um mangá achado lá seria a edição impressa
+  // errada.
+  it("mangá e série não perguntam à Open Library", async () => {
+    filaManga.push({ data: [] });
+    filaAniList.push({ data: { Page: { media: [] } } });
+    await buscarSugestoes("Berserk", "manga");
+    expect(urlsOpenLibrary).toEqual([]);
   });
 });

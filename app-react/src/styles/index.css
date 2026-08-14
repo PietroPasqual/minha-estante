@@ -2760,14 +2760,28 @@
     gap: 12px;
     margin-top: 16px;
   }
+  /* ---------- por que `.apresenta-wrap` NÃO está nesta escada ----------
+     Ela esteve, nestas quatro alturas (760 / 820 / 1080 / 1320), e as
+     quatro eram letra morta: o `.apresenta-wrap { max-width: 680px }` da
+     seção da apresentação mora ~2300 linhas ABAIXO, tem a mesma
+     especificidade, e `@media` não acrescenta nenhuma — a cascata decide
+     por ordem, e a de baixo vencia sempre.
+
+     Não é hipótese. Medido no Chromium com o DOM real: a caixa dava
+     680px a 1024, 1440 e 2000px, nos dois temas. Confirmado por mutação
+     — trocar o 1320 por 1900 não mexeu um pixel a 2000px.
+
+     A largura da apresentação agora mora no fim da seção dela, DEPOIS da
+     regra base, que é onde ela ganha — e ela não acompanha mais esta
+     escada nem depois de consertada: a apresentação para de crescer em
+     980px, porque alargar além disso esticou o conteúdo em vez de
+     adensá-lo. Ver o bloco "no PC a apresentação tem duas regiões". */
   @media (min-width: 700px) {
     .container, .masthead-inner { max-width: 760px; }
-    .apresenta-wrap { max-width: 760px; }
     .grade { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; }
   }
   @media (min-width: 900px) {
     .container, .masthead-inner { max-width: 820px; }
-    .apresenta-wrap { max-width: 820px; }
   }
   /* ---------- acima de 900px o app parava de crescer ---------- */
   /* O ponto de quebra mais largo era o de 900px. Num monitor de 1920px o
@@ -2784,7 +2798,6 @@
      direita da primeira coluna de cards. Ver coluna-unica.test.js. */
   @media (min-width: 1200px) {
     .container, .masthead-inner { max-width: 1080px; }
-    .apresenta-wrap { max-width: 1080px; }
     /* ---------- alvo de mouse, não de dedo ---------- */
     /* Estes botões nasceram com medidas de celular e continuaram assim no
        PC: 12px de texto e 13px de ícone. Num monitor, com ponteiro, é
@@ -2792,7 +2805,9 @@
        entre 560 e 1200px eles dividem uma linha de 820px com o nome da
        pessoa e a sequência — engordar lá arriscaria quebrar a linha. */
     .logout-btn { font-size: 13px; padding: 8px 14px; }
-    .logout-btn svg { width: 15px; height: 15px; }
+    /* O ícone deste botão NÃO cresce aqui: o `.logout-btn svg` da base
+       mora ~2000 linhas abaixo e venceria por ordem. Ver o par desta
+       regra logo depois dele. */
     /* ---------- e o modo lista vira duas colunas ---------- */
     /* Alargar o container sozinho não bastava: o vazio saía de FORA da
        coluna e entrava DENTRO do card. Medido: a sinopse (texto corrido)
@@ -2803,6 +2818,23 @@
        Duas, e não três: com três, cada card ficaria em torno de 430px, e
        ele tem capa + título + selos + sinopse + stepper. Foi desenhado
        para uma largura confortável, e 430px o aperta.
+
+       ---------- e onde exatamente ele aperta ----------
+       Os 430px acima eram julgamento; hoje há o número. Medido no
+       Chromium com o card DE VERDADE (o componente despejado, não um
+       retângulo), estreitando de 20 em 20:
+
+         640 → 460px    altura 250px, selos numa linha só
+         440px          altura 266px, os selos quebram em DUAS linhas
+         400px e abaixo altura 310px
+
+       Ou seja: 460px é o piso — daí para baixo o card cresce em altura
+       para caber, e é isso que "apertar" quer dizer aqui.
+
+       O número já pagou duas contas. Ele reprovou uma coluna de cards de
+       400px na apresentação (ver o bloco de PC dela, lá embaixo), e
+       confirma a recusa da coluna de filtros anotada no Toolbar.jsx: com
+       ela, o card fica abaixo deste piso em 1200 e em 1440px.
 
        O `gap: 16px` da declaração base vale para grid também — repetir
        aqui seria declaração morta. */
@@ -2840,7 +2872,6 @@
   }
   @media (min-width: 1600px) {
     .container, .masthead-inner { max-width: 1320px; }
-    .apresenta-wrap { max-width: 1320px; }
   }
   .tile {
     background: var(--surface);
@@ -3570,7 +3601,6 @@
        que não cabe o total desce em vez de sumir. */
     .card-bottom { flex-wrap: nowrap; }
     .cap-controls { gap: 5px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
-    .card-tools { flex-shrink: 0; }
     /* steppers e ícones mais compactos no celular pra caber tudo */
     .stepper, .icon-btn { width: 38px; font-size: 15px; }
     .btn-reler { padding: 0 9px; font-size: 11px; }
@@ -4869,6 +4899,16 @@
   }
   .btn-sair-perfil svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; }
   .logout-btn svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+  /* ---------- a outra metade do "alvo de mouse, não de dedo" ---------- */
+  /* O bloco de 1200px lá em cima engorda o texto do botão e pedia 15px de
+     ícone junto. Só que a linha de cima é a base, vem DEPOIS no arquivo e
+     tem a mesma especificidade — a cascata decide por ordem e o ícone
+     ficava nos 13px de celular em qualquer monitor. Medido no Chromium:
+     13px a 1024, 1200, 1440 e 2000px, enquanto a fonte ia de 12 para 13.
+     Aqui, depois da base, a regra finalmente chega à tela. */
+  @media (min-width: 1200px) {
+    .logout-btn svg { width: 15px; height: 15px; }
+  }
   .tagchip svg { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
   @media (max-width: 559px) {
     .bottom-nav {
@@ -5083,13 +5123,27 @@
      mesmo `--pad-lat`) — é o `.container` de novo, só com outro nome para
      não confundir com a lista de obras. Reaproveitar o valor em vez de
      inventar outro evita a costura de 16px já documentada lá em cima, no
-     comentário do `.masthead-inner`: alinhar CAIXA não é alinhar TEXTO. */
+     comentário do `.masthead-inner`: alinhar CAIXA não é alinhar TEXTO.
+
+     ---------- e por que a largura é UMA variável ----------
+     A apresentação tem a própria escada de larguras (ela abre em duas
+     regiões, e o `.container` não), então o `.masthead-inner` não pode
+     seguir a escada geral aqui: medido a 1024px, o título "Estanty"
+     ficava 64px à direita da manchete, que é o mesmo defeito de duas
+     colunas que o coluna-unica.test.js guarda para o app.
+     Uma variável só, lida pela caixa E pelo título, é o que impede
+     alguém de mexer numa e esquecer a outra — a mesma lição do
+     `--rail-reserva` (ver rail-parado.test.js). */
+  #apresentacao-view { --apres-larg: 680px; }
   .apresenta-wrap {
-    max-width: 680px;
+    max-width: var(--apres-larg);
     margin: 0 auto;
     padding: 0 max(var(--pad-lat), env(safe-area-inset-right)) 48px
       max(var(--pad-lat), env(safe-area-inset-left));
   }
+  /* O id ganha do `.container, .masthead-inner` por especificidade, e não
+     por ordem — este par não depende de quem está por último. */
+  #apresentacao-view .masthead-inner { max-width: var(--apres-larg); }
   .apresenta-hero {
     text-align: center;
     padding: 40px 0 8px;
@@ -5203,4 +5257,192 @@
     font-size: 12.5px;
     color: var(--muted);
     line-height: 1.35;
+  }
+  /* ---------- no PC a apresentação tem duas regiões ---------- */
+  /* Medido antes: a apresentação inteira ocupava 648px de tinta no meio
+     do monitor, com ~380px de papel vazio de cada lado a 1440px e ~660px
+     a 2000px — a tela de entrada antiga de novo, o mesmo defeito que a
+     vitrine (features/auth/VitrineEntrada.jsx) foi criada para resolver.
+     A causa não era falta de regra: eram QUATRO regras mortas na escada
+     do `.container`, lá em cima (ver o comentário de lá).
+
+     Este bloco fica DEPOIS da regra base de propósito. É a mesma cascata
+     que já mordeu o `.apresenta-destaques` 40 linhas acima: mesma
+     especificidade, `@media` não acrescenta nenhuma, e quem estiver por
+     último no arquivo vence. Escrito antes, ele nasceria morto igual.
+
+     A repartição é a que a vitrine já provou: o texto e as portas de um
+     lado, o produto do outro. Os destaques passam por baixo, em faixa
+     larga, porque seis cartões numa coluna de meia tela voltariam a ser
+     uma lista estreita — e as 3 colunas deles já existem desde 900px.
+
+     ---------- e por que a caixa PARA de crescer em 980px ----------
+     Ela seguiu a escada do `.container` (1080 a 1200px, 1320 a 1600px)
+     por uma versão, e o dono reprovou olhando a tela: "meio feio". Ele
+     estava certo, e o diagnóstico é que alargar a caixa não deixou o
+     conteúdo mais denso — deixou tudo esticado. A 1440px cada card ia a
+     500px e cada destaque a 349px, com o texto ocupando metade e o resto
+     virando ar dentro da borda.
+
+     Testei o caminho oposto antes deste (coluna do card fixa em 400px) e
+     a renderização recusou: abaixo de ~450px o card quebra os selos em
+     duas linhas e as ferramentas caem para uma linha própria, o que o
+     deixa MAIS alto e mais bagunçado. O card tem uma faixa boa, e ela
+     não é "o mais largo possível" nem "o mais estreito que couber".
+
+     Com 980px fixos, cada card fica em 466px e cada destaque em 316px —
+     as duas medidas em que o texto preenche a caixa. Num monitor de
+     2000px sobra papel dos lados, e isso é a escolha: um bloco denso e
+     centrado lê melhor que um esticado de ponta a ponta. */
+  @media (min-width: 1000px) {
+    #apresentacao-view { --apres-larg: 980px; }
+    .apresenta-wrap {
+      /* ---------- o respiro que o PC tinha perdido ---------- */
+      /* No celular quem afasta do cabeçalho é o `padding: 40px 0 8px` do
+         hero. Aqui o hero perde esse padding (ele vira coluna, e o padding
+         empurraria só metade da linha), e a caixa não devolvia nada — o
+         primeiro card nascia a 0px da faixa preta, colado. Medido: 56px
+         agora, contra 0 antes, de 1000px para cima. Abaixo disso nada
+         muda (281px a 700px, como sempre foi). */
+      padding-top: 56px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 48px;
+      align-items: start;
+    }
+    /* O hero deixa de ser miolo centrado e vira coluna da esquerda. O
+       `max-width: 560px` da regra base continua valendo como guarda de
+       comprimento de linha: acima de 1600px a coluna passa disso. */
+    .apresenta-hero {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: center;
+      text-align: left;
+      margin: 0;
+      padding-top: 0;
+    }
+    /* A frase de efeito vira manchete. No celular ela divide a tela com o
+       resto e 1.7rem basta; aqui ela é a coluna inteira da esquerda, e no
+       tamanho de antes ficava menor que o título de um card ao lado —
+       o que punha o exemplo gritando mais alto que a promessa. */
+    .apresenta-tagline { font-size: 2.55rem; margin-bottom: 16px; }
+    .apresenta-sub { font-size: 15px; margin-bottom: 26px; }
+    .apresenta-hero .btn-primary { margin: 0; }
+    /* `flex-start` e não `stretch`: esticado, o botão principal continuava
+       com os seus 280px à esquerda e a segunda porta ia para o meio da
+       coluna — as duas desalinhadas uma da outra. */
+    .apresenta-portas { align-items: flex-start; }
+    /* Empilhados, e não lado a lado: numa coluna de meia tela dois cards
+       na mesma linha dariam ~230px cada, e o card foi desenhado para bem
+       mais que isso. Empilhar é o que a vitrine do PC já faz, e pelo
+       mesmo motivo. */
+    .apresenta-exemplo {
+      grid-column: 2;
+      grid-row: 1;
+      grid-template-columns: 1fr;
+      margin: 0;
+      gap: 16px;
+    }
+    /* A faixa larga: os destaques atravessam as duas colunas. */
+    .apresenta-destaques { grid-column: 1 / -1; }
+  }
+  /* A mesma escada do `.container`, para o card de exemplo aparecer na
+     largura em que o app de verdade desenha um card naquele monitor. */
+  /* ---------- a segunda porta não é um erro ---------- */
+  /* `.link-btn` é vermelho e sublinhado, e no meio de um formulário isso
+     lê como link. Sozinho embaixo do botão principal, numa tela que a
+     pessoa vê antes de ter conta, lia como aviso de erro — foi o que o
+     dono apontou olhando a tela.
+     Escopado na apresentação, e não no `.link-btn`: os dois usos do
+     AuthScreen continuam como estão, e ninguém pediu para mexer neles. */
+  .apresenta-portas .link-btn {
+    color: var(--ink);
+    text-underline-offset: 3px;
+    padding: 10px;
+  }
+
+  /* ---------- a paleta de comandos (⌘K) ---------- */
+  /* Ela é um `.modal`, então já nasce com o papel creme, a borda de 3px e
+     a sombra sólida do resto do app — e é isso que a faz caber aqui. As
+     paletas das referências são escuro + vidro + degradê, e uma delas
+     dentro do Estanty leria como dois aplicativos colados.
+
+     O que muda em relação a um modal comum é só a posição: ela não fica
+     no meio da altura. Uma paleta cresce para BAIXO conforme a lista
+     enche, e centrada verticalmente ela subiria e desceria a cada tecla
+     — o texto que a pessoa está lendo fugindo do olho enquanto digita.
+     Presa perto do topo, o campo não sai do lugar e só a lista cresce. */
+  .paleta {
+    max-width: 560px;
+    padding: 0;
+    /* o `.overlay` centraliza; isto puxa a caixa para cima sem tirá-la do
+       fluxo, e o `auto` embaixo segura o resto */
+    margin-bottom: auto;
+    margin-top: 12vh;
+    overflow: hidden;
+  }
+  .paleta-campo {
+    width: 100%;
+    border: none;
+    border-bottom: 2.5px solid var(--ink);
+    border-radius: 0;
+    background: transparent;
+    padding: 18px 20px;
+    /* 16px é o piso do app para campo: abaixo disso o Safari do iPhone dá
+       zoom ao focar. Aqui ela é a linha principal da tela, então sobe. */
+    font-size: 17px;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .paleta-campo:focus { outline: none; }
+  .paleta-campo::placeholder { color: var(--muted); }
+  .paleta-lista {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    /* Teto de altura além do teto de RESULTADOS (lib/paleta.js): os oito
+       cabem, e se algum dia o teto de lá subir, a paleta rola em vez de
+       passar da janela. */
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+  .paleta-item button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 14px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    text-align: left;
+  }
+  /* ---------- uma marca só para "escolhido" ---------- */
+  /* O teclado e o mouse apontam para o MESMO item: passar o mouse move a
+     escolha (`onMouseEnter`), então não existe estado de hover separado
+     para divergir dela. Dois destaques ao mesmo tempo — um sob o mouse,
+     outro sob as setas — é o defeito clássico desse componente. */
+  .paleta-item.on button { background: var(--ink); color: var(--paper); }
+  .paleta-rotulo {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .paleta-tag {
+    flex: 0 0 auto;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.65;
+  }
+  .paleta-vazio {
+    margin: 0;
+    padding: 22px 20px;
+    font-size: 13.5px;
+    color: var(--muted);
   }

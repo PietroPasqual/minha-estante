@@ -167,9 +167,24 @@ export default function ImportarModal({ onClose }) {
                 placeholder="fulano"
                 autoComplete="off"
               />
+              {/* ---------- o que NÃO vem, dito antes ---------- */}
+              {/* O dono importou a lista dele e sentiu falta da anotação
+                  pessoal. A leitura aqui é pública — atende pelo @, sem
+                  login no AniList —, e lá a anotação de cada entrada é
+                  campo privado do dono da lista. Trazê-la exigiria OAuth,
+                  ou seja, login de terceiro num app que não tem nenhum.
+
+                  Dizer isto ANTES de importar custa uma linha e evita a
+                  pergunta que o dono já fez: quem lê aqui sabe o que
+                  esperar em vez de procurar a anotação depois, obra por
+                  obra. O que ele escreveu continua no AniList — nada é
+                  apagado de lá. */}
               <div className="fetch-hint">
                 A lista precisa estar pública no AniList (Settings → Lists). Mangá e anime vêm
                 juntos.
+                <br />
+                Progresso, nota, situação e gêneros vêm. A sua anotação pessoal de cada obra não —
+                ela é privada no AniList, e esta leitura é a pública.
               </div>
             </div>
           ) : (

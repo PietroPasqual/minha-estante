@@ -4,6 +4,7 @@ import { lerSerie as lerSerieMangaUpdates } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
 import { doMangaDex, doAniList } from "../lib/catalogo";
 import { mesclarSugestoes, capaQueCarrega } from "../lib/sugestoes";
+import { lerBuscaOpenLibrary } from "../lib/openlibrary";
 import { criarPorteiro } from "../lib/limite";
 import { comCache } from "./buscaCacheService";
 import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
@@ -45,7 +46,7 @@ const MANGADEX_BASE = "https://api.mangadex.org";
 // prettier-ignore
 export const FONTES = {
   manga:  { anilist: "MANGA", mangadex: true,  tmdb: false, campo: "chapters" },
-  livro:  { anilist: "MANGA", mangadex: false, tmdb: false, campo: "chapters" },
+  livro:  { anilist: "MANGA", mangadex: false, tmdb: false, openlibrary: true, campo: "chapters" },
   anime:  { anilist: "ANIME", mangadex: false, tmdb: false, campo: "episodes" },
   serie:  { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "episodes" },
   dorama: { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "episodes" },
@@ -377,6 +378,34 @@ async function sugestoesViaTmdb(termo, tipo) {
   return bruto ? lerLista(bruto, tipo) : [];
 }
 
+// ---------- Open Library: a fonte de LIVRO ----------
+// Vai direto do navegador, sem Edge Function e sem proxy: a API é aberta,
+// não pede chave e responde com CORS liberado. Foi o argumento que a
+// escolheu — nenhuma variável de ambiente para o dono configurar.
+//
+// `fields` explícito porque a resposta padrão da busca traz dezenas de
+// campos por resultado, e o app usa sete. Pedir só o que se usa é a
+// diferença entre uma resposta de KB e uma de centenas deles no celular.
+//
+// Falha em silêncio, como as outras: sem sugestão é melhor que erro na
+// cara de quem só quis digitar um nome. E como a lista vazia faz o
+// `buscarSugestoes` seguir para o AniList, uma Open Library fora do ar
+// devolve exatamente o comportamento de antes dela existir.
+const CAMPOS_OL = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject";
+
+async function sugestoesViaOpenLibrary(termo, limite) {
+  try {
+    const url =
+      "https://openlibrary.org/search.json" +
+      `?q=${encodeURIComponent(termo)}&limit=${limite}&fields=${CAMPOS_OL}`;
+    const r = await fetchComTimeout(url);
+    if (!r.ok) return [];
+    return lerBuscaOpenLibrary(await r.json(), limite);
+  } catch (e) {
+    return [];
+  }
+}
+
 // A busca por relevância às vezes acha uma obra parecida (spin-off,
 // versão colorida, algo com uma palavra em comum), não a certa. Só
 // confia na contagem se o título achado for realmente o que foi
@@ -588,6 +617,32 @@ async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
       sugestoesViaAniList(termo, fonte, limite),
     ]);
     const juntas = mesclarSugestoes([listaMangaDex, listaAniList], limite);
+    if (juntas.length) return juntas;
+  }
+
+  // ---------- livro pergunta às duas, e MESCLA ----------
+  // Mesma forma do mangá logo acima, e pelo mesmo motivo. A tentação era
+  // "Open Library primeiro, AniList se ela não achar" — e isso perderia
+  // o que o AniList tem de melhor em livro: light novel com contagem de
+  // capítulos de verdade. A Open Library não conta capítulo nenhum (ver
+  // lib/openlibrary.js), então em cascata "Solo Leveling" como LIVRO
+  // voltaria a aparecer sem número.
+  //
+  // Mesclando, cada uma entra com o que sabe: a Open Library cobre o
+  // livro que o AniList nunca teve (Machado, Tolkien, qualquer romance),
+  // e o AniList continua trazendo contagem e nota onde ele conhece a
+  // obra. O `mesclarSugestoes` já resolve campo a campo, e o `total`
+  // dele é o MAIOR entre os dois — que aqui significa "o que souber
+  // contar, conta".
+  //
+  // A Open Library vai primeiro na mescla porque em livro é o título
+  // dela que a pessoa reconhece.
+  if (fonte.openlibrary) {
+    const [listaOL, listaAniList] = await Promise.all([
+      sugestoesViaOpenLibrary(termo, limite),
+      sugestoesViaAniList(termo, fonte, limite),
+    ]);
+    const juntas = mesclarSugestoes([listaOL, listaAniList], limite, true);
     if (juntas.length) return juntas;
   }
 

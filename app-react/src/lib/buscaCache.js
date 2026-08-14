@@ -65,8 +65,8 @@ export const valeCachear = (nome) => String(nome || "").trim().length >= MINIMO;
 export const termoDeBusca = (nome) => normalizar(nome) || null;
 
 // ---------- Uma linha de `midias` no formato de um resultado ----------
-// O `buscarCapitulos` devolve `{titulo, total, aprox, pub, capa}`, e é
-// esse formato que o formulário lê. O catálogo guarda os mesmos fatos
+// O `buscarCapitulos` devolve `{titulo, total, aprox, pub, capa, generos}`,
+// e é esse formato que o formulário lê. O catálogo guarda os mesmos fatos
 // com outros nomes.
 //
 // `aprox` é sempre falso: o total que está no catálogo veio de uma fonte
@@ -88,6 +88,16 @@ export function resultadoDeMidia(linha) {
     aprox: false,
     pub: linha.pub || "lancamento",
     capa: linha.capa_url || null,
+    // O gênero vinha do banco e morria aqui. A coluna existe
+    // (`midias.generos`, indexada), a `busca_em_cache` a devolve, e o
+    // `catalogo.js` a preenche ao vincular — só esta função não a lia. O
+    // efeito era a mesma obra oferecer gênero quando a resposta vinha da
+    // rede e nenhum quando vinha do catálogo, sem nada na tela explicando
+    // a diferença.
+    //
+    // Pode vir em inglês (AniList) ou em português (TMDB): quem traduz é
+    // o lib/generos.js, na ponta que oferece, e ele aceita as duas.
+    generos: Array.isArray(linha.generos) ? linha.generos.filter(Boolean) : [],
     // Marca de procedência. Serve para quem chama saber que este
     // resultado não passou por fonte externa agora — e para o teste
     // poder afirmar isso sem espionar a rede.

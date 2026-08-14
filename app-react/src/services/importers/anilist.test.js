@@ -17,6 +17,7 @@ const media = (extra = {}) => ({
   status: "FINISHED",
   title: { english: "Berserk", romaji: "Berserk", native: "ベルセルク" },
   coverImage: { large: "capa.jpg" },
+  genres: ["Action", "Horror"],
   ...extra,
 });
 
@@ -68,7 +69,30 @@ describe("a lista pública, pelo @", () => {
       pub: "finalizada",
       capa: "capa.jpg",
       notas: "",
+      // em inglês: quem traduz é o lib/importar.js, pelo mesmo caminho
+      // que a tela de cadastro usa
+      generos: ["Action", "Horror"],
     });
+  });
+
+  // ---------- a tag que sumia ----------
+  // O dono relatou que a importação não trazia tag nenhuma. Não era
+  // mapeamento perdido no caminho: `genres` não aparecia uma vez sequer
+  // neste arquivo, e o AniList só devolve o que a consulta seleciona.
+  // Sem esta asserção o conserto volta calado — nenhum outro teste olha
+  // o TEXTO da consulta, e um dublê responde o que a gente mandar ele
+  // responder, tenha o campo sido pedido ou não.
+  it("a consulta pede o gênero", async () => {
+    responder([entrada()]);
+    await lerLista("fulano");
+    expect(anilistFetch).toHaveBeenCalled();
+    for (const [consulta] of anilistFetch.mock.calls) expect(consulta).toMatch(/\bgenres\b/);
+  });
+
+  it("obra sem gênero não vira lista quebrada", async () => {
+    responder([entrada({ media: media({ genres: null }) })]);
+    const [e] = await lerLista("fulano");
+    expect(e.generos).toEqual([]);
   });
 
   it("pergunta pelos dois tipos, e junta as duas listas", async () => {

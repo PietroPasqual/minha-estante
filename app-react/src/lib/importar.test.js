@@ -170,6 +170,51 @@ describe("a entrada vira uma obra", () => {
   });
 });
 
+// ---------- o gênero da fonte vira tag ----------
+// O dono relatou que a importação não trazia tag nenhuma. Eram duas
+// pontas: o anilist.js nunca PEDIA `genres` (ver o teste de lá), e aqui
+// não havia para onde o gênero ir. Este bloco guarda esta ponta.
+describe("o gênero que a fonte manda vira tag", () => {
+  it("chega traduzido, e não em inglês", () => {
+    const o = obraDeEntrada(entrada({ generos: ["Action", "Slice of Life"] }));
+    expect(o.tags).toEqual(["Ação", "Cotidiano"]);
+  });
+
+  // O que o lib/generos.js não conhece passa como veio: um gênero em
+  // inglês é melhor que gênero nenhum.
+  it("o que o mapa não conhece passa assim mesmo", () => {
+    expect(obraDeEntrada(entrada({ generos: ["Mecha", "Gourmet"] })).tags).toEqual([
+      "Mecha",
+      "Gourmet",
+    ]);
+  });
+
+  // Dois gêneros que traduzem para a mesma palavra ("Mahou Shoujo" e
+  // "Magical Girls") não podem virar duas tags iguais.
+  it("não repete a mesma tag duas vezes", () => {
+    expect(obraDeEntrada(entrada({ generos: ["Mahou Shoujo", "Magical Girls"] })).tags).toEqual([
+      "Garotas mágicas",
+    ]);
+  });
+
+  // A tag de arquivo é a que tira a obra da estante ativa. Um gênero
+  // entrando no lugar dela devolveria cinquenta obras largadas para a
+  // conferida diária de capítulos.
+  it("o gênero não empurra a tag de arquivo para fora", () => {
+    const o = obraDeEntrada(entrada({ statusExterno: "DROPPED", generos: ["Horror"] }));
+    expect(o.tags[0]).toBe(TAG_ARQUIVO);
+    expect(o.tags).toContain("Terror");
+  });
+
+  // A fonte que não manda gênero (o export do MAL não tem o campo) segue
+  // exatamente como antes — sem tags e sem `undefined` na coluna.
+  it("fonte sem gênero continua sem tag nenhuma", () => {
+    expect(obraDeEntrada(entrada()).tags).toEqual([]);
+    expect(obraDeEntrada(entrada({ generos: null })).tags).toEqual([]);
+    expect(obraDeEntrada(entrada({ generos: [] })).tags).toEqual([]);
+  });
+});
+
 describe("o que já está na estante", () => {
   const estante = [{ id: "1", name: "Berserk" }];
 

@@ -81,6 +81,28 @@ describe("escolher de onde vem", () => {
     fireEvent.click(screen.getByRole("button", { name: "MyAnimeList" }));
     expect(screen.getByText(/\.xml\.gz/)).toBeTruthy();
   });
+
+  // ---------- o que não vem, dito ANTES ----------
+  // O dono importou a lista dele e sentiu falta da anotação pessoal. A
+  // leitura é pública (atende pelo @, sem login), e no AniList a anotação
+  // de cada entrada é campo privado de quem escreveu — trazê-la exigiria
+  // OAuth, ou seja, login de terceiro num app que não tem nenhum.
+  //
+  // Uma linha antes de importar evita a pergunta que ele já fez: quem lê
+  // sabe o que esperar, em vez de procurar a anotação depois, obra por
+  // obra.
+  it("avisa que a anotação pessoal não vem do AniList", () => {
+    abrir();
+    expect(screen.getByText(/anotação pessoal.*não/i)).toBeTruthy();
+  });
+
+  // O aviso é do AniList. O MAL lê um ARQUIVO exportado pela própria
+  // pessoa, e o que estiver lá dentro vem.
+  it("o aviso não aparece na fonte que lê arquivo", () => {
+    abrir();
+    fireEvent.click(screen.getByRole("button", { name: "MyAnimeList" }));
+    expect(screen.queryByText(/anotação pessoal.*não/i)).toBeNull();
+  });
 });
 
 // A prévia é o passo que existe para ninguém descobrir depois que

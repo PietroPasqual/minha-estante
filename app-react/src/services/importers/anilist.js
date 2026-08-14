@@ -22,6 +22,23 @@ const ESPERA = 30000;
 // `progressVolumes` não é pedido de propósito: a estante conta capítulo,
 // e quem só marcou volume no AniList tem progresso 0 em capítulo. Chutar
 // "volume × 9" seria inventar um número que a pessoa nunca disse.
+//
+// ---------- `genres` estava faltando, e por isso a tag sumia ----------
+// O dono relatou que a importação não trazia tag nenhuma. Não era
+// mapeamento perdido no caminho: o campo nunca era PEDIDO — `genres` não
+// aparecia uma vez sequer neste arquivo, e o AniList só devolve o que a
+// consulta seleciona.
+//
+// É o mesmo campo, no mesmo tipo `Media`, que a consulta do catálogo
+// (capitulosService.js, CAMPOS_SUGESTAO) já pede e que a lista de
+// sugestões já usa em produção — não precisa de OAuth nem de chave.
+//
+// `tags { … }` do AniList continua de fora, e não é esquecimento: lá
+// "tags" são centenas de rótulos comunitários com nota de relevância e
+// marca de spoiler ("Male Protagonist", "Time Skip"), o que despejaria
+// dezenas de rótulos por obra na estante de quem só queria gênero.
+// `genres` é a lista FECHADA de 18, que é justamente a que o
+// lib/generos.js sabe traduzir.
 const CONSULTA = `query ($u: String, $t: MediaType) {
   MediaListCollection(userName: $u, type: $t) {
     lists {
@@ -39,6 +56,7 @@ const CONSULTA = `query ($u: String, $t: MediaType) {
           status
           title { english romaji native }
           coverImage { large }
+          genres
         }
       }
     }
@@ -81,6 +99,10 @@ function entradaDe(e) {
     pub: ESTADO_ANILIST[m.status] || null,
     capa: (m.coverImage && m.coverImage.large) || null,
     notas: e.notes || "",
+    // Em inglês, como o AniList devolve. Quem traduz é o lib/importar.js,
+    // pelo mesmo caminho que a tela de cadastro já usa — traduzir aqui
+    // faria o importador ter a sua própria ideia do que é "Slice of Life".
+    generos: Array.isArray(m.genres) ? m.genres.filter(Boolean) : [],
   };
 }
 

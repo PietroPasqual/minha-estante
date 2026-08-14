@@ -34,12 +34,29 @@ import { normalizar } from "./helpers";
 //
 // O título só entra quando não há id nenhum em comum, e aí é o
 // desempate possível — não o preferido.
+//
+// ---------- e a exceção, que é o LIVRO ----------
+// A Open Library não referencia o AniList nem o contrário: são catálogos
+// de mundos diferentes, e nenhuma entrada de um carrega o id do outro.
+// Entre essas duas listas o título não é "o desempate possível" — é o
+// ÚNICO parentesco que existe. Sem ele, "Solo Leveling" aparece duas
+// vezes na busca de livro: uma da Open Library sem contagem, outra do
+// AniList com 201 capítulos.
+//
+// Por isso `porTitulo` é um parâmetro, e não o padrão. Ligá-lo para todo
+// mundo mudaria a junção de mangá — onde o id existe e é confiável — em
+// troca de nada. Quem liga é a busca de livro, que sabe que está
+// juntando dois catálogos sem id em comum.
 const CHAVES = ["anilist", "mal", "mangaupdates", "mangadex"];
 
-export function chavesDe(sug) {
+export function chavesDe(sug, porTitulo = false) {
   const ids = (sug && sug.ids) || {};
   const fora = CHAVES.filter((k) => ids[k]).map((k) => `${k}:${ids[k]}`);
-  if (fora.length) return fora;
+  if (fora.length) {
+    if (!porTitulo) return fora;
+    const t = normalizar(sug && sug.titulo);
+    return t ? [...fora, `t:${t}`] : fora;
+  }
   // Sem id externo: o título normalizado é o que sobra. `normalizar`
   // joga fora tudo que não é a-z0-9, então título só em coreano vira
   // string vazia — e chave vazia casaria TODAS as entradas assim entre
@@ -113,7 +130,7 @@ const vazio = (v) => v === null || v === undefined || v === "";
 // A relevância de cada catálogo continua valendo, e a ordem de saída é
 // a ordem de chegada: as listas entram na ordem de preferência, e uma
 // obra que aparece nas duas fica na posição em que apareceu primeiro.
-export function mesclarSugestoes(listas, limite = 5) {
+export function mesclarSugestoes(listas, limite = 5, porTitulo = false) {
   const porChave = new Map();
   const ordem = [];
 
@@ -121,7 +138,7 @@ export function mesclarSugestoes(listas, limite = 5) {
     for (const sug of Array.isArray(lista) ? lista : []) {
       if (!sug || !sug.titulo) continue;
 
-      const chaves = chavesDe(sug);
+      const chaves = chavesDe(sug, porTitulo);
       const jaVista = chaves.map((k) => porChave.get(k)).find(Boolean);
 
       if (jaVista) {
@@ -130,7 +147,7 @@ export function mesclarSugestoes(listas, limite = 5) {
         // As chaves do registro novo passam a apontar para o fundido —
         // sem isto, uma terceira entrada que casasse só pelo id do
         // MangaDex entraria como obra separada.
-        for (const k of chavesDe(fundido)) porChave.set(k, jaVista);
+        for (const k of chavesDe(fundido, porTitulo)) porChave.set(k, jaVista);
         continue;
       }
 

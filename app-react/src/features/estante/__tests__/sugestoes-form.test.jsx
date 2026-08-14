@@ -175,6 +175,56 @@ describe("gêneros oferecidos como tag", () => {
 
     expect(document.querySelector(".tags-sugeridas")).toBeNull();
   });
+
+  // ---------- filme e série chegavam sem gênero nenhum ----------
+  // O dono relatou isso, e o caminho é OUTRO: não passa pelo importador,
+  // passa pelo catálogo. A lista de sugestões do TMDB manda `generos: []`
+  // de propósito — a busca dele só devolve `genre_ids` numérico. Os
+  // gêneros por extenso existem no DETALHE, que é a busca disparada ao
+  // escolher a obra, e a `buscar-tmdb` já os entrega por nome e em
+  // português. Quem lia essa resposta aproveitava total, situação e
+  // temporadas, e passava direto pelo `generos`.
+  it("o gênero que só vem no detalhe também é oferecido", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao({ titulo: "Arcane", total: 0, generos: [] })]);
+    buscarCapitulos.mockResolvedValue({
+      titulo: "Arcane",
+      total: 18,
+      pub: "finalizada",
+      estadoTxt: "finalizada",
+      generos: ["Animação", "Ação"],
+      temporadas: [],
+    });
+    abrir("serie", "Arcane");
+
+    await ate(() => expect(screen.getByText("Arcane")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    await ate(() => expect(document.querySelector(".tags-sugeridas")).toBeTruthy());
+    expect(screen.getByRole("button", { name: "+ Animação" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "+ Ação" })).toBeTruthy();
+  });
+
+  // Filme cai no ramo "a fonte não sabe o total": o total dele são
+  // MINUTOS, e o TMDB nem sempre traz a duração. O gênero vem assim
+  // mesmo, e antes era largado junto com o resto da resposta.
+  it("filme sem duração conhecida ainda oferece o gênero", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao({ titulo: "Duna", total: 0, generos: [] })]);
+    buscarCapitulos.mockResolvedValue({
+      titulo: "Duna",
+      total: 0,
+      pub: "finalizada",
+      generos: ["Ficção científica"],
+      temporadas: [],
+    });
+    abrir("filme", "Duna");
+
+    await ate(() => expect(screen.getByText("Duna")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+
+    await ate(() =>
+      expect(screen.getByRole("button", { name: "+ Ficção científica" })).toBeTruthy()
+    );
+  });
 });
 
 // Limite de requisição chegava na tela igual a "não achei nada" — e a

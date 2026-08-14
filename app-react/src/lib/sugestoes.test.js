@@ -169,3 +169,38 @@ describe("juntar o que os dois catálogos sabem", () => {
     expect(mesclarSugestoes([[null, {}, { titulo: "" }]])).toEqual([]);
   });
 });
+
+// ---------- juntar por título é opção, e não padrão ----------
+// A Open Library não referencia o AniList nem o contrário: entre esses
+// dois catálogos o título é o ÚNICO parentesco que existe. Sem ligar a
+// opção, "Solo Leveling" aparece duas vezes na busca de livro — uma sem
+// contagem, outra com 201 capítulos.
+//
+// E ela é OPÇÃO porque ligá-la para todo mundo mudaria a junção de
+// mangá, onde o id existe e é confiável, em troca de nada.
+describe("mesclar por título, só quando pedido", () => {
+  const daOL = { titulo: "Solo Leveling", total: 0, ids: { openlibrary: "OL1W" }, capa: "ol.jpg" };
+  const doAL = { titulo: "Solo Leveling", total: 201, nota: 8.4, ids: { anilist: "105398" } };
+
+  it("sem a opção, os dois catálogos viram DUAS linhas", () => {
+    expect(mesclarSugestoes([[daOL], [doAL]], 5)).toHaveLength(2);
+  });
+
+  it("com a opção, viram uma só — e o número vem de quem sabe contar", () => {
+    const r = mesclarSugestoes([[daOL], [doAL]], 5, true);
+    expect(r).toHaveLength(1);
+    expect(r[0].total).toBe(201);
+    expect(r[0].nota).toBe(8.4);
+    // e os ids se somam: é o que faz a obra ser reconhecida na próxima busca
+    expect(r[0].ids).toEqual({ openlibrary: "OL1W", anilist: "105398" });
+  });
+
+  // O padrão continua sendo o id: dois registros de mesmo título com ids
+  // DIFERENTES continuam separados em mangá, que é a regra que o
+  // comentário do topo defende.
+  it("o padrão não mudou para quem tem id", () => {
+    const a = { titulo: "Ragnarok", total: 10, ids: { anilist: "1" } };
+    const b = { titulo: "Ragnarok", total: 20, ids: { anilist: "2" } };
+    expect(mesclarSugestoes([[a], [b]], 5)).toHaveLength(2);
+  });
+});
