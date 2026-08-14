@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
+import { inserirObra } from "../lib/obras";
 
 // ---------- Sincronização entre dispositivos ----------
 // Se você marca um capítulo no celular, o PC atualiza sozinho.
@@ -23,7 +24,11 @@ export function useRealtimeObras() {
         (payload) => {
           const atuais = useStore.getState().obras;
           if (payload.eventType === "INSERT") {
-            if (!atuais.find((o) => o.id === payload.new.id)) setObras([payload.new, ...atuais]);
+            // a mesma porta que o `salvarObra` usa: os dois inserem a
+            // MESMA obra quando o aviso e a resposta se cruzam, e o
+            // guarda por `find` aqui não bastava — ele só via a lista
+            // deste instante. Ver lib/obras.js.
+            setObras(inserirObra(atuais, payload.new));
           } else if (payload.eventType === "UPDATE") {
             setObras(atuais.map((o) => (o.id === payload.new.id ? payload.new : o)));
           } else if (payload.eventType === "DELETE") {

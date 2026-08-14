@@ -21,8 +21,25 @@ const de = (seletor) => regras.filter((r) => r.sel === seletor);
 //   nome de 47 letras  560px          faixa presa 121px   linha inteira
 //
 // A faixa varia porque a linha do usuário quebra em duas com nome
-// comprido. O que NÃO varia é o que fica acima dela (122px), e é por
-// isso que é esse o número escrito no CSS.
+// comprido. O que NÃO varia é o que fica acima dela, e é por isso que é
+// esse o número escrito no CSS.
+//
+// ---------- e depois o corte subiu 12px ----------
+// Pedido do dono, com foto: a faixa ficava "colada" no alto. Remedido a
+// 1440px nos dois temas, com a página rolada: a linha do usuário parava
+// em y=0 e o selo em y=-1 — encostado no topo da janela e cortado em um
+// pixel —, enquanto abaixo dela sobravam 29px.
+//
+// O corte passou de 122px para 110px, e agora cai DENTRO da margem de
+// 14px que a `.user-row` já tinha: 12px viram ar, 2px ficam de folga
+// para a régua vermelha do título não aparecer como um toco. Medido
+// depois: ar de 12px acima da linha, selo em y=11, faixa de 76px.
+// Revelar 24px em vez de 12 traz a régua junto — foi o que a captura
+// mostrou na primeira tentativa.
+//
+// Os casos de nome comprido crescem os mesmos 12px, porque só o corte
+// mudou: 116, 121 e 133px. O cabeçalho em repouso continua com 186px —
+// o ar saiu de uma margem que já existia, não de altura nova.
 //
 // Na conversa em tela cheia a janela não rola, então o `sticky` fica
 // inerte e nada muda: conferido a 390, 1024 e 1440px — rolagem da janela

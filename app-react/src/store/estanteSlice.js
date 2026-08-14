@@ -38,7 +38,7 @@ import {
   alternarArquivo as calcularTagsArquivo,
   TAG_ARQUIVO,
 } from "../lib/arquivo";
-import { trocarObra, porObra, trocarVarias, semObra } from "../lib/obras";
+import { trocarObra, porObra, trocarVarias, semObra, inserirObra } from "../lib/obras";
 import {
   chegouAoFim,
   capTravado,
@@ -954,7 +954,10 @@ export const criarEstanteSlice = (set, get) => ({
         }
         const nova = await estanteService.criarObra(obra);
         set({ formAberto: null });
-        get().definirObras([nova, ...get().obras]);
+        // `inserirObra` e não `[nova, ...obras]`: o aviso do Realtime
+        // pode ter chegado antes desta resposta e já ter posto a obra na
+        // lista. Ver lib/obras.js.
+        get().definirObras(inserirObra(get().obras, nova));
         get().mostrarToast("Obra adicionada.");
         get().publicarNoFeed(eventoDeCriacao(nova));
       }
@@ -998,7 +1001,7 @@ export const criarEstanteSlice = (set, get) => ({
         tags: obra.tags || [],
         compartilhada_de: deQuem,
       });
-      get().definirObras([nova, ...obras]);
+      get().definirObras(inserirObra(get().obras, nova));
       get().mostrarToast(`"${obra.name}" foi para sua fila de leitura.`);
     } catch (e) {
       get().mostrarToast("Não foi possível importar a obra.");

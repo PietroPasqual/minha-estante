@@ -37,6 +37,36 @@ function mudaAlgo(obra, mudanca) {
   return false;
 }
 
+// ---------- Uma obra entrando na lista, uma vez só ----------
+// `inserirObra(obras, nova)` põe a obra na frente; se o id já estiver
+// lá, TROCA no lugar em vez de acrescentar.
+//
+// Existe por causa de uma corrida real, fotografada pelo dono: ele
+// adicionou uma série e a estante ficou com dois cartões idênticos.
+// Dois caminhos inserem a mesma obra —
+//
+//   1. `salvarObra` espera o `criarObra` devolver o id real;
+//   2. o Postgres confirma e o Realtime avisa o aparelho, INCLUSIVE o
+//      que acabou de gravar.
+//
+// Quando o aviso chega antes da resposta, o guarda do
+// `useRealtimeObras` procura o id na lista, não acha (a promessa ainda
+// não voltou) e insere. Aí a promessa resolve e faz `[nova, ...obras]`
+// por cima. As duas cópias têm o MESMO id: o defeito não é de id
+// temporário, é falta de idempotência em quem insere.
+//
+// Trocar em vez de ignorar porque a versão que chega depois é a mais
+// nova — a do servidor, com `created_at` e o que mais o banco preencher.
+export function inserirObra(obras, nova) {
+  const lista = Array.isArray(obras) ? obras : [];
+  if (!nova || nova.id == null) return lista;
+  const i = lista.findIndex((o) => o && o.id === nova.id);
+  if (i === -1) return [nova, ...lista];
+  const copia = lista.slice();
+  copia[i] = nova;
+  return copia;
+}
+
 // ---------- Uma obra, mesclando campos ----------
 // `trocarObra(obras, "3", { chapter: 12 })`
 //
