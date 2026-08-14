@@ -436,10 +436,14 @@ function tituloConfiavel(buscado, encontrado) {
 //
 // `limite` é 0 aqui porque esta busca não tem um: entra na chave mesmo
 // assim, para não colidir com a chave das sugestões do mesmo termo.
-export const buscarCapitulos = (nome, tipo = "manga") =>
-  comCache(nome, tipo, 0, async () => {
+// `precisaCapa` entra na CHAVE do cache, e não é detalhe: sem isso, a
+// conferida diária guardaria um resultado sem capa sob a mesma chave, e o
+// botão do formulário receberia essa resposta de volta sem nunca ir à
+// rede — o mesmo beco sem saída, só que uma camada acima.
+export const buscarCapitulos = (nome, tipo = "manga", precisaCapa = false) =>
+  comCache(nome, tipo, precisaCapa ? "capa" : 0, async () => {
     // Três camadas, nesta ordem: o aparelho, o catálogo, a rede.
-    const doCatalogo = await lerDoCatalogo(nome, tipo);
+    const doCatalogo = await lerDoCatalogo(nome, tipo, precisaCapa);
     if (doCatalogo) return doCatalogo;
     return buscarCapitulosNaRede(nome, tipo);
   });
@@ -460,7 +464,7 @@ export const buscarCapitulos = (nome, tipo = "manga") =>
 //                    outras opções de quem procurava justamente a
 //                    spin-off. A camada local já cobre o caso real ali,
 //                    que é apagar e redigitar o mesmo nome.
-async function lerDoCatalogo(nome, tipo) {
+async function lerDoCatalogo(nome, tipo, precisaCapa = false) {
   const termo = termoDeBusca(nome);
   if (!termo) return null;
 
@@ -468,7 +472,22 @@ async function lerDoCatalogo(nome, tipo) {
   // Sem total guardado não serve: o motivo desta busca existir é o
   // número, e devolver uma linha com total 0 faria o formulário dizer
   // "sem contagem" quando a fonte externa saberia responder.
-  const util = (linhas || []).find((l) => l && Number(l.total) > 0);
+  //
+  // ---------- e sem CAPA também não serve, quando é capa que se quer ----------
+  // O botão do formulário promete "buscar contagem E capa". Uma linha do
+  // catálogo com número e sem `capa_url` atendia essa promessa pela
+  // metade e, pior, ENCERRAVA a busca: o `buscarCapitulos` devolve o que
+  // vem daqui e não chega à rede. A obra ficava impossível de ilustrar —
+  // apertar o botão de novo dava a mesma resposta sem capa, para sempre.
+  //
+  // Relatado pelo dono depois de importar 700 obras: parte entrou sem
+  // capa, e o botão que existe para resolver isso não resolvia.
+  //
+  // `precisaCapa` é parâmetro, e não o padrão, porque quem mais chama o
+  // `buscarCapitulos` é a conferida diária de capítulos — e para ela o
+  // catálogo é justamente o que evita centenas de requisições por dia.
+  // Ela quer o número; só o formulário quer a imagem.
+  const util = (linhas || []).find((l) => l && Number(l.total) > 0 && (!precisaCapa || l.capa_url));
   if (!util) return null;
 
   const r = resultadoDeMidia(util);

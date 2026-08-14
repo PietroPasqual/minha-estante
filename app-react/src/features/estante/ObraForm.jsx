@@ -393,7 +393,11 @@ export default function ObraForm() {
     setBuscando(true);
     setDica("Procurando…");
     try {
-      const r = await buscarCapitulos(nome.trim(), tipo);
+      // `true` = "e a capa também". Este botão promete as duas coisas, e
+      // sem isso uma linha do catálogo com número e sem capa encerrava a
+      // busca antes da rede: a obra ficava impossível de ilustrar, por
+      // mais que se apertasse. Ver `lerDoCatalogo`.
+      const r = await buscarCapitulos(nome.trim(), tipo, true);
       if (!r) {
         // Série, dorama e filme agora têm o TMDB, então a mensagem deixou
         // de ser um pedido de desculpa pela ausência de fonte e virou o

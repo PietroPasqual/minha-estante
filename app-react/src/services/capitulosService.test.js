@@ -288,6 +288,76 @@ describe("o catálogo compartilhado entra antes da rede", () => {
     expect(chamouMangaDex()).toBe(true);
   });
 
+  // ---------- o beco sem saída da capa ----------
+  // Relatado pelo dono depois de importar 700 obras: parte entrou sem
+  // capa, e o botão que existe para resolver isso ("buscar contagem E
+  // capa") não resolvia. A causa é aqui: uma linha do catálogo com
+  // número e SEM `capa_url` era aceita, e aceitar ENCERRA a busca — o
+  // resultado volta sem capa e a rede nunca acontece. Apertar de novo
+  // dava a mesma resposta, para sempre.
+  it("linha sem capa não serve para quem quer capa: segue para a rede", async () => {
+    rpc.mockResolvedValue(doCatalogo({ capa_url: null }));
+    filaManga.push(mdManga("Berserk", 374));
+    filaAniList.push({
+      data: {
+        Media: {
+          title: { english: "Berserk", romaji: "Berserk" },
+          chapters: 374,
+          status: "FINISHED",
+          coverImage: { large: "https://s4.anilist.co/berserk.jpg" },
+        },
+      },
+    });
+
+    const r = await buscarCapitulos("Berserk", "manga", true);
+    expect(r.capa, "a capa continuou vindo vazia").toBe("https://s4.anilist.co/berserk.jpg");
+    expect(chamouMangaDex()).toBe(true);
+  });
+
+  // A outra metade, e é ela que protege o app: quem chama sem pedir capa
+  // é a conferida diária de capítulos, uma busca por obra em leitura. Se
+  // ela passasse a ignorar o catálogo, uma estante de 700 obras viraria
+  // centenas de requisições por dia — que é exatamente o que o catálogo
+  // existe para evitar.
+  it("sem pedir capa, a linha sem capa continua servindo (e a rede não acontece)", async () => {
+    rpc.mockResolvedValue(doCatalogo({ capa_url: null }));
+    const r = await buscarCapitulos("Berserk", "manga");
+    expect(r.total).toBe(374);
+    expect(r.doCatalogo).toBe(true);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("com capa guardada, pedir capa continua atendido pelo catálogo", async () => {
+    rpc.mockResolvedValue(doCatalogo());
+    const r = await buscarCapitulos("Berserk", "manga", true);
+    expect(r.capa).toBe("c.jpg");
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  // As duas buscas guardam sob chaves DIFERENTES. Sem isso, a conferida
+  // diária guardaria um resultado sem capa e o botão do formulário
+  // receberia essa resposta de volta sem nunca ir à rede — o mesmo beco,
+  // uma camada acima.
+  it("a busca com capa não recebe o cache da busca sem capa", async () => {
+    rpc.mockResolvedValue(doCatalogo({ capa_url: null }));
+    await buscarCapitulos("Berserk", "manga");
+    expect(global.fetch).not.toHaveBeenCalled();
+
+    filaManga.push(mdManga("Berserk", 374));
+    filaAniList.push({
+      data: {
+        Media: {
+          title: { english: "Berserk", romaji: "Berserk" },
+          chapters: 374,
+          status: "FINISHED",
+          coverImage: { large: "https://s4.anilist.co/berserk.jpg" },
+        },
+      },
+    });
+    const r = await buscarCapitulos("Berserk", "manga", true);
+    expect(r.capa).toBe("https://s4.anilist.co/berserk.jpg");
+  });
+
   it("catálogo vazio: a busca de sempre acontece", async () => {
     filaManga.push(mdManga("Berserk", 374));
     filaAniList.push(alManga("Berserk", 374));
