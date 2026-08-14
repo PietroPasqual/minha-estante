@@ -154,3 +154,68 @@ describe("a apresentação ocupa o monitor", () => {
     expect(porta.corpo, "a segunda porta voltou a ser vermelha").not.toContain("var(--red)");
   });
 });
+
+// ---------- no monitor largo: card, frase, card ----------
+// Pedido do dono olhando a tela: os dois exemplos nas pontas, a frase com
+// as duas portas centralizada entre eles, e o "como funciona" embaixo.
+//
+// Medido no Chromium, a 1600, 1920 e 2560px:
+//
+//   card 466px | frase 420px | card 466px, os três em `grid-row: 1`
+//
+// A 1440px o arranjo de DUAS colunas continua valendo, e não é
+// esquecimento: três colunas têm piso. O card quebra os selos abaixo de
+// ~450px, então dois cards mais os vãos já comem 1028px — na caixa de
+// 980px do arranjo de duas colunas sobrariam 0px para a frase.
+describe("os exemplos vão para as pontas no monitor largo", () => {
+  const noLargo = (r) => /min-width:\s*1600px/.test(r.contexto);
+  const doLargo = (sel) => REGRAS.filter((r) => r.sel === sel).find(noLargo);
+
+  it("a caixa tem três colunas, e as das pontas são fixas", () => {
+    const wrap = doLargo(".apresenta-wrap");
+    expect(wrap, "sumiu o arranjo do monitor largo").toBeTruthy();
+    const cols = wrap.corpo
+      .match(/grid-template-columns:\s*([^;]+)/)[1]
+      .trim()
+      .split(/\s+(?![^(]*\))/);
+    expect(cols.length, `esperava três colunas, veio ${cols.join(" | ")}`).toBe(3);
+    expect(cols[0], "a coluna do card virou fração: ele estica").toMatch(/^\d+px$/);
+    expect(cols[2], "a coluna do card virou fração: ele estica").toMatch(/^\d+px$/);
+    expect(cols[1], "o meio precisa poder encolher").toMatch(/minmax\(\s*0/);
+  });
+
+  // ---------- o `display: contents` é o que torna isto possível ----------
+  // Os dois cards nascem dentro de um invólucro. Sem `contents`, eles são
+  // itens DELE, e o invólucro é que seria o item da grade — os dois
+  // ficariam empilhados numa coluna só, como no arranjo de duas colunas.
+  it("o invólucro dos cards some para eles virarem itens da grade", () => {
+    const inv = doLargo(".apresenta-exemplo");
+    expect(inv, "sumiu a regra do invólucro no monitor largo").toBeTruthy();
+    expect(inv.corpo, "sem `contents` os dois cards voltam para a mesma coluna").toMatch(
+      /display:\s*contents/
+    );
+  });
+
+  it("um card em cada ponta, na mesma linha da frase", () => {
+    const primeiro = doLargo(".apresenta-exemplo > *:first-child");
+    const ultimo = doLargo(".apresenta-exemplo > *:last-child");
+    const hero = doLargo(".apresenta-hero");
+    expect(primeiro && ultimo, "os cards não foram para as pontas").toBeTruthy();
+    expect(primeiro.corpo).toMatch(/grid-column:\s*1\b/);
+    expect(ultimo.corpo).toMatch(/grid-column:\s*3\b/);
+    expect(hero.corpo, "a frase saiu do meio").toMatch(/grid-column:\s*2\b/);
+    // mesma linha: em linhas diferentes eles voltam a empilhar
+    for (const r of [primeiro, ultimo, hero]) expect(r.corpo).toMatch(/grid-row:\s*1\b/);
+  });
+
+  // O `flex-start` do arranjo de duas colunas encostava as portas à
+  // esquerda — certo quando a frase é coluna lateral, errado quando ela é
+  // o miolo.
+  it("as duas portas ficam centralizadas com a frase", () => {
+    const hero = doLargo(".apresenta-hero");
+    expect(hero.corpo).toMatch(/text-align:\s*center/);
+    const portas = doLargo(".apresenta-portas");
+    expect(portas, "as portas continuam alinhadas à esquerda").toBeTruthy();
+    expect(portas.corpo).toMatch(/align-items:\s*center/);
+  });
+});
