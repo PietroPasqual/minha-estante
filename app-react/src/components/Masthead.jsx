@@ -66,6 +66,11 @@ export default function Masthead() {
     return tituloEmUso(perfil?.titulo, stats);
   }, [obras, amizades, grupos, perfil?.titulo]);
 
+  // Comparação frouxa de propósito: o selo é desenhado em maiúsculas
+  // pelo CSS, então "leitor" e "Leitor" chegam à tela como a mesma
+  // palavra — repetir qualquer uma das duas é igualmente vazio.
+  const repeteONome = String(titulo).trim().toLowerCase() === nome.trim().toLowerCase();
+
   // Mesma contagem do BottomNav, para o atalho de Social do PC também
   // avisar de convite parado — sem ela o convite ficava invisível para
   // quem só usa o cabeçalho.
@@ -80,9 +85,18 @@ export default function Masthead() {
         </h1>
         <div className="user-row">
           <span className="user-badge">
-            <span className="user-badge-label" id="user-badge-label">
-              {titulo}
-            </span>
+            {/* ---------- o selo some quando só repete o nome ----------
+                O nome cai para "Leitor" quando ninguém definiu um, e
+                "Leitor" é TAMBÉM o título padrão. O cabeçalho de quem
+                acabou de criar conta dizia "LEITOR LEITOR" — os dois
+                textos certos, o par sem dizer nada. Só apareceu ao
+                desenhar a tela; nenhum teste tinha como pegar, porque
+                cada metade está correta sozinha. */}
+            {!repeteONome && (
+              <span className="user-badge-label" id="user-badge-label">
+                {titulo}
+              </span>
+            )}
             <span id="user-name" className="display">
               {nome}
             </span>
