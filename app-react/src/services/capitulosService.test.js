@@ -1416,14 +1416,15 @@ describe("livro pergunta à Open Library", () => {
     expect(r[0].ano).toBe(1965);
   });
 
-  // Página não é capítulo. Converter no chute seria o mesmo erro que o
-  // importador se recusa a cometer com "volume × 9".
-  it("não transforma páginas em capítulos", async () => {
+  // A contagem de páginas É o total: `TIPOS.livro` conta PÁGINA desde
+  // que o dono trocou a unidade do tipo. Antes disso ela entrava zerada,
+  // porque converter página em capítulo seria inventar número.
+  it("a contagem de páginas vira o total", async () => {
     filaOpenLibrary.push({ docs: [docOL()] });
     filaAniList.push({ data: { Page: { media: [] } } });
 
     const [s] = await buscarSugestoes("Duna", "livro");
-    expect(s.total).toBe(0);
+    expect(s.total).toBe(604);
   });
 
   // Pedir só os campos que se usa é a diferença entre uma resposta de KB
@@ -1464,9 +1465,13 @@ describe("livro pergunta à Open Library", () => {
     const r = await buscarSugestoes("Solo Leveling", "livro");
     const sl = r.find((s) => s.titulo === "Solo Leveling");
     expect(sl, "a obra sumiu na mescla").toBeTruthy();
-    // o número veio do AniList, que é quem sabe contar
-    expect(sl.total).toBe(201);
+    // o AniList entra com o que sabe...
     expect(sl.nota).toBe(8.4);
+    // ...e CALA sobre a contagem: 201 é capítulo, e `livro` conta página.
+    // Sem isso o `fundir` pegaria a MAIOR das duas e deixaria um número
+    // de outra unidade vencer.
+    expect(sl.total, "o capítulo do AniList vazou para o campo de página").not.toBe(201);
+    expect(sl.total).toBe(604);
   });
 
   // Se a Open Library estiver fora do ar — ou se o formato da resposta

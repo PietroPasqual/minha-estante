@@ -32,14 +32,26 @@ describe("somaPorUnidade", () => {
     ).toEqual([{ unidade: "ep.", total: 116 }]);
   });
 
-  // Mangá e livro também: os dois contam capítulo.
-  it("mangá e livro também", () => {
+  // ---------- mangá e livro NÃO se somam mais ----------
+  // Eles contavam a mesma coisa até o dono trocar a unidade do livro
+  // para PÁGINA (ver TIPOS em helpers.js): ninguém diz "estou no
+  // capítulo 12" de um romance.
+  //
+  // Somá-los agora daria "15 cap." para 10 capítulos e 5 páginas — o
+  // mesmo defeito que esta função existe para evitar entre episódio e
+  // minuto. Ela separa sozinha, porque agrupa pela UNIDADE e não por uma
+  // lista de tipos escrita à mão; este teste é o que garante que
+  // continua assim.
+  it("mangá e livro saem separados: capítulo não soma com página", () => {
     expect(
       somaPorUnidade([
         { tipo: "manga", chapter: 10 },
         { tipo: "livro", chapter: 5 },
       ])
-    ).toEqual([{ unidade: "cap.", total: 15 }]);
+    ).toEqual([
+      { unidade: "cap.", total: 10 },
+      { unidade: "pág.", total: 5 },
+    ]);
   });
 
   it("estante misturada sai separada, cada parte com o nome certo", () => {

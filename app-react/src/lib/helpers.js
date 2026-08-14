@@ -57,6 +57,27 @@ export const STATUS = {
 //
 // Ele já vem com a palavra "final" embutida em vez de ser montado por
 // concatenação, porque "Duração final" não existe — é só "Duração".
+//
+// ---------- livro conta PÁGINA, e não capítulo ----------
+// Decisão do dono, depois de ver a busca de livro funcionando: ninguém
+// diz "estou no capítulo 12" de um romance, diz a página. É a mesma
+// forma que o `filme` já usava — ele guarda MINUTOS na coluna `chapter`,
+// com `minutos: true` de marca —, então `paginas: true` segue o
+// precedente.
+//
+// A coluna do banco continua sendo `chapter` nos três casos. Ela nunca
+// significou "capítulo" de verdade: significa "a unidade de progresso
+// deste tipo", e é este mapa que diz qual é.
+//
+// Duas consequências ficam registradas, e nenhuma é nova:
+//
+//   A contagem de "capítulos lidos" das estatísticas soma o `delta` de
+//   qualquer tipo, então ela já misturava minutos de filme. Página entra
+//   na mesma imprecisão — não numa nova.
+//
+//   Livro que já estava na estante teve o número reinterpretado: quem
+//   marcou "capítulo 5" passa a ler "página 5". Não há migração possível
+//   sem adivinhar o que a pessoa quis dizer, e adivinhar seria pior.
 // prettier-ignore
 export const TIPOS = {
   manga:  { label: "Mangá/Manhwa", emoji: "📚", unidade: "cap.", unidadeLonga: "Capítulo", rotuloTotal: "Capítulo final", temporadas: false, verbo: "Lendo", infinitivo: "ler",
@@ -69,7 +90,7 @@ export const TIPOS = {
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
   filme:  { label: "Filme",        emoji: "🎬", unidade: "min",  unidadeLonga: "Minuto", rotuloTotal: "Duração", temporadas: false, verbo: "Vendo", infinitivo: "ver", minutos: true,
             reVerbo: "Rever", reTitulo: "Quantas vezes você já viu", reNome: "vez",     rePassado: "Reviu" },
-  livro:  { label: "Livro",        emoji: "📖", unidade: "cap.", unidadeLonga: "Capítulo", rotuloTotal: "Capítulo final", temporadas: false, verbo: "Lendo", infinitivo: "ler",
+  livro:  { label: "Livro",        emoji: "📖", unidade: "pág.", unidadeLonga: "Página", rotuloTotal: "Páginas", temporadas: false, verbo: "Lendo", infinitivo: "ler", paginas: true,
             reVerbo: "Reler", reTitulo: "Quantas vezes você já leu", reNome: "leitura", rePassado: "Releu" },
 };
 
