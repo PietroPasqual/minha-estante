@@ -274,6 +274,27 @@ export const IconBusca = (p) => (
   </svg>
 );
 
+// ---------- as duas pontas de seta do rail ----------
+// O botão de recolher usava os caracteres « e » soltos. Eram os únicos
+// glifos de texto fazendo trabalho de ícone na interface — todo o resto
+// vem daqui, e por isso eles não herdavam nem a espessura de traço nem o
+// alinhamento óptico dos vizinhos.
+//
+// Duas pontas em vez de uma girada por CSS: a rotação precisaria de
+// `transform` no elemento, que é justamente o que o `:active` do app usa
+// para afundar o botão — as duas brigariam pela mesma propriedade.
+export const IconChevronEsq = (p) => (
+  <svg {...base} {...p}>
+    <path d="m14 6-6 6 6 6" />
+  </svg>
+);
+
+export const IconChevronDir = (p) => (
+  <svg {...base} {...p}>
+    <path d="m10 6 6 6-6 6" />
+  </svg>
+);
+
 // Moldura com morro e sol: o desenho universal de "imagem". Usado pelo
 // lote de capas, que é o único lugar que fala da imagem em si e não da
 // obra por trás dela.

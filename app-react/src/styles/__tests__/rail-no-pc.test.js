@@ -466,3 +466,91 @@ describe("os dois avisos falam línguas diferentes de propósito", () => {
     expect(corpo).toMatch(/height:\s*\d+px/);
   });
 });
+
+// ---------- o botão de recolher, e o movimento da tira ----------
+// Ele era `width: 100%`: a pegada de um caminho, para mostrar uma seta.
+// E a tira saltava de 200px para 64px em um quadro.
+//
+// Medido no Chromium, nos dois temas, a 1200 e 1600px:
+//
+//   aberto     botão x=14 y=200  32x32
+//   recolhido  botão x=14 y=200  32x32   -> não anda
+//   transição do rail: width 0.2s cubic-bezier(.16,1,.3,1)
+describe("o botão de recolher não foge do ponteiro", () => {
+  const btn = () => de(".rail-alternar").find((r) => /width:/.test(r.corpo));
+
+  it("é um quadrado, e não a largura da tira", () => {
+    const corpo = semComentario(btn().corpo);
+    expect(corpo, "voltou a ocupar a linha inteira").not.toMatch(/width:\s*100%/);
+    expect(corpo).toMatch(/width:\s*3[0-9]px/);
+    expect(corpo).toMatch(/height:\s*3[0-9]px/);
+  });
+
+  // ---------- o guarda que importa ----------
+  // Este é o botão que muda a largura da tira: ancorado à DIREITA ele
+  // andaria 136px entre um clique e o seguinte (aberto x=154, recolhido
+  // x=18), e o segundo clique cairia no vazio. À esquerda, a caixa útil
+  // começa em 14px nos dois estados.
+  //
+  // O `.rail` é flex em coluna, onde `align-items` nasce `stretch` — sem
+  // o `flex-start` o botão volta à largura cheia sozinho, mesmo com o
+  // `width` declarado.
+  it("ancora à esquerda, que é o lado que não se move", () => {
+    const corpo = semComentario(btn().corpo);
+    expect(corpo, "sem isto o `stretch` do flex devolve a largura cheia").toMatch(
+      /align-self:\s*flex-start/
+    );
+    expect(corpo, "à direita ele andaria 136px entre os dois estados").not.toMatch(
+      /align-self:\s*flex-end|margin-left:\s*auto/
+    );
+  });
+
+  // Ele não tinha reação nenhuma ao ponteiro, enquanto todo controle do
+  // app responde. Mas a sombra sólida deslocada é dos CAMINHOS: copiá-la
+  // promoveria o botão ao peso dos três que ele acompanha. A resposta é
+  // por tinta.
+  it("responde ao ponteiro e ao clique, sem virar caminho", () => {
+    const hover = regras.filter((r) => /\.rail-alternar:hover/.test(r.sel));
+    expect(hover.length, "o botão continua sem reação nenhuma ao ponteiro").toBeGreaterThan(0);
+    for (const r of hover) {
+      expect(r.corpo).toMatch(/color:/);
+      expect(r.corpo, "a sombra dos caminhos não é deste botão").not.toMatch(/box-shadow/);
+    }
+    const ativo = regras.filter((r) => /\.rail-alternar:active/.test(r.sel));
+    expect(ativo.length, "sem `:active`, o clique não dá retorno nenhum").toBeGreaterThan(0);
+  });
+});
+
+describe("recolher é um movimento, não um salto", () => {
+  it("a tira transiciona a largura", () => {
+    const rail = de(".rail").find((r) => /position:\s*fixed/.test(r.corpo));
+    const corpo = semComentario(rail.corpo);
+    expect(corpo, "a tira volta a saltar de 200px para 64px em um quadro").toMatch(
+      /transition:\s*width/
+    );
+    expect(corpo, "a transição precisa da curva do app").toMatch(/var\(--ease\)/);
+  });
+
+  // ---------- e NADA que leia a reserva pode transicionar ----------
+  // Animar o `padding-left` do `#app-view` devolveria o escorregão da
+  // página inteira que o rail-parado.test.js guarda: a tira deixaria de
+  // ser a única coisa a se mexer.
+  it("o conteúdo não é animado junto", () => {
+    const suspeitos = regras.filter(
+      (r) => /#app-view/.test(r.sel) && /transition:[^;]*padding/.test(semComentario(r.corpo))
+    );
+    expect(
+      suspeitos.map((r) => r.sel),
+      "animar o recuo do conteúdo traz de volta o escorregão da página"
+    ).toEqual([]);
+  });
+
+  // A regra global usa `*` com `!important`, então alcança o `.rail` sem
+  // ninguém precisar repetir nada aqui. Este teste é o que garante que
+  // ela continua existindo com esse alcance.
+  it("quem pediu menos movimento não vê a transição", () => {
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*\s*\{[^}]*transition:\s*none\s*!important/
+    );
+  });
+});

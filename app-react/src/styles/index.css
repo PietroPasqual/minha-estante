@@ -4409,6 +4409,33 @@
          fim da tela. */
       padding: 200px 14px 22px;
       overflow-y: auto;
+      /* ---------- recolher passa a ser um movimento ----------
+         Era um salto: 200px para 64px em um quadro. Como o conteúdo fica
+         parado (a reserva é constante), a tira é a ÚNICA coisa que se
+         mexe na tela — e mexer-se instantaneamente lê como falha de
+         desenho, não como recolher.
+
+         Só a `width`, e só aqui. Animar o `padding-left` do `#app-view`
+         ou qualquer coisa que leia `--rail-reserva` devolveria o
+         escorregão da página inteira que o rail-parado.test.js guarda.
+         A largura é lida de `--rail-largura`, redefinida no ancestral —
+         a transição acompanha a troca do valor.
+
+         0.2s: a faixa que o app já usa (0.14 a 0.28), na ponta curta,
+         porque são 136px atravessados sob o ponteiro.
+
+         ---------- o que some no meio do caminho ----------
+         `display: none` não transiciona, então o `.rail-eu` do rodapé
+         pisca. Fica assim de propósito: se ele encolhesse junto, o nome
+         refluiria a cada quadro dentro de uma caixa que estreita, o que
+         é pior de olhar do que sumir de uma vez. Os outros dois já não
+         somem — `.rail-txt` e `.con-badge` saíram do fluxo (C1 e C2), e
+         por isso não arrastam nada enquanto a tira anda.
+
+         Quem pediu menos movimento não vê nada disto: a regra global de
+         `prefers-reduced-motion` no fim do arquivo zera `transition` com
+         `*` e `!important`, então alcança esta regra também. */
+      transition: width 0.2s var(--ease);
     }
     #app-view.com-rail { padding-left: var(--rail-reserva); }
     /* ---------- os dois flutuantes saem de cima do rail ----------
@@ -4517,21 +4544,63 @@
        rail que não é navegação. Discreto de propósito: borda tracejada e
        sem sombra, a mesma linguagem do `.btn-more` do formulário — ele
        ajusta a moldura, não leva a lugar nenhum. */
+    /* ---------- 32x32, e ancorado à ESQUERDA ----------
+       Era `width: 100%`: a mesma pegada de um caminho, para mostrar uma
+       seta. Passa a ser um quadrado, que é o tamanho do trabalho que ele
+       faz.
+
+       O canto NÃO é escolha estética, e é o ponto delicado do item. Este
+       é o botão que muda a largura da tira, então ele se move quando é
+       apertado — e mover-se para longe do ponteiro é o defeito clássico
+       de controle de recolher. Com 14px de respiro, a caixa útil vai de
+       14 a 186px aberta e de 14 a 50px recolhida:
+
+         à direita   aberto x=154..186   recolhido x=18..50   anda 136px
+         à esquerda  aberto x=14..46     recolhido x=14..46   não anda
+
+       Então é à esquerda, e o segundo clique cai exatamente onde o
+       primeiro caiu. É a mesma escolha que o `--rail-reserva` já tinha
+       feito pela página inteira: recolher não move o que está na tela.
+
+       `align-self: flex-start` porque o `.rail` é flex em coluna — sem
+       isso o `stretch` padrão devolveria a largura cheia que acabou de
+       sair. */
     .rail-alternar {
-      width: 100%;
+      align-self: flex-start;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       margin-bottom: 14px;
       border: 2px dashed rgba(var(--ink-rgb), 0.4);
       border-radius: 8px;
       background: none;
       color: var(--muted);
       font: inherit;
-      font-size: 15px;
-      font-weight: 800;
       line-height: 1;
-      padding: 7px 0;
+      padding: 0;
       cursor: pointer;
+      /* a cor responde ao ponteiro; a caixa, ao clique. Ver abaixo. */
+      transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
     }
+    .rail-alternar-ico { display: flex; }
+    .rail-alternar-ico svg { width: 17px; height: 17px; }
     .rail-alternar:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+    /* ---------- reação ao toque, sem virar botão principal ----------
+       Ele não tinha `:hover` nem `:active`, enquanto todo controle daqui
+       responde. Mas a gramática cheia do app — sombra sólida deslocada
+       que afunda no clique — é dos CAMINHOS, e este não é um: a borda
+       tracejada e a ausência de sombra são decisão registrada, a mesma
+       linguagem do `.btn-more`. Copiar a sombra o promoveria ao peso dos
+       três itens que ele acompanha.
+
+       Então a resposta é a que cabe num controle discreto: no ponteiro a
+       tinta sobe de `--muted` para cheia (contraste aumenta em vez de a
+       caixa crescer), e no clique ele afunda os mesmos 2px que o
+       `.rail-item` afunda — o gesto é igual, o peso não. */
+    .rail-alternar:active { transform: translate(1px, 1px); }
 
     /* ---------- recolhido ----------
        Só a tira encolhe. A variável continua sendo redefinida no
@@ -4694,6 +4763,9 @@
   @media (hover: hover) and (min-width: 1200px) {
     .rail-item:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
     .rail-item.ativo:hover { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+    /* O de recolher responde com TINTA, não com caixa: ele não é um
+       caminho, e crescer o colocaria no mesmo peso dos três de cima. */
+    .rail-alternar:hover { color: var(--ink); border-color: var(--ink); }
   }
 
   /* ---------- adaptativo: PC vs celular ---------- */
