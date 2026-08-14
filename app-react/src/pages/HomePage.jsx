@@ -1,5 +1,7 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useStore } from "../store/useStore";
+import { useTelaLarga } from "../hooks/useTelaLarga";
+import PaletaComandos from "../components/PaletaComandos";
 import Masthead from "../components/Masthead";
 import RailNav from "../components/RailNav";
 import Tabs from "../components/Tabs";
@@ -53,6 +55,51 @@ export default function HomePage() {
   // rail. Por isso a classe fica no `#app-view`, que é o ancestral dos
   // três — não no rail.
   const railRecolhido = useStore((s) => s.railRecolhido);
+
+  // ---------- a paleta de comandos (⌘K) ----------
+  // Estado local, e não na loja: nada fora desta página precisa saber se
+  // ela está aberta, e pôr na loja faria todo assinante redesenhar a cada
+  // abertura.
+  //
+  // `useTelaLarga` decide o MONTAR, não só o mostrar: escondida por CSS
+  // ela continuaria assinando `obras` e redesenhando junto no celular,
+  // para nunca aparecer — que é o motivo de o hook existir.
+  const telaLarga = useTelaLarga();
+  const [paletaAberta, setPaletaAberta] = useState(false);
+  const fecharPaleta = useCallback(() => setPaletaAberta(false), []);
+
+  useEffect(() => {
+    if (!telaLarga) return undefined;
+
+    const onKey = (e) => {
+      // Ctrl/⌘+K é o atalho que essas paletas ensinaram a esperar. O
+      // `metaKey` cobre o Mac e o `ctrlKey` o resto, sem `navigator`.
+      const comModificador = (e.ctrlKey || e.metaKey) && !e.altKey;
+      const ehK = comModificador && (e.key === "k" || e.key === "K");
+
+      // ---------- por que a `/` precisa de porteiro e o ⌘K não ----------
+      // `/` é um caractere: dentro de um campo ela é o que a pessoa quis
+      // digitar. Abrir a paleta ali roubaria a tecla da busca, do nome da
+      // obra e do chat — e a barra sumiria do texto, sem explicação.
+      const alvo = e.target;
+      const digitando =
+        alvo &&
+        (alvo.tagName === "INPUT" ||
+          alvo.tagName === "TEXTAREA" ||
+          alvo.tagName === "SELECT" ||
+          alvo.isContentEditable);
+      const ehBarra = e.key === "/" && !digitando && !comModificador;
+
+      if (!ehK && !ehBarra) return;
+      // o ⌘K do navegador (barra de endereços, no Firefox) e a `/` de
+      // busca rápida perdem para a paleta enquanto o app está na frente
+      e.preventDefault();
+      setPaletaAberta((antes) => !antes);
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [telaLarga]);
 
   // uma conversa aberta é a única tela que ocupa a altura toda da janela:
   // o painel rola por dentro e o campo de escrever fica sempre à vista,
@@ -115,6 +162,7 @@ export default function HomePage() {
         </Suspense>
       </main>
       <BottomNav />
+      {telaLarga && paletaAberta && <PaletaComandos onClose={fecharPaleta} />}
     </div>
   );
 }

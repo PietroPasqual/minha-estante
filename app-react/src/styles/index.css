@@ -5343,3 +5343,89 @@
     text-underline-offset: 3px;
     padding: 10px;
   }
+
+  /* ---------- a paleta de comandos (⌘K) ---------- */
+  /* Ela é um `.modal`, então já nasce com o papel creme, a borda de 3px e
+     a sombra sólida do resto do app — e é isso que a faz caber aqui. As
+     paletas das referências são escuro + vidro + degradê, e uma delas
+     dentro do Estanty leria como dois aplicativos colados.
+
+     O que muda em relação a um modal comum é só a posição: ela não fica
+     no meio da altura. Uma paleta cresce para BAIXO conforme a lista
+     enche, e centrada verticalmente ela subiria e desceria a cada tecla
+     — o texto que a pessoa está lendo fugindo do olho enquanto digita.
+     Presa perto do topo, o campo não sai do lugar e só a lista cresce. */
+  .paleta {
+    max-width: 560px;
+    padding: 0;
+    /* o `.overlay` centraliza; isto puxa a caixa para cima sem tirá-la do
+       fluxo, e o `auto` embaixo segura o resto */
+    margin-bottom: auto;
+    margin-top: 12vh;
+    overflow: hidden;
+  }
+  .paleta-campo {
+    width: 100%;
+    border: none;
+    border-bottom: 2.5px solid var(--ink);
+    border-radius: 0;
+    background: transparent;
+    padding: 18px 20px;
+    /* 16px é o piso do app para campo: abaixo disso o Safari do iPhone dá
+       zoom ao focar. Aqui ela é a linha principal da tela, então sobe. */
+    font-size: 17px;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .paleta-campo:focus { outline: none; }
+  .paleta-campo::placeholder { color: var(--muted); }
+  .paleta-lista {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    /* Teto de altura além do teto de RESULTADOS (lib/paleta.js): os oito
+       cabem, e se algum dia o teto de lá subir, a paleta rola em vez de
+       passar da janela. */
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+  .paleta-item button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 14px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    text-align: left;
+  }
+  /* ---------- uma marca só para "escolhido" ---------- */
+  /* O teclado e o mouse apontam para o MESMO item: passar o mouse move a
+     escolha (`onMouseEnter`), então não existe estado de hover separado
+     para divergir dela. Dois destaques ao mesmo tempo — um sob o mouse,
+     outro sob as setas — é o defeito clássico desse componente. */
+  .paleta-item.on button { background: var(--ink); color: var(--paper); }
+  .paleta-rotulo {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .paleta-tag {
+    flex: 0 0 auto;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.65;
+  }
+  .paleta-vazio {
+    margin: 0;
+    padding: 22px 20px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
