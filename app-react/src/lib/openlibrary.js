@@ -44,6 +44,13 @@ const idDaChave = (k) => {
 
 const texto = (v) => (typeof v === "string" ? v.trim() : "");
 
+// Inteiro positivo, ou 0 para "não sei". Zero é o que a tela já entende
+// como sem contagem — o mesmo caminho de uma obra em lançamento.
+const paginas = (v) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
 // ---------- os assuntos NÃO viram tag em bloco ----------
 // `subject` da Open Library é lista aberta e enorme: um livro traz
 // dezenas ("Fiction", "Dune (Imaginary place)", "Accessible book",
@@ -84,17 +91,21 @@ export function lerBuscaOpenLibrary(json, limite = 5) {
       return {
         id,
         titulo,
-        // ---------- livro entra SEM contagem, e isso é escolha ----------
-        // O que a Open Library dá é `number_of_pages_median`, e a coluna
-        // que o app preenche em `livro` conta CAPÍTULO. Página não é
-        // capítulo, e converter no chute seria o mesmo erro que o
-        // importador já se recusa a cometer com "volume × 9": inventar um
-        // número que ninguém disse.
+        // ---------- e agora a contagem SERVE ----------
+        // Ela entrava zerada, e o motivo estava escrito aqui: a coluna de
+        // `livro` contava CAPÍTULO, e converter página em capítulo seria
+        // inventar um número que ninguém disse.
         //
-        // Sem contagem a sugestão aparece igual a obra em lançamento, que
-        // é um caminho que a tela já conhece — e quem sabe em quantos
-        // capítulos está preenche à mão, uma vez.
-        total: 0,
+        // O dono mudou a unidade do tipo (`TIPOS.livro` agora é página,
+        // ver helpers.js), então o campo que a Open Library já mandava
+        // passou a ser exatamente o que o app quer. O número deixou de
+        // ser uma conversão para virar o dado.
+        //
+        // É `median` porque uma obra tem várias edições, com paginação
+        // diferente em cada uma — a mediana é o representante honesto de
+        // "quantas páginas tem esse livro", e quem tiver a edição na mão
+        // corrige no campo.
+        total: paginas(d.number_of_pages_median),
         // Um livro que está no catálogo é um livro publicado. Não existe
         // aqui o "ainda saindo" de mangá e série.
         pub: "finalizada",

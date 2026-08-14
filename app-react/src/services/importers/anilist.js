@@ -68,7 +68,26 @@ const CONSULTA = `query ($u: String, $t: MediaType) {
 // e o progresso que o AniList dá é "1 episódio assistido" — que viraria
 // um filme de 1 minuto na estante.
 //
-// NOVEL é livro: mesma unidade (capítulo), prateleira certa.
+// ---------- NOVEL continua virando livro, e agora há uma ressalva ----------
+// A justificativa era "mesma unidade (capítulo), prateleira certa". A
+// prateleira continua certa; a unidade não é mais a mesma. `TIPOS.livro`
+// passou a contar PÁGINA (decisão do dono, ver helpers.js), e o que o
+// AniList dá de light novel é CAPÍTULO.
+//
+// Ou seja: uma light novel importada com 120 capítulos entra mostrando
+// "pág. 120". O número não é lixo — é o progresso real da pessoa, com o
+// rótulo errado —, e ela consegue corrigir no formulário.
+//
+// Não mexi nisso de propósito, porque as três saídas são decisão de
+// produto e nenhuma é obviamente certa:
+//
+//   deixar como está   o número certo com o rótulo errado
+//   zerar a contagem   sem número, sem mentira, e perde o progresso
+//   NOVEL → manga      unidade certa, prateleira errada (é o que o MOVIE
+//                      logo acima faz: preferiu o tipo que mantém o
+//                      número com sentido)
+//
+// Fica anotado para o dono escolher em vez de eu escolher por ele.
 function tipoDe(media) {
   if (!media) return "manga";
   if (media.type === "ANIME") return "anime";

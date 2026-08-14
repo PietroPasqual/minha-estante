@@ -661,7 +661,17 @@ async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
       sugestoesViaOpenLibrary(termo, limite),
       sugestoesViaAniList(termo, fonte, limite),
     ]);
-    const juntas = mesclarSugestoes([listaOL, listaAniList], limite, true);
+    // ---------- o AniList entra sem a contagem ----------
+    // `livro` conta PÁGINA (ver TIPOS em helpers.js), e o que o AniList
+    // sabe de light novel é CAPÍTULO. O `fundir` resolve `total` pela
+    // MAIOR das duas — o que, aqui, compararia página com capítulo e
+    // deixaria vencer o número maior, não o certo.
+    //
+    // Então ele contribui com o que sabe (capa, ano, nota, sinopse,
+    // gêneros) e cala sobre o total. Quem conta página é a Open Library,
+    // que é a fonte que fala a unidade deste tipo.
+    const semContagem = listaAniList.map((s) => ({ ...s, total: 0 }));
+    const juntas = mesclarSugestoes([listaOL, semContagem], limite, true);
     if (juntas.length) return juntas;
   }
 

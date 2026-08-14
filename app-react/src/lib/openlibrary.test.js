@@ -29,13 +29,23 @@ describe("uma linha da busca vira uma sugestão", () => {
     expect(s.ids).toEqual({ openlibrary: "OL45804W" });
   });
 
-  // ---------- livro entra SEM contagem ----------
-  // A Open Library dá `number_of_pages_median`, e a coluna que o app
-  // preenche em `livro` conta CAPÍTULO. Converter no chute é o mesmo erro
-  // que o importador se recusa a cometer com "volume × 9".
-  it("a contagem de páginas NÃO vira contagem de capítulos", () => {
+  // ---------- a contagem é a PÁGINA ----------
+  // Ela entrava zerada enquanto `livro` contava capítulo: converter
+  // página em capítulo seria inventar número. Com a unidade do tipo
+  // trocada para página (TIPOS.livro), o campo que a Open Library já
+  // mandava virou exatamente o que o app quer.
+  it("a contagem de páginas vira o total", () => {
     const [s] = lerBuscaOpenLibrary(resposta([doc({ number_of_pages_median: 604 })]));
-    expect(s.total).toBe(0);
+    expect(s.total).toBe(604);
+  });
+
+  // Zero é o que a tela já entende como "sem contagem" — o mesmo caminho
+  // de uma obra em lançamento. Livro sem paginação conhecida cai nele.
+  it("sem paginação conhecida, o total é 0 e não NaN", () => {
+    for (const v of [undefined, null, 0, -3, "muitas"]) {
+      const [s] = lerBuscaOpenLibrary(resposta([doc({ number_of_pages_median: v })]));
+      expect(s.total, `falhou com ${JSON.stringify(v)}`).toBe(0);
+    }
   });
 
   // ---------- os assuntos não viram tag em bloco ----------
