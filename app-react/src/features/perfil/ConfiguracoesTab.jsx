@@ -257,7 +257,7 @@ export default function ConfiguracoesTab() {
           Quem pode ver seu perfil e feed{" "}
           <span className="label-hint">(amigos sempre veem; isto é para quem só segue)</span>
         </span>
-        <div className="chips" role="group" aria-labelledby="g-visibilidade">
+        <div className="chips grade-2" role="group" aria-labelledby="g-visibilidade">
           {ROTULOS_VISIBILIDADE.map(([v, rotulo]) => (
             <button
               key={v}
@@ -286,7 +286,7 @@ export default function ConfiguracoesTab() {
         <span className="rotulo-grupo" id="g-feed">
           O que seus amigos veem <span className="label-hint">(o resto fica só seu)</span>
         </span>
-        <div className="chips" role="group" aria-labelledby="g-feed">
+        <div className="chips grade-2" role="group" aria-labelledby="g-feed">
           {ROTULOS_FEED.map(([id, rotulo]) => {
             const ligado = publica(id);
             return (
