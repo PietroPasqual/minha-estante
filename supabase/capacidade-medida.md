@@ -77,17 +77,76 @@ antecipe.
   em `chat-em-escala.sql`: 100 linhas lidas, 0,069 ms, e **para de
   crescer**.
 
+## Realtime — quantos canais cada pessoa abre
+
+Lido no código (`useRealtimeObras`, `useMensagens`, `chatService.assinarChat`),
+não medido contra o servidor.
+
+**Uma pessoa logada = 1 websocket.** O `supabase-js` cria UM cliente
+(`lib/supabase.js`) e multiplexa todos os canais nele. Então o número que
+conta para o limite de *conexões simultâneas* é **quantas pessoas estão
+com o app aberto**, não quantos canais existem.
+
+**Canais por pessoa:**
+
+| canal | quando | escuta |
+|---|---|---|
+| `obras-<eu>` | sempre (App.jsx) | `obras`, `*`, `user_id=eq.<eu>` |
+| `msgs-<eu>` | sempre (App.jsx) | `mensagens` INSERT, `para=eq.<eu>` |
+| `chat-<eu>-<alvo>` | só com uma conversa aberta | `mensagens` INSERT, `para=eq.<eu>` |
+| `gchat-<grupo>` | só com um grupo aberto | `grupo_mensagens` INSERT, `grupo_id=eq.<grupo>` |
+
+Os três primeiros filtram no SERVIDOR (`filter:`), que é o certo: o
+Realtime descarta antes de mandar pela rede, em vez de despejar tudo e o
+app peneirar.
+
+### O desperdício: a conversa aberta assina o que já estava assinado
+
+`msgs-<eu>` e `chat-<eu>-<alvo>` têm o filtro **idêntico** —
+`mensagens` INSERT com `para=eq.<eu>`. O canal do chat só acrescenta uma
+peneira no CLIENTE (`if (payload.new.de === alvoId)`).
+
+Ou seja: com uma conversa aberta, cada mensagem que chega para você é
+entregue **duas vezes** pelo servidor. Não dá defeito visível — quem
+recebe são dois ouvintes diferentes, cada um faz a sua coisa — mas dobra
+a contagem de *mensagens de Realtime*, que é justamente a métrica que o
+Supabase limita e cobra. E é a mais frequente do app.
+
+O conserto é contido, e o contrato de quem chama não precisa mudar: o
+`useMensagens` já recebe TODA mensagem que chega: basta ele repassar
+internamente, e o `assinarChat` (só o caso `amigo`) passar a ouvir esse
+repasse em vez de abrir um segundo canal. O grupo continua com canal
+próprio, porque é outra tabela e o `useMensagens` não a escuta.
+
+Não foi feito junto porque não há defeito hoje: é economia, e mexer no
+caminho de mensagem ao vivo merece ser um passo próprio. A parte
+delicada — a corrida entre o histórico e o tempo real — já tem teste
+(`conversa-corrida.test.jsx`), o que torna a troca mais segura quando for
+a hora.
+
+### Vazamento de canal
+
+Os quatro cancelam no desmonte (`removeChannel` no retorno do efeito, e
+`assinarChat` devolve a função de cancelamento). Trocar de conversa
+fecha o canal anterior — não achei caminho que deixe canal órfão.
+
 ## O que este arquivo NÃO responde
 
-Volume de dados é metade da pergunta. A outra metade é **tráfego**, e ela
-não se mede aqui:
+Volume de dados é uma parte da pergunta, e o Realtime acima foi LIDO, não
+medido. O que continua fora do alcance daqui:
 
-- conexões simultâneas de Realtime (o app assina um canal por pessoa)
-- egress e requisições do plano do Supabase
-- limite de conexões do PgBouncer
+- **os limites do seu plano**: quantas conexões simultâneas de Realtime,
+  quantas mensagens por mês, quanto de egress. Isso muda por plano e por
+  época — está no painel do Supabase, e é o único lugar honesto.
+- **quanto o app realmente consome hoje**: o mesmo painel mostra o uso
+  contra o limite, que é o número que interessa antes de crescer.
+- **o limite de conexões do PgBouncer** para as consultas comuns.
 
-Esses números moram no painel de uso do Supabase, e é lá que se olha
-antes de crescer.
+A conta que dá para fazer sem o painel: **conexões simultâneas de
+Realtime ≈ pessoas com o app aberto ao mesmo tempo**, porque é um
+websocket por pessoa. E **mensagens de Realtime ≈ eventos × quantos
+assinam cada um** — hoje, com o canal duplicado do chat, cada mensagem de
+conversa aberta conta duas.
 
 ## Refazer
 
