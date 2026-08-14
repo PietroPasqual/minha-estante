@@ -114,7 +114,13 @@ export default function RailNav() {
   );
 
   return (
-    <nav className="rail" aria-label={t("Navegação principal")}>
+    // O `id` existe para o `aria-controls` do botão logo abaixo poder
+    // apontar para cá. Fixo, e não gerado: há um rail só na tela, e um id
+    // instável quebraria a ligação a cada redesenho.
+    //
+    // O `aria-label` continua sendo o nome anunciado da região — o `id`
+    // não concorre com ele.
+    <nav id="rail-nav" className="rail" aria-label={t("Navegação principal")}>
       {/* ---------- recolher não é esconder ----------
           Recolhido, o rail vira uma tira de ícones e devolve 136px ao
           conteúdo — mas continua na tela. Esconder de vez deixaria o PC
@@ -124,11 +130,18 @@ export default function RailNav() {
           O rótulo do botão é o que o toque FAZ, não o estado atual — o
           mesmo padrão do seletor de idioma no cabeçalho, que mostra a
           língua para onde vai. `aria-expanded` conta o estado a quem usa
-          leitor de tela, que é onde essa informação pertence. */}
+          leitor de tela, que é onde essa informação pertence.
+
+          ---------- e `aria-controls` diz o estado DE QUÊ ----------
+          Sozinho, o `aria-expanded` anuncia "recolhido" sem dizer o que
+          foi recolhido: a pessoa ouve um estado solto. O `aria-controls`
+          amarra o botão à região que ele encolhe, e aí o anúncio passa a
+          ser sobre a "Navegação principal". */}
       <button
         className="rail-alternar"
         onClick={alternarRail}
         aria-expanded={!railRecolhido}
+        aria-controls="rail-nav"
         aria-label={railRecolhido ? t("Expandir menu") : t("Recolher menu")}
         title={railRecolhido ? t("Expandir menu") : t("Recolher menu")}
       >

@@ -368,3 +368,58 @@ describe("o rail recolhido se explica ao ponteiro", () => {
     expect(caminho("social").querySelector(".rail-txt").textContent).toBe("Social");
   });
 });
+
+// ---------- o botão diz o estado DE QUÊ ----------
+// `aria-expanded` sozinho anuncia "recolhido" sem dizer o que foi
+// recolhido — a pessoa ouve um estado solto. `aria-controls` amarra o
+// botão à região que ele encolhe.
+describe("o botão de recolher aponta para a região que controla", () => {
+  const alternar = () => screen.getByRole("button", { name: /menu|collapse|expand/i });
+
+  it("o `aria-controls` acha o `<nav>` de verdade", () => {
+    montar();
+    const { container } = render(<RailNav />);
+    const alvo = alternar().getAttribute("aria-controls");
+    expect(alvo, "sem `aria-controls`, o estado fica sem dono").toBeTruthy();
+    // o id tem de existir no DOM: um `aria-controls` apontando para o
+    // nada é pior que nenhum, porque parece resolvido
+    expect(container.querySelector(`#${alvo}`)).toBe(container.querySelector("nav.rail"));
+  });
+
+  it("o nome da região continua sendo o `aria-label`", () => {
+    montar();
+    render(<RailNav />);
+    expect(screen.getByRole("navigation", { name: "Navegação principal" })).toBeTruthy();
+  });
+
+  it("o id não muda entre os dois estados", () => {
+    montar({ railRecolhido: false });
+    const { rerender, container } = render(<RailNav />);
+    const aberto = container.querySelector("nav.rail").id;
+    useStore.setState({ railRecolhido: true });
+    rerender(<RailNav />);
+    expect(container.querySelector("nav.rail").id).toBe(aberto);
+  });
+});
+
+// ---------- e o botão fala inglês ----------
+// As chaves passavam por `traduzir()` mas não existiam no dicionário EN,
+// e a função devolve a própria chave quando não acha: o único controle
+// do rail que muda de estado era o único que ficava em português.
+describe("o botão de recolher traduz", () => {
+  it("em inglês, o rótulo e o balão vêm em inglês", () => {
+    montar({ idioma: "en", railRecolhido: false });
+    const { container } = render(<RailNav />);
+    const b = container.querySelector(".rail-alternar");
+    expect(b.getAttribute("aria-label")).toBe("Collapse menu");
+    expect(b.getAttribute("title")).toBe("Collapse menu");
+  });
+
+  it("e a outra face também", () => {
+    montar({ idioma: "en", railRecolhido: true });
+    const { container } = render(<RailNav />);
+    expect(container.querySelector(".rail-alternar").getAttribute("aria-label")).toBe(
+      "Expand menu"
+    );
+  });
+});
