@@ -279,3 +279,26 @@ export const normalizar = (s) =>
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+// ---------- o nome que a pessoa vê de si mesma ----------
+// A mesma cadeia de reserva estava escrita em três lugares, e em DUAS
+// ordens diferentes: o `Masthead` prefere o `perfil.display_name` e o
+// `HeroCard` prefere o do `user`. Nada garante que os dois campos sejam
+// iguais — quem troca o nome em Configurações grava no perfil —, então
+// as duas telas podem mostrar nomes diferentes ao mesmo tempo.
+//
+// A ordem daqui é a do `Masthead`, e não é escolha ao acaso: o rodapé do
+// rail fica ao LADO dele na mesma tela, e dois nomes diferentes lado a
+// lado seriam o defeito mais visível dos dois.
+//
+// O `HeroCard` fica como está de propósito — trocá-lo é mudar o que uma
+// tela já mostra, e isso não é deste item. Fica anotado aqui para quem
+// for unificar os três.
+export const nomeDeExibicao = (perfil, user) =>
+  perfil?.display_name || user?.user_metadata?.display_name || "Leitor";
+
+// A inicial do avatar, quando não há foto. Em maiúscula e uma letra só.
+// `[...nome]` e não `nome[0]`: um nome que comece com emoji ou letra
+// fora do latim tem primeiro CARACTERE de dois bytes, e cortar por
+// índice devolveria meio símbolo.
+export const inicialDe = (nome) => [...String(nome || "?").trim()][0]?.toUpperCase() || "?";

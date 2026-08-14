@@ -41,26 +41,13 @@ describe("a reserva do rail é constante", () => {
     expect(app, "o recuo voltou a seguir a tira").not.toContain("var(--rail-largura)");
   });
 
-  // ---------- o cabeçalho não tem regra própria de recuo ----------
-  // Ele tinha: uma sangria que o levava à borda da janela para atravessar
-  // por cima do rail, mais um recuo igual que devolvia o conteúdo ao
-  // lugar. Saiu quando as duas regiões passaram a ficar lado a lado (ver
-  // rail-no-pc.test.js).
-  //
-  // O que este teste guarda é a consequência para ESTE arquivo: com a
-  // regra fora, o cabeçalho herda o recuo do `#app-view.com-rail` — que
-  // o teste acima já prende na reserva. Uma regra nova aqui, lendo a
-  // LARGURA, traria o escorregão de volta só para o cabeçalho, e a
-  // página voltaria a se mexer ao recolher a tira.
-  it("o cabeçalho segue o recuo do ancestral, sem regra própria", () => {
-    // `\.masthead$` e não `\.masthead` solto: a regra é sobre a CAIXA do
-    // cabeçalho. `#auth-view .masthead h1 .bar` centraliza a régua do
-    // título da tela de login com `margin-left: auto`, e não tem nada a
-    // ver com o recuo da coluna.
-    const proprias = REGRAS.filter(
-      (r) => /\.masthead\s*$/.test(r.sel) && /(margin|padding)-left:/.test(r.corpo)
-    ).map((r) => r.sel);
-    expect(proprias, "o cabeçalho voltou a ter recuo próprio").toEqual([]);
+  it("a sangria do cabeçalho também lê a reserva", () => {
+    const mast = corpoDe("#app-view.com-rail > .masthead");
+    expect(mast, "a sangria do cabeçalho sumiu").toBeTruthy();
+    // as duas metades do par: sem uma delas o cabeçalho descola da coluna
+    expect(mast).toContain("margin-left: calc(-1 * var(--rail-reserva))");
+    expect(mast).toContain("padding-left: var(--rail-reserva)");
+    expect(mast, "a sangria voltou a seguir a tira").not.toContain("var(--rail-largura)");
   });
 
   it("só a tira usa a largura da tira", () => {

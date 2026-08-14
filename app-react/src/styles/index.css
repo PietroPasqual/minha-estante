@@ -4321,37 +4321,39 @@
        dono, não um esquecimento. */
     :root { --rail-largura: 200px; --rail-reserva: 200px; }
 
-    /* ---------- o cabeçalho para NA borda da coluna ----------
-       Aqui havia o contrário: uma sangria (`margin-left` negativo do
-       tamanho da reserva, mais um recuo igual) que devolvia o cabeçalho
-       à borda da janela e o fazia atravessar por cima do rail.
+    /* ---------- o cabeçalho atravessa por cima do rail ----------
+       A margem negativa devolve a caixa do cabeçalho à borda da janela,
+       e o recuo de mesmo tamanho põe o CONTEÚDO de volta no lugar. O par
+       é o que mantém o título alinhado com a primeira coluna de cards —
+       o que o coluna-unica.test.js protege.
 
-       Ela existia por um motivo que já não vale. Na época o rail era uma
-       laje ESCURA de altura inteira ao lado de um cabeçalho que acabava
-       antes dela — duas coisas coladas, e a régua vermelha cortada no
-       meio. A travessia escondia a emenda. Depois disso o rail passou a
-       ser PAPEL (ver `.rail`, logo abaixo), e a laje escura, que era
-       metade do problema, deixou de existir.
+       ---------- esta regra foi embora e voltou, e o registro fica ----------
+       Ela saiu num passo intermediário, para aproximar os caminhos do
+       título: com o cabeçalho atravessando, ele cobre os 187px do alto
+       da coluna, e a navegação só pode começar depois disso — os 200px
+       de vão do `.rail` logo abaixo.
 
-       O que sobrou da travessia foi só o custo, e ele estava à vista: o
-       cabeçalho cobria os 187px do alto do rail, então a navegação
-       precisava começar depois disso — 200px de vão até o primeiro
-       botão, com o `#app-view` inteiro do lado. Pedido do dono, com a
-       tela na frente: aproximar os caminhos do título.
+       Sem a sangria as duas regiões ficaram lado a lado, e os caminhos
+       subiram para y=30. O dono viu na tela e recusou: o cabeçalho
+       passava a acabar na borda da coluna, e a régua vermelha começava
+       no meio da janela. "Esse corte feio" foram as palavras.
 
-       Sem a sangria, o `padding-left` do `#app-view` volta a valer para
-       o cabeçalho e as duas regiões ficam lado a lado — coluna à
-       esquerda, cabeçalho e conteúdo à direita, começando na mesma
-       vertical. Medido no Chromium, `.masthead-inner` contra
-       `.container`, nos dois temas: x=200 a 1200px, x=280 a 1440px,
-       x=440 a 2000px. O alinhamento que o coluna-unica.test.js protege
-       é o mesmo de antes — quem o garantia era o recuo, e agora é o
-       recuo do ancestral.
+       Então a troca está escolhida, e é esta: a faixa escura e a régua
+       inteiras, de ponta a ponta, valem mais do que os 170px que a
+       navegação subiria. Quem sobrepusesse os botões ao cabeçalho para
+       ter as duas coisas esbarraria no estado ROLADO — ali ele encolhe
+       para 76px, e os mesmos botões ficariam metade sobre o escuro e
+       metade sobre o papel, precisando de duas cores de texto ao mesmo
+       tempo.
 
-       A troca, dita: a régua vermelha do cabeçalho passa a começar na
-       borda da coluna em vez da borda da janela. É o que faz dela a
-       régua do CONTEÚDO, que é onde ela pertence agora que a navegação
-       não mora mais debaixo dela. */
+       O que NÃO voltou do desenho antigo é o risco divisório do rail
+       (ver `.rail`): aquele o dono pediu para tirar, e ele continua
+       fora. E o vão deixou de ser espaço morto — o rodapé de identidade
+       ocupa o pé da coluna. */
+    #app-view.com-rail > .masthead {
+      margin-left: calc(-1 * var(--rail-reserva));
+      padding-left: var(--rail-reserva);
+    }
 
     /* ---------- o empilhamento, agora que ninguém atravessa ----------
        O `z-index` fica abaixo do cabeçalho (que é `--z-tabs + 1`). Com
@@ -4361,7 +4363,19 @@
        rail, senão a navegação fica clicável por baixo do fundo
        escurecido. */
     .rail {
-      display: block;
+      /* ---------- `flex` e não `block` ----------
+         Trocado por causa do rodapé: `margin-top: auto` só empurra para
+         baixo dentro de um contêiner flex. Em coluna, `align-items`
+         nasce `stretch`, então os filhos continuam ocupando a largura
+         inteira exatamente como no `block` — o `width: 100%` do botão de
+         recolher e a caixa dos itens não mudam de tamanho.
+
+         Medido nos dois temas, a 1200 e 1600px, aberto e recolhido: o
+         botão e os três caminhos ficam nas mesmas coordenadas de antes.
+         A regra BASE (`display: none`, fora deste @media) não foi
+         tocada — o celular não vê nada disto. */
+      display: flex;
+      flex-direction: column;
       position: fixed;
       top: 0; left: 0; bottom: 0;
       width: var(--rail-largura);
@@ -4383,12 +4397,17 @@
          um lado e papel do outro, e um risco ali seria decoração.
 
          ---------- e o vão de cima ----------
-         Eram 200px, para livrar a altura do cabeçalho que atravessava
-         por cima (187px medidos). Sem a travessia o vão perdeu a função,
-         e os 30px são os mesmos do `padding-top` do `.masthead`: o botão
-         de recolher nasce na altura em que o título nasce, e os caminhos
-         ficam ao lado dele em vez de um terço da tela abaixo. */
-      padding: 30px 14px 22px;
+         200px livram a altura do cabeçalho, que atravessa por cima daqui
+         (187px medidos — ver a sangria logo acima). Sem eles o botão de
+         recolher e os três caminhos nascem ESCONDIDOS atrás da faixa
+         escura, porque o rail fica abaixo dela no empilhamento.
+
+         Foram 30px por um passo: com as duas regiões lado a lado, os
+         caminhos subiam para junto do título. O dono preferiu a faixa
+         inteira, e o vão voltou junto. Não é mais espaço morto, porém —
+         o `.rail-rodape` ocupa o pé da coluna, que antes ia vazio até o
+         fim da tela. */
+      padding: 200px 14px 22px;
       overflow-y: auto;
     }
     #app-view.com-rail { padding-left: var(--rail-reserva); }
@@ -4409,6 +4428,89 @@
        reserva, eles ficam parados com o resto. */
 
     .rail-itens { display: flex; flex-direction: column; gap: 10px; }
+
+    /* ---------- o rodapé de identidade ----------
+       O rail ia vazio dos itens até o fim da tela. Com os caminhos no
+       alto o vão ficou maior ainda: ~590px numa janela de 820. Isto o
+       ocupa com o que não é caminho — quem você é, e há quantos dias
+       está lendo.
+
+       `margin-top: auto` é o que empurra: sobra flexível toda para cima,
+       o bloco encosta embaixo. É por isso que o `.rail` virou flex.
+
+       A borda de cima é tracejada e discreta, e não a borda cheia dos
+       itens: ela SEPARA duas áreas da mesma coluna, não desenha um
+       controle. Mesma linguagem do `.rail-alternar`, que também não é
+       navegação. */
+    .rail-rodape {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
+    }
+    .rail-avatar {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--surface);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      line-height: 1;
+      overflow: hidden;
+    }
+    /* `cover` para foto não-quadrada não entrar esticada, e o `block`
+       tira a folga de linha de base que deixaria a imagem 4px torta
+       dentro do círculo. */
+    .rail-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* `min-width: 0` para o nome poder encolher: sem isto o item flex
+       nasce com a largura do CONTEÚDO, e um nome comprido empurraria o
+       avatar para fora da tira em vez de reticenciar. */
+    .rail-eu { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .rail-nome {
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1.15;
+      /* uma linha só: o rodapé é âncora, e um nome de 47 letras não pode
+         empurrar a altura da coluna */
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* Mesma família do `.streak-chip-mini` do cabeçalho, sem o
+       `box-shadow` e sem `cursor`: aqui não é botão (ver o comentário no
+       RailNav.jsx). A chama e os degraus de `data-nivel` vêm da seção
+       "sequência de leitura" — é o mesmo ícone e a mesma escada. */
+    .rail-streak {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      align-self: flex-start;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 2px 8px;
+    }
+    .rail-streak .chama svg { width: 13px; height: 13px; }
+
+    /* ---------- recolhido: sobra o avatar ----------
+       Mesmo critério do `.rail-txt`: com 64px de largura não cabe nome
+       nem chip, e o avatar é o que ainda se reconhece. O `center` é
+       necessário porque sem os irmãos o `gap` deixaria o círculo
+       encostado à esquerda. */
+    .rail-recolhido .rail-eu { display: none; }
+    .rail-recolhido .rail-rodape { justify-content: center; }
 
     /* ---------- o botão de recolher ----------
        Fica no alto da tira, acima dos caminhos, e é o único controle do
