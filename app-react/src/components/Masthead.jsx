@@ -145,17 +145,28 @@ export default function Masthead() {
               Perfil pelo PC. Eram quatro: o Feed foi desligado por
               segurança (o porquê está em uiSlice.js, junto do `secao`). */}
           <span className="user-actions">
-            {/* Mostra a língua que o toque LEVA, não a atual — o mesmo
-                padrão da Wikipédia e da maioria dos apps: o rótulo já é
-                a próxima escolha, sem precisar de duas cores para dizer
-                qual está ativa. */}
+            {/* ---------- mostra a língua ATUAL, não o destino ----------
+                Era o contrário, e o motivo estava escrito aqui: o padrão
+                da Wikipédia é o rótulo já ser a próxima escolha, o que
+                dispensa marcar qual está ativa.
+
+                Trocado a pedido do dono. A objeção do padrão antigo não
+                some — "PT" pode ser lido como "clique para pôr em
+                português" —, mas ela pesa menos desde que o botão ganhou
+                o globo: "🌐 PT" lê como "idioma: PT", que é um rótulo de
+                estado, não um convite.
+
+                O que o toque FAZ continua dito por extenso no
+                `aria-label` e no `title` ("Switch to English"), e é de lá
+                que quem usa leitor de tela tira a ação — o rótulo curto
+                nunca foi suficiente para isso. */}
             <button
               className="logout-btn"
               onClick={() => trocarIdioma(idioma === "pt" ? "en" : "pt")}
               aria-label={idioma === "pt" ? "Switch to English" : "Mudar para português"}
               title={idioma === "pt" ? "Switch to English" : "Mudar para português"}
             >
-              <IconGlobo /> {idioma === "pt" ? "EN" : "PT"}
+              <IconGlobo /> {idioma === "pt" ? "PT" : "EN"}
             </button>
             <button className="logout-btn" onClick={abrirGuia}>
               <IconGuia /> {t("Guia")}
