@@ -42,44 +42,56 @@
 --
 -- Juntos num bloco só, não existe "próximo comando": o `raise` aborta o
 -- bloco inteiro, e o `execute` do drop está dentro dele.
+-- ---------- e por que sem `declare`/`select into` ----------
+-- A primeira versão guardava as contagens em variáveis. No `psql` roda;
+-- no editor do painel do Supabase, não — ele devolveu
+--
+--   ERROR: 42P01: relation "faltando" does not exist
+--
+-- tratando o nome da VARIÁVEL como se fosse tabela. O editor não é o
+-- psql: ele pré-processa o texto antes de mandar, e o `select ... into`
+-- é o que ele não digeriu.
+--
+-- Não vale investigar de que jeito exatamente: o arquivo existe para ser
+-- colado NAQUELE editor, então quem tem de ceder é o arquivo. Sem
+-- variáveis, as contagens viram subconsultas dentro do próprio `if` — o
+-- mesmo resultado, com menos construção para alguém tropeçar.
 do $$
-declare
-  faltando int;
-  divergentes int;
 begin
   if to_regclass('public.perfis_share') is null then
     raise exception 'A parte 1 não rodou: a tabela perfis_share não existe. Rode o share-em-tabela-propria.sql primeiro.';
   end if;
 
   if not exists (select 1 from information_schema.columns
-                  where table_schema='public' and table_name='perfis' and column_name='share_id') then
+                  where table_schema = 'public' and table_name = 'perfis'
+                    and column_name = 'share_id') then
     raise notice 'A coluna já saiu de perfis: nada a fazer.';
     return;
   end if;
 
-  select count(*) into faltando
-    from public.perfis p
-    left join public.perfis_share s using (user_id)
-   where s.user_id is null;
-
-  select count(*) into divergentes
-    from public.perfis p
-    join public.perfis_share s using (user_id)
-   where p.share_id is distinct from s.share_id
-      or p.share_enabled is distinct from s.share_enabled;
-
-  if faltando > 0 then
-    raise exception '% perfil(is) sem token copiado. Rode a parte 1 de novo antes desta.', faltando;
+  -- perfil sem token copiado
+  if exists (
+    select 1 from public.perfis p
+     where not exists (select 1 from public.perfis_share s where s.user_id = p.user_id)
+  ) then
+    raise exception 'Há perfil sem token copiado. Rode a parte 1 de novo antes desta.';
   end if;
-  if divergentes > 0 then
-    raise exception '% token(s) divergentes entre perfis e perfis_share. Confira antes de apagar.', divergentes;
+
+  -- token copiado, mas diferente do original
+  if exists (
+    select 1 from public.perfis p
+      join public.perfis_share s on s.user_id = p.user_id
+     where p.share_id is distinct from s.share_id
+        or p.share_enabled is distinct from s.share_enabled
+  ) then
+    raise exception 'Há token divergente entre perfis e perfis_share. Confira antes de apagar.';
   end if;
 
   -- Passou pelas três: agora sim. O `unique` de share_id sai junto com a
   -- coluna; o da perfis_share, que é o que passa a valer, veio na parte 1.
   execute 'alter table public.perfis drop column if exists share_id';
   execute 'alter table public.perfis drop column if exists share_enabled';
-  raise notice 'Colunas removidas de perfis. O token agora só existe na perfis_share.';
+  raise notice 'Colunas removidas de perfis. O token agora so existe na perfis_share.';
 end $$;
 
 
