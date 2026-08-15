@@ -1,6 +1,7 @@
 import { useStore } from "../../store/useStore";
 import { copiarTexto } from "../../lib/navegador";
 import { PIX, APOIO_URL, linkValido, temApoio } from "../../lib/apoio";
+import { linkDaLoja } from "../../lib/afiliado";
 
 // ---------- Apoiar o Estanty ----------
 // O app é de graça, não tem anúncio e não vende dado. O que ele custa é
@@ -16,7 +17,10 @@ import { PIX, APOIO_URL, linkValido, temApoio } from "../../lib/apoio";
 export default function ApoioCard() {
   const mostrarToast = useStore((s) => s.mostrarToast);
 
-  if (!temApoio()) return null;
+  // A loja conta como configuração: só com a etiqueta da Amazon o cartão
+  // já tem o que oferecer, mesmo sem Pix nem link externo.
+  const loja = linkDaLoja();
+  if (!temApoio() && !loja) return null;
 
   const copiar = async () => {
     const ok = await copiarTexto(PIX);
@@ -45,6 +49,20 @@ export default function ApoioCard() {
             Copiar
           </button>
         </div>
+      )}
+
+      {loja && (
+        // Link de afiliado, e por isso declarado igual ao do card:
+        // `sponsored` para a máquina, e a frase para quem lê.
+        <a
+          className="btn-ghost apoio-link"
+          href={loja}
+          target="_blank"
+          rel="sponsored nofollow noopener noreferrer"
+          title="Link de afiliado: o Estanty recebe uma comissão da loja, sem custo para você"
+        >
+          Comprar livros e mangás
+        </a>
       )}
 
       {linkValido(APOIO_URL) && (

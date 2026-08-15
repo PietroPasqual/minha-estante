@@ -139,3 +139,30 @@ describe("o volume no termo de busca", () => {
     expect(busca(linkDeCompra({ name: "X", volumes: MAPA }))).toBe("X");
   });
 });
+
+// ---------- a porta sem obra nenhuma ----------
+// O botão do card monetiza uma intenção que já existe. Este é outra
+// coisa: uma porta para o departamento de Livros — que no Amazon.com.br
+// é onde o mangá também é vendido, então um endereço cobre os dois. Ele
+// mora no cartão Apoiar, e não no card, porque ali não ajudaria a pessoa
+// a fazer o que ela veio fazer.
+describe("o link da loja", () => {
+  it("sem etiqueta, não existe", async () => {
+    const { linkDaLoja } = await comTag("");
+    expect(linkDaLoja()).toBeNull();
+  });
+
+  it("leva ao departamento de livros, com a etiqueta", async () => {
+    const { linkDaLoja } = await comTag("estanty-20");
+    const url = new URL(linkDaLoja());
+    expect(url.host).toBe("www.amazon.com.br");
+    expect(url.searchParams.get("i")).toBe("stripbooks");
+    expect(url.searchParams.get("tag")).toBe("estanty-20");
+  });
+
+  // Sem termo de busca: é uma vitrine, não uma procura por obra.
+  it("não leva termo de busca nenhum", async () => {
+    const { linkDaLoja } = await comTag("estanty-20");
+    expect(new URL(linkDaLoja()).searchParams.get("k")).toBeNull();
+  });
+});

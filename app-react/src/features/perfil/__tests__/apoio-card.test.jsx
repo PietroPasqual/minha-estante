@@ -20,6 +20,7 @@ const montar = async (env) => {
     const APOIO_URL = env.url || "";
     return { PIX, APOIO_URL, linkValido, temApoio: () => Boolean(PIX) || linkValido(APOIO_URL) };
   });
+  vi.doMock("../../../lib/afiliado", () => ({ linkDaLoja: () => env.loja || null }));
   const { default: ApoioCard } = await import("../ApoioCard");
   return render(<ApoioCard />);
 };
@@ -88,6 +89,30 @@ describe("com a chave Pix", () => {
   it("sem link externo, não aparece botão de link", async () => {
     await montar({ pix: "estanty@exemplo.com" });
     expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+// ---------- a loja é uma terceira forma de ajudar ----------
+// E ela sozinha já justifica o cartão: quem configurou só a etiqueta da
+// Amazon tem o que oferecer, mesmo sem Pix nem link externo.
+describe("com o link da loja", () => {
+  it("aparece com a declaração de afiliado", async () => {
+    await montar({ loja: "https://www.amazon.com.br/s?i=stripbooks&tag=x-20" });
+    const a = screen.getByRole("link", { name: /livros e mangás/i });
+    expect(a.getAttribute("rel")).toContain("sponsored");
+    expect(a.getAttribute("title")).toMatch(/afiliado/i);
+  });
+
+  it("sozinha, já faz o cartão existir", async () => {
+    const { container } = await montar({
+      loja: "https://www.amazon.com.br/s?i=stripbooks&tag=x-20",
+    });
+    expect(container.innerHTML).not.toBe("");
+  });
+
+  it("sem etiqueta, o botão não aparece", async () => {
+    await montar({ pix: "estanty@exemplo.com" });
+    expect(screen.queryByRole("link", { name: /livros e mangás/i })).toBeNull();
   });
 });
 
