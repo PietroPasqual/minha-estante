@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { listaPublica } from "../../services/colecaoService";
 import { fmtChap, tipoDe, statusLabel, tempoRel, totalLido } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
+import Capa from "../../components/Capa";
 
 // ---------- Lista pública (?lista=...) ----------
 // O outro lado do link que o botão da pasta gera. Aberta sem login, só
@@ -48,7 +49,7 @@ export default function ListaPublica({ shareId }) {
   }, [shareId]);
 
   return (
-    <div id="app-view">
+    <div id="app-view" className="publica">
       <header className="masthead">
         <div className="masthead-inner">
           <h1 className="display">
@@ -104,13 +105,7 @@ export default function ListaPublica({ shareId }) {
                     {o.favorite && <span className="fav-static">★</span>}
                   </div>
                   <div className="card-main">
-                    {o.cover_url ? (
-                      <img className="cover" src={o.cover_url} alt="" loading="lazy" />
-                    ) : (
-                      <div className="cover cover-ph display">
-                        {(o.name || "?")[0].toUpperCase()}
-                      </div>
-                    )}
+                    <Capa url={o.cover_url} nome={o.name} />
                     <div className="card-content">
                       <h3 className="card-title display">{o.name}</h3>
                       <div className="badges">
