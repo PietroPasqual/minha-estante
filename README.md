@@ -131,6 +131,11 @@ painel:
 - `politicas-atuais.sql` — retrato de todas as políticas RLS
 - `correcoes-seguranca.sql` — o que a auditoria de RLS apontou, explicado bloco
   a bloco (já está dentro do `rodar-tudo.sql`)
+- **`grupo-so-com-amigos.sql`** — **conserto de furo, rode**: com a política
+  antiga, qualquer pessoa criava um grupo, punha você nele sem pedir nada, e
+  passava a ler a sua estante inteira (`notes` incluso) pela política "colegas
+  de grupo veem obras". Reproduzido num PostgreSQL 16 com as políticas exatas
+  de produção. A política nova é a regra que a tela de criar grupo já obedecia
 - `auditoria.sql` — não muda nada: quatro consultas que dizem quem alcança o
   quê (tabela sem RLS, função aberta ao visitante, `security definer` sem
   `search_path`, e o retrato das políticas)
