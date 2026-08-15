@@ -3708,6 +3708,26 @@
     .subbar .spacer { display: none; }
     .stats-btn { flex: 1; text-align: center; padding: 9px 4px; font-size: 15px; }
     .sort-select { flex: 1.5; padding: 9px 6px; font-size: 12px; }
+
+    /* ---------- a contagem sai da fila dos controles ----------
+       Ela é TEXTO no meio de uma linha de botões: não tem `flex`, então
+       fica com a largura natural (65px a 390) e tira esse espaço de
+       quem divide o resto. O primeiro a sofrer é o filtro de tipo.
+
+       Medido no Chromium a 390px, antes: o select ficava com 95px e
+       "Todos os tipos" precisa de 129. O texto quebrava em duas linhas
+       dentro de uma caixa de altura fixa — e a segunda saía CORTADA.
+       Não era questão de estar apertado: o rótulo do filtro estava
+       ilegível na largura de celular mais comum que existe.
+
+       Numa linha só, o select vai a 138px e o texto cabe inteiro. Custa
+       21px de altura, e é a troca certa: a contagem é informação e lê
+       igual em cima; o rótulo cortado não lia de jeito nenhum.
+
+       `order: -1` para ela ficar ACIMA dos controles, que é onde já
+       estava visualmente — sem isso o `flex-basis: 100%` a mandaria
+       para o fim da linha seguinte. */
+    .subbar > .mono { flex: 1 0 100%; order: -1; }
     #stats { order: 10; flex-basis: 100%; font-size: 12px; margin-top: 2px; }
     .cards { gap: 13px; }
     .card::before { width: 8px; }
