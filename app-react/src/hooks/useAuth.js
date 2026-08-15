@@ -16,6 +16,7 @@ export function useAuth() {
   const setPerfil = useStore((s) => s.setPerfil);
   const carregarObras = useStore((s) => s.carregarObras);
   const carregarSocial = useStore((s) => s.carregarSocial);
+  const sincronizarMeta = useStore((s) => s.sincronizarMeta);
   const abrirRecovery = useStore((s) => s.abrirRecovery);
   const [carregandoSessao, setCarregandoSessao] = useState(true);
 
@@ -54,6 +55,10 @@ export function useAuth() {
     marcarQueJaEntrou();
     carregarObras();
     carregarSocial();
+    // A meta vive no aparelho para responder na hora, e na tabela para
+    // acompanhar a pessoa. Esta é a única hora em que os dois se
+    // encontram — ver `sincronizarMeta` no estanteSlice.
+    sincronizarMeta();
 
     const perfilSalvo = lerCache("perfil", user.id);
     if (perfilSalvo) setPerfil(perfilSalvo);

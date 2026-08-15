@@ -147,6 +147,12 @@ painel:
   `nick_disponivel` ao visitante (decisão do dono, com o custo escrito no
   arquivo) e conserta um defeito que só aparecia sem sessão — ela respondia
   "livre" para todo @nick, inclusive os ocupados
+- **`meta-semanal.sql`** — **rode antes do deploy**: a meta semanal morava só
+  no `localStorage` e sumia de três jeitos — trocando de aparelho (por
+  definição), num navegador sem depósito disponível (o app cai num
+  guarda-memória que morre ao recarregar) e a cada logout, porque `meta:` está
+  na lista de chaves apagadas em `lib/cache.js`. Agora a tabela é a dona e o
+  aparelho é o cache; na junção, o maior `lidos` da semana corrente ganha
 - `auditoria.sql` — não muda nada: quatro consultas que dizem quem alcança o
   quê (tabela sem RLS, função aberta ao visitante, `security definer` sem
   `search_path`, e o retrato das políticas)
