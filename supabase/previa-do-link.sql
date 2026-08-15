@@ -53,16 +53,28 @@ as $function$
     coalesce(u.raw_user_meta_data ->> 'display_name', 'Leitor') as dono,
     count(o.id)                                                 as obras,
     count(*) filter (where o.status = 'lendo')                  as lendo
-  from public.perfis p
-  join auth.users u on u.id = p.user_id
+  -- ---------- a fonte é a `perfis_share`, e NÃO a `perfis` ----------
+  -- O token do link morava em `perfis.share_id`, e saiu de lá: a política
+  -- "perfil publico e publico" entregava a linha inteira do perfil para
+  -- qualquer pessoa logada, token incluso. O `share-em-tabela-propria.sql`
+  -- mudou as duas colunas para uma tabela própria e o
+  -- `share-remover-do-perfis.sql` as apagou do perfil.
+  --
+  -- A primeira versão deste arquivo lia `perfis` e morria com
+  -- "column p.share_id does not exist" — escrita olhando a versão ANTIGA
+  -- da `estante_publica` (a do correcoes-seguranca.sql) em vez da que
+  -- está de pé. Se um dia isto mudar de novo, quem manda é a
+  -- `estante_publica` atual: as duas têm de ler a mesma coisa.
+  from public.perfis_share s
+  join auth.users u on u.id = s.user_id
   -- `left join`: estante vazia devolve 0 em vez de linha nenhuma. Quem
   -- decide o que fazer com o zero é a prévia, não o banco.
-  left join public.obras o on o.user_id = p.user_id
-  where p.share_id = share
+  left join public.obras o on o.user_id = s.user_id
+  where s.share_id = share
     -- A MESMA condição da `estante_publica`. É ela que faz desligar o
     -- compartilhamento desligar a prévia junto: sem esta linha, o cartão
     -- continuaria anunciando o nome de quem já fechou a estante.
-    and p.share_enabled = true
+    and s.share_enabled = true
   group by u.raw_user_meta_data ->> 'display_name'
 $function$;
 
@@ -87,5 +99,5 @@ select
   case when (select prosecdef from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname = 'resumo_publico')
        then '✅ security definer' else '❌ sem definer — não vai ler nada' end as modo,
-  (select count(*) from public.perfis where share_enabled = true)       as estantes_com_link,
+  (select count(*) from public.perfis_share where share_enabled = true) as estantes_com_link,
   'agora publique o app novo — a prévia sai da Function da Cloudflare'  as proximo_passo;
