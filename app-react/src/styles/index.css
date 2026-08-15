@@ -5392,6 +5392,46 @@
     padding: 22px 18px 18px;
     margin-top: 26px;
   }
+  /* ---------- o cartão de apoio ----------
+     Discreto de propósito: fundo de papel em vez do `--surface` cheio,
+     e sem a sombra dura dos outros. Pedir dinheiro no meio da tela é o
+     primeiro passo do caminho que termina em banner — este fica no fim
+     do Perfil, depois de tudo que a pessoa veio ver.
+
+     Vem DEPOIS do `.perfil-card` de propósito: o elemento tem as duas
+     classes e elas têm a mesma especificidade, então quem decide é a
+     ordem do arquivo. Escrito acima, o fundo e a sombra do cartão comum
+     venceriam e este bloco não teria efeito nenhum. */
+  .apoio-card {
+    background: var(--tip-bg);
+    box-shadow: none;
+  }
+  .apoio-texto { font-size: 13px; line-height: 1.5; margin: 10px 0 14px; }
+  .apoio-pix { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+  .apoio-chave {
+    flex: 1 1 180px;
+    min-width: 0;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 12px;
+    /* Sem isto uma chave longa (e-mail, chave aleatória) fica cortada
+       sem a pessoa conseguir ver o fim para conferir antes de pagar. */
+    text-overflow: ellipsis;
+  }
+  .apoio-copiar { padding: 10px 16px; font-size: 12px; flex-shrink: 0; }
+  .apoio-link {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 10px 16px;
+    font-size: 12px;
+    text-decoration: none;
+    text-align: center;
+  }
+
   /* Só o cartão do Feed ganha um teto: os posts são uma coluna de leitura
      (avatar + duas frases + imagem), não uma grade, e sem isto cada post
      vira uma linha larga demais para acompanhar. Os outros usos de

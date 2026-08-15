@@ -8,6 +8,7 @@ import StatsCard from "./StatsCard";
 import DiarioCard from "./DiarioCard";
 import FavoritosCard from "./FavoritosCard";
 import AmigosCard from "./AmigosCard";
+import ApoioCard from "./ApoioCard";
 import ConfiguracoesTab from "./ConfiguracoesTab";
 import { agruparStats } from "./statsPerfil";
 import "./perfil.css";
@@ -79,6 +80,9 @@ export default function Perfil() {
           <DiarioCard obras={obras} />
           <FavoritosCard obras={obras} />
           <AmigosCard />
+          {/* por último de propósito: fica depois de tudo que a pessoa
+              veio ver, e não interrompe nada */}
+          <ApoioCard />
         </>
       )}
     </div>
