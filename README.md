@@ -175,6 +175,14 @@ painel:
   `nick_disponivel` ao visitante (decisão do dono, com o custo escrito no
   arquivo) e conserta um defeito que só aparecia sem sessão — ela respondia
   "livre" para todo @nick, inclusive os ocupados
+- **`notas-em-tabela-propria.sql`** + **`notas-remover-de-obras.sql`** —
+  **conserto de furo**: `obras.notes` é a anotação privada, mas a RLS é por
+  LINHA — as políticas "amigos podem ver obras" e "colegas de grupo veem obras"
+  entregam a linha INTEIRA. O app nunca pede esse campo para outra pessoa (três
+  arquivos de teste guardam isso), mas bastava um amigo montar `?select=notes`
+  na mão. Reproduzido num PostgreSQL 16 com as políticas exatas de produção. A
+  parte 1 é aditiva (cria a `obras_notas`, só do dono, e copia); a parte 2 apaga
+  a coluna e **é ela que fecha o furo** — rode só depois de publicar o app novo
 - **`meta-semanal.sql`** — **rode antes do deploy**: a meta semanal morava só
   no `localStorage` e sumia de três jeitos — trocando de aparelho (por
   definição), num navegador sem depósito disponível (o app cai num

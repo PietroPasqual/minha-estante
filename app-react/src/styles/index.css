@@ -5430,6 +5430,11 @@
     background: var(--tip-bg);
     box-shadow: none;
   }
+  /* O aviso de confirmação do "Gerar novo link". Vermelho porque o
+     endereço antigo morre na hora e não volta — a cor é a mesma que o
+     app usa para o que não tem desfazer. */
+  .apoio-girar.confirmando { color: var(--red); font-weight: 800; }
+
   .apoio-texto { font-size: 13px; line-height: 1.5; margin: 10px 0 14px; }
   .apoio-pix { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
   .apoio-chave {
