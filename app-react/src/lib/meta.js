@@ -38,6 +38,29 @@ export const HORA_DA_VIRADA = 1;
 export const semanaAtual = (quando = new Date()) =>
   segundaDaSemana(new Date(quando.getTime() - HORA_DA_VIRADA * 3600 * 1000));
 
+// ---------- quanto tempo ainda resta na semana ----------
+// A barra dizia só "12 / 30", e 12 de 30 significa coisas opostas na
+// terça e no domingo. Este é o outro metade do número.
+//
+// A conta é feita com os componentes LOCAIS da data, e não com
+// `new Date("2026-08-10")` — essa forma é lida como meia-noite em UTC, e
+// é a mesma armadilha que o lib/datas.js registra ter feito a semana
+// virar às 21h. `dia + 7` pode passar do fim do mês; o construtor do
+// Date resolve isso sozinho.
+export function diasParaVirar(quando = new Date()) {
+  const [ano, mes, dia] = semanaAtual(quando).split("-").map(Number);
+  const virada = new Date(ano, mes - 1, dia + 7, HORA_DA_VIRADA, 0, 0, 0);
+  const horas = (virada.getTime() - quando.getTime()) / 3600000;
+  // Arredonda para CIMA: às 20h de domingo ainda resta um dia de leitura,
+  // e dizer "0 dias" para quem ainda pode ler seria mentira.
+  //
+  // Não tem piso em zero, e não é esquecimento: a virada é DERIVADA do
+  // próprio `quando`, então ela está sempre à frente dele. Um
+  // `Math.max(0, …)` aqui seria uma guarda que nenhuma entrada aciona —
+  // o teste de mutação confirmou que apagá-la não quebrava nada.
+  return Math.ceil(horas / 24);
+}
+
 export function lerMeta() {
   const alvo = parseInt(ler(CHAVE_ALVO) || "30", 10);
   const semana = semanaAtual();
