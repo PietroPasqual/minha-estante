@@ -1,9 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import apresentacaoNoHtml from "./plugins/apresentacao-no-html";
 
 // Config do Vite + Vitest.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), apresentacaoNoHtml()],
   server: {
     port: 3000,
     open: true,

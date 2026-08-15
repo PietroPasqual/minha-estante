@@ -85,15 +85,18 @@ export default [
 
       // Variável de erro capturada e não usada é o caso acima; o resto
       // continua sendo erro.
-      "no-unused-vars": ["error", {
-        argsIgnorePattern: "^_",
-        caughtErrors: "none",
-        varsIgnorePattern: "^_",
-        // `const { releituras, ...semContagem } = mudanca` é omissão de
-        // propósito: o campo é tirado justamente para NÃO ir ao banco
-        // que não o conhece. Acusar isso seria acusar o padrão certo.
-        ignoreRestSiblings: true,
-      }],
+      "no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          caughtErrors: "none",
+          varsIgnorePattern: "^_",
+          // `const { releituras, ...semContagem } = mudanca` é omissão de
+          // propósito: o campo é tirado justamente para NÃO ir ao banco
+          // que não o conhece. Acusar isso seria acusar o padrão certo.
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
 
@@ -112,6 +115,14 @@ export default [
       "react-refresh/only-export-components": "off",
       "no-console": "off",
     },
+  },
+
+  // ---------- Plugins de build ----------
+  // Rodam no Node, durante o build, e não no navegador: usam `Buffer`,
+  // `process` e afins. O resto da configuração assume o navegador.
+  {
+    files: ["plugins/**/*.js"],
+    languageOptions: { globals: { ...globals.node } },
   },
 
   // ---------- Edge Functions (Deno) ----------
