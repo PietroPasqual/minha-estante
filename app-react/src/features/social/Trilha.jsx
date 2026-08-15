@@ -2,10 +2,12 @@ import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
 import { fmtChap, tipoDe, tempoRel } from "../../lib/helpers";
 import { useTrilhas } from "../../hooks/useTrilhas";
-import { IconBandeira, IconChatBalao } from "../../components/Icons";
+import { IconBandeira, IconChatBalao, IconMedalha } from "../../components/Icons";
 import Capa from "../../components/Capa";
 
-const MEDALHAS = ["🥇", "🥈", "🥉"];
+// Só as três primeiras posições ganham medalha; da quarta em diante o
+// nome vai sozinho.
+const POSICOES_COM_MEDALHA = 3;
 
 // A frase que abre o card, e o recado que o botão leva junto. As duas
 // saem do MESMO rival — o que está encostado em você, não o primeiro
@@ -110,9 +112,21 @@ export default function Trilha() {
             <div className="trilha-rows">
               {partes.map((p, i) => (
                 <div className={`trilha-row ${p.eu ? "eu" : ""}`} key={p.nome + i}>
-                  <span className="trilha-nome" title={p.nome}>
-                    {p.cap > 0 && p.pos <= MEDALHAS.length ? `${MEDALHAS[p.pos - 1]} ` : ""}
-                    {p.nome}
+                  <span className="trilha-nome">
+                    {/* Quem está em zero ainda não entrou na corrida:
+                        medalha ali seria premiar quem só adicionou a
+                        obra. O `aria-label` diz a posição em palavras —
+                        a cor não pode ser a única forma de saber. */}
+                    {p.cap > 0 && p.pos <= POSICOES_COM_MEDALHA && (
+                      <IconMedalha
+                        className={`trilha-medalha pos-${p.pos}`}
+                        role="img"
+                        aria-label={`${p.pos}º lugar`}
+                      />
+                    )}
+                    <span className="trilha-nome-txt" title={p.nome}>
+                      {p.nome}
+                    </span>
                   </span>
                   <div className="trilha-bar">
                     <div

@@ -99,16 +99,51 @@ describe("o botão de cutucar", () => {
 describe("a tabela", () => {
   it("empatados usam a mesma medalha", () => {
     const { container } = montar([obra("Berserk", 346)], [amigo("u2", "Berserk", 346)]);
-    const nomes = [...container.querySelectorAll(".trilha-nome")].map((n) => n.textContent);
-    expect(nomes).toEqual(["🥇 Você", "🥇 Duller"]);
+    const classes = [...container.querySelectorAll(".trilha-medalha")].map((m) =>
+      m.getAttribute("class")
+    );
+    expect(classes).toEqual(["trilha-medalha pos-1", "trilha-medalha pos-1"]);
+  });
+
+  // A cor é o que separa 1º de 2º de 3º, então a classe da posição é a
+  // única coisa que carrega essa informação para o CSS.
+  it("cada posição leva a sua classe de cor", () => {
+    const { container } = montar(
+      [obra("Berserk", 100)],
+      [amigo("u2", "Berserk", 300), amigo("u3", "Berserk", 200)]
+    );
+    const classes = [...container.querySelectorAll(".trilha-medalha")].map((m) =>
+      m.getAttribute("class")
+    );
+    expect(classes).toEqual([
+      "trilha-medalha pos-1",
+      "trilha-medalha pos-2",
+      "trilha-medalha pos-3",
+    ]);
+  });
+
+  // Quem não separa as três cores ainda precisa saber o lugar.
+  it("a posição também vai escrita, para quem não vê a cor", () => {
+    montar([obra("Berserk", 100)], [amigo("u2", "Berserk", 300)]);
+    expect(screen.getByLabelText("1º lugar")).toBeTruthy();
+    expect(screen.getByLabelText("2º lugar")).toBeTruthy();
   });
 
   // Quem está em zero ainda não entrou na corrida: dar medalha a ele
   // seria premiar quem só adicionou a obra.
   it("quem está em zero não ganha medalha", () => {
     const { container } = montar([obra("Berserk", 5)], [amigo("u2", "Berserk", 0)]);
-    const nomes = [...container.querySelectorAll(".trilha-nome")].map((n) => n.textContent);
-    expect(nomes).toEqual(["🥇 Você", "Duller"]);
+    expect(container.querySelectorAll(".trilha-medalha")).toHaveLength(1);
+    expect(container.querySelector(".trilha-row:last-child .trilha-medalha")).toBeNull();
+  });
+
+  // Da quarta posição em diante o nome vai sozinho.
+  it("só as três primeiras posições ganham medalha", () => {
+    const { container } = montar(
+      [obra("Berserk", 1)],
+      [amigo("u2", "Berserk", 4), amigo("u3", "Berserk", 3), amigo("u4", "Berserk", 2)]
+    );
+    expect(container.querySelectorAll(".trilha-medalha")).toHaveLength(3);
   });
 
   it("mostra quando cada um mexeu pela última vez", () => {
