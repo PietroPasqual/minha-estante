@@ -5,6 +5,62 @@ import { sb } from "../lib/supabase";
 // Os componentes/store nunca chamam o sb diretamente — chamam essas
 // funções. Vantagem: se um dia trocar de banco, muda só aqui.
 
+// ---------- a anotação mudou de tabela ----------
+// `obras.notes` era a anotação privada, e a RLS é por LINHA: as
+// políticas "amigos podem ver obras" e "colegas de grupo veem obras"
+// entregam a linha INTEIRA para quem passa por elas. O app nunca pedia
+// esse campo para outra pessoa — há três arquivos de teste guardando
+// isso — mas o app não é a regra: bastava um amigo montar
+// `?select=notes` na mão.
+//
+// Agora ela mora na `obras_notas`, que só tem política para o dono (ver
+// supabase/notas-em-tabela-propria.sql). Daqui para fora nada mudou: as
+// telas continuam recebendo e mandando `obra.notes`, e é esta camada
+// que junta e separa. Foi de propósito — `Card`, `ObraForm`,
+// `conquistas` e os importadores não precisam saber de nada disso.
+const CAMPO = "notes";
+
+// Junta as anotações do dono às obras dele. Uma consulta a mais por
+// abertura, e não uma por obra.
+async function comNotas(obras, userId) {
+  if (!obras.length) return obras;
+  const { data, error } = await sb
+    .from("obras_notas")
+    .select("obra_id, texto")
+    .eq("user_id", userId);
+  // ---------- falhar aqui não pode esconder a estante ----------
+  // Antes de a parte 1 do SQL rodar, esta tabela não existe e o
+  // PostgREST responde 42P01. Sem esta guarda, a estante inteira sumiria
+  // da tela por causa de uma anotação.
+  if (error) return obras;
+  const porObra = new Map((data || []).map((n) => [n.obra_id, n.texto]));
+  return obras.map((o) => ({ ...o, [CAMPO]: porObra.get(o.id) ?? null }));
+}
+
+// Grava (ou apaga) a anotação de uma obra. Texto vazio vira remoção da
+// linha, em vez de uma linha com string vazia: "sem anotação" é ausência.
+async function salvarNota(obraId, userId, texto) {
+  const limpo = (texto || "").trim();
+  if (!limpo) {
+    await sb.from("obras_notas").delete().eq("obra_id", obraId);
+    return;
+  }
+  await sb
+    .from("obras_notas")
+    .upsert(
+      { obra_id: obraId, user_id: userId, texto: limpo, updated_at: new Date().toISOString() },
+      { onConflict: "obra_id" }
+    );
+}
+
+// Separa a anotação do resto: ela não vai mais no insert/update da
+// `obras`, e depois da parte 2 do SQL a coluna nem existe lá.
+const semNota = (campos) => {
+  const copia = { ...campos };
+  delete copia[CAMPO];
+  return copia;
+};
+
 // busca todas as obras de um usuário
 export async function listarObras(userId) {
   const { data, error } = await sb
@@ -13,14 +69,17 @@ export async function listarObras(userId) {
     .eq("user_id", userId)
     .order("updated_at", { ascending: false });
   if (error) throw error;
-  return data || [];
+  return comNotas(data || [], userId);
 }
 
 // cria uma nova obra
 export async function criarObra(obra) {
-  const { data, error } = await sb.from("obras").insert(obra).select().single();
+  const { data, error } = await sb.from("obras").insert(semNota(obra)).select().single();
   if (error) throw error;
-  return data;
+  // A anotação só pode ser gravada DEPOIS: a `obras_notas` tem chave
+  // estrangeira para a obra, que até aqui não existia.
+  if (CAMPO in obra) await salvarNota(data.id, data.user_id, obra[CAMPO]);
+  return { ...data, [CAMPO]: (obra[CAMPO] || "").trim() || null };
 }
 
 // Lê UMA obra do banco. Serve para recolocar na tela a verdade do
@@ -35,11 +94,17 @@ export async function lerObra(id) {
 export async function atualizarObra(id, campos) {
   const { data, error } = await sb
     .from("obras")
-    .update({ ...campos, updated_at: new Date().toISOString() })
+    .update({ ...semNota(campos), updated_at: new Date().toISOString() })
     .eq("id", id)
     .select()
     .single();
   if (error) throw error;
+  // `in` e não um teste de valor: quem manda `notes: ""` está APAGANDO a
+  // anotação, e quem não manda o campo não quis mexer nela.
+  if (CAMPO in campos) {
+    await salvarNota(id, data.user_id, campos[CAMPO]);
+    return { ...data, [CAMPO]: (campos[CAMPO] || "").trim() || null };
+  }
   return data;
 }
 

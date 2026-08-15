@@ -12,10 +12,33 @@ export default function EstantePublicaCard() {
   const setPerfil = useStore((s) => s.setPerfil);
   const mostrarToast = useStore((s) => s.mostrarToast);
   const [ocupado, setOcupado] = useState(false);
+  // Duas etapas para girar o link, e não um `confirm()` do navegador: a
+  // ação é irreversível (o endereço antigo morre na hora) e em alguns
+  // navegadores dentro de apps o `confirm` é bloqueado — o mesmo motivo
+  // que tirou o `prompt()` da meta semanal.
+  const [confirmandoGiro, setConfirmandoGiro] = useState(false);
 
   const link = perfil?.share_id
     ? `${location.origin}${location.pathname}?share=${perfil.share_id}`
     : "";
+
+  const girar = async () => {
+    if (!confirmandoGiro) {
+      setConfirmandoGiro(true);
+      return;
+    }
+    setConfirmandoGiro(false);
+    setOcupado(true);
+    try {
+      const novo = await perfilService.girarLinkPublico(user.id);
+      setPerfil(novo);
+      mostrarToast("Link novo gerado. O anterior parou de funcionar.");
+    } catch (e) {
+      mostrarToast("Não consegui gerar um link novo.");
+    } finally {
+      setOcupado(false);
+    }
+  };
 
   const alternar = async () => {
     setOcupado(true);
@@ -72,6 +95,28 @@ export default function EstantePublicaCard() {
             Copiar
           </button>
         </div>
+      )}
+      {perfil?.share_enabled && link && (
+        <>
+          <button
+            type="button"
+            className={`link-btn apoio-girar ${confirmandoGiro ? "confirmando" : ""}`}
+            onClick={girar}
+            disabled={ocupado}
+          >
+            {confirmandoGiro ? "Confirmar? O link atual para de funcionar" : "Gerar novo link"}
+          </button>
+          {confirmandoGiro && (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => setConfirmandoGiro(false)}
+              disabled={ocupado}
+            >
+              Cancelar
+            </button>
+          )}
+        </>
       )}
     </div>
   );

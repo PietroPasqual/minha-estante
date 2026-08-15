@@ -1,4 +1,5 @@
 import { sb } from "../lib/supabase";
+import { uuid } from "../lib/uuid";
 import { limparNick } from "../lib/helpers";
 
 // ---------- Camada de serviço: Perfil ----------
@@ -165,6 +166,20 @@ export async function nickDisponivel(nick) {
 export async function alternarEstantePublica(userId) {
   const atual = (await buscarPerfil(userId)) || {};
   return salvarPerfil(userId, { share_enabled: !atual.share_enabled });
+}
+
+// ---------- girar o token do link ----------
+// Desligar a estante não troca o link: religar devolve o MESMO endereço.
+// Isso deixava "revogar" existindo só na forma de "deixar desligado para
+// sempre" — e quem não tem acesso ao painel do banco (ou seja, todo
+// mundo menos o dono do projeto) não tinha saída nenhuma para um link
+// que vazou num print, num grupo ou num histórico de conversa.
+//
+// Trocar o `share_id` mata o endereço antigo na hora: as funções do
+// banco (`estante_publica`, `resumo_publico`) procuram por ele, e o que
+// não bate não devolve linha.
+export async function girarLinkPublico(userId) {
+  return salvarPerfil(userId, { share_id: uuid() });
 }
 
 // Nome exibido, e-mail e/ou nova senha (dados da conta, não do perfil).
