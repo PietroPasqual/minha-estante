@@ -170,6 +170,24 @@ with itens as (
                where table_schema = 'public' and table_name = 'perfis'
                  and column_name = 'visibilidade'), false)
 
+  -- ---------- este é conserto de FURO, e não melhoria ----------
+  -- Com a política antiga ("dono adiciona membros"), qualquer pessoa
+  -- criava um grupo, punha VOCÊ nele sem pedir nada, e passava a ler a
+  -- sua estante inteira pela política "colegas de grupo veem obras" —
+  -- `notes` incluso, que é a anotação privada. Reproduzido num
+  -- PostgreSQL 16 com as políticas exatas de produção.
+  --
+  -- Enquanto esta linha estiver ❌, o furo está aberto no seu banco.
+  union all select
+    'grupo: só entra amigo do dono (FURO enquanto faltar)',
+    'supabase/grupo-so-com-amigos.sql',
+    exists (select 1 from pg_policies
+             where schemaname = 'public' and tablename = 'grupo_membros'
+               and policyname = 'dono adiciona amigos, ou voce entra')
+       and not exists (select 1 from pg_policies
+             where schemaname = 'public' and tablename = 'grupo_membros'
+               and policyname = 'dono adiciona membros')
+
   -- Este é ao contrário: o certo é a política NÃO existir. O
   -- feed-desligado.sql derrubou a leitura pública das atividades, e um
   -- `create policy` que a devolvesse por engano é o que se procura.
