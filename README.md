@@ -131,6 +131,15 @@ painel:
 - `politicas-atuais.sql` — retrato de todas as políticas RLS
 - `correcoes-seguranca.sql` — o que a auditoria de RLS apontou, explicado bloco
   a bloco (já está dentro do `rodar-tudo.sql`)
+- `auditoria.sql` — não muda nada: quatro consultas que dizem quem alcança o
+  quê (tabela sem RLS, função aberta ao visitante, `security definer` sem
+  `search_path`, e o retrato das políticas)
+- **`sondar-rls.mjs`** — o par do de cima, e a diferença importa: o
+  `auditoria.sql` lê a planta baixa, este **empurra a porta**. Entra com duas
+  contas de verdade, cria dado com uma e tenta ler e escrever com a outra pela
+  API HTTP que qualquer pessoa alcança. Sai com código 1 se algo abrir, então
+  serve em CI. Só toca em dado que ele mesmo criou; o cabeçalho do arquivo
+  explica como rodar
 - `melhorias-banco.sql` — os mesmos índices, com `CONCURRENTLY`, para quando as
   tabelas forem grandes demais para travar
 - `status-em-pausa.sql` — o status "Em pausa" no CHECK de `obras`; **rode antes do deploy**
