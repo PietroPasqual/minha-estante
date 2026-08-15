@@ -74,6 +74,23 @@ linha própria (resumo: arquivo de deploy antigo tem de dar 404 de
 verdade, senão o navegador recebe HTML no lugar de JavaScript e o app
 não monta, sem deixar rastro no log de rede).
 
+### A Function da borda
+
+**`app-react/functions/_middleware.js`** também não precisa de campo nenhum: o
+Pages procura um diretório `functions/` na raiz do projeto (que é
+`app-react/`, a mesma da tabela acima) e o publica sozinho.
+
+Ela existe para uma coisa só: quando o endereço tem `?share=`, trocar as metas
+de Open Graph pelo cartão da estante daquela pessoa. Quem lê essas metas é o
+servidor do WhatsApp ou do Discord, que **não executa JavaScript** — então
+esse cartão não tem como sair do React. Sem `?share=` ela só deixa passar,
+sem tocar em nada nem consultar o banco.
+
+Ela usa as mesmas `VITE_SUPABASE_*` da seção abaixo: o Pages entrega as
+variáveis do projeto às Functions também, então não há nada a mais para
+configurar. Se elas faltarem, ou se o banco não responder, a prévia volta a
+ser a genérica — nenhuma falha ali derruba a página.
+
 ### Variáveis de ambiente
 
 Não vão para o git. Em *Settings › Environment variables* do projeto no
@@ -153,6 +170,14 @@ painel:
   guarda-memória que morre ao recarregar) e a cada logout, porque `meta:` está
   na lista de chaves apagadas em `lib/cache.js`. Agora a tabela é a dona e o
   aparelho é o cache; na junção, o maior `lidos` da semana corrente ganha
+- **`previa-do-link.sql`** — **rode antes do deploy**: cria a
+  `resumo_publico`, que devolve só o nome de quem é a estante e duas
+  contagens. É o que faz o link compartilhado mostrar "A estante do Fulano —
+  39 obras" em vez do cartão genérico igual para todas as contas. Função nova
+  em vez de reusar a `estante_publica` porque aquela devolve toda obra com
+  título e capa: os títulos NÃO SAEM do banco, em vez de saírem e a prévia
+  ignorá-los. Ela repete o `share_enabled = true` da `estante_publica`, e é
+  isso que faz desligar o compartilhamento desligar a prévia junto
 - `auditoria.sql` — não muda nada: quatro consultas que dizem quem alcança o
   quê (tabela sem RLS, função aberta ao visitante, `security definer` sem
   `search_path`, e o retrato das políticas)
