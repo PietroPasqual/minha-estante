@@ -22,12 +22,7 @@ const diaMes = (t) => {
 
 // ---------- Modal de Estatísticas ----------
 export default function StatsModal() {
-  const { amizades, grupos, fecharStats, abrirWrapped } = useCampos(
-    "amizades",
-    "grupos",
-    "fecharStats",
-    "abrirWrapped"
-  );
+  const { amizades, grupos, fecharStats } = useCampos("amizades", "grupos", "fecharStats");
   const obras = useObrasAtivas();
   const [semanas, setSemanas] = useState(null);
 
@@ -138,10 +133,6 @@ export default function StatsModal() {
           );
         })}
       </div>
-
-      <button className="btn-wrapped" onClick={abrirWrapped}>
-        ✨ Ver minha retrospectiva
-      </button>
 
       <div className="modal-actions">
         <button type="button" className="btn-primary" onClick={fecharStats}>

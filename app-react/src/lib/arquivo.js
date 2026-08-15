@@ -8,7 +8,7 @@ export const TAG_ARQUIVO = "_arquivada";
 export const estaArquivada = (obra) => (obra.tags || []).includes(TAG_ARQUIVO);
 
 // ---------- As obras que contam para o app ----------
-// Tudo menos as arquivadas. Roleta, estatísticas, Wrapped e trilha
+// Tudo menos as arquivadas. Roleta, estatísticas e trilha
 // usam esta lista; só a tela de Arquivo enxerga as arquivadas.
 //
 // Existia em DOIS lugares: `store.obrasAtivas()` e o hook

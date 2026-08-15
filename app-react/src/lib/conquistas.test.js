@@ -22,8 +22,8 @@ const obra = (o = {}) => ({
 describe("conquistas", () => {
   beforeEach(() => localStorage.clear());
 
-  it("tem 44 conquistas, sem emoji repetido", () => {
-    expect(CONQUISTAS).toHaveLength(44);
+  it("tem 43 conquistas, sem emoji repetido", () => {
+    expect(CONQUISTAS).toHaveLength(43);
     const emos = CONQUISTAS.map((c) => c.emo);
     expect(new Set(emos).size).toBe(emos.length);
   });

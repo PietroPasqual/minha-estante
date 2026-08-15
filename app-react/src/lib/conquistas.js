@@ -344,12 +344,6 @@ export const CONQUISTAS = [
     desc: "Exporte um backup da sua estante",
     test: (s) => s.fezBackup,
   },
-  {
-    emo: "📽️",
-    nome: "Retrospectiva",
-    desc: "Veja seu Wrapped pela primeira vez",
-    test: (s) => s.viuWrapped,
-  },
   { emo: "🌙", nome: "Coruja", desc: "Registre uma leitura entre 0h e 5h", test: (s) => s.coruja },
 ];
 
@@ -389,7 +383,6 @@ export function calcularStats(obras, { amigos = 0, grupos = 0, maxSemana = 0 } =
     numGrupos: grupos,
     maxSemana,
     fezBackup: ler("achv:backup") === "1",
-    viuWrapped: ler("achv:wrapped") === "1",
     coruja: ler("achv:coruja") === "1",
   };
 }

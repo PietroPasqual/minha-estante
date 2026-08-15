@@ -21,7 +21,7 @@ describe("todo verbete do Guia tem ícone", () => {
     expect(orfaos, "ícone sem verbete correspondente — quase sempre um nome renomeado").toEqual([]);
   });
 
-  it("são 26, como os verbetes do Guia", () => {
+  it("são tantos quantos os verbetes do Guia", () => {
     expect(Object.keys(ICONE_GUIA)).toHaveLength(GUIA.length);
   });
 });

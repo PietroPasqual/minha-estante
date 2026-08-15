@@ -160,8 +160,6 @@ export const criarUiSlice = (set, get) => ({
 
   statsAberto: false,
 
-  wrappedAberto: false,
-
   roletaAberta: false,
 
   recoveryAberto: false, // definir nova senha (link do email)
@@ -273,10 +271,6 @@ export const criarUiSlice = (set, get) => ({
   abrirStats: () => set({ statsAberto: true }),
 
   fecharStats: () => set({ statsAberto: false }),
-
-  abrirWrapped: () => set({ wrappedAberto: true }),
-
-  fecharWrapped: () => set({ wrappedAberto: false }),
 
   abrirRoleta: () => set({ roletaAberta: true }),
 
