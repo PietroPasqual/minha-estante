@@ -2583,10 +2583,28 @@
     border-radius: 10px;
     padding: 10px 14px;
     margin: 14px 0 4px;
+    /* A sombra dura é o idioma do app (ver .streak-bar, logo acima dela
+       na tela). Sem ela a meta era a única caixa daquele empilhamento
+       colada no fundo, e parecia de outro desenho. */
+    box-shadow: 2px 2px 0 var(--ink);
   }
   .meta-info { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .meta-titulo { font-weight: 800; font-size: 13px; }
-  .meta-progresso { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--social); }
+  /* ---------- por que vermelho, e não o teal de antes ----------
+     O teal é `--social`: a cor das abas trilha/amigos/grupos. A meta
+     mora na Estante, então ela estava vestindo a cor de outra seção.
+     O vermelho é o acento principal do app (69 usos no CSS contra 23 do
+     teal) e o alvo ◎ do título DESTA caixa já era vermelho — agora a
+     caixa tem uma cor só, em vez de dois acentos sem parentesco.
+     Contraste do #DB392D sobre o branco: 4.53, acima do mínimo de 4.5.
+     A diferença entre andando e batida não é só de cor: o rodapé troca
+     a cobrança pelo troféu, então quem não separa vermelho de verde
+     continua sabendo. */
+  .meta-progresso { font-size: 13px; font-weight: 800; color: var(--red); }
+  /* Filho DIRETO: é o modo edição, em que o número troca de lugar com o
+     botão e passa a ser ele quem encosta na direita. Dentro do
+     `.meta-editar` o empurrão é do botão, não do número. */
+  .meta-info > .meta-progresso { margin-left: auto; }
   /* edição da meta no lugar, no lugar do prompt() do navegador */
   .meta-input {
     width: 56px;
@@ -2600,18 +2618,50 @@
     background: var(--surface);
   }
   .meta-input:focus { outline: none; box-shadow: 2px 2px 0 var(--ink); }
+  /* O botão é o número INTEIRO, não só o lápis: sozinho ele dava um alvo
+     de 14px, e é a única porta para mudar a meta. O `margin-left: auto`
+     mora aqui agora, porque é ele quem encosta na direita. */
   .meta-editar {
+    margin-left: auto;
+    display: inline-flex; align-items: center; gap: 6px;
     border: none; background: none; cursor: pointer;
     font-size: 13px; color: var(--muted); padding: 2px 4px;
+    border-radius: 6px;
   }
-  .meta-track { height: 10px; background: rgba(var(--ink-rgb), 0.1); border-radius: 999px; overflow: hidden; }
+  .meta-editar:hover { background: rgba(var(--ink-rgb), 0.07); }
+  .meta-editar:hover .meta-progresso { color: var(--ink); }
+  .meta-track {
+    height: 10px;
+    background: rgba(var(--ink-rgb), 0.1);
+    border-radius: 999px;
+    overflow: hidden;
+  }
   .meta-fill {
     height: 100%; width: 0%;
-    background: var(--social);
+    background: var(--red);
     border-radius: 999px;
     transition: width 0.4s var(--ease);
   }
   .meta-fill.completa { background: var(--green); }
+
+  /* ---------- o rodapé ----------
+     "12 / 30" não diz se é folga ou aviso — depende de ser terça ou
+     domingo. Quanto falta fica à esquerda, quanto tempo resta à direita. */
+  .meta-rodape {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-top: 7px;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+  }
+  .meta-prazo { font-size: 11px; letter-spacing: 0.2px; }
+  .meta-feito {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--green); font-weight: 800;
+  }
+  .meta-feito svg { width: 14px; height: 14px; }
+  /* Semana batida: a caixa inteira responde, não só a barrinha — o
+     número junto, senão ele fica vermelho no meio de tudo verde. */
+  .meta-bar.batida { border-color: var(--green); box-shadow: 2px 2px 0 var(--green); }
+  .meta-bar.batida .meta-progresso { color: var(--green); }
 
   /* ---------- modo lista compacta ---------- */
   .lista-compacta { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
@@ -5659,9 +5709,12 @@
        ícones soltos ganham área invisível ao redor, sem mudar o
        desenho nem empurrar o que está do lado. */
     .tagchip { min-height: 32px; }
-    .tipbar button, .meta-editar, .streak-chip-mini, .curtir-chip { position: relative; }
+    /* O `.meta-editar` saiu desta lista: ele deixou de ser o lápis
+       sozinho e passou a ser o número inteiro, que já nasce grande. A
+       área invisível de 9px agora só avançaria por cima da barra de
+       progresso, sem nada para ganhar. */
+    .tipbar button, .streak-chip-mini, .curtir-chip { position: relative; }
     .tipbar button::after,
-    .meta-editar::after,
     .streak-chip-mini::after,
     .curtir-chip::after {
       content: "";

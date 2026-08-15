@@ -1,13 +1,19 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
-import { definirAlvo } from "../../lib/meta";
-import { IconAlvo, IconLapis } from "../../components/Icons";
+import { definirAlvo, diasParaVirar } from "../../lib/meta";
+import { IconAlvo, IconLapis, IconTrofeu } from "../../components/Icons";
 
 // ---------- Barra da meta semanal ----------
 // A meta era definida por um prompt() do navegador: caixa cinza do
 // sistema no meio de uma tela desenhada, e em alguns navegadores dentro
 // de apps o prompt é bloqueado — aí o botão simplesmente não fazia nada.
 // Agora o número é editado no lugar, como o capítulo no card.
+//
+// ---------- por que a barra ganhou um rodapé ----------
+// Ela mostrava só "12 / 30", e 12 de 30 quer dizer coisas opostas na
+// terça e no domingo: numa é folga, na outra é aviso. As duas frases de
+// baixo são o que a pessoa realmente usa para decidir se abre mais um
+// capítulo hoje — quanto falta, e quanto tempo ainda tem.
 export default function MetaBar() {
   const meta = useStore((s) => s.meta);
   const atualizarMeta = useStore((s) => s.atualizarMeta);
@@ -16,6 +22,10 @@ export default function MetaBar() {
 
   const pct = meta.alvo > 0 ? Math.min(100, Math.round((meta.lidos / meta.alvo) * 100)) : 0;
   const completa = meta.lidos >= meta.alvo;
+  // Sem piso em zero: este número só é DESENHADO no ramo em que a meta
+  // ainda não foi batida, e lá `alvo > lidos` por definição.
+  const faltam = meta.alvo - meta.lidos;
+  const dias = diasParaVirar();
 
   const salvar = (valor) => {
     setEditando(false);
@@ -31,7 +41,7 @@ export default function MetaBar() {
   };
 
   return (
-    <div className="meta-bar">
+    <div className={`meta-bar ${completa ? "batida" : ""}`}>
       <div className="meta-info">
         <span className="meta-titulo">
           <IconAlvo /> Meta semanal
@@ -55,21 +65,44 @@ export default function MetaBar() {
             />
           </span>
         ) : (
-          <span className="meta-progresso mono">
-            {meta.lidos} / {meta.alvo}
-          </span>
+          // O número inteiro é o botão, não só o lápis: o lápis sozinho
+          // dava um alvo de 14px, e ele é a única porta para mudar a meta.
+          <button
+            className="meta-editar"
+            onClick={() => setEditando(true)}
+            title="Definir meta"
+            aria-label={`Meta: ${meta.lidos} de ${meta.alvo} capítulos por semana. Toque para mudar.`}
+          >
+            <span className="meta-progresso mono">
+              {meta.lidos} / {meta.alvo}
+            </span>
+            <IconLapis />
+          </button>
         )}
-        <button
-          className="meta-editar"
-          onClick={() => setEditando(true)}
-          title="Definir meta"
-          aria-label="Definir meta"
-        >
-          <IconLapis />
-        </button>
       </div>
-      <div className="meta-track">
+
+      <div
+        className="meta-track"
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Progresso da meta semanal"
+      >
         <div className={`meta-fill ${completa ? "completa" : ""}`} style={{ width: `${pct}%` }} />
+      </div>
+
+      <div className="meta-rodape">
+        {completa ? (
+          <span className="meta-feito">
+            <IconTrofeu /> Meta batida!
+          </span>
+        ) : (
+          <span>{faltam === 1 ? "falta 1 capítulo" : `faltam ${faltam} capítulos`}</span>
+        )}
+        {/* Zero dias não existe aqui: o `diasParaVirar` arredonda para
+            cima, então o piso é "último dia". */}
+        <span className="meta-prazo mono">{dias <= 1 ? "último dia" : `${dias} dias`}</span>
       </div>
     </div>
   );
