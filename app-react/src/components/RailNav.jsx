@@ -9,6 +9,7 @@ import {
   IconGrafico,
   IconDado,
   IconCaixa,
+  IconMarcar,
 } from "./Icons";
 import { traduzir } from "../lib/i18n";
 import { nivelDe } from "../lib/marcos";
@@ -61,6 +62,8 @@ export default function RailNav() {
     abrirRoleta,
     alternarArquivadas,
     mostrarArquivadas,
+    selecionarPrimeira,
+    selecionadas,
     // ---------- os dois campos novos, e o que eles custam ----------
     // `perfil` muda quando se troca nome, foto ou preferência — raro.
     // `streak` muda a cada capítulo marcado, que é o gesto mais repetido
@@ -94,7 +97,12 @@ export default function RailNav() {
     "abrirStats",
     "abrirRoleta",
     "alternarArquivadas",
-    "mostrarArquivadas"
+    "mostrarArquivadas",
+    // O quarto veio quando o "⋯ Mais" saiu do PC: ele era o único item
+    // do menu sem lugar aqui, e sem isto a seleção múltipla ficava sem
+    // porta nenhuma alcançável por teclado acima de 1200px.
+    "selecionarPrimeira",
+    "selecionadas"
   );
   const t = (texto) => traduzir(idioma, texto);
   const nome = nomeDeExibicao(perfil, user);
@@ -225,8 +233,17 @@ export default function RailNav() {
           escondidos atrás de um clique, então não há duas portas à vista
           disputando — há uma gaveta e um atalho.
 
-          Eles CONTINUAM no menu, e não é esquecimento: abaixo de 1200px
-          o rail não existe, e ali o ⋯ é o único caminho. */}
+          ---------- e depois o ⋯ saiu do PC ----------
+          Enquanto os dois existiam lado a lado, isto aqui era gaveta e
+          atalho. O dono olhou a tela e mandou tirar o botão "Mais" do
+          PC: com os destinos à vista na coluna, o menu virava a segunda
+          porta que este arquivo já tinha recusado no rodapé.
+
+          Então acima de 1200px estes botões não são mais atalho — são o
+          caminho. Abaixo, o menu continua inteiro e é ele o único: o
+          rail não existe ali. Quem separa os dois é uma linha só de CSS
+          (`.subbar .menu-wrap`, no bloco de 1200px), e o
+          rail-no-pc.test.js prende os dois pisos no mesmo número. */}
       <div className="rail-extras">
         {extra(abrirStats, IconGrafico, t("Estatísticas"))}
         {/* "Sortear", e não "Sortear o que ler" como no menu: na tira de
@@ -236,7 +253,24 @@ export default function RailNav() {
         {extra(
           alternarArquivadas,
           IconCaixa,
-          mostrarArquivadas ? t("Voltar à estante") : t("Ver arquivadas")
+          mostrarArquivadas ? t("Sair do arquivo") : t("Ver arquivadas")
+        )}
+        {/* ---------- o quarto, que não é atalho: é a única porta ----------
+            Os três acima são atalho — abaixo de 1200px o "⋯ Mais" da
+            barra continua tendo todos. Este é diferente: o menu inteiro
+            some no PC, e a seleção múltipla não tem outra entrada
+            alcançável por TECLADO. Segurar um card funciona com o
+            ponteiro, e é só isso; o Card.jsx aponta para cá em nome
+            disso, no comentário que desliga a regra de a11y dele.
+
+            Sem o "ou segure um card" do menu: aqui o gesto não é o
+            caminho, o botão é. A dica continua no verbete do guia e na
+            fileira de dicas, que é onde ela alcança quem está no
+            celular. */}
+        {extra(
+          selecionarPrimeira,
+          IconMarcar,
+          selecionadas.length ? t("Sair da seleção") : t("Selecionar")
         )}
       </div>
 

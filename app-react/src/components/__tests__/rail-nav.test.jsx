@@ -42,8 +42,13 @@ const montar = (p = {}) =>
     // TODOS os botões do rail, e um deles passou a ser o de arquivadas.
     // Sem esta linha ele deixava `mostrarArquivadas: true`, e os testes
     // seguintes procuravam "Ver arquivadas" num botão que já dizia
-    // "Voltar à estante".
+    // "Sair do arquivo".
     mostrarArquivadas: false,
+    // Mesma armadilha, e o quarto atalho a pisou de novo: "Selecionar"
+    // também é botão do rail, e o teste que clica em todos deixava a
+    // seleção ligada para o teste seguinte — que então achava "Sair da
+    // seleção" onde procurava "Selecionar".
+    selecionadas: [],
     statsAberto: false,
     roletaAberta: false,
     // fixo em português: o padrão real vem do idioma do navegador, e o
@@ -516,12 +521,40 @@ describe("o botão de recolher mostra um chevron de verdade", () => {
 describe("os destinos secundários do rail", () => {
   const extra = (nome) => screen.getByText(nome).closest("button");
 
-  it("os três aparecem", () => {
+  it("os quatro aparecem", () => {
     montar();
     render(<RailNav />);
     expect(extra("Estatísticas")).toBeTruthy();
     expect(extra("Sortear")).toBeTruthy();
     expect(extra("Ver arquivadas")).toBeTruthy();
+    expect(extra("Selecionar")).toBeTruthy();
+  });
+
+  // ---------- este é o único que NÃO tem segunda porta ----------
+  // Os outros três continuam no "⋯ Mais" abaixo de 1200px. Acima, o menu
+  // inteiro some (ver `.subbar .menu-wrap` no CSS, e o piso comparado no
+  // rail-no-pc.test.js), e a seleção múltipla fica sem NENHUMA entrada
+  // alcançável por teclado se este botão sair daqui: segurar um card é
+  // gesto de ponteiro.
+  //
+  // O Card.jsx desliga uma regra de a11y apontando para este botão. Se
+  // ele sumir, aquele comentário passa a mentir — e este teste é quem
+  // avisa.
+  it("Selecionar entra no modo de seleção", () => {
+    montar({ obras: [{ id: "o1", name: "Obra", chapter: 1, status: "lendo", tags: [] }] });
+    render(<RailNav />);
+    fireEvent.click(extra("Selecionar"));
+    expect(useStore.getState().selecionadas).toEqual(["o1"]);
+  });
+
+  // Mesmo critério do Arquivo logo acima: o rótulo diz o que o toque
+  // FAZ. Já em seleção, o que ele faz é sair dela.
+  it("já em seleção, ele vira a saída", () => {
+    montar({ selecionadas: ["o1"] });
+    render(<RailNav />);
+    expect(screen.queryByText("Selecionar")).toBe(null);
+    fireEvent.click(extra("Sair da seleção"));
+    expect(useStore.getState().selecionadas).toEqual([]);
   });
 
   it("Estatísticas abre as estatísticas", () => {
@@ -548,7 +581,7 @@ describe("os destinos secundários do rail", () => {
 
     rerender(<RailNav />);
     expect(screen.queryByText("Ver arquivadas")).toBe(null);
-    expect(extra("Voltar à estante")).toBeTruthy();
+    expect(extra("Sair do arquivo")).toBeTruthy();
   });
 
   // ---------- e eles NÃO viram navegação ----------
@@ -560,7 +593,7 @@ describe("os destinos secundários do rail", () => {
     montar();
     const { container } = render(<RailNav />);
     expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
-    expect(container.querySelectorAll(".rail-extra")).toHaveLength(3);
+    expect(container.querySelectorAll(".rail-extra")).toHaveLength(4);
     for (const b of container.querySelectorAll(".rail-extra")) {
       expect(b.getAttribute("aria-current")).toBe(null);
       expect(b.className, "o atalho ganhou a caixa dos caminhos").not.toContain("rail-item");

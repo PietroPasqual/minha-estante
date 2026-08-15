@@ -239,9 +239,12 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
     // anunciaria "botão" numa coisa que é um cartão com sete controles.
     //
     // A lacuna real: quem usa só teclado não tem como entrar no modo de
-    // seleção. A saída certa é um botão "Selecionar" na barra — que já
-    // existe (`selecionarPrimeira`) e é alcançável por Tab. Por isso a
-    // regra fica desligada AQUI, e não no arquivo de configuração.
+    // seleção. A saída certa é um botão "Selecionar" alcançável por Tab
+    // — e ele existe (`selecionarPrimeira`) nas duas larguras: no menu
+    // "⋯ Mais" da barra abaixo de 1200px, e no rail acima, onde o menu
+    // some. Por isso a regra fica desligada AQUI, e não no arquivo de
+    // configuração: ela depende de o botão continuar existindo em
+    // algum lugar, e é o rail-nav.test.jsx que prende essa ponta.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
       className={`card st-${obra.status} ${modoSelecao ? "modo-selecao" : ""} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}

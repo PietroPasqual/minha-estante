@@ -220,6 +220,32 @@ describe("entre o BottomNav e o rail, o cabeçalho continua sendo o caminho", ()
     const base = de(".bottom-nav").filter((r) => !r.contexto);
     expect(base.some((r) => /display:\s*none/.test(r.corpo))).toBe(true);
   });
+
+  // ---------- e o "⋯ Mais" é o outro lado da mesma troca ----------
+  // Os quatro destinos do menu passaram a ficar à vista no rail, então o
+  // botão sai do PC — duas portas para os mesmos quatro lugares na mesma
+  // tela era o que o dono mandou tirar.
+  //
+  // O piso precisa ser o MESMO do rail pelo motivo dos botões do
+  // cabeçalho, logo acima: um pixel de diferença deixa uma faixa de
+  // largura com as duas portas ao mesmo tempo — ou, do outro lado, sem
+  // nenhuma. Este segundo caso é o grave: entre os dois pisos a seleção
+  // múltipla ficaria sem entrada alcançável por teclado.
+  it("o `⋯ Mais` some no mesmo piso em que o rail aparece", () => {
+    const some = de(".subbar .menu-wrap").filter((r) => /display:\s*none/.test(r.corpo));
+    expect(some.length, "o menu voltou a existir no PC, junto com o rail").toBe(1);
+    const piso = some[0].contexto.match(/min-width:\s*(\d+)px/);
+    expect(
+      piso,
+      "sem piso, o menu some no celular também — e ali ele é o único caminho"
+    ).toBeTruthy();
+
+    const mostraRail = de(".rail").find((r) => /display:\s*(block|flex|grid)/.test(r.corpo));
+    const pisoRail = mostraRail.contexto.match(/min-width:\s*(\d+)px/);
+    expect(piso[1], "os dois pisos divergiram: sobra uma faixa com duas portas ou nenhuma").toBe(
+      pisoRail[1]
+    );
+  });
 });
 
 // ---------- os flutuantes não pousam sobre a navegação ----------

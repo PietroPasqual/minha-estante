@@ -48,7 +48,23 @@ const EN = {
   Estatísticas: "Stats",
   Sortear: "Shuffle",
   "Ver arquivadas": "See archived",
-  "Voltar à estante": "Back to shelf",
+  // ---------- os rótulos de VOLTA são curtos por medida ----------
+  // Na tira de 200px sobram 172px para o botão, e o rótulo cabe em uma
+  // linha até ~15 letras. Medido no Chromium, com a régua do próprio
+  // botão: "Voltar à estante" (16) e "Cancelar seleção" (16) dão 40px de
+  // altura contra os 32 das vizinhas — quebram em duas linhas e
+  // desalinham a coluna inteira. "Sair do arquivo" e "Sair da seleção"
+  // (15) cabem.
+  //
+  // É a mesma conta que já tinha encurtado "Sortear o que ler" para
+  // "Sortear". O menu "⋯ Mais" do celular continua com as frases
+  // inteiras: lá a linha é a largura da tela.
+  "Sair do arquivo": "Leave archive",
+  // O quarto destino chegou depois, quando o "⋯ Mais" saiu do PC: no
+  // celular ele continua no menu, e menu de barra não é traduzido; aqui
+  // ele é navegação como os outros três.
+  Selecionar: "Select",
+  "Sair da seleção": "Leave selection",
 };
 
 // `navigator.language` vem tipo "en-US", "pt-BR", "es-ES"... Só

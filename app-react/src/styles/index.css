@@ -4589,6 +4589,25 @@
       padding-top: 14px;
       border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
     }
+
+    /* ---------- o "⋯ Mais" só existe onde o rail não existe ----------
+       Os quatro destinos do menu estão logo acima, à vista na coluna.
+       Manter o botão aqui seria a segunda porta para os mesmos quatro
+       lugares, a uma tela de distância — foi o que o dono viu e mandou
+       tirar.
+
+       O piso é o MESMO do rail, e não por gosto: um pixel de diferença
+       abriria uma faixa de largura com as duas portas ao mesmo tempo,
+       ou pior, com nenhuma. O rail-no-pc.test.js compara os dois
+       números, do mesmo jeito que já compara o do cabeçalho.
+
+       `display: none` e não `visibility`/opacidade: o botão precisa
+       sair do Tab também. Escondido à vista, ele seria uma parada de
+       teclado invisível abrindo um menu que ninguém vê.
+
+       Escopado no `.subbar` porque `.menu-wrap` é um nome genérico — se
+       um dia outro lugar usar a mesma caixa, ele não some junto. */
+    .subbar .menu-wrap { display: none; }
     .rail-extra {
       display: flex;
       align-items: center;
