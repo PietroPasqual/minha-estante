@@ -94,7 +94,12 @@ export default function ListaPublica({ shareId }) {
               <span className="pasta-title display">{colecao}</span>
               <span className="pasta-count mono">{obras.length} obras</span>
             </div>
-            <p className="mono" style={{ marginTop: 8, opacity: 0.8 }}>
+            {/* Mesma linha da estante pública, e a mesma classe: era um
+                sussurro a 12px com `opacity: .8`, do tamanho de um rodapé
+                de depuração, e ela é a única coisa da página que diz o
+                TAMANHO do que se está vendo. Ver `.publica-numeros` no
+                index.css para o porquê de cor em vez de opacidade. */}
+            <p className="publica-numeros mono">
               {totalLido(obras) ? `${totalLido(obras)} lidos` : " "}
             </p>
             <div className="cards">

@@ -21,13 +21,23 @@ import { useState } from "react";
 // dois. O custo é um `useState` por card, que é o mesmo custo que o
 // resto do card já tem.
 export default function Capa({ url, nome, className = "" }) {
-  const [falhou, setFalhou] = useState(false);
+  // ---------- o que se guarda é a URL que falhou, e não um "falhou" ----------
+  // Um booleano só valeria enquanto a `url` não mudasse — e quem usa o
+  // componente prende o card pelo ID DA OBRA, que é justamente a chave
+  // que NÃO muda quando a pessoa troca a capa. O componente não remonta,
+  // o booleano fica preso em `true`, e a capa nova nunca chega à tela:
+  // corrigir um endereço quebrado passaria a não ter efeito nenhum até
+  // recarregar a página.
+  //
+  // Comparando com a URL, o estado morre sozinho: outra URL é outro
+  // endereço, e ele volta a tentar.
+  const [urlQueFalhou, setUrlQueFalhou] = useState(null);
 
   // A inicial é o mesmo desenho do card sem capa nenhuma: quem não tem
   // capa e quem tem uma capa quebrada chegam ao mesmo lugar, que é o
   // ponto — a tela não fica com dois jeitos diferentes de dizer "sem
   // imagem".
-  if (!url || falhou) {
+  if (!url || urlQueFalhou === url) {
     return (
       <div className={`cover cover-ph display ${className}`} aria-hidden="true">
         {((nome || "?").trim()[0] || "?").toUpperCase()}
@@ -42,10 +52,10 @@ export default function Capa({ url, nome, className = "" }) {
       alt={nome ? `Capa de ${nome}` : ""}
       loading="lazy"
       decoding="async"
-      // `onError` dispara uma vez por URL: trocar `url` remonta o
-      // componente com `falhou` zerado, porque a chave de quem usa é o
-      // id da obra.
-      onError={() => setFalhou(true)}
+      // `onError` dispara uma vez por URL, e é a URL que fica guardada:
+      // trocar a capa da mesma obra volta a tentar, sem depender de o
+      // componente remontar.
+      onError={() => setUrlQueFalhou(url)}
     />
   );
 }
