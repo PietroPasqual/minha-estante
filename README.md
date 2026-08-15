@@ -142,6 +142,11 @@ painel:
   parte 1 é aditiva (cria a `perfis_share`, copia os tokens, aponta as funções
   do link para lá); a parte 2 tira as colunas do perfil e **é ela que fecha o
   vazamento** — rode só depois de publicar o app novo
+- **`nick-no-cadastro.sql`** — **rode antes do deploy**: o @nick passa a ser
+  escolhido na criação da conta, e a tela de cadastro não tem sessão. Reabre a
+  `nick_disponivel` ao visitante (decisão do dono, com o custo escrito no
+  arquivo) e conserta um defeito que só aparecia sem sessão — ela respondia
+  "livre" para todo @nick, inclusive os ocupados
 - `auditoria.sql` — não muda nada: quatro consultas que dizem quem alcança o
   quê (tabela sem RLS, função aberta ao visitante, `security definer` sem
   `search_path`, e o retrato das políticas)

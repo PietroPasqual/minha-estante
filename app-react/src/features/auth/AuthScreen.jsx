@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as authService from "../../services/authService";
+import { nickDisponivel } from "../../services/perfilService";
+import { limparNick } from "../../lib/helpers";
 import { mensagemDeAuth } from "../../lib/erroAuth";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 import { IconOlho } from "../../components/Icons";
@@ -16,11 +18,69 @@ export default function AuthScreen({ modoInicial = "login" }) {
   const largo = useTelaLarga(1000);
   const [modo, setModo] = useState(modoInicial); // login | cadastro
   const [nome, setNome] = useState("");
+  const [nick, setNick] = useState("");
+  // ---------- o veredito carrega o @nick a que pertence ----------
+  // Guardar só `livre: true/false` daria a resposta de uma palavra a
+  // outra: a conferida de "vago" chegando depois de o campo já dizer
+  // "ocupado" pintaria "livre" no @nick errado. Com o nome junto, uma
+  // resposta velha simplesmente não casa com o campo e não vale —
+  // é o mesmo desenho do `urlQueFalhou` no components/Capa.jsx.
+  const [veredito, setVeredito] = useState(null); // { nick, livre } | null
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [verSenha, setVerSenha] = useState(false);
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
+
+  // ---------- a conferência acontece enquanto se digita ----------
+  // Com espera: cada tecla dispara uma ida ao banco, e digitar "pietro"
+  // seriam seis. O atraso junta as teclas numa pergunta só — e o
+  // `cancelado` descarta a resposta de uma palavra que já não está no
+  // campo, senão a resposta lenta de "pie" chega depois e sobrescreve o
+  // veredito de "pietro".
+  //
+  // Só no cadastro: no login não existe campo de @nick, e o efeito
+  // ficaria escutando um estado que ninguém mexe.
+  // ---------- três dos cinco estados são CONTA, não memória ----------
+  // "não se sabe", "curto demais" e "esperando resposta" saem do que já
+  // está na tela: o modo, o tamanho do @nick e se o veredito guardado é
+  // sobre ESTE @nick. Guardá-los custaria um `setState` dentro do efeito
+  // — o que a regra `set-state-in-effect` aponta, e com razão: seria um
+  // segundo desenho a cada tecla para dizer o que o primeiro já sabia.
+  const estadoNick =
+    modo !== "cadastro" || !nick
+      ? null
+      : nick.length < 3
+        ? "curto"
+        : veredito?.nick === nick
+          ? veredito.livre
+            ? "livre"
+            : "ocupado"
+          : "olhando";
+
+  // ---------- a conferência acontece enquanto se digita ----------
+  // Com espera: cada tecla dispararia uma ida ao banco, e digitar
+  // "pietro" seriam seis. O atraso junta as teclas numa pergunta só.
+  //
+  // Só no cadastro, e só com três letras: no login não existe campo de
+  // @nick, e perguntar por "pi" gasta uma viagem para um valor que o
+  // envio recusa de qualquer jeito.
+  useEffect(() => {
+    if (modo !== "cadastro" || nick.length < 3) return;
+    const t = setTimeout(async () => {
+      try {
+        setVeredito({ nick, livre: await nickDisponivel(nick) });
+      } catch {
+        // Sem rede, ou a função ainda fechada ao visitante (o
+        // nick-no-cadastro.sql não rodou): fica sem veredito, e o aviso
+        // some em vez de acusar "ocupado" um @nick que talvez esteja
+        // livre. O cadastro segue, e a reivindicação na primeira sessão
+        // confere de novo.
+        setVeredito(null);
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [nick, modo]);
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -34,6 +94,22 @@ export default function AuthScreen({ modoInicial = "login" }) {
         setMsg(problema);
         return;
       }
+      // O @nick é opcional — quem não quiser escolher agora escolhe
+      // depois, nas Configurações. Mas quem digitou algo tem de sair
+      // daqui com um @nick que serve, e não com um que o app vai
+      // recusar em silêncio na primeira sessão.
+      if (nick && nick.length < 3) {
+        setMsg("O @nick precisa ter ao menos 3 caracteres.");
+        return;
+      }
+      if (estadoNick === "ocupado") {
+        // A frase é diferente da que está embaixo do campo de propósito:
+        // repetir "já está em uso" duas vezes na mesma tela faz a pessoa
+        // procurar dois problemas. Aqui só se diz por que o botão não
+        // fez nada, e para onde olhar.
+        setMsg("Escolha outro @nick para continuar.");
+        return;
+      }
     }
 
     setOcupado(true);
@@ -42,7 +118,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
       if (modo === "login") {
         await authService.login(email, senha);
       } else {
-        await authService.cadastrar(email, senha, nome.trim() || "Leitor");
+        await authService.cadastrar(email, senha, nome.trim() || "Leitor", nick);
         setMsg("Conta criada! Confira seu email se for pedido.");
       }
     } catch (err) {
@@ -99,6 +175,41 @@ export default function AuthScreen({ modoInicial = "login" }) {
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                 />
+              </div>
+            )}
+
+            {modo === "cadastro" && (
+              <div className="field">
+                <label htmlFor="auth-nick">
+                  Seu @nick <span className="label-hint">(único, para amigos te acharem)</span>
+                </label>
+                <div className="name-row">
+                  <span className="nick-prefix">@</span>
+                  <input
+                    id="auth-nick"
+                    value={nick}
+                    /* o mesmo saneador das Configurações: minúsculas,
+                       sem acento, só letra/número/underscore, 20 no
+                       máximo. Escolher aqui e escolher lá tem de dar no
+                       mesmo @nick. */
+                    onChange={(e) => setNick(limparNick(e.target.value))}
+                    maxLength={20}
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    placeholder="pietro_leitor"
+                    aria-describedby="auth-nick-aviso"
+                  />
+                </div>
+                {/* Sempre no DOM, mesmo vazio: um aviso que aparece e
+                    some empurra o formulário inteiro para baixo a cada
+                    tecla, e o `aria-live` só é anunciado se o elemento
+                    já existia quando o texto mudou. */}
+                <p className="auth-nick-aviso" id="auth-nick-aviso" aria-live="polite">
+                  {estadoNick === "curto" && "Precisa de ao menos 3 caracteres."}
+                  {estadoNick === "olhando" && "Conferindo…"}
+                  {estadoNick === "livre" && `@${nick} está livre.`}
+                  {estadoNick === "ocupado" && `@${nick} já está em uso — escolha outro.`}
+                </p>
               </div>
             )}
 

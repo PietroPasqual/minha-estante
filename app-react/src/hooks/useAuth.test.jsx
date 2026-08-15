@@ -39,7 +39,17 @@ vi.mock("../services/statsService", () => ({
   inicioSemana: (d) => d,
 }));
 const buscarPerfil = vi.fn(async () => null);
-vi.mock("../services/perfilService", () => ({ buscarPerfil: (...a) => buscarPerfil(...a) }));
+// `reivindicarNick` entra aqui porque o `useAuth` passou a chamá-lo no
+// mesmo caminho — e a primeira versão do dublê, sem ele, derrubou este
+// teste com "expected undefined": a chamada a uma função inexistente
+// caía no `catch` do hook e o perfil nunca chegava ao store.
+//
+// O dublê devolve `null`, que é o que a função de verdade devolve em
+// toda abertura de quem já tem perfil.
+vi.mock("../services/perfilService", () => ({
+  buscarPerfil: (...a) => buscarPerfil(...a),
+  reivindicarNick: vi.fn(async () => null),
+}));
 vi.mock("../services/socialService", () => ({
   listarAmizades: vi.fn(async () => []),
   listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),

@@ -1711,6 +1711,21 @@
   .auth-card h2 { margin: 0 0 6px; font-size: 1.6rem; text-transform: uppercase; }
   .auth-card .sub { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
   .auth-msg { font-size: 13px; font-weight: 700; margin-top: 12px; min-height: 16px; }
+
+  /* ---------- o aviso do @nick no cadastro ---------- */
+  /* `min-height` com o elemento sempre no DOM: sem ele, o aviso nascendo
+     e sumindo a cada tecla empurra email, senha e botão para baixo — o
+     formulário pula debaixo do dedo de quem está digitando.
+     A cor sai do estado, e não de um vermelho fixo: "livre" é uma boa
+     notícia, e pintá-la de erro seria mentir. Quem diz qual é o estado
+     é o texto; a cor só acompanha. */
+  .auth-nick-aviso {
+    margin: 6px 0 0;
+    min-height: 15px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
   .pass-wrap { position: relative; }
   .pass-wrap input { width: 100%; padding-right: 46px; }
   .pass-eye {

@@ -10,11 +10,21 @@ export async function login(email, senha) {
   return data;
 }
 
-export async function cadastrar(email, senha, displayName) {
+// ---------- o @nick viaja nos metadados, e não em `perfis` ----------
+// Escolher o @nick no cadastro esbarra numa ordem que não dá para
+// inverter: a linha de `perfis` só pode nascer com uma sessão (a RLS
+// pede `auth.uid()`), e no cadastro com confirmação por email a sessão
+// só existe depois que a pessoa clica no link. Gravar ali na hora
+// simplesmente não é possível.
+//
+// O `options.data` vira `user_metadata` do usuário do Auth: sobrevive à
+// confirmação por email, chega inteiro na primeira sessão, e é de lá que
+// o `useAuth` reivindica o @nick. Ver o comentário dele.
+export async function cadastrar(email, senha, displayName, username) {
   const { data, error } = await sb.auth.signUp({
     email,
     password: senha,
-    options: { data: { display_name: displayName } },
+    options: { data: { display_name: displayName, ...(username ? { username } : {}) } },
   });
   if (error) throw error;
   return data;

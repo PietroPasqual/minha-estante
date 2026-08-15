@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
-import { buscarPerfil } from "../services/perfilService";
+import { buscarPerfil, reivindicarNick } from "../services/perfilService";
 import { lerCache, gravarCache } from "../lib/cache";
 import { marcarQueJaEntrou } from "../lib/apresentacao";
 
@@ -65,11 +65,23 @@ export function useAuth() {
     // padrão.
     let vivo = true;
     buscarPerfil(user.id)
-      .then((p) => {
+      .then(async (p) => {
         if (!vivo) return;
-        if (p) {
-          setPerfil(p);
-          gravarCache("perfil", user.id, p);
+        // ---------- o @nick escolhido no cadastro chega AQUI ----------
+        // Ele viajou nos metadados do Auth porque a linha de `perfis`
+        // não pode nascer sem sessão (ver authService.cadastrar). Esta é
+        // a primeira vez que existe sessão, então é aqui que ele vira
+        // linha de verdade.
+        //
+        // Passa uma vez só: o `reivindicarNick` devolve `null` quando
+        // não há o que fazer, e depois de gravado o perfil existe e o
+        // `p` deixa de ser nulo.
+        const reivindicado = await reivindicarNick(user, p);
+        const perfil = reivindicado || p;
+        if (!vivo) return;
+        if (perfil) {
+          setPerfil(perfil);
+          gravarCache("perfil", user.id, perfil);
         }
       })
       .catch(() => {});

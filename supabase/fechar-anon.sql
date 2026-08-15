@@ -53,8 +53,21 @@ declare
     'registrar_total', 'marcar_busca', 'registrar_busca', 'vincular_midia',
     -- leem o catálogo: só quem busca precisa, e buscar exige login
     'busca_em_cache',
-    -- social: as duas são chamadas de dentro do app, com sessão
-    'buscar_por_nick', 'nick_disponivel', 'registrar_visita',
+    -- social: chamadas de dentro do app, com sessão
+    'buscar_por_nick', 'registrar_visita',
+    -- ---------- o `nick_disponivel` SAIU desta lista ----------
+    -- Ele estava aqui, e foi tirado quando o cadastro passou a deixar a
+    -- pessoa escolher o @nick na hora de criar a conta: nessa tela
+    -- ninguém tem sessão, e sem o visitante poder perguntar não há como
+    -- avisar "esse já está em uso" antes de a conta existir.
+    --
+    -- A decisão é do dono, com o custo escrito: qualquer um passa a
+    -- poder descobrir se um @nick existe — o mesmo que todo cadastro da
+    -- internet expõe. A função devolve um booleano e nada mais.
+    --
+    -- Ver supabase/nick-no-cadastro.sql, que reabre e conserta junto um
+    -- defeito que só aparecia sem sessão. Recolocar o nome aqui quebra
+    -- o aviso do cadastro.
     -- auxiliar das políticas de grupo; ninguém chama pela API
     'eh_membro'
   ];
