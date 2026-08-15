@@ -85,3 +85,57 @@ describe("o tipo da obra decide", () => {
     expect(linkDeCompra({ name: "Berserk", tipo: "quadrinho-antigo" })).toBeTruthy();
   });
 });
+
+// ---------- o volume sai do MAPA, nunca de uma conta ----------
+// Uma série de 40 volumes abre a busca no volume 1, e quem está no
+// capítulo 205 tem de procurar. Com o mapa preenchido o app sabe onde a
+// pessoa parou.
+//
+// Sem mapa fica só o nome, e isso é decisão, não falta: o lib/volumes.js
+// registra por que a divisão foi rejeitada — "volume não tem tamanho
+// fixo (…) dividir acerta na média e erra em todos". Um palpite manda a
+// pessoa comprar o volume errado com cara de certeza.
+describe("o volume no termo de busca", () => {
+  const MAPA = [
+    { v: 1, de: 1, ate: 8 },
+    { v: 2, de: 9, ate: 17 },
+    { v: 3, de: 18, ate: 26 },
+    { v: 4, de: 27, ate: 35 },
+  ];
+  const busca = (url) => new URL(url).searchParams.get("k");
+
+  it("com mapa, vai direto ao volume do capítulo em que parou", async () => {
+    const { linkDeCompra } = await comTag("estanty-20");
+    const url = linkDeCompra({ name: "Jujutsu Kaisen", chapter: 30, volumes: MAPA });
+    expect(busca(url)).toBe("Jujutsu Kaisen vol 4");
+  });
+
+  it("no primeiro capítulo do volume, já é aquele volume", async () => {
+    const { linkDeCompra } = await comTag("estanty-20");
+    expect(busca(linkDeCompra({ name: "X", chapter: 27, volumes: MAPA }))).toBe("X vol 4");
+    expect(busca(linkDeCompra({ name: "X", chapter: 26, volumes: MAPA }))).toBe("X vol 3");
+  });
+
+  it("sem mapa, busca a série e não estima nada", async () => {
+    const { linkDeCompra } = await comTag("estanty-20");
+    expect(busca(linkDeCompra({ name: "Jujutsu Kaisen", chapter: 30 }))).toBe("Jujutsu Kaisen");
+  });
+
+  // Capítulo além do que o mapa cobre é o caso comum: o mapa foi
+  // preenchido até onde havia volume publicado. Inventar o próximo seria
+  // exatamente o palpite que este arquivo recusa.
+  it("capítulo além do mapa cai na série, sem inventar volume", async () => {
+    const { linkDeCompra } = await comTag("estanty-20");
+    expect(busca(linkDeCompra({ name: "X", chapter: 900, volumes: MAPA }))).toBe("X");
+  });
+
+  it("mapa vazio é o mesmo que não ter mapa", async () => {
+    const { linkDeCompra } = await comTag("estanty-20");
+    expect(busca(linkDeCompra({ name: "X", chapter: 30, volumes: [] }))).toBe("X");
+  });
+
+  it("obra sem capítulo marcado não ganha volume", async () => {
+    const { linkDeCompra } = await comTag("estanty-20");
+    expect(busca(linkDeCompra({ name: "X", volumes: MAPA }))).toBe("X");
+  });
+});
