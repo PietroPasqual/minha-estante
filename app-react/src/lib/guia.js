@@ -147,7 +147,7 @@ export const GUIA = [
     // claramente no site, nesse formato. Reescrevê-la com outras
     // palavras — como estava — diz a mesma coisa e não cumpre a
     // exigência.
-    desc: "Como associado da Amazon, eu ganho com compras qualificadas. Em mangás e livros, o botão Comprar leva à loja, e o preço é o mesmo pra você",
+    desc: "Como associado da Amazon, eu ganho com compras qualificadas. Em mangás e livros, o botão Comprar leva à loja no volume em que você parou (se o mapa de volumes estiver preenchido), e o preço é o mesmo pra você",
   },
 ];
 

@@ -1,4 +1,5 @@
 import { TIPOS } from "./helpers";
+import { volumeDe } from "./volumes";
 
 // ---------- Link de compra, com etiqueta de afiliado ----------
 // O app já sabe o que a pessoa lê. Um caminho para comprar o volume
@@ -23,8 +24,26 @@ export const TAG = (import.meta.env.VITE_AMAZON_TAG || "").trim();
 // ---------- busca, e não produto ----------
 // O app não guarda o código do produto (ASIN), e inventar um levaria a
 // pessoa para a página errada. A busca pelo nome, restrita a livros
-// (`i=stripbooks`), cai no volume certo na maioria das vezes e nunca cai
-// num produto que não existe.
+// (`i=stripbooks`), nunca cai num produto que não existe.
+//
+// ---------- e o volume vem do MAPA, nunca de uma conta ----------
+// Uma série de 40 volumes abre a busca no volume 1, e quem está no
+// capítulo 205 tem de procurar. Com o mapa de volumes preenchido o app
+// sabe exatamente onde a pessoa parou, e a busca vai direto — "Berserk
+// vol 23".
+//
+// Sem mapa, fica só o nome da série. NÃO se estima dividindo o capítulo
+// por um número: o próprio lib/volumes.js registra por que essa conta
+// foi rejeitada — "volume não tem tamanho fixo: o primeiro pode trazer 4
+// capítulos e o segundo, 6. Dividir acerta na média e erra em todos".
+// Um palpite aqui manda a pessoa comprar o volume errado com cara de
+// certeza, e isso é pior do que mostrar a série inteira.
+function termoDeBusca(obra) {
+  const nome = (obra.name || "").trim();
+  const vol = volumeDe(obra.volumes, obra.chapter);
+  return vol ? `${nome} vol ${vol}` : nome;
+}
+
 export function linkDeCompra(obra) {
   if (!TAG || !obra) return null;
   // Espelha o `tipoDe`: obra sem tipo, ou com um tipo que não existe
@@ -33,8 +52,7 @@ export function linkDeCompra(obra) {
   // mangá.
   const tipo = TIPOS[obra.tipo] ? obra.tipo : "manga";
   if (!TIPOS_COM_LOJA.has(tipo)) return null;
-  const nome = (obra.name || "").trim();
-  if (!nome) return null;
-  const busca = encodeURIComponent(nome);
+  if (!(obra.name || "").trim()) return null;
+  const busca = encodeURIComponent(termoDeBusca(obra));
   return `https://www.amazon.com.br/s?k=${busca}&i=stripbooks&tag=${encodeURIComponent(TAG)}`;
 }
