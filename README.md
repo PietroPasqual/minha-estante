@@ -100,6 +100,16 @@ Pages:
 |---|---|
 | `VITE_SUPABASE_URL` | Supabase › Project Settings › API › Project URL |
 | `VITE_SUPABASE_ANON_KEY` | mesma tela › anon public |
+| `VITE_PIX_CHAVE` | opcional — a chave Pix do cartão "Apoiar", no Perfil |
+| `VITE_APOIO_URL` | opcional — link externo de apoio (Ko-fi, Apoia.se); precisa ser `https://` |
+
+As duas últimas são opcionais e **o cartão de apoio some quando as duas
+faltam** — que é o estado de quem clonar este repositório. Elas ficam aqui,
+e não numa constante no código, porque a chave Pix costuma ser o CPF, o
+telefone ou o e-mail de quem recebe: escrita num arquivo ela iria para o
+GitHub e ficaria no histórico para sempre, mesmo depois de trocada. No
+bundle ela é pública de qualquer forma — e precisa ser, é para as pessoas
+copiarem.
 
 O Vite as embute no JavaScript **no momento do build**, então mudar uma
 delas exige um deploy novo — salvar no painel não basta.
