@@ -94,6 +94,30 @@ describe("a apresentação ocupa o monitor", () => {
     }
   });
 
+  // ---------- o piso precisa caber num notebook comum ----------
+  // O dono pediu a esticada, ela foi ao ar, e ele continuou vendo a
+  // apresentação estreita. A regra não estava errada: o piso era 1600px,
+  // e a largura em CSS não é a do monitor. Num notebook de 1920px com a
+  // escala de 125% do Windows o navegador reporta 1536px — a regra
+  // existia e nunca chegava a valer para ele.
+  //
+  // 1536 é o número que este teste guarda porque é a máquina do dono. Um
+  // piso acima disso é uma regra que ele não vê, e já custou duas
+  // rodadas de "foi feito a mudança?".
+  it("a esticada alcança um notebook com escala de 125%", () => {
+    const largo = REGRAS.find(
+      (r) => r.sel === ".apresenta-wrap" && /grid-template-columns:[^;]*\d+px/.test(r.corpo)
+    );
+    expect(largo, "sumiu a repartição do monitor largo").toBeTruthy();
+    const piso = largo.contexto
+      .match(/min-width:\s*(\d+)px/g)
+      .map((m) => Number(m.match(/\d+/)[0]));
+    expect(
+      Math.max(...piso),
+      `o piso subiu para ${piso}: 1920 com 125% não chega lá`
+    ).toBeLessThanOrEqual(1536);
+  });
+
   // ---------- o respiro que o PC tinha perdido ----------
   // No celular quem afasta do cabeçalho é o `padding: 40px 0 8px` do
   // hero. No PC o hero perde esse padding — ele vira coluna, e o padding
@@ -158,75 +182,15 @@ describe("a apresentação ocupa o monitor", () => {
   });
 });
 
-// ---------- no monitor largo: card, frase, card ----------
-// Pedido do dono olhando a tela: os dois exemplos nas pontas, a frase com
-// as duas portas centralizada entre eles, e o "como funciona" embaixo.
+// ---------- aqui morou o arranjo de card, frase, card ----------
+// Um card em cada ponta e a frase no meio. Pedido do dono, medido no
+// Chromium, no ar por dois PRs (#143 e #144) — e desfeito pelo próprio
+// dono, que vendo na tela mandou voltar ao arranjo de duas colunas "com
+// uma esticada". O que ficou dele está no bloco de 1400px do
+// index.css: a caixa maior, sem a repartição em três.
 //
-// Medido no Chromium, a 1600, 1920 e 2560px:
-//
-//   card 466px | frase 420px | card 466px, os três em `grid-row: 1`
-//
-// A 1440px o arranjo de DUAS colunas continua valendo, e não é
-// esquecimento: três colunas têm piso. O card quebra os selos abaixo de
-// ~450px, então dois cards mais os vãos já comem 1028px — na caixa de
-// 980px do arranjo de duas colunas sobrariam 0px para a frase.
-describe("os exemplos vão para as pontas no monitor largo", () => {
-  // O bloco é achado pela regra de três colunas, e o resto do arranjo
-  // pelo `@media` DELA — em vez de cada teste repetir o número do piso.
-  // Ele já mudou de 1600 para 1400 (a largura em CSS de um notebook 1920
-  // com escala de 125% é 1536, então o arranjo nunca chegava a valer), e
-  // cravar a largura fazia cinco testes caírem por causa disso.
-  const tresColunas = REGRAS.filter(
-    (r) => r.sel === ".apresenta-wrap" && /grid-template-columns:[^;]*px[^;]*px/.test(r.corpo)
-  )[0];
-  const doLargo = (sel) =>
-    REGRAS.filter((r) => r.sel === sel).find((r) => r.contexto === tresColunas?.contexto);
-
-  it("a caixa tem três colunas, e as das pontas são fixas", () => {
-    const wrap = tresColunas;
-    expect(wrap, "sumiu o arranjo do monitor largo").toBeTruthy();
-    const cols = wrap.corpo
-      .match(/grid-template-columns:\s*([^;]+)/)[1]
-      .trim()
-      .split(/\s+(?![^(]*\))/);
-    expect(cols.length, `esperava três colunas, veio ${cols.join(" | ")}`).toBe(3);
-    expect(cols[0], "a coluna do card virou fração: ele estica").toMatch(/^\d+px$/);
-    expect(cols[2], "a coluna do card virou fração: ele estica").toMatch(/^\d+px$/);
-    expect(cols[1], "o meio precisa poder encolher").toMatch(/minmax\(\s*0/);
-  });
-
-  // ---------- o `display: contents` é o que torna isto possível ----------
-  // Os dois cards nascem dentro de um invólucro. Sem `contents`, eles são
-  // itens DELE, e o invólucro é que seria o item da grade — os dois
-  // ficariam empilhados numa coluna só, como no arranjo de duas colunas.
-  it("o invólucro dos cards some para eles virarem itens da grade", () => {
-    const inv = doLargo(".apresenta-exemplo");
-    expect(inv, "sumiu a regra do invólucro no monitor largo").toBeTruthy();
-    expect(inv.corpo, "sem `contents` os dois cards voltam para a mesma coluna").toMatch(
-      /display:\s*contents/
-    );
-  });
-
-  it("um card em cada ponta, na mesma linha da frase", () => {
-    const primeiro = doLargo(".apresenta-exemplo > *:first-child");
-    const ultimo = doLargo(".apresenta-exemplo > *:last-child");
-    const hero = doLargo(".apresenta-hero");
-    expect(primeiro && ultimo, "os cards não foram para as pontas").toBeTruthy();
-    expect(primeiro.corpo).toMatch(/grid-column:\s*1\b/);
-    expect(ultimo.corpo).toMatch(/grid-column:\s*3\b/);
-    expect(hero.corpo, "a frase saiu do meio").toMatch(/grid-column:\s*2\b/);
-    // mesma linha: em linhas diferentes eles voltam a empilhar
-    for (const r of [primeiro, ultimo, hero]) expect(r.corpo).toMatch(/grid-row:\s*1\b/);
-  });
-
-  // O `flex-start` do arranjo de duas colunas encostava as portas à
-  // esquerda — certo quando a frase é coluna lateral, errado quando ela é
-  // o miolo.
-  it("as duas portas ficam centralizadas com a frase", () => {
-    const hero = doLargo(".apresenta-hero");
-    expect(hero.corpo).toMatch(/text-align:\s*center/);
-    const portas = doLargo(".apresenta-portas");
-    expect(portas, "as portas continuam alinhadas à esquerda").toBeTruthy();
-    expect(portas.corpo).toMatch(/align-items:\s*center/);
-  });
-});
+// Não há teste guardando as três colunas porque não há três colunas.
+// Fica só o registro de onde procurar se alguém pedir de novo: a peça
+// central era `display: contents` no `.apresenta-exemplo`, e o piso de
+// três colunas é real — dois cards a 466px mais os vãos comem quase mil
+// pixels, e a caixa do arranjo de duas colunas não os comporta.
