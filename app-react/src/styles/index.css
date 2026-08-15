@@ -1148,15 +1148,26 @@
   .tab.active[data-tab="favoritos"] { background: var(--gold); color: var(--sobre-gold); }
   .tab.active[data-tab="favoritos"] .count { background: rgba(24, 20, 16, 0.15); color: var(--sobre-gold); }
 
-  .tab.tab-social {
-    background: rgba(10,110,114,0.08);
-    color: var(--social);
+  /* ---------- as abas sociais ficaram neutras ----------
+     Elas eram um bloco de teal (`--social`) numa tela de coral e creme,
+     e puxavam mais o olho do que o conteúdo abaixo delas. Agora a faixa
+     não tem cor própria: só a aba ATIVA se pinta, no vermelho da marca,
+     igual às abas de status logo acima.
+
+     De quebra some um defeito silencioso — os quatro fundos eram
+     `rgba(10,110,114,…)` escritos à mão, que é o teal do tema CLARO. No
+     escuro o token vira #21B8BE e aqueles fundos continuavam no tom
+     antigo. É a mesma armadilha que o `--red-rgb` existe para evitar. */
+  .tab.tab-social { background: transparent; color: var(--muted); }
+  .tab.tab-social .count { background: rgba(var(--ink-rgb), 0.12); color: var(--muted); }
+  .tab.tab-social.active {
+    border-color: var(--red);
+    background: var(--red);
+    color: var(--sobre-acento);
   }
-  .tab.tab-social .count { background: rgba(10,110,114,0.12); color: var(--social); }
-  .tab.tab-social.active { border-color: var(--social); color: var(--sobre-acento); }
-  .tab.tab-social.active .count { background: var(--surface); color: var(--social); }
+  .tab.tab-social.active .count { background: var(--surface); color: var(--red); }
   @media (hover: hover) {
-    .tab.tab-social:not(.active):hover { box-shadow: 3px 3px 0 var(--social); }
+    .tab.tab-social:not(.active):hover { box-shadow: 3px 3px 0 var(--ink); }
   }
 
   /* ---------- faixa separada: recursos sociais ---------- */
@@ -1171,8 +1182,8 @@
     padding: 8px 12px;
     border: 2px solid var(--ink);
     border-radius: 12px;
-    background: rgba(10,110,114,0.05);
-    box-shadow: 3px 3px 0 rgba(10,110,114,0.35);
+    background: transparent;
+    box-shadow: 3px 3px 0 var(--ink);
   }
   .tabs-social-row::-webkit-scrollbar { display: none; }
   .tabs-social-label {
@@ -3083,6 +3094,59 @@
   .trilha-fill { height: 100%; background: var(--social); }
   .trilha-fill.eu { background: var(--red); }
   .trilha-cap { min-width: 56px; text-align: right; font-size: 12px; font-weight: 800; }
+  /* Quando cada um se mexeu pela última vez. Coluna de largura fixa e
+     não `flex`: sem carimbo o texto fica vazio, e as linhas precisam
+     continuar alinhadas entre si mesmo assim. */
+  .trilha-quando {
+    flex: 0 0 46px;
+    text-align: right;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  /* A sua linha é a única que se destaca; o resto é adversário. */
+  .trilha-row.eu .trilha-nome { font-weight: 800; color: var(--ink); }
+
+  /* ---------- a linha da disputa ----------
+     O número absoluto ("cap. 205") não diz o que fazer hoje à noite; a
+     distância diz. Empate é o estado mais quente, e por isso é o único
+     que ganha fundo cheio. */
+  .trilha-disputa {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding: 6px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .trilha-disputa-frase { min-width: 0; }
+  .trilha-disputa.atras { color: var(--red); border-color: currentColor; }
+  .trilha-disputa.frente { color: var(--green); border-color: currentColor; }
+  .trilha-disputa.empate { background: var(--gold); color: var(--sobre-gold); border-color: var(--ink); }
+  .trilha-cutucar {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 10px;
+  }
+  .trilha-cutucar svg { width: 13px; height: 13px; }
+  /* Nada de inverter com `background: currentColor`: o texto do botão é
+     currentColor também, e ele sumiria dentro do próprio fundo. */
+  @media (hover: hover) {
+    .trilha-cutucar:hover { background: rgba(var(--ink-rgb), 0.14); }
+  }
   .trilha-final { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; }
 
   /* ---------- barra de amigos ---------- */

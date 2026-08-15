@@ -65,7 +65,11 @@ describe("montar as trilhas", () => {
     expect(t[0].final).toBeNull();
   });
 
-  it("mais gente na corrida vem primeiro", () => {
+  // Este teste já existia com o nome "mais gente na corrida vem
+  // primeiro", que era a regra ANTIGA de ordenação. Hoje ela é só o
+  // desempate: as duas obras abaixo estão à mesma distância (4), e é aí
+  // que o tamanho da corrida decide.
+  it("com o mesmo aperto, mais gente na corrida vem primeiro", () => {
     const t = montarTrilhas(
       [minha("Berserk", 1), minha("Vagabond", 1)],
       [dele("u2", "Vagabond", 5), dele("u2", "Berserk", 5), dele("u3", "Berserk", 5)],

@@ -87,7 +87,14 @@ describe("trocar de tela larga o que era da tela anterior", () => {
   it("abrirChat abre a conversa", () => {
     noMeioDeAlgo();
     useStore.getState().abrirChat("amigo", "u2", "Beltrano");
-    expect(useStore.getState().chatAberto).toEqual({ tipo: "amigo", id: "u2", nome: "Beltrano" });
+    // O `rascunho` vazio é o caso normal: só o botão de cutucar da
+    // Trilha passa texto, e a caixa da conversa nasce vazia sem ele.
+    expect(useStore.getState().chatAberto).toEqual({
+      tipo: "amigo",
+      id: "u2",
+      nome: "Beltrano",
+      rascunho: "",
+    });
     expect(useStore.getState().abaSocial).toBe("amigos");
   });
 
