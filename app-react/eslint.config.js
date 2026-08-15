@@ -125,6 +125,17 @@ export default [
     languageOptions: { globals: { ...globals.node } },
   },
 
+  // ---------- Pages Functions (borda da Cloudflare) ----------
+  // Rodam num "worker", que não é o navegador nem o Node: tem `fetch`,
+  // `Request`/`Response` e `HTMLRewriter`, este último exclusivo da
+  // Cloudflare — não existe em `globals` nenhum e por isso vai à mão.
+  {
+    files: ["functions/**/*.js"],
+    languageOptions: {
+      globals: { ...globals.worker, HTMLRewriter: "readonly" },
+    },
+  },
+
   // ---------- Edge Functions (Deno) ----------
   // Rodam no servidor, não no navegador: `Deno` é global e não existe
   // `window`. Ficam fora do resto por isso.
