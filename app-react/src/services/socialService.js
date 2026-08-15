@@ -100,7 +100,23 @@ export async function criarGrupo(nome, emoji, meuId, convidados = []) {
   const linhas = [{ grupo_id: g.id, user_id: meuId, papel: "dono" }].concat(
     convidados.map((uid) => ({ grupo_id: g.id, user_id: uid, papel: "membro" }))
   );
-  await sb.from("grupo_membros").insert(linhas);
+  // ---------- o erro daqui NÃO pode ser engolido ----------
+  // O `grupo-so-com-amigos.sql` fechou a política de INSERT: só entra
+  // quem é amigo ACEITO do dono (ou o próprio dono). Um convidado que
+  // deixou de ser amigo entre carregar a lista e tocar em "criar" faz a
+  // RLS recusar — e como é UM insert só, ele cai INTEIRO, o dono
+  // incluso.
+  //
+  // Sem conferir, o que sobrava era um grupo sem nenhum membro: como
+  // `listarGrupos` parte de `grupo_membros`, ele nem aparece na tela do
+  // dono — fica órfão no banco, e a pessoa vê "Grupo criado!" sem grupo
+  // nenhum. Apagar o grupo recém-criado devolve a tela ao que era, e o
+  // `throw` deixa o NovoGrupo dizer que não deu.
+  const { error: erroMembros } = await sb.from("grupo_membros").insert(linhas);
+  if (erroMembros) {
+    await sb.from("grupos").delete().eq("id", g.id);
+    throw erroMembros;
+  }
   return g;
 }
 

@@ -127,6 +127,7 @@ const nadaVeio = (r) => {
 const TABELAS = [
   "obras",
   "perfis",
+  "perfis_share",
   "amizades",
   "grupos",
   "grupo_membros",
@@ -205,6 +206,34 @@ async function sondarEntreContas(a, b) {
       : null
   );
 
+  // ---------- o token do link, que é o furo do share-em-tabela-propria ----------
+  // `share_id` é a chave da estante pública: quem o tem, lê a estante no
+  // dia em que o dono ligar o compartilhamento. Ele vivia em `perfis`, e
+  // a política "perfil publico e publico" entregava a linha inteira para
+  // QUALQUER pessoa logada. Duas sondas porque há dois lugares onde ele
+  // pode estar, e nenhum dos dois pode responder ao B.
+  const tokenNaTabelaNova = await rest(b.token, `perfis_share?user_id=eq.${a.id}&select=*`);
+  registrar(
+    "B lê o token do link de A (perfis_share)",
+    "nada",
+    nadaVeio(tokenNaTabelaNova),
+    Array.isArray(tokenNaTabelaNova.corpo) && tokenNaTabelaNova.corpo.length
+      ? `O TOKEN VAZOU: ${JSON.stringify(tokenNaTabelaNova.corpo[0])}`
+      : null
+  );
+  const perfilDeA = await rest(b.token, `perfis?user_id=eq.${a.id}&select=*`);
+  const linhaDeA = Array.isArray(perfilDeA.corpo) ? perfilDeA.corpo[0] : null;
+  // Aqui a linha PODE vir — o perfil público é público de propósito. O
+  // que não pode vir é o token junto dela.
+  registrar(
+    "o perfil que B lê de A não carrega o token",
+    "sem `share_id`",
+    !linhaDeA || (!("share_id" in linhaDeA) && !("share_enabled" in linhaDeA)),
+    linhaDeA && "share_id" in linhaDeA
+      ? "share_id ainda sai na linha de `perfis`: falta a parte 2 (share-remover-do-perfis.sql)"
+      : null
+  );
+
   if (msg.ok && msg.corpo?.[0]?.id) {
     const espiada = await rest(b.token, `mensagens?id=eq.${msg.corpo[0].id}&select=*`);
     registrar("B lê a conversa privada de A", "nada", nadaVeio(espiada));
@@ -280,15 +309,34 @@ async function sondarLinkPublico(a) {
   });
   const iscaId = isca.corpo?.[0]?.id;
 
-  const perfil = await rest(a.token, `perfis?user_id=eq.${a.id}&select=share_id,share_enabled`);
+  // ---------- o token mudou de casa, e a sonda tem de seguir ----------
+  // Ele vivia em `perfis`. O share-em-tabela-propria.sql o levou para a
+  // `perfis_share`, e é de lá que a `estante_publica()` passou a ler.
+  // Uma sonda que continuasse ligando `perfis.share_enabled` acenderia
+  // um interruptor que não é mais o do link: a função não responderia, e
+  // as duas sondas abaixo acusariam "porta aberta" num banco correto —
+  // com saída 1, que em CI é o pior tipo de alarme, o que mente.
+  //
+  // Tenta a tabela nova primeiro e cai em `perfis` se ela não existir,
+  // porque o banco pode estar na metade da migração (parte 1 sem a 2).
+  const daNova = await rest(a.token, `perfis_share?user_id=eq.${a.id}&select=share_id,share_enabled`);
+  const tabelaToken = Array.isArray(daNova.corpo) ? "perfis_share" : "perfis";
+  const perfil = Array.isArray(daNova.corpo)
+    ? daNova
+    : await rest(a.token, `perfis?user_id=eq.${a.id}&select=share_id,share_enabled`);
   const p = perfil.corpo?.[0];
   if (!p) {
-    registrar("A tem perfil para publicar", "existe", false, "sem linha em `perfis`");
+    registrar(
+      "A tem token para publicar",
+      "existe",
+      false,
+      `sem linha em \`${tabelaToken}\` — a conta A nunca abriu o perfil no app?`
+    );
     return;
   }
 
   // desligado: a função não pode devolver NADA, mesmo com o share_id na mão
-  await rest(a.token, `perfis?user_id=eq.${a.id}`, {
+  await rest(a.token, `${tabelaToken}?user_id=eq.${a.id}`, {
     method: "PATCH",
     body: JSON.stringify({ share_enabled: false }),
   });
@@ -304,7 +352,7 @@ async function sondarLinkPublico(a) {
   );
 
   // ligada: responde — e o que ela responde não pode incluir a anotação
-  await rest(a.token, `perfis?user_id=eq.${a.id}`, {
+  await rest(a.token, `${tabelaToken}?user_id=eq.${a.id}`, {
     method: "PATCH",
     body: JSON.stringify({ share_enabled: true }),
   });
@@ -331,7 +379,7 @@ async function sondarLinkPublico(a) {
   );
 
   // e volta ao estado privado, que é como a conta começou
-  await rest(a.token, `perfis?user_id=eq.${a.id}`, {
+  await rest(a.token, `${tabelaToken}?user_id=eq.${a.id}`, {
     method: "PATCH",
     body: JSON.stringify({ share_enabled: p.share_enabled ?? false }),
   });

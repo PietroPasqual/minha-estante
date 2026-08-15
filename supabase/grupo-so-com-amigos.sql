@@ -32,9 +32,16 @@
 --  nada do que o app faz hoje; fecha o que só dava para fazer por fora.
 --
 --  ---------- e o que ela deixa passar de propósito ----------
---  Entrar a si mesmo continua permitido (`user_id = auth.uid()`): é o
---  que o `criarGrupo` faz na primeira linha, ao pôr o dono como membro,
---  e é o gesto que um "entrar no grupo" precisaria no futuro.
+--  O DONO entrando no próprio grupo (`user_id = auth.uid()` junto do
+--  `dono = auth.uid()`): é o que o `criarGrupo` faz na primeira linha,
+--  ao pôr o dono como membro.
+--
+--  Repare que o `user_id = auth.uid()` está dentro do `and`, e não ao
+--  lado dele — era esse `or` solto o furo. Ou seja: um "entrar no
+--  grupo" por convite, no futuro, NÃO passa por aqui; quem não é dono
+--  não se insere. Ele vai precisar da própria política, com o
+--  consentimento do dono escrito nela (um convite aceito), e é assim
+--  que tem de ser.
 -- ============================================================
 
 drop policy if exists "dono adiciona membros" on public.grupo_membros;

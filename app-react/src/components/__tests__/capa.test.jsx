@@ -42,6 +42,23 @@ describe("a capa que não carrega", () => {
     expect(screen.getByText("D")).toBeTruthy();
   });
 
+  // ---------- e a capa NOVA precisa ter uma chance ----------
+  // Quem usa o componente prende o card pelo id da obra, que não muda
+  // quando a pessoa corrige o endereço da capa: o componente não
+  // remonta. Com um "falhou" booleano o estado ficava preso, e trocar
+  // uma capa quebrada por uma boa não mudava nada na tela até recarregar
+  // a página.
+  it("trocar a URL da mesma obra volta a tentar", () => {
+    const { container, rerender } = render(<Capa url="https://x.invalid/a.jpg" nome="Berserk" />);
+    fireEvent.error(container.querySelector("img.cover"));
+    expect(container.querySelector("img")).toBeNull();
+
+    rerender(<Capa url="https://x.invalid/b.jpg" nome="Berserk" />);
+    const img = container.querySelector("img.cover");
+    expect(img, "a capa corrigida não chegou à tela").toBeTruthy();
+    expect(img.getAttribute("src")).toBe("https://x.invalid/b.jpg");
+  });
+
   // Quem não tem capa e quem tem uma capa quebrada chegam ao MESMO
   // desenho. Duas aparências para "sem imagem" seria a tela dizendo a
   // mesma coisa de dois jeitos.

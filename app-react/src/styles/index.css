@@ -3313,18 +3313,30 @@
      NÃO muda o que a tela mostra — o dono pediu presentação, não
      conteúdo novo. Muda o peso de cada coisa. */
 
-  /* A capa passa de 64x92 para 96x138. Medido no Chromium: o card tem
+  /* A capa passa de 64x92 para 84x120. Medido no Chromium: o card tem
      516px no PC e a capa ocupava 12% dele, com o resto do espaço
      sobrando à direita do título. Numa vitrine a capa é o que se
      reconhece de longe — é ela que diz "Chainsaw Man" antes de o título
      ser lido.
 
-     A proporção é a mesma (1:1,44), então nenhuma capa distorce: quem
-     manda no recorte é o `object-fit: cover` que a regra base já tem. */
-  #app-view.publica .cover { width: 84px; height: 120px; }
-  /* a inicial acompanha a caixa, senão ela vira uma letra pequena
-     boiando num quadro grande */
-  #app-view.publica .cover-ph { font-size: 2.6rem; }
+     A proporção é a mesma (1:1,43), então nenhuma capa distorce: quem
+     manda no recorte é o `object-fit: cover` que a regra base já tem.
+
+     ---------- e por que a partir de 560px ----------
+     O `#app-view.publica` tem um id: ele ganha de QUALQUER regra de
+     classe, ordem nenhuma desempata. Sem o piso, estes 84px passavam
+     por cima dos dois encolhimentos que o celular já faz de propósito
+     (62x88 abaixo de 560px, 50x72 abaixo de 380px) — e a estante
+     pública é justamente a tela que mais abre no telefone. Numa de
+     360px a capa comeria um quarto da largura, deixando o título em
+     duas linhas. A vitrine é do PC; no celular vale a medida do
+     celular. */
+  @media (min-width: 560px) {
+    #app-view.publica .cover { width: 84px; height: 120px; }
+    /* a inicial acompanha a caixa, senão ela vira uma letra pequena
+       boiando num quadro grande */
+    #app-view.publica .cover-ph { font-size: 2.6rem; }
+  }
   /* Com a capa mais alta que o texto, `stretch` (o padrão do flex)
      estica a coluna do texto e joga o vão todo para baixo dele — um
      buraco no pé do card. Centralizado, a sobra se divide nos dois
@@ -5879,9 +5891,13 @@
      cresce, e cresce POR TEXTO: nos 377px as duas linhas dele preenchem
      a caixa, que era exatamente o que faltava nos 349px reprovados.
 
-     O degrau é 1600px porque é onde o `.container` do resto do app já
-     dá o dele (1080 → 1320). Inventar um ponto próprio faria a
-     apresentação e o app respirarem em larguras diferentes. */
+     O degrau seguinte é 1400px. Ele já foi 1600 — onde o `.container`
+     do resto do app dá o dele (1080 → 1320) —, e desceu porque a
+     largura em CSS não é a do monitor: num notebook de 1920px com a
+     escala de 125% do Windows o navegador reporta 1536px, e a regra
+     nunca chegava a valer para quem está nessa faixa. Ver o bloco de
+     1400px lá embaixo, e o apresentacao-no-pc.test.js, que guarda o
+     teto de 1536. */
   @media (min-width: 1000px) {
     #apresentacao-view { --apres-larg: 980px; }
     .apresenta-wrap {

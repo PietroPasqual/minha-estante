@@ -240,4 +240,19 @@ describe("salvarTitulo", () => {
     await Promise.all([salvarTitulo("u1", "Primeira página"), salvarTitulo("u1", "Lendário")]);
     expect(gravar).toHaveBeenCalledTimes(2);
   });
+
+  // ---------- o retorno vira o perfil inteiro na memória do app ----------
+  // O TituloCard faz `setPerfil(novo)` com o que volta daqui. Enquanto
+  // `share_id` era coluna de `perfis`, o `select()` o trazia junto; com o
+  // token em outra tabela, devolver só a linha de `perfis` APAGA o link da
+  // estante pública da memória — o cartão passa a dizer "desativada", com
+  // o link sumido, até a próxima recarga.
+  it("o retorno leva o token junto, senão a estante pública some da tela", async () => {
+    banco = { user_id: "u1", username: "pietro" };
+    bancoToken = { user_id: "u1", share_id: "abc", share_enabled: true };
+    const novo = await salvarTitulo("u1", "Lendário");
+    expect(novo.titulo).toBe("Lendário");
+    expect(novo.share_id, "o link da estante pública sumiu ao trocar o título").toBe("abc");
+    expect(novo.share_enabled).toBe(true);
+  });
 });

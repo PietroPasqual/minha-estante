@@ -21,10 +21,24 @@ import { sb } from "../lib/supabase";
 // nenhuma tela precisa saber que a coluna mudou de casa.
 const CAMPOS_DO_TOKEN = ["share_id", "share_enabled"];
 
+// A leitura do token sozinha. Existe separada porque o `salvarTitulo`
+// também precisa dela: ele grava só uma coluna de `perfis`, mas devolve
+// o objeto que a tela guarda no lugar do perfil inteiro — e sem o token
+// junto essa gravação APAGA `share_id`/`share_enabled` da memória do
+// app, e o cartão da estante pública passa a dizer "desativada".
+const lerToken = async (userId) => {
+  const { data } = await sb
+    .from("perfis_share")
+    .select("share_id, share_enabled")
+    .eq("user_id", userId)
+    .maybeSingle();
+  return data;
+};
+
 export async function buscarPerfil(userId) {
-  const [{ data }, { data: token }] = await Promise.all([
+  const [{ data }, token] = await Promise.all([
     sb.from("perfis").select("*").eq("user_id", userId).maybeSingle(),
-    sb.from("perfis_share").select("share_id, share_enabled").eq("user_id", userId).maybeSingle(),
+    lerToken(userId),
   ]);
   // `data` nulo é conta sem perfil ainda — e nesse caso não há o que
   // mesclar: devolver `{...token}` inventaria um perfil que não existe,
@@ -153,6 +167,15 @@ export async function salvarInscricaoPush(userId, inscricao) {
 // `null` é o padrão ("Leitor"): guardar a palavra faria o valor depender
 // de ela continuar escrita igual no código.
 //
+// ---------- e o retorno leva o token junto ----------
+// Quem chama guarda o que volta daqui NO LUGAR do perfil inteiro
+// (`setPerfil(novo)`, no TituloCard). Enquanto `share_id` era coluna de
+// `perfis`, o `select()` o trazia de graça; agora ele mora na
+// `perfis_share`, e devolver só a linha de `perfis` apagaria o token da
+// memória do app — o cartão da estante pública passaria a dizer
+// "desativada", com o link sumido, até a próxima recarga da página.
+// É a mesma mescla que o `buscarPerfil` e o `salvarPerfil` fazem.
+//
 // O erro NÃO é engolido de propósito. Quem chama precisa distinguir
 // "falhou" de "a coluna ainda não existe neste banco" (42703, de quem
 // não rodou supabase/titulo-perfil.sql) para dizer a coisa certa.
@@ -168,7 +191,8 @@ export function salvarTitulo(userId, titulo) {
         .select()
         .maybeSingle();
       if (error) throw error;
-      return data;
+      if (!data) return data;
+      return { ...data, ...((await lerToken(userId)) || {}) };
     });
   filaPerfil.set(userId, proxima);
   return proxima;
