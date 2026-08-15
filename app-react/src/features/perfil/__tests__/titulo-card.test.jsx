@@ -40,9 +40,23 @@ const montar = ({ obras = [], titulo = null } = {}) => {
   return render(<TituloCard />);
 };
 
-const select = () => screen.getByRole("combobox", { name: /título/i });
-const opcoes = () => [...select().options].map((o) => o.value);
-const escolher = (titulo) => fireEvent.change(select(), { target: { value: titulo } });
+// ---------- deixou de ser <select> ----------
+// A lista de um `<select>` é desenhada pelo SISTEMA, e por isso vinha
+// azul no Windows e como folha com bolinhas no Android, em vez de com a
+// cara do app. O controle agora é o `<Escolha>`, um listbox do próprio
+// app — daí `button` + `option` no lugar de `combobox` + `options`.
+const botao = () => screen.getByRole("button", { name: /título/i });
+const abrir = () => fireEvent.click(botao());
+const opcoes = () => {
+  abrir();
+  const lista = screen.getAllByRole("option").map((o) => o.textContent);
+  fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+  return lista;
+};
+const escolher = (titulo) => {
+  abrir();
+  fireEvent.click(screen.getByRole("option", { name: titulo }));
+};
 
 beforeEach(() => {
   perfilService.salvarTitulo.mockClear();
@@ -86,7 +100,7 @@ describe("a lista oferece o que já foi conquistado", () => {
 describe("escolher um título", () => {
   it("mostra o escolhido como valor selecionado", () => {
     montar({ obras: [obra("1")], titulo: "Primeira página" });
-    expect(select().value).toBe("Primeira página");
+    expect(botao().textContent).toContain("Primeira página");
   });
 
   it("trocar grava no perfil", async () => {
@@ -121,7 +135,7 @@ describe("o direito de usar é recalculado no desenho", () => {
   it("título que não vale mais cai para o padrão", () => {
     // "Colecionador" pede 10 obras; a estante tem 1
     montar({ obras: [obra("1")], titulo: "Colecionador" });
-    expect(select().value).toBe("Leitor");
+    expect(botao().textContent).toContain("Leitor");
     expect(opcoes()).not.toContain("Colecionador");
   });
 });

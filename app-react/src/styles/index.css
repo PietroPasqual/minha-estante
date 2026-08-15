@@ -1943,6 +1943,71 @@
     .select-wrap select::picker-icon { display: none; }
   }
 
+  /* ---------- o seletor desenhado pelo app ----------
+     Mesmos números do `.menu-lista` (o menu do ⋯Mais) — se um mudar, o
+     outro muda. É o ponto do componente: a lista deixa de ser do sistema
+     e passa a ser a mesma caixa que o resto do app já usa. */
+  .escolha { position: relative; }
+  .escolha-botao {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: var(--alt-controle);
+    padding: 9px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .escolha-botao:disabled { opacity: 0.6; cursor: default; }
+  .escolha-botao:focus-visible { outline: none; box-shadow: 3px 3px 0 var(--ink); }
+  .escolha-seta { color: var(--muted); font-size: 11px; }
+  .escolha-lista {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: var(--z-bottomnav);
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+    border: 2.5px solid var(--ink);
+    border-radius: 9px;
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 5px;
+    /* A lista de títulos cresce com as conquistas: sem teto, com as 44
+       desbloqueadas ela passaria da altura da tela e os últimos itens
+       ficariam inalcançáveis. */
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+  .escolha-opcao {
+    border-radius: 6px;
+    padding: 10px 11px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .escolha-opcao:focus-visible { outline: none; background: rgba(var(--ink-rgb), 0.09); }
+  /* O valor de agora é marcado como o `.tagchip.on` da barra: bloco cheio
+     de tinta, e não uma marquinha ao lado. */
+  .escolha-opcao.atual { background: var(--ink); color: var(--paper); }
+  @media (hover: hover) {
+    .escolha-opcao:hover { background: rgba(var(--ink-rgb), 0.09); }
+    .escolha-opcao.atual:hover { background: var(--ink); }
+  }
+
   .select-wrap { position: relative; display: block; }
   .select-wrap::after {
     content: "▾";
