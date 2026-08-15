@@ -10,22 +10,28 @@ import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 // no celular. Ficaram à mão os do dia a dia (visualização, tipo e
 // ordenação); o resto foi para um menu "⋯ Mais".
 //
-// ---------- e por que o "⋯ Mais" fica mesmo no PC ----------
-// A ideia parece óbvia depois que a estante ganhou largura: no monitor
-// sobra espaço, então o menu esconderia função sem precisar. Medido no
-// Chromium, com o container de 1080px (o degrau de 1200px):
+// ---------- e por que o "⋯ Mais" não existe no PC ----------
+// Ele existe no DOM em qualquer largura; quem o segura fora do PC é
+// `display: none` no `.subbar .menu-wrap`, dentro do bloco de 1200px do
+// index.css — o mesmo piso em que o rail aparece.
+//
+// O motivo é o rail: os quatro destinos deste menu estão à vista na
+// coluna da esquerda a partir de 1200px. Manter o botão aqui seria a
+// segunda porta para os mesmos quatro lugares, na mesma tela. O dono
+// olhou e mandou tirar.
+//
+// ---------- e por que os itens não viram botões soltos na barra ----------
+// A pergunta some acima de 1200px, mas continua de pé ENTRE 560 e
+// 1200 — onde não há rail e o menu é o único caminho. A conta, medida
+// no Chromium com o container de 1080px:
 //
 //   espaço livre na barra                549px
 //   os 4 itens como botões inline        579px   (sem a dica do gesto)
 //
 // Faltam 30px — eles quebrariam a linha, que é exatamente o defeito que
-// criou o menu. Só cabem a partir de 1600px, onde o container vai a
-// 1320px e sobram 789px; fazer só lá significaria duas barras diferentes
-// no PC, uma para cada faixa de monitor.
-//
-// Cabe com rótulo curto ("Sortear", "Selecionar", "Arquivadas"): ~441px.
-// O custo é o de baixo — "ou segure um card" é a única coisa no app que
-// ensina o gesto de seleção, e some junto.
+// criou o menu. Cabe com rótulo curto ("Sortear", "Selecionar",
+// "Arquivadas"): ~441px. O custo é o de baixo — "ou segure um card" é a
+// única coisa na barra que ensina o gesto de seleção, e some junto.
 //
 // Fica anotado para a conta não ser refeita: não é preguiça, é medida.
 //
