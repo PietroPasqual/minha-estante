@@ -31,7 +31,7 @@ export default function Conversa() {
   const carregarSocial = useStore((s) => s.carregarSocial);
 
   const [msgs, setMsgs] = useState([]);
-  const [texto, setTexto] = useState("");
+  const [caixa, setCaixa] = useState(null); // { chat, texto }
   const [carregando, setCarregando] = useState(true);
   const [saindo, setSaindo] = useState(false);
   const fimRef = useRef(null);
@@ -40,6 +40,24 @@ export default function Conversa() {
   const tipo = chatAberto?.tipo;
   const alvoId = chatAberto?.id;
   const nome = chatAberto?.nome;
+  // ---------- a caixa acompanha a conversa aberta ----------
+  // O componente NÃO remonta ao trocar de conversa (é a mesma coluna da
+  // direita), então o que estava escrito seguia junto para a conversa
+  // seguinte — texto endereçado a uma pessoa aparecendo na caixa de
+  // outra.
+  //
+  // O que se guarda é o PAR (conversa, texto), e não o texto solto: aí o
+  // que está escrito vale para a conversa em que foi escrito e para
+  // nenhuma outra, sem efeito nenhum para sincronizar. Mesmo padrão do
+  // `veredito` da tela de cadastro e do `urlQueFalhou` da capa.
+  //
+  // A comparação é por IDENTIDADE do objeto, de propósito: o `abrirChat`
+  // monta um `chatAberto` novo a cada chamada, então cutucar a mesma
+  // pessoa duas vezes traz o recado de novo — o que uma comparação por
+  // id e texto teria engolido, deixando a caixa vazia no segundo toque.
+  const texto = caixa?.chat === chatAberto ? caixa.texto : chatAberto?.rascunho || "";
+  const setTexto = (v) =>
+    setCaixa({ chat: chatAberto, texto: typeof v === "function" ? v(texto) : v });
 
   // carrega o histórico
   useEffect(() => {

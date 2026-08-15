@@ -257,12 +257,16 @@ export const criarUiSlice = (set, get) => ({
   // "Amigos" do social, com a lista de gente ao lado. Por isso abrir uma
   // conversa de qualquer lugar (perfil, grupos) leva para lá em vez de
   // cobrir a tela.
-  abrirChat: (tipo, id, nome) =>
+  // O `rascunho` é opcional e vem do botão de cutucar da Trilha: a
+  // conversa abre com a mensagem já escrita, para a pessoa só revisar e
+  // mandar. Quem abre o chat de qualquer outro lugar não passa nada, e
+  // a caixa nasce vazia como sempre.
+  abrirChat: (tipo, id, nome, rascunho = "") =>
     set({
       ...AO_TROCAR_DE_TELA,
       secao: "social",
       abaSocial: "amigos",
-      chatAberto: { tipo, id, nome },
+      chatAberto: { tipo, id, nome, rascunho },
       naoLidas: get().naoLidas.filter((x) => x !== id), // abriu: deixa de ser não lida
     }),
 
