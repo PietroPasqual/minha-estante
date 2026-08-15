@@ -3,6 +3,7 @@ import { estantePublica } from "../../services/publicaService";
 import { registrarVisitaShare } from "../../services/socialService";
 import { fmtChap, tipoDe, statusLabel, tempoRel, totalLido } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
+import Capa from "../../components/Capa";
 
 // ---------- Estante pública (?share=...) ----------
 // Aberta por link, sem login. Só leitura.
@@ -32,7 +33,7 @@ export default function EstantePublica({ shareId }) {
   }, [shareId]);
 
   return (
-    <div id="app-view">
+    <div id="app-view" className="publica">
       <header className="masthead">
         <div className="masthead-inner">
           <h1 className="display">
@@ -71,7 +72,7 @@ export default function EstantePublica({ shareId }) {
 
         {estado === "ok" && (
           <>
-            <p className="mono" style={{ marginTop: 16, opacity: 0.8 }}>
+            <p className="publica-numeros mono">
               {obras.length} obras{totalLido(obras) ? ` · ${totalLido(obras)} lidos` : ""}
             </p>
             <div className="cards">
@@ -82,13 +83,7 @@ export default function EstantePublica({ shareId }) {
                     {o.favorite && <span className="fav-static">★</span>}
                   </div>
                   <div className="card-main">
-                    {o.cover_url ? (
-                      <img className="cover" src={o.cover_url} alt="" loading="lazy" />
-                    ) : (
-                      <div className="cover cover-ph display">
-                        {(o.name || "?")[0].toUpperCase()}
-                      </div>
-                    )}
+                    <Capa url={o.cover_url} nome={o.name} />
                     <div className="card-content">
                       <h3 className="card-title display">{o.name}</h3>
                       <div className="badges">

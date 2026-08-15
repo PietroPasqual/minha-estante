@@ -3302,6 +3302,71 @@
   .pasta-title svg { width: 20px; height: 20px; }
   .pasta-count { font-size: 12px; color: var(--muted); font-weight: 700; }
 
+  /* ---------- as páginas de link são VITRINE, não a estante ---------- */
+  /* A estante pública e a lista pública nasceram como cópias magras da
+     estante: os mesmos cards, sem os botões. Só que o público delas é
+     outro — quem abre não tem conta, não veio marcar capítulo nenhum, e
+     na maioria das vezes nunca ouviu falar do app. O que essa pessoa vê
+     em três segundos é o que decide se ela clica em "Criar a minha".
+
+     A classe `.publica` existe para essa diferença ter onde morar. Ela
+     NÃO muda o que a tela mostra — o dono pediu presentação, não
+     conteúdo novo. Muda o peso de cada coisa. */
+
+  /* A capa passa de 64x92 para 96x138. Medido no Chromium: o card tem
+     516px no PC e a capa ocupava 12% dele, com o resto do espaço
+     sobrando à direita do título. Numa vitrine a capa é o que se
+     reconhece de longe — é ela que diz "Chainsaw Man" antes de o título
+     ser lido.
+
+     A proporção é a mesma (1:1,44), então nenhuma capa distorce: quem
+     manda no recorte é o `object-fit: cover` que a regra base já tem. */
+  #app-view.publica .cover { width: 84px; height: 120px; }
+  /* a inicial acompanha a caixa, senão ela vira uma letra pequena
+     boiando num quadro grande */
+  #app-view.publica .cover-ph { font-size: 2.6rem; }
+  /* Com a capa mais alta que o texto, `stretch` (o padrão do flex)
+     estica a coluna do texto e joga o vão todo para baixo dele — um
+     buraco no pé do card. Centralizado, a sobra se divide nos dois
+     lados e vira respiro. */
+  #app-view.publica .card-main { align-items: center; }
+
+  /* ---------- e a grade é mais densa que a da estante ---------- */
+  /* A estante vira duas colunas só a partir de 1200px, e o comentário
+     do `.cards` explica o porquê: o card de lá tem stepper, sinopse,
+     selos e botões, e abaixo de ~450px isso aperta.
+     O card DAQUI não tem nada disso — é capa, título, nota, data e o
+     número. Medido no Chromium a 1536px: com duas colunas o card ficava
+     em 516px para um conteúdo que ocupava 40% dele, e o resto era papel.
+     Três colunas de ~338px enchem o card e a página passa a ler como
+     uma estante, em vez de uma lista de fichas pela metade.
+     `auto-fill` com piso, e não `repeat(3, …)`: assim são 3 no monitor,
+     2 no tablet e 1 no celular, sem precisar de um degrau para cada. */
+  @media (min-width: 700px) {
+    #app-view.publica .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    }
+  }
+
+  /* ---------- a linha de números era um sussurro ---------- */
+  /* Era `mono` com `opacity: .8`, a 12px, encostada na régua vermelha do
+     cabeçalho — do tamanho de um rodapé de depuração. E ela é a única
+     coisa na página que diz o TAMANHO do que a pessoa está vendo: "39
+     obras · 3239 cap. · 231 ep. · 943 min lidos" é a prova de que ali
+     tem gente de verdade lendo há tempo.
+
+     Sem opacidade, e sim com `--muted`: opacidade apaga o texto E o
+     fundo dele, e num tema escuro isso lava a letra até quase o papel.
+     A cor de texto secundário do app já é calibrada nos dois temas. */
+  #app-view.publica .publica-numeros {
+    margin: 18px 0 4px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.3px;
+  }
+
   /* publicar a coleção aberta: fica ABAIXO do cabeçalho, não dentro dele.
      No cabeçalho ele seria o quarto item de um flex que já quebra a 360px,
      e o botão cairia numa linha sozinha, colado no "N obras", parecendo
