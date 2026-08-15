@@ -44,6 +44,22 @@ function termoDeBusca(obra) {
   return vol ? `${nome} vol ${vol}` : nome;
 }
 
+// ---------- e a porta sem obra nenhuma ----------
+// O botão do card monetiza uma intenção que já existe: a pessoa está
+// olhando aquela obra. Este aqui é outra coisa — uma porta para o
+// departamento de Livros, que no Amazon.com.br é onde o mangá também é
+// vendido, então um endereço cobre os dois.
+//
+// Por isso ele NÃO fica no card nem na barra: ali só teria valor se
+// ajudasse a pessoa a fazer o que ela veio fazer, e "ir ver livros" não
+// ajuda em nada — vira propaganda. O lugar dele é o cartão Apoiar, no
+// fim do Perfil, onde o app já diz "se isto te serve, dá para ajudar".
+// Comprar pela loja é uma terceira forma de ajudar, ao lado do Pix.
+export function linkDaLoja() {
+  if (!TAG) return null;
+  return `https://www.amazon.com.br/s?i=stripbooks&tag=${encodeURIComponent(TAG)}`;
+}
+
 export function linkDeCompra(obra) {
   if (!TAG || !obra) return null;
   // Espelha o `tipoDe`: obra sem tipo, ou com um tipo que não existe
