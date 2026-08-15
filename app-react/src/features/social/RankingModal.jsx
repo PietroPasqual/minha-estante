@@ -4,9 +4,9 @@ import Modal from "../../components/Modal";
 import { estantesDe, outroLado } from "../../services/socialService";
 import { montarRanking } from "../../lib/ranking";
 import { fmtChap } from "../../lib/helpers";
-import { IconTrofeu } from "../../components/Icons";
+import { IconTrofeu, IconMedalha } from "../../components/Icons";
 
-const MEDALHA = ["🥇", "🥈", "🥉"];
+const POSICOES_COM_MEDALHA = 3;
 
 // ---------- Ranking entre amigos ----------
 // Montado com as estantes (legíveis entre amigos). A tabela de leituras
@@ -59,19 +59,38 @@ export default function RankingModal() {
         <p className="con-vazio">Adicione amigos para comparar as estantes.</p>
       ) : (
         <div className="rank-lista">
-          {linhas.map((l, i) => (
+          {linhas.map((l) => (
             <div className={`rank-linha ${l.eu ? "eu" : ""}`} key={l.uid}>
-              <span className="rank-pos display">{MEDALHA[i] || `${i + 1}º`}</span>
-              <span className="rank-nome">{l.nome}</span>
-              <span className="rank-dados mono">
-                {l.lido || `${fmtChap(l.caps)}`} · {l.obras} {l.obras === 1 ? "obra" : "obras"}
-                {l.ativas > 0 && (
-                  <span className="rank-ativo">
-                    {" "}
-                    · {l.ativas} {l.ativas === 1 ? "ativa" : "ativas"}
-                  </span>
+              {/* Medalha até o 3º, número do 4º em diante. A posição vem
+                  do total, não da ordem na lista: empatados dividem o
+                  lugar. */}
+              <span className="rank-pos display">
+                {l.pos <= POSICOES_COM_MEDALHA ? (
+                  <IconMedalha
+                    className={`rank-medalha pos-${l.pos}`}
+                    role="img"
+                    aria-label={`${l.pos}º lugar`}
+                  />
+                ) : (
+                  `${l.pos}º`
                 )}
               </span>
+              {/* Nome em cima, números embaixo. Lado a lado, a linha de
+                  números (que pode ter três unidades e dois contadores)
+                  espremia o nome até ele quebrar no meio da palavra —
+                  "Você" saía como "Vo / cê". */}
+              <div className="rank-corpo">
+                <span className="rank-nome">{l.nome}</span>
+                <span className="rank-dados mono">
+                  {l.lido || `${fmtChap(l.caps)}`} · {l.obras} {l.obras === 1 ? "obra" : "obras"}
+                  {l.ativas > 0 && (
+                    <span className="rank-ativo">
+                      {" "}
+                      · {l.ativas} {l.ativas === 1 ? "ativa" : "ativas"}
+                    </span>
+                  )}
+                </span>
+              </div>
             </div>
           ))}
         </div>

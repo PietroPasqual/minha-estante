@@ -34,7 +34,13 @@ export function montarRanking(obrasPorPessoa, nomes, meuId) {
     };
   });
 
-  return linhas.sort((a, b) => b.caps - a.caps);
+  // A posição sai do TOTAL, e não da ordem na lista: dois com o mesmo
+  // número ocupam o mesmo lugar, e o seguinte pula. Pelo índice, duas
+  // pessoas empatadas recebiam 🥇 e 🥈 — mesmo defeito que a Trilha
+  // tinha, e numa tela que existe para comparar é o que não pode errar.
+  return linhas
+    .sort((a, b) => b.caps - a.caps)
+    .map((l, _i, todas) => ({ ...l, pos: todas.filter((o) => o.caps > l.caps).length + 1 }));
 }
 
 // Posição de alguém no ranking (1 = primeiro).
