@@ -1,0 +1,105 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, waitFor, cleanup } from "@testing-library/react";
+
+const obra = (chapter, tipo = "manga") => ({
+  chapter,
+  tipo,
+  status: "lendo",
+  updated_at: new Date().toISOString(),
+});
+
+let estantesDosAmigos = {};
+
+vi.mock("../../../services/socialService", () => ({
+  outroLado: (a, meu) => (a.de === meu ? a.para : a.de),
+  estantesDe: async () => estantesDosAmigos,
+}));
+vi.mock("../../../components/Modal", () => ({
+  default: ({ children }) => <div className="modal">{children}</div>,
+}));
+
+import { useStore } from "../../../store/useStore";
+const { default: RankingModal } = await import("../RankingModal");
+
+const montar = async (minhas, amigos, nomes) => {
+  estantesDosAmigos = amigos;
+  useStore.setState({
+    user: { id: "eu" },
+    amizades: Object.keys(amigos).map((p) => ({ de: "eu", para: p, status: "aceita" })),
+    nomes,
+    obras: minhas,
+    fecharRanking: () => {},
+  });
+  const r = render(<RankingModal />);
+  await waitFor(() => {
+    if (!r.container.querySelector(".rank-linha")) throw new Error("ainda não");
+  });
+  return r;
+};
+
+afterEach(cleanup);
+
+// ---------- o pódio ----------
+// O emoji 🥇🥈🥉 muda de desenho em cada sistema e traz a cor embutida.
+// Aqui é o mesmo ícone da Trilha, pintado pela posição.
+describe("as medalhas do ranking", () => {
+  it("as três primeiras posições ganham o ícone, com a cor da posição", async () => {
+    const { container } = await montar(
+      [obra(300)],
+      { a: [obra(500)], b: [obra(400)], c: [obra(10)] },
+      { a: { nome: "Ana" }, b: { nome: "Bruno" }, c: { nome: "Carla" } }
+    );
+    const classes = [...container.querySelectorAll(".rank-medalha")].map((m) =>
+      m.getAttribute("class")
+    );
+    expect(classes).toEqual(["rank-medalha pos-1", "rank-medalha pos-2", "rank-medalha pos-3"]);
+  });
+
+  it("do 4º em diante volta a ser número", async () => {
+    const { container } = await montar(
+      [obra(1)],
+      { a: [obra(500)], b: [obra(400)], c: [obra(300)] },
+      { a: { nome: "Ana" }, b: { nome: "Bruno" }, c: { nome: "Carla" } }
+    );
+    expect(container.querySelectorAll(".rank-medalha")).toHaveLength(3);
+    const ultima = [...container.querySelectorAll(".rank-linha")].pop();
+    expect(ultima.querySelector(".rank-pos").textContent).toBe("4º");
+  });
+
+  // Este era o defeito: pelo índice da lista, dois com o mesmo total
+  // recebiam ouro e prata.
+  it("empatados recebem a mesma medalha", async () => {
+    const { container } = await montar([obra(100)], { a: [obra(100)] }, { a: { nome: "Ana" } });
+    const classes = [...container.querySelectorAll(".rank-medalha")].map((m) =>
+      m.getAttribute("class")
+    );
+    expect(classes).toEqual(["rank-medalha pos-1", "rank-medalha pos-1"]);
+  });
+
+  it("a posição vai escrita, para quem não separa as três cores", async () => {
+    const { getByLabelText } = await montar(
+      [obra(100)],
+      { a: [obra(500)] },
+      { a: { nome: "Ana" } }
+    );
+    expect(getByLabelText("1º lugar")).toBeTruthy();
+    expect(getByLabelText("2º lugar")).toBeTruthy();
+  });
+});
+
+// ---------- nome e números pararam de brigar ----------
+// Lado a lado, a linha de números espremia o nome até ele quebrar no
+// meio da palavra: "Você" saía como "Vo / cê".
+describe("o nome fica inteiro", () => {
+  it("nome e números ficam em caixas separadas", async () => {
+    const { container } = await montar([obra(100)], { a: [obra(500)] }, { a: { nome: "Ana" } });
+    const linha = container.querySelector(".rank-linha");
+    expect(linha.querySelector(".rank-corpo .rank-nome")).toBeTruthy();
+    expect(linha.querySelector(".rank-corpo .rank-dados")).toBeTruthy();
+  });
+
+  it("o nome não fica dentro da caixa dos números", async () => {
+    const { container } = await montar([obra(100)], { a: [obra(500)] }, { a: { nome: "Ana" } });
+    expect(container.querySelector(".rank-dados .rank-nome")).toBeNull();
+  });
+});

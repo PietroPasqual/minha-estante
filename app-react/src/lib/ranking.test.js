@@ -49,4 +49,23 @@ describe("ranking entre amigos", () => {
     expect(posicaoDe(r, "a")).toBe(1);
     expect(posicaoDe(r, "b")).toBe(2);
   });
+
+  // ---------- a posição que vira medalha ----------
+  // Ela sai do TOTAL, e não da ordem na lista. Pelo índice, duas pessoas
+  // com o mesmo número recebiam 🥇 e 🥈 — numa tela que existe para
+  // comparar, é o que não pode errar.
+  it("empatados dividem a posição", () => {
+    const r = montarRanking({ a: [obra(100)], b: [obra(100)] }, nomes, "eu");
+    expect(r.map((l) => l.pos)).toEqual([1, 1]);
+  });
+
+  // Ranking de competição: depois de dois em primeiro vem o TERCEIRO.
+  it("depois do empate, a posição seguinte pula", () => {
+    const r = montarRanking(
+      { a: [obra(100)], b: [obra(100)], c: [obra(50)] },
+      { ...nomes, c: { nome: "Carla" } },
+      "eu"
+    );
+    expect(r.map((l) => `${l.nome}:${l.pos}`)).toEqual(["Ana:1", "Bruno:1", "Carla:3"]);
+  });
 });
