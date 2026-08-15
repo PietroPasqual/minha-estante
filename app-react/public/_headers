@@ -1,0 +1,80 @@
+# ---------- Cabeçalhos de segurança (Cloudflare Pages) ----------
+# Este arquivo é copiado para a raiz do site no build e a Cloudflare o lê
+# na borda. Não é código do app: vale para todo arquivo servido, inclusive
+# o `index.html` que chega antes de qualquer JavaScript rodar.
+#
+# ---------- o que esta camada É, e o que ela NÃO É ----------
+# Quem protege os DADOS é a RLS do banco, e nada aqui muda isso — a
+# `anon key` continua pública, e uma política errada continua sendo uma
+# política errada. O que estes cabeçalhos limitam é o ESTRAGO de um
+# problema no navegador: um script injetado, uma página nossa dentro do
+# iframe de outro, um token vazando no `Referer`.
+#
+# É defesa em profundidade. Vale pelo dia ruim, não pelo dia normal.
+
+/*
+  # ---------- o vazamento que este arquivo conserta de verdade ----------
+  # A estante pública abre por `?share=<uuid>`, e esse uuid é a chave do
+  # link: quem o tem, lê a estante. As capas das obras vêm de servidores
+  # de terceiros (AniList, MangaDex, TMDB, e qualquer URL que a pessoa
+  # tenha colado), e TODA requisição de imagem manda o `Referer` da
+  # página — ou seja, mandava a URL inteira, com o uuid dentro, para
+  # cada host de capa da estante.
+  #
+  # `strict-origin-when-cross-origin` corta isso: para fora do site sai
+  # só "https://estanty.com.br", sem caminho e sem query. Dentro do
+  # site, nada muda.
+  #
+  # O `rel="noreferrer"` do link do card já cobria o CLIQUE. Não cobria
+  # as imagens, que são a maioria das requisições da página.
+  Referrer-Policy: strict-origin-when-cross-origin
+
+  # Nenhuma página nossa dentro de iframe de ninguém. O app tem botões
+  # que apagam obra e trocam senha: emoldurar a nossa tela numa página
+  # de terceiro e enganar o clique é o ataque clássico.
+  #
+  # Os dois juntos de propósito: o `X-Frame-Options` é o antigo e ainda
+  # é o que alguns navegadores olham; o `frame-ancestors` da CSP é o que
+  # os atuais olham, e é mais forte. Um não substitui o outro enquanto
+  # os dois existirem por aí.
+  X-Frame-Options: DENY
+
+  # Sem isto, um arquivo enviado pela pessoa (avatar, por exemplo) que o
+  # servidor rotula como imagem mas tem HTML dentro pode ser INTERPRETADO
+  # como HTML pelo navegador — e aí ele roda no nosso domínio.
+  X-Content-Type-Options: nosniff
+
+  # O app não usa nada disso. Negar é dizer que um script injetado
+  # também não vai usar, e tira o pedido de permissão da frente da
+  # pessoa antes de ele existir.
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+  # ---------- a CSP, e o que ela custa hoje ----------
+  # `script-src` traz `'unsafe-inline'`, e isso não é descuido: o
+  # `index.html` tem TRÊS blocos de script embutidos que precisam rodar
+  # antes do bundle — o que aplica o tema salvo (senão a tela pisca no
+  # tema errado), o que segura a falha de carregar o módulo, e o do
+  # registro do service worker. Com `'unsafe-inline'`, a CSP deixa de
+  # ser barreira contra script injetado.
+  #
+  # Fica escrito o que custaria tirar: mover os três para arquivos
+  # próprios muda o momento em que rodam (é justamente por serem
+  # embutidos que eles rodam ANTES da pintura), e usar hash de cada
+  # bloco quebra o site em silêncio na primeira vez que alguém editar o
+  # `index.html` sem recalcular. Nenhuma das duas é de graça, e nenhuma
+  # foi feita — então a CSP aqui vale pelo RESTO, que não é pouco:
+  #
+  #   base-uri     bloqueia o `<base>` injetado, que reescreve para onde
+  #                todo caminho relativo da página aponta
+  #   object-src   mata `<object>`/`<embed>`, que rodam plugin
+  #   form-action  um formulário injetado não consegue postar para fora
+  #   connect-src  mesmo um script que rode não tem para onde MANDAR o
+  #                que roubou: a lista abaixo é curta e é a que o app usa
+  #
+  # `img-src https:` é largo de propósito, e não por preguiça: a capa é
+  # uma URL que a pessoa pode colar de qualquer lugar. Uma lista fechada
+  # aqui quebraria capa de gente que já tem.
+  #
+  # `wss:` no `connect-src` é o Realtime do Supabase — sem ele o chat e
+  # os avisos de amizade param, e param em silêncio.
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self' https: data: blob:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://graphql.anilist.co https://api.mangadex.org https://uploads.mangadex.org https://openlibrary.org https://covers.openlibrary.org https://api.codetabs.com https://api.allorigins.win https://corsproxy.org
