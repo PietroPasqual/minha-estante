@@ -117,3 +117,40 @@ describe("o que some no celular não leva o nome do controle junto", () => {
     }
   });
 });
+
+// ---------- a contagem estava espremendo os controles ----------
+// Fotografado no celular: a barra da estante com "Todos os tipos"
+// quebrando em duas linhas dentro de uma caixa de altura fixa — e a
+// segunda linha SAINDO cortada. O rótulo do filtro de tipo ficava
+// ilegível na largura de celular mais comum que existe.
+//
+// A causa não era o select: era o vizinho. O "38 obras" é TEXTO numa
+// linha de botões, sem `flex`, então fica com a largura natural (65px a
+// 390) e tira esse espaço de quem divide o resto. Medido no Chromium a
+// 390px: o select ficava com 95px e o texto precisa de 129.
+//
+// Numa linha só, ele vai a 138 e cabe. Custa 21px de altura — e a
+// contagem lê igual em cima, enquanto o rótulo cortado não lia de jeito
+// nenhum.
+describe("na barra da estante, a contagem não disputa espaço com os controles", () => {
+  const daContagem = () => analisarCss(css).filter((r) => r.sel === ".subbar > .mono");
+
+  it("ela ocupa a linha inteira, e só no celular", () => {
+    const rs = daContagem();
+    expect(rs.length, "a contagem voltou para a fila dos controles").toBeGreaterThan(0);
+    for (const r of rs) {
+      expect(r.corpo, "sem a linha inteira ela volta a espremer o filtro de tipo").toMatch(
+        /flex:[^;]*100%|flex-basis:\s*100%/
+      );
+      // no PC a barra tem largura de sobra e o `.spacer` já separa os
+      // dois lados: forçar a quebra lá seria uma linha a mais sem motivo
+      expect(r.contexto, "a quebra escapou para o PC").toMatch(/max-width/);
+    }
+  });
+
+  // Sem isto o `flex-basis: 100%` manda a contagem para DEPOIS dos
+  // controles — ela aparecia em cima, e passaria a aparecer embaixo.
+  it("e continua acima dos controles, onde já estava", () => {
+    expect(daContagem()[0].corpo).toMatch(/order:\s*-1/);
+  });
+});
