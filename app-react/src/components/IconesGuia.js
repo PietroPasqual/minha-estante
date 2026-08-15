@@ -70,4 +70,7 @@ export const ICONE_GUIA = {
   Amigos: IconPessoas,
   Grade: IconGrade,
   Ordenações: IconOrdenar,
+  // O verbete do link de afiliado. A sacola é a figura mais direta que
+  // o conjunto tem para "loja".
+  Comprar: IconCaixa,
 };

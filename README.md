@@ -102,6 +102,7 @@ Pages:
 | `VITE_SUPABASE_ANON_KEY` | mesma tela › anon public |
 | `VITE_PIX_CHAVE` | opcional — a chave Pix do cartão "Apoiar", no Perfil |
 | `VITE_APOIO_URL` | opcional — link externo de apoio (Ko-fi, Apoia.se); precisa ser `https://` |
+| `VITE_AMAZON_TAG` | opcional — etiqueta do Amazon Associados; sem ela o "Comprar ↗" não aparece |
 
 As duas últimas são opcionais e **o cartão de apoio some quando as duas
 faltam** — que é o estado de quem clonar este repositório. Elas ficam aqui,

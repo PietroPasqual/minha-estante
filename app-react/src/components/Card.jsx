@@ -23,6 +23,7 @@ import { volumeDe, rotuloDe } from "../lib/volumes";
 import { seloDeReleitura, capTravado, statusTravado, avisoDeStatusTravado } from "../lib/releitura";
 import { seloDaComunidade } from "../lib/comunidade";
 import { vibrar } from "../lib/navegador";
+import { linkDeCompra } from "../lib/afiliado";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra }) {
@@ -220,6 +221,9 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const [menuAberto, setMenuAberto] = useState(false);
   const t = tipoDe(obra);
   const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
+  // `null` quando não há etiqueta de afiliado configurada, ou quando o
+  // tipo da obra não é dos que se compram — ver lib/afiliado.js.
+  const compra = linkDeCompra(obra);
   const pct = progressoDe(obra);
   const travado = capTravado(obra);
   // As duas travas são diferentes: `travado` é a do capítulo (todo
@@ -334,6 +338,24 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
             {obra.link && (
               <a className="card-link" href={obra.link} target="_blank" rel="noopener noreferrer">
                 Ler ↗ <span className="host">{hostOf(obra.link)}</span>
+              </a>
+            )}
+            {/* ---------- o link de compra é DECLARADO ----------
+                `rel="sponsored"` é o que a web usa para dizer "esta
+                ligação é paga" — sem ele, um buscador trata a indicação
+                como recomendação espontânea, que não é. E o `title` diz
+                a mesma coisa para quem está lendo a tela: quem clica tem
+                direito de saber que o app ganha com aquilo antes de
+                clicar, não depois. */}
+            {compra && (
+              <a
+                className="card-comprar"
+                href={compra}
+                target="_blank"
+                rel="sponsored nofollow noopener noreferrer"
+                title="Link de afiliado: o Estanty recebe uma comissão da loja, sem custo para você"
+              >
+                Comprar ↗
               </a>
             )}
             <span className="card-updated mono">{tempoRel(obra.updated_at)}</span>

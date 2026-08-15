@@ -1536,6 +1536,30 @@
     transition: transform 0.1s, box-shadow 0.1s;
     max-width: 100%;
   }
+  /* ---------- o link de compra ----------
+     Mesmo formato do "Ler", mas SEM a sombra dura e com a tinta
+     enfraquecida: ele não é o que a pessoa veio fazer no card, e não
+     pode competir com o botão que ela usa todo dia. Fica um passo atrás,
+     de propósito. */
+  .card-comprar {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    text-decoration: none;
+    border: 2px solid rgba(var(--ink-rgb), 0.35);
+    border-radius: 8px;
+    background: transparent;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+  @media (hover: hover) {
+    .card-comprar:hover { color: var(--ink); border-color: var(--ink); }
+  }
+
   .card-link .host {
     font-weight: 700;
     text-transform: none;
