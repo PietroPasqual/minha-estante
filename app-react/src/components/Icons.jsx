@@ -415,3 +415,24 @@ export const IconChama = (p) => (
     />
   </svg>
 );
+
+// ---------- A medalha do pódio da Trilha ----------
+// Ali estava 🥇🥈🥉 literal. Emoji tem dois problemas nesta tela: o
+// desenho muda em cada sistema (o do Android não é o do iPhone nem o do
+// Windows, e nenhum deles é o traço dos outros ícones do app), e a cor
+// vem embutida — não dá para pintá-la pela posição.
+//
+// Aqui é o mesmo traço dos outros: contorno, `currentColor`, e quem
+// escolhe o tom é o CSS (`--medalha-1/2/3`). O traço é 2, e não 2.2:
+// este ícone aparece a 14px, e na espessura padrão o desenho fecha.
+//
+// A forma é o disco EM CIMA e as pontas da fita embaixo. A primeira
+// tentativa punha as fitas em cima, saindo do disco como um V — ampliada
+// em 5x ela não parecia uma medalha, parecia um par de antenas. Esta
+// lê-se a 14px, que é o tamanho em que ela de fato aparece.
+export const IconMedalha = (p) => (
+  <svg {...base} strokeWidth={2} {...p}>
+    <circle cx="12" cy="8.5" r="6" />
+    <path d="M8.6 13.4 7.2 21.5 12 18.8l4.8 2.7-1.4-8.1" />
+  </svg>
+);
