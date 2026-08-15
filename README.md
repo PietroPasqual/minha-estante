@@ -136,6 +136,12 @@ painel:
   passava a ler a sua estante inteira (`notes` incluso) pela política "colegas
   de grupo veem obras". Reproduzido num PostgreSQL 16 com as políticas exatas
   de produção. A política nova é a regra que a tela de criar grupo já obedecia
+- **`share-em-tabela-propria.sql`** + **`share-remover-do-perfis.sql`** — o
+  token do link da estante (`share_id`) saía na linha do perfil, e a política
+  "perfil publico e publico" entrega essa linha para qualquer pessoa logada. A
+  parte 1 é aditiva (cria a `perfis_share`, copia os tokens, aponta as funções
+  do link para lá); a parte 2 tira as colunas do perfil e **é ela que fecha o
+  vazamento** — rode só depois de publicar o app novo
 - `auditoria.sql` — não muda nada: quatro consultas que dizem quem alcança o
   quê (tabela sem RLS, função aberta ao visitante, `security definer` sem
   `search_path`, e o retrato das políticas)

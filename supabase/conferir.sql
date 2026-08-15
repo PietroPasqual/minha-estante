@@ -170,6 +170,28 @@ with itens as (
                where table_schema = 'public' and table_name = 'perfis'
                  and column_name = 'visibilidade'), false)
 
+  -- ---------- o token do link, em duas partes ----------
+  -- `perfis.share_id` é a chave da estante pública, e a política
+  -- "perfil publico e publico" entrega a linha inteira de qualquer
+  -- perfil público para QUALQUER pessoa logada — token incluso. Como
+  -- `visibilidade` nasce 'publico', isso vale para todo mundo.
+  --
+  -- A parte 1 é aditiva e não fecha nada sozinha; quem fecha é a 2, e
+  -- ela só pode rodar com o app novo no ar. Por isso são duas linhas
+  -- aqui: dá para estar no meio do caminho, e é bom o relatório dizer
+  -- em qual metade você está.
+  union all select
+    'token do link em tabela própria (parte 1, aditiva)',
+    'supabase/share-em-tabela-propria.sql',
+    to_regclass('public.perfis_share') is not null
+
+  union all select
+    'token do link FORA do perfil (parte 2 — só ela fecha o vazamento)',
+    'supabase/share-remover-do-perfis.sql',
+    not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'perfis'
+                   and column_name = 'share_id')
+
   -- ---------- este é conserto de FURO, e não melhoria ----------
   -- Com a política antiga ("dono adiciona membros"), qualquer pessoa
   -- criava um grupo, punha VOCÊ nele sem pedir nada, e passava a ler a

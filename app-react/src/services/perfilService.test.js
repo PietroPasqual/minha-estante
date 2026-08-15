@@ -1,16 +1,25 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
+// ---------- o dublê precisou aprender que há DUAS tabelas ----------
+// O token do link (`share_id`/`share_enabled`) saiu de `perfis` para a
+// `perfis_share`, cuja política é "só o dono" — antes ele viajava na
+// linha do perfil, que qualquer pessoa logada lê. O `salvarPerfil` agora
+// reparte a gravação entre as duas, e um dublê que responde igual para
+// as duas não teria como acusar se a repartição parasse de acontecer.
 let banco = null;
+let bancoToken = null;
 const gravar = vi.fn();
+const gravarToken = vi.fn();
 let adiarProximaGravacao = null; // { promise } | null — usado só no teste da corrida
 let sinalLeitura = null; // função chamada assim que uma leitura (buscarPerfil) roda
 
 vi.mock("../lib/supabase", () => ({
   sb: {
-    from: () => ({
+    from: (tabela) => ({
       select: () => ({
         eq: () => ({
           maybeSingle: async () => {
+            if (tabela === "perfis_share") return { data: bancoToken, error: null };
             if (sinalLeitura) {
               sinalLeitura();
               sinalLeitura = null;
@@ -22,6 +31,11 @@ vi.mock("../lib/supabase", () => ({
       upsert: (linha) => ({
         select: () => ({
           maybeSingle: async () => {
+            if (tabela === "perfis_share") {
+              gravarToken({ ...linha });
+              bancoToken = { ...linha };
+              return { data: bancoToken, error: null };
+            }
             if (adiarProximaGravacao) {
               const espera = adiarProximaGravacao;
               adiarProximaGravacao = null;
@@ -49,13 +63,56 @@ vi.mock("../lib/supabase", () => ({
   },
 }));
 
-import { salvarPerfil, salvarTitulo } from "./perfilService";
+import { buscarPerfil, salvarPerfil, salvarTitulo } from "./perfilService";
 
 beforeEach(() => {
   banco = null;
+  bancoToken = null;
   gravar.mockClear();
+  gravarToken.mockClear();
   adiarProximaGravacao = null;
   sinalLeitura = null;
+});
+
+// ---------- a mescla é o contrato de que tudo depende ----------
+// O token saiu de `perfis`, mas o app inteiro continua lendo
+// `perfil.share_id` — o EstantePublicaCard monta o link com ele, e o
+// `alternarEstantePublica` decide o texto do aviso por
+// `share_enabled`. Quem sustenta essa forma é a mescla aqui: sem ela,
+// as duas telas quebram sem erro nenhum, mostrando "desativada" para
+// uma estante ligada.
+//
+// Um mutante provou que faltava este teste: apagar a mescla passava
+// pelos outros dez.
+describe("buscarPerfil", () => {
+  it("devolve o perfil e o token como UM objeto só", async () => {
+    banco = { user_id: "u1", username: "pietro" };
+    bancoToken = { user_id: "u1", share_id: "abc", share_enabled: true };
+    const p = await buscarPerfil("u1");
+    expect(p.username).toBe("pietro");
+    expect(p.share_id, "o link da estante pública some da tela sem isto").toBe("abc");
+    expect(p.share_enabled).toBe(true);
+  });
+
+  // Conta sem perfil ainda: devolver `{...token}` inventaria um perfil
+  // que não existe, e o `salvarPerfil` passaria a criar linha em
+  // `perfis` sem ninguém ter pedido.
+  it("conta sem perfil continua devolvendo nada", async () => {
+    banco = null;
+    bancoToken = { user_id: "u1", share_id: "abc", share_enabled: false };
+    expect(await buscarPerfil("u1")).toBeFalsy();
+  });
+
+  // A linha do token pode não existir (conta criada antes da migração,
+  // ou antes de a parte 1 do SQL rodar). O perfil precisa vir assim
+  // mesmo, sem os campos — e não quebrar.
+  it("sem linha de token, o perfil vem sozinho", async () => {
+    banco = { user_id: "u1", username: "pietro" };
+    bancoToken = null;
+    const p = await buscarPerfil("u1");
+    expect(p.username).toBe("pietro");
+    expect(p.share_id).toBeUndefined();
+  });
 });
 
 describe("salvarPerfil", () => {
@@ -65,14 +122,51 @@ describe("salvarPerfil", () => {
   });
 
   it("mescla com o que já existia, sem apagar o resto", async () => {
-    banco = { user_id: "u1", username: "pietro", share_id: "abc" };
+    banco = { user_id: "u1", username: "pietro" };
     await salvarPerfil("u1", { visibilidade: "publico" });
     expect(gravar).toHaveBeenCalledWith({
       user_id: "u1",
       username: "pietro",
-      share_id: "abc",
       visibilidade: "publico",
     });
+  });
+
+  // ---------- o token não pode voltar para `perfis` ----------
+  // O `buscarPerfil` devolve UM objeto com os dois lados mesclados, para
+  // as telas não saberem que a coluna mudou de casa. O preço é este: o
+  // objeto que sobe carrega os campos do token junto, e mandá-los para
+  // `perfis` daria erro assim que a coluna sair de lá — e, antes disso,
+  // gravaria no lugar errado calado.
+  it("o token não é gravado de volta em `perfis`", async () => {
+    banco = { user_id: "u1", username: "pietro" };
+    bancoToken = { user_id: "u1", share_id: "abc", share_enabled: true };
+    await salvarPerfil("u1", { visibilidade: "publico" });
+    const linha = gravar.mock.calls[0][0];
+    expect(linha.share_id, "o token voltou para a tabela errada").toBeUndefined();
+    expect(linha.share_enabled).toBeUndefined();
+    expect(linha.username, "o resto do perfil precisa continuar subindo").toBe("pietro");
+  });
+
+  // Gravar sempre criaria a linha do token a cada troca de nome ou de
+  // tema. Ela nasce sozinha no cadastro; aqui só se mexe quando pedem.
+  it("a tabela do token só é tocada quando o token muda", async () => {
+    banco = { user_id: "u1", username: "pietro" };
+    await salvarPerfil("u1", { visibilidade: "publico" });
+    expect(gravarToken).not.toHaveBeenCalled();
+
+    await salvarPerfil("u1", { share_enabled: true });
+    expect(gravarToken).toHaveBeenCalledWith({ user_id: "u1", share_enabled: true });
+  });
+
+  // A forma do retorno é contrato: `alternarEstantePublica` lê
+  // `novo.share_enabled` para escolher o texto do aviso, e o
+  // EstantePublicaCard monta o link com `perfil.share_id`.
+  it("o retorno continua vindo com os dois lados juntos", async () => {
+    banco = { user_id: "u1", username: "pietro" };
+    bancoToken = { user_id: "u1", share_id: "abc", share_enabled: false };
+    const novo = await salvarPerfil("u1", { share_enabled: true });
+    expect(novo.username).toBe("pietro");
+    expect(novo.share_enabled).toBe(true);
   });
 
   // ---------- a corrida que o ler-então-gravar tinha ----------

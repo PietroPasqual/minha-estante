@@ -2,9 +2,35 @@ import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: Perfil ----------
 
+// ---------- o token do link mora em OUTRA tabela ----------
+// `share_id` é a chave da estante pública: quem o tem, lê a estante. Ele
+// vivia em `perfis`, e a política "perfil publico e publico" entrega a
+// linha inteira de qualquer perfil público para qualquer pessoa logada —
+// token incluso. Como `visibilidade` nasce 'publico', isso valia para
+// todo mundo por padrão.
+//
+// Permissão por COLUNA não resolveria: dono e estranho são o mesmo papel
+// (`authenticated`), então tirar a coluna do papel tiraria do dono junto.
+// A separação que existe é por linha, e é a RLS que a faz — daí a
+// `perfis_share`, cuja única política é "só o dono".
+//
+// ---------- e por que as duas leituras viram UM objeto ----------
+// O resto do app lê `perfil.share_id` e `perfil.share_enabled` como se
+// fossem campos do perfil (EstantePublicaCard.jsx, o store, o backup).
+// Mesclar aqui mantém essa forma: a mudança fica presa neste arquivo, e
+// nenhuma tela precisa saber que a coluna mudou de casa.
+const CAMPOS_DO_TOKEN = ["share_id", "share_enabled"];
+
 export async function buscarPerfil(userId) {
-  const { data } = await sb.from("perfis").select("*").eq("user_id", userId).maybeSingle();
-  return data;
+  const [{ data }, { data: token }] = await Promise.all([
+    sb.from("perfis").select("*").eq("user_id", userId).maybeSingle(),
+    sb.from("perfis_share").select("share_id, share_enabled").eq("user_id", userId).maybeSingle(),
+  ]);
+  // `data` nulo é conta sem perfil ainda — e nesse caso não há o que
+  // mesclar: devolver `{...token}` inventaria um perfil que não existe,
+  // e o `salvarPerfil` passaria a criar linha em `perfis` sem querer.
+  if (!data) return data;
+  return { ...data, ...(token || {}) };
 }
 
 // Uma gravação por vez, por usuário — ver o comentário em `salvarPerfil`.
@@ -32,13 +58,42 @@ export function salvarPerfil(userId, campos) {
     .catch(() => {}) // uma falha anterior não pode travar as gravações seguintes
     .then(async () => {
       const atual = (await buscarPerfil(userId)) || {};
+      // ---------- a gravação se divide em duas ----------
+      // O objeto que sobe é o mesmo que desceu, e ele carrega os campos
+      // do token junto. Mandá-los para `perfis` daria erro assim que a
+      // coluna sair de lá (parte 2 do SQL) — e, antes disso, gravaria no
+      // lugar errado em silêncio.
+      const doPerfil = { ...atual, ...campos };
+      const doToken = {};
+      for (const k of CAMPOS_DO_TOKEN) {
+        if (k in doPerfil) {
+          doToken[k] = doPerfil[k];
+          delete doPerfil[k];
+        }
+      }
+
       const { data, error } = await sb
         .from("perfis")
-        .upsert({ ...atual, user_id: userId, ...campos }, { onConflict: "user_id" })
+        .upsert({ ...doPerfil, user_id: userId }, { onConflict: "user_id" })
         .select()
         .maybeSingle();
       if (error) throw error;
-      return data;
+
+      // Só quando o chamador MEXEU no token. Gravar sempre criaria a
+      // linha em toda troca de nome ou de tema, e a linha do token
+      // nasce sozinha no cadastro.
+      let token = null;
+      if (CAMPOS_DO_TOKEN.some((k) => k in campos)) {
+        const r = await sb
+          .from("perfis_share")
+          .upsert({ ...doToken, user_id: userId }, { onConflict: "user_id" })
+          .select("share_id, share_enabled")
+          .maybeSingle();
+        if (r.error) throw r.error;
+        token = r.data;
+      }
+      // devolve com a mesma forma de sempre, para quem chamou não notar
+      return { ...data, ...(token || doToken) };
     });
   filaPerfil.set(userId, proxima);
   return proxima;
