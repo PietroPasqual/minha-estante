@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Escolha from "../../components/Escolha";
 import { useStore } from "../../store/useStore";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { calcularStats, CONQUISTAS } from "../../lib/conquistas";
@@ -72,26 +73,25 @@ export default function TituloCard() {
           conquistas ficava bem, mas quem desbloqueou muitas via a lista
           inteira toda vez que só queria trocar o selo: o cartão de
           Título sozinho passou a ocupar mais tela que qualquer outro do
-          Perfil. Um <select> mostra só a escolha atual fechado, e a
-          lista inteira só quando a pessoa realmente quer trocar — mesmo
-          controle (e o mesmo `::picker(select)` estilizado) que o resto
-          do app já usa para status e ordenação, então não é nativo cru
-          nem um componente novo para manter. */}
-      <div className="select-wrap">
-        <select
-          className="titulo-select"
-          aria-label="Título da conta"
-          value={atual}
-          disabled={salvando}
-          onChange={(e) => escolher(e.target.value)}
-        >
-          {disponiveis.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-      </div>
+          Perfil.
+
+          Virou `<select>`, e o `<select>` trouxe o problema de volta por
+          outro lado: a lista que ele abre é desenhada pelo SISTEMA. O
+          `appearance: base-select` deveria resolver isso pelo CSS — o
+          app tem essas regras e elas funcionam —, mas é recurso muito
+          novo, e onde falta suporte volta o azul do Windows e a folha
+          com bolinhas do Android. Fotografado pelo dono nos dois.
+
+          O `<Escolha>` é desenhado pelo app, então é igual em todo
+          lugar. O que ele custa está escrito no componente: o teclado do
+          `<select>` teve de ser refeito à mão. */}
+      <Escolha
+        rotulo="Título da conta"
+        valor={atual}
+        opcoes={disponiveis}
+        desabilitado={salvando}
+        aoEscolher={escolher}
+      />
 
       {/* Dizer quantos faltam é o que transforma a lista curta de hoje
           numa promessa, em vez de parecer que só existem estes. */}
