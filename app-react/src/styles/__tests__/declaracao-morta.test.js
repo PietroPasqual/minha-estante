@@ -150,6 +150,80 @@ describe("nenhuma declaração do CSS morre em silêncio", () => {
     expect([...new Set(mortas)]).toEqual([]);
   });
 
+  // ---------- a terceira morte: dois `@media` que se cobrem ----------
+  // Os dois testes acima cobrem "mesmo contexto" e "@media contra a
+  // base". Falta o caso em que os DOIS lados são `@media`, e a faixa de
+  // um contém a do outro.
+  //
+  // Achado numa revisão, e confirmado no navegador: `.cover` pedia
+  // 50x72 dentro de `@media (max-width: 379px)` e desenhava 62x88 num
+  // telefone de 360px, porque o bloco de `max-width: 559px` — que
+  // também vale a 360 — vem DEPOIS no arquivo. A regra do telefone
+  // pequeno nunca chegou a uma tela.
+  //
+  // ---------- o critério é CONTER, e não "se cruzar" ----------
+  // Faixas que se cruzam pela metade não são letra morta: a regra de
+  // baixo vence só na parte comum, e a de cima continua valendo no
+  // resto. Morre quem tem a faixa inteira coberta por uma regra escrita
+  // depois — aí não sobra largura nenhuma em que ela apareça.
+  //
+  // Só entram contextos feitos SÓ de largura. `prefers-color-scheme` e
+  // companhia não se comparam por intervalo, e chutar ali daria alarme
+  // falso, que é o jeito mais rápido de um teste virar ruído.
+  const faixa = (ctx) => {
+    const consultas = (ctx || "").split(" > ").filter(Boolean);
+    let min = 0;
+    let max = Infinity;
+    for (const c of consultas) {
+      const condicoes = [...c.matchAll(/\((min|max)-width:\s*(\d+)px\)/g)];
+      // uma consulta com QUALQUER outra condição sai da comparação
+      if (
+        !condicoes.length ||
+        c
+          .replace(/@media\s*/, "")
+          .replace(/\((min|max)-width:\s*\d+px\)\s*(and)?\s*/g, "")
+          .trim()
+      )
+        return null;
+      for (const [, lado, px] of condicoes)
+        if (lado === "min") min = Math.max(min, Number(px));
+        else max = Math.min(max, Number(px));
+    }
+    return { min, max };
+  };
+
+  it("nenhuma regra de @media morre para outra @media de faixa maior", () => {
+    const porSeletor = new Map();
+    for (const [chave, ocorrencias] of regras) {
+      const [ctx, sel] = chave.split(" || ");
+      if (!ctx) continue; // a base já é assunto do teste anterior
+      const f = faixa(ctx);
+      if (!f) continue;
+      if (!porSeletor.has(sel)) porSeletor.set(sel, []);
+      for (const o of ocorrencias) porSeletor.get(sel).push({ ...o, ctx, f });
+    }
+
+    const mortas = [];
+    for (const [sel, lista] of porSeletor) {
+      for (const x of lista)
+        for (const y of lista) {
+          if (y.linha <= x.linha || y.ctx === x.ctx) continue;
+          // a faixa de `y` precisa CONTER a de `x`
+          if (!(y.f.min <= x.f.min && y.f.max >= x.f.max)) continue;
+          const props = propriedadesDe(x.corpo);
+          const depois = propriedadesDe(y.corpo);
+          for (const [prop, valor] of props)
+            if (depois.has(prop))
+              mortas.push(
+                `linha ${x.linha}: \`${sel} { ${prop}: ${valor} }\` dentro de ` +
+                  `[${x.ctx}] nunca chega à tela — a linha ${y.linha} redeclara ` +
+                  `(${depois.get(prop)}) em [${y.ctx}], que cobre a faixa inteira`
+              );
+        }
+    }
+    expect([...new Set(mortas)]).toEqual([]);
+  });
+
   it("nenhuma propriedade é redeclarada pelo mesmo seletor no mesmo contexto", () => {
     const mortas = [];
     for (const [chave, ocorrencias] of regras) {

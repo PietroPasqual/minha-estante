@@ -3706,29 +3706,6 @@
     .amigo-chip button { padding: 5px 8px; font-size: 11px; }
   }
 
-  /* ---------- telas muito estreitas (<380px) ---------- */
-  @media (max-width: 379px) {
-    .masthead { padding: 15px 0 13px; }
-    .masthead h1 { font-size: clamp(1.6rem, 8.5vw, 2.1rem); }
-    .toolbar { gap: 7px; }
-    .search { padding: 10px; }
-    .tab { padding: 7px 9px; font-size: 11px; gap: 5px; }
-    .tab .count { font-size: 10px; padding: 1px 5px; }
-    .grade { grid-template-columns: repeat(2, 1fr); gap: 9px; }
-    .card { padding: 11px 11px 9px 19px; }
-    .cover { width: 50px; height: 72px; }
-    .card-title { font-size: 1.05rem; }
-    .cap-num, .cap-num-static { font-size: 1.2rem; min-width: 28px; }
-    .stepper, .icon-btn { width: 36px; font-size: 14px; }
-    .badge { font-size: 9px; padding: 2px 4px; }
-    .sort-select { font-size: 11px; padding: 8px 4px; }
-    .stats-btn { font-size: 14px; padding: 8px 3px; }
-    .fab { width: 54px; height: 54px; font-size: 28px; }
-    .modal { --modal-pad: 14px; padding: 0 var(--modal-pad) calc(18px + env(safe-area-inset-bottom, 0px)); }
-    .modal h2 { font-size: 1.3rem; }
-    .chip { font-size: 11px; padding: 8px 10px; }
-    .trilha-nome { width: 62px; font-size: 10px; }
-  }
 
   /* ---------- celular deitado (landscape baixo) ---------- */
   @media (max-height: 480px) and (orientation: landscape) {
@@ -5657,6 +5634,45 @@
     /* a barra de amigos rola sem cortar os chips */
     .amigosbar { gap: 7px; padding: 2px 0 8px; }
     .amigo-chip { flex: 0 0 auto; }
+  }
+
+  /* ---------- telas muito estreitas (<380px) ----------
+     ---------- e por que este bloco está AQUI embaixo ----------
+     Ele morava lá em cima, antes dos dez blocos de `max-width: 559px`.
+     E `@media` não acrescenta especificidade nenhuma: num telefone de
+     360px as duas consultas valem, o empate vai para a cascata, e quem
+     está por último vence. O bloco de 559px estava por último.
+
+     Resultado medido no Chromium a 360px, antes desta mudança: a capa
+     pedia 50x72 e desenhava 62x88, o `.cap-num` pedia 1.2rem e
+     desenhava 1.45rem, o `.card` pedia 11px de respiro e usava 12px.
+     Dez declarações escritas para o telefone pequeno, nenhuma na tela.
+
+     Aqui embaixo a ordem devolve o que estava escrito. O
+     declaracao-morta.test.js ganhou o teste que pega esta classe — duas
+     `@media` em que a faixa de uma contém a da outra — e é ele que
+     impede o bloco de subir de volta sem ninguém notar. */
+  @media (max-width: 379px) {
+    .masthead { padding: 15px 0 13px; }
+    .masthead h1 { font-size: clamp(1.6rem, 8.5vw, 2.1rem); }
+    .toolbar { gap: 7px; }
+    .search { padding: 10px; }
+    .tab { padding: 7px 9px; font-size: 11px; gap: 5px; }
+    .tab .count { font-size: 10px; padding: 1px 5px; }
+    .grade { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .card { padding: 11px 11px 9px 19px; }
+    .cover { width: 50px; height: 72px; }
+    .card-title { font-size: 1.05rem; }
+    .cap-num, .cap-num-static { font-size: 1.2rem; min-width: 28px; }
+    .stepper, .icon-btn { width: 36px; font-size: 14px; }
+    .badge { font-size: 9px; padding: 2px 4px; }
+    .sort-select { font-size: 11px; padding: 8px 4px; }
+    .stats-btn { font-size: 14px; padding: 8px 3px; }
+    .fab { width: 54px; height: 54px; font-size: 28px; }
+    .modal { --modal-pad: 14px; padding: 0 var(--modal-pad) calc(18px + env(safe-area-inset-bottom, 0px)); }
+    .modal h2 { font-size: 1.3rem; }
+    .chip { font-size: 11px; padding: 8px 10px; }
+    .trilha-nome { width: 62px; font-size: 10px; }
   }
 
   /* o esqueleto inicial some assim que o React assume */
