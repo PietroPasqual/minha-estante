@@ -1,4 +1,5 @@
 import { sb } from "../lib/supabase";
+import { limparNick } from "../lib/helpers";
 
 // ---------- Camada de serviço: Perfil ----------
 
@@ -111,6 +112,46 @@ export function salvarPerfil(userId, campos) {
     });
   filaPerfil.set(userId, proxima);
   return proxima;
+}
+
+// ---------- o @nick escolhido no cadastro vira linha aqui ----------
+// Chamado uma vez, na primeira sessão. Antes disso o @nick só existe
+// como metadado do Auth: a linha de `perfis` precisa de `auth.uid()`
+// para nascer, e no cadastro com confirmação por email a sessão só
+// aparece depois do clique no link.
+//
+// Devolve `null` quando não há nada a fazer — é o caso comum, em toda
+// abertura do app de quem já tem perfil.
+export async function reivindicarNick(user, perfilAtual) {
+  const desejado = limparNick(user?.user_metadata?.username);
+  // já tem perfil, ou nunca escolheu @nick no cadastro: nada a fazer
+  if (perfilAtual || !desejado || desejado.length < 3) return null;
+
+  // ---------- e daqui para baixo NADA pode escapar ----------
+  // Quem chama isto é o `useAuth`, no meio do caminho que carrega o
+  // perfil. Uma exceção aqui — rede fora, função ainda fechada ao
+  // visitante, corrida no índice único — cairia no `catch` de lá e
+  // levaria junto o `setPerfil`: a pessoa entraria SEM PERFIL por causa
+  // de um apelido.
+  //
+  // Um teste já pegou exatamente isso, com um dublê incompleto. O
+  // `try` largo é a resposta: reivindicar o @nick é um extra, e extra
+  // que falha não pode derrubar o essencial.
+  try {
+    // Entre o cadastro e o primeiro login cabe uma confirmação por
+    // email, que pode levar dias. O @nick estava livre quando a pessoa
+    // digitou; agora pode não estar — e sem esta conferida o `upsert`
+    // bateria no índice único.
+    if (!(await nickDisponivel(desejado))) return null;
+    return await salvarPerfil(user.id, {
+      username: desejado,
+      display_name: user.user_metadata?.display_name || "Leitor",
+    });
+  } catch {
+    // A saída é sempre a mesma: a pessoa escolhe o @nick nas
+    // Configurações, onde a conferência acontece com sessão.
+    return null;
+  }
 }
 
 // O @nick ainda está livre?
