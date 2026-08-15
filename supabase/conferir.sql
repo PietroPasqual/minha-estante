@@ -7,6 +7,16 @@
 --
 --  Serve para não rodar arquivo à toa nem ficar na dúvida se aquele
 --  SQL de semanas atrás chegou a ser executado.
+--
+--  ---------- por que é UM comando só, e não vários ----------
+--  O editor do painel mostra o resultado do ÚLTIMO comando. Este
+--  arquivo já teve quatro `select` no fim, e o dono rodou e recebeu de
+--  volta só o quarto — a nota de rodapé, que é a linha menos útil de
+--  todas. O relatório inteiro estava ali, atrás de uma aba que ele não
+--  tinha por que procurar.
+--
+--  Então é tudo um `select` só. Seja qual for o painel, seja qual for a
+--  aba que ele abrir, o que aparece é a resposta.
 -- ============================================================
 
 with itens as (
@@ -171,65 +181,75 @@ with itens as (
                    and policyname = 'atividade publica e publica')
 )
 
-select
-  case when pronto then '✅ já está' else '❌ FALTA' end as situacao,
-  item,
-  case when pronto then '—' else arquivo end            as rode_este_arquivo
-from itens
-order by pronto, item;
+-- ------------------------------------------------------------
+--  o relatório, num `select` só
+-- ------------------------------------------------------------
+--  `ordem` existe para o que importa ficar em cima: pendência
+--  primeiro, depois o que já está, e as observações no fim. Ela não
+--  aparece na saída — só manda no `order by`.
+select situacao, item, rode_este_arquivo from (
 
--- ---------- releituras.sql ----------
-select 'releituras.sql' as arquivo,
-  case when exists (
-    select 1 from information_schema.columns
-     where table_schema = 'public' and table_name = 'obras' and column_name = 'releituras'
-  ) then 'aplicado' else 'FALTA RODAR' end as situacao;
+  -- 1) a lista principal
+  select
+    case when pronto then 1 else 0 end                    as ordem,
+    case when pronto then '✅ já está' else '❌ FALTA' end as situacao,
+    item,
+    case when pronto then '—' else arquivo end            as rode_este_arquivo
+  from itens
 
+  -- 2) releituras.sql, que já vivia solto aqui embaixo
+  union all select
+    case when existe then 1 else 0 end,
+    case when existe then '✅ já está' else '❌ FALTA' end,
+    'obras.releituras (quantas vezes releu)',
+    case when existe then '—' else 'supabase/releituras.sql' end
+  from (select exists (
+          select 1 from information_schema.columns
+           where table_schema = 'public' and table_name = 'obras'
+             and column_name = 'releituras') as existe) r
 
--- ============================================================
---  o que NÃO entra na lista de cima, e por quê
--- ============================================================
---  Os dois blocos abaixo saem separados de propósito. Se entrassem
---  junto, apareceriam como "❌ FALTA" e o arquivo passaria a pedir
---  coisa que não é para rodar hoje — que é o jeito mais rápido de
---  alguém parar de confiar nele.
+  -- 3) o opcional, com o número que decide a hora
+  --
+  -- Não entra como "❌ FALTA" de propósito: o índice do
+  -- chat-em-escala.sql só serve depois que o `listarMensagens` passar a
+  -- filtrar por `conversa` em vez do OU. Antes disso ele é índice sem
+  -- uso mais custo de escrita em toda mensagem nova.
+  --
+  -- Em vez de mandar rodar, mostra a MAIOR CONVERSA de hoje ao lado da
+  -- régua — assim a decisão sai de um número, e não de um palpite.
+  union all select
+    2,
+    case when aplicado then '✅ já está'
+         else '⏸ ainda não — e está certo assim' end,
+    'chat-em-escala: maior conversa hoje tem ' || maior || ' mensagens (de '
+      || total || ' no total)',
+    case when aplicado then '—'
+         else 'rode o supabase/chat-em-escala.sql quando passar de alguns milhares' end
+  from (
+    select
+      exists (select 1 from information_schema.columns
+               where table_schema = 'public' and table_name = 'mensagens'
+                 and column_name = 'conversa')                as aplicado,
+      (select count(*) from public.mensagens)                 as total,
+      (select coalesce(max(c), 0) from (
+         select count(*) as c from public.mensagens
+          group by least(de, para), greatest(de, para)) t)     as maior
+  ) c
 
+  -- 4) e o que não tem estado para conferir
+  --
+  -- `limpar-capas-mangadex.sql` e `limpar-storage.sql` são faxina: um
+  -- `update`/`delete` que roda, resolve e não muda esquema. Rodar de
+  -- novo é sempre seguro; não rodar nunca não quebra nada.
+  --
+  -- `auditoria.sql` e `crescimento.sql` são leitura pura, pelo mesmo
+  -- motivo. E o `sondar-rls.mjs` não é SQL: roda no terminal, com duas
+  -- contas, e tenta ENTRAR em vez de ler o catálogo.
+  union all select
+    3,
+    'ℹ️ nada a fazer',
+    'faxina (limpar-*) e leitura (auditoria, crescimento) não deixam estado',
+    'o sondar-rls.mjs não é SQL: roda no terminal, ver o cabeçalho dele'
 
--- ---------- chat-em-escala.sql: só quando doer ----------
--- O arquivo tem o número medido: com 50 mil mensagens numa conversa, a
--- consulta de hoje lê as 50 mil para mostrar 100 (19,9 ms); com a
--- coluna e o índice, lê 100 (0,069 ms) e PARA de crescer.
---
--- Não é para rodar antes da hora, e a razão não é medo: o índice só
--- serve depois que o `listarMensagens` (app-react/src/services/
--- chatService.js) passar a filtrar por `conversa` em vez do OU. Rodar
--- só o SQL deixa um índice que ninguém usa e um custo de escrita a
--- mais em toda mensagem nova.
---
--- A régua: conversas passando de alguns MILHARES de mensagens. Abaixo
--- disso o app está bem, e isso foi medido, não estimado.
-select
-  'chat-em-escala.sql'                                       as arquivo,
-  case when exists (select 1 from information_schema.columns
-                     where table_schema = 'public' and table_name = 'mensagens'
-                       and column_name = 'conversa')
-       then 'aplicado' else 'ainda não — e está certo assim' end as situacao,
-  (select count(*) from public.mensagens)                    as mensagens_hoje,
-  (select coalesce(max(c), 0) from (
-     select count(*) as c from public.mensagens
-      group by least(de, para), greatest(de, para)) t)        as maior_conversa,
-  'rode quando `maior_conversa` passar de alguns milhares'    as regua;
-
-
--- ---------- os que não deixam marca ----------
--- `limpar-capas-mangadex.sql` e `limpar-storage.sql` são faxina: um
--- `update`/`delete` que roda, resolve e não muda esquema nenhum. Não há
--- o que conferir — rodar de novo é sempre seguro, e não rodar nunca não
--- quebra nada.
---
--- `auditoria.sql` e `crescimento.sql` são leitura pura, pelo mesmo
--- motivo.
---
--- `sondar-rls.mjs` não é SQL: roda no terminal, com duas contas, e
--- tenta ENTRAR em vez de ler o catálogo. Ver o cabeçalho dele.
-select 'faxina e leitura (limpar-*, auditoria, crescimento) não têm estado para conferir' as nota;
+) relatorio
+order by ordem, item;
