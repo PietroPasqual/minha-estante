@@ -24,7 +24,8 @@
 
 import * as estanteService from "../services/estanteService";
 import * as capaService from "../services/capaService";
-import { lerMeta, registrarLeitura } from "../lib/meta";
+import { lerMeta, registrarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
+import * as metaService from "../services/metaService";
 import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
 import { notasDaComunidade } from "../services/notasService";
 import { publicarAtividades } from "../services/feedService";
@@ -124,7 +125,86 @@ export const criarEstanteSlice = (set, get) => ({
   // --- meta semanal ---
   meta: lerMeta(),
 
-  atualizarMeta: () => set({ meta: lerMeta() }),
+  atualizarMeta: () => {
+    const meta = lerMeta();
+    set({ meta });
+    get().empurrarMeta(meta);
+  },
+
+  // ---------- o aparelho anda na frente, o banco vem atrás ----------
+  // A barra não pode esperar a rede para se mexer: quem marca capítulo
+  // vê o número subir na hora, e é o `registrarLeitura` local que faz
+  // isso. Esta função só leva o resultado para a tabela, e falhar aqui
+  // não pode atrapalhar nada — offline é caso de uso do app, não erro.
+  // Devolve a promessa já engolida (nunca rejeita) em vez de `undefined`:
+  // quem chama pode ignorar, como o `registrarLeitura` faz, mas o teste
+  // consegue esperar por ela — sem isso a falha de rede não é observável
+  // e a guarda do `catch` fica sem quem a defenda.
+  empurrarMeta: (meta) => {
+    const userId = get().user?.id;
+    if (!userId) return Promise.resolve();
+    return metaService.salvarMeta(userId, meta).catch(() => {});
+  },
+
+  // ---------- e a costura entre os dois ----------
+  // Chamada uma vez, ao entrar. Três casos:
+  //
+  //   sem linha no banco      sobe o que o aparelho tem (primeira vez, ou
+  //                           conta que usava a versão antiga)
+  //   semana diferente        o banco está velho: a semana virou desde a
+  //                           última gravação, e o `lidos` de lá é de
+  //                           outra semana. Vale o daqui, que o
+  //                           `lerMeta` já zerou.
+  //   mesma semana            fica o MAIOR `lidos`. Não é escolha
+  //                           estética: o número só cresce, e quem tem o
+  //                           maior é quem viu mais capítulos — o
+  //                           aparelho que ficou offline lendo, ou o
+  //                           outro em que a pessoa leu ontem. Somar
+  //                           contaria duas vezes o que os dois já
+  //                           tinham; pegar o do banco jogaria fora o
+  //                           que este aparelho registrou offline.
+  //
+  // O `alvo` é diferente: é uma configuração, não um contador. Vale o do
+  // banco quando existe, porque é o último que a pessoa escolheu em
+  // qualquer aparelho.
+  sincronizarMeta: async () => {
+    const userId = get().user?.id;
+    if (!userId) return;
+    let doBanco = null;
+    let semRede = false;
+    try {
+      doBanco = await metaService.buscarMeta(userId);
+    } catch {
+      // sem rede, ou a tabela ainda não criada: o app segue com o
+      // aparelho, que é exatamente como ele funcionava antes
+      semRede = true;
+    }
+    const local = lerMeta();
+    // Mesmo sem resposta o estado passa a valer o do aparelho: o logout
+    // apaga as chaves `meta:` (lib/cache.js) mas não recria a store, então
+    // entrar de novo pode encontrar em memória a meta de quem saiu.
+    if (semRede) {
+      set({ meta: local });
+      return;
+    }
+    if (!doBanco) {
+      set({ meta: local });
+      get().empurrarMeta(local);
+      return;
+    }
+    const semana = semanaAtual();
+    const mesmaSemana = doBanco.semana === semana;
+    const juntas = {
+      alvo: doBanco.alvo ?? local.alvo,
+      semana,
+      lidos: mesmaSemana ? Math.max(local.lidos, doBanco.lidos ?? 0) : local.lidos,
+    };
+    set({ meta: gravarMeta(juntas) });
+    // só volta ao banco quando o resultado difere do que está lá — senão
+    // toda abertura do app escreveria uma linha igual
+    if (!mesmaSemana || juntas.lidos !== doBanco.lidos || juntas.alvo !== doBanco.alvo)
+      get().empurrarMeta(juntas);
+  },
   // Atualiza a estante E o cache de uma vez. Usar isto em vez de
   // set({ obras }) evita que o cache fique parado no momento do
   // carregamento — era o que fazia o app reabrir com números antigos.
@@ -496,7 +576,9 @@ export const criarEstanteSlice = (set, get) => ({
     const novo = Math.max(0, antes + delta);
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
     if (delta > 0) {
-      set({ meta: registrarLeitura(delta) }); // conta para a meta semanal
+      const meta = registrarLeitura(delta); // conta para a meta semanal
+      set({ meta });
+      get().empurrarMeta(meta);
       const h = new Date().getHours();
       if (h < 5) escrever("achv:coruja", "1"); // conquista Coruja
     }
@@ -747,7 +829,9 @@ export const criarEstanteSlice = (set, get) => ({
     const delta = novo - antes;
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
     if (delta > 0) {
-      set({ meta: registrarLeitura(delta) });
+      const meta = registrarLeitura(delta);
+      set({ meta });
+      get().empurrarMeta(meta);
       get().registrarNoHistorico(id, delta);
     }
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
