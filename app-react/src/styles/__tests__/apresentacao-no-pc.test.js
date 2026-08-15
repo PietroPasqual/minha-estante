@@ -75,9 +75,12 @@ describe("a apresentação ocupa o monitor", () => {
   //
   // Quem trocar isto de volta por `1fr` traz o "meio feio" junto.
   it("no monitor largo, a coluna do card não é fração", () => {
+    // Localizado pelo CONTEÚDO, e não pelo número do `@media`: o piso já
+    // mudou duas vezes (1600 → 1400) e um teste que crava a largura cai
+    // por uma troca que não tem nada a ver com o que ele guarda.
     const largo = REGRAS.filter(
-      (r) => r.sel === ".apresenta-wrap" && /grid-template-columns/.test(r.corpo)
-    ).filter((r) => /min-width:\s*1[6-9]\d\d/.test(r.contexto));
+      (r) => r.sel === ".apresenta-wrap" && /grid-template-columns:[^;]*\d+px/.test(r.corpo)
+    );
     expect(largo.length, "sumiu a repartição do monitor largo").toBeGreaterThan(0);
     for (const r of largo) {
       const cols = r.corpo.match(/grid-template-columns:\s*([^;]+)/)[1];
@@ -168,11 +171,19 @@ describe("a apresentação ocupa o monitor", () => {
 // ~450px, então dois cards mais os vãos já comem 1028px — na caixa de
 // 980px do arranjo de duas colunas sobrariam 0px para a frase.
 describe("os exemplos vão para as pontas no monitor largo", () => {
-  const noLargo = (r) => /min-width:\s*1600px/.test(r.contexto);
-  const doLargo = (sel) => REGRAS.filter((r) => r.sel === sel).find(noLargo);
+  // O bloco é achado pela regra de três colunas, e o resto do arranjo
+  // pelo `@media` DELA — em vez de cada teste repetir o número do piso.
+  // Ele já mudou de 1600 para 1400 (a largura em CSS de um notebook 1920
+  // com escala de 125% é 1536, então o arranjo nunca chegava a valer), e
+  // cravar a largura fazia cinco testes caírem por causa disso.
+  const tresColunas = REGRAS.filter(
+    (r) => r.sel === ".apresenta-wrap" && /grid-template-columns:[^;]*px[^;]*px/.test(r.corpo)
+  )[0];
+  const doLargo = (sel) =>
+    REGRAS.filter((r) => r.sel === sel).find((r) => r.contexto === tresColunas?.contexto);
 
   it("a caixa tem três colunas, e as das pontas são fixas", () => {
-    const wrap = doLargo(".apresenta-wrap");
+    const wrap = tresColunas;
     expect(wrap, "sumiu o arranjo do monitor largo").toBeTruthy();
     const cols = wrap.corpo
       .match(/grid-template-columns:\s*([^;]+)/)[1]
