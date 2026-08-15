@@ -142,7 +142,12 @@ export const GUIA = [
   {
     emo: "🛒",
     nome: "Comprar",
-    desc: "Em mangás e livros, o link leva à Amazon e o app ganha uma comissão — o preço é o mesmo pra você",
+    // A primeira frase é LITERAL, e não escolha de redação: o Acordo
+    // Operacional do Programa de Associados exige que ela apareça
+    // claramente no site, nesse formato. Reescrevê-la com outras
+    // palavras — como estava — diz a mesma coisa e não cumpre a
+    // exigência.
+    desc: "Como associado da Amazon, eu ganho com compras qualificadas. Em mangás e livros, o botão Comprar leva à loja, e o preço é o mesmo pra você",
   },
 ];
 
