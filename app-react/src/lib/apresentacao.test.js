@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { GUIA } from "./guia";
+import { CONQUISTAS } from "./conquistas";
 import { destaquesDaApresentacao, TAGLINE, SUBTITULO } from "./apresentacao";
 
 // ---------- a garantia central deste arquivo ----------
@@ -95,5 +96,30 @@ describe("o texto de cabeçalho existe e não está vazio", () => {
       expect(src, `${t} não usa a frase compartilhada`).toContain("TAGLINE");
       expect(src, `${t} tem a frase escrita à mão`).not.toContain(trecho);
     }
+  });
+});
+
+// ---------- o número de medalhas é uma promessa, e ela vence ----------
+// O verbete "Conquistas" do Guia diz quantas medalhas existem, e esse
+// texto é um dos seis destaques da apresentação: é a primeira coisa que
+// alguém sem conta lê sobre o app.
+//
+// Ele ficou desatualizado assim que uma conquista saiu da lista — a
+// "Retrospectiva", quando o dono pediu para tirar a função. Nada acusou:
+// o número está escrito à mão numa string, e string não confere com
+// nada.
+//
+// O teste não obriga o texto a ter um formato; ele só cobra que o número
+// que estiver ali seja o número que existe.
+describe("o Guia não promete medalha que não existe", () => {
+  it("o número no verbete bate com a lista de conquistas", () => {
+    const verbete = GUIA.find((g) => g.nome === "Conquistas");
+    expect(verbete, "o verbete das conquistas sumiu do Guia").toBeTruthy();
+    const dito = verbete.desc.match(/\d+/);
+    expect(dito, `o verbete parou de dizer um número: "${verbete.desc}"`).toBeTruthy();
+    expect(
+      Number(dito[0]),
+      "a apresentação promete um número de medalhas diferente do que o app tem"
+    ).toBe(CONQUISTAS.length);
   });
 });

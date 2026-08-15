@@ -60,7 +60,7 @@ export const GUIA = [
   {
     emo: "🏆",
     nome: "Conquistas",
-    desc: "44 medalhas desbloqueáveis dentro do 📊 Stats",
+    desc: "43 medalhas desbloqueáveis dentro do 📊 Stats",
   },
   {
     emo: "📊",
@@ -91,11 +91,6 @@ export const GUIA = [
     emo: "🎯",
     nome: "Meta semanal",
     desc: "Defina quantos caps ler por semana; a barra enche a cada +",
-  },
-  {
-    emo: "✨",
-    nome: "Wrapped",
-    desc: "Sua retrospectiva em cards — dentro do 📊 Stats",
   },
   {
     emo: "📦",

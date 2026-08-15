@@ -354,13 +354,6 @@ const Disquete = I(
     <rect x="7.5" y="13" width="9" height="7.5" rx="1" />
   </>
 );
-const Projetor = I(
-  <>
-    <rect className="corpo" x="2.5" y="7" width="19" height="11" rx="2" />
-    <path d="m10 10.5 5 2.5-5 2.5z" />
-    <path d="M6.5 21h11" />
-  </>
-);
 const Lua = I(<path className="corpo" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.6 8.6 0 1 0 20 14.5z" />);
 
 // ---------- o mapa ----------
@@ -417,7 +410,6 @@ export const ICONES_CONQUISTA = {
   "Um ano juntos": Bolo,
 
   Precavido: Disquete,
-  Retrospectiva: Projetor,
   Coruja: Lua,
 };
 

@@ -16,9 +16,8 @@ import PortaDeEntrada from "./features/auth/PortaDeEntrada";
 import ObraForm from "./features/estante/ObraForm";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
-// abertos — quem faz login não baixa o código do Wrapped, do Guia, etc.
+// abertos — quem faz login não baixa o código do Guia, da roleta, etc.
 const StatsModal = lazy(() => import("./features/stats/StatsModal"));
-const WrappedModal = lazy(() => import("./features/stats/WrappedModal"));
 const RoletaModal = lazy(() => import("./features/estante/RoletaModal"));
 const RecoveryModal = lazy(() => import("./features/auth/RecoveryModal"));
 const GuiaModal = lazy(() => import("./features/guia/GuiaModal"));
@@ -49,7 +48,6 @@ export default function App() {
   const listaId = busca.get("lista");
   const formAberto = useStore((s) => s.formAberto);
   const statsAberto = useStore((s) => s.statsAberto);
-  const wrappedAberto = useStore((s) => s.wrappedAberto);
   const roletaAberta = useStore((s) => s.roletaAberta);
   const recoveryAberto = useStore((s) => s.recoveryAberto);
   const guiaAberto = useStore((s) => s.guiaAberto);
@@ -109,11 +107,6 @@ export default function App() {
           {statsAberto && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}>
               <StatsModal />
-            </ErrorBoundary>
-          )}
-          {wrappedAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharWrapped()}>
-              <WrappedModal />
             </ErrorBoundary>
           )}
           {roletaAberta && (
