@@ -1772,7 +1772,14 @@
     margin-bottom: 6px;
     color: var(--ink);
   }
-  .field input, .field textarea, .field select {
+  /* O `.titulo-select` do Perfil entra nestas listas em vez de ganhar
+     regra própria: ele é um `<select>` de formulário como os outros, e
+     duplicar os números aqui seria criar dois lugares para mudar quando
+     a caixa do app mudar.
+     Ele ficou de fora quando nasceu e virou o único controle sem
+     estilo do app: 94x28 e transparente, contra 356x46 dos vizinhos —
+     medido, e foi o que o dono fotografou no celular. */
+  .field input, .field textarea, .field select, .titulo-select {
     width: 100%;
     border: 2px solid transparent;
     border-radius: 6px;
@@ -1789,7 +1796,7 @@
      nasceu destoando de todos os vizinhos. Tirando a aparência nativa,
      some também a setinha, daí o wrap com ::after (mesmo arranjo do
      .status-wrap no card). */
-  .field select {
+  .field select, .titulo-select {
     appearance: none;
     -webkit-appearance: none;
     padding-right: 34px;
@@ -1797,7 +1804,7 @@
   }
   /* a lista aberta é desenhada pelo sistema: sem isto ela sai preta no
      tema claro e ilegível no escuro */
-  .field select option { color: var(--ink); background: var(--surface); }
+  .field select option, .titulo-select option { color: var(--ink); background: var(--surface); }
   /* ---------- a lista que abre do <select> imita a de cima ----------
      Fotografado pelo usuário, no PC e no celular: "o dropdown de ⋯Mais
      está diferente dos outros". E estava — mas não por descuido. O menu
@@ -1825,6 +1832,7 @@
     select,
     .status-select,
     .field select,
+    .titulo-select,
     ::picker(select) {
       appearance: base-select;
     }
@@ -1843,7 +1851,8 @@
        nominalmente — de novo, classe ganha de elemento */
     option,
     .status-select option,
-    .field select option {
+    .field select option,
+    .titulo-select option {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -1874,6 +1883,18 @@
     ::picker-icon { color: var(--muted); transition: rotate 0.15s; }
     select:open::picker-icon { rotate: 180deg; }
     .status-select::picker-icon { display: none; }
+    /* ---------- e o `.select-wrap` é o mesmo caso ---------- */
+    /* Ele existe para pendurar um `▾` no `::after`, e o comentário dele
+       diz por quê: com `appearance: none` a seta do navegador some, e
+       sem uma nossa o campo fica sem indicação nenhuma de que abre.
+       O `base-select` deste bloco devolveu a seta do navegador — e aí
+       são DUAS, lado a lado, nos dois lugares que usam o wrap (a
+       situação de publicação no formulário da obra e o título no
+       Perfil). Apareceu ao medir o título contra os vizinhos.
+       Some a do navegador, e não a nossa: a nossa é a única que existe
+       em Safari e Firefox, onde este bloco inteiro é ignorado. Tirar o
+       `::after` deixaria aqueles dois sem seta alguma. */
+    .select-wrap select::picker-icon { display: none; }
   }
 
   .select-wrap { position: relative; display: block; }
@@ -1888,7 +1909,7 @@
   }
   .field input::placeholder, .field textarea::placeholder { color: rgba(var(--ink-rgb), 0.55); }
   .field textarea { min-height: 84px; resize: vertical; }
-  .field input:focus, .field textarea:focus, .field select:focus {
+  .field input:focus, .field textarea:focus, .field select:focus, .titulo-select:focus {
     outline: none;
     background: var(--surface);
     border-color: var(--ink);

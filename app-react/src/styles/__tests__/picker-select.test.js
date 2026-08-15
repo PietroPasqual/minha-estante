@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { analisarCss } from "./analisar-css";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 
@@ -74,10 +75,15 @@ describe("a lista do <select> imita o menu do app", () => {
   // medido no Chromium: `appearance: "none"`, o chip de status seguia com
   // a lista do sistema, exatamente onde a foto o pegou.
   it("o bloco vem DEPOIS das regras que precisa vencer", () => {
-    for (const antes of [".status-select {", "  .field select {"]) {
-      const i = css.indexOf(antes);
-      expect(i, `${antes} sumiu`).toBeGreaterThan(-1);
-      expect(inicio, `${antes} vem depois do @supports e ganha dele`).toBeGreaterThan(i);
+    // Por REGEX, e não por texto exato: as duas regras são listas de
+    // seletores, e a lista cresce. O `.titulo-select` entrou na do
+    // `.field select` e a busca literal por "  .field select {" parou de
+    // achar — o teste caiu por uma mudança que não tinha nada a ver com
+    // a ordem que ele guarda.
+    for (const antes of [/\n\s*\.status-select[^{,]*[,{]/, /\n\s*\.field select[^{]*\{/]) {
+      const achado = css.match(antes);
+      expect(achado, `${antes} sumiu`).toBeTruthy();
+      expect(inicio, `${antes} vem depois do @supports e ganha dele`).toBeGreaterThan(achado.index);
     }
   });
 
@@ -110,6 +116,20 @@ describe("a lista do <select> imita o menu do app", () => {
     expect(bloco).toMatch(/\.status-select::picker-icon\s*\{\s*display:\s*none/);
   });
 
+  // ---------- e o `.select-wrap` também ganhava duas ----------
+  // Mesmo caso do chip de status, e passou despercebido quando o
+  // `base-select` entrou: o wrap existe para pendurar um `▾` no
+  // `::after`, e o `appearance: base-select` devolveu a seta do
+  // navegador ao lado dela. São duas, nos dois lugares que usam o wrap
+  // — a situação de publicação no formulário da obra e o título no
+  // Perfil. Apareceu ao medir o título contra os selects vizinhos.
+  //
+  // Some a do NAVEGADOR: a nossa é a única que existe em Safari e
+  // Firefox, onde este bloco inteiro é ignorado.
+  it("quem tem seta própria não ganha a do navegador", () => {
+    expect(bloco).toMatch(/\.select-wrap select::picker-icon\s*\{\s*display:\s*none/);
+  });
+
   // ---------- nada disso pode vazar do @supports ----------
   // Onde não há suporte (Safari e Firefox, hoje) a lista nativa continua.
   // Uma regra de `option` solta do lado de fora não seria ignorada por
@@ -124,5 +144,47 @@ describe("a lista do <select> imita o menu do app", () => {
           true
         );
     }
+  });
+});
+
+// ---------- o select do Título anda junto com os de formulário ----------
+// Ele nasceu com uma classe própria e NENHUMA regra: 94x28 e
+// transparente, contra 356x46 dos vizinhos. Medido no Chromium, e foi o
+// que o dono fotografou no celular — "esse dropdown está diferente dos
+// outros".
+//
+// O conserto não foi dar regra própria a ele: foi pôr a classe nas
+// mesmas listas que os campos de formulário já usam. Este teste guarda
+// essa decisão de forma que sobrevive a mudanças de valor — ele não
+// olha número nenhum, só se os dois seletores continuam saindo da MESMA
+// regra.
+describe("o select do Título usa a caixa dos outros campos", () => {
+  const regras = analisarCss(css);
+
+  // Mesma linha = mesma regra: o `analisarCss` devolve uma entrada por
+  // seletor, então é a linha que diz que os dois estavam na mesma lista.
+  const linhasDe = (sel) => new Set(regras.filter((r) => r.sel === sel).map((r) => r.linha));
+
+  it("toda regra de `.field select` alcança o `.titulo-select`", () => {
+    const doCampo = linhasDe(".field select");
+    const doTitulo = linhasDe(".titulo-select");
+    expect(doCampo.size, "sumiram as regras dos selects de formulário").toBeGreaterThan(2);
+    const sozinhas = [...doCampo].filter((l) => !doTitulo.has(l));
+    expect(
+      sozinhas,
+      `o \`.titulo-select\` ficou de fora da(s) regra(s) da(s) linha(s) ${sozinhas.join(", ")} — ` +
+        "é assim que ele volta a destoar dos vizinhos"
+    ).toEqual([]);
+  });
+
+  // A que mais importa das cinco, e a que menos parece importar: dentro
+  // do `@supports`, classe ganha de elemento. Sem o nome dele ali, o
+  // `.titulo-select` fica com `appearance: none` e abre a lista NATIVA
+  // enquanto todos os outros abrem a estilizada — o defeito de novo, só
+  // que na lista aberta em vez da caixa fechada.
+  it("e a lista aberta dele é a estilizada, não a do sistema", () => {
+    const base = regras.filter((r) => r.sel === ".titulo-select" && /base-select/.test(r.corpo));
+    expect(base.length, "o `.titulo-select` não pede `appearance: base-select`").toBeGreaterThan(0);
+    expect(base[0].contexto).toMatch(/@supports/);
   });
 });
