@@ -94,6 +94,18 @@ describe("nenhum host novo entra sem passar pela política", () => {
   // aqui que é só imagem. O que não dá é passar batido.
   const SO_IMAGEM = new Set(["image.tmdb.org"]);
 
+  // ---------- e hosts para onde o app só NAVEGA ----------
+  // Um `<a href>` que abre outra aba é navegação, e navegação não passa
+  // pela CSP desta página: `connect-src` governa `fetch`, `img-src`
+  // governa imagem, e não há diretiva implementada que barre um link.
+  // Pôr a Amazon no `connect-src` seria abrir permissão de REDE para um
+  // host que o app nunca chama — permissão a mais, pelo motivo errado.
+  //
+  // A lista existe pela mesma razão da de cima: força a decisão. Host
+  // novo continua caindo no teste, e quem o acrescenta escolhe entre as
+  // três gavetas em vez de passar batido.
+  const SO_LINK = new Set(["www.amazon.com.br"]);
+
   const fontes = [];
   (function andar(dir) {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -118,7 +130,9 @@ describe("nenhum host novo entra sem passar pela política", () => {
     }
     // `.invalid` é reservado por RFC justamente para não existir: é o que
     // o app usa como endereço de mentira quando falta credencial
-    const deFora = [...achados].filter((h) => !h.endsWith(".invalid") && !SO_IMAGEM.has(h));
+    const deFora = [...achados].filter(
+      (h) => !h.endsWith(".invalid") && !SO_IMAGEM.has(h) && !SO_LINK.has(h)
+    );
     const semPermissao = deFora.filter((h) => !conexao.includes(h));
     expect(
       semPermissao,

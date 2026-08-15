@@ -130,6 +130,20 @@ export const GUIA = [
     nome: "Ordenações",
     desc: "Recentes, Atrasados ou A–Z, no seletor da barra",
   },
+  // ---------- isto aqui é declaração, não recurso ----------
+  // O "Comprar ↗" dos cards é link de afiliado: a loja paga uma
+  // comissão ao Estanty. Quem clica tem direito de saber disso ANTES de
+  // clicar, e o `rel="sponsored"` do link só fala com máquina. Este
+  // verbete é a parte que fala com gente.
+  //
+  // Fica no fim porque não é uma coisa a aprender a usar — é uma coisa a
+  // saber. E fica no Guia, e não escondido num rodapé, porque o Guia é
+  // onde o app já explica a si mesmo.
+  {
+    emo: "🛒",
+    nome: "Comprar",
+    desc: "Em mangás e livros, o link leva à Amazon e o app ganha uma comissão — o preço é o mesmo pra você",
+  },
 ];
 
 export const DICAS = [
