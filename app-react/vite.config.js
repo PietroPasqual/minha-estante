@@ -59,9 +59,21 @@ export default defineConfig({
         // `main.jsx` monta o React na página e não tem o que testar sem
         // um navegador; ele é justamente o que o E2E do M4 vai cobrir.
         "src/main.jsx",
+        // `tipos/tabelas.js` são 230 linhas de `@typedef` e UMA de
+        // código (`export {}`). O próprio cabeçalho dele diz: "ele não
+        // roda". O v8 conta as 230 como não executadas, e elas sozinhas
+        // derrubavam o total de 90,99% para 89,99% — abaixo do piso, com
+        // o CI vermelho por um arquivo que não tem o que testar.
+        //
+        // Não há teste que conserte isso: escrever um que importe o
+        // arquivo cobriria a linha do `export` e deixaria as outras 230
+        // exatamente como estão. Quem guarda este arquivo é o
+        // `npm run typecheck`, e o `colunas-do-banco.test.js` guarda os
+        // nomes de coluna que ele declara.
+        "src/tipos/tabelas.js",
       ],
       // Medição de 16/08/2026, arredondada para baixo: linhas e
-      // instruções 90,89%, ramos 88,65%, funções 80,80%.
+      // instruções 90,98%, ramos 88,65%, funções 80,73%.
       //
       // Funções fica bem abaixo das outras três porque o vazio está
       // concentrado em tela — um modal que nenhum teste monta conta zero
