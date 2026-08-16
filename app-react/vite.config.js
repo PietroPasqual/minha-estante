@@ -34,5 +34,44 @@ export default defineConfig({
       VITE_SUPABASE_URL: "https://testes.invalid",
       VITE_SUPABASE_ANON_KEY: "chave-de-teste",
     },
+
+    // ---------- cobertura: catraca, não meta ----------
+    // Os pisos abaixo são a MEDIÇÃO DE HOJE arredondada para baixo, e não
+    // um número aspiracional. Eles existem para uma coisa só: avisar
+    // quando a cobertura CAIR. Um piso inventado acima do real deixaria o
+    // CI vermelho no dia em que foi escrito, e a primeira reação a uma
+    // trava que grita sempre é desligá-la.
+    //
+    // Subir esses números é bem-vindo, e é uma linha visível no diff —
+    // como o teto do `orcamento.json`.
+    coverage: {
+      provider: "v8",
+      // `text-summary` para o log do CI (três linhas, não trezentas) e
+      // `html` para quem for procurar o vazio de verdade na máquina.
+      reporter: ["text-summary", "html"],
+      reportsDirectory: "coverage",
+      include: ["src/**/*.{js,jsx}"],
+      exclude: [
+        // Os próprios testes: contá-los mediria o quanto o teste executa
+        // a si mesmo, que é sempre quase 100% e não diz nada.
+        "src/**/*.test.{js,jsx}",
+        "src/**/__tests__/**",
+        // `main.jsx` monta o React na página e não tem o que testar sem
+        // um navegador; ele é justamente o que o E2E do M4 vai cobrir.
+        "src/main.jsx",
+      ],
+      // Medição de 16/08/2026, arredondada para baixo: linhas e
+      // instruções 90,89%, ramos 88,65%, funções 80,80%.
+      //
+      // Funções fica bem abaixo das outras três porque o vazio está
+      // concentrado em tela — um modal que nenhum teste monta conta zero
+      // função e uma linha só de import. Ver a seção "Testes" do README.
+      thresholds: {
+        lines: 90,
+        statements: 90,
+        functions: 80,
+        branches: 88,
+      },
+    },
   },
 });

@@ -50,8 +50,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Testes
-        run: npm test
+      # Com cobertura, e não `npm test` puro: os pisos do `vite.config.js`
+      # são catraca contra regressão, e catraca que só roda na máquina de
+      # quem lembra de rodar não é catraca. É a MESMA execução da suíte —
+      # o custo é a instrumentação, uns 20 segundos.
+      - name: Testes (com cobertura)
+        run: npm run test:coverage
 
       # o build não precisa das chaves do Supabase para compilar; as
       # de verdade ficam no painel do Cloudflare Pages —

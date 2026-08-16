@@ -167,7 +167,7 @@ sobrescrito por ela.
 
 ## Testes
 
-1497 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3092 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -176,6 +176,38 @@ Destaque: `components/__tests__/memo.test.jsx` prova que mexer numa obra não
 redesenha as outras. Se alguém remover o `memo` do Card ou quebrar as
 referências no store, esses testes falham — o ganho de desempenho não se
 perde em silêncio.
+
+### Cobertura
+
+`npm run test:coverage` mede e falha se cair abaixo do piso. Medição de
+16/08/2026, com 3084 testes: **90,89% de linhas e instruções, 88,65% de
+ramos, 80,80% de funções.** Os pisos no `vite.config.js` são esses números
+arredondados para baixo — catraca contra regressão, não meta. Subir é
+bem-vindo, e é uma linha visível no diff.
+
+A primeira surpresa foi ao contrário do esperado: os dois maiores arquivos
+do app, `store/estanteSlice.js` e `features/estante/ObraForm.jsx`, estão em
+91,6% e 93,8%. O vazio não está no que é grande — está no que ninguém monta.
+
+As três áreas mais descobertas, e o que fazer com cada uma:
+
+1. **`services/socialService.js` — 52,3% (134 linhas sem cobrir).** É o maior
+   buraco isolado do app, e o pior lugar para ter um: nome de coluna errado
+   num `.select()` só falha em produção. **Tarefa futura**, e é exatamente o
+   que o M2 (`// @ts-check` nos services) e o M4 (um E2E de verdade) existem
+   para atacar.
+2. **Os modais que nenhum teste monta — 339 linhas juntas.**
+   `AvatarCropModal.jsx` (2,5%), `EstantePublica.jsx` (0%), `RoletaModal.jsx`
+   (0%) e `RecomendarModal.jsx` (0%). É também o que puxa a linha de
+   *funções* para baixo das outras três: um componente que ninguém monta
+   conta zero função e uma linha só de import. O corte é por custo: o do
+   avatar depende de `<canvas>` e de gesto de arrastar, que o jsdom não tem.
+   Os outros três são **tarefa futura** e baratos — montar e conferir o que
+   aparece.
+3. **`App.jsx` — 0% (115 linhas).** Nada renderiza a raiz: ela é a ligação
+   dos hooks com os modais adiados, e testá-la com dublê provaria pouco.
+   **Dívida aceita** até o M4 — é justamente o que um E2E cobre de graça,
+   porque ele abre o app de verdade.
 
 ## Refino do CSS
 
