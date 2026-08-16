@@ -1,0 +1,7 @@
+{
+  "teto_gzip_bytes": 310000,
+  "medido_em": "2026-08-16",
+  "medido_gzip_bytes": 282136,
+  "regua": "soma de dist/assets, gzip nível 9 — ver scripts/orcamento.js",
+  "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo vai no commit que a sobe"
+}

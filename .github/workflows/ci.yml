@@ -65,3 +65,9 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://ci.invalid
           VITE_SUPABASE_ANON_KEY: chave-de-ci
+
+      # Depois do build, porque ele mede o que o build produziu. O teto
+      # mora no `app-react/orcamento.json`, e não aqui: subir o teto tem
+      # de ser uma linha visível no diff, com o motivo no commit.
+      - name: Tamanho do bundle
+        run: npm run orcamento

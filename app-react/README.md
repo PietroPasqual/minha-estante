@@ -134,6 +134,21 @@ agora:  sessão → [obras | amizades + grupos | perfil]  (juntas) → nomes
 **3. Grupos em 2 consultas em vez de 3.** As duas últimas não dependiam uma
 da outra e agora vão juntas.
 
+### O peso tem trava
+
+`npm run orcamento` soma o gzip de `dist/assets/` e falha se passar do teto
+guardado em `orcamento.json`. O CI roda isso depois do build, então um
+`npm install` distraído não engorda o app em silêncio.
+
+Medição de 16/08/2026: **275,5 kB** somando os 29 arquivos (gzip nível 9);
+teto em 302,7 kB, o valor de hoje + 10%. O número não é o que uma pessoa
+baixa — o Cloudflare comprime com os parâmetros dele, e metade dos arquivos
+é pedaço adiado que só chega se alguém abrir aquela tela. Ele é uma régua
+para comparar dois commits, e é só isso que precisa ser.
+
+Subir o teto é uma linha visível no diff, e o motivo vai no commit que a
+sobe.
+
 ## Eficiência
 
 Três otimizações medidas (não palpite):

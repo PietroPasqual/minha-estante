@@ -125,6 +125,20 @@ export default [
     languageOptions: { globals: { ...globals.node } },
   },
 
+  // ---------- Scripts de linha de comando ----------
+  // Rodam no Node, chamados pelo `package.json` e pelo CI: `process` e
+  // `console` são deles, não do navegador. Mesmo caso dos plugins.
+  //
+  // `no-console` desligado aqui, e só aqui: no app um `console.log`
+  // esquecido é lixo que chega ao navegador de quem usa, mas um script de
+  // linha de comando existe PARA escrever na saída — o relatório do
+  // tamanho do bundle é o produto dele, não um resto de depuração.
+  {
+    files: ["scripts/**/*.js"],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { "no-console": "off" },
+  },
+
   // ---------- Pages Functions (borda da Cloudflare) ----------
   // Rodam num "worker", que não é o navegador nem o Node: tem `fetch`,
   // `Request`/`Response` e `HTMLRewriter`, este último exclusivo da
