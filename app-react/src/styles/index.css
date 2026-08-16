@@ -379,18 +379,6 @@
     font-size: 10px; color: var(--muted); margin-bottom: 14px;
   }
 
-  /* ---------- conquistas: progresso ---------- */
-  .achv-prog {
-    display: block;
-    height: 4px;
-    margin-top: 5px;
-    border-radius: 2px;
-    background: rgba(var(--ink-rgb), 0.12);
-    overflow: hidden;
-  }
-  .achv-prog > span { display: block; height: 100%; background: var(--gold); }
-  .achv-num { font-size: 10px; color: var(--muted); }
-
   /* ---------- roleta: motivo da escolha ---------- */
   .roll-motivo {
     font-size: 12px;
@@ -2380,54 +2368,6 @@
   .bar.now { background: var(--red); }
   .bar-val { font-size: 10px; font-weight: 800; min-height: 12px; }
 
-  /* ---------- os blocos de estatística ---------- */
-  /* Frase antes de número: "1.9" não significa nada para quem não pensa
-     em desvio padrão; "suas notas variam bastante" significa. A `fraca`
-     é para o que ressalva ou explica uma ausência — precisa ser legível
-     e não pode competir com a frase principal. */
-  .stats-frases { margin: 12px 0 4px; }
-  .stats-frase {
-    margin: 0 0 6px;
-    font-size: 13.5px;
-    font-weight: 700;
-    line-height: 1.45;
-  }
-  .stats-frase.fraca { font-weight: 600; color: var(--muted); font-size: 12.5px; }
-  .stats-vazio {
-    margin: 8px 0 4px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--muted);
-    line-height: 1.45;
-  }
-
-  /* Duas colunas no celular de 360px também: são listas de cinco linhas
-     curtas, e empilhá-las jogaria a segunda para fora da dobra — junto
-     com a comparação, que é o motivo de as duas existirem. */
-  .genero-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
-  .genero-titulo {
-    margin: 12px 0 6px;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--muted);
-  }
-  .genero-lista { list-style: none; margin: 0; padding: 0; }
-  .genero-lista li {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    padding: 4px 0;
-    border-bottom: 1.5px dashed rgba(var(--ink-rgb), 0.14);
-    font-size: 12.5px;
-  }
-  .genero-lista li:last-child { border-bottom: none; }
-  /* O nome encolhe e corta; o número nunca — ele é a resposta, e um
-     "12" virando "1…" seria pior do que um título abreviado. */
-  .genero-nome { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .genero-num { margin-left: auto; flex: 0 0 auto; font-weight: 800; color: var(--muted); }
-
   /* ---------- trocar de vista (mapa ↔ colunas) ----------
      O título e o par de botões dividem a linha para o gráfico não perder
      altura no celular. Em 360px, com nome de mês longo, o par cai para a
@@ -2978,12 +2918,6 @@
   .roll-meta { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; flex-wrap: wrap; }
   .roll-cycling .roll-name { color: var(--muted); }
 
-  /* ---------- conquistas ---------- */
-  .achv-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin: 20px 0 8px; }
-  .achv-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  @media (min-width: 560px) {
-    .achv-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-  }
   /* ---------- as estatísticas são um painel, não uma folha ----------
      Quatro números, gráfico semanal, seis meses, notas, gêneros, tempo,
      anos e as conquistas — tudo empilhado numa coluna de 460px.
@@ -3004,7 +2938,6 @@
      folheável em vez de uma descida longa. */
   @media (min-width: 900px) {
     .painel-stats .stat-grid { grid-template-columns: repeat(4, 1fr); }
-    .painel-stats .achv-grid { grid-template-columns: repeat(3, 1fr); }
   }
   .achv {
     border: 2px solid var(--ink);
