@@ -212,7 +212,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3188 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3193 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -308,6 +308,30 @@ As três áreas mais descobertas, e o que fazer com cada uma:
    dos hooks com os modais adiados, e testá-la com dublê provaria pouco.
    **Dívida aceita** até o M4 — é justamente o que um E2E cobre de graça,
    porque ele abre o app de verdade.
+
+### O CSS do social saiu do arquivo inicial
+
+Mesmo padrão do `perfil.css`. Medido no `npm run build`:
+
+| | antes | depois |
+|---|---|---|
+| CSS inicial | 107,58 kB (20,62 gzip) | **99,11 kB (19,30 gzip)** |
+| pedaço do social | — | 8,51 kB (2,08 gzip) |
+
+Aqui o desconto vale mais do que parece: não é uma tela, são **oito portas
+adiadas** — a seção social, a estante e o perfil de um amigo, e os modais
+de comentários, novo post, repostar, recomendar e ranking. Quem nunca abre
+nenhuma delas nunca baixa nada disso.
+
+Foram 92 regras, e só as que ninguém de fora usa. As que dividem seletor
+com outra feature (`.card`, `.chip`, `.avatar`…) ficaram no `index.css`:
+movê-las deixaria a estante sem estilo até alguém abrir o social.
+`styles/__tests__/css-do-social.test.js` guarda a fronteira nos dois
+sentidos.
+
+Faltam a `estante.css` (onde o ganho é organização, não peso — a estante é
+a seção de entrada e não é adiada) e os modais raros (stats, roleta, guia,
+wrapped), esses sim adiados. Um arquivo por commit, medindo.
 
 ## Refino do CSS
 

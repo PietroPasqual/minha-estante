@@ -4,6 +4,9 @@ import * as social from "../../services/socialService";
 import AmigosBar from "../../components/AmigosBar";
 import { fmtChap, tipoDe, statusLabel, tempoRel } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
+// O CSS do social viaja no pedaço do social: cada porta adiada da
+// feature importa a folha, e o Vite a entrega uma vez só.
+import "./social.css";
 
 // ---------- Estante de um amigo (somente leitura) ----------
 // Reaproveita as classes do card, mas sem nenhum controle de edição.

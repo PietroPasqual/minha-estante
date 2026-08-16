@@ -3,6 +3,9 @@ import Trilha from "./Trilha";
 import Conversas from "../chat/Conversas";
 import AmigosBar from "../../components/AmigosBar";
 import { IconTrofeu } from "../../components/Icons";
+// O CSS do social viaja no pedaço do social: cada porta adiada da
+// feature importa a folha, e o Vite a entrega uma vez só.
+import "./social.css";
 
 // ---------- Área Social ----------
 // As abas ficam em TabsSocial (sempre visíveis); aqui só o conteúdo.
