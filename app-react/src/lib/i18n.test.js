@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { IDIOMAS, idiomaDoNavegador, traduzir } from "./i18n";
+import { describe, it, expect } from "vitest";
+import { IDIOMA_PADRAO, IDIOMAS, tagDeIdioma, traduzir } from "./i18n";
 
 describe("traduzir", () => {
   it("em português, devolve o texto como veio", () => {
@@ -20,29 +20,40 @@ describe("traduzir", () => {
   });
 });
 
-describe("idiomaDoNavegador", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("navegador em inglês vira 'en'", () => {
-    vi.stubGlobal("navigator", { language: "en-US" });
-    expect(idiomaDoNavegador()).toBe("en");
+// ---------- a etiqueta do `<html lang>` ----------
+// É o que diz ao leitor de tela COMO PRONUNCIAR o texto: com ela errada,
+// a voz lê português com fonética inglesa, e quem depende disso não tem
+// como corrigir do lado de lá.
+describe("tagDeIdioma", () => {
+  it("português leva a região junto, que é o que decide o sotaque", () => {
+    expect(tagDeIdioma("pt")).toBe("pt-BR");
   });
 
-  it("navegador em português vira 'pt'", () => {
-    vi.stubGlobal("navigator", { language: "pt-BR" });
-    expect(idiomaDoNavegador()).toBe("pt");
+  it("inglês não tem região a escolher aqui", () => {
+    expect(tagDeIdioma("en")).toBe("en");
   });
 
-  // Espanhol, francês etc. não têm tradução ainda — caem no português,
-  // que é o idioma original do app.
-  it("navegador em outro idioma qualquer também vira 'pt'", () => {
-    vi.stubGlobal("navigator", { language: "es-ES" });
-    expect(idiomaDoNavegador()).toBe("pt");
+  // A etiqueta vai para o `<html>` de qualquer jeito, então ela nunca
+  // pode sair vazia nem repetir o que veio: um `lang` inventado é pior
+  // que um `lang` errado, porque nem o buscador nem a voz sabem o que
+  // fazer com ele.
+  it("qualquer outra coisa cai no português, e não no que veio", () => {
+    expect(tagDeIdioma("es")).toBe("pt-BR");
+    expect(tagDeIdioma(undefined)).toBe("pt-BR");
+    expect(tagDeIdioma("")).toBe("pt-BR");
   });
 });
 
 describe("IDIOMAS", () => {
   it("são só os dois que o app entende hoje", () => {
     expect(IDIOMAS).toEqual(["pt", "en"]);
+  });
+
+  // O seletor está desligado enquanto a tradução não fecha (ver o
+  // cabeçalho do i18n.js): o padrão é o idioma em que o app está escrito
+  // de verdade, e não o do navegador de quem abre.
+  it("e o padrão é o idioma em que o app está escrito", () => {
+    expect(IDIOMA_PADRAO).toBe("pt");
+    expect(IDIOMAS).toContain(IDIOMA_PADRAO);
   });
 });

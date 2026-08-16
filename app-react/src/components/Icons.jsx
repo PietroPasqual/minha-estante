@@ -213,6 +213,11 @@ export const IconGuia = (p) => (
 //
 // Os dois arcos verticais bastam: com mais meridianos o desenho vira
 // rabisco nos 15px em que ele é usado.
+//
+// ---------- e hoje ele não é desenhado em lugar nenhum ----------
+// O seletor saiu do cabeçalho enquanto a tradução não fecha (ver
+// lib/i18n.js). Fica aqui, como o dicionário fica lá: religar o botão é
+// uma linha, e redesenhar o globo não seria.
 export const IconGlobo = (p) => (
   <svg {...base} {...p}>
     <circle cx="12" cy="12" r="9" />
