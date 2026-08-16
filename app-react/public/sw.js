@@ -16,6 +16,26 @@
 // em troca de não deixar essa porta aberta.
 const CACHE = "estanty-v4";
 
+// ---------- o `skipWaiting()` FICA, e isso foi decidido ----------
+// O desenho mais correto é o worker novo esperar na fila e só assumir
+// quando a pessoa aceitar (`postMessage` → `skipWaiting`). Não foi feito,
+// e o motivo não é preguiça:
+//
+// Quem espera na fila só assume quando TODA aba do app fecha. Num app
+// que vive instalado no celular, com a aba viva por dias, isso adia a
+// correção justamente para quem mais precisa dela — inclusive a correção
+// de um deploy quebrado, que é o caso em que se quer o worker novo o
+// quanto antes.
+//
+// E o incômodo que a fila evitaria já está tratado por outro caminho: o
+// `hooks/useAtualizacao.js` avisa que há versão nova e oferece o botão,
+// sem recarregar por baixo de quem está digitando. A pessoa continua
+// escolhendo a hora; o que ela não escolhe é qual worker responde ao
+// `fetch`, e para isso o novo é sempre a aposta melhor.
+//
+// O que o `skipWaiting()` NÃO conserta, e nada aqui conserta: a página
+// já carregada continua com o `index.html` velho na memória, pedindo
+// pedaços com os nomes antigos. Quem cuida disso é o `lib/adiado.js`.
 self.addEventListener("install", () => {
   self.skipWaiting();
 });

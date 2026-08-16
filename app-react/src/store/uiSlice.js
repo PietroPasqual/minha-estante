@@ -195,6 +195,23 @@ export const criarUiSlice = (set, get) => ({
 
   toast: null, // { msg, desfazer }
 
+  // Uma versão nova do app já baixou e está esperando. Fica na loja, e
+  // não só no toast, porque o toast some quando outro aviso o substitui
+  // — e a versão nova continua lá esperando depois disso.
+  atualizacaoPronta: false,
+
+  // ---------- avisar, e NÃO recarregar sozinho ----------
+  // Recarregar por baixo de quem está no meio de uma resenha ou de uma
+  // mensagem perde o texto. Quem decide a hora é quem está digitando.
+  avisarAtualizacao: () => {
+    if (get().atualizacaoPronta) return;
+    set({ atualizacaoPronta: true });
+    get().mostrarToast("Nova versão disponível", null, null, {
+      label: "Recarregar",
+      onClick: () => window.location.reload(),
+    });
+  },
+
   setAba: (aba) => {
     escrever("estante:tab", aba);
     set({ aba, confirmarId: null });
@@ -367,10 +384,15 @@ export const criarUiSlice = (set, get) => ({
   // rótulo próprio ({ label, onClick }) para avisos que oferecem uma
   // ação sem ser "voltar atrás" — hoje só o convite para adicionar
   // legenda ao post de começar/terminar (ver `publicarComLegenda`).
+  //
+  // `ms: null` deixa o aviso na tela até alguém agir. Existe por um caso
+  // só, e ele justifica: o aviso de versão nova não pode sumir sozinho.
+  // Um recado que aparece por três segundos enquanto a pessoa digita uma
+  // resenha é um recado que não foi dado.
   mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200, acao = null) => {
     clearTimeout(toastTimer);
     set({ toast: { msg, desfazer, acao } });
-    toastTimer = setTimeout(() => set({ toast: null }), ms);
+    if (ms !== null) toastTimer = setTimeout(() => set({ toast: null }), ms);
   },
 
   fecharToast: () => {
