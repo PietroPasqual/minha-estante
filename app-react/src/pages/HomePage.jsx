@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "../store/useStore";
 import { useTelaLarga } from "../hooks/useTelaLarga";
 import PaletaComandos from "../components/PaletaComandos";
@@ -101,6 +101,42 @@ export default function HomePage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [telaLarga]);
 
+  // ---------- pular para o conteúdo ----------
+  // Quem navega por teclado passava pelo rail inteiro (ou pelo cabeçalho)
+  // antes de chegar ao que veio ver — e de novo a cada troca de tela. É a
+  // peça mais básica de acessibilidade, e era a que faltava.
+  const conteudo = useRef(null);
+
+  // `preventDefault` e foco à mão, em vez de deixar o `#conteudo` do href
+  // trabalhar sozinho. Dois motivos, e o segundo é daqui:
+  //
+  // 1. Nem todo navegador move o foco ao seguir uma âncora — só o rolar é
+  //    universal. Com `tabIndex={-1}` no destino a maioria move, mas
+  //    "a maioria" não serve para a peça que existe para quem não usa
+  //    mouse.
+  // 2. O `#conteudo` gruda na URL, e a camada de rota (hooks/useRota.js)
+  //    carrega o `location.hash` em toda entrada que empilha. Um toque no
+  //    atalho deixaria `#conteudo` colado em cada endereço da visita.
+  const pularParaConteudo = (e) => {
+    e.preventDefault();
+    conteudo.current?.focus();
+    conteudo.current?.scrollIntoView?.();
+  };
+
+  // Trocar de seção manda o foco para o `<main>`. Sem isto o teclado
+  // continua de onde estava — num botão de menu que já não descreve a
+  // tela —, e o leitor de tela não anuncia que a página inteira mudou.
+  //
+  // Guardado pelo valor ANTERIOR: focar na montagem roubaria o foco de
+  // quem acabou de abrir o app, sem ninguém ter navegado para lugar
+  // nenhum.
+  const secaoAnterior = useRef(secao);
+  useEffect(() => {
+    if (secaoAnterior.current === secao) return;
+    secaoAnterior.current = secao;
+    conteudo.current?.focus();
+  }, [secao]);
+
   // uma conversa aberta é a única tela que ocupa a altura toda da janela:
   // o painel rola por dentro e o campo de escrever fica sempre à vista,
   // como no Discord/WhatsApp Web. Sem conversa a mesma aba mostra os
@@ -129,9 +165,17 @@ export default function HomePage() {
       id="app-view"
       className={`secao-${secao} com-rail ${railRecolhido ? "rail-recolhido" : ""} ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""}`}
     >
+      {/* Primeiro filho do `#app-view`, e não do `<main>`: ele precisa ser
+          a PRIMEIRA parada do Tab, antes do rail e do cabeçalho. Fica
+          fora da tela até receber foco — ver `.pular-conteudo`. */}
+      <a className="pular-conteudo" href="#conteudo" onClick={pularParaConteudo}>
+        Pular para o conteúdo
+      </a>
       <RailNav />
       <Masthead />
-      <main className="container">
+      {/* `tabIndex={-1}` para o `<main>` poder RECEBER foco sem entrar na
+          ordem do Tab: ninguém tabula "para dentro" de um container. */}
+      <main className="container" id="conteudo" tabIndex={-1} ref={conteudo}>
         {/* a barra de ferramentas é da estante: não faz sentido no social/perfil */}
         {secao === "lib" && !amigoAberto && !amigoPerfilAberto && <Toolbar />}
         {/* ---------- as abas da estante são DA ESTANTE ---------- */}

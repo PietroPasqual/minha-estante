@@ -55,6 +55,7 @@ novo deploy.
 | Cache compartilhado de buscas (`midias` + `buscas`) | ✅ novo |
 | Importar lista do AniList e do MyAnimeList | ✅ novo |
 | Endereço próprio para cada seção, aba e modal (`?secao=`, `?aba=`, `?modal=`) | ✅ novo |
+| Atalho "pular para o conteúdo" e foco no `<main>` ao trocar de seção | ✅ novo |
 
 ## Estrutura
 
@@ -182,7 +183,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3112 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3129 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.

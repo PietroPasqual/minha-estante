@@ -5322,6 +5322,49 @@
   /* ---------- adaptativo: PC vs celular ---------- */
   .bottom-nav { display: none; }
   .mobile-only { display: none; }
+  /* ---------- pular para o conteúdo ---------- */
+  /* Fora da tela até receber foco, e não `display: none`: escondido de
+     verdade ele sairia da ordem do Tab e não existiria para ninguém —
+     é o mesmo motivo do `.sr-only` logo abaixo, com a diferença de que
+     este PRECISA aparecer quando chega a vez dele.
+
+     `fixed` para cair sempre no canto da janela: com `absolute` ele
+     apareceria na altura do topo do documento, que depois de rolar a
+     estante é longe do olho de quem apertou Tab.
+
+     O `z-index` passa do `--z-overlay` porque o cabeçalho é preso e a
+     tira do rail também: parar atrás de um deles é o mesmo que não
+     aparecer. Fica abaixo do toast, que é aviso e tem precedência. */
+  .pular-conteudo {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: calc(var(--z-overlay) + 5);
+    padding: 10px 16px;
+    background: var(--red);
+    color: var(--sobre-acento);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    box-shadow: 3px 3px 0 var(--ink);
+    font-weight: 800;
+    font-size: 14px;
+    text-decoration: none;
+    /* Sai do campo de visão pelo transform, e não por `top` negativo: o
+       `transform` não obriga o navegador a refazer layout, e a
+       transição fica de graça. */
+    transform: translateY(-200%);
+  }
+  .pular-conteudo:focus { transform: translateY(0); }
+  /* Sem anel: o próprio botão aparecendo do nada JÁ é a indicação de
+     foco, e o anel vermelho sobre fundo vermelho não se vê. */
+  .pular-conteudo:focus-visible { outline: none; }
+
+  /* O `<main>` recebe foco ao trocar de seção (ver HomePage.jsx). É foco
+     por programa, e não por teclado, então o `:focus-visible` global já
+     não desenharia anel — esta linha é para o navegador que discordar:
+     um retângulo em volta da página inteira assusta e não informa. */
+  #conteudo:focus { outline: none; }
+
   /* ---------- texto só para leitor de tela ---------- */
   /* O BottomNav perdeu os rótulos visíveis (Feed, Estante, Social, Perfil)
      quando virou quatro ícones — mas o nome de cada botão continua existindo
