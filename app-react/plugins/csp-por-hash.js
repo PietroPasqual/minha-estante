@@ -62,7 +62,12 @@ export const hashDe = (conteudo) =>
 export function trocarScriptSrc(headers, hashes) {
   if (!hashes.length) throw new Error("csp-por-hash: nenhum script embutido no HTML gerado");
 
-  const re = /^(\s*Content-Security-Policy:.*?script-src )([^;]*)(;|$)/ms;
+  // `[^;\n]` e não `[^;]`: sem excluir a quebra de linha, um `script-src`
+  // que fosse a ÚLTIMA diretiva (sem `;` no fim) engoliria as linhas
+  // seguintes do arquivo até achar um `;` — e elas seriam reescritas
+  // para dentro da CSP, levando junto o `X-Frame-Options`. Hoje ele não
+  // é o último, então isso funcionava por sorte.
+  const re = /^([^\n]*Content-Security-Policy:[^\n]*?script-src )([^;\n]*)(;|$)/m;
   const achado = headers.match(re);
   if (!achado) throw new Error("csp-por-hash: não achei o `script-src` da CSP no _headers");
   if (!achado[2].includes("'unsafe-inline'"))

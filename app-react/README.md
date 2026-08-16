@@ -212,7 +212,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3240 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3241 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -280,7 +280,7 @@ Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
 ### Cobertura
 
 `npm run test:coverage` mede e falha se cair abaixo do piso. Medição de
-16/08/2026, com 3240 testes: **90,98% de linhas e instruções, 88,63% de
+16/08/2026, com 3241 testes: **90,98% de linhas e instruções, 88,63% de
 ramos, 80,73% de funções.** Os pisos no `vite.config.js` são esses números
 arredondados para baixo — catraca contra regressão, não meta. Subir é
 bem-vindo, e é uma linha visível no diff.

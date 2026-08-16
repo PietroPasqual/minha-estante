@@ -112,6 +112,22 @@ describe("a troca no _headers", () => {
       /mexeu nele à mão/
     );
   });
+
+  // ---------- o `script-src` como ÚLTIMA diretiva ----------
+  // Hoje ele tem `;` depois, e por isso a versão anterior desta troca
+  // funcionava. Ela lia até o próximo `;` sem excluir a quebra de linha:
+  // bastava alguém reordenar as diretivas para o recorte atravessar o
+  // fim da linha e reescrever o `X-Frame-Options` para dentro da CSP.
+  it("não atravessa o fim da linha quando não há `;` no fim", () => {
+    const arquivo =
+      "/*\n  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'\n  X-Frame-Options: DENY\n";
+    const saida = trocarScriptSrc(arquivo, ["'sha256-aaa='"]);
+
+    expect(saida).toContain("script-src 'self' 'sha256-aaa='\n");
+    expect(saida, "o cabeçalho seguinte foi engolido pela CSP").toContain(
+      "\n  X-Frame-Options: DENY"
+    );
+  });
 });
 
 describe("as duas pontas que o plugin sozinho não garante", () => {
