@@ -1,0 +1,151 @@
+import { describe, it, expect } from "vitest";
+import { ABAS_SOCIAIS, MODAIS, SECOES, ehPublica, escreverRota, lerRota, normalizar } from "./rota";
+
+// ---------- ida e volta ----------
+// A garantia que sustenta o hook inteiro: o que o endereço diz e o que a
+// loja tem são a MESMA coisa, medida com a mesma régua. Se a ida e a
+// volta discordassem em qualquer combinação, o assinante da loja acharia
+// que algo mudou a cada aviso e empilharia histórico para sempre.
+describe("ida e volta de cada combinação", () => {
+  const combinacoes = [];
+  for (const secao of SECOES)
+    for (const abaSocial of ABAS_SOCIAIS)
+      for (const modal of [null, ...MODAIS]) combinacoes.push({ secao, abaSocial, modal });
+
+  it.each(combinacoes)("%o sobrevive à ida e à volta", (rota) => {
+    expect(lerRota(escreverRota(rota))).toEqual(normalizar(rota));
+  });
+
+  it("são 78 combinações, e todas passaram", () => {
+    expect(combinacoes).toHaveLength(SECOES.length * ABAS_SOCIAIS.length * (MODAIS.length + 1));
+  });
+});
+
+// ---------- a estante é a raiz ----------
+// O padrão sai do endereço: quem está na tela de entrada tem de ver `/`,
+// e não `/?secao=lib&aba=amigos`.
+describe("o que é padrão não aparece no endereço", () => {
+  it("a estante não escreve nada", () => {
+    expect(escreverRota({ secao: "lib", abaSocial: "amigos", modal: null })).toBe("");
+  });
+
+  it("rota vazia também não", () => {
+    expect(escreverRota()).toBe("");
+  });
+
+  it("a aba padrão do social não aparece", () => {
+    expect(escreverRota({ secao: "social", abaSocial: "amigos" })).toBe("?secao=social");
+  });
+
+  it("a aba que não é padrão aparece", () => {
+    expect(escreverRota({ secao: "social", abaSocial: "trilha" })).toBe("?secao=social&aba=trilha");
+  });
+});
+
+// ---------- a aba social só existe dentro do social ----------
+// Guardá-la fora dele criaria dois endereços para a mesma tela, e voltar
+// pelo histórico dispararia um `setAbaSocial` invisível — que fecha a
+// conversa aberta de brinde.
+describe("a aba social fora do social", () => {
+  it("não é escrita na estante", () => {
+    expect(escreverRota({ secao: "lib", abaSocial: "trilha" })).toBe("");
+  });
+
+  it("não é escrita no perfil", () => {
+    expect(escreverRota({ secao: "perfil", abaSocial: "trilha" })).toBe("?secao=perfil");
+  });
+
+  it("um `?aba=` colado fora do social é ignorado na leitura", () => {
+    expect(lerRota("?secao=perfil&aba=trilha").abaSocial).toBe("amigos");
+  });
+});
+
+// ---------- saneamento, como o `saneiaView` ----------
+describe("valor que veio de fora", () => {
+  it("seção que não existe vira a estante", () => {
+    expect(lerRota("?secao=feed").secao).toBe("lib");
+    expect(lerRota("?secao=kanban").secao).toBe("lib");
+  });
+
+  it("seção ausente vira a estante", () => {
+    expect(lerRota("").secao).toBe("lib");
+    expect(lerRota(undefined).secao).toBe("lib");
+  });
+
+  it("aba social que não existe vira amigos", () => {
+    expect(lerRota("?secao=social&aba=grupos").abaSocial).toBe("amigos");
+  });
+
+  // Um link de uma versão futura aberto numa versão velha tem de cair na
+  // seção que ele pede, sem a camada que ela não conhece.
+  it("modal que não existe vira nenhum, e a seção sobrevive", () => {
+    const rota = lerRota("?secao=perfil&modal=inventado");
+    expect(rota.modal).toBeNull();
+    expect(rota.secao).toBe("perfil");
+  });
+
+  it("o saneamento também vale na escrita", () => {
+    expect(escreverRota({ secao: "feed", modal: "inventado" })).toBe("");
+  });
+});
+
+// ---------- as portas públicas ----------
+// `?share=` e `?lista=` entram antes da sessão e são o link que alguém
+// recebeu. Reescrevê-los seria trocar esse link por um que não leva a
+// lugar nenhum.
+describe("portas públicas", () => {
+  it("reconhece `?share=`", () => {
+    expect(ehPublica("?share=abc")).toBe(true);
+  });
+
+  it("reconhece `?lista=`", () => {
+    expect(ehPublica("?lista=abc")).toBe(true);
+  });
+
+  it("um endereço comum não é público", () => {
+    expect(ehPublica("?secao=perfil")).toBe(false);
+    expect(ehPublica("")).toBe(false);
+  });
+
+  // Parâmetro vazio não é porta: `?share=` sem token não abre estante
+  // nenhuma, e tratá-lo como pública deixaria o app sem navegação.
+  it("`?share=` sem token não conta", () => {
+    expect(ehPublica("?share=")).toBe(false);
+  });
+
+  it("o token passa intocado pela escrita", () => {
+    expect(escreverRota({ secao: "perfil" }, "?share=abc-123")).toBe("?share=abc-123&secao=perfil");
+  });
+
+  it("o de lista também", () => {
+    expect(escreverRota({ secao: "social" }, "?lista=xyz")).toBe("?lista=xyz&secao=social");
+  });
+});
+
+// ---------- o que não é nosso passa inteiro ----------
+// A divulgação do site traz `?utm_source=`; apagá-lo na primeira troca de
+// seção estragaria a medição de quem chegou por onde.
+describe("parâmetros de terceiros", () => {
+  it("sobrevivem à escrita", () => {
+    const query = escreverRota({ secao: "perfil" }, "?utm_source=whatsapp&utm_campaign=lancamento");
+    const p = new URLSearchParams(query);
+    expect(p.get("utm_source")).toBe("whatsapp");
+    expect(p.get("utm_campaign")).toBe("lancamento");
+    expect(p.get("secao")).toBe("perfil");
+  });
+
+  // Sem o `delete`, cada troca de seção deixaria mais um `secao=` colado
+  // e o endereço cresceria sem parar.
+  it("as nossas chaves não se acumulam", () => {
+    const query = escreverRota({ secao: "social" }, "?secao=perfil&modal=stats");
+    expect(query.match(/secao=/g)).toHaveLength(1);
+    expect(query).not.toContain("modal=");
+  });
+});
+
+describe("caracteres que quebrariam a URL", () => {
+  it("o token público é codificado, e volta inteiro", () => {
+    const query = escreverRota({ secao: "perfil" }, "?share=a%26b");
+    expect(new URLSearchParams(query).get("share")).toBe("a&b");
+  });
+});

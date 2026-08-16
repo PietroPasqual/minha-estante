@@ -1,0 +1,122 @@
+// ---------- A URL como estado, e nada além disso ----------
+// Este arquivo é a gramática do endereço: traduz uma query string para
+// `{ secao, abaSocial, modal }` e de volta. Nada de React, nada de loja,
+// nada de `history` — quem liga as duas pontas é o `hooks/useRota.js`.
+//
+// ---------- por que não um roteador ----------
+// O app tem três seções e uma dúzia de camadas por cima. Um roteador
+// traria rotas aninhadas, `<Outlet>`, `loader` e um `<Link>` para
+// substituir botões que hoje chamam uma ação da loja — abstração maior
+// que o problema. O que faltava era `pushState`/`popstate`, e isso cabe
+// em duas funções puras e um hook.
+//
+// ---------- saneamento, pelo mesmo motivo do `saneiaView` ----------
+// A query string vem de fora: de um link velho colado no WhatsApp, de
+// alguém digitando à mão, de uma seção que existiu e foi removida (o
+// Feed e o Kanban já foram). Lida crua, `secao=feed` viraria uma classe
+// `secao-feed` no `#app-view` e uma tela que não tem ramo nenhum na
+// `HomePage` — a pessoa veria a estante com o CSS errado e nada
+// explicando. Saneada, ela vira `lib`, que é o que a pessoa esperava.
+
+export const SECOES = ["lib", "social", "perfil"];
+export const SECAO_PADRAO = "lib";
+
+export const ABAS_SOCIAIS = ["amigos", "trilha"];
+export const ABA_SOCIAL_PADRAO = "amigos";
+
+// ---------- os nomes das camadas que aparecem no endereço ----------
+// Esta lista é só a GRAMÁTICA: diz quais nomes de modal a URL aceita.
+// Quem sabe abrir cada um — e quais não conseguem voltar de uma URL fria,
+// porque dependem de uma obra ou de um post que a URL não carrega — é a
+// tabela do `useRota.js`. A separação é de propósito: aqui não se importa
+// a loja, então aqui não se pode saber o que a loja consegue reabrir.
+export const MODAIS = [
+  "stats",
+  "roleta",
+  "guia",
+  "ranking",
+  "post",
+  "form",
+  "historico",
+  "recomendar",
+  "legenda",
+  "comentarios",
+  "repostar",
+  "amigo",
+  "amigo-perfil",
+];
+
+// ---------- as portas públicas não pertencem a esta camada ----------
+// `?share=` abre a estante de alguém e `?lista=` abre uma coleção
+// publicada. As duas entram ANTES da sessão, para quem quase sempre nem
+// tem conta, e o `App.jsx` devolve a tela pública antes de qualquer
+// outra coisa. Reescrever esse endereço seria trocar o link que a pessoa
+// recebeu por um que não leva a lugar nenhum.
+export const PORTAS_PUBLICAS = ["share", "lista"];
+
+// As chaves que ESTA camada escreve. Tudo que não está aqui é de outra
+// pessoa e passa intocado — ver `escreverRota`.
+const CHAVES = ["secao", "aba", "modal"];
+
+const parametros = (search) => new URLSearchParams(search || "");
+
+// ---------- uma porta pública desliga a camada inteira ----------
+// Não basta preservar o parâmetro: enquanto ele estiver na URL, esta
+// camada não tem opinião nenhuma sobre a tela — o app nem monta a
+// `HomePage`. É o hook que consulta isto para não fazer nada.
+export function ehPublica(search) {
+  const p = parametros(search);
+  return PORTAS_PUBLICAS.some((chave) => Boolean(p.get(chave)));
+}
+
+const saneia = (valor, aceitos, padrao) => (aceitos.includes(valor) ? valor : padrao);
+
+// ---------- a aba social só descreve alguma coisa DENTRO do social ----------
+// Fora dela a aba não muda nada na tela, então guardá-la no endereço
+// criaria dois endereços para a mesma tela — e, pior, voltar pelo
+// histórico mandaria um `setAbaSocial` que não estava à vista, fechando a
+// conversa aberta de brinde (é o que essa ação faz, ver `uiSlice.js`).
+//
+// Exportada porque o `useRota.js` precisa da MESMA regra para comparar o
+// que a loja tem com o que a URL diz. Duas normalizações em dois arquivos
+// discordariam no primeiro dia em que uma delas mudasse.
+export function normalizar({ secao, abaSocial, modal } = {}) {
+  const secaoLimpa = saneia(secao, SECOES, SECAO_PADRAO);
+  return {
+    secao: secaoLimpa,
+    abaSocial:
+      secaoLimpa === "social"
+        ? saneia(abaSocial, ABAS_SOCIAIS, ABA_SOCIAL_PADRAO)
+        : ABA_SOCIAL_PADRAO,
+    // Modal desconhecido vira "nenhum", e não uma tela de erro: um link
+    // de uma versão futura do app aberto numa versão velha tem de cair na
+    // seção que ele pede, sem a camada que ela não conhece.
+    modal: MODAIS.includes(modal) ? modal : null,
+  };
+}
+
+export function lerRota(search) {
+  const p = parametros(search);
+  return normalizar({ secao: p.get("secao"), abaSocial: p.get("aba"), modal: p.get("modal") });
+}
+
+// ---------- o que não é nosso passa inteiro ----------
+// A segunda metade da assinatura (`search`) existe para isso: além de
+// `?share=` e `?lista=`, a divulgação do site trouxe `?utm_source=` e
+// afins, e apagá-los na primeira troca de seção estragaria a medição de
+// quem chegou por onde. Só as três chaves de `CHAVES` são reescritas.
+//
+// O padrão sai do endereço em vez de virar `?secao=lib&aba=amigos`: a
+// estante é a tela de entrada, e o endereço dela é a raiz.
+export function escreverRota(rota, search = "") {
+  const { secao, abaSocial, modal } = normalizar(rota);
+  const p = parametros(search);
+  for (const chave of CHAVES) p.delete(chave);
+
+  if (secao !== SECAO_PADRAO) p.set("secao", secao);
+  if (abaSocial !== ABA_SOCIAL_PADRAO) p.set("aba", abaSocial);
+  if (modal) p.set("modal", modal);
+
+  const texto = p.toString();
+  return texto ? `?${texto}` : "";
+}

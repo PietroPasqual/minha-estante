@@ -1,0 +1,283 @@
+import { useEffect } from "react";
+import { useStore } from "../store/useStore";
+import { ehPublica, escreverRota, lerRota, normalizar } from "../lib/rota";
+
+// ---------- O endereço e o botão Voltar ----------
+// Antes disto, seção, aba social e todas as camadas por cima viviam só na
+// loja. Três consequências, e a primeira é a que dói:
+//
+// - No PWA instalado no Android, o Voltar do sistema fechava o APP em vez
+//   de fechar o modal. A pessoa perdia o que estava fazendo por apertar o
+//   botão que o aparelho inteiro ensinou a apertar.
+// - Recarregar sempre caía na estante, mesmo vindo do Perfil.
+// - Não havia link para "a trilha" ou "as estatísticas".
+//
+// Este hook é a única ponte entre a loja e o `history`. Ele é montado uma
+// vez, no `App.jsx`.
+
+// ---------- a tabela das camadas ----------
+// `aberto` lê a loja; `fechar` desfaz; `abrir` só existe para quem
+// consegue voltar de uma URL FRIA — quem depende de uma obra, de um post
+// ou de um amigo escolhido não consegue, porque esse dado não está no
+// endereço. Abrir `?modal=historico` num aparelho novo mostraria o
+// histórico de nada.
+//
+// Para essas, `abrir: null` não é esquecimento: é a metade que funciona.
+// Elas empilham ao abrir e o Voltar as fecha — que é o defeito que este
+// item existe para consertar. O que elas não fazem é ressuscitar de um
+// link colado.
+//
+// A ORDEM É A DE QUEM ESTÁ POR CIMA. Os modais do `App.jsx` são
+// desenhados por cima da `HomePage`, e a estante/perfil de amigo moram
+// DENTRO dela — então, se por algum caminho os dois estiverem abertos, é
+// o modal que a pessoa está vendo, e é ele que o Voltar tem de fechar.
+//
+// `recoveryAberto` ficou de fora de propósito: ele não é uma tela que se
+// visita, é a consequência de abrir o link de recuperação que chegou por
+// e-mail. Um `?modal=recovery` colado não teria o token, e o modal
+// apareceria pedindo senha nova sem poder gravá-la.
+const CAMADAS = {
+  stats: {
+    aberto: (s) => s.statsAberto,
+    abrir: (a) => a.abrirStats(),
+    fechar: (a) => a.fecharStats(),
+  },
+  roleta: {
+    aberto: (s) => s.roletaAberta,
+    abrir: (a) => a.abrirRoleta(),
+    fechar: (a) => a.fecharRoleta(),
+  },
+  guia: { aberto: (s) => s.guiaAberto, abrir: (a) => a.abrirGuia(), fechar: (a) => a.fecharGuia() },
+  ranking: {
+    aberto: (s) => s.rankingAberto,
+    abrir: (a) => a.abrirRanking(),
+    fechar: (a) => a.fecharRanking(),
+  },
+  post: {
+    aberto: (s) => s.novoPostAberto,
+    abrir: (a) => a.abrirNovoPost(),
+    fechar: (a) => a.fecharNovoPost(),
+  },
+  // O formulário sabe abrir vazio, mas não é a mesma coisa: `?modal=form`
+  // recarregado depois de EDITAR uma obra abriria uma obra nova em
+  // branco, com cara de ser a que estava aberta.
+  form: { aberto: (s) => Boolean(s.formAberto), abrir: null, fechar: (a) => a.fecharForm() },
+  historico: {
+    aberto: (s) => Boolean(s.historicoObra),
+    abrir: null,
+    fechar: (a) => a.fecharHistorico(),
+  },
+  recomendar: {
+    aberto: (s) => Boolean(s.recomendando),
+    abrir: null,
+    fechar: (a) => a.fecharRecomendar(),
+  },
+  legenda: {
+    aberto: (s) => Boolean(s.legendaAberto),
+    abrir: null,
+    fechar: (a) => a.fecharLegenda(),
+  },
+  comentarios: {
+    aberto: (s) => Boolean(s.comentandoEm),
+    abrir: null,
+    fechar: (a) => a.fecharComentarios(),
+  },
+  repostar: {
+    aberto: (s) => Boolean(s.repostarAberto),
+    abrir: null,
+    fechar: (a) => a.fecharRepostar(),
+  },
+  amigo: {
+    aberto: (s) => Boolean(s.amigoAberto),
+    abrir: null,
+    fechar: (a) => a.fecharEstanteAmigo(),
+  },
+  "amigo-perfil": {
+    aberto: (s) => Boolean(s.amigoPerfilAberto),
+    abrir: null,
+    fechar: (a) => a.fecharPerfilAmigo(),
+  },
+};
+
+const NOMES = Object.keys(CAMADAS);
+
+// A rota que um estado da loja descreve. Passa pelo `normalizar` do
+// lib/rota.js para que a comparação seja com a MESMA régua que a URL usa.
+export function rotaDoEstado(estado) {
+  const modal = NOMES.find((nome) => CAMADAS[nome].aberto(estado)) || null;
+  return normalizar({ secao: estado.secao, abaSocial: estado.abaSocial, modal });
+}
+
+const igual = (a, b) => a.secao === b.secao && a.abaSocial === b.abaSocial && a.modal === b.modal;
+
+// ---------- o que quebra o laço loja → URL → loja ----------
+// Aplicar o que veio do `popstate` mexe na loja, e o assinante da loja
+// escreve a URL: sem nada no meio, cada Voltar empilharia uma entrada
+// nova, o histórico cresceria em vez de encolher e o botão nunca sairia
+// do lugar.
+//
+// Quem corta o ciclo é ESTA variável, e não uma flag de origem: `aplicar`
+// termina gravando aqui a rota que a loja ficou tendo, e o assinante só
+// escreve quando o que ele vê é DIFERENTE dela. O que veio do histórico
+// nunca é diferente do histórico, então nunca volta para lá.
+//
+// (A primeira versão tinha também uma flag `aplicandoDoHistorico`, ligada
+// enquanto o `aplicar` rodava. Ela saiu porque a escrita passou a ser
+// adiada para uma microtarefa — ver `agendar` — e, quando essa
+// microtarefa chega, o `aplicar` já terminou e já gravou a `ultima`. A
+// flag deixou de ter um caso em que muda o resultado: mutar o código para
+// removê-la não derrubava teste nenhum, que é a definição de guarda
+// morta.)
+//
+// Ela serve de tabela para o resto também: a loja avisa a cada `set` —
+// uma tecla na busca, um toast, a sincronização — e nada disso é rota.
+let ultima = null;
+
+// ---------- quantas entradas nós empilhamos até aqui ----------
+// Fechar uma camada chama `history.back()`, e isso só é seguro se a
+// entrada anterior for NOSSA. Uma marca booleana não bastaria: quem
+// RECARREGA a página com `?modal=stats` aberto herda o estado gravado na
+// entrada, a marca continuaria lá, e o Voltar sairia do app — trocando um
+// defeito por outro pior.
+//
+// Um contador resolve porque ele é zerado na montagem: depois de
+// recarregar, a profundidade é 0 ("não empilhei nada nesta visita"), e
+// fechar o modal empilha em vez de voltar. Uma entrada a mais nesse caso
+// raro é barato perto de jogar a pessoa para fora do app.
+const MARCA = "estanty:rota";
+const profundidade = () => Number(history.state?.[MARCA]) || 0;
+const marca = (n) => ({ ...history.state, [MARCA]: n });
+
+const enderecoCom = (rota) =>
+  `${location.pathname}${escreverRota(rota, location.search)}${location.hash}`;
+
+// ---------- um gesto, uma entrada no histórico ----------
+// A loja avisa a cada `set`, e um gesto só da pessoa costuma dar vários:
+// `abrirPerfilDoPost` fecha os comentários num `set` e troca de seção no
+// seguinte. Decidindo aviso a aviso, o primeiro leria "só fechou o modal"
+// e chamaria `history.back()`, o segundo empilharia o perfil — e o
+// `popstate` do back, que chega depois, desfaria o perfil que a pessoa
+// acabou de pedir.
+//
+// Juntando os avisos do mesmo instante numa microtarefa, o que se compara
+// é o ANTES e o DEPOIS do gesto inteiro: um passo, uma entrada.
+let agendado = false;
+// A camada está ligada? O `ativo` do hook vira isto porque quem lê é a
+// microtarefa, que pode chegar depois do desmonte.
+let ligado = false;
+
+function agendar() {
+  if (agendado) return;
+  agendado = true;
+  queueMicrotask(() => {
+    agendado = false;
+    if (ligado) sincronizar();
+  });
+}
+
+function sincronizar() {
+  const rota = rotaDoEstado(useStore.getState());
+  if (ultima && igual(rota, ultima)) return;
+
+  const anterior = ultima;
+  ultima = rota;
+
+  // Fechar uma camada VOLTA no histórico em vez de empilhar. É a outra
+  // metade do Voltar do Android: abrir empilha, fechar desempilha, e o
+  // histórico não cresce de um lado só — senão sair de onde se entrou com
+  // um toque custaria dois.
+  //
+  // Só quando nada mais mudou junto: fechar o modal E trocar de seção no
+  // mesmo gesto não é um passo atrás, é um passo à frente.
+  const soFechou =
+    anterior &&
+    anterior.modal &&
+    !rota.modal &&
+    anterior.secao === rota.secao &&
+    anterior.abaSocial === rota.abaSocial;
+  if (soFechou && profundidade() > 0) {
+    history.back();
+    return;
+  }
+
+  history.pushState(marca(profundidade() + 1), "", enderecoCom(rota));
+}
+
+function aplicar(rota, { fechando = true } = {}) {
+  const acoes = useStore.getState();
+  const atual = rotaDoEstado(acoes);
+
+  // Fecha antes de trocar de seção: a camada aberta é desenhada por cima,
+  // e trocar a seção embaixo dela deixaria a pessoa vendo o mesmo modal
+  // com outra tela por trás.
+  if (fechando && atual.modal && atual.modal !== rota.modal) CAMADAS[atual.modal].fechar(acoes);
+  if (atual.secao !== rota.secao) acoes.setSecao(rota.secao);
+  // `setAbaSocial` fecha a conversa aberta (ver `uiSlice.js`), então ele
+  // só pode ser chamado quando a aba é o que está na tela.
+  if (rota.secao === "social" && atual.abaSocial !== rota.abaSocial)
+    acoes.setAbaSocial(rota.abaSocial);
+  if (rota.modal && rota.modal !== atual.modal) CAMADAS[rota.modal].abrir?.(acoes);
+
+  // A rota que a loja FICOU tendo, que nem sempre é a pedida: a camada
+  // sem `abrir` não reabre, e é o estado real que precisa ser comparado
+  // depois — ver `ultima`, acima.
+  ultima = rotaDoEstado(useStore.getState());
+}
+
+// ---------- `ativo` ----------
+// A camada só vale quando o app de verdade está na tela. Na porta de
+// entrada, `secao` e `guiaAberto` já valem alguma coisa na loja (o Guia
+// nasce aberto na primeira visita), mas nada disso está desenhado — o
+// `App.jsx` mostra só a `PortaDeEntrada`. Escrever `?modal=guia` ali
+// seria descrever uma tela que não existe, e o Voltar tentaria fechar um
+// modal que ninguém abriu.
+export function useRota(ativo = true) {
+  // Uma condição só para os três efeitos, e não a mesma linha escrita três
+  // vezes: assim não existe a versão em que um deles fica ligado sozinho —
+  // e é justamente o de escutar `popstate` que, ligado numa porta pública,
+  // mexeria na loja de uma tela que a pessoa nem está vendo.
+  const ligar = ativo && !ehPublica(location.search);
+
+  // ---------- ao ligar, lê a URL — mas não fecha nada ----------
+  // `fechando: false` porque na primeira visita o Guia nasce aberto
+  // sozinho (ver `guiaAberto` no uiSlice). Se esta passagem tratasse "a
+  // URL não pede modal nenhum" como "feche o que estiver aberto", ela
+  // mataria a apresentação de boas-vindas antes de a pessoa vê-la.
+  //
+  // O `replaceState` que vem depois acerta o endereço com o que ficou na
+  // tela — sem empilhar, porque esta é a primeira entrada da visita e não
+  // há para onde voltar.
+  useEffect(() => {
+    if (!ligar) return undefined;
+    ligado = true;
+    aplicar(lerRota(location.search), { fechando: false });
+    history.replaceState(marca(0), "", enderecoCom(ultima));
+    // Sair da conta desliga a camada. A `ultima` NÃO é zerada aqui de
+    // propósito: quem religa passa pelo `aplicar` logo acima, que a
+    // reescreve antes de qualquer comparação — zerá-la também seria uma
+    // linha que nenhum caminho consegue notar.
+    return () => {
+      ligado = false;
+    };
+  }, [ligar]);
+
+  // ---------- loja → endereço ----------
+  // ---------- e por que o `uiSlice.js` não foi tocado ----------
+  // Cinco ações mudam a `secao` e mais de vinte abrem ou fecham camadas.
+  // Pôr um `pushState` em cada uma seria espalhar o histórico por trinta
+  // lugares, e a trigésima primeira — a que alguém escrever no mês que vem
+  // — nasceria sem ele, em silêncio. Assinando a loja, o que entra no
+  // histórico é o ESTADO, não a chamada: ação nova entra de graça.
+  useEffect(() => {
+    if (!ligar) return undefined;
+    return useStore.subscribe(agendar);
+  }, [ligar]);
+
+  // ---------- endereço → loja ----------
+  useEffect(() => {
+    if (!ligar) return undefined;
+    const aoVoltar = () => aplicar(lerRota(location.search));
+    window.addEventListener("popstate", aoVoltar);
+    return () => window.removeEventListener("popstate", aoVoltar);
+  }, [ligar]);
+}

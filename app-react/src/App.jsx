@@ -5,6 +5,7 @@ import { useSync } from "./hooks/useSync";
 import { useRealtimeObras } from "./hooks/useRealtimeObras";
 import { useMensagens } from "./hooks/useMensagens";
 import { useNovidades } from "./hooks/useNovidades";
+import { useRota } from "./hooks/useRota";
 import { useStore } from "./store/useStore";
 import HomePage from "./pages/HomePage";
 import ToTop from "./components/ToTop";
@@ -39,6 +40,10 @@ export default function App() {
   useRealtimeObras();
   useMensagens();
   useNovidades();
+  // A URL passa a descrever a seção, a aba social e a camada aberta, e o
+  // Voltar do aparelho passa a fechar o modal em vez de fechar o app. Só
+  // vale com sessão: ver o `ativo` em hooks/useRota.js.
+  useRota(Boolean(user));
 
   // ?share=... abre a estante pública de alguém, sem precisar de login
   // ?lista=... abre UMA coleção publicada, idem. São tokens diferentes e
