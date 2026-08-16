@@ -6,6 +6,9 @@ import { relacaoCom, acaoDeSeguir } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
 import { agruparStats } from "../perfil/statsPerfil";
 import "../perfil/perfil.css";
+// O CSS do social viaja no pedaço do social: cada porta adiada da
+// feature importa a folha, e o Vite a entrega uma vez só.
+import "./social.css";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
 const TIPOS_MANGA = ["manga", "livro"];

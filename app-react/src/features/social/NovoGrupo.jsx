@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
+// O CSS do social viaja no pedaço do social: cada porta adiada da
+// feature importa a folha, e o Vite a entrega uma vez só.
+import "./social.css";
 
 // ---------- Criar um grupo ----------
 // Era a metade de cima da aba Grupos. A aba saiu (os grupos já aparecem

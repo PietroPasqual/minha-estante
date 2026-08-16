@@ -5,6 +5,9 @@ import { estantesDe, outroLado } from "../../services/socialService";
 import { montarRanking } from "../../lib/ranking";
 import { fmtChap } from "../../lib/helpers";
 import { IconTrofeu, IconMedalha } from "../../components/Icons";
+// O CSS do social viaja no pedaço do social: cada porta adiada da
+// feature importa a folha, e o Vite a entrega uma vez só.
+import "./social.css";
 
 const POSICOES_COM_MEDALHA = 3;
 

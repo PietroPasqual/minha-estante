@@ -3,6 +3,9 @@ import { useStore } from "../../store/useStore";
 import Modal from "../../components/Modal";
 import FeedPostCorpo from "./FeedPostCorpo";
 import { encontrarPalavrao, censurar } from "../../lib/moderacao";
+// O CSS do social viaja no pedaço do social: cada porta adiada da
+// feature importa a folha, e o Vite a entrega uma vez só.
+import "./social.css";
 
 const LIMITE = 280;
 
