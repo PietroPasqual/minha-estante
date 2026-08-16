@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { cssDaEstante, blocosDe } from "./folhas.js";
 import { analisarCss } from "./analisar-css";
 
-const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+// A estante mora em duas folhas; ver `folhas.js`.
+const css = cssDaEstante();
 
 // ---------- alvo de toque tem DUAS medidas ----------
 // O bloco de alvos confortáveis sempre cuidou só da ALTURA. Por isso o
@@ -21,17 +21,12 @@ const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8")
 // (54,6 / 79 / 73,7) e a barra continuando a caber — `barraCabe: true`,
 // `menorLargura: 44`.
 
-const bloco = (() => {
-  const abre = "@media (max-width: 559px) and (pointer: coarse)";
-  const i = css.indexOf(abre);
-  if (i === -1) return "";
-  let d = 0;
-  for (let k = css.indexOf("{", i); k < css.length; k++) {
-    if (css[k] === "{") d++;
-    else if (css[k] === "}" && --d === 0) return css.slice(i, k);
-  }
-  return "";
-})();
+// O bloco de alvos de toque existe nas duas folhas desde que a estante
+// ganhou a sua — `blocosDe` explica por quê. Aqui as duas metades valem
+// como uma: o navegador as aplica juntas.
+const ALVOS = "@media (max-width: 559px) and (pointer: coarse)";
+const partes = blocosDe(css, ALVOS);
+const bloco = partes.map((p) => p.texto).join("\n");
 
 describe("botão que vira só ícone continua alcançável com o dedo", () => {
   it("o bloco de alvos de toque existe", () => {
@@ -55,8 +50,10 @@ describe("botão que vira só ícone continua alcançável com o dedo", () => {
   // geometria se mede no navegador — foi o que os números do cabeçalho
   // deste arquivo fizeram. Aqui fica o que dá para travar em texto: que
   // a regra existe e continua no bloco certo.
-  it("as duas medidas moram no mesmo bloco, e não soltas", () => {
-    const solta = css.replace(bloco, "").match(/^\s*\.stats-btn\s*\{[^}]*min-width:\s*44px/m);
+  it("as duas medidas moram no bloco de toque, e não soltas", () => {
+    let restante = css;
+    for (const p of partes) restante = restante.replace(p.texto, "");
+    const solta = restante.match(/^\s*\.stats-btn\s*\{[^}]*min-width:\s*44px/m);
     expect(solta, "a largura mínima escapou do bloco de toque e vale no PC também").toBe(null);
   });
 });

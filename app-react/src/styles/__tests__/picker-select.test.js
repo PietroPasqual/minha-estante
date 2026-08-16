@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { cssDaEstante, blocosDe } from "./folhas.js";
 import { analisarCss } from "./analisar-css";
 
-const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+// A estante mora em duas folhas; ver `folhas.js`.
+const css = cssDaEstante();
 
 // ---------- o dropdown do <select> era o do sistema ----------
 // Fotografado pelo usuário no PC e no celular: "o dropdown de ⋯Mais está
@@ -15,18 +15,12 @@ const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8")
 // `appearance: base-select` entrega essa lista ao CSS mantendo o
 // `<select>` nativo (teclado, leitor de tela, busca por digitação).
 
+// O guarda-chuva existe nas duas folhas: a regra do `.select-wrap` é só
+// do formulário da obra e foi para a `estante.css`, as do `::picker` e
+// do `.status-select` ficaram na base. Ver `blocosDe` no `folhas.js`.
 const ABRE = "@supports (appearance: base-select) {";
-const inicio = css.indexOf(ABRE);
-// varredura de chaves: `[^}]*` pararia na primeira `}` de dentro
-const fim = (() => {
-  let d = 0;
-  for (let i = inicio + ABRE.length - 1; i < css.length; i++) {
-    if (css[i] === "{") d++;
-    else if (css[i] === "}" && --d === 0) return i;
-  }
-  return -1;
-})();
-const bloco = css.slice(inicio, fim);
+const partes = blocosDe(css, ABRE);
+const bloco = partes.map((p) => p.texto).join("\n");
 
 const declaracoes = (corpo) =>
   Object.fromEntries(
@@ -56,8 +50,8 @@ const semComentarios = css.replace(/\/\*[\s\S]*?\*\//g, (c) => " ".repeat(c.leng
 
 describe("a lista do <select> imita o menu do app", () => {
   it("o bloco existe e é guardado por @supports", () => {
-    expect(inicio, "o @supports do base-select sumiu").toBeGreaterThan(-1);
-    expect(fim).toBeGreaterThan(inicio);
+    expect(partes.length, "o @supports do base-select sumiu").toBeGreaterThan(0);
+    for (const p of partes) expect(p.fim).toBeGreaterThan(p.inicio);
   });
 
   // As duas classes já pediam `appearance: none`. Elemento perde de
@@ -83,7 +77,11 @@ describe("a lista do <select> imita o menu do app", () => {
     for (const antes of [/\n\s*\.status-select[^{,]*[,{]/, /\n\s*\.field select[^{]*\{/]) {
       const achado = css.match(antes);
       expect(achado, `${antes} sumiu`).toBeTruthy();
-      expect(inicio, `${antes} vem depois do @supports e ganha dele`).toBeGreaterThan(achado.index);
+      // O primeiro bloco basta: se o mais adiantado já vem depois, os
+      // outros vêm também.
+      expect(partes[0].inicio, `${antes} vem depois do @supports e ganha dele`).toBeGreaterThan(
+        achado.index
+      );
     }
   });
 
@@ -120,9 +118,11 @@ describe("a lista do <select> imita o menu do app", () => {
   // Mesmo caso do chip de status, e passou despercebido quando o
   // `base-select` entrou: o wrap existe para pendurar um `▾` no
   // `::after`, e o `appearance: base-select` devolveu a seta do
-  // navegador ao lado dela. São duas, nos dois lugares que usam o wrap
-  // — a situação de publicação no formulário da obra e o título no
-  // Perfil. Apareceu ao medir o título contra os selects vizinhos.
+  // navegador ao lado dela. Apareceu ao medir o título do Perfil contra
+  // os selects vizinhos — mas quem usa o wrap hoje é só a situação de
+  // publicação no formulário da obra: o título do Perfil acabou com
+  // `.titulo-select`, sem wrap. É por isso que esta regra pôde ir para a
+  // `estante.css` e a do `.status-select` não.
   //
   // Some a do NAVEGADOR: a nossa é a única que existe em Safari e
   // Firefox, onde este bloco inteiro é ignorado.
@@ -140,9 +140,10 @@ describe("a lista do <select> imita o menu do app", () => {
     for (const alvo of ["::picker(select)", "::picker-icon", "::checkmark", "option:checked"]) {
       let de = -1;
       while ((de = semComentarios.indexOf(alvo, de + 1)) !== -1)
-        expect(de > inicio && de < fim, `${alvo} aparece fora do @supports (posição ${de})`).toBe(
-          true
-        );
+        expect(
+          partes.some((p) => de > p.inicio && de < p.fim),
+          `${alvo} aparece fora de todo @supports (posição ${de})`
+        ).toBe(true);
     }
   });
 });

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import { definirAlvo, diasParaVirar } from "../../lib/meta";
 import { IconAlvo, IconLapis, IconTrofeu } from "../../components/Icons";
+import "./estante.css";
 
 // ---------- Barra da meta semanal ----------
 // A meta era definida por um prompt() do navegador: caixa cinza do

@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import {
+  arquivosDeCodigo,
+  classesDe,
+  classesDoSeletor,
+  seletores,
+} from "./classes-usadas.js";
 
 // ---------- a fronteira entre as duas folhas ----------
 // `social.css` viaja no pedaço do social; `index.css` é o que TODO MUNDO
@@ -18,39 +24,15 @@ const raiz = resolve(process.cwd(), "src");
 const indexCss = readFileSync(join(raiz, "styles/index.css"), "utf8");
 const socialCss = readFileSync(join(raiz, "features/social/social.css"), "utf8");
 
-function arquivos(dir, saida = []) {
-  for (const nome of readdirSync(dir)) {
-    const caminho = join(dir, nome);
-    if (statSync(caminho).isDirectory()) {
-      if (nome !== "__tests__") arquivos(caminho, saida);
-    } else if (/\.jsx?$/.test(nome) && !/\.test\.jsx?$/.test(nome)) saida.push(caminho);
-  }
-  return saida;
-}
-
-const classesDe = (caminhos) => {
-  const fora = new Set();
-  for (const c of caminhos)
-    for (const m of readFileSync(c, "utf8").matchAll(/className=[{]?[`"]([^`"]*)[`"]/g))
-      for (const t of m[1].match(/[a-zA-Z][\w-]*/g) || []) fora.add(t);
-  return fora;
-};
-
-const DO_SOCIAL = classesDe(arquivos(join(raiz, "features/social")));
-const DE_FORA = classesDe(arquivos(raiz).filter((c) => !c.includes(`features${sep}social`)));
+// A leitura de `className` mora no `classes-usadas.js` desde que o
+// recorte da estante mostrou que a regex antiga perdia a classe escrita
+// dentro de um `${}` — o arquivo explica o caso. O social passou na
+// leitura nova sem precisar mudar de lugar nenhuma regra.
+const DO_SOCIAL = classesDe(arquivosDeCodigo(join(raiz, "features/social")));
+const DE_FORA = classesDe(
+  arquivosDeCodigo(raiz).filter((c) => !c.includes(`features${sep}social`))
+);
 const SO_DO_SOCIAL = [...DO_SOCIAL].filter((c) => !DE_FORA.has(c));
-
-// Os seletores de primeiro nível de uma folha, com o corpo de fora.
-// O seletor INTEIRO, e não a última linha dele: uma lista quebrada em
-// várias linhas (`.a::after,\n.b::after,\n.c::after`) tem de ser lida
-// como uma coisa só — ler só a última faria `.c` parecer sozinha, e uma
-// regra compartilhada seria acusada de estar no lugar errado.
-const seletores = (css) =>
-  [...css.replace(/\/\*[\s\S]*?\*\//g, " ").matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) =>
-    m[1].trim()
-  );
-
-const classesDoSeletor = (sel) => (sel.match(/\.([a-zA-Z][\w-]*)/g) || []).map((c) => c.slice(1));
 
 describe("a folha do social existe e é carregada com o social", () => {
   it("tem conteúdo", () => {

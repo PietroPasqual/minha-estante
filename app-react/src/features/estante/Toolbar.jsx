@@ -4,6 +4,7 @@ import { TIPOS } from "../../lib/helpers";
 import { IconGrafico, IconDado, IconMarcar, IconCaixa } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
+import "./estante.css";
 
 // ---------- Busca, filtros e contagem ----------
 // A barra tinha 8 controles lado a lado e virava três linhas embaralhadas

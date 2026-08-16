@@ -1,3 +1,16 @@
+// ---------- a folha base entra ANTES de tudo ----------
+// `import` é avaliado na ordem em que aparece, e o Rollup emite o CSS de
+// um pedaço nessa mesma ordem. Com esta linha embaixo do `import App`,
+// as folhas de feature que viajam no pedaço principal (a `estante.css`)
+// eram escritas ANTES da folha base — e, em CSS de mesma
+// especificidade, quem vem depois vence. Na prática o `index.css`
+// passava a ganhar de uma regra de feature que deveria ganhar dele.
+//
+// As folhas adiadas (`social.css`, `perfil.css`) nunca tiveram esse
+// problema: elas chegam ao `<head>` quando o pedaço carrega, sempre
+// depois. Esta linha dá à folha ansiosa a mesma ordem.
+import "./styles/index.css";
+
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { MotionConfig } from "motion/react";
@@ -5,7 +18,6 @@ import App from "./App";
 import AvisoConfig from "./components/AvisoConfig";
 import { iniciarObservador } from "./services/observadorService";
 import { ligarFecharSelectNoToque } from "./lib/select-toque";
-import "./styles/index.css";
 
 // Ponto de entrada: monta o App dentro do <div id="root"> do index.html.
 // O MotionConfig com reducedMotion="user" faz o Motion respeitar quem

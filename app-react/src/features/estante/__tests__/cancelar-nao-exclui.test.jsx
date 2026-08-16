@@ -1,7 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/react";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 // a fábrica é içada para o topo do arquivo, então não pode fechar sobre
 // nenhuma variável daqui — o mock é pego depois, pelo import
@@ -15,8 +13,11 @@ vi.mock("../../../services/estanteService", () => ({
 import * as estante from "../../../services/estanteService";
 import { useStore } from "../../../store/useStore";
 import BarraSelecao from "../BarraSelecao";
+import { cssDaEstante } from "../../../styles/__tests__/folhas.js";
 
-const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+// A `.sel-fechar` é da barra de seleção, e a barra de seleção tem folha
+// própria desde o M11 — ler só o `index.css` diria que a regra sumiu.
+const css = cssDaEstante();
 
 const obra = (id) => ({
   id,

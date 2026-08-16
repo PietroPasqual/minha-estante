@@ -9,6 +9,7 @@ import { estaArquivada } from "../../lib/arquivo";
 import { capTravado } from "../../lib/releitura";
 import Skeleton from "../../components/Skeleton";
 import PublicarPasta from "./PublicarPasta";
+import "./estante.css";
 
 // ---------- o Quadro saiu ----------
 // Era o quarto modo, e o único adiado com `lazy` — ele só era baixado

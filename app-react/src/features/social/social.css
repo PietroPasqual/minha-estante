@@ -432,8 +432,11 @@
     color: var(--ink);
   }
 @media (hover: hover) {
-    .trilha-cutucar:hover { background: rgba(var(--ink-rgb), 0.14); }
-.feed-compor:hover { box-shadow: 3px 3px 0 var(--ink); } }
+  /* Nada de inverter com `background: currentColor`: o texto do botão é
+     currentColor também, e ele sumiria dentro do próprio fundo. */
+  .trilha-cutucar:hover { background: rgba(var(--ink-rgb), 0.14); }
+  .feed-compor:hover { box-shadow: 3px 3px 0 var(--ink); }
+}
 
 @media (max-width: 559px) {
     .curtir-chip { font-size: 10.5px; }
