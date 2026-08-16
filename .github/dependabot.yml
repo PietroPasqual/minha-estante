@@ -1,0 +1,38 @@
+# Atualização automática das dependências.
+#
+# Duas delas recebem correção de segurança de verdade — `@supabase/supabase-js`
+# e `vite` — e até aqui ninguém era avisado quando uma saía.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    # O `package.json` do app mora em app-react/; a raiz não tem nenhum.
+    directory: /app-react
+    schedule:
+      interval: weekly
+      day: monday
+      # Horário do repositório, não UTC: a hora em que dá para olhar.
+      time: "07:00"
+      timezone: America/Sao_Paulo
+
+    # ---------- patch num PR só ----------
+    # Sem agrupar, uma semana comum abre seis PRs de correção de bug em
+    # dependência de build. Vira ruído, e o que vira ruído ninguém olha —
+    # inclusive o PR que importava. Agrupados, é um PR por semana com o
+    # CI inteiro rodando por cima.
+    #
+    # `minor` e `major` continuam separados de propósito: são os que
+    # podem quebrar alguma coisa, e é bom que cada um chegue sozinho, com
+    # o próprio CI dizendo se passou.
+    groups:
+      correcoes:
+        patterns:
+          - "*"
+        update-types:
+          - patch
+
+    # Cinco é o suficiente para não represar e para não inundar.
+    open-pull-requests-limit: 5
+
+    labels:
+      - dependências

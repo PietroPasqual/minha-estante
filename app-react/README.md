@@ -182,7 +182,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3092 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3112 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -191,6 +191,28 @@ Destaque: `components/__tests__/memo.test.jsx` prova que mexer numa obra não
 redesenha as outras. Se alguém remover o `memo` do Card ou quebrar as
 referências no store, esses testes falham — o ganho de desempenho não se
 perde em silêncio.
+
+### Dependências e vulnerabilidades
+
+O Dependabot (`.github/dependabot.yml`) olha o npm do `app-react` toda
+segunda e junta as correções de patch num PR só — sem agrupar, uma semana
+comum abre seis PRs de dependência de build, e o que vira ruído ninguém
+olha. `minor` e `major` continuam chegando separados, porque são os que
+podem quebrar.
+
+O CI roda `npm audit --omit=dev --audit-level=high`, e ele **derruba o
+build**. O `--omit=dev` não é para afrouxar: hoje a árvore de
+desenvolvimento acusa uma falha do servidor de *dev* do esbuild
+(GHSA-67mh-4wv8-2f99, gravidade moderada), que o npm propaga como
+"critical" para o Vite e o Vitest só por dependerem dele — e cuja correção
+é subir o Vite duas versões maiores. Nada disso chega a um navegador, e uma
+trava que grita todo dia por algo que ninguém vai consertar hoje é uma
+trava que se aprende a ignorar. O que sobra no passo é o que a pessoa
+baixa: `supabase-js`, `react`, `zustand`, `motion` — **zero
+vulnerabilidades** hoje, em qualquer nível.
+
+Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
+`--omit=dev` sai. Até lá é o Dependabot que empurra.
 
 ### Cobertura
 

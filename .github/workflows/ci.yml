@@ -40,6 +40,26 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      # ---------- vulnerabilidade no que VAI PARA O NAVEGADOR ----------
+      # `--omit=dev` não é para afrouxar: é para a trava significar alguma
+      # coisa. Sem ele, o que o `npm audit` acusa hoje é uma falha do
+      # servidor de DESENVOLVIMENTO do esbuild (GHSA-67mh-4wv8-2f99,
+      # gravidade "moderate"), que o npm propaga como "critical" para o
+      # vite e o vitest só por dependerem dele — e cuja correção é subir
+      # o Vite duas versões maiores. Nada disso chega a um navegador.
+      #
+      # Uma trava que grita todo dia por algo que ninguém vai consertar
+      # hoje é uma trava que se aprende a ignorar; é a mesma razão de o
+      # nível ser `high` e não `moderate`. Aqui, o que sobra é o que a
+      # pessoa baixa: supabase-js, react, zustand, motion. Um `high` nesses
+      # é emergência de verdade, e o CI para.
+      #
+      # As de build ficam com o Dependabot (.github/dependabot.yml), que
+      # abre PR e roda o CI inteiro por cima. Quando o Vite subir e a
+      # árvore de desenvolvimento ficar limpa, o `--omit=dev` sai daqui.
+      - name: Vulnerabilidades conhecidas
+        run: npm audit --omit=dev --audit-level=high
+
       # Passo separado dos testes de propósito: quando o CI fica vermelho,
       # a primeira coisa que se quer saber é SE foi lógica ou estilo, e
       # dois passos respondem isso pelo nome, sem abrir o log.
