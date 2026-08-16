@@ -379,15 +379,6 @@
     font-size: 10px; color: var(--muted); margin-bottom: 14px;
   }
 
-  /* ---------- roleta: motivo da escolha ---------- */
-  .roll-motivo {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--social);
-    margin-top: 6px;
-    text-transform: lowercase;
-  }
-
   .con-escolha .con-btn { margin-left: auto; pointer-events: none; }
 
   /* Dica do gesto ao lado do rótulo: peso menor e sem caixa alta, para
@@ -2884,29 +2875,6 @@
      lado já são a largura toda */
   .pasta-publicar .share-row { flex-basis: 100%; margin-top: 0; }
 
-  /* ---------- roleta ---------- */
-  .roll-modal { text-align: center; }
-  .roll-name {
-    font-size: clamp(1.6rem, 7vw, 2.2rem);
-    text-transform: uppercase;
-    line-height: 1.05;
-    margin: 14px 0 6px;
-    min-height: 2.2em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .roll-cover {
-    width: 110px;
-    height: 158px;
-    object-fit: cover;
-    border: 3px solid var(--ink);
-    box-shadow: 5px 5px 0 var(--ink);
-    border-radius: 8px;
-    margin: 6px auto 0;
-    display: block;
-    background: var(--cover-bg);
-  }
   .roll-cover-ph {
     display: flex;
     align-items: center;
@@ -2915,7 +2883,6 @@
     background-image: radial-gradient(rgba(var(--ink-rgb), 0.2) 1.2px, transparent 1.2px);
     background-size: 9px 9px;
   }
-  .roll-meta { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; flex-wrap: wrap; }
   .roll-cycling .roll-name { color: var(--muted); }
 
   /* ---------- as estatísticas são um painel, não uma folha ----------

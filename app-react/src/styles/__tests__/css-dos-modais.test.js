@@ -46,6 +46,11 @@ const FOLHAS = [
       "features/stats/TempoCard.jsx",
     ],
   },
+  {
+    nome: "features/estante/roleta.css",
+    dono: ["features/estante/RoletaModal.jsx"],
+    componentes: ["features/estante/RoletaModal.jsx"],
+  },
 ];
 
 describe.each(FOLHAS)("$nome", ({ nome, dono, componentes }) => {
@@ -55,8 +60,11 @@ describe.each(FOLHAS)("$nome", ({ nome, dono, componentes }) => {
   const DE_FORA = classesDe(TODOS.filter((c) => !arquivosDono.includes(c)));
   const SO_DO_DONO = new Set([...DO_DONO].filter((c) => !DE_FORA.has(c)));
 
-  it("tem conteúdo", () => {
-    expect(css.length).toBeGreaterThan(500);
+  // Regras, e não bytes: a `roleta.css` tem cinco regras e um cabeçalho
+  // maior que elas, e contar caracteres deixaria o teste passar com a
+  // folha vazia desde que a explicação continuasse lá.
+  it("tem regra", () => {
+    expect(seletores(css).length).toBeGreaterThan(0);
   });
 
   it("todo componente que desenha classe dela importa a folha", () => {

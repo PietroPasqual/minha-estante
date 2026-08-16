@@ -36,6 +36,7 @@ const ARQUIVOS = [
   "src/features/social/social.css",
   "src/features/estante/estante.css",
   "src/features/stats/stats.css",
+  "src/features/estante/roleta.css",
 ];
 
 describe("o CSS do app é CSS válido", () => {
