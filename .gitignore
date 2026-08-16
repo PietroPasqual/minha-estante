@@ -6,6 +6,10 @@ node_modules/
 dist/
 **/dist/
 
+# relatório de cobertura (gerado por `npm run test:coverage`)
+coverage/
+**/coverage/
+
 # logs
 *.log
 npm-debug.log*
