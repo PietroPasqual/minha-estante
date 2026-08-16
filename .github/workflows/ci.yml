@@ -70,6 +70,14 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Depois do lint, e antes dos testes: o `tsc` não roda o código, só
+      # o lê — é a verificação mais barata da fila, e a que responde
+      # "isto sequer faz sentido?" antes de gastar 90 segundos de suíte.
+      #
+      # Vale só nos arquivos com `// @ts-check` no topo (ver jsconfig.json).
+      - name: Verificação de tipo
+        run: npm run typecheck
+
       # Com cobertura, e não `npm test` puro: os pisos do `vite.config.js`
       # são catraca contra regressão, e catraca que só roda na máquina de
       # quem lembra de rodar não é catraca. É a MESMA execução da suíte —

@@ -1,0 +1,79 @@
+{
+  // ---------- Verificação de tipo sobre o JavaScript que já existe ----------
+  // Não é uma migração para TypeScript: nenhum arquivo vira `.ts`, o Vite
+  // não passa a compilar nada e o `tsc` só roda em `npm run typecheck`,
+  // fora do build.
+  //
+  // O risco que isto ataca não é o React — é o Supabase. O cliente recebe
+  // nome de coluna como TEXTO (`.select("cover_url")`, `.eq("user_id", …)`),
+  // e um nome errado só falha em produção: nos testes o cliente é dublê,
+  // então nenhum dos 3133 pega.
+  //
+  // ---------- `checkJs: false` é de propósito ----------
+  // Ligado, ele acusaria os ~26 mil arquivos de uma vez, e a resposta a
+  // uma lista de mil erros é desligar a ferramenta. Desligado, só valem
+  // os arquivos que pedem: os que começam com `// @ts-check`. A conta
+  // sobe um arquivo por vez, e cada um entra verde.
+  //
+  // ---------- `strict: true` é de propósito também ----------
+  // Sem ele, `strictNullChecks` fica desligado, e é exatamente o
+  // `null`/`undefined` que dá errado aqui: o PostgREST devolve
+  // `{ data: null, error }` em toda falha, e metade dos defeitos deste
+  // app foram alguém lendo `data.algo` sem conferir. Ligar o `strict`
+  // depois seria a mesma avalanche que o `checkJs` — melhor nascer
+  // estrito, com poucos arquivos dentro.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    // `bundler` porque quem resolve os imports é o Vite, e não o Node:
+    // é o que deixa `import { sb } from "../lib/supabase"` (sem `.js`)
+    // ser encontrado.
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    // `import.meta.env` é invenção do Vite, não do JavaScript: sem esta
+    // linha o `tsc` acusa "Property 'env' does not exist on ImportMeta"
+    // em todo arquivo que lê uma variável de ambiente.
+    "types": ["vite/client"],
+
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    // Os `.d.ts` das dependências não são nossos para consertar, e um
+    // erro dentro deles pararia o `typecheck` por algo que ninguém aqui
+    // pode arrumar.
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+
+  // ---------- quem já está verificado ----------
+  // `src/tipos/tabelas.js` (as tabelas do Supabase, como `@typedef`) e,
+  // com `// @ts-check` no topo:
+  //
+  //   services/estanteService.js
+  //   services/perfilService.js
+  //   services/socialService.js
+  //
+  // ---------- e o que falta, com o motivo ----------
+  // Os outros ~19 services entram um por vez, e cada um traz junto os
+  // `@typedef` das tabelas que ele usa (hoje o tipos/tabelas.js cobre só
+  // as onze dos três acima). A ordem sugerida é por risco, do maior para
+  // o menor:
+  //
+  //   1. feedService, colecaoService, statsService — mexem em tabelas
+  //      grandes (`atividades`, `colecoes`, `leituras`) e são os que mais
+  //      montam `select()` à mão.
+  //   2. chatService, capaService, midiasService, buscaCacheService.
+  //   3. Os importadores (`importers/anilist.js`, `importers/mal.js`) e o
+  //      `catalogo`/`tmdb`/`openlibrary`: esses falam com APIs de FORA, e
+  //      tipar o que vem de terceiro exige decidir o que fazer quando a
+  //      resposta não tem a forma prometida — é trabalho de outro tipo, e
+  //      merece item próprio.
+  //
+  // Os componentes (`.jsx`) ficam fora por enquanto de propósito: o
+  // ganho ali é menor (o React já quebra na tela, e há 3133 testes de
+  // render) e o custo é maior (props, refs, eventos).
+  "include": ["src/**/*.js", "src/**/*.jsx"],
+  "exclude": ["node_modules", "dist", "coverage"]
+}

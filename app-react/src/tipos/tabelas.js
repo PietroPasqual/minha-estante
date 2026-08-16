@@ -1,0 +1,230 @@
+// ---------- As tabelas do Supabase, como tipo ----------
+// O risco concreto deste app não é o React: é o banco. O cliente do
+// Supabase recebe nomes de coluna como TEXTO — `.select("cover_url")`,
+// `.eq("user_id", …)`, `.update({ chapter })` —, e um nome errado só
+// aparece em produção. Nenhum dos 3133 testes pega, porque o cliente é
+// dublê em todos eles.
+//
+// Este arquivo é a fonte de verdade do lado do JavaScript. Ele não roda:
+// são só `@typedef`, lidos pelo `tsc --noEmit` (`npm run typecheck`) nos
+// arquivos marcados com `// @ts-check`.
+//
+// ---------- de onde saíram estes nomes ----------
+// O plano mandava ler `supabase/esquema-atual.sql`, e ele é mesmo o
+// retrato mais completo — mas é um retrato de 01/08/2026, e o banco
+// andou desde então. Conferido contra as migrações posteriores, três
+// coisas nele estão DESATUALIZADAS:
+//
+//   1. `obras.notes` NÃO EXISTE MAIS. Saiu em
+//      supabase/notas-remover-de-obras.sql e virou a tabela
+//      `obras_notas` — a RLS é por linha, e as políticas de amigo
+//      entregavam a anotação privada junto com o resto da obra.
+//   2. `perfis.share_id` e `perfis.share_enabled` também saíram
+//      (supabase/share-remover-do-perfis.sql), pelo mesmo motivo: a
+//      política "perfil público" entregava o token do link para
+//      qualquer pessoa logada. Hoje moram em `perfis_share`.
+//   3. Faltam as colunas e tabelas criadas depois — `volumes`,
+//      `releituras`, `finalizacoes`, `resenha`, `midia_id`,
+//      `visibilidade`, `titulo`, `feed_tipos`, `metas`, `seguidores`…
+//
+// Nada disso foi corrigido lá: o escopo desta mudança é `app-react/`, e
+// mexer no retrato do banco é outro trabalho, com outra conferência.
+// Fica registrado aqui, que é onde alguém vai procurar.
+//
+// ---------- o que este arquivo NÃO cobre ainda ----------
+// Só as tabelas que os três services verificados usam. Faltam
+// `atividades`, `comentarios`, `curtidas_atividade`, `colecoes`,
+// `midias`, `buscas`, `capas`, `mensagens`, `grupo_mensagens`,
+// `leituras`, `metas` e `erros` — elas entram junto com o `// @ts-check`
+// dos services que as usam, um por vez. Ver `jsconfig.json`.
+
+/**
+ * Uma linha da tabela `public.obras`.
+ *
+ * `notes` não está aqui de propósito: a anotação privada mudou de
+ * tabela. Quem quer a obra COM a anotação usa `Obra`, logo abaixo.
+ *
+ * @typedef {object} ObraLinha
+ * @property {string} id
+ * @property {string} user_id
+ * @property {string} name
+ * @property {string|null} [link]
+ * @property {number|null} [chapter]
+ * @property {"lendo"|"comecar"|"finalizado"} status
+ * @property {boolean} favorite
+ * @property {number|null} [rating]
+ * @property {string|null} [cover_url]
+ * @property {string[]} tags  inclui a tag reservada `_arquivada`
+ * @property {number|null} [last_chapter]
+ * @property {number|null} [first_chapter]
+ * @property {string|null} [serie]  nome da pasta/coleção
+ * @property {string|null} [compartilhada_de]  de quem a obra foi importada
+ * @property {"lancamento"|"finalizada"|"pausada"} pub_status
+ * @property {"manga"|"serie"|"dorama"|"anime"|"filme"|"livro"} tipo
+ * @property {number|null} [temporada]
+ * @property {unknown} [volumes]  mapa capítulo→volume (jsonb)
+ * @property {unknown} [releituras]  jsonb, default '[]'
+ * @property {unknown} [finalizacoes]  jsonb, default '[]'
+ * @property {string|null} [resenha]
+ * @property {boolean} [resenha_spoiler]
+ * @property {string|null} [midia_id]  vínculo com o catálogo (midias.sql)
+ * @property {string} created_at
+ * @property {string} updated_at
+ */
+
+/**
+ * A obra como o resto do app a conhece: a linha da tabela mais a
+ * anotação privada, que o `estanteService` junta e separa.
+ *
+ * @typedef {ObraLinha & { notes?: string|null }} Obra
+ */
+
+/**
+ * Uma linha de `public.obras_notas` — a anotação privada, na tabela
+ * cuja única política é "só o dono".
+ *
+ * @typedef {object} ObraNota
+ * @property {string} obra_id  também é a chave primária
+ * @property {string} user_id
+ * @property {string|null} [texto]
+ * @property {string} updated_at
+ */
+
+/**
+ * Uma linha de `public.perfis`.
+ *
+ * `share_id` e `share_enabled` NÃO estão aqui: saíram para
+ * `perfis_share`. O `perfilService` mescla os dois na leitura, então o
+ * resto do app continua vendo um objeto só — ver `PerfilCompleto`.
+ *
+ * @typedef {object} PerfilLinha
+ * @property {string} user_id
+ * @property {string|null} [display_name]
+ * @property {string|null} [username]  o @nick
+ * @property {string|null} [avatar_url]
+ * @property {string|null} [bio]
+ * @property {"privado"|"amigos"|"publico"} [visibilidade]
+ * @property {string|null} [titulo]  o selo escolhido nas conquistas
+ * @property {string[]} [feed_tipos]
+ */
+
+/**
+ * Uma linha de `public.perfis_share` — o token do link público.
+ *
+ * @typedef {object} PerfilShare
+ * @property {string} user_id
+ * @property {string} share_id
+ * @property {boolean} share_enabled
+ */
+
+/**
+ * O que o `perfilService` entrega: o perfil com o token junto, que é a
+ * forma que as telas sempre viram.
+ *
+ * @typedef {PerfilLinha & Partial<PerfilShare>} PerfilCompleto
+ */
+
+/**
+ * Uma linha de `public.amizades`.
+ *
+ * `de` não tem default no banco — é a única coluna de dono do app sem
+ * `auth.uid()`, e omiti-la faz a política de insert recusar.
+ *
+ * @typedef {object} Amizade
+ * @property {string} id
+ * @property {string} de
+ * @property {string} para
+ * @property {"pendente"|"aceita"} status
+ * @property {string} created_at
+ */
+
+/**
+ * Uma linha de `public.grupos`.
+ *
+ * @typedef {object} Grupo
+ * @property {string} id
+ * @property {string} nome
+ * @property {string} dono
+ * @property {string|null} [emoji]
+ * @property {string} created_at
+ */
+
+/**
+ * Uma linha de `public.grupo_membros`. A chave primária é o par.
+ *
+ * @typedef {object} GrupoMembro
+ * @property {string} grupo_id
+ * @property {string} user_id
+ * @property {"dono"|"membro"} papel
+ * @property {string} entrou_em
+ */
+
+/**
+ * Uma linha de `public.curtidas`. A chave primária é o par.
+ *
+ * @typedef {object} Curtida
+ * @property {string} obra_id
+ * @property {string} user_id
+ * @property {string} created_at
+ */
+
+/**
+ * Uma linha de `public.seguidores`. A chave primária é o par: seguir
+ * duas vezes não é um estado que exista.
+ *
+ * @typedef {object} Seguidor
+ * @property {string} seguidor
+ * @property {string} seguido
+ * @property {string} created_at
+ */
+
+/**
+ * Uma linha de `public.visitas`.
+ *
+ * `total` é `bigint`: o PostgREST serializa isso como TEXTO em algumas
+ * configurações, então quem for comparar precisa passar por `Number()`
+ * — não por `typeof x === "number"`.
+ *
+ * @typedef {object} Visita
+ * @property {string} dono
+ * @property {number|string} total
+ */
+
+/**
+ * Uma linha de `public.push_inscricoes` — uma por aparelho.
+ *
+ * @typedef {object} PushInscricao
+ * @property {string} id
+ * @property {string} user_id
+ * @property {string} endpoint  é ele que tem a chave única
+ * @property {string} p256dh
+ * @property {string} auth
+ * @property {string} created_at
+ */
+
+/**
+ * O que a estante de um AMIGO devolve. Não é a obra inteira de
+ * propósito: `select("*")` trazia a anotação privada junto, e o que a
+ * interface não mostra também não deve descer (ver `COLUNAS_VISIVEIS`
+ * no socialService).
+ *
+ * @typedef {Pick<ObraLinha, "id"|"user_id"|"name"|"chapter"|"last_chapter"|"status"|"tipo"|"cover_url"|"favorite"|"rating"|"tags"|"updated_at"> & { midia_id?: string|null }} ObraVisivel
+ */
+
+/**
+ * O recorte que a Trilha e o Ranking pedem: só o que entra na
+ * comparação de progresso.
+ *
+ * @typedef {Pick<ObraLinha, "user_id"|"chapter"|"status"|"updated_at">} ObraDeProgresso
+ */
+
+/**
+ * O recorte da Trilha, que precisa do nome para desenhar a linha.
+ *
+ * @typedef {ObraDeProgresso & Pick<ObraLinha, "name"|"last_chapter"> & { midia_id?: string|null }} ObraDaTrilha
+ */
+
+// Só `@typedef` moram aqui, e um módulo sem exportação nenhuma não é
+// módulo — sem esta linha o `import("./tabelas")` dos services não
+// enxerga nada.
+export {};

@@ -1,9 +1,18 @@
+// @ts-check
 import { sb } from "../lib/supabase";
+
+/** @typedef {import("../tipos/tabelas").Obra} Obra */
 
 // ---------- Camada de serviço: Estante ----------
 // Isola TODA a comunicação com o Supabase sobre "obras".
 // Os componentes/store nunca chamam o sb diretamente — chamam essas
 // funções. Vantagem: se um dia trocar de banco, muda só aqui.
+//
+// ---------- o `// @ts-check` lá em cima ----------
+// Este foi o primeiro arquivo verificado, e é o mais exposto: aqui é
+// onde nome de coluna vira texto (`select("*")`, `eq("user_id", …)`) e
+// onde `data` pode ser nulo em toda chamada. Ver `jsconfig.json` para o
+// que já entrou e o que falta.
 
 // ---------- a anotação mudou de tabela ----------
 // `obras.notes` era a anotação privada, e a RLS é por LINHA: as
@@ -22,6 +31,11 @@ const CAMPO = "notes";
 
 // Junta as anotações do dono às obras dele. Uma consulta a mais por
 // abertura, e não uma por obra.
+/**
+ * @param {Obra[]} obras
+ * @param {string} userId
+ * @returns {Promise<Obra[]>}
+ */
 async function comNotas(obras, userId) {
   if (!obras.length) return obras;
   const { data, error } = await sb
@@ -39,6 +53,12 @@ async function comNotas(obras, userId) {
 
 // Grava (ou apaga) a anotação de uma obra. Texto vazio vira remoção da
 // linha, em vez de uma linha com string vazia: "sem anotação" é ausência.
+/**
+ * @param {string} obraId
+ * @param {string} userId
+ * @param {string|null|undefined} texto
+ * @returns {Promise<void>}
+ */
 async function salvarNota(obraId, userId, texto) {
   const limpo = (texto || "").trim();
   if (!limpo) {
@@ -55,6 +75,15 @@ async function salvarNota(obraId, userId, texto) {
 
 // Separa a anotação do resto: ela não vai mais no insert/update da
 // `obras`, e depois da parte 2 do SQL a coluna nem existe lá.
+/**
+ * O tipo de saída é `ObraLinha`, e não `Obra`: é ele que diz, para o
+ * verificador e para quem lê, que daqui não sai mais nada que a tabela
+ * `obras` não tenha. Sem essa troca o `tsc` acusa o `insert`/`update`
+ * logo abaixo — e acusa com razão, porque `notes` não é coluna de lá.
+ *
+ * @param {Partial<Obra>} campos
+ * @returns {Partial<import("../tipos/tabelas").ObraLinha>}
+ */
 const semNota = (campos) => {
   const copia = { ...campos };
   delete copia[CAMPO];
@@ -62,6 +91,10 @@ const semNota = (campos) => {
 };
 
 // busca todas as obras de um usuário
+/**
+ * @param {string} userId
+ * @returns {Promise<Obra[]>}
+ */
 export async function listarObras(userId) {
   const { data, error } = await sb
     .from("obras")
@@ -73,6 +106,10 @@ export async function listarObras(userId) {
 }
 
 // cria uma nova obra
+/**
+ * @param {Partial<Obra>} obra
+ * @returns {Promise<Obra>}
+ */
 export async function criarObra(obra) {
   const { data, error } = await sb.from("obras").insert(semNota(obra)).select().single();
   if (error) throw error;
@@ -84,6 +121,10 @@ export async function criarObra(obra) {
 
 // Lê UMA obra do banco. Serve para recolocar na tela a verdade do
 // servidor quando uma gravação é recusada — sem baixar a estante toda.
+/**
+ * @param {string} id
+ * @returns {Promise<Obra|null>}
+ */
 export async function lerObra(id) {
   const { data, error } = await sb.from("obras").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
@@ -91,6 +132,11 @@ export async function lerObra(id) {
 }
 
 // atualiza campos de uma obra
+/**
+ * @param {string} id
+ * @param {Partial<Obra>} campos
+ * @returns {Promise<Obra>}
+ */
 export async function atualizarObra(id, campos) {
   const { data, error } = await sb
     .from("obras")
@@ -109,6 +155,10 @@ export async function atualizarObra(id, campos) {
 }
 
 // remove uma obra
+/**
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
 export async function removerObra(id) {
   const { error } = await sb.from("obras").delete().eq("id", id);
   if (error) throw error;
