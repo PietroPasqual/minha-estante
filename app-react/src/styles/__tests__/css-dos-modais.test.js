@@ -51,6 +51,11 @@ const FOLHAS = [
     dono: ["features/estante/RoletaModal.jsx"],
     componentes: ["features/estante/RoletaModal.jsx"],
   },
+  {
+    nome: "features/estante/historico.css",
+    dono: ["features/estante/HistoricoModal.jsx"],
+    componentes: ["features/estante/HistoricoModal.jsx"],
+  },
 ];
 
 describe.each(FOLHAS)("$nome", ({ nome, dono, componentes }) => {
