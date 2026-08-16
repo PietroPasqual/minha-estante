@@ -212,7 +212,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3224 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3240 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -280,7 +280,7 @@ Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
 ### Cobertura
 
 `npm run test:coverage` mede e falha se cair abaixo do piso. Medição de
-16/08/2026, com 3224 testes: **90,96% de linhas e instruções, 88,63% de
+16/08/2026, com 3240 testes: **90,98% de linhas e instruções, 88,63% de
 ramos, 80,73% de funções.** Os pisos no `vite.config.js` são esses números
 arredondados para baixo — catraca contra regressão, não meta. Subir é
 bem-vindo, e é uma linha visível no diff.
@@ -687,6 +687,51 @@ Quatro comparações automáticas entre os dois apps:
 4. ações (`data-action`) e eventos globais.
 
 
+
+### Os cabeçalhos de segurança, e a CSP sem `'unsafe-inline'`
+
+`public/_headers` é lido pela Cloudflare na borda e vale para todo arquivo
+servido. Quem protege os DADOS é a RLS do banco — o que estes cabeçalhos
+limitam é o ESTRAGO de um problema no navegador.
+
+O `script-src` carregava `'unsafe-inline'`, e com ele a CSP deixava de ser
+barreira contra script injetado, que é o principal motivo de ela existir.
+A causa eram os três blocos embutidos do `index.html` que precisam rodar
+antes do bundle: o do tema salvo (senão a tela pisca no tema errado), o
+que segura a falha de carregar o módulo, e o do registro do service
+worker.
+
+As duas saídas óbvias continuam descartadas: mover para arquivo próprio
+muda o MOMENTO em que rodam, e hash escrito à mão quebra o site em
+silêncio na primeira edição do HTML. A saída foi a terceira —
+`plugins/csp-por-hash.js` lê o `index.html` **gerado** no fim do build,
+calcula o sha256 de cada bloco embutido e reescreve o `script-src` do
+`dist/_headers`. O hash é **derivado**, como a apresentação é derivada do
+`guia.js`: editar um script embutido recalcula sozinho, e a armadilha do
+hash desatualizado deixa de existir porque não há hash escrito em lugar
+nenhum.
+
+Para ver o que foi publicado, olhe o `dist/_headers` — o `public/_headers`
+guarda o valor de partida, e o build falha de propósito se não achar o
+`'unsafe-inline'` que ele troca.
+
+**O que isso cobrou em troca:** hash não alcança atributo de evento. Sem
+`'unsafe-inline'`, todo `onclick=` do documento passa a ser bloqueado. O
+`index.html` tinha um — no botão "Recarregar" da tela de erro, que é o
+último recurso de quem já não conseguiu abrir o app — e ele virou
+`addEventListener`. Um `onclick=` novo vai nascer inerte, sem aviso no
+lugar onde foi escrito; `csp-por-hash.test.js` varre o HTML atrás disso, e
+`recuperacao.test.js` clica no botão para provar que ele ainda recarrega.
+
+Conferido no Chromium, servindo o `dist` com o cabeçalho gerado aplicado:
+zero violação de CSP. E a checagem foi provada capaz de falhar — servindo
+a mesma página com `script-src 'self'`, sem os hashes, o navegador recusa
+os três blocos.
+
+Um `index.html` velho guardado pelo service worker não corre risco de
+receber os hashes novos: o cabeçalho viaja na `Response`, e o `sw.js`
+devolve a resposta guardada com os cabeçalhos dela — HTML velho anda junto
+da CSP velha. A navegação é rede-primeiro; o cache só entra offline.
 
 ### O deploy
 
