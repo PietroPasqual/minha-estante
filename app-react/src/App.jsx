@@ -16,22 +16,23 @@ import ErrorBoundary from "./components/ErrorBoundary";
 // Telas que aparecem sempre continuam no bundle principal.
 import PortaDeEntrada from "./features/auth/PortaDeEntrada";
 import ObraForm from "./features/estante/ObraForm";
+import { adiar } from "./lib/adiado";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Guia, da roleta, etc.
-const StatsModal = lazy(() => import("./features/stats/StatsModal"));
-const RoletaModal = lazy(() => import("./features/estante/RoletaModal"));
-const RecoveryModal = lazy(() => import("./features/auth/RecoveryModal"));
-const GuiaModal = lazy(() => import("./features/guia/GuiaModal"));
-const RecomendarModal = lazy(() => import("./features/social/RecomendarModal"));
-const HistoricoModal = lazy(() => import("./features/estante/HistoricoModal"));
-const LegendaModal = lazy(() => import("./features/estante/LegendaModal"));
-const ComentariosModal = lazy(() => import("./features/social/ComentariosModal"));
-const NovoPostModal = lazy(() => import("./features/social/NovoPostModal"));
-const RepostarModal = lazy(() => import("./features/social/RepostarModal"));
-const RankingModal = lazy(() => import("./features/social/RankingModal"));
-const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
-const ListaPublica = lazy(() => import("./features/publica/ListaPublica"));
+const StatsModal = lazy(() => adiar(() => import("./features/stats/StatsModal")));
+const RoletaModal = lazy(() => adiar(() => import("./features/estante/RoletaModal")));
+const RecoveryModal = lazy(() => adiar(() => import("./features/auth/RecoveryModal")));
+const GuiaModal = lazy(() => adiar(() => import("./features/guia/GuiaModal")));
+const RecomendarModal = lazy(() => adiar(() => import("./features/social/RecomendarModal")));
+const HistoricoModal = lazy(() => adiar(() => import("./features/estante/HistoricoModal")));
+const LegendaModal = lazy(() => adiar(() => import("./features/estante/LegendaModal")));
+const ComentariosModal = lazy(() => adiar(() => import("./features/social/ComentariosModal")));
+const NovoPostModal = lazy(() => adiar(() => import("./features/social/NovoPostModal")));
+const RepostarModal = lazy(() => adiar(() => import("./features/social/RepostarModal")));
+const RankingModal = lazy(() => adiar(() => import("./features/social/RankingModal")));
+const EstantePublica = lazy(() => adiar(() => import("./features/publica/EstantePublica")));
+const ListaPublica = lazy(() => adiar(() => import("./features/publica/ListaPublica")));
 
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.

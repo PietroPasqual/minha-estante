@@ -13,6 +13,7 @@ import MetaBar from "../features/estante/MetaBar";
 import BarraSelecao from "../features/estante/BarraSelecao";
 import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
+import { adiar } from "../lib/adiado";
 
 // ---------- as outras seções são baixadas quando abertas ----------
 // Social, Perfil e as telas de amigo só pesam quando alguém as abre (o
@@ -32,10 +33,10 @@ import Tipbar from "../components/Tipbar";
 // O `FeedCard` era o quinto adiado daqui. Saiu por segurança — o porquê
 // está em uiSlice.js, junto do `secao`. O arquivo continua no
 // repositório: religar é devolver esta linha e o ramo lá embaixo.
-const Social = lazy(() => import("../features/social/Social"));
-const EstanteAmigo = lazy(() => import("../features/social/EstanteAmigo"));
-const PerfilAmigo = lazy(() => import("../features/social/PerfilAmigo"));
-const Perfil = lazy(() => import("../features/perfil/Perfil"));
+const Social = lazy(() => adiar(() => import("../features/social/Social")));
+const EstanteAmigo = lazy(() => adiar(() => import("../features/social/EstanteAmigo")));
+const PerfilAmigo = lazy(() => adiar(() => import("../features/social/PerfilAmigo")));
+const Perfil = lazy(() => adiar(() => import("../features/perfil/Perfil")));
 
 // ---------- Página principal ----------
 // Cada seção mostra a sua própria barra e só ela: as abas da estante
