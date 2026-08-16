@@ -1,12 +1,25 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 import { ehDuplicata } from "../lib/fila";
+
+/** @typedef {import("../tipos/tabelas").Amizade} Amizade */
+/** @typedef {import("../tipos/tabelas").Grupo} Grupo */
+/** @typedef {import("../tipos/tabelas").ObraVisivel} ObraVisivel */
+/** @typedef {import("../tipos/tabelas").ObraDaTrilha} ObraDaTrilha */
+/** @typedef {import("../tipos/tabelas").ObraDeProgresso} ObraDeProgresso */
 
 // ---------- Camada de serviço: Social ----------
 // Amizades, grupos e leitura da estante de um amigo.
 
 // Dada uma linha de amizade, devolve o "outro lado" (quem não sou eu).
+/**
+ * @param {Pick<Amizade, "de"|"para">} amizade
+ * @param {string} meuId
+ * @returns {string}
+ */
 export const outroLado = (amizade, meuId) => (amizade.de === meuId ? amizade.para : amizade.de);
 
+/** @returns {Promise<Amizade[]>} */
 export async function listarAmizades() {
   const { data, error } = await sb.from("amizades").select("*");
   if (error) throw error;
@@ -14,12 +27,17 @@ export async function listarAmizades() {
 }
 
 // Nomes/@nicks/fotos das pessoas envolvidas, para exibir nos cards.
+/**
+ * @param {string[]} ids
+ * @returns {Promise<Record<string, { nome: string, nick: string, avatarUrl: string, bio: string }>>}
+ */
 export async function nomesDe(ids) {
   if (!ids.length) return {};
   const { data } = await sb
     .from("perfis")
     .select("user_id,display_name,username,avatar_url,bio")
     .in("user_id", ids);
+  /** @type {Record<string, { nome: string, nick: string, avatarUrl: string, bio: string }>} */
   const mapa = {};
   (data || []).forEach((p) => {
     mapa[p.user_id] = {
@@ -45,6 +63,11 @@ export async function nomesDe(ids) {
 // nem falso, então RECUSA. O convite morria com "new row violates
 // row-level security policy for table amizades", que aponta para a
 // política — o lugar errado. A política está certa; faltava o valor.
+/**
+ * @param {string} nick
+ * @param {string|null|undefined} meuId
+ * @returns {Promise<{ user_id: string, display_name: string|null, username: string|null }>}
+ */
 export async function convidarPorNick(nick, meuId) {
   const { data, error } = await sb.rpc("buscar_por_nick", { nick });
   if (error) throw error;
@@ -60,11 +83,19 @@ export async function convidarPorNick(nick, meuId) {
   return achado;
 }
 
+/**
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
 export async function aceitarAmizade(id) {
   const { error } = await sb.from("amizades").update({ status: "aceita" }).eq("id", id);
   if (error) throw error;
 }
 
+/**
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
 export async function removerAmizade(id) {
   const { error } = await sb.from("amizades").delete().eq("id", id);
   if (error) throw error;
@@ -72,6 +103,10 @@ export async function removerAmizade(id) {
 
 // ---------- grupos ----------
 
+/**
+ * @param {string} meuId
+ * @returns {Promise<{ grupos: Grupo[], membros: Record<string, string[]> }>}
+ */
 export async function listarGrupos(meuId) {
   const { data: gm } = await sb.from("grupo_membros").select("grupo_id").eq("user_id", meuId);
   const ids = (gm || []).map((g) => g.grupo_id);
@@ -83,6 +118,7 @@ export async function listarGrupos(meuId) {
     sb.from("grupo_membros").select("grupo_id,user_id").in("grupo_id", ids),
   ]);
 
+  /** @type {Record<string, string[]>} */
   const membros = {};
   (todos || []).forEach((m) => {
     (membros[m.grupo_id] = membros[m.grupo_id] || []).push(m.user_id);
@@ -90,6 +126,13 @@ export async function listarGrupos(meuId) {
   return { grupos: grupos || [], membros };
 }
 
+/**
+ * @param {string} nome
+ * @param {string} emoji
+ * @param {string} meuId
+ * @param {string[]} [convidados]
+ * @returns {Promise<Grupo>}
+ */
 export async function criarGrupo(nome, emoji, meuId, convidados = []) {
   const { data: g, error } = await sb
     .from("grupos")
@@ -121,6 +164,12 @@ export async function criarGrupo(nome, emoji, meuId, convidados = []) {
 }
 
 // Dono apaga o grupo; membro apenas sai.
+/**
+ * @param {string} grupoId
+ * @param {string} meuId
+ * @param {boolean} souDono
+ * @returns {Promise<void>}
+ */
 export async function sairDoGrupo(grupoId, meuId, souDono) {
   if (souDono) {
     const { error } = await sb.from("grupos").delete().eq("id", grupoId);
@@ -157,13 +206,25 @@ const COLUNAS_VISIVEIS =
 // nem antes de rodar o SQL, nem depois.
 let temCatalogo = true;
 
+/** @param {{ code?: string, message?: string }|null|undefined} erro */
 const colunaAusente = (erro) =>
   !!erro && (erro.code === "42703" || /midia_id/.test(erro.message || ""));
 
+/** @param {string} colunas */
 const comCatalogo = (colunas) => (temCatalogo ? `${colunas},midia_id` : colunas);
 
 // Roda a consulta e, se ela só falhou por causa da coluna nova, tenta
 // de novo sem ela.
+/**
+ * O `data` sai daqui como `unknown`: quem sabe a FORMA é a lista de
+ * colunas que cada chamador passa, e ela é texto. Por isso cada um faz
+ * a conversão logo abaixo, dizendo qual recorte pediu — e o
+ * `colunas-do-banco.test.js` é quem confere que esse texto e o recorte
+ * combinam.
+ *
+ * @param {(com: (colunas: string) => string) => PromiseLike<{ data: unknown, error: unknown }>} consultar
+ * @returns {Promise<{ data: unknown, error: unknown }>}
+ */
 async function tolerandoSemCatalogo(consultar) {
   let r = await consultar(comCatalogo);
   if (r.error && temCatalogo && colunaAusente(r.error)) {
@@ -173,6 +234,10 @@ async function tolerandoSemCatalogo(consultar) {
   return r;
 }
 
+/**
+ * @param {string} uid
+ * @returns {Promise<ObraVisivel[]>}
+ */
 export async function obrasDoAmigo(uid) {
   const { data, error } = await tolerandoSemCatalogo((com) =>
     sb
@@ -182,10 +247,14 @@ export async function obrasDoAmigo(uid) {
       .order("updated_at", { ascending: false })
   );
   if (error) throw error;
-  return data || [];
+  return /** @type {ObraVisivel[]} */ (data || []);
 }
 
 // Obras de vários amigos de uma vez (usado pela Trilha).
+/**
+ * @param {string[]} ids
+ * @returns {Promise<ObraDaTrilha[]>}
+ */
 export async function obrasDeVarios(ids) {
   if (!ids.length) return [];
   // `status` entrou aqui para esta busca servir também à "última obra
@@ -196,14 +265,20 @@ export async function obrasDeVarios(ids) {
       .select(com("user_id,name,chapter,last_chapter,status,updated_at"))
       .in("user_id", ids)
   );
-  return data || [];
+  return /** @type {ObraDaTrilha[]} */ (data || []);
 }
 
 // ---------- curtidas ----------
 
+/**
+ * @param {string[]} obraIds
+ * @param {string} meuId
+ * @returns {Promise<Record<string, { n: number, eu: boolean }>>}
+ */
 export async function curtidasDe(obraIds, meuId) {
   if (!obraIds.length) return {};
   const { data } = await sb.from("curtidas").select("obra_id,user_id").in("obra_id", obraIds);
+  /** @type {Record<string, { n: number, eu: boolean }>} */
   const mapa = {};
   (data || []).forEach((c) => {
     mapa[c.obra_id] = mapa[c.obra_id] || { n: 0, eu: false };
@@ -213,6 +288,12 @@ export async function curtidasDe(obraIds, meuId) {
   return mapa;
 }
 
+/**
+ * @param {string} obraId
+ * @param {boolean} jaCurtiu
+ * @param {string} meuId
+ * @returns {Promise<void>}
+ */
 export async function alternarCurtida(obraId, jaCurtiu, meuId) {
   if (jaCurtiu) {
     await sb.from("curtidas").delete().eq("obra_id", obraId).eq("user_id", meuId);
@@ -233,12 +314,14 @@ export async function alternarCurtida(obraId, jaCurtiu, meuId) {
 // de "a última obra de cada amigo" e a encontrasse pelo nome.
 
 // Quantas visualizações a sua estante recebeu.
+/** @returns {Promise<number|string>} */
 export async function totalVisitas() {
   const { data } = await sb.from("visitas").select("total").maybeSingle();
   return data ? data.total : 0;
 }
 
 // Registra que você visitou a estante de alguém (não bloqueia a tela).
+/** @param {string} donoId */
 export function registrarVisita(donoId) {
   sb.rpc("registrar_visita", { dono_id: donoId }).then(
     () => {},
@@ -246,6 +329,7 @@ export function registrarVisita(donoId) {
   );
 }
 
+/** @param {string} shareId */
 export function registrarVisitaShare(shareId) {
   sb.rpc("registrar_visita_share", { share: shareId }).then(
     () => {},
@@ -254,12 +338,17 @@ export function registrarVisitaShare(shareId) {
 }
 
 // Estantes de vários amigos de uma vez (usado pelo ranking).
+/**
+ * @param {string[]} ids
+ * @returns {Promise<Record<string, ObraDeProgresso[]>>}
+ */
 export async function estantesDe(ids) {
   if (!ids.length) return {};
   const { data } = await sb
     .from("obras")
     .select("user_id,chapter,status,updated_at")
     .in("user_id", ids);
+  /** @type {Record<string, ObraDeProgresso[]>} */
   const porPessoa = {};
   (data || []).forEach((o) => {
     (porPessoa[o.user_id] = porPessoa[o.user_id] || []).push(o);
@@ -273,6 +362,10 @@ export async function estantesDe(ids) {
 // tela do perfil.
 
 // Quem eu sigo. Devolve um Set porque é sempre usado como "está aí?".
+/**
+ * @param {string} meuId
+ * @returns {Promise<Set<string>>}
+ */
 export async function quemEuSigo(meuId) {
   const { data, error } = await sb.from("seguidores").select("seguido").eq("seguidor", meuId);
   if (error) throw error;
@@ -285,12 +378,17 @@ export async function quemEuSigo(meuId) {
 // todo mundo passa a incluir esta lista, e não só amigos + quem eu
 // sigo — a RLS já garante isto do lado do banco; esta busca é só para
 // o `carregarFeed` saber de QUEM pedir.
+/** @returns {Promise<string[]>} */
 export async function listarIdsPublicos() {
   const { data, error } = await sb.from("perfis").select("user_id").eq("visibilidade", "publico");
   if (error) throw error;
   return (data || []).map((r) => r.user_id);
 }
 
+/**
+ * @param {string} quem
+ * @returns {Promise<void>}
+ */
 export async function seguir(quem) {
   const { error } = await sb.from("seguidores").insert({ seguido: quem });
   // 23505 é "já seguia" — sucesso disfarçado de erro, igual ao que a
@@ -298,6 +396,10 @@ export async function seguir(quem) {
   if (error && !ehDuplicata(error)) throw error;
 }
 
+/**
+ * @param {string} quem
+ * @returns {Promise<void>}
+ */
 export async function deixarDeSeguir(quem) {
   const { error } = await sb.from("seguidores").delete().eq("seguido", quem);
   if (error) throw error;
@@ -306,6 +408,10 @@ export async function deixarDeSeguir(quem) {
 // Quantos seguem uma pessoa. `head: true` pede só a contagem, sem
 // trazer as linhas — a lista de seguidores de alguém não é sua para ver
 // (ver a RLS em seguidores.sql), e o número é o que a tela mostra.
+/**
+ * @param {string} quem
+ * @returns {Promise<number>}
+ */
 export async function contarSeguidores(quem) {
   const { count, error } = await sb
     .from("seguidores")

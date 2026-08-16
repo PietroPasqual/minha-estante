@@ -1,6 +1,10 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 import { uuid } from "../lib/uuid";
 import { limparNick } from "../lib/helpers";
+
+/** @typedef {import("../tipos/tabelas").PerfilCompleto} PerfilCompleto */
+/** @typedef {import("../tipos/tabelas").PerfilShare} PerfilShare */
 
 // ---------- Camada de serviço: Perfil ----------
 
@@ -21,6 +25,7 @@ import { limparNick } from "../lib/helpers";
 // fossem campos do perfil (EstantePublicaCard.jsx, o store, o backup).
 // Mesclar aqui mantém essa forma: a mudança fica presa neste arquivo, e
 // nenhuma tela precisa saber que a coluna mudou de casa.
+/** @type {("share_id"|"share_enabled")[]} */
 const CAMPOS_DO_TOKEN = ["share_id", "share_enabled"];
 
 // A leitura do token sozinha. Existe separada porque o `salvarTitulo`
@@ -28,6 +33,13 @@ const CAMPOS_DO_TOKEN = ["share_id", "share_enabled"];
 // o objeto que a tela guarda no lugar do perfil inteiro — e sem o token
 // junto essa gravação APAGA `share_id`/`share_enabled` da memória do
 // app, e o cartão da estante pública passa a dizer "desativada".
+/**
+ * `Pick` e não `PerfilShare` inteiro: a consulta pede duas colunas, e
+ * prometer o `user_id` que ela não traz seria mentir para quem chama.
+ *
+ * @param {string} userId
+ * @returns {Promise<Pick<PerfilShare, "share_id"|"share_enabled">|null>}
+ */
 const lerToken = async (userId) => {
   const { data } = await sb
     .from("perfis_share")
@@ -37,6 +49,10 @@ const lerToken = async (userId) => {
   return data;
 };
 
+/**
+ * @param {string} userId
+ * @returns {Promise<PerfilCompleto|null>}
+ */
 export async function buscarPerfil(userId) {
   const [{ data }, token] = await Promise.all([
     sb.from("perfis").select("*").eq("user_id", userId).maybeSingle(),
@@ -68,6 +84,11 @@ const filaPerfil = new Map(); // userId -> promessa da última gravação em and
 // terminar antes de ler) fecha essa janela dentro da mesma aba. Entre
 // abas ou aparelhos diferentes a corrida continua existindo — exigiria
 // controle de versão no banco —, mas é o caso raro; o daqui é o comum.
+/**
+ * @param {string} userId
+ * @param {Partial<PerfilCompleto>} campos
+ * @returns {Promise<PerfilCompleto>}
+ */
 export function salvarPerfil(userId, campos) {
   const anterior = filaPerfil.get(userId) || Promise.resolve();
   const proxima = anterior
@@ -80,10 +101,17 @@ export function salvarPerfil(userId, campos) {
       // coluna sair de lá (parte 2 do SQL) — e, antes disso, gravaria no
       // lugar errado em silêncio.
       const doPerfil = { ...atual, ...campos };
+      /** @type {Partial<PerfilShare>} */
       const doToken = {};
       for (const k of CAMPOS_DO_TOKEN) {
         if (k in doPerfil) {
-          doToken[k] = doPerfil[k];
+          // A correlação entre a chave e o tipo do valor é verdadeira
+          // (`share_id` é string, `share_enabled` é boolean), mas não
+          // cabe no sistema de tipos sem reescrever o laço em dois `if`
+          // repetidos. O `Object.assign` diz isso em uma linha, e o
+          // `CAMPOS_DO_TOKEN` tipado logo acima é quem garante que a
+          // chave é uma das duas.
+          Object.assign(doToken, { [k]: doPerfil[k] });
           delete doPerfil[k];
         }
       }
@@ -123,10 +151,15 @@ export function salvarPerfil(userId, campos) {
 //
 // Devolve `null` quando não há nada a fazer — é o caso comum, em toda
 // abertura do app de quem já tem perfil.
+/**
+ * @param {{ id: string, user_metadata?: { username?: string, display_name?: string } }|null|undefined} user
+ * @param {PerfilCompleto|null|undefined} perfilAtual
+ * @returns {Promise<PerfilCompleto|null>}
+ */
 export async function reivindicarNick(user, perfilAtual) {
   const desejado = limparNick(user?.user_metadata?.username);
   // já tem perfil, ou nunca escolheu @nick no cadastro: nada a fazer
-  if (perfilAtual || !desejado || desejado.length < 3) return null;
+  if (!user || perfilAtual || !desejado || desejado.length < 3) return null;
 
   // ---------- e daqui para baixo NADA pode escapar ----------
   // Quem chama isto é o `useAuth`, no meio do caminho que carrega o
@@ -156,6 +189,10 @@ export async function reivindicarNick(user, perfilAtual) {
 }
 
 // O @nick ainda está livre?
+/**
+ * @param {string} nick
+ * @returns {Promise<boolean>}
+ */
 export async function nickDisponivel(nick) {
   const { data, error } = await sb.rpc("nick_disponivel", { nick });
   if (error) throw error;
@@ -163,9 +200,13 @@ export async function nickDisponivel(nick) {
 }
 
 // Liga/desliga a estante pública preservando o resto do perfil.
+/**
+ * @param {string} userId
+ * @returns {Promise<PerfilCompleto>}
+ */
 export async function alternarEstantePublica(userId) {
-  const atual = (await buscarPerfil(userId)) || {};
-  return salvarPerfil(userId, { share_enabled: !atual.share_enabled });
+  const atual = await buscarPerfil(userId);
+  return salvarPerfil(userId, { share_enabled: !atual?.share_enabled });
 }
 
 // ---------- girar o token do link ----------
@@ -178,6 +219,10 @@ export async function alternarEstantePublica(userId) {
 // Trocar o `share_id` mata o endereço antigo na hora: as funções do
 // banco (`estante_publica`, `resumo_publico`) procuram por ele, e o que
 // não bate não devolve linha.
+/**
+ * @param {string} userId
+ * @returns {Promise<PerfilCompleto>}
+ */
 export async function girarLinkPublico(userId) {
   return salvarPerfil(userId, { share_id: uuid() });
 }
@@ -185,6 +230,10 @@ export async function girarLinkPublico(userId) {
 // Nome exibido, e-mail e/ou nova senha (dados da conta, não do perfil).
 // Trocar o e-mail dispara uma confirmação por link para o endereço novo;
 // a conta só passa a usá-lo depois que a pessoa clicar no link.
+/**
+ * @param {{ displayName?: string, novoEmail?: string, novaSenha?: string }} dados
+ * @returns {Promise<import("@supabase/supabase-js").User|null>}
+ */
 export async function atualizarConta({ displayName, novoEmail, novaSenha }) {
   const payload = {};
   if (displayName) payload.data = { display_name: displayName };
@@ -196,12 +245,22 @@ export async function atualizarConta({ displayName, novoEmail, novaSenha }) {
 }
 
 // Confere a senha atual antes de permitir a troca.
+/**
+ * @param {string} email
+ * @param {string} senha
+ * @returns {Promise<boolean>}
+ */
 export async function conferirSenha(email, senha) {
   const { error } = await sb.auth.signInWithPassword({ email, password: senha });
   return !error;
 }
 
 // Guarda a inscrição de push desta pessoa (uma por aparelho).
+/**
+ * @param {string} userId
+ * @param {{ endpoint: string, p256dh: string, auth: string }} inscricao
+ * @returns {Promise<void>}
+ */
 export async function salvarInscricaoPush(userId, inscricao) {
   const { error } = await sb
     .from("push_inscricoes")
@@ -235,6 +294,11 @@ export async function salvarInscricaoPush(userId, inscricao) {
 // O erro NÃO é engolido de propósito. Quem chama precisa distinguir
 // "falhou" de "a coluna ainda não existe neste banco" (42703, de quem
 // não rodou supabase/titulo-perfil.sql) para dizer a coisa certa.
+/**
+ * @param {string} userId
+ * @param {string|null} titulo
+ * @returns {Promise<PerfilCompleto|null>}
+ */
 export function salvarTitulo(userId, titulo) {
   const anterior = filaPerfil.get(userId) || Promise.resolve();
   const proxima = anterior

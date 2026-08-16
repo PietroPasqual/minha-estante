@@ -183,7 +183,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3133 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3175 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -192,6 +192,39 @@ Destaque: `components/__tests__/memo.test.jsx` prova que mexer numa obra não
 redesenha as outras. Se alguém remover o `memo` do Card ou quebrar as
 referências no store, esses testes falham — o ganho de desempenho não se
 perde em silêncio.
+
+### Verificação de tipo nos services
+
+`npm run typecheck` roda o `tsc --noEmit` sobre o JavaScript que já
+existe — sem migrar nada para TypeScript, sem o Vite compilar coisa
+nenhuma. O `jsconfig.json` tem `checkJs: false` e `strict: true`: só valem
+os arquivos que pedem, com `// @ts-check` no topo, e cada um entra verde.
+Hoje são `estanteService.js`, `perfilService.js` e `socialService.js`,
+apoiados nos `@typedef` de `src/tipos/tabelas.js` (uma tabela do Supabase
+por bloco). O CI roda o passo depois do lint.
+
+**O que a verificação NÃO alcança, e o que cobre esse buraco.** O risco
+que o item ataca é o nome de coluna: `.select("cover_url")` errado só
+falha em produção. Dar o `Database` genérico ao `createClient` faz o `tsc`
+pegar isso — foi testado, e funciona —, mas o analisador de `select()` do
+supabase-js é feito de tipos de template literal e desiste por volta da
+quinta coluna, passando a acusar coluna legítima. As consultas reais deste
+app pedem cinco, seis e doze colunas, e a saída teria sido um `cast` em
+cada uma: um buraco exatamente onde o erro se esconderia.
+
+Então o trabalho ficou dividido. O `// @ts-check` cuida da nossa lógica
+(nulo, aridade, campo que não existe no `@typedef`), e
+`services/colunas-do-banco.test.js` cuida do texto que vai para o banco —
+sem limite de tamanho e em **todos** os services, inclusive os que ainda
+não têm `@ts-check`. Ele lê cada `from("tabela")` com o `select`/`eq`/
+`order` da cadeia e confere nome por nome contra os `@typedef`.
+
+De quebra, ele achou que o `supabase/esquema-atual.sql` está
+desatualizado: é um retrato de 01/08/2026, e desde então `obras.notes` e
+`perfis.share_id`/`share_enabled` saíram de lá (as duas por vazamento de
+RLS), além de faltarem as colunas e tabelas criadas depois. O
+`src/tipos/tabelas.js` registra a diferença; corrigir o retrato do banco é
+trabalho de outro escopo.
 
 ### Dependências e vulnerabilidades
 
