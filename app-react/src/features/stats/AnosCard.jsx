@@ -1,5 +1,6 @@
 import { porAno, fraseDoAno, semDataDeFim, MINIMO_ANOS } from "../../lib/anos";
 import GraficoBarras from "./GraficoBarras";
+import "./stats.css";
 
 // ---------- Ano a ano ----------
 // Quantas leituras você terminou em cada ano. Toda a regra mora em

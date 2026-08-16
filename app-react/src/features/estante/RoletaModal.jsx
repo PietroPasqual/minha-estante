@@ -6,6 +6,7 @@ import { prefereMenosMovimento } from "../../lib/media";
 import Modal from "../../components/Modal";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { IconDado } from "../../components/Icons";
+import "./roleta.css";
 
 // sorteio com peso: favoritas, nota alta e obras atrasadas aparecem mais
 const sortear = (lista) => sortearComPeso(lista);

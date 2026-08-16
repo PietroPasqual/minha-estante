@@ -8,6 +8,7 @@ import { diaLocal } from "../../lib/datas";
 import { linhasDeLeitura, vezesRelida } from "../../lib/releitura";
 import { resenhaValida, LIMITE_RESENHA } from "../../lib/resenhas";
 import { encontrarPalavrao, censurar } from "../../lib/moderacao";
+import "./historico.css";
 
 const dataCurta = (iso) => {
   const [, m, d] = iso.split("-");

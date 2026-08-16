@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { cssDaEstante } from "./folhas.js";
 import { analisarCss } from "./analisar-css";
 
-const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+// A estante mora em duas folhas; ver `folhas.js`.
+const css = cssDaEstante();
 
 // ---------- o que os testes de componente NÃO conseguem ver ----------
 // A gaveta "Mais detalhes" deixou de ser um `{mais && …}` no JSX: os

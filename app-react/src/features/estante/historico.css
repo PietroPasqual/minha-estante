@@ -1,0 +1,57 @@
+/* ---------- O CSS do histórico viaja com o histórico ----------
+   Terceiro e último arquivo do M11. O `HistoricoModal` entra por
+   `lazy()`: são as releituras, as finalizações e a resenha de UMA obra,
+   e quem nunca abre o histórico de nenhuma nunca baixa nada disto.
+
+   Medido no build:
+
+       CSS inicial   97,40 kB (19,02 gzip)  ->  96,03 kB (18,79 gzip)
+       HistoricoModal                    —      1,38 kB ( 0,53 gzip)
+
+   Vieram a lista de leituras, a linha de cada releitura e o bloco da
+   resenha. O que ficou no index.css foi o de sempre: `.modal`,
+   `.estrelas`, `.chip` e os selos de status, que a estante inteira
+   desenha.
+
+   `src/styles/__tests__/css-dos-modais.test.js` guarda a fronteira. */
+  /* ---------- histórico da obra ---------- */
+  .hist-emdia {
+    background: rgba(46, 158, 99, 0.14); border: 2px solid var(--green);
+    border-radius: 8px; padding: 8px 12px; font-size: 13px;
+    font-weight: 700; color: var(--green); margin: 12px 0 0;
+  }
+  .hist-lista { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .hist-item { display: flex; align-items: center; gap: 9px; }
+  .hist-data { font-size: 11px; color: var(--muted); flex: 0 0 84px; }
+  .hist-barra {
+    flex: 1; height: 9px; border-radius: 5px;
+    background: rgba(var(--ink-rgb), 0.1); overflow: hidden;
+  }
+  .hist-barra > span { display: block; height: 100%; background: var(--red); }
+  .hist-total { font-size: 11px; flex: 0 0 auto; font-weight: 700; }
+  /* ---------- A lista de leituras ----------
+     Sem barra: aqui não há quantidade para comparar, só a ordem. O
+     número da leitura fica em negrito e a data recua para cinza, porque
+     o que se procura ao abrir isto é "quantas vezes", não "quando". */
+  .hist-leituras { margin-bottom: 18px; }
+  .hist-item.leitura { justify-content: flex-start; gap: 8px; }
+  .hist-leitura-n { font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+  .hist-leitura-quando { font-size: 11px; color: var(--muted); }
+  /* ---------- Sua resenha ---------- */
+  .hist-resenha { margin-bottom: 18px; }
+  .hist-resenha-rodape {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 4px;
+  }
+  .hist-resenha-spoiler {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 700; color: var(--ink);
+  }
+  .hist-resenha-cont { font-size: 11px; color: var(--muted); }
+  .hist-resenha-leitura {
+    border: 2px solid var(--ink); border-radius: 8px;
+    background: var(--surface); padding: 12px 14px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .hist-resenha-corpo { font-size: 14px; line-height: 1.5; white-space: pre-wrap; margin: 0 0 8px; }
+  .hist-resenha-aviso { font-size: 11px; color: var(--gold); margin: 0 0 8px; }

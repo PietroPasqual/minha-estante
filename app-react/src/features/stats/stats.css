@@ -1,0 +1,95 @@
+/* ---------- O CSS das estatísticas viaja com elas ----------
+   Mesmo padrão do `social.css` e do `perfil.css`, e aqui ele volta a
+   valer em bytes: o `StatsModal` é adiado por `lazy()` e só é baixado
+   quando alguém abre "Estatísticas". Quem nunca abre nunca baixa nada
+   disto.
+
+   Medido no build:
+
+       CSS inicial   99,44 kB (19,36 gzip)  ->  98,01 kB (19,12 gzip)
+       StatsModal                        —      1,46 kB ( 0,58 gzip)
+
+   Vieram as regras cujas classes não aparecem em nenhum componente de
+   fora da pasta `stats` — os blocos de número, as duas colunas de
+   gênero e a grade de conquistas. As que dividem seletor com o resto do
+   app (`.modal`, `.display`, `.chart-title`…) ficaram no index.css:
+   movê-las deixaria o resto do app sem estilo até alguém abrir as
+   estatísticas.
+
+   Importam a folha o modal e os quatro cartões que desenham alguma
+   classe daqui. O `GraficoBarras` não importa e não é esquecimento: ele
+   usa só `.chart`, `.bar-col`, `.bar` e `.chart-labels`, que são de
+   todo o app e ficaram no index.css — o cabeçalho dele já dizia
+   "nenhuma família nova de CSS".
+
+   A ordem de origem foi preservada dentro de cada `@media`. Esta folha
+   chega ao `<head>` quando o pedaço carrega, sempre depois do
+   `index.css` e da `estante.css`.
+
+   `src/styles/__tests__/css-dos-modais.test.js` guarda a fronteira. */
+  /* ---------- conquistas: progresso ---------- */
+  .achv-prog {
+    display: block;
+    height: 4px;
+    margin-top: 5px;
+    border-radius: 2px;
+    background: rgba(var(--ink-rgb), 0.12);
+    overflow: hidden;
+  }
+  .achv-prog > span { display: block; height: 100%; background: var(--gold); }
+  .achv-num { font-size: 10px; color: var(--muted); }
+  /* ---------- os blocos de estatística ---------- */
+  /* Frase antes de número: "1.9" não significa nada para quem não pensa
+     em desvio padrão; "suas notas variam bastante" significa. A `fraca`
+     é para o que ressalva ou explica uma ausência — precisa ser legível
+     e não pode competir com a frase principal. */
+  .stats-frases { margin: 12px 0 4px; }
+  .stats-frase {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .stats-frase.fraca { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+  .stats-vazio {
+    margin: 8px 0 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  /* Duas colunas no celular de 360px também: são listas de cinco linhas
+     curtas, e empilhá-las jogaria a segunda para fora da dobra — junto
+     com a comparação, que é o motivo de as duas existirem. */
+  .genero-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+  .genero-titulo {
+    margin: 12px 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+  }
+  .genero-lista { list-style: none; margin: 0; padding: 0; }
+  .genero-lista li {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 0;
+    border-bottom: 1.5px dashed rgba(var(--ink-rgb), 0.14);
+    font-size: 12.5px;
+  }
+  .genero-lista li:last-child { border-bottom: none; }
+  /* O nome encolhe e corta; o número nunca — ele é a resposta, e um
+     "12" virando "1…" seria pior do que um título abreviado. */
+  .genero-nome { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .genero-num { margin-left: auto; flex: 0 0 auto; font-weight: 800; color: var(--muted); }
+  /* ---------- conquistas ---------- */
+  .achv-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin: 20px 0 8px; }
+  .achv-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 560px) {
+    .achv-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  }
+  @media (min-width: 900px) {
+    .painel-stats .achv-grid { grid-template-columns: repeat(3, 1fr); }
+  }

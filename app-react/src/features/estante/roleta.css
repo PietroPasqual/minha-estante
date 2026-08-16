@@ -1,0 +1,52 @@
+/* ---------- O CSS da roleta viaja com a roleta ----------
+   Cinco regras, e é a folha mais magra do M11 — mas o `RoletaModal`
+   entra por `lazy()` e a roleta é o recurso mais raro da estante: quem
+   nunca aperta "Sortear" nunca baixa nada disto.
+
+   Medido no build:
+
+       CSS inicial   98,01 kB (19,12 gzip)  ->  97,40 kB (19,02 gzip)
+       RoletaModal                       —      0,61 kB ( 0,35 gzip)
+
+   São as regras do motivo da escolha, o texto que a roleta escreve
+   depois de sortear. O resto do modal é `.modal`, `.btn-primary` e
+   `.card` — de todo o app, e continuam no index.css.
+
+   A folha fica na pasta da estante, e não numa `modais.css` junto com o
+   histórico: cada modal é um pedaço adiado por si, e uma folha
+   compartilhada entre dois pedaços vira um terceiro arquivo para o
+   navegador buscar, ou a mesma folha baixada duas vezes.
+
+   `src/styles/__tests__/css-dos-modais.test.js` guarda a fronteira. */
+  /* ---------- roleta: motivo da escolha ---------- */
+  .roll-motivo {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--social);
+    margin-top: 6px;
+    text-transform: lowercase;
+  }
+  /* ---------- roleta ---------- */
+  .roll-modal { text-align: center; }
+  .roll-name {
+    font-size: clamp(1.6rem, 7vw, 2.2rem);
+    text-transform: uppercase;
+    line-height: 1.05;
+    margin: 14px 0 6px;
+    min-height: 2.2em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .roll-cover {
+    width: 110px;
+    height: 158px;
+    object-fit: cover;
+    border: 3px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    border-radius: 8px;
+    margin: 6px auto 0;
+    display: block;
+    background: var(--cover-bg);
+  }
+  .roll-meta { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; flex-wrap: wrap; }

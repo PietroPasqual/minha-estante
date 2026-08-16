@@ -4,6 +4,7 @@ import {
   semGenero,
   MINIMO_POR_GENERO,
 } from "../../lib/estatisticas";
+import "./stats.css";
 
 // ---------- Gêneros ----------
 // Duas listas, e a graça está em comparar: o gênero que você mais

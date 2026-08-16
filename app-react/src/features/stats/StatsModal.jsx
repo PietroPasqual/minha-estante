@@ -14,6 +14,7 @@ import NotasCard from "./NotasCard";
 import GenerosCard from "./GenerosCard";
 import TempoCard from "./TempoCard";
 import AnosCard from "./AnosCard";
+import "./stats.css";
 
 const diaMes = (t) => {
   const d = new Date(t);

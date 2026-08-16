@@ -1,5 +1,6 @@
 import { useStore } from "../../store/useStore";
 import { STATUS, statusLabel } from "../../lib/helpers";
+import "./estante.css";
 
 // ---------- Ações em lote ----------
 // Aparece quando há obras marcadas e some quando a seleção é limpa.
