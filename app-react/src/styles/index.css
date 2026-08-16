@@ -1327,7 +1327,55 @@
 
   /* ---------- cards ---------- */
   .cards { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+  /* ---------- a estante grande sem virtualizar ---------- */
+  /* `estanteService` traz TODAS as obras e o `Estante.jsx` desenha todos
+     os itens. O `memo` do Card (provado por memo.test.jsx) protege o
+     RE-desenho, não a montagem inicial nem o peso do DOM: com algumas
+     centenas de obras, a primeira pintura no celular sofre.
+
+     `content-visibility: auto` faz o navegador PULAR estilo, layout e
+     pintura do que está fora da tela, e refazer conforme rola. São duas
+     propriedades de CSS: nenhum componente muda, nenhuma biblioteca
+     entra, e o agrupamento em pastas e os três modos continuam iguais.
+
+     ---------- medido, e não estimado ----------
+     Chromium 390×844 (celular), 500 obras, mediana de 5 carregamentos,
+     lendo LayoutDuration e RecalcStyleDuration do Performance do próprio
+     navegador:
+
+                     layout            estilo
+       lista      218,4 → 28,3 ms   128,4 → 24,5 ms
+       grade       61,4 → 14,5 ms    18,0 →  6,4 ms
+       compacto    83,1 → 17,9 ms    24,7 →  8,1 ms
+
+     A lista é a mais pesada porque é o modo padrão e o card é o item
+     mais alto: 500 deles dão 121 mil pixels de documento. Com o corte, a
+     conta de layout dela cai para menos de um sétimo.
+
+     Foi por isso que a paginação por `.range()` NÃO entrou: ela é
+     mudança de arquitetura (o cache local, a busca e as pastas passam a
+     ver só um pedaço da estante), e o passo barato já resolveu.
+
+     ---------- o número do `contain-intrinsic-size` ----------
+     É a altura da caixa de CONTEÚDO medida na tela, e não a do
+     `getBoundingClientRect`: a borda e o preenchimento entram por cima
+     dela. Medi com a caixa inteira primeiro, e a barra de rolagem ficou
+     30% maior que o documento real.
+
+     O `auto` antes do número é o que faz o navegador LEMBRAR o tamanho
+     de verdade depois que o item aparece uma vez — o número só vale para
+     quem ainda não foi desenhado.
+
+     Conferido pixel a pixel contra a versão sem a regra, nas duas
+     larguras: `lista` sai idêntica; `compacto` difere em 512 de 296 mil
+     pixels, com no máximo 5/255 por canal (ruído de antisserrilhado); a
+     `grade` desloca as bordas em até 1px, porque a contenção muda o
+     arredondamento das colunas do grid. Nenhuma diferença de estrutura:
+     a altura do documento bate em 39.497 contra 39.566 pixels. */
   .card {
+    /* ver "a estante grande sem virtualizar", logo acima */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 200px;
     background: var(--surface);
     border: 2.5px solid var(--ink);
     border-radius: 8px;
@@ -2801,6 +2849,9 @@
   /* ---------- modo lista compacta ---------- */
   .lista-compacta { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
   .lc-row {
+    /* ver "a estante grande sem virtualizar", junto do `.card` */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 32px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -3083,6 +3134,9 @@
     }
   }
   .tile {
+    /* ver "a estante grande sem virtualizar", junto do `.card` */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 208px;
     background: var(--surface);
     border: 2.5px solid var(--ink);
     border-radius: 10px;

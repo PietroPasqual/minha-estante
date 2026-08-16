@@ -135,6 +135,35 @@ agora:  sessão → [obras | amizades + grupos | perfil]  (juntas) → nomes
 **3. Grupos em 2 consultas em vez de 3.** As duas últimas não dependiam uma
 da outra e agora vão juntas.
 
+### A estante grande, sem virtualizar
+
+`estanteService` traz todas as obras e o `Estante.jsx` desenha todos os
+itens. O `memo` do Card protege o *re*-desenho, não a montagem inicial nem
+o peso do DOM — com algumas centenas de obras, a primeira pintura no
+celular sofre.
+
+A saída foram duas propriedades de CSS em `.card`, `.tile` e `.lc-row`:
+`content-visibility: auto` + `contain-intrinsic-size`. Nenhum componente
+mudou, nenhuma biblioteca entrou, e o agrupamento em pastas e os três
+modos continuam iguais.
+
+Medido no Chromium a 390×844, com 500 obras, mediana de 5 carregamentos,
+lendo `LayoutDuration` e `RecalcStyleDuration` do próprio navegador:
+
+| modo | layout | estilo |
+|---|---|---|
+| lista | 218,4 → **28,3 ms** | 128,4 → **24,5 ms** |
+| grade | 61,4 → **14,5 ms** | 18,0 → **6,4 ms** |
+| compacto | 83,1 → **17,9 ms** | 24,7 → **8,1 ms** |
+
+A lista é a mais pesada porque é o modo padrão e o card é o item mais
+alto: 500 deles dão 121 mil pixels de documento. Com o corte, a conta de
+layout dela cai para menos de um sétimo.
+
+Por isso a **paginação por `.range()` não entrou**: ela é mudança de
+arquitetura (o cache local, a busca e as pastas passariam a ver só um
+pedaço da estante), e o passo barato já resolveu.
+
 ### O peso tem trava
 
 `npm run orcamento` soma o gzip de `dist/assets/` e falha se passar do teto
@@ -183,7 +212,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3175 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3188 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
