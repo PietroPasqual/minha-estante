@@ -54,6 +54,7 @@ novo deploy.
 | Cache local das buscas no catálogo | ✅ novo |
 | Cache compartilhado de buscas (`midias` + `buscas`) | ✅ novo |
 | Importar lista do AniList e do MyAnimeList | ✅ novo |
+| Endereço próprio para cada seção, aba e modal (`?secao=`, `?aba=`, `?modal=`) | ✅ novo |
 
 ## Estrutura
 
@@ -202,6 +203,21 @@ app antigo (sidebar social de desktop, tooltips ⓘ). Somam 3% do arquivo — n�
 compensa o risco de apagar.
 
 ## Correções recentes
+
+- **O Voltar do Android fechava o app em vez de fechar o modal:** seção, aba
+  social e todas as camadas por cima viviam só no Zustand, e não havia um
+  `pushState` no projeto inteiro — então, no PWA instalado, o botão que o
+  sistema todo ensinou a apertar tirava a pessoa de onde ela estava. Agora
+  abrir uma camada empilha uma entrada e o Voltar a fecha; fechar pelo X
+  desempilha, para o histórico não crescer de um lado só. Junto vieram duas
+  consequências: recarregar volta para onde se estava (e não sempre para a
+  estante), e "a trilha" ou "as estatísticas" passam a ter link.
+
+  Sem roteador: são duas funções puras em `lib/rota.js` (a gramática do
+  endereço) e um hook em `hooks/useRota.js` (a ponte com o `history`), que
+  assina a loja em vez de espalhar `pushState` pelas trinta ações que mexem
+  na tela. `?share=` e `?lista=` continuam intocados — enquanto um deles
+  está na URL, a camada inteira fica desligada.
 
 - **Busca de capítulos errava a obra em mangás ainda lançando:** a escolha
   entre os resultados priorizava quem tivesse `lastChapter` preenchido — mas
