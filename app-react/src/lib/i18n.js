@@ -3,6 +3,44 @@
 // menu de baixo do celular) — o resto do app ainda está só em
 // português. Ver "como estender" no fim do arquivo.
 //
+// ---------- O SELETOR ESTÁ DESLIGADO ----------
+// O botão 🌐 PT/EN saiu do cabeçalho, e o idioma inicial deixou de sair
+// do navegador de quem abre. Não foi para diminuir o app: era a
+// promessa que ele não cumpria.
+//
+// Quem escolhia inglês (ou só tinha o navegador em inglês, que era o
+// caso mais comum, porque ninguém precisava pedir) via nove rótulos de
+// menu em inglês e o app INTEIRO em português — a estante, o perfil, o
+// social, os avisos, o guia, as conquistas. Isso é pior que não ter
+// tradução: uma tela só em português é coerente, e uma tela meio
+// traduzida parece quebrada. E, no leitor de tela, o `<html lang>`
+// continuava dizendo pt-BR, então o pouco que estava em inglês era
+// pronunciado com voz portuguesa.
+//
+// ---------- o que falta para religar ----------
+// Devolver o botão ao Masthead.jsx é UMA linha. O que ela ainda não
+// resolve, e por isso a decisão é adiar em vez de meio-fazer:
+//
+//   1. INTERPOLAÇÃO. Este dicionário só serve para texto estático. As
+//      frases do app quase todas têm parte que muda — "3 dias seguidos
+//      lendo", "faltam 12 capítulos", "Cap. 40 de 71". Nenhuma cabe
+//      aqui sem uma forma de montar a frase por pedaços.
+//   2. PLURAL. "1 obra" / "2 obras", "último dia" / "3 dias" — e o
+//      inglês nem sempre corta no mesmo lugar que o português.
+//   3. UMA PASSADA POR CADA STRING VISÍVEL. São centenas, espalhadas
+//      por ~90 componentes. É trabalho de vários dias, não de uma
+//      tarde, e é a parte que não dá para fazer pela metade — metade
+//      traduzido é exatamente o estado de onde estamos saindo.
+//
+// O dicionário, o `traduzir()` e o `IDIOMAS` ficam onde estão, e as três
+// barras continuam chamando `traduzir()`: nada disso atrapalha em
+// português (a função devolve o próprio texto), e apagar seria jogar
+// fora a parte que já está pronta.
+//
+// O que NÃO ficou foi o `idiomaDoNavegador()`. Ele era o mecanismo que
+// entregava o app meio traduzido a quem nunca pediu nada — e, na volta,
+// a escolha do padrão é uma decisão nova, não um resgate.
+//
 // A chave do dicionário É o texto em português, não uma chave
 // abstrata tipo `nav.perfil`: quem lê o componente já vê o que
 // aparece na tela sem abrir outro arquivo, e uma chave que não existe
@@ -14,6 +52,10 @@
 // (interpolação), que essa primeira leva não teve motivo para
 // construir ainda.
 export const IDIOMAS = ["pt", "en"];
+
+// Com o seletor desligado, é este que o app usa — e é o idioma em que ele
+// está escrito de verdade.
+export const IDIOMA_PADRAO = "pt";
 
 const EN = {
   Guia: "Guide",
@@ -67,14 +109,18 @@ const EN = {
   "Sair da seleção": "Leave selection",
 };
 
-// `navigator.language` vem tipo "en-US", "pt-BR", "es-ES"... Só
-// inglês tem tradução hoje, então qualquer coisa que não comece com
-// "en" cai em português — inclusive espanhol, francês etc., que não
-// têm para onde ir ainda.
-export function idiomaDoNavegador() {
-  const lang = (typeof navigator !== "undefined" && navigator.language) || "";
-  return lang.toLowerCase().startsWith("en") ? "en" : "pt";
-}
+// ---------- a etiqueta que vai no `<html lang>` ----------
+// O `lang` é o que diz ao leitor de tela COMO PRONUNCIAR o texto. Com
+// ele errado, a voz lê português com fonética inglesa (ou o contrário) —
+// e quem depende disso não tem como corrigir do lado de lá.
+//
+// É também o que o buscador usa para saber a quem oferecer a página, e o
+// que dispara a oferta de tradução automática do navegador.
+//
+// "pt-BR" e não "pt": a região importa para a voz (o sotaque) e para o
+// buscador. Do lado do inglês não há região a escolher — o dicionário não
+// tem nada específico de EN-US ou EN-GB.
+export const tagDeIdioma = (idioma) => (idioma === "en" ? "en" : "pt-BR");
 
 export function traduzir(idioma, texto) {
   if (idioma !== "en") return texto;

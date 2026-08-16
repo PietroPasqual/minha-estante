@@ -6,6 +6,7 @@ import { useRealtimeObras } from "./hooks/useRealtimeObras";
 import { useMensagens } from "./hooks/useMensagens";
 import { useNovidades } from "./hooks/useNovidades";
 import { useRota } from "./hooks/useRota";
+import { useIdiomaDoDocumento } from "./hooks/useIdiomaDoDocumento";
 import { useStore } from "./store/useStore";
 import HomePage from "./pages/HomePage";
 import ToTop from "./components/ToTop";
@@ -44,6 +45,9 @@ export default function App() {
   // Voltar do aparelho passa a fechar o modal em vez de fechar o app. Só
   // vale com sessão: ver o `ativo` em hooks/useRota.js.
   useRota(Boolean(user));
+  // Sem sessão também: a porta de entrada é tela, e o leitor de tela
+  // precisa saber em que língua ela está.
+  useIdiomaDoDocumento();
 
   // ?share=... abre a estante pública de alguém, sem precisar de login
   // ?lista=... abre UMA coleção publicada, idem. São tokens diferentes e

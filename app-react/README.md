@@ -183,7 +183,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3129 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3133 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -273,6 +273,27 @@ app antigo (sidebar social de desktop, tooltips ⓘ). Somam 3% do arquivo — n�
 compensa o risco de apagar.
 
 ## Correções recentes
+
+- **O seletor PT/EN prometia inglês e entregava meio app:** `lib/i18n.js`
+  cobre só a navegação global — nove rótulos. Quem escolhia inglês (ou só
+  tinha o navegador em inglês, que era o caso comum, porque ninguém
+  precisava pedir) via o menu em inglês e a estante, o perfil, o social, os
+  avisos, o guia e as conquistas em português. Isso é pior que não ter
+  tradução: uma tela só em português é coerente, uma tela meio traduzida
+  parece quebrada.
+
+  O botão saiu do cabeçalho e o idioma deixou de sair do navegador. O
+  dicionário, o `traduzir()` e as chamadas das três barras continuam onde
+  estavam — o que saiu foi o **caminho**, como no Feed e no Quadro, e
+  religar é devolver o botão. Falta, para isso valer a pena: interpolação
+  ("faltam 12 capítulos" não cabe num dicionário de texto fixo), plural, e
+  uma passada por cada string visível — vários dias, e é a parte que não dá
+  para fazer pela metade.
+
+  Junto, e isso vale sozinho: o `<html lang>` passa a **acompanhar** o
+  idioma. Ele era `pt-BR` fixo, então quem punha a navegação em inglês
+  ouvia "Shelf", "Profile" e "Guide" com fonética portuguesa — justamente
+  para quem o atributo existe.
 
 - **O Voltar do Android fechava o app em vez de fechar o modal:** seção, aba
   social e todas as camadas por cima viviam só no Zustand, e não havia um

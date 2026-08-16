@@ -138,55 +138,37 @@ describe("o cabeçalho marca a seção aberta", () => {
     expect(botao("Estante").getAttribute("aria-current")).toBeNull();
   });
 
-  // Idioma e Guia são configuração, não navegação: não fazem parte da
-  // escolha de seção e não podem entrar na marcação.
-  it("Guia e idioma nunca ficam marcados", () => {
+  // O Guia é configuração, não navegação: não faz parte da escolha de
+  // seção e não pode entrar na marcação.
+  it("o Guia nunca fica marcado", () => {
     montar({ secao: "lib" });
     render(<Masthead />);
     expect(botao("Guia").className).not.toContain("ativo");
-    expect(botao("PT").className).not.toContain("ativo");
   });
 });
 
-// ---------- o seletor de idioma ----------
-// O rótulo mostra a língua ATUAL, e não o destino do toque. Era o
-// contrário (o padrão da Wikipédia), e foi trocado a pedido do dono.
-describe("o cabeçalho tem o seletor PT/EN", () => {
-  it("em português, o botão mostra 'PT' — a língua de agora", () => {
+// ---------- o seletor de idioma saiu ----------
+// Ele oferecia inglês e entregava a NAVEGAÇÃO em inglês com o app inteiro
+// em português — pior que não ter tradução, porque promete uma coisa e
+// cumpre outra. O motivo completo, e a lista do que falta para religar,
+// estão no cabeçalho de lib/i18n.js.
+describe("o cabeçalho não tem mais o seletor PT/EN", () => {
+  it("não há botão de idioma na barra", () => {
     montar({ idioma: "pt" });
     render(<Masthead />);
-    expect(screen.getByText("PT")).toBeTruthy();
+    expect(screen.queryByText("PT")).toBeNull();
     expect(screen.queryByText("EN")).toBeNull();
+    expect(screen.queryByLabelText(/Switch to English/i)).toBeNull();
+    expect(screen.queryByLabelText(/Mudar para português/i)).toBeNull();
   });
 
-  it("em inglês, o botão mostra 'EN' e o resto do cabeçalho já traduziu", () => {
+  // O que saiu foi o CAMINHO, e não a tradução: o dicionário, o
+  // `traduzir()` e as chamadas desta barra continuam de pé, e é isso que
+  // faz religar ser uma linha em vez de um trabalho.
+  it("mas a barra continua sabendo traduzir, se alguém puser o idioma", () => {
     montar({ idioma: "en" });
     render(<Masthead />);
-    expect(screen.getByText("EN")).toBeTruthy();
     expect(screen.getByText("Shelf")).toBeTruthy();
     expect(screen.getByText("Profile")).toBeTruthy();
-  });
-
-  it("tocar troca o idioma no estado", () => {
-    montar({ idioma: "pt" });
-    render(<Masthead />);
-    fireEvent.click(screen.getByText("PT"));
-    expect(useStore.getState().idioma).toBe("en");
-  });
-
-  // ---------- o rótulo curto virou ESTADO, então a ação tem que estar dita ----------
-  // Com "PT" na tela, o texto sozinho não diz mais o que o toque faz — e
-  // "PT" até convida à leitura errada ("clique para pôr em português").
-  // Quem usa leitor de tela nunca dependeu do rótulo curto: a ação está
-  // por extenso no `aria-label`, e é ele que precisa continuar certo.
-  it("o rótulo diz o estado; o aria-label diz a AÇÃO", () => {
-    montar({ idioma: "pt" });
-    render(<Masthead />);
-    expect(screen.getByLabelText(/Switch to English/i)).toBeTruthy();
-
-    cleanup();
-    montar({ idioma: "en" });
-    render(<Masthead />);
-    expect(screen.getByLabelText(/Mudar para português/i)).toBeTruthy();
   });
 });

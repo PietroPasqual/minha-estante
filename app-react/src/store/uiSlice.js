@@ -22,7 +22,7 @@
 
 import * as socialService from "../services/socialService";
 import { escrever, ler } from "../lib/armazenamento";
-import { idiomaDoNavegador } from "../lib/i18n";
+import { IDIOMA_PADRAO } from "../lib/i18n";
 
 let toastTimer = null;
 
@@ -166,9 +166,21 @@ export const criarUiSlice = (set, get) => ({
 
   guiaAberto: !ler("estante:guia-v1"), // abre sozinho na 1ª visita
 
-  // "pt" ou "en". Quem nunca trocou o seletor pega o que o navegador
-  // fala (ver `idiomaDoNavegador`); quem já trocou, o app lembra.
-  idioma: ler("estante:idioma") || idiomaDoNavegador(),
+  // ---------- o idioma não sai mais do navegador nem do que ficou salvo ----------
+  // Ele lia `estante:idioma` e, na falta, o idioma do navegador. As duas
+  // portas entregavam a mesma coisa: a navegação em inglês e o app
+  // inteiro em português. O motivo completo está no cabeçalho de
+  // lib/i18n.js, junto da lista do que falta para religar.
+  //
+  // O valor salvo é ignorado de propósito, e não apagado: quem escolheu
+  // inglês um dia volta ao português junto com todo mundo (não há mais
+  // botão para desfazer a escolha), e o dia em que a tradução fechar a
+  // preferência dessa pessoa ainda estará lá.
+  //
+  // O campo continua existindo porque as três barras leem ele para
+  // chamar `traduzir()` — em português a função devolve o próprio texto,
+  // então nada muda na tela.
+  idioma: IDIOMA_PADRAO,
 
   pastaAberta: null, // nome da coleção aberta
 
@@ -290,6 +302,9 @@ export const criarUiSlice = (set, get) => ({
 
   fecharGuia: () => set({ guiaAberto: false }),
 
+  // Sem porta na interface hoje — o botão 🌐 saiu do Masthead enquanto a
+  // tradução não fecha. Fica pelo mesmo motivo do Feed e do Quadro: o que
+  // saiu foi o CAMINHO, e religar é devolver o botão que chama isto.
   trocarIdioma: (idioma) => {
     escrever("estante:idioma", idioma);
     set({ idioma });
