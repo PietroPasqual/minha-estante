@@ -212,7 +212,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3193 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3224 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -280,10 +280,19 @@ Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
 ### Cobertura
 
 `npm run test:coverage` mede e falha se cair abaixo do piso. Medição de
-16/08/2026, com 3084 testes: **90,89% de linhas e instruções, 88,65% de
-ramos, 80,80% de funções.** Os pisos no `vite.config.js` são esses números
+16/08/2026, com 3224 testes: **90,96% de linhas e instruções, 88,63% de
+ramos, 80,73% de funções.** Os pisos no `vite.config.js` são esses números
 arredondados para baixo — catraca contra regressão, não meta. Subir é
 bem-vindo, e é uma linha visível no diff.
+
+`src/tipos/tabelas.js` ficou de fora da conta, junto com o `main.jsx`. São
+230 linhas de `@typedef` e **uma** de código (`export {}`) — o cabeçalho dele
+já dizia "ele não roda". O v8 contava as 230 como não executadas, e elas
+sozinhas derrubavam o total de 90,98% para 89,99%, com o CI vermelho por um
+arquivo que não tem o que testar. Nenhum teste consertaria isso: importar o
+arquivo cobre a linha do `export` e deixa as outras 230 exatamente como
+estão. Quem guarda esse arquivo é o `npm run typecheck`, e os nomes de coluna
+que ele declara são guardados pelo `colunas-do-banco.test.js`.
 
 A primeira surpresa foi ao contrário do esperado: os dois maiores arquivos
 do app, `store/estanteSlice.js` e `features/estante/ObraForm.jsx`, estão em
@@ -309,29 +318,78 @@ As três áreas mais descobertas, e o que fazer com cada uma:
    **Dívida aceita** até o M4 — é justamente o que um E2E cobre de graça,
    porque ele abre o app de verdade.
 
-### O CSS do social saiu do arquivo inicial
+### O `index.css` foi quebrado por feature
 
-Mesmo padrão do `perfil.css`. Medido no `npm run build`:
+Mesmo padrão do `perfil.css`, uma folha por commit, medindo cada uma no
+`npm run build`:
 
-| | antes | depois |
-|---|---|---|
-| CSS inicial | 107,58 kB (20,62 gzip) | **99,11 kB (19,30 gzip)** |
-| pedaço do social | — | 8,51 kB (2,08 gzip) |
+| passo | folha | CSS inicial | pedaço próprio |
+|---|---|---|---|
+| — | *(ponto de partida)* | 107,58 kB (20,62 gzip) | — |
+| 1 | `features/social/social.css` | 99,11 kB (19,30 gzip) | 8,51 kB (2,08) |
+| 2 | `features/estante/estante.css` | **99,44 kB (19,36 gzip)** | — |
+| 3 | `features/stats/stats.css` | 98,01 kB (19,12 gzip) | 1,46 kB (0,58) |
+| 3 | `features/estante/roleta.css` | 97,40 kB (19,02 gzip) | 0,61 kB (0,35) |
+| 3 | `features/estante/historico.css` | **96,03 kB (18,79 gzip)** | 1,38 kB (0,53) |
 
-Aqui o desconto vale mais do que parece: não é uma tela, são **oito portas
-adiadas** — a seção social, a estante e o perfil de um amigo, e os modais
-de comentários, novo post, repostar, recomendar e ranking. Quem nunca abre
+De 107,58 para 96,03 kB, e de 20,62 para 18,79 comprimido: **8,9% do CSS que
+todo mundo baixava saiu do caminho crítico.**
+
+**O social é o maior desconto porque não é uma tela, são oito portas
+adiadas** — a seção social, a estante e o perfil de um amigo, e os modais de
+comentários, novo post, repostar, recomendar e ranking. Quem nunca abre
 nenhuma delas nunca baixa nada disso.
 
-Foram 92 regras, e só as que ninguém de fora usa. As que dividem seletor
-com outra feature (`.card`, `.chip`, `.avatar`…) ficaram no `index.css`:
-movê-las deixaria a estante sem estilo até alguém abrir o social.
-`styles/__tests__/css-do-social.test.js` guarda a fronteira nos dois
-sentidos.
+**O passo 2 é o único que subiu, e era o esperado.** A estante é a seção de
+entrada e não é adiada: a folha viaja no mesmo pedaço, ninguém baixa um byte
+a menos, e os 0,33 kB a mais são do minificador, que deixou de juntar regras
+vizinhas onde o corte passou. O que se ganha ali é achar as 158 regras da
+estante em 767 linhas em vez de no meio de seis mil. O número está no
+cabeçalho da folha, para quem um dia quiser desfazer.
 
-Faltam a `estante.css` (onde o ganho é organização, não peso — a estante é
-a seção de entrada e não é adiada) e os modais raros (stats, roleta, guia,
-wrapped), esses sim adiados. Um arquivo por commit, medindo.
+**O guia e a legenda não ganharam folha**, e não é esquecimento: nenhum dos
+dois tem regra exclusiva — desenham com classes do app inteiro (`.modal`,
+`.chip`, os selos de status). Folha própria para eles seria arquivo vazio
+com cabeçalho.
+
+Em todas as folhas foram só as regras cujas classes não aparecem em nenhum
+componente de fora. As que dividem seletor com outra feature (`.card`,
+`.chip`, `.avatar`…) ficaram no `index.css`: movê-las deixaria a estante sem
+estilo até alguém abrir o social. `styles/__tests__/css-do-social.test.js`,
+`css-da-estante.test.js` e `css-dos-modais.test.js` guardam a fronteira nos
+dois sentidos.
+
+#### A ordem das folhas, que estava invertida
+
+`import` é avaliado na ordem em que aparece, e o Rollup emite o CSS de um
+pedaço nessa mesma ordem. Com o `import "./styles/index.css"` embaixo do
+`import App`, a `estante.css` era escrita **antes** da folha base — medido no
+build: `.sugestoes` na posição 0, `:root` na 14922. Em empate de
+especificidade quem vem depois vence, então o `index.css` passava a ganhar de
+uma regra de feature que deveria ganhar dele.
+
+As folhas adiadas nunca tiveram esse problema: chegam ao `<head>` quando o
+pedaço carrega, sempre depois. A linha subiu para o topo do `main.jsx`, e a
+folha ansiosa ganhou a mesma ordem.
+
+#### Como o recorte foi conferido
+
+Um recorte automático anterior comeu caracteres das regras vizinhas
+(`.rank-medalha.pos-1` virou `ank-medalha.pos-1`): o CSS continuava válido,
+a suíte passava, o build não reclamava, e o defeito só apareceria na tela.
+Por isso cada passo só escreveu depois de provar três coisas — e as três
+abortaram o recorte de verdade durante o trabalho:
+
+1. o conjunto de regras (seletor + corpo, comentários fora) das duas folhas é
+   idêntico ao da folha original;
+2. nenhum recorte encosta em outro;
+3. nenhuma regra que ficou disputa propriedade, com especificidade igual ou
+   maior, com uma regra que migrou.
+
+Duas conferências independentes fecharam a conta: o diff do `index.css` no
+passo 2 é 765 linhas removidas e **nenhuma alterada**, e as declarações
+`(contexto, seletor, propriedade, valor)` do CSS que o build **entrega**
+somam 5189 antes e 5189 depois — zero perdidas, zero novas.
 
 ## Refino do CSS
 
