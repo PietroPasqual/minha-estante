@@ -56,6 +56,7 @@ novo deploy.
 | Importar lista do AniList e do MyAnimeList | ✅ novo |
 | Endereço próprio para cada seção, aba e modal (`?secao=`, `?aba=`, `?modal=`) | ✅ novo |
 | Atalho "pular para o conteúdo" e foco no `<main>` ao trocar de seção | ✅ novo |
+| Aviso de versão nova, sem recarregar por baixo de quem está digitando | ✅ novo |
 
 ## Estrutura
 
@@ -212,7 +213,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3241 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3254 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -280,8 +281,8 @@ Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
 ### Cobertura
 
 `npm run test:coverage` mede e falha se cair abaixo do piso. Medição de
-16/08/2026, com 3241 testes: **90,98% de linhas e instruções, 88,63% de
-ramos, 80,73% de funções.** Os pisos no `vite.config.js` são esses números
+16/08/2026, com 3254 testes: **91,05% de linhas e instruções, 88,70% de
+ramos, 80,74% de funções.** Os pisos no `vite.config.js` são esses números
 arredondados para baixo — catraca contra regressão, não meta. Subir é
 bem-vindo, e é uma linha visível no diff.
 
@@ -417,6 +418,40 @@ app antigo (sidebar social de desktop, tooltips ⓘ). Somam 3% do arquivo — n�
 compensa o risco de apagar.
 
 ## Correções recentes
+
+- **Publicar com a aba aberta quebrava os modais adiados:** era o defeito
+  que acontecia **a cada deploy**, e o mais difícil de relatar — quem
+  passava por ele via um modal que simplesmente não abria.
+
+  Quase tudo aqui é adiado: treze pedaços no `App.jsx` e quatro na
+  `HomePage.jsx`. O nome do arquivo de cada pedaço é decidido no build que
+  gerou o `index.html` **daquela aba**. Depois de um deploy, esse nome já
+  não existe: a hospedagem devolve o `index.html` no lugar (a regra `/*
+  /index.html 200`, que está certa), o `import()` recebe HTML em vez de
+  JavaScript e rejeita. O `ErrorBoundary` segurava a tela, o modal não
+  abria, e nada explicava. Recarregar resolvia, e não havia como
+  adivinhar isso.
+
+  O salva-vidas do `index.html` não alcançava este caso: ele escuta o
+  `error` do `<script type="module">` principal, que é o caminho de quem
+  **chega** com a página velha. Aqui a página montou, funcionou, e só
+  falhou ao pedir um pedaço — depois de aquele ouvinte ter deixado de
+  importar.
+
+  `lib/adiado.js` envolve o `import()`: falhou, espera 400 ms e tenta de
+  novo; falhou de novo, recarrega. São duas tentativas porque a primeira
+  falha não distingue "o arquivo sumiu" de "a rede piscou", e as curas
+  são opostas — rede pede paciência, arquivo sumido pede recarga. A
+  recarga é uma por sessão, pela mesma razão do `primeiraVezQue()` do
+  `index.html`: se a causa for outra, viraria laço de recarga na cara de
+  quem já está sem conseguir abrir a tela.
+
+  Junto veio o caso silencioso, que é o mais comum: a versão nova baixa
+  em segundo plano e a aba continua na velha, sem nada dizer.
+  `hooks/useAtualizacao.js` avisa com um toast que **não some sozinho** e
+  oferece o botão — recarregar por baixo de quem está no meio de uma
+  resenha perderia o texto. O `skipWaiting()` do `sw.js` ficou, e o
+  motivo está escrito lá.
 
 - **O seletor PT/EN prometia inglês e entregava meio app:** `lib/i18n.js`
   cobre só a navegação global — nove rótulos. Quem escolhia inglês (ou só
