@@ -41,7 +41,11 @@ export default function Capa({
   if (!url || urlQueFalhou === url) {
     return (
       <div
-        className={classes(baseClass, placeholderClassName, className)}
+        className={
+          baseClass === "cover" && placeholderClassName === "cover-ph display"
+            ? `cover cover-ph display ${className}`.trim()
+            : classes(baseClass, placeholderClassName, className)
+        }
         aria-hidden="true"
       >
         {((nome || "?").trim()[0] || "?").toUpperCase()}
@@ -51,7 +55,9 @@ export default function Capa({
 
   return (
     <img
-      className={classes(baseClass, className)}
+      className={
+        baseClass === "cover" ? `cover ${className}`.trim() : classes(baseClass, className)
+      }
       src={url}
       alt={alt !== undefined ? alt : nome ? "Capa de " + nome : ""}
       loading="lazy"
