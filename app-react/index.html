@@ -159,12 +159,15 @@
     // some quando o React assume. Se o React nunca assumir, ele fica
     // girando para sempre — e este bloco é quem percebe e reage.
     (function () {
-      // Este bloco vem imediatamente depois da entrada do app. Guardar a
-      // referência agora permite reconhecer o módulo principal mesmo
-      // depois de o Vite trocar seu src e remover atributos do HTML.
-      var moduloDoApp = document.currentScript
-        ? document.currentScript.previousElementSibling
-        : null;
+      // No build, o Vite move a entrada para o <head>, troca seu src e
+      // remove atributos do HTML original. A característica estável é ser
+      // o módulo carregado pela própria origem; telemetria e extensões vêm
+      // de outras origens e ficam de fora.
+      var moduloDoApp = Array.prototype.find.call(document.scripts, function (script) {
+        return script.type === "module" &&
+          script.src &&
+          script.src.indexOf(location.origin + "/") === 0;
+      });
       var jaCurou = false;
       // Quanto esperar antes da segunda tentativa. É o tempo de um deploy
       // terminar de publicar os /assets/ — segundos, não minutos.
