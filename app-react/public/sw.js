@@ -8,13 +8,13 @@
 // escrito no primeiro instante do carregamento, servido do cache antigo,
 // até o React montar por cima. O `activate` apaga toda chave diferente
 // desta, então a troca do nome é a própria invalidação.
-// A v4 troca a estratégia dos /assets/ (ver abaixo). Trocar a chave junto
+// A v5 troca a estratégia dos /assets/ (ver abaixo). Trocar a chave junto
 // não é obrigatório para a correção, e é para a segurança: uma entrada
 // ruim que tivesse sobrado de uma versão anterior à guarda do
 // `htmlOndeNaoDevia` passaria a ser servida SEM perguntar à rede, e o
 // app nunca mais montaria naquele aparelho. Um download a mais, uma vez,
 // em troca de não deixar essa porta aberta.
-const CACHE = "estanty-v4";
+const CACHE = "estanty-v5";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

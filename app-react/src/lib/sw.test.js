@@ -33,7 +33,7 @@ function montarMundo({ noCache = {}, respostaDaRede, redeFalha = false } = {}) {
   const caches = {
     match: (req) => Promise.resolve(guardado.get(req.url || req)),
     open: () => Promise.resolve(cacheFalso),
-    keys: () => Promise.resolve(["estanty-v4"]),
+    keys: () => Promise.resolve(["estanty-v5"]),
     delete: () => Promise.resolve(true),
   };
   const fetch = vi.fn((req) => {
