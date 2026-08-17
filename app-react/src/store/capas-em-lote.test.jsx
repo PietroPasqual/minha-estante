@@ -28,6 +28,7 @@ const montar = (obras) => {
     obras,
     preenchendoCapas: null,
     pararCapas: false,
+    capasQuebradas: {},
     // O toast é o resumo do fim, e vários testes daqui o leem.
     toast: null,
   });
@@ -62,6 +63,30 @@ describe("o lote de capas, pelo store", () => {
     await useStore.getState().preencherCapas();
     const alvo = buscarCapasDe.mock.calls[0][0];
     expect(alvo.map((o) => o.id)).toEqual(["a", "c"]);
+  });
+
+  it("inclui e recupera uma URL que falhou de verdade no navegador", async () => {
+    const quebrada = "https://x/quebrada.jpg";
+    montar([obra("a", quebrada), obra("b", "https://x/funciona.jpg")]);
+    useStore.getState().registrarCapaQuebrada("a", quebrada);
+    buscarCapasDe.mockResolvedValue({
+      capas: { a: { capa: "https://x/recuperada.jpg" } },
+      tentadas: 1,
+      parou: false,
+    });
+
+    await useStore.getState().preencherCapas();
+
+    expect(buscarCapasDe.mock.calls[0][0].map((o) => o.id)).toEqual(["a"]);
+    expect(useStore.getState().obras[0].cover_url).toBe("https://x/recuperada.jpg");
+    expect(useStore.getState().capasQuebradas).toEqual({});
+    expect(atualizarObra).toHaveBeenCalledWith("a", { cover_url: "https://x/recuperada.jpg" });
+  });
+
+  it("erro atrasado de uma URL antiga não marca a capa nova", () => {
+    montar([obra("a", "https://x/nova.jpg")]);
+    useStore.getState().registrarCapaQuebrada("a", "https://x/antiga.jpg");
+    expect(useStore.getState().capasQuebradas).toEqual({});
   });
 
   // ---------- o guarda que só o store consegue provar ----------
