@@ -113,6 +113,7 @@ export default function Escolha({ valor, opcoes, aoEscolher, rotulo, desabilitad
           role="listbox"
           aria-label={rotulo}
           ref={listaRef}
+          style={{ zIndex: "var(--z-overlay)" }}
           tabIndex={-1}
         >
           {opcoes.map((o, i) => (
