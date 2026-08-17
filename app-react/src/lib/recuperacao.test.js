@@ -34,7 +34,7 @@ function montarCena({ jaTentou = [] } = {}) {
     desregistrados,
     location: { pathname: "/", search: "", hash: "", replace: vi.fn() },
     caches: {
-      keys: () => Promise.resolve(["estanty-v4"]),
+      keys: () => Promise.resolve(["estanty-v5"]),
       delete: (k) => {
         apagados.push(k);
         return Promise.resolve(true);
@@ -104,7 +104,7 @@ describe("primeira falha: limpa o cache e recarrega", () => {
     cena.falharOScriptDoApp();
     await esperarPromessas();
 
-    expect(cena.apagados).toEqual(["estanty-v4"]);
+    expect(cena.apagados).toEqual(["estanty-v5"]);
     expect(cena.desregistrados).toHaveLength(1);
     expect(cena.location.replace).toHaveBeenCalledTimes(1);
     expect(cena.location.replace.mock.calls[0][0]).toMatch(/^\/\?recarga=\d+$/);
