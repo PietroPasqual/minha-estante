@@ -51,6 +51,7 @@ function montarMundo({ noCache = {}, respostaDaRede, redeFalha = false } = {}) {
   });
 
   const self = {
+    location: { origin: "https://estanty.com.br" },
     addEventListener: (nome, fn) => (ouvintes[nome] = fn),
     skipWaiting: () => {},
     clients: { claim: () => Promise.resolve(), matchAll: () => Promise.resolve([]) },
@@ -187,6 +188,9 @@ describe("HTML respondido no lugar de um asset não é guardado", () => {
 
 describe("o que não é nosso passa sem ser tocado", () => {
   for (const [nome, url] of [
+    ["Google Fonts", "https://fonts.googleapis.com/css2?family=Anton"],
+    ["arquivo da fonte", "https://fonts.gstatic.com/s/anton/v25/font.woff2"],
+    ["capa externa", "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/x.jpg"],
     ["Supabase", "https://abc.supabase.co/rest/v1/obras"],
     ["autenticação", "https://abc.supabase.co/auth/v1/token"],
   ]) {

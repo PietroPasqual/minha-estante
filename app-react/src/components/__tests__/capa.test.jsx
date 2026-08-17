@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/react";
 import Capa from "../Capa";
 
@@ -30,6 +30,15 @@ describe("a capa que não carrega", () => {
     expect(img).toBeTruthy();
     expect(img.getAttribute("src")).toBe("https://x.invalid/a.jpg");
     expect(img.getAttribute("alt")).toBe("Capa de Player");
+  });
+
+  it("avisa quando a mesma URL volta a carregar", () => {
+    const onCarregou = vi.fn();
+    const { container } = render(
+      <Capa url="https://x.invalid/a.jpg" nome="Player" onCarregou={onCarregou} />
+    );
+    fireEvent.load(container.querySelector("img.cover"));
+    expect(onCarregou).toHaveBeenCalledWith("https://x.invalid/a.jpg");
   });
 
   // O teste que guarda o defeito: a URL existe, o servidor não responde,

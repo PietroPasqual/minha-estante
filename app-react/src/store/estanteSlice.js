@@ -77,6 +77,10 @@ const pendenteCap = {}; // id -> gravação de capítulo aguardando (agrupa cliq
 export const criarEstanteSlice = (set, get) => ({
   // --- dados ---
   obras: [],
+  // Só memória: a URL entra aqui quando o navegador confirma que a
+  // imagem falhou. O valor é a própria URL para uma troca posterior
+  // deixar de ser marcada automaticamente.
+  capasQuebradas: {},
 
   carregando: true,
   setObras: (obras) => get().definirObras(obras),
@@ -212,6 +216,31 @@ export const criarEstanteSlice = (set, get) => ({
     set({ obras });
     const { user } = get();
     if (user) gravarObrasNoCache(user.id, obras);
+  },
+
+  // O erro visual não grava nada no banco. Ele apenas torna essa obra
+  // elegível para o botão de recuperação em Configurações. A conferência
+  // contra a obra atual impede um erro atrasado de marcar uma URL trocada.
+  registrarCapaQuebrada: (id, url) => {
+    if (!id || !url) return;
+    const atual = get().obras.find((o) => o.id === id);
+    if (!atual || atual.cover_url !== url) return;
+    const quebradas = get().capasQuebradas;
+    if (quebradas[id] === url) return;
+    set({ capasQuebradas: { ...quebradas, [id]: url } });
+  },
+
+  // Uma indisponibilidade momentânea não pode condenar a URL até o fim da
+  // sessão. O onLoad confirma que ela voltou, mas só limpa a marca se a
+  // obra e o registro ainda apontarem exatamente para aquele endereço.
+  confirmarCapaFuncionando: (id, url) => {
+    if (!id || !url) return;
+    const atual = get().obras.find((o) => o.id === id);
+    const quebradas = get().capasQuebradas;
+    if (!atual || atual.cover_url !== url || quebradas[id] !== url) return;
+    const proximas = { ...quebradas };
+    delete proximas[id];
+    set({ capasQuebradas: proximas });
   },
 
   // --- ações de dados ---
@@ -396,8 +425,9 @@ export const criarEstanteSlice = (set, get) => ({
   },
 
   // ---------- o lote de capas ----------
-  // Procura capa para TODA obra que não tem uma. Quem decide o alvo e o
-  // que gravar é o `lib/capas.js`; a rede é do `buscarCapasDe`.
+  // Procura capa para toda obra sem imagem utilizável: ausente, antiga
+  // do MangaDex ou confirmada como quebrada pelo navegador. Quem decide
+  // o alvo e o que gravar é o `lib/capas.js`; a rede é do `buscarCapasDe`.
   //
   // Nasceu de um caso real: 700 obras importadas do AniList numa noite
   // de internet ruim, parte sem capa, e um botão 🔎 que conserta uma de
@@ -412,11 +442,15 @@ export const criarEstanteSlice = (set, get) => ({
   preencherCapas: async () => {
     if (get().preenchendoCapas) return;
 
-    const alvo = semCapa(get().obras);
+    const alvo = semCapa(get().obras, get().capasQuebradas);
     if (!alvo.length) {
-      get().mostrarToast("Todas as obras já têm capa.");
+      get().mostrarToast("Todas as obras já têm capa funcionando.");
       return;
     }
+
+    // Fotografia exata do início. O lote pode levar minutos, então a
+    // gravação no fim só troca uma URL quebrada se ela ainda for a mesma.
+    const origens = Object.fromEntries(alvo.map((o) => [o.id, o.cover_url || null]));
 
     set({ preenchendoCapas: { feitas: 0, total: alvo.length, nome: "" }, pararCapas: false });
     try {
@@ -427,14 +461,26 @@ export const criarEstanteSlice = (set, get) => ({
       );
 
       // `get().obras` agora, e não o `alvo` de minutos atrás: o lote é
-      // longo, e nesse tempo a capa pode ter chegado à mão ou por outro
-      // aparelho (`useRealtimeObras`). O `aplicarCapas` descarta quem já
-      // tem capa — gravar por cima desfaria a escolha mais nova.
-      const atualizar = aplicarCapas(get().obras, capas);
+      // longo, e nesse tempo a capa pode ter mudado à mão ou por outro
+      // aparelho (`useRealtimeObras`). A URL fotografada no início é a
+      // guarda que impede a busca antiga de sobrescrever essa escolha.
+      const atualizar = aplicarCapas(get().obras, capas, origens);
 
       if (atualizar.length) {
         const porId = new Map(atualizar.map(({ id, ...campos }) => [id, campos]));
         get().definirObras(trocarVarias(get().obras, porId));
+
+        // A URL nova já está na tela; tirar o registro antigo evita que o
+        // cartão de Configurações conte a obra como quebrada até o
+        // próximo onError. Se a gravação falhar e a URL velha voltar, o
+        // próprio componente a marca de novo.
+        const reparadas = new Set(atualizar.map(({ id }) => String(id)));
+        set({
+          capasQuebradas: Object.fromEntries(
+            Object.entries(get().capasQuebradas).filter(([id]) => !reparadas.has(String(id)))
+          ),
+        });
+
         await Promise.all(
           atualizar.map(({ id, ...campos }) => get().salvarCampos(id, campos, "capa"))
         );

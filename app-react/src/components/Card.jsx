@@ -168,6 +168,8 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const abrirHistorico = useStore((s) => s.abrirHistorico);
   const alternarArquivo = useStore((s) => s.alternarArquivo);
   const alternarSelecao = useStore((s) => s.alternarSelecao);
+  const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
+  const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
   const modoSelecao = useStore((s) => s.selecionadas.length > 0);
 
   // Pressionar e segurar começa a seleção múltipla (padrão de app de
@@ -318,7 +320,12 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       </div>
 
       <div className="card-main">
-        <Capa url={obra.cover_url} nome={obra.name} />
+        <Capa
+          url={obra.cover_url}
+          nome={obra.name}
+          onFalha={(url) => registrarCapaQuebrada(obra.id, url)}
+          onCarregou={(url) => confirmarCapaFuncionando(obra.id, url)}
+        />
         <div className="card-content">
           <h3 className="card-title display">{obra.name}</h3>
           <Badges obra={{ ...obra, novos }} />
