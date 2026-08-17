@@ -100,9 +100,24 @@ const ehImutavel = (req) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
 
-  // só cuida de GET; não intercepta Supabase nem outras APIs
-  if (req.method !== "GET") return;
-  if (req.url.includes("supabase") || req.url.includes("/rest/") || req.url.includes("/auth/")) return;
+  // ---------- o cache pertence ao Estanty, não à internet inteira ----------
+  // Capas, fontes e APIs externas já têm as próprias regras de cache e
+  // segurança. Interceptá-las aqui faz o pedido ser repetido pelo worker;
+  // além de não ajudar no modo offline, essa segunda busca é submetida à
+  // política de conexão do próprio sw.js. Foi assim que a Google Fonts
+  // carregava na primeira visita e caía para a fonte reserva depois do
+  // primeiro reload: só então o worker já controlava a página.
+  //
+  // Deixar pedidos externos passarem sem respondWith devolve a decisão ao
+  // navegador, exatamente como seria sem service worker.
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch {
+    return;
+  }
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  if (req.url.includes("/rest/") || req.url.includes("/auth/")) return;
 
   if (ehImutavel(req)) {
     e.respondWith(
