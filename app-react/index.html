@@ -152,7 +152,7 @@
       </main>
     </div>
   </div>
-  <script type="module" src="/src/main.jsx"></script>
+  <script id="app-entry" type="module" src="/src/main.jsx"></script>
   <script>
     // ---------- Quando o app não monta ----------
     // O esqueleto acima é HTML puro: ele aparece no primeiro instante e
@@ -298,10 +298,12 @@
       // segundo caso PIORA, porque a recarga passa a buscar tudo do zero.
       //
       // A captura (terceiro argumento) é obrigatória: erro de
-      // carregamento de recurso não sobe pela árvore.
+      // carregamento de recurso não sobe pela árvore. O `id` restringe
+      // a cura à entrada do Estanty: telemetria e extensões também podem
+      // usar módulos, mas a falha delas não impede o app de montar.
       window.addEventListener("error", function (e) {
         var alvo = e.target;
-        if (alvo && alvo.tagName === "SCRIPT" && alvo.type === "module") {
+        if (alvo && alvo.tagName === "SCRIPT" && alvo.type === "module" && alvo.id === "app-entry") {
           if (!curar()) mensagem();
         }
       }, true);

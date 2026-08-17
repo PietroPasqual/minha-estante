@@ -80,7 +80,13 @@ function montarCena({ jaTentou = [] } = {}) {
   // um alvo que se parece com o <script type="module"> do app
   cena.falharOScriptDoApp = () => {
     const ouvinte = ouvintes.find((o) => o.tipo === "error");
-    ouvinte.fn({ target: { tagName: "SCRIPT", type: "module" } });
+    ouvinte.fn({ target: { tagName: "SCRIPT", type: "module", id: "app-entry" } });
+  };
+  cena.falharModuloExterno = () => {
+    const ouvinte = ouvintes.find((o) => o.tipo === "error");
+    ouvinte.fn({
+      target: { tagName: "SCRIPT", type: "module", id: "cloudflare-insights" },
+    });
   };
   return cena;
 }
@@ -92,6 +98,25 @@ beforeEach(() => vi.clearAllMocks());
 describe("o script existe e é extraível", () => {
   it("achou o bloco de recuperação no index.html", () => {
     expect(fonte).toBeTruthy();
+  });
+
+  it("identifica a entrada principal do app", () => {
+    expect(html).toContain(
+      '<script id="app-entry" type="module" src="/src/main.jsx"></script>'
+    );
+  });
+});
+
+describe("falha de módulo externo", () => {
+  it("não limpa o cache nem recarrega o app", async () => {
+    const cena = montarCena();
+    cena.falharModuloExterno();
+    await esperarPromessas();
+
+    expect(cena.apagados).toEqual([]);
+    expect(cena.desregistrados).toHaveLength(0);
+    expect(cena.location.replace).not.toHaveBeenCalled();
+    expect(cena.esqueleto.innerHTML).toBe("");
   });
 });
 
