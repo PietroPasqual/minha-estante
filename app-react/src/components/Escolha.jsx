@@ -121,10 +121,9 @@ export default function Escolha({ valor, opcoes, aoEscolher, rotulo, desabilitad
               role="option"
               aria-selected={o === valor}
               className={`escolha-opcao ${o === valor ? "atual" : ""}`}
-              // A lista usa overflow para as reticências. Uma altura de
-              // linha explícita impede a Archivo de ser cortada em alguns
-              // navegadores, no celular e no PC.
-              style={{ lineHeight: 1.4 }}
+              // A lista usa overflow para as reticências. A altura mínima
+              // acompanha a linha explícita para a fonte não ser cortada.
+              style={{ lineHeight: 1.4, minHeight: "calc(1em * 1.4 + 20px)" }}
               // Só o item em foco fica alcançável pelo Tab: é assim que
               // um listbox se comporta, e é o que evita que a tecla
               // percorra os quarenta títulos um por um.
