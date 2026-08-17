@@ -20,26 +20,30 @@ import { useState } from "react";
 // Com `onError` o que sobra na tela é UM elemento só, e é o certo dos
 // dois. O custo é um `useState` por card, que é o mesmo custo que o
 // resto do card já tem.
-export default function Capa({ url, nome, className = "" }) {
-  // ---------- o que se guarda é a URL que falhou, e não um "falhou" ----------
-  // Um booleano só valeria enquanto a `url` não mudasse — e quem usa o
-  // componente prende o card pelo ID DA OBRA, que é justamente a chave
-  // que NÃO muda quando a pessoa troca a capa. O componente não remonta,
-  // o booleano fica preso em `true`, e a capa nova nunca chega à tela:
-  // corrigir um endereço quebrado passaria a não ter efeito nenhum até
-  // recarregar a página.
-  //
-  // Comparando com a URL, o estado morre sozinho: outra URL é outro
-  // endereço, e ele volta a tentar.
+const classes = (...partes) => partes.filter(Boolean).join(" ");
+
+export default function Capa({
+  url,
+  nome,
+  className = "",
+  baseClass = "cover",
+  placeholderClassName = "cover-ph display",
+  alt,
+  onFalha,
+}) {
+  // ---------- o que se guarda é a URL que falhou, e não um booleano ----------
+  // O componente fica preso pelo ID da obra, que não muda quando a capa
+  // muda. Guardar a URL faz um endereço novo voltar a ser tentado sem
+  // depender de desmontar o componente ou recarregar a página.
   const [urlQueFalhou, setUrlQueFalhou] = useState(null);
 
-  // A inicial é o mesmo desenho do card sem capa nenhuma: quem não tem
-  // capa e quem tem uma capa quebrada chegam ao mesmo lugar, que é o
-  // ponto — a tela não fica com dois jeitos diferentes de dizer "sem
-  // imagem".
+  // Quem não tem capa e quem tem uma URL quebrada chegam ao mesmo desenho.
   if (!url || urlQueFalhou === url) {
     return (
-      <div className={`cover cover-ph display ${className}`} aria-hidden="true">
+      <div
+        className={classes(baseClass, placeholderClassName, className)}
+        aria-hidden="true"
+      >
         {((nome || "?").trim()[0] || "?").toUpperCase()}
       </div>
     );
@@ -47,15 +51,18 @@ export default function Capa({ url, nome, className = "" }) {
 
   return (
     <img
-      className={`cover ${className}`}
+      className={classes(baseClass, className)}
       src={url}
-      alt={nome ? `Capa de ${nome}` : ""}
+      alt={alt !== undefined ? alt : nome ? "Capa de " + nome : ""}
       loading="lazy"
       decoding="async"
-      // `onError` dispara uma vez por URL, e é a URL que fica guardada:
-      // trocar a capa da mesma obra volta a tentar, sem depender de o
-      // componente remontar.
-      onError={() => setUrlQueFalhou(url)}
+      // Além de trocar o desenho, avisa a estante qual URL falhou. Nada
+      // é salvo aqui; o registro apenas torna a capa elegível para a
+      // recuperação que a pessoa inicia em Configurações.
+      onError={() => {
+        setUrlQueFalhou(url);
+        onFalha?.(url);
+      }}
     />
   );
 }
