@@ -1,24 +1,36 @@
-# Roda a suíte e o build a cada push.
+# Roda a suíte completa quando a mudança está pronta para revisão e
+# confirma novamente o resultado que entrou na main.
 #
-# O gatilho é só `push`, sem `pull_request`, de propósito: os PRs deste
-# repositório saem de branches daqui mesmo, e o resultado da verificação
-# fica preso ao commit — então o PR mostra o mesmo check sem precisar
-# rodar tudo duas vezes.
+# Commits soltos em branches e atualizações de PRs rascunho não iniciam
+# runner. Isso permite preparar vários arquivos e pagar pelo CI apenas
+# quando o conjunto estiver pronto.
 
 name: CI
 
 on:
   push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
   workflow_dispatch:
 
-# um push novo cancela a verificação do anterior na mesma branch: o que
-# importa é o último commit
+# Uma nova atualização do mesmo PR ou da main cancela a anterior.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verificar:
+    # PR em rascunho recebe os eventos acima, mas não aluga um runner.
+    # Ao marcar como pronto, o evento ready_for_review executa tudo.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Testes e build
     runs-on: ubuntu-latest
 
