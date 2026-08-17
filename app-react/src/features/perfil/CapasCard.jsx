@@ -93,7 +93,7 @@ export default function CapasCard() {
       </div>
       <div className="fetch-hint" style={{ marginTop: 6 }}>
         {faltando.length === 0 ? (
-          "Todas as obras da sua estante têm uma capa funcionando."
+          "Todas as obras da sua estante já têm capa funcionando."
         ) : (
           <>
             Procura nas mesmas bases do botão 🔎 do formulário, uma obra por vez. Leva cerca de{" "}
