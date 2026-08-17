@@ -1,5 +1,6 @@
 import { useStore } from "../../store/useStore";
 import { estaArquivada } from "../../lib/arquivo";
+import Capa from "../../components/Capa";
 
 // ---------- Obras favoritas — toque para abrir e editar ----------
 export default function FavoritosCard({ obras }) {
@@ -24,13 +25,7 @@ export default function FavoritosCard({ obras }) {
               onClick={() => abrirForm(o)}
               title={`Editar ${o.name}`}
             >
-              {o.cover_url ? (
-                <img className="cover" src={o.cover_url} alt="" loading="lazy" />
-              ) : (
-                <div className="cover cover-ph display" aria-hidden="true">
-                  {(o.name || "?").trim()[0]?.toUpperCase()}
-                </div>
-              )}
+              <Capa url={o.cover_url} nome={o.name} />
               <span className="perfil-fav-nome">{o.name}</span>
             </button>
           ))}
