@@ -18,7 +18,9 @@ import { TIPOS } from "./helpers";
 // ela, varrer 700 obras devolveria as mesmas 700 sem capa.)
 
 // ---------- quem entra ----------
-// Sem `cover_url` e com nome. Só isso.
+// Obra sem cover_url, com URL antiga do MangaDex ou com uma URL que o
+// navegador acabou de confirmar como quebrada. Em todos os casos precisa
+// ter nome, porque é pelo título que as bases são consultadas.
 //
 // ---------- por que as ARQUIVADAS entram ----------
 // Quase toda varredura do app usa `soAtivas` e deixa a arquivada de
@@ -37,18 +39,42 @@ import { TIPOS } from "./helpers";
 // dorama e filme têm TMDB, e livro ganhou a Open Library. Repetir aqui
 // o filtro de lá seria copiar uma restrição junto com a sua razão de
 // ser deixada para trás.
-export function semCapa(obras) {
-  return (Array.isArray(obras) ? obras : []).filter(
-    (o) => o && !o.cover_url && typeof o.name === "string" && o.name.trim()
-  );
+// O app deixou de salvar capas do MangaDex porque esse host não é
+// confiável para hotlink. As URLs antigas, porém, continuam no banco e
+// parecem presentes para uma simples conferência de cover_url, embora a
+// imagem não carregue. Elas podem entrar direto na recuperação.
+export function capaConhecidamenteQuebrada(url) {
+  if (typeof url !== "string" || !url.trim()) return false;
+  try {
+    return new URL(url).hostname === "uploads.mangadex.org";
+  } catch {
+    return false;
+  }
+}
+
+const temPropriedade = (obj, chave) =>
+  obj != null && Object.prototype.hasOwnProperty.call(obj, chave);
+
+// O mapa quebradas guarda obraId -> urlQueFalhou. Comparar a URL, e não
+// apenas o ID, faz uma capa nova deixar de ser considerada quebrada
+// imediatamente, sem precisar limpar estado antes.
+export function semCapa(obras, quebradas = {}) {
+  return (Array.isArray(obras) ? obras : []).filter((o) => {
+    if (!o || typeof o.name !== "string" || !o.name.trim()) return false;
+    return (
+      !o.cover_url ||
+      capaConhecidamenteQuebrada(o.cover_url) ||
+      (temPropriedade(quebradas, o.id) && quebradas[o.id] === o.cover_url)
+    );
+  });
 }
 
 // Quantas obras de cada tipo, para a tela dizer o que vai fazer antes de
 // fazer. Ordenado do mais numeroso para o menos — quem tem 600 mangás e
 // 3 livros quer ler "600 mangás" primeiro.
-export function porTipo(obras) {
+export function porTipo(obras, quebradas = {}) {
   const conta = new Map();
-  for (const o of semCapa(obras)) {
+  for (const o of semCapa(obras, quebradas)) {
     const t = TIPOS[o.tipo] ? o.tipo : "manga";
     conta.set(t, (conta.get(t) || 0) + 1);
   }
@@ -67,11 +93,24 @@ export function porTipo(obras) {
 // ter posto a capa à mão, ou outro aparelho pode ter posto (o
 // `useRealtimeObras` traz isso sozinho). Gravar por cima seria desfazer
 // uma escolha mais nova com um palpite mais velho.
-export function aplicarCapas(obras, resultados) {
+export function aplicarCapas(obras, resultados, origens = {}) {
   const achado = resultados || {};
   const saida = [];
   for (const o of Array.isArray(obras) ? obras : []) {
-    if (!o || o.cover_url) continue;
+    if (!o) continue;
+
+    // Quando a varredura começou com uma URL quebrada, ela só pode ser
+    // substituída se continuar exatamente igual. Se a pessoa ou outro
+    // aparelho trocou ou limpou a capa durante a busca, a escolha nova
+    // vence. Sem origens, preserva o contrato antigo: só campo vazio.
+    if (temPropriedade(origens, o.id)) {
+      const atual = o.cover_url || null;
+      const origem = origens[o.id] || null;
+      if (atual !== origem) continue;
+    } else if (o.cover_url) {
+      continue;
+    }
+
     const r = achado[o.id];
     const capa = r && typeof r.capa === "string" ? r.capa.trim() : "";
     if (!capa) continue;
