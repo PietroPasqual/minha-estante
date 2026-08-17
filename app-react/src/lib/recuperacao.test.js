@@ -25,6 +25,7 @@ function montarCena({ jaTentou = [] } = {}) {
   const esqueleto = { innerHTML: "" };
   const apagados = [];
   const desregistrados = [];
+  const moduloDoApp = { tagName: "SCRIPT", type: "module" };
 
   const cena = {
     ouvintes,
@@ -50,7 +51,10 @@ function montarCena({ jaTentou = [] } = {}) {
     addEventListener: (tipo, fn) => ouvintes.push({ tipo, fn }),
     caches: cena.caches,
   };
-  const doc = { querySelector: () => esqueleto };
+  const doc = {
+    currentScript: { previousElementSibling: moduloDoApp },
+    querySelector: () => esqueleto,
+  };
   const nav = {
     serviceWorker: {
       getRegistrations: () =>
@@ -80,12 +84,12 @@ function montarCena({ jaTentou = [] } = {}) {
   // um alvo que se parece com o <script type="module"> do app
   cena.falharOScriptDoApp = () => {
     const ouvinte = ouvintes.find((o) => o.tipo === "error");
-    ouvinte.fn({ target: { tagName: "SCRIPT", type: "module", id: "app-entry" } });
+    ouvinte.fn({ target: moduloDoApp });
   };
   cena.falharModuloExterno = () => {
     const ouvinte = ouvintes.find((o) => o.tipo === "error");
     ouvinte.fn({
-      target: { tagName: "SCRIPT", type: "module", id: "cloudflare-insights" },
+      target: { tagName: "SCRIPT", type: "module" },
     });
   };
   return cena;
@@ -100,9 +104,9 @@ describe("o script existe e é extraível", () => {
     expect(fonte).toBeTruthy();
   });
 
-  it("identifica a entrada principal do app", () => {
-    expect(html).toContain(
-      '<script id="app-entry" type="module" src="/src/main.jsx"></script>'
+  it("mantém a entrada principal imediatamente antes da recuperação", () => {
+    expect(html).toMatch(
+      /<script type="module" src="\/src\/main\.jsx"><\/script>\s*<script>\s*\/\/ ---------- Quando o app não monta/
     );
   });
 });
