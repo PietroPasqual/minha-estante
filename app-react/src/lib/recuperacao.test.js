@@ -25,7 +25,17 @@ function montarCena({ jaTentou = [] } = {}) {
   const esqueleto = { innerHTML: "" };
   const apagados = [];
   const desregistrados = [];
-  const moduloDoApp = { tagName: "SCRIPT", type: "module" };
+  const origem = "https://estanty.com.br";
+  const moduloExterno = {
+    tagName: "SCRIPT",
+    type: "module",
+    src: "https://static.cloudflareinsights.com/beacon.min.js",
+  };
+  const moduloDoApp = {
+    tagName: "SCRIPT",
+    type: "module",
+    src: origem + "/src/main.jsx",
+  };
 
   const cena = {
     ouvintes,
@@ -33,7 +43,13 @@ function montarCena({ jaTentou = [] } = {}) {
     esqueleto,
     apagados,
     desregistrados,
-    location: { pathname: "/", search: "", hash: "", replace: vi.fn() },
+    location: {
+      origin: origem,
+      pathname: "/",
+      search: "",
+      hash: "",
+      replace: vi.fn(),
+    },
     caches: {
       keys: () => Promise.resolve(["estanty-v5"]),
       delete: (k) => {
@@ -52,7 +68,9 @@ function montarCena({ jaTentou = [] } = {}) {
     caches: cena.caches,
   };
   const doc = {
-    currentScript: { previousElementSibling: moduloDoApp },
+    // O externo vem primeiro de propósito: a seleção precisa usar a
+    // origem, não a posição do módulo na lista.
+    scripts: [moduloExterno, moduloDoApp],
     querySelector: () => esqueleto,
   };
   const nav = {
@@ -81,16 +99,14 @@ function montarCena({ jaTentou = [] } = {}) {
   );
 
   // o script escuta `error` na captura; disparar é chamar o ouvinte com
-  // um alvo que se parece com o <script type="module"> do app
+  // a mesma referência do <script type="module"> do app
   cena.falharOScriptDoApp = () => {
     const ouvinte = ouvintes.find((o) => o.tipo === "error");
     ouvinte.fn({ target: moduloDoApp });
   };
   cena.falharModuloExterno = () => {
     const ouvinte = ouvintes.find((o) => o.tipo === "error");
-    ouvinte.fn({
-      target: { tagName: "SCRIPT", type: "module" },
-    });
+    ouvinte.fn({ target: moduloExterno });
   };
   return cena;
 }
@@ -104,9 +120,9 @@ describe("o script existe e é extraível", () => {
     expect(fonte).toBeTruthy();
   });
 
-  it("mantém a entrada principal imediatamente antes da recuperação", () => {
-    expect(html).toMatch(
-      /<script type="module" src="\/src\/main\.jsx"><\/script>\s*<script>\s*\/\/ ---------- Quando o app não monta/
+  it("declara a entrada principal como módulo da própria origem", () => {
+    expect(html).toContain(
+      '<script type="module" src="/src/main.jsx"></script>'
     );
   });
 });
