@@ -80,6 +80,20 @@ describe("renderização dos componentes", () => {
     expect(screen.getByText(/9\/10/)).toBeTruthy();
   });
 
+  it("Card troca uma capa quebrada pela inicial da obra", () => {
+    const { container } = render(
+      <Card
+        obra={obra({ cover_url: "https://capas.invalid/solo-leveling.jpg" })}
+        confirmando={false}
+      />
+    );
+
+    fireEvent.error(screen.getByAltText("Capa de Solo Leveling"));
+
+    expect(container.querySelector("img.cover")).toBeNull();
+    expect(container.querySelector(".cover-ph")?.textContent).toBe("S");
+  });
+
   it("Card mostra 'Confirmar?' quando a prop indica", () => {
     render(<Card obra={obra()} confirmando={true} />);
     expect(screen.getByText("Confirmar?")).toBeTruthy();
