@@ -130,9 +130,8 @@ O CI e o Cloudflare Pages leem **`app-react/.nvmrc`**, os dois com deploy
 verde confirmando. Um lugar só: o número repetido que existia no
 `netlify.toml` saiu com ele.
 
-> Aviso de dívida: o `@supabase/supabase-js` declara `engines.node >= 22`, e
-> aqui está fixado 20. O npm só avisa, não bloqueia, e a suíte e o build
-> passam — mas está fora do que a biblioteca pede.
+A versão está fixada na linha **Node 22**, atendendo ao `engines.node >= 22`
+declarado pelo `@supabase/supabase-js`.
 
 > A `anon key` é pública por natureza: ela viaja no
 > JavaScript para o navegador de todo visitante, em qualquer configuração.
