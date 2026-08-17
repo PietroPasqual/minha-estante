@@ -143,6 +143,7 @@ function Tile({ obra }) {
   const abrirForm = useStore((s) => s.abrirForm);
   const toggleFavorito = useStore((s) => s.toggleFavorito);
   const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
+  const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
   const pct = progressoDe(obra);
 
   // `div` e não `article`: o elemento se comporta como botão (tabIndex,
@@ -166,6 +167,7 @@ function Tile({ obra }) {
           baseClass="tile-cover"
           placeholderClassName="tile-ph display"
           onFalha={(url) => registrarCapaQuebrada(obra.id, url)}
+          onCarregou={(url) => confirmarCapaFuncionando(obra.id, url)}
         />
         <button
           className={`tile-fav ${obra.favorite ? "on" : ""}`}
@@ -199,6 +201,7 @@ function Tile({ obra }) {
 function Pasta({ serie, membros }) {
   const abrirPasta = useStore((s) => s.abrirPasta);
   const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
+  const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
   // Separado por unidade: uma pasta com o mangá e o anime da mesma obra
   // mostrava a soma dos dois rotulada "cap.", e o card logo abaixo dizia
   // "EP." — o mesmo número com dois nomes.
@@ -223,6 +226,7 @@ function Pasta({ serie, membros }) {
             baseClass="mini-cover"
             placeholderClassName="display"
             onFalha={(url) => registrarCapaQuebrada(m.id, url)}
+            onCarregou={(url) => confirmarCapaFuncionando(m.id, url)}
           />
         ))}
       </div>

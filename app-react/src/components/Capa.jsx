@@ -30,6 +30,7 @@ export default function Capa({
   placeholderClassName = "cover-ph display",
   alt,
   onFalha,
+  onCarregou,
 }) {
   // ---------- o que se guarda é a URL que falhou, e não um booleano ----------
   // O componente fica preso pelo ID da obra, que não muda quando a capa
@@ -62,6 +63,13 @@ export default function Capa({
       alt={alt !== undefined ? alt : nome ? "Capa de " + nome : ""}
       loading="lazy"
       decoding="async"
+      // Uma falha de rede pode ser temporária. Quando a mesma URL volta a
+      // carregar (por exemplo, depois de remontar o card), avisa a estante
+      // para ela deixar de tratá-la como quebrada.
+      onLoad={() => {
+        setUrlQueFalhou(null);
+        onCarregou?.(url);
+      }}
       // Além de trocar o desenho, avisa a estante qual URL falhou. Nada
       // é salvo aqui; o registro apenas torna a capa elegível para a
       // recuperação que a pessoa inicia em Configurações.

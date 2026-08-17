@@ -230,6 +230,19 @@ export const criarEstanteSlice = (set, get) => ({
     set({ capasQuebradas: { ...quebradas, [id]: url } });
   },
 
+  // Uma indisponibilidade momentânea não pode condenar a URL até o fim da
+  // sessão. O onLoad confirma que ela voltou, mas só limpa a marca se a
+  // obra e o registro ainda apontarem exatamente para aquele endereço.
+  confirmarCapaFuncionando: (id, url) => {
+    if (!id || !url) return;
+    const atual = get().obras.find((o) => o.id === id);
+    const quebradas = get().capasQuebradas;
+    if (!atual || atual.cover_url !== url || quebradas[id] !== url) return;
+    const proximas = { ...quebradas };
+    delete proximas[id];
+    set({ capasQuebradas: proximas });
+  },
+
   // --- ações de dados ---
   carregarObras: async () => {
     const { user } = get();

@@ -103,9 +103,10 @@ export function aplicarCapas(obras, resultados, origens = {}) {
     // substituída se continuar exatamente igual. Se a pessoa ou outro
     // aparelho trocou ou limpou a capa durante a busca, a escolha nova
     // vence. Sem origens, preserva o contrato antigo: só campo vazio.
-    if (temPropriedade(origens, o.id)) {
+    const temOrigem = temPropriedade(origens, o.id);
+    const origem = temOrigem ? origens[o.id] || null : null;
+    if (temOrigem) {
       const atual = o.cover_url || null;
-      const origem = origens[o.id] || null;
       if (atual !== origem) continue;
     } else if (o.cover_url) {
       continue;
@@ -113,7 +114,11 @@ export function aplicarCapas(obras, resultados, origens = {}) {
 
     const r = achado[o.id];
     const capa = r && typeof r.capa === "string" ? r.capa.trim() : "";
-    if (!capa) continue;
+    const capaAnterior = typeof origem === "string" ? origem.trim() : "";
+    // O catálogo compartilhado pode ainda guardar exatamente o endereço
+    // que acabou de falhar. Devolvê-lo como "achado" limparia o aviso e
+    // salvaria a mesma quebra outra vez.
+    if (!capa || (capaAnterior && capa === capaAnterior)) continue;
     saida.push({ id: o.id, cover_url: capa });
   }
   return saida;

@@ -83,6 +83,19 @@ describe("o lote de capas, pelo store", () => {
     expect(atualizarObra).toHaveBeenCalledWith("a", { cover_url: "https://x/recuperada.jpg" });
   });
 
+  it("uma URL que volta a carregar deixa de ser marcada como quebrada", () => {
+    const url = "https://x/oscilou.jpg";
+    montar([obra("a", url)]);
+    useStore.getState().registrarCapaQuebrada("a", url);
+    expect(useStore.getState().capasQuebradas).toEqual({ a: url });
+
+    useStore.getState().confirmarCapaFuncionando("a", "https://x/outra.jpg");
+    expect(useStore.getState().capasQuebradas).toEqual({ a: url });
+
+    useStore.getState().confirmarCapaFuncionando("a", url);
+    expect(useStore.getState().capasQuebradas).toEqual({});
+  });
+
   it("erro atrasado de uma URL antiga não marca a capa nova", () => {
     montar([obra("a", "https://x/nova.jpg")]);
     useStore.getState().registrarCapaQuebrada("a", "https://x/antiga.jpg");
