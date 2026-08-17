@@ -45,6 +45,20 @@ describe("quem entra na varredura", () => {
     expect(semCapa(null)).toEqual([]);
     expect(semCapa(undefined)).toEqual([]);
   });
+
+  it("URL antiga do MangaDex entra mesmo preenchida", () => {
+    const antiga = obra({
+      id: "m",
+      cover_url: "https://uploads.mangadex.org/covers/abc/capa.jpg",
+    });
+    expect(semCapa([antiga]).map((o) => o.id)).toEqual(["m"]);
+  });
+
+  it("URL que o navegador marcou como quebrada entra, mas uma URL nova não", () => {
+    const atual = obra({ id: "a", cover_url: "https://x/quebrada.jpg" });
+    expect(semCapa([atual], { a: "https://x/quebrada.jpg" })).toHaveLength(1);
+    expect(semCapa([atual], { a: "https://x/antiga.jpg" })).toHaveLength(0);
+  });
 });
 
 describe("a conta por tipo", () => {
@@ -88,6 +102,23 @@ describe("o que vai para o banco", () => {
   it("não escreve por cima de capa que apareceu durante o lote", () => {
     const agora = [obra({ id: "a", cover_url: "https://x/escolhida.jpg" })];
     expect(aplicarCapas(agora, { a: { capa: "https://x/achada.jpg" } })).toEqual([]);
+  });
+
+  it("troca URL quebrada somente enquanto ela continua igual à do início", () => {
+    const velha = "https://x/quebrada.jpg";
+    const resultado = { a: { capa: "https://x/recuperada.jpg" } };
+
+    expect(aplicarCapas([obra({ id: "a", cover_url: velha })], resultado, { a: velha })).toEqual([
+      { id: "a", cover_url: "https://x/recuperada.jpg" },
+    ]);
+
+    expect(
+      aplicarCapas(
+        [obra({ id: "a", cover_url: "https://x/escolhida-depois.jpg" })],
+        resultado,
+        { a: velha }
+      )
+    ).toEqual([]);
   });
 
   it("resultado vazio ou em branco não vira gravação", () => {
