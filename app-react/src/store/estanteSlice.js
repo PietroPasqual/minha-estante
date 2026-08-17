@@ -431,7 +431,7 @@ export const criarEstanteSlice = (set, get) => ({
 
     const alvo = semCapa(get().obras, get().capasQuebradas);
     if (!alvo.length) {
-      get().mostrarToast("Todas as obras já têm uma capa funcionando.");
+      get().mostrarToast("Todas as obras já têm capa funcionando.");
       return;
     }
 
