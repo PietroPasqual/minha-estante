@@ -15,6 +15,7 @@ import {
   IconeTipo,
   IconCompartilhar,
   IconRelogio,
+  IconLivroAberto,
   IconCaixa,
   IconCadeado,
 } from "./Icons";
@@ -151,6 +152,7 @@ function Badges({ obra }) {
 // dependia de delegação de evento. Aqui cada botão carrega sua própria
 // ação, e o React redesenha só o pedaço que mudou.
 function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
+  const botaoMenu = useRef(null);
   // Seletores um a um de propósito: `useStore()` sem seletor assina o
   // estado inteiro, então QUALQUER mudança (um toast, o progresso da
   // conferência) redesenhava todos os cards da estante — o memo() lá
@@ -167,6 +169,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const recomendar = useStore((s) => s.recomendar);
   const abrirHistorico = useStore((s) => s.abrirHistorico);
   const alternarArquivo = useStore((s) => s.alternarArquivo);
+  const iniciarSessaoLeitura = useStore((s) => s.iniciarSessaoLeitura);
   const alternarSelecao = useStore((s) => s.alternarSelecao);
   const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
   const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
@@ -455,6 +458,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         )}
         <span className="card-tools">
           <button
+            ref={botaoMenu}
             className={`icon-btn ${menuAberto ? "on" : ""}`}
             onClick={() => setMenuAberto(!menuAberto)}
             title="Mais ações"
@@ -484,6 +488,16 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
 
       {menuAberto && (
         <div className="card-menu">
+          <button
+            className="con-btn"
+            onClick={() => {
+              botaoMenu.current?.focus();
+              setMenuAberto(false);
+              iniciarSessaoLeitura(obra);
+            }}
+          >
+            <IconLivroAberto /> Modo Foco
+          </button>
           <button
             className="con-btn"
             onClick={() => {
