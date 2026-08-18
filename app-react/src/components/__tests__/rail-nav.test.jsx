@@ -1,5 +1,11 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, cleanup, screen, fireEvent } from "@testing-library/react";
+import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
+
+const { logout } = vi.hoisted(() => ({ logout: vi.fn(async () => {}) }));
+
+vi.mock("../../services/authService", () => ({
+  logout: (...args) => logout(...args),
+}));
 
 vi.mock("../../services/perfilService", () => ({
   buscarPerfil: vi.fn(async () => null),
@@ -33,6 +39,8 @@ const montar = (p = {}) =>
     toast: null,
     streak: { atual: 0, hojeLido: false },
     secao: "lib",
+    abaPerfil: "perfil",
+    saindo: false,
     // ---------- este precisa ser zerado, e o motivo é sutil ----------
     // O `cleanup` desmonta o componente, mas a loja é módulo e sobrevive
     // entre testes: `setState` MESCLA, então o que um teste liga fica
@@ -57,7 +65,11 @@ const montar = (p = {}) =>
     ...p,
   });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  logout.mockReset();
+  logout.mockResolvedValue(undefined);
+});
 
 // ---------- a coluna da esquerda é a navegação do PC ----------
 // Ela é escondida por CSS abaixo de 1200px. Em jsdom não existe layout,
@@ -324,23 +336,17 @@ describe("o rodapé do rail", () => {
     });
   });
 
-  // ---------- e continua não sendo um caminho ----------
-  // O reflexo seria abrir o Perfil no toque, como o chip do cabeçalho
-  // faz. Mas o item "Perfil" está logo acima, na mesma coluna: seriam
-  // duas portas para o mesmo lugar, e a de baixo sem rótulo dizendo para
-  // onde vai. Este teste é o que segura a tentação.
-  it("não é botão: os caminhos continuam sendo três", () => {
+  // ---------- virou uma porta de conta, não um quarto caminho ----------
+  // A área conjunta agora abre o menu pedido no desktop, mas não recebe
+  // `data-nav`: Estante, Social e Perfil continuam sendo os únicos três
+  // caminhos da navegação principal.
+  it("é um único botão de conta e os caminhos continuam sendo três", () => {
     montar({ streak: { atual: 13, hojeLido: true } });
     const { container } = render(<RailNav />);
     const rodape = container.querySelector(".rail-rodape");
-    // O PRÓPRIO bloco, e não só o que há dentro dele: `querySelectorAll`
-    // procura entre os DESCENDENTES, então trocar a `<div>` por um
-    // `<button>` passava batido — o mutante sobreviveu, e o teste é que
-    // estava fraco.
-    expect(rodape.tagName).toBe("DIV");
-    expect(rodape.querySelectorAll("button, a")).toHaveLength(0);
-    expect(rodape.getAttribute("onclick")).toBe(null);
-    // e o rail inteiro segue com os 3 caminhos + o botão de recolher
+    expect(rodape.tagName).toBe("BUTTON");
+    expect(rodape.getAttribute("aria-haspopup")).toBe("menu");
+    expect(rodape.getAttribute("data-nav")).toBe(null);
     expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
   });
 });
@@ -620,5 +626,117 @@ describe("os destinos secundários do rail", () => {
     render(<RailNav />);
     expect(screen.getByText("Stats")).toBeTruthy();
     expect(screen.getByText("Shuffle")).toBeTruthy();
+  });
+});
+
+
+// ---------- menu da conta no rodapé desktop ----------
+describe("o rodapé abre o menu da conta", () => {
+  const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Abrir menu da conta" }));
+
+  it("foto, nome e sequência formam um único botão", () => {
+    montar({ streak: { atual: 16, hojeLido: true } });
+    const { container } = render(<RailNav />);
+    const botao = screen.getByRole("button", { name: "Abrir menu da conta" });
+    expect(botao.contains(container.querySelector(".rail-avatar"))).toBe(true);
+    expect(botao.contains(screen.getByText("Pietro"))).toBe(true);
+    expect(botao.contains(screen.getByText("16"))).toBe(true);
+  });
+
+  it("abre e fecha ao tocar novamente na área da conta", () => {
+    montar();
+    render(<RailNav />);
+    abrir();
+    expect(screen.getByRole("menu", { name: "Conta" })).toBeTruthy();
+    abrir();
+    expect(screen.queryByRole("menu", { name: "Conta" })).toBeNull();
+  });
+
+  it("fecha ao clicar fora", () => {
+    montar();
+    render(<RailNav />);
+    abrir();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu", { name: "Conta" })).toBeNull();
+  });
+
+  it("Escape fecha e devolve o foco ao botão", async () => {
+    montar();
+    render(<RailNav />);
+    abrir();
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Abrir menu da conta" })
+      )
+    );
+  });
+
+  it("Ver perfil usa a ação existente e fecha o menu", () => {
+    montar({ secao: "lib", abaPerfil: "config" });
+    render(<RailNav />);
+    abrir();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ver perfil" }));
+    expect(useStore.getState().secao).toBe("perfil");
+    expect(useStore.getState().abaPerfil).toBe("perfil");
+    expect(screen.queryByRole("menu", { name: "Conta" })).toBeNull();
+  });
+
+  it("Configurações abre diretamente a aba já existente", () => {
+    montar({ secao: "lib", abaPerfil: "perfil" });
+    render(<RailNav />);
+    abrir();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Configurações" }));
+    expect(useStore.getState().secao).toBe("perfil");
+    expect(useStore.getState().abaPerfil).toBe("config");
+  });
+
+  it("mudança de seção fecha um menu que esteja aberto", () => {
+    montar({ secao: "lib" });
+    render(<RailNav />);
+    abrir();
+    fireEvent.click(screen.getByText("Social").closest("button"));
+    expect(screen.queryByRole("menu", { name: "Conta" })).toBeNull();
+  });
+
+  it("Sair chama o logout existente uma só vez mesmo com cliques repetidos", async () => {
+    let liberar;
+    const seguro = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          liberar = resolve;
+        })
+    );
+    montar({ sairComSeguranca: seguro });
+    render(<RailNav />);
+    abrir();
+
+    const sair = screen.getByRole("menuitem", { name: "Sair da conta" });
+    fireEvent.click(sair);
+    fireEvent.click(sair);
+
+    expect(seguro).toHaveBeenCalledTimes(1);
+    expect(logout).not.toHaveBeenCalled();
+    liberar(true);
+    await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+  });
+
+  it("erro no logout aparece e a interface deixa de carregar", async () => {
+    logout.mockRejectedValueOnce(new Error("Falha específica ao sair."));
+    montar();
+    render(<RailNav />);
+    abrir();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Sair da conta" }));
+
+    await waitFor(() => expect(useStore.getState().toast?.msg).toBe("Falha específica ao sair."));
+    expect(useStore.getState().saindo).toBe(false);
+    expect(screen.getByRole("menuitem", { name: "Sair da conta" }).disabled).toBe(false);
+  });
+
+  it("o BottomNav mobile não recebe uma segunda cópia do menu", () => {
+    montar();
+    render(<BottomNav />);
+    expect(screen.queryByRole("button", { name: "Abrir menu da conta" })).toBeNull();
+    expect(screen.queryByRole("menu", { name: "Conta" })).toBeNull();
   });
 });

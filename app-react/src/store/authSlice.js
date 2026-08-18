@@ -13,12 +13,34 @@
 // o cabeçalho de uiSlice.js.
 
 import { estaOffline, filaTamanho, filaLimpar } from "../lib/fila";
+import { logout } from "../services/authService";
+import { mensagemDeAuth } from "../lib/erroAuth";
 
 export const criarAuthSlice = (set, get) => ({
   // --- sessão ---
   user: null,
 
   perfil: null,
+
+  // Um fluxo só para toda porta de saída. O menu da conta e a aba de
+  // Configurações chamam esta ação, então fila offline, limpeza, erro e
+  // trava contra clique repetido não podem divergir entre os dois lugares.
+  saindo: false,
+  sairDaConta: async () => {
+    if (get().saindo) return false;
+    set({ saindo: true });
+    try {
+      if (!(await get().sairComSeguranca())) return false;
+      await logout();
+      return true;
+    } catch (erro) {
+      get().mostrarToast(mensagemDeAuth(erro, "Não foi possível sair da conta."));
+      return false;
+    } finally {
+      set({ saindo: false });
+    }
+  },
+
   // Sair com segurança: envia o que estiver na fila antes, para as
   // alterações feitas offline não irem parar na próxima conta (nem se
   // perderem). Se não der para enviar, avisa e deixa a escolha.
@@ -69,6 +91,8 @@ export const criarAuthSlice = (set, get) => ({
         obrasAmigos: null,
         naoLidas: [],
         perfil: null,
+        saindo: false,
+        abaPerfil: "perfil",
         selecionadas: [],
         confirmarId: null,
         pastaAberta: null,

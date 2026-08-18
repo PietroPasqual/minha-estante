@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useCampos } from "../store/useCampos";
 import {
   IconLivroFechado,
@@ -10,6 +12,8 @@ import {
   IconDado,
   IconCaixa,
   IconMarcar,
+  IconEngrenagem,
+  IconSair,
 } from "./Icons";
 import { traduzir } from "../lib/i18n";
 import { nivelDe } from "../lib/marcos";
@@ -52,6 +56,9 @@ export default function RailNav() {
     secao,
     setSecao,
     abrirPerfil,
+    abrirConfiguracoes,
+    sairDaConta,
+    saindo,
     amizades,
     user,
     naoLidas,
@@ -83,6 +90,9 @@ export default function RailNav() {
     "secao",
     "setSecao",
     "abrirPerfil",
+    "abrirConfiguracoes",
+    "sairDaConta",
+    "saindo",
     "amizades",
     "user",
     "naoLidas",
@@ -106,6 +116,125 @@ export default function RailNav() {
   );
   const t = (texto) => traduzir(idioma, texto);
   const nome = nomeDeExibicao(perfil, user);
+
+  // ---------- menu compacto da conta ----------
+  // O rodapé continua sendo a mesma âncora visual. A única mudança é que
+  // suas três partes viram um botão só e abrem um menu leve, sem overlay.
+  // O portal impede que o overflow do rail corte a caixa quando a coluna
+  // estiver recolhida ou a janela for baixa.
+  const [menuContaAberto, setMenuContaAberto] = useState(false);
+  const [posicaoMenuConta, setPosicaoMenuConta] = useState(null);
+  const conta = useRef(null);
+  const botaoConta = useRef(null);
+  const menuConta = useRef(null);
+
+  const fecharMenuConta = useCallback((devolverFoco = false) => {
+    setMenuContaAberto(false);
+    setPosicaoMenuConta(null);
+    if (devolverFoco) {
+      setTimeout(() => {
+        if (botaoConta.current?.isConnected) botaoConta.current.focus();
+      }, 0);
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!menuContaAberto) return undefined;
+
+    const posicionar = () => {
+      const botao = botaoConta.current;
+      if (!botao) return;
+      const margem = 12;
+      const distancia = 8;
+      const largura = Math.min(220, window.innerWidth - margem * 2);
+      const caixa = botao.getBoundingClientRect();
+      const alturaMenu = menuConta.current?.offsetHeight || 148;
+      const esquerda = Math.min(
+        Math.max(margem, caixa.left),
+        window.innerWidth - largura - margem
+      );
+      const cabeAcima = caixa.top - distancia - alturaMenu >= margem;
+      const topo = cabeAcima
+        ? caixa.top - distancia - alturaMenu
+        : Math.min(caixa.bottom + distancia, window.innerHeight - alturaMenu - margem);
+
+      setPosicaoMenuConta({ left: esquerda, top: Math.max(margem, topo), width: largura });
+    };
+
+    posicionar();
+    window.addEventListener("resize", posicionar);
+    window.addEventListener("scroll", posicionar, true);
+    return () => {
+      window.removeEventListener("resize", posicionar);
+      window.removeEventListener("scroll", posicionar, true);
+    };
+  }, [menuContaAberto]);
+
+  useEffect(() => {
+    if (!menuContaAberto) return undefined;
+
+    const focaveis = () =>
+      [...(menuConta.current?.querySelectorAll('[role="menuitem"]:not([disabled])') || [])];
+
+    const fora = (evento) => {
+      if (!conta.current?.contains(evento.target) && !menuConta.current?.contains(evento.target)) {
+        fecharMenuConta();
+      }
+    };
+
+    const noTeclado = (evento) => {
+      if (evento.key === "Escape") {
+        evento.preventDefault();
+        fecharMenuConta(true);
+        return;
+      }
+
+      const itens = focaveis();
+      if (!itens.length) return;
+      const atual = itens.indexOf(document.activeElement);
+
+      if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
+        evento.preventDefault();
+        const passo = evento.key === "ArrowDown" ? 1 : -1;
+        itens[(atual + passo + itens.length) % itens.length].focus();
+      } else if (evento.key === "Home") {
+        evento.preventDefault();
+        itens[0].focus();
+      } else if (evento.key === "End") {
+        evento.preventDefault();
+        itens[itens.length - 1].focus();
+      } else if (evento.key === "Tab") {
+        evento.preventDefault();
+        const passo = evento.shiftKey ? -1 : 1;
+        itens[(atual + passo + itens.length) % itens.length].focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", fora);
+    window.addEventListener("keydown", noTeclado);
+    focaveis()[0]?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", fora);
+      window.removeEventListener("keydown", noTeclado);
+    };
+  }, [menuContaAberto, fecharMenuConta]);
+
+  // Se outra porta mudar de seção enquanto o menu estiver aberto, ele não
+  // fica solto sobre a tela nova.
+  useEffect(() => {
+    setMenuContaAberto(false);
+    setPosicaoMenuConta(null);
+  }, [secao]);
+
+  const irParaPerfil = () => {
+    fecharMenuConta();
+    abrirPerfil();
+  };
+
+  const irParaConfiguracoes = () => {
+    fecharMenuConta();
+    abrirConfiguracoes();
+  };
 
   // Mesma contagem do BottomNav e do Masthead: convite parado precisa
   // aparecer em toda porta que leva ao Social, senão ele fica invisível
@@ -226,12 +355,11 @@ export default function RailNav() {
           usados ficam agrupados para a barra não estourar". É restrição
           de ESPAÇO da barra, e o rail tem espaço sobrando.
 
-          ---------- e por que isto não é a "segunda porta" que recusei ----------
-          O rodapé de identidade ficou sem clique porque abrir o Perfil
-          por ele seria a segunda porta VISÍVEL para o mesmo lugar, a
-          150px da primeira. Aqui é diferente: no ⋯ os três estão
-          escondidos atrás de um clique, então não há duas portas à vista
-          disputando — há uma gaveta e um atalho.
+          ---------- o rodapé ganhou outra responsabilidade ----------
+          Ele começou como identidade sem clique. Agora abre a conta:
+          Perfil é só uma das três ações, ao lado de Configurações e Sair,
+          e a área inteira tem um único nome acessível. Os atalhos abaixo
+          continuam sendo outra pergunta: ações da estante, não da conta.
 
           ---------- e depois o ⋯ saiu do PC ----------
           Enquanto os dois existiam lado a lado, isto aqui era gaveta e
@@ -284,41 +412,74 @@ export default function RailNav() {
           e a sequência de leitura. `margin-top: auto` no CSS empurra
           para baixo.
 
-          ---------- e por que NÃO é clicável ----------
-          O reflexo seria abrir o Perfil no toque, como o chip de
-          sequência do cabeçalho faz. Mas o item "Perfil" está a 150px
-          daqui, na mesma coluna: seriam duas portas para o mesmo lugar,
-          uma em cima da outra, e a de baixo sem rótulo dizendo para onde
-          vai. Quem usa leitor de tela ouviria dois controles com o mesmo
-          destino e nomes diferentes.
-
-          Então isto é texto. O caminho continua sendo um só. */}
-      <div className="rail-rodape">
-        <span className="rail-avatar" aria-hidden="true">
-          {perfil?.avatar_url ? <img src={perfil.avatar_url} alt="" /> : inicialDe(nome)}
-        </span>
-        {/* Some junto com os rótulos quando a tira recolhe — sobra o
-            avatar, que é o que ainda se reconhece com 64px de largura. */}
-        <span className="rail-eu">
-          <span className="rail-nome">{nome}</span>
-          {streak.atual > 0 && (
-            <span
-              className="rail-streak"
-              // Mesmo `data-nivel` do chip do cabeçalho: o CSS já declara
-              // os degraus da escada (10, 25, 50, 100…), e é ele que
-              // decide a intensidade da chama. Montar classe com template
-              // faria um número fora da escada não casar com nada.
-              data-nivel={nivelDe(streak.atual)}
-              title={`${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo`}
-            >
-              <span className={`chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
-                <IconChama />
-              </span>{" "}
-              {streak.atual}
-            </span>
-          )}
-        </span>
+          ---------- agora é a porta da conta ----------
+          Foto, nome e sequência continuam formando a mesma âncora visual,
+          mas a área inteira vira um único botão com nome acessível. Ela
+          não repete o item Perfil: abre um menu de conta que também reúne
+          Configurações e a saída segura. */}
+      <div className="rail-conta" ref={conta}>
+        <button
+          ref={botaoConta}
+          type="button"
+          className={`rail-rodape rail-conta-botao ${menuContaAberto ? "aberto" : ""}`}
+          onClick={() => setMenuContaAberto((aberto) => !aberto)}
+          aria-label="Abrir menu da conta"
+          aria-haspopup="menu"
+          aria-expanded={menuContaAberto}
+          aria-controls="menu-conta"
+        >
+          <span className="rail-avatar" aria-hidden="true">
+            {perfil?.avatar_url ? <img src={perfil.avatar_url} alt="" /> : inicialDe(nome)}
+          </span>
+          <span className="rail-eu">
+            <span className="rail-nome">{nome}</span>
+            {streak.atual > 0 && (
+              <span
+                className="rail-streak"
+                data-nivel={nivelDe(streak.atual)}
+                title={`${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo`}
+              >
+                <span className={`chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
+                  <IconChama />
+                </span>{" "}
+                {streak.atual}
+              </span>
+            )}
+          </span>
+        </button>
       </div>
+
+      {menuContaAberto &&
+        createPortal(
+          <div
+            id="menu-conta"
+            ref={menuConta}
+            className="rail-conta-menu"
+            role="menu"
+            aria-label="Conta"
+            style={{
+              ...(posicaoMenuConta || { left: 12, top: 12, width: 220 }),
+              visibility: posicaoMenuConta ? "visible" : "hidden",
+            }}
+          >
+            <button type="button" role="menuitem" onClick={irParaPerfil}>
+              <IconPerfil /> Ver perfil
+            </button>
+            <button type="button" role="menuitem" onClick={irParaConfiguracoes}>
+              <IconEngrenagem /> Configurações
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="sair"
+              onClick={sairDaConta}
+              disabled={saindo}
+            >
+              <IconSair /> {saindo ? "Saindo…" : "Sair da conta"}
+            </button>
+          </div>,
+          document.body
+        )}
     </nav>
   );
 }
