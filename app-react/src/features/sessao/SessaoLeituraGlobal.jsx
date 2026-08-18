@@ -386,7 +386,7 @@ export default function SessaoLeituraGlobal() {
   const confirmarTroca = useStore((s) => s.confirmarTrocaSessao);
   const cancelarTroca = useStore((s) => s.cancelarTrocaSessao);
   const cancelarEncerrar = useStore((s) => s.cancelarEncerrarSessao);
-  const [agora, setAgora] = useState(Date.now());
+  const [agora, setAgora] = useState(sessao?.atualizadaEm || 0);
   const obra = useMemo(() => obras.find((item) => item.id === sessao?.obraId), [obras, sessao?.obraId]);
 
   useEffect(() => {
