@@ -58,6 +58,7 @@
  * @property {number|null} [last_chapter]
  * @property {number|null} [first_chapter]
  * @property {string|null} [serie]  nome da pasta/coleção
+ * @property {string|null} [pasta_id]  vínculo hierárquico; `serie` permanece durante a migração
  * @property {string|null} [compartilhada_de]  de quem a obra foi importada
  * @property {"lancamento"|"finalizada"|"pausada"} pub_status
  * @property {"manga"|"serie"|"dorama"|"anime"|"filme"|"livro"} tipo
@@ -77,6 +78,18 @@
  * anotação privada, que o `estanteService` junta e separa.
  *
  * @typedef {ObraLinha & { notes?: string|null }} Obra
+ */
+
+/**
+ * Uma linha da tabela privada `public.pastas`.
+ * @typedef {object} Pasta
+ * @property {string} id
+ * @property {string} user_id
+ * @property {string} nome
+ * @property {string|null} [parent_id]
+ * @property {string|null} [origem_serie]
+ * @property {string} created_at
+ * @property {string} updated_at
  */
 
 /**
