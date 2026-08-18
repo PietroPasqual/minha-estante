@@ -32,6 +32,7 @@ const RepostarModal = lazy(() => import("./features/social/RepostarModal"));
 const RankingModal = lazy(() => import("./features/social/RankingModal"));
 const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
 const ListaPublica = lazy(() => import("./features/publica/ListaPublica"));
+const SessaoLeituraGlobal = lazy(() => import("./features/sessao/SessaoLeituraGlobal"));
 
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.
@@ -67,6 +68,7 @@ export default function App() {
   const comentandoEm = useStore((s) => s.comentandoEm);
   const novoPostAberto = useStore((s) => s.novoPostAberto);
   const repostarAberto = useStore((s) => s.repostarAberto);
+  const sessaoLeitura = useStore((s) => s.sessaoLeitura);
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
   // espera ver tela de login, e a maioria de quem abre nem tem conta.
@@ -100,6 +102,13 @@ export default function App() {
       <ErrorBoundary>
         <HomePage />
       </ErrorBoundary>
+      {sessaoLeitura && (
+        <ErrorBoundary aoFechar={() => useStore.getState().encerrarSessaoLeitura()}>
+          <Suspense fallback={null}>
+            <SessaoLeituraGlobal />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       {/* AnimatePresence por FORA do Suspense: assim a animação de saída
           roda com o componente já carregado. Ao contrário, o Suspense
           poderia desmontar antes de o exit terminar. */}

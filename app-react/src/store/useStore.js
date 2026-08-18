@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { criarAuthSlice } from "./authSlice";
 import { criarColecoesSlice } from "./colecoesSlice";
 import { criarEstanteSlice } from "./estanteSlice";
+import { criarSessaoLeituraSlice } from "./sessaoLeituraSlice";
 import { criarSocialSlice } from "./socialSlice";
 import { criarSyncSlice } from "./syncSlice";
 import { criarUiSlice } from "./uiSlice";
@@ -43,6 +44,7 @@ export const useStore = create((set, get) => ({
   ...criarAuthSlice(set, get),
   ...criarColecoesSlice(set, get),
   ...criarEstanteSlice(set, get),
+  ...criarSessaoLeituraSlice(set, get),
   ...criarSocialSlice(set, get),
   ...criarSyncSlice(set, get),
   ...criarUiSlice(set, get),
