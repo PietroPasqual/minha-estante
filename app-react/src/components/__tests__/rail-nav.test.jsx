@@ -27,6 +27,8 @@ import { useStore } from "../../store/useStore";
 import RailNav from "../RailNav";
 import BottomNav from "../BottomNav";
 
+const sairComSegurancaOriginal = useStore.getState().sairComSeguranca;
+
 const montar = (p = {}) =>
   useStore.setState({
     user: { id: "u1", email: "p@x.com", user_metadata: { display_name: "Pietro" } },
@@ -41,6 +43,7 @@ const montar = (p = {}) =>
     secao: "lib",
     abaPerfil: "perfil",
     saindo: false,
+    sairComSeguranca: sairComSegurancaOriginal,
     // ---------- este precisa ser zerado, e o motivo é sutil ----------
     // O `cleanup` desmonta o componente, mas a loja é módulo e sobrevive
     // entre testes: `setState` MESCLA, então o que um teste liga fica
@@ -632,12 +635,12 @@ describe("os destinos secundários do rail", () => {
 
 // ---------- menu da conta no rodapé desktop ----------
 describe("o rodapé abre o menu da conta", () => {
-  const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Abrir menu da conta" }));
+  const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Abrir opções da conta" }));
 
   it("foto, nome e sequência formam um único botão", () => {
     montar({ streak: { atual: 16, hojeLido: true } });
     const { container } = render(<RailNav />);
-    const botao = screen.getByRole("button", { name: "Abrir menu da conta" });
+    const botao = screen.getByRole("button", { name: "Abrir opções da conta" });
     expect(botao.contains(container.querySelector(".rail-avatar"))).toBe(true);
     expect(botao.contains(screen.getByText("Pietro"))).toBe(true);
     expect(botao.contains(screen.getByText("16"))).toBe(true);
@@ -667,7 +670,7 @@ describe("o rodapé abre o menu da conta", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Abrir menu da conta" })
+        screen.getByRole("button", { name: "Abrir opções da conta" })
       )
     );
   });
@@ -736,7 +739,7 @@ describe("o rodapé abre o menu da conta", () => {
   it("o BottomNav mobile não recebe uma segunda cópia do menu", () => {
     montar();
     render(<BottomNav />);
-    expect(screen.queryByRole("button", { name: "Abrir menu da conta" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Abrir opções da conta" })).toBeNull();
     expect(screen.queryByRole("menu", { name: "Conta" })).toBeNull();
   });
 });

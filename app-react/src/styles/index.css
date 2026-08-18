@@ -3944,8 +3944,8 @@
        A borda de cima continua tracejada e discreta para separar as duas
        áreas da coluna. O hover é quem passa a dizer que a identidade abre
        um menu; não se acrescenta uma segunda moldura permanente. */
-    .rail-conta { margin-top: auto; }
     .rail-rodape {
+      margin-top: auto;
       width: 100%;
       display: flex;
       align-items: center;
@@ -3965,7 +3965,7 @@
       outline: 2px solid var(--red);
       outline-offset: 2px;
     }
-    .rail-conta-botao.aberto { background: rgba(var(--ink-rgb), 0.07); }
+    .rail-conta-botao.conta-aberta { background: rgba(var(--ink-rgb), 0.07); }
     .rail-avatar {
       flex: 0 0 auto;
       width: 34px;

@@ -56,7 +56,7 @@ export default function RailNav() {
     secao,
     setSecao,
     abrirPerfil,
-    abrirConfiguracoes,
+    setAbaPerfil,
     sairDaConta,
     saindo,
     amizades,
@@ -90,7 +90,7 @@ export default function RailNav() {
     "secao",
     "setSecao",
     "abrirPerfil",
-    "abrirConfiguracoes",
+    "setAbaPerfil",
     "sairDaConta",
     "saindo",
     "amizades",
@@ -124,7 +124,6 @@ export default function RailNav() {
   // estiver recolhida ou a janela for baixa.
   const [menuContaAberto, setMenuContaAberto] = useState(false);
   const [posicaoMenuConta, setPosicaoMenuConta] = useState(null);
-  const conta = useRef(null);
   const botaoConta = useRef(null);
   const menuConta = useRef(null);
 
@@ -177,7 +176,10 @@ export default function RailNav() {
       [...(menuConta.current?.querySelectorAll('[role="menuitem"]:not([disabled])') || [])];
 
     const fora = (evento) => {
-      if (!conta.current?.contains(evento.target) && !menuConta.current?.contains(evento.target)) {
+      if (
+        !botaoConta.current?.contains(evento.target) &&
+        !menuConta.current?.contains(evento.target)
+      ) {
         fecharMenuConta();
       }
     };
@@ -233,7 +235,8 @@ export default function RailNav() {
 
   const irParaConfiguracoes = () => {
     fecharMenuConta();
-    abrirConfiguracoes();
+    abrirPerfil();
+    setAbaPerfil("config");
   };
 
   // Mesma contagem do BottomNav e do Masthead: convite parado precisa
@@ -417,37 +420,35 @@ export default function RailNav() {
           mas a área inteira vira um único botão com nome acessível. Ela
           não repete o item Perfil: abre um menu de conta que também reúne
           Configurações e a saída segura. */}
-      <div className="rail-conta" ref={conta}>
-        <button
-          ref={botaoConta}
-          type="button"
-          className={`rail-rodape rail-conta-botao ${menuContaAberto ? "aberto" : ""}`}
-          onClick={() => setMenuContaAberto((aberto) => !aberto)}
-          aria-label="Abrir menu da conta"
-          aria-haspopup="menu"
-          aria-expanded={menuContaAberto}
-          aria-controls="menu-conta"
-        >
-          <span className="rail-avatar" aria-hidden="true">
-            {perfil?.avatar_url ? <img src={perfil.avatar_url} alt="" /> : inicialDe(nome)}
-          </span>
-          <span className="rail-eu">
-            <span className="rail-nome">{nome}</span>
-            {streak.atual > 0 && (
-              <span
-                className="rail-streak"
-                data-nivel={nivelDe(streak.atual)}
-                title={`${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo`}
-              >
-                <span className={`chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
-                  <IconChama />
-                </span>{" "}
-                {streak.atual}
-              </span>
-            )}
-          </span>
-        </button>
-      </div>
+      <button
+        ref={botaoConta}
+        type="button"
+        className={`rail-rodape rail-conta-botao ${menuContaAberto ? "conta-aberta" : ""}`}
+        onClick={() => setMenuContaAberto((aberto) => !aberto)}
+        aria-label="Abrir opções da conta"
+        aria-haspopup="menu"
+        aria-expanded={menuContaAberto}
+        aria-controls="menu-conta"
+      >
+        <span className="rail-avatar" aria-hidden="true">
+          {perfil?.avatar_url ? <img src={perfil.avatar_url} alt="" /> : inicialDe(nome)}
+        </span>
+        <span className="rail-eu">
+          <span className="rail-nome">{nome}</span>
+          {streak.atual > 0 && (
+            <span
+              className="rail-streak"
+              data-nivel={nivelDe(streak.atual)}
+              title={`${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo`}
+            >
+              <span className={`chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
+                <IconChama />
+              </span>{" "}
+              {streak.atual}
+            </span>
+          )}
+        </span>
+      </button>
 
       {menuContaAberto &&
         createPortal(

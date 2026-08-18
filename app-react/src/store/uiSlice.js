@@ -227,9 +227,6 @@ export const criarUiSlice = (set, get) => ({
   abrirPerfil: () =>
     set({ ...AO_TROCAR_DE_TELA, secao: "perfil", abaPerfil: "perfil" }),
 
-  abrirConfiguracoes: () =>
-    set({ ...AO_TROCAR_DE_TELA, secao: "perfil", abaPerfil: "config" }),
-
   setAbaPerfil: (abaPerfil) =>
     set({ abaPerfil: abaPerfil === "config" ? "config" : "perfil" }),
 
