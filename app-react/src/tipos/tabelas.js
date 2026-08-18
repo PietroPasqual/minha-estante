@@ -81,6 +81,18 @@
  */
 
 /**
+ * Uma linha da tabela privada `public.pastas`.
+ * @typedef {object} Pasta
+ * @property {string} id
+ * @property {string} user_id
+ * @property {string} nome
+ * @property {string|null} [parent_id]
+ * @property {string|null} [origem_serie]
+ * @property {string} created_at
+ * @property {string} updated_at
+ */
+
+/**
  * Uma linha de `public.obras_notas` — a anotação privada, na tabela
  * cuja única política é "só o dono".
  *

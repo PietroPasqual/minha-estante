@@ -312,7 +312,7 @@ function EstanteHierarquica({ lista, viewMode, confirmarId, novidades, seleciona
             </span>
           ))}
         </nav>
-        <span className="pasta-count mono">{obrasDiretas.length} obras neste nível</span>
+        <span className="pasta-count pasta-contagem-nivel mono">{obrasDiretas.length} obras neste nível</span>
         <button type="button" className="btn-ghost pasta-gerenciar" onClick={abrirGerenciador}>Gerenciar pastas</button>
       </div>
       {atual?.origem_serie && <PublicarPasta nome={atual.origem_serie} />}

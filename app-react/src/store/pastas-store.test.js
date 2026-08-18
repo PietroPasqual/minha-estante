@@ -56,7 +56,7 @@ describe("store de pastas", () => {
     const ok = await get().criarPastaHierarquica("  MANGÁS ", "a");
     expect(ok).toBe(false);
     expect(servico.criarPasta).not.toHaveBeenCalled();
-    expect(mostrarToast).toHaveBeenCalledWith(/já existe/i);
+    expect(mostrarToast).toHaveBeenCalledWith(expect.stringMatching(/já existe/i));
   });
 
   it("bloqueia ciclos antes de chamar o banco", async () => {

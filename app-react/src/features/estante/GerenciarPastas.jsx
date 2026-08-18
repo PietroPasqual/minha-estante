@@ -117,7 +117,7 @@ export default function GerenciarPastas() {
             <span className="pasta-linha-acoes">
               <button type="button" onClick={() => iniciarEdicao(pasta)}>Renomear</button>
               <button type="button" onClick={() => { setMovendo(pasta); setDestino(pasta.parent_id || ""); }}>Mover</button>
-              <button type="button" className="danger" onClick={() => setExcluindo(pasta)}>Excluir</button>
+              <button type="button" className="pasta-acao-perigo" onClick={() => setExcluindo(pasta)}>Excluir</button>
             </span>
           </div>
         ))}
@@ -140,7 +140,7 @@ export default function GerenciarPastas() {
       )}
 
       {excluindo && (
-        <section className="pasta-confirmacao perigo" aria-label={`Excluir ${excluindo.nome}`}>
+        <section className="pasta-confirmacao pasta-confirmacao-exclusao" aria-label={`Excluir ${excluindo.nome}`}>
           <strong>Excluir “{excluindo.nome}”?</strong>
           <p>{afetadas} {afetadas === 1 ? "obra será afetada" : "obras serão afetadas"} e {subpastas} {subpastas === 1 ? "subpasta" : "subpastas"}. Nenhuma obra será excluída.</p>
           <div className="pasta-excluir-acoes">

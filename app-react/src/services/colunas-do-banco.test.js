@@ -44,6 +44,7 @@ const TIPO_DA_TABELA = {
   seguidores: "Seguidor",
   visitas: "Visita",
   push_inscricoes: "PushInscricao",
+  pastas: "Pasta",
 };
 
 // Tabelas que ainda não ganharam `@typedef`. A lista é explícita de

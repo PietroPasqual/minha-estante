@@ -827,7 +827,6 @@
   .pasta-icone-grande { display: grid; place-items: center; }
   .pasta-icone-grande svg { width: 48px; height: 48px; color: var(--red); }
   .pastas-no-nivel { display: grid; gap: 10px; margin-bottom: 12px; }
-  .pasta-nivel-vazio .btn-primary { margin-top: 12px; }
 
   .gerenciar-pastas { width: min(720px, 100%); }
   .pasta-editor {
@@ -890,7 +889,7 @@
     font-weight: 800;
     cursor: pointer;
   }
-  .pasta-linha-acoes button.danger { color: var(--red); }
+  .pasta-linha-acoes button.pasta-acao-perigo { color: var(--red); }
   .pasta-confirmacao {
     display: grid;
     gap: 10px;
@@ -900,7 +899,7 @@
     border-radius: 9px;
     background: var(--paper);
   }
-  .pasta-confirmacao.perigo { border-color: var(--red); }
+  .pasta-confirmacao.pasta-confirmacao-exclusao { border-color: var(--red); }
   .pasta-confirmacao p { margin: 0; color: var(--muted); }
   .pasta-confirmacao > div, .pasta-excluir-acoes { display: flex; flex-wrap: wrap; gap: 7px; }
   .pasta-vazia { margin: 14px 0; color: var(--muted); text-align: center; }
@@ -908,7 +907,7 @@
   .sel-pasta select { max-width: 220px; }
 
   @media (max-width: 559px) {
-    .pasta-header-hierarquica .pasta-count { width: 100%; }
+    .pasta-header-hierarquica .pasta-contagem-nivel { width: 100%; }
     .pasta-gerenciar { margin-left: 0; }
     .pasta-editor-linha { align-items: stretch; flex-direction: column; }
     .pasta-destino { grid-template-columns: 1fr; }
