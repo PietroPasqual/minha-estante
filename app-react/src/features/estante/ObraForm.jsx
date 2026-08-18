@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
+import { useStore } from "../../store/useStore";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
 import {
@@ -26,6 +27,7 @@ import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
 import { focoAutomatico } from "../../lib/media";
+import { opcoesDePasta, pastaIdDaObra } from "../../lib/hierarquiaPastas";
 import "./estante.css";
 
 // Tipos cuja fonte boa é o TMDB, e não o AniList (ver FONTES em
@@ -61,6 +63,7 @@ export default function ObraForm() {
   // tags — e, ao mexer no campo, DESARQUIVAVA a obra sem querer.
   const [tags, setTags] = useState(tagsVisiveis(edit || {}).join(", "));
   const [pasta, setPasta] = useState(edit?.serie || "");
+  const [pastaId, setPastaId] = useState(edit?.pasta_id ?? null);
   const [primeiro, setPrimeiro] = useState(edit?.first_chapter ?? "");
   const [ultimo, setUltimo] = useState(edit?.last_chapter ?? "");
   const [temporada, setTemporada] = useState(edit?.temporada ?? "");
@@ -99,12 +102,21 @@ export default function ObraForm() {
   const [buscando, setBuscando] = useState(false);
   const [dica, setDica] = useState("");
   const { mostrarToast, user } = useCampos("mostrarToast", "user");
+  const pastas = useStore((s) => s.pastasHierarquicas);
+  const pastasStatus = useStore((s) => s.pastasStatus);
+  const carregarPastas = useStore((s) => s.carregarPastas);
+  const opcoesPastas = opcoesDePasta(pastas);
+  const pastaIdEfetivo = pastaId === null ? pastaIdDaObra(edit, pastas) || "" : pastaId;
   const capaRef = useRef(null);
   // Lido uma vez, na abertura: a regra não muda enquanto a folha está no
   // ar, e reler a cada desenho só daria trabalho ao matchMedia.
   const [foco] = useState(focoAutomatico);
   const [enviandoCapa, setEnviandoCapa] = useState(false);
   const [buscandoVols, setBuscandoVols] = useState(false);
+
+  useEffect(() => {
+    if (user?.id && pastasStatus === "inicial") carregarPastas();
+  }, [user?.id, pastasStatus, carregarPastas]);
 
   const escolherArquivo = async (e) => {
     const file = e.target.files[0];
@@ -496,6 +508,7 @@ export default function ObraForm() {
       return;
     }
     setSalvando(true);
+    const pastaSelecionada = pastas.find((item) => item.id === pastaIdEfetivo);
     await salvarObra({
       name: nome.trim(),
       link: link.trim(),
@@ -509,7 +522,14 @@ export default function ObraForm() {
       // que se digita aqui: a reservada é tirada do texto e recolocada
       // só se a obra já estava arquivada.
       tags: tagsDigitadas(),
-      serie: pasta.trim() || null,
+      // `serie` continua intacta em obras antigas: as listas públicas
+      // ainda usam esse campo durante a migração. A hierarquia nova usa
+      // exclusivamente `pasta_id`.
+      serie:
+        pastasStatus === "disponivel"
+          ? edit?.serie || pastaSelecionada?.origem_serie || null
+          : pasta.trim() || null,
+      ...(pastasStatus === "disponivel" ? { pasta_id: pastaIdEfetivo || null } : {}),
       first_chapter: primeiro === "" ? null : Number(primeiro),
       last_chapter: ultimo === "" ? null : Number(ultimo),
       temporada: temporada === "" ? null : Number(temporada),
@@ -831,7 +851,18 @@ export default function ObraForm() {
         </div>
         <div className="field">
           <label htmlFor="f-serie">Pasta / coleção</label>
-          <input id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)} />
+          {pastasStatus === "carregando" ? (
+            <select id="f-serie" disabled><option>Carregando pastas…</option></select>
+          ) : pastasStatus === "disponivel" ? (
+            <select id="f-serie" value={pastaIdEfetivo} onChange={(e) => setPastaId(e.target.value)}>
+              <option value="">Sem pasta</option>
+              {opcoesPastas.map((item) => (
+                <option value={item.id} key={item.id}>{item.rotulo}</option>
+              ))}
+            </select>
+          ) : (
+            <input id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)} />
+          )}
         </div>
         <div className="field">
           <label htmlFor="f-first">

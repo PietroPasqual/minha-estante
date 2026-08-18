@@ -58,6 +58,7 @@
  * @property {number|null} [last_chapter]
  * @property {number|null} [first_chapter]
  * @property {string|null} [serie]  nome da pasta/coleção
+ * @property {string|null} [pasta_id]  vínculo hierárquico; `serie` permanece durante a migração
  * @property {string|null} [compartilhada_de]  de quem a obra foi importada
  * @property {"lancamento"|"finalizada"|"pausada"} pub_status
  * @property {"manga"|"serie"|"dorama"|"anime"|"filme"|"livro"} tipo

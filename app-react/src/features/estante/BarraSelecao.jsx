@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import { STATUS, statusLabel } from "../../lib/helpers";
+import { opcoesDePasta } from "../../lib/hierarquiaPastas";
 import "./estante.css";
 
 // ---------- Ações em lote ----------
@@ -9,6 +11,10 @@ export default function BarraSelecao() {
   const limparSelecao = useStore((s) => s.limparSelecao);
   const aplicarEmLote = useStore((s) => s.aplicarEmLote);
   const arquivarSelecionadas = useStore((s) => s.arquivarSelecionadas);
+  const pastas = useStore((s) => s.pastasHierarquicas);
+  const pastasStatus = useStore((s) => s.pastasStatus);
+  const moverObras = useStore((s) => s.moverObrasParaPasta);
+  const [destino, setDestino] = useState("__escolher__");
 
   if (!selecionadas.length) return null;
 
@@ -35,6 +41,27 @@ export default function BarraSelecao() {
         <button className="con-btn" onClick={arquivarSelecionadas}>
           Arquivar
         </button>
+        {pastasStatus === "disponivel" && (
+          <label className="sel-pasta">
+            <span className="sr-only">Mover obras para pasta</span>
+            <select
+              className="con-btn"
+              value={destino}
+              onChange={async (evento) => {
+                const valor = evento.target.value;
+                if (valor === "__escolher__") return;
+                const ok = await moverObras(selecionadas, valor || null);
+                if (!ok) setDestino("__escolher__");
+              }}
+            >
+              <option value="__escolher__">Mover para pasta…</option>
+              <option value="">Sem pasta</option>
+              {opcoesDePasta(pastas).map((pasta) => (
+                <option value={pasta.id} key={pasta.id}>{pasta.rotulo}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {/* ---------- o ✕ não exclui nada ----------
             O usuário leu este botão como exclusão em lote: "não dá aviso
             caso eu clique em excluir". Exclusão em lote não existe em

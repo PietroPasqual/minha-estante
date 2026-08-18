@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { criarAuthSlice } from "./authSlice";
 import { criarColecoesSlice } from "./colecoesSlice";
 import { criarEstanteSlice } from "./estanteSlice";
+import { criarPastasSlice } from "./pastasSlice";
 import { criarSocialSlice } from "./socialSlice";
 import { criarSyncSlice } from "./syncSlice";
 import { criarUiSlice } from "./uiSlice";
@@ -18,6 +19,7 @@ const fabricas = {
   authSlice: criarAuthSlice,
   colecoesSlice: criarColecoesSlice,
   estanteSlice: criarEstanteSlice,
+  pastasSlice: criarPastasSlice,
   socialSlice: criarSocialSlice,
   syncSlice: criarSyncSlice,
   uiSlice: criarUiSlice,

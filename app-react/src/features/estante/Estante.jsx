@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import Capa from "../../components/Capa";
@@ -6,10 +6,17 @@ import { IconeTipo, IconPasta } from "../../components/Icons";
 import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido, tempoRel } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas } from "../../lib/pastas";
+import {
+  caminhoDaPasta,
+  filhosDaPasta,
+  obrasDaArvore,
+  pastaIdDaObra,
+} from "../../lib/hierarquiaPastas";
 import { estaArquivada } from "../../lib/arquivo";
 import { capTravado } from "../../lib/releitura";
 import Skeleton from "../../components/Skeleton";
 import PublicarPasta from "./PublicarPasta";
+import GerenciarPastas from "./GerenciarPastas";
 import "./estante.css";
 
 // ---------- o Quadro saiu ----------
@@ -243,6 +250,140 @@ function Pasta({ serie, membros }) {
   );
 }
 
+function PastaHierarquica({ pasta, membros, quantidadeSubpastas }) {
+  const abrir = useStore((s) => s.abrirPastaHierarquica);
+  const lido = totalLido(membros);
+  return (
+    <div
+      className="pasta pasta-hierarquica"
+      role="button"
+      tabIndex={0}
+      onClick={() => abrir(pasta.id)}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && abrir(pasta.id)}
+      aria-label={`Abrir pasta ${pasta.nome} com ${membros.length} obras e ${quantidadeSubpastas} subpastas`}
+    >
+      <div className="pasta-covers pasta-icone-grande" aria-hidden="true">
+        <IconPasta />
+      </div>
+      <div className="pasta-info">
+        <span className="pasta-badge"><IconPasta /> Pasta</span>
+        <h3 className="card-title display">{pasta.nome}</h3>
+        <div className="pasta-meta mono">
+          {membros.length} {membros.length === 1 ? "obra" : "obras"}
+          {quantidadeSubpastas ? ` · ${quantidadeSubpastas} subpasta${quantidadeSubpastas === 1 ? "" : "s"}` : ""}
+          {lido ? ` · ${lido}` : ""}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EstanteHierarquica({ lista, viewMode, confirmarId, novidades, selecionadas }) {
+  const pastas = useStore((s) => s.pastasHierarquicas);
+  const pastaAtualId = useStore((s) => s.pastaAtualId);
+  const abrir = useStore((s) => s.abrirPastaHierarquica);
+  const voltar = useStore((s) => s.voltarPastaHierarquica);
+  const abrirGerenciador = useStore((s) => s.abrirGerenciadorPastas);
+  const gerenciadorAberto = useStore((s) => s.gerenciarPastasAberto);
+  const caminho = useMemo(() => caminhoDaPasta(pastas, pastaAtualId), [pastas, pastaAtualId]);
+  const atual = caminho.at(-1) || null;
+  const filhas = useMemo(() => filhosDaPasta(pastas, pastaAtualId), [pastas, pastaAtualId]);
+  const obrasDiretas = lista.filter(
+    (obra) => (pastaIdDaObra(obra, pastas) || null) === (pastaAtualId || null)
+  );
+  const pastasComConteudo = filhas.map((pasta) => ({
+    pasta,
+    membros: obrasDaArvore(lista, pastas, pasta.id),
+    quantidadeSubpastas: filhosDaPasta(pastas, pasta.id).length,
+  }));
+
+  const cabecalho = (
+    <>
+      <div className="pasta-header pasta-header-hierarquica">
+        {pastaAtualId && <button className="btn-voltar" onClick={voltar}>← Voltar</button>}
+        <nav className="pasta-caminho" aria-label="Caminho da pasta">
+          <button type="button" onClick={() => abrir(null)}>Biblioteca</button>
+          {caminho.map((pasta) => (
+            <span key={pasta.id}>
+              <span aria-hidden="true">/</span>
+              <button type="button" onClick={() => abrir(pasta.id)} aria-current={pasta.id === pastaAtualId ? "page" : undefined}>
+                {pasta.nome}
+              </button>
+            </span>
+          ))}
+        </nav>
+        <span className="pasta-count mono">{obrasDiretas.length} obras neste nível</span>
+        <button type="button" className="btn-ghost pasta-gerenciar" onClick={abrirGerenciador}>Gerenciar pastas</button>
+      </div>
+      {atual?.origem_serie && <PublicarPasta nome={atual.origem_serie} />}
+    </>
+  );
+
+  const pastasRenderizadas = pastasComConteudo.map(({ pasta, membros, quantidadeSubpastas }) => (
+    <PastaHierarquica
+      pasta={pasta}
+      membros={membros}
+      quantidadeSubpastas={quantidadeSubpastas}
+      key={pasta.id}
+    />
+  ));
+
+  let conteudo;
+  if (viewMode === "grade") {
+    conteudo = (
+      <div className="grade" id="lista-obras" role="tabpanel">
+        {pastasRenderizadas}
+        {obrasDiretas.map((obra) => <Tile obra={obra} key={obra.id} />)}
+      </div>
+    );
+  } else if (viewMode === "compacto") {
+    conteudo = (
+      <>
+        {!!pastasRenderizadas.length && <div className="pastas-no-nivel">{pastasRenderizadas}</div>}
+        <div className="lista-compacta" id="lista-obras" role="tabpanel">
+          <CabecalhoCompacto />
+          {obrasDiretas.map((obra) => <LinhaCompacta obra={obra} key={obra.id} />)}
+        </div>
+      </>
+    );
+  } else {
+    conteudo = (
+      <motion.div className="cards" layout id="lista-obras" role="tabpanel">
+        {pastasComConteudo.map(({ pasta, membros, quantidadeSubpastas }) => (
+          <motion.div layout key={pasta.id}>
+            <PastaHierarquica pasta={pasta} membros={membros} quantidadeSubpastas={quantidadeSubpastas} />
+          </motion.div>
+        ))}
+        {obrasDiretas.map((obra) => (
+          <motion.div layout key={obra.id}>
+            <Card
+              obra={obra}
+              confirmando={confirmarId === obra.id}
+              novos={novidades[obra.id] || 0}
+              selecionada={selecionadas.includes(obra.id)}
+            />
+          </motion.div>
+        ))}
+      </motion.div>
+    );
+  }
+
+  return (
+    <>
+      {cabecalho}
+      {!pastasComConteudo.length && !obrasDiretas.length ? (
+        <div className="empty pasta-nivel-vazio">
+          <div className="kao">📁</div>
+          <div className="big display">Pasta vazia</div>
+          <p>Crie uma subpasta ou mova obras para este local.</p>
+          <button type="button" className="btn-primary" onClick={abrirGerenciador}>Criar pasta</button>
+        </div>
+      ) : conteudo}
+      {gerenciadorAberto && <GerenciarPastas />}
+    </>
+  );
+}
+
 // ---------- Lista principal ----------
 export default function Estante() {
   // Um seletor por campo: assinar o estado inteiro fazia a lista toda
@@ -258,6 +399,25 @@ export default function Estante() {
   const novidades = useStore((s) => s.novidades);
   const mostrarArquivadas = useStore((s) => s.mostrarArquivadas);
   const selecionadas = useStore((s) => s.selecionadas);
+  const user = useStore((s) => s.user);
+  const pastasStatus = useStore((s) => s.pastasStatus);
+  const pastas = useStore((s) => s.pastasHierarquicas);
+  const pastaAtualId = useStore((s) => s.pastaAtualId);
+  const carregarPastas = useStore((s) => s.carregarPastas);
+  const abrirPastaHierarquica = useStore((s) => s.abrirPastaHierarquica);
+  const fecharGerenciadorPastas = useStore((s) => s.fecharGerenciadorPastas);
+
+  useEffect(() => {
+    if (user?.id && pastasStatus === "inicial") carregarPastas();
+  }, [user?.id, pastasStatus, carregarPastas]);
+
+  useEffect(() => {
+    if (pastasStatus === "disponivel" && pastaAtualId && !pastas.some((p) => p.id === pastaAtualId)) {
+      abrirPastaHierarquica(null);
+    }
+  }, [pastasStatus, pastaAtualId, pastas, abrirPastaHierarquica]);
+
+  useEffect(() => () => fecharGerenciadorPastas(), [fecharGerenciadorPastas]);
 
   // O cálculo saiu daqui para o hook. Enquanto ele morava neste arquivo,
   // quem precisava da lista do lado de fora não tinha como pedi-la — e
@@ -268,6 +428,18 @@ export default function Estante() {
   const entradas = useMemo(() => agruparEmPastas(lista), [lista]);
 
   if (carregando) return <Skeleton n={3} />;
+
+  if (pastasStatus === "disponivel") {
+    return (
+      <EstanteHierarquica
+        lista={lista}
+        viewMode={viewMode}
+        confirmarId={confirmarId}
+        novidades={novidades}
+        selecionadas={selecionadas}
+      />
+    );
+  }
 
   // dentro de uma pasta: só as obras dela — e obedecendo o arquivo, que
   // a lista de fora respeita. Sem isto, abrir uma pasta era o jeito de
