@@ -176,6 +176,7 @@ as $$
 declare
   uid uuid := auth.uid();
   pasta_pai uuid;
+  removidas integer;
 begin
   if uid is null then
     raise exception 'autenticação necessária' using errcode = '42501';
@@ -209,13 +210,29 @@ begin
     update public.obras set pasta_id = null
      where user_id = uid and pasta_id in (select id from arvore);
 
-    with recursive arvore as (
-      select id from public.pastas where id = pasta_alvo and user_id = uid
-      union all
-      select p.id from public.pastas p join arvore a on p.parent_id = a.id
+    -- A FK entre pai e filha é RESTRICT para impedir exclusão acidental
+    -- fora desta RPC. Por isso a árvore é removida das folhas para a
+    -- raiz, em vez de depender da ordem interna de um DELETE em lote.
+    loop
+      with recursive arvore as (
+        select id from public.pastas where id = pasta_alvo and user_id = uid
+        union all
+        select p.id from public.pastas p join arvore a on p.parent_id = a.id
+         where p.user_id = uid
+      )
+      delete from public.pastas p
        where p.user_id = uid
-    )
-    delete from public.pastas where user_id = uid and id in (select id from arvore);
+         and p.id in (select id from arvore)
+         and not exists (select 1 from public.pastas filha where filha.parent_id = p.id);
+
+      get diagnostics removidas = row_count;
+      exit when not exists (
+        select 1 from public.pastas where id = pasta_alvo and user_id = uid
+      );
+      if removidas = 0 then
+        raise exception 'não foi possível esvaziar a árvore de pastas' using errcode = 'P0001';
+      end if;
+    end loop;
   end if;
 end;
 $$;
