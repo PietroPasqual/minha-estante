@@ -169,6 +169,24 @@
  */
 
 /**
+ * Uma linha de `public.denuncias` — ver supabase/denuncias.sql.
+ *
+ * Só o que o app LÊ está aqui, e a lista curta é a metade interessante:
+ * a leitura é a das próprias denúncias, e `denunciante_id`,
+ * `alvo_id`, `alvo_dono_id` e `detalhes` não são pedidos por ela. Quem
+ * escreve tudo isso é a função `denunciar`, no banco, a partir do alvo
+ * e do `auth.uid()` — nada vem da tela.
+ *
+ * @typedef {object} Denuncia
+ * @property {string} id
+ * @property {"perfil"|"obra"|"mensagem"|"mensagem_grupo"|"publicacao"|"comentario"} tipo_alvo
+ * @property {string|null} alvo_titulo
+ * @property {"spam"|"assedio"|"ofensivo"|"sexual"|"ilegal"|"enganosa"|"direitos"|"outro"} motivo
+ * @property {"pendente"|"em_analise"|"resolvida"|"rejeitada"|"cancelada"} status
+ * @property {string} created_at
+ */
+
+/**
  * Uma linha de `public.seguidores`. A chave primária é o par: seguir
  * duas vezes não é um estado que exista.
  *

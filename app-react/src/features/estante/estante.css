@@ -91,26 +91,13 @@
     background: none; color: var(--muted);
   }
   .tag-sug:hover { border-style: solid; color: var(--ink); background: rgba(var(--ink-rgb), 0.06); }
-  /* menu "⋯ Mais" da barra de ferramentas */
-  .menu-wrap { position: relative; display: inline-flex; }
-  .menu-lista {
-    /* acima da barra e dos cards, mas abaixo dos modais e do toast */
-    position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-bottomnav);
-    display: flex; flex-direction: column; min-width: 200px;
-    background: var(--paper); border: 2.5px solid var(--ink);
-    border-radius: 9px; box-shadow: 5px 5px 0 var(--ink); padding: 5px;
-  }
-  .menu-lista button {
-    display: flex; align-items: center; gap: 8px;
-    background: none; border: none; border-radius: 6px;
-    padding: 9px 11px; font: inherit; font-size: 13px; font-weight: 700;
-    color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap;
-  }
-  .menu-lista button:hover { background: rgba(var(--ink-rgb), 0.09); }
-  .menu-lista .menu-dica {
-    font-size: 11px; font-weight: 600; opacity: 0.62; white-space: nowrap;
-  }
-  .menu-lista svg { width: 15px; height: 15px; flex: 0 0 auto; }
+  /* O menu "⋯" mudou de casa: as regras dele foram para o index.css
+     quando o social ganhou o próprio (ver components/MenuAcoes.jsx).
+     Duas features usam a mesma caixa, então ela é do app — e o teste de
+     fronteira desta folha reprovaria mantê-la aqui, com razão: uma
+     regra daqui valendo para componente de fora fica sem estilo até
+     alguém abrir a estante. O `.subbar .menu-wrap` continua abaixo,
+     escopado, porque aquele é do Toolbar. */
   .barra-selecao {
     position: sticky; bottom: 12px; z-index: var(--z-tabs);
     /* deixa espaço à direita para o botão + não ficar por cima */
@@ -790,8 +777,13 @@
      dela. Onde o ⋯ cai deixa de importar. */
   @media (max-width: 559px) {
     .subbar { position: relative; }
-    .menu-wrap { position: static; }
-    .menu-lista { top: calc(100% + 6px); left: 0; right: 0; min-width: 0; max-width: none; }
+    /* Escopado no `.subbar`, como o `display: none` do PC logo acima e
+       pelo mesmo motivo: desde que o social ganhou o próprio "⋯"
+       (components/MenuAcoes.jsx), estas duas classes são do APP. Soltas
+       aqui, elas esparramavam pela largura da tela também o menu de um
+       card e o de uma mensagem, que precisam ficar colados no botão. */
+    .subbar .menu-wrap { position: static; }
+    .subbar .menu-lista { top: calc(100% + 6px); left: 0; right: 0; min-width: 0; max-width: none; }
   }
   @media (max-width: 379px) {
     .toolbar { gap: 7px; }

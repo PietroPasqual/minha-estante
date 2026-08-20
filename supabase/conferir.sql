@@ -133,6 +133,31 @@ with itens as (
     'supabase/seguidores.sql',
     to_regclass('public.seguidores') is not null
 
+  -- Três perguntas e não uma: a tabela pode existir sem a função (e aí
+  -- ninguém consegue denunciar, porque não há política de INSERT), e a
+  -- função pode existir aberta ao visitante. Um item só, respondendo
+  -- "existe?", diria ✅ nos dois casos.
+  union all select
+    'tabela denuncias',
+    'supabase/denuncias.sql',
+    to_regclass('public.denuncias') is not null
+
+  union all select
+    'função denunciar (a única porta de escrita)',
+    'supabase/denuncias.sql',
+    exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'public' and p.proname = 'denunciar')
+
+  union all select
+    'denúncias fechadas ao visitante',
+    'supabase/denuncias.sql',
+    coalesce((
+      select bool_and(not has_function_privilege('anon', p.oid, 'EXECUTE'))
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname in ('denunciar', 'cancelar_denuncia')
+    ), false)
+    and not coalesce(has_table_privilege('anon', 'public.denuncias', 'SELECT'), false)
+
   union all select
     'tabela comentarios',
     'supabase/comentarios.sql',

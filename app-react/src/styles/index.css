@@ -1529,6 +1529,52 @@
   .spacer { flex: 1; }
   .icon-btn.danger.confirm { background: var(--red); color: var(--sobre-acento); border-color: var(--red); width: auto; padding: 0 10px; font-size: 12px; }
 
+  /* ---------- o menu "⋯" ----------
+     Duas casas usam esta caixa: o "⋯ Mais" da barra da estante e o "⋯"
+     de item do social (components/MenuAcoes.jsx, o das denúncias). Ela
+     morava na estante.css e subiu para cá quando a segunda apareceu —
+     é o mesmo caminho de `.card` e `.chip`, e o que evita duas caixas
+     parecidas mas não iguais.
+
+     O `.subbar .menu-wrap { display: none }` do PC continua na folha da
+     estante: aquele é do Toolbar, e some com o rail. */
+  .menu-wrap { position: relative; display: inline-flex; }
+  .menu-lista {
+    /* acima da barra e dos cards, mas abaixo dos modais e do toast */
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-bottomnav);
+    display: flex; flex-direction: column; min-width: 200px;
+    background: var(--paper); border: 2.5px solid var(--ink);
+    border-radius: 9px; box-shadow: 5px 5px 0 var(--ink); padding: 5px;
+  }
+  .menu-lista button {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: none; border-radius: 6px;
+    padding: 9px 11px; font: inherit; font-size: 13px; font-weight: 700;
+    color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap;
+  }
+  .menu-lista button:hover { background: rgba(var(--ink-rgb), 0.09); }
+  .menu-lista button.danger { color: var(--red); }
+  .menu-lista .menu-dica {
+    font-size: 11px; font-weight: 600; opacity: 0.62; white-space: nowrap;
+  }
+  .menu-lista svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+  /* O gatilho do menu de ITEM. Discreto de propósito: ele fica em cima
+     de cartão e de mensagem, e o que mora atrás dele é raro. A área de
+     toque é 32px mesmo com o glifo pequeno — abaixo disso vira alvo
+     difícil no celular, e ele encosta em conteúdo. */
+  .menu-acoes-botao {
+    width: 32px; height: 32px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 8px;
+    background: none; color: var(--muted);
+    font-size: 17px; line-height: 1; cursor: pointer;
+  }
+  .menu-acoes-botao:hover, .menu-acoes-botao.on {
+    background: rgba(var(--ink-rgb), 0.09); color: var(--ink);
+  }
+
+
   /* ---------- empty / loading ---------- */
   .empty {
     border: 2.5px dashed rgba(var(--ink-rgb), 0.4);
@@ -2707,6 +2753,22 @@
     margin-top: 12px;
     padding-bottom: env(safe-area-inset-bottom, 10px);
   }
+  /* ---------- o "⋯" de uma mensagem ----------
+     Mora aqui, e não na folha do social, porque o chat NÃO tem folha
+     própria: `.msg` é daqui. No social.css ele ficaria sem estilo para
+     quem abrisse a conversa sem passar pelo social antes — que é a
+     maioria.
+
+     Só aparece ao passar o mouse; onde não existe mouse, fica sempre
+     visível. Sem isso, toda linha da conversa carregaria um botão a
+     mais na cara. */
+  .msg-acoes { opacity: 0; transition: opacity 0.12s; }
+  .msg-group:hover .msg-acoes,
+  .msg-acoes:focus-within { opacity: 1; }
+  @media (hover: none) {
+    .msg-acoes { opacity: 1; }
+  }
+
   .msg-group {
     display: flex;
     flex-direction: column;

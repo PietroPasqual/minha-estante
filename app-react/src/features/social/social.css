@@ -456,3 +456,43 @@
     .trilha-nome { width: 62px; font-size: 10px; }
 }
 
+
+/* ---------- o modal de denúncia ----------
+   Os motivos são `radio` de verdade, e não uma lista de botões: são oito
+   opções mutuamente exclusivas, que é exatamente o que o `radio` é. Com
+   botões, o teclado e o leitor de tela perderiam a noção de grupo — e
+   "escolha UM motivo" é a única regra desta tela. */
+.denuncia-alvo {
+  margin: -8px 0 16px;
+  color: var(--muted);
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.denuncia-motivos { border: 0; margin: 0 0 16px; padding: 0; }
+.denuncia-motivos legend { padding: 0 0 8px; font-size: 13px; font-weight: 800; }
+.denuncia-motivo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 2px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.denuncia-erro { margin: 0 0 4px; color: var(--red); font-size: 13px; font-weight: 800; }
+
+/* O "⋯" do card na estante do amigo. `.card-top` é `space-between` com
+   duas coisas (selo e ★), e um terceiro item empurraria a estrela para o
+   meio: `margin-left: auto` mantém selo à esquerda, ★ e ⋯ juntos à
+   direita.
+
+   O nome é `amigo-card-menu` e NÃO `card-menu` porque este último já
+   existe: é o menu do card da própria estante (components/Card.jsx, com
+   regras no index.css). A primeira versão daqui reusou o nome, e a
+   margem passava a valer para todo card do app — quem acusou foi o
+   teste de fronteira desta folha, apontando `card-menu` como classe de
+   fora. */
+.amigo-card-menu { margin-left: auto; margin-right: -6px; }
+.card-top .fav-static + .amigo-card-menu { margin-left: 0; }
