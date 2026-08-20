@@ -24,3 +24,6 @@ Thumbs.db
 .env
 .env.local
 **/.env
+
+# backups do banco (nunca versionar: contém dado de usuário)
+backups/
