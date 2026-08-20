@@ -20,7 +20,12 @@ function ModoFoco({ obra, agora }) {
   const fechar = useStore((s) => s.fecharModoFoco);
   const pedirEncerrar = useStore((s) => s.pedirEncerrarSessao);
   return (
-    <Modal onClose={fechar} className="sessao-foco" rotulo="Modo Foco">
+    // `medio` é o degrau de 720px que o index.css já oferece. Sem ele o
+    // `width: min(760px, …)` desta folha era LETRA MORTA: o `.modal` base
+    // traz `max-width: 460px`, e max-width vence width. Medido no
+    // Chromium com o DOM real — o Modo Foco desenhava 460px, cada coluna
+    // de cronômetro ficava com 203 e os três atalhos quebravam 2+1.
+    <Modal onClose={fechar} className="sessao-foco medio" rotulo="Modo Foco">
       <button type="button" className="sessao-sair-foco" onClick={fechar}>
         Sair do foco
       </button>

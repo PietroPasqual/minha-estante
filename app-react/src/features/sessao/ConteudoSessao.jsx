@@ -58,7 +58,7 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
           baseClass="sessao-foco-capa"
           placeholderClassName="sessao-foco-capa sessao-foco-placeholder display"
         />
-        <div>
+        <div className="sessao-foco-obra">
           <span className="sessao-estado mono">{rotuloEstado(sessao.estado)}</span>
           <h2>{obra.name}</h2>
           <p>
@@ -66,17 +66,21 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
             {obra.last_chapter != null ? ` de ${obra.last_chapter}` : ""}
           </p>
         </div>
-      </header>
 
-      <div className="sessao-progresso" aria-label="Controles de progresso">
-        <button type="button" className="stepper" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir capítulo">
-          −
-        </button>
-        <strong className="display">{obra.chapter || 0}</strong>
-        <button type="button" className="stepper" onClick={() => mudarCap(obra.id, 1)} aria-label="Aumentar capítulo">
-          +
-        </button>
-      </div>
+        {/* O stepper mora no cabeçalho, ao lado do capítulo que ele muda.
+            Como faixa própria ele era uma caixa da largura toda com três
+            controles no meio e vazio dos dois lados — o elemento mais
+            pesado da tela para a ação menos usada dela. */}
+        <div className="sessao-progresso" aria-label="Controles de progresso">
+          <button type="button" className="stepper" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir capítulo">
+            −
+          </button>
+          <strong className="display">{obra.chapter || 0}</strong>
+          <button type="button" className="stepper" onClick={() => mudarCap(obra.id, 1)} aria-label="Aumentar capítulo">
+            +
+          </button>
+        </div>
+      </header>
 
       <div className="sessao-estado-acoes">
         {sessao.estado === "intervalo" ? (
@@ -88,9 +92,6 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
             {sessao.estado === "pausado" ? "Retomar sessão" : "Pausar sessão"}
           </button>
         )}
-        <label className="sessao-som">
-          <input type="checkbox" checked={som} onChange={alternarSom} /> Som ao terminar
-        </label>
       </div>
 
       <div className="sessao-timers">
@@ -107,6 +108,14 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
           agora={agora}
         />
       </div>
+
+      {/* Fica embaixo dos dois cronômetros porque é deles que ele fala —
+          o som toca quando um TERMINA. Ao lado de "Pausar sessão", numa
+          linha com `space-between`, ele lia como se pertencesse ao botão
+          e ainda ficava a meia tela de distância dele. */}
+      <label className="sessao-som">
+        <input type="checkbox" checked={som} onChange={alternarSom} /> Som ao terminar
+      </label>
     </>
   );
 }
