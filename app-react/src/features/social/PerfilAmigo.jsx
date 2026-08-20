@@ -6,6 +6,7 @@ import { relacaoCom, acaoDeSeguir } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
+import MenuAcoes from "../../components/MenuAcoes";
 import "../perfil/perfil.css";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
@@ -29,6 +30,7 @@ export default function PerfilAmigo() {
     seguindo,
     alternarSeguir,
     user,
+    abrirDenuncia,
   } = useCampos(
     "amigoPerfilAberto",
     "fecharPerfilAmigo",
@@ -39,7 +41,8 @@ export default function PerfilAmigo() {
     "responderAmizade",
     "seguindo",
     "alternarSeguir",
-    "user"
+    "user",
+    "abrirDenuncia"
   );
   const [obras, setObras] = useState(null);
   // desfazer amizade em dois toques: o botão vira "Confirmar?" antes de
@@ -96,6 +99,20 @@ export default function PerfilAmigo() {
         <button className="perfil-voltar" onClick={fecharPerfilAmigo}>
           ← Voltar
         </button>
+        {/* O "⋯" fica na barra de cima, longe de "Ver estante" e de
+            "Seguir": denunciar é raro e não deve dividir vizinhança com
+            o que se toca todo dia. */}
+        <MenuAcoes rotulo="Mais ações neste perfil">
+          <button
+            role="menuitem"
+            className="danger"
+            onClick={() =>
+              abrirDenuncia({ tipo: "perfil", alvoId: amigoPerfilAberto.id, titulo: nome })
+            }
+          >
+            Denunciar perfil
+          </button>
+        </MenuAcoes>
       </div>
 
       <section className="perfil-card">

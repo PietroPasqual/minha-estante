@@ -82,6 +82,11 @@ const AO_TROCAR_DE_TELA = {
   amigoPerfilAberto: null,
   confirmarId: null,
   selecionadas: [],
+  // Entra aqui pelo mesmo motivo do `confirmarId`: é uma pergunta sobre
+  // ALGO que está na tela. Trocar de tela leva o alvo embora, e um modal
+  // perguntando "por que você quer denunciar isto?" sobre conteúdo que
+  // não está mais à vista é pergunta sem contexto.
+  denunciaAberta: null,
 };
 
 export const criarUiSlice = (set, get) => ({
@@ -158,6 +163,22 @@ export const criarUiSlice = (set, get) => ({
   repostarAberto: null,
 
   rankingAberto: false,
+
+  // ---------- o alvo que está sendo denunciado ----------
+  // `null` = fechado; aberto é `{ tipo, alvoId, titulo }`, uma fotografia
+  // tirada pela tela no instante do toque — mesma forma de
+  // `repostarAberto`.
+  //
+  // Mora na loja, e não em estado local de cada tela, porque são TRÊS
+  // superfícies chamando o mesmo modal (perfil do amigo, estante do
+  // amigo e conversa). Com estado local seriam três cópias do modal no
+  // pedaço de cada uma; assim é um `lazy()` só, baixado por quem
+  // realmente for denunciar alguma coisa.
+  //
+  // O `titulo` é só para a tela dizer o que está sendo denunciado. Quem
+  // grava o contexto é o BANCO, lendo do alvo — nada do que vai para a
+  // tabela vem daqui.
+  denunciaAberta: null,
 
   selecionadas: [], // ids marcados no modo de seleção múltipla
 
@@ -438,6 +459,10 @@ export const criarUiSlice = (set, get) => ({
   abrirRepostar: (info) => set({ repostarAberto: info }),
 
   fecharRepostar: () => set({ repostarAberto: null }),
+
+  abrirDenuncia: (alvo) => set({ denunciaAberta: alvo }),
+
+  fecharDenuncia: () => set({ denunciaAberta: null }),
 
   abrirRanking: () => set({ rankingAberto: true }),
 

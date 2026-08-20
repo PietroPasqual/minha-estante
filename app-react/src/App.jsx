@@ -32,6 +32,7 @@ const ComentariosModal = lazy(() => adiar(() => import("./features/social/Coment
 const NovoPostModal = lazy(() => adiar(() => import("./features/social/NovoPostModal")));
 const RepostarModal = lazy(() => adiar(() => import("./features/social/RepostarModal")));
 const RankingModal = lazy(() => adiar(() => import("./features/social/RankingModal")));
+const DenunciarModal = lazy(() => adiar(() => import("./features/social/DenunciarModal")));
 const EstantePublica = lazy(() => adiar(() => import("./features/publica/EstantePublica")));
 const ListaPublica = lazy(() => adiar(() => import("./features/publica/ListaPublica")));
 const SessaoLeituraGlobal = lazy(() => adiar(() => import("./features/sessao/SessaoLeituraGlobal")));
@@ -74,6 +75,7 @@ export default function App() {
   const comentandoEm = useStore((s) => s.comentandoEm);
   const novoPostAberto = useStore((s) => s.novoPostAberto);
   const repostarAberto = useStore((s) => s.repostarAberto);
+  const denunciaAberta = useStore((s) => s.denunciaAberta);
   const sessaoLeitura = useStore((s) => s.sessaoLeitura);
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
@@ -177,6 +179,11 @@ export default function App() {
           {repostarAberto && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharRepostar()}>
               <RepostarModal />
+            </ErrorBoundary>
+          )}
+          {denunciaAberta && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharDenuncia()}>
+              <DenunciarModal />
             </ErrorBoundary>
           )}
         </Suspense>

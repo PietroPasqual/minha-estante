@@ -57,6 +57,7 @@ novo deploy.
 | Endereço próprio para cada seção, aba e modal (`?secao=`, `?aba=`, `?modal=`) | ✅ novo |
 | Atalho "pular para o conteúdo" e foco no `<main>` ao trocar de seção | ✅ novo |
 | Aviso de versão nova, sem recarregar por baixo de quem está digitando | ✅ novo |
+| Denunciar perfil, obra e mensagem (banco pronto, sem painel de moderação) | ✅ novo |
 
 ## Estrutura
 
@@ -428,6 +429,56 @@ alternador ⋂/⋃, `--red` para limpar), em vez de valores avulsos.
 **Não removido de propósito:** há ~40 classes órfãs de recursos que ficaram no
 app antigo (sidebar social de desktop, tooltips ⓘ). Somam 3% do arquivo — não
 compensa o risco de apagar.
+
+## Denúncias
+
+O que existe hoje: um "⋯" no perfil do amigo, em cada card da estante dele
+e em cada mensagem que não é sua. O modal pede um dos oito motivos,
+detalhes opcionais, e pronto — não há painel de moderação, de propósito.
+A fila se lê pelo editor SQL do painel, e o `supabase/denuncias.sql` traz
+as consultas prontas no rodapé.
+
+**Toda escrita passa por função do banco.** A tabela não tem política de
+INSERT: um insert direto teria de confiar no `denunciante_id` que o
+navegador mandasse, e a chave `anon` é pública por natureza. Com a
+escrita só pela `denunciar()`, o autor é o `auth.uid()` do token, e não
+existe caminho em que o cliente escolha quem denunciou. O
+`denunciaService` tem um teste que falha se alguém acrescentar o campo
+"por conveniência".
+
+**A visibilidade é reimplementada dentro da função, e é de propósito.**
+Ela roda como dono, então a RLS do chamador não vale lá dentro — um
+`select from obras` enxerga tudo. Cada tipo tem a condição escrita à mão,
+espelhando a política daquela tabela; onde difere, é a mais estreita.
+Regra estreita demais deixa alguém sem conseguir denunciar o que vê;
+larga demais transforma a função num oráculo de existência ("mande ids ao
+acaso e veja quais são aceitos"). Pelo mesmo motivo, "não existe" e
+"existe mas você não vê" devolvem a MESMA mensagem.
+
+**O denunciado não descobre nada.** Não há política de SELECT que alcance
+o alvo: quem lê uma denúncia é quem a fez e o editor SQL do painel. Não
+há consulta que diga que ela existe, nem quantas são.
+
+**O que se copia do alvo:** o dono e um rótulo curto (nome do perfil,
+título da obra, nome do grupo), para a denúncia sobreviver ao conteúdo
+apagado. O texto do alvo **não** é copiado, e a diferença importa mais no
+chat — levar a mensagem para uma tabela que o dono da conversa não
+controla seria vazamento. Para analisar, o id basta.
+
+**Três alvos e não seis.** O brief pedia perfil, publicação, comentário,
+resenha, obra compartilhada e mensagem. Publicação e comentário vivem no
+Feed, que está **desligado** (ver o `uiSlice`); e a resenha só aparece
+dentro do `FeedCard` e do próprio Histórico — ou seja, no Feed ou no seu
+próprio conteúdo. Os três que sobram são os que alguém consegue alcançar
+hoje. O banco já aceita `publicacao` e `comentario` no `check`, então o
+dia em que o Feed voltar é a lista do app que cresce, sem migração.
+
+**Provado num PostgreSQL 16**, com o esquema real carregado e um
+`auth.uid()` de mentira igual ao do Supabase: 31 casos, entre eles
+denunciar o próprio conteúdo, alvo de estranho, mensagem de conversa
+alheia, mensagem de grupo sem ser membro, duplicada pendente, o limite de
+dez por hora, o visitante sem alcançar a função, e cancelar a denúncia de
+outra pessoa. O arquivo é idempotente — rodar de novo não perde linha.
 
 ## Correções recentes
 
