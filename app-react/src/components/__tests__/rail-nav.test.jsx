@@ -635,12 +635,12 @@ describe("os destinos secundários do rail", () => {
 
 // ---------- menu da conta no rodapé desktop ----------
 describe("o rodapé abre o menu da conta", () => {
-  const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Abrir opções da conta" }));
+  const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Conta de Pietro" }));
 
   it("foto, nome e sequência formam um único botão", () => {
     montar({ streak: { atual: 16, hojeLido: true } });
     const { container } = render(<RailNav />);
-    const botao = screen.getByRole("button", { name: "Abrir opções da conta" });
+    const botao = screen.getByRole("button", { name: "Conta de Pietro" });
     expect(botao.contains(container.querySelector(".rail-avatar"))).toBe(true);
     expect(botao.contains(screen.getByText("Pietro"))).toBe(true);
     expect(botao.contains(screen.getByText("16"))).toBe(true);
@@ -670,7 +670,7 @@ describe("o rodapé abre o menu da conta", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Abrir opções da conta" })
+        screen.getByRole("button", { name: "Conta de Pietro" })
       )
     );
   });
@@ -739,7 +739,76 @@ describe("o rodapé abre o menu da conta", () => {
   it("o BottomNav mobile não recebe uma segunda cópia do menu", () => {
     montar();
     render(<BottomNav />);
-    expect(screen.queryByRole("button", { name: "Abrir opções da conta" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Conta de/ })).toBeNull();
     expect(screen.queryByRole("menu", { name: "Conta" })).toBeNull();
+  });
+});
+
+// ---------- os secundários agem NA ESTANTE, e por isso levam até ela ----------
+// Fotografado pelo dono, com a coluna aberta. Os quatro botões abaixo da
+// linha tracejada aparecem em toda seção, mas dois deles mexem na
+// ESTANTE: "Selecionar" marca uma obra, "Ver arquivadas" troca o filtro
+// da prateleira.
+//
+// Fora da estante isso acontecia às cegas: no Social, tocar em
+// "Selecionar" marcava a primeira obra de uma tela que não estava à
+// vista — e o próprio botão passava a dizer "Sair da seleção", ou seja, a
+// coluna exibia o estado de um lugar em que a pessoa não estava.
+//
+// Estatísticas e Sortear NÃO entram nesta regra: são modais, aparecem por
+// cima de qualquer seção e não dependem da prateleira estar à vista.
+describe("os secundários da coluna levam à estante antes de agir", () => {
+  const obras = [{ id: "o1", name: "Loki", status: "lendo", chapter: 1 }];
+
+  it("Selecionar, vindo do Social, abre a estante junto", () => {
+    montar({ secao: "social", obras });
+    render(<RailNav />);
+    fireEvent.click(screen.getByRole("button", { name: /Selecionar/ }));
+
+    expect(useStore.getState().secao, "marcou obra numa tela invisível").toBe("lib");
+    expect(useStore.getState().selecionadas).toEqual(["o1"]);
+  });
+
+  it("Ver arquivadas, vindo do Perfil, abre a estante junto", () => {
+    montar({ secao: "perfil", obras });
+    render(<RailNav />);
+    fireEvent.click(screen.getByRole("button", { name: /Ver arquivadas/ }));
+
+    expect(useStore.getState().secao).toBe("lib");
+    expect(useStore.getState().mostrarArquivadas).toBe(true);
+  });
+
+  // O contrário: já na estante, nada de troca de seção — e o botão
+  // continua sendo o mesmo interruptor de sempre.
+  it("na própria estante, continua só ligando e desligando", () => {
+    montar({ secao: "lib", obras, selecionadas: ["o1"] });
+    render(<RailNav />);
+    fireEvent.click(screen.getByRole("button", { name: /Sair da seleção/ }));
+
+    expect(useStore.getState().secao).toBe("lib");
+    expect(useStore.getState().selecionadas).toEqual([]);
+  });
+
+  it("Estatísticas e Sortear não mexem na seção: são modais", () => {
+    montar({ secao: "social", obras });
+    render(<RailNav />);
+    fireEvent.click(screen.getByRole("button", { name: /Estatísticas/ }));
+    expect(useStore.getState().secao, "tirou a pessoa do Social para abrir um modal").toBe("social");
+    expect(useStore.getState().statsAberto).toBe(true);
+  });
+});
+
+// ---------- o rodapé se chama pelo nome de quem está logado ----------
+// O `aria-label` SUBSTITUI o texto visível no nome acessível. Com "Abrir
+// opções da conta", quem usa leitor de tela nunca ouvia de quem é a
+// conta, e quem usa comando de voz não conseguia dizer "clique em Pietro"
+// — o nome que está escrito na tela não existia para o navegador (é o
+// critério 2.5.3 da WCAG, "rótulo no nome").
+describe("o rodapé da conta se anuncia pelo nome visível", () => {
+  it("o nome acessível contém o nome que está escrito", () => {
+    montar({ perfil: { display_name: "Pietro Pasqual" } });
+    render(<RailNav />);
+    const botao = screen.getByRole("button", { name: /Pietro Pasqual/ });
+    expect(botao.getAttribute("aria-haspopup")).toBe("menu");
   });
 });

@@ -87,6 +87,10 @@ const EN = {
   // Nenhum deles ficou de fora por engano: o `chaves-completas.test.js`
   // acusou os quatro no primeiro `npm test` depois da mudança, que é
   // exatamente o serviço para o qual ele foi escrito.
+  // Cabeçalho do grupo dos quatro abaixo, que agem sobre a prateleira.
+  // "On the shelf" e não "In the shelf": em inglês o que está guardado
+  // fica SOBRE a estante.
+  "Na estante": "On the shelf",
   Estatísticas: "Stats",
   Sortear: "Shuffle",
   "Ver arquivadas": "See archived",

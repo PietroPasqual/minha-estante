@@ -140,6 +140,19 @@ export default function RailNav() {
   useLayoutEffect(() => {
     if (!menuContaAberto) return undefined;
 
+    // ---------- ao LADO da coluna, e não por cima dela ----------
+    // A versão anterior abria o menu acima do botão, alinhado à esquerda
+    // dele — ou seja, dentro da própria tira. Fotografado pelo dono e
+    // reproduzido no Chromium com o DOM real: numa janela de 860px o
+    // menu cobria o "Selecionar", e em janela mais baixa come mais itens.
+    //
+    // O menu tem 220px e a tira 200: não existe alinhamento vertical em
+    // que ele caiba sem tapar o que está atrás. E não precisa caber — o
+    // rail ocupa 200px de uma tela de 1200 para cima (é o piso em que ele
+    // aparece), então há pelo menos mil pixels livres à direita.
+    //
+    // Encostado na borda direita da tira e com o RODAPÉ alinhado ao do
+    // botão, ele lê como saindo do bloco da conta em vez de flutuar.
     const posicionar = () => {
       const botao = botaoConta.current;
       if (!botao) return;
@@ -148,14 +161,21 @@ export default function RailNav() {
       const largura = Math.min(220, window.innerWidth - margem * 2);
       const caixa = botao.getBoundingClientRect();
       const alturaMenu = menuConta.current?.offsetHeight || 148;
+      // A largura da tira vem do elemento, e não da variável de CSS: ela
+      // muda com o recolher, e no meio da transição só o retângulo real
+      // sabe onde a borda está neste quadro.
+      const tira = botao.closest(".rail")?.getBoundingClientRect();
       const esquerda = Math.min(
-        Math.max(margem, caixa.left),
+        Math.max(margem, (tira?.right ?? caixa.right) + distancia),
         window.innerWidth - largura - margem
       );
-      const cabeAcima = caixa.top - distancia - alturaMenu >= margem;
-      const topo = cabeAcima
-        ? caixa.top - distancia - alturaMenu
-        : Math.min(caixa.bottom + distancia, window.innerHeight - alturaMenu - margem);
+      // Rodapé do menu junto do rodapé do botão, preso à janela nas duas
+      // pontas: em tela baixa ele sobe até a margem em vez de sair por
+      // cima.
+      const topo = Math.min(
+        Math.max(margem, caixa.bottom - alturaMenu),
+        window.innerHeight - alturaMenu - margem
+      );
 
       setPosicaoMenuConta({ left: esquerda, top: Math.max(margem, topo), width: largura });
     };
@@ -278,6 +298,26 @@ export default function RailNav() {
   // isso `extra` é um helper à parte, e não o `item` com um argumento a
   // mais: metade do que o `item` faz (`aria-current`, a classe `ativo`, o
   // `data-nav`) não teria sentido aqui.
+  // ---------- dois deles mexem na PRATELEIRA ----------
+  // "Selecionar" marca uma obra e "Ver arquivadas" troca o filtro da
+  // estante. Fora dela isso acontecia às cegas: no Social, tocar em
+  // "Selecionar" marcava a primeira obra de uma tela que não estava à
+  // vista, e o botão passava a dizer "Sair da seleção" — a coluna
+  // exibindo o estado de um lugar onde a pessoa não estava.
+  //
+  // Levar junto é melhor que esconder fora da estante: escondido, a
+  // coluna encolheria e cresceria a cada troca de seção, e quem procura
+  // "Sortear" não saberia que ele depende de onde está. A ação já diz o
+  // destino.
+  //
+  // Estatísticas e Sortear ficam de fora desta regra de propósito: são
+  // modais, abrem por cima de qualquer seção e não precisam da
+  // prateleira à vista.
+  const naEstante = (acao) => () => {
+    if (secao !== "lib") setSecao("lib");
+    acao();
+  };
+
   const extra = (aoTocar, Icone, rotulo) => (
     <button
       className="rail-extra"
@@ -375,14 +415,26 @@ export default function RailNav() {
           rail não existe ali. Quem separa os dois é uma linha só de CSS
           (`.subbar .menu-wrap`, no bloco de 1200px), e o
           rail-no-pc.test.js prende os dois pisos no mesmo número. */}
-      <div className="rail-extras">
+      {/* ---------- o grupo passa a se apresentar ----------
+          Eram quatro linhas soltas embaixo de um tracejado, sem nada
+          dizendo o que as une — e o que as une virou verdade literal
+          quando "Ver arquivadas" e "Selecionar" passaram a levar à
+          estante: as quatro agem sobre a prateleira.
+
+          O rótulo é menor e mais apagado que os itens de propósito. No
+          mesmo peso deles viraria um quinto item, que é justamente o que
+          um cabeçalho de grupo não pode parecer. */}
+      <div className="rail-extras" role="group" aria-labelledby="rail-grupo-estante">
+        <p className="rail-grupo" id="rail-grupo-estante">
+          {t("Na estante")}
+        </p>
         {extra(abrirStats, IconGrafico, t("Estatísticas"))}
         {/* "Sortear", e não "Sortear o que ler" como no menu: na tira de
             200px a frase inteira quebra em duas linhas e desalinha das
             vizinhas, que cabem numa. O dado ao lado já diz o resto. */}
         {extra(abrirRoleta, IconDado, t("Sortear"))}
         {extra(
-          alternarArquivadas,
+          naEstante(alternarArquivadas),
           IconCaixa,
           mostrarArquivadas ? t("Sair do arquivo") : t("Ver arquivadas")
         )}
@@ -399,7 +451,7 @@ export default function RailNav() {
             fileira de dicas, que é onde ela alcança quem está no
             celular. */}
         {extra(
-          selecionarPrimeira,
+          naEstante(selecionarPrimeira),
           IconMarcar,
           selecionadas.length ? t("Sair da seleção") : t("Selecionar")
         )}
@@ -425,7 +477,17 @@ export default function RailNav() {
         type="button"
         className={`rail-rodape rail-conta-botao ${menuContaAberto ? "conta-aberta" : ""}`}
         onClick={() => setMenuContaAberto((aberto) => !aberto)}
-        aria-label="Abrir opções da conta"
+        // ---------- o nome acessível contém o nome visível ----------
+        // Era "Abrir opções da conta", e um `aria-label` SUBSTITUI o
+        // texto da tela: quem usa leitor de tela nunca ouvia de quem é a
+        // conta, e quem usa comando de voz não conseguia dizer "clique em
+        // Pietro" — o nome escrito ali não existia para o navegador. É o
+        // critério 2.5.3 da WCAG.
+        //
+        // "Conta de" continua dizendo o que a área é; que ela ABRE algo,
+        // quem conta são o `aria-haspopup` e o `aria-expanded`, que é
+        // onde essa informação pertence.
+        aria-label={`Conta de ${nome}`}
         aria-haspopup="menu"
         aria-expanded={menuContaAberto}
         aria-controls="menu-conta"
