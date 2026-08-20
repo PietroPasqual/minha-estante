@@ -51,6 +51,7 @@ describe("Perfil (seção própria)", () => {
       atividade: {},
       naoLidas: [],
       secao: "perfil",
+      abaPerfil: "perfil",
       carregando: false,
     });
   });
@@ -74,5 +75,14 @@ describe("Perfil (seção própria)", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Configurações" }));
     expect(screen.getByLabelText("Nome de usuário")).toBeTruthy();
     expect(screen.getByLabelText("E-mail da conta")).toBeTruthy();
+  });
+
+  it("um atalho externo consegue abrir Configurações diretamente", () => {
+    useStore.setState({ abaPerfil: "config" });
+    render(<Perfil />);
+    expect(screen.getByRole("tab", { name: "Configurações" }).getAttribute("aria-selected")).toBe(
+      "true"
+    );
+    expect(screen.getByLabelText("Nome de usuário")).toBeTruthy();
   });
 });

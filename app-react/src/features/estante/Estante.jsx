@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
+import Capa from "../../components/Capa";
 import { IconeTipo, IconPasta } from "../../components/Icons";
 import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido, tempoRel } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
@@ -141,7 +142,8 @@ function Tile({ obra }) {
   // não é redesenhado por mudanças de estado que não são dele
   const abrirForm = useStore((s) => s.abrirForm);
   const toggleFavorito = useStore((s) => s.toggleFavorito);
-  const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
+  const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
+  const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
   const pct = progressoDe(obra);
 
   // `div` e não `article`: o elemento se comporta como botão (tabIndex,
@@ -158,11 +160,15 @@ function Tile({ obra }) {
       aria-label={`Editar ${obra.name}`}
     >
       <div className="tile-capa-wrap">
-        {obra.cover_url ? (
-          <img className="tile-cover" src={obra.cover_url} alt="" loading="lazy" decoding="async" />
-        ) : (
-          <div className="tile-cover tile-ph display">{inicial}</div>
-        )}
+        <Capa
+          url={obra.cover_url}
+          nome={obra.name}
+          alt=""
+          baseClass="tile-cover"
+          placeholderClassName="tile-ph display"
+          onFalha={(url) => registrarCapaQuebrada(obra.id, url)}
+          onCarregou={(url) => confirmarCapaFuncionando(obra.id, url)}
+        />
         <button
           className={`tile-fav ${obra.favorite ? "on" : ""}`}
           onClick={(e) => {
@@ -194,6 +200,8 @@ function Tile({ obra }) {
 // Pilha de obras da mesma coleção.
 function Pasta({ serie, membros }) {
   const abrirPasta = useStore((s) => s.abrirPasta);
+  const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
+  const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
   // Separado por unidade: uma pasta com o mangá e o anime da mesma obra
   // mostrava a soma dos dois rotulada "cap.", e o card logo abaixo dizia
   // "EP." — o mesmo número com dois nomes.
@@ -209,15 +217,18 @@ function Pasta({ serie, membros }) {
       aria-label={`Abrir pasta ${serie} com ${membros.length} obras`}
     >
       <div className="pasta-covers">
-        {membros.slice(0, 3).map((m) =>
-          m.cover_url ? (
-            <img className="mini-cover" src={m.cover_url} alt="" key={m.id} loading="lazy" />
-          ) : (
-            <div className="mini-cover display" key={m.id}>
-              {((m.name || "?").trim()[0] || "?").toUpperCase()}
-            </div>
-          )
-        )}
+        {membros.slice(0, 3).map((m) => (
+          <Capa
+            key={m.id}
+            url={m.cover_url}
+            nome={m.name}
+            alt=""
+            baseClass="mini-cover"
+            placeholderClassName="display"
+            onFalha={(url) => registrarCapaQuebrada(m.id, url)}
+            onCarregou={(url) => confirmarCapaFuncionando(m.id, url)}
+          />
+        ))}
       </div>
       <div className="pasta-info">
         <span className="pasta-badge">

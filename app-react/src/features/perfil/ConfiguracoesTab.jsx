@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as perfilService from "../../services/perfilService";
-import * as authService from "../../services/authService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
 import { podePublicar, TIPOS_PADRAO } from "../../lib/feed";
 import { visibilidadeDe } from "../../lib/relacao";
@@ -51,7 +50,8 @@ export default function ConfiguracoesTab() {
   const perfil = useStore((s) => s.perfil);
   const setPerfil = useStore((s) => s.setPerfil);
   const mostrarToast = useStore((s) => s.mostrarToast);
-  const sairComSeguranca = useStore((s) => s.sairComSeguranca);
+  const sairDaConta = useStore((s) => s.sairDaConta);
+  const saindo = useStore((s) => s.saindo);
 
   const [nome, setNome] = useState(user?.user_metadata?.display_name || "");
   const [nick, setNick] = useState(perfil?.username || "");
@@ -407,11 +407,10 @@ export default function ConfiguracoesTab() {
       <button
         type="button"
         className="btn-sair-perfil"
-        onClick={async () => {
-          if (await sairComSeguranca()) authService.logout();
-        }}
+        onClick={sairDaConta}
+        disabled={saindo}
       >
-        <IconSair /> Sair da conta
+        <IconSair /> {saindo ? "Saindo…" : "Sair da conta"}
       </button>
     </div>
   );

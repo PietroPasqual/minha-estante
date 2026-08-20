@@ -1561,6 +1561,25 @@ describe("buscarCapasDe: as capas que faltam, em lote", () => {
     expect(r.capas.a.capa).toBe("https://anilist/capa.jpg");
   });
 
+  it("não devolve de novo a URL quebrada do catálogo: procura outra na rede", async () => {
+    rpc.mockResolvedValue(doCatalogo({ capa_url: "c.jpg" }));
+    filaManga.push(mdManga("Berserk", 374));
+    filaAniList.push({
+      data: {
+        Media: {
+          title: { english: "Berserk", romaji: "Berserk" },
+          chapters: 374,
+          status: "FINISHED",
+          coverImage: { large: "https://anilist/capa-nova.jpg" },
+        },
+      },
+    });
+
+    const r = await buscarCapasDe([{ ...obra("a"), cover_url: "c.jpg" }]);
+    expect(global.fetch, "a URL quebrada do catálogo encerrou a recuperação").toHaveBeenCalled();
+    expect(r.capas.a.capa).toBe("https://anilist/capa-nova.jpg");
+  });
+
   it("obra sem capa em base nenhuma simplesmente não aparece no resultado", async () => {
     rpc.mockResolvedValue(doCatalogo({ capa_url: null }));
     filaManga.push({ data: [] });

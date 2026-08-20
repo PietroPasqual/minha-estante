@@ -34,6 +34,17 @@ function montarCena({ jaTentou = [] } = {}) {
   };
   const apagados = [];
   const desregistrados = [];
+  const origem = "https://estanty.com.br";
+  const moduloExterno = {
+    tagName: "SCRIPT",
+    type: "module",
+    src: "https://static.cloudflareinsights.com/beacon.min.js",
+  };
+  const moduloDoApp = {
+    tagName: "SCRIPT",
+    type: "module",
+    src: origem + "/src/main.jsx",
+  };
 
   const cena = {
     ouvintes,
@@ -44,9 +55,18 @@ function montarCena({ jaTentou = [] } = {}) {
     cliques,
     apagados,
     desregistrados,
-    location: { pathname: "/", search: "", hash: "", replace: vi.fn(), reload: vi.fn() },
+    location: {
+      origin: origem,
+      pathname: "/",
+      search: "",
+      hash: "",
+      replace: vi.fn(),
+      // O botao "Recarregar" da tela final chama `reload`, e nao
+      // `replace`: ver o teste do clique, mais abaixo.
+      reload: vi.fn(),
+    },
     caches: {
-      keys: () => Promise.resolve(["estanty-v4"]),
+      keys: () => Promise.resolve(["estanty-v5"]),
       delete: (k) => {
         apagados.push(k);
         return Promise.resolve(true);
@@ -62,7 +82,12 @@ function montarCena({ jaTentou = [] } = {}) {
     addEventListener: (tipo, fn) => ouvintes.push({ tipo, fn }),
     caches: cena.caches,
   };
-  const doc = { querySelector: () => esqueleto };
+  const doc = {
+    // O externo vem primeiro de propósito: a seleção precisa usar a
+    // origem, não a posição do módulo na lista.
+    scripts: [moduloExterno, moduloDoApp],
+    querySelector: () => esqueleto,
+  };
   const nav = {
     serviceWorker: {
       getRegistrations: () =>
@@ -89,10 +114,14 @@ function montarCena({ jaTentou = [] } = {}) {
   );
 
   // o script escuta `error` na captura; disparar é chamar o ouvinte com
-  // um alvo que se parece com o <script type="module"> do app
+  // a mesma referência do <script type="module"> do app
   cena.falharOScriptDoApp = () => {
     const ouvinte = ouvintes.find((o) => o.tipo === "error");
-    ouvinte.fn({ target: { tagName: "SCRIPT", type: "module" } });
+    ouvinte.fn({ target: moduloDoApp });
+  };
+  cena.falharModuloExterno = () => {
+    const ouvinte = ouvintes.find((o) => o.tipo === "error");
+    ouvinte.fn({ target: moduloExterno });
   };
   return cena;
 }
@@ -105,6 +134,25 @@ describe("o script existe e é extraível", () => {
   it("achou o bloco de recuperação no index.html", () => {
     expect(fonte).toBeTruthy();
   });
+
+  it("declara a entrada principal como módulo da própria origem", () => {
+    expect(html).toContain(
+      '<script type="module" src="/src/main.jsx"></script>'
+    );
+  });
+});
+
+describe("falha de módulo externo", () => {
+  it("não limpa o cache nem recarrega o app", async () => {
+    const cena = montarCena();
+    cena.falharModuloExterno();
+    await esperarPromessas();
+
+    expect(cena.apagados).toEqual([]);
+    expect(cena.desregistrados).toHaveLength(0);
+    expect(cena.location.replace).not.toHaveBeenCalled();
+    expect(cena.esqueleto.innerHTML).toBe("");
+  });
 });
 
 // ---------- 1ª causa: index.html velho ----------
@@ -116,7 +164,7 @@ describe("primeira falha: limpa o cache e recarrega", () => {
     cena.falharOScriptDoApp();
     await esperarPromessas();
 
-    expect(cena.apagados).toEqual(["estanty-v4"]);
+    expect(cena.apagados).toEqual(["estanty-v5"]);
     expect(cena.desregistrados).toHaveLength(1);
     expect(cena.location.replace).toHaveBeenCalledTimes(1);
     expect(cena.location.replace.mock.calls[0][0]).toMatch(/^\/\?recarga=\d+$/);

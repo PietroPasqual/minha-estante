@@ -8,13 +8,13 @@
 // escrito no primeiro instante do carregamento, servido do cache antigo,
 // até o React montar por cima. O `activate` apaga toda chave diferente
 // desta, então a troca do nome é a própria invalidação.
-// A v4 troca a estratégia dos /assets/ (ver abaixo). Trocar a chave junto
+// A v5 troca a estratégia dos /assets/ (ver abaixo). Trocar a chave junto
 // não é obrigatório para a correção, e é para a segurança: uma entrada
 // ruim que tivesse sobrado de uma versão anterior à guarda do
 // `htmlOndeNaoDevia` passaria a ser servida SEM perguntar à rede, e o
 // app nunca mais montaria naquele aparelho. Um download a mais, uma vez,
 // em troca de não deixar essa porta aberta.
-const CACHE = "estanty-v4";
+const CACHE = "estanty-v5";
 
 // ---------- o `skipWaiting()` FICA, e isso foi decidido ----------
 // O desenho mais correto é o worker novo esperar na fila e só assumir
@@ -120,9 +120,24 @@ const ehImutavel = (req) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
 
-  // só cuida de GET; não intercepta Supabase nem outras APIs
-  if (req.method !== "GET") return;
-  if (req.url.includes("supabase") || req.url.includes("/rest/") || req.url.includes("/auth/")) return;
+  // ---------- o cache pertence ao Estanty, não à internet inteira ----------
+  // Capas, fontes e APIs externas já têm as próprias regras de cache e
+  // segurança. Interceptá-las aqui faz o pedido ser repetido pelo worker;
+  // além de não ajudar no modo offline, essa segunda busca é submetida à
+  // política de conexão do próprio sw.js. Foi assim que a Google Fonts
+  // carregava na primeira visita e caía para a fonte reserva depois do
+  // primeiro reload: só então o worker já controlava a página.
+  //
+  // Deixar pedidos externos passarem sem respondWith devolve a decisão ao
+  // navegador, exatamente como seria sem service worker.
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch {
+    return;
+  }
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  if (req.url.includes("/rest/") || req.url.includes("/auth/")) return;
 
   if (ehImutavel(req)) {
     e.respondWith(

@@ -3941,18 +3941,31 @@
        `margin-top: auto` é o que empurra: sobra flexível toda para cima,
        o bloco encosta embaixo. É por isso que o `.rail` virou flex.
 
-       A borda de cima é tracejada e discreta, e não a borda cheia dos
-       itens: ela SEPARA duas áreas da mesma coluna, não desenha um
-       controle. Mesma linguagem do `.rail-alternar`, que também não é
-       navegação. */
+       A borda de cima continua tracejada e discreta para separar as duas
+       áreas da coluna. O hover é quem passa a dizer que a identidade abre
+       um menu; não se acrescenta uma segunda moldura permanente. */
     .rail-rodape {
       margin-top: auto;
+      width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding-top: 14px;
+      padding: 14px 6px 6px;
+      border: 0;
       border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease);
     }
+    .rail-conta-botao:focus-visible {
+      outline: 2px solid var(--red);
+      outline-offset: 2px;
+    }
+    .rail-conta-botao.conta-aberta { background: rgba(var(--ink-rgb), 0.07); }
     .rail-avatar {
       flex: 0 0 auto;
       width: 34px;
@@ -3988,10 +4001,9 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* Mesma família do `.streak-chip-mini` do cabeçalho, sem o
-       `box-shadow` e sem `cursor`: aqui não é botão (ver o comentário no
-       RailNav.jsx). A chama e os degraus de `data-nivel` vêm da seção
-       "sequência de leitura" — é o mesmo ícone e a mesma escada. */
+    /* Mesma família do `.streak-chip-mini` do cabeçalho, sem sombra
+       própria: quem recebe hover e foco é a área conjunta da conta. A
+       chama e os degraus de `data-nivel` continuam sendo os mesmos. */
     .rail-streak {
       display: inline-flex;
       align-items: center;
@@ -4006,6 +4018,52 @@
       padding: 2px 8px;
     }
     .rail-streak .chama svg { width: 13px; height: 13px; }
+
+    /* O menu vai ao body por portal: assim o overflow vertical do rail não
+       o corta, inclusive quando a coluna está recolhida. A posição vem do
+       botão e é recalculada ao rolar ou redimensionar a janela. */
+    .rail-conta-menu {
+      position: fixed;
+      z-index: calc(var(--z-overlay) - 1);
+      display: grid;
+      gap: 3px;
+      padding: 6px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .rail-conta-menu button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: left;
+      padding: 9px 10px;
+      cursor: pointer;
+    }
+    .rail-conta-menu button svg { width: 16px; height: 16px; flex: 0 0 auto; }
+    .rail-conta-menu button.sair {
+      margin-top: 3px;
+      padding-top: 11px;
+      border-top: 1.5px solid rgba(var(--ink-rgb), 0.2);
+      border-radius: 0 0 5px 5px;
+      color: var(--red);
+    }
+    .rail-conta-menu button:disabled { opacity: 0.65; cursor: progress; }
+    .rail-conta-menu button:focus-visible {
+      outline: 2px solid var(--red);
+      outline-offset: -1px;
+      background: rgba(var(--ink-rgb), 0.07);
+    }
 
     /* ---------- recolhido: sobra o avatar ----------
        Mesmo critério do `.rail-txt`: com 64px de largura não cabe nome
@@ -4324,6 +4382,8 @@
   }
   @media (hover: hover) and (min-width: 1200px) {
     .rail-item:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+    .rail-conta-botao:hover { background: rgba(var(--ink-rgb), 0.07); }
+    .rail-conta-menu button:hover { background: rgba(var(--ink-rgb), 0.07); }
     .rail-item.ativo:hover { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
     /* O de recolher responde com TINTA, não com caixa: ele não é um
        caminho, e crescer o colocaria no mesmo peso dos três de cima. */

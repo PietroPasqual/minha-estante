@@ -3,10 +3,10 @@ import { useStore } from "../../store/useStore";
 import { IconImagem } from "../../components/Icons";
 import { semCapa, porTipo } from "../../lib/capas";
 
-// ---------- Capas que faltam ----------
+// ---------- Capas ausentes ou quebradas ----------
 // Ilha independente dentro de Configurações, vizinha do Importar e por
-// causa dele: quem acabou de trazer 700 obras de outro site é justamente
-// quem tem obra sem capa.
+// causa dele: quem acabou de trazer obras de outro site é justamente
+// quem pode ter capa ausente ou uma URL antiga que já não carrega.
 //
 // ---------- por que aqui, e não um botão na estante ----------
 // Não é uma ação do dia a dia — é o conserto de uma importação. Um botão
@@ -15,6 +15,7 @@ import { semCapa, porTipo } from "../../lib/capas";
 // novidades, que virou automático).
 export default function CapasCard() {
   const obras = useStore((s) => s.obras);
+  const capasQuebradas = useStore((s) => s.capasQuebradas);
   const preenchendo = useStore((s) => s.preenchendoCapas);
   const preencherCapas = useStore((s) => s.preencherCapas);
   const pararDePreencherCapas = useStore((s) => s.pararDePreencherCapas);
@@ -23,8 +24,14 @@ export default function CapasCard() {
   // A conta corre sobre a estante inteira e muda a cada capa gravada no
   // fim do lote. `useMemo` porque `semCapa` varre tudo, e o cartão
   // redesenha a cada passo da barra.
-  const faltando = useMemo(() => semCapa(obras), [obras]);
-  const tipos = useMemo(() => porTipo(obras), [obras]);
+  const faltando = useMemo(
+    () => semCapa(obras, capasQuebradas),
+    [obras, capasQuebradas]
+  );
+  const tipos = useMemo(
+    () => porTipo(obras, capasQuebradas),
+    [obras, capasQuebradas]
+  );
 
   // ---------- a estimativa é honesta, e por isso está aqui ----------
   // 350ms por obra é a pausa que o `buscarCapasDe` faz para não esbarrar
@@ -67,7 +74,7 @@ export default function CapasCard() {
   return (
     <div className="field">
       <span className="rotulo-grupo" id="g-capas">
-        Capas que faltam{" "}
+        Capas ausentes ou quebradas{" "}
         <span className="label-hint">
           {faltando.length === 0
             ? "(nenhuma)"
@@ -86,7 +93,7 @@ export default function CapasCard() {
       </div>
       <div className="fetch-hint" style={{ marginTop: 6 }}>
         {faltando.length === 0 ? (
-          "Todas as obras da sua estante já têm capa."
+          "Todas as obras da sua estante já têm capa funcionando."
         ) : (
           <>
             Procura nas mesmas bases do botão 🔎 do formulário, uma obra por vez. Leva cerca de{" "}
@@ -95,7 +102,7 @@ export default function CapasCard() {
                 anime quase sempre acham, livro depende da Open Library
                 ter a edição. Dizer só "120 obras" esconde isso. */}
             {tipos.length > 0 && (
-              <> Sem capa hoje: {tipos.map((t) => `${t.n} de ${t.label}`).join(", ")}.</>
+              <> Para recuperar hoje: {tipos.map((t) => `${t.n} de ${t.label}`).join(", ")}.</>
             )}
           </>
         )}

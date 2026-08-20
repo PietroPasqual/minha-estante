@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import HeroCard from "./HeroCard";
 import StreakCard from "./StreakCard";
@@ -20,8 +19,13 @@ const TIPOS_MANGA = ["manga", "livro"];
 // Uma seção própria, no mesmo nível de Estante e Social — não um modal.
 // Aba "Perfil": vitrine com dados reais. Aba "Configurações": conta.
 export default function Perfil() {
-  const { obras, amizades, setSecao } = useCampos("obras", "amizades", "setSecao");
-  const [aba, setAba] = useState("perfil");
+  const { obras, amizades, setSecao, abaPerfil, setAbaPerfil } = useCampos(
+    "obras",
+    "amizades",
+    "setSecao",
+    "abaPerfil",
+    "setAbaPerfil"
+  );
 
   const amigosCount = amizades.filter((a) => a.status === "aceita").length;
   const animeStats = agruparStats(obras, TIPOS_ANIME);
@@ -35,25 +39,25 @@ export default function Perfil() {
         </button>
         <div className="perfil-tabs" role="tablist">
           <button
-            className={`perfil-tab ${aba === "perfil" ? "ativa" : ""}`}
+            className={`perfil-tab ${abaPerfil === "perfil" ? "ativa" : ""}`}
             role="tab"
-            aria-selected={aba === "perfil"}
-            onClick={() => setAba("perfil")}
+            aria-selected={abaPerfil === "perfil"}
+            onClick={() => setAbaPerfil("perfil")}
           >
             Perfil
           </button>
           <button
-            className={`perfil-tab ${aba === "config" ? "ativa" : ""}`}
+            className={`perfil-tab ${abaPerfil === "config" ? "ativa" : ""}`}
             role="tab"
-            aria-selected={aba === "config"}
-            onClick={() => setAba("config")}
+            aria-selected={abaPerfil === "config"}
+            onClick={() => setAbaPerfil("config")}
           >
             Configurações
           </button>
         </div>
       </div>
 
-      {aba === "config" ? (
+      {abaPerfil === "config" ? (
         <ConfiguracoesTab />
       ) : (
         <>

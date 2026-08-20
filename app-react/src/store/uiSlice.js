@@ -126,6 +126,11 @@ export const criarUiSlice = (set, get) => ({
   // A estante passa a ser a entrada. "social" e "perfil" seguem iguais.
   secao: "lib",
 
+  // Aba interna do perfil. Continua fora da gramática da URL: Perfil e
+  // Configurações são a mesma seção, e esta chave só permite que um atalho
+  // interno abra diretamente o conteúdo já existente.
+  abaPerfil: "perfil",
+
   abaSocial: "amigos", // amigos (gente + conversas) | trilha
 
   amigoAberto: null, // { id, nome } — estante de amigo aberta
@@ -236,7 +241,11 @@ export const criarUiSlice = (set, get) => ({
   // seção, então trocar só a seção não bastava: com o perfil de alguém
   // aberto, tocar em "Perfil" continuava mostrando o perfil da pessoa —
   // parecia que você tinha entrado no perfil dela.
-  abrirPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "perfil" }),
+  abrirPerfil: () =>
+    set({ ...AO_TROCAR_DE_TELA, secao: "perfil", abaPerfil: "perfil" }),
+
+  setAbaPerfil: (abaPerfil) =>
+    set({ abaPerfil: abaPerfil === "config" ? "config" : "perfil" }),
 
   fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
 

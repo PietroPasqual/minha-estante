@@ -464,7 +464,7 @@ export const buscarCapitulos = (nome, tipo = "manga", precisaCapa = false) =>
 //                    outras opções de quem procurava justamente a
 //                    spin-off. A camada local já cobre o caso real ali,
 //                    que é apagar e redigitar o mesmo nome.
-async function lerDoCatalogo(nome, tipo, precisaCapa = false) {
+async function lerDoCatalogo(nome, tipo, precisaCapa = false, capaIgnorada = "") {
   const termo = termoDeBusca(nome);
   if (!termo) return null;
 
@@ -487,7 +487,14 @@ async function lerDoCatalogo(nome, tipo, precisaCapa = false) {
   // `buscarCapitulos` é a conferida diária de capítulos — e para ela o
   // catálogo é justamente o que evita centenas de requisições por dia.
   // Ela quer o número; só o formulário quer a imagem.
-  const util = (linhas || []).find((l) => l && Number(l.total) > 0 && (!precisaCapa || l.capa_url));
+  const ignorada = typeof capaIgnorada === "string" ? capaIgnorada.trim() : "";
+  const util = (linhas || []).find(
+    (l) =>
+      l &&
+      Number(l.total) > 0 &&
+      (!precisaCapa ||
+        (l.capa_url && (!ignorada || String(l.capa_url).trim() !== ignorada)))
+  );
   if (!util) return null;
 
   const r = resultadoDeMidia(util);
@@ -621,6 +628,21 @@ export async function conferirVarias(obras, aoProgresso) {
 // `deveParar` é conferido ANTES de cada obra, e não durante: a que já
 // saiu para a rede termina e conta. Parar no meio não desfaz nada — o
 // que já foi encontrado até ali é gravado pelo store do mesmo jeito.
+async function buscarCapaPara(o) {
+  const ignorada = typeof o.cover_url === "string" ? o.cover_url.trim() : "";
+  if (!ignorada) return buscarCapitulos(o.name, o.tipo, true);
+
+  // Uma URL que o navegador já confirmou como quebrada não pode vir do
+  // cache local nem voltar do catálogo compartilhado como se fosse nova.
+  // Procura outra linha útil e, se não houver, consulta as fontes.
+  const doCatalogo = await lerDoCatalogo(o.name, o.tipo, true, ignorada);
+  if (doCatalogo && doCatalogo.capa) return doCatalogo;
+
+  const daRede = await buscarCapitulosNaRede(o.name, o.tipo);
+  const capa = daRede && typeof daRede.capa === "string" ? daRede.capa.trim() : "";
+  return capa && capa !== ignorada ? daRede : null;
+}
+
 export async function buscarCapasDe(obras, aoProgresso, deveParar) {
   const saida = {};
   const lista = Array.isArray(obras) ? obras : [];
@@ -631,7 +653,7 @@ export async function buscarCapasDe(obras, aoProgresso, deveParar) {
     const o = lista[i];
     if (aoProgresso) aoProgresso(i + 1, lista.length, o.name);
     try {
-      const r = await buscarCapitulos(o.name, o.tipo, true);
+      const r = await buscarCapaPara(o);
       if (r && r.capa) saida[o.id] = { capa: r.capa };
     } catch (e) {
       /* ignora a que falhar e segue */

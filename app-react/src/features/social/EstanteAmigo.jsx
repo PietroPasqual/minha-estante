@@ -4,6 +4,7 @@ import * as social from "../../services/socialService";
 import AmigosBar from "../../components/AmigosBar";
 import { fmtChap, tipoDe, statusLabel, tempoRel } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
+import Capa from "../../components/Capa";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
@@ -93,11 +94,7 @@ export default function EstanteAmigo() {
                 )}
               </div>
               <div className="card-main">
-                {o.cover_url ? (
-                  <img className="cover" src={o.cover_url} alt="" loading="lazy" />
-                ) : (
-                  <div className="cover cover-ph display">{(o.name || "?")[0].toUpperCase()}</div>
-                )}
+                <Capa url={o.cover_url} nome={o.name} />
                 <div className="card-content">
                   <h3 className="card-title display">{o.name}</h3>
                   <div className="badges">

@@ -159,6 +159,15 @@
     // some quando o React assume. Se o React nunca assumir, ele fica
     // girando para sempre — e este bloco é quem percebe e reage.
     (function () {
+      // No build, o Vite move a entrada para o <head>, troca seu src e
+      // remove atributos do HTML original. A característica estável é ser
+      // o módulo carregado pela própria origem; telemetria e extensões vêm
+      // de outras origens e ficam de fora.
+      var moduloDoApp = Array.prototype.find.call(document.scripts, function (script) {
+        return script.type === "module" &&
+          script.src &&
+          script.src.indexOf(location.origin + "/") === 0;
+      });
       var jaCurou = false;
       // Quanto esperar antes da segunda tentativa. É o tempo de um deploy
       // terminar de publicar os /assets/ — segundos, não minutos.
@@ -310,10 +319,13 @@
       // segundo caso PIORA, porque a recarga passa a buscar tudo do zero.
       //
       // A captura (terceiro argumento) é obrigatória: erro de
-      // carregamento de recurso não sobe pela árvore.
+      // carregamento de recurso não sobe pela árvore. Comparar a
+      // referência do elemento restringe a cura à entrada do Estanty:
+      // telemetria e extensões também podem usar módulos, mas a falha
+      // delas não impede o app de montar.
       window.addEventListener("error", function (e) {
         var alvo = e.target;
-        if (alvo && alvo.tagName === "SCRIPT" && alvo.type === "module") {
+        if (alvo && alvo === moduloDoApp) {
           if (!curar()) mensagem();
         }
       }, true);
@@ -332,7 +344,9 @@
   <script>
     // service worker (arquivo físico em public/sw.js)
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+      window.addEventListener("load", () =>
+        navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {})
+      );
     }
   </script>
 </body>

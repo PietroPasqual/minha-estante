@@ -5,6 +5,7 @@ import { estaArquivada } from "../../lib/arquivo";
 import { relacaoCom, acaoDeSeguir } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
 import { agruparStats } from "../perfil/statsPerfil";
+import Capa from "../../components/Capa";
 import "../perfil/perfil.css";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
@@ -177,13 +178,7 @@ export default function PerfilAmigo() {
               <div className="perfil-fav-grid">
                 {favoritas.map((o) => (
                   <div className="perfil-fav-item somente-ver" key={o.id}>
-                    {o.cover_url ? (
-                      <img className="cover" src={o.cover_url} alt="" loading="lazy" />
-                    ) : (
-                      <div className="cover cover-ph display" aria-hidden="true">
-                        {(o.name || "?").trim()[0]?.toUpperCase()}
-                      </div>
-                    )}
+                    <Capa url={o.cover_url} nome={o.name} />
                     <span className="perfil-fav-nome">{o.name}</span>
                   </div>
                 ))}
