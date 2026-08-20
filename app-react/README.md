@@ -213,7 +213,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3254 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3320 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -281,8 +281,8 @@ Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
 ### Cobertura
 
 `npm run test:coverage` mede e falha se cair abaixo do piso. Medição de
-16/08/2026, com 3254 testes: **91,05% de linhas e instruções, 88,70% de
-ramos, 80,74% de funções.** Os pisos no `vite.config.js` são esses números
+16/08/2026, com 3320 testes: **91,06% de linhas e instruções, 88,28% de
+ramos, 80,34% de funções.** Os pisos no `vite.config.js` são esses números
 arredondados para baixo — catraca contra regressão, não meta. Subir é
 bem-vindo, e é uma linha visível no diff.
 
@@ -452,6 +452,26 @@ compensa o risco de apagar.
   oferece o botão — recarregar por baixo de quem está no meio de uma
   resenha perderia o texto. O `skipWaiting()` do `sw.js` ficou, e o
   motivo está escrito lá.
+
+- **Reabrir o app com sessão de leitura avisava que a obra tinha sumido:**
+  a sessão é restaurada no import do módulo; a estante chega depois, por
+  efeito (`obras: []`, `carregando: true`). Entre os dois instantes o
+  componente não achava a obra, e "não achei" tinha um significado só:
+  apagada. O resultado aparecia em **toda** reabertura — *"A obra desta
+  sessão não está mais na estante"*, com "Encerrar sessão" como ação
+  principal. O aviso agora espera a estante responder.
+
+  O teste do caso aprovava o defeito: ele fazia `setState({ obras: [] })`
+  sem nunca setar `carregando`, ou seja, num estado indistinguível do da
+  abertura do app. Passou a dizer o que queria dizer, e ganhou o par que
+  faltava.
+
+  Junto, a guarda que impede a sessão de uma conta aparecer para outra
+  ganhou teste (não tinha nenhum) e fechou um furo: ela exigia
+  `usuarioId` verdadeiro, então sessão gravada sem dono atravessava a
+  troca de conta inteira. A chave da sessão é `estante:sessao-leitura:v1`
+  e o `logout()` não a alcança — ele limpa o prefixo `cache:` e as
+  chaves de progresso.
 
 - **O seletor PT/EN prometia inglês e entregava meio app:** `lib/i18n.js`
   cobre só a navegação global — nove rótulos. Quem escolhia inglês (ou só
