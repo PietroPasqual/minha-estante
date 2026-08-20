@@ -1,4 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../services/estanteService", () => ({
@@ -49,7 +51,10 @@ describe("Modo Foco e painel persistente", () => {
     render(<SessaoLeituraGlobal />);
     expect(screen.getByRole("dialog", { name: "Modo Foco" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Frieren" })).toBeTruthy();
-    expect(screen.getByText("Capítulo 12 de 140")).toBeTruthy();
+    // O grupo carrega a frase inteira: na tela o número aparece uma vez
+    // só, dentro do stepper, e é o rótulo do grupo que a conta para quem
+    // lê por leitor de tela.
+    expect(screen.getByRole("group", { name: "Capítulo 12 de 140" })).toBeTruthy();
     expect(screen.getByLabelText("Aumentar capítulo")).toBeTruthy();
     expect(screen.getByText("Limite de leitura")).toBeTruthy();
     expect(screen.getByText("Cronômetro de pausa")).toBeTruthy();
@@ -64,7 +69,7 @@ describe("Modo Foco e painel persistente", () => {
 
   it("minimiza, expande e encerra somente depois de confirmação", () => {
     render(<SessaoLeituraGlobal />);
-    fireEvent.click(screen.getByRole("button", { name: "Sair do foco" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar no painel" }));
     fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
     expect(screen.getByRole("button", { name: "Expandir sessão de leitura" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Expandir sessão de leitura" }));
@@ -76,7 +81,7 @@ describe("Modo Foco e painel persistente", () => {
 
   it("permite mover o painel por teclado e o mantém em coordenadas válidas", () => {
     render(<SessaoLeituraGlobal />);
-    fireEvent.click(screen.getByRole("button", { name: "Sair do foco" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar no painel" }));
     const painel = screen.getByLabelText("Sessão de leitura em andamento");
     const mover = screen.getByRole("button", { name: "Mover painel da sessão" });
     const anterior = Number.parseFloat(painel.style.left);
@@ -221,5 +226,51 @@ describe("a sessão não atravessa a troca de conta", () => {
   it("encerra a sessão sem dono", () => {
     montarCom(sessaoDe(null), { id: "u1" });
     expect(useStore.getState().sessaoLeitura, "sessão sem dono sobreviveu").toBeNull();
+  });
+});
+
+// ---------- a largura que a folha pedia e a tela não dava ----------
+// `sessao.css` declarava `width: min(760px, 100%)` para o Modo Foco, e
+// isso NUNCA valeu: o `.modal` do index.css traz `max-width: 460px`, e
+// max-width vence width. Medido no Chromium com o DOM real — o modal
+// desenhava 460px, cada coluna de cronômetro ficava com 203, e os três
+// atalhos de minuto quebravam 2+1. Foi fotografado por quem usa.
+//
+// Nada acusava, e nada acusaria: é uma declaração morta, não um erro. Os
+// dois testes abaixo cobram as duas metades do conserto — pedir o degrau
+// de largura que o app já tem, e não voltar a escrever largura na folha
+// da feature, onde ela é engolida.
+describe("o Modo Foco pede a largura pelo degrau do app", () => {
+  const raiz = resolve(process.cwd(), "src");
+
+  it("o modal carrega a classe do degrau", () => {
+    // `user: null` explícito: o describe da guarda de conta acima deixa
+    // um `user` no store, e a sessão do `beforeEach` nasce sem dono — a
+    // guarda encerraria a sessão e não haveria modal para inspecionar.
+    useStore.setState({ modoFocoAberto: true, user: null });
+    render(<SessaoLeituraGlobal />);
+    const dialogo = screen.getByRole("dialog", { name: "Modo Foco" });
+    expect([...dialogo.classList], "sem degrau, o modal volta aos 460px").toContain("medio");
+  });
+
+  it("o degrau existe no index.css e é um teto maior que o padrão", () => {
+    const css = readFileSync(join(raiz, "styles/index.css"), "utf8");
+    const degrau = css.match(/\.modal\.medio\s*\{[^}]*max-width:\s*(\d+)px/);
+    expect(degrau, "`.modal.medio` sumiu do index.css").toBeTruthy();
+    const padrao = css.match(/\.modal\s*\{[\s\S]*?max-width:\s*(\d+)px/);
+    expect(Number(degrau[1])).toBeGreaterThan(Number(padrao[1]));
+  });
+
+  it("a folha da sessão não volta a declarar largura para o modal", () => {
+    const css = readFileSync(join(raiz, "features/sessao/sessao.css"), "utf8");
+    // Só a regra `.sessao-foco` de fora de media query: o bloco de
+    // celular declara `width: 100%` de propósito, junto do `border: 0`
+    // que transforma o modal em tela cheia.
+    const semMedia = css.split("@media")[0];
+    const regra = semMedia.match(/\.sessao-foco\s*\{([^}]*)\}/);
+    expect(regra, "a regra `.sessao-foco` sumiu").toBeTruthy();
+    expect(regra[1], "largura aqui é engolida pelo max-width do `.modal`").not.toMatch(
+      /(^|[^-])width\s*:/
+    );
   });
 });

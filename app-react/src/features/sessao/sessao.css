@@ -9,36 +9,27 @@
 
    `src/styles/__tests__/css-dos-modais.test.js` guarda a fronteira. */
 
+/* A largura vem do degrau `medio` do index.css (720px), pedido por
+   classe no `SessaoLeituraGlobal`. Aqui havia `width: min(760px, 100%)`,
+   que nunca valeu nada: o `.modal` base traz `max-width: 460px`, e
+   max-width vence width. Não escreva a largura de novo aqui — escreva a
+   classe lá, senão a folha volta a dizer um número que a tela não usa. */
 .sessao-foco {
-  width: min(760px, 100%);
   max-height: calc(100dvh - 24px);
   position: relative;
 }
 
-.sessao-sair-foco {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  margin-left: auto;
-  display: block;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  background: var(--paper);
-  color: var(--ink);
-  padding: 8px 12px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
 .sessao-foco-cabecalho {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: 92px minmax(0, 1fr) auto;
   gap: 18px;
   align-items: center;
-  margin: 8px 0 22px;
+  margin: 8px 0 20px;
 }
+.sessao-foco-obra { min-width: 0; }
+.sessao-foco-obra h2 { overflow-wrap: anywhere; }
 
-.sessao-foco-cabecalho h2 { margin: 4px 0 6px; padding: 0; }
+.sessao-foco-cabecalho h2 { margin: 4px 0 0; padding: 0; }
 .sessao-foco-cabecalho h2::after { display: none; }
 .sessao-foco-cabecalho p { margin: 0; color: var(--muted); font-weight: 700; }
 .sessao-estado { color: var(--red); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
@@ -53,29 +44,50 @@
 }
 .sessao-foco-placeholder { display: grid; place-items: center; background: var(--cover-bg); font-size: 28px; }
 
+/* Aglomerado de controle, e não seção: borda fina, fundo de superfície e
+   só a largura dos três controles. Como faixa da largura toda ele
+   competia com o título e com os cronômetros sendo o menos usado dos
+   três. */
 .sessao-progresso {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 14px;
+  gap: 10px;
+  padding: 7px 9px;
   border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--surface);
 }
-.sessao-progresso strong { min-width: 70px; text-align: center; font-size: 30px; }
+.sessao-progresso strong { min-width: 42px; text-align: center; font-size: 24px; line-height: 1; }
+.sessao-progresso-rotulo,
+.sessao-progresso-total { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
 
-.sessao-estado-acoes { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; }
-.sessao-som { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.sessao-estado-acoes { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
+.sessao-estado-acoes > button { flex: 1; }
+.sessao-som { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .sessao-timers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.sessao-timer { border: 2px solid var(--ink); border-radius: 10px; padding: 14px; background: var(--paper); }
+.sessao-timer { border: 2px solid var(--ink); border-radius: 10px; padding: 14px; background: var(--surface); }
 .sessao-timer-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.sessao-timer-topo strong { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
 .sessao-relogio { color: var(--red); font-size: 17px; font-weight: 800; }
-.sessao-rapidos { display: flex; flex-wrap: wrap; gap: 7px; }
-.sessao-personalizado { display: flex; width: 100%; gap: 7px; margin-top: 4px; }
+
+/* Grade de três, e não `flex-wrap`: com os atalhos soltos numa linha que
+   quebra, "15 / 25 / 45" virava "15 / 25" e um "45" órfão embaixo assim
+   que a coluna apertava — e o campo personalizado, sendo `width: 100%`
+   no MESMO contêiner, empurrava a quebra. Em grade os três têm sempre a
+   mesma largura, ocupam sempre uma linha, e o personalizado é uma faixa
+   própria em vez de um item que não cabe. */
+.sessao-rapidos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.sessao-rapidos .chip { width: 100%; text-align: center; }
+.sessao-personalizado { grid-column: 1 / -1; display: flex; gap: 7px; margin-top: 3px; }
 .sessao-personalizado input { min-width: 0; flex: 1; border: 2px solid var(--ink); border-radius: 7px; padding: 8px; background: var(--surface); color: var(--ink); }
-.sessao-timer-acoes, .sessao-finalizado { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-.sessao-finalizado { justify-content: space-between; color: var(--muted); font-weight: 700; }
+/* Dentro do cartão os botões são compactos: o `.btn-ghost` do app é feito
+   para rodapé de modal (13px de padding, 14px de fonte), e três deles não
+   cabem numa coluna de 280px — "Retomar / +5 min" ficavam em cima e um
+   "Cancelar" órfão embaixo, a mesma quebra 2+1 dos atalhos. Compactos e
+   em grade de três, cabem em uma linha nas duas larguras. */
+.sessao-timer .btn-ghost { padding: 9px 8px; font-size: 12px; border-width: 2px; }
+.sessao-timer-acoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.sessao-finalizado { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: space-between; color: var(--muted); font-weight: 700; }
 
 /* ---------- a janela flutuante ----------
    `--z-painel-sessao` entra na lista de camadas do index.css em vez de
@@ -128,10 +140,12 @@
 
 @media (max-width: 559px) {
   .sessao-foco { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; }
-  .sessao-foco-cabecalho { grid-template-columns: 72px minmax(0, 1fr); gap: 13px; }
+  .sessao-foco-cabecalho { grid-template-columns: 72px minmax(0, 1fr); gap: 13px 14px; }
   .sessao-foco-capa { width: 72px; }
+  /* Sem a terceira coluna o stepper desce inteiro para a linha de baixo,
+     em vez de espremer o título contra a capa. */
+  .sessao-progresso { grid-column: 1 / -1; justify-content: center; }
   .sessao-timers { grid-template-columns: 1fr; }
-  .sessao-estado-acoes { align-items: flex-start; flex-direction: column; }
 }
 
 /* Aqui havia um `@media (prefers-reduced-motion: reduce)` desligando uma

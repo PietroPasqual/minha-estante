@@ -11,6 +11,9 @@ import "./sessao.css";
 //
 // Manter um só é o que garante que o tempo restante no painel e no foco
 // nunca discordem: eles leem a mesma linha de código.
+const rotuloCapitulo = (obra) =>
+  `Capítulo ${obra.chapter || 0}${obra.last_chapter != null ? ` de ${obra.last_chapter}` : ""}`;
+
 const rotuloEstado = (estado) =>
   ({ lendo: "Lendo", pausado: "Pausado", intervalo: "Pausa" })[estado] || "Sessão";
 
@@ -58,25 +61,40 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
           baseClass="sessao-foco-capa"
           placeholderClassName="sessao-foco-capa sessao-foco-placeholder display"
         />
-        <div>
+        <div className="sessao-foco-obra">
           <span className="sessao-estado mono">{rotuloEstado(sessao.estado)}</span>
           <h2>{obra.name}</h2>
-          <p>
-            Capítulo {obra.chapter || 0}
-            {obra.last_chapter != null ? ` de ${obra.last_chapter}` : ""}
-          </p>
+        </div>
+
+        {/* O stepper mora no cabeçalho, ao lado do capítulo que ele muda.
+            Como faixa própria ele era uma caixa da largura toda com três
+            controles no meio e vazio dos dois lados — o elemento mais
+            pesado da tela para a ação menos usada dela.
+
+            E o número aparece UMA vez. Antes o cabeçalho dizia "Capítulo 12
+            de 12" e o stepper mostrava "12" a três centímetros dali; com os
+            dois lado a lado, a repetição virou a primeira coisa que se vê.
+            Agora a frase é o rótulo do grupo — quem lê pela tela ouve
+            "Capítulo 12 de 12" inteiro, e quem lê com os olhos vê o número
+            no lugar onde ele muda.
+
+            `role="group"` não é enfeite: `aria-label` em `div` pelado não
+            chega a leitor de tela nenhum, então o rótulo antigo
+            ("Controles de progresso") não existia para ninguém. */}
+        <div className="sessao-progresso" role="group" aria-label={rotuloCapitulo(obra)}>
+          <span className="sessao-progresso-rotulo">Capítulo</span>
+          <button type="button" className="stepper" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir capítulo">
+            −
+          </button>
+          <strong className="display">{obra.chapter || 0}</strong>
+          <button type="button" className="stepper" onClick={() => mudarCap(obra.id, 1)} aria-label="Aumentar capítulo">
+            +
+          </button>
+          {obra.last_chapter != null && (
+            <span className="sessao-progresso-total">de {obra.last_chapter}</span>
+          )}
         </div>
       </header>
-
-      <div className="sessao-progresso" aria-label="Controles de progresso">
-        <button type="button" className="stepper" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir capítulo">
-          −
-        </button>
-        <strong className="display">{obra.chapter || 0}</strong>
-        <button type="button" className="stepper" onClick={() => mudarCap(obra.id, 1)} aria-label="Aumentar capítulo">
-          +
-        </button>
-      </div>
 
       <div className="sessao-estado-acoes">
         {sessao.estado === "intervalo" ? (
@@ -88,9 +106,6 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
             {sessao.estado === "pausado" ? "Retomar sessão" : "Pausar sessão"}
           </button>
         )}
-        <label className="sessao-som">
-          <input type="checkbox" checked={som} onChange={alternarSom} /> Som ao terminar
-        </label>
       </div>
 
       <div className="sessao-timers">
@@ -107,6 +122,14 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
           agora={agora}
         />
       </div>
+
+      {/* Fica embaixo dos dois cronômetros porque é deles que ele fala —
+          o som toca quando um TERMINA. Ao lado de "Pausar sessão", numa
+          linha com `space-between`, ele lia como se pertencesse ao botão
+          e ainda ficava a meia tela de distância dele. */}
+      <label className="sessao-som">
+        <input type="checkbox" checked={som} onChange={alternarSom} /> Som ao terminar
+      </label>
     </>
   );
 }
