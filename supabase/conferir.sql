@@ -219,6 +219,135 @@ with itens as (
     not exists (select 1 from pg_policies
                  where schemaname = 'public' and tablename = 'atividades'
                    and policyname = 'atividade publica e publica')
+
+  -- ============================================================
+  --  os DEZOITO que ficaram de fora da segunda vez
+  -- ============================================================
+  --  Este arquivo já documentava ter ficado para trás uma vez ("doze
+  --  .sql entraram depois e nenhum chegou aqui"). Aconteceu de novo:
+  --  numa conferência de 20/08/2026, 18 dos 44 arquivos da pasta não
+  --  eram olhados por ele — e um deles apontou algo real, o
+  --  `atividade_visivel_para` aberto ao visitante.
+  --
+  --  Um arquivo cuja razão de existir é "não ficar na dúvida"
+  --  respondendo sobre um pedaço é pior que não ter arquivo: ele dá a
+  --  sensação de resposta completa.
+
+  union all select
+    'tabela atividades (a linha do tempo)',
+    'supabase/atividades.sql',
+    to_regclass('public.atividades') is not null
+
+  union all select
+    'tabela curtidas_atividade',
+    'supabase/curtidas-atividade.sql',
+    to_regclass('public.curtidas_atividade') is not null
+
+  union all select
+    'tabela metas (meta semanal)',
+    'supabase/meta-semanal.sql',
+    to_regclass('public.metas') is not null
+
+  union all select
+    'tabela obras_notas (anotação privada fora de obras)',
+    'supabase/notas-em-tabela-propria.sql',
+    to_regclass('public.obras_notas') is not null
+
+  -- Ao contrário: o certo é a coluna NÃO existir. Enquanto ela estiver
+  -- lá, a anotação privada sai junto com a obra nas políticas de amigo.
+  union all select
+    'obras.notes REMOVIDA (a anotação não vaza mais)',
+    'supabase/notas-remover-de-obras.sql',
+    not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'obras'
+                   and column_name = 'notes')
+
+  union all select
+    'tabela push_inscricoes',
+    'supabase/push-setup.sql',
+    to_regclass('public.push_inscricoes') is not null
+
+  union all select
+    'perfis.feed_tipos (preferência do feed)',
+    'supabase/feed-preferencias.sql',
+    exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'perfis'
+               and column_name = 'feed_tipos')
+
+  union all select
+    'função nick_disponivel',
+    'supabase/nick-no-cadastro.sql',
+    exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'public' and p.proname = 'nick_disponivel')
+
+  union all select
+    'função resumo_publico (prévia do link)',
+    'supabase/previa-do-link.sql',
+    exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'public' and p.proname = 'resumo_publico')
+
+  union all select
+    'função atividade_visivel_para (repost sem recursão)',
+    'supabase/repost-fix-recursao.sql',
+    exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'public' and p.proname = 'atividade_visivel_para')
+
+  union all select
+    'índice único do repost',
+    'supabase/repost.sql',
+    exists (select 1 from pg_indexes
+             where schemaname = 'public' and indexname = 'atividades_repost_unico')
+
+  union all select
+    'atividades aceita o tipo "postou"',
+    'supabase/postou.sql',
+    coalesce((select position('postou' in pg_get_constraintdef(oid)) > 0
+                from pg_constraint
+               where conrelid = 'public.atividades'::regclass
+                 and conname = 'atividades_tipo_check'), false)
+
+  union all select
+    'índices de desempenho (obras_user_id_idx)',
+    'supabase/melhorias-banco.sql',
+    exists (select 1 from pg_indexes
+             where schemaname = 'public' and indexname = 'obras_user_id_idx')
+
+  union all select
+    'bucket avatars + políticas',
+    'supabase/perfil-avatar-setup.sql',
+    exists (select 1 from storage.buckets where id = 'avatars')
+
+  union all select
+    'bucket posts + políticas',
+    'supabase/posts-storage-setup.sql',
+    exists (select 1 from storage.buckets where id = 'posts')
+
+  -- ---------- a pergunta é sobre o `anon`, e não sobre o PUBLIC ----------
+  -- O Supabase concede EXECUTE direto ao papel `anon`; tirar do PUBLIC
+  -- deixa o do `anon` intacto. Perguntar pelo PUBLIC é a armadilha que o
+  -- próprio fechar-anon.sql existe para documentar — e ela foi pisada de
+  -- novo na conferência de 20/08, com um alarme que não queria dizer
+  -- nada.
+  --
+  -- As cinco de exceção precisam do visitante: as três de link público,
+  -- o aviso de @nick no cadastro (que roda sem sessão) e a prévia do
+  -- link, chamada pelo rastreador do WhatsApp.
+  union all select
+    'nenhuma função aberta ao visitante além das cinco públicas',
+    'supabase/fechar-anon.sql',
+    not exists (
+      select 1 from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prokind = 'f'
+        and p.proname not in ('estante_publica', 'colecao_publica',
+                              'registrar_visita_share', 'nick_disponivel',
+                              'resumo_publico')
+        -- As de extensão (unaccent) ficam de fora: pertencem ao dono da
+        -- extensão, um `revoke` de quem não é dono não faz nada, e elas
+        -- não leem tabela nenhuma.
+        and not exists (select 1 from pg_depend d
+                         where d.objid = p.oid and d.deptype = 'e')
+        and has_function_privilege('anon', p.oid, 'EXECUTE'))
 )
 
 -- ------------------------------------------------------------
