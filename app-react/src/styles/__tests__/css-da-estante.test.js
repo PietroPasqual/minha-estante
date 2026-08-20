@@ -5,6 +5,7 @@ import {
   arquivosDeCodigo,
   classesDe,
   classesDoSeletor,
+  classesQueVazam,
   seletores,
 } from "./classes-usadas.js";
 
@@ -90,11 +91,8 @@ describe("nada da estante sobrou no arquivo que todo mundo baixa", () => {
 });
 
 describe("nada de fora da estante depende da folha da estante", () => {
-  it("toda classe de estante.css é usada só por componentes da estante", () => {
-    const usadasFora = [];
-    for (const sel of seletores(estanteCss))
-      for (const c of classesDoSeletor(sel)) if (DE_FORA.has(c)) usadasFora.push(c);
-    expect([...new Set(usadasFora)]).toEqual([]);
+  it("nenhuma regra da folha vale para componente de fora", () => {
+    expect(classesQueVazam(estanteCss, DE_FORA, new Set(SO_DA_ESTANTE))).toEqual([]);
   });
 
   // `.card`, `.chip`, `.badge`… continuam no index.css de propósito: a

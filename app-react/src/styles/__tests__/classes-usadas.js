@@ -105,3 +105,29 @@ export const seletores = (css) =>
 
 export const classesDoSeletor = (sel) =>
   (sel.match(/\.([a-zA-Z][\w-]*)/g) || []).map((c) => c.slice(1));
+
+// ---------- a classe que atravessa a fronteira, de verdade ----------
+// A pergunta que os testes de fronteira fazem é: "algum componente de
+// FORA desenha uma classe que só existe nesta folha adiada?" — porque
+// esse componente abriria sem estilo.
+//
+// Perguntar "alguma classe do seletor é usada fora?" responde errado
+// para regra ESCOPADA. `.sessao-painel-acoes button.danger` cita
+// `danger`, que o Card também usa; mas a regra só alcança quem estiver
+// dentro de `.sessao-painel-acoes`, que é exclusiva da sessão. O Card
+// não perde nada, porque nunca ganharia nada dali.
+//
+// A pergunta certa é sobre a REGRA: se ela exige ao menos uma classe
+// exclusiva do dono, ela não tem como valer fora do dono. Só quando
+// nenhuma das classes é exclusiva é que a regra pode estar no arquivo
+// errado.
+export function classesQueVazam(css, deFora, soDoDono) {
+  const vazam = [];
+  for (const sel of seletores(css)) {
+    const classes = classesDoSeletor(sel);
+    if (!classes.length) continue;
+    if (classes.some((c) => soDoDono.has(c))) continue;
+    for (const c of classes) if (deFora.has(c)) vazam.push(c);
+  }
+  return [...new Set(vazam)];
+}
