@@ -26,10 +26,16 @@ function ModoFoco({ obra, agora }) {
     // Chromium com o DOM real — o Modo Foco desenhava 460px, cada coluna
     // de cronômetro ficava com 203 e os três atalhos quebravam 2+1.
     <Modal onClose={fechar} className="sessao-foco medio" rotulo="Modo Foco">
-      <button type="button" className="sessao-sair-foco" onClick={fechar}>
-        Sair do foco
-      </button>
       <ConteudoSessao obra={obra} agora={agora} />
+      {/* ---------- uma saída, e não duas com nomes diferentes ----------
+          Havia um "Sair do foco" no alto que chamava este MESMO `fechar`.
+          Dois botões para o mesmo ato, com duas frases e em pontas opostas
+          da tela, fazem quem lê acreditar que fazem coisas diferentes — e
+          a dúvida aqui é justamente a cara: "isto encerra a minha sessão?"
+
+          Ficou o do rodapé porque ele responde a pergunta: diz PARA ONDE a
+          sessão vai, não o que se está deixando. A faixa é `sticky`, então
+          ele está sempre à vista, e o Esc continua fechando. */}
       <div className="modal-actions fixa">
         <button type="button" className="btn-ghost danger" onClick={pedirEncerrar}>
           Encerrar sessão

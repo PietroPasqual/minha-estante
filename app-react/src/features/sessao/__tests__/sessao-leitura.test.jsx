@@ -51,7 +51,10 @@ describe("Modo Foco e painel persistente", () => {
     render(<SessaoLeituraGlobal />);
     expect(screen.getByRole("dialog", { name: "Modo Foco" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Frieren" })).toBeTruthy();
-    expect(screen.getByText("Capítulo 12 de 140")).toBeTruthy();
+    // O grupo carrega a frase inteira: na tela o número aparece uma vez
+    // só, dentro do stepper, e é o rótulo do grupo que a conta para quem
+    // lê por leitor de tela.
+    expect(screen.getByRole("group", { name: "Capítulo 12 de 140" })).toBeTruthy();
     expect(screen.getByLabelText("Aumentar capítulo")).toBeTruthy();
     expect(screen.getByText("Limite de leitura")).toBeTruthy();
     expect(screen.getByText("Cronômetro de pausa")).toBeTruthy();
@@ -66,7 +69,7 @@ describe("Modo Foco e painel persistente", () => {
 
   it("minimiza, expande e encerra somente depois de confirmação", () => {
     render(<SessaoLeituraGlobal />);
-    fireEvent.click(screen.getByRole("button", { name: "Sair do foco" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar no painel" }));
     fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
     expect(screen.getByRole("button", { name: "Expandir sessão de leitura" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Expandir sessão de leitura" }));
@@ -78,7 +81,7 @@ describe("Modo Foco e painel persistente", () => {
 
   it("permite mover o painel por teclado e o mantém em coordenadas válidas", () => {
     render(<SessaoLeituraGlobal />);
-    fireEvent.click(screen.getByRole("button", { name: "Sair do foco" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar no painel" }));
     const painel = screen.getByLabelText("Sessão de leitura em andamento");
     const mover = screen.getByRole("button", { name: "Mover painel da sessão" });
     const anterior = Number.parseFloat(painel.style.left);
