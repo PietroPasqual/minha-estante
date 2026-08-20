@@ -372,6 +372,16 @@ function PainelFlutuante({ obra, agora }) {
 export default function SessaoLeituraGlobal() {
   const sessao = useStore((s) => s.sessaoLeitura);
   const obras = useStore((s) => s.obras);
+  // ---------- "a obra sumiu" e "a estante ainda não chegou" ----------
+  // As duas situações têm o MESMO formato: `obras` vazio e nenhuma linha
+  // com este id. Sem separá-las, quem reabria o app com sessão ativa
+  // recebia "A obra desta sessão não está mais na estante" em TODA
+  // abertura — porque a sessão é restaurada no import do módulo e a
+  // estante só chega depois, por efeito (`obras: []`, `carregando: true`).
+  //
+  // O aviso oferece "Encerrar sessão" como ação principal, então o preço
+  // do engano era a pessoa perder a sessão que acabou de reabrir.
+  const carregando = useStore((s) => s.carregando);
   const user = useStore((s) => s.user);
   const foco = useStore((s) => s.modoFocoAberto);
   const antiga = useStore((s) => s.sessaoLeituraAntiga);
@@ -458,7 +468,9 @@ export default function SessaoLeituraGlobal() {
         </Modal>
       )}
 
-      {!obra && !antiga && (
+      {/* Só depois de a estante ter respondido: ver o comentário do
+          `carregando` lá em cima. */}
+      {!obra && !antiga && !carregando && (
         <Modal onClose={encerrar} className="pequeno" rotulo="Obra indisponível">
           <h2>Obra indisponível</h2>
           <p>A obra desta sessão não está mais na estante.</p>

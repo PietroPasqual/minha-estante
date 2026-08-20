@@ -142,8 +142,40 @@ describe("Modo Foco e painel persistente", () => {
     expect(useStore.getState().sessaoLeitura.obraId).toBe("obra-2");
     tela.unmount();
 
-    useStore.setState({ obras: [], trocaSessaoPendente: null, modoFocoAberto: false });
+    // `carregando: false` é o que faz este caso significar "a obra saiu
+    // da estante", e não "a estante ainda não chegou". Sem ele, o estado
+    // aqui é idêntico ao da abertura do app — e era assim que este teste
+    // aprovava o aviso aparecendo em toda reabertura.
+    useStore.setState({
+      obras: [],
+      carregando: false,
+      trocaSessaoPendente: null,
+      modoFocoAberto: false,
+    });
     render(<SessaoLeituraGlobal />);
     expect(screen.getByRole("dialog", { name: "Obra indisponível" })).toBeTruthy();
+  });
+
+  // ---------- reabrir o app não é perder a obra ----------
+  // A sessão é restaurada no import do módulo; a estante chega depois,
+  // por efeito. Entre os dois instantes `obras` está vazio, e é o mesmo
+  // formato de "a obra foi apagada". Avisar aí é avisar errado — e o
+  // botão principal do aviso encerra a sessão que a pessoa acabou de
+  // reabrir.
+  it("não avisa que a obra sumiu enquanto a estante não chegou", () => {
+    useStore.setState({
+      obras: [],
+      carregando: true,
+      trocaSessaoPendente: null,
+      modoFocoAberto: false,
+      confirmarEncerrarSessao: false,
+      sessaoLeituraAntiga: false,
+    });
+    render(<SessaoLeituraGlobal />);
+    expect(
+      screen.queryByRole("dialog", { name: "Obra indisponível" }),
+      "avisou que a obra sumiu antes de a estante responder"
+    ).toBeNull();
+    expect(useStore.getState().sessaoLeitura, "a sessão foi perdida na abertura").toBeTruthy();
   });
 });
