@@ -131,6 +131,17 @@
     --z-tabs: 30;
     --z-fab: 40;
     --z-bottomnav: 45;
+    /* O painel da sessão fica logo ABAIXO da BottomNav: ele é
+       acompanhamento, e a navegação é como se sai da tela. */
+    --z-painel-sessao: 44;
+
+    /* ---------- a faixa de baixo que não é nossa ----------
+       A barra de gestos do iPhone. O CSS já a respeita em dezenove
+       lugares com `env(safe-area-inset-bottom)`; aqui ela vira variável
+       porque um deles precisa do NÚMERO no JavaScript — o painel da
+       sessão é posicionado por `transform`, e `env()` não chega lá.
+       Só o navegador sabe esse valor, e ele muda com a orientação. */
+    --altura-segura-baixo: env(safe-area-inset-bottom, 0px);
     --z-overlay: 50;
     --z-toast: 60;
     /* superfícies "coloridas" que antes eram cor fixa (causavam texto invisível no dark) */

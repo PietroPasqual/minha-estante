@@ -1,3 +1,14 @@
+/* ---------- O CSS da sessão de leitura ----------
+   Viaja no pedaço adiado do `SessaoLeituraGlobal`: quem nunca abre uma
+   sessão nunca baixa nada disto.
+
+   Duas telas, o mesmo conteúdo: o Modo Foco é um `Modal` em cima de
+   tudo, e o painel flutuante é uma caixa fixa que convive com a
+   navegação. As classes `.sessao-foco*` são do primeiro, `.sessao-painel*`
+   do segundo, e as `.sessao-timer*` são compartilhadas pelos dois.
+
+   `src/styles/__tests__/css-dos-modais.test.js` guarda a fronteira. */
+
 .sessao-foco {
   width: min(760px, 100%);
   max-height: calc(100dvh - 24px);
@@ -66,9 +77,18 @@
 .sessao-timer-acoes, .sessao-finalizado { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
 .sessao-finalizado { justify-content: space-between; color: var(--muted); font-weight: 700; }
 
+/* ---------- a janela flutuante ----------
+   `--z-painel-sessao` entra na lista de camadas do index.css em vez de
+   um número solto aqui: aquela lista existe para que a ordem das
+   sobreposições seja LIDA num lugar só, e um `calc()` escondido nesta
+   folha é exatamente o tipo de camada que ninguém encontra depois.
+
+   Ela fica ABAIXO da BottomNav de propósito. O painel é acompanhamento;
+   a navegação é como se sai da tela, e cobri-la seria trocar uma coisa
+   útil por uma essencial. */
 .sessao-painel {
   position: fixed;
-  z-index: calc(var(--z-bottomnav) - 1);
+  z-index: var(--z-painel-sessao);
   width: min(310px, calc(100vw - 20px));
   border: 2.5px solid var(--ink);
   border-radius: 12px;
@@ -114,6 +134,9 @@
   .sessao-estado-acoes { align-items: flex-start; flex-direction: column; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sessao-painel { transition: none; }
-}
+/* Aqui havia um `@media (prefers-reduced-motion: reduce)` desligando uma
+   `transition` do `.sessao-painel` — que nunca existiu. Regra morta não
+   é inofensiva: ela faz a próxima pessoa acreditar que o movimento do
+   painel é animado e já foi tratado, e o painel se move por
+   `transform` direto, sem transição nenhuma. Se um dia ganhar uma,
+   o bloco volta junto com ela. */
