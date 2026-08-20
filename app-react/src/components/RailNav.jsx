@@ -510,6 +510,23 @@ export default function RailNav() {
             </span>
           )}
         </span>
+        {/* ---------- a seta que diz que ali abre alguma coisa ----------
+            Antes, a única pista de que a identidade é um botão era o
+            fundo que aparece no hover — e hover não existe no toque nem
+            para quem só olha a tela. Uma seta é a convenção de todo menu
+            de conta, e não acrescenta moldura nenhuma: é um glifo de
+            13px na ponta, com `aria-hidden` porque quem conta que ali
+            abre um menu são o `aria-haspopup` e o `aria-expanded` do
+            botão — e é onde essa informação pertence. A seta é para
+            quem vê a tela; eles são para quem a ouve.
+
+            Ela gira quando o menu está aberto, e é a mesma peça do
+            `rail-alternar` (IconChevronDir), girada por CSS em vez de
+            trocada por outra — o estado e o desenho não podem
+            discordar. */}
+        <span className="rail-conta-seta" aria-hidden="true">
+          <IconChevronDir />
+        </span>
       </button>
 
       {menuContaAberto &&
@@ -517,7 +534,11 @@ export default function RailNav() {
           <div
             id="menu-conta"
             ref={menuConta}
-            className="rail-conta-menu"
+            // `menu-lista` é a classe compartilhada: o mesmo objeto do
+            // "⋯ Mais" da estante e do "⋯" do social. `rail-conta-menu`
+            // sobrou só com o que é deste — posição fixa, porque quem o
+            // coloca na tela é o efeito acima, medindo o botão.
+            className="menu-lista rail-conta-menu"
             role="menu"
             aria-label="Conta"
             style={{
@@ -534,7 +555,7 @@ export default function RailNav() {
             <button
               type="button"
               role="menuitem"
-              className="sair"
+              className="danger"
               onClick={sairDaConta}
               disabled={saindo}
             >

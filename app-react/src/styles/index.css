@@ -3969,13 +3969,17 @@
 
        A linha tracejada é a mesma do rodapé, e pelo mesmo motivo: separa
        duas áreas da mesma coluna sem desenhar um controle. */
+    /* Sem risco tracejado aqui. Ele foi escrito quando o grupo não tinha
+       rótulo; hoje tem ("Na estante", logo abaixo), e um cabeçalho de
+       seção já é a separação — a linha virou a segunda divisa para a
+       mesma junta. Numa coluna de 200px sobravam três tracejados (este,
+       o do rodapé e a moldura do botão de recolher), e é isso que dá à
+       tira o ar de rascunho. O respiro maior faz o trabalho. */
     .rail-extras {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
+      margin-top: 26px;
     }
 
     /* Cabeçalho do grupo: menor e mais apagado que os itens, senão vira
@@ -4062,6 +4066,27 @@
       outline-offset: 2px;
     }
     .rail-conta-botao.conta-aberta { background: rgba(var(--ink-rgb), 0.07); }
+    @media (hover: hover) {
+      .rail-conta-botao:hover { background: rgba(var(--ink-rgb), 0.05); }
+    }
+    /* `margin-left: auto` empurra para a ponta; o `.rail-eu` ao lado é
+       quem cede espaço, porque o nome já trunca por conta própria. */
+    .rail-conta-seta {
+      flex: 0 0 auto;
+      margin-left: auto;
+      display: flex;
+      color: var(--muted);
+      transform: rotate(90deg);
+      transition: transform 0.18s var(--ease);
+    }
+    .rail-conta-seta svg { width: 13px; height: 13px; }
+    /* Aberto o menu, a seta aponta para cima: ele nasce ACIMA do botão
+       (o efeito de posição prefere esse lado e só desce quando não cabe),
+       e uma seta apontando para baixo com a caixa em cima seria mentira. */
+    .conta-aberta .rail-conta-seta { transform: rotate(-90deg); }
+    /* Recolhido sobra o avatar: a seta some junto com o nome, senão ela
+       divide 36px úteis com o círculo. */
+    .rail-recolhido .rail-conta-seta { display: none; }
     .rail-avatar {
       flex: 0 0 auto;
       width: 34px;
@@ -4118,41 +4143,35 @@
     /* O menu vai ao body por portal: assim o overflow vertical do rail não
        o corta, inclusive quando a coluna está recolhida. A posição vem do
        botão e é recalculada ao rolar ou redimensionar a janela. */
+    /* ---------- o menu da conta É o menu do app ----------
+       Ele tinha desenho próprio: borda 2px, canto 8, sombra 4x4, item de
+       12,5px. O `.menu-lista` — o mesmo do "⋯ Mais" da estante e do "⋯"
+       do social — tem borda 2,5px, canto 9, sombra 5x5 e item de 13px.
+       Dois menus que ninguém consegue distinguir de propósito, e que
+       mesmo assim não eram iguais: a diferença estava em cinco números,
+       cada um errando por um fio.
+
+       Agora ele carrega a classe compartilhada e o que sobra aqui é só o
+       que é DELE: ser posicionado por JS (o portal mede o botão e escreve
+       `left`/`top`), o que exige `fixed` no lugar do `absolute` do
+       `.menu-lista`, e a camada.
+
+       A cor da saída sai daqui também — `.menu-lista button.danger` já
+       existe, e é a mesma que o "Denunciar" usa. */
     .rail-conta-menu {
       position: fixed;
+      top: auto;
+      right: auto;
       z-index: calc(var(--z-overlay) - 1);
-      display: grid;
-      gap: 3px;
-      padding: 6px;
-      background: var(--paper);
-      color: var(--ink);
-      border: 2px solid var(--ink);
-      border-radius: 8px;
-      box-shadow: 4px 4px 0 var(--ink);
     }
-    .rail-conta-menu button {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      border: 0;
-      border-radius: 5px;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 800;
-      text-align: left;
-      padding: 9px 10px;
-      cursor: pointer;
-    }
-    .rail-conta-menu button svg { width: 16px; height: 16px; flex: 0 0 auto; }
-    .rail-conta-menu button.sair {
+    /* A separação antes da saída continua, porque ela É diferente das
+       outras duas: as de cima levam a algum lugar, esta encerra a
+       sessão. O que mudou é que a regra agora só acrescenta a linha,
+       em vez de repintar o botão inteiro. */
+    .rail-conta-menu button.danger {
       margin-top: 3px;
       padding-top: 11px;
       border-top: 1.5px solid rgba(var(--ink-rgb), 0.2);
-      border-radius: 0 0 5px 5px;
-      color: var(--red);
     }
     .rail-conta-menu button:disabled { opacity: 0.65; cursor: progress; }
     .rail-conta-menu button:focus-visible {

@@ -812,3 +812,51 @@ describe("o rodapé da conta se anuncia pelo nome visível", () => {
     expect(botao.getAttribute("aria-haspopup")).toBe("menu");
   });
 });
+
+// ---------- um menu só para o app inteiro ----------
+// O menu da conta tinha desenho PRÓPRIO — borda 2px, canto 8, sombra 4x4,
+// item de 12,5px — enquanto o `.menu-lista` do "⋯ Mais" da estante e do
+// "⋯" do social tem 2,5px, canto 9, sombra 5x5 e item de 13px. Dois
+// menus que ninguém distingue de propósito, errando um do outro em cinco
+// números.
+//
+// Divergir de novo não quebra nada e não aparece em teste nenhum: o menu
+// continua abrindo, continua bonito, e só fica um fio diferente do resto.
+// Por isso a trava é sobre a CLASSE, e não sobre os pixels.
+describe("o menu da conta é o mesmo menu do resto do app", () => {
+  const abrir = () => {
+    montar({ perfil: { display_name: "Pietro" } });
+    render(<RailNav />);
+    fireEvent.click(screen.getByRole("button", { name: /Pietro/ }));
+    return screen.getByRole("menu", { name: "Conta" });
+  };
+
+  it("usa a caixa compartilhada", () => {
+    expect([...abrir().classList], "voltou a ter caixa própria").toContain("menu-lista");
+  });
+
+  // A posição é a única coisa que continua sendo dele: quem o coloca na
+  // tela é o efeito que mede o botão, e `absolute` do `.menu-lista` não
+  // serve para um portal preso ao `body`.
+  it("mantém a classe própria, que é o que carrega a posição", () => {
+    expect([...abrir().classList]).toContain("rail-conta-menu");
+  });
+
+  // A saída vermelha vinha de uma regra `.sair` só daqui. Agora é o
+  // `danger` que o "Denunciar" do social também usa — se alguém trocar a
+  // classe, o item perde a cor e nada mais avisa.
+  it("a saída usa o modificador de perigo do app", () => {
+    abrir();
+    const sair = screen.getByRole("menuitem", { name: /Sair da conta/ });
+    expect([...sair.classList], "a saída perdeu o vermelho").toContain("danger");
+  });
+
+  it("a seta do rodapé não vira nome acessível do botão", () => {
+    montar({ perfil: { display_name: "Pietro" } });
+    render(<RailNav />);
+    const botao = screen.getByRole("button", { name: /Pietro/ });
+    const seta = botao.querySelector(".rail-conta-seta");
+    expect(seta, "a seta sumiu do rodapé").toBeTruthy();
+    expect(seta.getAttribute("aria-hidden")).toBe("true");
+  });
+});
