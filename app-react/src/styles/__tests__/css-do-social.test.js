@@ -5,6 +5,7 @@ import {
   arquivosDeCodigo,
   classesDe,
   classesDoSeletor,
+  classesQueVazam,
   seletores,
 } from "./classes-usadas.js";
 
@@ -82,11 +83,8 @@ describe("nada de fora do social depende da folha adiada", () => {
   // folha do social mas é usada por um componente que aparece antes
   // dela chegar. A tela abre sem estilo, e o defeito só aparece para
   // quem NÃO passou pelo social primeiro.
-  it("toda classe de social.css é usada só por componentes do social", () => {
-    const usadasFora = [];
-    for (const sel of seletores(socialCss))
-      for (const c of classesDoSeletor(sel)) if (DE_FORA.has(c)) usadasFora.push(c);
-    expect([...new Set(usadasFora)]).toEqual([]);
+  it("nenhuma regra da folha vale para componente de fora", () => {
+    expect(classesQueVazam(socialCss, DE_FORA, new Set(SO_DO_SOCIAL))).toEqual([]);
   });
 
   // As 26 regras que dividem seletor com outra feature (`.card`,

@@ -49,20 +49,30 @@
   # pessoa antes de ele existir.
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
-  # ---------- a CSP, e o que ela custa hoje ----------
-  # `script-src` traz `'unsafe-inline'`, e isso não é descuido: o
-  # `index.html` tem TRÊS blocos de script embutidos que precisam rodar
-  # antes do bundle — o que aplica o tema salvo (senão a tela pisca no
-  # tema errado), o que segura a falha de carregar o módulo, e o do
-  # registro do service worker. Com `'unsafe-inline'`, a CSP deixa de
-  # ser barreira contra script injetado.
+  # ---------- o `script-src` daqui NÃO é o que vai para o ar ----------
+  # O `'unsafe-inline'` escrito abaixo é o valor de PARTIDA. No fim do
+  # build, o `plugins/csp-por-hash.js` lê o `index.html` gerado, calcula
+  # o sha256 de cada script embutido e reescreve esta linha no
+  # `dist/_headers` com a lista de hashes, sem `'unsafe-inline'`. Para
+  # ver o que foi publicado, olhe o `dist/_headers`, não este arquivo.
   #
-  # Fica escrito o que custaria tirar: mover os três para arquivos
-  # próprios muda o momento em que rodam (é justamente por serem
-  # embutidos que eles rodam ANTES da pintura), e usar hash de cada
-  # bloco quebra o site em silêncio na primeira vez que alguém editar o
-  # `index.html` sem recalcular. Nenhuma das duas é de graça, e nenhuma
-  # foi feita — então a CSP aqui vale pelo RESTO, que não é pouco:
+  # Ele fica aqui, e não é apagado, porque o plugin TROCA: sumir com a
+  # palavra faria o build falhar, de propósito, em vez de escrever um
+  # cabeçalho pela metade.
+  #
+  # Por que hash e não arquivo separado: os três blocos embutidos
+  # precisam rodar ANTES do bundle (o do tema salvo, senão a tela pisca
+  # no tema errado; o que segura a falha de carregar o módulo; e o do
+  # registro do service worker), e mover para arquivo próprio muda o
+  # momento em que rodam. E por que DERIVADO e não escrito à mão: hash
+  # à mão quebra o site em silêncio na primeira edição do HTML.
+  #
+  # O que isso cobra em troca: hash não alcança atributo de evento.
+  # `onclick=` no documento passou a ser bloqueado — o botão da tela de
+  # erro já virou `addEventListener`, e um `onclick=` novo vai nascer
+  # inerte, sem aviso nenhum no lugar onde foi escrito.
+  #
+  # O resto da CSP vale pelo que já valia, que não é pouco:
   #
   #   base-uri     bloqueia o `<base>` injetado, que reescreve para onde
   #                todo caminho relativo da página aponta

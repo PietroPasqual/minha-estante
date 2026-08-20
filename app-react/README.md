@@ -56,6 +56,7 @@ novo deploy.
 | Importar lista do AniList e do MyAnimeList | ✅ novo |
 | Endereço próprio para cada seção, aba e modal (`?secao=`, `?aba=`, `?modal=`) | ✅ novo |
 | Atalho "pular para o conteúdo" e foco no `<main>` ao trocar de seção | ✅ novo |
+| Aviso de versão nova, sem recarregar por baixo de quem está digitando | ✅ novo |
 
 ## Estrutura
 
@@ -212,7 +213,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3224 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3320 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -248,12 +249,24 @@ sem limite de tamanho e em **todos** os services, inclusive os que ainda
 não têm `@ts-check`. Ele lê cada `from("tabela")` com o `select`/`eq`/
 `order` da cadeia e confere nome por nome contra os `@typedef`.
 
-De quebra, ele achou que o `supabase/esquema-atual.sql` está
-desatualizado: é um retrato de 01/08/2026, e desde então `obras.notes` e
-`perfis.share_id`/`share_enabled` saíram de lá (as duas por vazamento de
-RLS), além de faltarem as colunas e tabelas criadas depois. O
-`src/tipos/tabelas.js` registra a diferença; corrigir o retrato do banco é
-trabalho de outro escopo.
+De quebra, ele achou que o `supabase/esquema-atual.sql` estava
+desatualizado — retrato de 01/08/2026, sem as colunas e tabelas criadas
+depois, e ainda listando `obras.notes` e `perfis.share_id`, que saíram de
+lá por vazamento de RLS.
+
+**O retrato foi refeito em 20/08/2026, e deixou de ser escrito à mão.**
+`supabase/gerar-esquema-atual.sql` é um `select` de catálogo que devolve
+o arquivo inteiro numa célula de texto; a fonte passa a ser o banco, e
+não a intenção de quem escreveu as migrações. Reconstruir à mão exigiria
+assumir que TODAS foram aplicadas, que é justamente o palpite que o
+`conferir.sql` existe para ninguém precisar dar.
+
+Duas coisas que o retrato novo corrigiu, e que mostram o custo de um
+retrato velho: o antigo afirmava "zero gatilhos — quem preenche
+`obras.updated_at` é o app", e existe um gatilho `obras_updated_at`
+chamando `carimbar_updated_at()`. E ele não conhecia `atividades`,
+`comentarios`, `seguidores`, `metas`, `colecoes`, `buscas`, `midias`,
+`obras_notas` nem `perfis_share`.
 
 ### Dependências e vulnerabilidades
 
@@ -280,8 +293,8 @@ Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
 ### Cobertura
 
 `npm run test:coverage` mede e falha se cair abaixo do piso. Medição de
-16/08/2026, com 3224 testes: **90,96% de linhas e instruções, 88,63% de
-ramos, 80,73% de funções.** Os pisos no `vite.config.js` são esses números
+16/08/2026, com 3320 testes: **91,06% de linhas e instruções, 88,28% de
+ramos, 80,34% de funções.** Os pisos no `vite.config.js` são esses números
 arredondados para baixo — catraca contra regressão, não meta. Subir é
 bem-vindo, e é uma linha visível no diff.
 
@@ -417,6 +430,60 @@ app antigo (sidebar social de desktop, tooltips ⓘ). Somam 3% do arquivo — n�
 compensa o risco de apagar.
 
 ## Correções recentes
+
+- **Publicar com a aba aberta quebrava os modais adiados:** era o defeito
+  que acontecia **a cada deploy**, e o mais difícil de relatar — quem
+  passava por ele via um modal que simplesmente não abria.
+
+  Quase tudo aqui é adiado: treze pedaços no `App.jsx` e quatro na
+  `HomePage.jsx`. O nome do arquivo de cada pedaço é decidido no build que
+  gerou o `index.html` **daquela aba**. Depois de um deploy, esse nome já
+  não existe: a hospedagem devolve o `index.html` no lugar (a regra `/*
+  /index.html 200`, que está certa), o `import()` recebe HTML em vez de
+  JavaScript e rejeita. O `ErrorBoundary` segurava a tela, o modal não
+  abria, e nada explicava. Recarregar resolvia, e não havia como
+  adivinhar isso.
+
+  O salva-vidas do `index.html` não alcançava este caso: ele escuta o
+  `error` do `<script type="module">` principal, que é o caminho de quem
+  **chega** com a página velha. Aqui a página montou, funcionou, e só
+  falhou ao pedir um pedaço — depois de aquele ouvinte ter deixado de
+  importar.
+
+  `lib/adiado.js` envolve o `import()`: falhou, espera 400 ms e tenta de
+  novo; falhou de novo, recarrega. São duas tentativas porque a primeira
+  falha não distingue "o arquivo sumiu" de "a rede piscou", e as curas
+  são opostas — rede pede paciência, arquivo sumido pede recarga. A
+  recarga é uma por sessão, pela mesma razão do `primeiraVezQue()` do
+  `index.html`: se a causa for outra, viraria laço de recarga na cara de
+  quem já está sem conseguir abrir a tela.
+
+  Junto veio o caso silencioso, que é o mais comum: a versão nova baixa
+  em segundo plano e a aba continua na velha, sem nada dizer.
+  `hooks/useAtualizacao.js` avisa com um toast que **não some sozinho** e
+  oferece o botão — recarregar por baixo de quem está no meio de uma
+  resenha perderia o texto. O `skipWaiting()` do `sw.js` ficou, e o
+  motivo está escrito lá.
+
+- **Reabrir o app com sessão de leitura avisava que a obra tinha sumido:**
+  a sessão é restaurada no import do módulo; a estante chega depois, por
+  efeito (`obras: []`, `carregando: true`). Entre os dois instantes o
+  componente não achava a obra, e "não achei" tinha um significado só:
+  apagada. O resultado aparecia em **toda** reabertura — *"A obra desta
+  sessão não está mais na estante"*, com "Encerrar sessão" como ação
+  principal. O aviso agora espera a estante responder.
+
+  O teste do caso aprovava o defeito: ele fazia `setState({ obras: [] })`
+  sem nunca setar `carregando`, ou seja, num estado indistinguível do da
+  abertura do app. Passou a dizer o que queria dizer, e ganhou o par que
+  faltava.
+
+  Junto, a guarda que impede a sessão de uma conta aparecer para outra
+  ganhou teste (não tinha nenhum) e fechou um furo: ela exigia
+  `usuarioId` verdadeiro, então sessão gravada sem dono atravessava a
+  troca de conta inteira. A chave da sessão é `estante:sessao-leitura:v1`
+  e o `logout()` não a alcança — ele limpa o prefixo `cache:` e as
+  chaves de progresso.
 
 - **O seletor PT/EN prometia inglês e entregava meio app:** `lib/i18n.js`
   cobre só a navegação global — nove rótulos. Quem escolhia inglês (ou só
@@ -687,6 +754,51 @@ Quatro comparações automáticas entre os dois apps:
 4. ações (`data-action`) e eventos globais.
 
 
+
+### Os cabeçalhos de segurança, e a CSP sem `'unsafe-inline'`
+
+`public/_headers` é lido pela Cloudflare na borda e vale para todo arquivo
+servido. Quem protege os DADOS é a RLS do banco — o que estes cabeçalhos
+limitam é o ESTRAGO de um problema no navegador.
+
+O `script-src` carregava `'unsafe-inline'`, e com ele a CSP deixava de ser
+barreira contra script injetado, que é o principal motivo de ela existir.
+A causa eram os três blocos embutidos do `index.html` que precisam rodar
+antes do bundle: o do tema salvo (senão a tela pisca no tema errado), o
+que segura a falha de carregar o módulo, e o do registro do service
+worker.
+
+As duas saídas óbvias continuam descartadas: mover para arquivo próprio
+muda o MOMENTO em que rodam, e hash escrito à mão quebra o site em
+silêncio na primeira edição do HTML. A saída foi a terceira —
+`plugins/csp-por-hash.js` lê o `index.html` **gerado** no fim do build,
+calcula o sha256 de cada bloco embutido e reescreve o `script-src` do
+`dist/_headers`. O hash é **derivado**, como a apresentação é derivada do
+`guia.js`: editar um script embutido recalcula sozinho, e a armadilha do
+hash desatualizado deixa de existir porque não há hash escrito em lugar
+nenhum.
+
+Para ver o que foi publicado, olhe o `dist/_headers` — o `public/_headers`
+guarda o valor de partida, e o build falha de propósito se não achar o
+`'unsafe-inline'` que ele troca.
+
+**O que isso cobrou em troca:** hash não alcança atributo de evento. Sem
+`'unsafe-inline'`, todo `onclick=` do documento passa a ser bloqueado. O
+`index.html` tinha um — no botão "Recarregar" da tela de erro, que é o
+último recurso de quem já não conseguiu abrir o app — e ele virou
+`addEventListener`. Um `onclick=` novo vai nascer inerte, sem aviso no
+lugar onde foi escrito; `csp-por-hash.test.js` varre o HTML atrás disso, e
+`recuperacao.test.js` clica no botão para provar que ele ainda recarrega.
+
+Conferido no Chromium, servindo o `dist` com o cabeçalho gerado aplicado:
+zero violação de CSP. E a checagem foi provada capaz de falhar — servindo
+a mesma página com `script-src 'self'`, sem os hashes, o navegador recusa
+os três blocos.
+
+Um `index.html` velho guardado pelo service worker não corre risco de
+receber os hashes novos: o cabeçalho viaja na `Response`, e o `sw.js`
+devolve a resposta guardada com os cabeçalhos dela — HTML velho anda junto
+da CSP velha. A navegação é rede-primeiro; o cache só entra offline.
 
 ### O deploy
 

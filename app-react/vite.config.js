@@ -1,10 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import apresentacaoNoHtml from "./plugins/apresentacao-no-html";
+import cspPorHash from "./plugins/csp-por-hash";
 
 // Config do Vite + Vitest.
 export default defineConfig({
-  plugins: [react(), apresentacaoNoHtml()],
+  // O `cspPorHash` vem DEPOIS do `apresentacaoNoHtml` porque lê o HTML
+  // que aquele terminou de escrever — inclusive o `<script>` do JSON-LD
+  // que ele injeta.
+  plugins: [react(), apresentacaoNoHtml(), cspPorHash()],
   server: {
     port: 3000,
     open: true,

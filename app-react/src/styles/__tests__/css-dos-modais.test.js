@@ -1,7 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { arquivosDeCodigo, classesDe, classesDoSeletor, seletores } from "./classes-usadas.js";
+import {
+  arquivosDeCodigo,
+  classesDe,
+  classesDoSeletor,
+  classesQueVazam,
+  seletores,
+} from "./classes-usadas.js";
 
 // ---------- as folhas dos modais raros ----------
 // Aqui a divisão volta a se pagar em bytes, ao contrário da `estante.css`:
@@ -56,6 +62,28 @@ const FOLHAS = [
     dono: ["features/estante/HistoricoModal.jsx"],
     componentes: ["features/estante/HistoricoModal.jsx"],
   },
+  // A sessão de leitura não é um modal raro como os de cima — ela tem
+  // Modo Foco E painel flutuante. Entra aqui pelo mesmo motivo que eles:
+  // é uma folha que viaja num pedaço adiado, e a fronteira dela quebra
+  // dos mesmos dois jeitos.
+  {
+    nome: "features/sessao/sessao.css",
+    dono: [
+      "features/sessao/SessaoLeituraGlobal.jsx",
+      "features/sessao/ConteudoSessao.jsx",
+      "features/sessao/PainelFlutuante.jsx",
+      "features/sessao/ConfigurarTimer.jsx",
+    ],
+    // Os quatro importam a folha. No pedaço adiado isso não custa byte
+    // nenhum — é o mesmo arquivo —, e é o que mantém cada componente
+    // trazendo o próprio estilo se um dia for usado noutro lugar.
+    componentes: [
+      "features/sessao/SessaoLeituraGlobal.jsx",
+      "features/sessao/ConteudoSessao.jsx",
+      "features/sessao/PainelFlutuante.jsx",
+      "features/sessao/ConfigurarTimer.jsx",
+    ],
+  },
 ];
 
 describe.each(FOLHAS)("$nome", ({ nome, dono, componentes }) => {
@@ -98,10 +126,7 @@ describe.each(FOLHAS)("$nome", ({ nome, dono, componentes }) => {
     expect([...new Set(sobrando)]).toEqual([]);
   });
 
-  it("toda classe da folha é usada só pelos donos dela", () => {
-    const usadasFora = [];
-    for (const sel of seletores(css))
-      for (const c of classesDoSeletor(sel)) if (DE_FORA.has(c)) usadasFora.push(c);
-    expect([...new Set(usadasFora)]).toEqual([]);
+  it("nenhuma regra da folha vale para componente de fora", () => {
+    expect(classesQueVazam(css, DE_FORA, SO_DO_DONO)).toEqual([]);
   });
 });

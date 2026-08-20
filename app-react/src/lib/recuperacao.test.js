@@ -22,7 +22,16 @@ function montarCena({ jaTentou = [] } = {}) {
   const guardado = new Map(jaTentou.map((k) => [k, "1"]));
   const ouvintes = [];
   const agendados = [];
-  const esqueleto = { innerHTML: "" };
+  // O botão "Recarregar" já foi um `onclick=` escrito dentro do
+  // `innerHTML`. Com a CSP por hash ele deixou de funcionar — hash não
+  // alcança atributo de evento — e virou `addEventListener`, então o
+  // dublê do esqueleto precisa saber devolver o botão.
+  const cliques = [];
+  const botao = { addEventListener: (tipo, fn) => tipo === "click" && cliques.push(fn) };
+  const esqueleto = {
+    innerHTML: "",
+    querySelector: (sel) => (sel === "button" && esqueleto.innerHTML.includes("<button") ? botao : null),
+  };
   const apagados = [];
   const desregistrados = [];
   const origem = "https://estanty.com.br";
@@ -41,6 +50,9 @@ function montarCena({ jaTentou = [] } = {}) {
     ouvintes,
     agendados,
     esqueleto,
+    // Clicar de verdade: chamar o que o script pendurou no botão.
+    clicarEmRecarregar: () => cliques.forEach((fn) => fn()),
+    cliques,
     apagados,
     desregistrados,
     location: {
@@ -49,6 +61,9 @@ function montarCena({ jaTentou = [] } = {}) {
       search: "",
       hash: "",
       replace: vi.fn(),
+      // O botao "Recarregar" da tela final chama `reload`, e nao
+      // `replace`: ver o teste do clique, mais abaixo.
+      reload: vi.fn(),
     },
     caches: {
       keys: () => Promise.resolve(["estanty-v5"]),
@@ -206,6 +221,24 @@ describe("terceira falha: desiste e explica", () => {
     expect(cena.esqueleto.innerHTML).toContain("Não consegui carregar o app");
     expect(cena.esqueleto.innerHTML).toContain("<button");
     expect(cena.location.replace).not.toHaveBeenCalled();
+  });
+
+  // ---------- o botão precisa RECARREGAR, e não só existir ----------
+  // O `toContain("<button")` acima passa com um botão morto. E foi
+  // exatamente esse o risco quando a CSP passou a listar hash em vez de
+  // `'unsafe-inline'`: o `onclick=` do HTML deixou de ser executado,
+  // sem erro visível, no último recurso de quem já não conseguiu abrir
+  // o app.
+  it("o botão não tem onclick, e clicar nele recarrega", async () => {
+    const cena = montarCena({ jaTentou: ["recarga-limpa", "recarga-espera"] });
+    cena.falharOScriptDoApp();
+    await esperarPromessas();
+
+    expect(cena.esqueleto.innerHTML, "onclick= é bloqueado pela CSP").not.toContain("onclick");
+    expect(cena.cliques, "ninguém escuta o clique do botão").toHaveLength(1);
+
+    cena.clicarEmRecarregar();
+    expect(cena.location.reload, "o botão Recarregar não faz nada").toHaveBeenCalledTimes(1);
   });
 
   // A versão anterior falava só em conexão e bloqueador de script, e
