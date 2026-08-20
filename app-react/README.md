@@ -249,12 +249,24 @@ sem limite de tamanho e em **todos** os services, inclusive os que ainda
 não têm `@ts-check`. Ele lê cada `from("tabela")` com o `select`/`eq`/
 `order` da cadeia e confere nome por nome contra os `@typedef`.
 
-De quebra, ele achou que o `supabase/esquema-atual.sql` está
-desatualizado: é um retrato de 01/08/2026, e desde então `obras.notes` e
-`perfis.share_id`/`share_enabled` saíram de lá (as duas por vazamento de
-RLS), além de faltarem as colunas e tabelas criadas depois. O
-`src/tipos/tabelas.js` registra a diferença; corrigir o retrato do banco é
-trabalho de outro escopo.
+De quebra, ele achou que o `supabase/esquema-atual.sql` estava
+desatualizado — retrato de 01/08/2026, sem as colunas e tabelas criadas
+depois, e ainda listando `obras.notes` e `perfis.share_id`, que saíram de
+lá por vazamento de RLS.
+
+**O retrato foi refeito em 20/08/2026, e deixou de ser escrito à mão.**
+`supabase/gerar-esquema-atual.sql` é um `select` de catálogo que devolve
+o arquivo inteiro numa célula de texto; a fonte passa a ser o banco, e
+não a intenção de quem escreveu as migrações. Reconstruir à mão exigiria
+assumir que TODAS foram aplicadas, que é justamente o palpite que o
+`conferir.sql` existe para ninguém precisar dar.
+
+Duas coisas que o retrato novo corrigiu, e que mostram o custo de um
+retrato velho: o antigo afirmava "zero gatilhos — quem preenche
+`obras.updated_at` é o app", e existe um gatilho `obras_updated_at`
+chamando `carimbar_updated_at()`. E ele não conhecia `atividades`,
+`comentarios`, `seguidores`, `metas`, `colecoes`, `buscas`, `midias`,
+`obras_notas` nem `perfis_share`.
 
 ### Dependências e vulnerabilidades
 
