@@ -14,8 +14,22 @@ import {
   retomarTimer,
 } from "../lib/sessaoLeitura";
 
+// ---------- a sessão é lida ANTES de a loja existir ----------
+// No import, e não dentro de uma ação. É o que permite o app já nascer
+// sabendo que há sessão: o `App.jsx` decide renderizar o pedaço adiado
+// da sessão a partir deste valor, e um `useEffect` chegaria tarde
+// demais — a tela piscaria sem painel e depois com ele.
+//
+// O preço é que a leitura acontece uma vez por carregamento do módulo, e
+// não por conta. Quem cuida da conta é a guarda no
+// `SessaoLeituraGlobal`, que encerra sessão de outro dono; aqui não dá
+// para saber quem está logado, porque a fatia de auth ainda não montou.
 const restaurada = restaurarSessaoLeitura();
 
+// Toda mudança passa por aqui, e por isso `atualizadaEm` é escrito num
+// lugar só. Ele é o que mede a idade da sessão na volta (ver
+// SESSAO_ANTIGA_MS), então uma ação que esquecesse de atualizá-lo faria
+// uma sessão em uso ser tratada como abandonada.
 const gravarSessao = (set, sessao, extras = {}) => {
   const atualizada = sessao ? { ...sessao, atualizadaEm: Date.now() } : null;
   persistirSessaoLeitura(atualizada);
@@ -33,6 +47,14 @@ export const criarSessaoLeituraSlice = (set, get) => ({
   somSessaoPermitido: ler(CHAVE_SOM_SESSAO) === "1",
   eventoSessaoFinalizado: null,
 
+  // ---------- uma sessão por vez, e a troca é uma pergunta ----------
+  // Duas sessões ao mesmo tempo dariam dois painéis, dois cronômetros e
+  // nenhuma resposta para "quanto tempo eu li". Iniciar sobre uma sessão
+  // de OUTRA obra não substitui em silêncio: guarda a obra pretendida em
+  // `trocaSessaoPendente` e devolve `false`, e quem confirma é a pessoa.
+  //
+  // Iniciar sobre a MESMA obra não pergunta nada — é só reabrir o foco
+  // de onde se parou, e perguntar ali seria ruído.
   iniciarSessaoLeitura: (obra) => {
     if (!obra?.id) return false;
     const atual = get().sessaoLeitura;

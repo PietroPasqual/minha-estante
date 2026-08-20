@@ -68,8 +68,21 @@ const FOLHAS = [
   // dos mesmos dois jeitos.
   {
     nome: "features/sessao/sessao.css",
-    dono: ["features/sessao/SessaoLeituraGlobal.jsx"],
-    componentes: ["features/sessao/SessaoLeituraGlobal.jsx"],
+    dono: [
+      "features/sessao/SessaoLeituraGlobal.jsx",
+      "features/sessao/ConteudoSessao.jsx",
+      "features/sessao/PainelFlutuante.jsx",
+      "features/sessao/ConfigurarTimer.jsx",
+    ],
+    // Os quatro importam a folha. No pedaço adiado isso não custa byte
+    // nenhum — é o mesmo arquivo —, e é o que mantém cada componente
+    // trazendo o próprio estilo se um dia for usado noutro lugar.
+    componentes: [
+      "features/sessao/SessaoLeituraGlobal.jsx",
+      "features/sessao/ConteudoSessao.jsx",
+      "features/sessao/PainelFlutuante.jsx",
+      "features/sessao/ConfigurarTimer.jsx",
+    ],
   },
 ];
 

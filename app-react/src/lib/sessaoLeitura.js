@@ -1,3 +1,23 @@
+// ---------- Os cronômetros da sessão de leitura ----------
+// Funções puras, sem React e sem loja — o mesmo desenho do `lib/rota.js`.
+// Elas existem separadas porque a parte difícil daqui não é a tela: é o
+// TEMPO, e tempo se testa melhor sem montar nada.
+//
+// ---------- por que horário absoluto, e não contagem regressiva ----------
+// Um cronômetro que subtrai 1s a cada segundo mente em quatro situações
+// que este app vive o tempo todo: aba em segundo plano (o navegador
+// espaça os timers), tela do celular bloqueada, recarga da página e PWA
+// reaberto. Em todas elas o intervalo para de disparar na cadência que
+// prometeu, e o número na tela vira ficção.
+//
+// Aqui nada é decrementado. Guardam-se INSTANTES — `startedAt`,
+// `pausedAt`, `endsAt` — e o restante é sempre uma subtração feita na
+// hora de mostrar. O tique de 1s existe só para redesenhar; se ele
+// falhar dez vezes, o número continua certo na décima primeira.
+//
+// Por isso todas as funções recebem `agora` como parâmetro em vez de
+// chamarem `Date.now()` por dentro: é o que as deixa puras e o que
+// permite ao teste pular seis horas sem esperar seis horas.
 import { escreverJson, lerJson, remover } from "./armazenamento";
 
 export const CHAVE_SESSAO_LEITURA = "estante:sessao-leitura:v1";
@@ -5,7 +25,21 @@ export const CHAVE_PAINEL_SESSAO = "estante:painel-sessao:v1";
 export const CHAVE_SOM_SESSAO = "estante:som-sessao:v1";
 
 export const ESTADOS_TIMER = ["inativo", "em_andamento", "pausado", "finalizado", "cancelado"];
+
+// Teto de 12h para um cronômetro. Não é limite de bom senso: é o que
+// impede um valor absurdo (digitado ou corrompido no armazenamento) de
+// virar um `endsAt` em 2093, que a validação aceitaria como "em
+// andamento" para sempre.
 export const MAXIMO_MINUTOS_TIMER = 12 * 60;
+
+// ---------- as duas idades de uma sessão guardada ----------
+// Passou de 24h: ainda vale, mas PERGUNTA antes de voltar. Ninguém
+// retoma "às cegas" a leitura de ontem; o brief chama isso de "não
+// recuperar sessões excessivamente antigas sem avisar".
+//
+// Passou de 7 dias: some sem perguntar. A pergunta em si já não teria
+// resposta útil — a pessoa não lembra daquela sessão, e o aviso viraria
+// um obstáculo na abertura do app.
 export const SESSAO_ANTIGA_MS = 24 * 60 * 60 * 1000;
 export const SESSAO_DESCARTAVEL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -45,6 +79,12 @@ export function restanteDoTimer(timer, agora = Date.now()) {
   return Math.max(0, (Number(timer.endsAt) || 0) - agoraValido(agora));
 }
 
+// ---------- quem descobre que o tempo acabou ----------
+// Ninguém é avisado quando um `endsAt` no passado passa a ser passado: o
+// tique de 1s pode não ter rodado (aba dormindo), e a recarga da página
+// não dispara evento nenhum. Então o fim não é detectado, é CALCULADO —
+// toda leitura reconcilia, e um cronômetro que venceu enquanto o app
+// estava fechado já volta "finalizado".
 export function reconciliarTimer(timer, agora = Date.now()) {
   if (!timer || timer.estado !== "em_andamento" || restanteDoTimer(timer, agora) > 0) return timer;
   return {
@@ -137,6 +177,15 @@ export function criarSessaoLeitura(obraId, agora = Date.now(), usuarioId = null)
   };
 }
 
+// ---------- o que vem do armazenamento não é confiável ----------
+// O localStorage é editável à mão, sobrevive a atualizações do app e
+// guarda o que uma versão anterior escreveu. Ler de lá sem conferir é
+// deixar a tela depender de um JSON que ninguém prometeu.
+//
+// A regra é devolver `null` (descarta tudo) quando a FORMA está errada,
+// e `timerInativo()` (descarta só o cronômetro) quando o defeito é de um
+// campo: perder a sessão inteira por causa de um `endsAt` estragado
+// seria pior do que perder o cronômetro dela.
 export function validarSessaoLeitura(valor, agora = Date.now()) {
   if (!valor || valor.versao !== 1 || typeof valor.obraId !== "string") return null;
   if (valor.usuarioId !== null && valor.usuarioId !== undefined && typeof valor.usuarioId !== "string") {
