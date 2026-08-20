@@ -399,9 +399,22 @@ export default function SessaoLeituraGlobal() {
   const [agora, setAgora] = useState(sessao?.atualizadaEm || 0);
   const obra = useMemo(() => obras.find((item) => item.id === sessao?.obraId), [obras, sessao?.obraId]);
 
+  // ---------- a sessão é da conta, não do aparelho ----------
+  // Ela vive no localStorage, e o `logout()` não a alcança: ele limpa o
+  // prefixo `cache:` e as chaves de progresso, e a chave daqui é
+  // `estante:sessao-leitura:v1`. Sem esta guarda, quem entrasse depois
+  // veria a obra de quem saiu — que é justamente o que o cache da
+  // estante tem o cuidado de evitar.
+  //
+  // `usuarioId == null` também encerra, e não é excesso: sessão sem dono
+  // é sessão que não dá para provar que é sua. O caso existe — a sessão
+  // nasce com `get().user?.id`, que é `undefined` se a obra for aberta
+  // antes de a sessão de auth assentar —, e tratá-la como "de todos"
+  // deixaria justamente a mais duvidosa atravessar a troca de conta.
   useEffect(() => {
-    if (sessao?.usuarioId && user?.id && sessao.usuarioId !== user.id) encerrar();
-  }, [sessao?.usuarioId, user?.id, encerrar]);
+    if (!user?.id || !sessao) return;
+    if (sessao.usuarioId !== user.id) encerrar();
+  }, [sessao, user?.id, encerrar]);
 
   useEffect(() => {
     const atualizar = () => {

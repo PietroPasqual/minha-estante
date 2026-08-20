@@ -179,3 +179,47 @@ describe("Modo Foco e painel persistente", () => {
     expect(useStore.getState().sessaoLeitura, "a sessão foi perdida na abertura").toBeTruthy();
   });
 });
+
+// ---------- a sessão é da conta, não do aparelho ----------
+// Ela mora no localStorage, e o `logout()` não a alcança: ele limpa o
+// prefixo `cache:` e as chaves de progresso, e a chave da sessão é
+// `estante:sessao-leitura:v1`. A guarda no componente é a única coisa
+// entre "sair da conta" e "a próxima pessoa ver a obra de quem saiu".
+//
+// Ela não tinha teste nenhum.
+describe("a sessão não atravessa a troca de conta", () => {
+  const sessaoDe = (dono) => ({ ...criarSessaoLeitura("obra-1", Date.now(), dono) });
+
+  const montarCom = (sessao, user) => {
+    useStore.setState({
+      sessaoLeitura: sessao,
+      sessaoLeituraAntiga: false,
+      modoFocoAberto: false,
+      trocaSessaoPendente: null,
+      confirmarEncerrarSessao: false,
+      carregando: false,
+      obras: [{ id: "obra-1", name: "Obra", chapter: 1 }],
+      user,
+    });
+    render(<SessaoLeituraGlobal />);
+  };
+
+  it("encerra a sessão de outra conta", () => {
+    montarCom(sessaoDe("u1"), { id: "u2" });
+    expect(useStore.getState().sessaoLeitura, "a sessão de u1 sobreviveu para u2").toBeNull();
+  });
+
+  it("mantém a sessão da própria conta", () => {
+    montarCom(sessaoDe("u1"), { id: "u1" });
+    expect(useStore.getState().sessaoLeitura).toBeTruthy();
+  });
+
+  // Sessão sem dono é sessão que não dá para provar que é sua. Ela só
+  // aparece com armazenamento corrompido — o `HomePage` (e o Card, que
+  // inicia a sessão) exigem `user` para renderizar. Tratá-la como "de
+  // todos" deixaria justamente a mais duvidosa atravessar.
+  it("encerra a sessão sem dono", () => {
+    montarCom(sessaoDe(null), { id: "u1" });
+    expect(useStore.getState().sessaoLeitura, "sessão sem dono sobreviveu").toBeNull();
+  });
+});
