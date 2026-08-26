@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { filaAdd, filaEnviar, filaLer, filaLimpar } from "./fila";
+import { filaAdd, filaEnviar, filaLer, filaLimpar, filaConta } from "./fila";
 
 // ---------- dois envios ao mesmo tempo mandavam tudo duas vezes ----------
 // `sincronizar` é chamado ao abrir o app, a cada evento `online` e ao
@@ -32,6 +32,7 @@ const parado = () => {
 };
 
 beforeEach(() => {
+  filaConta("u1");
   localStorage.clear();
   filaLimpar();
 });

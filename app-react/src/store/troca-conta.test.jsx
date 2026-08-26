@@ -220,3 +220,48 @@ describe("progresso guardado no aparelho não passa para a próxima conta", () =
     expect(localStorage.getItem("estante:view")).toBe("grade");
   });
 });
+
+// ---------- a fila offline é a quarta coisa que troca de dono ----------
+// O cabeçalho do authSlice já dizia que `setUser` "limpa estante, social,
+// fila e telas de uma vez". Das quatro, a fila era a única que ele NÃO
+// tocava: ela vivia numa chave só do aparelho, e o que a conta A tinha
+// escrito sem rede subia depois pela conta B — com as credenciais de B, e
+// `obras.user_id` tem `default auth.uid()`. A obra de A nascia na estante
+// de B.
+describe("a fila offline segue a conta", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useStore.setState({ user: null, pendentes: 0 });
+  });
+
+  it("o que A enfileirou não vai para a fila de B", () => {
+    const { setUser, enfileirar } = useStore.getState();
+    setUser({ id: "A" });
+    enfileirar({ t: "update", id: "o1", fields: { chapter: 5 } });
+    expect(useStore.getState().pendentes).toBe(1);
+
+    setUser({ id: "B" });
+    expect(useStore.getState().pendentes, "B herdou a pendência de A").toBe(0);
+  });
+
+  it("e volta a aparecer quando A volta", () => {
+    const { setUser, enfileirar } = useStore.getState();
+    setUser({ id: "A" });
+    enfileirar({ t: "update", id: "o1", fields: { chapter: 5 } });
+    setUser({ id: "B" });
+    setUser({ id: "A" });
+    expect(useStore.getState().pendentes, "a alteração de A se perdeu").toBe(1);
+  });
+
+  // Sem isto, quem tinha fila guardada de uma sessão anterior entrava e
+  // via `pendentes: 0` — e `sincronizar` desiste na primeira linha
+  // quando a contagem é zero, então a fila nunca subia.
+  it("o primeiro login da sessão já enxerga a fila guardada", () => {
+    localStorage.setItem(
+      "sync:fila:A",
+      JSON.stringify([{ t: "update", id: "o1", fields: { chapter: 5 }, n: 1, userId: "A" }])
+    );
+    useStore.getState().setUser({ id: "A" });
+    expect(useStore.getState().pendentes).toBe(1);
+  });
+});

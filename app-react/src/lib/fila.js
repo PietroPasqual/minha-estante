@@ -5,7 +5,46 @@
 
 import { escreverJson, lerJson, remover } from "./armazenamento";
 
-const CHAVE = "sync:fila";
+// ---------- a fila é DE UMA CONTA, não do aparelho ----------
+// Ela era uma chave só, `sync:fila`, e nada nela dizia de quem era. Só
+// `sairComSeguranca` a esvaziava — o caminho deliberado de sair. Sessão
+// expirada, token que não renova e login de outra aba passam por
+// `setUser`, que limpa dezoito chaves de estado e não tocava nesta.
+//
+// O resultado é o pior tipo de defeito que este app pode ter: a conta B
+// enviando, com as credenciais dela, o que a conta A escreveu sem rede.
+// Como `obras.user_id` tem `default auth.uid()`, a obra de A nasceria
+// dentro da estante de B.
+//
+// Agora cada conta tem a sua gaveta, e a operação carrega o dono. As
+// duas coisas, e não uma: a chave separa, e o `userId` de cada operação
+// é o que permite RECUSAR o que estiver na gaveta errada em vez de
+// confiar no nome dela.
+const PREFIXO = "sync:fila";
+
+// A chave de antes desta versão. Fica aqui só para a migração de uma vez
+// — ver `adotarFilaAntiga`.
+const CHAVE_ANTIGA = PREFIXO;
+
+const chaveDe = (dono) => `${PREFIXO}:${dono}`;
+
+// ---------- quem é a conta ativa ----------
+// Estado de módulo, como o `contador`, o `noAr` e o `emVoo` logo abaixo:
+// existe UMA sessão por vez, e a fila é dela. Quem diz é o `setUser` do
+// authSlice, que é o único lugar do app onde a sessão muda.
+//
+// Nasce nulo de propósito. Sem conta não se lê fila nenhuma (devolve
+// vazio) e não se ENFILEIRA: perder uma escrita porque ninguém disse de
+// quem ela é seria trocar o defeito de misturar pelo de sumir. Por isso
+// `filaAdd` recusa alto, com erro, em vez de engolir.
+let conta = null;
+
+export function filaConta(dono) {
+  conta = dono || null;
+  return conta;
+}
+
+export const filaContaAtual = () => conta;
 
 export const estaOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
@@ -51,22 +90,57 @@ export const ehDuplicata = (e) =>
   String((e && e.code) || "") === "23505" ||
   /duplicate key|already exists/i.test(String((e && e.message) || ""));
 
+// ---------- a fila que já estava no aparelho ----------
+// Quem atualizar o app com escritas pendentes tem elas na chave antiga,
+// sem dono. Apagá-las seria perder alteração de gente; deixá-las seria
+// mantê-las globais para sempre.
+//
+// Então elas são ADOTADAS uma vez, pela primeira conta que abrir o app
+// depois da atualização, e ganham o `userId` dela. O app nunca enfileira
+// deslogado, então essas operações são de alguém que usou ESTE aparelho.
+//
+// A janela em que isso erra é estreita e vale dizer qual é: A escreve
+// sem rede, não sincroniza, e B entra antes de A voltar. Aí B adota o
+// que era de A — exatamente o que este arquivo existe para impedir. É o
+// preço de uma migração que não descarta, e ela acontece UMA vez; a
+// partir da segunda abertura cada conta já tem a sua gaveta.
+function adotarFilaAntiga(dono) {
+  const antiga = lerJson(CHAVE_ANTIGA, null);
+  if (!Array.isArray(antiga) || !antiga.length) {
+    if (antiga != null) remover(CHAVE_ANTIGA);
+    return null;
+  }
+  const minha = lerJson(chaveDe(dono), []);
+  const juntas = [...(Array.isArray(minha) ? minha : []), ...antiga.map((o) => ({ ...o, userId: dono }))];
+  escreverJson(chaveDe(dono), juntas);
+  remover(CHAVE_ANTIGA);
+  return juntas;
+}
+
 export function filaLer() {
-  const f = lerJson(CHAVE, []);
+  if (!conta) return [];
+  const adotada = adotarFilaAntiga(conta);
+  if (adotada) return adotada;
+  const f = lerJson(chaveDe(conta), []);
   // lista é o contrato: um valor guardado que não seja array (chave
   // sobrescrita à mão, formato antigo) derrubaria todo mundo que itera
   return Array.isArray(f) ? f : [];
 }
 
 export function filaGravar(f) {
-  escreverJson(CHAVE, f);
+  if (!conta) return f;
+  escreverJson(chaveDe(conta), f);
   return f;
 }
 
 export const filaTamanho = () => filaLer().length;
 
+// Esvazia a gaveta da conta ATIVA. Nunca a de outra: `sairComSeguranca`
+// chama isto depois de confirmar que não sobrou nada para enviar, e a
+// pendência de quem não está logado não é assunto de quem está.
 export function filaLimpar() {
-  remover(CHAVE);
+  if (!conta) return;
+  remover(chaveDe(conta));
 }
 
 // ---------- cada operação ganha um número ----------
@@ -81,7 +155,20 @@ export function filaLimpar() {
 // estava na fila.
 let contador = 0;
 const proximoNumero = (f) => {
-  if (!contador) contador = f.reduce((m, o) => Math.max(m, o.n || 0), 0);
+  // ---------- e agora há mais de uma gaveta ----------
+  // Antes era `if (!contador)`: semeava uma vez e nunca mais. Com uma
+  // fila por conta isso passou a poder repetir número — reabrir o app
+  // com a conta B (gaveta vazia) semeia zero, e a primeira operação de B
+  // nasce com o mesmo `n` que uma de A guardada ao lado.
+  //
+  // Hoje isso é inofensivo (as filas não se misturam, e `n` só é
+  // comparado dentro de um envio), mas é o tipo de coincidência que
+  // vira defeito quando alguém mexer no `noAr`. Tomar o máximo a cada
+  // leitura custa nada e tira a coincidência do caminho.
+  contador = Math.max(
+    contador,
+    f.reduce((m, o) => Math.max(m, o.n || 0), 0)
+  );
   return ++contador;
 };
 
@@ -102,8 +189,23 @@ const noAr = new Set();
 // e envio a mais de `update` é idempotente, enquanto fusão perdida é
 // alteração perdida.
 export function filaAdd(op) {
+  // ---------- recusa, e não exceção ----------
+  // Sem conta não há gaveta onde pôr isto, e guardar "para resolver
+  // depois" deixaria a operação sem dono — o defeito que este arquivo
+  // passou a impedir.
+  //
+  // A primeira versão lançava, para ser alto em vez de silencioso. Era
+  // errado, e a suíte mostrou por quê: `publicarNoFeed` enfileira de
+  // dentro de um `.catch()`, com contrato escrito de "nunca trava nada e
+  // nunca avisa de erro". Um `throw` ali não fica alto — vira rejeição
+  // solta, que não avisa ninguém E ainda pode derrubar o que veio depois.
+  //
+  // Então devolve `false`, e quem precisa que a pessoa saiba é o
+  // `enfileirar` do syncSlice, que tem tela para isso. O feed, que pediu
+  // silêncio, continua em silêncio.
+  if (!conta) return false;
   let f = filaLer();
-  op = { ...op, n: proximoNumero(f) };
+  op = { ...op, userId: conta, n: proximoNumero(f) };
   const parado = (x) => !noAr.has(x.n);
 
   if (op.t === "update") {
@@ -195,11 +297,24 @@ export function filaEnviar(fns) {
 // O que falhar continua guardado para a próxima tentativa.
 // Devolve { enviados, remapeados } — remapeados liga id temporário → id real.
 async function enviarAgora({ criar, atualizar, remover, leitura, atividade }) {
-  const f = filaLer();
-  if (!f.length) return { enviados: 0, remapeados: {} };
+  if (!conta) return { enviados: 0, remapeados: {}, emQuarentena: 0 };
+  const todas = filaLer();
+
+  // ---------- a segunda tranca, e o motivo de ela existir ----------
+  // A gaveta é por conta, então isto deveria estar sempre vazio. Deveria
+  // não basta: se um dia uma chave for lida com o id errado, é este
+  // filtro que impede a operação de subir assinada por quem não a fez.
+  //
+  // Ela não é enviada NEM apagada — fica na gaveta, esperando a conta
+  // dona voltar. Descartar seria perder alteração de gente; enviar seria
+  // o defeito original.
+  const f = todas.filter((o) => !o.userId || o.userId === conta);
+  const emQuarentena = todas.length - f.length;
+  if (!f.length) return { enviados: 0, remapeados: {}, emQuarentena };
   f.forEach((o) => noAr.add(o.n));
   try {
-    return await despachar(f, { criar, atualizar, remover, leitura, atividade });
+    const r = await despachar(f, { criar, atualizar, remover, leitura, atividade });
+    return { ...r, emQuarentena };
   } finally {
     f.forEach((o) => noAr.delete(o.n));
   }

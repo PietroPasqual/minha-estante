@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   filaAdd,
   filaLer,
+  filaConta,
   filaLimpar,
   filaEnviar,
   ehTemporario,
@@ -11,7 +12,10 @@ import {
 } from "./fila";
 
 describe("fila offline", () => {
-  beforeEach(() => filaLimpar());
+  beforeEach(() => {
+    filaConta("u1");
+    filaLimpar();
+  });
 
   it("guarda uma operação simples", () => {
     filaAdd({ t: "update", id: "o1", fields: { chapter: 5 } });

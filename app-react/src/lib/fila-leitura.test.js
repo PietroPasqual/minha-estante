@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { filaAdd, filaEnviar, filaLer, filaLimpar, idTemporario } from "./fila";
+import { filaAdd, filaEnviar, filaLer, filaLimpar, idTemporario, filaConta } from "./fila";
 
 // ---------- O quarto tipo de operação ----------
 // Ler offline nunca chegava à tabela `leituras`: a gravação do capítulo
@@ -8,6 +8,7 @@ import { filaAdd, filaEnviar, filaLer, filaLimpar, idTemporario } from "./fila";
 // `obras.chapter` subir 30 e o histórico ganhar nada — a sequência 🔥 e
 // o mapa de calor já mentiam por causa disso.
 beforeEach(() => {
+  filaConta("u1");
   localStorage.clear();
   filaLimpar();
 });
