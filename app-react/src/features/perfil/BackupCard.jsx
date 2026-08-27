@@ -18,6 +18,7 @@ export default function BackupCard() {
   // alcançável depois disso.
   const [naoEntrou, setNaoEntrou] = useState(null);
   const [andamento, setAndamento] = useState(null);
+  const [saindo, setSaindo] = useState(null);
 
   const exportar = () => {
     try {
@@ -25,6 +26,29 @@ export default function BackupCard() {
       mostrarToast(`Exportadas ${n} obras.`);
     } catch (e) {
       mostrarToast(e.message);
+    }
+  };
+
+  // ---------- "todos os meus dados" é outra coisa ----------
+  // A exportação da estante leva as obras, num formato que a importação
+  // lê de volta. Esta leva tudo o que existe da conta no banco — perfil,
+  // mensagens, amizades, denúncias, referências ao que foi enviado —, e
+  // não volta pela importação. O arquivo diz isso por dentro, e o botão
+  // diz por fora.
+  const exportarTudo = async () => {
+    setSaindo({ feitas: 0, total: 1, o_que: "" });
+    try {
+      const arquivo = await backupService.exportarTodosOsDados(user.id, setSaindo);
+      const linhas = Object.values(arquivo.contagem).reduce((a, b) => a + b, 0);
+      mostrarToast(
+        arquivo.completo
+          ? `Seus dados saíram: ${linhas} registros.`
+          : `Saíram ${linhas} registros, mas ${arquivo.incompleto.length} parte(s) faltaram — veja "incompleto" no arquivo.`
+      );
+    } catch (e) {
+      mostrarToast(e.message || "Não foi possível exportar seus dados.");
+    } finally {
+      setSaindo(null);
     }
   };
 
@@ -83,10 +107,10 @@ export default function BackupCard() {
       </span>
       <div className="backup-row" role="group" aria-labelledby="g-backup">
         <button type="button" className="btn-fetch" onClick={exportar}>
-          <IconBaixar /> Exportar dados
+          <IconBaixar /> Exportar estante
         </button>
         <button type="button" className="btn-fetch" onClick={() => arquivoRef.current?.click()}>
-          <IconEnviar /> Importar dados
+          <IconEnviar /> Importar estante
         </button>
         <input
           ref={arquivoRef}
@@ -116,6 +140,22 @@ export default function BackupCard() {
 
       <div className="fetch-hint" style={{ marginTop: 6 }}>
         Exporta suas obras num arquivo. Guarde como segurança ou leve para outra conta.
+      </div>
+
+      <div className="backup-tudo">
+        <button type="button" className="btn-fetch" onClick={exportarTudo} disabled={!!saindo}>
+          <IconBaixar /> {saindo ? "Reunindo…" : "Exportar todos os meus dados"}
+        </button>
+        {saindo && saindo.o_que && (
+          <span className="fetch-hint" role="status">
+            {saindo.o_que.replace(/_/g, " ")}…
+          </span>
+        )}
+        <div className="fetch-hint" style={{ marginTop: 6 }}>
+          Tudo o que este app guarda de você: perfil, obras e anotações, leituras, coleções,
+          amigos, mensagens, publicações, denúncias e a lista do que você enviou. É uma cópia
+          para leitura — para restaurar a estante, use "Exportar estante".
+        </div>
       </div>
     </div>
   );

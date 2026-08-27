@@ -1,3 +1,4 @@
+import { sb } from "../lib/supabase";
 import * as estanteService from "./estanteService";
 import { baixarArquivo } from "../lib/navegador";
 import { escrever } from "../lib/armazenamento";
@@ -10,6 +11,7 @@ import {
   relatorio,
   repartir,
 } from "../lib/backup";
+import { FONTES, montarCompleto, nomeDoArquivo } from "../lib/exportacao";
 
 // ---------- Camada de serviço: Backup ----------
 // Exporta as obras num JSON e importa de volta sem duplicar.
@@ -131,3 +133,59 @@ export function baixarRelatorio(resultado) {
 }
 
 export { CAMPOS_DA_OBRA };
+
+
+// ---------- Exportar TODOS os meus dados ----------
+// Outra coisa que a exportação da estante: é tudo o que existe desta
+// conta no banco — perfil, mensagens, amizades, denúncias, referências
+// ao que foi enviado. Serve para levar embora, para conferir o que o app
+// guarda, e para antes de apagar a conta.
+//
+// Roda com a sessão da própria pessoa: quem decide o que ela pode ler é
+// a RLS, e não este arquivo. Se uma política mudar amanhã, a exportação
+// devolve menos — e o campo `incompleto` conta isso, em vez de entregar
+// um arquivo furado com cara de completo.
+/**
+ * @param {string} userId
+ * @param {(p: {feitas: number, total: number, o_que: string}) => void} [aoAndar]
+ */
+export async function reunirTodosOsDados(userId, aoAndar) {
+  const dados = {};
+  const erros = [];
+
+  for (let i = 0; i < FONTES.length; i++) {
+    const fonte = FONTES[i];
+    if (aoAndar) aoAndar({ feitas: i, total: FONTES.length, o_que: fonte.chave });
+    try {
+      let consulta = sb.from(fonte.tabela).select("*");
+      if (fonte.por) consulta = consulta.eq(fonte.por, userId);
+      // Amizade e seguir têm dois lados, e os dois são dado desta
+      // pessoa: quem ela adicionou e quem a adicionou.
+      if (fonte.ou) {
+        consulta = consulta.or(fonte.ou.map((c) => `${c}.eq.${userId}`).join(","));
+      }
+      const { data, error } = await consulta;
+      if (error) throw error;
+      dados[fonte.chave] = data || [];
+    } catch (e) {
+      // Uma tabela que falha não pode levar as outras dezenove junto —
+      // mas também não pode sumir sem deixar rastro.
+      dados[fonte.chave] = [];
+      erros.push({ o_que: fonte.chave, motivo: motivoLegivel(e) });
+    }
+  }
+
+  if (aoAndar) aoAndar({ feitas: FONTES.length, total: FONTES.length, o_que: "" });
+  return montarCompleto({ dados, erros });
+}
+
+/**
+ * Reúne e baixa. Devolve o arquivo montado para quem chamou poder dizer
+ * o que saiu — e o que não saiu.
+ */
+export async function exportarTodosOsDados(userId, aoAndar) {
+  const arquivo = await reunirTodosOsDados(userId, aoAndar);
+  const ok = baixarArquivo(JSON.stringify(arquivo, null, 2), nomeDoArquivo());
+  if (!ok) throw new Error("O navegador bloqueou o download. Tente por outro navegador.");
+  return arquivo;
+}

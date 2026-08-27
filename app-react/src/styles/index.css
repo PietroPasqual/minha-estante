@@ -4700,6 +4700,17 @@
     border-radius: 10px;
     background: rgba(var(--ink-rgb), 0.03);
   }
+  /* ---------- a exportação completa ---------- */
+  /* Separada por uma linha, e não por cor: ela não é um alerta, é outra
+     coisa — e misturá-la aos dois botões de estante faria parecer que
+     são três formas do mesmo backup. */
+  .backup-tudo {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(var(--ink-rgb), 0.1);
+  }
+  .backup-tudo .btn-fetch { width: 100%; }
+
   .backup-falhas p {
     margin: 0 0 8px;
     font-size: 14px;

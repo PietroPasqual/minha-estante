@@ -4,10 +4,12 @@ import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
 const exportarObras = vi.fn();
 const importarObras = vi.fn();
 const baixarRelatorio = vi.fn(() => true);
+const exportarTodosOsDados = vi.fn();
 vi.mock("../../../services/backupService", () => ({
   exportarObras: (...a) => exportarObras(...a),
   importarObras: (...a) => importarObras(...a),
   baixarRelatorio: (...a) => baixarRelatorio(...a),
+  exportarTodosOsDados: (...a) => exportarTodosOsDados(...a),
 }));
 
 // O retorno da importação passou a ter quatro montes — criadas,
@@ -40,15 +42,66 @@ beforeEach(() => {
   mostrarToast.mockClear();
   baixarRelatorio.mockClear();
   baixarRelatorio.mockReturnValue(true);
+  exportarTodosOsDados.mockReset();
 });
 
-describe("BackupCard — exportar", () => {
+describe("BackupCard — exportar a estante", () => {
   it("exporta e avisa quantas obras saíram", () => {
     exportarObras.mockReturnValue(5);
     montar([{ id: "1" }]);
-    const { getByText } = render(<BackupCard />);
-    fireEvent.click(getByText(/Exportar dados/));
+    const { getByRole } = render(<BackupCard />);
+    fireEvent.click(getByRole("button", { name: /Exportar estante/ }));
     expect(mostrarToast).toHaveBeenCalledWith("Exportadas 5 obras.");
+  });
+});
+
+// ---------- e "todos os meus dados", que é outra coisa ----------
+// A exportação da estante leva as obras. Esta leva tudo o que o app
+// guarda da conta — e não volta pela importação.
+describe("BackupCard — exportar todos os dados", () => {
+  const arquivo = (parcial = {}) => ({
+    completo: true,
+    contagem: { obras: 12, mensagens: 30 },
+    ...parcial,
+  });
+
+  it("os dois botões são coisas diferentes, e dizem isso", () => {
+    montar([]);
+    const { getByRole } = render(<BackupCard />);
+    expect(getByRole("button", { name: /Exportar estante/ })).toBeTruthy();
+    expect(getByRole("button", { name: /Exportar todos os meus dados/ })).toBeTruthy();
+  });
+
+  it("conta quantos registros saíram", async () => {
+    exportarTodosOsDados.mockResolvedValue(arquivo());
+    montar([]);
+    const { getByText } = render(<BackupCard />);
+    fireEvent.click(getByText(/Exportar todos os meus dados/));
+    await waitFor(() => expect(mostrarToast).toHaveBeenCalledWith("Seus dados saíram: 42 registros."));
+  });
+
+  // Um arquivo furado com cara de completo é pior do que nenhum: a
+  // pessoa guarda e só descobre quando precisa.
+  it("com parte faltando, avisa que está incompleto", async () => {
+    exportarTodosOsDados.mockResolvedValue(
+      arquivo({ completo: false, incompleto: [{ o_que: "mensagens", motivo: "recusou" }] })
+    );
+    montar([]);
+    const { getByText } = render(<BackupCard />);
+    fireEvent.click(getByText(/Exportar todos os meus dados/));
+    await waitFor(() => {
+      expect(mostrarToast.mock.calls.at(-1)[0]).toMatch(/1 parte\(s\) faltaram/);
+    });
+  });
+
+  it("falha ao exportar chega à tela com o motivo", async () => {
+    exportarTodosOsDados.mockRejectedValue(new Error("O navegador bloqueou o download."));
+    montar([]);
+    const { getByText } = render(<BackupCard />);
+    fireEvent.click(getByText(/Exportar todos os meus dados/));
+    await waitFor(() =>
+      expect(mostrarToast).toHaveBeenCalledWith("O navegador bloqueou o download.")
+    );
   });
 });
 
