@@ -32,6 +32,26 @@
 
 
 -- ============================================================
+--  PARTE 0 — o apoio que as regras precisam
+--
+--  CHECK não aceita subconsulta, então medir "a maior etiqueta do
+--  array" precisa de uma função IMMUTABLE. `strict` para nulo devolver
+--  nulo sem entrar no corpo, e `coalesce` no fim para array vazio
+--  responder 0 em vez de nulo — um CHECK que dá nulo passa, e passar
+--  calado é o oposto do que se quer aqui.
+-- ============================================================
+create or replace function public.maior_texto(t text[])
+returns integer
+language sql
+immutable
+strict
+set search_path = ''
+as $$
+  select coalesce(max(char_length(x)), 0)::integer from unnest(t) x
+$$;
+
+
+-- ============================================================
 --  PARTE 1 — as regras
 -- ============================================================
 
@@ -94,15 +114,19 @@ begin
   --  folga larga. O teto por etiqueta impede a tag que é um texto
   --  inteiro, e o `<= 30` impede o array que é um banco de dados.
   --
-  --  A conferência do tamanho de cada uma percorre o array: `not exists`
-  --  em vez de `all`, porque `all` não aceita subconsulta em CHECK.
+  --  ---------- por que uma função, e não uma subconsulta ----------
+  --  Medir a maior etiqueta pede percorrer o array, e CHECK não aceita
+  --  subconsulta de jeito nenhum — nem `select max(...) from unnest`,
+  --  nem `all (select ...)`. O caminho que existe é uma função
+  --  IMMUTABLE, que o Postgres aceita porque promete sempre responder o
+  --  mesmo para a mesma entrada.
   -- ----------------------------------------------------------
   if not exists (select 1 from pg_constraint where conname = 'obras_tags_check') then
     alter table public.obras
       add constraint obras_tags_check
       check (
         coalesce(array_length(tags, 1), 0) <= 30
-        and coalesce((select max(char_length(t)) from unnest(tags) t), 0) <= 60
+        and public.maior_texto(tags) <= 60
       ) not valid;
   end if;
 
@@ -237,7 +261,7 @@ union all
 select 'obras.tags demais ou longas demais',
        count(*) from public.obras
         where coalesce(array_length(tags, 1), 0) > 30
-           or coalesce((select max(char_length(t)) from unnest(tags) t), 0) > 60
+           or public.maior_texto(tags) > 60
 union all
 select 'leituras.delta fora da faixa',
        count(*) from public.leituras where delta <= 0 or delta > 999999

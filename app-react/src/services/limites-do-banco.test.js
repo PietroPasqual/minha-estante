@@ -115,7 +115,7 @@ describe("as regras que a auditoria pediu estão todas lá", () => {
     ["delta positivo", /delta > 0/],
     ["visitas não negativas", /total >= 0/],
     ["quantidade de tags", /array_length\(tags, 1\), 0\) <= \d+/],
-    ["tamanho de cada tag", /max\(char_length\(t\)\)/],
+    ["tamanho de cada tag", /maior_texto\(tags\) <= \d+/],
     ["quantidade de volumes", /jsonb_array_length\(volumes\) <= \d+/],
     ["estrutura dos volumes", /@\.v\.type\(\) != "number"/],
     ["tamanho do endpoint de push", /char_length\(endpoint\) between/],

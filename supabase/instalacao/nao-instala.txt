@@ -1,0 +1,72 @@
+# ============================================================
+#  Os .sql que NÃO entram numa instalação limpa — e por quê
+#
+#  Formato: <arquivo>: <motivo>
+#  O `instalacao-limpa.test.js` exige que todo .sql de supabase/ esteja
+#  aqui ou na `ordem.txt`.
+# ============================================================
+
+# ---------- já contidos no retrato ----------
+# Estas são as migrações históricas: cada uma criou tabela ou coluna que
+# o `esquema-atual.sql` já traz. Rodá-las de novo não faria mal (são
+# "if not exists"), mas seria repetir o mesmo trabalho e dar a impressão
+# de que a ordem entre elas ainda importa. Elas ficam no repositório
+# porque explicam POR QUE cada coisa é como é.
+atividades.sql: histórico — já no esquema-atual.sql
+busca-cache.sql: histórico — já no esquema-atual.sql
+chat-em-escala.sql: histórico — já no esquema-atual.sql
+comentarios.sql: histórico — já no esquema-atual.sql
+crescimento.sql: histórico — já no esquema-atual.sql
+curtidas-atividade.sql: histórico — já no esquema-atual.sql
+erros.sql: histórico — já no esquema-atual.sql
+feed-desligado.sql: histórico — já no esquema-atual.sql
+feed-preferencias.sql: histórico — já no esquema-atual.sql
+feed-publico.sql: histórico — já no esquema-atual.sql
+finalizacoes.sql: histórico — já no esquema-atual.sql
+grupo-so-com-amigos.sql: histórico — já no esquema-atual.sql
+listas-publicas.sql: histórico — já no esquema-atual.sql
+meta-semanal.sql: histórico — já no esquema-atual.sql
+midias-tmdb.sql: histórico — já no esquema-atual.sql
+midias.sql: histórico — já no esquema-atual.sql
+nick-no-cadastro.sql: histórico — já no esquema-atual.sql
+notas-comunidade.sql: histórico — já no esquema-atual.sql
+notas-em-tabela-propria.sql: histórico — já no esquema-atual.sql
+postou.sql: histórico — já no esquema-atual.sql
+previa-do-link.sql: histórico — já no esquema-atual.sql
+push-setup.sql: histórico — já no esquema-atual.sql
+releituras.sql: histórico — já no esquema-atual.sql
+repost.sql: histórico — já no esquema-atual.sql
+repost-fix-recursao.sql: histórico — já no esquema-atual.sql
+resenhas.sql: histórico — já no esquema-atual.sql
+seguidores.sql: histórico — já no esquema-atual.sql
+share-em-tabela-propria.sql: histórico — já no esquema-atual.sql
+status-em-pausa.sql: histórico — já no esquema-atual.sql
+titulo-perfil.sql: histórico — já no esquema-atual.sql
+visibilidade-publica-padrao.sql: histórico — já no esquema-atual.sql
+volumes.sql: histórico — já no esquema-atual.sql
+
+# ---------- passos DESTRUTIVOS de migrações já feitas ----------
+# Estes derrubam coluna que saiu de lugar. Num banco novo a coluna nunca
+# existiu, então não há o que derrubar — e rodá-los num banco antigo que
+# ainda não migrou os dados APAGARIA o conteúdo. Ficam de fora por
+# segurança, e o cabeçalho de cada um explica a sequência.
+notas-remover-de-obras.sql: destrutivo — segunda etapa de uma migração já concluída
+share-remover-do-perfis.sql: destrutivo — segunda etapa de uma migração já concluída
+
+# ---------- os baldes, agora reunidos ----------
+# O conteúdo dos dois está no storage-completo.sql, que também põe
+# limite de tamanho e tipos. Ficam no repositório como registro.
+perfil-avatar-setup.sql: substituído pelo storage-completo.sql
+posts-storage-setup.sql: substituído pelo storage-completo.sql
+
+# ---------- correções já embutidas no rodar-tudo.sql ----------
+correcoes-seguranca.sql: parte 1 do rodar-tudo.sql
+melhorias-banco.sql: parte 2 do rodar-tudo.sql
+fechar-anon.sql: correção pontual, já no rodar-tudo.sql
+
+# ---------- ferramentas: leem ou limpam, não montam ----------
+auditoria.sql: relatório — só lê
+conferir.sql: relatório — só lê
+gerar-esquema-atual.sql: gerador do retrato — só lê
+limpar-capas-mangadex.sql: faxina — roda quando se decide rodar
+limpar-storage.sql: faxina — roda quando se decide rodar

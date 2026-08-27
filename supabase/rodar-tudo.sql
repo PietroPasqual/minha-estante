@@ -65,6 +65,16 @@ create policy "dono adiciona membros" on grupo_membros for insert
 -- função, e "create or replace" não faz isso — recusa com "cannot
 -- change return type of existing function". Por isso o drop e, depois
 -- de recriar, os grants de volta, que o drop leva junto.
+--
+-- ---------- este corpo tinha ficado para trás ----------
+-- Ele lia `perfis.share_id`, e o token mudou de casa para a
+-- `perfis_share` (share-em-tabela-propria.sql) — a coluna não existe
+-- mais. Como o passo é "drop e cria", rodar este arquivo de novo
+-- derrubava a função que funciona e falhava ao recriá-la: o cabeçalho
+-- promete "pode rodar mais de uma vez sem medo", e não podia. Quem
+-- achou foi o teste de instalação limpa.
+--
+-- A coluna `tipo` entra pelo mesmo motivo: produção já a devolve.
 
 drop function if exists public.estante_publica(uuid);
 
@@ -73,7 +83,7 @@ returns table (
   id uuid, name text, link text, chapter numeric, status text,
   favorite boolean, rating numeric, cover_url text, tags text[],
   last_chapter numeric, first_chapter numeric, serie text,
-  updated_at timestamptz, dono text
+  updated_at timestamptz, dono text, tipo text
 )
 language sql stable security definer set search_path to 'public'
 as $function$
@@ -81,11 +91,12 @@ as $function$
     o.id, o.name, o.link, o.chapter, o.status, o.favorite,
     o.rating, o.cover_url, o.tags, o.last_chapter, o.first_chapter,
     o.serie, o.updated_at,
-    coalesce(u.raw_user_meta_data ->> 'display_name', 'Leitor') as dono
-  from public.perfis p
-  join public.obras o on o.user_id = p.user_id
-  join auth.users u on u.id = p.user_id
-  where p.share_id = share and p.share_enabled = true
+    coalesce(u.raw_user_meta_data ->> 'display_name', 'Leitor') as dono,
+    o.tipo
+  from public.perfis_share s
+  join public.obras o on o.user_id = s.user_id
+  join auth.users u on u.id = s.user_id
+  where s.share_id = share and s.share_enabled = true
 $function$;
 
 -- o link público é aberto por quem nem tem conta: sem isto, o `anon`

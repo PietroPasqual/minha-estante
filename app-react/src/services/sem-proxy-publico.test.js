@@ -7,7 +7,7 @@ const { invoke, rpc } = vi.hoisted(() => ({
 vi.mock("../lib/supabase", () => ({ sb: { functions: { invoke }, rpc } }));
 
 import { limparBuscas } from "./buscaCacheService";
-import { buscarViaMangaDex, buscarVolumes } from "./capitulosService";
+import { buscarViaMangaDex, buscarVolumes, conferirVarias } from "./capitulosService";
 
 // ---------- o que a pessoa digita não sai para terceiros ----------
 // A reserva do MangaDex eram três proxies CORS públicos:
@@ -49,6 +49,35 @@ describe("com a Edge Function fora do ar", () => {
     await expect(buscarVolumes("Berserk")).resolves.toBeNull();
     const chamados = global.fetch.mock.calls.map(([u]) => String(u));
     expect(chamados.filter((u) => TERCEIROS.test(u))).toEqual([]);
+  });
+});
+
+// ---------- a conferida em lote não pode parar no primeiro erro ----------
+// `conferirVarias` percorre a estante inteira. Antes, um MangaDex fora
+// do ar caía no proxy e quase nunca lançava; agora lança — e o `catch`
+// dentro do laço é o que garante que uma obra ruim não leve as outras.
+describe("conferir várias obras de uma vez", () => {
+  const obras = [
+    { id: "o1", name: "Berserk", tipo: "manga" },
+    { id: "o2", name: "Frieren", tipo: "manga" },
+  ];
+
+  it("a Edge Function fora do ar não derruba a conferida", async () => {
+    await expect(conferirVarias(obras)).resolves.toEqual({});
+  });
+
+  it("e avisa o progresso de todas, mesmo falhando", async () => {
+    const passos = [];
+    await conferirVarias(obras, (feito, total, nome) => passos.push([feito, total, nome]));
+    expect(passos).toEqual([
+      [1, 2, "Berserk"],
+      [2, 2, "Frieren"],
+    ]);
+  });
+
+  it("lista vazia não vai a lugar nenhum", async () => {
+    await expect(conferirVarias([])).resolves.toEqual({});
+    expect(invoke).not.toHaveBeenCalled();
   });
 });
 

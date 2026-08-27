@@ -83,7 +83,62 @@ create policy "capas: apagar arquivo da própria pasta"
   using (bucket_id = 'capas' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- ------------------------------------------------------------
---  3) Conferência
+--  3) As políticas de `avatars` e `posts`
+--
+--  Elas nasceram no perfil-avatar-setup.sql e no posts-storage-setup.sql,
+--  e vieram para cá pelo mesmo motivo que o `capas`: para os três
+--  baldes serem UM arquivo só, que monta o Storage inteiro do zero. Os
+--  dois originais continuam no repositório como registro — o de avatar
+--  também cria colunas de `perfis`, que não são assunto daqui.
+--
+--  São as MESMAS regras, com os mesmos nomes: rodar isto num banco que
+--  já as tem não muda nada.
+-- ------------------------------------------------------------
+drop policy if exists "avatares: leitura pública" on storage.objects;
+create policy "avatares: leitura pública"
+  on storage.objects for select
+  using (bucket_id = 'avatars');
+
+drop policy if exists "avatares: enviar na própria pasta" on storage.objects;
+create policy "avatares: enviar na própria pasta"
+  on storage.objects for insert
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "avatares: trocar da própria pasta" on storage.objects;
+create policy "avatares: trocar da própria pasta"
+  on storage.objects for update
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- É esta que o `descartarAvatar` usa para desfazer um envio que o perfil
+-- recusou. Sem ela, o arquivo novo fica órfão no balde.
+drop policy if exists "avatares: apagar da própria pasta" on storage.objects;
+create policy "avatares: apagar da própria pasta"
+  on storage.objects for delete
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "imagens de post: leitura pública" on storage.objects;
+create policy "imagens de post: leitura pública"
+  on storage.objects for select
+  using (bucket_id = 'posts');
+
+drop policy if exists "imagens de post: enviar na própria pasta" on storage.objects;
+create policy "imagens de post: enviar na própria pasta"
+  on storage.objects for insert
+  with check (bucket_id = 'posts' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "imagens de post: trocar da própria pasta" on storage.objects;
+create policy "imagens de post: trocar da própria pasta"
+  on storage.objects for update
+  using (bucket_id = 'posts' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "imagens de post: apagar da própria pasta" on storage.objects;
+create policy "imagens de post: apagar da própria pasta"
+  on storage.objects for delete
+  using (bucket_id = 'posts' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- ------------------------------------------------------------
+--  4) Conferência
 --
 --  Roda no fim e mostra uma tabela: cada balde, se tem limite, se tem
 --  lista de tipos, e quantas políticas responde. O esperado é

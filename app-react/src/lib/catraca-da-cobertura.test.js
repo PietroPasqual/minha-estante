@@ -18,7 +18,13 @@ import config from "../../vite.config.js";
 const raiz = resolve(import.meta.dirname, "../..");
 const ler = (caminho) => readFileSync(resolve(raiz, caminho), "utf8");
 
-const pisos = config.test.coverage.thresholds;
+// O `vite.config.js` virou uma FUNÇÃO de `({ mode })` quando os testes
+// precisaram alcançar `supabase/functions`, que fica fora da raiz do
+// Vite — a liberação do `fs.allow` vale só no modo `test`. Aqui o modo
+// não muda nada do que se mede, mas o config precisa ser resolvido.
+const resolvido = typeof config === "function" ? config({ mode: "test", command: "serve" }) : config;
+
+const pisos = resolvido.test.coverage.thresholds;
 
 describe("os pisos de cobertura", () => {
   // Os valores são a medição de 16/08/2026 arredondada para baixo. O
@@ -44,13 +50,13 @@ describe("os pisos de cobertura", () => {
 
 describe("o que a medição alcança", () => {
   it("olha o app inteiro, e não só o que algum teste importou", () => {
-    expect(config.test.coverage.include).toContain("src/**/*.{js,jsx}");
+    expect(resolvido.test.coverage.include).toContain("src/**/*.{js,jsx}");
   });
 
   // Contar os testes mediria o quanto o teste executa a si mesmo — perto
   // de 100% sempre, e sem significado nenhum.
   it("não conta os próprios testes", () => {
-    const fora = config.test.coverage.exclude;
+    const fora = resolvido.test.coverage.exclude;
     expect(fora).toContain("src/**/*.test.{js,jsx}");
     expect(fora).toContain("src/**/__tests__/**");
   });

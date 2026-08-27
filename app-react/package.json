@@ -14,7 +14,8 @@
     "typecheck": "tsc -p jsconfig.json --noEmit",
     "lint": "eslint src scripts",
     "format": "prettier --write \"src/**/*.{js,jsx}\"",
-    "format:check": "prettier --check \"src/**/*.{js,jsx}\""
+    "format:check": "prettier --check \"src/**/*.{js,jsx}\"",
+    "instalacao-limpa": "vitest run src/services/instalacao-limpa.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

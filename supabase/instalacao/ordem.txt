@@ -1,0 +1,50 @@
+# ============================================================
+#  A ordem de montar este banco do zero
+#
+#  Uma linha por arquivo, na ordem de execução. Linha começada por "#" é
+#  comentário; linha vazia é ignorada.
+#
+#  Todo .sql de supabase/ está classificado: ou aparece aqui, ou aparece
+#  em `nao-instala.txt` com o motivo. O `instalacao-limpa.test.js` cobra
+#  isso — um arquivo novo que ninguém classificou derruba o teste, e é
+#  assim que o esquecimento vira erro em vez de surpresa.
+# ============================================================
+
+# ---------- 1. o retrato do banco ----------
+# Tabelas, constraints, índices, funções e gatilhos. É gerado a partir
+# do catálogo do Postgres (ver gerar-esquema-atual.sql), então é o mais
+# fiel que existe — mas é um RETRATO, com data: o que entrou depois vem
+# na etapa 2.
+esquema-atual.sql
+
+# ---------- 2. o que entrou depois do retrato ----------
+# O retrato é de 2026-08-20 e não tem a tabela de denúncias, que veio
+# depois. Enquanto o gerador não for rodado de novo, ela entra aqui.
+denuncias.sql
+
+# ---------- 3. a RLS ----------
+# ANTES das políticas, e não depois: política sem RLS ligada não vale
+# nada — o Postgres nem a consulta. O `enable row level security` só
+# existia dentro das migrações históricas, e o retrato do banco não
+# registra esse estado; sem este passo, uma instalação limpa subia com
+# as políticas escritas e a RLS desligada em quase toda tabela.
+rls-ligada.sql
+
+# ---------- 4. as regras de acesso ----------
+# O RLS como está em produção. O arquivo avisa, no próprio cabeçalho,
+# que recria também os pontos frouxos que a auditoria apontou — por isso
+# a etapa 4 vem logo em seguida, e não é opcional.
+politicas-atuais.sql
+
+# ---------- 5. as correções ----------
+# Segurança e integridade que a auditoria pediu, num arquivo só.
+# Idempotente: pode rodar de novo sem medo.
+rodar-tudo.sql
+
+# ---------- 6. o Storage ----------
+# Os três baldes, com políticas, limite de tamanho e tipos.
+storage-completo.sql
+
+# ---------- 7. as regras novas de integridade ----------
+# Entram por último porque conferem colunas que as etapas acima criam.
+integridade.sql
