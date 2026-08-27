@@ -1247,6 +1247,9 @@ export const criarEstanteSlice = (set, get) => ({
       delete pendenteCap[id];
     }
 
+    // A fotografia da obra, com tudo que está na memória — inclusive a
+    // anotação, que não é coluna de `obras`. É ela que volta se o banco
+    // recusar.
     const obra = get().obras.find((o) => o.id === id);
     // A exclusão sai daqui a 5,2s. Nesse tempo a pessoa pode ter trocado
     // de conta: ver lib/conta.js.
@@ -1286,8 +1289,21 @@ export const criarEstanteSlice = (set, get) => ({
           capaService.apagarCapa(capa, get().user?.id);
         }
       } catch (e) {
-        if (erroDeRede(e)) get().enfileirar({ t: "delete", id });
-        else get().mostrarToast("Não foi possível excluir.");
+        if (erroDeRede(e)) {
+          get().enfileirar({ t: "delete", id });
+          return;
+        }
+        // ---------- a obra volta para a tela ----------
+        // Antes só saía o aviso, e a obra ficava fora da lista até o
+        // próximo recarregamento: a pessoa via "não foi possível
+        // excluir" numa estante onde a obra já não estava, e ia embora
+        // achando que tinha sido excluída.
+        //
+        // `inserirObra` e não `[obra, ...]`: se um evento de realtime já
+        // tiver reposto a linha, ela não pode aparecer duas vezes. É a
+        // mesma porta que o `salvarObra` usa, e pelo mesmo motivo.
+        get().mostrarToast("Não foi possível excluir. A obra continua na sua estante.");
+        if (obra && minha()) get().definirObras(inserirObra(get().obras, obra));
       }
     }, 5200);
   },
