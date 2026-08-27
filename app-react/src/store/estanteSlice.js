@@ -24,6 +24,10 @@
 
 import * as estanteService from "../services/estanteService";
 import { guardaDeConta } from "../lib/conta";
+
+// Devolvido por `salvarOpcional` quando a obra gravou e a anotação não:
+// quem chamou precisa saber para não dar um "salvo!" por cima do aviso.
+const NOTA_NAO_SALVA = "nota-nao-salva";
 import { NotaNaoSalva } from "../services/estanteService";
 import * as capaService from "../services/capaService";
 import { lerMeta, registrarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
@@ -992,7 +996,12 @@ export const criarEstanteSlice = (set, get) => ({
       } else if (e instanceof NotaNaoSalva) {
         // A obra GRAVOU. Reverter aqui desfaria na tela uma mudança que
         // está no banco, e a pessoa veria o status voltar sozinho.
+        //
+        // Devolve o aviso além de mostrá-lo: quem chamou pode ter um
+        // "Obra atualizada." logo em seguida, e ele apagaria este da
+        // tela — dizendo à pessoa justamente o contrário do que houve.
         get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
+        return NOTA_NAO_SALVA;
       } else {
         get().mostrarToast(`Não foi possível salvar o ${oque}.`);
         get().reverterObra(id);
@@ -1144,10 +1153,15 @@ export const criarEstanteSlice = (set, get) => ({
         // `salvarOpcional` e não `atualizarObra` direto: `campos` pode
         // levar `finalizacoes`, e quem não rodou o SQL teria a gravação
         // INTEIRA recusada — a obra nem mudaria de status.
-        await get().salvarOpcional(formAberto.id, campos, "obra");
+        const semNota = (await get().salvarOpcional(formAberto.id, campos, "obra")) ===
+          NOTA_NAO_SALVA;
         set({ formAberto: null });
-        get().definirObras(trocarObra(get().obras, formAberto.id, campos));
-        get().mostrarToast("Obra atualizada.");
+        // A tela não pode mostrar uma anotação que o banco não tem: ela
+        // pareceria guardada, e some no próximo carregamento.
+        get().definirObras(
+          trocarObra(get().obras, formAberto.id, semNota ? { ...campos, notes: null } : campos)
+        );
+        if (!semNota) get().mostrarToast("Obra atualizada.");
         publicar();
       } else {
         const obra = { ...dados, user_id: user.id };
@@ -1182,7 +1196,11 @@ export const criarEstanteSlice = (set, get) => ({
       // duas vezes o que já está gravado.
       if (e instanceof NotaNaoSalva) {
         set({ formAberto: null });
-        get().definirObras(trocarObra(get().obras, e.obra.id, { ...campos, notes: null }));
+        // `inserirObra` e não `trocarObra`: numa CRIAÇÃO a obra ainda
+        // não está na lista, e `trocarObra` devolve a lista intacta
+        // quando não acha o id — a obra ficava gravada no banco e
+        // invisível na tela até o próximo carregamento.
+        get().definirObras(inserirObra(get().obras, { ...e.obra, notes: null }));
         get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
       } else if (!erroDeRede(e)) {
         get().mostrarToast("Não foi possível salvar.");
