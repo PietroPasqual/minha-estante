@@ -23,6 +23,7 @@
 // precisa redesenhar quando elas mudam.
 
 import * as estanteService from "../services/estanteService";
+import { guardaDeConta } from "../lib/conta";
 import { NotaNaoSalva } from "../services/estanteService";
 import * as capaService from "../services/capaService";
 import { lerMeta, registrarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
@@ -248,6 +249,9 @@ export const criarEstanteSlice = (set, get) => ({
   carregarObras: async () => {
     const { user } = get();
     if (!user) return;
+    // A resposta desta carga pode chegar depois de a pessoa ter saído e
+    // entrado com outra conta. Ver lib/conta.js.
+    const minha = guardaDeConta(get);
 
     // mostra o que já se sabe enquanto a rede responde
     const salvas = lerCache("obras", user.id);
@@ -288,6 +292,9 @@ export const criarEstanteSlice = (set, get) => ({
 
     try {
       const obras = await estanteService.listarObras(user.id);
+      // Sem isto, a estante de quem saiu aparecia na sessão de quem
+      // entrou — desfazendo, sozinha, a limpeza que o `setUser` faz.
+      if (!minha()) return;
       set({ obras, novidades: novidadesDe(obras) });
       gravarObrasNoCache(user.id, obras);
 
@@ -298,8 +305,11 @@ export const criarEstanteSlice = (set, get) => ({
       const buscarHistorico = () =>
         leiturasRecentes()
           .then((leituras) => {
-            set({ leituras, streak: calcularStreak(leituras), melhor: melhorStreak(leituras) });
+            // O cache vai para a chave de `user.id`, que é a conta certa
+            // mesmo se outra tiver entrado; o `set` é que não pode.
             gravarCache("leituras", user.id, leituras);
+            if (!minha()) return;
+            set({ leituras, streak: calcularStreak(leituras), melhor: melhorStreak(leituras) });
           })
           .catch(() => {});
 
@@ -318,7 +328,7 @@ export const criarEstanteSlice = (set, get) => ({
           .filter(Boolean);
         if (!midias.length) return;
         return notasDaComunidade(midias)
-          .then((notasComunidade) => set({ notasComunidade }))
+          .then((notasComunidade) => minha() && set({ notasComunidade }))
           .catch(() => {});
       };
 
@@ -1238,6 +1248,9 @@ export const criarEstanteSlice = (set, get) => ({
     }
 
     const obra = get().obras.find((o) => o.id === id);
+    // A exclusão sai daqui a 5,2s. Nesse tempo a pessoa pode ter trocado
+    // de conta: ver lib/conta.js.
+    const minha = guardaDeConta(get);
     set({ confirmarId: null });
     get().definirObras(semObra(get().obras, id));
 
@@ -1249,6 +1262,16 @@ export const criarEstanteSlice = (set, get) => ({
     });
     setTimeout(async () => {
       if (cancelado) return;
+      // ---------- trocou de conta antes de a exclusão sair ----------
+      // Mandar agora seria apagar com as credenciais de quem entrou (a
+      // RLS recusaria, mas a tentativa é errada), e enfileirar poria a
+      // operação na gaveta da conta errada. Restaurar também não serve:
+      // a obra é de outra pessoa, e ela não está na tela.
+      //
+      // Então nada acontece. A exclusão se perde, e essa é a direção
+      // segura: a obra continua no banco e reaparece na próxima abertura
+      // de quem é dono dela.
+      if (!minha()) return;
       if (estaOffline() || ehTemporario(id)) {
         get().enfileirar({ t: "delete", id });
         return;

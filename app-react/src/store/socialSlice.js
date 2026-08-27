@@ -34,8 +34,14 @@ import {
 import { cursorDe, temMais } from "../lib/feed";
 import { ultimaDeCada } from "../lib/trilha";
 import { lerCache, gravarCache } from "../lib/cache";
+import { guardaDeConta } from "../lib/conta";
 
-let socialBuscadoEm = 0; // quando o social foi carregado pela última vez
+// ---------- o relógio é POR CONTA ----------
+// Era um número só. Trocar de conta em menos de 30 segundos fazia a carga
+// do social ser pulada para a conta NOVA — e o `setUser` acabara de zerar
+// amizades, grupos e nomes. A pessoa entrava e ficava sem social nenhum
+// até o relógio vencer, ou até algo forçar.
+let socialBuscadoEm = { conta: null, quando: 0 };
 
 export const criarSocialSlice = (set, get) => ({
   // --- social (vai para socialSlice) ---
@@ -85,8 +91,16 @@ export const criarSocialSlice = (set, get) => ({
     const { user } = get();
     if (!user) return;
     // evita repetir a busca quando a aba Social abre logo após o login
-    if (!forcar && Date.now() - socialBuscadoEm < 30000) return;
-    socialBuscadoEm = Date.now();
+    if (
+      !forcar &&
+      socialBuscadoEm.conta === user.id &&
+      Date.now() - socialBuscadoEm.quando < 30000
+    ) {
+      return;
+    }
+    socialBuscadoEm = { conta: user.id, quando: Date.now() };
+    // Ver lib/conta.js: são seis `set` depois de `await` aqui embaixo.
+    const minha = guardaDeConta(get);
     // ---------- o cache só vale para a PRIMEIRA pintura ----------
     // Dados de antes aparecem na hora; a busca real vem logo atrás. Mas
     // numa releitura FORÇADA o cache é, por definição, mais velho do que
@@ -108,8 +122,10 @@ export const criarSocialSlice = (set, get) => ({
       const nomes = await socialService.nomesDe(ids);
 
       const social = { amizades, nomes, grupos, membrosGrupo: membros };
-      set(social);
       gravarCache("social", user.id, social);
+      // O social de quem saiu não pode aparecer na sessão de quem entrou.
+      if (!minha()) return;
+      set(social);
 
       // complementos que não devem travar a tela
       const aceitos = amizades
@@ -121,26 +137,26 @@ export const criarSocialSlice = (set, get) => ({
       // mostrava 0 mesmo havendo obras em comum.
       socialService
         .obrasDeVarios(aceitos)
-        .then((obrasAmigos) => set({ obrasAmigos, atividade: ultimaDeCada(obrasAmigos) }))
-        .catch(() => set({ obrasAmigos: [] }));
+        .then((obrasAmigos) => minha() && set({ obrasAmigos, atividade: ultimaDeCada(obrasAmigos) }))
+        .catch(() => minha() && set({ obrasAmigos: [] }));
       socialService
         .totalVisitas()
-        .then((visitas) => set({ visitas }))
+        .then((visitas) => minha() && set({ visitas }))
         .catch(() => {});
       // Quem eu sigo. Falha em silêncio para quem não rodou o
       // seguidores.sql: vira Set vazio, o botão diz "Seguir", e a
       // tentativa é que vai avisar — não a carga da tela inteira.
       socialService
         .quemEuSigo(user.id)
-        .then((seguindo) => set({ seguindo }))
-        .catch(() => set({ seguindo: new Set() }));
+        .then((seguindo) => minha() && set({ seguindo }))
+        .catch(() => minha() && set({ seguindo: new Set() }));
       // Quem deixou o perfil público. Mesma disciplina: falha em
       // silêncio para quem não rodou o feed-publico.sql, e o feed
       // continua sendo o de sempre (amigos + quem eu sigo).
       socialService
         .listarIdsPublicos()
-        .then((idsPublicos) => set({ idsPublicos }))
-        .catch(() => set({ idsPublicos: [] }));
+        .then((idsPublicos) => minha() && set({ idsPublicos }))
+        .catch(() => minha() && set({ idsPublicos: [] }));
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
     }
