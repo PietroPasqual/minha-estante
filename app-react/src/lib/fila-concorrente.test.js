@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { filaAdd, filaEnviar, filaLer, filaLimpar, filaConta } from "./fila";
 
 // ---------- dois envios ao mesmo tempo mandavam tudo duas vezes ----------
@@ -94,6 +94,12 @@ describe("a fila é servida por uma ordem só", () => {
   });
 
   // Um envio que explode não pode travar a corrente para sempre.
+  //
+  // O teste ganhou um relógio quando o backoff entrou (item 1.4): a
+  // operação que falha passa a esperar antes da próxima tentativa, então
+  // um segundo `filaEnviar` imediato encontra a fila sem nada elegível —
+  // e o zero seria do backoff, não da corrente travada. Avançando o
+  // relógio, ele volta a medir o que sempre quis medir.
   it("falha em um envio não deixa o seguinte pendurado", async () => {
     filaAdd({ t: "leitura", id: "o1", delta: 1, quando: "2026-08-09T00:00:00Z" });
     const explode = {
@@ -108,8 +114,11 @@ describe("a fila é servida por uma ordem só", () => {
       atividade: async () => {},
     };
     await filaEnviar(explode); // a op fica guardada, sem derrubar o envio
+
+    const relogio = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60 * 60_000);
     const { enviadas, fns } = parado();
     const r = await filaEnviar(fns);
+    relogio.mockRestore();
     expect(r.enviados).toBe(1);
     expect(enviadas.filter((e) => e.tipo === "leitura")).toHaveLength(1);
   });

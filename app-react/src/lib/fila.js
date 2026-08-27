@@ -84,6 +84,88 @@ export function idRealDe(tmp) {
   return UUID.test(s) ? s : null;
 }
 
+// ---------- que tipo de falha foi esta ----------
+// Antes havia uma pergunta só — `erroDeRede` — e todo o resto caía num
+// `catch` que devolvia a operação para a fila sem olhar. Uma falha de
+// validação, de RLS ou de coluna inexistente voltava para a fila e
+// reaparecia a cada abertura do app, para sempre, sem ninguém saber.
+//
+// A classe importa porque as curas são opostas: rede se resolve
+// esperando; RLS e validação não se resolvem nunca sozinhas. Só quem
+// distingue as duas pode parar de tentar sem descartar.
+//
+// Os códigos são os do PostgREST/Postgres, e estão aqui em vez de
+// espalhados por `if`s: 42501 é RLS/permissão, 23503 é chave estrangeira,
+// 23514 é CHECK, 22P02 é tipo inválido, 42703/42P01 são coluna e tabela
+// que não existem, PGRST20x é a API não achar a função ou a tabela.
+export function classeDoErro(e) {
+  if (!e) return "desconhecido";
+  const codigo = String(e.code || "");
+  const msg = String(e.message || e || "");
+
+  if (/timeout|timed out|ETIMEDOUT|57014/i.test(codigo + " " + msg)) return "timeout";
+  if (erroDeRede(e)) return "rede";
+  if (codigo === "42501" || /row-level security|permission denied/i.test(msg)) return "rls";
+  if (codigo === "23503") return "fk";
+  if (codigo === "23514" || codigo === "22P02" || codigo === "23502") return "validacao";
+  if (codigo === "42703" || codigo === "42P01" || /^PGRST2/.test(codigo)) return "ausente";
+  return "desconhecido";
+}
+
+// ---------- isto vai se resolver esperando? ----------
+// Rede e timeout, sim. RLS, validação e chave estrangeira, não: elas
+// dependem de o banco ou o dado mudarem, e nenhuma quantidade de
+// tentativas muda qualquer um dos dois.
+//
+// "Coluna/tabela ausente" é o caso interessante e fica de fora dos
+// permanentes de propósito: quem não rodou o `.sql` ainda vai rodar, e
+// aí a operação passa. Ela não fica tentando à toa porque o backoff a
+// espaça, e o teto de tentativas acaba mandando-a para a quarentena.
+const PERMANENTES = new Set(["rls", "validacao", "fk"]);
+
+// ---------- quantas vezes, e de quanto em quanto ----------
+// Sete tentativas com dobra a partir de 30s dão pouco mais de 32 minutos
+// até a última — tempo de sobra para uma rede instável se resolver, e
+// pouco o bastante para a pessoa ainda associar o aviso ao que fez.
+//
+// O teto de 30 minutos entre tentativas existe para o app que fica
+// semanas aberto no computador não chegar a intervalos de dias.
+const TENTATIVAS_MAX = 7;
+const ESPERA_BASE = 30_000;
+const ESPERA_TETO = 30 * 60_000;
+
+const proximaEspera = (tentativas) =>
+  Math.min(ESPERA_BASE * 2 ** Math.max(0, tentativas - 1), ESPERA_TETO);
+
+// ---------- a operação que não vai mais sozinha ----------
+// Ela NÃO é descartada. Fica na fila com `quarentena`, fora do ciclo de
+// repetição, esperando alguém decidir — é alteração de gente, e o brief
+// deste bloco é explícito: nunca apagar sem consentimento.
+//
+// Duas portas levam aqui: erro permanente (RLS, validação, chave
+// estrangeira), que não se resolve esperando, e o teto de tentativas,
+// que é para tudo o mais.
+const emQuarentena = (op) => !!op.quarentena;
+
+const marcarFalha = (op, erro, agora) => {
+  const classe = classeDoErro(erro);
+  const tentativas = (op.tentativas || 0) + 1;
+  const desistir = PERMANENTES.has(classe) || tentativas >= TENTATIVAS_MAX;
+  return {
+    ...op,
+    tentativas,
+    classe,
+    // A mensagem, e não o objeto: o erro do Supabase carrega `details` e
+    // `hint` que podem trazer conteúdo da linha, e isto vai para o
+    // localStorage. Cortada, porque o campo é para diagnóstico e não
+    // para depósito.
+    ultimoErro: String((erro && erro.message) || erro || "").slice(0, 300),
+    ultimaTentativa: agora,
+    proximaTentativa: desistir ? null : agora + proximaEspera(tentativas),
+    ...(desistir ? { quarentena: true } : {}),
+  };
+};
+
 // "já existe" do Postgres (23505). É sucesso disfarçado de erro: quer
 // dizer que a tentativa anterior chegou.
 export const ehDuplicata = (e) =>
@@ -349,13 +431,26 @@ async function enviarAgora({ criar, atualizar, remover, leitura, atividade }) {
   // Ela não é enviada NEM apagada — fica na gaveta, esperando a conta
   // dona voltar. Descartar seria perder alteração de gente; enviar seria
   // o defeito original.
-  const f = todas.filter((o) => !o.userId || o.userId === conta);
-  const emQuarentena = todas.length - f.length;
-  if (!f.length) return { enviados: 0, remapeados: {}, emQuarentena };
+  const minhas = todas.filter((o) => !o.userId || o.userId === conta);
+  const deOutraConta = todas.length - minhas.length;
+
+  // ---------- o que não sai nesta rodada ----------
+  // Quarentena não sai nunca sozinha. E o que falhou há pouco espera o
+  // backoff: sem isso, uma operação que apanha a cada `online` faria o
+  // app tentar de novo a cada piscada de rede, sempre com o mesmo
+  // resultado.
+  const agora = Date.now();
+  const f = minhas.filter(
+    (o) => !emQuarentena(o) && (!o.proximaTentativa || o.proximaTentativa <= agora)
+  );
+  const presas = minhas.filter(emQuarentena).length;
+  if (!f.length) {
+    return { enviados: 0, remapeados: {}, emQuarentena: deOutraConta, presas };
+  }
   f.forEach((o) => noAr.add(o.n));
   try {
     const r = await despachar(f, { criar, atualizar, remover, leitura, atividade });
-    return { ...r, emQuarentena };
+    return { ...r, emQuarentena: deOutraConta, presas: presas + r.novasPresas };
   } finally {
     f.forEach((o) => noAr.delete(o.n));
   }
@@ -457,7 +552,13 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
         enviados++;
       }
     } catch (e) {
-      restantes.push(op);
+      // ---------- a operação volta CONTANDO ----------
+      // Antes ela voltava crua, e uma falha permanente reaparecia a cada
+      // abertura do app, para sempre, sem ninguém saber. Agora ela volta
+      // sabendo quantas vezes tentou, o que aconteceu, quando, quando
+      // pode tentar de novo — e, se não fizer mais sentido tentar, com
+      // `quarentena` em vez de sumir.
+      restantes.push(marcarFalha(op, e, Date.now()));
     }
   }
 
@@ -466,7 +567,13 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
   // entre uma coisa e outra a pessoa continuou usando o app. Sai só o
   // que ESTE envio despachou, identificado pelo número da operação; o
   // que falhou e o que entrou no meio ficam.
-  const despachadas = new Set(f.filter((o) => !restantes.includes(o)).map((o) => o.n));
+  // ---------- por NÚMERO, e não por referência ----------
+  // `restantes` deixou de guardar o mesmo objeto: `marcarFalha` devolve
+  // uma cópia com as contagens. Comparar por referência (o que este
+  // trecho fazia) passaria a dizer que TODA operação foi despachada — e
+  // a fila seria limpa inclusive do que falhou.
+  const falharam = new Set(restantes.map((o) => o.n));
+  const despachadas = new Set(f.filter((o) => !falharam.has(o.n)).map((o) => o.n));
 
   // ---------- o id temporário precisa virar o real aqui ----------
   // `remapeados` só existe durante o envio. Uma operação que ficou na
@@ -485,10 +592,14 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
     return { ...o, ...(id ? { id } : {}), ...(obra ? { obra_id: obra } : {}) };
   };
 
+  // As cópias marcadas por `marcarFalha` substituem as originais; o que
+  // entrou na fila durante o voo passa intacto.
+  const marcadas = new Map(restantes.map((o) => [o.n, o]));
   filaGravar(
     filaLer()
       .filter((o) => !despachadas.has(o.n))
+      .map((o) => marcadas.get(o.n) || o)
       .map(comIdReal)
   );
-  return { enviados, remapeados };
+  return { enviados, remapeados, novasPresas: restantes.filter(emQuarentena).length };
 }
