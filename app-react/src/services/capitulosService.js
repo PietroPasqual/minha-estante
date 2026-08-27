@@ -16,8 +16,6 @@ import { lerSerie as lerSerieTmdb, lerFilme, lerLista } from "../lib/tmdb";
 // e a capa oficial. Tenta MangaDex primeiro (mais atualizado para
 // manhwa/scan) e cai para o AniList.
 
-const MANGADEX_BASE = "https://api.mangadex.org";
-
 // ---------- Onde procurar cada tipo de obra ----------
 // O app rastreia seis tipos, mas a busca era toda de mangá: procurar um
 // ANIME devolvia a contagem de capítulos do mangá dele e gravava isso
@@ -57,50 +55,32 @@ export const FONTES = {
 // ao tipoDe() de helpers
 export const fonteDe = (tipo) => FONTES[tipo] || FONTES.manga;
 
-// A API do MangaDex não libera acesso direto do navegador (CORS),
-// então passamos por uma Edge Function do Supabase ou por proxies públicos.
-const PROXIES = [
-  (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u),
-  (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
-  (u) => "https://corsproxy.org/?url=" + encodeURIComponent(u),
-];
-
 const fetchComTimeout = (url, ms = 8000, opcoes = {}) => {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
   return fetch(url, { ...opcoes, signal: ctrl.signal }).finally(() => clearTimeout(t));
 };
 
-async function proxyFetch(url) {
-  let ultimoErro;
-  for (const montar of PROXIES) {
-    try {
-      const r = await fetchComTimeout(montar(url));
-      if (!r.ok) {
-        ultimoErro = new Error("HTTP " + r.status);
-        continue;
-      }
-      const txt = await r.text();
-      try {
-        return JSON.parse(txt);
-      } catch (e) {
-        ultimoErro = new Error("resposta inválida");
-      }
-    } catch (e) {
-      ultimoErro = e;
-    }
-  }
-  throw ultimoErro || new Error("todos os proxies falharam");
-}
-
+// ---------- os proxies públicos saíram do caminho ----------
+// A API do MangaDex não libera acesso direto do navegador (CORS), e a
+// reserva eram três proxies de terceiros: api.codetabs.com,
+// api.allorigins.win e corsproxy.org. Todo termo que alguém digitava na
+// busca de mangá passava por um deles — serviços que não são nossos, sem
+// contrato, sem política de retenção conhecida — e a resposta voltava
+// para dentro do app sem ninguém saber de onde tinha vindo de verdade.
+//
+// A `buscar-mangadex` sempre foi a primeira opção; ela só nunca esteve
+// no repositório. Agora está (supabase/functions/buscar-mangadex), com
+// lista fechada de rotas, e é o único caminho.
+//
+// O preço é este: sem a função publicada, a busca de mangá não funciona,
+// em vez de funcionar por fora. É a troca certa — melhor uma busca que
+// avisa que está fora do ar do que uma que manda o que a pessoa digitou
+// para um servidor qualquer.
 async function mangadexFetch(path) {
-  try {
-    const { data, error } = await sb.functions.invoke("buscar-mangadex", { body: { path } });
-    if (!error && data) return data;
-  } catch (e) {
-    /* Edge Function indisponível: cai para o proxy */
-  }
-  return proxyFetch(MANGADEX_BASE + path);
+  const { data, error } = await sb.functions.invoke("buscar-mangadex", { body: { path } });
+  if (error || !data) throw new Error("A busca no MangaDex está indisponível.");
+  return data;
 }
 
 // "finalizada" combina com mangá, "finalizado / no ar" com anime.

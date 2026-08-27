@@ -13,14 +13,41 @@
 //  resposta real. Aqui é só o encanamento.
 //
 //  Publicar:
-//      npx supabase functions deploy buscar-mangaupdates --no-verify-jwt
+//      npx supabase functions deploy buscar-mangaupdates
 //
-//  O --no-verify-jwt é porque isto não toca em dado de ninguém: recebe
-//  um nome, devolve o que um catálogo público diz. Sem ele, a função
-//  exige token e a chamada do app falha com 401.
+//  SEM --no-verify-jwt, e isso mudou. "Não toca em dado de ninguém" era
+//  verdade e não era o ponto: a função fala com um serviço de fora em
+//  nome deste projeto, e quem só tem o endereço podia usá-la à vontade.
+//  Quem chama é o formulário da estante, que só existe depois do login,
+//  então exigir o token não tira nada de ninguém.
+//
+//  O porteiro (método, tamanho, limite, cache) mora em
+//  _compartilhado/porteiro.ts, que é onde ele tem teste.
 // ============================================================
 
+import {
+  criarCache,
+  criarLimite,
+  erroDaFonte,
+  erroInterno,
+  identificarChamador,
+  lerCorpo,
+  recusarExcesso,
+  recusarMetodo,
+  resposta,
+  termoDeBusca,
+} from "../_compartilhado/porteiro.ts";
+
 const API = "https://api.mangaupdates.com/v1";
+
+// A tela consulta enquanto a pessoa digita: 30 por minuto cobre digitar
+// e corrigir, e não cobre um laço acidental.
+const JANELA_MS = 60_000;
+const permitir = criarLimite({ janelaMs: JANELA_MS, maximo: 30 });
+
+// Meia hora: contagem de capítulo não muda de minuto em minuto, e a
+// mesma obra é procurada muitas vezes pela mesma pessoa.
+const cache = criarCache<unknown>({ ttlMs: 30 * 60_000 });
 
 // A função é chamada pelo navegador, então precisa responder ao
 // preflight e devolver o cabeçalho em toda resposta.
@@ -30,20 +57,25 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const json = (corpo: unknown, status = 200) =>
-  new Response(JSON.stringify(corpo), {
-    status,
-    headers: { ...CORS, "Content-Type": "application/json" },
-  });
+const json = (corpo: unknown, status = 200) => resposta(corpo, status, CORS);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
+  const metodoRuim = recusarMetodo(req, ["POST", "OPTIONS"], CORS);
+  if (metodoRuim) return metodoRuim;
+
+  if (!permitir(identificarChamador(req))) return recusarExcesso(CORS, JANELA_MS);
+
   try {
-    const { nome } = await req.json();
-    if (!nome || typeof nome !== "string" || nome.trim().length < 3) {
-      return json({ erro: "nome muito curto" }, 400);
-    }
+    const corpo = await lerCorpo(req);
+    if ("excedeu" in corpo) return json({ erro: "pedido grande demais" }, 413);
+
+    const nome = termoDeBusca(corpo.dados.nome);
+    if (!nome) return json({ erro: "nome muito curto" }, 400);
+
+    const guardado = cache.ler(nome.toLowerCase());
+    if (guardado !== undefined) return json(guardado);
 
     // 1) busca. Pede mais de um resultado porque o primeiro da relevância
     //    costuma ser a NOVELA quando existe adaptação: a MangaUpdates
@@ -53,9 +85,11 @@ Deno.serve(async (req) => {
     const busca = await fetch(`${API}/series/search`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ search: nome.trim(), perpage: 8 }),
+      body: JSON.stringify({ search: nome, perpage: 8 }),
     });
-    if (!busca.ok) return json({ erro: `busca falhou (${busca.status})` }, 502);
+    // Sem o número do status: quem chamou não faz nada com ele, e quem
+    // está sondando, faz.
+    if (!busca.ok) return erroDaFonte(CORS);
 
     const achados = await busca.json();
     const lista = achados?.results ?? [];
@@ -74,14 +108,14 @@ Deno.serve(async (req) => {
 
     // 2) detalhe: é aqui que estão latest_chapter e status
     const det = await fetch(`${API}/series/${id}`);
-    if (!det.ok) return json({ erro: `detalhe falhou (${det.status})` }, 502);
+    if (!det.ok) return erroDaFonte(CORS);
 
     const d = await det.json();
 
     // devolve cru, sem interpretar: quem lê é o lib/mangaupdates.js, que
     // tem teste em cima da resposta real. Interpretar aqui obrigaria a
     // republicar a função para corrigir a leitura de um texto.
-    return json({
+    const saida = {
       title: d?.title ?? "",
       latest_chapter: d?.latest_chapter ?? null,
       completed: !!d?.completed,
@@ -92,8 +126,12 @@ Deno.serve(async (req) => {
       // uma versão antiga desta função, ainda publicada, não consegue
       // empurrar uma novela para dentro do app
       type: d?.type ?? escolhido?.record?.type ?? null,
-    });
-  } catch (e) {
-    return json({ erro: String(e) }, 500);
+    };
+    cache.gravar(nome.toLowerCase(), saida);
+    return json(saida);
+  } catch {
+    // A mensagem crua da exceção trazia caminho de arquivo e pedaço de
+    // URL. Quem chamou não faz nada com isso.
+    return erroInterno(CORS);
   }
 });

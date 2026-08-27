@@ -24,18 +24,42 @@ beforeEach(() => {
   // catálogo que responde é justamente o que impede a rede de acontecer.
   rpc.mockClear();
   rpc.mockResolvedValue({ data: [], error: null });
+  rotearInvoke();
 });
 
-// As duas Edge Functions passam pelo MESMO invoke, então o mock precisa
-// responder por nome — senão a resposta da MangaUpdates voltaria também
-// para a chamada do MangaDex, e o teste passaria por acidente.
-const soMangaUpdates = (dados) =>
-  invoke.mockImplementation(async (fn) => (fn === "buscar-mangaupdates" ? dados : { error: 1 }));
+// ---------- o MangaDex passou a ser Edge Function, e só ----------
+// Antes ele saía por três proxies CORS públicos, e o dublê do `fetch`
+// respondia por eles. Os proxies saíram do app (ver `mangadexFetch`), e
+// agora as TRÊS Edge Functions passam pelo mesmo `invoke` — o dublê
+// precisa responder por NOME, senão a resposta de uma volta para a
+// chamada da outra e o teste passa por acidente.
+let respostaMangaUpdates = { error: 1 };
+let respostaTmdb = { error: 1 };
+const soMangaUpdates = (dados) => {
+  respostaMangaUpdates = dados;
+};
 
-// As chamadas do MangaDex passam pelo proxy (codetabs/allorigins/corsproxy);
-// as do AniList vão direto para graphql.anilist.co. Roteamos pela URL em
-// vez de uma fila única, porque buscarCapitulos consulta as duas fontes
-// ao mesmo tempo — a ordem das chamadas não é previsível.
+// Um roteador só, reinstalável: vários blocos deste arquivo chamam
+// `invoke.mockReset()`, e sem reinstalar o MangaDex ficaria mudo.
+function rotearInvoke() {
+  respostaMangaUpdates = { error: 1 };
+  respostaTmdb = { error: 1 };
+  invoke.mockReset();
+  invoke.mockImplementation(async (fn) => {
+    if (fn === "buscar-mangaupdates") return respostaMangaUpdates;
+    if (fn === "buscar-tmdb") return respostaTmdb;
+    if (fn !== "buscar-mangadex") return { error: 1 };
+    // Fila vazia é função indisponível — que é o que o `mangadexFetch`
+    // agora trata como erro, sem reserva nenhuma.
+    const r = filaManga.shift();
+    return r === undefined ? { error: 1 } : { data: r, error: null };
+  });
+}
+rotearInvoke();
+
+// O AniList vai direto para graphql.anilist.co, e a Open Library
+// também. Roteamos pela URL porque buscarCapitulos consulta as fontes ao
+// mesmo tempo — a ordem das chamadas não é previsível.
 let filaManga = [];
 let filaAniList = [];
 let filaOpenLibrary = [];
@@ -54,12 +78,11 @@ global.fetch = vi.fn(async (url, opcoes) => {
     const r = filaOpenLibrary.shift();
     return { ok: true, json: async () => r };
   }
-  const r = filaManga.shift();
-  return { ok: true, text: async () => JSON.stringify(r) };
+  // Nada mais sai pelo `fetch`: o MangaDex agora vai pela Edge Function.
+  throw new Error(`chamada inesperada de rede: ${url}`);
 });
 
-const chamouMangaDex = () =>
-  global.fetch.mock.calls.some(([u]) => typeof u === "string" && u.includes("mangadex"));
+const chamouMangaDex = () => invoke.mock.calls.some(([fn]) => fn === "buscar-mangadex");
 
 import {
   buscarViaMangaDex,
@@ -587,9 +610,7 @@ describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
     // também ao AniList, em paralelo. Contar o total confundia as duas
     // coisas — o que precisa continuar valendo é que não há uma SEGUNDA
     // ida ao MangaDex só para buscar sinopse, gêneros e ids.
-    const idasAoMangaDex = global.fetch.mock.calls.filter(
-      ([u]) => typeof u === "string" && u.includes("mangadex")
-    );
+    const idasAoMangaDex = invoke.mock.calls.filter(([fn]) => fn === "buscar-mangadex");
     expect(idasAoMangaDex).toHaveLength(1);
     expect(r[0]).toMatchObject({
       titulo: "Chainsaw Man",
@@ -888,8 +909,7 @@ describe("MangaUpdates como terceira fonte", () => {
     filaAniList = [];
     corpos = [];
     global.fetch.mockClear();
-    invoke.mockReset();
-    invoke.mockResolvedValue({ error: 1 }); // padrão: nenhuma função responde
+    rotearInvoke(); // padrão: só o MangaDex responde, e pela fila
   });
 
   it("vence o MangaDex quando acha a obra certa", async () => {
@@ -950,8 +970,7 @@ describe("buscarVolumes: o mapa pronto do MangaDex", () => {
     filaManga = [];
     filaAniList = [];
     global.fetch.mockClear();
-    invoke.mockReset();
-    invoke.mockResolvedValue({ error: 1 });
+    rotearInvoke();
   });
 
   it("acha a obra e devolve o mapa", async () => {
@@ -1003,14 +1022,12 @@ describe("TMDB entra para série, dorama e filme", () => {
     filaAniList = [];
     corpos = [];
     global.fetch.mockClear();
-    invoke.mockReset();
-    invoke.mockResolvedValue({ error: 1 });
+    rotearInvoke();
   });
 
-  const soTmdb = (dados) =>
-    invoke.mockImplementation(async (fn) =>
-      fn === "buscar-tmdb" ? { data: dados } : { error: 1 }
-    );
+  const soTmdb = (dados) => {
+    respostaTmdb = { data: dados };
+  };
 
   const FRIENDS = {
     midia: "tv",
@@ -1114,14 +1131,12 @@ describe("sugestões de série vêm do TMDB", () => {
     filaAniList = [];
     corpos = [];
     global.fetch.mockClear();
-    invoke.mockReset();
-    invoke.mockResolvedValue({ error: 1 });
+    rotearInvoke();
   });
 
-  const comLista = (resultados) =>
-    invoke.mockImplementation(async (fn) =>
-      fn === "buscar-tmdb" ? { data: { midia: "tv", id: 1, name: "x", resultados } } : { error: 1 }
-    );
+  const comLista = (resultados) => {
+    respostaTmdb = { data: { midia: "tv", id: 1, name: "x", resultados } };
+  };
 
   it("a lista sai da MESMA resposta da busca, sem requisição a mais", async () => {
     comLista([
