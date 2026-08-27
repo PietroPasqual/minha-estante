@@ -11,7 +11,11 @@ vi.mock("../lib/navegador", () => ({ baixarArquivo: vi.fn(() => true) }));
 
 import { importarObras } from "./backupService";
 
-const arquivo = (obras) => ({ text: async () => JSON.stringify({ obras }) });
+// `size` porque a importação confere o tamanho ANTES de ler o texto.
+const arquivo = (obras) => {
+  const texto = JSON.stringify({ versao: 1, obras });
+  return { size: texto.length, text: async () => texto };
+};
 
 describe("importar backup", () => {
   beforeEach(() => {
@@ -21,7 +25,7 @@ describe("importar backup", () => {
 
   it("importa as obras do arquivo", async () => {
     const r = await importarObras(arquivo([{ name: "A" }, { name: "B" }]), [], "u1");
-    expect(r).toHaveLength(2);
+    expect(r.criadas).toHaveLength(2);
   });
 
   it("não duplica o que já existe na estante", async () => {
@@ -30,14 +34,15 @@ describe("importar backup", () => {
       [{ name: "a" }],
       "u1"
     ); // compara sem diferenciar maiúsculas
-    expect(r).toHaveLength(1);
-    expect(r[0].name).toBe("Nova");
+    expect(r.criadas).toHaveLength(1);
+    expect(r.criadas[0].name).toBe("Nova");
+    expect(r.duplicadas, "a duplicata precisa APARECER, e não só sumir").toBe(1);
   });
 
   it("um backup grande não trava: vai em blocos", async () => {
     const muitas = Array.from({ length: 45 }, (_, i) => ({ name: "Obra " + i }));
     const r = await importarObras(arquivo(muitas), [], "u1");
-    expect(r).toHaveLength(45);
+    expect(r.criadas).toHaveLength(45);
     expect(criarObra).toHaveBeenCalledTimes(45);
   });
 
@@ -46,11 +51,19 @@ describe("importar backup", () => {
       throw new Error("falhou");
     });
     const r = await importarObras(arquivo([{ name: "Ruim" }, { name: "Boa" }]), [], "u1");
-    expect(r).toHaveLength(1);
-    expect(r[0].name).toBe("Boa");
+    expect(r.criadas).toHaveLength(1);
+    expect(r.criadas[0].name).toBe("Boa");
+    // O que falhou não pode virar ausência: era isso que fazia a tela
+    // dizer "todas já estavam aqui" com a importação inteira quebrada.
+    expect(r.falhas).toHaveLength(1);
+    expect(r.falhas[0].nome).toBe("Ruim");
   });
 
-  it("arquivo sem obras avisa em vez de quebrar", async () => {
-    await expect(importarObras(arquivo([]), [], "u1")).rejects.toThrow("sem obras");
+  // Deixou de ser exceção: arquivo vazio não é erro de arquivo, é uma
+  // importação de zero obras — e o `resumo` tem frase própria para ela.
+  // Exceção fica para o que impede de ler.
+  it("arquivo sem obras devolve tudo zerado, sem quebrar", async () => {
+    const r = await importarObras(arquivo([]), [], "u1");
+    expect(r).toEqual({ criadas: [], duplicadas: 0, invalidas: [], falhas: [] });
   });
 });

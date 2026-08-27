@@ -1,24 +1,23 @@
 import * as estanteService from "./estanteService";
 import { baixarArquivo } from "../lib/navegador";
 import { escrever } from "../lib/armazenamento";
+import {
+  CAMPOS_DA_OBRA,
+  VERSAO,
+  limparObra,
+  problemaNoArquivo,
+  problemaNoTamanho,
+  relatorio,
+  repartir,
+} from "../lib/backup";
 
 // ---------- Camada de serviço: Backup ----------
 // Exporta as obras num JSON e importa de volta sem duplicar.
 
-const CAMPOS_INTERNOS = [
-  "id",
-  "user_id",
-  "share_id",
-  "created_at",
-  "updated_at",
-  "compartilhada_de",
-];
-
-function limpar(obra) {
-  const copia = { ...obra };
-  CAMPOS_INTERNOS.forEach((k) => delete copia[k]);
-  return copia;
-}
+// A lista de ACEITE mora em lib/backup.js, e é a mesma dos dois lados:
+// o que se exporta é o que se aceita importar. Antes era lista de
+// RECUSA — tirava seis campos internos e deixava passar todo o resto,
+// inclusive campo inventado, que o `insert` recusa e leva a obra junto.
 
 export function exportarObras(obras) {
   if (!obras.length) throw new Error("Nada para exportar ainda.");
@@ -28,10 +27,10 @@ export function exportarObras(obras) {
     // abaixo procura `dados.obras` e ignora o resto. Arquivo exportado
     // com o nome antigo continua entrando sem nenhum tratamento especial.
     app: "Estanty",
-    versao: 1,
+    versao: VERSAO,
     exportado_em: new Date().toISOString(),
     total: obras.length,
-    obras: obras.map(limpar),
+    obras: obras.map(limparObra),
   };
   const nome = `estanty-${new Date().toISOString().slice(0, 10)}.json`;
   const ok = baixarArquivo(JSON.stringify(backup, null, 2), nome);
@@ -41,28 +40,94 @@ export function exportarObras(obras) {
   return obras.length;
 }
 
-// Lê o arquivo e insere só o que ainda não existe (compara pelo nome).
-export async function importarObras(file, obrasAtuais, userId) {
-  const dados = JSON.parse(await file.text());
-  const lista = Array.isArray(dados) ? dados : dados.obras;
-  if (!Array.isArray(lista) || !lista.length) throw new Error("Arquivo sem obras válidas.");
+// Em blocos: uma de cada vez deixava a importação de um backup grande
+// lentíssima (100 obras = 100 esperas), e todas de uma vez sobrecarrega
+// o banco. Dez por vez é um meio-termo confortável.
+const BLOCO = 10;
 
-  const existentes = new Set(obrasAtuais.map((o) => (o.name || "").toLowerCase().trim()));
-  const novas = lista.filter((o) => o.name && !existentes.has(o.name.toLowerCase().trim()));
+/**
+ * Lê o arquivo e insere o que ainda não existe.
+ *
+ * ---------- por que o retorno tem quatro montes ----------
+ * Devolvia SÓ a lista das criadas, e tudo o que não entrava virava a
+ * mesma ausência: duplicata, arquivo quebrado e recusa do banco ficavam
+ * indistinguíveis. A tela lia essa ausência de um jeito só — "Todas as
+ * obras do arquivo já estão na estante" —, então trezentas obras
+ * falhando eram anunciadas como sucesso.
+ *
+ * @param {File} file
+ * @param {{name?: string}[]} obrasAtuais
+ * @param {string} userId
+ * @param {(p: {feitas: number, total: number}) => void} [aoAndar]
+ * @returns {Promise<{criadas: object[], duplicadas: number,
+ *   invalidas: {linha:number,nome:string,motivo:string}[],
+ *   falhas: {linha:number,nome:string,motivo:string}[]}>}
+ */
+export async function importarObras(file, obrasAtuais, userId, aoAndar) {
+  // O tamanho é conferido ANTES de ler: um arquivo de centenas de MB
+  // trava a aba no `file.text()`, antes de qualquer mensagem aparecer.
+  const grande = problemaNoTamanho(file.size ?? 0);
+  if (grande) throw new Error(grande);
 
-  // Em blocos: uma de cada vez deixava a importação de um backup grande
-  // lentíssima (100 obras = 100 esperas), e todas de uma vez sobrecarrega
-  // o banco. Dez por vez é um meio-termo confortável.
-  const criadas = [];
-  const BLOCO = 10;
-  for (let i = 0; i < novas.length; i += BLOCO) {
-    const parte = novas.slice(i, i + BLOCO);
-    const feitas = await Promise.all(
-      parte.map((o) =>
-        estanteService.criarObra({ ...limpar(o), user_id: userId }).catch(() => null)
-      ) // uma que falhe não derruba a importação toda
-    );
-    criadas.push(...feitas.filter(Boolean));
+  let dados;
+  try {
+    dados = JSON.parse(await file.text());
+  } catch {
+    throw new Error("Arquivo não é um JSON válido.");
   }
-  return criadas;
+
+  const problema = problemaNoArquivo(dados, file.size ?? 0);
+  if (problema) throw new Error(problema);
+
+  const lista = Array.isArray(dados) ? dados : dados.obras;
+  const { validas, duplicadas, invalidas } = repartir(lista, obrasAtuais);
+
+  const criadas = [];
+  const falhas = [];
+
+  for (let i = 0; i < validas.length; i += BLOCO) {
+    const parte = validas.slice(i, i + BLOCO);
+    const feitas = await Promise.all(
+      parte.map(async ({ linha, obra }) => {
+        try {
+          return { nova: await estanteService.criarObra({ ...obra, user_id: userId }) };
+        } catch (e) {
+          // Uma obra recusada não pode levar as outras junto — mas o
+          // motivo dela não pode sumir. É ele que vai para o relatório.
+          return { falha: { linha, nome: obra.name, motivo: motivoLegivel(e) } };
+        }
+      })
+    );
+    for (const r of feitas) {
+      if (r.nova) criadas.push(r.nova);
+      else falhas.push(r.falha);
+    }
+    // Contado sobre o que foi TENTADO, e não sobre o que deu certo: uma
+    // barra que só anda quando acerta trava na cara de quem tem obra com
+    // problema, e parece que o app morreu. Mesma regra do importService.
+    if (aoAndar) aoAndar({ feitas: Math.min(i + BLOCO, validas.length), total: validas.length });
+  }
+
+  return { criadas, duplicadas, invalidas, falhas };
 }
+
+// O que o servidor disse, em português e sem entranhas. O código vai
+// junto quando existe: é ele que identifica o caso no suporte.
+function motivoLegivel(e) {
+  const codigo = String((e && e.code) || "");
+  if (codigo === "23505") return "já existe uma obra igual";
+  if (codigo === "42501") return "o servidor recusou a gravação";
+  if (codigo === "23514" || codigo === "22P02") return "algum valor está fora do que o banco aceita";
+  if (codigo === "PGRST204" || codigo === "42703") return "o arquivo tem um campo que o banco não conhece";
+  const msg = String((e && e.message) || "");
+  if (/fetch|network|timeout/i.test(msg)) return "a conexão caiu no meio";
+  return codigo ? `recusada pelo servidor (${codigo})` : "recusada pelo servidor";
+}
+
+/** O relatório do que não entrou, como arquivo. */
+export function baixarRelatorio(resultado) {
+  const nome = `estanty-importacao-${new Date().toISOString().slice(0, 10)}.txt`;
+  return baixarArquivo(relatorio(resultado), nome, "text/plain");
+}
+
+export { CAMPOS_DA_OBRA };
