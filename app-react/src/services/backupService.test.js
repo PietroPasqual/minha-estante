@@ -59,6 +59,52 @@ describe("importar backup", () => {
     expect(r.falhas[0].nome).toBe("Ruim");
   });
 
+  // ---------- o motivo tem de sobreviver até o relatório ----------
+  // Cada falha virava `null`, e a única informação que restava era
+  // "não entrou". Sem o motivo, o relatório não teria o que dizer.
+  it.each([
+    [{ code: "23505" }, /já existe/i],
+    [{ code: "42501" }, /recusou/i],
+    [{ code: "23514" }, /fora do que o banco aceita/i],
+    [{ code: "22P02" }, /fora do que o banco aceita/i],
+    [{ code: "PGRST204" }, /campo que o banco não conhece/i],
+    [{ code: "42703" }, /campo que o banco não conhece/i],
+    [new Error("Failed to fetch"), /conexão caiu/i],
+    [{ code: "XX000" }, /XX000/],
+    [new Error("estranho"), /recusada pelo servidor/i],
+  ])("o erro %o vira um motivo em português", async (erro, esperado) => {
+    criarObra.mockRejectedValue(erro);
+    const r = await importarObras(arquivo([{ name: "X" }]), [], "u1");
+    expect(r.falhas).toHaveLength(1);
+    expect(r.falhas[0].motivo).toMatch(esperado);
+  });
+
+  it("o progresso anda sobre o que foi TENTADO", async () => {
+    const passos = [];
+    const muitas = Array.from({ length: 25 }, (_, i) => ({ name: "Obra " + i }));
+    await importarObras(arquivo(muitas), [], "u1", (p) => passos.push(p));
+    expect(passos.map((p) => p.feitas)).toEqual([10, 20, 25]);
+    expect(passos.at(-1).total).toBe(25);
+  });
+
+  it("arquivo grande demais é recusado ANTES de ser lido", async () => {
+    let leu = false;
+    const gigante = {
+      size: 50 * 1024 * 1024,
+      text: async () => {
+        leu = true;
+        return "{}";
+      },
+    };
+    await expect(importarObras(gigante, [], "u1")).rejects.toThrow(/grande demais/i);
+    expect(leu, "o arquivo foi lido inteiro antes de ser recusado").toBe(false);
+  });
+
+  it("JSON quebrado diz que é o JSON", async () => {
+    const ruim = { size: 5, text: async () => "{{{" };
+    await expect(importarObras(ruim, [], "u1")).rejects.toThrow(/JSON/i);
+  });
+
   // Deixou de ser exceção: arquivo vazio não é erro de arquivo, é uma
   // importação de zero obras — e o `resumo` tem frase própria para ela.
   // Exceção fica para o que impede de ler.

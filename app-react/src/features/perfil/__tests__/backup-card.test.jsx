@@ -46,6 +46,16 @@ beforeEach(() => {
 });
 
 describe("BackupCard — exportar a estante", () => {
+  it("estante vazia avisa em vez de baixar arquivo vazio", () => {
+    exportarObras.mockImplementation(() => {
+      throw new Error("Nada para exportar ainda.");
+    });
+    montar([]);
+    const { getByRole } = render(<BackupCard />);
+    fireEvent.click(getByRole("button", { name: /Exportar estante/ }));
+    expect(mostrarToast).toHaveBeenCalledWith("Nada para exportar ainda.");
+  });
+
   it("exporta e avisa quantas obras saíram", () => {
     exportarObras.mockReturnValue(5);
     montar([{ id: "1" }]);
@@ -92,6 +102,23 @@ describe("BackupCard — exportar todos os dados", () => {
     await waitFor(() => {
       expect(mostrarToast.mock.calls.at(-1)[0]).toMatch(/1 parte\(s\) faltaram/);
     });
+  });
+
+  it("o que está saindo aparece enquanto sai", async () => {
+    let terminar;
+    exportarTodosOsDados.mockImplementation(async (_id, aoAndar) => {
+      aoAndar({ feitas: 3, total: 19, o_que: "sessoes_de_leitura" });
+      return new Promise((r) => (terminar = () => r(arquivo())));
+    });
+    montar([]);
+    const { getByRole, findByText } = render(<BackupCard />);
+    fireEvent.click(getByRole("button", { name: /Exportar todos os meus dados/ }));
+
+    // o `_` do nome da fonte não vai para a tela
+    await findByText(/sessoes de leitura/);
+    expect(getByRole("button", { name: /Reunindo/ }).disabled).toBe(true);
+    terminar();
+    await waitFor(() => expect(mostrarToast).toHaveBeenCalled());
   });
 
   it("falha ao exportar chega à tela com o motivo", async () => {
@@ -170,6 +197,38 @@ describe("BackupCard — importar", () => {
 
     fireEvent.click(await findByText(/Baixar relatório/));
     expect(baixarRelatorio).toHaveBeenCalledWith(r);
+  });
+
+  it("o progresso da importação aparece enquanto ela anda", async () => {
+    let terminar;
+    importarObras.mockImplementation(async (_f, _o, _u, aoAndar) => {
+      aoAndar({ feitas: 10, total: 25 });
+      return new Promise((r) => (terminar = () => r(resultado({ criadas: [] }))));
+    });
+    montar([]);
+    const { container, findByText } = render(<BackupCard />);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
+    await findByText(/Importando 10 de 25/);
+    terminar();
+    await waitFor(() => expect(mostrarToast).toHaveBeenCalled());
+  });
+
+  it("navegador que bloqueia o relatório avisa, em vez de não fazer nada", async () => {
+    baixarRelatorio.mockReturnValue(false);
+    importarObras.mockResolvedValue(
+      resultado({ falhas: [{ linha: 1, nome: "X", motivo: "recusada" }] })
+    );
+    montar([]);
+    const { container, findByText } = render(<BackupCard />);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
+    fireEvent.click(await findByText(/Baixar relatório/));
+    await waitFor(() =>
+      expect(mostrarToast).toHaveBeenCalledWith("O navegador bloqueou o download.")
+    );
   });
 
   it("importação sem problema nenhum não mostra painel de falhas", async () => {
