@@ -1,0 +1,107 @@
+-- ============================================================
+--  Storage: os TRÊS baldes, com limite e tipos
+--  Rode este SQL uma vez no editor SQL do Supabase.
+--
+--  POR QUE ESTE ARQUIVO EXISTE
+--  O balde `capas` é usado pelo app desde sempre (capaService.js) e NÃO
+--  estava versionado em lugar nenhum: ele foi criado no painel, e o
+--  repositório só o mencionava num `drop policy` de limpeza. Um projeto
+--  vazio montado a partir daqui subia sem ele, e o envio de capa falhava
+--  sem que nada no código explicasse por quê.
+--
+--  Os outros dois (`avatars`, em perfil-avatar-setup.sql, e `posts`, em
+--  posts-storage-setup.sql) já estavam versionados, mas nenhum dos três
+--  declarava LIMITE DE TAMANHO nem TIPOS PERMITIDOS. Essas duas coisas
+--  só existiam no JavaScript — ou seja, do lado de quem envia, que é
+--  justamente o lado que não vale como guarda. Uma chamada direta à API
+--  do Storage, com o token da própria pessoa, subia um arquivo de 500 MB
+--  ou um `.html` no balde público.
+--
+--  Pode rodar mais de uma vez: tudo é "if not exists", "on conflict do
+--  update" ou "drop antes de criar".
+-- ============================================================
+
+-- ------------------------------------------------------------
+--  1) Os baldes
+--
+--  `public = true` nos três: as imagens aparecem na estante de quem
+--  visita e no feed, sem sessão. O que os protege não é o segredo da
+--  URL, é a política de escrita — ninguém escreve fora da própria pasta.
+--
+--  5 MB é o mesmo número que o `avatarService.js` e o `capaService.js`
+--  já usavam; aqui ele passa a valer de verdade.
+--
+--  Os tipos são a lista do Bloco 3: `image/svg+xml` fica de FORA de
+--  propósito — SVG é documento com script dentro, e num balde público
+--  ele é servido do mesmo domínio das imagens.
+-- ------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('avatars', 'avatars', true, 5242880, array['image/jpeg','image/png','image/webp']),
+  ('capas',   'capas',   true, 5242880, array['image/jpeg','image/png','image/webp']),
+  ('posts',   'posts',   true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update
+  set public             = excluded.public,
+      file_size_limit    = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- ------------------------------------------------------------
+--  2) As políticas do balde `capas`
+--
+--  Mesma forma dos outros dois: leitura para todos, escrita só na
+--  própria pasta (<user_id>/...). O `capaService.caminhoDaCapa` já
+--  espera exatamente essa estrutura e recusa apagar o que está fora
+--  dela — a política aqui é o que torna essa recusa uma garantia, e não
+--  uma gentileza do cliente.
+--
+--  DROP antes de CREATE porque `create policy` não tem "if not exists"
+--  e este arquivo precisa poder rodar de novo. Os nomes são os que o
+--  `politicas-atuais.sql` registra como existentes hoje.
+-- ------------------------------------------------------------
+drop policy if exists "capas: leitura pública" on storage.objects;
+create policy "capas: leitura pública"
+  on storage.objects for select
+  using (bucket_id = 'capas');
+
+drop policy if exists "capas: enviar na própria pasta" on storage.objects;
+create policy "capas: enviar na própria pasta"
+  on storage.objects for insert
+  with check (bucket_id = 'capas' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "capas: trocar da própria pasta" on storage.objects;
+create policy "capas: trocar da própria pasta"
+  on storage.objects for update
+  using (bucket_id = 'capas' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Uma só, e com este nome. O `correcoes-seguranca.sql` derrubou a
+-- duplicada ("capas: apagar da própria pasta"), que dizia exatamente a
+-- mesma coisa com outro nome — duas políticas iguais não somam
+-- segurança, só somam lugares para conferir quando algo dá errado.
+drop policy if exists "capas: apagar arquivo da própria pasta" on storage.objects;
+create policy "capas: apagar arquivo da própria pasta"
+  on storage.objects for delete
+  using (bucket_id = 'capas' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ------------------------------------------------------------
+--  3) Conferência
+--
+--  Roda no fim e mostra uma tabela: cada balde, se tem limite, se tem
+--  lista de tipos, e quantas políticas responde. O esperado é
+--  5242880 / 3 tipos / 4 políticas em cada linha.
+-- ------------------------------------------------------------
+select
+  b.id                                            as balde,
+  b.public                                        as publico,
+  b.file_size_limit                               as limite_bytes,
+  coalesce(array_length(b.allowed_mime_types, 1), 0) as tipos,
+  (select count(*)
+     from pg_policies p
+    where p.schemaname = 'storage'
+      and p.tablename  = 'objects'
+      -- Os parênteses importam: sem eles o `or` se solta do `and` e a
+      -- conta passa a incluir política de qualquer balde.
+      and (p.qual       like '%' || b.id || '%'
+        or p.with_check like '%' || b.id || '%'))  as politicas
+from storage.buckets b
+where b.id in ('avatars', 'capas', 'posts')
+order by b.id;
