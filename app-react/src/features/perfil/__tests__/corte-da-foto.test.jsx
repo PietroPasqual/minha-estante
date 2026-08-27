@@ -93,6 +93,21 @@ describe("imagem que o navegador não abre", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/não foi possível abrir/i);
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  // `toBlob` entrega `null` quando não consegue codificar. Sem isto o
+  // modal ficava em "Salvando…" para sempre, sem dizer nada.
+  it("blob nulo vira aviso, e não silêncio", () => {
+    globalThis.HTMLCanvasElement.prototype.toBlob = function (cb) {
+      soltarBlob = () => cb(null);
+    };
+    const onSave = vi.fn();
+    render(<AvatarCropModal src="blob:x" onSave={onSave} onCancel={vi.fn()} />);
+    carregar();
+    fireEvent.click(botaoUsar());
+    act(() => soltarBlob());
+    expect(screen.getByRole("alert").textContent).toMatch(/não foi possível preparar/i);
+    expect(onSave).not.toHaveBeenCalled();
+  });
 });
 
 describe("dimensões máximas", () => {

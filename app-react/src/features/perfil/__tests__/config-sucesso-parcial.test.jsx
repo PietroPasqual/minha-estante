@@ -133,6 +133,40 @@ describe("a conta muda e o perfil falha", () => {
     salvar();
     await waitFor(() => expect(aviso()).toMatch(/sua senha e seu e-mail já foram alterados/i));
   });
+
+  // Sem senha nem e-mail, o que já foi para o Auth é o nome da conta.
+  it("só o nome: o aviso fala do nome da conta", async () => {
+    montar();
+    digitar("p-name", "Pietro Novo");
+    salvar();
+    await waitFor(() => expect(aviso()).toMatch(/o nome da conta já foi alterado/i));
+    expect(aviso()).toMatch(/perfil.*não foi salvo/i);
+  });
+});
+
+// ---------- as recusas que acontecem ANTES de tudo ----------
+// Elas moram no mesmo `if` que agora também guarda a troca de e-mail, e
+// reorganizar esse `if` sem teste seria trocar um defeito por outro.
+describe("a senha nova é conferida antes de sair da tela", () => {
+  it("senha fraca não vai para o servidor", async () => {
+    montar();
+    digitar("p-atual", "velha123");
+    digitar("p-pass", "abc");
+    digitar("p-pass2", "abc");
+    salvar();
+    await waitFor(() => expect(aviso()).toBeTruthy());
+    expect(perfilService.atualizarConta).not.toHaveBeenCalled();
+  });
+
+  it("senhas diferentes também não", async () => {
+    montar();
+    digitar("p-atual", "velha123");
+    digitar("p-pass", "NovaSenha1");
+    digitar("p-pass2", "NovaSenha2");
+    salvar();
+    await waitFor(() => expect(aviso()).toMatch(/não conferem/i));
+    expect(perfilService.atualizarConta).not.toHaveBeenCalled();
+  });
 });
 
 // ---------- trocar o e-mail também pede a senha atual ----------
