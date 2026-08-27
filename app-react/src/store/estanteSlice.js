@@ -23,6 +23,7 @@
 // precisa redesenhar quando elas mudam.
 
 import * as estanteService from "../services/estanteService";
+import { NotaNaoSalva } from "../services/estanteService";
 import * as capaService from "../services/capaService";
 import { lerMeta, registrarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
 import * as metaService from "../services/metaService";
@@ -978,6 +979,10 @@ export const criarEstanteSlice = (set, get) => ({
         get().mostrarToast("Sem conexão — alteração guardada no aparelho.");
       } else if (colunaDesconhecida(e)) {
         await get().salvarCampos(id, essencial, oque);
+      } else if (e instanceof NotaNaoSalva) {
+        // A obra GRAVOU. Reverter aqui desfaria na tela uma mudança que
+        // está no banco, e a pessoa veria o status voltar sozinho.
+        get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
       } else {
         get().mostrarToast(`Não foi possível salvar o ${oque}.`);
         get().reverterObra(id);
@@ -1161,7 +1166,15 @@ export const criarEstanteSlice = (set, get) => ({
         get().publicarNoFeed(eventoDeCriacao(nova));
       }
     } catch (e) {
-      if (!erroDeRede(e)) {
+      // ---------- a obra foi, a anotação não ----------
+      // Precisa vir ANTES do teste de rede: não é falha de conexão, e
+      // cair no ramo de baixo enfileiraria a obra de novo — gravando
+      // duas vezes o que já está gravado.
+      if (e instanceof NotaNaoSalva) {
+        set({ formAberto: null });
+        get().definirObras(trocarObra(get().obras, e.obra.id, { ...campos, notes: null }));
+        get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
+      } else if (!erroDeRede(e)) {
         get().mostrarToast("Não foi possível salvar.");
       } else if (editando) {
         guardarEdicao(formAberto.id);
