@@ -179,6 +179,24 @@ const proximoNumero = (f) => {
 // regravada.
 const noAr = new Set();
 
+// ---------- a chave de idempotência de `leitura` e `atividade` ----------
+// `insert` de obra já é idempotente desde sempre: o id nasce aqui, viaja
+// como `id` da linha, e um reenvio bate na chave primária — o 23505 é
+// lido como "a tentativa anterior chegou". Ver `idRealDe` lá em cima.
+//
+// `leitura` e `atividade` não tinham nada disso: eram INSERTs de linha
+// nova, com o id sorteado pelo BANCO. Duas abas enviando a mesma fila (o
+// bloqueio era só de memória, dentro de uma aba) gravavam a leitura duas
+// vezes — 3 capítulos viram 6 nas estatísticas e na meta da semana, e o
+// feed do amigo ganha o evento repetido.
+//
+// A correção não precisa de tabela nem de constraint nova: `leituras` e
+// `atividades` já têm PRIMARY KEY em `id` (leituras_pkey,
+// atividades_pkey). Mandando um id gerado aqui, a própria chave primária
+// vira a trava — e o caminho do 23505 já existe e já está testado.
+const idDaLinha = (op) =>
+  op.t === "leitura" || op.t === "atividade" ? { opId: op.opId || uuid() } : {};
+
 // Adiciona uma operação resolvendo conflitos:
 // - update de obra ainda não criada → funde no próprio insert pendente
 // - updates repetidos da mesma obra → viram um só (50 cliques no + = 1 envio)
@@ -205,7 +223,7 @@ export function filaAdd(op) {
   // silêncio, continua em silêncio.
   if (!conta) return false;
   let f = filaLer();
-  op = { ...op, userId: conta, n: proximoNumero(f) };
+  op = { ...op, userId: conta, n: proximoNumero(f), ...idDaLinha(op) };
   const parado = (x) => !noAr.has(x.n);
 
   if (op.t === "update") {
@@ -282,8 +300,31 @@ export function filaAdd(op) {
 // apagá-las manda o valor errado para o banco.
 let emVoo = null;
 
+// ---------- e o bloqueio precisa atravessar a ABA ----------
+// O `emVoo` acima resolve dois envios da mesma aba. Entre abas ele não
+// vale nada: são dois módulos, duas memórias, e as duas leem o mesmo
+// localStorage. Duas abas abertas — o caso comum de quem usa no
+// computador — enviavam a fila inteira em paralelo.
+//
+// `update` aguenta (é idempotente) e `insert` também (o id nasce na
+// fila). Quem sofria era `leitura` e `atividade`; agora eles carregam
+// chave de idempotência, então a duplicata esbarra na chave primária.
+// Este bloqueio é a defesa de cima: evita a ida à rede em vez de
+// remediar o resultado dela.
+//
+// Web Locks é a ferramenta certa e é do navegador — nada de eleger uma
+// aba líder à mão. Onde ela não existe (Safari antigo, WebView), o
+// caminho antigo continua valendo: a idempotência segura o resultado, e
+// o pior caso volta a ser o de hoje.
+const comTrava = (nome, tarefa) => {
+  const locks = globalThis.navigator?.locks;
+  if (!locks?.request) return tarefa();
+  return locks.request(nome, tarefa);
+};
+
 export function filaEnviar(fns) {
-  const rodar = () => enviarAgora(fns);
+  const dono = conta;
+  const rodar = () => comTrava(`sync:fila:${dono}`, () => enviarAgora(fns));
   const meu = emVoo ? emVoo.then(rodar, rodar) : rodar();
   emVoo = meu;
   const soltar = () => {
@@ -370,7 +411,14 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
           restantes.push(op);
           continue;
         }
-        await leitura(alvo, op.delta, op.quando);
+        // O `opId` vira o `id` da linha. Reenvio bate na chave primária,
+        // e o 23505 quer dizer "a tentativa anterior chegou" — mesma
+        // leitura que o `insert` de obra já faz.
+        try {
+          await leitura(alvo, op.delta, op.quando, op.opId);
+        } catch (e) {
+          if (!op.opId || !ehDuplicata(e)) throw e;
+        }
         enviados++;
       } else if (op.t === "atividade") {
         // Mesma regra do `leitura`: sem a função, fica guardada.
@@ -391,13 +439,21 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
         // chegava ao banco como `listou` sem assunto, e o CHECK
         // (tipo = 'listou') = (colecao is not null) recusava a linha —
         // a operação ficaria na fila para sempre, tentando e apanhando.
-        await atividade({
-          tipo: op.tipo,
-          obra_id: alvoObra,
-          colecao: op.colecao || null,
-          dados: op.dados,
-          quando: op.quando,
-        });
+        // Mesma trava do `leitura`: o `opId` vira o `id` da linha, e o
+        // reenvio esbarra na chave primária em vez de virar um segundo
+        // "terminou" no feed de quem te segue.
+        try {
+          await atividade({
+            id: op.opId,
+            tipo: op.tipo,
+            obra_id: alvoObra,
+            colecao: op.colecao || null,
+            dados: op.dados,
+            quando: op.quando,
+          });
+        } catch (e) {
+          if (!op.opId || !ehDuplicata(e)) throw e;
+        }
         enviados++;
       }
     } catch (e) {

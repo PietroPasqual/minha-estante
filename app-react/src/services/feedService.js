@@ -14,6 +14,12 @@ export async function publicarAtividades(eventos) {
   if (!linhas.length) return;
   const { error } = await sb.from("atividades").insert(
     linhas.map((e) => ({
+      // ---------- o id vem da FILA quando vem da fila ----------
+      // Mesma razão do `registrarLeituraNoBanco`: sem ele, duas abas
+      // enviando o mesmo evento adiado publicam dois "terminou" no feed
+      // de quem te segue. Com ele, o segundo bate na chave primária de
+      // `atividades` e o 23505 é lido como "já chegou".
+      ...(e.id ? { id: e.id } : {}),
       tipo: e.tipo,
       obra_id: e.obra_id || null,
       // O assunto do `listou`. Nulo em todos os outros tipos, e o CHECK

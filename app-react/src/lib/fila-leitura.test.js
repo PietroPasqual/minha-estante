@@ -27,7 +27,15 @@ describe("a fila guarda a leitura, não só o capítulo", () => {
     const r = await filaEnviar(f);
 
     expect(r.enviados).toBe(1);
-    expect(f.leitura).toHaveBeenCalledWith("obra-1", 30, "2026-08-06T22:00:00.000Z");
+    // O quarto argumento é a chave de idempotência, sorteada no
+    // `filaAdd` — o valor não é previsível, mas a presença dele é o que
+    // impede duas abas de gravarem a mesma leitura duas vezes.
+    expect(f.leitura).toHaveBeenCalledWith(
+      "obra-1",
+      30,
+      "2026-08-06T22:00:00.000Z",
+      expect.any(String)
+    );
     expect(filaLer()).toHaveLength(0);
   });
 

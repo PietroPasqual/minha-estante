@@ -39,6 +39,9 @@ describe("o `listou` atravessa a fila inteiro", () => {
     await filaEnviar(f);
 
     expect(f.atividade).toHaveBeenCalledWith({
+      // A chave de idempotência, sorteada no `filaAdd`: é ela que impede
+      // duas abas de publicarem o mesmo evento duas vezes no feed.
+      id: expect.any(String),
       tipo: "listou",
       obra_id: null,
       colecao: "Berserk",
