@@ -379,6 +379,17 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+/* Recusa do arquivo escolhido: imagem corrompida, ou grande demais para
+   o aparelho decodificar. Mesma família de cor dos outros avisos. */
+.crop-erro {
+  max-width: 260px;
+  margin: 12px auto 0;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--red);
+}
+
 .crop-zoom {
   display: flex;
   align-items: center;

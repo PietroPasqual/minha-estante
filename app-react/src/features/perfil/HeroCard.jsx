@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import * as perfilService from "../../services/perfilService";
 import * as avatarService from "../../services/avatarService";
@@ -61,10 +61,16 @@ export default function HeroCard({ amigosCount, obrasCount }) {
     setFotoParaCortar(URL.createObjectURL(file));
   };
 
-  const fecharCorte = () => {
-    if (fotoParaCortar) URL.revokeObjectURL(fotoParaCortar);
-    setFotoParaCortar(null);
-  };
+  const fecharCorte = () => setFotoParaCortar(null);
+
+  // ---------- um dono só para o object URL ----------
+  // Ele era revogado no `fecharCorte`, e só ali: sair do Perfil com o
+  // modal aberto deixava o blob preso na memória até a aba fechar. Aqui
+  // a limpeza acompanha o valor — troca ou desmonte, revoga.
+  useEffect(() => {
+    if (!fotoParaCortar) return;
+    return () => URL.revokeObjectURL(fotoParaCortar);
+  }, [fotoParaCortar]);
 
   const salvarAvatarCortado = async (arquivoCortado) => {
     fecharCorte();
