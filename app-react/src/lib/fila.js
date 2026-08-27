@@ -209,10 +209,17 @@ export function filaLer() {
   return Array.isArray(f) ? f : [];
 }
 
+// ---------- devolve se PERSISTIU ----------
+// `escrever` (armazenamento.js) já respondia isso desde sempre, e este
+// arquivo jogava a resposta fora. Com a cota estourada ou o
+// armazenamento bloqueado, a fila vive só no espelho de memória: a
+// sessão segue normal e tudo some quando a aba fecha — com o app tendo
+// dito "salvo offline".
+//
+// Quem grava passa a saber. Avisar é do syncSlice, que tem tela.
 export function filaGravar(f) {
-  if (!conta) return f;
-  escreverJson(chaveDe(conta), f);
-  return f;
+  if (!conta) return false;
+  return escreverJson(chaveDe(conta), f);
 }
 
 export const filaTamanho = () => filaLer().length;

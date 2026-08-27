@@ -265,3 +265,52 @@ describe("a fila offline segue a conta", () => {
     expect(useStore.getState().pendentes).toBe(1);
   });
 });
+
+// ---------- "salvo offline" precisa ser verdade ----------
+// A fila passou a responder se a gravação PERSISTIU. Com a cota
+// estourada ou o armazenamento bloqueado, a operação vale só na sessão —
+// e a pessoa precisa saber disso, senão fecha a aba achando que guardou.
+describe("o aviso de que não deu para guardar", () => {
+  const cheio = () =>
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation((chave) => {
+      if (String(chave).includes("sonda")) return;
+      throw new DOMException("QuotaExceededError");
+    });
+
+  beforeEach(() => {
+    localStorage.clear();
+    useStore.setState({ user: null, pendentes: 0, toast: null, persistenciaLocalOk: true });
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("avisa quando a alteração não ficou guardada", () => {
+    const { setUser, enfileirar } = useStore.getState();
+    setUser({ id: "A" });
+    cheio();
+
+    expect(enfileirar({ t: "update", id: "o1", fields: { chapter: 2 } })).toBe(false);
+    const aviso = String(useStore.getState().toast?.msg || useStore.getState().toast || "");
+    expect(aviso, "fechou a aba achando que tinha guardado").toMatch(/fechar a aba/i);
+  });
+
+  // Marcar capítulo enfileira a cada toque. Um aviso por operação viraria
+  // uma fila de toasts, e a pessoa deixaria de ler qualquer um deles.
+  it("avisa uma vez, e não a cada operação", () => {
+    const { setUser, enfileirar } = useStore.getState();
+    setUser({ id: "A" });
+    cheio();
+
+    enfileirar({ t: "update", id: "o1", fields: { chapter: 2 } });
+    useStore.setState({ toast: null });
+    enfileirar({ t: "update", id: "o2", fields: { chapter: 3 } });
+    expect(useStore.getState().toast, "avisou de novo na operação seguinte").toBeNull();
+  });
+
+  it("não avisa quando está tudo bem", () => {
+    const { setUser, enfileirar } = useStore.getState();
+    setUser({ id: "A" });
+    expect(enfileirar({ t: "update", id: "o1", fields: { chapter: 2 } })).toBe(true);
+    expect(useStore.getState().toast).toBeNull();
+  });
+});
