@@ -45,6 +45,11 @@ begin
   -- Tabela com RLS ligada e ZERO política é tabela trancada: não vaza
   -- nada, e nada funciona. Foi assim que onze tabelas passaram
   -- despercebidas — a prova antiga só exercia `obras` e `perfis`.
+  --
+  -- As de sufixo `_backup` são a exceção, e trancada é o que elas
+  -- DEVEM ser: guardam linha de várias contas antes de uma limpeza, e
+  -- ninguém as lê pela API. Sem esta exceção a prova acusaria o
+  -- `limpar-leituras-invalidas.sql` por fazer a coisa certa.
   -- Subconsulta porque o `group by ... having` devolve UMA LINHA POR
   -- TABELA, e um `select into` sobre ele pegaria só a primeira.
   select string_agg(t, ', ' order by t) into sem_rls from (
@@ -53,6 +58,7 @@ begin
       join pg_namespace ns on ns.oid = c.relnamespace
       left join pg_policies p on p.schemaname = 'public' and p.tablename = c.relname
      where ns.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
+       and c.relname not like '%\_backup'
      group by c.relname
     having count(p.policyname) = 0
   ) trancadas;

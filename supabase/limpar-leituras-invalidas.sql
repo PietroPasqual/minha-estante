@@ -48,6 +48,19 @@ create table if not exists public.obras_capitulo_invalido_backup as
     from public.obras
    where chapter is not null and (chapter < 0 or chapter > 999999);
 
+-- ---------- e elas não podem ser lidas pela API ----------
+-- `public` é o schema que o PostgREST expõe. Uma tabela criada aqui sem
+-- RLS é legível por QUALQUER pessoa logada — e a de leituras carrega o
+-- `user_id` de todo mundo que tinha linha fora do limite.
+--
+-- A primeira versão deste arquivo esquecia isto, e o Advisor do Supabase
+-- acusou as duas como CRITICAL — com razão. Sem política nenhuma, o
+-- Postgres nega tudo pela API; pelo editor SQL você continua lendo,
+-- porque o dono da tabela não passa pela RLS. É a mesma escolha que a
+-- tabela `erros` já fazia.
+alter table public.leituras_invalidas_backup      enable row level security;
+alter table public.obras_capitulo_invalido_backup enable row level security;
+
 
 -- ============================================================
 --  PARTE 2 — conferência  (não apaga nada)
@@ -64,6 +77,17 @@ select 'obras',
        (select count(*) from public.obras_capitulo_invalido_backup),
        (select count(*) from public.obras
          where chapter is not null and (chapter < 0 or chapter > 999999));
+
+-- As duas de backup precisam sair daqui com `rls = true` e ZERO
+-- políticas. Se vier `false`, pare: elas estão legíveis pela API.
+select c.relname as tabela_de_backup,
+       c.relrowsecurity as rls,
+       (select count(*) from pg_policies p
+         where p.schemaname = 'public' and p.tablename = c.relname) as politicas
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relname like '%\_backup' escape '\'
+order by c.relname;
 
 
 -- ============================================================
