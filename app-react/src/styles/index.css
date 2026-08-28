@@ -4689,6 +4689,35 @@
   .backup-row { display: flex; gap: 8px; }
   .backup-row .btn-fetch { flex: 1; }
 
+  /* ---------- o que não entrou na importação ---------- */
+  /* Fica na tela, e não num toast: o relatório de 297 obras precisa
+     continuar alcançável depois dos cinco segundos do aviso. */
+  .backup-falhas {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
+    border-left: 3px solid var(--red);
+    border-radius: 10px;
+    background: rgba(var(--ink-rgb), 0.03);
+  }
+  /* ---------- a exportação completa ---------- */
+  /* Separada por uma linha, e não por cor: ela não é um alerta, é outra
+     coisa — e misturá-la aos dois botões de estante faria parecer que
+     são três formas do mesmo backup. */
+  .backup-tudo {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(var(--ink-rgb), 0.1);
+  }
+  .backup-tudo .btn-fetch { width: 100%; }
+
+  .backup-falhas p {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
   /* ---------- importar lista de outro site ---------- */
   /* `flex-wrap` e não `overflow-x`: a 360px são dois nomes curtos que
      cabem, mas um terceiro site amanhã desce de linha em vez de sumir
