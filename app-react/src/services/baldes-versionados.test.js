@@ -60,14 +60,35 @@ describe("os baldes que o app usa", () => {
   });
 
   it.each(DECLARADOS)("o balde %s declara limite de tamanho e tipos", (balde) => {
-    // Os dois vivem na MESMA linha de `values` do storage-completo.sql.
+    // A entrada de cada balde vai do nome dele até a vírgula ou o
+    // `on conflict` que fecha o `values` — e não cabe numa linha só: a
+    // lista de `capas` é maior que as outras, porque o `capaService`
+    // ainda aceita qualquer `image/*` e fechá-la recusaria envio que
+    // funciona hoje.
     const completo = readFileSync(join(SQL, "storage-completo.sql"), "utf8");
-    const linha = completo
-      .split("\n")
-      .find((l) => l.includes(`'${balde}'`) && l.includes("array["));
-    expect(linha, `"${balde}" sem limite/tipos no storage-completo.sql`).toBeTruthy();
-    expect(linha).toMatch(/\b5242880\b/);
-    expect(linha).toMatch(/image\/jpeg/);
+    const m = completo.match(
+      new RegExp(`\\('${balde}',[\\s\\S]*?\\]\\)`, "i")
+    );
+    expect(m, `"${balde}" sem limite/tipos no storage-completo.sql`).toBeTruthy();
+    expect(m[0]).toMatch(/\b5242880\b/);
+    expect(m[0]).toMatch(/image\/jpeg/);
+  });
+
+  // O que o banco aceita não pode ser mais apertado do que o que o app
+  // envia: uma regra que recusa envio legítimo é uma regra que alguém
+  // desliga na semana seguinte.
+  it("o balde capas aceita o que o capaService deixa passar", () => {
+    const completo = readFileSync(join(SQL, "storage-completo.sql"), "utf8");
+    const capas = completo.match(/\('capas',[\s\S]*?\]\)/)[0];
+    const servico = readFileSync(join(SRC, "services", "capaService.js"), "utf8");
+
+    // Enquanto o serviço aceitar qualquer `image/*`, o balde precisa dos
+    // formatos comuns que ele deixaria subir.
+    if (/startsWith\("image\//.test(servico)) {
+      for (const tipo of ["image/gif", "image/avif", "image/heic"]) {
+        expect(capas, `capas recusaria ${tipo}, que o capaService aceita`).toContain(tipo);
+      }
+    }
   });
 
   // SVG é documento com script dentro, e num balde público ele é servido

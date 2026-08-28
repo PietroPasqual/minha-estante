@@ -51,6 +51,56 @@ describe("todo SQL do repositório está classificado", () => {
     expect(ordem.indexOf("rls-ligada.sql")).toBeLessThan(ordem.indexOf("politicas-atuais.sql"));
   });
 
+  // ---------- o retrato não guarda políticas ----------
+  // O `esquema-atual.sql` traz tabelas e funções; o
+  // `politicas-atuais.sql` é de 01/08 e alcança as onze tabelas que
+  // existiam ali. As outras onze nasceram depois, e as políticas delas
+  // ficaram nas migrações de cada uma — que a ordem classificava como
+  // "histórico, já no retrato". Estavam no retrato as TABELAS.
+  //
+  // Sem o `politicas-faltantes.sql`, essas onze sobem com RLS ligada e
+  // nenhuma política: não vazam nada, e não funcionam.
+  it("as políticas que faltam entram, e depois do retrato delas", () => {
+    expect(ordem).toContain("politicas-faltantes.sql");
+    expect(ordem.indexOf("politicas-faltantes.sql")).toBeGreaterThan(
+      ordem.indexOf("politicas-atuais.sql")
+    );
+  });
+
+  it("e ele cobre as tabelas que o politicas-atuais.sql não alcança", () => {
+    const faltantes = readFileSync(join(SQL, "politicas-faltantes.sql"), "utf8");
+    const atuais = readFileSync(join(SQL, "politicas-atuais.sql"), "utf8");
+    for (const tabela of [
+      "atividades",
+      "buscas",
+      "colecoes",
+      "comentarios",
+      "curtidas_atividade",
+      "erros",
+      "metas",
+      "midias",
+      "obras_notas",
+      "perfis_share",
+      "seguidores",
+    ]) {
+      const em = (t) => new RegExp(`on (public\\.)?${tabela}\\b`).test(t);
+      expect(
+        em(faltantes) || em(atuais),
+        `"${tabela}" ficaria com RLS ligada e nenhuma política`
+      ).toBe(true);
+    }
+  });
+
+  // Ele roda de novo sem estourar: `create policy` não tem "if not
+  // exists", então cada uma precisa do `drop` antes.
+  it("toda política do arquivo tem drop antes do create", () => {
+    const faltantes = readFileSync(join(SQL, "politicas-faltantes.sql"), "utf8");
+    const criadas = faltantes.match(/create policy/g) || [];
+    const derrubadas = faltantes.match(/drop policy if exists/g) || [];
+    expect(criadas.length).toBeGreaterThan(20);
+    expect(derrubadas).toHaveLength(criadas.length);
+  });
+
   // Os dois derrubam coluna de uma migração já concluída: num banco novo
   // não há o que derrubar, e num banco antigo APAGARIAM o conteúdo.
   it.each(["notas-remover-de-obras.sql", "share-remover-do-perfis.sql"])(

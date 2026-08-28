@@ -31,14 +31,28 @@
 --  5 MB é o mesmo número que o `avatarService.js` e o `capaService.js`
 --  já usavam; aqui ele passa a valer de verdade.
 --
---  Os tipos são a lista do Bloco 3: `image/svg+xml` fica de FORA de
---  propósito — SVG é documento com script dentro, e num balde público
---  ele é servido do mesmo domínio das imagens.
+--  ---------- os tipos, e por que `capas` tem uma lista maior ----------
+--  `image/svg+xml` fica de FORA nos três, de propósito: SVG é documento
+--  com script dentro, e num balde público ele é servido do mesmo
+--  domínio das imagens. É esse o ponto da lista.
+--
+--  `avatars` recebe a lista curta porque o app já a aplica: o corte
+--  exporta sempre JPEG, e o `avatarService` recusa o resto (Bloco 3).
+--
+--  `capas` recebe GIF, AVIF e HEIC junto. O `capaService` ainda aceita
+--  qualquer `image/*`, então fechar em três formatos aqui recusaria
+--  envio que funciona HOJE — capa em GIF, ou a foto que o iPhone manda
+--  em HEIC. Uma regra de banco que quebra o app é uma regra que alguém
+--  desliga na semana seguinte.
+--
+--  Quando o `capaService` passar a recusar do lado do cliente (como o
+--  de avatar faz), esta lista pode encolher para os três primeiros.
 -- ------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
   ('avatars', 'avatars', true, 5242880, array['image/jpeg','image/png','image/webp']),
-  ('capas',   'capas',   true, 5242880, array['image/jpeg','image/png','image/webp']),
+  ('capas',   'capas',   true, 5242880,
+     array['image/jpeg','image/png','image/webp','image/gif','image/avif','image/heic']),
   ('posts',   'posts',   true, 5242880, array['image/jpeg','image/png','image/webp'])
 on conflict (id) do update
   set public             = excluded.public,

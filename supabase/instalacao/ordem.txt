@@ -36,15 +36,24 @@ rls-ligada.sql
 # a etapa 4 vem logo em seguida, e não é opcional.
 politicas-atuais.sql
 
-# ---------- 5. as correções ----------
+# ---------- 5. as políticas que o retrato não guarda ----------
+# O `esquema-atual.sql` traz tabelas e funções, NÃO políticas. O
+# `politicas-atuais.sql` é um retrato de 01/08 e alcança as onze tabelas
+# que existiam ali; as outras onze nasceram depois, e as políticas delas
+# ficaram só nas migrações de cada uma. Sem este passo, uma instalação
+# limpa sobe com essas onze tabelas com RLS ligada e nenhuma política —
+# ou seja, trancadas.
+politicas-faltantes.sql
+
+# ---------- 6. as correções ----------
 # Segurança e integridade que a auditoria pediu, num arquivo só.
 # Idempotente: pode rodar de novo sem medo.
 rodar-tudo.sql
 
-# ---------- 6. o Storage ----------
+# ---------- 7. o Storage ----------
 # Os três baldes, com políticas, limite de tamanho e tipos.
 storage-completo.sql
 
-# ---------- 7. as regras novas de integridade ----------
+# ---------- 8. as regras novas de integridade ----------
 # Entram por último porque conferem colunas que as etapas acima criam.
 integridade.sql

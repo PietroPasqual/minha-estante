@@ -42,6 +42,24 @@ begin
     raise exception 'RLS desligada em: %', sem_rls;
   end if;
 
+  -- Tabela com RLS ligada e ZERO política é tabela trancada: não vaza
+  -- nada, e nada funciona. Foi assim que onze tabelas passaram
+  -- despercebidas — a prova antiga só exercia `obras` e `perfis`.
+  -- Subconsulta porque o `group by ... having` devolve UMA LINHA POR
+  -- TABELA, e um `select into` sobre ele pegaria só a primeira.
+  select string_agg(t, ', ' order by t) into sem_rls from (
+    select c.relname as t
+      from pg_class c
+      join pg_namespace ns on ns.oid = c.relnamespace
+      left join pg_policies p on p.schemaname = 'public' and p.tablename = c.relname
+     where ns.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
+     group by c.relname
+    having count(p.policyname) = 0
+  ) trancadas;
+  if sem_rls is not null then
+    raise exception 'trancada (RLS ligada, nenhuma política): %', sem_rls;
+  end if;
+
   select count(*) into n from storage.buckets
    where file_size_limit is null or allowed_mime_types is null;
   if n > 0 then
