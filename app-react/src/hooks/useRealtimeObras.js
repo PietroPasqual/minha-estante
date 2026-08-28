@@ -30,7 +30,23 @@ export function useRealtimeObras() {
             // deste instante. Ver lib/obras.js.
             setObras(inserirObra(atuais, payload.new));
           } else if (payload.eventType === "UPDATE") {
-            setObras(atuais.map((o) => (o.id === payload.new.id ? payload.new : o)));
+            // ---------- funde, e não substitui ----------
+            // `payload.new` é a linha da tabela `obras`, e a anotação
+            // não mora mais lá: ela foi para `obras_notas` quando a
+            // coluna `notes` saiu por vazamento de RLS. O evento chega
+            // SEM o campo, e trocar o objeto inteiro apagava a anotação
+            // da memória.
+            //
+            // E não parava na tela: o `ObraForm` abre com
+            // `edit?.notes || ""`, então o campo aparecia vazio; salvar
+            // mandava `notes: null`, e `salvarNota` apaga a linha quando
+            // o texto vem vazio. Uma anotação que ninguém tocou sumia do
+            // BANCO, e bastava marcar um capítulo para o evento chegar.
+            //
+            // Espalhar preserva o que a linha de `obras` não tem e a
+            // memória tem; tudo que É coluna de lá continua vindo do
+            // evento, inclusive quando o valor virou nulo.
+            setObras(atuais.map((o) => (o.id === payload.new.id ? { ...o, ...payload.new } : o)));
           } else if (payload.eventType === "DELETE") {
             setObras(atuais.filter((o) => o.id !== payload.old.id));
           }
