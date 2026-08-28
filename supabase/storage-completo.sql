@@ -69,19 +69,35 @@ on conflict (id) do update
 --  uma gentileza do cliente.
 --
 --  DROP antes de CREATE porque `create policy` não tem "if not exists"
---  e este arquivo precisa poder rodar de novo. Os nomes são os que o
---  `politicas-atuais.sql` registra como existentes hoje.
+--  e este arquivo precisa poder rodar de novo.
+--
+--  ---------- por que DOIS nomes para cada regra ----------
+--  A primeira versão deste arquivo derrubava só os nomes que eu supus.
+--  Rodando em produção, os drops não acharam nada e os creates se
+--  SOMARAM aos que já existiam: `capas` ficou com oito políticas em vez
+--  de quatro.
+--
+--  Não abriu nada — os pares têm regra idêntica, conferida caractere
+--  por caractere —, mas oito políticas onde bastam quatro é o tipo de
+--  coisa que faz a próxima pessoa a revisar isto perder uma tarde.
+--
+--  Os nomes antigos (`usuario ...`, `capas visíveis para todos`) são os
+--  que o balde ganhou quando foi criado à mão no painel. Ficam nos
+--  `drop` para o arquivo convergir a partir de qualquer estado.
 -- ------------------------------------------------------------
+drop policy if exists "capas visíveis para todos" on storage.objects;  -- nome do painel
 drop policy if exists "capas: leitura pública" on storage.objects;
 create policy "capas: leitura pública"
   on storage.objects for select
   using (bucket_id = 'capas');
 
+drop policy if exists "usuario envia sua capa" on storage.objects;  -- nome do painel
 drop policy if exists "capas: enviar na própria pasta" on storage.objects;
 create policy "capas: enviar na própria pasta"
   on storage.objects for insert
   with check (bucket_id = 'capas' and (storage.foldername(name))[1] = auth.uid()::text);
 
+drop policy if exists "usuario atualiza sua capa" on storage.objects;  -- nome do painel
 drop policy if exists "capas: trocar da própria pasta" on storage.objects;
 create policy "capas: trocar da própria pasta"
   on storage.objects for update
@@ -91,6 +107,7 @@ create policy "capas: trocar da própria pasta"
 -- duplicada ("capas: apagar da própria pasta"), que dizia exatamente a
 -- mesma coisa com outro nome — duas políticas iguais não somam
 -- segurança, só somam lugares para conferir quando algo dá errado.
+drop policy if exists "usuario apaga sua capa" on storage.objects;  -- nome do painel
 drop policy if exists "capas: apagar arquivo da própria pasta" on storage.objects;
 create policy "capas: apagar arquivo da própria pasta"
   on storage.objects for delete
