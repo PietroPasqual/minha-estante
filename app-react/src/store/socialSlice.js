@@ -87,6 +87,53 @@ export const criarSocialSlice = (set, get) => ({
   grupos: [],
   membrosGrupo: {}, // grupo_id -> [user_id]
   marcarNaoLida: (id) => set({ naoLidas: [...new Set([...get().naoLidas, id])] }),
+
+  // ---------- a não lida que sobrevive a fechar o app ----------
+  // `naoLidas` era só memória, preenchida por um evento do Realtime que
+  // chega AO VIVO. App fechado, outro aparelho, chat de grupo, canal
+  // reconectando e troca de conta perdiam o aviso, cada um do seu jeito.
+  //
+  // Agora quem guarda é o banco. Isto roda na abertura e depois de cada
+  // troca de conta, junto do resto do social.
+  naoLidasQuantas: {}, // "amigo:<id>" | "grupo:<id>" -> quantas
+
+  carregarNaoLidas: async () => {
+    const minha = guardaDeConta(get);
+    try {
+      const linhas = await chatService.naoLidasDoServidor();
+      // `null` é "este banco ainda não tem a função". Nesse caso o que
+      // está na tela veio do Realtime, e apagá-lo seria perder o pouco
+      // que se sabe — ver o comentário em `naoLidasDoServidor`.
+      if (linhas === null || !minha()) return;
+
+      const quantas = {};
+      const ids = [];
+      for (const l of linhas) {
+        quantas[`${l.tipo}:${l.alvo_id}`] = l.quantas;
+        // A lista antiga é só de amigos, e é dela que o pontinho da
+        // aba vive hoje. O grupo entra pelo mapa novo.
+        if (l.tipo === "amigo") ids.push(l.alvo_id);
+      }
+      // União, e não substituição: uma mensagem que chegou pelo Realtime
+      // entre a consulta e agora está certa e não pode sumir.
+      set({ naoLidasQuantas: quantas, naoLidas: [...new Set([...get().naoLidas, ...ids])] });
+    } catch (e) {
+      /* o aviso do Realtime continua valendo; não há o que dizer aqui */
+    }
+  },
+
+  marcarLidaNoServidor: async (tipo, alvoId) => {
+    const chave = `${tipo}:${alvoId}`;
+    // Some da tela na hora: a pessoa acabou de abrir a conversa, e
+    // esperar o servidor para o pontinho apagar é a espera mais visível
+    // que existe.
+    if (get().naoLidasQuantas[chave]) {
+      const restante = { ...get().naoLidasQuantas };
+      delete restante[chave];
+      set({ naoLidasQuantas: restante });
+    }
+    await chatService.marcarLidaNoServidor(tipo, alvoId);
+  },
   carregarSocial: async (forcar = false) => {
     const { user } = get();
     if (!user) return;
@@ -153,6 +200,9 @@ export const criarSocialSlice = (set, get) => ({
       // Quem deixou o perfil público. Mesma disciplina: falha em
       // silêncio para quem não rodou o feed-publico.sql, e o feed
       // continua sendo o de sempre (amigos + quem eu sigo).
+      // As não lidas vêm do servidor junto do resto — é o que faz o
+      // pontinho existir depois de o app ter ficado fechado.
+      get().carregarNaoLidas();
       socialService
         .listarIdsPublicos()
         .then((idsPublicos) => minha() && set({ idsPublicos }))

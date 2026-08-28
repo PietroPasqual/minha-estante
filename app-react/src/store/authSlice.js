@@ -103,6 +103,7 @@ export const criarAuthSlice = (set, get) => ({
         visitas: 0,
         obrasAmigos: null,
         naoLidas: [],
+        naoLidasQuantas: {},
         perfil: null,
         saindo: false,
         abaPerfil: "perfil",
