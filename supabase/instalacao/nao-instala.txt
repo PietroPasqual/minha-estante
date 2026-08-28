@@ -68,5 +68,6 @@ fechar-anon.sql: correção pontual, já no rodar-tudo.sql
 auditoria.sql: relatório — só lê
 conferir.sql: relatório — só lê
 gerar-esquema-atual.sql: gerador do retrato — só lê
+limpar-leituras-invalidas.sql: faxina destrutiva — só com backup e decisão
 limpar-capas-mangadex.sql: faxina — roda quando se decide rodar
 limpar-storage.sql: faxina — roda quando se decide rodar
