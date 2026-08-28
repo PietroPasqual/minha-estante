@@ -108,6 +108,40 @@ describe("todo SQL do repositório está classificado", () => {
     }
   });
 
+  // ---------- a que NÃO pode voltar ----------
+  // O `feed-publico.sql` criou "atividade publica e publica": qualquer
+  // pessoa logada via a atividade de qualquer perfil com visibilidade
+  // 'publico'. E o padrão de visibilidade virou 'publico', inclusive
+  // para quem já tinha conta e nunca mexeu nisso — então a atividade de
+  // quem nunca escolheu aparecer ficou legível por estranhos. O
+  // `feed-desligado.sql` derrubou a política por isso.
+  //
+  // Uma versão anterior do `politicas-faltantes.sql` a RECRIAVA, porque
+  // foi montada reproduzindo as migrações sem incluir as que DESFAZEM.
+  // Uma instalação limpa reabriria o vazamento.
+  it("a política do feed público fica derrubada, e não é recriada", () => {
+    const faltantes = readFileSync(join(SQL, "politicas-faltantes.sql"), "utf8");
+    expect(faltantes).toMatch(
+      /drop policy if exists "atividade publica e publica" on public\.atividades/
+    );
+    expect(
+      faltantes,
+      "a instalação limpa reabriria o vazamento que o feed-desligado.sql fechou"
+    ).not.toMatch(/create policy "atividade publica e publica"/);
+  });
+
+  // Toda migração que DESFAZ algo precisa estar honrada em algum lugar
+  // da instalação — senão o repositório monta um banco com furo que a
+  // produção já fechou. As três conhecidas estão aqui pelo nome.
+  it.each([
+    ["atividade publica e publica", "atividades", "feed-desligado.sql"],
+    ["dono adiciona membros", "grupo_membros", "grupo-so-com-amigos.sql"],
+  ])('a política "%s" continua derrubada (de %s, por %s)', (politica, tabela) => {
+    const faltantes = readFileSync(join(SQL, "politicas-faltantes.sql"), "utf8");
+    expect(faltantes).toContain(`drop policy if exists "${politica}" on public.${tabela};`);
+    expect(faltantes).not.toMatch(new RegExp(`create policy "${politica}"`));
+  });
+
   // A superada precisa continuar sendo derrubada: sem isso as duas
   // convivem, e a permissiva mais frouxa vence.
   it("a política de grupo que virou furo é derrubada e não recriada", () => {

@@ -45,12 +45,25 @@ create policy "amigos veem a atividade" on public.atividades
    FROM amizades a
   WHERE ((a.status = 'aceita'::text) AND (((a.de = auth.uid()) AND (a.para = atividades.user_id)) OR ((a.para = auth.uid()) AND (a.de = atividades.user_id)))))));
 
+-- ---------- esta fica DERRUBADA, e não é esquecimento ----------
+-- O `feed-publico.sql` a criou: "qualquer pessoa logada vê a atividade
+-- de qualquer perfil com visibilidade = 'publico'". E o padrão de
+-- visibilidade virou 'publico' (visibilidade-publica-padrao.sql), que
+-- também subiu quem já tinha conta e nunca mexeu nisso.
+--
+-- Somando os dois: a atividade de contas que NUNCA escolheram aparecer
+-- para estranhos ficou legível por estranhos. O `feed-desligado.sql`
+-- derrubou a política por isso — a tela do Feed saiu do app, mas tirar
+-- a TELA não tira o ACESSO: a tabela é lida pela API com a chave
+-- anônima, e quem decide o que ela devolve é a RLS.
+--
+-- Uma versão anterior deste arquivo a RECRIAVA, porque foi montada
+-- reproduzindo as migrações sem incluir as que desfazem. Uma instalação
+-- limpa reabriria o vazamento. Quem achou foi a conferência prévia
+-- rodada em produção: lá `atividades` tem 5 políticas, e o repositório
+-- montava 6.
 drop policy if exists "atividade publica e publica" on public.atividades;
-create policy "atividade publica e publica" on public.atividades
-  for select
-  using (((auth.uid() IS NOT NULL) AND (EXISTS ( SELECT 1
-   FROM perfis p
-  WHERE ((p.user_id = atividades.user_id) AND (p.visibilidade = 'publico'::text))))));
+
 
 drop policy if exists "dono apaga sua atividade" on public.atividades;
 create policy "dono apaga sua atividade" on public.atividades
