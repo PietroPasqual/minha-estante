@@ -229,10 +229,20 @@ um dump gerado pelo próprio Postgres, `npx supabase db dump`.
 `supabase/functions/` guarda o que roda no servidor. Publicar:
 
 ```bash
-npx supabase functions deploy <nome> --no-verify-jwt
+npx supabase functions deploy <nome>
 ```
 
-- `avisar-capitulos` — agendada por cron, manda push de capítulo novo
+**Sem `--no-verify-jwt`, e isso mudou.** As funções de catálogo gastam
+cota de API e falam com serviços de fora em nome deste projeto; quem só
+tivesse o endereço podia usá-las à vontade. Quem as chama é o formulário
+da estante, que só existe depois do login, então exigir o token não tira
+nada de ninguém. Publicar com a flag desfaz isso.
+
+- `avisar-capitulos` — agendada por cron, manda push de capítulo novo.
+  Exige o cabeçalho `x-cron-secret`; ver `supabase/README-push.md`
+- `buscar-mangadex` — repassa consultas à API do MangaDex, que não
+  libera acesso direto do navegador. Lista fechada de rotas: sem ela,
+  `path` livre a transformaria num proxy aberto
 - `buscar-mangaupdates` — consulta o catálogo da MangaUpdates, que é a
   fonte mais certa para contagem de capítulo de manhwa
 - `buscar-tmdb` — série, dorama e filme, que o AniList não cobre por ser
@@ -241,18 +251,20 @@ npx supabase functions deploy <nome> --no-verify-jwt
 
 ```bash
 npx supabase secrets set TMDB_KEY=<sua chave v3 do themoviedb.org>
-npx supabase functions deploy buscar-tmdb --no-verify-jwt
+npx supabase functions deploy buscar-tmdb
 ```
 
   Sem a chave, a função responde `{ semChave: true }` e o app segue com
   o AniList — igual a antes.
 
-  Ela aceita `GET` além do `POST` que o app usa, só para dar para
-  conferir abrindo um endereço no navegador — inclusive do celular, que
-  é onde este app mais é usado e onde não há terminal:
+  Ela aceita `GET` além do `POST` que o app usa, para dar para conferir
+  por fora. Com o JWT exigido, o navegador sozinho responde 401 — a
+  conferência passa a pedir a chave `anon`, que é pública e está no
+  painel (Settings → API):
 
-```
-https://<projeto>.supabase.co/functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie
+```bash
+curl -H "Authorization: Bearer <sua-chave-anon>" \
+  "https://<projeto>.supabase.co/functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie"
 ```
 
 O `--no-verify-jwt` vale para a `buscar-mangaupdates`: ela não toca em dado de
