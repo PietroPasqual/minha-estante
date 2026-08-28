@@ -267,17 +267,19 @@ curl -H "Authorization: Bearer <sua-chave-anon>" \
   "https://<projeto>.supabase.co/functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie"
 ```
 
-O `--no-verify-jwt` vale para a `buscar-mangaupdates`: ela não toca em dado de
-ninguém, recebe um nome e devolve o que um catálogo público diz. Sem a flag ela
-exige token e a chamada do app volta 401.
+Sem a `buscar-mangaupdates` publicada o app **continua funcionando** — a busca
+cai para MangaDex e AniList, como antes. O que muda é a qualidade do número.
 
-Sem ela publicada o app **continua funcionando** — a busca cai para MangaDex e
-AniList, como antes. O que muda é a qualidade do número.
+A `buscar-mangadex` é diferente: **sem ela publicada, a busca de mangá não
+funciona.** Ela era invocada pelo `capitulosService.js` sem estar versionada, e
+quando não respondia a busca caía em três proxies CORS públicos —
+api.codetabs.com, api.allorigins.win, corsproxy.org. Todo termo digitado passava
+por um desses serviços, que não são nossos, e a resposta voltava para dentro do
+app sem ninguém saber de onde tinha vindo.
 
-> Há uma terceira função que o código chama e que **não está aqui**:
-> `buscar-mangadex`, invocada em `capitulosService.js`. Ou está publicada sem
-> estar versionada, ou nunca existiu — nesse caso todo acesso ao MangaDex está
-> caindo nos três proxies CORS públicos do `PROXIES`, que é a parte frágil.
+Os proxies saíram do código e da CSP. É troca deliberada: melhor uma busca que
+avisa que está fora do ar do que uma que manda o que a pessoa digitou para um
+servidor qualquer.
 
 ## Extensão do Chrome
 
