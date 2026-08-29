@@ -8,8 +8,7 @@ import { ehDuplicata } from "../lib/fila";
  * @param {{code?: string, message?: string}|null|undefined} e
  * @returns {boolean}
  */
-const funcaoAusente = (e) =>
-  !!e && (e.code === "42883" || e.code === "PGRST202" || /criar_grupo/.test(e.message || ""));
+const funcaoAusente = (e) => !!e && (e.code === "42883" || e.code === "PGRST202");
 
 /** @typedef {import("../tipos/tabelas").Amizade} Amizade */
 /** @typedef {import("../tipos/tabelas").Grupo} Grupo */
@@ -282,6 +281,65 @@ export async function obrasDoAmigo(uid) {
 }
 
 // Obras de vários amigos de uma vez (usado pela Trilha).
+/**
+ * @param {string[]} ids
+ * @returns {Promise<ObraDaTrilha[]>}
+ */
+// ---------- os números do ranking, contados no banco ----------
+// O `obrasDeVarios` abaixo baixa TODA obra de TODO amigo para o
+// navegador somar. Com 30 amigos de 200 obras são 6.000 linhas por
+// abertura da aba Social, no celular, para produzir 30 números.
+//
+// Estas duas devolvem os números prontos e UMA obra por pessoa. Ver
+// supabase/resumo-dos-amigos.sql — e note que elas NÃO são
+// `security definer`: a RLS filtra sozinha, então o `ids` é recorte e
+// nunca permissão.
+/**
+ * @param {string[]} ids
+ * @returns {Promise<Record<string, {obras: number, caps: number,
+ *   finalizadas: number, ativas: number, porTipo: Record<string, number>}>|null>}
+ */
+export async function resumoDosAmigos(ids) {
+  if (!ids || !ids.length) return {};
+  const { data, error } = await sb.rpc("resumo_dos_amigos", { p_ids: ids });
+  if (error) {
+    if (funcaoAusente(error)) return null;
+    throw error;
+  }
+  /** @type {Record<string, {obras:number,caps:number,finalizadas:number,ativas:number,porTipo:Record<string,number>}>} */
+  const mapa = {};
+  for (const l of data || []) {
+    mapa[l.user_id] = {
+      obras: Number(l.obras) || 0,
+      caps: Number(l.caps) || 0,
+      finalizadas: Number(l.finalizadas) || 0,
+      ativas: Number(l.ativas) || 0,
+      // A UNIDADE ("cap.", "ep.") continua sendo decisão de tela: o
+      // helpers.js tem a tabela tipo → unidade, e duplicá-la no SQL faria
+      // as duas divergirem no dia em que um tipo novo aparecesse.
+      porTipo: l.por_tipo || {},
+    };
+  }
+  return mapa;
+}
+
+/**
+ * A última obra que cada pessoa mexeu — uma linha por amigo, em vez da
+ * estante toda.
+ *
+ * @param {string[]} ids
+ * @returns {Promise<ObraDaTrilha[]|null>}
+ */
+export async function ultimaObraDeCada(ids) {
+  if (!ids || !ids.length) return [];
+  const { data, error } = await sb.rpc("ultima_obra_de_cada", { p_ids: ids });
+  if (error) {
+    if (funcaoAusente(error)) return null;
+    throw error;
+  }
+  return /** @type {ObraDaTrilha[]} */ (data || []);
+}
+
 /**
  * @param {string[]} ids
  * @returns {Promise<ObraDaTrilha[]>}

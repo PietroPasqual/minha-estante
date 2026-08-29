@@ -30,6 +30,7 @@ import {
   repostsDaPagina,
   repostar as repostarNoServico,
   desfazerRepost as desfazerRepostNoServico,
+  contagensDaPagina,
 } from "../services/feedService";
 import { cursorDe, temMais } from "../lib/feed";
 import { ultimaDeCada } from "../lib/trilha";
@@ -367,11 +368,16 @@ export const criarSocialSlice = (set, get) => ({
     const { user } = get();
     if (!user || !atividadeIds || !atividadeIds.length) return;
     try {
-      const [curtidas, comentariosContagem, reposts] = await Promise.all([
-        curtidasDaPagina(atividadeIds, user.id),
-        comentariosContagemDaPagina(atividadeIds),
-        repostsDaPagina(atividadeIds, user.id),
-      ]);
+      // Uma consulta quando o banco tem a função; as três de sempre
+      // quando não tem. Ver supabase/contagens-do-feed.sql.
+      const juntas = await contagensDaPagina(atividadeIds);
+      const [curtidas, comentariosContagem, reposts] = juntas
+        ? [juntas.curtidas, juntas.comentarios, juntas.reposts]
+        : await Promise.all([
+            curtidasDaPagina(atividadeIds, user.id),
+            comentariosContagemDaPagina(atividadeIds),
+            repostsDaPagina(atividadeIds, user.id),
+          ]);
       set({
         feedCurtidas: { ...get().feedCurtidas, ...curtidas },
         feedComentariosContagem: { ...get().feedComentariosContagem, ...comentariosContagem },
