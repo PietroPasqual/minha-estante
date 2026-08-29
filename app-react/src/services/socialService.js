@@ -2,6 +2,15 @@
 import { sb } from "../lib/supabase";
 import { ehDuplicata } from "../lib/fila";
 
+/**
+ * O banco ainda não tem a função: quem não rodou o SQL.
+ *
+ * @param {{code?: string, message?: string}|null|undefined} e
+ * @returns {boolean}
+ */
+const funcaoAusente = (e) =>
+  !!e && (e.code === "42883" || e.code === "PGRST202" || /criar_grupo/.test(e.message || ""));
+
 /** @typedef {import("../tipos/tabelas").Amizade} Amizade */
 /** @typedef {import("../tipos/tabelas").Grupo} Grupo */
 /** @typedef {import("../tipos/tabelas").ObraVisivel} ObraVisivel */
@@ -134,6 +143,28 @@ export async function listarGrupos(meuId) {
  * @returns {Promise<Grupo>}
  */
 export async function criarGrupo(nome, emoji, meuId, convidados = []) {
+  // ---------- de uma vez só, quando o banco souber ----------
+  // Os dois inserts abaixo são três idas ao servidor, e o terceiro passo
+  // é COMPENSAÇÃO: se o insert de membros falhar, o grupo recém-criado é
+  // apagado. Só que a compensação também pode falhar — rede caindo entre
+  // as duas chamadas, ou a aba fechando — e aí sobra um grupo sem membro
+  // nenhum, invisível até para o dono (o `listarGrupos` parte de
+  // `grupo_membros`).
+  //
+  // A função faz os dois na MESMA transação. Ver
+  // supabase/criar-grupo-transacional.sql.
+  const { data: viaFuncao, error: erroFuncao } = await sb.rpc("criar_grupo", {
+    p_nome: nome,
+    p_emoji: emoji,
+    p_convidados: convidados,
+  });
+  if (!erroFuncao && viaFuncao) return viaFuncao;
+  // Só cai para o caminho antigo quando a função NÃO EXISTE. Um erro de
+  // regra — convidado que deixou de ser amigo — precisa subir: tentar de
+  // novo pelo caminho antigo daria o mesmo erro depois de já ter criado
+  // o grupo.
+  if (erroFuncao && !funcaoAusente(erroFuncao)) throw erroFuncao;
+
   const { data: g, error } = await sb
     .from("grupos")
     .insert({ nome, emoji, dono: meuId })
