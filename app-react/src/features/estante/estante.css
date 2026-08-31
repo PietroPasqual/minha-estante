@@ -271,11 +271,18 @@
     letter-spacing: 0.02em;
     white-space: nowrap;
   }
-  .fila-badge::before {
-    content: "";
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--gold);
+  /* ---------- o ponto virou o ícone de ENVIAR ----------
+     O ponto dourado pulsando dizia "algo está acontecendo" e mais nada:
+     ele não distingue esta caixa de um filtro ligado, que é o vizinho
+     imediato dela na barra. O `IconEnviar` — a bandeja com a seta para
+     cima, o mesmo ícone que o app já usa em "Enviar imagem", "Importar
+     lista" e "Importar estante" — diz QUAL coisa está acontecendo, sem
+     depender do `title`, que no celular não aparece nunca.
+     A pulsação continua, na mesma `pulsaFila`: é o que separa "esperando
+     para sair daqui" de um rótulo parado. */
+  .fila-badge svg {
+    width: 14px; height: 14px;
+    flex: none;
     animation: pulsaFila 1.6s ease-in-out infinite;
   }
   /* ---------- meta semanal ---------- */
