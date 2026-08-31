@@ -672,6 +672,45 @@
     .toolbar { margin: 14px 0 10px; }
     .subbar { row-gap: 6px; }
     .subbar .btn-txt { display: none; }
+
+    /* ---------- o aviso da fila cometia a MESMA falta da contagem ----------
+       A contagem de obras saiu da fila dos controles (`.subbar > .mono`,
+       no index.css) porque tirava largura do filtro de tipo. Este aviso
+       faz igual, e pior: é maior. Medido no Chromium a 412px, com o DOM
+       real da barra:
+
+         fila vazia                     select de tipo com 121px
+         aviso na fila dos controles    select de tipo com  76px
+         idem, com dois dígitos         select de tipo com  68px
+         aviso em linha própria         select de tipo com 121px
+
+       Os 76px são piores que os 95px que motivaram a regra da contagem —
+       ali o rótulo quebrava em duas linhas e a segunda saía cortada;
+       aqui ele encolhe até sobrar "os" dentro da caixa. Com a linha
+       própria o filtro volta aos mesmos 121px que teria se a fila
+       estivesse vazia: o aviso deixa de custar largura a quem divide a
+       barra com ele.
+
+       O custo é uma fileira de 38px (a barra vai de 59 para 103), e ela
+       só existe quando há algo preso — na maior parte do tempo este
+       elemento nem é renderizado.
+
+       Esticado, e não com a largura do texto, porque nesta largura ele
+       deixa de ser um selo no meio de botões e passa a ser uma FAIXA de
+       estado — que é o que `.meta-bar` e `.streak-bar` já são nesta
+       mesma tela. Daí o raio de 10px e a sombra dura: são as delas.
+
+       `order: -1` para ficar junto da contagem, ACIMA dos controles.
+       Sem ele o `flex-basis: 100%` mandaria o aviso para depois de tudo,
+       e a notícia de que há dado sem salvar terminaria embaixo do
+       seletor de ordenação. */
+    .subbar > .fila-badge {
+      order: -1;
+      flex: 1 0 100%;
+      border-radius: 10px;
+      padding: 0 14px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
     /* ---------- o "Ordenar:" SAI DA TELA, não some ----------
        Era `display: none`, e com isso o `<select id="sort">` ficava sem
        nome nenhum no celular: o rótulo é a ÚNICA fonte de nome dele —
