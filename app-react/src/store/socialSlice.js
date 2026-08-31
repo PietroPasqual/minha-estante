@@ -55,12 +55,6 @@ export const criarSocialSlice = (set, get) => ({
   // seguir antes de saber — senão ele pisca de "Seguir" para "Seguindo".
   seguindo: null,
 
-  // Quem deixou o perfil público — entram no feed de TODO MUNDO, sem
-  // precisar seguir (ver supabase/feed-publico.sql). `[]` até a busca
-  // voltar: um feed que ainda não tem essa lista continua mostrando
-  // amigos + quem eu sigo normalmente, só sem o público extra ainda.
-  idsPublicos: [],
-
   // --- feed ---
   // `null` é "ainda não busquei", `[]` é "busquei e não tem nada". A
   // tela precisa separar os dois: um feed vazio e um feed carregando
@@ -198,16 +192,23 @@ export const criarSocialSlice = (set, get) => ({
         .quemEuSigo(user.id)
         .then((seguindo) => minha() && set({ seguindo }))
         .catch(() => minha() && set({ seguindo: new Set() }));
-      // Quem deixou o perfil público. Mesma disciplina: falha em
-      // silêncio para quem não rodou o feed-publico.sql, e o feed
-      // continua sendo o de sempre (amigos + quem eu sigo).
-      // As não lidas vêm do servidor junto do resto — é o que faz o
-      // pontinho existir depois de o app ter ficado fechado.
+      // ---------- a lista de perfis públicos saiu daqui ----------
+      // Ela baixava o `user_id` de TODOS os perfis com
+      // `visibilidade = 'publico'` — sem limite, a cada abertura do
+      // Social — para um feed que hoje não tem porta nenhuma no app (ver
+      // `secao` no uiSlice.js e SECOES no lib/rota.js: "feed" não é
+      // valor aceito nem pela URL).
+      //
+      // E ela já não valia nada nem para o feed: o feed-desligado.sql
+      // derrubou a política "atividade publica e publica" justamente
+      // porque `publico` tinha virado o padrão de todo mundo. Sem essa
+      // política, pedir a atividade de um perfil público que você não
+      // segue devolve ZERO linha — a lista viajava inteira para não
+      // trazer nada.
+      //
+      // As não lidas continuam vindo do servidor junto do resto — é o
+      // que faz o pontinho existir depois de o app ter ficado fechado.
       get().carregarNaoLidas();
-      socialService
-        .listarIdsPublicos()
-        .then((idsPublicos) => minha() && set({ idsPublicos }))
-        .catch(() => minha() && set({ idsPublicos: [] }));
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
     }
@@ -318,16 +319,30 @@ export const criarSocialSlice = (set, get) => ({
       .filter((a) => a.status === "aceita")
       .map((a) => socialService.outroLado(a, user.id));
     const sigo = get().seguindo instanceof Set ? [...get().seguindo] : [];
-    const publicos = Array.isArray(get().idsPublicos) ? get().idsPublicos : [];
     // Você entra na lista: o feed sem a própria pessoa é uma tela que
     // não dá para conferir — não daria para ver o efeito de ligar um
     // tipo nas preferências sem pedir para um amigo olhar.
     //
-    // Amigos, quem eu sigo E quem deixou o perfil público, juntos e sem
-    // repetir. Quem está em mais de um grupo aparece uma vez só; a RLS
-    // do banco decide o resto, e o `Set` aqui é só para não mandar o
-    // mesmo id duas vezes na consulta.
-    const ids = [...new Set([user.id, ...amigos, ...sigo, ...publicos])];
+    // Amigos e quem eu sigo, juntos e sem repetir. Quem está nos dois
+    // aparece uma vez só; a RLS do banco decide o resto, e o `Set` aqui
+    // é só para não mandar o mesmo id duas vezes na consulta.
+    //
+    // ---------- e por que os perfis públicos NÃO entram ----------
+    // Entravam, enquanto a política "atividade publica e publica"
+    // existia. O feed-desligado.sql a derrubou (a visibilidade `publico`
+    // tinha virado o padrão de todo mundo, então ela alcançava quem
+    // nunca escolheu aparecer para estranhos), e desde então esses ids
+    // só faziam engordar a consulta: o banco devolve zero linha para
+    // eles.
+    //
+    // Se o feed voltar E a leitura pública voltar junto, a plateia tem
+    // de ser montada NO BANCO. Uma lista de ids no `.in()` viaja na
+    // query string, e com todo perfil público lá dentro ela estoura o
+    // limite de linha de requisição do PostgREST muito antes de o app
+    // ter gente demais: são 37 bytes por id, ou seja ~220 ids no teto
+    // de 8 kB que o Kong do Supabase usa por padrão. O feed pararia de
+    // funcionar de vez — não devagar.
+    const ids = [...new Set([user.id, ...amigos, ...sigo])];
 
     set({ feedBuscando: true });
     try {

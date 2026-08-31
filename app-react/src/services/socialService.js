@@ -461,18 +461,14 @@ export async function quemEuSigo(meuId) {
   return new Set((data || []).map((r) => r.seguido));
 }
 
-// ---------- Quem deixou o perfil público ----------
-// A visibilidade `publico` abre o feed para QUALQUER pessoa logada, sem
-// exigir seguir (ver supabase/feed-publico.sql). Por isso o feed de
-// todo mundo passa a incluir esta lista, e não só amigos + quem eu
-// sigo — a RLS já garante isto do lado do banco; esta busca é só para
-// o `carregarFeed` saber de QUEM pedir.
-/** @returns {Promise<string[]>} */
-export async function listarIdsPublicos() {
-  const { data, error } = await sb.from("perfis").select("user_id").eq("visibilidade", "publico");
-  if (error) throw error;
-  return (data || []).map((r) => r.user_id);
-}
+// ---------- aqui morava `listarIdsPublicos` ----------
+// Ela baixava o `user_id` de todo perfil `publico`, sem limite, para o
+// `carregarFeed` saber de quem pedir. Saiu por dois motivos que se
+// somam: o feed não tem porta nenhuma no app, e o feed-desligado.sql
+// derrubou a política que fazia perfil público aparecer para quem não
+// segue — então a lista viajava inteira e o banco devolvia zero linha
+// para ela. O comentário do `carregarFeed` no socialSlice.js explica
+// por que, se isso voltar, a plateia tem de ser montada no banco.
 
 /**
  * @param {string} quem
