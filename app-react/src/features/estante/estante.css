@@ -238,17 +238,34 @@
     .mais-campos { display: contents; }
   }
   /* ---------- selo de sincronização pendente ---------- */
+  /* ---------- o aviso da fila mora numa fileira de controles ----------
+     Ele era uma pílula de 22px de altura no meio de botões e selects de
+     38px, com raio 999px onde a família usa 8px, fonte 11 onde ela usa
+     13, e um `margin-left: 10px` somado ao `gap: 8px` do flex. Quatro
+     diferenças ao mesmo tempo: no celular, onde a linha quebra e ele
+     fica encostado nos botões, isso lia como peça de outro sistema.
+
+     Agora ele tem a MESMA caixa dos vizinhos — altura, raio, padding e
+     peso de borda. O que o distingue é a cor: dourado onde os controles
+     usam `--ink`.
+
+     E a borda continua dourada de propósito, em vez de virar `--ink`
+     como a dos botões: com a borda de tinta ele fica idêntico a um
+     botão, e alguém tentaria TOCAR nele. Isto é estado, não controle. */
   .fila-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    margin-left: 10px;
-    padding: 3px 9px;
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px;
     border: 2px solid var(--gold);
-    border-radius: 999px;
-    background: rgba(245, 185, 74, 0.16);
+    border-radius: 8px;
+    /* `color-mix` e não um rgba cravado: o valor que estava aqui
+       (245,185,74) é o dourado do tema ESCURO, então no tema claro a
+       borda saía num tom e o preenchimento noutro. */
+    background: color-mix(in srgb, var(--gold) 16%, transparent);
     color: var(--ink);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.02em;
