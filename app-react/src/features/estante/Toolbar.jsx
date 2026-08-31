@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import { TIPOS } from "../../lib/helpers";
-import { IconGrafico, IconDado, IconMarcar, IconCaixa } from "../../components/Icons";
+import { IconGrafico, IconDado, IconMarcar, IconCaixa, IconEnviar } from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import "./estante.css";
@@ -179,9 +179,25 @@ export default function Toolbar() {
             : `${lista.length} de ${todas.length} obras`}
           {mostrarArquivadas && " · vendo o arquivo"}
         </span>
+        {/* ---------- "pendente" não dizia pendente de quê ----------
+            Esta caixa mora numa fileira de FILTROS. "1 pendente", ali,
+            lê-se como "1 obra pendente" — mais um filtro —, e não como
+            "1 alteração ainda não enviada", que é o que ela significa. A
+            explicação existia só no `title`, e `title` no celular não
+            aparece nunca: quem usa o app no telefone jamais viu.
+
+            `role="status"` é o mesmo caminho do Toast e do BackupCard:
+            quando o número muda, quem usa leitor de tela ouve, em vez de
+            precisar varrer a barra para descobrir que ainda há coisa
+            presa. O nome acessível é o próprio texto visível — por isso
+            não há `aria-label` aqui: um rótulo escondido diferente do
+            que está escrito quebra o comando de voz. */}
         {pendentes > 0 && (
-          <span className="fila-badge" title="Alterações aguardando conexão">
-            {pendentes === 1 ? "1 pendente" : `${pendentes} pendentes`}
+          <span className="fila-badge" role="status" title="Alterações aguardando conexão">
+            <IconEnviar aria-hidden="true" />
+            {pendentes === 1
+              ? "1 alteração a enviar"
+              : `${pendentes} alterações a enviar`}
           </span>
         )}
         <span className="spacer" />
