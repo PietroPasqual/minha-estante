@@ -37,6 +37,13 @@ create table if not exists public.conversas_lidas (
   primary key (user_id, tipo, alvo_id)
 );
 
+-- O `drop if exists` antes do `add` não é enfeite: `create table if not
+-- exists` faz este arquivo PARECER que pode rodar de novo, mas
+-- `add constraint` estoura com "already exists" na segunda vez. Rodar de
+-- novo é o normal — basta um passo falhar no meio e a pessoa colar tudo
+-- outra vez. Medido: sem esta linha, a segunda execução para aqui.
+alter table public.conversas_lidas
+  drop constraint if exists conversas_lidas_tipo_check;
 alter table public.conversas_lidas
   add constraint conversas_lidas_tipo_check check (tipo in ('amigo', 'grupo'));
 
