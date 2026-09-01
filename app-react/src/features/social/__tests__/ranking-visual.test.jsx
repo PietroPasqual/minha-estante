@@ -11,6 +11,9 @@ const obra = (chapter, tipo = "manga") => ({
 let estantesDosAmigos = {};
 
 vi.mock("../../../services/socialService", () => ({
+  // `null` = banco sem a função: o teste continua medindo o caminho
+  // antigo, que é o que ele sempre mediu.
+  resumoDosAmigos: vi.fn(async () => null),
   outroLado: (a, meu) => (a.de === meu ? a.para : a.de),
   estantesDe: async () => estantesDosAmigos,
 }));

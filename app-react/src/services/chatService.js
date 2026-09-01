@@ -108,3 +108,60 @@ export function assinarChat({ tipo, alvoId }, aoChegar) {
   canal.subscribe();
   return () => sb.removeChannel(canal);
 }
+
+// ---------- não lida que sobrevive a fechar o app ----------
+// O aviso vivia SÓ na memória do navegador: uma lista no store,
+// preenchida por um evento do Realtime que chega ao vivo. App fechado,
+// outro aparelho, chat de grupo, reconexão do canal e troca de conta —
+// os cinco perdiam o aviso, cada um do seu jeito.
+//
+// Agora quem guarda é o banco (supabase/nao-lidas.sql), e a contagem é
+// DERIVADA do marcador de leitura: não há contador para manter em dia,
+// e por isso não há contador para dessincronizar.
+
+/** A função ainda não existe neste banco: quem não rodou o SQL. */
+const semAFuncao = (e) =>
+  e && (e.code === "42883" || e.code === "PGRST202" || /nao_lidas|marcar_lida/.test(e.message || ""));
+
+/**
+ * Quantas não lidas por conversa, do servidor.
+ *
+ * `null` — e não lista vazia — quando o banco ainda não tem a função:
+ * quem chama precisa distinguir "não há nada não lido" de "não dá para
+ * saber", senão apagaria da tela um aviso que o Realtime pôs lá.
+ *
+ * @returns {Promise<{tipo: string, alvo_id: string, quantas: number,
+ *   ultima: string}[] | null>}
+ */
+export async function naoLidasDoServidor() {
+  const { data, error } = await sb.rpc("nao_lidas");
+  if (error) {
+    if (semAFuncao(error)) return null;
+    throw error;
+  }
+  return (data || []).map((r) => ({ ...r, quantas: Number(r.quantas) || 0 }));
+}
+
+/**
+ * Marca a conversa como lida AGORA, pelo relógio do servidor.
+ *
+ * O horário não sai daqui de propósito: o relógio do aparelho pode estar
+ * adiantado, e um marcador no futuro esconderia mensagem que ainda vai
+ * chegar. A função também não deixa o marcador andar para trás.
+ *
+ * Falha em silêncio: marcar leitura é consequência de abrir a conversa,
+ * e um erro aqui não pode impedir a pessoa de ler.
+ *
+ * @param {"amigo"|"grupo"} tipo
+ * @param {string} alvoId
+ * @returns {Promise<boolean>} se o servidor registrou
+ */
+export async function marcarLidaNoServidor(tipo, alvoId) {
+  if (!alvoId) return false;
+  try {
+    const { error } = await sb.rpc("marcar_lida", { p_tipo: tipo, p_alvo: alvoId });
+    return !error;
+  } catch {
+    return false;
+  }
+}

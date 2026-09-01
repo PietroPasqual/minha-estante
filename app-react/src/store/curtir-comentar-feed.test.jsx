@@ -10,6 +10,10 @@ const comentar = vi.hoisted(() =>
 );
 const repostsDaPagina = vi.hoisted(() => vi.fn(async () => ({})));
 vi.mock("../services/feedService", () => ({
+  // O caminho novo (uma consulta só) responde `null` aqui: estes
+  // testes exercitam a QUEDA para as três de sempre, que é o que vale
+  // enquanto o supabase/contagens-do-feed.sql não tiver sido rodado.
+  contagensDaPagina: vi.fn(async () => null),
   paginaDoFeed: vi.fn(async () => []),
   publicarAtividades: vi.fn(async () => {}),
   curtidasDaPagina: (...a) => curtidasDaPagina(...a),
