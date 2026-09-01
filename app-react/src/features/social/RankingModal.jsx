@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store/useStore";
 import Modal from "../../components/Modal";
-import { estantesDe, outroLado } from "../../services/socialService";
-import { montarRanking } from "../../lib/ranking";
+import { estantesDe, outroLado, resumoDosAmigos} from "../../services/socialService";
+import { montarRanking, montarRankingDeResumos } from "../../lib/ranking";
 import { fmtChap } from "../../lib/helpers";
 import { IconTrofeu, IconMedalha } from "../../components/Icons";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
@@ -21,6 +21,10 @@ export default function RankingModal() {
   const obras = useStore((s) => s.obras);
   const fecharRanking = useStore((s) => s.fecharRanking);
 
+  // `resumos` é o caminho novo (o banco soma); `estantes` é o antigo (o
+  // navegador soma, baixando a estante inteira de cada amigo). Só um dos
+  // dois fica preenchido.
+  const [resumos, setResumos] = useState(null);
   const [estantes, setEstantes] = useState(null);
 
   const ids = useMemo(
@@ -34,8 +38,21 @@ export default function RankingModal() {
 
   useEffect(() => {
     let vivo = true;
-    estantesDe(chave ? chave.split(",") : [])
-      .then((porPessoa) => vivo && setEstantes(porPessoa))
+    const ids = chave ? chave.split(",") : [];
+    // ---------- os números vêm somados, quando o banco souber ----------
+    // `estantesDe` baixa TODA obra de TODO amigo para o navegador somar:
+    // 30 amigos de 200 obras são 6.000 linhas para produzir 30 números.
+    // Ver supabase/resumo-dos-amigos.sql.
+    resumoDosAmigos(ids)
+      .then((porPessoa) => {
+        if (!vivo) return;
+        // `null` é "este banco ainda não tem a função" — aí vale o
+        // caminho de sempre.
+        if (porPessoa) return setResumos(porPessoa);
+        return estantesDe(ids)
+          .then((estantesPorPessoa) => vivo && setEstantes(estantesPorPessoa))
+          .catch(() => vivo && setEstantes({}));
+      })
       .catch(() => vivo && setEstantes({}));
     return () => {
       vivo = false;
@@ -44,10 +61,11 @@ export default function RankingModal() {
 
   // o seu total sai da estante que já está na memória: muda na hora, sem
   // ir à rede de novo
-  const linhas = useMemo(
-    () => (estantes ? montarRanking({ ...estantes, [user.id]: obras }, nomes, user.id) : null),
-    [estantes, obras, nomes, user.id]
-  );
+  const linhas = useMemo(() => {
+    if (resumos) return montarRankingDeResumos(resumos, obras, nomes, user.id);
+    if (estantes) return montarRanking({ ...estantes, [user.id]: obras }, nomes, user.id);
+    return null;
+  }, [resumos, estantes, obras, nomes, user.id]);
 
   return (
     <Modal onClose={fecharRanking} className="medio" rotulo="Ranking entre amigos">

@@ -177,9 +177,34 @@ export function somaPorUnidade(obras) {
 // "210 cap. · 130 ep." — vazio quando ninguém leu nada ainda, para a
 // linha não mostrar um "0 cap." que não informa nada.
 export const totalLido = (obras) =>
-  somaPorUnidade(obras)
-    .map(({ unidade, total }) => `${fmtChap(total)} ${unidade}`)
-    .join(" · ");
+  frasePorUnidade(somaPorUnidade(obras));
+
+// ---------- a mesma frase, a partir de somas já feitas ----------
+// O ranking passou a somar no BANCO (resumo_dos_amigos), e o que volta
+// de lá é tipo → total. A unidade continua sendo decisão de tela: esta
+// tabela é a única que sabe que "manga" se conta em "cap." e "filme" em
+// "min", e duplicá-la no SQL faria as duas divergirem no dia em que um
+// tipo novo aparecesse.
+/**
+ * @param {Record<string, number>} porTipo
+ * @returns {string}
+ */
+export function totalLidoDeTipos(porTipo) {
+  const totais = new Map();
+  for (const [tipo, n] of Object.entries(porTipo || {})) {
+    const unidade = (TIPOS[tipo] || TIPOS.manga).unidade;
+    const soma = Number(n) || 0;
+    if (soma > 0) totais.set(unidade, (totais.get(unidade) || 0) + soma);
+  }
+  // A ordem vem de TIPOS, igual ao `somaPorUnidade`.
+  const ordem = [...new Set(Object.values(TIPOS).map((t) => t.unidade))];
+  return frasePorUnidade(
+    ordem.filter((u) => totais.has(u)).map((unidade) => ({ unidade, total: totais.get(unidade) }))
+  );
+}
+
+const frasePorUnidade = (partes) =>
+  partes.map(({ unidade, total }) => `${fmtChap(total)} ${unidade}`).join(" · ");
 
 // "Lendo" vira "Vendo" em séries/animes/filmes.
 export const statusLabel = (it, k) => {
