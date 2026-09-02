@@ -12,6 +12,7 @@ vi.mock("../services/socialService", async (real) => ({
   listarAmizades: vi.fn(async () => []),
   listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),
   nomesDe: vi.fn(async () => ({})),
+  ultimaObraDeCada: vi.fn(async () => []),
   obrasDeVarios: vi.fn(async () => []),
   totalVisitas: vi.fn(async () => 0),
   quemEuSigo: vi.fn(async () => new Set()),
@@ -36,7 +37,12 @@ import { useStore } from "./useStore";
 beforeEach(() => {
   localStorage.clear();
   listarIdsPublicos.mockClear();
-  useStore.setState({ user: { id: "eu" }, amizades: [], nomes: {}, grupos: [] });
+  useStore.setState({
+    user: { id: "eu" },
+    amizades: [],
+    nomes: {},
+    grupos: [],
+  });
 });
 
 describe("abrir o Social não baixa a tabela de perfis", () => {

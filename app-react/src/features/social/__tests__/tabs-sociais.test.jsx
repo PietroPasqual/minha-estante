@@ -2,9 +2,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 
 vi.mock("../Trilha", () => ({ default: () => <div>TRILHA</div> }));
-vi.mock("../../chat/Conversas", () => ({ default: () => <div>CONVERSAS</div> }));
-vi.mock("../../../components/AmigosBar", () => ({ default: () => <div>BARRA</div> }));
-vi.mock("../../../hooks/useTrilhas", () => ({ useTrilhas: () => ({ trilhas: [] }) }));
+vi.mock("../../chat/Conversas", () => ({
+  default: () => <div>CONVERSAS</div>,
+}));
+vi.mock("../../../components/AmigosBar", () => ({
+  default: () => <div>BARRA</div>,
+}));
+const estadoTrilhas = vi.hoisted(() => ({ trilhas: [], carregando: false }));
+vi.mock("../../../hooks/useTrilhas", () => ({
+  useTrilhas: () => estadoTrilhas,
+}));
 
 import { useStore } from "../../../store/useStore";
 import Social from "../Social";
@@ -21,7 +28,11 @@ const montar = (p = {}) =>
     ...p,
   });
 
-beforeEach(() => montar());
+beforeEach(() => {
+  estadoTrilhas.trilhas = [];
+  estadoTrilhas.carregando = false;
+  montar();
+});
 afterEach(cleanup);
 
 // ---------- o Feed saiu daqui ----------
@@ -34,6 +45,13 @@ describe("abas sociais depois que o Feed virou seção própria", () => {
     const { container } = render(<TabsSocial />);
     const abas = [...container.querySelectorAll(".tab-social")].map((b) => b.dataset.tab);
     expect(abas).toEqual(["amigos", "trilha"]);
+  });
+
+  it("não afirma zero trilhas antes da carga sob demanda", () => {
+    estadoTrilhas.carregando = true;
+    const { container } = render(<TabsSocial />);
+    const trilha = container.querySelector('[data-tab="trilha"]');
+    expect(trilha.querySelector(".count")).toBeNull();
   });
 
   // valor desconhecido continua caindo em Amigos, como sempre — inclusive
