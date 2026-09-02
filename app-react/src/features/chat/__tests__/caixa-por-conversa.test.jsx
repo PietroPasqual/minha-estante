@@ -7,6 +7,7 @@ vi.mock("../../../services/chatService", () => ({
   enviarMensagem: vi.fn(async () => {}),
   enviarMensagemGrupo: vi.fn(async () => {}),
   assinarChat: vi.fn(() => () => {}),
+  marcarLidaNoServidor: vi.fn(async () => {}),
 }));
 vi.mock("../../../services/socialService", () => ({
   outroLado: (a, meu) => (a.de === meu ? a.para : a.de),

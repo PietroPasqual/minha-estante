@@ -8,6 +8,7 @@ const rede = vi.hoisted(() => ({
   obrasDeVarios: vi.fn(),
   totalVisitas: vi.fn(),
   quemEuSigo: vi.fn(),
+  marcarLidaNoServidor: vi.fn(),
 }));
 
 vi.mock("../services/socialService", () => ({
@@ -23,7 +24,7 @@ vi.mock("../services/socialService", () => ({
 
 vi.mock("../services/chatService", () => ({
   naoLidasDoServidor: vi.fn(async () => []),
-  marcarLidaNoServidor: vi.fn(async () => {}),
+  marcarLidaNoServidor: (...args) => rede.marcarLidaNoServidor(...args),
 }));
 
 vi.mock("../services/feedService", () => ({
@@ -89,6 +90,7 @@ beforeEach(() => {
   rede.obrasDeVarios.mockResolvedValue([]);
   rede.totalVisitas.mockResolvedValue(0);
   rede.quemEuSigo.mockResolvedValue(new Set());
+  rede.marcarLidaNoServidor.mockResolvedValue(undefined);
   useStore = create((set, get) => ({
     mostrarToast: vi.fn(),
     ...criarSocialSlice(set, get),
@@ -204,5 +206,15 @@ describe("estantes dos amigos sob demanda", () => {
     await Promise.all([primeira, segunda]);
 
     expect(rede.listarAmizades).toHaveBeenCalledTimes(1);
+  });
+
+  it("falha ao marcar leitura não vaza uma rejeição assíncrona", async () => {
+    rede.marcarLidaNoServidor.mockRejectedValue(new Error("500"));
+    useStore.setState({ naoLidasQuantas: { "amigo:fora": 1 } });
+
+    await expect(
+      useStore.getState().marcarLidaNoServidor("amigo", "fora")
+    ).resolves.toBeUndefined();
+    expect(useStore.getState().naoLidasQuantas["amigo:fora"]).toBeUndefined();
   });
 });

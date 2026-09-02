@@ -149,7 +149,13 @@ export const criarSocialSlice = (set, get) => ({
       delete restante[chave];
       set({ naoLidasQuantas: restante });
     }
-    await chatService.marcarLidaNoServidor(tipo, alvoId);
+    try {
+      await chatService.marcarLidaNoServidor(tipo, alvoId);
+    } catch {
+      // A conversa já abriu e o aviso local já sumiu. Rede fora do ar
+      // não pode virar uma rejeição solta no navegador; a próxima
+      // abertura tenta gravar o marcador de novo.
+    }
   },
 
   // ---------- estantes completas só quando a Trilha pedir ----------
