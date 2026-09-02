@@ -36,3 +36,28 @@ updates:
 
     labels:
       - dependências
+
+  # ---------- as actions também são dependência ----------
+  # `actions/checkout@v7` e `actions/setup-node@v7` são código de
+  # terceiro que roda com o `GITHUB_TOKEN` do job à mão, e ninguém era
+  # avisado quando saía versão nova — nem quando saía correção de
+  # segurança. É a mesma lacuna que este arquivo abriu para o npm, na
+  # outra metade do CI.
+  #
+  # Isto é também o PRÉ-REQUISITO de fixar as actions por SHA. Fixar por
+  # hash fecha a porta de uma tag ser movida por baixo (o `v7` de hoje
+  # não é objeto imutável), mas sem alguém atualizando os hashes a
+  # correção de segurança para de chegar — troca um risco por outro.
+  # Com esta entrada, o Dependabot atualiza o hash e escreve a versão ao
+  # lado num comentário; sem ela, o pino vira congelamento.
+  - package-ecosystem: github-actions
+    # A raiz, e não /app-react: é onde mora o .github/.
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    labels:
+      - dependências
