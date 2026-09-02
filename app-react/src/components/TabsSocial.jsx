@@ -13,7 +13,7 @@ export default function TabsSocial() {
   const grupos = useStore((s) => s.grupos);
   const user = useStore((s) => s.user);
   const naoLidas = useStore((s) => s.naoLidas);
-  const { trilhas } = useTrilhas();
+  const { trilhas, carregando: carregandoTrilhas } = useTrilhas();
 
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
   const aceitos = amizades.filter((a) => a.status === "aceita").length;
@@ -31,9 +31,16 @@ export default function TabsSocial() {
       Icone: IconPessoas,
       avisos: pendentes + naoLidas.length,
     },
-    // era um zero fixo aqui: a aba mostrava "0" com quatro obras em
-    // comum na tela, porque a conta só existia dentro da aba aberta
-    { id: "trilha", label: "Trilha", n: trilhas.length, Icone: IconRota, avisos: 0 },
+    // A estante completa agora é sob demanda. Antes da primeira abertura,
+    // não existe contagem para mostrar — "0" afirmaria que a busca já foi
+    // feita e não achou nada.
+    {
+      id: "trilha",
+      label: "Trilha",
+      n: carregandoTrilhas ? null : trilhas.length,
+      Icone: IconRota,
+      avisos: 0,
+    },
   ];
 
   return (

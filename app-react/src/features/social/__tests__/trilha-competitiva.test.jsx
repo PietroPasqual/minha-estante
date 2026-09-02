@@ -13,7 +13,12 @@ vi.mock("../../../hooks/useTrilhas", () => ({
   }),
 }));
 vi.mock("../../../store/useStore", () => ({
-  useStore: (sel) => sel({ carregarSocial: () => {}, abrirChat }),
+  useStore: (sel) =>
+    sel({
+      carregarSocial: async () => {},
+      carregarObrasAmigos: async () => {},
+      abrirChat,
+    }),
 }));
 
 const { default: Trilha } = await import("../Trilha");

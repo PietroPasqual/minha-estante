@@ -6,11 +6,11 @@
 // libera chat, trilha e ranking. Não existe "seguir" unilateral aqui —
 // se um dia existir, será tabela separada, não um status novo nesta.
 //
-// UMA BUSCA SÓ PARA DUAS TELAS
-// `obrasDeVarios` alimenta a trilha E a linha "está lendo X" da lista de
-// amigos. Eram duas consultas à mesma tabela, e a da trilha só rodava
-// com a aba aberta — por isso o contador do topo mostrava 0 mesmo
-// havendo obras em comum.
+// UMA LINHA POR AMIGO NO LOGIN
+// A lista de amigos só precisa da última obra mexida. A estante completa
+// de cada amigo é muito maior e agora fica para quando a Trilha for
+// aberta. Assim, entrar no app não baixa um volume que cresce com todas
+// as estantes de todas as amizades.
 //
 // O CACHE APARECE ANTES DA REDE
 // `carregarSocial` mostra o que estava guardado e só depois busca. Sem
@@ -42,7 +42,26 @@ import { guardaDeConta } from "../lib/conta";
 // do social ser pulada para a conta NOVA — e o `setUser` acabara de zerar
 // amizades, grupos e nomes. A pessoa entrava e ficava sem social nenhum
 // até o relógio vencer, ou até algo forçar.
+const JANELA_DE_CACHE = 30000;
 let socialBuscadoEm = { conta: null, quando: 0 };
+let socialEmVoo = null;
+let obrasAmigosBuscadoEm = { conta: null, chave: null, quando: 0 };
+let obrasAmigosEmVoo = null;
+
+function idsDosAmigos(amizades, meuId) {
+  return [
+    ...new Set(
+      (amizades || [])
+        .filter((a) => a.status === "aceita")
+        .map((a) => socialService.outroLado(a, meuId))
+        .filter(Boolean)
+    ),
+  ].sort();
+}
+
+function chaveDosAmigos(amizades, meuId) {
+  return idsDosAmigos(amizades, meuId).join("|");
+}
 
 export const criarSocialSlice = (set, get) => ({
   // --- social (vai para socialSlice) ---
@@ -75,7 +94,7 @@ export const criarSocialSlice = (set, get) => ({
   // App.jsx, como todo modal) e não tem como recalcular `agruparFeed`
   // sem duplicar o que o FeedCard já fez.
   comentandoEm: null,
-  obrasAmigos: null, // estantes dos amigos (null = ainda carregando)
+  obrasAmigos: null, // estantes dos amigos (null = ainda não carregadas)
   visitas: 0, // visualizações da sua estante
   amizades: [],
   nomes: {}, // user_id -> { nome, nick }
@@ -111,7 +130,10 @@ export const criarSocialSlice = (set, get) => ({
       }
       // União, e não substituição: uma mensagem que chegou pelo Realtime
       // entre a consulta e agora está certa e não pode sumir.
-      set({ naoLidasQuantas: quantas, naoLidas: [...new Set([...get().naoLidas, ...ids])] });
+      set({
+        naoLidasQuantas: quantas,
+        naoLidas: [...new Set([...get().naoLidas, ...ids])],
+      });
     } catch (e) {
       /* o aviso do Realtime continua valendo; não há o que dizer aqui */
     }
@@ -127,16 +149,86 @@ export const criarSocialSlice = (set, get) => ({
       delete restante[chave];
       set({ naoLidasQuantas: restante });
     }
-    await chatService.marcarLidaNoServidor(tipo, alvoId);
+    try {
+      await chatService.marcarLidaNoServidor(tipo, alvoId);
+    } catch {
+      // A conversa já abriu e o aviso local já sumiu. Rede fora do ar
+      // não pode virar uma rejeição solta no navegador; a próxima
+      // abertura tenta gravar o marcador de novo.
+    }
   },
+
+  // ---------- estantes completas só quando a Trilha pedir ----------
+  // O login usa `ultimaObraDeCada`: uma linha por amigo. Esta busca é a
+  // cara, proporcional ao total de obras dos amigos, então tem cache por
+  // conta + lista de amizades e compartilha chamadas simultâneas.
+  carregarObrasAmigos: async (forcar = false) => {
+    const { user, amizades, obrasAmigos } = get();
+    if (!user) return [];
+
+    const ids = idsDosAmigos(amizades, user.id);
+    const chave = ids.join("|");
+    const mesmaLista =
+      obrasAmigosBuscadoEm.conta === user.id && obrasAmigosBuscadoEm.chave === chave;
+
+    if (
+      !forcar &&
+      mesmaLista &&
+      Array.isArray(obrasAmigos) &&
+      Date.now() - obrasAmigosBuscadoEm.quando < JANELA_DE_CACHE
+    ) {
+      return obrasAmigos;
+    }
+
+    if (obrasAmigosEmVoo?.conta === user.id && obrasAmigosEmVoo?.chave === chave) {
+      return obrasAmigosEmVoo.promessa;
+    }
+
+    if (!ids.length) {
+      obrasAmigosBuscadoEm = { conta: user.id, chave, quando: Date.now() };
+      set({ obrasAmigos: [] });
+      return [];
+    }
+
+    // Mudou a lista de amigos: a contagem anterior ficou inválida. Em
+    // uma atualização da mesma lista, mantém os cards enquanto renova.
+    if (!mesmaLista) set({ obrasAmigos: null });
+
+    const minha = guardaDeConta(get);
+    const aindaVale = () => minha() && chaveDosAmigos(get().amizades, user.id) === chave;
+    const promessa = Promise.resolve()
+      .then(() => socialService.obrasDeVarios(ids))
+      .then((obras) => {
+        if (aindaVale()) {
+          obrasAmigosBuscadoEm = { conta: user.id, chave, quando: Date.now() };
+          set({ obrasAmigos: obras });
+        }
+        return obras;
+      })
+      .catch(() => {
+        if (aindaVale()) set({ obrasAmigos: [] });
+        return [];
+      })
+      .finally(() => {
+        if (obrasAmigosEmVoo?.promessa === promessa) obrasAmigosEmVoo = null;
+      });
+
+    obrasAmigosEmVoo = { conta: user.id, chave, promessa };
+    return promessa;
+  },
+
   carregarSocial: async (forcar = false) => {
     const { user } = get();
     if (!user) return;
+    // Quem chega durante a carga espera a mesma promessa. O relógio
+    // sozinho evitava a consulta duplicada, mas devolvia cedo demais — a
+    // Trilha podia concluir que não havia amigos antes da primeira carga.
+    if (!forcar && socialEmVoo?.conta === user.id) return socialEmVoo.promessa;
     // evita repetir a busca quando a aba Social abre logo após o login
     if (
       !forcar &&
       socialBuscadoEm.conta === user.id &&
-      Date.now() - socialBuscadoEm.quando < 30000
+      Date.now() - socialBuscadoEm.quando < JANELA_DE_CACHE
     ) {
       return;
     }
@@ -154,63 +246,88 @@ export const criarSocialSlice = (set, get) => ({
       if (salvo) set(salvo);
     }
 
+    const promessa = (async () => {
+      try {
+        // amizades e grupos não dependem um do outro: buscam juntos
+        const [amizades, { grupos, membros }] = await Promise.all([
+          socialService.listarAmizades(),
+          socialService.listarGrupos(user.id),
+        ]);
+        const ids = [...new Set(amizades.map((a) => socialService.outroLado(a, user.id)))];
+        const nomes = await socialService.nomesDe(ids);
+
+        const social = { amizades, nomes, grupos, membrosGrupo: membros };
+        gravarCache("social", user.id, social);
+        // O social de quem saiu não pode aparecer na sessão de quem entrou.
+        if (!minha()) return;
+        const estantesJaPedidas = get().obrasAmigos !== null || obrasAmigosEmVoo?.conta === user.id;
+        set(social);
+
+        // complementos que não devem travar a tela
+        const aceitos = idsDosAmigos(amizades, user.id);
+        // A lista de amigos mostra só a última obra mexida: uma linha por
+        // pessoa. Banco antigo sem o RPC cai para a busca completa, sem
+        // quebrar a tela durante a implantação gradual.
+        const ultimas = Promise.resolve(
+          typeof socialService.ultimaObraDeCada === "function"
+            ? socialService.ultimaObraDeCada(aceitos)
+            : null
+        );
+        ultimas
+          .then(async (obras) => {
+            if (!minha()) return;
+            if (obras === null) {
+              const completas = await get().carregarObrasAmigos();
+              if (minha()) set({ atividade: ultimaDeCada(completas) });
+              return;
+            }
+            set({ atividade: ultimaDeCada(obras) });
+          })
+          .catch(() => minha() && set({ atividade: {} }));
+
+        // Se a Trilha já foi usada nesta sessão, mantém sua contagem
+        // atualizada. No login ela continua `null`, portanto não baixa as
+        // estantes completas.
+        if (estantesJaPedidas) get().carregarObrasAmigos();
+
+        socialService
+          .totalVisitas()
+          .then((visitas) => minha() && set({ visitas }))
+          .catch(() => {});
+        // Quem eu sigo. Falha em silêncio para quem não rodou o
+        // seguidores.sql: vira Set vazio, o botão diz "Seguir", e a
+        // tentativa é que vai avisar — não a carga da tela inteira.
+        socialService
+          .quemEuSigo(user.id)
+          .then((seguindo) => minha() && set({ seguindo }))
+          .catch(() => minha() && set({ seguindo: new Set() }));
+        // ---------- a lista de perfis públicos saiu daqui ----------
+        // Ela baixava o `user_id` de TODOS os perfis com
+        // `visibilidade = 'publico'` — sem limite, a cada abertura do
+        // Social — para um feed que hoje não tem porta nenhuma no app (ver
+        // `secao` no uiSlice.js e SECOES no lib/rota.js: "feed" não é
+        // valor aceito nem pela URL).
+        //
+        // E ela já não valia nada nem para o feed: o feed-desligado.sql
+        // derrubou a política "atividade publica e publica" justamente
+        // porque `publico` tinha virado o padrão de todo mundo. Sem essa
+        // política, pedir a atividade de um perfil público que você não
+        // segue devolve ZERO linha — a lista viajava inteira para não
+        // trazer nada.
+        //
+        // As não lidas continuam vindo do servidor junto do resto — é o
+        // que faz o pontinho existir depois de o app ter ficado fechado.
+        get().carregarNaoLidas();
+      } catch (e) {
+        get().mostrarToast("Não foi possível carregar o social.");
+      }
+    })();
+
+    socialEmVoo = { conta: user.id, promessa };
     try {
-      // amizades e grupos não dependem um do outro: buscam juntos
-      const [amizades, { grupos, membros }] = await Promise.all([
-        socialService.listarAmizades(),
-        socialService.listarGrupos(user.id),
-      ]);
-      const ids = [...new Set(amizades.map((a) => socialService.outroLado(a, user.id)))];
-      const nomes = await socialService.nomesDe(ids);
-
-      const social = { amizades, nomes, grupos, membrosGrupo: membros };
-      gravarCache("social", user.id, social);
-      // O social de quem saiu não pode aparecer na sessão de quem entrou.
-      if (!minha()) return;
-      set(social);
-
-      // complementos que não devem travar a tela
-      const aceitos = amizades
-        .filter((a) => a.status === "aceita")
-        .map((a) => socialService.outroLado(a, user.id));
-      // uma busca só: as estantes dos amigos alimentam a trilha E a linha
-      // "está lendo X" da lista. Eram duas consultas à mesma tabela, e a
-      // da trilha só acontecia com a aba aberta — por isso a aba do topo
-      // mostrava 0 mesmo havendo obras em comum.
-      socialService
-        .obrasDeVarios(aceitos)
-        .then((obrasAmigos) => minha() && set({ obrasAmigos, atividade: ultimaDeCada(obrasAmigos) }))
-        .catch(() => minha() && set({ obrasAmigos: [] }));
-      socialService
-        .totalVisitas()
-        .then((visitas) => minha() && set({ visitas }))
-        .catch(() => {});
-      // Quem eu sigo. Falha em silêncio para quem não rodou o
-      // seguidores.sql: vira Set vazio, o botão diz "Seguir", e a
-      // tentativa é que vai avisar — não a carga da tela inteira.
-      socialService
-        .quemEuSigo(user.id)
-        .then((seguindo) => minha() && set({ seguindo }))
-        .catch(() => minha() && set({ seguindo: new Set() }));
-      // ---------- a lista de perfis públicos saiu daqui ----------
-      // Ela baixava o `user_id` de TODOS os perfis com
-      // `visibilidade = 'publico'` — sem limite, a cada abertura do
-      // Social — para um feed que hoje não tem porta nenhuma no app (ver
-      // `secao` no uiSlice.js e SECOES no lib/rota.js: "feed" não é
-      // valor aceito nem pela URL).
-      //
-      // E ela já não valia nada nem para o feed: o feed-desligado.sql
-      // derrubou a política "atividade publica e publica" justamente
-      // porque `publico` tinha virado o padrão de todo mundo. Sem essa
-      // política, pedir a atividade de um perfil público que você não
-      // segue devolve ZERO linha — a lista viajava inteira para não
-      // trazer nada.
-      //
-      // As não lidas continuam vindo do servidor junto do resto — é o
-      // que faz o pontinho existir depois de o app ter ficado fechado.
-      get().carregarNaoLidas();
-    } catch (e) {
-      get().mostrarToast("Não foi possível carregar o social.");
+      return await promessa;
+    } finally {
+      if (socialEmVoo?.promessa === promessa) socialEmVoo = null;
     }
   },
 
@@ -395,7 +512,10 @@ export const criarSocialSlice = (set, get) => ({
           ]);
       set({
         feedCurtidas: { ...get().feedCurtidas, ...curtidas },
-        feedComentariosContagem: { ...get().feedComentariosContagem, ...comentariosContagem },
+        feedComentariosContagem: {
+          ...get().feedComentariosContagem,
+          ...comentariosContagem,
+        },
         feedReposts: { ...get().feedReposts, ...reposts },
       });
     } catch (e) {
@@ -436,7 +556,12 @@ export const criarSocialSlice = (set, get) => ({
     if (!user) return;
     const atual = feedReposts[originalId] || { n: 0, eu: false };
     if (atual.eu) return; // já repostado — o botão vira "Repostado", não republica
-    set({ feedReposts: { ...feedReposts, [originalId]: { n: atual.n + 1, eu: true } } });
+    set({
+      feedReposts: {
+        ...feedReposts,
+        [originalId]: { n: atual.n + 1, eu: true },
+      },
+    });
     try {
       await repostarNoServico(originalId, legenda);
       // Um repost novo é uma linha nova no SEU feed — recomeça do zero
@@ -454,7 +579,10 @@ export const criarSocialSlice = (set, get) => ({
     const atual = feedReposts[originalId] || { n: 0, eu: false };
     if (!atual.eu) return;
     set({
-      feedReposts: { ...feedReposts, [originalId]: { n: Math.max(0, atual.n - 1), eu: false } },
+      feedReposts: {
+        ...feedReposts,
+        [originalId]: { n: Math.max(0, atual.n - 1), eu: false },
+      },
     });
     try {
       await desfazerRepostNoServico(originalId, user.id);
@@ -473,7 +601,11 @@ export const criarSocialSlice = (set, get) => ({
     const { atividadeId } = info;
     if (get().feedComentarios[atividadeId]) return;
     comentariosDe(atividadeId)
-      .then((lista) => set({ feedComentarios: { ...get().feedComentarios, [atividadeId]: lista } }))
+      .then((lista) =>
+        set({
+          feedComentarios: { ...get().feedComentarios, [atividadeId]: lista },
+        })
+      )
       .catch(() => get().mostrarToast("Não foi possível carregar os comentários."));
   },
 
@@ -486,7 +618,10 @@ export const criarSocialSlice = (set, get) => ({
       const criado = await comentar(atividadeId, limpo);
       const atuais = get().feedComentarios[atividadeId] || [];
       set({
-        feedComentarios: { ...get().feedComentarios, [atividadeId]: [...atuais, criado] },
+        feedComentarios: {
+          ...get().feedComentarios,
+          [atividadeId]: [...atuais, criado],
+        },
         feedComentariosContagem: {
           ...get().feedComentariosContagem,
           [atividadeId]: (get().feedComentariosContagem[atividadeId] || 0) + 1,

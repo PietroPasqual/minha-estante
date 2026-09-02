@@ -6,6 +6,7 @@ vi.mock("../services/socialService", async (real) => ({
   listarAmizades: (...a) => listarAmizades(...a),
   listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),
   nomesDe: vi.fn(async () => ({})),
+  ultimaObraDeCada: vi.fn(async () => []),
   obrasDeVarios: vi.fn(async () => []),
   totalVisitas: vi.fn(async () => 0),
   quemEuSigo: vi.fn(async () => new Set()),
