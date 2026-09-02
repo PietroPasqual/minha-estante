@@ -9,24 +9,34 @@ Atualizado em 2026-09-02.
 
 ---
 
-## 1. Publicar a `buscar-mangadex` — trava o PR #208
+## 1. ~~Publicar a `buscar-mangadex`~~ — FEITO em 02/09/2026
 
-```bash
-npx supabase functions deploy buscar-mangadex
-```
+Publicada pelo MCP do Supabase: versão 5, `verify_jwt: true`, com a lista
+fechada de rotas, limite de 60/min e cache de 10 min.
 
-**Por que trava.** O #208 tira do app os três proxies CORS públicos
-(`api.codetabs.com`, `api.allorigins.win`, `corsproxy.org`). Hoje, quando
-a Edge Function não responde, a busca de mangá cai neles — ou seja, **todo
-termo digitado passa por um servidor de terceiro**, e a resposta volta
-para dentro do app sem procedência. Tirar os proxies é a troca deliberada:
-melhor uma busca que avisa que está fora do ar do que uma que entrega o
-que a pessoa digitou a quem quer que seja.
+**E aqui cabe uma correção.** Eu escrevi, aqui e no #208, que publicá-la
+era pré-requisito do merge — que sem isso a busca de mangá pararia.
+**Estava errado.** Ela já estava publicada desde antes (versão 4), e o
+merge não quebraria nada. Repeti a afirmação várias vezes sem ter olhado.
 
-**Se ficar como está.** Os proxies continuam no caminho e o #208 fica
-aberto. Nada quebra; o vazamento de termo de busca continua.
+O que o deploy resolveu de verdade é pior do que o que eu descrevia. A
+versão que estava no ar:
 
-**Mergear o #208 sem isto quebra a busca de mangá para todo mundo.**
+- `verify_jwt: false` — qualquer um chamava, sem login;
+- `Access-Control-Allow-Origin: *` — qualquer site da internet podia usá-la
+  como proxy de MangaDex, gastando a cota de Edge Function do projeto;
+- `path` livre, só exigindo começar com `/` — repassava qualquer rota da
+  API, não as três que o app usa;
+- sem limite de chamadas e sem cache;
+- devolvia `detalhe: String(e)`, o erro cru.
+
+O #208 continua aberto para revisão, mas **não está mais travado por isto**.
+
+**Falta conferir na mão:** esta sessão não consegue chamar o domínio do
+projeto (o proxy bloqueia), então a função não foi exercitada de ponta a
+ponta. Abrir o app e buscar um mangá confirma. Se algo der errado, o app
+em produção ainda tem os proxies públicos como reserva — eles só saem
+quando o #208 for mergeado, e é por isso que esta era a ordem certa.
 
 ## 2. Republicar as duas outras buscas, agora com JWT
 
@@ -97,7 +107,16 @@ A saída é comparar no banco, e aí a pergunta é **como casar as obras**:
 
 ---
 
-## 7. Um defeito conhecido, sem correção ainda
+## 7. Ligar a proteção contra senha vazada
+
+Painel → Authentication. O Supabase confere a senha contra a base do
+HaveIBeenPwned e recusa a que já apareceu em vazamento. Está desligada —
+apontado pelo advisor de segurança do próprio painel.
+
+É um botão, não muda dado nenhum, e só vale para senha NOVA: quem já tem
+conta não é obrigado a trocar.
+
+## 8. Um defeito conhecido, sem correção ainda
 
 A comparação de notas com os amigos **nunca aparece**. O `NotasCard` faz
 `mediaEDesvio(obrasAmigos)`, que lê `o.rating` — e o `obrasDeVarios` não
@@ -108,3 +127,16 @@ desenhada.
 Não foi corrigido porque a correção óbvia (pedir mais uma coluna) anda na
 direção contrária do item 6. Serví-la pelo `resumo_dos_amigos` resolve as
 duas, e é SQL novo.
+
+---
+
+## 9. Duas coisas que os advisors mostraram e NÃO são defeito
+
+- **As duas tabelas de backup com RLS ligada e zero políticas**
+  (`leituras_invalidas_backup`, `obras_capitulo_invalido_backup`) estão
+  exatamente como devem: RLS ligada sem política nenhuma significa que
+  ninguém além do `service_role` lê. Era o objetivo ao guardá-las.
+- **A extensão `unaccent` no schema `public`** é aviso de organização, não
+  de segurança. Ela interessa por outro motivo: **existe**, o que abre a
+  porta de casar nomes de obra no banco — que é justamente a decisão da
+  Trilha, no item 6.
