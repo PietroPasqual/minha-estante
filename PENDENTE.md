@@ -66,32 +66,49 @@ uma série e um mangá confirma as duas.
 Se algo tiver quebrado, o rollback é republicar a versão anterior:
 `git revert` do commit correspondente no #208 e `functions deploy`.
 
-## 3. O aviso de capítulo novo
+## 3. O aviso de capítulo novo — NÃO EXISTE, em nenhuma ponta
 
-```bash
-npx supabase secrets set CRON_SECRET=$(openssl rand -base64 32)
-npx supabase functions deploy avisar-capitulos
-```
+Conferido no projeto em 02/09/2026, e o resultado desmonta o que estava
+escrito aqui antes:
 
-Depois, reagendar o cron pelo bloco novo do `supabase/README-push.md`
-(Vault + chave `anon`).
+| | estado |
+|---|---|
+| `avisar-capitulos` publicada | **não** — só as três de busca existem |
+| `pg_cron` instalado | **não** — a tabela `cron.job` não existe |
+| Segredos no Vault | **zero** |
+| `push_inscricoes` | **0 linhas** — ninguém inscrito |
 
-**O que isso conserta.** Hoje qualquer pessoa logada dispara a varredura
-completa; ela roda por APARELHO e não por conta (quem usa celular e PC faz
-o trabalho duas vezes e recebe o aviso uma só); e o `last_chapter` é
-gravado **antes** de o push sair, então um envio que falhe perde o aviso
-para sempre.
+Ou seja: não há função, não há agendamento, não há segredo e não há
+ninguém para avisar. O recurso não está degradado; ele nunca foi ligado.
 
-## 4. Girar a service-role key
+**Recomendação: não montar agora.** Instalar o `pg_cron`, guardar segredo
+e publicar a função entregaria uma engrenagem girando no vácuo — e o
+`pg_cron` é uma extensão a mais rodando no banco sem servir a ninguém. O
+lugar disso é o dia em que o app oferecer a inscrição de verdade.
 
-Painel → Settings → API.
+Quando esse dia chegar, a ordem é: `CRON_SECRET` (só por
+`npx supabase secrets set` ou pelo painel — não há ferramenta de segredo
+no MCP), depois a função, depois o agendamento pelo bloco do
+`supabase/README-push.md`.
 
-O agendamento atual do cron cola a service-role key **em texto puro** na
-tabela `cron.job`. Ela é a chave que ignora RLS e abre o banco inteiro:
-vale tratá-la como exposta. Fazer isto **depois** do item 3, senão o cron
-atual para antes de haver o novo.
+## 4. ~~Girar a service-role key~~ — o motivo que eu dei era falso
 
----
+**Correção.** Eu escrevi aqui, no #208 e em várias mensagens que o
+agendamento do cron colava a service-role key **em texto puro** na tabela
+`cron.job`, e que por isso ela devia ser considerada exposta.
+
+Isso não é verdade neste projeto: **não existe `cron.job`**, porque o
+`pg_cron` não está instalado (ver item 3). Não há comando guardado com
+chave nenhuma. Foi um achado da auditoria que eu repeti sem conferir — o
+mesmo erro da `buscar-mangadex`.
+
+O que **não** dá para descartar daqui: se o cron já existiu e foi
+removido, a chave pode ter estado exposta em algum momento. Não há como
+saber pelo estado atual.
+
+Girar a chave continua sendo boa higiene, e é decisão sua — só deixou de
+ser urgente, e agora está aqui pelo motivo certo. É pelo painel:
+**Settings → API**; não há ferramenta para isso.
 
 ## 5. Duas decisões de produto — `supabase/EXCLUSAO-DE-CONTA.md`
 
@@ -156,3 +173,16 @@ duas, e é SQL novo.
   de segurança. Ela interessa por outro motivo: **existe**, o que abre a
   porta de casar nomes de obra no banco — que é justamente a decisão da
   Trilha, no item 6.
+
+---
+
+## 10. Números do projeto, para calibrar o resto
+
+Medido em 02/09/2026: **28 perfis, 886 obras, 26 tabelas.**
+
+Vale contra o que escrevi nos blocos de escala. Quando o comentário do
+`socialService.js` diz "30 amigos de 200 obras dão 6.000 linhas", isso é
+projeção — não medição daqui. Os defeitos de escala são reais na forma
+(a consulta cresce com o tamanho das estantes dos outros, que ninguém
+controla), e hoje são pequenos. Consertar antes de doer continua certo;
+tratá-los como incêndio, não.
