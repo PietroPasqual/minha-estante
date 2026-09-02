@@ -347,11 +347,29 @@ export async function ultimaObraDeCada(ids) {
 export async function obrasDeVarios(ids) {
   if (!ids.length) return [];
   // `status` entrou aqui para esta busca servir também à "última obra
-  // que o amigo mexeu", que antes era uma segunda consulta à mesma tabela
+  // que o amigo mexeu", que antes era uma segunda consulta à mesma tabela.
+  //
+  // ---------- e `rating` faltava, sem ninguém notar ----------
+  // O `NotasCard` compara a SUA média de notas com a dos seus amigos:
+  // `mediaEDesvio(obrasAmigos)`, que lê `o.rating`. Como esta consulta
+  // não pedia a coluna, a média dava `null`, o `contraAmigos` devolvia
+  // `null` e a linha simplesmente não era desenhada — nunca. Não era
+  // número errado na tela: era uma comparação que não existia, e que
+  // ninguém percebeu faltar porque a ausência é silenciosa.
+  //
+  // Não abre nada novo: `rating` já está em `COLUNAS_VISIVEIS`, ou seja,
+  // a nota do amigo já aparece quando se abre a estante dele. A política
+  // "amigos veem obras" é a mesma nos dois caminhos.
+  //
+  // Se um dia estas estantes deixarem de ser baixadas na carga do Social
+  // (ver o comentário do `carregarFeed` sobre montar plateia no banco),
+  // esta média tem de passar a vir do `resumo_dos_amigos` — pedir a
+  // coluna aqui só faz sentido enquanto as linhas já descem de qualquer
+  // forma.
   const { data } = await tolerandoSemCatalogo((com) =>
     sb
       .from("obras")
-      .select(com("user_id,name,chapter,last_chapter,status,updated_at"))
+      .select(com("user_id,name,chapter,last_chapter,status,rating,updated_at"))
       .in("user_id", ids)
   );
   return /** @type {ObraDaTrilha[]} */ (data || []);
