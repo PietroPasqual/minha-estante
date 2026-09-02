@@ -38,17 +38,33 @@ ponta. Abrir o app e buscar um mangá confirma. Se algo der errado, o app
 em produção ainda tem os proxies públicos como reserva — eles só saem
 quando o #208 for mergeado, e é por isso que esta era a ordem certa.
 
-## 2. Republicar as duas outras buscas, agora com JWT
+## 2. ~~Republicar as duas outras buscas, agora com JWT~~ — FEITO em 02/09/2026
 
-```bash
-npx supabase functions deploy buscar-tmdb
-npx supabase functions deploy buscar-mangaupdates
-```
+`buscar-mangaupdates` (versão 6) e `buscar-tmdb` (versão 4), as duas com
+`verify_jwt: true`, limite por chamador, cache, tamanho de corpo limitado
+e erro sem entranhas.
 
-Elas rodam com `--no-verify-jwt` — sem token, sem limite de chamadas, sem
-limite de tamanho de corpo — e devolvem o erro cru, que carrega caminho de
-arquivo, variável de ambiente e URL com chave dentro. O código novo já
-está no #208; falta publicar.
+As três funções de catálogo estão agora assim:
+
+| função | versão | verify_jwt |
+|---|---|---|
+| `buscar-mangadex` | 5 | ✅ true |
+| `buscar-mangaupdates` | 6 | ✅ true |
+| `buscar-tmdb` | 4 | ✅ true |
+
+Antes de publicar, conferi que as duas devolvem **exatamente as mesmas
+chaves** que as versões que estavam no ar (`title`, `latest_chapter`,
+`completed`, `status`, `image`, `year`, `type` na MangaUpdates; e a lista
+inteira de campos do TMDB, `resultados` incluso), e que a `buscar-tmdb`
+continua lendo o mesmo segredo `TMDB_KEY` — se o nome tivesse mudado, a
+busca de série e filme pararia calada.
+
+**Falta conferir na mão**, pelo mesmo motivo do item 1: esta sessão não
+alcança o domínio do projeto. Abrir o formulário de nova obra e buscar
+uma série e um mangá confirma as duas.
+
+Se algo tiver quebrado, o rollback é republicar a versão anterior:
+`git revert` do commit correspondente no #208 e `functions deploy`.
 
 ## 3. O aviso de capítulo novo
 
