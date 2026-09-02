@@ -7,8 +7,8 @@ import { normalizar } from "./helpers";
 // e testar sem tela nem banco.
 
 // A última obra que cada amigo mexeu (é o que a lista de amigos mostra
-// embaixo do nome). Sai da mesma busca da trilha, em vez de uma consulta
-// só para isso.
+// embaixo do nome). No login ela vem do RPC de uma linha por amigo; no
+// fallback de banco antigo, esta função também reduz a estante completa.
 export function ultimaDeCada(obras) {
   const ultima = {};
   (obras || []).forEach((o) => {

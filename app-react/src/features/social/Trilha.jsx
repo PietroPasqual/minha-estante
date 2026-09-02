@@ -45,12 +45,23 @@ function narrar(rival, un, nomeObra) {
 // está do outro lado.
 export default function Trilha() {
   const carregarSocial = useStore((s) => s.carregarSocial);
+  const carregarObrasAmigos = useStore((s) => s.carregarObrasAmigos);
   const abrirChat = useStore((s) => s.abrirChat);
   const { trilhas, carregando } = useTrilhas();
 
   useEffect(() => {
-    carregarSocial();
-  }, [carregarSocial]);
+    let aberta = true;
+    // Pode abrir durante a carga disparada pelo login. `carregarSocial`
+    // compartilha a promessa em voo; só depois de conhecer as amizades a
+    // Trilha pede as estantes completas.
+    (async () => {
+      await carregarSocial();
+      if (aberta) await carregarObrasAmigos();
+    })();
+    return () => {
+      aberta = false;
+    };
+  }, [carregarSocial, carregarObrasAmigos]);
 
   if (carregando) return <div className="loading mono">carregando…</div>;
 
@@ -131,7 +142,9 @@ export default function Trilha() {
                   <div className="trilha-bar">
                     <div
                       className={`trilha-fill ${p.eu ? "eu" : ""}`}
-                      style={{ width: `${Math.min(100, (p.cap / maximo) * 100)}%` }}
+                      style={{
+                        width: `${Math.min(100, (p.cap / maximo) * 100)}%`,
+                      }}
                     />
                   </div>
                   <span className="trilha-cap mono">

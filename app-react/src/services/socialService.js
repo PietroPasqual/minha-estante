@@ -171,7 +171,11 @@ export async function criarGrupo(nome, emoji, meuId, convidados = []) {
     .single();
   if (error) throw error;
   const linhas = [{ grupo_id: g.id, user_id: meuId, papel: "dono" }].concat(
-    convidados.map((uid) => ({ grupo_id: g.id, user_id: uid, papel: "membro" }))
+    convidados.map((uid) => ({
+      grupo_id: g.id,
+      user_id: uid,
+      papel: "membro",
+    }))
   );
   // ---------- o erro daqui NÃO pode ser engolido ----------
   // O `grupo-so-com-amigos.sql` fechou a política de INSERT: só entra
@@ -346,8 +350,8 @@ export async function ultimaObraDeCada(ids) {
  */
 export async function obrasDeVarios(ids) {
   if (!ids.length) return [];
-  // `status` entrou aqui para esta busca servir também à "última obra
-  // que o amigo mexeu", que antes era uma segunda consulta à mesma tabela
+  // A Trilha precisa das estantes completas. A atividade do amigo usa a
+  // consulta agregada `ultimaObraDeCada`, que devolve uma linha por pessoa.
   const { data } = await tolerandoSemCatalogo((com) =>
     sb
       .from("obras")
