@@ -1,4 +1,5 @@
-import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from "react";
+import { Children, cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useTeclasDeMenu } from "../hooks/useTeclasDeMenu";
 
 // ---------- O "⋯" de um item, e o primeiro do social ----------
 // A estante tinha um menu desses desde sempre (o "⋯ Mais" da Toolbar),
@@ -31,6 +32,7 @@ import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useSt
 export default function MenuAcoes({ rotulo, children, className = "" }) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef(null);
+  const lista = useRef(null);
   const id = useId();
 
   // Fecha ao tocar fora. `pointerdown` e não `click`: no celular o
@@ -41,16 +43,15 @@ export default function MenuAcoes({ rotulo, children, className = "" }) {
     const fora = (e) => {
       if (caixa.current && !caixa.current.contains(e.target)) setAberto(false);
     };
-    const tecla = (e) => {
-      if (e.key === "Escape") setAberto(false);
-    };
     document.addEventListener("pointerdown", fora);
-    document.addEventListener("keydown", tecla);
-    return () => {
-      document.removeEventListener("pointerdown", fora);
-      document.removeEventListener("keydown", tecla);
-    };
+    return () => document.removeEventListener("pointerdown", fora);
   }, [aberto]);
+
+  // Setas, Home, End e Escape. O Escape morava aqui em cima, sozinho: um
+  // menu que fecha com Escape mas não anda com as setas cumpre metade do
+  // que o `role="menu"` promete.
+  const fechar = useCallback(() => setAberto(false), []);
+  useTeclasDeMenu(lista, aberto, fechar);
 
   return (
     <span className={`menu-wrap ${className}`} ref={caixa}>
@@ -71,7 +72,7 @@ export default function MenuAcoes({ rotulo, children, className = "" }) {
       </button>
 
       {aberto && (
-        <div className="menu-lista" role="menu" id={id}>
+        <div className="menu-lista" role="menu" id={id} ref={lista} aria-label={rotulo}>
           {/* ---------- quem fecha o menu é o item, não a caixa ----------
               A primeira versão punha um `onClick` no `div role="menu"`,
               e o lint reprovou com razão: um `div` com clique não
@@ -82,9 +83,16 @@ export default function MenuAcoes({ rotulo, children, className = "" }) {
               Envolvendo o `onClick` de cada filho, o fechamento anda
               junto da ação de verdade, que é um `button` e já responde
               a Enter e Espaço de graça. */}
+          {/* ---------- `role="menuitem"` é o que o `role="menu"` exige ----
+              Sem ele o leitor de tela anuncia "menu" e não encontra item
+              nenhum dentro — e é também o que o `useTeclasDeMenu`
+              procura para saber por onde andar. Vai no `cloneElement`
+              que já existia para o fechamento, e não na chamada de cada
+              tela, para nenhum menu novo nascer sem. */}
           {Children.map(children, (filho) =>
             isValidElement(filho) && typeof filho.props.onClick === "function"
               ? cloneElement(filho, {
+                  role: "menuitem",
                   onClick: (e) => {
                     setAberto(false);
                     filho.props.onClick(e);
