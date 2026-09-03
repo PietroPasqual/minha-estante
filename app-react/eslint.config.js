@@ -123,6 +123,13 @@ export default [
   {
     files: ["plugins/**/*.js"],
     languageOptions: { globals: { ...globals.node } },
+    // Mesma dispensa do bloco de `scripts/**` logo abaixo, e pelo mesmo
+    // motivo: um plugin de build escreve na saída porque é ASSIM que ele
+    // relata o que fez — a linha "csp-por-hash: 4 blocos embutidos" é o
+    // produto dele, não resto de depuração. O bloco já dizia "mesmo caso
+    // dos plugins" e a dispensa tinha ficado só no outro; ninguém viu
+    // porque esta pasta nunca passou pelo lint.
+    rules: { "no-console": "off" },
   },
 
   // ---------- Scripts de linha de comando ----------

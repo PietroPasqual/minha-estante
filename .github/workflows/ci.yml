@@ -21,6 +21,19 @@ on:
       - ready_for_review
   workflow_dispatch:
 
+# ---------- o que este fluxo pode tocar ----------
+# Sem esta chave, o `GITHUB_TOKEN` do job nasce com o que o repositório
+# tiver por padrão — e o padrão de um repositório antigo é leitura E
+# ESCRITA em tudo. Este fluxo baixa o código, instala, testa e compila:
+# não precisa escrever nada, em lugar nenhum.
+#
+# O ganho não é teórico. Um passo do CI roda código de terceiro (as
+# `actions`, e todo `postinstall` da árvore de dependências) com esse
+# token à mão. Com escrita, um pacote comprometido empurra commit; com
+# leitura, ele lê o que já é público.
+permissions:
+  contents: read
+
 # Uma nova atualização do mesmo PR ou da main cancela a anterior.
 concurrency:
   group: ci-${{ github.ref }}

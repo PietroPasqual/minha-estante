@@ -99,6 +99,20 @@ $$;
 
 grant execute on function public.criar_grupo(text, text, uuid[]) to authenticated;
 
+-- ---------- o `grant` não é a história toda ----------
+-- O Postgres dá EXECUTE a PUBLIC em toda função nova, e o Supabase ainda
+-- concede a `anon` por cima. Um `grant ... to authenticated` acrescenta;
+-- não tira o que já estava lá. Resultado: a função ficava chamável por
+-- quem não fez login — foi o que o advisor de segurança do painel
+-- apontou (`anon_security_definer_function_executable`).
+--
+-- Na prática ela já se defendia sozinha (sem sessão, `auth.uid()` é nulo
+-- e a função devolve vazio ou levanta erro), mas uma função
+-- `security definer` alcançável sem login é superfície que não precisa
+-- existir. Aplicado em produção em 02/09/2026; fica aqui para a
+-- instalação limpa nascer igual.
+revoke execute on function public.criar_grupo(text, text, uuid[]) from public, anon;
+
 
 -- ============================================================
 --  Conferência
