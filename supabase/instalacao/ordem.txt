@@ -97,6 +97,14 @@ listas-no-perfil.sql
 # cria um índice em `obras`, então tem de vir depois da tabela.
 sugestoes-de-perfil.sql
 
+# ---------- 8.9 "em alta esta semana" ----------
+# Cria a tabela `em_alta`, o índice parcial em `atividades` e as duas
+# funções. Vem depois do retrato (que cria as duas tabelas que ela lê) e
+# roda o primeiro cálculo no fim — que num banco novo dá zero, e é o
+# certo. O AGENDAMENTO por pg_cron NÃO está no arquivo: ele precisa da
+# extensão habilitada, e o passo 6 do cabeçalho traz o comando.
+em-alta.sql
+
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
 # Ele reescreve as políticas trocando `auth.uid()` por
 # `(select auth.uid())`, para a função ser avaliada uma vez por consulta

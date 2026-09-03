@@ -1,5 +1,5 @@
 import { useStore } from "../store/useStore";
-import { IconPessoas, IconRota } from "./Icons";
+import { IconPessoas, IconRota, IconGlobo } from "./Icons";
 import { useTrilhas } from "../hooks/useTrilhas";
 
 // ---------- Abas sociais ----------
@@ -34,6 +34,23 @@ export default function TabsSocial() {
     // era um zero fixo aqui: a aba mostrava "0" com quatro obras em
     // comum na tela, porque a conta só existia dentro da aba aberta
     { id: "trilha", label: "Trilha", n: trilhas.length, Icone: IconRota, avisos: 0 },
+    // ---------- por que a terceira aba mora AQUI ----------
+    // A BottomNav diz, no próprio comentário dela, que não cabe um
+    // quarto ícone. Esta fileira cabe: ela já existe, já é fileira, e
+    // "em alta" é social — é sobre o que as outras pessoas estão
+    // fazendo.
+    //
+    // `n: null` porque o número da lista não é uma pendência da pessoa,
+    // como os outros dois são (quantos amigos, quantas trilhas). Um
+    // "12" ao lado de "Em alta" pareceria aviso.
+    //
+    // `IconGlobo`, e não `IconChama`: a chama já quer dizer SEQUÊNCIA DE
+    // LEITURA neste app (Masthead, StreakBar, RailNav), e um mesmo
+    // desenho com dois significados na mesma tela é pior que um desenho
+    // sem graça. O globo diz o que a lista é: o app inteiro, e não os
+    // seus amigos — que é justamente o que separa esta aba das outras
+    // duas.
+    { id: "alta", label: "Em alta", n: null, Icone: IconGlobo, avisos: 0 },
   ];
 
   return (

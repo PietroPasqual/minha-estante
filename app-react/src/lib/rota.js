@@ -21,7 +21,11 @@
 export const SECOES = ["lib", "social", "perfil"];
 export const SECAO_PADRAO = "lib";
 
-export const ABAS_SOCIAIS = ["amigos", "trilha"];
+// A terceira entrou com a aba "Em alta" (supabase/em-alta.sql). Sem
+// acrescentá-la aqui, o `saneia` a trocaria por "amigos" e a aba
+// funcionaria até alguém recarregar a página — o pior tipo de defeito de
+// rota, porque só aparece depois.
+export const ABAS_SOCIAIS = ["amigos", "trilha", "alta"];
 export const ABA_SOCIAL_PADRAO = "amigos";
 
 // ---------- os nomes das camadas que aparecem no endereço ----------

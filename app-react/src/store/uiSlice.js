@@ -136,7 +136,7 @@ export const criarUiSlice = (set, get) => ({
   // interno abra diretamente o conteúdo já existente.
   abaPerfil: "perfil",
 
-  abaSocial: "amigos", // amigos (gente + conversas) | trilha
+  abaSocial: "amigos", // amigos (gente + conversas) | trilha | alta
 
   amigoAberto: null, // { id, nome } — estante de amigo aberta
 

@@ -5,6 +5,7 @@ vi.mock("../Trilha", () => ({ default: () => <div>TRILHA</div> }));
 vi.mock("../../chat/Conversas", () => ({ default: () => <div>CONVERSAS</div> }));
 vi.mock("../../../components/AmigosBar", () => ({ default: () => <div>BARRA</div> }));
 vi.mock("../../../hooks/useTrilhas", () => ({ useTrilhas: () => ({ trilhas: [] }) }));
+vi.mock("../EmAlta", () => ({ default: () => <div>EM ALTA</div> }));
 
 import { useStore } from "../../../store/useStore";
 import Social from "../Social";
@@ -30,10 +31,14 @@ afterEach(cleanup);
 // da HomePage porque é a porta de entrada do app, não um cartão dentro
 // do Social. TabsSocial e Social não sabem mais que ele existe.
 describe("abas sociais depois que o Feed virou seção própria", () => {
-  it("só existem Amigos e Trilha", () => {
+  // "Em alta" entrou como TERCEIRA aba (e não como quarto ícone na
+  // BottomNav, que o comentário dela diz não caber): é social, porque é
+  // sobre o que as outras pessoas estão fazendo.
+  it("são Amigos, Trilha e Em alta — e o Feed continua fora", () => {
     const { container } = render(<TabsSocial />);
     const abas = [...container.querySelectorAll(".tab-social")].map((b) => b.dataset.tab);
-    expect(abas).toEqual(["amigos", "trilha"]);
+    expect(abas).toEqual(["amigos", "trilha", "alta"]);
+    expect(abas).not.toContain("feed");
   });
 
   // valor desconhecido continua caindo em Amigos, como sempre — inclusive
@@ -51,5 +56,22 @@ describe("abas sociais depois que o Feed virou seção própria", () => {
     montar({ abaSocial: "trilha" });
     const { container } = render(<Social />);
     expect(container.textContent).toContain("TRILHA");
+  });
+
+  it("Em alta é alcançável", () => {
+    montar({ abaSocial: "alta" });
+    const { container } = render(<Social />);
+    expect(container.textContent).toContain("EM ALTA");
+  });
+
+  // ---------- e vem SEM a barra de amigos ----------
+  // A Trilha e o ranking são sobre os SEUS amigos; esta lista é sobre o
+  // app inteiro. A barra de amigos em cima dela sugeriria que o número
+  // é sobre eles.
+  it("Em alta não traz a barra de amigos nem o ranking", () => {
+    montar({ abaSocial: "alta" });
+    const { container } = render(<Social />);
+    expect(container.textContent).not.toContain("BARRA");
+    expect(container.textContent).not.toMatch(/ranking/i);
   });
 });

@@ -250,3 +250,40 @@ export async function comentar(atividadeId, texto) {
   if (error) throw error;
   return data;
 }
+
+// ---------- Em alta esta semana ----------
+// Lê a tabela PRONTA (`em_alta`), não `atividades`. Duas razões, e as
+// duas estão no cabeçalho do supabase/em-alta.sql: o `feed-desligado.sql`
+// fechou a leitura pública de `atividades`, e agregar sete dias a cada
+// abertura da tela seria a única consulta do app cujo custo cresce com o
+// app inteiro em vez de com os amigos de cada pessoa.
+//
+// O piso de três pessoas distintas mora no banco — na constraint da
+// tabela, na função que grava e na que lê. Aqui não há regra nenhuma, e
+// isso é o certo: a chave anon está no bundle.
+//
+// ---------- a função pode não existir ainda ----------
+// Mesmo desenho do `notasDaComunidade`. Antes de o SQL ser rodado, a
+// aba mostra o estado vazio em vez de um erro.
+let temEmAlta = true;
+
+/** @param {{ code?: string, message?: string }|null|undefined} erro */
+const semEmAlta = (erro) =>
+  !!erro &&
+  (erro.code === "42883" ||
+    erro.code === "PGRST202" ||
+    /could not find|schema cache/i.test(erro.message || ""));
+
+/**
+ * @returns {Promise<{ midia_id: string, titulo: string, capa_url: string|null,
+ *                     tipo: string, n_pessoas: number, janela_fim: string }[]>}
+ */
+export async function emAltaAgora() {
+  if (!temEmAlta) return [];
+  const { data, error } = await sb.rpc("em_alta_agora", {});
+  if (error) {
+    if (semEmAlta(error)) temEmAlta = false;
+    return [];
+  }
+  return data || [];
+}
