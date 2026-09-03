@@ -46,10 +46,20 @@ begin
   -- nada, e nada funciona. Foi assim que onze tabelas passaram
   -- despercebidas — a prova antiga só exercia `obras` e `perfis`.
   --
-  -- As de sufixo `_backup` são a exceção, e trancada é o que elas
-  -- DEVEM ser: guardam linha de várias contas antes de uma limpeza, e
-  -- ninguém as lê pela API. Sem esta exceção a prova acusaria o
-  -- `limpar-leituras-invalidas.sql` por fazer a coisa certa.
+  -- ---------- as duas exceções, e por que são exceções ----------
+  -- As de sufixo `_backup`: guardam linha de várias contas antes de uma
+  -- limpeza, e ninguém as lê pela API. Sem esta exceção a prova
+  -- acusaria o `limpar-leituras-invalidas.sql` por fazer a coisa certa.
+  --
+  -- `em_alta`: trancada é o desenho, não o descuido. A tabela é lida
+  -- SÓ pela `em_alta_agora()`, que roda como dona e escolhe as colunas
+  -- — uma política aqui desfaria isso, entregando `posicao` e
+  -- `janela_fim` e abrindo a porta para alguém cruzar a tabela com
+  -- outra coisa. Ver o passo 5 do supabase/em-alta.sql.
+  --
+  -- A exceção é NOMEADA e não um padrão: cada tabela trancada tem de
+  -- ser uma decisão escrita, senão a próxima passa despercebida — que
+  -- é exatamente o que esta prova existe para impedir.
   -- Subconsulta porque o `group by ... having` devolve UMA LINHA POR
   -- TABELA, e um `select into` sobre ele pegaria só a primeira.
   select string_agg(t, ', ' order by t) into sem_rls from (
@@ -59,6 +69,7 @@ begin
       left join pg_policies p on p.schemaname = 'public' and p.tablename = c.relname
      where ns.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
        and c.relname not like '%\_backup'
+       and c.relname <> 'em_alta'
      group by c.relname
     having count(p.policyname) = 0
   ) trancadas;

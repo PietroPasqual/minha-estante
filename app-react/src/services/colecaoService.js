@@ -17,31 +17,35 @@ export async function listarColecoes(userId) {
   return data || [];
 }
 
-// ---------- Publicar ----------
-// `upsert` porque os dois casos são o mesmo gesto para quem usa:
-// publicar pela primeira vez (não há linha) e republicar (há linha
-// privada). O `share_id` NÃO vai no payload de propósito — assim a
-// republicação devolve o link antigo a funcionar, em vez de emitir um
-// token novo e furar o endereço que a pessoa já mandou para alguém.
-export async function publicarColecao(userId, nome) {
-  const { data, error } = await sb
-    .from("colecoes")
-    .upsert({ user_id: userId, nome, visibilidade: "link" }, { onConflict: "user_id,nome" })
-    .select("nome, visibilidade, share_id")
-    .maybeSingle();
-  if (error) throw error;
-  return data;
-}
+// ---------- Publicar, agora em três estados ----------
+// `upsert` porque os casos são o mesmo gesto para quem usa: publicar
+// pela primeira vez (não há linha) e mudar de estado (há linha). O
+// `share_id` NÃO vai no payload de propósito — assim voltar para `link`
+// devolve o endereço antigo a funcionar, em vez de emitir um token novo
+// e furar o que a pessoa já mandou para alguém.
+//
+// Uma função para os três estados, e não uma por estado: com três
+// valores exclusivos, "publicar" e "despublicar" deixaram de ser os dois
+// lados de uma coisa só. Quem chama diz o estado que quer.
+export async function definirVisibilidadeColecao(userId, nome, visibilidade) {
+  // Voltar para privada é `update` e não `upsert`: criar uma linha para
+  // registrar "isto está privado" seria guardar o padrão como se fosse
+  // escolha. Sem linha, não faz nada e não é erro — já estava privada.
+  if (visibilidade === "privada") {
+    const { data, error } = await sb
+      .from("colecoes")
+      .update({ visibilidade })
+      .eq("user_id", userId)
+      .eq("nome", nome)
+      .select("nome, visibilidade, share_id")
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  }
 
-// Sem linha, não faz nada e não é erro: já estava privada. Por isso é
-// `update` e não `upsert` — criar uma linha para registrar "isto está
-// privado" seria guardar o padrão como se fosse escolha.
-export async function despublicarColecao(userId, nome) {
   const { data, error } = await sb
     .from("colecoes")
-    .update({ visibilidade: "privada" })
-    .eq("user_id", userId)
-    .eq("nome", nome)
+    .upsert({ user_id: userId, nome, visibilidade }, { onConflict: "user_id,nome" })
     .select("nome, visibilidade, share_id")
     .maybeSingle();
   if (error) throw error;
@@ -87,6 +91,28 @@ export async function apagarEventosDaLista(userId, nome) {
     .eq("tipo", "listou")
     .eq("colecao", nome);
   if (error) throw error;
+}
+
+// ---------- As listas que aparecem num perfil ----------
+// Nome, quantas obras e até quatro capas. NUNCA o `share_id`: a RLS de
+// `colecoes` é de dono justamente porque a linha carrega o token, e a
+// função no banco nem lê a coluna. Ver supabase/listas-no-perfil.sql.
+//
+// A autorização é a mesma da estante (`pode_ver_estante`), então uma
+// lista no perfil não pode ser mais aberta que a estante de onde ela
+// sai. Perfil sem lista nenhuma devolve `[]`, e não é erro.
+export async function listasDoPerfil(dono) {
+  const { data, error } = await sb.rpc("listas_do_perfil", { dono });
+  if (error) throw error;
+  return data || [];
+}
+
+// Uma dessas listas, aberta. Endereçada por (dono, nome) e não por
+// token — o token é do link, e esta porta não é o link.
+export async function listaDoPerfil(dono, lista) {
+  const { data, error } = await sb.rpc("lista_do_perfil", { dono, lista });
+  if (error) throw error;
+  return data || [];
 }
 
 // ---------- A lista aberta por link ----------

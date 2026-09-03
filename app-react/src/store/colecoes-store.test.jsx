@@ -2,15 +2,15 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act } from "@testing-library/react";
 
 const listarColecoes = vi.hoisted(() => vi.fn(async () => []));
-const publicarColecao = vi.hoisted(() => vi.fn());
-const despublicarColecao = vi.hoisted(() => vi.fn());
+const definirVisibilidadeColecao = vi.hoisted(() => vi.fn());
 const removerColecao = vi.hoisted(() => vi.fn(async () => {}));
 const apagarEventosDaLista = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock("../services/colecaoService", () => ({
   listarColecoes: (...a) => listarColecoes(...a),
-  publicarColecao: (...a) => publicarColecao(...a),
-  despublicarColecao: (...a) => despublicarColecao(...a),
+  definirVisibilidadeColecao: (...a) => definirVisibilidadeColecao(...a),
+  listasDoPerfil: vi.fn(async () => []),
+  listaDoPerfil: vi.fn(async () => []),
   removerColecao: (...a) => removerColecao(...a),
   apagarEventosDaLista: (...a) => apagarEventosDaLista(...a),
   listaPublica: vi.fn(async () => []),
@@ -20,6 +20,12 @@ import { useStore } from "./useStore";
 
 const PUBLICADA = { nome: "Berserk", visibilidade: "link", share_id: "tok-1" };
 const PRIVADA = { nome: "Berserk", visibilidade: "privada", share_id: "tok-1" };
+const NO_PERFIL = { nome: "Berserk", visibilidade: "perfil", share_id: "tok-1" };
+
+// O serviço devolve a linha que o BANCO gravou, e é ela que o store
+// guarda — montar a linha na mão significaria inventar um `share_id`.
+const respondeCom = (porEstado) =>
+  definirVisibilidadeColecao.mockImplementation(async (_u, _n, v) => porEstado[v]);
 
 const montar = (p = {}) =>
   useStore.setState({
@@ -35,8 +41,7 @@ const linhas = () => useStore.getState().colecoes;
 beforeEach(() => {
   vi.clearAllMocks();
   listarColecoes.mockImplementation(async () => []);
-  publicarColecao.mockImplementation(async () => PUBLICADA);
-  despublicarColecao.mockImplementation(async () => PRIVADA);
+  respondeCom({ link: PUBLICADA, privada: PRIVADA, perfil: NO_PERFIL });
   removerColecao.mockImplementation(async () => {});
   apagarEventosDaLista.mockImplementation(async () => {});
   montar();
@@ -86,63 +91,86 @@ describe("carregar as coleções", () => {
   });
 });
 
-describe("publicar e despublicar", () => {
-  it("publica e guarda a linha que o banco devolveu, com o token", async () => {
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+describe("escolher o estado de uma lista", () => {
+  it("publica no link e guarda a linha que o banco devolveu, com o token", async () => {
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
 
-    expect(publicarColecao).toHaveBeenCalledWith("eu", "Berserk");
+    expect(definirVisibilidadeColecao).toHaveBeenCalledWith("eu", "Berserk", "link");
     expect(linhas()).toEqual([PUBLICADA]);
     expect(linhas()[0].share_id).toBe("tok-1");
   });
 
-  it("despublica a que já estava publicada", async () => {
-    montar({ colecoes: [PUBLICADA] });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+  it("publica no perfil, e é um estado à parte do link", async () => {
+    await act(async () => useStore.getState().definirColecao("Berserk", "perfil"));
 
-    expect(despublicarColecao).toHaveBeenCalledWith("eu", "Berserk");
-    expect(publicarColecao).not.toHaveBeenCalled();
+    expect(definirVisibilidadeColecao).toHaveBeenCalledWith("eu", "Berserk", "perfil");
+    expect(linhas()).toEqual([NO_PERFIL]);
+  });
+
+  // Os três são EXCLUSIVOS: ir para o perfil desliga o link. É
+  // limitação de verdade, e está escrita no cabeçalho do
+  // supabase/listas-no-perfil.sql — não é descuido do store.
+  it("do link para o perfil, o link deixa de valer", async () => {
+    montar({ colecoes: [PUBLICADA] });
+    await act(async () => useStore.getState().definirColecao("Berserk", "perfil"));
+
+    expect(linhas()).toEqual([NO_PERFIL]);
+  });
+
+  it("volta para privada", async () => {
+    montar({ colecoes: [PUBLICADA] });
+    await act(async () => useStore.getState().definirColecao("Berserk", "privada"));
+
+    expect(definirVisibilidadeColecao).toHaveBeenCalledWith("eu", "Berserk", "privada");
     expect(linhas()).toEqual([PRIVADA]);
   });
 
-  it("republica a que estava privada", async () => {
-    montar({ colecoes: [PRIVADA] });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
-
-    expect(publicarColecao).toHaveBeenCalledWith("eu", "Berserk");
-    expect(linhas()).toEqual([PUBLICADA]);
+  // Antes isto era um interruptor, e "tocar no que já está valendo"
+  // significava ir para o outro estado. Com três valores, tocar no
+  // atual não quer dizer nada — e gravar do mesmo jeito custaria uma
+  // ida ao banco e um evento de feed repetido.
+  it("escolher o estado que já está valendo não faz nada", async () => {
+    montar({ colecoes: [PUBLICADA] });
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
+    expect(definirVisibilidadeColecao).not.toHaveBeenCalled();
   });
 
-  it("não duplica a linha ao alternar duas vezes", async () => {
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+  it("coleção sem linha já é privada, e voltar para privada não grava", async () => {
+    await act(async () => useStore.getState().definirColecao("Berserk", "privada"));
+    expect(definirVisibilidadeColecao).not.toHaveBeenCalled();
+  });
+
+  it("não duplica a linha ao trocar de estado duas vezes", async () => {
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
+    await act(async () => useStore.getState().definirColecao("Berserk", "perfil"));
     expect(linhas()).toHaveLength(1);
   });
 
-  it("mexe só na coleção alternada", async () => {
+  it("mexe só na coleção escolhida", async () => {
     const outra = { nome: "Miura", visibilidade: "link", share_id: "tok-2" };
     montar({ colecoes: [outra] });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
 
     expect(linhas()).toHaveLength(2);
     expect(linhas().find((c) => c.nome === "Miura")).toEqual(outra);
   });
 
-  // Despublicar coleção que nunca teve linha: o `update` não acha nada e
-  // devolve null. Não há o que guardar, e não é erro.
-  it("despublicar sem linha no banco não inventa linha", async () => {
+  // Voltar para privada uma coleção que nunca teve linha: o `update`
+  // não acha nada e devolve null. Não há o que guardar, e não é erro.
+  it("sem linha no banco, não inventa linha", async () => {
     montar({ colecoes: [PUBLICADA] });
-    despublicarColecao.mockImplementation(async () => null);
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    respondeCom({ privada: null });
+    await act(async () => useStore.getState().definirColecao("Berserk", "privada"));
 
     expect(linhas()).toEqual([]);
     expect(useStore.getState().toast).toBe(null);
   });
 
   it("falhou ao publicar: nada entra e avisa", async () => {
-    publicarColecao.mockImplementation(async () => {
+    definirVisibilidadeColecao.mockImplementation(async () => {
       throw new Error("sem rede");
     });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
 
     expect(linhas()).toEqual([]);
     expect(useStore.getState().toast.msg).toMatch(/não foi possível publicar/i);
@@ -150,29 +178,29 @@ describe("publicar e despublicar", () => {
 
   it("falhou ao despublicar: continua publicada e avisa", async () => {
     montar({ colecoes: [PUBLICADA] });
-    despublicarColecao.mockImplementation(async () => {
+    definirVisibilidadeColecao.mockImplementation(async () => {
       throw new Error("sem rede");
     });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    await act(async () => useStore.getState().definirColecao("Berserk", "privada"));
 
     expect(linhas()).toEqual([PUBLICADA]);
     expect(useStore.getState().toast.msg).toMatch(/não foi possível despublicar/i);
   });
 
   // O estado só sai de "ocupado" no `finally`: sem isso, uma falha
-  // deixaria o botão desabilitado para sempre.
+  // deixaria os chips desabilitados para sempre.
   it("solta o ocupado mesmo quando falha", async () => {
-    publicarColecao.mockImplementation(async () => {
+    definirVisibilidadeColecao.mockImplementation(async () => {
       throw new Error("sem rede");
     });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
     expect(useStore.getState().colecaoOcupada).toEqual(new Set());
   });
 
   it("com outra gravação DA MESMA coleção em curso, não dispara a segunda", async () => {
     montar({ colecaoOcupada: new Set(["Berserk"]) });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
-    expect(publicarColecao).not.toHaveBeenCalled();
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
+    expect(definirVisibilidadeColecao).not.toHaveBeenCalled();
   });
 
   // O guard travava QUALQUER coleção enquanto outra estivesse em voo —
@@ -180,14 +208,14 @@ describe("publicar e despublicar", () => {
   // o botão de "Berserk" continuasse desenhado como livre.
   it("com OUTRA coleção em gravação, esta dispara normalmente", async () => {
     montar({ colecaoOcupada: new Set(["Miura"]) });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
-    expect(publicarColecao).toHaveBeenCalledWith("eu", "Berserk");
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
+    expect(definirVisibilidadeColecao).toHaveBeenCalledWith("eu", "Berserk", "link");
   });
 
   it("sem usuário não tenta nada", async () => {
     montar({ user: null });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
-    expect(publicarColecao).not.toHaveBeenCalled();
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
+    expect(definirVisibilidadeColecao).not.toHaveBeenCalled();
   });
 });
 
@@ -235,9 +263,9 @@ describe("o anúncio no feed", () => {
     apagarEventosDaLista.mockClear();
   };
 
-  it("publicar anuncia a lista", async () => {
+  it("publicar no link anuncia a lista", async () => {
     comFeed();
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
 
     expect(publicarNoFeed).toHaveBeenCalledWith([
       { tipo: "listou", obra_id: null, colecao: "Berserk", dados: {} },
@@ -245,15 +273,49 @@ describe("o anúncio no feed", () => {
     expect(apagarEventosDaLista).not.toHaveBeenCalled();
   });
 
+  // ---------- e publicar no PERFIL não anuncia ----------
+  // O evento carrega o NOME da lista e vai para quem segue; a lista no
+  // perfil é visível para quem pode ver a ESTANTE, que pode ser bem
+  // menos gente (perfil `publico` com estante `amigos`). Anunciar seria
+  // contar o recorte para quem não pode abri-lo — e o recorte é
+  // justamente o que se está publicando.
+  it("publicar no perfil NÃO anuncia", async () => {
+    comFeed();
+    await act(async () => useStore.getState().definirColecao("Berserk", "perfil"));
+
+    expect(publicarNoFeed).not.toHaveBeenCalled();
+    expect(apagarEventosDaLista).not.toHaveBeenCalled();
+  });
+
   // Despublicar é retirar. Deixar "publicou a lista X" no feed de todo
   // mundo depois de retirá-la é o que o bloco 4 do atividades.sql quer
   // evitar — e o feed não pode consultar `colecoes`, que é só do dono.
-  it("despublicar retira o anúncio", async () => {
+  it("voltar para privada retira o anúncio", async () => {
     comFeed({ colecoes: [PUBLICADA] });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    await act(async () => useStore.getState().definirColecao("Berserk", "privada"));
 
     expect(apagarEventosDaLista).toHaveBeenCalledWith("eu", "Berserk");
     expect(publicarNoFeed).not.toHaveBeenCalled();
+  });
+
+  // Sair do link para o perfil também retira: o endereço anunciado
+  // parou de funcionar (a `colecao_publica` exige `link`), e um feed
+  // apontando para um link morto é pior que nenhum feed.
+  it("sair do link para o perfil retira o anúncio", async () => {
+    comFeed({ colecoes: [PUBLICADA] });
+    await act(async () => useStore.getState().definirColecao("Berserk", "perfil"));
+
+    expect(apagarEventosDaLista).toHaveBeenCalledWith("eu", "Berserk");
+    expect(publicarNoFeed).not.toHaveBeenCalled();
+  });
+
+  // Nunca houve anúncio: não há o que apagar, e uma ida ao banco por
+  // gesto que não muda nada é uma ida ao banco desperdiçada.
+  it("sair do perfil para privada não tenta retirar anúncio nenhum", async () => {
+    comFeed({ colecoes: [NO_PERFIL] });
+    await act(async () => useStore.getState().definirColecao("Berserk", "privada"));
+
+    expect(apagarEventosDaLista).not.toHaveBeenCalled();
   });
 
   // O feed vem depois da gravação e nunca a atrapalha.
@@ -262,7 +324,7 @@ describe("o anúncio no feed", () => {
     apagarEventosDaLista.mockImplementation(async () => {
       throw new Error("sem rede");
     });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    await act(async () => useStore.getState().definirColecao("Berserk", "privada"));
 
     expect(linhas()).toEqual([PRIVADA]);
     expect(useStore.getState().toast).toBe(null);
@@ -270,10 +332,10 @@ describe("o anúncio no feed", () => {
 
   it("publicação que falhou não anuncia nada", async () => {
     comFeed();
-    publicarColecao.mockImplementation(async () => {
+    definirVisibilidadeColecao.mockImplementation(async () => {
       throw new Error("sem rede");
     });
-    await act(async () => useStore.getState().alternarColecao("Berserk"));
+    await act(async () => useStore.getState().definirColecao("Berserk", "link"));
 
     expect(publicarNoFeed).not.toHaveBeenCalled();
   });

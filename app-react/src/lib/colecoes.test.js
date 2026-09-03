@@ -8,7 +8,10 @@ import {
   tokenDaColecao,
   podePublicarColecao,
   colecoesOrfas,
-  acaoDaColecao,
+  opcoesDaColecao,
+  colecaoNoLink,
+  colecaoNoPerfil,
+  ROTULOS_COLECAO,
 } from "./colecoes";
 import { TAG_ARQUIVO } from "./arquivo";
 
@@ -110,13 +113,46 @@ describe("a visibilidade que veio do banco", () => {
     expect(colecaoPublicada(linhas, "Berserk")).toBe(true);
   });
 
-  it("só dois estados são aceitos", () => {
-    expect(VISIBILIDADES_COLECAO).toEqual(["privada", "link"]);
+  it("três estados, e nenhum se chama `publica`", () => {
+    expect(VISIBILIDADES_COLECAO).toEqual(["privada", "link", "perfil"]);
+  });
+
+  // Todo estado tem de ter rótulo, senão a tela desenha um chip em
+  // branco — e um estado de privacidade sem nome é pior que nenhum.
+  it("todo estado tem rótulo e explicação", () => {
+    expect(ROTULOS_COLECAO.map(([v]) => v)).toEqual(VISIBILIDADES_COLECAO);
+    for (const [, rotulo, dica] of ROTULOS_COLECAO) {
+      expect(rotulo.length).toBeGreaterThan(0);
+      expect(dica.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+// ---------- as duas portas não se confundem ----------
+// `link` serve quem não tem conta e tem token; `perfil` serve quem tem
+// conta e já pode ver a estante. Trocar uma pela outra é publicar para
+// um público diferente do que a pessoa escolheu.
+describe("estar no link e estar no perfil são coisas diferentes", () => {
+  it("cada estado responde só à sua pergunta", () => {
+    const noLink = [linha("Berserk", "link")];
+    const noPerfil = [linha("Berserk", "perfil")];
+
+    expect(colecaoNoLink(noLink, "Berserk")).toBe(true);
+    expect(colecaoNoPerfil(noLink, "Berserk")).toBe(false);
+
+    expect(colecaoNoPerfil(noPerfil, "Berserk")).toBe(true);
+    expect(colecaoNoLink(noPerfil, "Berserk")).toBe(false);
+  });
+
+  it("`publicada` quer dizer `não privada`, e vale para os dois", () => {
+    expect(colecaoPublicada([linha("B", "link")], "B")).toBe(true);
+    expect(colecaoPublicada([linha("B", "perfil")], "B")).toBe(true);
+    expect(colecaoPublicada([linha("B", "privada")], "B")).toBe(false);
   });
 });
 
 describe("o token do link", () => {
-  it("sai para a coleção publicada", () => {
+  it("sai para a coleção que está no link", () => {
     expect(tokenDaColecao([linha("Berserk", "link", "abc")], "Berserk")).toBe("abc");
   });
 
@@ -133,6 +169,13 @@ describe("o token do link", () => {
 
   it("linha publicada sem token devolve nulo em vez de undefined", () => {
     expect(tokenDaColecao([{ nome: "B", visibilidade: "link" }], "B")).toBe(null);
+  });
+
+  // A `colecao_publica` no banco exige `visibilidade = 'link'`. Uma
+  // lista no perfil com token na linha faria a tela desenhar um
+  // endereço que o servidor recusa — e alguém o mandaria assim mesmo.
+  it("lista no perfil NÃO tem link, mesmo com token na linha", () => {
+    expect(tokenDaColecao([linha("Berserk", "perfil", "abc")], "Berserk")).toBe(null);
   });
 });
 
@@ -188,37 +231,48 @@ describe("coleções publicadas que não existem mais", () => {
     const linhas = [linha("A"), linha("B"), linha("C", "privada")];
     expect(colecoesOrfas([], linhas)).toEqual(["A", "B"]);
   });
+
+  // O estado novo prende tanto quanto o antigo: some a pasta, some o
+  // controle, e a lista fica anunciada no perfil sem onde desligar.
+  it("lista órfã no perfil também é órfã", () => {
+    expect(colecoesOrfas([], [linha("Berserk", "perfil")])).toEqual(["Berserk"]);
+  });
 });
 
 describe("o que o controle oferece", () => {
-  it("coleção publicável e privada oferece publicar", () => {
-    expect(acaoDaColecao(DUAS, [], "Berserk")).toEqual({
-      acao: "publicar",
-      rotulo: "Publicar",
-      titulo: "Criar um link só de leitura desta lista",
-    });
+  // Deixou de ser um interruptor: com três estados exclusivos, "o
+  // contrário do atual" não existe mais.
+  it("coleção publicável e privada oferece os três, marcando privada", () => {
+    const r = opcoesDaColecao(DUAS, [], "Berserk");
+    expect(r.atual).toBe("privada");
+    expect(r.opcoes.map(([v]) => v)).toEqual(["privada", "link", "perfil"]);
   });
 
-  it("coleção publicada oferece despublicar", () => {
-    const r = acaoDaColecao(DUAS, [linha("Berserk")], "Berserk");
-    expect(r.acao).toBe("despublicar");
-    expect(r.rotulo).toBe("Publicada");
+  it("marca o estado que está valendo", () => {
+    expect(opcoesDaColecao(DUAS, [linha("Berserk", "link")], "Berserk").atual).toBe("link");
+    expect(opcoesDaColecao(DUAS, [linha("Berserk", "perfil")], "Berserk").atual).toBe("perfil");
   });
 
   // Sem isto, encolher uma coleção publicada a deixaria publicada para
   // sempre: some a pasta, some o controle, e não há onde desligar.
-  it("coleção publicada que encolheu continua oferecendo despublicar", () => {
-    const r = acaoDaColecao([obra("1", "Berserk")], [linha("Berserk")], "Berserk");
+  it("coleção publicada que encolheu continua oferecendo o controle", () => {
+    const r = opcoesDaColecao([obra("1", "Berserk")], [linha("Berserk")], "Berserk");
     expect(r).not.toBe(null);
-    expect(r.acao).toBe("despublicar");
+    expect(r.atual).toBe("link");
+  });
+
+  it("e vale igual para a que está no perfil", () => {
+    const r = opcoesDaColecao([obra("1", "B")], [linha("B", "perfil")], "B");
+    expect(r).not.toBe(null);
+    expect(r.atual).toBe("perfil");
   });
 
   it("coleção que não dá para publicar e não está publicada não oferece nada", () => {
-    expect(acaoDaColecao([obra("1", "Berserk")], [], "Berserk")).toBe(null);
-    expect(acaoDaColecao([], [], "Berserk")).toBe(null);
+    expect(opcoesDaColecao([obra("1", "Berserk")], [], "Berserk")).toBe(null);
+    expect(opcoesDaColecao([], [], "Berserk")).toBe(null);
   });
 
   it("linhas ausentes não impedem publicar o que é publicável", () => {
-    expect(acaoDaColecao(DUAS, null, "Berserk").acao).toBe("publicar");
+    expect(opcoesDaColecao(DUAS, null, "Berserk").atual).toBe("privada");
   });
 });

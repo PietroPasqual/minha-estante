@@ -17,7 +17,16 @@ const montar = (p = {}) =>
   useStore.setState({
     user: { id: "eu" },
     amigoAberto: { id: "A", nome: "Amigo A" },
-    amizades: [],
+    // A tela passou a perguntar se HÁ estante para ver antes de pedi-la
+    // (podeVerEstante, em lib/relacao.js). Sem amizade aceita ela mostra
+    // "Estante fechada" e não chega a chamar o serviço — que é o
+    // comportamento certo, e faria este teste de concorrência não ter o
+    // que testar.
+    amizades: [
+      { de: "eu", para: "A", status: "aceita" },
+      { de: "eu", para: "B", status: "aceita" },
+    ],
+    seguindo: new Set(),
     nomes: {},
     naoLidas: [],
     fecharEstanteAmigo: vi.fn(),
@@ -63,5 +72,40 @@ describe("trocar de amigo rápido não deixa curtidas velhas sobrescreverem as n
 
     expect(container.textContent).toContain("❤ 9");
     expect(container.textContent).not.toContain("♡ 0");
+  });
+});
+
+// ---------- a estante fechada não mente sobre quem a fechou ----------
+// Antes deste eixo existir, a recusa do banco caía no vazio de baixo e
+// a tela dizia "ainda não cadastrou nenhuma obra" — uma frase falsa
+// sobre outra pessoa, e a única explicação que ela recebia.
+describe("estante fechada", () => {
+  it("sem relação que abra, nem pede a estante ao serviço", async () => {
+    obrasDoAmigo.mockResolvedValue([]);
+    montar({ amizades: [], nomes: {} });
+    const { container } = render(<EstanteAmigo />);
+
+    await waitFor(() => expect(container.textContent).toContain("Estante fechada"));
+    expect(container.textContent).not.toContain("ainda não cadastrou");
+    expect(obrasDoAmigo).not.toHaveBeenCalled();
+  });
+
+  it("estante pública abre para quem não é amigo", async () => {
+    obrasDoAmigo.mockResolvedValue([{ id: "o1", name: "Berserk", status: "lendo" }]);
+    curtidasDe.mockResolvedValue({});
+    montar({ amizades: [], nomes: { A: { nome: "Amigo A", estanteVisivel: "publico" } } });
+    const { container } = render(<EstanteAmigo />);
+
+    await waitFor(() => expect(container.textContent).toContain("Berserk"));
+    expect(obrasDoAmigo).toHaveBeenCalledWith("A");
+  });
+
+  it("privado fecha até para o amigo — é o que faz o controle valer", async () => {
+    obrasDoAmigo.mockResolvedValue([{ id: "o1", name: "Berserk", status: "lendo" }]);
+    montar({ nomes: { A: { nome: "Amigo A", estanteVisivel: "privado" } } });
+    const { container } = render(<EstanteAmigo />);
+
+    await waitFor(() => expect(container.textContent).toContain("Estante fechada"));
+    expect(obrasDoAmigo).not.toHaveBeenCalled();
   });
 });

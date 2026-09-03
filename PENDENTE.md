@@ -168,6 +168,12 @@ Isto muda sozinho: toda obra adicionada pela busca do catálogo já nasce
 com `midia_id`. Quando a cobertura subir, a comparação por identidade
 passa a valer, e aí sim vale mover para o banco.
 
+**Atualização de 03/09/2026.** O `catalogo-retroativo.sql` rodou em
+produção e a cobertura subiu de 90 para **130 obras ligadas**, em 87
+mídias distintas. Ainda não é o bastante para a Trilha trocar de régua —
+continua sendo a minoria do acervo —, mas deixou de ser 10%. Ver o
+item 12 para o que sobrou de fora e por quê.
+
 ## 7. Ligar a proteção contra senha vazada
 
 Painel → Authentication. O Supabase confere a senha contra a base do
@@ -250,3 +256,103 @@ projeção — não medição daqui. Os defeitos de escala são reais na forma
 (a consulta cresce com o tamanho das estantes dos outros, que ninguém
 controla), e hoje são pequenos. Consertar antes de doer continua certo;
 tratá-los como incêndio, não.
+
+---
+
+## 12. O perfil aberto rodou em produção — e o que sobrou
+
+Os seis SQL do ramo `claude/perfil-sugestao-em-alta-mwtbaa` foram
+rodados em 03/09/2026. Todos os relatórios voltaram verdes, e as duas
+linhas que mais importavam confirmaram o que a migração prometia:
+
+| conferência | resultado |
+|---|---|
+| `distribuicao (ninguem deve sair de amigos)` | `amigos: 28` — as 28 contas onde estavam |
+| `distribuicao` das coleções | `link: 1` — a única publicada continua por link |
+
+Ou seja: **nenhuma conta mudou de privacidade**, que era a única
+migração aceitável. O `pg_cron` ficou agendado (`7 * * * *`, ativo).
+
+### 12.1 Os dois recursos novos estão vazios, e por motivos diferentes
+
+Nenhum dos dois espera SQL. Vale não confundir os dois casos:
+
+| | por que está vazio | o que destrava |
+|---|---|---|
+| Sugestões de perfil | `perfis elegiveis: 0` | alguém escolher os dois eixos em "Qualquer pessoa" |
+| Em alta esta semana | `atividades na janela: 0` | alguém usar o app |
+
+**As sugestões têm combustível.** Medido: 87 mídias ligadas, 30 delas em
+duas ou mais estantes, 7 em três ou mais — e **8 duplas de pessoas já
+têm 3 obras em comum**. O piso de 3 não é alto demais para este tamanho;
+com 5 seria.
+
+E o destravamento é mais barato do que parece: a função filtra a
+visibilidade só de **quem é sugerido**, não de quem recebe. Uma pessoa
+que abra os dois eixos passa a aparecer para todas com quem compartilha
+três obras. Não é acordo entre duas pontas.
+
+**O "Em alta" não tem defeito nenhum.** A gravação de eventos está
+saudável — 118 atividades no total —, só que a última é de **20/08** e a
+janela cobre os últimos 7 dias. Ninguém usou o app em duas semanas. O
+cron roda de hora em hora e a tela enche sozinha.
+
+### 12.2 Uma consequência do `feed_tipos` que vale saber
+
+Os eventos gravados são só `iniciou` (88), `finalizou` (14), `postou`
+(14) e `repostou` (2). Nenhum `adicionou`, nenhum `avaliou` — e isso é o
+`feed_tipos` funcionando: o padrão é `['iniciou','finalizou']` e os
+outros são opt-in.
+
+Como dois dos quatro tipos que o "Em alta" conta quase nunca são
+gravados, na prática a métrica é **"quem começou ou terminou a obra esta
+semana"**. Continua honesta e o nome da tela continua descrevendo o
+número — mas não espere que ligar `adicionou` nas Configurações mude
+muito, porque quase ninguém liga.
+
+### 12.3 Quatro obras que valem uma edição cada
+
+O retroativo deixou de fora, com razão, as obras que **várias pessoas
+compartilham** e que o catálogo só tem do lado errado:
+
+| obra | pessoas | no catálogo |
+|---|---|---|
+| Demon Slayer | 4 | não está |
+| Chainsaw Man | 3 | só como **anime** |
+| Fire Force | 3 | só como **anime** |
+| Nanatsu no Taizai | 3 | só como **anime** ("The Seven Deadly Sins") |
+
+Elas estão como **mangá** nas estantes, e o retroativo exige que o tipo
+bata. Isso é a regra funcionando: "Berserk" mangá (357 capítulos) e
+"Berserk" anime (25 episódios) são obras diferentes, com progresso, capa
+e nota da comunidade diferentes — ligar uma na outra sujaria a
+`notas_da_comunidade`, que já lê `midia_id`.
+
+**O conserto não é mexer na régua.** É encher o lado que falta, e o laço
+já existe no app:
+
+1. Editar a obra e usar "vincular ao catálogo" no formulário — cria a
+   linha de mangá pela `vincular_midia`, com o tipo certo.
+2. Rodar o `catalogo-retroativo.sql` de novo. Ele é idempotente e só
+   mexe em `midia_id` nulo: as outras cópias da mesma obra ligam
+   sozinhas, por título normalizado.
+
+Quatro edições, uma vez cada. São justamente as de 3 e 4 pessoas, então
+podem empurrar para cima da linha duplas que hoje têm só 2 em comum.
+
+O catálogo tem cara de importação de lista de **anime** (uma cauda longa
+de títulos com uma pessoa só), enquanto o que as pessoas compartilham é
+mangá. É a assimetria a acompanhar.
+
+### 12.4 Bloqueio — o buraco que a sugestão torna visível
+
+O app tem denúncia (`DenunciarModal`) e **não tem bloqueio**. Até agora,
+para alguém aparecer na sua tela era preciso que você o tivesse
+procurado pelo @nick; sugerir estranhos muda isso.
+
+Não entrou no ramo — é tabela, tela e regra próprias. Mas a lista de
+exclusões da `sugestoes_de_perfil` já está escrita como uma sequência de
+`not exists`, e o lugar exato onde o bloqueio entra está marcado no SQL
+com um comentário, coberto por teste (`sugestoes-card.test.jsx` exige
+que a marca continue lá). No dia em que a tabela existir, a função muda
+em quatro linhas.

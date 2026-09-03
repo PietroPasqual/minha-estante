@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import * as social from "../../services/socialService";
+import * as colecaoService from "../../services/colecaoService";
 import { estaArquivada } from "../../lib/arquivo";
-import { relacaoCom, acaoDeSeguir } from "../../lib/relacao";
+import { relacaoCom, acaoDeSeguir, podeVerEstante } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
@@ -31,6 +32,7 @@ export default function PerfilAmigo() {
     alternarSeguir,
     user,
     abrirDenuncia,
+    garantirPerfilDe,
   } = useCampos(
     "amigoPerfilAberto",
     "fecharPerfilAmigo",
@@ -42,34 +44,122 @@ export default function PerfilAmigo() {
     "seguindo",
     "alternarSeguir",
     "user",
-    "abrirDenuncia"
+    "abrirDenuncia",
+    "garantirPerfilDe"
   );
   const [obras, setObras] = useState(null);
+  // "não deu para carregar" e "ainda carregando" eram o MESMO estado
+  // (`obras === null`), e o perfil ficava dizendo "Carregando…" para
+  // sempre quando a consulta falhava. São duas coisas diferentes e
+  // agora têm dois nomes.
+  const [erro, setErro] = useState(false);
+  // ---------- as listas, carimbadas com o dono ----------
+  // O estado guarda DE QUEM ele é. Sem isso, trocar de perfil exigiria
+  // um `setListas(null)` no corpo do efeito — e limpar assim é o que o
+  // React chama de renderização em cascata (o lint reclama, e com
+  // razão: a tela desenha uma vez com o dado errado antes de limpar).
+  //
+  // `null` é "ainda não sei"; `[]` é "nenhuma", e nesse caso o cartão
+  // inteiro some — um cartão vazio explicando que está vazio é ruído em
+  // cima de quem não publicou lista nenhuma.
+  const [listas, setListas] = useState(null);
+  const [aberta, setAberta] = useState(null);
+  const [obrasDaLista, setObrasDaLista] = useState(null);
   // desfazer amizade em dois toques: o botão vira "Confirmar?" antes de
   // valer. Era uma linha a mais em cada amigo da lista antiga — aqui está
   // ao lado de quem é a pessoa, e não a um toque de distância por engano.
   const [confirmando, setConfirmando] = useState(false);
 
+  const info = nomes[amigoPerfilAberto.id] || {};
+  const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
+
+  const relacao = relacaoCom(user && user.id, amigoPerfilAberto.id, { amizades, seguindo });
+  const botao = acaoDeSeguir(relacao);
+
+  // ---------- o perfil parou de assumir amizade ----------
+  // Antes daqui a tela pedia a estante sempre e engolia a recusa: quem
+  // abrisse o perfil de alguém que não é amigo via "Carregando…" até
+  // fechar. Agora ela pergunta antes — pelo espelho de lib/relacao.js,
+  // que é a mesma regra que o banco aplica na `estante_do_perfil`.
+  //
+  // `info.estanteVisivel` é nulo enquanto os nomes não chegaram (e
+  // também num banco onde o SQL ainda não rodou). `podeVerEstante` cai
+  // no padrão `amigos` nos dois casos, que é o que o banco faz com o
+  // `coalesce` da política — a tela não fica mais aberta que ele.
+  const verEstante = podeVerEstante(relacao, info.estanteVisivel);
+
+  const favoritas = (obras || []).filter((o) => o.favorite && !estaArquivada(o));
+
   useEffect(() => {
+    if (!verEstante) return;
     let vivo = true;
     setObras(null);
+    setErro(false);
     social
       .obrasDoAmigo(amigoPerfilAberto.id)
       .then((o) => {
         if (vivo) setObras(o);
       })
-      .catch(() => mostrarToast("Não foi possível abrir o perfil."));
+      .catch(() => {
+        if (!vivo) return;
+        setErro(true);
+        mostrarToast("Não foi possível abrir o perfil.");
+      });
     return () => {
       vivo = false;
     };
-  }, [amigoPerfilAberto.id, mostrarToast]);
+  }, [amigoPerfilAberto.id, mostrarToast, verEstante]);
 
-  const info = nomes[amigoPerfilAberto.id] || {};
-  const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
-  const favoritas = (obras || []).filter((o) => o.favorite && !estaArquivada(o));
+  // Perfil de quem não é amigo não vem no `nomes` do `carregarSocial` —
+  // é o caso das sugestões. Sem isto a tela cai no padrão `amigos` e diz
+  // "estante fechada" sobre quem tem a estante em `publico`.
+  useEffect(() => {
+    garantirPerfilDe(amigoPerfilAberto.id);
+  }, [amigoPerfilAberto.id, garantirPerfilDe]);
 
-  const relacao = relacaoCom(user && user.id, amigoPerfilAberto.id, { amizades, seguindo });
-  const botao = acaoDeSeguir(relacao);
+  // ---------- as listas ----------
+  // Consulta separada da estante porque a resposta é outra (nome,
+  // contagem e capas, e nunca o `share_id` — ver
+  // supabase/listas-no-perfil.sql). Falha em silêncio: não conseguir
+  // listar as coleções não pode derrubar o perfil, que é o que a pessoa
+  // veio ver. E enquanto o SQL não for rodado a chamada falha para todo
+  // mundo, com o mesmo efeito — o cartão não aparece.
+  useEffect(() => {
+    if (!verEstante) return;
+    let vivo = true;
+    const de = amigoPerfilAberto.id;
+    colecaoService
+      .listasDoPerfil(de)
+      .then((itens) => vivo && setListas({ de, itens }))
+      .catch(() => vivo && setListas({ de, itens: [] }));
+    return () => {
+      vivo = false;
+    };
+  }, [amigoPerfilAberto.id, verEstante]);
+
+  // O carimbo do dono valendo: estado de OUTRO perfil não é meu estado.
+  const minhasListas = listas && listas.de === amigoPerfilAberto.id ? listas.itens : null;
+  const abertaAgora = aberta && aberta.de === amigoPerfilAberto.id ? aberta.nome : null;
+
+  // Tocar na lista aberta fecha; tocar noutra troca. Sem esta segunda
+  // parte, abrir a segunda lista deixaria as obras da primeira na tela
+  // até a resposta chegar.
+  const abrirLista = async (nome) => {
+    const de = amigoPerfilAberto.id;
+    if (abertaAgora === nome) {
+      setAberta(null);
+      return;
+    }
+    setAberta({ de, nome });
+    setObrasDaLista(null);
+    try {
+      const itens = await colecaoService.listaDoPerfil(de, nome);
+      setObrasDaLista({ de, nome, itens });
+    } catch (e) {
+      setObrasDaLista({ de, nome, itens: [] });
+      mostrarToast("Não foi possível abrir a lista.");
+    }
+  };
 
   const amizade = amizades.find(
     (a) =>
@@ -127,12 +217,16 @@ export default function PerfilAmigo() {
           </div>
           <div>
             <h2 className="perfil-hero-nome display">{nome}</h2>
-            <button
-              className="perfil-pill social"
-              onClick={() => abrirEstanteAmigo(amigoPerfilAberto.id, nome)}
-            >
-              Ver estante
-            </button>
+            {/* Um botão que abre uma tela vazia é pior do que um botão
+                que não existe: ver o cabeçalho de lib/relacao.js. */}
+            {verEstante && (
+              <button
+                className="perfil-pill social"
+                onClick={() => abrirEstanteAmigo(amigoPerfilAberto.id, nome)}
+              >
+                Ver estante
+              </button>
+            )}
           </div>
         </div>
         {info.bio && <p className="perfil-bio">{info.bio}</p>}
@@ -166,7 +260,21 @@ export default function PerfilAmigo() {
         )}
       </section>
 
-      {!obras ? (
+      {!verEstante ? (
+        <section className="perfil-card">
+          {/* Diz o que ESTA pessoa escolheu, e não "você não tem
+              permissão": o controle é dela, e a tela não deve sugerir
+              que há um jeito de contornar. */}
+          <p className="perfil-empty">
+            {nome} mantém a estante fechada. Quem escolhe quem vê é cada um, em
+            Perfil › Configurações.
+          </p>
+        </section>
+      ) : erro ? (
+        <p className="perfil-empty" style={{ marginTop: 20 }}>
+          Não deu para carregar a estante agora.
+        </p>
+      ) : !obras ? (
         <p className="perfil-empty" style={{ marginTop: 20 }}>
           Carregando…
         </p>
@@ -202,6 +310,57 @@ export default function PerfilAmigo() {
               </div>
             )}
           </section>
+
+          {/* ---------- as listas ----------
+              O cartão só existe quando há lista: quem não publicou
+              nenhuma não precisa de um cartão dizendo isso, e quem não
+              rodou o SQL cai no mesmo caminho (a chamada falha e vira
+              lista vazia). Nada aparece, nada explica o que não há. */}
+          {minhasListas && minhasListas.length > 0 && (
+            <section className="perfil-card">
+              <span className="perfil-handle alt">Listas</span>
+              <h3 className="perfil-section-title display">Listas no perfil</h3>
+              <ul className="perfil-listas">
+                {minhasListas.map((l) => (
+                  <li key={l.nome}>
+                    <button
+                      type="button"
+                      className="perfil-lista-item"
+                      onClick={() => abrirLista(l.nome)}
+                      aria-expanded={abertaAgora === l.nome}
+                    >
+                      <span className="perfil-lista-capas" aria-hidden="true">
+                        {(l.capas || []).slice(0, 4).map((c, i) => (
+                          <Capa key={i} url={c} nome="" />
+                        ))}
+                      </span>
+                      <span className="perfil-lista-texto">
+                        <strong>{l.nome}</strong>
+                        <span className="label-hint">
+                          {l.itens} {l.itens === 1 ? "obra" : "obras"}
+                        </span>
+                      </span>
+                    </button>
+
+                    {abertaAgora === l.nome && (
+                      <div className="perfil-fav-grid">
+                        {!obrasDaLista || obrasDaLista.nome !== l.nome ? (
+                          <p className="perfil-empty">Carregando…</p>
+                        ) : (
+                          obrasDaLista.itens.map((o) => (
+                            <div className="perfil-fav-item somente-ver" key={o.id}>
+                              <Capa url={o.cover_url} nome={o.name} />
+                              <span className="perfil-fav-nome">{o.name}</span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
     </div>

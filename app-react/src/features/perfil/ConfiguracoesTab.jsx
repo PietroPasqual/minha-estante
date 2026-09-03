@@ -3,7 +3,7 @@ import { useStore } from "../../store/useStore";
 import * as perfilService from "../../services/perfilService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
 import { podePublicar, TIPOS_PADRAO } from "../../lib/feed";
-import { visibilidadeDe } from "../../lib/relacao";
+import { visibilidadeDe, estanteVisivelDe } from "../../lib/relacao";
 import { IconOlho, IconSair } from "../../components/Icons";
 import { mensagemDeAuth } from "../../lib/erroAuth";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
@@ -22,6 +22,14 @@ const ROTULOS_VISIBILIDADE = [
   ["amigos", "Amigos"],
   ["publico", "Qualquer pessoa"],
 ];
+
+// Os mesmos três valores de `ESTANTES`, e de propósito com os MESMOS
+// rótulos do controle acima: dois vocabulários para a mesma escala
+// fariam a pessoa comparar palavras em vez de comparar alcance.
+//
+// O que muda entre os dois controles é o que está EMBAIXO deles — e
+// isso o rótulo do grupo diz, não o do chip.
+const ROTULOS_ESTANTE = ROTULOS_VISIBILIDADE;
 
 // Os OITO tipos que o app gera hoje. `conquistou` continua sem o que
 // publicar, e mostrar um interruptor para ele seria prometer o que não
@@ -131,6 +139,27 @@ export default function ConfiguracoesTab() {
       setPerfil(await perfilService.salvarPerfil(user.id, { visibilidade: v }));
     } catch (e) {
       setPerfil({ ...(perfil || { user_id: user.id }), visibilidade: atual });
+      mostrarToast("Não foi possível salvar a preferência.");
+    }
+  };
+
+  // ---------- e quem pode ver a ESTANTE ----------
+  // Eixo separado do de cima porque são perguntas separadas: "quem me
+  // vê" e "quem vê o que eu leio". Ver o cabeçalho do
+  // supabase/estante-visivel.sql, que é onde a regra vale de verdade.
+  //
+  // Grava na hora, pelo mesmo motivo do controle acima: privacidade que
+  // só vale depois de outro botão faz alguém achar que já está
+  // protegido quando não está.
+  const estanteVisivel = estanteVisivelDe(perfil);
+  const alternarEstante = async (v) => {
+    if (v === estanteVisivel) return;
+    const atual = estanteVisivel;
+    setPerfil({ ...(perfil || { user_id: user.id }), estante_visivel: v });
+    try {
+      setPerfil(await perfilService.salvarPerfil(user.id, { estante_visivel: v }));
+    } catch (e) {
+      setPerfil({ ...(perfil || { user_id: user.id }), estante_visivel: atual });
       mostrarToast("Não foi possível salvar a preferência.");
     }
   };
@@ -319,6 +348,60 @@ export default function ConfiguracoesTab() {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* ---------- quem pode ver a estante ----------
+          Colado no controle de cima porque a pergunta é vizinha, e
+          separado dele porque a resposta é outra. Aqui "Amigos" NÃO é
+          o piso: escolher "Só eu" fecha a estante para os amigos
+          também, e o banco fecha junto (supabase/estante-visivel.sql).
+          É a diferença que o texto do grupo precisa carregar. */}
+      <div className="field">
+        <span className="rotulo-grupo" id="g-estante">
+          Quem pode ver sua estante e suas notas{" "}
+          <span className="label-hint">(&quot;Só eu&quot; fecha para os amigos também)</span>
+        </span>
+        <div className="chips grade-2" role="group" aria-labelledby="g-estante">
+          {ROTULOS_ESTANTE.map(([v, rotulo]) => (
+            <button
+              key={v}
+              type="button"
+              className={`chip ${estanteVisivel === v ? "on" : ""}`}
+              aria-pressed={estanteVisivel === v}
+              onClick={() => alternarEstante(v)}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+        {/* O link `?share=` é a OUTRA porta, com interruptor próprio
+            logo abaixo nesta mesma tela. Sem esta frase, "Só eu" seria
+            mentira para quem deixou o link ligado. */}
+        {estanteVisivel === "privado" && (
+          <p className="label-hint" style={{ marginTop: 6 }}>
+            O link público da estante é separado disto e continua valendo — desligue-o no
+            cartão &quot;Estante pública&quot;, mais abaixo.
+          </p>
+        )}
+
+        {/* ---------- a consequência que não tem interruptor ----------
+            Ser sugerido a estranhos não é uma opção a ligar: é o que
+            acontece com os DOIS controles em "Qualquer pessoa". Quem
+            escolhe isso tem direito de saber AQUI, e não de descobrir
+            aparecendo na tela de alguém.
+
+            É a lição que o supabase/feed-desligado.sql registrou: da
+            última vez, gente que nunca escolheu aparecer passou a
+            aparecer, e o Feed inteiro teve de ser desligado. Aqui a
+            escolha é explícita — e dizer o que ela faz é parte de ser
+            explícita. */}
+        {visibilidade === "publico" && estanteVisivel === "publico" && (
+          <p className="label-hint" style={{ marginTop: 6 }}>
+            Com os dois controles em &quot;Qualquer pessoa&quot;, você pode ser sugerido a
+            quem lê as mesmas obras que você. Fechar qualquer um dos dois tira você da
+            lista.
+          </p>
+        )}
       </div>
 
       <hr className="divider" />

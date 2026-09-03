@@ -34,18 +34,50 @@ export async function listarAmizades() {
   return data || [];
 }
 
+// ---------- a coluna do eixo da estante pode não existir ainda ----------
+// `perfis.estante_visivel` nasce no supabase/estante-visivel.sql, e
+// pedir coluna que não existe faz o PostgREST recusar a consulta
+// INTEIRA (42703) — a lista de amigos ficaria SEM NOME até alguém rodar
+// o SQL. Mesmo desenho do `temCatalogo` mais abaixo, e pelo mesmo
+// motivo: uma tentativa perdida por sessão, e nada quebra.
+const PERFIL_BASE = "user_id,display_name,username,avatar_url,bio";
+let temEstanteVisivel = true;
+
+/** @param {unknown} erro */
+const semColunaEstante = (erro) => {
+  const e = /** @type {{ code?: string, message?: string }|null} */ (erro);
+  return !!e && (e.code === "42703" || /estante_visivel/.test(e.message || ""));
+};
+
+/**
+ * @typedef {{ user_id: string, display_name: string|null, username: string|null,
+ *             avatar_url: string|null, bio: string|null,
+ *             estante_visivel?: string|null }} LinhaDeNome
+ *
+ * @param {(colunas: string) => PromiseLike<{ data: unknown, error: unknown }>} consultar
+ * @returns {Promise<{ data: LinhaDeNome[], error: unknown }>}
+ */
+async function comEstanteVisivel(consultar) {
+  const colunas = () => (temEstanteVisivel ? `${PERFIL_BASE},estante_visivel` : PERFIL_BASE);
+  let r = await consultar(colunas());
+  if (r.error && temEstanteVisivel && semColunaEstante(r.error)) {
+    temEstanteVisivel = false;
+    r = await consultar(colunas());
+  }
+  return { data: /** @type {LinhaDeNome[]} */ (r.data || []), error: r.error };
+}
+
 // Nomes/@nicks/fotos das pessoas envolvidas, para exibir nos cards.
 /**
  * @param {string[]} ids
- * @returns {Promise<Record<string, { nome: string, nick: string, avatarUrl: string, bio: string }>>}
+ * @returns {Promise<Record<string, { nome: string, nick: string, avatarUrl: string, bio: string, estanteVisivel: string|null }>>}
  */
 export async function nomesDe(ids) {
   if (!ids.length) return {};
-  const { data } = await sb
-    .from("perfis")
-    .select("user_id,display_name,username,avatar_url,bio")
-    .in("user_id", ids);
-  /** @type {Record<string, { nome: string, nick: string, avatarUrl: string, bio: string }>} */
+  const { data } = await comEstanteVisivel((colunas) =>
+    sb.from("perfis").select(colunas).in("user_id", ids)
+  );
+  /** @type {Record<string, { nome: string, nick: string, avatarUrl: string, bio: string, estanteVisivel: string|null }>} */
   const mapa = {};
   (data || []).forEach((p) => {
     mapa[p.user_id] = {
@@ -53,6 +85,10 @@ export async function nomesDe(ids) {
       nick: p.username || "",
       avatarUrl: p.avatar_url || "",
       bio: p.bio || "",
+      // Nulo quando o SQL ainda não foi rodado. Quem lê isto passa o
+      // valor por `estanteVisivelDe`, que cai no padrão `amigos` — o
+      // mesmo que o banco faz com o `coalesce` da política.
+      estanteVisivel: p.estante_visivel || null,
     };
   });
   return mapa;
@@ -264,11 +300,40 @@ async function tolerandoSemCatalogo(consultar) {
   return r;
 }
 
+// ---------- a estante alheia passa pela função, não pela tabela ----------
+// `estante_do_perfil` (supabase/estante-visivel.sql) devolve as MESMAS
+// colunas do `COLUNAS_VISIVEIS` acima, e por isso o recorte não muda de
+// forma. O que muda é quem responde: a função conhece
+// `perfis.estante_visivel`, e a RLS de `obras` não conhece nem vai
+// conhecer — ensiná-la abriria a LINHA INTEIRA (com `resenha` e `link`)
+// para quem só devia ver a capa e a nota.
+//
+// Antes de o SQL ser rodado a função não existe, o PostgREST responde
+// PGRST202, e aí a leitura volta para a tabela: a estante do AMIGO
+// continua abrindo, que é o que já funcionava. O que não funciona antes
+// do SQL é a estante pública de quem não é amigo — e ela não funcionava
+// mesmo, então nada regride.
+let temFuncaoEstante = true;
+
+/** @param {{ code?: string, message?: string }|null|undefined} erro */
+const funcaoEstanteAusente = (erro) =>
+  !!erro &&
+  (erro.code === "42883" ||
+    erro.code === "PGRST202" ||
+    /estante_do_perfil|could not find|schema cache/i.test(erro.message || ""));
+
 /**
  * @param {string} uid
  * @returns {Promise<ObraVisivel[]>}
  */
 export async function obrasDoAmigo(uid) {
+  if (temFuncaoEstante) {
+    const { data, error } = await sb.rpc("estante_do_perfil", { dono: uid });
+    if (!error) return /** @type {ObraVisivel[]} */ (data || []);
+    if (!funcaoEstanteAusente(error)) throw error;
+    temFuncaoEstante = false;
+  }
+
   const { data, error } = await tolerandoSemCatalogo((com) =>
     sb
       .from("obras")
@@ -522,4 +587,43 @@ export async function contarSeguidores(quem) {
     .eq("seguido", quem);
   if (error) throw error;
   return count || 0;
+}
+
+// ---------- Sugestão de gente por gosto em comum ----------
+// Quem faz a conta é o banco, numa função `security definer` — ver
+// supabase/sugestoes-de-perfil.sql para o piso de três obras, as duas
+// visibilidades exigidas e a lista de quem NÃO entra. Nenhuma dessas
+// regras mora aqui, e isso não é arrumação: a chave anon está no
+// bundle, e regra no cliente não é regra.
+//
+// ---------- a função pode simplesmente não existir ----------
+// Só passa a existir depois de alguém rodar o SQL no painel. Antes
+// disso o PostgREST responde PGRST202, e a aba Amigos precisa continuar
+// inteira: o cartão some, e nada mais muda. Mesmo desenho do
+// `notasDaComunidade`, e pelo mesmo motivo.
+let temSugestoes = true;
+
+/** @param {{ code?: string, message?: string }|null|undefined} erro */
+const semSugestoes = (erro) =>
+  !!erro &&
+  (erro.code === "42883" ||
+    erro.code === "PGRST202" ||
+    /could not find|schema cache/i.test(erro.message || ""));
+
+/**
+ * @returns {Promise<{ user_id: string, display_name: string|null,
+ *                     avatar_url: string|null, em_comum: number,
+ *                     exemplos: string[]|null }[]>}
+ */
+export async function sugestoesDePerfil() {
+  if (!temSugestoes) return [];
+  const { data, error } = await sb.rpc("sugestoes_de_perfil", {});
+  if (error) {
+    if (semSugestoes(error)) temSugestoes = false;
+    // Sem sugestão é melhor que erro na cara: é um cartão a mais numa
+    // tela que funciona sem ele, e derrubar a aba Amigos por causa
+    // disso seria trocar o que funciona pelo que é novo.
+    return [];
+  }
+  return data || [];
 }

@@ -39,18 +39,42 @@
 import { agruparEmPastas } from "./pastas";
 import { soAtivas } from "./arquivo";
 
-// ---------- dois estados, não três ----------
+// ---------- três estados, e nenhum deles se chama "publica" ----------
 // `perfis.visibilidade` tem privado/amigos/publico, e nada disso serve
-// aqui. "amigos" não quer dizer nada para uma coleção: amigo aceito já
-// vê a estante inteira (ver `podeVerEstante` em lib/relacao.js), então
-// publicar para amigos não publicaria nada.
+// aqui.
 //
-// E a palavra "publico" já está tomada: em `perfis` ela quer dizer
-// "qualquer pessoa LOGADA". Aqui seria qualquer pessoa com o link, sem
-// conta. Mesmo rótulo para alcances diferentes é como se erra na tela de
-// privacidade — por isso o estado se chama `link`, que diz o que é.
-export const VISIBILIDADES_COLECAO = ["privada", "link"];
+//   privada  (padrão) só você
+//   link     quem tiver o endereço vê, sem precisar de conta
+//   perfil   aparece no seu perfil, para quem já pode ver sua estante
+//
+// "amigos" continua não querendo dizer nada como ALCANCE: amigo aceito
+// já vê a estante inteira (ver `podeVerEstante` em lib/relacao.js).
+// `perfil` não é alcance, é LUGAR — ter acesso à estante nunca foi o
+// mesmo que saber que a pessoa juntou 40 obras numa lista chamada "para
+// reler quando estiver mal". A estante mostra as obras; o perfil mostra
+// o recorte.
+//
+// E a palavra "publico" continua tomada: em `perfis` ela quer dizer
+// "qualquer pessoa LOGADA", e aqui o alcance de uma lista no perfil não
+// é fixo — é o que `perfis.estante_visivel` disser, porque uma lista é
+// um recorte da estante e não pode ser mais aberta que ela. Rótulo de
+// alcance seria mentira metade do tempo; `perfil` diz o que é.
+//
+// Os três são EXCLUSIVOS: uma coluna, um valor. Publicar no perfil
+// desliga o link, e vice-versa. Ver o cabeçalho do
+// supabase/listas-no-perfil.sql para o porquê de não serem dois
+// interruptores.
+export const VISIBILIDADES_COLECAO = ["privada", "link", "perfil"];
 export const VISIBILIDADE_COLECAO_PADRAO = "privada";
+
+// Os rótulos, num lugar só, porque três estados sem nome inequívoco é
+// onde alguém publica no perfil achando que criou um link.
+// prettier-ignore
+export const ROTULOS_COLECAO = [
+  ["privada", "Privada",          "Só você vê esta lista."],
+  ["link",    "Só quem tem o link", "Quem tiver o endereço vê, sem precisar de conta."],
+  ["perfil",  "No meu perfil",    "Aparece no seu perfil, para quem já pode ver sua estante."],
+];
 
 // ---------- as coleções que existem hoje ----------
 // Passa pelo `agruparEmPastas` em vez de repetir o "duas ou mais": o
@@ -80,13 +104,23 @@ export function visibilidadeDeColecao(linhas, nome) {
   return VISIBILIDADES_COLECAO.includes(v) ? v : VISIBILIDADE_COLECAO_PADRAO;
 }
 
-export const colecaoPublicada = (linhas, nome) => visibilidadeDeColecao(linhas, nome) === "link";
+// "Está publicada de algum jeito?" — é a pergunta que a lista de órfãs
+// faz, e a que decide se há o que despublicar.
+export const colecaoPublicada = (linhas, nome) =>
+  visibilidadeDeColecao(linhas, nome) !== "privada";
 
-// O token do link só existe para coleção publicada. Devolver o token de
-// uma coleção privada seria entregar, para a tela, um endereço que o
-// servidor vai recusar — e alguém acabaria copiando e mandando.
+// E as duas perguntas específicas. Elas existem separadas porque as
+// consequências são separadas: só uma delas tem token, e só uma delas
+// aparece para quem não tem conta.
+export const colecaoNoLink = (linhas, nome) => visibilidadeDeColecao(linhas, nome) === "link";
+export const colecaoNoPerfil = (linhas, nome) => visibilidadeDeColecao(linhas, nome) === "perfil";
+
+// O token só existe para a coleção que está NO LINK. Devolvê-lo para
+// uma lista que está no perfil seria entregar, para a tela, um endereço
+// que o servidor vai recusar (a `colecao_publica` exige
+// `visibilidade = 'link'`) — e alguém acabaria copiando e mandando.
 export function tokenDaColecao(linhas, nome) {
-  if (!colecaoPublicada(linhas, nome)) return null;
+  if (!colecaoNoLink(linhas, nome)) return null;
   const linha = (linhas || []).find((l) => l && l.nome === nome);
   return (linha && linha.share_id) || null;
 }
@@ -114,22 +148,24 @@ export function podePublicarColecao(obras, nome) {
 export function colecoesOrfas(obras, linhas) {
   const vivas = new Set(colecoesDe(obras).map((c) => c.nome));
   return (linhas || [])
-    .filter((l) => l && l.visibilidade === "link" && !vivas.has(l.nome))
+    .filter((l) => l && colecaoPublicada([l], l.nome) && !vivas.has(l.nome))
     .map((l) => l.nome);
 }
 
-// ---------- o que o controle deve dizer ----------
+// ---------- o que o controle deve oferecer ----------
 // Uma função só, pelo mesmo motivo do `acaoDeSeguir` em lib/relacao.js:
-// se cada tela decidir o rótulo por conta, duas telas acabam dizendo
-// coisas diferentes sobre o mesmo estado.
+// se cada tela decidir por conta, duas telas acabam dizendo coisas
+// diferentes sobre o mesmo estado.
 //
-// Devolve `null` quando não há o que oferecer — coleção que não dá para
+// Deixou de devolver UMA ação porque deixou de ser um interruptor: com
+// três estados exclusivos, "o contrário do atual" não existe mais. O
+// que ela devolve é a lista inteira e qual está valendo.
+//
+// `null` quando não há o que oferecer — coleção que não dá para
 // publicar E não está publicada. A coleção publicada que encolheu
-// continua devolvendo ação, senão ela ficaria publicada para sempre.
-export function acaoDaColecao(obras, linhas, nome) {
-  const publicada = colecaoPublicada(linhas, nome);
-  if (!publicada && !podePublicarColecao(obras, nome)) return null;
-  return publicada
-    ? { acao: "despublicar", rotulo: "Publicada", titulo: "Desativar o link desta lista" }
-    : { acao: "publicar", rotulo: "Publicar", titulo: "Criar um link só de leitura desta lista" };
+// continua devolvendo opções, senão ela ficaria publicada para sempre.
+export function opcoesDaColecao(obras, linhas, nome) {
+  const atual = visibilidadeDeColecao(linhas, nome);
+  if (atual === VISIBILIDADE_COLECAO_PADRAO && !podePublicarColecao(obras, nome)) return null;
+  return { atual, opcoes: ROTULOS_COLECAO };
 }

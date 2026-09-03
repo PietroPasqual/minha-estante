@@ -8,6 +8,9 @@ import {
   visibilidadeDe,
   VISIBILIDADES,
   VISIBILIDADE_PADRAO,
+  estanteVisivelDe,
+  ESTANTES,
+  ESTANTE_PADRAO,
 } from "./relacao";
 
 const EU = "eu";
@@ -100,9 +103,17 @@ describe("visibilidade sem a coluna cai no padrão", () => {
 // ---------- os dois níveis ----------
 // A linha que separa "seguir" de "amizade", e que existe para seguir
 // não virar um jeito de contornar a política "amigos veem obras".
-describe("a estante é SÓ da amizade", () => {
-  it("seguir não abre a estante, em nenhuma visibilidade", () => {
+describe("seguir continua não abrindo a estante", () => {
+  it("no padrão, seguir não abre — é a linha entre os dois níveis", () => {
     expect(podeVerEstante(rel({ euSigo: true }))).toBe(false);
+    expect(podeVerEstante(rel({ euSigo: true }), "amigos")).toBe(false);
+  });
+
+  it("quando abre para quem só segue, quem abriu foi o EIXO, não o seguir", () => {
+    // O mesmo `publico` abre para o estranho que nem segue: o que
+    // decidiu foi `estante_visivel`, e seguir não somou nada.
+    expect(podeVerEstante(rel({ euSigo: true }), "publico")).toBe(true);
+    expect(podeVerEstante(rel(), "publico")).toBe(true);
   });
 
   it("amigo abre; eu mesmo também", () => {
@@ -112,6 +123,85 @@ describe("a estante é SÓ da amizade", () => {
 
   it("convite parado não abre", () => {
     expect(podeVerEstante(rel({ pendente: true }))).toBe(false);
+  });
+});
+
+// ---------- o segundo eixo, os nove cruzamentos ----------
+// 3 relações x 3 valores. A tabela inteira, escrita à mão, porque é
+// justamente aqui que uma regra de privacidade erra sem ninguém ver: um
+// `true` a mais numa célula não quebra tela nenhuma.
+describe("estante_visivel x relação: os nove cruzamentos", () => {
+  const ESTRANHO = rel();
+  const SEGUIDOR = rel({ euSigo: true });
+  const AMIGO = rel({ amigo: true });
+
+  // prettier-ignore
+  const TABELA = [
+    // relação      privado  amigos  publico
+    ["estranho", ESTRANHO, false,   false,  true],
+    ["seguidor", SEGUIDOR, false,   false,  true],
+    ["amigo",    AMIGO,    false,   true,   true],
+  ];
+
+  for (const [nome, relacao, comPrivado, comAmigos, comPublico] of TABELA) {
+    it(`${nome}: privado=${comPrivado}, amigos=${comAmigos}, publico=${comPublico}`, () => {
+      expect(podeVerEstante(relacao, "privado")).toBe(comPrivado);
+      expect(podeVerEstante(relacao, "amigos")).toBe(comAmigos);
+      expect(podeVerEstante(relacao, "publico")).toBe(comPublico);
+    });
+  }
+
+  // A décima célula, que não está na tabela porque não é uma relação
+  // com outra pessoa: eu comigo mesmo. "Só eu" quer dizer só eu.
+  it("eu mesmo vejo minha estante em qualquer valor, privado inclusive", () => {
+    for (const v of ESTANTES) expect(podeVerEstante(rel({ euMesmo: true }), v)).toBe(true);
+  });
+
+  it("privado fecha para o amigo — é o que faz o controle valer alguma coisa", () => {
+    expect(podeVerEstante(AMIGO, "amigos")).toBe(true);
+    expect(podeVerEstante(AMIGO, "privado")).toBe(false);
+  });
+
+  it("sem relação nenhuma, nada abre", () => {
+    expect(podeVerEstante(null, "publico")).toBe(false);
+    expect(podeVerEstante(undefined, "publico")).toBe(false);
+  });
+});
+
+// ---------- o eixo é SEPARADO da visibilidade do perfil ----------
+// O motivo de existir uma segunda coluna em vez de um quarto valor na
+// primeira: dá para aparecer sem mostrar o que se lê, e dá para mostrar
+// o que se lê para quem já é amigo sem aparecer para estranho.
+describe("os dois eixos não se confundem", () => {
+  it("perfil público com estante fechada: aparece, mas não mostra o que lê", () => {
+    expect(podeVerPerfil(rel(), "publico")).toBe(true);
+    expect(podeVerEstante(rel(), "amigos")).toBe(false);
+  });
+
+  it("perfil privado com estante de amigos: o amigo lê a estante mesmo assim", () => {
+    // A política "amigos podem ver obras" nunca dependeu de
+    // `visibilidade`, e continua não dependendo.
+    expect(podeVerPerfil(rel({ amigo: true }), "privado")).toBe(true);
+    expect(podeVerEstante(rel({ amigo: true }), "amigos")).toBe(true);
+  });
+});
+
+describe("o padrão do eixo da estante", () => {
+  it("é `amigos` — o que o app praticava antes da coluna existir", () => {
+    expect(ESTANTE_PADRAO).toBe("amigos");
+    expect(estanteVisivelDe(null)).toBe(ESTANTE_PADRAO);
+    expect(estanteVisivelDe({})).toBe(ESTANTE_PADRAO);
+    expect(estanteVisivelDe({ estante_visivel: "sim" })).toBe(ESTANTE_PADRAO);
+  });
+
+  it("valor conhecido passa inteiro", () => {
+    for (const v of ESTANTES) expect(estanteVisivelDe({ estante_visivel: v })).toBe(v);
+  });
+
+  // Se um valor entrar na lista sem entrar no `check` do banco (ou o
+  // contrário), este teste é o primeiro a reclamar.
+  it("os três nomes são os mesmos de `perfis.visibilidade`", () => {
+    expect(ESTANTES).toEqual(VISIBILIDADES);
   });
 });
 
@@ -183,8 +273,8 @@ describe("desfaço a amizade mas continuo seguindo", () => {
     const antes = rel({ amigo: true, euSigo: true });
     const depois = rel({ amigo: false, euSigo: true });
 
-    expect(podeVerEstante(antes)).toBe(true);
-    expect(podeVerEstante(depois)).toBe(false);
+    expect(podeVerEstante(antes, "amigos")).toBe(true);
+    expect(podeVerEstante(depois, "amigos")).toBe(false);
 
     expect(podeVerPerfil(depois, "amigos")).toBe(true);
     expect(podeVerFeed(depois, "amigos")).toBe(true);
@@ -192,7 +282,7 @@ describe("desfaço a amizade mas continuo seguindo", () => {
 
   it("e se eu também deixar de seguir, não sobra nada", () => {
     const nada = rel();
-    expect(podeVerEstante(nada)).toBe(false);
+    expect(podeVerEstante(nada, "amigos")).toBe(false);
     expect(podeVerPerfil(nada, "amigos")).toBe(false);
     expect(podeVerFeed(nada, "amigos")).toBe(false);
   });

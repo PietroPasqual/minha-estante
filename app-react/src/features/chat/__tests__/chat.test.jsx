@@ -11,6 +11,10 @@ vi.mock("../../../services/chatService", () => ({
 }));
 vi.mock("../../../services/socialService", () => ({
   outroLado: (a, meu) => (a.de === meu ? a.para : a.de),
+  // A aba Amigos ganhou o cartão de sugestões, e ele pergunta ao
+  // serviço assim que monta. Vazio aqui: o que este arquivo cobre é a
+  // conversa, e o cartão se esconde sozinho quando não há sugestão.
+  sugestoesDePerfil: vi.fn(async () => []),
 }));
 import { useStore } from "../../../store/useStore";
 import Conversa from "../Conversa";

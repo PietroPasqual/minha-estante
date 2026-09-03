@@ -76,6 +76,35 @@ resumo-dos-amigos.sql
 criar-grupo-transacional.sql
 contagens-do-feed.sql
 
+# ---------- 8.6 o segundo eixo da privacidade ----------
+# Entra DEPOIS do `politicas-faltantes.sql` porque REESCREVE duas
+# políticas de `obras` que aquele arquivo (e o retrato) criam: "amigos
+# podem ver obras" e "colegas de grupo veem obras" passam a respeitar
+# `perfis.estante_visivel = 'privado'`. Rodar antes faria o retrato
+# recriar as versões antigas por cima, e "Só eu" viraria enfeite.
+estante-visivel.sql
+
+# ---------- 8.7 as listas no perfil ----------
+# Depois do `estante-visivel.sql`: as duas funções daqui autorizam pela
+# `pode_ver_estante`, que nasce lá. E depois do retrato, que é quem cria
+# a `colecoes` com o CHECK de dois estados — este arquivo o substitui
+# por um de três.
+listas-no-perfil.sql
+
+# ---------- 8.8 a sugestão de gente ----------
+# Depois do `estante-visivel.sql`, que cria a coluna que ela exige em
+# `publico`, e depois do retrato, que cria `obras.midia_id`. Ela também
+# cria um índice em `obras`, então tem de vir depois da tabela.
+sugestoes-de-perfil.sql
+
+# ---------- 8.9 "em alta esta semana" ----------
+# Cria a tabela `em_alta`, o índice parcial em `atividades` e as duas
+# funções. Vem depois do retrato (que cria as duas tabelas que ela lê) e
+# roda o primeiro cálculo no fim — que num banco novo dá zero, e é o
+# certo. O AGENDAMENTO por pg_cron NÃO está no arquivo: ele precisa da
+# extensão habilitada, e o passo 6 do cabeçalho traz o comando.
+em-alta.sql
+
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
 # Ele reescreve as políticas trocando `auth.uid()` por
 # `(select auth.uid())`, para a função ser avaliada uma vez por consulta
