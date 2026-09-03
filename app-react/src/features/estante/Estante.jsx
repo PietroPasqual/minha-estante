@@ -156,7 +156,21 @@ function Tile({ obra }) {
       role="button"
       tabIndex={0}
       onClick={() => abrirForm(obra)}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && abrirForm(obra)}
+      // ---------- o Espaço abria E rolava a página ----------
+      // Num `div[role=button]` o Espaço continua sendo o Espaço: o
+      // navegador rola a página um tela para baixo. Quem abre uma obra
+      // pelo teclado abria a obra e perdia o lugar na estante ao mesmo
+      // tempo — e ao fechar o formulário voltava para outro ponto da
+      // lista. Um `<button>` de verdade não faz isso, e é justamente o
+      // que este elemento não pode ser (ele tem botões dentro).
+      //
+      // O `SpoilerBlur` e o `Escolha` já chamavam `preventDefault` no
+      // mesmo lugar; eram estes dois que tinham ficado para trás.
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        abrirForm(obra);
+      }}
       aria-label={`Editar ${obra.name}`}
     >
       <div className="tile-capa-wrap">
@@ -213,7 +227,12 @@ function Pasta({ serie, membros }) {
       role="button"
       tabIndex={0}
       onClick={() => abrirPasta(serie)}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && abrirPasta(serie)}
+      // mesmo caso do cartão de obra logo acima
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        abrirPasta(serie);
+      }}
       aria-label={`Abrir pasta ${serie} com ${membros.length} obras`}
     >
       <div className="pasta-covers">

@@ -644,14 +644,20 @@ describe("sugestões de mangá: o metadado que já vinha na resposta", () => {
     expect(r[2].titulo).toBe("Terceira");
   });
 
-  it("classificação adulta chega marcada, para o filtro de conteúdo", async () => {
+  // Esta asserção era `r[0].adulto === true`: a marcação chegava até
+  // aqui e ninguém a usava. Hoje ela é usada — o `buscarSugestoes`
+  // descarta o item —, então o que se cobra mudou de "vem marcado" para
+  // "não vem". Que a MARCAÇÃO continua sendo lida certo é assunto do
+  // lib/catalogo.test.js, que testa `doMangaDex` e `doAniList` campo a
+  // campo; aqui só interessa o que sai para a tela.
+  it("item de classificação adulta não sai na lista", async () => {
     filaManga.push({
       data: [
         { ...completo, attributes: { ...completo.attributes, contentRating: "pornographic" } },
       ],
     });
     const r = await buscarSugestoes("Chainsaw Man", "manga");
-    expect(r[0].adulto).toBe(true);
+    expect(r).toEqual([]);
   });
 });
 
