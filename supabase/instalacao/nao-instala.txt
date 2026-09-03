@@ -45,6 +45,13 @@ titulo-perfil.sql: histórico — já no esquema-atual.sql
 visibilidade-publica-padrao.sql: histórico — já no esquema-atual.sql
 volumes.sql: histórico — já no esquema-atual.sql
 
+# ---------- retroativos: mexem em DADO, não em esquema ----------
+# Num banco novo não há obra nenhuma para ligar, então rodá-lo seria um
+# `update` que não acha nada. E ele é para ser lido antes de rodar (o
+# relatório do passo 3 sai para dar para desistir), o que não combina
+# com uma instalação que roda sozinha.
+catalogo-retroativo.sql: retroativo de dados — não há o que ligar num banco novo
+
 # ---------- passos DESTRUTIVOS de migrações já feitas ----------
 # Estes derrubam coluna que saiu de lugar. Num banco novo a coluna nunca
 # existiu, então não há o que derrubar — e rodá-los num banco antigo que
