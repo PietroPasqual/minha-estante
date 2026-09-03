@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -63,25 +63,29 @@ describe("as promessas escritas no script", () => {
 const URL = process.env.DATABASE_URL_TESTE;
 
 describe.runIf(URL)("normalizar_titulo() bate com normalizar() do navegador", () => {
-  // ---------- o teste instala a própria função ----------
+  // ---------- o teste instala a própria função, e em pg_temp ----------
   // Este script fica de FORA da instalação limpa de propósito (é
   // retroativo de dados), então não dá para contar que a função esteja
   // no banco. E depender de uma versão já instalada faria o teste
   // aprovar a régua velha depois de alguém corrigir a do arquivo — que
   // é exatamente o defeito que ele existe para pegar.
   //
-  // Em `beforeAll` e não no corpo do `describe`: o vitest COLETA o corpo
-  // mesmo quando o `runIf` vai pular a suíte, e um `psql` solto aqui
-  // derrubava o arquivo inteiro em toda máquina sem
-  // `DATABASE_URL_TESTE` — que é a maioria delas.
-  beforeAll(() => {
+  // ---------- por que pg_temp, e não public ----------
+  // O `instalacao-limpa.test.js` derruba e recria o schema `public` no
+  // MESMO banco. Rodando os dois em paralelo (o vitest faz isso), a
+  // função criada aqui era apagada no meio do caminho e o teste falhava
+  // sem que nada estivesse errado — o pior tipo de teste, o que
+  // reclama do que está certo.
+  //
+  // `pg_temp` é da sessão: nenhum `drop schema public` a alcança, e ela
+  // some sozinha quando o `psql` termina. Criar e consultar na mesma
+  // invocação é o que garante que seja a MESMA sessão.
+  const definicao = () => {
     const inicio = texto.indexOf("create or replace function public.normalizar_titulo");
-    execFileSync(
-      "psql",
-      [URL, "-q", "-v", "ON_ERROR_STOP=1", "-c", texto.slice(inicio, texto.indexOf("$$;", inicio) + 3)],
-      { encoding: "utf8" }
-    );
-  });
+    return texto
+      .slice(inicio, texto.indexOf("$$;", inicio) + 3)
+      .replace("public.normalizar_titulo", "pg_temp.normalizar_titulo");
+  };
 
   // Casos escolhidos pelo que quebra: acento, pontuação, dois-pontos de
   // subtítulo, caixa, espaço duplo, algarismo, e o que a normalização
@@ -126,11 +130,14 @@ describe.runIf(URL)("normalizar_titulo() bate com normalizar() do navegador", ()
       [
         URL,
         "-tA",
+        // `-q`: sem ele, o "CREATE FUNCTION" da definição sai junto com
+        // as linhas do select e vira uma linha a mais na comparação.
+        "-q",
         `-F${SEP}`,
         "-v",
         "ON_ERROR_STOP=1",
         "-c",
-        `select v, public.normalizar_titulo(v) from (values ${valores}) t(v)`,
+        `${definicao()} select v, pg_temp.normalizar_titulo(v) from (values ${valores}) t(v)`,
       ],
       { encoding: "utf8" }
     );

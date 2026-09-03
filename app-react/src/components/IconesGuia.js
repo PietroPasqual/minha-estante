@@ -38,6 +38,7 @@ import {
   IconCaixa,
   IconDesfazer,
   IconOffline,
+  IconGlobo,
   IconOlho,
   IconPessoas,
   IconGrade,
@@ -70,6 +71,15 @@ export const ICONE_GUIA = {
   Amigos: IconPessoas,
   Grade: IconGrade,
   Ordenações: IconOrdenar,
+  // Os três controles de privacidade e a aba nova. `IconOlho` é o
+  // mesmo do "3 visualizações" e `IconCompartilhar` o mesmo da estante
+  // pública: repetir desenho entre verbetes já é o padrão daqui (ver
+  // Comprar e Backup), e inventar um ícone novo para cada um destes
+  // diria menos que o desenho que a pessoa já reconhece.
+  "Quem vê sua estante": IconOlho,
+  "Listas no perfil": IconPasta,
+  "Aparecer nas sugestões": IconPessoas,
+  "Em alta": IconGlobo,
   // O verbete do link de afiliado. A sacola é a figura mais direta que
   // o conjunto tem para "loja".
   Comprar: IconCaixa,

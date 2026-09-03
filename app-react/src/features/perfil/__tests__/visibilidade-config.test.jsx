@@ -190,6 +190,39 @@ describe("Configurações — quem pode ver a estante", () => {
   });
 });
 
+// ---------- a consequência que não tem interruptor ----------
+// Ser sugerido a estranhos não é uma opção a ligar: acontece com os DOIS
+// controles em "Qualquer pessoa". Quem escolhe isso tem direito de saber
+// na hora, e não de descobrir aparecendo na tela de alguém — é a lição
+// que o supabase/feed-desligado.sql registrou.
+describe("Configurações — aparecer nas sugestões", () => {
+  const aviso = /pode ser sugerido a quem lê as mesmas obras/;
+
+  it("com os dois em Qualquer pessoa, avisa", () => {
+    montar({ user_id: "u1", visibilidade: "publico", estante_visivel: "publico" });
+    const { getByText } = render(<ConfiguracoesTab />);
+    expect(getByText(aviso)).toBeTruthy();
+  });
+
+  it("com só o perfil aberto, não avisa — e não seria sugerido mesmo", () => {
+    montar({ user_id: "u1", visibilidade: "publico", estante_visivel: "amigos" });
+    const { queryByText } = render(<ConfiguracoesTab />);
+    expect(queryByText(aviso)).toBeNull();
+  });
+
+  it("com só a estante aberta, também não", () => {
+    montar({ user_id: "u1", visibilidade: "amigos", estante_visivel: "publico" });
+    const { queryByText } = render(<ConfiguracoesTab />);
+    expect(queryByText(aviso)).toBeNull();
+  });
+
+  it("no padrão, nada disso aparece", () => {
+    montar(null);
+    const { queryByText } = render(<ConfiguracoesTab />);
+    expect(queryByText(aviso)).toBeNull();
+  });
+});
+
 describe("Configurações — o que vai para o feed", () => {
   it("depois de gravar, adota a linha inteira que o servidor devolveu", async () => {
     montar({ user_id: "u1", feed_tipos: ["iniciou", "finalizou"], avatar_url: "velho.png" });

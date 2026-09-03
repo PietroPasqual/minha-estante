@@ -383,6 +383,25 @@ export default function ConfiguracoesTab() {
             cartão &quot;Estante pública&quot;, mais abaixo.
           </p>
         )}
+
+        {/* ---------- a consequência que não tem interruptor ----------
+            Ser sugerido a estranhos não é uma opção a ligar: é o que
+            acontece com os DOIS controles em "Qualquer pessoa". Quem
+            escolhe isso tem direito de saber AQUI, e não de descobrir
+            aparecendo na tela de alguém.
+
+            É a lição que o supabase/feed-desligado.sql registrou: da
+            última vez, gente que nunca escolheu aparecer passou a
+            aparecer, e o Feed inteiro teve de ser desligado. Aqui a
+            escolha é explícita — e dizer o que ela faz é parte de ser
+            explícita. */}
+        {visibilidade === "publico" && estanteVisivel === "publico" && (
+          <p className="label-hint" style={{ marginTop: 6 }}>
+            Com os dois controles em &quot;Qualquer pessoa&quot;, você pode ser sugerido a
+            quem lê as mesmas obras que você. Fechar qualquer um dos dois tira você da
+            lista.
+          </p>
+        )}
       </div>
 
       <hr className="divider" />

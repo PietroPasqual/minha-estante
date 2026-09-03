@@ -130,6 +130,40 @@ export const GUIA = [
     nome: "Ordenações",
     desc: "Recentes, Atrasados ou A–Z, no seletor da barra",
   },
+  // ---------- os controles novos de privacidade ----------
+  // Três interruptores sem explicação viram três dúvidas. A régua aqui
+  // é a mesma para os três: cada frase diz O QUE OUTRA PESSOA PASSA A
+  // VER, e não como a opção se chama. "Deixe sua estante pública" não
+  // explica nada; "quem abrir seu perfil vê suas obras e suas notas"
+  // explica.
+  {
+    emo: "👁",
+    nome: "Quem vê sua estante",
+    desc: "Em Perfil › Configurações. Em Amigos (o padrão), só quem você aceitou vê suas obras, suas notas e seus favoritos. Em Qualquer pessoa, qualquer um logado vê. Em Só eu, ninguém vê — nem os amigos",
+  },
+  {
+    emo: "📋",
+    nome: "Listas no perfil",
+    desc: 'Na pasta aberta, escolha "No meu perfil" e ela passa a aparecer para quem já pode ver sua estante. "Só quem tem o link" é a outra opção: um endereço para mandar, que funciona sem conta. Uma de cada vez',
+  },
+  // ---------- este NÃO é um interruptor, e é o ponto ----------
+  // Não existe "aparecer nas sugestões" para ligar: aparecer é
+  // CONSEQUÊNCIA de deixar as duas outras coisas em "Qualquer pessoa".
+  // Sem este verbete, quem procurasse a chave não a acharia — e, pior,
+  // quem abrisse as duas não saberia que passou a ser mostrado a
+  // estranhos. O `feed-desligado.sql` é a lembrança do que custa
+  // descobrir isso depois.
+  {
+    emo: "✨",
+    nome: "Aparecer nas sugestões",
+    desc: "Não há botão para isto: você é sugerido a estranhos quando SEU PERFIL e SUA ESTANTE estão os dois em Qualquer pessoa. Fechar qualquer um dos dois tira você da lista na hora",
+  },
+  {
+    emo: "🌐",
+    nome: "Em alta",
+    desc: "Aba do Social: as obras que mais gente distinta mexeu na última semana, no app inteiro. Só aparece obra com três pessoas ou mais, e a lista nunca diz quem são",
+  },
+
   // ---------- isto aqui é declaração, não recurso ----------
   // O "Comprar ↗" dos cards é link de afiliado: a loja paga uma
   // comissão ao Estanty. Quem clica tem direito de saber disso ANTES de
@@ -168,4 +202,8 @@ export const DICAS = [
   'Ordene por "Atrasados" pra ver o que mais acumulou capítulo.',
   "Enter em qualquer campo do formulário já salva a obra.",
   "Na aba Amigos você convida pelo @nick, vê a estante de cada um e conversa.",
+  "Em Perfil › Configurações você escolhe quem vê sua estante — e \"Só eu\" fecha até para os amigos.",
+  'Numa pasta, "No meu perfil" mostra a lista para quem já vê sua estante, sem precisar mandar link.',
+  "Perfil e estante os dois em \"Qualquer pessoa\" é o que faz você aparecer nas sugestões de quem lê o mesmo.",
+  "Na aba Em alta você vê o que mais gente mexeu na semana — no app inteiro, não só entre seus amigos.",
 ];
