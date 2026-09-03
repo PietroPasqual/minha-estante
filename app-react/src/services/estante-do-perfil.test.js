@@ -130,3 +130,50 @@ describe("estante_do_perfil() não devolve o que é pessoal", () => {
     expect(sql).toContain("revoke execute on function %s from anon");
   });
 });
+
+// ---------- as listas no perfil, pela mesma régua ----------
+// Duas funções novas que respondem sobre a estante de outra pessoa. O
+// que elas NÃO podem devolver é o `share_id`: a RLS de `colecoes` é de
+// dono justamente porque a linha carrega o token, e uma função que o
+// devolvesse desfaria a proteção pela porta dos fundos.
+describe("listas_do_perfil() e lista_do_perfil()", () => {
+  const sql = readFileSync(
+    resolve(import.meta.dirname, "../../../supabase/listas-no-perfil.sql"),
+    "utf8"
+  );
+
+  // O corpo INTEIRO, e não só a assinatura: o jeito de nunca vazar um
+  // token é não ter o token em mãos, então nem o `select` pode citá-lo.
+  const corpos = ["listas_do_perfil", "lista_do_perfil"].map((f) => {
+    const daqui = sql.slice(sql.indexOf(`create function public.${f}`));
+    return [f, daqui.slice(0, daqui.indexOf("$$;") + 3)];
+  });
+
+  for (const [nome, corpo] of corpos) {
+    it(`${nome} não toca em share_id`, () => {
+      expect(corpo).not.toContain("share_id");
+    });
+
+    // Sem isto cada função reescreveria a regra por conta, e uma regra
+    // de privacidade copiada é uma regra que diverge.
+    it(`${nome} autoriza pela pode_ver_estante`, () => {
+      expect(corpo).toContain("public.pode_ver_estante(dono)");
+    });
+
+    // Mesma regra da `colecao_publica`: a obra que a pessoa tirou da
+    // própria vista não entra no que ela publicou.
+    it(`${nome} não leva arquivada`, () => {
+      expect(corpo).toContain("_arquivada");
+    });
+  }
+
+  it("nenhuma das duas é chamável pelo anon", () => {
+    expect(sql).toContain("revoke execute on function %s from anon");
+  });
+
+  // A RLS de `colecoes` é a única coisa que separa "publicar uma lista"
+  // de "entregar o token de todas as listas do app".
+  it("o arquivo não abre a RLS de colecoes para terceiros", () => {
+    expect(sql).not.toMatch(/create policy .* on public\.colecoes/);
+  });
+});

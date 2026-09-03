@@ -62,47 +62,66 @@ export const criarColecoesSlice = (set, get) => ({
     }
   },
 
-  // ---------- Publicar e despublicar ----------
-  // Uma ação para os dois, pelo mesmo motivo do `alternarSeguir`: é um
-  // interruptor, e deixar a tela decidir qual chamar é dar a ela a
-  // chance de decidir errado.
-  alternarColecao: async (nome) => {
+  // ---------- Escolher o estado de uma lista ----------
+  // Era `alternarColecao`, um interruptor de dois estados. Com três
+  // valores exclusivos não existe mais "o contrário do atual", então
+  // quem chama diz o estado que quer — e continua sendo o STORE, e não
+  // a tela, que decide o que isso implica (o que gravar, o que apagar
+  // do feed, o que dizer quando falha).
+  //
+  // ---------- o feed só acompanha o `link` ----------
+  // Publicar no perfil NÃO gera evento, e isso não é esquecimento. O
+  // evento `listou` carrega o NOME da lista e vai para o feed de quem
+  // segue; uma lista no perfil é visível para quem pode ver a ESTANTE,
+  // que pode ser bem menos gente (perfil `publico` com estante
+  // `amigos`, por exemplo). Anunciar seria contar o recorte para quem
+  // não pode abri-lo — e o recorte é justamente o que se está
+  // publicando (ver o cabeçalho do supabase/listas-no-perfil.sql).
+  //
+  // O feed não tem como filtrar isso sozinho: ele precisaria juntar
+  // `colecoes`, cuja RLS é de dono por causa do `share_id`. O mesmo
+  // beco que o `apagarEventosDaLista` descreve.
+  definirColecao: async (nome, visibilidade) => {
     const { user, colecoes } = get();
     if (!user || !nome || get().colecaoOcupada.has(nome)) return;
 
     const lista = colecoes || [];
     const atual = lista.find((c) => c.nome === nome);
-    const publicada = atual && atual.visibilidade === "link";
+    const antes = (atual && atual.visibilidade) || "privada";
+    if (antes === visibilidade) return;
 
     set({ colecaoOcupada: new Set(get().colecaoOcupada).add(nome) });
     try {
-      const linha = publicada
-        ? await colecaoService.despublicarColecao(user.id, nome)
-        : await colecaoService.publicarColecao(user.id, nome);
+      const linha = await colecaoService.definirVisibilidadeColecao(user.id, nome, visibilidade);
 
       // A resposta do banco é a verdade, inclusive sobre o token. Montar
       // a linha aqui na mão significaria inventar um `share_id` — e a
       // tela mostraria um endereço que não existe.
       //
-      // `despublicarColecao` devolve `null` quando não havia linha: já
+      // Voltar para privada devolve `null` quando não havia linha: já
       // estava privada, e nesse caso não há o que guardar.
       const sem = lista.filter((c) => c.nome !== nome);
       set({ colecoes: linha ? [...sem, linha] : sem });
 
       // ---------- o feed vem DEPOIS, e nunca atrapalha ----------
-      // A publicação já está gravada quando se chega aqui. Mesma ordem
-      // do `publicarNoFeed` no estanteSlice, e pelo mesmo motivo: um
+      // A gravação já aconteceu quando se chega aqui. Mesma ordem do
+      // `publicarNoFeed` no estanteSlice, e pelo mesmo motivo: um
       // evento social que não sai é um evento social que não sai.
-      if (publicada) {
-        // Despublicou: retira o anúncio. Ver o porquê de apagar (e não
-        // esconder) em services/colecaoService.js.
-        colecaoService.apagarEventosDaLista(user.id, nome).catch(() => {});
-      } else {
+      if (visibilidade === "link") {
         get().publicarNoFeed(eventoDeLista(nome));
+      } else if (antes === "link") {
+        // Saiu do link — para privada OU para o perfil. Nos dois casos
+        // o endereço anunciado parou de funcionar, e deixar "Ana
+        // publicou a lista X" no feed de todo mundo é o que o bloco 4
+        // do atividades.sql queria evitar. Ver o porquê de apagar (e
+        // não esconder) em services/colecaoService.js.
+        colecaoService.apagarEventosDaLista(user.id, nome).catch(() => {});
       }
     } catch (e) {
       get().mostrarToast(
-        publicada ? "Não foi possível despublicar a lista." : "Não foi possível publicar a lista."
+        visibilidade === "privada"
+          ? "Não foi possível despublicar a lista."
+          : "Não foi possível publicar a lista."
       );
     } finally {
       const restante = new Set(get().colecaoOcupada);

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
-import { acaoDaColecao, tokenDaColecao } from "../../lib/colecoes";
+import { opcoesDaColecao, tokenDaColecao } from "../../lib/colecoes";
 import { compartilhar } from "../../lib/navegador";
 import "./estante.css";
 
@@ -19,7 +19,7 @@ export default function PublicarPasta({ nome }) {
   const colecoes = useStore((s) => s.colecoes);
   const ocupada = useStore((s) => s.colecaoOcupada);
   const carregarColecoes = useStore((s) => s.carregarColecoes);
-  const alternarColecao = useStore((s) => s.alternarColecao);
+  const definirColecao = useStore((s) => s.definirColecao);
   const mostrarToast = useStore((s) => s.mostrarToast);
 
   // Preguiçoso: quem nunca abre uma pasta nunca paga esta consulta. A
@@ -34,11 +34,13 @@ export default function PublicarPasta({ nome }) {
   // que é verdade.
   if (colecoes === null) return null;
 
-  const acao = acaoDaColecao(obras, colecoes, nome);
+  const estado = opcoesDaColecao(obras, colecoes, nome);
   // Coleção que não dá para publicar e não está publicada: nada a
   // oferecer. Acontece na tela do Arquivo, onde a "pasta" aberta é só de
   // arquivadas — e lista publicada não leva arquivada.
-  if (!acao) return null;
+  if (!estado) return null;
+
+  const dicaAtual = (estado.opcoes.find(([v]) => v === estado.atual) || [])[2] || "";
 
   const token = tokenDaColecao(colecoes, nome);
   const link = token ? `${location.origin}${location.pathname}?lista=${token}` : "";
@@ -65,20 +67,31 @@ export default function PublicarPasta({ nome }) {
 
   return (
     <div className="pasta-publicar">
-      <button
-        type="button"
-        className={`chip ${acao.acao === "despublicar" ? "on c-fav" : ""}`}
-        onClick={() => alternarColecao(nome)}
-        disabled={ocupada.has(nome)}
-        title={acao.titulo}
-      >
-        {acao.rotulo}
-      </button>
-      <span className="pasta-publicar-hint">
-        {acao.acao === "despublicar"
-          ? "Quem tiver o link vê esta lista, sem precisar de conta."
-          : "Cria um link só de leitura desta coleção."}
+      {/* Três chips e não um interruptor: os estados são exclusivos e
+          nenhum é "o contrário" dos outros. Os rótulos vêm de
+          lib/colecoes.js — se cada tela escrevesse o seu, duas telas
+          acabariam dizendo coisas diferentes sobre o mesmo estado. */}
+      <span className="rotulo-grupo" id="g-lista">
+        Quem vê esta lista
       </span>
+      <div className="chips" role="group" aria-labelledby="g-lista">
+        {estado.opcoes.map(([v, rotulo, dica]) => (
+          <button
+            key={v}
+            type="button"
+            className={`chip ${estado.atual === v ? "on c-fav" : ""}`}
+            aria-pressed={estado.atual === v}
+            onClick={() => definirColecao(nome, v)}
+            disabled={ocupada.has(nome)}
+            title={dica}
+          >
+            {rotulo}
+          </button>
+        ))}
+      </div>
+      {/* A explicação é do estado QUE ESTÁ VALENDO, não do que o botão
+          faria: quem já publicou quer saber quem está vendo. */}
+      <span className="pasta-publicar-hint">{dicaAtual}</span>
 
       {link && (
         <div className="share-row">

@@ -496,3 +496,21 @@
    fora. */
 .amigo-card-menu { margin-left: auto; margin-right: -6px; }
 .card-top .fav-static + .amigo-card-menu { margin-left: 0; }
+
+/* ---------- as listas que alguém publicou no perfil ----------
+   Uma linha por lista: até quatro capas pequenas à esquerda, nome e
+   contagem à direita. Tocar abre as obras logo abaixo, no MESMO grid
+   das favoritas — duas telas com o mesmo desenho para a mesma coisa. */
+.perfil-listas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.perfil-lista-item {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  background: none; border: none; padding: 6px 0; font: inherit; color: inherit;
+  cursor: pointer; text-align: left;
+}
+.perfil-lista-capas { display: flex; flex-shrink: 0; }
+/* Sobrepostas: quatro capas de 28px lado a lado ocupariam mais largura
+   do que o nome da lista, que é o que se lê primeiro. */
+.perfil-lista-capas .cover { width: 28px; height: 40px; margin-right: -10px; border-radius: 3px; }
+.perfil-lista-capas .cover:last-child { margin-right: 0; }
+.perfil-lista-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.perfil-lista-item[aria-expanded="true"] { opacity: 0.75; }

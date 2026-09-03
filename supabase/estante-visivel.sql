@@ -136,7 +136,64 @@ create policy "colegas de grupo veem obras" on public.obras for select
 
 
 -- ------------------------------------------------------------
--- 4) A leitura de estante alheia, com lista branca de colunas
+-- 4) A REGRA, num lugar só
+-- ------------------------------------------------------------
+-- Quatro caminhos, e o espelho deles no navegador é `podeVerEstante`
+-- em `lib/relacao.js`. Se os dois discordarem, este vence.
+--
+--   eu mesmo            sempre, em qualquer valor
+--   estante publica     qualquer pessoa LOGADA
+--   amizade aceita      se `estante_visivel` <> 'privado'
+--   colega de grupo     idem
+--
+-- `auth.uid() is null` não passa em nenhum: visitante sem conta usa o
+-- `?share=`, que é a outra porta.
+--
+-- ---------- por que uma função só, e não a condição repetida ----------
+-- Três funções vão precisar desta resposta (a estante, a lista de
+-- coleções do perfil e a coleção aberta). Uma regra de privacidade
+-- copiada em três lugares é uma regra que vai divergir no dia em que
+-- alguém corrigir dois deles — e o terceiro fica aberto sem ninguém
+-- notar, porque nada quebra quando o erro é para MAIS.
+--
+-- `stable` e não `volatile`: o planejador chama uma vez por consulta em
+-- vez de uma vez por linha.
+create or replace function public.pode_ver_estante(dono uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select auth.uid() is not null
+     and (
+       dono = auth.uid()
+       or coalesce(
+            (select p.estante_visivel from public.perfis p where p.user_id = dono),
+            'amigos'
+          ) = 'publico'
+       or (
+         coalesce(
+           (select p.estante_visivel from public.perfis p where p.user_id = dono),
+           'amigos'
+         ) <> 'privado'
+         and (
+           exists (
+             select 1 from public.amizades a
+              where a.status = 'aceita'
+                and ((a.de = auth.uid() and a.para = dono)
+                  or (a.para = auth.uid() and a.de = dono))
+           )
+           or exists (
+             select 1 from public.grupo_membros a
+               join public.grupo_membros b on a.grupo_id = b.grupo_id
+              where a.user_id = auth.uid() and b.user_id = dono
+           )
+         )
+       )
+     )
+$$;
+
+
+-- ------------------------------------------------------------
+-- 5) A leitura de estante alheia, com lista branca de colunas
 -- ------------------------------------------------------------
 -- As MESMAS colunas do `COLUNAS_VISIVEIS` em `services/socialService.js`
 -- mais `midia_id`. Não é coincidência e não deve virar: o que a
@@ -149,20 +206,6 @@ create policy "colegas de grupo veem obras" on public.obras for select
 -- não vai conhecer: ensiná-la abriria a linha inteira, que é
 -- exatamente o que os passos acima evitam. A função responde "estas
 -- doze colunas destas obras" sem dar acesso à tabela.
---
--- ---------- a autorização é reescrita AQUI, inteira ----------
--- `security definer` desliga a RLS, então a função não herda regra
--- nenhuma: os quatro caminhos abaixo são a regra, e o espelho deles no
--- navegador é `podeVerEstante` em `lib/relacao.js`. Se os dois
--- discordarem, este vence.
---
---   eu mesmo            sempre
---   amizade aceita      se `estante_visivel` <> 'privado'
---   colega de grupo     idem
---   qualquer um LOGADO  se `estante_visivel` = 'publico'
---
--- `auth.uid() is null` não passa em nenhum: visitante sem conta usa o
--- `?share=`, que é a outra porta.
 drop function if exists public.estante_do_perfil(uuid);
 
 create function public.estante_do_perfil(dono uuid)
@@ -179,41 +222,13 @@ as $$
     o.tags, o.updated_at, o.midia_id
   from public.obras o
  where o.user_id = dono
-   and auth.uid() is not null
-   and (
-     dono = auth.uid()
-     or (
-       coalesce(
-         (select p.estante_visivel from public.perfis p where p.user_id = dono),
-         'amigos'
-       ) = 'publico'
-     )
-     or (
-       coalesce(
-         (select p.estante_visivel from public.perfis p where p.user_id = dono),
-         'amigos'
-       ) <> 'privado'
-       and (
-         exists (
-           select 1 from public.amizades a
-            where a.status = 'aceita'
-              and ((a.de = auth.uid() and a.para = dono)
-                or (a.para = auth.uid() and a.de = dono))
-         )
-         or exists (
-           select 1 from public.grupo_membros a
-             join public.grupo_membros b on a.grupo_id = b.grupo_id
-            where a.user_id = auth.uid() and b.user_id = dono
-         )
-       )
-     )
-   )
+   and public.pode_ver_estante(dono)
  order by o.updated_at desc
 $$;
 
 
 -- ------------------------------------------------------------
--- 5) Quem pode chamar
+-- 6) Quem pode chamar
 -- ------------------------------------------------------------
 -- Fechada para o `anon` pelo mesmo motivo da `notas_da_comunidade`: o
 -- `revoke ... from public` NÃO tira o direito do `anon`, que o Supabase
@@ -225,7 +240,8 @@ begin
   for f in
     select p.oid::regprocedure as assinatura
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.proname = 'estante_do_perfil'
+     where n.nspname = 'public'
+       and p.proname in ('estante_do_perfil', 'pode_ver_estante')
   loop
     execute format('revoke execute on function %s from anon',   f.assinatura);
     execute format('revoke execute on function %s from public', f.assinatura);
@@ -236,7 +252,7 @@ end $$;
 
 
 -- ------------------------------------------------------------
--- 6) Relatório
+-- 7) Relatório
 -- ------------------------------------------------------------
 -- Não muda nada; só mostra. A linha da distribuição é a que importa
 -- depois de rodar num banco com gente: todo mundo tem de estar em
@@ -287,10 +303,11 @@ select item, situacao from (
     ) then 'VAZANDO' else 'ok' end
 
   union all select 6,
-    'estante_do_perfil() fechada para anon',
+    'as duas funcoes fechadas para anon',
     case when exists (
       select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'public' and p.proname = 'estante_do_perfil'
+       where n.nspname = 'public'
+         and p.proname in ('estante_do_perfil', 'pode_ver_estante')
          and has_function_privilege('anon', p.oid, 'EXECUTE')
     ) then 'ABERTA PARA ANON' else 'ok' end
 

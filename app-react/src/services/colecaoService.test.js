@@ -43,10 +43,9 @@ vi.mock("../lib/supabase", () => ({
 
 import {
   apagarEventosDaLista,
-  despublicarColecao,
+  definirVisibilidadeColecao,
   listaPublica,
   listarColecoes,
-  publicarColecao,
   removerColecao,
 } from "./colecaoService";
 
@@ -68,7 +67,7 @@ describe("nada vaza para fora da conta", () => {
   });
 
   it("despublicar mexe só na coleção daquela pessoa", async () => {
-    await despublicarColecao(EU, "Clássicos");
+    await definirVisibilidadeColecao(EU, "Clássicos", "privada");
     expect(filtros()).toEqual([
       ["user_id", EU],
       ["nome", "Clássicos"],
@@ -104,7 +103,7 @@ describe("republicar devolve o link antigo, e não emite outro", () => {
   // O `share_id` fora do payload é o que faz isso. Mandá-lo emitiria
   // token novo e furaria o endereço que a pessoa já mandou para alguém.
   it("o upsert não escreve `share_id`", async () => {
-    await publicarColecao(EU, "Clássicos");
+    await definirVisibilidadeColecao(EU, "Clássicos", "link");
     const upsert = chamadas.find((c) => c[0] === "upsert");
     expect(upsert[1]).toEqual({ user_id: EU, nome: "Clássicos", visibilidade: "link" });
     expect(upsert[1], "o upsert reemitiu o token").not.toHaveProperty("share_id");
@@ -114,7 +113,7 @@ describe("republicar devolve o link antigo, e não emite outro", () => {
   // Despublicar é `update`, e não `upsert`: criar linha para registrar
   // "isto está privado" seria guardar o padrão como se fosse escolha.
   it("despublicar não cria linha", async () => {
-    await despublicarColecao(EU, "Clássicos");
+    await definirVisibilidadeColecao(EU, "Clássicos", "privada");
     expect(
       chamadas.some((c) => c[0] === "upsert"),
       "despublicar virou upsert"
@@ -142,8 +141,8 @@ describe("erro do banco não é engolido", () => {
   // erro CHEGAR a quem chama.
   it.each([
     ["listarColecoes", () => listarColecoes(EU)],
-    ["publicarColecao", () => publicarColecao(EU, "x")],
-    ["despublicarColecao", () => despublicarColecao(EU, "x")],
+    ["definirVisibilidadeColecao (link)", () => definirVisibilidadeColecao(EU, "x", "link")],
+    ["definirVisibilidadeColecao (privada)", () => definirVisibilidadeColecao(EU, "x", "privada")],
     ["removerColecao", () => removerColecao(EU, "x")],
     ["apagarEventosDaLista", () => apagarEventosDaLista(EU, "x")],
     ["listaPublica", () => listaPublica("tok")],

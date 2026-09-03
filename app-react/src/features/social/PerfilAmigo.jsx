@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import * as social from "../../services/socialService";
+import * as colecaoService from "../../services/colecaoService";
 import { estaArquivada } from "../../lib/arquivo";
 import { relacaoCom, acaoDeSeguir, podeVerEstante } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
@@ -50,6 +51,18 @@ export default function PerfilAmigo() {
   // sempre quando a consulta falhava. São duas coisas diferentes e
   // agora têm dois nomes.
   const [erro, setErro] = useState(false);
+  // ---------- as listas, carimbadas com o dono ----------
+  // O estado guarda DE QUEM ele é. Sem isso, trocar de perfil exigiria
+  // um `setListas(null)` no corpo do efeito — e limpar assim é o que o
+  // React chama de renderização em cascata (o lint reclama, e com
+  // razão: a tela desenha uma vez com o dado errado antes de limpar).
+  //
+  // `null` é "ainda não sei"; `[]` é "nenhuma", e nesse caso o cartão
+  // inteiro some — um cartão vazio explicando que está vazio é ruído em
+  // cima de quem não publicou lista nenhuma.
+  const [listas, setListas] = useState(null);
+  const [aberta, setAberta] = useState(null);
+  const [obrasDaLista, setObrasDaLista] = useState(null);
   // desfazer amizade em dois toques: o botão vira "Confirmar?" antes de
   // valer. Era uma linha a mais em cada amigo da lista antiga — aqui está
   // ao lado de quem é a pessoa, e não a um toque de distância por engano.
@@ -94,6 +107,50 @@ export default function PerfilAmigo() {
       vivo = false;
     };
   }, [amigoPerfilAberto.id, mostrarToast, verEstante]);
+
+  // ---------- as listas ----------
+  // Consulta separada da estante porque a resposta é outra (nome,
+  // contagem e capas, e nunca o `share_id` — ver
+  // supabase/listas-no-perfil.sql). Falha em silêncio: não conseguir
+  // listar as coleções não pode derrubar o perfil, que é o que a pessoa
+  // veio ver. E enquanto o SQL não for rodado a chamada falha para todo
+  // mundo, com o mesmo efeito — o cartão não aparece.
+  useEffect(() => {
+    if (!verEstante) return;
+    let vivo = true;
+    const de = amigoPerfilAberto.id;
+    colecaoService
+      .listasDoPerfil(de)
+      .then((itens) => vivo && setListas({ de, itens }))
+      .catch(() => vivo && setListas({ de, itens: [] }));
+    return () => {
+      vivo = false;
+    };
+  }, [amigoPerfilAberto.id, verEstante]);
+
+  // O carimbo do dono valendo: estado de OUTRO perfil não é meu estado.
+  const minhasListas = listas && listas.de === amigoPerfilAberto.id ? listas.itens : null;
+  const abertaAgora = aberta && aberta.de === amigoPerfilAberto.id ? aberta.nome : null;
+
+  // Tocar na lista aberta fecha; tocar noutra troca. Sem esta segunda
+  // parte, abrir a segunda lista deixaria as obras da primeira na tela
+  // até a resposta chegar.
+  const abrirLista = async (nome) => {
+    const de = amigoPerfilAberto.id;
+    if (abertaAgora === nome) {
+      setAberta(null);
+      return;
+    }
+    setAberta({ de, nome });
+    setObrasDaLista(null);
+    try {
+      const itens = await colecaoService.listaDoPerfil(de, nome);
+      setObrasDaLista({ de, nome, itens });
+    } catch (e) {
+      setObrasDaLista({ de, nome, itens: [] });
+      mostrarToast("Não foi possível abrir a lista.");
+    }
+  };
 
   const amizade = amizades.find(
     (a) =>
@@ -244,6 +301,57 @@ export default function PerfilAmigo() {
               </div>
             )}
           </section>
+
+          {/* ---------- as listas ----------
+              O cartão só existe quando há lista: quem não publicou
+              nenhuma não precisa de um cartão dizendo isso, e quem não
+              rodou o SQL cai no mesmo caminho (a chamada falha e vira
+              lista vazia). Nada aparece, nada explica o que não há. */}
+          {minhasListas && minhasListas.length > 0 && (
+            <section className="perfil-card">
+              <span className="perfil-handle alt">Listas</span>
+              <h3 className="perfil-section-title display">Listas no perfil</h3>
+              <ul className="perfil-listas">
+                {minhasListas.map((l) => (
+                  <li key={l.nome}>
+                    <button
+                      type="button"
+                      className="perfil-lista-item"
+                      onClick={() => abrirLista(l.nome)}
+                      aria-expanded={abertaAgora === l.nome}
+                    >
+                      <span className="perfil-lista-capas" aria-hidden="true">
+                        {(l.capas || []).slice(0, 4).map((c, i) => (
+                          <Capa key={i} url={c} nome="" />
+                        ))}
+                      </span>
+                      <span className="perfil-lista-texto">
+                        <strong>{l.nome}</strong>
+                        <span className="label-hint">
+                          {l.itens} {l.itens === 1 ? "obra" : "obras"}
+                        </span>
+                      </span>
+                    </button>
+
+                    {abertaAgora === l.nome && (
+                      <div className="perfil-fav-grid">
+                        {!obrasDaLista || obrasDaLista.nome !== l.nome ? (
+                          <p className="perfil-empty">Carregando…</p>
+                        ) : (
+                          obrasDaLista.itens.map((o) => (
+                            <div className="perfil-fav-item somente-ver" key={o.id}>
+                              <Capa url={o.cover_url} nome={o.name} />
+                              <span className="perfil-fav-nome">{o.name}</span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
     </div>

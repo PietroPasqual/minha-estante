@@ -84,6 +84,13 @@ contagens-do-feed.sql
 # recriar as versões antigas por cima, e "Só eu" viraria enfeite.
 estante-visivel.sql
 
+# ---------- 8.7 as listas no perfil ----------
+# Depois do `estante-visivel.sql`: as duas funções daqui autorizam pela
+# `pode_ver_estante`, que nasce lá. E depois do retrato, que é quem cria
+# a `colecoes` com o CHECK de dois estados — este arquivo o substitui
+# por um de três.
+listas-no-perfil.sql
+
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
 # Ele reescreve as políticas trocando `auth.uid()` por
 # `(select auth.uid())`, para a função ser avaliada uma vez por consulta
