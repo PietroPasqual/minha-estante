@@ -32,11 +32,10 @@ versão que estava no ar:
 
 O #208 continua aberto para revisão, mas **não está mais travado por isto**.
 
-**Falta conferir na mão:** esta sessão não consegue chamar o domínio do
-projeto (o proxy bloqueia), então a função não foi exercitada de ponta a
-ponta. Abrir o app e buscar um mangá confirma. Se algo der errado, o app
-em produção ainda tem os proxies públicos como reserva — eles só saem
-quando o #208 for mergeado, e é por isso que esta era a ordem certa.
+**Conferido em 02/09/2026**, pelos logs de borda do projeto: 9 POST com
+status 200, nenhum 401, nenhum 400 e nenhum 429. Ou seja, o `verify_jwt`
+não barrou ninguém, a lista fechada de rotas aceitou os caminhos que o
+app manda de verdade, e o limite não disparou.
 
 ## 2. ~~Republicar as duas outras buscas, agora com JWT~~ — FEITO em 02/09/2026
 
@@ -59,12 +58,23 @@ inteira de campos do TMDB, `resultados` incluso), e que a `buscar-tmdb`
 continua lendo o mesmo segredo `TMDB_KEY` — se o nome tivesse mudado, a
 busca de série e filme pararia calada.
 
-**Falta conferir na mão**, pelo mesmo motivo do item 1: esta sessão não
-alcança o domínio do projeto. Abrir o formulário de nova obra e buscar
-uma série e um mangá confirma as duas.
+**Conferido em 02/09/2026**, com o app real e com os logs de borda:
 
-Se algo tiver quebrado, o rollback é republicar a versão anterior:
-`git revert` do commit correspondente no #208 e `functions deploy`.
+| função | POST | status | tempo médio |
+|---|---|---|---|
+| `buscar-mangadex` | 9 | 200 | 1132 ms |
+| `buscar-mangaupdates` | 4 | 200 | 2356 ms |
+| `buscar-tmdb` | 5 | 200 | 884 ms |
+
+Nenhum 401, 400 ou 429 em nenhuma das três, e os `OPTIONS` do preflight
+também respondem 200.
+
+Uma observação que sai daí: a `buscar-mangaupdates` leva **2,4 s** em
+média, quase o triplo da `buscar-tmdb`. É esperado — ela faz duas
+chamadas em sequência à API de fora (busca e depois detalhe, porque só o
+detalhe traz `latest_chapter`). Não é defeito, mas é a fonte mais lenta
+da lista de sugestões, e o cache de 30 min que entrou com esta versão
+existe justamente para isso.
 
 ## 3. O aviso de capítulo novo — NÃO EXISTE, em nenhuma ponta
 
