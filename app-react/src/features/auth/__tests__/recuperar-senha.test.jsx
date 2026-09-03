@@ -126,21 +126,51 @@ describe("toda tela que pede senha usa a mesma porta", () => {
   // a tela nova entrar sem ninguém conferir se ela usa a porta única.
   // Se você chegou aqui por causa disso: confira a tela nova e suba o
   // número.
-  it("são exatamente 3 telas com campo de senha", () => {
+  it("são exatamente 4 telas com campo de senha", () => {
     expect(comSenha.map((f) => f.slice(f.indexOf("features"))).sort()).toEqual([
       "features/auth/AuthScreen.jsx",
       "features/auth/RecoveryModal.jsx",
+      "features/perfil/ApagarContaCard.jsx",
       "features/perfil/ConfiguracoesTab.jsx",
     ]);
   });
 
+  // ---------- DEFINIR uma senha não é CONFERIR a que já existe --------
+  // A quarta tela chegou com a exclusão de conta, e ela quebrou a regra
+  // antiga pelo motivo certo: ela não define senha nenhuma. Só
+  // reautentica, com `conferirSenha`, antes de um ato irreversível.
+  //
+  // Obrigá-la a passar pelo `lib/senha.js` seria pior do que inútil.
+  // O `problemaNaSenha` exige letra E número — regra de senha NOVA. Quem
+  // criou a conta antes dela tem uma senha que não passa, e recusá-la
+  // aqui trancaria a pessoa fora da própria exclusão, com a senha certa
+  // na mão.
+  //
+  // Então a trava passa a distinguir as duas coisas em vez de tratá-las
+  // como uma. Quem DEFINE tem `novaSenha` no arquivo; quem só confere,
+  // não. A propriedade que importa — nenhuma tela nova entra sem alguém
+  // olhar — continua valendo, porque a contagem exata acima não mudou de
+  // natureza.
+  const define = (src) => /novaSenha/.test(src) || !/conferirSenha/.test(src);
+
   for (const arquivo of comSenha) {
     const nome = arquivo.slice(arquivo.indexOf("features"));
-    it(`${nome} não escreve a regra de senha à mão`, () => {
-      const src = readFileSync(arquivo, "utf8");
-      // o número 6 solto numa comparação é a regra duplicada
-      expect(src).not.toMatch(/\.length\s*<\s*6/);
-      expect(src).toMatch(/from "(\.\.\/)+lib\/senha"/);
-    });
+    const src = readFileSync(arquivo, "utf8");
+
+    if (define(src)) {
+      it(`${nome} não escreve a regra de senha à mão`, () => {
+        // o número 6 solto numa comparação é a regra duplicada
+        expect(src).not.toMatch(/\.length\s*<\s*6/);
+        expect(src).toMatch(/from "(\.\.\/)+lib\/senha"/);
+      });
+    } else {
+      it(`${nome} só confere a senha, e não inventa regra para ela`, () => {
+        // Nem a regra à mão, nem a regra de senha nova: uma tela de
+        // reautenticação que valida formato recusa senha legítima.
+        expect(src).not.toMatch(/\.length\s*<\s*6/);
+        expect(src).not.toMatch(/problemaNaSenha/);
+        expect(src).toMatch(/conferirSenha/);
+      });
+    }
   }
 });

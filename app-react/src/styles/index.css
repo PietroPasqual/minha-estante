@@ -3412,8 +3412,49 @@
   .conversa-acoes { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .conversa-acoes .con-btn { margin: 0; white-space: nowrap; }
   .conversa-membros { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
-  /* passo de confirmar de sair/excluir grupo */
+  /* passo de confirmar de sair/excluir grupo, e também o fluxo de apagar
+     a conta — mesma cor, mesma promessa: o que este botão faz não volta */
   .con-btn.perigo { border-color: var(--red); background: var(--red); color: var(--sobre-acento); }
+
+  /* ---------- apagar a conta ----------
+     Fica no fim de Configurações, separado por uma linha do resto. A
+     borda vermelha e o afastamento existem para a seção não ser
+     confundida com as outras: tudo acima dela é reversível, e ela não.
+
+     Sem cor de fundo alarmante no repouso. O card fechado mostra só o
+     aviso e um botão; encher a tela de vermelho antes de a pessoa pedir
+     é gritar com quem só está lendo as configurações. */
+  .apagar-conta {
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 2.5px solid var(--red);
+  }
+
+  .apagar-conta-aviso { color: var(--muted); font-size: 13.5px; margin: 6px 0 12px; }
+
+  .apagar-conta-fluxo { display: flex; flex-direction: column; gap: 10px; }
+
+  .apagar-conta-fluxo label { font-size: 13.5px; font-weight: 700; }
+
+  .apagar-conta-fluxo input {
+    border: 2.5px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 11px 12px;
+    /* 16px: abaixo disso o Safari do iPhone dá zoom sozinho ao focar, e
+       a tela pula de escala no meio de uma confirmação. */
+    font-size: 16px;
+    border-radius: 8px;
+  }
+
+  .apagar-conta-lista { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
+  .apagar-conta-lista li { margin: 2px 0; }
+
+  .apagar-conta-erro { color: var(--red); font-weight: 700; font-size: 13.5px; }
+
+  /* Os botões quebram linha no celular: "Baixar meus dados" e "Já
+     baixei, continuar" lado a lado não cabem em 360px. */
+  .apagar-conta-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
   /* o "voltar" só existe no celular, onde a lista dá lugar à conversa */
   .conversa-voltar {
     display: none;

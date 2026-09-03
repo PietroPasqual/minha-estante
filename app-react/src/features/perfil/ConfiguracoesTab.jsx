@@ -13,6 +13,7 @@ import ListasOrfasCard from "./ListasOrfasCard";
 import BackupCard from "./BackupCard";
 import ImportarCard from "./ImportarCard";
 import CapasCard from "./CapasCard";
+import ApagarContaCard from "./ApagarContaCard";
 
 // Os rótulos dos três valores de `VISIBILIDADES` (lib/relacao.js), na
 // mesma ordem — do mais fechado ao mais aberto.
@@ -356,8 +357,7 @@ export default function ConfiguracoesTab() {
 
       <div className="field">
         <label htmlFor="p-atual">
-          Senha atual{" "}
-          <span className="label-hint">(para trocar a senha ou o e-mail)</span>
+          Senha atual <span className="label-hint">(para trocar a senha ou o e-mail)</span>
         </label>
         <input
           id="p-atual"
@@ -452,14 +452,15 @@ export default function ConfiguracoesTab() {
         </button>
       </div>
 
-      <button
-        type="button"
-        className="btn-sair-perfil"
-        onClick={sairDaConta}
-        disabled={saindo}
-      >
+      <button type="button" className="btn-sair-perfil" onClick={sairDaConta} disabled={saindo}>
         <IconSair /> {saindo ? "Saindo…" : "Sair da conta"}
       </button>
+
+      {/* Depois do "Sair", e separado por uma linha: nada mais nesta tela
+          é irreversível. Quem procura isto sabe o que procura; quem não
+          procura não deve tropeçar. É o que a seção 7 do
+          `supabase/EXCLUSAO-DE-CONTA.md` pediu. */}
+      <ApagarContaCard />
     </div>
   );
 }
