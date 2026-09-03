@@ -219,12 +219,33 @@ Serão apagados:
 
 1. ~~**Sua decisão** nos dois pontos da seção 4.~~ — tomadas em
    03/09/2026, e escritas lá.
-2. `supabase/functions/apagar-conta/` — a função, com `verify_jwt`, o
-   `sub` do token como única fonte de identidade, e a service-role key
-   num secret.
+2. `supabase/functions/apagar-conta/` — **escrita em 03/09/2026, e NÃO
+   publicada.** São três arquivos, e a divisão é o que a torna
+   verificável sem deploy:
+
+   - `plano.ts` — as decisões (quem é apagado, o que é essencial, a
+     ordem). 11 testes.
+   - `executar.ts` — a orquestração: continuar depois de uma falha, não
+     apagar o Auth com pendência, não deixar um balde derrubar o outro.
+     11 testes, com as operações injetadas.
+   - `index.ts` — a casca do Deno. Monta o cliente, traduz cada operação
+     para uma chamada, devolve JSON. É a única parte não testável sem
+     publicar, e por isso é a mais fina possível.
+
+   **Publicar exige duas coisas suas:**
+
+   ```
+   npx supabase secrets set SUPABASE_SERVICE_ROLE_KEY=...
+   npx supabase functions deploy apagar-conta
+   ```
+
+   Sem `--no-verify-jwt`, e isso não é detalhe: é a conferência de
+   assinatura do gateway que permite confiar no `sub`.
 3. ~~`filaLimpar(userId)` em `lib/fila.js`.~~ — FEITO em 03/09/2026.
-4. A tela, em Configurações, separada do resto por uma linha e com o
-   fluxo dos passos 1–6.
+4. ~~A tela, em Configurações, separada do resto por uma linha e com o
+   fluxo dos passos 1–6.~~ — FEITA em 03/09/2026. Ela está completa e
+   inerte: os passos 1 a 5 funcionam, e o 6 recebe "a exclusão ainda não
+   foi publicada" enquanto a função não estiver no ar.
 5. SQL: **um `alter table`**, e ele é o primeiro passo, não o último —
    `denuncias.denunciante_id` é `not null` hoje (conferido em
    03/09/2026), então o `update` que a seção 4.2 decidiu não roda sem
