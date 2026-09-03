@@ -19,10 +19,14 @@ export default defineConfig({
       output: {
         // separa as bibliotecas grandes em arquivos próprios: o navegador
         // as guarda em cache e não rebaixa tudo a cada atualização do app
-        manualChunks: {
-          supabase: ["@supabase/supabase-js"],
-          motion: ["motion"],
-          vendor: ["react", "react-dom", "zustand"],
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("@supabase/supabase-js")) return "supabase";
+          if (/node_modules\/(motion|framer-motion)\//.test(id)) return "motion";
+          if (
+            /node_modules\/(react|react-dom|scheduler|zustand|use-sync-external-store)\//.test(id)
+          )
+            return "vendor";
         },
       },
     },
