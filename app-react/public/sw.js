@@ -117,6 +117,59 @@ const ehImutavel = (req) => {
   }
 };
 
+// ---------- "sem rede" e "rede que não responde" não são a mesma coisa ----
+// O `.catch` só entra quando o `fetch` REJEITA — offline de verdade, o
+// avião ligado. A rede ruim não rejeita: ela pendura. Portal de wi-fi que
+// não deixa sair, metrô, 3G no fim do sinal — o pedido fica aberto, o
+// `respondWith` fica pendente, e a pessoa olha a tela em branco com uma
+// cópia perfeitamente boa guardada a um centímetro dali.
+//
+// A espera só existe quando há resposta guardada: sem cópia, esperar é a
+// única coisa que pode dar certo, e devolver 503 antes da hora seria
+// trocar uma demora por uma falha.
+//
+// A busca NÃO é cancelada quando o tempo estoura. Ela segue e grava a
+// versão nova no cache pelo `waitUntil` do `daRede` — quem esperou vê a
+// página de antes agora, e a de agora no próximo carregamento. Cancelar
+// economizaria bytes que já estavam quase todos na mão.
+const LIMITE_DE_ESPERA = 5000;
+
+const semRedeNemCache = async (req) => {
+  if (req.mode === "navigate") {
+    const raiz = await caches.match("/");
+    if (raiz) return raiz;
+  }
+  // último recurso: resposta explícita em vez de undefined
+  return new Response("Sem conexão e sem versão em cache.", {
+    status: 503,
+    statusText: "Offline",
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+};
+
+const comEsperaLimitada = async (req, e) => {
+  // A REDE PRIMEIRO, e a consulta ao cache depois: invertido, a
+  // navegação passava a esperar uma leitura de cache antes de tocar na
+  // rede — pouco, mas na direção errada num caminho que existe
+  // justamente para ser rede-primeiro.
+  //
+  // `null` em vez de rejeitar: quem chama precisa distinguir "a rede
+  // falhou" de "a rede demorou", e as duas terminam no mesmo lugar.
+  const rede = daRede(req, e).then(
+    (r) => r,
+    () => null
+  );
+  const cacheado = await caches.match(req);
+
+  if (!cacheado) return (await rede) || semRedeNemCache(req);
+
+  const primeira = await Promise.race([
+    rede,
+    new Promise((r) => setTimeout(() => r(null), LIMITE_DE_ESPERA)),
+  ]);
+  return primeira || cacheado;
+};
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
 
@@ -152,24 +205,9 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  e.respondWith(
-    daRede(req, e).catch(async () => {
-      // offline: tenta o cache; se for navegação e não houver, cai na raiz
-      const cacheado = await caches.match(req);
-      if (cacheado) return cacheado;
-      if (req.mode === "navigate") {
-        const raiz = await caches.match("/");
-        if (raiz) return raiz;
-      }
-      // último recurso: resposta explícita em vez de undefined
-      return new Response("Sem conexão e sem versão em cache.", {
-        status: 503,
-        statusText: "Offline",
-        headers: { "Content-Type": "text/plain; charset=utf-8" },
-      });
-    })
-  );
+  e.respondWith(comEsperaLimitada(req, e));
 });
+
 
 // ---------- Push de capítulo novo ----------
 // Recebe o aviso enviado pela Edge Function (veja /supabase).
@@ -180,8 +218,15 @@ self.addEventListener("push", (e) => {
   e.waitUntil(
     self.registration.showNotification(dados.titulo, {
       body: dados.corpo,
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      // ---------- este caminho não existia ----------
+      // O arquivo chama-se `icone-192.png`, com E, como todo ícone do
+      // public/ e como o manifest.json já apontava. Aqui estava
+      // `icon-192.png`: toda notificação de capítulo novo pedia um
+      // arquivo inexistente e saía com o ícone genérico do sistema, sem
+      // erro nenhum em lugar nenhum — o navegador simplesmente desenha o
+      // padrão dele quando o `icon` não carrega.
+      icon: "/icone-192.png",
+      badge: "/icone-192.png",
       tag: "capitulos-novos",
     })
   );
