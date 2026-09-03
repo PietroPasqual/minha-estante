@@ -12,10 +12,33 @@ export function useSync() {
   const sincronizar = useStore((s) => s.sincronizar);
   const mostrarToast = useStore((s) => s.mostrarToast);
   const gravarCapsPendentes = useStore((s) => s.gravarCapsPendentes);
+  // ---------- o id, e não o objeto ----------
+  // O Supabase entrega um `user` NOVO a cada evento de auth, inclusive na
+  // renovação de token, de hora em hora. Assinar o objeto faria a
+  // sincronização disparar a cada renovação; assinar o id não, porque o
+  // `useAuth` só chama `setUser` quando o id muda (está escrito lá).
+  const userId = useStore((s) => s.user?.id);
+
+  // ---------- sincronizar quando a SESSÃO chega ----------
+  // Isto era uma linha dentro do efeito de baixo: `sincronizar()` na
+  // montagem, com dependências que são todas ações de referência fixa —
+  // ou seja, uma vez só, no início.
+  //
+  // E no início não há sessão. Quem a restaura é o `useAuth`, num efeito
+  // que roda DEPOIS; `sincronizar` desiste na primeira linha quando não
+  // há `user`. Resultado: pendência de sessão anterior não subia ao
+  // abrir o app — ficava esperando um evento `online`, que num aparelho
+  // que já está conectado pode não vir nunca.
+  //
+  // Efeito próprio, e não uma dependência a mais no de baixo: aquele
+  // registra quatro listeners, e re-registrá-los a cada login seria
+  // trabalho à toa.
+  useEffect(() => {
+    if (!userId) return;
+    sincronizar();
+  }, [userId, sincronizar]);
 
   useEffect(() => {
-    sincronizar(); // pendências de sessões anteriores
-
     const aoVoltar = () => sincronizar();
     const aoCair = () =>
       mostrarToast("Sem conexão — suas alterações ficam salvas aqui e sobem depois.");

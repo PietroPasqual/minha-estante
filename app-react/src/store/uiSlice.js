@@ -82,6 +82,11 @@ const AO_TROCAR_DE_TELA = {
   amigoPerfilAberto: null,
   confirmarId: null,
   selecionadas: [],
+  // Entra aqui pelo mesmo motivo do `confirmarId`: é uma pergunta sobre
+  // ALGO que está na tela. Trocar de tela leva o alvo embora, e um modal
+  // perguntando "por que você quer denunciar isto?" sobre conteúdo que
+  // não está mais à vista é pergunta sem contexto.
+  denunciaAberta: null,
 };
 
 export const criarUiSlice = (set, get) => ({
@@ -126,6 +131,11 @@ export const criarUiSlice = (set, get) => ({
   // A estante passa a ser a entrada. "social" e "perfil" seguem iguais.
   secao: "lib",
 
+  // Aba interna do perfil. Continua fora da gramática da URL: Perfil e
+  // Configurações são a mesma seção, e esta chave só permite que um atalho
+  // interno abra diretamente o conteúdo já existente.
+  abaPerfil: "perfil",
+
   abaSocial: "amigos", // amigos (gente + conversas) | trilha
 
   amigoAberto: null, // { id, nome } — estante de amigo aberta
@@ -153,6 +163,22 @@ export const criarUiSlice = (set, get) => ({
   repostarAberto: null,
 
   rankingAberto: false,
+
+  // ---------- o alvo que está sendo denunciado ----------
+  // `null` = fechado; aberto é `{ tipo, alvoId, titulo }`, uma fotografia
+  // tirada pela tela no instante do toque — mesma forma de
+  // `repostarAberto`.
+  //
+  // Mora na loja, e não em estado local de cada tela, porque são TRÊS
+  // superfícies chamando o mesmo modal (perfil do amigo, estante do
+  // amigo e conversa). Com estado local seriam três cópias do modal no
+  // pedaço de cada uma; assim é um `lazy()` só, baixado por quem
+  // realmente for denunciar alguma coisa.
+  //
+  // O `titulo` é só para a tela dizer o que está sendo denunciado. Quem
+  // grava o contexto é o BANCO, lendo do alvo — nada do que vai para a
+  // tabela vem daqui.
+  denunciaAberta: null,
 
   selecionadas: [], // ids marcados no modo de seleção múltipla
 
@@ -195,6 +221,23 @@ export const criarUiSlice = (set, get) => ({
 
   toast: null, // { msg, desfazer }
 
+  // Uma versão nova do app já baixou e está esperando. Fica na loja, e
+  // não só no toast, porque o toast some quando outro aviso o substitui
+  // — e a versão nova continua lá esperando depois disso.
+  atualizacaoPronta: false,
+
+  // ---------- avisar, e NÃO recarregar sozinho ----------
+  // Recarregar por baixo de quem está no meio de uma resenha ou de uma
+  // mensagem perde o texto. Quem decide a hora é quem está digitando.
+  avisarAtualizacao: () => {
+    if (get().atualizacaoPronta) return;
+    set({ atualizacaoPronta: true });
+    get().mostrarToast("Nova versão disponível", null, null, {
+      label: "Recarregar",
+      onClick: () => window.location.reload(),
+    });
+  },
+
   setAba: (aba) => {
     escrever("estante:tab", aba);
     set({ aba, confirmarId: null });
@@ -219,7 +262,11 @@ export const criarUiSlice = (set, get) => ({
   // seção, então trocar só a seção não bastava: com o perfil de alguém
   // aberto, tocar em "Perfil" continuava mostrando o perfil da pessoa —
   // parecia que você tinha entrado no perfil dela.
-  abrirPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "perfil" }),
+  abrirPerfil: () =>
+    set({ ...AO_TROCAR_DE_TELA, secao: "perfil", abaPerfil: "perfil" }),
+
+  setAbaPerfil: (abaPerfil) =>
+    set({ abaPerfil: abaPerfil === "config" ? "config" : "perfil" }),
 
   fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
 
@@ -273,14 +320,20 @@ export const criarUiSlice = (set, get) => ({
   // conversa abre com a mensagem já escrita, para a pessoa só revisar e
   // mandar. Quem abre o chat de qualquer outro lugar não passa nada, e
   // a caixa nasce vazia como sempre.
-  abrirChat: (tipo, id, nome, rascunho = "") =>
+  abrirChat: (tipo, id, nome, rascunho = "") => {
     set({
       ...AO_TROCAR_DE_TELA,
       secao: "social",
       abaSocial: "amigos",
       chatAberto: { tipo, id, nome, rascunho },
       naoLidas: get().naoLidas.filter((x) => x !== id), // abriu: deixa de ser não lida
-    }),
+    });
+    // E no servidor também: sem isto, o pontinho volta na próxima
+    // abertura do app, e continua aceso no outro aparelho. Falha em
+    // silêncio de propósito — marcar leitura é consequência de abrir a
+    // conversa, e não pode impedir a pessoa de ler.
+    get().marcarLidaNoServidor(tipo, id);
+  },
 
   fecharChat: () => set({ chatAberto: null }),
 
@@ -367,10 +420,15 @@ export const criarUiSlice = (set, get) => ({
   // rótulo próprio ({ label, onClick }) para avisos que oferecem uma
   // ação sem ser "voltar atrás" — hoje só o convite para adicionar
   // legenda ao post de começar/terminar (ver `publicarComLegenda`).
+  //
+  // `ms: null` deixa o aviso na tela até alguém agir. Existe por um caso
+  // só, e ele justifica: o aviso de versão nova não pode sumir sozinho.
+  // Um recado que aparece por três segundos enquanto a pessoa digita uma
+  // resenha é um recado que não foi dado.
   mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200, acao = null) => {
     clearTimeout(toastTimer);
     set({ toast: { msg, desfazer, acao } });
-    toastTimer = setTimeout(() => set({ toast: null }), ms);
+    if (ms !== null) toastTimer = setTimeout(() => set({ toast: null }), ms);
   },
 
   fecharToast: () => {
@@ -407,6 +465,10 @@ export const criarUiSlice = (set, get) => ({
   abrirRepostar: (info) => set({ repostarAberto: info }),
 
   fecharRepostar: () => set({ repostarAberto: null }),
+
+  abrirDenuncia: (alvo) => set({ denunciaAberta: alvo }),
+
+  fecharDenuncia: () => set({ denunciaAberta: null }),
 
   abrirRanking: () => set({ rankingAberto: true }),
 

@@ -65,6 +65,7 @@ describe("renderização dos componentes", () => {
       confirmarId: null,
       toast: null,
       carregando: false,
+      capasQuebradas: {},
       amizades: [],
       grupos: [],
       nomes: {},
@@ -78,6 +79,20 @@ describe("renderização dos componentes", () => {
     expect(screen.getByText("Solo Leveling")).toBeTruthy();
     expect(screen.getByText("12")).toBeTruthy();
     expect(screen.getByText(/9\/10/)).toBeTruthy();
+  });
+
+  it("Card troca uma capa quebrada pela inicial da obra", () => {
+    const quebrada = obra({ cover_url: "https://capas.invalid/solo-leveling.jpg" });
+    useStore.setState({ obras: [quebrada] });
+    const { container } = render(<Card obra={quebrada} confirmando={false} />);
+
+    fireEvent.error(screen.getByAltText("Capa de Solo Leveling"));
+
+    expect(container.querySelector("img.cover")).toBeNull();
+    expect(container.querySelector(".cover-ph")?.textContent).toBe("S");
+    expect(useStore.getState().capasQuebradas["1"]).toBe(
+      "https://capas.invalid/solo-leveling.jpg"
+    );
   });
 
   it("Card mostra 'Confirmar?' quando a prop indica", () => {

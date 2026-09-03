@@ -5,7 +5,46 @@
 
 import { escreverJson, lerJson, remover } from "./armazenamento";
 
-const CHAVE = "sync:fila";
+// ---------- a fila é DE UMA CONTA, não do aparelho ----------
+// Ela era uma chave só, `sync:fila`, e nada nela dizia de quem era. Só
+// `sairComSeguranca` a esvaziava — o caminho deliberado de sair. Sessão
+// expirada, token que não renova e login de outra aba passam por
+// `setUser`, que limpa dezoito chaves de estado e não tocava nesta.
+//
+// O resultado é o pior tipo de defeito que este app pode ter: a conta B
+// enviando, com as credenciais dela, o que a conta A escreveu sem rede.
+// Como `obras.user_id` tem `default auth.uid()`, a obra de A nasceria
+// dentro da estante de B.
+//
+// Agora cada conta tem a sua gaveta, e a operação carrega o dono. As
+// duas coisas, e não uma: a chave separa, e o `userId` de cada operação
+// é o que permite RECUSAR o que estiver na gaveta errada em vez de
+// confiar no nome dela.
+const PREFIXO = "sync:fila";
+
+// A chave de antes desta versão. Fica aqui só para a migração de uma vez
+// — ver `adotarFilaAntiga`.
+const CHAVE_ANTIGA = PREFIXO;
+
+const chaveDe = (dono) => `${PREFIXO}:${dono}`;
+
+// ---------- quem é a conta ativa ----------
+// Estado de módulo, como o `contador`, o `noAr` e o `emVoo` logo abaixo:
+// existe UMA sessão por vez, e a fila é dela. Quem diz é o `setUser` do
+// authSlice, que é o único lugar do app onde a sessão muda.
+//
+// Nasce nulo de propósito. Sem conta não se lê fila nenhuma (devolve
+// vazio) e não se ENFILEIRA: perder uma escrita porque ninguém disse de
+// quem ela é seria trocar o defeito de misturar pelo de sumir. Por isso
+// `filaAdd` recusa alto, com erro, em vez de engolir.
+let conta = null;
+
+export function filaConta(dono) {
+  conta = dono || null;
+  return conta;
+}
+
+export const filaContaAtual = () => conta;
 
 export const estaOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
@@ -45,28 +84,152 @@ export function idRealDe(tmp) {
   return UUID.test(s) ? s : null;
 }
 
+// ---------- que tipo de falha foi esta ----------
+// Antes havia uma pergunta só — `erroDeRede` — e todo o resto caía num
+// `catch` que devolvia a operação para a fila sem olhar. Uma falha de
+// validação, de RLS ou de coluna inexistente voltava para a fila e
+// reaparecia a cada abertura do app, para sempre, sem ninguém saber.
+//
+// A classe importa porque as curas são opostas: rede se resolve
+// esperando; RLS e validação não se resolvem nunca sozinhas. Só quem
+// distingue as duas pode parar de tentar sem descartar.
+//
+// Os códigos são os do PostgREST/Postgres, e estão aqui em vez de
+// espalhados por `if`s: 42501 é RLS/permissão, 23503 é chave estrangeira,
+// 23514 é CHECK, 22P02 é tipo inválido, 42703/42P01 são coluna e tabela
+// que não existem, PGRST20x é a API não achar a função ou a tabela.
+export function classeDoErro(e) {
+  if (!e) return "desconhecido";
+  const codigo = String(e.code || "");
+  const msg = String(e.message || e || "");
+
+  if (/timeout|timed out|ETIMEDOUT|57014/i.test(codigo + " " + msg)) return "timeout";
+  if (erroDeRede(e)) return "rede";
+  if (codigo === "42501" || /row-level security|permission denied/i.test(msg)) return "rls";
+  if (codigo === "23503") return "fk";
+  if (codigo === "23514" || codigo === "22P02" || codigo === "23502") return "validacao";
+  if (codigo === "42703" || codigo === "42P01" || /^PGRST2/.test(codigo)) return "ausente";
+  return "desconhecido";
+}
+
+// ---------- isto vai se resolver esperando? ----------
+// Rede e timeout, sim. RLS, validação e chave estrangeira, não: elas
+// dependem de o banco ou o dado mudarem, e nenhuma quantidade de
+// tentativas muda qualquer um dos dois.
+//
+// "Coluna/tabela ausente" é o caso interessante e fica de fora dos
+// permanentes de propósito: quem não rodou o `.sql` ainda vai rodar, e
+// aí a operação passa. Ela não fica tentando à toa porque o backoff a
+// espaça, e o teto de tentativas acaba mandando-a para a quarentena.
+const PERMANENTES = new Set(["rls", "validacao", "fk"]);
+
+// ---------- quantas vezes, e de quanto em quanto ----------
+// Sete tentativas com dobra a partir de 30s dão pouco mais de 32 minutos
+// até a última — tempo de sobra para uma rede instável se resolver, e
+// pouco o bastante para a pessoa ainda associar o aviso ao que fez.
+//
+// O teto de 30 minutos entre tentativas existe para o app que fica
+// semanas aberto no computador não chegar a intervalos de dias.
+const TENTATIVAS_MAX = 7;
+const ESPERA_BASE = 30_000;
+const ESPERA_TETO = 30 * 60_000;
+
+const proximaEspera = (tentativas) =>
+  Math.min(ESPERA_BASE * 2 ** Math.max(0, tentativas - 1), ESPERA_TETO);
+
+// ---------- a operação que não vai mais sozinha ----------
+// Ela NÃO é descartada. Fica na fila com `quarentena`, fora do ciclo de
+// repetição, esperando alguém decidir — é alteração de gente, e o brief
+// deste bloco é explícito: nunca apagar sem consentimento.
+//
+// Duas portas levam aqui: erro permanente (RLS, validação, chave
+// estrangeira), que não se resolve esperando, e o teto de tentativas,
+// que é para tudo o mais.
+const emQuarentena = (op) => !!op.quarentena;
+
+const marcarFalha = (op, erro, agora) => {
+  const classe = classeDoErro(erro);
+  const tentativas = (op.tentativas || 0) + 1;
+  const desistir = PERMANENTES.has(classe) || tentativas >= TENTATIVAS_MAX;
+  return {
+    ...op,
+    tentativas,
+    classe,
+    // A mensagem, e não o objeto: o erro do Supabase carrega `details` e
+    // `hint` que podem trazer conteúdo da linha, e isto vai para o
+    // localStorage. Cortada, porque o campo é para diagnóstico e não
+    // para depósito.
+    ultimoErro: String((erro && erro.message) || erro || "").slice(0, 300),
+    ultimaTentativa: agora,
+    proximaTentativa: desistir ? null : agora + proximaEspera(tentativas),
+    ...(desistir ? { quarentena: true } : {}),
+  };
+};
+
 // "já existe" do Postgres (23505). É sucesso disfarçado de erro: quer
 // dizer que a tentativa anterior chegou.
 export const ehDuplicata = (e) =>
   String((e && e.code) || "") === "23505" ||
   /duplicate key|already exists/i.test(String((e && e.message) || ""));
 
+// ---------- a fila que já estava no aparelho ----------
+// Quem atualizar o app com escritas pendentes tem elas na chave antiga,
+// sem dono. Apagá-las seria perder alteração de gente; deixá-las seria
+// mantê-las globais para sempre.
+//
+// Então elas são ADOTADAS uma vez, pela primeira conta que abrir o app
+// depois da atualização, e ganham o `userId` dela. O app nunca enfileira
+// deslogado, então essas operações são de alguém que usou ESTE aparelho.
+//
+// A janela em que isso erra é estreita e vale dizer qual é: A escreve
+// sem rede, não sincroniza, e B entra antes de A voltar. Aí B adota o
+// que era de A — exatamente o que este arquivo existe para impedir. É o
+// preço de uma migração que não descarta, e ela acontece UMA vez; a
+// partir da segunda abertura cada conta já tem a sua gaveta.
+function adotarFilaAntiga(dono) {
+  const antiga = lerJson(CHAVE_ANTIGA, null);
+  if (!Array.isArray(antiga) || !antiga.length) {
+    if (antiga != null) remover(CHAVE_ANTIGA);
+    return null;
+  }
+  const minha = lerJson(chaveDe(dono), []);
+  const juntas = [...(Array.isArray(minha) ? minha : []), ...antiga.map((o) => ({ ...o, userId: dono }))];
+  escreverJson(chaveDe(dono), juntas);
+  remover(CHAVE_ANTIGA);
+  return juntas;
+}
+
 export function filaLer() {
-  const f = lerJson(CHAVE, []);
+  if (!conta) return [];
+  const adotada = adotarFilaAntiga(conta);
+  if (adotada) return adotada;
+  const f = lerJson(chaveDe(conta), []);
   // lista é o contrato: um valor guardado que não seja array (chave
   // sobrescrita à mão, formato antigo) derrubaria todo mundo que itera
   return Array.isArray(f) ? f : [];
 }
 
+// ---------- devolve se PERSISTIU ----------
+// `escrever` (armazenamento.js) já respondia isso desde sempre, e este
+// arquivo jogava a resposta fora. Com a cota estourada ou o
+// armazenamento bloqueado, a fila vive só no espelho de memória: a
+// sessão segue normal e tudo some quando a aba fecha — com o app tendo
+// dito "salvo offline".
+//
+// Quem grava passa a saber. Avisar é do syncSlice, que tem tela.
 export function filaGravar(f) {
-  escreverJson(CHAVE, f);
-  return f;
+  if (!conta) return false;
+  return escreverJson(chaveDe(conta), f);
 }
 
 export const filaTamanho = () => filaLer().length;
 
+// Esvazia a gaveta da conta ATIVA. Nunca a de outra: `sairComSeguranca`
+// chama isto depois de confirmar que não sobrou nada para enviar, e a
+// pendência de quem não está logado não é assunto de quem está.
 export function filaLimpar() {
-  remover(CHAVE);
+  if (!conta) return;
+  remover(chaveDe(conta));
 }
 
 // ---------- cada operação ganha um número ----------
@@ -81,7 +244,20 @@ export function filaLimpar() {
 // estava na fila.
 let contador = 0;
 const proximoNumero = (f) => {
-  if (!contador) contador = f.reduce((m, o) => Math.max(m, o.n || 0), 0);
+  // ---------- e agora há mais de uma gaveta ----------
+  // Antes era `if (!contador)`: semeava uma vez e nunca mais. Com uma
+  // fila por conta isso passou a poder repetir número — reabrir o app
+  // com a conta B (gaveta vazia) semeia zero, e a primeira operação de B
+  // nasce com o mesmo `n` que uma de A guardada ao lado.
+  //
+  // Hoje isso é inofensivo (as filas não se misturam, e `n` só é
+  // comparado dentro de um envio), mas é o tipo de coincidência que
+  // vira defeito quando alguém mexer no `noAr`. Tomar o máximo a cada
+  // leitura custa nada e tira a coincidência do caminho.
+  contador = Math.max(
+    contador,
+    f.reduce((m, o) => Math.max(m, o.n || 0), 0)
+  );
   return ++contador;
 };
 
@@ -91,6 +267,24 @@ const proximoNumero = (f) => {
 // depois do envio ter lido a fila iria embora junto quando ela fosse
 // regravada.
 const noAr = new Set();
+
+// ---------- a chave de idempotência de `leitura` e `atividade` ----------
+// `insert` de obra já é idempotente desde sempre: o id nasce aqui, viaja
+// como `id` da linha, e um reenvio bate na chave primária — o 23505 é
+// lido como "a tentativa anterior chegou". Ver `idRealDe` lá em cima.
+//
+// `leitura` e `atividade` não tinham nada disso: eram INSERTs de linha
+// nova, com o id sorteado pelo BANCO. Duas abas enviando a mesma fila (o
+// bloqueio era só de memória, dentro de uma aba) gravavam a leitura duas
+// vezes — 3 capítulos viram 6 nas estatísticas e na meta da semana, e o
+// feed do amigo ganha o evento repetido.
+//
+// A correção não precisa de tabela nem de constraint nova: `leituras` e
+// `atividades` já têm PRIMARY KEY em `id` (leituras_pkey,
+// atividades_pkey). Mandando um id gerado aqui, a própria chave primária
+// vira a trava — e o caminho do 23505 já existe e já está testado.
+const idDaLinha = (op) =>
+  op.t === "leitura" || op.t === "atividade" ? { opId: op.opId || uuid() } : {};
 
 // Adiciona uma operação resolvendo conflitos:
 // - update de obra ainda não criada → funde no próprio insert pendente
@@ -102,8 +296,23 @@ const noAr = new Set();
 // e envio a mais de `update` é idempotente, enquanto fusão perdida é
 // alteração perdida.
 export function filaAdd(op) {
+  // ---------- recusa, e não exceção ----------
+  // Sem conta não há gaveta onde pôr isto, e guardar "para resolver
+  // depois" deixaria a operação sem dono — o defeito que este arquivo
+  // passou a impedir.
+  //
+  // A primeira versão lançava, para ser alto em vez de silencioso. Era
+  // errado, e a suíte mostrou por quê: `publicarNoFeed` enfileira de
+  // dentro de um `.catch()`, com contrato escrito de "nunca trava nada e
+  // nunca avisa de erro". Um `throw` ali não fica alto — vira rejeição
+  // solta, que não avisa ninguém E ainda pode derrubar o que veio depois.
+  //
+  // Então devolve `false`, e quem precisa que a pessoa saiba é o
+  // `enfileirar` do syncSlice, que tem tela para isso. O feed, que pediu
+  // silêncio, continua em silêncio.
+  if (!conta) return false;
   let f = filaLer();
-  op = { ...op, n: proximoNumero(f) };
+  op = { ...op, userId: conta, n: proximoNumero(f), ...idDaLinha(op) };
   const parado = (x) => !noAr.has(x.n);
 
   if (op.t === "update") {
@@ -180,8 +389,31 @@ export function filaAdd(op) {
 // apagá-las manda o valor errado para o banco.
 let emVoo = null;
 
+// ---------- e o bloqueio precisa atravessar a ABA ----------
+// O `emVoo` acima resolve dois envios da mesma aba. Entre abas ele não
+// vale nada: são dois módulos, duas memórias, e as duas leem o mesmo
+// localStorage. Duas abas abertas — o caso comum de quem usa no
+// computador — enviavam a fila inteira em paralelo.
+//
+// `update` aguenta (é idempotente) e `insert` também (o id nasce na
+// fila). Quem sofria era `leitura` e `atividade`; agora eles carregam
+// chave de idempotência, então a duplicata esbarra na chave primária.
+// Este bloqueio é a defesa de cima: evita a ida à rede em vez de
+// remediar o resultado dela.
+//
+// Web Locks é a ferramenta certa e é do navegador — nada de eleger uma
+// aba líder à mão. Onde ela não existe (Safari antigo, WebView), o
+// caminho antigo continua valendo: a idempotência segura o resultado, e
+// o pior caso volta a ser o de hoje.
+const comTrava = (nome, tarefa) => {
+  const locks = globalThis.navigator?.locks;
+  if (!locks?.request) return tarefa();
+  return locks.request(nome, tarefa);
+};
+
 export function filaEnviar(fns) {
-  const rodar = () => enviarAgora(fns);
+  const dono = conta;
+  const rodar = () => comTrava(`sync:fila:${dono}`, () => enviarAgora(fns));
   const meu = emVoo ? emVoo.then(rodar, rodar) : rodar();
   emVoo = meu;
   const soltar = () => {
@@ -195,11 +427,37 @@ export function filaEnviar(fns) {
 // O que falhar continua guardado para a próxima tentativa.
 // Devolve { enviados, remapeados } — remapeados liga id temporário → id real.
 async function enviarAgora({ criar, atualizar, remover, leitura, atividade }) {
-  const f = filaLer();
-  if (!f.length) return { enviados: 0, remapeados: {} };
+  if (!conta) return { enviados: 0, remapeados: {}, emQuarentena: 0 };
+  const todas = filaLer();
+
+  // ---------- a segunda tranca, e o motivo de ela existir ----------
+  // A gaveta é por conta, então isto deveria estar sempre vazio. Deveria
+  // não basta: se um dia uma chave for lida com o id errado, é este
+  // filtro que impede a operação de subir assinada por quem não a fez.
+  //
+  // Ela não é enviada NEM apagada — fica na gaveta, esperando a conta
+  // dona voltar. Descartar seria perder alteração de gente; enviar seria
+  // o defeito original.
+  const minhas = todas.filter((o) => !o.userId || o.userId === conta);
+  const deOutraConta = todas.length - minhas.length;
+
+  // ---------- o que não sai nesta rodada ----------
+  // Quarentena não sai nunca sozinha. E o que falhou há pouco espera o
+  // backoff: sem isso, uma operação que apanha a cada `online` faria o
+  // app tentar de novo a cada piscada de rede, sempre com o mesmo
+  // resultado.
+  const agora = Date.now();
+  const f = minhas.filter(
+    (o) => !emQuarentena(o) && (!o.proximaTentativa || o.proximaTentativa <= agora)
+  );
+  const presas = minhas.filter(emQuarentena).length;
+  if (!f.length) {
+    return { enviados: 0, remapeados: {}, emQuarentena: deOutraConta, presas };
+  }
   f.forEach((o) => noAr.add(o.n));
   try {
-    return await despachar(f, { criar, atualizar, remover, leitura, atividade });
+    const r = await despachar(f, { criar, atualizar, remover, leitura, atividade });
+    return { ...r, emQuarentena: deOutraConta, presas: presas + r.novasPresas };
   } finally {
     f.forEach((o) => noAr.delete(o.n));
   }
@@ -255,7 +513,14 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
           restantes.push(op);
           continue;
         }
-        await leitura(alvo, op.delta, op.quando);
+        // O `opId` vira o `id` da linha. Reenvio bate na chave primária,
+        // e o 23505 quer dizer "a tentativa anterior chegou" — mesma
+        // leitura que o `insert` de obra já faz.
+        try {
+          await leitura(alvo, op.delta, op.quando, op.opId);
+        } catch (e) {
+          if (!op.opId || !ehDuplicata(e)) throw e;
+        }
         enviados++;
       } else if (op.t === "atividade") {
         // Mesma regra do `leitura`: sem a função, fica guardada.
@@ -276,17 +541,31 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
         // chegava ao banco como `listou` sem assunto, e o CHECK
         // (tipo = 'listou') = (colecao is not null) recusava a linha —
         // a operação ficaria na fila para sempre, tentando e apanhando.
-        await atividade({
-          tipo: op.tipo,
-          obra_id: alvoObra,
-          colecao: op.colecao || null,
-          dados: op.dados,
-          quando: op.quando,
-        });
+        // Mesma trava do `leitura`: o `opId` vira o `id` da linha, e o
+        // reenvio esbarra na chave primária em vez de virar um segundo
+        // "terminou" no feed de quem te segue.
+        try {
+          await atividade({
+            id: op.opId,
+            tipo: op.tipo,
+            obra_id: alvoObra,
+            colecao: op.colecao || null,
+            dados: op.dados,
+            quando: op.quando,
+          });
+        } catch (e) {
+          if (!op.opId || !ehDuplicata(e)) throw e;
+        }
         enviados++;
       }
     } catch (e) {
-      restantes.push(op);
+      // ---------- a operação volta CONTANDO ----------
+      // Antes ela voltava crua, e uma falha permanente reaparecia a cada
+      // abertura do app, para sempre, sem ninguém saber. Agora ela volta
+      // sabendo quantas vezes tentou, o que aconteceu, quando, quando
+      // pode tentar de novo — e, se não fizer mais sentido tentar, com
+      // `quarentena` em vez de sumir.
+      restantes.push(marcarFalha(op, e, Date.now()));
     }
   }
 
@@ -295,7 +574,13 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
   // entre uma coisa e outra a pessoa continuou usando o app. Sai só o
   // que ESTE envio despachou, identificado pelo número da operação; o
   // que falhou e o que entrou no meio ficam.
-  const despachadas = new Set(f.filter((o) => !restantes.includes(o)).map((o) => o.n));
+  // ---------- por NÚMERO, e não por referência ----------
+  // `restantes` deixou de guardar o mesmo objeto: `marcarFalha` devolve
+  // uma cópia com as contagens. Comparar por referência (o que este
+  // trecho fazia) passaria a dizer que TODA operação foi despachada — e
+  // a fila seria limpa inclusive do que falhou.
+  const falharam = new Set(restantes.map((o) => o.n));
+  const despachadas = new Set(f.filter((o) => !falharam.has(o.n)).map((o) => o.n));
 
   // ---------- o id temporário precisa virar o real aqui ----------
   // `remapeados` só existe durante o envio. Uma operação que ficou na
@@ -314,10 +599,14 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
     return { ...o, ...(id ? { id } : {}), ...(obra ? { obra_id: obra } : {}) };
   };
 
+  // As cópias marcadas por `marcarFalha` substituem as originais; o que
+  // entrou na fila durante o voo passa intacto.
+  const marcadas = new Map(restantes.map((o) => [o.n, o]));
   filaGravar(
     filaLer()
       .filter((o) => !despachadas.has(o.n))
+      .map((o) => marcadas.get(o.n) || o)
       .map(comIdReal)
   );
-  return { enviados, remapeados };
+  return { enviados, remapeados, novasPresas: restantes.filter(emQuarentena).length };
 }

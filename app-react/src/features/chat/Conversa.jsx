@@ -6,6 +6,7 @@ import { reconciliarMensagem } from "../../lib/chatMsgs";
 import { rolarAteVer } from "../../lib/navegador";
 import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 import { IconPerfil, IconLivroFechado } from "../../components/Icons";
+import MenuAcoes from "../../components/MenuAcoes";
 
 const hora = (iso) => {
   const d = new Date(iso);
@@ -26,6 +27,7 @@ export default function Conversa() {
   const mostrarToast = useStore((s) => s.mostrarToast);
   const abrirPerfilAmigo = useStore((s) => s.abrirPerfilAmigo);
   const abrirEstanteAmigo = useStore((s) => s.abrirEstanteAmigo);
+  const abrirDenuncia = useStore((s) => s.abrirDenuncia);
   const grupos = useStore((s) => s.grupos);
   const membrosGrupo = useStore((s) => s.membrosGrupo);
   const carregarSocial = useStore((s) => s.carregarSocial);
@@ -202,6 +204,12 @@ export default function Conversa() {
         ) : (
           msgs.map((m) => {
             const minha = m.de === user.id;
+            // ---------- o "⋯" só na mensagem dos OUTROS ----------
+            // A função do banco recusa denúncia do próprio conteúdo, e
+            // seria uma viagem perdida com uma frase de erro no fim.
+            // Também some da mensagem otimista (`tmp-…`), que ainda não
+            // existe no banco: o id dela não é o id de linha nenhuma.
+            const podeDenunciar = !minha && !String(m.id).startsWith("tmp-");
             return (
               <div className={`msg-group ${minha ? "minha" : ""}`} key={m.id}>
                 {tipo === "grupo" && !minha && <span className="msg-autor mono">{autorDe(m)}</span>}
@@ -209,6 +217,28 @@ export default function Conversa() {
                   {m.texto}
                   <span className="hora mono">{hora(m.created_at)}</span>
                 </div>
+                {podeDenunciar && (
+                  <MenuAcoes rotulo={`Mais ações na mensagem de ${autorDe(m)}`} className="msg-acoes">
+                    <button
+                      role="menuitem"
+                      className="danger"
+                      onClick={() =>
+                        abrirDenuncia({
+                          // Duas tabelas diferentes no banco, e o tipo
+                          // precisa dizer qual: `mensagens` é a conversa
+                          // de duas pessoas, `grupo_mensagens` é a do
+                          // grupo. Errar aqui vira "conteúdo não está
+                          // mais disponível" na cara de quem denuncia.
+                          tipo: tipo === "grupo" ? "mensagem_grupo" : "mensagem",
+                          alvoId: m.id,
+                          titulo: `Mensagem de ${autorDe(m)}`,
+                        })
+                      }
+                    >
+                      Denunciar mensagem
+                    </button>
+                  </MenuAcoes>
+                )}
               </div>
             );
           })

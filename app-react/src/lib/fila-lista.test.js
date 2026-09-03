@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { filaAdd, filaEnviar, filaLer, filaLimpar } from "./fila";
+import { filaAdd, filaEnviar, filaLer, filaLimpar, filaConta } from "./fila";
 
 // ---------- publicar uma lista sem rede ----------
 // O evento `listou` é o primeiro do feed que NÃO é sobre uma obra: o
@@ -11,6 +11,7 @@ import { filaAdd, filaEnviar, filaLer, filaLimpar } from "./fila";
 // erro não é de rede, a operação voltava para a fila e ia apanhar de
 // novo em toda sincronização, para sempre.
 beforeEach(() => {
+  filaConta("u1");
   localStorage.clear();
   filaLimpar();
 });
@@ -38,6 +39,9 @@ describe("o `listou` atravessa a fila inteiro", () => {
     await filaEnviar(f);
 
     expect(f.atividade).toHaveBeenCalledWith({
+      // A chave de idempotência, sorteada no `filaAdd`: é ela que impede
+      // duas abas de publicarem o mesmo evento duas vezes no feed.
+      id: expect.any(String),
       tipo: "listou",
       obra_id: null,
       colecao: "Berserk",

@@ -14,6 +14,12 @@ export async function publicarAtividades(eventos) {
   if (!linhas.length) return;
   const { error } = await sb.from("atividades").insert(
     linhas.map((e) => ({
+      // ---------- o id vem da FILA quando vem da fila ----------
+      // Mesma razão do `registrarLeituraNoBanco`: sem ele, duas abas
+      // enviando o mesmo evento adiado publicam dois "terminou" no feed
+      // de quem te segue. Com ele, o segundo bate na chave primária de
+      // `atividades` e o 23505 é lido como "já chegou".
+      ...(e.id ? { id: e.id } : {}),
       tipo: e.tipo,
       obra_id: e.obra_id || null,
       // O assunto do `listou`. Nulo em todos os outros tipos, e o CHECK
@@ -98,6 +104,40 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
 // Mesmo desenho de `curtidasDe`/`alternarCurtida` em socialService.js,
 // só que a chave é `atividade_id` em vez de `obra_id` — ver
 // supabase/curtidas-atividade.sql para por que são tabelas diferentes.
+// ---------- as três contagens, numa consulta ----------
+// `curtidasDaPagina`, `comentariosContagemDaPagina` e `repostsDaPagina`
+// baixavam LINHA POR LINHA para o navegador contar. Um post com 500
+// comentários trazia 500 linhas para produzir um número — ou seja, o
+// feed ficava mais lento exatamente quando havia mais o que ver.
+//
+// Ver supabase/contagens-do-feed.sql. Devolve `null` quando o banco
+// ainda não tem a função, e aí quem chama usa as três de sempre.
+/**
+ * @param {string[]} atividadeIds
+ * @returns {Promise<{curtidas: object, comentarios: object, reposts: object}|null>}
+ */
+export async function contagensDaPagina(atividadeIds) {
+  if (!atividadeIds || !atividadeIds.length) {
+    return { curtidas: {}, comentarios: {}, reposts: {} };
+  }
+  const { data, error } = await sb.rpc("contagens_do_feed", { p_ids: atividadeIds });
+  if (error) {
+    if (error.code === "42883" || error.code === "PGRST202") return null;
+    throw error;
+  }
+  const curtidas = {};
+  const comentarios = {};
+  const reposts = {};
+  for (const l of data || []) {
+    // A mesma forma que as três funções antigas devolviam, para as telas
+    // não precisarem saber de onde o número veio.
+    curtidas[l.atividade_id] = { n: Number(l.curtidas) || 0, eu: !!l.eu_curti };
+    comentarios[l.atividade_id] = Number(l.comentarios) || 0;
+    reposts[l.atividade_id] = { n: Number(l.reposts) || 0, eu: !!l.eu_repostei };
+  }
+  return { curtidas, comentarios, reposts };
+}
+
 export async function curtidasDaPagina(atividadeIds, meuId) {
   if (!atividadeIds || !atividadeIds.length) return {};
   const { data } = await sb

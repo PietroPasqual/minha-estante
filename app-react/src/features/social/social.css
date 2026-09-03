@@ -1,0 +1,498 @@
+/* ---------- O CSS do social mora com o social ----------
+   Mesmo padrão do `perfil.css`: importado pelos componentes da feature,
+   ele viaja no PEDAÇO deles em vez de no arquivo que todo mundo baixa
+   para ver a estante.
+
+   Aqui o desconto vale mais do que parece, porque não é uma tela só —
+   são oito portas adiadas (a seção social, a estante e o perfil de um
+   amigo, e os modais de comentários, novo post, repostar, recomendar e
+   ranking). Quem nunca abre nenhuma delas nunca baixa nada disto.
+
+   ---------- o que ficou para trás, e por quê ----------
+   Só vieram as regras cujas classes NÃO aparecem em nenhum componente
+   de fora do social. As que dividem seletor com outra feature (`.card`,
+   `.chip`, `.avatar`…) continuam no index.css: movê-las deixaria a
+   estante sem estilo até alguém abrir o social — que é exatamente o
+   defeito que o `perfil.css` precisou evitar.
+
+   A ordem de origem foi preservada dentro de cada `@media`, porque em
+   CSS de mesma especificidade quem vem depois vence.
+
+   `src/styles/__tests__/css-do-social.test.js` guarda a fronteira. */
+
+  /* ---------- escolher amigo para recomendar ---------- */
+  .con-escolha {
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .con-escolha:hover { box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
+  /* ---------- ranking ---------- */
+  .rank-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .rank-linha {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border: 2px solid var(--ink); border-radius: 8px;
+    background: var(--surface);
+  }
+  .rank-linha.eu { background: var(--tip-bg); box-shadow: 3px 3px 0 var(--ink); }
+  .rank-pos {
+    font-size: 1.15rem;
+    flex: 0 0 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .rank-medalha { width: 22px; height: 22px; }
+  /* ---------- nome em cima, números embaixo ----------
+     Lado a lado eles disputavam a mesma linha, e quem perdia era o nome:
+     a linha de números pode ter três unidades (cap./ep./min) mais dois
+     contadores, e o `word-break` que existe para nomes compridos passava
+     a quebrar QUALQUER nome no meio — "Você" virava "Vo / cê". */
+  .rank-corpo { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .rank-nome { font-weight: 800; font-size: 13px; }
+  .rank-dados { font-size: 11px; color: var(--muted); }
+  .rank-ativo { color: var(--green); font-weight: 700; }
+  /* ---------- trilha ---------- */
+  .trilha-head { display: flex; align-items: center; gap: 12px; }
+  .trilha-rows { margin-top: 12px; padding-top: 10px; border-top: 2px dashed rgba(var(--ink-rgb), 0.25); }
+  .trilha-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  /* A caixa do nome virou flex por causa da medalha, e por isso o corte
+     com reticências mudou de lugar: quem corta é o texto lá dentro, não
+     esta caixa. Deixar o `overflow: hidden` aqui cortaria o ícone junto
+     quando o nome fosse comprido. */
+  .trilha-nome {
+    width: 92px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .trilha-nome-txt {
+    min-width: 0;
+    font-weight: 800;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .trilha-bar {
+    flex: 1;
+    height: 13px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .trilha-fill { height: 100%; background: var(--social); }
+  .trilha-fill.eu { background: var(--red); }
+  .trilha-cap { min-width: 56px; text-align: right; font-size: 12px; font-weight: 800; }
+  /* Quando cada um se mexeu pela última vez. Coluna de largura fixa e
+     não `flex`: sem carimbo o texto fica vazio, e as linhas precisam
+     continuar alinhadas entre si mesmo assim. */
+  .trilha-quando {
+    flex: 0 0 46px;
+    text-align: right;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  /* A sua linha é a única que se destaca; o resto é adversário. */
+  .trilha-row.eu .trilha-nome { font-weight: 800; color: var(--ink); }
+  .trilha-medalha { width: 14px; height: 14px; flex-shrink: 0; }
+  /* ---------- a linha da disputa ----------
+     O número absoluto ("cap. 205") não diz o que fazer hoje à noite; a
+     distância diz. Empate é o estado mais quente, e por isso é o único
+     que ganha fundo cheio. */
+  .trilha-disputa {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding: 6px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .trilha-disputa-frase { min-width: 0; }
+  .trilha-cutucar {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 10px;
+  }
+  .trilha-cutucar svg { width: 13px; height: 13px; }
+  .con-ult { flex-basis: 100%; font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  /* ---------- conexões ---------- */
+  /* coluna que envolve convites, lista de amigos e grupos */
+  .conexoes { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  /* botões de ação no pé do card de grupo */
+  .grupo-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .views-box {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 3px 3px 0 var(--ink);
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .views-box svg { width: 15px; height: 15px; flex: 0 0 auto; }
+  .con-sec { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin: 16px 0 8px; }
+  .con-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .con-nome { font-weight: 800; font-size: 14px; flex: 1; min-width: 90px; word-break: break-word; }
+  .curtir-chip {
+    border: 2px solid var(--red);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--red);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    cursor: pointer;
+  }
+  .curtir-chip.eu { background: var(--red); color: var(--sobre-acento); }
+  .grupo-emoji-input { max-width: 64px; text-align: center; }
+  .amigos-switcher {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 0 10px;
+    margin: 4px 0;
+    border-bottom: 2px dashed rgba(var(--ink-rgb), 0.25);
+  }
+  /* ---------- abas locais do Feed (Para você / Seguindo) ----------
+     Não são o `.tabs`/`.tab-social` do resto do app — aquelas duas
+     fileiras SOMEM na seção Feed (ver HomePage.jsx) de propósito: o
+     Feed tem a navegação dele, pequena e só dele, sem herdar a barra
+     rolável de abas que a Estante precisa e o Feed não. */
+  .feed-abas { display: flex; gap: 8px; margin: 10px 0 16px; }
+  .feed-aba {
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: var(--surface);
+    padding: 6px 14px;
+    font-weight: 800;
+    font-size: 12.5px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  /* ---------- compor um post ---------- */
+  .feed-compor {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    border: 2px solid var(--ink); border-radius: 10px;
+    background: var(--surface); padding: 10px 14px;
+    margin-bottom: 14px; cursor: pointer; text-align: left;
+    font-family: inherit;
+  }
+  .feed-compor-texto { font-size: 13.5px; color: var(--muted); }
+  .feed { display: flex; flex-direction: column; gap: 14px; }
+  .feed-post {
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--surface);
+  }
+  .feed-post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  /* O avatar + nome viraram botão (levam ao perfil de quem escreveu).
+     Continua parecendo texto: quem lê o feed não deve ver um botão ali,
+     só perceber que dá para tocar. O alvo cobre os dois de uma vez. */
+  .feed-post-autor {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .feed-post-autor:hover .feed-post-nome { text-decoration: underline; }
+  .feed-post-autor:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .feed-avatar {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--cover-bg);
+    overflow: hidden;
+  }
+  .feed-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  /* min-width: 0 para o nome longo quebrar em vez de esticar a linha */
+  .feed-post-quem { display: flex; flex-direction: column; min-width: 0; }
+  .feed-post-nome { font-weight: 800; color: var(--ink); font-size: 13.5px; }
+  .feed-post-tempo { font-size: 10.5px; color: var(--muted); }
+  .feed-post-frase { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .feed-obra { font-weight: 700; color: var(--ink); }
+  .feed-obras { font-size: 11px; color: var(--muted); margin: 3px 0 0; }
+  .feed-legenda {
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--ink);
+    margin: 4px 0 0;
+  }
+  /* O corpo de um post LIVRE (tipo `postou`) — sem "Fulano ___" em cima,
+     o texto é o post, não uma legenda. Por isso nem itálico nem aspas:
+     é o mesmo peso visual que `.feed-post-nome` daria a um parágrafo. */
+  .feed-post-texto {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+    margin: 2px 0 0;
+    white-space: pre-wrap;
+  }
+  /* Imagem principal do post: a foto anexada, ou (sem ela) a capa da
+     obra — ver o comentário em FeedCard.jsx sobre por que nunca são as
+     duas ao mesmo tempo. */
+  .feed-imagem {
+    display: block;
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+    margin: 8px 0 0;
+  }
+  /* ---------- curtir e comentar ---------- */
+  .feed-post-footer {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1.5px solid rgba(var(--ink-rgb), 0.12);
+  }
+  .feed-acao {
+    border: none;
+    background: none;
+    padding: 2px 4px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  /* o balão de comentário some da lista para o ComentariosModal, e lá
+     vira número puro — não faz sentido "comentar de novo" a partir de
+     dentro da própria conversa que já está aberta */
+  .feed-acao-muda { cursor: default; }
+  /* ---------- Repost: o selo de quem repostou + o cartão aninhado ----------
+     O post original mora dentro de um cartão PRÓPRIO, mais claro que o
+     de fora — a mesma ideia do "tweet dentro do tweet": quem repostou
+     emprestou a linha do tempo, o conteúdo continua sendo do autor. */
+  .feed-repost-selo {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 800; color: var(--muted);
+    margin: 0 0 8px;
+  }
+  .feed-post-aninhado {
+    border: 2px solid rgba(var(--ink-rgb), 0.25);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 4px;
+  }
+  /* ---------- ComentariosModal: tela própria, não um pop-up ----------
+     Cobre a janela inteira (fixed + inset:0), acima até da barra
+     inferior — não é uma folha por cima da tela, é a PRÓXIMA tela,
+     igual ao "Postar" do Twitter. Mesmo no PC: um comentário pode ter
+     foto e uma conversa inteira embaixo, e isso não cabe bem num
+     diálogo pequeno centralizado. */
+  .tela-comentarios {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+  }
+  .tela-comentarios-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 0 0 auto;
+    padding: 14px 16px;
+    padding-top: max(14px, env(safe-area-inset-top));
+    border-bottom: 2.5px solid var(--ink);
+  }
+  .tela-comentarios-voltar {
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .tela-comentarios-corpo {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  /* Mesmo `.feed-post`, mas sem a borda grossa por cor de tipo — aqui
+     ele não está numa lista ao lado de outros para se distinguir. */
+  .feed-post-pinado {
+    border-color: var(--ink) !important;
+    box-shadow: none !important;
+    padding: 0 0 12px;
+    margin-bottom: 12px;
+    border-width: 0 0 2px 0 !important;
+    border-radius: 0;
+  }
+  .comentarios-lista { display: flex; flex-direction: column; gap: 14px; }
+  /* Cada comentário é um post em miniatura — avatar, nome e hora
+     próprios, a mesma ideia do `FeedPostCorpo` — e não uma linha de
+     texto solta. Uma linha "Nome: texto" sem retrato nem hora lia como
+     rascunho perto do resto do feed, que já tem os dois. */
+  .feed-comentario { display: flex; gap: 8px; align-items: flex-start; }
+  .feed-avatar-sm { width: 26px; height: 26px; font-size: 11px; }
+  .feed-comentario-corpo { min-width: 0; flex: 1; }
+  .feed-comentario-cabeca { margin: 0; display: flex; align-items: baseline; gap: 6px; }
+  .feed-comentario-nome { font-weight: 800; font-size: 12.5px; color: var(--ink); }
+  .feed-comentario-tempo { font-size: 10.5px; color: var(--muted); }
+  .feed-comentario-texto { margin: 1px 0 0; font-size: 13px; line-height: 1.4; color: var(--ink); }
+  /* `width`/`height` fixos, e não `max-*`: sem uma caixa de verdade para
+     preencher, `object-fit: cover` não tem o que fazer, e uma imagem
+     PEQUENA (ex.: recortada num app de fotos) nascia do tamanho natural
+     dela em vez de esticar até a miniatura — quase invisível ao lado do
+     resto do comentário. */
+  .feed-comentario-imagem {
+    display: block;
+    width: 160px;
+    height: 160px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+    margin: 6px 0 0;
+  }
+  /* Fixo no rodapé da tela, como a caixa de responder do Twitter — aqui
+     é só `flex: 0 0 auto` na coluna vertical de `.tela-comentarios`,
+     sem sticky nem margem negativa: não há mais um `.modal` com padding
+     próprio para compensar. */
+  .comentario-novo {
+    flex: 0 0 auto;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--paper);
+    border-top: 2.5px solid var(--ink);
+  }
+  .comentario-novo-linha { display: flex; gap: 8px; align-items: center; max-width: 640px; margin: 0 auto; }
+  .comentario-novo input {
+    flex: 1;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+@media (hover: hover) {
+  /* Nada de inverter com `background: currentColor`: o texto do botão é
+     currentColor também, e ele sumiria dentro do próprio fundo. */
+  .trilha-cutucar:hover { background: rgba(var(--ink-rgb), 0.14); }
+  .feed-compor:hover { box-shadow: 3px 3px 0 var(--ink); }
+}
+
+@media (max-width: 559px) {
+    .curtir-chip { font-size: 10.5px; }
+    .trilha-nome { width: 74px; font-size: 11px; }
+    /* botões de ação do social em linha, não em blocos empilhados */
+    .con-item { gap: 7px; padding: 10px 11px; }
+    .con-nome { font-size: 13px; }
+    .con-ult { font-size: 10.5px; }
+}
+
+@media (min-width: 700px) {
+    .tela-comentarios-corpo { padding: 24px; }
+    .comentario-novo { padding: 16px 24px calc(16px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 379px) {
+    .trilha-nome { width: 62px; font-size: 10px; }
+}
+
+
+/* ---------- o modal de denúncia ----------
+   Os motivos são `radio` de verdade, e não uma lista de botões: são oito
+   opções mutuamente exclusivas, que é exatamente o que o `radio` é. Com
+   botões, o teclado e o leitor de tela perderiam a noção de grupo — e
+   "escolha UM motivo" é a única regra desta tela. */
+.denuncia-alvo {
+  margin: -8px 0 16px;
+  color: var(--muted);
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.denuncia-motivos { border: 0; margin: 0 0 16px; padding: 0; }
+.denuncia-motivos legend { padding: 0 0 8px; font-size: 13px; font-weight: 800; }
+.denuncia-motivo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 2px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.denuncia-erro { margin: 0 0 4px; color: var(--red); font-size: 13px; font-weight: 800; }
+
+/* O "⋯" do card na estante do amigo. `.card-top` é `space-between` com
+   duas coisas (selo e ★), e um terceiro item empurraria a estrela para o
+   meio: `margin-left: auto` mantém selo à esquerda, ★ e ⋯ juntos à
+   direita.
+
+   O nome é `amigo-card-menu` e NÃO `card-menu` porque este último já
+   existe: é o menu do card da própria estante (components/Card.jsx, com
+   regras no index.css). A primeira versão daqui reusou o nome, e a
+   margem passava a valer para todo card do app — quem acusou foi o
+   teste de fronteira desta folha, apontando `card-menu` como classe de
+   fora. */
+.amigo-card-menu { margin-left: auto; margin-right: -6px; }
+.card-top .fav-static + .amigo-card-menu { margin-left: 0; }

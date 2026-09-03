@@ -28,7 +28,18 @@ import postcss from "postcss";
 // Vale para TODO CSS do app, e não só para o `index.css`: o `perfil.css`
 // tem 622 linhas e é o segundo maior.
 
-const ARQUIVOS = ["src/styles/index.css", "src/features/perfil/perfil.css"];
+// A `social.css` ficou de fora quando nasceu, e uma folha recortada à
+// mão é justamente a que mais precisa: o corte é que deixa `}` órfã.
+const ARQUIVOS = [
+  "src/styles/index.css",
+  "src/features/perfil/perfil.css",
+  "src/features/social/social.css",
+  "src/features/estante/estante.css",
+  "src/features/stats/stats.css",
+  "src/features/estante/roleta.css",
+  "src/features/estante/historico.css",
+  "src/features/sessao/sessao.css",
+];
 
 describe("o CSS do app é CSS válido", () => {
   for (const caminho of ARQUIVOS) {

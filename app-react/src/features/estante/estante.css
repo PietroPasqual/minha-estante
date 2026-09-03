@@ -1,0 +1,856 @@
+/* ---------- O CSS da estante mora com a estante ----------
+   Mesmo recorte do `social.css` e do `perfil.css`, com uma diferença que
+   muda o placar: a estante é a seção de ENTRADA e não é adiada. Esta
+   folha viaja no pedaço principal, junto com quem a importa, e ninguém
+   baixa um byte a menos por causa dela.
+
+   ---------- e o peso, medido ----------
+   O CSS inicial saiu de 99,11 kB para 99,44 kB (gzip 19,30 -> 19,36).
+   Ou seja: 0,33 kB A MAIS, e não a menos. A conta é do minificador, que
+   deixou de juntar regras vizinhas quando o corte passou entre elas.
+
+   Não há ganho de peso aqui, e não adianta fingir que há. O que se
+   ganha é achar as 158 regras da estante em 767 linhas em vez de
+   caçá-las no meio de seis mil. Se algum dia a estante deixar de ser a
+   seção de entrada, o desconto aparece sozinho — a folha já está no
+   lugar certo.
+
+   ---------- o que ficou para trás, e por quê ----------
+   Só vieram as regras cujas classes NÃO aparecem em nenhum componente
+   de fora da estante. As que dividem seletor com outra feature
+   (`.card`, `.chip`, `.badge`…) continuam no index.css: movê-las
+   deixaria a estante do amigo e a estante pública sem estilo.
+
+   Os modais adiados da pasta (`RoletaModal`, `HistoricoModal`,
+   `LegendaModal`) não importam esta folha — as regras deles continuam
+   no index.css até ganharem folha própria, que é o passo 3 do M11.
+
+   ---------- ordem ----------
+   A ordem de origem foi preservada dentro de cada `@media`. Como esta
+   folha é escrita DEPOIS do `index.css` (ver o comentário no
+   `main.jsx`, que existe por causa disto), em empate de especificidade
+   quem vence é o que está aqui — que é o mesmo desenho que as folhas
+   adiadas já tinham.
+
+   `src/styles/__tests__/css-da-estante.test.js` guarda a fronteira. */
+  /* ---------- sugestões ao criar obra ---------- */
+  .sugestoes {
+    display: flex; flex-direction: column; gap: 6px;
+    /* 260px cabiam 4 sugestões quando a linha era só título + números.
+       Com sinopse e gêneros a linha passou de 66 para ~92px, e o mesmo
+       teto mostrava só duas e meia. */
+    margin-top: 8px; max-height: 310px; overflow-y: auto;
+    border: 2px solid var(--ink); border-radius: 8px; padding: 6px;
+    background: var(--surface);
+  }
+  .sug-item {
+    /* flex-start, e não center: a linha cresceu com sinopse e gêneros,
+       e com o alinhamento no meio a capa ficava boiando no vazio */
+    display: flex; align-items: flex-start; gap: 10px;
+    background: none; border: none; border-radius: 6px;
+    padding: 6px; cursor: pointer; text-align: left; width: 100%;
+  }
+  .sug-item:hover { background: rgba(var(--ink-rgb), 0.07); }
+  .sug-capa {
+    width: 38px; height: 54px; object-fit: cover; flex: 0 0 auto;
+    border: 1.5px solid var(--ink); border-radius: 4px; background: var(--cover-bg);
+  }
+  .sug-ph { display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+  .sug-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+  .sug-nome { font-weight: 800; font-size: 13px; line-height: 1.2; }
+  .sug-meta { font-size: 11px; color: var(--muted); }
+  /* Duas linhas: o suficiente para reconhecer a obra, pouco o bastante
+     para caberem cinco sugestões numa tela de celular. */
+  .sug-sinopse {
+    font-size: 11px; line-height: 1.35; color: var(--muted);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .sug-generos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 1px; }
+  /* Cor diferente das tags do usuário de propósito: gênero vem do
+     catálogo e não é editável, tag é sua. Misturar os dois eixos é o
+     que o filtro combinado existe para evitar. */
+  .sug-genero {
+    font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+    padding: 1px 5px; border-radius: 999px;
+    border: 1px solid rgba(var(--ink-rgb), 0.35); color: var(--muted);
+  }
+  /* Gêneros oferecidos como tag, embaixo do campo. Tracejado de
+     propósito: é convite, não estado — ainda não é uma tag sua. */
+  .tags-sugeridas {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px;
+  }
+  /* 32px é a altura dos .chip do app — medida, não chutada. Com o
+     padding só do texto o alvo saía com 20px, pequeno demais para o
+     dedo num app que é usado no celular. */
+  .tag-sug {
+    display: inline-flex; align-items: center; min-height: 32px;
+    font-size: 11px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px; cursor: pointer;
+    border: 1.5px dashed rgba(var(--ink-rgb), 0.45);
+    background: none; color: var(--muted);
+  }
+  .tag-sug:hover { border-style: solid; color: var(--ink); background: rgba(var(--ink-rgb), 0.06); }
+  /* O menu "⋯" mudou de casa: as regras dele foram para o index.css
+     quando o social ganhou o próprio (ver components/MenuAcoes.jsx).
+     Duas features usam a mesma caixa, então ela é do app — e o teste de
+     fronteira desta folha reprovaria mantê-la aqui, com razão: uma
+     regra daqui valendo para componente de fora fica sem estilo até
+     alguém abrir a estante. O `.subbar .menu-wrap` continua abaixo,
+     escopado, porque aquele é do Toolbar. */
+  .barra-selecao {
+    position: sticky; bottom: 12px; z-index: var(--z-tabs);
+    /* deixa espaço à direita para o botão + não ficar por cima */
+    padding-right: 78px;
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    margin-top: 14px; padding: 10px 14px;
+    border: 2.5px solid var(--ink); border-radius: 10px;
+    background: var(--paper); box-shadow: 4px 4px 0 var(--ink);
+  }
+  .sel-conta { font-size: 1.4rem; line-height: 1; color: var(--blue); }
+  .sel-txt { font-size: 12px; font-weight: 700; }
+  .sel-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  /* Era `border-color` e `color` em `--red`, ou seja, o mesmo desenho do
+     `.con-btn.no` (o "não" dos diálogos de confirmação). Ali o vermelho
+     faz sentido, porque é metade de um par sim/não. Aqui ele é o sétimo
+     botão de uma fileira de AÇÕES — e o usuário leu como excluir.
+     Fica cinza porque não é ação: é a saída do modo. */
+  .sel-fechar { color: var(--muted); }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin: 18px 0 14px; }
+  .search {
+    flex: 1;
+    border: 2.5px solid var(--ink);
+    background: var(--surface);
+    padding: 11px 12px;
+    font-size: 16px;
+    border-radius: 8px;
+    min-width: 0;
+  }
+  .search:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(226,59,46,0.15); }
+  .search::placeholder { color: rgba(var(--ink-rgb), 0.55); }
+  .subbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 4px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: rgba(var(--ink-rgb), 0.8);
+  }
+  .subbar label[for="sort"] { font-weight: 700; color: rgba(var(--ink-rgb), 0.55); font-size: 12px; }
+  .subbar #stats { font-weight: 700; }
+  .stats-btn:active { transform: translate(1px,1px); }
+  .stats-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
+  .chip-tipo svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
+  .lc-tipo svg { width: 16px; height: 16px; display: block; color: var(--muted); }
+  .meta-titulo svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--red); }
+  .meta-editar svg { width: 14px; height: 14px; vertical-align: middle; }
+  @media (hover: hover) {
+    .stats-btn:hover { box-shadow: 2px 2px 0 var(--ink); }
+  }
+  /* rótulo "Ordenar:" acompanha o seletor ao quebrar a linha */
+  .ordenar-wrap { display: inline-flex; align-items: center; gap: 8px; }
+  @supports (appearance: base-select) {
+    /* ---------- e o `.select-wrap` é o mesmo caso ---------- */
+    /* Ele existe para pendurar um `▾` no `::after`, e o comentário dele
+       diz por quê: com `appearance: none` a seta do navegador some, e
+       sem uma nossa o campo fica sem indicação nenhuma de que abre.
+       O `base-select` deste bloco devolveu a seta do navegador — e aí
+       são DUAS, lado a lado, nos dois lugares que usam o wrap (a
+       situação de publicação no formulário da obra e o título no
+       Perfil). Apareceu ao medir o título contra os vizinhos.
+       Some a do navegador, e não a nossa: a nossa é a única que existe
+       em Safari e Firefox, onde este bloco inteiro é ignorado. Tirar o
+       `::after` deixaria aqueles dois sem seta alguma. */
+    .select-wrap select::picker-icon { display: none; }
+  }
+  .select-wrap { position: relative; display: block; }
+  .select-wrap::after {
+    content: "▾";
+    position: absolute;
+    right: 13px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+    pointer-events: none;   /* o clique tem que chegar no select */
+  }
+  .field-error {
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--red);
+  }
+  /* explicação de formato: fica embaixo do campo e não grita */
+  .campo-ajuda {
+    margin: 6px 0 0;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .campo-ajuda code {
+    background: rgba(var(--ink-rgb), 0.08);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  /* aviso de mapa inconsistente: chama atenção sem impedir de salvar,
+     porque um mapa pela metade ainda é útil */
+  .campo-aviso {
+    margin: 6px 0 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .vol-atalhos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .vol-atalhos-rotulo { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .vol-btn {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0 8px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .vol-btn:hover { background: var(--ink); color: var(--paper); }
+  /* ---------- a gaveta "Mais detalhes" ----------
+     Ela existe por causa de 460px: dezessete campos numa folha de
+     celular não cabem, e metade deles foi para trás de um botão. O
+     campo continua no DOM em qualquer largura — quem o mostra é o CSS,
+     não o JSX, para o estado `mais` (que cinco buscas de catálogo
+     ligam sozinhas) continuar valendo exatamente como antes no celular.
+
+     `display: contents` e não `block`: aberta, ela precisa DESAPARECER
+     como caixa, senão os campos de dentro não participam da grade de
+     duas colunas do PC — ficariam empilhados num item só. */
+  .mais-campos { display: none; }
+  .mais-campos.aberto { display: contents; }
+  @media (min-width: 900px) {
+    .mais-campos { display: contents; }
+  }
+  /* ---------- selo de sincronização pendente ---------- */
+  /* ---------- o aviso da fila mora numa fileira de controles ----------
+     Ele era uma pílula de 22px de altura no meio de botões e selects de
+     38px, com raio 999px onde a família usa 8px, fonte 11 onde ela usa
+     13, e um `margin-left: 10px` somado ao `gap: 8px` do flex. Quatro
+     diferenças ao mesmo tempo: no celular, onde a linha quebra e ele
+     fica encostado nos botões, isso lia como peça de outro sistema.
+
+     Agora ele tem a MESMA caixa dos vizinhos — altura, raio, padding e
+     peso de borda. O que o distingue é a cor: dourado onde os controles
+     usam `--ink`.
+
+     E a borda continua dourada de propósito, em vez de virar `--ink`
+     como a dos botões: com a borda de tinta ele fica idêntico a um
+     botão, e alguém tentaria TOCAR nele. Isto é estado, não controle. */
+  .fila-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px;
+    border: 2px solid var(--gold);
+    border-radius: 8px;
+    /* `color-mix` e não um rgba cravado: o valor que estava aqui
+       (245,185,74) é o dourado do tema ESCURO, então no tema claro a
+       borda saía num tom e o preenchimento noutro. */
+    background: color-mix(in srgb, var(--gold) 16%, transparent);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  /* ---------- o ponto virou o ícone de ENVIAR ----------
+     O ponto dourado pulsando dizia "algo está acontecendo" e mais nada:
+     ele não distingue esta caixa de um filtro ligado, que é o vizinho
+     imediato dela na barra. O `IconEnviar` — a bandeja com a seta para
+     cima, o mesmo ícone que o app já usa em "Enviar imagem", "Importar
+     lista" e "Importar estante" — diz QUAL coisa está acontecendo, sem
+     depender do `title`, que no celular não aparece nunca.
+     A pulsação continua, na mesma `pulsaFila`: é o que separa "esperando
+     para sair daqui" de um rótulo parado. */
+  .fila-badge svg {
+    width: 14px; height: 14px;
+    flex: none;
+    animation: pulsaFila 1.6s ease-in-out infinite;
+  }
+  /* ---------- meta semanal ---------- */
+  .meta-bar {
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 14px 0 4px;
+    /* A sombra dura é o idioma do app (ver .streak-bar, logo acima dela
+       na tela). Sem ela a meta era a única caixa daquele empilhamento
+       colada no fundo, e parecia de outro desenho. */
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .meta-info { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .meta-titulo { font-weight: 800; font-size: 13px; }
+  /* ---------- por que vermelho, e não o teal de antes ----------
+     O teal é `--social`: a cor das abas trilha/amigos/grupos. A meta
+     mora na Estante, então ela estava vestindo a cor de outra seção.
+     O vermelho é o acento principal do app (69 usos no CSS contra 23 do
+     teal) e o alvo ◎ do título DESTA caixa já era vermelho — agora a
+     caixa tem uma cor só, em vez de dois acentos sem parentesco.
+     Contraste do #DB392D sobre o branco: 4.53, acima do mínimo de 4.5.
+     A diferença entre andando e batida não é só de cor: o rodapé troca
+     a cobrança pelo troféu, então quem não separa vermelho de verde
+     continua sabendo. */
+  .meta-progresso { font-size: 13px; font-weight: 800; color: var(--red); }
+  /* Filho DIRETO: é o modo edição, em que o número troca de lugar com o
+     botão e passa a ser ele quem encosta na direita. Dentro do
+     `.meta-editar` o empurrão é do botão, não do número. */
+  .meta-info > .meta-progresso { margin-left: auto; }
+  /* edição da meta no lugar, no lugar do prompt() do navegador */
+  .meta-input {
+    width: 56px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 1px 4px;
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .meta-input:focus { outline: none; box-shadow: 2px 2px 0 var(--ink); }
+  /* O botão é o número INTEIRO, não só o lápis: sozinho ele dava um alvo
+     de 14px, e é a única porta para mudar a meta. O `margin-left: auto`
+     mora aqui agora, porque é ele quem encosta na direita. */
+  .meta-editar {
+    margin-left: auto;
+    display: inline-flex; align-items: center; gap: 6px;
+    border: none; background: none; cursor: pointer;
+    font-size: 13px; color: var(--muted); padding: 2px 4px;
+    border-radius: 6px;
+  }
+  .meta-editar:hover { background: rgba(var(--ink-rgb), 0.07); }
+  .meta-editar:hover .meta-progresso { color: var(--ink); }
+  .meta-track {
+    height: 10px;
+    background: rgba(var(--ink-rgb), 0.1);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .meta-fill {
+    height: 100%; width: 0%;
+    background: var(--red);
+    border-radius: 999px;
+    transition: width 0.4s var(--ease);
+  }
+  .meta-fill.completa { background: var(--green); }
+  /* ---------- o rodapé ----------
+     "12 / 30" não diz se é folga ou aviso — depende de ser terça ou
+     domingo. Quanto falta fica à esquerda, quanto tempo resta à direita. */
+  .meta-rodape {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-top: 7px;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+  }
+  .meta-prazo { font-size: 11px; letter-spacing: 0.2px; }
+  .meta-feito {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--green); font-weight: 800;
+  }
+  .meta-feito svg { width: 14px; height: 14px; }
+  /* Semana batida: a caixa inteira responde, não só a barrinha — o
+     número junto, senão ele fica vermelho no meio de tudo verde. */
+  .meta-bar.batida { border-color: var(--green); box-shadow: 2px 2px 0 var(--green); }
+  .meta-bar.batida .meta-progresso { color: var(--green); }
+  /* ---------- modo lista compacta ---------- */
+  .lista-compacta { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+  .lc-row {
+    /* ver "a estante grande sem virtualizar", junto do `.card` */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 32px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  .lc-status { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
+  .lc-nome {
+    flex: 1;
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lc-fav { color: var(--gold); margin-right: 4px; }
+  .lc-tipo { flex-shrink: 0; font-size: 14px; }
+  .lc-cap { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .lc-btn {
+    width: 32px; height: 32px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--surface);
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+  }
+  .lc-btn:active { transform: scale(0.92); }
+  .lc-num { font-size: 13px; font-weight: 800; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+  /* ---------- o compacto é a visualização de PC, e não era tabela ----------
+     `.lc-row` é um flex com quatro coisas e um `flex: 1` no nome. Medido
+     no Chromium, com o DOM real: o nome ocupava 583px a 1024, 843px a
+     1440 e 1083px a 2000px. Ou seja, quanto maior o monitor, maior o vão
+     entre o nome e o contador — os quatro elementos esparramados, com o
+     meio da linha vazio.
+
+     No PC ele vira grade de colunas alinhadas, que é o que uma lista
+     densa é em qualquer app de computador. As colunas novas (nota e
+     "atualizado em") ficam escondidas aqui na regra base, e é aqui que
+     elas precisam continuar escondidas: elas existem no DOM em qualquer
+     largura, e é só o `display` que as segura fora do celular. */
+  .lc-head, .lc-nota, .lc-quando { display: none; }
+  @media (min-width: 1200px) {
+    /* A MESMA lista de colunas para o cabeçalho e para as linhas: são
+       duas grades independentes, e é a igualdade do template que as
+       alinha. Larguras fixas (e não `auto`) justamente por isso — com
+       `auto` cada linha mediria o próprio conteúdo e as colunas
+       dançariam de uma para a outra. */
+    .lc-head, .lc-row {
+      display: grid;
+      grid-template-columns: 8px minmax(0, 1fr) 20px 128px 62px 104px;
+      align-items: center;
+      gap: 12px;
+    }
+    .lc-nota, .lc-quando { display: block; }
+    .lc-nota { font-size: 12px; font-weight: 800; text-align: right; }
+    .lc-quando { font-size: 11.5px; color: var(--muted); font-weight: 700; text-align: right; }
+    /* o contador fica centrado na coluna dele: a linha travada mostra
+       "num ↺" e a solta "− num +", e sem isto as duas encostariam à
+       esquerda com larguras diferentes */
+    .lc-cap { justify-content: center; }
+    /* o cabeçalho não é cartão: sem borda, sem fundo, só a régua embaixo.
+       14px e não 12: a linha tem 12px de respiro MAIS 2px de borda, e o
+       cabeçalho não tem borda nenhuma. Com 12 aqui as colunas saíam 2px
+       fora do lugar — medido, e visível como um degrau no rótulo. */
+    .lc-head {
+      padding: 0 14px 8px;
+      margin-bottom: 2px;
+      border-bottom: 2px solid rgba(var(--ink-rgb), 0.15);
+    }
+    .lc-ord, .lc-head-fixo {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+    .lc-ord {
+      border: none;
+      background: none;
+      padding: 2px 0;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    /* Nota, Progresso e Atualizado ficam sobre colunas alinhadas à
+       direita ou ao centro — o rótulo acompanha, senão ele aponta para
+       a coluna errada. */
+    .lc-head > .lc-ord:nth-child(4) { text-align: center; }
+    .lc-head > .lc-ord:nth-child(5),
+    .lc-head > .lc-ord:nth-child(6) { text-align: right; }
+    .lc-ord:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  }
+  @media (hover: hover) and (min-width: 1200px) {
+    .lc-ord:hover { color: var(--ink); }
+  }
+  /* ---------- modo grade ---------- */
+  .grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  @media (min-width: 700px) {
+    .grade { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; }
+  }
+  @media (min-width: 1200px) {
+    /* ---------- e a grade para de encolher as capas ---------- */
+    /* O `auto-fill` enche o espaço com MAIS colunas, não com colunas
+       maiores — então cada uma cai para perto do piso do `minmax`. Medido
+       antes desta linha: a capa tinha 128px a 1024, 120px a 1440 e 113px
+       a 2000. Ou seja, quanto maior o monitor, MENOR a arte — o inverso
+       do que o modo grade existe para fazer. Subir o piso é o que faz a
+       largura virar tamanho de capa em vez de quantidade de coluna. */
+    .grade { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  }
+  .tile {
+    /* ver "a estante grande sem virtualizar", junto do `.card` */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 208px;
+    background: var(--surface);
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 4px 4px 0 var(--ink);
+    padding: 7px 7px 9px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
+  }
+  @media (hover: hover) {
+    .tile:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 6px 10px 0 var(--ink), 0 12px 24px rgba(var(--ink-rgb), 0.18);
+      z-index: 2;
+    }
+  }
+  .tile::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    border-bottom: 2px solid var(--ink);
+    border-radius: 8px 8px 0 0;
+  }
+  .tile-capa-wrap { position: relative; margin-top: 6px; }
+  .tile-cover {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border: 2px solid var(--ink);
+    border-radius: 7px;
+    background: var(--cover-bg);
+    display: block;
+  }
+  .tile-ph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.4rem;
+    color: var(--ink);
+    background-image: radial-gradient(rgba(var(--ink-rgb), 0.2) 1.2px, transparent 1.2px);
+    background-size: 9px 9px;
+  }
+  .tile-fav {
+    position: absolute;
+    top: 5px; right: 5px;
+    width: 30px; height: 30px;
+    border: none;
+    background: transparent;
+    font-size: 21px;
+    line-height: 1;
+    cursor: pointer;
+    color: #fff;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.85)) drop-shadow(0 0 3px rgba(0,0,0,0.5));
+  }
+  /* Sem capa, o fundo do tile é claro e a estrela branca com sombra
+     escura virava um borrão ilegível. Sobre uma capa de verdade o
+     branco continua sendo o que funciona, então só o caso sem imagem
+     muda (o placeholder é irmão imediato do botão). */
+  .tile-ph + .tile-fav {
+    color: rgba(var(--ink-rgb), 0.4);
+    filter: none;
+  }
+  .tile-nome {
+    margin-top: 8px;
+    font-size: 0.95rem;
+    line-height: 1.05;
+    text-transform: uppercase;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.1em;
+  }
+  .tile-cap { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+  .tile-prog {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 6px;
+    border-top: 2px solid var(--ink);
+    background: rgba(var(--paper-rgb), 0.55);
+    overflow: hidden;
+  }
+  .tile-prog div { height: 100%; background: var(--red); }
+  /* ---------- pastas ---------- */
+  .pasta {
+    background: var(--surface);
+    border: 2.5px solid var(--ink);
+    border-radius: 8px;
+    box-shadow: 4px 4px 0 var(--ink), 9px 9px 0 var(--surface), 11px 11px 0 var(--ink);
+    padding: 14px 16px;
+    cursor: pointer;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 8px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  @media (hover: hover) {
+    .pasta:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink), 11px 11px 0 var(--surface), 13px 13px 0 var(--ink); }
+  }
+  .pasta-covers { position: relative; width: 78px; height: 66px; flex-shrink: 0; }
+  .mini-cover {
+    position: absolute;
+    width: 40px;
+    height: 58px;
+    object-fit: cover;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--cover-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    background-image: radial-gradient(rgba(var(--ink-rgb), 0.18) 1px, transparent 1px);
+    background-size: 7px 7px;
+  }
+  .mini-cover:nth-child(1) { left: 0; top: 4px; transform: rotate(-7deg); z-index: 1; }
+  .mini-cover:nth-child(2) { left: 17px; top: 0; transform: rotate(2deg); z-index: 2; }
+  .mini-cover:nth-child(3) { left: 34px; top: 5px; transform: rotate(8deg); z-index: 3; }
+  .pasta-info { flex: 1; min-width: 0; }
+  .pasta-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 3px 7px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+  }
+  /* ---------- a mesma pasta, na grade ----------
+     `.pasta` é uma LINHA: capas à esquerda, texto à direita, largura de
+     container. Na grade a coluna tem ~100px, e as capas sozinhas já
+     ocupam 78px fixos (`flex-shrink: 0`) — sobravam 50px para o título,
+     medido, e "RE:ZERO" saía empilhado um caractere por linha, com o
+     "4 obras · 7 ep. · toque para abrir" virando uma coluna de letras.
+     Na grade ela vira uma PILHA: capas em cima, texto embaixo, como o
+     tile ao lado. Mesma marcação, mesmo componente — só a direção muda,
+     que é o que a grade pedia desde que existe. */
+  .grade .pasta {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+    margin-bottom: 0;
+  }
+  .grade .pasta-covers { width: 100%; height: 72px; }
+  /* centraliza o leque de capas na coluna, em vez de encostá-lo à
+     esquerda como na linha */
+  .grade .mini-cover:nth-child(1) { left: calc(50% - 37px); }
+  .grade .mini-cover:nth-child(2) { left: calc(50% - 20px); }
+  .grade .mini-cover:nth-child(3) { left: calc(50% - 3px); }
+  .grade .pasta-info { flex: none; }
+  .pasta-badge svg { width: 12px; height: 12px; }
+  /* publicar a coleção aberta: fica ABAIXO do cabeçalho, não dentro dele.
+     No cabeçalho ele seria o quarto item de um flex que já quebra a 360px,
+     e o botão cairia numa linha sozinha, colado no "N obras", parecendo
+     parte da contagem. */
+  .pasta-publicar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 11px; }
+  /* a dica ocupa o que sobra da linha do botão e quebra sozinha quando
+     não couber — `flex: 1 1 160px` em vez de largura fixa porque o texto
+     muda de tamanho conforme o estado */
+  .pasta-publicar-hint { flex: 1 1 160px; font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.35; }
+  @media (max-width: 559px) {
+    .toolbar { margin: 14px 0 10px; }
+    .subbar { row-gap: 6px; }
+    .subbar .btn-txt { display: none; }
+
+    /* ---------- o aviso da fila cometia a MESMA falta da contagem ----------
+       A contagem de obras saiu da fila dos controles (`.subbar > .mono`,
+       no index.css) porque tirava largura do filtro de tipo. Este aviso
+       faz igual, e pior: é maior. Medido no Chromium a 412px, com o DOM
+       real da barra:
+
+         fila vazia                     select de tipo com 121px
+         aviso na fila dos controles    select de tipo com  76px
+         idem, com dois dígitos         select de tipo com  68px
+         aviso em linha própria         select de tipo com 121px
+
+       Os 76px são piores que os 95px que motivaram a regra da contagem —
+       ali o rótulo quebrava em duas linhas e a segunda saía cortada;
+       aqui ele encolhe até sobrar "os" dentro da caixa. Com a linha
+       própria o filtro volta aos mesmos 121px que teria se a fila
+       estivesse vazia: o aviso deixa de custar largura a quem divide a
+       barra com ele.
+
+       O custo é uma fileira de 38px (a barra vai de 59 para 103), e ela
+       só existe quando há algo preso — na maior parte do tempo este
+       elemento nem é renderizado.
+
+       Esticado, e não com a largura do texto, porque nesta largura ele
+       deixa de ser um selo no meio de botões e passa a ser uma FAIXA de
+       estado — que é o que `.meta-bar` e `.streak-bar` já são nesta
+       mesma tela. Daí o raio de 10px e a sombra dura: são as delas.
+
+       `order: -1` para ficar junto da contagem, ACIMA dos controles.
+       Sem ele o `flex-basis: 100%` mandaria o aviso para depois de tudo,
+       e a notícia de que há dado sem salvar terminaria embaixo do
+       seletor de ordenação. */
+    .subbar > .fila-badge {
+      order: -1;
+      flex: 1 0 100%;
+      border-radius: 10px;
+      padding: 0 14px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    /* ---------- o "Ordenar:" SAI DA TELA, não some ----------
+       Era `display: none`, e com isso o `<select id="sort">` ficava sem
+       nome nenhum no celular: o rótulo é a ÚNICA fonte de nome dele —
+       não tem `aria-label` nem `title`, ao contrário do select de tipo
+       logo acima, que ganhou `title="Filtrar por tipo de mídia"`. Quem
+       usa leitor de tela ouvia uma caixa de seleção sem dizer do quê.
+
+       É o mesmo defeito que o rail tinha com os três caminhos, e a mesma
+       receita do `.sr-only`: `display: none` some do leitor de tela
+       também. O layout não muda — `position: absolute` tira do fluxo
+       igual. */
+    .subbar label[for="sort"] {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .stats-btn { flex: 1; text-align: center; padding: 9px 4px; font-size: 15px; }
+    .grade { gap: 10px; }
+    .tile { padding: 6px 6px 8px; }
+    .tile-nome { font-size: 0.85rem; }
+    .pasta { padding: 12px; gap: 11px; }
+  }
+  @media (max-width: 559px) and (pointer: coarse) {
+    /* ---------- alvo de toque tem DUAS medidas ----------
+       Esta regra sempre cuidou só da altura, e por isso o "⋯ Mais"
+       passava batido: no celular o rótulo é escondido (`.btn-txt`), sobra
+       o glifo, e o padding daqui é de 3px de cada lado. Medido no
+       Chromium a 360px, com o DOM real da barra:
+
+         ▦ Grade          62,6 x 44
+         ⋯ Mais           24,0 x 44   <- uma lasca alta e fina
+         Todos os tipos   91,0 x 44
+         Recentes         73,7 x 44
+
+       24px de largura é menos que o mínimo de 44 que o resto do app
+       respeita — e é o que a pessoa descreveu como "espremido".
+
+       `min-width` no `.stats-btn` inteiro e não só no de ⋯: o botão de
+       visualização vira ícone sozinho quando o rótulo do modo é curto, e
+       a regra tem de valer para os dois. Quem já é largo não muda. */
+    .stats-btn { min-width: 44px; }
+    .tile-fav { width: 38px; height: 38px; }
+  }
+  .capa-preview {
+    width: 64px;
+    height: 92px;
+    flex-shrink: 0;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--cover-bg) center/cover no-repeat;
+    background-image: radial-gradient(rgba(var(--ink-rgb), 0.18) 1.2px, transparent 1.2px);
+    background-size: 9px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+  .capa-controles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .capa-ou { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; text-align: center; letter-spacing: 1px; }
+  .btn-capa-limpar {
+    border: 2px solid var(--red);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--red);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 8px;
+    cursor: pointer;
+  }
+  .chip-tipo { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 11.5px; padding: 11px 6px; text-align: center; }
+  @media (max-width: 559px) {
+    .toolbar { position: static; }
+  }
+  @media (min-width: 1200px) {
+    /* ---------- o "⋯ Mais" só existe onde o rail não existe ----------
+       Os quatro destinos do menu estão logo acima, à vista na coluna.
+       Manter o botão aqui seria a segunda porta para os mesmos quatro
+       lugares, a uma tela de distância — foi o que o dono viu e mandou
+       tirar.
+
+       O piso é o MESMO do rail, e não por gosto: um pixel de diferença
+       abriria uma faixa de largura com as duas portas ao mesmo tempo,
+       ou pior, com nenhuma. O rail-no-pc.test.js compara os dois
+       números, do mesmo jeito que já compara o do cabeçalho.
+
+       `display: none` e não `visibility`/opacidade: o botão precisa
+       sair do Tab também. Escondido à vista, ele seria uma parada de
+       teclado invisível abrindo um menu que ninguém vê.
+
+       Escopado no `.subbar` porque `.menu-wrap` é um nome genérico — se
+       um dia outro lugar usar a mesma caixa, ele não some junto. */
+    .subbar .menu-wrap { display: none; }
+  }
+  @media (max-width: 559px) {
+    /* barra de seleção acima da navegação inferior, sem cobrir cards */
+    .barra-selecao {
+      position: fixed;
+      left: 10px; right: 10px;
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+      padding-right: 14px;
+      margin: 0;
+    }
+  }
+  .sug-nome {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* no celular o menu não pode passar da borda da tela */
+  /* O `max-width` sozinho NÃO resolvia, e o menu vazava 77px para fora da
+     esquerda a 360px (medido). O problema nunca foi a largura: era a
+     âncora. Com `right: 0` o menu alinha pela direita do botão ⋯ e cresce
+     para a esquerda — e o ⋯ fica a 99px da borda, com 200px de menu. O
+     `max-width` de 328px nunca chegava a valer.
+     Pior que vazar para a direita: para a esquerda não gera rolagem
+     nenhuma (scrollWidth ignora coordenada negativa), então os rótulos
+     ficavam cortados e inalcançáveis.
+     Ancorar em `left: 0` consertaria HOJE e quebraria de novo quando o ⋯
+     mudasse de lugar — e ele muda, porque a barra quebra conforme o
+     tamanho do texto "N obras · N cap. · N ep. lidos". Então o menu sai
+     do espaço do botão e passa a se medir pela BARRA, ocupando a largura
+     dela. Onde o ⋯ cai deixa de importar. */
+  @media (max-width: 559px) {
+    .subbar { position: relative; }
+    /* Escopado no `.subbar`, como o `display: none` do PC logo acima e
+       pelo mesmo motivo: desde que o social ganhou o próprio "⋯"
+       (components/MenuAcoes.jsx), estas duas classes são do APP. Soltas
+       aqui, elas esparramavam pela largura da tela também o menu de um
+       card e o de uma mensagem, que precisam ficar colados no botão. */
+    .subbar .menu-wrap { position: static; }
+    .subbar .menu-lista { top: calc(100% + 6px); left: 0; right: 0; min-width: 0; max-width: none; }
+  }
+  @media (max-width: 379px) {
+    .toolbar { gap: 7px; }
+    .search { padding: 10px; }
+    .grade { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .stats-btn { font-size: 14px; padding: 8px 3px; }
+  }

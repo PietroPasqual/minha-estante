@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as perfilService from "../../services/perfilService";
-import * as authService from "../../services/authService";
 import { limparNick, temaAtual, aplicarTema } from "../../lib/helpers";
 import { podePublicar, TIPOS_PADRAO } from "../../lib/feed";
 import { visibilidadeDe } from "../../lib/relacao";
@@ -42,6 +41,26 @@ const ROTULOS_FEED = [
   ["resenhou",  "Escrevi uma resenha"],
 ];
 
+// ---------- o que dizer quando metade passou ----------
+// A conta (Auth) e o perfil (`perfis`) são dois sistemas. Quando o
+// primeiro passa e o segundo falha, "Não foi possível salvar" é mentira
+// sobre a senha, que já é outra — e é a mentira mais cara que esta tela
+// pode contar: a pessoa fecha o app achando que a senha velha ainda
+// serve. A mensagem tem de nomear o que mudou e o que não.
+const avisoParcial = ({ senha, email }) => {
+  // Escrito caso a caso por causa da concordância: "senha" pede
+  // "alterada" e "e-mail" pede "alterado".
+  const inicio =
+    senha && email
+      ? "sua senha e seu e-mail já foram alterados"
+      : senha
+        ? "sua senha já foi alterada"
+        : email
+          ? "seu e-mail já foi alterado"
+          : "o nome da conta já foi alterado";
+  return `Atenção: ${inicio}, mas o perfil (nome, @nick e bio) não foi salvo. Tente salvar de novo.`;
+};
+
 // ---------- Aba Configurações ----------
 // Aqui fica só a CONTA: nome, @nick, bio, e-mail, senha e tema. Avisos,
 // estante pública e backup viraram cartões próprios — cada um tem estado
@@ -51,7 +70,9 @@ export default function ConfiguracoesTab() {
   const perfil = useStore((s) => s.perfil);
   const setPerfil = useStore((s) => s.setPerfil);
   const mostrarToast = useStore((s) => s.mostrarToast);
-  const sairComSeguranca = useStore((s) => s.sairComSeguranca);
+  const setUser = useStore((s) => s.setUser);
+  const sairDaConta = useStore((s) => s.sairDaConta);
+  const saindo = useStore((s) => s.saindo);
 
   const [nome, setNome] = useState(user?.user_metadata?.display_name || "");
   const [nick, setNick] = useState(perfil?.username || "");
@@ -133,20 +154,25 @@ export default function ConfiguracoesTab() {
 
     const trocandoEmail = email.trim() && email.trim() !== user?.email;
 
-    // troca de senha: valida antes de mexer na conta
-    if (nova || nova2) {
+    // ---------- a senha atual guarda as duas trocas ----------
+    // Trocar o e-mail muda para onde vai a recuperação de senha, ou
+    // seja, muda quem pode reentrar na conta. Isso pedia a senha atual
+    // tanto quanto trocar a senha pede — e não pedia.
+    if (nova || nova2 || trocandoEmail) {
       // A regra mora em lib/senha.js e espelha a do servidor. Aqui só
       // havia o tamanho — e com "Letters and digits" ligado no painel,
       // uma senha só de letras passava por esta tela e era recusada lá,
       // depois da viagem.
-      const problema = problemaNaSenha(nova);
-      if (problema) {
-        mostrarToast(problema);
-        return;
-      }
-      if (nova !== nova2) {
-        mostrarToast("As senhas não conferem.");
-        return;
+      if (nova || nova2) {
+        const problema = problemaNaSenha(nova);
+        if (problema) {
+          mostrarToast(problema);
+          return;
+        }
+        if (nova !== nova2) {
+          mostrarToast("As senhas não conferem.");
+          return;
+        }
       }
       if (!senhaAtual) {
         mostrarToast("Digite a senha atual para confirmar a troca.");
@@ -160,6 +186,9 @@ export default function ConfiguracoesTab() {
     }
 
     setSalvando(true);
+    // Qual etapa da conta já passou quando o perfil falhar. Ver o
+    // comentário depois do `atualizarConta`.
+    let contaFeita = null;
     try {
       // O @nick é conferido ANTES de mexer na conta. Ao contrário, uma
       // troca de senha já tinha ido para o servidor quando o nick vinha
@@ -179,11 +208,27 @@ export default function ConfiguracoesTab() {
         campos.username = limpo;
       }
 
-      await perfilService.atualizarConta({
+      const atualizado = await perfilService.atualizarConta({
         displayName: nome.trim(),
         novoEmail: trocandoEmail ? email.trim() : undefined,
         novaSenha: nova || undefined,
       });
+
+      // ---------- daqui para baixo a CONTA já mudou ----------
+      // Auth e `perfis` são dois sistemas e não uma transação. Se a
+      // gravação do perfil falhar agora, a senha e o e-mail já foram —
+      // e o `catch` dizia "Não foi possível salvar", que a pessoa lê
+      // como "nada mudou". Ela saía sem saber que a senha era outra.
+      contaFeita = { senha: !!nova, email: !!trocandoEmail };
+      // Reler o Auth: o `user` da loja ainda tem o nome antigo, e a tela
+      // toda se desenha a partir dele.
+      if (atualizado) setUser(atualizado);
+      // E limpar os campos de senha: numa segunda tentativa, `senhaAtual`
+      // já é a senha ANTIGA — a conferência recusaria com "Senha atual
+      // incorreta", e a pessoa não teria como entender por quê.
+      setSenhaAtual("");
+      setNova("");
+      setNova2("");
 
       setPerfil(await perfilService.salvarPerfil(user.id, campos));
       mostrarToast(
@@ -198,7 +243,9 @@ export default function ConfiguracoesTab() {
       // aqui — a tela de entrada mostrava o inglês cru. Agora as duas
       // passam por lib/erroAuth.js, que é onde entrou também a recusa de
       // senha vazada. Ver o cabeçalho de lá.
-      mostrarToast(mensagemDeAuth(e, "Não foi possível salvar."));
+      mostrarToast(
+        contaFeita ? avisoParcial(contaFeita) : mensagemDeAuth(e, "Não foi possível salvar.")
+      );
     } finally {
       setSalvando(false);
     }
@@ -309,7 +356,8 @@ export default function ConfiguracoesTab() {
 
       <div className="field">
         <label htmlFor="p-atual">
-          Senha atual <span className="label-hint">(só para trocar a senha)</span>
+          Senha atual{" "}
+          <span className="label-hint">(para trocar a senha ou o e-mail)</span>
         </label>
         <input
           id="p-atual"
@@ -407,11 +455,10 @@ export default function ConfiguracoesTab() {
       <button
         type="button"
         className="btn-sair-perfil"
-        onClick={async () => {
-          if (await sairComSeguranca()) authService.logout();
-        }}
+        onClick={sairDaConta}
+        disabled={saindo}
       >
-        <IconSair /> Sair da conta
+        <IconSair /> {saindo ? "Saindo…" : "Sair da conta"}
       </button>
     </div>
   );

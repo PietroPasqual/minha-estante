@@ -26,6 +26,7 @@ import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
 import { focoAutomatico } from "../../lib/media";
+import "./estante.css";
 
 // Tipos cuja fonte boa é o TMDB, e não o AniList (ver FONTES em
 // capitulosService). O aviso continua existindo porque essa fonte

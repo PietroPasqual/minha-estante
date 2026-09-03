@@ -15,6 +15,7 @@ import {
   IconeTipo,
   IconCompartilhar,
   IconRelogio,
+  IconLivroAberto,
   IconCaixa,
   IconCadeado,
 } from "./Icons";
@@ -24,6 +25,7 @@ import { seloDeReleitura, capTravado, statusTravado, avisoDeStatusTravado } from
 import { seloDaComunidade } from "../lib/comunidade";
 import { vibrar } from "../lib/navegador";
 import { linkDeCompra } from "../lib/afiliado";
+import Capa from "./Capa";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra }) {
@@ -150,6 +152,7 @@ function Badges({ obra }) {
 // dependia de delegação de evento. Aqui cada botão carrega sua própria
 // ação, e o React redesenha só o pedaço que mudou.
 function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
+  const botaoMenu = useRef(null);
   // Seletores um a um de propósito: `useStore()` sem seletor assina o
   // estado inteiro, então QUALQUER mudança (um toast, o progresso da
   // conferência) redesenhava todos os cards da estante — o memo() lá
@@ -166,7 +169,10 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const recomendar = useStore((s) => s.recomendar);
   const abrirHistorico = useStore((s) => s.abrirHistorico);
   const alternarArquivo = useStore((s) => s.alternarArquivo);
+  const iniciarSessaoLeitura = useStore((s) => s.iniciarSessaoLeitura);
   const alternarSelecao = useStore((s) => s.alternarSelecao);
+  const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
+  const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
   const modoSelecao = useStore((s) => s.selecionadas.length > 0);
 
   // Pressionar e segurar começa a seleção múltipla (padrão de app de
@@ -220,7 +226,6 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const [notasAbertas, setNotasAbertas] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
   const t = tipoDe(obra);
-  const inicial = ((obra.name || "?").trim()[0] || "?").toUpperCase();
   // `null` quando não há etiqueta de afiliado configurada, ou quando o
   // tipo da obra não é dos que se compram — ver lib/afiliado.js.
   const compra = linkDeCompra(obra);
@@ -318,19 +323,12 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       </div>
 
       <div className="card-main">
-        {obra.cover_url ? (
-          <img
-            className="cover"
-            src={obra.cover_url}
-            alt={`Capa de ${obra.name}`}
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <div className="cover cover-ph display" aria-hidden="true">
-            {inicial}
-          </div>
-        )}
+        <Capa
+          url={obra.cover_url}
+          nome={obra.name}
+          onFalha={(url) => registrarCapaQuebrada(obra.id, url)}
+          onCarregou={(url) => confirmarCapaFuncionando(obra.id, url)}
+        />
         <div className="card-content">
           <h3 className="card-title display">{obra.name}</h3>
           <Badges obra={{ ...obra, novos }} />
@@ -460,6 +458,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         )}
         <span className="card-tools">
           <button
+            ref={botaoMenu}
             className={`icon-btn ${menuAberto ? "on" : ""}`}
             onClick={() => setMenuAberto(!menuAberto)}
             title="Mais ações"
@@ -489,6 +488,16 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
 
       {menuAberto && (
         <div className="card-menu">
+          <button
+            className="con-btn"
+            onClick={() => {
+              botaoMenu.current?.focus();
+              setMenuAberto(false);
+              iniciarSessaoLeitura(obra);
+            }}
+          >
+            <IconLivroAberto /> Modo Foco
+          </button>
           <button
             className="con-btn"
             onClick={() => {

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
 import { acaoDaColecao, tokenDaColecao } from "../../lib/colecoes";
 import { compartilhar } from "../../lib/navegador";
+import "./estante.css";
 
 // ---------- Publicar a pasta aberta ----------
 // Ilha dentro da tela da pasta: só recebe o nome, e busca o resto no

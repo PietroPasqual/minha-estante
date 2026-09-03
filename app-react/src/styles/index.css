@@ -131,6 +131,17 @@
     --z-tabs: 30;
     --z-fab: 40;
     --z-bottomnav: 45;
+    /* O painel da sessão fica logo ABAIXO da BottomNav: ele é
+       acompanhamento, e a navegação é como se sai da tela. */
+    --z-painel-sessao: 44;
+
+    /* ---------- a faixa de baixo que não é nossa ----------
+       A barra de gestos do iPhone. O CSS já a respeita em dezenove
+       lugares com `env(safe-area-inset-bottom)`; aqui ela vira variável
+       porque um deles precisa do NÚMERO no JavaScript — o painel da
+       sessão é posicionado por `transform`, e `env()` não chega lá.
+       Só o navegador sabe esse valor, e ele muda com a orientação. */
+    --altura-segura-baixo: env(safe-area-inset-bottom, 0px);
     --z-overlay: 50;
     --z-toast: 60;
     /* superfícies "coloridas" que antes eram cor fixa (causavam texto invisível no dark) */
@@ -379,131 +390,14 @@
     font-size: 10px; color: var(--muted); margin-bottom: 14px;
   }
 
-  /* ---------- conquistas: progresso ---------- */
-  .achv-prog {
-    display: block;
-    height: 4px;
-    margin-top: 5px;
-    border-radius: 2px;
-    background: rgba(var(--ink-rgb), 0.12);
-    overflow: hidden;
-  }
-  .achv-prog > span { display: block; height: 100%; background: var(--gold); }
-  .achv-num { font-size: 10px; color: var(--muted); }
-
-  /* ---------- roleta: motivo da escolha ---------- */
-  .roll-motivo {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--social);
-    margin-top: 6px;
-    text-transform: lowercase;
-  }
-
-  /* ---------- escolher amigo para recomendar ---------- */
-  .con-escolha {
-    width: 100%;
-    text-align: left;
-    background: var(--surface);
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    padding: 10px 12px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .con-escolha:hover { box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
   .con-escolha .con-btn { margin-left: auto; pointer-events: none; }
 
-  /* ---------- sugestões ao criar obra ---------- */
-  .sugestoes {
-    display: flex; flex-direction: column; gap: 6px;
-    /* 260px cabiam 4 sugestões quando a linha era só título + números.
-       Com sinopse e gêneros a linha passou de 66 para ~92px, e o mesmo
-       teto mostrava só duas e meia. */
-    margin-top: 8px; max-height: 310px; overflow-y: auto;
-    border: 2px solid var(--ink); border-radius: 8px; padding: 6px;
-    background: var(--surface);
-  }
-  .sug-item {
-    /* flex-start, e não center: a linha cresceu com sinopse e gêneros,
-       e com o alinhamento no meio a capa ficava boiando no vazio */
-    display: flex; align-items: flex-start; gap: 10px;
-    background: none; border: none; border-radius: 6px;
-    padding: 6px; cursor: pointer; text-align: left; width: 100%;
-  }
-  .sug-item:hover { background: rgba(var(--ink-rgb), 0.07); }
-  .sug-capa {
-    width: 38px; height: 54px; object-fit: cover; flex: 0 0 auto;
-    border: 1.5px solid var(--ink); border-radius: 4px; background: var(--cover-bg);
-  }
-  .sug-ph { display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
-  .sug-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
-  .sug-nome { font-weight: 800; font-size: 13px; line-height: 1.2; }
-  .sug-meta { font-size: 11px; color: var(--muted); }
-
-  /* Duas linhas: o suficiente para reconhecer a obra, pouco o bastante
-     para caberem cinco sugestões numa tela de celular. */
-  .sug-sinopse {
-    font-size: 11px; line-height: 1.35; color: var(--muted);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .sug-generos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 1px; }
-  /* Cor diferente das tags do usuário de propósito: gênero vem do
-     catálogo e não é editável, tag é sua. Misturar os dois eixos é o
-     que o filtro combinado existe para evitar. */
-  .sug-genero {
-    font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
-    padding: 1px 5px; border-radius: 999px;
-    border: 1px solid rgba(var(--ink-rgb), 0.35); color: var(--muted);
-  }
-
-  /* Gêneros oferecidos como tag, embaixo do campo. Tracejado de
-     propósito: é convite, não estado — ainda não é uma tag sua. */
-  .tags-sugeridas {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px;
-  }
-  /* 32px é a altura dos .chip do app — medida, não chutada. Com o
-     padding só do texto o alvo saía com 20px, pequeno demais para o
-     dedo num app que é usado no celular. */
-  .tag-sug {
-    display: inline-flex; align-items: center; min-height: 32px;
-    font-size: 11px; font-weight: 700;
-    padding: 3px 10px; border-radius: 999px; cursor: pointer;
-    border: 1.5px dashed rgba(var(--ink-rgb), 0.45);
-    background: none; color: var(--muted);
-  }
-  .tag-sug:hover { border-style: solid; color: var(--ink); background: rgba(var(--ink-rgb), 0.06); }
-
-  /* menu "⋯ Mais" da barra de ferramentas */
-  .menu-wrap { position: relative; display: inline-flex; }
-  .menu-lista {
-    /* acima da barra e dos cards, mas abaixo dos modais e do toast */
-    position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-bottomnav);
-    display: flex; flex-direction: column; min-width: 200px;
-    background: var(--paper); border: 2.5px solid var(--ink);
-    border-radius: 9px; box-shadow: 5px 5px 0 var(--ink); padding: 5px;
-  }
-  .menu-lista button {
-    display: flex; align-items: center; gap: 8px;
-    background: none; border: none; border-radius: 6px;
-    padding: 9px 11px; font: inherit; font-size: 13px; font-weight: 700;
-    color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap;
-  }
-  .menu-lista button:hover { background: rgba(var(--ink-rgb), 0.09); }
   /* Dica do gesto ao lado do rótulo: peso menor e sem caixa alta, para
      ler como explicação e não como uma segunda opção do menu. */
   /* O `.btn-more` nasceu no formulário, onde há campos abaixo dele — daí
      o `margin-bottom: 16px`. No fim de um card do perfil aquilo vira um
      buraco entre o botão e a borda. */
   .noar-mais { margin: 8px 0 0; }
-
-  .menu-lista .menu-dica {
-    font-size: 11px; font-weight: 600; opacity: 0.62; white-space: nowrap;
-  }
-  .menu-lista svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
   /* menu "⋯" com as ações menos usadas do card */
   /* menu "⋯" do card: chips compactos numa linha, não blocos empilhados
@@ -557,98 +451,11 @@
   }
   .card-check.on { background: var(--blue); color: var(--sobre-acento); border-color: var(--ink); }
 
-  .barra-selecao {
-    position: sticky; bottom: 12px; z-index: var(--z-tabs);
-    /* deixa espaço à direita para o botão + não ficar por cima */
-    padding-right: 78px;
-    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
-    margin-top: 14px; padding: 10px 14px;
-    border: 2.5px solid var(--ink); border-radius: 10px;
-    background: var(--paper); box-shadow: 4px 4px 0 var(--ink);
-  }
-  .sel-conta { font-size: 1.4rem; line-height: 1; color: var(--blue); }
-  .sel-txt { font-size: 12px; font-weight: 700; }
-  .sel-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-  /* Era `border-color` e `color` em `--red`, ou seja, o mesmo desenho do
-     `.con-btn.no` (o "não" dos diálogos de confirmação). Ali o vermelho
-     faz sentido, porque é metade de um par sim/não. Aqui ele é o sétimo
-     botão de uma fileira de AÇÕES — e o usuário leu como excluir.
-     Fica cinza porque não é ação: é a saída do modo. */
-  .sel-fechar { color: var(--muted); }
-
-  /* ---------- histórico da obra ---------- */
-  .hist-emdia {
-    background: rgba(46, 158, 99, 0.14); border: 2px solid var(--green);
-    border-radius: 8px; padding: 8px 12px; font-size: 13px;
-    font-weight: 700; color: var(--green); margin: 12px 0 0;
-  }
-  .hist-lista { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
-  .hist-item { display: flex; align-items: center; gap: 9px; }
-  .hist-data { font-size: 11px; color: var(--muted); flex: 0 0 84px; }
-  .hist-barra {
-    flex: 1; height: 9px; border-radius: 5px;
-    background: rgba(var(--ink-rgb), 0.1); overflow: hidden;
-  }
-  .hist-barra > span { display: block; height: 100%; background: var(--red); }
-  .hist-total { font-size: 11px; flex: 0 0 auto; font-weight: 700; }
-
-  /* ---------- A lista de leituras ----------
-     Sem barra: aqui não há quantidade para comparar, só a ordem. O
-     número da leitura fica em negrito e a data recua para cinza, porque
-     o que se procura ao abrir isto é "quantas vezes", não "quando". */
-  .hist-leituras { margin-bottom: 18px; }
-  .hist-item.leitura { justify-content: flex-start; gap: 8px; }
-  .hist-leitura-n { font-size: 12px; font-weight: 800; flex: 0 0 auto; }
-  .hist-leitura-quando { font-size: 11px; color: var(--muted); }
-
-  /* ---------- Sua resenha ---------- */
-  .hist-resenha { margin-bottom: 18px; }
   .hist-resenha-editar .field { margin-bottom: 8px; }
-  .hist-resenha-rodape {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; margin-bottom: 4px;
-  }
-  .hist-resenha-spoiler {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 12.5px; font-weight: 700; color: var(--ink);
-  }
-  .hist-resenha-cont { font-size: 11px; color: var(--muted); }
-  .hist-resenha-leitura {
-    border: 2px solid var(--ink); border-radius: 8px;
-    background: var(--surface); padding: 12px 14px;
-    box-shadow: 3px 3px 0 var(--ink);
-  }
-  .hist-resenha-corpo { font-size: 14px; line-height: 1.5; white-space: pre-wrap; margin: 0 0 8px; }
-  .hist-resenha-aviso { font-size: 11px; color: var(--gold); margin: 0 0 8px; }
 
-  /* ---------- ranking ---------- */
-  .rank-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-  .rank-linha {
-    display: flex; align-items: center; gap: 10px;
-    padding: 9px 12px; border: 2px solid var(--ink); border-radius: 8px;
-    background: var(--surface);
-  }
-  .rank-linha.eu { background: var(--tip-bg); box-shadow: 3px 3px 0 var(--ink); }
-  .rank-pos {
-    font-size: 1.15rem;
-    flex: 0 0 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .rank-medalha { width: 22px; height: 22px; }
   .rank-medalha.pos-1 { color: var(--medalha-1); }
   .rank-medalha.pos-2 { color: var(--medalha-2); }
   .rank-medalha.pos-3 { color: var(--medalha-3); }
-  /* ---------- nome em cima, números embaixo ----------
-     Lado a lado eles disputavam a mesma linha, e quem perdia era o nome:
-     a linha de números pode ter três unidades (cap./ep./min) mais dois
-     contadores, e o `word-break` que existe para nomes compridos passava
-     a quebrar QUALQUER nome no meio — "Você" virava "Vo / cê". */
-  .rank-corpo { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .rank-nome { font-weight: 800; font-size: 13px; }
-  .rank-dados { font-size: 11px; color: var(--muted); }
-  .rank-ativo { color: var(--green); font-weight: 700; }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -988,18 +795,6 @@
     margin: 0 auto;
     padding: 0 max(var(--pad-lat), env(safe-area-inset-right)) 0 max(var(--pad-lat), env(safe-area-inset-left));
   }
-  .toolbar { display: flex; gap: 10px; align-items: center; margin: 18px 0 14px; }
-  .search {
-    flex: 1;
-    border: 2.5px solid var(--ink);
-    background: var(--surface);
-    padding: 11px 12px;
-    font-size: 16px;
-    border-radius: 8px;
-    min-width: 0;
-  }
-  .search:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(226,59,46,0.15); }
-  .search::placeholder { color: rgba(var(--ink-rgb), 0.55); }
   .add-btn {
     border: 2.5px solid var(--ink);
     background: var(--red);
@@ -1232,18 +1027,6 @@
     padding: 4px 9px;
     border-radius: 999px;
   }
-  .subbar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 14px 0 4px;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: rgba(var(--ink-rgb), 0.8);
-  }
-  .subbar label[for="sort"] { font-weight: 700; color: rgba(var(--ink-rgb), 0.55); font-size: 12px; }
-  .subbar #stats { font-weight: 700; }
   .sort-select, .stats-btn {
     display: inline-flex;
     align-items: center;
@@ -1259,20 +1042,11 @@
     cursor: pointer;
     transition: transform 0.1s, box-shadow 0.1s;
   }
-  .stats-btn:active { transform: translate(1px,1px); }
-  .stats-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
   .btn-fetch svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
   .icon-btn svg { width: 18px; height: 18px; vertical-align: middle; }
-  .chip-tipo svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
   .badge.tipo svg { width: 12px; height: 12px; vertical-align: -2px; }
-  .lc-tipo svg { width: 16px; height: 16px; display: block; color: var(--muted); }
-  .meta-titulo svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--red); }
-  .meta-editar svg { width: 14px; height: 14px; vertical-align: middle; }
   .tab svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
   .con-btn svg { width: 15px; height: 15px; vertical-align: -2.5px; margin-right: 3px; }
-  @media (hover: hover) {
-    .stats-btn:hover { box-shadow: 2px 2px 0 var(--ink); }
-  }
   .sort-select { background-position: right 8px center; }
   .tagbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
   .tagchip {
@@ -1322,12 +1096,57 @@
   /* seletor de nota mínima dentro da barra de filtros */
   .tagbar .sort-select { height: 24px; padding: 0 8px; font-size: 12px; }
 
-  /* rótulo "Ordenar:" acompanha o seletor ao quebrar a linha */
-  .ordenar-wrap { display: inline-flex; align-items: center; gap: 8px; }
-
   /* ---------- cards ---------- */
   .cards { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+  /* ---------- a estante grande sem virtualizar ---------- */
+  /* `estanteService` traz TODAS as obras e o `Estante.jsx` desenha todos
+     os itens. O `memo` do Card (provado por memo.test.jsx) protege o
+     RE-desenho, não a montagem inicial nem o peso do DOM: com algumas
+     centenas de obras, a primeira pintura no celular sofre.
+
+     `content-visibility: auto` faz o navegador PULAR estilo, layout e
+     pintura do que está fora da tela, e refazer conforme rola. São duas
+     propriedades de CSS: nenhum componente muda, nenhuma biblioteca
+     entra, e o agrupamento em pastas e os três modos continuam iguais.
+
+     ---------- medido, e não estimado ----------
+     Chromium 390×844 (celular), 500 obras, mediana de 5 carregamentos,
+     lendo LayoutDuration e RecalcStyleDuration do Performance do próprio
+     navegador:
+
+                     layout            estilo
+       lista      218,4 → 28,3 ms   128,4 → 24,5 ms
+       grade       61,4 → 14,5 ms    18,0 →  6,4 ms
+       compacto    83,1 → 17,9 ms    24,7 →  8,1 ms
+
+     A lista é a mais pesada porque é o modo padrão e o card é o item
+     mais alto: 500 deles dão 121 mil pixels de documento. Com o corte, a
+     conta de layout dela cai para menos de um sétimo.
+
+     Foi por isso que a paginação por `.range()` NÃO entrou: ela é
+     mudança de arquitetura (o cache local, a busca e as pastas passam a
+     ver só um pedaço da estante), e o passo barato já resolveu.
+
+     ---------- o número do `contain-intrinsic-size` ----------
+     É a altura da caixa de CONTEÚDO medida na tela, e não a do
+     `getBoundingClientRect`: a borda e o preenchimento entram por cima
+     dela. Medi com a caixa inteira primeiro, e a barra de rolagem ficou
+     30% maior que o documento real.
+
+     O `auto` antes do número é o que faz o navegador LEMBRAR o tamanho
+     de verdade depois que o item aparece uma vez — o número só vale para
+     quem ainda não foi desenhado.
+
+     Conferido pixel a pixel contra a versão sem a regra, nas duas
+     larguras: `lista` sai idêntica; `compacto` difere em 512 de 296 mil
+     pixels, com no máximo 5/255 por canal (ruído de antisserrilhado); a
+     `grade` desloca as bordas em até 1px, porque a contenção muda o
+     arredondamento das colunas do grid. Nenhuma diferença de estrutura:
+     a altura do documento bate em 39.497 contra 39.566 pixels. */
   .card {
+    /* ver "a estante grande sem virtualizar", logo acima */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 200px;
     background: var(--surface);
     border: 2.5px solid var(--ink);
     border-radius: 8px;
@@ -1710,6 +1529,52 @@
   .spacer { flex: 1; }
   .icon-btn.danger.confirm { background: var(--red); color: var(--sobre-acento); border-color: var(--red); width: auto; padding: 0 10px; font-size: 12px; }
 
+  /* ---------- o menu "⋯" ----------
+     Duas casas usam esta caixa: o "⋯ Mais" da barra da estante e o "⋯"
+     de item do social (components/MenuAcoes.jsx, o das denúncias). Ela
+     morava na estante.css e subiu para cá quando a segunda apareceu —
+     é o mesmo caminho de `.card` e `.chip`, e o que evita duas caixas
+     parecidas mas não iguais.
+
+     O `.subbar .menu-wrap { display: none }` do PC continua na folha da
+     estante: aquele é do Toolbar, e some com o rail. */
+  .menu-wrap { position: relative; display: inline-flex; }
+  .menu-lista {
+    /* acima da barra e dos cards, mas abaixo dos modais e do toast */
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-bottomnav);
+    display: flex; flex-direction: column; min-width: 200px;
+    background: var(--paper); border: 2.5px solid var(--ink);
+    border-radius: 9px; box-shadow: 5px 5px 0 var(--ink); padding: 5px;
+  }
+  .menu-lista button {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: none; border-radius: 6px;
+    padding: 9px 11px; font: inherit; font-size: 13px; font-weight: 700;
+    color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap;
+  }
+  .menu-lista button:hover { background: rgba(var(--ink-rgb), 0.09); }
+  .menu-lista button.danger { color: var(--red); }
+  .menu-lista .menu-dica {
+    font-size: 11px; font-weight: 600; opacity: 0.62; white-space: nowrap;
+  }
+  .menu-lista svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+  /* O gatilho do menu de ITEM. Discreto de propósito: ele fica em cima
+     de cartão e de mensagem, e o que mora atrás dele é raro. A área de
+     toque é 32px mesmo com o glifo pequeno — abaixo disso vira alvo
+     difícil no celular, e ele encosta em conteúdo. */
+  .menu-acoes-botao {
+    width: 32px; height: 32px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 8px;
+    background: none; color: var(--muted);
+    font-size: 17px; line-height: 1; cursor: pointer;
+  }
+  .menu-acoes-botao:hover, .menu-acoes-botao.on {
+    background: rgba(var(--ink-rgb), 0.09); color: var(--ink);
+  }
+
+
   /* ---------- empty / loading ---------- */
   .empty {
     border: 2.5px dashed rgba(var(--ink-rgb), 0.4);
@@ -1953,18 +1818,6 @@
     ::picker-icon { color: var(--muted); transition: rotate 0.15s; }
     select:open::picker-icon { rotate: 180deg; }
     .status-select::picker-icon { display: none; }
-    /* ---------- e o `.select-wrap` é o mesmo caso ---------- */
-    /* Ele existe para pendurar um `▾` no `::after`, e o comentário dele
-       diz por quê: com `appearance: none` a seta do navegador some, e
-       sem uma nossa o campo fica sem indicação nenhuma de que abre.
-       O `base-select` deste bloco devolveu a seta do navegador — e aí
-       são DUAS, lado a lado, nos dois lugares que usam o wrap (a
-       situação de publicação no formulário da obra e o título no
-       Perfil). Apareceu ao medir o título contra os vizinhos.
-       Some a do navegador, e não a nossa: a nossa é a única que existe
-       em Safari e Firefox, onde este bloco inteiro é ignorado. Tirar o
-       `::after` deixaria aqueles dois sem seta alguma. */
-    .select-wrap select::picker-icon { display: none; }
   }
 
   /* ---------- o seletor desenhado pelo app ----------
@@ -2032,16 +1885,6 @@
     .escolha-opcao.atual:hover { background: var(--ink); }
   }
 
-  .select-wrap { position: relative; display: block; }
-  .select-wrap::after {
-    content: "▾";
-    position: absolute;
-    right: 13px; top: 50%;
-    transform: translateY(-50%);
-    color: var(--muted);
-    font-size: 14px;
-    pointer-events: none;   /* o clique tem que chegar no select */
-  }
   .field input::placeholder, .field textarea::placeholder { color: rgba(var(--ink-rgb), 0.55); }
   .field textarea { min-height: 84px; resize: vertical; }
   .field input:focus, .field textarea:focus, .field select:focus, .titulo-select:focus {
@@ -2055,54 +1898,7 @@
     border-color: var(--red);
     background: rgba(226,59,46,0.07);
   }
-  .field-error {
-    margin-top: 6px;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--red);
-  }
   .label-hint { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); }
-  /* explicação de formato: fica embaixo do campo e não grita */
-  .campo-ajuda {
-    margin: 6px 0 0;
-    font-size: 11.5px;
-    line-height: 1.45;
-    color: var(--muted);
-  }
-  .campo-ajuda code {
-    background: rgba(var(--ink-rgb), 0.08);
-    padding: 1px 4px;
-    border-radius: 3px;
-  }
-  /* aviso de mapa inconsistente: chama atenção sem impedir de salvar,
-     porque um mapa pela metade ainda é útil */
-  .campo-aviso {
-    margin: 6px 0 0;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--gold);
-  }
-  .vol-atalhos {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .vol-atalhos-rotulo { font-size: 11.5px; color: var(--muted); font-weight: 700; }
-  .vol-btn {
-    min-width: 34px;
-    min-height: 34px;
-    padding: 0 8px;
-    border: 2px solid var(--ink);
-    border-radius: 6px;
-    background: var(--surface);
-    color: var(--ink);
-    font-weight: 800;
-    font-size: 12.5px;
-    cursor: pointer;
-  }
-  .vol-btn:hover { background: var(--ink); color: var(--paper); }
   .divider { border: none; border-top: 2px dashed rgba(var(--ink-rgb), 0.25); margin: 18px 0; }
   .name-row { display: flex; gap: 8px; }
   .name-row input { flex: 1; min-width: 0; }
@@ -2186,19 +1982,6 @@
   @media (hover: hover) { .btn-more:hover { background: rgba(var(--ink-rgb), 0.04); border-color: rgba(var(--ink-rgb), 0.6); } }
   .btn-more:hover { border-color: var(--ink); color: var(--ink); }
 
-  /* ---------- a gaveta "Mais detalhes" ----------
-     Ela existe por causa de 460px: dezessete campos numa folha de
-     celular não cabem, e metade deles foi para trás de um botão. O
-     campo continua no DOM em qualquer largura — quem o mostra é o CSS,
-     não o JSX, para o estado `mais` (que cinco buscas de catálogo
-     ligam sozinhas) continuar valendo exatamente como antes no celular.
-
-     `display: contents` e não `block`: aberta, ela precisa DESAPARECER
-     como caixa, senão os campos de dentro não participam da grade de
-     duas colunas do PC — ficariam empilhados num item só. */
-  .mais-campos { display: none; }
-  .mais-campos.aberto { display: contents; }
-
   /* ---------- no PC não há gaveta ----------
      Acima de 900px o modal do formulário vai a 720px e os campos vão a
      duas colunas: cabem todos de uma vez, e esconder metade deles
@@ -2206,7 +1989,6 @@
      Tudo dentro do `min-width`, e a gaveta base acima fica intocada —
      no celular ela continua fechando e abrindo no botão. */
   @media (min-width: 900px) {
-    .mais-campos { display: contents; }
     .modal.form-obra > .btn-more { display: none; }
     .modal.form-obra {
       display: grid;
@@ -2591,54 +2373,6 @@
   .bar.now { background: var(--red); }
   .bar-val { font-size: 10px; font-weight: 800; min-height: 12px; }
 
-  /* ---------- os blocos de estatística ---------- */
-  /* Frase antes de número: "1.9" não significa nada para quem não pensa
-     em desvio padrão; "suas notas variam bastante" significa. A `fraca`
-     é para o que ressalva ou explica uma ausência — precisa ser legível
-     e não pode competir com a frase principal. */
-  .stats-frases { margin: 12px 0 4px; }
-  .stats-frase {
-    margin: 0 0 6px;
-    font-size: 13.5px;
-    font-weight: 700;
-    line-height: 1.45;
-  }
-  .stats-frase.fraca { font-weight: 600; color: var(--muted); font-size: 12.5px; }
-  .stats-vazio {
-    margin: 8px 0 4px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--muted);
-    line-height: 1.45;
-  }
-
-  /* Duas colunas no celular de 360px também: são listas de cinco linhas
-     curtas, e empilhá-las jogaria a segunda para fora da dobra — junto
-     com a comparação, que é o motivo de as duas existirem. */
-  .genero-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
-  .genero-titulo {
-    margin: 12px 0 6px;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--muted);
-  }
-  .genero-lista { list-style: none; margin: 0; padding: 0; }
-  .genero-lista li {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    padding: 4px 0;
-    border-bottom: 1.5px dashed rgba(var(--ink-rgb), 0.14);
-    font-size: 12.5px;
-  }
-  .genero-lista li:last-child { border-bottom: none; }
-  /* O nome encolhe e corta; o número nunca — ele é a resposta, e um
-     "12" virando "1…" seria pior do que um título abreviado. */
-  .genero-nome { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .genero-num { margin-left: auto; flex: 0 0 auto; font-weight: 800; color: var(--muted); }
-
   /* ---------- trocar de vista (mapa ↔ colunas) ----------
      O título e o par de botões dividem a linha para o gráfico não perder
      altura no celular. Em 360px, com nome de mês longo, o par cai para a
@@ -2685,239 +2419,19 @@
   .chart-labels { display: flex; gap: 7px; padding: 4px 2px 0; }
   .bar-label { flex: 1; text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; }
 
-  /* ---------- selo de sincronização pendente ---------- */
-  .fila-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: 10px;
-    padding: 3px 9px;
-    border: 2px solid var(--gold);
-    border-radius: 999px;
-    background: rgba(245, 185, 74, 0.16);
-    color: var(--ink);
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
-  .fila-badge::before {
-    content: "";
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--gold);
-    animation: pulsaFila 1.6s ease-in-out infinite;
-  }
   @keyframes pulsaFila { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-  /* ---------- meta semanal ---------- */
-  .meta-bar {
-    background: var(--surface);
-    border: 2px solid var(--ink);
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin: 14px 0 4px;
-    /* A sombra dura é o idioma do app (ver .streak-bar, logo acima dela
-       na tela). Sem ela a meta era a única caixa daquele empilhamento
-       colada no fundo, e parecia de outro desenho. */
-    box-shadow: 2px 2px 0 var(--ink);
-  }
-  .meta-info { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .meta-titulo { font-weight: 800; font-size: 13px; }
-  /* ---------- por que vermelho, e não o teal de antes ----------
-     O teal é `--social`: a cor das abas trilha/amigos/grupos. A meta
-     mora na Estante, então ela estava vestindo a cor de outra seção.
-     O vermelho é o acento principal do app (69 usos no CSS contra 23 do
-     teal) e o alvo ◎ do título DESTA caixa já era vermelho — agora a
-     caixa tem uma cor só, em vez de dois acentos sem parentesco.
-     Contraste do #DB392D sobre o branco: 4.53, acima do mínimo de 4.5.
-     A diferença entre andando e batida não é só de cor: o rodapé troca
-     a cobrança pelo troféu, então quem não separa vermelho de verde
-     continua sabendo. */
-  .meta-progresso { font-size: 13px; font-weight: 800; color: var(--red); }
-  /* Filho DIRETO: é o modo edição, em que o número troca de lugar com o
-     botão e passa a ser ele quem encosta na direita. Dentro do
-     `.meta-editar` o empurrão é do botão, não do número. */
-  .meta-info > .meta-progresso { margin-left: auto; }
-  /* edição da meta no lugar, no lugar do prompt() do navegador */
-  .meta-input {
-    width: 56px;
-    font-size: 13px;
-    font-weight: 800;
-    text-align: center;
-    border: 2px solid var(--ink);
-    border-radius: 6px;
-    padding: 1px 4px;
-    color: var(--ink);
-    background: var(--surface);
-  }
-  .meta-input:focus { outline: none; box-shadow: 2px 2px 0 var(--ink); }
-  /* O botão é o número INTEIRO, não só o lápis: sozinho ele dava um alvo
-     de 14px, e é a única porta para mudar a meta. O `margin-left: auto`
-     mora aqui agora, porque é ele quem encosta na direita. */
-  .meta-editar {
-    margin-left: auto;
-    display: inline-flex; align-items: center; gap: 6px;
-    border: none; background: none; cursor: pointer;
-    font-size: 13px; color: var(--muted); padding: 2px 4px;
-    border-radius: 6px;
-  }
-  .meta-editar:hover { background: rgba(var(--ink-rgb), 0.07); }
-  .meta-editar:hover .meta-progresso { color: var(--ink); }
-  .meta-track {
-    height: 10px;
-    background: rgba(var(--ink-rgb), 0.1);
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .meta-fill {
-    height: 100%; width: 0%;
-    background: var(--red);
-    border-radius: 999px;
-    transition: width 0.4s var(--ease);
-  }
-  .meta-fill.completa { background: var(--green); }
-
-  /* ---------- o rodapé ----------
-     "12 / 30" não diz se é folga ou aviso — depende de ser terça ou
-     domingo. Quanto falta fica à esquerda, quanto tempo resta à direita. */
-  .meta-rodape {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; margin-top: 7px;
-    font-size: 11px; font-weight: 700; color: var(--muted);
-  }
-  .meta-prazo { font-size: 11px; letter-spacing: 0.2px; }
-  .meta-feito {
-    display: inline-flex; align-items: center; gap: 5px;
-    color: var(--green); font-weight: 800;
-  }
-  .meta-feito svg { width: 14px; height: 14px; }
-  /* Semana batida: a caixa inteira responde, não só a barrinha — o
-     número junto, senão ele fica vermelho no meio de tudo verde. */
-  .meta-bar.batida { border-color: var(--green); box-shadow: 2px 2px 0 var(--green); }
-  .meta-bar.batida .meta-progresso { color: var(--green); }
-
-  /* ---------- modo lista compacta ---------- */
-  .lista-compacta { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
-  .lc-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--surface);
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    padding: 8px 12px;
-  }
-  .lc-status { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
   /* vermelho = lendo em todo o resto do app (faixa do card, grade,
      abas); aqui estava escuro e sumia contra a borda */
   .lc-status.lendo { background: var(--red); }
   .lc-status.comecar { background: var(--blue); }
   .lc-status.finalizado { background: var(--green); }
   .lc-status.em_pausa { background: var(--purple); }
-  .lc-nome {
-    flex: 1;
-    font-weight: 700;
-    font-size: 14px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .lc-fav { color: var(--gold); margin-right: 4px; }
-  .lc-tipo { flex-shrink: 0; font-size: 14px; }
-  .lc-cap { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .lc-btn {
-    width: 32px; height: 32px;
-    border: 1.5px solid var(--ink);
-    border-radius: 6px;
-    background: var(--surface);
-    font-weight: 800;
-    font-size: 15px;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    color: var(--ink);
-  }
-  .lc-btn:active { transform: scale(0.92); }
-  .lc-num { font-size: 13px; font-weight: 800; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
-
-  /* ---------- o compacto é a visualização de PC, e não era tabela ----------
-     `.lc-row` é um flex com quatro coisas e um `flex: 1` no nome. Medido
-     no Chromium, com o DOM real: o nome ocupava 583px a 1024, 843px a
-     1440 e 1083px a 2000px. Ou seja, quanto maior o monitor, maior o vão
-     entre o nome e o contador — os quatro elementos esparramados, com o
-     meio da linha vazio.
-
-     No PC ele vira grade de colunas alinhadas, que é o que uma lista
-     densa é em qualquer app de computador. As colunas novas (nota e
-     "atualizado em") ficam escondidas aqui na regra base, e é aqui que
-     elas precisam continuar escondidas: elas existem no DOM em qualquer
-     largura, e é só o `display` que as segura fora do celular. */
-  .lc-head, .lc-nota, .lc-quando { display: none; }
 
   @media (min-width: 1200px) {
-    /* A MESMA lista de colunas para o cabeçalho e para as linhas: são
-       duas grades independentes, e é a igualdade do template que as
-       alinha. Larguras fixas (e não `auto`) justamente por isso — com
-       `auto` cada linha mediria o próprio conteúdo e as colunas
-       dançariam de uma para a outra. */
-    .lc-head, .lc-row {
-      display: grid;
-      grid-template-columns: 8px minmax(0, 1fr) 20px 128px 62px 104px;
-      align-items: center;
-      gap: 12px;
-    }
-    .lc-nota, .lc-quando { display: block; }
-    .lc-nota { font-size: 12px; font-weight: 800; text-align: right; }
-    .lc-quando { font-size: 11.5px; color: var(--muted); font-weight: 700; text-align: right; }
-    /* o contador fica centrado na coluna dele: a linha travada mostra
-       "num ↺" e a solta "− num +", e sem isto as duas encostariam à
-       esquerda com larguras diferentes */
-    .lc-cap { justify-content: center; }
-    /* o cabeçalho não é cartão: sem borda, sem fundo, só a régua embaixo.
-       14px e não 12: a linha tem 12px de respiro MAIS 2px de borda, e o
-       cabeçalho não tem borda nenhuma. Com 12 aqui as colunas saíam 2px
-       fora do lugar — medido, e visível como um degrau no rótulo. */
-    .lc-head {
-      padding: 0 14px 8px;
-      margin-bottom: 2px;
-      border-bottom: 2px solid rgba(var(--ink-rgb), 0.15);
-    }
-    .lc-ord, .lc-head-fixo {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-      color: var(--muted);
-    }
-    .lc-ord {
-      border: none;
-      background: none;
-      padding: 2px 0;
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-    }
-    /* Nota, Progresso e Atualizado ficam sobre colunas alinhadas à
-       direita ou ao centro — o rótulo acompanha, senão ele aponta para
-       a coluna errada. */
-    .lc-head > .lc-ord:nth-child(4) { text-align: center; }
-    .lc-head > .lc-ord:nth-child(5),
-    .lc-head > .lc-ord:nth-child(6) { text-align: right; }
     .lc-ord.ativo { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-    .lc-ord:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-  }
-  @media (hover: hover) and (min-width: 1200px) {
-    .lc-ord:hover { color: var(--ink); }
   }
 
-  /* ---------- modo grade ---------- */
-  .grade {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 12px;
-    margin-top: 16px;
-  }
   /* ---------- por que `.apresenta-wrap` NÃO está nesta escada ----------
      Ela esteve, nestas quatro alturas (760 / 820 / 1080 / 1320), e as
      quatro eram letra morta: o `.apresenta-wrap { max-width: 680px }` da
@@ -2936,7 +2450,6 @@
      adensá-lo. Ver o bloco "no PC a apresentação tem duas regiões". */
   @media (min-width: 700px) {
     .container, .masthead-inner { max-width: 760px; }
-    .grade { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; }
   }
   @media (min-width: 900px) {
     .container, .masthead-inner { max-width: 820px; }
@@ -3019,14 +2532,6 @@
     .cards .mini-cover:nth-child(1) { left: 0; top: 8px; }
     .cards .mini-cover:nth-child(2) { left: 34px; top: 0; }
     .cards .mini-cover:nth-child(3) { left: 68px; top: 9px; }
-    /* ---------- e a grade para de encolher as capas ---------- */
-    /* O `auto-fill` enche o espaço com MAIS colunas, não com colunas
-       maiores — então cada uma cai para perto do piso do `minmax`. Medido
-       antes desta linha: a capa tinha 128px a 1024, 120px a 1440 e 113px
-       a 2000. Ou seja, quanto maior o monitor, MENOR a arte — o inverso
-       do que o modo grade existe para fazer. Subir o piso é o que faz a
-       largura virar tamanho de capa em vez de quantidade de coluna. */
-    .grade { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
   }
   @media (min-width: 1600px) {
     .container, .masthead-inner { max-width: 1320px; }
@@ -3082,102 +2587,17 @@
       max-width: 1720px;
     }
   }
-  .tile {
-    background: var(--surface);
-    border: 2.5px solid var(--ink);
-    border-radius: 10px;
-    box-shadow: 4px 4px 0 var(--ink);
-    padding: 7px 7px 9px;
-    cursor: pointer;
-    position: relative;
-    transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
-  }
-  @media (hover: hover) {
-    .tile:hover {
-      transform: translateY(-4px) scale(1.02);
-      box-shadow: 6px 10px 0 var(--ink), 0 12px 24px rgba(var(--ink-rgb), 0.18);
-      z-index: 2;
-    }
-  }
-  .tile::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 6px;
-    border-bottom: 2px solid var(--ink);
-    border-radius: 8px 8px 0 0;
-  }
   .tile.st-lendo::before { background: var(--red); }
   .tile.st-comecar::before { background: var(--blue); }
   .tile.st-finalizado::before { background: var(--green); }
   .tile.st-em_pausa::before { background: var(--purple); }
   .tile.tile-pasta::before { background: var(--ink); }
-  .tile-capa-wrap { position: relative; margin-top: 6px; }
-  .tile-cover {
-    width: 100%;
-    aspect-ratio: 2 / 3;
-    object-fit: cover;
-    border: 2px solid var(--ink);
-    border-radius: 7px;
-    background: var(--cover-bg);
-    display: block;
-  }
   .tile-cover.quebrada { visibility: hidden; }
-  .tile-ph {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 2.4rem;
-    color: var(--ink);
-    background-image: radial-gradient(rgba(var(--ink-rgb), 0.2) 1.2px, transparent 1.2px);
-    background-size: 9px 9px;
-  }
-  .tile-fav {
-    position: absolute;
-    top: 5px; right: 5px;
-    width: 30px; height: 30px;
-    border: none;
-    background: transparent;
-    font-size: 21px;
-    line-height: 1;
-    cursor: pointer;
-    color: #fff;
-    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.85)) drop-shadow(0 0 3px rgba(0,0,0,0.5));
-  }
   .tile-fav.on { color: var(--gold); }
-  /* Sem capa, o fundo do tile é claro e a estrela branca com sombra
-     escura virava um borrão ilegível. Sobre uma capa de verdade o
-     branco continua sendo o que funciona, então só o caso sem imagem
-     muda (o placeholder é irmão imediato do botão). */
-  .tile-ph + .tile-fav {
-    color: rgba(var(--ink-rgb), 0.4);
-    filter: none;
-  }
   .tile-ph + .tile-fav.on {
     color: var(--gold);
     filter: drop-shadow(0 1px 0 rgba(var(--ink-rgb), 0.5));
   }
-  .tile-nome {
-    margin-top: 8px;
-    font-size: 0.95rem;
-    line-height: 1.05;
-    text-transform: uppercase;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    min-height: 2.1em;
-  }
-  .tile-cap { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; }
-  .tile-prog {
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 6px;
-    border-top: 2px solid var(--ink);
-    background: rgba(var(--paper-rgb), 0.55);
-    overflow: hidden;
-  }
-  .tile-prog div { height: 100%; background: var(--red); }
   .tile-prog div.done { background: var(--green); }
 
   /* ---------- skeleton de carregamento ---------- */
@@ -3194,97 +2614,13 @@
   .skel:nth-child(2) { opacity: 0.7; }
   .skel:nth-child(3) { opacity: 0.45; }
 
-  /* ---------- trilha ---------- */
-  .trilha-head { display: flex; align-items: center; gap: 12px; }
-  .trilha-rows { margin-top: 12px; padding-top: 10px; border-top: 2px dashed rgba(var(--ink-rgb), 0.25); }
-  .trilha-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  /* A caixa do nome virou flex por causa da medalha, e por isso o corte
-     com reticências mudou de lugar: quem corta é o texto lá dentro, não
-     esta caixa. Deixar o `overflow: hidden` aqui cortaria o ícone junto
-     quando o nome fosse comprido. */
-  .trilha-nome {
-    width: 92px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .trilha-nome-txt {
-    min-width: 0;
-    font-weight: 800;
-    font-size: 12px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .trilha-bar {
-    flex: 1;
-    height: 13px;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: var(--surface);
-    overflow: hidden;
-  }
-  .trilha-fill { height: 100%; background: var(--social); }
-  .trilha-fill.eu { background: var(--red); }
-  .trilha-cap { min-width: 56px; text-align: right; font-size: 12px; font-weight: 800; }
-  /* Quando cada um se mexeu pela última vez. Coluna de largura fixa e
-     não `flex`: sem carimbo o texto fica vazio, e as linhas precisam
-     continuar alinhadas entre si mesmo assim. */
-  .trilha-quando {
-    flex: 0 0 46px;
-    text-align: right;
-    font-size: 10px;
-    color: var(--muted);
-  }
-  /* A sua linha é a única que se destaca; o resto é adversário. */
-  .trilha-row.eu .trilha-nome { font-weight: 800; color: var(--ink); }
-  .trilha-medalha { width: 14px; height: 14px; flex-shrink: 0; }
   .trilha-medalha.pos-1 { color: var(--medalha-1); }
   .trilha-medalha.pos-2 { color: var(--medalha-2); }
   .trilha-medalha.pos-3 { color: var(--medalha-3); }
 
-  /* ---------- a linha da disputa ----------
-     O número absoluto ("cap. 205") não diz o que fazer hoje à noite; a
-     distância diz. Empate é o estado mais quente, e por isso é o único
-     que ganha fundo cheio. */
-  .trilha-disputa {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 10px;
-    padding: 6px 10px;
-    border: 2px solid var(--ink);
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 800;
-  }
-  .trilha-disputa-frase { min-width: 0; }
   .trilha-disputa.atras { color: var(--red); border-color: currentColor; }
   .trilha-disputa.frente { color: var(--green); border-color: currentColor; }
   .trilha-disputa.empate { background: var(--gold); color: var(--sobre-gold); border-color: var(--ink); }
-  .trilha-cutucar {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    flex-shrink: 0;
-    border: 2px solid currentColor;
-    border-radius: 999px;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    font-size: 11px;
-    font-weight: 800;
-    padding: 3px 10px;
-  }
-  .trilha-cutucar svg { width: 13px; height: 13px; }
-  /* Nada de inverter com `background: currentColor`: o texto do botão é
-     currentColor também, e ele sumiria dentro do próprio fundo. */
-  @media (hover: hover) {
-    .trilha-cutucar:hover { background: rgba(var(--ink-rgb), 0.14); }
-  }
   .trilha-final { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; }
 
   /* ---------- barra de amigos ---------- */
@@ -3356,11 +2692,7 @@
   .amigosbar { margin-top: 12px; }
   .con-btn.pulsa { border-color: var(--red); color: var(--red); }
   .chatbtn-solo.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; }
-  .con-ult { flex-basis: 100%; font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
-  /* ---------- conexões ---------- */
-  /* coluna que envolve convites, lista de amigos e grupos */
-  .conexoes { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
   /* ---------- o botão não ocupa a linha inteira ---------- */
   /* `.conexoes` é uma coluna flex, e coluna flex estica os filhos por
      padrão. O "+ Novo grupo" é vermelho e maiúsculo — desenhado para ser
@@ -3370,34 +2702,6 @@
      O curioso é que o celular JÁ tinha este ajuste, num @media só dele:
      a tela com espaço de sobra era a única que esticava. */
   .conexoes > .add-btn { align-self: flex-start; }
-  /* botões de ação no pé do card de grupo */
-  .grupo-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  .views-box {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: var(--surface);
-    box-shadow: 3px 3px 0 var(--ink);
-    padding: 10px 12px;
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .views-box svg { width: 15px; height: 15px; flex: 0 0 auto; }
-  .con-sec { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin: 16px 0 8px; }
-  .con-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: var(--surface);
-    padding: 9px 11px;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
-  }
-  .con-nome { font-weight: 800; font-size: 14px; flex: 1; min-width: 90px; word-break: break-word; }
   .con-btn {
     border: 2px solid var(--ink);
     border-radius: 8px;
@@ -3425,17 +2729,6 @@
   }
   .con-badge { color: var(--sobre-acento); background: var(--red); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
   .con-badge:empty { display: none; }
-  .curtir-chip {
-    border: 2px solid var(--red);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--red);
-    font-size: 11px;
-    font-weight: 800;
-    padding: 2px 7px;
-    cursor: pointer;
-  }
-  .curtir-chip.eu { background: var(--red); color: var(--sobre-acento); }
   .curtir-chip.static { cursor: default; }
 
   /* ---------- chat ---------- */
@@ -3460,6 +2753,22 @@
     margin-top: 12px;
     padding-bottom: env(safe-area-inset-bottom, 10px);
   }
+  /* ---------- o "⋯" de uma mensagem ----------
+     Mora aqui, e não na folha do social, porque o chat NÃO tem folha
+     própria: `.msg` é daqui. No social.css ele ficaria sem estilo para
+     quem abrisse a conversa sem passar pelo social antes — que é a
+     maioria.
+
+     Só aparece ao passar o mouse; onde não existe mouse, fica sempre
+     visível. Sem isso, toda linha da conversa carregaria um botão a
+     mais na cara. */
+  .msg-acoes { opacity: 0; transition: opacity 0.12s; }
+  .msg-group:hover .msg-acoes,
+  .msg-acoes:focus-within { opacity: 1; }
+  @media (hover: none) {
+    .msg-acoes { opacity: 1; }
+  }
+
   .msg-group {
     display: flex;
     flex-direction: column;
@@ -3485,82 +2794,8 @@
   .msg.minha { background: var(--msg-mine-bg); border-radius: 16px 16px 5px 16px; }
   .msg .hora { display: block; font-size: 9.5px; color: var(--muted); font-weight: 700; margin-top: 4px; text-align: right; }
 
-  /* ---------- pastas ---------- */
-  .pasta {
-    background: var(--surface);
-    border: 2.5px solid var(--ink);
-    border-radius: 8px;
-    box-shadow: 4px 4px 0 var(--ink), 9px 9px 0 var(--surface), 11px 11px 0 var(--ink);
-    padding: 14px 16px;
-    cursor: pointer;
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    margin-bottom: 8px;
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-  @media (hover: hover) {
-    .pasta:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink), 11px 11px 0 var(--surface), 13px 13px 0 var(--ink); }
-  }
-  .pasta-covers { position: relative; width: 78px; height: 66px; flex-shrink: 0; }
-  .mini-cover {
-    position: absolute;
-    width: 40px;
-    height: 58px;
-    object-fit: cover;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: var(--cover-bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-    background-image: radial-gradient(rgba(var(--ink-rgb), 0.18) 1px, transparent 1px);
-    background-size: 7px 7px;
-  }
-  .mini-cover:nth-child(1) { left: 0; top: 4px; transform: rotate(-7deg); z-index: 1; }
-  .mini-cover:nth-child(2) { left: 17px; top: 0; transform: rotate(2deg); z-index: 2; }
-  .mini-cover:nth-child(3) { left: 34px; top: 5px; transform: rotate(8deg); z-index: 3; }
-  .pasta-info { flex: 1; min-width: 0; }
-  .pasta-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 10px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    background: var(--ink);
-    color: var(--paper);
-    padding: 3px 7px;
-    border-radius: 8px;
-    margin-bottom: 6px;
-  }
   .pasta-meta { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 5px; }
 
-  /* ---------- a mesma pasta, na grade ----------
-     `.pasta` é uma LINHA: capas à esquerda, texto à direita, largura de
-     container. Na grade a coluna tem ~100px, e as capas sozinhas já
-     ocupam 78px fixos (`flex-shrink: 0`) — sobravam 50px para o título,
-     medido, e "RE:ZERO" saía empilhado um caractere por linha, com o
-     "4 obras · 7 ep. · toque para abrir" virando uma coluna de letras.
-     Na grade ela vira uma PILHA: capas em cima, texto embaixo, como o
-     tile ao lado. Mesma marcação, mesmo componente — só a direção muda,
-     que é o que a grade pedia desde que existe. */
-  .grade .pasta {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 10px;
-    margin-bottom: 0;
-  }
-  .grade .pasta-covers { width: 100%; height: 72px; }
-  /* centraliza o leque de capas na coluna, em vez de encostá-lo à
-     esquerda como na linha */
-  .grade .mini-cover:nth-child(1) { left: calc(50% - 37px); }
-  .grade .mini-cover:nth-child(2) { left: calc(50% - 20px); }
-  .grade .mini-cover:nth-child(3) { left: calc(50% - 3px); }
-  .grade .pasta-info { flex: none; }
   .grade .pasta .card-title { font-size: 1rem; line-height: 1.15; }
   .grade .pasta-meta { font-size: 10.5px; margin-top: 3px; }
   /* sem tamanho, o SVG solto no meio do texto ocupa a linha inteira */
@@ -3586,7 +2821,6 @@
   }
   .pasta-header .btn-voltar:active { transform: translate(1px,1px); box-shadow: none; }
   .pasta-title { font-size: 1.4rem; text-transform: uppercase; line-height: 1; display: inline-flex; align-items: center; gap: 7px; }
-  .pasta-badge svg { width: 12px; height: 12px; }
   .pasta-title svg { width: 20px; height: 20px; }
   .pasta-count { font-size: 12px; color: var(--muted); font-weight: 700; }
 
@@ -3667,42 +2901,10 @@
     letter-spacing: 0.3px;
   }
 
-  /* publicar a coleção aberta: fica ABAIXO do cabeçalho, não dentro dele.
-     No cabeçalho ele seria o quarto item de um flex que já quebra a 360px,
-     e o botão cairia numa linha sozinha, colado no "N obras", parecendo
-     parte da contagem. */
-  .pasta-publicar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 11px; }
-  /* a dica ocupa o que sobra da linha do botão e quebra sozinha quando
-     não couber — `flex: 1 1 160px` em vez de largura fixa porque o texto
-     muda de tamanho conforme o estado */
-  .pasta-publicar-hint { flex: 1 1 160px; font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.35; }
   /* o link ocupa a linha inteira: com 360px o input e o "Copiar" lado a
      lado já são a largura toda */
   .pasta-publicar .share-row { flex-basis: 100%; margin-top: 0; }
 
-  /* ---------- roleta ---------- */
-  .roll-modal { text-align: center; }
-  .roll-name {
-    font-size: clamp(1.6rem, 7vw, 2.2rem);
-    text-transform: uppercase;
-    line-height: 1.05;
-    margin: 14px 0 6px;
-    min-height: 2.2em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .roll-cover {
-    width: 110px;
-    height: 158px;
-    object-fit: cover;
-    border: 3px solid var(--ink);
-    box-shadow: 5px 5px 0 var(--ink);
-    border-radius: 8px;
-    margin: 6px auto 0;
-    display: block;
-    background: var(--cover-bg);
-  }
   .roll-cover-ph {
     display: flex;
     align-items: center;
@@ -3711,15 +2913,8 @@
     background-image: radial-gradient(rgba(var(--ink-rgb), 0.2) 1.2px, transparent 1.2px);
     background-size: 9px 9px;
   }
-  .roll-meta { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; flex-wrap: wrap; }
   .roll-cycling .roll-name { color: var(--muted); }
 
-  /* ---------- conquistas ---------- */
-  .achv-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin: 20px 0 8px; }
-  .achv-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  @media (min-width: 560px) {
-    .achv-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-  }
   /* ---------- as estatísticas são um painel, não uma folha ----------
      Quatro números, gráfico semanal, seis meses, notas, gêneros, tempo,
      anos e as conquistas — tudo empilhado numa coluna de 460px.
@@ -3740,7 +2935,6 @@
      folheável em vez de uma descida longa. */
   @media (min-width: 900px) {
     .painel-stats .stat-grid { grid-template-columns: repeat(4, 1fr); }
-    .painel-stats .achv-grid { grid-template-columns: repeat(3, 1fr); }
   }
   .achv {
     border: 2px solid var(--ink);
@@ -3910,7 +3104,6 @@
     .card-top { gap: 6px; }
     .star { width: 52px; height: 52px; }
     .star-ico { font-size: 40px; }
-    .curtir-chip { font-size: 10.5px; }
     .masthead { padding: 18px 0 15px; }
     .masthead h1 { font-size: clamp(1.9rem, 9vw, 2.5rem); }
     .stamp { font-size: 9px; padding: 4px 6px; }
@@ -3919,7 +3112,6 @@
     .user-badge-label { font-size: 9px; padding: 2px 6px; }
     .logout-btn { font-size: 10px; padding: 4px 7px; }
     .user-row { gap: 6px; margin-top: 12px; }
-    .toolbar { margin: 14px 0 10px; }
     .tab { padding: 8px 11px; font-size: 12px; }
     /* ---------- a linha social QUEBRA, não rola ----------
        Com DUAS abas sobrava espaço. Com a terceira (Feed) o conteúdo
@@ -3935,30 +3127,7 @@
     .tabs-social-row { padding: 6px 8px; margin: 0 0 8px; gap: 6px; flex-wrap: wrap; overflow-x: visible; }
     .tabs-social-row .tab { padding-left: 10px; padding-right: 10px; }
     .tabs-social-label { font-size: 9px; }
-    .subbar { row-gap: 6px; }
-    .subbar .btn-txt { display: none; }
-    /* ---------- o "Ordenar:" SAI DA TELA, não some ----------
-       Era `display: none`, e com isso o `<select id="sort">` ficava sem
-       nome nenhum no celular: o rótulo é a ÚNICA fonte de nome dele —
-       não tem `aria-label` nem `title`, ao contrário do select de tipo
-       logo acima, que ganhou `title="Filtrar por tipo de mídia"`. Quem
-       usa leitor de tela ouvia uma caixa de seleção sem dizer do quê.
-
-       É o mesmo defeito que o rail tinha com os três caminhos, e a mesma
-       receita do `.sr-only`: `display: none` some do leitor de tela
-       também. O layout não muda — `position: absolute` tira do fluxo
-       igual. */
-    .subbar label[for="sort"] {
-      position: absolute;
-      width: 1px; height: 1px;
-      padding: 0; margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
     .subbar .spacer { display: none; }
-    .stats-btn { flex: 1; text-align: center; padding: 9px 4px; font-size: 15px; }
     .sort-select { flex: 1.5; padding: 9px 6px; font-size: 12px; }
 
     /* ---------- a contagem sai da fila dos controles ----------
@@ -3980,6 +3149,11 @@
        estava visualmente — sem isso o `flex-basis: 100%` a mandaria
        para o fim da linha seguinte. */
     .subbar > .mono { flex: 1 0 100%; order: -1; }
+
+    /* O aviso da fila tinha o mesmo defeito e recebeu o mesmo remédio;
+       a regra dele está no bloco de celular do estante.css, junto do
+       resto do `.fila-badge` — a fronteira que o css-da-estante.test.js
+       cobra. Quem mexer na largura desta barra precisa das duas. */
     #stats { order: 10; flex-basis: 100%; font-size: 12px; margin-top: 2px; }
     .cards { gap: 13px; }
     .card::before { width: 8px; }
@@ -4004,16 +3178,10 @@
     @media (max-width: 380px) {
       .cap-label { display: none; }
     }
-    .grade { gap: 10px; }
-    .tile { padding: 6px 6px 8px; }
-    .tile-nome { font-size: 0.85rem; }
     /* o topo fica em 0: é a faixa da alça que ocupa essa área */
     .modal { --modal-pad: 16px; padding: 0 var(--modal-pad) calc(20px + env(safe-area-inset-bottom, 0px)); max-height: 92vh; }
-    .pasta { padding: 12px; gap: 11px; }
-    .trilha-nome { width: 74px; font-size: 11px; }
     .amigo-chip button { padding: 5px 8px; font-size: 11px; }
   }
-
 
   /* ---------- celular deitado (landscape baixo) ---------- */
   @media (max-height: 480px) and (orientation: landscape) {
@@ -4030,25 +3198,6 @@
     .tab, .stats-btn, .sort-select, .con-btn, .logout-btn { min-height: 44px; }
     .fav-btn { min-width: 44px; min-height: 44px; }
 
-    /* ---------- alvo de toque tem DUAS medidas ----------
-       Esta regra sempre cuidou só da altura, e por isso o "⋯ Mais"
-       passava batido: no celular o rótulo é escondido (`.btn-txt`), sobra
-       o glifo, e o padding daqui é de 3px de cada lado. Medido no
-       Chromium a 360px, com o DOM real da barra:
-
-         ▦ Grade          62,6 x 44
-         ⋯ Mais           24,0 x 44   <- uma lasca alta e fina
-         Todos os tipos   91,0 x 44
-         Recentes         73,7 x 44
-
-       24px de largura é menos que o mínimo de 44 que o resto do app
-       respeita — e é o que a pessoa descreveu como "espremido".
-
-       `min-width` no `.stats-btn` inteiro e não só no de ⋯: o botão de
-       visualização vira ícone sozinho quando o rótulo do modo é curto, e
-       a regra tem de valer para os dois. Quem já é largo não muda. */
-    .stats-btn { min-width: 44px; }
-    .tile-fav { width: 38px; height: 38px; }
     .rating-limpar { width: 40px; height: 40px; }
 
     /* A lista do `<select>` passou a ser desenhada por nós (ver o
@@ -4226,7 +3375,6 @@
   .conversa-membros { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   /* passo de confirmar de sair/excluir grupo */
   .con-btn.perigo { border-color: var(--red); background: var(--red); color: var(--sobre-acento); }
-  .grupo-emoji-input { max-width: 64px; text-align: center; }
   /* o "voltar" só existe no celular, onde a lista dá lugar à conversa */
   .conversa-voltar {
     display: none;
@@ -4272,15 +3420,6 @@
   }
   .conversa-vazia .kao { font-size: 1.7rem; color: rgba(var(--ink-rgb), 0.55); }
   .conversa-vazia p { margin: 0; font-size: 14px; font-weight: 600; }
-  .amigos-switcher {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 4px 0 10px;
-    margin: 4px 0;
-    border-bottom: 2px dashed rgba(var(--ink-rgb), 0.25);
-  }
   .amigos-switcher .side-item { width: auto; flex-shrink: 0; margin-bottom: 0; }
   .amigos-switcher .side-nome { max-width: 120px; }
   .amigos-switcher .side-add { width: auto; flex-shrink: 0; white-space: nowrap; margin-top: 0; padding: 8px 14px; }
@@ -4416,33 +3555,7 @@
   }
 
   .capa-row { display: flex; gap: 12px; align-items: flex-start; }
-  .capa-preview {
-    width: 64px;
-    height: 92px;
-    flex-shrink: 0;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: var(--cover-bg) center/cover no-repeat;
-    background-image: radial-gradient(rgba(var(--ink-rgb), 0.18) 1.2px, transparent 1.2px);
-    background-size: 9px 9px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-  }
   .capa-preview.tem-img { background-size: cover; background-image: none; }
-  .capa-controles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
-  .capa-ou { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; text-align: center; letter-spacing: 1px; }
-  .btn-capa-limpar {
-    border: 2px solid var(--red);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--red);
-    font-size: 12px;
-    font-weight: 800;
-    padding: 8px;
-    cursor: pointer;
-  }
   .nick-prefix {
     display: flex;
     align-items: center;
@@ -4475,7 +3588,6 @@
   .chips.grade-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .chips.status-obra .chip,
   .chips.grade-2 .chip { justify-content: center; text-align: center; }
-  .chip-tipo { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 11.5px; padding: 11px 6px; text-align: center; }
   .chip-tipo.on { background: var(--ink); color: var(--paper); }
   @media (max-width: 379px) { .chips.tipos { grid-template-columns: repeat(2, 1fr); } }
   .msg-autor { display: block; font-size: 10px; font-weight: 800; color: var(--muted); margin: 0 0 3px 4px; }
@@ -4505,7 +3617,6 @@
     .masthead.recolhido { transform: translateY(-100%); }
     /* abas e busca rolam junto com a página (sem grudar) para não sobrepor o cabeçalho */
     .tabs { position: static; margin-top: 0; z-index: auto; }
-    .toolbar { position: static; }
   }
 
   /* ---------- no PC o cabeçalho também fica ----------
@@ -4872,24 +3983,6 @@
       border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
     }
 
-    /* ---------- o "⋯ Mais" só existe onde o rail não existe ----------
-       Os quatro destinos do menu estão logo acima, à vista na coluna.
-       Manter o botão aqui seria a segunda porta para os mesmos quatro
-       lugares, a uma tela de distância — foi o que o dono viu e mandou
-       tirar.
-
-       O piso é o MESMO do rail, e não por gosto: um pixel de diferença
-       abriria uma faixa de largura com as duas portas ao mesmo tempo,
-       ou pior, com nenhuma. O rail-no-pc.test.js compara os dois
-       números, do mesmo jeito que já compara o do cabeçalho.
-
-       `display: none` e não `visibility`/opacidade: o botão precisa
-       sair do Tab também. Escondido à vista, ele seria uma parada de
-       teclado invisível abrindo um menu que ninguém vê.
-
-       Escopado no `.subbar` porque `.menu-wrap` é um nome genérico — se
-       um dia outro lugar usar a mesma caixa, ele não some junto. */
-    .subbar .menu-wrap { display: none; }
     .rail-extra {
       display: flex;
       align-items: center;
@@ -4926,18 +4019,31 @@
        `margin-top: auto` é o que empurra: sobra flexível toda para cima,
        o bloco encosta embaixo. É por isso que o `.rail` virou flex.
 
-       A borda de cima é tracejada e discreta, e não a borda cheia dos
-       itens: ela SEPARA duas áreas da mesma coluna, não desenha um
-       controle. Mesma linguagem do `.rail-alternar`, que também não é
-       navegação. */
+       A borda de cima continua tracejada e discreta para separar as duas
+       áreas da coluna. O hover é quem passa a dizer que a identidade abre
+       um menu; não se acrescenta uma segunda moldura permanente. */
     .rail-rodape {
       margin-top: auto;
+      width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding-top: 14px;
+      padding: 14px 6px 6px;
+      border: 0;
       border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease);
     }
+    .rail-conta-botao:focus-visible {
+      outline: 2px solid var(--red);
+      outline-offset: 2px;
+    }
+    .rail-conta-botao.conta-aberta { background: rgba(var(--ink-rgb), 0.07); }
     .rail-avatar {
       flex: 0 0 auto;
       width: 34px;
@@ -4973,10 +4079,9 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* Mesma família do `.streak-chip-mini` do cabeçalho, sem o
-       `box-shadow` e sem `cursor`: aqui não é botão (ver o comentário no
-       RailNav.jsx). A chama e os degraus de `data-nivel` vêm da seção
-       "sequência de leitura" — é o mesmo ícone e a mesma escada. */
+    /* Mesma família do `.streak-chip-mini` do cabeçalho, sem sombra
+       própria: quem recebe hover e foco é a área conjunta da conta. A
+       chama e os degraus de `data-nivel` continuam sendo os mesmos. */
     .rail-streak {
       display: inline-flex;
       align-items: center;
@@ -4991,6 +4096,52 @@
       padding: 2px 8px;
     }
     .rail-streak .chama svg { width: 13px; height: 13px; }
+
+    /* O menu vai ao body por portal: assim o overflow vertical do rail não
+       o corta, inclusive quando a coluna está recolhida. A posição vem do
+       botão e é recalculada ao rolar ou redimensionar a janela. */
+    .rail-conta-menu {
+      position: fixed;
+      z-index: calc(var(--z-overlay) - 1);
+      display: grid;
+      gap: 3px;
+      padding: 6px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .rail-conta-menu button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: left;
+      padding: 9px 10px;
+      cursor: pointer;
+    }
+    .rail-conta-menu button svg { width: 16px; height: 16px; flex: 0 0 auto; }
+    .rail-conta-menu button.sair {
+      margin-top: 3px;
+      padding-top: 11px;
+      border-top: 1.5px solid rgba(var(--ink-rgb), 0.2);
+      border-radius: 0 0 5px 5px;
+      color: var(--red);
+    }
+    .rail-conta-menu button:disabled { opacity: 0.65; cursor: progress; }
+    .rail-conta-menu button:focus-visible {
+      outline: 2px solid var(--red);
+      outline-offset: -1px;
+      background: rgba(var(--ink-rgb), 0.07);
+    }
 
     /* ---------- recolhido: sobra o avatar ----------
        Mesmo critério do `.rail-txt`: com 64px de largura não cabe nome
@@ -5309,6 +4460,8 @@
   }
   @media (hover: hover) and (min-width: 1200px) {
     .rail-item:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+    .rail-conta-botao:hover { background: rgba(var(--ink-rgb), 0.07); }
+    .rail-conta-menu button:hover { background: rgba(var(--ink-rgb), 0.07); }
     .rail-item.ativo:hover { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
     /* O de recolher responde com TINTA, não com caixa: ele não é um
        caminho, e crescer o colocaria no mesmo peso dos três de cima. */
@@ -5406,34 +4559,7 @@
   }
   .diario-mais:active { transform: translate(2px, 2px); box-shadow: none; }
 
-  /* ---------- abas locais do Feed (Para você / Seguindo) ----------
-     Não são o `.tabs`/`.tab-social` do resto do app — aquelas duas
-     fileiras SOMEM na seção Feed (ver HomePage.jsx) de propósito: o
-     Feed tem a navegação dele, pequena e só dele, sem herdar a barra
-     rolável de abas que a Estante precisa e o Feed não. */
-  .feed-abas { display: flex; gap: 8px; margin: 10px 0 16px; }
-  .feed-aba {
-    border: 2px solid var(--ink);
-    border-radius: 999px;
-    background: var(--surface);
-    padding: 6px 14px;
-    font-weight: 800;
-    font-size: 12.5px;
-    cursor: pointer;
-    color: var(--ink);
-  }
   .feed-aba.active { background: var(--ink); color: var(--paper); }
-
-  /* ---------- compor um post ---------- */
-  .feed-compor {
-    display: flex; align-items: center; gap: 10px; width: 100%;
-    border: 2px solid var(--ink); border-radius: 10px;
-    background: var(--surface); padding: 10px 14px;
-    margin-bottom: 14px; cursor: pointer; text-align: left;
-    font-family: inherit;
-  }
-  @media (hover: hover) { .feed-compor:hover { box-shadow: 3px 3px 0 var(--ink); } }
-  .feed-compor-texto { font-size: 13.5px; color: var(--muted); }
 
   /* ---------- cada post é o seu próprio cartão ----------
      Antes disto o feed era uma lista densa (capa pequena + uma linha de
@@ -5530,72 +4656,6 @@
     margin: 0;
   }
 
-  .feed { display: flex; flex-direction: column; gap: 14px; }
-  .feed-post {
-    border: 2px solid var(--ink);
-    border-radius: 10px;
-    padding: 12px;
-    background: var(--surface);
-  }
-  .feed-post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  /* O avatar + nome viraram botão (levam ao perfil de quem escreveu).
-     Continua parecendo texto: quem lê o feed não deve ver um botão ali,
-     só perceber que dá para tocar. O alvo cobre os dois de uma vez. */
-  .feed-post-autor {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: 1;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .feed-post-autor:hover .feed-post-nome { text-decoration: underline; }
-  .feed-post-autor:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-  .feed-avatar {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 auto;
-    border-radius: 50%;
-    border: 2px solid var(--ink);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 13px;
-    color: var(--ink);
-    background: var(--cover-bg);
-    overflow: hidden;
-  }
-  .feed-avatar img { width: 100%; height: 100%; object-fit: cover; }
-  /* min-width: 0 para o nome longo quebrar em vez de esticar a linha */
-  .feed-post-quem { display: flex; flex-direction: column; min-width: 0; }
-  .feed-post-nome { font-weight: 800; color: var(--ink); font-size: 13.5px; }
-  .feed-post-tempo { font-size: 10.5px; color: var(--muted); }
-  .feed-post-frase { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .feed-obra { font-weight: 700; color: var(--ink); }
-  .feed-obras { font-size: 11px; color: var(--muted); margin: 3px 0 0; }
-  .feed-legenda {
-    font-size: 12.5px;
-    font-style: italic;
-    color: var(--ink);
-    margin: 4px 0 0;
-  }
-  /* O corpo de um post LIVRE (tipo `postou`) — sem "Fulano ___" em cima,
-     o texto é o post, não uma legenda. Por isso nem itálico nem aspas:
-     é o mesmo peso visual que `.feed-post-nome` daria a um parágrafo. */
-  .feed-post-texto {
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--ink);
-    margin: 2px 0 0;
-    white-space: pre-wrap;
-  }
   /* ---------- Resenha marcada como spoiler ----------
      O texto (`.spoiler-blur-texto`) continua no DOM para leitor de tela
      (`aria-hidden` é só do lado visual), mas fica ilegível atrás do
@@ -5617,170 +4677,15 @@
     font-size: 11px; font-weight: 800;
     background: rgba(var(--ink-rgb), 0.72); color: var(--paper);
   }
-  /* Imagem principal do post: a foto anexada, ou (sem ela) a capa da
-     obra — ver o comentário em FeedCard.jsx sobre por que nunca são as
-     duas ao mesmo tempo. */
-  .feed-imagem {
-    display: block;
-    width: 100%;
-    max-height: 220px;
-    object-fit: cover;
-    border-radius: 8px;
-    border: 2px solid var(--ink);
-    margin: 8px 0 0;
-  }
   /* A cor diz o tipo sem gastar palavra. Terminar é o evento mais raro do
      app e ganha o laranja; a releitura pega o dourado, como no diário. */
   .feed-post.finalizou { border-color: var(--red); box-shadow: 3px 3px 0 var(--red); }
   .feed-post.releu { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
 
-  /* ---------- curtir e comentar ---------- */
-  .feed-post-footer {
-    display: flex;
-    gap: 16px;
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1.5px solid rgba(var(--ink-rgb), 0.12);
-  }
-  .feed-acao {
-    border: none;
-    background: none;
-    padding: 2px 4px;
-    font: inherit;
-    font-size: 12.5px;
-    font-weight: 800;
-    color: var(--muted);
-    cursor: pointer;
-  }
   .feed-acao.on { color: var(--red); }
   /* Vermelho já é "curtido" — repostado usa verde, a mesma cor que o
      resto do app usa para "concluído/positivo" (ver .chip.on.c-finalizado). */
   .feed-acao-repost.on { color: var(--green); }
-  /* o balão de comentário some da lista para o ComentariosModal, e lá
-     vira número puro — não faz sentido "comentar de novo" a partir de
-     dentro da própria conversa que já está aberta */
-  .feed-acao-muda { cursor: default; }
-
-  /* ---------- Repost: o selo de quem repostou + o cartão aninhado ----------
-     O post original mora dentro de um cartão PRÓPRIO, mais claro que o
-     de fora — a mesma ideia do "tweet dentro do tweet": quem repostou
-     emprestou a linha do tempo, o conteúdo continua sendo do autor. */
-  .feed-repost-selo {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 11.5px; font-weight: 800; color: var(--muted);
-    margin: 0 0 8px;
-  }
-  .feed-post-aninhado {
-    border: 2px solid rgba(var(--ink-rgb), 0.25);
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-top: 4px;
-  }
-
-  /* ---------- ComentariosModal: tela própria, não um pop-up ----------
-     Cobre a janela inteira (fixed + inset:0), acima até da barra
-     inferior — não é uma folha por cima da tela, é a PRÓXIMA tela,
-     igual ao "Postar" do Twitter. Mesmo no PC: um comentário pode ter
-     foto e uma conversa inteira embaixo, e isso não cabe bem num
-     diálogo pequeno centralizado. */
-  .tela-comentarios {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-overlay);
-    background: var(--paper);
-    display: flex;
-    flex-direction: column;
-  }
-  .tela-comentarios-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex: 0 0 auto;
-    padding: 14px 16px;
-    padding-top: max(14px, env(safe-area-inset-top));
-    border-bottom: 2.5px solid var(--ink);
-  }
-  .tela-comentarios-voltar {
-    border: 2px solid var(--ink);
-    border-radius: 50%;
-    width: 34px;
-    height: 34px;
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 16px;
-    font-weight: 800;
-    cursor: pointer;
-    flex: 0 0 auto;
-  }
-  .tela-comentarios-corpo {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px;
-    max-width: 640px;
-    width: 100%;
-    margin: 0 auto;
-  }
-  /* Mesmo `.feed-post`, mas sem a borda grossa por cor de tipo — aqui
-     ele não está numa lista ao lado de outros para se distinguir. */
-  .feed-post-pinado {
-    border-color: var(--ink) !important;
-    box-shadow: none !important;
-    padding: 0 0 12px;
-    margin-bottom: 12px;
-    border-width: 0 0 2px 0 !important;
-    border-radius: 0;
-  }
-  .comentarios-lista { display: flex; flex-direction: column; gap: 14px; }
-  /* Cada comentário é um post em miniatura — avatar, nome e hora
-     próprios, a mesma ideia do `FeedPostCorpo` — e não uma linha de
-     texto solta. Uma linha "Nome: texto" sem retrato nem hora lia como
-     rascunho perto do resto do feed, que já tem os dois. */
-  .feed-comentario { display: flex; gap: 8px; align-items: flex-start; }
-  .feed-avatar-sm { width: 26px; height: 26px; font-size: 11px; }
-  .feed-comentario-corpo { min-width: 0; flex: 1; }
-  .feed-comentario-cabeca { margin: 0; display: flex; align-items: baseline; gap: 6px; }
-  .feed-comentario-nome { font-weight: 800; font-size: 12.5px; color: var(--ink); }
-  .feed-comentario-tempo { font-size: 10.5px; color: var(--muted); }
-  .feed-comentario-texto { margin: 1px 0 0; font-size: 13px; line-height: 1.4; color: var(--ink); }
-  /* `width`/`height` fixos, e não `max-*`: sem uma caixa de verdade para
-     preencher, `object-fit: cover` não tem o que fazer, e uma imagem
-     PEQUENA (ex.: recortada num app de fotos) nascia do tamanho natural
-     dela em vez de esticar até a miniatura — quase invisível ao lado do
-     resto do comentário. */
-  .feed-comentario-imagem {
-    display: block;
-    width: 160px;
-    height: 160px;
-    object-fit: cover;
-    border-radius: 8px;
-    border: 2px solid var(--ink);
-    margin: 6px 0 0;
-  }
-  /* Fixo no rodapé da tela, como a caixa de responder do Twitter — aqui
-     é só `flex: 0 0 auto` na coluna vertical de `.tela-comentarios`,
-     sem sticky nem margem negativa: não há mais um `.modal` com padding
-     próprio para compensar. */
-  .comentario-novo {
-    flex: 0 0 auto;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-    background: var(--paper);
-    border-top: 2.5px solid var(--ink);
-  }
-  .comentario-novo-linha { display: flex; gap: 8px; align-items: center; max-width: 640px; margin: 0 auto; }
-  .comentario-novo input {
-    flex: 1;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font: inherit;
-    font-size: 13px;
-    background: var(--surface);
-    color: var(--ink);
-  }
-  @media (min-width: 700px) {
-    .tela-comentarios-corpo { padding: 24px; }
-    .comentario-novo { padding: 16px 24px calc(16px + env(safe-area-inset-bottom, 0px)); }
-  }
 
   @media (max-width: 559px) {
     .desktop-only { display: none !important; }
@@ -5788,6 +4693,35 @@
   }
   .backup-row { display: flex; gap: 8px; }
   .backup-row .btn-fetch { flex: 1; }
+
+  /* ---------- o que não entrou na importação ---------- */
+  /* Fica na tela, e não num toast: o relatório de 297 obras precisa
+     continuar alcançável depois dos cinco segundos do aviso. */
+  .backup-falhas {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
+    border-left: 3px solid var(--red);
+    border-radius: 10px;
+    background: rgba(var(--ink-rgb), 0.03);
+  }
+  /* ---------- a exportação completa ---------- */
+  /* Separada por uma linha, e não por cor: ela não é um alerta, é outra
+     coisa — e misturá-la aos dois botões de estante faria parecer que
+     são três formas do mesmo backup. */
+  .backup-tudo {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(var(--ink-rgb), 0.1);
+  }
+  .backup-tudo .btn-fetch { width: 100%; }
+
+  .backup-falhas p {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
 
   /* ---------- importar lista de outro site ---------- */
   /* `flex-wrap` e não `overflow-x`: a 360px são dois nomes curtos que
@@ -5907,14 +4841,6 @@
       background: var(--red); display: none;
     }
     .bnav-dot.on { display: block; }
-    /* barra de seleção acima da navegação inferior, sem cobrir cards */
-    .barra-selecao {
-      position: fixed;
-      left: 10px; right: 10px;
-      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-      padding-right: 14px;
-      margin: 0;
-    }
     /* com a seleção ativa, o + sai da frente */
     .selecionando .fab { display: none; }
 
@@ -5942,12 +4868,6 @@
     overflow-wrap: anywhere;
     word-break: break-word;
   }
-  .sug-nome {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
   .chat-head h2 {
     min-width: 0;
     overflow: hidden;
@@ -5959,26 +4879,6 @@
      — e com o `word-break` da regra acima somado a `flex: 1 1 auto` era
      justamente ele que quebrava no meio da palavra. */
   .grupo-nome { flex: 1 1 auto; }
-
-  /* no celular o menu não pode passar da borda da tela */
-  /* O `max-width` sozinho NÃO resolvia, e o menu vazava 77px para fora da
-     esquerda a 360px (medido). O problema nunca foi a largura: era a
-     âncora. Com `right: 0` o menu alinha pela direita do botão ⋯ e cresce
-     para a esquerda — e o ⋯ fica a 99px da borda, com 200px de menu. O
-     `max-width` de 328px nunca chegava a valer.
-     Pior que vazar para a direita: para a esquerda não gera rolagem
-     nenhuma (scrollWidth ignora coordenada negativa), então os rótulos
-     ficavam cortados e inalcançáveis.
-     Ancorar em `left: 0` consertaria HOJE e quebraria de novo quando o ⋯
-     mudasse de lugar — e ele muda, porque a barra quebra conforme o
-     tamanho do texto "N obras · N cap. · N ep. lidos". Então o menu sai
-     do espaço do botão e passa a se medir pela BARRA, ocupando a largura
-     dela. Onde o ⋯ cai deixa de importar. */
-  @media (max-width: 559px) {
-    .subbar { position: relative; }
-    .menu-wrap { position: static; }
-    .menu-lista { top: calc(100% + 6px); left: 0; right: 0; min-width: 0; max-width: none; }
-  }
 
   /* ---------- densidade no celular ---------- */
   /* Cada card ocupava quase uma tela inteira; estes ajustes mostram
@@ -6017,14 +4917,10 @@
     .cap-label { font-size: 10px; letter-spacing: 0.5px; }
     .cap-num, .cap-num-static { font-size: 1.45rem; min-width: 46px; }
 
-    /* botões de ação do social em linha, não em blocos empilhados */
-    .con-item { gap: 7px; padding: 10px 11px; }
     .con-btn {
       font-size: 11.5px; padding: 6px 10px;
       display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
     }
-    .con-nome { font-size: 13px; }
-    .con-ult { font-size: 10.5px; }
 
     /* o "Ver ranking" não precisa gritar */
     .conexoes > .add-btn {
@@ -6057,11 +4953,8 @@
   @media (max-width: 379px) {
     .masthead { padding: 15px 0 13px; }
     .masthead h1 { font-size: clamp(1.6rem, 8.5vw, 2.1rem); }
-    .toolbar { gap: 7px; }
-    .search { padding: 10px; }
     .tab { padding: 7px 9px; font-size: 11px; gap: 5px; }
     .tab .count { font-size: 10px; padding: 1px 5px; }
-    .grade { grid-template-columns: repeat(2, 1fr); gap: 9px; }
     .card { padding: 11px 11px 9px 19px; }
     .cover { width: 50px; height: 72px; }
     .card-title { font-size: 1.05rem; }
@@ -6069,12 +4962,10 @@
     .stepper, .icon-btn { width: 36px; font-size: 14px; }
     .badge { font-size: 9px; padding: 2px 4px; }
     .sort-select { font-size: 11px; padding: 8px 4px; }
-    .stats-btn { font-size: 14px; padding: 8px 3px; }
     .fab { width: 54px; height: 54px; font-size: 28px; }
     .modal { --modal-pad: 14px; padding: 0 var(--modal-pad) calc(18px + env(safe-area-inset-bottom, 0px)); }
     .modal h2 { font-size: 1.3rem; }
     .chip { font-size: 11px; padding: 8px 10px; }
-    .trilha-nome { width: 62px; font-size: 10px; }
   }
 
   /* o esqueleto inicial some assim que o React assume */

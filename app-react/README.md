@@ -56,6 +56,8 @@ novo deploy.
 | Importar lista do AniList e do MyAnimeList | ✅ novo |
 | Endereço próprio para cada seção, aba e modal (`?secao=`, `?aba=`, `?modal=`) | ✅ novo |
 | Atalho "pular para o conteúdo" e foco no `<main>` ao trocar de seção | ✅ novo |
+| Aviso de versão nova, sem recarregar por baixo de quem está digitando | ✅ novo |
+| Denunciar perfil, obra e mensagem (banco pronto, sem painel de moderação) | ✅ novo |
 
 ## Estrutura
 
@@ -135,6 +137,35 @@ agora:  sessão → [obras | amizades + grupos | perfil]  (juntas) → nomes
 **3. Grupos em 2 consultas em vez de 3.** As duas últimas não dependiam uma
 da outra e agora vão juntas.
 
+### A estante grande, sem virtualizar
+
+`estanteService` traz todas as obras e o `Estante.jsx` desenha todos os
+itens. O `memo` do Card protege o *re*-desenho, não a montagem inicial nem
+o peso do DOM — com algumas centenas de obras, a primeira pintura no
+celular sofre.
+
+A saída foram duas propriedades de CSS em `.card`, `.tile` e `.lc-row`:
+`content-visibility: auto` + `contain-intrinsic-size`. Nenhum componente
+mudou, nenhuma biblioteca entrou, e o agrupamento em pastas e os três
+modos continuam iguais.
+
+Medido no Chromium a 390×844, com 500 obras, mediana de 5 carregamentos,
+lendo `LayoutDuration` e `RecalcStyleDuration` do próprio navegador:
+
+| modo | layout | estilo |
+|---|---|---|
+| lista | 218,4 → **28,3 ms** | 128,4 → **24,5 ms** |
+| grade | 61,4 → **14,5 ms** | 18,0 → **6,4 ms** |
+| compacto | 83,1 → **17,9 ms** | 24,7 → **8,1 ms** |
+
+A lista é a mais pesada porque é o modo padrão e o card é o item mais
+alto: 500 deles dão 121 mil pixels de documento. Com o corte, a conta de
+layout dela cai para menos de um sétimo.
+
+Por isso a **paginação por `.range()` não entrou**: ela é mudança de
+arquitetura (o cache local, a busca e as pastas passariam a ver só um
+pedaço da estante), e o passo barato já resolveu.
+
 ### O peso tem trava
 
 `npm run orcamento` soma o gzip de `dist/assets/` e falha se passar do teto
@@ -183,7 +214,7 @@ sobrescrito por ela.
 
 ## Testes
 
-3175 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+3320 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -219,12 +250,24 @@ sem limite de tamanho e em **todos** os services, inclusive os que ainda
 não têm `@ts-check`. Ele lê cada `from("tabela")` com o `select`/`eq`/
 `order` da cadeia e confere nome por nome contra os `@typedef`.
 
-De quebra, ele achou que o `supabase/esquema-atual.sql` está
-desatualizado: é um retrato de 01/08/2026, e desde então `obras.notes` e
-`perfis.share_id`/`share_enabled` saíram de lá (as duas por vazamento de
-RLS), além de faltarem as colunas e tabelas criadas depois. O
-`src/tipos/tabelas.js` registra a diferença; corrigir o retrato do banco é
-trabalho de outro escopo.
+De quebra, ele achou que o `supabase/esquema-atual.sql` estava
+desatualizado — retrato de 01/08/2026, sem as colunas e tabelas criadas
+depois, e ainda listando `obras.notes` e `perfis.share_id`, que saíram de
+lá por vazamento de RLS.
+
+**O retrato foi refeito em 20/08/2026, e deixou de ser escrito à mão.**
+`supabase/gerar-esquema-atual.sql` é um `select` de catálogo que devolve
+o arquivo inteiro numa célula de texto; a fonte passa a ser o banco, e
+não a intenção de quem escreveu as migrações. Reconstruir à mão exigiria
+assumir que TODAS foram aplicadas, que é justamente o palpite que o
+`conferir.sql` existe para ninguém precisar dar.
+
+Duas coisas que o retrato novo corrigiu, e que mostram o custo de um
+retrato velho: o antigo afirmava "zero gatilhos — quem preenche
+`obras.updated_at` é o app", e existe um gatilho `obras_updated_at`
+chamando `carimbar_updated_at()`. E ele não conhecia `atividades`,
+`comentarios`, `seguidores`, `metas`, `colecoes`, `buscas`, `midias`,
+`obras_notas` nem `perfis_share`.
 
 ### Dependências e vulnerabilidades
 
@@ -251,10 +294,19 @@ Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
 ### Cobertura
 
 `npm run test:coverage` mede e falha se cair abaixo do piso. Medição de
-16/08/2026, com 3084 testes: **90,89% de linhas e instruções, 88,65% de
-ramos, 80,80% de funções.** Os pisos no `vite.config.js` são esses números
+16/08/2026, com 3320 testes: **91,06% de linhas e instruções, 88,28% de
+ramos, 80,34% de funções.** Os pisos no `vite.config.js` são esses números
 arredondados para baixo — catraca contra regressão, não meta. Subir é
 bem-vindo, e é uma linha visível no diff.
+
+`src/tipos/tabelas.js` ficou de fora da conta, junto com o `main.jsx`. São
+230 linhas de `@typedef` e **uma** de código (`export {}`) — o cabeçalho dele
+já dizia "ele não roda". O v8 contava as 230 como não executadas, e elas
+sozinhas derrubavam o total de 90,98% para 89,99%, com o CI vermelho por um
+arquivo que não tem o que testar. Nenhum teste consertaria isso: importar o
+arquivo cobre a linha do `export` e deixa as outras 230 exatamente como
+estão. Quem guarda esse arquivo é o `npm run typecheck`, e os nomes de coluna
+que ele declara são guardados pelo `colunas-do-banco.test.js`.
 
 A primeira surpresa foi ao contrário do esperado: os dois maiores arquivos
 do app, `store/estanteSlice.js` e `features/estante/ObraForm.jsx`, estão em
@@ -279,6 +331,79 @@ As três áreas mais descobertas, e o que fazer com cada uma:
    dos hooks com os modais adiados, e testá-la com dublê provaria pouco.
    **Dívida aceita** até o M4 — é justamente o que um E2E cobre de graça,
    porque ele abre o app de verdade.
+
+### O `index.css` foi quebrado por feature
+
+Mesmo padrão do `perfil.css`, uma folha por commit, medindo cada uma no
+`npm run build`:
+
+| passo | folha | CSS inicial | pedaço próprio |
+|---|---|---|---|
+| — | *(ponto de partida)* | 107,58 kB (20,62 gzip) | — |
+| 1 | `features/social/social.css` | 99,11 kB (19,30 gzip) | 8,51 kB (2,08) |
+| 2 | `features/estante/estante.css` | **99,44 kB (19,36 gzip)** | — |
+| 3 | `features/stats/stats.css` | 98,01 kB (19,12 gzip) | 1,46 kB (0,58) |
+| 3 | `features/estante/roleta.css` | 97,40 kB (19,02 gzip) | 0,61 kB (0,35) |
+| 3 | `features/estante/historico.css` | **96,03 kB (18,79 gzip)** | 1,38 kB (0,53) |
+
+De 107,58 para 96,03 kB, e de 20,62 para 18,79 comprimido: **8,9% do CSS que
+todo mundo baixava saiu do caminho crítico.**
+
+**O social é o maior desconto porque não é uma tela, são oito portas
+adiadas** — a seção social, a estante e o perfil de um amigo, e os modais de
+comentários, novo post, repostar, recomendar e ranking. Quem nunca abre
+nenhuma delas nunca baixa nada disso.
+
+**O passo 2 é o único que subiu, e era o esperado.** A estante é a seção de
+entrada e não é adiada: a folha viaja no mesmo pedaço, ninguém baixa um byte
+a menos, e os 0,33 kB a mais são do minificador, que deixou de juntar regras
+vizinhas onde o corte passou. O que se ganha ali é achar as 158 regras da
+estante em 767 linhas em vez de no meio de seis mil. O número está no
+cabeçalho da folha, para quem um dia quiser desfazer.
+
+**O guia e a legenda não ganharam folha**, e não é esquecimento: nenhum dos
+dois tem regra exclusiva — desenham com classes do app inteiro (`.modal`,
+`.chip`, os selos de status). Folha própria para eles seria arquivo vazio
+com cabeçalho.
+
+Em todas as folhas foram só as regras cujas classes não aparecem em nenhum
+componente de fora. As que dividem seletor com outra feature (`.card`,
+`.chip`, `.avatar`…) ficaram no `index.css`: movê-las deixaria a estante sem
+estilo até alguém abrir o social. `styles/__tests__/css-do-social.test.js`,
+`css-da-estante.test.js` e `css-dos-modais.test.js` guardam a fronteira nos
+dois sentidos.
+
+#### A ordem das folhas, que estava invertida
+
+`import` é avaliado na ordem em que aparece, e o Rollup emite o CSS de um
+pedaço nessa mesma ordem. Com o `import "./styles/index.css"` embaixo do
+`import App`, a `estante.css` era escrita **antes** da folha base — medido no
+build: `.sugestoes` na posição 0, `:root` na 14922. Em empate de
+especificidade quem vem depois vence, então o `index.css` passava a ganhar de
+uma regra de feature que deveria ganhar dele.
+
+As folhas adiadas nunca tiveram esse problema: chegam ao `<head>` quando o
+pedaço carrega, sempre depois. A linha subiu para o topo do `main.jsx`, e a
+folha ansiosa ganhou a mesma ordem.
+
+#### Como o recorte foi conferido
+
+Um recorte automático anterior comeu caracteres das regras vizinhas
+(`.rank-medalha.pos-1` virou `ank-medalha.pos-1`): o CSS continuava válido,
+a suíte passava, o build não reclamava, e o defeito só apareceria na tela.
+Por isso cada passo só escreveu depois de provar três coisas — e as três
+abortaram o recorte de verdade durante o trabalho:
+
+1. o conjunto de regras (seletor + corpo, comentários fora) das duas folhas é
+   idêntico ao da folha original;
+2. nenhum recorte encosta em outro;
+3. nenhuma regra que ficou disputa propriedade, com especificidade igual ou
+   maior, com uma regra que migrou.
+
+Duas conferências independentes fecharam a conta: o diff do `index.css` no
+passo 2 é 765 linhas removidas e **nenhuma alterada**, e as declarações
+`(contexto, seletor, propriedade, valor)` do CSS que o build **entrega**
+somam 5189 antes e 5189 depois — zero perdidas, zero novas.
 
 ## Refino do CSS
 
@@ -305,7 +430,111 @@ alternador ⋂/⋃, `--red` para limpar), em vez de valores avulsos.
 app antigo (sidebar social de desktop, tooltips ⓘ). Somam 3% do arquivo — não
 compensa o risco de apagar.
 
+## Denúncias
+
+O que existe hoje: um "⋯" no perfil do amigo, em cada card da estante dele
+e em cada mensagem que não é sua. O modal pede um dos oito motivos,
+detalhes opcionais, e pronto — não há painel de moderação, de propósito.
+A fila se lê pelo editor SQL do painel, e o `supabase/denuncias.sql` traz
+as consultas prontas no rodapé.
+
+**Toda escrita passa por função do banco.** A tabela não tem política de
+INSERT: um insert direto teria de confiar no `denunciante_id` que o
+navegador mandasse, e a chave `anon` é pública por natureza. Com a
+escrita só pela `denunciar()`, o autor é o `auth.uid()` do token, e não
+existe caminho em que o cliente escolha quem denunciou. O
+`denunciaService` tem um teste que falha se alguém acrescentar o campo
+"por conveniência".
+
+**A visibilidade é reimplementada dentro da função, e é de propósito.**
+Ela roda como dono, então a RLS do chamador não vale lá dentro — um
+`select from obras` enxerga tudo. Cada tipo tem a condição escrita à mão,
+espelhando a política daquela tabela; onde difere, é a mais estreita.
+Regra estreita demais deixa alguém sem conseguir denunciar o que vê;
+larga demais transforma a função num oráculo de existência ("mande ids ao
+acaso e veja quais são aceitos"). Pelo mesmo motivo, "não existe" e
+"existe mas você não vê" devolvem a MESMA mensagem.
+
+**O denunciado não descobre nada.** Não há política de SELECT que alcance
+o alvo: quem lê uma denúncia é quem a fez e o editor SQL do painel. Não
+há consulta que diga que ela existe, nem quantas são.
+
+**O que se copia do alvo:** o dono e um rótulo curto (nome do perfil,
+título da obra, nome do grupo), para a denúncia sobreviver ao conteúdo
+apagado. O texto do alvo **não** é copiado, e a diferença importa mais no
+chat — levar a mensagem para uma tabela que o dono da conversa não
+controla seria vazamento. Para analisar, o id basta.
+
+**Três alvos e não seis.** O brief pedia perfil, publicação, comentário,
+resenha, obra compartilhada e mensagem. Publicação e comentário vivem no
+Feed, que está **desligado** (ver o `uiSlice`); e a resenha só aparece
+dentro do `FeedCard` e do próprio Histórico — ou seja, no Feed ou no seu
+próprio conteúdo. Os três que sobram são os que alguém consegue alcançar
+hoje. O banco já aceita `publicacao` e `comentario` no `check`, então o
+dia em que o Feed voltar é a lista do app que cresce, sem migração.
+
+**Provado num PostgreSQL 16**, com o esquema real carregado e um
+`auth.uid()` de mentira igual ao do Supabase: 31 casos, entre eles
+denunciar o próprio conteúdo, alvo de estranho, mensagem de conversa
+alheia, mensagem de grupo sem ser membro, duplicada pendente, o limite de
+dez por hora, o visitante sem alcançar a função, e cancelar a denúncia de
+outra pessoa. O arquivo é idempotente — rodar de novo não perde linha.
+
 ## Correções recentes
+
+- **Publicar com a aba aberta quebrava os modais adiados:** era o defeito
+  que acontecia **a cada deploy**, e o mais difícil de relatar — quem
+  passava por ele via um modal que simplesmente não abria.
+
+  Quase tudo aqui é adiado: treze pedaços no `App.jsx` e quatro na
+  `HomePage.jsx`. O nome do arquivo de cada pedaço é decidido no build que
+  gerou o `index.html` **daquela aba**. Depois de um deploy, esse nome já
+  não existe: a hospedagem devolve o `index.html` no lugar (a regra `/*
+  /index.html 200`, que está certa), o `import()` recebe HTML em vez de
+  JavaScript e rejeita. O `ErrorBoundary` segurava a tela, o modal não
+  abria, e nada explicava. Recarregar resolvia, e não havia como
+  adivinhar isso.
+
+  O salva-vidas do `index.html` não alcançava este caso: ele escuta o
+  `error` do `<script type="module">` principal, que é o caminho de quem
+  **chega** com a página velha. Aqui a página montou, funcionou, e só
+  falhou ao pedir um pedaço — depois de aquele ouvinte ter deixado de
+  importar.
+
+  `lib/adiado.js` envolve o `import()`: falhou, espera 400 ms e tenta de
+  novo; falhou de novo, recarrega. São duas tentativas porque a primeira
+  falha não distingue "o arquivo sumiu" de "a rede piscou", e as curas
+  são opostas — rede pede paciência, arquivo sumido pede recarga. A
+  recarga é uma por sessão, pela mesma razão do `primeiraVezQue()` do
+  `index.html`: se a causa for outra, viraria laço de recarga na cara de
+  quem já está sem conseguir abrir a tela.
+
+  Junto veio o caso silencioso, que é o mais comum: a versão nova baixa
+  em segundo plano e a aba continua na velha, sem nada dizer.
+  `hooks/useAtualizacao.js` avisa com um toast que **não some sozinho** e
+  oferece o botão — recarregar por baixo de quem está no meio de uma
+  resenha perderia o texto. O `skipWaiting()` do `sw.js` ficou, e o
+  motivo está escrito lá.
+
+- **Reabrir o app com sessão de leitura avisava que a obra tinha sumido:**
+  a sessão é restaurada no import do módulo; a estante chega depois, por
+  efeito (`obras: []`, `carregando: true`). Entre os dois instantes o
+  componente não achava a obra, e "não achei" tinha um significado só:
+  apagada. O resultado aparecia em **toda** reabertura — *"A obra desta
+  sessão não está mais na estante"*, com "Encerrar sessão" como ação
+  principal. O aviso agora espera a estante responder.
+
+  O teste do caso aprovava o defeito: ele fazia `setState({ obras: [] })`
+  sem nunca setar `carregando`, ou seja, num estado indistinguível do da
+  abertura do app. Passou a dizer o que queria dizer, e ganhou o par que
+  faltava.
+
+  Junto, a guarda que impede a sessão de uma conta aparecer para outra
+  ganhou teste (não tinha nenhum) e fechou um furo: ela exigia
+  `usuarioId` verdadeiro, então sessão gravada sem dono atravessava a
+  troca de conta inteira. A chave da sessão é `estante:sessao-leitura:v1`
+  e o `logout()` não a alcança — ele limpa o prefixo `cache:` e as
+  chaves de progresso.
 
 - **O seletor PT/EN prometia inglês e entregava meio app:** `lib/i18n.js`
   cobre só a navegação global — nove rótulos. Quem escolhia inglês (ou só
@@ -576,6 +805,51 @@ Quatro comparações automáticas entre os dois apps:
 4. ações (`data-action`) e eventos globais.
 
 
+
+### Os cabeçalhos de segurança, e a CSP sem `'unsafe-inline'`
+
+`public/_headers` é lido pela Cloudflare na borda e vale para todo arquivo
+servido. Quem protege os DADOS é a RLS do banco — o que estes cabeçalhos
+limitam é o ESTRAGO de um problema no navegador.
+
+O `script-src` carregava `'unsafe-inline'`, e com ele a CSP deixava de ser
+barreira contra script injetado, que é o principal motivo de ela existir.
+A causa eram os três blocos embutidos do `index.html` que precisam rodar
+antes do bundle: o do tema salvo (senão a tela pisca no tema errado), o
+que segura a falha de carregar o módulo, e o do registro do service
+worker.
+
+As duas saídas óbvias continuam descartadas: mover para arquivo próprio
+muda o MOMENTO em que rodam, e hash escrito à mão quebra o site em
+silêncio na primeira edição do HTML. A saída foi a terceira —
+`plugins/csp-por-hash.js` lê o `index.html` **gerado** no fim do build,
+calcula o sha256 de cada bloco embutido e reescreve o `script-src` do
+`dist/_headers`. O hash é **derivado**, como a apresentação é derivada do
+`guia.js`: editar um script embutido recalcula sozinho, e a armadilha do
+hash desatualizado deixa de existir porque não há hash escrito em lugar
+nenhum.
+
+Para ver o que foi publicado, olhe o `dist/_headers` — o `public/_headers`
+guarda o valor de partida, e o build falha de propósito se não achar o
+`'unsafe-inline'` que ele troca.
+
+**O que isso cobrou em troca:** hash não alcança atributo de evento. Sem
+`'unsafe-inline'`, todo `onclick=` do documento passa a ser bloqueado. O
+`index.html` tinha um — no botão "Recarregar" da tela de erro, que é o
+último recurso de quem já não conseguiu abrir o app — e ele virou
+`addEventListener`. Um `onclick=` novo vai nascer inerte, sem aviso no
+lugar onde foi escrito; `csp-por-hash.test.js` varre o HTML atrás disso, e
+`recuperacao.test.js` clica no botão para provar que ele ainda recarrega.
+
+Conferido no Chromium, servindo o `dist` com o cabeçalho gerado aplicado:
+zero violação de CSP. E a checagem foi provada capaz de falhar — servindo
+a mesma página com `script-src 'self'`, sem os hashes, o navegador recusa
+os três blocos.
+
+Um `index.html` velho guardado pelo service worker não corre risco de
+receber os hashes novos: o cabeçalho viaja na `Response`, e o `sw.js`
+devolve a resposta guardada com os cabeçalhos dela — HTML velho anda junto
+da CSP velha. A navegação é rede-primeiro; o cache só entra offline.
 
 ### O deploy
 

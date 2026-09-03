@@ -8,6 +8,7 @@ import {
   MINIMO_NOTAS,
 } from "../../lib/estatisticas";
 import GraficoBarras from "./GraficoBarras";
+import "./stats.css";
 
 // ---------- Como você dá nota ----------
 // O gráfico que mais diz sobre uma pessoa: quem só dá 8, 9 e 10 aparece

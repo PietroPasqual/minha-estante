@@ -7,6 +7,7 @@ import { useMensagens } from "./hooks/useMensagens";
 import { useNovidades } from "./hooks/useNovidades";
 import { useRota } from "./hooks/useRota";
 import { useIdiomaDoDocumento } from "./hooks/useIdiomaDoDocumento";
+import { useAtualizacao } from "./hooks/useAtualizacao";
 import { useStore } from "./store/useStore";
 import HomePage from "./pages/HomePage";
 import ToTop from "./components/ToTop";
@@ -16,22 +17,25 @@ import ErrorBoundary from "./components/ErrorBoundary";
 // Telas que aparecem sempre continuam no bundle principal.
 import PortaDeEntrada from "./features/auth/PortaDeEntrada";
 import ObraForm from "./features/estante/ObraForm";
+import { adiar } from "./lib/adiado";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Guia, da roleta, etc.
-const StatsModal = lazy(() => import("./features/stats/StatsModal"));
-const RoletaModal = lazy(() => import("./features/estante/RoletaModal"));
-const RecoveryModal = lazy(() => import("./features/auth/RecoveryModal"));
-const GuiaModal = lazy(() => import("./features/guia/GuiaModal"));
-const RecomendarModal = lazy(() => import("./features/social/RecomendarModal"));
-const HistoricoModal = lazy(() => import("./features/estante/HistoricoModal"));
-const LegendaModal = lazy(() => import("./features/estante/LegendaModal"));
-const ComentariosModal = lazy(() => import("./features/social/ComentariosModal"));
-const NovoPostModal = lazy(() => import("./features/social/NovoPostModal"));
-const RepostarModal = lazy(() => import("./features/social/RepostarModal"));
-const RankingModal = lazy(() => import("./features/social/RankingModal"));
-const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
-const ListaPublica = lazy(() => import("./features/publica/ListaPublica"));
+const StatsModal = lazy(() => adiar(() => import("./features/stats/StatsModal")));
+const RoletaModal = lazy(() => adiar(() => import("./features/estante/RoletaModal")));
+const RecoveryModal = lazy(() => adiar(() => import("./features/auth/RecoveryModal")));
+const GuiaModal = lazy(() => adiar(() => import("./features/guia/GuiaModal")));
+const RecomendarModal = lazy(() => adiar(() => import("./features/social/RecomendarModal")));
+const HistoricoModal = lazy(() => adiar(() => import("./features/estante/HistoricoModal")));
+const LegendaModal = lazy(() => adiar(() => import("./features/estante/LegendaModal")));
+const ComentariosModal = lazy(() => adiar(() => import("./features/social/ComentariosModal")));
+const NovoPostModal = lazy(() => adiar(() => import("./features/social/NovoPostModal")));
+const RepostarModal = lazy(() => adiar(() => import("./features/social/RepostarModal")));
+const RankingModal = lazy(() => adiar(() => import("./features/social/RankingModal")));
+const DenunciarModal = lazy(() => adiar(() => import("./features/social/DenunciarModal")));
+const EstantePublica = lazy(() => adiar(() => import("./features/publica/EstantePublica")));
+const ListaPublica = lazy(() => adiar(() => import("./features/publica/ListaPublica")));
+const SessaoLeituraGlobal = lazy(() => adiar(() => import("./features/sessao/SessaoLeituraGlobal")));
 
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.
@@ -45,6 +49,10 @@ export default function App() {
   // Voltar do aparelho passa a fechar o modal em vez de fechar o app. Só
   // vale com sessão: ver o `ativo` em hooks/useRota.js.
   useRota(Boolean(user));
+
+  // Sem sessão de propósito: a versão nova importa igual para quem está
+  // na tela de entrada, e o aviso não depende de estar logado.
+  useAtualizacao();
   // Sem sessão também: a porta de entrada é tela, e o leitor de tela
   // precisa saber em que língua ela está.
   useIdiomaDoDocumento();
@@ -67,6 +75,8 @@ export default function App() {
   const comentandoEm = useStore((s) => s.comentandoEm);
   const novoPostAberto = useStore((s) => s.novoPostAberto);
   const repostarAberto = useStore((s) => s.repostarAberto);
+  const denunciaAberta = useStore((s) => s.denunciaAberta);
+  const sessaoLeitura = useStore((s) => s.sessaoLeitura);
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
   // espera ver tela de login, e a maioria de quem abre nem tem conta.
@@ -100,6 +110,13 @@ export default function App() {
       <ErrorBoundary>
         <HomePage />
       </ErrorBoundary>
+      {sessaoLeitura && (
+        <ErrorBoundary aoFechar={() => useStore.getState().encerrarSessaoLeitura()}>
+          <Suspense fallback={null}>
+            <SessaoLeituraGlobal />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       {/* AnimatePresence por FORA do Suspense: assim a animação de saída
           roda com o componente já carregado. Ao contrário, o Suspense
           poderia desmontar antes de o exit terminar. */}
@@ -162,6 +179,11 @@ export default function App() {
           {repostarAberto && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharRepostar()}>
               <RepostarModal />
+            </ErrorBoundary>
+          )}
+          {denunciaAberta && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharDenuncia()}>
+              <DenunciarModal />
             </ErrorBoundary>
           )}
         </Suspense>

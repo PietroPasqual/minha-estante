@@ -6,6 +6,7 @@ import {
   MINIMO_DURACOES,
 } from "../../lib/tempo";
 import { tipoDe } from "../../lib/helpers";
+import "./stats.css";
 
 // Dias em palavra de gente. O `0` é o caso que importa: é a maratona, e
 // "0 dias" não é como ninguém conta isso.

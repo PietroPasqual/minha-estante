@@ -1,6 +1,9 @@
 import { useCampos } from "../../store/useCampos";
 import Modal from "../../components/Modal";
 import { outroLado } from "../../services/socialService";
+// O CSS do social viaja no pedaço do social: cada porta adiada da
+// feature importa a folha, e o Vite a entrega uma vez só.
+import "./social.css";
 
 // ---------- Recomendar obra para um amigo ----------
 // Manda a obra como mensagem no chat, com a sua nota e o link.

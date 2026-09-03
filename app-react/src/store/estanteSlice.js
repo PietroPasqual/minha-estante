@@ -23,6 +23,12 @@
 // precisa redesenhar quando elas mudam.
 
 import * as estanteService from "../services/estanteService";
+import { guardaDeConta } from "../lib/conta";
+
+// Devolvido por `salvarOpcional` quando a obra gravou e a anotação não:
+// quem chamou precisa saber para não dar um "salvo!" por cima do aviso.
+const NOTA_NAO_SALVA = "nota-nao-salva";
+import { NotaNaoSalva } from "../services/estanteService";
 import * as capaService from "../services/capaService";
 import { lerMeta, registrarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
 import * as metaService from "../services/metaService";
@@ -77,6 +83,10 @@ const pendenteCap = {}; // id -> gravação de capítulo aguardando (agrupa cliq
 export const criarEstanteSlice = (set, get) => ({
   // --- dados ---
   obras: [],
+  // Só memória: a URL entra aqui quando o navegador confirma que a
+  // imagem falhou. O valor é a própria URL para uma troca posterior
+  // deixar de ser marcada automaticamente.
+  capasQuebradas: {},
 
   carregando: true,
   setObras: (obras) => get().definirObras(obras),
@@ -214,10 +224,38 @@ export const criarEstanteSlice = (set, get) => ({
     if (user) gravarObrasNoCache(user.id, obras);
   },
 
+  // O erro visual não grava nada no banco. Ele apenas torna essa obra
+  // elegível para o botão de recuperação em Configurações. A conferência
+  // contra a obra atual impede um erro atrasado de marcar uma URL trocada.
+  registrarCapaQuebrada: (id, url) => {
+    if (!id || !url) return;
+    const atual = get().obras.find((o) => o.id === id);
+    if (!atual || atual.cover_url !== url) return;
+    const quebradas = get().capasQuebradas;
+    if (quebradas[id] === url) return;
+    set({ capasQuebradas: { ...quebradas, [id]: url } });
+  },
+
+  // Uma indisponibilidade momentânea não pode condenar a URL até o fim da
+  // sessão. O onLoad confirma que ela voltou, mas só limpa a marca se a
+  // obra e o registro ainda apontarem exatamente para aquele endereço.
+  confirmarCapaFuncionando: (id, url) => {
+    if (!id || !url) return;
+    const atual = get().obras.find((o) => o.id === id);
+    const quebradas = get().capasQuebradas;
+    if (!atual || atual.cover_url !== url || quebradas[id] !== url) return;
+    const proximas = { ...quebradas };
+    delete proximas[id];
+    set({ capasQuebradas: proximas });
+  },
+
   // --- ações de dados ---
   carregarObras: async () => {
     const { user } = get();
     if (!user) return;
+    // A resposta desta carga pode chegar depois de a pessoa ter saído e
+    // entrado com outra conta. Ver lib/conta.js.
+    const minha = guardaDeConta(get);
 
     // mostra o que já se sabe enquanto a rede responde
     const salvas = lerCache("obras", user.id);
@@ -258,6 +296,9 @@ export const criarEstanteSlice = (set, get) => ({
 
     try {
       const obras = await estanteService.listarObras(user.id);
+      // Sem isto, a estante de quem saiu aparecia na sessão de quem
+      // entrou — desfazendo, sozinha, a limpeza que o `setUser` faz.
+      if (!minha()) return;
       set({ obras, novidades: novidadesDe(obras) });
       gravarObrasNoCache(user.id, obras);
 
@@ -268,8 +309,11 @@ export const criarEstanteSlice = (set, get) => ({
       const buscarHistorico = () =>
         leiturasRecentes()
           .then((leituras) => {
-            set({ leituras, streak: calcularStreak(leituras), melhor: melhorStreak(leituras) });
+            // O cache vai para a chave de `user.id`, que é a conta certa
+            // mesmo se outra tiver entrado; o `set` é que não pode.
             gravarCache("leituras", user.id, leituras);
+            if (!minha()) return;
+            set({ leituras, streak: calcularStreak(leituras), melhor: melhorStreak(leituras) });
           })
           .catch(() => {});
 
@@ -288,7 +332,7 @@ export const criarEstanteSlice = (set, get) => ({
           .filter(Boolean);
         if (!midias.length) return;
         return notasDaComunidade(midias)
-          .then((notasComunidade) => set({ notasComunidade }))
+          .then((notasComunidade) => minha() && set({ notasComunidade }))
           .catch(() => {});
       };
 
@@ -396,8 +440,9 @@ export const criarEstanteSlice = (set, get) => ({
   },
 
   // ---------- o lote de capas ----------
-  // Procura capa para TODA obra que não tem uma. Quem decide o alvo e o
-  // que gravar é o `lib/capas.js`; a rede é do `buscarCapasDe`.
+  // Procura capa para toda obra sem imagem utilizável: ausente, antiga
+  // do MangaDex ou confirmada como quebrada pelo navegador. Quem decide
+  // o alvo e o que gravar é o `lib/capas.js`; a rede é do `buscarCapasDe`.
   //
   // Nasceu de um caso real: 700 obras importadas do AniList numa noite
   // de internet ruim, parte sem capa, e um botão 🔎 que conserta uma de
@@ -412,11 +457,15 @@ export const criarEstanteSlice = (set, get) => ({
   preencherCapas: async () => {
     if (get().preenchendoCapas) return;
 
-    const alvo = semCapa(get().obras);
+    const alvo = semCapa(get().obras, get().capasQuebradas);
     if (!alvo.length) {
-      get().mostrarToast("Todas as obras já têm capa.");
+      get().mostrarToast("Todas as obras já têm capa funcionando.");
       return;
     }
+
+    // Fotografia exata do início. O lote pode levar minutos, então a
+    // gravação no fim só troca uma URL quebrada se ela ainda for a mesma.
+    const origens = Object.fromEntries(alvo.map((o) => [o.id, o.cover_url || null]));
 
     set({ preenchendoCapas: { feitas: 0, total: alvo.length, nome: "" }, pararCapas: false });
     try {
@@ -427,14 +476,26 @@ export const criarEstanteSlice = (set, get) => ({
       );
 
       // `get().obras` agora, e não o `alvo` de minutos atrás: o lote é
-      // longo, e nesse tempo a capa pode ter chegado à mão ou por outro
-      // aparelho (`useRealtimeObras`). O `aplicarCapas` descarta quem já
-      // tem capa — gravar por cima desfaria a escolha mais nova.
-      const atualizar = aplicarCapas(get().obras, capas);
+      // longo, e nesse tempo a capa pode ter mudado à mão ou por outro
+      // aparelho (`useRealtimeObras`). A URL fotografada no início é a
+      // guarda que impede a busca antiga de sobrescrever essa escolha.
+      const atualizar = aplicarCapas(get().obras, capas, origens);
 
       if (atualizar.length) {
         const porId = new Map(atualizar.map(({ id, ...campos }) => [id, campos]));
         get().definirObras(trocarVarias(get().obras, porId));
+
+        // A URL nova já está na tela; tirar o registro antigo evita que o
+        // cartão de Configurações conte a obra como quebrada até o
+        // próximo onError. Se a gravação falhar e a URL velha voltar, o
+        // próprio componente a marca de novo.
+        const reparadas = new Set(atualizar.map(({ id }) => String(id)));
+        set({
+          capasQuebradas: Object.fromEntries(
+            Object.entries(get().capasQuebradas).filter(([id]) => !reparadas.has(String(id)))
+          ),
+        });
+
         await Promise.all(
           atualizar.map(({ id, ...campos }) => get().salvarCampos(id, campos, "capa"))
         );
@@ -932,6 +993,15 @@ export const criarEstanteSlice = (set, get) => ({
         get().mostrarToast("Sem conexão — alteração guardada no aparelho.");
       } else if (colunaDesconhecida(e)) {
         await get().salvarCampos(id, essencial, oque);
+      } else if (e instanceof NotaNaoSalva) {
+        // A obra GRAVOU. Reverter aqui desfaria na tela uma mudança que
+        // está no banco, e a pessoa veria o status voltar sozinho.
+        //
+        // Devolve o aviso além de mostrá-lo: quem chamou pode ter um
+        // "Obra atualizada." logo em seguida, e ele apagaria este da
+        // tela — dizendo à pessoa justamente o contrário do que houve.
+        get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
+        return NOTA_NAO_SALVA;
       } else {
         get().mostrarToast(`Não foi possível salvar o ${oque}.`);
         get().reverterObra(id);
@@ -1083,10 +1153,15 @@ export const criarEstanteSlice = (set, get) => ({
         // `salvarOpcional` e não `atualizarObra` direto: `campos` pode
         // levar `finalizacoes`, e quem não rodou o SQL teria a gravação
         // INTEIRA recusada — a obra nem mudaria de status.
-        await get().salvarOpcional(formAberto.id, campos, "obra");
+        const semNota = (await get().salvarOpcional(formAberto.id, campos, "obra")) ===
+          NOTA_NAO_SALVA;
         set({ formAberto: null });
-        get().definirObras(trocarObra(get().obras, formAberto.id, campos));
-        get().mostrarToast("Obra atualizada.");
+        // A tela não pode mostrar uma anotação que o banco não tem: ela
+        // pareceria guardada, e some no próximo carregamento.
+        get().definirObras(
+          trocarObra(get().obras, formAberto.id, semNota ? { ...campos, notes: null } : campos)
+        );
+        if (!semNota) get().mostrarToast("Obra atualizada.");
         publicar();
       } else {
         const obra = { ...dados, user_id: user.id };
@@ -1115,7 +1190,19 @@ export const criarEstanteSlice = (set, get) => ({
         get().publicarNoFeed(eventoDeCriacao(nova));
       }
     } catch (e) {
-      if (!erroDeRede(e)) {
+      // ---------- a obra foi, a anotação não ----------
+      // Precisa vir ANTES do teste de rede: não é falha de conexão, e
+      // cair no ramo de baixo enfileiraria a obra de novo — gravando
+      // duas vezes o que já está gravado.
+      if (e instanceof NotaNaoSalva) {
+        set({ formAberto: null });
+        // `inserirObra` e não `trocarObra`: numa CRIAÇÃO a obra ainda
+        // não está na lista, e `trocarObra` devolve a lista intacta
+        // quando não acha o id — a obra ficava gravada no banco e
+        // invisível na tela até o próximo carregamento.
+        get().definirObras(inserirObra(get().obras, { ...e.obra, notes: null }));
+        get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
+      } else if (!erroDeRede(e)) {
         get().mostrarToast("Não foi possível salvar.");
       } else if (editando) {
         guardarEdicao(formAberto.id);
@@ -1178,7 +1265,13 @@ export const criarEstanteSlice = (set, get) => ({
       delete pendenteCap[id];
     }
 
+    // A fotografia da obra, com tudo que está na memória — inclusive a
+    // anotação, que não é coluna de `obras`. É ela que volta se o banco
+    // recusar.
     const obra = get().obras.find((o) => o.id === id);
+    // A exclusão sai daqui a 5,2s. Nesse tempo a pessoa pode ter trocado
+    // de conta: ver lib/conta.js.
+    const minha = guardaDeConta(get);
     set({ confirmarId: null });
     get().definirObras(semObra(get().obras, id));
 
@@ -1190,6 +1283,16 @@ export const criarEstanteSlice = (set, get) => ({
     });
     setTimeout(async () => {
       if (cancelado) return;
+      // ---------- trocou de conta antes de a exclusão sair ----------
+      // Mandar agora seria apagar com as credenciais de quem entrou (a
+      // RLS recusaria, mas a tentativa é errada), e enfileirar poria a
+      // operação na gaveta da conta errada. Restaurar também não serve:
+      // a obra é de outra pessoa, e ela não está na tela.
+      //
+      // Então nada acontece. A exclusão se perde, e essa é a direção
+      // segura: a obra continua no banco e reaparece na próxima abertura
+      // de quem é dono dela.
+      if (!minha()) return;
       if (estaOffline() || ehTemporario(id)) {
         get().enfileirar({ t: "delete", id });
         return;
@@ -1204,8 +1307,21 @@ export const criarEstanteSlice = (set, get) => ({
           capaService.apagarCapa(capa, get().user?.id);
         }
       } catch (e) {
-        if (erroDeRede(e)) get().enfileirar({ t: "delete", id });
-        else get().mostrarToast("Não foi possível excluir.");
+        if (erroDeRede(e)) {
+          get().enfileirar({ t: "delete", id });
+          return;
+        }
+        // ---------- a obra volta para a tela ----------
+        // Antes só saía o aviso, e a obra ficava fora da lista até o
+        // próximo recarregamento: a pessoa via "não foi possível
+        // excluir" numa estante onde a obra já não estava, e ia embora
+        // achando que tinha sido excluída.
+        //
+        // `inserirObra` e não `[obra, ...]`: se um evento de realtime já
+        // tiver reposto a linha, ela não pode aparecer duas vezes. É a
+        // mesma porta que o `salvarObra` usa, e pelo mesmo motivo.
+        get().mostrarToast("Não foi possível excluir. A obra continua na sua estante.");
+        if (obra && minha()) get().definirObras(inserirObra(get().obras, obra));
       }
     }, 5200);
   },

@@ -18,20 +18,65 @@ import * as estanteService from "../services/estanteService";
 import { registrarLeituraNoBanco } from "../services/statsService";
 import { publicarAtividades } from "../services/feedService";
 import { trocarVarias } from "../lib/obras";
-import { estaOffline, filaAdd, filaEnviar, filaTamanho } from "../lib/fila";
+import { estaOffline, filaAdd, filaConta, filaEnviar, filaTamanho } from "../lib/fila";
 
 export const criarSyncSlice = (set, get) => ({
   // --- fila offline (vai para syncSlice) ---
   pendentes: filaTamanho(), // quantas escritas esperam a internet
 
+  // ---------- a gravação local pode simplesmente não acontecer ----------
+  // Com a cota estourada ou o armazenamento bloqueado, a fila vive só no
+  // espelho de memória do `armazenamento.js`: a sessão segue normal e
+  // tudo some quando a aba fecha. O app dizia "salvo offline" do mesmo
+  // jeito.
+  //
+  // Isto guarda se a última gravação PERSISTIU, e serve para avisar uma
+  // vez — e não a cada capítulo marcado, que viraria ruído.
+  persistenciaLocalOk: true,
+
+  // ---------- de quem é esta operação, perguntado na hora ----------
+  // O `setUser` já aponta a fila para a conta certa quando a sessão
+  // muda, e é ele quem manda. Mas quem escreve é ESTA função, e ela tem
+  // a verdade à mão: `get().user`. Reafirmar aqui custa uma atribuição e
+  // fecha a única forma de a fila agir com um dono velho — um caminho
+  // que chegue ao estado sem passar pelo `setUser`.
+  //
+  // Sem isto, `filaAdd` lança "fila sem conta ativa" — o que é a direção
+  // segura (melhor recusar que gravar sem dono), mas seria uma escrita
+  // perdida por um detalhe de quem montou o estado.
+  // Devolve se a operação FICOU guardada. Hoje o único jeito de não
+  // ficar é não haver conta (ver `filaAdd`); quem quiser reagir a isso
+  // tem a resposta, e quem pediu silêncio — o `publicarNoFeed` — segue
+  // ignorando, que é o contrato dele.
   enfileirar: (op) => {
-    filaAdd(op);
+    filaConta(get().user?.id || null);
+    const guardou = filaAdd(op) !== false;
     set({ pendentes: filaTamanho() });
+
+    // ---------- avisa na virada, e não a cada vez ----------
+    // Marcar capítulo enfileira a cada toque; um aviso por operação
+    // viraria uma fila de toasts. O que interessa é a MUDANÇA de estado:
+    // parou de persistir agora, ou voltou a persistir.
+    //
+    // E o aviso não diz "salvo offline" ao contrário: diz o que é
+    // verdade — a alteração vale até a aba fechar.
+    if (guardou !== get().persistenciaLocalOk) {
+      set({ persistenciaLocalOk: guardou });
+      if (!guardou) {
+        get().mostrarToast(
+          "Sem espaço para guardar neste aparelho: suas alterações valem só até fechar a aba."
+        );
+      }
+    }
+    return guardou;
   },
 
   sincronizar: async () => {
     const { user, pendentes } = get();
     if (!user || estaOffline() || !pendentes) return;
+    // Mesma razão do `enfileirar`: quem envia confirma de quem é a fila
+    // no instante do envio, e não no instante em que a sessão mudou.
+    filaConta(user.id);
 
     const { enviados, remapeados } = await filaEnviar({
       criar: estanteService.criarObra,

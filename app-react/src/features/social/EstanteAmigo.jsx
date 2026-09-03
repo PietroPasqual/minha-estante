@@ -4,17 +4,24 @@ import * as social from "../../services/socialService";
 import AmigosBar from "../../components/AmigosBar";
 import { fmtChap, tipoDe, statusLabel, tempoRel } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
+import Capa from "../../components/Capa";
+import MenuAcoes from "../../components/MenuAcoes";
+// O CSS do social viaja no pedaço do social: cada porta adiada da
+// feature importa a folha, e o Vite a entrega uma vez só.
+import "./social.css";
 
 // ---------- Estante de um amigo (somente leitura) ----------
 // Reaproveita as classes do card, mas sem nenhum controle de edição.
 export default function EstanteAmigo() {
-  const { amigoAberto, fecharEstanteAmigo, mostrarToast, user, importarDoAmigo } = useCampos(
-    "amigoAberto",
-    "fecharEstanteAmigo",
-    "mostrarToast",
-    "user",
-    "importarDoAmigo"
-  );
+  const { amigoAberto, fecharEstanteAmigo, mostrarToast, user, importarDoAmigo, abrirDenuncia } =
+    useCampos(
+      "amigoAberto",
+      "fecharEstanteAmigo",
+      "mostrarToast",
+      "user",
+      "importarDoAmigo",
+      "abrirDenuncia"
+    );
   const [obras, setObras] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [curtidas, setCurtidas] = useState({});
@@ -88,13 +95,21 @@ export default function EstanteAmigo() {
                     ★
                   </span>
                 )}
+                {/* No TOPO do card, e não no rodapé: embaixo estão
+                    curtir e adicionar, que são o que se faz aqui todo
+                    dia. Denunciar não divide vizinhança com eles. */}
+                <MenuAcoes rotulo={`Mais ações em ${o.name}`} className="amigo-card-menu">
+                  <button
+                    role="menuitem"
+                    className="danger"
+                    onClick={() => abrirDenuncia({ tipo: "obra", alvoId: o.id, titulo: o.name })}
+                  >
+                    Denunciar obra
+                  </button>
+                </MenuAcoes>
               </div>
               <div className="card-main">
-                {o.cover_url ? (
-                  <img className="cover" src={o.cover_url} alt="" loading="lazy" />
-                ) : (
-                  <div className="cover cover-ph display">{(o.name || "?")[0].toUpperCase()}</div>
-                )}
+                <Capa url={o.cover_url} nome={o.name} />
                 <div className="card-content">
                   <h3 className="card-title display">{o.name}</h3>
                   <div className="badges">

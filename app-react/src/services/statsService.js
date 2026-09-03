@@ -54,9 +54,18 @@ export async function leiturasPorSemana() {
 // A RLS não impede mandar `created_at`: a política de insert só exige
 // `auth.uid() = user_id`. E como a tabela não tem update nem delete, o
 // carimbo que entra é o que fica.
-export async function registrarLeituraNoBanco(obraId, delta, quando) {
+export async function registrarLeituraNoBanco(obraId, delta, quando, id) {
   const linha = { obra_id: obraId, delta };
   if (quando) linha.created_at = quando;
+  // ---------- o id vem da FILA quando vem da fila ----------
+  // Sem ele o banco sorteia, e duas abas enviando a mesma operação
+  // gravam duas leituras — 3 capítulos viram 6 na sequência, nas
+  // estatísticas e na meta. Com ele, a segunda esbarra na chave
+  // primária de `leituras`, e o 23505 é lido como "já chegou".
+  //
+  // Só quando vem da fila: a leitura online normal continua deixando o
+  // banco sortear, porque ali não há reenvio.
+  if (id) linha.id = id;
   const { error } = await sb.from("leituras").insert(linha);
   if (error) throw error;
 }

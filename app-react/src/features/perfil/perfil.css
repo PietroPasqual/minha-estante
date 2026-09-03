@@ -9,6 +9,10 @@
 .perfil-page { padding-bottom: 12px; }
 
 .perfil-topbar-row { display: flex; align-items: center; gap: 8px; margin: 18px 0 4px; }
+/* O "⋯" do perfil de amigo vai para a ponta oposta do "← Voltar". A
+   regra mora aqui, e não na folha do social, porque `.perfil-topbar-row`
+   é daqui — e o PerfilAmigo já importa esta folha. */
+.perfil-topbar-row .menu-wrap { margin-left: auto; }
 .perfil-voltar {
   flex: 0 0 auto;
   border: 2.5px solid var(--ink);
@@ -375,6 +379,17 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+/* Recusa do arquivo escolhido: imagem corrompida, ou grande demais para
+   o aparelho decodificar. Mesma família de cor dos outros avisos. */
+.crop-erro {
+  max-width: 260px;
+  margin: 12px auto 0;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--red);
+}
+
 .crop-zoom {
   display: flex;
   align-items: center;

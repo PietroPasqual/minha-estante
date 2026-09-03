@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import * as perfilService from "../../services/perfilService";
 import * as avatarService from "../../services/avatarService";
@@ -61,18 +61,39 @@ export default function HeroCard({ amigosCount, obrasCount }) {
     setFotoParaCortar(URL.createObjectURL(file));
   };
 
-  const fecharCorte = () => {
-    if (fotoParaCortar) URL.revokeObjectURL(fotoParaCortar);
-    setFotoParaCortar(null);
-  };
+  const fecharCorte = () => setFotoParaCortar(null);
+
+  // ---------- um dono só para o object URL ----------
+  // Ele era revogado no `fecharCorte`, e só ali: sair do Perfil com o
+  // modal aberto deixava o blob preso na memória até a aba fechar. Aqui
+  // a limpeza acompanha o valor — troca ou desmonte, revoga.
+  useEffect(() => {
+    if (!fotoParaCortar) return;
+    return () => URL.revokeObjectURL(fotoParaCortar);
+  }, [fotoParaCortar]);
 
   const salvarAvatarCortado = async (arquivoCortado) => {
     fecharCorte();
     if (!user) return;
     setEnviando(true);
     try {
-      const url = await avatarService.enviarAvatar(arquivoCortado, user.id);
-      setPerfil(await perfilService.salvarPerfil(user.id, { avatar_url: url }));
+      // ---------- a ordem importa, e ela é esta ----------
+      // Enviar, gravar no perfil, CONFIRMAR, e só então apagar as
+      // anteriores. Antes a faxina vinha no meio do envio: se a gravação
+      // do perfil falhasse, a foto anterior já tinha sido apagada e o
+      // perfil ficava apontando para um arquivo que não existe mais.
+      const { url, caminho } = await avatarService.enviarAvatar(arquivoCortado, user.id);
+      try {
+        setPerfil(await perfilService.salvarPerfil(user.id, { avatar_url: url }));
+      } catch (err) {
+        // O perfil não aceitou: some com o arquivo que acabou de subir e
+        // deixa a foto anterior no ar, funcionando como estava.
+        await avatarService.descartarAvatar(caminho);
+        throw err;
+      }
+      // Daqui para baixo a foto nova já é a do perfil. A faxina é
+      // oportunista e não pode derrubar uma troca que deu certo.
+      avatarService.limparAvatarsAntigos(user.id, caminho);
       mostrarToast("Foto de perfil atualizada!");
     } catch (err) {
       mostrarToast(err.message || "Não foi possível trocar a foto.");
