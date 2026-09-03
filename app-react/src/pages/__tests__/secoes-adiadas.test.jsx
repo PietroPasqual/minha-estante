@@ -33,6 +33,7 @@ vi.mock("../../services/socialService", () => ({
   sairDoGrupo: vi.fn(async () => ({})),
   obrasDoAmigo: vi.fn(async () => []),
   obrasDeVarios: vi.fn(async () => []),
+  sugestoesDePerfil: vi.fn(async () => []),
   curtidasDe: vi.fn(async () => ({})),
   alternarCurtida: vi.fn(async () => ({})),
   totalVisitas: vi.fn(async () => 0),

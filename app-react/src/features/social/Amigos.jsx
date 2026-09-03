@@ -4,6 +4,7 @@ import * as social from "../../services/socialService";
 import { limparNick } from "../../lib/helpers";
 import { IconOlho } from "../../components/Icons";
 import NovoGrupo from "./NovoGrupo";
+import SugestoesCard from "./SugestoesCard";
 
 // ---------- Convites (o miolo da aba Amigos quando não há conversa) ----------
 // Era uma aba inteira que repetia a lista de amigos já mostrada ao lado.
@@ -55,6 +56,12 @@ export default function Amigos() {
 
   return (
     <div className="conexoes">
+      {/* ACIMA do @nick, e de propósito: o campo abaixo só serve para
+          quem já sabe o nome de alguém, e este cartão é a única porta
+          do app que não exige isso. Ele se esconde sozinho quando não
+          há o que sugerir, então não custa espaço a quem não tem. */}
+      <SugestoesCard />
+
       <div className="field">
         <label htmlFor="con-nick">Adicionar amigo pelo @nick</label>
         <div className="name-row">

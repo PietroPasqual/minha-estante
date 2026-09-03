@@ -1,0 +1,95 @@
+import { useEffect, useState } from "react";
+import { useStore } from "../../store/useStore";
+import * as social from "../../services/socialService";
+import "./social.css";
+
+// ---------- Gente com gosto parecido ----------
+// Até aqui, o único jeito de achar alguém no app era digitar o @nick de
+// quem você já conhece. Este cartão é a primeira porta que não exige
+// saber o nome de antemão.
+//
+// ---------- o que ele NÃO decide ----------
+// Quem pode aparecer, quantas obras em comum bastam, quem fica de fora
+// — nada disso está neste arquivo. Está todo dentro da
+// `sugestoes_de_perfil` (supabase/sugestoes-de-perfil.sql), porque a
+// chave anon está no bundle e qualquer pessoa chama a função direto.
+// O que este componente faz é desenhar o que veio.
+export default function SugestoesCard() {
+  const seguindo = useStore((s) => s.seguindo);
+  const alternarSeguir = useStore((s) => s.alternarSeguir);
+  const abrirPerfilAmigo = useStore((s) => s.abrirPerfilAmigo);
+
+  // `null` é "ainda não perguntei". O cartão só existe com resposta E
+  // com gente dentro — ver o comentário do `if` mais abaixo.
+  const [gente, setGente] = useState(null);
+
+  useEffect(() => {
+    let vivo = true;
+    social.sugestoesDePerfil().then((g) => vivo && setGente(g));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  // ---------- cartão vazio some, e não explica ----------
+  // Enquanto o catálogo estiver vazio (`obras.midia_id` nulo em quase
+  // tudo, até alguém rodar o catalogo-retroativo.sql) a função devolve
+  // nada. Um cartão dizendo "ainda não temos sugestões porque o
+  // catálogo está incompleto" seria explicar, para quem usa, uma
+  // pendência que é nossa.
+  if (!gente || gente.length === 0) return null;
+
+  return (
+    <section className="sugestoes-card">
+      <p className="con-sec">Gente com gosto parecido</p>
+
+      {gente.map((p) => {
+        const nome = p.display_name || "Leitor";
+        const exemplos = (p.exemplos || []).filter(Boolean);
+        const jaSigo = seguindo instanceof Set && seguindo.has(p.user_id);
+
+        return (
+          <div className="sugestao-item" key={p.user_id}>
+            <button
+              type="button"
+              className="sugestao-quem"
+              onClick={() => abrirPerfilAmigo(p.user_id, nome)}
+            >
+              <span className="sugestao-avatar" aria-hidden="true">
+                {p.avatar_url ? (
+                  <img src={p.avatar_url} alt="" />
+                ) : (
+                  <span>{nome.slice(0, 1).toUpperCase()}</span>
+                )}
+              </span>
+              <span className="sugestao-texto">
+                <strong>{nome}</strong>
+                {/* O número é o que a função contou, e a frase diz
+                    exatamente isso. "Talvez você conheça" seria um
+                    palpite que ninguém fez. */}
+                <span className="label-hint">
+                  {p.em_comum} {p.em_comum === 1 ? "obra" : "obras"} em comum
+                  {exemplos.length > 0 && ` · ${exemplos.join(", ")}`}
+                </span>
+              </span>
+            </button>
+
+            {/* ---------- Seguir, e não "adicionar amigo" ----------
+                Amizade é mútua e depende de aceite; sugestão de
+                estranho não é lugar de mandar convite. Seguir é
+                unilateral, não notifica ninguém e dá só o feed e o
+                perfil — ver a tabela em lib/relacao.js. */}
+            <button
+              type="button"
+              className={`con-btn ${jaSigo ? "on" : ""}`}
+              onClick={() => alternarSeguir(p.user_id)}
+              aria-pressed={jaSigo}
+            >
+              {jaSigo ? "Seguindo" : "Seguir"}
+            </button>
+          </div>
+        );
+      })}
+    </section>
+  );
+}

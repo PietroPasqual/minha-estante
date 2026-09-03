@@ -588,3 +588,42 @@ export async function contarSeguidores(quem) {
   if (error) throw error;
   return count || 0;
 }
+
+// ---------- Sugestão de gente por gosto em comum ----------
+// Quem faz a conta é o banco, numa função `security definer` — ver
+// supabase/sugestoes-de-perfil.sql para o piso de três obras, as duas
+// visibilidades exigidas e a lista de quem NÃO entra. Nenhuma dessas
+// regras mora aqui, e isso não é arrumação: a chave anon está no
+// bundle, e regra no cliente não é regra.
+//
+// ---------- a função pode simplesmente não existir ----------
+// Só passa a existir depois de alguém rodar o SQL no painel. Antes
+// disso o PostgREST responde PGRST202, e a aba Amigos precisa continuar
+// inteira: o cartão some, e nada mais muda. Mesmo desenho do
+// `notasDaComunidade`, e pelo mesmo motivo.
+let temSugestoes = true;
+
+/** @param {{ code?: string, message?: string }|null|undefined} erro */
+const semSugestoes = (erro) =>
+  !!erro &&
+  (erro.code === "42883" ||
+    erro.code === "PGRST202" ||
+    /could not find|schema cache/i.test(erro.message || ""));
+
+/**
+ * @returns {Promise<{ user_id: string, display_name: string|null,
+ *                     avatar_url: string|null, em_comum: number,
+ *                     exemplos: string[]|null }[]>}
+ */
+export async function sugestoesDePerfil() {
+  if (!temSugestoes) return [];
+  const { data, error } = await sb.rpc("sugestoes_de_perfil", {});
+  if (error) {
+    if (semSugestoes(error)) temSugestoes = false;
+    // Sem sugestão é melhor que erro na cara: é um cartão a mais numa
+    // tela que funciona sem ele, e derrubar a aba Amigos por causa
+    // disso seria trocar o que funciona pelo que é novo.
+    return [];
+  }
+  return data || [];
+}
