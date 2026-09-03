@@ -57,6 +57,27 @@ describe("estante do amigo pede o vínculo com o catálogo", () => {
     await obrasDeVarios([]);
     expect(pedidos).toHaveLength(0);
   });
+
+  // ---------- a nota faltava, e a tela emudecia ----------
+  // O `NotasCard` compara a sua média de notas com a dos seus amigos
+  // lendo `o.rating` de cada obra em `obrasAmigos`. Esta consulta não
+  // pedia a coluna: a média dava `null`, o `contraAmigos` devolvia
+  // `null`, e a linha nunca era desenhada. Nada de errado na tela —
+  // apenas uma comparação que não existia.
+  //
+  // Não abre nada novo: `rating` já está em `COLUNAS_VISIVEIS`, ou seja,
+  // a nota do amigo já aparece ao abrir a estante dele.
+  it("a trilha pede a nota, que é o que a comparação de notas lê", async () => {
+    await obrasDeVarios(["u2", "u3"]);
+    expect(pedidos[0]).toContain("rating");
+  });
+
+  // A anotação continua fora, e é o ponto do COLUNAS_VISIVEIS: pedir
+  // `rating` não pode virar porta para pedir o resto.
+  it("e continua sem o campo privado `notes`", async () => {
+    await obrasDeVarios(["u2", "u3"]);
+    expect(pedidos[0]).not.toContain("notes");
+  });
 });
 
 // Pedir coluna que não existe faz o PostgREST recusar a consulta
