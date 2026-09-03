@@ -22,6 +22,13 @@ esquema-atual.sql
 # depois. Enquanto o gerador não for rodado de novo, ela entra aqui.
 denuncias.sql
 
+# O `drop not null` do `denunciante_id` vem logo depois da tabela, e não
+# junto da exclusão de conta: ele é afrouxamento de esquema, e o
+# `denuncias.sql` acima ainda a cria como `not null`. Enquanto o
+# gerador do retrato não for rodado de novo, esta linha é o que faz o
+# esquema instalado bater com o esquema decidido.
+denuncias-denunciante-anulavel.sql
+
 # ---------- 3. a RLS ----------
 # ANTES das políticas, e não depois: política sem RLS ligada não vale
 # nada — o Postgres nem a consulta. O `enable row level security` só
