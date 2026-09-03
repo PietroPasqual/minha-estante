@@ -143,10 +143,30 @@ elas, e isso é escolha, não esquecimento.
 > com a pessoa não. É também o que a LGPD pede em espírito: o dado deixa
 > de ser pessoal sem que o fato desapareça.
 >
-> **O que isto obriga:** as duas colunas precisam aceitar nulo, e quem lê
-> a tela de denúncias precisa tratar "denunciante desconhecido" sem
-> quebrar. Conferir os dois antes de implementar — não é `update` e
-> pronto.
+> **O que isto obriga — e um dos dois já está conferido:**
+>
+> ```
+> alvo_dono_id      aceita nulo:  SIM
+> denunciante_id    aceita nulo:  NÃO   <-- é not null hoje
+> ```
+>
+> Conferido no banco em 03/09/2026. Ou seja, **do jeito que está, a
+> decisão não funciona**: o `update ... set denunciante_id = null`
+> estoura com violação de not-null.
+>
+> O primeiro passo da implementação, então, não é a função — é:
+>
+> ```sql
+> alter table public.denuncias alter column denunciante_id drop not null;
+> ```
+>
+> É aditivo e não toca em linha nenhuma. **Não foi rodado**: mexer no
+> esquema por causa de um recurso que ainda não existe seria inventar
+> necessidade, e a hora certa é junto do resto.
+>
+> Falta ainda conferir a outra ponta: a tela de denúncias precisa tratar
+> "denunciante desconhecido" sem quebrar. Isso é código, e é para olhar
+> quando a tela for mexida.
 
 ### 4.3 O que a pessoa escreveu no chat de outros
 
@@ -198,8 +218,11 @@ Serão apagados:
 3. `filaLimpar(userId)` em `lib/fila.js`.
 4. A tela, em Configurações, separada do resto por uma linha e com o
    fluxo dos passos 1–6.
-5. SQL: nenhum, se a decisão for a recomendada — a exclusão das
-   denúncias vira `update` dentro da função.
+5. SQL: **um `alter table`**, e ele é o primeiro passo, não o último —
+   `denuncias.denunciante_id` é `not null` hoje (conferido em
+   03/09/2026), então o `update` que a seção 4.2 decidiu não roda sem
+   ele. O resto da exclusão de denúncias vira `update` dentro da função,
+   sem migração.
 
 Nada disso foi feito, e agora é só trabalho: as duas decisões que
 faltavam foram tomadas. O que resta é a função, a limpeza da fila, a tela

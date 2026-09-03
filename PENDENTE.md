@@ -123,6 +123,10 @@ escritas lá:
 - **A denúncia de quem apagou a conta:** ela fica, e o `denunciante_id`
   vira nulo (idem `alvo_dono_id` nas denúncias contra ela). O registro de
   moderação sobrevive, a ligação com a pessoa não.
+  **Atenção:** `denunciante_id` é `not null` hoje — conferido no banco.
+  Do jeito que está, o `update` estoura. O primeiro passo da
+  implementação é um `alter ... drop not null`, que está escrito no
+  documento e **não foi rodado**.
 
 Com isso o plano de exclusão de conta deixa de depender de decisão e
 passa a depender só de trabalho.
