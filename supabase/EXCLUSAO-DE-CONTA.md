@@ -101,15 +101,30 @@ descoberta seis meses depois.
 o banco: ficam lá para sempre. A função precisa listar a pasta e apagar,
 nos dois baldes (e em `posts`, se um dia for usado).
 
-> **Decisão pendente:** a capa que um amigo copiou aponta para o arquivo
-> **desta** pessoa (ver `capaService.js`, que não apaga na troca
-> justamente por isso). Apagar a pasta quebra a imagem na estante dele.
+> **DECIDIDO em 03/09/2026:** aceitar a imagem quebrada, com a capa
+> virando `null` na obra de quem copiou.
 >
-> As saídas são copiar o arquivo para a pasta de quem copiou (caro, e
-> mexe na conta de terceiro) ou aceitar a imagem quebrada (a obra
-> continua lá, sem capa). **Recomendo a segunda**, com a capa virando
-> `null` na obra dele — mas isso é gravar na estante de outra pessoa, e
-> precisa da sua autorização.
+> A capa que um amigo copiou aponta para o arquivo **desta** pessoa (ver
+> `capaService.js`, que não apaga na troca justamente por isso). Apagar a
+> pasta quebra a imagem na estante dele.
+>
+> A alternativa era copiar o arquivo para a pasta de quem copiou. Custa
+> uma cópia por obra afetada, no momento em que alguém está saindo, e
+> multiplica arquivo que ninguém pediu para guardar. Perdeu.
+>
+> **O que isto implica, e é a parte que precisava de autorização:**
+> apagar a conta de A **grava na estante de B**. É um `update` na obra de
+> outra pessoa, disparado por um ato de um terceiro. Fica registrado aqui
+> porque quem for implementar precisa saber que essa escrita é
+> deliberada, e não um efeito colateral que escapou.
+>
+> A obra do amigo continua inteira: título, capítulo, nota, tudo. O que
+> sai é a capa, e ela volta com um toque em "buscar capa".
+>
+> A regra prática para a função: `update public.obras set cover_url = null
+> where cover_url like '%/capas/<user_id>/%'` — antes de apagar a pasta,
+> nunca depois, senão uma falha no meio deixa obra apontando para arquivo
+> que já não existe.
 
 ### 4.2 Denúncias
 
@@ -117,13 +132,21 @@ nos dois baldes (e em `posts`, se um dia for usado).
 `denunciante_id` e `alvo_dono_id` são uuid soltos. Nada acontece com
 elas, e isso é escolha, não esquecimento.
 
-> **Decisão pendente:** uma denúncia feita por quem apagou a conta deve
-> sumir? Ela é o registro de uma moderação, e apagá-la esconde por que
-> algo foi tirado do ar. **Recomendo manter**, e trocar `denunciante_id`
-> por nulo — o registro fica, a ligação com a pessoa não.
+> **DECIDIDO em 03/09/2026:** a denúncia **fica**, e o `denunciante_id`
+> vira nulo. O mesmo para `alvo_dono_id` nas denúncias contra ela.
 >
-> Já as denúncias **contra** ela (`alvo_dono_id`) apontam para conteúdo
-> que acabou de sumir; o mesmo tratamento serve.
+> Ela é o registro de uma moderação: apagá-la esconderia por que algo foi
+> tirado do ar, e quem apagou a conta não deveria conseguir apagar junto
+> o histórico do que denunciou ou do que foi denunciado nela.
+>
+> Anular o id é o meio-termo honesto — o registro sobrevive, a ligação
+> com a pessoa não. É também o que a LGPD pede em espírito: o dado deixa
+> de ser pessoal sem que o fato desapareça.
+>
+> **O que isto obriga:** as duas colunas precisam aceitar nulo, e quem lê
+> a tela de denúncias precisa tratar "denunciante desconhecido" sem
+> quebrar. Conferir os dois antes de implementar — não é `update` e
+> pronto.
 
 ### 4.3 O que a pessoa escreveu no chat de outros
 
@@ -167,7 +190,8 @@ Serão apagados:
 
 ## 7. O que falta para implementar
 
-1. **Sua decisão** nos dois pontos da seção 4.
+1. ~~**Sua decisão** nos dois pontos da seção 4.~~ — tomadas em
+   03/09/2026, e escritas lá.
 2. `supabase/functions/apagar-conta/` — a função, com `verify_jwt`, o
    `sub` do token como única fonte de identidade, e a service-role key
    num secret.
@@ -177,5 +201,6 @@ Serão apagados:
 5. SQL: nenhum, se a decisão for a recomendada — a exclusão das
    denúncias vira `update` dentro da função.
 
-Nada disso foi feito: o Bloco 5.3 pede o plano, e o plano depende de
-duas decisões que não são minhas.
+Nada disso foi feito, e agora é só trabalho: as duas decisões que
+faltavam foram tomadas. O que resta é a função, a limpeza da fila, a tela
+e um `update` que já está escrito na seção 4.

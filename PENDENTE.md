@@ -110,35 +110,49 @@ Girar a chave continua sendo boa higiene, e é decisão sua — só deixou de
 ser urgente, e agora está aqui pelo motivo certo. É pelo painel:
 **Settings → API**; não há ferramenta para isso.
 
-## 5. Duas decisões de produto — `supabase/EXCLUSAO-DE-CONTA.md`
+## 5. ~~Duas decisões de produto~~ — TOMADAS em 03/09/2026
 
-O plano de excluir conta está escrito e medido, e para em duas perguntas
-que não são minhas (seção 4 daquele arquivo):
+As duas da seção 4 do `supabase/EXCLUSAO-DE-CONTA.md`, decididas e
+escritas lá:
 
-1. **A capa que um amigo copiou** aponta para o arquivo de quem está
-   saindo. Apagar quebra a capa na estante do amigo; manter deixa arquivo
-   de uma conta que não existe mais.
-2. **A denúncia feita por quem apagou a conta** — sumir com ela apaga o
-   histórico de moderação; manter guarda o vínculo com alguém que pediu
-   para sair.
+- **A capa que um amigo copiou:** aceita-se a imagem quebrada, e a capa
+  vira `null` na obra dele. A obra continua inteira — sai só a capa, e
+  ela volta com um toque em "buscar capa". Fica registrado que isso
+  significa **gravar na estante de outra pessoa** por um ato de um
+  terceiro: é deliberado, não é efeito colateral.
+- **A denúncia de quem apagou a conta:** ela fica, e o `denunciante_id`
+  vira nulo (idem `alvo_dono_id` nas denúncias contra ela). O registro de
+  moderação sobrevive, a ligação com a pessoa não.
 
-## 6. Uma decisão de arquitetura — a Trilha
+Com isso o plano de exclusão de conta deixa de depender de decisão e
+passa a depender só de trabalho.
 
-A estante inteira de cada amigo continua descendo a cada início de sessão
-(`obrasDeVarios`). Não dá para carregar sob demanda porque a aba "Trilha"
-mostra a contagem de obras em comum, e essa contagem só existe depois de
-baixar as estantes — carregar depois faria a aba voltar a mostrar "0",
-que é um defeito já corrigido antes (está escrito no `TabsSocial.jsx`).
+## 6. A Trilha — NÃO é decisão, e a medição explica
 
-A saída é comparar no banco, e aí a pergunta é **como casar as obras**:
+Eu tinha registrado aqui uma escolha: casar as obras da Trilha **por nome
+normalizado** ou **por `midia_id`**. Fui medir antes de pedir a decisão, e
+ela se dissolveu:
 
-- **por nome normalizado** — cobre tudo, mas replicar em SQL o
-  `normalizar` do JS pode fazer o número da aba divergir da lista de
-  dentro;
-- **por `midia_id`** — é igualdade de verdade, sem adivinhação, mas obra
-  sem vínculo com o catálogo fica de fora da Trilha.
+```
+obras no total                886
+com midia_id                   90   (10%)
+sem vínculo com o catálogo    796
+```
 
----
+Casar por `midia_id` deixaria **90% do acervo fora da Trilha**. A opção
+que eu apresentei como "exata, sem adivinhação" é hoje inutilizável — eu
+ofereci uma escolha sem ter olhado se as duas pontas existiam.
+
+Sobra o nome normalizado, que é exatamente o que o código já faz em JS.
+
+**E levar isso para o banco também não se justifica agora.** São 28
+perfis e 34 obras por pessoa em média: a consulta que "não escala" move
+algumas centenas de linhas. O defeito é real na forma — cresce com o
+tamanho das estantes dos outros, que ninguém controla — e pequeno hoje.
+
+Isto muda sozinho: toda obra adicionada pela busca do catálogo já nasce
+com `midia_id`. Quando a cobertura subir, a comparação por identidade
+passa a valer, e aí sim vale mover para o banco.
 
 ## 7. Ligar a proteção contra senha vazada
 
@@ -149,19 +163,22 @@ apontado pelo advisor de segurança do próprio painel.
 É um botão, não muda dado nenhum, e só vale para senha NOVA: quem já tem
 conta não é obrigado a trocar.
 
-## 8. Um defeito conhecido, sem correção ainda
+## 8. ~~Um defeito conhecido~~ — CORRIGIDO em 02/09/2026 (#219)
 
-A comparação de notas com os amigos **nunca aparece**. O `NotasCard` faz
+A comparação de notas com os amigos **nunca aparecia**. O `NotasCard` faz
 `mediaEDesvio(obrasAmigos)`, que lê `o.rating` — e o `obrasDeVarios` não
-pede a coluna `rating`. Dá `media: null`, o `contraAmigos` devolve `null`
-e a linha some. Não é número errado: é uma comparação que nunca é
-desenhada.
+pedia a coluna. Dava `media: null`, o `contraAmigos` devolvia `null` e a
+linha nunca era desenhada.
 
-Não foi corrigido porque a correção óbvia (pedir mais uma coluna) anda na
-direção contrária do item 6. Serví-la pelo `resumo_dos_amigos` resolve as
-duas, e é SQL novo.
+Eu tinha escrito aqui que não corrigiria porque "pedir mais uma coluna
+anda na direção contrária do item 6". Esse argumento caiu junto com o
+item 6: as estantes descem de qualquer forma, e nesta escala uma coluna
+`numeric` a mais não é o problema. Servir pelo `resumo_dos_amigos` seria
+um segundo caminho para um dado que já está no navegador.
 
----
+`rating` entrou na consulta, e não abre nada novo — ele já está em
+`COLUNAS_VISIVEIS`, ou seja, a nota do amigo já aparecia ao abrir a
+estante dele.
 
 ## 9. Duas coisas que os advisors mostraram e NÃO são defeito
 
