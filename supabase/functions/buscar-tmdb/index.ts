@@ -18,19 +18,46 @@
 //  Sem ela publicada, esta função devolve { semChave: true } e o app
 //  segue com o AniList, como antes — mesma regra da buscar-mangaupdates.
 //
-//  CONFERIR PELO NAVEGADOR
-//  Além do POST que o app usa, ela aceita GET com os parâmetros na
-//  URL — dá para abrir no celular e ver o JSON:
-//      .../functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie
-//
 //  Publicar:
-//      npx supabase functions deploy buscar-tmdb --no-verify-jwt
+//      npx supabase functions deploy buscar-tmdb
 //
-//  O --no-verify-jwt é porque isto não toca em dado de ninguém: recebe
-//  um nome, devolve o que um catálogo público diz.
+//  SEM --no-verify-jwt, e isso mudou. "Não toca em dado de ninguém" era
+//  verdade e não era o ponto: a chave do TMDB é do projeto, tem cota, e
+//  quem só tivesse o endereço podia gastá-la à vontade. Quem chama é o
+//  formulário da estante, que só existe depois do login.
+//
+//  Com isso o GET de conferência precisa do token — no navegador
+//  simples ele passa a responder 401. Para conferir:
+//      curl -H "Authorization: Bearer SUA-CHAVE-ANON" \
+//           ".../functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie"
+//
+//  O porteiro (método, tamanho, limite, cache) mora em
+//  _compartilhado/porteiro.ts, que é onde ele tem teste.
 // ============================================================
 
+import {
+  criarCache,
+  criarLimite,
+  erroDaFonte,
+  erroInterno,
+  identificarChamador,
+  lerCorpo,
+  recusarExcesso,
+  recusarMetodo,
+  resposta,
+  termoDeBusca,
+} from "../_compartilhado/porteiro.ts";
+
 const API = "https://api.themoviedb.org/3";
+
+// A tela consulta enquanto a pessoa digita: 30 por minuto cobre digitar
+// e corrigir, e não cobre um laço acidental.
+const JANELA_MS = 60_000;
+const permitir = criarLimite({ janelaMs: JANELA_MS, maximo: 30 });
+
+// Meia hora. Catálogo de filme e série muda de mês em mês, e a mesma
+// obra é procurada muitas vezes pela mesma pessoa.
+const cache = criarCache<unknown>({ ttlMs: 30 * 60_000 });
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -38,11 +65,7 @@ const CORS = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
-const json = (corpo: unknown, status = 200) =>
-  new Response(JSON.stringify(corpo), {
-    status,
-    headers: { ...CORS, "Content-Type": "application/json" },
-  });
+const json = (corpo: unknown, status = 200) => resposta(corpo, status, CORS);
 
 // pt-BR traz título e sinopse em português quando existem, e cai no
 // original quando não — o TMDB resolve isso sozinho.
@@ -51,6 +74,11 @@ const IDIOMA = "pt-BR";
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
+  const metodoRuim = recusarMetodo(req, ["GET", "POST", "OPTIONS"], CORS);
+  if (metodoRuim) return metodoRuim;
+
+  if (!permitir(identificarChamador(req))) return recusarExcesso(CORS, JANELA_MS);
+
   const chave = Deno.env.get("TMDB_KEY");
   // Resposta explícita, e não erro: o app precisa distinguir "não achei"
   // de "esta fonte não está configurada" para não mostrar mensagem
@@ -58,41 +86,46 @@ Deno.serve(async (req) => {
   if (!chave) return json({ semChave: true });
 
   try {
-    // O app chama por POST. O GET existe para dar para conferir a função
-    // abrindo um endereço no navegador — inclusive do celular, que é
-    // onde este app mais é usado e onde não há terminal:
+    // O app chama por POST. O GET existe para conferir a função com um
+    // `curl` — ver o cabeçalho. Ele passa pelo mesmo porteiro: mesmo
+    // método permitido, mesmo limite por chamador, mesmo cache. A chave
+    // continua do lado do servidor nos dois caminhos.
     //
-    //   .../functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie
-    //
-    // Não muda em nada quem pode chamar: a função já é pública (roda com
-    // --no-verify-jwt) e só lê catálogo público. A chave continua do
-    // lado do servidor nos dois caminhos.
-    let nome: unknown;
+    // O GET não lê corpo, então não passa pelo `lerCorpo`: o tamanho
+    // dele já está limitado pela URL, e o `termoDeBusca` corta o resto.
+    let bruto: unknown;
     let tipo: unknown;
     if (req.method === "GET") {
       const q = new URL(req.url).searchParams;
-      nome = q.get("nome");
+      bruto = q.get("nome");
       tipo = q.get("tipo");
     } else {
-      ({ nome, tipo } = await req.json());
+      const corpo = await lerCorpo(req);
+      if ("excedeu" in corpo) return json({ erro: "pedido grande demais" }, 413);
+      bruto = corpo.dados.nome;
+      tipo = corpo.dados.tipo;
     }
 
-    if (!nome || typeof nome !== "string" || nome.trim().length < 3) {
-      return json({ erro: "nome muito curto" }, 400);
-    }
+    const nome = termoDeBusca(bruto);
+    if (!nome) return json({ erro: "nome muito curto" }, 400);
 
     // "filme" bate no catálogo de filmes; série e dorama, no de séries.
     // Quem decide é o tipo escolhido no formulário — o /search/multi
     // devolveria pessoa e coleção junto, e escolher entre eles seria
     // adivinhação.
     const midia = tipo === "filme" ? "movie" : "tv";
-    const termo = nome.trim();
+    const termo = nome;
+
+    const naMemoria = cache.ler(`${midia}:${termo.toLowerCase()}`);
+    if (naMemoria !== undefined) return json(naMemoria);
 
     const busca = await fetch(
       `${API}/search/${midia}?api_key=${chave}&language=${IDIOMA}&include_adult=false&query=${encodeURIComponent(termo)}`
     );
     if (busca.status === 429) return json({ limite: true }, 429);
-    if (!busca.ok) return json({ erro: `busca falhou (${busca.status})` }, 502);
+    // Sem o número do status: quem chamou não faz nada com ele, e quem
+    // está sondando, faz.
+    if (!busca.ok) return erroDaFonte(CORS);
 
     const achados = await busca.json();
     const lista = Array.isArray(achados?.results) ? achados.results : [];
@@ -132,7 +165,7 @@ Deno.serve(async (req) => {
     const extra = midia === "tv" ? "&append_to_response=external_ids" : "";
     const det = await fetch(`${API}/${midia}/${id}?api_key=${chave}&language=${IDIOMA}${extra}`);
     if (det.status === 429) return json({ limite: true }, 429);
-    if (!det.ok) return json({ erro: `detalhe falhou (${det.status})` }, 502);
+    if (!det.ok) return erroDaFonte(CORS);
 
     const d = await det.json();
 
@@ -140,7 +173,7 @@ Deno.serve(async (req) => {
     // app-react/src/lib/tmdb.js, que tem teste em cima da resposta real.
     // Interpretar aqui obrigaria a republicar a função para corrigir a
     // leitura de um campo — foi a lição da buscar-mangaupdates.
-    return json({
+    const saida = {
       midia,
       id: d?.id ?? null,
       // série usa name/first_air_date; filme usa title/release_date
@@ -173,8 +206,13 @@ Deno.serve(async (req) => {
       imdb_id: d?.imdb_id ?? null,
       // as outras opções da busca, para a lista de sugestões
       resultados,
-    });
-  } catch (e) {
-    return json({ erro: String(e) }, 500);
+    };
+    cache.gravar(`${midia}:${termo.toLowerCase()}`, saida);
+    return json(saida);
+  } catch {
+    // A mensagem crua da exceção trazia caminho de arquivo e pedaço de
+    // URL — inclusive a que leva a chave. Quem chamou não faz nada com
+    // isso; quem está sondando, faz.
+    return erroInterno(CORS);
   }
 });

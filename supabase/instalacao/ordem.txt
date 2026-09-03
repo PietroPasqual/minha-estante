@@ -1,0 +1,81 @@
+# ============================================================
+#  A ordem de montar este banco do zero
+#
+#  Uma linha por arquivo, na ordem de execução. Linha começada por "#" é
+#  comentário; linha vazia é ignorada.
+#
+#  Todo .sql de supabase/ está classificado: ou aparece aqui, ou aparece
+#  em `nao-instala.txt` com o motivo. O `instalacao-limpa.test.js` cobra
+#  isso — um arquivo novo que ninguém classificou derruba o teste, e é
+#  assim que o esquecimento vira erro em vez de surpresa.
+# ============================================================
+
+# ---------- 1. o retrato do banco ----------
+# Tabelas, constraints, índices, funções e gatilhos. É gerado a partir
+# do catálogo do Postgres (ver gerar-esquema-atual.sql), então é o mais
+# fiel que existe — mas é um RETRATO, com data: o que entrou depois vem
+# na etapa 2.
+esquema-atual.sql
+
+# ---------- 2. o que entrou depois do retrato ----------
+# O retrato é de 2026-08-20 e não tem a tabela de denúncias, que veio
+# depois. Enquanto o gerador não for rodado de novo, ela entra aqui.
+denuncias.sql
+
+# ---------- 3. a RLS ----------
+# ANTES das políticas, e não depois: política sem RLS ligada não vale
+# nada — o Postgres nem a consulta. O `enable row level security` só
+# existia dentro das migrações históricas, e o retrato do banco não
+# registra esse estado; sem este passo, uma instalação limpa subia com
+# as políticas escritas e a RLS desligada em quase toda tabela.
+rls-ligada.sql
+
+# ---------- 4. as regras de acesso ----------
+# O RLS como está em produção. O arquivo avisa, no próprio cabeçalho,
+# que recria também os pontos frouxos que a auditoria apontou — por isso
+# a etapa 4 vem logo em seguida, e não é opcional.
+politicas-atuais.sql
+
+# ---------- 6. as correções ----------
+# Segurança e integridade que a auditoria pediu, num arquivo só.
+# Idempotente: pode rodar de novo sem medo.
+rodar-tudo.sql
+
+# ---------- 6.5 as políticas que o retrato não guarda ----------
+# DEPOIS do rodar-tudo.sql, e não antes: o `grupo-so-com-amigos.sql`
+# derruba a "dono adiciona membros" que aquele cria, e políticas
+# permissivas SOMAM — as duas juntas deixariam a mais frouxa vencer.
+politicas-faltantes.sql
+
+# ---------- 7. o Storage ----------
+# Os três baldes, com políticas, limite de tamanho e tipos.
+storage-completo.sql
+
+# ---------- 8. as regras novas de integridade ----------
+# Entram por último porque conferem colunas que as etapas acima criam.
+integridade.sql
+
+# ---------- 8.5 as funções do Bloco 6 ----------
+# Entram DEPOIS das políticas porque o `nao-lidas.sql` cria tabela
+# (`conversas_lidas`) com RLS e políticas próprias, e as outras três são
+# funções que leem tabelas que as etapas acima criaram.
+#
+# Cada uma traz o próprio `revoke ... from public, anon` — o Postgres
+# concede EXECUTE ao PUBLIC em toda função nova, e o Supabase também ao
+# `anon`. Sem o revoke, uma instalação limpa nasceria com o furo que o
+# #218 teve que fechar à mão neste projeto.
+nao-lidas.sql
+resumo-dos-amigos.sql
+criar-grupo-transacional.sql
+contagens-do-feed.sql
+
+# ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
+# Ele reescreve as políticas trocando `auth.uid()` por
+# `(select auth.uid())`, para a função ser avaliada uma vez por consulta
+# em vez de uma vez por LINHA. Como ele age sobre as políticas que já
+# existem, tem de vir depois de todas as etapas que criam política —
+# inclusive o `nao-lidas.sql` logo acima.
+#
+# Rodar fora de ordem não estraga nada: ele lê o catálogo e é
+# idempotente. Só não faria efeito nas políticas ainda não criadas.
+rls-uma-vez-por-consulta.sql

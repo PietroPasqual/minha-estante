@@ -7,7 +7,7 @@ import cspPorHash from "./plugins/csp-por-hash.js";
 export const CALIBRADO_PARA_VITEST = 4;
 
 // Config do Vite + Vitest.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // O `cspPorHash` vem DEPOIS do `apresentacaoNoHtml` porque lê o HTML
   // que aquele terminou de escrever — inclusive o `<script>` do JSON-LD
   // que ele injeta.
@@ -15,6 +15,15 @@ export default defineConfig({
   server: {
     port: 3000,
     open: true,
+    // ---------- os testes alcançam as Edge Functions ----------
+    // A lógica pura das funções do Supabase mora em
+    // `supabase/functions/_compartilhado/`, que fica FORA da raiz do
+    // Vite (esta pasta). Sem esta liberação o Vitest não consegue nem
+    // carregar o arquivo de teste de lá.
+    //
+    // Só no modo `test`: o servidor de DESENVOLVIMENTO continua
+    // limitado ao app, e é ele que fica escutando numa porta.
+    ...(mode === "test" ? { fs: { allow: [".."] } } : {}),
   },
   build: {
     outDir: "dist",
@@ -55,6 +64,14 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // O padrão do Vitest não sai da raiz. A lógica das Edge Functions
+    // (autorização, agrupamento, limite de chamadas) é testada como
+    // qualquer outra — ver o `fs.allow` logo acima.
+    include: [
+      "src/**/*.{test,spec}.{js,jsx,ts,tsx}",
+      "scripts/**/*.{test,spec}.js",
+      "../supabase/functions/**/*.{test,spec}.ts",
+    ],
     // Credenciais de mentira para os testes: dezenas deles importam os
     // services (e, por tabela, o cliente do Supabase) sem dublê. Sem
     // isto o resultado passaria a depender de existir um .env na
@@ -163,4 +180,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

@@ -140,8 +140,15 @@ describe("nenhum host novo entra sem passar pela política", () => {
     ).toEqual([]);
     // e a varredura precisa estar ACHANDO alguma coisa, senão ela passa
     // por vazia — a mesma armadilha do `.filter(Boolean)` silencioso
+    //
+    // Era `> 4`, e caiu para `> 2` porque a lista ENCOLHEU de verdade:
+    // saíram os três proxies CORS públicos (codetabs, allorigins,
+    // corsproxy) e a api.mangadex.org, que agora é falada pela Edge
+    // Function e não pelo navegador. O número aqui é canário de "a
+    // varredura ainda varre", não meta — mas mantê-lo em 4 seria
+    // afirmar um fato que deixou de ser verdade.
     expect(deFora.length, "a varredura não achou host nenhum: ela parou de varrer").toBeGreaterThan(
-      4
+      2
     );
   });
 });
