@@ -30,6 +30,7 @@ import {
   repostsDaPagina,
   repostar as repostarNoServico,
   desfazerRepost as desfazerRepostNoServico,
+  contagensDaPagina,
 } from "../services/feedService";
 import { cursorDe, temMais } from "../lib/feed";
 import { ultimaDeCada } from "../lib/trilha";
@@ -53,12 +54,6 @@ export const criarSocialSlice = (set, get) => ({
   // `null` = ainda não busquei, e a tela não deve desenhar o botão de
   // seguir antes de saber — senão ele pisca de "Seguir" para "Seguindo".
   seguindo: null,
-
-  // Quem deixou o perfil público — entram no feed de TODO MUNDO, sem
-  // precisar seguir (ver supabase/feed-publico.sql). `[]` até a busca
-  // voltar: um feed que ainda não tem essa lista continua mostrando
-  // amigos + quem eu sigo normalmente, só sem o público extra ainda.
-  idsPublicos: [],
 
   // --- feed ---
   // `null` é "ainda não busquei", `[]` é "busquei e não tem nada". A
@@ -87,6 +82,79 @@ export const criarSocialSlice = (set, get) => ({
   grupos: [],
   membrosGrupo: {}, // grupo_id -> [user_id]
   marcarNaoLida: (id) => set({ naoLidas: [...new Set([...get().naoLidas, id])] }),
+
+  // ---------- a não lida que sobrevive a fechar o app ----------
+  // `naoLidas` era só memória, preenchida por um evento do Realtime que
+  // chega AO VIVO. App fechado, outro aparelho, chat de grupo, canal
+  // reconectando e troca de conta perdiam o aviso, cada um do seu jeito.
+  //
+  // Agora quem guarda é o banco. Isto roda na abertura e depois de cada
+  // troca de conta, junto do resto do social.
+  naoLidasQuantas: {}, // "amigo:<id>" | "grupo:<id>" -> quantas
+
+  carregarNaoLidas: async () => {
+    const minha = guardaDeConta(get);
+    try {
+      const linhas = await chatService.naoLidasDoServidor();
+      // `null` é "este banco ainda não tem a função". Nesse caso o que
+      // está na tela veio do Realtime, e apagá-lo seria perder o pouco
+      // que se sabe — ver o comentário em `naoLidasDoServidor`.
+      if (linhas === null || !minha()) return;
+
+      const quantas = {};
+      const ids = [];
+      for (const l of linhas) {
+        quantas[`${l.tipo}:${l.alvo_id}`] = l.quantas;
+        // A lista antiga é só de amigos, e é dela que o pontinho da
+        // aba vive hoje. O grupo entra pelo mapa novo.
+        if (l.tipo === "amigo") ids.push(l.alvo_id);
+      }
+      // União, e não substituição: uma mensagem que chegou pelo Realtime
+      // entre a consulta e agora está certa e não pode sumir.
+      set({ naoLidasQuantas: quantas, naoLidas: [...new Set([...get().naoLidas, ...ids])] });
+    } catch (e) {
+      /* o aviso do Realtime continua valendo; não há o que dizer aqui */
+    }
+  },
+
+  marcarLidaNoServidor: async (tipo, alvoId) => {
+    const chave = `${tipo}:${alvoId}`;
+    // Some da tela na hora: a pessoa acabou de abrir a conversa, e
+    // esperar o servidor para o pontinho apagar é a espera mais visível
+    // que existe.
+    if (get().naoLidasQuantas[chave]) {
+      const restante = { ...get().naoLidasQuantas };
+      delete restante[chave];
+      set({ naoLidasQuantas: restante });
+    }
+    // ---------- a falha morre AQUI, e não no navegador ----------
+    // O `abrirChat` diz, no comentário dele, que isto "falha em silêncio
+    // de propósito". Dizia — e não fazia: ele chamava esta função sem
+    // `catch`, e como ela é `async`, uma falha do servidor virava
+    // `unhandled rejection` na aba de quem só queria ler uma conversa.
+    //
+    // Sem rede, com a função ainda não publicada no banco, ou com um 500
+    // qualquer, o efeito era esse. E o teste que eu escrevi para cobrir o
+    // caso ("servidor fora do ar não trava a abertura do chat") passava,
+    // porque o `abrirChat` é síncrono e realmente não lança: quem
+    // rejeitava era a promessa que ninguém segurava.
+    //
+    // ---------- por que engolir, e não avisar ----------
+    // Marcar leitura é CONSEQUÊNCIA de abrir a conversa. Um toast
+    // dizendo "não consegui marcar como lida" interrompe quem estava
+    // indo ler, para relatar algo que a pessoa não pediu e não pode
+    // resolver.
+    //
+    // E não há perda: o contador local já foi limpo acima, e a verdade
+    // mora no servidor — o próximo `carregarNaoLidas` recalcula tudo. O
+    // pior caso é o pontinho voltar na próxima abertura do app, que é
+    // exatamente o que acontecia antes desta função existir.
+    try {
+      await chatService.marcarLidaNoServidor(tipo, alvoId);
+    } catch {
+      // sem `return` de erro: quem chama não tem nada a fazer com ele
+    }
+  },
   carregarSocial: async (forcar = false) => {
     const { user } = get();
     if (!user) return;
@@ -150,13 +218,23 @@ export const criarSocialSlice = (set, get) => ({
         .quemEuSigo(user.id)
         .then((seguindo) => minha() && set({ seguindo }))
         .catch(() => minha() && set({ seguindo: new Set() }));
-      // Quem deixou o perfil público. Mesma disciplina: falha em
-      // silêncio para quem não rodou o feed-publico.sql, e o feed
-      // continua sendo o de sempre (amigos + quem eu sigo).
-      socialService
-        .listarIdsPublicos()
-        .then((idsPublicos) => minha() && set({ idsPublicos }))
-        .catch(() => minha() && set({ idsPublicos: [] }));
+      // ---------- a lista de perfis públicos saiu daqui ----------
+      // Ela baixava o `user_id` de TODOS os perfis com
+      // `visibilidade = 'publico'` — sem limite, a cada abertura do
+      // Social — para um feed que hoje não tem porta nenhuma no app (ver
+      // `secao` no uiSlice.js e SECOES no lib/rota.js: "feed" não é
+      // valor aceito nem pela URL).
+      //
+      // E ela já não valia nada nem para o feed: o feed-desligado.sql
+      // derrubou a política "atividade publica e publica" justamente
+      // porque `publico` tinha virado o padrão de todo mundo. Sem essa
+      // política, pedir a atividade de um perfil público que você não
+      // segue devolve ZERO linha — a lista viajava inteira para não
+      // trazer nada.
+      //
+      // As não lidas continuam vindo do servidor junto do resto — é o
+      // que faz o pontinho existir depois de o app ter ficado fechado.
+      get().carregarNaoLidas();
     } catch (e) {
       get().mostrarToast("Não foi possível carregar o social.");
     }
@@ -267,16 +345,30 @@ export const criarSocialSlice = (set, get) => ({
       .filter((a) => a.status === "aceita")
       .map((a) => socialService.outroLado(a, user.id));
     const sigo = get().seguindo instanceof Set ? [...get().seguindo] : [];
-    const publicos = Array.isArray(get().idsPublicos) ? get().idsPublicos : [];
     // Você entra na lista: o feed sem a própria pessoa é uma tela que
     // não dá para conferir — não daria para ver o efeito de ligar um
     // tipo nas preferências sem pedir para um amigo olhar.
     //
-    // Amigos, quem eu sigo E quem deixou o perfil público, juntos e sem
-    // repetir. Quem está em mais de um grupo aparece uma vez só; a RLS
-    // do banco decide o resto, e o `Set` aqui é só para não mandar o
-    // mesmo id duas vezes na consulta.
-    const ids = [...new Set([user.id, ...amigos, ...sigo, ...publicos])];
+    // Amigos e quem eu sigo, juntos e sem repetir. Quem está nos dois
+    // aparece uma vez só; a RLS do banco decide o resto, e o `Set` aqui
+    // é só para não mandar o mesmo id duas vezes na consulta.
+    //
+    // ---------- e por que os perfis públicos NÃO entram ----------
+    // Entravam, enquanto a política "atividade publica e publica"
+    // existia. O feed-desligado.sql a derrubou (a visibilidade `publico`
+    // tinha virado o padrão de todo mundo, então ela alcançava quem
+    // nunca escolheu aparecer para estranhos), e desde então esses ids
+    // só faziam engordar a consulta: o banco devolve zero linha para
+    // eles.
+    //
+    // Se o feed voltar E a leitura pública voltar junto, a plateia tem
+    // de ser montada NO BANCO. Uma lista de ids no `.in()` viaja na
+    // query string, e com todo perfil público lá dentro ela estoura o
+    // limite de linha de requisição do PostgREST muito antes de o app
+    // ter gente demais: são 37 bytes por id, ou seja ~220 ids no teto
+    // de 8 kB que o Kong do Supabase usa por padrão. O feed pararia de
+    // funcionar de vez — não devagar.
+    const ids = [...new Set([user.id, ...amigos, ...sigo])];
 
     set({ feedBuscando: true });
     try {
@@ -317,11 +409,16 @@ export const criarSocialSlice = (set, get) => ({
     const { user } = get();
     if (!user || !atividadeIds || !atividadeIds.length) return;
     try {
-      const [curtidas, comentariosContagem, reposts] = await Promise.all([
-        curtidasDaPagina(atividadeIds, user.id),
-        comentariosContagemDaPagina(atividadeIds),
-        repostsDaPagina(atividadeIds, user.id),
-      ]);
+      // Uma consulta quando o banco tem a função; as três de sempre
+      // quando não tem. Ver supabase/contagens-do-feed.sql.
+      const juntas = await contagensDaPagina(atividadeIds);
+      const [curtidas, comentariosContagem, reposts] = juntas
+        ? [juntas.curtidas, juntas.comentarios, juntas.reposts]
+        : await Promise.all([
+            curtidasDaPagina(atividadeIds, user.id),
+            comentariosContagemDaPagina(atividadeIds),
+            repostsDaPagina(atividadeIds, user.id),
+          ]);
       set({
         feedCurtidas: { ...get().feedCurtidas, ...curtidas },
         feedComentariosContagem: { ...get().feedComentariosContagem, ...comentariosContagem },

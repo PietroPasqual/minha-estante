@@ -2,6 +2,14 @@
 import { sb } from "../lib/supabase";
 import { ehDuplicata } from "../lib/fila";
 
+/**
+ * O banco ainda não tem a função: quem não rodou o SQL.
+ *
+ * @param {{code?: string, message?: string}|null|undefined} e
+ * @returns {boolean}
+ */
+const funcaoAusente = (e) => !!e && (e.code === "42883" || e.code === "PGRST202");
+
 /** @typedef {import("../tipos/tabelas").Amizade} Amizade */
 /** @typedef {import("../tipos/tabelas").Grupo} Grupo */
 /** @typedef {import("../tipos/tabelas").ObraVisivel} ObraVisivel */
@@ -134,6 +142,28 @@ export async function listarGrupos(meuId) {
  * @returns {Promise<Grupo>}
  */
 export async function criarGrupo(nome, emoji, meuId, convidados = []) {
+  // ---------- de uma vez só, quando o banco souber ----------
+  // Os dois inserts abaixo são três idas ao servidor, e o terceiro passo
+  // é COMPENSAÇÃO: se o insert de membros falhar, o grupo recém-criado é
+  // apagado. Só que a compensação também pode falhar — rede caindo entre
+  // as duas chamadas, ou a aba fechando — e aí sobra um grupo sem membro
+  // nenhum, invisível até para o dono (o `listarGrupos` parte de
+  // `grupo_membros`).
+  //
+  // A função faz os dois na MESMA transação. Ver
+  // supabase/criar-grupo-transacional.sql.
+  const { data: viaFuncao, error: erroFuncao } = await sb.rpc("criar_grupo", {
+    p_nome: nome,
+    p_emoji: emoji,
+    p_convidados: convidados,
+  });
+  if (!erroFuncao && viaFuncao) return viaFuncao;
+  // Só cai para o caminho antigo quando a função NÃO EXISTE. Um erro de
+  // regra — convidado que deixou de ser amigo — precisa subir: tentar de
+  // novo pelo caminho antigo daria o mesmo erro depois de já ter criado
+  // o grupo.
+  if (erroFuncao && !funcaoAusente(erroFuncao)) throw erroFuncao;
+
   const { data: g, error } = await sb
     .from("grupos")
     .insert({ nome, emoji, dono: meuId })
@@ -255,14 +285,91 @@ export async function obrasDoAmigo(uid) {
  * @param {string[]} ids
  * @returns {Promise<ObraDaTrilha[]>}
  */
+// ---------- os números do ranking, contados no banco ----------
+// O `obrasDeVarios` abaixo baixa TODA obra de TODO amigo para o
+// navegador somar. Com 30 amigos de 200 obras são 6.000 linhas por
+// abertura da aba Social, no celular, para produzir 30 números.
+//
+// Estas duas devolvem os números prontos e UMA obra por pessoa. Ver
+// supabase/resumo-dos-amigos.sql — e note que elas NÃO são
+// `security definer`: a RLS filtra sozinha, então o `ids` é recorte e
+// nunca permissão.
+/**
+ * @param {string[]} ids
+ * @returns {Promise<Record<string, {obras: number, caps: number,
+ *   finalizadas: number, ativas: number, porTipo: Record<string, number>}>|null>}
+ */
+export async function resumoDosAmigos(ids) {
+  if (!ids || !ids.length) return {};
+  const { data, error } = await sb.rpc("resumo_dos_amigos", { p_ids: ids });
+  if (error) {
+    if (funcaoAusente(error)) return null;
+    throw error;
+  }
+  /** @type {Record<string, {obras:number,caps:number,finalizadas:number,ativas:number,porTipo:Record<string,number>}>} */
+  const mapa = {};
+  for (const l of data || []) {
+    mapa[l.user_id] = {
+      obras: Number(l.obras) || 0,
+      caps: Number(l.caps) || 0,
+      finalizadas: Number(l.finalizadas) || 0,
+      ativas: Number(l.ativas) || 0,
+      // A UNIDADE ("cap.", "ep.") continua sendo decisão de tela: o
+      // helpers.js tem a tabela tipo → unidade, e duplicá-la no SQL faria
+      // as duas divergirem no dia em que um tipo novo aparecesse.
+      porTipo: l.por_tipo || {},
+    };
+  }
+  return mapa;
+}
+
+/**
+ * A última obra que cada pessoa mexeu — uma linha por amigo, em vez da
+ * estante toda.
+ *
+ * @param {string[]} ids
+ * @returns {Promise<ObraDaTrilha[]|null>}
+ */
+export async function ultimaObraDeCada(ids) {
+  if (!ids || !ids.length) return [];
+  const { data, error } = await sb.rpc("ultima_obra_de_cada", { p_ids: ids });
+  if (error) {
+    if (funcaoAusente(error)) return null;
+    throw error;
+  }
+  return /** @type {ObraDaTrilha[]} */ (data || []);
+}
+
+/**
+ * @param {string[]} ids
+ * @returns {Promise<ObraDaTrilha[]>}
+ */
 export async function obrasDeVarios(ids) {
   if (!ids.length) return [];
   // `status` entrou aqui para esta busca servir também à "última obra
-  // que o amigo mexeu", que antes era uma segunda consulta à mesma tabela
+  // que o amigo mexeu", que antes era uma segunda consulta à mesma tabela.
+  //
+  // ---------- e `rating` faltava, sem ninguém notar ----------
+  // O `NotasCard` compara a SUA média de notas com a dos seus amigos:
+  // `mediaEDesvio(obrasAmigos)`, que lê `o.rating`. Como esta consulta
+  // não pedia a coluna, a média dava `null`, o `contraAmigos` devolvia
+  // `null` e a linha simplesmente não era desenhada — nunca. Não era
+  // número errado na tela: era uma comparação que não existia, e que
+  // ninguém percebeu faltar porque a ausência é silenciosa.
+  //
+  // Não abre nada novo: `rating` já está em `COLUNAS_VISIVEIS`, ou seja,
+  // a nota do amigo já aparece quando se abre a estante dele. A política
+  // "amigos veem obras" é a mesma nos dois caminhos.
+  //
+  // Se um dia estas estantes deixarem de ser baixadas na carga do Social
+  // (ver o comentário do `carregarFeed` sobre montar plateia no banco),
+  // esta média tem de passar a vir do `resumo_dos_amigos` — pedir a
+  // coluna aqui só faz sentido enquanto as linhas já descem de qualquer
+  // forma.
   const { data } = await tolerandoSemCatalogo((com) =>
     sb
       .from("obras")
-      .select(com("user_id,name,chapter,last_chapter,status,updated_at"))
+      .select(com("user_id,name,chapter,last_chapter,status,rating,updated_at"))
       .in("user_id", ids)
   );
   return /** @type {ObraDaTrilha[]} */ (data || []);
@@ -372,18 +479,14 @@ export async function quemEuSigo(meuId) {
   return new Set((data || []).map((r) => r.seguido));
 }
 
-// ---------- Quem deixou o perfil público ----------
-// A visibilidade `publico` abre o feed para QUALQUER pessoa logada, sem
-// exigir seguir (ver supabase/feed-publico.sql). Por isso o feed de
-// todo mundo passa a incluir esta lista, e não só amigos + quem eu
-// sigo — a RLS já garante isto do lado do banco; esta busca é só para
-// o `carregarFeed` saber de QUEM pedir.
-/** @returns {Promise<string[]>} */
-export async function listarIdsPublicos() {
-  const { data, error } = await sb.from("perfis").select("user_id").eq("visibilidade", "publico");
-  if (error) throw error;
-  return (data || []).map((r) => r.user_id);
-}
+// ---------- aqui morava `listarIdsPublicos` ----------
+// Ela baixava o `user_id` de todo perfil `publico`, sem limite, para o
+// `carregarFeed` saber de quem pedir. Saiu por dois motivos que se
+// somam: o feed não tem porta nenhuma no app, e o feed-desligado.sql
+// derrubou a política que fazia perfil público aparecer para quem não
+// segue — então a lista viajava inteira e o banco devolvia zero linha
+// para ela. O comentário do `carregarFeed` no socialSlice.js explica
+// por que, se isso voltar, a plateia tem de ser montada no banco.
 
 /**
  * @param {string} quem

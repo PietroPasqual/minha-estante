@@ -320,14 +320,20 @@ export const criarUiSlice = (set, get) => ({
   // conversa abre com a mensagem já escrita, para a pessoa só revisar e
   // mandar. Quem abre o chat de qualquer outro lugar não passa nada, e
   // a caixa nasce vazia como sempre.
-  abrirChat: (tipo, id, nome, rascunho = "") =>
+  abrirChat: (tipo, id, nome, rascunho = "") => {
     set({
       ...AO_TROCAR_DE_TELA,
       secao: "social",
       abaSocial: "amigos",
       chatAberto: { tipo, id, nome, rascunho },
       naoLidas: get().naoLidas.filter((x) => x !== id), // abriu: deixa de ser não lida
-    }),
+    });
+    // E no servidor também: sem isto, o pontinho volta na próxima
+    // abertura do app, e continua aceso no outro aparelho. Falha em
+    // silêncio de propósito — marcar leitura é consequência de abrir a
+    // conversa, e não pode impedir a pessoa de ler.
+    get().marcarLidaNoServidor(tipo, id);
+  },
 
   fecharChat: () => set({ chatAberto: null }),
 

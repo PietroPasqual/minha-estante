@@ -3149,6 +3149,11 @@
        estava visualmente — sem isso o `flex-basis: 100%` a mandaria
        para o fim da linha seguinte. */
     .subbar > .mono { flex: 1 0 100%; order: -1; }
+
+    /* O aviso da fila tinha o mesmo defeito e recebeu o mesmo remédio;
+       a regra dele está no bloco de celular do estante.css, junto do
+       resto do `.fila-badge` — a fronteira que o css-da-estante.test.js
+       cobra. Quem mexer na largura desta barra precisa das duas. */
     #stats { order: 10; flex-basis: 100%; font-size: 12px; margin-top: 2px; }
     .cards { gap: 13px; }
     .card::before { width: 8px; }

@@ -40,7 +40,6 @@ const estadoDeA = {
   feedComentarios: { e1: [{ id: "c1", texto: "oi" }] },
   comentandoEm: { atividadeId: "e1" },
   seguindo: new Set(["X"]),
-  idsPublicos: ["X"],
   colecoes: [{ nome: "Favoritas", visibilidade: "link", token: "abc123" }],
   colecaoOcupada: new Set(["Favoritas"]),
 };
@@ -92,7 +91,6 @@ describe("trocar de conta não vaza dados", () => {
     expect(e.feedComentarios).toEqual({});
     expect(e.comentandoEm).toBeNull();
     expect(e.seguindo).toBeNull();
-    expect(e.idsPublicos).toEqual([]);
   });
 
   // `carregarColecoes` (colecoesSlice) só busca de novo se `colecoes`

@@ -1,11 +1,24 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { useStore } from "../../store/useStore";
 import { SeisMeses } from "../StreakBar";
 
-const hoje = new Date();
+// ---------- este arquivo quebrava sozinho todo dia 1º ----------
+// O relógio era o de verdade, e a base de teste é "1, 40 e 41 dias
+// atrás". No dia 1 de qualquer mês, a leitura de "1 dia atrás" cai no mês
+// PASSADO — e aí o mês corrente fica sem leitura nenhuma.
+//
+// O componente, por desenho, não desenha barra em mês vazio (é a regra
+// que o teste logo abaixo cobra: "mês sem leitura não mostra número nem
+// barra"). Sem barra não há `.bar.now`, e o teste do destaque falhava —
+// no app não havia defeito nenhum, era o calendário virando.
+//
+// Uma data fixa no meio do mês resolve, e não esconde nada: o que o teste
+// quer dizer é "a leitura de ontem cai no mês corrente e ele é o
+// destacado", e isso continua sendo exatamente o que ele verifica.
+const QUANDO = new Date("2026-03-15T12:00:00Z");
 const diasAtras = (n) => {
-  const d = new Date(hoje);
+  const d = new Date(QUANDO);
   d.setDate(d.getDate() - n);
   return d.toISOString();
 };
@@ -13,6 +26,8 @@ const diasAtras = (n) => {
 const montar = (leituras) => useStore.setState({ leituras });
 
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(QUANDO);
   localStorage.clear();
   montar([
     { delta: 12, created_at: diasAtras(1) },
@@ -20,6 +35,8 @@ beforeEach(() => {
     { delta: 4, created_at: diasAtras(41) },
   ]);
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe("as duas vistas dos últimos 6 meses", () => {
   it("abre no mapa de calor", () => {

@@ -7,6 +7,11 @@ vi.mock("../../../services/chatService", () => ({
   enviarMensagem: vi.fn(async () => {}),
   enviarMensagemGrupo: vi.fn(async () => {}),
   assinarChat: vi.fn(() => () => {}),
+  // O `abrirChat` marca a conversa como lida no servidor desde o bloco 6.
+  // Sem esta linha o mock não tem o export, o vitest lança ao ACESSAR a
+  // propriedade, e o resultado é uma rejeição solta — a suíte segue
+  // dizendo "passou" e o processo sai com 1.
+  marcarLidaNoServidor: vi.fn(async () => {}),
 }));
 vi.mock("../../../services/socialService", () => ({
   outroLado: (a, meu) => (a.de === meu ? a.para : a.de),
