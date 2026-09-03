@@ -90,12 +90,24 @@ export function trocarScriptSrc(headers, hashes) {
 export default function cspPorHash() {
   return {
     name: "csp-por-hash",
-    // `closeBundle` porque o hash tem de sair do HTML FINAL: o
-    // `apresentacao-no-html` roda em `transformIndexHtml` e injeta um
-    // `<script>` a mais. Calcular antes dele daria uma lista incompleta,
-    // e o bloco injetado seria bloqueado no navegador.
+    // O hash tem de sair do HTML FINAL: o `apresentacao-no-html` roda em
+    // `transformIndexHtml` e injeta um `<script>` a mais. Calcular antes
+    // dele daria lista incompleta, e o bloco injetado seria bloqueado no
+    // navegador.
+    //
+    // ---------- por que `writeBundle`, e não `closeBundle` ----------
+    // Este gancho era `closeBundle`, e funcionava porque no rollup ele
+    // roda depois de os arquivos estarem no disco. No rolldown (Vite 8)
+    // não roda: o build dizia "678 modules transformed" e o `dist/` tinha
+    // só os estáticos copiados de `public/` — sem `assets/` e sem
+    // `index.html`. O plugin morria com ENOENT lendo um arquivo que
+    // ainda não fora escrito.
+    //
+    // `writeBundle` é o gancho que PROMETE isso nos dois: ele existe
+    // justamente para "os arquivos já estão gravados". Continua depois do
+    // `transformIndexHtml`, então a lista de blocos segue completa.
     enforce: "post",
-    async closeBundle() {
+    async writeBundle() {
       const saida = "dist";
       const html = await readFile(join(saida, "index.html"), "utf8");
       const caminho = join(saida, "_headers");
