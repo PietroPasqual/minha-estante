@@ -119,16 +119,23 @@ describe("as seções adiadas realmente montam", () => {
     await waitFor(() => expect(document.querySelector(".conexoes")).toBeTruthy());
   });
 
+  // O nome aparece MAIS DE UMA VEZ nas duas telas desde que elas
+  // passaram a explicar a estante fechada em vez de mostrar uma lista
+  // vazia (ver EstanteAmigo.jsx e PerfilAmigo.jsx). Como o que este
+  // arquivo cobre é "a seção adiada monta", a busca aponta para o
+  // cabeçalho de cada uma, que é único e não some.
   it("a estante do amigo monta", async () => {
     useStore.setState({ amigoAberto: { id: "u2", nome: "Fulano" } });
     render(<HomePage />);
-    await waitFor(() => expect(screen.getByText(/Fulano/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Estante de Fulano")).toBeTruthy());
   });
 
   it("o perfil do amigo monta", async () => {
     useStore.setState({ amigoPerfilAberto: { id: "u2", nome: "Beltrano" } });
     render(<HomePage />);
-    await waitFor(() => expect(screen.getByText(/Beltrano/)).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Beltrano" })).toBeTruthy()
+    );
   });
 
   // ---------- e o Feed não monta mais ----------

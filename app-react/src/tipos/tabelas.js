@@ -103,7 +103,8 @@
  * @property {string|null} [username]  o @nick
  * @property {string|null} [avatar_url]
  * @property {string|null} [bio]
- * @property {"privado"|"amigos"|"publico"} [visibilidade]
+ * @property {"privado"|"amigos"|"publico"} [visibilidade]  perfil e feed
+ * @property {"privado"|"amigos"|"publico"} [estante_visivel]  obras e notas
  * @property {string|null} [titulo]  o selo escolhido nas conquistas
  * @property {string[]} [feed_tipos]
  */

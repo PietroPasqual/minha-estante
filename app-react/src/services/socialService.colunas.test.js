@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // Um construtor de consulta bem magro, só com os métodos que o serviço
 // encadeia. Cada chamada guarda a lista de colunas pedida, que é
 // justamente o que estes testes olham.
-const { pedidos, fila, from } = vi.hoisted(() => {
+const { pedidos, fila, filaRpc, rpc, from } = vi.hoisted(() => {
   const pedidos = [];
   // Fila, e não um valor só: trocar a resposta entre as tentativas
   // corria contra o microtask e a primeira já pegava a segunda.
@@ -22,9 +22,24 @@ const { pedidos, fila, from } = vi.hoisted(() => {
     };
     return q;
   };
-  return { pedidos, fila, from: vi.fn(construtor) };
+  // A `estante_do_perfil` responde "não existe" por padrão: o que este
+  // arquivo cobre é a leitura direta da tabela, que é o caminho de
+  // recuo enquanto o supabase/estante-visivel.sql não foi rodado. Os
+  // testes do caminho da função põem a resposta em `filaRpc`.
+  const filaRpc = [];
+  const rpc = vi.fn(() =>
+    Promise.resolve(
+      filaRpc.length
+        ? filaRpc.shift()
+        : {
+            data: null,
+            error: { code: "PGRST202", message: "Could not find the function" },
+          }
+    )
+  );
+  return { pedidos, fila, filaRpc, rpc, from: vi.fn(construtor) };
 });
-vi.mock("../lib/supabase", () => ({ sb: { from } }));
+vi.mock("../lib/supabase", () => ({ sb: { from, rpc } }));
 
 import { obrasDoAmigo, obrasDeVarios } from "./socialService";
 
@@ -33,6 +48,8 @@ const erroDeColuna = { code: "42703", message: "column obras.midia_id does not e
 beforeEach(() => {
   pedidos.length = 0;
   fila.length = 0;
+  filaRpc.length = 0;
+  rpc.mockClear();
 });
 
 // O vínculo com o catálogo é o que vai deixar a trilha comparar obras
@@ -106,3 +123,4 @@ describe("banco ainda sem a coluna: tenta de novo sem ela", () => {
     expect(pedidos).toHaveLength(1);
   });
 });
+

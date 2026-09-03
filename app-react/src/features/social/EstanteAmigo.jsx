@@ -6,6 +6,7 @@ import { fmtChap, tipoDe, statusLabel, tempoRel } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
+import { relacaoCom, podeVerEstante } from "../../lib/relacao";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
@@ -13,20 +14,50 @@ import "./social.css";
 // ---------- Estante de um amigo (somente leitura) ----------
 // Reaproveita as classes do card, mas sem nenhum controle de edição.
 export default function EstanteAmigo() {
-  const { amigoAberto, fecharEstanteAmigo, mostrarToast, user, importarDoAmigo, abrirDenuncia } =
-    useCampos(
-      "amigoAberto",
-      "fecharEstanteAmigo",
-      "mostrarToast",
-      "user",
-      "importarDoAmigo",
-      "abrirDenuncia"
-    );
+  const {
+    amigoAberto,
+    fecharEstanteAmigo,
+    mostrarToast,
+    user,
+    importarDoAmigo,
+    abrirDenuncia,
+    nomes,
+    amizades,
+    seguindo,
+  } = useCampos(
+    "amigoAberto",
+    "fecharEstanteAmigo",
+    "mostrarToast",
+    "user",
+    "importarDoAmigo",
+    "abrirDenuncia",
+    "nomes",
+    "amizades",
+    "seguindo"
+  );
   const [obras, setObras] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [curtidas, setCurtidas] = useState({});
 
+  // ---------- esta tela também parou de assumir amizade ----------
+  // Ela é alcançável pela AmigosBar e pelo perfil, e o perfil já
+  // esconde o botão quando não há estante para ver. Mesmo assim a
+  // pergunta é feita aqui de novo: "a outra tela cuida disso" é
+  // exatamente o tipo de garantia que some no próximo refactor.
+  //
+  // E há um motivo de texto, não só de regra: sem isto, uma estante
+  // fechada cairia no vazio de baixo e diria "ainda não cadastrou
+  // nenhuma obra" — uma frase FALSA sobre outra pessoa.
+  const estanteVisivel = (nomes[amigoAberto.id] || {}).estanteVisivel;
+  const relacao = relacaoCom(user && user.id, amigoAberto.id, { amizades, seguindo });
+  const verEstante = podeVerEstante(relacao, estanteVisivel);
+
   useEffect(() => {
+    if (!verEstante) {
+      setObras([]);
+      setCarregando(false);
+      return;
+    }
     let vivo = true;
     setCarregando(true);
     social
@@ -50,7 +81,7 @@ export default function EstanteAmigo() {
     return () => {
       vivo = false;
     };
-  }, [amigoAberto.id, mostrarToast, user.id]);
+  }, [amigoAberto.id, mostrarToast, user.id, verEstante]);
 
   const curtir = async (obraId) => {
     const atual = curtidas[obraId] || { n: 0, eu: false };
@@ -78,6 +109,12 @@ export default function EstanteAmigo() {
 
       {carregando ? (
         <div className="loading mono">carregando…</div>
+      ) : !verEstante ? (
+        <div className="empty">
+          <div className="kao">(・_・;)</div>
+          <div className="big display">Estante fechada</div>
+          <p>{amigoAberto.nome} escolheu quem pode ver o que lê.</p>
+        </div>
       ) : obras.length === 0 ? (
         <div className="empty">
           <div className="kao">(・_・;)</div>

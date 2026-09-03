@@ -12,6 +12,10 @@
 // ---------- os dois níveis ----------
 //   SEGUIR    unidirecional, sem aprovação. Dá o feed e o perfil.
 //   AMIZADE   mútua, com aceite. Dá tudo acima, mais a estante e o chat.
+//
+// E, ao lado deles, um EIXO que não é relação: `estante_visivel` diz
+// quem vê a estante independentemente da relação — inclusive fechando-a
+// para os amigos, quando vale `privado`. Ver a seção Estante lá embaixo.
 
 // Os mesmos três do CHECK em `perfis.visibilidade`.
 export const VISIBILIDADES = ["privado", "amigos", "publico"];
@@ -99,13 +103,61 @@ export function podeVerFeed(relacao, visibilidade) {
 }
 
 // ---------- Estante ----------
-// SÓ amizade. Seguir não abre a estante, e isto é a linha que separa os
-// dois níveis: sem ela, seguir viraria um jeito de contornar a política
-// "amigos veem obras" que já está no banco.
+// SEGUIR CONTINUA NÃO ABRINDO A ESTANTE. Essa é a linha que separa os
+// dois níveis, e ela não se mexeu: quem só segue não vê obra nenhuma
+// por seguir. O que mudou é que existe um segundo eixo, e é ele — não a
+// relação — que pode abrir a estante para além da amizade.
 //
-// A visibilidade nem entra na conta — ela fala do perfil. Quem quer
-// mostrar a estante para fora tem o link `?share=`, que é outra porta.
-export const podeVerEstante = (relacao) => !!relacao && (relacao.euMesmo || relacao.amigo);
+// `perfis.estante_visivel` (supabase/estante-visivel.sql) é separado de
+// `perfis.visibilidade` porque são perguntas diferentes: uma é "quem me
+// vê", a outra é "quem vê o que eu leio". Fundir as duas obrigaria quem
+// quer só aparecer a abrir a estante inteira junto.
+//
+//   privado   só eu — nem amigo, nem colega de grupo
+//   amigos    (padrão) amizade aceita e colega de grupo, como sempre foi
+//   publico   qualquer pessoa logada
+//
+// O link `?share=` continua sendo outra porta, com interruptor próprio,
+// e não passa por aqui: ele serve para quem nem conta tem.
+export const ESTANTES = ["privado", "amigos", "publico"];
+
+// O mesmo padrão do banco, e pelo mesmo motivo do VISIBILIDADE_PADRAO
+// acima: a conta nasce no estado que o app já praticava, e nenhuma
+// migração mexe em quem já existe. Se este valor e o `default` da
+// coluna discordarem, a conta nova nasce aberta no app e fechada no
+// banco — a discordância mais cara, porque só aparece para quem acabou
+// de se cadastrar.
+export const ESTANTE_PADRAO = "amigos";
+
+// Perfil sem a coluna (quem não rodou o SQL) ou com lixo cai no padrão.
+export function estanteVisivelDe(perfil) {
+  const v = perfil && perfil.estante_visivel;
+  return ESTANTES.includes(v) ? v : ESTANTE_PADRAO;
+}
+
+// `estanteVisivel` ausente cai no padrão `amigos`, que é o
+// comportamento de antes desta coluna existir — então a tela que ainda
+// não sabe o valor oferece o mesmo que oferecia, nem mais nem menos.
+//
+// Repare que `euMesmo` não consulta o eixo: "só eu" quer dizer só eu, e
+// eu sou o eu.
+//
+// ---------- onde este espelho é DE PROPÓSITO mais estreito ----------
+// O banco abre a estante para o colega de grupo também, com o mesmo
+// valor `amigos`. Aqui não, porque `relacaoCom` não sabe de grupo — ele
+// lê `amizades` e `seguindo`, e mais nada. A diferença é segura na
+// única direção que importa: a tela oferece MENOS do que o servidor
+// aceita, então ninguém vê um botão que dá erro. Se um dia a tela
+// precisar oferecer isso, o argumento a acrescentar é a relação, não
+// o eixo.
+export function podeVerEstante(relacao, estanteVisivel) {
+  if (!relacao) return false;
+  if (relacao.euMesmo) return true;
+  const v = ESTANTES.includes(estanteVisivel) ? estanteVisivel : ESTANTE_PADRAO;
+  if (v === "privado") return false;
+  if (v === "publico") return true;
+  return relacao.amigo;
+}
 
 // ---------- O que o botão do perfil de alguém deve dizer ----------
 // Uma função só, para a tela não decidir por conta e as três telas que

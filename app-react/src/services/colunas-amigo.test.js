@@ -4,7 +4,22 @@ const select = vi.fn(() => ({
   eq: () => ({ order: () => Promise.resolve({ data: [], error: null }) }),
   in: () => Promise.resolve({ data: [], error: null }),
 }));
-vi.mock("../lib/supabase", () => ({ sb: { from: () => ({ select }) } }));
+
+// A `estante_do_perfil` só existe depois de alguém rodar o
+// supabase/estante-visivel.sql no painel. Aqui ela responde "não
+// existe" de propósito: o que este arquivo cobre é o CAMINHO DE
+// RECUO — a leitura direta da tabela, que continua sendo o que roda
+// num banco onde o SQL ainda não passou, e que por isso continua
+// tendo de ser enxuta.
+const { rpc } = vi.hoisted(() => ({
+  rpc: vi.fn(() =>
+    Promise.resolve({
+      data: null,
+      error: { code: "PGRST202", message: "Could not find the function estante_do_perfil" },
+    })
+  ),
+}));
+vi.mock("../lib/supabase", () => ({ sb: { from: () => ({ select }), rpc } }));
 
 import { obrasDoAmigo, obrasDeVarios, estantesDe } from "./socialService";
 

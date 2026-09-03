@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import * as social from "../../services/socialService";
 import { estaArquivada } from "../../lib/arquivo";
-import { relacaoCom, acaoDeSeguir } from "../../lib/relacao";
+import { relacaoCom, acaoDeSeguir, podeVerEstante } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
@@ -45,31 +45,55 @@ export default function PerfilAmigo() {
     "abrirDenuncia"
   );
   const [obras, setObras] = useState(null);
+  // "não deu para carregar" e "ainda carregando" eram o MESMO estado
+  // (`obras === null`), e o perfil ficava dizendo "Carregando…" para
+  // sempre quando a consulta falhava. São duas coisas diferentes e
+  // agora têm dois nomes.
+  const [erro, setErro] = useState(false);
   // desfazer amizade em dois toques: o botão vira "Confirmar?" antes de
   // valer. Era uma linha a mais em cada amigo da lista antiga — aqui está
   // ao lado de quem é a pessoa, e não a um toque de distância por engano.
   const [confirmando, setConfirmando] = useState(false);
 
+  const info = nomes[amigoPerfilAberto.id] || {};
+  const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
+
+  const relacao = relacaoCom(user && user.id, amigoPerfilAberto.id, { amizades, seguindo });
+  const botao = acaoDeSeguir(relacao);
+
+  // ---------- o perfil parou de assumir amizade ----------
+  // Antes daqui a tela pedia a estante sempre e engolia a recusa: quem
+  // abrisse o perfil de alguém que não é amigo via "Carregando…" até
+  // fechar. Agora ela pergunta antes — pelo espelho de lib/relacao.js,
+  // que é a mesma regra que o banco aplica na `estante_do_perfil`.
+  //
+  // `info.estanteVisivel` é nulo enquanto os nomes não chegaram (e
+  // também num banco onde o SQL ainda não rodou). `podeVerEstante` cai
+  // no padrão `amigos` nos dois casos, que é o que o banco faz com o
+  // `coalesce` da política — a tela não fica mais aberta que ele.
+  const verEstante = podeVerEstante(relacao, info.estanteVisivel);
+
+  const favoritas = (obras || []).filter((o) => o.favorite && !estaArquivada(o));
+
   useEffect(() => {
+    if (!verEstante) return;
     let vivo = true;
     setObras(null);
+    setErro(false);
     social
       .obrasDoAmigo(amigoPerfilAberto.id)
       .then((o) => {
         if (vivo) setObras(o);
       })
-      .catch(() => mostrarToast("Não foi possível abrir o perfil."));
+      .catch(() => {
+        if (!vivo) return;
+        setErro(true);
+        mostrarToast("Não foi possível abrir o perfil.");
+      });
     return () => {
       vivo = false;
     };
-  }, [amigoPerfilAberto.id, mostrarToast]);
-
-  const info = nomes[amigoPerfilAberto.id] || {};
-  const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
-  const favoritas = (obras || []).filter((o) => o.favorite && !estaArquivada(o));
-
-  const relacao = relacaoCom(user && user.id, amigoPerfilAberto.id, { amizades, seguindo });
-  const botao = acaoDeSeguir(relacao);
+  }, [amigoPerfilAberto.id, mostrarToast, verEstante]);
 
   const amizade = amizades.find(
     (a) =>
@@ -127,12 +151,16 @@ export default function PerfilAmigo() {
           </div>
           <div>
             <h2 className="perfil-hero-nome display">{nome}</h2>
-            <button
-              className="perfil-pill social"
-              onClick={() => abrirEstanteAmigo(amigoPerfilAberto.id, nome)}
-            >
-              Ver estante
-            </button>
+            {/* Um botão que abre uma tela vazia é pior do que um botão
+                que não existe: ver o cabeçalho de lib/relacao.js. */}
+            {verEstante && (
+              <button
+                className="perfil-pill social"
+                onClick={() => abrirEstanteAmigo(amigoPerfilAberto.id, nome)}
+              >
+                Ver estante
+              </button>
+            )}
           </div>
         </div>
         {info.bio && <p className="perfil-bio">{info.bio}</p>}
@@ -166,7 +194,21 @@ export default function PerfilAmigo() {
         )}
       </section>
 
-      {!obras ? (
+      {!verEstante ? (
+        <section className="perfil-card">
+          {/* Diz o que ESTA pessoa escolheu, e não "você não tem
+              permissão": o controle é dela, e a tela não deve sugerir
+              que há um jeito de contornar. */}
+          <p className="perfil-empty">
+            {nome} mantém a estante fechada. Quem escolhe quem vê é cada um, em
+            Perfil › Configurações.
+          </p>
+        </section>
+      ) : erro ? (
+        <p className="perfil-empty" style={{ marginTop: 20 }}>
+          Não deu para carregar a estante agora.
+        </p>
+      ) : !obras ? (
         <p className="perfil-empty" style={{ marginTop: 20 }}>
           Carregando…
         </p>
