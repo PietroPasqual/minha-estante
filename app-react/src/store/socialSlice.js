@@ -127,7 +127,33 @@ export const criarSocialSlice = (set, get) => ({
       delete restante[chave];
       set({ naoLidasQuantas: restante });
     }
-    await chatService.marcarLidaNoServidor(tipo, alvoId);
+    // ---------- a falha morre AQUI, e não no navegador ----------
+    // O `abrirChat` diz, no comentário dele, que isto "falha em silêncio
+    // de propósito". Dizia — e não fazia: ele chamava esta função sem
+    // `catch`, e como ela é `async`, uma falha do servidor virava
+    // `unhandled rejection` na aba de quem só queria ler uma conversa.
+    //
+    // Sem rede, com a função ainda não publicada no banco, ou com um 500
+    // qualquer, o efeito era esse. E o teste que eu escrevi para cobrir o
+    // caso ("servidor fora do ar não trava a abertura do chat") passava,
+    // porque o `abrirChat` é síncrono e realmente não lança: quem
+    // rejeitava era a promessa que ninguém segurava.
+    //
+    // ---------- por que engolir, e não avisar ----------
+    // Marcar leitura é CONSEQUÊNCIA de abrir a conversa. Um toast
+    // dizendo "não consegui marcar como lida" interrompe quem estava
+    // indo ler, para relatar algo que a pessoa não pediu e não pode
+    // resolver.
+    //
+    // E não há perda: o contador local já foi limpo acima, e a verdade
+    // mora no servidor — o próximo `carregarNaoLidas` recalcula tudo. O
+    // pior caso é o pontinho voltar na próxima abertura do app, que é
+    // exatamente o que acontecia antes desta função existir.
+    try {
+      await chatService.marcarLidaNoServidor(tipo, alvoId);
+    } catch {
+      // sem `return` de erro: quem chama não tem nada a fazer com ele
+    }
   },
   carregarSocial: async (forcar = false) => {
     const { user } = get();

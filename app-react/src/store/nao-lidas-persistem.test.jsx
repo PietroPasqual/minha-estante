@@ -95,13 +95,34 @@ describe("outro aparelho", () => {
     expect(marcarLidaNoServidor).toHaveBeenCalledWith("grupo", GRUPO);
   });
 
-  // Marcar leitura é consequência de abrir a conversa: um erro aí não
-  // pode impedir a pessoa de ler.
-  it("servidor fora do ar não trava a abertura do chat", () => {
+  // ---------- este teste provava a metade errada ----------
+  // Ele nasceu como `expect(...).not.toThrow()`, e passava por um motivo
+  // que não era o testado: `abrirChat` é SÍNCRONO e nunca lançaria. O que
+  // ele deixava passar era a promessa rejeitada que ninguém segurava —
+  // `unhandled rejection` na aba de quem só queria ler uma conversa.
+  //
+  // A suíte inteira seguia dizendo "3757 passed" e o processo saía com 1.
+  //
+  // Agora o teste espera a promessa: se `marcarLidaNoServidor` deixar a
+  // falha escapar de novo, o `await` a recebe e o teste quebra pelo
+  // motivo certo.
+  it("servidor fora do ar não trava a abertura do chat, nem vaza rejeição", async () => {
     marcarLidaNoServidor.mockRejectedValue(new Error("500"));
     useStore.setState({ naoLidasQuantas: { [`amigo:${AMIGO}`]: 1 } });
+
     expect(() => useStore.getState().abrirChat("amigo", AMIGO, "Fulano")).not.toThrow();
     expect(useStore.getState().chatAberto.id).toBe(AMIGO);
+
+    // A promessa que o `abrirChat` disparou tem de resolver, e não
+    // rejeitar: é ela que virava `unhandled rejection`.
+    await expect(
+      useStore.getState().marcarLidaNoServidor("amigo", AMIGO)
+    ).resolves.toBeUndefined();
+
+    // E o contador local continua limpo: a verdade mora no servidor, e o
+    // próximo `carregarNaoLidas` recalcula. Restaurar aqui faria o
+    // pontinho piscar de volta na cara de quem acabou de abrir.
+    expect(useStore.getState().naoLidasQuantas[`amigo:${AMIGO}`]).toBeUndefined();
   });
 });
 
