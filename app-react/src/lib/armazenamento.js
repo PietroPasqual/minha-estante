@@ -50,11 +50,39 @@ function deposito() {
 
 const daMemoria = (chave) => (memoria.has(chave) ? memoria.get(chave) : null);
 
+// ---------- as chaves cujo depósito recusou ----------
+// O espelho guarda TUDO, e é isso que mantém a sessão coerente quando o
+// depósito é revogado no meio dela. Mas para o caminho normal — depósito
+// de pé, `getItem` devolvendo `null` — cair no espelho seria demais: o
+// Map passaria a responder por chave que alguém apagou por fora, e um
+// `localStorage.clear()` deixaria de significar alguma coisa.
+//
+// Então a leitura só consulta o espelho quando SABE que aquela chave não
+// coube. É um conjunto pequeno: em uso normal ele fica vazio.
+const naoCoube = new Set();
+
 export function ler(chave) {
   const ls = deposito();
   if (!ls) return daMemoria(chave);
   try {
-    return ls.getItem(chave);
+    const guardado = ls.getItem(chave);
+    // ---------- o espelho também vale com o depósito de pé ----------
+    // `escrever` sempre grava no Map antes de tentar o localStorage, e o
+    // cabeçalho deste arquivo promete que "a sessão inteira se comporta
+    // normalmente" quando a gravação falha. Isso só era verdade para o
+    // depósito BLOQUEADO (o `if (!ls)` acima). Com a cota estourada — o
+    // caso comum — o depósito existe, o `setItem` falha, e este `getItem`
+    // devolvia `null`: o valor estava no Map e ninguém o lia.
+    //
+    // O efeito era pior do que "perde ao fechar a aba": a operação
+    // enfileirada sumia na leitura SEGUINTE, ainda na mesma sessão.
+    // Encontrado pelo teste da fila que cobrava justamente a promessa
+    // acima.
+    //
+    // Só quando o depósito não tem nada: o que está gravado de verdade
+    // continua mandando, e o Map nunca sobrepõe um valor real.
+    if (guardado != null) return guardado;
+    return naoCoube.has(chave) ? daMemoria(chave) : null;
   } catch {
     // O depósito foi descoberto uma vez e guardado, mas pode ser revogado
     // no meio da sessão: basta a pessoa trocar a permissão de cookies com
@@ -74,16 +102,20 @@ export function escrever(chave, valor) {
   if (!ls) return false;
   try {
     ls.setItem(chave, texto);
+    naoCoube.delete(chave);
     return true;
   } catch {
     // cota estourada é o caso comum aqui, e não há o que fazer além de
-    // seguir com o valor em memória
+    // seguir com o valor em memória — que agora a leitura enxerga, porque
+    // esta chave entra no conjunto acima
+    naoCoube.add(chave);
     return false;
   }
 }
 
 export function remover(chave) {
   memoria.delete(chave);
+  naoCoube.delete(chave);
   const ls = deposito();
   if (!ls) return;
   try {
@@ -123,4 +155,5 @@ export function escreverJson(chave, valor) {
 export function _reiniciar() {
   real = null;
   memoria.clear();
+  naoCoube.clear();
 }

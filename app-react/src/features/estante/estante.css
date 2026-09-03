@@ -238,27 +238,51 @@
     .mais-campos { display: contents; }
   }
   /* ---------- selo de sincronização pendente ---------- */
+  /* ---------- o aviso da fila mora numa fileira de controles ----------
+     Ele era uma pílula de 22px de altura no meio de botões e selects de
+     38px, com raio 999px onde a família usa 8px, fonte 11 onde ela usa
+     13, e um `margin-left: 10px` somado ao `gap: 8px` do flex. Quatro
+     diferenças ao mesmo tempo: no celular, onde a linha quebra e ele
+     fica encostado nos botões, isso lia como peça de outro sistema.
+
+     Agora ele tem a MESMA caixa dos vizinhos — altura, raio, padding e
+     peso de borda. O que o distingue é a cor: dourado onde os controles
+     usam `--ink`.
+
+     E a borda continua dourada de propósito, em vez de virar `--ink`
+     como a dos botões: com a borda de tinta ele fica idêntico a um
+     botão, e alguém tentaria TOCAR nele. Isto é estado, não controle. */
   .fila-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    margin-left: 10px;
-    padding: 3px 9px;
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px;
     border: 2px solid var(--gold);
-    border-radius: 999px;
-    background: rgba(245, 185, 74, 0.16);
+    border-radius: 8px;
+    /* `color-mix` e não um rgba cravado: o valor que estava aqui
+       (245,185,74) é o dourado do tema ESCURO, então no tema claro a
+       borda saía num tom e o preenchimento noutro. */
+    background: color-mix(in srgb, var(--gold) 16%, transparent);
     color: var(--ink);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     white-space: nowrap;
   }
-  .fila-badge::before {
-    content: "";
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--gold);
+  /* ---------- o ponto virou o ícone de ENVIAR ----------
+     O ponto dourado pulsando dizia "algo está acontecendo" e mais nada:
+     ele não distingue esta caixa de um filtro ligado, que é o vizinho
+     imediato dela na barra. O `IconEnviar` — a bandeja com a seta para
+     cima, o mesmo ícone que o app já usa em "Enviar imagem", "Importar
+     lista" e "Importar estante" — diz QUAL coisa está acontecendo, sem
+     depender do `title`, que no celular não aparece nunca.
+     A pulsação continua, na mesma `pulsaFila`: é o que separa "esperando
+     para sair daqui" de um rótulo parado. */
+  .fila-badge svg {
+    width: 14px; height: 14px;
+    flex: none;
     animation: pulsaFila 1.6s ease-in-out infinite;
   }
   /* ---------- meta semanal ---------- */
@@ -648,6 +672,45 @@
     .toolbar { margin: 14px 0 10px; }
     .subbar { row-gap: 6px; }
     .subbar .btn-txt { display: none; }
+
+    /* ---------- o aviso da fila cometia a MESMA falta da contagem ----------
+       A contagem de obras saiu da fila dos controles (`.subbar > .mono`,
+       no index.css) porque tirava largura do filtro de tipo. Este aviso
+       faz igual, e pior: é maior. Medido no Chromium a 412px, com o DOM
+       real da barra:
+
+         fila vazia                     select de tipo com 121px
+         aviso na fila dos controles    select de tipo com  76px
+         idem, com dois dígitos         select de tipo com  68px
+         aviso em linha própria         select de tipo com 121px
+
+       Os 76px são piores que os 95px que motivaram a regra da contagem —
+       ali o rótulo quebrava em duas linhas e a segunda saía cortada;
+       aqui ele encolhe até sobrar "os" dentro da caixa. Com a linha
+       própria o filtro volta aos mesmos 121px que teria se a fila
+       estivesse vazia: o aviso deixa de custar largura a quem divide a
+       barra com ele.
+
+       O custo é uma fileira de 38px (a barra vai de 59 para 103), e ela
+       só existe quando há algo preso — na maior parte do tempo este
+       elemento nem é renderizado.
+
+       Esticado, e não com a largura do texto, porque nesta largura ele
+       deixa de ser um selo no meio de botões e passa a ser uma FAIXA de
+       estado — que é o que `.meta-bar` e `.streak-bar` já são nesta
+       mesma tela. Daí o raio de 10px e a sombra dura: são as delas.
+
+       `order: -1` para ficar junto da contagem, ACIMA dos controles.
+       Sem ele o `flex-basis: 100%` mandaria o aviso para depois de tudo,
+       e a notícia de que há dado sem salvar terminaria embaixo do
+       seletor de ordenação. */
+    .subbar > .fila-badge {
+      order: -1;
+      flex: 1 0 100%;
+      border-radius: 10px;
+      padding: 0 14px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
     /* ---------- o "Ordenar:" SAI DA TELA, não some ----------
        Era `display: none`, e com isso o `<select id="sort">` ficava sem
        nome nenhum no celular: o rótulo é a ÚNICA fonte de nome dele —

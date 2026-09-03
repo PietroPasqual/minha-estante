@@ -5,6 +5,7 @@ import * as socialService from "../../services/socialService";
 import { reconciliarMensagem } from "../../lib/chatMsgs";
 import { rolarAteVer } from "../../lib/navegador";
 import { encontrarPalavrao, censurar } from "../../lib/moderacao";
+import { ehTemporario, idTemporario } from "../../lib/fila";
 import { IconPerfil, IconLivroFechado } from "../../components/Icons";
 import MenuAcoes from "../../components/MenuAcoes";
 
@@ -120,7 +121,17 @@ export default function Conversa() {
     }
     setTexto("");
     const otimista = {
-      id: "tmp-" + Date.now(),
+      // ---------- `Date.now()` empata ----------
+      // Duas mensagens enviadas no mesmo milissegundo — duas teclas
+      // rápidas, ou um Enter e um clique — nasciam com o MESMO id. Duas
+      // consequências: a chave do React repetia, e o caminho de erro
+      // (`filter(x => x.id !== otimista.id)`) apagava as DUAS da tela,
+      // inclusive a que tinha chegado ao banco.
+      //
+      // `idTemporario()` é o mesmo gerador que a fila offline já usa
+      // para o id da obra criada sem rede — uuid de verdade, com o
+      // sorteio manual de reserva para quem não tem `crypto.randomUUID`.
+      id: idTemporario(),
       de: user.id,
       texto: t,
       created_at: new Date().toISOString(),
@@ -209,7 +220,7 @@ export default function Conversa() {
             // seria uma viagem perdida com uma frase de erro no fim.
             // Também some da mensagem otimista (`tmp-…`), que ainda não
             // existe no banco: o id dela não é o id de linha nenhuma.
-            const podeDenunciar = !minha && !String(m.id).startsWith("tmp-");
+            const podeDenunciar = !minha && !ehTemporario(m.id);
             return (
               <div className={`msg-group ${minha ? "minha" : ""}`} key={m.id}>
                 {tipo === "grupo" && !minha && <span className="msg-autor mono">{autorDe(m)}</span>}
@@ -254,7 +265,20 @@ export default function Conversa() {
           autoComplete="off"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && enviar()}
+          // ---------- o Enter que confirma o IME não é o de enviar ----
+          // Quem escreve em japonês, chinês ou coreano digita em romaji,
+          // vê os candidatos e aperta Enter para ESCOLHER um deles.
+          // Esse Enter chega aqui como `keydown` igualzinho ao de
+          // enviar, e a mensagem saía pela metade — com o texto do
+          // candidato ainda em composição. Num app de mangá isso não é
+          // hipótese distante.
+          //
+          // `isComposing` é o que o navegador oferece para separar os
+          // dois: ele é `true` enquanto o IME está montando a palavra.
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.isComposing || e.nativeEvent?.isComposing) return;
+            enviar();
+          }}
           placeholder="Escreva uma mensagem…"
           aria-label="Mensagem"
         />

@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import config from "../../vite.config.js";
+import config, { CALIBRADO_PARA_VITEST } from "../../vite.config.js";
 
 // ---------- quem guarda a catraca ----------
 // A cobertura só serve para uma coisa: avisar quando ela CAIR. Isso
@@ -25,6 +25,37 @@ const ler = (caminho) => readFileSync(resolve(raiz, caminho), "utf8");
 const resolvido = typeof config === "function" ? config({ mode: "test", command: "serve" }) : config;
 
 const pisos = resolvido.test.coverage.thresholds;
+
+// ---------- o número do piso não significa nada sem a régua ----------
+// Na subida do vitest 2 para o 4, o provider v8 trocou "faixas de
+// execução mapeadas por sourcemap" por contagem por AST. O denominador
+// de linhas caiu de 24.290 para 7.031 no MESMO código, e a porcentagem
+// desabou enquanto as linhas descobertas encolhiam de 1.724 para 873.
+//
+// Os pisos de 90/90/80/88 continuaram parecendo válidos, e não eram:
+// mediam outra coisa. O único aviso foi o CI vermelho — e a reação mais
+// provável a um CI vermelho é baixar o número, que é exatamente o que
+// não se pode fazer.
+//
+// Este teste transforma esse acidente numa trava: os pisos ficam
+// amarrados à major do vitest sob a qual foram medidos. Trocar de vitest
+// sem refazer a medição derruba a suíte, com a instrução do que fazer.
+describe("os pisos valem para a régua com que foram medidos", () => {
+  const pkg = JSON.parse(ler("package.json"));
+  const declarada = pkg.devDependencies.vitest;
+  const majorInstalada = Number(declarada.replace(/^[^0-9]*/, "").split(".")[0]);
+
+  it("a marca de calibração acompanha a major do vitest instalada", () => {
+    expect(
+      CALIBRADO_PARA_VITEST,
+      `o vitest está em ${declarada}, mas os pisos de cobertura foram ` +
+        `medidos sob o vitest ${CALIBRADO_PARA_VITEST}. Refaça a medição ` +
+        `(npm run test:coverage), ajuste os pisos para o valor medido ` +
+        `arredondado para baixo, e atualize CALIBRADO_PARA_VITEST no ` +
+        `vite.config.js — não baixe número para destravar o CI`
+    ).toBe(majorInstalada);
+  });
+});
 
 describe("os pisos de cobertura", () => {
   // Os valores são a medição de 16/08/2026 arredondada para baixo. O

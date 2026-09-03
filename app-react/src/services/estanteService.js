@@ -61,16 +61,43 @@ async function comNotas(obras, userId) {
  */
 async function salvarNota(obraId, userId, texto) {
   const limpo = (texto || "").trim();
+  // ---------- o `{ error }` era descartado nos dois caminhos ----------
+  // A obra gravava, a anotação não, e a tela dizia "Obra atualizada".
+  // Anotação é texto que a pessoa escreveu — some sem deixar rastro e
+  // sem ninguém saber que sumiu.
   if (!limpo) {
-    await sb.from("obras_notas").delete().eq("obra_id", obraId);
+    const { error } = await sb.from("obras_notas").delete().eq("obra_id", obraId);
+    if (error) throw error;
     return;
   }
-  await sb
+  const { error } = await sb
     .from("obras_notas")
     .upsert(
       { obra_id: obraId, user_id: userId, texto: limpo, updated_at: new Date().toISOString() },
       { onConflict: "obra_id" }
     );
+  if (error) throw error;
+}
+
+// ---------- a obra foi, a anotação não ----------
+// Não são uma transação: são duas tabelas e duas requisições. Quando a
+// primeira passa e a segunda falha, nenhuma das duas respostas simples
+// serve — "salvou" esconde a perda, e "não salvou" é mentira sobre a
+// obra, que está gravada.
+//
+// Então o erro CARREGA a obra salva: quem chamou põe a mudança na tela
+// (ela é real) e avisa sobre a anotação, com essas palavras.
+export class NotaNaoSalva extends Error {
+  /**
+   * @param {any} obra a obra que FOI gravada
+   * @param {any} causa o erro do banco na anotação
+   */
+  constructor(obra, causa) {
+    super("A obra foi salva, mas a anotação não.");
+    this.name = "NotaNaoSalva";
+    this.obra = obra;
+    this.causa = causa;
+  }
 }
 
 // Separa a anotação do resto: ela não vai mais no insert/update da
@@ -115,8 +142,17 @@ export async function criarObra(obra) {
   if (error) throw error;
   // A anotação só pode ser gravada DEPOIS: a `obras_notas` tem chave
   // estrangeira para a obra, que até aqui não existia.
-  if (CAMPO in obra) await salvarNota(data.id, data.user_id, obra[CAMPO]);
-  return { ...data, [CAMPO]: (obra[CAMPO] || "").trim() || null };
+  const criada = { ...data, [CAMPO]: (obra[CAMPO] || "").trim() || null };
+  if (CAMPO in obra) {
+    try {
+      await salvarNota(data.id, data.user_id, obra[CAMPO]);
+    } catch (e) {
+      // A obra existe no banco. Devolvê-la dentro do erro é o que
+      // permite a tela mostrá-la sem fingir que a anotação foi junto.
+      throw new NotaNaoSalva({ ...data, [CAMPO]: null }, e);
+    }
+  }
+  return criada;
 }
 
 // Lê UMA obra do banco. Serve para recolocar na tela a verdade do
@@ -148,7 +184,11 @@ export async function atualizarObra(id, campos) {
   // `in` e não um teste de valor: quem manda `notes: ""` está APAGANDO a
   // anotação, e quem não manda o campo não quis mexer nela.
   if (CAMPO in campos) {
-    await salvarNota(id, data.user_id, campos[CAMPO]);
+    try {
+      await salvarNota(id, data.user_id, campos[CAMPO]);
+    } catch (e) {
+      throw new NotaNaoSalva(data, e);
+    }
     return { ...data, [CAMPO]: (campos[CAMPO] || "").trim() || null };
   }
   return data;

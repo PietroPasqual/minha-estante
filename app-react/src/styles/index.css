@@ -2901,6 +2901,45 @@
     letter-spacing: 0.3px;
   }
 
+  /* ---------- a busca da estante pública ----------
+     Aparência idêntica à `.search` da estante privada — mesma borda de
+     2,5px, mesmo foco vermelho, mesmo raio. O que NÃO dá é reusar a
+     classe: `.search` mora no `estante.css`, e o
+     `css-da-estante.test.js` reprova classe daquela folha usada por
+     componente de fora. A regra da BUSCA é compartilhada de verdade,
+     no `combinaComBusca` do `lib/filtros.js`; o que se repete aqui é só
+     a pintura, que é o que a fronteira das folhas manda repetir.
+
+     `font-size: 16px` não é escolha de gosto: abaixo disso o Safari do
+     iPhone dá zoom sozinho ao focar o campo, e a estante inteira pula
+     de escala na mão de quem só queria procurar um título. */
+  #app-view.publica .publica-busca {
+    display: flex;
+    align-items: center;
+    margin: 18px 0 4px;
+  }
+
+  #app-view.publica .publica-search {
+    flex: 1;
+    min-width: 0;
+    border: 2.5px solid var(--ink);
+    background: var(--surface);
+    padding: 11px 12px;
+    font-size: 16px;
+    border-radius: 8px;
+    color: var(--ink);
+  }
+
+  #app-view.publica .publica-search:focus {
+    outline: none;
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(226, 59, 46, 0.15);
+  }
+
+  #app-view.publica .publica-search::placeholder {
+    color: rgba(var(--ink-rgb), 0.55);
+  }
+
   /* o link ocupa a linha inteira: com 360px o input e o "Copiar" lado a
      lado já são a largura toda */
   .pasta-publicar .share-row { flex-basis: 100%; margin-top: 0; }
@@ -3149,6 +3188,11 @@
        estava visualmente — sem isso o `flex-basis: 100%` a mandaria
        para o fim da linha seguinte. */
     .subbar > .mono { flex: 1 0 100%; order: -1; }
+
+    /* O aviso da fila tinha o mesmo defeito e recebeu o mesmo remédio;
+       a regra dele está no bloco de celular do estante.css, junto do
+       resto do `.fila-badge` — a fronteira que o css-da-estante.test.js
+       cobra. Quem mexer na largura desta barra precisa das duas. */
     #stats { order: 10; flex-basis: 100%; font-size: 12px; margin-top: 2px; }
     .cards { gap: 13px; }
     .card::before { width: 8px; }
@@ -4688,6 +4732,35 @@
   }
   .backup-row { display: flex; gap: 8px; }
   .backup-row .btn-fetch { flex: 1; }
+
+  /* ---------- o que não entrou na importação ---------- */
+  /* Fica na tela, e não num toast: o relatório de 297 obras precisa
+     continuar alcançável depois dos cinco segundos do aviso. */
+  .backup-falhas {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
+    border-left: 3px solid var(--red);
+    border-radius: 10px;
+    background: rgba(var(--ink-rgb), 0.03);
+  }
+  /* ---------- a exportação completa ---------- */
+  /* Separada por uma linha, e não por cor: ela não é um alerta, é outra
+     coisa — e misturá-la aos dois botões de estante faria parecer que
+     são três formas do mesmo backup. */
+  .backup-tudo {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(var(--ink-rgb), 0.1);
+  }
+  .backup-tudo .btn-fetch { width: 100%; }
+
+  .backup-falhas p {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
 
   /* ---------- importar lista de outro site ---------- */
   /* `flex-wrap` e não `overflow-x`: a 360px são dois nomes curtos que

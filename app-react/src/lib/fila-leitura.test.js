@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { filaAdd, filaEnviar, filaLer, filaLimpar, idTemporario } from "./fila";
+import { filaAdd, filaEnviar, filaLer, filaLimpar, idTemporario, filaConta } from "./fila";
 
 // ---------- O quarto tipo de operação ----------
 // Ler offline nunca chegava à tabela `leituras`: a gravação do capítulo
@@ -8,6 +8,7 @@ import { filaAdd, filaEnviar, filaLer, filaLimpar, idTemporario } from "./fila";
 // `obras.chapter` subir 30 e o histórico ganhar nada — a sequência 🔥 e
 // o mapa de calor já mentiam por causa disso.
 beforeEach(() => {
+  filaConta("u1");
   localStorage.clear();
   filaLimpar();
 });
@@ -26,7 +27,15 @@ describe("a fila guarda a leitura, não só o capítulo", () => {
     const r = await filaEnviar(f);
 
     expect(r.enviados).toBe(1);
-    expect(f.leitura).toHaveBeenCalledWith("obra-1", 30, "2026-08-06T22:00:00.000Z");
+    // O quarto argumento é a chave de idempotência, sorteada no
+    // `filaAdd` — o valor não é previsível, mas a presença dele é o que
+    // impede duas abas de gravarem a mesma leitura duas vezes.
+    expect(f.leitura).toHaveBeenCalledWith(
+      "obra-1",
+      30,
+      "2026-08-06T22:00:00.000Z",
+      expect.any(String)
+    );
     expect(filaLer()).toHaveLength(0);
   });
 

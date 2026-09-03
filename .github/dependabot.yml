@@ -15,24 +15,132 @@ updates:
       time: "07:00"
       timezone: America/Sao_Paulo
 
-    # ---------- patch num PR só ----------
-    # Sem agrupar, uma semana comum abre seis PRs de correção de bug em
-    # dependência de build. Vira ruído, e o que vira ruído ninguém olha —
-    # inclusive o PR que importava. Agrupados, é um PR por semana com o
-    # CI inteiro rodando por cima.
+    # ---------- o que "chegar sozinho" fez com os pares ----------
+    # Estava escrito aqui que `minor` e `major` ficavam de fora dos
+    # grupos DE PROPÓSITO, para que cada um chegasse sozinho com o
+    # próprio CI dizendo se passou. A intenção era boa e o resultado,
+    # medido em 03/09/2026, foi o contrário: três PRs abertos em 16/08
+    # passaram 18 dias parados porque **nenhum deles instalava**.
     #
-    # `minor` e `major` continuam separados de propósito: são os que
-    # podem quebrar alguma coisa, e é bom que cada um chegue sozinho, com
-    # o próprio CI dizendo se passou.
+    #   #179  @eslint/js        9.39.5 -> 10.0.1   ERESOLVE
+    #   #181  @vitest/coverage-v8 2.1.9 -> 4.1.10  ERESOLVE
+    #   #182  react             18.3.1 -> 19.2.8   ERESOLVE
+    #
+    # Os três são METADE de um par. Um `npm ci` neles nem começa: o
+    # `react` sozinho conflita com o `react-dom` que ficou para trás, e
+    # aí não há CI que possa dizer nada — o PR morre antes do primeiro
+    # teste. "Chegar sozinho", para dependência acoplada, é sinônimo de
+    # "chegar quebrado".
+    #
+    # E não é opinião sobre semver: está declarado nos `peerDependencies`
+    # instalados, conferido pacote por pacote em 03/09/2026.
+    #
+    #   @vitest/coverage-v8  ->  vitest 2.1.9        (versão EXATA)
+    #   @vitejs/plugin-react ->  vite ^4 || ... ^7
+    #   eslint-plugin-react  ->  eslint ^3 || ... ^9.7
+    #   eslint-plugin-jsx-a11y -> eslint ^3 || ... ^9
+    #
+    # As duas últimas linhas são o motivo de o grupo do lint levar os
+    # plugins junto, e não só `eslint` + `@eslint/js`: o `eslint 10`
+    # quebra no `eslint-plugin-react` mesmo com o `@eslint/js` ao lado.
+    # Agrupar só o par óbvio teria trocado um ERESOLVE por outro.
+    #
+    # O `@testing-library/react` NÃO entra no grupo do react: ele aceita
+    # `^18 || ^19` nos dois, então atravessa a virada sem precisar subir
+    # junto. Grupo é para quem não atravessa.
+    #
+    # O que o agrupamento NÃO muda: cada grupo continua sendo um PR só,
+    # com o CI inteiro por cima. O que muda é que o CI passa a ter o que
+    # avaliar.
     groups:
+      react:
+        patterns:
+          - react
+          - react-dom
+
+      # `eslint` + `@eslint/js` + os plugins: o conjunto todo ou nada.
+      lint:
+        patterns:
+          - eslint
+          - "@eslint/*"
+          - "eslint-plugin-*"
+
+      # O `coverage-v8` fixa a versão exata do `vitest`. É o par mais
+      # rígido da lista: qualquer um dos dois sozinho não instala.
+      vitest:
+        patterns:
+          - vitest
+          - "@vitest/*"
+
+      vite:
+        patterns:
+          - vite
+          - "@vitejs/*"
+
+      # ---------- patch num PR só ----------
+      # Sem agrupar, uma semana comum abre seis PRs de correção de bug em
+      # dependência de build. Vira ruído, e o que vira ruído ninguém olha —
+      # inclusive o PR que importava. Agrupados, é um PR por semana com o
+      # CI inteiro rodando por cima.
+      #
+      # O `exclude-patterns` repete o que está acima porque a regra de
+      # "vale o primeiro grupo que casar" depende da ordem do arquivo, e
+      # ordem é o tipo de coisa que se perde numa edição futura. Excluir
+      # aqui deixa o arquivo certo mesmo se alguém reordenar os grupos.
       correcoes:
         patterns:
           - "*"
+        exclude-patterns:
+          - react
+          - react-dom
+          - eslint
+          - "@eslint/*"
+          - "eslint-plugin-*"
+          - vitest
+          - "@vitest/*"
+          - vite
+          - "@vitejs/*"
         update-types:
           - patch
 
-    # Cinco é o suficiente para não represar e para não inundar.
-    open-pull-requests-limit: 5
+    # ---------- por que cinco não era "o suficiente" ----------
+    # Estava escrito que cinco não represa e não inunda. Em 03/09/2026
+    # havia exatamente CINCO PRs do Dependabot abertos — o teto, cravado
+    # — e as metades que faltavam (`react-dom`, `eslint`, `vitest`) nunca
+    # chegaram a ser abertas. Não é coincidência: o teto batido é o que
+    # as impediu de existir, e sem elas as outras metades não tinham como
+    # instalar.
+    #
+    # A conta com os grupos acima, sobre o `npm outdated` de hoje:
+    # react (1) + lint (1) + vitest (1) + vite (1) + correcoes (1) +
+    # jsdom + zustand + motion = oito. Cinco continuaria estrangulando
+    # três deles, e o modo como estrangula é o pior possível: em silêncio.
+    open-pull-requests-limit: 8
 
+    labels:
+      - dependências
+
+  # ---------- as actions também são dependência ----------
+  # `actions/checkout@v7` e `actions/setup-node@v7` são código de
+  # terceiro que roda com o `GITHUB_TOKEN` do job à mão, e ninguém era
+  # avisado quando saía versão nova — nem quando saía correção de
+  # segurança. É a mesma lacuna que este arquivo abriu para o npm, na
+  # outra metade do CI.
+  #
+  # Isto é também o PRÉ-REQUISITO de fixar as actions por SHA. Fixar por
+  # hash fecha a porta de uma tag ser movida por baixo (o `v7` de hoje
+  # não é objeto imutável), mas sem alguém atualizando os hashes a
+  # correção de segurança para de chegar — troca um risco por outro.
+  # Com esta entrada, o Dependabot atualiza o hash e escreve a versão ao
+  # lado num comentário; sem ela, o pino vira congelamento.
+  - package-ecosystem: github-actions
+    # A raiz, e não /app-react: é onde mora o .github/.
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
     labels:
       - dependências

@@ -41,23 +41,42 @@ const CAMPOS_DO_TOKEN = ["share_id", "share_enabled"];
  * @returns {Promise<Pick<PerfilShare, "share_id"|"share_enabled">|null>}
  */
 const lerToken = async (userId) => {
-  const { data } = await sb
+  const { data, error } = await sb
     .from("perfis_share")
     .select("share_id, share_enabled")
     .eq("user_id", userId)
     .maybeSingle();
+  // Ver o cabeçalho de `buscarPerfil`: `data` nulo tem dois significados
+  // muito diferentes, e o `error` é o único jeito de separá-los.
+  if (error) throw error;
   return data;
 };
 
+// ---------- "não achei" e "não consegui olhar" não são a mesma coisa ----------
+// O `error` das duas consultas era descartado, e as duas saídas viravam
+// `null`. Quem chama lê esse `null` como "esta conta ainda não tem
+// perfil" — e age:
+//
+//   - `salvarPerfil` mescla com `{}` e grava por cima;
+//   - `alternarEstantePublica` faz `!undefined`, que é `true`: um erro
+//     de leitura LIGAVA a estante pública de quem pediu para desligar;
+//   - `reivindicarNick` acha que a conta é nova e regrava `username` e
+//     `display_name` com o que veio do cadastro — apagando um @nick que
+//     a pessoa trocou nas Configurações meses atrás.
+//
+// Nenhum deles é resistente a uma piscada de rede porque nenhum deles
+// tinha como saber. Agora tem: `null` é conta sem perfil, e erro é erro.
 /**
  * @param {string} userId
  * @returns {Promise<PerfilCompleto|null>}
+ * @throws quando a leitura falha — que é diferente de não haver perfil
  */
 export async function buscarPerfil(userId) {
-  const [{ data }, token] = await Promise.all([
+  const [{ data, error }, token] = await Promise.all([
     sb.from("perfis").select("*").eq("user_id", userId).maybeSingle(),
     lerToken(userId),
   ]);
+  if (error) throw error;
   // `data` nulo é conta sem perfil ainda — e nesse caso não há o que
   // mesclar: devolver `{...token}` inventaria um perfil que não existe,
   // e o `salvarPerfil` passaria a criar linha em `perfis` sem querer.
@@ -94,6 +113,9 @@ export function salvarPerfil(userId, campos) {
   const proxima = anterior
     .catch(() => {}) // uma falha anterior não pode travar as gravações seguintes
     .then(async () => {
+      // Sem `|| {}`: uma leitura que FALHA agora estoura aqui, e a
+      // gravação nem acontece. Antes ela virava `{}` e a mescla seguia
+      // como se o perfil estivesse vazio.
       const atual = (await buscarPerfil(userId)) || {};
       // ---------- a gravação se divide em duas ----------
       // O objeto que sobe é o mesmo que desceu, e ele carrega os campos

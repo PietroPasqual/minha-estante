@@ -12,7 +12,7 @@
 // sincronização. Funciona porque `get()` devolve o store inteiro — ver
 // o cabeçalho de uiSlice.js.
 
-import { estaOffline, filaTamanho, filaLimpar } from "../lib/fila";
+import { estaOffline, filaConta, filaTamanho, filaLimpar } from "../lib/fila";
 import { logout } from "../services/authService";
 import { mensagemDeAuth } from "../lib/erroAuth";
 
@@ -74,6 +74,19 @@ export const criarAuthSlice = (set, get) => ({
   // regra que é uma só — trocou de conta, nada de antes fica na tela.
   setUser: (user) => {
     const anterior = get().user;
+
+    // ---------- a fila muda de dono ANTES de tudo ----------
+    // Este é o único lugar do app onde a sessão troca, e por isso é aqui
+    // que a fila passa a apontar para a gaveta da conta nova. Antes o
+    // comentário lá em cima já dizia que `setUser` "limpa estante,
+    // social, fila e telas de uma vez" — a fila era a única das quatro
+    // que ele NÃO tocava, e o que sobrava dela era enviado pela conta
+    // seguinte, com as credenciais dela.
+    //
+    // Trocar de gaveta não apaga nada: o que era de quem saiu continua
+    // guardado na chave de quem saiu, esperando essa pessoa voltar.
+    filaConta(user?.id || null);
+
     if (anterior && anterior.id !== user?.id) {
       set({
         obras: [],
@@ -90,6 +103,7 @@ export const criarAuthSlice = (set, get) => ({
         visitas: 0,
         obrasAmigos: null,
         naoLidas: [],
+        naoLidasQuantas: {},
         perfil: null,
         saindo: false,
         abaPerfil: "perfil",
@@ -117,7 +131,6 @@ export const criarAuthSlice = (set, get) => ({
         feedComentarios: {},
         comentandoEm: null,
         seguindo: null,
-        idsPublicos: [],
         // Mesmo motivo do feed: `carregarColecoes` (colecoesSlice) só
         // busca de novo se `colecoes` estiver vazio OU a última busca
         // tiver mais de 30s — sem zerar aqui, quem trocasse de conta
@@ -127,7 +140,14 @@ export const criarAuthSlice = (set, get) => ({
         colecaoOcupada: new Set(),
       });
     }
-    set({ user });
+
+    // ---------- a contagem é lida SEMPRE, e não só na troca ----------
+    // O bloco acima só roda quando havia uma conta antes. No primeiro
+    // login da sessão não há, e `pendentes` continuaria com o valor que
+    // nasceu na criação do store — zero, porque ali ainda não existia
+    // conta para ler gaveta nenhuma. Com zero, `sincronizar` desiste na
+    // primeira linha e a fila de quem acabou de entrar não sobe.
+    set({ user, pendentes: filaTamanho() });
   },
 
   setPerfil: (perfil) => set({ perfil }),

@@ -25,7 +25,6 @@ const montar = (p = {}) =>
     user: { id: "eu" },
     amizades: [{ de: "eu", para: "amigo", status: "aceita" }],
     seguindo: new Set(),
-    idsPublicos: [],
     feed: null,
     feedCursor: null,
     feedFim: false,
@@ -117,18 +116,14 @@ describe("quem entra no feed", () => {
     expect([...paginaDoFeed.mock.calls[0][0]].sort()).toEqual(["amigo", "eu"]);
   });
 
-  // Quem deixou o perfil público entra no feed de todo mundo, mesmo sem
-  // ninguém seguir — ver supabase/feed-publico.sql.
-  it("quem deixou o perfil público entra também, mesmo sem seguir", async () => {
-    montar({ idsPublicos: ["desconhecido"] });
-    await act(async () => useStore.getState().carregarFeed());
-    expect([...paginaDoFeed.mock.calls[0][0]].sort()).toEqual(["amigo", "desconhecido", "eu"]);
-  });
-
-  // Quem não rodou o feed-publico.sql tem `idsPublicos` como lista
-  // vazia (o padrão do slice), e o feed continua o de sempre.
-  it("sem a lista de públicos, o feed continua o de sempre", async () => {
-    montar();
+  // ---------- o perfil público SAIU da plateia ----------
+  // Ele entrava enquanto a política "atividade publica e publica"
+  // existia. O feed-desligado.sql a derrubou, e desde então pedir a
+  // atividade de um perfil público que você não segue devolve zero
+  // linha: o id só engordava a consulta. A plateia agora é a mesma que
+  // a RLS deixa ver — eu, meus amigos e quem eu sigo.
+  it("perfil público que eu não sigo não entra na consulta", async () => {
+    montar({ seguindo: new Set() });
     await act(async () => useStore.getState().carregarFeed());
     expect([...paginaDoFeed.mock.calls[0][0]].sort()).toEqual(["amigo", "eu"]);
   });

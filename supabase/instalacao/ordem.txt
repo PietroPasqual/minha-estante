@@ -54,3 +54,28 @@ storage-completo.sql
 # ---------- 8. as regras novas de integridade ----------
 # Entram por último porque conferem colunas que as etapas acima criam.
 integridade.sql
+
+# ---------- 8.5 as funções do Bloco 6 ----------
+# Entram DEPOIS das políticas porque o `nao-lidas.sql` cria tabela
+# (`conversas_lidas`) com RLS e políticas próprias, e as outras três são
+# funções que leem tabelas que as etapas acima criaram.
+#
+# Cada uma traz o próprio `revoke ... from public, anon` — o Postgres
+# concede EXECUTE ao PUBLIC em toda função nova, e o Supabase também ao
+# `anon`. Sem o revoke, uma instalação limpa nasceria com o furo que o
+# #218 teve que fechar à mão neste projeto.
+nao-lidas.sql
+resumo-dos-amigos.sql
+criar-grupo-transacional.sql
+contagens-do-feed.sql
+
+# ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
+# Ele reescreve as políticas trocando `auth.uid()` por
+# `(select auth.uid())`, para a função ser avaliada uma vez por consulta
+# em vez de uma vez por LINHA. Como ele age sobre as políticas que já
+# existem, tem de vir depois de todas as etapas que criam política —
+# inclusive o `nao-lidas.sql` logo acima.
+#
+# Rodar fora de ordem não estraga nada: ele lê o catálogo e é
+# idempotente. Só não faria efeito nas políticas ainda não criadas.
+rls-uma-vez-por-consulta.sql

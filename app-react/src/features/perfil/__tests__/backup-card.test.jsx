@@ -3,10 +3,25 @@ import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
 
 const exportarObras = vi.fn();
 const importarObras = vi.fn();
+const baixarRelatorio = vi.fn(() => true);
+const exportarTodosOsDados = vi.fn();
 vi.mock("../../../services/backupService", () => ({
   exportarObras: (...a) => exportarObras(...a),
   importarObras: (...a) => importarObras(...a),
+  baixarRelatorio: (...a) => baixarRelatorio(...a),
+  exportarTodosOsDados: (...a) => exportarTodosOsDados(...a),
 }));
+
+// O retorno da importação passou a ter quatro montes — criadas,
+// duplicadas, inválidas e falhas. Antes era só a lista das criadas, e
+// tudo o que não entrava virava a mesma ausência.
+const resultado = (parcial = {}) => ({
+  criadas: [],
+  duplicadas: 0,
+  invalidas: [],
+  falhas: [],
+  ...parcial,
+});
 
 import { useStore } from "../../../store/useStore";
 import BackupCard from "../BackupCard";
@@ -25,21 +40,101 @@ beforeEach(() => {
   importarObras.mockReset();
   setObras.mockClear();
   mostrarToast.mockClear();
+  baixarRelatorio.mockClear();
+  baixarRelatorio.mockReturnValue(true);
+  exportarTodosOsDados.mockReset();
 });
 
-describe("BackupCard — exportar", () => {
+describe("BackupCard — exportar a estante", () => {
+  it("estante vazia avisa em vez de baixar arquivo vazio", () => {
+    exportarObras.mockImplementation(() => {
+      throw new Error("Nada para exportar ainda.");
+    });
+    montar([]);
+    const { getByRole } = render(<BackupCard />);
+    fireEvent.click(getByRole("button", { name: /Exportar estante/ }));
+    expect(mostrarToast).toHaveBeenCalledWith("Nada para exportar ainda.");
+  });
+
   it("exporta e avisa quantas obras saíram", () => {
     exportarObras.mockReturnValue(5);
     montar([{ id: "1" }]);
-    const { getByText } = render(<BackupCard />);
-    fireEvent.click(getByText(/Exportar dados/));
+    const { getByRole } = render(<BackupCard />);
+    fireEvent.click(getByRole("button", { name: /Exportar estante/ }));
     expect(mostrarToast).toHaveBeenCalledWith("Exportadas 5 obras.");
+  });
+});
+
+// ---------- e "todos os meus dados", que é outra coisa ----------
+// A exportação da estante leva as obras. Esta leva tudo o que o app
+// guarda da conta — e não volta pela importação.
+describe("BackupCard — exportar todos os dados", () => {
+  const arquivo = (parcial = {}) => ({
+    completo: true,
+    contagem: { obras: 12, mensagens: 30 },
+    ...parcial,
+  });
+
+  it("os dois botões são coisas diferentes, e dizem isso", () => {
+    montar([]);
+    const { getByRole } = render(<BackupCard />);
+    expect(getByRole("button", { name: /Exportar estante/ })).toBeTruthy();
+    expect(getByRole("button", { name: /Exportar todos os meus dados/ })).toBeTruthy();
+  });
+
+  it("conta quantos registros saíram", async () => {
+    exportarTodosOsDados.mockResolvedValue(arquivo());
+    montar([]);
+    const { getByText } = render(<BackupCard />);
+    fireEvent.click(getByText(/Exportar todos os meus dados/));
+    await waitFor(() => expect(mostrarToast).toHaveBeenCalledWith("Seus dados saíram: 42 registros."));
+  });
+
+  // Um arquivo furado com cara de completo é pior do que nenhum: a
+  // pessoa guarda e só descobre quando precisa.
+  it("com parte faltando, avisa que está incompleto", async () => {
+    exportarTodosOsDados.mockResolvedValue(
+      arquivo({ completo: false, incompleto: [{ o_que: "mensagens", motivo: "recusou" }] })
+    );
+    montar([]);
+    const { getByText } = render(<BackupCard />);
+    fireEvent.click(getByText(/Exportar todos os meus dados/));
+    await waitFor(() => {
+      expect(mostrarToast.mock.calls.at(-1)[0]).toMatch(/1 parte\(s\) faltaram/);
+    });
+  });
+
+  it("o que está saindo aparece enquanto sai", async () => {
+    let terminar;
+    exportarTodosOsDados.mockImplementation(async (_id, aoAndar) => {
+      aoAndar({ feitas: 3, total: 19, o_que: "sessoes_de_leitura" });
+      return new Promise((r) => (terminar = () => r(arquivo())));
+    });
+    montar([]);
+    const { getByRole, findByText } = render(<BackupCard />);
+    fireEvent.click(getByRole("button", { name: /Exportar todos os meus dados/ }));
+
+    // o `_` do nome da fonte não vai para a tela
+    await findByText(/sessoes de leitura/);
+    expect(getByRole("button", { name: /Reunindo/ }).disabled).toBe(true);
+    terminar();
+    await waitFor(() => expect(mostrarToast).toHaveBeenCalled());
+  });
+
+  it("falha ao exportar chega à tela com o motivo", async () => {
+    exportarTodosOsDados.mockRejectedValue(new Error("O navegador bloqueou o download."));
+    montar([]);
+    const { getByText } = render(<BackupCard />);
+    fireEvent.click(getByText(/Exportar todos os meus dados/));
+    await waitFor(() =>
+      expect(mostrarToast).toHaveBeenCalledWith("O navegador bloqueou o download.")
+    );
   });
 });
 
 describe("BackupCard — importar", () => {
   it("importa e põe as novas na estante", async () => {
-    importarObras.mockResolvedValue([{ id: "n1", name: "Berserk" }]);
+    importarObras.mockResolvedValue(resultado({ criadas: [{ id: "n1", name: "Berserk" }] }));
     montar([{ id: "velha", name: "Outra" }]);
     const { container } = render(<BackupCard />);
     const input = container.querySelector('input[type="file"]');
@@ -50,28 +145,116 @@ describe("BackupCard — importar", () => {
     expect(ids).toEqual(["n1", "velha"]);
   });
 
-  it("nada novo não mexe na estante, só avisa", async () => {
-    importarObras.mockResolvedValue([]);
+  it("tudo duplicado não mexe na estante, e é dito assim", async () => {
+    importarObras.mockResolvedValue(resultado({ duplicadas: 3 }));
     montar([{ id: "velha" }]);
     const { container } = render(<BackupCard />);
     const input = container.querySelector('input[type="file"]');
     fireEvent.change(input, { target: { files: [arquivo()] } });
 
-    await waitFor(() =>
-      expect(mostrarToast).toHaveBeenCalledWith("Todas as obras do arquivo já estão na estante.")
-    );
+    await waitFor(() => expect(mostrarToast).toHaveBeenCalledWith("3 já estavam aqui."));
     expect(setObras).not.toHaveBeenCalled();
   });
 
-  it("arquivo inválido avisa sem travar", async () => {
-    importarObras.mockRejectedValue(new Error("json malformado"));
+  // ---------- a mentira que este bloco veio corrigir ----------
+  // Com TODAS as obras falhando, `criadas` vinha vazia — e a tela lia
+  // essa ausência como "já estavam todas aqui". A pessoa fechava o app
+  // achando que o backup tinha entrado.
+  it("com tudo falhando, NÃO diz que já estavam aqui", async () => {
+    const falhas = Array.from({ length: 300 }, (_, i) => ({
+      linha: i + 1,
+      nome: "Obra " + i,
+      motivo: "recusada pelo servidor",
+    }));
+    importarObras.mockResolvedValue(resultado({ falhas }));
+    montar([]);
+    const { container, findByText } = render(<BackupCard />);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
+
+    await waitFor(() => expect(mostrarToast).toHaveBeenCalled());
+    const dito = mostrarToast.mock.calls.at(-1)[0];
+    expect(dito, "a frase antiga voltou").not.toMatch(/já estava/i);
+    expect(dito).toMatch(/300 não entraram/);
+    expect(setObras).not.toHaveBeenCalled();
+
+    // e o que não entrou fica na tela, com como saber o quê
+    await findByText(/300 obra\(s\) não entraram/);
+  });
+
+  it("o relatório do que não entrou pode ser baixado", async () => {
+    const r = resultado({
+      criadas: [{ id: "n1", name: "Boa" }],
+      falhas: [{ linha: 2, nome: "Ruim", motivo: "recusada pelo servidor" }],
+    });
+    importarObras.mockResolvedValue(r);
+    montar([]);
+    const { container, findByText } = render(<BackupCard />);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
+
+    fireEvent.click(await findByText(/Baixar relatório/));
+    expect(baixarRelatorio).toHaveBeenCalledWith(r);
+  });
+
+  it("o progresso da importação aparece enquanto ela anda", async () => {
+    let terminar;
+    importarObras.mockImplementation(async (_f, _o, _u, aoAndar) => {
+      aoAndar({ feitas: 10, total: 25 });
+      return new Promise((r) => (terminar = () => r(resultado({ criadas: [] }))));
+    });
+    montar([]);
+    const { container, findByText } = render(<BackupCard />);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
+    await findByText(/Importando 10 de 25/);
+    terminar();
+    await waitFor(() => expect(mostrarToast).toHaveBeenCalled());
+  });
+
+  it("navegador que bloqueia o relatório avisa, em vez de não fazer nada", async () => {
+    baixarRelatorio.mockReturnValue(false);
+    importarObras.mockResolvedValue(
+      resultado({ falhas: [{ linha: 1, nome: "X", motivo: "recusada" }] })
+    );
+    montar([]);
+    const { container, findByText } = render(<BackupCard />);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
+    fireEvent.click(await findByText(/Baixar relatório/));
+    await waitFor(() =>
+      expect(mostrarToast).toHaveBeenCalledWith("O navegador bloqueou o download.")
+    );
+  });
+
+  it("importação sem problema nenhum não mostra painel de falhas", async () => {
+    importarObras.mockResolvedValue(resultado({ criadas: [{ id: "n1", name: "Boa" }] }));
+    montar([]);
+    const { container, queryByText } = render(<BackupCard />);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
+
+    await waitFor(() => expect(setObras).toHaveBeenCalled());
+    expect(queryByText(/Baixar relatório/)).toBeNull();
+  });
+
+  // "Inválido ou corrompido" para todo caso não dava a ninguém o que
+  // fazer a respeito. A mensagem do serviço diz QUAL é o problema.
+  it("o motivo real do arquivo recusado chega à tela", async () => {
+    importarObras.mockRejectedValue(new Error("Arquivo de uma versão mais nova (2)."));
     montar([]);
     const { container } = render(<BackupCard />);
-    const input = container.querySelector('input[type="file"]');
-    fireEvent.change(input, { target: { files: [arquivo()] } });
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
 
     await waitFor(() =>
-      expect(mostrarToast).toHaveBeenCalledWith("Arquivo inválido ou corrompido.")
+      expect(mostrarToast).toHaveBeenCalledWith("Arquivo de uma versão mais nova (2).")
     );
   });
 
@@ -98,7 +281,7 @@ describe("BackupCard — importar", () => {
       ],
     });
 
-    terminar([{ id: "n1", name: "Berserk" }]);
+    terminar(resultado({ criadas: [{ id: "n1", name: "Berserk" }] }));
     await waitFor(() => expect(setObras).toHaveBeenCalled());
 
     const ids = setObras.mock.calls.at(-1)[0].map((o) => o.id);

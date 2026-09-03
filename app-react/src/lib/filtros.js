@@ -6,6 +6,32 @@ const texto = (s) => String(s || "").toLowerCase();
 
 import { estaArquivada } from "./arquivo";
 
+// ---------- a regra da busca, sozinha ----------
+// Ela saiu de dentro do `filtrarObras` para a estante PÚBLICA poder usar
+// a mesma coisa. Repetir "nome, #tag ou pasta" numa segunda tela seria
+// duas regras para o mesmo botão: a primeira vez que alguém mudasse uma
+// delas, a outra ficaria para trás sem ninguém notar.
+//
+// `#alguma` procura a tag EXATA; sem `#`, procura pedaço de nome, de tag
+// ou de pasta.
+//
+// `tagsDa` existe por causa da tag reservada `_arquivada`. Na estante
+// privada ela é buscável e isso é irrelevante — são as suas obras, e a
+// tela de Arquivo é justamente onde elas aparecem. Na pública, buscar
+// nas tags cruas deixaria um estranho digitar `_arquivada` e encontrar o
+// que o dono escondeu. Lá se passa o `tagsVisiveis`.
+export function combinaComBusca(obra, busca, tagsDa = (o) => o.tags || []) {
+  const q = texto(busca).trim();
+  if (!q) return true;
+  const soTag = q.startsWith("#") ? q.slice(1) : null;
+  const tags = tagsDa(obra) || [];
+  return soTag
+    ? tags.some((t) => texto(t) === soTag)
+    : texto(obra.name).includes(q) ||
+        tags.some((t) => texto(t).includes(q)) ||
+        texto(obra.serie).includes(q);
+}
+
 export function filtrarObras(obras, criterios = {}) {
   const {
     aba = "todos",
@@ -44,17 +70,7 @@ export function filtrarObras(obras, criterios = {}) {
   if (notaMin > 0) r = r.filter((o) => Number(o.rating) >= notaMin);
 
   // busca por nome, #tag ou pasta
-  const q = texto(busca).trim();
-  if (q) {
-    const soTag = q.startsWith("#") ? q.slice(1) : null;
-    r = r.filter((o) =>
-      soTag
-        ? (o.tags || []).some((t) => texto(t) === soTag)
-        : texto(o.name).includes(q) ||
-          (o.tags || []).some((t) => texto(t).includes(q)) ||
-          texto(o.serie).includes(q)
-    );
-  }
+  if (texto(busca).trim()) r = r.filter((o) => combinaComBusca(o, busca));
 
   // ordenação
   if (ordem === "az") r.sort((a, b) => a.name.localeCompare(b.name));

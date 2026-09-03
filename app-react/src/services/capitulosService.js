@@ -16,6 +16,36 @@ import { lerSerie as lerSerieTmdb, lerFilme, lerLista } from "../lib/tmdb";
 // e a capa oficial. Tenta MangaDex primeiro (mais atualizado para
 // manhwa/scan) e cai para o AniList.
 
+// O `MANGADEX_BASE` saiu daqui junto com os proxies públicos: a URL da
+// API agora é montada dentro da Edge Function, que é quem fala com o
+// MangaDex. O merge do #216 o trouxe de volta por estar no mesmo bloco
+// das constantes de classificação — e o lint pegou, órfão.
+
+// ---------- descobrir não é o mesmo que acompanhar ----------
+// O MangaDex classifica cada obra em `safe`, `suggestive`, `erotica` ou
+// `pornographic`, e a consulta pedia as QUATRO em todo lugar. Quem
+// digitava três letras na caixa de nome podia receber capa e título
+// pornográficos sem ter pedido nada disso — a lista de sugestões é o
+// primeiro lugar do app onde aparece obra que a pessoa não escolheu.
+//
+// A separação aqui é entre DESCOBRIR e ACOMPANHAR, e ela não é
+// cosmética:
+//
+//   DESCOBRIR   a lista de sugestões enquanto se digita. Mostra obra
+//               que ninguém pediu, então vai só até `suggestive`.
+//   ACOMPANHAR  a contagem de capítulos, o feed e o mapa de volumes de
+//               uma obra que JÁ está na estante, buscada pelo nome que
+//               a própria pessoa escolheu. Estreitar aqui não protege
+//               ninguém: só quebra a contagem de quem já acompanha uma
+//               obra adulta, que é dado dela e não convite a nada.
+//
+// Se um dia houver uma preferência explícita ("quero ver conteúdo
+// adulto na busca"), é ESTA constante que ela troca — e o filtro do
+// `buscarSugestoes` lá embaixo, que é o segundo portão.
+const CLASSIFICACAO_DESCOBERTA = "&contentRating[]=safe&contentRating[]=suggestive";
+const CLASSIFICACAO_COMPLETA =
+  "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic";
+
 // ---------- Onde procurar cada tipo de obra ----------
 // O app rastreia seis tipos, mas a busca era toda de mangá: procurar um
 // ANIME devolvia a contagem de capítulos do mangá dele e gravava isso
@@ -106,7 +136,8 @@ export const ESTADO_ANILIST = {
 export async function buscarViaMangaDex(nome) {
   const path =
     "/manga?limit=5&order[relevance]=desc" +
-    "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic" +
+    // acompanhar: a obra veio do nome que a pessoa escolheu
+    CLASSIFICACAO_COMPLETA +
     "&includes[]=cover_art" +
     "&title=" +
     encodeURIComponent(nome);
@@ -646,8 +677,26 @@ export async function buscarCapasDe(obras, aoProgresso, deveParar) {
 
 // Sugestões enquanto a pessoa digita o nome: várias opções com capa e
 // total de capítulos, para escolher em vez de digitar tudo na mão.
-export const buscarSugestoes = (nome, tipo = "manga", limite = 5) =>
-  comCache(nome, tipo, limite, () => buscarSugestoesNaRede(nome, tipo, limite));
+//
+// ---------- o segundo portão, e por que ele fica FORA do cache -------
+// O primeiro portão é a consulta (ver CLASSIFICACAO_DESCOBERTA e o
+// `isAdult: false` do AniList). Este aqui pega o que passou mesmo assim:
+//
+//   - a mescla junta MangaDex e AniList por id, e um item pode entrar
+//     pela lista de um catálogo carregando o `adulto` do outro;
+//   - a Open Library e o TMDB têm cada um a sua noção de adulto, e o
+//     `lib/catalogo.js` já a traduz para o mesmo campo `adulto`;
+//   - e, sobretudo, o cache do aparelho guarda a resposta ANTIGA. Quem
+//     buscou ontem tem no localStorage uma lista montada sem o filtro,
+//     e o `comCache` a devolve sem ir à rede — por isso o filtro
+//     envolve o cache em vez de morar dentro dele. Dentro, a busca
+//     velha continuaria passando até o cache vencer.
+export const buscarSugestoes = async (nome, tipo = "manga", limite = 5) => {
+  const lista = await comCache(nome, tipo, limite, () =>
+    buscarSugestoesNaRede(nome, tipo, limite)
+  );
+  return (lista || []).filter((s) => s && s.adulto !== true);
+};
 
 async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
   if (!nome || nome.trim().length < 3) return [];
@@ -735,9 +784,14 @@ async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
 async function sugestoesViaAniList(termo, fonte, limite) {
   try {
     const res = await anilistFetch(
+      // `isAdult: false` é o mesmo portão do CLASSIFICACAO_DESCOBERTA do
+      // MangaDex, do outro lado: sem ele, o AniList devolvia hentai na
+      // lista de sugestões de quem digitou um nome parecido. É argumento
+      // do `media`, não filtro depois — o que não vem não gasta
+      // requisição nem chega perto da tela.
       `query ($q: String, $t: MediaType, $n: Int) {
          Page(perPage: $n) {
-           media(search: $q, type: $t, sort: SEARCH_MATCH) {
+           media(search: $q, type: $t, sort: SEARCH_MATCH, isAdult: false) {
              ${CAMPOS_SUGESTAO}
            }
          }
@@ -777,7 +831,7 @@ async function sugestoesViaMangaDex(termo, limite) {
   try {
     const path =
       `/manga?limit=${limite}&order[relevance]=desc` +
-      "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic" +
+      CLASSIFICACAO_DESCOBERTA +
       "&includes[]=cover_art&title=" +
       encodeURIComponent(termo);
 
@@ -846,7 +900,8 @@ export async function buscarVolumes(nome) {
   try {
     const busca = await mangadexFetch(
       "/manga?limit=5&order[relevance]=desc" +
-        "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic" +
+        // acompanhar: o mapa de volumes é de uma obra já escolhida
+        CLASSIFICACAO_COMPLETA +
         "&title=" +
         encodeURIComponent(termo)
     );
