@@ -32,6 +32,7 @@ export default function PerfilAmigo() {
     alternarSeguir,
     user,
     abrirDenuncia,
+    garantirPerfilDe,
   } = useCampos(
     "amigoPerfilAberto",
     "fecharPerfilAmigo",
@@ -43,7 +44,8 @@ export default function PerfilAmigo() {
     "seguindo",
     "alternarSeguir",
     "user",
-    "abrirDenuncia"
+    "abrirDenuncia",
+    "garantirPerfilDe"
   );
   const [obras, setObras] = useState(null);
   // "não deu para carregar" e "ainda carregando" eram o MESMO estado
@@ -107,6 +109,13 @@ export default function PerfilAmigo() {
       vivo = false;
     };
   }, [amigoPerfilAberto.id, mostrarToast, verEstante]);
+
+  // Perfil de quem não é amigo não vem no `nomes` do `carregarSocial` —
+  // é o caso das sugestões. Sem isto a tela cai no padrão `amigos` e diz
+  // "estante fechada" sobre quem tem a estante em `publico`.
+  useEffect(() => {
+    garantirPerfilDe(amigoPerfilAberto.id);
+  }, [amigoPerfilAberto.id, garantirPerfilDe]);
 
   // ---------- as listas ----------
   // Consulta separada da estante porque a resposta é outra (nome,

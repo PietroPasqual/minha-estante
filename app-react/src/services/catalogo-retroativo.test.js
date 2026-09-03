@@ -28,6 +28,18 @@ describe("as promessas escritas no script", () => {
     expect(texto).toContain("t.tipo = o.tipo");
   });
 
+  // ---------- e no casamento por LINK também ----------
+  // Esta faltava, e a falta era um defeito de verdade: o id numérico do
+  // MyAnimeList e o do TMDB são escopados pela espécie —
+  // `myanimelist.net/manga/1` e `/anime/1` são obras diferentes com o
+  // mesmo número. A expressão regular extrai só o número, então sem a
+  // condição de tipo uma obra podia ser ligada, em definitivo, à mídia
+  // errada. Reproduzido num Postgres antes de corrigir.
+  it("exige que o tipo bata no casamento por link", () => {
+    const porId = texto.slice(texto.indexOf("por_id as ("));
+    expect(porId.slice(0, porId.indexOf("),"))).toContain("m.tipo = l.obra_tipo");
+  });
+
   // Entre montar a lista e gravar pode ter passado um `vincular_midia`
   // de alguém usando o app. Quem escolheu à mão ganha de quem adivinhou.
   it("o update reconfere que a coluna continua nula", () => {

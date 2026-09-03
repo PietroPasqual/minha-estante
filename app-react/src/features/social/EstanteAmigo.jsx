@@ -24,6 +24,7 @@ export default function EstanteAmigo() {
     nomes,
     amizades,
     seguindo,
+    garantirPerfilDe,
   } = useCampos(
     "amigoAberto",
     "fecharEstanteAmigo",
@@ -33,7 +34,8 @@ export default function EstanteAmigo() {
     "abrirDenuncia",
     "nomes",
     "amizades",
-    "seguindo"
+    "seguindo",
+    "garantirPerfilDe"
   );
   const [obras, setObras] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -51,6 +53,12 @@ export default function EstanteAmigo() {
   const estanteVisivel = (nomes[amigoAberto.id] || {}).estanteVisivel;
   const relacao = relacaoCom(user && user.id, amigoAberto.id, { amizades, seguindo });
   const verEstante = podeVerEstante(relacao, estanteVisivel);
+
+  // Mesma razão do PerfilAmigo: esta tela também é alcançável para quem
+  // não é amigo, e sem o perfil ela cai no padrão fechado.
+  useEffect(() => {
+    garantirPerfilDe(amigoAberto.id);
+  }, [amigoAberto.id, garantirPerfilDe]);
 
   useEffect(() => {
     if (!verEstante) {

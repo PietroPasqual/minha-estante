@@ -150,6 +150,7 @@ with
 do_link as (
   select
     o.id as obra_id,
+    o.tipo as obra_tipo,
     case
       when o.link ~* 'mangadex\.org/title/'
         then substring(o.link from 'mangadex\.org/title/([0-9a-fA-F-]{36})')
@@ -178,15 +179,37 @@ do_link as (
 -- Cada obra vira no máximo UMA linha aqui: se o link tem id de duas
 -- fontes (não acontece, mas o banco não sabe disso), as duas viram
 -- candidatas e o `count(*) = 1` lá embaixo desiste.
+--
+-- ---------- o TIPO tem de bater aqui também ----------
+-- Esta condição faltava, e a falta era um defeito de verdade: o id
+-- numérico do MyAnimeList e o do TMDB são ESCOPADOS PELA ESPÉCIE.
+-- `myanimelist.net/manga/1` e `myanimelist.net/anime/1` são obras
+-- diferentes com o mesmo número, e o mesmo vale para
+-- `themoviedb.org/movie/1` e `/tv/1`. A expressão regular acima extrai
+-- só o número e joga a espécie fora, entao sem esta linha uma obra
+-- podia ser ligada, em definitivo, à mídia errada.
+--
+-- A comparação e com `o.tipo`, o mesmo par do `por_titulo` logo abaixo,
+-- e pelo mesmo motivo escrito la: "Berserk" mangá e "Berserk" anime são
+-- linhas diferentes do catálogo, com progresso, capa e nota da
+-- comunidade diferentes.
+--
+-- O `mangadex` e o `imdb` não precisariam (o primeiro usa uuid, o
+-- segundo um `tt` único entre filme e série), mas a condição vale para
+-- todos: uma regra de vínculo com exceção por fonte é uma regra que a
+-- próxima fonte vai esquecer.
 por_id as (
   select l.obra_id, m.id as midia_id
     from do_link l
     join public.midias m on (
-         (l.mangadex is not null and m.ids_externos ->> 'mangadex' = l.mangadex)
-      or (l.anilist  is not null and m.ids_externos ->> 'anilist'  = l.anilist)
-      or (l.mal      is not null and m.ids_externos ->> 'mal'      = l.mal)
-      or (l.tmdb     is not null and m.ids_externos ->> 'tmdb'     = l.tmdb)
-      or (l.imdb     is not null and m.ids_externos ->> 'imdb'     = l.imdb)
+      m.tipo = l.obra_tipo
+      and (
+           (l.mangadex is not null and m.ids_externos ->> 'mangadex' = l.mangadex)
+        or (l.anilist  is not null and m.ids_externos ->> 'anilist'  = l.anilist)
+        or (l.mal      is not null and m.ids_externos ->> 'mal'      = l.mal)
+        or (l.tmdb     is not null and m.ids_externos ->> 'tmdb'     = l.tmdb)
+        or (l.imdb     is not null and m.ids_externos ->> 'imdb'     = l.imdb)
+      )
     )
 ),
 

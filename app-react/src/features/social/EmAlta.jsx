@@ -14,7 +14,17 @@ import "./social.css";
 //
 // A tela lê a tabela pronta pela `em_alta_agora()`. Nada de `atividades`
 // aqui: ver o cabeçalho do supabase/em-alta.sql.
-export default function EmAlta({ aoAbrirMidia }) {
+//
+// ---------- por que as linhas NÃO são clicáveis ----------
+// Elas nasceram como botões, com um `aoAbrirMidia` que ninguém passava:
+// pareciam clicáveis e não faziam nada. O motivo é que o destino não
+// existe — este app não tem tela de MÍDIA, só de obra da SUA estante, e
+// uma obra em alta pode não estar na sua.
+//
+// Botão morto é pior que texto: ele promete. Enquanto a tela de mídia
+// não existir, a lista é uma lista. Quem for criá-la troca o `<div>` de
+// baixo por um botão e passa o destino aqui — é a única mudança.
+export default function EmAlta() {
   // `null` é "ainda perguntando", `[]` é "não há nada". São dois textos
   // diferentes, e trocá-los faria a tela dizer "ninguém mexeu em nada"
   // enquanto a resposta estava no ar.
@@ -48,10 +58,9 @@ export default function EmAlta({ aoAbrirMidia }) {
     <ul className="em-alta">
       {lista.map((m) => (
         <li key={m.midia_id}>
-          {/* Tocar abre a MÍDIA, e não a estante de ninguém. O número é
-              sobre um conjunto de pessoas; daqui não se chega a nenhuma
-              delas, e isso é o desenho, não uma falta. */}
-          <button type="button" className="em-alta-item" onClick={() => aoAbrirMidia?.(m)}>
+          {/* Daqui não se chega a pessoa nenhuma, e isso é o desenho: o
+              número é sobre um conjunto. */}
+          <div className="em-alta-item">
             <Capa url={m.capa_url} nome={m.titulo} />
             <span className="em-alta-texto">
               <strong>{m.titulo}</strong>
@@ -60,7 +69,7 @@ export default function EmAlta({ aoAbrirMidia }) {
                 {m.tipo ? ` · ${tipoDe(m).label}` : ""}
               </span>
             </span>
-          </button>
+          </div>
         </li>
       ))}
     </ul>

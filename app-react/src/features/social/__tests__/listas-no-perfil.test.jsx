@@ -18,6 +18,7 @@ import { useStore } from "../../../store/useStore";
 import PerfilAmigo from "../PerfilAmigo";
 
 const AMIGA = [{ de: "eu", para: "ana", status: "aceita" }];
+const garantirPerfilDe = vi.fn();
 
 const montar = (p = {}) =>
   useStore.setState({
@@ -32,6 +33,7 @@ const montar = (p = {}) =>
     abrirDenuncia: vi.fn(),
     alternarSeguir: vi.fn(),
     responderAmizade: vi.fn(),
+    garantirPerfilDe,
     ...p,
   });
 
@@ -130,5 +132,30 @@ describe("quem não vê a estante não vê as listas", () => {
 
     await waitFor(() => expect(container.textContent).toContain("mantém a estante fechada"));
     expect(listasDoPerfil).not.toHaveBeenCalled();
+  });
+});
+
+// ---------- o perfil de quem NÃO é amigo ----------
+// `carregarSocial` preenche `nomes` só com quem aparece em `amizades`.
+// As sugestões mostram justamente quem NÃO é amigo: sem buscar o perfil,
+// a tela caía no padrão `amigos` e dizia "mantém a estante fechada"
+// sobre alguém cuja estante a `sugestoes_de_perfil` EXIGE que esteja em
+// `publico`. A tela contradizia o banco, escondendo o que estava aberto.
+describe("perfil de estranho pede o perfil ao abrir", () => {
+  it("pergunta ao store por quem não está em `nomes`", async () => {
+    montar({ amizades: [], nomes: {} });
+    render(<PerfilAmigo />);
+    await waitFor(() => expect(garantirPerfilDe).toHaveBeenCalledWith("ana"));
+  });
+
+  // Com o perfil já carregado, a estante pública abre — e é este o
+  // caminho que o cartão de sugestões produz depois do `garantirPerfilDe`.
+  it("com o perfil carregado, a estante pública abre para o estranho", async () => {
+    obrasDoAmigo.mockResolvedValue([{ id: "o1", name: "Berserk", favorite: true, tags: [] }]);
+    montar({ amizades: [], nomes: { ana: { nome: "Ana", estanteVisivel: "publico" } } });
+    const { container } = render(<PerfilAmigo />);
+
+    await waitFor(() => expect(container.textContent).toContain("Berserk"));
+    expect(container.textContent).not.toContain("mantém a estante fechada");
   });
 });

@@ -169,4 +169,19 @@ describe("as regras moram no SQL", () => {
   it("deixa marcado onde o bloqueio entra, quando existir", () => {
     expect(sql).toMatch(/BLOQUEIO ENTRA AQUI/);
   });
+
+  // ---------- o cabeçalho não pode prometer mais que o código ----------
+  // A primeira versão dizia que a função excluía quem eu recusei. Não
+  // excluía: `responderAmizade(false)` chama `removerAmizade`, que APAGA
+  // a linha em vez de guardar "recusado", então não há registro nenhum
+  // da recusa para o `not exists` consultar. Prometer no comentário o
+  // que o código não faz é como se erra numa regra de privacidade.
+  it("admite que quem eu recusei ainda pode ser sugerido", () => {
+    expect(sql).toMatch(/quem AINDA ENTRA/);
+    expect(sql).toContain("removerAmizade");
+  });
+
+  it("e não afirma o contrário em lugar nenhum", () => {
+    expect(sql).not.toMatch(/sugerir quem eu\s*--?\s*recusei é pior que ruído/);
+  });
 });

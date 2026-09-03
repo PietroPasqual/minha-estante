@@ -535,12 +535,12 @@
 
 /* ---------- em alta esta semana ---------- */
 .em-alta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+/* Uma linha de leitura, não um controle: não há tela de mídia para
+   abrir, e um `:hover` que acende sugeriria que há. Ver EmAlta.jsx. */
 .em-alta-item {
   display: flex; align-items: center; gap: 12px; width: 100%;
-  background: none; border: none; padding: 8px 4px; font: inherit; color: inherit;
-  cursor: pointer; text-align: left; border-radius: 8px;
+  padding: 8px 4px; text-align: left;
 }
-.em-alta-item:hover { background: var(--card-2, rgba(255, 255, 255, 0.04)); }
 .em-alta-item .cover { width: 40px; height: 58px; flex-shrink: 0; border-radius: 4px; }
 /* `min-width: 0` para o título longo truncar em vez de empurrar a linha. */
 .em-alta-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

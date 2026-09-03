@@ -307,6 +307,37 @@ export const criarSocialSlice = (set, get) => ({
   //
   // A tela vira ANTES da rede e desfaz se falhar, como o interruptor do
   // feed — um botão que espera a resposta parece travado no celular.
+  // ---------- o perfil de quem NÃO é amigo ----------
+  // `carregarSocial` preenche `nomes` só com quem aparece em `amizades`.
+  // Isso bastava enquanto todo perfil alcançável era de um amigo — e
+  // deixou de bastar com as sugestões, que mostram justamente quem NÃO
+  // é: o `PerfilAmigo` abria sem `estanteVisivel`, caía no padrão
+  // `amigos` e dizia "mantém a estante fechada" sobre alguém cuja
+  // estante a função exige que esteja em `publico`. A tela contradizia
+  // o banco, e no pior sentido: escondendo o que estava aberto.
+  //
+  // Buscar em vez de confiar no que a sugestão trouxe é deliberado. Dá
+  // para carregar o cartão e abrir o perfil um minuto depois de a
+  // pessoa ter fechado a estante; o valor que vale é o do banco AGORA.
+  // A política `perfil publico e publico` (supabase/seguidores.sql) é
+  // quem permite ler — e se ela recusar, o `nomesDe` volta vazio e a
+  // tela continua no padrão fechado, que é o lado certo de falhar.
+  //
+  // Uma vez por pessoa: quem já está em `nomes` não é buscado de novo.
+  garantirPerfilDe: async (userId) => {
+    const { user, nomes } = get();
+    if (!user || !userId || userId === user.id || nomes[userId]) return;
+    try {
+      const achados = await socialService.nomesDe([userId]);
+      if (!achados[userId]) return;
+      // Relê o `nomes` do store em vez de espalhar o do fechamento: uma
+      // carga do social pode ter chegado enquanto esta busca ia e voltava.
+      set({ nomes: { ...get().nomes, [userId]: achados[userId] } });
+    } catch (e) {
+      /* sem nome é o estado de antes; a tela já sabe lidar com ele */
+    }
+  },
+
   alternarSeguir: async (quem) => {
     const { user, seguindo } = get();
     if (!user || !quem || quem === user.id) return;

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, cleanup, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -85,17 +85,28 @@ describe("Em alta esta semana", () => {
     expect(titulos).toEqual(["Berserk", "Vinland Saga"]);
   });
 
-  // Daqui não se chega a pessoa nenhuma, e isso é o desenho: o número é
-  // sobre um conjunto.
-  it("tocar entrega a MÍDIA, não a estante de ninguém", async () => {
-    const aoAbrirMidia = vi.fn();
+  // ---------- nada aqui é clicável, e é de propósito ----------
+  // As linhas nasceram como botões com um callback que NINGUÉM passava:
+  // pareciam clicáveis e não faziam nada. O teste antigo escondia isso
+  // porque ele mesmo passava o callback que a aplicação não passa.
+  //
+  // O destino não existe: o app não tem tela de mídia, só de obra da sua
+  // estante. Botão morto é pior que texto, porque promete.
+  it("não desenha botão nenhum", async () => {
     emAltaAgora.mockResolvedValue(LISTA);
-    const { getByText } = render(<EmAlta aoAbrirMidia={aoAbrirMidia} />);
+    const { container } = render(<EmAlta />);
 
-    await waitFor(() => expect(getByText("Berserk")).toBeTruthy());
-    fireEvent.click(getByText("Berserk"));
-    expect(aoAbrirMidia).toHaveBeenCalledWith(LISTA[0]);
-    expect(aoAbrirMidia.mock.calls[0][0]).not.toHaveProperty("user_id");
+    await waitFor(() => expect(container.textContent).toContain("Berserk"));
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+    expect(container.querySelectorAll("a")).toHaveLength(0);
+  });
+
+  // Se um dia a tela de mídia existir, este teste cai junto com o
+  // `<div>` — e é assim que ele avisa que a decisão mudou.
+  it("a lista monta sem receber prop nenhuma", async () => {
+    emAltaAgora.mockResolvedValue(LISTA);
+    const { container } = render(<EmAlta />);
+    await waitFor(() => expect(container.textContent).toContain("Vinland Saga"));
   });
 });
 

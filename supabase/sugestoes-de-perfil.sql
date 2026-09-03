@@ -38,8 +38,25 @@
 --    quem NÃO entra           eu mesmo, quem já é meu amigo, quem tem
 --                             convite parado comigo (nos dois sentidos)
 --                             e quem eu já sigo. Sugerir quem já está na
---                             minha lista é ruído; sugerir quem eu
---                             recusei é pior que ruído.
+--                             minha lista é ruído.
+--
+--    quem AINDA ENTRA, e      quem eu recusei. É limitação conhecida, e
+--    não devia                não esquecimento: recusar um convite chama
+--                             `removerAmizade`, que APAGA a linha em vez
+--                             de guardar "recusado" — então não existe,
+--                             no banco, registro nenhum da recusa para
+--                             este `not exists` consultar.
+--
+--                             A primeira versão deste cabeçalho dizia
+--                             que a função excluía quem eu recusei. Não
+--                             excluía. Prometer no comentário o que o
+--                             código não faz é como se erra numa regra
+--                             de privacidade.
+--
+--                             Guardar a recusa é tabela nova, e é a
+--                             MESMA peça do bloqueio (ver abaixo): as
+--                             duas são "esta pessoa não deve mais
+--                             aparecer para mim".
 --
 --  ---------- o buraco que este arquivo torna visível ----------
 --  O app tem denúncia (`DenunciarModal`) e NÃO tem bloqueio. Sugerir
@@ -128,6 +145,10 @@ as $$
   -- ⚠️ O BLOQUEIO ENTRA AQUI, quando existir. Um quarto `not exists`
   -- sobre a tabela de bloqueios, olhando os dois sentidos (quem eu
   -- bloqueei e quem me bloqueou) — e nada mais neste arquivo muda.
+  --
+  -- A MESMA tabela resolve o convite recusado, que hoje não deixa
+  -- rastro nenhum (ver o cabeçalho): recusar passaria a gravar um
+  -- "dispensado por mim", e este mesmo `not exists` já o cobriria.
   elegiveis as (
     select p.user_id, p.display_name, p.avatar_url
       from public.perfis p, eu
