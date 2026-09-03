@@ -5,7 +5,7 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-09-02.
+Atualizado em 2026-09-03.
 
 ---
 
@@ -204,6 +204,39 @@ estante dele.
   de segurança. Ela interessa por outro motivo: **existe**, o que abre a
   porta de casar nomes de obra no banco — que é justamente a decisão da
   Trilha, no item 6.
+
+
+## 11. Os índices das chaves estrangeiras — de propósito NÃO criados
+
+O advisor de desempenho aponta **8 chaves estrangeiras sem índice**:
+
+| tabela | chave | linhas hoje |
+|---|---|---|
+| `atividades` | `colecao`, `midia_id`, `obra_id` | 87 |
+| `comentarios` | `user_id` | 4 |
+| `curtidas` | `user_id` | — |
+| `grupo_mensagens` | `de` | 0 |
+| `grupos` | `dono` | — |
+| `obras` | `compartilhada_de` | 886 |
+
+**Não foram criados, e a razão está medida.** Nessas contagens o
+planejador prefere varredura sequencial; um índice novo seria custo de
+escrita e disco sem uso. E há prova de que o projeto já indexa demais
+para o próprio tamanho: o mesmo advisor lista **15 índices que nunca
+foram usados**, incluindo o `obras_user_updated_idx`, na maior tabela.
+Criar mais oito faria 23.
+
+**Quando isso muda:** no dia em que a exclusão de conta existir. Apagar
+o usuário do Auth cascateia por `curtidas_user_id_fkey`,
+`comentarios_user_id_fkey`, `grupo_mensagens_de_fkey` e
+`grupos_dono_fkey` — e cascata sem índice é varredura completa em cada
+tabela. Aí eles deixam de ser otimização e viram requisito. Está
+anotado aqui, e não numa migração, porque a hora é junto da função de
+exclusão.
+
+Os 15 índices sem uso também **não** foram removidos: apagar índice é
+destrutivo, e "sem uso" é medido desde a última reinicialização das
+estatísticas — pode estar dizendo menos do que parece.
 
 ---
 
