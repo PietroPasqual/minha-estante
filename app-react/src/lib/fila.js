@@ -193,7 +193,10 @@ function adotarFilaAntiga(dono) {
     return null;
   }
   const minha = lerJson(chaveDe(dono), []);
-  const juntas = [...(Array.isArray(minha) ? minha : []), ...antiga.map((o) => ({ ...o, userId: dono }))];
+  const juntas = [
+    ...(Array.isArray(minha) ? minha : []),
+    ...antiga.map((o) => ({ ...o, userId: dono })),
+  ];
   escreverJson(chaveDe(dono), juntas);
   remover(CHAVE_ANTIGA);
   return juntas;
@@ -224,12 +227,43 @@ export function filaGravar(f) {
 
 export const filaTamanho = () => filaLer().length;
 
-// Esvazia a gaveta da conta ATIVA. Nunca a de outra: `sairComSeguranca`
-// chama isto depois de confirmar que não sobrou nada para enviar, e a
-// pendência de quem não está logado não é assunto de quem está.
-export function filaLimpar() {
-  if (!conta) return;
-  remover(chaveDe(conta));
+// Esvazia uma gaveta. Sem argumento, a da conta ATIVA — que é o que o
+// `sairComSeguranca` faz depois de confirmar que não sobrou nada para
+// enviar, e a pendência de quem não está logado não é assunto de quem
+// está.
+//
+// ---------- por que ele passou a aceitar um dono ----------
+// A exclusão de conta precisa descartar a fila ANTES de chamar a função
+// que apaga (passo 6 do `supabase/EXCLUSAO-DE-CONTA.md`): se ela
+// esvaziar depois, tenta gravar em nome de um usuário que já não
+// existe.
+//
+// Só que `conta` é estado de módulo, posto pelo `setUser`. No fluxo da
+// exclusão a sessão termina no passo 10, e qualquer coisa que zere a
+// conta antes — token que não renova, logout de outra aba, uma
+// reordenação futura dos passos — transforma esta função em NO-OP
+// SILENCIOSO. A gaveta ficaria no aparelho para sempre, com as escritas
+// de alguém que não existe mais.
+//
+// Nomear a conta tira essa dependência de ordem. Quem apaga sabe de quem
+// é a conta que está apagando; não precisa perguntar ao estado de
+// módulo no pior momento possível.
+//
+// Devolve se havia gaveta para limpar, para quem chama poder relatar em
+// vez de adivinhar — o mesmo motivo do `filaGravar` devolver se
+// persistiu.
+//
+// A chave antiga sem dono (`sync:fila`, de antes das gavetas por conta)
+// NÃO precisa de tratamento aqui: o `adotarFilaAntiga` a absorve na
+// primeira leitura da fila da conta ativa e a remove. Escrevi um ramo
+// para ela e ele era código morto — removê-lo não derrubava teste
+// nenhum, porque a adoção já tinha acontecido antes.
+export function filaLimpar(dono) {
+  const alvo = dono || conta;
+  if (!alvo) return false;
+  const havia = lerJson(chaveDe(alvo), null) != null;
+  remover(chaveDe(alvo));
+  return havia;
 }
 
 // ---------- cada operação ganha um número ----------
