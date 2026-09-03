@@ -65,8 +65,15 @@ que não existe mais — e, no aparelho de quem entrar em seguida com outra
 conta, a gaveta por conta impede que essas operações vazem, mas a fila
 antiga fica ocupando espaço para sempre.
 
-`filaLimpar(userId)` precisa existir; hoje a fila só sabe limpar por
-despacho bem-sucedido.
+`filaLimpar(userId)` **existe desde 03/09/2026**. Ele já existia sem
+argumento, esvaziando a gaveta da conta ATIVA — e isso não bastava: o
+`conta` é estado de módulo posto pelo `setUser`, e a sessão termina no
+passo 10. Qualquer coisa que a zere antes (token que não renova, logout
+de outra aba, uma reordenação futura destes passos) transformaria a
+chamada em no-op silencioso, e a gaveta ficaria no aparelho para sempre.
+
+Nomear a conta tira a dependência de ordem: quem apaga sabe de quem é a
+conta. A função devolve se havia gaveta, para a tela poder relatar.
 
 ## 3. O que o banco já apaga sozinho
 
@@ -215,7 +222,7 @@ Serão apagados:
 2. `supabase/functions/apagar-conta/` — a função, com `verify_jwt`, o
    `sub` do token como única fonte de identidade, e a service-role key
    num secret.
-3. `filaLimpar(userId)` em `lib/fila.js`.
+3. ~~`filaLimpar(userId)` em `lib/fila.js`.~~ — FEITO em 03/09/2026.
 4. A tela, em Configurações, separada do resto por uma linha e com o
    fluxo dos passos 1–6.
 5. SQL: **um `alter table`**, e ele é o primeiro passo, não o último —
