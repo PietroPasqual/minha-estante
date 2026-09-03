@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import apresentacaoNoHtml from "./plugins/apresentacao-no-html";
-import cspPorHash from "./plugins/csp-por-hash";
+import apresentacaoNoHtml from "./plugins/apresentacao-no-html.js";
+import cspPorHash from "./plugins/csp-por-hash.js";
 
 // Ver o comentário da catraca, mais abaixo.
 export const CALIBRADO_PARA_VITEST = 4;
@@ -22,14 +22,36 @@ export default defineConfig({
       output: {
         // separa as bibliotecas grandes em arquivos próprios: o navegador
         // as guarda em cache e não rebaixa tudo a cada atualização do app
-        manualChunks: {
-          supabase: ["@supabase/supabase-js"],
-          motion: ["motion"],
-          vendor: ["react", "react-dom", "zustand"],
+        // ---------- forma de função, e não de objeto ----------
+        // O rolldown, que o Vite 8 usa no lugar do rollup, recusa a
+        // forma de objeto: "Invalid type: Expected Function but received
+        // Object". A de função vale nos dois, e casa por CAMINHO em vez
+        // de por nome de pacote — o que também conserta a divisão sob o
+        // React 19, onde a lista de strings deixava o React inteiro cair
+        // dentro do `index`.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("@supabase/supabase-js")) return "supabase";
+          if (/node_modules\/(motion|framer-motion)\//.test(id)) return "motion";
+          if (
+            /node_modules\/(react|react-dom|scheduler|zustand|use-sync-external-store)\//.test(id)
+          )
+            return "vendor";
         },
       },
     },
   },
+  // ---------- o JSX dos TESTES caiu no runtime clássico ----------
+  // O build sempre compilou certo — o `@vitejs/plugin-react` cuida
+  // dele. Os testes é que não: com o Vite 8, 918 deles morriam com
+  // `ReferenceError: React is not defined`, porque o transform do
+  // Vitest passou a assumir o runtime clássico, que exige `import React`
+  // em todo arquivo com JSX.
+  //
+  // Nenhum arquivo do projeto importa React de propósito: o runtime
+  // automático existe desde o React 17 justamente para isso. Declarar
+  // aqui diz ao transform o que o plugin já fazia no build.
+  esbuild: { jsx: "automatic" },
   test: {
     environment: "jsdom",
     globals: true,
