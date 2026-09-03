@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTeclasDeMenu } from "../../hooks/useTeclasDeMenu";
 import { useCampos } from "../../store/useCampos";
 import { TIPOS } from "../../lib/helpers";
 import { IconGrafico, IconDado, IconMarcar, IconCaixa, IconEnviar } from "../../components/Icons";
@@ -134,6 +135,8 @@ export default function Toolbar() {
 
   const [menu, setMenu] = useState(false);
   const caixa = useRef(null);
+  // `lista` já é o nome da lista de obras neste arquivo
+  const caixaDoMenu = useRef(null);
 
   // fecha o menu ao tocar fora
   useEffect(() => {
@@ -144,6 +147,13 @@ export default function Toolbar() {
     document.addEventListener("pointerdown", fora);
     return () => document.removeEventListener("pointerdown", fora);
   }, [menu]);
+
+  // ---------- este menu não tinha teclado nenhum ----------
+  // Nem Escape, nem setas. `role="menu"` promete as duas coisas, e o
+  // menu de conta do rail já as cumpria — o hook é aquele comportamento
+  // tirado de lá para não existir em duas versões.
+  const fecharMenu = useCallback(() => setMenu(false), []);
+  useTeclasDeMenu(caixaDoMenu, menu, fecharMenu);
 
   const noMenu = (acao) => () => {
     setMenu(false);
@@ -231,7 +241,7 @@ export default function Toolbar() {
           </button>
 
           {menu && (
-            <div className="menu-lista" role="menu">
+            <div className="menu-lista" role="menu" ref={caixaDoMenu} aria-label="Mais opções">
               <button role="menuitem" onClick={noMenu(abrirStats)}>
                 <IconGrafico /> Estatísticas
               </button>

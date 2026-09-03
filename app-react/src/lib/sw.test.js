@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 // ---------- por que o service worker tem teste de unidade ----------
@@ -17,7 +17,7 @@ const codigo = readFileSync(resolve(process.cwd(), "public/sw.js"), "utf8");
 
 // Monta um mundo falso e roda o sw.js dentro dele, guardando os
 // ouvintes que ele registrar.
-function montarMundo({ noCache = {}, respostaDaRede, redeFalha = false } = {}) {
+function montarMundo({ noCache = {}, respostaDaRede, redeFalha = false, redePendura = false } = {}) {
   const ouvintes = {};
   const guardado = new Map(Object.entries(noCache));
   const registros = { put: [], waitUntil: 0, fetches: [] };
@@ -39,6 +39,9 @@ function montarMundo({ noCache = {}, respostaDaRede, redeFalha = false } = {}) {
   const fetch = vi.fn((req) => {
     registros.fetches.push(req.url);
     if (redeFalha) return Promise.reject(new TypeError("offline"));
+    // rede ruim não rejeita: ela pendura. É o caso que o `.catch` nunca
+    // pegou, e o que a espera limitada existe para atender.
+    if (redePendura) return new Promise(() => {});
     return Promise.resolve(
       respostaDaRede || {
         ok: true,
@@ -207,5 +210,59 @@ describe("o que não é nosso passa sem ser tocado", () => {
     const e = evento(ASSET, { method: "POST" });
     mundo.ouvintes.fetch(e);
     expect(e.respondida).toBe(null);
+  });
+});
+
+// ---------- a rede que pendura ----------
+// O `.catch` de sempre só entra quando o `fetch` REJEITA: avião ligado,
+// offline de verdade. Portal de wi-fi que não deixa sair, metrô, sinal no
+// fim — nada disso rejeita. O pedido fica aberto e a pessoa olha tela
+// branca com uma cópia boa guardada a um centímetro dali.
+describe("rede que não responde não segura a tela para sempre", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("com cópia guardada, ela entra depois da espera", async () => {
+    mundo = montarMundo({ noCache: { [PAGINA]: { corpo: "index velho" } }, redePendura: true });
+    const e = evento(PAGINA, { mode: "navigate" });
+    mundo.ouvintes.fetch(e);
+
+    // a rede foi perguntada primeiro — isto continua sendo rede-primeiro
+    expect(mundo.registros.fetches).toEqual([PAGINA]);
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(e.respondida).resolves.toMatchObject({ corpo: "index velho" });
+  });
+
+  it("sem cópia guardada, espera — não devolve 503 antes da hora", async () => {
+    mundo = montarMundo({ redePendura: true });
+    const e = evento(PAGINA, { mode: "navigate" });
+    mundo.ouvintes.fetch(e);
+
+    await vi.advanceTimersByTimeAsync(60000);
+    // nada resolveu: sem alternativa guardada, esperar é a única coisa
+    // que ainda pode dar certo, e um 503 na hora seria trocar demora por
+    // falha
+    const corrida = await Promise.race([
+      e.respondida.then(() => "respondeu"),
+      Promise.resolve("ainda esperando"),
+    ]);
+    expect(corrida).toBe("ainda esperando");
+  });
+});
+
+// ---------- o ícone do aviso apontava para um arquivo que não existe ----
+// `icon-192.png` sem o E. O navegador não reclama: ele desenha o ícone
+// genérico do sistema e segue. O teste é geral de propósito — o que não
+// pode voltar é QUALQUER caminho do sw.js sem arquivo no public/.
+describe("todo arquivo que o service worker cita existe", () => {
+  it("os caminhos de imagem apontam para arquivos de verdade", () => {
+    const citados = [...codigo.matchAll(/"(\/[a-z0-9._-]+\.(?:png|svg|webmanifest|json))"/gi)].map(
+      (m) => m[1]
+    );
+    expect(citados.length, "nenhum caminho citado — o teste parou de olhar").toBeGreaterThan(0);
+    const faltando = citados.filter(
+      (c) => !existsSync(resolve(process.cwd(), "public" + c))
+    );
+    expect(faltando).toEqual([]);
   });
 });
