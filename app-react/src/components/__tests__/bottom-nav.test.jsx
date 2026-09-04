@@ -32,11 +32,71 @@ describe("BottomNav", () => {
     expect(nav).toEqual(["lib", "social", "alta", "perfil"]);
   });
 
-  it("o rótulo de cada botão está no DOM, mas escondido visualmente", () => {
+  // ---------- este teste mudou de lado, e o porquê está aqui ----------
+  // Ele exigia o oposto: que os quatro rótulos fossem `sr-only`, ou
+  // seja, existissem para o leitor de tela e não para o olho. A
+  // justificativa registrada no componente era que "os rótulos não
+  // cabiam lado a lado quando eram quatro".
+  //
+  // A conta foi refeita e não fecha: com a fonte de 10px que o CSS pede,
+  // num telefone de 320px cada item tem 78px úteis e o rótulo mais largo
+  // ("Em alta") mede 44px. Sobram 34px por item.
+  //
+  // E o custo de esconder era real: o ícone de "Em alta" é um GLOBO, e
+  // globo não diz "o que está bombando no app inteiro" para ninguém.
+  // Quatro ícones mudos obrigam a decorar a ordem.
+  //
+  // O que o teste guarda agora é o mesmo de antes por outro caminho: os
+  // quatro têm nome, na ordem certa, traduzido. O que mudou é que o nome
+  // agora também é VISTO.
+  it("cada botão diz o próprio nome, e não só para o leitor de tela", () => {
     const { container } = render(<BottomNav />);
     const textos = [...container.querySelectorAll(".bnav-txt")];
     expect(textos.map((t) => t.textContent)).toEqual(["Estante", "Social", "Em alta", "Perfil"]);
-    for (const t of textos) expect(t.classList.contains("sr-only")).toBe(true);
+    for (const t of textos)
+      expect(
+        t.classList.contains("sr-only"),
+        "o rótulo voltou a sair da tela: o ícone do globo fica sem significado"
+      ).toBe(false);
+  });
+
+  // A classe PINTA; ela não conta. Sem `aria-current`, quem navega por
+  // leitor de tela ouvia quatro botões idênticos e nenhuma indicação de
+  // onde estava — a mesma correção que os botões do cabeçalho já tinham
+  // recebido, e que faltava aqui.
+  it("a seção atual é anunciada, e não só colorida", () => {
+    montar({ secao: "alta" });
+    const { container } = render(<BottomNav />);
+    const comMarca = [...container.querySelectorAll(".bnav-item")].filter(
+      (b) => b.getAttribute("aria-current") === "page"
+    );
+    expect(comMarca.map((b) => b.dataset.nav)).toEqual(["alta"]);
+  });
+
+  // A marca de "onde estou" é UM elemento que o Motion move entre os
+  // itens (`layoutId`). Se voltasse a haver um por item, a transição
+  // desenharia dois riscos na tela ao mesmo tempo.
+  it("existe uma marca de posição, e só uma", () => {
+    montar({ secao: "social" });
+    const { container } = render(<BottomNav />);
+    const marcas = container.querySelectorAll(".bnav-marca");
+    expect(marcas).toHaveLength(1);
+    expect(marcas[0].closest(".bnav-item").dataset.nav).toBe("social");
+  });
+
+  // O `+` cria obra, e obra só existe na estante. Ele não é escondido
+  // por CSS no Perfil e no Social: ele não é desenhado.
+  it("o + de nova obra é da estante, e não aparece nas outras seções", () => {
+    montar({ secao: "lib" });
+    const { container, unmount } = render(<BottomNav />);
+    expect(container.querySelector(".fab")).toBeTruthy();
+    unmount();
+    for (const secao of ["social", "alta", "perfil"]) {
+      montar({ secao });
+      const outra = render(<BottomNav />);
+      expect(outra.container.querySelector(".fab"), `o + apareceu em ${secao}`).toBeNull();
+      outra.unmount();
+    }
   });
 
   // "Em alta" é sobre o app inteiro, e as abas do social são sobre os

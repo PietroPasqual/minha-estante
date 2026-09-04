@@ -2,7 +2,17 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- `interactive-widget=resizes-content`: sem ele, o teclado virtual do
+       Android sobe POR CIMA da janela sem mudar a altura dela, e tudo que é
+       `position: fixed` no rodapé (a BottomNav, o `+`, a folha da busca, o
+       campo de escrever do chat) fica escondido atrás do teclado. Com ele, a
+       janela encolhe e o que está preso embaixo sobe junto.
+       É o padrão da plataforma, não um truque: onde o navegador não conhece
+       o valor, ele é ignorado e o comportamento volta a ser o de hoje. -->
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+  />
   <meta name="theme-color" content="#181410" />
   <!-- ---------- o que aparece no resultado da busca ----------
        Estas duas linhas SÃO o anúncio do app no Google, e eram as duas

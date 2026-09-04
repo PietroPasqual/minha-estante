@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useStore } from "../store/useStore";
 import {
+  IconBusca,
   IconGuia,
   IconEngrenagem,
   IconChama,
@@ -14,6 +15,16 @@ import { tituloEmUso } from "../lib/titulos";
 import { soAtivas } from "../lib/arquivo";
 import { traduzir } from "../lib/i18n";
 import { nomeDeExibicao } from "../lib/helpers";
+
+// ---------- a busca só é baixada quando alguém toca na lupa ----------
+// Ela vive no cabeçalho, que está em TODA tela do app — e o cabeçalho é
+// carregado no pedaço inicial, junto da estante. Trazer a camada, o
+// `Vazio` e a conta de tags para dentro dele faria todo mundo pagar por
+// uma folha que a maioria abre zero vez por visita.
+//
+// É a mesma decisão do `HomePage.jsx` com o Social e o Perfil, pelo
+// mesmo motivo, e o `Suspense` segura por um instante uma vez só.
+const BuscaCamada = lazy(() => import("./BuscaCamada"));
 
 // ---------- Cabeçalho ----------
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
@@ -86,6 +97,17 @@ export default function Masthead() {
   // quem só usa o cabeçalho.
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
 
+  // ---------- a lupa só existe onde há o que buscar ----------
+  // Estado local, e não na loja: nada fora deste cabeçalho precisa saber
+  // se a camada está aberta, e pôr na loja faria todo assinante
+  // redesenhar a cada abertura. É a mesma escolha que a paleta de
+  // comandos já toma no `HomePage.jsx`.
+  const [buscaAberta, setBuscaAberta] = useState(false);
+  // A busca é da ESTANTE: ela filtra `obras`. Num perfil ou numa
+  // conversa a lupa não teria o que fazer, e um botão que muda de seção
+  // antes de buscar é um salto, não um atalho.
+  const podeBuscar = secao === "lib";
+
   return (
     <header className="masthead">
       <div className="masthead-inner">
@@ -148,6 +170,21 @@ export default function Masthead() {
               Perfil pelo PC. Eram quatro: o Feed foi desligado por
               segurança (o porquê está em uiSlice.js, junto do `secao`). */}
           <span className="user-actions">
+            {/* ---------- a busca do celular ----------
+                Só aqui: no PC ela é a ⌘K, que já existe e é melhor. A
+                classe `mast-busca` nasce escondida e só aparece dentro
+                do bloco de celular do `index.css` — é o mesmo caminho
+                do `.mobile-only`, com nome próprio porque este botão é
+                `flex` e aquele é `block`. */}
+            {podeBuscar && (
+              <button
+                className="logout-btn mast-busca"
+                onClick={() => setBuscaAberta(true)}
+                aria-label={t("Buscar")}
+              >
+                <IconBusca aria-hidden="true" />
+              </button>
+            )}
             {/* ---------- o seletor de idioma (🌐 PT/EN) saiu daqui ----------
                 Ele oferecia inglês e entregava a NAVEGAÇÃO em inglês com o
                 app inteiro em português — o que é pior que não ter
@@ -212,6 +249,12 @@ export default function Masthead() {
           </span>
         </div>
       </div>
+
+      {buscaAberta && (
+        <Suspense fallback={null}>
+          <BuscaCamada onFechar={() => setBuscaAberta(false)} />
+        </Suspense>
+      )}
     </header>
   );
 }

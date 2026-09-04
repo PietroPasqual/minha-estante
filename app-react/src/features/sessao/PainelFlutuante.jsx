@@ -38,10 +38,17 @@ function PainelFlutuante({ obra, agora }) {
     const altura = caixa.current?.offsetHeight || (painel.minimizado ? 58 : 150);
     const margem = 10;
     // ---------- o que ocupa a borda de baixo ----------
-    // No celular, a BottomNav (86px medidos com a barra de gestos do
-    // iPhone incluída, via `--altura-segura-baixo`). No PC, só o
-    // respiro. Sem esta reserva o painel encosta na navegação e cobre o
-    // botão que a pessoa ia apertar.
+    // No celular, a BottomNav (a barra de gestos do iPhone entra à
+    // parte, via `--altura-segura-baixo`). No PC, só o respiro. Sem
+    // esta reserva o painel encosta na navegação e cobre o botão que a
+    // pessoa ia apertar.
+    //
+    // Eram 86px, e viraram 98 quando o rótulo voltou a aparecer sob os
+    // ícones da BottomNav: a fileira foi de 52 para 64px de altura
+    // (medida no `index.css`, junto dos outros três números que a mesma
+    // mudança empurrou). Este é o quarto, e mora aqui porque é
+    // JavaScript — o painel se posiciona por `transform`, e `env()` não
+    // chega lá.
     //
     // A parte da área segura vem do CSS, e não de um número aqui: só o
     // navegador sabe quanto a barra de gestos ocupa, e ele muda com a
@@ -50,7 +57,7 @@ function PainelFlutuante({ obra, agora }) {
       Number.parseFloat(
         getComputedStyle(document.documentElement).getPropertyValue("--altura-segura-baixo")
       ) || 0;
-    const reservaInferior = (window.innerWidth <= 559 ? 86 : 12) + seguraBaixo;
+    const reservaInferior = (window.innerWidth <= 559 ? 98 : 12) + seguraBaixo;
     return {
       x: Math.min(Math.max(margem, x), Math.max(margem, window.innerWidth - largura - margem)),
       y: Math.min(

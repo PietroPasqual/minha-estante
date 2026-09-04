@@ -1,0 +1,90 @@
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { useStore } from "../../store/useStore";
+import BuscaCamada from "../BuscaCamada";
+
+const obras = [
+  { id: "1", name: "Berserk", tags: ["seinen", "clássico"], status: "lendo" },
+  { id: "2", name: "Vinland Saga", tags: ["seinen"], status: "lendo" },
+  { id: "3", name: "Frieren", tags: ["fantasia"], status: "comecar" },
+];
+
+const montar = (p = {}) => useStore.setState({ obras, busca: "", user: { id: "eu" }, ...p });
+
+beforeEach(() => montar());
+afterEach(cleanup);
+
+// ---------- a busca é um destino, não um campo no meio da barra ----------
+// No celular ela era um `<input>` numa fileira de seis controles: alvo
+// estreito e teclado subindo por cima da própria barra. O que estes
+// testes guardam é o que a camada promete em troca.
+describe("BuscaCamada", () => {
+  it("o campo é a primeira coisa da folha, e já vem focado", () => {
+    render(<BuscaCamada onFechar={() => {}} />);
+    const campo = screen.getByLabelText("Buscar por nome, tag ou pasta");
+    expect(document.activeElement, "quem tocou na lupa pediu para digitar").toBe(campo);
+  });
+
+  it("digitar escreve na loja, e é a estante que filtra", () => {
+    render(<BuscaCamada onFechar={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Buscar por nome, tag ou pasta"), {
+      target: { value: "berserk" },
+    });
+    expect(useStore.getState().busca).toBe("berserk");
+  });
+
+  it("diz quantas obras casam, antes de fechar a folha", () => {
+    montar({ busca: "sag" });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(screen.getByText("1 obra encontrada")).toBeTruthy();
+  });
+
+  // ---------- a contagem ignora aba e tipo de propósito ----------
+  // Aqui a pergunta é "existe isso na minha estante?", e não "isso passa
+  // nos filtros ligados". Misturar as duas faria o número dizer zero
+  // para uma obra que existe e está numa aba fechada.
+  it("a contagem enxerga a estante inteira, e não a aba aberta", () => {
+    montar({ busca: "frieren", aba: "lendo" });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(screen.getByText("1 obra encontrada")).toBeTruthy();
+  });
+
+  it("a busca por #tag é entendida", () => {
+    montar({ busca: "#seinen" });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(screen.getByText("2 obras encontradas")).toBeTruthy();
+  });
+
+  // Um vazio sem próximo passo é um aviso, e aviso é o que o `Vazio`
+  // existe para não ser. Aqui o próximo passo é desfazer o que levou
+  // até ali.
+  it("sem resultado, o vazio oferece o próximo passo", () => {
+    montar({ busca: "não existe nada assim" });
+    render(<BuscaCamada onFechar={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Limpar a busca" }));
+    expect(useStore.getState().busca).toBe("");
+  });
+
+  // As entradas rápidas são as TAGS da pessoa, e não uma lista de
+  // "pesquisas principais" inventada: o app não guarda histórico de
+  // busca nem ranking de termos, e destino sem dado por trás é o que
+  // este redesenho não faz.
+  it("antes de digitar, os atalhos são as tags reais da estante", () => {
+    render(<BuscaCamada onFechar={() => {}} />);
+    // "seinen" aparece em duas obras e "fantasia" em uma: a ordem é por
+    // uso, não alfabética.
+    const chips = [...document.querySelectorAll(".busca-camada-tags .tagchip")];
+    expect(chips[0].textContent).toContain("seinen");
+    fireEvent.click(chips[0]);
+    expect(useStore.getState().busca).toBe("#seinen");
+  });
+
+  it("Enter fecha a folha e devolve a estante já filtrada", () => {
+    let fechou = false;
+    montar({ busca: "berserk" });
+    render(<BuscaCamada onFechar={() => (fechou = true)} />);
+    fireEvent.keyDown(screen.getByLabelText("Buscar por nome, tag ou pasta"), { key: "Enter" });
+    expect(fechou).toBe(true);
+    expect(useStore.getState().busca, "fechar não pode limpar o que foi digitado").toBe("berserk");
+  });
+});

@@ -1,0 +1,127 @@
+import { useMemo, useRef } from "react";
+import Camada from "./Camada";
+import Vazio from "./Vazio";
+import { useCampos } from "../store/useCampos";
+import { useObrasAtivas } from "../hooks/useObrasAtivas";
+import { IconBusca, IconEtiqueta } from "./Icons";
+
+// ---------- A busca como destino ----------
+// No celular ela era um `<input>` no meio de uma barra de seis
+// controles: alvo estreito, teclado subindo por cima da própria barra, e
+// o resultado aparecendo atrás de tudo. Aqui ela é uma camada: campo
+// grande no TOPO da folha, entradas rápidas embaixo, e a estante já
+// filtrando por baixo enquanto se digita.
+//
+// ---------- por que o campo fica no topo da folha ----------
+// Porque é o único lugar em que o teclado virtual não o cobre. A folha
+// sobe de baixo e o teclado sobe por cima dela; com o campo no rodapé,
+// digitar empurraria justamente o que se está escrevendo para fora da
+// tela. Com ele no topo, o pior caso é a lista de entradas rápidas ficar
+// escondida — e ela é atalho, não caminho.
+//
+// ---------- e por que NÃO existe uma tela "Descobrir" ----------
+// A referência tem uma, com "Pesquisas principais" já preenchidas antes
+// de digitar. Aqui não há de onde tirar isso: o app não guarda histórico
+// de busca nem tem ranking de termos. Inventar uma lista sem dado por
+// trás é criar destino vazio, que é o que este redesenho não faz.
+//
+// O que existe de verdade são as TAGS da própria pessoa — e a busca já
+// entende `#tag` (ver `lib/filtros.js`). Então as entradas rápidas são
+// as tags mais usadas da estante dela, que é dado real e atalho de
+// verdade.
+export default function BuscaCamada({ onFechar }) {
+  const { busca, setBusca } = useCampos("busca", "setBusca");
+  const obras = useObrasAtivas();
+  const campo = useRef(null);
+
+  // As seis tags mais usadas, por contagem. Seis porque cabem em duas
+  // linhas num telefone de 320px sem virar uma parede de chips.
+  const tags = useMemo(() => {
+    const conta = new Map();
+    for (const o of obras) for (const t of o.tags || []) conta.set(t, (conta.get(t) || 0) + 1);
+    return [...conta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }, [obras]);
+
+  // Quantas obras a busca deixou passar, sem aplicar aba nem tipo: aqui
+  // a pergunta é "existe isso na minha estante?", e não "isso passa nos
+  // filtros que estão ligados". Misturar as duas faria o número dizer
+  // zero para uma obra que existe e está numa aba fechada.
+  const achadas = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    if (!termo) return null;
+    const semCerquilha = termo.startsWith("#") ? termo.slice(1) : null;
+    return obras.filter((o) =>
+      semCerquilha
+        ? (o.tags || []).some((t) => t.toLowerCase().includes(semCerquilha))
+        : (o.name || "").toLowerCase().includes(termo)
+    ).length;
+  }, [obras, busca]);
+
+  return (
+    <Camada onFechar={onFechar} rotulo="Buscar na estante" className="camada-busca">
+      <div className="busca-camada-campo">
+        <IconBusca aria-hidden="true" />
+        <input
+          ref={campo}
+          type="search"
+          className="busca-camada-input"
+          placeholder="Nome, #tag ou pasta…"
+          // O nome do CAMPO não repete o nome da folha: os dois eram
+          // "Buscar na estante", e um `getByLabelText` (ou um comando de
+          // voz) achava dois elementos com o mesmo nome. A folha diz
+          // ONDE se está; o campo diz o que ele aceita.
+          aria-label="Buscar por nome, tag ou pasta"
+          autoComplete="off"
+          // Aqui o foco automático é o certo mesmo no celular, e é a
+          // exceção que o `focoAutomatico()` do `lib/media.js` descreve:
+          // a pessoa TOCOU na lupa, ou seja, pediu para digitar. O
+          // teclado subindo é o que ela espera, e não uma surpresa.
+          autoFocus
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && onFechar()}
+        />
+      </div>
+
+      {busca.trim() ? (
+        <div className="busca-camada-resumo">
+          <p className="mono">
+            {achadas === 1 ? "1 obra encontrada" : `${achadas} obras encontradas`}
+          </p>
+          {achadas === 0 ? (
+            <Vazio
+              titulo="Nada com esse nome"
+              linha="A busca lê o nome da obra, o nome da pasta e as #tags."
+              acao={{ rotulo: "Limpar a busca", onClick: () => setBusca("") }}
+            />
+          ) : (
+            <button type="button" className="busca-camada-ver" onClick={onFechar}>
+              Ver na estante
+            </button>
+          )}
+        </div>
+      ) : (
+        tags.length > 0 && (
+          <div className="busca-camada-atalhos">
+            <p className="busca-camada-titulo">Suas tags mais usadas</p>
+            <div className="busca-camada-tags">
+              {tags.map(([tag, n]) => (
+                <button
+                  type="button"
+                  key={tag}
+                  className="tagchip"
+                  onClick={() => {
+                    setBusca(`#${tag}`);
+                    campo.current?.focus();
+                  }}
+                >
+                  <IconEtiqueta /> {tag} <span className="mono">{n}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      )}
+    </Camada>
+  );
+}

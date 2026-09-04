@@ -65,6 +65,11 @@ const EN = {
   // não a soma das duas palavras.
   "Em alta": "Trending",
   Perfil: "Profile",
+  // A lupa do cabeçalho no celular. Ela é ícone puro, então esta palavra
+  // não aparece em lugar nenhum da tela — ela É o `aria-label`, ou seja,
+  // o único nome que o leitor de tela tem para o botão. Sem a chave
+  // aqui, quem lê a tela em inglês ouviria "Buscar".
+  Buscar: "Search",
   "Navegação principal": "Main navigation",
   "Nova obra": "New title",
   "Mensagens não lidas": "Unread messages",

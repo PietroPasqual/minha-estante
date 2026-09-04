@@ -3307,14 +3307,64 @@
     .card-top { gap: 6px; }
     .star { width: 52px; height: 52px; }
     .star-ico { font-size: 40px; }
-    .masthead { padding: 18px 0 15px; }
-    .masthead h1 { font-size: clamp(1.9rem, 9vw, 2.5rem); }
+    /* ---------- o cabeçalho do celular vira UMA faixa ----------
+       Ele era um bloco de marca: `eyebrow`, título de até 2.5rem, régua
+       vermelha, e só então a linha do usuário. Medido no Chromium a
+       390px, com o DOM real: 148px de altura, em cima de uma janela de
+       844 — 17,5% da tela ocupados por uma coisa que não diz onde a
+       pessoa está nem o que tem na lista.
+
+       Agora é uma faixa: marca à esquerda, ações à direita, tudo numa
+       linha só. Medido do mesmo jeito, o mesmo cabeçalho passa a 56px.
+       São 92px devolvidos ao conteúdo — quase uma fileira inteira de
+       card, na primeira dobra.
+
+       O que se perde é a marca grande, e é de propósito: ela é a
+       primeira coisa que a pessoa vê UMA vez, na tela de entrada, onde
+       ela continua inteira (a `.apresenta-*` não passa por aqui). Dentro
+       do app, o `Estanty` de 2.5rem é enfeite pago em pixels de
+       conteúdo, toda tela, toda vez.
+
+       A tipografia de impacto NÃO some do celular: ela migra para onde
+       tem função — o título do `CardEditorial` e os cabeçalhos de bloco,
+       que dizem o que está embaixo deles.
+
+       O `padding` mantém o segundo valor em 0: o respiro lateral é do
+       `.masthead-inner`, e o `coluna-unica.test.js` guarda isso porque
+       um respiro próprio aqui desalinharia o título dos cards. */
+    .masthead { padding: 10px 0 9px; }
+    .masthead-inner { display: flex; align-items: center; gap: 10px; }
+    .masthead h1 {
+      /* Marca de faixa, e não título de tela: por isso um valor fixo em
+         vez do `--txt-display`. O token descreve o título de IMPACTO, e
+         promover a marca a ele aqui traria de volta os 148px. */
+      font-size: 1.4rem;
+      flex: 0 0 auto;
+      text-shadow: 2px 2px 0 var(--red);
+      letter-spacing: 0;
+    }
+    /* A régua embaixo da marca só faz sentido com o título grande em
+       cima dela; numa faixa de 56px ela vira um risco solto. */
+    .masthead h1 .bar { display: none; }
     .stamp { font-size: 9px; padding: 4px 6px; }
-    #user-name { font-size: 1rem; }
-    .user-badge { padding: 5px 10px 5px 5px; gap: 7px; }
-    .user-badge-label { font-size: 9px; padding: 2px 6px; }
+    /* ---------- o nome e o título saem da faixa ----------
+       Eles não são contexto: a pessoa sabe quem ela é. O selo de título
+       continua existindo e continua sendo escolhido no Perfil — é lá que
+       ele é olhado, e é para lá que o `Perfil` do BottomNav leva. No PC,
+       onde sobra largura, ele continua no cabeçalho.
+
+       As três regras que ajustavam o tamanho dele aqui (`#user-name`,
+       `.user-badge`, `.user-badge-label`) saíram junto: mexer no
+       respiro de uma caixa que não é desenhada é a definição de
+       declaração morta, e há teste para isso.
+
+       O que FICA na faixa, além da marca: a chama da sequência, o Guia e
+       a lupa. Os três são função, não decoração — e o Guia é o único
+       caminho para o guia no celular, então tirá-lo seria remover
+       função para limpar a tela. */
+    .user-badge { display: none; }
     .logout-btn { font-size: 10px; padding: 4px 7px; }
-    .user-row { gap: 6px; margin-top: 12px; }
+    .user-row { gap: 6px; margin-top: 0; flex: 1; justify-content: flex-end; }
     .tab { padding: 8px 11px; font-size: 12px; }
     /* ---------- a linha social QUEBRA, não rola ----------
        Com DUAS abas sobrava espaço. Com a terceira (Feed) o conteúdo
@@ -4719,6 +4769,11 @@
   /* ---------- adaptativo: PC vs celular ---------- */
   .bottom-nav { display: none; }
   .mobile-only { display: none; }
+  /* A lupa do cabeçalho é do celular. No PC a busca é a paleta (⌘K), e
+     ter as duas seria a segunda porta para a mesma coisa na mesma tela.
+     Classe própria, e não `.mobile-only`, porque este botão precisa ser
+     `inline-flex` e aquela devolve `block`. */
+  .mast-busca { display: none; }
   /* ---------- pular para o conteúdo ---------- */
   /* Fora da tela até receber foco, e não `display: none`: escondido de
      verdade ele sairia da ordem do Tab e não existiria para ninguém —
@@ -5036,6 +5091,27 @@
   }
   .tagchip svg { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
   @media (max-width: 559px) {
+    /* ---------- a lupa ----------
+       A base logo acima a esconde; aqui ela aparece. E é NESTE bloco, e
+       não no bloco de celular lá de cima: a base é escrita depois dele,
+       e `@media` não acrescenta especificidade nenhuma — a regra de lá
+       nasceria morta. É o defeito que o `declaracao-morta.test.js`
+       existe para pegar, e ele o pegou nesta mesma edição.
+
+       44px de alvo, e não os 4px de respiro do `.logout-btn` comum: ela
+       é a única porta para a busca no celular. O bloco de
+       `pointer: coarse` já põe `min-height: 44px` em todo `.logout-btn`;
+       o que falta é a LARGURA, porque aqui não há texto ao lado do
+       ícone. */
+    .mast-busca {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      padding: 4px;
+    }
+    .mast-busca svg { width: 19px; height: 19px; margin-right: 0; }
+
     .bottom-nav {
       display: flex;
       position: fixed;
@@ -5052,33 +5128,67 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 3px;
       border: none;
       background: none;
       cursor: pointer;
-      padding: 10px 4px;
+      /* 52px, e não os 44 do mínimo: o alvo agora tem duas linhas
+         (ícone e rótulo) e 44 as apertaria uma contra a outra. Medido no
+         Chromium a 320px: ícone 22 + vão 3 + rótulo 12 + respiro 7+8 =
+         52px, e o alvo tocável é a caixa inteira. */
+      min-height: 52px;
+      padding: 7px 4px 8px;
       border-radius: 10px;
       position: relative;
       color: rgba(var(--ink-rgb), 0.6);
       font-family: inherit;
+      transition: color var(--dur-media) var(--ease);
     }
-    .bnav-item { transition: color 0.18s var(--ease); }
     .bnav-item.ativo { color: var(--ink); }
-    .bnav-item.ativo::before {
-      content: "";
+    /* ---------- a marca é UM elemento que se move ----------
+       Era um `::before` no item ativo: trocar de seção apagava um risco
+       e acendia outro, em um quadro. Agora é um `motion.span` com
+       `layoutId` (ver BottomNav.jsx) — o Motion mede as duas posições e
+       faz o caminho entre elas.
+
+       O `::before` não podia continuar existindo junto: os dois
+       desenhariam a mesma coisa, e no meio da transição haveria dois
+       riscos na tela. */
+    .bnav-marca {
       position: absolute;
       top: 0;
       left: 50%;
-      transform: translateX(-50%);
+      /* O `transform` fica no CSS e não no Motion de propósito: o Motion
+         anima `left`/`width` pelo `layoutId` e escreve no `transform` do
+         elemento durante a medição. Um `translateX` nosso ali seria
+         sobrescrito no meio do caminho — daí a margem negativa, que faz
+         a mesma centralização sem disputar a propriedade. */
+      margin-left: -13px;
       width: 26px;
       height: 3px;
       background: var(--red);
       border-radius: 0 0 3px 3px;
     }
-    /* sem rótulo visível, o ícone cresce um pouco para preencher o espaço
-       que o texto ocupava (ver .sr-only, acima) */
-    .bnav-ico { font-size: 24px; line-height: 1; transition: transform 0.2s var(--ease); display: flex; }
-    .bnav-ico svg { width: 24px; height: 24px; }
-    .bnav-item.ativo .bnav-ico { transform: translateY(-1px) scale(1.12); }
+    /* Com o rótulo de volta, o ícone devolve os 2px que tinha ganhado
+       quando ficou sozinho. */
+    .bnav-ico { line-height: 1; display: flex; }
+    .bnav-ico svg { width: 22px; height: 22px; }
+    /* ---------- o rótulo voltou a ser visto ----------
+       Ele era `.sr-only`: existia para o leitor de tela e não para o
+       olho. A conta que o tinha mandado para fora da tela ("não cabem
+       quatro lado a lado") foi refeita: a 320px cada item tem 78px
+       úteis e o rótulo mais largo mede 44px. Ver o comentário do
+       BottomNav.jsx.
+
+       `nowrap` porque um rótulo quebrado em duas linhas é pior que
+       nenhum: ele muda a altura de UM item e desalinha a fileira. */
+    .bnav-txt {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1;
+      white-space: nowrap;
+    }
     .bnav-dot {
       position: absolute; top: 4px; right: 50%; margin-right: -18px;
       width: 8px; height: 8px; border-radius: 50%;
@@ -5088,18 +5198,32 @@
     /* com a seleção ativa, o + sai da frente */
     .selecionando .fab { display: none; }
 
-    /* toast acima da barra de navegação (não cobre Estante/Social/Perfil) */
-    .toast { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-    /* o body só precisa limpar a barra de navegação de baixo (~56px) */
-    body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-    /* o espaço extra pro botão + (que termina a 146px da base) é só das
-       listas da estante — é sobre elas que ele flutua. No Perfil e no
-       Social não existe FAB, e somar esse respiro lá deixava ~150px de
-       scroll vazio no fim da página. */
-    .cards, .grade, .lista-compacta { padding-bottom: 76px; }
-    /* FAB e voltar-ao-topo acima da bottom nav */
-    .fab { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-    .to-top { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+    /* ---------- os quatro números que a barra empurra ----------
+       A fileira cresceu 12px quando o rótulo voltou a aparecer: o item
+       era ~40px de conteúdo e virou 52 (ícone 22 + vão 3 + rótulo 12 +
+       respiro). Com o `padding` da barra, ela vai de 52 para 64px.
+
+       Estes quatro sobem os mesmos 8px. Eles não são independentes — são
+       a MESMA medida vista de quatro lugares —, e é por isso que ficam
+       juntos aqui em vez de espalhados: mexer na altura da barra e
+       esquecer um deles põe o toast, o `+` ou o fim da lista por baixo
+       da navegação.
+
+       Medido no Chromium a 390×844, com a barra real:
+
+         barra          52 → 64px
+         body           76 → 84    (a lista termina rente à barra)
+         toast          88 → 96
+         FAB e ↑ topo   84 → 92    (o `+` termina a 154px da base)
+         respiro da lista  76 → 84 (o vão que o `+` sobrevoa) */
+    .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+    /* O respiro extra é só das listas da estante — é sobre elas que o
+       `+` flutua. No Perfil e no Social não existe FAB, e somá-lo lá
+       deixava ~150px de rolagem vazia no fim da página. */
+    .cards, .grade, .lista-compacta { padding-bottom: 84px; }
+    .fab { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    .to-top { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -5943,3 +6067,64 @@
     background: var(--surface);
     padding: 14px;
   }
+
+  /* ---------- a busca como destino ---------- */
+  /* O campo fica no TOPO da folha, e isso é a decisão inteira: a folha
+     sobe de baixo e o teclado virtual sobe por cima dela. Com o campo no
+     rodapé, digitar empurraria justamente o que se está escrevendo para
+     fora da tela. No topo, o pior caso é a lista de atalhos ficar
+     coberta — e ela é atalho, não caminho. */
+  .busca-camada-campo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 0 12px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .busca-camada-campo svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--muted); }
+  .busca-camada-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: none;
+    color: var(--ink);
+    font-family: inherit;
+    /* 16px é o piso do app para campo: abaixo disso o Safari do iPhone dá
+       zoom ao focar, e a folha inteira sai de lugar. Aqui ele é a linha
+       principal da tela, então sobe um pouco. */
+    font-size: 17px;
+    padding: 15px 0;
+  }
+  .busca-camada-input:focus { outline: none; }
+  .busca-camada-input::placeholder { color: var(--muted); }
+  .busca-camada-resumo { margin-top: 14px; }
+  .busca-camada-resumo p { margin: 0 0 10px; font-size: var(--txt-meta); color: var(--muted); }
+  .busca-camada-ver {
+    width: 100%;
+    border: 2.5px solid var(--ink);
+    border-radius: 8px;
+    background: var(--red);
+    color: var(--sobre-acento);
+    font: inherit;
+    font-weight: 800;
+    font-size: var(--txt-corpo);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 13px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .busca-camada-ver:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .busca-camada-atalhos { margin-top: 16px; }
+  .busca-camada-titulo {
+    margin: 0 0 8px;
+    font-size: var(--txt-meta);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+  }
+  .busca-camada-tags { display: flex; flex-wrap: wrap; gap: 7px; }
