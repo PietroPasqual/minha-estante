@@ -80,6 +80,30 @@
 --  (guardar o parcial de cada hora em vez de revarrer sete dias), e não
 --  aumentar o intervalo — que só deixaria a tela mais velha.
 --
+--  ---------- adulto não entra em lista que ninguém pediu ----------
+--  Mesma régua que o `populares-de-sempre.sql` teve de ganhar, e pelo
+--  mesmo motivo: `midias.adulto` existe porque o `vincular_midia` guarda
+--  o `p_adulto` que o catálogo devolveu, então o acervo TEM obra
+--  marcada. Sem o filtro, bastavam três pessoas mexendo nela numa semana
+--  para a capa abrir a aba de todo mundo — e ninguém digitou aquele
+--  nome.
+--
+--  A regra vem do cliente: o `buscarSugestoes`
+--  (app-react/src/services/capitulosService.js) filtra `adulto !== true`
+--  depois da busca, e o comentário dele separa DESCOBRIR de ACOMPANHAR.
+--  Quem já tem a obra na estante vê tudo dela; quem não pediu nada não
+--  recebe. Esta lista é descoberta pura.
+--
+--  O filtro está NOS DOIS lugares — na função que grava e na que lê —
+--  pela mesma razão que o piso de 3 está em três, e por uma a mais que
+--  é só daqui: a tabela é refeita de hora em hora, então uma obra
+--  marcada como adulta LOGO DEPOIS de um recálculo ficaria visível até
+--  o próximo. O filtro da leitura fecha essa hora.
+--
+--  `is not true` e não `= false`: a coluna hoje é `not null default
+--  false`, mas a comparação nula-segura é a mesma que o cliente faz, e
+--  continua certa se um dia a coluna aceitar nulo.
+--
 --  ---------- como rodar ----------
 --  Cole no SQL Editor do painel e execute. Pode rodar mais de uma vez. O
 --  agendamento é o passo 6 e vai SEPARADO, porque precisa do `pg_cron`
@@ -177,9 +201,15 @@ begin
     select o.midia_id, count(distinct a.user_id)::int as pessoas
       from public.atividades a
       join public.obras o on o.id = a.obra_id
+      -- Junção interna sem perda: `em_alta_midia_fkey` já exige que a
+      -- mídia exista, então uma obra cujo `midia_id` não estivesse em
+      -- `midias` não poderia virar linha aqui de qualquer jeito.
+      join public.midias m on m.id = o.midia_id
      where a.tipo in ('iniciou', 'finalizou', 'adicionou', 'avaliou')
        and a.created_at >= now() - interval '7 days'
        and o.midia_id is not null
+       -- Ver o cabeçalho: descoberta não convidada não mostra adulto.
+       and m.adulto is not true
      group by o.midia_id
     -- O piso, no lugar onde ele decide o que EXISTE. Repetido na
     -- constraint da tabela e na função de leitura, de propósito: um
@@ -231,6 +261,10 @@ as $$
     join public.midias m on m.id = e.midia_id
    where auth.uid() is not null
      and e.n_pessoas >= 3
+     -- De novo aqui, e não só na que grava: a tabela é de hora em hora,
+     -- e uma obra marcada como adulta logo depois de um recálculo
+     -- ficaria na tela até o próximo. Ver o cabeçalho.
+     and m.adulto is not true
    order by e.posicao
 $$;
 
@@ -343,14 +377,21 @@ select item, situacao from (
             and pg_get_functiondef(p.oid) like '%>= 3%')
     ) = 3 then 'ok' else 'FALTA EM ALGUM DOS TRES' end
 
-  union all select 3, 'em_alta_agora() nao devolve quem',
+  union all select 3, 'o filtro de adulto esta nas duas funcoes',
+    case when (
+      select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname in ('recalcular_em_alta', 'em_alta_agora')
+         and pg_get_functiondef(p.oid) like '%adulto is not true%'
+    ) = 2 then 'ok' else 'FALTA EM ALGUMA DAS DUAS' end
+
+  union all select 4, 'em_alta_agora() nao devolve quem',
     case when exists (
       select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and p.proname = 'em_alta_agora'
          and pg_get_functiondef(p.oid) like '%user_id%'
     ) then 'VAZANDO' else 'ok' end
 
-  union all select 4, 'recalcular_em_alta() nao e chamavel pelo app',
+  union all select 5, 'recalcular_em_alta() nao e chamavel pelo app',
     case when exists (
       select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and p.proname = 'recalcular_em_alta'
@@ -358,22 +399,22 @@ select item, situacao from (
            or has_function_privilege('authenticated', p.oid, 'EXECUTE'))
     ) then 'ABERTA' else 'ok' end
 
-  union all select 5, 'indice parcial das atividades que contam',
+  union all select 6, 'indice parcial das atividades que contam',
     case when exists (
       select 1 from pg_indexes
        where schemaname = 'public' and indexname = 'atividades_em_alta_idx'
     ) then 'ok' else 'FALHOU' end
 
-  union all select 6, 'linhas em alta agora',
+  union all select 7, 'linhas em alta agora',
     (select count(*)::text from public.em_alta)
 
   -- O número que explica um "em alta" vazio quando tudo o mais está ok:
   -- sem `obras.midia_id` preenchido não há o que agrupar. O remédio é o
   -- `catalogo-retroativo.sql`, não mexer neste arquivo.
-  union all select 7, 'obras ligadas ao catalogo',
+  union all select 8, 'obras ligadas ao catalogo',
     (select count(*)::text from public.obras where midia_id is not null)
 
-  union all select 8, 'atividades que contam, na janela de 7 dias',
+  union all select 9, 'atividades que contam, na janela de 7 dias',
     (select count(*)::text from public.atividades
       where tipo in ('iniciou', 'finalizou', 'adicionou', 'avaliou')
         and created_at >= now() - interval '7 days')

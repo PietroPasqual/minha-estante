@@ -259,6 +259,31 @@ describe("em-alta.sql", () => {
     expect(sql).toContain("a.tipo in ('iniciou', 'finalizou', 'adicionou', 'avaliou')");
   });
 
+  // ---------- descoberta não convidada não mostra adulto ----------
+  // A mesma régua que a tira de baixo ganhou, e a lista de cima é a
+  // outra metade da mesma aba: `vincular_midia` guarda o `p_adulto` do
+  // catálogo, então existe obra marcada, e três pessoas mexendo nela
+  // numa semana bastavam para a capa abrir a tela de todo mundo. O
+  // `buscarSugestoes` já filtra `adulto !== true` pelo mesmo motivo.
+  //
+  // Nos DOIS corpos, e não no arquivo inteiro: o cabeçalho explica a
+  // regra citando o predicado, então um `toContain` no texto passaria
+  // com o comentário e as consultas sem o filtro.
+  it("nem a que grava nem a que lê levam obra marcada como adulta", () => {
+    for (const f of ["recalcular_em_alta", "em_alta_agora"]) {
+      const daqui = sql.slice(sql.indexOf(`function public.${f}`));
+      expect(daqui.slice(0, daqui.indexOf("$$;")), f).toContain("m.adulto is not true");
+    }
+  });
+
+  // O filtro na leitura não é repetição à toa: a tabela é refeita de
+  // hora em hora, e sem ele uma obra marcada como adulta logo depois de
+  // um recálculo ficaria na tela até o próximo.
+  it("a leitura filtra sozinha, sem depender do último recálculo", () => {
+    const leitura = sql.slice(sql.indexOf("create function public.em_alta_agora"));
+    expect(leitura.slice(0, leitura.indexOf("$$;"))).toContain("m.adulto is not true");
+  });
+
   it("o custo do recálculo está medido no cabeçalho, não estimado", () => {
     expect(sql).toMatch(/atividades na janela\s+tempo do recálculo/);
     expect(sql).toMatch(/\d+,\d+ ms/);
