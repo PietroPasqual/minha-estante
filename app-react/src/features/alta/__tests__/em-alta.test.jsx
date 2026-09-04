@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup, waitFor } from "@testing-library/react";
+import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -10,6 +10,7 @@ vi.mock("../../../services/feedService", () => ({
   popularesDeSempre: (...a) => popularesDeSempre(...a),
 }));
 
+import { useStore } from "../../../store/useStore";
 import EmAlta from "../EmAlta";
 
 const LISTA = [
@@ -32,14 +33,21 @@ const LISTA = [
 ];
 
 const POPULARES = [
-  { midia_id: "p1", titulo: "One Piece", capa_url: null, tipo: "manga", n_pessoas: 34 },
-  { midia_id: "p2", titulo: "Frieren", capa_url: null, tipo: "anime", n_pessoas: 3 },
+  { midia_id: "p1", titulo: "One Piece", capa_url: null, tipo: "manga", n_pessoas: 34, total: 1140 },
+  { midia_id: "p2", titulo: "Frieren", capa_url: null, tipo: "anime", n_pessoas: 3, total: 28 },
 ];
+
+// A tira lê a estante para saber o que você já tem, e chama a store para
+// adicionar. `obras: []` é o padrão dos testes; quem precisa de outra
+// coisa chama `estante()` de novo.
+const adicionarDoCatalogo = vi.fn();
+const estante = (obras = []) => useStore.setState({ obras, adicionarDoCatalogo });
 
 beforeEach(() => {
   vi.clearAllMocks();
   emAltaAgora.mockResolvedValue([]);
   popularesDeSempre.mockResolvedValue([]);
+  estante();
 });
 afterEach(cleanup);
 
@@ -180,17 +188,121 @@ describe("Populares de sempre", () => {
     expect(tira.getAttribute("aria-label")).toBeTruthy();
   });
 
-  // Mesmo motivo da lista de cima: não existe tela de mídia para abrir,
-  // e botão morto promete.
-  it("os cartões não são clicáveis", async () => {
+  // ---------- o cartão não abre nada; o botão dele adiciona ----------
+  // A lista de cima continua sem destino porque não existe tela de
+  // mídia. Aqui o único controle é o "＋ Adicionar", e ele tem para onde
+  // ir: a sua estante. Um botão por cartão, e nenhum link — se um dia
+  // aparecer um `<a>` aqui, é porque alguém criou a tela de mídia e
+  // esqueceu de contar a este teste.
+  it("cada cartão tem UM botão, o de adicionar, e nenhum link", async () => {
     popularesDeSempre.mockResolvedValue(POPULARES);
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
-    expect(container.querySelectorAll(".populares button")).toHaveLength(0);
+    expect(container.querySelectorAll(".populares .popular-add")).toHaveLength(POPULARES.length);
+    expect(container.querySelectorAll(".populares button")).toHaveLength(POPULARES.length);
     expect(container.querySelectorAll(".populares a")).toHaveLength(0);
   });
 
+  // ---------- o número embaixo da capa, e a unidade dele ----------
+  // "cap." num anime seria o mesmo defeito que a estante já corrigiu uma
+  // vez: o mesmo número com dois nomes. A unidade sai do tipo da obra.
+  it("escreve o total com a unidade do tipo", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.textContent).toContain("1140 cap.");
+    expect(container.textContent).toContain("28 ep.");
+  });
+
+  // Obra que ninguém preencheu vem com `total` nulo. Escrever "0 cap."
+  // faria a tira dizer que a obra não tem capítulo nenhum.
+  it("sem total conhecido, não escreve unidade nenhuma", async () => {
+    popularesDeSempre.mockResolvedValue([{ ...POPULARES[0], total: null }]);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.textContent).toContain("34 pessoas têm");
+    expect(container.textContent).not.toMatch(/cap\.|ep\./);
+  });
+
+  // A tira é um ranking, e o número é o que faz ela se ler como um.
+  it("numera os cartões na ordem em que vieram", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    const posicoes = [...container.querySelectorAll(".popular-posicao")].map((e) => e.textContent);
+    expect(posicoes).toEqual(["1", "2"]);
+  });
+});
+
+// ---------- adicionar a obra à sua estante ----------
+// O que a tira ganhou de novo. As linhas de cima continuam sem destino
+// (não existe tela de mídia), mas "adicionar" tem para onde ir.
+describe("o botão de adicionar", () => {
+  it("chama a store com a mídia do cartão", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container, getByRole } = render(<EmAlta />);
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+
+    fireEvent.click(getByRole("button", { name: "Adicionar One Piece" }));
+    expect(adicionarDoCatalogo).toHaveBeenCalledWith(POPULARES[0]);
+  });
+
+  // O rótulo visível é curto para caber em 108px; o acessível diz de
+  // qual obra se trata, porque a tira tem dez botões iguais.
+  it("o rótulo acessível nomeia a obra", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container, getByRole } = render(<EmAlta />);
+    await waitFor(() => expect(container.textContent).toContain("Frieren"));
+
+    expect(getByRole("button", { name: "Adicionar Frieren" }).textContent).toContain("Adicionar");
+  });
+
+  // ---------- quem já tem a obra vê estado, não um botão ----------
+  // Pelo `midia_id`, que é identidade: pega inclusive o caso em que a
+  // obra está na estante com outro nome.
+  it("obra já vinculada aparece como `Na estante`, e o botão não age", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    estante([{ id: "o1", name: "Outro nome qualquer", midia_id: "p1" }]);
+    const { container, getByRole } = render(<EmAlta />);
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+
+    const botao = getByRole("button", { name: "One Piece já está na sua estante" });
+    expect(botao.textContent).toContain("Na estante");
+    // `.disabled` e não `toBeDisabled`: o projeto não usa jest-dom.
+    expect(botao.disabled).toBe(true);
+    fireEvent.click(botao);
+    expect(adicionarDoCatalogo).not.toHaveBeenCalled();
+  });
+
+  // E pelo NOME também: 756 das 886 obras do banco de hoje não têm
+  // vínculo, então sem esta conferência quem já tem a obra à moda antiga
+  // ganharia uma segunda cópia.
+  it("obra sem vínculo, mas com o mesmo nome, também conta", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    estante([{ id: "o1", name: "one piece", midia_id: null }]);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.textContent).toContain("Na estante");
+  });
+
+  // Estante vazia é o caso comum de quem abre a aba pela primeira vez, e
+  // `obras` pode nem ter chegado ainda.
+  it("estante ainda não carregada não quebra a tira", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    useStore.setState({ obras: undefined, adicionarDoCatalogo });
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.querySelectorAll(".popular-add")).toHaveLength(2);
+  });
+});
+
+describe("Populares de sempre — as duas consultas", () => {
   // Duas consultas independentes: encadeá-las faria a segunda esperar a
   // primeira sem precisar.
   it("as duas consultas saem juntas", async () => {
@@ -348,8 +460,32 @@ describe("populares-de-sempre.sql", () => {
 
   // Sem o `least`, uma chamada direta com `limite => 100000` viraria
   // uma listagem do catálogo inteiro ordenada por popularidade.
-  it("o cliente não consegue pedir mais que vinte", () => {
-    expect(sql).toContain("limit least(greatest(coalesce(limite, 20), 1), 20)");
+  //
+  // Dez nos DOIS números, e é isto que o teste trava: um padrão de dez
+  // com teto de vinte seria um teto que não é teto — o cliente pediria
+  // vinte e o banco entregaria.
+  it("o cliente não consegue pedir mais que dez", () => {
+    expect(sql).toContain("limit least(greatest(coalesce(limite, 10), 1), 10)");
+    expect(sql).toContain("populares_de_sempre(limite int default 10)");
+  });
+
+  // ---------- o total é mediana, e o motivo está medido no cabeçalho ----------
+  // O máximo seria mais fresco em obra em lançamento e entregaria a um
+  // número digitado errado por UMA pessoa o rótulo que todo mundo lê. Se
+  // alguém trocar por `max`, este teste cai junto com a decisão.
+  it("o total vem da mediana de `last_chapter`, e não do máximo", () => {
+    const corpo = sql.slice(sql.indexOf("create function public.populares_de_sempre"));
+    const ate = corpo.slice(0, corpo.indexOf("$$;"));
+    expect(ate).toContain("percentile_disc(0.5) within group (order by o.last_chapter)");
+    expect(ate).not.toContain("max(o.last_chapter)");
+  });
+
+  // `midias` não guarda total de propósito (ver lib/catalogo.js): com
+  // "primeiro que escreve ganha", o número da primeira pessoa a
+  // catalogar ficaria congelado para todo mundo. O total sai de `obras`.
+  it("o total sai de `obras`, e não de uma coluna nova em `midias`", () => {
+    expect(sql).not.toMatch(/alter\s+table\s+public\.midias/i);
+    expect(sql).not.toContain("m.total");
   });
 
   // Empate sem desempate faz a lista embaralhar entre duas aberturas, e

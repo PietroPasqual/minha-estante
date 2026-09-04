@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as feed from "../../services/feedService";
+import { useStore } from "../../store/useStore";
 import Capa from "../../components/Capa";
-import { tipoDe } from "../../lib/helpers";
+import { fmtChap, tipoDe } from "../../lib/helpers";
 import "./alta.css";
 
 // ---------- Em alta esta semana ----------
@@ -40,7 +41,7 @@ import "./alta.css";
 // rolagem só, e as duas coisas competiriam pela mesma leitura vertical.
 // A tira horizontal diz, pela forma, que é outro assunto — e cabe numa
 // altura fixa qualquer que seja o número de itens.
-function Populares({ lista }) {
+function Populares({ lista, naEstante, aoAdicionar }) {
   // A tira só existe com conteúdo. Nem esqueleto, nem cartão vazio
   // explicando que está vazio: quem não tem nada aqui é o catálogo, e
   // isso é pendência nossa, não de quem lê.
@@ -49,6 +50,10 @@ function Populares({ lista }) {
   return (
     <section className="populares">
       <h3 className="populares-titulo display">Populares de sempre</h3>
+      {/* O subtítulo não é enfeite: sem ele, "populares" não diz POR QUE
+          — e a tira passaria a parecer uma seleção de alguém. Diz o
+          número que ordena a lista e o tamanho dela. */}
+      <p className="populares-sub">As dez obras que mais aparecem nas estantes.</p>
       {/* ---------- a tira precisa receber foco ----------
           Uma região que rola só com o dedo não existe para quem usa
           teclado: o WCAG 2.1.1 pede que conteúdo rolável seja operável
@@ -70,17 +75,58 @@ function Populares({ lista }) {
         role="region"
         aria-label="As obras mais populares de sempre"
       >
-        {lista.map((m) => (
-          // Não é botão, pelo mesmo motivo da lista de cima: não existe
-          // tela de mídia para abrir, e botão morto promete.
-          <div className="popular-card" key={m.midia_id}>
-            <Capa url={m.capa_url} nome={m.titulo} />
-            <strong className="popular-nome">{m.titulo}</strong>
-            <span className="label-hint">
-              {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa tem" : "pessoas têm"}
-            </span>
-          </div>
-        ))}
+        {lista.map((m, i) => {
+          const tem = naEstante(m);
+          const { unidade } = tipoDe(m);
+          return (
+            <article className="popular-card" key={m.midia_id}>
+              <div className="popular-capa">
+                <Capa url={m.capa_url} nome={m.titulo} />
+                {/* `aria-hidden` porque a posição JÁ está dita pela ordem
+                    dos cartões: quem ouve a tira ouve o primeiro
+                    primeiro. Lido em voz alta, um "1" solto entre a capa
+                    e o título só atrapalha. */}
+                <span className="popular-posicao display" aria-hidden="true">
+                  {i + 1}
+                </span>
+              </div>
+              <strong className="popular-nome">{m.titulo}</strong>
+              {/* ---------- duas linhas, e de propósito ----------
+                  Em 108px "5 pessoas têm · 28 ep." quebra sozinho, e a
+                  quebra cai em lugar feio. Separadas, cada linha é curta
+                  o bastante para nunca quebrar, e a coluna fica alinhada
+                  entre os cartões. */}
+              <span className="popular-dados label-hint">
+                {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa tem" : "pessoas têm"}
+              </span>
+              {/* Nulo quando ninguém preencheu — e aí a tela não escreve
+                  nada, porque "0 cap." parece obra vazia. */}
+              {m.total != null && (
+                <span className="popular-total label-hint">
+                  {fmtChap(m.total)} {unidade}
+                </span>
+              )}
+              {/* ---------- o botão que faltava ----------
+                  As linhas de cima continuam sem destino porque não
+                  existe tela de mídia. Este botão não precisa de uma:
+                  ele copia a obra para a SUA estante, que é tela que
+                  existe. É a diferença entre "abrir" e "adicionar", e só
+                  a segunda tem para onde ir. */}
+              <button
+                type="button"
+                className={`con-btn popular-add${tem ? " ok" : ""}`}
+                onClick={() => !tem && aoAdicionar(m)}
+                disabled={tem}
+                // O rótulo visível é curto para caber no cartão; o
+                // acessível diz de qual obra se trata, porque a tira tem
+                // dez botões iguais.
+                aria-label={tem ? `${m.titulo} já está na sua estante` : `Adicionar ${m.titulo}`}
+              >
+                {tem ? "Na estante" : "＋ Adicionar"}
+              </button>
+            </article>
+          );
+        })}
       </div>
       {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
     </section>
@@ -97,6 +143,30 @@ export default function EmAlta() {
   // conteúdo. Um esqueleto piscando ao lado de uma lista que já
   // carregou seria movimento sem informação.
   const [populares, setPopulares] = useState([]);
+
+  // ---------- o que a tira precisa saber da sua estante ----------
+  // Só duas coisas: se você já tem a obra, e como adicioná-la. O
+  // conjunto é montado uma vez por mudança na estante, e não uma busca
+  // por cartão: com dez cartões e centenas de obras, a versão ingênua é
+  // dez varreduras da lista a cada render.
+  //
+  // Nome em minúsculas junto com o `midia_id` porque a maior parte da
+  // estante ainda não tem vínculo — a mesma razão da conferência dupla
+  // em `adicionarDoCatalogo`, e o mesmo motivo de as duas morarem perto
+  // uma da outra na cabeça de quem mexer nisto depois.
+  const obras = useStore((s) => s.obras);
+  const adicionarDoCatalogo = useStore((s) => s.adicionarDoCatalogo);
+  const jaTenho = useMemo(() => {
+    const ids = new Set();
+    const nomes = new Set();
+    for (const o of obras || []) {
+      if (o.midia_id) ids.add(o.midia_id);
+      if (o.name) nomes.add(o.name.toLowerCase());
+    }
+    return { ids, nomes };
+  }, [obras]);
+  const naEstante = (m) =>
+    jaTenho.ids.has(m.midia_id) || jaTenho.nomes.has((m.titulo || "").toLowerCase());
 
   useEffect(() => {
     let vivo = true;
@@ -126,7 +196,7 @@ export default function EmAlta() {
               a pendência do catálogo é nossa, não de quem lê. */}
           <p>Quando três ou mais pessoas mexerem na mesma obra numa semana, ela aparece aqui.</p>
         </div>
-        <Populares lista={populares} />
+        <Populares lista={populares} naEstante={naEstante} aoAdicionar={adicionarDoCatalogo} />
       </>
     );
   }
@@ -151,7 +221,7 @@ export default function EmAlta() {
           </li>
         ))}
       </ul>
-      <Populares lista={populares} />
+      <Populares lista={populares} naEstante={naEstante} aoAdicionar={adicionarDoCatalogo} />
     </>
   );
 }

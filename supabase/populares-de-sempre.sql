@@ -72,6 +72,48 @@
 --  (`s.adulto !== true`), e continua certa se um dia a coluna aceitar
 --  nulo.
 --
+--  ---------- dez, e não vinte ----------
+--  Pedido do dono, e o número certo para a forma: a tira é horizontal e
+--  o dedo passa por ela uma vez. Vinte capas viram uma rolagem que
+--  ninguém termina, e a vigésima obra de uma lista de "mais populares"
+--  não é mais popular — é só a última.
+--
+--  O teto do arquivo desceu junto com o padrão. Um teto que sobra não
+--  é teto: se o cliente pode pedir vinte, é vinte que o banco tem de
+--  aguentar, e a promessa da tela vira decoração.
+--
+--  ---------- o total de capítulos/episódios, e de onde ele sai -------
+--  `midias` NÃO guarda total, e isso é decisão antiga do
+--  `lib/catalogo.js`: com "primeiro que escreve ganha", o número da
+--  primeira pessoa a catalogar ficaria congelado para todo mundo, e
+--  obra em lançamento muda de total toda semana. O total mora em
+--  `obras.last_chapter`, por pessoa, onde o botão de buscar já sabe
+--  atualizá-lo.
+--
+--  Então o total daqui é um AGREGADO das mesmas pessoas que o
+--  `n_pessoas` conta — e por isso ele não precisa de piso próprio: já
+--  está atrás do piso de 3.
+--
+--  ---------- mediana, e não o máximo ----------
+--  As duas opções foram olhadas contra os dados reais deste banco:
+--
+--    obra                        valores           mediana   máximo
+--    Frieren (5 pessoas)         28,28,28,28,28       28       28
+--    Re:ZERO S2 (4 pessoas)      13,25,25,25          25       25
+--    Jujutsu Kaisen (3)          271,271,272         271      272
+--    Re:ZERO S4 (3)              11,11,19             11       19
+--
+--  O máximo é mais FRESCO em obra em lançamento (272 contra 271), e a
+--  mediana erra por um. Em compensação, o máximo entrega a um número
+--  digitado errado por UMA pessoa o rótulo que todo mundo lê, e a
+--  mediana exige que a maioria erre igual. Num cartão de descoberta,
+--  "271 capítulos" quando são 272 não custa nada; "9999 capítulos"
+--  custa a confiança na tela inteira.
+--
+--  Nulo quando ninguém preencheu — e aí a tela simplesmente não escreve
+--  a linha. `percentile_disc` ignora nulos sozinho, então quem não sabe
+--  o total não puxa a mediana para baixo.
+--
 --  ---------- como rodar ----------
 --  Cole no SQL Editor do painel e execute. Pode rodar mais de uma vez.
 -- ============================================================
@@ -99,15 +141,22 @@
 -- Sem o `least`, uma chamada direta com `limite => 100000` viraria uma
 -- listagem do catálogo inteiro ordenada por popularidade — que é
 -- exatamente o tipo de varredura que o teto existe para impedir.
+--
+-- Dez, e não vinte: o teto acompanha o que a tela promete. Ver o
+-- cabeçalho.
 drop function if exists public.populares_de_sempre(int);
 
-create function public.populares_de_sempre(limite int default 20)
+create function public.populares_de_sempre(limite int default 10)
 returns table (
   midia_id  uuid,
   titulo    text,
   capa_url  text,
   tipo      text,
-  n_pessoas int
+  n_pessoas int,
+  -- Numérico e não inteiro: `obras.last_chapter` é numérico porque
+  -- capítulo tem meio (o famoso "cap. 10.5"), e arredondar aqui faria a
+  -- tira discordar do número que a própria pessoa vê na estante dela.
+  total     numeric
 )
 language sql
 stable
@@ -119,7 +168,9 @@ as $$
     m.titulo,
     m.capa_url,
     m.tipo,
-    count(distinct o.user_id)::int as n_pessoas
+    count(distinct o.user_id)::int as n_pessoas,
+    -- Ver o cabeçalho: mediana e não máximo, e o motivo está medido lá.
+    percentile_disc(0.5) within group (order by o.last_chapter) as total
   from public.obras o
   join public.midias m on m.id = o.midia_id
  where auth.uid() is not null
@@ -133,7 +184,7 @@ having count(distinct o.user_id) >= 3
  -- lugar entre duas aberturas da tela, e uma lista que embaralha sozinha
  -- parece defeito.
  order by count(distinct o.user_id) desc, o.midia_id
- limit least(greatest(coalesce(limite, 20), 1), 20)
+ limit least(greatest(coalesce(limite, 10), 1), 10)
 $$;
 
 
@@ -195,7 +246,14 @@ select item, situacao from (
          and pg_get_functiondef(p.oid) like '%o.user_id,%'
     ) then 'VAZANDO' else 'ok' end
 
-  union all select 5, 'adulto fica de fora',
+  union all select 5, 'o teto e de dez, no arquivo e nao no cliente',
+    case when exists (
+      select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname = 'populares_de_sempre'
+         and pg_get_functiondef(p.oid) like '%, 1), 10)%'
+    ) then 'ok' else 'TETO ERRADO' end
+
+  union all select 6, 'adulto fica de fora',
     case when exists (
       select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and p.proname = 'populares_de_sempre'
@@ -203,12 +261,12 @@ select item, situacao from (
     ) then 'ok' else 'SEM FILTRO DE ADULTO' end
 
   -- Sem isto a lista sai vazia, e não é defeito dela: é o catálogo.
-  union all select 6, 'obras ligadas ao catalogo',
+  union all select 7, 'obras ligadas ao catalogo',
     (select count(*)::text from public.obras where midia_id is not null)
 
   -- As MESMAS condições da função, adulto inclusive: um número de
   -- relatório que conta o que a tela não mostra é um número que mente.
-  union all select 7, 'quantas passariam do piso de 3 hoje',
+  union all select 8, 'quantas passariam do piso de 3 hoje',
     (select count(*)::text from (
        select o.midia_id from public.obras o
         join public.midias m on m.id = o.midia_id
@@ -218,9 +276,23 @@ select item, situacao from (
         group by o.midia_id having count(distinct o.user_id) >= 3
      ) d)
 
+  -- O total é opcional: obra que ninguém preencheu sai sem a linha na
+  -- tela, e isso não é defeito. Este número diz quantas teriam.
+  union all select 9, 'quantas dessas teriam total conhecido',
+    (select count(*)::text from (
+       select o.midia_id from public.obras o
+        join public.midias m on m.id = o.midia_id
+        where o.midia_id is not null
+          and not (o.tags @> array['_arquivada']::text[])
+          and m.adulto is not true
+        group by o.midia_id
+       having count(distinct o.user_id) >= 3
+          and percentile_disc(0.5) within group (order by o.last_chapter) is not null
+     ) d)
+
   -- A linha a acompanhar: passando de ~100 mil, esta função precisa
   -- virar tabela com recálculo agendado, como o `em_alta`.
-  union all select 8, 'linhas em obras (o custo cresce com esta)',
+  union all select 10, 'linhas em obras (o custo cresce com esta)',
     (select count(*)::text from public.obras)
 
 ) relatorio order by n;
