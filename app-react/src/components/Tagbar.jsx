@@ -1,119 +1,87 @@
-import { useState } from "react";
 import { useCampos } from "../store/useCampos";
 import { contarFiltros } from "../lib/filtros";
-import { IconEtiqueta } from "./Icons";
-import { escrever, ler } from "../lib/armazenamento";
+import { TIPOS } from "../lib/helpers";
 
-// ---------- Barra de tags e filtros combinados ----------
-// Dá pra marcar várias tags ao mesmo tempo e escolher se a obra precisa
-// ter TODAS (E) ou pelo menos UMA (OU).
+// ---------- O que está filtrando agora ----------
+// Esta barra era um PAINEL: um botão "Filtros (12 tags)" que abria a
+// lista inteira de tags, mais o seletor de nota mínima e o alternador
+// E/OU. Ela fazia duas coisas ao mesmo tempo — escolher filtro e mostrar
+// filtro escolhido — e a segunda ficava soterrada pela primeira: com o
+// painel aberto, as tags marcadas eram três chips escuros no meio de
+// trinta claros.
+//
+// Escolher mudou de lugar: foi para a `FiltrosCamada`, junto do tipo de
+// mídia e da ordenação, que moravam em dois `<select>` do outro lado da
+// barra. O que sobra aqui é a metade que faltava — o ESTADO, sempre
+// visível, sempre removível com um toque.
+//
+// ---------- e por que todo filtro vira chip, não só as tags ----------
+// O tipo de mídia e a nota mínima ficavam dentro de `<select>`, e um
+// `<select>` fechado é um filtro invisível: quem escolheu "só mangá" na
+// semana passada abre o app, vê 40 obras de 300 e não tem como saber por
+// quê. A busca tem o mesmo problema depois que ela virou camada — o
+// termo digitado some da tela junto com a folha.
+//
+// Com todos como chip, o estado do filtro nunca fica escondido, e desligar
+// qualquer um deles é um toque no ✕ em vez de uma caçada pelo controle
+// que o ligou.
+//
+// Sem filtro nenhum, a barra não é desenhada: uma linha vazia dizendo
+// "nenhum filtro" é ruído — o próprio conteúdo da estante já diz isso.
 export default function Tagbar() {
   const {
-    obras,
     tagsAtivas,
     alternarTag,
-    modoTag,
-    setModoTag,
     notaMin,
     setNotaMin,
     limparFiltros,
     filtroTipo,
+    setFiltroTipo,
     busca,
+    setBusca,
   } = useCampos(
-    "obras",
     "tagsAtivas",
     "alternarTag",
-    "modoTag",
-    "setModoTag",
     "notaMin",
     "setNotaMin",
     "limparFiltros",
     "filtroTipo",
-    "busca"
+    "setFiltroTipo",
+    "busca",
+    "setBusca"
   );
 
-  const [aberta, setAberta] = useState(ler("estante:tags-abertas") === "1");
-  const todas = [...new Set(obras.flatMap((o) => o.tags || []))].sort((a, b) => a.localeCompare(b));
   const ativos = contarFiltros({ tipo: filtroTipo, tags: tagsAtivas, notaMin, busca });
+  if (!ativos) return null;
 
-  if (!todas.length && !ativos) return null;
-
-  const alternarPainel = () => {
-    const nova = !aberta;
-    setAberta(nova);
-    escrever("estante:tags-abertas", nova ? "1" : "0");
-  };
+  // Um chip por filtro ligado. O `✕` não é decoração: o chip inteiro é o
+  // botão que desliga aquele filtro, e o nome acessível diz isso por
+  // extenso — "Remover o filtro …" —, porque "mangá ✕" sozinho não
+  // explica o que o toque vai fazer.
+  const chip = (chave, rotulo, desligar) => (
+    <button
+      type="button"
+      key={chave}
+      className="tagchip on"
+      onClick={desligar}
+      aria-label={`Remover o filtro ${rotulo}`}
+    >
+      {rotulo} <span aria-hidden="true">✕</span>
+    </button>
+  );
 
   return (
-    <div className="tagbar" id="tagbar">
-      {todas.length > 0 && (
-        <button type="button" className="tagchip tagchip-toggle" onClick={alternarPainel}>
-          {aberta ? (
-            "▴ Ocultar filtros"
-          ) : (
-            <>
-              <IconEtiqueta /> Filtros ({todas.length} tags)
-            </>
-          )}
-        </button>
-      )}
+    <div className="tagbar" id="tagbar" aria-label="Filtros ativos">
+      {busca.trim() && chip("busca", `"${busca.trim()}"`, () => setBusca(""))}
+      {filtroTipo && chip("tipo", TIPOS[filtroTipo]?.label || filtroTipo, () => setFiltroTipo(""))}
+      {tagsAtivas.map((t) => chip(`tag-${t}`, `#${t}`, () => alternarTag(t)))}
+      {notaMin > 0 && chip("nota", `★ ${notaMin}+`, () => setNotaMin(0))}
 
-      {/* tags escolhidas continuam visíveis mesmo com o painel fechado */}
-      {!aberta &&
-        tagsAtivas.map((t) => (
-          <button
-            key={t}
-            className="tagchip on"
-            onClick={() => alternarTag(t)}
-            title="Remover do filtro"
-          >
-            #{t} ✕
-          </button>
-        ))}
-
-      {aberta && (
-        <>
-          {todas.map((t) => (
-            <button
-              key={t}
-              className={`tagchip ${tagsAtivas.includes(t) ? "on" : ""}`}
-              onClick={() => alternarTag(t)}
-            >
-              #{t}
-            </button>
-          ))}
-
-          {tagsAtivas.length > 1 && (
-            <button
-              type="button"
-              className="tagchip tagchip-modo"
-              onClick={() => setModoTag(modoTag === "e" ? "ou" : "e")}
-              title="Alternar entre exigir todas as tags ou qualquer uma"
-            >
-              {modoTag === "e" ? "⋂ todas as tags" : "⋃ qualquer tag"}
-            </button>
-          )}
-
-          <select
-            className="sort-select"
-            value={notaMin}
-            onChange={(e) => setNotaMin(e.target.value)}
-            title="Filtrar por nota mínima"
-            aria-label="Nota mínima"
-          >
-            <option value="0">Qualquer nota</option>
-            {[6, 7, 8, 9, 10].map((n) => (
-              <option value={n} key={n}>
-                ★ {n}+
-              </option>
-            ))}
-          </select>
-        </>
-      )}
-
-      {ativos > 0 && (
+      {/* Só com dois ou mais: com um filtro só, "limpar 1 filtro" é o
+          mesmo toque que o ✕ do chip ao lado, com o dobro de palavras. */}
+      {ativos > 1 && (
         <button type="button" className="tagchip tagchip-limpar" onClick={limparFiltros}>
-          ✕ limpar {ativos} filtro{ativos > 1 ? "s" : ""}
+          ✕ limpar {ativos} filtros
         </button>
       )}
     </div>

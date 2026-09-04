@@ -138,8 +138,37 @@
     font-weight: 600;
     color: rgba(var(--ink-rgb), 0.8);
   }
-  .subbar label[for="sort"] { font-weight: 700; color: rgba(var(--ink-rgb), 0.55); font-size: 12px; }
   .subbar #stats { font-weight: 700; }
+  /* ---------- o `.sort-select` e o `.stats-btn` vieram do `index.css` ----------
+     Eles moravam lá desde que a barra existe, e a mudança que os trouxe
+     para cá não foi de gosto: o `.sort-select` era usado também pela
+     `Tagbar` (o seletor de nota mínima), que não é da estante — e por
+     isso as regras dele podiam ficar na folha global. Com a nota mínima
+     dentro da `FiltrosCamada`, as duas classes passaram a ser usadas SÓ
+     por componentes da estante, e regra de estante no arquivo que todo
+     mundo baixa é regressão medida (é o que o `css-da-estante.test.js`
+     guarda).
+
+     Elas ficam AQUI EM CIMA, e não no fim da folha, porque o bloco de
+     celular lá embaixo redefine `flex`, `padding` e `font-size` das
+     duas: escrita depois, a base mataria as regras do celular — e há
+     teste para isso. */
+  .sort-select, .stats-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 0 12px;
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform var(--dur-curta) var(--ease), box-shadow var(--dur-curta) var(--ease);
+  }
+  .sort-select { background-position: right 8px center; }
   .stats-btn:active { transform: translate(1px,1px); }
   .stats-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
   .chip-tipo svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
@@ -149,8 +178,6 @@
   @media (hover: hover) {
     .stats-btn:hover { box-shadow: 2px 2px 0 var(--ink); }
   }
-  /* rótulo "Ordenar:" acompanha o seletor ao quebrar a linha */
-  .ordenar-wrap { display: inline-flex; align-items: center; gap: 8px; }
   @supports (appearance: base-select) {
     /* ---------- e o `.select-wrap` é o mesmo caso ---------- */
     /* Ele existe para pendurar um `▾` no `::after`, e o comentário dele
@@ -477,29 +504,74 @@
     .lc-ord:hover { color: var(--ink); }
   }
   /* ---------- modo grade ---------- */
+  /* ---------- no celular são DUAS colunas, e não as que couberem ----------
+     Era `auto-fill` com piso de 100px em toda largura abaixo de 700.
+     Num telefone de 360px isso dá TRÊS colunas de 104px, e a capa dentro
+     de cada tile fica com 90px de largura — do tamanho de uma miniatura.
+     Num app cuja identidade é "capa como protagonista", o modo que
+     existe para mostrar capa era o que mostrava a menor.
+
+     Com duas colunas fixas, a mesma tela de 360px dá tiles de 162px e
+     capas de 148x222. A arte volta a ser reconhecível, que é o ponto
+     inteiro do modo grade.
+
+     E são duas até 559px, não até 379: entre 380 e 559 a coluna cresce
+     junto com a tela (261px por tile a 559), e capa grande é exatamente
+     o que se quer ali. Três colunas nessa faixa devolveriam a miniatura.
+
+     ---------- e a partir de 560 volta a ser `auto-fill` ----------
+     Com um piso só, de 160px, no lugar dos três degraus de antes (100 /
+     120 / 160). O piso alto é o que faz largura virar TAMANHO DE CAPA em
+     vez de quantidade de coluna — está medido no comentário que este
+     substitui: com o piso em 120, a capa tinha 128px a 1024, 120px a
+     1440 e 113px a 2000, ou seja, quanto maior o monitor, menor a arte.
+
+     Colunas que a conta dá, com o respiro e o vão reais:
+
+       560px   3       768px   4       900px   4
+      1024px   5      1440px   6      1920px   9
+
+     Isso apaga dois usos de breakpoint (o de 700px, que existia só para
+     esta regra, e o degrau de 1200 dela) — parte da consolidação
+     declarada na auditoria. */
   .grade {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    grid-template-columns: repeat(2, 1fr);
     gap: 12px;
     margin-top: 16px;
   }
-  @media (min-width: 700px) {
-    .grade { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; }
-  }
-  @media (min-width: 1200px) {
-    /* ---------- e a grade para de encolher as capas ---------- */
-    /* O `auto-fill` enche o espaço com MAIS colunas, não com colunas
-       maiores — então cada uma cai para perto do piso do `minmax`. Medido
-       antes desta linha: a capa tinha 128px a 1024, 120px a 1440 e 113px
-       a 2000. Ou seja, quanto maior o monitor, MENOR a arte — o inverso
-       do que o modo grade existe para fazer. Subir o piso é o que faz a
-       largura virar tamanho de capa em vez de quantidade de coluna. */
-    .grade { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  @media (min-width: 560px) {
+    .grade { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
   }
   .tile {
-    /* ver "a estante grande sem virtualizar", junto do `.card` */
+    /* ---------- a altura estimada subiu junto com a capa ----------
+       Ver "a estante grande sem virtualizar", junto do `.card`, para o
+       porquê do `content-visibility`. O número é a altura que o
+       navegador reserva para um tile que ele ainda NÃO desenhou; com o
+       `auto` na frente, ele passa a usar a medida real assim que tiver
+       uma, então isto é estimativa de primeira pintura, não a verdade.
+
+       Os 208px eram os do tile de três colunas num telefone de 390px.
+       Com duas colunas o tile mede outra coisa, e a conta sai da própria
+       caixa (a capa é `aspect-ratio: 2/3`, o resto é respiro conhecido),
+       a 390px com `--pad-lat: 12px`:
+
+         tile           (390 − 24 − 12) / 2 = 177px
+         capa            177 − 14 de respiro = 163 de largura
+         capa (altura)          163 × 1.5     = 245
+         respiro de cima      7 + 6           =  11
+         nome (2 linhas)      8 + 2.1em       =  37
+         contador             4 + 13          =  17
+         respiro de baixo                        9
+         ------------------------------------------
+         total                                  319
+
+       Errar para MAIS é pior que errar para menos: a barra de rolagem
+       encolhe quando os tiles reais chegam. Errar para menos faz o
+       contrário, e a página cresce — que é o defeito mais visível dos
+       dois. Por isso o número é a conta, sem arredondar para cima. */
     content-visibility: auto;
-    contain-intrinsic-size: auto 208px;
+    contain-intrinsic-size: auto 319px;
     background: var(--surface);
     border: 2.5px solid var(--ink);
     border-radius: 10px;
@@ -711,27 +783,17 @@
       padding: 0 14px;
       box-shadow: 2px 2px 0 var(--ink);
     }
-    /* ---------- o "Ordenar:" SAI DA TELA, não some ----------
-       Era `display: none`, e com isso o `<select id="sort">` ficava sem
-       nome nenhum no celular: o rótulo é a ÚNICA fonte de nome dele —
-       não tem `aria-label` nem `title`, ao contrário do select de tipo
-       logo acima, que ganhou `title="Filtrar por tipo de mídia"`. Quem
-       usa leitor de tela ouvia uma caixa de seleção sem dizer do quê.
+    /* ---------- aqui morava o "Ordenar:" fora da tela ----------
+       O rótulo do `<select id="sort">` era escondido no celular com a
+       receita do `.sr-only`, porque `display: none` some do leitor de
+       tela junto — e o rótulo era a ÚNICA fonte de nome daquele select.
 
-       É o mesmo defeito que o rail tinha com os três caminhos, e a mesma
-       receita do `.sr-only`: `display: none` some do leitor de tela
-       também. O layout não muda — `position: absolute` tira do fluxo
-       igual. */
-    .subbar label[for="sort"] {
-      position: absolute;
-      width: 1px; height: 1px;
-      padding: 0; margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
+       A regra saiu porque o select saiu: a ordenação foi para a
+       `FiltrosCamada`, onde há espaço e o nome dela fica VISÍVEL em
+       qualquer largura. É a correção que a regra tentava remendar,
+       feita na origem. */
     .stats-btn { flex: 1; text-align: center; padding: 9px 4px; font-size: 15px; }
+    .sort-select { flex: 1.5; padding: 9px 6px; font-size: 12px; }
     .grade { gap: 10px; }
     .tile { padding: 6px 6px 8px; }
     .tile-nome { font-size: 0.85rem; }
@@ -851,6 +913,49 @@
   @media (max-width: 379px) {
     .toolbar { gap: 7px; }
     .search { padding: 10px; }
-    .grade { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    /* As duas colunas viraram a BASE da grade (ver o comentário lá em
+       cima), então repeti-las aqui seria declaração morta com cara de
+       regra viva. Sobra o que ainda é próprio do telefone pequeno: o
+       vão. */
+    .grade { gap: 9px; }
     .stats-btn { font-size: 14px; padding: 8px 3px; }
+    .sort-select { font-size: 11px; padding: 8px 4px; }
+  }
+
+  /* ---------- a camada de filtros ---------- */
+  /* Ela mora nesta folha e não no `index.css` porque só a estante a usa —
+     é a mesma regra que trouxe o `.sort-select` para cá, e a que o
+     `css-da-estante.test.js` guarda. */
+  .camada-filtros .cab-secao { margin-top: 18px; }
+  .camada-filtros .cab-secao:first-child { margin-top: 0; }
+  /* O segmentado dentro da camada ocupa a linha inteira: ali ele é a
+     escolha principal do bloco, e não um controle ao lado de um título. */
+  .seg-largo { display: flex; width: 100%; }
+  .filtro-tipos, .filtro-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+  .filtro-modo { margin-top: 10px; }
+  .filtro-nota { width: 100%; }
+  /* ---------- o rodapé da camada ----------
+     "Limpar" à esquerda e "Ver N obras" à direita, com o segundo maior:
+     um descarta e o outro segue, e o que segue é o que a pessoa vai
+     apertar em 9 de 10 vezes. */
+  .filtro-rodape {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 2px solid var(--linha);
+    position: sticky;
+    bottom: 0;
+    background: var(--paper);
+  }
+  .filtro-rodape .btn-ghost { flex: 0 0 auto; }
+  .filtro-rodape .btn-primary { flex: 1; }
+  /* ---------- o segmentado de visualização na barra ----------
+     Ele substitui um botão que ciclava, e ocupa quase o mesmo espaço: os
+     três rótulos somem no celular (sobram os ícones), como já acontecia
+     com o `.btn-txt` dos outros botões da barra. */
+  @media (max-width: 559px) {
+    .subbar-modos .seg-txt { display: none; }
+    .subbar-modos { flex: 1; }
+    .subbar-modos .seg-item { padding: 9px 4px; }
   }

@@ -1,7 +1,14 @@
 {
-  "teto_gzip_bytes": 310000,
-  "medido_em": "2026-08-16",
-  "medido_gzip_bytes": 282136,
+  "teto_gzip_bytes": 325000,
+  "medido_em": "2026-09-04",
+  "medido_gzip_bytes": 307464,
   "regua": "soma de dist/assets, gzip nível 9 — ver scripts/orcamento.js",
-  "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo vai no commit que a sobe"
+  "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo vai no commit que a sobe",
+  "por_que_subiu_para_325000": [
+    "O redesenho responsivo acrescenta peça, e peça pesa. O que entrou até aqui: cinco primitivas editoriais compartilhadas (CabecalhoSecao, Segmentado, CardEditorial, Vazio, Camada), três camadas adiadas (busca, filtros, coluna de contexto), os tokens de fundação e o CSS de tudo isso.",
+    "Medido: 301.158 bytes antes do primeiro commit do redesenho, 307.464 depois do item da estante no celular. São 6.306 bytes (2,1%) para uma reorganização que atravessa as três faixas de largura.",
+    "O teto era 310.000 e a folga real era de 8.842 bytes — não os 27 kB que o `medido_gzip_bytes` desatualizado deste arquivo sugeria (ele dizia 282.136, medido em 16/08). Corrigir essa medição é metade do motivo de este commit existir.",
+    "O novo teto de 325.000 deixa 17.536 bytes para os itens que faltam (Perfil, social, sessão, entrada, estados). É uma subida de 4,8% escolhida para não haver uma SEGUNDA subida no meio do trabalho — teto que sobe duas vezes deixa de ser teto.",
+    "O que NÃO foi feito para caber: nada de code splitting foi desligado, nenhuma folha de feature migrou para o global, e nenhuma dependência entrou. As três coisas apareceriam aqui como queda de peso e como regressão em outro lugar."
+  ]
 }

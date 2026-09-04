@@ -1,11 +1,28 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTeclasDeMenu } from "../../hooks/useTeclasDeMenu";
 import { useCampos } from "../../store/useCampos";
-import { TIPOS } from "../../lib/helpers";
-import { IconGrafico, IconDado, IconMarcar, IconCaixa, IconEnviar } from "../../components/Icons";
+import { contarFiltros } from "../../lib/filtros";
+import Segmentado from "../../components/Segmentado";
+import {
+  IconGrafico,
+  IconDado,
+  IconMarcar,
+  IconCaixa,
+  IconEnviar,
+  IconEtiqueta,
+  IconGrade,
+  IconOrdenar,
+  IconLivroFechado,
+} from "../../components/Icons";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import "./estante.css";
+
+// ---------- os filtros só são baixados quando alguém os abre ----------
+// A camada traz junto o `Camada`, o `CabecalhoSecao`, a lista de tipos e
+// a de tags. A barra está na tela em toda visita à estante; a camada, na
+// minoria delas. É a mesma decisão do `HomePage` com o Social e o Perfil.
+const FiltrosCamada = lazy(() => import("./FiltrosCamada"));
 
 // ---------- Busca, filtros e contagem ----------
 // A barra tinha 8 controles lado a lado e virava três linhas embaralhadas
@@ -82,11 +99,10 @@ export default function Toolbar() {
     busca,
     setBusca,
     filtroTipo,
-    setFiltroTipo,
-    ordem,
-    setOrdem,
     viewMode,
-    ciclarView,
+    setView,
+    tagsAtivas,
+    notaMin,
     abrirForm,
     abrirStats,
     abrirRoleta,
@@ -99,11 +115,10 @@ export default function Toolbar() {
     "busca",
     "setBusca",
     "filtroTipo",
-    "setFiltroTipo",
-    "ordem",
-    "setOrdem",
     "viewMode",
-    "ciclarView",
+    "setView",
+    "tagsAtivas",
+    "notaMin",
     "abrirForm",
     "abrirStats",
     "abrirRoleta",
@@ -126,14 +141,41 @@ export default function Toolbar() {
   // 142") em vez de escolher uma e esconder a outra.
   const lista = useObrasFiltradas();
   const todas = useObrasAtivas();
+  // ---------- o modo de visualização deixou de ser um ciclo ----------
+  // Era UM botão que avançava lista → grade → compacto → lista. Três
+  // problemas, e o terceiro é o que decide:
+  //
+  //  1. não dizia quantos modos existem, nem em qual se está — o rótulo
+  //     era o PRÓXIMO modo, então "Grade" queria dizer "você está na
+  //     lista";
+  //  2. não havia caminho direto: de lista para compacto eram dois
+  //     toques, e de compacto para grade, dois também;
+  //  3. o glifo (▦ ≡ ▤) era texto do botão, e no celular o rótulo some —
+  //     sobrava um caractere sozinho, que precisou de `aria-hidden` e de
+  //     `title` para o leitor de tela ter o que anunciar.
+  //
+  // Um `Segmentado` resolve os três de uma vez, com o mesmo espaço: as
+  // três opções à vista, a marca deslizando entre elas, e o nome de cada
+  // uma no botão.
+  //
   // Três modos, não quatro: o Quadro saiu (ver `VIEWS` no uiSlice.js).
-  // Um `viewMode` fora desta lista não chega aqui — o store saneia o que
-  // vem do localStorage —, senão este botão ficaria sem ícone e sem
-  // rótulo, que é pior que um botão errado.
-  const proximo = { lista: "Grade", grade: "Compacto", compacto: "Lista" };
-  const icone = { lista: "▦", grade: "≡", compacto: "▤" };
+  const MODOS = [
+    { id: "lista", rotulo: "Lista", ico: <IconLivroFechado /> },
+    { id: "grade", rotulo: "Grade", ico: <IconGrade /> },
+    { id: "compacto", rotulo: "Compacto", ico: <IconOrdenar /> },
+  ];
 
   const [menu, setMenu] = useState(false);
+  const [filtros, setFiltros] = useState(false);
+  // A âncora do popover no PC: a `Camada` nasce colada ao botão que a
+  // abriu, e não no meio da tela.
+  const botaoFiltros = useRef(null);
+  const quantosFiltros = contarFiltros({
+    tipo: filtroTipo,
+    tags: tagsAtivas,
+    notaMin,
+    busca,
+  });
   const caixa = useRef(null);
   // `lista` já é o nome da lista de obras neste arquivo
   const caixaDoMenu = useRef(null);
@@ -205,25 +247,39 @@ export default function Toolbar() {
         {pendentes > 0 && (
           <span className="fila-badge" role="status" title="Alterações aguardando conexão">
             <IconEnviar aria-hidden="true" />
-            {pendentes === 1
-              ? "1 alteração a enviar"
-              : `${pendentes} alterações a enviar`}
+            {pendentes === 1 ? "1 alteração a enviar" : `${pendentes} alterações a enviar`}
           </span>
         )}
         <span className="spacer" />
 
-        {/* ---------- o glifo é decoração, e precisa dizer isso ----------
-            `▦`, `≡` e `▤` são CARACTERES, não SVG — então contam como
-            texto do botão. No celular o rótulo ao lado some
-            (`.subbar .btn-txt`), e sem o `aria-hidden` o nome acessível
-            do botão passava a ser o próprio glifo: quem usa leitor de
-            tela ouvia "▦" em vez de "Alternar visualização".
+        <Segmentado
+          className="subbar-modos"
+          opcoes={MODOS}
+          valor={viewMode}
+          onChange={setView}
+          rotulo="Modo de visualização"
+          como="tablist"
+          idPainel="lista-obras"
+        />
 
-            Escondido o glifo, o nome cai no `title` — que é o mesmo
-            caminho que o select de tipo logo abaixo já usa. */}
-        <button className="stats-btn" onClick={ciclarView} title="Alternar visualização">
-          <span aria-hidden="true">{icone[viewMode]}</span>
-          <span className="btn-txt"> {proximo[viewMode]}</span>
+        {/* ---------- uma porta só para todos os filtros ----------
+            Tipo, ordenação, tags, modo E/OU e nota mínima moravam em
+            três lugares e duas gramáticas: dois `<select>` aqui e um
+            painel dentro da `Tagbar`. Agora são uma `Camada` — folha no
+            celular, popover ancorado no PC.
+
+            O número no botão é o que a `Tagbar` mostra em chips logo
+            abaixo. Os dois de propósito: o botão diz QUANTOS antes de
+            abrir, os chips dizem QUAIS e desligam com um toque. */}
+        <button
+          ref={botaoFiltros}
+          className={`stats-btn ${quantosFiltros ? "on" : ""}`}
+          onClick={() => setFiltros(true)}
+          aria-expanded={filtros}
+        >
+          <IconEtiqueta aria-hidden="true" />
+          <span className="btn-txt"> Filtros</span>
+          {quantosFiltros > 0 && <span className="con-badge">{quantosFiltros}</span>}
         </button>
 
         {/* menos usados ficam agrupados para a barra não estourar */}
@@ -275,34 +331,22 @@ export default function Toolbar() {
           )}
         </span>
 
-        <select
-          className="sort-select"
-          value={filtroTipo}
-          onChange={(e) => setFiltroTipo(e.target.value)}
-          title="Filtrar por tipo de mídia"
-        >
-          <option value="">Todos os tipos</option>
-          {Object.entries(TIPOS).map(([k, v]) => (
-            <option value={k} key={k}>
-              {v.emoji} {v.label}
-            </option>
-          ))}
-        </select>
-
-        <span className="ordenar-wrap">
-          <label htmlFor="sort">Ordenar:</label>
-          <select
-            id="sort"
-            className="sort-select"
-            value={ordem}
-            onChange={(e) => setOrdem(e.target.value)}
-          >
-            <option value="recent">Recentes</option>
-            <option value="behind">Atrasados</option>
-            <option value="az">A–Z</option>
-          </select>
-        </span>
+        {/* ---------- os dois `<select>` saíram daqui ----------
+            Eram "Todos os tipos" e "Ordenar:", e os dois foram para a
+            `FiltrosCamada`. O que se ganha não é só espaço na barra: o
+            rótulo "Ordenar:" precisava sair da tela no celular (com uma
+            regra de CSS só para isso, para o nome não sumir do leitor de
+            tela junto), e dentro da camada ele é visível em qualquer
+            largura. A ordenação também ganhou a quarta opção — "Nota" —,
+            que o `lib/filtros.js` sempre soube fazer e o `<select>`
+            nunca ofereceu. */}
       </div>
+
+      {filtros && (
+        <Suspense fallback={null}>
+          <FiltrosCamada ancora={botaoFiltros} onFechar={() => setFiltros(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

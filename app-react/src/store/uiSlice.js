@@ -264,11 +264,9 @@ export const criarUiSlice = (set, get) => ({
   // seção, então trocar só a seção não bastava: com o perfil de alguém
   // aberto, tocar em "Perfil" continuava mostrando o perfil da pessoa —
   // parecia que você tinha entrado no perfil dela.
-  abrirPerfil: () =>
-    set({ ...AO_TROCAR_DE_TELA, secao: "perfil", abaPerfil: "perfil" }),
+  abrirPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "perfil", abaPerfil: "perfil" }),
 
-  setAbaPerfil: (abaPerfil) =>
-    set({ abaPerfil: abaPerfil === "config" ? "config" : "perfil" }),
+  setAbaPerfil: (abaPerfil) => set({ abaPerfil: abaPerfil === "config" ? "config" : "perfil" }),
 
   fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
 
@@ -413,6 +411,17 @@ export const criarUiSlice = (set, get) => ({
     set({ viewMode });
   },
 
+  // ---------- e o ciclo perdeu o botão dele ----------
+  // A barra da estante tinha UM botão que avançava lista → grade →
+  // compacto → lista, e ele virou um `Segmentado` com as três opções à
+  // vista (o porquê está no `Toolbar.jsx`). Então hoje nada na interface
+  // chama isto.
+  //
+  // Fica, e não é esquecimento: é a única definição da ORDEM dos modos,
+  // e o `quadro-saiu.test.js` a usa para provar que o Quadro removido não
+  // voltou a aparecer no meio do ciclo. Apagá-la levaria o teste junto, e
+  // com ele a prova. Um atalho de teclado que alterne modos — que é o
+  // uso natural de um ciclo — cai aqui pronto.
   ciclarView: () => {
     const ciclo = { lista: "grade", grade: "compacto", compacto: "lista" };
     get().setView(ciclo[get().viewMode] || VIEW_PADRAO);

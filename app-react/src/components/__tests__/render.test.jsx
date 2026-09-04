@@ -90,9 +90,7 @@ describe("renderização dos componentes", () => {
 
     expect(container.querySelector("img.cover")).toBeNull();
     expect(container.querySelector(".cover-ph")?.textContent).toBe("S");
-    expect(useStore.getState().capasQuebradas["1"]).toBe(
-      "https://capas.invalid/solo-leveling.jpg"
-    );
+    expect(useStore.getState().capasQuebradas["1"]).toBe("https://capas.invalid/solo-leveling.jpg");
   });
 
   it("Card mostra 'Confirmar?' quando a prop indica", () => {
@@ -185,24 +183,45 @@ describe("barra de filtros", () => {
     localStorage.clear();
   });
 
-  it("mostra uma tag por obra, sem repetir", async () => {
-    const { default: Tagbar } = await import("../Tagbar");
-    const { container } = render(<Tagbar />);
-    const chips = [...container.querySelectorAll(".tagchip")].map((n) => n.textContent);
+  // ---------- estes dois trocaram de componente, e o porquê ----------
+  // Eles exigiam que a `Tagbar` listasse TODAS as tags da estante e
+  // tivesse o alternador ⋂/⋃. As duas coisas eram parte do painel que
+  // se abria dentro dela — e a barra fazia duas coisas ao mesmo tempo:
+  // escolher filtro e mostrar filtro escolhido. A segunda ficava
+  // soterrada pela primeira (com o painel aberto, as tags marcadas eram
+  // três chips escuros no meio de trinta claros).
+  //
+  // Escolher foi para a `FiltrosCamada`, junto do tipo de mídia e da
+  // ordenação, que moravam em dois `<select>` do outro lado da barra. A
+  // `Tagbar` ficou com o ESTADO, que é a metade que faltava.
+  //
+  // Nada afrouxou: as mesmas duas garantias continuam, no componente
+  // que agora as cumpre.
+  it("a camada de filtros mostra uma tag por obra, sem repetir", async () => {
+    const { default: FiltrosCamada } = await import("../../features/estante/FiltrosCamada");
+    const { container } = render(<FiltrosCamada onFechar={() => {}} />);
+    const chips = [...container.querySelectorAll(".filtro-tags .tagchip")].map(
+      (n) => n.textContent
+    );
     expect(chips.filter((t) => t === "#acao")).toHaveLength(1);
     expect(chips.some((t) => t === "#comedia")).toBe(true);
   });
 
-  it("o alternador ⋂/⋃ só aparece com 2+ tags escolhidas", async () => {
-    const { default: Tagbar } = await import("../Tagbar");
-    const { container, rerender } = render(<Tagbar />);
-    expect(container.querySelector(".tagchip-modo")).toBeNull();
+  // O alternador virou um `Segmentado` com as duas opções escritas por
+  // extenso: "⋂" e "⋃" são símbolos de teoria dos conjuntos, e o app não
+  // tem outro lugar em que eles queiram dizer alguma coisa.
+  it("como combinar tags só é perguntado com 2+ tags escolhidas", async () => {
+    const { default: FiltrosCamada } = await import("../../features/estante/FiltrosCamada");
+    const { container, rerender } = render(<FiltrosCamada onFechar={() => {}} />);
+    expect(container.querySelector(".filtro-modo")).toBeNull();
 
     act(() => {
       useStore.setState({ tagsAtivas: ["acao", "sistema"] });
     });
-    rerender(<Tagbar />);
-    expect(container.querySelector(".tagchip-modo")).toBeTruthy();
+    rerender(<FiltrosCamada onFechar={() => {}} />);
+    const modo = container.querySelector(".filtro-modo");
+    expect(modo).toBeTruthy();
+    expect(modo.textContent).toContain("Todas as tags");
   });
 
   it("o botão de limpar conta quantos filtros estão ativos", async () => {
@@ -214,9 +233,34 @@ describe("barra de filtros", () => {
     expect(limpar.textContent).toContain("2");
   });
 
-  it("sem filtro ativo, não mostra o botão de limpar", async () => {
+  it("sem filtro ativo, a barra inteira não é desenhada", async () => {
+    // Antes ela sobrevivia sem filtro nenhum, porque carregava o painel
+    // de escolha. Agora ela é só o estado: uma linha vazia dizendo
+    // "nenhum filtro" é ruído, e o conteúdo da estante já diz isso.
     const { default: Tagbar } = await import("../Tagbar");
     const { container } = render(<Tagbar />);
     expect(container.querySelector(".tagchip-limpar")).toBeNull();
+    expect(container.querySelector(".tagbar")).toBeNull();
+  });
+
+  // ---------- todo filtro vira chip, e não só as tags ----------
+  // O tipo de mídia e a nota mínima ficavam dentro de `<select>`, e um
+  // `<select>` fechado é um filtro invisível: quem escolheu "só mangá"
+  // na semana passada abre o app, vê 40 obras de 300 e não tem como
+  // saber por quê. A busca tem o mesmo problema desde que virou camada.
+  it("tipo, nota e busca também viram chip removível", async () => {
+    const { default: Tagbar } = await import("../Tagbar");
+    useStore.setState({ filtroTipo: "manga", notaMin: 8, busca: "berserk", tagsAtivas: [] });
+    const { container } = render(<Tagbar />);
+    const chips = [...container.querySelectorAll(".tagchip.on")];
+    const rotulos = chips.map((c) => c.getAttribute("aria-label"));
+    expect(rotulos).toEqual([
+      'Remover o filtro "berserk"',
+      "Remover o filtro Mangá/Manhwa",
+      "Remover o filtro ★ 8+",
+    ]);
+
+    fireEvent.click(chips[1]);
+    expect(useStore.getState().filtroTipo, "o chip não desligou o filtro").toBe("");
   });
 });

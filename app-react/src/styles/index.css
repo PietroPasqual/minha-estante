@@ -1213,27 +1213,11 @@
     padding: 4px 9px;
     border-radius: 999px;
   }
-  .sort-select, .stats-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 38px;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: var(--surface);
-    font-weight: 700;
-    font-size: 13px;
-    padding: 0 12px;
-    color: var(--ink);
-    cursor: pointer;
-    transition: transform 0.1s, box-shadow 0.1s;
-  }
   .btn-fetch svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
   .icon-btn svg { width: 18px; height: 18px; vertical-align: middle; }
   .badge.tipo svg { width: 12px; height: 12px; vertical-align: -2px; }
   .tab svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
   .con-btn svg { width: 15px; height: 15px; vertical-align: -2.5px; margin-right: 3px; }
-  .sort-select { background-position: right 8px center; }
   .tagbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
   .tagchip {
     display: inline-flex;
@@ -1251,25 +1235,16 @@
   }
   .tagchip:hover { background: rgba(var(--ink-rgb), 0.13); }
   .tagchip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .tagchip-toggle {
-    /* .tagchip tem border:none, então a borda precisa de largura própria */
-    border: 1.5px dashed rgba(var(--ink-rgb), 0.4);
-    color: var(--muted);
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-  }
-  .tagchip-toggle:hover { border-color: var(--ink); color: var(--ink); }
+  /* ---------- aqui moravam o `.tagchip-toggle` e o `.tagchip-modo` ----------
+     O primeiro abria o painel de tags dentro da própria barra; o segundo
+     alternava entre exigir todas as tags (⋂) e qualquer uma (⋃). Os dois
+     saíram com o painel: escolher filtro é da `FiltrosCamada` agora, e lá
+     o modo é um grupo segmentado com as duas opções escritas por extenso
+     em vez de dois símbolos de teoria dos conjuntos.
 
-  /* alterna entre exigir todas as tags (⋂) ou qualquer uma (⋃).
-     Tracejado porque muda a REGRA do filtro, não o filtro em si. */
-  .tagchip-modo {
-    border: 1.5px dashed var(--social);
-    color: var(--social);
-    font-weight: 800;
-    letter-spacing: 0.2px;
-  }
-  .tagchip-modo:hover { background: rgba(10, 110, 114, 0.12); }
+     A barra ficou só com o ESTADO — um chip por filtro ligado, removível
+     com um toque —, e é para isso que o `.tagchip.on` e o
+     `.tagchip-limpar` continuam aqui. */
 
   /* limpar filtros: ação de descarte, por isso vermelho */
   .tagchip-limpar {
@@ -1279,8 +1254,6 @@
   }
   .tagchip-limpar:hover { background: rgba(226, 59, 46, 0.12); }
 
-  /* seletor de nota mínima dentro da barra de filtros */
-  .tagbar .sort-select { height: 24px; padding: 0 8px; font-size: 12px; }
 
   /* ---------- cards ---------- */
   .cards { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
@@ -3394,7 +3367,6 @@
     .tabs-social-row .tab { padding-left: 10px; padding-right: 10px; }
     .tabs-social-label { font-size: 9px; }
     .subbar .spacer { display: none; }
-    .sort-select { flex: 1.5; padding: 9px 6px; font-size: 12px; }
 
     /* ---------- a contagem sai da fila dos controles ----------
        Ela é TEXTO no meio de uma linha de botões: não tem `flex`, então
@@ -5358,7 +5330,6 @@
     .cap-num, .cap-num-static { font-size: 1.2rem; min-width: 28px; }
     .stepper, .icon-btn { width: 36px; font-size: 14px; }
     .badge { font-size: 9px; padding: 2px 4px; }
-    .sort-select { font-size: 11px; padding: 8px 4px; }
     .fab { width: 54px; height: 54px; font-size: 28px; }
     .modal { --modal-pad: 14px; padding: 0 var(--modal-pad) calc(18px + env(safe-area-inset-bottom, 0px)); }
     .modal h2 { font-size: 1.3rem; }

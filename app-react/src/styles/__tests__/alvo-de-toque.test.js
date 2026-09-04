@@ -81,54 +81,44 @@ describe("botão que vira só ícone continua alcançável com o dedo", () => {
 // Em jsdom não há folha de estilo aplicada: o rótulo do `sort` está
 // "visível" lá em qualquer largura, e o teste do Toolbar não teria como
 // cair. Só a leitura do CSS pega.
-describe("o que some no celular não leva o nome do controle junto", () => {
-  // `analisarCss` e não regex: ele diz em QUAL `@media` cada regra mora.
-  // Uma busca por texto acha primeiro a regra base do rótulo (a que dá
-  // cor e peso, fora de qualquer media) e conclui a coisa errada — foi o
-  // que aconteceu na primeira versão deste teste.
-  const regras = analisarCss(css).filter((r) => r.sel === '.subbar label[for="sort"]');
+// ---------- este bloco mudou de alvo, e o porquê está aqui ----------
+// Ele guardava uma regra de remendo: o rótulo "Ordenar:" do
+// `<select id="sort">` era escondido no celular com a receita do
+// `.sr-only`, e não com `display: none`, porque aquele rótulo era a
+// ÚNICA fonte de nome do select — o `display: none` some do leitor de
+// tela junto, e sobrava uma caixa de seleção sem dizer do quê.
+//
+// O remendo saiu porque a causa saiu: a ordenação deixou de ser um
+// `<select>` espremido no fim de uma barra de seis controles e virou um
+// grupo segmentado dentro da `FiltrosCamada`, onde o nome é visível em
+// qualquer largura. Não há mais o que esconder.
+//
+// O que o teste guarda agora é a REGRA que estava por trás daquilo, e
+// que continua valendo para o app inteiro: nenhum controle da barra da
+// estante pode perder o nome ao encolher. `display: none` num rótulo é
+// o jeito mais fácil de fazer isso sem ninguém notar.
+describe("nenhum rótulo de controle é escondido com display: none", () => {
+  // O `label` do SELETOR, e não a palavra "label" em qualquer lugar
+  // dele: `.cap-label` é uma classe, não um elemento, e casar com ela
+  // faria o teste acusar uma regra que não tem nada a ver com rótulo de
+  // controle. O `(?![-\w])` é o que separa `label` de `label-alguma`.
+  const rotulos = analisarCss(css).filter((r) => /(^|[\s>+~])label(?![-\w])/.test(r.sel));
 
-  it("a regra base e a do celular existem", () => {
-    expect(regras.length, "sumiu a regra do rótulo de ordenação").toBeGreaterThanOrEqual(2);
-    expect(
-      regras.some((r) => !r.contexto),
-      "sumiu o estilo visual do rótulo"
-    ).toBe(true);
-    expect(
-      regras.some((r) => /max-width/.test(r.contexto)),
-      "sumiu a regra do celular"
-    ).toBe(true);
+  it("a varredura acha rótulos para olhar", () => {
+    expect(rotulos.length, "o teste passaria vazio").toBeGreaterThan(0);
   });
 
-  it("no celular ele sai da tela, e não some", () => {
-    const noCelular = regras.filter((r) => /max-width/.test(r.contexto));
-    expect(noCelular.length).toBeGreaterThan(0);
-    for (const r of noCelular) {
-      const corpo = r.corpo.replace(/\/\*[\s\S]*?\*\//g, " ");
-      expect(
-        corpo,
-        "`display: none` tira o rótulo do leitor de tela: o select fica sem nome"
-      ).not.toMatch(/display:\s*none/);
-      expect(corpo).toMatch(/position:\s*absolute/);
-      expect(corpo).toMatch(/clip:\s*rect\(0, 0, 0, 0\)/);
-    }
+  it("nenhum deles some do leitor de tela junto com a tela", () => {
+    const somem = rotulos
+      .filter((r) => /display:\s*none/.test(r.corpo.replace(/\/\*[\s\S]*?\*\//g, " ")))
+      .map((r) => `linha ${r.linha}: ${r.sel} [${r.contexto || "base"}]`);
+    expect(
+      somem,
+      "`display: none` tira o rótulo do leitor de tela: use a receita do `.sr-only`"
+    ).toEqual([]);
   });
 });
 
-// ---------- a contagem estava espremendo os controles ----------
-// Fotografado no celular: a barra da estante com "Todos os tipos"
-// quebrando em duas linhas dentro de uma caixa de altura fixa — e a
-// segunda linha SAINDO cortada. O rótulo do filtro de tipo ficava
-// ilegível na largura de celular mais comum que existe.
-//
-// A causa não era o select: era o vizinho. O "38 obras" é TEXTO numa
-// linha de botões, sem `flex`, então fica com a largura natural (65px a
-// 390) e tira esse espaço de quem divide o resto. Medido no Chromium a
-// 390px: o select ficava com 95px e o texto precisa de 129.
-//
-// Numa linha só, ele vai a 138 e cabe. Custa 21px de altura — e a
-// contagem lê igual em cima, enquanto o rótulo cortado não lia de jeito
-// nenhum.
 describe("na barra da estante, a contagem não disputa espaço com os controles", () => {
   const daContagem = () => analisarCss(css).filter((r) => r.sel === ".subbar > .mono");
 

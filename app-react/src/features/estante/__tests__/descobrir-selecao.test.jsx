@@ -97,12 +97,23 @@ describe("como se descobre a seleção múltipla", () => {
 // lado — o rótulo do `<select>` que precisava sair da tela em vez de
 // sumir — só a leitura do CSS pega, e está no alvo-de-toque.test.js.
 describe("os glifos da barra não viram nome de botão", () => {
-  it("o glifo da visualização é escondido do leitor de tela", () => {
+  // ---------- o glifo da visualização não existe mais ----------
+  // Ele era o rótulo de um botão que CICLAVA os três modos, e o teste
+  // guardava o remendo: o caractere precisava de `aria-hidden` para o
+  // nome do botão não virar "▦" no celular, onde o rótulo ao lado some.
+  //
+  // O ciclo virou um `Segmentado` com as três opções à vista, cada uma
+  // com o nome dentro do próprio botão e um ícone SVG ao lado. Não há
+  // caractere fazendo papel de rótulo, então não há o que esconder — e o
+  // que o teste guarda agora é o que importava desde o começo: que os
+  // três modos tenham NOME para quem lê a tela.
+  it("os três modos têm nome, e o ícone não faz papel de rótulo", () => {
     render(<Toolbar />);
-    const b = screen.getByTitle("Alternar visualização");
-    const glifo = b.querySelector("[aria-hidden='true']");
-    expect(glifo, "sem `aria-hidden`, o nome do botão vira o glifo").toBeTruthy();
-    expect(["▦", "≡", "▤"]).toContain(glifo.textContent.trim());
+    const grupo = screen.getByRole("tablist", { name: "Modo de visualização" });
+    const nomes = [...grupo.querySelectorAll('[role="tab"]')].map((b) => b.textContent.trim());
+    expect(nomes).toEqual(["Lista", "Grade", "Compacto"]);
+    for (const ico of grupo.querySelectorAll(".seg-ico"))
+      expect(ico.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("o `⋯` do menu também", () => {
@@ -123,13 +134,20 @@ describe("os glifos da barra não viram nome de botão", () => {
     expect(b.querySelector(".btn-txt").getAttribute("aria-hidden")).toBe(null);
   });
 
-  // O select de tipo já tinha `title`; o de ordenação não tem nada além
-  // do `<label>` — por isso o rótulo dele precisa sobreviver ao celular.
-  it("o select de ordenação depende do rótulo, e ele existe", () => {
+  // ---------- e a ordenação saiu da barra ----------
+  // Ela era um `<select id="sort">` cujo nome vinha SÓ de um `<label>`
+  // ao lado — que precisava sair da tela no celular sem sumir do leitor
+  // de tela, com uma regra de CSS escrita só para isso. Foi para a
+  // `FiltrosCamada`, onde o nome cabe e fica visível em qualquer
+  // largura. O remendo saiu junto (ver o `alvo-de-toque.test.js`).
+  //
+  // O que fica na barra é a PORTA: um botão que diz quantos filtros
+  // estão ligados antes de abrir.
+  it("a barra tem uma porta única para os filtros, com a contagem", () => {
+    useStore.setState({ filtroTipo: "manga", tagsAtivas: ["acao"], notaMin: 0, busca: "" });
     const { container } = render(<Toolbar />);
-    const sel = container.querySelector("#sort");
-    expect(sel.getAttribute("aria-label"), "se ganhar aria-label, revise o CSS junto").toBe(null);
-    expect(sel.getAttribute("title")).toBe(null);
-    expect(container.querySelector('label[for="sort"]')).toBeTruthy();
+    expect(container.querySelector("#sort"), "o select voltou para a barra").toBeNull();
+    const botao = screen.getByRole("button", { name: /Filtros/ });
+    expect(botao.querySelector(".con-badge").textContent).toBe("2");
   });
 });

@@ -49,9 +49,22 @@ describe("a estante grande não paga o layout do que está fora da tela", () => 
   // cima dela. Medida com a caixa inteira, a barra de rolagem ficou 30%
   // maior que o documento — e o número passa despercebido numa revisão,
   // porque parece igualmente plausível.
+  // ---------- por que o número do `.tile` mudou ----------
+  // Os 208px eram a altura de um tile de TRÊS colunas num telefone de
+  // 390px, medida na tela. A grade do celular passou a ter duas colunas
+  // (a capa era de 90px de largura e virou 163), e a mesma altura deixou
+  // de descrever o mesmo elemento.
+  //
+  // O número novo não é medido no navegador — é derivado da caixa do
+  // próprio tile, que é conhecida: a capa é `aspect-ratio: 2/3` e o
+  // resto é respiro escrito no CSS. A conta está no comentário da regra.
+  // Isso é aceitável AQUI e não seria em outro lugar, porque o `auto` do
+  // `contain-intrinsic-size` faz o navegador substituir a estimativa
+  // pela medida real assim que ele desenha o primeiro tile: o número só
+  // vale para a primeira pintura.
   it("as alturas são as medidas na tela, e não números redondos", () => {
     expect(corpoDe(".card")).toContain("200px");
-    expect(corpoDe(".tile")).toContain("208px");
+    expect(corpoDe(".tile")).toContain("319px");
     expect(corpoDe(".lc-row")).toContain("32px");
   });
 });
