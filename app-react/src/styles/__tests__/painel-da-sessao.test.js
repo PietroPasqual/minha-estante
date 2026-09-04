@@ -75,3 +75,53 @@ describe("regra morta não volta", () => {
     ).toBe(false);
   });
 });
+
+// ---------- o painel não pode cobrir o que a pessoa ia apertar ----------
+// Ele tem `z-index: 44`: acima das abas (30) e do `+` (40), abaixo da
+// navegação de baixo (45). Ou seja, ele se desenha POR CIMA do `+` e do
+// rail, e é o `limitar()` do componente — não o CSS — que o mantém fora
+// deles. Estas asserções leem o JavaScript porque é lá que a conta mora:
+// o painel se posiciona por `transform`, e `env()` não chega lá.
+describe("o painel desvia do que está por baixo dele", () => {
+  it("no celular ele para acima do `+`, e não só acima da navegação", () => {
+    // 154px é onde o `+` termina (`bottom: 92px`, 62px de lado, medido
+    // no index.css). Uma reserva menor que isso deixa o painel por cima
+    // dele — e num telefone de 360px o painel tem 340px de largura, ou
+    // seja, não tem como desviar de lado.
+    const m = painelJsx.match(/celular\s*\?\s*(\d+)\s*:\s*\d+\)\s*\+\s*seguraBaixo/);
+    expect(m, "sumiu a reserva de baixo do painel").toBeTruthy();
+    expect(Number(m[1]), "o painel voltou a cobrir o botão de nova obra").toBeGreaterThanOrEqual(
+      154
+    );
+  });
+
+  it("no PC ele para à direita do rail, lendo a reserva do CSS", () => {
+    expect(painelJsx, "o painel se desenha por cima dos três caminhos do app").toContain(
+      "--rail-reserva"
+    );
+    expect(
+      painelJsx,
+      "a reserva do rail é constante e tem dono: duplicar o número é a sétima cópia"
+    ).not.toMatch(/reservaEsquerda\s*=\s*\d+/);
+  });
+});
+
+// ---------- minimizar é um movimento ----------
+// O painel trocava de 310x150 para 58x58 em UM quadro, e a bolinha
+// aparecia num canto sem nada dizendo que era o mesmo painel.
+describe("a troca entre minimizado e expandido é acompanhável", () => {
+  it("a caixa transiciona, com a duração declarada do app", () => {
+    const corpo = sessaoCss.match(/\.sessao-painel\s*\{[^}]*\}/g).find((r) => /transition/.test(r));
+    expect(corpo, "a troca voltou a ser um salto").toBeTruthy();
+    expect(corpo).toMatch(/var\(--dur-media\)/);
+    expect(corpo).toMatch(/var\(--ease\)/);
+  });
+
+  // O painel se POSICIONA por `transform` (é ele que o arraste escreve).
+  // Animar o `transform` aqui faria a transição competir com o dedo: o
+  // painel voltaria correndo para a posição antiga a cada quadro.
+  it("mas o `transform` fica de fora: ele é do arraste", () => {
+    const corpo = sessaoCss.match(/\.sessao-painel\s*\{[^}]*\}/g).find((r) => /transition/.test(r));
+    expect(corpo, "a transição briga com o arraste").not.toMatch(/transition:[^;]*transform/);
+  });
+});

@@ -110,6 +110,29 @@
   padding: 10px;
   touch-action: none;
 }
+/* ---------- minimizar é um movimento, não um salto ----------
+   O painel trocava de 310x150 para 58x58 em UM quadro, e a bolinha
+   aparecia num canto sem nada dizendo que era o mesmo painel. Com a
+   transição, a caixa encolhe até virar a bolha e o olho segue o
+   caminho.
+
+   Só `width`, `height` e `border-radius`: o painel se POSICIONA por
+   `transform` (é ele que o arraste escreve), e animar o `transform`
+   aqui faria a transição competir com o dedo — o painel voltaria
+   correndo para a posição antiga a cada quadro do arraste.
+
+   Quem pediu menos movimento não vê nada disto: a regra global de
+   `prefers-reduced-motion` no fim do `index.css` desliga toda
+   `transition` do app. Não há bloco próprio nesta folha, e é de
+   propósito — o `painel-da-sessao.test.js` guarda que esta folha não
+   desligue animação que ela não declara, e a global já cobre a que ela
+   agora declara. */
+.sessao-painel {
+  transition:
+    width var(--dur-media) var(--ease),
+    height var(--dur-media) var(--ease),
+    border-radius var(--dur-media) var(--ease);
+}
 .sessao-painel.minimizado { width: 58px; height: 58px; border-radius: 50%; padding: 0; }
 .sessao-arrastar {
   position: absolute;

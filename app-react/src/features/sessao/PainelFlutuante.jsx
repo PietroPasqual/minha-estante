@@ -38,28 +38,59 @@ function PainelFlutuante({ obra, agora }) {
     const altura = caixa.current?.offsetHeight || (painel.minimizado ? 58 : 150);
     const margem = 10;
     // ---------- o que ocupa a borda de baixo ----------
-    // No celular, a BottomNav (a barra de gestos do iPhone entra à
-    // parte, via `--altura-segura-baixo`). No PC, só o respiro. Sem
-    // esta reserva o painel encosta na navegação e cobre o botão que a
-    // pessoa ia apertar.
+    // No celular, a BottomNav E o `+`. No PC, só o respiro. Sem esta
+    // reserva o painel encosta na navegação e cobre o botão que a pessoa
+    // ia apertar.
     //
-    // Eram 86px, e viraram 98 quando o rótulo voltou a aparecer sob os
-    // ícones da BottomNav: a fileira foi de 52 para 64px de altura
-    // (medida no `index.css`, junto dos outros três números que a mesma
-    // mudança empurrou). Este é o quarto, e mora aqui porque é
-    // JavaScript — o painel se posiciona por `transform`, e `env()` não
-    // chega lá.
+    // ---------- a conta do celular, inteira ----------
+    // Ela era 86, virou 98 quando o rótulo voltou a aparecer sob os
+    // ícones (a fileira foi de 52 para 64px), e mesmo assim continuava
+    // errada: 98 limpa a NAVEGAÇÃO e não o `+`, que flutua por cima
+    // dela. Medido no `index.css`, a partir da borda de baixo:
+    //
+    //   navegação      0 →  64px
+    //   o `+`         92 → 154px   (`bottom: 92px`, 62px de lado)
+    //
+    // O painel tem `z-index: 44` e o `+` tem 40, então o painel fica POR
+    // CIMA dele — e num telefone de 360px o painel mede 340px de largura,
+    // ou seja, atravessa a tela e não tem como desviar de lado. Com 98 de
+    // reserva, ele cobria o `+` inteiro.
+    //
+    // 164 é o topo do `+` mais 10px de folga. O custo é que o painel para
+    // 66px mais alto também no Perfil e no Social, onde o `+` não existe;
+    // a alternativa era a reserva depender da seção aberta, e uma janela
+    // que muda de área útil ao trocar de tela é pior que 66px.
     //
     // A parte da área segura vem do CSS, e não de um número aqui: só o
     // navegador sabe quanto a barra de gestos ocupa, e ele muda com a
     // orientação.
+    const celular = window.innerWidth <= 559;
     const seguraBaixo =
       Number.parseFloat(
         getComputedStyle(document.documentElement).getPropertyValue("--altura-segura-baixo")
       ) || 0;
-    const reservaInferior = (window.innerWidth <= 559 ? 98 : 12) + seguraBaixo;
+    const reservaInferior = (celular ? 164 : 12) + seguraBaixo;
+
+    // ---------- e o que ocupa a borda da esquerda ----------
+    // No PC, o rail. Ele é `position: fixed` com `z-index: var(--z-tabs)`
+    // (30) e o painel tem 44, então o painel se desenha POR CIMA dos três
+    // caminhos do app — arrastá-lo para a esquerda tapava a navegação
+    // inteira, e ela não tem outro lugar de onde ser alcançada.
+    //
+    // A reserva é lida do CSS (`--rail-reserva`), e não escrita aqui: ela
+    // é constante de propósito, e é o que mantém a página parada quando a
+    // tira recolhe. Duplicar o número seria a sétima cópia de uma medida
+    // que já tem dono.
+    const railVisivel = !celular && window.innerWidth >= 1200;
+    const reservaEsquerda = railVisivel
+      ? Number.parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue("--rail-reserva")
+        ) || 0
+      : 0;
+    const minX = reservaEsquerda + margem;
+
     return {
-      x: Math.min(Math.max(margem, x), Math.max(margem, window.innerWidth - largura - margem)),
+      x: Math.min(Math.max(minX, x), Math.max(minX, window.innerWidth - largura - margem)),
       y: Math.min(
         Math.max(margem, y),
         Math.max(margem, window.innerHeight - altura - reservaInferior)
@@ -72,7 +103,10 @@ function PainelFlutuante({ obra, agora }) {
     const altura = caixa.current?.offsetHeight || (painel.minimizado ? 58 : 150);
     const inicial = {
       x: posicao.x ?? window.innerWidth - largura - 16,
-      y: posicao.y ?? window.innerHeight - altura - (window.innerWidth <= 559 ? 92 : 16),
+      // O `limitar` logo abaixo é quem manda; este é só o palpite de
+      // onde ele nasce. No celular ele nasce já acima do `+` para não
+      // "pular" de lugar no primeiro desenho.
+      y: posicao.y ?? window.innerHeight - altura - (window.innerWidth <= 559 ? 164 : 16),
     };
     const segura = limitar(inicial.x, inicial.y);
     posicaoAtual.current = segura;
