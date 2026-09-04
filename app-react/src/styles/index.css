@@ -158,6 +158,164 @@
     --skel-a: #F1EBDD;
     --skel-b: #FBF7EF;
     --disabled-bg: #F4EDDF;
+
+    /* ---------- o vocabulário do redesenho ----------
+       Tudo abaixo desta linha é vocabulário: nomes para medidas que o
+       arquivo já usava escritas à mão, em 40 lugares diferentes. Nada
+       aqui muda tela nenhuma sozinho — quem passa a LER estes tokens são
+       os itens seguintes do redesenho. Declarar primeiro, e num commit
+       que não mexe em aparência, é o que permite conferir que a
+       fundação está certa antes de qualquer coisa depender dela.
+
+       ---------- respiro fluido ----------
+       O `--pad-lat` de hoje é uma escada de três degraus (16 / 12 / 10px
+       por `@media`). Isto é a mesma ideia sem degrau: 3vw entre 10 e
+       24px. A 320px dá 10px (o mesmo de hoje), a 400px dá 12px, a 560px
+       dá 17px e a partir de 800px trava em 24px.
+
+       O `--pad-lat` continua existindo e continua sendo quem manda: ele
+       tem uma responsabilidade extra que o `--gutter` não tem — a barra
+       de abas sangra exatamente essa medida para fora do container com
+       margem negativa, e trocar os dois de uma vez arriscaria a rolagem
+       lateral que aquele comentário registra. */
+    --gutter: clamp(10px, 3vw, 24px);
+
+    /* ---------- o teto da coluna, sem degraus ----------
+       Hoje são cinco números numa escada de `@media`: 680 / 760 (700px)
+       / 820 (900px) / 1080 (1200px) / 1320 (1600px). Cada degrau é um
+       salto visível ao arrastar a janela, e cada um exigiu lembrar de
+       mexer no `.masthead-inner` junto — o defeito que pôs o "Estanty"
+       70px à direita da primeira coluna de cards.
+
+       Um `clamp` faz a mesma curva sem degrau nenhum. Medido contra a
+       escada de hoje, largura da coluna:
+
+         700px    680 →  680     (o mínimo segura; hoje 760)
+         900px    820 →  756
+         1200px  1080 → 1008
+         1440px  1080 → 1210
+         1600px  1320 → 1320     (bate exato)
+
+       Os dois números que divergem para menos (900 e 1200) são degraus
+       que hoje o app dá de uma vez e depois não dá mais até o próximo:
+       a 1199px a coluna é 820 e a 1200px vira 1080, um salto de 260px
+       num pixel de janela. A curva chega no mesmo lugar sem o salto.
+
+       Ele NÃO está ligado neste commit — o `.container` continua na
+       escada até o item que reorganiza o PC. */
+    --max-conteudo: clamp(680px, 84vw, 1320px);
+    /* ---------- e o teto do TEXTO, que é outro ----------
+       Coluna e linha de texto não são a mesma medida, e o app já pagou
+       por confundi-las: a sinopse do card em coluna única ia a 148
+       caracteres por linha a 1440px e 183 a 2000px, contra os 45-75 que
+       se lê confortavelmente (está medido no `.cards`).
+
+       68ch é o meio da faixa confortável, em unidade que acompanha a
+       fonte em vez de um número de pixel que envelhece quando a
+       tipografia muda. */
+    --max-texto: 68ch;
+
+    /* ---------- elevação: duas superfícies, não uma ----------
+       O app tem `--surface` (a face do cartão) e mais nada. Todo painel
+       DENTRO de um cartão — o corpo de um bloco recolhível, a caixa de
+       um formulário, a faixa de um gráfico — precisava inventar o seu,
+       e o que se inventava era `rgba(var(--ink-rgb), 0.03)` a 0.07,
+       escrito à mão, cada um com um número diferente.
+
+       São dois nomes para dois papéis: `--surface-1` é a face que
+       encosta no papel, `--surface-2` é o que sobe (ou afunda) por cima
+       dela. Literais por tema, e não `color-mix` sobre `--surface`,
+       pelo mesmo motivo dos `--skel-*` e do `--cover-bg`: superfície
+       opaca empilhada com translucidez acumula erro a cada camada, e
+       aqui elas se empilham de verdade.
+
+       Contraste da tinta em cima, calculado (não estimado):
+         claro   #181410 sobre #F4EFE4 = 15.98
+         escuro  #F1EADC sobre #302A22 = 11.86 */
+    --surface-1: var(--surface);
+    --surface-2: #F4EFE4;
+    /* ---------- a linha fina que informa ----------
+       Separador, borda de tabela, régua entre blocos: o traço que NÃO é
+       a borda de 2px de tinta da gramática do app. Estava escrito como
+       `rgba(var(--ink-rgb), 0.1)`, `0.12`, `0.14` e `0.16` em lugares
+       que fazem a mesma coisa.
+
+       Duas declarações de propósito, e não uma: a primeira é o que o
+       navegador sem `color-mix` recebe, a segunda ganha onde ela existe.
+       A tinta é a mesma nas duas, então o tema é respeitado dos dois
+       jeitos — é fallback de sintaxe, não de cor. */
+    --linha: rgba(var(--ink-rgb), 0.16);
+    --linha: color-mix(in srgb, var(--ink) 16%, transparent);
+
+    /* ---------- texto sobre CAPA ----------
+       O único degradê do app com função, e não decoração: capa é arte
+       arbitrária, e texto em cima dela é ilegível sem uma rampa por
+       baixo. Hoje cada lugar que faz isso escreve o seu.
+
+       Ele NÃO segue o tema, e isso é a decisão — não um esquecimento. O
+       que está atrás dele é a imagem, não o `--paper`: clarear a rampa
+       no tema claro deixaria o texto ilegível sobre uma capa clara, que
+       é metade das capas. É o mesmo raciocínio do `--sobre-gold`, que
+       também é declarado uma vez só e de propósito.
+
+       Medido no pior caso possível — capa branca (#fff) por baixo:
+       a base da rampa compõe #232323, e o `--sobre-imagem` em cima dá
+       15.6 de contraste. O ponto de 38% compõe #616161 no branco, que
+       dá 5.74. Os dois passam o mínimo de 4.5 do WCAG AA, e o texto
+       mora na base. */
+    --overlay-img: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.86) 0%,
+      rgba(0, 0, 0, 0.62) 38%,
+      rgba(0, 0, 0, 0.12) 72%,
+      transparent 100%
+    );
+    --sobre-imagem: #FFFFFF;
+
+    /* ---------- a escala tipográfica ----------
+       O arquivo tem mais de quarenta `font-size` literais, de 9px a
+       3.9rem, e nenhuma relação declarada entre eles. Quatro papéis
+       cobrem o que existe:
+
+         display   o título de impacto (Anton), um por tela
+         secao     o cabeçalho de um bloco
+         corpo     o texto que se lê
+         meta      o dado secundário: contagem, data, rótulo
+
+       Todos com `clamp` de curva contínua, e não escada por `@media`:
+       o `.masthead h1` de hoje é `clamp(2.6rem, 11vw, 3.9rem)` com
+       DUAS regras de `@media` por cima (2.5rem no celular, 2.1rem
+       abaixo de 380) — três definições para um tamanho só, e a de 11vw
+       chega no teto já em 567px de janela, que é o que faz o título
+       ocupar a primeira dobra do telefone.
+
+       Medido, `--txt-display` em quatro larguras:
+         320px  30.4px    560px  40.0px    920px  54.4px    1920px  54.4px
+       O 4vw só começa a mandar acima de 320px, e o teto chega em 920 —
+       então no telefone o título é 30px em vez dos 40 de hoje, e num
+       monitor é 54 em vez de 62. É o "sem título que come a primeira
+       dobra" pedido, com a mesma presença no PC. */
+    --txt-display: clamp(1.9rem, 1.1rem + 4vw, 3.4rem);
+    --txt-secao: clamp(1.05rem, 0.95rem + 0.5vw, 1.35rem);
+    --txt-corpo: clamp(0.875rem, 0.84rem + 0.18vw, 0.95rem);
+    --txt-meta: clamp(0.72rem, 0.7rem + 0.1vw, 0.8rem);
+
+    /* ---------- movimento: duas durações, e o teto ----------
+       Estão escritas sete durações diferentes no arquivo — 0.1s, 0.12s,
+       0.14s, 0.15s, 0.18s, 0.2s, 0.28s — e a diferença entre 0.12 e
+       0.14 não é decisão de ninguém: é o número que estava na mão de
+       quem escreveu.
+
+       Duas bastam, e a divisão é por PAPEL: `--dur-curta` é a resposta
+       ao toque (o botão afunda, a cor troca) e `--dur-media` é a
+       mudança de estado que a pessoa precisa acompanhar com o olho (o
+       painel abre, o indicador desliza, o bloco recolhe).
+
+       A curva continua sendo a `--ease` que já existe. E o
+       `prefers-reduced-motion` do fim do arquivo continua desligando as
+       duas — sem esconder a mudança de estado, só o caminho até ela. */
+    --dur-curta: 140ms;
+    --dur-media: 220ms;
   }
   /* segue a preferência do sistema, a menos que o usuário tenha escolhido manualmente */
   /* ---------- selo de capítulo novo ---------- */
@@ -508,6 +666,9 @@
       --skel-a: #2A241C;
       --skel-b: #201B15;
       --disabled-bg: #2A241C;
+      /* a segunda superfície no escuro: ver o bloco claro para a conta
+         de contraste (11.86 com a tinta em cima). */
+      --surface-2: #302A22;
     }
   }
   /* escolha manual do usuário (sobrepõe a preferência do sistema) */
@@ -560,6 +721,9 @@
     --skel-a: #2A241C;
     --skel-b: #201B15;
     --disabled-bg: #2A241C;
+    /* ver o bloco automático, logo acima: os dois descrevem o MESMO
+       tema e não podem divergir. */
+    --surface-2: #302A22;
   }
   /* modo claro forçado manualmente, mesmo com o sistema em escuro */
   :root[data-theme="light"] { color-scheme: light; }
