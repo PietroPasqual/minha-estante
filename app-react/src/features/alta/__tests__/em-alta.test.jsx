@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const emAltaAgora = vi.hoisted(() => vi.fn(async () => []));
+const popularesDeSempre = vi.hoisted(() => vi.fn(async () => []));
 vi.mock("../../../services/feedService", () => ({
   emAltaAgora: (...a) => emAltaAgora(...a),
+  popularesDeSempre: (...a) => popularesDeSempre(...a),
 }));
 
 import EmAlta from "../EmAlta";
@@ -29,9 +31,15 @@ const LISTA = [
   },
 ];
 
+const POPULARES = [
+  { midia_id: "p1", titulo: "One Piece", capa_url: null, tipo: "manga", n_pessoas: 34 },
+  { midia_id: "p2", titulo: "Frieren", capa_url: null, tipo: "anime", n_pessoas: 3 },
+];
+
 beforeEach(() => {
   vi.clearAllMocks();
   emAltaAgora.mockResolvedValue([]);
+  popularesDeSempre.mockResolvedValue([]);
 });
 afterEach(cleanup);
 
@@ -110,6 +118,88 @@ describe("Em alta esta semana", () => {
   });
 });
 
+// ---------- a tira das populares de sempre ----------
+// A irmã sem janela da lista de cima. O nome também é decisão: foi
+// pedida como "mais vistas de todo o tempo", e este app NÃO TEM
+// visualização — não existe evento de "abriu a obra". O que existe é
+// quantas pessoas têm a obra na estante, e é isso que o cartão escreve.
+describe("Populares de sempre", () => {
+  it("conta PESSOAS QUE TÊM, e escreve isso", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.textContent).toContain("34 pessoas têm");
+    // Nunca "visualizações", "views" ou "mais vistas": o número não é
+    // isso, e o título não pode prometer o que o banco não mede.
+    expect(container.textContent).not.toMatch(/vist[ao]s?|visualiz/i);
+  });
+
+  it("uma pessoa fica no singular, e o verbo concorda", async () => {
+    popularesDeSempre.mockResolvedValue([{ ...POPULARES[0], n_pessoas: 1 }]);
+    const { container } = render(<EmAlta />);
+    // O piso de 3 mora no banco, então este caso não chega pela função
+    // de verdade — a tela não pode depender disso para escrever
+    // português ("1 pessoas têm" é o que ninguém escreve de propósito).
+    await waitFor(() => expect(container.textContent).toContain("1 pessoa tem"));
+  });
+
+  // Quem não tem nada aqui é o CATÁLOGO, e isso é pendência nossa. Um
+  // cartão vazio explicando que está vazio é ruído.
+  it("sem populares, a tira nem aparece", async () => {
+    emAltaAgora.mockResolvedValue(LISTA);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("Berserk"));
+    expect(container.textContent).not.toContain("Populares de sempre");
+    expect(container.querySelector(".populares-tira")).toBeNull();
+  });
+
+  // ---------- a semana vazia não esvazia a aba ----------
+  // "Em alta" fica vazio sempre que ninguém usa o app por sete dias — é
+  // o normal num app pequeno. Sem a tira embaixo, a aba vira só um
+  // kaomoji.
+  it("aparece MESMO com a semana vazia", async () => {
+    emAltaAgora.mockResolvedValue([]);
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.textContent).toContain("Ainda sem nada em alta");
+  });
+
+  // Uma região que rola só com o dedo não existe para quem usa teclado
+  // (WCAG 2.1.1). O `tabIndex` é o que faz as setas rolarem a tira.
+  it("a tira recebe foco e tem rótulo", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.querySelector(".populares-tira")).toBeTruthy());
+    const tira = container.querySelector(".populares-tira");
+    expect(tira.getAttribute("tabindex")).toBe("0");
+    expect(tira.getAttribute("aria-label")).toBeTruthy();
+  });
+
+  // Mesmo motivo da lista de cima: não existe tela de mídia para abrir,
+  // e botão morto promete.
+  it("os cartões não são clicáveis", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.querySelectorAll(".populares button")).toHaveLength(0);
+    expect(container.querySelectorAll(".populares a")).toHaveLength(0);
+  });
+
+  // Duas consultas independentes: encadeá-las faria a segunda esperar a
+  // primeira sem precisar.
+  it("as duas consultas saem juntas", async () => {
+    render(<EmAlta />);
+    await waitFor(() => expect(emAltaAgora).toHaveBeenCalled());
+    expect(popularesDeSempre).toHaveBeenCalled();
+  });
+});
+
 // ---------- as garantias moram no SQL ----------
 describe("em-alta.sql", () => {
   const sql = readFileSync(
@@ -172,5 +262,88 @@ describe("em-alta.sql", () => {
   it("o custo do recálculo está medido no cabeçalho, não estimado", () => {
     expect(sql).toMatch(/atividades na janela\s+tempo do recálculo/);
     expect(sql).toMatch(/\d+,\d+ ms/);
+  });
+});
+
+// ---------- e as da tira, no SQL dela ----------
+describe("populares-de-sempre.sql", () => {
+  const sql = readFileSync(
+    resolve(import.meta.dirname, "../../../../../supabase/populares-de-sempre.sql"),
+    "utf8"
+  );
+
+  // Mesma razão de todos os outros agregados sobre gente: a chave anon
+  // está no bundle, então um piso no cliente não seria piso. Sem ele,
+  // uma obra que UMA pessoa tem apareceria — e num acervo pequeno isso
+  // aponta para uma pessoa só.
+  it("tem piso de três pessoas, e ele está na função", () => {
+    expect(sql).toContain("having count(distinct o.user_id) >= 3");
+  });
+
+  it("não devolve QUEM tem a obra", () => {
+    const corpo = sql.slice(sql.indexOf("create function public.populares_de_sempre"));
+    expect(corpo.slice(0, corpo.indexOf("$$;"))).not.toContain("o.user_id,");
+  });
+
+  it("exige estar logado", () => {
+    expect(sql).toContain("auth.uid() is not null");
+  });
+
+  it("é fechada para o anon", () => {
+    expect(sql).toContain("revoke execute on function %s from anon");
+  });
+
+  // O número diz "está na estante de N pessoas", e arquivar é tirar da
+  // estante. Mesma regra da `colecao_publica` e da `listas_do_perfil`.
+  it("não conta obra arquivada", () => {
+    expect(sql).toContain("_arquivada");
+  });
+
+  // ---------- descoberta não convidada não mostra adulto ----------
+  // `vincular_midia` guarda o `p_adulto` do catálogo, então existe obra
+  // marcada no acervo — e três pessoas com a mesma bastariam para a capa
+  // dela abrir a aba de todo mundo. O `buscarSugestoes` já filtra
+  // `adulto !== true` pelo mesmo motivo; a tira é o outro lugar onde o
+  // app mostra obra que ninguém pediu.
+  //
+  // A asserção olha o CORPO da função, e não o arquivo: o cabeçalho
+  // explica a regra citando o predicado, e um `toContain` no texto
+  // inteiro passaria com o comentário e a consulta sem o filtro.
+  it("não mostra obra marcada como adulta", () => {
+    const corpo = sql.slice(sql.indexOf("create function public.populares_de_sempre"));
+    expect(corpo.slice(0, corpo.indexOf("$$;"))).toContain("m.adulto is not true");
+  });
+
+  // O mesmo filtro na conta do relatório: um número que inclui o que a
+  // tela não mostra faz procurar defeito onde não há.
+  it("o relatório conta pelas mesmas condições da função", () => {
+    const item = sql.slice(sql.indexOf("'quantas passariam do piso de 3 hoje'"));
+    expect(item.slice(0, item.indexOf(") d)"))).toContain("m.adulto is not true");
+  });
+
+  // Sem o `least`, uma chamada direta com `limite => 100000` viraria
+  // uma listagem do catálogo inteiro ordenada por popularidade.
+  it("o cliente não consegue pedir mais que vinte", () => {
+    expect(sql).toContain("limit least(greatest(coalesce(limite, 20), 1), 20)");
+  });
+
+  // Empate sem desempate faz a lista embaralhar entre duas aberturas, e
+  // uma lista que se mexe sozinha parece defeito.
+  it("desempata por midia_id, para a ordem ser estável", () => {
+    expect(sql).toContain("order by count(distinct o.user_id) desc, o.midia_id");
+  });
+
+  // Ela NÃO tem tabela nem cron, ao contrário do em_alta — e a decisão
+  // se apoia numa medição, não num palpite. Se alguém tirar os números
+  // do cabeçalho, tirou também o que justifica a diferença.
+  it("o custo está medido no cabeçalho, e diz quando isso muda", () => {
+    expect(sql).toMatch(/linhas em obras\s+tempo/);
+    expect(sql).toMatch(/\d+,\d+ ms/);
+    expect(sql).toContain("100 mil");
+  });
+
+  it("não cria tabela nem agendamento", () => {
+    expect(sql).not.toMatch(/create table/i);
+    expect(sql).not.toMatch(/cron\.schedule/i);
   });
 });
