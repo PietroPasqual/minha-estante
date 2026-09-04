@@ -54,6 +54,13 @@ vi.mock("../../services/feedService", () => ({
   // exatamente o que o comentário do mock social acima descreve: a
   // seção estourava, e o erro parecia dela, não do mock.
   emAltaAgora: vi.fn(async () => []),
+  // ---------- e mordeu de novo, na tira de populares ----------
+  // Segunda vez que uma função nova do `feedService` derruba esta
+  // suíte parecendo defeito da SEÇÃO. Duas vezes é padrão, não azar: se
+  // acontecer uma terceira, o conserto não é acrescentar mais uma linha
+  // aqui — é montar o mock a partir das exportações reais do módulo
+  // (todas viram `async () => []`), para uma função nova nascer dublada.
+  popularesDeSempre: vi.fn(async () => []),
 }));
 
 import { useStore } from "../../store/useStore";

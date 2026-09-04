@@ -105,6 +105,13 @@ sugestoes-de-perfil.sql
 # extensão habilitada, e o passo 6 do cabeçalho traz o comando.
 em-alta.sql
 
+# ---------- 8.10 as populares de sempre ----------
+# Irmã do `em-alta.sql` e independente dele: não tem tabela nem cron,
+# porque varre `obras` (que cresce com o que as pessoas guardam) e não
+# `atividades` (que cresce com o tempo). O cabeçalho traz a medição e o
+# ponto em que essa decisão precisa mudar.
+populares-de-sempre.sql
+
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
 # Ele reescreve as políticas trocando `auth.uid()` por
 # `(select auth.uid())`, para a função ser avaliada uma vez por consulta

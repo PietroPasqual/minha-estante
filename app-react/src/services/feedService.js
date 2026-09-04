@@ -287,3 +287,27 @@ export async function emAltaAgora() {
   }
   return data || [];
 }
+
+// ---------- as mais populares de sempre ----------
+// A irmã sem janela da `em_alta_agora`. Mesmo desenho de tolerância, e
+// pela mesma razão: antes de o supabase/populares-de-sempre.sql ser
+// rodado a função não existe, e a tira some em vez de virar erro.
+//
+// Bandeira SEPARADA da `temEmAlta`: são dois arquivos SQL independentes,
+// e quem rodou um e não o outro tem de continuar com a metade que
+// funciona. Uma bandeira só desligaria as duas ao primeiro 404.
+let temPopulares = true;
+
+/**
+ * @returns {Promise<{ midia_id: string, titulo: string, capa_url: string|null,
+ *                     tipo: string, n_pessoas: number }[]>}
+ */
+export async function popularesDeSempre() {
+  if (!temPopulares) return [];
+  const { data, error } = await sb.rpc("populares_de_sempre", {});
+  if (error) {
+    if (semEmAlta(error)) temPopulares = false;
+    return [];
+  }
+  return data || [];
+}
