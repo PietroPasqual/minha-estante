@@ -109,7 +109,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
           (é o cabeçalho da pessoa, não um bloco de conteúdo). Uma classe
           explícita em vez de `:nth-child`, que quebraria no dia em que
           alguém trocasse a ordem em Perfil.jsx. */}
-      <section className="perfil-card perfil-card-hero">
+      <section className="perfil-card perfil-identidade perfil-card-hero">
         <span className="perfil-handle">Leitor</span>
         <div className="perfil-hero-top">
           <button

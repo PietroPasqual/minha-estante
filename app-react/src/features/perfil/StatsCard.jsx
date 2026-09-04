@@ -41,7 +41,7 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
   ];
 
   return (
-    <section className="perfil-card">
+    <section className="perfil-card perfil-acervo">
       <span className={`perfil-handle ${cor}`}>Estatísticas</span>
       <h3 className="perfil-section-title display">{titulo}</h3>
 

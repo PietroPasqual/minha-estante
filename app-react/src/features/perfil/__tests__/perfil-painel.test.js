@@ -54,3 +54,63 @@ describe("o painel do Perfil não alcança o celular", () => {
     expect(span[1]).toContain(".config-tab");
   });
 });
+
+// ---------- as três famílias não podem ler como uma ----------
+// O Perfil era uma pilha de cartões com EXATAMENTE o mesmo peso: mesma
+// borda, mesma sombra, mesmo fundo, para nove blocos de naturezas
+// completamente diferentes — quem você é, o que você tem, e o que você
+// configura. Num painel assim o olho não tem por onde começar.
+//
+// A separação é por PESO, e não por cor (cor por família seria a sétima
+// cor da tela). Este arquivo guarda que os três degraus continuam
+// distintos — porque a maneira mais fácil de perdê-los é alguém ajustar
+// uma família e deixar as outras onde estavam.
+describe("identidade, acervo e manutenção têm pesos diferentes", () => {
+  const bloco = (sel) => {
+    const i = css.indexOf(sel + " {");
+    expect(i, `${sel} sumiu do CSS`).toBeGreaterThan(-1);
+    return css.slice(i, css.indexOf("}", i)).replace(/\/\*[\s\S]*?\*\//g, " ");
+  };
+  const px = (corpo, prop) => {
+    const m = corpo.match(new RegExp(`${prop}:\\s*(\\d+(?:\\.\\d+)?)px`));
+    return m ? Number(m[1]) : null;
+  };
+
+  const IDENT = ".perfil-card.perfil-identidade";
+  const ACERVO = ".perfil-card.perfil-acervo";
+  const MANUT = ".perfil-card.perfil-manutencao";
+
+  it("as três famílias existem", () => {
+    for (const sel of [IDENT, ACERVO, MANUT]) expect(bloco(sel).length).toBeGreaterThan(0);
+  });
+
+  it("a identidade é mais pesada que o acervo", () => {
+    const i = bloco(IDENT);
+    const a = bloco(ACERVO);
+    expect(px(i, "border-width")).toBeGreaterThan(px(a, "border-width"));
+    expect(px(i, "box-shadow")).toBeGreaterThan(px(a, "box-shadow"));
+  });
+
+  it("a manutenção não tem a sombra que diz `olhe para mim`", () => {
+    const m = bloco(MANUT);
+    expect(m).toMatch(/box-shadow:\s*none/);
+    expect(m, "a borda de tinta a devolveria ao peso dos outros").toMatch(/var\(--linha\)/);
+  });
+
+  // Só a família de cima ganha a régua. Se duas ganharem, elas voltam a
+  // disputar o olho — e o item que puxa a atenção nesta tela é um só.
+  it("a régua vermelha é exclusiva da identidade", () => {
+    const comRegua = [...css.matchAll(/([^{}]*)::before\s*\{[^}]*background:\s*var\(--red\)/g)].map(
+      (m) => m[1].trim()
+    );
+    expect(comRegua.length, "sumiu a régua da família de identidade").toBeGreaterThan(0);
+    for (const sel of comRegua) expect(sel).toContain("perfil-identidade");
+  });
+
+  // `border-top` de 5px entraria na conta da caixa e empurraria o
+  // conteúdo para baixo só nesta família, desalinhando-a da de acervo ao
+  // lado. É a mesma escolha, pelo mesmo motivo, do `.rail-item.ativo`.
+  it("a régua não ocupa espaço na caixa", () => {
+    expect(bloco(IDENT)).not.toMatch(/border-top:\s*[1-9]/);
+  });
+});

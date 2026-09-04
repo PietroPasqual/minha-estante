@@ -63,7 +63,7 @@ export default function TituloCard() {
   };
 
   return (
-    <section className="perfil-card">
+    <section className="perfil-card perfil-identidade">
       <span className="perfil-handle alt">Título</span>
       <p className="titulo-ajuda">
         Aparece ao lado do seu nome, no alto da estante. Cada conquista desbloqueia um.

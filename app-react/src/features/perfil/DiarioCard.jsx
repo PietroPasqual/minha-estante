@@ -37,7 +37,7 @@ export default function DiarioCard({ obras }) {
   const escondidos = todos.length - meses.length;
 
   return (
-    <section className="perfil-card">
+    <section className="perfil-card perfil-acervo">
       <span className="perfil-handle">Diário</span>
       <h3 className="perfil-section-title display">{tituloDoDiario(todosOsEventos)}</h3>
 

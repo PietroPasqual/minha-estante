@@ -23,7 +23,7 @@ export default function AmigosCard() {
   const nomeDe = (uid) => (nomes[uid] && nomes[uid].nome) || "Leitor";
 
   return (
-    <section className="perfil-card">
+    <section className="perfil-card perfil-acervo">
       <span className="perfil-handle">Amigos</span>
       <div className="perfil-card-head">
         <h3 className="perfil-section-title display">

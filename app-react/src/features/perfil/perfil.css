@@ -657,3 +657,108 @@
     margin-bottom: 0;
   }
 }
+
+/* ============================================================
+   As três famílias do Perfil
+   ============================================================
+   O Perfil era uma pilha de cartões com EXATAMENTE o mesmo peso: mesma
+   borda de 2,5px, mesma sombra sólida de 5px, mesmo fundo. Nove blocos
+   de naturezas completamente diferentes — quem você é, o que você tem,
+   e o que você configura — desenhados como irmãos gêmeos. Num painel
+   assim o olho não tem por onde começar, e a primeira coisa que ele
+   encontra é a que estiver mais acima, não a que importa mais.
+
+   A separação é por PESO, e não por cor: cor nova por família seria a
+   sétima cor da tela e cairia direto na armadilha de "uma cor nova a
+   cada componente". Peso é o que já organiza o resto do app — a borda de
+   tinta e a sombra deslocada dizem "isto é sólido" desde o primeiro
+   card de obra.
+
+   Três degraus, do mais alto ao mais baixo:
+
+     identidade   borda 3px    sombra 6px   + régua vermelha no topo
+     acervo       borda 2px    sombra 3px
+     manutenção   linha fina   sem sombra   fundo recuado
+
+   A distância entre eles é o que faz as três lerem como três, e não
+   como variações de uma. */
+
+/* ---------- identidade e momento ----------
+   Hero, sequência, título e "No ar": quem a pessoa é e o que está
+   acontecendo agora. É a única família que ganha a régua vermelha, e é
+   por isso que ela é o lugar da ousadia nesta tela — o resto fica
+   quieto. */
+.perfil-card.perfil-identidade {
+  border-width: 3px;
+  box-shadow: 6px 6px 0 var(--ink);
+  overflow: hidden;
+}
+/* `::before` e não `border-top`: uma borda de 5px entraria na conta da
+   caixa e empurraria o conteúdo para baixo só nesta família, quebrando o
+   alinhamento com a de acervo ao lado. O pseudo-elemento não ocupa
+   espaço — é a mesma escolha, pelo mesmo motivo, do `.rail-item.ativo`. */
+.perfil-card.perfil-identidade::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: var(--red);
+  pointer-events: none;
+}
+/* O respiro de cima cede os 5px da régua, para o título não nascer
+   colado nela. */
+.perfil-card.perfil-identidade { padding-top: 26px; }
+
+/* ---------- acervo ----------
+   Favoritos, diário, números, amigos: o que a pessoa acumulou. Peso
+   médio — continua sendo cartão, com a gramática de sempre, mas sem
+   disputar com a família de cima. */
+.perfil-card.perfil-acervo {
+  border-width: 2px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* ---------- manutenção ----------
+   Apoio, e tudo que mora na aba Configurações. Forma de FORMULÁRIO, e
+   não de cartão promocional: linha fina, fundo recuado, sem a sombra que
+   diz "olhe para mim". O `.apoio-card` já era assim por decisão própria
+   (pedir dinheiro no meio da tela é o primeiro passo do caminho que
+   termina em banner); a família só dá nome ao que ele fazia sozinho.
+
+   A aba Configurações inteira já é forma de formulário — `.field`,
+   `.rotulo-grupo`, `.label-hint` —, e não uma pilha de cartões. Ela
+   entra aqui como família por nome, não por conserto. */
+.perfil-card.perfil-manutencao {
+  border: 2px solid var(--linha);
+  box-shadow: none;
+  background: var(--surface-2);
+}
+
+/* ---------- o cabeçalho que separa as duas primeiras ----------
+   Sem ele, a troca de peso acontece sem ninguém anunciar: o olho vê o
+   cartão ficar mais leve e não sabe se aquilo é hierarquia ou
+   inconsistência. O cabeçalho diz que começou outra coisa. */
+.perfil-zona { margin-top: 26px; }
+.perfil-zona .cab-secao { margin-bottom: 0; }
+/* Recolhido, os módulos saem do fluxo — e o cabeçalho fica, para haver
+   como trazê-los de volta. */
+.perfil-zona-corpo[hidden] { display: none; }
+
+@media (min-width: 1200px) {
+  /* O cabeçalho de zona atravessa as duas colunas: ele não é um bloco de
+     conteúdo, é a divisa entre dois. Ficasse numa coluna só, a fileira
+     ao lado dele começaria a segunda família sem aviso — que é
+     exatamente o que ele existe para impedir. */
+  .perfil-zona { grid-column: 1 / -1; margin-top: 0; }
+  /* E o corpo da zona vira a grade de duas colunas que o `.perfil-page`
+     já era: sem isto os módulos de acervo virariam uma coluna só dentro
+     de um item de grade. */
+  .perfil-zona-corpo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+    align-items: start;
+    margin-top: 18px;
+  }
+  .perfil-zona-corpo > .perfil-card { margin-top: 0; }
+}

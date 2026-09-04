@@ -28,7 +28,7 @@ export default function ApoioCard() {
   };
 
   return (
-    <section className="perfil-card apoio-card">
+    <section className="perfil-card perfil-manutencao apoio-card">
       {/* Texto puro, como todos os outros cartões do Perfil: nenhum
           deles põe ícone no rótulo. O SVG que estava aqui saía do
           tamanho de um cartão inteiro, porque o `.perfil-handle` nunca

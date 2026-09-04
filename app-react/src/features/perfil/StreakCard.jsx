@@ -8,7 +8,7 @@ export default function StreakCard() {
   if (!streak.atual && !melhor && !leituras.length) return null;
 
   return (
-    <section className="perfil-card">
+    <section className="perfil-card perfil-identidade">
       {/* sem título grande: o selo já diz "sequência" e a barra logo
           abaixo diz quantos dias — três vezes a mesma palavra era demais */}
       <span className="perfil-handle alt">Sequência de leitura</span>

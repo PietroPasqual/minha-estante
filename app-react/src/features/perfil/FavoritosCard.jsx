@@ -10,7 +10,7 @@ export default function FavoritosCard({ obras }) {
   const favoritas = obras.filter((o) => o.favorite && !estaArquivada(o));
 
   return (
-    <section className="perfil-card">
+    <section className="perfil-card perfil-acervo">
       <span className="perfil-handle alt">Favoritos</span>
       <h3 className="perfil-section-title display">Obras favoritas</h3>
 
