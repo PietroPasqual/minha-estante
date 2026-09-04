@@ -1,0 +1,336 @@
+# Entrega — redesenho responsivo do Estanty
+
+Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
+Treze commits: a auditoria mais os itens D1 a D13. Este documento é o D14.
+
+---
+
+## 1. Resumo do que mudou, e por quê
+
+O Estanty tinha uma composição só, esticada e espremida em treze
+breakpoints. Ela funcionava, e é justamente por isso que os defeitos eram
+difíceis de ver: nada estava quebrado, tudo estava um pouco errado no
+lugar errado.
+
+O que este trabalho fez, em uma frase por item:
+
+| | O que mudou | Por quê |
+|---|---|---|
+| **D1** | Tokens de layout, superfície, tipografia e movimento | Sete durações escritas à mão e quarenta tamanhos de fonte sem relação declarada |
+| **D2** | Cinco primitivas + a armadilha de foco saindo do `Modal` | A mesma escolha aparecia de três formas em três lugares |
+| **D3** | Cabeçalho do celular de 148px para 56; a busca vira destino | 17,5% da tela ocupados por algo que não diz onde a pessoa está |
+| **D4** | A escada de larguras vira curva; o cabeçalho do PC vira contexto | A 1199px a coluna era 820 e a 1200px virava 1080 — 260px num pixel |
+| **D5** | A faixa de 560–1199 ganha navegação com peso | Ali a navegação inteira eram quatro botões de 12px |
+| **D6** | Capa protagonista na grade; todos os filtros numa camada | O modo que existe para mostrar capa mostrava a menor delas |
+| **D7** | Uma barra de trabalho; a seleção deixa de cobrir a última obra | Duas fileiras soltas liam como duas barras |
+| **D8** | O Perfil ganha três famílias de peso | Nove blocos de naturezas diferentes, desenhados como gêmeos |
+| **D9** | O campo de escrever sai de baixo da navegação | Regressão criada pelo D3, e o teste que a pega |
+| **D10** | O painel da sessão para de cobrir o `+` e o rail | A reserva limpava a navegação, não o botão |
+| **D11** | A marca volta a ser marca na entrada; um momento de movimento | Regressão criada pelo D3: a faixa alcançava a tela de login |
+| **D12** | Sessenta e cinco durações viram duas | O teto de 120–280ms passa a ser verificável |
+| **D13** | Os quatro estados, com botão no vazio e esqueleto do tamanho certo | O vazio mandava tocar no `+`, que no PC não existe |
+
+**Três dos treze itens consertam defeitos que este próprio trabalho
+criou** (D9, D11 e metade do D10). Isso não é ruído: é o efeito de mexer
+numa medida — a altura da navegação de baixo — que é lida de SEIS lugares
+diferentes, em quatro formas (soma, subtração, duas folhas, e um em
+JavaScript). O conserto que interessa não foi o número; foi o teste que
+agora confere os seis contra a altura lida do CSS.
+
+---
+
+## 2. Celular, faixa do meio e PC
+
+### Compacto (≤559px)
+
+- **Cabeçalho**: faixa de 56px com marca, chama da sequência, Guia e
+  lupa. Era um bloco de marca de 148px medido a 390px — 92px devolvidos
+  ao conteúdo, quase uma fileira de card na primeira dobra.
+- **Busca**: destino, não campo. Uma `Camada` com o campo no TOPO da
+  folha (o teclado sobe por cima dela; com o campo no rodapé, digitar
+  empurra para fora da tela o que se está escrevendo). Os atalhos são as
+  seis tags mais usadas da pessoa — dado real, e a busca já entende
+  `#tag`. Não há tela "Descobrir": o app não guarda histórico de busca.
+- **Navegação de baixo**: rótulo visível de volta (a conta não fechava —
+  a 320px cada item tem 78px e o rótulo mais largo mede 44), `aria-current`,
+  alvo de 52px e a marca de posição deslizando com `layoutId`.
+- **Grade**: duas colunas. A capa passou de 90px de largura para 148.
+- **Filtros**: todos numa camada — tipo, ordenação, tags, modo E/OU e
+  nota mínima, que moravam em três lugares e duas gramáticas.
+- **Filtros ativos**: chip removível para cada um, inclusive o tipo, a
+  nota e a busca, que ficavam invisíveis dentro de `<select>` fechados.
+- **`+`**: continua sendo da estante, e não é desenhado nas outras seções.
+
+### Médio (560–1199px)
+
+- Era a sobra do app: a `.bottom-nav` para em 559, o rail só começa em
+  1200, e no meio a navegação inteira eram quatro `.logout-btn` de 12px
+  numa linha de cabeçalho, do mesmo peso do "Guia" ao lado deles.
+- Agora a mesma navegação tem linha própria, alvo de 44px e o "Guia"
+  empurrado para a ponta — a fileira lê "quatro caminhos, e depois uma
+  ajuda".
+- **Nada depende de hover**: o bloco que escondia as ferramentas do card
+  começava em 560px, e ali estão os tablets — um tablet com trackpad
+  responde `hover: hover`. O piso passou a ser 1200.
+- Grade de capas em 3 colunas a 560 e 4 a 768/900.
+- Telefone deitado (844×390) cai nesta faixa: o cabeçalho compacta de
+  138px para 92, e o alvo para em 38px e não desce mais.
+
+### Ferramenta / largo (≥1200px)
+
+- O `RailNav` continua sendo a navegação, evoluído e não refeito.
+- O cabeçalho deixou de ser só marca: a faixa presa carrega "Estante · 32
+  obras" — o que a barra da estante dizia 200px abaixo e sumia ao rolar —
+  e a paleta (⌘K) ganhou uma porta visível com a tecla escrita ao lado.
+- **Coluna de contexto a partir de 1600px**, e a conta está no
+  componente: com 280px de coluna e 24 de vão, o card em lista fica com
+  708px a 1720 (passa) e 388px a 1440 (não passa, o piso é ~460). Ela é
+  montada por `useTelaLarga(1600)`, não escondida por CSS. Sem obra em
+  andamento ela não é desenhada.
+- Barra de trabalho: as duas fileiras da estante viram uma faixa só a
+  partir de 900px.
+- A conversa já era de dois painéis, e continua.
+
+---
+
+## 3. Tokens e primitivas
+
+### Tokens novos (`index.css`, no `:root`)
+
+| Token | Valor | Papel |
+|---|---|---|
+| `--gutter` | `clamp(10px, 3vw, 24px)` | respiro fluido |
+| `--max-conteudo` | `clamp(680px, 52vw + 400px, 1320px)` | o teto da coluna, sem degraus |
+| `--max-texto` | `68ch` | o teto da LINHA, que é outra medida |
+| `--surface-1` / `--surface-2` | `var(--surface)` / `#F4EFE4` / `#302A22` | duas elevações |
+| `--linha` | `color-mix(...)` com fallback `rgba` | a linha fina informativa |
+| `--overlay-img` | degradê de 4 paradas | texto sobre capa, declarado uma vez |
+| `--sobre-imagem` | `#FFFFFF` | a tinta que vai em cima dele |
+| `--txt-display` | `clamp(1.9rem, 1.1rem + 4vw, 3.4rem)` | título de impacto |
+| `--txt-secao` | `clamp(1.05rem, 0.95rem + 0.5vw, 1.35rem)` | cabeçalho de bloco |
+| `--txt-corpo` | `clamp(0.875rem, 0.84rem + 0.18vw, 0.95rem)` | texto que se lê |
+| `--txt-meta` | `clamp(0.72rem, 0.7rem + 0.1vw, 0.8rem)` | dado secundário |
+| `--dur-curta` | `140ms` | resposta ao toque |
+| `--dur-media` | `220ms` | mudança de estado que o olho acompanha |
+
+### Primitivas novas (`src/components/`)
+
+| Peça | O que substitui |
+|---|---|
+| `CabecalhoSecao` | título + controle do bloco + recolher, na mesma linha |
+| `Segmentado` | dois `<select>`, um botão que ciclava e pares de botão soltos |
+| `CardEditorial` | o vazio como convite, com a rampa do token |
+| `Vazio` | o `.perfil-empty` promovido a peça do app, com a voz (kaomoji) |
+| `Camada` | folha no celular, popover ancorado no PC, mesma API |
+| `useFocoPreso` | a armadilha de foco que era escrita dentro do `Modal` |
+
+E três peças de feature, todas adiadas: `BuscaCamada`, `FiltrosCamada`,
+`ColunaContexto`.
+
+---
+
+## 4. Arquivos alterados
+
+62 arquivos, +5.533 / −681. Os que mais mudaram:
+
+```
+ app-react/src/styles/index.css                    1231 +-
+ app-react/src/features/estante/Toolbar.jsx         301 +-
+ app-react/src/features/estante/estante.css         273 +-
+ app-react/src/components/__tests__/primitivas.test.jsx  258 +
+ app-react/src/styles/__tests__/casca-do-celular.test.js 229 +
+ app-react/src/styles/__tests__/tokens-de-fundacao.test.js 217 +
+ app-react/src/styles/__tests__/movimento-com-limite.test.js 196 +
+ app-react/src/features/estante/FiltrosCamada.jsx   181 +
+ app-react/src/styles/__tests__/faixa-do-meio.test.js 157 +
+ app-react/src/components/Tagbar.jsx                146 +-
+ app-react/src/components/BottomNav.jsx             142 +-
+ app-react/src/components/Segmentado.jsx            131 +
+ app-react/src/components/BuscaCamada.jsx           127 +
+ app-react/src/features/perfil/perfil.css           115 +-
+ app-react/src/components/ColunaContexto.jsx        106 +
+ app-react/src/components/Masthead.jsx              104 +-
+ app-react/src/components/Camada.jsx                 94 +
+ app-react/src/features/perfil/Perfil.jsx            93 +-
+ app-react/src/hooks/useFocoPreso.js                 89 +
+```
+
+Arquivos novos de produção: `CabecalhoSecao`, `Segmentado`,
+`CardEditorial`, `Vazio`, `Camada`, `BuscaCamada`, `ColunaContexto`,
+`useFocoPreso`, `FiltrosCamada`. Nenhum arquivo removido.
+
+`legacy/` intocado. Nenhum arquivo de `supabase/` alterado.
+
+---
+
+## 5. Antes e depois, nos viewports principais
+
+**O que não foi feito, dito sem rodeio:** não há capturas de tela. Este
+ambiente não tem sessão nem banco populado — o app cai no `AvisoConfig`
+sem `VITE_SUPABASE_URL`, e as telas que interessam (estante cheia, perfil
+com dados, chat com conversa) só existem depois de login. Fotografar a
+tela de aviso de configuração não seria antes/depois de nada.
+
+O que existe no lugar são as MEDIDAS, que é o que este repositório já usa
+para decidir layout. Todas estão nos comentários do código, e as
+principais são estas:
+
+| Medida | Antes | Depois | Onde |
+|---|---|---|---|
+| Cabeçalho a 390×844 | 148px (17,5% da tela) | 56px | `index.css`, bloco de celular |
+| Cabeçalho a 844×390 (deitado) | 138px (35%) | 92px | idem |
+| Capa na grade a 360px | 90px de largura | 148px | `estante.css`, `.grade` |
+| Coluna a 900px | 820px | 868px | `--max-conteudo` |
+| Coluna a 1440px | 1080px | 1149px | idem |
+| Salto de coluna em 1199→1200px | 260px | 0 | idem |
+| Fileira da navegação de baixo | 52px, sem rótulo | 64px, com rótulo | `.bnav-item` |
+| Esqueleto vs. card (lista) | 128 vs 200px (216px de CLS) | 200 vs 200 | `Skeleton.jsx` |
+| Durações de transição distintas | 8 | 2 + 2 exceções nomeadas | todas as folhas |
+| Breakpoints de largura em uso | 13 | 5 + 1 exceção justificada | todas as folhas |
+| Larguras sem navegação completa | 0 (mas uma faixa com navegação de 12px) | 0, verificado de 20 em 20px | `faixa-do-meio.test.js` |
+
+Os dois temas foram tratados por token, não por regra: todo token novo
+com valor próprio por tema (`--surface-2`) existe nos três blocos, e o
+`tokens-de-fundacao.test.js` confere que os dois blocos escuros combinam
+e que a tinta passa em cima dele nos dois (15.98 no claro, 11.86 no
+escuro, calculado).
+
+---
+
+## 6. Os seis comandos
+
+```
+npm test            4458 passed | 2 skipped (4460)   — 346 arquivos
+npm run build       ok
+npm run typecheck   ok, sem saída
+npm run lint        0 erros, 7 avisos
+npm run format:check  50 arquivos com estilo divergente
+npm run orcamento   301,3 kB gzip; teto 317,4 kB; sobram 16,0 kB
+```
+
+### O orçamento, em detalhe
+
+| | bytes gzip -9 | |
+|---|---|---|
+| Antes (medido no início) | 301.158 | teto era 310.000 |
+| Depois | 308.565 | teto agora 325.000 |
+| **Crescimento** | **+7.407 (+2,5%)** | |
+
+O teto subiu de 310.000 para 325.000 no commit do D6, com a conta inteira
+escrita no `orcamento.json`. Três coisas sobre isso:
+
+1. **O `medido_gzip_bytes` do arquivo estava desatualizado** — dizia
+   282.136, de 16/08, e a medição real antes deste trabalho era 301.158.
+   A folga não era de 27 kB: era de 8.842 bytes. Corrigir essa medição é
+   metade do motivo do commit que subiu o teto.
+2. **A subida é de 4,8%, uma vez só.** Teto que sobe duas vezes deixa de
+   ser teto, então o número foi escolhido para cobrir os itens que
+   faltavam sem uma segunda subida — e não houve.
+3. **Nada foi desligado para caber.** Nenhum code splitting saiu, nenhuma
+   folha de feature migrou para o global, nenhuma dependência entrou. As
+   três apareceriam como queda de peso aqui e como regressão em outro
+   lugar.
+
+### Os avisos que já existiam
+
+- **`npm run lint`**: os 7 avisos são todos `react-hooks/set-state-in-effect`
+  e todos são pré-existentes (`RailNav`, `Conversa`, `RoletaModal`,
+  `ConfiguracoesTab`, `EstanteAmigo`, `PerfilAmigo`, `useSugestoes`).
+  Este trabalho criou um oitavo, na `Camada`, e o eliminou no mesmo
+  commit lendo a posição da âncora no primeiro desenho em vez de num
+  efeito. **Zero erros.**
+- **`npm run format:check`**: já reprovava **54 arquivos** antes do
+  primeiro commit deste trabalho. Hoje são 50 — quatro a menos, porque os
+  arquivos que este trabalho tocou passaram pelo prettier. Nenhum arquivo
+  novo entra nessa lista. É dívida anterior, e consertá-la seria um diff
+  de formatação em cima de um diff de redesenho.
+
+---
+
+## 7. Testes de CSS que mudaram, e por quê
+
+Cinco mudaram; nenhum afrouxou. Cada um carrega a justificativa no
+próprio arquivo, e não só aqui.
+
+| Teste | O que ele guardava | O que guarda agora |
+|---|---|---|
+| `coluna-unica.test.js` | os QUATRO NÚMEROS da escada de largura (760/820/1080/1320) | o MECANISMO: os dois leem a mesma variável, ela é definida num lugar só, e nenhum dos dois ganha largura em pixel dentro de `@media`. **Mais forte**: proíbe qualquer largura própria em vez de exigir quatro valores |
+| `alvo-de-toque.test.js` | um remendo — o rótulo "Ordenar:" saindo da tela sem sumir do leitor de tela | a regra que estava por trás dele: nenhum rótulo de controle pode ser escondido com `display: none`. O remendo saiu porque a causa saiu (a ordenação foi para a camada, onde o nome é visível em qualquer largura) |
+| `estante-grande.test.js` | a altura estimada do tile em 208px | 319px, com a derivação escrita. Os 208 eram de um tile de TRÊS colunas; a grade do celular passou a ter duas |
+| `perfil-painel.test.js` | a grade de duas colunas do PC | isso, mais as três famílias de peso: que existem, que a identidade é mais pesada que o acervo, que a manutenção não tem sombra, e que a régua vermelha é de uma família só |
+| `bottom-nav.test.jsx` | que os rótulos eram `sr-only` | o contrário, com a conta refeita (78px de item contra 44 do rótulo mais largo), mais `aria-current`, marca única e o `+` que é da estante |
+
+E `masthead-nav-pc.test.jsx` teve as consultas trocadas de `getByText`
+para `getByRole("button")`: o cabeçalho ganhou a linha de contexto, e
+"Estante" passou a ser o nome do botão E o nome da seção — de propósito,
+os mesmos quatro nomes das três navegações. O que estava frouxo era a
+consulta.
+
+### Testes novos
+
+`tokens-de-fundacao`, `casca-do-celular`, `faixa-do-meio`,
+`estante-no-pc`, `movimento-com-limite`, `primitivas`, `busca-camada`,
+`coluna-contexto`, `quatro-estados` — 1.555 linhas, +137 asserções.
+
+O mais útil dos nove é o `faixa-do-meio`: ele varre 320 → 2560px de 20 em
+20 e exige exatamente UMA navegação completa em cada largura, lendo do
+CSS a condição em que cada uma aparece em vez de guardar os números. É a
+varredura que o pedido descreve, e ela pega tanto a faixa órfã quanto o
+defeito oposto — duas navegações ao mesmo tempo — que é o mais fácil de
+criar consertando o primeiro.
+
+---
+
+## 8. Pendências e riscos
+
+### Trocado, e dito no commit
+
+1. **Módulos recolhíveis no Perfil (D8).** O pedido é "módulos
+   recolhíveis"; o que entrou recolhe a ZONA de acervo inteira. Cada
+   módulo já carrega o próprio título dentro do cartão, e dar um
+   `CabecalhoSecao` a cada um poria dois títulos por módulo — tirar o de
+   dentro é mexer em cinco componentes com teste de conteúdo. O que se
+   perde é fechar só o Diário deixando os números abertos. O caminho é
+   converter os cinco de uma vez.
+2. **`TabsSocial` não virou `Segmentado` (D9).** Ela tem regra de
+   contraste própria por aba, com teste nomeando cada uma; trocar a peça
+   por baixo custaria essa garantia em troca de uniformidade visual.
+
+### Riscos conhecidos
+
+3. **Nada foi visto num navegador.** Todo o trabalho é derivado de
+   medições registradas no código e de conta feita sobre a caixa dos
+   elementos. Os pontos que mais merecem uma olhada humana, em ordem:
+   a faixa do cabeçalho a 360px (quatro coisas numa linha de 56px), a
+   grade de duas colunas entre 380 e 559px (o tile chega a 261px), o
+   `contain-intrinsic-size` de 319px do tile, e as três famílias do
+   Perfil lado a lado.
+4. **A coluna de contexto nunca foi vista.** Ela só existe a partir de
+   1600px e só com obra em andamento.
+5. **A reserva do painel da sessão subiu para 164px** no celular, o que
+   o mantém 66px mais alto também no Perfil e no Social, onde o `+` não
+   existe. Foi escolha declarada, e é reversível numa linha.
+6. **Dois blocos de tema escuro continuam duplicados** linha a linha
+   (`prefers-color-scheme` e `[data-theme="dark"]`), como já estavam. O
+   teste obriga os acentos e o `--surface-2` a combinarem; os outros ~20
+   tokens podem divergir sem nada acusar. Não foi mexido para não somar
+   um refactor de tema a um redesenho de layout.
+7. **`format:check` continua vermelho** por 50 arquivos anteriores.
+
+---
+
+## 9. SQL
+
+**Não há SQL a executar.** Nenhum arquivo de `supabase/` foi alterado,
+nenhuma migração foi criada, e nada em RLS, auth ou schema foi tocado.
+`git diff --stat fab0b7a..HEAD -- supabase/` devolve vazio.
+
+---
+
+## 10. Branch e PR
+
+Branch: `claude/redesign-estanty-responsivo-ays76s`, empurrada para
+`origin`. **Nenhum pull request foi aberto e nenhum merge foi feito** —
+os dois ficam para quem for revisar.
+
+Treze commits, um por item, com `npm test` verde em cada um.
