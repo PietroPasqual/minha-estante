@@ -6,9 +6,12 @@ import { IconeTipo, IconPasta } from "../../components/Icons";
 import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido, tempoRel } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas } from "../../lib/pastas";
+import { contarFiltros } from "../../lib/filtros";
 import { estaArquivada } from "../../lib/arquivo";
 import { capTravado } from "../../lib/releitura";
 import Skeleton from "../../components/Skeleton";
+import Vazio from "../../components/Vazio";
+import CardEditorial from "../../components/CardEditorial";
 import PublicarPasta from "./PublicarPasta";
 import "./estante.css";
 
@@ -277,6 +280,16 @@ export default function Estante() {
   const novidades = useStore((s) => s.novidades);
   const mostrarArquivadas = useStore((s) => s.mostrarArquivadas);
   const selecionadas = useStore((s) => s.selecionadas);
+  // Só para o estado vazio: qual é a saída daquele vazio. São
+  // referências fixas (as ações) e valores rasos (os filtros), então
+  // assiná-los não redesenha a lista por nada.
+  const abrirForm = useStore((s) => s.abrirForm);
+  const limparFiltros = useStore((s) => s.limparFiltros);
+  const alternarArquivadas = useStore((s) => s.alternarArquivadas);
+  const filtroTipo = useStore((s) => s.filtroTipo);
+  const tagsAtivas = useStore((s) => s.tagsAtivas);
+  const notaMin = useStore((s) => s.notaMin);
+  const temFiltro = contarFiltros({ tipo: filtroTipo, tags: tagsAtivas, notaMin, busca: "" }) > 0;
 
   // O cálculo saiu daqui para o hook. Enquanto ele morava neste arquivo,
   // quem precisava da lista do lado de fora não tinha como pedi-la — e
@@ -286,7 +299,11 @@ export default function Estante() {
   // Obras com a mesma coleção (2+) viram uma pilha — regra em lib/pastas.js
   const entradas = useMemo(() => agruparEmPastas(lista), [lista]);
 
-  if (carregando) return <Skeleton n={3} />;
+  // O esqueleto agora tem a altura do que vai chegar: sem o modo, três
+  // blocos de 128px davam lugar a três cards de 200 e empurravam a
+  // página 216px para baixo no momento em que os dados chegam. Ver
+  // `Skeleton.jsx`.
+  if (carregando) return <Skeleton n={3} modo={viewMode} />;
 
   // dentro de uma pasta: só as obras dela — e obedecendo o arquivo, que
   // a lista de fora respeita. Sem isto, abrir uma pasta era o jeito de
@@ -325,17 +342,48 @@ export default function Estante() {
   }
 
   if (!lista.length) {
+    // ---------- o vazio diz o PRÓXIMO PASSO, e ele é um botão ----------
+    // Os textos já eram bons: "Adicione a obra que você está acompanhando
+    // agora", "Toque na ★ de qualquer obra". O que faltava era o
+    // controle — a frase mandava tocar em algo que não estava ali, e no
+    // PC o `+` nem existe (ele é o FAB do celular; no PC o botão mora na
+    // barra, que fica acima e fora do campo de visão de quem acabou de
+    // ler a frase).
+    //
+    // Cada estado tem a ação que DESFAZ o que levou até ele: filtro
+    // ligado limpa o filtro, arquivo aberto volta à estante, e o resto
+    // adiciona obra.
+    const filtrando = temFiltro || busca.trim();
     const [titulo, sub, kao] = mostrarArquivadas
       ? VAZIO.arquivo
-      : busca.trim()
+      : filtrando
         ? VAZIO.busca
         : VAZIO[aba] || VAZIO.todos;
+
+    const acao = mostrarArquivadas
+      ? { rotulo: "Voltar à estante", onClick: alternarArquivadas }
+      : filtrando
+        ? { rotulo: "Limpar os filtros", onClick: limparFiltros }
+        : { rotulo: "Adicionar a primeira obra", onClick: () => abrirForm(null) };
+
+    // ---------- a estante nunca usada ganha o cartão editorial ----------
+    // É o único momento em que o vazio não é um estado passageiro de uma
+    // aba: é a primeira tela que a pessoa vê do produto, e ela decide se
+    // a pessoa volta. Aqui o convite vale a altura que ele custa — nos
+    // outros casos não, e por isso os outros usam o `Vazio`, que é curto.
+    const nuncaUsada = !obras.length && !mostrarArquivadas && !filtrando;
+    if (nuncaUsada)
+      return (
+        <CardEditorial
+          className="estante-convite"
+          titulo="Sua estante começa aqui"
+          linha="Mangá, manhwa, anime, série, dorama, filme ou livro — o Estanty guarda o capítulo, o episódio e a página de cada um."
+          acao={acao}
+        />
+      );
+
     return (
-      <div className="empty">
-        <div className="kao">{kao}</div>
-        <div className="big display">{titulo}</div>
-        <p>{sub}</p>
-      </div>
+      <Vazio className="estante-vazia" titulo={titulo} linha={sub} enfeite={kao} acao={acao} />
     );
   }
 

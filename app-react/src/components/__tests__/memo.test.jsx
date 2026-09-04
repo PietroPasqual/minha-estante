@@ -139,7 +139,9 @@ describe("memoização evita redesenho desnecessário", () => {
   it("estante vazia mostra a mensagem de vazio, não erro", () => {
     useStore.setState({ obras: [] });
     const { container } = render(<Estante />);
-    expect(container.querySelector(".empty")).toBeTruthy();
+    // `.empty` virou o `CardEditorial` do convite: o estado continua
+    // sendo "vazio, e não erro", com outra roupa.
+    expect(container.querySelector(".card-editorial")).toBeTruthy();
   });
 
   it("obras da mesma coleção viram uma pasta", () => {

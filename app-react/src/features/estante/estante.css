@@ -1031,3 +1031,13 @@
        abrir a estante — o `css-da-estante.test.js` reprova, com razão.
        A aproximação, se um dia valer a pena, é uma regra no `index.css`. */
   }
+
+  /* ---------- os dois vazios da estante ---------- */
+  /* Eles moram nesta folha, e não no `index.css`, porque só a estante os
+     usa — é a mesma regra que trouxe o `.sort-select` para cá, e a que o
+     `css-da-estante.test.js` guarda.
+
+     O convite da estante nunca usada respira mais que um bloco comum: é
+     a primeira tela do produto, e ele é a única coisa nela. */
+  .estante-convite { margin-top: 24px; min-height: 240px; }
+  .estante-vazia { margin-top: 24px; }

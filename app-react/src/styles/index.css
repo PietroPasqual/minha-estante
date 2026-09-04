@@ -6483,3 +6483,16 @@
     animation: entradaSobe var(--dur-media) var(--ease) both;
   }
   #auth-view .auth-vitrine { animation-delay: 80ms; }
+
+  /* ---------- o kaomoji do vazio ---------- */
+  /* Ele é a voz do app, e por isso sobreviveu à padronização: um vazio
+     que diz `(＞﹏＜)` soa como alguém falando, e um que não diz soa como
+     um sistema avisando. Grande o bastante para ser lido como rosto, e
+     apagado o bastante para o título continuar sendo o que se lê
+     primeiro. */
+  .vazio-enfeite {
+    margin: 0 0 8px;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: rgba(var(--ink-rgb), 0.45);
+  }

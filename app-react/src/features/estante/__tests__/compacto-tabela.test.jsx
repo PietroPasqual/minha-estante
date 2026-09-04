@@ -191,6 +191,6 @@ describe("estante vazia", () => {
   it("não mostra cabeçalho pendurado sobre nada", () => {
     montar({ obras: [] });
     expect(document.querySelector(".lc-head")).toBeNull();
-    expect(screen.getByText(/Estante vazia/i)).toBeTruthy();
+    expect(screen.getByText(/Sua estante começa aqui/i)).toBeTruthy();
   });
 });

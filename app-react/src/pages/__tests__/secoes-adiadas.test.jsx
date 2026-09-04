@@ -115,7 +115,10 @@ describe("as seções adiadas realmente montam", () => {
   it("a estante aparece sem esperar nada", () => {
     render(<HomePage />);
     // o ramo da estante não tem componente adiado: nada de fallback
-    expect(document.querySelector("#lista-obras, .empty")).toBeTruthy();
+    // `.card-editorial` e `.vazio` são os dois estados vazios da
+    // estante (o convite da primeira visita e o vazio curto de uma
+    // aba); o `.empty` que estava aqui era a classe antiga dos dois.
+    expect(document.querySelector("#lista-obras, .card-editorial, .vazio")).toBeTruthy();
     expect(screen.queryByText(/^carregando…$/)).toBeNull();
   });
 
@@ -155,9 +158,7 @@ describe("as seções adiadas realmente montam", () => {
   it("o perfil do amigo monta", async () => {
     useStore.setState({ amigoPerfilAberto: { id: "u2", nome: "Beltrano" } });
     render(<HomePage />);
-    await waitFor(() =>
-      expect(screen.getByRole("heading", { name: "Beltrano" })).toBeTruthy()
-    );
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Beltrano" })).toBeTruthy());
   });
 
   // ---------- e o Feed não monta mais ----------
@@ -170,7 +171,10 @@ describe("as seções adiadas realmente montam", () => {
     useStore.setState({ secao: "feed" });
     render(<HomePage />);
     expect(document.querySelector(".feed-card")).toBeNull();
-    expect(document.querySelector("#lista-obras, .empty")).toBeTruthy();
+    // `.card-editorial` e `.vazio` são os dois estados vazios da
+    // estante (o convite da primeira visita e o vazio curto de uma
+    // aba); o `.empty` que estava aqui era a classe antiga dos dois.
+    expect(document.querySelector("#lista-obras, .card-editorial, .vazio")).toBeTruthy();
   });
 });
 

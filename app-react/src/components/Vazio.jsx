@@ -19,9 +19,23 @@
 // existe para não ser. Quando não há ação possível (uma busca sem
 // resultado, por exemplo), o próximo passo é desfazer o que levou ali —
 // "Limpar a busca" —, e isso É uma ação.
-export default function Vazio({ titulo, linha, acao, className = "" }) {
+// ---------- o `enfeite`, e por que ele é uma prop ----------
+// A estante desenha um kaomoji em cada estado vazio — `(⊙_⊙)`, `(＞﹏＜)`,
+// `(☆ω☆)`. Não é decoração aleatória: é a voz do app, e é o que faz o
+// vazio soar como alguém falando em vez de um sistema avisando. Sem um
+// lugar para ele nesta peça, ou o vazio da estante ficava de fora do
+// tratamento comum, ou a voz se perdia na padronização.
+//
+// `aria-hidden` na hora de desenhar: um leitor de tela lendo `(⊙_⊙)`
+// caractere a caractere é ruído, e o título logo abaixo já diz tudo.
+export default function Vazio({ titulo, linha, acao, enfeite, className = "" }) {
   return (
     <div className={`vazio ${className}`.trim()}>
+      {enfeite && (
+        <p className="vazio-enfeite" aria-hidden="true">
+          {enfeite}
+        </p>
+      )}
       <p className="vazio-titulo">{titulo}</p>
       {linha && <p className="vazio-linha">{linha}</p>}
       {acao && (

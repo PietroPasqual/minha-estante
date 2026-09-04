@@ -231,9 +231,23 @@ describe("estado vazio do arquivo", () => {
     expect(container.textContent).not.toContain("Toque em + para adicionar");
   });
 
-  it("na estante vazia, a mensagem continua a de sempre", () => {
+  // ---------- a estante NUNCA USADA mudou de tratamento ----------
+  // Ela era o mesmo cartãozinho de vazio das outras abas ("Estante
+  // vazia. Toque em + para adicionar"), e não é o mesmo caso: as outras
+  // são estados passageiros de um filtro, esta é a PRIMEIRA TELA que
+  // alguém vê do produto, e ela decide se a pessoa volta. Virou o cartão
+  // editorial, com o convite e o botão que o cumpre.
+  //
+  // "Toque em +" também saiu, e por um defeito real: no PC o `+` não
+  // existe (ele é o FAB do celular), então a frase mandava tocar em algo
+  // que não estava na tela.
+  it("na estante nunca usada, o vazio é um convite com botão", () => {
     useStore.setState({ obras: [], mostrarArquivadas: false });
     const { container } = render(<Estante />);
-    expect(container.textContent).toContain("Estante vazia");
+    expect(container.textContent).toContain("Sua estante começa aqui");
+    const acao = container.querySelector(".card-editorial-acao");
+    expect(acao, "o convite sem botão volta a mandar tocar no que não está ali").toBeTruthy();
+    fireEvent.click(acao);
+    expect(useStore.getState().formAberto, "o botão não abre o formulário").toBeTruthy();
   });
 });
