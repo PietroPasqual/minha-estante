@@ -300,6 +300,22 @@ export const IconChevronDir = (p) => (
   </svg>
 );
 
+// A terceira ponta, pelo mesmo motivo dos dois acima: o cabeçalho de
+// bloco recolhe e abre, e o estado é dito pela direção da ponta. Girar a
+// de cima por CSS esbarraria no `transform` que o `:active` já usa para
+// afundar o botão.
+export const IconChevronBaixo = (p) => (
+  <svg {...base} {...p}>
+    <path d="m6 10 6 6 6-6" />
+  </svg>
+);
+
+export const IconChevronCima = (p) => (
+  <svg {...base} {...p}>
+    <path d="m6 14 6-6 6 6" />
+  </svg>
+);
+
 // Moldura com morro e sol: o desenho universal de "imagem". Usado pelo
 // lote de capas, que é o único lugar que fala da imagem em si e não da
 // obra por trás dela.

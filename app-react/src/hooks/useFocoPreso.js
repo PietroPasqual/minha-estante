@@ -1,0 +1,89 @@
+import { useEffect, useState } from "react";
+
+const FOCAVEIS =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+// ---------- prender o foco, devolver o foco ----------
+// Isto era o miolo do `Modal.jsx`, e saiu de lá quando a `Camada` passou
+// a precisar do mesmo comportamento. Não é generalização por gosto: as
+// duas peças fazem a MESMA promessa (`aria-modal` / `role="dialog"`), e
+// duas cópias dessa promessa divergem na primeira correção — foi o que
+// aconteceu com o teclado dos menus antes do `useTeclasDeMenu`.
+//
+// Os comentários abaixo vieram junto com o código, porque cada um deles
+// registra uma medição que continua valendo:
+//
+// - `aria-modal` só AVISA o leitor de tela; não segura o Tab. Medido, o
+//   Tab passeava pela estante atrás do modal em 30 de 40 paradas, com o
+//   overlay por cima;
+// - a captura de quem abriu é no PRIMEIRO DESENHO e não num efeito: o
+//   `autoFocus` dos campos é aplicado dentro do commit do React, antes
+//   de qualquer `useEffect`. Capturando no efeito, o "anterior" já era o
+//   próprio campo de dentro — e devolver o foco a um elemento que acabou
+//   de sair do DOM deixa o foco no `body`;
+// - a devolução é adiada um quadro e só acontece se o foco tiver ficado
+//   órfão no `body`. Em desenvolvimento o StrictMode monta, desmonta e
+//   monta de novo, e devolver na hora roubava o foco de dentro da peça
+//   recém-aberta;
+// - o filtro por `offsetParent` descarta o que está escondido, mas SÓ
+//   quando dá para saber: em ambiente sem layout (os testes) todo
+//   `offsetParent` é `null`, e filtrar por ele esvaziava a lista e
+//   derrubava a armadilha inteira.
+//
+// @param {{ current: HTMLElement|null }} caixa
+// @param {() => void} aoFechar  chamado no Escape
+export function useFocoPreso(caixa, aoFechar) {
+  const [aberturaVeioDe] = useState(() =>
+    typeof document !== "undefined" ? document.activeElement : null
+  );
+
+  useEffect(
+    () => () => {
+      const alvo = aberturaVeioDe;
+      setTimeout(() => {
+        const solto = !document.activeElement || document.activeElement === document.body;
+        if (solto && alvo && alvo.isConnected && alvo.focus) alvo.focus();
+      }, 0);
+    },
+    [aberturaVeioDe]
+  );
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        aoFechar();
+        return;
+      }
+      if (e.key !== "Tab" || !caixa.current) return;
+
+      const candidatos = [...caixa.current.querySelectorAll(FOCAVEIS)].filter(
+        (el) => !el.hasAttribute("hidden") && el.getAttribute("aria-hidden") !== "true"
+      );
+      const visiveis = candidatos.filter((el) => el.offsetParent !== null);
+      const focaveis = visiveis.length ? visiveis : candidatos;
+
+      if (!focaveis.length) {
+        e.preventDefault();
+        caixa.current.focus();
+        return;
+      }
+
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      const atual = document.activeElement;
+
+      if (!caixa.current.contains(atual)) {
+        e.preventDefault();
+        (e.shiftKey ? ultimo : primeiro).focus();
+      } else if (e.shiftKey && atual === primeiro) {
+        e.preventDefault();
+        ultimo.focus();
+      } else if (!e.shiftKey && atual === ultimo) {
+        e.preventDefault();
+        primeiro.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [caixa, aoFechar]);
+}

@@ -5647,3 +5647,299 @@
     font-size: 13.5px;
     color: var(--muted);
   }
+
+  /* ================================================================
+     Primitivas editoriais
+     ================================================================
+     As cinco peças do redesenho (`CabecalhoSecao`, `Segmentado`,
+     `CardEditorial`, `Vazio`, `Camada`) moram aqui e não numa folha de
+     feature, e isso é medição e não arrumação: as folhas de feature
+     viajam no pedaço da feature (ver o comentário do `HomePage.jsx`),
+     e estas cinco são usadas pela estante, pelo perfil, pelo social e
+     pela entrada. Numa folha de feature, quem abrisse o social sem
+     ter passado pela estante veria a peça sem estilo nenhum — que é
+     exatamente o defeito que o `.perfil-card` já teve e que está
+     registrado lá em cima.
+
+     Todas usam os tokens do commit da fundação. Nenhuma escreve cor,
+     duração ou raio próprio. */
+
+  /* ---------- cabeçalho de bloco ---------- */
+  /* O controle do bloco fica na MESMA linha do título, e é isso que faz
+     a organização por blocos funcionar: quem lê o título já vê o que dá
+     para escolher ali, sem procurar numa barra distante. */
+  .cab-secao {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin: 22px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--linha);
+  }
+  .cab-secao-texto { min-width: 0; flex: 1; }
+  .cab-secao-titulo {
+    margin: 0;
+    font-size: var(--txt-secao);
+    line-height: 1.1;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    /* A sombra vermelha é a mesma do `.perfil-section-title`: o título
+       de bloco já tinha uma voz neste app, e inventar outra faria as
+       duas conviverem na mesma tela até alguém trocar as 12 chamadas. */
+    text-shadow: 2px 2px 0 var(--red);
+  }
+  .cab-secao-sub {
+    margin: 4px 0 0;
+    font-size: var(--txt-meta);
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .cab-secao-controle { flex: 0 0 auto; }
+  /* ---------- o recolher é discreto de propósito ----------
+     Sem a sombra sólida deslocada: ela é dos CAMINHOS e das ações, e
+     este botão só dobra o bloco. É a mesma hierarquia que o
+     `.rail-alternar` registra — a resposta ao ponteiro é de TINTA, não
+     de caixa. */
+  .cab-secao-recolher {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--linha);
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    padding: 0;
+    cursor: pointer;
+    transition: color var(--dur-curta) var(--ease), border-color var(--dur-curta) var(--ease);
+  }
+  .cab-secao-recolher svg { width: 17px; height: 17px; }
+  .cab-secao-recolher:active { transform: translate(1px, 1px); }
+
+  /* ---------- grupo segmentado ---------- */
+  /* A caixa é a gramática do app (borda de tinta, papel dentro); o que
+     é novo é a marca deslizando por dentro dela. */
+  .segmentado {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 2px;
+    padding: 3px;
+    border: 2px solid var(--ink);
+    border-radius: 9px;
+    background: var(--surface);
+    /* Sem sombra deslocada: o segmentado costuma morar DENTRO de um
+       cartão que já tem a dele, e duas sombras empilhadas na mesma
+       direção viram um degrau. */
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .segmentado::-webkit-scrollbar { display: none; }
+  .seg-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1 0 auto;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--txt-meta);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 8px 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color var(--dur-curta) var(--ease);
+  }
+  /* A inversão tinta/papel de sempre — a mesma do `.rail-item.ativo`, do
+     `.logout-btn.ativo` e do `.tagchip.on`. Ela vira sozinha nos dois
+     temas porque os dois tokens trocam de valor junto. */
+  .seg-item.on { color: var(--paper); }
+  /* ---------- a marca é UM elemento que se move ----------
+     Não é `background` no botão escolhido: com fundo por botão, trocar
+     de opção é apagar um e acender outro (cross-fade), e o Motion não
+     tem o que animar. Com um elemento só e `layoutId`, ele mede a
+     posição antiga e a nova e faz o caminho entre as duas — que é o
+     "indicador que desliza" de verdade.
+
+     `z-index: 0` mais o `position: relative` do texto abaixo: sem isso a
+     marca é pintada POR CIMA do rótulo, e o botão escolhido fica com uma
+     tarja de tinta e nada escrito. */
+  .seg-marca {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 6px;
+    background: var(--ink);
+  }
+  .seg-ico, .seg-txt, .seg-conta { position: relative; z-index: 1; }
+  .seg-ico { display: flex; }
+  .seg-ico svg { width: 15px; height: 15px; }
+  .seg-conta {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: var(--linha);
+  }
+  .seg-item.on .seg-conta { background: rgba(var(--paper-rgb), 0.22); }
+  .seg-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+  /* ---------- card editorial ---------- */
+  /* Duas linhas e uma ação sobre a arte. A altura é do CARTÃO e não da
+     imagem, então a capa chegando não empurra nada. */
+  .card-editorial {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 200px;
+    overflow: hidden;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 5px 5px 0 var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .card-editorial-fundo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .card-editorial-rampa {
+    position: absolute;
+    inset: 0;
+    background: var(--overlay-img);
+  }
+  .card-editorial.com-fundo { color: var(--sobre-imagem); }
+  .card-editorial-txt {
+    position: relative;
+    padding: 18px 16px 16px;
+    max-width: var(--max-texto);
+  }
+  .card-editorial-titulo {
+    margin: 0;
+    font-family: 'Anton', 'Arial Narrow', Impact, sans-serif;
+    font-size: var(--txt-display);
+    line-height: 0.98;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .card-editorial-linha {
+    margin: 8px 0 0;
+    font-size: var(--txt-corpo);
+    line-height: 1.4;
+  }
+  /* Só a AÇÃO ganha a sombra sólida, e é ela que precisa: sobre a arte,
+     um botão sem peso desaparece na primeira capa movimentada. */
+  .card-editorial-acao {
+    margin-top: 14px;
+    border: 2.5px solid var(--ink);
+    border-radius: 8px;
+    background: var(--red);
+    color: var(--sobre-acento);
+    font: inherit;
+    font-weight: 800;
+    font-size: var(--txt-corpo);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 11px 18px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: transform var(--dur-curta) var(--ease), box-shadow var(--dur-curta) var(--ease);
+  }
+  .card-editorial-acao:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+  /* ---------- vazio ---------- */
+  /* Curto de propósito: ele aparece DENTRO de blocos que ainda vão ter
+     conteúdo, e um cartão de 200px por causa de uma lista que não encheu
+     é desproporção. É o `.perfil-empty` promovido a peça do app. */
+  .vazio {
+    border: 2px dashed var(--linha);
+    border-radius: 10px;
+    padding: 20px 16px;
+    text-align: center;
+    background: var(--surface-2);
+  }
+  .vazio-titulo {
+    margin: 0;
+    font-size: var(--txt-corpo);
+    font-weight: 800;
+  }
+  .vazio-linha {
+    margin: 6px 0 0;
+    font-size: var(--txt-meta);
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .vazio-acao {
+    margin-top: 12px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    font-size: var(--txt-meta);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 10px 16px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .vazio-acao:active { transform: translate(2px, 2px); box-shadow: none; }
+
+  /* ---------- camada ---------- */
+  /* Duas formas, uma API. O fundo da folha escurece a página (ela cobre
+     a tela toda); o do popover é invisível e existe só para capturar o
+     toque fora — sem ele, fechar exigiria um ouvinte no documento, que é
+     a peça que sempre esquece de ser removida. */
+  .camada-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+  }
+  .camada-fundo.folha {
+    display: flex;
+    align-items: flex-end;
+    background: rgba(var(--ink-rgb), 0.45);
+  }
+  .camada {
+    background: var(--paper);
+    color: var(--ink);
+    border: 2.5px solid var(--ink);
+  }
+  .camada-fundo.folha > .camada {
+    width: 100%;
+    max-height: 82vh;
+    overflow-y: auto;
+    border-radius: 18px 18px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    box-shadow: 0 -4px 0 var(--ink);
+    padding: 16px var(--gutter) calc(20px + var(--altura-segura-baixo));
+  }
+  /* `fixed` e não `absolute`: as coordenadas vêm de
+     `getBoundingClientRect`, que mede em relação à JANELA. Com
+     `absolute` num fundo que também é `fixed` daria no mesmo até alguém
+     mudar o fundo, e aí o popover nasceria no lugar errado sem nada
+     explicando por quê. */
+  .camada-fundo.popover > .camada {
+    position: fixed;
+    min-width: 260px;
+    max-width: 380px;
+    max-height: 70vh;
+    overflow-y: auto;
+    border-radius: 10px;
+    box-shadow: 5px 5px 0 var(--ink);
+    background: var(--surface);
+    padding: 14px;
+  }
