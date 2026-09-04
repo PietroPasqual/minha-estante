@@ -871,15 +871,39 @@
     .subbar .menu-wrap { display: none; }
   }
   @media (max-width: 559px) {
-    /* barra de seleção acima da navegação inferior, sem cobrir cards */
+    /* ---------- a barra de seleção acima da navegação ----------
+       Os 76px eram a altura da BottomNav de antes. Ela foi para 64px de
+       fileira mais o respiro quando o rótulo voltou a aparecer sob os
+       ícones, e este número foi junto: é o quinto lugar que lê a mesma
+       medida (os outros quatro estão no bloco de celular do `index.css`,
+       e o sexto é a reserva do painel da sessão, em JavaScript).
+
+       12px acima da barra, e não colada: encostada, o dedo que mira
+       "Arquivar" acerta "Social". */
     .barra-selecao {
       position: fixed;
       left: 10px; right: 10px;
-      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
       padding-right: 14px;
       margin: 0;
     }
   }
+
+  /* ---------- e ela não pode cobrir a última obra ----------
+     A barra é `sticky` no PC e `fixed` no celular: nos dois casos ela
+     fica POR CIMA da lista, e a última linha some atrás dela. No modo de
+     seleção isso é pior que em qualquer outro momento — a pessoa está
+     justamente escolhendo item a item, e o último da lista é o que ela
+     não consegue ver para marcar.
+
+     A classe mora no `#app-view` (ver `HomePage.jsx`), então o respiro
+     só existe enquanto há seleção: fora dela, a lista continua terminando
+     onde sempre terminou. Medido: a barra tem 62px de altura com uma
+     linha de ações e 104px quando elas quebram em duas, a 360px. Os
+     120px cobrem os dois casos com folga. */
+  .selecionando .cards,
+  .selecionando .grade,
+  .selecionando .lista-compacta { padding-bottom: 120px; }
   .sug-nome {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -958,4 +982,36 @@
     .subbar-modos .seg-txt { display: none; }
     .subbar-modos { flex: 1; }
     .subbar-modos .seg-item { padding: 9px 4px; }
+  }
+
+  /* ---------- a barra de trabalho do PC ---------- */
+  /* No celular ela é invisível: as duas fileiras continuam soltas, com
+     as margens que já tinham, porque ali elas nem cabem na mesma linha.
+     A partir de 900px — o degrau em que a coluna passa de 800px — ela
+     ganha forma e as duas viram uma faixa só.
+
+     A borda é `--linha` e não a de 2px de tinta da gramática do app: a
+     faixa AGRUPA, não é um controle. Dar-lhe a borda cheia a poria no
+     mesmo peso dos botões que ela contém, e passariam a ser duas caixas
+     de tinta uma dentro da outra. */
+  @media (min-width: 900px) {
+    .barra-trabalho {
+      border: 2px solid var(--linha);
+      border-radius: 12px;
+      background: var(--surface-1);
+      padding: 12px 14px;
+      margin: 18px 0 14px;
+    }
+    /* As margens próprias das duas fileiras somem: quem espaça agora é o
+       invólucro. Sem isto sobrariam 32px de ar dentro da faixa, e ela
+       leria como duas caixas empilhadas com uma borda em volta — que é
+       exatamente o que ela existe para não ser. */
+    .barra-trabalho .toolbar { margin: 0; }
+    .barra-trabalho .subbar { margin: 10px 0 0; }
+    /* Aqui quase entrou um `.tabs { padding-top: 4px }`, para a fileira
+       de status encostar na faixa. Não pode: a `.tabs` é do
+       `components/Tabs.jsx`, que não é da estante, e regra desta folha
+       valendo para componente de fora deixa ele sem estilo até alguém
+       abrir a estante — o `css-da-estante.test.js` reprova, com razão.
+       A aproximação, se um dia valer a pena, é uma regra no `index.css`. */
   }
