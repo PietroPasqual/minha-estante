@@ -60,6 +60,10 @@ export const IDIOMA_PADRAO = "pt";
 const EN = {
   Guia: "Guide",
   Estante: "Shelf",
+  // "Trending" e não "In high": o rótulo é o nome de uma seção, e a
+  // tradução tem de ser o nome que o inglês usa para a mesma ideia —
+  // não a soma das duas palavras.
+  "Em alta": "Trending",
   Perfil: "Profile",
   "Navegação principal": "Main navigation",
   "Nova obra": "New title",

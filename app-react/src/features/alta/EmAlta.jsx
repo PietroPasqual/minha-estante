@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import * as feed from "../../services/feedService";
 import Capa from "../../components/Capa";
 import { tipoDe } from "../../lib/helpers";
-import "./social.css";
+import "./alta.css";
 
 // ---------- Em alta esta semana ----------
 // A lista NÃO se chama "mais lidos", e o nome é a decisão: o

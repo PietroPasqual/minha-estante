@@ -78,15 +78,25 @@ afterEach(() => {
 // Ela é escondida por CSS abaixo de 1200px. Em jsdom não existe layout,
 // então tudo aqui a enxerga em qualquer largura: quem responde pelo "não
 // aparece no celular" é o rail-no-pc.test.js, que lê o CSS.
-describe("o rail dá os três caminhos", () => {
+describe("o rail dá os quatro caminhos", () => {
   const botao = (texto) => screen.getByText(texto).closest("button");
 
-  it("Estante, Social e Perfil aparecem", () => {
+  it("Estante, Social, Em alta e Perfil aparecem", () => {
     montar();
     render(<RailNav />);
     expect(screen.getByText("Estante")).toBeTruthy();
     expect(screen.getByText("Social")).toBeTruthy();
+    expect(screen.getByText("Em alta")).toBeTruthy();
     expect(screen.getByText(/perfil/i)).toBeTruthy();
+  });
+
+  // Seção própria, e não aba do social: o número dela é sobre o app
+  // inteiro, e as abas de lá são sobre os SEUS amigos.
+  it("Em alta troca a seção para 'alta'", () => {
+    montar({ secao: "lib" });
+    render(<RailNav />);
+    fireEvent.click(botao("Em alta"));
+    expect(useStore.getState().secao).toBe("alta");
   });
 
   it("Estante troca a seção para 'lib'", () => {
@@ -137,7 +147,7 @@ describe("o rail dá os três caminhos", () => {
     const { container: b } = render(<BottomNav />);
     const doBottom = [...b.querySelectorAll("[data-nav]")].map((e) => e.dataset.nav);
     expect(doRail).toEqual(doBottom);
-    expect(doRail).toEqual(["lib", "social", "perfil"]);
+    expect(doRail).toEqual(["lib", "social", "alta", "perfil"]);
   });
 });
 
@@ -218,8 +228,8 @@ describe("o rail recolhe e volta", () => {
     montar();
     const { container } = render(<RailNav />);
     expect(container.querySelector(".rail-alternar")).toBeTruthy();
-    // os três caminhos continuam sendo três
-    expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
+    // os caminhos continuam sendo os quatro
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(4);
   });
 
   it("tocar recolhe, e tocar de novo devolve", () => {
@@ -234,10 +244,10 @@ describe("o rail recolhe e volta", () => {
   // ---------- os caminhos continuam alcançáveis recolhido ----------
   // É o que separa "recolher" de "esconder". Se recolher tirasse os
   // botões do DOM, o rail viraria uma tira decorativa.
-  it("recolhido, os três caminhos continuam clicáveis", () => {
+  it("recolhido, os quatro caminhos continuam clicáveis", () => {
     montar({ railRecolhido: true, secao: "lib" });
     const { container } = render(<RailNav />);
-    expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(4);
     fireEvent.click(screen.getByText("Social").closest("button"));
     expect(useStore.getState().secao).toBe("social");
   });
@@ -341,16 +351,16 @@ describe("o rodapé do rail", () => {
 
   // ---------- virou uma porta de conta, não um quarto caminho ----------
   // A área conjunta agora abre o menu pedido no desktop, mas não recebe
-  // `data-nav`: Estante, Social e Perfil continuam sendo os únicos três
-  // caminhos da navegação principal.
-  it("é um único botão de conta e os caminhos continuam sendo três", () => {
+  // `data-nav`: Estante, Social, Em alta e Perfil continuam sendo os
+  // únicos quatro caminhos da navegação principal.
+  it("é um único botão de conta e os caminhos continuam sendo quatro", () => {
     montar({ streak: { atual: 13, hojeLido: true } });
     const { container } = render(<RailNav />);
     const rodape = container.querySelector(".rail-rodape");
     expect(rodape.tagName).toBe("BUTTON");
     expect(rodape.getAttribute("aria-haspopup")).toBe("menu");
     expect(rodape.getAttribute("data-nav")).toBe(null);
-    expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(4);
   });
 });
 
@@ -366,6 +376,7 @@ describe("o rail recolhido se explica ao ponteiro", () => {
     render(<RailNav />);
     expect(caminho("lib").getAttribute("title")).toBe("Estante");
     expect(caminho("social").getAttribute("title")).toBe("Social");
+    expect(caminho("alta").getAttribute("title")).toBe("Em alta");
     expect(caminho("perfil").getAttribute("title")).toBe("Perfil");
   });
 
@@ -374,7 +385,7 @@ describe("o rail recolhido se explica ao ponteiro", () => {
   it("aberto, não há balão nenhum", () => {
     montar({ railRecolhido: false });
     render(<RailNav />);
-    for (const c of ["lib", "social", "perfil"]) {
+    for (const c of ["lib", "social", "alta", "perfil"]) {
       expect(caminho(c).getAttribute("title")).toBe(null);
     }
   });
@@ -594,14 +605,14 @@ describe("os destinos secundários do rail", () => {
   });
 
   // ---------- e eles NÃO viram navegação ----------
-  // Os três de cima são as seções do app e carregam `data-nav` e
+  // Os quatro de cima são as seções do app e carregam `data-nav` e
   // `aria-current`. Estes são atalhos: dar-lhes o mesmo tratamento faria
-  // a coluna anunciar seis destinos de igual peso, e o teste que conta
-  // os caminhos passaria a contar seis.
-  it("os caminhos continuam sendo três", () => {
+  // a coluna anunciar oito destinos de igual peso, e o teste que conta
+  // os caminhos passaria a contar oito.
+  it("os caminhos continuam sendo quatro", () => {
     montar();
     const { container } = render(<RailNav />);
-    expect(container.querySelectorAll("[data-nav]")).toHaveLength(3);
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(4);
     expect(container.querySelectorAll(".rail-extra")).toHaveLength(4);
     for (const b of container.querySelectorAll(".rail-extra")) {
       expect(b.getAttribute("aria-current")).toBe(null);

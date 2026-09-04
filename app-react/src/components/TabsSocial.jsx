@@ -1,5 +1,5 @@
 import { useStore } from "../store/useStore";
-import { IconPessoas, IconRota, IconGlobo } from "./Icons";
+import { IconPessoas, IconRota } from "./Icons";
 import { useTrilhas } from "../hooks/useTrilhas";
 
 // ---------- Abas sociais ----------
@@ -34,23 +34,15 @@ export default function TabsSocial() {
     // era um zero fixo aqui: a aba mostrava "0" com quatro obras em
     // comum na tela, porque a conta só existia dentro da aba aberta
     { id: "trilha", label: "Trilha", n: trilhas.length, Icone: IconRota, avisos: 0 },
-    // ---------- por que a terceira aba mora AQUI ----------
-    // A BottomNav diz, no próprio comentário dela, que não cabe um
-    // quarto ícone. Esta fileira cabe: ela já existe, já é fileira, e
-    // "em alta" é social — é sobre o que as outras pessoas estão
-    // fazendo.
+    // ---------- "Em alta" NÃO mora mais aqui ----------
+    // Ela foi a terceira aba por um dia. Saiu porque as duas de cima são
+    // sobre os SEUS amigos (quantos você tem, o que vocês leem juntos) e
+    // ela é sobre o app inteiro — pôr as três na mesma fileira sugeria
+    // que o número dela também era sobre eles.
     //
-    // `n: null` porque o número da lista não é uma pendência da pessoa,
-    // como os outros dois são (quantos amigos, quantas trilhas). Um
-    // "12" ao lado de "Em alta" pareceria aviso.
-    //
-    // `IconGlobo`, e não `IconChama`: a chama já quer dizer SEQUÊNCIA DE
-    // LEITURA neste app (Masthead, StreakBar, RailNav), e um mesmo
-    // desenho com dois significados na mesma tela é pior que um desenho
-    // sem graça. O globo diz o que a lista é: o app inteiro, e não os
-    // seus amigos — que é justamente o que separa esta aba das outras
-    // duas.
-    { id: "alta", label: "Em alta", n: null, Icone: IconGlobo, avisos: 0 },
+    // Virou seção, ao lado de Estante, Social e Perfil. O quarto ícone
+    // cabe na BottomNav porque os rótulos já são `sr-only` desde que
+    // eram quatro; o comentário de lá conta a história.
   ];
 
   return (

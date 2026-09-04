@@ -31,14 +31,20 @@ afterEach(cleanup);
 // da HomePage porque é a porta de entrada do app, não um cartão dentro
 // do Social. TabsSocial e Social não sabem mais que ele existe.
 describe("abas sociais depois que o Feed virou seção própria", () => {
-  // "Em alta" entrou como TERCEIRA aba (e não como quarto ícone na
-  // BottomNav, que o comentário dela diz não caber): é social, porque é
-  // sobre o que as outras pessoas estão fazendo.
-  it("são Amigos, Trilha e Em alta — e o Feed continua fora", () => {
+  // ---------- e "Em alta" também saiu daqui ----------
+  // Foi a terceira aba por um dia. Saiu porque as duas que ficaram são
+  // sobre os SEUS amigos (quantos você tem, o que vocês leem juntos) e
+  // ela é sobre o app inteiro: as três na mesma fileira sugeriam que o
+  // número dela também era sobre eles.
+  //
+  // Virou seção, ao lado de Estante, Social e Perfil — quem cobre isso
+  // agora é o `bottom-nav.test.jsx` e o `rail-nav.test.jsx`.
+  it("são só Amigos e Trilha — Feed e Em alta continuam fora", () => {
     const { container } = render(<TabsSocial />);
     const abas = [...container.querySelectorAll(".tab-social")].map((b) => b.dataset.tab);
-    expect(abas).toEqual(["amigos", "trilha", "alta"]);
+    expect(abas).toEqual(["amigos", "trilha"]);
     expect(abas).not.toContain("feed");
+    expect(abas).not.toContain("alta");
   });
 
   // valor desconhecido continua caindo em Amigos, como sempre — inclusive
@@ -58,20 +64,13 @@ describe("abas sociais depois que o Feed virou seção própria", () => {
     expect(container.textContent).toContain("TRILHA");
   });
 
-  it("Em alta é alcançável", () => {
+  // O valor velho de um endereço `?secao=social&aba=alta` colado de
+  // ontem: o Social não o reconhece e cai em Amigos, que é degradar em
+  // vez de mostrar tela em branco.
+  it("`alta` virou um valor desconhecido, e cai em Amigos", () => {
     montar({ abaSocial: "alta" });
     const { container } = render(<Social />);
-    expect(container.textContent).toContain("EM ALTA");
-  });
-
-  // ---------- e vem SEM a barra de amigos ----------
-  // A Trilha e o ranking são sobre os SEUS amigos; esta lista é sobre o
-  // app inteiro. A barra de amigos em cima dela sugeriria que o número
-  // é sobre eles.
-  it("Em alta não traz a barra de amigos nem o ranking", () => {
-    montar({ abaSocial: "alta" });
-    const { container } = render(<Social />);
-    expect(container.textContent).not.toContain("BARRA");
-    expect(container.textContent).not.toMatch(/ranking/i);
+    expect(container.textContent).toContain("CONVERSAS");
+    expect(container.textContent).not.toContain("EM ALTA");
   });
 });

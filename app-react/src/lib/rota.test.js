@@ -149,3 +149,34 @@ describe("caracteres que quebrariam a URL", () => {
     expect(new URLSearchParams(query).get("share")).toBe("a&b");
   });
 });
+
+// ---------- "Em alta" virou seção, e o endereço acompanhou ----------
+// Ela foi aba do social por um dia. Sem entrar em `SECOES`, o `saneia`
+// a trocaria por "lib" e a seção funcionaria até alguém recarregar a
+// página — o pior tipo de defeito de rota, porque só aparece depois.
+describe("a seção Em alta", () => {
+  it("sobrevive a um recarregamento", () => {
+    expect(lerRota("?secao=alta").secao).toBe("alta");
+    expect(escreverRota({ secao: "alta" })).toBe("?secao=alta");
+  });
+
+  it("não carrega aba social nenhuma no endereço", () => {
+    // `aba` só vale em `social`: escrevê-la aqui sujaria o endereço com
+    // um estado que a tela não usa.
+    expect(escreverRota({ secao: "alta", abaSocial: "trilha" })).toBe("?secao=alta");
+  });
+
+  // O endereço velho não quebra: `alta` saiu de `ABAS_SOCIAIS`, então o
+  // `saneia` troca o `aba` por "amigos" e a pessoa cai no Social. É
+  // degradar, não falhar — e por isso não há alias para ele.
+  it("o endereço antigo `?secao=social&aba=alta` degrada para o Social", () => {
+    const rota = lerRota("?secao=social&aba=alta");
+    expect(rota.secao).toBe("social");
+    expect(rota.abaSocial).toBe("amigos");
+  });
+
+  it("`alta` deixou de ser aba", () => {
+    expect(ABAS_SOCIAIS).not.toContain("alta");
+    expect(SECOES).toContain("alta");
+  });
+});

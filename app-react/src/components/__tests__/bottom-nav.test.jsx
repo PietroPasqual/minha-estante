@@ -22,21 +22,30 @@ afterEach(cleanup);
 // ---------- ícones sem nome nenhum à vista ----------
 // O texto visível saiu quando o Feed entrou e a barra virou quatro
 // botões — cabiam mal lado a lado. O Feed saiu depois (ver uiSlice.js) e
-// o texto continua escondido de propósito: religá-lo devolve o quarto.
-// O nome de cada um segue no DOM (classe `sr-only`, não `display:none`)
-// para quem usa leitor de tela.
+// o texto continuou escondido; com "Em alta" a barra voltou a ter
+// quatro, e é por isso que ele não volta. O nome de cada um segue no DOM
+// (classe `sr-only`, não `display:none`) para quem usa leitor de tela.
 describe("BottomNav", () => {
-  it("mostra Estante, Social e Perfil nessa ordem", () => {
+  it("mostra Estante, Social, Em alta e Perfil nessa ordem", () => {
     const { container } = render(<BottomNav />);
     const nav = [...container.querySelectorAll(".bnav-item")].map((b) => b.dataset.nav);
-    expect(nav).toEqual(["lib", "social", "perfil"]);
+    expect(nav).toEqual(["lib", "social", "alta", "perfil"]);
   });
 
   it("o rótulo de cada botão está no DOM, mas escondido visualmente", () => {
     const { container } = render(<BottomNav />);
     const textos = [...container.querySelectorAll(".bnav-txt")];
-    expect(textos.map((t) => t.textContent)).toEqual(["Estante", "Social", "Perfil"]);
+    expect(textos.map((t) => t.textContent)).toEqual(["Estante", "Social", "Em alta", "Perfil"]);
     for (const t of textos) expect(t.classList.contains("sr-only")).toBe(true);
+  });
+
+  // "Em alta" é sobre o app inteiro, e as abas do social são sobre os
+  // SEUS amigos. Ela esteve lá por um dia e saiu por isso.
+  it("tocar em Em alta abre a seção própria, e não o social", () => {
+    montar({ secao: "lib" });
+    const { container } = render(<BottomNav />);
+    fireEvent.click(container.querySelector('[data-nav="alta"]'));
+    expect(useStore.getState().secao).toBe("alta");
   });
 
   it("tocar em Social muda a seção", () => {
@@ -57,7 +66,7 @@ describe("BottomNav", () => {
     montar({ idioma: "en" });
     const { container } = render(<BottomNav />);
     const textos = [...container.querySelectorAll(".bnav-txt")];
-    expect(textos.map((t) => t.textContent)).toEqual(["Shelf", "Social", "Profile"]);
+    expect(textos.map((t) => t.textContent)).toEqual(["Shelf", "Social", "Trending", "Profile"]);
   });
 
   // ---------- o Feed não tem porta ----------
