@@ -16,8 +16,8 @@ import Tipbar from "../components/Tipbar";
 import { adiar } from "../lib/adiado";
 
 // ---------- as outras seções são baixadas quando abertas ----------
-// Social, Perfil e as telas de amigo só pesam quando alguém as abre (o
-// Suspense segura por um instante, uma vez por visita).
+// Social, Em alta, Perfil e as telas de amigo só pesam quando alguém as
+// abre (o Suspense segura por um instante, uma vez por visita).
 //
 // Medido no build: o JS inicial caiu de 249,5 kB para 186,1 kB (80,3 →
 // 62,0 gzip) e o CSS de 94,0 para 81,0 kB (18,2 → 16,3 gzip). O CSS cai
@@ -34,6 +34,7 @@ import { adiar } from "../lib/adiado";
 // está em uiSlice.js, junto do `secao`. O arquivo continua no
 // repositório: religar é devolver esta linha e o ramo lá embaixo.
 const Social = lazy(() => adiar(() => import("../features/social/Social")));
+const EmAlta = lazy(() => adiar(() => import("../features/alta/EmAlta")));
 const EstanteAmigo = lazy(() => adiar(() => import("../features/social/EstanteAmigo")));
 const PerfilAmigo = lazy(() => adiar(() => import("../features/social/PerfilAmigo")));
 const Perfil = lazy(() => adiar(() => import("../features/perfil/Perfil")));
@@ -213,6 +214,8 @@ export default function HomePage() {
             <Perfil />
           ) : secao === "social" ? (
             <Social />
+          ) : secao === "alta" ? (
+            <EmAlta />
           ) : (
             <>
               <Tipbar />

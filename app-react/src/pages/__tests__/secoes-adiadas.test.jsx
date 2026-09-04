@@ -50,6 +50,10 @@ vi.mock("../../services/feedService", () => ({
   paginaDoFeed: vi.fn(async () => []),
   publicarAtividades: vi.fn(async () => {}),
   repostsDaPagina: vi.fn(async () => ({})),
+  // A que faltava quando "Em alta" virou seção — e o sintoma foi
+  // exatamente o que o comentário do mock social acima descreve: a
+  // seção estourava, e o erro parecia dela, não do mock.
+  emAltaAgora: vi.fn(async () => []),
 }));
 
 import { useStore } from "../../store/useStore";
@@ -129,6 +133,16 @@ describe("as seções adiadas realmente montam", () => {
     useStore.setState({ amigoAberto: { id: "u2", nome: "Fulano" } });
     render(<HomePage />);
     await waitFor(() => expect(screen.getByText("Estante de Fulano")).toBeTruthy());
+  });
+
+  // Seção própria desde que saiu das abas sociais: o ramo dela na
+  // HomePage é o que a torna alcançável, e é o que este teste guarda.
+  it("o Em alta monta como seção, sem passar pelo social", async () => {
+    useStore.setState({ secao: "alta" });
+    render(<HomePage />);
+    // O estado vazio, que é o que a lista mostra sem nada em alta —
+    // prova que o ramo montou e chegou a consultar.
+    await waitFor(() => expect(screen.getByText(/ainda sem nada em alta/i)).toBeTruthy());
   });
 
   it("o perfil do amigo monta", async () => {

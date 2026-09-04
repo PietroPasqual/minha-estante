@@ -1,0 +1,17 @@
+/* ---------- Em alta esta semana ----------
+   A folha saiu do `social.css` junto com a tela: "Em alta" deixou de
+   ser uma aba do social e virou seção própria (ver BottomNav.jsx), e
+   estilo de uma seção não mora na folha de outra — quem abrir só o
+   social passa a não baixar isto. */
+/* ---------- em alta esta semana ---------- */
+.em-alta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+/* Uma linha de leitura, não um controle: não há tela de mídia para
+   abrir, e um `:hover` que acende sugeriria que há. Ver EmAlta.jsx. */
+.em-alta-item {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 8px 4px; text-align: left;
+}
+.em-alta-item .cover { width: 40px; height: 58px; flex-shrink: 0; border-radius: 4px; }
+/* `min-width: 0` para o título longo truncar em vez de empurrar a linha. */
+.em-alta-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.em-alta-texto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

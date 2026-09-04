@@ -128,7 +128,9 @@ export const criarUiSlice = (set, get) => ({
   // de verdade é a política do banco, não esta linha (o comentário no
   // topo de supabase/feed-publico.sql explica).
   //
-  // A estante passa a ser a entrada. "social" e "perfil" seguem iguais.
+  // A estante passa a ser a entrada. "social", "alta" e "perfil" seguem
+  // iguais — "alta" entrou como seção (e não como aba do social) porque
+  // é sobre o app inteiro, e não sobre os seus amigos.
   secao: "lib",
 
   // Aba interna do perfil. Continua fora da gramática da URL: Perfil e
@@ -136,7 +138,7 @@ export const criarUiSlice = (set, get) => ({
   // interno abra diretamente o conteúdo já existente.
   abaPerfil: "perfil",
 
-  abaSocial: "amigos", // amigos (gente + conversas) | trilha | alta
+  abaSocial: "amigos", // amigos (gente + conversas) | trilha
 
   amigoAberto: null, // { id, nome } — estante de amigo aberta
 

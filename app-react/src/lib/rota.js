@@ -18,14 +18,21 @@
 // `HomePage` — a pessoa veria a estante com o CSS errado e nada
 // explicando. Saneada, ela vira `lib`, que é o que a pessoa esperava.
 
-export const SECOES = ["lib", "social", "perfil"];
+// "alta" entrou como SEÇÃO, e não como aba do social: "Em alta" é sobre
+// o app inteiro, e as outras abas de lá são sobre os SEUS amigos. Ver o
+// comentário no BottomNav.jsx.
+export const SECOES = ["lib", "social", "alta", "perfil"];
 export const SECAO_PADRAO = "lib";
 
-// A terceira entrou com a aba "Em alta" (supabase/em-alta.sql). Sem
-// acrescentá-la aqui, o `saneia` a trocaria por "amigos" e a aba
-// funcionaria até alguém recarregar a página — o pior tipo de defeito de
-// rota, porque só aparece depois.
-export const ABAS_SOCIAIS = ["amigos", "trilha", "alta"];
+// "alta" esteve aqui por um dia, como terceira aba, e saiu junto com a
+// aba: virou seção (ver `SECOES` acima).
+//
+// O endereço antigo `?secao=social&aba=alta` não quebra — o `saneia`
+// troca o `aba` por "amigos" e a pessoa cai no Social, que é degradar,
+// não falhar. Não há alias para ele de propósito: o endereço viveu um
+// dia, e uma tabela de nomes velhos que ninguém tem é peso morto que a
+// próxima leitura vai tentar entender.
+export const ABAS_SOCIAIS = ["amigos", "trilha"];
 export const ABA_SOCIAL_PADRAO = "amigos";
 
 // ---------- os nomes das camadas que aparecem no endereço ----------

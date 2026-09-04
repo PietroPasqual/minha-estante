@@ -14,6 +14,7 @@ import {
   IconMarcar,
   IconEngrenagem,
   IconSair,
+  IconGlobo,
 } from "./Icons";
 import { traduzir } from "../lib/i18n";
 import { nivelDe } from "../lib/marcos";
@@ -148,10 +149,7 @@ export default function RailNav() {
       const largura = Math.min(220, window.innerWidth - margem * 2);
       const caixa = botao.getBoundingClientRect();
       const alturaMenu = menuConta.current?.offsetHeight || 148;
-      const esquerda = Math.min(
-        Math.max(margem, caixa.left),
-        window.innerWidth - largura - margem
-      );
+      const esquerda = Math.min(Math.max(margem, caixa.left), window.innerWidth - largura - margem);
       const cabeAcima = caixa.top - distancia - alturaMenu >= margem;
       const topo = cabeAcima
         ? caixa.top - distancia - alturaMenu
@@ -172,8 +170,9 @@ export default function RailNav() {
   useEffect(() => {
     if (!menuContaAberto) return undefined;
 
-    const focaveis = () =>
-      [...(menuConta.current?.querySelectorAll('[role="menuitem"]:not([disabled])') || [])];
+    const focaveis = () => [
+      ...(menuConta.current?.querySelectorAll('[role="menuitem"]:not([disabled])') || []),
+    ];
 
     const fora = (evento) => {
       if (
@@ -345,6 +344,10 @@ export default function RailNav() {
             )}
           </>
         )}
+        {/* Entre Social e Perfil, na mesma ordem da BottomNav: duas
+            navegações para o mesmo app não podem discordar sobre onde
+            as coisas ficam. */}
+        {item("alta", () => setSecao("alta"), IconGlobo, t("Em alta"))}
         {item("perfil", abrirPerfil, IconPerfil, t("Perfil"))}
       </div>
 
