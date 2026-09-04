@@ -55,6 +55,23 @@
 --  agendado). Está medido aqui para que a decisão, quando chegar, seja
 --  sobre um número e não sobre um palpite.
 --
+--  ---------- adulto não entra em lista que ninguém pediu ----------
+--  `midias.adulto` existe porque o `vincular_midia` guarda o `p_adulto`
+--  que o catálogo devolveu, então o acervo TEM obra marcada — e três
+--  pessoas com a mesma obra adulta bastariam para a capa dela aparecer
+--  na tela de todo mundo que abre a aba.
+--
+--  A regra já estava escrita do outro lado: o `buscarSugestoes`
+--  (app-react/src/services/capitulosService.js) filtra `adulto !== true`
+--  depois da busca, e o comentário dele separa DESCOBRIR de ACOMPANHAR
+--  — quem já tem a obra na estante vê tudo dela; quem não pediu nada não
+--  recebe. Esta função é descoberta pura: ninguém digitou o nome.
+--
+--  `is not true` e não `= false`: a coluna hoje é `not null default
+--  false`, mas a comparação nula-segura é a mesma que o cliente faz
+--  (`s.adulto !== true`), e continua certa se um dia a coluna aceitar
+--  nulo.
+--
 --  ---------- como rodar ----------
 --  Cole no SQL Editor do painel e execute. Pode rodar mais de uma vez.
 -- ============================================================
@@ -108,6 +125,8 @@ as $$
  where auth.uid() is not null
    and o.midia_id is not null
    and not (o.tags @> array['_arquivada']::text[])
+   -- Ver o cabeçalho: descoberta não convidada não mostra adulto.
+   and m.adulto is not true
  group by o.midia_id, m.titulo, m.capa_url, m.tipo
 having count(distinct o.user_id) >= 3
  -- `midia_id` como segundo critério: sem ele, obras empatadas trocam de
@@ -176,21 +195,32 @@ select item, situacao from (
          and pg_get_functiondef(p.oid) like '%o.user_id,%'
     ) then 'VAZANDO' else 'ok' end
 
+  union all select 5, 'adulto fica de fora',
+    case when exists (
+      select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname = 'populares_de_sempre'
+         and pg_get_functiondef(p.oid) like '%adulto is not true%'
+    ) then 'ok' else 'SEM FILTRO DE ADULTO' end
+
   -- Sem isto a lista sai vazia, e não é defeito dela: é o catálogo.
-  union all select 5, 'obras ligadas ao catalogo',
+  union all select 6, 'obras ligadas ao catalogo',
     (select count(*)::text from public.obras where midia_id is not null)
 
-  union all select 6, 'quantas passariam do piso de 3 hoje',
+  -- As MESMAS condições da função, adulto inclusive: um número de
+  -- relatório que conta o que a tela não mostra é um número que mente.
+  union all select 7, 'quantas passariam do piso de 3 hoje',
     (select count(*)::text from (
        select o.midia_id from public.obras o
+        join public.midias m on m.id = o.midia_id
         where o.midia_id is not null
           and not (o.tags @> array['_arquivada']::text[])
+          and m.adulto is not true
         group by o.midia_id having count(distinct o.user_id) >= 3
      ) d)
 
   -- A linha a acompanhar: passando de ~100 mil, esta função precisa
   -- virar tabela com recálculo agendado, como o `em_alta`.
-  union all select 7, 'linhas em obras (o custo cresce com esta)',
+  union all select 8, 'linhas em obras (o custo cresce com esta)',
     (select count(*)::text from public.obras)
 
 ) relatorio order by n;

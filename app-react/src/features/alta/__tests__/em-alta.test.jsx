@@ -299,6 +299,28 @@ describe("populares-de-sempre.sql", () => {
     expect(sql).toContain("_arquivada");
   });
 
+  // ---------- descoberta não convidada não mostra adulto ----------
+  // `vincular_midia` guarda o `p_adulto` do catálogo, então existe obra
+  // marcada no acervo — e três pessoas com a mesma bastariam para a capa
+  // dela abrir a aba de todo mundo. O `buscarSugestoes` já filtra
+  // `adulto !== true` pelo mesmo motivo; a tira é o outro lugar onde o
+  // app mostra obra que ninguém pediu.
+  //
+  // A asserção olha o CORPO da função, e não o arquivo: o cabeçalho
+  // explica a regra citando o predicado, e um `toContain` no texto
+  // inteiro passaria com o comentário e a consulta sem o filtro.
+  it("não mostra obra marcada como adulta", () => {
+    const corpo = sql.slice(sql.indexOf("create function public.populares_de_sempre"));
+    expect(corpo.slice(0, corpo.indexOf("$$;"))).toContain("m.adulto is not true");
+  });
+
+  // O mesmo filtro na conta do relatório: um número que inclui o que a
+  // tela não mostra faz procurar defeito onde não há.
+  it("o relatório conta pelas mesmas condições da função", () => {
+    const item = sql.slice(sql.indexOf("'quantas passariam do piso de 3 hoje'"));
+    expect(item.slice(0, item.indexOf(") d)"))).toContain("m.adulto is not true");
+  });
+
   // Sem o `least`, uma chamada direta com `limite => 100000` viraria
   // uma listagem do catálogo inteiro ordenada por popularidade.
   it("o cliente não consegue pedir mais que vinte", () => {
