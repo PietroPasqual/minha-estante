@@ -236,7 +236,7 @@ describe("o movimento da entrada", () => {
     // Animar largura, altura ou `top` obriga o navegador a refazer
     // layout a cada quadro — e é justamente na abertura que ele tem
     // menos folga.
-    const quadros = css.match(/@keyframes entradaSobe\s*\{[\s\S]*?\n  \}/);
+    const quadros = css.match(/@keyframes entradaSobe\s*\{[\s\S]*?\n {2}\}/);
     expect(quadros, "sumiu o quadro-chave da entrada").toBeTruthy();
     const props = [...quadros[0].matchAll(/^\s*([a-z-]+):/gm)].map((m) => m[1]);
     for (const p of props) expect(["opacity", "transform"]).toContain(p);

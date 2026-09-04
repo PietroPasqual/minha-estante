@@ -26,7 +26,7 @@
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.12s, box-shadow 0.12s;
+  transition: transform var(--dur-curta), box-shadow var(--dur-curta);
 }
 .perfil-voltar:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
 .perfil-tabs { display: flex; gap: 8px; flex: 1; margin: 0; min-width: 0; }
@@ -42,7 +42,7 @@
   padding: 10px;
   border-radius: 999px;
   cursor: pointer;
-  transition: transform 0.12s, box-shadow 0.12s, background 0.12s, color 0.12s;
+  transition: transform var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta), color var(--dur-curta);
 }
 .perfil-tab.ativa { background: var(--red); color: #fff; border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
 
@@ -255,7 +255,7 @@
   border-radius: 8px;
   cursor: pointer;
   box-shadow: 3px 3px 0 var(--ink);
-  transition: transform 0.12s, box-shadow 0.12s;
+  transition: transform var(--dur-curta), box-shadow var(--dur-curta);
 }
 .perfil-btn-detail:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
 .perfil-btn-detail:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
@@ -315,7 +315,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--dur-curta), color var(--dur-curta);
 }
 .perfil-pill:hover { background: var(--ink); color: var(--paper); }
 .perfil-pill.social { border-color: var(--social); color: var(--social); }
@@ -338,7 +338,7 @@
   letter-spacing: 0.3px;
   padding: 8px 12px;
   cursor: pointer;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
+  transition: border-color var(--dur-curta), color var(--dur-curta), background var(--dur-curta);
 }
 .perfil-desfazer:hover { border-color: var(--red); color: var(--red); }
 .perfil-desfazer.confirmando {

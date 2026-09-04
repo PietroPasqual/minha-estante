@@ -393,6 +393,16 @@
     stroke-linecap: round;
   }
   .anel-trilha { stroke: rgba(var(--ink-rgb), 0.16); }
+  /* ---------- 0.5s, e é uma das duas exceções do app ----------
+     O teto de 280ms vale para RESPOSTA — o botão que afunda, a cor que
+     troca, o painel que abre. Este traço não é resposta a nada: ele é o
+     dado. O anel enchendo até o próximo marco é a informação sendo LIDA,
+     e a meio segundo ela é acompanhável; a 220ms ela já acabou antes de
+     o olho chegar nela.
+
+     A outra exceção é o `.meta-fill`, pelo mesmo motivo. As duas estão
+     na lista nomeada do `movimento-com-limite.test.js`, para serem
+     decisão e não descuido. */
   .anel-feito {
     stroke: var(--red);
     transition: stroke-dashoffset 0.5s var(--ease);
@@ -939,7 +949,7 @@
     text-decoration: none;
     display: inline-block;
     box-shadow: 2px 2px 0 var(--ink);
-    transition: transform 0.1s, box-shadow 0.1s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
   }
   .logout-btn:active { transform: translate(2px,2px); box-shadow: 0 0 0 var(--ink); }
   @media (hover: hover) {
@@ -993,7 +1003,7 @@
     border-radius: 8px;
     cursor: pointer;
     box-shadow: 4px 4px 0 var(--ink);
-    transition: transform 0.12s, box-shadow 0.12s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
     white-space: nowrap;
   }
   .fab {
@@ -1015,7 +1025,7 @@
     display: none;
     align-items: center;
     justify-content: center;
-    transition: transform 0.14s var(--ease), box-shadow 0.14s var(--ease);
+    transition: transform var(--dur-curta) var(--ease), box-shadow var(--dur-curta) var(--ease);
   }
   .fab::before {
     content: "";
@@ -1047,7 +1057,7 @@
     align-items: center;
     justify-content: center;
     opacity: 0;
-    transition: opacity 0.2s;
+    transition: opacity var(--dur-media);
   }
   .to-top.show { display: flex; opacity: 1; }
   .to-top:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
@@ -1134,7 +1144,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    transition: transform 0.12s, background 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.12s;
+    transition: transform var(--dur-curta), background var(--dur-curta), color var(--dur-curta), border-color var(--dur-curta), box-shadow var(--dur-curta);
     flex-shrink: 0;
   }
   .tab .count { font-size: 11px; background: rgba(var(--ink-rgb), 0.1); padding: 1px 7px; border-radius: 999px; }
@@ -1231,7 +1241,7 @@
     padding: 0 10px;
     cursor: pointer;
     color: rgba(var(--ink-rgb), 0.72);
-    transition: background 0.12s;
+    transition: background var(--dur-curta);
   }
   .tagchip:hover { background: rgba(var(--ink-rgb), 0.13); }
   .tagchip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
@@ -1312,7 +1322,7 @@
     box-shadow: 5px 5px 0 var(--ink);
     padding: 18px 20px 16px 28px;
     position: relative;
-    transition: transform 0.15s, box-shadow 0.15s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
   }
   @media (hover: hover) {
     .card:hover {
@@ -1417,7 +1427,7 @@
     cursor: pointer;
     color: rgba(var(--ink-rgb), 0.3);
     padding: 2px 4px;
-    transition: transform 0.12s, color 0.12s;
+    transition: transform var(--dur-curta), color var(--dur-curta);
   }
   .fav-btn:hover { transform: scale(1.15); }
   .fav-btn.on, .fav-static { color: var(--gold); text-shadow: 1px 1px 0 var(--ink); }
@@ -1511,7 +1521,7 @@
     background: var(--surface);
     padding: 6px 10px;
     box-shadow: 2px 2px 0 var(--ink);
-    transition: transform 0.1s, box-shadow 0.1s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
     max-width: 100%;
   }
   /* ---------- o link de compra ----------
@@ -1641,7 +1651,7 @@
     border-radius: 8px;
     box-shadow: 2px 2px 0 var(--ink);
     cursor: pointer;
-    transition: transform 0.1s, box-shadow 0.1s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
   }
   .btn-reler:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
   .btn-reler:active { transform: translate(1px,1px); box-shadow: none; }
@@ -1680,7 +1690,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.1s, box-shadow 0.1s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
     flex-shrink: 0;
   }
   .stepper:hover, .icon-btn:hover { transform: translate(-1px,-1px); box-shadow: 2px 2px 0 var(--ink); }
@@ -1883,7 +1893,7 @@
     font-size: 16px;
     font-family: inherit;
     box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
-    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    transition: border-color var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta);
   }
   /* Sem o appearance:none o navegador desenha o select do jeito dele e
      ignora quase tudo acima — foi assim que o campo de situação da obra
@@ -1974,7 +1984,7 @@
     /* a seta do controle fechado. O `.status-select` já desenha a dele no
        `.status-wrap::after` (branca, sobre a cor cheia do status): sem
        isto, apareceriam duas. */
-    ::picker-icon { color: var(--muted); transition: rotate 0.15s; }
+    ::picker-icon { color: var(--muted); transition: rotate var(--dur-curta); }
     select:open::picker-icon { rotate: 180deg; }
     .status-select::picker-icon { display: none; }
   }
@@ -2073,7 +2083,7 @@
     padding: 0 14px;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.12s;
+    transition: background var(--dur-curta);
   }
   .btn-fetch:active { transform: translate(1px, 1px); }
   @media (hover: hover) { .btn-fetch:hover { box-shadow: 3px 3px 0 var(--ink); } }
@@ -2104,7 +2114,7 @@
     vertical-align: middle;
     font-style: normal;
     user-select: none;
-    transition: background 0.12s;
+    transition: background var(--dur-curta);
   }
   .info-ico:hover, .info-ico.aberto { background: var(--ink); color: var(--paper); }
   .info-tip {
@@ -2136,7 +2146,7 @@
     padding: 12px;
     cursor: pointer;
     margin-bottom: 16px;
-    transition: background 0.12s, border-color 0.12s;
+    transition: background var(--dur-curta), border-color var(--dur-curta);
   }
   @media (hover: hover) { .btn-more:hover { background: rgba(var(--ink-rgb), 0.04); border-color: rgba(var(--ink-rgb), 0.6); } }
   .btn-more:hover { border-color: var(--ink); color: var(--ink); }
@@ -2209,7 +2219,7 @@
     text-transform: uppercase;
     padding: 10px 14px;
     cursor: pointer;
-    transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta);
   }
   .chip svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
   @media (hover: hover) { .chip:hover { box-shadow: 2px 2px 0 var(--ink); } }
@@ -2291,7 +2301,7 @@
     border-radius: 10px;
     cursor: pointer;
     box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.35);
-    transition: transform 0.12s, box-shadow 0.12s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
   }
   @media (hover: hover) { .btn-primary:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.4); } }
   .btn-primary:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(var(--ink-rgb), 0.35); }
@@ -2306,7 +2316,7 @@
     padding: 13px 16px;
     border-radius: 10px;
     cursor: pointer;
-    transition: transform 0.12s, box-shadow 0.12s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
   }
   @media (hover: hover) { .btn-ghost:hover { box-shadow: 3px 3px 0 var(--ink); } }
   .btn-ghost:active { transform: translate(1px,1px); }
@@ -2912,7 +2922,7 @@
      Só aparece ao passar o mouse; onde não existe mouse, fica sempre
      visível. Sem isso, toda linha da conversa carregaria um botão a
      mais na cara. */
-  .msg-acoes { opacity: 0; transition: opacity 0.12s; }
+  .msg-acoes { opacity: 0; transition: opacity var(--dur-curta); }
   .msg-group:hover .msg-acoes,
   .msg-acoes:focus-within { opacity: 1; }
   @media (hover: none) {
@@ -3494,7 +3504,7 @@
     cursor: pointer;
     text-align: left;
     box-shadow: 2px 2px 0 var(--ink);
-    transition: transform 0.1s, box-shadow 0.1s;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
     position: relative;
   }
   .side-item:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
@@ -3942,7 +3952,7 @@
       position: sticky;
       top: 0;
       z-index: var(--z-tabs);
-      transition: transform 0.28s var(--ease);
+      transition: transform var(--dur-media) var(--ease);
       will-change: transform;
     }
     .masthead.recolhido { transform: translateY(-100%); }
@@ -4267,7 +4277,7 @@
          Quem pediu menos movimento não vê nada disto: a regra global de
          `prefers-reduced-motion` no fim do arquivo zera `transition` com
          `*` e `!important`, então alcança esta regra também. */
-      transition: width 0.2s var(--ease);
+      transition: width var(--dur-media) var(--ease);
     }
     #app-view.com-rail { padding-left: var(--rail-reserva); }
     /* ---------- os dois flutuantes saem de cima do rail ----------
@@ -4331,7 +4341,7 @@
       padding: 8px 12px;
       border-radius: 8px;
       cursor: pointer;
-      transition: color 0.18s var(--ease), background-color 0.18s var(--ease);
+      transition: color var(--dur-media) var(--ease), background-color var(--dur-media) var(--ease);
     }
     .rail-extra:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     .rail-extra .rail-ico svg { width: 16px; height: 16px; }
@@ -4368,7 +4378,7 @@
       font: inherit;
       text-align: left;
       cursor: pointer;
-      transition: background-color 0.18s var(--ease);
+      transition: background-color var(--dur-media) var(--ease);
     }
     .rail-conta-botao:focus-visible {
       outline: 2px solid var(--red);
@@ -4572,7 +4582,7 @@
       padding: 0;
       cursor: pointer;
       /* a cor responde ao ponteiro; a caixa, ao clique. Ver abaixo. */
-      transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
+      transition: color var(--dur-media) var(--ease), border-color var(--dur-media) var(--ease);
     }
     .rail-alternar-ico { display: flex; }
     .rail-alternar-ico svg { width: 17px; height: 17px; }
