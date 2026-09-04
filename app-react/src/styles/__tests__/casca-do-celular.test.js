@@ -2,9 +2,14 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { analisarCss } from "./analisar-css";
+import { cssDaEstante } from "./folhas.js";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 const REGRAS = analisarCss(css);
+// A barra de seleção mora na folha da estante, e ela é o quinto lugar
+// que lê a altura da navegação de baixo. Ler as duas folhas é o que
+// permite conferir os cinco no mesmo teste.
+const REGRAS_COM_ESTANTE = analisarCss(cssDaEstante());
 const de = (sel) => REGRAS.filter((r) => r.sel === sel);
 const semComentario = (c) => c.replace(/\/\*[\s\S]*?\*\//g, " ");
 const CELULAR = /max-width:\s*559px/;
@@ -166,4 +171,44 @@ describe("nada fica por baixo da barra de navegação", () => {
         ).toBeGreaterThanOrEqual(alturaDaBarra());
     });
   }
+
+  // ---------- os dois que não estão nesta folha nem nesta forma ----------
+  // A barra de seleção da estante mora na folha da estante, e a conversa
+  // em tela cheia SUBTRAI a altura da barra em vez de somá-la. Os dois
+  // leem a mesma medida que os quatro acima, e os dois já ficaram para
+  // trás uma vez cada — com 76px, que era a altura da fileira antes de o
+  // rótulo voltar a aparecer sob os ícones. Com 76, o campo de escrever
+  // da conversa terminava 8px POR BAIXO da navegação: o dedo que mira
+  // "enviar" acerta "Perfil".
+  it("a barra de seleção da estante também limpa a barra", () => {
+    const r = REGRAS_COM_ESTANTE.filter(
+      (x) => x.sel === ".barra-selecao" && CELULAR.test(x.contexto || "")
+    ).find((x) => /bottom:/.test(x.corpo));
+    expect(r, "sumiu o desvio da barra de seleção no celular").toBeTruthy();
+    const v = Number(semComentario(r.corpo).match(/bottom:\s*calc\((\d+)px/)[1]);
+    expect(v, `reserva ${v}px para uma barra de ${alturaDaBarra()}px`).toBeGreaterThanOrEqual(
+      alturaDaBarra()
+    );
+  });
+
+  it("a conversa em tela cheia desconta a barra da altura da janela", () => {
+    const r = de("#app-view.tela-cheia").find((x) => /height:/.test(x.corpo));
+    expect(r, "sumiu a altura da conversa em tela cheia").toBeTruthy();
+    const corpo = semComentario(r.corpo);
+    expect(corpo, "`100vh` ignora a barra do navegador que recolhe ao rolar").toContain("100dvh");
+    const v = Number(corpo.match(/-\s*(\d+)px/)[1]);
+    expect(
+      v,
+      `desconta ${v}px para uma barra de ${alturaDaBarra()}px: o campo de escrever fica por baixo dela`
+    ).toBeGreaterThanOrEqual(alturaDaBarra());
+  });
+
+  // O campo de escrever é a última coisa que pode sumir. Sem o respiro
+  // da faixa de gestos, num iPhone ele termina por baixo da barra do
+  // sistema, e o toque para enviar vira o gesto de voltar à tela inicial.
+  it("o campo de escrever da conversa respeita a faixa de gestos", () => {
+    const r = de(".conversa-barra").find((x) => /padding-bottom:/.test(x.corpo));
+    expect(r, "sumiu o respiro do campo de escrever").toBeTruthy();
+    expect(r.corpo).toMatch(/padding-bottom:\s*calc\([^)]*--altura-segura-baixo/);
+  });
 });
