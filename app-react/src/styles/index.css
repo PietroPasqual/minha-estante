@@ -187,23 +187,29 @@
        mexer no `.masthead-inner` junto — o defeito que pôs o "Estanty"
        70px à direita da primeira coluna de cards.
 
-       Um `clamp` faz a mesma curva sem degrau nenhum. Medido contra a
-       escada de hoje, largura da coluna:
+       Um `clamp` faz a mesma curva sem degrau nenhum, e a curva foi
+       escolhida para não ficar ABAIXO da escada em largura nenhuma —
+       senão trocar uma pela outra seria estreitar o app com outro nome.
+       Medido contra a escada, largura efetiva da coluna (já descontando
+       o rail onde ele existe):
 
-         700px    680 →  680     (o mínimo segura; hoje 760)
-         900px    820 →  756
-         1200px  1080 → 1008
-         1440px  1080 → 1210
-         1600px  1320 → 1320     (bate exato)
+         560px    560 →  560     (a janela manda; as duas dão o mesmo)
+         700px    700 →  700     (idem)
+         900px    820 →  868
+         1024px   820 →  932
+         1200px  1000 → 1000     (a reserva do rail manda nas duas)
+         1440px  1080 → 1149
+         1600px  1720 → 1720     (o encosto no rail continua mandando)
 
-       Os dois números que divergem para menos (900 e 1200) são degraus
-       que hoje o app dá de uma vez e depois não dá mais até o próximo:
-       a 1199px a coluna é 820 e a 1200px vira 1080, um salto de 260px
-       num pixel de janela. A curva chega no mesmo lugar sem o salto.
+       O degrau que ela apaga é o pior: a 1199px a coluna é 820 e a
+       1200px vira 1080 — 260px num pixel de janela.
 
-       Ele NÃO está ligado neste commit — o `.container` continua na
-       escada até o item que reorganiza o PC. */
-    --max-conteudo: clamp(680px, 84vw, 1320px);
+       O teto de 1320 é o mesmo da escada, e continua existindo pelo
+       mesmo motivo: linha de texto muito larga cansa de ler. Acima de
+       1600px quem manda é o `#app-view.com-rail > .container`, que
+       encosta o conteúdo na tira e sobe o teto para 1720 — essa regra
+       não muda. */
+    --max-conteudo: clamp(680px, 52vw + 400px, 1320px);
     /* ---------- e o teto do TEXTO, que é outro ----------
        Coluna e linha de texto não são a mesma medida, e o app já pagou
        por confundi-las: a sinopse do card em coluna única ia a 148
@@ -799,8 +805,24 @@
      declarei alinhado o que não estava. O respiro do `.masthead` saiu
      de lá e veio para cá justamente para as duas colunas passarem a ser
      uma só, em qualquer largura. */
+  /* ---------- a MESMA variável do `.container`, e é a trava ----------
+     Os dois dividiam uma escada de quatro `@media` escrita duas vezes na
+     mesma linha, e o defeito que ela criou está registrado logo acima:
+     mexer num e esquecer o outro pôs o "Estanty" 70px à direita da
+     primeira coluna de cards.
+
+     Com uma variável só, não há como mexer num e esquecer o outro — é a
+     mesma lição do `--rail-reserva` e do `--apres-larg`. O
+     `coluna-unica.test.js` deixou de conferir os quatro NÚMEROS e passou
+     a conferir este MECANISMO, que é o que ele já dizia querer guardar
+     no próprio comentário.
+
+     O comentário fica FORA do corpo da regra de propósito: aquele teste
+     recorta esta regra por TEXTO, com uma varredura que para na primeira
+     chave de fecho — e uma chave dentro de um comentário no meio do
+     corpo corta a leitura dele pela metade. */
   .masthead-inner {
-    max-width: 680px;
+    max-width: var(--max-conteudo);
     margin: 0 auto;
     padding: 0 max(var(--pad-lat), env(safe-area-inset-right)) 0
       max(var(--pad-lat), env(safe-area-inset-left));
@@ -955,7 +977,7 @@
   @media (max-width: 379px) { :root { --pad-lat: 10px; --alt-controle: 38px; } }
 
   .container {
-    max-width: 680px;
+    max-width: var(--max-conteudo);
     margin: 0 auto;
     padding: 0 max(var(--pad-lat), env(safe-area-inset-right)) 0 max(var(--pad-lat), env(safe-area-inset-left));
   }
@@ -2612,12 +2634,6 @@
      escada nem depois de consertada: a apresentação para de crescer em
      980px, porque alargar além disso esticou o conteúdo em vez de
      adensá-lo. Ver o bloco "no PC a apresentação tem duas regiões". */
-  @media (min-width: 700px) {
-    .container, .masthead-inner { max-width: 760px; }
-  }
-  @media (min-width: 900px) {
-    .container, .masthead-inner { max-width: 820px; }
-  }
   /* ---------- acima de 900px o app parava de crescer ---------- */
   /* O ponto de quebra mais largo era o de 900px. Num monitor de 1920px o
      conteúdo ocupava 820px e sobravam ~550px de papel vazio de cada
@@ -2632,7 +2648,6 @@
      esquecer o outro foi o defeito que pôs o título "Estanty" 70px à
      direita da primeira coluna de cards. Ver coluna-unica.test.js. */
   @media (min-width: 1200px) {
-    .container, .masthead-inner { max-width: 1080px; }
     /* ---------- alvo de mouse, não de dedo ---------- */
     /* Estes botões nasceram com medidas de celular e continuaram assim no
        PC: 12px de texto e 13px de ícone. Num monitor, com ponteiro, é
@@ -2698,8 +2713,6 @@
     .cards .mini-cover:nth-child(3) { left: 68px; top: 9px; }
   }
   @media (min-width: 1600px) {
-    .container, .masthead-inner { max-width: 1320px; }
-
     /* ---------- a faixa morta ao lado do rail ----------
        Com o rail na tela, o conteúdo continuava se centralizando no que
        SOBRA depois dele — e a metade esquerda dessa sobra virava uma
@@ -6128,3 +6141,197 @@
     color: var(--muted);
   }
   .busca-camada-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+
+  /* ================================================================
+     A casca do PC
+     ================================================================
+     Este bloco fica no fim do arquivo de propósito, e não junto do
+     `.masthead` lá em cima. O motivo é a cascata, e já mordeu duas
+     vezes neste arquivo (o `.apresenta-wrap` e o `.logout-btn svg`):
+     `@media` não acrescenta especificidade nenhuma, então uma regra de
+     `min-width` escrita ANTES da regra base que ela quer vencer nasce
+     morta. Aqui embaixo a ordem devolve o que está escrito. */
+
+  /* ---------- o contexto da seção ---------- */
+  /* Ele nasce escondido: no celular a faixa tem 56px e já carrega marca,
+     chama, Guia e lupa — o nome da seção ali disputaria espaço com a
+     lupa, que é a única porta para a busca. E o celular tem a BottomNav,
+     onde o destino aberto está marcado o tempo todo, com nome. */
+  .mast-contexto { display: none; }
+  /* ---------- a porta visível da paleta ---------- */
+  /* Mesma história: no celular quem busca é a lupa da `BuscaCamada`, e o
+     ⌘K não existe em teclado que não existe. O `HomePage` já nem passa a
+     função abaixo de 1000px — esta linha é o par em CSS da mesma
+     decisão, para o botão não piscar entre o desenho e a medida. */
+  .mast-paleta { display: none; }
+
+  @media (min-width: 560px) {
+    /* ---------- a partir daqui há largura para dizer onde se está ----------
+       A faixa presa do PC (ver `--mast-acima`) leva a linha do usuário
+       para o alto da tela quando a página rola. Até aqui ela carregava
+       nome, sequência e Guia; agora carrega também o que a `.subbar`
+       dizia 200px abaixo e que sumia ao rolar: a seção e o tamanho da
+       lista.
+
+       Medido no Chromium a 1440px: o cabeçalho em repouso não muda de
+       altura (o contexto cabe na margem que a `.user-row` já tinha), e a
+       faixa presa vai de 76 para 96px. */
+    .mast-contexto {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 10px 0 0;
+      color: var(--mast-ink);
+    }
+    .mast-contexto-nome {
+      font-size: var(--txt-secao);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    /* A contagem é dado, não título: peso e cor de metadado, para o
+       olho ler "Estante" primeiro e o número depois. */
+    .mast-contexto-conta {
+      font-size: var(--txt-meta);
+      color: rgba(var(--mast-ink-rgb), 0.7);
+    }
+  }
+
+  /* ---------- a paleta ganha porta, e a porta ensina a tecla ----------
+     Só a partir do piso do rail, que é o mesmo piso em que o `HomePage`
+     considera a tela larga o bastante para montá-la. Entre 560 e 1200 o
+     cabeçalho ainda carrega os quatro destinos, e um sexto botão ali
+     estouraria a linha — é a mesma conta que o `⋯ Mais` da Toolbar
+     registra. */
+  @media (min-width: 1200px) {
+    .mast-paleta { display: inline-flex; align-items: center; gap: 7px; }
+    /* A tecla é `<kbd>`, e não um `<span>` estilizado: o elemento existe
+       para isso, e é o que faz o leitor de tela anunciar "tecla comando
+       K" em vez de soletrar dois caracteres soltos. */
+    .mast-tecla {
+      font-family: ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace;
+      font-size: 10px;
+      font-weight: 800;
+      border: 1.5px solid var(--linha);
+      border-radius: 4px;
+      padding: 1px 5px;
+      opacity: 0.75;
+    }
+  }
+
+  /* ---------- a estante e a coluna de contexto ---------- */
+  /* `display: contents` na base, e não `block`: abaixo de 1600px este
+     invólucro precisa DESAPARECER do layout, senão ele vira uma caixa
+     entre o container e a lista — e o `.cards` deixa de ser filho direto
+     de quem lhe dá a largura. Com `contents` a árvore de layout continua
+     exatamente a de hoje. */
+  .estante-com-contexto { display: contents; }
+
+  @media (min-width: 1600px) {
+    /* A 1600px o `#app-view.com-rail > .container` já encostou o
+       conteúdo no rail e subiu o teto para 1720. Aqui esses 1720 se
+       repartem: `minmax(0, 1fr)` para a estante e 280px fixos para o
+       contexto.
+
+       `minmax(0, 1fr)` e não `1fr` puro pelo motivo de sempre: sem o
+       mínimo zero, um item de grade não encolhe abaixo do próprio
+       conteúdo, e um título de obra sem espaços empurraria a coluna do
+       contexto para fora. É a mesma armadilha que a apresentação já
+       registra.
+
+       Medido: (1720 − 280 − 24) / 2 = 708px por card na vista de lista,
+       bem acima do piso de ~460px do `.cards`. A 1440 daria 388, e é
+       por isso que a coluna não existe lá — a decisão está no
+       `HomePage.jsx`, que nem monta o componente. */
+    .estante-com-contexto {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 24px;
+      align-items: start;
+    }
+    /* Ela acompanha a rolagem porque é referência, não conteúdo: descer
+       a estante e perder o "Continuar" de vista devolveria o problema
+       que ela existe para resolver. O `top` sai da faixa presa do
+       cabeçalho mais um respiro — o mesmo cálculo que a `.social-side`
+       já usa. */
+    .coluna-contexto {
+      position: sticky;
+      top: calc(var(--mast-faixa) + 16px);
+    }
+    /* O primeiro cabeçalho de bloco da coluna encosta no topo: a margem
+       de 22px do `.cab-secao` existe para separar blocos IRMÃOS, e aqui
+       ele é o primeiro de tudo. */
+    .coluna-contexto > .cab-secao:first-child { margin-top: 0; }
+  }
+
+  .ctx-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .ctx-item {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    border: 2px solid var(--linha);
+    border-radius: 9px;
+    background: var(--surface);
+    padding: 8px;
+  }
+  .ctx-obra {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: none;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+  }
+  /* A capa é pequena aqui, mas continua sendo capa: proporção de lombada
+     e `object-fit` para a arte não achatar. */
+  .ctx-capa { width: 34px; height: 48px; border-radius: 4px; border-width: 2px; }
+  .ctx-txt { min-width: 0; display: grid; gap: 2px; }
+  .ctx-txt strong {
+    font-size: var(--txt-meta);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .ctx-prog { font-size: var(--txt-meta); color: var(--muted); font-weight: 700; }
+  /* ---------- o `+1` tem a gramática de sempre ----------
+     Borda de tinta e sombra sólida que afunda no clique: ele é uma AÇÃO,
+     e a hierarquia do app diz que ação tem caixa. Sem transição no
+     caminho dele de propósito — marcar progresso é o gesto mais repetido
+     do app, e nada pode atrasá-lo. */
+  .ctx-mais {
+    flex: 0 0 auto;
+    width: 38px;
+    border: 2px solid var(--ink);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--txt-meta);
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .ctx-mais:active { transform: translate(2px, 2px); box-shadow: none; }
+  .ctx-streak {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 2px solid var(--linha);
+    font-size: var(--txt-meta);
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .ctx-streak .chama { display: inline-flex; color: rgba(var(--ink-rgb), 0.4); }
+  .ctx-streak .chama svg { width: 18px; height: 18px; }
+  .ctx-streak .chama.aceso { color: var(--red); }

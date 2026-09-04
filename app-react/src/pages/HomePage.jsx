@@ -39,6 +39,13 @@ const EstanteAmigo = lazy(() => adiar(() => import("../features/social/EstanteAm
 const PerfilAmigo = lazy(() => adiar(() => import("../features/social/PerfilAmigo")));
 const Perfil = lazy(() => adiar(() => import("../features/perfil/Perfil")));
 
+// ---------- a coluna de contexto é do monitor grande, e só dele ----------
+// Ela só cabe a partir de 1600px (a conta está no cabeçalho do
+// componente), então nem o arquivo dela precisa chegar ao celular. O
+// `lazy` aqui é o mesmo raciocínio do Social e do Perfil, com uma
+// diferença: o que decide não é a pessoa clicar, é a largura da janela.
+const ColunaContexto = lazy(() => adiar(() => import("../components/ColunaContexto")));
+
 // ---------- Página principal ----------
 // Cada seção mostra a sua própria barra e só ela: as abas da estante
 // (`Tabs`) na estante, as sociais (`TabsSocial`) no social, nenhuma no
@@ -67,6 +74,17 @@ export default function HomePage() {
   // ela continuaria assinando `obras` e redesenhando junto no celular,
   // para nunca aparecer — que é o motivo de o hook existir.
   const telaLarga = useTelaLarga();
+  // ---------- 1600 e não 1200 ----------
+  // O piso não é gosto: com a coluna de 280px e o vão de 24, o card em
+  // vista de lista cairia para 388px a 1440 — abaixo do piso de ~460px
+  // medido no `.cards`, onde ele quebra os selos em duas linhas. A 1600
+  // o container encosta no rail e vai a 1720, e cada card fica com 708.
+  // A conta inteira está no cabeçalho do `ColunaContexto`.
+  //
+  // `useTelaLarga` e não CSS porque o que se evita aqui é TRABALHO:
+  // escondida por `display: none`, a coluna continuaria montada num
+  // notebook, assinando `obras` e recalculando a cada capítulo marcado.
+  const telaComContexto = useTelaLarga(1600);
   const [paletaAberta, setPaletaAberta] = useState(false);
   const fecharPaleta = useCallback(() => setPaletaAberta(false), []);
 
@@ -174,7 +192,12 @@ export default function HomePage() {
         Pular para o conteúdo
       </a>
       <RailNav />
-      <Masthead />
+      {/* A paleta é montada só em tela larga (ver o `useTelaLarga` acima),
+          e é o `HomePage` quem a tem. Passar o abridor para o cabeçalho
+          é o que dá ao ⌘K uma porta VISÍVEL: sem ela o atalho existe e
+          ninguém descobre. Em tela estreita a prop não vai, e o
+          cabeçalho mostra a lupa da `BuscaCamada` no lugar. */}
+      <Masthead onBuscar={telaLarga ? () => setPaletaAberta(true) : undefined} />
       {/* `tabIndex={-1}` para o `<main>` poder RECEBER foco sem entrar na
           ordem do Tab: ninguém tabula "para dentro" de um container. */}
       <main className="container" id="conteudo" tabIndex={-1} ref={conteudo}>
@@ -221,7 +244,32 @@ export default function HomePage() {
               <Tipbar />
               <MetaBar />
               <Tagbar />
-              <Estante />
+              {/* `display: contents` na base: abaixo de 1600px este
+                  invólucro não existe para o layout, e a estante
+                  continua sendo filha direta do container como sempre
+                  foi. A partir de 1600 ele vira a grade de duas colunas.
+                  Um `<div>` que só aparece numa largura é mais barato
+                  que dois ramos de JSX. */}
+              <div className="estante-com-contexto">
+                <Estante />
+                {/* ---------- Suspense PRÓPRIO, e não o de fora ----------
+                    O `Suspense` que embrulha esta seção inteira troca
+                    TODO o conteúdo pelo `fallback` enquanto qualquer
+                    filho adiado carrega. Com a coluna dentro dele, abrir
+                    a estante num monitor grande apagava a estante para
+                    mostrar "carregando…" — por causa de uma coluna
+                    lateral de 280px.
+
+                    Um `Suspense` só para ela resolve, e o `fallback` é
+                    `null` de propósito: a coluna é complementar, e um
+                    esqueleto ao lado da estante pronta chamaria atenção
+                    para o que menos importa na tela. */}
+                {telaComContexto && (
+                  <Suspense fallback={null}>
+                    <ColunaContexto />
+                  </Suspense>
+                )}
+              </div>
               <BarraSelecao />
             </>
           )}

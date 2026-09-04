@@ -21,33 +21,65 @@ const REGRAS = analisarCss(css);
 // deixaria passar exatamente o caso que criou o defeito — mexer no
 // `.container` e esquecer o cabeçalho, que é a mesma coluna.
 describe("o cabeçalho segue a coluna de conteúdo", () => {
-  const larguras = [
-    { ponto: "700px", largura: "760px" },
-    { ponto: "900px", largura: "820px" },
-    // Acima de 900px o app parava de crescer: num monitor de 1920px
-    // sobravam ~550px de papel vazio de cada lado. Os dois degraus novos
-    // entram na mesma trava dos antigos — é aqui que o cabeçalho é
-    // impedido de ficar para trás de novo.
-    { ponto: "1200px", largura: "1080px" },
-    { ponto: "1600px", largura: "1320px" },
-  ];
-
-  for (const { ponto, largura } of larguras) {
-    it(`a partir de ${ponto} os dois vão para ${largura}`, () => {
-      const regra = new RegExp(
-        `\\.container,\\s*\\.masthead-inner\\s*\\{[^}]*max-width:\\s*${largura}`
+  // ---------- este bloco mudou de forma, e o porquê está aqui ----------
+  // Ele conferia QUATRO NÚMEROS: que `.container, .masthead-inner`
+  // ganhavam 760px a partir de 700, 820 a partir de 900, 1080 a partir de
+  // 1200 e 1320 a partir de 1600. Era uma escada de `@media` escrita duas
+  // vezes na mesma linha, e o teste existia para que ninguém mexesse numa
+  // metade e esquecesse a outra.
+  //
+  // A escada saiu. Os dois passaram a ler `--max-conteudo`, um `clamp`
+  // de curva contínua — o que apaga o pior degrau dela: a 1199px a coluna
+  // era 820 e a 1200px virava 1080, 260px num pixel de janela. A curva foi
+  // escolhida para não ficar abaixo da escada em largura nenhuma (a tabela
+  // está no comentário do token).
+  //
+  // Com uma variável só, não HÁ como mexer num e esquecer o outro. Então
+  // o teste passou a guardar o MECANISMO em vez dos números — que é o
+  // que o próprio comentário abaixo já dizia querer guardar. Nada
+  // afrouxou: a asserção nova é mais forte, porque proíbe qualquer
+  // largura própria em vez de exigir quatro valores específicos.
+  it("os dois leem a mesma variável de largura", () => {
+    for (const sel of [".container", ".masthead-inner"]) {
+      const base = REGRAS.filter((r) => r.sel === sel && !r.contexto).filter((r) =>
+        /max-width/.test(r.corpo)
       );
-      expect(css).toMatch(regra);
-    });
-  }
+      expect(base.length, `${sel} perdeu a largura`).toBe(1);
+      expect(base[0].corpo, `${sel} voltou a ter largura própria`).toMatch(
+        /max-width:\s*var\(--max-conteudo\)/
+      );
+    }
+  });
 
-  // E o `.container` não pode ganhar uma largura própria por fora: seria
-  // voltar ao defeito por outra porta.
-  it("nenhum `.container` sozinho muda de largura", () => {
-    const sozinhos = css.match(/\.container\s*\{[^}]*max-width:[^}]*\}/g) || [];
-    // o único legítimo é a declaração base, de 680px
-    expect(sozinhos).toHaveLength(1);
-    expect(sozinhos[0]).toContain("680px");
+  it("a variável é definida num lugar só", () => {
+    const definem = REGRAS.filter((r) => /--max-conteudo:/.test(r.corpo)).map((r) => r.sel);
+    expect(definem.length, "a varredura não achou o token").toBeGreaterThan(0);
+    expect(definem, "duas definições divergem na primeira edição").toEqual([":root"]);
+  });
+
+  // ---------- a escada não pode voltar por uma porta lateral ----------
+  // Nem como par (que era o defeito antigo) nem separada (que seria o
+  // defeito original: o `.masthead-inner` preso enquanto o `.container`
+  // cresce, com o título 70px à direita da primeira coluna de cards).
+  it("nenhum dos dois ganha largura em pixel dentro de @media", () => {
+    const escada = REGRAS.filter(
+      (r) =>
+        (r.sel === ".container" || r.sel === ".masthead-inner") &&
+        /max-width:\s*\d+px/.test(r.corpo)
+    ).map((r) => `linha ${r.linha}: ${r.sel} [${r.contexto || "base"}]`);
+    expect(escada, "a escada de larguras voltou").toEqual([]);
+  });
+
+  // A única largura em pixel que sobra é a do monitor grande, e ela é de
+  // OUTRO seletor (`#app-view.com-rail > …`), mais específico, que
+  // encosta o conteúdo no rail. O bloco seguinte deste arquivo é quem a
+  // guarda.
+  it("no monitor grande quem manda é o encosto no rail, e ele é mais específico", () => {
+    const com = REGRAS.filter(
+      (r) => /#app-view\.com-rail\s*>\s*\.container/.test(r.sel) && /max-width/.test(r.corpo)
+    );
+    expect(com.length, "sumiu o teto do monitor grande").toBeGreaterThan(0);
+    for (const r of com) expect(r.contexto).toMatch(/min-width/);
   });
 
   // ---------- o que os testes acima NÃO pegavam ----------

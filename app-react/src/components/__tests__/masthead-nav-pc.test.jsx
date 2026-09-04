@@ -40,6 +40,23 @@ const montar = (p = {}) =>
 
 afterEach(cleanup);
 
+// ---------- por que a busca é por BOTÃO, e não por texto ----------
+// Estas asserções eram `screen.getByText("Estante")`. Funcionavam
+// enquanto "Estante" aparecia uma vez só no cabeçalho — e pararam
+// quando o cabeçalho ganhou a linha de contexto ("Estante · 32 obras"),
+// que diz onde a pessoa ESTÁ, ao lado dos botões que dizem para onde ela
+// PODE ir.
+//
+// A colisão não é um defeito do cabeçalho: as duas coisas se chamam
+// mesmo pelo mesmo nome, e é assim que tem de ser — o contexto usa os
+// mesmos quatro nomes das três navegações de propósito.
+//
+// O que estava frouxo era a consulta: `getByText` pega qualquer nó, e o
+// que estes testes querem é o CAMINHO. `getByRole("button")` é a
+// pergunta certa, e de quebra confere o nome acessível — que é o que o
+// leitor de tela anuncia — em vez do texto solto.
+const caminho = (nome) => screen.getByRole("button", { name: new RegExp(`^${nome}`, "i") });
+
 // ---------- O BottomNav some no PC; o cabeçalho é a única navegação ----------
 // Antes deste teste, só Feed e Perfil tinham atalho aqui — quem abria o
 // Feed ou o Perfil pelo PC ficava sem caminho NENHUM de volta para a
@@ -55,10 +72,10 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
   it("Estante, Social, Em alta e Perfil aparecem", () => {
     montar();
     render(<Masthead />);
-    expect(screen.getByText("Estante")).toBeTruthy();
-    expect(screen.getByText("Social")).toBeTruthy();
-    expect(screen.getByText("Em alta")).toBeTruthy();
-    expect(screen.getByText(/perfil/i)).toBeTruthy();
+    expect(caminho("Estante")).toBeTruthy();
+    expect(caminho("Social")).toBeTruthy();
+    expect(caminho("Em alta")).toBeTruthy();
+    expect(caminho("Perfil")).toBeTruthy();
   });
 
   // ---------- as três navegações não podem discordar ----------
@@ -78,7 +95,7 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
   it("Em alta troca a seção para 'alta'", () => {
     montar();
     render(<Masthead />);
-    fireEvent.click(screen.getByText("Em alta"));
+    fireEvent.click(caminho("Em alta"));
     expect(useStore.getState().secao).toBe("alta");
   });
 
@@ -87,7 +104,7 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
   it("em 'alta', o botão fica marcado", () => {
     montar({ secao: "alta" });
     render(<Masthead />);
-    const b = screen.getByText("Em alta").closest("button");
+    const b = caminho("Em alta");
     expect(b.className).toContain("ativo");
     expect(b.getAttribute("aria-current")).toBe("page");
   });
@@ -95,14 +112,14 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
   it("Estante troca a seção para 'lib'", () => {
     montar();
     render(<Masthead />);
-    fireEvent.click(screen.getByText("Estante"));
+    fireEvent.click(caminho("Estante"));
     expect(useStore.getState().secao).toBe("lib");
   });
 
   it("Social troca a seção para 'social'", () => {
     montar();
     render(<Masthead />);
-    fireEvent.click(screen.getByText("Social"));
+    fireEvent.click(caminho("Social"));
     expect(useStore.getState().secao).toBe("social");
   });
 
@@ -126,14 +143,14 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
       amizades: [{ id: "a1", de: "amigo1", para: "u1", status: "pendente" }],
     });
     render(<Masthead />);
-    const social = screen.getByText("Social").closest("button");
+    const social = caminho("Social");
     expect(social.textContent).toContain("1");
   });
 
   it("sem convite parado, não mostra número nenhum", () => {
     montar();
     render(<Masthead />);
-    const social = screen.getByText("Social").closest("button");
+    const social = caminho("Social");
     expect(social.textContent.trim()).toBe("Social");
   });
 });
@@ -142,7 +159,7 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
 // Os botões eram idênticos o tempo todo: nada dizia onde a pessoa
 // estava. No celular o BottomNav já marca o ativo; aqui não marcava.
 describe("o cabeçalho marca a seção aberta", () => {
-  const botao = (texto) => screen.getByText(texto).closest("button");
+  const botao = caminho;
 
   it("na estante, só o botão Estante fica marcado", () => {
     montar({ secao: "lib" });
@@ -206,7 +223,7 @@ describe("o cabeçalho não tem mais o seletor PT/EN", () => {
   it("mas a barra continua sabendo traduzir, se alguém puser o idioma", () => {
     montar({ idioma: "en" });
     render(<Masthead />);
-    expect(screen.getByText("Shelf")).toBeTruthy();
-    expect(screen.getByText("Profile")).toBeTruthy();
+    expect(caminho("Shelf")).toBeTruthy();
+    expect(caminho("Profile")).toBeTruthy();
   });
 });

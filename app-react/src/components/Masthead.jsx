@@ -29,7 +29,23 @@ const BuscaCamada = lazy(() => import("./BuscaCamada"));
 // ---------- Cabeçalho ----------
 // Os ids user-badge-label e user-name são usados pelo CSS (herdado do
 // app atual) para estilizar o nome — sem eles o texto fica sem cor.
-export default function Masthead() {
+// ---------- o cabeçalho do PC deixa de ser só marca ----------
+// A partir de 1200px os quatro destinos saíram daqui e foram para o
+// rail — está registrado no `.masthead .logout-btn.desktop-only` do
+// `index.css`. O que sobrou era marca, nome e Guia: nada que diga ONDE
+// a pessoa está nem O QUE tem na lista.
+//
+// A faixa presa (ver `--mast-acima`) já carregava a linha do usuário
+// para o alto da tela; agora ela carrega contexto de verdade —
+// "Estante · 32 obras". É a informação que o `.subbar` da estante dava
+// 200px abaixo, e que sumia ao rolar.
+//
+// `onBuscar` vem do `HomePage`, que é quem tem a paleta (⌘K): sem ela, o
+// atalho existe e é invisível. O botão é a porta VISÍVEL para o mesmo
+// lugar — no celular a lupa abre a `BuscaCamada`, no PC ela abre a
+// paleta, e as duas são a mesma pergunta com a resposta certa para cada
+// aparelho.
+export default function Masthead({ onBuscar }) {
   // seletores por campo: o cabeçalho está em toda tela, e assinar a loja
   // inteira o redesenhava a cada toast e a cada capítulo marcado
   const user = useStore((s) => s.user);
@@ -97,6 +113,23 @@ export default function Masthead() {
   // quem só usa o cabeçalho.
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
 
+  // ---------- o contexto da seção ----------
+  // Os nomes vêm daqui e não de um `switch` no meio do JSX porque são os
+  // MESMOS quatro do BottomNav e do rail, na mesma ordem — três
+  // navegações para o mesmo app não podem discordar sobre como as coisas
+  // se chamam.
+  const NOMES = {
+    lib: t("Estante"),
+    social: "Social",
+    alta: t("Em alta"),
+    perfil: t("Perfil"),
+  };
+  // A contagem é só da estante: é a única seção em que "quantos itens"
+  // é uma pergunta com resposta. E ela conta o mesmo conjunto que a
+  // lista desenha — sem as arquivadas —, senão diria um número que a
+  // tela não confirma.
+  const quantas = soAtivas(obras).length;
+
   // ---------- a lupa só existe onde há o que buscar ----------
   // Estado local, e não na loja: nada fora deste cabeçalho precisa saber
   // se a camada está aberta, e pôr na loja faria todo assinante
@@ -115,6 +148,17 @@ export default function Masthead() {
           Estanty
           <span className="bar" />
         </h1>
+        {/* Fica fora da `.user-row` de propósito: ele descreve a TELA, e
+            a linha de baixo descreve a PESSOA. Juntos, o nome da seção
+            era lido como mais um selo do usuário. */}
+        <p className="mast-contexto">
+          <span className="mast-contexto-nome">{NOMES[secao] || NOMES.lib}</span>
+          {secao === "lib" && (
+            <span className="mast-contexto-conta mono">
+              {quantas === 1 ? "1 obra" : `${quantas} obras`}
+            </span>
+          )}
+        </p>
         <div className="user-row">
           <span className="user-badge">
             {/* ---------- o selo some quando só repete o nome ----------
@@ -183,6 +227,19 @@ export default function Masthead() {
                 aria-label={t("Buscar")}
               >
                 <IconBusca aria-hidden="true" />
+              </button>
+            )}
+            {/* ---------- e a mesma porta no PC ----------
+                A paleta responde a ⌘K desde sempre, e ninguém descobre
+                um atalho que não está escrito em lugar nenhum. Este
+                botão é ela, visível, com a tecla ao lado — que é como
+                se ensina um atalho.
+                Só existe quando o `HomePage` passa a função, ou seja, só
+                em tela larga: é lá que a paleta é montada. */}
+            {onBuscar && (
+              <button className="logout-btn mast-paleta" onClick={onBuscar}>
+                <IconBusca aria-hidden="true" /> {t("Buscar")}
+                <kbd className="mast-tecla">⌘K</kbd>
               </button>
             )}
             {/* ---------- o seletor de idioma (🌐 PT/EN) saiu daqui ----------
