@@ -3900,8 +3900,24 @@
   .msg-autor { display: block; font-size: 10px; font-weight: 800; color: var(--muted); margin: 0 0 3px 4px; }
   /* ---------- ferramentas do card (hover no PC) ---------- */
   .card-tools { display: inline-flex; gap: 8px; align-items: center; flex-shrink: 0; }
-  @media (hover: hover) and (min-width: 560px) {
-    .card-tools { opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+  /* ---------- as ferramentas do card só se escondem no PC ----------
+     Este bloco começava em 560px, e ali o piso está errado: entre 560 e
+     1200 estão os TABLETS, e um tablet com teclado ou trackpad — Surface,
+     iPad com Magic Keyboard, Chromebook conversível — responde
+     `hover: hover`. Nesses aparelhos as ferramentas do card (editar,
+     excluir, histórico, recomendar) ficavam invisíveis até um ponteiro
+     que a pessoa não está usando passar por cima.
+
+     O `:focus-within` salvava quem navega por Tab, e o `MenuAcoes` tem
+     os mesmos itens — mas "existe outro caminho" não é resposta para
+     uma ação que some sem aviso. A regra do redesenho é explícita:
+     hover é REFORÇO, nunca acesso único, e nada na faixa do meio pode
+     depender dele.
+
+     1200px é o piso do rail, ou seja, o ponto em que o app assume
+     mouse: é lá que esconder por hover deixa de ser aposta. */
+  @media (hover: hover) and (min-width: 1200px) {
+    .card-tools { opacity: 0; transition: opacity var(--dur-curta) var(--ease); pointer-events: none; }
     .card:hover .card-tools { opacity: 1; pointer-events: auto; }
     .card-tools:focus-within { opacity: 1; pointer-events: auto; }
   }
@@ -6335,3 +6351,87 @@
   .ctx-streak .chama { display: inline-flex; color: rgba(var(--ink-rgb), 0.4); }
   .ctx-streak .chama svg { width: 18px; height: 18px; }
   .ctx-streak .chama.aceso { color: var(--red); }
+
+  /* ================================================================
+     A faixa do meio: 560 a 1199px
+     ================================================================
+     Ela não é uma largura nova — é a soma dos dois degraus que já
+     existem, "médio" (560) e "amplo" (900), até o piso do rail. Escrita
+     como intervalo porque o que ela descreve é justamente o que
+     acontece ENTRE as duas navegações fixas do app: a `.bottom-nav`
+     para em 559 e a `.rail` só começa em 1200.
+
+     ---------- e o que acontecia ali era: nada ----------
+     Nesta faixa a navegação inteira do Estanty eram quatro
+     `.logout-btn.desktop-only` de 12px de fonte e 6px de respiro, numa
+     linha de cabeçalho, ao lado do nome da pessoa e da sequência.
+     Tecnicamente havia caminho; visualmente não havia navegação — os
+     quatro liam como botões secundários, do mesmo peso do "Guia" ao
+     lado deles.
+
+     Não é uma navegação NOVA: é a mesma, com o peso que ela sempre
+     deveria ter tido nesta largura. Criar uma segunda seria o que o
+     documento proíbe — duas navegações completas na mesma tela.
+     E o `masthead-nav-pc.test.jsx` continua sendo quem garante que os
+     quatro destinos estão todos aqui: uma seção que exista nas outras
+     duas navegações e falte nesta fica inalcançável no tablet, que foi
+     exatamente o que aconteceu com "Em alta". */
+  @media (min-width: 560px) and (max-width: 1199px) {
+    /* A fileira ganha uma linha própria, abaixo do contexto: espremida
+       ao lado do nome, ela dividia a largura com um selo que pode ter
+       47 letras. Aqui ela começa na esquerda e tem a linha inteira. */
+    .user-actions {
+      flex-wrap: wrap;
+      width: 100%;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 2px solid rgba(var(--mast-ink-rgb), 0.18);
+    }
+    /* Alvo de tablet: dedo em tela grande. Os 44px do mínimo, e o texto
+       em 12.5px em vez de 12 — é a mesma correção de "alvo de mouse, não
+       de dedo" que o bloco de 1200px faz, aplicada à faixa em que o
+       aparelho pode ser os dois. */
+    .user-actions .logout-btn {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      padding: 9px 14px;
+    }
+    .user-actions .logout-btn svg { width: 15px; height: 15px; margin-right: 0; }
+    /* O "Guia" não é destino: ele abre uma ajuda. Empurrado para a
+       ponta, a fileira lê como "quatro caminhos, e depois uma ajuda" em
+       vez de cinco botões iguais. */
+    .user-actions .logout-btn:not(.desktop-only) { margin-left: auto; }
+  }
+
+  /* ---------- celular deitado, e o cabeçalho que cresceu ---------- */
+  /* Um telefone deitado mede ~844x390: a LARGURA passa dos 559, então
+     ele não é "celular" para o CSS — ele cai na faixa do meio, com a
+     navegação no cabeçalho. E é justamente ali que o cabeçalho acabou de
+     ganhar uma linha a mais (a fileira dos quatro destinos), num
+     aparelho onde a altura é o que falta.
+
+     Medido a 844x390: com a fileira em tamanho de tablet, o cabeçalho
+     inteiro come 138px de 390 — 35% da tela, antes da primeira obra.
+     Com esta compactação, 92px.
+
+     Este bloco fica DEPOIS do da faixa do meio de propósito: os dois têm
+     a mesma especificidade, `@media` não acrescenta nenhuma, e escrito
+     antes ele nasceria morto. É o mesmo motivo de tudo que mora no fim
+     deste arquivo.
+
+     O que NÃO encolhe: o alvo continua com 38px de altura. Abaixo disso
+     a navegação inteira do aparelho ficaria menor que qualquer mínimo
+     recomendado, e ganhar 12px de altura de tela não vale perder o
+     caminho. */
+  @media (max-height: 480px) and (orientation: landscape) {
+    /* O nome da seção some: deitado, quem está na tela é sabido pela
+       fileira logo abaixo, que marca o destino aberto com a inversão de
+       tinta e papel. Duas indicações da mesma coisa, e uma delas custa
+       uma linha inteira. */
+    .mast-contexto { display: none; }
+    .user-actions { margin-top: 6px; padding-top: 6px; }
+    .user-actions .logout-btn { min-height: 38px; padding: 6px 10px; font-size: 12px; }
+  }
