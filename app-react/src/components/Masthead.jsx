@@ -1,6 +1,13 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "../store/useStore";
-import { IconGuia, IconEngrenagem, IconChama, IconLivroFechado, IconPessoas } from "./Icons";
+import {
+  IconGuia,
+  IconEngrenagem,
+  IconChama,
+  IconLivroFechado,
+  IconPessoas,
+  IconGlobo,
+} from "./Icons";
 import { nivelDe, proximoMarco } from "../lib/marcos";
 import { calcularStats } from "../lib/conquistas";
 import { tituloEmUso } from "../lib/titulos";
@@ -176,6 +183,24 @@ export default function Masthead() {
             >
               <IconPessoas /> Social
               {pendentes > 0 && <span className="con-badge">{pendentes}</span>}
+            </button>
+            {/* ---------- e "Em alta" precisa estar AQUI também ----------
+                Entre 560 e 1200px o rail não existe e a `.bottom-nav`
+                não é a barra fixa: estes botões são o único caminho, e
+                é a faixa que o `masthead-nav-pc.test.jsx` guarda.
+
+                Sem esta linha a seção nova existia nas outras duas
+                navegações e ficava INALCANÇÁVEL no tablet — e um
+                `?secao=alta` digitado ali não marcaria caminho nenhum
+                como ativo. Entre Social e Perfil, na mesma ordem das
+                outras duas: três navegações para o mesmo app não podem
+                discordar sobre onde as coisas ficam. */}
+            <button
+              className={`logout-btn desktop-only ${secao === "alta" ? "ativo" : ""}`}
+              aria-current={secao === "alta" ? "page" : undefined}
+              onClick={() => setSecao("alta")}
+            >
+              <IconGlobo /> {t("Em alta")}
             </button>
             <button
               className={`logout-btn desktop-only ${secao === "perfil" ? "ativo" : ""}`}

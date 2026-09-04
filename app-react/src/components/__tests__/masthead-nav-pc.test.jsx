@@ -44,14 +44,52 @@ afterEach(cleanup);
 // Antes deste teste, só Feed e Perfil tinham atalho aqui — quem abria o
 // Feed ou o Perfil pelo PC ficava sem caminho NENHUM de volta para a
 // Estante (nem para o Social). O Feed saiu depois, por segurança (ver
-// uiSlice.js); os outros três continuam sendo a navegação inteira do PC.
-describe("o cabeçalho do PC dá os três caminhos", () => {
-  it("Estante, Social e Perfil aparecem", () => {
+// uiSlice.js); os outros continuam sendo a navegação inteira do PC.
+//
+// ---------- e é por isso que ela guarda uma FAIXA ----------
+// Entre 560 e 1200px o rail não existe e a `.bottom-nav` não é a barra
+// fixa: estes botões são o único caminho. Uma seção que entre nas outras
+// duas navegações e esqueça esta fica inalcançável no tablet — foi o que
+// aconteceu com "Em alta", e é o que a contagem abaixo passa a impedir.
+describe("o cabeçalho do PC dá os quatro caminhos", () => {
+  it("Estante, Social, Em alta e Perfil aparecem", () => {
     montar();
     render(<Masthead />);
     expect(screen.getByText("Estante")).toBeTruthy();
     expect(screen.getByText("Social")).toBeTruthy();
+    expect(screen.getByText("Em alta")).toBeTruthy();
     expect(screen.getByText(/perfil/i)).toBeTruthy();
+  });
+
+  // ---------- as três navegações não podem discordar ----------
+  // BottomNav, RailNav e este cabeçalho levam ao mesmo app. Uma seção
+  // que exista em duas e falte na terceira é uma tela sem porta em
+  // alguma largura — e ninguém percebe, porque a largura em que falta
+  // não é a que se usa para desenvolver.
+  it("os mesmos caminhos das outras duas navegações", () => {
+    montar();
+    const { container } = render(<Masthead />);
+    const caminhos = [...container.querySelectorAll(".logout-btn.desktop-only")].map((b) =>
+      b.textContent.replace(/\d+$/, "").trim()
+    );
+    expect(caminhos).toEqual(["Estante", "Social", "Em alta", "Perfil"]);
+  });
+
+  it("Em alta troca a seção para 'alta'", () => {
+    montar();
+    render(<Masthead />);
+    fireEvent.click(screen.getByText("Em alta"));
+    expect(useStore.getState().secao).toBe("alta");
+  });
+
+  // Um `?secao=alta` digitado nesta faixa tem de marcar o caminho, como
+  // os outros três marcam.
+  it("em 'alta', o botão fica marcado", () => {
+    montar({ secao: "alta" });
+    render(<Masthead />);
+    const b = screen.getByText("Em alta").closest("button");
+    expect(b.className).toContain("ativo");
+    expect(b.getAttribute("aria-current")).toBe("page");
   });
 
   it("Estante troca a seção para 'lib'", () => {
