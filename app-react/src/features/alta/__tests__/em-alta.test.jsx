@@ -47,6 +47,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   emAltaAgora.mockResolvedValue([]);
   popularesDeSempre.mockResolvedValue([]);
+  // `mockReset` e não só o `clearAllMocks` acima: aquele limpa as
+  // CHAMADAS e mantém a implementação, então a promessa presa de um
+  // teste de "Adicionando…" vazaria para os seguintes.
+  adicionarDoCatalogo.mockReset();
   estante();
 });
 afterEach(cleanup);
@@ -259,6 +263,45 @@ describe("o botão de adicionar", () => {
     await waitFor(() => expect(container.textContent).toContain("Frieren"));
 
     expect(getByRole("button", { name: "Adicionar Frieren" }).textContent).toContain("Adicionar");
+  });
+
+  // ---------- enquanto o banco não responde ----------
+  // A trava contra o toque dobrado mora na store; isto aqui é o que a
+  // pessoa VÊ. Um botão que continua dizendo "＋ Adicionar" depois do
+  // toque parece que não funcionou, e convida ao segundo.
+  it("mostra `Adicionando…` e não aceita um segundo toque enquanto espera", async () => {
+    let soltar;
+    adicionarDoCatalogo.mockImplementation(() => new Promise((r) => (soltar = r)));
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container, getByRole } = render(<EmAlta />);
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+
+    const botao = getByRole("button", { name: "Adicionar One Piece" });
+    fireEvent.click(botao);
+    await waitFor(() => expect(botao.textContent).toContain("Adicionando"));
+    expect(botao.disabled).toBe(true);
+
+    fireEvent.click(botao);
+    expect(adicionarDoCatalogo).toHaveBeenCalledTimes(1);
+
+    soltar();
+    await waitFor(() => expect(botao.textContent).toContain("Adicionar"));
+  });
+
+  // Só o cartão tocado espera: os outros nove continuam clicáveis.
+  it("o botão dos outros cartões não é afetado", async () => {
+    let soltar;
+    adicionarDoCatalogo.mockImplementation(() => new Promise((r) => (soltar = r)));
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container, getByRole } = render(<EmAlta />);
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+
+    fireEvent.click(getByRole("button", { name: "Adicionar One Piece" }));
+    await waitFor(() =>
+      expect(getByRole("button", { name: "Adicionar One Piece" }).disabled).toBe(true)
+    );
+    expect(getByRole("button", { name: "Adicionar Frieren" }).disabled).toBe(false);
+    soltar();
   });
 
   // ---------- quem já tem a obra vê estado, não um botão ----------

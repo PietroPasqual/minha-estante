@@ -42,10 +42,25 @@ import "./alta.css";
 // A tira horizontal diz, pela forma, que é outro assunto — e cabe numa
 // altura fixa qualquer que seja o número de itens.
 function Populares({ lista, naEstante, aoAdicionar }) {
+  // Qual cartão está esperando o banco. A trava de verdade contra o
+  // toque dobrado mora na store (ver `adicionarDoCatalogo`); isto aqui é
+  // o que a pessoa VÊ — um botão que continua dizendo "＋ Adicionar"
+  // depois do toque parece que não funcionou, e convida ao segundo.
+  const [emCurso, setEmCurso] = useState(null);
+
   // A tira só existe com conteúdo. Nem esqueleto, nem cartão vazio
   // explicando que está vazio: quem não tem nada aqui é o catálogo, e
   // isso é pendência nossa, não de quem lê.
   if (!lista || lista.length === 0) return null;
+
+  const adicionar = async (m) => {
+    setEmCurso(m.midia_id);
+    try {
+      await aoAdicionar(m);
+    } finally {
+      setEmCurso(null);
+    }
+  };
 
   return (
     <section className="populares">
@@ -77,6 +92,7 @@ function Populares({ lista, naEstante, aoAdicionar }) {
       >
         {lista.map((m, i) => {
           const tem = naEstante(m);
+          const esperando = emCurso === m.midia_id;
           const { unidade } = tipoDe(m);
           return (
             <article className="popular-card" key={m.midia_id}>
@@ -115,14 +131,14 @@ function Populares({ lista, naEstante, aoAdicionar }) {
               <button
                 type="button"
                 className={`con-btn popular-add${tem ? " ok" : ""}`}
-                onClick={() => !tem && aoAdicionar(m)}
-                disabled={tem}
+                onClick={() => !tem && !esperando && adicionar(m)}
+                disabled={tem || esperando}
                 // O rótulo visível é curto para caber no cartão; o
                 // acessível diz de qual obra se trata, porque a tira tem
                 // dez botões iguais.
                 aria-label={tem ? `${m.titulo} já está na sua estante` : `Adicionar ${m.titulo}`}
               >
-                {tem ? "Na estante" : "＋ Adicionar"}
+                {tem ? "Na estante" : esperando ? "Adicionando…" : "＋ Adicionar"}
               </button>
             </article>
           );

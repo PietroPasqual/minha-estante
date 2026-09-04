@@ -26,6 +26,9 @@ vi.mock("../services/feedService", () => ({
 }));
 
 import { useStore } from "./useStore";
+import { filaLer, filaLimpar } from "../lib/fila";
+
+const semRede = (v) => Object.defineProperty(navigator, "onLine", { value: v, configurable: true });
 
 // ---------- a ponte entre a tira e a estante ----------
 // A tira das populares mostra MÍDIA (a linha do catálogo); a estante
@@ -49,6 +52,8 @@ const aviso = () => {
 
 beforeEach(() => {
   localStorage.clear();
+  filaLimpar();
+  semRede(true);
   criarObra.mockReset();
   criarObra.mockImplementation(async (o) => ({ ...o, id: "nova" }));
   publicarAtividades.mockReset();
@@ -56,7 +61,10 @@ beforeEach(() => {
   useStore.setState({ user: { id: "u1" }, obras: [], toast: null, perfil: null });
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  semRede(true);
+  vi.restoreAllMocks();
+});
 
 describe("adicionarDoCatalogo", () => {
   it("cria a obra com o vínculo do catálogo já no lugar", async () => {
@@ -118,12 +126,93 @@ describe("adicionarDoCatalogo", () => {
     });
   });
 
+  // ---------- dois toques rápidos ----------
+  // As duas chamadas leem `obras` antes de qualquer resposta chegar, e
+  // as duas passam pela conferência de repetido. `obras` não tem
+  // unicidade em (user_id, midia_id): sem a trava, os dois inserts
+  // entram e a estante fica com a obra duplicada.
+  it("o segundo toque durante a espera não cria uma segunda obra", async () => {
+    let soltar;
+    criarObra.mockImplementation(
+      () => new Promise((resolve) => (soltar = () => resolve({ ...MIDIA, id: "nova" })))
+    );
+
+    const primeira = useStore.getState().adicionarDoCatalogo(MIDIA);
+    const segunda = useStore.getState().adicionarDoCatalogo(MIDIA);
+    soltar();
+    await Promise.all([primeira, segunda]);
+
+    expect(criarObra).toHaveBeenCalledTimes(1);
+  });
+
+  // E a trava sai quando a resposta chega: um toque depois, na mesma
+  // obra, tem de ser barrado pela conferência de repetido — não por um
+  // resto da trava, que travaria a obra para sempre.
+  it("a trava sai depois da resposta", async () => {
+    await useStore.getState().adicionarDoCatalogo(MIDIA);
+    criarObra.mockClear();
+
+    await useStore.getState().adicionarDoCatalogo(MIDIA);
+    expect(criarObra).not.toHaveBeenCalled();
+    expect(aviso()).toContain("já está na sua estante");
+  });
+
+  // ---------- a resposta que chega depois da troca de conta ----------
+  // Ver lib/conta.js: entre o "vai" e o "escreve" a pessoa pode ter
+  // saído e entrado com outra conta, e o `definirObras` poria a obra de
+  // quem saiu na estante de quem entrou — e o cache guardaria a mistura.
+  it("trocou de conta durante a espera: a obra não entra na estante nova", async () => {
+    let soltar;
+    criarObra.mockImplementation(
+      () => new Promise((resolve) => (soltar = () => resolve({ ...MIDIA, id: "nova" })))
+    );
+
+    const voando = useStore.getState().adicionarDoCatalogo(MIDIA);
+    useStore.setState({ user: { id: "u2" }, obras: [], toast: null });
+    soltar();
+    await voando;
+
+    expect(useStore.getState().obras).toHaveLength(0);
+    expect(aviso()).toBe("");
+    expect(publicarAtividades).not.toHaveBeenCalled();
+  });
+
+  // ---------- sem rede ----------
+  // O app inteiro é construído para não perder o que a pessoa fez
+  // offline. Um "não foi possível" aqui perderia a obra.
+  describe("sem conexão, a obra vai para a fila", () => {
+    it("navegador offline: nem tenta o banco, e guarda", async () => {
+      semRede(false);
+      await useStore.getState().adicionarDoCatalogo(MIDIA);
+
+      expect(criarObra).not.toHaveBeenCalled();
+      expect(filaLer()).toHaveLength(1);
+      expect(filaLer()[0]).toMatchObject({ t: "insert" });
+      expect(filaLer()[0].obra).toMatchObject({ name: "Jujutsu Kaisen", midia_id: "m1" });
+      // E a obra aparece na tela na hora, com id temporário.
+      expect(useStore.getState().obras).toHaveLength(1);
+      expect(aviso()).toContain("Sem conexão");
+    });
+
+    it("rede que cai no meio também guarda, em vez de virar aviso", async () => {
+      criarObra.mockRejectedValue(Object.assign(new TypeError("Failed to fetch")));
+      await useStore.getState().adicionarDoCatalogo(MIDIA);
+
+      expect(filaLer()).toHaveLength(1);
+      expect(useStore.getState().obras).toHaveLength(1);
+      expect(aviso()).toContain("Sem conexão");
+    });
+  });
+
   it("erro do banco vira aviso, e não obra fantasma na tela", async () => {
     criarObra.mockRejectedValue(new Error("recusado"));
     await useStore.getState().adicionarDoCatalogo(MIDIA);
 
     expect(useStore.getState().obras).toHaveLength(0);
     expect(aviso()).toContain("Não foi possível adicionar");
+    // Recusa do banco não é falha de rede: enfileirar mandaria de novo
+    // exatamente o que já foi recusado, para sempre.
+    expect(filaLer()).toHaveLength(0);
   });
 
   // A tira nunca manda isto, mas a store é chamada de fora e uma mídia
