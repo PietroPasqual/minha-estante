@@ -3318,9 +3318,22 @@
        O `padding` mantém o segundo valor em 0: o respiro lateral é do
        `.masthead-inner`, e o `coluna-unica.test.js` guarda isso porque
        um respiro próprio aqui desalinharia o título dos cards. */
-    .masthead { padding: 10px 0 9px; }
-    .masthead-inner { display: flex; align-items: center; gap: 10px; }
-    .masthead h1 {
+    /* ---------- e tudo isto é do `#app-view`, e só dele ----------
+       CINCO telas desenham um `.masthead`, e só três são o app: as do
+       `#app-view` (o app, a estante pública e a lista pública). A
+       entrada (`#auth-view`) e a apresentação (`#apresentacao-view`) têm
+       só o título — e nelas a marca É o conteúdo, não um enfeite pago em
+       pixels: é a primeira coisa que alguém vê do Estanty, uma vez.
+
+       Sem o escopo, a compactação alcançava as duas: a marca caía para
+       1.4rem, a régua vermelha sumia e o `display: flex` desfazia o
+       `text-align: center` do `#auth-view .masthead-inner`, jogando o
+       título para a esquerda. É o mesmo erro que o `top: -122px` do
+       cabeçalho preso já cometeu (ele deixava uma tira preta de 15px no
+       alto da tela de login), e a correção é a mesma: escopar. */
+    #app-view > .masthead { padding: 10px 0 9px; }
+    #app-view .masthead-inner { display: flex; align-items: center; gap: 10px; }
+    #app-view .masthead h1 {
       /* Marca de faixa, e não título de tela: por isso um valor fixo em
          vez do `--txt-display`. O token descreve o título de IMPACTO, e
          promover a marca a ele aqui traria de volta os 148px. */
@@ -3330,8 +3343,9 @@
       letter-spacing: 0;
     }
     /* A régua embaixo da marca só faz sentido com o título grande em
-       cima dela; numa faixa de 56px ela vira um risco solto. */
-    .masthead h1 .bar { display: none; }
+       cima dela; numa faixa de 56px ela vira um risco solto. Na entrada
+       ela FICA, porque lá o título continua grande. */
+    #app-view .masthead h1 .bar { display: none; }
     .stamp { font-size: 9px; padding: 4px 6px; }
     /* ---------- o nome e o título saem da faixa ----------
        Eles não são contexto: a pessoa sabe quem ela é. O selo de título
@@ -6428,3 +6442,34 @@
     .user-actions { margin-top: 6px; padding-top: 6px; }
     .user-actions .logout-btn { min-height: 38px; padding: 6px 10px; font-size: 12px; }
   }
+
+  /* ---------- a entrada tem UM momento de movimento ---------- */
+  /* Um só, e na abertura: as duas regiões do PC (o formulário e a
+     vitrine) sobem 10px e aparecem, com 80ms de diferença entre elas.
+     A diferença é o que faz o par ser lido como uma composição em vez de
+     duas coisas que se acenderam juntas — é a orquestração, e ela custa
+     uma linha.
+
+     ---------- e o efeito NÃO toca em campo de formulário ----------
+     Ele é do CARTÃO, não dos campos. Movimento em `input` é a pior
+     categoria de acabamento que existe: ele briga com o foco, atrasa o
+     primeiro caractere e, quando o campo é o de senha, dá a impressão de
+     que a página não terminou de carregar. Há teste guardando isso, e
+     ele varre `#auth-view` inteiro.
+
+     No celular a regra vale igual — é o mesmo cartão —, e ali ela é a
+     única animação da tela.
+
+     Quem pediu menos movimento não vê nada: a regra global no fim deste
+     arquivo desliga `animation` em `*`, e com `animation: none` o
+     `both` não aplica o estado inicial. O cartão nasce visível, sem
+     precisar de um bloco de exceção aqui. */
+  @keyframes entradaSobe {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  #auth-view .auth-card,
+  #auth-view .auth-vitrine {
+    animation: entradaSobe var(--dur-media) var(--ease) both;
+  }
+  #auth-view .auth-vitrine { animation-delay: 80ms; }

@@ -194,3 +194,51 @@ describe("a apresentação ocupa o monitor", () => {
 // central era `display: contents` no `.apresenta-exemplo`, e o piso de
 // três colunas é real — dois cards a 466px mais os vãos comem quase mil
 // pixels, e a caixa do arranjo de duas colunas não os comporta.
+
+// ---------- a entrada tem UM momento de movimento, e ele não toca nos campos ----------
+// Movimento em `input` é a pior categoria de acabamento que existe: ele
+// briga com o foco, atrasa o primeiro caractere e, quando o campo é o de
+// senha, dá a impressão de que a página não terminou de carregar.
+//
+// A varredura é do `#auth-view` inteiro, e não do que a folha declara
+// hoje: o defeito que este teste existe para pegar é alguém acrescentar
+// um efeito depois, no lugar errado.
+describe("o movimento da entrada", () => {
+  const daEntrada = REGRAS.filter((r) => r.sel.includes("#auth-view"));
+
+  it("existe, e é um só", () => {
+    const comMovimento = daEntrada.filter((r) => /animation:/.test(r.corpo));
+    expect(comMovimento.length, "a entrada perdeu o momento de abertura").toBeGreaterThan(0);
+    const nomes = new Set(
+      comMovimento.map((r) => r.corpo.match(/animation:\s*([\w-]+)/)?.[1]).filter(Boolean)
+    );
+    expect(
+      [...nomes],
+      "duas animações diferentes na mesma tela deixam de ser um momento"
+    ).toHaveLength(1);
+  });
+
+  // Duas regiões que sobem juntas leem como duas coisas que se acenderam
+  // ao mesmo tempo. O atraso é o que faz o par virar composição.
+  it("as duas regiões entram em sequência, e não juntas", () => {
+    expect(daEntrada.some((r) => /animation-delay:/.test(r.corpo))).toBe(true);
+  });
+
+  it("nenhum campo de formulário é animado", () => {
+    const emCampo = daEntrada
+      .filter((r) => /\b(input|select|textarea)\b/.test(r.sel))
+      .filter((r) => /animation:|transition:[^;]*(transform|opacity)/.test(r.corpo))
+      .map((r) => `linha ${r.linha}: ${r.sel}`);
+    expect(emCampo, "efeito sobre campo briga com o foco de quem está digitando").toEqual([]);
+  });
+
+  it("e o movimento é só de `transform` e `opacity`", () => {
+    // Animar largura, altura ou `top` obriga o navegador a refazer
+    // layout a cada quadro — e é justamente na abertura que ele tem
+    // menos folga.
+    const quadros = css.match(/@keyframes entradaSobe\s*\{[\s\S]*?\n  \}/);
+    expect(quadros, "sumiu o quadro-chave da entrada").toBeTruthy();
+    const props = [...quadros[0].matchAll(/^\s*([a-z-]+):/gm)].map((m) => m[1]);
+    for (const p of props) expect(["opacity", "transform"]).toContain(p);
+  });
+});

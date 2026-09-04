@@ -25,15 +25,30 @@ const CELULAR = /max-width:\s*559px/;
 // tipo de coisa que se ajusta num lugar e se esquece nos outros três.
 
 describe("o cabeçalho do celular é uma faixa, não um bloco de marca", () => {
+  // ---------- e a faixa é do `#app-view`, e só dele ----------
+  // Cinco telas desenham um `.masthead`, e só três são o app. A entrada
+  // (`#auth-view`) e a apresentação (`#apresentacao-view`) têm só o
+  // título, e nelas a marca É o conteúdo — não um enfeite pago em pixels.
+  // Sem o escopo, a compactação as alcançava: a marca caía para 1.4rem, a
+  // régua vermelha sumia e o `display: flex` desfazia o `text-align:
+  // center` da tela de login, jogando o título para a esquerda.
+  //
+  // Por isso os seletores aqui carregam o `#app-view`: um teste que
+  // procurasse `.masthead` solto passaria com a regra global de volta.
   const noCelular = (sel) => de(sel).filter((r) => CELULAR.test(r.contexto || ""));
 
-  it("ele vira uma linha só", () => {
-    const inner = noCelular(".masthead-inner").find((r) => /display:\s*flex/.test(r.corpo));
+  it("ele vira uma linha só, e só dentro do app", () => {
+    const inner = noCelular("#app-view .masthead-inner").find((r) =>
+      /display:\s*flex/.test(r.corpo)
+    );
     expect(inner, "o cabeçalho do celular voltou a empilhar marca e linha do usuário").toBeTruthy();
+
+    const solto = noCelular(".masthead-inner").find((r) => /display:\s*flex/.test(r.corpo));
+    expect(solto, "a faixa vazou para a tela de entrada, onde a marca é o conteúdo").toBeFalsy();
   });
 
   it("e é baixo: o respiro de cima cabe numa faixa", () => {
-    const regra = noCelular(".masthead").find((r) => /padding:/.test(r.corpo));
+    const regra = noCelular("#app-view > .masthead").find((r) => /padding:/.test(r.corpo));
     expect(regra, "sumiu o respiro do cabeçalho no celular").toBeTruthy();
     const topo = Number(semComentario(regra.corpo).match(/padding:\s*(\d+)px/)[1]);
     expect(topo, `o cabeçalho voltou a crescer (${topo}px de respiro)`).toBeLessThanOrEqual(12);
@@ -54,7 +69,7 @@ describe("o cabeçalho do celular é uma faixa, não um bloco de marca", () => {
   it("a marca não usa o token de título de impacto", () => {
     // `--txt-display` descreve o título que PARA o olho, e promover a
     // marca a ele aqui traria de volta os 148px de cabeçalho.
-    const h1 = noCelular(".masthead h1").find((r) => /font-size/.test(r.corpo));
+    const h1 = noCelular("#app-view .masthead h1").find((r) => /font-size/.test(r.corpo));
     expect(h1, "sumiu o tamanho da marca no celular").toBeTruthy();
     expect(semComentario(h1.corpo)).not.toMatch(/font-size:\s*var\(--txt-display\)/);
   });
