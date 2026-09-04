@@ -79,6 +79,9 @@ let confirmTimer = null;
 const CHAVE_MARCO = "streak:marco";
 
 const pendenteCap = {}; // id -> gravação de capítulo aguardando (agrupa cliques)
+// Os `midia_id` com um insert EM VOO: o segundo toque no mesmo cartão
+// não pode virar uma segunda obra. Ver `adicionarDoCatalogo`.
+const adicionandoDoCatalogo = new Set();
 
 export const criarEstanteSlice = (set, get) => ({
   // --- dados ---
@@ -1245,6 +1248,111 @@ export const criarEstanteSlice = (set, get) => ({
       get().mostrarToast(`"${obra.name}" foi para sua fila de leitura.`);
     } catch (e) {
       get().mostrarToast("Não foi possível importar a obra.");
+    }
+  },
+
+  // ---------- Adiciona à sua estante uma obra da tira de populares ----------
+  // A tira mostra MÍDIA (a linha do catálogo), e a estante guarda OBRA
+  // (a sua cópia). Esta função é a ponte entre as duas, e é o único
+  // lugar do app onde uma obra nasce já com `midia_id` sem passar pelo
+  // formulário.
+  //
+  // ---------- por que duas conferências de repetido ----------
+  // Por `midia_id` primeiro: é identidade, e pega o caso em que a mesma
+  // obra está na estante com outro nome ("Kimetsu no Yaiba" contra
+  // "Demon Slayer"). Por nome depois: a maior parte da estante ainda
+  // está SEM vínculo (756 de 886 no banco de hoje), e sem a segunda
+  // conferência quem já tem a obra à moda antiga ganharia uma segunda
+  // cópia.
+  //
+  // ---------- o total NÃO é copiado, e isso é decisão ----------
+  // O cartão mostra a mediana de `last_chapter` entre quem tem a obra,
+  // e é um bom número para LER. Gravá-lo como o total DA PESSOA é outra
+  // coisa: a mediana erra em obra em lançamento (medido: 11 onde o
+  // valor mais fresco era 19), e um total errado marca a obra como
+  // terminada quando ela não está. O botão de buscar capítulos pergunta
+  // ao catálogo e acerta; aqui fica nulo, como em qualquer obra nova.
+  adicionarDoCatalogo: async (midia) => {
+    const { user, obras } = get();
+    if (!midia || !midia.midia_id || !user) return;
+
+    // ---------- dois toques rápidos, duas obras ----------
+    // As duas chamadas leem `obras` ANTES de qualquer resposta chegar, e
+    // as duas passam pela conferência de repetido. `obras` não tem
+    // unicidade em (user_id, midia_id), então os dois inserts entram e a
+    // estante fica com a obra duplicada. A tela também desabilita o
+    // botão enquanto espera, mas a trava mora aqui: ela vale para
+    // qualquer um que chame esta ação, hoje ou depois.
+    if (adicionandoDoCatalogo.has(midia.midia_id)) return;
+
+    const nome = (midia.titulo || "").trim();
+    const repetida =
+      obras.some((o) => o.midia_id && o.midia_id === midia.midia_id) ||
+      obras.some((o) => (o.name || "").toLowerCase() === nome.toLowerCase());
+    if (repetida) {
+      get().mostrarToast("Essa obra já está na sua estante.");
+      return;
+    }
+
+    const obra = {
+      user_id: user.id,
+      name: nome,
+      tipo: midia.tipo || "manga",
+      chapter: 0,
+      status: "comecar",
+      cover_url: midia.capa_url || null,
+      // Sempre presente aqui, ao contrário do formulário: a tira só
+      // existe se a `populares_de_sempre` respondeu, e ela só existe
+      // se o SQL que cria a coluna foi rodado. Ver ObraForm.jsx.
+      midia_id: midia.midia_id,
+    };
+
+    // ---------- sem rede, vai para a gaveta ----------
+    // O mesmo caminho do formulário: id temporário, obra na tela e a
+    // fila manda quando a conexão voltar. Sem isto, quem tocou em
+    // "Adicionar" no metrô veria um "não foi possível" e perderia a
+    // obra — e o app inteiro é construído para não perder o que a
+    // pessoa fez offline.
+    const guardarNaFila = () => {
+      const tmp = idTemporario();
+      get().enfileirar({ t: "insert", tmp, obra });
+      const agora = new Date().toISOString();
+      get().definirObras([
+        { ...obra, id: tmp, created_at: agora, updated_at: agora },
+        ...get().obras,
+      ]);
+      get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
+      // id temporário: `publicarNoFeed` reconhece e enfileira, e a fila
+      // só solta o evento depois que o insert devolver o id real.
+      get().publicarNoFeed(eventoDeCriacao({ ...obra, id: tmp }));
+    };
+    if (estaOffline()) {
+      guardarNaFila();
+      return;
+    }
+
+    // A resposta pode chegar depois de a pessoa ter saído e entrado com
+    // outra conta — e aí este `definirObras` poria a obra de quem saiu
+    // na estante de quem entrou, e o cache guardaria a mistura. Ver
+    // lib/conta.js.
+    const minha = guardaDeConta(get);
+    adicionandoDoCatalogo.add(midia.midia_id);
+    try {
+      const nova = await estanteService.criarObra(obra);
+      if (!minha()) return;
+      get().definirObras(inserirObra(get().obras, nova));
+      get().mostrarToast(`"${nome}" foi para sua fila de leitura.`);
+      // O mesmo evento que uma obra criada pelo formulário gera — e é o
+      // que faz a tira alimentar o "Em alta esta semana" de volta.
+      get().publicarNoFeed(eventoDeCriacao(nova));
+    } catch (e) {
+      if (!minha()) return;
+      // Rede que caiu no meio é a mesma história do offline: a obra vai
+      // para a fila em vez de virar um aviso e sumir.
+      if (erroDeRede(e)) guardarNaFila();
+      else get().mostrarToast("Não foi possível adicionar a obra.");
+    } finally {
+      adicionandoDoCatalogo.delete(midia.midia_id);
     }
   },
 

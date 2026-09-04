@@ -18,17 +18,23 @@
 
 /* ---------- Populares de sempre ----------
    Tira horizontal, embaixo da lista da semana. A forma é o que diz que
-   é outro assunto: empilhar vinte capas embaixo de dez linhas faria a
-   aba virar uma rolagem só, e as duas competiriam pela mesma leitura. */
+   é outro assunto: empilhar dez capas embaixo de dez linhas faria a aba
+   virar uma rolagem só, e as duas competiriam pela mesma leitura. */
 .populares { margin-top: 26px; }
-.populares-titulo { font-size: 15px; margin: 0 0 10px; }
+.populares-titulo { font-size: 15px; margin: 0 0 2px; }
+/* Diz POR QUE são populares. Sem esta linha, a tira parece uma seleção
+   de alguém em vez de uma contagem. */
+.populares-sub { margin: 0 0 10px; font-size: 11px; color: var(--muted); }
 
 .populares-tira {
   display: flex;
   gap: 12px;
+  /* `stretch` para os cartões terem a mesma altura: sem isto, o botão de
+     um título de uma linha sobe e a fileira de botões vira um serrote. */
+  align-items: stretch;
   overflow-x: auto;
-  /* O `padding-bottom` é para a barra de rolagem não cobrir a contagem
-     no Firefox e no Chrome do Android, onde ela ocupa espaço real. */
+  /* O `padding-bottom` é para a barra de rolagem não cobrir o botão no
+     Firefox e no Chrome do Android, onde ela ocupa espaço real. */
   padding: 2px 2px 10px;
   scroll-snap-type: x proximity;
   /* `proximity`, e não `mandatory`: com mandatory um deslize curto
@@ -40,21 +46,62 @@
 
 .popular-card {
   flex: 0 0 auto;
-  width: 92px;
+  /* 108 e não 92: o catálogo tem títulos como "Re:ZERO -Starting Life in
+     Another World- Season 2", e três deles seguidos cortavam todos no
+     mesmo "Re:ZERO -Starting Life i…" — três cartões visualmente
+     idênticos. Mais largura e uma linha a mais de título separam. */
+  width: 108px;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.popular-card .cover { width: 92px; height: 132px; border-radius: 4px; }
-/* Duas linhas e corta: título longo empurrando a altura faria os
+/* `line-height: 0` mata o espaço que o navegador reserva embaixo de uma
+   imagem inline; sem isso o número da posição flutua fora da capa. */
+.popular-capa { position: relative; line-height: 0; }
+.popular-card .cover { width: 108px; height: 154px; border-radius: 6px; }
+/* A posição na lista. É o que faz a tira se ler como um ranking — que é
+   o que ela é — em vez de um punhado de capas. */
+.popular-posicao {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  min-width: 22px;
+  padding: 1px 6px;
+  background: var(--ink);
+  color: var(--sobre-acento);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  /* Só os cantos que encostam no miolo da capa: o de baixo à esquerda
+     acompanha o arredondamento dela. */
+  border-radius: 0 6px 0 6px;
+}
+/* Três linhas e corta: título longo empurrando a altura faria os
    cartões da tira ficarem de tamanhos diferentes. */
 .popular-nome {
   font-size: 12px;
   line-height: 1.25;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.popular-card .label-hint { font-size: 11px; }
+/* Duas linhas curtas em vez de uma que quebra: ver EmAlta.jsx. O
+   `nowrap` é o cinto de segurança para o dia em que um tipo novo tiver
+   unidade mais longa. */
+.popular-dados,
+.popular-total { font-size: 11px; white-space: nowrap; }
+.popular-total { margin-top: -2px; }
+/* `margin-top: auto` cola o botão no pé do cartão: com títulos de uma,
+   duas e três linhas na mesma fileira, é o que mantém os botões
+   alinhados entre si. */
+.popular-add {
+  margin-top: auto;
+  width: 100%;
+  padding: 6px 4px;
+  font-size: 10px;
+}
+/* Desabilitado é ESTADO, não erro: a obra já está na estante. Fica
+   legível, sem o cinza de "algo deu errado". */
+.popular-add:disabled { cursor: default; opacity: 0.75; }

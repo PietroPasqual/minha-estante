@@ -299,11 +299,17 @@ export async function emAltaAgora() {
 let temPopulares = true;
 
 /**
+ * `total` é a mediana de `obras.last_chapter` entre quem tem a obra, e
+ * vem nulo quando ninguém preencheu — a tela não escreve a linha. O
+ * cabeçalho do SQL explica por que mediana e não máximo.
+ *
  * @returns {Promise<{ midia_id: string, titulo: string, capa_url: string|null,
- *                     tipo: string, n_pessoas: number }[]>}
+ *                     tipo: string, n_pessoas: number, total: number|null }[]>}
  */
 export async function popularesDeSempre() {
   if (!temPopulares) return [];
+  // Sem argumento: o teto de dez é do ARQUIVO, e repetir o número aqui
+  // criaria um segundo lugar para mudá-lo — e um dia os dois discordam.
   const { data, error } = await sb.rpc("populares_de_sempre", {});
   if (error) {
     if (semEmAlta(error)) temPopulares = false;
