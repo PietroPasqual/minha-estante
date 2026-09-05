@@ -1,7 +1,7 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Trinta e um commits: a auditoria, os itens D1 a D13, este documento (D14),
+Trinta e sete commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
 só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
 reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
@@ -12,8 +12,10 @@ que tira a linha de contexto e o recolher do rail, o D22, que fotografa
 as telas que faltavam e conserta o que elas mostraram, o D23, que fecha
 as pendências que sobravam, o D24, que conserta a árvore de títulos, o D25, que deixa a varredura
 repetível, o D26, que leva a varredura às bordas e conserta os três
-defeitos que elas mostraram, um commit só de formatação, e quatro
-atualizações deste documento.
+defeitos que elas mostraram, o D27, que fecha o degrau da grade entre
+559 e 560px, o D28, que faz a varredura rodar sozinha num fluxo próprio,
+o D29, que troca a marca — ícone e cabeçalho passam a ser o mesmo objeto
+—, um commit só de formatação, e cinco atualizações deste documento.
 
 ---
 
@@ -820,6 +822,58 @@ Três ajustes mínimos no harness: `VARREDURA_URL` e `PLAYWRIGHT_MODULE`
 configuráveis (com o valor de hoje como padrão), e **código de saída 1
 quando há achado** — sem ele um fluxo de CI passaria verde relatando
 defeito, que é o pior dos dois mundos.
+
+### A marca: um ícone e um cabeçalho que eram duas marcas (D29)
+
+Não faz parte do redesenho responsivo — é escolha do dono, feita sobre
+uma prancha com quatro ícones e vinte assinaturas. Fica registrado aqui
+porque mexe em arquivos que os itens acima também tocam.
+
+**O que havia.** Duas marcas para o mesmo app, uma ao lado da outra na
+aba do navegador. O ícone era um "E" de retângulos (que existe desde que
+o emoji de livros foi tirado dali, pelo motivo escrito em `icone.svg`), e
+o cabeçalho era o nome com uma régua vermelha de 108px embaixo. Nada no
+repositório dizia que as duas tinham parentesco, e nenhuma delas dizia do
+que o app trata: "E" é a inicial do nome, e a régua era do tamanho que
+era.
+
+**O que passou a haver.** As duas desenham a mesma pilha de três livros
+deitados, com o do meio mais curto e vermelho:
+
+| | ícone (`icone.svg`) | cabeçalho (`.masthead h1`) |
+|---|---|---|
+| barra 1 | cheia, creme (64 de 100) | a lombada, com o nome dentro |
+| barra 2 | curta, vermelha (50 = 78%) | `.bar-curta`, 78% |
+| barra 3 | cheia, creme (64) | `.bar`, 100% |
+
+Todas começam na mesma vertical — a curta encolhe só pela direita, como
+numa pilha real. É por isso que a coluna usa `align-items: stretch` e a
+regra do `#auth-view` que dava margem automática à régua **saiu**: margem
+automática no eixo cruzado de um `stretch` cancela o esticão e a barra
+colapsa para largura zero, sem erro nenhum no console. O
+`marca-e-icone.test.js` guarda as duas coisas — a proporção e a ausência
+da margem — comparando o SVG com o CSS, e não guardando números soltos:
+mexer num lado sem mexer no outro derruba o teste.
+
+**A marca escrita virou componente.** Ela aparecia em cinco telas
+(cabeçalho, entrada, apresentação e as duas páginas públicas) como cinco
+cópias do mesmo `<h1>`. Agora é `components/Marca.jsx`, pelo mesmo motivo
+que `nomeDeExibicao` virou helper: cinco cópias de uma marca divergem na
+primeira vez que alguém mexer em quatro delas.
+
+**Medido, não estimado.** O ícone foi renderizado a 16, 20, 32 e 48px:
+as três barras continuam separadas a 16px, com o vão de 0,64px virando
+uma fileira mais escura em vez de sumir. É o limite — abaixo disso a
+saída é um segundo arquivo com duas barras, não apertar estas. No
+cabeçalho, medido no `vite preview`: 359px de largura no PC com a curta
+em 280 (78,0%), e no celular e no telefone deitado as duas barras somem
+(a regra que já existia para a régua), sobrando a lombada com o nome —
+que continua sendo o desenho inteiro, e não um pedaço dele.
+
+Os quatro PNG (192, 512, maskable e o apple-touch de 180) saíram do mesmo
+SVG. O maskable continua sendo o único diferente: fundo sangrando até a
+borda e conteúdo a 80%, dentro da zona segura que o launcher do Android
+corta.
 
 ### Riscos conhecidos
 
