@@ -1,12 +1,13 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Vinte e um commits: a auditoria, os itens D1 a D13, este documento (D14),
+Vinte e dois commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
 só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
 reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
 o D18, que conserta o transbordo horizontal que uma foto do telefone
-encontrou, e três atualizações deste documento.
+encontrou, o D19, que devolve a camada à janela depois de uma segunda
+foto, e três atualizações deste documento.
 
 ---
 
@@ -381,6 +382,57 @@ capa em porcentagem dentro de uma coluna sem piso. E tem uma terceira
 asserção que impede a próxima capa em porcentagem de entrar sem passar
 pela mesma conferência.
 
+### A camada que não sabia onde a janela acabava (D19)
+
+Segunda foto do telefone: tocar na lupa desenhava a folha da busca
+**espremida numa tira no alto da tela**, cortada ao meio, com a página
+inteira visível e sem escurecer por baixo.
+
+`position: fixed` **não é sempre relativo à janela**. Qualquer ancestral
+com `transform`, `filter`, `perspective`, `contain: paint` ou
+`will-change: transform` vira o bloco de contenção dele. A `BuscaCamada`
+é escrita dentro do `<header class="masthead">` — é a lupa de lá que a
+abre — e o cabeçalho do celular tem `will-change: transform` para a
+animação de recolher. Medido a 412×900:
+
+| | esperado | medido |
+| --- | --- | --- |
+| `.camada-fundo` | 412×900 em (0, 0) | **412×63 em (0, −32)** |
+| `.camada` | topo em 739 | **topo em −130**, cortada pelo `overflow: hidden` |
+
+A saída é `createPortal` para o `<body>`: é o que faz `inset: 0` querer
+dizer "a janela" de novo, para **qualquer** lugar de onde a camada seja
+chamada. Tirar o `will-change` do cabeçalho não resolveria — com ele
+recolhido, o `transform: translateY(-100%)` cria o mesmo bloco de
+contenção sozinho.
+
+**E um segundo defeito, achado ao conferir o primeiro.** Medindo o
+popover do PC no mesmo passo: a 1440×900 ele nascia em x=1272 com 360px
+de largura, terminando em **1632 — 192px além da borda da janela**.
+"ATRASADOS", "Mangá/Manhwa" e o botão de aplicar ficavam cortados, sem
+como rolar até eles (o popover é `fixed`). Confirmei que era anterior ao
+portal, medindo os dois builds: mesma posição, só o pai mudou.
+
+A correção não adivinha a largura antes de desenhar — ancora pela borda
+que está do lado de dentro. Botão na metade direita da janela → alinha a
+direita dele; na metade esquerda → alinha a esquerda. Na vertical, o
+`max-height: 70vh` do CSS tinha o mesmo buraco (630px a partir de y=357
+termina em 987), então a altura passou a ser o que sobra de verdade
+abaixo do botão, com piso de 220px.
+
+Medido depois, nos três casos:
+
+| caso | fundo | camada |
+| --- | --- | --- |
+| busca, 412×900 | 412×900 em (0, 0) | 739 → 900 |
+| filtros, 412×900 | 412×900 em (0, 0) | 382 → 900 |
+| filtros, 1440×900 | 1440×900 em (0, 0) | x 982 → 1362, y 357 → 865 |
+
+Dois testes de `render.test.jsx` procuravam a camada dentro do nó
+devolvido pelo `render`, que deixou de ser ancestral dela. As asserções
+continuam iguais, letra por letra — só a busca passou a ser no
+documento, e o porquê está escrito no arquivo.
+
 ### Riscos conhecidos
 
 3. **O que foi visto, e o que não foi.** Oito larguras × dois temas ×
@@ -421,12 +473,12 @@ um por item.
 
 Isso diverge do costume do repositório, que tem 249 PRs em squash (um
 commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
-vinte e um: cada um é uma decisão com a medição ao lado, e cada um teve
+vinte e dois: cada um é uma decisão com a medição ao lado, e cada um teve
 `npm test` verde por si — o que dá `git bisect` item a item. Se preferir
 a convenção, dá para refazer como um commit só; a branch continua
 apontando para o mesmo lugar.
 
 **Nenhum pull request foi aberto.**
 
-Vinte e um commits — um por item, mais as atualizações deste
+Vinte e dois commits — um por item, mais as atualizações deste
 documento —, com `npm test` verde em cada um.

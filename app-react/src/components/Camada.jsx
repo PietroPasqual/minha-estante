@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { ehCelular } from "../lib/media";
 import { useFocoPreso } from "../hooks/useFocoPreso";
@@ -25,6 +26,26 @@ import { useFocoPreso } from "../hooks/useFocoPreso";
 // fundo é o que costuma faltar: sem trancar o `body`, arrastar dentro da
 // folha "vaza" para a página atrás quando a lista chega ao fim, e a
 // pessoa perde o lugar em que estava.
+//
+// ---------- e por que ela sai do lugar em que foi escrita ----------
+// `position: fixed` NÃO é sempre relativo à janela: qualquer ancestral
+// com `transform`, `filter`, `perspective`, `contain: paint` ou
+// `will-change: transform` vira o bloco de contenção dele. A camada da
+// busca é escrita dentro do `<header class="masthead">` — é a lupa de lá
+// que a abre —, e o cabeçalho do celular tem `will-change: transform`
+// para a animação de recolher. Resultado medido a 412x900:
+//
+//   .camada-fundo    esperado 412x900 em (0,0)
+//                    medido   412x63  em (0,-32)   <- a caixa do header
+//   .camada          topo em -130px, cortada pelo `overflow: hidden`
+//
+// Na tela isso aparecia como a folha da busca espremida numa tira no
+// alto, com a página inteira visível e sem escurecer por baixo. O
+// `createPortal` para o `<body>` é o que faz `inset: 0` querer dizer "a
+// janela" de novo, e faz isso para QUALQUER lugar de onde a camada seja
+// chamada — tirar o `will-change` do cabeçalho não resolveria: quando
+// ele está recolhido, o `transform: translateY(-100%)` cria o mesmo
+// bloco de contenção sozinho.
 export default function Camada({ onFechar, rotulo, ancora, className = "", children }) {
   const [celular] = useState(ehCelular);
   const caixa = useRef(null);
@@ -56,13 +77,39 @@ export default function Camada({ onFechar, rotulo, ancora, className = "", child
   // (e é a regra do `set-state-in-effect`, que o projeto trata como
   // erro). A camada não sobrevive a uma rolagem: ela fecha ao tocar
   // fora, então uma medida só basta.
+  //
+  // ---------- por que a borda ancorada muda de lado ----------
+  // `left: r.left` sozinho joga o popover para fora da janela sempre que
+  // o botão está à direita. Medido a 1440x900 com o botão "Filtros": o
+  // popover nascia em x=1272 com 360px de largura, ou seja, terminava em
+  // 1632 — 192px além da borda. Na tela, "ATRASADOS", "Mangá/Manhwa" e o
+  // botão de aplicar ficavam cortados ao meio, e não havia como rolar
+  // até eles (o popover é `fixed`).
+  //
+  // A saída não é adivinhar a largura antes de desenhar: é ancorar pela
+  // borda que está do lado de DENTRO. Botão na metade direita da janela
+  // → o popover alinha a direita dele; na metade esquerda → alinha a
+  // esquerda. É o que qualquer menu de sistema faz, e não precisa saber
+  // quanto o conteúdo vai medir.
+  //
+  // O `maxHeight` fecha o mesmo buraco na vertical: o CSS traz
+  // `max-height: 70vh`, que a 900px de janela dá 630 — e um popover que
+  // nasce em y=357 com 630 de altura termina em 987, fora da tela pelo
+  // mesmo motivo. A medida daqui é a que sobra de verdade abaixo do
+  // botão, com um piso para o caso de o botão estar quase no rodapé.
   const [posicao] = useState(() => {
     if (celular || !ancora?.current?.getBoundingClientRect) return null;
     const r = ancora.current.getBoundingClientRect();
-    return { top: r.bottom + 8, left: r.left };
+    const janela = { w: window.innerWidth, h: window.innerHeight };
+    const top = r.bottom + 8;
+    const lado =
+      r.left + r.width / 2 > janela.w / 2
+        ? { right: Math.max(8, janela.w - r.right) }
+        : { left: Math.max(8, r.left) };
+    return { top, ...lado, maxHeight: Math.max(220, janela.h - top - 12) };
   });
 
-  return (
+  const camada = (
     <motion.div
       className={`camada-fundo ${celular ? "folha" : "popover"}`}
       initial={{ opacity: 0 }}
@@ -91,4 +138,9 @@ export default function Camada({ onFechar, rotulo, ancora, className = "", child
       </motion.div>
     </motion.div>
   );
+
+  // O `body` e não um nó próprio: a camada é a última coisa desenhada e
+  // não disputa empilhamento com ninguém — um contêiner dedicado seria
+  // mais uma peça para criar, limpar e explicar, sem nada em troca.
+  return typeof document === "undefined" ? camada : createPortal(camada, document.body);
 }

@@ -197,12 +197,17 @@ describe("barra de filtros", () => {
   //
   // Nada afrouxou: as mesmas duas garantias continuam, no componente
   // que agora as cumpre.
+  //
+  // ---------- e por que a busca não é mais no `container` ----------
+  // A `Camada` passou a desenhar no `<body>` por `createPortal` (o
+  // porquê está no `Camada.jsx` e no `camada-conhece-a-janela`), então o
+  // nó devolvido pelo `render` deixou de ser ancestral dela. A pergunta
+  // é a mesma; o lugar de fazê-la é o documento. Nada foi afrouxado:
+  // as duas asserções continuam iguais, letra por letra.
   it("a camada de filtros mostra uma tag por obra, sem repetir", async () => {
     const { default: FiltrosCamada } = await import("../../features/estante/FiltrosCamada");
-    const { container } = render(<FiltrosCamada onFechar={() => {}} />);
-    const chips = [...container.querySelectorAll(".filtro-tags .tagchip")].map(
-      (n) => n.textContent
-    );
+    render(<FiltrosCamada onFechar={() => {}} />);
+    const chips = [...document.querySelectorAll(".filtro-tags .tagchip")].map((n) => n.textContent);
     expect(chips.filter((t) => t === "#acao")).toHaveLength(1);
     expect(chips.some((t) => t === "#comedia")).toBe(true);
   });
@@ -212,14 +217,14 @@ describe("barra de filtros", () => {
   // tem outro lugar em que eles queiram dizer alguma coisa.
   it("como combinar tags só é perguntado com 2+ tags escolhidas", async () => {
     const { default: FiltrosCamada } = await import("../../features/estante/FiltrosCamada");
-    const { container, rerender } = render(<FiltrosCamada onFechar={() => {}} />);
-    expect(container.querySelector(".filtro-modo")).toBeNull();
+    const { rerender } = render(<FiltrosCamada onFechar={() => {}} />);
+    expect(document.querySelector(".filtro-modo")).toBeNull();
 
     act(() => {
       useStore.setState({ tagsAtivas: ["acao", "sistema"] });
     });
     rerender(<FiltrosCamada onFechar={() => {}} />);
-    const modo = container.querySelector(".filtro-modo");
+    const modo = document.querySelector(".filtro-modo");
     expect(modo).toBeTruthy();
     expect(modo.textContent).toContain("Todas as tags");
   });
