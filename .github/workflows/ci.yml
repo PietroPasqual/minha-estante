@@ -95,6 +95,19 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # ---------- por que o formatador entra na fila agora ----------
+      # O script `format:check` existia desde sempre e ninguém o rodava:
+      # ficou vermelho em 54 arquivos, e um verificador que vive vermelho
+      # é um verificador que se aprende a ignorar. Os 49 que restavam
+      # foram formatados de uma vez, num commit só de estilo, com testes,
+      # lint, typecheck e build verdes por cima.
+      #
+      # Sem este passo, ele volta a apodrecer no primeiro arquivo novo. É
+      # o passo mais barato da fila (segundos, sem runner extra) e o
+      # conserto é uma linha: `npm run format`.
+      - name: Formatação
+        run: npm run format:check
+
       # Depois do lint, e antes dos testes: o `tsc` não roda o código, só
       # o lê — é a verificação mais barata da fila, e a que responde
       # "isto sequer faz sentido?" antes de gastar 90 segundos de suíte.

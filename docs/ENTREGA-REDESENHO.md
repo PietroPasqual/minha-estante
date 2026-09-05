@@ -1,7 +1,7 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Vinte e cinco commits: a auditoria, os itens D1 a D13, este documento (D14),
+Vinte e sete commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
 só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
 reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
@@ -9,7 +9,8 @@ o D18, que conserta o transbordo horizontal que uma foto do telefone
 encontrou, o D19, que devolve a camada à janela depois de uma segunda
 foto, o D20, que atende quatro pedidos do dono olhando o monitor, o D21,
 que tira a linha de contexto e o recolher do rail, o D22, que fotografa
-as telas que faltavam e conserta o que elas mostraram, e três
+as telas que faltavam e conserta o que elas mostraram, o D23, que fecha
+as pendências que sobravam, um commit só de formatação, e três
 atualizações deste documento.
 
 ---
@@ -570,6 +571,66 @@ saídas no rodapé; o cabeçalho deitado cabe numa linha de 58px; a coluna
 Sete telas entraram em `docs/telas/`, e o harness delas
 (`capturar-extras.mjs`) foi junto.
 
+### As pendências que sobravam, e duas coisas vistas na tela (D23)
+
+**O vão entre o cabeçalho e o conteúdo.** O dono viu no telefone: *"ta
+muito colado a aba ao header"*. Medido, ele nem existia — e nunca tinha
+tido dono. Quem o produzia era a margem de cima do primeiro bloco de cada
+seção, e cada seção começa com um elemento diferente:
+
+| | estante | social |
+| --- | --- | --- |
+| 390px | 14px | **0px** |
+| 768px | 18px | 18px |
+| 1440px | 18px | 8px |
+
+Zero no telefone é o que a foto mostra. Três valores para a mesma
+distância, nenhum escrito de propósito.
+
+Agora a medida é uma só (`--vao-topo: 18px`), no `.container`, e é
+**margem** e não `padding` — de propósito. Com `padding` ela somaria com
+a margem do primeiro bloco, e essa margem nem sempre é dele: a
+`.barra-trabalho` do celular não tem borda nem respiro, então a margem da
+`.toolbar` de dentro atravessa duas caixas por colapso de margens. Zerar
+filho e neto ainda deixava um bisneto passar — 32px onde a conta pedia
+18. Com `margem`, o colapso trabalha a favor: o vão é o maior entre os
+dois, nunca a soma. **Uma linha, e as três seções nas três larguras dão
+18px.**
+
+**A contagem das abas sociais voltou a ser a da estante.** O D22 tinha
+deixado o `.count` em contorno para ele não virar gêmeo do aviso. O dono
+comparou as duas fileiras lado a lado e preferiu a da estante:
+*"deixar os botões trilha e amigos como esse de lendo"*. São agora os
+mesmos dois valores, e o teste guarda essa igualdade em vez de guardar
+uma forma que eu tinha escolhido. O aviso continua diferente pelo
+numeral vermelho — a única cor que a contagem nunca usa (contraste
+mantido: 5,94 no escuro, 4,53 no claro).
+
+Um detalhe que virou comentário no CSS: a regra do `.count` da aba
+aberta **precisa** existir mesmo repetindo os valores da estante, porque
+`.tab.tab-social .count` (a da aba fechada) tem a mesma especificidade e
+vem depois no arquivo. Sem ela, a aba aberta herdava a pílula da fechada.
+
+**Os dois temas escuros agora são provadamente gêmeos.** A duplicação é
+obrigatória — CSS não junta `@media (prefers-color-scheme: dark)` com
+`:root[data-theme="dark"]` numa lista de seletores. O que era perigoso
+não era a cópia, era ela deixar de ser cópia em silêncio: só os cinco
+acentos e o `--surface-2` estavam presos, e sobravam ~37 tokens livres
+para divergir. O teste novo compara os dois blocos **token por token** —
+mesmo conjunto, mesmos valores. Conferido: ele acusa uma divergência de
+um caractere e diz qual token é.
+
+(A saída moderna, `light-dark()`, declararia cada token uma vez só e
+deixaria o `color-scheme` decidir. Troca a paleta inteira de forma e mexe
+nos testes que leem estes blocos — fica anotada como próximo passo, não
+de carona.)
+
+**O `format:check` está verde**, e passa a ser verificado. Os 49 arquivos
+que faltavam foram formatados num commit só de estilo, com testes, lint,
+typecheck, build e orçamento verdes por cima. E o passo entrou no CI: um
+verificador que ninguém roda é um verificador que apodrece — foi assim
+que ele chegou a 54.
+
 ### Riscos conhecidos
 
 3. ~~**O que foi visto, e o que não foi.**~~ **Fechada no D22.** As
@@ -577,15 +638,19 @@ Sete telas entraram em `docs/telas/`, e o harness delas
    trouxe um defeito de contraste que nenhum teste pegava.
 4. ~~**A coluna de contexto nunca foi vista.**~~ **Fechada no D22**, a
    1920×1000, com e sem pasta aberta.
-5. **A reserva do painel da sessão subiu para 164px** no celular, o que
-   o mantém 66px mais alto também no Perfil e no Social, onde o `+` não
-   existe. Foi escolha declarada, e é reversível numa linha.
-6. **Dois blocos de tema escuro continuam duplicados** linha a linha
-   (`prefers-color-scheme` e `[data-theme="dark"]`), como já estavam. O
-   teste obriga os acentos e o `--surface-2` a combinarem; os outros ~20
-   tokens podem divergir sem nada acusar. Não foi mexido para não somar
-   um refactor de tema a um redesenho de layout.
-7. **`format:check` continua vermelho** por 50 arquivos anteriores.
+5. **A reserva do painel da sessão é 164px** no celular, o que o mantém
+   66px mais alto também no Perfil e no Social, onde o `+` não existe.
+   Revisto no D23 e **mantido**: a alternativa registrada no
+   `PainelFlutuante.jsx` — a reserva depender da seção aberta — faz a
+   área útil mudar ao trocar de tela, e um painel que a pessoa arrastou
+   para baixo saltaria 66px sozinho ao voltar para a estante. É decisão,
+   não pendência.
+6. ~~**Dois blocos de tema escuro duplicados.**~~ **Fechada no D23.** A
+   duplicação continua (CSS não junta `@media` com seletor de atributo),
+   mas agora um teste compara os dois blocos token por token — os ~37
+   que podiam divergir em silêncio não podem mais.
+7. ~~**`format:check` vermelho.**~~ **Fechada no D23**, e o passo entrou
+   no CI para não apodrecer de novo.
 
 ---
 
@@ -606,12 +671,12 @@ um por item.
 
 Isso diverge do costume do repositório, que tem 249 PRs em squash (um
 commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
-vinte e cinco: cada um é uma decisão com a medição ao lado, e cada um teve
+vinte e sete: cada um é uma decisão com a medição ao lado, e cada um teve
 `npm test` verde por si — o que dá `git bisect` item a item. Se preferir
 a convenção, dá para refazer como um commit só; a branch continua
 apontando para o mesmo lugar.
 
 **Nenhum pull request foi aberto.**
 
-Vinte e cinco commits — um por item, mais as atualizações deste
+Vinte e sete commits — um por item, mais as atualizações deste
 documento —, com `npm test` verde em cada um.

@@ -983,13 +983,46 @@
      não acompanhava o padding menor do celular e a página inteira ficava
      arrastável de lado alguns pixels. */
   :root { --pad-lat: 16px; }
+  /* A distância entre a borda de baixo do cabeçalho e o primeiro bloco
+     da tela. Um valor só, para as três seções e as três faixas de
+     largura — ver o `.container` logo abaixo para o porquê. */
+  :root { --vao-topo: 18px; }
   @media (max-width: 559px) { :root { --pad-lat: 12px; --alt-controle: 40px; } }
   @media (max-width: 379px) { :root { --pad-lat: 10px; --alt-controle: 38px; } }
 
+  /* ---------- o vão entre o cabeçalho e o conteúdo tem dono ----------
+     Ele não tinha: quem o produzia era a margem de cima do PRIMEIRO
+     filho do `<main>`, e cada seção começa com um elemento diferente.
+     Medido no Chromium, da borda vermelha do cabeçalho até o primeiro
+     bloco:
+
+       390px  estante 14   social  0
+       768px  estante 18   social 18
+      1440px  estante 18   social  8
+
+     Zero no telefone é o que o dono viu e reportou ("ta muito colado a
+     aba ao header"): a fileira de abas sociais encostava na faixa
+     escura, sem nada entre as duas além da linha vermelha.
+
+     Três valores para a mesma distância, e nenhum deles escrito de
+     propósito — eram sobras da margem de peças diferentes. Agora a
+     medida é uma só, mora aqui, e o `margin-top` do primeiro filho é
+     zerado para não somar por cima. */
   .container {
     max-width: var(--max-conteudo);
-    margin: 0 auto;
-    padding: 0 max(var(--pad-lat), env(safe-area-inset-right)) 0 max(var(--pad-lat), env(safe-area-inset-left));
+    /* ---------- margem, e não `padding`, de propósito ----------
+       Com `padding` o vão passa a SOMAR com a margem que o primeiro
+       bloco já tenha — e ela nem sempre é dele: a `.barra-trabalho` do
+       celular não tem borda nem respiro, então a margem da `.toolbar` de
+       dentro atravessa duas caixas por colapso de margens. Zerando filho
+       e neto ainda sobrava um bisneto: 32px onde a conta pedia 18.
+
+       Com `margin`, o colapso trabalha a favor — o vão é o MAIOR entre
+       este valor e o que vier de dentro, nunca a soma. Uma linha, e as
+       três seções nas três faixas de largura dão o mesmo número. */
+    margin: var(--vao-topo) auto 0;
+    padding: 0 max(var(--pad-lat), env(safe-area-inset-right)) 0
+      max(var(--pad-lat), env(safe-area-inset-left));
   }
   .add-btn {
     border: 2.5px solid var(--ink);
@@ -1210,10 +1243,27 @@
      amigos você tem — informação) vira contorno, e o aviso (quantos
      pedem resposta) fica sólido. É a hierarquia certa, e cada um mantém
      forma própria. */
+  /* ---------- a contagem é a mesma da estante ----------
+     A primeira saída deixou o `.count` em contorno para ele não virar
+     gêmeo do aviso. O dono comparou as duas fileiras lado a lado e
+     preferiu a da estante: "deixar os botões trilha e amigos como esse
+     de lendo". São os mesmos dois valores do `.tab.active .count` lá de
+     cima, que a `LENDO 3` usa.
+
+     ---------- e por que eles precisam ser repetidos aqui ----------
+     Porque `.tab.tab-social .count` (a versão apagada, da aba fechada)
+     tem a MESMA especificidade que `.tab.active .count` e vem depois no
+     arquivo — em empate, quem vem por último vence. Sem esta regra de
+     especificidade maior, a aba ABERTA fica com a pílula da aba fechada.
+     Medido: a contagem saía em `rgba(--ink, 0.12)` com texto `--muted`,
+     que é o par da aba apagada, em cima do vermelho.
+
+     O aviso é que continua diferente — mesma forma, numeral vermelho:
+     é a única cor que a contagem nunca usa, e é a cor de "isto pede
+     resposta". */
   .tab.tab-social.active .count {
-    background: transparent;
-    color: var(--sobre-acento);
-    box-shadow: inset 0 0 0 1.5px var(--sobre-acento);
+    background: var(--surface);
+    color: var(--ink);
   }
   .tab.tab-social.active .con-badge {
     background: var(--sobre-acento);

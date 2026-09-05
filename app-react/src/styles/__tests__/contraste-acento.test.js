@@ -224,14 +224,40 @@ describe("na aba social ativa, o aviso continua sendo um aviso", () => {
     expect(corpo).toMatch(/color:\s*var\(--red\)/);
   });
 
-  it("o count vira contorno, para não virar gêmeo do aviso", () => {
-    const corpo = ativa(".count");
-    expect(corpo, "sumiu a regra do count na aba aberta").toBeTruthy();
-    expect(corpo).toMatch(/background:\s*transparent/);
-    // O contorno é `inset box-shadow` e não `border`: a `.tab` já tem
-    // borda de 2px, e uma segunda borda dentro do botão mudaria a
-    // altura da pílula e desalinharia as duas.
-    expect(corpo).toMatch(/box-shadow:\s*inset/);
+  // ---------- o count usa os mesmos dois valores da estante ----------
+  // A primeira saída deixou o `.count` em contorno para ele não virar
+  // gêmeo do aviso. O dono comparou as duas fileiras lado a lado e
+  // preferiu a da estante: "deixar os botões trilha e amigos como esse
+  // de lendo". A asserção mudou junto com a decisão, e ficou mais forte:
+  // não guarda mais uma forma escolhida por mim, guarda que as duas
+  // fileiras de aba do app dizem a MESMA coisa do mesmo jeito.
+  it("o count da aba social aberta é o mesmo da estante", () => {
+    const social = ativa(".count");
+    const estante = corpoDe(".tab.active .count");
+    expect(social, "sumiu a regra do count na aba social aberta").toBeTruthy();
+    expect(estante, "sumiu a regra do count na aba da estante").toBeTruthy();
+    const par = (corpo) => ({
+      fundo: (corpo.match(/background:\s*([^;]+)/) || [])[1]?.trim(),
+      tinta: (corpo.match(/color:\s*([^;]+)/) || [])[1]?.trim(),
+    });
+    expect(par(social)).toEqual(par(estante));
+  });
+
+  // ---------- e por que a regra precisa existir mesmo assim ----------
+  // `.tab.tab-social .count` (a versão da aba FECHADA) tem a mesma
+  // especificidade que `.tab.active .count` e vem depois no arquivo — em
+  // empate, quem vem por último vence. Sem uma regra de especificidade
+  // maior, a aba aberta herda a pílula da aba fechada: medido, a
+  // contagem saía em `rgba(--ink, 0.12)` com texto `--muted` em cima do
+  // vermelho.
+  it("a regra é mais específica que a da aba fechada", () => {
+    const fechada = REGRAS.findIndex((r) => r.sel === ".tab.tab-social .count");
+    const aberta = REGRAS.findIndex((r) => r.sel === ".tab.tab-social.active .count");
+    expect(fechada, "sumiu a regra da aba social fechada").toBeGreaterThan(-1);
+    expect(
+      aberta,
+      "a aba social aberta perdeu a regra própria do count e vai herdar a da fechada"
+    ).toBeGreaterThan(-1);
   });
 
   it("os dois não dividem o mesmo fundo", () => {
