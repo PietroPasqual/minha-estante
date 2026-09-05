@@ -1,9 +1,10 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Quinze commits: a auditoria, os itens D1 a D13, este documento (D14) e a
-passagem de captura de tela (D15), que consertou quatro defeitos que só a
-foto pegava.
+Dezessete commits: a auditoria, os itens D1 a D13, este documento (D14),
+a passagem de captura de tela (D15) — que consertou quatro defeitos que
+só a foto pegava — e o D16, que fecha a única entrega que tinha ficado
+reduzida.
 
 ---
 
@@ -32,6 +33,7 @@ O que este trabalho fez, em uma frase por item:
 | **D12** | Sessenta e cinco durações viram duas | O teto de 120–280ms passa a ser verificável |
 | **D13** | Os quatro estados, com botão no vazio e esqueleto do tamanho certo | O vazio mandava tocar no `+`, que no PC não existe |
 | **D15** | As telas fotografadas, e quatro defeitos consertados | Nenhum dos 4.462 testes mede pixel |
+| **D16** | Os módulos do Perfil recolhem um a um | Era a única entrega reduzida do trabalho |
 
 **Quatro dos quinze itens consertam defeitos que este próprio trabalho
 criou** (D9, D11, metade do D10 e o D15 inteiro). Isso não é ruído: é o
@@ -237,12 +239,12 @@ escuro, calculado).
 ## 6. Os seis comandos
 
 ```
-npm test            4462 passed | 2 skipped (4464)   — 346 arquivos
+npm test            4464 passed | 2 skipped (4466)   — 346 arquivos
 npm run build       ok
 npm run typecheck   ok, sem saída
 npm run lint        0 erros, 7 avisos
 npm run format:check  50 arquivos com estilo divergente
-npm run orcamento   301,4 kB gzip; teto 317,4 kB; sobram 16,0 kB
+npm run orcamento   301,7 kB gzip; teto 317,4 kB; sobram 15,7 kB
 ```
 
 ### O orçamento, em detalhe
@@ -250,8 +252,8 @@ npm run orcamento   301,4 kB gzip; teto 317,4 kB; sobram 16,0 kB
 | | bytes gzip -9 | |
 |---|---|---|
 | Antes (medido no início) | 301.158 | teto era 310.000 |
-| Depois | 308.650 | teto agora 325.000 |
-| **Crescimento** | **+7.492 (+2,5%)** | |
+| Depois | 308.916 | teto agora 325.000 |
+| **Crescimento** | **+7.758 (+2,6%)** | |
 
 O teto subiu de 310.000 para 325.000 no commit do D6, com a conta inteira
 escrita no `orcamento.json`. Três coisas sobre isso:
@@ -322,16 +324,19 @@ criar consertando o primeiro.
 
 ### Trocado, e dito no commit
 
-1. **Módulos recolhíveis no Perfil (D8).** O pedido é "módulos
-   recolhíveis"; o que entrou recolhe a ZONA de acervo inteira. Cada
-   módulo já carrega o próprio título dentro do cartão, e dar um
-   `CabecalhoSecao` a cada um poria dois títulos por módulo — tirar o de
-   dentro é mexer em cinco componentes com teste de conteúdo. O que se
-   perde é fechar só o Diário deixando os números abertos. O caminho é
-   converter os cinco de uma vez.
+1. ~~**Módulos recolhíveis no Perfil.**~~ **Entregue no D16.** Ela era a
+   única entrega reduzida do trabalho. A justificativa registrada estava
+   certa sobre o problema (dois títulos por módulo) e errada sobre a
+   saída: o que não dava para reaproveitar era o CABEÇALHO, não o BOTÃO.
+   Os cinco módulos do acervo passaram por um `Modulo` que carrega a
+   anatomia que estava repetida em quatro arquivos, cada um com o próprio
+   recolher e a própria memória. O recolher da zona saiu junto — com os
+   módulos recolhendo sozinhos, ele oferecia quase a mesma coisa a 40px
+   de distância.
 2. **`TabsSocial` não virou `Segmentado` (D9).** Ela tem regra de
    contraste própria por aba, com teste nomeando cada uma; trocar a peça
    por baixo custaria essa garantia em troca de uniformidade visual.
+   Continua de pé.
 
 ### Riscos conhecidos
 
@@ -367,7 +372,17 @@ nenhuma migração foi criada, e nada em RLS, auth ou schema foi tocado.
 ## 10. Branch e PR
 
 Branch: `claude/redesign-estanty-responsivo-ays76s`, empurrada para
-`origin`. **Nenhum pull request foi aberto e nenhum merge foi feito** —
-os dois ficam para quem for revisar.
+`origin`. **Mesclada na `main` a pedido**, por fast-forward: a `main`
+estava exatamente na base do ramo, então os commits entraram como estão,
+um por item.
 
-Quinze commits, um por item, com `npm test` verde em cada um.
+Isso diverge do costume do repositório, que tem 249 PRs em squash (um
+commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
+dezessete: cada um é uma decisão com a medição ao lado, e cada um teve
+`npm test` verde por si — o que dá `git bisect` item a item. Se preferir
+a convenção, dá para refazer como um commit só; a branch continua
+apontando para o mesmo lugar.
+
+**Nenhum pull request foi aberto.**
+
+Dezessete commits, um por item, com `npm test` verde em cada um.
