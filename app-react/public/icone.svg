@@ -1,18 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Estanty">
-  <!-- O ícone do Estanty.
+  <!-- O ícone do Estanty: a pilha.
 
-       Era o emoji de livros desenhado como texto dentro de um SVG, em
-       DOIS lugares (no index.html e no manifest.json), com fundo em um e
-       sem fundo no outro. Emoji como ícone tem um defeito que só aparece
-       na aba: cada sistema o desenha com a própria fonte, e a 16px não
-       sobra forma nenhuma. Vira um borrão colorido diferente em cada
-       máquina, e não diz o nome do app.
+       Antes daqui houve duas versões. A primeira era o emoji de livros
+       desenhado como texto dentro de um SVG, em DOIS lugares (index.html
+       e manifest.json), com fundo em um e sem no outro: cada sistema
+       desenhava com a própria fonte, e a 16px não sobrava forma nenhuma.
+       A segunda era um "E" de retângulos, que resolveu isso.
 
-       Este é feito de retângulos, então é o MESMO em todo lugar. Um "E"
-       de Estanty nas três cores da marca, com a barra vermelha embaixo
-       que é a assinatura do topo do app. As medidas saíram de olhar o
-       resultado renderizado a 16, 20, 32 e 96 px: mais margem ficava
-       ilegível na aba, menos ficava espremido no ícone grande.
+       Esta é a terceira, e a diferença não é de execução: o "E" dizia a
+       INICIAL do nome, e esta diz o ASSUNTO. Três livros deitados, um
+       sobre o outro, com o do meio em vermelho — a pilha que a pessoa
+       tem em cima da mesa, que é literalmente o que o app guarda.
+
+       As medidas são as mesmas em todo lugar porque a assinatura do
+       cabeçalho é este mesmo desenho esticado: barra cheia, barra curta
+       (78%), barra cheia, na ordem. Ver `.masthead h1` no index.css — se
+       um dia estas proporções mudarem aqui, mudam lá junto, senão o
+       ícone e o topo do app voltam a ser duas marcas diferentes.
+
+       O que ele custa: a 16px as três barras têm 2,56px com 0,64px de
+       vão. Medido, e não estimado — renderizado a 16, 20, 32 e 48px, as
+       três continuam separadas a 16, com o vão virando uma fileira mais
+       escura em vez de sumir. É o limite, porém: se algum dia o favicon
+       precisar sobreviver menor que isso, a saída é um segundo arquivo
+       com DUAS barras, não apertar estas.
 
        Cuidado ao editar este comentário: em XML a sequência de dois
        hifens é proibida dentro de comentário. O separador de seção que o
@@ -22,8 +33,7 @@
 
        Um arquivo só, servindo o favicon e o manifest. -->
   <rect width="100" height="100" rx="20" fill="#181410" />
-  <rect x="16" y="14" width="19" height="72" fill="#FBF7EF" />
-  <rect x="16" y="14" width="64" height="19" fill="#FBF7EF" />
-  <rect x="16" y="40.5" width="50" height="19" fill="#FBF7EF" />
-  <rect x="16" y="67" width="64" height="19" fill="#E23B2E" />
+  <rect x="18" y="22" width="64" height="16" rx="4" fill="#FBF7EF" />
+  <rect x="18" y="42" width="50" height="16" rx="4" fill="#E23B2E" />
+  <rect x="18" y="62" width="64" height="16" rx="4" fill="#FBF7EF" />
 </svg>
