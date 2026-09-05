@@ -113,21 +113,20 @@ export default function Masthead({ onBuscar }) {
   // quem só usa o cabeçalho.
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
 
-  // ---------- o contexto da seção ----------
-  // Os nomes vêm daqui e não de um `switch` no meio do JSX porque são os
-  // MESMOS quatro do BottomNav e do rail, na mesma ordem — três
-  // navegações para o mesmo app não podem discordar sobre como as coisas
-  // se chamam.
-  const NOMES = {
-    lib: t("Estante"),
-    social: "Social",
-    alta: t("Em alta"),
-    perfil: t("Perfil"),
-  };
-  // A contagem é só da estante: é a única seção em que "quantos itens"
-  // é uma pergunta com resposta. E ela conta o mesmo conjunto que a
-  // lista desenha — sem as arquivadas —, senão diria um número que a
-  // tela não confirma.
+  // ---------- o contexto da seção, e o que sobrou dele ----------
+  // Ele nasceu dizendo o NOME da seção aberta ("ESTANTE", "SOCIAL"...) e
+  // a contagem ao lado. O nome saiu a pedido do dono, olhando a tela: em
+  // toda largura em que esta linha aparece existe uma navegação que já
+  // marca o destino aberto, o tempo todo, com a palavra escrita —
+  // o rail acima de 1200px, os botões do cabeçalho entre 560 e 1200.
+  // Dizer "ESTANTE" a 20px de um item "Estante" grifado é a mesma
+  // informação duas vezes, e a segunda é a que ocupa uma linha inteira.
+  //
+  // A contagem fica: ela é a única metade que a navegação NÃO diz. E é
+  // só da estante — é a única seção em que "quantos itens" é uma
+  // pergunta com resposta. Ela conta o mesmo conjunto que a lista
+  // desenha (sem as arquivadas), senão diria um número que a tela não
+  // confirma.
   const quantas = soAtivas(obras).length;
 
   // ---------- a lupa só existe onde há o que buscar ----------
@@ -149,16 +148,19 @@ export default function Masthead({ onBuscar }) {
           <span className="bar" />
         </h1>
         {/* Fica fora da `.user-row` de propósito: ele descreve a TELA, e
-            a linha de baixo descreve a PESSOA. Juntos, o nome da seção
-            era lido como mais um selo do usuário. */}
-        <p className="mast-contexto">
-          <span className="mast-contexto-nome">{NOMES[secao] || NOMES.lib}</span>
-          {secao === "lib" && (
+            a linha de baixo descreve a PESSOA. Juntos, a contagem era
+            lida como mais um selo do usuário.
+
+            Só na estante: sem o nome da seção, nas outras três esta
+            linha não teria conteúdo nenhum, e um parágrafo vazio ainda
+            ocupa a margem que o CSS lhe dá. */}
+        {secao === "lib" && (
+          <p className="mast-contexto">
             <span className="mast-contexto-conta mono">
               {quantas === 1 ? "1 obra" : `${quantas} obras`}
             </span>
-          )}
-        </p>
+          </p>
+        )}
         <div className="user-row">
           <span className="user-badge">
             {/* ---------- o selo some quando só repete o nome ----------

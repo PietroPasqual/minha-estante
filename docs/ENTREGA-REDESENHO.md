@@ -1,13 +1,14 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Vinte e dois commits: a auditoria, os itens D1 a D13, este documento (D14),
+Vinte e três commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
 só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
 reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
 o D18, que conserta o transbordo horizontal que uma foto do telefone
 encontrou, o D19, que devolve a camada à janela depois de uma segunda
-foto, e três atualizações deste documento.
+foto, o D20, que atende quatro pedidos do dono olhando o monitor, e
+três atualizações deste documento.
 
 ---
 
@@ -433,6 +434,55 @@ devolvido pelo `render`, que deixou de ser ancestral dela. As asserções
 continuam iguais, letra por letra — só a busca passou a ser no
 documento, e o porquê está escrito no arquivo.
 
+### Quatro coisas que o dono viu na tela (D20)
+
+Três fotos do monitor, e uma leitura do que estava escrito ali.
+
+**1. O nome da seção saiu do cabeçalho.** Ele dizia "ESTANTE" em caixa
+alta, e a 20px dali o rail marcava um item "Estante" com tinta
+invertida — a mesma informação duas vezes, e a segunda ocupando uma
+linha inteira da faixa. Em toda largura em que essa linha aparece já
+existe uma navegação que marca o destino aberto com a palavra escrita: o
+rail acima de 1200px, os botões do cabeçalho entre 560 e 1200. Ficou a
+contagem ("39 obras"), que é a metade que a navegação não diz — e só na
+estante, que é a única seção em que "quantos itens" tem resposta.
+
+**2. Os atalhos do rail só existem na estante.** Estatísticas, Sortear,
+Ver arquivadas e Selecionar operam sobre a estante: as estatísticas são
+das obras, o sorteio tira uma obra da fila, o arquivo é uma vista da
+estante, a seleção marca cards que só a estante desenha. Em Social, Em
+alta e Perfil eles ficavam acesos sem nada para fazer — e "Selecionar"
+trocava de seção por baixo do dedo. Montagem condicional, não
+`display: none`: um botão escondido por CSS continua no DOM, continua
+alcançável por Tab e continua sendo lido em voz alta.
+
+**3. A pasta dentro do monitor grande estava quebrada.** Acima de 1600px
+o `.estante-com-contexto` é uma grade de duas colunas. Dentro de uma
+pasta a `Estante` devolve **três irmãos** num fragmento (cabeçalho da
+pasta, painel de quem vê a lista, cards) — e num fragmento eles viram
+três **itens** da grade, que os espalha pelas colunas que tem. Na tela: o
+painel "Quem vê esta lista" ia parar na coluna da direita, no lugar do
+contexto, e os cards começavam uma fileira abaixo dele, com um vão preto
+de ~250px entre o cabeçalho da pasta e a primeira obra.
+
+Um invólucro (`.estante-coluna`) faz a estante ser um item só, seja ela
+um elemento ou dez, e some do layout abaixo de 1600px pelo mesmo
+`display: contents` do pai. Medido a 1920×1000, depois: cabeçalho da
+pasta em y=600, painel em 643, cards em 697 — os três na coluna da
+esquerda, sem vão. A 1440 (sem coluna de contexto) nada muda.
+
+**4. O "Continuar" ficou mais descolado da meta semanal.** `margin-top:
+22px` na coluna de contexto: sem ele o título nascia colado na barra que
+atravessa a largura toda logo acima, e nada dizia que um bloco não era
+continuação do outro.
+
+**Uma varredura de fundo, junto.** Todos os `position: fixed` do app, em
+cinco larguras e em cada tela e camada que o harness consegue abrir,
+conferidos contra a armadilha do D19 (ancestral com `transform`,
+`filter`, `perspective`, `contain: paint` ou `will-change`): **nenhum
+preso, nenhum transbordo horizontal**. O único elemento fora da janela é
+o `.pular-conteudo`, que fica fora dela de propósito até receber foco.
+
 ### Riscos conhecidos
 
 3. **O que foi visto, e o que não foi.** Oito larguras × dois temas ×
@@ -473,12 +523,12 @@ um por item.
 
 Isso diverge do costume do repositório, que tem 249 PRs em squash (um
 commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
-vinte e dois: cada um é uma decisão com a medição ao lado, e cada um teve
+vinte e três: cada um é uma decisão com a medição ao lado, e cada um teve
 `npm test` verde por si — o que dá `git bisect` item a item. Se preferir
 a convenção, dá para refazer como um commit só; a branch continua
 apontando para o mesmo lugar.
 
 **Nenhum pull request foi aberto.**
 
-Vinte e dois commits — um por item, mais as atualizações deste
+Vinte e três commits — um por item, mais as atualizações deste
 documento —, com `npm test` verde em cada um.

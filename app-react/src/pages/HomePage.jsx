@@ -269,7 +269,25 @@ export default function HomePage() {
                   Um `<div>` que só aparece numa largura é mais barato
                   que dois ramos de JSX. */}
               <div className="estante-com-contexto">
-                <Estante />
+                {/* ---------- por que a estante vem embrulhada ----------
+                    `<Estante />` nem sempre devolve UM elemento: dentro
+                    de uma pasta ela devolve três irmãos (o cabeçalho da
+                    pasta, o painel de quem vê a lista e os cards). Num
+                    fragmento eles viram três ITENS da grade, e a grade
+                    tem duas colunas — o painel ia parar na coluna da
+                    direita, no lugar do contexto, e os cards começavam
+                    uma fileira abaixo dele, com um vão preto de ~250px
+                    entre o cabeçalho da pasta e a primeira obra. O dono
+                    fotografou.
+
+                    O invólucro faz a estante inteira ser UM item, seja
+                    ela um elemento ou dez. E some do layout abaixo de
+                    1600px pelo mesmo `display: contents` do pai, então
+                    fora do monitor grande a árvore continua a de
+                    sempre. */}
+                <div className="estante-coluna">
+                  <Estante />
+                </div>
                 {/* ---------- Suspense PRÓPRIO, e não o de fora ----------
                     O `Suspense` que embrulha esta seção inteira troca
                     TODO o conteúdo pelo `fallback` enquanto qualquer

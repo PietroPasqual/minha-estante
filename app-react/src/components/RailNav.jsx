@@ -377,19 +377,33 @@ export default function RailNav() {
           caminho. Abaixo, o menu continua inteiro e é ele o único: o
           rail não existe ali. Quem separa os dois é uma linha só de CSS
           (`.subbar .menu-wrap`, no bloco de 1200px), e o
-          rail-no-pc.test.js prende os dois pisos no mesmo número. */}
-      <div className="rail-extras">
-        {extra(abrirStats, IconGrafico, t("Estatísticas"))}
-        {/* "Sortear", e não "Sortear o que ler" como no menu: na tira de
+          rail-no-pc.test.js prende os dois pisos no mesmo número.
+
+          ---------- e por que eles só existem na estante ----------
+          Os quatro operam sobre a ESTANTE: as estatísticas são das
+          obras, o sorteio tira uma obra da fila, o arquivo é uma vista
+          da estante e a seleção marca cards que só a estante desenha.
+          Em Social, Em alta e Perfil eles ficavam ali, acesos, sem nada
+          para fazer — tocar em "Selecionar" no Perfil trocava de seção
+          por baixo do dedo, que é o pior jeito de um botão responder.
+
+          Montagem condicional, e não `display: none`: um botão escondido
+          por CSS continua no DOM, continua alcançável por Tab e continua
+          sendo lido em voz alta. Aqui não há nada para esconder — fora
+          da estante estes botões simplesmente não existem. */}
+      {secao === "lib" && (
+        <div className="rail-extras">
+          {extra(abrirStats, IconGrafico, t("Estatísticas"))}
+          {/* "Sortear", e não "Sortear o que ler" como no menu: na tira de
             200px a frase inteira quebra em duas linhas e desalinha das
             vizinhas, que cabem numa. O dado ao lado já diz o resto. */}
-        {extra(abrirRoleta, IconDado, t("Sortear"))}
-        {extra(
-          alternarArquivadas,
-          IconCaixa,
-          mostrarArquivadas ? t("Sair do arquivo") : t("Ver arquivadas")
-        )}
-        {/* ---------- o quarto, que não é atalho: é a única porta ----------
+          {extra(abrirRoleta, IconDado, t("Sortear"))}
+          {extra(
+            alternarArquivadas,
+            IconCaixa,
+            mostrarArquivadas ? t("Sair do arquivo") : t("Ver arquivadas")
+          )}
+          {/* ---------- o quarto, que não é atalho: é a única porta ----------
             Os três acima são atalho — abaixo de 1200px o "⋯ Mais" da
             barra continua tendo todos. Este é diferente: o menu inteiro
             some no PC, e a seleção múltipla não tem outra entrada
@@ -401,12 +415,13 @@ export default function RailNav() {
             caminho, o botão é. A dica continua no verbete do guia e na
             fileira de dicas, que é onde ela alcança quem está no
             celular. */}
-        {extra(
-          selecionarPrimeira,
-          IconMarcar,
-          selecionadas.length ? t("Sair da seleção") : t("Selecionar")
-        )}
-      </div>
+          {extra(
+            selecionarPrimeira,
+            IconMarcar,
+            selecionadas.length ? t("Sair da seleção") : t("Selecionar")
+          )}
+        </div>
+      )}
 
       {/* ---------- o rodapé de identidade ----------
           Abaixo dos três caminhos o rail ia vazio até o fim da tela. Com

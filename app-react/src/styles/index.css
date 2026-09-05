@@ -6253,14 +6253,12 @@
       margin: 10px 0 0;
       color: var(--mast-ink);
     }
-    .mast-contexto-nome {
-      font-size: var(--txt-secao);
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    /* A contagem é dado, não título: peso e cor de metadado, para o
-       olho ler "Estante" primeiro e o número depois. */
+    /* ---------- o nome da seção saiu daqui ----------
+       Havia um `.mast-contexto-nome` em caixa alta ao lado da contagem.
+       Ele dizia "ESTANTE" a 20px de um item "Estante" grifado no rail —
+       a mesma informação duas vezes, e a segunda ocupando a linha. O
+       porquê inteiro está no `Masthead.jsx`; aqui ficou só a contagem,
+       que é a metade que a navegação não diz. */
     .mast-contexto-conta {
       font-size: var(--txt-meta);
       color: rgba(var(--mast-ink-rgb), 0.7);
@@ -6296,6 +6294,13 @@
      de quem lhe dá a largura. Com `contents` a árvore de layout continua
      exatamente a de hoje. */
   .estante-com-contexto { display: contents; }
+  /* O mesmo para o invólucro de dentro. Ele existe para a estante ser UM
+     item da grade mesmo quando devolve vários irmãos (dentro de uma
+     pasta são três) — o porquê inteiro está no `HomePage.jsx`. Abaixo de
+     1600px ele também precisa sumir do layout: dois invólucros de
+     verdade entre o container e o `.cards` fariam a lista deixar de ser
+     filha direta de quem lhe dá a largura. */
+  .estante-coluna { display: contents; }
 
   @media (min-width: 1600px) {
     /* A 1600px o `#app-view.com-rail > .container` já encostou o
@@ -6319,14 +6324,25 @@
       gap: 24px;
       align-items: start;
     }
+    /* Aqui ele deixa de ser `contents` e vira caixa: é o que junta os
+       irmãos da estante num item só. `min-width: 0` pelo mesmo motivo do
+       `minmax(0, 1fr)` logo acima — um item de grade não encolhe abaixo
+       do próprio conteúdo sem isto, e um nome de obra sem espaços voltaria
+       a empurrar a coluna do contexto para fora. */
+    .estante-coluna { display: block; min-width: 0; }
     /* Ela acompanha a rolagem porque é referência, não conteúdo: descer
        a estante e perder o "Continuar" de vista devolveria o problema
        que ela existe para resolver. O `top` sai da faixa presa do
        cabeçalho mais um respiro — o mesmo cálculo que a `.social-side`
        já usa. */
+    /* O `margin-top` é a distância que o dono pediu, olhando a tela: sem
+       ele o "CONTINUAR" nascia colado na barra da meta semanal, que
+       atravessa a largura toda logo acima — dois blocos encostados, sem
+       nada dizendo que um não é continuação do outro. */
     .coluna-contexto {
       position: sticky;
       top: calc(var(--mast-faixa) + 16px);
+      margin-top: 22px;
     }
     /* O primeiro cabeçalho de bloco da coluna encosta no topo: a margem
        de 22px do `.cab-secao` existe para separar blocos IRMÃOS, e aqui

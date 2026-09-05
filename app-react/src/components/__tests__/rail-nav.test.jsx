@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, cleanup, screen, fireEvent, waitFor, act } from "@testing-library/react";
 
 const { logout } = vi.hoisted(() => ({ logout: vi.fn(async () => {}) }));
 
@@ -550,6 +550,41 @@ describe("os destinos secundários do rail", () => {
     expect(extra("Selecionar")).toBeTruthy();
   });
 
+  // ---------- e os quatro só existem na estante ----------
+  // Eles operam sobre a ESTANTE: as estatísticas são das obras, o
+  // sorteio tira uma obra da fila, o arquivo é uma vista da estante e a
+  // seleção marca cards que só a estante desenha. Em Social, Em alta e
+  // Perfil ficavam ali, acesos, sem nada para fazer — e "Selecionar"
+  // trocava de seção por baixo do dedo, que é o pior jeito de um botão
+  // responder. O dono fotografou a tela e mandou tirar.
+  it.each(["social", "alta", "perfil"])("em %s eles não existem", (secao) => {
+    montar({ secao });
+    const { container } = render(<RailNav />);
+    expect(
+      container.querySelectorAll(".rail-extra"),
+      "atalho da estante fora da estante"
+    ).toHaveLength(0);
+  });
+
+  // Montagem condicional, e não `display: none`: um botão escondido por
+  // CSS continua no DOM, continua alcançável por Tab e continua sendo
+  // lido em voz alta. Esta asserção é a que separa as duas saídas — a
+  // primeira passaria com qualquer uma.
+  it("fora da estante não sobra nem o contêiner escondido", () => {
+    montar({ secao: "perfil" });
+    const { container } = render(<RailNav />);
+    expect(container.querySelector(".rail-extras")).toBeNull();
+  });
+
+  it("voltar para a estante devolve os quatro", () => {
+    montar({ secao: "perfil" });
+    const { container, rerender } = render(<RailNav />);
+    expect(container.querySelectorAll(".rail-extra")).toHaveLength(0);
+    act(() => useStore.setState({ secao: "lib" }));
+    rerender(<RailNav />);
+    expect(container.querySelectorAll(".rail-extra")).toHaveLength(4);
+  });
+
   // ---------- este é o único que NÃO tem segunda porta ----------
   // Os outros três continuam no "⋯ Mais" abaixo de 1200px. Acima, o menu
   // inteiro some (ver `.subbar .menu-wrap` no CSS, e o piso comparado no
@@ -643,10 +678,10 @@ describe("os destinos secundários do rail", () => {
   });
 });
 
-
 // ---------- menu da conta no rodapé desktop ----------
 describe("o rodapé abre o menu da conta", () => {
-  const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Abrir opções da conta" }));
+  const abrir = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Abrir opções da conta" }));
 
   it("foto, nome e sequência formam um único botão", () => {
     montar({ streak: { atual: 16, hojeLido: true } });
