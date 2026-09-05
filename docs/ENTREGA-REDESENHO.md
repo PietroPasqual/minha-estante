@@ -150,35 +150,45 @@ E três peças de feature, todas adiadas: `BuscaCamada`, `FiltrosCamada`,
 
 ## 4. Arquivos alterados
 
-62 arquivos, +5.533 / −681. Os que mais mudaram:
+**153 arquivos, +9.026 / −1.735**, contando as vinte e nove etapas — do
+D1 à varredura, mais a documentação e o commit de formatação. Os que
+mais mudaram:
 
 ```
- app-react/src/styles/index.css                    1231 +-
- app-react/src/features/estante/Toolbar.jsx         301 +-
- app-react/src/features/estante/estante.css         273 +-
- app-react/src/components/__tests__/primitivas.test.jsx  258 +
- app-react/src/styles/__tests__/casca-do-celular.test.js 229 +
+ app-react/src/styles/index.css                          1657 +-
+ app-react/src/styles/__tests__/rail-no-pc.test.js        374 -
+ app-react/src/features/estante/estante.css               352 +-
+ app-react/src/features/estante/Toolbar.jsx               301 +-
+ app-react/src/styles/__tests__/faixa-do-meio.test.js     268 +
+ app-react/src/components/__tests__/rail-nav.test.jsx     260 +-
+ app-react/src/components/__tests__/primitivas.test.jsx   258 +
+ app-react/src/styles/__tests__/casca-do-celular.test.js  229 +
  app-react/src/styles/__tests__/tokens-de-fundacao.test.js 217 +
  app-react/src/styles/__tests__/movimento-com-limite.test.js 196 +
- app-react/src/features/estante/FiltrosCamada.jsx   181 +
- app-react/src/styles/__tests__/faixa-do-meio.test.js 157 +
- app-react/src/components/Tagbar.jsx                146 +-
- app-react/src/components/BottomNav.jsx             142 +-
- app-react/src/components/Segmentado.jsx            131 +
- app-react/src/components/BuscaCamada.jsx           127 +
- app-react/src/features/perfil/perfil.css           115 +-
- app-react/src/components/ColunaContexto.jsx        106 +
- app-react/src/components/Masthead.jsx              104 +-
- app-react/src/components/Camada.jsx                 94 +
- app-react/src/features/perfil/Perfil.jsx            93 +-
- app-react/src/hooks/useFocoPreso.js                 89 +
+ app-react/src/features/estante/FiltrosCamada.jsx         181 +
+ app-react/src/features/estante/__tests__/quatro-estados.test.jsx 163 +
+ app-react/src/components/__tests__/camada-conhece-a-janela.test.jsx 152 +
+ app-react/src/components/Tagbar.jsx                      146 +-
 ```
+
+Duas entradas dessa lista são **remoções**, e valem por si: o
+`rail-no-pc.test.js` perdeu 374 linhas e o `rail-nav.test.jsx` mudou 260
+porque o recolher do rail deixou de existir (D21) — código, CSS, estado,
+tradução e os testes que o prendiam saíram juntos.
 
 Arquivos novos de produção: `CabecalhoSecao`, `Segmentado`,
 `CardEditorial`, `Vazio`, `Camada`, `BuscaCamada`, `ColunaContexto`,
-`useFocoPreso`, `FiltrosCamada`. Nenhum arquivo removido.
+`useFocoPreso`, `FiltrosCamada`, `Modulo`. Nenhum arquivo de produção
+removido.
 
-`legacy/` intocado. Nenhum arquivo de `supabase/` alterado.
+Fora do `app-react/`: `docs/AUDITORIA-REDESENHO.md`, este documento,
+`docs/telas/` (23 imagens, três harness e um README) e um passo novo no
+`.github/workflows/ci.yml`.
+
+**As quatro linhas que não se cruzou:** `legacy/` intocado, nenhum
+arquivo de `supabase/` alterado, nenhuma dependência acrescentada ao
+`package.json`, e o `FeedCard` continua desligado. Conferido por
+`git diff` no fim, não de memória.
 
 ---
 
@@ -210,7 +220,10 @@ Nenhum dos 4.462 testes via nenhum deles, porque nenhum mede pixel. Os
 quatro estão consertados, com teste onde dava para ter teste:
 
 1. o botão de recolher o rail nascia 23px atrás da faixa escura — o
-   cabeçalho cresceu 36px e o vão era um número escrito à mão;
+   cabeçalho cresceu 36px e o vão era um número escrito à mão (as duas
+   peças desta frase saíram depois, no D21: o dono mandou tirar o
+   recolher e a linha de contexto do cabeçalho; a lição sobre medida
+   escrita à mão continua de pé);
 2. o celular ficou com DOIS campos de busca, gastando 60px antes da
    primeira obra;
 3. as alças do Perfil ("LEITOR", "TÍTULO", "NO AR") apareciam
@@ -311,7 +324,9 @@ E `masthead-nav-pc.test.jsx` teve as consultas trocadas de `getByText`
 para `getByRole("button")`: o cabeçalho ganhou a linha de contexto, e
 "Estante" passou a ser o nome do botão E o nome da seção — de propósito,
 os mesmos quatro nomes das três navegações. O que estava frouxo era a
-consulta.
+consulta. (A linha de contexto saiu no D21, mas a troca ficou: uma
+consulta que procura o BOTÃO continua sendo a certa mesmo sem o texto
+concorrente.)
 
 ### Testes novos
 
