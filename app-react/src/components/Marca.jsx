@@ -7,11 +7,15 @@
 // virado helper quando o rodapé do rail passou a mostrar o nome também.
 //
 // ---------- o que ela desenha ----------
-// A assinatura é a pilha do ícone, esticada até caber a palavra: o nome
-// mora na lombada de cima, e embaixo vêm os outros dois livros. As
-// proporções são as do `public/icone.svg`, na mesma ordem e começando na
-// mesma vertical — cheia, curta (78%), cheia — para o ícone e o topo do
-// app serem o MESMO objeto em dois tamanhos, que é o que faltava.
+// A assinatura é a pilha: o nome mora na lombada de cima, e embaixo vêm
+// os outros dois livros, cada um mais estreito e mais recuado que o de
+// cima. É pilha de mesa, e não estante — livro deitado sobre livro
+// deitado nunca fica alinhado pela esquerda.
+//
+// Do ícone vêm a CONTAGEM (três) e as CORES na ordem certa: creme,
+// vermelho, creme. O que não vem são as larguras — no `icone.svg` as
+// três começam na mesma vertical, e aqui elas afunilam. Foi escolha do
+// dono, olhando as duas na tela: reto lia como três réguas empilhadas.
 //
 // As duas barras são decoração: quem usa leitor de tela ouve "Estanty" e
 // mais nada, como antes. As tarjas da lombada são as duas marcas onde
@@ -29,8 +33,8 @@ export default function Marca() {
         Estanty
         <i className="tarja" aria-hidden="true" />
       </span>
-      <span className="bar bar-curta" aria-hidden="true" />
-      <span className="bar" aria-hidden="true" />
+      <span className="bar bar-meio" aria-hidden="true" />
+      <span className="bar bar-fim" aria-hidden="true" />
     </h1>
   );
 }

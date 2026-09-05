@@ -842,18 +842,37 @@ deitados, com o do meio mais curto e vermelho:
 
 | | ícone (`icone.svg`) | cabeçalho (`.masthead h1`) |
 |---|---|---|
-| barra 1 | cheia, creme (64 de 100) | a lombada, com o nome dentro |
-| barra 2 | curta, vermelha (50 = 78%) | `.bar-curta`, 78% |
-| barra 3 | cheia, creme (64) | `.bar`, 100% |
+| barra 1 | cheia, creme | a lombada, com o nome dentro |
+| barra 2 | curta, vermelha | `.bar-meio`, 88%, recuo 0.2em |
+| barra 3 | cheia, creme | `.bar-fim`, 70%, recuo 0.46em |
 
-Todas começam na mesma vertical — a curta encolhe só pela direita, como
-numa pilha real. É por isso que a coluna usa `align-items: stretch` e a
-regra do `#auth-view` que dava margem automática à régua **saiu**: margem
-automática no eixo cruzado de um `stretch` cancela o esticão e a barra
-colapsa para largura zero, sem erro nenhum no console. O
-`marca-e-icone.test.js` guarda as duas coisas — a proporção e a ausência
-da margem — comparando o SVG com o CSS, e não guardando números soltos:
-mexer num lado sem mexer no outro derruba o teste.
+O que passa de um para o outro é a **contagem** e a **ordem das cores**,
+não as larguras. No ícone as três começam na mesma vertical; no
+cabeçalho elas **afunilam** — cada livro mais estreito e mais recuado que
+o de cima.
+
+Isso foi decidido duas vezes. Na primeira versão as três estavam
+alinhadas pela esquerda, copiando o ícone; olhando na tela, o dono pediu
+o funil, que é a forma da assinatura original da prancha. Alinhado lia
+como três réguas empilhadas, e não como pilha de mesa — livro deitado
+sobre livro deitado nunca fica reto. O recuo é bem menor que metade do
+que se perde de largura (0,2em contra os ~0,35em que centralizariam a
+primeira), então o funil pende para a esquerda em vez de virar uma seta.
+
+A regra do `#auth-view` que dava margem automática à régua **saiu** nas
+duas versões, por motivos que se somam: hoje ela centralizaria as barras
+e apagaria o funil; na versão alinhada ela fazia pior — margem automática
+no eixo cruzado de um `stretch` cancela o esticão, e a barra colapsaria
+para largura zero sem erro nenhum no console.
+
+O `marca-e-icone.test.js` mudou junto com a decisão, no mesmo commit:
+saiu a asserção de proporção fixa (78%) e entraram as duas monotonias —
+mais estreita e mais recuada a cada linha — além das cores e da ausência
+da margem automática. Não é asserção afrouxada para aceitar regressão: é
+teste novo para desenho novo. O que não dá para conferir só a partir do
+CSS ficou de fora e virou comentário: o quanto o funil pende para a
+esquerda depende da largura da lombada, que só existe em tempo de
+desenho.
 
 **A marca escrita virou componente.** Ela aparecia em cinco telas
 (cabeçalho, entrada, apresentação e as duas páginas públicas) como cinco

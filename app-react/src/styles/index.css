@@ -863,12 +863,18 @@
      conferidas por `marca-e-icone.test.js`, que compara as duas ordens
      de barra em vez de guardar números soltos:
 
-       icone.svg      barra cheia (64)  ·  curta (50 = 78%)  ·  cheia (64)
-       .masthead h1   a lombada         ·  .bar-curta 78%    ·  .bar 100%
+       icone.svg      cheia, creme  ·  curta, vermelha  ·  cheia, creme
+       .masthead h1   a lombada     ·  .bar-meio 88%    ·  .bar-fim 70%
 
-     Todas começam na MESMA vertical, como no ícone — a curta encolhe só
-     pela direita. Por isso `align-items: stretch` e nada de margem
-     automática: uma barra centralizada aqui deixaria de ser o ícone.
+     O que passa do ícone para cá é a CONTAGEM e a ORDEM DAS CORES, não
+     as larguras. No ícone as três começam na mesma vertical; aqui elas
+     afunilam, cada uma mais estreita e mais recuada. Foi escolha do
+     dono, olhando as duas na tela — alinhado lia como três réguas
+     empilhadas, e não como uma pilha de livros.
+
+     Por isso nada de margem automática nesta coluna: centralizar as
+     barras apagaria o funil, que é justamente o desenho. É o que
+     `marca-e-icone.test.js` guarda.
 
      As cores também são as dele, e não as da assinatura solta: creme,
      vermelho, creme sobre o fundo escuro. O vermelho aparece UMA vez em
@@ -881,7 +887,7 @@
     /* O vão é 1/4 da altura da barra, como no ícone (4 para 16). Maior
        que isso e as três param de ler como uma pilha: viram um título
        com dois riscos soltos embaixo. */
-    gap: 0.055em;
+    gap: 0.075em;
     font-size: clamp(2.6rem, 11vw, 3.9rem);
     line-height: 0.92;
     text-transform: uppercase;
@@ -913,13 +919,38 @@
     background: var(--red);
     border-radius: 999px;
   }
+  /* 0.3em, e não os 0.155em com que isto nasceu: uma barra fina embaixo
+     de um nome de 62px lê como sublinhado, não como livro. A proporção
+     do ícone (altura 16 numa barra de 64) é impossível aqui — a palavra
+     é cinco vezes mais larga que alta —, então o que se preserva é o
+     PESO: a barra tem de parecer um objeto empilhável, e o vão continua
+     em 1/4 dela. */
   .masthead h1 .bar {
     display: block;
-    height: 0.22em;
+    height: 0.3em;
     background: var(--mast-ink);
     border-radius: 0.05em;
   }
-  .masthead h1 .bar-curta { width: 78%; background: var(--red); }
+  /* ---------- o funil ----------
+     Cada livro é mais estreito E mais recuado que o de cima. É pilha de
+     mesa, não estante: livro deitado sobre livro deitado nunca fica
+     alinhado pela esquerda, e as duas coisas têm de andar juntas —
+     estreitar sem recuar dá um triângulo encostado na margem, recuar sem
+     estreitar dá uma escada. O recuo é bem MENOR que metade do que se
+     perde de largura (0.2em contra os ~0.35em que centralizariam a
+     primeira), então o funil pende para a esquerda em vez de virar uma
+     seta apontando para baixo. Só as duas monotonias — mais estreita e
+     mais recuada a cada linha — dá para conferir a partir do CSS
+     sozinho, e é o que o teste guarda. */
+  .masthead h1 .bar-meio {
+    width: 88%;
+    margin-left: 0.2em;
+    background: var(--red);
+  }
+  .masthead h1 .bar-fim {
+    width: 70%;
+    margin-left: 0.46em;
+  }
   .stamp {
     position: absolute;
     top: 2px; right: 0;

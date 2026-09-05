@@ -57,30 +57,53 @@ describe("o cabeçalho repete a mesma pilha", () => {
     expect(m, `${seletor} não existe mais no index.css`).toBeTruthy();
     return m[1];
   };
+  const largura = (seletor) => {
+    const m = bloco(seletor).match(/width:\s*([\d.]+)%/);
+    expect(m, `${seletor} precisa de uma largura em %`).toBeTruthy();
+    return Number(m[1]);
+  };
+  const recuo = (seletor) => {
+    const m = bloco(seletor).match(/margin-left:\s*([\d.]+)em/);
+    expect(m, `${seletor} precisa de um recuo em em`).toBeTruthy();
+    return Number(m[1]);
+  };
 
-  it("a barra curta do topo tem a mesma proporção da curta do ícone", () => {
-    const proporcao = Number(barras[1].width) / Number(barras[0].width);
-    const m = bloco(".masthead h1 .bar-curta").match(/width:\s*([\d.]+)%/);
-    expect(m, "a `.bar-curta` precisa de uma largura em %").toBeTruthy();
-    // Uma casa de tolerância: 50/64 é 78,125%, e escrever 78% é a mesma
-    // decisão. Trocar por 60% no ícone e esquecer daqui, não.
-    expect(Number(m[1]) / 100).toBeCloseTo(proporcao, 2);
+  it("são três, e as cores vêm do ícone na mesma ordem", () => {
+    // A lombada é a primeira barra: ela carrega o nome, então o creme é
+    // o contorno em vez do preenchimento.
+    expect(bloco(".masthead h1 .lombada")).toMatch(/border:[^;]*var\(--mast-ink\)/);
+    expect(bloco(".masthead h1 .bar-meio")).toMatch(/background:\s*var\(--red\)/);
+    expect(bloco(".masthead h1 .bar")).toMatch(/background:\s*var\(--mast-ink\)/);
+    // E o vermelho é o do MEIO nos dois, que é o que impede a marca de
+    // virar um bloco vermelho.
+    expect(barras.findIndex((b) => b.fill.toUpperCase() === "#E23B2E")).toBe(1);
   });
 
-  it("a curta é a vermelha aqui também, e as cheias são as claras", () => {
-    expect(bloco(".masthead h1 .bar-curta")).toMatch(/background:\s*var\(--red\)/);
-    expect(bloco(".masthead h1 .bar")).toMatch(/background:\s*var\(--mast-ink\)/);
+  // ---------- o que o cabeçalho NÃO copia do ícone ----------
+  // No ícone as três barras começam na mesma vertical. Aqui elas
+  // afunilam — cada uma mais estreita e mais recuada que a de cima —
+  // porque uma pilha de mesa não fica alinhada pela esquerda, e porque
+  // alinhado lia como três réguas empilhadas. A troca foi olhada na
+  // tela e é deliberada; este teste passou a guardar o funil no lugar
+  // do alinhamento, e não a afrouxar a regra antiga.
+  it("afunila: cada livro é mais estreito que o de cima", () => {
+    expect(largura(".masthead h1 .bar-meio")).toBeLessThan(100);
+    expect(largura(".masthead h1 .bar-fim")).toBeLessThan(largura(".masthead h1 .bar-meio"));
+  });
+
+  it("e mais recuado, senão vira um triângulo encostado na margem", () => {
+    expect(recuo(".masthead h1 .bar-fim")).toBeGreaterThan(recuo(".masthead h1 .bar-meio"));
   });
 
   // ---------- a armadilha que este arquivo existe para pegar ----------
-  // A pilha só fica alinhada porque a coluna estica as barras até a
-  // largura da lombada. Margem automática no eixo cruzado CANCELA o
-  // esticão — a barra colapsa para largura zero e some, sem erro nenhum
-  // no console. Era exatamente o que a regra do `#auth-view` fazia, e
-  // ela passava despercebida porque só valia numa tela.
-  it("a coluna estica as barras, e ninguém as centraliza por margem", () => {
-    expect(bloco(".masthead h1")).toMatch(/align-items:\s*stretch/);
+  // Margem automática aqui centralizaria as barras e apagaria o funil —
+  // e antes das larguras explícitas ela fazia pior: no eixo cruzado de
+  // um `stretch`, `margin: auto` cancela o esticão e a barra colapsa
+  // para largura zero, sem erro nenhum no console. Era exatamente o que
+  // a regra do `#auth-view` fazia, e passava despercebida porque só
+  // valia numa tela.
+  it("ninguém centraliza as barras por margem", () => {
     const auto = css.match(/\.masthead h1 \.bar[^{]*\{[^}]*margin-(left|right):\s*auto/);
-    expect(auto, "margem automática aqui zera a largura da barra").toBeNull();
+    expect(auto, "margem automática aqui apaga o funil").toBeNull();
   });
 });
