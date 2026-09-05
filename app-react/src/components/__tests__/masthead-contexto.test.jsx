@@ -18,7 +18,6 @@ vi.mock("../../services/estanteService", () => ({
 }));
 
 import { useStore } from "../../store/useStore";
-import { TAG_ARQUIVO } from "../../lib/arquivo";
 import Masthead from "../Masthead";
 
 const obra = (id, extra = {}) => ({
@@ -48,50 +47,36 @@ afterEach(cleanup);
 
 const contexto = () => document.querySelector(".mast-contexto");
 
-// ---------- o nome da seção saiu do cabeçalho ----------
-// Ele dizia "ESTANTE" em caixa alta, e a 20px dali o rail marcava um
-// item "Estante" com tinta invertida — a mesma informação duas vezes, e
-// a segunda ocupando uma linha inteira da faixa. O dono olhou a tela e
-// mandou tirar; em toda largura em que esta linha aparece existe uma
-// navegação que já marca o destino aberto, com a palavra escrita (o rail
-// acima de 1200px, os botões do cabeçalho entre 560 e 1200).
+// ---------- a linha de contexto do cabeçalho não existe mais ----------
+// Ela dizia o NOME da seção aberta e a contagem de obras. As duas
+// metades saíram, e por motivos diferentes:
 //
-// O que ficou é a contagem, que é a metade que a navegação NÃO diz.
+// O nome, porque em toda largura em que a linha aparecia já havia uma
+// navegação marcando o destino aberto com a palavra escrita — o rail
+// acima de 1200px, os botões do próprio cabeçalho entre 560 e 1200.
+//
+// A contagem, porque era a TERCEIRA cópia. Numa foto do monitor,
+// "40 obras" aparecia aqui, de novo na barra de trabalho logo abaixo do
+// campo de busca, e uma terceira vez na aba "TODOS 40". As duas de baixo
+// ficam ao lado do que contam; esta ficava numa faixa à parte, longe da
+// lista, e era a única das três que ninguém tinha pedido.
+//
+// Este arquivo nasceu no commit anterior guardando a versão com a
+// contagem. Mudou junto com a decisão, no commit que a mudou: guardar a
+// ausência é o que impede a linha de voltar por engano.
 describe("o contexto do cabeçalho", () => {
-  it("na estante diz quantas obras, e só isso", () => {
-    montar({ obras: [obra("1"), obra("2"), obra("3")] });
-    render(<Masthead />);
-    expect(contexto().textContent.trim()).toBe("3 obras");
-  });
-
-  it("não repete o nome da seção que a navegação já marca", () => {
-    montar({ obras: [obra("1")] });
-    render(<Masthead />);
-    expect(contexto().textContent).not.toMatch(/estante/i);
-  });
-
-  it("uma obra é 'obra', não 'obras'", () => {
-    montar({ obras: [obra("1")] });
-    render(<Masthead />);
-    expect(contexto().textContent.trim()).toBe("1 obra");
-  });
-
-  // A contagem conta o mesmo conjunto que a lista desenha. Se somasse as
-  // arquivadas, ela diria um número que a tela abaixo não confirma.
-  it("obra arquivada não entra na conta", () => {
-    montar({
-      // Arquivar é uma TAG reservada, não uma coluna — ver `lib/arquivo.js`.
-      obras: [obra("1"), obra("2", { tags: [TAG_ARQUIVO] })],
-    });
-    render(<Masthead />);
-    expect(contexto().textContent.trim()).toBe("1 obra");
-  });
-
-  // Sem o nome da seção, nas outras três a linha não teria conteúdo
-  // nenhum — e um parágrafo vazio ainda ocupa a margem que o CSS lhe dá.
-  it.each(["social", "alta", "perfil"])("em %s a linha não existe", (secao) => {
-    montar({ secao, obras: [obra("1")] });
+  it.each(["lib", "social", "alta", "perfil"])("em %s a linha não existe", (secao) => {
+    montar({ secao, obras: [obra("1"), obra("2")] });
     render(<Masthead />);
     expect(contexto()).toBeNull();
+  });
+
+  // A contagem não some do app — ela some DESTE lugar. Quem a quiser tem
+  // dois lugares a menos de 200px de distância, e os dois estão ao lado
+  // da lista que contam. Esta asserção é sobre o cabeçalho e só ele.
+  it("o cabeçalho não conta obras em lugar nenhum", () => {
+    montar({ obras: [obra("1"), obra("2"), obra("3")] });
+    const { container } = render(<Masthead />);
+    expect(container.textContent).not.toMatch(/\d+\s+obras?/i);
   });
 });

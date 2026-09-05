@@ -10,9 +10,9 @@ import { traduzir } from "./i18n";
 //
 // O preço é que a falta é SILENCIOSA. Nada avisa, nenhum teste cai, e a
 // tela em inglês mostra uma frase em português sem que ninguém perceba —
-// foi assim que "Expandir menu" e "Recolher menu" ficaram de fora desde
-// que o rail nasceu, justamente nos dois atributos que o leitor de tela
-// anuncia (`aria-label` e `title`).
+// foi assim que as duas faces do antigo botão de recolher o rail ficaram
+// de fora desde que ele nasceu, justamente nos dois atributos que o
+// leitor de tela anuncia (`aria-label` e `title`).
 //
 // Este teste é o aviso que não existia. Ele varre o código atrás de todo
 // `t("…")` e `traduzir(idioma, "…")` e confere um por um. Quem acrescentar
@@ -90,15 +90,12 @@ describe("o dicionário cobre tudo que o app manda traduzir", () => {
   });
 });
 
-// ---------- e as duas que motivaram tudo isto ----------
-describe("o botão de recolher o rail fala inglês", () => {
-  it("as duas faces do botão traduzem", () => {
-    expect(traduzir("en", "Recolher menu")).toBe("Collapse menu");
-    expect(traduzir("en", "Expandir menu")).toBe("Expand menu");
-  });
-
-  it("em português continuam como estão", () => {
-    expect(traduzir("pt", "Recolher menu")).toBe("Recolher menu");
-    expect(traduzir("pt", "Expandir menu")).toBe("Expandir menu");
-  });
-});
+// ---------- as duas que motivaram tudo isto não existem mais ----------
+// Elas eram do botão que recolhia o rail, removido a pedido do dono
+// ("somente deixar normal"). As chaves saíram do dicionário junto com
+// ele, e este par de casos saiu junto com as chaves: um teste que
+// afirmasse a tradução de um texto que ninguém mais mostra guardaria o
+// dicionário contra a limpeza dele.
+//
+// A varredura acima é o que ficou, e é a parte que valia: ela vale para
+// TODA chave, não para estas duas.

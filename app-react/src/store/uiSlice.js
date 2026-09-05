@@ -105,14 +105,13 @@ export const criarUiSlice = (set, get) => ({
   // Só o PC tem rail, e nem todo mundo quer 200px dele o tempo todo —
   // recolhido ele vira uma tira de ícones e devolve 136px ao conteúdo.
   //
-  // Recolher NÃO é esconder: a navegação continua na tela, porque
-  // escondê-la de vez deixaria o PC sem caminho nenhum à vista, que é
-  // exatamente o defeito que o rail existe para consertar.
-  //
-  // Lido como texto porque o localStorage só guarda texto: `"1"` é
-  // recolhido, qualquer outra coisa (inclusive a ausência) é aberto —
-  // ou seja, quem nunca tocou no botão vê o rail inteiro.
-  railRecolhido: ler("estante:rail-recolhido") === "1",
+  // ---------- o rail não recolhe mais ----------
+  // Havia um `railRecolhido` aqui, lido de `estante:rail-recolhido`. O
+  // dono mandou tirar o botão que o alternava ("somente deixar normal"),
+  // e o campo teve de ir junto: gravado como estava, quem tivesse
+  // recolhido o rail uma vez ficaria preso na tira de ícones para
+  // sempre, sem porta para voltar. A chave antiga fica no navegador de
+  // quem a tem e ninguém mais a lê.
 
   formAberto: null, // null | obra (editar) | {} (nova)
 
@@ -344,12 +343,6 @@ export const criarUiSlice = (set, get) => ({
   abrirRoleta: () => set({ roletaAberta: true }),
 
   fecharRoleta: () => set({ roletaAberta: false }),
-
-  alternarRail: () => {
-    const railRecolhido = !get().railRecolhido;
-    escrever("estante:rail-recolhido", railRecolhido ? "1" : "0");
-    set({ railRecolhido });
-  },
 
   abrirGuia: () => set({ guiaAberto: true }),
 

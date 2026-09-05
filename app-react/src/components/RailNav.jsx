@@ -6,8 +6,6 @@ import {
   IconPessoas,
   IconPerfil,
   IconChama,
-  IconChevronEsq,
-  IconChevronDir,
   IconGrafico,
   IconDado,
   IconCaixa,
@@ -64,8 +62,6 @@ export default function RailNav() {
     user,
     naoLidas,
     idioma,
-    railRecolhido,
-    alternarRail,
     abrirStats,
     abrirRoleta,
     alternarArquivadas,
@@ -98,8 +94,6 @@ export default function RailNav() {
     "user",
     "naoLidas",
     "idioma",
-    "railRecolhido",
-    "alternarRail",
     "perfil",
     "streak",
     // Os três secundários, que a barra da estante guardava no "⋯ Mais".
@@ -252,18 +246,6 @@ export default function RailNav() {
       aria-current={secao === chave ? "page" : undefined}
       data-nav={chave}
       onClick={aoTocar}
-      // ---------- o `title` só quando o rótulo não está à vista ----------
-      // Recolhido sobra o ícone, e ícone sozinho é adivinhação para quem
-      // usa mouse. O `title` é o que o ponteiro descobre parando em cima.
-      //
-      // Condicional, e não sempre: com o rótulo visível o balão repetiria
-      // a palavra que já está escrita ao lado, a 11px de distância.
-      //
-      // Isto NÃO substitui o rótulo fora da tela (ver `.rail-recolhido
-      // .rail-txt` no CSS): `title` é dica de mouse, não nome acessível
-      // confiável — leitor de tela nenhum garante lê-lo. Os dois cobrem
-      // gente diferente.
-      title={railRecolhido ? rotulo : undefined}
     >
       <span className="rail-ico" aria-hidden="true">
         <Icone />
@@ -278,13 +260,7 @@ export default function RailNav() {
   // mais: metade do que o `item` faz (`aria-current`, a classe `ativo`, o
   // `data-nav`) não teria sentido aqui.
   const extra = (aoTocar, Icone, rotulo) => (
-    <button
-      className="rail-extra"
-      onClick={aoTocar}
-      // Mesma regra dos caminhos: o balão só quando o rótulo não está à
-      // vista, senão ele repete a palavra escrita ao lado.
-      title={railRecolhido ? rotulo : undefined}
-    >
+    <button className="rail-extra" onClick={aoTocar}>
       <span className="rail-ico" aria-hidden="true">
         <Icone />
       </span>
@@ -300,36 +276,23 @@ export default function RailNav() {
     // O `aria-label` continua sendo o nome anunciado da região — o `id`
     // não concorre com ele.
     <nav id="rail-nav" className="rail" aria-label={t("Navegação principal")}>
-      {/* ---------- recolher não é esconder ----------
-          Recolhido, o rail vira uma tira de ícones e devolve 136px ao
-          conteúdo — mas continua na tela. Esconder de vez deixaria o PC
-          sem caminho nenhum à vista, que é o defeito que este componente
-          existe para consertar.
+      {/* ---------- não há mais botão de recolher ----------
+          O rail tinha um botão que o encolhia para uma tira de 64px, só
+          ícones, com o rótulo de cada item fora da tela e um `title`
+          entrando no lugar dele. O dono mandou tirar, olhando a tela:
+          "somente deixar normal".
 
-          O rótulo do botão é o que o toque FAZ, não o estado atual — o
-          mesmo padrão do seletor de idioma no cabeçalho, que mostra a
-          língua para onde vai. `aria-expanded` conta o estado a quem usa
-          leitor de tela, que é onde essa informação pertence.
+          O estado morreu junto — não bastava esconder o botão. Ele era
+          gravado em `localStorage` (`estante:rail-recolhido`), então
+          quem tivesse recolhido uma vez ficaria preso na tira de ícones
+          para sempre, sem porta nenhuma para voltar. Sumiram o campo da
+          loja, a ação, a classe no `#app-view` e as regras de CSS que
+          dependiam dela.
 
-          ---------- e `aria-controls` diz o estado DE QUÊ ----------
-          Sozinho, o `aria-expanded` anuncia "recolhido" sem dizer o que
-          foi recolhido: a pessoa ouve um estado solto. O `aria-controls`
-          amarra o botão à região que ele encolhe, e aí o anúncio passa a
-          ser sobre a "Navegação principal". */}
-      <button
-        className="rail-alternar"
-        onClick={alternarRail}
-        aria-expanded={!railRecolhido}
-        aria-controls="rail-nav"
-        aria-label={railRecolhido ? t("Expandir menu") : t("Recolher menu")}
-        title={railRecolhido ? t("Expandir menu") : t("Recolher menu")}
-      >
-        {/* A ponta aponta para onde a tira VAI, não para onde ela está —
-            o mesmo critério do `aria-label` logo acima. */}
-        <span className="rail-alternar-ico" aria-hidden="true">
-          {railRecolhido ? <IconChevronDir /> : <IconChevronEsq />}
-        </span>
-      </button>
+          Com o rótulo sempre à vista, o `title` de cada item saiu
+          também: ele existia para o caso de o ícone estar sozinho, e
+          repetir a palavra escrita a 11px de distância é balão sem
+          função. */}
       <div className="rail-itens">
         {item("lib", () => setSecao("lib"), IconLivroFechado, t("Estante"))}
         {item(

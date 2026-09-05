@@ -186,40 +186,6 @@ describe("o cabeçalho não é cortado pelo rail", () => {
   });
 });
 
-// ---------- recolher é uma largura, não um `display: none` ----------
-describe("o rail recolhido continua sendo navegação", () => {
-  it("recolher só troca a MEDIDA, e no ancestral", () => {
-    // A variável é redefinida no `#app-view` porque quem a lê são os
-    // filhos da tira. O recuo do conteúdo e a sangria do cabeçalho NÃO
-    // leem mais essa medida: eles leem `--rail-reserva`, que é constante
-    // — é o que faz a página ficar parada ao recolher.
-    const rec = de("#app-view.com-rail.rail-recolhido");
-    expect(rec.length, "sumiu o estado recolhido").toBe(1);
-    expect(rec[0].corpo).toMatch(/--rail-largura:\s*\d+px/);
-    expect(rec[0].contexto).toMatch(/min-width/);
-  });
-
-  it("nada esconde o rail inteiro no estado recolhido", () => {
-    // `display: none` no rail recolhido deixaria o PC sem caminho nenhum
-    // à vista — o defeito que o rail existe para consertar.
-    const recolhidas = regras.filter((r) => /\.rail-recolhido/.test(r.sel));
-    for (const r of recolhidas) {
-      if (/^\.rail-recolhido\s*$|\.rail-recolhido \.rail$/.test(r.sel)) {
-        expect(r.corpo).not.toMatch(/display:\s*none/);
-      }
-    }
-    // e o que some é só o RÓTULO, não o botão
-    const some = regras.filter((r) => /rail-recolhido .rail-txt/.test(r.sel));
-    expect(some.length).toBeGreaterThan(0);
-  });
-
-  it("o estado recolhido é todo do PC", () => {
-    for (const r of regras.filter((x) => /rail-recolhido/.test(x.sel))) {
-      expect(r.contexto).toMatch(/min-width/);
-    }
-  });
-});
-
 // ---------- a faixa de 560 a 1200px ----------
 // O documento avisava que é "a que mais provavelmente quebra": ali o
 // `.bottom-nav` já sumiu (só existe até 559px) e o rail ainda não
@@ -341,18 +307,13 @@ describe("o rodapé ocupa o vão da coluna", () => {
     expect(rodape.contexto).toMatch(/min-width/);
   });
 
-  // Com 64px de largura não cabe nome nem chip; o avatar é o que ainda
-  // se reconhece. Mesmo critério do `.rail-txt`, que já some ali.
-  it("recolhido, sobra o avatar", () => {
-    const some = regras.filter((r) => /\.rail-recolhido \.rail-eu/.test(r.sel));
-    expect(some.length, "o nome e o chip não somem ao recolher").toBeGreaterThan(0);
-    for (const r of some) {
-      expect(r.corpo).toMatch(/display:\s*none/);
-      expect(r.contexto).toMatch(/min-width/);
-    }
-    // e o avatar NÃO some junto
-    const avatar = regras.filter((r) => /\.rail-recolhido .*\.rail-avatar/.test(r.sel));
-    for (const r of avatar) expect(r.corpo).not.toMatch(/display:\s*none/);
+  // ---------- e o rodapé não tem mais um segundo estado ----------
+  // Aqui se exigia que, com a tira recolhida, o nome e o chip sumissem e
+  // sobrasse o avatar. O recolher saiu (ver a nota no fim do arquivo), e
+  // com ele o único estado em que o rodapé mudava de forma. Esta
+  // asserção é o que restou da pergunta: nada esconde o rodapé.
+  it("o rodapé não é escondido em estado nenhum", () => {
+    for (const r of de(".rail-rodape")) expect(r.corpo).not.toMatch(/display:\s*none/);
   });
 
   // O nome de 47 letras do teste do cabeçalho cabe aqui também: numa
@@ -377,131 +338,6 @@ describe("o rodapé ocupa o vão da coluna", () => {
   });
 });
 
-// ---------- recolhido, os caminhos precisam continuar tendo NOME ----------
-// O ícone de cada item é `aria-hidden="true"`, então o único texto do
-// `<button>` é o `.rail-txt`. Ele levava `display: none` no estado
-// recolhido — e `display: none` some do leitor de tela, não só da vista.
-// Resultado: os TRÊS caminhos do PC viravam três botões sem nome.
-//
-// Este projeto já tinha topado com isso e registrado a resposta no
-// comentário do `.sr-only`: o BottomNav ficou com o rótulo fora da tela,
-// e não escondido, quando virou quatro ícones.
-//
-// ---------- e por que o guarda é daqui, e não do teste de componente ----------
-// Em jsdom não existe folha de estilo aplicada: o `rail-nav.test.jsx`
-// enxerga o texto no DOM tanto com `display: none` quanto sem. Ele não
-// tem como cair se alguém reverter isto. Só a leitura do CSS pega.
-describe("recolhido, o rótulo sai da tela em vez de sumir", () => {
-  const regraDoRotulo = () => regras.filter((r) => /\.rail-recolhido\s+\.rail-txt/.test(r.sel));
-
-  it("a regra existe e continua sendo só do PC", () => {
-    const rs = regraDoRotulo();
-    expect(rs.length, "sumiu a regra do rótulo recolhido").toBeGreaterThan(0);
-    for (const r of rs) expect(r.contexto).toMatch(/min-width/);
-  });
-
-  it("ela NÃO esconde o rótulo", () => {
-    for (const r of regraDoRotulo()) {
-      expect(
-        semComentario(r.corpo),
-        "`display: none` tira o rótulo do leitor de tela: os caminhos ficam sem nome"
-      ).not.toMatch(/display:\s*none/);
-    }
-  });
-
-  it("ela usa a mesma receita do `.sr-only`", () => {
-    const corpo = semComentario(regraDoRotulo()[0].corpo);
-    // as três que fazem o trabalho: fora do fluxo, sem tamanho, recortada
-    expect(corpo).toMatch(/position:\s*absolute/);
-    expect(corpo).toMatch(/width:\s*1px/);
-    expect(corpo).toMatch(/clip:\s*rect\(0,\s*0,\s*0,\s*0\)/);
-  });
-
-  // O `.con-badge` continua com `display: none` de propósito — é o item
-  // C2, uma decisão de produto em aberto. O que se guarda aqui é que as
-  // duas coisas ficaram em regras SEPARADAS: juntas, o rótulo herdava o
-  // destino do contador, que é exatamente como ele tinha ido parar no
-  // `display: none`.
-  //
-  // ---------- e por que NÃO se olha o seletor ----------
-  // A tentação era conferir que `r.sel` não contém `con-badge`. Não
-  // funciona, e o mutante provou: o `analisarCss` devolve UMA ENTRADA
-  // POR SELETOR (está escrito no topo dele — `a, b { }` vira duas), então
-  // `r.sel` nunca é uma lista e a checagem não podia falhar nunca.
-  //
-  // O que denuncia a fusão é o CORPO: reunidos, o contador passaria a
-  // receber a receita do `.sr-only` em vez do `display: none`.
-  // ---------- e o contador tem regra SÓ DELE ----------
-  // Quando os dois dividiam uma regra, o rótulo herdou o `display: none`
-  // que era do contador — foi assim que o defeito nasceu. Separados,
-  // cada um pôde seguir o seu caminho: o rótulo saiu para fora da tela
-  // (aqui) e o contador ganhou um canto próprio (item C2, no bloco lá
-  // embaixo).
-  //
-  // Esta asserção já cobrou `display: none` do contador, porque era o
-  // estado dele na época. Deixou de cobrar quando o C2 o trouxe de
-  // volta: o que importa é a SEPARAÇÃO, e não o valor que cada um tem
-  // num dado momento.
-  it("o contador de convites tem regra própria", () => {
-    const badge = regras.filter((r) => /\.rail-recolhido\s+\.con-badge/.test(r.sel));
-    expect(badge.length, "sumiu a regra do contador recolhido").toBeGreaterThan(0);
-    for (const r of badge) {
-      // o parser dá a linha: mesma linha = voltaram a ser a mesma regra
-      expect(r.linha, "rótulo e contador voltaram a dividir a regra").not.toBe(
-        regraDoRotulo()[0].linha
-      );
-    }
-  });
-});
-
-// ---------- recolhido, os DOIS avisos do Social sobrevivem ----------
-// O contador de convites levava `display: none` no estado recolhido,
-// enquanto a bolinha de "não lida" sobrevivia e ainda ganhava um canto.
-// Dois avisos do mesmo item, com destinos opostos.
-//
-// O que fecha a questão é que o convite não sobrava em lugar nenhum: o
-// `.con-badge` do Masthead mora dentro de `.logout-btn.desktop-only`, e
-// essa classe é `display: none` a partir de 1200px — exatamente onde o
-// rail existe. Recolhido, o convite parado ficava invisível na tela
-// inteira.
-//
-// Medido no Chromium com o DOM real, nos dois temas, a 1200 e 1600px,
-// com 1, 2 e 3 dígitos:
-//
-//   item 36px   badge 18x14 / 24x14 / 30x14   sobrepõe=não   vaza=não
-describe("recolhido, o convite parado continua à vista", () => {
-  const doBadge = () => regras.filter((r) => /\.rail-recolhido\s+\.con-badge/.test(r.sel));
-  const doPonto = () => regras.filter((r) => /\.rail-recolhido\s+\.rail-ponto/.test(r.sel));
-
-  it("o contador não é mais escondido", () => {
-    const rs = doBadge();
-    expect(rs.length, "sumiu a regra do contador recolhido").toBeGreaterThan(0);
-    for (const r of rs) {
-      expect(
-        semComentario(r.corpo),
-        "recolhido, o convite volta a não existir em tela nenhuma"
-      ).not.toMatch(/display:\s*none/);
-    }
-  });
-
-  it("ele ganha um canto próprio, como a bolinha", () => {
-    expect(semComentario(doBadge()[0].corpo)).toMatch(/position:\s*absolute/);
-  });
-
-  // ---------- e os dois cantos são em eixos opostos ----------
-  // Em 36px úteis, dois indicadores no mesmo eixo horizontal se
-  // encostam já com dois dígitos: o badge iria de 5 a 25px e a bolinha
-  // começa em 23px. A separação tem de ser VERTICAL — é o único eixo
-  // que sobra.
-  it("um ancora em cima e o outro embaixo", () => {
-    const badge = semComentario(doBadge()[0].corpo);
-    const ponto = semComentario(doPonto()[0].corpo);
-    expect(ponto, "a bolinha saiu do topo").toMatch(/top:\s*\d/);
-    expect(badge, "o número subiu para o mesmo eixo da bolinha").toMatch(/bottom:\s*\d/);
-    expect(badge, "o número foi para o topo, onde a bolinha já está").not.toMatch(/top:\s*\d/);
-  });
-});
-
 // ---------- C6: a bolinha continua sendo bolinha ----------
 // Perguntado se ela não deveria virar número, como o contador do mesmo
 // item. Não deveria, e o motivo está no dado: `naoLidas` guarda IDS DE
@@ -519,154 +355,6 @@ describe("os dois avisos falam línguas diferentes de propósito", () => {
     expect(corpo).toMatch(/border-radius:\s*50%/);
     expect(corpo).toMatch(/width:\s*\d+px/);
     expect(corpo).toMatch(/height:\s*\d+px/);
-  });
-});
-
-// ---------- o botão de recolher, e o movimento da tira ----------
-// Ele era `width: 100%`: a pegada de um caminho, para mostrar uma seta.
-// E a tira saltava de 200px para 64px em um quadro.
-//
-// Medido no Chromium, nos dois temas, a 1200 e 1600px:
-//
-//   aberto     botão x=14 y=200  32x32
-//   recolhido  botão x=14 y=200  32x32   -> não anda
-//   transição do rail: width 0.2s cubic-bezier(.16,1,.3,1)
-describe("o botão de recolher não foge do ponteiro", () => {
-  const btn = () => de(".rail-alternar").find((r) => /width:/.test(r.corpo));
-
-  it("é um quadrado, e não a largura da tira", () => {
-    const corpo = semComentario(btn().corpo);
-    // `(?<!-)` porque o botão TEM um `max-width: 100%` — o teto que o C8
-    // pôs para ele encolher em vez de vazar. Sem a âncora, a regex casa
-    // com o teto e acusa o defeito contrário do que existe.
-    expect(corpo, "voltou a ocupar a linha inteira").not.toMatch(/(?<!-)\bwidth:\s*100%/);
-    expect(corpo).toMatch(/(?<!-)\bwidth:\s*3[0-9]px/);
-    // o quadrado vem do `aspect-ratio`, e não de uma altura fixa igual à
-    // largura: com altura fixa o `max-width` do C8 morderia só um lado e
-    // o botão viraria retângulo
-    expect(corpo).toMatch(/aspect-ratio:\s*1/);
-  });
-
-  // ---------- o guarda que importa ----------
-  // Este é o botão que muda a largura da tira: ancorado à DIREITA ele
-  // andaria 136px entre um clique e o seguinte (aberto x=154, recolhido
-  // x=18), e o segundo clique cairia no vazio. À esquerda, a caixa útil
-  // começa em 14px nos dois estados.
-  //
-  // O `.rail` é flex em coluna, onde `align-items` nasce `stretch` — sem
-  // o `flex-start` o botão volta à largura cheia sozinho, mesmo com o
-  // `width` declarado.
-  it("ancora à esquerda, que é o lado que não se move", () => {
-    const corpo = semComentario(btn().corpo);
-    expect(corpo, "sem isto o `stretch` do flex devolve a largura cheia").toMatch(
-      /align-self:\s*flex-start/
-    );
-    expect(corpo, "à direita ele andaria 136px entre os dois estados").not.toMatch(
-      /align-self:\s*flex-end|margin-left:\s*auto/
-    );
-  });
-
-  // Ele não tinha reação nenhuma ao ponteiro, enquanto todo controle do
-  // app responde. Mas a sombra sólida deslocada é dos CAMINHOS: copiá-la
-  // promoveria o botão ao peso dos três que ele acompanha. A resposta é
-  // por tinta.
-  it("responde ao ponteiro e ao clique, sem virar caminho", () => {
-    const hover = regras.filter((r) => /\.rail-alternar:hover/.test(r.sel));
-    expect(hover.length, "o botão continua sem reação nenhuma ao ponteiro").toBeGreaterThan(0);
-    for (const r of hover) {
-      expect(r.corpo).toMatch(/color:/);
-      expect(r.corpo, "a sombra dos caminhos não é deste botão").not.toMatch(/box-shadow/);
-    }
-    const ativo = regras.filter((r) => /\.rail-alternar:active/.test(r.sel));
-    expect(ativo.length, "sem `:active`, o clique não dá retorno nenhum").toBeGreaterThan(0);
-  });
-});
-
-describe("recolher é um movimento, não um salto", () => {
-  it("a tira transiciona a largura", () => {
-    const rail = de(".rail").find((r) => /position:\s*fixed/.test(r.corpo));
-    const corpo = semComentario(rail.corpo);
-    expect(corpo, "a tira volta a saltar de 200px para 64px em um quadro").toMatch(
-      /transition:\s*width/
-    );
-    expect(corpo, "a transição precisa da curva do app").toMatch(/var\(--ease\)/);
-  });
-
-  // ---------- e NADA que leia a reserva pode transicionar ----------
-  // Animar o `padding-left` do `#app-view` devolveria o escorregão da
-  // página inteira que o rail-parado.test.js guarda: a tira deixaria de
-  // ser a única coisa a se mexer.
-  it("o conteúdo não é animado junto", () => {
-    const suspeitos = regras.filter(
-      (r) => /#app-view/.test(r.sel) && /transition:[^;]*padding/.test(semComentario(r.corpo))
-    );
-    expect(
-      suspeitos.map((r) => r.sel),
-      "animar o recuo do conteúdo traz de volta o escorregão da página"
-    ).toEqual([]);
-  });
-
-  // A regra global usa `*` com `!important`, então alcança o `.rail` sem
-  // ninguém precisar repetir nada aqui. Este teste é o que garante que
-  // ela continua existindo com esse alcance.
-  it("quem pediu menos movimento não vê a transição", () => {
-    expect(css).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*\s*\{[^}]*transition:\s*none\s*!important/
-    );
-  });
-});
-
-// ---------- nada na tira estreita passa raspando ----------
-// O avatar mantinha os 34px do estado aberto dentro de 36px úteis (64px
-// de tira menos 14px de respiro de cada lado). Passava por 2px, e só
-// porque tudo aqui é `border-box`.
-//
-// Medido no Chromium, mexendo só no respiro da tira, ANTES:
-//
-//   respiro 14  útil 36  avatar 34  sobra  2  ok
-//   respiro 15  útil 34  avatar 34  sobra  0  encostando
-//   respiro 16  útil 32  avatar 34  sobra -2  vaza
-//   respiro 18  útil 28  avatar 34  sobra -6  vaza e abre rolagem lateral
-//
-// A mesma varredura DEPOIS mostrou que o defeito não era só do avatar: a
-// partir de 17px de respiro quem estourava era o `.rail-alternar`, de
-// 32px fixos. Os dois ganharam o mesmo teto, e agora:
-//
-//   respiro 14  sobra 8   respiro 18  sobra 0   respiro 22  encolhe para 20
-//   vaza=não e rolagem=não em todos
-describe("a tira recolhida não estoura com um ajuste de respiro", () => {
-  // Quem tem medida fixa dentro de 36px úteis: o avatar do rodapé e o
-  // botão de recolher. Os itens de navegação não entram — são `stretch`
-  // e acompanham a caixa sozinhos.
-  const comTeto = [
-    [".rail-recolhido .rail-avatar", "o avatar do rodapé"],
-    [".rail-alternar", "o botão de recolher"],
-  ];
-
-  for (const [sel, oque] of comTeto) {
-    it(`${oque} encolhe em vez de vazar`, () => {
-      const r = regras.filter((x) => x.sel === sel).find((x) => /width:\s*\d+px/.test(x.corpo));
-      expect(r, `sumiu a regra de ${oque}`).toBeTruthy();
-      const corpo = semComentario(r.corpo);
-      expect(corpo, `${oque} volta a vazar quando o respiro da tira mudar`).toMatch(
-        /max-width:\s*100%/
-      );
-      // sem o `aspect-ratio`, o `max-width` morde só a largura e o
-      // quadrado/círculo vira elipse
-      expect(corpo, `${oque} deforma quando o teto morde`).toMatch(/aspect-ratio:\s*1/);
-      expect(corpo, "altura fixa ignora o teto e desmancha a forma").not.toMatch(/height:\s*\d+px/);
-    });
-  }
-
-  // O avatar não pode manter a medida do estado aberto: é ela que
-  // passava por 2px.
-  it("o avatar recolhido é menor que o aberto", () => {
-    const aberto = de(".rail-avatar").find((r) => /width:\s*\d+px/.test(r.corpo));
-    const recolhido = de(".rail-recolhido .rail-avatar")[0];
-    const px = (c) => Number(semComentario(c).match(/width:\s*(\d+)px/)[1]);
-    expect(px(recolhido.corpo), "o avatar voltou ao tamanho do estado aberto").toBeLessThan(
-      px(aberto.corpo)
-    );
   });
 });
 
@@ -760,3 +448,18 @@ describe("a tira tem a mesma textura da página", () => {
     expect(corpo).not.toMatch(/background(-color)?:\s*(none|transparent)/);
   });
 });
+
+// ---------- o que saiu deste arquivo, e por quê ----------
+// Sete blocos falavam do estado recolhido do rail: a medida trocada no
+// ancestral, o rótulo saindo da tela em vez de sumir, o convite ganhando
+// um canto próprio, o botão que não fugia do ponteiro, a transição do
+// movimento e o avatar que encolhia em vez de vazar.
+//
+// O dono mandou tirar o recolher ("somente deixar normal"). Sumiram o
+// botão, o campo na loja, a classe `rail-recolhido` e as ~30 regras que
+// a usavam — e estes testes, que existiam para prender aquelas regras.
+//
+// O que continua guardado aqui é o que não dependia do estado: o rail
+// não alcançar o celular, o cabeçalho não ser cortado por ele, os
+// flutuantes saírem de cima, o rodapé ocupar o vão, a faixa do item
+// ativo e a textura da tira.

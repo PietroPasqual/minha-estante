@@ -63,7 +63,6 @@ export default function HomePage() {
   // recuo do conteúdo, para a sangria do cabeçalho e para o próprio
   // rail. Por isso a classe fica no `#app-view`, que é o ancestral dos
   // três — não no rail.
-  const railRecolhido = useStore((s) => s.railRecolhido);
   // ---------- a primeira tela é só o convite ----------
   // Numa estante vazia, a barra da meta semanal dizia "0 / 30 — faltam 30
   // capítulos" e a dica rotativa falava de pastas e da aba "Em alta".
@@ -198,7 +197,7 @@ export default function HomePage() {
     // tela de login.
     <div
       id="app-view"
-      className={`secao-${secao} com-rail ${railRecolhido ? "rail-recolhido" : ""} ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""}`}
+      className={`secao-${secao} com-rail ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""}`}
     >
       {/* Primeiro filho do `#app-view`, e não do `<main>`: ele precisa ser
           a PRIMEIRA parada do Tab, antes do rail e do cabeçalho. Fica

@@ -4326,12 +4326,10 @@
        do conteúdo. Os dois andam o mesmo tanto. */
     .to-top { left: calc(var(--rail-reserva) + 16px); }
     .toast { left: calc(50% + var(--rail-reserva) / 2); }
-    /* Aqui havia duas regras com `:has(#app-view.rail-recolhido)` que
-       puxavam os dois para 80px e para o novo centro quando a tira
-       encolhia. Elas existiam porque o CONTEÚDO andava junto; agora ele
-       não anda, e seguir a tira faria os dois flutuantes serem a única
-       coisa a se mexer na tela — exatamente o que se quis tirar. Lendo a
-       reserva, eles ficam parados com o resto. */
+    /* Os dois leem a RESERVA, que é fixa, e não a largura da tira: é o
+       que os mantém parados com o resto da página. (A tira já teve um
+       estado recolhido, e havia aqui duas regras que os puxavam junto
+       com ela; o recolher saiu, e elas foram junto.) */
 
     .rail-itens { display: flex; flex-direction: column; gap: 10px; }
 
@@ -4382,12 +4380,6 @@
     }
     .rail-extra:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
     .rail-extra .rail-ico svg { width: 16px; height: 16px; }
-    /* Recolhido some o rótulo como nos caminhos — e pelo mesmo motivo do
-       C1: fora da tela, não `display: none`, senão o botão fica sem nome
-       para quem usa leitor de tela. A regra do `.rail-txt` já cobre os
-       dois, porque é a mesma classe. */
-    .rail-recolhido .rail-extra { justify-content: center; padding-left: 0; padding-right: 0; }
-
     /* ---------- o rodapé de identidade ----------
        O rail ia vazio dos itens até o fim da tela. Com os caminhos no
        alto o vão ficou maior ainda: ~590px numa janela de 820. Isto o
@@ -4521,205 +4513,13 @@
       background: rgba(var(--ink-rgb), 0.07);
     }
 
-    /* ---------- recolhido: sobra o avatar ----------
-       Mesmo critério do `.rail-txt`: com 64px de largura não cabe nome
-       nem chip, e o avatar é o que ainda se reconhece. O `center` é
-       necessário porque sem os irmãos o `gap` deixaria o círculo
-       encostado à esquerda. */
-    .rail-recolhido .rail-eu { display: none; }
-    .rail-recolhido .rail-rodape { justify-content: center; }
-
-    /* ---------- e o avatar deixa de passar raspando ----------
-       Ele mantinha os 34px do estado aberto dentro de 36px úteis (64px
-       de tira menos 14px de respiro de cada lado). Passava por 2px, e só
-       porque tudo aqui é `border-box` — a borda de 2px cabe DENTRO da
-       medida em vez de somar.
-
-       Medido no Chromium, mexendo só no respiro da tira:
-
-         respiro 14   útil 36   sobra  2   ok
-         respiro 15   útil 34   sobra  0   encostando
-         respiro 16   útil 32   sobra -2   vaza do respiro
-         respiro 18   útil 28   sobra -6   vaza e abre rolagem lateral
-
-       Dois pixels de ajuste no respiro e o círculo já sai da caixa. Não
-       é margem de segurança nenhuma: é coincidência de dois números que
-       ninguém amarrou.
-
-       ---------- 28px, e um teto que não depende de mim ----------
-       Os 28px são folga de verdade (8px) e resolvem o outro lado da
-       coisa: a 34px o círculo encostava nas duas bordas e parecia
-       espremido, enquanto os ícones acima dele têm ar de sobra.
-
-       Mas trocar 34 por 28 seria trocar um número mágico por outro, e o
-       defeito voltaria no dia em que o respiro mudasse. O `max-width`
-       com `aspect-ratio` é o que fecha a porta: se a caixa útil ficar
-       menor que o avatar, ele encolhe junto em vez de vazar, e continua
-       redondo porque a altura passa a ser derivada da largura.
-
-       Remedido com a mesma varredura, agora sem vazar em respiro
-       nenhum. */
-    .rail-recolhido .rail-avatar {
-      width: 28px;
-      height: auto;
-      aspect-ratio: 1;
-      max-width: 100%;
-    }
-
-    /* ---------- o botão de recolher ----------
-       Fica no alto da tira, acima dos caminhos, e é o único controle do
-       rail que não é navegação. Discreto de propósito: borda tracejada e
-       sem sombra, a mesma linguagem do `.btn-more` do formulário — ele
-       ajusta a moldura, não leva a lugar nenhum. */
-    /* ---------- 32x32, e ancorado à ESQUERDA ----------
-       Era `width: 100%`: a mesma pegada de um caminho, para mostrar uma
-       seta. Passa a ser um quadrado, que é o tamanho do trabalho que ele
-       faz.
-
-       O canto NÃO é escolha estética, e é o ponto delicado do item. Este
-       é o botão que muda a largura da tira, então ele se move quando é
-       apertado — e mover-se para longe do ponteiro é o defeito clássico
-       de controle de recolher. Com 14px de respiro, a caixa útil vai de
-       14 a 186px aberta e de 14 a 50px recolhida:
-
-         à direita   aberto x=154..186   recolhido x=18..50   anda 136px
-         à esquerda  aberto x=14..46     recolhido x=14..46   não anda
-
-       Então é à esquerda, e o segundo clique cai exatamente onde o
-       primeiro caiu. É a mesma escolha que o `--rail-reserva` já tinha
-       feito pela página inteira: recolher não move o que está na tela.
-
-       `align-self: flex-start` porque o `.rail` é flex em coluna — sem
-       isso o `stretch` padrão devolveria a largura cheia que acabou de
-       sair. */
-    .rail-alternar {
-      align-self: flex-start;
-      /* ---------- o mesmo teto do avatar, e pelo mesmo motivo ----------
-         32px numa caixa útil de 36px é a folga de 4px. A varredura do C8
-         (que existia para o avatar) mostrou que a partir de 17px de
-         respiro na tira é ESTE botão que estoura e abre rolagem lateral
-         no rail — o defeito não era só do rodapé.
-
-         Encolher junto é melhor que vazar: o `aspect-ratio` mantém o
-         quadrado quando o `max-width` morde. */
-      width: 32px;
-      height: auto;
-      aspect-ratio: 1;
-      max-width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
-      border: 2px dashed rgba(var(--ink-rgb), 0.4);
-      border-radius: 8px;
-      background: none;
-      color: var(--muted);
-      font: inherit;
-      line-height: 1;
-      padding: 0;
-      cursor: pointer;
-      /* a cor responde ao ponteiro; a caixa, ao clique. Ver abaixo. */
-      transition: color var(--dur-media) var(--ease), border-color var(--dur-media) var(--ease);
-    }
-    .rail-alternar-ico { display: flex; }
-    .rail-alternar-ico svg { width: 17px; height: 17px; }
-    .rail-alternar:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-
-    /* ---------- reação ao toque, sem virar botão principal ----------
-       Ele não tinha `:hover` nem `:active`, enquanto todo controle daqui
-       responde. Mas a gramática cheia do app — sombra sólida deslocada
-       que afunda no clique — é dos CAMINHOS, e este não é um: a borda
-       tracejada e a ausência de sombra são decisão registrada, a mesma
-       linguagem do `.btn-more`. Copiar a sombra o promoveria ao peso dos
-       três itens que ele acompanha.
-
-       Então a resposta é a que cabe num controle discreto: no ponteiro a
-       tinta sobe de `--muted` para cheia (contraste aumenta em vez de a
-       caixa crescer), e no clique ele afunda os mesmos 2px que o
-       `.rail-item` afunda — o gesto é igual, o peso não. */
-    .rail-alternar:active { transform: translate(1px, 1px); }
-
-    /* ---------- recolhido ----------
-       Só a tira encolhe. A variável continua sendo redefinida no
-       `#app-view` e não no `.rail` porque quem lê `--rail-largura` são
-       os filhos da tira; mas o recuo do conteúdo e a sangria do
-       cabeçalho passaram a ler `--rail-reserva`, que não muda — é o que
-       mantém a página parada ao abrir e fechar.
-
-       64px é a conta do ícone (19px) mais o respiro (14px de cada lado)
-       mais a borda — nada de número redondo escolhido no olho. */
-    #app-view.com-rail.rail-recolhido { --rail-largura: 64px; }
-    /* ---------- o rótulo SAI DA TELA, não some ----------
-       Era `display: none` junto com o `.con-badge`. O ícone dentro do
-       botão é `aria-hidden="true"`, então o `display: none` no rótulo
-       deixava o `<button>` sem texto nenhum: recolhido, quem usa leitor
-       de tela ouvia três botões sem nome — e são os TRÊS caminhos do
-       app inteiro no PC.
-
-       Este projeto já tinha registrado a causa, no comentário do
-       `.sr-only` lá embaixo: `display: none` some do leitor de tela
-       também. Foi por isso que o BottomNav ficou com o rótulo fora da
-       tela quando virou quatro ícones. É a mesma receita, aplicada aqui.
-
-       ---------- por que copiada, e não a classe `.sr-only` ----------
-       O caminho óbvio seria o JSX pôr `sr-only` no rótulo quando
-       recolhido. Duas coisas impedem: a classe mora FORA de qualquer
-       `@media`, e o rail-no-pc.test.js exige que todo seletor com
-       `rail-recolhido` viva dentro de um `min-width` — a classe está no
-       `#app-view` em qualquer largura, então uma regra solta alcançaria
-       o celular. E o mesmo teste exige que continue existindo uma regra
-       casando `rail-recolhido .rail-txt`, que sumiria se a decisão
-       fosse para o componente.
-
-       Some o rótulo do fluxo do mesmo jeito (`position: absolute`), e o
-       `.rail-item` já é `position: relative` — o texto fica contido no
-       botão em vez de escapar para o rail. */
-    .rail-recolhido .rail-txt {
-      position: absolute;
-      width: 1px; height: 1px;
-      padding: 0; margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-    /* ---------- o convite parado também sobrevive ao recolher ----------
-       Ele levava `display: none` aqui, enquanto a bolinha de "não lida"
-       sobrevivia e ainda ganhava um canto. Dois avisos do MESMO item
-       "Social", com destinos opostos.
-
-       O documento oferecia deixar como estava, argumentando que o
-       convite seria recuperável pelo cabeçalho. Não é: o `.con-badge` do
-       Masthead mora dentro de `.logout-btn.desktop-only`, e essa classe
-       é `display: none` a partir de 1200px — exatamente onde o rail
-       existe. Com a tira recolhida, o convite não aparecia em lugar
-       NENHUM da tela. Não era escolha de desenho, era um aviso perdido.
-
-       ---------- por que os dois não dividem o mesmo canto ----------
-       Recolhido sobram 36px úteis (64px de tira menos 14px de cada
-       lado). A bolinha fica em `top/right: 5px`. Um badge de dois
-       dígitos mede ~20px: posto à esquerda com 5px de recuo, ele iria de
-       5 a 25px, e a bolinha começa em 23px — encostam.
-
-       Por isso a separação é VERTICAL, e não horizontal: é o único eixo
-       que sobra. A bolinha fica onde já estava (não se mexe no que
-       funciona) e o número desce para o pé do botão. */
-    .rail-recolhido .con-badge {
-      position: absolute;
-      bottom: 3px; right: 3px;
-      margin-left: 0;
-      /* a mesma linha de base do texto do badge aberto, sem o respiro
-         lateral que só faz sentido ao lado de um rótulo */
-      line-height: 1.4;
-    }
-    /* sem rótulo, o ícone manda no alinhamento: centraliza, e o ponto de
-       "não lida" sai do canto para não sobrar meio soltinho */
-    .rail-recolhido .rail-item { justify-content: center; padding-left: 0; padding-right: 0; }
-    .rail-recolhido .rail-ponto {
-      position: absolute;
-      top: 5px; right: 5px;
-      margin-left: 0;
-    }
+    /* ---------- o que havia aqui ----------
+       Trinta e poucas regras do estado recolhido: o avatar menor, o
+       rótulo fora da tela, o convite mudando de canto, o botão que
+       alternava a largura e o `--rail-largura: 64px` da tira encolhida.
+       O dono mandou tirar o recolher ("somente deixar normal"), e com
+       ele foram embora o estado na loja, a classe no `#app-view` e todas
+       as regras que dependiam dela. O porquê está no `RailNav.jsx`. */
 
     /* ---------- os itens são botões DESTE app ----------
        Eram texto solto sobre o escuro: sem borda, sem sombra, sem
@@ -4843,7 +4643,6 @@
     .rail-item.ativo:hover { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
     /* O de recolher responde com TINTA, não com caixa: ele não é um
        caminho, e crescer o colocaria no mesmo peso dos três de cima. */
-    .rail-alternar:hover { color: var(--ink); border-color: var(--ink); }
     /* Os secundários também respondem por TINTA, e não por caixa: um
        fundo leve mais a tinta cheia. Dar-lhes a sombra deslocada os
        igualaria aos três caminhos, que é o que a hierarquia não quer. */
@@ -5904,8 +5703,7 @@
   .cab-secao-controle { flex: 0 0 auto; }
   /* ---------- o recolher é discreto de propósito ----------
      Sem a sombra sólida deslocada: ela é dos CAMINHOS e das ações, e
-     este botão só dobra o bloco. É a mesma hierarquia que o
-     `.rail-alternar` registra — a resposta ao ponteiro é de TINTA, não
+     este botão só dobra o bloco. A resposta ao ponteiro é de TINTA, não
      de caixa. */
   .cab-secao-recolher {
     flex: 0 0 auto;
@@ -6222,12 +6020,6 @@
      `min-width` escrita ANTES da regra base que ela quer vencer nasce
      morta. Aqui embaixo a ordem devolve o que está escrito. */
 
-  /* ---------- o contexto da seção ---------- */
-  /* Ele nasce escondido: no celular a faixa tem 56px e já carrega marca,
-     chama, Guia e lupa — o nome da seção ali disputaria espaço com a
-     lupa, que é a única porta para a busca. E o celular tem a BottomNav,
-     onde o destino aberto está marcado o tempo todo, com nome. */
-  .mast-contexto { display: none; }
   /* ---------- a porta visível da paleta ---------- */
   /* Mesma história: no celular quem busca é a lupa da `BuscaCamada`, e o
      ⌘K não existe em teclado que não existe. O `HomePage` já nem passa a
@@ -6235,35 +6027,13 @@
      decisão, para o botão não piscar entre o desenho e a medida. */
   .mast-paleta { display: none; }
 
-  @media (min-width: 560px) {
-    /* ---------- a partir daqui há largura para dizer onde se está ----------
-       A faixa presa do PC (ver `--mast-acima`) leva a linha do usuário
-       para o alto da tela quando a página rola. Até aqui ela carregava
-       nome, sequência e Guia; agora carrega também o que a `.subbar`
-       dizia 200px abaixo e que sumia ao rolar: a seção e o tamanho da
-       lista.
-
-       Medido no Chromium a 1440px: o cabeçalho em repouso não muda de
-       altura (o contexto cabe na margem que a `.user-row` já tinha), e a
-       faixa presa vai de 76 para 96px. */
-    .mast-contexto {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      margin: 10px 0 0;
-      color: var(--mast-ink);
-    }
-    /* ---------- o nome da seção saiu daqui ----------
-       Havia um `.mast-contexto-nome` em caixa alta ao lado da contagem.
-       Ele dizia "ESTANTE" a 20px de um item "Estante" grifado no rail —
-       a mesma informação duas vezes, e a segunda ocupando a linha. O
-       porquê inteiro está no `Masthead.jsx`; aqui ficou só a contagem,
-       que é a metade que a navegação não diz. */
-    .mast-contexto-conta {
-      font-size: var(--txt-meta);
-      color: rgba(var(--mast-ink-rgb), 0.7);
-    }
-  }
+  /* ---------- a linha de contexto do cabeçalho não existe mais ----------
+     Ela ficava aqui: o nome da seção em caixa alta e a contagem de
+     obras, escondidos no celular e acesos a partir de 560px. As duas
+     metades saíram por serem repetição — o nome, do destino que a
+     navegação já marca; a contagem, dos dois lugares que a dizem ao
+     lado do que contam (a barra de trabalho e a aba "Todos"). O porquê
+     inteiro está no `Masthead.jsx`. */
 
   /* ---------- a paleta ganha porta, e a porta ensina a tecla ----------
      Só a partir do piso do rail, que é o mesmo piso em que o `HomePage`
@@ -6549,11 +6319,6 @@
     /* O selo sai pelo mesmo motivo do celular: a pessoa sabe quem ela é,
        e aqui ele custa uma linha inteira de uma tela de 390px. */
     #app-view .user-badge { display: none; }
-    /* O nome da seção some: deitado, quem está na tela é sabido pela
-       fileira ao lado, que marca o destino aberto com a inversão de
-       tinta e papel. Duas indicações da mesma coisa, e uma delas custa
-       uma linha. */
-    .mast-contexto { display: none; }
     .user-row { margin-top: 0; flex: 1; justify-content: flex-end; }
     /* A fileira volta para a MESMA linha da marca: o `width: 100%` e a
        régua de cima vêm do bloco da faixa do meio, que vale aqui

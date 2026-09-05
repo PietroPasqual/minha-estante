@@ -216,57 +216,6 @@ describe("o rail avisa de convite e de mensagem", () => {
   });
 });
 
-// ---------- recolher não é esconder ----------
-// Recolhido, o rail vira uma tira de ícones e devolve 136px ao conteúdo
-// (200px → 64px, medido) — mas continua na tela. Esconder de vez
-// deixaria o PC sem caminho nenhum à vista, que é o defeito que este
-// componente existe para consertar.
-describe("o rail recolhe e volta", () => {
-  const alternar = () => screen.getByRole("button", { name: /menu/i });
-
-  it("o botão está lá, e é o único que não é navegação", () => {
-    montar();
-    const { container } = render(<RailNav />);
-    expect(container.querySelector(".rail-alternar")).toBeTruthy();
-    // os caminhos continuam sendo os quatro
-    expect(container.querySelectorAll("[data-nav]")).toHaveLength(4);
-  });
-
-  it("tocar recolhe, e tocar de novo devolve", () => {
-    montar({ railRecolhido: false });
-    render(<RailNav />);
-    fireEvent.click(alternar());
-    expect(useStore.getState().railRecolhido).toBe(true);
-    fireEvent.click(alternar());
-    expect(useStore.getState().railRecolhido).toBe(false);
-  });
-
-  // ---------- os caminhos continuam alcançáveis recolhido ----------
-  // É o que separa "recolher" de "esconder". Se recolher tirasse os
-  // botões do DOM, o rail viraria uma tira decorativa.
-  it("recolhido, os quatro caminhos continuam clicáveis", () => {
-    montar({ railRecolhido: true, secao: "lib" });
-    const { container } = render(<RailNav />);
-    expect(container.querySelectorAll("[data-nav]")).toHaveLength(4);
-    fireEvent.click(screen.getByText("Social").closest("button"));
-    expect(useStore.getState().secao).toBe("social");
-  });
-
-  // O rótulo diz o que o TOQUE faz, não o estado atual — o mesmo padrão
-  // do seletor de idioma do cabeçalho, que mostra a língua de destino.
-  it("o rótulo é a ação, e o estado vai no `aria-expanded`", () => {
-    montar({ railRecolhido: false });
-    const { rerender } = render(<RailNav />);
-    expect(alternar().getAttribute("aria-label")).toMatch(/recolher/i);
-    expect(alternar().getAttribute("aria-expanded")).toBe("true");
-
-    useStore.setState({ railRecolhido: true });
-    rerender(<RailNav />);
-    expect(alternar().getAttribute("aria-label")).toMatch(/expandir/i);
-    expect(alternar().getAttribute("aria-expanded")).toBe("false");
-  });
-});
-
 describe("o rail fala os dois idiomas", () => {
   it("em inglês, os rótulos traduzem", () => {
     montar({ idioma: "en" });
@@ -364,104 +313,6 @@ describe("o rodapé do rail", () => {
   });
 });
 
-// ---------- recolhido, o ícone sozinho é adivinhação ----------
-// O rótulo continua no DOM (fora da tela, ver rail-no-pc.test.js), o que
-// resolve o leitor de tela. Quem usa MOUSE não tem leitor nenhum: para
-// esse, o que descobre o ícone é o balão do `title`.
-describe("o rail recolhido se explica ao ponteiro", () => {
-  const caminho = (chave) => document.querySelector(`[data-nav="${chave}"]`);
-
-  it("recolhido, cada caminho ganha o balão com o próprio nome", () => {
-    montar({ railRecolhido: true });
-    render(<RailNav />);
-    expect(caminho("lib").getAttribute("title")).toBe("Estante");
-    expect(caminho("social").getAttribute("title")).toBe("Social");
-    expect(caminho("alta").getAttribute("title")).toBe("Em alta");
-    expect(caminho("perfil").getAttribute("title")).toBe("Perfil");
-  });
-
-  // Com o rótulo à vista, o balão repetiria a palavra escrita a 11px de
-  // distância.
-  it("aberto, não há balão nenhum", () => {
-    montar({ railRecolhido: false });
-    render(<RailNav />);
-    for (const c of ["lib", "social", "alta", "perfil"]) {
-      expect(caminho(c).getAttribute("title")).toBe(null);
-    }
-  });
-
-  it("o balão fala o idioma da tela", () => {
-    montar({ railRecolhido: true, idioma: "en" });
-    render(<RailNav />);
-    expect(caminho("lib").getAttribute("title")).toBe("Shelf");
-  });
-
-  // O texto tem de continuar no DOM nos dois estados: é ele o nome
-  // acessível do botão. Este teste NÃO prova que ele está fora da tela
-  // — jsdom não aplica CSS —, só que ninguém o removeu do JSX.
-  it("o rótulo continua no DOM mesmo recolhido", () => {
-    montar({ railRecolhido: true });
-    render(<RailNav />);
-    expect(screen.getByRole("button", { name: /Estante/ })).toBeTruthy();
-    expect(caminho("social").querySelector(".rail-txt").textContent).toBe("Social");
-  });
-});
-
-// ---------- o botão diz o estado DE QUÊ ----------
-// `aria-expanded` sozinho anuncia "recolhido" sem dizer o que foi
-// recolhido — a pessoa ouve um estado solto. `aria-controls` amarra o
-// botão à região que ele encolhe.
-describe("o botão de recolher aponta para a região que controla", () => {
-  const alternar = () => screen.getByRole("button", { name: /menu|collapse|expand/i });
-
-  it("o `aria-controls` acha o `<nav>` de verdade", () => {
-    montar();
-    const { container } = render(<RailNav />);
-    const alvo = alternar().getAttribute("aria-controls");
-    expect(alvo, "sem `aria-controls`, o estado fica sem dono").toBeTruthy();
-    // o id tem de existir no DOM: um `aria-controls` apontando para o
-    // nada é pior que nenhum, porque parece resolvido
-    expect(container.querySelector(`#${alvo}`)).toBe(container.querySelector("nav.rail"));
-  });
-
-  it("o nome da região continua sendo o `aria-label`", () => {
-    montar();
-    render(<RailNav />);
-    expect(screen.getByRole("navigation", { name: "Navegação principal" })).toBeTruthy();
-  });
-
-  it("o id não muda entre os dois estados", () => {
-    montar({ railRecolhido: false });
-    const { rerender, container } = render(<RailNav />);
-    const aberto = container.querySelector("nav.rail").id;
-    useStore.setState({ railRecolhido: true });
-    rerender(<RailNav />);
-    expect(container.querySelector("nav.rail").id).toBe(aberto);
-  });
-});
-
-// ---------- e o botão fala inglês ----------
-// As chaves passavam por `traduzir()` mas não existiam no dicionário EN,
-// e a função devolve a própria chave quando não acha: o único controle
-// do rail que muda de estado era o único que ficava em português.
-describe("o botão de recolher traduz", () => {
-  it("em inglês, o rótulo e o balão vêm em inglês", () => {
-    montar({ idioma: "en", railRecolhido: false });
-    const { container } = render(<RailNav />);
-    const b = container.querySelector(".rail-alternar");
-    expect(b.getAttribute("aria-label")).toBe("Collapse menu");
-    expect(b.getAttribute("title")).toBe("Collapse menu");
-  });
-
-  it("e a outra face também", () => {
-    montar({ idioma: "en", railRecolhido: true });
-    const { container } = render(<RailNav />);
-    expect(container.querySelector(".rail-alternar").getAttribute("aria-label")).toBe(
-      "Expand menu"
-    );
-  });
-});
-
 // ---------- recolhido, o convite não pode sumir do JSX ----------
 // O CSS já garante que ele não é escondido (rail-no-pc.test.js). Este
 // guarda o outro lado: ninguém pode "resolver" deixando de renderizar o
@@ -495,40 +346,6 @@ describe("os avisos sobrevivem à tira recolhida", () => {
       container.querySelector(".rail-ponto").textContent,
       "`naoLidas` conta amigos, não mensagens: o número mentiria"
     ).toBe("");
-  });
-});
-
-// ---------- a seta virou ícone ----------
-// Eram os caracteres « e » soltos: os únicos glifos de texto fazendo
-// trabalho de ícone na interface. Não herdavam espessura de traço nem
-// alinhamento óptico dos vizinhos.
-describe("o botão de recolher mostra um chevron de verdade", () => {
-  const alternar = () => document.querySelector(".rail-alternar");
-
-  it("é um SVG, e não um caractere", () => {
-    montar();
-    render(<RailNav />);
-    expect(alternar().querySelector("svg"), "a seta voltou a ser texto").toBeTruthy();
-    expect(alternar().textContent, "sobrou glifo de texto no botão").toBe("");
-  });
-
-  // A ponta aponta para onde a tira VAI, não para onde ela está — o
-  // mesmo critério do `aria-label`, que diz a ação e não o estado.
-  it("a ponta troca de lado conforme o estado", () => {
-    montar({ railRecolhido: false });
-    const { rerender } = render(<RailNav />);
-    const aberto = alternar().querySelector("path").getAttribute("d");
-    useStore.setState({ railRecolhido: true });
-    rerender(<RailNav />);
-    expect(alternar().querySelector("path").getAttribute("d")).not.toBe(aberto);
-  });
-
-  // O ícone é decoração: quem nomeia o botão é o `aria-label`.
-  it("o ícone não é anunciado", () => {
-    montar();
-    render(<RailNav />);
-    expect(alternar().querySelector("[aria-hidden]")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /menu/i })).toBeTruthy();
   });
 });
 
@@ -657,17 +474,16 @@ describe("os destinos secundários do rail", () => {
 
   // Mesma regra dos caminhos (ver C1): recolhido, o rótulo sai da tela
   // pelo CSS e o balão cobre o mouse.
-  it("recolhido, cada atalho ganha o balão com o próprio nome", () => {
-    montar({ railRecolhido: true });
+  // ---------- e nenhum deles tem balão ----------
+  // Havia um `title` condicional: com a tira recolhida sobrava só o
+  // ícone, e o balão era o que o ponteiro descobria parando em cima.
+  // Sem recolher, o rótulo está sempre à vista — e um balão que repete a
+  // palavra escrita a 11px de distância não informa ninguém.
+  it("com o rótulo à vista, ninguém precisa de balão", () => {
+    montar();
     render(<RailNav />);
-    expect(extra("Estatísticas").getAttribute("title")).toBe("Estatísticas");
-    expect(extra("Sortear").getAttribute("title")).toBe("Sortear");
-  });
-
-  it("aberto, não há balão", () => {
-    montar({ railRecolhido: false });
-    render(<RailNav />);
-    expect(extra("Estatísticas").getAttribute("title")).toBe(null);
+    for (const nome of ["Estatísticas", "Sortear"])
+      expect(extra(nome).getAttribute("title")).toBe(null);
   });
 
   it("e falam inglês", () => {
@@ -789,3 +605,20 @@ describe("o rodapé abre o menu da conta", () => {
     expect(screen.queryByRole("menu", { name: "Conta" })).toBeNull();
   });
 });
+
+// ---------- o que saiu deste arquivo, e por quê ----------
+// Havia aqui seis blocos sobre o botão que recolhia o rail: que ele
+// existia, que alternava, que dizia a AÇÃO e não o estado, que apontava
+// para a região com `aria-controls`, que traduzia, que desenhava um
+// chevron de verdade — e mais os balões que cada item ganhava quando
+// sobrava só o ícone.
+//
+// O dono mandou tirar o recolher ("somente deixar normal"), e com ele
+// foram o botão, o estado na loja, a classe no `#app-view` e as regras
+// de CSS que dependiam dela. Estes testes guardavam um controle que não
+// existe mais: mantê-los exigiria manter o controle.
+//
+// O que eles protegiam de verdade continua protegido em outro lugar: os
+// quatro caminhos, a marca da seção aberta, o convite e a mensagem não
+// lida, o rodapé da conta e os quatro atalhos da estante têm cada um o
+// seu bloco acima, e nenhum deles dependia do recolher.

@@ -113,21 +113,20 @@ export default function Masthead({ onBuscar }) {
   // quem só usa o cabeçalho.
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
 
-  // ---------- o contexto da seção, e o que sobrou dele ----------
-  // Ele nasceu dizendo o NOME da seção aberta ("ESTANTE", "SOCIAL"...) e
-  // a contagem ao lado. O nome saiu a pedido do dono, olhando a tela: em
-  // toda largura em que esta linha aparece existe uma navegação que já
-  // marca o destino aberto, o tempo todo, com a palavra escrita —
-  // o rail acima de 1200px, os botões do cabeçalho entre 560 e 1200.
-  // Dizer "ESTANTE" a 20px de um item "Estante" grifado é a mesma
-  // informação duas vezes, e a segunda é a que ocupa uma linha inteira.
+  // ---------- a linha de contexto não existe mais ----------
+  // Ela dizia o NOME da seção aberta e a contagem de obras. O nome saiu
+  // primeiro: em toda largura em que a linha aparecia já havia uma
+  // navegação marcando o destino aberto com a palavra escrita (o rail
+  // acima de 1200px, os botões daqui entre 560 e 1200).
   //
-  // A contagem fica: ela é a única metade que a navegação NÃO diz. E é
-  // só da estante — é a única seção em que "quantos itens" é uma
-  // pergunta com resposta. Ela conta o mesmo conjunto que a lista
-  // desenha (sem as arquivadas), senão diria um número que a tela não
-  // confirma.
-  const quantas = soAtivas(obras).length;
+  // A contagem saiu logo depois, e pelo mesmo motivo — só que ela era a
+  // TERCEIRA cópia, não a segunda. Numa foto do monitor, "40 obras"
+  // aparecia aqui, de novo na barra de trabalho logo abaixo do campo de
+  // busca, e uma terceira vez na aba "TODOS 40". As duas de baixo estão
+  // ao lado do que contam; esta ficava numa faixa à parte, longe da
+  // lista, e era a única das três que ninguém tinha pedido.
+  //
+  // Quem quiser o número tem dois lugares a menos de 200px de distância.
 
   // ---------- a lupa só existe onde há o que buscar ----------
   // Estado local, e não na loja: nada fora deste cabeçalho precisa saber
@@ -147,20 +146,6 @@ export default function Masthead({ onBuscar }) {
           Estanty
           <span className="bar" />
         </h1>
-        {/* Fica fora da `.user-row` de propósito: ele descreve a TELA, e
-            a linha de baixo descreve a PESSOA. Juntos, a contagem era
-            lida como mais um selo do usuário.
-
-            Só na estante: sem o nome da seção, nas outras três esta
-            linha não teria conteúdo nenhum, e um parágrafo vazio ainda
-            ocupa a margem que o CSS lhe dá. */}
-        {secao === "lib" && (
-          <p className="mast-contexto">
-            <span className="mast-contexto-conta mono">
-              {quantas === 1 ? "1 obra" : `${quantas} obras`}
-            </span>
-          </p>
-        )}
         <div className="user-row">
           <span className="user-badge">
             {/* ---------- o selo some quando só repete o nome ----------

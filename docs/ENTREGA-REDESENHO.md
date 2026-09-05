@@ -1,14 +1,15 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Vinte e três commits: a auditoria, os itens D1 a D13, este documento (D14),
+Vinte e quatro commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
 só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
 reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
 o D18, que conserta o transbordo horizontal que uma foto do telefone
 encontrou, o D19, que devolve a camada à janela depois de uma segunda
-foto, o D20, que atende quatro pedidos do dono olhando o monitor, e
-três atualizações deste documento.
+foto, o D20, que atende quatro pedidos do dono olhando o monitor, o D21,
+que tira a linha de contexto e o recolher do rail, e três atualizações
+deste documento.
 
 ---
 
@@ -483,6 +484,45 @@ conferidos contra a armadilha do D19 (ancestral com `transform`,
 preso, nenhum transbordo horizontal**. O único elemento fora da janela é
 o `.pular-conteudo`, que fica fora dela de propósito até receber foco.
 
+### Duas remoções (D21)
+
+**A linha de contexto do cabeçalho saiu inteira.** No D20 ela tinha
+perdido o nome da seção e ficado só com a contagem. Uma foto do monitor
+mostrou por que a contagem também sobrava: **"40 obras" aparecia três
+vezes na mesma tela** — no cabeçalho, na barra de trabalho logo abaixo do
+campo de busca, e na aba "TODOS 40". As duas de baixo ficam ao lado do
+que contam; a de cima ficava numa faixa à parte, longe da lista, e era a
+única das três que ninguém tinha pedido. O `.mast-contexto` e as regras
+dele saíram junto.
+
+**O rail não recolhe mais.** Havia um botão que o encolhia para uma tira
+de 64px, só ícones, com o rótulo de cada item fora da tela e um `title`
+entrando no lugar. Saiu a pedido: *"somente deixar normal"*.
+
+Não bastava esconder o botão. O estado era gravado em `localStorage`
+(`estante:rail-recolhido`), então quem tivesse recolhido uma vez ficaria
+preso na tira de ícones **para sempre, sem porta para voltar**. Foram
+embora, juntos:
+
+| o quê | onde |
+| --- | --- |
+| o botão e os dois ícones de chevron | `RailNav.jsx` |
+| o `title` condicional de cada item e atalho | `RailNav.jsx` |
+| o campo `railRecolhido` e a ação `alternarRail` | `uiSlice.js` |
+| a classe `rail-recolhido` no `#app-view` | `HomePage.jsx` |
+| ~30 regras de CSS que dependiam da classe | `index.css` |
+| as chaves "Expandir menu" / "Recolher menu" | `i18n.js` |
+
+**Trinta e um testes caíram, e foi o esperado** — eles guardavam
+exatamente o que foi removido. Onze blocos saíram dos três arquivos, cada
+um com a nota do porquê no lugar. Dois viraram outra pergunta: "com o
+rótulo à vista, ninguém precisa de balão" e "o rodapé não é escondido em
+estado nenhum". E o `masthead-contexto.test.jsx`, que nasceu no D20
+guardando a versão com a contagem, passou a guardar a **ausência** da
+linha — é o que impede ela de voltar por engano.
+
+Bundle: 301,3 kB, 0,6 kB a menos que antes das remoções.
+
 ### Riscos conhecidos
 
 3. **O que foi visto, e o que não foi.** Oito larguras × dois temas ×
@@ -523,12 +563,12 @@ um por item.
 
 Isso diverge do costume do repositório, que tem 249 PRs em squash (um
 commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
-vinte e três: cada um é uma decisão com a medição ao lado, e cada um teve
+vinte e quatro: cada um é uma decisão com a medição ao lado, e cada um teve
 `npm test` verde por si — o que dá `git bisect` item a item. Se preferir
 a convenção, dá para refazer como um commit só; a branch continua
 apontando para o mesmo lugar.
 
 **Nenhum pull request foi aberto.**
 
-Vinte e três commits — um por item, mais as atualizações deste
+Vinte e quatro commits — um por item, mais as atualizações deste
 documento —, com `npm test` verde em cada um.

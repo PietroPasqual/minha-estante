@@ -73,21 +73,12 @@ const EN = {
   "Navegação principal": "Main navigation",
   "Nova obra": "New title",
   "Mensagens não lidas": "Unread messages",
-  // ---------- as duas que faltavam ----------
-  // O botão de recolher o rail já chamava `traduzir()`, mas as chaves
-  // nunca chegaram aqui. Como a função devolve o próprio texto quando
-  // não acha, o único controle do rail que muda de estado era também o
-  // único que ficava em português no modo inglês.
-  //
-  // E o pior lugar possível para isso: as duas viram `aria-label` e
-  // `title`, ou seja, é justamente o texto que o leitor de tela anuncia.
-  // Quem lia a tela em inglês ouvia "Recolher menu".
-  //
-  // Varrido o app inteiro atrás de outras faltas (todo `t("…")` conferido
-  // contra este objeto): eram só estas duas. O `chaves-completas.test.js`
-  // passou a fazer essa varredura sozinho.
-  "Expandir menu": "Expand menu",
-  "Recolher menu": "Collapse menu",
+  // ---------- duas chaves saíram daqui ----------
+  // "Expandir menu" e "Recolher menu" existiam para o botão que
+  // encolhia o rail. O botão foi removido a pedido do dono (ver o
+  // `RailNav.jsx`), e chave de tradução sem quem a chame é peso morto: o
+  // `chaves-completas.test.js` varre o app atrás de `t("…")` sem par
+  // aqui, mas ninguém varre o caminho contrário.
   // ---------- os destinos que subiram do "⋯ Mais" para o rail ----------
   // Estes quatro já existiam na barra da estante, em português fixo,
   // porque ali nada é traduzido ainda. Ao aparecerem no rail — que é
