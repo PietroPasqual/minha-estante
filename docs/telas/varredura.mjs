@@ -32,8 +32,15 @@
 // O host de demonstração não existe: toda chamada a ele é interceptada
 // aqui, com dados de mentira. É o mesmo arranjo do `capturar.mjs`.
 //
-// Fora do `package.json` de propósito: precisa de navegador e de um
-// servidor de pré-visualização de pé, e o CI não tem nem um nem outro.
+// ---------- por que ele não está no `package.json` ----------
+// O Playwright são ~200 MB, e ele não é dependência do app: pendurá-lo
+// ali faria o `npm ci` de quem só quer rodar o Estanty pagar por uma
+// ferramenta de documentação. E a varredura precisa de duas coisas que o
+// `ci.yml` não tem: navegador e um servidor de pré-visualização de pé.
+//
+// Por isso ela tem fluxo PRÓPRIO, em `.github/workflows/varredura.yml`,
+// que instala o navegador só dentro do job dele. O cabeçalho de lá
+// aponta de volta para cá.
 // ---------- de onde vem o Playwright ----------
 // Ele não é dependência do projeto: o app não precisa de navegador para
 // rodar, e pendurar 200 MB no `package.json` por causa de um harness de
@@ -43,14 +50,31 @@
 // global via `NODE_PATH` cai aqui) e, se não houver, o caminho da
 // instalação global desta máquina. Falhando os dois, a mensagem diz o
 // que instalar em vez de despejar um `ERR_MODULE_NOT_FOUND`.
-const { chromium } = await import("playwright").catch(() =>
-  import("/opt/node22/lib/node_modules/playwright/index.mjs").catch(() => {
-    console.error(
-      "Playwright não encontrado. `npm i -g playwright` (ou `npx playwright install chromium`)."
-    );
-    process.exit(1);
-  })
-);
+// A ordem: o pacote pelo nome (quem o tiver ao lado deste arquivo),
+// depois um caminho dado por ambiente — é o que o fluxo do CI usa, que
+// instala o Playwright dentro do `app-react` sem gravá-lo no
+// `package.json` —, e por último a instalação global desta máquina.
+const CAMINHOS = [
+  "playwright",
+  process.env.PLAYWRIGHT_MODULE,
+  "/opt/node22/lib/node_modules/playwright/index.mjs",
+].filter(Boolean);
+let chromium = null;
+for (const caminho of CAMINHOS) {
+  try {
+    ({ chromium } = await import(caminho));
+    break;
+  } catch {
+    /* tenta o próximo */
+  }
+}
+if (!chromium) {
+  console.error(
+    "Playwright não encontrado. Instale-o (`npm i --no-save playwright`) ou aponte " +
+      "PLAYWRIGHT_MODULE para o `index.mjs` dele."
+  );
+  process.exit(1);
+}
 
 const AGORA = Math.floor(Date.now() / 1000);
 const SESSAO = {
@@ -145,6 +169,12 @@ const AUDITORIA = () => {
 const { existsSync } = await import("node:fs");
 const CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 const CHROME_LOCAL = existsSync(CHROME) ? { executablePath: CHROME } : {};
+// O endereço do servidor de pré-visualização. O valor de hoje é o
+// padrão; o fluxo do CI sobe o `vite preview` na mesma porta e não
+// precisa dizer nada, mas quem já tiver a 4173 ocupada troca sem editar
+// o arquivo.
+const ALVO = process.env.VARREDURA_URL || "http://127.0.0.1:4173";
+
 const nav = await chromium.launch(CHROME_LOCAL);
 
 const abrirPagina = async (w, h) => {
@@ -170,7 +200,7 @@ const abrirPagina = async (w, h) => {
     localStorage.setItem("estante:view", "lista");
     document.documentElement?.setAttribute("data-theme", "dark");
   }, { s: SESSAO });
-  await p.goto("http://127.0.0.1:4173", { waitUntil: "domcontentloaded" });
+  await p.goto(ALVO, { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(900);
   return { ctx, p };
 };
@@ -296,3 +326,7 @@ for (const [w, h] of LARGURAS) {
 }
 await nav.close();
 console.log(achados.length ? achados.join("\n") : "nada a relatar");
+// Código de saída, e não só texto: sem ele um fluxo de CI que rode este
+// arquivo passa verde relatando defeito, que é o pior dos dois mundos —
+// a varredura roda, acha, e ninguém fica sabendo.
+if (achados.length) process.exitCode = 1;

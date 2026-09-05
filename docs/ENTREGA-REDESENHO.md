@@ -781,6 +781,46 @@ Ele achou um caso anterior a este trabalho, no `.btn-more:hover`: um
 `border-color` dentro de `@media (hover: hover)` que a linha seguinte
 sobrescrevia. Removido — a tela não muda, porque ele nunca chegou nela.
 
+### O degrau da grade, e a varredura sem depender de memória (D27–D28)
+
+**D27 — o piso do `auto-fill` nunca tinha sido olhado na entrada da
+faixa.** Ele era 160px, escolhido em 1024/1440/1920. Medido no Chromium,
+com container e capas reais, a largura da **capa**:
+
+| janela | col | capa | | janela | col | capa |
+| --- | --- | --- | --- | --- | --- | --- |
+| 320 | 2 | 130 | | 768 | 4 | 156 |
+| 412 | 2 | 173 | | 1024 | 5 | 151 |
+| **559** | 2 | **247** | | 1440 | 6 | 156 |
+| **560** | 3 | **149** | | 1920 | 8 | **143** |
+
+A janela cresce um pixel e a capa cai 40%. E, por baixo disso, uma coisa
+que ninguém tinha visto: **a 1920 a capa é menor que num telefone de
+360** — o comentário do arquivo prometia o contrário.
+
+**O critério "a capa nunca diminui" é inalcançável**, e a medição prova:
+toda troca de n para n+1 colunas divide a largura por (n+1)/n. Com o piso
+em 160 são **cinco** quedas, não uma. Escolhido **piso 220**: a queda de
+559→560 vira −3% e a menor capa da faixa sobe de 143 para 214px. A outra
+saída do pedido (duas colunas até 639) foi medida e é *estritamente
+pior* — mantém as cinco quedas e acrescenta uma sexta.
+
+O custo é declarado: 1440 vai de 6 para 4 colunas e 1920 de 8 para 5. É
+forçado — duas colunas a 560 exigem piso ≥ 167, oito colunas a 1920
+exigem piso ≤ 160.
+
+**D28 — a varredura roda sozinha.** `.github/workflows/varredura.yml`,
+separado do `ci.yml`: semanal e sob demanda, com o Playwright instalado
+só dentro do job (`npm i --no-save`). O `ci.yml` não mudou e o `npm ci`
+do app não baixa navegador nenhum. O job fica vermelho se a varredura
+relatar caso, e publica achados e casos pulados no resumo e como
+artefato.
+
+Três ajustes mínimos no harness: `VARREDURA_URL` e `PLAYWRIGHT_MODULE`
+configuráveis (com o valor de hoje como padrão), e **código de saída 1
+quando há achado** — sem ele um fluxo de CI passaria verde relatando
+defeito, que é o pior dos dois mundos.
+
 ### Riscos conhecidos
 
 3. ~~**O que foi visto, e o que não foi.**~~ **Fechada no D22.** As

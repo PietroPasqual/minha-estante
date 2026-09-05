@@ -88,8 +88,28 @@ parar) e o relatório no `stdout`. Casos marcados `(pulado)` são portas
 que aquela largura não tem — a lupa do celular no PC, o `⋯ Mais` acima de
 1200px —, e não defeitos.
 
-Fora do `package.json` de propósito: precisa de navegador e de um
-servidor de pré-visualização de pé, e o CI não tem nem um nem outro.
+### Ela roda sozinha, num fluxo próprio
+
+`.github/workflows/varredura.yml` — **uma vez por semana** (segunda de
+manhã, UTC) e **sob demanda** pelo `workflow_dispatch`, que é quando ela
+paga: depois de mexer em layout.
+
+Ela não entra no `ci.yml`, e são três motivos: o Playwright são ~200 MB e
+não é dependência do app (o `npm ci` de quem só quer rodar o Estanty não
+pode pagar por uma ferramenta de documentação); ela precisa de navegador
+e de servidor de pré-visualização de pé; e leva ~12 minutos, que em todo
+PR é caro. O fluxo instala o navegador só dentro do job dele, com
+`npm i --no-save` — o `package.json` não muda.
+
+O job fica **vermelho** se a varredura relatar qualquer caso, e publica a
+saída no resumo do job e como artefato: a lista de casos pulados diz o
+que ela NÃO olhou, e essa informação só existia no terminal de quem
+rodava à mão.
+
+Duas variáveis de ambiente, com o valor de hoje como padrão:
+`VARREDURA_URL` (o endereço da pré-visualização) e `PLAYWRIGHT_MODULE`
+(o caminho do pacote, para quando ele não estiver ao lado do harness —
+a resolução de ESM parte do arquivo que importa, não de onde se roda).
 
 ## Medido a 360×800, no par de fotos
 

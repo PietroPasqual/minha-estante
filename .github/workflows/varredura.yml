@@ -1,0 +1,143 @@
+# ---------- por que este fluxo é separado do `ci.yml` ----------
+# A varredura (`docs/telas/varredura.mjs`) abre o app num navegador de
+# verdade e procura duas coisas que nenhum teste de unidade alcança:
+# `position: fixed` preso num ancestral transformado, e página mais larga
+# que a janela. Ela existe porque três defeitos assim chegaram ao
+# telefone do dono antes de chegarem a qualquer teste.
+#
+# Três motivos para ela não morar no `ci.yml`:
+#
+#   1. o Playwright são ~200 MB e NÃO é dependência do app. Pendurá-lo no
+#      `package.json` faria o `npm ci` de quem só quer rodar o Estanty
+#      pagar por uma ferramenta de documentação;
+#   2. ela precisa de navegador e de um servidor de pré-visualização de
+#      pé — duas coisas que o fluxo normal não tem e não deveria montar
+#      em todo push;
+#   3. ela leva ~12 minutos. Em todo PR isso é caro; uma vez por semana,
+#      e sob demanda quando se mexe em layout, é barato.
+#
+# O cabeçalho do `varredura.mjs` explica a mesma decisão do lado do
+# arquivo, e os dois apontam um para o outro de propósito: a razão de uma
+# ferramenta ficar fora da fila normal é o tipo de coisa que se esquece.
+
+name: Varredura de layout
+
+on:
+  # Para rodar à mão quando se mexe em layout — que é quando ela paga.
+  workflow_dispatch:
+  # E uma vez por semana, para o caso de ninguém lembrar. Segunda de
+  # manhã (UTC): o resultado espera a semana começar em vez de dormir no
+  # fim de semana.
+  schedule:
+    - cron: "0 6 * * 1"
+
+# Mesmo motivo escrito no `ci.yml`: este fluxo baixa, instala e roda —
+# não escreve nada, em lugar nenhum. Sem esta chave o `GITHUB_TOKEN`
+# nasce com o padrão do repositório, que é escrita em tudo.
+permissions:
+  contents: read
+
+jobs:
+  varrer:
+    name: Oito larguras, no navegador
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app-react/.nvmrc
+          cache: npm
+          cache-dependency-path: app-react/package-lock.json
+
+      - name: Instalar dependências
+        working-directory: app-react
+        run: npm ci
+
+      # `--no-save`: o Playwright entra no `node_modules` deste job e NÃO
+      # no `package.json`. É a diferença entre "o CI da varredura precisa
+      # dele" e "todo mundo que clona o repositório precisa dele".
+      - name: Playwright, só neste job
+        working-directory: app-react
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+
+      # As mesmas chaves falsas do `ci.yml`: o build não precisa de
+      # Supabase para compilar, e a varredura intercepta toda chamada ao
+      # host de demonstração antes que ela saia da página.
+      - name: Build
+        working-directory: app-react
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://estanty-demo.supabase.co
+          VITE_SUPABASE_ANON_KEY: chave-de-varredura
+
+      # Em segundo plano, e depois espera a porta responder: sem a espera
+      # o primeiro `goto` corre contra o servidor subindo, e a falha sai
+      # como "página em branco" em vez de "servidor não estava de pé".
+      - name: Subir a pré-visualização
+        working-directory: app-react
+        run: |
+          npx vite preview --port 4173 --host 127.0.0.1 &
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:4173 && exit 0
+            sleep 2
+          done
+          echo "o servidor de pré-visualização não respondeu em 60s" >&2
+          exit 1
+
+      # O `PLAYWRIGHT_MODULE` existe porque a resolução de ESM parte do
+      # ARQUIVO que importa, não do diretório de onde se roda: o harness
+      # mora em `docs/telas/` e não enxergaria o `node_modules` do
+      # `app-react` sozinho.
+      #
+      # A saída vai para um arquivo E para o log: o arquivo vira artefato,
+      # o log serve para quem só abre a aba do job.
+      - name: Varredura
+        id: varredura
+        working-directory: app-react
+        env:
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/app-react/node_modules/playwright/index.mjs
+        run: |
+          set -o pipefail
+          node ../docs/telas/varredura.mjs 2> ../varredura-casos.txt | tee ../varredura-achados.txt
+
+      # `always()`: o resumo é mais útil justamente quando o passo acima
+      # falhou. A lista de casos pulados entra junto — ela diz o que a
+      # varredura NÃO olhou, e essa informação só existia no terminal de
+      # quem rodava à mão.
+      - name: Resumo
+        if: always()
+        run: |
+          # `|| true` e não `|| echo 0`: o `grep -c` JÁ imprime "0" quando não
+          # acha nada, e sai com status 1 — o `echo` de reserva imprimiria um
+          # segundo zero, e o passo roda sob `bash -e`, então o status
+          # precisa ser engolido de qualquer jeito.
+          casos=$(grep -c 'x' varredura-casos.txt || true)
+          pulados=$(grep -c pulado varredura-casos.txt || true)
+          {
+            echo "## Varredura de layout"
+            echo
+            echo "Casos: ${casos:-0} — pulados: ${pulados:-0}"
+            echo
+            echo '### Achados'
+            echo '```'
+            cat varredura-achados.txt || echo "(sem saída)"
+            echo '```'
+            echo '### Casos pulados'
+            echo '```'
+            grep pulado varredura-casos.txt || echo "(nenhum)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar a saída
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: varredura
+          path: |
+            varredura-achados.txt
+            varredura-casos.txt
+          retention-days: 30
