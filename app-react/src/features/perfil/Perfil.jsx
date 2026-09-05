@@ -1,7 +1,5 @@
-import { useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import CabecalhoSecao from "../../components/CabecalhoSecao";
-import { escrever, ler } from "../../lib/armazenamento";
 import HeroCard from "./HeroCard";
 import StreakCard from "./StreakCard";
 import TituloCard from "./TituloCard";
@@ -29,31 +27,6 @@ export default function Perfil() {
     "abaPerfil",
     "setAbaPerfil"
   );
-
-  // ---------- recolher o acervo, e lembrar disso ----------
-  // Estado local mais `localStorage`, e não a loja: nada fora desta tela
-  // precisa saber se os módulos estão abertos, e pôr na loja faria todo
-  // assinante redesenhar a cada toque. É a mesma escolha que a paleta de
-  // comandos e a `.tagbar` já fazem.
-  //
-  // ---------- e por que a zona inteira, e não módulo a módulo ----------
-  // O documento pede "módulos recolhíveis". Cada módulo do acervo já
-  // carrega o próprio título dentro do cartão (`.perfil-section-title`),
-  // então dar um `CabecalhoSecao` a cada um poria DOIS títulos por
-  // módulo — e tirar o de dentro é mexer em cinco componentes que têm
-  // teste de conteúdo, sem ganho para quem só quer a família fechada.
-  //
-  // O que se perde: fechar só o Diário e deixar os números abertos. O
-  // caminho, se isso for pedido, é converter cada cartão para o
-  // `CabecalhoSecao` de uma vez, não meio a meio.
-  const [acervoRecolhido, setAcervoRecolhido] = useState(
-    () => ler("perfil:acervo-recolhido") === "1"
-  );
-  const alternarAcervo = () => {
-    const novo = !acervoRecolhido;
-    setAcervoRecolhido(novo);
-    escrever("perfil:acervo-recolhido", novo ? "1" : "0");
-  };
 
   const amigosCount = amizades.filter((a) => a.status === "aceita").length;
   const animeStats = agruparStats(obras, TIPOS_ANIME);
@@ -107,19 +80,23 @@ export default function Perfil() {
               "quanto", o diário diz "quando", e os dois olham para trás,
               ao contrário da sequência e do No ar. */}
           <section className="perfil-zona">
+            {/* ---------- sem recolher AQUI, e é decisão ----------
+                A versão anterior recolhia a zona inteira por este
+                cabeçalho, porque os módulos ainda não recolhiam sozinhos.
+                Agora cada um tem o próprio botão (ver `Modulo.jsx`), e
+                manter os dois seria oferecer quase a mesma coisa duas
+                vezes na mesma tela, a 40px de distância — que é a mesma
+                objeção que tirou o "⋯ Mais" do PC quando o rail passou a
+                dar os mesmos quatro caminhos.
+                O cabeçalho FICA: sem ele, a troca de peso entre as
+                famílias acontece sem ninguém anunciar, e o olho não sabe
+                se aquilo é hierarquia ou inconsistência. */}
             <CabecalhoSecao
               titulo="Acervo"
               id="perfil-acervo"
               subtitulo={obras.length === 1 ? "1 obra" : `${obras.length} obras`}
-              recolhido={acervoRecolhido}
-              onAlternar={alternarAcervo}
             />
-            {/* `hidden` e não `display: none` no CSS: o atributo tira o
-                bloco da árvore de acessibilidade junto, que é o que
-                "recolhido" quer dizer para quem lê a tela. Escondê-lo só
-                visualmente deixaria o leitor de tela anunciando cinco
-                módulos que a pessoa acabou de fechar. */}
-            <div className="perfil-zona-corpo" id="perfil-acervo-corpo" hidden={acervoRecolhido}>
+            <div className="perfil-zona-corpo" id="perfil-acervo-corpo">
               <StatsCard
                 titulo="Anime, séries & filmes"
                 dados={animeStats}

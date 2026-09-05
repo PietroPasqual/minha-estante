@@ -208,7 +208,11 @@ async function main() {
           localStorage.setItem("estante:guia-v1", "1");
           localStorage.setItem("estanty:ja-entrou", "1");
           localStorage.setItem("estante:view", estado.viewMode || "lista");
-          document.documentElement.setAttribute("data-theme", tema);
+          // `documentElement` pode ainda não existir quando o script de
+          // inicialização roda; o `?.` evita o TypeError que aparecia em
+          // toda captura sem quebrar nada (o `colorScheme` do contexto já
+          // cobre o tema quando o atributo não chega a ser posto).
+          document.documentElement?.setAttribute("data-theme", tema);
         },
         { sessao: SESSAO, projeto: PROJETO, tema, estado: alvo.estado }
       );
@@ -248,8 +252,16 @@ async function main() {
           await pagina.waitForTimeout(400);
         }
 
-        // o aviso de versão nova cobre conteúdo e é ruído do harness
-        await pagina.evaluate(() => document.querySelector(".toast")?.remove());
+        // ---------- o aviso de versão nova é ruído do harness ----------
+        // Ele cobre conteúdo nas fotos, mas NÃO se tira do DOM: ele é um
+        // nó gerenciado pelo React, e arrancá-lo por fora derruba a
+        // árvore inteira no próximo desenho — "Failed to execute
+        // 'insertBefore'", e a foto sai em branco. Foi o que aconteceu, e
+        // por vinte minutos pareceu um defeito do app.
+        //
+        // Uma folha de estilo injetada resolve sem tocar na árvore: o
+        // React não gerencia CSS.
+        await pagina.addStyleTag({ content: ".toast{display:none!important}" });
 
         const dir = join(SAIDA, tema, alvo.id);
         mkdirSync(dir, { recursive: true });

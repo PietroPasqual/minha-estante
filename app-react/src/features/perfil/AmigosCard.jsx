@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
 import { IconPerfil, IconTrofeu } from "../../components/Icons";
+import Modulo from "./Modulo";
 
 // ---------- Amigos reais: foto, nome e um atalho pro perfil ----------
 // Só "ver perfil": conversar e ver a estante são coisas da aba Social,
@@ -23,19 +24,18 @@ export default function AmigosCard() {
   const nomeDe = (uid) => (nomes[uid] && nomes[uid].nome) || "Leitor";
 
   return (
-    <section className="perfil-card perfil-acervo">
-      <span className="perfil-handle">Amigos</span>
-      <div className="perfil-card-head">
-        <h3 className="perfil-section-title display">
-          Quem você acompanha {aceitos.length > 0 && `(${aceitos.length})`}
-        </h3>
-        {aceitos.length > 0 && (
+    <Modulo
+      id="amigos"
+      alca="Amigos"
+      titulo={<>Quem você acompanha {aceitos.length > 0 && `(${aceitos.length})`}</>}
+      acao={
+        aceitos.length > 0 ? (
           <button className="perfil-pill" onClick={abrirRanking}>
             <IconTrofeu /> Ver ranking
           </button>
-        )}
-      </div>
-
+        ) : null
+      }
+    >
       {aceitos.length === 0 ? (
         <p className="perfil-empty">
           Nenhum amigo ainda — adicione alguém pelo @nick na aba Social.
@@ -67,6 +67,6 @@ export default function AmigosCard() {
           })}
         </div>
       )}
-    </section>
+    </Modulo>
   );
 }

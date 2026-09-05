@@ -128,26 +128,56 @@ describe("Perfil (seção própria)", () => {
       ).toBe(true);
   });
 
-  it("o acervo recolhe, e o cabeçalho fica para trazê-lo de volta", () => {
+  // ---------- o recolher desceu para o MÓDULO ----------
+  // A primeira versão recolhia a ZONA inteira pelo cabeçalho "Acervo",
+  // porque os cinco módulos ainda não recolhiam sozinhos — e o commit
+  // que fez isso registrou a troca, com o que ela custava: não dava para
+  // fechar só o Diário deixando os números abertos.
+  //
+  // Agora cada módulo tem o próprio botão. O cabeçalho da zona ficou,
+  // mas SEM recolher: com os dois, seriam quase a mesma coisa oferecida
+  // duas vezes a 40px de distância — a mesma objeção que tirou o
+  // "⋯ Mais" do PC quando o rail passou a dar os mesmos quatro caminhos.
+  it("cada módulo do acervo recolhe sozinho", () => {
     render(<Perfil />);
-    const corpo = document.querySelector("#perfil-acervo-corpo");
+    const botao = screen.getByRole("button", { name: "Recolher Favoritos" });
+    const corpo = document.querySelector("#favoritos-corpo");
     expect(corpo.hasAttribute("hidden")).toBe(false);
 
-    fireEvent.click(screen.getByRole("button", { name: "Recolher Acervo" }));
-    // `hidden`, e não só escondido por CSS: recolhido de verdade sai da
-    // árvore de acessibilidade junto, senão o leitor de tela continua
-    // anunciando cinco módulos que a pessoa acabou de fechar.
-    expect(document.querySelector("#perfil-acervo-corpo").hasAttribute("hidden")).toBe(true);
-    expect(screen.getByRole("button", { name: "Mostrar Acervo" })).toBeTruthy();
+    fireEvent.click(botao);
+    // `hidden`, e não escondido por CSS: recolhido de verdade sai da
+    // árvore de acessibilidade junto.
+    expect(document.querySelector("#favoritos-corpo").hasAttribute("hidden")).toBe(true);
+    expect(screen.getByRole("button", { name: "Mostrar Favoritos" })).toBeTruthy();
   });
 
-  it("e ele lembra disso na próxima visita", () => {
+  // Cinco botões chamados "Recolher" numa coluna de cinco módulos não
+  // dizem nada a quem lê a tela. Cada um nomeia o próprio bloco.
+  it("e o botão de cada um diz qual bloco fecha", () => {
+    render(<Perfil />);
+    const nomes = screen
+      .getAllByRole("button", { name: /^Recolher / })
+      .map((b) => b.getAttribute("aria-controls"));
+    expect(new Set(nomes).size, "dois módulos com o mesmo corpo").toBe(nomes.length);
+    expect(nomes.length, "os cinco módulos do acervo recolhem").toBeGreaterThanOrEqual(3);
+  });
+
+  // Os DOIS cartões de estatísticas vivem na mesma tela e precisam
+  // lembrar do próprio estado separadamente — daí o id sair do tipo.
+  it("os dois cartões de números não compartilham o estado", () => {
+    render(<Perfil />);
+    expect(document.querySelector("#stats-anime-corpo")).toBeTruthy();
+    expect(document.querySelector("#stats-manga-corpo")).toBeTruthy();
+  });
+
+  it("e cada um lembra disso na próxima visita", () => {
     // Explícito, e não herdado do teste anterior: o estado inicial sai
     // do `localStorage`, então um teste que dependesse do que o vizinho
     // deixou lá passaria ou falharia pela ordem de execução.
-    localStorage.setItem("perfil:acervo-recolhido", "0");
-    fireEvent.click(render(<Perfil />).container.querySelector(".cab-secao-recolher"));
-    expect(localStorage.getItem("perfil:acervo-recolhido")).toBe("1");
+    localStorage.setItem("perfil:modulo:diario", "0");
+    render(<Perfil />);
+    fireEvent.click(screen.getByRole("button", { name: "Recolher Diário" }));
+    expect(localStorage.getItem("perfil:modulo:diario")).toBe("1");
   });
 
   // ---------- o gráfico não pode depender só de cor ----------

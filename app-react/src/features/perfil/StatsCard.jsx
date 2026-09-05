@@ -1,6 +1,7 @@
 import { useStore } from "../../store/useStore";
 import { statusLabel, tipoDe } from "../../lib/helpers";
 import { seloDeReleitura } from "../../lib/releitura";
+import Modulo from "./Modulo";
 
 // ---------- Cartão de estatísticas (reutilizado para anime e mangá) ----------
 // O selo diz a categoria do cartão e o título diz de que mídia ele fala.
@@ -41,10 +42,15 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
   ];
 
   return (
-    <section className="perfil-card perfil-acervo">
-      <span className={`perfil-handle ${cor}`}>Estatísticas</span>
-      <h3 className="perfil-section-title display">{titulo}</h3>
-
+    <Modulo
+      // Há DOIS cartões de estatísticas na mesma tela (anime e mangá), e
+      // eles precisam lembrar do próprio estado separadamente — daí o id
+      // sair do `tipoRef`, que é o que já os distingue.
+      id={`stats-${tipoRef?.tipo || "geral"}`}
+      alca="Estatísticas"
+      alcaAlt={cor === "alt"}
+      titulo={titulo}
+    >
       {total === 0 ? (
         <p className="perfil-empty">Nada por aqui ainda.</p>
       ) : (
@@ -124,6 +130,6 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
           Ver estatísticas detalhadas
         </button>
       )}
-    </section>
+    </Modulo>
   );
 }

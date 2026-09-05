@@ -1,6 +1,7 @@
 import { useStore } from "../../store/useStore";
 import { estaArquivada } from "../../lib/arquivo";
 import Capa from "../../components/Capa";
+import Modulo from "./Modulo";
 
 // ---------- Obras favoritas — toque para abrir e editar ----------
 export default function FavoritosCard({ obras }) {
@@ -10,10 +11,7 @@ export default function FavoritosCard({ obras }) {
   const favoritas = obras.filter((o) => o.favorite && !estaArquivada(o));
 
   return (
-    <section className="perfil-card perfil-acervo">
-      <span className="perfil-handle alt">Favoritos</span>
-      <h3 className="perfil-section-title display">Obras favoritas</h3>
-
+    <Modulo id="favoritos" alca="Favoritos" alcaAlt titulo="Obras favoritas">
       {favoritas.length === 0 ? (
         <p className="perfil-empty">
           Toque na ★ de qualquer obra da sua estante para ela aparecer aqui.
@@ -38,6 +36,6 @@ export default function FavoritosCard({ obras }) {
           ))}
         </div>
       )}
-    </section>
+    </Modulo>
   );
 }

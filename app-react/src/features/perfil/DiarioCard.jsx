@@ -3,6 +3,7 @@ import { useStore } from "../../store/useStore";
 import { estaArquivada } from "../../lib/arquivo";
 import { diarioPorMes, fraseDoEvento, resumoDoMes, tituloDoDiario } from "../../lib/diario";
 import { diaLocal } from "../../lib/datas";
+import Modulo from "./Modulo";
 
 // Três meses cabem sem transformar o perfil num rolo. O botão abre o
 // resto — e some quando não há resto, para não prometer o que não tem.
@@ -37,10 +38,7 @@ export default function DiarioCard({ obras }) {
   const escondidos = todos.length - meses.length;
 
   return (
-    <section className="perfil-card perfil-acervo">
-      <span className="perfil-handle">Diário</span>
-      <h3 className="perfil-section-title display">{tituloDoDiario(todosOsEventos)}</h3>
-
+    <Modulo id="diario" alca="Diário" titulo={tituloDoDiario(todosOsEventos)}>
       {todos.length === 0 ? (
         <p className="perfil-empty">
           O diário se escreve sozinho: cada obra que você começa, termina ou retoma vira uma linha
@@ -94,6 +92,6 @@ export default function DiarioCard({ obras }) {
           )}
         </>
       )}
-    </section>
+    </Modulo>
   );
 }

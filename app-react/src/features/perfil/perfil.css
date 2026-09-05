@@ -78,6 +78,19 @@
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
+/* ---------- o título toma a linha; o resto encosta na direita ----------
+   O `space-between` sozinho funcionava com DOIS filhos (título e ação).
+   Com o botão de recolher são três, e aí ele repartia o vão nos dois
+   intervalos: a ação ficava no meio da linha, boiando. Com o título
+   crescendo, ação e recolher ficam colados na ponta, na ordem em que se
+   usam — primeiro o que é do conteúdo, depois o que é do bloco. */
+.perfil-card-head .perfil-section-title { flex: 1; min-width: 0; }
+/* ---------- e o recolher não encosta na alça ----------
+   A alça (`.perfil-handle`) é absoluta e pende do canto SUPERIOR
+   ESQUERDO, então ela não disputa espaço com o botão, que fica à
+   direita. O que o botão precisa é não encolher quando o título é
+   longo. */
+.perfil-card-head .cab-secao-recolher { flex: 0 0 auto; }
 .perfil-card-head .perfil-section-title { margin-bottom: 0; }
 
 
