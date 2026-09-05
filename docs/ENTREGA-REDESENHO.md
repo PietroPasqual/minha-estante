@@ -1,10 +1,12 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Dezessete commits: a auditoria, os itens D1 a D13, este documento (D14),
+Vinte e um commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
-só a foto pegava — e o D16, que fecha a única entrega que tinha ficado
-reduzida.
+só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
+reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
+o D18, que conserta o transbordo horizontal que uma foto do telefone
+encontrou, e três atualizações deste documento.
 
 ---
 
@@ -338,6 +340,47 @@ criar consertando o primeiro.
    por baixo custaria essa garantia em troca de uniformidade visual.
    Continua de pé.
 
+### O defeito que a foto encontrou (D18)
+
+Uma foto do app instalado no telefone mostrou a faixa do topo, as abas e
+a barra de contagem terminando a ~55% da largura, com a grade e a barra
+de baixo indo até a borda. Não era a faixa encolhendo: era a **página
+inteira ficando mais larga que a janela**, e tudo que obedece à largura
+da janela ficando do tamanho certo dentro de um documento errado.
+
+A causa foi minha, do D6: ao trocar as três colunas fluidas por duas
+fixas, a declaração passou de `minmax(100px, 1fr)` para `1fr`. `1fr` é
+atalho de `minmax(auto, 1fr)`, e esse `auto` de mínimo vale o min-content
+da coluna — que, numa coluna com `<img>`, é a **largura intrínseca da
+imagem**. Capa real tem 1200px de largura, e `width: 100%` no `<img>` não
+muda min-content nenhum.
+
+Medido no navegador, com capas de 1200×1800:
+
+| largura | transbordo | | largura | transbordo |
+| --- | --- | --- | --- | --- |
+| 320px | +369px | | 412px | +280px |
+| 360px | +329px | | 430px | +262px |
+| 390px | +302px | | 480px | +212px |
+| | | | 540px | +152px |
+
+**A primeira varredura de transbordo não viu nada** porque as capas dela
+tinham 200 e 400px — pequenas demais para estourar duas colunas. É o
+mesmo tipo de erro dos outros quatro defeitos que a etapa de fotos
+pegou: o teste media a coisa certa com um dado que não era o real.
+
+Modo Lista e modo Compacto nunca estouraram (lá a capa tem largura fixa,
+64px, então o min-content dela é conhecido). Corrigido com
+`repeat(2, minmax(0, 1fr))`, que devolve o piso explícito que o D6 tirou.
+Nova varredura: zero transbordo nos três modos × dez larguras (320 a
+1440).
+
+O teste novo (`capa-nao-arrasta-a-pagina.test.js`) não conta pixel —
+nenhum teste de CSS daqui enxerga layout. Ele guarda a **condição**: uma
+capa em porcentagem dentro de uma coluna sem piso. E tem uma terceira
+asserção que impede a próxima capa em porcentagem de entrar sem passar
+pela mesma conferência.
+
 ### Riscos conhecidos
 
 3. **O que foi visto, e o que não foi.** Oito larguras × dois temas ×
@@ -378,11 +421,12 @@ um por item.
 
 Isso diverge do costume do repositório, que tem 249 PRs em squash (um
 commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
-dezessete: cada um é uma decisão com a medição ao lado, e cada um teve
+vinte e um: cada um é uma decisão com a medição ao lado, e cada um teve
 `npm test` verde por si — o que dá `git bisect` item a item. Se preferir
 a convenção, dá para refazer como um commit só; a branch continua
 apontando para o mesmo lugar.
 
 **Nenhum pull request foi aberto.**
 
-Dezessete commits, um por item, com `npm test` verde em cada um.
+Vinte e um commits — um por item, mais as atualizações deste
+documento —, com `npm test` verde em cada um.

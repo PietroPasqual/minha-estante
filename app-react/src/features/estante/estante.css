@@ -558,9 +558,32 @@
      Isso apaga dois usos de breakpoint (o de 700px, que existia só para
      esta regra, e o degrau de 1200 dela) — parte da consolidação
      declarada na auditoria. */
+  /* ---------- por que `minmax(0, 1fr)` e nao `1fr` ----------
+     `1fr` e atalho de `minmax(auto, 1fr)`, e esse `auto` de MINIMO vale
+     o min-content da coluna. O min-content de um tile e a largura
+     INTRINSECA da capa: a arte real de uma obra tem 1200px de largura, e
+     `width: 100%` no `img` nao muda min-content nenhum. Resultado: duas
+     colunas de 1200px dentro de um telefone de 390, e o documento inteiro
+     arrasta para o lado.
+
+     Medido no navegador com capas de 1200x1800 (o tamanho que vem de
+     verdade), antes desta linha:
+
+       320px  +369    390px  +302    430px  +262    540px  +152
+       360px  +329    412px  +280    480px  +212
+
+     A primeira varredura nao viu nada porque usava capas de 200 e 400px
+     de largura -- pequenas demais para estourar duas colunas. Quem viu
+     foi uma foto do app instalado no telefone: a faixa do topo, as abas
+     e a barra de contagem terminavam no meio da tela, porque elas
+     obedecem a largura da janela e a grade nao obedecia.
+
+     `minmax(0, 1fr)` devolve o piso explicito que o `minmax(100px, 1fr)`
+     de antes do D6 dava de graca. O modo Lista nunca estourou: la a capa
+     tem largura fixa, entao o min-content dela e conhecido. */
   .grade {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-top: 16px;
   }
