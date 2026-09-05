@@ -5,7 +5,22 @@
 // Roda contra o `dist` servido em 127.0.0.1:4173, com o app construído
 // com credenciais de demonstração (`VITE_SUPABASE_URL` apontando para um
 // host que este arquivo intercepta). Ver o `README.md` ao lado.
-import { chromium } from "/opt/node22/lib/node_modules/playwright/index.mjs";
+// Playwright não é dependência do projeto (ver `varredura.mjs`, que
+// explica): tenta-se o `import` normal e, se não houver, a instalação
+// global desta máquina.
+const { chromium } = await import("playwright").catch(() =>
+  import("/opt/node22/lib/node_modules/playwright/index.mjs").catch(() => {
+    console.error("Playwright não encontrado. `npm i -g playwright`.");
+    process.exit(1);
+  })
+);
+
+// O executável só é apontado à mão quando esta máquina o tem no lugar
+// que o `PLAYWRIGHT_BROWSERS_PATH` daqui usa; em qualquer outra, o
+// Playwright acha o dele sozinho.
+const { existsSync } = await import("node:fs");
+const CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const CHROME_LOCAL = existsSync(CHROME) ? { executablePath: CHROME } : {};
 import { mkdirSync } from "node:fs";
 
 const AGORA = Math.floor(Date.now() / 1000);
@@ -54,7 +69,7 @@ const ALVOS = [
 ];
 
 const erros = [];
-const nav = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome" });
+const nav = await chromium.launch(CHROME_LOCAL);
 
 for (const tema of ["light", "dark"]) {
   for (const a of ALVOS) {

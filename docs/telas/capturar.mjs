@@ -47,7 +47,22 @@
 // A sessão é semeada no localStorage (o supabase-js lê de lá e não vai à
 // rede quando o token ainda não expirou) e toda chamada REST é
 // interceptada pelo Playwright. Nada sai da máquina.
-import { chromium } from "/opt/node22/lib/node_modules/playwright/index.mjs";
+// Playwright não é dependência do projeto (ver `varredura.mjs`, que
+// explica): tenta-se o `import` normal e, se não houver, a instalação
+// global desta máquina.
+const { chromium } = await import("playwright").catch(() =>
+  import("/opt/node22/lib/node_modules/playwright/index.mjs").catch(() => {
+    console.error("Playwright não encontrado. `npm i -g playwright`.");
+    process.exit(1);
+  })
+);
+
+// O executável só é apontado à mão quando esta máquina o tem no lugar
+// que o `PLAYWRIGHT_BROWSERS_PATH` daqui usa; em qualquer outra, o
+// Playwright acha o dele sozinho.
+const { existsSync } = await import("node:fs");
+const CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const CHROME_LOCAL = existsSync(CHROME) ? { executablePath: CHROME } : {};
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -169,9 +184,7 @@ const erros = [];
 // `localStorage` e a rota vivem no contexto, então basta um por tema:
 // as fotos passam a ser "redimensiona e navega", que custa ~2s.
 async function main() {
-  const navegador = await chromium.launch({
-    executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome",
-  });
+  const navegador = await chromium.launch(CHROME_LOCAL);
 
   for (const tema of ["light", "dark"]) {
     for (const alvo of ALVOS) {

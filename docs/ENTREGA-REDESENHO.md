@@ -1,7 +1,7 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Vinte e oito commits: a auditoria, os itens D1 a D13, este documento (D14),
+Vinte e nove commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
 só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
 reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
@@ -10,8 +10,9 @@ encontrou, o D19, que devolve a camada à janela depois de uma segunda
 foto, o D20, que atende quatro pedidos do dono olhando o monitor, o D21,
 que tira a linha de contexto e o recolher do rail, o D22, que fotografa
 as telas que faltavam e conserta o que elas mostraram, o D23, que fecha
-as pendências que sobravam, o D24, que conserta a árvore de títulos, um
-commit só de formatação, e três atualizações deste documento.
+as pendências que sobravam, o D24, que conserta a árvore de títulos, o D25, que deixa a varredura
+repetível, um commit só de formatação, e três atualizações deste
+documento.
 
 ---
 
@@ -673,6 +674,39 @@ pular. E ele renderiza o `Conversas` de verdade, não um dublê: um dublê
 com títulos escritos à mão provaria só que eu sei escrever `h2`.
 Conferido revertendo cada uma das duas correções.
 
+### A varredura, agora repetível (D25)
+
+Três fotos encontraram três defeitos que 4.400 testes não viam. **Dois
+deles tinham causa procurável**, e procurar é barato — o que faltava era
+alguém rodar. Agora roda: `docs/telas/varredura.mjs` abre o app de
+verdade e faz duas perguntas que nenhum teste de unidade alcança.
+
+| | o que procura | veio de |
+| --- | --- | --- |
+| 1 | `position: fixed` preso num ancestral com `transform`, `filter`, `perspective`, `contain: paint` ou `will-change` | D19 |
+| 2 | página mais larga que a janela, com capas de **1200×1800** | D18 |
+
+**Resultado: 60 casos, 5 larguras, nada a relatar.** Cinco casos foram
+pulados, e os cinco são portas que aquela largura não tem — a lupa do
+celular no PC, o `⋯ Mais` acima de 1200px, a paleta ⌘K abaixo dela.
+
+Fechar a cobertura levou três rodadas, e as duas primeiras falharam pelo
+mesmo motivo: **o harness procurava do jeito errado**.
+
+- Os três destinos moram em peças diferentes conforme a largura — barra
+  de baixo no celular, botões do cabeçalho entre 560 e 1200, rail acima
+  disso. Um seletor de classe cobria duas das três, e a do meio é a que
+  menos gente olha. Passou a ser por **nome**.
+- "Sortear" e "Estatísticas" são botões do rail acima de 1200px e itens
+  do `⋯ Mais` abaixo. E os itens do menu são `role="menuitem"`, não
+  `button` — `getByRole("button")` não os acha. Duas rodadas puladas por
+  causa disso.
+
+Os três harness de `docs/telas/` também deixaram de depender desta
+máquina: o caminho absoluto do Playwright e o do Chromium viraram
+tentativa-com-recuo, então eles rodam em qualquer lugar que tenha o
+pacote — antes, só aqui.
+
 ### Riscos conhecidos
 
 3. ~~**O que foi visto, e o que não foi.**~~ **Fechada no D22.** As
@@ -713,12 +747,12 @@ um por item.
 
 Isso diverge do costume do repositório, que tem 249 PRs em squash (um
 commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
-vinte e oito: cada um é uma decisão com a medição ao lado, e cada um teve
+vinte e nove: cada um é uma decisão com a medição ao lado, e cada um teve
 `npm test` verde por si — o que dá `git bisect` item a item. Se preferir
 a convenção, dá para refazer como um commit só; a branch continua
 apontando para o mesmo lugar.
 
 **Nenhum pull request foi aberto.**
 
-Vinte e oito commits — um por item, mais as atualizações deste
+Vinte e nove commits — um por item, mais as atualizações deste
 documento —, com `npm test` verde em cada um.

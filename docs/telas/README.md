@@ -55,6 +55,39 @@ uma foi olhada:
 - `depois-dark-pasta-1920x1000.jpg` — a mesma largura, dentro de uma
   pasta: é o caso que quebrava antes do invólucro da estante.
 
+## A varredura (`varredura.mjs`)
+
+As fotos acharam três defeitos que 4.400 testes não viam. Dois deles
+tinham causa procurável, e este harness procura — em cinco larguras, em
+cada tela e camada que ele consegue abrir:
+
+1. **Algum `position: fixed` está preso?** `fixed` não é sempre relativo
+   à janela: qualquer ancestral com `transform`, `filter`, `perspective`,
+   `contain: paint` ou `will-change` vira o bloco de contenção dele. Foi
+   o que aconteceu com a folha de busca, escrita dentro de um cabeçalho
+   que tem `will-change: transform`.
+2. **A página ficou mais larga que a janela?** Um item de grade sem piso
+   explícito vale o min-content do conteúdo — e o min-content de uma capa
+   é a largura **intrínseca** da imagem. Por isso as capas do harness são
+   1200×1800 e não miniaturas: com miniaturas, a primeira varredura
+   passou verde por cima do defeito.
+
+```
+cd app-react
+VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
+  VITE_SUPABASE_ANON_KEY=demo npx vite build
+npx vite preview --port 4173 --host 127.0.0.1 &
+node ../docs/telas/varredura.mjs
+```
+
+Ele imprime uma linha por caso no `stderr` (para dizer onde parou, se
+parar) e o relatório no `stdout`. Casos marcados `(pulado)` são portas
+que aquela largura não tem — a lupa do celular no PC, o `⋯ Mais` acima de
+1200px —, e não defeitos.
+
+Fora do `package.json` de propósito: precisa de navegador e de um
+servidor de pré-visualização de pé, e o CI não tem nem um nem outro.
+
 ## Medido a 360×800, no par de fotos
 
 | | antes | depois |
