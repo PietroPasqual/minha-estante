@@ -290,7 +290,7 @@ export default function Toolbar() {
             aria-expanded={filtros}
           >
             <IconEtiqueta aria-hidden="true" />
-            <span className="btn-txt"> Filtros</span>
+            <span className="btn-txt">Filtros</span>
             {quantosFiltros > 0 && <span className="con-badge">{quantosFiltros}</span>}
           </button>
 

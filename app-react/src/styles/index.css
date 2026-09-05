@@ -4034,9 +4034,33 @@
          repouso não muda de altura — o ar sai de uma margem que já
          existia. */
       --mast-acima: 110px;
-      /* a faixa que fica, no caso comum (nome curto) — só a
-         `.social-side` depende dela, e só para não encostar */
-      --mast-faixa: 76px;
+      /* ---------- a faixa que fica, e os 37px que ela ganhou ----------
+         Ela era 76px, e virou 113 quando o cabeçalho ganhou a linha de
+         contexto ("Estante · 16 obras"). Medido no Chromium com o DOM
+         real, nos dois temas, a 1200 / 1366 / 1440 / 1920px: o cabeçalho
+         inteiro passou de 187 para 223px, e a parte que sobe e sai
+         continua sendo os mesmos 110 — a linha nova nasce ABAIXO do
+         corte, ou seja, dentro da faixa presa. Que é o ponto dela: o
+         contexto é o que precisa ficar à vista ao rolar.
+
+         Três coisas leem esta variável, e as três estavam 37px erradas
+         desde que a linha entrou: a coluna lateral do social, a coluna
+         de contexto da estante e — via `--mast-altura`, logo abaixo — o
+         vão de cima do rail. Nenhum teste pegou, porque nenhum deles
+         mede altura de elemento; quem pegou foi a primeira captura de
+         tela do PC, com o botão de recolher cortado pela faixa escura. */
+      --mast-faixa: 113px;
+      /* ---------- e a altura inteira, derivada ----------
+         O rail precisa saber onde o cabeçalho termina, porque ele passa
+         POR CIMA (o rail é `--z-tabs`, o cabeçalho é `--z-tabs + 1`).
+         Isso era um `200px` escrito à mão no `padding` da tira, com o
+         comentário "187px medidos" ao lado — e um número que descreve
+         outro elemento envelhece na primeira vez que o outro muda. Foi
+         exatamente o que aconteceu.
+
+         Somando as duas partes que já existiam, ninguém precisa lembrar
+         de refazer a conta: mexer no cabeçalho move o rail junto. */
+      --mast-altura: calc(var(--mast-acima) + var(--mast-faixa));
     }
     /* ---------- `#app-view >` e não `.masthead` solto ----------
        Cinco telas desenham um `.masthead`, e só três têm a linha do
@@ -4239,17 +4263,30 @@
          um lado e papel do outro, e um risco ali seria decoração.
 
          ---------- e o vão de cima ----------
-         200px livram a altura do cabeçalho, que atravessa por cima daqui
-         (187px medidos — ver a sangria logo acima). Sem eles o botão de
-         recolher e os três caminhos nascem ESCONDIDOS atrás da faixa
-         escura, porque o rail fica abaixo dela no empilhamento.
+         Ele livra a altura do cabeçalho, que atravessa por cima daqui.
+         Sem isso o botão de recolher e os três caminhos nascem
+         ESCONDIDOS atrás da faixa escura, porque o rail fica abaixo dela
+         no empilhamento.
+
+         Era `200px`, com "187px medidos" escrito ao lado. Número que
+         descreve OUTRO elemento envelhece na primeira vez que o outro
+         muda — e mudou: com a linha de contexto, o cabeçalho foi para
+         223px e o botão de recolher passou a nascer 23px atrás da faixa.
+         Medido no Chromium a 1200 / 1366 / 1440 / 1920, nos dois temas.
+
+         Agora ele lê `--mast-altura`, que é a soma das duas partes do
+         cabeçalho que já eram variáveis. Mexer no cabeçalho move o rail
+         junto, e o teste guarda o mecanismo em vez do número.
+
+         Os 14px de folga: eles já existiam dentro dos 200 (200 − 187) e
+         continuam separando a faixa escura do primeiro controle.
 
          Foram 30px por um passo: com as duas regiões lado a lado, os
          caminhos subiam para junto do título. O dono preferiu a faixa
-         inteira, e o vão voltou junto. Não é mais espaço morto, porém —
-         o `.rail-rodape` ocupa o pé da coluna, que antes ia vazio até o
+         inteira, e o vão voltou junto. Não é espaço morto — o
+         `.rail-rodape` ocupa o pé da coluna, que antes ia vazio até o
          fim da tela. */
-      padding: 200px 14px 22px;
+      padding: calc(var(--mast-altura) + 14px) 14px 22px;
       overflow-y: auto;
       /* ---------- recolher passa a ser um movimento ----------
          Era um salto: 200px para 64px em um quadro. Como o conteúdo fica

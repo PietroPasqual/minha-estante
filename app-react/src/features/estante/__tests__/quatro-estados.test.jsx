@@ -122,3 +122,42 @@ describe("vazio", () => {
     expect(container.textContent).toContain("Sua fila está vazia");
   });
 });
+
+// ---------- e a primeira tela é SÓ o convite ----------
+// A `MetaBar` e a `Tipbar` são irmãs da estante no `HomePage`, não filhas
+// dela — então este teste monta a página inteira. Sem isso o defeito não
+// aparece aqui: numa estante vazia a barra da meta dizia "0 / 30 —
+// faltam 30 capítulos" e a dica rotativa falava de pastas, as duas em
+// cima do convite de adicionar a primeira obra. Uma meta que não dá para
+// cumprir e uma dica sobre uma função que não dá para usar.
+//
+// Quem mostrou foi a captura de tela do estado vazio; nenhum teste
+// olhava a página completa nesse estado.
+describe("a estante nunca usada não mostra meta nem dica", () => {
+  it("sem obra, a barra da meta e a dica não são desenhadas", async () => {
+    const { default: HomePage } = await import("../../../pages/HomePage");
+    montar({ obras: [] });
+    const { container, unmount } = render(<HomePage />);
+    expect(container.querySelector(".meta-bar"), "meta de 0/30 para quem não tem obra").toBeNull();
+    expect(container.querySelector(".tipbar")).toBeNull();
+    expect(container.querySelector(".card-editorial"), "o convite sumiu junto").toBeTruthy();
+    unmount();
+  });
+
+  it("com obra, as duas voltam", async () => {
+    const { default: HomePage } = await import("../../../pages/HomePage");
+    montar({ obras: [obra()] });
+    const { container } = render(<HomePage />);
+    expect(container.querySelector(".meta-bar")).toBeTruthy();
+  });
+
+  // Estante vazia POR FILTRO é outro caso: ali a pessoa tem obras, e
+  // esconder a meta dela seria punir quem filtrou.
+  it("vazia por filtro, elas continuam", async () => {
+    const { default: HomePage } = await import("../../../pages/HomePage");
+    montar({ obras: [obra()], busca: "não existe nada assim" });
+    const { container } = render(<HomePage />);
+    expect(container.querySelector(".meta-bar")).toBeTruthy();
+    expect(container.querySelector(".vazio")).toBeTruthy();
+  });
+});

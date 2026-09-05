@@ -64,6 +64,21 @@ export default function HomePage() {
   // rail. Por isso a classe fica no `#app-view`, que é o ancestral dos
   // três — não no rail.
   const railRecolhido = useStore((s) => s.railRecolhido);
+  // ---------- a primeira tela é só o convite ----------
+  // Numa estante vazia, a barra da meta semanal dizia "0 / 30 — faltam 30
+  // capítulos" e a dica rotativa falava de pastas e da aba "Em alta".
+  // As duas em cima do convite de adicionar a primeira obra, para quem
+  // ainda não tem obra nenhuma: uma meta que não dá para cumprir e uma
+  // dica sobre uma função que não dá para usar.
+  //
+  // A captura de tela do estado vazio é que mostrou isso — o comentário
+  // do `.estante-convite` no CSS já dizia que ele "é a única coisa na
+  // tela", e não era.
+  //
+  // `obras.length` e não `obras`: assinar a lista faria esta página (e
+  // tudo abaixo dela) redesenhar a cada capítulo marcado; o número só
+  // muda quando uma obra entra ou sai.
+  const temObras = useStore((s) => s.obras.length > 0);
 
   // ---------- a paleta de comandos (⌘K) ----------
   // Estado local, e não na loja: nada fora desta página precisa saber se
@@ -241,8 +256,11 @@ export default function HomePage() {
             <EmAlta />
           ) : (
             <>
-              <Tipbar />
-              <MetaBar />
+              {/* A `Tagbar` continua: ela é o ESTADO do filtro, e numa
+                  estante vazia por causa de um filtro ela é justamente o
+                  caminho de volta. */}
+              {temObras && <Tipbar />}
+              {temObras && <MetaBar />}
               <Tagbar />
               {/* `display: contents` na base: abaixo de 1600px este
                   invólucro não existe para o layout, e a estante

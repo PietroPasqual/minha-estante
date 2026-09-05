@@ -691,17 +691,31 @@
 .perfil-card.perfil-identidade {
   border-width: 3px;
   box-shadow: 6px 6px 0 var(--ink);
-  overflow: hidden;
 }
 /* `::before` e não `border-top`: uma borda de 5px entraria na conta da
    caixa e empurraria o conteúdo para baixo só nesta família, quebrando o
    alinhamento com a de acervo ao lado. O pseudo-elemento não ocupa
-   espaço — é a mesma escolha, pelo mesmo motivo, do `.rail-item.ativo`. */
+   espaço — é a mesma escolha, pelo mesmo motivo, do `.rail-item.ativo`.
+
+   ---------- e por que NÃO há `overflow: hidden` no cartão ----------
+   A primeira versão tinha, para a régua respeitar o canto arredondado. E
+   isso cortava a ALÇA — aquele selo rotacionado que cada cartão pendura
+   para fora da borda de cima (`.perfil-handle`, `top: -15px`). Na
+   primeira captura de tela do Perfil, "LEITOR", "TÍTULO" e "NO AR"
+   apareciam pela metade, decapitados pela borda do próprio cartão. Só a
+   foto pegou: nenhum teste mede recorte.
+
+   O raio no pseudo-elemento resolve sem cortar nada. 7px e não 10: o
+   `inset` de um absoluto se mede pela caixa de PADDING, que fica dentro
+   da borda de 3px — o canto interno tem o raio do cartão menos a borda.
+   É a mesma conta do `.rail-item.ativo::before`, que usa 6 para uma
+   borda de 2. */
 .perfil-card.perfil-identidade::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
   height: 5px;
+  border-radius: 7px 7px 0 0;
   background: var(--red);
   pointer-events: none;
 }

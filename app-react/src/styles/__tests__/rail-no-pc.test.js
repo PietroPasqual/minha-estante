@@ -122,11 +122,40 @@ describe("o cabeçalho não é cortado pelo rail", () => {
   //
   // O piso de 150px é folgado de propósito: guarda a RELAÇÃO com a
   // altura do cabeçalho (187px medidos) sem prender o valor exato.
+  // ---------- este teste guardava um número, e o número envelheceu ----------
+  // Ele exigia que o respiro de cima do rail passasse de 150px, contra um
+  // `padding: 200px` escrito à mão com "187px medidos" no comentário ao
+  // lado. Um número que descreve OUTRO elemento envelhece na primeira vez
+  // que o outro muda — e mudou: quando o cabeçalho ganhou a linha de
+  // contexto ("Estante · 16 obras") ele foi de 187 para 223px, e o botão
+  // de recolher passou a nascer 23px ATRÁS da faixa escura.
+  //
+  // O teste continuou verde o tempo todo: 200 > 150. Quem pegou foi a
+  // primeira captura de tela do PC.
+  //
+  // Agora o respiro é derivado (`--mast-altura`, que soma as duas partes
+  // do cabeçalho que já eram variáveis), e o teste guarda o MECANISMO. É
+  // mais forte que o piso de 150: mexer no cabeçalho passa a mover o
+  // rail junto, em vez de exigir que alguém lembre.
   it("a navegação começa depois da faixa escura", () => {
     const noPc = de(".rail").find((r) => /padding:/.test(r.corpo));
     expect(noPc, "sumiu o respiro da coluna").toBeTruthy();
-    const topo = Number(semComentario(noPc.corpo).match(/padding:\s*(\d+)px/)[1]);
-    expect(topo, `os caminhos ficariam atrás do cabeçalho (${topo}px)`).toBeGreaterThan(150);
+    const corpo = semComentario(noPc.corpo);
+    expect(
+      corpo,
+      "o respiro voltou a ser um número solto: ele envelhece quando o cabeçalho muda"
+    ).toMatch(/padding:\s*calc\(var\(--mast-altura\)/);
+  });
+
+  it("e a altura do cabeçalho é somada, não reescrita", () => {
+    const raiz = regras.filter((r) => /--mast-altura:/.test(r.corpo));
+    expect(raiz.length, "sumiu a altura do cabeçalho").toBe(1);
+    // Somando as duas partes que já existiam: o que sobe e sai, e a
+    // faixa que fica. Escrever um pixel aqui seria a terceira medida do
+    // mesmo elemento.
+    expect(raiz[0].corpo).toMatch(
+      /--mast-altura:\s*calc\(var\(--mast-acima\)\s*\+\s*var\(--mast-faixa\)\)/
+    );
   });
 
   // ---------- o risco branco que o dono fotografou ----------

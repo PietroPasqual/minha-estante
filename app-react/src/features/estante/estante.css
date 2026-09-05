@@ -169,6 +169,14 @@
     transition: transform var(--dur-curta) var(--ease), box-shadow var(--dur-curta) var(--ease);
   }
   .sort-select { background-position: right 8px center; }
+  /* ---------- o vão entre o ícone e o rótulo ----------
+     Os botões desta barra tinham GLIFOS de texto ("⋯ Mais", "▦ Grade"),
+     e o espaço vinha de graça dentro da string. Com ícone SVG ele
+     desapareceu, e a primeira captura do PC mostrou "Filtros" colado no
+     desenho. `gap` e não `margin` no ícone: com o rótulo escondido no
+     celular, a margem deixaria o ícone 4px fora do centro do alvo, e o
+     `gap` simplesmente não tem o que separar. */
+  .stats-btn { gap: 6px; }
   .stats-btn:active { transform: translate(1px,1px); }
   .stats-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
   .chip-tipo svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
@@ -757,7 +765,21 @@
      muda de tamanho conforme o estado */
   .pasta-publicar-hint { flex: 1 1 160px; font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.35; }
   @media (max-width: 559px) {
-    .toolbar { margin: 14px 0 10px; }
+    /* ---------- a fileira de cima não existe no celular ----------
+       Ela tinha duas coisas, e as duas já saíram dali: o "+ Nova obra"
+       virou o `+` flutuante (`.toolbar .add-btn { display: none }`, no
+       `index.css`) e a busca virou destino — a lupa do cabeçalho abre a
+       `BuscaCamada`.
+
+       A busca inline ficou para trás na mudança, e a primeira captura de
+       tela do celular mostrou o resultado: DOIS campos de busca na mesma
+       tela, o do cabeçalho e o daqui, com a fileira inteira gastando
+       60px antes da primeira obra. Numa janela de 568px isso é mais de
+       10% da tela para oferecer duas vezes a mesma coisa.
+
+       A fileira some inteira, e não só o campo: sem os dois filhos ela
+       seria uma caixa vazia com margem. */
+    .toolbar { display: none; }
     .subbar { row-gap: 6px; }
     .subbar .btn-txt { display: none; }
 
@@ -808,7 +830,27 @@
        `FiltrosCamada`, onde há espaço e o nome dela fica VISÍVEL em
        qualquer largura. É a correção que a regra tentava remendar,
        feita na origem. */
-    .stats-btn { flex: 1; text-align: center; padding: 9px 4px; font-size: 15px; }
+    /* ---------- eles não esticam mais ----------
+       O `flex: 1` foi escrito quando a fileira tinha contagem, dois
+       botões e dois `<select>` — ali esticar repartia a linha. Hoje quem
+       reparte é o segmentado de visualização, e com os dois botões
+       crescendo junto o de Filtros virava uma pílula larga e vazia com
+       um ícone perdido no meio. A primeira captura do celular mostrou
+       exatamente isso.
+
+       O piso de 44px do bloco de toque, logo abaixo, continua garantindo
+       o alvo. */
+    .stats-btn { flex: 0 0 auto; text-align: center; padding: 9px 10px; font-size: 15px; }
+    /* ---------- e "Filtros" volta a ter nome ----------
+       O `.subbar .btn-txt` some no celular para a fileira caber, e para
+       os outros botões isso funciona: o `⋯` é um glifo que já significa
+       "mais opções". Um ícone de etiqueta sozinho não significa "filtros"
+       para ninguém — e este é o único caminho para eles.
+
+       A conta, a 320px: o container dá 300px, o segmentado ocupa ~140, o
+       Filtros com rótulo ~92 e o `⋯` 44. Sobram 24. */
+    .subbar .stats-btn .btn-txt { display: inline; }
+    .subbar .menu-wrap .btn-txt { display: none; }
     .sort-select { flex: 1.5; padding: 9px 6px; font-size: 12px; }
     .grade { gap: 10px; }
     .tile { padding: 6px 6px 8px; }
@@ -951,8 +993,10 @@
     .subbar .menu-lista { top: calc(100% + 6px); left: 0; right: 0; min-width: 0; max-width: none; }
   }
   @media (max-width: 379px) {
-    .toolbar { gap: 7px; }
-    .search { padding: 10px; }
+    /* O `.toolbar { gap }` e o `.search { padding }` que moravam aqui
+       saíram junto com a fileira: ela é `display: none` em toda a faixa
+       de celular, e respiro de caixa que não é desenhada é declaração
+       morta com cara de regra viva. */
     /* As duas colunas viraram a BASE da grade (ver o comentário lá em
        cima), então repeti-las aqui seria declaração morta com cara de
        regra viva. Sobra o que ainda é próprio do telefone pequeno: o
@@ -1038,6 +1082,10 @@
      `css-da-estante.test.js` guarda.
 
      O convite da estante nunca usada respira mais que um bloco comum: é
-     a primeira tela do produto, e ele é a única coisa nela. */
+     a primeira tela do produto, e — desde que a barra da meta e a dica
+     rotativa deixaram de ser desenhadas sem obra nenhuma (ver
+     `HomePage.jsx`) — ele é de fato a única coisa nela. Esta frase já
+     esteve aqui sendo mentira: a captura de tela do estado vazio mostrou
+     a meta "0 / 30" e uma dica sobre pastas em cima do convite. */
   .estante-convite { margin-top: 24px; min-height: 240px; }
   .estante-vazia { margin-top: 24px; }
