@@ -907,15 +907,21 @@
        título fica logo abaixo, também contornado, e com traço fino os
        dois liam como o mesmo tipo de objeto. */
     border: 0.07em solid var(--mast-ink);
-    border-radius: 0.1em;
+    border-radius: 0.22em;
     /* O respiro lateral tem de caber a sombra vermelha de 6px, senão o
-       Y encosta na parede da caixa. */
-    padding: 0.06em 0.26em 0.1em;
+       Y encosta na parede da caixa. O vertical é maior que o lateral de
+       propósito: a caixa nasceu colada no texto em cima e embaixo, e uma
+       lombada apertada na altura lê como etiqueta, não como livro. O
+       fundo é maior que o topo pela mesma razão que a sombra cai para
+       baixo — a Anton tem quase toda a mancha acima da linha de base. */
+    padding: 0.16em 0.26em 0.2em;
   }
-  /* As duas marcas onde iria o nome do autor, num livro de verdade. */
+  /* As duas marcas onde iria o nome do autor, num livro de verdade. Elas
+     crescem junto com a caixa: com a lombada mais alta, 0.4em virava um
+     pontinho perdido no meio de um vão grande. */
   .masthead h1 .tarja {
     flex: 0 0 auto;
-    width: 0.085em; height: 0.4em;
+    width: 0.085em; height: 0.52em;
     background: var(--red);
     border-radius: 999px;
   }
@@ -929,7 +935,9 @@
     display: block;
     height: 0.3em;
     background: var(--mast-ink);
-    border-radius: 0.05em;
+    /* Ponta redonda inteira, e não um canto quebrado: livro deitado tem
+       lombada arredondada, e é a mesma ponta que a régua antiga tinha. */
+    border-radius: 999px;
   }
   /* ---------- o funil ----------
      Cada livro é mais estreito E mais recuado que o de cima. É pilha de

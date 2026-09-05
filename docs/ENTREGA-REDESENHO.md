@@ -865,6 +865,17 @@ e apagaria o funil; na versão alinhada ela fazia pior — margem automática
 no eixo cruzado de um `stretch` cancela o esticão, e a barra colapsaria
 para largura zero sem erro nenhum no console.
 
+**A terceira passada, também pedida na tela.** A caixa do nome nasceu
+colada no texto em cima e embaixo, e apertada na altura ela lê como
+etiqueta, não como lombada: o respiro vertical foi de 0,06/0,1em para
+0,16/0,2em, e o de baixo é maior que o de cima porque a Anton tem quase
+toda a mancha acima da linha de base — é o mesmo motivo de a sombra da
+marca cair para baixo. Os cantos da caixa foram de 0,1em para 0,22em, e
+as pontas das barras voltaram a ser redondas inteiras (`999px`), que é o
+que a régua antiga já tinha. As tarjas subiram de 0,4em para 0,52em pelo
+efeito colateral: numa caixa mais alta, a marca de 0,4em virava um
+pontinho perdido no vão.
+
 O `marca-e-icone.test.js` mudou junto com a decisão, no mesmo commit:
 saiu a asserção de proporção fixa (78%) e entraram as duas monotonias —
 mais estreita e mais recuada a cada linha — além das cores e da ausência
