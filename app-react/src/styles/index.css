@@ -6441,11 +6441,20 @@
       padding-top: 10px;
       border-top: 2px solid rgba(var(--mast-ink-rgb), 0.18);
     }
-    /* Alvo de tablet: dedo em tela grande. Os 44px do mínimo, e o texto
+    /* ---------- e o `:not(.mast-busca)` não é preciosismo ----------
+       A lupa do cabeçalho também é um `.logout-btn` (ela reusa o botão
+       do app), e este seletor tem DUAS classes contra a UMA de
+       `.mast-busca { display: none }` — então ele vencia e reacendia a
+       lupa no tablet. Resultado medido a 768px: a lupa VISÍVEL ao lado
+       do campo de busca da barra, que aqui ainda existe. Dois caminhos
+       para a mesma busca na mesma tela, que é o defeito que o celular
+       acabou de deixar de ter.
+
+       Alvo de tablet: dedo em tela grande. Os 44px do mínimo, e o texto
        em 12.5px em vez de 12 — é a mesma correção de "alvo de mouse, não
        de dedo" que o bloco de 1200px faz, aplicada à faixa em que o
        aparelho pode ser os dois. */
-    .user-actions .logout-btn {
+    .user-actions .logout-btn:not(.mast-busca) {
       min-height: 44px;
       display: inline-flex;
       align-items: center;
@@ -6453,11 +6462,29 @@
       font-size: 12.5px;
       padding: 9px 14px;
     }
-    .user-actions .logout-btn svg { width: 15px; height: 15px; margin-right: 0; }
-    /* O "Guia" não é destino: ele abre uma ajuda. Empurrado para a
-       ponta, a fileira lê como "quatro caminhos, e depois uma ajuda" em
-       vez de cinco botões iguais. */
-    .user-actions .logout-btn:not(.desktop-only) { margin-left: auto; }
+    .user-actions .logout-btn:not(.mast-busca) svg { width: 15px; height: 15px; margin-right: 0; }
+    /* O "Guia" não é destino: ele abre uma ajuda. Com `margin-left:
+       auto` nele — que é o PRIMEIRO da fileira —, ele e tudo que vem
+       depois encostam na direita, e a linha lê como "os caminhos, à
+       direita" em vez de cinco botões espalhados. */
+    .user-actions .logout-btn:not(.desktop-only):not(.mast-busca) { margin-left: auto; }
+
+    /* ---------- a faixa presa daqui é OUTRA, e ela estava 71px errada ----------
+       O `--mast-faixa` do bloco de 560px descreve o cabeçalho do PC, onde
+       os quatro destinos NÃO estão no cabeçalho (foram para o rail).
+       Aqui eles estão, numa linha própria — o cabeçalho preso é bem mais
+       alto.
+
+       Medido no Chromium, com a página rolada, o que sobra na tela:
+
+         640px  184     900px  185    1199px  186
+         768px  184    1024px  185    1200px  111
+
+       Quem lê esta variável são as colunas que grudam ao lado do
+       conteúdo (a lateral do social e a de contexto da estante). Com
+       113, elas paravam 71px acima do necessário e escorregavam para
+       trás do cabeçalho. */
+    :root { --mast-faixa: 186px; }
   }
 
   /* ---------- celular deitado, e o cabeçalho que cresceu ---------- */
@@ -6481,13 +6508,51 @@
      recomendado, e ganhar 12px de altura de tela não vale perder o
      caminho. */
   @media (max-height: 480px) and (orientation: landscape) {
+    /* ---------- e aqui o cabeçalho vira UMA linha, como no celular ----------
+       A primeira versão deste bloco só encolhia a fileira de destinos, e
+       eu escrevi no commit que isso levava o cabeçalho de 138 para 92px.
+       Era previsão, não medida — e estava errada. Medido depois, a
+       844x390: 182px, ou 47% da altura da tela, antes da primeira obra.
+
+       O que sobrava eram as três coisas que o celular já tinha
+       aprendido a dispensar: o título de 1.6rem com a régua embaixo, o
+       selo com nome e título, e a linha do usuário ocupando altura
+       própria. Deitado, a tela é a mesma de um celular com a altura de
+       um cabeçalho — então a resposta é a mesma.
+
+       Medido depois da mudança, a 844x390: 58px. */
+    #app-view > .masthead { padding: 8px 0 7px; }
+    #app-view .masthead-inner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #app-view .masthead h1 { font-size: 1.3rem; flex: 0 0 auto; letter-spacing: 0; }
+    #app-view .masthead h1 .bar { display: none; }
+    /* O selo sai pelo mesmo motivo do celular: a pessoa sabe quem ela é,
+       e aqui ele custa uma linha inteira de uma tela de 390px. */
+    #app-view .user-badge { display: none; }
     /* O nome da seção some: deitado, quem está na tela é sabido pela
-       fileira logo abaixo, que marca o destino aberto com a inversão de
+       fileira ao lado, que marca o destino aberto com a inversão de
        tinta e papel. Duas indicações da mesma coisa, e uma delas custa
-       uma linha inteira. */
+       uma linha. */
     .mast-contexto { display: none; }
-    .user-actions { margin-top: 6px; padding-top: 6px; }
-    .user-actions .logout-btn { min-height: 38px; padding: 6px 10px; font-size: 12px; }
+    .user-row { margin-top: 0; flex: 1; justify-content: flex-end; }
+    /* A fileira volta para a MESMA linha da marca: o `width: 100%` e a
+       régua de cima vêm do bloco da faixa do meio, que vale aqui
+       também. */
+    .user-actions {
+      width: auto;
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .user-actions .logout-btn:not(.mast-busca) {
+      min-height: 38px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
   }
 
   /* ---------- a entrada tem UM momento de movimento ---------- */

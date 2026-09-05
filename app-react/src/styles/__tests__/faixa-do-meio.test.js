@@ -144,14 +144,125 @@ describe("hover é reforço, e só a partir do piso do rail", () => {
 // o mínimo de qualquer recomendação.
 describe("na faixa do meio, a navegação tem alvo de dedo", () => {
   it("os botões do cabeçalho têm os 44px", () => {
+    // O seletor carrega `:not(.mast-busca)` desde que a lupa passou a
+    // ser reacesa por ele — ver o bloco logo abaixo.
     const naFaixa = REGRAS.filter(
       (r) =>
-        r.sel === ".user-actions .logout-btn" &&
+        r.sel === ".user-actions .logout-btn:not(.mast-busca)" &&
         /min-width:\s*560px/.test(r.contexto || "") &&
         /max-width:\s*1199px/.test(r.contexto || "")
     );
     expect(naFaixa.length, "sumiu o alvo da navegação do tablet").toBeGreaterThan(0);
     const alto = Number(semComentario(naFaixa[0].corpo).match(/min-height:\s*(\d+)px/)[1]);
     expect(alto).toBeGreaterThanOrEqual(44);
+  });
+});
+
+// ---------- a lupa não pode ser reacesa pela própria faixa ----------
+// A lupa do cabeçalho é um `.logout-btn` (ela reusa o botão do app), e a
+// regra que dá alvo de tablet aos destinos — `.user-actions .logout-btn`
+// — tem DUAS classes contra a UMA de `.mast-busca { display: none }`.
+// Ela vencia, e a lupa reaparecia no tablet ao lado do campo de busca da
+// barra, que ali ainda existe: dois caminhos para a mesma busca na mesma
+// tela.
+//
+// Medido a 768px antes do conserto: a lupa desenhava 47x44. Depois:
+// `display: none`.
+describe("a lupa do cabeçalho é só do celular", () => {
+  const regrasDaFaixa = REGRAS.filter(
+    (r) =>
+      /min-width:\s*560px/.test(r.contexto || "") && /max-width:\s*1199px/.test(r.contexto || "")
+  );
+
+  it("a faixa do meio não alcança a lupa", () => {
+    const alcancam = regrasDaFaixa
+      .filter((r) => /\.user-actions .*\.logout-btn/.test(r.sel))
+      .filter((r) => !/:not\(\.mast-busca\)/.test(r.sel))
+      .map((r) => `linha ${r.linha}: ${r.sel}`);
+    expect(
+      alcancam,
+      "`.user-actions .logout-btn` também casa com a lupa e a reacende no tablet"
+    ).toEqual([]);
+  });
+});
+
+// ---------- o telefone deitado é uma tela de celular com altura de cabeçalho ----------
+// A primeira versão deste bloco só encolhia a fileira de destinos, e o
+// commit dizia que isso levava o cabeçalho de 138 para 92px. Era
+// previsão, não medida — e estava errada: 182px a 844x390, ou 47% da
+// altura da tela antes da primeira obra.
+//
+// O que sobrava eram as três coisas que o celular já dispensa: o título
+// com a régua embaixo, o selo com nome e título, e a linha do usuário
+// ocupando altura própria. Depois do conserto, 58px.
+describe("deitado, o cabeçalho vira uma linha", () => {
+  const DEITADO = /max-height:\s*480px/;
+  const noDeitado = (sel) => REGRAS.filter((r) => r.sel === sel && DEITADO.test(r.contexto || ""));
+
+  it("a marca encolhe e perde a régua", () => {
+    const h1 = noDeitado("#app-view .masthead h1").find((r) => /font-size/.test(r.corpo));
+    expect(h1, "o título voltou ao tamanho de retrato").toBeTruthy();
+    expect(noDeitado("#app-view .masthead h1 .bar").length).toBeGreaterThan(0);
+  });
+
+  it("o selo com nome e título sai, como no celular", () => {
+    const selo = noDeitado("#app-view .user-badge");
+    expect(selo.length, "o selo custa uma linha inteira de uma tela de 390px").toBeGreaterThan(0);
+    expect(selo[0].corpo).toMatch(/display:\s*none/);
+  });
+
+  it("e a fileira de destinos volta para a linha da marca", () => {
+    const acoes = noDeitado(".user-actions").find((r) => /width/.test(r.corpo));
+    expect(acoes, "sumiu o desfazer da linha própria").toBeTruthy();
+    const corpo = semComentario(acoes.corpo);
+    expect(corpo, "a linha própria vem do bloco da faixa do meio e precisa ser desfeita").toMatch(
+      /width:\s*auto/
+    );
+    expect(corpo).toMatch(/border-top:\s*none/);
+  });
+
+  // O alvo para em 38px e não desce mais: abaixo disso a navegação
+  // inteira do aparelho fica menor que qualquer mínimo recomendado, e
+  // ganhar 12px de altura de tela não vale perder o caminho.
+  it("mas o alvo não desce abaixo de 38px", () => {
+    const btn = noDeitado(".user-actions .logout-btn:not(.mast-busca)").find((r) =>
+      /min-height/.test(r.corpo)
+    );
+    expect(btn, "sumiu o alvo da navegação deitada").toBeTruthy();
+    const alto = Number(semComentario(btn.corpo).match(/min-height:\s*(\d+)px/)[1]);
+    expect(alto).toBeGreaterThanOrEqual(38);
+  });
+});
+
+// ---------- a faixa presa daqui é OUTRA ----------
+// O `--mast-faixa` do bloco de 560px descreve o cabeçalho do PC, onde os
+// quatro destinos NÃO estão no cabeçalho (foram para o rail). Aqui eles
+// estão, numa linha própria, e o cabeçalho preso é bem mais alto.
+//
+// Medido no Chromium, com a página rolada, o que sobra na tela:
+//   640: 184   768: 184   900: 185   1024: 185   1199: 186   1200: 111
+//
+// Quem lê a variável são as colunas que grudam ao lado do conteúdo. Com
+// 113 na faixa do meio, elas paravam 71px acima e escorregavam para trás
+// do cabeçalho.
+describe("a faixa presa do meio tem medida própria", () => {
+  it("ela é redefinida dentro da faixa, e é maior que a do PC", () => {
+    const daFaixa = REGRAS.filter(
+      (r) =>
+        /min-width:\s*560px/.test(r.contexto || "") &&
+        /max-width:\s*1199px/.test(r.contexto || "") &&
+        /--mast-faixa:/.test(r.corpo)
+    );
+    expect(daFaixa.length, "a faixa do meio voltou a herdar a medida do PC").toBe(1);
+
+    const px = (r) => Number(semComentario(r.corpo).match(/--mast-faixa:\s*(\d+)px/)[1]);
+    const doPc = REGRAS.filter(
+      (r) => /--mast-faixa:/.test(r.corpo) && !/max-width/.test(r.contexto || "")
+    );
+    expect(doPc.length, "sumiu a medida do PC").toBe(1);
+    expect(
+      px(daFaixa[0]),
+      "no meio o cabeçalho carrega os quatro destinos: ele é mais alto"
+    ).toBeGreaterThan(px(doPc[0]));
   });
 });
