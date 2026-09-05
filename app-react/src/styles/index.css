@@ -884,15 +884,14 @@
     display: inline-flex;
     flex-direction: column;
     align-items: stretch;
-    /* O vão é 1/4 da altura da barra, como no ícone (4 para 16). Maior
-       que isso e as três param de ler como uma pilha: viram um título
-       com dois riscos soltos embaixo. */
-    gap: 0.075em;
+    /* As barras mais leves ganham respiro sem mudar a altura da pilha:
+       cada barra com seu vão continua ocupando 0.375em. */
+    gap: 0.125em;
     font-size: clamp(2.6rem, 11vw, 3.9rem);
     line-height: 0.92;
     text-transform: uppercase;
     color: var(--mast-ink);
-    text-shadow: 3px 3px 0 var(--red), 6px 6px 0 rgba(226,59,46,0.25);
+    text-shadow: 1px 1px 0 var(--red);
     letter-spacing: -0.5px;
   }
   /* Tudo em `em` de propósito: o cabeçalho do celular reduz a marca para
@@ -902,19 +901,13 @@
   .masthead h1 .lombada {
     display: flex;
     align-items: center;
-    gap: 0.2em;
-    /* 0.07em, e não a espessura de contorno de um botão: o selo de
-       título fica logo abaixo, também contornado, e com traço fino os
-       dois liam como o mesmo tipo de objeto. */
-    border: 0.07em solid var(--mast-ink);
+    /* O espaço junto das tarjas compensa o contorno mais fino e mantém
+       a largura externa da marca. */
+    gap: 0.22em;
+    border: 0.05em solid var(--mast-ink);
     border-radius: 0.13em;
-    /* O respiro lateral tem de caber a sombra vermelha de 6px, senão o
-       Y encosta na parede da caixa. O vertical é maior que o lateral de
-       propósito: a caixa nasceu colada no texto em cima e embaixo, e uma
-       lombada apertada na altura lê como etiqueta, não como livro. O
-       fundo é maior que o topo pela mesma razão que a sombra cai para
-       baixo — a Anton tem quase toda a mancha acima da linha de base. */
-    padding: 0.16em 0.26em 0.2em;
+    /* A compensação vertical preserva a altura da lombada. */
+    padding: 0.18em 0.26em 0.22em;
   }
   /* As duas marcas onde iria o nome do autor, num livro de verdade. Elas
      crescem junto com a caixa: com a lombada mais alta, 0.4em virava um
@@ -925,21 +918,13 @@
     background: var(--red);
     border-radius: 999px;
   }
-  /* 0.3em, e não os 0.155em com que isto nasceu: uma barra fina embaixo
-     de um nome de 62px lê como sublinhado, não como livro. A proporção
-     do ícone (altura 16 numa barra de 64) é impossível aqui — a palavra
-     é cinco vezes mais larga que alta —, então o que se preserva é o
-     PESO: a barra tem de parecer um objeto empilhável, e o vão continua
-     em 1/4 dela. */
+  /* Livros um pouco mais finos, preservando o preenchimento sólido e
+     as larguras e os recuos que identificam a pilha. */
   .masthead h1 .bar {
     display: block;
-    height: 0.3em;
+    height: 0.25em;
     background: var(--mast-ink);
-    /* Canto suavizado, e não pastilha: com `999px` a ponta virava um
-       semicírculo do tamanho da barra inteira, e a pilha lia como três
-       comprimidos. 0.09em é um terço da altura — tira a quina sem
-       arredondar a forma. */
-    border-radius: 0.09em;
+    border-radius: 0.08em;
   }
   /* ---------- o funil ----------
      Cada livro é mais estreito E mais recuado que o de cima. É pilha de
@@ -3531,7 +3516,7 @@
          promover a marca a ele aqui traria de volta os 148px. */
       font-size: 1.4rem;
       flex: 0 0 auto;
-      text-shadow: 2px 2px 0 var(--red);
+      text-shadow: 1px 1px 0 var(--red);
       letter-spacing: 0;
     }
     /* A régua embaixo da marca só faz sentido com o título grande em
