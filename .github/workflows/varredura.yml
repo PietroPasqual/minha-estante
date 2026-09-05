@@ -132,9 +132,14 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # `@v5` e não `@v4`: a primeira execução avisou que a v4 ainda tem
+      # como alvo o Node 20, que o runner deprecou e já está forçando
+      # para o 24. Um aviso por execução é o tipo de coisa que se aprende
+      # a ignorar — e o dia em que o forçado virar recusado, o passo que
+      # cai é o que GUARDA o resultado.
       - name: Guardar a saída
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: varredura
           path: |
