@@ -907,7 +907,7 @@
        título fica logo abaixo, também contornado, e com traço fino os
        dois liam como o mesmo tipo de objeto. */
     border: 0.07em solid var(--mast-ink);
-    border-radius: 0.22em;
+    border-radius: 0.13em;
     /* O respiro lateral tem de caber a sombra vermelha de 6px, senão o
        Y encosta na parede da caixa. O vertical é maior que o lateral de
        propósito: a caixa nasceu colada no texto em cima e embaixo, e uma
@@ -935,29 +935,33 @@
     display: block;
     height: 0.3em;
     background: var(--mast-ink);
-    /* Ponta redonda inteira, e não um canto quebrado: livro deitado tem
-       lombada arredondada, e é a mesma ponta que a régua antiga tinha. */
-    border-radius: 999px;
+    /* Canto suavizado, e não pastilha: com `999px` a ponta virava um
+       semicírculo do tamanho da barra inteira, e a pilha lia como três
+       comprimidos. 0.09em é um terço da altura — tira a quina sem
+       arredondar a forma. */
+    border-radius: 0.09em;
   }
   /* ---------- o funil ----------
      Cada livro é mais estreito E mais recuado que o de cima. É pilha de
      mesa, não estante: livro deitado sobre livro deitado nunca fica
      alinhado pela esquerda, e as duas coisas têm de andar juntas —
      estreitar sem recuar dá um triângulo encostado na margem, recuar sem
-     estreitar dá uma escada. O recuo é bem MENOR que metade do que se
-     perde de largura (0.2em contra os ~0.35em que centralizariam a
-     primeira), então o funil pende para a esquerda em vez de virar uma
-     seta apontando para baixo. Só as duas monotonias — mais estreita e
+     estreitar dá uma escada. Mas o recuo é MUITO menor que metade do que
+     se perde de largura (0.09em contra os ~0.35em que centralizariam a
+     primeira barra): o funil escorre quase todo pela direita e fica
+     ancorado na esquerda, em vez de virar uma seta apontando para baixo.
+     Os recuos já foram o dobro disto e o desenho lia centralizado
+     demais — o que sobrou é o mínimo para não virar uma escada. Só as duas monotonias — mais estreita e
      mais recuada a cada linha — dá para conferir a partir do CSS
      sozinho, e é o que o teste guarda. */
   .masthead h1 .bar-meio {
     width: 88%;
-    margin-left: 0.2em;
+    margin-left: 0.09em;
     background: var(--red);
   }
   .masthead h1 .bar-fim {
     width: 70%;
-    margin-left: 0.46em;
+    margin-left: 0.22em;
   }
   .stamp {
     position: absolute;

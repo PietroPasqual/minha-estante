@@ -843,8 +843,8 @@ deitados, com o do meio mais curto e vermelho:
 | | ícone (`icone.svg`) | cabeçalho (`.masthead h1`) |
 |---|---|---|
 | barra 1 | cheia, creme | a lombada, com o nome dentro |
-| barra 2 | curta, vermelha | `.bar-meio`, 88%, recuo 0.2em |
-| barra 3 | cheia, creme | `.bar-fim`, 70%, recuo 0.46em |
+| barra 2 | curta, vermelha | `.bar-meio`, 88%, recuo 0,09em |
+| barra 3 | cheia, creme | `.bar-fim`, 70%, recuo 0,22em |
 
 O que passa de um para o outro é a **contagem** e a **ordem das cores**,
 não as larguras. No ícone as três começam na mesma vertical; no
@@ -855,9 +855,12 @@ Isso foi decidido duas vezes. Na primeira versão as três estavam
 alinhadas pela esquerda, copiando o ícone; olhando na tela, o dono pediu
 o funil, que é a forma da assinatura original da prancha. Alinhado lia
 como três réguas empilhadas, e não como pilha de mesa — livro deitado
-sobre livro deitado nunca fica reto. O recuo é bem menor que metade do
-que se perde de largura (0,2em contra os ~0,35em que centralizariam a
-primeira), então o funil pende para a esquerda em vez de virar uma seta.
+sobre livro deitado nunca fica reto. O recuo é muito menor que metade do
+que se perde de largura (0,09em contra os ~0,35em que centralizariam a
+primeira), então o funil escorre quase todo pela direita e fica ancorado
+na esquerda, em vez de virar uma seta. Os recuos começaram no dobro
+disto e liam centralizados demais; o que sobrou é o mínimo para o
+desenho não virar uma escada.
 
 A regra do `#auth-view` que dava margem automática à régua **saiu** nas
 duas versões, por motivos que se somam: hoje ela centralizaria as barras
@@ -870,9 +873,11 @@ colada no texto em cima e embaixo, e apertada na altura ela lê como
 etiqueta, não como lombada: o respiro vertical foi de 0,06/0,1em para
 0,16/0,2em, e o de baixo é maior que o de cima porque a Anton tem quase
 toda a mancha acima da linha de base — é o mesmo motivo de a sombra da
-marca cair para baixo. Os cantos da caixa foram de 0,1em para 0,22em, e
-as pontas das barras voltaram a ser redondas inteiras (`999px`), que é o
-que a régua antiga já tinha. As tarjas subiram de 0,4em para 0,52em pelo
+marca cair para baixo. Os cantos passaram por duas rodadas: 0,1em →
+0,22em (redondo demais) → 0,13em; e as pontas das barras foram de canto
+seco a pastilha (`999px`, que fazia a pilha ler como três comprimidos) e
+pararam em 0,09em — um terço da altura, que tira a quina sem arredondar
+a forma. As tarjas subiram de 0,4em para 0,52em pelo
 efeito colateral: numa caixa mais alta, a marca de 0,4em virava um
 pontinho perdido no vão.
 
