@@ -83,11 +83,21 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
             ("Controles de progresso") não existia para ninguém. */}
         <div className="sessao-progresso" role="group" aria-label={rotuloCapitulo(obra)}>
           <span className="sessao-progresso-rotulo">Capítulo</span>
-          <button type="button" className="stepper" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir capítulo">
+          <button
+            type="button"
+            className="stepper"
+            onClick={() => mudarCap(obra.id, -1)}
+            aria-label="Diminuir capítulo"
+          >
             −
           </button>
           <strong className="display">{obra.chapter || 0}</strong>
-          <button type="button" className="stepper" onClick={() => mudarCap(obra.id, 1)} aria-label="Aumentar capítulo">
+          <button
+            type="button"
+            className="stepper"
+            onClick={() => mudarCap(obra.id, 1)}
+            aria-label="Aumentar capítulo"
+          >
             +
           </button>
           {obra.last_chapter != null && (

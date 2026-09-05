@@ -51,10 +51,9 @@ describe("o lint alcança todo o código do app", () => {
   it("o `format:check` cobre as mesmas pastas do lint", () => {
     const alvos = pkg.scripts.lint.replace("eslint", "").trim().split(/\s+/);
     for (const pasta of alvos) {
-      expect(
-        pkg.scripts["format:check"],
-        `${pasta} está no lint e não no format:check`
-      ).toContain(pasta);
+      expect(pkg.scripts["format:check"], `${pasta} está no lint e não no format:check`).toContain(
+        pasta
+      );
     }
   });
 });

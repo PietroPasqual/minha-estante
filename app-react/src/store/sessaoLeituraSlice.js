@@ -129,7 +129,8 @@ export const criarSessaoLeituraSlice = (set, get) => ({
   },
   cancelarLimiteLeitura: () => {
     const sessao = get().sessaoLeitura;
-    if (sessao) gravarSessao(set, { ...sessao, limiteLeitura: cancelarTimer(sessao.limiteLeitura) });
+    if (sessao)
+      gravarSessao(set, { ...sessao, limiteLeitura: cancelarTimer(sessao.limiteLeitura) });
   },
   acrescentarLimiteLeitura: (minutos) => {
     const sessao = get().sessaoLeitura;

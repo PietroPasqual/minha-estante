@@ -129,8 +129,8 @@ export default function BackupCard() {
       {naoEntrou && (
         <div className="backup-falhas" role="alert">
           <p>
-            {naoEntrou.invalidas.length + naoEntrou.falhas.length} obra(s) não entraram. O
-            relatório diz quais e por quê.
+            {naoEntrou.invalidas.length + naoEntrou.falhas.length} obra(s) não entraram. O relatório
+            diz quais e por quê.
           </p>
           <button type="button" className="btn-fetch" onClick={baixarRelatorio}>
             <IconBaixar /> Baixar relatório
@@ -152,9 +152,9 @@ export default function BackupCard() {
           </span>
         )}
         <div className="fetch-hint" style={{ marginTop: 6 }}>
-          Tudo o que este app guarda de você: perfil, obras e anotações, leituras, coleções,
-          amigos, mensagens, publicações, denúncias e a lista do que você enviou. É uma cópia
-          para leitura — para restaurar a estante, use "Exportar estante".
+          Tudo o que este app guarda de você: perfil, obras e anotações, leituras, coleções, amigos,
+          mensagens, publicações, denúncias e a lista do que você enviou. É uma cópia para leitura —
+          para restaurar a estante, use "Exportar estante".
         </div>
       </div>
     </div>

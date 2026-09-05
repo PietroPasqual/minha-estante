@@ -1156,8 +1156,8 @@ export const criarEstanteSlice = (set, get) => ({
         // `salvarOpcional` e não `atualizarObra` direto: `campos` pode
         // levar `finalizacoes`, e quem não rodou o SQL teria a gravação
         // INTEIRA recusada — a obra nem mudaria de status.
-        const semNota = (await get().salvarOpcional(formAberto.id, campos, "obra")) ===
-          NOTA_NAO_SALVA;
+        const semNota =
+          (await get().salvarOpcional(formAberto.id, campos, "obra")) === NOTA_NAO_SALVA;
         set({ formAberto: null });
         // A tela não pode mostrar uma anotação que o banco não tem: ela
         // pareceria guardada, e some no próximo carregamento.

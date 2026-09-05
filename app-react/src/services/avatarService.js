@@ -76,7 +76,9 @@ export async function enviarAvatar(file, userId) {
  * @returns {Promise<void>}
  */
 export async function limparAvatarsAntigos(userId, caminhoAtual) {
-  const manter = String(caminhoAtual || "").split("/").pop();
+  const manter = String(caminhoAtual || "")
+    .split("/")
+    .pop();
   try {
     const { data } = await sb.storage.from("avatars").list(userId);
     const velhos = (data || []).filter((f) => f.name !== manter).map((f) => `${userId}/${f.name}`);

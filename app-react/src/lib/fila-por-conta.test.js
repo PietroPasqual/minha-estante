@@ -119,8 +119,7 @@ describe("sem conta ativa", () => {
 // que impede a operação de subir assinada por quem não a fez. E ela não
 // pode ser descartada — é alteração de gente.
 describe("operação de outro dono na gaveta", () => {
-  const plantar = (dono, ops) =>
-    localStorage.setItem(`sync:fila:${dono}`, JSON.stringify(ops));
+  const plantar = (dono, ops) => localStorage.setItem(`sync:fila:${dono}`, JSON.stringify(ops));
 
   it("não é enviada", async () => {
     plantar(B, [{ t: "update", id: "o1", fields: { chapter: 5 }, n: 1, userId: A }]);

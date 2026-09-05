@@ -30,7 +30,8 @@ function montarCena({ jaTentou = [] } = {}) {
   const botao = { addEventListener: (tipo, fn) => tipo === "click" && cliques.push(fn) };
   const esqueleto = {
     innerHTML: "",
-    querySelector: (sel) => (sel === "button" && esqueleto.innerHTML.includes("<button") ? botao : null),
+    querySelector: (sel) =>
+      sel === "button" && esqueleto.innerHTML.includes("<button") ? botao : null,
   };
   const apagados = [];
   const desregistrados = [];
@@ -136,9 +137,7 @@ describe("o script existe e é extraível", () => {
   });
 
   it("declara a entrada principal como módulo da própria origem", () => {
-    expect(html).toContain(
-      '<script type="module" src="/src/main.jsx"></script>'
-    );
+    expect(html).toContain('<script type="module" src="/src/main.jsx"></script>');
   });
 });
 

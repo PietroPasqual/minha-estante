@@ -266,8 +266,8 @@ export default function PerfilAmigo() {
               permissão": o controle é dela, e a tela não deve sugerir
               que há um jeito de contornar. */}
           <p className="perfil-empty">
-            {nome} mantém a estante fechada. Quem escolhe quem vê é cada um, em
-            Perfil › Configurações.
+            {nome} mantém a estante fechada. Quem escolhe quem vê é cada um, em Perfil ›
+            Configurações.
           </p>
         </section>
       ) : erro ? (

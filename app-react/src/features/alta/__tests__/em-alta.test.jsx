@@ -33,7 +33,14 @@ const LISTA = [
 ];
 
 const POPULARES = [
-  { midia_id: "p1", titulo: "One Piece", capa_url: null, tipo: "manga", n_pessoas: 34, total: 1140 },
+  {
+    midia_id: "p1",
+    titulo: "One Piece",
+    capa_url: null,
+    tipo: "manga",
+    n_pessoas: 34,
+    total: 1140,
+  },
   { midia_id: "p2", titulo: "Frieren", capa_url: null, tipo: "anime", n_pessoas: 3, total: 28 },
 ];
 

@@ -176,8 +176,7 @@ export function somaPorUnidade(obras) {
 
 // "210 cap. · 130 ep." — vazio quando ninguém leu nada ainda, para a
 // linha não mostrar um "0 cap." que não informa nada.
-export const totalLido = (obras) =>
-  frasePorUnidade(somaPorUnidade(obras));
+export const totalLido = (obras) => frasePorUnidade(somaPorUnidade(obras));
 
 // ---------- a mesma frase, a partir de somas já feitas ----------
 // O ranking passou a somar no BANCO (resumo_dos_amigos), e o que volta

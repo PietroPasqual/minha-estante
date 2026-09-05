@@ -229,7 +229,10 @@ export default function Conversa() {
                   <span className="hora mono">{hora(m.created_at)}</span>
                 </div>
                 {podeDenunciar && (
-                  <MenuAcoes rotulo={`Mais ações na mensagem de ${autorDe(m)}`} className="msg-acoes">
+                  <MenuAcoes
+                    rotulo={`Mais ações na mensagem de ${autorDe(m)}`}
+                    className="msg-acoes"
+                  >
                     <button
                       role="menuitem"
                       className="danger"

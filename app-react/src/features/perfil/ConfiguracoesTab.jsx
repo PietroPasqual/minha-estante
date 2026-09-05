@@ -379,8 +379,8 @@ export default function ConfiguracoesTab() {
             mentira para quem deixou o link ligado. */}
         {estanteVisivel === "privado" && (
           <p className="label-hint" style={{ marginTop: 6 }}>
-            O link público da estante é separado disto e continua valendo — desligue-o no
-            cartão &quot;Estante pública&quot;, mais abaixo.
+            O link público da estante é separado disto e continua valendo — desligue-o no cartão
+            &quot;Estante pública&quot;, mais abaixo.
           </p>
         )}
 
@@ -397,9 +397,8 @@ export default function ConfiguracoesTab() {
             explícita. */}
         {visibilidade === "publico" && estanteVisivel === "publico" && (
           <p className="label-hint" style={{ marginTop: 6 }}>
-            Com os dois controles em &quot;Qualquer pessoa&quot;, você pode ser sugerido a
-            quem lê as mesmas obras que você. Fechar qualquer um dos dois tira você da
-            lista.
+            Com os dois controles em &quot;Qualquer pessoa&quot;, você pode ser sugerido a quem lê
+            as mesmas obras que você. Fechar qualquer um dos dois tira você da lista.
           </p>
         )}
       </div>

@@ -121,7 +121,8 @@ export function assinarChat({ tipo, alvoId }, aoChegar) {
 
 /** A função ainda não existe neste banco: quem não rodou o SQL. */
 const semAFuncao = (e) =>
-  e && (e.code === "42883" || e.code === "PGRST202" || /nao_lidas|marcar_lida/.test(e.message || ""));
+  e &&
+  (e.code === "42883" || e.code === "PGRST202" || /nao_lidas|marcar_lida/.test(e.message || ""));
 
 /**
  * Quantas não lidas por conversa, do servidor.

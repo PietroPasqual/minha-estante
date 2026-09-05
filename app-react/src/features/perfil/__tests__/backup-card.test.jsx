@@ -87,7 +87,9 @@ describe("BackupCard — exportar todos os dados", () => {
     montar([]);
     const { getByText } = render(<BackupCard />);
     fireEvent.click(getByText(/Exportar todos os meus dados/));
-    await waitFor(() => expect(mostrarToast).toHaveBeenCalledWith("Seus dados saíram: 42 registros."));
+    await waitFor(() =>
+      expect(mostrarToast).toHaveBeenCalledWith("Seus dados saíram: 42 registros.")
+    );
   });
 
   // Um arquivo furado com cara de completo é pior do que nenhum: a

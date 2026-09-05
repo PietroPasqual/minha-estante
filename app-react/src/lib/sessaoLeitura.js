@@ -188,7 +188,11 @@ export function criarSessaoLeitura(obraId, agora = Date.now(), usuarioId = null)
 // seria pior do que perder o cronômetro dela.
 export function validarSessaoLeitura(valor, agora = Date.now()) {
   if (!valor || valor.versao !== 1 || typeof valor.obraId !== "string") return null;
-  if (valor.usuarioId !== null && valor.usuarioId !== undefined && typeof valor.usuarioId !== "string") {
+  if (
+    valor.usuarioId !== null &&
+    valor.usuarioId !== undefined &&
+    typeof valor.usuarioId !== "string"
+  ) {
     return null;
   }
   if (!["lendo", "pausado", "intervalo"].includes(valor.estado)) return null;

@@ -52,7 +52,10 @@ describe("quando o banco tem a função", () => {
       p_emoji: "📚",
       p_convidados: ["amigo1"],
     });
-    expect(from, "voltou ao caminho de três idas mesmo com a função disponível").not.toHaveBeenCalled();
+    expect(
+      from,
+      "voltou ao caminho de três idas mesmo com a função disponível"
+    ).not.toHaveBeenCalled();
   });
 
   // Recusar UM convidado derruba tudo — é o que "nada deve ficar salvo"

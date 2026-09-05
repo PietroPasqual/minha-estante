@@ -18,7 +18,7 @@ import { useStore } from "../store/useStore";
 function montarSw({ controller = {}, waiting = null } = {}) {
   const ouvintes = { sw: {}, registro: {}, instalando: {} };
   const guardar = (alvo) => ({
-    addEventListener: (tipo, fn) => ((ouvintes[alvo][tipo] ??= []).push(fn)),
+    addEventListener: (tipo, fn) => (ouvintes[alvo][tipo] ??= []).push(fn),
     removeEventListener: (tipo, fn) => {
       ouvintes[alvo][tipo] = (ouvintes[alvo][tipo] || []).filter((f) => f !== fn);
     },
@@ -32,8 +32,7 @@ function montarSw({ controller = {}, waiting = null } = {}) {
     getRegistration: () => Promise.resolve(registro),
   };
 
-  const disparar = (alvo, tipo) =>
-    (ouvintes[alvo][tipo] || []).forEach((fn) => fn());
+  const disparar = (alvo, tipo) => (ouvintes[alvo][tipo] || []).forEach((fn) => fn());
 
   return { sw, registro, instalando, disparar, ouvintes };
 }

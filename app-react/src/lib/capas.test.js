@@ -116,11 +116,9 @@ describe("o que vai para o banco", () => {
     ).toEqual([]);
 
     expect(
-      aplicarCapas(
-        [obra({ id: "a", cover_url: "https://x/escolhida-depois.jpg" })],
-        resultado,
-        { a: velha }
-      )
+      aplicarCapas([obra({ id: "a", cover_url: "https://x/escolhida-depois.jpg" })], resultado, {
+        a: velha,
+      })
     ).toEqual([]);
   });
 

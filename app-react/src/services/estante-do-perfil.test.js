@@ -21,9 +21,10 @@ const { filaRpc, filaTabela, pedidos, rpc, from } = vi.hoisted(() => {
       eq: () => q,
       order: () => q,
       then: (ok, falha) =>
-        Promise.resolve(
-          filaTabela.length ? filaTabela.shift() : { data: [], error: null }
-        ).then(ok, falha),
+        Promise.resolve(filaTabela.length ? filaTabela.shift() : { data: [], error: null }).then(
+          ok,
+          falha
+        ),
     };
     return q;
   };

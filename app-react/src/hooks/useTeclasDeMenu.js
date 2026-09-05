@@ -34,9 +34,7 @@ export function useTeclasDeMenu(caixa, aberto, fechar) {
     if (!aberto) return;
 
     const itens = () =>
-      caixa.current
-        ? [...caixa.current.querySelectorAll('[role="menuitem"]:not([disabled])')]
-        : [];
+      caixa.current ? [...caixa.current.querySelectorAll('[role="menuitem"]:not([disabled])')] : [];
 
     const noTeclado = (evento) => {
       if (evento.key === "Escape") {

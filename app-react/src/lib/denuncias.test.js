@@ -13,10 +13,7 @@ import {
 // O .sql fica FORA de app-react: o repositório tem o app numa pasta e o
 // banco noutra, e é justamente por isso que as duas listas divergem sem
 // ninguém ver.
-const sql = readFileSync(
-  resolve(process.cwd(), "..", "supabase", "denuncias.sql"),
-  "utf8"
-);
+const sql = readFileSync(resolve(process.cwd(), "..", "supabase", "denuncias.sql"), "utf8");
 
 const dentroDoCheck = (nome) => {
   const m = sql.match(new RegExp(`denuncias_${nome}_check check \\(\\s*${nome} in \\(([^)]*)\\)`));
@@ -81,7 +78,9 @@ describe("o pedido é conferido antes de gastar uma ida ao banco", () => {
   });
 
   it("recusa detalhes acima do teto", () => {
-    expect(problemaNoPedido({ ...bom, detalhes: "x".repeat(LIMITE_DETALHES + 1) })).toMatch(/longos/);
+    expect(problemaNoPedido({ ...bom, detalhes: "x".repeat(LIMITE_DETALHES + 1) })).toMatch(
+      /longos/
+    );
   });
 
   it("não explode sem argumento", () => {

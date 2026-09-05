@@ -66,9 +66,7 @@ describe("os baldes que o app usa", () => {
     // ainda aceita qualquer `image/*` e fechá-la recusaria envio que
     // funciona hoje.
     const completo = readFileSync(join(SQL, "storage-completo.sql"), "utf8");
-    const m = completo.match(
-      new RegExp(`\\('${balde}',[\\s\\S]*?\\]\\)`, "i")
-    );
+    const m = completo.match(new RegExp(`\\('${balde}',[\\s\\S]*?\\]\\)`, "i"));
     expect(m, `"${balde}" sem limite/tipos no storage-completo.sql`).toBeTruthy();
     expect(m[0]).toMatch(/\b5242880\b/);
     expect(m[0]).toMatch(/image\/jpeg/);

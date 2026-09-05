@@ -119,8 +119,10 @@ function motivoLegivel(e) {
   const codigo = String((e && e.code) || "");
   if (codigo === "23505") return "já existe uma obra igual";
   if (codigo === "42501") return "o servidor recusou a gravação";
-  if (codigo === "23514" || codigo === "22P02") return "algum valor está fora do que o banco aceita";
-  if (codigo === "PGRST204" || codigo === "42703") return "o arquivo tem um campo que o banco não conhece";
+  if (codigo === "23514" || codigo === "22P02")
+    return "algum valor está fora do que o banco aceita";
+  if (codigo === "PGRST204" || codigo === "42703")
+    return "o arquivo tem um campo que o banco não conhece";
   const msg = String((e && e.message) || "");
   if (/fetch|network|timeout/i.test(msg)) return "a conexão caiu no meio";
   return codigo ? `recusada pelo servidor (${codigo})` : "recusada pelo servidor";
@@ -133,7 +135,6 @@ export function baixarRelatorio(resultado) {
 }
 
 export { CAMPOS_DA_OBRA };
-
 
 // ---------- Exportar TODOS os meus dados ----------
 // Outra coisa que a exportação da estante: é tudo o que existe desta

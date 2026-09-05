@@ -40,7 +40,11 @@ function ConfigurarTimer({ titulo, tipo, timer, agora }) {
       <div className="sessao-timer-topo">
         <strong>{titulo}</strong>
         {ativo && (
-          <span className="sessao-relogio mono" role="timer" aria-label={`${titulo}: ${formatarDuracao(restante)}`}>
+          <span
+            className="sessao-relogio mono"
+            role="timer"
+            aria-label={`${titulo}: ${formatarDuracao(restante)}`}
+          >
             {formatarDuracao(restante)}
           </span>
         )}
@@ -89,7 +93,11 @@ function ConfigurarTimer({ titulo, tipo, timer, agora }) {
 
       {ativo && (
         <div className="sessao-timer-acoes">
-          <button type="button" className="btn-ghost" onClick={timer.estado === "pausado" ? retomar : pausar}>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={timer.estado === "pausado" ? retomar : pausar}
+          >
             {timer.estado === "pausado" ? "Retomar" : "Pausar"}
           </button>
           <button type="button" className="btn-ghost" onClick={() => acrescentar(5)}>

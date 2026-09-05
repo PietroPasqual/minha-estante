@@ -115,9 +115,7 @@ describe("outro aparelho", () => {
 
     // A promessa que o `abrirChat` disparou tem de resolver, e não
     // rejeitar: é ela que virava `unhandled rejection`.
-    await expect(
-      useStore.getState().marcarLidaNoServidor("amigo", AMIGO)
-    ).resolves.toBeUndefined();
+    await expect(useStore.getState().marcarLidaNoServidor("amigo", AMIGO)).resolves.toBeUndefined();
 
     // E o contador local continua limpo: a verdade mora no servidor, e o
     // próximo `carregarNaoLidas` recalcula. Restaurar aqui faria o
@@ -133,9 +131,7 @@ describe("o que chegou pelo Realtime não pode sumir", () => {
     useStore.setState({ naoLidas: ["amigo-ao-vivo"] });
     doServidor([{ tipo: "amigo", alvo_id: AMIGO, quantas: 1, ultima: null }]);
     await useStore.getState().carregarNaoLidas();
-    expect(useStore.getState().naoLidas).toEqual(
-      expect.arrayContaining(["amigo-ao-vivo", AMIGO])
-    );
+    expect(useStore.getState().naoLidas).toEqual(expect.arrayContaining(["amigo-ao-vivo", AMIGO]));
   });
 
   // `null` é "este banco ainda não rodou o SQL" — diferente de "não há

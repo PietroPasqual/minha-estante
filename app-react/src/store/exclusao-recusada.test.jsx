@@ -91,9 +91,10 @@ describe("exclusão recusada devolve a obra", () => {
     removerObra.mockRejectedValue(new Error("Failed to fetch"));
     excluirComConfirmacao("A1");
     await vi.advanceTimersByTimeAsync(6000);
-    expect(useStore.getState().obras, "a obra voltou quando devia ter ido para a fila").toHaveLength(
-      0
-    );
+    expect(
+      useStore.getState().obras,
+      "a obra voltou quando devia ter ido para a fila"
+    ).toHaveLength(0);
   });
 
   it("sucesso não devolve nada", async () => {

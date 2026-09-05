@@ -41,8 +41,11 @@ const desenhar = () => render(<PublicarPasta nome="Berserk" />);
 const chip = (c, rotulo) =>
   [...c.querySelectorAll(".chips button")].find((b) => b.textContent === rotulo);
 const marcado = (c) =>
-  ([...c.querySelectorAll(".chips button")].find((b) => b.getAttribute("aria-pressed") === "true") || {})
-    .textContent;
+  (
+    [...c.querySelectorAll(".chips button")].find(
+      (b) => b.getAttribute("aria-pressed") === "true"
+    ) || {}
+  ).textContent;
 const temControle = (c) => c.querySelectorAll(".chips button").length > 0;
 
 beforeEach(() => {

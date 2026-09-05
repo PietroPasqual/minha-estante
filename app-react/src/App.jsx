@@ -35,7 +35,9 @@ const RankingModal = lazy(() => adiar(() => import("./features/social/RankingMod
 const DenunciarModal = lazy(() => adiar(() => import("./features/social/DenunciarModal")));
 const EstantePublica = lazy(() => adiar(() => import("./features/publica/EstantePublica")));
 const ListaPublica = lazy(() => adiar(() => import("./features/publica/ListaPublica")));
-const SessaoLeituraGlobal = lazy(() => adiar(() => import("./features/sessao/SessaoLeituraGlobal")));
+const SessaoLeituraGlobal = lazy(() =>
+  adiar(() => import("./features/sessao/SessaoLeituraGlobal"))
+);
 
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.

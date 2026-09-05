@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store/useStore";
 import Modal from "../../components/Modal";
-import { estantesDe, outroLado, resumoDosAmigos} from "../../services/socialService";
+import { estantesDe, outroLado, resumoDosAmigos } from "../../services/socialService";
 import { montarRanking, montarRankingDeResumos } from "../../lib/ranking";
 import { fmtChap } from "../../lib/helpers";
 import { IconTrofeu, IconMedalha } from "../../components/Icons";

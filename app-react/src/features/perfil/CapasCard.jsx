@@ -24,14 +24,8 @@ export default function CapasCard() {
   // A conta corre sobre a estante inteira e muda a cada capa gravada no
   // fim do lote. `useMemo` porque `semCapa` varre tudo, e o cartão
   // redesenha a cada passo da barra.
-  const faltando = useMemo(
-    () => semCapa(obras, capasQuebradas),
-    [obras, capasQuebradas]
-  );
-  const tipos = useMemo(
-    () => porTipo(obras, capasQuebradas),
-    [obras, capasQuebradas]
-  );
+  const faltando = useMemo(() => semCapa(obras, capasQuebradas), [obras, capasQuebradas]);
+  const tipos = useMemo(() => porTipo(obras, capasQuebradas), [obras, capasQuebradas]);
 
   // ---------- a estimativa é honesta, e por isso está aqui ----------
   // 350ms por obra é a pausa que o `buscarCapasDe` faz para não esbarrar

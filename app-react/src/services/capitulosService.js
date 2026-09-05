@@ -503,8 +503,7 @@ async function lerDoCatalogo(nome, tipo, precisaCapa = false, capaIgnorada = "")
     (l) =>
       l &&
       Number(l.total) > 0 &&
-      (!precisaCapa ||
-        (l.capa_url && (!ignorada || String(l.capa_url).trim() !== ignorada)))
+      (!precisaCapa || (l.capa_url && (!ignorada || String(l.capa_url).trim() !== ignorada)))
   );
   if (!util) return null;
 
@@ -692,9 +691,7 @@ export async function buscarCapasDe(obras, aoProgresso, deveParar) {
 //     envolve o cache em vez de morar dentro dele. Dentro, a busca
 //     velha continuaria passando até o cache vencer.
 export const buscarSugestoes = async (nome, tipo = "manga", limite = 5) => {
-  const lista = await comCache(nome, tipo, limite, () =>
-    buscarSugestoesNaRede(nome, tipo, limite)
-  );
+  const lista = await comCache(nome, tipo, limite, () => buscarSugestoesNaRede(nome, tipo, limite));
   return (lista || []).filter((s) => s && s.adulto !== true);
 };
 

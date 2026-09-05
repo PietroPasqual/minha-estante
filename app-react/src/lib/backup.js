@@ -98,7 +98,8 @@ export function problemaNaObra(obra) {
   const nome = typeof obra.name === "string" ? obra.name.trim() : "";
   if (!nome) return "sem nome";
   if (nome.length > 300) return "nome longo demais";
-  if (obra.chapter != null && !Number.isFinite(Number(obra.chapter))) return "capítulo não é número";
+  if (obra.chapter != null && !Number.isFinite(Number(obra.chapter)))
+    return "capítulo não é número";
   if (obra.tags != null && !Array.isArray(obra.tags)) return "etiquetas em formato errado";
   return null;
 }
@@ -114,7 +115,11 @@ export function problemaNaObra(obra) {
  */
 export function repartir(lista, obrasAtuais) {
   const existentes = new Set(
-    (obrasAtuais || []).map((o) => String((o && o.name) || "").toLowerCase().trim())
+    (obrasAtuais || []).map((o) =>
+      String((o && o.name) || "")
+        .toLowerCase()
+        .trim()
+    )
   );
   const validas = [];
   const invalidas = [];

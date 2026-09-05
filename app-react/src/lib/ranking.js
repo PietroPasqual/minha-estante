@@ -44,7 +44,6 @@ export function montarRanking(obrasPorPessoa, nomes, meuId) {
 // Posição de alguém no ranking (1 = primeiro).
 export const posicaoDe = (ranking, uid) => ranking.findIndex((l) => l.uid === uid) + 1;
 
-
 // ---------- o mesmo ranking, a partir do que o banco somou ----------
 // `montarRanking` acima recebe a ESTANTE INTEIRA de cada pessoa e soma
 // no navegador. Isso significava baixar toda obra de todo amigo — 30

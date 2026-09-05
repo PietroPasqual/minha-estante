@@ -18,9 +18,7 @@ const plano = readFileSync(join(SQL, "EXCLUSAO-DE-CONTA.md"), "utf8");
 /** Toda `create table if not exists public.X ( ... )` e suas colunas. */
 function tabelas() {
   const achadas = {};
-  for (const m of esquema.matchAll(
-    /create table if not exists public\.(\w+) \(([\s\S]*?)\n\);/g
-  )) {
+  for (const m of esquema.matchAll(/create table if not exists public\.(\w+) \(([\s\S]*?)\n\);/g)) {
     achadas[m[1]] = [...m[2].matchAll(/^\s{2}(\w+)\s/gm)].map((c) => c[1]);
   }
   return achadas;
@@ -123,7 +121,10 @@ describe("o plano cobre o que o Bloco 5.3 pede", () => {
     ["exclusão do Auth", /usuário do Auth/i],
     ["relatório do que será apagado", /Serão apagados/],
     ["falhas parciais", /Falhas parciais/i],
-    ["backend autorizado, sem chave no navegador", /service-role key.*não pode existir no JavaScript/is],
+    [
+      "backend autorizado, sem chave no navegador",
+      /service-role key.*não pode existir no JavaScript/is,
+    ],
   ])("%s", (_nome, padrao) => {
     expect(plano).toMatch(padrao);
   });

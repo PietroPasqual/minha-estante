@@ -76,7 +76,9 @@ describe("o que o app escreve cabe no que o banco vai aceitar", () => {
   // `limparNick` corta em 20; o banco aceita de 3 a 30.
   it("o @nick que o app gera cabe na faixa do banco", () => {
     const gerado = limparNick("U".repeat(200));
-    expect(gerado.length).toBeLessThanOrEqual(tetoDe("perfis_textos_check", "char_length(username)"));
+    expect(gerado.length).toBeLessThanOrEqual(
+      tetoDe("perfis_textos_check", "char_length(username)")
+    );
     expect(gerado.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -96,11 +98,10 @@ describe("o que o app escreve cabe no que o banco vai aceitar", () => {
   // sai cedo com `!(delta > 0)`. Se isso mudar, a regra do banco passa a
   // recusar, e é melhor descobrir aqui.
   it("o app nunca registra leitura com delta zero ou negativo", () => {
-    const slice = readFileSync(
-      join(import.meta.dirname, "..", "store", "estanteSlice.js"),
-      "utf8"
+    const slice = readFileSync(join(import.meta.dirname, "..", "store", "estanteSlice.js"), "utf8");
+    expect(slice).toMatch(
+      /registrarNoHistorico:\s*\(id,\s*delta\)\s*=>\s*\{\s*\n\s*if\s*\(!\(delta > 0\)\)\s*return;/
     );
-    expect(slice).toMatch(/registrarNoHistorico:\s*\(id,\s*delta\)\s*=>\s*\{\s*\n\s*if\s*\(!\(delta > 0\)\)\s*return;/);
     expect(SQL).toMatch(/delta > 0/);
   });
 

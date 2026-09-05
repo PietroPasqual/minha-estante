@@ -205,7 +205,9 @@ export const criarSocialSlice = (set, get) => ({
       // mostrava 0 mesmo havendo obras em comum.
       socialService
         .obrasDeVarios(aceitos)
-        .then((obrasAmigos) => minha() && set({ obrasAmigos, atividade: ultimaDeCada(obrasAmigos) }))
+        .then(
+          (obrasAmigos) => minha() && set({ obrasAmigos, atividade: ultimaDeCada(obrasAmigos) })
+        )
         .catch(() => minha() && set({ obrasAmigos: [] }));
       socialService
         .totalVisitas()

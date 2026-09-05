@@ -22,7 +22,8 @@ const ler = (caminho) => readFileSync(resolve(raiz, caminho), "utf8");
 // precisaram alcançar `supabase/functions`, que fica fora da raiz do
 // Vite — a liberação do `fs.allow` vale só no modo `test`. Aqui o modo
 // não muda nada do que se mede, mas o config precisa ser resolvido.
-const resolvido = typeof config === "function" ? config({ mode: "test", command: "serve" }) : config;
+const resolvido =
+  typeof config === "function" ? config({ mode: "test", command: "serve" }) : config;
 
 const pisos = resolvido.test.coverage.thresholds;
 

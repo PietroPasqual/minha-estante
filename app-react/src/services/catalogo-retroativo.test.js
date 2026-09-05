@@ -157,7 +157,10 @@ describe.runIf(URL)("normalizar_titulo() bate com normalizar() do navegador", ()
     // Uma linha por caso, na ordem em que foram mandados. O par
     // (entrada, saída) é conferido inteiro em vez de procurar a entrada
     // num mapa: assim o teste falha se a ordem mudar, em vez de calar.
-    const pares = saida.replace(/\n$/, "").split("\n").map((l) => l.split(SEP));
+    const pares = saida
+      .replace(/\n$/, "")
+      .split("\n")
+      .map((l) => l.split(SEP));
     expect(pares).toHaveLength(CASOS.length);
 
     for (const [i, caso] of CASOS.entries()) {

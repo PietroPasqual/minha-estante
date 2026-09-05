@@ -131,7 +131,10 @@ function PainelFlutuante({ obra, agora }) {
   const mover = (e) => {
     const atual = arraste.current;
     if (!atual || atual.id !== e.pointerId) return;
-    const nova = limitar(atual.origem.x + e.clientX - atual.x, atual.origem.y + e.clientY - atual.y);
+    const nova = limitar(
+      atual.origem.x + e.clientX - atual.x,
+      atual.origem.y + e.clientY - atual.y
+    );
     posicaoAtual.current = nova;
     setPosicao(nova);
   };
@@ -142,7 +145,12 @@ function PainelFlutuante({ obra, agora }) {
   };
   const moverTeclado = (e) => {
     const delta = e.shiftKey ? 24 : 8;
-    const direcoes = { ArrowLeft: [-delta, 0], ArrowRight: [delta, 0], ArrowUp: [0, -delta], ArrowDown: [0, delta] };
+    const direcoes = {
+      ArrowLeft: [-delta, 0],
+      ArrowRight: [delta, 0],
+      ArrowUp: [0, -delta],
+      ArrowDown: [0, delta],
+    };
     if (!direcoes[e.key]) return;
     e.preventDefault();
     const [dx, dy] = direcoes[e.key];
@@ -174,7 +182,12 @@ function PainelFlutuante({ obra, agora }) {
         ⠿
       </button>
       {painel.minimizado ? (
-        <button type="button" className="sessao-bolha" onClick={() => atualizarPainel({ minimizado: false })} aria-label="Expandir sessão de leitura">
+        <button
+          type="button"
+          className="sessao-bolha"
+          onClick={() => atualizarPainel({ minimizado: false })}
+          aria-label="Expandir sessão de leitura"
+        >
           <IconLivroAberto />
         </button>
       ) : (
@@ -183,12 +196,21 @@ function PainelFlutuante({ obra, agora }) {
             <ConteudoSessao obra={obra} agora={agora} compacto />
           </div>
           <div className="sessao-painel-acoes">
-            <button type="button" onClick={abrirFoco}>Expandir</button>
-            <button type="button" onClick={sessao.estado === "intervalo" ? voltarParaLeitura : alternarPausa}>
+            <button type="button" onClick={abrirFoco}>
+              Expandir
+            </button>
+            <button
+              type="button"
+              onClick={sessao.estado === "intervalo" ? voltarParaLeitura : alternarPausa}
+            >
               {sessao.estado === "lendo" ? "Pausar" : "Retomar"}
             </button>
-            <button type="button" onClick={() => atualizarPainel({ minimizado: true })}>Minimizar</button>
-            <button type="button" className="danger" onClick={pedirEncerrar}>Encerrar</button>
+            <button type="button" onClick={() => atualizarPainel({ minimizado: true })}>
+              Minimizar
+            </button>
+            <button type="button" className="danger" onClick={pedirEncerrar}>
+              Encerrar
+            </button>
           </div>
         </>
       )}

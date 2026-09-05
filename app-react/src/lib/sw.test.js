@@ -17,7 +17,12 @@ const codigo = readFileSync(resolve(process.cwd(), "public/sw.js"), "utf8");
 
 // Monta um mundo falso e roda o sw.js dentro dele, guardando os
 // ouvintes que ele registrar.
-function montarMundo({ noCache = {}, respostaDaRede, redeFalha = false, redePendura = false } = {}) {
+function montarMundo({
+  noCache = {},
+  respostaDaRede,
+  redeFalha = false,
+  redePendura = false,
+} = {}) {
   const ouvintes = {};
   const guardado = new Map(Object.entries(noCache));
   const registros = { put: [], waitUntil: 0, fetches: [] };
@@ -260,9 +265,7 @@ describe("todo arquivo que o service worker cita existe", () => {
       (m) => m[1]
     );
     expect(citados.length, "nenhum caminho citado — o teste parou de olhar").toBeGreaterThan(0);
-    const faltando = citados.filter(
-      (c) => !existsSync(resolve(process.cwd(), "public" + c))
-    );
+    const faltando = citados.filter((c) => !existsSync(resolve(process.cwd(), "public" + c)));
     expect(faltando).toEqual([]);
   });
 });

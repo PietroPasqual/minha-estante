@@ -123,4 +123,3 @@ describe("banco ainda sem a coluna: tenta de novo sem ela", () => {
     expect(pedidos).toHaveLength(1);
   });
 });
-

@@ -104,7 +104,10 @@ describe("todo SQL do repositório está classificado", () => {
 
     expect(criadas.length).toBeGreaterThan(30);
     for (const c of criadas) {
-      expect(derrubadas.has(c), `"${c}" é criada sem drop antes — o arquivo não roda duas vezes`).toBe(true);
+      expect(
+        derrubadas.has(c),
+        `"${c}" é criada sem drop antes — o arquivo não roda duas vezes`
+      ).toBe(true);
     }
   });
 
@@ -146,14 +149,18 @@ describe("todo SQL do repositório está classificado", () => {
   // convivem, e a permissiva mais frouxa vence.
   it("a política de grupo que virou furo é derrubada e não recriada", () => {
     const faltantes = readFileSync(join(SQL, "politicas-faltantes.sql"), "utf8");
-    expect(faltantes).toMatch(/drop policy if exists "dono adiciona membros" on public\.grupo_membros/);
+    expect(faltantes).toMatch(
+      /drop policy if exists "dono adiciona membros" on public\.grupo_membros/
+    );
     expect(faltantes).not.toMatch(/create policy "dono adiciona membros"/);
     expect(faltantes).toMatch(/create policy "dono adiciona amigos, ou voce entra"/);
   });
 
   // E ela roda DEPOIS do rodar-tudo.sql, senão aquele recria a frouxa.
   it("as políticas faltantes entram depois das correções", () => {
-    expect(ordem.indexOf("politicas-faltantes.sql")).toBeGreaterThan(ordem.indexOf("rodar-tudo.sql"));
+    expect(ordem.indexOf("politicas-faltantes.sql")).toBeGreaterThan(
+      ordem.indexOf("rodar-tudo.sql")
+    );
   });
 
   // Os dois derrubam coluna de uma migração já concluída: num banco novo
@@ -176,21 +183,24 @@ const URL = process.env.DATABASE_URL_TESTE;
 const rodar = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: "pipe" });
 
 describe.runIf(URL)("montar o banco do zero", () => {
-  it(
-    "instala e passa nas provas",
-    () => {
-      rodar("psql", [
-        URL,
-        "-q",
-        "-c",
-        "drop schema if exists public cascade; create schema public;" +
-          "drop schema if exists auth cascade; drop schema if exists storage cascade;" +
-          "drop schema if exists vault cascade;",
-      ]);
-      rodar(join(INST, "instalar.sh"), [URL]);
-      const saida = rodar("psql", [URL, "-v", "ON_ERROR_STOP=1", "-q", "-f", join(INST, "provas.sql")]);
-      expect(saida).toMatch(/todas as provas passaram/);
-    },
-    120_000
-  );
+  it("instala e passa nas provas", () => {
+    rodar("psql", [
+      URL,
+      "-q",
+      "-c",
+      "drop schema if exists public cascade; create schema public;" +
+        "drop schema if exists auth cascade; drop schema if exists storage cascade;" +
+        "drop schema if exists vault cascade;",
+    ]);
+    rodar(join(INST, "instalar.sh"), [URL]);
+    const saida = rodar("psql", [
+      URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-q",
+      "-f",
+      join(INST, "provas.sql"),
+    ]);
+    expect(saida).toMatch(/todas as provas passaram/);
+  }, 120_000);
 });

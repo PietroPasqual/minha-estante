@@ -29,9 +29,7 @@ const notasCom = (erro) => ({
 });
 
 const montar = (linha, erroDaNota) => {
-  from.mockImplementation((tabela) =>
-    tabela === "obras" ? obraOk(linha) : notasCom(erroDaNota)
-  );
+  from.mockImplementation((tabela) => (tabela === "obras" ? obraOk(linha) : notasCom(erroDaNota)));
 };
 
 beforeEach(() => from.mockReset());

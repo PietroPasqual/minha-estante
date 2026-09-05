@@ -202,8 +202,8 @@ export const DICAS = [
   'Ordene por "Atrasados" pra ver o que mais acumulou capítulo.',
   "Enter em qualquer campo do formulário já salva a obra.",
   "Na aba Amigos você convida pelo @nick, vê a estante de cada um e conversa.",
-  "Em Perfil › Configurações você escolhe quem vê sua estante — e \"Só eu\" fecha até para os amigos.",
+  'Em Perfil › Configurações você escolhe quem vê sua estante — e "Só eu" fecha até para os amigos.',
   'Numa pasta, "No meu perfil" mostra a lista para quem já vê sua estante, sem precisar mandar link.',
-  "Perfil e estante os dois em \"Qualquer pessoa\" é o que faz você aparecer nas sugestões de quem lê o mesmo.",
+  'Perfil e estante os dois em "Qualquer pessoa" é o que faz você aparecer nas sugestões de quem lê o mesmo.',
   "Na aba Em alta você vê o que mais gente mexeu na semana — no app inteiro, não só entre seus amigos.",
 ];

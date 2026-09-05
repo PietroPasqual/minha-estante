@@ -76,7 +76,10 @@ export default function SessaoLeituraGlobal() {
   const cancelarTroca = useStore((s) => s.cancelarTrocaSessao);
   const cancelarEncerrar = useStore((s) => s.cancelarEncerrarSessao);
   const [agora, setAgora] = useState(sessao?.atualizadaEm || 0);
-  const obra = useMemo(() => obras.find((item) => item.id === sessao?.obraId), [obras, sessao?.obraId]);
+  const obra = useMemo(
+    () => obras.find((item) => item.id === sessao?.obraId),
+    [obras, sessao?.obraId]
+  );
 
   // ---------- a sessão é da conta, não do aparelho ----------
   // Ela vive no localStorage, e o `logout()` não a alcança: ele limpa o
@@ -130,10 +133,16 @@ export default function SessaoLeituraGlobal() {
       {antiga && (
         <Modal onClose={encerrar} className="pequeno" rotulo="Sessão antiga encontrada">
           <h2>Sessão antiga</h2>
-          <p>Esta sessão ficou mais de 24 horas sem atualização. Deseja retomá-la neste aparelho?</p>
+          <p>
+            Esta sessão ficou mais de 24 horas sem atualização. Deseja retomá-la neste aparelho?
+          </p>
           <div className="modal-actions">
-            <button type="button" className="btn-ghost danger" onClick={encerrar}>Descartar</button>
-            <button type="button" className="btn-primary" onClick={aceitarAntiga}>Retomar</button>
+            <button type="button" className="btn-ghost danger" onClick={encerrar}>
+              Descartar
+            </button>
+            <button type="button" className="btn-primary" onClick={aceitarAntiga}>
+              Retomar
+            </button>
           </div>
         </Modal>
       )}
@@ -143,8 +152,12 @@ export default function SessaoLeituraGlobal() {
           <h2>Trocar de obra?</h2>
           <p>Já existe uma sessão ativa. Iniciar “{troca.name}” encerrará a sessão atual.</p>
           <div className="modal-actions">
-            <button type="button" className="btn-ghost" onClick={cancelarTroca}>Cancelar</button>
-            <button type="button" className="btn-primary" onClick={confirmarTroca}>Substituir</button>
+            <button type="button" className="btn-ghost" onClick={cancelarTroca}>
+              Cancelar
+            </button>
+            <button type="button" className="btn-primary" onClick={confirmarTroca}>
+              Substituir
+            </button>
           </div>
         </Modal>
       )}
@@ -152,10 +165,17 @@ export default function SessaoLeituraGlobal() {
       {confirmarEncerrar && (
         <Modal onClose={cancelarEncerrar} className="pequeno" rotulo="Encerrar sessão de leitura">
           <h2>Encerrar sessão?</h2>
-          <p>Os cronômetros desta sessão serão removidos deste aparelho. O progresso da obra não será alterado.</p>
+          <p>
+            Os cronômetros desta sessão serão removidos deste aparelho. O progresso da obra não será
+            alterado.
+          </p>
           <div className="modal-actions">
-            <button type="button" className="btn-ghost" onClick={cancelarEncerrar}>Continuar</button>
-            <button type="button" className="btn-primary danger" onClick={encerrar}>Encerrar</button>
+            <button type="button" className="btn-ghost" onClick={cancelarEncerrar}>
+              Continuar
+            </button>
+            <button type="button" className="btn-primary danger" onClick={encerrar}>
+              Encerrar
+            </button>
           </div>
         </Modal>
       )}
@@ -167,7 +187,9 @@ export default function SessaoLeituraGlobal() {
           <h2>Obra indisponível</h2>
           <p>A obra desta sessão não está mais na estante.</p>
           <div className="modal-actions">
-            <button type="button" className="btn-primary" onClick={encerrar}>Encerrar sessão</button>
+            <button type="button" className="btn-primary" onClick={encerrar}>
+              Encerrar sessão
+            </button>
           </div>
         </Modal>
       )}

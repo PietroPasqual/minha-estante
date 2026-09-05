@@ -106,8 +106,7 @@ export function visibilidadeDeColecao(linhas, nome) {
 
 // "Está publicada de algum jeito?" — é a pergunta que a lista de órfãs
 // faz, e a que decide se há o que despublicar.
-export const colecaoPublicada = (linhas, nome) =>
-  visibilidadeDeColecao(linhas, nome) !== "privada";
+export const colecaoPublicada = (linhas, nome) => visibilidadeDeColecao(linhas, nome) !== "privada";
 
 // E as duas perguntas específicas. Elas existem separadas porque as
 // consequências são separadas: só uma delas tem token, e só uma delas

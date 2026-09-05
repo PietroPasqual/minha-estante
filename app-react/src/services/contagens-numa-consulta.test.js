@@ -23,8 +23,22 @@ describe("as contagens do feed", () => {
   it("uma consulta devolve as três coisas, na forma que as telas esperam", async () => {
     rpc.mockResolvedValue({
       data: [
-        { atividade_id: "a1", curtidas: 3, eu_curti: true, comentarios: 5, reposts: 1, eu_repostei: false },
-        { atividade_id: "a2", curtidas: 0, eu_curti: false, comentarios: 0, reposts: 0, eu_repostei: false },
+        {
+          atividade_id: "a1",
+          curtidas: 3,
+          eu_curti: true,
+          comentarios: 5,
+          reposts: 1,
+          eu_repostei: false,
+        },
+        {
+          atividade_id: "a2",
+          curtidas: 0,
+          eu_curti: false,
+          comentarios: 0,
+          reposts: 0,
+          eu_repostei: false,
+        },
       ],
       error: null,
     });
@@ -39,7 +53,16 @@ describe("as contagens do feed", () => {
   // comparação e a soma na tela.
   it("os números voltam como número, e não como texto", async () => {
     rpc.mockResolvedValue({
-      data: [{ atividade_id: "a1", curtidas: "12", eu_curti: true, comentarios: "7", reposts: "2", eu_repostei: true }],
+      data: [
+        {
+          atividade_id: "a1",
+          curtidas: "12",
+          eu_curti: true,
+          comentarios: "7",
+          reposts: "2",
+          eu_repostei: true,
+        },
+      ],
       error: null,
     });
     const r = await contagensDaPagina(["a1"]);
@@ -73,7 +96,14 @@ describe("o resumo dos amigos", () => {
   it("vira um mapa por pessoa, com os números prontos", async () => {
     rpc.mockResolvedValue({
       data: [
-        { user_id: "amigo1", obras: "4", caps: "556", finalizadas: "1", ativas: "2", por_tipo: { manga: 494, serie: 62 } },
+        {
+          user_id: "amigo1",
+          obras: "4",
+          caps: "556",
+          finalizadas: "1",
+          ativas: "2",
+          por_tipo: { manga: 494, serie: 62 },
+        },
       ],
       error: null,
     });
