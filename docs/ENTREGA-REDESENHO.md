@@ -1,7 +1,7 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Vinte e nove commits: a auditoria, os itens D1 a D13, este documento (D14),
+Trinta e um commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
 só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
 reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
@@ -11,8 +11,9 @@ foto, o D20, que atende quatro pedidos do dono olhando o monitor, o D21,
 que tira a linha de contexto e o recolher do rail, o D22, que fotografa
 as telas que faltavam e conserta o que elas mostraram, o D23, que fecha
 as pendências que sobravam, o D24, que conserta a árvore de títulos, o D25, que deixa a varredura
-repetível, um commit só de formatação, e três atualizações deste
-documento.
+repetível, o D26, que leva a varredura às bordas e conserta os três
+defeitos que elas mostraram, um commit só de formatação, e quatro
+atualizações deste documento.
 
 ---
 
@@ -722,6 +723,64 @@ máquina: o caminho absoluto do Playwright e o do Chromium viraram
 tentativa-com-recuo, então eles rodam em qualquer lugar que tenha o
 pacote — antes, só aqui.
 
+### As bordas da varredura, e o que elas trouxeram (D26)
+
+A lista de larguras tinha cinco medidas confortáveis. Os defeitos que as
+fotos acharam moravam nas **bordas** — o transbordo da grade era pior a
+320px (+369), e a coluna de contexto só existe a partir de 1600. Entraram
+320×568, 1920×1000 e o telefone deitado (844×390), mais dois estados que
+mudam o layout: o arquivo e o modo de seleção.
+
+**112 casos. Dois achados, os dois reais.**
+
+**1. O Perfil não cabia em 320px** (+31px de transbordo). Medido:
+
+| | |
+| --- | --- |
+| `← Estante` | 108px |
+| `Perfil` | 73px |
+| `Configurações` | 145px |
+| dois vãos | 16px |
+| **total** | **342px** para 300 úteis |
+
+E não adiantava encolher: `.perfil-tab` é `flex: 1`, mas item de flex não
+passa abaixo do próprio min-content — "Configurações" em caixa alta mede
+145 e ponto. É a armadilha do `1fr` sem piso (D18) na versão flex.
+
+Três saídas foram descartadas com número ao lado: encolher a fonte
+sobrava 10px; virar o "← Estante" em seta tira a palavra de um caminho
+de volta; abreviar para "Config." muda o texto do produto por 40px. A
+fileira quebra: a volta fica sozinha em cima, as duas abas dividem os
+300px embaixo.
+
+**2. O popover vazava no telefone deitado.** O piso de altura que o D19
+introduziu (`Math.max(220, o que sobra)`) existia para um popover aberto
+quase no rodapé não nascer com altura zero — e fazia o oposto numa janela
+baixa. A 844×390: sobravam 196px abaixo do botão, o piso mandava 220, e a
+camada terminava em y=402 numa janela de 390.
+
+O piso não sumiu, mudou de significado: ele não estica mais a caixa além
+do espaço, ele **escolhe o lado**. Não cabendo embaixo, abre para cima;
+não cabendo dos dois, deixa de ser ancorado e usa a janela menos a
+margem.
+
+**E um terceiro, achado por um teste novo.** A correção do Perfil nasceu
+morta: o bloco `@media` foi escrito acima do `.perfil-tabs { flex: 1 }`,
+e `@media` não acrescenta especificidade — `flex: 1` é atalho de
+`flex: 1 1 0%` e reescrevia o `flex-basis` sem nomeá-lo. O transbordo
+continuou exatamente 31px.
+
+Como este projeto já tinha pisado nisso duas vezes (as duas com a lupa do
+cabeçalho), o caso virou teste: `regra-de-media-morta.test.js` varre
+**todas** as folhas atrás de regra dentro de `@media` apagada por uma
+regra de mesma força escrita depois, e conhece os atalhos que matam sem
+nomear (`flex`, `margin`, `padding`, `background`, `border`, `font`,
+`inset`, `gap`, `overflow`, `grid-template`).
+
+Ele achou um caso anterior a este trabalho, no `.btn-more:hover`: um
+`border-color` dentro de `@media (hover: hover)` que a linha seguinte
+sobrescrevia. Removido — a tela não muda, porque ele nunca chegou nela.
+
 ### Riscos conhecidos
 
 3. ~~**O que foi visto, e o que não foi.**~~ **Fechada no D22.** As
@@ -762,12 +821,12 @@ um por item.
 
 Isso diverge do costume do repositório, que tem 249 PRs em squash (um
 commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
-vinte e nove: cada um é uma decisão com a medição ao lado, e cada um teve
+trinta e um: cada um é uma decisão com a medição ao lado, e cada um teve
 `npm test` verde por si — o que dá `git bisect` item a item. Se preferir
 a convenção, dá para refazer como um commit só; a branch continua
 apontando para o mesmo lugar.
 
 **Nenhum pull request foi aberto.**
 
-Vinte e nove commits — um por item, mais as atualizações deste
+Trinta e um commits — um por item, mais as atualizações deste
 documento —, com `npm test` verde em cada um.

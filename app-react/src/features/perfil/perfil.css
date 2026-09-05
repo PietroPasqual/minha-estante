@@ -46,6 +46,47 @@
 }
 .perfil-tab.ativa { background: var(--red); color: #fff; border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
 
+/* ---------- a fileira do Perfil não cabia em 320px ----------
+   Medido no Chromium a 320px, com `--pad-lat: 10px` (300px úteis):
+
+     "← Estante"        108px
+     "Perfil"            73px
+     "Configurações"    145px
+     dois vãos de 8      16px
+     ------------------------
+     total              342px   →  transbordo de 31px
+
+   E não adianta encolher: `.perfil-tab` é `flex: 1`, mas item de flex
+   não passa abaixo do próprio min-content — "Configurações" em 13px de
+   caixa alta mede 145 e ponto. É a mesma armadilha do `1fr` sem piso na
+   grade da estante, na versão flex.
+
+   As saídas que NÃO foram escolhidas, e por quê: encolher a fonte
+   sobrava 10px (fica apertado demais para 2px de margem); virar o
+   "← Estante" em seta sozinha tira a palavra de um caminho de volta;
+   abreviar para "Config." muda o texto do produto por causa de 40px.
+
+   Quebrar a linha não perde nada: a volta fica sozinha em cima, as duas
+   abas dividem os 300px embaixo (73 + 8 + 145 = 226, com folga). Custa
+   uma fileira de ~44px numa tela de 568 — e só nos telefones mais
+   estreitos, que é onde a conta não fecha.
+
+   ---------- e por que este bloco mora AQUI, e não lá em cima ----------
+   Ele nasceu logo abaixo do `.perfil-topbar-row`, que é onde a leitura
+   pedia. Não funcionou, e o motivo é o de sempre: `@media` não
+   acrescenta especificidade. O `.perfil-tabs { flex: 1 }` algumas linhas
+   acima tem a mesma força e vinha DEPOIS, e `flex: 1` é atalho de
+   `flex: 1 1 0%` — ou seja, ele reescrevia o `flex-basis: 100%` daqui.
+   Medido: o transbordo continuava exatamente 31px. Depois das duas
+   regras que ele corrige, funciona. */
+@media (max-width: 379px) {
+  .perfil-topbar-row { flex-wrap: wrap; }
+  /* `100%` e não `auto`: com `auto` as abas só quebram quando o
+     navegador decide, e a 360px elas ainda tentam caber ao lado da
+     volta. Assim a quebra é a regra, não o acaso. */
+  .perfil-tabs { flex-basis: 100%; }
+}
+
 .perfil-handle {
   position: absolute;
   top: -15px;

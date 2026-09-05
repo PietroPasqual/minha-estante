@@ -2225,7 +2225,14 @@
     margin-bottom: 16px;
     transition: background var(--dur-curta), border-color var(--dur-curta);
   }
-  @media (hover: hover) { .btn-more:hover { background: rgba(var(--ink-rgb), 0.04); border-color: rgba(var(--ink-rgb), 0.6); } }
+  /* O `border-color` que havia aqui dentro nunca chegou à tela: a linha
+     de baixo tem o MESMO seletor, vem depois e não está em media
+     nenhuma — e `@media` não acrescenta especificidade. Ela ficava no
+     arquivo parecendo viva. Só o fundo é do bloco de ponteiro; a borda e
+     a tinta valem em qualquer aparelho, e são o que a regra de baixo já
+     dizia. Achado pelo `regra-de-media-morta.test.js`, que nasceu de um
+     caso igual no Perfil. */
+  @media (hover: hover) { .btn-more:hover { background: rgba(var(--ink-rgb), 0.04); } }
   .btn-more:hover { border-color: var(--ink); color: var(--ink); }
 
   /* ---------- no PC não há gaveta ----------

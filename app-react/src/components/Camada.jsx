@@ -101,12 +101,36 @@ export default function Camada({ onFechar, rotulo, ancora, className = "", child
     if (celular || !ancora?.current?.getBoundingClientRect) return null;
     const r = ancora.current.getBoundingClientRect();
     const janela = { w: window.innerWidth, h: window.innerHeight };
-    const top = r.bottom + 8;
     const lado =
       r.left + r.width / 2 > janela.w / 2
         ? { right: Math.max(8, janela.w - r.right) }
         : { left: Math.max(8, r.left) };
-    return { top, ...lado, maxHeight: Math.max(220, janela.h - top - 12) };
+
+    // ---------- o piso de altura tinha um buraco ----------
+    // A primeira versão era `Math.max(220, o que sobra abaixo)`. O piso
+    // existia para um popover aberto quase no rodapé não nascer com
+    // altura zero — e produzia o defeito oposto numa janela baixa.
+    // Medido a 844x390 (telefone deitado), no botão de filtros: sobravam
+    // 196px abaixo dele, o piso mandava 220, e a camada terminava em
+    // y=402 numa janela de 390. Doze pixels fora da tela, e sem como
+    // rolar até eles.
+    //
+    // O piso não some — muda de significado: ele não estica mais a caixa
+    // além do espaço, ele ESCOLHE o lado. Se não cabe embaixo, abre para
+    // cima (é o que qualquer menu de sistema faz); se não cabe dos dois
+    // lados, deixa de ser ancorado e usa a janela inteira menos a
+    // margem, que é a única saída honesta numa tela desse tamanho.
+    const MIN = 140;
+    const abaixo = janela.h - (r.bottom + 8) - 12;
+    const acima = r.top - 8 - 12;
+    const vertical =
+      abaixo >= MIN
+        ? { top: r.bottom + 8, maxHeight: abaixo }
+        : acima >= MIN
+          ? { bottom: janela.h - r.top + 8, maxHeight: acima }
+          : { top: 12, maxHeight: Math.max(80, janela.h - 24) };
+
+    return { ...lado, ...vertical };
   });
 
   const camada = (

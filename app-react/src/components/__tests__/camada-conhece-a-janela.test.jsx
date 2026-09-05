@@ -106,38 +106,71 @@ describe("o popover do PC cabe na janela", () => {
     expect(estilo.right).toBe("");
   });
 
-  // O CSS traz `max-height: 70vh`, que numa janela de 900px dá 630 — e um
-  // popover que nasce em y=357 com 630 de altura termina em 987. A medida
-  // inline é a que sobra DE VERDADE abaixo do botão.
-  it("a altura é o que sobra abaixo do botão, e não uma fração da tela", () => {
+  // ---------- a altura é o espaço que existe, nunca um piso ----------
+  // A primeira versão era `Math.max(220, o que sobra abaixo)`. O piso
+  // existia para um popover aberto quase no rodapé não nascer com altura
+  // zero — e produzia o defeito oposto numa janela baixa. Medido a
+  // 844x390 (telefone deitado), no botão de filtros: sobravam 196px
+  // abaixo dele, o piso mandava 220, e a camada terminava em y=402 numa
+  // janela de 390. Doze pixels fora da tela, e sem como rolar até eles.
+  //
+  // Foi a varredura que achou, e só depois de a lista de larguras ganhar
+  // as BORDAS — 320, 1920 e o deitado. Nas cinco larguras confortáveis
+  // de antes, o defeito não existia.
+  it("cabendo embaixo, a altura é o que sobra embaixo", () => {
     render(
       <Camada
         onFechar={() => {}}
         rotulo="Teste"
-        ancora={ancoraFalsa({ left: 40, right: 160, bottom: JANELA.h - 300 })}
+        ancora={ancoraFalsa({ left: 40, right: 160, top: 60, bottom: 100 })}
       >
         <p>conteúdo</p>
       </Camada>
     );
     const estilo = document.querySelector(".camada").style;
-    expect(estilo.maxHeight).toBe(`${JANELA.h - (JANELA.h - 300 + 8) - 12}px`);
+    expect(estilo.top).toBe("108px");
+    expect(estilo.maxHeight).toBe(`${JANELA.h - 108 - 12}px`);
   });
 
-  // Botão quase no rodapé: a conta daria altura negativa, e um popover de
-  // altura zero é um popover que não existe. O piso é o que impede isso.
-  it("botão colado no rodapé ainda deixa uma camada visível", () => {
+  // ---------- não cabendo embaixo, abre para CIMA ----------
+  // É o que qualquer menu de sistema faz, e é a única saída que não
+  // encolhe a camada a nada nem a joga para fora da tela.
+  it("sem espaço embaixo, o popover ancora pela borda de baixo do botão", () => {
+    const bottom = JANELA.h - 40; // 40px de sobra: menos que o mínimo
     render(
       <Camada
         onFechar={() => {}}
         rotulo="Teste"
-        ancora={ancoraFalsa({ left: 40, right: 160, bottom: JANELA.h - 4 })}
+        ancora={ancoraFalsa({ left: 40, right: 160, top: bottom - 40, bottom })}
       >
         <p>conteúdo</p>
       </Camada>
     );
-    expect(parseInt(document.querySelector(".camada").style.maxHeight, 10)).toBeGreaterThanOrEqual(
-      220
+    const estilo = document.querySelector(".camada").style;
+    expect(estilo.top, "continuou preso ao topo e vazaria pelo rodapé").toBe("");
+    expect(estilo.bottom).toBe(`${JANELA.h - (bottom - 40) + 8}px`);
+    // E a altura é o espaço ACIMA do botão, não um número escolhido.
+    expect(estilo.maxHeight).toBe(`${bottom - 40 - 8 - 12}px`);
+  });
+
+  // ---------- e numa janela em que não cabe dos dois lados ----------
+  // Deixa de ser ancorado: a janela inteira menos a margem é a única
+  // saída honesta. O que não pode, em hipótese nenhuma, é a soma passar
+  // da altura da janela.
+  it("sem espaço dos dois lados, a camada usa a janela e não vaza", () => {
+    render(
+      <Camada
+        onFechar={() => {}}
+        rotulo="Teste"
+        ancora={ancoraFalsa({ left: 40, right: 160, top: 100, bottom: JANELA.h - 60 })}
+      >
+        <p>conteúdo</p>
+      </Camada>
     );
+    const estilo = document.querySelector(".camada").style;
+    const topo = parseInt(estilo.top || "0", 10);
+    const alturaMax = parseInt(estilo.maxHeight, 10);
+    expect(topo + alturaMax, "a camada termina fora da janela").toBeLessThanOrEqual(JANELA.h);
   });
 
   it("sem âncora nenhuma o popover não inventa posição", () => {

@@ -58,8 +58,11 @@ uma foi olhada:
 ## A varredura (`varredura.mjs`)
 
 As fotos acharam três defeitos que 4.400 testes não viam. Dois deles
-tinham causa procurável, e este harness procura — em cinco larguras, em
-cada tela e camada que ele consegue abrir:
+tinham causa procurável, e este harness procura — em oito larguras, em
+cada tela e camada que ele consegue abrir. As larguras incluem as
+BORDAS de propósito (320, 1920 e o telefone deitado): foi só ao
+acrescentá-las que a varredura passou a achar coisa, e os dois defeitos
+que ela achou moravam exatamente lá.
 
 1. **Algum `position: fixed` está preso?** `fixed` não é sempre relativo
    à janela: qualquer ancestral com `transform`, `filter`, `perspective`,

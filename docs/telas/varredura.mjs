@@ -235,9 +235,34 @@ const CASOS = [
   { nome: "social", agir: porNome(/^Social$/i) },
   { nome: "em-alta", agir: porNome(/^Em alta$/i) },
   { nome: "perfil", agir: porNome(/^Perfil$/i) },
+  // ---------- dois estados que mudam o layout, não a tela ----------
+  // O arquivo troca a lista inteira por outra; a seleção acende uma
+  // barra fixa no rodapé e faz as listas reservarem 120px para ela. Os
+  // dois são `position: fixed` novo em cima de uma página já montada, que
+  // é exatamente o arranjo que a pergunta 1 existe para vigiar.
+  { nome: "arquivadas", agir: viaMenu(/arquivad/i) },
+  { nome: "selecao", agir: viaMenu(/Selecionar/i) },
 ];
 
-const LARGURAS = [[390, 844], [412, 900], [768, 1024], [1024, 800], [1440, 900]];
+// ---------- as bordas, e não só o meio ----------
+// A lista tinha cinco larguras confortáveis. Os defeitos que as fotos
+// acharam moravam nas BORDAS: o transbordo da grade era pior a 320px
+// (+369) e a coluna de contexto — que reorganiza a estante inteira em
+// duas colunas — só existe a partir de 1600. E o telefone deitado tem
+// um cabeçalho próprio, de uma linha só.
+//
+// 320 é o telefone mais estreito que ainda se vende; 1920 é o monitor em
+// que a coluna de contexto aparece; 844x390 é o deitado.
+const LARGURAS = [
+  [320, 568],
+  [390, 844],
+  [412, 900],
+  [844, 390],
+  [768, 1024],
+  [1024, 800],
+  [1440, 900],
+  [1920, 1000],
+];
 
 const achados = [];
 for (const [w, h] of LARGURAS) {
