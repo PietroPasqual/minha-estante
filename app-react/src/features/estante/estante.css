@@ -544,20 +544,79 @@
      o que se quer ali. Três colunas nessa faixa devolveriam a miniatura.
 
      ---------- e a partir de 560 volta a ser `auto-fill` ----------
-     Com um piso só, de 160px, no lugar dos três degraus de antes (100 /
-     120 / 160). O piso alto é o que faz largura virar TAMANHO DE CAPA em
-     vez de quantidade de coluna — está medido no comentário que este
-     substitui: com o piso em 120, a capa tinha 128px a 1024, 120px a
-     1440 e 113px a 2000, ou seja, quanto maior o monitor, menor a arte.
+     Com um piso só, no lugar dos três degraus de antes (100 / 120 /
+     160). O piso alto é o que faz largura virar TAMANHO DE CAPA em vez
+     de quantidade de coluna. Isso apaga dois usos de breakpoint (o de
+     700px, que existia só para esta regra, e o degrau de 1200 dela) —
+     parte da consolidação declarada na auditoria.
 
-     Colunas que a conta dá, com o respiro e o vão reais:
+     ---------- o piso era 160, e nunca tinha sido olhado NA ENTRADA ----------
+     Ele foi escolhido olhando 1024, 1440 e 1920. Medido no Chromium com
+     o container real (largura da CAPA dentro do tile):
 
-       560px   3       768px   4       900px   4
-      1024px   5      1440px   6      1920px   9
+        largura   colunas   capa       largura   colunas   capa
+          320px      2      130px        900px      4      181px
+          360px      2      150px       1024px      5      151px
+          412px      2      173px       1200px      5      164px
+          559px      2      247px       1440px      6      156px
+          560px      3      149px       1920px      8      143px
+          700px      3      195px       2560px      8      143px
+          768px      4      156px
 
-     Isso apaga dois usos de breakpoint (o de 700px, que existia só para
-     esta regra, e o degrau de 1200 dela) — parte da consolidação
-     declarada na auditoria. */
+     Duas coisas saltam dessa tabela.
+
+     A primeira é o par 559 / 560: a janela cresce UM pixel e a capa cai
+     40%. É o degrau que este bloco existe para fechar.
+
+     A segunda é pior e não estava sendo vista: a 1920 a capa mede 143px
+     — MENOR que num telefone de 360. O comentário anterior prometia que
+     o piso alto faria a largura virar tamanho de capa, e o número dizia
+     o contrário. O motivo é que `auto-fill` sempre empurra o tile de
+     volta para perto do piso: a capa logo depois de cada troca de coluna
+     mede sempre ~piso − 19, aconteça ela a 560 ou a 1920.
+
+     ---------- por que o degrau não some, e o que dá para fazer ----------
+     Toda troca de n para n+1 colunas divide a largura disponível por
+     (n+1)/n. A capa CAI em toda fronteira, sempre; nenhum piso muda
+     isso, e não é defeito de escolha de número — é o que uma grade que
+     acrescenta coluna faz. Com o piso em 160 são cinco quedas (−40%,
+     −20%, −17%, −5%, −8%).
+
+     Então o que dá para escolher é ONDE a primeira queda cai e QUAL é a
+     menor capa da faixa inteira. Medido, com o mesmo harness, nos três
+     candidatos:
+
+       piso   queda 559→560   pior queda   menor capa ≥560   1920
+        160        −40%          −40%           143px         8 col
+        190         −3%          −32%           175px         6 col
+        220         −3%          −29%           214px         5 col
+        260      quebra: a 560 dá UMA coluna de 510px
+
+     E a outra saída considerada — segurar duas colunas até 639 e só
+     então entrar no `auto-fill` — foi medida e é ESTRITAMENTE pior:
+     mantém as cinco quedas antigas, acrescenta uma sexta em 600→640
+     (−32%) e ainda cobra um breakpoint novo. A medição descartou.
+
+     ---------- 220, e o que ele custa ----------
+     Ele fecha o degrau da entrada (−40% vira −3%) e sobe a menor capa da
+     faixa de 143 para 214px — acima de qualquer telefone, que é o que a
+     tese deste bloco sempre prometeu.
+
+     O custo é declarado: 1440 vai de 6 para 4 colunas e 1920 de 8 para
+     5. Não é efeito colateral, é o mecanismo — capa maior é coluna a
+     menos, e os dois números são a mesma conta vista de dois lados. E é
+     forçado: manter DUAS colunas a 560 exige piso ≥ 167, e manter OITO
+     colunas a 1920 exige piso ≤ 160. Os dois não cabem no mesmo número.
+
+     Depois do 220, medido:
+
+        largura   colunas   capa       largura   colunas   capa
+          559px      2      247px       1024px      3      273px
+          560px      2      239px       1200px      4      214px
+          640px      2      279px       1440px      4      251px
+          700px      2      309px       1920px      5      248px
+          768px      3      218px       2560px      5      248px
+          900px      3      251px */
   /* ---------- por que `minmax(0, 1fr)` e nao `1fr` ----------
      `1fr` e atalho de `minmax(auto, 1fr)`, e esse `auto` de MINIMO vale
      o min-content da coluna. O min-content de um tile e a largura
@@ -588,7 +647,7 @@
     margin-top: 16px;
   }
   @media (min-width: 560px) {
-    .grade { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+    .grade { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
   }
   .tile {
     /* ---------- a altura estimada subiu junto com a capa ----------
@@ -616,7 +675,22 @@
        Errar para MAIS é pior que errar para menos: a barra de rolagem
        encolhe quando os tiles reais chegam. Errar para menos faz o
        contrário, e a página cresce — que é o defeito mais visível dos
-       dois. Por isso o número é a conta, sem arredondar para cima. */
+       dois. Por isso o número é a conta, sem arredondar para cima.
+
+       ---------- e por que ele continua ancorado no TELEFONE ----------
+       Ao subir o piso do `auto-fill` para 220, o tile do PC cresceu: a
+       1920 a capa passou de 143 para 248px, e o tile real de lá mede
+       ~445px de altura contra os 319 estimados aqui. Ou seja, no PC a
+       estimativa erra mais para menos do que antes.
+
+       Mesmo assim o número não muda, e é escolha: ele é a conta do
+       telefone de 390px, que é onde a lista é longa e onde o
+       `content-visibility` paga por si. Ancorá-lo no PC acertaria lá e
+       erraria no celular — na direção contrária, que é a pior das duas.
+
+       E o `auto` na frente é o que limita o estrago: ele vale só para o
+       tile que o navegador ainda NÃO desenhou; assim que um é pintado, a
+       medida real substitui a estimativa. */
     content-visibility: auto;
     contain-intrinsic-size: auto 319px;
     background: var(--surface);
