@@ -199,3 +199,43 @@ describe("toda aba social ativa tem fundo cheio, não só a sombra", () => {
     });
   }
 });
+
+// ---------- o aviso não pode sumir dentro da aba que ele avisa ----------
+// O `.con-badge` conta convite parado e mensagem nova, e é `background:
+// var(--red)` em qualquer lugar. Na aba social ATIVA o fundo também é
+// `var(--red)`: medido no Chromium, a razão entre a pílula e a aba dava
+// 1.00 nos dois temas — a pílula não ficava fraca, deixava de existir.
+// Sobrava um número solto ao lado do `.count`, e o par lia-se como "2 1".
+//
+// Nenhum teste pegava: os de cima medem o par TEXTO/FUNDO do token, e o
+// texto do badge continuava legível (5.94). O que estava errado era a
+// pílula contra o que está ATRÁS dela.
+//
+// Este bloco guarda a regra que separa os dois, e guarda também a razão
+// de ela existir: badge e count não podem ter o mesmo fundo na aba
+// ativa, senão o aviso vira gêmeo da contagem e a hierarquia se perde.
+describe("na aba social ativa, o aviso continua sendo um aviso", () => {
+  const ativa = (sel) => corpoDe(`.tab.tab-social.active ${sel}`);
+
+  it("o badge deixa de ser vermelho sobre vermelho", () => {
+    const corpo = ativa(".con-badge");
+    expect(corpo, "sumiu a regra que salva o aviso na aba aberta").toBeTruthy();
+    expect(corpo).toMatch(/background:\s*var\(--sobre-acento\)/);
+    expect(corpo).toMatch(/color:\s*var\(--red\)/);
+  });
+
+  it("o count vira contorno, para não virar gêmeo do aviso", () => {
+    const corpo = ativa(".count");
+    expect(corpo, "sumiu a regra do count na aba aberta").toBeTruthy();
+    expect(corpo).toMatch(/background:\s*transparent/);
+    // O contorno é `inset box-shadow` e não `border`: a `.tab` já tem
+    // borda de 2px, e uma segunda borda dentro do botão mudaria a
+    // altura da pílula e desalinharia as duas.
+    expect(corpo).toMatch(/box-shadow:\s*inset/);
+  });
+
+  it("os dois não dividem o mesmo fundo", () => {
+    const fundo = (corpo) => (corpo.match(/background:\s*([^;]+)/) || [])[1]?.trim();
+    expect(fundo(ativa(".con-badge"))).not.toBe(fundo(ativa(".count")));
+  });
+});

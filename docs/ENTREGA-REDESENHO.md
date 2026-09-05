@@ -1,15 +1,16 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Vinte e quatro commits: a auditoria, os itens D1 a D13, este documento (D14),
+Vinte e cinco commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
 só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
 reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
 o D18, que conserta o transbordo horizontal que uma foto do telefone
 encontrou, o D19, que devolve a camada à janela depois de uma segunda
 foto, o D20, que atende quatro pedidos do dono olhando o monitor, o D21,
-que tira a linha de contexto e o recolher do rail, e três atualizações
-deste documento.
+que tira a linha de contexto e o recolher do rail, o D22, que fotografa
+as telas que faltavam e conserta o que elas mostraram, e três
+atualizações deste documento.
 
 ---
 
@@ -523,17 +524,59 @@ linha — é o que impede ela de voltar por engano.
 
 Bundle: 301,3 kB, 0,6 kB a menos que antes das remoções.
 
+### As telas que faltavam, e o que elas mostraram (D22)
+
+A entrega declarava como pendência: *"continuam sem foto o social e o
+chat, a sessão de leitura, a tela de entrada e a faixa de paisagem
+baixa — o harness cobre as quatro sem mudança estrutural, só faltou
+rodar"*. E a coluna de contexto, que nunca tinha sido vista.
+
+Rodou. Duas portas do harness estavam erradas, não o app: o `⋯` do card
+vive numa `.card-tools` com `pointer-events: none` até o ponteiro entrar
+no card (faltava o `hover`), e a porta do chat é o balão da `AmigosBar`,
+que não tem texto — só `title`. Corrigidas as duas, as onze telas saíram.
+
+**O defeito que elas mostraram:** na aba Social **ativa**, o aviso
+vermelho de convite parado e mensagem nova ficava invisível. O
+`.con-badge` é `background: var(--red)` em qualquer lugar, e o fundo da
+aba ativa também é `var(--red)`.
+
+| | antes | depois |
+| --- | --- | --- |
+| pílula do aviso vs. aba (escuro) | **1.00** | 5.94 |
+| pílula do aviso vs. aba (claro) | **1.00** | 4.53 |
+
+Não era contraste fraco: a pílula deixava de existir. Sobrava um número
+solto ao lado do `.count`, e o par lia-se como "2 1". E é o pior lugar
+possível — o badge conta exatamente as duas coisas que levam alguém à
+aba Social.
+
+Os testes de contraste não pegavam porque medem o par **texto/fundo** do
+token, e o texto do badge continuava legível (5.94). O que estava errado
+era a pílula contra o que está **atrás** dela.
+
+Inverter só o aviso não bastava: invertido, ele fica idêntico ao
+`.count` ao lado, que já é fundo claro com texto vermelho — dois números
+gêmeos, e o que pede atenção é um só. Então os dois trocam de peso na aba
+ativa: a contagem vira contorno, o aviso fica sólido.
+
+**O que foi olhado e estava certo:** os cards da tela de entrada são
+`Card` de verdade e são inertes mesmo (`pointer-events: none` +
+`aria-hidden`) — conferido no navegador, não no comentário; o campo de
+escrever do chat fica acima da barra de baixo; o Modo Foco tem as duas
+saídas no rodapé; o cabeçalho deitado cabe numa linha de 58px; a coluna
+"Continuar" aparece a 1920 e a pasta na mesma largura já não quebra.
+
+Sete telas entraram em `docs/telas/`, e o harness delas
+(`capturar-extras.mjs`) foi junto.
+
 ### Riscos conhecidos
 
-3. **O que foi visto, e o que não foi.** Oito larguras × dois temas ×
-   quatro telas foram fotografadas e olhadas (ver a seção 5). Continuam
-   sem foto: o social e o chat, a sessão de leitura, a tela de entrada e
-   a faixa de paisagem baixa — o harness cobre as quatro sem mudança
-   estrutural, só faltou rodar.
-4. **A coluna de contexto nunca foi vista.** Ela só existe a partir de
-   1600px e só com obra em andamento; o harness fotografa até 1920, mas
-   o conjunto de dados usado não tinha o caso montado no momento da
-   captura.
+3. ~~**O que foi visto, e o que não foi.**~~ **Fechada no D22.** As
+   quatro telas que faltavam foram fotografadas e olhadas, e uma delas
+   trouxe um defeito de contraste que nenhum teste pegava.
+4. ~~**A coluna de contexto nunca foi vista.**~~ **Fechada no D22**, a
+   1920×1000, com e sem pasta aberta.
 5. **A reserva do painel da sessão subiu para 164px** no celular, o que
    o mantém 66px mais alto também no Perfil e no Social, onde o `+` não
    existe. Foi escolha declarada, e é reversível numa linha.
@@ -563,12 +606,12 @@ um por item.
 
 Isso diverge do costume do repositório, que tem 249 PRs em squash (um
 commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
-vinte e quatro: cada um é uma decisão com a medição ao lado, e cada um teve
+vinte e cinco: cada um é uma decisão com a medição ao lado, e cada um teve
 `npm test` verde por si — o que dá `git bisect` item a item. Se preferir
 a convenção, dá para refazer como um commit só; a branch continua
 apontando para o mesmo lugar.
 
 **Nenhum pull request foi aberto.**
 
-Vinte e quatro commits — um por item, mais as atualizações deste
+Vinte e cinco commits — um por item, mais as atualizações deste
 documento —, com `npm test` verde em cada um.

@@ -32,6 +32,29 @@ E quatro telas que só existem depois:
 - `depois-light-grade-320x568.jpg` — a grade de duas colunas no telefone
   mais estreito.
 
+## As telas que faltavam
+
+Elas estavam declaradas como pendência na entrega: o harness cobria as
+quatro sem mudança estrutural, mas ninguém tinha rodado. Rodaram, e cada
+uma foi olhada:
+
+- `depois-dark-entrada-360x800.jpg` — a tela de entrada com a
+  apresentação abaixo do formulário. Os cards ali são `Card` de verdade,
+  e são inertes de propósito (`pointer-events: none` e `aria-hidden`);
+  conferido no navegador, não só no comentário.
+- `depois-dark-social-1440x900.jpg` — o Social no PC. Foi esta foto que
+  mostrou o aviso vermelho sumindo dentro da aba vermelha.
+- `depois-dark-chat-360x800.jpg` — a conversa no telefone, com o campo de
+  escrever acima da barra de baixo (o item D9).
+- `depois-dark-sessao-360x800.jpg` — o Modo Foco, com as duas saídas no
+  rodapé em vez de escondidas.
+- `depois-dark-paisagem-844x390.jpg` — o telefone deitado: o cabeçalho
+  numa linha só, medido em 58px.
+- `depois-dark-contexto-1920x1000.jpg` — a coluna "Continuar", que só
+  existe a partir de 1600px e nunca tinha sido fotografada.
+- `depois-dark-pasta-1920x1000.jpg` — a mesma largura, dentro de uma
+  pasta: é o caso que quebrava antes do invólucro da estante.
+
 ## Medido a 360×800, no par de fotos
 
 | | antes | depois |
@@ -50,7 +73,9 @@ Nenhum dos 4.400 testes viu, porque nenhum deles mede pixel:
    de cima do rail era `200px` escrito à mão com "187px medidos" no
    comentário ao lado. O teste exigia `> 150` e continuou verde o tempo
    todo. Hoje o vão é `calc(var(--mast-altura) + 14px)`, e o teste guarda
-   o mecanismo.
+   o mecanismo. (Depois disso o dono mandou tirar as duas peças desta
+   frase: a linha de contexto do cabeçalho e o próprio botão de recolher.
+   O defeito é histórico; a lição sobre medida escrita à mão, não.)
 2. **Dois campos de busca no celular.** A busca virou destino (a lupa do
    cabeçalho abre uma camada) e o campo antigo da barra ficou para trás,
    gastando 60px antes da primeira obra.

@@ -1191,7 +1191,34 @@
     background: var(--red);
     color: var(--sobre-acento);
   }
-  .tab.tab-social.active .count { background: var(--surface); color: var(--red); }
+  /* ---------- o aviso sumia justamente na aba aberta ----------
+     O `.con-badge` é `background: var(--red)` em qualquer lugar. Na aba
+     social ATIVA o fundo também é `var(--red)` — medido no Chromium, a
+     razão de contraste entre a pílula e a aba dava 1.00 nos dois temas.
+     A pílula não ficava fraca: ela deixava de existir. Sobrava o número
+     solto ao lado do `.count`, e o par lia-se como "2 1".
+
+     E é o pior lugar para isso acontecer: o `.con-badge` conta convite
+     parado e mensagem nova — as duas coisas que a pessoa está na aba
+     Social para ver.
+
+     A saída não é só inverter o aviso: invertido, ele fica igualzinho ao
+     `.count` logo ao lado, que já é fundo claro com texto vermelho. Os
+     dois números seriam gêmeos, e o que pede atenção é UM deles.
+
+     Então os dois trocam de peso na aba ativa: o `.count` (quantos
+     amigos você tem — informação) vira contorno, e o aviso (quantos
+     pedem resposta) fica sólido. É a hierarquia certa, e cada um mantém
+     forma própria. */
+  .tab.tab-social.active .count {
+    background: transparent;
+    color: var(--sobre-acento);
+    box-shadow: inset 0 0 0 1.5px var(--sobre-acento);
+  }
+  .tab.tab-social.active .con-badge {
+    background: var(--sobre-acento);
+    color: var(--red);
+  }
   @media (hover: hover) {
     .tab.tab-social:not(.active):hover { box-shadow: 3px 3px 0 var(--ink); }
   }
