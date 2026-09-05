@@ -2,6 +2,7 @@ import { TAGLINE, SUBTITULO, destaquesDaApresentacao } from "../../lib/apresenta
 import Card from "../../components/Card";
 import { EXEMPLOS } from "../../lib/apresentacao";
 import { ICONE_GUIA } from "../../components/IconesGuia";
+import Marca from "../../components/Marca";
 
 // ---------- Página de apresentação ----------
 // A tela que quem NUNCA usou o app vê primeiro. Existe porque a única
@@ -22,10 +23,7 @@ export default function Apresentacao({ aoEntrar }) {
     <div id="apresentacao-view">
       <header className="masthead">
         <div className="masthead-inner">
-          <h1 className="display">
-            Estanty
-            <span className="bar" />
-          </h1>
+          <Marca />
         </div>
       </header>
 

@@ -6,6 +6,7 @@ import { combinaComBusca } from "../../lib/filtros";
 import { tagsVisiveis } from "../../lib/arquivo";
 import { IconeTipo } from "../../components/Icons";
 import Capa from "../../components/Capa";
+import Marca from "../../components/Marca";
 
 // ---------- Estante pública (?share=...) ----------
 // Aberta por link, sem login. Só leitura.
@@ -54,10 +55,7 @@ export default function EstantePublica({ shareId }) {
     <div id="app-view" className="publica">
       <header className="masthead">
         <div className="masthead-inner">
-          <h1 className="display">
-            Estanty
-            <span className="bar" />
-          </h1>
+          <Marca />
           <div className="user-row">
             <span className="user-badge">
               <span className="user-badge-label" id="user-badge-label">

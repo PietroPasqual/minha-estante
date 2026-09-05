@@ -3,6 +3,7 @@ import { listaPublica } from "../../services/colecaoService";
 import { fmtChap, tipoDe, statusLabel, tempoRel, totalLido } from "../../lib/helpers";
 import { IconeTipo } from "../../components/Icons";
 import Capa from "../../components/Capa";
+import Marca from "../../components/Marca";
 
 // ---------- Lista pública (?lista=...) ----------
 // O outro lado do link que o botão da pasta gera. Aberta sem login, só
@@ -52,10 +53,7 @@ export default function ListaPublica({ shareId }) {
     <div id="app-view" className="publica">
       <header className="masthead">
         <div className="masthead-inner">
-          <h1 className="display">
-            Estanty
-            <span className="bar" />
-          </h1>
+          <Marca />
           <div className="user-row">
             <span className="user-badge">
               <span className="user-badge-label" id="user-badge-label">

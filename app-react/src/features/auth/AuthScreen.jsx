@@ -7,6 +7,7 @@ import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 import { IconOlho } from "../../components/Icons";
 import VitrineEntrada from "./VitrineEntrada";
 import { useTelaLarga } from "../../hooks/useTelaLarga";
+import Marca from "../../components/Marca";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
 // `modoInicial` chega da PortaDeEntrada: quem clicou em "Criar conta" na
@@ -145,10 +146,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
     <div id="auth-view">
       <header className="masthead">
         <div className="masthead-inner">
-          <h1 className="display">
-            Estanty
-            <span className="bar" />
-          </h1>
+          <Marca />
         </div>
       </header>
 

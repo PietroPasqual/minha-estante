@@ -851,8 +851,37 @@
     margin-bottom: 10px;
     box-shadow: 2px 2px 0 rgba(var(--mast-ink-rgb), 0.35);
   }
+  /* ---------- a marca escrita é a pilha do ícone, esticada ----------
+     Era o nome com uma régua vermelha de 108px embaixo. A régua não
+     dizia nada: era do tamanho que era, e não tinha relação nenhuma com
+     o ícone da tela inicial — as duas eram marcas diferentes do mesmo
+     app, uma ao lado da outra na mesma aba do navegador.
+
+     Agora as duas são o MESMO objeto em dois tamanhos. O ícone tem três
+     livros deitados; aqui o de cima é a lombada com o nome dentro, e os
+     outros dois vêm embaixo. As proporções saíram do `icone.svg` e são
+     conferidas por `marca-e-icone.test.js`, que compara as duas ordens
+     de barra em vez de guardar números soltos:
+
+       icone.svg      barra cheia (64)  ·  curta (50 = 78%)  ·  cheia (64)
+       .masthead h1   a lombada         ·  .bar-curta 78%    ·  .bar 100%
+
+     Todas começam na MESMA vertical, como no ícone — a curta encolhe só
+     pela direita. Por isso `align-items: stretch` e nada de margem
+     automática: uma barra centralizada aqui deixaria de ser o ícone.
+
+     As cores também são as dele, e não as da assinatura solta: creme,
+     vermelho, creme sobre o fundo escuro. O vermelho aparece UMA vez em
+     três, que é o que impede a faixa de virar um bloco vermelho. */
   .masthead h1 {
     margin: 0;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    /* O vão é 1/4 da altura da barra, como no ícone (4 para 16). Maior
+       que isso e as três param de ler como uma pilha: viram um título
+       com dois riscos soltos embaixo. */
+    gap: 0.055em;
     font-size: clamp(2.6rem, 11vw, 3.9rem);
     line-height: 0.92;
     text-transform: uppercase;
@@ -860,14 +889,37 @@
     text-shadow: 3px 3px 0 var(--red), 6px 6px 0 rgba(226,59,46,0.25);
     letter-spacing: -0.5px;
   }
+  /* Tudo em `em` de propósito: o cabeçalho do celular reduz a marca para
+     1.4rem numa regra só, e a caixa, as tarjas e as barras têm de
+     acompanhar sem uma segunda escada de `@media` para cada uma. É a
+     mesma lição do `--rail-reserva` e do `--vao-topo`. */
+  .masthead h1 .lombada {
+    display: flex;
+    align-items: center;
+    gap: 0.2em;
+    /* 0.07em, e não a espessura de contorno de um botão: o selo de
+       título fica logo abaixo, também contornado, e com traço fino os
+       dois liam como o mesmo tipo de objeto. */
+    border: 0.07em solid var(--mast-ink);
+    border-radius: 0.1em;
+    /* O respiro lateral tem de caber a sombra vermelha de 6px, senão o
+       Y encosta na parede da caixa. */
+    padding: 0.06em 0.26em 0.1em;
+  }
+  /* As duas marcas onde iria o nome do autor, num livro de verdade. */
+  .masthead h1 .tarja {
+    flex: 0 0 auto;
+    width: 0.085em; height: 0.4em;
+    background: var(--red);
+    border-radius: 999px;
+  }
   .masthead h1 .bar {
     display: block;
-    width: 108px; height: 7px;
-    background: var(--red);
-    margin-top: 14px;
-    border-radius: 999px;
-    box-shadow: 0 0 0 1px rgba(var(--paper-rgb), 0.15);
+    height: 0.22em;
+    background: var(--mast-ink);
+    border-radius: 0.05em;
   }
+  .masthead h1 .bar-curta { width: 78%; background: var(--red); }
   .stamp {
     position: absolute;
     top: 2px; right: 0;
@@ -1845,7 +1897,10 @@
      Centralizar aqui é o que faz o título ser do cartão, e não de uma
      coluna que esta tela não tem. */
   #auth-view .masthead-inner { text-align: center; }
-  #auth-view .masthead h1 .bar { margin-left: auto; margin-right: auto; }
+  /* A marca inteira é `inline-flex`, então o `text-align: center` de
+     cima já a centraliza como um bloco só. A regra que estava aqui dava
+     margem automática à régua — e margem automática no eixo cruzado de
+     um `stretch` cancela o esticão: as barras colapsariam para zero. */
   /* Espaço acima proporcional à altura da tela, com teto: 40px fixos
      deixavam o cartão colado no cabeçalho numa tela grande, com o resto
      da página vazio embaixo. O `clamp` não centraliza de verdade de

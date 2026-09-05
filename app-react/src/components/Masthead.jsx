@@ -15,6 +15,7 @@ import { tituloEmUso } from "../lib/titulos";
 import { soAtivas } from "../lib/arquivo";
 import { traduzir } from "../lib/i18n";
 import { nomeDeExibicao } from "../lib/helpers";
+import Marca from "./Marca";
 
 // ---------- a busca só é baixada quando alguém toca na lupa ----------
 // Ela vive no cabeçalho, que está em TODA tela do app — e o cabeçalho é
@@ -142,10 +143,7 @@ export default function Masthead({ onBuscar }) {
   return (
     <header className="masthead">
       <div className="masthead-inner">
-        <h1 className="display">
-          Estanty
-          <span className="bar" />
-        </h1>
+        <Marca />
         <div className="user-row">
           <span className="user-badge">
             {/* ---------- o selo some quando só repete o nome ----------
