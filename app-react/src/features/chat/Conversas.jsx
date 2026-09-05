@@ -89,6 +89,19 @@ export default function Conversas() {
 
   const semNinguem = !amigos.length && !salas.length;
 
+  // ---------- por que `h2`, e por que a classe ----------
+  // Medida a árvore de títulos da tela Social no navegador, ela era:
+  // `h1 "Estanty"` e, direto, `h4 "Amigos"`. Dois níveis pulados, e
+  // "Convites recebidos" nem era título — era um `<p>`. Quem navega por
+  // cabeçalho (o gesto mais comum de leitor de tela numa página longa)
+  // saltava de "Estanty" para um nível 4 e não achava o bloco de
+  // convites de jeito nenhum.
+  //
+  // Os quatro blocos desta tela são irmãos e ficam sob o `h1` do
+  // cabeçalho, então são `h2`. E o estilo passou a vir de CLASSE e não da
+  // tag: o nível de um título é semântica, o tamanho dele é desenho, e
+  // amarrar os dois foi o que fez a correção do nível virar uma mudança
+  // de CSS em quatro seletores.
   return (
     <div className={`social-layout conversas ${chatAberto ? "com-conversa" : ""}`}>
       {/* sem ninguém na lista a coluna só ocuparia espaço: aí o convite
@@ -97,7 +110,7 @@ export default function Conversas() {
         <aside className="social-side">
           {amigos.length > 0 && (
             <>
-              <h4>Amigos</h4>
+              <h2 className="social-side-titulo">Amigos</h2>
               {amigos.map((c) => (
                 <Item c={c} key={c.chave} />
               ))}
@@ -105,7 +118,7 @@ export default function Conversas() {
           )}
           {salas.length > 0 && (
             <>
-              <h4>Grupos</h4>
+              <h2 className="social-side-titulo">Grupos</h2>
               {salas.map((c) => (
                 <Item c={c} key={c.chave} />
               ))}

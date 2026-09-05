@@ -3560,7 +3560,15 @@
     position: sticky;
     top: 58px;
   }
-  .social-side h4 {
+  /* ---------- estilo por CLASSE, e não pela tag ----------
+     Estes títulos eram `h4` e o CSS os pegava pela tag. Medida a árvore
+     de títulos da tela no navegador, ela pulava dois níveis: `h1` do
+     cabeçalho e, direto, `h4` aqui. Corrigir o nível para `h2` (ver o
+     `Conversas.jsx`) teria quebrado quatro seletores deste arquivo, e
+     essa é a prova de que o acoplamento estava errado: o NÍVEL de um
+     título é semântica, o TAMANHO é desenho. Agora a classe carrega o
+     desenho e a tag fica livre para dizer a verdade. */
+  .social-side-titulo {
     font-size: 11px;
     font-weight: 800;
     text-transform: uppercase;
@@ -3674,8 +3682,8 @@
     padding-right: 2px;
   }
   .conversas .social-main { display: flex; flex-direction: column; min-height: 0; }
-  .conversas .social-side h4 { margin-top: 10px; }
-  .conversas .social-side h4:first-child { margin-top: 0; }
+  .conversas .social-side-titulo { margin-top: 10px; }
+  .conversas .social-side-titulo:first-child { margin-top: 0; }
   .side-ini img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
   .side-ini { overflow: hidden; }
 
@@ -3893,7 +3901,7 @@
       -webkit-overflow-scrolling: touch;
       padding-bottom: 4px;
     }
-    .social-side h4 { display: none; }
+    .social-side-titulo { display: none; }
     .side-item {
       width: auto;
       flex-shrink: 0;
@@ -3917,7 +3925,7 @@
       overflow-y: auto;
       max-height: 100%;
     }
-    .conversas .social-side h4 { display: block; }
+    .conversas .social-side-titulo { display: block; }
     .conversas .side-item { width: 100%; margin-bottom: 7px; padding: 8px 10px; }
     .conversas .side-nome { max-width: none; }
 

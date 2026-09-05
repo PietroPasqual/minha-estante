@@ -1,7 +1,7 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Vinte e sete commits: a auditoria, os itens D1 a D13, este documento (D14),
+Vinte e oito commits: a auditoria, os itens D1 a D13, este documento (D14),
 a passagem de captura de tela (D15) — que consertou quatro defeitos que
 só a foto pegava —, o D16, que fecha a única entrega que tinha ficado
 reduzida, o D17, que mede a faixa do meio no navegador em vez de prever,
@@ -10,8 +10,8 @@ encontrou, o D19, que devolve a camada à janela depois de uma segunda
 foto, o D20, que atende quatro pedidos do dono olhando o monitor, o D21,
 que tira a linha de contexto e o recolher do rail, o D22, que fotografa
 as telas que faltavam e conserta o que elas mostraram, o D23, que fecha
-as pendências que sobravam, um commit só de formatação, e três
-atualizações deste documento.
+as pendências que sobravam, o D24, que conserta a árvore de títulos, um
+commit só de formatação, e três atualizações deste documento.
 
 ---
 
@@ -631,6 +631,48 @@ typecheck, build e orçamento verdes por cima. E o passo entrou no CI: um
 verificador que ninguém roda é um verificador que apodrece — foi assim
 que ele chegou a 54.
 
+### A árvore de títulos tinha dois buracos (D24)
+
+Quem usa leitor de tela navega por **cabeçalho**: uma tecla salta de
+título em título, e os níveis dizem o que está dentro do quê. Medida no
+navegador, a árvore do app era:
+
+| seção | árvore | |
+| --- | --- | --- |
+| estante | `h1 "Estanty"` → `h3` (cada card) | um nível pulado |
+| social | `h1 "Estanty"` → `h4 "Amigos"` | **dois** níveis pulados |
+| perfil | `h1` → `h2` → `h3` | correta |
+
+E na Social o bloco "Convites recebidos" **nem era título**: era um `<p>`
+com cara de título. Para quem navega por cabeçalho, ele não existia.
+
+Nenhum dos 4.400 testes via, porque nível de cabeçalho não muda
+comportamento nenhum: a tela desenha igual, os cliques funcionam, e o
+defeito só aparece para quem não olha a tela.
+
+**O conserto:**
+
+- `Conversas.jsx`: os `h4` viraram `h2` — são blocos irmãos sob o `h1` do
+  cabeçalho. E o estilo passou a vir de **classe** e não da tag: o nível
+  de um título é semântica, o tamanho é desenho, e amarrar os dois foi
+  justamente o que fez a correção do nível esbarrar em quatro seletores
+  de CSS.
+- `Amigos.jsx`: os dois `<p class="con-sec">` viraram `<h2>`.
+- `HomePage.jsx`: a estante ganhou um `h2` **`sr-only`**. O nome da seção
+  saiu da tela a pedido do dono porque o rail e a barra de baixo já
+  marcam o destino aberto — mas esse argumento é sobre o **olho**. Para
+  quem navega por títulos, a marca do rail não é ponto de parada nenhum.
+  Os dois públicos recebem o que serve a cada um, e este custa zero
+  pixel.
+
+Depois: as três seções dão `h1 → h2 → h3`, sem degrau pulado.
+
+**O teste mede o degrau, não os níveis exatos** — exigir "o segundo
+título é h2" engessaria a estrutura de cada seção; o que não pode é
+pular. E ele renderiza o `Conversas` de verdade, não um dublê: um dublê
+com títulos escritos à mão provaria só que eu sei escrever `h2`.
+Conferido revertendo cada uma das duas correções.
+
 ### Riscos conhecidos
 
 3. ~~**O que foi visto, e o que não foi.**~~ **Fechada no D22.** As
@@ -671,12 +713,12 @@ um por item.
 
 Isso diverge do costume do repositório, que tem 249 PRs em squash (um
 commit por PR, com `(#NNN)` no fim). A escolha foi preservar os
-vinte e sete: cada um é uma decisão com a medição ao lado, e cada um teve
+vinte e oito: cada um é uma decisão com a medição ao lado, e cada um teve
 `npm test` verde por si — o que dá `git bisect` item a item. Se preferir
 a convenção, dá para refazer como um commit só; a branch continua
 apontando para o mesmo lugar.
 
 **Nenhum pull request foi aberto.**
 
-Vinte e sete commits — um por item, mais as atualizações deste
+Vinte e oito commits — um por item, mais as atualizações deste
 documento —, com `npm test` verde em cada um.

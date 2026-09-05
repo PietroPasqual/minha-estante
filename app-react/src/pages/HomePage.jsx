@@ -255,6 +255,20 @@ export default function HomePage() {
             <EmAlta />
           ) : (
             <>
+              {/* ---------- o título que só o leitor de tela recebe ----------
+                  Medida a árvore de títulos da estante no navegador, ela
+                  era `h1 "Estanty"` e, direto, `h3` em cada card. Um
+                  nível pulado, e nenhum `h2` na tela PRINCIPAL do app —
+                  quem navega por cabeçalho (o gesto mais comum de leitor
+                  de tela) não tinha onde parar antes das obras.
+
+                  `sr-only` e não visível: o nome da seção saiu da tela a
+                  pedido do dono, porque o rail e a barra de baixo já o
+                  marcam o tempo todo. Esse argumento é sobre o OLHO —
+                  para quem navega por títulos, a marca do rail não é
+                  ponto de parada nenhum. Os dois públicos recebem o que
+                  serve a cada um, e este custa zero pixel. */}
+              <h2 className="sr-only">Sua estante</h2>
               {/* A `Tagbar` continua: ela é o ESTADO do filtro, e numa
                   estante vazia por causa de um filtro ela é justamente o
                   caminho de volta. */}

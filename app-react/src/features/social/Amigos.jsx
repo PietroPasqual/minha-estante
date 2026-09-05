@@ -87,7 +87,7 @@ export default function Amigos() {
 
       {recebidos.length > 0 && (
         <>
-          <p className="con-sec">Convites recebidos</p>
+          <h2 className="con-sec">Convites recebidos</h2>
           {recebidos.map((a) => (
             <div className="con-item" key={a.id}>
               <span className="con-nome">{nomeDe(a.de)}</span>
@@ -107,7 +107,7 @@ export default function Amigos() {
 
       {enviados.length > 0 && (
         <>
-          <p className="con-sec">Convites enviados</p>
+          <h2 className="con-sec">Convites enviados</h2>
           {enviados.map((a) => (
             <div className="con-item" key={a.id}>
               <span className="con-nome">{nomeDe(a.para)}</span>
