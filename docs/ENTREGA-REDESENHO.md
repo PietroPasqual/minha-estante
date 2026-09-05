@@ -1,7 +1,9 @@
 # Entrega — redesenho responsivo do Estanty
 
 Branch `claude/redesign-estanty-responsivo-ays76s`, sobre `fab0b7a`.
-Treze commits: a auditoria mais os itens D1 a D13. Este documento é o D14.
+Quinze commits: a auditoria, os itens D1 a D13, este documento (D14) e a
+passagem de captura de tela (D15), que consertou quatro defeitos que só a
+foto pegava.
 
 ---
 
@@ -29,13 +31,20 @@ O que este trabalho fez, em uma frase por item:
 | **D11** | A marca volta a ser marca na entrada; um momento de movimento | Regressão criada pelo D3: a faixa alcançava a tela de login |
 | **D12** | Sessenta e cinco durações viram duas | O teto de 120–280ms passa a ser verificável |
 | **D13** | Os quatro estados, com botão no vazio e esqueleto do tamanho certo | O vazio mandava tocar no `+`, que no PC não existe |
+| **D15** | As telas fotografadas, e quatro defeitos consertados | Nenhum dos 4.462 testes mede pixel |
 
-**Três dos treze itens consertam defeitos que este próprio trabalho
-criou** (D9, D11 e metade do D10). Isso não é ruído: é o efeito de mexer
-numa medida — a altura da navegação de baixo — que é lida de SEIS lugares
-diferentes, em quatro formas (soma, subtração, duas folhas, e um em
-JavaScript). O conserto que interessa não foi o número; foi o teste que
-agora confere os seis contra a altura lida do CSS.
+**Quatro dos quinze itens consertam defeitos que este próprio trabalho
+criou** (D9, D11, metade do D10 e o D15 inteiro). Isso não é ruído: é o
+efeito de mexer em medidas que são lidas de muitos lugares. A altura da
+navegação de baixo é lida de SEIS, em quatro formas (soma, subtração,
+duas folhas, e um em JavaScript); a altura do cabeçalho do PC, de TRÊS. O
+conserto que interessa nunca foi o número — foi passar a derivá-lo: os
+seis conferidos contra a altura lida do CSS, e o vão do rail somando as
+duas partes do cabeçalho que já eram variáveis.
+
+E vale dizer de onde veio o quarto: **três dos quatro defeitos do D15
+passaram por toda a suíte sem uma falha**, porque 4.462 testes de texto e
+de DOM não medem pixel. O que os pegou foi a primeira captura de tela.
 
 ---
 
@@ -165,20 +174,50 @@ Arquivos novos de produção: `CabecalhoSecao`, `Segmentado`,
 
 ## 5. Antes e depois, nos viewports principais
 
-**O que não foi feito, dito sem rodeio:** não há capturas de tela. Este
-ambiente não tem sessão nem banco populado — o app cai no `AvisoConfig`
-sem `VITE_SUPABASE_URL`, e as telas que interessam (estante cheia, perfil
-com dados, chat com conversa) só existem depois de login. Fotografar a
-tela de aviso de configuração não seria antes/depois de nada.
+**As capturas existem, e estão em `docs/telas/`.** O "antes" é o commit
+`fab0b7a` construído e fotografado com os mesmos dados, num worktree —
+não é reconstrução de memória. O app roda de verdade: sessão semeada no
+`localStorage`, chamadas ao Supabase interceptadas, e a navegação feita
+pelos botões da própria interface. O harness é o `docs/telas/capturar.mjs`
+e não entra no `package.json`.
 
-O que existe no lugar são as MEDIDAS, que é o que este repositório já usa
-para decidir layout. Todas estão nos comentários do código, e as
-principais são estas:
+Seis pares (celular, tablet e PC × dois temas) mais quatro telas que só
+existem depois: o Perfil no celular e no PC, a estante nunca usada com o
+convite, e a grade de duas colunas a 320px.
+
+### O que a foto mede, a 360×800
+
+| | antes | depois |
+|---|---|---|
+| altura do cabeçalho | 148px | 56px |
+| campos de busca na tela | 2 | 1 |
+| primeira obra começa em | y ≈ 545 | y ≈ 370 |
+| rótulo nos destinos de baixo | não | sim |
+
+### E os quatro defeitos que só ela pegou
+
+Nenhum dos 4.462 testes via nenhum deles, porque nenhum mede pixel. Os
+quatro estão consertados, com teste onde dava para ter teste:
+
+1. o botão de recolher o rail nascia 23px atrás da faixa escura — o
+   cabeçalho cresceu 36px e o vão era um número escrito à mão;
+2. o celular ficou com DOIS campos de busca, gastando 60px antes da
+   primeira obra;
+3. as alças do Perfil ("LEITOR", "TÍTULO", "NO AR") apareciam
+   decapitadas por um `overflow: hidden`;
+4. a estante vazia mostrava a meta "0 / 30" e uma dica sobre pastas em
+   cima do convite para adicionar a primeira obra.
+
+### As outras medidas
+
+Todas estão nos comentários do código, que é como este repositório
+registra decisão de layout:
 
 | Medida | Antes | Depois | Onde |
 |---|---|---|---|
 | Cabeçalho a 390×844 | 148px (17,5% da tela) | 56px | `index.css`, bloco de celular |
 | Cabeçalho a 844×390 (deitado) | 138px (35%) | 92px | idem |
+| Cabeçalho do PC a 1440px | 187px | 223px | medido no navegador |
 | Capa na grade a 360px | 90px de largura | 148px | `estante.css`, `.grade` |
 | Coluna a 900px | 820px | 868px | `--max-conteudo` |
 | Coluna a 1440px | 1080px | 1149px | idem |
@@ -195,17 +234,15 @@ com valor próprio por tema (`--surface-2`) existe nos três blocos, e o
 e que a tinta passa em cima dele nos dois (15.98 no claro, 11.86 no
 escuro, calculado).
 
----
-
 ## 6. Os seis comandos
 
 ```
-npm test            4458 passed | 2 skipped (4460)   — 346 arquivos
+npm test            4462 passed | 2 skipped (4464)   — 346 arquivos
 npm run build       ok
 npm run typecheck   ok, sem saída
 npm run lint        0 erros, 7 avisos
 npm run format:check  50 arquivos com estilo divergente
-npm run orcamento   301,3 kB gzip; teto 317,4 kB; sobram 16,0 kB
+npm run orcamento   301,4 kB gzip; teto 317,4 kB; sobram 16,0 kB
 ```
 
 ### O orçamento, em detalhe
@@ -213,8 +250,8 @@ npm run orcamento   301,3 kB gzip; teto 317,4 kB; sobram 16,0 kB
 | | bytes gzip -9 | |
 |---|---|---|
 | Antes (medido no início) | 301.158 | teto era 310.000 |
-| Depois | 308.565 | teto agora 325.000 |
-| **Crescimento** | **+7.407 (+2,5%)** | |
+| Depois | 308.650 | teto agora 325.000 |
+| **Crescimento** | **+7.492 (+2,5%)** | |
 
 O teto subiu de 310.000 para 325.000 no commit do D6, com a conta inteira
 escrita no `orcamento.json`. Três coisas sobre isso:
@@ -298,15 +335,15 @@ criar consertando o primeiro.
 
 ### Riscos conhecidos
 
-3. **Nada foi visto num navegador.** Todo o trabalho é derivado de
-   medições registradas no código e de conta feita sobre a caixa dos
-   elementos. Os pontos que mais merecem uma olhada humana, em ordem:
-   a faixa do cabeçalho a 360px (quatro coisas numa linha de 56px), a
-   grade de duas colunas entre 380 e 559px (o tile chega a 261px), o
-   `contain-intrinsic-size` de 319px do tile, e as três famílias do
-   Perfil lado a lado.
+3. **O que foi visto, e o que não foi.** Oito larguras × dois temas ×
+   quatro telas foram fotografadas e olhadas (ver a seção 5). Continuam
+   sem foto: o social e o chat, a sessão de leitura, a tela de entrada e
+   a faixa de paisagem baixa — o harness cobre as quatro sem mudança
+   estrutural, só faltou rodar.
 4. **A coluna de contexto nunca foi vista.** Ela só existe a partir de
-   1600px e só com obra em andamento.
+   1600px e só com obra em andamento; o harness fotografa até 1920, mas
+   o conjunto de dados usado não tinha o caso montado no momento da
+   captura.
 5. **A reserva do painel da sessão subiu para 164px** no celular, o que
    o mantém 66px mais alto também no Perfil e no Social, onde o `+` não
    existe. Foi escolha declarada, e é reversível numa linha.
@@ -333,4 +370,4 @@ Branch: `claude/redesign-estanty-responsivo-ays76s`, empurrada para
 `origin`. **Nenhum pull request foi aberto e nenhum merge foi feito** —
 os dois ficam para quem for revisar.
 
-Treze commits, um por item, com `npm test` verde em cada um.
+Quinze commits, um por item, com `npm test` verde em cada um.
