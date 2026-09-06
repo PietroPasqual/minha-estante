@@ -989,6 +989,41 @@ que passou a pegar duas quando entrou um terceiro contexto (o deitado, que
 é `max-height`). O conserto foi dizer melhor qual é a do PC, não afrouxar
 a contagem — e o teste ganhou os dois casos novos.
 
+### O cabeçalho devolve dois cards de tela (D31)
+
+Depois de uma olhada nas telas reais, o achado que valia mais: no monitor
+do dono (1920x1080, com barra de abas e de favoritos), o cabeçalho de
+197px deixava **dois cards inteiros** acima da dobra.
+
+Duas linhas: o respiro de cima vai de 30 para 16px, e o teto do tamanho
+da marca de 3,9 para 3rem. Medido no `vite preview`, a 1920x1080 com 40
+obras: **162px de cabeçalho e quatro cards** acima da dobra. A faixa
+presa fica intacta nos mesmos 76px, com BUSCAR e GUIA inteiros.
+
+**Duas propostas foram descartadas por renderização, antes de virar
+código:**
+
+*Juntar a marca e a linha do usuário numa linha só.* Cabeçalho de 92px —
+mas ao rolar **nada fica preso** (a faixa vai a −28px). É a estrutura de
+duas linhas que permite a marca subir e sumir enquanto BUSCAR e GUIA
+ficam. Não dá para ter as duas coisas.
+
+*Apertar tudo, inclusive o respiro de baixo e a margem da linha do
+usuário.* Cabeçalho de 152px, mas a faixa presa cai para 32px e **os
+botões ficam cortados ao meio**. Só se pode encolher o que fica ACIMA do
+corte.
+
+**E uma lição sobre o próprio mecanismo.** Ao montar a variante, mudei o
+`font-size` do `.masthead h1` direto em vez do token `--txt-marca`: a
+faixa presa caiu de 76 para 42px, porque o corte é derivado do token e
+continuou achando que a marca tinha 88px. A derivação do D30 funciona,
+mas só se a mudança passar pelo token — e isso agora está escrito no
+comentário, no lugar onde alguém vai procurar.
+
+O custo aceito: a marca também encolhe na entrada e na apresentação (62 →
+48px), onde ela é o assunto da tela. É o preço de haver uma definição só
+do tamanho — e é essa definição única que impede o corte de desandar.
+
 ### Riscos conhecidos
 
 3. ~~**O que foi visto, e o que não foi.**~~ **Fechada no D22.** As

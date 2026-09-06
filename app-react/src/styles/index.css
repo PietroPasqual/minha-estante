@@ -308,9 +308,28 @@
        sempre; o que muda é ele deixar de estar escrito só dentro do
        `.masthead h1`, porque o cabeçalho preso PRECISA saber a altura da
        marca para cortar no lugar certo — ver `--mast-acima`. */
-    --txt-marca: clamp(2.6rem, 11vw, 3.9rem);
-    /* O respiro de cima do cabeçalho entra na mesma conta. */
-    --mast-pad-topo: 30px;
+    /* ---------- e o teto caiu de 3.9rem para 3rem ----------
+       Medido no `vite preview` a 1920x1080, com 40 obras: o cabeçalho do
+       app tinha 197px e deixava DOIS cards inteiros acima da dobra. Com
+       este teto e o respiro abaixo, 162px e QUATRO cards. Num app que se
+       abre todo dia, a marca não precisa de 62px de altura para ser
+       reconhecida — o que precisa aparecer é a estante.
+
+       Vale também para a entrada e a apresentação, onde a marca é o
+       assunto da tela: lá ela vai de 62 para 48px. É o preço de haver UMA
+       definição do tamanho, e essa definição única é o que impede o corte
+       do cabeçalho preso de desandar.
+
+       Quem for mexer nisto: mexa AQUI, e não no `font-size` do
+       `.masthead h1`. O corte é derivado deste token; mudando o `h1`
+       direto, o corte continua achando que a marca tem o tamanho antigo
+       e come a linha do usuário. Foi o que aconteceu ao montar a
+       proposta — a faixa presa caiu de 76 para 42px. */
+    --txt-marca: clamp(2.6rem, 11vw, 3rem);
+    /* O respiro de cima do cabeçalho entra na mesma conta. Era 30px, e
+       metade dele é o que a faixa devolve sem custo nenhum: ele fica
+       ACIMA do corte, então encolhê-lo não toca na faixa presa. */
+    --mast-pad-topo: 16px;
     --txt-secao: clamp(1.05rem, 0.95rem + 0.5vw, 1.35rem);
     --txt-corpo: clamp(0.875rem, 0.84rem + 0.18vw, 0.95rem);
     --txt-meta: clamp(0.72rem, 0.7rem + 0.1vw, 0.8rem);
