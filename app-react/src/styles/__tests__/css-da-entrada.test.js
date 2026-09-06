@@ -102,6 +102,22 @@ describe("os três estados da mensagem são distinguíveis sem cor", () => {
     expect(new Set(conteudos).size, "dois estados com o mesmo marcador").toBe(3);
   });
 
+  it("e a regra do vazio vem DEPOIS das três, senão ela não vale", () => {
+    // `.auth-msg:empty::before` e `.auth-msg.err::before` têm a mesma
+    // especificidade (0,2,0). Escrita antes, a do vazio perde para as
+    // três e vira letra morta — e foi assim que ela nasceu: um `!`
+    // vermelho aparecia embaixo do campo de senha com o formulário
+    // limpo. Só a renderização pegou; nenhum teste olhava para ordem.
+    const vazio = css.indexOf(".auth-msg:empty::before");
+    expect(vazio, "a regra do vazio sumiu").toBeGreaterThan(-1);
+    for (const estado of ["err", "ok", "trabalhando"]) {
+      expect(
+        css.indexOf(`.auth-msg.${estado}::before`),
+        `\`.${estado}\` está escrita depois do \`:empty\` e vence dele`
+      ).toBeLessThan(vazio);
+    }
+  });
+
   it("o marcador some quando a região está vazia", () => {
     // As duas regiões vivas ficam sempre no DOM para o `aria-live`
     // funcionar. Sem esta regra, a vazia mostraria um `!` solto embaixo

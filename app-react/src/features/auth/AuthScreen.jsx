@@ -8,7 +8,7 @@ import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 // dizem a promessa do app, e duas cópias de um texto são duas cópias que
 // vão divergir. É o motivo de o `Marca.jsx` existir, escrito no topo
 // dele — lá eram cinco cópias do nome.
-import { SUBTITULO } from "../../lib/apresentacao";
+import { SUBTITULO, TAGLINE } from "../../lib/apresentacao";
 import { IconOlho } from "../../components/Icons";
 import VitrineEntrada from "./VitrineEntrada";
 import { useTelaLarga } from "../../hooks/useTelaLarga";
@@ -164,6 +164,24 @@ export default function AuthScreen({ modoInicial = "login" }) {
           assinando e redesenhando, para nunca aparecer. Ver
           hooks/useTelaLarga.js. */}
       <div className={`auth-wrap ${largo ? "com-vitrine" : ""}`}>
+        {/* ---------- a promessa, empilhada, na faixa do meio ----------
+            Entre 560 e 999px a entrada era um cartão de 420px no meio do
+            papel — 380px vazios a 768, 456 a 844. É literalmente a frase
+            que motivou a vitrine do PC, e a faixa do meio tinha ficado
+            de fora dela.
+
+            Baixar o piso da vitrine foi a primeira ideia, e a medição a
+            derrubou: o `Card` dela tem 476px de conteúdo mínimo, então
+            ela só cabe ao lado do cartão a partir de 976px. Forçando
+            menos que isso ele não transborda — ele CRESCE: 250px de
+            altura a 480 de largura, 393px a 268. A 768 a vitrine viraria
+            uma torre ao lado de um formulário.
+
+            Então é a mesma promessa, empilhada em vez de ao lado. É
+            texto, não componente: pode ser escondida por CSS sem custo
+            nenhum, ao contrário da vitrine, que monta `Card` de verdade e
+            assina a loja. */}
+        <p className="auth-promessa display">{TAGLINE}</p>
         <div className="auth-card">
           <h2 className="display">{modo === "login" ? "Entrar" : "Criar conta"}</h2>
           <p className="sub">{SUBTITULO}</p>

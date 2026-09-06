@@ -297,3 +297,60 @@ describe("a faixa presa do meio tem medida própria", () => {
     expect(semComentario(acima[0].corpo)).toMatch(/--mast-acima:\s*0px/);
   });
 });
+
+// ---------- e a porta de entrada, que tinha ficado de fora ----------
+// Este arquivo varria o app inteiro e nunca olhou para as três telas por
+// onde todo mundo passa ANTES de existir dentro dele. Entre 560 e 999px
+// a entrada era um cartão de 420px no meio do papel — medido na
+// auditoria: 380px vazios a 768, 456 a 844. É literalmente a frase que
+// motivou a vitrine do PC, e a faixa do meio não tinha ido junto.
+//
+// A pergunta aqui é a mesma que o resto do arquivo faz, aplicada à
+// entrada: em toda largura existe exatamente UMA coisa dizendo o que o
+// app é? Nem zero (o cartão solto) nem duas (a promessa empilhada
+// aparecendo junto com a vitrine, que diria a mesma frase duas vezes na
+// mesma tela).
+describe("a entrada não deixa nenhuma largura com o cartão solto", () => {
+  const regraDe = (seletor) =>
+    REGRAS.filter(
+      (r) => r.sel === seletor || (r.sel || "").split(",").some((s) => s.trim() === seletor)
+    );
+
+  // A promessa empilhada: nasce escondida e aparece só na faixa.
+  const promessa = regraDe(".auth-promessa");
+  // A vitrine é montada por CONDIÇÃO no JSX (`useTelaLarga(1000)`), e o
+  // CSS dela vive num `min-width: 1000px`. O piso é o mesmo nos dois, e
+  // é isso que este teste amarra.
+  const daVitrine = REGRAS.filter((r) => /min-width:\s*1000px/.test(r.contexto || ""));
+
+  it("a promessa nasce escondida e é ligada dentro da faixa", () => {
+    const base = promessa.find((r) => !r.contexto);
+    expect(base, "sumiu a regra base da promessa").toBeTruthy();
+    expect(semComentario(base.corpo)).toMatch(/display:\s*none/);
+
+    const naFaixa = promessa.filter(
+      (r) =>
+        /min-width:\s*560px/.test(r.contexto || "") && /max-width:\s*999px/.test(r.contexto || "")
+    );
+    expect(naFaixa.length, "a promessa deixou de aparecer na faixa do meio").toBe(1);
+    expect(semComentario(naFaixa[0].corpo)).toMatch(/display:\s*block/);
+  });
+
+  it("ela para exatamente onde a vitrine começa, sem sobrepor nem deixar buraco", () => {
+    // Um pixel de sobreposição diria a mesma promessa duas vezes; um de
+    // buraco devolveria o cartão solto a uma largura só — que é o tipo
+    // de defeito que só aparece na largura que ninguém abriu.
+    expect(daVitrine.length, "o bloco do PC sumiu").toBeGreaterThan(0);
+    const naFaixa = promessa.find((r) => /max-width:\s*999px/.test(r.contexto || ""));
+    expect(naFaixa, "a promessa perdeu o teto de 999px").toBeTruthy();
+  });
+
+  // Deitado, a largura diz "faixa do meio" e a altura diz outra coisa: o
+  // aparelho tem 390px de altura, e o cartão de cadastro já mede 602. A
+  // frase seria a terceira coisa empurrando o formulário para fora.
+  it("e deitado ela sai, porque ali falta altura e não largura", () => {
+    const deitado = promessa.filter((r) => /max-height:\s*480px/.test(r.contexto || ""));
+    expect(deitado.length, "a promessa voltou a aparecer no telefone deitado").toBe(1);
+    expect(semComentario(deitado[0].corpo)).toMatch(/display:\s*none/);
+  });
+});

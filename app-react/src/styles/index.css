@@ -1996,6 +1996,30 @@
      propósito — centralizar cortaria o cartão no celular deitado, com o
      teclado aberto. */
   .auth-wrap { max-width: 420px; margin: clamp(32px, 9vh, 104px) auto 0; padding: 0 16px 40px; }
+  /* ---------- a faixa do meio ganha a promessa em cima ----------
+     Ela nasce escondida: no celular a tela já é o cartão de borda a
+     borda, e uma frase de efeito acima empurraria o formulário para
+     baixo — que é o defeito que o D3 tirou do cabeçalho. No PC quem diz
+     a promessa é a vitrine, ao lado. Só a faixa do meio ficava sem
+     nada. */
+  .auth-promessa { display: none; }
+  @media (min-width: 560px) and (max-width: 999px) {
+    /* 520 e não 420: a coluna cresce só o bastante para a frase ter duas
+       linhas em vez de quatro. O CARTÃO não cresce — 420px é a largura
+       em que ele foi desenhado, e um campo de email de 500px não fica
+       melhor, fica só maior. É a mesma decisão do bloco do PC, logo
+       abaixo. */
+    .auth-wrap { max-width: 520px; }
+    .auth-wrap > .auth-card { width: 420px; margin-left: auto; margin-right: auto; }
+    .auth-promessa {
+      display: block;
+      margin: 0 0 22px;
+      font-size: 1.9rem;
+      line-height: 1.12;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+  }
   /* ---------- no PC a entrada tem duas regiões ---------- */
   /* Era um cartão de 420px no meio de um monitor: 90% de papel vazio. A
      vitrine (features/auth/VitrineEntrada.jsx) explica o que ela mostra
@@ -2095,7 +2119,6 @@
     font-size: 11px;
     line-height: 1;
   }
-  .auth-msg:empty::before { content: none; }
   .auth-msg.err { color: var(--red); }
   .auth-msg.err::before {
     content: "!";
@@ -2124,6 +2147,17 @@
      branco. */
   .auth-msg.trabalhando { color: var(--muted); }
   .auth-msg.trabalhando::before { content: "···"; letter-spacing: 1px; }
+  /* ---------- e esta regra tem de vir DEPOIS das três ----------
+     Ela nasceu vinte linhas acima e era letra morta: `.auth-msg:empty` e
+     `.auth-msg.err` têm a MESMA especificidade (0,2,0), então quem vence
+     é quem vem por último — e vinha o `.err`. O resultado apareceu na
+     primeira renderização da faixa do meio: um `!` vermelho em círculo
+     embaixo do campo de senha, com o formulário limpo e nenhum erro para
+     relatar.
+
+     As duas regiões vivas ficam sempre no DOM para o `aria-live`
+     funcionar, então a vazia é a regra, não a exceção. */
+  .auth-msg:empty::before { content: none; }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
   .auth-switch { text-align: center; font-size: 13.5px; color: var(--muted); margin: 16px 0 0; }
   .link-btn {
@@ -6651,6 +6685,13 @@
        um cabeçalho — então a resposta é a mesma.
 
        Medido depois da mudança, a 844x390: 58px. */
+    /* ---------- e deitado a promessa NÃO entra ----------
+       O telefone deitado tem 390px de altura e cai na faixa do meio pela
+       LARGURA (844 > 560). Ali a frase de efeito seria a terceira coisa
+       empurrando o formulário para fora da tela — medido na auditoria: o
+       cartão de cadastro já tem 602px de altura numa janela de 390, e o
+       título dele já fica fora antes de o teclado abrir. */
+    .auth-promessa { display: none; }
     /* ---------- deitado, o cabeçalho não sobe: ele fica inteiro ----------
        Ele herdava o `--mast-acima` da faixa do meio — 120px de corte para
        um cabeçalho que aqui tem 58. Resultado: ao rolar, o cabeçalho
