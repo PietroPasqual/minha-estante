@@ -42,7 +42,9 @@ const DA_ENTRADA = [
   "auth-vitrine",
   "auth-vitrine-frase",
   "auth-vitrine-cards",
-  "auth-nick-aviso",
+  // Os dois avisos embaixo de campo (@nick e senha) passaram a dividir
+  // a mesma classe e a mesma gramática de marcadores.
+  "auth-aviso",
   "nick-prefix",
   "pass-wrap",
   "pass-eye",

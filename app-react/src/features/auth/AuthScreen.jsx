@@ -66,6 +66,20 @@ export default function AuthScreen({ modoInicial = "login" }) {
             : "ocupado"
           : "olhando";
 
+  // ---------- a regra da senha, conferida enquanto se digita ----------
+  // Ela morava só no `placeholder`, ou seja, desaparecia exatamente
+  // quando começava a ser necessária: ao digitar o primeiro caractere. E
+  // o erro só chegava no envio, depois de tudo preenchido.
+  //
+  // Conta, e não memória — mesmo desenho dos três estados do @nick, vinte
+  // linhas acima: sai do que já está na tela (o modo e o campo), sem um
+  // `setState` dentro de efeito para dizer o que o desenho já sabia.
+  //
+  // Quem julga é o `problemaNaSenha`, e só ele: o que a função aceita é o
+  // que a tela diz. Um medidor de força inventaria uma opinião que o
+  // servidor não tem.
+  const problemaDaSenha = modo === "cadastro" && senha ? problemaNaSenha(senha) : null;
+
   // ---------- a conferência acontece enquanto se digita ----------
   // Com espera: cada tecla dispararia uma ida ao banco, e digitar
   // "pietro" seriam seis. O atraso junta as teclas numa pergunta só.
@@ -99,7 +113,16 @@ export default function AuthScreen({ modoInicial = "login" }) {
     if (modo === "cadastro") {
       const problema = problemaNaSenha(senha);
       if (problema) {
-        setMsg(erroDeEntrada(problema));
+        // A frase é diferente da que está embaixo do campo, de
+        // propósito, e pelo mesmo motivo já escrito no @nick logo
+        // abaixo: repetir "precisa ter pelo menos um número" duas vezes
+        // na mesma tela faz a pessoa procurar dois problemas. Aqui só se
+        // diz por que o botão não fez nada, e para onde olhar.
+        //
+        // Antes do E4 não havia repetição porque não havia aviso nenhum
+        // embaixo do campo — o `problemaNaSenha` só falava no envio. O
+        // teste pegou a duplicação no minuto em que ela passou a existir.
+        setMsg(erroDeEntrada("Revise a senha para continuar."));
         return;
       }
       // O @nick é opcional — quem não quiser escolher agora escolhe
@@ -189,7 +212,14 @@ export default function AuthScreen({ modoInicial = "login" }) {
           <form onSubmit={enviar}>
             {modo === "cadastro" && (
               <div className="field">
-                <label htmlFor="auth-name">Nome de usuário</label>
+                {/* Marcado o que é OPCIONAL, e não o que é obrigatório:
+                    dos quatro campos, dois são exigidos — asterisco em
+                    obrigatório seria ruído na maioria deles. Na tela os
+                    quatro eram idênticos, e nada dizia que dá para
+                    passar sem estes dois. */}
+                <label htmlFor="auth-name">
+                  Nome de usuário <span className="label-hint">opcional</span>
+                </label>
                 <input
                   id="auth-name"
                   autoComplete="nickname"
@@ -204,7 +234,8 @@ export default function AuthScreen({ modoInicial = "login" }) {
             {modo === "cadastro" && (
               <div className="field">
                 <label htmlFor="auth-nick">
-                  Seu @nick <span className="label-hint">(único, para amigos te acharem)</span>
+                  Seu @nick{" "}
+                  <span className="label-hint">opcional · é assim que amigos te acham</span>
                 </label>
                 <div className="name-row">
                   <span className="nick-prefix">@</span>
@@ -227,7 +258,19 @@ export default function AuthScreen({ modoInicial = "login" }) {
                     some empurra o formulário inteiro para baixo a cada
                     tecla, e o `aria-live` só é anunciado se o elemento
                     já existia quando o texto mudou. */}
-                <p className="auth-nick-aviso" id="auth-nick-aviso" aria-live="polite">
+                <p
+                  className={`auth-aviso ${
+                    estadoNick === "ocupado"
+                      ? "err"
+                      : estadoNick === "livre"
+                        ? "ok"
+                        : estadoNick === "olhando"
+                          ? "trabalhando"
+                          : ""
+                  }`}
+                  id="auth-nick-aviso"
+                  aria-live="polite"
+                >
                   {estadoNick === "curto" && "Precisa de ao menos 3 caracteres."}
                   {estadoNick === "olhando" && "Conferindo…"}
                   {estadoNick === "livre" && `@${nick} está livre.`}
@@ -250,7 +293,15 @@ export default function AuthScreen({ modoInicial = "login" }) {
             </div>
 
             <div className="field">
-              <label htmlFor="auth-pass">Senha</label>
+              {/* A regra fica na etiqueta, e ali ela NÃO some: no
+                  `placeholder` ela desaparecia ao primeiro caractere,
+                  que é justamente quando passa a ser necessária. No
+                  login ela não aparece — a senha de quem já tem conta é
+                  a que é, e cobrar a regra de hoje de uma conta antiga
+                  seria dizer que ela está errada. */}
+              <label htmlFor="auth-pass">
+                Senha {modo === "cadastro" && <span className="label-hint">{DICA_SENHA}</span>}
+              </label>
               <div className="pass-wrap">
                 <input
                   id="auth-pass"
@@ -258,9 +309,9 @@ export default function AuthScreen({ modoInicial = "login" }) {
                   autoComplete={modo === "login" ? "current-password" : "new-password"}
                   required
                   minLength={MINIMO_SENHA}
-                  placeholder={DICA_SENHA}
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
+                  aria-describedby={modo === "cadastro" ? "auth-pass-aviso" : undefined}
                 />
                 <button
                   type="button"
@@ -271,6 +322,24 @@ export default function AuthScreen({ modoInicial = "login" }) {
                   <IconOlho />
                 </button>
               </div>
+              {/* Sempre no DOM no cadastro, como o aviso do @nick e pelos
+                  mesmos dois motivos: um aviso que nasce e some empurra
+                  o botão para debaixo do dedo, e o `aria-live` só
+                  anuncia se o elemento já existia quando o texto mudou.
+
+                  Só o PROBLEMA aparece aqui. Não há "senha ok": a regra
+                  continua na etiqueta, e repetir a mesma frase com um
+                  visto seria dizer duas vezes a mesma coisa na mesma
+                  tela. */}
+              {modo === "cadastro" && (
+                <p
+                  className={`auth-aviso ${problemaDaSenha ? "err" : ""}`}
+                  id="auth-pass-aviso"
+                  aria-live="polite"
+                >
+                  {problemaDaSenha}
+                </p>
+              )}
             </div>
 
             <MensagemDaEntrada mensagem={msg} />

@@ -83,11 +83,35 @@ describe("a regra da senha na tela de entrada", () => {
     expect(screen.queryByText(/pelo menos um número/i)).toBeNull();
   });
 
-  it("a dica embaixo do campo diz as duas exigências", () => {
+  // ---------- este teste mudou junto com a decisão ----------
+  // Ele já se chamava "a dica embaixo do campo", mas conferia o
+  // `placeholder` — e placeholder some ao primeiro caractere, ou seja,
+  // exatamente quando a regra passa a ser necessária. A regra saiu de lá
+  // e foi para a etiqueta, onde fica visível com o campo preenchido.
+  //
+  // A pergunta é a mesma; mudou o lugar onde ela é feita. E ganhou uma
+  // asserção a mais, que é o ponto de ter mudado: a regra continua
+  // legível DEPOIS de digitar.
+  it("a regra diz as duas exigências, e continua na tela com o campo preenchido", () => {
     render(<AuthScreen />);
     irParaCadastro();
-    const campo = document.getElementById("auth-pass");
-    expect(campo.placeholder).toMatch(/letras/i);
-    expect(campo.placeholder).toMatch(/números/i);
+    const dica = document.querySelector('label[for="auth-pass"] .label-hint');
+    expect(dica, "a regra sumiu da etiqueta da senha").toBeTruthy();
+    expect(dica.textContent).toMatch(/letras/i);
+    expect(dica.textContent).toMatch(/números/i);
+
+    fireEvent.change(document.getElementById("auth-pass"), { target: { value: "abc" } });
+    expect(
+      document.querySelector('label[for="auth-pass"] .label-hint').textContent,
+      "a regra sumiu assim que a pessoa começou a digitar"
+    ).toMatch(/letras/i);
+  });
+
+  // No login ela não aparece: a senha de quem já tem conta é a que é, e
+  // cobrar a regra de hoje de uma conta antiga seria dizer que ela está
+  // errada.
+  it("e no login a regra não é cobrada", () => {
+    render(<AuthScreen />);
+    expect(document.querySelector('label[for="auth-pass"] .label-hint')).toBeNull();
   });
 });

@@ -2073,20 +2073,65 @@
     gap: 7px;
   }
 
-  /* ---------- o aviso do @nick no cadastro ---------- */
+  /* ---------- os avisos embaixo do campo (@nick e senha) ---------- */
   /* `min-height` com o elemento sempre no DOM: sem ele, o aviso nascendo
      e sumindo a cada tecla empurra email, senha e botão para baixo — o
      formulário pula debaixo do dedo de quem está digitando.
-     A cor sai do estado, e não de um vermelho fixo: "livre" é uma boa
-     notícia, e pintá-la de erro seria mentir. Quem diz qual é o estado
-     é o texto; a cor só acompanha. */
-  .auth-nick-aviso {
+
+     ---------- o comentário antigo aqui MENTIA ----------
+     Ele dizia "a cor sai do estado, e não de um vermelho fixo: 'livre' é
+     uma boa notícia, e pintá-la de erro seria mentir". A intenção estava
+     certa e nunca foi implementada: havia `color: var(--muted)` e mais
+     nada. Os cinco estados do @nick — curto, olhando, livre, ocupado,
+     nenhum — saíam todos em cinza de 12px, e "@pietro está livre" tinha
+     a mesma cara de "já está em uso".
+
+     Agora saem mesmo, e com a MESMA gramática da mensagem do formulário,
+     vinte linhas acima: `!` em círculo vermelho para o que impede, `✓`
+     em círculo verde para o que está resolvido, `···` para "estou
+     conferindo". Três formas que querem dizer o mesmo em qualquer lugar
+     desta tela — e que sobrevivem ao daltonismo, porque a diferença não
+     está só na cor. */
+  .auth-aviso {
     margin: 6px 0 0;
     min-height: 15px;
     font-size: 12px;
     font-weight: 700;
     color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
+  .auth-aviso::before {
+    flex: 0 0 auto;
+    font-weight: 800;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .auth-aviso.err { color: var(--red); }
+  .auth-aviso.err::before {
+    content: "!";
+    width: 14px; height: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--red);
+    color: var(--sobre-acento);
+  }
+  .auth-aviso.ok { color: var(--green); }
+  .auth-aviso.ok::before {
+    content: "✓";
+    width: 14px; height: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--green);
+    color: var(--sobre-acento);
+  }
+  .auth-aviso.trabalhando::before { content: "···"; letter-spacing: 1px; }
+  /* Depois das três, e não antes: mesma especificidade (0,2,0), então
+     quem vence é quem vem por último. Escrita antes, esta regra é letra
+     morta — foi exatamente o que aconteceu com a irmã dela na mensagem
+     do formulário, e o `!` apareceu com o campo limpo. */
+  .auth-aviso:empty::before { content: none; }
   .pass-wrap { position: relative; }
   .pass-wrap input { width: 100%; padding-right: 46px; }
   .pass-eye {
