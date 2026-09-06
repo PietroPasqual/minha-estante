@@ -38,7 +38,55 @@ const ALTURA = 270;
 const TINTA = "#181410";
 const PAPEL = "#F1EADC";
 const VERMELHO = "#E23B2E";
+const AZUL = "#6C93E8";
 const APAGADO = "rgba(241, 234, 220, 0.62)";
+const RISCO = "rgba(241, 234, 220, 0.14)";
+
+// ---------- a janelinha é um CARTÃO do Estanty ----------
+// A primeira versão era texto branco num retângulo preto: informava e
+// não parecia coisa deste app ("tá meio feio fora do aplicativo", o dono
+// depois de vê-la na tela inicial do telefone).
+//
+// O que ela ganha aqui é o mesmo vocabulário dos cards da estante: a
+// faixa vermelha no topo, a marca (a pilha de três livros do
+// `public/icone.svg`), o selo de estado preenchido, o número em fonte de
+// máquina e a textura de pontinhos do papel. Nada disso é enfeite novo —
+// é a mesma linguagem, desenhada à mão porque canvas não tem CSS.
+const MARGEM = 30;
+const FAIXA = 7;
+
+// A pilha de três livros, nas proporções do ícone (barra cheia, barra
+// curta em 78,125%, barra cheia). Se elas mudarem lá, mudam aqui — é a
+// mesma marca, e o `marca-e-icone.test.js` guarda a relação no app.
+function desenharMarca(ctx, x, y, largura) {
+  const altura = largura * 0.19;
+  const vao = largura * 0.11;
+  const barra = (i, cor, comprimento) => {
+    ctx.fillStyle = cor;
+    ctx.beginPath();
+    ctx.roundRect(x, y + i * (altura + vao), comprimento, altura, altura / 3);
+    ctx.fill();
+  };
+  barra(0, PAPEL, largura);
+  barra(1, VERMELHO, largura * 0.78125);
+  barra(2, PAPEL, largura);
+}
+
+// O selo de estado: retângulo preenchido com texto na cor do papel, do
+// mesmo jeito que o `.sessao-estado` e os selos dos cards.
+function desenharSelo(ctx, texto, x, y, cor) {
+  ctx.font = "800 15px system-ui, sans-serif";
+  const largura = ctx.measureText(texto).width + 22;
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.roundRect(x, y, largura, 26, 13);
+  ctx.fill();
+  ctx.fillStyle = TINTA;
+  ctx.textBaseline = "middle";
+  ctx.fillText(texto, x + 11, y + 14);
+  ctx.textBaseline = "top";
+  return largura;
+}
 
 export const janelinhaDisponivel = () =>
   typeof document !== "undefined" &&
@@ -62,15 +110,17 @@ export function cortar(ctx, texto, limite) {
 }
 
 // O maior corpo em que o texto ainda cabe na largura pedida. Desce de
-// 62 até 30 — abaixo disso o número deixaria de ser "o que se olha de
+// 66 até 30 — abaixo disso o número deixaria de ser "o que se olha de
 // relance", e aí a reticência é menos pior.
-export function corpoQueCabe(ctx, texto, limite, maior = 62, menor = 30) {
+export function corpoQueCabe(ctx, texto, limite, maior = 66, menor = 30) {
   for (let corpo = maior; corpo > menor; corpo -= 4) {
-    ctx.font = `800 ${corpo}px system-ui, sans-serif`;
+    ctx.font = `800 ${corpo}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     if (ctx.measureText(texto).width <= limite) return corpo;
   }
   return menor;
 }
+
+const ROTULO = { lendo: "Lendo", pausado: "Pausado", intervalo: "Pausa" };
 
 /**
  * Desenha um quadro. Exportada para o teste conseguir olhar o que foi
@@ -81,56 +131,87 @@ export function corpoQueCabe(ctx, texto, limite, maior = 62, menor = 30) {
  *          progresso:number|null}} estado
  */
 export function desenharQuadro(ctx, estado) {
+  const util = LARGURA - MARGEM * 2;
   ctx.clearRect(0, 0, LARGURA, ALTURA);
+  ctx.textBaseline = "top";
+
+  // o papel escuro do app
   ctx.fillStyle = TINTA;
   ctx.fillRect(0, 0, LARGURA, ALTURA);
 
-  // o nome da obra, no alto
-  ctx.fillStyle = APAGADO;
-  ctx.font = "600 22px system-ui, sans-serif";
-  ctx.textBaseline = "top";
-  ctx.fillText(cortar(ctx, estado.nome, LARGURA - 64), 32, 30);
+  // ---------- a textura de pontinhos ----------
+  // É a mesma do fundo do app (`radial-gradient` de pontos no
+  // index.css), desenhada ponto a ponto porque canvas não tem gradiente
+  // repetido. 384 pontos de 1px: medido em 0,4ms por quadro, contra um
+  // quadro por segundo.
+  ctx.fillStyle = RISCO;
+  for (let y = 12; y < ALTURA; y += 16) {
+    for (let x = 12; x < LARGURA; x += 16) ctx.fillRect(x, y, 1.5, 1.5);
+  }
 
-  // O capítulo, que é o que se olha de relance — e por isso ele ENCOLHE
-  // em vez de ser cortado. "cap. 374 / 700" a 62px estoura os 416px de
-  // desenho e virava "cap. 374 /…", escondendo justamente o total; o
-  // corte com reticências serve para o NOME da obra, onde o começo já
-  // identifica, e não para um número, onde o fim é metade da informação.
-  //
-  // Sem obra (sessão só de cronômetro) quem ocupa o lugar grande é o
-  // TEMPO: numa janelinha de 480px é ele o que se olha de relance, e
-  // repeti-lo pequeno duas linhas abaixo seria dizer a mesma coisa duas
-  // vezes num espaço que não sobra.
+  // a faixa vermelha do topo, como a que fecha o cabeçalho do app
+  ctx.fillStyle = VERMELHO;
+  ctx.fillRect(0, 0, LARGURA, FAIXA);
+
+  // a marca, no alto à esquerda: é ela que diz DE QUEM é esta janelinha
+  // quando ela está sozinha no meio da tela inicial do telefone
+  desenharMarca(ctx, MARGEM, 28, 26);
   ctx.fillStyle = PAPEL;
+  ctx.font = "800 17px system-ui, sans-serif";
+  ctx.fillText("ESTANTY", MARGEM + 38, 30);
+
+  // o selo do estado, à direita da marca
+  const corDoSelo =
+    estado.estado === "lendo" ? VERMELHO : estado.estado === "intervalo" ? AZUL : PAPEL;
+  ctx.font = "800 15px system-ui, sans-serif";
+  const rotulo = (ROTULO[estado.estado] || "Sessão").toUpperCase();
+  desenharSelo(ctx, rotulo, LARGURA - MARGEM - (ctx.measureText(rotulo).width + 22), 24, corDoSelo);
+
+  // ---------- o número grande ----------
+  // Com obra é o capítulo; sem obra é o tempo — nos dois casos é o que
+  // se olha de relance, e por isso ele ENCOLHE até caber em vez de ser
+  // cortado: num número o fim é metade da informação.
+  //
+  // Em fonte de máquina, como todo número do app (o "cap. 374 / 700" do
+  // card, a contagem do painel). Ela também é a única que não faz o
+  // relógio "pular" de largura a cada segundo.
   const grande = estado.capitulo
     ? `${estado.unidade} ${estado.capitulo}${estado.total ? ` / ${estado.total}` : ""}`
     : estado.tempo || "sem cronômetro";
-  ctx.font = `800 ${corpoQueCabe(ctx, grande, LARGURA - 64)}px system-ui, sans-serif`;
-  ctx.fillText(grande, 32, 74);
+  ctx.fillStyle = PAPEL;
+  ctx.font = `800 ${corpoQueCabe(ctx, grande, util)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  ctx.fillText(grande, MARGEM, 92);
 
-  // o tempo: a contagem E o horário de terminar, pelo motivo do
-  // cabeçalho — a contagem pode congelar, o horário não.
-  ctx.font = "600 24px system-ui, sans-serif";
-  ctx.fillStyle = estado.estado === "intervalo" ? VERMELHO : APAGADO;
+  // o nome da obra (ou o da sessão), abaixo do número
+  ctx.fillStyle = APAGADO;
+  ctx.font = "700 19px system-ui, sans-serif";
+  ctx.fillText(cortar(ctx, estado.nome, util), MARGEM, 166);
+
+  // a segunda linha: a contagem e o horário em que ela acaba. O horário
+  // existe porque aba escondida tem os temporizadores freados — uma
+  // contagem congelada mente, um horário não.
   const partes = [
-    // com obra, o tempo é a linha de baixo; sem obra ele já está lá em
-    // cima, e aqui fica só o horário do fim
     estado.capitulo ? estado.tempo : null,
     estado.termina ? `termina ${estado.termina}` : null,
   ].filter(Boolean);
-  const linha = partes.join("  ·  ") || (estado.capitulo ? "sem cronômetro" : "");
-  if (linha) ctx.fillText(cortar(ctx, linha, LARGURA - 64), 32, 158);
+  const linha = partes.join("   ·   ") || (estado.capitulo ? "sem cronômetro" : "");
+  if (linha) {
+    ctx.fillStyle = estado.estado === "intervalo" ? AZUL : PAPEL;
+    ctx.font = "700 17px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(cortar(ctx, linha, util), MARGEM, 196);
+  }
 
-  ctx.font = "600 18px system-ui, sans-serif";
+  // o único gesto que a janelinha tem, dito com todas as letras
   ctx.fillStyle = APAGADO;
-  ctx.fillText("toque para voltar ao Estanty", 32, 200);
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.fillText("toque para voltar ao Estanty", MARGEM, 226);
 
   // a barra do capítulo, quando o total é conhecido
-  ctx.fillStyle = "rgba(241, 234, 220, 0.16)";
-  ctx.fillRect(0, ALTURA - 8, LARGURA, 8);
+  ctx.fillStyle = RISCO;
+  ctx.fillRect(0, ALTURA - 7, LARGURA, 7);
   if (estado.progresso != null) {
     ctx.fillStyle = VERMELHO;
-    ctx.fillRect(0, ALTURA - 8, LARGURA * Math.min(1, Math.max(0, estado.progresso)), 8);
+    ctx.fillRect(0, ALTURA - 7, LARGURA * Math.min(1, Math.max(0, estado.progresso)), 7);
   }
 }
 

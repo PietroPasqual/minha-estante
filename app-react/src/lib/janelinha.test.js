@@ -26,6 +26,11 @@ const contextoFalso = () => {
     clearRect: () => {},
     fillRect: (x, y, l, a) => retangulos.push({ x, y, l, a, cor: ctx.fillStyle }),
     fillText: (t, x, y) => textos.push({ t, x, y }),
+    // A marca e os selos são desenhados com caminho arredondado; o falso
+    // anota o retângulo do mesmo jeito, para o teste enxergá-los.
+    beginPath: () => {},
+    fill: () => {},
+    roundRect: (x, y, l, a) => retangulos.push({ x, y, l, a, cor: ctx.fillStyle, redondo: true }),
     measureText: (t) => ({
       width:
         String(t).length *
@@ -81,21 +86,60 @@ describe("o desenho da janelinha", () => {
     expect(ctx.textos.map((x) => x.t).join(" | ")).toContain("toque para voltar");
   });
 
+  // O rodapé tem sempre o trilho; o preenchimento vermelho só existe
+  // quando há total. Contar retângulos não serve mais (a textura de
+  // pontinhos desenha centenas), então o teste olha a LINHA de baixo.
+  const noRodape = (ctx) => ctx.retangulos.filter((r) => r.y === 270 - 7);
+
   it("sem total conhecido, não desenha a barra de progresso", () => {
     const comBarra = contextoFalso();
     desenharQuadro(comBarra, estado());
+    expect(noRodape(comBarra)).toHaveLength(2); // trilho + progresso
+
     const semBarra = contextoFalso();
     desenharQuadro(semBarra, estado({ total: null, progresso: null }));
-    expect(semBarra.retangulos.length).toBe(comBarra.retangulos.length - 1);
+    expect(noRodape(semBarra)).toHaveLength(1); // só o trilho
+  });
+
+  it("a barra mede o quanto já foi lido", () => {
+    const ctx = contextoFalso();
+    desenharQuadro(ctx, estado({ progresso: 0.5 }));
+    const [, progresso] = noRodape(ctx);
+    expect(progresso.l).toBe(480 / 2);
+  });
+
+  // ---------- ela precisa parecer coisa do Estanty ----------
+  // "Tá meio feio fora do aplicativo", o dono ao ver a janelinha na tela
+  // inicial do telefone. Ela é a única parte do app que aparece sozinha,
+  // sem nada em volta dizendo de onde veio.
+  it("leva a marca e o nome do app", () => {
+    const ctx = contextoFalso();
+    desenharQuadro(ctx, estado());
+    expect(ctx.textos.map((x) => x.t)).toContain("ESTANTY");
+    // a pilha de três livros: três barras arredondadas no alto
+    const barras = ctx.retangulos.filter((r) => r.redondo && r.y < 100 && r.a < 12);
+    expect(barras).toHaveLength(3);
+    expect(barras[1].l, "a do meio é a curta, como no ícone").toBeLessThan(barras[0].l);
+  });
+
+  it("o estado aparece como selo, e a cor acompanha", () => {
+    const lendo = contextoFalso();
+    desenharQuadro(lendo, estado());
+    expect(lendo.textos.map((x) => x.t)).toContain("LENDO");
+
+    const pausa = contextoFalso();
+    desenharQuadro(pausa, estado({ estado: "intervalo" }));
+    expect(pausa.textos.map((x) => x.t)).toContain("PAUSA");
   });
 
   it("nome comprido é cortado, e não invade o resto do quadro", () => {
     const ctx = contextoFalso();
     const nome = "Uma Obra Com Um Nome Absurdamente Longo Que Não Cabe De Jeito Nenhum";
     desenharQuadro(ctx, estado({ nome }));
-    const escrito = ctx.textos[0].t;
-    expect(escrito.endsWith("…")).toBe(true);
-    expect(escrito.length).toBeLessThan(nome.length);
+    const escrito = ctx.textos.find((x) => x.t.startsWith("Uma Obra"));
+    expect(escrito, "o nome sumiu do quadro").toBeTruthy();
+    expect(escrito.t.endsWith("…")).toBe(true);
+    expect(escrito.t.length).toBeLessThan(nome.length);
   });
 });
 
@@ -106,13 +150,13 @@ describe("o desenho da janelinha", () => {
 describe("o corpo do capítulo", () => {
   it("encolhe até caber", () => {
     const ctx = contextoFalso();
-    expect(corpoQueCabe(ctx, "cap. 12", 416)).toBe(62);
-    expect(corpoQueCabe(ctx, "cap. 374 / 700", 416)).toBeLessThan(62);
+    expect(corpoQueCabe(ctx, "cap. 12", 420)).toBe(66);
+    expect(corpoQueCabe(ctx, "cap. 374 / 700", 420)).toBeLessThan(66);
   });
 
   it("tem piso: abaixo dele, a reticência é menos pior", () => {
     const ctx = contextoFalso();
-    expect(corpoQueCabe(ctx, "x".repeat(200), 416)).toBe(30);
+    expect(corpoQueCabe(ctx, "x".repeat(200), 420)).toBe(30);
   });
 
   it("o capítulo inteiro é desenhado, com total e tudo", () => {
