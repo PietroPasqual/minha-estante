@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as chatService from "../../services/chatService";
 import * as socialService from "../../services/socialService";
@@ -33,7 +33,7 @@ export default function Conversa() {
   const membrosGrupo = useStore((s) => s.membrosGrupo);
   const carregarSocial = useStore((s) => s.carregarSocial);
 
-  const [msgs, setMsgs] = useState([]);
+  const [lista, setLista] = useState({ chave: null, msgs: [] });
   const [caixa, setCaixa] = useState(null); // { chat, texto }
   const [carregando, setCarregando] = useState(true);
   const [saindo, setSaindo] = useState(false);
@@ -62,6 +62,43 @@ export default function Conversa() {
   const setTexto = (v) =>
     setCaixa({ chat: chatAberto, texto: typeof v === "function" ? v(texto) : v });
 
+  // ---------- e as MENSAGENS também ----------
+  // Mesmo defeito da caixa, na lista: o componente não remonta ao trocar
+  // de conversa, então `msgs` continuava com as mensagens da conversa
+  // anterior. Duas consequências, e a segunda é a que aparecia na tela:
+  //
+  //   1. enquanto o histórico novo não respondia, o painel mostrava a
+  //      conversa de quem se acabou de deixar;
+  //   2. quando ele respondia, o `reduce` abaixo MESCLAVA o que estava na
+  //      tela com o que chegou — e o que estava na tela era da outra
+  //      pessoa. As duas conversas ficavam grudadas até um F5, que é o
+  //      único jeito de remontar o componente.
+  //
+  // O `reduce` não é o erro: ele existe para uma mensagem que chega pelo
+  // tempo real ANTES de o histórico responder não sumir (o
+  // `conversa-corrida.test.jsx` guarda isso). O erro é ele partir de uma
+  // lista que não é desta conversa.
+  //
+  // A correção é a mesma da caixa, e por isso está escrita do mesmo
+  // jeito: guarda-se o PAR (conversa, mensagens). Fora da conversa a que
+  // pertencem, elas simplesmente não existem — não há o que limpar, nem
+  // efeito nenhum para sincronizar, nem uma terceira ordem de execução
+  // para acertar.
+  //
+  // Aqui a chave é `tipo:id` e não o objeto `chatAberto`, ao contrário da
+  // caixa: lá a identidade do objeto é DESEJADA (cutucar a mesma pessoa
+  // duas vezes traz o recado de novo); aqui ela apagaria o histórico já
+  // carregado a cada nova chamada de `abrirChat` para a mesma pessoa.
+  const chave = tipo && alvoId ? `${tipo}:${alvoId}` : null;
+  // O `useMemo` não é enfeite: sem ele o `[]` do lado falso nasce novo a
+  // cada desenho, e o efeito que rola a conversa até o fim (que depende
+  // de `msgs`) passaria a rodar em TODO render.
+  const msgs = useMemo(() => (lista.chave === chave ? lista.msgs : []), [lista, chave]);
+  const setMsgs = useCallback(
+    (fn) => setLista((l) => ({ chave, msgs: fn(l.chave === chave ? l.msgs : []) })),
+    [chave]
+  );
+
   // carrega o histórico
   useEffect(() => {
     if (!alvoId) return;
@@ -85,7 +122,7 @@ export default function Conversa() {
     return () => {
       vivo = false;
     };
-  }, [tipo, alvoId, user?.id, mostrarToast]);
+  }, [tipo, alvoId, user?.id, mostrarToast, setMsgs]);
 
   // tempo real: assina ao abrir e CANCELA ao trocar de conversa
   useEffect(() => {
@@ -93,7 +130,7 @@ export default function Conversa() {
     return chatService.assinarChat({ tipo, alvoId }, (nova) =>
       setMsgs((atuais) => reconciliarMensagem(atuais, nova, user.id))
     );
-  }, [tipo, alvoId, user?.id]);
+  }, [tipo, alvoId, user?.id, setMsgs]);
 
   useEffect(() => {
     rolarAteVer(fimRef.current);
