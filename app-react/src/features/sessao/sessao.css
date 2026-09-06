@@ -53,7 +53,9 @@
   text-transform: uppercase;
   letter-spacing: 0.09em;
   padding: 3px 9px;
-  border-radius: 999px;
+  /* O mesmo canto do `.pasta-badge` e dos selos do card: o app arredonda
+     8px, não 999. */
+  border-radius: 8px;
   border: 2px solid var(--ink);
 }
 /* Pausa e intervalo não são "lendo": a cor acompanha o que está
@@ -115,9 +117,9 @@
   align-items: center;
   gap: 9px;
   margin-top: 16px;
-  padding: 9px 14px;
+  padding: 9px 13px;
   border: 2px solid var(--linha);
-  border-radius: 999px;
+  border-radius: 9px;
   background: var(--surface-2);
   color: var(--muted);
   font-size: 12.5px;
@@ -190,7 +192,12 @@
   width: 100%;
   text-align: center;
   border: 2px solid var(--linha);
-  border-radius: 999px;
+  /* Quadradinho, e não pílula: pedido do dono depois de ver as duas
+     formas. O que fazia os atalhos gritarem era o PESO (borda grossa de
+     tinta, fundo da superfície), e não o canto — então o peso continua
+     recuado e o canto volta a ser o do resto do app (8-10px, como o
+     `.chip` e o `.tile`). */
+  border-radius: 9px;
   background: var(--surface-2);
   padding: 11px 8px;
 }
@@ -198,7 +205,7 @@
   .sessao-rapidos .chip:hover { border-color: var(--ink); box-shadow: none; }
 }
 .sessao-personalizado { grid-column: 1 / -1; display: flex; gap: 7px; margin-top: 3px; }
-.sessao-personalizado input { min-width: 0; flex: 1; border: 2px solid var(--linha); border-radius: 999px; padding: 9px 14px; background: var(--surface-2); color: var(--ink); }
+.sessao-personalizado input { min-width: 0; flex: 1; border: 2px solid var(--linha); border-radius: 9px; padding: 10px 12px; background: var(--surface-2); color: var(--ink); }
 .sessao-personalizado input:focus-visible { border-color: var(--ink); outline: none; }
 /* Dentro do cartão os botões são compactos: o `.btn-ghost` do app é feito
    para rodapé de modal (13px de padding, 14px de fonte), e três deles não
@@ -282,7 +289,19 @@
 .sessao-painel-acoes button.danger { color: var(--red); }
 
 @media (max-width: 559px) {
-  .sessao-foco { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; }
+  /* ---------- a folha cabe no conteúdo, e não na tela ----------
+     Ela era `height: 100dvh` no celular. Com a sessão parada o conteúdo
+     acaba na metade da tela, e o rodapé preso (`.modal-actions.fixa` é
+     `position: sticky`) para onde o conteúdo parou — deixando um palmo
+     de vão morto embaixo dele. Foi o que mais incomodou o dono, e não é
+     um caso raro: é a tela em repouso, o estado mais comum dela.
+
+     Sem a altura forçada ela vira a folha de baixo que o resto do app
+     usa: cresce com o conteúdo, encosta no rodapé, e sobe até o teto de
+     `calc(100dvh - 24px)` da regra base quando os dois cronômetros estão
+     abertos. O canto arredondado e a borda voltam junto, porque agora
+     ela tem topo visível. */
+  .sessao-foco { width: 100%; }
   .sessao-foco-cabecalho { grid-template-columns: 72px minmax(0, 1fr); gap: 13px 14px; }
   .sessao-foco-capa { width: 72px; }
   /* Sem a terceira coluna o stepper desce inteiro para a linha de baixo,
