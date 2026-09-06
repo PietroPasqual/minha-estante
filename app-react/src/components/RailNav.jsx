@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useCampos } from "../store/useCampos";
 import {
   IconLivroFechado,
+  IconLivroAberto,
   IconPessoas,
   IconPerfil,
   IconChama,
@@ -83,6 +84,8 @@ export default function RailNav() {
     // causa de `obras`, só por causa do `streak` que aquele gesto mexeu.
     perfil,
     streak,
+    abrirFoco,
+    sessaoLeitura,
   } = useCampos(
     "secao",
     "setSecao",
@@ -107,7 +110,15 @@ export default function RailNav() {
     // do menu sem lugar aqui, e sem isto a seleção múltipla ficava sem
     // porta nenhuma alcançável por teclado acima de 1200px.
     "selecionarPrimeira",
-    "selecionadas"
+    "selecionadas",
+    // ---------- e o Modo Foco, que NÃO é da estante ----------
+    // Os quatro acima operam sobre a estante e por isso só existem nela.
+    // Este é outro caso: a sessão de leitura atravessa o app inteiro (é
+    // o que o painel flutuante já faz), então esconder a porta dela no
+    // Social ou no Perfil seria esconder o caminho de volta para uma
+    // sessão que está correndo naquele instante.
+    "abrirFoco",
+    "sessaoLeitura"
   );
   const t = (texto) => traduzir(idioma, texto);
   const nome = nomeDeExibicao(perfil, user);
@@ -354,6 +365,25 @@ export default function RailNav() {
           por CSS continua no DOM, continua alcançável por Tab e continua
           sendo lido em voz alta. Aqui não há nada para esconder — fora
           da estante estes botões simplesmente não existem. */}
+      {/* ---------- a porta do foco, em toda seção ----------
+          Ela fica ACIMA dos atalhos da estante, colada neles — o dono
+          pediu "no PC perto do arquivo e aqueles outros" —, mas num
+          contêiner próprio, porque a regra dela é outra: os de baixo só
+          existem na estante, e este existe sempre. Uma classe própria
+          (`rail-foco`, em `rail-sessao`) mantém a promessa que o teste
+          do rail cobra: o que é atalho DA ESTANTE (`.rail-extra`, dentro
+          de `.rail-extras`) não aparece fora dela. O estilo é o mesmo —
+          quem junta os dois é uma lista de seletores no CSS, não uma
+          classe compartilhada aqui. */}
+      <div className="rail-sessao">
+        <button className={`rail-foco ${sessaoLeitura ? "ativo" : ""}`} onClick={abrirFoco}>
+          <span className="rail-ico" aria-hidden="true">
+            <IconLivroAberto />
+          </span>
+          <span className="rail-txt">{sessaoLeitura ? t("Voltar ao foco") : t("Modo Foco")}</span>
+        </button>
+      </div>
+
       {secao === "lib" && (
         <div className="rail-extras">
           {extra(abrirStats, IconGrafico, t("Estatísticas"))}

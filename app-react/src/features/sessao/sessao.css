@@ -177,3 +177,45 @@
    painel é animado e já foi tratado, e o painel se move por
    `transform` direto, sem transição nenhuma. Se um dia ganhar uma,
    o bloco volta junto com ela. */
+
+/* ---------- a escolha de obra do Modo Foco universal ----------
+   Ela só existe quando o foco é aberto sem sessão (o botão ao lado do
+   Guia, o do rail). Uma lista de toque, e não um `<select>`: a capa é
+   metade do reconhecimento, e num `<select>` ela não cabe.
+
+   `sessao-mini-capa` é a MESMA do painel flutuante, logo acima nesta
+   folha — as duas telas mostram a obra do mesmo tamanho porque é a
+   mesma pergunta ("qual é a obra da sessão?"). */
+.sessao-escolha h2 { margin: 0 0 14px; font-size: 1.3rem; text-transform: uppercase; }
+.sessao-escolha-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 56vh; overflow-y: auto; }
+.sessao-escolha-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: rgba(var(--ink-rgb), 0.05);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-curta), background-color var(--dur-curta);
+}
+@media (hover: hover) {
+  .sessao-escolha-item:hover { background: rgba(var(--ink-rgb), 0.1); border-color: var(--ink); }
+}
+.sessao-escolha-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.sessao-escolha-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sessao-escolha-txt strong { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sessao-escolha-txt small { color: var(--muted); font-size: 11.5px; font-weight: 700; }
+.sessao-escolha-vazio { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+
+/* ---------- a sessão que ainda não tem obra ----------
+   Ela nasce assim: o Modo Foco universal abre só com o cronômetro. Sem
+   capa e sem capítulo, o cabeçalho vira uma linha — o nome do que está
+   acontecendo, e o convite para pendurar uma obra se ela existir. */
+.sessao-foco-cabecalho.sem-obra { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.sessao-escolher { white-space: nowrap; }
+.sessao-trocar { align-self: start; font-size: 12px; padding: 0; }

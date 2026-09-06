@@ -163,11 +163,20 @@ export function formatarDuracao(ms) {
     : `${String(minutos).padStart(2, "0")}:${String(resto).padStart(2, "0")}`;
 }
 
+// ---------- e a sessão pode não ter obra ----------
+// Ela nasceu presa a uma: o Modo Foco só existia dentro do card, então
+// sempre havia uma obra. Com a porta universal (o botão ao lado do Guia,
+// o do rail) isso deixou de ser verdade, e o dono foi direto ao ponto:
+// "não precisa colocar uma obra em si, pode ser só o timer com o tempo".
+//
+// `obraId: null` é essa sessão — cronômetro e mais nada. Quem quiser
+// pendura uma obra depois, de dentro do foco; quem não quiser lê o que
+// bem entender com o tempo correndo.
 export function criarSessaoLeitura(obraId, agora = Date.now(), usuarioId = null) {
   const instante = agoraValido(agora);
   return {
     versao: 1,
-    obraId: String(obraId),
+    obraId: obraId == null ? null : String(obraId),
     usuarioId: usuarioId ? String(usuarioId) : null,
     estado: "lendo",
     criadaEm: instante,
@@ -187,7 +196,11 @@ export function criarSessaoLeitura(obraId, agora = Date.now(), usuarioId = null)
 // campo: perder a sessão inteira por causa de um `endsAt` estragado
 // seria pior do que perder o cronômetro dela.
 export function validarSessaoLeitura(valor, agora = Date.now()) {
-  if (!valor || valor.versao !== 1 || typeof valor.obraId !== "string") return null;
+  // `obraId` pode ser `null` (sessão só de cronômetro) ou texto. O que
+  // não pode é ser outra coisa — número, objeto, o que uma versão
+  // anterior ou uma edição à mão deixaram no armazenamento.
+  if (!valor || valor.versao !== 1) return null;
+  if (valor.obraId !== null && typeof valor.obraId !== "string") return null;
   if (
     valor.usuarioId !== null &&
     valor.usuarioId !== undefined &&
