@@ -126,9 +126,11 @@ export default function SessaoLeituraGlobal() {
       {!foco && !antiga && !troca && !confirmarEncerrar && (
         <PainelFlutuante obra={obra} agora={agora} />
       )}
-      {foco && !antiga && !troca && !confirmarEncerrar && obra && (
-        <ModoFoco obra={obra} agora={agora} />
-      )}
+      {/* Sem `&& obra`: a sessão pode ser só de cronômetro (ver
+          `criarSessaoLeitura`), e nesse caso o foco abre igual — com o
+          tempo no lugar da obra. O caso da obra que SUMIU continua
+          coberto pelo aviso lá embaixo, que agora distingue os dois. */}
+      {foco && !antiga && !troca && !confirmarEncerrar && <ModoFoco obra={obra} agora={agora} />}
 
       {antiga && (
         <Modal onClose={encerrar} className="pequeno" rotulo="Sessão antiga encontrada">
@@ -181,8 +183,13 @@ export default function SessaoLeituraGlobal() {
       )}
 
       {/* Só depois de a estante ter respondido: ver o comentário do
-          `carregando` lá em cima. */}
-      {!obra && !antiga && !carregando && (
+          `carregando` lá em cima.
+
+          E só quando a sessão APONTA para uma obra: sessão de cronômetro
+          (`obraId: null`) não tem obra para sumir, e mostrar "obra
+          indisponível" nela seria acusar a falta de algo que ninguém
+          escolheu. */}
+      {sessao.obraId && !obra && !antiga && !carregando && (
         <Modal onClose={encerrar} className="pequeno" rotulo="Obra indisponível">
           <h2>Obra indisponível</h2>
           <p>A obra desta sessão não está mais na estante.</p>

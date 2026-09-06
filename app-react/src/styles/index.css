@@ -4768,7 +4768,13 @@
 
        A linha tracejada é a mesma do rodapé, e pelo mesmo motivo: separa
        duas áreas da mesma coluna sem desenhar um controle. */
-    .rail-extras {
+    /* ---------- a porta do foco, colada nos atalhos ----------
+       Mesma caixa dos atalhos da estante, contêiner próprio: os de baixo
+       só existem na estante e este existe em toda seção (a sessão de
+       leitura atravessa o app). A separação é de REGRA, não de aparência
+       — por isso as duas classes andam juntas em cada seletor daqui. */
+    .rail-extras,
+    .rail-sessao {
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -4777,7 +4783,16 @@
       border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
     }
 
-    .rail-extra {
+    .rail-sessao + .rail-extras {
+      /* dois tracejados seguidos viram uma cerca: o de baixo some quando
+         ele vem logo depois da porta do foco */
+      margin-top: 2px;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .rail-extra,
+    .rail-foco {
       display: flex;
       align-items: center;
       gap: 11px;
@@ -4796,8 +4811,14 @@
       cursor: pointer;
       transition: color var(--dur-media) var(--ease), background-color var(--dur-media) var(--ease);
     }
-    .rail-extra:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-    .rail-extra .rail-ico svg { width: 16px; height: 16px; }
+    .rail-extra:focus-visible,
+    .rail-foco:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .rail-extra .rail-ico svg,
+    .rail-foco .rail-ico svg { width: 16px; height: 16px; }
+    /* Sessão correndo: a porta acende, como o destino ativo acende. É a
+       mesma informação que o painel flutuante dá — "há algo em
+       andamento" —, para quem está em outra seção. */
+    .rail-foco.ativo { color: var(--red); }
     /* ---------- o rodapé de identidade ----------
        O rail ia vazio dos itens até o fim da tela. Com os caminhos no
        alto o vão ficou maior ainda: ~590px numa janela de 820. Isto o
@@ -5064,7 +5085,8 @@
     /* Os secundários também respondem por TINTA, e não por caixa: um
        fundo leve mais a tinta cheia. Dar-lhes a sombra deslocada os
        igualaria aos três caminhos, que é o que a hierarquia não quer. */
-    .rail-extra:hover { color: var(--ink); background: rgba(var(--ink-rgb), 0.07); }
+    .rail-extra:hover,
+    .rail-foco:hover { color: var(--ink); background: rgba(var(--ink-rgb), 0.07); }
   }
 
   /* ---------- adaptativo: PC vs celular ---------- */
@@ -6551,6 +6573,13 @@
      registra. */
   @media (min-width: 1200px) {
     .mast-paleta { display: inline-flex; align-items: center; gap: 7px; }
+    /* ---------- e a porta do foco troca de lugar, não se duplica ----------
+       Acima de 1200px o rail existe, e ele carrega o Modo Foco em todas
+       as seções (`.rail-foco`). Deixar o botão do cabeçalho aceso junto
+       seria a segunda porta para o mesmo ato, a três centímetros da
+       primeira — a mesma repetição que fez o "⋯ Mais" sair do PC.
+       Abaixo daqui não há rail, e o cabeçalho é a única porta. */
+    .mast-foco { display: none; }
     /* A tecla é `<kbd>`, e não um `<span>` estilizado: o elemento existe
        para isso, e é o que faz o leitor de tela anunciar "tecla comando
        K" em vez de soletrar dois caracteres soltos. */
