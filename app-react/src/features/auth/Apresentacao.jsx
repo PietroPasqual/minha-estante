@@ -29,7 +29,19 @@ export default function Apresentacao({ aoEntrar }) {
 
       <div className="apresenta-wrap">
         <section className="apresenta-hero">
-          <p className="apresenta-tagline">{TAGLINE}</p>
+          {/* ---------- e a apresentação pulava de H1 para H3 ----------
+              Medido no navegador, em todas as sete larguras: `H1:
+              Estanty` e depois `H3: Berserk` — o H3 dos cards de exemplo,
+              que são decoração. Não havia H2 nenhum, e a página não tinha
+              estrutura: quem navega por títulos ouvia a marca e caía
+              direto num nome de mangá.
+
+              A tagline é o H2 porque ela É a seção: é a promessa da
+              página, o que o Google mostra, e o único ponto de ousadia
+              que o E7 deixou. O estilo não muda de mão — `.apresenta-tagline`
+              já declara margem, corpo e peso, então o `<h2>` não traz
+              nada do navegador junto. */}
+          <h2 className="apresenta-tagline">{TAGLINE}</h2>
           <p className="apresenta-sub">{SUBTITULO}</p>
           {/* Dois caminhos, e não um. O botão único levava sempre ao
               modo "Entrar", e quem chega pela apresentação é justamente
@@ -52,9 +64,17 @@ export default function Apresentacao({ aoEntrar }) {
             sozinho, não custa byte de imagem e não envelhece — uma
             captura de tela mentiria no dia seguinte a qualquer mudança.
 
-            Inerte: os botões do card chamam a loja, e aqui não há sessão
-            para eles mexerem. */}
-        <div className="apresenta-exemplo" aria-hidden="true">
+            Inerte de verdade, e não só para o ponteiro: os botões do
+            card chamam a loja, e aqui não há sessão para eles mexerem.
+            `pointer-events: none` cobria o dedo e `aria-hidden` cobria o
+            leitor de tela; o teclado não era coberto por nenhum dos dois.
+            Medido antes: 18 paradas de tabulação nesta tela, 16 delas
+            aqui dentro, em TODAS as larguras — quem chega por teclado
+            passava de "Já tenho conta" para dezesseis botões mortos
+            dentro de uma região marcada como escondida. Ver o
+            VitrineEntrada.jsx, que tem o histórico completo e o porquê
+            de `inert=""` em vez de `inert={true}`. */}
+        <div className="apresenta-exemplo" aria-hidden="true" inert="">
           {EXEMPLOS.map((obra) => (
             <Card key={obra.id} obra={obra} confirmando={false} novos={0} selecionada={false} />
           ))}
@@ -74,7 +94,12 @@ export default function Apresentacao({ aoEntrar }) {
                   <Icone />
                 </span>
                 <span className="apresenta-txt">
-                  <span className="apresenta-nome">{d.nome}</span>
+                  {/* Título de verdade, e não um `span` em maiúsculas com
+                      cara de título — que foi exatamente o defeito do
+                      "Convites recebidos" no D24. Eles são os seis nomes
+                      da lista, um nível abaixo da promessa: H1 → H2 → H3,
+                      sem degrau pulado. */}
+                  <h3 className="apresenta-nome">{d.nome}</h3>
                   <p className="apresenta-desc">{d.desc}</p>
                 </span>
               </li>

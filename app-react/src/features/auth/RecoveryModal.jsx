@@ -5,6 +5,8 @@ import { IconOlho } from "../../components/Icons";
 import Modal from "../../components/Modal";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 import { mensagemDeAuth } from "../../lib/erroAuth";
+import MensagemDaEntrada from "./MensagemDaEntrada";
+import { erroDeEntrada } from "./mensagemDaEntrada";
 
 // ---------- Definir nova senha ----------
 // Aparece quando o usuário chega pelo link de recuperação do email.
@@ -13,7 +15,7 @@ export default function RecoveryModal() {
   const [nova, setNova] = useState("");
   const [nova2, setNova2] = useState("");
   const [ver, setVer] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(null);
   const [salvando, setSalvando] = useState(false);
 
   const salvar = async () => {
@@ -26,11 +28,11 @@ export default function RecoveryModal() {
     // recuperação, está trancado para fora da conta.
     const problema = problemaNaSenha(nova);
     if (problema) {
-      setMsg(problema);
+      setMsg(erroDeEntrada(problema));
       return;
     }
     if (nova !== nova2) {
-      setMsg("As senhas não conferem.");
+      setMsg(erroDeEntrada("As senhas não conferem."));
       return;
     }
     setSalvando(true);
@@ -41,7 +43,7 @@ export default function RecoveryModal() {
     } catch (e) {
       // A tradução do "same password" estava escrita à mão aqui também,
       // e era a terceira cópia da mesma coisa. Agora é a porta única.
-      setMsg(mensagemDeAuth(e, "Não foi possível alterar a senha."));
+      setMsg(erroDeEntrada(mensagemDeAuth(e, "Não foi possível alterar a senha.")));
     } finally {
       setSalvando(false);
     }
@@ -63,7 +65,7 @@ export default function RecoveryModal() {
             value={nova}
             onChange={(e) => {
               setNova(e.target.value);
-              setMsg("");
+              setMsg(null);
             }}
             placeholder={DICA_SENHA}
             autoFocus
@@ -88,13 +90,13 @@ export default function RecoveryModal() {
           value={nova2}
           onChange={(e) => {
             setNova2(e.target.value);
-            setMsg("");
+            setMsg(null);
           }}
           onKeyDown={(e) => e.key === "Enter" && salvar()}
         />
       </div>
 
-      {msg && <div className="auth-msg">{msg}</div>}
+      <MensagemDaEntrada mensagem={msg} />
 
       <div className="modal-actions">
         <button type="button" className="btn-ghost" onClick={fecharRecovery}>

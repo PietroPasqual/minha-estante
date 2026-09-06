@@ -881,6 +881,27 @@ a forma. As tarjas subiram de 0,4em para 0,52em pelo
 efeito colateral: numa caixa mais alta, a marca de 0,4em virava um
 pontinho perdido no vão.
 
+**A quarta passada: dentro do app, só a lombada.** Uma foto do monitor
+(o site em produção, logado) mostrou o que faltava enxergar: as duas
+barras já sumiam no celular e no telefone deitado por caberem mal numa
+faixa de 56px, mas o problema não era de largura. Com a caixa mais alta,
+a pilha inteira custa três objetos de altura no cabeçalho de uma tela que
+se abre todo dia, e empurra a primeira obra da estante para fora da
+primeira dobra — em qualquer largura.
+
+Então a regra deixou de ser de breakpoint e passou a ser de **contexto**,
+escrita uma vez só e fora de qualquer `@media`: no `#app-view`, lombada;
+na entrada e na apresentação, a pilha inteira, que é onde o título é o
+assunto da tela e há espaço de sobra. Medido: o `h1` do PC vai de 135px
+para 88px de altura, e a entrada segue com as três formas (316 e 251px).
+
+Duas asserções novas guardam isso, e a segunda é a que importa: a regra
+existe **uma vez só** (três cópias em três breakpoints foi como ela
+divergiu da primeira vez) e **não mora dentro de nenhum `@media`** —
+conferido por profundidade de chaves, com os comentários removidos antes
+da contagem, porque este CSS tem chaves dentro de comentário e sem tirá-las
+a conta erra.
+
 O `marca-e-icone.test.js` mudou junto com a decisão, no mesmo commit:
 saiu a asserção de proporção fixa (78%) e entraram as duas monotonias —
 mais estreita e mais recuada a cada linha — além das cores e da ausência
@@ -909,6 +930,99 @@ Os quatro PNG (192, 512, maskable e o apple-touch de 180) saíram do mesmo
 SVG. O maskable continua sendo o único diferente: fundo sangrando até a
 borda e conteúdo a 80%, dentro da zona segura que o launcher do Android
 corta.
+
+### O cabeçalho preso, e dois números que descreviam outro elemento (D30)
+
+O dono viu, numa foto do monitor, que ao rolar a página **sobrava um
+pedaço do título** no alto. Medido: 8px da caixa da marca, a 800, 1200,
+1440 e 1920px.
+
+**A causa.** O `.masthead` do app é `sticky` com `top` negativo: parte
+sobe e sai, parte fica. Duas medidas de CSS descreviam esse arranjo, e as
+duas descreviam a **altura de outro elemento** — a receita de envelhecer
+calado que este documento já registrou três vezes. As duas envelheceram:
+
+| | dizia | media | desde quando |
+|---|---|---|---|
+| `--mast-acima` (o que sai) | 110px | precisava de 120 | a marca virou a lombada |
+| `--mast-faixa` (o que fica) | 113px | 76px | o D21 tirou a linha de contexto |
+
+O segundo é o mais grave e não tinha sido notado por ninguém: o vão de
+cima do rail, que soma as duas, reservava **247px para um cabeçalho de
+197**.
+
+**O conserto.** `--mast-acima` deixa de ser escrito à mão e passa a ser
+derivado: o respiro de cima do cabeçalho, mais a altura da marca, mais
+2px. A altura da marca é o tamanho da fonte dela vezes `1.42`, que é a
+soma do que a própria `.masthead h1` declara (`line-height` 0.92 +
+respiros 0.16 e 0.20 + bordas 0.07×2). Em `em` não dava: fora do `h1`,
+`em` resolveria contra a fonte do `:root`. Então é multiplicador, e um
+teste refaz a soma a partir do CSS e compara — mexer numa das quatro
+declarações sem refazer a conta derruba o teste. Conferido: trocando
+1.42 por 1.30, ele cai.
+
+`--mast-faixa` continua um número por contexto (76 no PC, 151 na faixa do
+meio), mas agora **medido**, e com um vigia que não depende de ninguém
+lembrar.
+
+**O vigia.** A varredura ganhou a pergunta 4, que é a primeira dela a
+rolar a página: com a estante rolada, nada da marca pode sobrar na tela,
+e a faixa presa tem de medir o que `--mast-faixa` promete. Nenhum teste
+de CSS pegou nenhum dos dois defeitos, e não podia — eles conferem o que
+o arquivo **diz**, e o arquivo dizia um número errado com todas as
+letras. Só medindo o elemento desenhado a conta fecha. Conferido nos dois
+sentidos: com os valores antigos injetados, a pergunta 4 acusa as duas
+coisas.
+
+**E ela achou um terceiro, no primeiro dia.** No telefone **deitado** o
+cabeçalho herdava o corte da faixa do meio — 120px para um cabeçalho de
+58 —, então ao rolar ele saía **por completo** da tela, e o aparelho
+ficava sem navegação nenhuma presa no alto, ao contrário do telefone em
+pé. Era antigo e não tinha relação com a marca nova: com o corte anterior
+de 110px o resultado era o mesmo. Deitado agora não sobe nada
+(`--mast-acima: 0`), como em pé, e a faixa presa é a altura real da
+barra (58px).
+
+O `faixa-do-meio.test.js` mudou junto, e estava certo em cair: o filtro
+dele para "a definição do PC" era "toda regra fora de um `max-width`", o
+que passou a pegar duas quando entrou um terceiro contexto (o deitado, que
+é `max-height`). O conserto foi dizer melhor qual é a do PC, não afrouxar
+a contagem — e o teste ganhou os dois casos novos.
+
+### O cabeçalho devolve dois cards de tela (D31)
+
+Depois de uma olhada nas telas reais, o achado que valia mais: no monitor
+do dono (1920x1080, com barra de abas e de favoritos), o cabeçalho de
+197px deixava **dois cards inteiros** acima da dobra.
+
+Duas linhas: o respiro de cima vai de 30 para 16px, e o teto do tamanho
+da marca de 3,9 para 3rem. Medido no `vite preview`, a 1920x1080 com 40
+obras: **162px de cabeçalho e quatro cards** acima da dobra. A faixa
+presa fica intacta nos mesmos 76px, com BUSCAR e GUIA inteiros.
+
+**Duas propostas foram descartadas por renderização, antes de virar
+código:**
+
+*Juntar a marca e a linha do usuário numa linha só.* Cabeçalho de 92px —
+mas ao rolar **nada fica preso** (a faixa vai a −28px). É a estrutura de
+duas linhas que permite a marca subir e sumir enquanto BUSCAR e GUIA
+ficam. Não dá para ter as duas coisas.
+
+*Apertar tudo, inclusive o respiro de baixo e a margem da linha do
+usuário.* Cabeçalho de 152px, mas a faixa presa cai para 32px e **os
+botões ficam cortados ao meio**. Só se pode encolher o que fica ACIMA do
+corte.
+
+**E uma lição sobre o próprio mecanismo.** Ao montar a variante, mudei o
+`font-size` do `.masthead h1` direto em vez do token `--txt-marca`: a
+faixa presa caiu de 76 para 42px, porque o corte é derivado do token e
+continuou achando que a marca tinha 88px. A derivação do D30 funciona,
+mas só se a mudança passar pelo token — e isso agora está escrito no
+comentário, no lugar onde alguém vai procurar.
+
+O custo aceito: a marca também encolhe na entrada e na apresentação (62 →
+48px), onde ela é o assunto da tela. É o preço de haver uma definição só
+do tamanho — e é essa definição única que impede o corte de desandar.
 
 ### Riscos conhecidos
 

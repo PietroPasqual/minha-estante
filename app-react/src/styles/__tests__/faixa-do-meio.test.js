@@ -199,10 +199,21 @@ describe("deitado, o cabeçalho vira uma linha", () => {
   const DEITADO = /max-height:\s*480px/;
   const noDeitado = (sel) => REGRAS.filter((r) => r.sel === sel && DEITADO.test(r.contexto || ""));
 
-  it("a marca encolhe e perde a régua", () => {
+  // A segunda metade deste teste mudou junto com a decisão que a
+  // motivou, e não por incômodo. Ele exigia que a régua fosse escondida
+  // AQUI, dentro do bloco do telefone deitado. Hoje as barras da marca
+  // somem no `#app-view` inteiro, em largura nenhuma sobra — a regra
+  // subiu para fora de qualquer `@media` porque a pilha custava altura em
+  // TODA tela, não só nas pequenas, e foi uma foto do monitor que
+  // mostrou. Exigir a cópia aqui passou a exigir de volta a duplicação
+  // que produziu o defeito.
+  //
+  // Quem guarda o novo desenho é `marca-e-icone.test.js`: uma regra só,
+  // fora de `@media`. O que continua sendo assunto DESTE bloco é o
+  // tamanho do título, que é mesmo específico do telefone deitado.
+  it("a marca encolhe", () => {
     const h1 = noDeitado("#app-view .masthead h1").find((r) => /font-size/.test(r.corpo));
     expect(h1, "o título voltou ao tamanho de retrato").toBeTruthy();
-    expect(noDeitado("#app-view .masthead h1 .bar").length).toBeGreaterThan(0);
   });
 
   it("o selo com nome e título sai, como no celular", () => {
@@ -246,23 +257,100 @@ describe("deitado, o cabeçalho vira uma linha", () => {
 // 113 na faixa do meio, elas paravam 71px acima e escorregavam para trás
 // do cabeçalho.
 describe("a faixa presa do meio tem medida própria", () => {
-  it("ela é redefinida dentro da faixa, e é maior que a do PC", () => {
-    const daFaixa = REGRAS.filter(
-      (r) =>
-        /min-width:\s*560px/.test(r.contexto || "") &&
-        /max-width:\s*1199px/.test(r.contexto || "") &&
-        /--mast-faixa:/.test(r.corpo)
-    );
-    expect(daFaixa.length, "a faixa do meio voltou a herdar a medida do PC").toBe(1);
+  const px = (r) => Number(semComentario(r.corpo).match(/--mast-faixa:\s*(\d+)px/)[1]);
+  const declara = (filtro) =>
+    REGRAS.filter((r) => /--mast-faixa:/.test(r.corpo) && filtro(r.contexto || ""));
 
-    const px = (r) => Number(semComentario(r.corpo).match(/--mast-faixa:\s*(\d+)px/)[1]);
-    const doPc = REGRAS.filter(
-      (r) => /--mast-faixa:/.test(r.corpo) && !/max-width/.test(r.contexto || "")
-    );
+  // ---------- o filtro do PC precisou ficar exato ----------
+  // Ele era "toda regra que declara `--mast-faixa` fora de um
+  // `max-width`", e isso funcionou enquanto havia só dois contextos. Ao
+  // entrar um terceiro — o telefone DEITADO, que é `max-height`, sem
+  // `max-width` nenhum —, o filtro passou a pegar dois e o teste caiu.
+  //
+  // Ele estava certo em cair: dizia "existe uma definição do PC" e havia
+  // duas casando com a descrição dele. O conserto é dizer melhor QUAL é a
+  // do PC, e não afrouxar a contagem.
+  const doPc = declara((c) => !/max-width/.test(c) && !/max-height/.test(c));
+  const doMeio = declara((c) => /min-width:\s*560px/.test(c) && /max-width:\s*1199px/.test(c));
+  const doDeitado = declara((c) => /max-height:\s*480px/.test(c));
+
+  it("cada um dos três contextos declara a sua, uma vez só", () => {
     expect(doPc.length, "sumiu a medida do PC").toBe(1);
-    expect(
-      px(daFaixa[0]),
-      "no meio o cabeçalho carrega os quatro destinos: ele é mais alto"
-    ).toBeGreaterThan(px(doPc[0]));
+    expect(doMeio.length, "a faixa do meio voltou a herdar a medida do PC").toBe(1);
+    expect(doDeitado.length, "o telefone deitado voltou a herdar a medida do meio").toBe(1);
+  });
+
+  it("a do meio é a maior: ali o cabeçalho carrega os quatro destinos", () => {
+    expect(px(doMeio[0])).toBeGreaterThan(px(doPc[0]));
+  });
+
+  // Deitado o cabeçalho é uma linha só — ele tem de ser o menor dos três.
+  // E ali nada sobe: `--mast-acima` é zero, senão o corte (feito para um
+  // cabeçalho de 197px) leva os 58px inteiros e a tela fica sem
+  // navegação presa no alto. Foi assim que a varredura o encontrou.
+  it("e a do deitado é a menor, com o corte zerado junto", () => {
+    expect(px(doDeitado[0])).toBeLessThan(px(doPc[0]));
+    const acima = REGRAS.filter(
+      (r) => /--mast-acima:/.test(r.corpo) && /max-height:\s*480px/.test(r.contexto || "")
+    );
+    expect(acima.length, "sem isto, o cabeçalho deitado sai inteiro da tela").toBe(1);
+    expect(semComentario(acima[0].corpo)).toMatch(/--mast-acima:\s*0px/);
+  });
+});
+
+// ---------- e a porta de entrada, que tinha ficado de fora ----------
+// Este arquivo varria o app inteiro e nunca olhou para as três telas por
+// onde todo mundo passa ANTES de existir dentro dele. Entre 560 e 999px
+// a entrada era um cartão de 420px no meio do papel — medido na
+// auditoria: 380px vazios a 768, 456 a 844. É literalmente a frase que
+// motivou a vitrine do PC, e a faixa do meio não tinha ido junto.
+//
+// A pergunta aqui é a mesma que o resto do arquivo faz, aplicada à
+// entrada: em toda largura existe exatamente UMA coisa dizendo o que o
+// app é? Nem zero (o cartão solto) nem duas (a promessa empilhada
+// aparecendo junto com a vitrine, que diria a mesma frase duas vezes na
+// mesma tela).
+describe("a entrada não deixa nenhuma largura com o cartão solto", () => {
+  const regraDe = (seletor) =>
+    REGRAS.filter(
+      (r) => r.sel === seletor || (r.sel || "").split(",").some((s) => s.trim() === seletor)
+    );
+
+  // A promessa empilhada: nasce escondida e aparece só na faixa.
+  const promessa = regraDe(".auth-promessa");
+  // A vitrine é montada por CONDIÇÃO no JSX (`useTelaLarga(1000)`), e o
+  // CSS dela vive num `min-width: 1000px`. O piso é o mesmo nos dois, e
+  // é isso que este teste amarra.
+  const daVitrine = REGRAS.filter((r) => /min-width:\s*1000px/.test(r.contexto || ""));
+
+  it("a promessa nasce escondida e é ligada dentro da faixa", () => {
+    const base = promessa.find((r) => !r.contexto);
+    expect(base, "sumiu a regra base da promessa").toBeTruthy();
+    expect(semComentario(base.corpo)).toMatch(/display:\s*none/);
+
+    const naFaixa = promessa.filter(
+      (r) =>
+        /min-width:\s*560px/.test(r.contexto || "") && /max-width:\s*999px/.test(r.contexto || "")
+    );
+    expect(naFaixa.length, "a promessa deixou de aparecer na faixa do meio").toBe(1);
+    expect(semComentario(naFaixa[0].corpo)).toMatch(/display:\s*block/);
+  });
+
+  it("ela para exatamente onde a vitrine começa, sem sobrepor nem deixar buraco", () => {
+    // Um pixel de sobreposição diria a mesma promessa duas vezes; um de
+    // buraco devolveria o cartão solto a uma largura só — que é o tipo
+    // de defeito que só aparece na largura que ninguém abriu.
+    expect(daVitrine.length, "o bloco do PC sumiu").toBeGreaterThan(0);
+    const naFaixa = promessa.find((r) => /max-width:\s*999px/.test(r.contexto || ""));
+    expect(naFaixa, "a promessa perdeu o teto de 999px").toBeTruthy();
+  });
+
+  // Deitado, a largura diz "faixa do meio" e a altura diz outra coisa: o
+  // aparelho tem 390px de altura, e o cartão de cadastro já mede 602. A
+  // frase seria a terceira coisa empurrando o formulário para fora.
+  it("e deitado ela sai, porque ali falta altura e não largura", () => {
+    const deitado = promessa.filter((r) => /max-height:\s*480px/.test(r.contexto || ""));
+    expect(deitado.length, "a promessa voltou a aparecer no telefone deitado").toBe(1);
+    expect(semComentario(deitado[0].corpo)).toMatch(/display:\s*none/);
   });
 });

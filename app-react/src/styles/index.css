@@ -302,6 +302,34 @@
        monitor é 54 em vez de 62. É o "sem título que come a primeira
        dobra" pedido, com a mesma presença no PC. */
     --txt-display: clamp(1.9rem, 1.1rem + 4vw, 3.4rem);
+    /* ---------- a marca tem tamanho próprio, e agora com nome ----------
+       Ela não é `--txt-display`: aquele token descreve o título de
+       IMPACTO de uma tela, e a marca é outra coisa. O valor é o mesmo de
+       sempre; o que muda é ele deixar de estar escrito só dentro do
+       `.masthead h1`, porque o cabeçalho preso PRECISA saber a altura da
+       marca para cortar no lugar certo — ver `--mast-acima`. */
+    /* ---------- e o teto caiu de 3.9rem para 3rem ----------
+       Medido no `vite preview` a 1920x1080, com 40 obras: o cabeçalho do
+       app tinha 197px e deixava DOIS cards inteiros acima da dobra. Com
+       este teto e o respiro abaixo, 162px e QUATRO cards. Num app que se
+       abre todo dia, a marca não precisa de 62px de altura para ser
+       reconhecida — o que precisa aparecer é a estante.
+
+       Vale também para a entrada e a apresentação, onde a marca é o
+       assunto da tela: lá ela vai de 62 para 48px. É o preço de haver UMA
+       definição do tamanho, e essa definição única é o que impede o corte
+       do cabeçalho preso de desandar.
+
+       Quem for mexer nisto: mexa AQUI, e não no `font-size` do
+       `.masthead h1`. O corte é derivado deste token; mudando o `h1`
+       direto, o corte continua achando que a marca tem o tamanho antigo
+       e come a linha do usuário. Foi o que aconteceu ao montar a
+       proposta — a faixa presa caiu de 76 para 42px. */
+    --txt-marca: clamp(2.6rem, 11vw, 3rem);
+    /* O respiro de cima do cabeçalho entra na mesma conta. Era 30px, e
+       metade dele é o que a faixa devolve sem custo nenhum: ele fica
+       ACIMA do corte, então encolhê-lo não toca na faixa presa. */
+    --mast-pad-topo: 16px;
     --txt-secao: clamp(1.05rem, 0.95rem + 0.5vw, 1.35rem);
     --txt-corpo: clamp(0.875rem, 0.84rem + 0.18vw, 0.95rem);
     --txt-meta: clamp(0.72rem, 0.7rem + 0.1vw, 0.8rem);
@@ -774,7 +802,7 @@
     border-bottom: 5px solid var(--red);
     /* Sem respiro LATERAL aqui: ele mudou para o `.masthead-inner`, que
        é quem tem a largura da coluna. Ver o comentário de lá. */
-    padding: 30px 0 24px;
+    padding: var(--mast-pad-topo) 0 24px;
     background-color: var(--mast-bg);
     background-image:
       radial-gradient(rgba(var(--mast-ink-rgb), 0.10) 1.2px, transparent 1.2px),
@@ -851,102 +879,56 @@
     margin-bottom: 10px;
     box-shadow: 2px 2px 0 rgba(var(--mast-ink-rgb), 0.35);
   }
-  /* ---------- a marca escrita é a pilha do ícone, esticada ----------
-     Era o nome com uma régua vermelha de 108px embaixo. A régua não
-     dizia nada: era do tamanho que era, e não tinha relação nenhuma com
-     o ícone da tela inicial — as duas eram marcas diferentes do mesmo
-     app, uma ao lado da outra na mesma aba do navegador.
-
-     Agora as duas são o MESMO objeto em dois tamanhos. O ícone tem três
-     livros deitados; aqui o de cima é a lombada com o nome dentro, e os
-     outros dois vêm embaixo. As proporções saíram do `icone.svg` e são
-     conferidas por `marca-e-icone.test.js`, que compara as duas ordens
-     de barra em vez de guardar números soltos:
-
-       icone.svg      cheia, creme  ·  curta, vermelha  ·  cheia, creme
-       .masthead h1   a lombada     ·  .bar-meio 88%    ·  .bar-fim 70%
-
-     O que passa do ícone para cá é a CONTAGEM e a ORDEM DAS CORES, não
-     as larguras. No ícone as três começam na mesma vertical; aqui elas
-     afunilam, cada uma mais estreita e mais recuada. Foi escolha do
-     dono, olhando as duas na tela — alinhado lia como três réguas
-     empilhadas, e não como uma pilha de livros.
-
-     Por isso nada de margem automática nesta coluna: centralizar as
-     barras apagaria o funil, que é justamente o desenho. É o que
-     `marca-e-icone.test.js` guarda.
-
-     As cores também são as dele, e não as da assinatura solta: creme,
-     vermelho, creme sobre o fundo escuro. O vermelho aparece UMA vez em
-     três, que é o que impede a faixa de virar um bloco vermelho. */
+  /* Assinatura horizontal: símbolo, nome e tarja dentro da mesma lombada.
+     A altura continua em 1.42em, como --marca-altura: 0.92 + 0.18 +
+     0.22 + duas bordas de 0.05em. O corte do cabeçalho permanece válido. */
   .masthead h1 {
     margin: 0;
     display: inline-flex;
     flex-direction: column;
     align-items: stretch;
-    /* As barras mais leves ganham respiro sem mudar a altura da pilha:
-       cada barra com seu vão continua ocupando 0.375em. */
-    gap: 0.125em;
-    font-size: clamp(2.6rem, 11vw, 3.9rem);
+    font-size: var(--txt-marca);
     line-height: 0.92;
     text-transform: uppercase;
     color: var(--mast-ink);
-    text-shadow: 1px 1px 0 var(--red);
+    text-shadow: none;
     letter-spacing: -0.5px;
   }
-  /* Tudo em `em` de propósito: o cabeçalho do celular reduz a marca para
-     1.4rem numa regra só, e a caixa, as tarjas e as barras têm de
-     acompanhar sem uma segunda escada de `@media` para cada uma. É a
-     mesma lição do `--rail-reserva` e do `--vao-topo`. */
   .masthead h1 .lombada {
     display: flex;
     align-items: center;
-    /* O espaço junto das tarjas compensa o contorno mais fino e mantém
-       a largura externa da marca. */
-    gap: 0.22em;
+    gap: 0.28em;
     border: 0.05em solid var(--mast-ink);
     border-radius: 0.13em;
-    /* A compensação vertical preserva a altura da lombada. */
     padding: 0.18em 0.26em 0.22em;
+    white-space: nowrap;
   }
-  /* As duas marcas onde iria o nome do autor, num livro de verdade. Elas
-     crescem junto com a caixa: com a lombada mais alta, 0.4em virava um
-     pontinho perdido no meio de um vão grande. */
+  /* Em unidades da fonte para acompanhar os breakpoints existentes.
+     O símbolo permanece visível também na versão compacta do app. */
+  .masthead h1 .marca-pilha {
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    gap: 0.06em;
+    width: 0.82em;
+    height: 0.7em;
+    flex: 0 0 auto;
+  }
+  .masthead h1 .marca-livro {
+    display: block;
+    width: 100%;
+    border-radius: 0.045em;
+    background: var(--mast-ink);
+  }
+  .masthead h1 .marca-livro-meio {
+    width: 78.125%;
+    background: var(--red);
+  }
   .masthead h1 .tarja {
     flex: 0 0 auto;
-    width: 0.085em; height: 0.52em;
+    width: 0.085em;
+    height: 0.52em;
     background: var(--red);
     border-radius: 999px;
-  }
-  /* Livros um pouco mais finos, preservando o preenchimento sólido e
-     as larguras e os recuos que identificam a pilha. */
-  .masthead h1 .bar {
-    display: block;
-    height: 0.25em;
-    background: var(--mast-ink);
-    border-radius: 0.08em;
-  }
-  /* ---------- o funil ----------
-     Cada livro é mais estreito E mais recuado que o de cima. É pilha de
-     mesa, não estante: livro deitado sobre livro deitado nunca fica
-     alinhado pela esquerda, e as duas coisas têm de andar juntas —
-     estreitar sem recuar dá um triângulo encostado na margem, recuar sem
-     estreitar dá uma escada. Mas o recuo é MUITO menor que metade do que
-     se perde de largura (0.09em contra os ~0.35em que centralizariam a
-     primeira barra): o funil escorre quase todo pela direita e fica
-     ancorado na esquerda, em vez de virar uma seta apontando para baixo.
-     Os recuos já foram o dobro disto e o desenho lia centralizado
-     demais — o que sobrou é o mínimo para não virar uma escada. Só as duas monotonias — mais estreita e
-     mais recuada a cada linha — dá para conferir a partir do CSS
-     sozinho, e é o que o teste guarda. */
-  .masthead h1 .bar-meio {
-    width: 88%;
-    margin-left: 0.09em;
-    background: var(--red);
-  }
-  .masthead h1 .bar-fim {
-    width: 70%;
-    margin-left: 0.22em;
   }
   .stamp {
     position: absolute;
@@ -1935,6 +1917,30 @@
      propósito — centralizar cortaria o cartão no celular deitado, com o
      teclado aberto. */
   .auth-wrap { max-width: 420px; margin: clamp(32px, 9vh, 104px) auto 0; padding: 0 16px 40px; }
+  /* ---------- a faixa do meio ganha a promessa em cima ----------
+     Ela nasce escondida: no celular a tela já é o cartão de borda a
+     borda, e uma frase de efeito acima empurraria o formulário para
+     baixo — que é o defeito que o D3 tirou do cabeçalho. No PC quem diz
+     a promessa é a vitrine, ao lado. Só a faixa do meio ficava sem
+     nada. */
+  .auth-promessa { display: none; }
+  @media (min-width: 560px) and (max-width: 999px) {
+    /* 520 e não 420: a coluna cresce só o bastante para a frase ter duas
+       linhas em vez de quatro. O CARTÃO não cresce — 420px é a largura
+       em que ele foi desenhado, e um campo de email de 500px não fica
+       melhor, fica só maior. É a mesma decisão do bloco do PC, logo
+       abaixo. */
+    .auth-wrap { max-width: 520px; }
+    .auth-wrap > .auth-card { width: 420px; margin-left: auto; margin-right: auto; }
+    .auth-promessa {
+      display: block;
+      margin: 0 0 22px;
+      font-size: 1.9rem;
+      line-height: 1.12;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+  }
   /* ---------- no PC a entrada tem duas regiões ---------- */
   /* Era um cartão de 420px no meio de um monitor: 90% de papel vazio. A
      vitrine (features/auth/VitrineEntrada.jsx) explica o que ela mostra
@@ -1954,9 +1960,17 @@
        maior. Quem cresce é a segunda coluna. */
     .auth-wrap.com-vitrine > .auth-card { width: 420px; }
     .auth-vitrine { min-width: 0; }
-    /* Inerte: os botões do card chamam a loja, e aqui não há obra nem
-       sessão para eles mexerem. */
-    .auth-vitrine .card { pointer-events: none; }
+    /* Quem torna a vitrine inerte é o atributo `inert` no JSX, e não
+       uma regra daqui: ele cobre o ponteiro, o TECLADO e a árvore de
+       acessibilidade de uma vez. Havia um `pointer-events: none` nesta
+       linha, e ele cobria só o primeiro dos três — ver o
+       VitrineEntrada.jsx, que tem a medição.
+
+       Medido antes de apagá-lo: com `pointer-events` forçado de volta a
+       `auto`, o `elementFromPoint` sobre um botão do card devolve o
+       `.apresenta-wrap`, e `.focus()` no botão não foca. O `inert`
+       sozinho faz o trabalho, e duas regras para a mesma decisão é uma
+       para esquecer de mexer. */
     .auth-vitrine-frase {
       margin: 0 0 18px;
       font-size: 1.5rem;
@@ -1972,24 +1986,104 @@
     box-shadow: 7px 7px 0 var(--ink);
     padding: 24px 20px;
   }
+  /* ---------- os dois campos que aparecem não saltam ----------
+     O cartão de cadastro é 60% mais alto que o de login (602px contra
+     438, medido a 390px), e a troca era instantânea: dois campos surgiam
+     do nada e o botão pulava para baixo do dedo de quem acabou de clicar.
+
+     Anima a ENTRADA dos campos, e não a altura do cartão: altura não é
+     uma das duas propriedades baratas, e animá-la faria o navegador
+     recalcular o desenho a cada quadro. `transform` e `opacity` são as
+     que o D12 fixou, e `--dur-media` é a duração de mudança de estado
+     que o olho acompanha.
+
+     O clique NÃO espera nada: `setModo` é síncrono e a animação corre
+     por cima. Fazer o toque esperar 200ms é a diferença entre "o app
+     respondeu" e "o app travou".
+
+     E quem pediu menos movimento no sistema recebe a mudança inteira,
+     sem o caminho até ela — o bloco de `prefers-reduced-motion` no fim
+     do arquivo desliga a animação, não o estado. */
+  @keyframes campo-entra {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+  .auth-card .field.campo-novo { animation: campo-entra var(--dur-media) var(--ease) both; }
   .auth-card h2 { margin: 0 0 6px; font-size: 1.6rem; text-transform: uppercase; }
   .auth-card .sub { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
-  .auth-msg { font-size: 13px; font-weight: 700; margin-top: 12px; min-height: 16px; }
+  /* ---------- a mensagem tem estado, e ele se vê e se ouve ----------
+     A altura fica no INVÓLUCRO, e não em cada mensagem: são duas regiões
+     vivas (a calma e a urgente, ver MensagemDaEntrada.jsx), e só uma tem
+     texto por vez. `min-height` nas duas reservaria o dobro. */
+  .auth-msg-slot { margin-top: 12px; min-height: 18px; }
+  .auth-msg {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
 
-  /* ---------- o aviso do @nick no cadastro ---------- */
+  /* ---------- os avisos embaixo do campo (@nick e senha) ---------- */
   /* `min-height` com o elemento sempre no DOM: sem ele, o aviso nascendo
      e sumindo a cada tecla empurra email, senha e botão para baixo — o
      formulário pula debaixo do dedo de quem está digitando.
-     A cor sai do estado, e não de um vermelho fixo: "livre" é uma boa
-     notícia, e pintá-la de erro seria mentir. Quem diz qual é o estado
-     é o texto; a cor só acompanha. */
-  .auth-nick-aviso {
+
+     ---------- o comentário antigo aqui MENTIA ----------
+     Ele dizia "a cor sai do estado, e não de um vermelho fixo: 'livre' é
+     uma boa notícia, e pintá-la de erro seria mentir". A intenção estava
+     certa e nunca foi implementada: havia `color: var(--muted)` e mais
+     nada. Os cinco estados do @nick — curto, olhando, livre, ocupado,
+     nenhum — saíam todos em cinza de 12px, e "@pietro está livre" tinha
+     a mesma cara de "já está em uso".
+
+     Agora saem mesmo, e com a MESMA gramática da mensagem do formulário,
+     vinte linhas acima: `!` em círculo vermelho para o que impede, `✓`
+     em círculo verde para o que está resolvido, `···` para "estou
+     conferindo". Três formas que querem dizer o mesmo em qualquer lugar
+     desta tela — e que sobrevivem ao daltonismo, porque a diferença não
+     está só na cor. */
+  .auth-aviso {
     margin: 6px 0 0;
     min-height: 15px;
     font-size: 12px;
     font-weight: 700;
     color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
+  .auth-aviso::before {
+    flex: 0 0 auto;
+    font-weight: 800;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .auth-aviso.err { color: var(--red); }
+  .auth-aviso.err::before {
+    content: "!";
+    width: 14px; height: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--red);
+    color: var(--sobre-acento);
+  }
+  .auth-aviso.ok { color: var(--green); }
+  .auth-aviso.ok::before {
+    content: "✓";
+    width: 14px; height: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--green);
+    color: var(--sobre-acento);
+  }
+  .auth-aviso.trabalhando::before { content: "···"; letter-spacing: 1px; }
+  /* Depois das três, e não antes: mesma especificidade (0,2,0), então
+     quem vence é quem vem por último. Escrita antes, esta regra é letra
+     morta — foi exatamente o que aconteceu com a irmã dela na mensagem
+     do formulário, e o `!` apareceu com o campo limpo. */
+  .auth-aviso:empty::before { content: none; }
   .pass-wrap { position: relative; }
   .pass-wrap input { width: 100%; padding-right: 46px; }
   .pass-eye {
@@ -2006,8 +2100,105 @@
   }
   .pass-eye svg { width: 19px; height: 19px; }
   .pass-eye.on { color: var(--ink); }
+  /* ---------- e a forma vem antes da cor ----------
+     Estas duas regras existiam e nunca foram aplicadas: o JSX escrevia
+     `className="auth-msg"` e mais nada. Agora têm dono, e ganharam um
+     marcador — porque vermelho e verde são a mesma coisa para quem não
+     distingue os dois, e a cor sozinha não é informação.
+
+     O marcador some quando a região está vazia: as duas ficam sempre no
+     DOM para o `aria-live` funcionar, e um `!` solto embaixo do campo
+     seria um erro que não existe. */
+  .auth-msg::before {
+    flex: 0 0 auto;
+    align-self: center;
+    font-weight: 800;
+    font-size: 11px;
+    line-height: 1;
+  }
   .auth-msg.err { color: var(--red); }
-  .auth-msg.ok { color: var(--green); }
+  .auth-msg.err::before {
+    content: "!";
+    width: 15px; height: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--red);
+    color: var(--sobre-acento);
+  }
+  .auth-msg.ok::before {
+    content: "✓";
+    width: 15px; height: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--green);
+    /* O mesmo token do vermelho: ele já vira claro no tema escuro e
+       escuro no claro, que é exatamente o que o verde precisa — os dois
+       trocam de luminosidade junto com o tema. Inventar um
+       `--sobre-verde` seria um segundo lugar para a mesma decisão. */
+    color: var(--sobre-acento);
+    /* No alto, e não no centro: o sucesso é um bloco de duas linhas (ver
+       a regra logo abaixo), e centrado o `✓` cairia no meio da segunda. */
+    align-self: flex-start;
+    margin-top: 3px;
+  }
+  /* ---------- e o sucesso é o FIM do caminho, não mais uma linha ----------
+     Os dois sucessos desta tela — "Conta criada!" e "Enviamos um link de
+     recuperação" — mandam a pessoa para a caixa de entrada dela. É a
+     única vez em que ela precisa SAIR do app para continuar, e saía com
+     os mesmos 13px de "Entrando…": a forma dizia "mais uma linha" onde o
+     texto dizia "acabou aqui, continue lá fora".
+
+     Bloco, e não linha: fundo, borda e ar em volta. Cresce a altura do
+     invólucro, e neste caso isso é certo — o `min-height` existe para o
+     botão não pular debaixo do dedo de quem AINDA vai clicar, e depois
+     do sucesso não há mais clique a dar no formulário.
+
+     A cor e o `✓` são os mesmos de antes: a gramática dos três estados
+     (ver o marcador logo acima) não muda, o que muda é o peso. */
+  .auth-msg.ok {
+    color: var(--green);
+    align-items: flex-start;
+    margin-top: 4px;
+    padding: 12px 14px;
+    border: 2.5px solid var(--green);
+    border-radius: 8px;
+    background: rgba(var(--ink-rgb), 0.04);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  /* "Estou trabalhando" não é notícia boa nem ruim: cor de texto
+     apagado, e um marcador que não é círculo nenhum — a diferença de
+     FORMA entre os três é o que sobrevive ao daltonismo e ao preto e
+     branco. */
+  .auth-msg.trabalhando { color: var(--muted); }
+  .auth-msg.trabalhando::before { content: "···"; letter-spacing: 1px; }
+  /* ---------- e esta regra tem de vir DEPOIS das três ----------
+     Ela nasceu vinte linhas acima e era letra morta: `.auth-msg:empty` e
+     `.auth-msg.err` têm a MESMA especificidade (0,2,0), então quem vence
+     é quem vem por último — e vinha o `.err`. O resultado apareceu na
+     primeira renderização da faixa do meio: um `!` vermelho em círculo
+     embaixo do campo de senha, com o formulário limpo e nenhum erro para
+     relatar.
+
+     As duas regiões vivas ficam sempre no DOM para o `aria-live`
+     funcionar, então a vazia é a regra, não a exceção. */
+  .auth-msg:empty::before { content: none; }
+  /* ---------- o erro dizia o que houve, e não onde olhar ----------
+     "Esse e-mail já tem conta" saía embaixo do botão, e os quatro campos
+     acima continuavam idênticos: a frase contava metade, e a pessoa
+     relia o formulário inteiro para achar a outra. Quem decide qual
+     campo é o `features/auth/campoDoErro.js`, e o `aria-invalid` que ele
+     acende é o mesmo gancho para os olhos e para o leitor de tela — sem
+     uma classe paralela dizendo a mesma coisa por fora.
+
+     Borda, e não só cor de borda: a cor sozinha não serve para quem não
+     distingue vermelho de cinza, e é o mesmo argumento dos marcadores
+     `!`/`✓` da mensagem, trinta linhas acima. */
+  .auth-card input[aria-invalid="true"] {
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px rgba(var(--ink-rgb), 0.06);
+  }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
   .auth-switch { text-align: center; font-size: 13.5px; color: var(--muted); margin: 16px 0 0; }
   .link-btn {
@@ -2020,6 +2211,19 @@
     text-decoration: underline;
     cursor: pointer;
   }
+  /* ---------- o link que não é o caminho principal ----------
+     Isto era `style={{ color: "var(--muted)" }}` escrito à mão no
+     "Esqueci minha senha" — e estilo inline é invisível para a suíte
+     inteira: nenhum teste de CSS deste projeto tem como enxergá-lo, num
+     projeto onde toda decisão visual mora no CSS e é lida por teste.
+     Como classe, ela entra no `css-da-entrada.test.js` junto com as
+     outras e não some sem ninguém ver. */
+  .link-btn.suave { color: var(--muted); }
+  /* O rótulo passa a carregar o endereço, e endereço de email não tem
+     limite de tamanho nem espaço para quebrar. Sem isto, um email longo
+     estoura a largura do cartão — é o mesmo tratamento que os nomes de
+     obra e de grupo já recebem no fim deste arquivo. */
+  .link-btn.destino { overflow-wrap: anywhere; }
 
   /* ---------- forms ---------- */
   /* `.rotulo-grupo` acompanha `.field label` porque faz o mesmo papel
@@ -3516,13 +3720,9 @@
          promover a marca a ele aqui traria de volta os 148px. */
       font-size: 1.4rem;
       flex: 0 0 auto;
-      text-shadow: 1px 1px 0 var(--red);
+      text-shadow: none;
       letter-spacing: 0;
     }
-    /* A régua embaixo da marca só faz sentido com o título grande em
-       cima dela; numa faixa de 56px ela vira um risco solto. Na entrada
-       ela FICA, porque lá o título continua grande. */
-    #app-view .masthead h1 .bar { display: none; }
     .stamp { font-size: 9px; padding: 4px 6px; }
     /* ---------- o nome e o título saem da faixa ----------
        Eles não são contexto: a pessoa sabe quem ela é. O selo de título
@@ -4208,23 +4408,67 @@
          Custo: a faixa presa vai de 64px para 76px. O cabeçalho em
          repouso não muda de altura — o ar sai de uma margem que já
          existia. */
-      --mast-acima: 110px;
-      /* ---------- a faixa que fica, e os 37px que ela ganhou ----------
-         Ela era 76px, e virou 113 quando o cabeçalho ganhou a linha de
-         contexto ("Estante · 16 obras"). Medido no Chromium com o DOM
-         real, nos dois temas, a 1200 / 1366 / 1440 / 1920px: o cabeçalho
-         inteiro passou de 187 para 223px, e a parte que sobe e sai
-         continua sendo os mesmos 110 — a linha nova nasce ABAIXO do
-         corte, ou seja, dentro da faixa presa. Que é o ponto dela: o
-         contexto é o que precisa ficar à vista ao rolar.
+      /* ---------- a altura da marca, derivada dos valores dela ----------
+         O `1.42` é a soma do que a própria `.masthead h1` declara, em
+         `em` do tamanho da fonte dela:
 
-         Três coisas leem esta variável, e as três estavam 37px erradas
-         desde que a linha entrou: a coluna lateral do social, a coluna
-         de contexto da estante e — via `--mast-altura`, logo abaixo — o
-         vão de cima do rail. Nenhum teste pegou, porque nenhum deles
-         mede altura de elemento; quem pegou foi a primeira captura de
-         tela do PC, com o botão de recolher cortado pela faixa escura. */
-      --mast-faixa: 113px;
+           0.92  `line-height`
+           0.16  respiro de cima da lombada
+           0.20  respiro de baixo
+           0.14  as duas bordas (0.07 cada)
+           ----
+           1.42
+
+         Não dá para escrever isso em `em` aqui: `em` resolveria contra a
+         fonte do `:root`, não contra a do `h1`. Então é multiplicador, e
+         `marca-preso.test.js` confere que ele continua sendo a soma
+         dessas quatro declarações — mexer numa delas sem refazer a conta
+         derruba o teste. Medido: 62,4px de fonte dão 88px de marca. */
+      --marca-altura: calc(var(--txt-marca) * 1.42);
+      /* ---------- o corte, que era 110px escritos à mão ----------
+         Ele já esteve em 122 e em 110, sempre no olho, e sempre
+         descrevendo a altura de OUTRO elemento — que é a receita de
+         envelhecer calado. Envelheceu duas vezes: quando o cabeçalho
+         perdeu a linha de contexto (D21) e quando a marca virou a
+         lombada com o nome dentro. O dono viu na tela as duas vezes; na
+         segunda sobravam 8px da caixa do título espiando no alto da
+         janela, medidos a 800, 1200, 1440 e 1920px.
+
+         Agora ele é o respiro de cima MAIS a marca inteira, mais 2px. Os
+         2px são o que sobra da decisão que continua valendo: a
+         `.user-row` tem `margin-top: 14px`, e o corte cai DENTRO dessa
+         margem — 2 dos 14, deixando 12px de ar acima da linha do
+         usuário. Revelar mais que isso não dá ar nenhum: traz a caixa
+         junto, e foi o que a renderização mostrou quando se tentou 24px.
+
+         Os 2px são somados, e não os 12 subtraídos: o ar se mede a
+         partir do topo da LINHA DO USUÁRIO, não do fim da caixa. Escrevi
+         a conta errada na primeira tentativa e a medição mostrou na
+         hora — sobrava mais marca, não menos.
+
+         Medido: 30 + 88 + 2 = 120px, e nada da caixa aparece. */
+      --mast-acima: calc(var(--mast-pad-topo) + var(--marca-altura) + 2px);
+      /* ---------- a faixa que fica, e os 37px que ela devolveu ----------
+         Ela era 76px, virou 113 quando o cabeçalho ganhou a linha de
+         contexto ("Estante · 16 obras"), e voltou para 76 agora — porque
+         a linha de contexto SAIU no D21 e ninguém desfez a conta. Ficou
+         37px grande por todo esse tempo.
+
+         Três coisas leem esta variável, e as três ficaram 37px erradas:
+         a coluna lateral do social, a coluna de contexto da estante e —
+         via `--mast-altura`, logo abaixo — o vão de cima do rail (que
+         media 247px para um cabeçalho de 197). Nenhum teste pegou nas
+         duas vezes, porque nenhum deles mede ALTURA DE ELEMENTO: eles
+         conferem o que o CSS diz, e o CSS dizia com todas as letras um
+         número errado.
+
+         Quem pega agora é a varredura, que abre a página de verdade,
+         rola, e compara esta variável com o que sobra na tela. É a única
+         forma que não depende de alguém lembrar de refazer a conta.
+
+         Medido no Chromium, com a página rolada, a 1200 / 1440 / 1920px:
+         76px. */
+      --mast-faixa: 76px;
       /* ---------- e a altura inteira, derivada ----------
          O rail precisa saber onde o cabeçalho termina, porque ele passa
          POR CIMA (o rail é `--z-tabs`, o cabeçalho é `--z-tabs + 1`).
@@ -5443,6 +5687,56 @@
      alguém de mexer numa e esquecer a outra — a mesma lição do
      `--rail-reserva` (ver rail-parado.test.js). */
   #apresentacao-view { --apres-larg: 680px; }
+  /* ---------- a abertura, e é a única do app inteiro ----------
+     Um momento só, e ele é ESTE: a apresentação é a primeira coisa que
+     alguém vê do Estanty, e a página aparecia inteira de uma vez — hero,
+     dois caminhos, dois cards e seis destaques no mesmo quadro, sem
+     ordem nenhuma. O E7 deu hierarquia à tela parada; isto dá a mesma
+     hierarquia ao instante em que ela nasce, e na mesma ordem: a
+     promessa primeiro, o resto atrás dela.
+
+     ---------- orquestrado quer dizer um relógio só ----------
+     Cinco degraus do MESMO passo, e não cinco animações cada uma com o
+     seu número. `--apres-passo` é atraso, e não duração: o teto de 280ms
+     do D12 vale para o movimento de cada peça (que é `--dur-media`, 220),
+     e a soma dos degraus é a orquestração. Uma peça a mais entra na
+     escada mudando um multiplicador, não inventando um sexto tempo.
+
+     ---------- e só as duas propriedades baratas ----------
+     `transform` e `opacity`. Nada de altura, nada de margem: o navegador
+     resolve estas duas na composição, sem refazer layout a cada quadro.
+
+     ---------- quem pediu menos movimento vê a página, não o vazio ----------
+     A animação vai DE opacidade zero PARA o estado natural, e o estado
+     natural não é escrito em lugar nenhum como `opacity: 0`. Com a regra
+     global de `prefers-reduced-motion` (`animation: none !important`) não
+     sobra preenchimento nenhum: a página simplesmente está lá, inteira,
+     no primeiro quadro. Escrever `opacity: 0` na regra base e contar com
+     a animação para desfazê-lo é o defeito oposto, e ele deixa a tela em
+     branco para quem desligou o movimento.
+
+     ---------- e NADA disto encosta no formulário ----------
+     Esta escada é da apresentação. O `#auth-view` tem um movimento só, e
+     é o dos campos que aparecem na troca de modo (`campo-entra`, lá em
+     cima): a entrada de um campo que não existia, e não decoração do
+     campo em uso. Foco animado, rótulo flutuante e borda que pulsa
+     continuam fora — eles competem com o que a pessoa está digitando. */
+  #apresentacao-view { --apres-passo: 50ms; }
+  @keyframes apres-entra {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  .apresenta-tagline,
+  .apresenta-sub,
+  .apresenta-portas,
+  .apresenta-exemplo,
+  .apresenta-destaques {
+    animation: apres-entra var(--dur-media) var(--ease) both;
+  }
+  .apresenta-sub { animation-delay: calc(var(--apres-passo) * 1); }
+  .apresenta-portas { animation-delay: calc(var(--apres-passo) * 2); }
+  .apresenta-exemplo { animation-delay: calc(var(--apres-passo) * 3); }
+  .apresenta-destaques { animation-delay: calc(var(--apres-passo) * 4); }
   .apresenta-wrap {
     max-width: var(--apres-larg);
     margin: 0 auto;
@@ -5477,12 +5771,27 @@
      dentro de uma barra) — aqui está sozinho, então precisa da própria
      largura. `max-width` em vez de `width` fixo: em 360px ele ocupa quase
      tudo, num monitor ele não vira uma barra esticada sem sentido. */
+  /* ---------- e os dois caminhos deixam de ter o mesmo peso ----------
+     Eles eram 14px e 13,5px — meio pixel de diferença. Quem chega aqui é
+     justamente quem NÃO tem conta (é o que a `PortaDeEntrada` decide, e
+     o comentário do JSX diz), então "Criar conta" é A ação da página e
+     "Já tenho conta" é a saída lateral.
+
+     Medido antes: a ação da tela inteira saía a 14px, MENOR que os 16px
+     do texto descritivo ao lado dela. */
   .apresenta-hero .btn-primary {
     display: block;
     width: 100%;
     max-width: 280px;
     margin: 0 auto;
+    font-size: 1.05rem;
+    padding-top: 13px;
+    padding-bottom: 13px;
   }
+  /* A cor da saída lateral NÃO é decidida aqui: já existe uma regra
+     `.apresenta-portas .link-btn` mais abaixo neste arquivo, com o
+     histórico dela escrito junto. Escrever uma segunda aqui seria letra
+     morta — mesma especificidade, e quem vence é a de baixo. */
   /* ---------- as duas portas ----------
      Empilhadas e não lado a lado: a 360px dois botões na mesma linha
      ficam com 160px cada, e "Já tenho conta" quebra em duas linhas
@@ -5496,15 +5805,15 @@
   }
   /* ---------- o produto, mostrado e não descrito ----------
      São os componentes `Card` de verdade (ver VitrineEntrada.jsx). Aqui
-     eles são amostra, não estante: `pointer-events: none` porque os
-     botões do card chamam a loja e não há sessão para eles mexerem — o
-     mesmo cuidado que a vitrine do PC já tinha. */
+     eles são amostra, não estante — e quem os torna inertes é o atributo
+     `inert` no JSX, que cobre o ponteiro, o teclado e o leitor de tela
+     de uma vez. Havia um `pointer-events: none` neste bloco cobrindo só
+     o primeiro dos três; a medição está no VitrineEntrada.jsx. */
   .apresenta-exemplo {
     margin: 26px 0 0;
     display: grid;
     grid-template-columns: 1fr;
     gap: 12px;
-    pointer-events: none;
   }
   @media (min-width: 720px) {
     .apresenta-exemplo { grid-template-columns: 1fr 1fr; }
@@ -5534,15 +5843,29 @@
      degradê — o app não usa gradiente em cartão nenhum, e uma tentativa
      nesta mesma tela já foi rejeitada). Reaproveitar em vez de desenhar
      de novo mantém as duas telas com a mesma "voz" visual. */
+  /* ---------- hierarquia: os seis SUBTRAEM peso, não ganham ----------
+     Medido a 1440, os seis competiam de igual para igual com o resto da
+     tela: cartão com borda de 2px, fundo próprio e sombra, 29.715px² cada
+     — seis vezes isso é mais mancha do que os dois cards de exemplo
+     juntos. Eram a "grade de recursos" de qualquer landing page.
+
+     A saída foi tirar, não acrescentar: some a moldura, some a sombra,
+     some o fundo. Sobra o ícone, o nome e a descrição — que é o que eles
+     têm a dizer. O único ponto de ousadia da tela volta a ser a frase de
+     efeito, que já era o maior elemento (48px contra 12,5 destes) e agora
+     não disputa mais.
+
+     Nada de texto mudou: os seis verbetes continuam vindo do Guia, e o
+     mapa de ícones continua sendo o mesmo. */
   .apresenta-item {
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: var(--surface);
-    padding: 12px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    padding: 2px 0;
     display: flex;
     gap: 10px;
     align-items: flex-start;
-    box-shadow: 2px 2px 0 var(--ink);
   }
   .apresenta-emo {
     flex: 0 0 auto;
@@ -5555,6 +5878,10 @@
   .apresenta-emo svg { width: 100%; height: 100%; }
   .apresenta-txt { display: flex; flex-direction: column; gap: 3px; }
   .apresenta-nome {
+    /* `<h3>` desde o E10 (ver Apresentacao.jsx): sem isto ele traz a
+       margem e o corpo do navegador, e a coluna do destaque abre um vão
+       de 18px que o `gap: 3px` do `.apresenta-txt` já resolvia. */
+    margin: 0;
     font-size: 12.5px;
     font-weight: 800;
     text-transform: uppercase;
@@ -5738,7 +6065,14 @@
      Escopado na apresentação, e não no `.link-btn`: os dois usos do
      AuthScreen continuam como estão, e ninguém pediu para mexer neles. */
   .apresenta-portas .link-btn {
-    color: var(--ink);
+    /* ---------- e agora ela também pesa menos que a ação ----------
+       Continua NÃO sendo vermelha, que é a decisão registrada acima e
+       segue valendo — `--muted` anda para longe do vermelho, não de
+       volta. O que muda é a hierarquia: medido a 1440, os dois caminhos
+       saíam a 14px e 13,5px, meio pixel de diferença, e quem chega nesta
+       tela é justamente quem não tem conta. "Criar conta" é a ação;
+       este é a saída lateral, e agora dá para ver isso sem ler. */
+    color: var(--muted);
     text-underline-offset: 3px;
     padding: 10px;
   }
@@ -6436,16 +6770,21 @@
        Aqui eles estão, numa linha própria — o cabeçalho preso é bem mais
        alto.
 
-       Medido no Chromium, com a página rolada, o que sobra na tela:
-
-         640px  184     900px  185    1199px  186
-         768px  184    1024px  185    1200px  111
-
        Quem lê esta variável são as colunas que grudam ao lado do
-       conteúdo (a lateral do social e a de contexto da estante). Com
-       113, elas paravam 71px acima do necessário e escorregavam para
-       trás do cabeçalho. */
-    :root { --mast-faixa: 186px; }
+       conteúdo (a lateral do social e a de contexto da estante). Com a
+       medida do PC, elas escorregavam para trás do cabeçalho.
+
+       Ela também envelheceu junto com a do PC, e pelo mesmo motivo: 186
+       descrevia o cabeçalho COM a linha de contexto, que saiu no D21.
+       Remedido agora, com a página rolada, o que sobra na tela:
+
+         640px  151     900px  151    1199px  151
+         800px  151    1024px  151    1200px   76
+
+       Os 151 são estáveis em toda a faixa porque o que fica preso aqui
+       não depende da largura: é a linha do usuário mais a fileira dos
+       quatro destinos, que só quebra abaixo de 560. */
+    :root { --mast-faixa: 151px; }
   }
 
   /* ---------- celular deitado, e o cabeçalho que cresceu ---------- */
@@ -6482,6 +6821,31 @@
        um cabeçalho — então a resposta é a mesma.
 
        Medido depois da mudança, a 844x390: 58px. */
+    /* ---------- e deitado a promessa NÃO entra ----------
+       O telefone deitado tem 390px de altura e cai na faixa do meio pela
+       LARGURA (844 > 560). Ali a frase de efeito seria a terceira coisa
+       empurrando o formulário para fora da tela — medido na auditoria: o
+       cartão de cadastro já tem 602px de altura numa janela de 390, e o
+       título dele já fica fora antes de o teclado abrir. */
+    .auth-promessa { display: none; }
+    /* ---------- deitado, o cabeçalho não sobe: ele fica inteiro ----------
+       Ele herdava o `--mast-acima` da faixa do meio — 120px de corte para
+       um cabeçalho que aqui tem 58. Resultado: ao rolar, o cabeçalho
+       saía POR COMPLETO da tela (medido a 844x390: o fundo dele parava em
+       y=-63), e o telefone deitado ficava sem navegação nenhuma presa no
+       alto, ao contrário do telefone em pé, que mantém a faixa.
+
+       Isto é antigo e não tinha nada a ver com a marca nova: com o corte
+       anterior de 110px o resultado era o mesmo. Quem achou foi a
+       pergunta 4 da varredura, no primeiro dia dela.
+
+       A resposta é a mesma do telefone em pé: nada sobe, tudo fica. E a
+       faixa presa passa a ser a altura real desta barra, medida — as
+       colunas que grudam ao lado do conteúdo leem essa medida. */
+    :root {
+      --mast-acima: 0px;
+      --mast-faixa: 58px;
+    }
     #app-view > .masthead { padding: 8px 0 7px; }
     #app-view .masthead-inner {
       display: flex;
@@ -6490,7 +6854,6 @@
       flex-wrap: wrap;
     }
     #app-view .masthead h1 { font-size: 1.3rem; flex: 0 0 auto; letter-spacing: 0; }
-    #app-view .masthead h1 .bar { display: none; }
     /* O selo sai pelo mesmo motivo do celular: a pessoa sabe quem ela é,
        e aqui ele custa uma linha inteira de uma tela de 390px. */
     #app-view .user-badge { display: none; }

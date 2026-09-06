@@ -26,7 +26,9 @@ const svg = ler("public/icone.svg");
 // `rect` é o fundo (100x100) e fica de fora.
 const barras = [...svg.matchAll(/<rect\s+([^>]*?)\/>/g)]
   .map((m) =>
-    Object.fromEntries([...m[1].matchAll(/(\w[\w-]*)="([^"]*)"/g)].map((a) => [a[1], a[2]]))
+    Object.fromEntries(
+      [...m[1].matchAll(/(\w[\w-]*)="([^"]*)"/g)].map((a) => [a[1], a[2]]),
+    ),
   )
   .filter((r) => r.width !== "100");
 
@@ -37,7 +39,10 @@ describe("o ícone é uma pilha de três livros", () => {
 
   it("as três começam na mesma vertical", () => {
     const xs = new Set(barras.map((b) => b.x));
-    expect([...xs], "a curta encolhe pela direita, como numa pilha real").toHaveLength(1);
+    expect(
+      [...xs],
+      "a curta encolhe pela direita, como numa pilha real",
+    ).toHaveLength(1);
   });
 
   it("a do meio é a curta, e é a única vermelha", () => {
@@ -51,59 +56,66 @@ describe("o ícone é uma pilha de três livros", () => {
   });
 });
 
-describe("o cabeçalho repete a mesma pilha", () => {
+describe("a assinatura horizontal mantém a identidade e a altura do cabeçalho", () => {
+  const marca = ler("src/components/Marca.jsx");
   const bloco = (seletor) => {
-    const m = css.match(new RegExp(`\\${seletor}\\s*\\{([^}]*)\\}`));
-    expect(m, `${seletor} não existe mais no index.css`).toBeTruthy();
-    return m[1];
-  };
-  const largura = (seletor) => {
-    const m = bloco(seletor).match(/width:\s*([\d.]+)%/);
-    expect(m, `${seletor} precisa de uma largura em %`).toBeTruthy();
-    return Number(m[1]);
-  };
-  const recuo = (seletor) => {
-    const m = bloco(seletor).match(/margin-left:\s*([\d.]+)em/);
-    expect(m, `${seletor} precisa de um recuo em em`).toBeTruthy();
-    return Number(m[1]);
+    const inicio = css.indexOf(`${seletor} {`);
+    expect(inicio, `${seletor} não existe`).toBeGreaterThan(-1);
+    return css.slice(inicio, css.indexOf("}", inicio));
   };
 
-  it("são três, e as cores vêm do ícone na mesma ordem", () => {
-    // A lombada é a primeira barra: ela carrega o nome, então o creme é
-    // o contorno em vez do preenchimento.
-    expect(bloco(".masthead h1 .lombada")).toMatch(/border:[^;]*var\(--mast-ink\)/);
-    expect(bloco(".masthead h1 .bar-meio")).toMatch(/background:\s*var\(--red\)/);
-    expect(bloco(".masthead h1 .bar")).toMatch(/background:\s*var\(--mast-ink\)/);
-    // E o vermelho é o do MEIO nos dois, que é o que impede a marca de
-    // virar um bloco vermelho.
-    expect(barras.findIndex((b) => b.fill.toUpperCase() === "#E23B2E")).toBe(1);
+  it("a pilha decorativa fica dentro da lombada junto do nome", () => {
+    expect(marca).toMatch(
+      /className="lombada"[\s\S]*className="marca-pilha" aria-hidden="true"/,
+    );
+    expect(
+      marca.match(/className="marca-livro(?: marca-livro-meio)?"/g),
+    ).toHaveLength(3);
+    expect(marca.match(/className="tarja"/g)).toHaveLength(1);
+    expect(marca.match(/Estanty/g)).toHaveLength(1);
+    expect(marca).not.toMatch(/className="bar /);
   });
 
-  // ---------- o que o cabeçalho NÃO copia do ícone ----------
-  // No ícone as três barras começam na mesma vertical. Aqui elas
-  // afunilam — cada uma mais estreita e mais recuada que a de cima —
-  // porque uma pilha de mesa não fica alinhada pela esquerda, e porque
-  // alinhado lia como três réguas empilhadas. A troca foi olhada na
-  // tela e é deliberada; este teste passou a guardar o funil no lugar
-  // do alinhamento, e não a afrouxar a regra antiga.
-  it("afunila: cada livro é mais estreito que o de cima", () => {
-    expect(largura(".masthead h1 .bar-meio")).toBeLessThan(100);
-    expect(largura(".masthead h1 .bar-fim")).toBeLessThan(largura(".masthead h1 .bar-meio"));
+  it("a barra vermelha tem a mesma proporção do ícone existente", () => {
+    const largura = Number(
+      bloco(".masthead h1 .marca-livro-meio").match(/width:\s*([\d.]+)%/)[1],
+    );
+    expect(largura).toBeCloseTo(
+      (Number(barras[1].width) / Number(barras[0].width)) * 100,
+      2,
+    );
+    expect(bloco(".masthead h1 .marca-livro")).toMatch(
+      /background:\s*var\(--mast-ink\)/,
+    );
+    expect(bloco(".masthead h1 .marca-livro-meio")).toMatch(
+      /background:\s*var\(--red\)/,
+    );
   });
 
-  it("e mais recuado, senão vira um triângulo encostado na margem", () => {
-    expect(recuo(".masthead h1 .bar-fim")).toBeGreaterThan(recuo(".masthead h1 .bar-meio"));
+  it("o símbolo não herda a antiga regra que escondia a pilha no app", () => {
+    expect(bloco(".masthead h1 .marca-pilha")).toMatch(/display:\s*grid/);
+    expect(css).not.toContain("#app-view .masthead h1 .bar");
+    expect(css).not.toMatch(
+      /[^{}]*marca-(?:pilha|livro)[^{]*\{[^}]*display:\s*none/,
+    );
   });
 
-  // ---------- a armadilha que este arquivo existe para pegar ----------
-  // Margem automática aqui centralizaria as barras e apagaria o funil —
-  // e antes das larguras explícitas ela fazia pior: no eixo cruzado de
-  // um `stretch`, `margin: auto` cancela o esticão e a barra colapsa
-  // para largura zero, sem erro nenhum no console. Era exatamente o que
-  // a regra do `#auth-view` fazia, e passava despercebida porque só
-  // valia numa tela.
-  it("ninguém centraliza as barras por margem", () => {
-    const auto = css.match(/\.masthead h1 \.bar[^{]*\{[^}]*margin-(left|right):\s*auto/);
-    expect(auto, "margem automática aqui apaga o funil").toBeNull();
+  it("o multiplicador da altura da marca é a soma do que o h1 declara", () => {
+    const mult = Number(
+      css.match(
+        /--marca-altura:\s*calc\(var\(--txt-marca\)\s*\*\s*([\d.]+)\)/,
+      )?.[1],
+    );
+    expect(mult, "sumiu o `--marca-altura` derivado").toBeGreaterThan(0);
+
+    const h1 = bloco(".masthead h1");
+    const lomb = bloco(".masthead h1 .lombada");
+    const linha = Number(h1.match(/line-height:\s*([\d.]+)/)[1]);
+    // `padding: cima lados baixo`
+    const pad = lomb.match(/padding:\s*([\d.]+)em\s+[\d.]+em\s+([\d.]+)em/);
+    const borda = Number(lomb.match(/border:\s*([\d.]+)em/)[1]);
+    const soma = linha + Number(pad[1]) + Number(pad[2]) + borda * 2;
+
+    expect(mult).toBeCloseTo(soma, 2);
   });
 });
