@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useStore } from "../store/useStore";
 import { filtrarObras } from "../lib/filtros";
+import { chaveDoContexto, ordemEstavel } from "../lib/ordem-estavel";
 
 // ---------- A lista que está na tela ----------
 // A porta única para "o que o filtro deixou passar". Existe porque ela
@@ -35,18 +36,26 @@ export function useObrasFiltradas() {
   const ordem = useStore((s) => s.ordem);
   const mostrarArquivadas = useStore((s) => s.mostrarArquivadas);
 
-  return useMemo(
-    () =>
-      filtrarObras(obras, {
-        aba,
-        busca,
-        tipo: filtroTipo,
-        tags: tagsAtivas,
-        modoTag,
-        notaMin,
-        ordem,
-        mostrarArquivadas,
-      }),
-    [obras, aba, busca, filtroTipo, tagsAtivas, modoTag, notaMin, ordem, mostrarArquivadas]
-  );
+  return useMemo(() => {
+    const criterios = {
+      aba,
+      busca,
+      tipo: filtroTipo,
+      tags: tagsAtivas,
+      modoTag,
+      notaMin,
+      ordem,
+      mostrarArquivadas,
+    };
+    // ---------- e a ordem passa por um congelador ----------
+    // `filtrarObras` responde "qual é a ordem certa AGORA". Marcar um
+    // capítulo muda essa resposta na hora, e a obra saltava para o topo
+    // com o dedo ainda em cima dela. O `ordemEstavel` guarda a ordem em
+    // que a lista foi montada e a mantém enquanto o conjunto e o
+    // contexto forem os mesmos — o cabeçalho dele explica quando ela é
+    // descartada. Fica AQUI, e não dentro do `filtrarObras`, porque
+    // aquele é uma função pura que outras telas (a estante pública, a
+    // do amigo) chamam sem nada disso.
+    return ordemEstavel(filtrarObras(obras, criterios), chaveDoContexto(criterios));
+  }, [obras, aba, busca, filtroTipo, tagsAtivas, modoTag, notaMin, ordem, mostrarArquivadas]);
 }

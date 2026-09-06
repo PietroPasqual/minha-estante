@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import Capa from "../../components/Capa";
@@ -9,6 +9,7 @@ import { agruparEmPastas } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
 import { estaArquivada } from "../../lib/arquivo";
 import { capTravado } from "../../lib/releitura";
+import { esquecerOrdem } from "../../lib/ordem-estavel";
 import Skeleton from "../../components/Skeleton";
 import Vazio from "../../components/Vazio";
 import CardEditorial from "../../components/CardEditorial";
@@ -314,6 +315,18 @@ export default function Estante() {
   // quem precisava da lista do lado de fora não tinha como pedi-la — e
   // derivava por conta própria, errado. Ver o cabeçalho do hook.
   const lista = useObrasFiltradas();
+
+  // ---------- sair da estante devolve a ordem de verdade ----------
+  // Enquanto você está aqui, a lista não se reordena embaixo do dedo
+  // (`lib/ordem-estavel.js`). O preço disso é a ordem congelada nunca
+  // se atualizar sozinha, e a fronteira natural para descongelar é
+  // esta: ir ao Social, ao Perfil ou ao Em alta desmonta a estante, e
+  // voltar traz o que você leu no topo.
+  //
+  // No desmonte, e não na montagem: limpar ao montar apagaria o retrato
+  // que a primeira renderização acabou de tirar — o `useEffect` roda
+  // DEPOIS do desenho.
+  useEffect(() => esquecerOrdem, []);
 
   // Obras com a mesma coleção (2+) viram uma pilha — regra em lib/pastas.js
   const entradas = useMemo(() => agruparEmPastas(lista), [lista]);

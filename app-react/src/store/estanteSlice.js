@@ -38,6 +38,7 @@ import { publicarAtividades } from "../services/feedService";
 import { conferirVarias, buscarCapasDe } from "../services/capitulosService";
 import { semCapa, aplicarCapas, resumoDasCapas } from "../lib/capas";
 import { calcularStreak, melhorStreak } from "../lib/streak";
+import { esquecerOrdem } from "../lib/ordem-estavel";
 import { cruzouMarco } from "../lib/marcos";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
 import {
@@ -49,6 +50,8 @@ import {
 import { trocarObra, porObra, trocarVarias, semObra, inserirObra } from "../lib/obras";
 import {
   chegouAoFim,
+  limitarAoTotal,
+  avisoDeTeto,
   capTravado,
   statusTravado,
   avisoDeStatusTravado,
@@ -256,6 +259,10 @@ export const criarEstanteSlice = (set, get) => ({
   carregarObras: async () => {
     const { user } = get();
     if (!user) return;
+    // A ordem da tela é congelada enquanto você mexe nela (ver
+    // `lib/ordem-estavel.js`). Uma carga é começo de tudo — inclusive
+    // troca de conta —, então o retrato antigo não vale mais.
+    esquecerOrdem();
     // A resposta desta carga pode chegar depois de a pessoa ter saído e
     // entrado com outra conta. Ver lib/conta.js.
     const minha = guardaDeConta(get);
@@ -637,7 +644,19 @@ export const criarEstanteSlice = (set, get) => ({
     // contagem de releitura valer alguma coisa — ver lib/releitura.js.
     if (capTravado(obra)) return;
     const antes = Number(obra.chapter) || 0;
-    const novo = Math.max(0, antes + delta);
+    // O teto do total, e o piso do zero. Ver `limitarAoTotal` em
+    // lib/releitura.js para o porquê de ele não rebaixar quem já
+    // passou.
+    const pedido = Math.max(0, antes + delta);
+    const novo = limitarAoTotal(obra, pedido);
+    if (novo === antes) {
+      // Nada mudou. Se foi o teto que segurou, diga — um `+` que não
+      // faz nada e não explica é o mesmo botão quebrado de sempre. O
+      // aviso não aparece quando a obra ACABOU de chegar ao fim: lá
+      // quem fala é o "🏁 Chegou ao fim", com o Desfazer junto.
+      if (pedido > novo) get().mostrarToast(avisoDeTeto(obra));
+      return;
+    }
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
     if (delta > 0) {
       const meta = registrarLeitura(delta); // conta para a meta semanal
@@ -868,10 +887,17 @@ export const criarEstanteSlice = (set, get) => ({
 
   // Define o capítulo digitado direto no card (grava na hora, sem esperar).
   definirCap: async (id, valor) => {
-    const novo = Math.max(0, Number(valor) || 0);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     if (capTravado(obra)) return; // mesma trava do +/−
+    // O mesmo teto do +, porque é o mesmo número: digitar 500 numa obra
+    // de 206 é a outra porta para a lista de capítulos inventados.
+    const pedido = Math.max(0, Number(valor) || 0);
+    const novo = limitarAoTotal(obra, pedido);
+    // O aviso do teto sai antes do resto e só quando ninguém mais vai
+    // falar: se o valor cortado ainda atravessa o fim, quem aparece é o
+    // "🏁 Chegou ao fim" lá embaixo.
+    if (pedido > novo && !chegouAoFim(obra, novo)) get().mostrarToast(avisoDeTeto(obra));
 
     // cancela uma gravação agrupada pendente desta obra: senão o timer
     // dispararia depois e sobrescreveria o valor digitado. `antes` é o
