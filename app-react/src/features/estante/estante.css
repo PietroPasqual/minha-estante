@@ -836,21 +836,153 @@
      "4 obras · 7 ep. · toque para abrir" virando uma coluna de letras.
      Na grade ela vira uma PILHA: capas em cima, texto embaixo, como o
      tile ao lado. Mesma marcação, mesmo componente — só a direção muda,
-     que é o que a grade pedia desde que existe. */
+     que é o que a grade pedia desde que existe.
+
+     ---------- e a pilha ficava perdida dentro do cartão ----------
+     Foto do app instalado, telefone de 412px: ao lado de um tile a
+     pasta era uma caixa quase vazia. A causa é a grade, e não o cartão:
+     os itens de uma linha esticam juntos (`align-items: stretch`), e a
+     altura de quem manda é o tile — capa de `aspect-ratio: 2/3` mais
+     nome e contador, 319px medidos a 390. A pasta punha 72px de capinhas
+     lá dentro e deixava os outros ~180 vazios.
+
+     Então o leque passa a ocupar a MESMA caixa que a capa do tile
+     ocupa — `aspect-ratio: 2/3`, largura inteira da coluna — com as
+     capas em porcentagem, e não nos 40×58px fixos da linha. O cartão
+     deixa de ser uma caixa vazia porque o conteúdo dele finalmente tem o
+     tamanho do vizinho, e não porque ganhou enchimento. */
   .grade .pasta {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
-    padding: 10px;
+    gap: 0;
+    /* o mesmo respiro do tile, para as duas colunas alinharem a capa na
+       mesma altura: 7px em volta, 9px embaixo */
+    padding: 7px 7px 9px;
     margin-bottom: 0;
+    position: relative;
   }
-  .grade .pasta-covers { width: 100%; height: 72px; }
-  /* centraliza o leque de capas na coluna, em vez de encostá-lo à
-     esquerda como na linha */
-  .grade .mini-cover:nth-child(1) { left: calc(50% - 37px); }
-  .grade .mini-cover:nth-child(2) { left: calc(50% - 20px); }
-  .grade .mini-cover:nth-child(3) { left: calc(50% - 3px); }
+  /* A faixa do topo que todo tile tem. No tile ela é o status (vermelho
+     lendo, verde finalizado…); a pasta não tem status — tem obras com
+     status diferentes —, então a dela é a própria tinta: a mesma faixa,
+     dizendo "isto não é uma obra". */
+  .grade .pasta::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: var(--ink);
+    border-bottom: 2px solid var(--ink);
+    border-radius: 8px 8px 0 0;
+  }
+  .grade .pasta-covers {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    margin-top: 6px;
+  }
+  /* ---------- o leque, em porcentagem ----------
+     Cada capa continua sendo uma capa (2/3), com 58% da largura da
+     caixa: as três abrem em leque a partir do centro em vez de ficarem
+     empilhadas num canto. A do meio fica por cima — é a que o olho pega
+     primeiro, e é ela que carrega o giro menor. */
+  .grade .mini-cover {
+    left: 50%;
+    top: 50%;
+    width: 58%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    border-radius: 7px;
+    box-shadow: 0 2px 8px rgba(var(--ink-rgb), 0.28);
+  }
+  .grade .mini-cover:nth-child(1) {
+    transform: translate(-50%, -50%) translateX(-31%) rotate(-9deg);
+    z-index: 1;
+  }
+  .grade .mini-cover:nth-child(2) {
+    transform: translate(-50%, -50%) rotate(-1deg);
+    z-index: 3;
+  }
+  .grade .mini-cover:nth-child(3) {
+    transform: translate(-50%, -50%) translateX(31%) rotate(9deg);
+    z-index: 2;
+  }
+  /* ---------- e a pasta de DUAS obras ficava torta ----------
+     O leque de três abre para os dois lados a partir do centro. Com duas
+     capas as posições 1 e 2 são "esquerda" e "centro", e a pilha inteira
+     escorava para a esquerda, com o vão à direita. Metade das pastas do
+     dono tem duas obras (o mangá e o anime da mesma história), então é o
+     caso comum, não a exceção.
+
+     `:first-child:nth-last-child(2)` é "sou o primeiro E faltam dois
+     para o fim", isto é, o leque tem exatamente dois filhos — e ele só
+     tem dois quando são duas capas: o selo "+N" entra no mesmo pai, mas
+     só existe a partir de quatro obras, quando as capas já são três. */
+  .grade .mini-cover:first-child:nth-last-child(2) {
+    transform: translate(-50%, -50%) translateX(-19%) rotate(-7deg);
+  }
+  .grade .mini-cover:first-child:nth-last-child(2) ~ .mini-cover {
+    transform: translate(-50%, -50%) translateX(19%) rotate(7deg);
+  }
+  /* O selo sobe para cima do leque, no lugar em que o tile põe a
+     estrela. Fora dali ele custava uma linha inteira de texto — e a
+     linha que ele tirava era a do título, que é o que se lê. */
+  .grade .pasta-badge {
+    position: absolute;
+    top: 13px;
+    left: 13px;
+    z-index: 4;
+    margin-bottom: 0;
+    box-shadow: 0 1px 4px rgba(var(--ink-rgb), 0.35);
+  }
   .grade .pasta-info { flex: none; }
+  /* Título e contador com o corpo do tile ao lado: as duas colunas são a
+     mesma lista, e liam com tamanhos diferentes. */
+  .grade .pasta .card-title {
+    margin: 8px 0 0;
+    font-size: 0.95rem;
+    line-height: 1.05;
+    text-transform: uppercase;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    /* as duas linhas reservadas do `.tile-nome`: sem elas a contagem da
+       pasta subia uma linha em relação ao "cap. 374 / 700" do vizinho */
+    min-height: 2.1em;
+  }
+  .grade .pasta-meta { margin-top: 4px; }
+  .grade .pasta-dica { display: none; }
+  /* ---------- "+3", e não uma quarta capa ----------
+     A pilha mostra três; a pasta pode ter seis. O selo fica no canto de
+     baixo, do lado oposto ao "PASTA", e some quando não há o que
+     esconder (o componente nem o desenha). */
+  .pasta-mais {
+    position: absolute;
+    /* Na LINHA o leque tem 78×66px e a capa 40 de largura: um selo
+       dentro dele cobriria a terceira capa inteira. Ele fica pendurado
+       no canto, com uma borda da cor do cartão separando-o do que está
+       atrás. Na grade, onde a caixa é a capa inteira, ele volta para
+       dentro (regra abaixo). */
+    right: -4px;
+    bottom: -4px;
+    z-index: 4;
+    background: var(--ink);
+    color: var(--paper);
+    border: 2px solid var(--surface);
+    border-radius: 999px;
+    padding: 0 5px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.6;
+  }
+  .grade .pasta-mais {
+    right: 6%;
+    bottom: 13%;
+    padding: 2px 8px;
+    font-size: 11px;
+    line-height: 1.5;
+    box-shadow: 0 1px 4px rgba(var(--ink-rgb), 0.35);
+  }
   .pasta-badge svg { width: 12px; height: 12px; }
   /* publicar a coleção aberta: fica ABAIXO do cabeçalho, não dentro dele.
      No cabeçalho ele seria o quarto item de um flex que já quebra a 360px,

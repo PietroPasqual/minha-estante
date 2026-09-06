@@ -70,6 +70,16 @@
        E no manifest.json, e as duas cópias já tinham divergido (só uma
        tinha fundo). Ver public/icone.svg para o resto do motivo. -->
   <link rel="icon" type="image/svg+xml" href="/icone.svg" />
+  <!-- ---------- e o PNG, para quem não lê SVG ----------
+       O navegador escolhe o primeiro formato que entende, então o Chrome
+       e o Firefox continuam no SVG acima — esta linha é para os robôs.
+       Boa parte deles só lê bitmap, e o que um robô faz quando não acha
+       um ícone que entenda é ficar com o que guardou da última vez: foi
+       assim que o "E" antigo continuou aparecendo ao lado do resultado
+       de busca meses depois de a marca virar a pilha. O arquivo já
+       existia, declarado no manifest.json; o que faltava era ele estar
+       AQUI, no HTML, que é o que esses leitores abrem. -->
+  <link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png" />
   <!-- ---------- o único ícone que o Safari lê ----------
        O iOS NÃO lê o manifest.json para escolher ícone, e não aceita SVG
        nesse papel. Sem esta linha, quem instalava pela tela inicial do

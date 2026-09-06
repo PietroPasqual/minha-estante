@@ -90,3 +90,39 @@ describe("todo ícone do manifest existe em public/", () => {
     expect((manifest.icons || []).length).toBeGreaterThan(0);
   });
 });
+
+// ---------- a prévia do link é a marca vista por quem não abriu o app ----
+// Ela vive em `public/previa.png`, é anunciada no `og:image` com largura
+// e altura escritas à mão, e ninguém que usa o app olha para ela — o que
+// a torna o lugar perfeito para uma marca velha sobreviver. Foi o que
+// aconteceu: o ícone virou a pilha de três livros e a prévia continuou
+// com o "E" de retângulos, aparecendo no resultado de busca.
+//
+// Nenhum teste sabe se o DESENHO está velho (para isso existe o
+// `docs/marca/previa.mjs`, que gera a imagem a partir da assinatura do
+// cabeçalho). O que dá para segurar é o resto: o arquivo existe, e as
+// medidas anunciadas são as do arquivo — uma prévia com tamanho
+// declarado errado é recortada pelo WhatsApp e pelas redes.
+describe("a prévia do link existe e mede o que o HTML diz", () => {
+  const meta = (prop) => html.match(new RegExp(`property="${prop}" content="([^"]+)"`))?.[1];
+
+  // O cabeçalho de um PNG é fixo: assinatura de 8 bytes, e o IHDR traz
+  // largura e altura como dois inteiros de 32 bits a partir do byte 16.
+  const medirPng = (p) => {
+    const b = readFileSync(caminho(p));
+    return { largura: b.readUInt32BE(16), altura: b.readUInt32BE(20) };
+  };
+
+  it("o og:image aponta para um arquivo que está em public/", () => {
+    const url = meta("og:image");
+    expect(url, "sem og:image o link vira uma linha de texto cinza").toBeTruthy();
+    const arquivo = new URL(url).pathname;
+    expect(existe(`public${arquivo}`), `${arquivo} não está em public/`).toBe(true);
+  });
+
+  it("a largura e a altura anunciadas são as da imagem", () => {
+    const { largura, altura } = medirPng(`public${new URL(meta("og:image")).pathname}`);
+    expect(largura).toBe(Number(meta("og:image:width")));
+    expect(altura).toBe(Number(meta("og:image:height")));
+  });
+});

@@ -3122,7 +3122,6 @@
   .tile.st-comecar::before { background: var(--blue); }
   .tile.st-finalizado::before { background: var(--green); }
   .tile.st-em_pausa::before { background: var(--purple); }
-  .tile.tile-pasta::before { background: var(--ink); }
   .tile-cover.quebrada { visibility: hidden; }
   .tile-fav.on { color: var(--gold); }
   .tile-ph + .tile-fav.on {

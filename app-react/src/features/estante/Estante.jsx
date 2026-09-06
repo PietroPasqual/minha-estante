@@ -251,6 +251,17 @@ function Pasta({ serie, membros }) {
             onCarregou={(url) => confirmarCapaFuncionando(m.id, url)}
           />
         ))}
+        {/* ---------- as obras que o leque não mostra ----------
+            A pilha desenha no máximo três capas, e a pasta do dono tinha
+            seis: o cartão dizia "6 obras" e mostrava três, sem nada que
+            ligasse os dois números. O selo é `aria-hidden` porque a
+            contagem já está no texto abaixo e no `aria-label` do cartão —
+            repeti-la faria o leitor de tela ouvir "mais 3" solto. */}
+        {membros.length > 3 && (
+          <span className="pasta-mais mono" aria-hidden="true">
+            +{membros.length - 3}
+          </span>
+        )}
       </div>
       <div className="pasta-info">
         <span className="pasta-badge">
@@ -258,7 +269,15 @@ function Pasta({ serie, membros }) {
         </span>
         <h3 className="card-title display">{serie}</h3>
         <div className="pasta-meta mono">
-          {membros.length} obras{lido ? ` · ${lido}` : ""} · toque para abrir
+          {membros.length} obras{lido ? ` · ${lido}` : ""}
+          {/* ---------- a dica cabe na linha, e na grade não cabia ----------
+              Na coluna da grade "· toque para abrir" empurrava a contagem
+              para duas ou três linhas ("toque para" numa, "abrir" na
+              outra), e ela é justamente a parte dispensável: o cartão
+              inteiro é o alvo, tem cursor de mão e já se anuncia como
+              "Abrir pasta …". Some por CSS na grade e continua na lista,
+              onde a linha é larga e sobra espaço. */}
+          <span className="pasta-dica"> · toque para abrir</span>
         </div>
       </div>
     </div>

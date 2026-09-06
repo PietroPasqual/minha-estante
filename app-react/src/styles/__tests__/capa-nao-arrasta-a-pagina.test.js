@@ -60,6 +60,12 @@ const declaracao = (corpo, prop) => {
 // continuar verde por engano.
 const CAPAS_QUE_ESTICAM = [
   { capa: ".tile-cover", grade: ".grade", onde: "o modo Grade da estante" },
+  // O leque da pasta na grade: as três capinhas deixaram de medir 40×58px
+  // fixos e passaram a valer uma porcentagem da caixa, para ocuparem o
+  // mesmo espaço que a capa do tile ao lado. Elas são `position:
+  // absolute`, então não entram no min-content de coluna nenhuma — mas a
+  // grade em que moram é a mesma `.grade`, e é ela que a linha confere.
+  { capa: ".grade .mini-cover", grade: ".grade", onde: "o leque da pasta, no modo Grade" },
 ];
 
 describe("capa que estica não arrasta a página para o lado", () => {
