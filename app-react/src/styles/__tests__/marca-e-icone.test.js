@@ -125,6 +125,37 @@ describe("o cabeçalho repete a mesma pilha", () => {
     expect(profundidade, "a regra está dentro de um bloco `@media`").toBe(0);
   });
 
+  // ---------- o corte do cabeçalho preso conhece a altura da marca ----------
+  // `--mast-acima` diz quanto do cabeçalho sobe e sai ao rolar. Ele já
+  // esteve em 122px e em 110px, sempre escrito à mão, e envelheceu as
+  // duas vezes — a última delas deixando 8px da caixa do título espiando
+  // no alto da janela, que foi o que o dono viu na tela.
+  //
+  // Hoje ele é derivado da altura da marca, e essa altura é o tamanho da
+  // fonte vezes `1.42`. O multiplicador não pode ser um número solto: ele
+  // é a soma do que a própria `.masthead h1` declara, em `em`. Este teste
+  // refaz a soma a partir do CSS e compara — mexer no `line-height`, no
+  // respiro ou na borda da lombada sem refazer a conta derruba aqui.
+  //
+  // (Em `em` de verdade não dá: fora do `h1`, `em` resolveria contra a
+  // fonte do `:root`, que é outra.)
+  it("o multiplicador da altura da marca é a soma do que o h1 declara", () => {
+    const mult = Number(
+      css.match(/--marca-altura:\s*calc\(var\(--txt-marca\)\s*\*\s*([\d.]+)\)/)?.[1]
+    );
+    expect(mult, "sumiu o `--marca-altura` derivado").toBeGreaterThan(0);
+
+    const h1 = bloco(".masthead h1");
+    const lomb = bloco(".masthead h1 .lombada");
+    const linha = Number(h1.match(/line-height:\s*([\d.]+)/)[1]);
+    // `padding: cima lados baixo`
+    const pad = lomb.match(/padding:\s*([\d.]+)em\s+[\d.]+em\s+([\d.]+)em/);
+    const borda = Number(lomb.match(/border:\s*([\d.]+)em/)[1]);
+    const soma = linha + Number(pad[1]) + Number(pad[2]) + borda * 2;
+
+    expect(mult).toBeCloseTo(soma, 2);
+  });
+
   // ---------- a armadilha que este arquivo existe para pegar ----------
   // Margem automática aqui centralizaria as barras e apagaria o funil —
   // e antes das larguras explícitas ela fazia pior: no eixo cruzado de

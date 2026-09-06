@@ -931,6 +931,64 @@ SVG. O maskable continua sendo o único diferente: fundo sangrando até a
 borda e conteúdo a 80%, dentro da zona segura que o launcher do Android
 corta.
 
+### O cabeçalho preso, e dois números que descreviam outro elemento (D30)
+
+O dono viu, numa foto do monitor, que ao rolar a página **sobrava um
+pedaço do título** no alto. Medido: 8px da caixa da marca, a 800, 1200,
+1440 e 1920px.
+
+**A causa.** O `.masthead` do app é `sticky` com `top` negativo: parte
+sobe e sai, parte fica. Duas medidas de CSS descreviam esse arranjo, e as
+duas descreviam a **altura de outro elemento** — a receita de envelhecer
+calado que este documento já registrou três vezes. As duas envelheceram:
+
+| | dizia | media | desde quando |
+|---|---|---|---|
+| `--mast-acima` (o que sai) | 110px | precisava de 120 | a marca virou a lombada |
+| `--mast-faixa` (o que fica) | 113px | 76px | o D21 tirou a linha de contexto |
+
+O segundo é o mais grave e não tinha sido notado por ninguém: o vão de
+cima do rail, que soma as duas, reservava **247px para um cabeçalho de
+197**.
+
+**O conserto.** `--mast-acima` deixa de ser escrito à mão e passa a ser
+derivado: o respiro de cima do cabeçalho, mais a altura da marca, mais
+2px. A altura da marca é o tamanho da fonte dela vezes `1.42`, que é a
+soma do que a própria `.masthead h1` declara (`line-height` 0.92 +
+respiros 0.16 e 0.20 + bordas 0.07×2). Em `em` não dava: fora do `h1`,
+`em` resolveria contra a fonte do `:root`. Então é multiplicador, e um
+teste refaz a soma a partir do CSS e compara — mexer numa das quatro
+declarações sem refazer a conta derruba o teste. Conferido: trocando
+1.42 por 1.30, ele cai.
+
+`--mast-faixa` continua um número por contexto (76 no PC, 151 na faixa do
+meio), mas agora **medido**, e com um vigia que não depende de ninguém
+lembrar.
+
+**O vigia.** A varredura ganhou a pergunta 4, que é a primeira dela a
+rolar a página: com a estante rolada, nada da marca pode sobrar na tela,
+e a faixa presa tem de medir o que `--mast-faixa` promete. Nenhum teste
+de CSS pegou nenhum dos dois defeitos, e não podia — eles conferem o que
+o arquivo **diz**, e o arquivo dizia um número errado com todas as
+letras. Só medindo o elemento desenhado a conta fecha. Conferido nos dois
+sentidos: com os valores antigos injetados, a pergunta 4 acusa as duas
+coisas.
+
+**E ela achou um terceiro, no primeiro dia.** No telefone **deitado** o
+cabeçalho herdava o corte da faixa do meio — 120px para um cabeçalho de
+58 —, então ao rolar ele saía **por completo** da tela, e o aparelho
+ficava sem navegação nenhuma presa no alto, ao contrário do telefone em
+pé. Era antigo e não tinha relação com a marca nova: com o corte anterior
+de 110px o resultado era o mesmo. Deitado agora não sobe nada
+(`--mast-acima: 0`), como em pé, e a faixa presa é a altura real da
+barra (58px).
+
+O `faixa-do-meio.test.js` mudou junto, e estava certo em cair: o filtro
+dele para "a definição do PC" era "toda regra fora de um `max-width`", o
+que passou a pegar duas quando entrou um terceiro contexto (o deitado, que
+é `max-height`). O conserto foi dizer melhor qual é a do PC, não afrouxar
+a contagem — e o teste ganhou os dois casos novos.
+
 ### Riscos conhecidos
 
 3. ~~**O que foi visto, e o que não foi.**~~ **Fechada no D22.** As

@@ -71,18 +71,25 @@ for (const caminho of CAMINHOS) {
 if (!chromium) {
   console.error(
     "Playwright não encontrado. Instale-o (`npm i --no-save playwright`) ou aponte " +
-      "PLAYWRIGHT_MODULE para o `index.mjs` dele."
+      "PLAYWRIGHT_MODULE para o `index.mjs` dele.",
   );
   process.exit(1);
 }
 
 const AGORA = Math.floor(Date.now() / 1000);
 const SESSAO = {
-  access_token: "t", token_type: "bearer", expires_in: 3600,
-  expires_at: AGORA + 3600, refresh_token: "r",
+  access_token: "t",
+  token_type: "bearer",
+  expires_in: 3600,
+  expires_at: AGORA + 3600,
+  refresh_token: "r",
   user: {
-    id: "u1", aud: "authenticated", role: "authenticated", email: "leitor@x.test",
-    created_at: "2024-03-02T10:00:00.000Z", app_metadata: {},
+    id: "u1",
+    aud: "authenticated",
+    role: "authenticated",
+    email: "leitor@x.test",
+    created_at: "2024-03-02T10:00:00.000Z",
+    app_metadata: {},
     user_metadata: { display_name: "Pietro" },
   },
 };
@@ -90,22 +97,37 @@ const HOST = "https://estanty-demo.supabase.co";
 
 // Nomes longos e sem espaço de propósito: é o que estoura grade.
 const NOMES = [
-  "I'M THE MAX-LEVEL NEWBIE", "JUJUTSU KAISEN", "ELECEED", "말년용사",
-  "Omniscient Reader's Viewpoint", "The Beginning After The End",
-  "Nano Machine", "SSS-Class Suicide Hunter",
+  "I'M THE MAX-LEVEL NEWBIE",
+  "JUJUTSU KAISEN",
+  "ELECEED",
+  "말년용사",
+  "Omniscient Reader's Viewpoint",
+  "The Beginning After The End",
+  "Nano Machine",
+  "SSS-Class Suicide Hunter",
 ];
 // 1200x1800: o tamanho de uma capa DE VERDADE. Ver o cabeçalho.
 const capa = (n) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800"><rect width="1200" height="1800" fill="hsl(${n * 47},55%,42%)"/></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800"><rect width="1200" height="1800" fill="hsl(${n * 47},55%,42%)"/></svg>`,
   )}`;
 const OBRAS = Array.from({ length: 39 }, (_, i) => ({
-  id: `o${i}`, user_id: "u1", name: NOMES[i % NOMES.length], tipo: "manga",
+  id: `o${i}`,
+  user_id: "u1",
+  name: NOMES[i % NOMES.length],
+  tipo: "manga",
   status: ["lendo", "comecar", "em_pausa", "finalizado"][i % 4],
-  chapter: 265 + i, last_chapter: 271 + i, tags: ["acao"], rating: 9,
-  favorite: i % 4 === 0, cover_url: capa(i + 1), serie: null,
+  chapter: 265 + i,
+  last_chapter: 271 + i,
+  tags: ["acao"],
+  rating: 9,
+  favorite: i % 4 === 0,
+  cover_url: capa(i + 1),
+  serie: null,
   updated_at: new Date(Date.now() - i * 8e7).toISOString(),
-  created_at: "2025-01-01", arquivada_em: null, releituras: 0,
+  created_at: "2025-01-01",
+  arquivada_em: null,
+  releituras: 0,
 }));
 
 // Roda DENTRO da página. Tudo o que ela devolve é texto pronto para o
@@ -135,16 +157,20 @@ const AUDITORIA = () => {
       const sa = getComputedStyle(a);
       if (criaBloco(sa)) {
         presos.push(
-          `${nome(el)} preso em ${nome(a)} [transform=${sa.transform} will-change=${sa.willChange} contain=${sa.contain} filter=${sa.filter}]`
+          `${nome(el)} preso em ${nome(a)} [transform=${sa.transform} will-change=${sa.willChange} contain=${sa.contain} filter=${sa.filter}]`,
         );
         break;
       }
       a = a.parentElement;
     }
     const b = el.getBoundingClientRect();
-    if (b.width > 0 && b.height > 0 && (b.right > J.w + 1 || b.left < -1 || b.bottom > J.h + 1 || b.top < -1))
+    if (
+      b.width > 0 &&
+      b.height > 0 &&
+      (b.right > J.w + 1 || b.left < -1 || b.bottom > J.h + 1 || b.top < -1)
+    )
       foraDaJanela.push(
-        `${nome(el)} (${Math.round(b.left)},${Math.round(b.top)})-(${Math.round(b.right)},${Math.round(b.bottom)}) em janela ${J.w}x${J.h}`
+        `${nome(el)} (${Math.round(b.left)},${Math.round(b.top)})-(${Math.round(b.right)},${Math.round(b.bottom)}) em janela ${J.w}x${J.h}`,
       );
   }
 
@@ -153,7 +179,8 @@ const AUDITORIA = () => {
   if (transbordo > 1)
     for (const el of document.querySelectorAll("body *")) {
       const b = el.getBoundingClientRect();
-      if (b.right > J.w + 1 && b.width > 0) culpados.push(`${nome(el)} dir=${Math.round(b.right)}`);
+      if (b.right > J.w + 1 && b.width > 0)
+        culpados.push(`${nome(el)} dir=${Math.round(b.right)}`);
     }
   return {
     transbordo,
@@ -161,6 +188,69 @@ const AUDITORIA = () => {
     presos: [...new Set(presos)],
     foraDaJanela: [...new Set(foraDaJanela)],
   };
+};
+
+// ---------- pergunta 4: o cabeçalho preso mede o que ele diz medir ----------
+// Esta roda com a página ROLADA, uma vez por largura, e é a única aqui
+// que não é sobre transbordo.
+//
+// O `.masthead` do app é `sticky` com `top` negativo: parte dele sobe e
+// sai, e o resto fica. Duas medidas de CSS descrevem esse arranjo — o
+// quanto sai (`--mast-acima`) e o quanto fica (`--mast-faixa`) —, e as
+// duas descrevem a ALTURA DE OUTRO ELEMENTO. É a receita de envelhecer
+// calado, e as duas envelheceram:
+//
+//   `--mast-faixa` ficou 37px grande quando a linha de contexto saiu do
+//   cabeçalho (D21) e ninguém desfez a conta. O vão de cima do rail, que
+//   soma as duas, reservava 247px para um cabeçalho de 197.
+//
+//   `--mast-acima` ficou pequeno quando a marca virou a lombada com o
+//   nome dentro: sobravam 8px da caixa do título espiando no alto da
+//   janela, e o dono viu isso numa foto do monitor.
+//
+// Nenhum teste de CSS pegou nenhuma das duas, e não podia: eles conferem
+// o que o arquivo DIZ, e o arquivo dizia um número errado com todas as
+// letras. Só medindo o elemento desenhado a conta fecha.
+const CABECALHO_PRESO = () => {
+  const mh = document.querySelector("#app-view > .masthead");
+  if (!mh) return [];
+  const cs = getComputedStyle(mh);
+  // Só onde o arranjo "parte sobe, parte fica" existe, e é o `top`
+  // negativo que o define. No telefone em pé o cabeçalho inteiro fica
+  // (`top: 0`) e a marca APARECE de propósito — cobrar o contrário ali
+  // seria acusar o desenho certo.
+  if (cs.position !== "sticky" || parseFloat(cs.top) >= 0) return [];
+  const r = mh.getBoundingClientRect();
+  const erros = [];
+
+  // 1. nada da marca pode sobrar. Ela é o que SOBE e sai; um pedaço dela
+  //    na tela é o corte no lugar errado.
+  const h1 = mh.querySelector("h1");
+  if (h1) {
+    const a = h1.getBoundingClientRect();
+    if (a.bottom > 0)
+      erros.push(
+        `sobra ${Math.round(a.bottom)}px da marca no alto (--mast-acima curto demais)`,
+      );
+  }
+
+  // 2. e o que fica tem de ser o que a variável promete. Quem lê essa
+  //    promessa são as colunas que grudam ao lado do conteúdo e o vão de
+  //    cima do rail — elas erram junto, e em silêncio.
+  const diz = parseFloat(cs.getPropertyValue("--mast-faixa"));
+  const eh = r.bottom;
+  if (eh <= 0) {
+    // Corte maior que o cabeçalho inteiro: ele não fica, ele SAI. A tela
+    // perde a navegação presa no alto sem ninguém ter pedido isso.
+    erros.push(
+      `a faixa presa some por completo (fundo em ${Math.round(eh)}px)`,
+    );
+  } else if (Number.isFinite(diz) && Math.abs(eh - diz) > 2) {
+    erros.push(
+      `--mast-faixa diz ${diz}px e a faixa presa mede ${Math.round(eh)}px`,
+    );
+  }
+  return erros;
 };
 
 // O executável só é apontado à mão quando esta máquina o tem no lugar
@@ -178,7 +268,10 @@ const ALVO = process.env.VARREDURA_URL || "http://127.0.0.1:4173";
 const nav = await chromium.launch(CHROME_LOCAL);
 
 const abrirPagina = async (w, h) => {
-  const ctx = await nav.newContext({ viewport: { width: w, height: h }, colorScheme: "dark" });
+  const ctx = await nav.newContext({
+    viewport: { width: w, height: h },
+    colorScheme: "dark",
+  });
   await ctx.route(`${HOST}/**`, (r) => {
     const u = r.request().url();
     const d = u.includes("/auth/v1/")
@@ -189,17 +282,22 @@ const abrirPagina = async (w, h) => {
           ? [{ user_id: "u1", username: "p", share_enabled: true }]
           : [];
     r.fulfill({
-      status: 200, contentType: "application/json",
-      headers: { "content-range": "0-39/39" }, body: JSON.stringify(d),
+      status: 200,
+      contentType: "application/json",
+      headers: { "content-range": "0-39/39" },
+      body: JSON.stringify(d),
     });
   });
   const p = await ctx.newPage();
-  await p.addInitScript(({ s }) => {
-    localStorage.setItem("sb-estanty-demo-auth-token", JSON.stringify(s));
-    localStorage.setItem("estante:guia-v1", "1");
-    localStorage.setItem("estante:view", "lista");
-    document.documentElement?.setAttribute("data-theme", "dark");
-  }, { s: SESSAO });
+  await p.addInitScript(
+    ({ s }) => {
+      localStorage.setItem("sb-estanty-demo-auth-token", JSON.stringify(s));
+      localStorage.setItem("estante:guia-v1", "1");
+      localStorage.setItem("estante:view", "lista");
+      document.documentElement?.setAttribute("data-theme", "dark");
+    },
+    { s: SESSAO },
+  );
   await p.goto(ALVO, { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(900);
   return { ctx, p };
@@ -211,7 +309,8 @@ const abrirPagina = async (w, h) => {
 // largura não tem, e por isso "sem porta" é pulado em silêncio.
 const visivel = async (loc) => {
   const n = await loc.count();
-  for (let i = 0; i < n; i++) if (await loc.nth(i).isVisible()) return loc.nth(i);
+  for (let i = 0; i < n; i++)
+    if (await loc.nth(i).isVisible()) return loc.nth(i);
   return null;
 };
 const clicar = (sel) => async (p) => {
@@ -230,7 +329,9 @@ const porNome = (re) => async (p) => {
 // do menu "⋯ Mais" abaixo dele. Procurar só pelo nome pulava as três
 // faixas de baixo, que são justamente as apertadas.
 const viaMenu = (re) => async (p) => {
-  const menu = await visivel(p.locator(".menu-wrap button, .toolbar-mais, .mais-btn"));
+  const menu = await visivel(
+    p.locator(".menu-wrap button, .toolbar-mais, .mais-btn"),
+  );
   if (menu) {
     await menu.click({ timeout: 4000 });
     await p.waitForTimeout(300);
@@ -311,13 +412,27 @@ for (const [w, h] of LARGURAS) {
     if (!erro) {
       const r = await p.evaluate(AUDITORIA);
       const linhas = [];
-      if (r.transbordo > 1) linhas.push(`  TRANSBORDO +${r.transbordo}px: ${r.culpados.join(" | ")}`);
+      if (r.transbordo > 1)
+        linhas.push(
+          `  TRANSBORDO +${r.transbordo}px: ${r.culpados.join(" | ")}`,
+        );
       for (const x of r.presos) linhas.push(`  FIXO PRESO: ${x}`);
       // O `.pular-conteudo` fica fora da janela DE PROPÓSITO até receber
       // foco: é o atalho "pular para o conteúdo", e some da lista.
       for (const x of r.foraDaJanela)
-        if (!x.startsWith("a.pular-conteudo")) linhas.push(`  FORA DA JANELA: ${x}`);
-      if (linhas.length) achados.push(`${w}x${h} ${c.nome}\n${linhas.join("\n")}`);
+        if (!x.startsWith("a.pular-conteudo"))
+          linhas.push(`  FORA DA JANELA: ${x}`);
+      // A pergunta 4 só faz sentido na estante parada: as outras treze
+      // abrem camada, menu ou barra de seleção, e rolar por baixo de uma
+      // camada aberta mede outra coisa.
+      if (c.nome === "estante") {
+        await p.evaluate(() => window.scrollTo(0, 1500));
+        await p.waitForTimeout(350);
+        for (const x of await p.evaluate(CABECALHO_PRESO))
+          linhas.push(`  CABEÇALHO PRESO: ${x}`);
+      }
+      if (linhas.length)
+        achados.push(`${w}x${h} ${c.nome}\n${linhas.join("\n")}`);
     } else if (!/^sem /.test(erro)) {
       achados.push(`${w}x${h} ${c.nome}\n  ERRO: ${erro}`);
     }

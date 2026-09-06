@@ -302,6 +302,15 @@
        monitor é 54 em vez de 62. É o "sem título que come a primeira
        dobra" pedido, com a mesma presença no PC. */
     --txt-display: clamp(1.9rem, 1.1rem + 4vw, 3.4rem);
+    /* ---------- a marca tem tamanho próprio, e agora com nome ----------
+       Ela não é `--txt-display`: aquele token descreve o título de
+       IMPACTO de uma tela, e a marca é outra coisa. O valor é o mesmo de
+       sempre; o que muda é ele deixar de estar escrito só dentro do
+       `.masthead h1`, porque o cabeçalho preso PRECISA saber a altura da
+       marca para cortar no lugar certo — ver `--mast-acima`. */
+    --txt-marca: clamp(2.6rem, 11vw, 3.9rem);
+    /* O respiro de cima do cabeçalho entra na mesma conta. */
+    --mast-pad-topo: 30px;
     --txt-secao: clamp(1.05rem, 0.95rem + 0.5vw, 1.35rem);
     --txt-corpo: clamp(0.875rem, 0.84rem + 0.18vw, 0.95rem);
     --txt-meta: clamp(0.72rem, 0.7rem + 0.1vw, 0.8rem);
@@ -774,7 +783,7 @@
     border-bottom: 5px solid var(--red);
     /* Sem respiro LATERAL aqui: ele mudou para o `.masthead-inner`, que
        é quem tem a largura da coluna. Ver o comentário de lá. */
-    padding: 30px 0 24px;
+    padding: var(--mast-pad-topo) 0 24px;
     background-color: var(--mast-bg);
     background-image:
       radial-gradient(rgba(var(--mast-ink-rgb), 0.10) 1.2px, transparent 1.2px),
@@ -888,7 +897,7 @@
        que isso e as três param de ler como uma pilha: viram um título
        com dois riscos soltos embaixo. */
     gap: 0.075em;
-    font-size: clamp(2.6rem, 11vw, 3.9rem);
+    font-size: var(--txt-marca);
     line-height: 0.92;
     text-transform: uppercase;
     color: var(--mast-ink);
@@ -4237,23 +4246,67 @@
          Custo: a faixa presa vai de 64px para 76px. O cabeçalho em
          repouso não muda de altura — o ar sai de uma margem que já
          existia. */
-      --mast-acima: 110px;
-      /* ---------- a faixa que fica, e os 37px que ela ganhou ----------
-         Ela era 76px, e virou 113 quando o cabeçalho ganhou a linha de
-         contexto ("Estante · 16 obras"). Medido no Chromium com o DOM
-         real, nos dois temas, a 1200 / 1366 / 1440 / 1920px: o cabeçalho
-         inteiro passou de 187 para 223px, e a parte que sobe e sai
-         continua sendo os mesmos 110 — a linha nova nasce ABAIXO do
-         corte, ou seja, dentro da faixa presa. Que é o ponto dela: o
-         contexto é o que precisa ficar à vista ao rolar.
+      /* ---------- a altura da marca, derivada dos valores dela ----------
+         O `1.42` é a soma do que a própria `.masthead h1` declara, em
+         `em` do tamanho da fonte dela:
 
-         Três coisas leem esta variável, e as três estavam 37px erradas
-         desde que a linha entrou: a coluna lateral do social, a coluna
-         de contexto da estante e — via `--mast-altura`, logo abaixo — o
-         vão de cima do rail. Nenhum teste pegou, porque nenhum deles
-         mede altura de elemento; quem pegou foi a primeira captura de
-         tela do PC, com o botão de recolher cortado pela faixa escura. */
-      --mast-faixa: 113px;
+           0.92  `line-height`
+           0.16  respiro de cima da lombada
+           0.20  respiro de baixo
+           0.14  as duas bordas (0.07 cada)
+           ----
+           1.42
+
+         Não dá para escrever isso em `em` aqui: `em` resolveria contra a
+         fonte do `:root`, não contra a do `h1`. Então é multiplicador, e
+         `marca-preso.test.js` confere que ele continua sendo a soma
+         dessas quatro declarações — mexer numa delas sem refazer a conta
+         derruba o teste. Medido: 62,4px de fonte dão 88px de marca. */
+      --marca-altura: calc(var(--txt-marca) * 1.42);
+      /* ---------- o corte, que era 110px escritos à mão ----------
+         Ele já esteve em 122 e em 110, sempre no olho, e sempre
+         descrevendo a altura de OUTRO elemento — que é a receita de
+         envelhecer calado. Envelheceu duas vezes: quando o cabeçalho
+         perdeu a linha de contexto (D21) e quando a marca virou a
+         lombada com o nome dentro. O dono viu na tela as duas vezes; na
+         segunda sobravam 8px da caixa do título espiando no alto da
+         janela, medidos a 800, 1200, 1440 e 1920px.
+
+         Agora ele é o respiro de cima MAIS a marca inteira, mais 2px. Os
+         2px são o que sobra da decisão que continua valendo: a
+         `.user-row` tem `margin-top: 14px`, e o corte cai DENTRO dessa
+         margem — 2 dos 14, deixando 12px de ar acima da linha do
+         usuário. Revelar mais que isso não dá ar nenhum: traz a caixa
+         junto, e foi o que a renderização mostrou quando se tentou 24px.
+
+         Os 2px são somados, e não os 12 subtraídos: o ar se mede a
+         partir do topo da LINHA DO USUÁRIO, não do fim da caixa. Escrevi
+         a conta errada na primeira tentativa e a medição mostrou na
+         hora — sobrava mais marca, não menos.
+
+         Medido: 30 + 88 + 2 = 120px, e nada da caixa aparece. */
+      --mast-acima: calc(var(--mast-pad-topo) + var(--marca-altura) + 2px);
+      /* ---------- a faixa que fica, e os 37px que ela devolveu ----------
+         Ela era 76px, virou 113 quando o cabeçalho ganhou a linha de
+         contexto ("Estante · 16 obras"), e voltou para 76 agora — porque
+         a linha de contexto SAIU no D21 e ninguém desfez a conta. Ficou
+         37px grande por todo esse tempo.
+
+         Três coisas leem esta variável, e as três ficaram 37px erradas:
+         a coluna lateral do social, a coluna de contexto da estante e —
+         via `--mast-altura`, logo abaixo — o vão de cima do rail (que
+         media 247px para um cabeçalho de 197). Nenhum teste pegou nas
+         duas vezes, porque nenhum deles mede ALTURA DE ELEMENTO: eles
+         conferem o que o CSS diz, e o CSS dizia com todas as letras um
+         número errado.
+
+         Quem pega agora é a varredura, que abre a página de verdade,
+         rola, e compara esta variável com o que sobra na tela. É a única
+         forma que não depende de alguém lembrar de refazer a conta.
+
+         Medido no Chromium, com a página rolada, a 1200 / 1440 / 1920px:
+         76px. */
+      --mast-faixa: 76px;
       /* ---------- e a altura inteira, derivada ----------
          O rail precisa saber onde o cabeçalho termina, porque ele passa
          POR CIMA (o rail é `--z-tabs`, o cabeçalho é `--z-tabs + 1`).
@@ -6465,16 +6518,21 @@
        Aqui eles estão, numa linha própria — o cabeçalho preso é bem mais
        alto.
 
-       Medido no Chromium, com a página rolada, o que sobra na tela:
-
-         640px  184     900px  185    1199px  186
-         768px  184    1024px  185    1200px  111
-
        Quem lê esta variável são as colunas que grudam ao lado do
-       conteúdo (a lateral do social e a de contexto da estante). Com
-       113, elas paravam 71px acima do necessário e escorregavam para
-       trás do cabeçalho. */
-    :root { --mast-faixa: 186px; }
+       conteúdo (a lateral do social e a de contexto da estante). Com a
+       medida do PC, elas escorregavam para trás do cabeçalho.
+
+       Ela também envelheceu junto com a do PC, e pelo mesmo motivo: 186
+       descrevia o cabeçalho COM a linha de contexto, que saiu no D21.
+       Remedido agora, com a página rolada, o que sobra na tela:
+
+         640px  151     900px  151    1199px  151
+         800px  151    1024px  151    1200px   76
+
+       Os 151 são estáveis em toda a faixa porque o que fica preso aqui
+       não depende da largura: é a linha do usuário mais a fileira dos
+       quatro destinos, que só quebra abaixo de 560. */
+    :root { --mast-faixa: 151px; }
   }
 
   /* ---------- celular deitado, e o cabeçalho que cresceu ---------- */
@@ -6511,6 +6569,24 @@
        um cabeçalho — então a resposta é a mesma.
 
        Medido depois da mudança, a 844x390: 58px. */
+    /* ---------- deitado, o cabeçalho não sobe: ele fica inteiro ----------
+       Ele herdava o `--mast-acima` da faixa do meio — 120px de corte para
+       um cabeçalho que aqui tem 58. Resultado: ao rolar, o cabeçalho
+       saía POR COMPLETO da tela (medido a 844x390: o fundo dele parava em
+       y=-63), e o telefone deitado ficava sem navegação nenhuma presa no
+       alto, ao contrário do telefone em pé, que mantém a faixa.
+
+       Isto é antigo e não tinha nada a ver com a marca nova: com o corte
+       anterior de 110px o resultado era o mesmo. Quem achou foi a
+       pergunta 4 da varredura, no primeiro dia dela.
+
+       A resposta é a mesma do telefone em pé: nada sobe, tudo fica. E a
+       faixa presa passa a ser a altura real desta barra, medida — as
+       colunas que grudam ao lado do conteúdo leem essa medida. */
+    :root {
+      --mast-acima: 0px;
+      --mast-faixa: 58px;
+    }
     #app-view > .masthead { padding: 8px 0 7px; }
     #app-view .masthead-inner {
       display: flex;

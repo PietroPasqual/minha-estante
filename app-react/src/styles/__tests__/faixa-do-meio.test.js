@@ -257,23 +257,43 @@ describe("deitado, o cabeçalho vira uma linha", () => {
 // 113 na faixa do meio, elas paravam 71px acima e escorregavam para trás
 // do cabeçalho.
 describe("a faixa presa do meio tem medida própria", () => {
-  it("ela é redefinida dentro da faixa, e é maior que a do PC", () => {
-    const daFaixa = REGRAS.filter(
-      (r) =>
-        /min-width:\s*560px/.test(r.contexto || "") &&
-        /max-width:\s*1199px/.test(r.contexto || "") &&
-        /--mast-faixa:/.test(r.corpo)
-    );
-    expect(daFaixa.length, "a faixa do meio voltou a herdar a medida do PC").toBe(1);
+  const px = (r) => Number(semComentario(r.corpo).match(/--mast-faixa:\s*(\d+)px/)[1]);
+  const declara = (filtro) =>
+    REGRAS.filter((r) => /--mast-faixa:/.test(r.corpo) && filtro(r.contexto || ""));
 
-    const px = (r) => Number(semComentario(r.corpo).match(/--mast-faixa:\s*(\d+)px/)[1]);
-    const doPc = REGRAS.filter(
-      (r) => /--mast-faixa:/.test(r.corpo) && !/max-width/.test(r.contexto || "")
-    );
+  // ---------- o filtro do PC precisou ficar exato ----------
+  // Ele era "toda regra que declara `--mast-faixa` fora de um
+  // `max-width`", e isso funcionou enquanto havia só dois contextos. Ao
+  // entrar um terceiro — o telefone DEITADO, que é `max-height`, sem
+  // `max-width` nenhum —, o filtro passou a pegar dois e o teste caiu.
+  //
+  // Ele estava certo em cair: dizia "existe uma definição do PC" e havia
+  // duas casando com a descrição dele. O conserto é dizer melhor QUAL é a
+  // do PC, e não afrouxar a contagem.
+  const doPc = declara((c) => !/max-width/.test(c) && !/max-height/.test(c));
+  const doMeio = declara((c) => /min-width:\s*560px/.test(c) && /max-width:\s*1199px/.test(c));
+  const doDeitado = declara((c) => /max-height:\s*480px/.test(c));
+
+  it("cada um dos três contextos declara a sua, uma vez só", () => {
     expect(doPc.length, "sumiu a medida do PC").toBe(1);
-    expect(
-      px(daFaixa[0]),
-      "no meio o cabeçalho carrega os quatro destinos: ele é mais alto"
-    ).toBeGreaterThan(px(doPc[0]));
+    expect(doMeio.length, "a faixa do meio voltou a herdar a medida do PC").toBe(1);
+    expect(doDeitado.length, "o telefone deitado voltou a herdar a medida do meio").toBe(1);
+  });
+
+  it("a do meio é a maior: ali o cabeçalho carrega os quatro destinos", () => {
+    expect(px(doMeio[0])).toBeGreaterThan(px(doPc[0]));
+  });
+
+  // Deitado o cabeçalho é uma linha só — ele tem de ser o menor dos três.
+  // E ali nada sobe: `--mast-acima` é zero, senão o corte (feito para um
+  // cabeçalho de 197px) leva os 58px inteiros e a tela fica sem
+  // navegação presa no alto. Foi assim que a varredura o encontrou.
+  it("e a do deitado é a menor, com o corte zerado junto", () => {
+    expect(px(doDeitado[0])).toBeLessThan(px(doPc[0]));
+    const acima = REGRAS.filter(
+      (r) => /--mast-acima:/.test(r.corpo) && /max-height:\s*480px/.test(r.contexto || "")
+    );
+    expect(acima.length, "sem isto, o cabeçalho deitado sai inteiro da tela").toBe(1);
+    expect(semComentario(acima[0].corpo)).toMatch(/--mast-acima:\s*0px/);
   });
 });
