@@ -26,9 +26,7 @@ const svg = ler("public/icone.svg");
 // `rect` é o fundo (100x100) e fica de fora.
 const barras = [...svg.matchAll(/<rect\s+([^>]*?)\/>/g)]
   .map((m) =>
-    Object.fromEntries(
-      [...m[1].matchAll(/(\w[\w-]*)="([^"]*)"/g)].map((a) => [a[1], a[2]]),
-    ),
+    Object.fromEntries([...m[1].matchAll(/(\w[\w-]*)="([^"]*)"/g)].map((a) => [a[1], a[2]]))
   )
   .filter((r) => r.width !== "100");
 
@@ -39,10 +37,7 @@ describe("o ícone é uma pilha de três livros", () => {
 
   it("as três começam na mesma vertical", () => {
     const xs = new Set(barras.map((b) => b.x));
-    expect(
-      [...xs],
-      "a curta encolhe pela direita, como numa pilha real",
-    ).toHaveLength(1);
+    expect([...xs], "a curta encolhe pela direita, como numa pilha real").toHaveLength(1);
   });
 
   it("a do meio é a curta, e é a única vermelha", () => {
@@ -65,46 +60,29 @@ describe("a assinatura horizontal mantém a identidade e a altura do cabeçalho"
   };
 
   it("a pilha decorativa fica dentro da lombada junto do nome", () => {
-    expect(marca).toMatch(
-      /className="lombada"[\s\S]*className="marca-pilha" aria-hidden="true"/,
-    );
-    expect(
-      marca.match(/className="marca-livro(?: marca-livro-meio)?"/g),
-    ).toHaveLength(3);
+    expect(marca).toMatch(/className="lombada"[\s\S]*className="marca-pilha" aria-hidden="true"/);
+    expect(marca.match(/className="marca-livro(?: marca-livro-meio)?"/g)).toHaveLength(3);
     expect(marca.match(/className="tarja"/g)).toHaveLength(1);
     expect(marca.match(/Estanty/g)).toHaveLength(1);
     expect(marca).not.toMatch(/className="bar /);
   });
 
   it("a barra vermelha tem a mesma proporção do ícone existente", () => {
-    const largura = Number(
-      bloco(".masthead h1 .marca-livro-meio").match(/width:\s*([\d.]+)%/)[1],
-    );
-    expect(largura).toBeCloseTo(
-      (Number(barras[1].width) / Number(barras[0].width)) * 100,
-      2,
-    );
-    expect(bloco(".masthead h1 .marca-livro")).toMatch(
-      /background:\s*var\(--mast-ink\)/,
-    );
-    expect(bloco(".masthead h1 .marca-livro-meio")).toMatch(
-      /background:\s*var\(--red\)/,
-    );
+    const largura = Number(bloco(".masthead h1 .marca-livro-meio").match(/width:\s*([\d.]+)%/)[1]);
+    expect(largura).toBeCloseTo((Number(barras[1].width) / Number(barras[0].width)) * 100, 2);
+    expect(bloco(".masthead h1 .marca-livro")).toMatch(/background:\s*var\(--mast-ink\)/);
+    expect(bloco(".masthead h1 .marca-livro-meio")).toMatch(/background:\s*var\(--red\)/);
   });
 
   it("o símbolo não herda a antiga regra que escondia a pilha no app", () => {
     expect(bloco(".masthead h1 .marca-pilha")).toMatch(/display:\s*grid/);
     expect(css).not.toContain("#app-view .masthead h1 .bar");
-    expect(css).not.toMatch(
-      /[^{}]*marca-(?:pilha|livro)[^{]*\{[^}]*display:\s*none/,
-    );
+    expect(css).not.toMatch(/[^{}]*marca-(?:pilha|livro)[^{]*\{[^}]*display:\s*none/);
   });
 
   it("o multiplicador da altura da marca é a soma do que o h1 declara", () => {
     const mult = Number(
-      css.match(
-        /--marca-altura:\s*calc\(var\(--txt-marca\)\s*\*\s*([\d.]+)\)/,
-      )?.[1],
+      css.match(/--marca-altura:\s*calc\(var\(--txt-marca\)\s*\*\s*([\d.]+)\)/)?.[1]
     );
     expect(mult, "sumiu o `--marca-altura` derivado").toBeGreaterThan(0);
 
