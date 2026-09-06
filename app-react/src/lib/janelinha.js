@@ -28,8 +28,19 @@
 // (ele pode — aba em segundo plano tem os temporizadores freados), a
 // contagem para, mas "termina 16:05" continua verdade.
 
-const LARGURA = 480;
-const ALTURA = 270;
+// ---------- o formato do quadro, e por que ele mudou ----------
+// A primeira versão era 16:9 (480×270), o formato de vídeo. Numa foto do
+// telefone do dono a janelinha do Android saiu bem menos deitada que
+// isso: o desenho ficava numa faixa fina no meio, encostado à esquerda,
+// com vão morto embaixo — "continua meio feio, tá meio achatado".
+//
+// 3:2 é o meio-termo que sobrevive aos dois casos: se o navegador
+// respeitar a proporção do vídeo, a janela nasce nesta forma; se ele
+// impuser a dele, a faixa preta que sobra é menor. E o desenho passou a
+// ser CENTRADO (ver `desenharQuadro`), que é o que faz a composição
+// continuar de pé em qualquer uma das duas.
+export const LARGURA = 480;
+export const ALTURA = 320;
 
 // Cores literais, e não os tokens do tema: quem desenha aqui é o canvas,
 // que não conhece CSS. São as do tema escuro, que é o do vídeo em
@@ -133,8 +144,10 @@ const ROTULO = { lendo: "Lendo", pausado: "Pausado", intervalo: "Pausa" };
  */
 export function desenharQuadro(ctx, estado) {
   const util = LARGURA - MARGEM * 2;
+  const meio = LARGURA / 2;
   ctx.clearRect(0, 0, LARGURA, ALTURA);
   ctx.textBaseline = "top";
+  ctx.textAlign = "left";
 
   // o papel escuro do app
   ctx.fillStyle = TINTA;
@@ -143,8 +156,7 @@ export function desenharQuadro(ctx, estado) {
   // ---------- a textura de pontinhos ----------
   // É a mesma do fundo do app (`radial-gradient` de pontos no
   // index.css), desenhada ponto a ponto porque canvas não tem gradiente
-  // repetido. 384 pontos de 1px: medido em 0,4ms por quadro, contra um
-  // quadro por segundo.
+  // repetido. Medido em 0,4ms por quadro, contra um quadro por segundo.
   ctx.fillStyle = RISCO;
   for (let y = 12; y < ALTURA; y += 16) {
     for (let x = 12; x < LARGURA; x += 16) ctx.fillRect(x, y, 1.5, 1.5);
@@ -154,50 +166,64 @@ export function desenharQuadro(ctx, estado) {
   ctx.fillStyle = VERMELHO;
   ctx.fillRect(0, 0, LARGURA, FAIXA);
 
-  // a marca, no alto à esquerda: é ela que diz DE QUEM é esta janelinha
-  // quando ela está sozinha no meio da tela inicial do telefone
-  desenharMarca(ctx, MARGEM, 28, 26);
+  // ---------- a fileira de cima: a marca e o estado ----------
+  // Ela fica nas bordas, como o cabeçalho do app: a marca à esquerda (é
+  // ela que diz DE QUEM é esta janelinha quando ela aparece sozinha no
+  // meio da tela inicial) e o selo do estado à direita.
+  desenharMarca(ctx, MARGEM, 30, 26);
   ctx.fillStyle = PAPEL;
   ctx.font = "800 17px system-ui, sans-serif";
-  ctx.fillText("ESTANTY", MARGEM + 38, 30);
+  ctx.fillText("ESTANTY", MARGEM + 38, 32);
 
-  // ---------- o selo do estado, à direita da marca ----------
   // As três cores são as mesmas do `.sessao-estado` na folha da sessão:
   // vermelho lendo, roxo pausado, azul no intervalo. Elas moram em dois
-  // lugares porque o canvas não enxerga CSS — e é justamente por isso
-  // que a tabela é explícita: a versão anterior tinha um ternário que
-  // deixava "pausado" cair no creme, e a janelinha dizia uma cor
-  // enquanto o app dizia outra para o mesmo estado.
+  // lugares porque o canvas não enxerga CSS — e é por isso que a tabela
+  // é explícita: a versão anterior tinha um ternário que deixava
+  // "pausado" cair no creme, e a janelinha dizia uma cor enquanto o app
+  // dizia outra para o mesmo estado.
   const CORES = { lendo: VERMELHO, pausado: ROXO, intervalo: AZUL };
-  const corDoSelo = CORES[estado.estado] || PAPEL;
   ctx.font = "800 15px system-ui, sans-serif";
   const rotulo = (ROTULO[estado.estado] || "Sessão").toUpperCase();
-  desenharSelo(ctx, rotulo, LARGURA - MARGEM - (ctx.measureText(rotulo).width + 22), 24, corDoSelo);
+  desenharSelo(
+    ctx,
+    rotulo,
+    LARGURA - MARGEM - (ctx.measureText(rotulo).width + 22),
+    26,
+    CORES[estado.estado] || PAPEL
+  );
 
-  // ---------- o número grande ----------
-  // Com obra é o capítulo; sem obra é o tempo — nos dois casos é o que
-  // se olha de relance, e por isso ele ENCOLHE até caber em vez de ser
-  // cortado: num número o fim é metade da informação.
-  //
-  // Em fonte de máquina, como todo número do app (o "cap. 374 / 700" do
-  // card, a contagem do painel). Ela também é a única que não faz o
-  // relógio "pular" de largura a cada segundo.
+  // ---------- o miolo, centrado ----------
+  // Tudo que interessa fica num bloco no centro do quadro, e não
+  // encostado no canto de cima. O motivo é o formato: a janela do
+  // sistema nem sempre tem a proporção do vídeo, e um bloco preso ao
+  // topo-esquerda vira "conteúdo espremido num canto" assim que sobra
+  // faixa. Centrado, ele parece de propósito nas duas formas.
+  ctx.textAlign = "center";
+
+  // O número grande: com obra é o capítulo, sem obra é o tempo — nos
+  // dois casos é o que se olha de relance, e por isso ele ENCOLHE até
+  // caber em vez de ser cortado (num número, o fim é metade da
+  // informação). Em fonte de máquina, como todo número do app — e ela é
+  // também a única que não faz o relógio pular de largura a cada
+  // segundo.
   const grande = estado.capitulo
     ? `${estado.unidade} ${estado.capitulo}${estado.total ? ` / ${estado.total}` : ""}`
     : estado.tempo || "sem cronômetro";
   ctx.fillStyle = PAPEL;
   ctx.font = `800 ${corpoQueCabe(ctx, grande, util)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-  ctx.fillText(grande, MARGEM, 92);
+  ctx.fillText(grande, meio, 116);
 
-  // o nome da obra (ou o da sessão), abaixo do número
+  // o nome da obra (ou o da sessão), logo abaixo do número
   ctx.fillStyle = APAGADO;
   ctx.font = "700 19px system-ui, sans-serif";
-  ctx.fillText(cortar(ctx, estado.nome, util), MARGEM, 166);
+  ctx.fillText(cortar(ctx, estado.nome, util), meio, 192);
 
-  // a segunda linha: a contagem e o horário em que ela acaba. O horário
+  // a linha do tempo: a contagem e o horário em que ela acaba. O horário
   // existe porque aba escondida tem os temporizadores freados — uma
   // contagem congelada mente, um horário não.
   const partes = [
+    // com obra, o tempo é esta linha; sem obra ele já está lá em cima, e
+    // aqui fica só o horário do fim
     estado.capitulo ? estado.tempo : null,
     estado.termina ? `termina ${estado.termina}` : null,
   ].filter(Boolean);
@@ -205,13 +231,15 @@ export function desenharQuadro(ctx, estado) {
   if (linha) {
     ctx.fillStyle = estado.estado === "intervalo" ? AZUL : PAPEL;
     ctx.font = "700 17px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText(cortar(ctx, linha, util), MARGEM, 196);
+    ctx.fillText(cortar(ctx, linha, util), meio, 224);
   }
 
-  // o único gesto que a janelinha tem, dito com todas as letras
+  // o único gesto que a janelinha tem, dito com todas as letras, preso
+  // ao rodapé
   ctx.fillStyle = APAGADO;
   ctx.font = "600 14px system-ui, sans-serif";
-  ctx.fillText("toque para voltar ao Estanty", MARGEM, 226);
+  ctx.fillText("toque para voltar ao Estanty", meio, ALTURA - 44);
+  ctx.textAlign = "left";
 
   // a barra do capítulo, quando o total é conhecido
   ctx.fillStyle = RISCO;

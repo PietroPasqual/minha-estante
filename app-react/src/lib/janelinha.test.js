@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { corpoQueCabe, cortar, desenharQuadro, janelinhaDisponivel } from "./janelinha";
+import { ALTURA, corpoQueCabe, cortar, desenharQuadro, janelinhaDisponivel } from "./janelinha";
 
 // A janelinha é PiP de verdade, e PiP não existe no jsdom — abrir uma
 // aqui só provaria que o jsdom não tem a API. O que dá para guardar sem
@@ -19,10 +19,11 @@ const contextoFalso = () => {
   const ctx = {
     textos,
     retangulos,
-    canvas: { width: 480, height: 270 },
+    canvas: { width: 480, height: ALTURA },
     font: "16px",
     fillStyle: "",
     textBaseline: "",
+    textAlign: "",
     clearRect: () => {},
     fillRect: (x, y, l, a) => retangulos.push({ x, y, l, a, cor: ctx.fillStyle }),
     fillText: (t, x, y) => textos.push({ t, x, y }),
@@ -89,7 +90,7 @@ describe("o desenho da janelinha", () => {
   // O rodapé tem sempre o trilho; o preenchimento vermelho só existe
   // quando há total. Contar retângulos não serve mais (a textura de
   // pontinhos desenha centenas), então o teste olha a LINHA de baixo.
-  const noRodape = (ctx) => ctx.retangulos.filter((r) => r.y === 270 - 7);
+  const noRodape = (ctx) => ctx.retangulos.filter((r) => r.y === ALTURA - 7);
 
   it("sem total conhecido, não desenha a barra de progresso", () => {
     const comBarra = contextoFalso();
