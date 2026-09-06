@@ -123,3 +123,30 @@ describe("o Guia não promete medalha que não existe", () => {
     ).toBe(CONQUISTAS.length);
   });
 });
+
+// ---------- a promessa do app é escrita uma vez ----------
+// O `SUBTITULO` existe aqui e a tela de entrada escrevia a MESMA frase à
+// mão, no `<p className="sub">`. Duas cópias de um texto são duas cópias
+// que vão divergir — e o `Marca.jsx` nasceu exatamente disso, com cinco
+// cópias do nome espalhadas por cinco telas.
+//
+// O teste não olha para a entrada em particular: ele cobra que nenhum
+// arquivo de produção repita a frase. Se ela reaparecer em qualquer
+// lugar, é uma cópia nova.
+describe("o subtítulo não está escrito à mão em componente nenhum", () => {
+  it("só o `lib/apresentacao.js` contém a frase", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve, join, relative } = await import("node:path");
+    const { arquivosDeCodigo } = await import("../styles/__tests__/classes-usadas.js");
+
+    const raiz = resolve(process.cwd(), "src");
+    const donos = arquivosDeCodigo(raiz).filter(
+      (a) =>
+        readFileSync(a, "utf8").includes(SUBTITULO) && !a.endsWith(join("lib", "apresentacao.js"))
+    );
+    expect(
+      donos.map((a) => relative(raiz, a)),
+      "a frase foi copiada para dentro de um componente"
+    ).toEqual([]);
+  });
+});

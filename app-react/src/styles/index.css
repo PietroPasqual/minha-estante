@@ -2136,6 +2136,14 @@
     text-decoration: underline;
     cursor: pointer;
   }
+  /* ---------- o link que não é o caminho principal ----------
+     Isto era `style={{ color: "var(--muted)" }}` escrito à mão no
+     "Esqueci minha senha" — e estilo inline é invisível para a suíte
+     inteira: nenhum teste de CSS deste projeto tem como enxergá-lo, num
+     projeto onde toda decisão visual mora no CSS e é lida por teste.
+     Como classe, ela entra no `css-da-entrada.test.js` junto com as
+     outras e não some sem ninguém ver. */
+  .link-btn.suave { color: var(--muted); }
 
   /* ---------- forms ---------- */
   /* `.rotulo-grupo` acompanha `.field label` porque faz o mesmo papel

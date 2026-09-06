@@ -48,6 +48,9 @@ const DA_ENTRADA = [
   "pass-eye",
   "label-hint",
   "com-vitrine",
+  // Nasceu como `style={{ color: "var(--muted)" }}` inline no "Esqueci
+  // minha senha", onde nenhum teste a alcançava.
+  "suave",
 ];
 
 describe("nenhuma regra da entrada pinta uma classe que ninguém usa", () => {

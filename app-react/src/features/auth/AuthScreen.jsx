@@ -4,6 +4,11 @@ import { nickDisponivel } from "../../services/perfilService";
 import { limparNick } from "../../lib/helpers";
 import { mensagemDeAuth } from "../../lib/erroAuth";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
+// A MESMA frase da apresentação, e não uma cópia dela: as duas telas
+// dizem a promessa do app, e duas cópias de um texto são duas cópias que
+// vão divergir. É o motivo de o `Marca.jsx` existir, escrito no topo
+// dele — lá eram cinco cópias do nome.
+import { SUBTITULO } from "../../lib/apresentacao";
 import { IconOlho } from "../../components/Icons";
 import VitrineEntrada from "./VitrineEntrada";
 import { useTelaLarga } from "../../hooks/useTelaLarga";
@@ -161,7 +166,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
       <div className={`auth-wrap ${largo ? "com-vitrine" : ""}`}>
         <div className="auth-card">
           <h2 className="display">{modo === "login" ? "Entrar" : "Criar conta"}</h2>
-          <p className="sub">Sua estante te acompanha em qualquer dispositivo.</p>
+          <p className="sub">{SUBTITULO}</p>
 
           <form onSubmit={enviar}>
             {modo === "cadastro" && (
@@ -275,12 +280,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
 
           {modo === "login" && (
             <p className="auth-switch">
-              <button
-                type="button"
-                className="link-btn"
-                style={{ color: "var(--muted)" }}
-                onClick={esqueci}
-              >
+              <button type="button" className="link-btn suave" onClick={esqueci}>
                 Esqueci minha senha
               </button>
             </p>
