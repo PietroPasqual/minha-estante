@@ -49,6 +49,7 @@ import {
   TAG_ARQUIVO,
 } from "../lib/arquivo";
 import { trocarObra, porObra, trocarVarias, semObra, inserirObra } from "../lib/obras";
+import { obraDaMidia } from "../lib/vinculoCatalogo";
 import {
   chegouAoFim,
   limitarAoTotal,
@@ -1310,13 +1311,13 @@ export const criarEstanteSlice = (set, get) => ({
   // lugar do app onde uma obra nasce já com `midia_id` sem passar pelo
   // formulário.
   //
-  // ---------- por que duas conferências de repetido ----------
-  // Por `midia_id` primeiro: é identidade, e pega o caso em que a mesma
-  // obra está na estante com outro nome ("Kimetsu no Yaiba" contra
-  // "Demon Slayer"). Por nome depois: a maior parte da estante ainda
-  // está SEM vínculo (756 de 886 no banco de hoje), e sem a segunda
-  // conferência quem já tem a obra à moda antiga ganharia uma segunda
-  // cópia.
+  // ---------- quem decide se a obra já está aí ----------
+  // O `lib/vinculoCatalogo.js`, e não este arquivo: a tira faz a MESMA
+  // pergunta para desenhar o botão, e duas cópias da comparação são duas
+  // chances de responder diferente sobre a mesma obra. O cabeçalho de lá
+  // explica por que o `midia_id` vem primeiro, por que o nome ainda conta
+  // (756 das 886 obras do banco de hoje não têm vínculo) e por que ele só
+  // conta acompanhado do tipo.
   //
   // ---------- o total NÃO é copiado, e isso é decisão ----------
   // O cartão mostra a mediana de `last_chapter` entre quem tem a obra,
@@ -1327,7 +1328,35 @@ export const criarEstanteSlice = (set, get) => ({
   // ao catálogo e acerta; aqui fica nulo, como em qualquer obra nova.
   adicionarDoCatalogo: async (midia) => {
     const { user, obras } = get();
-    if (!midia || !midia.midia_id || !user) return;
+    if (!midia || !user) return;
+
+    const nome = (midia.titulo || "").trim();
+
+    // ---------- falta o indispensável: sobra o formulário ----------
+    // Sem `midia_id` não há vínculo para gravar, e sem título não há obra
+    // nenhuma. Antes isto era um `return` mudo: o botão piscava e não
+    // acontecia nada, que é a pior resposta possível — a pessoa toca de
+    // novo achando que errou o alvo.
+    //
+    // O caminho de saída existe e é o de sempre: o formulário, aberto já
+    // com o que se sabe da mídia (nome, tipo e capa). Perder esses três
+    // seria fazer a pessoa digitar de novo o que a tela tem à vista.
+    //
+    // Nada é gravado no catálogo compartilhado por aqui: o formulário
+    // vincula (ou não) na hora de salvar, como em qualquer obra nova.
+    if (!midia.midia_id || !nome) {
+      get().mostrarToast("Faltam dados dessa obra para adicionar.", null, 6000, {
+        label: "Cadastrar",
+        onClick: () =>
+          get().abrirForm({
+            name: nome,
+            tipo: midia.tipo || "manga",
+            cover_url: midia.capa_url || "",
+            status: "comecar",
+          }),
+      });
+      return;
+    }
 
     // ---------- dois toques rápidos, duas obras ----------
     // As duas chamadas leem `obras` ANTES de qualquer resposta chegar, e
@@ -1338,12 +1367,15 @@ export const criarEstanteSlice = (set, get) => ({
     // qualquer um que chame esta ação, hoje ou depois.
     if (adicionandoDoCatalogo.has(midia.midia_id)) return;
 
-    const nome = (midia.titulo || "").trim();
-    const repetida =
-      obras.some((o) => o.midia_id && o.midia_id === midia.midia_id) ||
-      obras.some((o) => (o.name || "").toLowerCase() === nome.toLowerCase());
+    const repetida = obraDaMidia(obras, midia);
     if (repetida) {
-      get().mostrarToast("Essa obra já está na sua estante.");
+      // O aviso leva a obra junto: quem tocou em "＋ Quero começar" numa
+      // obra que já tinha quer chegar nela, e não ser informado do
+      // engano. É o mesmo destino do botão da tira nesse estado.
+      get().mostrarToast("Essa obra já está na sua estante.", null, 5000, {
+        label: "Abrir",
+        onClick: () => get().irParaObra(repetida),
+      });
       return;
     }
 
@@ -1370,14 +1402,20 @@ export const criarEstanteSlice = (set, get) => ({
       const tmp = idTemporario();
       get().enfileirar({ t: "insert", tmp, obra });
       const agora = new Date().toISOString();
-      get().definirObras([
-        { ...obra, id: tmp, created_at: agora, updated_at: agora },
-        ...get().obras,
-      ]);
-      get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
+      const local = { ...obra, id: tmp, created_at: agora, updated_at: agora };
+      get().definirObras([local, ...get().obras]);
+      // ---------- o aviso do aparelho não é o aviso do servidor ----------
+      // Os dois textos são diferentes de propósito: "Adicionado em
+      // Começar" afirma que está guardado LÁ, e aqui ainda não está. A
+      // obra existe, é a mesma, dá para abrir e mexer — o que falta é o
+      // envio, e é isso que a segunda metade da frase promete.
+      get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.", null, 6000, {
+        label: "Ver na estante",
+        onClick: () => get().irParaObra(local),
+      });
       // id temporário: `publicarNoFeed` reconhece e enfileira, e a fila
       // só solta o evento depois que o insert devolver o id real.
-      get().publicarNoFeed(eventoDeCriacao({ ...obra, id: tmp }));
+      get().publicarNoFeed(eventoDeCriacao(local));
     };
     if (estaOffline()) {
       guardarNaFila();
@@ -1394,7 +1432,16 @@ export const criarEstanteSlice = (set, get) => ({
       const nova = await estanteService.criarObra(obra);
       if (!minha()) return;
       get().definirObras(inserirObra(get().obras, nova));
-      get().mostrarToast(`"${nome}" foi para sua fila de leitura.`);
+      // ---------- o aviso diz ONDE a obra foi parar ----------
+      // "foi para sua fila de leitura" descrevia a mesma coisa com um
+      // nome que não existe em tela nenhuma: a aba se chama "Começar", e
+      // é nela que a obra está. O atalho existe porque adicionar de uma
+      // seção que NÃO é a estante deixa a pessoa longe do que ela acabou
+      // de guardar — e voltar na mão é seção, aba e rolagem.
+      get().mostrarToast("Adicionado em Começar", null, 5000, {
+        label: "Ver na estante",
+        onClick: () => get().irParaObra(nova),
+      });
       // O mesmo evento que uma obra criada pelo formulário gera — e é o
       // que faz a tira alimentar o "Em alta esta semana" de volta.
       get().publicarNoFeed(eventoDeCriacao(nova));

@@ -22,6 +22,7 @@
 
 import * as socialService from "../services/socialService";
 import { escrever, ler } from "../lib/armazenamento";
+import { ABAS } from "../lib/helpers";
 import { IDIOMA_PADRAO } from "../lib/i18n";
 
 let toastTimer = null;
@@ -257,6 +258,33 @@ export const criarUiSlice = (set, get) => ({
   },
 
   abrirForm: (obra) => set({ formAberto: obra || {} }),
+
+  // ---------- "vá para esta obra", vindo de fora da estante ----------
+  // A tira de descoberta precisava de um destino para "Abrir na minha
+  // estante", e o app não tem página de obra: abrir a FICHA dela é o que
+  // "ir para uma obra" significa aqui — é o mesmo destino que a paleta de
+  // comandos usa quando se escolhe uma obra pelo nome (ver
+  // `PaletaComandos.jsx`).
+  //
+  // A aba vai junto por causa do que fica ATRÁS do modal: uma obra recém
+  // adicionada nasce em "Começar", e quem estava na aba "Lendo" fecharia a
+  // ficha numa estante onde a obra não aparece — parecendo que ela não foi
+  // salva. Trocar a aba deixa a obra à vista quando o modal sai.
+  //
+  // Seção e ficha saem no MESMO `set`, com o `AO_TROCAR_DE_TELA` que toda
+  // porta de troca de tela espalha: chegar de outra seção com uma seleção
+  // múltipla ou um "Confirmar?" pendente é o defeito que aquela constante
+  // existe para fechar. (O histórico não se importa com a contagem de
+  // `set`: o hook da rota junta os avisos do mesmo instante numa
+  // microtarefa — ver `useRota.js`.)
+  irParaObra: (obra) => {
+    if (!obra) return;
+    // `setAba` grava a escolha no aparelho — é a aba em que a pessoa fica.
+    // Status desconhecido (ou obra sem status) deixa a aba como estava, em
+    // vez de mandar para "todos" e desfazer um filtro que ninguém pediu.
+    if (ABAS.some((a) => a.id === obra.status)) get().setAba(obra.status);
+    set({ ...AO_TROCAR_DE_TELA, secao: "lib", formAberto: obra });
+  },
 
   fecharForm: () => set({ formAberto: null }),
   // O perfil de amigo e a estante de amigo são desenhados POR CIMA da

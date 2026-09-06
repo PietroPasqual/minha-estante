@@ -58,7 +58,14 @@ beforeEach(() => {
   criarObra.mockImplementation(async (o) => ({ ...o, id: "nova" }));
   publicarAtividades.mockReset();
   publicarAtividades.mockResolvedValue();
-  useStore.setState({ user: { id: "u1" }, obras: [], toast: null, perfil: null });
+  useStore.setState({
+    user: { id: "u1" },
+    obras: [],
+    toast: null,
+    perfil: null,
+    secao: "alta",
+    formAberto: null,
+  });
 });
 
 afterEach(() => {
@@ -81,7 +88,9 @@ describe("adicionarDoCatalogo", () => {
       midia_id: "m1",
     });
     expect(useStore.getState().obras).toHaveLength(1);
-    expect(aviso()).toContain("fila de leitura");
+    // O aviso diz a ABA em que a obra está: "fila de leitura" descrevia o
+    // mesmo lugar com um nome que não existe em tela nenhuma.
+    expect(aviso()).toBe("Adicionado em Começar");
   });
 
   // ---------- o total do cartão NÃO vira o total da pessoa ----------
@@ -215,11 +224,113 @@ describe("adicionarDoCatalogo", () => {
     expect(filaLer()).toHaveLength(0);
   });
 
+  // ---------- títulos iguais NÃO são a mesma obra ----------
+  // O mangá e o anime de "Jujutsu Kaisen" são duas obras, com dois
+  // progressos, em duas unidades (cap. e ep.). Fundi-los pelo nome faria
+  // o app recusar a adaptação dizendo que ela já está na estante — sem
+  // tela nenhuma onde desfazer isso.
+  it("mesmo título, tipo diferente: adiciona, e não funde", async () => {
+    useStore.setState({
+      obras: [{ id: "o1", name: "Jujutsu Kaisen", tipo: "manga", midia_id: null }],
+    });
+    await useStore.getState().adicionarDoCatalogo({ ...MIDIA, midia_id: "m9", tipo: "anime" });
+
+    expect(criarObra).toHaveBeenCalledTimes(1);
+    expect(criarObra.mock.calls[0][0]).toMatchObject({ tipo: "anime", midia_id: "m9" });
+  });
+
+  // ---------- o aviso não é só um aviso: é o caminho ----------
+  // Adicionar acontece numa seção que NÃO é a estante, então quem
+  // adicionou fica longe do que acabou de guardar — voltar na mão é
+  // seção, aba e rolagem.
+  describe("o atalho para a obra", () => {
+    it("depois de adicionar, o aviso leva para a obra na estante", async () => {
+      await useStore.getState().adicionarDoCatalogo(MIDIA);
+
+      const { acao } = useStore.getState().toast;
+      expect(acao.label).toBe("Ver na estante");
+
+      acao.onClick();
+      const depois = useStore.getState();
+      expect(depois.secao).toBe("lib");
+      // A ficha da obra é o que "ir para uma obra" significa neste app
+      // (ver `irParaObra`), e a aba acompanha o status para a obra estar
+      // à vista quando a ficha fechar.
+      expect(depois.formAberto).toMatchObject({ id: "nova", name: "Jujutsu Kaisen" });
+      expect(depois.aba).toBe("comecar");
+    });
+
+    it("obra que já estava lá: o aviso abre a obra que existe", async () => {
+      const minha = { id: "o1", name: "Jujutsu Kaisen", tipo: "manga", status: "lendo" };
+      useStore.setState({ obras: [minha] });
+      await useStore.getState().adicionarDoCatalogo(MIDIA);
+
+      const { acao } = useStore.getState().toast;
+      acao.onClick();
+      const depois = useStore.getState();
+      expect(depois.formAberto).toBe(minha);
+      expect(depois.secao).toBe("lib");
+      expect(depois.aba).toBe("lendo");
+    });
+
+    it("sem rede, o atalho abre a obra salva no aparelho", async () => {
+      semRede(false);
+      await useStore.getState().adicionarDoCatalogo(MIDIA);
+
+      const { msg, acao } = useStore.getState().toast;
+      // O texto do aparelho é diferente do texto do servidor de
+      // propósito: aqui a obra ainda não subiu.
+      expect(msg).toContain("Sem conexão");
+      expect(msg).not.toContain("Adicionado em Começar");
+
+      acao.onClick();
+      expect(useStore.getState().formAberto.name).toBe("Jujutsu Kaisen");
+      expect(useStore.getState().secao).toBe("lib");
+    });
+  });
+
+  // ---------- falta o indispensável: sobra o formulário ----------
   // A tira nunca manda isto, mas a store é chamada de fora e uma mídia
   // sem id viraria uma obra com `midia_id: undefined` — pior que não
-  // criar nada, porque parece vinculada.
-  it("mídia sem id não cria nada", async () => {
-    await useStore.getState().adicionarDoCatalogo({ titulo: "Sem id" });
-    expect(criarObra).not.toHaveBeenCalled();
+  // criar nada, porque parece vinculada. Antes o caminho morria em
+  // silêncio: o botão piscava e nada acontecia.
+  describe("mídia sem o que é indispensável", () => {
+    it("sem `midia_id`: não cria, e oferece o cadastro com o que se sabe", async () => {
+      await useStore.getState().adicionarDoCatalogo({
+        titulo: "Sem id",
+        tipo: "anime",
+        capa_url: "https://exemplo/capa.jpg",
+      });
+      expect(criarObra).not.toHaveBeenCalled();
+
+      const { msg, acao } = useStore.getState().toast;
+      expect(msg).toContain("Faltam dados");
+      acao.onClick();
+      // Os dados disponíveis chegam preenchidos: sem isso a pessoa
+      // redigita o que está à vista na tela.
+      expect(useStore.getState().formAberto).toMatchObject({
+        name: "Sem id",
+        tipo: "anime",
+        cover_url: "https://exemplo/capa.jpg",
+        status: "comecar",
+      });
+      // E é obra NOVA: sem id, o formulário não está editando nada.
+      expect(useStore.getState().formAberto.id).toBeUndefined();
+    });
+
+    it("sem título: mesmo caminho", async () => {
+      await useStore.getState().adicionarDoCatalogo({ midia_id: "m1", titulo: "   " });
+      expect(criarObra).not.toHaveBeenCalled();
+      expect(aviso()).toContain("Faltam dados");
+    });
+
+    // Sem sessão não há estante para receber a obra, e um formulário
+    // aberto ali não teria onde salvar.
+    it("sem sessão, nada acontece", async () => {
+      useStore.setState({ user: null });
+      await useStore.getState().adicionarDoCatalogo(MIDIA);
+      expect(criarObra).not.toHaveBeenCalled();
+      expect(aviso()).toBe("");
+    });
   });
 });

@@ -45,15 +45,26 @@ export default function ObraForm() {
     "salvarObra"
   );
   const edit = formAberto && formAberto.id ? formAberto : null;
+  // ---------- aberto sem obra, mas não em branco ----------
+  // `edit` é a obra que EXISTE; sem id, o formulário é de obra nova. Só
+  // que "nova" não quer dizer "vazia": a descoberta abre esta tela como
+  // saída quando não dá para adicionar a obra direto (ver
+  // `adicionarDoCatalogo`), e o que ela sabe da obra — nome, tipo, capa —
+  // tem de chegar aqui, senão a pessoa redigita o que está à vista.
+  //
+  // Só os campos que uma mídia do catálogo tem: capítulo, nota e o resto
+  // continuam saindo do `edit`, porque são da SUA leitura, e uma obra que
+  // ainda não existe não tem leitura nenhuma.
+  const inicial = formAberto || {};
 
-  const [tipo, setTipo] = useState(edit?.tipo || "manga");
-  const [nome, setNome] = useState(edit?.name || "");
+  const [tipo, setTipo] = useState(inicial.tipo || "manga");
+  const [nome, setNome] = useState(inicial.name || "");
   const [link, setLink] = useState(edit?.link || "");
   const [chap, setChap] = useState(edit?.chapter ?? 1);
-  const [status, setStatus] = useState(edit?.status || "lendo");
+  const [status, setStatus] = useState(inicial.status || "lendo");
   const [fav, setFav] = useState(!!edit?.favorite);
   const [mais, setMais] = useState(false);
-  const [capa, setCapa] = useState(edit?.cover_url || "");
+  const [capa, setCapa] = useState(inicial.cover_url || "");
   const [nota, setNota] = useState(edit?.rating ?? "");
   // `tagsVisiveis` e não `tags`: a reservada `_arquivada` existe para
   // ficar escondida, e vinha parar dentro do campo de texto. Quem

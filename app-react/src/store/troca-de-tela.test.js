@@ -53,6 +53,7 @@ describe("trocar de tela larga o que era da tela anterior", () => {
     ["fecharPerfil", () => useStore.getState().fecharPerfil()],
     ["irParaSocial", () => useStore.getState().irParaSocial("grupos")],
     ["abrirChat", () => useStore.getState().abrirChat("amigo", "u2", "Beltrano")],
+    ["irParaObra", () => useStore.getState().irParaObra({ id: "o1", status: "comecar" })],
   ];
 
   for (const [nome, trocar] of portas) {
@@ -148,8 +149,11 @@ describe("toda ação que troca a seção passa pelo mesmo reset", () => {
     if (/\bsecao\b/.test(corpo)) trocas.push(corpo);
   }
 
-  it("são exatamente 5 portas que mudam a seção", () => {
-    expect(trocas).toHaveLength(5);
+  // Seis desde que a descoberta ganhou destino: o "Abrir na minha
+  // estante" da seção "Em alta" volta para a estante COM uma obra, e essa
+  // porta também precisa largar o que era da tela anterior.
+  it("são exatamente 6 portas que mudam a seção", () => {
+    expect(trocas).toHaveLength(6);
   });
 
   it("todas espalham AO_TROCAR_DE_TELA", () => {

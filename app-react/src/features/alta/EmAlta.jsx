@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import * as feed from "../../services/feedService";
 import { useStore } from "../../store/useStore";
 import Capa from "../../components/Capa";
+import BotaoQueroComecar from "./BotaoQueroComecar";
+import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { fmtChap, tipoDe } from "../../lib/helpers";
 import "./alta.css";
 
@@ -16,15 +18,20 @@ import "./alta.css";
 // A tela lê a tabela pronta pela `em_alta_agora()`. Nada de `atividades`
 // aqui: ver o cabeçalho do supabase/em-alta.sql.
 //
-// ---------- por que as linhas NÃO são clicáveis ----------
-// Elas nasceram como botões, com um `aoAbrirMidia` que ninguém passava:
-// pareciam clicáveis e não faziam nada. O motivo é que o destino não
-// existe — este app não tem tela de MÍDIA, só de obra da SUA estante, e
-// uma obra em alta pode não estar na sua.
+// ---------- a linha não abre nada; o botão dela adiciona ----------
+// A linha continua não sendo um botão, e o motivo é o de sempre: não
+// existe tela de MÍDIA neste app, só de obra da SUA estante, e uma obra
+// em alta pode não estar na sua. Controle que promete um destino que não
+// existe é pior que texto.
 //
-// Botão morto é pior que texto: ele promete. Enquanto a tela de mídia
-// não existir, a lista é uma lista. Quem for criá-la troca o `<div>` de
-// baixo por um botão e passa o destino aqui — é a única mudança.
+// O que faltava não era o destino: era a AÇÃO. "＋ Quero começar" tem
+// para onde ir — a sua estante, que é tela que existe —, e é a mesma
+// ação que a tira de baixo já oferecia. Ver a semana inteira sem poder
+// guardar nada dela era a lista pedindo para ser lida e esquecida.
+//
+// (Quem for criar a tela de mídia troca o `<div>` de baixo por um botão
+// e passa o destino aqui, com o cuidado de não aninhar o botão de
+// adicionar dentro dele.)
 // ---------- As mais populares de sempre ----------
 // A irmã sem janela da lista de cima, e o nome também é decisão. Foi
 // pedida como "mais vistas de todo o tempo": ESTE APP NÃO TEM
@@ -41,26 +48,11 @@ import "./alta.css";
 // rolagem só, e as duas coisas competiriam pela mesma leitura vertical.
 // A tira horizontal diz, pela forma, que é outro assunto — e cabe numa
 // altura fixa qualquer que seja o número de itens.
-function Populares({ lista, naEstante, aoAdicionar }) {
-  // Qual cartão está esperando o banco. A trava de verdade contra o
-  // toque dobrado mora na store (ver `adicionarDoCatalogo`); isto aqui é
-  // o que a pessoa VÊ — um botão que continua dizendo "＋ Adicionar"
-  // depois do toque parece que não funcionou, e convida ao segundo.
-  const [emCurso, setEmCurso] = useState(null);
-
+function Populares({ lista, obraDe, aoAdicionar, aoAbrir }) {
   // A tira só existe com conteúdo. Nem esqueleto, nem cartão vazio
   // explicando que está vazio: quem não tem nada aqui é o catálogo, e
   // isso é pendência nossa, não de quem lê.
   if (!lista || lista.length === 0) return null;
-
-  const adicionar = async (m) => {
-    setEmCurso(m.midia_id);
-    try {
-      await aoAdicionar(m);
-    } finally {
-      setEmCurso(null);
-    }
-  };
 
   return (
     <section className="populares">
@@ -91,8 +83,6 @@ function Populares({ lista, naEstante, aoAdicionar }) {
         aria-label="As obras mais populares de sempre"
       >
         {lista.map((m, i) => {
-          const tem = naEstante(m);
-          const esperando = emCurso === m.midia_id;
           const { unidade } = tipoDe(m);
           return (
             <article className="popular-card" key={m.midia_id}>
@@ -122,24 +112,16 @@ function Populares({ lista, naEstante, aoAdicionar }) {
                   {fmtChap(m.total)} {unidade}
                 </span>
               )}
-              {/* ---------- o botão que faltava ----------
-                  As linhas de cima continuam sem destino porque não
-                  existe tela de mídia. Este botão não precisa de uma:
-                  ele copia a obra para a SUA estante, que é tela que
-                  existe. É a diferença entre "abrir" e "adicionar", e só
-                  a segunda tem para onde ir. */}
-              <button
-                type="button"
-                className={`con-btn popular-add${tem ? " ok" : ""}`}
-                onClick={() => !tem && !esperando && adicionar(m)}
-                disabled={tem || esperando}
-                // O rótulo visível é curto para caber no cartão; o
-                // acessível diz de qual obra se trata, porque a tira tem
-                // dez botões iguais.
-                aria-label={tem ? `${m.titulo} já está na sua estante` : `Adicionar ${m.titulo}`}
-              >
-                {tem ? "Na estante" : esperando ? "Adicionando…" : "＋ Adicionar"}
-              </button>
+              {/* O MESMO botão da lista da semana, e é o ponto: uma obra
+                  que aparece nas duas listas não pode oferecer dois
+                  caminhos diferentes na mesma tela. */}
+              <BotaoQueroComecar
+                midia={m}
+                obra={obraDe(m)}
+                aoAdicionar={aoAdicionar}
+                aoAbrir={aoAbrir}
+                className="popular-add"
+              />
             </article>
           );
         })}
@@ -160,29 +142,21 @@ export default function EmAlta() {
   // carregou seria movimento sem informação.
   const [populares, setPopulares] = useState([]);
 
-  // ---------- o que a tira precisa saber da sua estante ----------
-  // Só duas coisas: se você já tem a obra, e como adicioná-la. O
-  // conjunto é montado uma vez por mudança na estante, e não uma busca
-  // por cartão: com dez cartões e centenas de obras, a versão ingênua é
-  // dez varreduras da lista a cada render.
+  // ---------- o que as duas listas precisam saber da sua estante ----------
+  // Três coisas: se você já tem a obra, como adicioná-la e como chegar
+  // nela quando já tem. A conferência é do `lib/vinculoCatalogo.js`, e
+  // não daqui: a loja faz a MESMA pergunta antes de gravar, e duas
+  // versões da comparação um dia respondem diferente — a tela dizendo
+  // "Abrir na minha estante" enquanto a loja cria uma segunda cópia.
   //
-  // Nome em minúsculas junto com o `midia_id` porque a maior parte da
-  // estante ainda não tem vínculo — a mesma razão da conferência dupla
-  // em `adicionarDoCatalogo`, e o mesmo motivo de as duas morarem perto
-  // uma da outra na cabeça de quem mexer nisto depois.
+  // O índice é montado uma vez por mudança na estante, e não uma busca
+  // por cartão: com vinte cartões e centenas de obras, a versão ingênua é
+  // vinte varreduras da lista a cada desenho.
   const obras = useStore((s) => s.obras);
   const adicionarDoCatalogo = useStore((s) => s.adicionarDoCatalogo);
-  const jaTenho = useMemo(() => {
-    const ids = new Set();
-    const nomes = new Set();
-    for (const o of obras || []) {
-      if (o.midia_id) ids.add(o.midia_id);
-      if (o.name) nomes.add(o.name.toLowerCase());
-    }
-    return { ids, nomes };
-  }, [obras]);
-  const naEstante = (m) =>
-    jaTenho.ids.has(m.midia_id) || jaTenho.nomes.has((m.titulo || "").toLowerCase());
+  const irParaObra = useStore((s) => s.irParaObra);
+  const indice = useMemo(() => indiceDaEstante(obras), [obras]);
+  const obraDe = (m) => indice.obraDe(m);
 
   useEffect(() => {
     let vivo = true;
@@ -212,7 +186,12 @@ export default function EmAlta() {
               a pendência do catálogo é nossa, não de quem lê. */}
           <p>Quando três ou mais pessoas mexerem na mesma obra numa semana, ela aparece aqui.</p>
         </div>
-        <Populares lista={populares} naEstante={naEstante} aoAdicionar={adicionarDoCatalogo} />
+        <Populares
+          lista={populares}
+          obraDe={obraDe}
+          aoAdicionar={adicionarDoCatalogo}
+          aoAbrir={irParaObra}
+        />
       </>
     );
   }
@@ -233,11 +212,23 @@ export default function EmAlta() {
                   {m.tipo ? ` · ${tipoDe(m).label}` : ""}
                 </span>
               </span>
+              <BotaoQueroComecar
+                midia={m}
+                obra={obraDe(m)}
+                aoAdicionar={adicionarDoCatalogo}
+                aoAbrir={irParaObra}
+                className="em-alta-add"
+              />
             </div>
           </li>
         ))}
       </ul>
-      <Populares lista={populares} naEstante={naEstante} aoAdicionar={adicionarDoCatalogo} />
+      <Populares
+        lista={populares}
+        obraDe={obraDe}
+        aoAdicionar={adicionarDoCatalogo}
+        aoAbrir={irParaObra}
+      />
     </>
   );
 }

@@ -5,12 +5,19 @@
    social passa a não baixar isto. */
 /* ---------- em alta esta semana ---------- */
 .em-alta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-/* Uma linha de leitura, não um controle: não há tela de mídia para
-   abrir, e um `:hover` que acende sugeriria que há. Ver EmAlta.jsx. */
+/* A LINHA é leitura, não controle: não há tela de mídia para abrir, e um
+   `:hover` que acendesse a linha inteira sugeriria que há. O único
+   controle dela é o botão do fim — ver EmAlta.jsx. */
 .em-alta-item {
   display: flex; align-items: center; gap: 12px; width: 100%;
   padding: 8px 4px; text-align: left;
 }
+/* `margin-left: auto` empurra o botão para a borda direita da linha, e é
+   o que mantém a coluna de botões alinhada mesmo com títulos de larguras
+   diferentes. `flex-shrink: 0` porque o texto ao lado pode ser longo: sem
+   ele o botão é o primeiro a ser espremido, e "Abrir na minha estante"
+   vira quatro linhas de uma palavra. */
+.em-alta-add { margin-left: auto; flex-shrink: 0; max-width: 108px; }
 .em-alta-item .cover { width: 40px; height: 58px; flex-shrink: 0; border-radius: 4px; }
 /* `min-width: 0` para o título longo truncar em vez de empurrar a linha. */
 .em-alta-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -102,6 +109,35 @@
   padding: 6px 4px;
   font-size: 10px;
 }
-/* Desabilitado é ESTADO, não erro: a obra já está na estante. Fica
-   legível, sem o cinza de "algo deu errado". */
+/* ---------- o rótulo tem duas ou três palavras, e PRECISA quebrar ----------
+   "＋ Quero começar" e "Abrir na minha estante" não cabem numa linha de
+   108px, e o rótulo é o mesmo nas duas listas de propósito (ver
+   BotaoQueroComecar.jsx).
+
+   As três declarações desfazem o que o `.con-btn` faz por padrão, e cada
+   uma é necessária:
+
+   - `white-space: normal` porque abaixo de 560px o `.con-btn` do
+     index.css pede `nowrap`. Medido a 360px: o rótulo saía 21px POR FORA
+     da borda do botão e empurrava a linha inteira a 359px numa janela de
+     340px — a página inteira ganhava rolagem horizontal.
+   - `display: block` com `text-align: center` porque o mesmo bloco troca
+     o botão para `inline-flex`, que centraliza uma linha só e deixa a
+     segunda encostada à esquerda.
+   - `line-height` apertado para duas ou três linhas não esticarem o
+     cartão da tira, já que o `.con-btn` não define nenhum.
+
+   O que NÃO se faz aqui é encurtar o texto só nesta tira: dois rótulos
+   para a mesma ação na mesma tela é o que este botão saiu de dois
+   arquivos para não ser. */
+.em-alta-add,
+.popular-add {
+  white-space: normal;
+  display: block;
+  text-align: center;
+  line-height: 1.25;
+}
+/* Desabilitado é ESTADO, não erro: o envio está em curso. Fica legível,
+   sem o cinza de "algo deu errado". */
+.em-alta-add:disabled,
 .popular-add:disabled { cursor: default; opacity: 0.75; }
