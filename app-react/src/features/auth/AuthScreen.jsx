@@ -13,8 +13,9 @@ import { IconOlho } from "../../components/Icons";
 import VitrineEntrada from "./VitrineEntrada";
 import { useTelaLarga } from "../../hooks/useTelaLarga";
 import Marca from "../../components/Marca";
-import MensagemDaEntrada from "./MensagemDaEntrada";
+import MensagemDaEntrada, { ID_DO_ERRO } from "./MensagemDaEntrada";
 import { erroDeEntrada, okDeEntrada, trabalhandoNaEntrada } from "./mensagemDaEntrada";
+import { camposDoErro, marcado } from "./campoDoErro";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
 // `modoInicial` chega da PortaDeEntrada: quem clicou em "Criar conta" na
@@ -33,6 +34,9 @@ export default function AuthScreen({ modoInicial = "login" }) {
   // "ocupado" pintaria "livre" no @nick errado. Com o nome junto, uma
   // resposta velha simplesmente não casa com o campo e não vale —
   // é o mesmo desenho do `urlQueFalhou` no components/Capa.jsx.
+  // `livre` vale true, false ou null — e o null é o terceiro caso, não a
+  // ausência dele: "perguntei sobre ESTE @nick e não obtive resposta".
+  // Ver o `catch` do efeito, e o `estadoNick` logo abaixo.
   const [veredito, setVeredito] = useState(null); // { nick, livre } | null
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -79,16 +83,32 @@ export default function AuthScreen({ modoInicial = "login" }) {
   // sobre ESTE @nick. Guardá-los custaria um `setState` dentro do efeito
   // — o que a regra `set-state-in-effect` aponta, e com razão: seria um
   // segundo desenho a cada tecla para dizer o que o primeiro já sabia.
+  //
+  // ---------- e "não sei" não é "ocupado" nem "conferindo" ----------
+  // Quando a pergunta falha (rede fora, ou a função do banco ainda
+  // fechada ao visitante), o veredito volta com `livre: null`. Ele PRECISA
+  // ser lido antes do par livre/ocupado, senão `null` é falsy e vira
+  // "ocupado" — acusar de tomado um @nick que talvez esteja livre é
+  // justamente o que o `catch` existe para não fazer.
+  //
+  // E precisa ser um veredito, e não a falta de um: com `setVeredito(null)`
+  // o estado voltava a ser "olhando", e o aviso ficava dizendo
+  // "Conferindo…" para sempre — uma tela que promete um trabalho que
+  // parou. Silêncio é não acusar nada; não é fingir que ainda se está
+  // trabalhando.
+  const respondido = veredito?.nick === nick;
   const estadoNick =
     modo !== "cadastro" || !nick
       ? null
       : nick.length < 3
         ? "curto"
-        : veredito?.nick === nick
-          ? veredito.livre
-            ? "livre"
-            : "ocupado"
-          : "olhando";
+        : !respondido
+          ? "olhando"
+          : veredito.livre === null
+            ? null
+            : veredito.livre
+              ? "livre"
+              : "ocupado";
 
   // ---------- a regra da senha, conferida enquanto se digita ----------
   // Ela morava só no `placeholder`, ou seja, desaparecia exatamente
@@ -104,6 +124,18 @@ export default function AuthScreen({ modoInicial = "login" }) {
   // servidor não tem.
   const problemaDaSenha = modo === "cadastro" && senha ? problemaNaSenha(senha) : null;
 
+  // ---------- o campo marcado aponta para o motivo ----------
+  // `aria-invalid` diz que ESTE campo está errado; o `aria-describedby`
+  // diz por quê, apontando para a mesma frase que já está na tela. Quem
+  // chega ao campo pelo teclado ouve as duas coisas ali, sem ter de
+  // procurar a mensagem embaixo do botão.
+  //
+  // `undefined` em vez de `false`: `aria-invalid="false"` é ruído em toda
+  // renderização em que não há erro nenhum, e o padrão já é esse.
+  const invalido = (alvo) => marcado(msg, alvo) || undefined;
+  const descritoPor = (alvo, base) =>
+    [base, marcado(msg, alvo) ? ID_DO_ERRO : null].filter(Boolean).join(" ") || undefined;
+
   // ---------- a conferência acontece enquanto se digita ----------
   // Com espera: cada tecla dispararia uma ida ao banco, e digitar
   // "pietro" seriam seis. O atraso junta as teclas numa pergunta só.
@@ -118,11 +150,16 @@ export default function AuthScreen({ modoInicial = "login" }) {
         setVeredito({ nick, livre: await nickDisponivel(nick) });
       } catch {
         // Sem rede, ou a função ainda fechada ao visitante (o
-        // nick-no-cadastro.sql não rodou): fica sem veredito, e o aviso
-        // some em vez de acusar "ocupado" um @nick que talvez esteja
-        // livre. O cadastro segue, e a reivindicação na primeira sessão
-        // confere de novo.
-        setVeredito(null);
+        // nick-no-cadastro.sql não rodou): o aviso some em vez de acusar
+        // "ocupado" um @nick que talvez esteja livre. O cadastro segue, e
+        // a reivindicação na primeira sessão confere de novo.
+        //
+        // `livre: null` e não `setVeredito(null)`: o segundo apagava a
+        // pergunta junto com a resposta, o estado voltava a "olhando", e
+        // o aviso prometia "Conferindo…" para sempre. Com o @nick junto,
+        // isto quer dizer "perguntei sobre este, e não sei" — que é
+        // exatamente o que aconteceu.
+        setVeredito({ nick, livre: null });
       }
     }, 400);
     return () => clearTimeout(t);
@@ -146,7 +183,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
         // Antes do E4 não havia repetição porque não havia aviso nenhum
         // embaixo do campo — o `problemaNaSenha` só falava no envio. O
         // teste pegou a duplicação no minuto em que ela passou a existir.
-        setMsg(erroDeEntrada("Revise a senha para continuar."));
+        setMsg(erroDeEntrada("Revise a senha para continuar.", ["senha"]));
         return;
       }
       // O @nick é opcional — quem não quiser escolher agora escolhe
@@ -154,7 +191,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
       // daqui com um @nick que serve, e não com um que o app vai
       // recusar em silêncio na primeira sessão.
       if (nick && nick.length < 3) {
-        setMsg(erroDeEntrada("O @nick precisa ter ao menos 3 caracteres."));
+        setMsg(erroDeEntrada("O @nick precisa ter ao menos 3 caracteres.", ["nick"]));
         return;
       }
       if (estadoNick === "ocupado") {
@@ -162,7 +199,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
         // repetir "já está em uso" duas vezes na mesma tela faz a pessoa
         // procurar dois problemas. Aqui só se diz por que o botão não
         // fez nada, e para onde olhar.
-        setMsg(erroDeEntrada("Escolha outro @nick para continuar."));
+        setMsg(erroDeEntrada("Escolha outro @nick para continuar.", ["nick"]));
         return;
       }
     }
@@ -174,10 +211,21 @@ export default function AuthScreen({ modoInicial = "login" }) {
         await authService.login(email, senha);
       } else {
         await authService.cadastrar(email, senha, nome.trim() || "Leitor", nick);
+        // Daqui a pessoa sai do app: o próximo passo é a caixa de
+        // entrada dela. O `.auth-msg.ok` desenha isso como bloco, e não
+        // como mais uma linha de 13px igual a "Entrando…" — ver o
+        // mensagemDaEntrada.js.
         setMsg(okDeEntrada("Conta criada! Confira seu email se for pedido."));
       }
     } catch (err) {
-      setMsg(erroDeEntrada(mensagemDeAuth(err)));
+      // A frase continua vindo inteira da porta única de tradução; o que
+      // se acrescenta é ONDE olhar, lido da própria frase — ver o
+      // campoDoErro.js, que explica por que a chave é ela e não o erro
+      // cru. Sem rede o `mensagemDeAuth` já responde "Sem conexão com o
+      // servidor": o envio fala, ao contrário da conferência do @nick,
+      // que se cala de propósito.
+      const frase = mensagemDeAuth(err);
+      setMsg(erroDeEntrada(frase, camposDoErro(frase)));
     } finally {
       setOcupado(false);
     }
@@ -199,19 +247,34 @@ export default function AuthScreen({ modoInicial = "login" }) {
   // ser o que sempre deveria ter sido — a rede de proteção para quem
   // chega pelo teclado ou clica rápido demais.
   const esqueci = async () => {
+    // ---------- e ele disparava duas vezes ----------
+    // O envio tem `disabled={ocupado}` desde sempre; este caminho não
+    // tinha guarda nenhuma. Dois cliques seguidos no "Enviar link"
+    // mandavam DOIS emails — e o segundo costuma esbarrar no limite de
+    // tentativas do servidor, então a pessoa que clicou com pressa
+    // recebia "Muitas tentativas seguidas" por ter clicado com pressa.
+    if (ocupado) return;
     if (!email.trim()) {
-      setMsg(erroDeEntrada("Preencha o email acima para receber o link."));
+      setMsg(erroDeEntrada("Preencha o email acima para receber o link.", ["email"]));
       document.getElementById("auth-email")?.focus();
       return;
     }
+    setOcupado(true);
+    setMsg(trabalhandoNaEntrada("Enviando o link…"));
     try {
       await authService.recuperarSenha(email);
       // O endereço confirmado na resposta: é a única forma de a pessoa
       // saber que o link foi para a caixa certa, e não para um email
       // digitado errado.
+      //
+      // Fim do caminho pelo mesmo motivo do cadastro: o link está na
+      // caixa de entrada, e o próximo passo acontece fora do app.
       setMsg(okDeEntrada(`Enviamos um link de recuperação para ${email.trim()}.`));
     } catch (err) {
-      setMsg(erroDeEntrada(mensagemDeAuth(err, "Não foi possível enviar o link.")));
+      const frase = mensagemDeAuth(err, "Não foi possível enviar o link.");
+      setMsg(erroDeEntrada(frase, camposDoErro(frase)));
+    } finally {
+      setOcupado(false);
     }
   };
 
@@ -262,7 +325,12 @@ export default function AuthScreen({ modoInicial = "login" }) {
           </p>
           <p className="sub">{SUBTITULO}</p>
 
-          <form onSubmit={enviar}>
+          {/* `aria-busy` enquanto o pedido corre: o botão desabilitado
+              e o "Entrando…" da região polida dizem para quem OLHA e
+              para quem OUVE; isto diz para a tecnologia assistiva que o
+              formulário inteiro está no meio de uma operação, e que o
+              que ela lê agora pode mudar. */}
+          <form onSubmit={enviar} aria-busy={ocupado}>
             {modo === "cadastro" && (
               <div className="field campo-novo">
                 {/* Marcado o que é OPCIONAL, e não o que é obrigatório:
@@ -305,7 +373,8 @@ export default function AuthScreen({ modoInicial = "login" }) {
                     autoCapitalize="none"
                     autoComplete="off"
                     placeholder="pietro_leitor"
-                    aria-describedby="auth-nick-aviso"
+                    aria-invalid={invalido("nick")}
+                    aria-describedby={descritoPor("nick", "auth-nick-aviso")}
                   />
                 </div>
                 {/* Sempre no DOM, mesmo vazio: um aviso que aparece e
@@ -347,6 +416,8 @@ export default function AuthScreen({ modoInicial = "login" }) {
                 autoComplete="email"
                 required
                 placeholder="voce@email.com"
+                aria-invalid={invalido("email")}
+                aria-describedby={descritoPor("email")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -371,7 +442,11 @@ export default function AuthScreen({ modoInicial = "login" }) {
                   minLength={MINIMO_SENHA}
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
-                  aria-describedby={modo === "cadastro" ? "auth-pass-aviso" : undefined}
+                  aria-invalid={invalido("senha")}
+                  aria-describedby={descritoPor(
+                    "senha",
+                    modo === "cadastro" ? "auth-pass-aviso" : null
+                  )}
                 />
                 <button
                   type="button"
@@ -435,7 +510,12 @@ export default function AuthScreen({ modoInicial = "login" }) {
 
           {modo === "login" && (
             <p className="auth-switch">
-              <button type="button" className="link-btn suave destino" onClick={esqueci}>
+              <button
+                type="button"
+                className="link-btn suave destino"
+                onClick={esqueci}
+                disabled={ocupado}
+              >
                 {email.trim()
                   ? `Enviar link de recuperação para ${email.trim()}`
                   : "Esqueci minha senha — preencha o email acima"}

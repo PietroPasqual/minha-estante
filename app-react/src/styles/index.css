@@ -2196,7 +2196,6 @@
     background: var(--red);
     color: var(--sobre-acento);
   }
-  .auth-msg.ok { color: var(--green); }
   .auth-msg.ok::before {
     content: "✓";
     width: 15px; height: 15px;
@@ -2208,7 +2207,37 @@
        trocam de luminosidade junto com o tema. Inventar um
        `--sobre-verde` seria um segundo lugar para a mesma decisão. */
     color: var(--sobre-acento);
+    /* No alto, e não no centro: o sucesso é um bloco de duas linhas (ver
+       a regra logo abaixo), e centrado o `✓` cairia no meio da segunda. */
+    align-self: flex-start;
+    margin-top: 3px;
   }
+  /* ---------- e o sucesso é o FIM do caminho, não mais uma linha ----------
+     Os dois sucessos desta tela — "Conta criada!" e "Enviamos um link de
+     recuperação" — mandam a pessoa para a caixa de entrada dela. É a
+     única vez em que ela precisa SAIR do app para continuar, e saía com
+     os mesmos 13px de "Entrando…": a forma dizia "mais uma linha" onde o
+     texto dizia "acabou aqui, continue lá fora".
+
+     Bloco, e não linha: fundo, borda e ar em volta. Cresce a altura do
+     invólucro, e neste caso isso é certo — o `min-height` existe para o
+     botão não pular debaixo do dedo de quem AINDA vai clicar, e depois
+     do sucesso não há mais clique a dar no formulário.
+
+     A cor e o `✓` são os mesmos de antes: a gramática dos três estados
+     (ver o marcador logo acima) não muda, o que muda é o peso. */
+  .auth-msg.ok {
+    color: var(--green);
+    align-items: flex-start;
+    margin-top: 4px;
+    padding: 12px 14px;
+    border: 2.5px solid var(--green);
+    border-radius: 8px;
+    background: rgba(var(--ink-rgb), 0.04);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
   /* "Estou trabalhando" não é notícia boa nem ruim: cor de texto
      apagado, e um marcador que não é círculo nenhum — a diferença de
      FORMA entre os três é o que sobrevive ao daltonismo e ao preto e
@@ -2226,6 +2255,21 @@
      As duas regiões vivas ficam sempre no DOM para o `aria-live`
      funcionar, então a vazia é a regra, não a exceção. */
   .auth-msg:empty::before { content: none; }
+  /* ---------- o erro dizia o que houve, e não onde olhar ----------
+     "Esse e-mail já tem conta" saía embaixo do botão, e os quatro campos
+     acima continuavam idênticos: a frase contava metade, e a pessoa
+     relia o formulário inteiro para achar a outra. Quem decide qual
+     campo é o `features/auth/campoDoErro.js`, e o `aria-invalid` que ele
+     acende é o mesmo gancho para os olhos e para o leitor de tela — sem
+     uma classe paralela dizendo a mesma coisa por fora.
+
+     Borda, e não só cor de borda: a cor sozinha não serve para quem não
+     distingue vermelho de cinza, e é o mesmo argumento dos marcadores
+     `!`/`✓` da mensagem, trinta linhas acima. */
+  .auth-card input[aria-invalid="true"] {
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px rgba(var(--ink-rgb), 0.06);
+  }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
   .auth-switch { text-align: center; font-size: 13.5px; color: var(--muted); margin: 16px 0 0; }
   .link-btn {

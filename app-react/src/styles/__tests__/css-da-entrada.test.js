@@ -130,3 +130,49 @@ describe("os três estados da mensagem são distinguíveis sem cor", () => {
     expect(css).toMatch(/\.auth-msg:empty::before\s*\{\s*content:\s*none/);
   });
 });
+
+// ---------- e o fim do caminho tem peso próprio ----------
+// Os dois sucessos desta tela — "Conta criada!" e "Enviamos um link de
+// recuperação" — mandam a pessoa para a caixa de entrada dela. É a única
+// vez em que ela precisa SAIR do app para continuar, e a forma saía com os
+// mesmos 13px de "Entrando…".
+describe("o sucesso é bloco, e não mais uma linha", () => {
+  const corpoOk = () => {
+    const m = css.match(/\n\s*\.auth-msg\.ok\s*\{([^}]*)\}/);
+    expect(m, "`.auth-msg.ok` deixou de existir").toBeTruthy();
+    return m[1];
+  };
+
+  it("tem borda e ar em volta, e não só cor", () => {
+    const corpo = corpoOk();
+    expect(corpo, "sem borda, é uma linha colorida como as outras").toMatch(/border:/);
+    expect(corpo, "sem respiro, o bloco não se separa do formulário").toMatch(/padding:/);
+  });
+
+  it("e corpo maior que o das outras duas mensagens", () => {
+    // `.auth-msg` são 13px. O sucesso tem de ler como conclusão, não como
+    // rodapé.
+    const base = Number(css.match(/\.auth-msg\s*\{[^}]*font-size:\s*(\d+)px/)[1]);
+    const ok = Number(corpoOk().match(/font-size:\s*(\d+)px/)[1]);
+    expect(ok, "o sucesso saiu do mesmo tamanho das outras").toBeGreaterThan(base);
+  });
+
+  it("mas continua verde e com o `✓`, porque a gramática não muda", () => {
+    expect(corpoOk()).toMatch(/color:\s*var\(--green\)/);
+    expect(css).toMatch(/\.auth-msg\.ok::before\s*\{[^}]*content:\s*"✓"/);
+  });
+});
+
+// ---------- o campo errado é marcado, e não só descrito ----------
+// "Esse e-mail já tem conta" saía embaixo do botão, e os quatro campos
+// acima continuavam idênticos. Quem decide qual campo é o
+// `features/auth/campoDoErro.js`; o `aria-invalid` é o gancho, e é o mesmo
+// para os olhos e para o leitor de tela — sem uma classe paralela dizendo
+// a mesma coisa por fora.
+describe("o campo marcado pelo erro se vê", () => {
+  it("`aria-invalid` pinta a borda do campo", () => {
+    const m = css.match(/input\[aria-invalid="true"\]\s*\{([^}]*)\}/);
+    expect(m, "a marcação do campo com erro sumiu do CSS").toBeTruthy();
+    expect(m[1], "sem cor de borda, a marca não aparece").toMatch(/border-color:\s*var\(--red\)/);
+  });
+});

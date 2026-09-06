@@ -26,6 +26,21 @@
 // Vermelho e verde são a mesma coisa para quem não distingue os dois. O
 // marcador antes do texto (`!`, `✓`, `…`) é o que diz o estado sem
 // depender de cor nenhuma.
+//
+// ---------- e o fim do caminho não é uma linha a mais ----------
+// "Conta criada! Confira seu email se for pedido." saía com os mesmos
+// 13px de "Entrando…", e as duas não são o mesmo tipo de coisa: uma é
+// progresso, a outra é o fim do fluxo — e a única vez em que a pessoa
+// precisa SAIR do app para continuar. Quem carrega esse peso é o
+// `.auth-msg.ok` no CSS, sem sinalizador nenhum aqui: os dois sucessos
+// que esta tela mostra mandam os dois para a caixa de entrada. O porquê
+// está no `mensagemDaEntrada.js`.
+
+// O erro tem `id` para os campos poderem apontar para ele com
+// `aria-describedby`: quem chega ao campo pelo teclado ouve, ali, o
+// motivo de ele estar marcado. A região calma não precisa — nada nela é
+// culpa de campo nenhum.
+export const ID_DO_ERRO = "auth-erro";
 
 export default function MensagemDaEntrada({ mensagem }) {
   const ehErro = mensagem?.tipo === "err";
@@ -49,7 +64,7 @@ export default function MensagemDaEntrada({ mensagem }) {
       >
         {calma?.texto}
       </p>
-      <p className="auth-msg err" role="alert" aria-live="assertive">
+      <p className="auth-msg err" id={ID_DO_ERRO} role="alert" aria-live="assertive">
         {urgente?.texto}
       </p>
     </div>
