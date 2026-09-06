@@ -2057,6 +2057,29 @@
     box-shadow: 7px 7px 0 var(--ink);
     padding: 24px 20px;
   }
+  /* ---------- os dois campos que aparecem não saltam ----------
+     O cartão de cadastro é 60% mais alto que o de login (602px contra
+     438, medido a 390px), e a troca era instantânea: dois campos surgiam
+     do nada e o botão pulava para baixo do dedo de quem acabou de clicar.
+
+     Anima a ENTRADA dos campos, e não a altura do cartão: altura não é
+     uma das duas propriedades baratas, e animá-la faria o navegador
+     recalcular o desenho a cada quadro. `transform` e `opacity` são as
+     que o D12 fixou, e `--dur-media` é a duração de mudança de estado
+     que o olho acompanha.
+
+     O clique NÃO espera nada: `setModo` é síncrono e a animação corre
+     por cima. Fazer o toque esperar 200ms é a diferença entre "o app
+     respondeu" e "o app travou".
+
+     E quem pediu menos movimento no sistema recebe a mudança inteira,
+     sem o caminho até ela — o bloco de `prefers-reduced-motion` no fim
+     do arquivo desliga a animação, não o estado. */
+  @keyframes campo-entra {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+  .auth-card .field.campo-novo { animation: campo-entra var(--dur-media) var(--ease) both; }
   .auth-card h2 { margin: 0 0 6px; font-size: 1.6rem; text-transform: uppercase; }
   .auth-card .sub { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
   /* ---------- a mensagem tem estado, e ele se vê e se ouve ----------

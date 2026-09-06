@@ -27,6 +27,15 @@ const preencher = (email, senha) => {
 };
 const enviar = () => fireEvent.click(document.querySelector(".auth-actions .btn-primary"));
 
+// ---------- as duas regiões DA MENSAGEM, e não quaisquer duas ----------
+// O E5 acrescentou uma terceira região viva na mesma tela: um `.sr-only`
+// que anuncia a troca de modo. Ela é legítima e polida também, então um
+// `[role="status"]` solto passou a casar com a errada — a que vem antes
+// no DOM. Estes testes perguntam sobre a mensagem do formulário, e agora
+// dizem isso no seletor.
+const calma = () => document.querySelector('.auth-msg-slot [role="status"]');
+const urgente = () => document.querySelector('.auth-msg-slot [role="alert"]');
+
 // ---------- a tela respondia, e ninguém era avisado ----------
 // A mensagem da entrada era uma `div` sem `role` e sem `aria-live`. Quem
 // usa leitor de tela apertava "Entrar", o pedido falhava, e NADA era
@@ -43,8 +52,10 @@ describe("a mensagem da entrada é anunciada", () => {
   it("as duas regiões existem antes de haver o que dizer", () => {
     render(<AuthScreen />);
     // Vazias, mas no DOM: é a condição para o `aria-live` funcionar.
-    expect(document.querySelector('[role="status"][aria-live="polite"]')).toBeTruthy();
-    expect(document.querySelector('[role="alert"][aria-live="assertive"]')).toBeTruthy();
+    expect(calma()).toBeTruthy();
+    expect(calma().getAttribute("aria-live")).toBe("polite");
+    expect(urgente()).toBeTruthy();
+    expect(urgente().getAttribute("aria-live")).toBe("assertive");
   });
 
   it("o erro do login vai para a região que interrompe, com o texto de `mensagemDeAuth`", async () => {
@@ -54,13 +65,12 @@ describe("a mensagem da entrada é anunciada", () => {
     preencher("p@x.com", "senha123");
     enviar();
 
-    const urgente = document.querySelector('[role="alert"]');
-    await waitFor(() => expect(urgente.textContent).not.toBe(""));
+    await waitFor(() => expect(urgente().textContent).not.toBe(""));
     // O texto é o que a porta única de tradução devolve — a tela não
     // reescreve erro de servidor por conta própria.
-    expect(urgente.textContent).toBe(mensagemDeAuth(erro));
+    expect(urgente().textContent).toBe(mensagemDeAuth(erro));
     // E não sai também pela região calma: seria anunciado duas vezes.
-    expect(document.querySelector('[role="status"]').textContent).toBe("");
+    expect(calma().textContent).toBe("");
   });
 
   it("o progresso vai para a região que NÃO interrompe", async () => {
@@ -70,9 +80,8 @@ describe("a mensagem da entrada é anunciada", () => {
     preencher("p@x.com", "senha123");
     enviar();
 
-    const calma = document.querySelector('[role="status"]');
-    await waitFor(() => expect(calma.textContent).toContain("Entrando"));
-    expect(document.querySelector('[role="alert"]').textContent).toBe("");
+    await waitFor(() => expect(calma().textContent).toContain("Entrando"));
+    expect(urgente().textContent).toBe("");
     liberar({});
   });
 
@@ -82,11 +91,10 @@ describe("a mensagem da entrada é anunciada", () => {
     preencher("p@x.com", "senha123");
     enviar();
 
-    const calma = document.querySelector('[role="status"]');
-    await waitFor(() => expect(calma.textContent).toContain("Conta criada"));
+    await waitFor(() => expect(calma().textContent).toContain("Conta criada"));
     // A classe é o que liga o marcador `✓` — sem ela a boa notícia sai
     // com a mesma cara do erro, que era o estado anterior da tela.
-    expect(calma.className).toContain("ok");
+    expect(calma().className).toContain("ok");
   });
 
   it("trocar de modo apaga a mensagem, para o anúncio não repetir a antiga", async () => {
@@ -94,11 +102,10 @@ describe("a mensagem da entrada é anunciada", () => {
     render(<AuthScreen />);
     preencher("p@x.com", "senha123");
     enviar();
-    const urgente = document.querySelector('[role="alert"]');
-    await waitFor(() => expect(urgente.textContent).not.toBe(""));
+    await waitFor(() => expect(urgente().textContent).not.toBe(""));
 
     fireEvent.click(screen.getByRole("button", { name: /^Criar conta$/ }));
-    expect(document.querySelector('[role="alert"]').textContent).toBe("");
-    expect(document.querySelector('[role="status"]').textContent).toBe("");
+    expect(urgente().textContent).toBe("");
+    expect(calma().textContent).toBe("");
   });
 });

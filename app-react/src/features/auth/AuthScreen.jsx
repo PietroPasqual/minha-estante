@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as authService from "../../services/authService";
 import { nickDisponivel } from "../../services/perfilService";
 import { limparNick } from "../../lib/helpers";
@@ -39,6 +39,30 @@ export default function AuthScreen({ modoInicial = "login" }) {
   const [verSenha, setVerSenha] = useState(false);
   const [msg, setMsg] = useState(null);
   const [ocupado, setOcupado] = useState(false);
+  // ---------- a troca de modo deixa a pessoa onde ela precisa estar ----------
+  // Trocar de modo redesenha o cartão inteiro: dois campos aparecem ou
+  // somem, o título muda, o botão muda de texto. O foco, porém, ficava no
+  // botão de troca — que agora diz outra coisa. Para quem navega por
+  // teclado ou leitor de tela, a tela inteira virou outra e ninguém foi
+  // avisado.
+  //
+  // `null` na primeira montagem, de propósito: só a TROCA leva o foco.
+  // Roubar o foco de quem acabou de abrir a página é o defeito oposto, e
+  // pior — ela pode estar lendo o título, ou vindo de um gerenciador de
+  // senhas.
+  //
+  // O ANÚNCIO é estado, e não este `ref`: ler `ref.current` durante o
+  // desenho é o que a regra `no-access-refs-during-render` proíbe, e com
+  // razão — `ref` não é reativo, então o texto poderia sair de uma
+  // renderização e não da outra. O `ref` fica só para o efeito, que pode
+  // lê-lo à vontade.
+  const trocouDeModo = useRef(false);
+  const primeiroCampo = useRef(null);
+  const [anuncio, setAnuncio] = useState("");
+  useEffect(() => {
+    if (!trocouDeModo.current) return;
+    primeiroCampo.current?.focus();
+  }, [modo]);
 
   // ---------- a conferência acontece enquanto se digita ----------
   // Com espera: cada tecla dispara uma ida ao banco, e digitar "pietro"
@@ -207,11 +231,21 @@ export default function AuthScreen({ modoInicial = "login" }) {
         <p className="auth-promessa display">{TAGLINE}</p>
         <div className="auth-card">
           <h2 className="display">{modo === "login" ? "Entrar" : "Criar conta"}</h2>
+          {/* ---------- e alguém precisa DIZER que a tela mudou ----------
+              O foco no primeiro campo resolve para onde ir; não resolve
+              o que aconteceu. Esta região é lida por leitor de tela e não
+              ocupa pixel nenhum — o `.sr-only` que o BottomNav já usa,
+              pelo mesmo motivo: `display: none` sumiria do leitor
+              também. Ela existe desde a primeira montagem, senão o
+              `aria-live` não anuncia a primeira troca. */}
+          <p className="sr-only" role="status" aria-live="polite">
+            {anuncio}
+          </p>
           <p className="sub">{SUBTITULO}</p>
 
           <form onSubmit={enviar}>
             {modo === "cadastro" && (
-              <div className="field">
+              <div className="field campo-novo">
                 {/* Marcado o que é OPCIONAL, e não o que é obrigatório:
                     dos quatro campos, dois são exigidos — asterisco em
                     obrigatório seria ruído na maioria deles. Na tela os
@@ -222,6 +256,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
                 </label>
                 <input
                   id="auth-name"
+                  ref={primeiroCampo}
                   autoComplete="nickname"
                   maxLength={30}
                   placeholder="Como quer ser chamado?"
@@ -232,7 +267,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
             )}
 
             {modo === "cadastro" && (
-              <div className="field">
+              <div className="field campo-novo">
                 <label htmlFor="auth-nick">
                   Seu @nick{" "}
                   <span className="label-hint">opcional · é assim que amigos te acham</span>
@@ -283,6 +318,12 @@ export default function AuthScreen({ modoInicial = "login" }) {
               <label htmlFor="auth-email">Email</label>
               <input
                 id="auth-email"
+                /* No login o primeiro campo é este; no cadastro é o
+                   "Nome de usuário", que só existe lá. Cada modo aponta
+                   para o SEU primeiro campo — mandar o foco para o email
+                   depois de abrir o cadastro pularia os dois campos que
+                   acabaram de aparecer. */
+                ref={modo === "login" ? primeiroCampo : undefined}
                 type="email"
                 autoComplete="email"
                 required
@@ -357,8 +398,16 @@ export default function AuthScreen({ modoInicial = "login" }) {
               type="button"
               className="link-btn"
               onClick={() => {
-                setModo(modo === "login" ? "cadastro" : "login");
+                const novo = modo === "login" ? "cadastro" : "login";
+                trocouDeModo.current = true;
+                // Imediato, e a animação que se vire: fazer o clique
+                // esperar 200ms de transição é a diferença entre "o app
+                // respondeu" e "o app travou".
+                setModo(novo);
                 setMsg(null);
+                setAnuncio(
+                  novo === "login" ? "Formulário de entrar." : "Formulário de criar conta."
+                );
               }}
             >
               {modo === "login" ? "Criar conta" : "Entrar"}
