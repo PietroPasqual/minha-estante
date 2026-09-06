@@ -2246,6 +2246,11 @@
      Como classe, ela entra no `css-da-entrada.test.js` junto com as
      outras e não some sem ninguém ver. */
   .link-btn.suave { color: var(--muted); }
+  /* O rótulo passa a carregar o endereço, e endereço de email não tem
+     limite de tamanho nem espaço para quebrar. Sem isto, um email longo
+     estoura a largura do cartão — é o mesmo tratamento que os nomes de
+     obra e de grupo já recebem no fim deste arquivo. */
+  .link-btn.destino { overflow-wrap: anywhere; }
 
   /* ---------- forms ---------- */
   /* `.rotulo-grupo` acompanha `.field label` porque faz o mesmo papel

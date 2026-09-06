@@ -183,14 +183,33 @@ export default function AuthScreen({ modoInicial = "login" }) {
     }
   };
 
+  // ---------- recuperar a senha dizia o que fazia depois de fazer ----------
+  // O controle era um link cinza no rodapé, e clicá-lo MANDAVA o email na
+  // hora, com o que estivesse no campo. Sem dizer que ia mandar, e sem
+  // dizer para onde. Com o campo vazio, a resposta era "Digite seu email
+  // primeiro" — a pessoa descobria a ordem certa depois de errar.
+  //
+  // A ação é a mesma; o que muda é ela ser anunciada ANTES. O rótulo diz
+  // as duas coisas que faltavam — que vai enviar, e para qual endereço —,
+  // e com o campo vazio ele pede o email em vez de deixar clicar para
+  // reclamar depois.
+  //
+  // A guarda continua aqui e continua igual: `recuperarSenha` não é
+  // chamado sem endereço. Ela deixou de ser o caminho normal e voltou a
+  // ser o que sempre deveria ter sido — a rede de proteção para quem
+  // chega pelo teclado ou clica rápido demais.
   const esqueci = async () => {
     if (!email.trim()) {
-      setMsg(erroDeEntrada("Digite seu email primeiro."));
+      setMsg(erroDeEntrada("Preencha o email acima para receber o link."));
+      document.getElementById("auth-email")?.focus();
       return;
     }
     try {
       await authService.recuperarSenha(email);
-      setMsg(okDeEntrada("Enviamos um link de recuperação para seu email."));
+      // O endereço confirmado na resposta: é a única forma de a pessoa
+      // saber que o link foi para a caixa certa, e não para um email
+      // digitado errado.
+      setMsg(okDeEntrada(`Enviamos um link de recuperação para ${email.trim()}.`));
     } catch (err) {
       setMsg(erroDeEntrada(mensagemDeAuth(err, "Não foi possível enviar o link.")));
     }
@@ -416,8 +435,10 @@ export default function AuthScreen({ modoInicial = "login" }) {
 
           {modo === "login" && (
             <p className="auth-switch">
-              <button type="button" className="link-btn suave" onClick={esqueci}>
-                Esqueci minha senha
+              <button type="button" className="link-btn suave destino" onClick={esqueci}>
+                {email.trim()
+                  ? `Enviar link de recuperação para ${email.trim()}`
+                  : "Esqueci minha senha — preencha o email acima"}
               </button>
             </p>
           )}

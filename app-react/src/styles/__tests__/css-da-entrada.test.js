@@ -53,6 +53,9 @@ const DA_ENTRADA = [
   // Nasceu como `style={{ color: "var(--muted)" }}` inline no "Esqueci
   // minha senha", onde nenhum teste a alcançava.
   "suave",
+  // O "Esqueci minha senha" passou a dizer o endereço de destino, e
+  // email longo precisa poder quebrar.
+  "destino",
 ];
 
 describe("nenhuma regra da entrada pinta uma classe que ninguém usa", () => {
