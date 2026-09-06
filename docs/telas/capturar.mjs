@@ -219,7 +219,14 @@ async function main() {
           localStorage.setItem(`sb-${projeto}-auth-token`, JSON.stringify(sessao));
           localStorage.setItem("estante:tema", tema);
           localStorage.setItem("estante:guia-v1", "1");
-          localStorage.setItem("estanty:ja-entrou", "1");
+          // `estante:`, e NÃO `estanty:`. A chave real está em
+          // `lib/apresentacao.js` (CHAVE_JA_ENTROU) e sempre foi essa; o
+          // harness escrevia a outra, então ela nunca casava e a
+          // `PortaDeEntrada` mandava todo mundo para a Apresentação. As
+          // fotos gravadas como "entrada" mostram a apresentação, e o
+          // formulário de login nunca tinha sido fotografado — descoberto no
+          // E11, ao pedir as três telas de entrada nas sete larguras.
+          localStorage.setItem("estante:ja-entrou", "1");
           localStorage.setItem("estante:view", estado.viewMode || "lista");
           // `documentElement` pode ainda não existir quando o script de
           // inicialização roda; o `?.` evita o TypeError que aparecia em

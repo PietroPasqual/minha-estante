@@ -86,7 +86,14 @@ for (const tema of ["light", "dark"]) {
     await p.addInitScript(({ s, t, semSessao }) => {
       if (!semSessao) localStorage.setItem("sb-estanty-demo-auth-token", JSON.stringify(s));
       localStorage.setItem("estante:guia-v1", "1");
-      localStorage.setItem("estanty:ja-entrou", "1");
+      // `estante:`, e NÃO `estanty:`. A chave real está em
+      // `lib/apresentacao.js` (CHAVE_JA_ENTROU) e sempre foi essa; o
+      // harness escrevia a outra, então ela nunca casava e a
+      // `PortaDeEntrada` mandava todo mundo para a Apresentação. As
+      // fotos gravadas como "entrada" mostram a apresentação, e o
+      // formulário de login nunca tinha sido fotografado — descoberto no
+      // E11, ao pedir as três telas de entrada nas sete larguras.
+      localStorage.setItem("estante:ja-entrou", "1");
       document.documentElement?.setAttribute("data-theme", t);
     }, { s: SESSAO, t: tema, semSessao: !!a.semSessao });
 

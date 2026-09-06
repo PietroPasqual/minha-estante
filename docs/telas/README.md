@@ -38,10 +38,20 @@ Elas estavam declaradas como pendência na entrega: o harness cobria as
 quatro sem mudança estrutural, mas ninguém tinha rodado. Rodaram, e cada
 uma foi olhada:
 
-- `depois-dark-entrada-360x800.jpg` — a tela de entrada com a
-  apresentação abaixo do formulário. Os cards ali são `Card` de verdade,
-  e são inertes de propósito (`pointer-events: none` e `aria-hidden`);
-  conferido no navegador, não só no comentário.
+- `depois-dark-entrada-360x800.jpg` — **esta legenda estava errada, e o
+  E11 descobriu por quê.** Ela dizia "a tela de entrada com a apresentação
+  abaixo do formulário"; a foto é da APRESENTAÇÃO, e o formulário não
+  aparece nela. O harness semeava `estanty:ja-entrou` e a chave real
+  sempre foi `estante:ja-entrou` (`lib/apresentacao.js`), então ela nunca
+  casava e a `PortaDeEntrada` mandava todo mundo para a apresentação. O
+  formulário de login nunca tinha sido fotografado. A chave está
+  corrigida no `capturar.mjs` e no `capturar-extras.mjs`, e as três telas
+  de entrada agora têm harness próprio — ver a seção abaixo.
+
+  A outra metade da legenda também envelheceu: os cards ali eram inertes
+  por `pointer-events: none` e `aria-hidden`, e os dois juntos deixavam o
+  TECLADO passar. Hoje é `inert`, que faz as três coisas (ver o E10, e o
+  `VitrineEntrada.jsx`, que tem a medição).
 - `depois-dark-social-1440x900.jpg` — o Social no PC. Foi esta foto que
   mostrou o aviso vermelho sumindo dentro da aba vermelha.
 - `depois-dark-chat-360x800.jpg` — a conversa no telefone, com o campo de
@@ -54,6 +64,75 @@ uma foi olhada:
   existe a partir de 1600px e nunca tinha sido fotografada.
 - `depois-dark-pasta-1920x1000.jpg` — a mesma largura, dentro de uma
   pasta: é o caso que quebrava antes do invólucro da estante.
+
+## As três telas de entrada (`capturar-entrada.mjs`)
+
+Apresentação, login e cadastro — por onde todo mundo passa antes de
+existir dentro do app. Elas ficaram de fora dos dois harnesses anteriores
+pelo erro de chave descrito acima, e ganharam um próprio no E11: sete
+larguras (320, 390, 844×390 deitado, 768, 1000, 1440, 1920), dois temas, e
+o caso que nenhum outro harness cobre — **o telefone deitado com o teclado
+virtual aberto**.
+
+O teclado não existe no navegador de mesa. O que ele faz num telefone é
+encolher a janela, então é isso que o harness faz: 844×390 vira 844×190,
+com o campo de email focado. É a situação em que um cartão centralizado
+fica cortado, e o comentário do `.auth-wrap` afirma que o `clamp` do
+espaço de cima NÃO centraliza de verdade justamente por isso. Continua
+verdade, medido: o `clamp` encosta no piso de 32px, o topo do cartão fica
+em +113px (alcançável rolando) e o botão de enviar continua ao alcance. Se
+ele centralizasse, o topo iria para um valor negativo e nenhuma rolagem o
+traria de volta.
+
+Ele também MEDE, e não só fotografa — as três telas ficavam fora do
+alcance da `varredura.mjs`, que varre o app de dentro (precisa de sessão).
+As perguntas são as duas dela (transbordo e `fixed` preso) mais duas que o
+E10 acrescentou: **algum nível de título foi pulado?** e **algum focável
+mora dentro de `aria-hidden` sem `inert`?** A segunda é o defeito que o
+E10 encontrou — 16 controles do teclado dentro de uma região marcada como
+escondida, em todas as sete larguras.
+
+```
+cd app-react
+VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
+  VITE_SUPABASE_ANON_KEY=demo npx vite build
+npx vite preview --port 4173 --host 127.0.0.1 &
+node ../docs/telas/capturar-entrada.mjs              # o conjunto curado
+node ../docs/telas/capturar-entrada.mjs /tmp/fotos antes   # as 46
+```
+
+### Por que só oito fotos entraram, e não 46
+
+Porque as outras 38 são iguais duas a duas. O E8–E10 mudou pouquíssimo
+pixel de propósito: `inert`, nível de título e região `aria-live` não têm
+aparência, e a abertura do E9 é movimento, que uma foto parada não mostra.
+A apresentação antes e depois é a mesma imagem.
+
+O que mudou de verdade na tela são os ESTADOS, e eles são transitórios —
+nenhuma foto de tela parada os pega:
+
+| | antes | depois |
+|---|---|---|
+| erro de credencial | `antes-light-estado-erro.jpg` | `depois-light-estado-erro.jpg` |
+| conta criada | `antes-light-estado-sucesso.jpg` | `depois-light-estado-sucesso.jpg` |
+| conta criada, tema escuro | — | `depois-dark-estado-sucesso.jpg` |
+
+No erro, os dois campos passam a ter borda vermelha: o servidor diz que um
+dos dois está errado e não diz qual, então marcar só um inventaria uma
+certeza que a resposta não tem. Antes, os quatro campos ficavam idênticos e
+só a frase embaixo do botão mudava.
+
+No sucesso, a frase vira bloco com borda e corpo maior. Ela é o fim do
+fluxo e a única vez em que a pessoa precisa sair do app para continuar —
+ir à caixa de entrada —, e saía com os mesmos 13px de "Entrando…".
+
+E três telas que nunca tinham sido fotografadas, pelo erro de chave:
+
+- `depois-light-login-390x844.jpg` — o formulário de login, no telefone.
+- `depois-light-cadastro-768x1024.jpg` — o cadastro na faixa do meio, com
+  a promessa empilhada acima do cartão (o E3).
+- `depois-light-login-teclado-844x190.jpg` — o deitado com o teclado
+  aberto.
 
 ## A varredura (`varredura.mjs`)
 
