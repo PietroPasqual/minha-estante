@@ -30,7 +30,7 @@ import { guardaDeConta } from "../lib/conta";
 const NOTA_NAO_SALVA = "nota-nao-salva";
 import { NotaNaoSalva } from "../services/estanteService";
 import * as capaService from "../services/capaService";
-import { lerMeta, registrarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
+import { lerMeta, ajustarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
 import * as metaService from "../services/metaService";
 import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
 import { notasDaComunidade } from "../services/notasService";
@@ -39,6 +39,7 @@ import { conferirVarias, buscarCapasDe } from "../services/capitulosService";
 import { semCapa, aplicarCapas, resumoDasCapas } from "../lib/capas";
 import { calcularStreak, melhorStreak } from "../lib/streak";
 import { esquecerOrdem } from "../lib/ordem-estavel";
+import { anotarCapEmVoo, esquecerCapsEmVoo } from "../lib/capitulo-em-voo";
 import { cruzouMarco } from "../lib/marcos";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
 import {
@@ -261,8 +262,10 @@ export const criarEstanteSlice = (set, get) => ({
     if (!user) return;
     // A ordem da tela é congelada enquanto você mexe nela (ver
     // `lib/ordem-estavel.js`). Uma carga é começo de tudo — inclusive
-    // troca de conta —, então o retrato antigo não vale mais.
+    // troca de conta —, então o retrato antigo não vale mais. Pelo mesmo
+    // motivo, nenhum capítulo de antes daqui continua "em voo".
     esquecerOrdem();
+    esquecerCapsEmVoo();
     // A resposta desta carga pode chegar depois de a pessoa ter saído e
     // entrado com outra conta. Ver lib/conta.js.
     const minha = guardaDeConta(get);
@@ -658,19 +661,37 @@ export const criarEstanteSlice = (set, get) => ({
       return;
     }
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
+    // O aviso do realtime volta para cá com atraso; até ele trazer ESTE
+    // número, o `chapter` que chegar é eco velho. Ver
+    // lib/capitulo-em-voo.js.
+    anotarCapEmVoo(id, novo);
     if (delta > 0) {
-      const meta = registrarLeitura(delta); // conta para a meta semanal
-      set({ meta });
-      get().empurrarMeta(meta);
       const h = new Date().getHours();
       if (h < 5) escrever("achv:coruja", "1"); // conquista Coruja
     }
     if (delta > 0 && get().novidades[id]) get().verNovidade(id);
     get().agendarSalvarCap(id, novo, antes);
+    // A meta da semana anda pelo movimento do capítulo — para cima e
+    // para baixo. Ver `ajustarLeitura` em lib/meta.js.
+    get().mexerNaMeta(id, novo - antes);
     // depois de agendar: o `obra` daqui ainda é o de ANTES, que é
     // justamente o que `chegouAoFim` precisa para saber se a linha foi
     // atravessada agora ou já tinha sido
     if (chegouAoFim(obra, novo)) get().finalizarSozinha(id);
+  },
+
+  // ---------- a meta semanal segue o capítulo, e não o clique ----------
+  // "Quando eu coloco e tiro, o contador semanal contabiliza" — o `+`
+  // somava e o `−` não devolvia. A regra (e o porquê de ela não olhar
+  // para a leva de cliques) está em `ajustarLeitura`, no lib/meta.js;
+  // aqui fica só a costura com a tela e com o banco.
+  mexerNaMeta: (id, delta) => {
+    if (!delta) return;
+    const antes = get().meta.lidos;
+    const meta = ajustarLeitura(id, delta);
+    if (meta.lidos === antes) return; // a obra não tinha o que devolver
+    set({ meta });
+    get().empurrarMeta(meta);
   },
 
   // Agrupa cliques rápidos no +/− numa única gravação.
@@ -917,13 +938,16 @@ export const criarEstanteSlice = (set, get) => ({
     if (novo === Number(obra.chapter) && !p) return;
 
     const delta = novo - antes;
+    const naTela = Number(obra.chapter) || 0;
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
-    if (delta > 0) {
-      const meta = registrarLeitura(delta);
-      set({ meta });
-      get().empurrarMeta(meta);
-      get().registrarNoHistorico(id, delta);
-    }
+    anotarCapEmVoo(id, novo); // mesmo eco do +, mesmo remédio
+    // Contra o que está NA TELA, e não contra o início da leva: os
+    // cliques que levaram até aqui já mexeram na meta um por um, e medir
+    // o delta inteiro contaria de novo o que eles contaram. O histórico
+    // (logo abaixo) continua medindo contra o início da leva, porque lá
+    // o que interessa é a leitura inteira, numa linha só.
+    get().mexerNaMeta(id, novo - naTela);
+    if (delta > 0) get().registrarNoHistorico(id, delta);
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
     if (chegouAoFim(obra, novo)) get().finalizarSozinha(id);
   },
@@ -983,6 +1007,9 @@ export const criarEstanteSlice = (set, get) => ({
 
     const mudanca = calcularReleitura(obra);
     get().definirObras(trocarObra(get().obras, id, mudanca));
+    // O Reler zera o capítulo, e o eco do valor antigo desfaria o
+    // recomeço na tela de quem acabou de pedir.
+    anotarCapEmVoo(id, mudanca.chapter);
     get().mostrarToast(`"${obra.name}" — ${leituraAtual(mudanca)}ª vez começando agora.`);
     await get().salvarReleitura(id, mudanca);
     get().publicarNoFeed(eventosDe(obra, mudanca));

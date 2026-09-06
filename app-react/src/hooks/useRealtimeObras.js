@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
 import { inserirObra } from "../lib/obras";
+import { capDoEventoVale } from "../lib/capitulo-em-voo";
 
 // ---------- Sincronização entre dispositivos ----------
 // Se você marca um capítulo no celular, o PC atualiza sozinho.
@@ -46,7 +47,18 @@ export function useRealtimeObras() {
             // Espalhar preserva o que a linha de `obras` não tem e a
             // memória tem; tudo que É coluna de lá continua vindo do
             // evento, inclusive quando o valor virou nulo.
-            setObras(atuais.map((o) => (o.id === payload.new.id ? { ...o, ...payload.new } : o)));
+            //
+            // ---------- menos o capítulo que ainda está em voo ----------
+            // Este aviso volta para o aparelho que o CAUSOU, e volta
+            // atrasado: com o dedo clicando no +, ele chega com o número
+            // de duas gravações atrás e empurrava a tela de volta para
+            // lá — "fica indo e vindo, e às vezes para alguns capítulos
+            // antes". Ver lib/capitulo-em-voo.js: enquanto há capítulo
+            // em voo daqui, o `chapter` do aviso é descartado e o resto
+            // da linha continua entrando.
+            const vindo = { ...payload.new };
+            if (!capDoEventoVale(vindo.id, vindo.chapter)) delete vindo.chapter;
+            setObras(atuais.map((o) => (o.id === vindo.id ? { ...o, ...vindo } : o)));
           } else if (payload.eventType === "DELETE") {
             setObras(atuais.filter((o) => o.id !== payload.old.id));
           }
