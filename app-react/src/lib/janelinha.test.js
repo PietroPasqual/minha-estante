@@ -122,14 +122,28 @@ describe("o desenho da janelinha", () => {
     expect(barras[1].l, "a do meio é a curta, como no ícone").toBeLessThan(barras[0].l);
   });
 
-  it("o estado aparece como selo, e a cor acompanha", () => {
+  // ---------- e a cor do selo é a MESMA do app ----------
+  // Apontado pelo review do Codex no PR: "pausado" caía no creme, porque
+  // o ternário só tratava "lendo" e "intervalo". O app pinta os três
+  // (`.sessao-estado.pausado` é roxo), e a janelinha dizia uma cor
+  // enquanto a tela dizia outra para o mesmo estado.
+  const seloDe = (ctx) => ctx.retangulos.find((r) => r.redondo && r.a === 26);
+
+  it("o estado aparece como selo, com a cor que o app usa", () => {
     const lendo = contextoFalso();
     desenharQuadro(lendo, estado());
     expect(lendo.textos.map((x) => x.t)).toContain("LENDO");
+    expect(seloDe(lendo).cor, "vermelho, como o `.sessao-estado`").toBe("#E23B2E");
 
-    const pausa = contextoFalso();
-    desenharQuadro(pausa, estado({ estado: "intervalo" }));
-    expect(pausa.textos.map((x) => x.t)).toContain("PAUSA");
+    const pausado = contextoFalso();
+    desenharQuadro(pausado, estado({ estado: "pausado" }));
+    expect(pausado.textos.map((x) => x.t)).toContain("PAUSADO");
+    expect(seloDe(pausado).cor, "roxo, como o `.sessao-estado.pausado`").toBe("#A77BEA");
+
+    const intervalo = contextoFalso();
+    desenharQuadro(intervalo, estado({ estado: "intervalo" }));
+    expect(intervalo.textos.map((x) => x.t)).toContain("PAUSA");
+    expect(intervalo.retangulos.find((r) => r.redondo && r.a === 26).cor).toBe("#6C93E8");
   });
 
   it("nome comprido é cortado, e não invade o resto do quadro", () => {

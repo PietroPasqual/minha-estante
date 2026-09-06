@@ -39,6 +39,7 @@ const TINTA = "#181410";
 const PAPEL = "#F1EADC";
 const VERMELHO = "#E23B2E";
 const AZUL = "#6C93E8";
+const ROXO = "#A77BEA";
 const APAGADO = "rgba(241, 234, 220, 0.62)";
 const RISCO = "rgba(241, 234, 220, 0.14)";
 
@@ -160,9 +161,15 @@ export function desenharQuadro(ctx, estado) {
   ctx.font = "800 17px system-ui, sans-serif";
   ctx.fillText("ESTANTY", MARGEM + 38, 30);
 
-  // o selo do estado, à direita da marca
-  const corDoSelo =
-    estado.estado === "lendo" ? VERMELHO : estado.estado === "intervalo" ? AZUL : PAPEL;
+  // ---------- o selo do estado, à direita da marca ----------
+  // As três cores são as mesmas do `.sessao-estado` na folha da sessão:
+  // vermelho lendo, roxo pausado, azul no intervalo. Elas moram em dois
+  // lugares porque o canvas não enxerga CSS — e é justamente por isso
+  // que a tabela é explícita: a versão anterior tinha um ternário que
+  // deixava "pausado" cair no creme, e a janelinha dizia uma cor
+  // enquanto o app dizia outra para o mesmo estado.
+  const CORES = { lendo: VERMELHO, pausado: ROXO, intervalo: AZUL };
+  const corDoSelo = CORES[estado.estado] || PAPEL;
   ctx.font = "800 15px system-ui, sans-serif";
   const rotulo = (ROTULO[estado.estado] || "Sessão").toUpperCase();
   desenharSelo(ctx, rotulo, LARGURA - MARGEM - (ctx.measureText(rotulo).width + 22), 24, corDoSelo);
