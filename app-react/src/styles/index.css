@@ -5758,6 +5758,56 @@
      alguém de mexer numa e esquecer a outra — a mesma lição do
      `--rail-reserva` (ver rail-parado.test.js). */
   #apresentacao-view { --apres-larg: 680px; }
+  /* ---------- a abertura, e é a única do app inteiro ----------
+     Um momento só, e ele é ESTE: a apresentação é a primeira coisa que
+     alguém vê do Estanty, e a página aparecia inteira de uma vez — hero,
+     dois caminhos, dois cards e seis destaques no mesmo quadro, sem
+     ordem nenhuma. O E7 deu hierarquia à tela parada; isto dá a mesma
+     hierarquia ao instante em que ela nasce, e na mesma ordem: a
+     promessa primeiro, o resto atrás dela.
+
+     ---------- orquestrado quer dizer um relógio só ----------
+     Cinco degraus do MESMO passo, e não cinco animações cada uma com o
+     seu número. `--apres-passo` é atraso, e não duração: o teto de 280ms
+     do D12 vale para o movimento de cada peça (que é `--dur-media`, 220),
+     e a soma dos degraus é a orquestração. Uma peça a mais entra na
+     escada mudando um multiplicador, não inventando um sexto tempo.
+
+     ---------- e só as duas propriedades baratas ----------
+     `transform` e `opacity`. Nada de altura, nada de margem: o navegador
+     resolve estas duas na composição, sem refazer layout a cada quadro.
+
+     ---------- quem pediu menos movimento vê a página, não o vazio ----------
+     A animação vai DE opacidade zero PARA o estado natural, e o estado
+     natural não é escrito em lugar nenhum como `opacity: 0`. Com a regra
+     global de `prefers-reduced-motion` (`animation: none !important`) não
+     sobra preenchimento nenhum: a página simplesmente está lá, inteira,
+     no primeiro quadro. Escrever `opacity: 0` na regra base e contar com
+     a animação para desfazê-lo é o defeito oposto, e ele deixa a tela em
+     branco para quem desligou o movimento.
+
+     ---------- e NADA disto encosta no formulário ----------
+     Esta escada é da apresentação. O `#auth-view` tem um movimento só, e
+     é o dos campos que aparecem na troca de modo (`campo-entra`, lá em
+     cima): a entrada de um campo que não existia, e não decoração do
+     campo em uso. Foco animado, rótulo flutuante e borda que pulsa
+     continuam fora — eles competem com o que a pessoa está digitando. */
+  #apresentacao-view { --apres-passo: 50ms; }
+  @keyframes apres-entra {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  .apresenta-tagline,
+  .apresenta-sub,
+  .apresenta-portas,
+  .apresenta-exemplo,
+  .apresenta-destaques {
+    animation: apres-entra var(--dur-media) var(--ease) both;
+  }
+  .apresenta-sub { animation-delay: calc(var(--apres-passo) * 1); }
+  .apresenta-portas { animation-delay: calc(var(--apres-passo) * 2); }
+  .apresenta-exemplo { animation-delay: calc(var(--apres-passo) * 3); }
+  .apresenta-destaques { animation-delay: calc(var(--apres-passo) * 4); }
   .apresenta-wrap {
     max-width: var(--apres-larg);
     margin: 0 auto;

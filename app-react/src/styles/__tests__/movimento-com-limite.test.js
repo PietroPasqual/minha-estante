@@ -194,3 +194,83 @@ describe("movimento reduzido desliga o caminho, não o estado", () => {
     expect(corpo(".rail-item.ativo")).toMatch(/background:\s*var\(--ink\)/);
   });
 });
+
+// ---------- a única abertura do app ----------
+// A apresentação é a primeira coisa que alguém vê do Estanty, e ela
+// aparecia inteira num quadro só: hero, dois caminhos, dois cards e seis
+// destaques ao mesmo tempo, sem ordem nenhuma. O E7 deu hierarquia à tela
+// parada; a escada de `apres-entra` dá a mesma hierarquia ao instante em
+// que ela nasce.
+//
+// ---------- por que este teste não varre TODO `animation:` ----------
+// Seria a pergunta simétrica da que abre este arquivo, e ela não cabe
+// aqui: nove declarações de `animation` já escrevem a duração à mão, e
+// várias passam do teto de 280ms com razão — `chama-pulsa` são 2,6s de
+// comemoração, `brilho` e `pulsaFila` são carregamento em laço, `pulo` e
+// `brilhoFav` são festa de um toque só. O teto do D12 vale para RESPOSTA,
+// e essas não respondem a nada. Reclassificá-las uma a uma é um trabalho
+// próprio, e fingir que ele já foi feito afrouxando o teto seria pior.
+//
+// Então o que se guarda aqui é o que o E9 acrescentou, e as três
+// propriedades que fazem dele uma orquestração em vez de cinco animações
+// soltas.
+describe("a abertura da apresentação é orquestrada, e não cinco animações soltas", () => {
+  const global = arquivos[0].css;
+  const DEGRAUS = [
+    ".apresenta-sub",
+    ".apresenta-portas",
+    ".apresenta-exemplo",
+    ".apresenta-destaques",
+  ];
+
+  it("cada peça se move pela duração declarada do app, e não por um número solto", () => {
+    const m = global.match(/animation:\s*apres-entra\s+([^;]+);/);
+    expect(m, "a abertura da apresentação sumiu").toBeTruthy();
+    expect(m[1], "a abertura escreveu a própria duração").toContain("var(--dur-media)");
+  });
+
+  it("e os degraus são UM passo multiplicado, e não quatro tempos diferentes", () => {
+    // Atraso não é duração: o teto do D12 vale para o movimento de cada
+    // peça (acima), e a soma dos degraus é a orquestração. O que não pode
+    // é cada degrau trazer o número dele — aí não há relógio nenhum, há
+    // quatro relógios.
+    expect(global, "o passo da escada deixou de ser um token").toMatch(/--apres-passo:\s*\d+ms/);
+    for (const sel of DEGRAUS) {
+      const m = global.match(new RegExp(`\\${sel}\\s*\\{\\s*animation-delay:\\s*([^;]+);`));
+      expect(m, `${sel} saiu da escada`).toBeTruthy();
+      expect(m[1], `${sel} escreveu o próprio atraso em vez de multiplicar o passo`).toMatch(
+        /calc\(var\(--apres-passo\)\s*\*\s*\d+\)/
+      );
+    }
+  });
+
+  // ---------- e a tela não pode nascer invisível ----------
+  // A armadilha desta técnica: escrever `opacity: 0` na regra base e
+  // contar com a animação para desfazê-lo. Com a regra global de
+  // `prefers-reduced-motion` (`animation: none !important`) não sobra
+  // animação para desfazer nada — e quem desligou o movimento fica com uma
+  // página em branco. O zero mora nos quadros-chave, onde a regra global
+  // o alcança.
+  it("o zero de opacidade mora no quadro-chave, e não na regra base", () => {
+    expect(global).toMatch(/@keyframes apres-entra\s*\{\s*from\s*\{[^}]*opacity:\s*0/);
+    const base = global.match(
+      /\.apresenta-tagline,[\s\S]{0,240}?\{([^}]*animation:\s*apres-entra[^}]*)\}/
+    );
+    expect(base, "a regra da escada sumiu").toBeTruthy();
+    expect(base[1], "a regra base esconde a página de quem desligou o movimento").not.toMatch(
+      /opacity:\s*0/
+    );
+  });
+
+  it("e ela move só as duas propriedades baratas", () => {
+    const q = global.match(/@keyframes apres-entra\s*\{([\s\S]*?)\n\s{2}\}/);
+    expect(q, "os quadros-chave sumiram").toBeTruthy();
+    // Sem âncora de linha: os quadros-chave cabem numa linha cada
+    // (`from { opacity: 0; transform: translateY(10px); }`), então o
+    // `transform` nunca começa a linha dele.
+    const props = [...q[1].matchAll(/([a-z-]+):/g)].map((x) => x[1]);
+    expect(new Set(props), "a abertura anima algo que obriga o navegador a refazer layout").toEqual(
+      new Set(["opacity", "transform"])
+    );
+  });
+});
