@@ -6,6 +6,8 @@ import {
   ordinal,
   seloDeReleitura,
   chegouAoFim,
+  limitarAoTotal,
+  avisoDeTeto,
   capTravado,
   inicioDaPrimeira,
   reler,
@@ -377,5 +379,63 @@ describe("inicioDaPrimeira concilia as duas fontes", () => {
     const esperado = { quando: "2025-01-10T12:00:00.000Z", exato: true };
     expect(inicioDaPrimeira(obra(), null)).toEqual(esperado);
     expect(inicioDaPrimeira(obra(), [null, {}, { created_at: "" }])).toEqual(esperado);
+  });
+});
+
+// ---------- o teto: o total é o fim da linha ----------
+// "Tem como subir o número do episódio e cap infinitamente" — e tinha:
+// `chegouAoFim` cobre a travessia, e quem já estava ACIMA do total (ou
+// desfez o "🏁 Chegou ao fim") nunca a atravessa de novo.
+describe("o capítulo não passa do total", () => {
+  it("corta o pedido no último capítulo cadastrado", () => {
+    const o = obra({ chapter: 205, last_chapter: 206 });
+    expect(limitarAoTotal(o, 206)).toBe(206);
+    expect(limitarAoTotal(o, 207)).toBe(206);
+    expect(limitarAoTotal(o, 900)).toBe(206);
+  });
+
+  it("abaixo do total nada muda", () => {
+    expect(limitarAoTotal(obra({ chapter: 10, last_chapter: 206 }), 11)).toBe(11);
+    expect(limitarAoTotal(obra({ chapter: 10, last_chapter: 206 }), 0)).toBe(0);
+  });
+
+  // O caso que o `Math.min` puro estragaria: a obra já está em 210 de
+  // 206 (dado antigo, de quando não havia teto). Um teto que rebaixa
+  // apagaria quatro capítulos no primeiro toque no +.
+  it("não REBAIXA quem já está acima do total", () => {
+    const o = obra({ chapter: 210, last_chapter: 206 });
+    expect(limitarAoTotal(o, 211)).toBe(210);
+    expect(limitarAoTotal(o, 210)).toBe(210);
+    // e continua dando para VOLTAR: o teto é só teto
+    expect(limitarAoTotal(o, 209)).toBe(209);
+  });
+
+  // A maioria dos manhwas em lançamento não tem total. Lá o número sobe
+  // para sempre, e isso não é defeito — é o que "em lançamento" quer
+  // dizer.
+  it("sem total conhecido não há teto", () => {
+    expect(limitarAoTotal(obra({ chapter: 400, last_chapter: null }), 401)).toBe(401);
+    expect(limitarAoTotal(obra({ chapter: 400, last_chapter: 0 }), 5000)).toBe(5000);
+    expect(limitarAoTotal(obra({ chapter: 1 }), 99)).toBe(99);
+  });
+
+  // O que não dá para comparar volta como veio, em vez de virar NaN e
+  // apagar o capítulo de alguém. Texto vazio NÃO entra aqui: `Number("")`
+  // é 0, e zero é um capítulo legítimo — quem apaga o campo e sai está
+  // dizendo "não li nada".
+  it("valor sem número volta como veio, sem virar NaN", () => {
+    const o = obra({ chapter: 5, last_chapter: 10 });
+    expect(limitarAoTotal(o, undefined)).toBe(undefined);
+    expect(limitarAoTotal(o, "abc")).toBe("abc");
+    expect(limitarAoTotal(o, "")).toBe(0);
+  });
+
+  // Um aviso que só proíbe manda a pessoa procurar sozinha: este diz o
+  // número e diz a saída, na unidade do tipo.
+  it("o aviso diz o total e a saída, na unidade certa", () => {
+    expect(avisoDeTeto(obra({ last_chapter: 206, tipo: "manga" }))).toMatch(/206 capítulos/);
+    expect(avisoDeTeto(obra({ last_chapter: 12, tipo: "anime" }))).toMatch(/12 episódios/);
+    expect(avisoDeTeto(obra({ last_chapter: 660, tipo: "livro" }))).toMatch(/660 páginas/);
+    expect(avisoDeTeto(obra({ last_chapter: 12 }))).toMatch(/aumente o total/i);
   });
 });

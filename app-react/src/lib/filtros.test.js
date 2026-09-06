@@ -101,4 +101,48 @@ describe("filtros combinados", () => {
     expect(contarFiltros({ tags: ["a", "b"], tipo: "manga", notaMin: 8, busca: " " })).toBe(4);
     expect(contarFiltros({})).toBe(0);
   });
+
+  // ---------- o favorito vem na frente, e só em "Recentes" ----------
+  // "Na estante tem que deixar os favoritos no topo" — na ordenação
+  // padrão, que foi a escolha do dono quando perguntado. Quem pede A–Z
+  // pede o alfabeto, e ver os favoritos furando a fila ali seria a
+  // lista desobedecendo.
+  it("em Recentes, o favorito antigo passa na frente do novo sem estrela", () => {
+    const lista = [
+      o({ name: "Nova", updated_at: "2026-02-02T12:00:00.000Z" }),
+      o({ name: "Velha favorita", favorite: true, updated_at: "2020-01-01T12:00:00.000Z" }),
+    ];
+    expect(filtrarObras(lista, {}).map((x) => x.name)).toEqual(["Velha favorita", "Nova"]);
+  });
+
+  it("entre favoritos, e entre os outros, continua valendo a data", () => {
+    const lista = [
+      o({ name: "Fav antiga", favorite: true, updated_at: "2026-01-01T12:00:00.000Z" }),
+      o({ name: "Comum antiga", updated_at: "2026-01-02T12:00:00.000Z" }),
+      o({ name: "Fav nova", favorite: true, updated_at: "2026-03-03T12:00:00.000Z" }),
+      o({ name: "Comum nova", updated_at: "2026-04-04T12:00:00.000Z" }),
+    ];
+    expect(filtrarObras(lista, {}).map((x) => x.name)).toEqual([
+      "Fav nova",
+      "Fav antiga",
+      "Comum nova",
+      "Comum antiga",
+    ]);
+  });
+
+  it("as outras três ordenações não sabem o que é favorito", () => {
+    const lista = [
+      o({ name: "Aaa", rating: 5, chapter: 1, last_chapter: 2 }),
+      o({ name: "Zzz", favorite: true, rating: 10, chapter: 1, last_chapter: 100 }),
+    ];
+    expect(filtrarObras(lista, { ordem: "az" }).map((x) => x.name)).toEqual(["Aaa", "Zzz"]);
+    // nota e atraso já põem a Zzz na frente pelos critérios DELAS — o
+    // que o teste guarda é que a estrela não inverte a Aaa para cima
+    // quando ela é quem ganha o critério
+    const notas = filtrarObras(
+      [o({ name: "Aaa", rating: 10 }), o({ name: "Zzz", favorite: true, rating: 1 })],
+      { ordem: "nota" }
+    );
+    expect(notas.map((x) => x.name)).toEqual(["Aaa", "Zzz"]);
+  });
 });
