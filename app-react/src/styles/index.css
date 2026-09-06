@@ -2035,7 +2035,19 @@
   }
   .auth-card h2 { margin: 0 0 6px; font-size: 1.6rem; text-transform: uppercase; }
   .auth-card .sub { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
-  .auth-msg { font-size: 13px; font-weight: 700; margin-top: 12px; min-height: 16px; }
+  /* ---------- a mensagem tem estado, e ele se vê e se ouve ----------
+     A altura fica no INVÓLUCRO, e não em cada mensagem: são duas regiões
+     vivas (a calma e a urgente, ver MensagemDaEntrada.jsx), e só uma tem
+     texto por vez. `min-height` nas duas reservaria o dobro. */
+  .auth-msg-slot { margin-top: 12px; min-height: 18px; }
+  .auth-msg {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
 
   /* ---------- o aviso do @nick no cadastro ---------- */
   /* `min-height` com o elemento sempre no DOM: sem ele, o aviso nascendo
@@ -2067,8 +2079,51 @@
   }
   .pass-eye svg { width: 19px; height: 19px; }
   .pass-eye.on { color: var(--ink); }
+  /* ---------- e a forma vem antes da cor ----------
+     Estas duas regras existiam e nunca foram aplicadas: o JSX escrevia
+     `className="auth-msg"` e mais nada. Agora têm dono, e ganharam um
+     marcador — porque vermelho e verde são a mesma coisa para quem não
+     distingue os dois, e a cor sozinha não é informação.
+
+     O marcador some quando a região está vazia: as duas ficam sempre no
+     DOM para o `aria-live` funcionar, e um `!` solto embaixo do campo
+     seria um erro que não existe. */
+  .auth-msg::before {
+    flex: 0 0 auto;
+    align-self: center;
+    font-weight: 800;
+    font-size: 11px;
+    line-height: 1;
+  }
+  .auth-msg:empty::before { content: none; }
   .auth-msg.err { color: var(--red); }
+  .auth-msg.err::before {
+    content: "!";
+    width: 15px; height: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--red);
+    color: var(--sobre-acento);
+  }
   .auth-msg.ok { color: var(--green); }
+  .auth-msg.ok::before {
+    content: "✓";
+    width: 15px; height: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--green);
+    /* O mesmo token do vermelho: ele já vira claro no tema escuro e
+       escuro no claro, que é exatamente o que o verde precisa — os dois
+       trocam de luminosidade junto com o tema. Inventar um
+       `--sobre-verde` seria um segundo lugar para a mesma decisão. */
+    color: var(--sobre-acento);
+  }
+  /* "Estou trabalhando" não é notícia boa nem ruim: cor de texto
+     apagado, e um marcador que não é círculo nenhum — a diferença de
+     FORMA entre os três é o que sobrevive ao daltonismo e ao preto e
+     branco. */
+  .auth-msg.trabalhando { color: var(--muted); }
+  .auth-msg.trabalhando::before { content: "···"; letter-spacing: 1px; }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
   .auth-switch { text-align: center; font-size: 13.5px; color: var(--muted); margin: 16px 0 0; }
   .link-btn {

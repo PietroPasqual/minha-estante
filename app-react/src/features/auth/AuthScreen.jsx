@@ -8,6 +8,8 @@ import { IconOlho } from "../../components/Icons";
 import VitrineEntrada from "./VitrineEntrada";
 import { useTelaLarga } from "../../hooks/useTelaLarga";
 import Marca from "../../components/Marca";
+import MensagemDaEntrada from "./MensagemDaEntrada";
+import { erroDeEntrada, okDeEntrada, trabalhandoNaEntrada } from "./mensagemDaEntrada";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
 // `modoInicial` chega da PortaDeEntrada: quem clicou em "Criar conta" na
@@ -30,7 +32,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [verSenha, setVerSenha] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(null);
   const [ocupado, setOcupado] = useState(false);
 
   // ---------- a conferência acontece enquanto se digita ----------
@@ -92,7 +94,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
     if (modo === "cadastro") {
       const problema = problemaNaSenha(senha);
       if (problema) {
-        setMsg(problema);
+        setMsg(erroDeEntrada(problema));
         return;
       }
       // O @nick é opcional — quem não quiser escolher agora escolhe
@@ -100,7 +102,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
       // daqui com um @nick que serve, e não com um que o app vai
       // recusar em silêncio na primeira sessão.
       if (nick && nick.length < 3) {
-        setMsg("O @nick precisa ter ao menos 3 caracteres.");
+        setMsg(erroDeEntrada("O @nick precisa ter ao menos 3 caracteres."));
         return;
       }
       if (estadoNick === "ocupado") {
@@ -108,22 +110,22 @@ export default function AuthScreen({ modoInicial = "login" }) {
         // repetir "já está em uso" duas vezes na mesma tela faz a pessoa
         // procurar dois problemas. Aqui só se diz por que o botão não
         // fez nada, e para onde olhar.
-        setMsg("Escolha outro @nick para continuar.");
+        setMsg(erroDeEntrada("Escolha outro @nick para continuar."));
         return;
       }
     }
 
     setOcupado(true);
-    setMsg(modo === "login" ? "Entrando…" : "Criando sua conta…");
+    setMsg(trabalhandoNaEntrada(modo === "login" ? "Entrando…" : "Criando sua conta…"));
     try {
       if (modo === "login") {
         await authService.login(email, senha);
       } else {
         await authService.cadastrar(email, senha, nome.trim() || "Leitor", nick);
-        setMsg("Conta criada! Confira seu email se for pedido.");
+        setMsg(okDeEntrada("Conta criada! Confira seu email se for pedido."));
       }
     } catch (err) {
-      setMsg(mensagemDeAuth(err));
+      setMsg(erroDeEntrada(mensagemDeAuth(err)));
     } finally {
       setOcupado(false);
     }
@@ -131,14 +133,14 @@ export default function AuthScreen({ modoInicial = "login" }) {
 
   const esqueci = async () => {
     if (!email.trim()) {
-      setMsg("Digite seu email primeiro.");
+      setMsg(erroDeEntrada("Digite seu email primeiro."));
       return;
     }
     try {
       await authService.recuperarSenha(email);
-      setMsg("Enviamos um link de recuperação para seu email.");
+      setMsg(okDeEntrada("Enviamos um link de recuperação para seu email."));
     } catch (err) {
-      setMsg(mensagemDeAuth(err, "Não foi possível enviar o link."));
+      setMsg(erroDeEntrada(mensagemDeAuth(err, "Não foi possível enviar o link.")));
     }
   };
 
@@ -248,7 +250,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
               </div>
             </div>
 
-            <div className="auth-msg">{msg}</div>
+            <MensagemDaEntrada mensagem={msg} />
 
             <div className="auth-actions">
               <button type="submit" className="btn-primary" disabled={ocupado}>
@@ -264,7 +266,7 @@ export default function AuthScreen({ modoInicial = "login" }) {
               className="link-btn"
               onClick={() => {
                 setModo(modo === "login" ? "cadastro" : "login");
-                setMsg("");
+                setMsg(null);
               }}
             >
               {modo === "login" ? "Criar conta" : "Entrar"}

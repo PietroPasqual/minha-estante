@@ -1,0 +1,108 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { arquivosDeCodigo, classesDe } from "./classes-usadas.js";
+
+// ---------- as regras da entrada que ninguém aplicava ----------
+// `.auth-msg.err { color: var(--red) }` e `.auth-msg.ok { color:
+// var(--green) }` moravam no `index.css` desde que a tela nasceu, e
+// NENHUMA DAS DUAS era aplicada: o JSX escrevia `className="auth-msg"` e
+// mais nada. Na tela, "Email ou senha inválidos", "Entrando…" e "Conta
+// criada!" saíam exatamente iguais.
+//
+// O `classes-usadas.js` existe justamente para pegar isso, e pegaria —
+// só que ele era chamado por três testes (estante, social, modais) e
+// nenhum deles olha para a entrada. Este arquivo fecha esse buraco.
+//
+// A pergunta que ele faz é uma só, nos dois sentidos:
+//
+//   toda classe que o CSS da entrada pinta é usada por alguém?
+//   toda classe que o JSX da entrada usa é pintada em algum lugar?
+//
+// A primeira pega regra morta (o defeito acima). A segunda pega tela sem
+// estilo, que é o erro simétrico e o mais visível dos dois.
+
+const raiz = resolve(process.cwd(), "src");
+const css = readFileSync(join(raiz, "styles/index.css"), "utf8");
+const usadasNoCodigo = classesDe(arquivosDeCodigo(raiz));
+
+// As classes que só a porta de entrada usa. Não é a lista de tudo que
+// aparece nas três telas — `btn-primary`, `field` e `link-btn` são do app
+// inteiro e não são assunto daqui.
+const DA_ENTRADA = [
+  "auth-msg",
+  "auth-msg-slot",
+  "err",
+  "ok",
+  "trabalhando",
+  "auth-card",
+  "auth-wrap",
+  "auth-switch",
+  "auth-actions",
+  "auth-vitrine",
+  "auth-vitrine-frase",
+  "auth-vitrine-cards",
+  "auth-nick-aviso",
+  "nick-prefix",
+  "pass-wrap",
+  "pass-eye",
+  "label-hint",
+  "com-vitrine",
+];
+
+describe("nenhuma regra da entrada pinta uma classe que ninguém usa", () => {
+  for (const classe of DA_ENTRADA) {
+    it(`\`.${classe}\` é usada por algum componente`, () => {
+      expect(
+        usadasNoCodigo.has(classe),
+        `\`.${classe}\` está no CSS e em nenhum JSX — ou ganha dono, ou sai`
+      ).toBe(true);
+    });
+  }
+});
+
+// ---------- e o caminho inverso NÃO cabe neste helper ----------
+// A pergunta simétrica — "toda classe escrita no JSX é pintada em algum
+// lugar?" — seria valiosa, e eu a escrevi antes de medir. Ela não
+// funciona com o `classesDe`: ele extrai TODO token de texto do atributo,
+// e num `className={`pass-eye ${verSenha ? "on" : ""}`}` isso inclui
+// `verSenha`. O teste acusava `verSenha`, `calma` e `ver` como classes
+// sem estilo — três falsos positivos e nenhum defeito.
+//
+// Ele serve para a pergunta que os outros três testes fazem (quem usa
+// esta classe?), onde um token a mais não atrapalha. Para o inverso
+// seria preciso um segundo leitor, que distinguisse literal de
+// identificador — e isso é um arquivo novo, não uma linha aqui.
+
+describe("os três estados da mensagem são distinguíveis sem cor", () => {
+  // Vermelho e verde são a mesma coisa para quem não distingue os dois,
+  // e o mesmo cinza no preto e branco. O marcador antes do texto é o que
+  // diz o estado sem depender de cor nenhuma — se ele sumir, a tela volta
+  // a ter três notícias com a mesma cara para parte das pessoas.
+  const corpoDe = (seletor) => {
+    const m = css.match(new RegExp(`\\${seletor}\\s*\\{([^}]*)\\}`));
+    expect(m, `${seletor} não existe mais`).toBeTruthy();
+    return m[1];
+  };
+
+  for (const estado of ["err", "ok", "trabalhando"]) {
+    it(`\`.auth-msg.${estado}\` tem marcador próprio, além da cor`, () => {
+      const corpo = corpoDe(`.auth-msg.${estado}::before`);
+      expect(corpo, "sem `content`, não há forma nenhuma").toMatch(/content:\s*"[^"]+"/);
+    });
+  }
+
+  it("e os três marcadores são diferentes entre si", () => {
+    const conteudos = ["err", "ok", "trabalhando"].map(
+      (e) => corpoDe(`.auth-msg.${e}::before`).match(/content:\s*"([^"]+)"/)[1]
+    );
+    expect(new Set(conteudos).size, "dois estados com o mesmo marcador").toBe(3);
+  });
+
+  it("o marcador some quando a região está vazia", () => {
+    // As duas regiões vivas ficam sempre no DOM para o `aria-live`
+    // funcionar. Sem esta regra, a vazia mostraria um `!` solto embaixo
+    // do campo — um erro que não existe.
+    expect(css).toMatch(/\.auth-msg:empty::before\s*\{\s*content:\s*none/);
+  });
+});
