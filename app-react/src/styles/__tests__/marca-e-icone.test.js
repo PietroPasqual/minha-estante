@@ -51,94 +51,35 @@ describe("o ícone é uma pilha de três livros", () => {
   });
 });
 
-describe("o cabeçalho repete a mesma pilha", () => {
+describe("a assinatura horizontal mantém a identidade e a altura do cabeçalho", () => {
+  const marca = ler("src/components/Marca.jsx");
   const bloco = (seletor) => {
-    const m = css.match(new RegExp(`\\${seletor}\\s*\\{([^}]*)\\}`));
-    expect(m, `${seletor} não existe mais no index.css`).toBeTruthy();
-    return m[1];
-  };
-  const largura = (seletor) => {
-    const m = bloco(seletor).match(/width:\s*([\d.]+)%/);
-    expect(m, `${seletor} precisa de uma largura em %`).toBeTruthy();
-    return Number(m[1]);
-  };
-  const recuo = (seletor) => {
-    const m = bloco(seletor).match(/margin-left:\s*([\d.]+)em/);
-    expect(m, `${seletor} precisa de um recuo em em`).toBeTruthy();
-    return Number(m[1]);
+    const inicio = css.indexOf(`${seletor} {`);
+    expect(inicio, `${seletor} não existe`).toBeGreaterThan(-1);
+    return css.slice(inicio, css.indexOf("}", inicio));
   };
 
-  it("são três, e as cores vêm do ícone na mesma ordem", () => {
-    // A lombada é a primeira barra: ela carrega o nome, então o creme é
-    // o contorno em vez do preenchimento.
-    expect(bloco(".masthead h1 .lombada")).toMatch(/border:[^;]*var\(--mast-ink\)/);
-    expect(bloco(".masthead h1 .bar-meio")).toMatch(/background:\s*var\(--red\)/);
-    expect(bloco(".masthead h1 .bar")).toMatch(/background:\s*var\(--mast-ink\)/);
-    // E o vermelho é o do MEIO nos dois, que é o que impede a marca de
-    // virar um bloco vermelho.
-    expect(barras.findIndex((b) => b.fill.toUpperCase() === "#E23B2E")).toBe(1);
+  it("a pilha decorativa fica dentro da lombada junto do nome", () => {
+    expect(marca).toMatch(/className="lombada"[\s\S]*className="marca-pilha" aria-hidden="true"/);
+    expect(marca.match(/className="marca-livro(?: marca-livro-meio)?"/g)).toHaveLength(3);
+    expect(marca.match(/className="tarja"/g)).toHaveLength(1);
+    expect(marca.match(/Estanty/g)).toHaveLength(1);
+    expect(marca).not.toMatch(/className="bar /);
   });
 
-  // ---------- o que o cabeçalho NÃO copia do ícone ----------
-  // No ícone as três barras começam na mesma vertical. Aqui elas
-  // afunilam — cada uma mais estreita e mais recuada que a de cima —
-  // porque uma pilha de mesa não fica alinhada pela esquerda, e porque
-  // alinhado lia como três réguas empilhadas. A troca foi olhada na
-  // tela e é deliberada; este teste passou a guardar o funil no lugar
-  // do alinhamento, e não a afrouxar a regra antiga.
-  it("afunila: cada livro é mais estreito que o de cima", () => {
-    expect(largura(".masthead h1 .bar-meio")).toBeLessThan(100);
-    expect(largura(".masthead h1 .bar-fim")).toBeLessThan(largura(".masthead h1 .bar-meio"));
+  it("a barra vermelha tem a mesma proporção do ícone existente", () => {
+    const largura = Number(bloco(".masthead h1 .marca-livro-meio").match(/width:\s*([\d.]+)%/)[1]);
+    expect(largura).toBeCloseTo((Number(barras[1].width) / Number(barras[0].width)) * 100, 2);
+    expect(bloco(".masthead h1 .marca-livro")).toMatch(/background:\s*var\(--mast-ink\)/);
+    expect(bloco(".masthead h1 .marca-livro-meio")).toMatch(/background:\s*var\(--red\)/);
   });
 
-  it("e mais recuado, senão vira um triângulo encostado na margem", () => {
-    expect(recuo(".masthead h1 .bar-fim")).toBeGreaterThan(recuo(".masthead h1 .bar-meio"));
+  it("o símbolo não herda a antiga regra que escondia a pilha no app", () => {
+    expect(bloco(".masthead h1 .marca-pilha")).toMatch(/display:\s*grid/);
+    expect(css).not.toContain("#app-view .masthead h1 .bar");
+    expect(css).not.toMatch(/[^{}]*marca-(?:pilha|livro)[^{]*\{[^}]*display:\s*none/);
   });
 
-  // ---------- dentro do app, a marca é só a lombada ----------
-  // As barras somem no `#app-view` em QUALQUER largura, e a regra tem de
-  // viver fora de `@media`. Ela nasceu dentro de dois breakpoints de
-  // celular, e o defeito que isso produziu apareceu numa foto do monitor:
-  // a pilha inteira empurrava a primeira obra da estante para fora da
-  // primeira dobra, e só no PC, porque só ali a regra não valia.
-  it("as barras somem no app, em largura nenhuma sobra", () => {
-    const alvo = "#app-view .masthead h1 .bar";
-    const i = css.indexOf(alvo);
-    expect(i, `${alvo} não existe mais`).toBeGreaterThan(-1);
-    expect(css.slice(i, i + 200)).toMatch(/display:\s*none/);
-    // Uma regra, um lugar: três cópias em três breakpoints é como ela
-    // divergiu da primeira vez.
-    expect(css.split(alvo).length - 1).toBe(1);
-  });
-
-  it("e a regra não mora dentro de nenhum `@media`", () => {
-    // Profundidade de chaves até o seletor: se for maior que zero, ela
-    // está aninhada em algum bloco — e um bloco, aqui, é sempre uma faixa
-    // de largura. Aí ela volta a valer só numa tela.
-    //
-    // Os comentários saem antes da contagem: este arquivo tem chaves
-    // dentro de comentário (trechos de código citados), e sem tirá-las a
-    // conta erra e o teste passa a acusar o que não existe.
-    const semComentarios = css.replace(/\/\*[\s\S]*?\*\//g, "");
-    const antes = semComentarios.slice(0, semComentarios.indexOf("#app-view .masthead h1 .bar"));
-    const profundidade = (antes.match(/\{/g) || []).length - (antes.match(/\}/g) || []).length;
-    expect(profundidade, "a regra está dentro de um bloco `@media`").toBe(0);
-  });
-
-  // ---------- o corte do cabeçalho preso conhece a altura da marca ----------
-  // `--mast-acima` diz quanto do cabeçalho sobe e sai ao rolar. Ele já
-  // esteve em 122px e em 110px, sempre escrito à mão, e envelheceu as
-  // duas vezes — a última delas deixando 8px da caixa do título espiando
-  // no alto da janela, que foi o que o dono viu na tela.
-  //
-  // Hoje ele é derivado da altura da marca, e essa altura é o tamanho da
-  // fonte vezes `1.42`. O multiplicador não pode ser um número solto: ele
-  // é a soma do que a própria `.masthead h1` declara, em `em`. Este teste
-  // refaz a soma a partir do CSS e compara — mexer no `line-height`, no
-  // respiro ou na borda da lombada sem refazer a conta derruba aqui.
-  //
-  // (Em `em` de verdade não dá: fora do `h1`, `em` resolveria contra a
-  // fonte do `:root`, que é outra.)
   it("o multiplicador da altura da marca é a soma do que o h1 declara", () => {
     const mult = Number(
       css.match(/--marca-altura:\s*calc\(var\(--txt-marca\)\s*\*\s*([\d.]+)\)/)?.[1]
@@ -154,17 +95,5 @@ describe("o cabeçalho repete a mesma pilha", () => {
     const soma = linha + Number(pad[1]) + Number(pad[2]) + borda * 2;
 
     expect(mult).toBeCloseTo(soma, 2);
-  });
-
-  // ---------- a armadilha que este arquivo existe para pegar ----------
-  // Margem automática aqui centralizaria as barras e apagaria o funil —
-  // e antes das larguras explícitas ela fazia pior: no eixo cruzado de
-  // um `stretch`, `margin: auto` cancela o esticão e a barra colapsa
-  // para largura zero, sem erro nenhum no console. Era exatamente o que
-  // a regra do `#auth-view` fazia, e passava despercebida porque só
-  // valia numa tela.
-  it("ninguém centraliza as barras por margem", () => {
-    const auto = css.match(/\.masthead h1 \.bar[^{]*\{[^}]*margin-(left|right):\s*auto/);
-    expect(auto, "margem automática aqui apaga o funil").toBeNull();
   });
 });

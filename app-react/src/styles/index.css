@@ -879,136 +879,57 @@
     margin-bottom: 10px;
     box-shadow: 2px 2px 0 rgba(var(--mast-ink-rgb), 0.35);
   }
-  /* ---------- a marca escrita é a pilha do ícone, esticada ----------
-     Era o nome com uma régua vermelha de 108px embaixo. A régua não
-     dizia nada: era do tamanho que era, e não tinha relação nenhuma com
-     o ícone da tela inicial — as duas eram marcas diferentes do mesmo
-     app, uma ao lado da outra na mesma aba do navegador.
-
-     Agora as duas são o MESMO objeto em dois tamanhos. O ícone tem três
-     livros deitados; aqui o de cima é a lombada com o nome dentro, e os
-     outros dois vêm embaixo. As proporções saíram do `icone.svg` e são
-     conferidas por `marca-e-icone.test.js`, que compara as duas ordens
-     de barra em vez de guardar números soltos:
-
-       icone.svg      cheia, creme  ·  curta, vermelha  ·  cheia, creme
-       .masthead h1   a lombada     ·  .bar-meio 88%    ·  .bar-fim 70%
-
-     O que passa do ícone para cá é a CONTAGEM e a ORDEM DAS CORES, não
-     as larguras. No ícone as três começam na mesma vertical; aqui elas
-     afunilam, cada uma mais estreita e mais recuada. Foi escolha do
-     dono, olhando as duas na tela — alinhado lia como três réguas
-     empilhadas, e não como uma pilha de livros.
-
-     Por isso nada de margem automática nesta coluna: centralizar as
-     barras apagaria o funil, que é justamente o desenho. É o que
-     `marca-e-icone.test.js` guarda.
-
-     As cores também são as dele, e não as da assinatura solta: creme,
-     vermelho, creme sobre o fundo escuro. O vermelho aparece UMA vez em
-     três, que é o que impede a faixa de virar um bloco vermelho. */
+  /* Assinatura horizontal: símbolo, nome e tarja dentro da mesma lombada.
+     A altura continua em 1.42em, como --marca-altura: 0.92 + 0.18 +
+     0.22 + duas bordas de 0.05em. O corte do cabeçalho permanece válido. */
   .masthead h1 {
     margin: 0;
     display: inline-flex;
     flex-direction: column;
     align-items: stretch;
-    /* O vão é 1/4 da altura da barra, como no ícone (4 para 16). Maior
-       que isso e as três param de ler como uma pilha: viram um título
-       com dois riscos soltos embaixo. */
-    gap: 0.075em;
     font-size: var(--txt-marca);
     line-height: 0.92;
     text-transform: uppercase;
     color: var(--mast-ink);
-    text-shadow: 3px 3px 0 var(--red), 6px 6px 0 rgba(226,59,46,0.25);
+    text-shadow: none;
     letter-spacing: -0.5px;
   }
-  /* Tudo em `em` de propósito: o cabeçalho do celular reduz a marca para
-     1.4rem numa regra só, e a caixa, as tarjas e as barras têm de
-     acompanhar sem uma segunda escada de `@media` para cada uma. É a
-     mesma lição do `--rail-reserva` e do `--vao-topo`. */
   .masthead h1 .lombada {
     display: flex;
     align-items: center;
-    gap: 0.2em;
-    /* 0.07em, e não a espessura de contorno de um botão: o selo de
-       título fica logo abaixo, também contornado, e com traço fino os
-       dois liam como o mesmo tipo de objeto. */
-    border: 0.07em solid var(--mast-ink);
+    gap: 0.28em;
+    border: 0.05em solid var(--mast-ink);
     border-radius: 0.13em;
-    /* O respiro lateral tem de caber a sombra vermelha de 6px, senão o
-       Y encosta na parede da caixa. O vertical é maior que o lateral de
-       propósito: a caixa nasceu colada no texto em cima e embaixo, e uma
-       lombada apertada na altura lê como etiqueta, não como livro. O
-       fundo é maior que o topo pela mesma razão que a sombra cai para
-       baixo — a Anton tem quase toda a mancha acima da linha de base. */
-    padding: 0.16em 0.26em 0.2em;
+    padding: 0.18em 0.26em 0.22em;
+    white-space: nowrap;
   }
-  /* As duas marcas onde iria o nome do autor, num livro de verdade. Elas
-     crescem junto com a caixa: com a lombada mais alta, 0.4em virava um
-     pontinho perdido no meio de um vão grande. */
+  /* Em unidades da fonte para acompanhar os breakpoints existentes.
+     O símbolo permanece visível também na versão compacta do app. */
+  .masthead h1 .marca-pilha {
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    gap: 0.06em;
+    width: 0.82em;
+    height: 0.7em;
+    flex: 0 0 auto;
+  }
+  .masthead h1 .marca-livro {
+    display: block;
+    width: 100%;
+    border-radius: 0.045em;
+    background: var(--mast-ink);
+  }
+  .masthead h1 .marca-livro-meio {
+    width: 78.125%;
+    background: var(--red);
+  }
   .masthead h1 .tarja {
     flex: 0 0 auto;
-    width: 0.085em; height: 0.52em;
+    width: 0.085em;
+    height: 0.52em;
     background: var(--red);
     border-radius: 999px;
   }
-  /* 0.3em, e não os 0.155em com que isto nasceu: uma barra fina embaixo
-     de um nome de 62px lê como sublinhado, não como livro. A proporção
-     do ícone (altura 16 numa barra de 64) é impossível aqui — a palavra
-     é cinco vezes mais larga que alta —, então o que se preserva é o
-     PESO: a barra tem de parecer um objeto empilhável, e o vão continua
-     em 1/4 dela. */
-  .masthead h1 .bar {
-    display: block;
-    height: 0.3em;
-    background: var(--mast-ink);
-    /* Canto suavizado, e não pastilha: com `999px` a ponta virava um
-       semicírculo do tamanho da barra inteira, e a pilha lia como três
-       comprimidos. 0.09em é um terço da altura — tira a quina sem
-       arredondar a forma. */
-    border-radius: 0.09em;
-  }
-  /* ---------- o funil ----------
-     Cada livro é mais estreito E mais recuado que o de cima. É pilha de
-     mesa, não estante: livro deitado sobre livro deitado nunca fica
-     alinhado pela esquerda, e as duas coisas têm de andar juntas —
-     estreitar sem recuar dá um triângulo encostado na margem, recuar sem
-     estreitar dá uma escada. Mas o recuo é MUITO menor que metade do que
-     se perde de largura (0.09em contra os ~0.35em que centralizariam a
-     primeira barra): o funil escorre quase todo pela direita e fica
-     ancorado na esquerda, em vez de virar uma seta apontando para baixo.
-     Os recuos já foram o dobro disto e o desenho lia centralizado
-     demais — o que sobrou é o mínimo para não virar uma escada. Só as duas monotonias — mais estreita e
-     mais recuada a cada linha — dá para conferir a partir do CSS
-     sozinho, e é o que o teste guarda. */
-  .masthead h1 .bar-meio {
-    width: 88%;
-    margin-left: 0.09em;
-    background: var(--red);
-  }
-  .masthead h1 .bar-fim {
-    width: 70%;
-    margin-left: 0.22em;
-  }
-  /* ---------- dentro do app, a marca é SÓ a lombada ----------
-     As duas barras já sumiam no celular e no telefone deitado, por caberem
-     mal numa faixa de 56px. A foto do monitor mostrou que o problema não
-     era de largura: com a caixa mais alta, a pilha inteira empurra a
-     primeira obra da estante para fora da primeira dobra em QUALQUER
-     tela. O cabeçalho de um app que se usa todo dia não pode custar três
-     objetos de altura.
-
-     Então a regra deixa de ser de breakpoint e passa a ser de CONTEXTO,
-     escrita uma vez só: no app, lombada; na entrada e na apresentação, a
-     pilha inteira — lá o título é o assunto da tela, tem espaço de sobra
-     e é onde a marca precisa se apresentar por completo.
-
-     Escrita FORA de qualquer `@media` de propósito, e é isso que o
-     `marca-e-icone.test.js` guarda: enfiada de novo dentro de um
-     breakpoint, ela volta a valer só numa faixa de largura e o cabeçalho
-     do monitor volta a crescer sozinho. */
-  #app-view .masthead h1 .bar { display: none; }
   .stamp {
     position: absolute;
     top: 2px; right: 0;
@@ -3799,7 +3720,7 @@
          promover a marca a ele aqui traria de volta os 148px. */
       font-size: 1.4rem;
       flex: 0 0 auto;
-      text-shadow: 2px 2px 0 var(--red);
+      text-shadow: none;
       letter-spacing: 0;
     }
     .stamp { font-size: 9px; padding: 4px 6px; }
