@@ -95,6 +95,36 @@ describe("o cabeçalho repete a mesma pilha", () => {
     expect(recuo(".masthead h1 .bar-fim")).toBeGreaterThan(recuo(".masthead h1 .bar-meio"));
   });
 
+  // ---------- dentro do app, a marca é só a lombada ----------
+  // As barras somem no `#app-view` em QUALQUER largura, e a regra tem de
+  // viver fora de `@media`. Ela nasceu dentro de dois breakpoints de
+  // celular, e o defeito que isso produziu apareceu numa foto do monitor:
+  // a pilha inteira empurrava a primeira obra da estante para fora da
+  // primeira dobra, e só no PC, porque só ali a regra não valia.
+  it("as barras somem no app, em largura nenhuma sobra", () => {
+    const alvo = "#app-view .masthead h1 .bar";
+    const i = css.indexOf(alvo);
+    expect(i, `${alvo} não existe mais`).toBeGreaterThan(-1);
+    expect(css.slice(i, i + 200)).toMatch(/display:\s*none/);
+    // Uma regra, um lugar: três cópias em três breakpoints é como ela
+    // divergiu da primeira vez.
+    expect(css.split(alvo).length - 1).toBe(1);
+  });
+
+  it("e a regra não mora dentro de nenhum `@media`", () => {
+    // Profundidade de chaves até o seletor: se for maior que zero, ela
+    // está aninhada em algum bloco — e um bloco, aqui, é sempre uma faixa
+    // de largura. Aí ela volta a valer só numa tela.
+    //
+    // Os comentários saem antes da contagem: este arquivo tem chaves
+    // dentro de comentário (trechos de código citados), e sem tirá-las a
+    // conta erra e o teste passa a acusar o que não existe.
+    const semComentarios = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const antes = semComentarios.slice(0, semComentarios.indexOf("#app-view .masthead h1 .bar"));
+    const profundidade = (antes.match(/\{/g) || []).length - (antes.match(/\}/g) || []).length;
+    expect(profundidade, "a regra está dentro de um bloco `@media`").toBe(0);
+  });
+
   // ---------- a armadilha que este arquivo existe para pegar ----------
   // Margem automática aqui centralizaria as barras e apagaria o funil —
   // e antes das larguras explícitas ela fazia pior: no eixo cruzado de

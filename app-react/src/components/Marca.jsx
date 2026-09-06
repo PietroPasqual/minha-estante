@@ -21,10 +21,16 @@
 // mais nada, como antes. As tarjas da lombada são as duas marcas onde
 // iria o nome do autor num livro de verdade.
 //
-// As barras somem no celular e no telefone deitado (ver
-// `#app-view .masthead h1 .bar` no index.css): numa faixa de 56px a
-// pilha não cabe, e o que sobra — a lombada com o nome dentro — continua
-// sendo o desenho, não um pedaço dele.
+// Dentro do app as barras não aparecem em largura NENHUMA (ver
+// `#app-view .masthead h1 .bar` no index.css): a pilha inteira custa três
+// objetos de altura no cabeçalho de uma tela que se abre todo dia, e
+// empurra a primeira obra da estante para fora da primeira dobra. Lá
+// vale a lombada com o nome, que continua sendo o desenho e não um
+// pedaço dele.
+//
+// A pilha completa fica na entrada e na apresentação, onde o título é o
+// assunto da tela e há espaço de sobra — é onde a marca se apresenta
+// inteira.
 export default function Marca() {
   return (
     <h1 className="display">

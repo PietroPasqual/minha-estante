@@ -199,10 +199,21 @@ describe("deitado, o cabeçalho vira uma linha", () => {
   const DEITADO = /max-height:\s*480px/;
   const noDeitado = (sel) => REGRAS.filter((r) => r.sel === sel && DEITADO.test(r.contexto || ""));
 
-  it("a marca encolhe e perde a régua", () => {
+  // A segunda metade deste teste mudou junto com a decisão que a
+  // motivou, e não por incômodo. Ele exigia que a régua fosse escondida
+  // AQUI, dentro do bloco do telefone deitado. Hoje as barras da marca
+  // somem no `#app-view` inteiro, em largura nenhuma sobra — a regra
+  // subiu para fora de qualquer `@media` porque a pilha custava altura em
+  // TODA tela, não só nas pequenas, e foi uma foto do monitor que
+  // mostrou. Exigir a cópia aqui passou a exigir de volta a duplicação
+  // que produziu o defeito.
+  //
+  // Quem guarda o novo desenho é `marca-e-icone.test.js`: uma regra só,
+  // fora de `@media`. O que continua sendo assunto DESTE bloco é o
+  // tamanho do título, que é mesmo específico do telefone deitado.
+  it("a marca encolhe", () => {
     const h1 = noDeitado("#app-view .masthead h1").find((r) => /font-size/.test(r.corpo));
     expect(h1, "o título voltou ao tamanho de retrato").toBeTruthy();
-    expect(noDeitado("#app-view .masthead h1 .bar").length).toBeGreaterThan(0);
   });
 
   it("o selo com nome e título sai, como no celular", () => {

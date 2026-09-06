@@ -963,6 +963,24 @@
     width: 70%;
     margin-left: 0.22em;
   }
+  /* ---------- dentro do app, a marca é SÓ a lombada ----------
+     As duas barras já sumiam no celular e no telefone deitado, por caberem
+     mal numa faixa de 56px. A foto do monitor mostrou que o problema não
+     era de largura: com a caixa mais alta, a pilha inteira empurra a
+     primeira obra da estante para fora da primeira dobra em QUALQUER
+     tela. O cabeçalho de um app que se usa todo dia não pode custar três
+     objetos de altura.
+
+     Então a regra deixa de ser de breakpoint e passa a ser de CONTEXTO,
+     escrita uma vez só: no app, lombada; na entrada e na apresentação, a
+     pilha inteira — lá o título é o assunto da tela, tem espaço de sobra
+     e é onde a marca precisa se apresentar por completo.
+
+     Escrita FORA de qualquer `@media` de propósito, e é isso que o
+     `marca-e-icone.test.js` guarda: enfiada de novo dentro de um
+     breakpoint, ela volta a valer só numa faixa de largura e o cabeçalho
+     do monitor volta a crescer sozinho. */
+  #app-view .masthead h1 .bar { display: none; }
   .stamp {
     position: absolute;
     top: 2px; right: 0;
@@ -3534,10 +3552,6 @@
       text-shadow: 2px 2px 0 var(--red);
       letter-spacing: 0;
     }
-    /* A régua embaixo da marca só faz sentido com o título grande em
-       cima dela; numa faixa de 56px ela vira um risco solto. Na entrada
-       ela FICA, porque lá o título continua grande. */
-    #app-view .masthead h1 .bar { display: none; }
     .stamp { font-size: 9px; padding: 4px 6px; }
     /* ---------- o nome e o título saem da faixa ----------
        Eles não são contexto: a pessoa sabe quem ela é. O selo de título
@@ -6505,7 +6519,6 @@
       flex-wrap: wrap;
     }
     #app-view .masthead h1 { font-size: 1.3rem; flex: 0 0 auto; letter-spacing: 0; }
-    #app-view .masthead h1 .bar { display: none; }
     /* O selo sai pelo mesmo motivo do celular: a pessoa sabe quem ela é,
        e aqui ele custa uma linha inteira de uma tela de 390px. */
     #app-view .user-badge { display: none; }

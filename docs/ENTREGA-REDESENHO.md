@@ -881,6 +881,27 @@ a forma. As tarjas subiram de 0,4em para 0,52em pelo
 efeito colateral: numa caixa mais alta, a marca de 0,4em virava um
 pontinho perdido no vão.
 
+**A quarta passada: dentro do app, só a lombada.** Uma foto do monitor
+(o site em produção, logado) mostrou o que faltava enxergar: as duas
+barras já sumiam no celular e no telefone deitado por caberem mal numa
+faixa de 56px, mas o problema não era de largura. Com a caixa mais alta,
+a pilha inteira custa três objetos de altura no cabeçalho de uma tela que
+se abre todo dia, e empurra a primeira obra da estante para fora da
+primeira dobra — em qualquer largura.
+
+Então a regra deixou de ser de breakpoint e passou a ser de **contexto**,
+escrita uma vez só e fora de qualquer `@media`: no `#app-view`, lombada;
+na entrada e na apresentação, a pilha inteira, que é onde o título é o
+assunto da tela e há espaço de sobra. Medido: o `h1` do PC vai de 135px
+para 88px de altura, e a entrada segue com as três formas (316 e 251px).
+
+Duas asserções novas guardam isso, e a segunda é a que importa: a regra
+existe **uma vez só** (três cópias em três breakpoints foi como ela
+divergiu da primeira vez) e **não mora dentro de nenhum `@media`** —
+conferido por profundidade de chaves, com os comentários removidos antes
+da contagem, porque este CSS tem chaves dentro de comentário e sem tirá-las
+a conta erra.
+
 O `marca-e-icone.test.js` mudou junto com a decisão, no mesmo commit:
 saiu a asserção de proporção fixa (78%) e entraram as duas monotonias —
 mais estreita e mais recuada a cada linha — além das cores e da ausência
