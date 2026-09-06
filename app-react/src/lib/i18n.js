@@ -22,6 +22,27 @@ const EN = {
   "Navegação principal": "Main navigation",
   "Nova obra": "New title",
   "Mensagens não lidas": "Unread messages",
+  // a paleta de comandos (⌘K). Ela é navegação global — só que chamada
+  // pelo teclado em vez de tocada — então cai na mesma cobertura do
+  // rail e do menu de baixo.
+  "Paleta de comandos": "Command palette",
+  "Buscar obra ou comando": "Search title or command",
+  "Buscar obra ou comando…": "Search title or command…",
+  Resultados: "Results",
+  "Nada com esse nome.": "Nothing by that name.",
+  Estatísticas: "Statistics",
+  "Sortear uma obra": "Draw a title",
+  "Ir para a Estante": "Go to Shelf",
+  "Ir para o Social": "Go to Social",
+  "Ir para o Perfil": "Go to Profile",
+  "Ver em lista": "List view",
+  "Ver em grade": "Grid view",
+  "Ver em compacto": "Compact view",
+  obra: "title",
+  comando: "command",
+  escolher: "choose",
+  abrir: "open",
+  fechar: "close",
 };
 
 // `navigator.language` vem tipo "en-US", "pt-BR", "es-ES"... Só

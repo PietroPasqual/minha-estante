@@ -29,6 +29,7 @@ const ComentariosModal = lazy(() => import("./features/social/ComentariosModal")
 const NovoPostModal = lazy(() => import("./features/social/NovoPostModal"));
 const RepostarModal = lazy(() => import("./features/social/RepostarModal"));
 const RankingModal = lazy(() => import("./features/social/RankingModal"));
+const PaletaComandos = lazy(() => import("./components/PaletaComandos"));
 const EstantePublica = lazy(() => import("./features/publica/EstantePublica"));
 const ListaPublica = lazy(() => import("./features/publica/ListaPublica"));
 
@@ -60,6 +61,7 @@ export default function App() {
   const comentandoEm = useStore((s) => s.comentandoEm);
   const novoPostAberto = useStore((s) => s.novoPostAberto);
   const repostarAberto = useStore((s) => s.repostarAberto);
+  const paletaAberta = useStore((s) => s.paletaAberta);
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
   // espera ver tela de login, e a maioria de quem abre nem tem conta.
@@ -160,6 +162,14 @@ export default function App() {
           {repostarAberto && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharRepostar()}>
               <RepostarModal />
+            </ErrorBoundary>
+          )}
+          {/* adiada como os outros: quem nunca aperta ⌘K não baixa o
+              código dela — e no celular ela nunca chega a abrir, porque
+              o atalho não existe lá (ver `useAtalhoPaleta`). */}
+          {paletaAberta && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharPaleta()}>
+              <PaletaComandos />
             </ErrorBoundary>
           )}
         </Suspense>

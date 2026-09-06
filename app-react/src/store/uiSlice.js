@@ -23,6 +23,7 @@
 import * as socialService from "../services/socialService";
 import { escrever, ler } from "../lib/armazenamento";
 import { idiomaDoNavegador } from "../lib/i18n";
+import { estaArquivada } from "../lib/arquivo";
 
 let toastTimer = null;
 
@@ -153,6 +154,13 @@ export const criarUiSlice = (set, get) => ({
   repostarAberto: null,
 
   rankingAberto: false,
+
+  // ---------- a paleta de comandos ----------
+  // Só o PC a abre, e quem decide isso é o `useAtalhoPaleta` — não este
+  // campo. A loja é a mesma nos dois aparelhos de propósito: uma bandeira
+  // que existe só em metade das telas é uma bandeira que um dia fica
+  // ligada na outra metade sem ninguém entender por quê.
+  paletaAberta: false,
 
   selecionadas: [], // ids marcados no modo de seleção múltipla
 
@@ -332,10 +340,59 @@ export const criarUiSlice = (set, get) => ({
   // não é mais mexida aqui.
   ciclarView: () => {
     const ciclo = { lista: "grade", grade: "compacto", compacto: "lista" };
-    const viewMode = ciclo[get().viewMode] || VIEW_PADRAO;
+    get().setView(ciclo[get().viewMode] || VIEW_PADRAO);
+  },
+
+  // ---------- ir DIRETO a um modo ----------
+  // O botão da barra cicla, porque é um botão só. A paleta escolhe: "Ver
+  // em grade" não pode significar "avance um passo" — de compacto ela
+  // acabaria na lista, e o comando teria mentido no rótulo.
+  //
+  // Passa pelo mesmo `saneiaView` da leitura do localStorage: o valor
+  // chega de uma lista de comandos hoje, e de sabe-se lá onde amanhã.
+  setView: (v) => {
+    const viewMode = saneiaView(v);
     escrever("estante:view", viewMode);
     set({ viewMode });
   },
+
+  // ---------- levar até uma obra ----------
+  // A paleta acha a obra na estante INTEIRA, mas a tela mostra o que os
+  // filtros deixam passar — então achar não basta: sem limpar o caminho,
+  // o Enter levaria a uma estante vazia com a busca preenchida, que é
+  // pior que não ter ido.
+  //
+  // São quatro portas que escondem, e todas precisam abrir:
+  //
+  //  - a `secao`: a obra pode ter sido procurada de dentro do Social;
+  //  - a `pastaAberta`: uma coleção aberta mostra só o que é dela;
+  //  - aba, tipo, tags e nota mínima: os filtros de sempre;
+  //  - `mostrarArquivadas`, que é a mais traiçoeira — ela não SOMA as
+  //    arquivadas à lista, ela troca a lista pelas arquivadas (ver
+  //    `filtrarObras`). Ligada, esconde toda obra viva; desligada,
+  //    esconde toda obra arquivada. Por isso ela acompanha a obra
+  //    procurada em vez de ficar num valor fixo.
+  //
+  // A busca fica com o nome da obra, e não é enfeite: é o que explica na
+  // tela por que a estante ficou com um cartão só, e é o que a pessoa
+  // apaga para voltar ao normal.
+  irParaObra: (obra) => {
+    if (!obra) return;
+    get().limparFiltros();
+    get().setAba("todos");
+    get().setBusca(obra.name || "");
+    set({
+      ...AO_TROCAR_DE_TELA,
+      secao: "lib",
+      pastaAberta: null,
+      mostrarArquivadas: estaArquivada(obra),
+      paletaAberta: false,
+    });
+  },
+
+  abrirPaleta: () => set({ paletaAberta: true }),
+
+  fecharPaleta: () => set({ paletaAberta: false }),
 
   // `acao` é um segundo botão, opcional e diferente do "Desfazer": um
   // rótulo próprio ({ label, onClick }) para avisos que oferecem uma

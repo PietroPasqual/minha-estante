@@ -101,12 +101,17 @@ describe("trocar de tela larga o que era da tela anterior", () => {
   });
 });
 
-// ---------- o teste que existe para não haver uma SEXTA porta ----------
+// ---------- o teste que existe para a próxima porta não nascer torta ----
 // O defeito não foi alguém escrever o reset errado: foi o reset ter cinco
 // cópias, cada uma esquecendo uma chave diferente. Qualquer coisa mais
 // esperta que ler o arquivo como texto deixaria passar exatamente o caso
 // que aconteceu — alguém acrescentar uma ação nova que mexe na `secao` e
 // montar o `set` à mão.
+//
+// E ele já cobrou: a sexta porta (`irParaObra`, da paleta de comandos)
+// nasceu depois deste arquivo e a contagem exata a barrou na hora. Foi
+// para isso que o número é exato em vez de `> 1` — subir o número é uma
+// linha, e é a linha em que se confere se a porta nova espalha o reset.
 describe("toda ação que troca a seção passa pelo mesmo reset", () => {
   const fonte = readFileSync(resolve(process.cwd(), "src/store/uiSlice.js"), "utf8");
 
@@ -141,8 +146,8 @@ describe("toda ação que troca a seção passa pelo mesmo reset", () => {
     if (/\bsecao\b/.test(corpo)) trocas.push(corpo);
   }
 
-  it("são exatamente 5 portas que mudam a seção", () => {
-    expect(trocas).toHaveLength(5);
+  it("são exatamente 6 portas que mudam a seção", () => {
+    expect(trocas).toHaveLength(6);
   });
 
   it("todas espalham AO_TROCAR_DE_TELA", () => {

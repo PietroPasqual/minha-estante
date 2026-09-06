@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { useStore } from "../store/useStore";
+import { useAtalhoPaleta } from "../hooks/useAtalhoPaleta";
 import Masthead from "../components/Masthead";
 import RailNav from "../components/RailNav";
 import Tabs from "../components/Tabs";
@@ -40,6 +41,12 @@ const Perfil = lazy(() => import("../features/perfil/Perfil"));
 // sociais (`TabsSocial`) só dentro do próprio social — chegar lá pelo PC
 // agora é o botão "Social" do Masthead. No Perfil, as duas somem.
 export default function HomePage() {
+  // O ⌘K mora aqui, e não no App: lá em cima estão também a tela de
+  // entrada e as páginas públicas (`?share=`, `?lista=`), que não têm
+  // estante para procurar nem comando para executar. Quem está nesta
+  // página, por definição, entrou.
+  useAtalhoPaleta();
+
   // seletores por campo: assinar a loja inteira fazia a página (e tudo
   // abaixo dela) redesenhar a cada tecla digitada na busca
   const secao = useStore((s) => s.secao);

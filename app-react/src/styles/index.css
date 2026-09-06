@@ -2362,6 +2362,100 @@
     .modal.largo { max-width: 980px; }
   }
 
+  /* ---------- a paleta de comandos (⌘K) ---------- */
+  /* Tudo dela mora num bloco de `min-width` e nada fora dele. Não é só a
+     regra da casa sendo obedecida: a paleta NUNCA é montada abaixo de
+     1000px, porque o `useAtalhoPaleta` é o único jeito de abri-la e ele
+     não assina o teclado em tela estreita. Os dois pisos são o mesmo
+     número de propósito — se um mudar sem o outro, existe uma faixa em
+     que o atalho abre uma tela sem estilo.
+
+     O `.modal` já traz papel, borda, sombra e o teto de 90vh; aqui só
+     entra o que é da paleta. */
+  @media (min-width: 1000px) {
+    /* menos respiro que os outros modais: aqui não há título, e o campo
+       ser a primeira coisa da caixa é o que faz a paleta parecer rápida */
+    .paleta { padding: 16px; }
+    .paleta-campo {
+      width: 100%;
+      box-sizing: border-box;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      /* 17px, e não os 14 dos outros campos: é o único campo da tela e o
+         que a pessoa lê enquanto digita */
+      font-size: 17px;
+      padding: 12px 14px;
+    }
+    .paleta-campo:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+    .paleta-lista {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      /* ---------- por que 46vh ----------
+         A lista das obras não tem teto de ITENS (ver lib/paleta.js), então
+         quem segura o tamanho é a caixa.
+
+         Medido no Chromium, com o DOM real da paleta e 40 itens na lista:
+
+           1024x768   modal 720x489   lista 353   modal não rola
+           1280x720   modal 720x467   lista 331   modal não rola
+           1440x900   modal 720x496   lista 360   modal não rola
+           1920x1080  modal 720x496   lista 360   modal não rola
+           2000x1200  modal 720x496   lista 360   modal não rola
+
+         E o contrário, a 1024x768, tirando só esta linha: o modal passa a
+         rolar e fica com 677px de altura. Isso é o defeito de verdade —
+         quem rola vira o modal INTEIRO, então o campo de busca sobe e sai
+         da tela junto com a lista, e a paleta perde o campo que a define.
+
+         A janela de 768px de altura entra na conta por ser a mais baixa
+         que um notebook comum tem; a de 720 é a margem de segurança. */
+      max-height: 46vh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .paleta-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      /* a borda existe transparente para o item marcado não EMPURRAR a
+         lista dois pixels quando a seta passa por ele */
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 9px 11px;
+      cursor: pointer;
+    }
+    .paleta-item.marcado {
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+    .paleta-rotulo {
+      /* nome de obra pode ser longo; a etiqueta do tipo é que não pode
+         ser espremida contra ele */
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .paleta-tipo {
+      flex: 0 0 auto;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .paleta-vazio { color: var(--muted); margin: 16px 0 4px; font-size: 13px; }
+    .paleta-dica {
+      color: var(--muted);
+      font-size: 11.5px;
+      margin: 12px 0 0;
+      padding-top: 10px;
+      border-top: 2px solid rgba(var(--ink-rgb), 0.14);
+    }
+  }
+
   /* ---------- perfil: estante pública ---------- */
   .share-row { display: flex; gap: 8px; margin-top: 10px; }
   .share-input {
