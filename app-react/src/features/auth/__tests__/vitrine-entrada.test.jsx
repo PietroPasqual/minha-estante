@@ -73,12 +73,25 @@ describe("a vitrine não atrapalha quem veio entrar", () => {
     expect(container.querySelector(".auth-vitrine").getAttribute("aria-hidden")).toBe("true");
   });
 
-  // Os botões do card chamam a loja (`mudarCap`, `pedirExclusao`), e aqui
-  // não há obra nem sessão para eles mexerem. Quem bloqueia o toque é o
-  // CSS; este teste guarda a regra de não sumir numa refatoração.
-  it("o CSS impede o toque nos cards de exemplo", async () => {
-    const { readFileSync } = await import("node:fs");
-    const css = readFileSync("src/styles/index.css", "utf8");
-    expect(css).toMatch(/\.auth-vitrine \.card\s*\{[^}]*pointer-events:\s*none/);
+  // ---------- este caso trocou de alvo no E10, e para um alvo maior ----------
+  // Ele cobrava `.auth-vitrine .card { pointer-events: none }` no CSS. A
+  // regra existia, funcionava, e guardava UM TERÇO do problema: o
+  // ponteiro. O teclado passava direto — medido a 1440, 16 paradas de
+  // tabulação dentro desta região, em botões que chamam a loja sem sessão
+  // para mexer, e dentro de um `aria-hidden` que faz o leitor de tela se
+  // recusar a descrever onde o foco parou.
+  //
+  // `inert` cobre os três. Medido: com `pointer-events` forçado de volta
+  // a `auto`, o `elementFromPoint` sobre um botão do card já não devolve
+  // o botão, e `.focus()` nele não foca. A regra de CSS virou a segunda
+  // cópia de uma decisão, e saiu.
+  //
+  // Então o que se cobra aqui agora é o mecanismo que faz MAIS, e não
+  // menos: a asserção antiga passaria hoje com o teclado ainda quebrado.
+  // A varredura completa das três telas mora no teclado-na-entrada.test.jsx.
+  it("os cards de exemplo são inertes, e não só intocáveis pelo dedo", () => {
+    comLargura(true);
+    const { container } = render(<AuthScreen />);
+    expect(container.querySelector(".auth-vitrine").hasAttribute("inert")).toBe(true);
   });
 });

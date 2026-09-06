@@ -26,16 +26,34 @@ import { TAGLINE, EXEMPLOS } from "../../lib/apresentacao";
 // Dois, e não um: um mangá com CAP. e uma série com EP. dizem, sem
 // texto, que os dois cabem na mesma estante.
 //
-// ---------- inerte de propósito ----------
+// ---------- inerte de propósito, e agora de verdade ----------
 // Os botões do card chamam a loja (`mudarCap`, `pedirExclusao`...), e
-// aqui não há obra nem sessão para eles mexerem. `pointer-events: none`
-// no CSS impede o toque, e `aria-hidden` tira do caminho de quem usa
-// leitor de tela: para essa pessoa o que importa nesta tela é o
-// formulário, e um card que não faz nada seria só ruído.
+// aqui não há obra nem sessão para eles mexerem.
+//
+// Eram duas defesas, e faltava a terceira: `pointer-events: none` cobria
+// o mouse e o dedo, `aria-hidden` cobria o leitor de tela, e NENHUM DOS
+// DOIS cobre o teclado. Medido a 1440 antes desta linha: 22 paradas de
+// tabulação nesta tela, 16 delas aqui dentro — quem entra por teclado
+// digitava a senha e depois atravessava "Excluir Berserk", "Editar
+// Arcane", "Diminuir capítulo" e mais treze botões que não fazem nada,
+// dentro de uma região marcada como escondida. Um focável dentro de
+// `aria-hidden` é o pior dos dois mundos: o foco vai para um lugar que o
+// leitor de tela se recusa a descrever.
+//
+// `inert` resolve os três de uma vez — tira do foco, do ponteiro e da
+// árvore de acessibilidade — e não custa dependência nenhuma. O
+// `aria-hidden` fica junto por ser a mesma intenção dita para navegador
+// antigo, e agora sem contradição: o que ele esconde deixou de ser
+// alcançável.
+//
+// `inert=""` e não `inert={true}`: o React 18 recusa o booleano num
+// atributo que ele não conhece como booleano ("Received `true` for a
+// non-boolean attribute") e NÃO escreve nada — a string vazia é a forma
+// que chega ao DOM. Medido; o teclado-na-entrada.test.jsx guarda.
 
 export default function VitrineEntrada() {
   return (
-    <aside className="auth-vitrine" aria-hidden="true">
+    <aside className="auth-vitrine" aria-hidden="true" inert="">
       <p className="auth-vitrine-frase display">{TAGLINE}</p>
       <div className="auth-vitrine-cards">
         {EXEMPLOS.map((obra) => (

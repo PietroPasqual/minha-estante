@@ -2039,9 +2039,17 @@
        maior. Quem cresce é a segunda coluna. */
     .auth-wrap.com-vitrine > .auth-card { width: 420px; }
     .auth-vitrine { min-width: 0; }
-    /* Inerte: os botões do card chamam a loja, e aqui não há obra nem
-       sessão para eles mexerem. */
-    .auth-vitrine .card { pointer-events: none; }
+    /* Quem torna a vitrine inerte é o atributo `inert` no JSX, e não
+       uma regra daqui: ele cobre o ponteiro, o TECLADO e a árvore de
+       acessibilidade de uma vez. Havia um `pointer-events: none` nesta
+       linha, e ele cobria só o primeiro dos três — ver o
+       VitrineEntrada.jsx, que tem a medição.
+
+       Medido antes de apagá-lo: com `pointer-events` forçado de volta a
+       `auto`, o `elementFromPoint` sobre um botão do card devolve o
+       `.apresenta-wrap`, e `.focus()` no botão não foca. O `inert`
+       sozinho faz o trabalho, e duas regras para a mesma decisão é uma
+       para esquecer de mexer. */
     .auth-vitrine-frase {
       margin: 0 0 18px;
       font-size: 1.5rem;
@@ -5876,15 +5884,15 @@
   }
   /* ---------- o produto, mostrado e não descrito ----------
      São os componentes `Card` de verdade (ver VitrineEntrada.jsx). Aqui
-     eles são amostra, não estante: `pointer-events: none` porque os
-     botões do card chamam a loja e não há sessão para eles mexerem — o
-     mesmo cuidado que a vitrine do PC já tinha. */
+     eles são amostra, não estante — e quem os torna inertes é o atributo
+     `inert` no JSX, que cobre o ponteiro, o teclado e o leitor de tela
+     de uma vez. Havia um `pointer-events: none` neste bloco cobrindo só
+     o primeiro dos três; a medição está no VitrineEntrada.jsx. */
   .apresenta-exemplo {
     margin: 26px 0 0;
     display: grid;
     grid-template-columns: 1fr;
     gap: 12px;
-    pointer-events: none;
   }
   @media (min-width: 720px) {
     .apresenta-exemplo { grid-template-columns: 1fr 1fr; }
@@ -5949,6 +5957,10 @@
   .apresenta-emo svg { width: 100%; height: 100%; }
   .apresenta-txt { display: flex; flex-direction: column; gap: 3px; }
   .apresenta-nome {
+    /* `<h3>` desde o E10 (ver Apresentacao.jsx): sem isto ele traz a
+       margem e o corpo do navegador, e a coluna do destaque abre um vão
+       de 18px que o `gap: 3px` do `.apresenta-txt` já resolvia. */
+    margin: 0;
     font-size: 12.5px;
     font-weight: 800;
     text-transform: uppercase;
