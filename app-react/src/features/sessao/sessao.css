@@ -17,6 +17,10 @@
 .sessao-foco {
   max-height: calc(100dvh - 24px);
   position: relative;
+  /* A mesma textura do papel do app (`body`, no index.css): a tela do
+     foco cobre tudo, e sem ela era a única superfície lisa do Estanty. */
+  background-image: radial-gradient(rgba(var(--ink-rgb), 0.05) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 .sessao-foco-cabecalho {
@@ -87,9 +91,41 @@
 .sessao-progresso-rotulo,
 .sessao-progresso-total { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
 
-.sessao-estado-acoes { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
+.sessao-estado-acoes { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
 .sessao-estado-acoes > button { flex: 1; }
-.sessao-som { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--muted); font-size: 13px; font-weight: 700; }
+/* ---------- um acento por tela, e é este ----------
+   A tela inteira era creme sobre marrom: nenhum dos quatro botões dizia
+   qual é o principal. Este é — é o que a sessão tem de diferente de
+   qualquer outra tela do app. A receita é a do `.add-btn` do
+   `index.css` (o "+ Nova obra"), que é como o Estanty desenha a ação
+   principal: vermelho cheio, borda de tinta e sombra dura. */
+.sessao-sair {
+  background: var(--red);
+  color: var(--sobre-acento);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+@media (hover: hover) {
+  .sessao-sair:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+}
+.sessao-sair:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+/* Ele fechava a tela solto no canto de baixo, do tamanho de uma nota de
+   rodapé. Vira uma faixa de opção: a mesma pílula dos atalhos. */
+.sessao-som {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 9px 14px;
+  border: 2px solid var(--linha);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
 /* `accent-color` é o mesmo caminho do `.import-item input`: a caixinha
    do sistema, pintada com a tinta do app, em vez de um controle
    desenhado à mão que não se comporta como caixa de seleção. */
@@ -142,9 +178,28 @@
    mesma largura, ocupam sempre uma linha, e o personalizado é uma faixa
    própria em vez de um item que não cabe. */
 .sessao-rapidos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-.sessao-rapidos .chip { width: 100%; text-align: center; }
+/* ---------- eles são OPÇÕES, e não botões ----------
+   A tela tinha doze retângulos do mesmo tamanho, com a mesma borda
+   grossa e a mesma caixa alta: três atalhos, um campo e um "iniciar",
+   vezes dois cronômetros, mais os quatro botões de ação. Nada tinha peso
+   maior que nada, e tela sem hierarquia é tela feia.
+
+   Os atalhos recuam: pílula, fundo do segundo nível, borda fina. O alvo
+   de toque continua o mesmo — o `alvo-de-toque.test.js` cobra 44px. */
+.sessao-rapidos .chip {
+  width: 100%;
+  text-align: center;
+  border: 2px solid var(--linha);
+  border-radius: 999px;
+  background: var(--surface-2);
+  padding: 11px 8px;
+}
+@media (hover: hover) {
+  .sessao-rapidos .chip:hover { border-color: var(--ink); box-shadow: none; }
+}
 .sessao-personalizado { grid-column: 1 / -1; display: flex; gap: 7px; margin-top: 3px; }
-.sessao-personalizado input { min-width: 0; flex: 1; border: 2px solid var(--ink); border-radius: 7px; padding: 8px; background: var(--surface); color: var(--ink); }
+.sessao-personalizado input { min-width: 0; flex: 1; border: 2px solid var(--linha); border-radius: 999px; padding: 9px 14px; background: var(--surface-2); color: var(--ink); }
+.sessao-personalizado input:focus-visible { border-color: var(--ink); outline: none; }
 /* Dentro do cartão os botões são compactos: o `.btn-ghost` do app é feito
    para rodapé de modal (13px de padding, 14px de fonte), e três deles não
    cabem numa coluna de 280px — "Retomar / +5 min" ficavam em cima e um
@@ -281,8 +336,19 @@
    Ela nasce assim: o Modo Foco universal abre só com o cronômetro. Sem
    capa e sem capítulo, o cabeçalho vira uma linha — o nome do que está
    acontecendo, e o convite para pendurar uma obra se ela existir. */
-.sessao-foco-cabecalho.sem-obra { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.sessao-escolher { white-space: nowrap; }
+/* ---------- o cabeçalho da sessão sem obra ----------
+   O título quebrava em duas linhas ("SESSÃO DE / LEITURA") espremido ao
+   lado de um botão do tamanho de um botão de rodapé, e as duas metades
+   brigavam. Ele encolhe para caber numa linha, e o botão vira o que ele
+   é: uma ação secundária, do tamanho de um chip. */
+.sessao-foco-cabecalho.sem-obra { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.sessao-foco-cabecalho.sem-obra h2 { font-size: clamp(1.05rem, 4.6vw, 1.35rem); }
+.sessao-escolher {
+  white-space: nowrap;
+  padding: 9px 12px;
+  font-size: 12px;
+  border-width: 2px;
+}
 /* Discreto de propósito: trocar a obra é raro, e um link vermelho
    sublinhado logo abaixo do título competia com ele — o mesmo motivo que
    tirou o segundo "Sair do foco" do alto da tela. */
