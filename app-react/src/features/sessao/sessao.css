@@ -32,7 +32,30 @@
 .sessao-foco-cabecalho h2 { margin: 4px 0 0; padding: 0; }
 .sessao-foco-cabecalho h2::after { display: none; }
 .sessao-foco-cabecalho p { margin: 0; color: var(--muted); font-weight: 700; }
-.sessao-estado { color: var(--red); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+/* ---------- o estado é um SELO, e não texto vermelho solto ----------
+   No card da estante o status é uma pílula preenchida ("LENDO", com a
+   setinha). Aqui ele era a mesma palavra em vermelho, no ar — a única
+   peça da tela que não falava a língua do resto do app. Mesmo formato,
+   mesmas medidas do `.pasta-badge` e dos selos: fundo cheio, texto na
+   cor do papel, caixa alta apertada. */
+.sessao-estado {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  background: var(--red);
+  color: var(--sobre-acento);
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+}
+/* Pausa e intervalo não são "lendo": a cor acompanha o que está
+   acontecendo, com os mesmos tokens que os status das obras usam. */
+.sessao-estado.pausado { background: var(--purple); }
+.sessao-estado.intervalo { background: var(--blue); }
 
 .sessao-foco-capa {
   width: 92px;
@@ -53,9 +76,12 @@
   align-items: center;
   gap: 10px;
   padding: 7px 9px;
-  border: 2px solid var(--ink);
+  border: 2.5px solid var(--ink);
   border-radius: 10px;
   background: var(--surface);
+  /* A mesma sombra dura dos cartões abaixo. Sem ela, esta caixa era a
+     única peça achatada no meio de uma tela de cartões em relevo. */
+  box-shadow: 3px 3px 0 var(--ink);
 }
 .sessao-progresso strong { min-width: 42px; text-align: center; font-size: 24px; line-height: 1; }
 .sessao-progresso-rotulo,
@@ -63,12 +89,51 @@
 
 .sessao-estado-acoes { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
 .sessao-estado-acoes > button { flex: 1; }
-.sessao-som { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; color: var(--muted); font-size: 13px; font-weight: 700; }
-.sessao-timers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.sessao-timer { border: 2px solid var(--ink); border-radius: 10px; padding: 14px; background: var(--surface); }
+.sessao-som { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--muted); font-size: 13px; font-weight: 700; }
+/* `accent-color` é o mesmo caminho do `.import-item input`: a caixinha
+   do sistema, pintada com a tinta do app, em vez de um controle
+   desenhado à mão que não se comporta como caixa de seleção. */
+.sessao-som input { width: 17px; height: 17px; accent-color: var(--red); }
+.sessao-timers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* ---------- os cronômetros são CARTÕES, como todo o resto ----------
+   Eram duas caixas de borda fina e nada mais: sem a sombra dura e sem a
+   faixa de cor, elas não pertenciam à mesma tela que os cards da
+   estante. Ganham as duas coisas — e a faixa diz QUAL cronômetro é,
+   pelos mesmos tokens que os status das obras usam (vermelho é leitura,
+   azul é pausa), em vez de duas faixas iguais que não informam nada. */
+.sessao-timer {
+  position: relative;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  padding: 16px 14px 14px;
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--ink);
+  overflow: hidden;
+}
+.sessao-timer::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 6px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--red);
+}
+.sessao-timer.de-pausa::before { background: var(--blue); }
 .sessao-timer-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .sessao-timer-topo strong { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
-.sessao-relogio { color: var(--red); font-size: 17px; font-weight: 800; }
+/* O número é o assunto do cartão quando o cronômetro corre: em mono,
+   como todo número do app (o "cap. 374 / 700" do card, a contagem do
+   painel), e grande o bastante para ser lido de longe — era 17px ao
+   lado do título, do tamanho de um rótulo. */
+.sessao-relogio {
+  font-family: ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace;
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.sessao-timer.de-pausa .sessao-relogio { color: var(--blue); }
 
 /* Grade de três, e não `flex-wrap`: com os atalhos soltos numa linha que
    quebra, "15 / 25 / 45" virava "15 / 25" e um "45" órfão embaixo assim
@@ -218,4 +283,7 @@
    acontecendo, e o convite para pendurar uma obra se ela existir. */
 .sessao-foco-cabecalho.sem-obra { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .sessao-escolher { white-space: nowrap; }
-.sessao-trocar { align-self: start; font-size: 12px; padding: 0; }
+/* Discreto de propósito: trocar a obra é raro, e um link vermelho
+   sublinhado logo abaixo do título competia com ele — o mesmo motivo que
+   tirou o segundo "Sair do foco" do alto da tela. */
+.sessao-trocar { align-self: start; font-size: 11.5px; padding: 0; color: var(--muted); }

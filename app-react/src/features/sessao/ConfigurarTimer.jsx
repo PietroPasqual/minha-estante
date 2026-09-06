@@ -36,7 +36,9 @@ function ConfigurarTimer({ titulo, tipo, timer, agora }) {
   const restante = restanteDoTimer(timer, agora);
 
   return (
-    <section className="sessao-timer" aria-label={titulo}>
+    // A faixa do topo diz QUAL cronômetro é, com os mesmos tokens que os
+    // status das obras usam: vermelho é leitura, azul é pausa.
+    <section className={`sessao-timer ${tipo === "pausa" ? "de-pausa" : ""}`} aria-label={titulo}>
       <div className="sessao-timer-topo">
         <strong>{titulo}</strong>
         {ativo && (

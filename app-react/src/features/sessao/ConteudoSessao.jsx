@@ -76,7 +76,9 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
             placeholderClassName="sessao-foco-capa sessao-foco-placeholder display"
           />
           <div className="sessao-foco-obra">
-            <span className="sessao-estado mono">{rotuloEstado(sessao.estado)}</span>
+            <span className={`sessao-estado mono ${sessao.estado}`}>
+              {rotuloEstado(sessao.estado)}
+            </span>
             <h2>{obra.name}</h2>
             <button type="button" className="link-btn sessao-trocar" onClick={abrirEscolha}>
               Trocar obra
@@ -125,7 +127,9 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
       ) : (
         <header className="sessao-foco-cabecalho sem-obra">
           <div className="sessao-foco-obra">
-            <span className="sessao-estado mono">{rotuloEstado(sessao.estado)}</span>
+            <span className={`sessao-estado mono ${sessao.estado}`}>
+              {rotuloEstado(sessao.estado)}
+            </span>
             <h2>Sessão de leitura</h2>
           </div>
           <button type="button" className="btn-ghost sessao-escolher" onClick={abrirEscolha}>
