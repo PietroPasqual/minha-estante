@@ -5748,12 +5748,27 @@
      dentro de uma barra) — aqui está sozinho, então precisa da própria
      largura. `max-width` em vez de `width` fixo: em 360px ele ocupa quase
      tudo, num monitor ele não vira uma barra esticada sem sentido. */
+  /* ---------- e os dois caminhos deixam de ter o mesmo peso ----------
+     Eles eram 14px e 13,5px — meio pixel de diferença. Quem chega aqui é
+     justamente quem NÃO tem conta (é o que a `PortaDeEntrada` decide, e
+     o comentário do JSX diz), então "Criar conta" é A ação da página e
+     "Já tenho conta" é a saída lateral.
+
+     Medido antes: a ação da tela inteira saía a 14px, MENOR que os 16px
+     do texto descritivo ao lado dela. */
   .apresenta-hero .btn-primary {
     display: block;
     width: 100%;
     max-width: 280px;
     margin: 0 auto;
+    font-size: 1.05rem;
+    padding-top: 13px;
+    padding-bottom: 13px;
   }
+  /* A cor da saída lateral NÃO é decidida aqui: já existe uma regra
+     `.apresenta-portas .link-btn` mais abaixo neste arquivo, com o
+     histórico dela escrito junto. Escrever uma segunda aqui seria letra
+     morta — mesma especificidade, e quem vence é a de baixo. */
   /* ---------- as duas portas ----------
      Empilhadas e não lado a lado: a 360px dois botões na mesma linha
      ficam com 160px cada, e "Já tenho conta" quebra em duas linhas
@@ -5805,15 +5820,29 @@
      degradê — o app não usa gradiente em cartão nenhum, e uma tentativa
      nesta mesma tela já foi rejeitada). Reaproveitar em vez de desenhar
      de novo mantém as duas telas com a mesma "voz" visual. */
+  /* ---------- hierarquia: os seis SUBTRAEM peso, não ganham ----------
+     Medido a 1440, os seis competiam de igual para igual com o resto da
+     tela: cartão com borda de 2px, fundo próprio e sombra, 29.715px² cada
+     — seis vezes isso é mais mancha do que os dois cards de exemplo
+     juntos. Eram a "grade de recursos" de qualquer landing page.
+
+     A saída foi tirar, não acrescentar: some a moldura, some a sombra,
+     some o fundo. Sobra o ícone, o nome e a descrição — que é o que eles
+     têm a dizer. O único ponto de ousadia da tela volta a ser a frase de
+     efeito, que já era o maior elemento (48px contra 12,5 destes) e agora
+     não disputa mais.
+
+     Nada de texto mudou: os seis verbetes continuam vindo do Guia, e o
+     mapa de ícones continua sendo o mesmo. */
   .apresenta-item {
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: var(--surface);
-    padding: 12px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    padding: 2px 0;
     display: flex;
     gap: 10px;
     align-items: flex-start;
-    box-shadow: 2px 2px 0 var(--ink);
   }
   .apresenta-emo {
     flex: 0 0 auto;
@@ -6009,7 +6038,14 @@
      Escopado na apresentação, e não no `.link-btn`: os dois usos do
      AuthScreen continuam como estão, e ninguém pediu para mexer neles. */
   .apresenta-portas .link-btn {
-    color: var(--ink);
+    /* ---------- e agora ela também pesa menos que a ação ----------
+       Continua NÃO sendo vermelha, que é a decisão registrada acima e
+       segue valendo — `--muted` anda para longe do vermelho, não de
+       volta. O que muda é a hierarquia: medido a 1440, os dois caminhos
+       saíam a 14px e 13,5px, meio pixel de diferença, e quem chega nesta
+       tela é justamente quem não tem conta. "Criar conta" é a ação;
+       este é a saída lateral, e agora dá para ver isso sem ler. */
+    color: var(--muted);
     text-underline-offset: 3px;
     padding: 10px;
   }

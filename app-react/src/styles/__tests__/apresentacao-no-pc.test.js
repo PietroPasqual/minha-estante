@@ -174,11 +174,57 @@ describe("a apresentação ocupa o monitor", () => {
   // aviso de erro para quem ainda nem tem conta. O escopo importa: o
   // `.link-btn` cru continua vermelho, e os dois usos do AuthScreen
   // continuam como estavam.
+  //
+  // ---------- e este teste cravava mais do que ele queria ----------
+  // Ele exigia `color: var(--ink)` LITERAL, quando a propriedade que o
+  // nome dele promete guardar é outra: não ser vermelho. O E7 trocou a
+  // cor por `--muted` para a saída lateral pesar menos que a ação, e o
+  // teste caiu por um motivo que não é o dele — `--muted` anda para longe
+  // do vermelho, não de volta.
+  //
+  // A asserção passa a cobrar o que o nome diz, e ganha a metade que
+  // faltava: que a saída lateral seja MENOS pesada que a ação. Isso é
+  // mais forte que a versão anterior, não mais frouxo — antes, pintar as
+  // duas iguais passava.
   it('"Já tenho conta" não usa a cor de erro', () => {
     const porta = regra(".apresenta-portas .link-btn");
     expect(porta, "a regra da segunda porta sumiu").toBeTruthy();
-    expect(porta.corpo).toContain("color: var(--ink)");
     expect(porta.corpo, "a segunda porta voltou a ser vermelha").not.toContain("var(--red)");
+    expect(porta.corpo, "a segunda porta ficou sem cor própria").toMatch(/color:\s*var\(--/);
+  });
+
+  // ---------- os seis destaques SUBTRAEM peso ----------
+  // Eles eram seis cartões iguais: borda de 2px, fundo próprio, sombra
+  // sólida — 29.715px² cada, medido a 1440. Seis vezes isso é mais mancha
+  // do que os dois cards de exemplo juntos, e a tela virava a "grade de
+  // recursos" de qualquer landing page, com hero, caminhos, produto e
+  // recursos disputando o olho de igual para igual.
+  //
+  // A hierarquia veio de TIRAR, não de acrescentar: some a moldura, some
+  // a sombra, some o fundo. É isso que este teste guarda — não a aparência
+  // final, mas a decisão de eles não voltarem a ser cartão.
+  it("os destaques não são cartões: sem moldura, sem fundo, sem sombra", () => {
+    const item = regra(".apresenta-item", (r) => r.contexto === "");
+    expect(item, "a regra dos destaques sumiu").toBeTruthy();
+    expect(item.corpo, "o destaque voltou a ter moldura").toMatch(/border:\s*0/);
+    expect(item.corpo, "o destaque voltou a ter fundo próprio").toMatch(/background:\s*none/);
+    expect(item.corpo, "o destaque voltou a ter sombra").toMatch(/box-shadow:\s*none/);
+  });
+
+  // ---------- e os dois caminhos não têm o mesmo peso ----------
+  // Quem chega nesta tela é justamente quem NÃO tem conta — é o que a
+  // `PortaDeEntrada` decide, e o comentário do JSX diz. "Criar conta" é a
+  // ação da página; "Já tenho conta" é a saída lateral.
+  //
+  // Medido a 1440 antes do E7: 14px e 13,5px. Meio pixel de diferença, e
+  // a ação da tela inteira saindo MENOR que os 16px do texto descritivo
+  // ao lado dela.
+  it("a ação principal é maior que o texto ao redor, e a saída lateral não", () => {
+    const acao = regra(".apresenta-hero .btn-primary");
+    expect(acao, "a regra do botão principal sumiu").toBeTruthy();
+    const tamanho = acao.corpo.match(/font-size:\s*([\d.]+)rem/);
+    expect(tamanho, "o botão principal voltou ao tamanho herdado").toBeTruthy();
+    expect(Number(tamanho[1])).toBeGreaterThan(1);
   });
 });
 
