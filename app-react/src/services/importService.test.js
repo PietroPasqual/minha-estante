@@ -8,9 +8,14 @@ vi.mock("./buscaCompartilhadaService", () => ({
   lerBuscaCompartilhada: (...a) => lerBuscaCompartilhada(...a),
 }));
 
-const { lerLista, lerArquivo } = vi.hoisted(() => ({ lerLista: vi.fn(), lerArquivo: vi.fn() }));
+const { lerLista, lerArquivo, lerTrakt } = vi.hoisted(() => ({
+  lerLista: vi.fn(),
+  lerArquivo: vi.fn(),
+  lerTrakt: vi.fn(),
+}));
 vi.mock("./importers/anilist", () => ({ lerLista: (...a) => lerLista(...a) }));
 vi.mock("./importers/mal", () => ({ lerArquivo: (...a) => lerArquivo(...a) }));
+vi.mock("./importers/trakt", () => ({ lerLista: (...a) => lerTrakt(...a) }));
 
 // O feed é mockado para que o teste possa AFIRMAR que ele não é tocado.
 // Sem isto, "não publica evento" seria uma frase no comentário.
@@ -58,6 +63,12 @@ describe("a porta das fontes", () => {
     const f = { nome: "lista.xml" };
     expect(await lerFonte("mal", f)).toHaveLength(1);
     expect(lerArquivo).toHaveBeenCalledWith(f);
+  });
+
+  it("trakt vai pelo @, como o anilist", async () => {
+    lerTrakt.mockResolvedValue([{ titulo: "Breaking Bad" }]);
+    expect(await lerFonte("trakt", "fulano")).toHaveLength(1);
+    expect(lerTrakt).toHaveBeenCalledWith("fulano");
   });
 
   it("fonte que não existe vira erro, não silêncio", async () => {

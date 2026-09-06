@@ -1,6 +1,7 @@
 import * as estanteService from "./estanteService";
 import * as anilist from "./importers/anilist";
 import * as mal from "./importers/mal";
+import * as trakt from "./importers/trakt";
 import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
 import { termoDeBusca, resultadoDeMidia } from "../lib/buscaCache";
 
@@ -11,12 +12,19 @@ import { termoDeBusca, resultadoDeMidia } from "../lib/buscaCache";
 
 // ---------- A porta de entrada das fontes ----------
 // A tela pede "leia o AniList do @fulano" sem saber que isso é uma
-// consulta GraphQL, e "leia este arquivo" sem saber que ele pode vir
-// comprimido. Acrescentar uma terceira fonte é mexer aqui e em mais
-// nenhum lugar da interface.
+// consulta GraphQL, "leia este arquivo" sem saber que ele pode vir
+// comprimido, e "leia o Trakt do @fulano" sem saber que isso são seis
+// requisições atrás de uma Edge Function.
+//
+// A terceira fonte custou uma linha aqui, como o comentário antigo
+// prometia — e uma na tela, que ele não previa: o Trakt pede um @, o
+// MyAnimeList pede um arquivo, e a tela precisa saber qual campo
+// mostrar. É por isso que a lista de fontes de lá passou a dizer o
+// `campo` de cada uma em vez de perguntar "é o AniList?".
 export function lerFonte(fonte, alvo) {
   if (fonte === "anilist") return anilist.lerLista(alvo);
   if (fonte === "mal") return mal.lerArquivo(alvo);
+  if (fonte === "trakt") return trakt.lerLista(alvo);
   return Promise.reject(new Error("Fonte de importação desconhecida."));
 }
 

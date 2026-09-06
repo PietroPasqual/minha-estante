@@ -257,14 +257,36 @@ npx supabase functions deploy buscar-tmdb
   Sem a chave, a função responde `{ semChave: true }` e o app segue com
   o AniList — igual a antes.
 
-  Ela aceita `GET` além do `POST` que o app usa, para dar para conferir
-  por fora. Com o JWT exigido, o navegador sozinho responde 401 — a
-  conferência passa a pedir a chave `anon`, que é pública e está no
-  painel (Settings → API):
+- `buscar-trakt` — lê a lista pública de alguém no [Trakt](https://trakt.tv)
+  para a **importação** do Perfil: série, dorama, anime e filme, que são
+  os tipos que o AniList e o MyAnimeList não cobrem. Assistidos,
+  watchlist e notas, sem OAuth — só perfil público. **Precisa de uma
+  chave**, que é só o Client ID (o Client Secret não é usado, porque não
+  há login de ninguém aqui):
+
+```bash
+npx supabase secrets set TRAKT_CLIENT_ID=<o Client ID em trakt.tv/oauth/applications>
+npx supabase functions deploy buscar-trakt
+```
+
+  Sem a chave, a função responde `{ semChave: true }` e a tela diz que a
+  fonte não está configurada — as outras duas continuam importando.
+
+  O Client ID é público por natureza no OAuth, e mesmo assim fica do
+  lado do servidor: embutido no bundle, ele é a COTA do projeto à vista
+  de qualquer visitante.
+
+  As duas aceitam `GET` além do `POST` que o app usa, para dar para
+  conferir por fora. Com o JWT exigido, o navegador sozinho responde
+  401 — a conferência passa a pedir a chave `anon`, que é pública e está
+  no painel (Settings → API):
 
 ```bash
 curl -H "Authorization: Bearer <sua-chave-anon>" \
   "https://<projeto>.supabase.co/functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie"
+
+curl -H "Authorization: Bearer <sua-chave-anon>" \
+  "https://<projeto>.supabase.co/functions/v1/buscar-trakt?usuario=sean"
 ```
 
 Sem a `buscar-mangaupdates` publicada o app **continua funcionando** — a busca

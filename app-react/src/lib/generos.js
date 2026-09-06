@@ -66,6 +66,35 @@ const MAPA = {
   "adventure stories": "Aventura",
   humor: "Comédia",
   thrillers: "Suspense",
+
+  // ---------- o Trakt traz gênero de FILME, que faltava ----------
+  // Os dois catálogos de cima são de quadrinho e animação, e a lista
+  // deles reflete isso: "Mecha" e "Isekai" existem, "Documentário" e
+  // "Faroeste" não. O Trakt (série, dorama e filme) fala de outra
+  // prateleira, e sem estas linhas uma obra importada de lá chegaria com
+  // as tags "documentary" e "western" em inglês — que é exatamente a
+  // estante bilíngue que o comentário do topo deste arquivo existe para
+  // evitar.
+  //
+  // O hífen do Trakt ("science-fiction") já virou espaço no
+  // lib/trakt.js: a chave do mapa continua sendo a grafia com espaço,
+  // que é a do AniList e a do MangaDex.
+  animation: "Animação",
+  biography: "Biografia",
+  disaster: "Catástrofe",
+  documentary: "Documentário",
+  eastern: "Oriental",
+  family: "Família",
+  "fan film": "Fan film",
+  "film noir": "Film noir",
+  holiday: "Fim de ano",
+  indie: "Indie",
+  musical: "Musical",
+  road: "Road movie",
+  short: "Curta",
+  "sporting event": "Evento esportivo",
+  war: "Guerra",
+  western: "Faroeste",
 };
 
 export const emPortugues = (g) =>

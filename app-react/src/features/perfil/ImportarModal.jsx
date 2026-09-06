@@ -14,10 +14,17 @@ import { STATUS, tipoDe } from "../../lib/helpers";
 // Nada é gravado antes do botão da prévia. A leitura da fonte não toca no
 // Supabase, e o `prepararImportacao` é puro.
 
+// `campo` é o que a tela precisa saber de cada fonte: uma pede o @ da
+// conta, outra pede um arquivo. Antes isso era a pergunta `fonte ===
+// "anilist"` espalhada em três lugares — que respondia "arquivo" para o
+// Trakt, uma fonte de @ que ainda não existia quando ela foi escrita.
 const FONTES = [
-  { id: "anilist", nome: "AniList" },
-  { id: "mal", nome: "MyAnimeList" },
+  { id: "anilist", nome: "AniList", campo: "nick" },
+  { id: "mal", nome: "MyAnimeList", campo: "arquivo" },
+  { id: "trakt", nome: "Trakt", campo: "nick" },
 ];
+
+const campoDa = (id) => (FONTES.find((f) => f.id === id) || FONTES[0]).campo;
 
 // A linha de uma obra na prévia. Sai como componente para o `map` não
 // virar vinte linhas de JSX aninhado.
@@ -60,12 +67,13 @@ export default function ImportarModal({ onClose }) {
   const [andamento, setAndamento] = useState({ feitas: 0, total: 0 });
   const [fim, setFim] = useState(null);
   const arquivoRef = useRef(null);
+  const nomeDaFonte = (FONTES.find((f) => f.id === fonte) || FONTES[0]).nome;
 
   const ler = async () => {
     setErro("");
     setLendo(true);
     try {
-      const entradas = await lerFonte(fonte, fonte === "anilist" ? nick : arquivo);
+      const entradas = await lerFonte(fonte, campoDa(fonte) === "nick" ? nick : arquivo);
       const r = prepararImportacao(entradas, obras);
       if (!r.novas.length && !r.duplicadas.length) {
         setErro("Não achei obras nessa lista.");
@@ -156,9 +164,9 @@ export default function ImportarModal({ onClose }) {
             ))}
           </div>
 
-          {fonte === "anilist" ? (
+          {campoDa(fonte) === "nick" ? (
             <div className="field">
-              <label htmlFor="import-nick">Seu usuário no AniList</label>
+              <label htmlFor="import-nick">Seu usuário no {nomeDaFonte}</label>
               <input
                 id="import-nick"
                 type="text"
@@ -179,13 +187,29 @@ export default function ImportarModal({ onClose }) {
                   esperar em vez de procurar a anotação depois, obra por
                   obra. O que ele escreveu continua no AniList — nada é
                   apagado de lá. */}
-              <div className="fetch-hint">
-                A lista precisa estar pública no AniList (Settings → Lists). Mangá e anime vêm
-                juntos.
-                <br />
-                Progresso, nota, situação e gêneros vêm. A sua anotação pessoal de cada obra não —
-                ela é privada no AniList, e esta leitura é a pública.
-              </div>
+              {fonte === "anilist" ? (
+                <div className="fetch-hint">
+                  A lista precisa estar pública no AniList (Settings → Lists). Mangá e anime vêm
+                  juntos.
+                  <br />
+                  Progresso, nota, situação e gêneros vêm. A sua anotação pessoal de cada obra não —
+                  ela é privada no AniList, e esta leitura é a pública.
+                </div>
+              ) : (
+                /* ---------- o mesmo aviso, com o que muda no Trakt ---------- */
+                /* Duas coisas que a pessoa só descobriria depois: a capa não
+                   vem (o Trakt não serve imagem na API pública, e o app vai
+                   buscá-la pelo título), e série no ar em que ela está em dia
+                   entra como "vendo", não como finalizada — que é o certo, mas
+                   surpreende quem conta as finalizadas. */
+                <div className="fetch-hint">
+                  O perfil precisa estar público no Trakt (Settings → Privacy). Série, dorama, anime
+                  e filme vêm juntos.
+                  <br />
+                  Progresso, nota, gêneros e a watchlist (que vira a fila de Começar) vêm. A capa
+                  não — o app a procura depois, pelo título.
+                </div>
+              )}
             </div>
           ) : (
             <div className="field">
@@ -231,7 +255,7 @@ export default function ImportarModal({ onClose }) {
               type="button"
               className="btn-primary"
               onClick={ler}
-              disabled={lendo || (fonte === "anilist" ? !nick.trim() : !arquivo)}
+              disabled={lendo || (campoDa(fonte) === "nick" ? !nick.trim() : !arquivo)}
             >
               {lendo ? "Lendo…" : "Ver prévia"}
             </button>

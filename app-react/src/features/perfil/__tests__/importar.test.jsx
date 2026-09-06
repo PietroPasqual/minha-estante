@@ -69,6 +69,37 @@ describe("escolher de onde vem", () => {
     expect(screen.getByRole("button", { name: /Escolher arquivo/i })).toBeTruthy();
   });
 
+  // ---------- a terceira fonte também pede @ ----------
+  // O ramo do campo era `fonte === "anilist" ? @ : arquivo`, que
+  // responderia ARQUIVO para o Trakt. Agora cada fonte diz qual campo
+  // pede, e estes três testes são o que segura isso.
+  it("o Trakt pede @, e o rótulo diz o nome da fonte", () => {
+    abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Trakt" }));
+    expect(screen.getByLabelText(/usuário no Trakt/i)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Escolher arquivo/i })).toBeNull();
+  });
+
+  it("a prévia do Trakt vai com o @ digitado", async () => {
+    lerFonte.mockResolvedValue([
+      entrada({ fonte: "trakt", titulo: "Breaking Bad", tipo: "serie" }),
+    ]);
+    abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Trakt" }));
+    fireEvent.change(screen.getByLabelText(/usuário no Trakt/i), { target: { value: "fulano" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ver prévia/i }));
+    await ate(() => expect(lerFonte).toHaveBeenCalledWith("trakt", "fulano"));
+  });
+
+  // A dica é de cada fonte: a do AniList fala de anotação privada, a do
+  // Trakt fala da capa que não vem.
+  it("a dica do Trakt avisa da capa, e não repete a do AniList", () => {
+    abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Trakt" }));
+    expect(screen.queryByText(/anotação pessoal.*não/i)).toBeNull();
+    expect(screen.getByText(/A capa\s+não/i)).toBeTruthy();
+  });
+
   // Sem @ não há o que perguntar ao AniList, e o botão ligado só
   // devolveria um erro que já se sabe qual é.
   it("sem o @, não dá para pedir a prévia", () => {
