@@ -398,6 +398,88 @@ describe("o botão de começar", () => {
   });
 });
 
+// ---------- ausência não é falha, e uma seção não derruba a outra ----------
+// O serviço engolia todo erro e devolvia lista vazia: quem abrisse a aba
+// com o banco fora do ar lia "ainda sem nada em alta" — uma afirmação
+// sobre a comunidade, feita a partir de uma pergunta que nunca foi
+// respondida. Agora o `feedService` deixa a falha subir, e cada lista
+// responde por si.
+describe("quando uma consulta falha", () => {
+  it("a semana que falhou diz que falhou, e oferece tentar de novo", async () => {
+    emAltaAgora.mockRejectedValueOnce(new Error("caiu"));
+    emAltaAgora.mockResolvedValueOnce(LISTA);
+    const { container, getByRole } = render(<EmAlta />);
+
+    await waitFor(() =>
+      expect(container.textContent).toMatch(/não foi possível carregar o que está em alta/i)
+    );
+    // E não a frase do vazio, que fala da comunidade e não da consulta.
+    expect(container.textContent).not.toContain("Ainda sem nada em alta");
+
+    fireEvent.click(getByRole("button", { name: "Tentar novamente" }));
+    await waitFor(() => expect(container.textContent).toContain("Berserk"));
+  });
+
+  // Duas consultas independentes, dois arquivos SQL que podem ter sido
+  // rodados em épocas diferentes: a metade que respondeu continua na tela.
+  it("a semana quebrada não leva a tira das populares junto", async () => {
+    emAltaAgora.mockRejectedValue(new Error("caiu"));
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.textContent).toMatch(/não foi possível carregar o que está em alta/i);
+  });
+
+  it("e a tira quebrada não leva a semana junto", async () => {
+    emAltaAgora.mockResolvedValue(LISTA);
+    popularesDeSempre.mockRejectedValue(new Error("caiu"));
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("Berserk"));
+    expect(container.textContent).toMatch(/não foi possível carregar as populares/i);
+  });
+
+  // Sem rede, "Tentar novamente" é conselho para quem não tem como
+  // tentar: o texto muda e o botão sai.
+  it("sem conexão, a frase é outra e não manda tentar de novo", async () => {
+    const online = Object.getOwnPropertyDescriptor(navigator, "onLine");
+    Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+    emAltaAgora.mockRejectedValue(new Error("caiu"));
+    const { container, queryByRole } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toMatch(/sem conexão/i));
+    expect(queryByRole("button", { name: "Tentar novamente" })).toBeNull();
+    if (online) Object.defineProperty(navigator, "onLine", online);
+  });
+});
+
+// ---------- a semana vazia aponta para o que sobrou ----------
+// "Em alta" fica vazio sempre que ninguém usa o app por sete dias — é o
+// normal num app pequeno. O vazio diz o que falta ACONTECER e para onde
+// ir enquanto isso.
+describe("a semana sem movimento", () => {
+  it("oferece as populares quando elas existem", async () => {
+    emAltaAgora.mockResolvedValue([]);
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("Ainda sem nada em alta"));
+    expect(container.textContent).toMatch(/populares de sempre estão logo abaixo/i);
+    expect(container.textContent).toContain("One Piece");
+  });
+
+  it("e, sem elas, aponta para a busca no catálogo", async () => {
+    emAltaAgora.mockResolvedValue([]);
+    popularesDeSempre.mockResolvedValue([]);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("Ainda sem nada em alta"));
+    expect(container.textContent).toMatch(/o campo acima procura qualquer obra/i);
+    expect(container.textContent).not.toMatch(/populares de sempre estão logo abaixo/i);
+  });
+});
+
 describe("Populares de sempre — as duas consultas", () => {
   // Duas consultas independentes: encadeá-las faria a segunda esperar a
   // primeira sem precisar.

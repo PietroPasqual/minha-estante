@@ -215,13 +215,17 @@ describe("os estados da busca", () => {
     });
   });
 
+  // O texto é o mesmo das duas listas de baixo (ver `EstadoDaSecao`): uma
+  // falha por tela, uma frase por falha.
   it("falha da consulta não vira `nada encontrado`, e tem nova tentativa", async () => {
     buscarSugestoes.mockRejectedValueOnce(new Error("caiu"));
     buscarSugestoes.mockResolvedValueOnce([sug(1)]);
     const tela = montar();
     await digitar(tela, "berserk");
 
-    await waitFor(() => expect(tela.container.textContent).toMatch(/não foi possível procurar/i));
+    await waitFor(() =>
+      expect(tela.container.textContent).toMatch(/não foi possível carregar os resultados/i)
+    );
     expect(tela.container.textContent).not.toMatch(/Nada como/);
 
     fireEvent.click(tela.getByRole("button", { name: "Tentar novamente" }));
@@ -355,6 +359,127 @@ describe("os resultados", () => {
     expect(tela.container.querySelector(".bcat-lista")).toBe(listaAntes);
     // E nenhuma consulta a mais por causa do passeio.
     expect(buscarSugestoes).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ---------- o filtro de gênero, e o alcance dele ----------
+// Nenhuma das fontes aceita gênero junto com o termo, então o filtro
+// peneira o que JÁ VEIO — e a tela tem de dizer isso, senão a pessoa
+// conclui que não existe fantasia nenhuma com aquele nome quando o que
+// não existe é nos doze primeiros resultados.
+describe("filtrar por gênero", () => {
+  const comGeneros = [
+    sug(1, { titulo: "Um", generos: ["Action", "Fantasy"] }),
+    sug(2, { titulo: "Dois", generos: ["Action"] }),
+    sug(3, { titulo: "Três", generos: ["Romance"] }),
+  ];
+
+  it("os chips saem dos próprios resultados, em português e por frequência", async () => {
+    buscarSugestoes.mockResolvedValue(comGeneros);
+    const tela = montar();
+    await digitar(tela, "obra");
+
+    await waitFor(() => expect(tela.container.querySelector(".bcat-filtros")).toBeTruthy());
+    const chips = [...tela.container.querySelectorAll(".bcat-genero-filtro")].map(
+      (b) => b.textContent
+    );
+    // "Ação" aparece em duas obras, "Fantasia" e "Romance" em uma: a
+    // ordem é por uso, e os nomes vêm da mesma tabela do formulário.
+    expect(chips[0]).toContain("Ação");
+    expect(chips.join(" ")).toContain("Fantasia");
+    expect(chips.join(" ")).toContain("Romance");
+  });
+
+  it("escolher um gênero recorta a lista e diz o alcance do recorte", async () => {
+    buscarSugestoes.mockResolvedValue(comGeneros);
+    const tela = montar();
+    await digitar(tela, "obra");
+    await waitFor(() => expect(tela.container.textContent).toContain("Três"));
+
+    fireEvent.click(tela.getByRole("button", { name: /Romance/ }));
+
+    expect(tela.container.textContent).toContain("Três");
+    expect(tela.container.textContent).not.toContain("Dois");
+    // O alcance é a metade que importa: o filtro vale para o que veio.
+    expect(tela.container.textContent).toMatch(/de 3 resultados carregados/);
+    expect(tela.container.textContent).toMatch(/não para o catálogo inteiro/i);
+  });
+
+  it("o mesmo chip desliga o filtro, e `Limpar filtros` também", async () => {
+    buscarSugestoes.mockResolvedValue(comGeneros);
+    const tela = montar();
+    await digitar(tela, "obra");
+    await waitFor(() => expect(tela.container.textContent).toContain("Três"));
+
+    const chip = tela.getByRole("button", { name: /Romance/ });
+    fireEvent.click(chip);
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(chip);
+    expect(tela.container.textContent).toContain("Dois");
+
+    fireEvent.click(tela.getByRole("button", { name: /Romance/ }));
+    fireEvent.click(tela.getByRole("button", { name: "Limpar filtros" }));
+    expect(tela.container.textContent).toContain("Dois");
+    expect(tela.container.textContent).not.toMatch(/resultados carregados/);
+  });
+
+  // Filtrar até não sobrar nada não é "o catálogo não tem": é este
+  // recorte, nestes N carregados.
+  it("recorte vazio é diferente de catálogo vazio", async () => {
+    buscarSugestoes.mockResolvedValue([
+      sug(1, { generos: ["Action"] }),
+      sug(2, { generos: ["Romance"] }),
+    ]);
+    const tela = montar();
+    await digitar(tela, "obra");
+    await waitFor(() => expect(tela.container.textContent).toContain("Obra 1"));
+
+    fireEvent.click(tela.getByRole("button", { name: /Romance/ }));
+    fireEvent.click(tela.getByRole("button", { name: /Ação/ }));
+    // Sobrou a de ação; nenhuma tem os dois, então o recorte tem uma só.
+    expect(tela.container.textContent).toContain("Obra 1");
+    expect(tela.container.textContent).not.toContain("Obra 2");
+    // E o "não achei nada no catálogo" NÃO aparece: o catálogo achou.
+    expect(tela.container.textContent).not.toMatch(/Nada como/);
+  });
+
+  // Trocar a pergunta descarta o recorte: o chip da busca anterior nem
+  // existe mais na lista nova.
+  it("mudar o termo limpa o filtro", async () => {
+    buscarSugestoes.mockResolvedValue(comGeneros);
+    const tela = montar();
+    await digitar(tela, "obra");
+    await waitFor(() => expect(tela.container.textContent).toContain("Três"));
+    fireEvent.click(tela.getByRole("button", { name: /Romance/ }));
+    expect(tela.container.textContent).not.toContain("Dois");
+
+    await digitar(tela, "outra busca");
+    await waitFor(() => expect(tela.container.textContent).toContain("Dois"));
+    expect(tela.container.textContent).not.toMatch(/resultados carregados/);
+  });
+
+  // A busca do TMDB devolve gênero como número, sem os nomes: chip que
+  // não filtra nada é pior que chip nenhum.
+  it("sem gêneros na resposta, não existe filtro", async () => {
+    buscarSugestoes.mockResolvedValue([sug(1, { generos: [] }), sug(2, { generos: [] })]);
+    const tela = montar({ tipoCatalogo: "serie" });
+    await digitar(tela, "obra");
+
+    await waitFor(() => expect(tela.container.textContent).toContain("Obra 1"));
+    expect(tela.container.querySelector(".bcat-filtros")).toBeNull();
+  });
+
+  // Com um gênero só não há escolha: o filtro mostraria tudo ou tudo.
+  it("um gênero só também não vira filtro", async () => {
+    buscarSugestoes.mockResolvedValue([
+      sug(1, { generos: ["Action"] }),
+      sug(2, { generos: ["Action"] }),
+    ]);
+    const tela = montar();
+    await digitar(tela, "obra");
+
+    await waitFor(() => expect(tela.container.textContent).toContain("Obra 1"));
+    expect(tela.container.querySelector(".bcat-filtros")).toBeNull();
   });
 });
 

@@ -368,10 +368,47 @@
 .bcat-add { flex-shrink: 0; max-width: 108px; white-space: normal; display: block; text-align: center; line-height: 1.25; }
 .bcat-estado { margin: 12px 0 0; font-size: 12px; }
 .bcat-alcance { margin: 10px 0 0; font-size: 11px; }
-/* Ação de texto dentro do parágrafo, como o "Ler mais" da ficha. */
+.bcat-vermais { margin-top: 10px; width: 100%; padding: 9px; }
+
+/* ---------- a linha de estado, igual nas quatro listas ----------
+   Carregando, falha e falta de conexão têm a mesma forma em toda a
+   seção: texto discreto e, quando faz sentido, uma ação de texto. Ver
+   `EstadoDaSecao.jsx`.
+
+   `.bcat-mais` entra na MESMA regra, e não numa cópia dela: "Tentar
+   novamente", "Limpar filtros" e "Ler mais" são a mesma coisa (ação de
+   texto dentro de um parágrafo), e duas regras iguais divergem no
+   primeiro ajuste de cor. */
+.alta-estado { margin: 12px 0 0; font-size: 12px; }
+.alta-tentar,
 .bcat-mais {
   border: none; background: none; padding: 0; font: inherit;
   font-size: 12px; font-weight: 800; color: var(--red);
   cursor: pointer; text-decoration: underline;
 }
-.bcat-vermais { margin-top: 10px; width: 100%; padding: 9px; }
+
+/* ---------- os gêneros dos resultados ----------
+   Mais discretos que os chips de TIPO, e é a hierarquia certa: o tipo
+   decide a fonte consultada (é a pergunta), o gênero peneira o que já
+   veio (é um recorte). Mesmo formato de pílula, menos peso. */
+.bcat-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.bcat-genero-filtro {
+  border: 1.5px dashed rgba(var(--ink-rgb), 0.45);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  cursor: pointer;
+  color: var(--muted);
+}
+/* Escolhido vira traço cheio e tinta do app: o tracejado é convite, o
+   cheio é estado — a mesma gramática do `.tag-sug` da estante. */
+.bcat-genero-filtro.on {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+}
+.bcat-genero-filtro .mono { opacity: 0.6; }

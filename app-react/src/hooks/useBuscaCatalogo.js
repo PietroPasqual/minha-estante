@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { buscarSugestoes, esperaDoAniList } from "../services/capitulosService";
 import { MINIMO, ATRASO } from "../lib/buscaCache";
+import { chaveDeGenero, emPortugues } from "../lib/generos";
 
 // ---------- Procurar uma obra que você ainda NÃO tem ----------
 // A irmã do `useSugestoes`, e as duas chamam o mesmo serviço: o
@@ -45,6 +46,30 @@ export const POR_VEZ = 12;
 // nada. O custo é refazer a consulta — e o cache do aparelho guarda cada
 // tamanho separadamente, então voltar para 12 é de graça.
 const TETO = 36;
+
+// ---------- o filtro de gênero é sobre o que JÁ VEIO ----------
+// Nenhuma das quatro fontes aceita gênero como parâmetro de busca por
+// texto: o MangaDex filtra por tag em outra rota (sem termo), o AniList
+// aceita `genre` mas só na busca por popularidade, e a lista do TMDB
+// devolve os gêneros como NÚMERO, sem os nomes. Então não há como pedir
+// "fantasia" ao catálogo junto com o termo.
+//
+// O que dá para fazer com honestidade é peneirar os resultados
+// carregados — e DIZER isso na tela, que é a outra metade da regra: um
+// filtro que parece cobrir o catálogo inteiro faz a pessoa concluir que
+// não existe fantasia nenhuma com aquele nome, quando o que não existe é
+// nos doze primeiros resultados.
+//
+// As opções saem dos próprios resultados, e isso resolve de graça a
+// combinação inválida: um gênero que ninguém tem não vira chip, e trocar
+// de tipo troca a lista de chips junto com a resposta. Série, dorama e
+// filme simplesmente não oferecem o filtro — o TMDB não manda os nomes,
+// e chip nenhum é melhor que chip que não filtra nada.
+const GENEROS_NA_TELA = 8;
+
+// Dois é o mínimo para haver escolha: com um só, o filtro ou mostra tudo
+// ou mostra tudo — e um controle que não muda nada é ruído.
+const MINIMO_DE_GENEROS = 2;
 
 export function useBuscaCatalogo(termo, tipo) {
   // Uma resposta só, com a pergunta que a gerou dentro. Guardar
@@ -95,15 +120,65 @@ export function useBuscaCatalogo(termo, tipo) {
   }, [pergunta, limpo, tipo, quantos, curto]);
 
   const atual = resposta && resposta.pergunta === pergunta ? resposta : null;
+  // `useMemo` e não um ternário solto: sem ele, o `[]` do caso "ainda não
+  // respondeu" é um array NOVO a cada desenho, e a lista de gêneros lá
+  // embaixo recalcularia sempre — que é o que o
+  // `react-hooks/exhaustive-deps` avisa.
+  const itens = useMemo(() => (atual ? atual.itens : []), [atual]);
+
+  // ---------- o gênero escolhido, também PRESO à consulta ----------
+  // Mesma razão do `quantos`: procurar outra coisa e continuar filtrando
+  // por "fantasia" faria a lista nova aparecer pela metade sem ninguém
+  // ter pedido — e o chip da busca anterior nem existe mais.
+  const [filtro, setFiltro] = useState({ consulta: "", genero: null });
+  const genero = filtro.consulta === consulta ? filtro.genero : null;
+
+  // Os gêneros que os resultados carregados têm, do mais comum ao menos,
+  // já em português (a mesma tabela que o formulário usa).
+  const generos = useMemo(() => {
+    const conta = new Map();
+    for (const s of itens) {
+      // `Set` por resultado: um gênero repetido dentro da mesma obra não
+      // pode contar duas vezes na ordenação.
+      const vistos = new Set();
+      for (const g of s.generos || []) {
+        const nome = emPortugues(g);
+        const chave = chaveDeGenero(nome);
+        if (!chave || vistos.has(chave)) continue;
+        vistos.add(chave);
+        const atualGenero = conta.get(chave) || { chave, nome, n: 0 };
+        atualGenero.n += 1;
+        conta.set(chave, atualGenero);
+      }
+    }
+    return [...conta.values()]
+      .sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, "pt"))
+      .slice(0, GENEROS_NA_TELA);
+  }, [itens]);
+
+  const filtrados = genero
+    ? itens.filter((s) => (s.generos || []).some((g) => chaveDeGenero(emPortugues(g)) === genero))
+    : itens;
 
   return {
-    resultados: atual ? atual.itens : [],
+    resultados: filtrados,
+    // Sem filtro nenhum, a lista inteira. Serve para a tela dizer o
+    // ALCANCE do recorte ("nenhum dos 12 carregados") em vez de sugerir
+    // que o catálogo não tem aquilo.
+    carregados: itens.length,
+    generos: generos.length >= MINIMO_DE_GENEROS ? generos : [],
+    genero,
+    escolherGenero: (chave) => setFiltro({ consulta, genero: chave || null }),
+    limparFiltros: () => setFiltro({ consulta, genero: null }),
+    filtrando: Boolean(genero),
     // "Ainda estou perguntando" é tudo que não é uma resposta para ESTA
     // pergunta — inclusive o intervalo em que a pessoa acabou de digitar
     // e o pedido ainda nem saiu.
     buscando: !curto && !atual,
     // Só depois de uma resposta concluída, e nunca a partir da lista
     // vazia: ela também está vazia enquanto se digita.
+    // Sobre a resposta do CATÁLOGO, e não sobre o recorte: filtrar até
+    // não sobrar nada é outro estado, com outra saída ("Limpar filtros").
     vazio: Boolean(atual && !atual.erro && atual.itens.length === 0),
     erro: Boolean(atual && atual.erro),
     // Segundos de pausa pedidos pelo catálogo. Sem isto, um 429 chega na

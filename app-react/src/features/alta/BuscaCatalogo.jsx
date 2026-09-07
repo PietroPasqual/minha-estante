@@ -4,6 +4,7 @@ import Capa from "../../components/Capa";
 import Vazio from "../../components/Vazio";
 import { IconBusca } from "../../components/Icons";
 import BotaoQueroComecar from "./BotaoQueroComecar";
+import EstadoDaSecao from "./EstadoDaSecao";
 import { useBuscaCatalogo } from "../../hooks/useBuscaCatalogo";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { midiaDaSugestao } from "../../lib/catalogo";
@@ -97,6 +98,12 @@ export default function BuscaCatalogo() {
 
   const {
     resultados,
+    carregados,
+    generos,
+    genero,
+    escolherGenero,
+    limparFiltros,
+    filtrando,
     buscando,
     vazio,
     erro,
@@ -162,15 +169,16 @@ export default function BuscaCatalogo() {
           para perguntar" e "não existe" levam a cinco lugares diferentes. */}
       {curto ? (
         <p className="bcat-estado label-hint">Digite ao menos três letras.</p>
-      ) : buscando ? (
-        <p className="bcat-estado label-hint">procurando no catálogo…</p>
-      ) : erro ? (
-        <p className="bcat-estado label-hint">
-          Não foi possível procurar agora.{" "}
-          <button type="button" className="bcat-mais" onClick={tentarDeNovo}>
-            Tentar novamente
-          </button>
-        </p>
+      ) : buscando || erro ? (
+        // A mesma peça das duas listas de baixo: um "Tentar novamente" só,
+        // e um texto próprio para quem está sem conexão — ver
+        // `EstadoDaSecao`.
+        <EstadoDaSecao
+          carregando={buscando}
+          erro={erro}
+          aoTentar={tentarDeNovo}
+          oQue="os resultados"
+        />
       ) : vazio && espera > 0 ? (
         // ---------- pausa do catálogo NÃO é "não existe" ----------
         // O 429 chegava na tela igualzinho a "não achei nada", e a
@@ -195,30 +203,80 @@ export default function BuscaCatalogo() {
         />
       ) : (
         <>
-          <ul className="bcat-lista">
-            {resultados.map((sug) => (
-              <Resultado
-                key={`${tipo}:${sug.id}`}
-                sug={sug}
-                tipo={tipo}
-                obra={indice.obraDe({ titulo: sug.titulo, tipo })}
-                aoAdicionar={adicionarDoCatalogo}
-                aoAbrir={irParaObra}
-                aoAbrirFicha={(s) => abrirFicha(midiaDaSugestao(s, tipo))}
-              />
-            ))}
-          </ul>
+          {/* ---------- os gêneros, quando a fonte os manda ----------
+              Saem dos próprios resultados, então a lista muda junto com a
+              resposta e nunca oferece uma combinação vazia. Série, dorama
+              e filme não têm nenhum: a busca do TMDB devolve gênero como
+              número, e chip que não filtra nada é pior que chip nenhum. */}
+          {generos.length > 0 && (
+            <div className="bcat-filtros" role="group" aria-label="Filtrar por gênero">
+              {generos.map((g) => (
+                <button
+                  type="button"
+                  key={g.chave}
+                  className={`bcat-genero-filtro${g.chave === genero ? " on" : ""}`}
+                  aria-pressed={g.chave === genero}
+                  // Tocar no que já está escolhido desliga: é o mesmo
+                  // gesto para ligar e desligar, sem um segundo controle.
+                  onClick={() => escolherGenero(g.chave === genero ? null : g.chave)}
+                >
+                  {g.nome} <span className="mono">{g.n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* O filtro ativo fica escrito, e não só aceso: o chip some da
+              vista quando a lista rola, e a linha do alcance é onde a
+              pessoa lê por que a lista encolheu. */}
+          {filtrando && (
+            <p className="bcat-alcance label-hint">
+              Filtrando <strong>{resultados.length}</strong> de {carregados} resultados carregados —
+              o filtro vale para o que já veio, e não para o catálogo inteiro.{" "}
+              <button type="button" className="bcat-mais" onClick={limparFiltros}>
+                Limpar filtros
+              </button>
+            </p>
+          )}
+
+          {filtrando && resultados.length === 0 ? (
+            // Filtrar até não sobrar nada NÃO é "o catálogo não tem":
+            // é este recorte, nestes N carregados. A saída é desfazer o
+            // recorte — ou carregar mais e filtrar de novo.
+            <Vazio
+              titulo="Nenhum dos resultados carregados é desse gênero"
+              linha={`Os outros ${carregados - resultados.length} não têm o gênero escolhido.`}
+              acao={{ rotulo: "Limpar filtros", onClick: limparFiltros }}
+            />
+          ) : (
+            <ul className="bcat-lista">
+              {resultados.map((sug) => (
+                <Resultado
+                  key={`${tipo}:${sug.id}`}
+                  sug={sug}
+                  tipo={tipo}
+                  obra={indice.obraDe({ titulo: sug.titulo, tipo })}
+                  aoAdicionar={adicionarDoCatalogo}
+                  aoAbrir={irParaObra}
+                  aoAbrirFicha={(s) => abrirFicha(midiaDaSugestao(s, tipo))}
+                />
+              ))}
+            </ul>
+          )}
+
           {/* ---------- o alcance do que está na tela ----------
               A lista é dos primeiros N resultados, e não do catálogo
               inteiro. Dizer o número evita a leitura de que "só existem
               estes" — que é o que faria alguém desistir cedo demais.
-              
+
               Só quando a resposta veio CHEIA: com menos itens que o
               pedido, a lista É tudo o que o catálogo tem para o termo, e
-              chamá-la de "os primeiros" inventaria uma continuação. */}
-          {resultados.length >= quantos && (
+              chamá-la de "os primeiros" inventaria uma continuação. E não
+              quando há filtro: ali quem fala do alcance é a linha do
+              filtro, logo acima. */}
+          {!filtrando && carregados >= quantos && (
             <p className="bcat-alcance label-hint">
-              Mostrando os {resultados.length} primeiros resultados.
+              Mostrando os {carregados} primeiros resultados.
               {temMais && " Há mais."}
             </p>
           )}

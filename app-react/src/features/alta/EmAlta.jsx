@@ -6,6 +6,7 @@ import Capa from "../../components/Capa";
 import ErrorBoundary from "../../components/ErrorBoundary";
 import BotaoQueroComecar from "./BotaoQueroComecar";
 import BuscaCatalogo from "./BuscaCatalogo";
+import EstadoDaSecao from "./EstadoDaSecao";
 import FichaMidia from "./FichaMidia";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { fmtChap, tipoDe } from "../../lib/helpers";
@@ -54,11 +55,35 @@ import "./alta.css";
 // rolagem só, e as duas coisas competiriam pela mesma leitura vertical.
 // A tira horizontal diz, pela forma, que é outro assunto — e cabe numa
 // altura fixa qualquer que seja o número de itens.
-function Populares({ lista, obraDe, aoAdicionar, aoAbrir, aoAbrirFicha }) {
-  // A tira só existe com conteúdo. Nem esqueleto, nem cartão vazio
-  // explicando que está vazio: quem não tem nada aqui é o catálogo, e
-  // isso é pendência nossa, não de quem lê.
-  if (!lista || lista.length === 0) return null;
+function Populares({
+  lista,
+  carregando,
+  erro,
+  aoTentar,
+  obraDe,
+  aoAdicionar,
+  aoAbrir,
+  aoAbrirFicha,
+}) {
+  // ---------- vazia some; QUEBRADA fala ----------
+  // A tira não tem estado de carregamento próprio: ela simplesmente não
+  // existe até chegar conteúdo, e um esqueleto piscando ao lado de uma
+  // lista já carregada seria movimento sem informação. Vazia ela também
+  // some — quem não tem nada aqui é o catálogo, e isso é pendência nossa,
+  // não de quem lê.
+  //
+  // Falhar é outra coisa, e é a que sumia em silêncio: a tira
+  // desaparecia igualzinho, e a aba ficava com metade do conteúdo sem
+  // nada explicando. Agora a falha tem linha e tem saída.
+  if (erro) {
+    return (
+      <section className="populares">
+        <h3 className="populares-titulo display">Populares de sempre</h3>
+        <EstadoDaSecao erro aoTentar={aoTentar} oQue="as populares" />
+      </section>
+    );
+  }
+  if (carregando || !lista || lista.length === 0) return null;
 
   return (
     <section className="populares">
@@ -176,16 +201,52 @@ function Ficha({ aberta, aoFechar }) {
   );
 }
 
+// ---------- uma consulta, três respostas ----------
+// "Ainda perguntando", "não há nada" e "não deu para perguntar" são três
+// coisas diferentes, e a tela dizia a mesma frase para as duas últimas: o
+// serviço engolia todo erro e devolvia lista vazia (ver `feedService`).
+// Quem abrisse a aba com o banco fora do ar lia "ninguém mexeu em nada
+// esta semana" — uma afirmação sobre a comunidade, feita a partir de uma
+// pergunta que nunca foi respondida.
+//
+// ---------- e as duas listas caem SEPARADAS ----------
+// São duas consultas independentes (`em_alta_agora` e
+// `populares_de_sempre`, dois arquivos SQL que podem ter sido rodados em
+// épocas diferentes). Um efeito só, com as duas juntas, faria a falha de
+// qualquer uma esvaziar a aba inteira. Um hook por lista mantém a metade
+// que respondeu.
+//
+// `buscar` precisa ser referência ESTÁVEL — as duas chamadas passam a
+// função do módulo (`feed.emAltaAgora`), que nunca muda.
+function useSecao(buscar) {
+  const [resposta, setResposta] = useState(null);
+  const [tentativa, setTentativa] = useState(0);
+
+  useEffect(() => {
+    let vivo = true;
+    buscar().then(
+      (itens) => vivo && setResposta({ tentativa, itens: itens || [], erro: false }),
+      () => vivo && setResposta({ tentativa, itens: [], erro: true })
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [buscar, tentativa]);
+
+  // A resposta de uma tentativa anterior é descartada: quem tocou em
+  // "Tentar novamente" está esperando a resposta NOVA.
+  const atual = resposta && resposta.tentativa === tentativa ? resposta : null;
+  return {
+    itens: atual ? atual.itens : [],
+    carregando: !atual,
+    erro: Boolean(atual && atual.erro),
+    recarregar: () => setTentativa((n) => n + 1),
+  };
+}
+
 export default function EmAlta() {
-  // `null` é "ainda perguntando", `[]` é "não há nada". São dois textos
-  // diferentes, e trocá-los faria a tela dizer "ninguém mexeu em nada"
-  // enquanto a resposta estava no ar.
-  const [lista, setLista] = useState(null);
-  // `[]` como inicial, e não `null`: a tira não tem estado de
-  // carregamento próprio — ela simplesmente não existe até chegar
-  // conteúdo. Um esqueleto piscando ao lado de uma lista que já
-  // carregou seria movimento sem informação.
-  const [populares, setPopulares] = useState([]);
+  const semana = useSecao(feed.emAltaAgora);
+  const populares = useSecao(feed.popularesDeSempre);
 
   // ---------- o que as duas listas precisam saber da sua estante ----------
   // Três coisas: se você já tem a obra, como adicioná-la e como chegar
@@ -213,94 +274,93 @@ export default function EmAlta() {
   // busca que ninguém pediu para completar.
   const procurando = useStore((s) => s.buscaCatalogo).trim().length > 0;
 
-  useEffect(() => {
-    let vivo = true;
-    // As duas juntas: são consultas independentes, e encadeá-las faria
-    // a segunda esperar a primeira sem precisar.
-    feed.emAltaAgora().then((l) => vivo && setLista(l));
-    feed.popularesDeSempre().then((l) => vivo && setPopulares(l));
-    return () => {
-      vivo = false;
-    };
-  }, []);
-
   // ---------- o campo de busca vem SEMPRE, e vem primeiro ----------
   // Ele não espera as listas: quem chegou aqui pelo atalho "Buscar no
   // catálogo" da estante já tem um termo digitado, e ver "carregando…" no
   // lugar do próprio campo seria perder a pergunta no caminho.
-  const semana =
-    lista === null ? (
-      <div className="loading mono">carregando…</div>
-    ) : lista.length === 0 ? (
-      // ---------- a semana vazia não esvazia a aba ----------
-      // "Em alta" fica vazio sempre que ninguém usa o app por sete dias,
-      // e isso é o normal num app pequeno. Sem a tira embaixo, a aba
-      // inteira vira um kaomoji — com ela, ainda há o que ver enquanto a
-      // semana não acontece.
-      <>
-        <div className="empty">
-          <div className="kao">(・_・)</div>
-          <div className="big display">Ainda sem nada em alta</div>
-          {/* Diz o que falta acontecer, e não o que falta ser configurado:
-              a pendência do catálogo é nossa, não de quem lê. */}
-          <p>Quando três ou mais pessoas mexerem na mesma obra numa semana, ela aparece aqui.</p>
-        </div>
-        <Populares
-          lista={populares}
-          obraDe={obraDe}
-          aoAdicionar={adicionarDoCatalogo}
-          aoAbrir={irParaObra}
-          aoAbrirFicha={abrirFicha}
-        />
-      </>
-    ) : (
-      <>
-        <ul className="em-alta">
-          {lista.map((m) => (
-            <li key={m.midia_id}>
-              {/* Daqui não se chega a pessoa nenhuma, e isso é o desenho: o
+  //
+  // ---------- e cada lista responde por si ----------
+  // A semana carregando, vazia ou quebrada não mexe na tira das
+  // populares, e vice-versa: são duas consultas independentes, e a aba
+  // com metade do conteúdo é melhor que a aba vazia.
+  const semanaCheia = semana.itens.length > 0;
+  const conteudo = semanaCheia ? (
+    <ul className="em-alta">
+      {semana.itens.map((m) => (
+        <li key={m.midia_id}>
+          {/* Daqui não se chega a pessoa nenhuma, e isso é o desenho: o
               número é sobre um conjunto. */}
-              <div className="em-alta-item">
-                <button
-                  type="button"
-                  className="em-alta-abrir"
-                  onClick={() => abrirFicha(m)}
-                  aria-label={`Ver a ficha de ${m.titulo}`}
-                >
-                  <Capa url={m.capa_url} nome={m.titulo} />
-                  <span className="em-alta-texto">
-                    <strong>{m.titulo}</strong>
-                    <span className="label-hint">
-                      {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa" : "pessoas"} esta semana
-                      {m.tipo ? ` · ${tipoDe(m).label}` : ""}
-                    </span>
-                  </span>
-                </button>
-                <BotaoQueroComecar
-                  midia={m}
-                  obra={obraDe(m)}
-                  aoAdicionar={adicionarDoCatalogo}
-                  aoAbrir={irParaObra}
-                  className="em-alta-add"
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-        <Populares
-          lista={populares}
-          obraDe={obraDe}
-          aoAdicionar={adicionarDoCatalogo}
-          aoAbrir={irParaObra}
-          aoAbrirFicha={abrirFicha}
-        />
-      </>
-    );
+          <div className="em-alta-item">
+            <button
+              type="button"
+              className="em-alta-abrir"
+              onClick={() => abrirFicha(m)}
+              aria-label={`Ver a ficha de ${m.titulo}`}
+            >
+              <Capa url={m.capa_url} nome={m.titulo} />
+              <span className="em-alta-texto">
+                <strong>{m.titulo}</strong>
+                <span className="label-hint">
+                  {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa" : "pessoas"} esta semana
+                  {m.tipo ? ` · ${tipoDe(m).label}` : ""}
+                </span>
+              </span>
+            </button>
+            <BotaoQueroComecar
+              midia={m}
+              obra={obraDe(m)}
+              aoAdicionar={adicionarDoCatalogo}
+              aoAbrir={irParaObra}
+              className="em-alta-add"
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  ) : semana.carregando || semana.erro ? (
+    <EstadoDaSecao
+      carregando={semana.carregando}
+      erro={semana.erro}
+      aoTentar={semana.recarregar}
+      oQue="o que está em alta"
+    />
+  ) : (
+    // ---------- a semana vazia não esvazia a aba ----------
+    // "Em alta" fica vazio sempre que ninguém usa o app por sete dias, e
+    // isso é o normal num app pequeno. O texto diz o que falta ACONTECER
+    // — a pendência é da comunidade, não de quem lê — e aponta para o que
+    // continua havendo na tela: a tira de baixo, quando ela tem conteúdo,
+    // e o campo de busca, que existe sempre.
+    <div className="empty">
+      <div className="kao">(・_・)</div>
+      <div className="big display">Ainda sem nada em alta</div>
+      <p>Quando três ou mais pessoas mexerem na mesma obra numa semana, ela aparece aqui.</p>
+      <p className="label-hint">
+        {populares.itens.length > 0
+          ? "Enquanto isso: as populares de sempre estão logo abaixo, e o campo acima procura no catálogo."
+          : "Enquanto isso, o campo acima procura qualquer obra no catálogo."}
+      </p>
+    </div>
+  );
 
   return (
     <>
       <BuscaCatalogo />
-      {!procurando && semana}
+      {!procurando && (
+        <>
+          {conteudo}
+          <Populares
+            lista={populares.itens}
+            carregando={populares.carregando}
+            erro={populares.erro}
+            aoTentar={populares.recarregar}
+            obraDe={obraDe}
+            aoAdicionar={adicionarDoCatalogo}
+            aoAbrir={irParaObra}
+            aoAbrirFicha={abrirFicha}
+          />
+        </>
+      )}
       <Ficha aberta={fichaAberta} aoFechar={fecharFicha} />
     </>
   );
