@@ -1558,23 +1558,32 @@
     padding: 4px 8px;
     color: #fff;
   }
-  /* ---------- o favorito é um SELO, e não um caractere solto ----------
-     "Pode melhorar essa estrela de favorito", o dono. O que havia era um
-     `★` de 24px pintado de dourado com uma sombrinha de 1px — o único
-     elemento do card que não é uma peça: tudo em volta (o selo de
-     status, os `.badge`, os chips) tem borda de tinta e sombra dura, e a
-     estrela era tipografia flutuando no meio deles. Sobre o papel escuro
-     ela ainda ficava fina, porque o dourado sozinho não tem contorno.
+  /* ---------- o favorito é um ÍCONE, e não um caractere ----------
+     Duas rodadas de reclamação do dono na mesma estrela. A primeira era
+     de posição; a segunda, "tá feio o novo design", foi sobre a
+     plaquinha dourada que eu tinha posto aqui — um selo com borda e
+     sombra num canto onde nada precisava de peso.
 
-     Agora é a mesma peça que o resto: plaquinha dourada, borda de tinta,
-     sombra dura de 2px. O `--sobre-gold` é o token que já existia para
-     isto — é o que a aba "Favoritos" usa quando fica ativa —, e ele é
-     escuro nos DOIS temas, então a ★ continua legível quando o `--ink`
-     vira creme no modo noturno.
+     O que as duas têm em comum é o `★`, e é dele que o defeito vem: o
+     glifo não existe nas fontes do app (nem Archivo nem Anton o
+     trazem), então cada sistema o desenha com a fonte de recurso que
+     tiver — Segoe UI Symbol no Windows, Noto no Linux, Apple Color
+     Emoji no Mac, cada uma com um peso e um encaixe na linha de base
+     diferentes. Nas capturas daqui ele saía redondinho; na foto do
+     monitor do dono, gordo e torto. Não dá para acertar um desenho que
+     muda de máquina para máquina.
 
-     O vazio guarda a MESMA caixa de 28px, sem pintura. É o que faz o
-     card não pular de altura quando alguém favorita, e o que faz a
-     plaquinha aparecer como preenchimento de um lugar que já existia. */
+     Então ele deixa de ser texto. O `IconEstrela` já existia (é a
+     estrela do Guia, em "Favoritos") e é o mesmo traçado dos outros
+     ícones do app — foi a mesma troca que o cadeado do seletor de
+     status fez, pelo mesmo motivo, e o comentário de lá conta a
+     história. Dourado por dentro, tinta por fora: contorno é o que este
+     app usa para dar corpo a uma cor, e é o que a estrela não tinha
+     quando era só dourado sobre papel escuro.
+
+     A caixa de 28px fica, e é a única coisa que sobrou da plaquinha: é
+     ela que faz o topo do card não mudar de altura quando alguém
+     favorita, e que dá onde ancorar o alvo do dedo. */
   .fav-btn, .fav-static {
     width: 28px;
     height: 28px;
@@ -1583,37 +1592,42 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    border: 2px solid transparent;
-    border-radius: 8px;
-    font-size: 19px;
-    line-height: 1;
   }
-  /* A pintura do vazio é só do BOTÃO: a `.fav-static` só existe quando a
-     obra é favorita (estante pública e a do amigo desenham a ★ ou nada),
-     então dar-lhe um fundo apagado aqui seria escrever uma cor que a
-     linha de baixo apaga sempre — foi o que o teste de declaração morta
-     apontou.
-
-     O vazio ficou MENOR que o `★` de 24px de antes (a caixa de 28px com
-     borda deixa 24 de miolo), e ele é o convite: "toque na ★ de qualquer
-     obra", diz o card de favoritas do Perfil. Os 0.38 de tinta compram
-     de volta a presença que os 7px a menos custaram. */
   .fav-btn {
     position: relative;
     padding: 0;
-    cursor: pointer;
+    border: none;
     background: none;
-    color: rgba(var(--ink-rgb), 0.38);
-    transition: transform var(--dur-curta), color var(--dur-curta),
-      background-color var(--dur-curta);
+    cursor: pointer;
+    transition: transform var(--dur-curta);
   }
-  .fav-btn:hover { transform: scale(1.12); color: var(--gold); }
-  .fav-btn.on, .fav-static {
-    background: var(--gold);
-    border-color: var(--ink);
-    color: var(--sobre-gold);
-    box-shadow: 2px 2px 0 var(--ink);
+  .fav-btn:hover { transform: scale(1.12); }
+  .fav-ico {
+    width: 21px;
+    height: 21px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
   }
+  /* ---------- acesa: dourada, com a tinta por fora ----------
+     `paint-order: stroke fill` é o que faz o contorno ficar POR FORA do
+     preenchimento em vez de metade dele comer o dourado — sem isso a
+     estrela de 21px perde quase um terço da cor para o traço de 2.2. */
+  .fav-btn.on .fav-ico, .fav-static .fav-ico {
+    fill: var(--gold);
+    stroke: var(--ink);
+    stroke-width: 2.2;
+    paint-order: stroke fill;
+  }
+  /* Apagada é o contorno vazio, e ele é o convite: "toque na ★ de
+     qualquer obra", diz o card de favoritas do Perfil. */
+  .fav-btn .fav-ico {
+    fill: none;
+    stroke: rgba(var(--ink-rgb), 0.42);
+    stroke-width: 2;
+  }
+  /* Só a apagada muda de cor no hover: a acesa já é dourada, e trocar o
+     contorno dela por dourado a apagaria justamente ao ser apontada. */
+  .fav-btn:not(.on):hover .fav-ico { stroke: var(--gold); }
   /* ---------- e ela fica na direita, ao lado do ⋯ ----------
      "Tá quebrado as estrelas", com foto da estante de um amigo: a ★ no
      MEIO do topo do card, entre o selo de status e o "⋯". O `.card-top` é

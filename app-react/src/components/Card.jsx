@@ -18,6 +18,7 @@ import {
   IconLivroAberto,
   IconCaixa,
   IconCadeado,
+  IconEstrela,
 } from "./Icons";
 import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
 import { volumeDe, rotuloDe } from "../lib/volumes";
@@ -318,7 +319,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
           aria-pressed={!!obra.favorite}
           title={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
         >
-          {obra.favorite ? "★" : "☆"}
+          <IconEstrela className="fav-ico" aria-hidden="true" />
         </button>
       </div>
 

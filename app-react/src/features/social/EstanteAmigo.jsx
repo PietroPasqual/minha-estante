@@ -3,7 +3,7 @@ import { useCampos } from "../../store/useCampos";
 import * as social from "../../services/socialService";
 import AmigosBar from "../../components/AmigosBar";
 import { fmtChap, tipoDe, statusLabel, tempoRel } from "../../lib/helpers";
-import { IconeTipo } from "../../components/Icons";
+import { IconeTipo, IconEstrela } from "../../components/Icons";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
 import { relacaoCom, podeVerEstante } from "../../lib/relacao";
@@ -137,7 +137,7 @@ export default function EstanteAmigo() {
                 <span className={`status-static ${o.status}`}>{statusLabel(o, o.status)}</span>
                 {o.favorite && (
                   <span className="fav-static" aria-label="Favorito">
-                    ★
+                    <IconEstrela className="fav-ico" aria-hidden="true" />
                   </span>
                 )}
                 {/* No TOPO do card, e não no rodapé: embaixo estão
