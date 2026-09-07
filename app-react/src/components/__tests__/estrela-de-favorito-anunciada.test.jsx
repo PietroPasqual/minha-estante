@@ -95,3 +95,37 @@ describe("o marcador de favorito das estantes de leitura pode ser nomeado", () =
     });
   }
 });
+
+// ---------- e nenhuma delas voltou a ser caractere ----------
+// "A estrela nesse dos quadro grande continua a antiga", o dono, com
+// foto do celular: a primeira troca tinha pegado só os cards, e a ★ da
+// grade seguia sendo o glifo que cada sistema desenha à sua maneira.
+// São quatro superfícies, e a que fica de fora é a que aparece na foto.
+describe("as estrelas de favorito das quatro superfícies são desenhadas", () => {
+  const FONTES = [
+    "src/components/Card.jsx",
+    "src/features/estante/Estante.jsx",
+    "src/features/social/EstanteAmigo.jsx",
+    "src/features/publica/EstantePublica.jsx",
+    "src/features/publica/ListaPublica.jsx",
+  ];
+
+  for (const arquivo of FONTES) {
+    it(`${arquivo.split("/").pop()} usa o IconEstrela`, () => {
+      const fonte = readFileSync(resolve(process.cwd(), arquivo), "utf8");
+      expect(fonte).toMatch(/IconEstrela/);
+    });
+  }
+
+  // A `.badge.rating` ("★ 10/10") e o `★ Favoritos` das abas continuam
+  // sendo texto de propósito: ali a ★ é pontuação dentro de uma frase,
+  // e não o marcador de favorito. O que não pode sobrar é o `★`/`☆`
+  // SOZINHO como conteúdo de um botão ou selo de favorito.
+  it("nenhuma delas tem mais um ★ ou ☆ solto como marcador", () => {
+    for (const arquivo of FONTES) {
+      const fonte = readFileSync(resolve(process.cwd(), arquivo), "utf8");
+      const solto = fonte.match(/[{>]\s*(obra|o)\.favorite\s*\?\s*"★"|>\s*[★☆]\s*</);
+      expect(solto, `${arquivo} voltou a desenhar a ★ com a fonte do sistema`).toBe(null);
+    }
+  });
+});

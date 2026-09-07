@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import Capa from "../../components/Capa";
-import { IconeTipo, IconPasta } from "../../components/Icons";
+import { IconeTipo, IconPasta, IconEstrela } from "../../components/Icons";
 import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido, tempoRel } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas } from "../../lib/pastas";
@@ -31,6 +31,7 @@ import { motion, AnimatePresence } from "motion/react";
 function LinhaCompacta({ obra }) {
   const mudarCap = useStore((s) => s.mudarCap);
   const reler = useStore((s) => s.reler);
+  const toggleFavorito = useStore((s) => s.toggleFavorito);
   const total =
     obra.last_chapter !== null && obra.last_chapter !== undefined
       ? ` / ${fmtChap(obra.last_chapter)}`
@@ -38,9 +39,27 @@ function LinhaCompacta({ obra }) {
   return (
     <div className="lc-row" data-id={obra.id}>
       <span className={`lc-status ${obra.status}`} />
+      {/* ---------- aqui dá para favoritar, e não só ver ----------
+          "Não tem como dar favorito nesse que fica menor." A ★ existia,
+          mas só aparecia quando a obra JÁ era favorita — era um selo, e
+          o único jeito de acender ou apagar era sair do compacto.
+
+          Ela mora DENTRO do nome de propósito. No PC a linha é uma
+          grade de seis colunas casadas com o cabeçalho (ver o
+          `grid-template-columns` da folha), e um sétimo filho
+          desalinharia a tabela inteira. O nome, que já era quem
+          carregava a ★, vira uma dupla: botão e texto. */}
       <span className="lc-nome">
-        {obra.favorite && <span className="lc-fav">★</span>}
-        {obra.name}
+        <button
+          className={`lc-fav ${obra.favorite ? "on" : ""}`}
+          onClick={() => toggleFavorito(obra.id)}
+          aria-pressed={!!obra.favorite}
+          aria-label={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
+          title={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
+        >
+          <IconEstrela className="lc-fav-ico" aria-hidden="true" />
+        </button>
+        <span className="lc-nome-txt">{obra.name}</span>
       </span>
       <span className="lc-tipo">
         <IconeTipo tipo={obra.tipo} />
@@ -194,9 +213,10 @@ function Tile({ obra }) {
             toggleFavorito(obra.id);
           }}
           aria-pressed={!!obra.favorite}
+          aria-label={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
           title="Favoritar"
         >
-          {obra.favorite ? "★" : "☆"}
+          <IconEstrela className="tile-fav-ico" aria-hidden="true" />
         </button>
         {pct !== null && (
           <div className="tile-prog">
