@@ -297,7 +297,13 @@ describe("os resultados", () => {
   // ---------- o que já está na estante aparece como tal ----------
   // O resultado não tem vínculo, então a conferência é por nome e tipo —
   // exatamente o caso que o `vinculoCatalogo` cobre.
-  it("obra que já é sua mostra `Abrir na minha estante`", async () => {
+  // ---------- os rótulos encurtaram ----------
+  // "＋ Quero começar" e "Abrir na minha estante" quebravam em duas
+  // linhas dentro do botão a 390px, cinco vezes na mesma rolagem. O
+  // porquê da troca (e por que ela é no rótulo, e não no CSS) está no
+  // cabeçalho do BotaoQueroComecar.jsx. Os rótulos ACESSÍVEIS continuam
+  // sendo a frase inteira, e é isso que os `getByRole` abaixo usam.
+  it("obra que já é sua mostra `Abrir na estante`", async () => {
     const minha = { id: "o1", name: "Obra 1", tipo: "manga", midia_id: null };
     buscarSugestoes.mockResolvedValue([sug(1), sug(2)]);
     const tela = montar({ obras: [minha] });
@@ -305,8 +311,8 @@ describe("os resultados", () => {
 
     await waitFor(() => expect(tela.container.textContent).toContain("Obra 2"));
     const botoes = [...tela.container.querySelectorAll(".bcat-add")];
-    expect(botoes[0].textContent).toBe("Abrir na minha estante");
-    expect(botoes[1].textContent).toBe("＋ Quero começar");
+    expect(botoes[0].textContent).toBe("Abrir na estante");
+    expect(botoes[1].textContent).toBe("＋ Começar");
 
     fireEvent.click(botoes[0]);
     expect(irParaObra).toHaveBeenCalledWith(minha);

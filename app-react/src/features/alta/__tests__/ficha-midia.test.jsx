@@ -298,7 +298,7 @@ describe("dados que faltam e consulta que falha", () => {
     // O que a lista sabia continua na tela, e a ação também. Buscado
     // DENTRO da ficha: o mesmo rótulo existe na linha atrás dela.
     expect(ficha.querySelector("h2").textContent).toBe("Berserk");
-    expect(ficha.querySelector(".ficha-add").textContent).toBe("＋ Quero começar");
+    expect(ficha.querySelector(".ficha-add").textContent).toBe("＋ Começar");
   });
 
   it("consulta que falha diz que falhou, e oferece tentar de novo", async () => {
@@ -437,7 +437,7 @@ describe("adicionar pela ficha", () => {
     await abrir(tela);
 
     const naFicha = tela.container.querySelector(".ficha-add");
-    expect(naFicha.textContent).toBe("Abrir na minha estante");
+    expect(naFicha.textContent).toBe("Abrir na estante");
     fireEvent.click(naFicha);
     expect(irParaObra).toHaveBeenCalledWith(minha);
     expect(adicionarDoCatalogo).not.toHaveBeenCalled();

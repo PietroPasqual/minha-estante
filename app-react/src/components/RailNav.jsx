@@ -306,6 +306,10 @@ export default function RailNav() {
           função. */}
       <div className="rail-itens">
         {item("lib", () => setSecao("lib"), IconLivroFechado, t("Estante"))}
+        {/* Em segundo, na mesma ordem da BottomNav: duas navegações para
+            o mesmo app não podem discordar sobre onde as coisas ficam.
+            O porquê do segundo lugar está no cabeçalho de lá. */}
+        {item("alta", () => setSecao("alta"), IconGlobo, t("Em alta"))}
         {item(
           "social",
           () => setSecao("social"),
@@ -318,10 +322,6 @@ export default function RailNav() {
             )}
           </>
         )}
-        {/* Entre Social e Perfil, na mesma ordem da BottomNav: duas
-            navegações para o mesmo app não podem discordar sobre onde
-            as coisas ficam. */}
-        {item("alta", () => setSecao("alta"), IconGlobo, t("Em alta"))}
         {item("perfil", abrirPerfil, IconPerfil, t("Perfil"))}
       </div>
 

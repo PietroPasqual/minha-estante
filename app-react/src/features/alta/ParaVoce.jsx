@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
+import CabecalhoSecao from "../../components/CabecalhoSecao";
 import Capa from "../../components/Capa";
 import BotaoQueroComecar from "./BotaoQueroComecar";
 import EstadoDaSecao from "./EstadoDaSecao";
@@ -69,14 +70,23 @@ function Sugestao({ item, motivo, tipo, obra, aoAdicionar, aoAbrir, aoAbrirFicha
           className="pv-add"
         />
         {/* Dispensar é o contrapeso da recomendação: sem ele, a lista
-            insiste na mesma obra toda vez que a aba abre. */}
+            insiste na mesma obra toda vez que a aba abre.
+
+            Ele era a frase "Não tenho interesse", sublinhada, embaixo do
+            botão — três links iguais empilhados numa tela de seis
+            cartões, e o elemento mais chamativo de uma lista onde nada
+            deveria gritar. O ✕ é o mesmo gesto com o peso certo, e é o
+            mesmo desenho que a barra de dicas já usa para dispensar.
+            A frase inteira continua existindo, no rótulo acessível e no
+            balão — que é onde ela faz falta. */}
         <button
           type="button"
           className="pv-dispensar"
           onClick={() => aoDispensar(sug)}
           aria-label={`Não tenho interesse em ${sug.titulo}`}
+          title="Não tenho interesse"
         >
-          Não tenho interesse
+          ✕
         </button>
       </span>
     </li>
@@ -159,15 +169,15 @@ export default function ParaVoce() {
   if (!podeRecomendar) {
     return (
       <section className="pv">
-        <h3 className="pv-titulo display">O que você quer ver por aqui?</h3>
         {/* "Dá para pular" e não "veja as populares abaixo": a tira de
             baixo pode estar vazia, e prometer uma lista que não existe é
             o defeito que o resto desta tela evita. O convite fala do que
             ele controla — a escolha é opcional. */}
-        <p className="pv-sub">
-          Escolha até {QUANTOS_GENEROS} gêneros e a lista aparece aqui. Dá para pular: nada mais
-          nesta tela depende disso.
-        </p>
+        <CabecalhoSecao
+          titulo="O que você quer ver por aqui?"
+          nivel={3}
+          subtitulo={`Escolha até ${QUANTOS_GENEROS} gêneros e a lista aparece aqui. Dá para pular: nada mais nesta tela depende disso.`}
+        />
         {chips("Gêneros que você quer ver")}
       </section>
     );
@@ -175,10 +185,11 @@ export default function ParaVoce() {
 
   return (
     <section className="pv">
-      <h3 className="pv-titulo display">Para você</h3>
-      <p className="pv-sub">
-        Populares de {tipoDe({ tipo }).label.toLowerCase()} nos gêneros que a sua estante mostra.
-      </p>
+      <CabecalhoSecao
+        titulo="Para você"
+        nivel={3}
+        subtitulo={`Populares de ${tipoDe({ tipo }).label.toLowerCase()} nos gêneros que a sua estante mostra.`}
+      />
       {/* ---------- a mesma frase seis vezes não é ênfase, é ruído ----------
           Quando só um gênero teve base, os seis cards carregavam a mesma
           linha em itálico. Ela continua sendo a regra que trouxe a lista

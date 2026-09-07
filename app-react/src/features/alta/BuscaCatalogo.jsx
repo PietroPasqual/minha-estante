@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useStore } from "../../store/useStore";
+import CabecalhoSecao from "../../components/CabecalhoSecao";
 import Capa from "../../components/Capa";
 import Vazio from "../../components/Vazio";
 import { IconBusca } from "../../components/Icons";
@@ -11,6 +12,7 @@ import { midiaDaSugestao } from "../../lib/catalogo";
 import { resumo } from "../../lib/sinopse";
 import { emPortugues } from "../../lib/generos";
 import { TIPOS, tipoDe } from "../../lib/helpers";
+import { IconeTipo } from "../../components/Icons";
 
 // ---------- Encontrar novas obras ----------
 // A descoberta tinha duas listas prontas e nenhuma pergunta. Quem chegava
@@ -33,7 +35,17 @@ import { TIPOS, tipoDe } from "../../lib/helpers";
 // FONTE consultada — mangá vai ao MangaDex e ao AniList, série e filme ao
 // TMDB, livro à Open Library. Procurar "Vinland Saga" como anime e como
 // mangá são duas perguntas com duas respostas certas.
-const CHIPS = Object.entries(TIPOS).map(([id, t]) => ({ id, label: t.label, emoji: t.emoji }));
+// ---------- o desenho do chip é o ÍCONE do app, e não o emoji ----------
+// "Pode mudar os ícones também", o dono, com foto dos chips. Eram os
+// emoji do `TIPOS` (📚 📺 🎭 🌸 🎬 📖) — coloridos, de outra família, e
+// do tamanho que o sistema quisesse: os mesmos três problemas que
+// tiraram o `★` de favorito e o cadeado do seletor de status.
+//
+// O `IconeTipo` já desenha os seis, traçado como o resto do app, e é o
+// mesmo que o card, o tile e a ficha usam para dizer o tipo de uma obra.
+// O emoji continua existindo no `TIPOS` porque ele serve em texto puro
+// (avisos, feed), onde não há onde pendurar um SVG.
+const CHIPS = Object.entries(TIPOS).map(([id, t]) => ({ id, label: t.label }));
 
 function Resultado({ sug, tipo, obra, aoAdicionar, aoAbrir, aoAbrirFicha }) {
   const t = tipoDe({ tipo });
@@ -123,10 +135,18 @@ export default function BuscaCatalogo() {
 
   return (
     <section className="bcat">
-      <h3 className="bcat-titulo display">Encontrar novas obras</h3>
-      <p className="bcat-sub">
-        Procura nos catálogos — mangá, anime, série, filme e livro —, e não na sua estante.
-      </p>
+      {/* ---------- o cabeçalho é o do app, e não um h3 solto ----------
+          Os três blocos desta seção nasceram com um título de 15px em
+          negrito — inventado aqui, e diferente do resto do app. O
+          `CabecalhoSecao` é a peça que o Perfil e a estante já usam:
+          título em versal com a sombra vermelha, subtítulo de contexto e
+          a régua embaixo. Trocar por ela é o que faz esta tela parecer
+          parte do mesmo produto, que era o pedido. */}
+      <CabecalhoSecao
+        titulo="Encontrar novas obras"
+        nivel={3}
+        subtitulo="Procura nos catálogos — mangá, anime, série, filme e livro —, e não na sua estante."
+      />
 
       <div className="bcat-campo">
         <IconBusca aria-hidden="true" />
@@ -159,7 +179,8 @@ export default function BuscaCatalogo() {
             aria-pressed={c.id === tipo}
             onClick={() => setTipoCatalogo(c.id)}
           >
-            {c.emoji} {c.label}
+            <IconeTipo tipo={c.id} aria-hidden="true" />
+            {c.label}
           </button>
         ))}
       </div>

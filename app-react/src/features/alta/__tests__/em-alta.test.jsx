@@ -283,6 +283,12 @@ describe("o botão de começar", () => {
 
   // O rótulo visível é o mesmo em todos os cartões; o acessível diz de
   // qual obra se trata, porque a tela tem vinte botões com o mesmo texto.
+  // ---------- os rótulos encurtaram ----------
+  // "＋ Quero começar" e "Abrir na minha estante" quebravam em duas
+  // linhas dentro do botão a 390px, cinco vezes na mesma rolagem. O
+  // porquê da troca (e por que ela é no rótulo, e não no CSS) está no
+  // cabeçalho do BotaoQueroComecar.jsx. Os rótulos ACESSÍVEIS continuam
+  // sendo a frase inteira, e é isso que os `getByRole` abaixo usam.
   it("o rótulo é o mesmo nas duas listas, e o acessível nomeia a obra", async () => {
     emAltaAgora.mockResolvedValue(LISTA);
     popularesDeSempre.mockResolvedValue(POPULARES);
@@ -291,13 +297,13 @@ describe("o botão de começar", () => {
 
     const daSemana = getByRole("button", { name: "Adicionar Berserk em Começar" });
     const daTira = getByRole("button", { name: "Adicionar One Piece em Começar" });
-    expect(daSemana.textContent).toBe("＋ Quero começar");
+    expect(daSemana.textContent).toBe("＋ Começar");
     expect(daTira.textContent).toBe(daSemana.textContent);
   });
 
   // ---------- enquanto o banco não responde ----------
   // A trava contra o toque dobrado mora na store; isto aqui é o que a
-  // pessoa VÊ. Um botão que continua dizendo "＋ Quero começar" depois do
+  // pessoa VÊ. Um botão que continua dizendo "＋ Começar" depois do
   // toque parece que não funcionou, e convida ao segundo.
   it("mostra `Adicionando…` e não aceita um segundo toque enquanto espera", async () => {
     let soltar;
@@ -315,7 +321,7 @@ describe("o botão de começar", () => {
     expect(adicionarDoCatalogo).toHaveBeenCalledTimes(1);
 
     soltar();
-    await waitFor(() => expect(botao.textContent).toContain("Quero começar"));
+    await waitFor(() => expect(botao.textContent).toContain("Começar"));
   });
 
   // Só o cartão tocado espera: os outros nove continuam clicáveis.
@@ -349,7 +355,7 @@ describe("o botão de começar", () => {
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
     const botao = getByRole("button", { name: "Abrir One Piece na minha estante" });
-    expect(botao.textContent).toBe("Abrir na minha estante");
+    expect(botao.textContent).toBe("Abrir na estante");
     // `.disabled` e não `toBeDisabled`: o projeto não usa jest-dom.
     expect(botao.disabled).toBe(false);
 
@@ -367,7 +373,7 @@ describe("o botão de começar", () => {
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
-    expect(container.textContent).toContain("Abrir na minha estante");
+    expect(container.textContent).toContain("Abrir na estante");
   });
 
   // ---------- e o nome sozinho NÃO funde adaptação ----------
@@ -383,7 +389,7 @@ describe("o botão de começar", () => {
     // A linha do anime segue oferecendo o botão de adicionar…
     fireEvent.click(getByRole("button", { name: "Adicionar Vinland Saga em Começar" }));
     expect(adicionarDoCatalogo).toHaveBeenCalledWith(LISTA[1]);
-    expect(container.textContent).not.toContain("Abrir na minha estante");
+    expect(container.textContent).not.toContain("Abrir na estante");
   });
 
   // Estante vazia é o caso comum de quem abre a aba pela primeira vez, e

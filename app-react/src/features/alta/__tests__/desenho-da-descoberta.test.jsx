@@ -1,0 +1,105 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+// ---------- "pode melhorar o design das novas adições dessa área" ----------
+// Pedido do dono, com foto do celular. A seção de descoberta chegou com
+// três listas da mesma natureza — busca no catálogo, "Para você" e a
+// semana — e cada uma tinha inventado a própria aparência: título de
+// 15px em negrito, linhas sem moldura a 4px umas das outras, e o botão
+// preso a 108px, quebrando "＋ QUERO COMEÇAR" em duas linhas cinco vezes
+// na mesma rolagem.
+//
+// O que o desenho novo faz é PARAR de inventar: cabeçalho do app, a
+// linha da estante compacta e o ícone traçado que o resto do app já usa.
+// É isso que estes testes guardam — nenhum deles mede pixel, e o que
+// eles impedem é a volta das peças próprias.
+
+const fonte = (p) => readFileSync(resolve(process.cwd(), "src", p), "utf8");
+const css = fonte("features/alta/alta.css");
+const semComentario = (c) => c.replace(/\/\*[\s\S]*?\*\//g, " ");
+
+describe("os blocos da descoberta usam o cabeçalho do app", () => {
+  const TELAS = [
+    ["features/alta/BuscaCatalogo.jsx", "Encontrar novas obras"],
+    ["features/alta/ParaVoce.jsx", "Para você"],
+    ["features/alta/EmAlta.jsx", "Populares de sempre"],
+  ];
+
+  for (const [arquivo, titulo] of TELAS) {
+    it(`${arquivo.split("/").pop()} monta "${titulo}" com o CabecalhoSecao`, () => {
+      const src = fonte(arquivo);
+      expect(src).toMatch(/import CabecalhoSecao from/);
+      expect(src).toMatch(new RegExp(`titulo="${titulo}"`));
+    });
+  }
+
+  // O `h3` próprio de cada bloco era o que fazia a seção parecer outro
+  // app: 15px em negrito, sem a versal nem a sombra vermelha que todo
+  // título de bloco do Estanty tem.
+  it("e nenhum deles voltou a ter título próprio", () => {
+    expect(semComentario(css)).not.toMatch(/\.(bcat|pv|populares)-titulo\s*\{/);
+  });
+});
+
+describe("as três listas são a MESMA linha", () => {
+  const regra = semComentario(css).match(
+    /\.em-alta-item,\s*\.bcat-item,\s*\.pv-item\s*\{([^}]*)\}/
+  );
+
+  it("uma regra só veste as três, e não três cópias", () => {
+    expect(regra, "as listas voltaram a ter cada uma a sua linha").toBeTruthy();
+  });
+
+  // A forma não foi inventada: é a `.lc-row` do modo compacto da
+  // estante. Usar a mesma é o que faz a descoberta parecer o mesmo app.
+  it("com a moldura da linha compacta da estante", () => {
+    expect(regra[1]).toMatch(/border:\s*2px solid var\(--ink\)/);
+    expect(regra[1]).toMatch(/background:\s*var\(--surface\)/);
+  });
+});
+
+describe("o botão de começar cabe numa linha", () => {
+  // O teto de 108px era o que forçava a quebra mesmo numa janela de
+  // 1440px, onde havia espaço de sobra. Os rótulos encurtaram no
+  // BotaoQueroComecar.jsx, que é a fonte única deles.
+  it("nenhum dos três botões tem mais o teto de 108px", () => {
+    for (const sel of ["em-alta-add", "bcat-add", "pv-add"]) {
+      const r = semComentario(css).match(new RegExp(`\\.${sel}\\s*\\{([^}]*)\\}`));
+      expect(r, `sumiu a regra do .${sel}`).toBeTruthy();
+      expect(r[1], `.${sel} voltou a ser espremido a 108px`).not.toMatch(/max-width:\s*108px/);
+    }
+  });
+
+  it("e o rótulo é curto na fonte única, e não encurtado numa lista só", () => {
+    const botao = fonte("features/alta/BotaoQueroComecar.jsx");
+    expect(botao).toMatch(/"＋ Começar"/);
+    expect(botao).toMatch(/Abrir na estante/);
+    // A frase inteira continua onde ela ajuda: no nome acessível.
+    expect(botao).toMatch(/aria-label=\{`Adicionar \$\{titulo\} em Começar`\}/);
+  });
+});
+
+// ---------- "pode mudar os ícones também" ----------
+// Os chips de tipo traziam os emoji do `TIPOS` (📚 📺 🎭 🌸 🎬 📖):
+// coloridos, de outra família e do tamanho que o sistema quisesse — os
+// mesmos três problemas que tiraram o `★` de favorito do app. Sobre a
+// tinta do chip escolhido o emoji ainda virava um borrão, porque emoji
+// não herda cor.
+describe("os chips de tipo usam o ícone traçado do app", () => {
+  const src = fonte("features/alta/BuscaCatalogo.jsx");
+
+  it("o chip desenha o IconeTipo", () => {
+    expect(src).toMatch(/import \{ IconeTipo \}/);
+    expect(src).toMatch(/<IconeTipo tipo=\{c\.id\}/);
+  });
+
+  it("e o emoji não é mais lido para o chip", () => {
+    expect(src, "o emoji voltou ao chip").not.toMatch(/\{c\.emoji\}/);
+  });
+
+  // O ícone herda a cor do chip, inclusive a inversão do escolhido.
+  it("o desenho segue a cor do chip", () => {
+    expect(semComentario(css)).toMatch(/\.bcat-tipo svg\s*\{[^}]*width:\s*14px/);
+  });
+});

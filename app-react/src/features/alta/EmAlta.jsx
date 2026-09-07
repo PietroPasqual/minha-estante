@@ -3,6 +3,7 @@ import { AnimatePresence } from "motion/react";
 import * as feed from "../../services/feedService";
 import { useStore } from "../../store/useStore";
 import Capa from "../../components/Capa";
+import CabecalhoSecao from "../../components/CabecalhoSecao";
 import ErrorBoundary from "../../components/ErrorBoundary";
 import BotaoQueroComecar from "./BotaoQueroComecar";
 import BuscaCatalogo from "./BuscaCatalogo";
@@ -79,7 +80,7 @@ function Populares({
   if (erro) {
     return (
       <section className="populares">
-        <h3 className="populares-titulo display">Populares de sempre</h3>
+        <CabecalhoSecao titulo="Populares de sempre" nivel={3} />
         <EstadoDaSecao erro aoTentar={aoTentar} oQue="as populares" />
       </section>
     );
@@ -88,11 +89,14 @@ function Populares({
 
   return (
     <section className="populares">
-      <h3 className="populares-titulo display">Populares de sempre</h3>
       {/* O subtítulo não é enfeite: sem ele, "populares" não diz POR QUE
           — e a tira passaria a parecer uma seleção de alguém. Diz o
           número que ordena a lista e o tamanho dela. */}
-      <p className="populares-sub">As dez obras que mais aparecem nas estantes.</p>
+      <CabecalhoSecao
+        titulo="Populares de sempre"
+        nivel={3}
+        subtitulo="As dez obras que mais aparecem nas estantes."
+      />
       {/* ---------- a tira precisa receber foco ----------
           Uma região que rola só com o dedo não existe para quem usa
           teclado: o WCAG 2.1.1 pede que conteúdo rolável seja operável

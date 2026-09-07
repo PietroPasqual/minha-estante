@@ -11,9 +11,21 @@ import { useState } from "react";
 // Ele é a única porta desta seção, e é por isso que ele carrega os três
 // estados em vez de sumir em algum deles:
 //
-//   fora da estante   ＋ Quero começar
+//   fora da estante   ＋ Começar
 //   enviando          Adicionando…        (e não aceita segundo toque)
-//   já na estante     Abrir na minha estante
+//   já na estante     Abrir na estante
+//
+// ---------- os rótulos encurtaram, e o motivo é a LINHA ----------
+// Eram "＋ Quero começar" e "Abrir na minha estante". Numa tela de
+// 390px cada um deles quebrava em duas linhas dentro do botão, cinco
+// vezes na mesma rolagem — e a folha tinha uma regra inteira só para a
+// segunda linha não sair torta. Tratar o sintoma no CSS não deixa a
+// tela boa: o rótulo é que era comprido demais para o lugar.
+//
+// "＋ Começar" não perde nada: "Começar" é o nome do status para onde a
+// obra vai, então o botão diz o DESTINO em vez de repetir a vontade de
+// quem toca. O rótulo acessível continua inteiro ("Adicionar X em
+// Começar"), que é onde a frase longa ajuda de verdade.
 //
 // ---------- por que o terceiro estado é um BOTÃO, e não um selo ----------
 // Ele era um "Na estante" desabilitado: informação correta e caminho
@@ -26,7 +38,7 @@ import { useState } from "react";
 // A trava de verdade contra o toque dobrado mora na loja (ver
 // `adicionarDoCatalogo`), que é onde ela vale para qualquer um que chame
 // a ação. Isto aqui é o que a pessoa VÊ: um botão que continua dizendo
-// "＋ Quero começar" depois do toque parece que não funcionou, e convida
+// "＋ Começar" depois do toque parece que não funcionou, e convida
 // ao segundo. Local ao botão porque a espera é de UM cartão — os outros
 // nove continuam clicáveis.
 export default function BotaoQueroComecar({ midia, obra, aoAdicionar, aoAbrir, className = "" }) {
@@ -45,7 +57,7 @@ export default function BotaoQueroComecar({ midia, obra, aoAdicionar, aoAbrir, c
         // o mesmo texto.
         aria-label={`Abrir ${titulo} na minha estante`}
       >
-        Abrir na minha estante
+        Abrir na estante
       </button>
     );
   }
@@ -68,7 +80,7 @@ export default function BotaoQueroComecar({ midia, obra, aoAdicionar, aoAbrir, c
       disabled={enviando}
       aria-label={`Adicionar ${titulo} em Começar`}
     >
-      {enviando ? "Adicionando…" : "＋ Quero começar"}
+      {enviando ? "Adicionando…" : "＋ Começar"}
     </button>
   );
 }

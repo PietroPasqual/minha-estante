@@ -26,10 +26,17 @@ afterEach(cleanup);
 // quatro, e é por isso que ele não volta. O nome de cada um segue no DOM
 // (classe `sr-only`, não `display:none`) para quem usa leitor de tela.
 describe("BottomNav", () => {
-  it("mostra Estante, Social, Em alta e Perfil nessa ordem", () => {
+  // ---------- "Em alta" em segundo, e não em terceiro ----------
+  // Pedido do dono. A ordem tem uma lógica que vale a pena não perder no
+  // próximo ajuste: os dois primeiros destinos são sobre OBRAS — a sua
+  // estante e o que descobrir —, e os dois últimos sobre PESSOAS — quem
+  // você segue e você. "Em alta" deixou de ser a lista da semana e virou
+  // a seção de descoberta inteira; uma porta desse tamanho não fica
+  // depois do Social.
+  it("mostra Estante, Em alta, Social e Perfil nessa ordem", () => {
     const { container } = render(<BottomNav />);
     const nav = [...container.querySelectorAll(".bnav-item")].map((b) => b.dataset.nav);
-    expect(nav).toEqual(["lib", "social", "alta", "perfil"]);
+    expect(nav).toEqual(["lib", "alta", "social", "perfil"]);
   });
 
   // ---------- este teste mudou de lado, e o porquê está aqui ----------
@@ -52,7 +59,7 @@ describe("BottomNav", () => {
   it("cada botão diz o próprio nome, e não só para o leitor de tela", () => {
     const { container } = render(<BottomNav />);
     const textos = [...container.querySelectorAll(".bnav-txt")];
-    expect(textos.map((t) => t.textContent)).toEqual(["Estante", "Social", "Em alta", "Perfil"]);
+    expect(textos.map((t) => t.textContent)).toEqual(["Estante", "Em alta", "Social", "Perfil"]);
     for (const t of textos)
       expect(
         t.classList.contains("sr-only"),
@@ -126,7 +133,7 @@ describe("BottomNav", () => {
     montar({ idioma: "en" });
     const { container } = render(<BottomNav />);
     const textos = [...container.querySelectorAll(".bnav-txt")];
-    expect(textos.map((t) => t.textContent)).toEqual(["Shelf", "Social", "Trending", "Profile"]);
+    expect(textos.map((t) => t.textContent)).toEqual(["Shelf", "Trending", "Social", "Profile"]);
   });
 
   // ---------- o Feed não tem porta ----------
