@@ -39,56 +39,78 @@ describe("a ★ de favorito fica na direita do topo do card", () => {
 });
 
 // ---------- "pode melhorar essa estrela de favorito" ----------
-// Ela era um `★` de 24px em dourado com uma sombrinha de 1px: o único
-// elemento do card que não é uma peça. Tudo em volta — selo de status,
-// `.badge`, chips — tem borda de tinta e sombra dura.
-describe("a ★ de favorito é uma peça do app, e não tipografia solta", () => {
-  const aceso = de(".fav-static").find((r) =>
-    /background:\s*var\(--gold\)/.test(semComentario(r.corpo))
+// Duas rodadas na mesma estrela: primeiro ela era um `★` dourado solto,
+// depois virou uma plaquinha com borda e sombra — "tá feio o novo
+// design". O defeito comum é o `★` ser TEXTO: o glifo não existe nas
+// fontes do app, então cada sistema o desenha com a fonte de recurso que
+// tiver (Segoe UI Symbol no Windows, Noto no Linux), com peso e linha de
+// base próprios. Não há CSS que acerte um desenho que muda de máquina.
+//
+// Agora é o `IconEstrela`, o mesmo traçado dos outros ícones do app —
+// a mesma troca que o cadeado do seletor de status já tinha feito.
+describe("a ★ de favorito é desenhada, e não escrita", () => {
+  const acesa = de(".fav-static .fav-ico").find((r) =>
+    /fill:\s*var\(--gold\)/.test(semComentario(r.corpo))
   );
 
-  it("acesa, ela é plaquinha: fundo dourado, borda de tinta e sombra dura", () => {
-    const corpo = semComentario(aceso.corpo);
-    expect(corpo).toMatch(/background:\s*var\(--gold\)/);
-    expect(corpo).toMatch(/border-color:\s*var\(--ink\)/);
-    expect(corpo).toMatch(/box-shadow:\s*2px 2px 0 var\(--ink\)/);
+  it("acesa, é dourada por dentro e tinta por fora", () => {
+    expect(acesa, "a estrela acesa perdeu o desenho").toBeTruthy();
+    const corpo = semComentario(acesa.corpo);
+    expect(corpo).toMatch(/stroke:\s*var\(--ink\)/);
   });
 
-  // `--ink` é creme no tema escuro: usá-lo aqui daria estrela clara
-  // sobre dourado. O `--sobre-gold` existe justamente para isto, e é
-  // escuro nos dois temas — é o mesmo que a aba "Favoritos" ativa usa.
-  it("a ★ dentro dela usa o token que é escuro nos dois temas", () => {
-    expect(semComentario(aceso.corpo)).toMatch(/color:\s*var\(--sobre-gold\)/);
+  // Sem isto metade do traço de 2.2 cresce para DENTRO e come um terço
+  // do dourado de uma estrela de 21px.
+  it("o contorno fica por fora do preenchimento", () => {
+    expect(semComentario(acesa.corpo)).toMatch(/paint-order:\s*stroke fill/);
   });
 
-  // Sem caixa fixa, favoritar mudava a altura do topo do card: o vazio
-  // media o glifo e o aceso media o glifo mais a borda.
+  it("apagada é o contorno vazio, que é o convite para tocar", () => {
+    const apagada = de(".fav-btn .fav-ico").find((r) => /fill:/.test(semComentario(r.corpo)));
+    expect(semComentario(apagada.corpo)).toMatch(/fill:\s*none/);
+  });
+
+  // A acesa já é dourada; trocar o contorno dela por dourado no hover a
+  // apagaria justamente ao ser apontada.
+  it("o hover só pinta a apagada", () => {
+    const hover = de(".fav-btn:hover .fav-ico");
+    expect(hover, "o hover pegou a estrela acesa junto").toHaveLength(0);
+    expect(de(".fav-btn:not(.on):hover .fav-ico")).toHaveLength(1);
+  });
+
+  // Sem caixa fixa, favoritar mudava a altura do topo do card.
   it("apagada e acesa ocupam a mesma caixa", () => {
     const base = de(".fav-static").find((r) => /width:/.test(semComentario(r.corpo)));
-    expect(base.sel).toBe(".fav-static");
     const corpo = semComentario(base.corpo);
     expect(corpo).toMatch(/width:\s*28px/);
     expect(corpo).toMatch(/height:\s*28px/);
-    expect(corpo, "sem border-box a borda de 2px estica a plaquinha").toMatch(
-      /box-sizing:\s*border-box/
-    );
     // a mesma regra veste o botão: é uma declaração só para os dois
     expect(de(".fav-btn").some((r) => r.corpo === base.corpo)).toBe(true);
-    expect(corpo, "a plaquinha ganharia 4px com a borda por fora").toMatch(/border:\s*2px solid/);
+  });
+
+  // A plaquinha era o desenho anterior, e ela some inteira: fundo, borda
+  // e sombra dura num canto que não precisava de peso nenhum.
+  it("e a plaquinha não voltou", () => {
+    for (const sel of [".fav-static", ".fav-btn.on"]) {
+      const pintada = de(sel).filter((r) =>
+        /background:\s*var\(--gold\)|box-shadow/.test(semComentario(r.corpo))
+      );
+      expect(pintada, `${sel} voltou a ser plaquinha`).toHaveLength(0);
+    }
   });
 });
 
-// ---------- o dedo cresce, a plaquinha não ----------
-// O bloco de alvos de toque esticava o `.fav-btn` para 44px. Isso servia
-// quando ele era um glifo transparente; com fundo e borda, esticá-lo
-// vira um quadrado dourado de 44px no canto de todo card favorito.
+// ---------- o dedo cresce, o ícone não ----------
+// O bloco de alvos de toque esticava o `.fav-btn` para 44px. A caixa de
+// 28px é o que centra a estrela e o que mantém a altura do topo do card
+// estável: esticá-la muda os dois.
 describe("no celular o alvo tem 44px sem inchar o selo", () => {
   const ALVOS = "@media (max-width: 559px) and (pointer: coarse)";
 
   it("o alvo cresce por um expansor invisível, e não pelo tamanho do botão", () => {
     const exp = REGRAS.find((r) => r.sel === ".fav-btn::after" && r.contexto === ALVOS);
     expect(exp, "sumiu o expansor: o alvo do dedo voltou a ser 28px").toBeTruthy();
-    // 28 do selo + 8 de cada lado = 44
+    // 28 da caixa + 8 de cada lado = 44
     expect(semComentario(exp.corpo)).toMatch(/inset:\s*-8px/);
     expect(semComentario(exp.corpo)).toMatch(/position:\s*absolute/);
   });
@@ -100,6 +122,8 @@ describe("no celular o alvo tem 44px sem inchar o selo", () => {
 
   it("e o botão não é mais esticado por medida mínima", () => {
     const esticado = de(".fav-btn").filter((r) => /min-(width|height)/.test(r.corpo));
-    expect(esticado, "esticar o botão estica a plaquinha dourada junto").toHaveLength(0);
+    expect(esticado, "esticar o botão descentra a estrela e mexe na altura do card").toHaveLength(
+      0
+    );
   });
 });
