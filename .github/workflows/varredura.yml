@@ -139,7 +139,7 @@ jobs:
       # cai é o que GUARDA o resultado.
       - name: Guardar a saída
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: varredura
           path: |
