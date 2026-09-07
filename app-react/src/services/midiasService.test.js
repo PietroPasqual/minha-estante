@@ -1,12 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn(async () => ({ data: "uuid-1", error: null })) }));
-vi.mock("../lib/supabase", () => ({ sb: { rpc } }));
+// A leitura da ficha é a única consulta de TABELA deste service (o resto
+// é RPC), e a cadeia é sempre a mesma: `from → select → eq → maybeSingle`.
+// O dublê devolve `maybeSingle` como uma função que os testes trocam.
+const { maybeSingle, from } = vi.hoisted(() => {
+  const maybeSingle = vi.fn(async () => ({ data: null, error: null }));
+  const cadeia = {
+    select: () => cadeia,
+    eq: () => cadeia,
+    maybeSingle: (...a) => maybeSingle(...a),
+  };
+  return { maybeSingle, from: vi.fn(() => cadeia) };
+});
+vi.mock("../lib/supabase", () => ({ sb: { rpc, from } }));
 
 const { offline } = vi.hoisted(() => ({ offline: vi.fn(() => false) }));
 vi.mock("../lib/fila", () => ({ estaOffline: (...a) => offline(...a) }));
 
-import { vincular } from "./midiasService";
+import { vincular, buscarMidia, esquecerMidias } from "./midiasService";
 
 const sug = (extra = {}) => ({
   id: "1",
@@ -23,6 +35,10 @@ const sug = (extra = {}) => ({
 });
 
 beforeEach(() => {
+  esquecerMidias();
+  from.mockClear();
+  maybeSingle.mockReset();
+  maybeSingle.mockResolvedValue({ data: null, error: null });
   rpc.mockClear();
   rpc.mockResolvedValue({ data: "uuid-1", error: null });
   offline.mockReturnValue(false);
@@ -104,5 +120,88 @@ describe("requisição pendurada não segura o formulário", () => {
     const p = vincular(sug());
     await vi.advanceTimersByTimeAsync(3000);
     expect(await p).toBe("uuid-2");
+  });
+});
+
+// ---------- a leitura que a ficha da descoberta faz ----------
+// Ao contrário do `vincular`, esta função ERRA quando a consulta falha: a
+// ficha precisa separar "o catálogo não tem esta obra" de "não deu para
+// perguntar", porque só a segunda tem o que tentar de novo.
+describe("buscarMidia", () => {
+  const LINHA = { id: "m1", titulo: "Berserk", sinopse: "…", generos: ["Action"] };
+
+  it("devolve a linha do catálogo", async () => {
+    maybeSingle.mockResolvedValue({ data: LINHA, error: null });
+    expect(await buscarMidia("m1")).toEqual(LINHA);
+    expect(from).toHaveBeenCalledWith("midias");
+  });
+
+  // `maybeSingle` e não `single`: id que não está na tabela é resposta
+  // legítima, e com `single` o PostgREST devolveria erro — a ficha diria
+  // "falhou" para uma obra que apenas não tem linha.
+  it("id sem linha devolve null, e não erro", async () => {
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(await buscarMidia("m9")).toBe(null);
+  });
+
+  it("erro do banco sobe, para a tela poder oferecer nova tentativa", async () => {
+    maybeSingle.mockResolvedValue({ data: null, error: { message: "caiu" } });
+    await expect(buscarMidia("m1")).rejects.toBeTruthy();
+  });
+
+  it("sem id, nem consulta", async () => {
+    expect(await buscarMidia(null)).toBe(null);
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  // ---------- reabrir a mesma ficha não custa outra consulta ----------
+  // As duas listas repetem obras, e voltar para uma ficha é comum.
+  it("guarda a resposta e não pergunta duas vezes", async () => {
+    maybeSingle.mockResolvedValue({ data: LINHA, error: null });
+    await buscarMidia("m1");
+    await buscarMidia("m1");
+    expect(maybeSingle).toHaveBeenCalledTimes(1);
+  });
+
+  it("guarda também a ausência de linha", async () => {
+    await buscarMidia("m9");
+    await buscarMidia("m9");
+    expect(maybeSingle).toHaveBeenCalledTimes(1);
+  });
+
+  // Falha NÃO entra no cache: senão o "Tentar novamente" devolveria a
+  // mesma falha sem tocar na rede.
+  it("depois de uma falha, tenta de novo", async () => {
+    maybeSingle.mockResolvedValueOnce({ data: null, error: { message: "caiu" } });
+    maybeSingle.mockResolvedValueOnce({ data: LINHA, error: null });
+
+    await expect(buscarMidia("m1")).rejects.toBeTruthy();
+    expect(await buscarMidia("m1")).toEqual(LINHA);
+    expect(maybeSingle).toHaveBeenCalledTimes(2);
+  });
+
+  // Duas fichas abertas antes de a primeira resposta chegar são uma
+  // consulta só.
+  it("chamadas simultâneas dividem a mesma consulta", async () => {
+    let soltar;
+    maybeSingle.mockImplementation(
+      () => new Promise((r) => (soltar = () => r({ data: LINHA, error: null })))
+    );
+    const a = buscarMidia("m1");
+    const b = buscarMidia("m1");
+    soltar();
+
+    expect(await a).toEqual(LINHA);
+    expect(await b).toEqual(LINHA);
+    expect(maybeSingle).toHaveBeenCalledTimes(1);
+  });
+
+  // Cada id tem a sua entrada — o cache não pode servir a obra errada.
+  it("ids diferentes não se misturam", async () => {
+    maybeSingle.mockResolvedValueOnce({ data: LINHA, error: null });
+    maybeSingle.mockResolvedValueOnce({ data: { id: "m2", titulo: "Outra" }, error: null });
+
+    expect((await buscarMidia("m1")).titulo).toBe("Berserk");
+    expect((await buscarMidia("m2")).titulo).toBe("Outra");
   });
 });

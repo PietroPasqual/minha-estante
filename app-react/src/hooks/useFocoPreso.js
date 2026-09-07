@@ -37,6 +37,30 @@ export function useFocoPreso(caixa, aoFechar) {
     typeof document !== "undefined" ? document.activeElement : null
   );
 
+  // ---------- e o foco ENTRA quando a peça abre ----------
+  // Sem isto, abrir a ficha pelo teclado deixava o foco no botão que a
+  // abriu — ATRÁS de um `aria-modal="true"`. Medido no app construído,
+  // nas três larguras: o `activeElement` continuava sendo
+  // `.em-alta-abrir` com o diálogo aberto, e só o primeiro Tab entrava.
+  // Para quem usa leitor de tela, abrir e não sair do lugar é o mesmo
+  // que não ter acontecido nada.
+  //
+  // O alvo é a CAIXA, e não o primeiro botão de dentro, de propósito: a
+  // ficha abre com Enter, e pousar num "＋ Quero começar" faria o
+  // segundo Enter adicionar a obra sem querer. A caixa tem
+  // `tabIndex={-1}` justamente para poder receber o foco, e o leitor de
+  // tela anuncia o rótulo do diálogo ao chegar nela.
+  //
+  // Quem já tem foco dentro fica onde está: o `autoFocus` do campo (a
+  // busca da estante, o nome no formulário) é aplicado no commit do
+  // React, ANTES deste efeito — então `contains` já é verdadeiro aqui, e
+  // roubar esse foco seria desfazer uma escolha da própria peça.
+  useEffect(() => {
+    const box = caixa.current;
+    if (!box || !box.focus || box.contains(document.activeElement)) return;
+    box.focus();
+  }, [caixa]);
+
   useEffect(
     () => () => {
       const alvo = aberturaVeioDe;

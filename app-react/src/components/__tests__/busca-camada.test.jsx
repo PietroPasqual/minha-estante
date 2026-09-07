@@ -55,14 +55,31 @@ describe("BuscaCamada", () => {
     expect(screen.getByText("2 obras encontradas")).toBeTruthy();
   });
 
+  // ---------- não achar na estante não é um beco ----------
   // Um vazio sem próximo passo é um aviso, e aviso é o que o `Vazio`
-  // existe para não ser. Aqui o próximo passo é desfazer o que levou
-  // até ali.
-  it("sem resultado, o vazio oferece o próximo passo", () => {
+  // existe para não ser. O passo era desfazer ("Limpar a busca"); agora é
+  // seguir: quem procurou uma obra que não tem quase sempre quer
+  // conhecê-la, e o termo vai junto para o catálogo.
+  it("sem resultado, o vazio leva ao catálogo com o termo digitado", () => {
     montar({ busca: "não existe nada assim" });
     render(<BuscaCamada onFechar={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Limpar a busca" }));
-    expect(useStore.getState().busca).toBe("");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Buscar .não existe nada assim. no catálogo/ })
+    );
+    expect(useStore.getState().secao).toBe("alta");
+    expect(useStore.getState().buscaCatalogo).toBe("não existe nada assim");
+  });
+
+  // Achar duas obras não quer dizer que era uma delas: o nome pode ser de
+  // uma sequência, de uma adaptação ou de uma obra parecida.
+  it("com resultados, o atalho para o catálogo continua à mão", () => {
+    montar({ busca: "frieren" });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(screen.getByRole("button", { name: "Ver na estante" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Buscar .frieren. no catálogo/ }));
+    expect(useStore.getState().secao).toBe("alta");
+    expect(useStore.getState().buscaCatalogo).toBe("frieren");
   });
 
   // As entradas rápidas são as TAGS da pessoa, e não uma lista de

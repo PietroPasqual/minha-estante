@@ -42,6 +42,10 @@ export const ABA_SOCIAL_PADRAO = "amigos";
 // tabela do `useRota.js`. A separação é de propósito: aqui não se importa
 // a loja, então aqui não se pode saber o que a loja consegue reabrir.
 export const MODAIS = [
+  // A ficha de uma obra da descoberta. Como o `form` e o `historico`,
+  // ela não volta de uma URL fria — depende de uma mídia que o endereço
+  // não carrega —, e é a tabela do `useRota.js` que sabe disso.
+  "ficha",
   "stats",
   "roleta",
   "guia",

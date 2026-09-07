@@ -17,6 +17,7 @@ const noMeioDeAlgo = () => {
     confirmarId: "a",
     amigoAberto: { id: "u9", nome: "Fulano" },
     amigoPerfilAberto: { id: "u9", nome: "Fulano" },
+    fichaAberta: { midia_id: "m1", titulo: "Berserk" },
   });
 };
 
@@ -27,6 +28,7 @@ const limpo = () => {
     confirmarId: s.confirmarId,
     amigoAberto: s.amigoAberto,
     amigoPerfilAberto: s.amigoPerfilAberto,
+    fichaAberta: s.fichaAberta,
   };
 };
 
@@ -35,6 +37,7 @@ const VAZIO = {
   confirmarId: null,
   amigoAberto: null,
   amigoPerfilAberto: null,
+  fichaAberta: null,
 };
 
 beforeEach(() => {
@@ -53,6 +56,8 @@ describe("trocar de tela larga o que era da tela anterior", () => {
     ["fecharPerfil", () => useStore.getState().fecharPerfil()],
     ["irParaSocial", () => useStore.getState().irParaSocial("grupos")],
     ["abrirChat", () => useStore.getState().abrirChat("amigo", "u2", "Beltrano")],
+    ["irParaObra", () => useStore.getState().irParaObra({ id: "o1", status: "comecar" })],
+    ["irParaCatalogo", () => useStore.getState().irParaCatalogo("berserk")],
   ];
 
   for (const [nome, trocar] of portas) {
@@ -62,6 +67,16 @@ describe("trocar de tela larga o que era da tela anterior", () => {
       expect(limpo()).toEqual(VAZIO);
     });
   }
+
+  // O termo digitado vai junto: é o que faz o atalho poupar a digitação
+  // em vez de só trocar de tela.
+  it("irParaCatalogo leva o termo para a seção da descoberta", () => {
+    noMeioDeAlgo();
+    useStore.getState().irParaCatalogo("  berserk  ", "anime");
+    expect(useStore.getState().secao).toBe("alta");
+    expect(useStore.getState().buscaCatalogo).toBe("berserk");
+    expect(useStore.getState().tipoCatalogo).toBe("anime");
+  });
 
   it("cada porta ainda leva para onde deveria", () => {
     noMeioDeAlgo();
@@ -148,8 +163,12 @@ describe("toda ação que troca a seção passa pelo mesmo reset", () => {
     if (/\bsecao\b/.test(corpo)) trocas.push(corpo);
   }
 
-  it("são exatamente 5 portas que mudam a seção", () => {
-    expect(trocas).toHaveLength(5);
+  // Sete desde que a descoberta ganhou duas portas próprias: o "Abrir na
+  // minha estante" volta para a estante COM uma obra, e o "Buscar no
+  // catálogo" da busca da estante vai para "Em alta" COM um termo. As
+  // duas também precisam largar o que era da tela anterior.
+  it("são exatamente 7 portas que mudam a seção", () => {
+    expect(trocas).toHaveLength(7);
   });
 
   it("todas espalham AO_TROCAR_DE_TELA", () => {
@@ -164,9 +183,18 @@ describe("toda ação que troca a seção passa pelo mesmo reset", () => {
     return bloco.slice(0, bloco.indexOf("};"));
   };
 
-  it("o reset cobre a seleção e o Confirmar?", () => {
+  it("o reset cobre a seleção, o Confirmar? e a ficha", () => {
     const corpo = resetEmTexto();
-    for (const chave of ["selecionadas", "confirmarId", "amigoAberto", "amigoPerfilAberto"]) {
+    for (const chave of [
+      "selecionadas",
+      "confirmarId",
+      "amigoAberto",
+      "amigoPerfilAberto",
+      // A ficha da descoberta tem um "Abrir na minha estante" que troca
+      // de seção: sem o reset, ela ficaria aberta por cima da estante
+      // falando de uma lista que não está mais na tela.
+      "fichaAberta",
+    ]) {
       expect(corpo).toContain(chave);
     }
   });

@@ -800,28 +800,106 @@ async function sugestoesViaAniList(termo, fonte, limite) {
     const j = await res.json();
     const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
 
-    return lista.map((m) => {
-      const meta = doAniList(m) || {};
-      return {
-        id: String(m.id),
-        titulo: meta.titulo || termo,
-        total: m[fonte.campo] || 0,
-        pub: ESTADO_ANILIST[m.status] || "lancamento",
-        capa: (m.coverImage && m.coverImage.large) || null,
-        ano: meta.ano,
-        sinopse: meta.sinopse,
-        generos: meta.generos,
-        altTitles: meta.altTitles,
-        adulto: meta.adulto,
-        ids: meta.ids,
-        // 0-100 no AniList, 0-10 na estante — a mesma escala das
-        // estrelas, senão a nota da comunidade e a sua não se comparam.
-        nota: isFinite(m.averageScore) && m.averageScore > 0 ? m.averageScore / 10 : null,
-      };
-    });
+    return comoSugestao(lista, fonte.campo, termo);
   } catch (e) {
     return []; // sem sugestão é melhor que erro na cara do usuário
   }
+}
+
+// ---------- a resposta do AniList no formato do app ----------
+// Extraído quando a recomendação passou a pedir obras POR GÊNERO ao mesmo
+// catálogo: são duas consultas com perguntas diferentes e a MESMA
+// resposta, e duas cópias deste mapeamento divergiriam no primeiro campo
+// novo — com uma tela mostrando nota e a outra não.
+//
+// `campo` é o que conta o total naquele tipo (capítulo, episódio ou
+// minuto — ver FONTES), e `padrao` é o título de reserva: na busca é o
+// termo digitado, e na recomendação não há nenhum.
+function comoSugestao(lista, campo, padrao = "") {
+  return lista.map((m) => {
+    const meta = doAniList(m) || {};
+    return {
+      id: String(m.id),
+      titulo: meta.titulo || padrao,
+      total: m[campo] || 0,
+      pub: ESTADO_ANILIST[m.status] || "lancamento",
+      capa: (m.coverImage && m.coverImage.large) || null,
+      ano: meta.ano,
+      sinopse: meta.sinopse,
+      generos: meta.generos,
+      altTitles: meta.altTitles,
+      adulto: meta.adulto,
+      ids: meta.ids,
+      // 0-100 no AniList, 0-10 na estante — a mesma escala das
+      // estrelas, senão a nota da comunidade e a sua não se comparam.
+      nota: isFinite(m.averageScore) && m.averageScore > 0 ? m.averageScore / 10 : null,
+    };
+  });
+}
+
+// ---------- as obras POPULARES de um gênero ----------
+// A fonte de candidatos da recomendação. Não é uma integração nova: é o
+// mesmo `anilistFetch`, com o mesmo porteiro de 429, os mesmos campos e o
+// mesmo cache do aparelho — só a pergunta muda, de "quem se chama assim?"
+// para "o que é popular neste gênero?".
+//
+// ---------- por que o AniList, e só ele ----------
+// Ele é o único das quatro fontes que aceita gênero como parâmetro numa
+// consulta que devolve LISTA: o MangaDex filtra por tag em outra rota, a
+// Open Library não tem gênero fechado, e a busca do TMDB devolve gênero
+// como número. Ver o cabeçalho do `useBuscaCatalogo`.
+//
+// A consequência está escrita em quem chama: recomendação só existe para
+// os tipos que o AniList cobre de verdade. Pedir ANIME para recomendar
+// "série" traria anime com rótulo de série ocidental, que é pior que não
+// recomendar.
+//
+// ---------- o cache é o de sempre, com uma chave sintética ----------
+// `comCache` guarda por (termo, tipo, limite), e "genero:Fantasy" é um
+// termo que ninguém digita — então a entrada não colide com busca
+// nenhuma, vence em 24h como as outras e sai junto no logout (o prefixo
+// `cache:` é o que o `limparCache` varre).
+export const popularesPorGenero = async (genero, tipo = "manga", limite = 12) => {
+  if (!genero) return [];
+  const lista = await comCache(`genero:${genero}`, tipo, limite, () =>
+    porGeneroNaRede(genero, tipo, limite)
+  );
+  // O segundo portão do adulto, o mesmo do `buscarSugestoes` e pelo mesmo
+  // motivo: o cache do aparelho pode guardar uma resposta montada antes
+  // deste filtro existir.
+  return (lista || []).filter((s) => s && s.adulto !== true);
+};
+
+async function porGeneroNaRede(genero, tipo, limite) {
+  const fonte = fonteDe(tipo);
+  const res = await anilistFetch(
+    // `isAdult: false` é o mesmo portão da busca, do outro lado: o que
+    // não vem não gasta requisição nem chega perto da tela.
+    `query ($g: String, $t: MediaType, $n: Int) {
+       Page(perPage: $n) {
+         media(genre: $g, type: $t, sort: POPULARITY_DESC, isAdult: false) {
+           ${CAMPOS_SUGESTAO}
+         }
+       }
+     }`,
+    { g: genero, t: fonte.anilist, n: limite }
+  );
+
+  // ---------- pausa é lista vazia; falha é falha ----------
+  // `null` é o porteiro do 429 barrando ANTES de sair da máquina, e a
+  // tela trata isso como a busca trata: lista vazia mais o aviso da
+  // pausa (`esperaDoAniList`), porque "tente de novo" durante o castigo
+  // é o pior conselho possível.
+  if (!res) return [];
+  // O resto — 500, DNS, timeout — sobe. Engolido, o "Para você" diria
+  // "você já tem (ou já dispensou) as populares desses gêneros", que é
+  // mentira sobre a estante de quem está lendo. É a mesma separação que
+  // o `feedService` faz entre a função não existir e a consulta falhar.
+  if (!res.ok) throw new Error("anilist");
+
+  const j = await res.json();
+  const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
+  return comoSugestao(lista, fonte.campo).filter((s) => s.titulo);
 }
 
 async function sugestoesViaMangaDex(termo, limite) {
