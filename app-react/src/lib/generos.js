@@ -108,6 +108,51 @@ for (const [ingles, portugues] of Object.entries(MAPA)) {
 
 export const nomeDeGenero = (tag) => CANONICO.get(chaveDeGenero(tag)) || null;
 
+// ---------- o caminho de volta: português → o nome que o AniList conhece ----------
+// A recomendação parte de um gênero SEU ("você avalia bem Fantasia") e
+// precisa pedir ao catálogo obras desse gênero. O AniList aceita `genre`
+// como texto, mas só os DEZOITO nomes da lista fechada dele — qualquer
+// outra grafia devolve zero resultado, em silêncio.
+//
+// Por isso a volta não é o `MAPA` invertido: metade das chaves de lá vem
+// do MangaDex e da Open Library ("crime", "isekai", "science fiction"), e
+// invertendo o mapa "Crime" viraria uma consulta que nunca acha nada. A
+// tabela abaixo é o corte, e devolver `null` para o que está fora dela é
+// o que impede a consulta inútil.
+//
+// A grafia vai ESCRITA, e não derivada por regra de maiúsculas: o AniList
+// compara exato, e escreve "Slice of Life" com "of" minúsculo — uma regra
+// de "maiúscula em toda palavra" erraria justamente nesse.
+const DO_ANILIST = new Map([
+  ["action", "Action"],
+  ["adventure", "Adventure"],
+  ["comedy", "Comedy"],
+  ["drama", "Drama"],
+  ["ecchi", "Ecchi"],
+  ["fantasy", "Fantasy"],
+  ["horror", "Horror"],
+  ["mahou shoujo", "Mahou Shoujo"],
+  ["mecha", "Mecha"],
+  ["music", "Music"],
+  ["mystery", "Mystery"],
+  ["psychological", "Psychological"],
+  ["romance", "Romance"],
+  ["sci-fi", "Sci-Fi"],
+  ["slice of life", "Slice of Life"],
+  ["sports", "Sports"],
+  ["supernatural", "Supernatural"],
+  ["thriller", "Thriller"],
+]);
+
+export function generoDoAniList(portugues) {
+  const chave = chaveDeGenero(portugues);
+  if (!chave) return null;
+  for (const [ingles, pt] of Object.entries(MAPA)) {
+    if (DO_ANILIST.has(ingles) && chaveDeGenero(pt) === chave) return DO_ANILIST.get(ingles);
+  }
+  return null;
+}
+
 export const ehGenero = (tag) => nomeDeGenero(tag) !== null;
 
 // Gêneros que ainda não estão nas tags da pessoa. Compara sem diferenciar

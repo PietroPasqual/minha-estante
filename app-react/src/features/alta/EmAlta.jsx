@@ -8,6 +8,7 @@ import BotaoQueroComecar from "./BotaoQueroComecar";
 import BuscaCatalogo from "./BuscaCatalogo";
 import EstadoDaSecao from "./EstadoDaSecao";
 import FichaMidia from "./FichaMidia";
+import ParaVoce from "./ParaVoce";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { fmtChap, tipoDe } from "../../lib/helpers";
 import "./alta.css";
@@ -259,6 +260,7 @@ export default function EmAlta() {
   // por cartão: com vinte cartões e centenas de obras, a versão ingênua é
   // vinte varreduras da lista a cada desenho.
   const obras = useStore((s) => s.obras);
+  const contaAtual = useStore((s) => s.user && s.user.id);
   const adicionarDoCatalogo = useStore((s) => s.adicionarDoCatalogo);
   const irParaObra = useStore((s) => s.irParaObra);
   const abrirFicha = useStore((s) => s.abrirFicha);
@@ -349,6 +351,13 @@ export default function EmAlta() {
       {!procurando && (
         <>
           {conteudo}
+          {/* ---------- "Para você" fica ENTRE as duas listas ----------
+              Depois da semana, que é o assunto do momento, e antes das
+              populares, que são a lista de sempre. A `key` é a conta: as
+              preferências (o que foi dispensado, os gêneros escolhidos)
+              são lidas na montagem, e trocar de conta precisa remontar
+              com a gaveta certa — ver `lib/gostos.js`. */}
+          <ParaVoce key={contaAtual} />
           <Populares
             lista={populares.itens}
             carregando={populares.carregando}

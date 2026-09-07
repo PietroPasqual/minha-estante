@@ -412,3 +412,73 @@
   color: var(--ink);
 }
 .bcat-genero-filtro .mono { opacity: 0.6; }
+
+/* ---------- Para você ----------
+   Mesma anatomia da busca do catálogo (corpo à esquerda, ações à
+   direita), com uma linha a mais: a justificativa. Ela é o que separa
+   esta lista das outras duas — sem a frase, seria mais uma prateleira. */
+.pv { margin-top: 26px; }
+.pv-titulo { font-size: 15px; margin: 0 0 2px; }
+.pv-sub { margin: 0 0 10px; font-size: 11px; color: var(--muted); }
+.pv-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pv-item { display: flex; align-items: flex-start; gap: 12px; padding: 8px 4px; }
+.pv-abrir {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pv-abrir:focus-visible { outline-offset: 3px; border-radius: 4px; }
+@media (hover: hover) {
+  .pv-abrir:hover .pv-nome { text-decoration: underline; }
+}
+.pv-item .pv-capa { width: 44px; height: 64px; flex-shrink: 0; border-radius: 4px; }
+.pv-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pv-nome { font-size: 14px; line-height: 1.2; }
+.pv-meta { font-size: 11px; color: var(--muted); }
+/* A justificativa não é `muted`: ela é a razão de o card estar aqui, e
+   some se for cinza como o resto. Itálico para se ler como voz do app —
+   é o app falando de você, não mais um dado da obra. */
+.pv-motivo { font-size: 11px; font-style: italic; margin-top: 2px; }
+/* A mesma frase, quando vale para a lista inteira: acima dela, e não
+   repetida em cada card. */
+.pv-motivo-lista { margin: -6px 0 10px; }
+/* As duas ações empilhadas: adicionar em cima, dispensar embaixo e
+   discreto — recusar não pode ter o mesmo peso de aceitar. */
+.pv-acoes { display: flex; flex-direction: column; align-items: stretch; gap: 4px; flex-shrink: 0; }
+.pv-add { max-width: 108px; white-space: normal; display: block; text-align: center; line-height: 1.25; }
+.pv-dispensar {
+  border: none;
+  background: none;
+  padding: 2px;
+  font: inherit;
+  font-size: 10px;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+  max-width: 108px;
+}
+/* Os gêneros escolhidos à mão. Mesma pílula dos filtros da busca, e pela
+   mesma razão: escolher gênero é o mesmo gesto nas duas telas. */
+.pv-generos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pv-genero {
+  border: 1.5px dashed rgba(var(--ink-rgb), 0.45);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 11px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.pv-genero.on { border-style: solid; border-color: var(--ink); background: var(--surface); color: var(--ink); }

@@ -13,6 +13,11 @@ const esperaDoAniList = vi.hoisted(() => vi.fn(() => 0));
 vi.mock("../../../services/capitulosService", () => ({
   buscarSugestoes: (...a) => buscarSugestoes(...a),
   esperaDoAniList: (...a) => esperaDoAniList(...a),
+  // A seção "Para você" mora na mesma tela e chama este serviço quando a
+  // estante tem gênero. Aqui ela nunca tem — mas o dublê precisa existir,
+  // senão o dia em que um teste puser uma tag na estante vira um
+  // `undefined is not a function` longe da causa.
+  popularesPorGenero: vi.fn(async () => []),
 }));
 
 vi.mock("../../../services/midiasService", () => ({

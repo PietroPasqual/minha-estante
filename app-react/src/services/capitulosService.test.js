@@ -88,6 +88,7 @@ import {
   buscarViaMangaDex,
   buscarCapitulos,
   buscarSugestoes,
+  popularesPorGenero,
   fonteDe,
   buscarVolumes,
   esperaDoAniList,
@@ -1662,5 +1663,78 @@ describe("buscarCapasDe: as capas que faltam, em lote", () => {
     const r = await buscarCapasDe([]);
     expect(r).toEqual({ capas: {}, tentadas: 0, parou: false });
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+});
+
+// ---------- os candidatos do "Para você" ----------
+// Esta consulta é a única fonte da terceira lista da descoberta, e o que
+// ela faz com a FALHA é o que decide se a seção mente. Engolida em `[]`,
+// a tela diria "você já tem (ou já dispensou) as populares desses
+// gêneros" — uma frase sobre a estante de quem está lendo, dita por
+// causa de um 500 do AniList.
+describe("populares por gênero", () => {
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+  });
+
+  it("pergunta o gênero, o tipo e o limite — e devolve sugestão pronta", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren", chapters: 139 }]));
+    const r = await popularesPorGenero("Fantasy", "manga", 12);
+
+    expect(corpos[0].variables).toEqual({ g: "Fantasy", t: fonteDe("manga").anilist, n: 12 });
+    expect(corpos[0].query).toContain("POPULARITY_DESC");
+    expect(r[0]).toMatchObject({ titulo: "Frieren", total: 139 });
+  });
+
+  it("sem gênero, não sai da máquina", async () => {
+    expect(await popularesPorGenero("", "manga")).toEqual([]);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  // O segundo portão do adulto, o mesmo da busca: o cache do aparelho
+  // pode ter guardado uma resposta montada antes do filtro existir.
+  it("obra adulta não passa", async () => {
+    filaAniList.push(alPagina([{ titulo: "Ok" }, { titulo: "Não", isAdult: true }]));
+    const r = await popularesPorGenero("Fantasy", "manga");
+    expect(r.map((s) => s.titulo)).toEqual(["Ok"]);
+  });
+
+  it("o catálogo respondendo 500 SOBE, em vez de virar lista vazia", async () => {
+    global.fetch.mockResolvedValueOnce({ ok: false, status: 500 });
+    await expect(popularesPorGenero("Fantasy", "manga")).rejects.toThrow();
+  });
+
+  it("a rede caindo também sobe", async () => {
+    global.fetch.mockRejectedValueOnce(new Error("sem rede"));
+    await expect(popularesPorGenero("Fantasy", "manga")).rejects.toThrow();
+  });
+
+  // A exceção da regra acima, e ela tem nome: a pausa do 429 não é
+  // falha, é o porteiro segurando a chamada antes de sair. Vira lista
+  // vazia com `esperaDoAniList()` no relógio, e a seção diz "o catálogo
+  // pediu uma pausa" — nunca "tente de novo", que é o pior conselho
+  // possível durante o castigo.
+  it("a pausa do 429 é lista vazia com espera, e não erro", async () => {
+    // No passado, como o bloco do 429 acima, e pelo mesmo motivo: o
+    // porteiro é estado de módulo, e uma pausa gravada com data futura
+    // continuaria valendo depois do `mockRestore`.
+    //
+    // Um DIA depois da âncora daquele bloco, e não a mesma: lá cada
+    // teste anda dez minutos, e a última pausa gravada por eles ainda
+    // estaria de pé neste relógio — o `esperaDoAniList` desta chamada
+    // seria a pausa do teste anterior, não a desta.
+    const relogio = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2020-01-02T00:00:00Z"));
+    global.fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 429,
+      headers: { get: (h) => (h === "Retry-After" ? "30" : null) },
+    });
+
+    await expect(popularesPorGenero("Fantasy", "manga")).resolves.toEqual([]);
+    expect(esperaDoAniList()).toBe(30);
+    relogio.mockRestore();
   });
 });
