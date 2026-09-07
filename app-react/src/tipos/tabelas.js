@@ -222,6 +222,45 @@
  */
 
 /**
+ * Uma linha de `public.midias` — o catálogo canônico, compartilhado
+ * entre todas as contas. Nada aqui é de ninguém: a linha descreve a
+ * OBRA, e o que cada pessoa fez com ela mora em `obras`.
+ *
+ * ---------- as colunas vieram de dois arquivos ----------
+ * `supabase/midias.sql` criou a tabela; `supabase/busca-cache.sql`
+ * acrescentou `total`, `pub`, `vezes_buscada` e `buscada_em` depois,
+ * quando a `midias` passou a servir de cache de busca compartilhado.
+ * Quem procurar só o primeiro arquivo não encontra as quatro últimas.
+ *
+ * ---------- `pub` nulo NÃO é "em lançamento" ----------
+ * Em `obras`, `pub_status` tem default e o `pubDe` do lib/publicacao.js
+ * trata o desconhecido como lançamento. Aqui a coluna é nullable e sem
+ * default: nulo quer dizer que NINGUÉM confirmou a situação ainda, e
+ * escrever "Em lançamento" por cima disso seria inventar o dado. A
+ * mesma diferença vale para `total` e `ano`.
+ *
+ * @typedef {object} MidiaLinha
+ * @property {string} id
+ * @property {"manga"|"serie"|"dorama"|"anime"|"filme"|"livro"} tipo
+ * @property {string} titulo
+ * @property {string[]} titulo_alt  romaji, nativo, sinônimos
+ * @property {string|null} [sinopse]  já limpa de HTML pelo app
+ * @property {string|null} [capa_url]
+ * @property {string[]} generos  em inglês ou português, como vieram
+ * @property {number|null} [ano]
+ * @property {"WINTER"|"SPRING"|"SUMMER"|"FALL"|null} [temporada_lancamento]
+ * @property {boolean} adulto
+ * @property {unknown} ids_externos  jsonb; todo valor é texto (ver catalogo.js)
+ * @property {string|null} [fonte]  quem escreveu a linha primeiro
+ * @property {number|null} [total]  capítulos/episódios/páginas conhecidos
+ * @property {"lancamento"|"finalizada"|"pausada"|null} [pub]
+ * @property {number} vezes_buscada
+ * @property {string|null} [buscada_em]
+ * @property {string} atualizado_em
+ * @property {string} criado_em
+ */
+
+/**
  * O que a estante de um AMIGO devolve. Não é a obra inteira de
  * propósito: `select("*")` trazia a anotação privada junto, e o que a
  * interface não mostra também não deve descer (ver `COLUNAS_VISIVEIS`

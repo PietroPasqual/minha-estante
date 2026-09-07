@@ -141,3 +141,109 @@
    sem o cinza de "algo deu errado". */
 .em-alta-add:disabled,
 .popular-add:disabled { cursor: default; opacity: 0.75; }
+
+/* ---------- o corpo do item, que abre a ficha ----------
+   É um `<button>` de verdade (Enter, espaço e foco de graça), então
+   precisa desfazer o que o navegador desenha em volta de um: borda,
+   fundo, padding e o texto centralizado. O que fica é a área de toque —
+   e é ela que precisa ser generosa, porque no celular o alvo é o cartão
+   inteiro, menos o botão de adicionar. */
+.em-alta-abrir,
+.popular-abrir {
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* A linha da semana: a capa e o texto lado a lado, ocupando o vão até o
+   botão. `min-width: 0` para o título longo truncar em vez de empurrar
+   a linha (a regra vive no `.em-alta-texto`, e sem isto aqui ela não
+   tem em que se apoiar). */
+.em-alta-abrir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* O cartão da tira: a mesma coluna de antes, agora dentro do botão. O
+   `gap` é o do cartão porque foi ele que perdeu os filhos diretos. */
+.popular-abrir {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+/* O contorno do foco vale para o CARTÃO, e não só para a capa: com o
+   `outline` no botão, o retângulo vermelho abraça capa, título e
+   contagem — que é exatamente o alvo que o toque tem. */
+.em-alta-abrir:focus-visible,
+.popular-abrir:focus-visible { outline-offset: 3px; border-radius: 4px; }
+/* Só onde há mouse: no celular o `:hover` fica GRUDADO depois do toque,
+   e o cartão continuaria aceso enquanto a ficha abre por cima. */
+@media (hover: hover) {
+  .em-alta-abrir:hover .em-alta-texto strong,
+  .popular-abrir:hover .popular-nome { text-decoration: underline; }
+}
+
+/* ---------- A ficha ----------
+   Modal estreito (o padrão de 460px), porque é texto para ler. A altura
+   e a rolagem são as do `.modal`; o que esta folha faz é o miolo. */
+/* O `<h2>` do app é caixa-alta, e aqui ele é o NOME de uma obra:
+   "Re:ZERO -Starting Life in Another World-" em maiúsculas deixa de ser
+   o nome dela. Fonte um pouco menor pelo mesmo motivo — título de obra é
+   longo, e o de 1.5rem quebrava em três linhas no celular. */
+.ficha-midia h2 { text-transform: none; font-size: 1.25rem; margin-bottom: 12px; }
+.ficha-topo { display: flex; gap: 14px; align-items: flex-start; }
+.ficha-topo .ficha-capa { width: 92px; height: 132px; flex-shrink: 0; }
+/* `min-width: 0` de novo: sem ele o título longo estica a coluna e
+   empurra a capa para fora do modal. */
+.ficha-cabecalho { display: flex; flex-direction: column; min-width: 0; }
+/* Os outros nomes da obra (romaji, nativo). Discretos de propósito: são
+   para reconhecer, não para ler. */
+.ficha-alt { margin: -6px 0 6px; line-height: 1.3; }
+.ficha-meta { font-size: 11.5px; color: var(--muted); margin: 0; }
+/* Cada nota numa linha, e cada uma dizendo de onde vem: a frase inteira
+   é o que separa a média dos outros da sua nota. */
+.ficha-notas { display: flex; flex-direction: column; gap: 2px; margin: 8px 0 0; }
+.ficha-nota { font-size: 11.5px; font-weight: 700; }
+.ficha-nota.sua { color: var(--muted); }
+.ficha-generos { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 0; }
+/* Mesma receita dos gêneros da lista de sugestões (`.sug-genero`), e não
+   a MESMA classe: aquela mora na folha da estante, e esta tela não é da
+   estante — a fronteira entre as folhas é conferida por teste. */
+.ficha-genero {
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+  padding: 1px 5px; border-radius: 999px;
+  border: 1px solid rgba(var(--ink-rgb), 0.35); color: var(--muted);
+}
+/* `pre-line` porque o `limpar` do lib/sinopse.js preserva os parágrafos:
+   sem isto, uma sinopse de três parágrafos vira um bloco só. */
+.ficha-sinopse {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+/* "Ler mais" e "Tentar novamente": ação de texto, dentro do parágrafo.
+   Não é `.con-btn` de propósito — um botão desenhado ali competiria com
+   o "＋ Quero começar" do rodapé, que é a ação da tela. */
+.ficha-mais {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--red);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.ficha-estado { margin: 10px 0 0; font-size: 12px; }
+/* O botão de adicionar ocupa o rodapé como os primários do app: no
+   `.modal-actions` ele é a ação, e o "Fechar" é a saída. */
+.ficha-add { flex: 1; padding: 10px; font-size: 11.5px; }

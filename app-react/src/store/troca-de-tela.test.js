@@ -17,6 +17,7 @@ const noMeioDeAlgo = () => {
     confirmarId: "a",
     amigoAberto: { id: "u9", nome: "Fulano" },
     amigoPerfilAberto: { id: "u9", nome: "Fulano" },
+    fichaAberta: { midia_id: "m1", titulo: "Berserk" },
   });
 };
 
@@ -27,6 +28,7 @@ const limpo = () => {
     confirmarId: s.confirmarId,
     amigoAberto: s.amigoAberto,
     amigoPerfilAberto: s.amigoPerfilAberto,
+    fichaAberta: s.fichaAberta,
   };
 };
 
@@ -35,6 +37,7 @@ const VAZIO = {
   confirmarId: null,
   amigoAberto: null,
   amigoPerfilAberto: null,
+  fichaAberta: null,
 };
 
 beforeEach(() => {
@@ -168,9 +171,18 @@ describe("toda ação que troca a seção passa pelo mesmo reset", () => {
     return bloco.slice(0, bloco.indexOf("};"));
   };
 
-  it("o reset cobre a seleção e o Confirmar?", () => {
+  it("o reset cobre a seleção, o Confirmar? e a ficha", () => {
     const corpo = resetEmTexto();
-    for (const chave of ["selecionadas", "confirmarId", "amigoAberto", "amigoPerfilAberto"]) {
+    for (const chave of [
+      "selecionadas",
+      "confirmarId",
+      "amigoAberto",
+      "amigoPerfilAberto",
+      // A ficha da descoberta tem um "Abrir na minha estante" que troca
+      // de seção: sem o reset, ela ficaria aberta por cima da estante
+      // falando de uma lista que não está mais na tela.
+      "fichaAberta",
+    ]) {
       expect(corpo).toContain(chave);
     }
   });

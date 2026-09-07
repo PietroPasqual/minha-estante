@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import * as feed from "../../services/feedService";
 import { useStore } from "../../store/useStore";
 import Capa from "../../components/Capa";
+import ErrorBoundary from "../../components/ErrorBoundary";
 import BotaoQueroComecar from "./BotaoQueroComecar";
+import FichaMidia from "./FichaMidia";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { fmtChap, tipoDe } from "../../lib/helpers";
 import "./alta.css";
@@ -18,20 +21,22 @@ import "./alta.css";
 // A tela lê a tabela pronta pela `em_alta_agora()`. Nada de `atividades`
 // aqui: ver o cabeçalho do supabase/em-alta.sql.
 //
-// ---------- a linha não abre nada; o botão dela adiciona ----------
-// A linha continua não sendo um botão, e o motivo é o de sempre: não
-// existe tela de MÍDIA neste app, só de obra da SUA estante, e uma obra
-// em alta pode não estar na sua. Controle que promete um destino que não
+// ---------- a linha finalmente tem para onde levar ----------
+// Ela passou anos sem ser clicável, e o motivo estava certo: não existia
+// tela de MÍDIA neste app — só de obra da SUA estante —, e uma obra em
+// alta pode não estar na sua. Controle que promete um destino que não
 // existe é pior que texto.
 //
-// O que faltava não era o destino: era a AÇÃO. "＋ Quero começar" tem
-// para onde ir — a sua estante, que é tela que existe —, e é a mesma
-// ação que a tira de baixo já oferecia. Ver a semana inteira sem poder
-// guardar nada dela era a lista pedindo para ser lida e esquecida.
+// A ficha é esse destino. Ela não é a obra da estante: é a consulta sobre
+// a MÍDIA, aberta por cima da lista, e é o que responde "o que é isso?"
+// para quem não conhece o título.
 //
-// (Quem for criar a tela de mídia troca o `<div>` de baixo por um botão
-// e passa o destino aqui, com o cuidado de não aninhar o botão de
-// adicionar dentro dele.)
+// ---------- dois controles, e nunca um dentro do outro ----------
+// Cada item tem exatamente dois: o corpo (capa e nome), que ABRE a ficha,
+// e o botão do fim, que ADICIONA. Botão dentro de botão não é HTML
+// válido, e o efeito prático é pior que o formal — o toque no filho sobe
+// para o pai, e adicionar abriria a ficha junto. Por isso o corpo é um
+// `<button>` irmão do outro, e não um invólucro dele.
 // ---------- As mais populares de sempre ----------
 // A irmã sem janela da lista de cima, e o nome também é decisão. Foi
 // pedida como "mais vistas de todo o tempo": ESTE APP NÃO TEM
@@ -48,7 +53,7 @@ import "./alta.css";
 // rolagem só, e as duas coisas competiriam pela mesma leitura vertical.
 // A tira horizontal diz, pela forma, que é outro assunto — e cabe numa
 // altura fixa qualquer que seja o número de itens.
-function Populares({ lista, obraDe, aoAdicionar, aoAbrir }) {
+function Populares({ lista, obraDe, aoAdicionar, aoAbrir, aoAbrirFicha }) {
   // A tira só existe com conteúdo. Nem esqueleto, nem cartão vazio
   // explicando que está vazio: quem não tem nada aqui é o catálogo, e
   // isso é pendência nossa, não de quem lê.
@@ -86,32 +91,43 @@ function Populares({ lista, obraDe, aoAdicionar, aoAbrir }) {
           const { unidade } = tipoDe(m);
           return (
             <article className="popular-card" key={m.midia_id}>
-              <div className="popular-capa">
-                <Capa url={m.capa_url} nome={m.titulo} />
-                {/* `aria-hidden` porque a posição JÁ está dita pela ordem
-                    dos cartões: quem ouve a tira ouve o primeiro
-                    primeiro. Lido em voz alta, um "1" solto entre a capa
-                    e o título só atrapalha. */}
-                <span className="popular-posicao display" aria-hidden="true">
-                  {i + 1}
+              {/* O cartão inteiro abre a ficha, menos o botão de baixo. O
+                  rótulo acessível diz de qual obra é a ficha: a tira tem
+                  dez cartões, e "Berserk" sozinho não diria o que o toque
+                  vai fazer. */}
+              <button
+                type="button"
+                className="popular-abrir"
+                onClick={() => aoAbrirFicha(m)}
+                aria-label={`Ver a ficha de ${m.titulo}`}
+              >
+                <span className="popular-capa">
+                  <Capa url={m.capa_url} nome={m.titulo} />
+                  {/* `aria-hidden` porque a posição JÁ está dita pela ordem
+                      dos cartões: quem ouve a tira ouve o primeiro
+                      primeiro. Lido em voz alta, um "1" solto entre a capa
+                      e o título só atrapalha. */}
+                  <span className="popular-posicao display" aria-hidden="true">
+                    {i + 1}
+                  </span>
                 </span>
-              </div>
-              <strong className="popular-nome">{m.titulo}</strong>
-              {/* ---------- duas linhas, e de propósito ----------
-                  Em 108px "5 pessoas têm · 28 ep." quebra sozinho, e a
-                  quebra cai em lugar feio. Separadas, cada linha é curta
-                  o bastante para nunca quebrar, e a coluna fica alinhada
-                  entre os cartões. */}
-              <span className="popular-dados label-hint">
-                {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa tem" : "pessoas têm"}
-              </span>
-              {/* Nulo quando ninguém preencheu — e aí a tela não escreve
-                  nada, porque "0 cap." parece obra vazia. */}
-              {m.total != null && (
-                <span className="popular-total label-hint">
-                  {fmtChap(m.total)} {unidade}
+                <strong className="popular-nome">{m.titulo}</strong>
+                {/* ---------- duas linhas, e de propósito ----------
+                    Em 108px "5 pessoas têm · 28 ep." quebra sozinho, e a
+                    quebra cai em lugar feio. Separadas, cada linha é curta
+                    o bastante para nunca quebrar, e a coluna fica alinhada
+                    entre os cartões. */}
+                <span className="popular-dados label-hint">
+                  {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa tem" : "pessoas têm"}
                 </span>
-              )}
+                {/* Nulo quando ninguém preencheu — e aí a tela não escreve
+                    nada, porque "0 cap." parece obra vazia. */}
+                {m.total != null && (
+                  <span className="popular-total label-hint">
+                    {fmtChap(m.total)} {unidade}
+                  </span>
+                )}
+              </button>
               {/* O MESMO botão da lista da semana, e é o ponto: uma obra
                   que aparece nas duas listas não pode oferecer dois
                   caminhos diferentes na mesma tela. */}
@@ -128,6 +144,34 @@ function Populares({ lista, obraDe, aoAdicionar, aoAbrir }) {
       </div>
       {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
     </section>
+  );
+}
+
+// ---------- a ficha, montada aqui e não no `App.jsx` ----------
+// As outras camadas do app moram lá porque são chamadas de várias telas.
+// Esta é da descoberta e só: quem a abre são as duas listas logo acima, e
+// mantê-la junto delas deixa o pedaço da seção "Em alta" completo — quem
+// nunca abre a aba não baixa a ficha.
+//
+// O que ela NÃO faz por morar aqui é abrir mão do resto: o estado é da
+// loja (`fichaAberta`), então o Voltar do Android a fecha como fecha
+// qualquer modal — ver a tabela do `useRota.js`.
+//
+// `AnimatePresence` para a saída animada acontecer com o componente ainda
+// montado, e `ErrorBoundary` pela mesma razão dos modais do `App.jsx`: um
+// erro dentro da ficha fecha a ficha, e não a aba inteira.
+function Ficha({ aberta, aoFechar }) {
+  return (
+    <AnimatePresence>
+      {aberta && (
+        <ErrorBoundary aoFechar={aoFechar}>
+          {/* A `key` garante que trocar de obra remonte a ficha: sem ela,
+              o "Ler mais" aberto numa obra continuaria aberto na
+              seguinte, mostrando a sinopse inteira de outra. */}
+          <FichaMidia key={aberta.midia_id || aberta.titulo} />
+        </ErrorBoundary>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -155,6 +199,9 @@ export default function EmAlta() {
   const obras = useStore((s) => s.obras);
   const adicionarDoCatalogo = useStore((s) => s.adicionarDoCatalogo);
   const irParaObra = useStore((s) => s.irParaObra);
+  const abrirFicha = useStore((s) => s.abrirFicha);
+  const fichaAberta = useStore((s) => s.fichaAberta);
+  const fecharFicha = useStore((s) => s.fecharFicha);
   const indice = useMemo(() => indiceDaEstante(obras), [obras]);
   const obraDe = (m) => indice.obraDe(m);
 
@@ -191,7 +238,9 @@ export default function EmAlta() {
           obraDe={obraDe}
           aoAdicionar={adicionarDoCatalogo}
           aoAbrir={irParaObra}
+          aoAbrirFicha={abrirFicha}
         />
+        <Ficha aberta={fichaAberta} aoFechar={fecharFicha} />
       </>
     );
   }
@@ -204,14 +253,21 @@ export default function EmAlta() {
             {/* Daqui não se chega a pessoa nenhuma, e isso é o desenho: o
               número é sobre um conjunto. */}
             <div className="em-alta-item">
-              <Capa url={m.capa_url} nome={m.titulo} />
-              <span className="em-alta-texto">
-                <strong>{m.titulo}</strong>
-                <span className="label-hint">
-                  {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa" : "pessoas"} esta semana
-                  {m.tipo ? ` · ${tipoDe(m).label}` : ""}
+              <button
+                type="button"
+                className="em-alta-abrir"
+                onClick={() => abrirFicha(m)}
+                aria-label={`Ver a ficha de ${m.titulo}`}
+              >
+                <Capa url={m.capa_url} nome={m.titulo} />
+                <span className="em-alta-texto">
+                  <strong>{m.titulo}</strong>
+                  <span className="label-hint">
+                    {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa" : "pessoas"} esta semana
+                    {m.tipo ? ` · ${tipoDe(m).label}` : ""}
+                  </span>
                 </span>
-              </span>
+              </button>
               <BotaoQueroComecar
                 midia={m}
                 obra={obraDe(m)}
@@ -228,7 +284,9 @@ export default function EmAlta() {
         obraDe={obraDe}
         aoAdicionar={adicionarDoCatalogo}
         aoAbrir={irParaObra}
+        aoAbrirFicha={abrirFicha}
       />
+      <Ficha aberta={fichaAberta} aoFechar={fecharFicha} />
     </>
   );
 }

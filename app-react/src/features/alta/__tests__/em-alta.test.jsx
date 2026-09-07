@@ -114,26 +114,25 @@ describe("Em alta esta semana", () => {
     expect(titulos).toEqual(["Berserk", "Vinland Saga"]);
   });
 
-  // ---------- a LINHA continua não sendo um controle ----------
-  // Ela nasceu como botão, com um callback que ninguém passava: parecia
-  // clicável e não fazia nada, porque o destino não existe (o app não tem
-  // tela de mídia, só de obra da SUA estante).
-  //
-  // O que a linha ganhou foi uma AÇÃO, não um destino: um botão só, o de
-  // adicionar. Se um `<a>` aparecer aqui, é porque alguém criou a tela de
+  // ---------- dois controles por linha, e nunca um dentro do outro ----------
+  // O corpo (capa e nome) ABRE a ficha; o botão do fim ADICIONA. Botão
+  // dentro de botão não é HTML válido, e o efeito prático é pior que o
+  // formal: o toque no filho sobe para o pai, e adicionar abriria a ficha
+  // junto. Se um `<a>` aparecer aqui, é porque alguém criou uma tela de
   // mídia e esqueceu de contar a este teste.
-  it("cada linha tem UM botão, o de adicionar, e nenhum link", async () => {
+  it("cada linha tem DOIS botões — abrir e adicionar — e nenhum aninhado", async () => {
     emAltaAgora.mockResolvedValue(LISTA);
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("Berserk"));
-    expect(container.querySelectorAll(".em-alta button")).toHaveLength(LISTA.length);
+    expect(container.querySelectorAll(".em-alta button")).toHaveLength(LISTA.length * 2);
+    expect(container.querySelectorAll(".em-alta-abrir")).toHaveLength(LISTA.length);
     expect(container.querySelectorAll(".em-alta-add")).toHaveLength(LISTA.length);
     expect(container.querySelectorAll(".em-alta a")).toHaveLength(0);
-    // O botão é filho da linha, e não a linha inteira: controle dentro de
-    // controle é o aninhamento que a ficha (a entrega seguinte) tem de
-    // continuar evitando.
+    // A linha em si continua não sendo um controle: ela é a moldura dos
+    // dois, e os dois são irmãos.
     expect(container.querySelector(".em-alta-item").tagName).toBe("DIV");
+    expect(container.querySelectorAll(".em-alta button button")).toHaveLength(0);
   });
 
   // Se um dia a tela de mídia existir, este teste cai junto com o
@@ -207,19 +206,18 @@ describe("Populares de sempre", () => {
     expect(tira.getAttribute("aria-label")).toBeTruthy();
   });
 
-  // ---------- o cartão não abre nada; o botão dele adiciona ----------
-  // A lista de cima continua sem destino porque não existe tela de
-  // mídia. Aqui o único controle é o "＋ Adicionar", e ele tem para onde
-  // ir: a sua estante. Um botão por cartão, e nenhum link — se um dia
-  // aparecer um `<a>` aqui, é porque alguém criou a tela de mídia e
-  // esqueceu de contar a este teste.
-  it("cada cartão tem UM botão, o de adicionar, e nenhum link", async () => {
+  // ---------- o cartão abre a ficha; o botão de baixo adiciona ----------
+  // Os mesmos dois controles da lista da semana, pelas mesmas razões —
+  // inclusive a de não aninhá-los.
+  it("cada cartão tem DOIS botões — abrir e adicionar — e nenhum link", async () => {
     popularesDeSempre.mockResolvedValue(POPULARES);
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.querySelectorAll(".populares .popular-abrir")).toHaveLength(POPULARES.length);
     expect(container.querySelectorAll(".populares .popular-add")).toHaveLength(POPULARES.length);
-    expect(container.querySelectorAll(".populares button")).toHaveLength(POPULARES.length);
+    expect(container.querySelectorAll(".populares button")).toHaveLength(POPULARES.length * 2);
+    expect(container.querySelectorAll(".populares button button")).toHaveLength(0);
     expect(container.querySelectorAll(".populares a")).toHaveLength(0);
   });
 

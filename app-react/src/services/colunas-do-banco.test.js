@@ -45,6 +45,10 @@ const TIPO_DA_TABELA = {
   visitas: "Visita",
   push_inscricoes: "PushInscricao",
   denuncias: "Denuncia",
+  // Entrou quando a ficha da descoberta passou a LER o catálogo — até
+  // então `midias` só era escrita pela função `vincular_midia`, e uma
+  // chamada de RPC não tem nome de coluna para conferir.
+  midias: "MidiaLinha",
 };
 
 // Tabelas que ainda não ganharam `@typedef`. A lista é explícita de
@@ -62,7 +66,6 @@ const SEM_TIPO_AINDA = new Set([
   "leituras",
   "mensagens",
   "metas",
-  "midias",
 ]);
 
 function arquivos(dir) {

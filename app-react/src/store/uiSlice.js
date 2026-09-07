@@ -88,6 +88,11 @@ const AO_TROCAR_DE_TELA = {
   // perguntando "por que você quer denunciar isto?" sobre conteúdo que
   // não está mais à vista é pergunta sem contexto.
   denunciaAberta: null,
+  // Mesmo caso, e com um caminho que acontece todo dia: a ficha da
+  // descoberta tem um "Abrir na minha estante" que TROCA DE SEÇÃO. Sem
+  // esta linha, a ficha da obra em alta continuaria aberta por cima da
+  // estante, falando de uma lista que não está mais na tela.
+  fichaAberta: null,
 };
 
 export const criarUiSlice = (set, get) => ({
@@ -258,6 +263,21 @@ export const criarUiSlice = (set, get) => ({
   },
 
   abrirForm: (obra) => set({ formAberto: obra || {} }),
+
+  // ---------- a ficha da obra do catálogo ----------
+  // A ficha é de MÍDIA (a linha compartilhada), e não de obra: ela abre
+  // sobre um item das listas de descoberta, que podem falar de obras que
+  // não estão na sua estante. Guarda o item inteiro, e não só o id, para
+  // a ficha desenhar título e capa NA HORA e completar o resto quando a
+  // consulta responder — ver `FichaMidia.jsx`.
+  //
+  // Mora na loja como todas as outras camadas, e não num `useState` da
+  // tela, por causa do Voltar: `useRota.js` só sabe fechar o que ele
+  // enxerga na loja, e no Android o Voltar de um modal que ele não vê
+  // fecha o APP.
+  abrirFicha: (midia) => set({ fichaAberta: midia || null }),
+
+  fecharFicha: () => set({ fichaAberta: null }),
 
   // ---------- "vá para esta obra", vindo de fora da estante ----------
   // A tira de descoberta precisava de um destino para "Abrir na minha

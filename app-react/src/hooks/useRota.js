@@ -37,6 +37,18 @@ import { ehPublica, escreverRota, lerRota, normalizar } from "../lib/rota";
 // e-mail. Um `?modal=recovery` colado não teria o token, e o modal
 // apareceria pedindo senha nova sem poder gravá-la.
 const CAMADAS = {
+  // Primeira da lista porque é a que fica POR CIMA: ela abre sobre a
+  // seção "Em alta", e o único caminho que a faz conviver com outra
+  // camada é o "Abrir na minha estante" — que troca de seção e, por isso
+  // mesmo, já a fecha pelo `AO_TROCAR_DE_TELA` (ver `uiSlice.js`).
+  //
+  // `abrir: null` pelo motivo da tabela: `?modal=ficha` numa aba nova
+  // não sabe de QUAL obra é a ficha.
+  ficha: {
+    aberto: (s) => Boolean(s.fichaAberta),
+    abrir: null,
+    fechar: (a) => a.fecharFicha(),
+  },
   stats: {
     aberto: (s) => s.statsAberto,
     abrir: (a) => a.abrirStats(),
