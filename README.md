@@ -260,17 +260,27 @@ npx supabase functions deploy buscar-tmdb
 - `buscar-trakt` — lê a lista pública de alguém no [Trakt](https://trakt.tv)
   para a **importação** do Perfil: série, dorama, anime e filme, que são
   os tipos que o AniList e o MyAnimeList não cobrem. Assistidos,
-  watchlist e notas, sem OAuth — só perfil público. **Precisa de uma
-  chave**, que é só o Client ID (o Client Secret não é usado, porque não
-  há login de ninguém aqui):
+  watchlist e notas, sem OAuth — só perfil público.
+
+  **Está pronta e não está no ar, e o motivo não é técnico:** em
+  30/07/2026 o Trakt passou a exigir assinatura **VIP** para criar uma
+  chave de API. Sem chave a fonte não funciona para ninguém, então o chip
+  do Trakt não é oferecido na tela do Importar — o código todo continua
+  versionado e testado (`app-react/src/lib/trakt.js`,
+  `services/importers/trakt.js`, e o `lerFonte` que já roteia `"trakt"`).
+  Para religar: uma linha no `FONTES` do `ImportarModal.jsx`, mais a dica
+  da fonte, e os dois comandos abaixo.
+
+  **Precisa de uma chave**, que é só o Client ID (o Client Secret não é
+  usado, porque não há login de ninguém aqui):
 
 ```bash
 npx supabase secrets set TRAKT_CLIENT_ID=<o Client ID em trakt.tv/oauth/applications>
 npx supabase functions deploy buscar-trakt
 ```
 
-  Sem a chave, a função responde `{ semChave: true }` e a tela diz que a
-  fonte não está configurada — as outras duas continuam importando.
+  Sem a chave, a função responde `{ semChave: true }` e a fonte diz que
+  não está configurada — as outras duas continuam importando.
 
   O Client ID é público por natureza no OAuth, e mesmo assim fica do
   lado do servidor: embutido no bundle, ele é a COTA do projeto à vista

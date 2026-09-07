@@ -19,6 +19,15 @@ import { estadoDe as estadoDoTmdb } from "./tmdb";
 // conferidos contra uma resposta REAL antes de confiar — foi o que
 // aconteceu com a MangaUpdates, onde `latest_chapter` vinha desatualizado
 // e o número certo estava no texto de `status`.
+//
+// ---------- e por que essa conferência ainda não aconteceu ----------
+// Em 30/07/2026 o Trakt passou a exigir assinatura VIP para CRIAR uma
+// chave de API. Sem chave não há resposta real para conferir, e sem ela a
+// fonte não tem como funcionar para ninguém — então o chip do Trakt saiu
+// da tela do Importar (ver ImportarModal.jsx). O caminho inteiro
+// continua aqui, com teste, porque o que faltou não foi código: foi uma
+// assinatura. No dia em que houver chave, é uma linha na tela e o
+// `curl` do README para conferir os campos.
 
 // ---------- Situação da obra no mundo ----------
 // O vocabulário do Trakt é o MESMO do TMDB, e não por coincidência: o

@@ -15,6 +15,13 @@ import { entradasDaResposta } from "../../lib/trakt";
 // A requisição não sai daqui: ela passa pela Edge Function
 // `buscar-trakt`, porque a chave do projeto não pode ir embutida no
 // JavaScript do navegador — o cabeçalho da função explica.
+//
+// ---------- este arquivo está no ar? não, e é de propósito ----------
+// Desde 30/07/2026 o Trakt só dá chave de API a quem assina VIP. Sem
+// chave, tudo aqui responderia a mesma frase ("não está configurada"),
+// então o chip do Trakt não é oferecido na tela do Importar. O
+// `lerFonte` do importService continua roteando "trakt", com teste: o
+// que falta é a chave, não o caminho.
 
 // ---------- o @ é conferido dos DOIS lados ----------
 // A função também confere, e é lá que a conferência protege alguma coisa

@@ -16,12 +16,24 @@ import { STATUS, tipoDe } from "../../lib/helpers";
 
 // `campo` é o que a tela precisa saber de cada fonte: uma pede o @ da
 // conta, outra pede um arquivo. Antes isso era a pergunta `fonte ===
-// "anilist"` espalhada em três lugares — que respondia "arquivo" para o
-// Trakt, uma fonte de @ que ainda não existia quando ela foi escrita.
+// "anilist"` espalhada em três lugares — que respondia "arquivo" para
+// qualquer fonte de @ que viesse depois dela.
+//
+// ---------- e o Trakt, que existe e não está aqui ----------
+// O importador do Trakt está pronto e testado (services/importers/trakt.js,
+// lib/trakt.js, supabase/functions/buscar-trakt). Ele não aparece nesta
+// lista porque em 30/07/2026 o Trakt passou a exigir assinatura VIP para
+// CRIAR uma chave de API — sem chave, a fonte só teria como responder
+// "não está configurada", e um chip que nunca funciona é pior que chip
+// nenhum: ele promete importação para quem tem série e dorama lá, e a
+// promessa falha depois de a pessoa digitar o @.
+//
+// Voltar é esta linha:  { id: "trakt", nome: "Trakt", campo: "nick" }
+// mais a dica da fonte, lá embaixo. O resto do caminho continua ligado —
+// o `lerFonte` do importService já roteia "trakt", com teste.
 const FONTES = [
   { id: "anilist", nome: "AniList", campo: "nick" },
   { id: "mal", nome: "MyAnimeList", campo: "arquivo" },
-  { id: "trakt", nome: "Trakt", campo: "nick" },
 ];
 
 const campoDa = (id) => (FONTES.find((f) => f.id === id) || FONTES[0]).campo;
@@ -187,29 +199,13 @@ export default function ImportarModal({ onClose }) {
                   esperar em vez de procurar a anotação depois, obra por
                   obra. O que ele escreveu continua no AniList — nada é
                   apagado de lá. */}
-              {fonte === "anilist" ? (
-                <div className="fetch-hint">
-                  A lista precisa estar pública no AniList (Settings → Lists). Mangá e anime vêm
-                  juntos.
-                  <br />
-                  Progresso, nota, situação e gêneros vêm. A sua anotação pessoal de cada obra não —
-                  ela é privada no AniList, e esta leitura é a pública.
-                </div>
-              ) : (
-                /* ---------- o mesmo aviso, com o que muda no Trakt ---------- */
-                /* Duas coisas que a pessoa só descobriria depois: a capa não
-                   vem (o Trakt não serve imagem na API pública, e o app vai
-                   buscá-la pelo título), e série no ar em que ela está em dia
-                   entra como "vendo", não como finalizada — que é o certo, mas
-                   surpreende quem conta as finalizadas. */
-                <div className="fetch-hint">
-                  O perfil precisa estar público no Trakt (Settings → Privacy). Série, dorama, anime
-                  e filme vêm juntos.
-                  <br />
-                  Progresso, nota, gêneros e a watchlist (que vira a fila de Começar) vêm. A capa
-                  não — o app a procura depois, pelo título.
-                </div>
-              )}
+              <div className="fetch-hint">
+                A lista precisa estar pública no AniList (Settings → Lists). Mangá e anime vêm
+                juntos.
+                <br />
+                Progresso, nota, situação e gêneros vêm. A sua anotação pessoal de cada obra não —
+                ela é privada no AniList, e esta leitura é a pública.
+              </div>
             </div>
           ) : (
             <div className="field">
