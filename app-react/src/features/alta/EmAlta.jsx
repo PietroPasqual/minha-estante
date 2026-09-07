@@ -5,6 +5,7 @@ import { useStore } from "../../store/useStore";
 import Capa from "../../components/Capa";
 import ErrorBoundary from "../../components/ErrorBoundary";
 import BotaoQueroComecar from "./BotaoQueroComecar";
+import BuscaCatalogo from "./BuscaCatalogo";
 import FichaMidia from "./FichaMidia";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { fmtChap, tipoDe } from "../../lib/helpers";
@@ -204,6 +205,13 @@ export default function EmAlta() {
   const fecharFicha = useStore((s) => s.fecharFicha);
   const indice = useMemo(() => indiceDaEstante(obras), [obras]);
   const obraDe = (m) => indice.obraDe(m);
+  // ---------- procurando, a tela é sobre a procura ----------
+  // As duas listas continuam existindo por baixo do campo. Elas somem
+  // enquanto há texto digitado porque a pergunta em curso é outra: rolar
+  // doze resultados e cair em "Em alta esta semana" faria a resposta
+  // parecer parte da lista, e "Populares de sempre" viraria rodapé de uma
+  // busca que ninguém pediu para completar.
+  const procurando = useStore((s) => s.buscaCatalogo).trim().length > 0;
 
   useEffect(() => {
     let vivo = true;
@@ -216,15 +224,19 @@ export default function EmAlta() {
     };
   }, []);
 
-  if (lista === null) return <div className="loading mono">carregando…</div>;
-
-  // ---------- a semana vazia não esvazia a aba ----------
-  // "Em alta" fica vazio sempre que ninguém usa o app por sete dias, e
-  // isso é o normal num app pequeno. Sem a tira embaixo, a aba inteira
-  // vira um kaomoji — com ela, ainda há o que ver enquanto a semana não
-  // acontece.
-  if (lista.length === 0) {
-    return (
+  // ---------- o campo de busca vem SEMPRE, e vem primeiro ----------
+  // Ele não espera as listas: quem chegou aqui pelo atalho "Buscar no
+  // catálogo" da estante já tem um termo digitado, e ver "carregando…" no
+  // lugar do próprio campo seria perder a pergunta no caminho.
+  const semana =
+    lista === null ? (
+      <div className="loading mono">carregando…</div>
+    ) : lista.length === 0 ? (
+      // ---------- a semana vazia não esvazia a aba ----------
+      // "Em alta" fica vazio sempre que ninguém usa o app por sete dias,
+      // e isso é o normal num app pequeno. Sem a tira embaixo, a aba
+      // inteira vira um kaomoji — com ela, ainda há o que ver enquanto a
+      // semana não acontece.
       <>
         <div className="empty">
           <div className="kao">(・_・)</div>
@@ -240,52 +252,55 @@ export default function EmAlta() {
           aoAbrir={irParaObra}
           aoAbrirFicha={abrirFicha}
         />
-        <Ficha aberta={fichaAberta} aoFechar={fecharFicha} />
+      </>
+    ) : (
+      <>
+        <ul className="em-alta">
+          {lista.map((m) => (
+            <li key={m.midia_id}>
+              {/* Daqui não se chega a pessoa nenhuma, e isso é o desenho: o
+              número é sobre um conjunto. */}
+              <div className="em-alta-item">
+                <button
+                  type="button"
+                  className="em-alta-abrir"
+                  onClick={() => abrirFicha(m)}
+                  aria-label={`Ver a ficha de ${m.titulo}`}
+                >
+                  <Capa url={m.capa_url} nome={m.titulo} />
+                  <span className="em-alta-texto">
+                    <strong>{m.titulo}</strong>
+                    <span className="label-hint">
+                      {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa" : "pessoas"} esta semana
+                      {m.tipo ? ` · ${tipoDe(m).label}` : ""}
+                    </span>
+                  </span>
+                </button>
+                <BotaoQueroComecar
+                  midia={m}
+                  obra={obraDe(m)}
+                  aoAdicionar={adicionarDoCatalogo}
+                  aoAbrir={irParaObra}
+                  className="em-alta-add"
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <Populares
+          lista={populares}
+          obraDe={obraDe}
+          aoAdicionar={adicionarDoCatalogo}
+          aoAbrir={irParaObra}
+          aoAbrirFicha={abrirFicha}
+        />
       </>
     );
-  }
 
   return (
     <>
-      <ul className="em-alta">
-        {lista.map((m) => (
-          <li key={m.midia_id}>
-            {/* Daqui não se chega a pessoa nenhuma, e isso é o desenho: o
-              número é sobre um conjunto. */}
-            <div className="em-alta-item">
-              <button
-                type="button"
-                className="em-alta-abrir"
-                onClick={() => abrirFicha(m)}
-                aria-label={`Ver a ficha de ${m.titulo}`}
-              >
-                <Capa url={m.capa_url} nome={m.titulo} />
-                <span className="em-alta-texto">
-                  <strong>{m.titulo}</strong>
-                  <span className="label-hint">
-                    {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa" : "pessoas"} esta semana
-                    {m.tipo ? ` · ${tipoDe(m).label}` : ""}
-                  </span>
-                </span>
-              </button>
-              <BotaoQueroComecar
-                midia={m}
-                obra={obraDe(m)}
-                aoAdicionar={adicionarDoCatalogo}
-                aoAbrir={irParaObra}
-                className="em-alta-add"
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
-      <Populares
-        lista={populares}
-        obraDe={obraDe}
-        aoAdicionar={adicionarDoCatalogo}
-        aoAbrir={irParaObra}
-        aoAbrirFicha={abrirFicha}
-      />
+      <BuscaCatalogo />
+      {!procurando && semana}
       <Ficha aberta={fichaAberta} aoFechar={fecharFicha} />
     </>
   );

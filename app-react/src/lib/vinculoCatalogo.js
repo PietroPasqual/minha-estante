@@ -90,6 +90,19 @@ export function indiceDaEstante(obras) {
   };
 }
 
+// ---------- a identidade de uma mídia, em uma chave ----------
+// A mesma régua do índice, para quem precisa de um NOME para a coisa: a
+// trava contra o toque dobrado da loja, por exemplo, que antes usava o
+// `midia_id` cru e ficava sem chave nenhuma quando a mídia vinha de uma
+// busca (resultado de catálogo externo ainda não tem linha em `midias`).
+//
+// `null` só quando não há nem id nem título — o mesmo caso em que não há
+// obra para adicionar.
+export function chaveDaMidia(midia) {
+  if (!midia) return null;
+  return midia.midia_id || chaveDeNome(midia.titulo || midia.name, midia.tipo);
+}
+
 // A mesma pergunta, para uma mídia só. Quem tem uma lista inteira para
 // conferir monta o índice; quem tem uma, chama isto.
 export const obraDaMidia = (obras, midia) => indiceDaEstante(obras).obraDe(midia);

@@ -279,6 +279,43 @@ export const criarUiSlice = (set, get) => ({
 
   fecharFicha: () => set({ fichaAberta: null }),
 
+  // ---------- a busca no CATÁLOGO ----------
+  // Irmã da `busca`, e o par delas é a distinção que a descoberta veio
+  // fazer: `busca` procura nas SUAS obras, esta procura nas que você
+  // ainda não tem. Duas perguntas, dois campos — misturá-las num só
+  // faria a lupa da estante às vezes trazer o mundo inteiro.
+  //
+  // Mora na loja, e não na tela, por duas razões: o atalho "Buscar no
+  // catálogo" da busca da estante precisa SEMEAR o termo de outra seção,
+  // e sair para a ficha (ou para a estante, ao adicionar) e voltar não
+  // pode perder o que estava digitado.
+  buscaCatalogo: "",
+
+  // O tipo de obra procurado. Não é gravado no aparelho de propósito, ao
+  // contrário do `filtroTipo` da estante: aquele é uma preferência de
+  // como você vê a SUA estante, este é sobre a busca da vez.
+  tipoCatalogo: "manga",
+
+  setBuscaCatalogo: (buscaCatalogo) => set({ buscaCatalogo }),
+
+  setTipoCatalogo: (tipoCatalogo) => set({ tipoCatalogo }),
+
+  // ---------- levar um termo da estante para o catálogo ----------
+  // O caminho de quem procurou na estante e não achou: o texto já
+  // digitado vai junto, porque redigitar o que está na tela é o tipo de
+  // trabalho que um atalho existe para poupar.
+  //
+  // Troca de seção, então espalha o `AO_TROCAR_DE_TELA` como as outras
+  // portas — inclusive fechando a ficha, que fala de uma lista que a
+  // pessoa está deixando para trás.
+  irParaCatalogo: (termo, tipo) =>
+    set({
+      ...AO_TROCAR_DE_TELA,
+      secao: "alta",
+      buscaCatalogo: String(termo || "").trim(),
+      ...(tipo ? { tipoCatalogo: tipo } : {}),
+    }),
+
   // ---------- "vá para esta obra", vindo de fora da estante ----------
   // A tira de descoberta precisava de um destino para "Abrir na minha
   // estante", e o app não tem página de obra: abrir a FICHA dela é o que

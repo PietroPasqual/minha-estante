@@ -19,6 +19,11 @@ vi.mock("../services/statsService", () => ({
 }));
 vi.mock("../services/notasService", () => ({ notasDaComunidade: vi.fn(async () => ({})) }));
 vi.mock("../services/capaService", () => ({ apagarCapa: vi.fn() }));
+// O vínculo com o catálogo canônico: `null` é o padrão porque é o que ele
+// devolve offline, com o catálogo fora do ar ou com o SQL ainda não
+// rodado — e a obra tem de nascer do mesmo jeito.
+const vincular = vi.hoisted(() => vi.fn(async () => null));
+vi.mock("../services/midiasService", () => ({ vincular: (...a) => vincular(...a) }));
 vi.mock("../services/feedService", () => ({
   publicarAtividades: (...a) => publicarAtividades(...a),
   emAltaAgora: vi.fn(async () => []),
@@ -58,6 +63,8 @@ beforeEach(() => {
   criarObra.mockImplementation(async (o) => ({ ...o, id: "nova" }));
   publicarAtividades.mockReset();
   publicarAtividades.mockResolvedValue();
+  vincular.mockReset();
+  vincular.mockResolvedValue(null);
   useStore.setState({
     user: { id: "u1" },
     obras: [],
@@ -289,15 +296,89 @@ describe("adicionarDoCatalogo", () => {
     });
   });
 
-  // ---------- falta o indispensável: sobra o formulário ----------
-  // A tira nunca manda isto, mas a store é chamada de fora e uma mídia
-  // sem id viraria uma obra com `midia_id: undefined` — pior que não
-  // criar nada, porque parece vinculada. Antes o caminho morria em
-  // silêncio: o botão piscava e nada acontecia.
-  describe("mídia sem o que é indispensável", () => {
-    it("sem `midia_id`: não cria, e oferece o cadastro com o que se sabe", async () => {
+  // ---------- vínculo é enfeite; título é indispensável ----------
+  // A tira das populares sempre traz `midia_id`, mas a busca no catálogo
+  // não: um resultado do AniList ainda não tem linha em `midias`.
+  // Recusá-lo contrariaria a regra que o `midiasService` escreve no
+  // próprio cabeçalho — nada pode impedir alguém de salvar uma obra.
+  describe("mídia sem vínculo", () => {
+    it("sem `midia_id` e sem sugestão: salva a obra sem vínculo", async () => {
       await useStore.getState().adicionarDoCatalogo({
         titulo: "Sem id",
+        tipo: "anime",
+        capa_url: "https://exemplo/capa.jpg",
+      });
+
+      expect(criarObra).toHaveBeenCalledTimes(1);
+      expect(criarObra.mock.calls[0][0]).toMatchObject({
+        name: "Sem id",
+        tipo: "anime",
+        midia_id: null,
+      });
+      expect(vincular).not.toHaveBeenCalled();
+      expect(aviso()).toBe("Adicionado em Começar");
+    });
+
+    // ---------- o vínculo acontece na ESCOLHA ----------
+    // Resultado de busca traz a sugestão junto. Vincular aqui — e não ao
+    // listar — é a diferença entre cadastrar a obra que a pessoa escolheu
+    // e cadastrar as vinte que passaram na frente dela.
+    it("com sugestão: vincula no catálogo e guarda o id", async () => {
+      vincular.mockResolvedValue("uuid-novo");
+      await useStore.getState().adicionarDoCatalogo({
+        titulo: "Chainsaw Man",
+        tipo: "manga",
+        capa_url: null,
+        sugestao: { id: "1", titulo: "Chainsaw Man", ids: { anilist: "105778" } },
+      });
+
+      expect(vincular).toHaveBeenCalledTimes(1);
+      expect(vincular.mock.calls[0][1]).toBe("manga");
+      expect(criarObra.mock.calls[0][0].midia_id).toBe("uuid-novo");
+    });
+
+    // O `vincular` devolve null para offline, catálogo fora do ar ou SQL
+    // não rodado — e a obra tem de entrar do mesmo jeito.
+    it("vínculo que falha não impede a obra de nascer", async () => {
+      vincular.mockResolvedValue(null);
+      await useStore.getState().adicionarDoCatalogo({
+        titulo: "Chainsaw Man",
+        tipo: "manga",
+        sugestao: { id: "1", titulo: "Chainsaw Man", ids: {} },
+      });
+
+      expect(criarObra).toHaveBeenCalledTimes(1);
+      expect(criarObra.mock.calls[0][0].midia_id).toBe(null);
+    });
+
+    // A trava contra o toque dobrado precisa valer também aqui, e o
+    // vínculo é a janela mais larga que esta ação tem (até 8s).
+    it("o segundo toque durante o vínculo não cria uma segunda obra", async () => {
+      let soltar;
+      vincular.mockImplementation(() => new Promise((r) => (soltar = () => r("uuid-novo"))));
+      const midia = {
+        titulo: "Chainsaw Man",
+        tipo: "manga",
+        sugestao: { id: "1", titulo: "Chainsaw Man", ids: {} },
+      };
+
+      const primeira = useStore.getState().adicionarDoCatalogo(midia);
+      const segunda = useStore.getState().adicionarDoCatalogo(midia);
+      soltar();
+      await Promise.all([primeira, segunda]);
+
+      expect(criarObra).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // ---------- falta o indispensável: sobra o formulário ----------
+  // Sem título não há obra nenhuma para criar. Antes o caminho morria em
+  // silêncio: o botão piscava e nada acontecia.
+  describe("mídia sem o que é indispensável", () => {
+    it("sem título: oferece o cadastro com o que se sabe", async () => {
+      await useStore.getState().adicionarDoCatalogo({
+        midia_id: "m1",
+        titulo: "   ",
         tipo: "anime",
         capa_url: "https://exemplo/capa.jpg",
       });
@@ -309,19 +390,12 @@ describe("adicionarDoCatalogo", () => {
       // Os dados disponíveis chegam preenchidos: sem isso a pessoa
       // redigita o que está à vista na tela.
       expect(useStore.getState().formAberto).toMatchObject({
-        name: "Sem id",
         tipo: "anime",
         cover_url: "https://exemplo/capa.jpg",
         status: "comecar",
       });
       // E é obra NOVA: sem id, o formulário não está editando nada.
       expect(useStore.getState().formAberto.id).toBeUndefined();
-    });
-
-    it("sem título: mesmo caminho", async () => {
-      await useStore.getState().adicionarDoCatalogo({ midia_id: "m1", titulo: "   " });
-      expect(criarObra).not.toHaveBeenCalled();
-      expect(aviso()).toContain("Faltam dados");
     });
 
     // Sem sessão não há estante para receber a obra, e um formulário

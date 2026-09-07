@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, cleanup, fireEvent, waitFor, act } from "@testing-library/react";
 
 const emAltaAgora = vi.hoisted(() => vi.fn(async () => []));
 const popularesDeSempre = vi.hoisted(() => vi.fn(async () => []));
@@ -360,6 +360,42 @@ describe("avaliações", () => {
 
     await waitFor(() => expect(ficha.textContent).toContain("7.4"));
     expect(notasDaComunidade).not.toHaveBeenCalled();
+  });
+
+  // ---------- a nota externa só existe na ficha de um RESULTADO ----------
+  // Ela chega junto com a busca (o `averageScore` do AniList) e não é
+  // gravada: a `midias` não tem coluna para ela. Por isso a ficha de uma
+  // obra das listas não a mostra, e a de um resultado mostra — sempre com
+  // a fonte escrita ao lado, para não virar mais uma estrela sem dono.
+  it("resultado de busca mostra a nota externa, com fonte e escala", async () => {
+    const tela = await montar();
+    act(() =>
+      useStore.getState().abrirFicha({
+        midia_id: null,
+        titulo: "Chainsaw Man",
+        tipo: "manga",
+        detalhes: {
+          tipo: "manga",
+          titulo: "Chainsaw Man",
+          titulo_alt: [],
+          sinopse: "Denji quer uma vida simples.",
+          generos: ["Action"],
+          ano: 2018,
+          adulto: false,
+          total: 97,
+          pub: "finalizada",
+          nota_externa: { valor: 8.4, fonte: "AniList" },
+        },
+      })
+    );
+    await waitFor(() => expect(tela.container.querySelector(".ficha-midia")).toBeTruthy());
+    const ficha = tela.container.querySelector(".ficha-midia");
+
+    expect(ficha.textContent).toContain("Nota 8.4 de 10 no AniList");
+    // E sem consultar o banco: os dados já vieram com o resultado.
+    expect(buscarMidia).not.toHaveBeenCalled();
+    expect(ficha.textContent).toContain("Denji quer uma vida simples.");
+    expect(ficha.textContent).not.toMatch(/carregando detalhes/i);
   });
 
   it("sem nota nenhuma, não escreve nada sobre nota", async () => {

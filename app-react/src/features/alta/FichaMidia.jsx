@@ -35,23 +35,28 @@ import { fmtChap, tipoDe } from "../../lib/helpers";
 // a lista sabia e o botão de adicionar continua funcionando.
 const NA_PREVIA = 320;
 
-// ---------- por que não há nota EXTERNA aqui ----------
-// A pergunta "quanto vale?" tem três respostas possíveis, e este app tem
-// duas: a média da comunidade (`notas_da_comunidade`, escala 0–10, com
-// piso de três notas no banco) e a SUA nota, quando a obra está na sua
-// estante. A terceira — a nota do AniList/TMDB — é buscada na lista de
-// sugestões do formulário, mas nunca foi gravada: a `midias` não tem
-// coluna para ela (está anotado como lacuna desde que o catálogo nasceu,
-// ver `lib/buscaCache.js`).
+// ---------- toda nota diz de onde veio ----------
+// "Quanto vale?" tem três respostas neste app, e elas não se substituem:
 //
-// Então ela não aparece. Inventar uma escala ou reaproveitar a da
-// comunidade para preencher o espaço seria dizer "7,4" sem poder dizer
-// de onde ele veio — e a regra desta ficha é que toda nota diga a fonte
-// e a escala junto com o número.
-function Notas({ nota, obra }) {
+//   a comunidade   `notas_da_comunidade`, escala 0–10, piso de três
+//                  notas no banco. É a média de quem usa o Estanty.
+//   a sua          `obras.rating`, mesma escala. Só existe se a obra
+//                  está na sua estante.
+//   a externa      o `averageScore` do AniList, convertido para 0–10.
+//                  Chega junto com o resultado da BUSCA e não é gravada:
+//                  a `midias` não tem coluna para ela (lacuna anotada
+//                  desde que o catálogo nasceu, ver `lib/buscaCache.js`).
+//                  Por isso ela aparece na ficha de um resultado de busca
+//                  e não na de uma obra que veio das listas.
+//
+// Cada uma sai escrita por extenso, com a fonte e a escala. Um "★ 8.4"
+// solto seria três números diferentes com a mesma cara — e a pessoa não
+// teria como saber qual deles é sobre ela.
+function Notas({ nota, obra, externa }) {
   const daComunidade = seloDaComunidade(nota);
   const minha = obra && obra.rating !== null && obra.rating !== undefined && obra.rating > 0;
-  if (!daComunidade && !minha) return null;
+  const deFora = externa && Number(externa.valor) > 0 ? externa : null;
+  if (!daComunidade && !minha && !deFora) return null;
 
   return (
     <p className="ficha-notas">
@@ -61,6 +66,11 @@ function Notas({ nota, obra }) {
         // fonte e quanta gente — e é a mesma frase que o card já usava
         // como rótulo acessível, agora à vista.
         <span className="ficha-nota">{daComunidade.descricao}</span>
+      )}
+      {deFora && (
+        <span className="ficha-nota externa">
+          Nota {fmtChap(Number(deFora.valor).toFixed(1))} de 10 no {deFora.fonte}
+        </span>
       )}
       {minha && <span className="ficha-nota sua">Sua nota: ★ {fmtChap(obra.rating)} de 10</span>}
     </p>
@@ -75,6 +85,13 @@ export default function FichaMidia() {
   const obras = useStore((s) => s.obras);
 
   const midiaId = (midia && midia.midia_id) || null;
+  // ---------- a ficha que já vem pronta ----------
+  // Um resultado da busca no catálogo não tem linha em `midias` — ele é a
+  // resposta do AniList, do MangaDex, do TMDB ou da Open Library, e traz
+  // sinopse, gêneros, ano e nota consigo (ver `midiaDaSugestao`). Não há
+  // o que perguntar ao banco: perguntar por um id que não existe daria
+  // "sem descrição" para uma obra que tem uma à vista.
+  const prontos = (midia && midia.detalhes) || null;
   // ---------- a chave da consulta, e o "Tentar novamente" ----------
   // O contador entra na chave para o botão de nova tentativa poder pedir
   // a MESMA mídia de novo: sem ele, o efeito não teria por que rodar
@@ -92,7 +109,7 @@ export default function FichaMidia() {
   const notaDaLoja = useStore((s) => (midiaId ? s.notasComunidade[midiaId] : undefined));
 
   useEffect(() => {
-    if (!midiaId) return undefined;
+    if (!midiaId || prontos) return undefined;
     let vivo = true;
     // O `setResposta` mora DENTRO da promessa de propósito: chamado no
     // corpo do efeito ele seria uma renderização em cascata, e é o que o
@@ -105,7 +122,7 @@ export default function FichaMidia() {
     return () => {
       vivo = false;
     };
-  }, [midiaId, chave]);
+  }, [midiaId, chave, prontos]);
 
   useEffect(() => {
     // Já veio com a estante: não pergunta de novo.
@@ -127,9 +144,9 @@ export default function FichaMidia() {
   if (!midia) return null;
 
   const atual = resposta && resposta.chave === chave ? resposta : null;
-  const carregando = Boolean(midiaId) && !atual;
+  const carregando = Boolean(midiaId) && !prontos && !atual;
   const falhou = Boolean(atual && atual.falhou);
-  const d = (atual && atual.dados) || null;
+  const d = prontos || (atual && atual.dados) || null;
 
   // ---------- o que a ficha mostra vem de dois lugares ----------
   // O item da lista é o que já está na tela; a linha do catálogo é o que
@@ -194,7 +211,7 @@ export default function FichaMidia() {
             <p className="ficha-alt label-hint">{alternativos.join(" · ")}</p>
           )}
           <p className="ficha-meta mono">{meta.join(" · ")}</p>
-          <Notas nota={nota} obra={obra} />
+          <Notas nota={nota} obra={obra} externa={d && d.nota_externa} />
         </div>
       </div>
 

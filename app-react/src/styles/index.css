@@ -6529,6 +6529,25 @@
     box-shadow: 4px 4px 0 var(--ink);
   }
   .busca-camada-ver:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  /* ---------- o atalho para o catálogo ----------
+     Segundo caminho, e o desenho diz isso: contorno em vez do vermelho
+     cheio do "Ver na estante". Quando a busca não acha nada na estante
+     ele vira o botão do `Vazio`, que tem estilo próprio — aqui ele
+     acompanha o principal em vez de competir com ele. */
+  .busca-camada-catalogo {
+    width: 100%;
+    margin-top: 8px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    font-weight: 800;
+    font-size: var(--txt-meta);
+    padding: 11px;
+    cursor: pointer;
+  }
+  .busca-camada-catalogo:active { transform: translate(1px, 1px); }
   .busca-camada-atalhos { margin-top: 16px; }
   .busca-camada-titulo {
     margin: 0 0 8px;

@@ -57,6 +57,7 @@ describe("trocar de tela larga o que era da tela anterior", () => {
     ["irParaSocial", () => useStore.getState().irParaSocial("grupos")],
     ["abrirChat", () => useStore.getState().abrirChat("amigo", "u2", "Beltrano")],
     ["irParaObra", () => useStore.getState().irParaObra({ id: "o1", status: "comecar" })],
+    ["irParaCatalogo", () => useStore.getState().irParaCatalogo("berserk")],
   ];
 
   for (const [nome, trocar] of portas) {
@@ -66,6 +67,16 @@ describe("trocar de tela larga o que era da tela anterior", () => {
       expect(limpo()).toEqual(VAZIO);
     });
   }
+
+  // O termo digitado vai junto: é o que faz o atalho poupar a digitação
+  // em vez de só trocar de tela.
+  it("irParaCatalogo leva o termo para a seção da descoberta", () => {
+    noMeioDeAlgo();
+    useStore.getState().irParaCatalogo("  berserk  ", "anime");
+    expect(useStore.getState().secao).toBe("alta");
+    expect(useStore.getState().buscaCatalogo).toBe("berserk");
+    expect(useStore.getState().tipoCatalogo).toBe("anime");
+  });
 
   it("cada porta ainda leva para onde deveria", () => {
     noMeioDeAlgo();
@@ -152,11 +163,12 @@ describe("toda ação que troca a seção passa pelo mesmo reset", () => {
     if (/\bsecao\b/.test(corpo)) trocas.push(corpo);
   }
 
-  // Seis desde que a descoberta ganhou destino: o "Abrir na minha
-  // estante" da seção "Em alta" volta para a estante COM uma obra, e essa
-  // porta também precisa largar o que era da tela anterior.
-  it("são exatamente 6 portas que mudam a seção", () => {
-    expect(trocas).toHaveLength(6);
+  // Sete desde que a descoberta ganhou duas portas próprias: o "Abrir na
+  // minha estante" volta para a estante COM uma obra, e o "Buscar no
+  // catálogo" da busca da estante vai para "Em alta" COM um termo. As
+  // duas também precisam largar o que era da tela anterior.
+  it("são exatamente 7 portas que mudam a seção", () => {
+    expect(trocas).toHaveLength(7);
   });
 
   it("todas espalham AO_TROCAR_DE_TELA", () => {
