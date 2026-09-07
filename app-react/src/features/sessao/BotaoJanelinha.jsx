@@ -72,7 +72,7 @@ export default function BotaoJanelinha({ compacto = false }) {
       // `.sessao-painel-acoes button` já veste todos os botões da
       // fileira, e uma classe própria seria uma regra a mais dizendo o
       // que a folha já diz.
-      className={compacto ? undefined : "btn-ghost"}
+      className={compacto ? undefined : "btn-ghost sessao-sair"}
       onClick={abrir}
       title="Abre uma janelinha que fica por cima dos outros apps"
     >
