@@ -3191,11 +3191,18 @@
   .tile.st-finalizado::before { background: var(--green); }
   .tile.st-em_pausa::before { background: var(--purple); }
   .tile-cover.quebrada { visibility: hidden; }
-  .tile-fav.on { color: var(--gold); }
+  /* Acesa, ela é dourada com a tinta por fora — a mesma dupla do card,
+     e o `paint-order` pelo mesmo motivo de lá. A sombra projetada
+     continua sendo quem a separa da capa. */
+  .tile-fav.on .tile-fav-ico {
+    fill: var(--gold);
+    stroke: var(--ink);
+    paint-order: stroke fill;
+  }
   .tile-ph + .tile-fav.on {
-    color: var(--gold);
     filter: drop-shadow(0 1px 0 rgba(var(--ink-rgb), 0.5));
   }
+  .tile-ph + .tile-fav.on .tile-fav-ico { stroke: var(--ink); }
   .tile-prog div.done { background: var(--green); }
 
   /* ---------- skeleton de carregamento ---------- */

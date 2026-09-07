@@ -436,15 +436,50 @@
     padding: 8px 12px;
   }
   .lc-status { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
+  /* ---------- o nome virou dupla: botão e texto ----------
+     O corte com reticência sai do `.lc-nome` e vai para o texto. Não é
+     detalhe: com o `overflow: hidden` aqui em cima, o expansor de alvo
+     do botão (que é um `::after` para FORA da caixa) era recortado, e o
+     dedo continuava tendo só os 26px do desenho. */
   .lc-nome {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-weight: 700;
     font-size: 14px;
+  }
+  .lc-nome-txt {
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .lc-fav { color: var(--gold); margin-right: 4px; }
+  .lc-fav {
+    position: relative;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* 26 do desenho + 9 de cada lado = 44. Aqui o expansor cabe: o
+     recorte do nome mora no `.lc-nome-txt` agora. */
+  .lc-fav::after { content: ""; position: absolute; inset: -9px; }
+  .lc-fav-ico { width: 17px; height: 17px; stroke-linejoin: round; stroke-linecap: round; }
+  .lc-fav .lc-fav-ico { fill: none; stroke: rgba(var(--ink-rgb), 0.42); stroke-width: 2; }
+  .lc-fav.on .lc-fav-ico {
+    fill: var(--gold);
+    stroke: var(--ink);
+    stroke-width: 2.2;
+    paint-order: stroke fill;
+  }
   .lc-tipo { flex-shrink: 0; font-size: 14px; }
   .lc-cap { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .lc-btn {
@@ -736,26 +771,42 @@
     background-image: radial-gradient(rgba(var(--ink-rgb), 0.2) 1.2px, transparent 1.2px);
     background-size: 9px 9px;
   }
+  /* ---------- a ★ da grade também deixa de ser caractere ----------
+     "A estrela nesse dos quadro grande continua a antiga", o dono, com
+     foto do celular — e continuava mesmo: a troca do `★` de texto pelo
+     ícone tinha ficado só nos cards, e aqui o glifo seguia sendo
+     desenhado pela fonte de recurso do sistema. O porquê da troca está
+     no bloco da `.fav-btn`, no index.css.
+
+     O que NÃO muda é o tratamento sobre a capa: a estrela flutua em
+     cima de uma imagem qualquer, então quem a separa do fundo é a
+     sombra projetada, e não o contorno. */
   .tile-fav {
     position: absolute;
     top: 5px; right: 5px;
     width: 30px; height: 30px;
     border: none;
     background: transparent;
-    font-size: 21px;
-    line-height: 1;
+    padding: 0;
     cursor: pointer;
-    color: #fff;
+    display: flex; align-items: center; justify-content: center;
     filter: drop-shadow(0 1px 1px rgba(0,0,0,0.85)) drop-shadow(0 0 3px rgba(0,0,0,0.5));
+  }
+  .tile-fav-ico {
+    width: 21px; height: 21px;
+    stroke-linejoin: round; stroke-linecap: round;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.2;
   }
   /* Sem capa, o fundo do tile é claro e a estrela branca com sombra
      escura virava um borrão ilegível. Sobre uma capa de verdade o
      branco continua sendo o que funciona, então só o caso sem imagem
      muda (o placeholder é irmão imediato do botão). */
   .tile-ph + .tile-fav {
-    color: rgba(var(--ink-rgb), 0.4);
     filter: none;
   }
+  .tile-ph + .tile-fav .tile-fav-ico { stroke: rgba(var(--ink-rgb), 0.4); }
   .tile-nome {
     margin-top: 8px;
     font-size: 0.95rem;
