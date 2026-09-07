@@ -1558,19 +1558,73 @@
     padding: 4px 8px;
     color: #fff;
   }
-  .fav-btn {
-    background: none;
-    border: none;
-    font-size: 24px;
+  /* ---------- o favorito é um SELO, e não um caractere solto ----------
+     "Pode melhorar essa estrela de favorito", o dono. O que havia era um
+     `★` de 24px pintado de dourado com uma sombrinha de 1px — o único
+     elemento do card que não é uma peça: tudo em volta (o selo de
+     status, os `.badge`, os chips) tem borda de tinta e sombra dura, e a
+     estrela era tipografia flutuando no meio deles. Sobre o papel escuro
+     ela ainda ficava fina, porque o dourado sozinho não tem contorno.
+
+     Agora é a mesma peça que o resto: plaquinha dourada, borda de tinta,
+     sombra dura de 2px. O `--sobre-gold` é o token que já existia para
+     isto — é o que a aba "Favoritos" usa quando fica ativa —, e ele é
+     escuro nos DOIS temas, então a ★ continua legível quando o `--ink`
+     vira creme no modo noturno.
+
+     O vazio guarda a MESMA caixa de 28px, sem pintura. É o que faz o
+     card não pular de altura quando alguém favorita, e o que faz a
+     plaquinha aparecer como preenchimento de um lugar que já existia. */
+  .fav-btn, .fav-static {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    font-size: 19px;
     line-height: 1;
-    cursor: pointer;
-    color: rgba(var(--ink-rgb), 0.3);
-    padding: 2px 4px;
-    transition: transform var(--dur-curta), color var(--dur-curta);
   }
-  .fav-btn:hover { transform: scale(1.15); }
-  .fav-btn.on, .fav-static { color: var(--gold); text-shadow: 1px 1px 0 var(--ink); }
-  .fav-static { font-size: 24px; line-height: 1; }
+  /* A pintura do vazio é só do BOTÃO: a `.fav-static` só existe quando a
+     obra é favorita (estante pública e a do amigo desenham a ★ ou nada),
+     então dar-lhe um fundo apagado aqui seria escrever uma cor que a
+     linha de baixo apaga sempre — foi o que o teste de declaração morta
+     apontou.
+
+     O vazio ficou MENOR que o `★` de 24px de antes (a caixa de 28px com
+     borda deixa 24 de miolo), e ele é o convite: "toque na ★ de qualquer
+     obra", diz o card de favoritas do Perfil. Os 0.38 de tinta compram
+     de volta a presença que os 7px a menos custaram. */
+  .fav-btn {
+    position: relative;
+    padding: 0;
+    cursor: pointer;
+    background: none;
+    color: rgba(var(--ink-rgb), 0.38);
+    transition: transform var(--dur-curta), color var(--dur-curta),
+      background-color var(--dur-curta);
+  }
+  .fav-btn:hover { transform: scale(1.12); color: var(--gold); }
+  .fav-btn.on, .fav-static {
+    background: var(--gold);
+    border-color: var(--ink);
+    color: var(--sobre-gold);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  /* ---------- e ela fica na direita, ao lado do ⋯ ----------
+     "Tá quebrado as estrelas", com foto da estante de um amigo: a ★ no
+     MEIO do topo do card, entre o selo de status e o "⋯". O `.card-top` é
+     `space-between`, e com três itens o do meio é justamente o que vai
+     para o centro — a social.css tirava a margem automática do ⋯ para
+     eles ficarem juntos, mas ninguém dava essa margem para a ★.
+
+     Aqui ela é dada, e vale para os dois casos: com ⋯ (estante do amigo)
+     a dupla encosta na direita, e sem ⋯ (estante pública, e o botão da
+     sua própria) a ★ vai para a direita como já ia. */
+  .card-top .fav-btn, .card-top .fav-static { margin-left: auto; }
   .card-main { display: flex; gap: 12px; margin-top: 9px; }
   .cover {
     width: 64px;
@@ -3824,7 +3878,11 @@
   /* ---------- alvos de toque confortáveis no celular ---------- */
   @media (max-width: 559px) and (pointer: coarse) {
     .tab, .stats-btn, .sort-select, .con-btn, .logout-btn { min-height: 44px; }
-    .fav-btn { min-width: 44px; min-height: 44px; }
+    /* O alvo cresce, o selo NÃO. Esticar o botão para 44px esticava
+       junto a plaquinha dourada, que passava a ser um quadrado de 44px
+       no canto de cada card favorito. O expansor invisível dá os 44
+       (28 do selo + 8 de cada lado) sem inchar nada do que se vê. */
+    .fav-btn::after { content: ""; position: absolute; inset: -8px; }
 
     .rating-limpar { width: 40px; height: 40px; }
 
@@ -3941,9 +3999,11 @@
      tela cheia deixava a janela com uma rolagem fantasma de 80px */
   #app-view.tela-cheia { display: flex; flex-direction: column; height: calc(100dvh - 80px); }
   /* onde dá para alcançar o corpo pelo filho, some com o respiro e a
-     conversa ganha os 80px de volta; sem :has() fica o desconto acima */
+     conversa ganha os 80px de volta; sem :has() fica o desconto acima.
+     O `--respiro-fim` é o mesmo botão para o respiro do PC, lá embaixo:
+     zerado aqui, o `calc` de lá vira `100dvh` sem repetir a medida. */
   @supports selector(:has(*)) {
-    body:has(#app-view.tela-cheia) { padding-bottom: 0; }
+    body:has(#app-view.tela-cheia) { padding-bottom: 0; --respiro-fim: 0px; }
     #app-view.tela-cheia { height: 100dvh; }
   }
   #app-view.tela-cheia .container {
@@ -4499,10 +4559,10 @@
     .social-side { top: calc(var(--mast-faixa) + 6px); }
   }
 
-  /* ---------- os 80px que o PC reservava para nada ----------
+  /* ---------- os 80px que o PC reservava para nada — e os 24 que faltaram ----------
      O `body` reserva `padding-bottom: 80px` para o `.bottom-nav` não
      cobrir o fim da lista. No PC o `.bottom-nav` não existe (ele só é
-     desenhado abaixo de 559px), e o respiro fica: 80px de papel em
+     desenhado abaixo de 559px), e o respiro ficava: 80px de papel em
      branco no fim de TODA página, em toda tela do app.
 
      Os outros dois flutuantes não precisam dele: o `.fab` mora dentro
@@ -4512,14 +4572,42 @@
      entre os dois a coluna encosta na borda, e ali o botão passaria por
      cima do último card.
 
-     A segunda linha é o par da primeira. A conversa em tela cheia
-     descontava esses mesmos 80px da altura da janela (`calc(100dvh -
-     80px)`), e um `@supports` já devolvia a altura inteira onde desse
-     para zerar o respiro pelo `:has()`. Sem esta linha, quem não tem
-     `:has()` passaria a descontar um respiro que não existe mais. */
+     ---------- por que não zero ----------
+     "As pastas e esses ficam cortando no final", o dono, com foto do
+     monitor. Zerar o respiro não deixou o fim da página apertado: deixou
+     o fim da página EM CIMA da última fileira. Medido no Chromium a
+     1920×1080, 1440×900 e 1280×800, com a estante rolada até o fim:
+
+       scrollHeight            1471px
+       fundo do último tile    1471px
+       sobra                        0
+
+     Zero é o número errado porque a sombra dura não entra na altura
+     rolável: o `.tile` tem `box-shadow: 4px 4px 0` e o `.card` da lista
+     tem `5px 5px 0`, e esses pixels são PINTADOS abaixo do último card,
+     onde a página já acabou. Dentro de uma pasta aberta a conta é a
+     mesma (sobra de 1px para uma sombra de 5). O olho não vê "acabou",
+     vê "cortou".
+
+     24px é o que fecha as três contas: passa a sombra de 5px do card da
+     lista, passa os 10px da sombra do tile no hover (que ainda sobe 4px
+     no `translateY`, então desce 6) e ainda deixa ~14px de papel — o
+     mesmo vão que separa as fileiras da grade, que é o que faz a última
+     parecer uma fileira e não uma borda.
+
+     E não volta a ser rolagem fantasma: com `box-sizing: border-box`, o
+     `min-height: 100vh` do `body` já CONTA o padding, então numa página
+     curta ele cabe dentro da janela e não nasce barra nenhuma.
+
+     ---------- a linha de baixo é o par da de cima ----------
+     A conversa em tela cheia desconta esse mesmo respiro da altura da
+     janela; sem isso ela ganharia 24px de rolagem fantasma. Onde o
+     `:has()` existe, o bloco lá de cima zera o `--respiro-fim` no
+     `body` e o `calc` vira `100dvh` sozinho — um botão só, em vez de
+     duas medidas para manter iguais. */
   @media (min-width: 900px) {
-    body { padding-bottom: 0; }
-    #app-view.tela-cheia { height: 100dvh; }
+    body { --respiro-fim: 24px; padding-bottom: var(--respiro-fim); }
+    #app-view.tela-cheia { height: calc(100dvh - var(--respiro-fim, 0px)); }
   }
 
   /* ---------- a coluna da esquerda (PC) ---------- */

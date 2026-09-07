@@ -484,9 +484,16 @@
 .denuncia-erro { margin: 0 0 4px; color: var(--red); font-size: 13px; font-weight: 800; }
 
 /* O "⋯" do card na estante do amigo. `.card-top` é `space-between` com
-   duas coisas (selo e ★), e um terceiro item empurraria a estrela para o
+   duas coisas (selo e ★), e um terceiro item empurra a estrela para o
    meio: `margin-left: auto` mantém selo à esquerda, ★ e ⋯ juntos à
    direita.
+
+   Só que a margem automática do ⋯ nunca bastou: ela cola o ⋯ na direita
+   e deixa a ★ sozinha no meio, que foi o defeito que o dono fotografou
+   ("tá quebrado as estrelas"). Quem carrega a margem é a ★, e isso mora
+   no index.css, que é dono dela; a linha de baixo é a outra metade —
+   com a ★ na frente empurrando, o ⋯ não pode empurrar também, ou os
+   dois se separam de novo.
 
    O nome é `amigo-card-menu` e NÃO `card-menu` porque este último já
    existe: é o menu do card da própria estante (components/Card.jsx, com
