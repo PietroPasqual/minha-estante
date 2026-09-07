@@ -182,9 +182,28 @@ const OBRAS = [
     anilist: () => alPagina([]) });
   await emAltaTab(p);
 
-  await p.evaluate(() => window.scrollTo(0, 260));
+  // ---------- rolar até a LINHA, e não até um número ----------
+  // Era `scrollTo(0, 260)`, escolhido quando a seção tinha essa altura.
+  // Duas coisas quebram um número fixo aqui: se a página encurtar, o
+  // navegador limita a rolagem e a conferência passa sem ter rolado
+  // nada; se ela crescer, os 260 podem deixar a linha DEBAixo do
+  // cabeçalho preso — e aí quem rola é o Playwright, ao preparar o
+  // clique, e não o app. As duas já aconteceram nesta seção.
+  //
+  // Pedir a posição da própria linha resolve os dois: ela fica no meio
+  // da janela, longe do cabeçalho, e o que sobra de diferença depois só
+  // pode ser coisa do app.
+  await p.evaluate(() => {
+    const b = document.querySelector('[aria-label="Ver a ficha de Berserk"]');
+    const alvo = b.getBoundingClientRect().top + window.scrollY;
+    const teto = document.documentElement.scrollHeight - window.innerHeight;
+    // 200px abaixo do topo da janela: fora do alcance do cabeçalho
+    // preso, e ainda assim com a página rolada de verdade.
+    window.scrollTo(0, Math.min(teto, Math.max(0, alvo - 200)));
+  });
   await p.waitForTimeout(200);
   const antes = await p.evaluate(() => window.scrollY);
+  ok("a página tem o que rolar para a conferência valer", antes > 40, `scrollY ${antes}`);
 
   await p.getByRole("button", { name: "Ver a ficha de Berserk" }).click();
   await p.waitForTimeout(500);
