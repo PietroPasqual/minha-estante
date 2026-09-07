@@ -128,7 +128,7 @@ export default function EstantePublica({ shareId }) {
                   <div className="card-top">
                     <span className={`status-static ${o.status}`}>{statusLabel(o, o.status)}</span>
                     {o.favorite && (
-                      <span className="fav-static" aria-label="Favorito">
+                      <span className="fav-static" role="img" aria-label="Favorito">
                         <IconEstrela className="fav-ico" aria-hidden="true" />
                       </span>
                     )}

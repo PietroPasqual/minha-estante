@@ -317,6 +317,11 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
           className={`fav-btn ${obra.favorite ? "on" : ""}`}
           onClick={() => toggleFavorito(obra.id)}
           aria-pressed={!!obra.favorite}
+          // O nome vinha do `★` que estava aqui dentro; com o ícone
+          // `aria-hidden` no lugar dele, sobrava só o `title` como
+          // último recurso do algoritmo de nome acessível. O rótulo diz
+          // a mesma coisa, e não depende dessa última casa.
+          aria-label={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
           title={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
         >
           <IconEstrela className="fav-ico" aria-hidden="true" />
