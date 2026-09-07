@@ -103,3 +103,42 @@ describe("os chips de tipo usam o ícone traçado do app", () => {
     expect(semComentario(css)).toMatch(/\.bcat-tipo svg\s*\{[^}]*width:\s*14px/);
   });
 });
+
+// ---------- o alvo do ✕ não pode invadir o botão ----------
+// Apontado pelo review do Codex. O ✕ ganha os 44px do dedo por um
+// `::after` que cresce 8px para FORA da caixa, inclusive para cima — e o
+// vizinho de cima é o botão de adicionar. Com os 2px de vão que a
+// primeira versão tinha, o expansor cobria os 6px de baixo do botão:
+// medido no Chromium a 390px com toque, o `elementFromPoint` no fundo do
+// botão devolvia o ✕. Quem quisesse adicionar e tocasse um pouco mais
+// embaixo DISPENSAVA a sugestão.
+//
+// Geometria se mede no navegador, e foi lá que os dois números saíram.
+// O que dá para travar em texto é a relação entre eles: o vão precisa
+// ser maior que o quanto o expansor sobe.
+describe("o ✕ e o botão de adicionar não dividem alvo", () => {
+  const numero = (regra, prop) => {
+    const m = semComentario(css)
+      .match(new RegExp(`${regra}\\s*\\{([^}]*)\\}`))[1]
+      .match(new RegExp(`${prop}:\\s*(-?\\d+)px`));
+    return m ? Number(m[1]) : null;
+  };
+
+  it("o vão entre os dois é maior que o quanto o expansor sobe", () => {
+    const vao = numero("\\.pv-acoes", "gap");
+    const sobe = Math.abs(numero("\\.pv-dispensar::after", "inset"));
+    expect(vao, "sumiu o vão do `.pv-acoes`").toBeTruthy();
+    expect(sobe, "sumiu o expansor do ✕").toBeTruthy();
+    expect(
+      vao,
+      `o expansor sobe ${sobe}px e o vão é ${vao}px: o alvo do ✕ cobre o fundo do botão de adicionar`
+    ).toBeGreaterThan(sobe);
+  });
+
+  // Subir o vão e não encolher o expansor foi escolha: o alvo do dedo
+  // continua com os 44px (28 do desenho + 8 de cada lado).
+  it("e o ✕ continua com o alvo de 44px", () => {
+    expect(numero("\\.pv-dispensar", "width")).toBe(28);
+    expect(Math.abs(numero("\\.pv-dispensar::after", "inset"))).toBe(8);
+  });
+});

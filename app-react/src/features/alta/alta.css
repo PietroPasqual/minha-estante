@@ -514,7 +514,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  /* ---------- 10px, e o vão é o alvo do dedo ----------
+     Eram 2px, e o expansor do ✕ (um `::after` de `inset: -8px`, logo
+     abaixo) atravessava o vão e cobria os 6px de baixo do botão de
+     adicionar. Medido no Chromium a 390px com toque, antes: o
+     `elementFromPoint` no fundo do botão devolvia o ✕ — quem quisesse
+     adicionar e tocasse um pouco embaixo DISPENSAVA a sugestão.
+     Apontado pelo review do Codex.
+
+     10px é o vão que deixa 2px de folga entre o topo do expansor e o
+     fundo do botão. Subir o vão e não encolher o expansor é de
+     propósito: o alvo do ✕ continua com os 44px, e quem paga são 8px de
+     altura da linha. */
+  gap: 10px;
   flex-shrink: 0;
 }
 .pv-add { white-space: normal; text-align: center; line-height: 1.25; }
