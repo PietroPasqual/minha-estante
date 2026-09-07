@@ -222,3 +222,44 @@ Nenhum dos 4.400 testes viu, porque nenhum deles mede pixel:
 E um quarto, de produto: numa estante VAZIA, a barra da meta semanal
 dizia "0 / 30 — faltam 30 capítulos" e a dica rotativa falava de pastas,
 as duas em cima do convite para adicionar a primeira obra.
+
+## Os percursos da descoberta
+
+`percursos-descoberta.mjs` é o vizinho de trabalho diferente destes
+arquivos: em vez de fotografar, ele PERCORRE. Encontrar, conhecer e
+adicionar uma obra atravessa quatro telas, três fontes de dados e a fila
+do offline, e teste de unidade não vê esse caminho inteiro — ele vê cada
+peça isolada, com as outras dubladas.
+
+Do `app-react`:
+
+```
+VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
+  VITE_SUPABASE_ANON_KEY=demo npx vite build
+npx vite preview --port 4173 --host 127.0.0.1 &
+node ../docs/telas/percursos-descoberta.mjs
+```
+
+Ele sai 0 com tudo verde e 1 na primeira falha, e escreve as fotos da
+execução em `/tmp` — elas são prova de uma rodada, não arquivo do
+projeto. Os dez percursos: a ficha e a adição em "Em alta"; reconhecer
+nas populares uma obra que já é sua e abrir o registro certo; levar o
+termo da busca da estante ao catálogo, filtrar e adicionar; trocar termo
+e tipo rápido e receber a resposta do último; não achar nada e cair no
+cadastro com o termo preservado; o "Para você" com justificativa,
+dispensar e desfazer; uma seção falhando sem levar as outras; adicionar
+offline e sincronizar sem duplicar; sair e trocar de conta; e teclado,
+foco, fechamento e rolagem nas três larguras e nos dois temas.
+
+Mais seis conferências de integração que o enunciado da descoberta pede
+por nome: consulta repetida ao trocar de aba, detalhe carregado à toa,
+teto de paginação da busca, unidade certa por tipo, a mediana da
+comunidade não virando total oficial da obra, e o resto do app (cadastro,
+progresso, navegação) de pé.
+
+**O que ele pegou**, e nenhum dos 4.800 testes de unidade pegava: com a
+ficha aberta pelo teclado, o foco continuava no botão que a abriu —
+atrás de um `aria-modal="true"`. Só o primeiro Tab entrava no diálogo.
+Corrigido no `useFocoPreso`, que agora leva o foco para a caixa ao abrir
+(a caixa, e não o primeiro botão: a ficha abre com Enter, e pousar numa
+ação faria o segundo Enter executá-la).
