@@ -573,3 +573,23 @@
   color: var(--muted);
 }
 .pv-genero.on { border-style: solid; border-color: var(--ink); background: var(--surface); color: var(--ink); }
+
+/* O cabeçalho da seção e o "trocar" na mesma linha: a ação pertence à
+   lista inteira, e é ali que ela é procurada. O `CabecalhoSecao` cresce
+   e empurra o botão para a direita. */
+.pv-cabecalho { display: flex; align-items: flex-start; gap: 10px; }
+.pv-cabecalho > :first-child { flex: 1 1 auto; min-width: 0; }
+.pv-trocar {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  border: 1.5px solid rgba(var(--ink-rgb), 0.45);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pv-trocar:disabled { opacity: 0.5; cursor: default; }

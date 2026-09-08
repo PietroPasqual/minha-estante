@@ -7,6 +7,10 @@ import {
   lerPreferencias,
   tipoParaVoce,
   tiposParaVoce,
+  FONTE_DO_TIPO,
+  TIPOS_RECOMENDAVEIS,
+  sementesParaVoce,
+  NOTA_DE_SEMENTE,
   QUANTOS_GENEROS,
 } from "./gostos";
 
@@ -86,11 +90,11 @@ describe("tipoParaVoce", () => {
     );
   });
 
-  // A fonte de candidatos é o AniList, que não cobre série ocidental nem
-  // filme: recomendar anime com rótulo de série seria pior que não
-  // recomendar. Quem só tem esses tipos cai na seleção alternativa.
-  it("ignora os tipos que a fonte de candidatos não cobre", () => {
-    expect(tipoParaVoce([obra(1, { tipo: "serie" }), obra(2, { tipo: "filme" })])).toBe(null);
+  // Série e filme ENTRAM agora: o AniList não os cobre, mas o TMDB sim,
+  // e cada tipo pergunta a quem o cobre (ver `FONTE_DO_TIPO`). Antes
+  // disso eles ficavam de fora da recomendação inteira.
+  it("série e filme também são recomendáveis", () => {
+    expect(tipoParaVoce([obra(1, { tipo: "serie" }), obra(2, { tipo: "filme" })])).toBe("serie");
     expect(tipoParaVoce([obra(1, { tipo: "serie" }), obra(2, { tipo: "manga" })])).toBe("manga");
   });
 
@@ -134,12 +138,86 @@ describe("tiposParaVoce", () => {
     expect(tiposParaVoce(estante, 2)).toHaveLength(2);
   });
 
-  it("ignora os tipos que a fonte de candidatos não cobre", () => {
-    expect(tiposParaVoce([obra(1, { tipo: "serie" }), obra(2, { tipo: "filme" })])).toEqual([]);
+  it("devolve série e filme como qualquer outro tipo", () => {
+    expect(tiposParaVoce([obra(1, { tipo: "serie" }), obra(2, { tipo: "filme" })])).toEqual([
+      "serie",
+      "filme",
+    ]);
+  });
+
+  // Cada tipo pergunta a quem o cobre de verdade — é isso que permitiu
+  // série, dorama e filme entrarem sem virar anime com rótulo errado.
+  it("cada tipo sabe qual fonte responde por ele", () => {
+    for (const t of ["manga", "anime", "livro"]) expect(FONTE_DO_TIPO[t]).toBe("anilist");
+    for (const t of ["serie", "dorama", "filme"]) expect(FONTE_DO_TIPO[t]).toBe("tmdb");
+    // Sem tipo de fora da lista: um tipo sem fonte viraria consulta que
+    // nunca acha nada, em silêncio.
+    expect(Object.keys(FONTE_DO_TIPO).sort()).toEqual([...TIPOS_RECOMENDAVEIS].sort());
   });
 
   it("estante vazia não tem tipo nenhum", () => {
     expect(tiposParaVoce([])).toEqual([]);
+  });
+});
+
+// ---------- a semente: a obra de que você gostou ----------
+// "Fantasia" cabe em Berserk e em Sailor Moon. A obra que você deu 9
+// não cabe em qualquer coisa — e é por isso que ela é o sinal mais forte
+// que este app tem.
+describe("sementesParaVoce", () => {
+  const comVinculo = (n, extra) => obra(n, { midia_id: `m${n}`, ...extra });
+
+  it("a frase nomeia a obra, e é verificável", () => {
+    const [primeira] = sementesParaVoce([comVinculo(1, { name: "Berserk", rating: 9 })]);
+    expect(primeira.motivo).toBe("Porque você gostou de Berserk");
+    expect(primeira.base).toBe("semente");
+    expect(primeira.obra.name).toBe("Berserk");
+  });
+
+  it("nota baixa não é semente — «gostei» viraria força de expressão", () => {
+    expect(sementesParaVoce([comVinculo(1, { rating: NOTA_DE_SEMENTE - 1 })])).toEqual([]);
+    expect(sementesParaVoce([comVinculo(2, { rating: NOTA_DE_SEMENTE })])).toHaveLength(1);
+  });
+
+  // Sem vínculo não há id, e sem id não há o que perguntar ao catálogo.
+  // Não é falha: é a maior parte da estante de hoje, e o caminho por
+  // gênero continua existindo para ela.
+  it("obra sem vínculo no catálogo não vira semente", () => {
+    expect(sementesParaVoce([obra(1, { rating: 10, midia_id: null })])).toEqual([]);
+  });
+
+  it("a nota mais alta vem primeiro", () => {
+    const [primeira] = sementesParaVoce([
+      comVinculo(1, { name: "Boa", rating: 8 }),
+      comVinculo(2, { name: "Melhor", rating: 10 }),
+    ]);
+    expect(primeira.obra.name).toBe("Melhor");
+  });
+
+  // Sem desempate fixo, a seção troca de semente entre uma abertura e
+  // outra com a mesma estante.
+  it("empate de nota resolve sempre igual", () => {
+    const empate = [comVinculo(1, { rating: 9 }), comVinculo(2, { rating: 9 })];
+    const ida = sementesParaVoce(empate).map((s) => s.obra.id);
+    const volta = sementesParaVoce([...empate].reverse()).map((s) => s.obra.id);
+    expect(ida).toEqual(volta);
+  });
+
+  // ---------- é isto que faz "Trocar" trocar ----------
+  // Girar, e não cortar: com dez obras bem avaliadas, a segunda rodada
+  // deve perguntar por OUTRAS duas, e não repetir as mesmas.
+  it("a rodada gira as sementes", () => {
+    const estante = [1, 2, 3, 4].map((n) => comVinculo(n, { name: `Obra ${n}`, rating: 9 }));
+    const primeira = sementesParaVoce(estante, 0).map((s) => s.obra.id);
+    const segunda = sementesParaVoce(estante, 1).map((s) => s.obra.id);
+    expect(segunda).not.toEqual(primeira);
+    // E volta ao começo depois de dar a volta — sem estourar a lista.
+    expect(sementesParaVoce(estante, 4).map((s) => s.obra.id)).toEqual(primeira);
+  });
+
+  it("estante vazia não tem semente", () => {
+    expect(sementesParaVoce([])).toEqual([]);
+    expect(sementesParaVoce(undefined)).toEqual([]);
   });
 });
 

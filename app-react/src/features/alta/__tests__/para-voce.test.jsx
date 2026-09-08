@@ -7,16 +7,24 @@ vi.mock("../../../services/feedService", () => ({
 }));
 
 const popularesPorGenero = vi.hoisted(() => vi.fn(async () => []));
+const popularesPorGeneroTmdb = vi.hoisted(() => vi.fn(async () => []));
+const parecidasCom = vi.hoisted(() => vi.fn(async () => []));
 const esperaDoAniList = vi.hoisted(() => vi.fn(() => 0));
 vi.mock("../../../services/capitulosService", () => ({
   buscarSugestoes: vi.fn(async () => []),
   esperaDoAniList: (...a) => esperaDoAniList(...a),
   popularesPorGenero: (...a) => popularesPorGenero(...a),
+  popularesPorGeneroTmdb: (...a) => popularesPorGeneroTmdb(...a),
+  parecidasCom: (...a) => parecidasCom(...a),
 }));
 
+// O catálogo devolve o id do AniList de cada obra vinculada — é dele
+// que sai a pergunta "quem gostou desta, gostou de quê?".
+const idsDoAniList = vi.hoisted(() => vi.fn(async () => new Map()));
 vi.mock("../../../services/midiasService", () => ({
   buscarMidia: vi.fn(async () => null),
   vincular: vi.fn(async () => null),
+  idsDoAniList: (...a) => idsDoAniList(...a),
 }));
 vi.mock("../../../services/notasService", () => ({ notasDaComunidade: vi.fn(async () => ({})) }));
 vi.mock("../../../lib/media", () => ({
@@ -87,6 +95,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   popularesPorGenero.mockReset();
   popularesPorGenero.mockResolvedValue([sug(1), sug(2)]);
+  popularesPorGeneroTmdb.mockReset();
+  popularesPorGeneroTmdb.mockResolvedValue([]);
+  parecidasCom.mockReset();
+  parecidasCom.mockResolvedValue([]);
+  idsDoAniList.mockReset();
+  // Sem vínculo por padrão: a estante de teste recomenda por gênero, que
+  // é o caminho de quem não tem obra vinculada — a maioria hoje.
+  idsDoAniList.mockResolvedValue(new Map());
   esperaDoAniList.mockReset();
   esperaDoAniList.mockReturnValue(0);
   adicionarDoCatalogo.mockReset();
@@ -270,7 +286,7 @@ describe("estante de mais de um tipo", () => {
   it("o subtítulo nomeia os dois tipos", async () => {
     const { container } = montar(ESTANTE_MISTA);
     await waitFor(() => expect(popularesPorGenero).toHaveBeenCalledTimes(2));
-    expect(container.textContent).toMatch(/populares de mangá\/manhwa e anime/i);
+    expect(container.textContent).toMatch(/de mangá\/manhwa e anime/i);
   });
 
   // Com três, "mangá e anime e livro" é o que ninguém escreve — a
@@ -284,7 +300,7 @@ describe("estante de mais de um tipo", () => {
       obra(5, { tipo: "livro", tags: ["Fantasia"], rating: 9 }),
     ]);
     await waitFor(() => expect(popularesPorGenero).toHaveBeenCalledTimes(3));
-    expect(container.textContent).toMatch(/populares de mangá\/manhwa, anime e livro/i);
+    expect(container.textContent).toMatch(/de mangá\/manhwa, anime e livro/i);
   });
 
   it("adicionar um card de anime chama a mesma ação, com o tipo certo", async () => {
@@ -369,10 +385,13 @@ describe("estante de mais de um tipo", () => {
 // lista vazia de novo. O botão de recarregar aqui PEDE MAIS (um `limite`
 // maior é uma chave de cache diferente), que é o que de fato pode trazer
 // candidato novo.
-describe("recarregar depois de dispensar tudo", () => {
-  it("pede um lote maior, e o novo candidato aparece", async () => {
-    popularesPorGenero.mockImplementation(async (_g, _tipo, limite) =>
-      limite >= 24 ? [sug(1), sug(2)] : [sug(1)]
+describe("trocar sugestões", () => {
+  // A PÁGINA é o que muda: pedir de novo o mesmo lote bateria no mesmo
+  // cache de 24h e devolveria a mesma lista — dispensada, é uma lista
+  // vazia de novo.
+  it("depois de dispensar tudo, buscar novas pede a página seguinte", async () => {
+    popularesPorGenero.mockImplementation(async (_g, _tipo, _n, pagina) =>
+      pagina > 1 ? [sug(2)] : [sug(1)]
     );
     const { container, getByRole } = montar(ESTANTE_DE_FANTASIA);
     await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
@@ -380,18 +399,92 @@ describe("recarregar depois de dispensar tudo", () => {
     fireEvent.click(getByRole("button", { name: "Não tenho interesse em Alfa candidata" }));
     await waitFor(() => expect(container.textContent).toMatch(/sem sugestão nova por ora/i));
 
-    const botao = getByRole("button", { name: "Buscar novas sugestões" });
-    fireEvent.click(botao);
+    fireEvent.click(getByRole("button", { name: "Buscar novas sugestões" }));
 
-    // O segundo pedido, maior, e não o mesmo de antes.
-    await waitFor(() => expect(popularesPorGenero.mock.calls.some((c) => c[2] >= 24)).toBe(true));
+    await waitFor(() => expect(popularesPorGenero.mock.calls.some((c) => c[3] > 1)).toBe(true));
     await waitFor(() => expect(container.textContent).toContain("Beta candidata"));
   });
 
-  it("sem nada para dispensar, o botão de recarregar não aparece", async () => {
-    const { container } = montar(ESTANTE_DE_FANTASIA);
+  // ---------- e sem precisar dispensar nada ----------
+  // O botão do cabeçalho existe para quem só quer ver outra coisa.
+  it("o «trocar» do cabeçalho está sempre à mão", async () => {
+    popularesPorGenero.mockImplementation(async (_g, _tipo, _n, pagina) =>
+      pagina > 1 ? [sug(3)] : [sug(1)]
+    );
+    const { container, getByRole } = montar(ESTANTE_DE_FANTASIA);
     await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
-    expect(container.textContent).not.toMatch(/buscar novas sugestões/i);
+
+    fireEvent.click(getByRole("button", { name: /Trocar/ }));
+    await waitFor(() => expect(container.textContent).toContain("Gama candidata"));
+    expect(container.textContent).not.toContain("Alfa candidata");
+  });
+});
+
+// ---------- a recomendação boa: "quem gostou desta, gostou daquela" ----------
+// Gênero diz pouco: "Fantasia" cabe em Berserk e em Sailor Moon. A obra
+// que você deu 9 não cabe em qualquer coisa, e é o sinal mais forte que
+// este app tem.
+describe("recomendação por semente", () => {
+  const COM_VINCULO = [
+    obra(1, { name: "Berserk", midia_id: "m1", tags: ["Fantasia"], rating: 10 }),
+    obra(2, { tags: ["Fantasia"], rating: 9 }),
+    obra(3, { tags: ["Fantasia"], rating: 8 }),
+  ];
+
+  it("pergunta ao catálogo pelo id da obra que você gostou", async () => {
+    idsDoAniList.mockResolvedValue(new Map([["m1", 30002]]));
+    parecidasCom.mockResolvedValue([sug(4, { titulo: "Delta parecida" })]);
+    const { container } = montar(COM_VINCULO);
+
+    await waitFor(() => expect(parecidasCom).toHaveBeenCalled());
+    expect(parecidasCom.mock.calls[0][0]).toBe(30002);
+    expect(parecidasCom.mock.calls[0][1]).toBe("manga");
+    await waitFor(() => expect(container.textContent).toContain("Delta parecida"));
+  });
+
+  // A frase é verificável: você deu 10 para Berserk.
+  it("a justificativa nomeia a obra, não o gênero", async () => {
+    idsDoAniList.mockResolvedValue(new Map([["m1", 30002]]));
+    parecidasCom.mockResolvedValue([sug(4, { titulo: "Delta parecida" })]);
+    popularesPorGenero.mockResolvedValue([]);
+    const { container } = montar(COM_VINCULO);
+
+    await waitFor(() => expect(container.textContent).toContain("Delta parecida"));
+    expect(container.textContent).toContain("Porque você gostou de Berserk");
+  });
+
+  // Sem vínculo não há id, e sem id não há pergunta — mas a seção não
+  // fica vazia: o caminho por gênero continua existindo para ela.
+  it("sem obra vinculada, cai no gênero sem reclamar", async () => {
+    idsDoAniList.mockResolvedValue(new Map());
+    const { container } = montar(ESTANTE_DE_FANTASIA);
+
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+    expect(parecidasCom).not.toHaveBeenCalled();
+    expect(popularesPorGenero).toHaveBeenCalled();
+  });
+
+  // O catálogo fora do ar não pode levar a recomendação junto.
+  it("falha ao ler os ids não derruba a seção", async () => {
+    idsDoAniList.mockRejectedValue(new Error("banco caiu"));
+    const { container } = montar(COM_VINCULO);
+
+    await waitFor(() =>
+      expect(container.textContent).toMatch(/não foi possível carregar as sugestões/i)
+    );
+  });
+
+  // Semente e gênero na mesma lista: a de semente abre, porque é a mais
+  // forte — `diversificar` intercala pela ordem das listas.
+  it("a sugestão da semente vem antes da do gênero", async () => {
+    idsDoAniList.mockResolvedValue(new Map([["m1", 30002]]));
+    parecidasCom.mockResolvedValue([sug(4, { titulo: "Delta parecida" })]);
+    popularesPorGenero.mockResolvedValue([sug(1)]);
+    const { container } = montar(COM_VINCULO);
+
+    await waitFor(() => expect(container.querySelectorAll(".pv-item")).toHaveLength(2));
+    const nomes = [...container.querySelectorAll(".pv-nome")].map((e) => e.textContent);
+    expect(nomes[0]).toBe("Delta parecida");
   });
 });
 
@@ -455,17 +548,37 @@ describe("conta nova", () => {
     expect(popularesPorGenero.mock.calls[0][0]).toBe("Fantasy");
   });
 
-  // A fonte de candidatos é o AniList, que não cobre série ocidental nem
-  // filme. Recomendar anime com rótulo de série seria pior que não
-  // recomendar.
-  it("estante só de série e filme não vira recomendação individual", async () => {
+  // ---------- série e filme deixaram de ficar de fora ----------
+  // O AniList não os cobre, e por isso a seção inteira calava para quem
+  // só tinha esses tipos. Quem responde por eles é o TMDB, pelo
+  // /discover — e o gênero vai como NÚMERO, que é como ele fala.
+  it("estante de série e filme recomenda pelo TMDB, e não pelo AniList", async () => {
+    popularesPorGeneroTmdb.mockResolvedValue([sug(1)]);
     const { container } = montar([
       obra(1, { tipo: "serie", tags: ["Drama"], rating: 9 }),
       obra(2, { tipo: "serie", tags: ["Drama"], rating: 9 }),
       obra(3, { tipo: "filme", tags: ["Drama"], rating: 9 }),
     ]);
 
-    await waitFor(() => expect(container.textContent).toMatch(/o que você quer ver por aqui/i));
+    await waitFor(() => expect(popularesPorGeneroTmdb).toHaveBeenCalled());
+    // 18 é "Drama" no TMDB, nas duas listas (filme e série).
+    expect(popularesPorGeneroTmdb.mock.calls[0][0]).toBe(18);
+    expect(["serie", "filme"]).toContain(popularesPorGeneroTmdb.mock.calls[0][1]);
     expect(popularesPorGenero).not.toHaveBeenCalled();
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+  });
+
+  // Gênero que o TMDB não tem naquele catálogo não vira consulta: pedir
+  // o id errado traria uma lista que não é do gênero pedido.
+  it("gênero sem equivalente no TMDB não vira consulta", async () => {
+    const { container } = montar([
+      // "Terror" existe em filme (27) e NÃO existe em série.
+      obra(1, { tipo: "serie", tags: ["Terror"], rating: 9 }),
+      obra(2, { tipo: "serie", tags: ["Terror"], rating: 9 }),
+      obra(3, { tipo: "serie", tags: ["Terror"], rating: 9 }),
+    ]);
+
+    await waitFor(() => expect(container.querySelector(".pv")).toBeTruthy());
+    expect(popularesPorGeneroTmdb).not.toHaveBeenCalled();
   });
 });

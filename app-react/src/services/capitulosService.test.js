@@ -89,6 +89,8 @@ import {
   buscarCapitulos,
   buscarSugestoes,
   popularesPorGenero,
+  popularesPorGeneroTmdb,
+  parecidasCom,
   fonteDe,
   buscarVolumes,
   esperaDoAniList,
@@ -1680,13 +1682,45 @@ describe("populares por gênero", () => {
     global.fetch.mockClear();
   });
 
-  it("pergunta o gênero, o tipo e o limite — e devolve sugestão pronta", async () => {
+  it("pergunta o gênero, o tipo, o limite e a página — e devolve sugestão pronta", async () => {
     filaAniList.push(alPagina([{ titulo: "Frieren", chapters: 139 }]));
     const r = await popularesPorGenero("Fantasy", "manga", 12);
 
-    expect(corpos[0].variables).toEqual({ g: "Fantasy", t: fonteDe("manga").anilist, n: 12 });
-    expect(corpos[0].query).toContain("POPULARITY_DESC");
+    expect(corpos[0].variables).toEqual({
+      g: "Fantasy",
+      t: fonteDe("manga").anilist,
+      n: 12,
+      p: 1,
+    });
     expect(r[0]).toMatchObject({ titulo: "Frieren", total: 139 });
+  });
+
+  // ---------- popularidade pura recomendava o óbvio ----------
+  // Quem tem trinta obras de fantasia já viu (ou já tem) as dez mais
+  // famosas do gênero. Nota alta ENTRE o que tem público é outra
+  // pergunta — e o piso de popularidade é o que impede a obra de trinta
+  // votos e média 9 de liderar por acaso estatístico.
+  it("ordena por nota, com piso de popularidade", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren" }]));
+    await popularesPorGenero("Fantasy", "manga", 12);
+
+    expect(corpos[0].query).toContain("SCORE_DESC");
+    expect(corpos[0].query).toContain("popularity_greater");
+    expect(corpos[0].query).not.toContain("POPULARITY_DESC");
+  });
+
+  // A página entra na CHAVE do cache, e não só na consulta: sem isso,
+  // "Trocar sugestões" reencontraria a resposta guardada há 24h.
+  it("página diferente é consulta diferente", async () => {
+    filaAniList.push(alPagina([{ titulo: "Primeira" }]));
+    filaAniList.push(alPagina([{ titulo: "Segunda" }]));
+
+    const p1 = await popularesPorGenero("Fantasy", "manga", 12, 1);
+    const p2 = await popularesPorGenero("Fantasy", "manga", 12, 2);
+
+    expect(corpos[1].variables.p).toBe(2);
+    expect(p1[0].titulo).toBe("Primeira");
+    expect(p2[0].titulo).toBe("Segunda");
   });
 
   it("sem gênero, não sai da máquina", async () => {
@@ -1736,5 +1770,138 @@ describe("populares por gênero", () => {
     await expect(popularesPorGenero("Fantasy", "manga")).resolves.toEqual([]);
     expect(esperaDoAniList()).toBe(30);
     relogio.mockRestore();
+  });
+});
+
+// ---------- "quem gostou desta, gostou daquela" ----------
+// O sinal mais forte da recomendação, e o que substitui "populares do
+// gênero" quando existe obra avaliada com vínculo.
+describe("parecidas com uma obra", () => {
+  beforeEach(() => {
+    filaManga = [];
+    filaAniList = [];
+    corpos = [];
+    global.fetch.mockClear();
+  });
+
+  const recomendacoes = (itens) => ({
+    data: {
+      Media: {
+        recommendations: {
+          nodes: itens.map((i) => ({
+            mediaRecommendation: {
+              id: i.id,
+              type: i.type || "MANGA",
+              title: { english: i.titulo, romaji: i.titulo },
+              status: "RELEASING",
+              coverImage: { large: "capa.jpg" },
+              startDate: { year: 2013 },
+              chapters: i.chapters ?? 100,
+              isAdult: i.isAdult ?? false,
+            },
+          })),
+        },
+      },
+    },
+  });
+
+  it("pergunta pelo id da obra e devolve sugestão pronta", async () => {
+    filaAniList.push(recomendacoes([{ id: 7, titulo: "Vinland Saga", chapters: 199 }]));
+    const r = await parecidasCom(30002, "manga");
+
+    expect(corpos[0].variables).toEqual({ id: 30002, n: 12, p: 1 });
+    expect(corpos[0].query).toContain("recommendations");
+    expect(r[0]).toMatchObject({ titulo: "Vinland Saga", total: 199 });
+  });
+
+  // O AniList recomenda o ANIME de um mangá, e vice-versa. Um anime com
+  // rótulo de mangá na estante seria obra errada com contagem errada.
+  it("recomendação de outro tipo não passa", async () => {
+    filaAniList.push(
+      recomendacoes([
+        { id: 7, titulo: "Fica", type: "MANGA" },
+        { id: 8, titulo: "Sai", type: "ANIME" },
+      ])
+    );
+    const r = await parecidasCom(30002, "manga");
+    expect(r.map((s) => s.titulo)).toEqual(["Fica"]);
+  });
+
+  it("obra adulta não passa", async () => {
+    filaAniList.push(
+      recomendacoes([
+        { id: 7, titulo: "Ok" },
+        { id: 8, titulo: "Não", isAdult: true },
+      ])
+    );
+    expect((await parecidasCom(30002, "manga")).map((s) => s.titulo)).toEqual(["Ok"]);
+  });
+
+  it("sem id, não sai da máquina", async () => {
+    expect(await parecidasCom(null, "manga")).toEqual([]);
+    expect(await parecidasCom(0, "manga")).toEqual([]);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("o catálogo respondendo 500 SOBE, como nas outras consultas", async () => {
+    global.fetch.mockResolvedValueOnce({ ok: false, status: 500 });
+    await expect(parecidasCom(30002, "manga")).rejects.toThrow();
+  });
+});
+
+// ---------- série, dorama e filme: o TMDB responde por eles ----------
+// Eles ficavam fora da recomendação inteira porque o AniList não os
+// cobre. O /discover cobre — e a Edge Function que ainda não conhece o
+// modo novo é tratada como fonte não configurada, não como erro.
+describe("populares por gênero no TMDB", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    global.fetch.mockClear();
+  });
+
+  const resposta = (nomes) => ({
+    data: {
+      midia: "tv",
+      descoberta: true,
+      resultados: nomes.map((n, i) => ({
+        id: 100 + i,
+        name: n,
+        overview: "",
+        poster_path: "/p.jpg",
+        first_air_date: "2020-01-01",
+      })),
+    },
+    error: null,
+  });
+
+  it("manda o gênero como número, com o tipo e a página", async () => {
+    invoke.mockResolvedValue(resposta(["Breaking Bad"]));
+    const r = await popularesPorGeneroTmdb(18, "serie", 12, 2);
+
+    expect(invoke.mock.calls[0][0]).toBe("buscar-tmdb");
+    expect(invoke.mock.calls[0][1].body).toEqual({ genero: 18, tipo: "serie", pagina: 2 });
+    expect(r[0]).toMatchObject({ titulo: "Breaking Bad" });
+  });
+
+  it("sem gênero, não sai da máquina", async () => {
+    expect(await popularesPorGeneroTmdb(null, "serie")).toEqual([]);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  // A função ANTIGA não conhece `genero` e responde "nome muito curto".
+  // Publicar habilita; não publicar não quebra nada.
+  it("função sem o modo novo é fonte não configurada, e não erro", async () => {
+    invoke.mockResolvedValue({ data: { erro: "nome muito curto" }, error: null });
+    await expect(popularesPorGeneroTmdb(18, "serie")).resolves.toEqual([]);
+  });
+
+  it("sem a chave do TMDB, idem", async () => {
+    invoke.mockResolvedValue({ data: { semChave: true }, error: null });
+    await expect(popularesPorGeneroTmdb(18, "serie")).resolves.toEqual([]);
+  });
+
+  it("função fora do ar não derruba a recomendação", async () => {
+    invoke.mockRejectedValue(new Error("sem função"));
+    await expect(popularesPorGeneroTmdb(18, "serie")).resolves.toEqual([]);
   });
 });

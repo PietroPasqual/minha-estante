@@ -170,3 +170,64 @@ export function aOferecer(generos, tagsAtuais) {
   }
   return saida;
 }
+
+// ---------- e o caminho de volta para o TMDB, que fala por NÚMERO ----------
+// Série, dorama e filme não vivem no AniList (ele é catálogo de animação
+// japonesa), e por isso ficavam fora da recomendação inteira. Quem cobre
+// os três é o TMDB — e lá o gênero não é texto: é um id numérico, e os
+// ids de FILME e de SÉRIE são listas diferentes.
+//
+// "Ação" é 28 em filme; em série ela nem existe sozinha — o TMDB junta
+// em "Action & Adventure" (10759). "Terror" tem 27 em filme e NADA em
+// série: seriado de terror é catalogado em Mistério lá. Por isso o mapa
+// tem duas colunas, e `null` onde o TMDB não tem equivalente honesto —
+// devolver o id errado encheria a lista de coisa fora do gênero pedido.
+//
+// A lista é fechada e estável (o TMDB publica as duas em
+// /genre/movie/list e /genre/tv/list) — por isso mora aqui, escrita, em
+// vez de custar uma requisição por abertura da aba.
+// As chaves passam pelo `chaveDeGenero` na construção, e não estão
+// escritas sem acento aqui: a busca normaliza (tira acento, baixa a
+// caixa), e um mapa com "ação" literal nunca seria encontrado por uma
+// chave "acao". Escrever com acento e normalizar UMA vez mantém a
+// tabela legível e a busca correta — foi assim que "Ação" voltava nula.
+const DO_TMDB = new Map(
+  [
+    //                  filme  série
+    ["ação", [28, 10759]],
+    ["aventura", [12, 10759]],
+    ["comédia", [35, 35]],
+    ["drama", [18, 18]],
+    ["fantasia", [14, 10765]],
+    ["terror", [27, null]],
+    ["mistério", [9648, 9648]],
+    ["romance", [10749, null]],
+    ["ficção científica", [878, 10765]],
+    ["crime", [80, 80]],
+    ["histórico", [36, null]],
+    ["música", [10402, null]],
+    ["suspense", [53, null]],
+    ["família", [10751, 10751]],
+    ["guerra", [10752, 10768]],
+    ["faroeste", [37, 37]],
+    ["animação", [16, 16]],
+    ["documentário", [99, 99]],
+  ].map(([nome, ids]) => [chaveDeGenero(nome), ids])
+);
+
+/**
+ * O id do gênero no TMDB, ou `null` quando ele não tem equivalente
+ * naquele catálogo — "Terror" em série é o caso: pedir o id errado
+ * traria uma lista que não é do gênero pedido.
+ *
+ * @param {string} portugues  o gênero como o app escreve
+ * @param {"filme"|"serie"|"dorama"} tipo
+ * @returns {number|null}
+ */
+export function generoDoTmdb(portugues, tipo) {
+  const par = DO_TMDB.get(chaveDeGenero(portugues));
+  if (!par) return null;
+  // Dorama é série no TMDB — o que o separa é o país de origem, e isso
+  // é filtro de outra natureza (ver `descobrirNoTmdb`).
+  return tipo === "filme" ? par[0] : par[1];
+}
