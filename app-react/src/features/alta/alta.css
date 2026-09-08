@@ -182,8 +182,18 @@
   object-fit: cover;
   border: 2px solid var(--ink);
   border-radius: 7px;
-  display: block;
 }
+/* ---------- e sem `display` aqui ----------
+   A regra acima tinha um `display: block`, copiado do `.tile-cover`. Ela
+   é mais específica que o `.cover-ph` do index.css, e o `.cover-ph` é
+   quem manda a caixa da obra SEM capa ser flex e centrar a inicial:
+   apagar isso jogava a letra para fora da capa. Medido no Chromium: com
+   o `block`, o "O" era desenhado 17px ACIMA do topo da capa, para fora
+   do cartão. Apontado pelo review do Codex.
+
+   E o `block` não fazia falta: ele existe no tile para matar o vão que o
+   navegador reserva embaixo de uma imagem inline, e aqui quem já mata
+   esse vão é o `line-height: 0` do `.popular-capa`, logo abaixo. */
 /* A posição na lista. É o que faz a tira se ler como um ranking — que é
    o que ela é — em vez de um punhado de capas. */
 .popular-posicao {

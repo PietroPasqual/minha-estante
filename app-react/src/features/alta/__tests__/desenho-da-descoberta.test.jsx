@@ -218,3 +218,29 @@ describe("o botão manda para a estante com as palavras do app", () => {
     }
   });
 });
+
+// ---------- a obra SEM capa continua com a inicial no meio ----------
+// Apontado pelo review do Codex. O `Capa` desenha um `span.cover.cover-ph`
+// quando não há imagem, e quem o centra é o `.cover-ph` do index.css, que
+// pede `display: flex`. Uma regra de capa mais específica que declare
+// `display` apaga isso — e, com o `line-height: 0` do `.popular-capa` por
+// cima, a inicial vai parar FORA da capa: medido no Chromium, 17px acima
+// do topo dela, para fora do cartão.
+describe("a capa da tira não desmancha o lugar da inicial", () => {
+  it("a regra da capa não declara display", () => {
+    const capa = semComentario(css).match(/\.popular-card \.cover\s*\{([^}]*)\}/)[1];
+    expect(
+      capa,
+      "declarar `display` aqui vence o `.cover-ph` do index.css, que é quem centra a inicial"
+    ).not.toMatch(/display:/);
+  });
+
+  // O `display: block` do `.tile-cover` existe para matar o vão que o
+  // navegador reserva embaixo de uma imagem inline. Aqui quem mata é o
+  // `line-height: 0` do envelope — e é por isso que a capa pode passar
+  // sem `display`.
+  it("porque quem mata o vão da imagem é o envelope", () => {
+    const env = semComentario(css).match(/\.popular-capa\s*\{([^}]*)\}/)[1];
+    expect(env).toMatch(/line-height:\s*0/);
+  });
+});
