@@ -118,7 +118,17 @@ export default function ParaVoce() {
   // O `useParaVoce` valida o filtro contra os tipos que ele mesmo
   // calcula (ver o cabeçalho dele) — aqui ele só recebe o que a pessoa
   // apertou por último, mesmo que já não exista mais.
-  const { itens, tipos, podeRecomendar, carregando, erro, vazio, espera, trocar } = useParaVoce({
+  const {
+    itens,
+    tipos,
+    tiposSemPergunta,
+    podeRecomendar,
+    carregando,
+    erro,
+    vazio,
+    espera,
+    trocar,
+  } = useParaVoce({
     obras,
     escolhidos: prefs.generos,
     dispensadas: prefs.dispensadas,
@@ -209,6 +219,20 @@ export default function ParaVoce() {
   // fileira de "Todos" e "Mangá/Manhwa" não decide nada.
   const filtroAtivo = tipos.includes(filtroTipo) ? filtroTipo : null;
 
+  // ---------- e quando não houve o que perguntar, ela DIZ isso ----------
+  // Um tipo cujos gêneros não existem na fonte dele (ver
+  // `tiposSemPergunta`) volta vazio sem nenhuma consulta ter acontecido.
+  // Dizer ali "você já tem ou já dispensou" seria falar da estante da
+  // pessoa por causa de um vocabulário que não bateu — e "Buscar novas
+  // sugestões" ofereceria repetir uma pergunta que nunca foi feita.
+  // Nada a perguntar em tipo NENHUM: aqui "Trocar" é um botão morto —
+  // girar a rodada não muda um conjunto vazio de combinações.
+  const nadaAPerguntar = tipos.length > 0 && tipos.every((t) => tiposSemPergunta.includes(t));
+  const semPergunta = filtroAtivo ? tiposSemPergunta.includes(filtroAtivo) : nadaAPerguntar;
+  const rotuloSemPergunta = filtroAtivo
+    ? tipoDe({ tipo: filtroAtivo }).label.toLowerCase()
+    : rotuloTipos;
+
   return (
     <section className="pv">
       <div className="pv-cabecalho">
@@ -222,9 +246,16 @@ export default function ParaVoce() {
             avança a página do catálogo — ou seja, faz uma pergunta
             diferente, e não a mesma esperando outra resposta. É o que
             faltava para quem já viu (ou dispensou) o que estava aqui. */}
-        <button type="button" className="pv-trocar" onClick={trocar} disabled={carregando}>
-          ↻ Trocar
-        </button>
+        {/* Some quando não há pergunta nenhuma a fazer: girar a rodada
+            sobre zero combinações devolve o mesmo vazio, e um controle
+            que não pode mudar o resultado é pior que controle nenhum.
+            Com filtro num tipo sem pergunta ele FICA — os outros tipos
+            continuam tendo o que trocar. */}
+        {!nadaAPerguntar && (
+          <button type="button" className="pv-trocar" onClick={trocar} disabled={carregando}>
+            ↻ Trocar
+          </button>
+        )}
       </div>
 
       {tipos.length > 1 && (
@@ -263,7 +294,21 @@ export default function ParaVoce() {
           inteira pertence. */}
       {motivoUnico && <p className="pv-motivo pv-motivo-lista">{motivoUnico}</p>}
 
-      {carregando || erro ? (
+      {semPergunta ? (
+        // ---------- vem ANTES do erro e da pausa, e por quê ----------
+        // `erro` e `espera` são da SEÇÃO: falha de outro tipo, ou o 429
+        // que o AniList pediu. Nenhum dos dois descreve um tipo para o
+        // qual requisição nenhuma saiu — e os dois oferecem "tentar de
+        // novo", que aqui não pode dar em nada. Filtrado num tipo sem
+        // pergunta, a verdade dele vem primeiro.
+        //
+        // Não espera o `carregando` também: não há o que carregar para
+        // este tipo, e um giro antes da mesma frase é só um giro.
+        <p className="alta-estado label-hint">
+          Nenhum gênero da sua estante existe no catálogo de {rotuloSemPergunta} — não houve o que
+          perguntar aqui. Os outros tipos continuam valendo.
+        </p>
+      ) : carregando || erro ? (
         // A mesma peça das outras listas desta tela, com o mesmo
         // "Tentar novamente" e o mesmo texto próprio para quem está sem
         // conexão — ver `EstadoDaSecao`.
