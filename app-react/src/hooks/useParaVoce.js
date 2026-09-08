@@ -1,53 +1,111 @@
 import { useEffect, useMemo, useState } from "react";
-import { esperaDoAniList, popularesPorGenero } from "../services/capitulosService";
-import { generoDoAniList } from "../lib/generos";
-import { diversificar, generosParaVoce, TIPO_PADRAO, tiposParaVoce } from "../lib/gostos";
+import {
+  esperaDoAniList,
+  parecidasCom,
+  popularesPorGenero,
+  popularesPorGeneroTmdb,
+} from "../services/capitulosService";
+import { idsDoAniList } from "../services/midiasService";
+import { generoDoAniList, generoDoTmdb } from "../lib/generos";
+import {
+  diversificar,
+  FONTE_DO_TIPO,
+  generosParaVoce,
+  sementesParaVoce,
+  TIPO_PADRAO,
+  tiposParaVoce,
+} from "../lib/gostos";
 import { indiceDaEstante } from "../lib/vinculoCatalogo";
 
-// A cada "recarregar", o pedido cresce deste tanto — o mesmo desenho do
-// "ver mais" da busca no catálogo (useBuscaCatalogo.js), e pelo mesmo
-// motivo: sem crescer, pedir de novo bate no MESMO cache de 24h (ver
-// `comCache`) e devolve a mesma lista, já toda dispensada.
+// Quantos candidatos pedir de cada consulta. Não cresce mais a cada
+// "trocar": quem quer outra lista recebe outra PÁGINA (ver `rodada`),
+// que traz obras que a tela ainda não mostrou, em vez de um lote maior
+// da mesma resposta.
 const POR_VEZ = 12;
-const TETO = 36;
 
 // ---------- "Para você", montado de peças que já existiam ----------
-// O caminho inteiro, em seis passos, e nenhum deles adivinha nada:
+// Duas perguntas diferentes, feitas ao mesmo tempo, e cada uma com a
+// frase que a explica:
 //
-//   1. `generosParaVoce` lê a estante e devolve até dois gêneros COM a
-//      frase que explica cada um (lib/gostos.js).
-//   2. `tiposParaVoce` lê a MESMA estante e devolve TODOS os tipos
-//      recomendáveis presentes — mangá, anime e livro, os três se a
-//      estante tiver os três — em vez de travar no mais frequente e
-//      nunca mostrar o resto.
-//   3. `generoDoAniList` traduz cada gênero para o nome que a fonte
-//      conhece — o que ela não conhece não vira consulta — e cada par
-//      (gênero, tipo) é UMA pergunta ao catálogo.
-//   4. `popularesPorGenero` pergunta ao AniList, com o mesmo porteiro de
-//      429 e o mesmo cache de 24h da busca.
-//   5. O que já está na sua estante e o que você dispensou saem fora; o
-//      filtro de tipo (escolhido NA TELA, sem nova consulta) entra bem
-//      aqui, antes de cortar franquia — filtrar depois do corte deixaria
-//      um tipo minoritário com menos cards do que ele realmente tem.
-//   6. `diversificar` intercala o que sobrou e corta franquia repetida.
+//   1. SEMENTE — "quem gostou de Berserk também gostou de...". Sai das
+//      obras que VOCÊ avaliou bem (`sementesParaVoce`), e é o sinal mais
+//      forte que este app tem: gênero cabe em qualquer coisa, e uma obra
+//      que você deu 9 não. Depende de vínculo com o catálogo, porque é
+//      dele que sai o id que o AniList entende (`idsDoAniList`).
+//   2. GÊNERO — "populares de Fantasia". É o que sobra quando não há
+//      obra avaliada com vínculo, e continua valendo para os tipos que
+//      não têm semente (série, dorama e filme vêm do TMDB, que responde
+//      por gênero).
 //
-// A justificativa viaja com o item desde o passo 1, e o TIPO viaja desde
-// o passo 3: cada card carrega o motivo e o tipo que o trouxe. É isso
-// que impede a frase (e a unidade — capítulo, episódio, página) de
-// descrever uma coisa enquanto o card mostra outra.
+// As duas viram uma lista só: `diversificar` intercala, e o corte de
+// franquia impede que a seção vire uma prateleira só.
+//
+// Cada tipo pergunta a QUEM O COBRE (ver `FONTE_DO_TIPO`): mangá, anime
+// e livro ao AniList; série, dorama e filme ao TMDB. Era essa a razão de
+// série e filme ficarem fora da recomendação inteira até aqui — não
+// havia fonte honesta para eles, e pedir ANIME ao AniList para
+// recomendar "série" traria anime com rótulo errado.
+//
+// O motivo e o TIPO viajam colados no item desde a consulta: é o que
+// impede a frase (e a unidade — capítulo, episódio, minuto) de descrever
+// uma coisa enquanto o card mostra outra.
+
+// Uma consulta por semente, e só depois de saber o id de cada uma.
+async function candidatosDeSemente(sementes, quantos, pagina) {
+  if (!sementes.length) return [];
+
+  // Uma ida ao banco para todas as sementes, e não uma por obra.
+  const ids = await idsDoAniList(sementes.map((s) => s.obra.midia_id));
+  const uteis = sementes
+    .map((s) => ({ ...s, anilistId: ids.get(s.obra.midia_id), tipo: s.obra.tipo || "manga" }))
+    // Semente só existe onde o AniList responde: o TMDB tem a rota de
+    // recomendação dele, mas ela ainda não passa pela Edge Function —
+    // série e filme continuam pelo gênero, que já os cobre.
+    .filter((s) => s.anilistId && FONTE_DO_TIPO[s.tipo] === "anilist");
+
+  return Promise.all(
+    uteis.map(async (s) => {
+      const lista = await parecidasCom(s.anilistId, s.tipo, quantos, pagina);
+      return lista.map((sug) => ({ sug, motivo: s.motivo, tipo: s.tipo, base: "semente" }));
+    })
+  );
+}
+
+// A consulta por gênero, na fonte que cobre aquele tipo. Gênero que a
+// fonte não conhece não vira consulta: o AniList compara exato, e o TMDB
+// não tem "Terror" em série — pedir o id errado traria uma lista que não
+// é do gênero pedido.
+async function porFonteDoTipo(genero, tipo, quantos, pagina) {
+  if (FONTE_DO_TIPO[tipo] === "tmdb") {
+    const id = generoDoTmdb(genero, tipo);
+    return id ? popularesPorGeneroTmdb(id, tipo, quantos, pagina) : [];
+  }
+  const nome = generoDoAniList(genero);
+  return nome ? popularesPorGenero(nome, tipo, quantos, pagina) : [];
+}
+
+async function candidatosDeGenero(generos, tipos, quantos, pagina) {
+  const combinacoes = generos.flatMap((g) => tipos.map((tipo) => ({ g, tipo })));
+  return Promise.all(
+    combinacoes.map(async ({ g, tipo }) => {
+      const lista = await porFonteDoTipo(g.genero, tipo, quantos, pagina);
+      return lista.map((sug) => ({ sug, motivo: g.motivo, genero: g.genero, tipo, base: g.base }));
+    })
+  );
+}
+
 export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPreferido }) {
   // `escolhidos` chega do armazenamento como array NOVO a cada leitura, e
-  // a referência trocada refaria as duas consultas ao catálogo sem nada
-  // ter mudado. A chave de texto é o que a memória compara.
+  // a referência trocada refaria as consultas ao catálogo sem nada ter
+  // mudado. A chave de texto é o que a memória compara.
   const chaveEscolhidos = (escolhidos || []).join("|");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const generos = useMemo(() => generosParaVoce(obras, escolhidos), [obras, chaveEscolhidos]);
   // Quem marcou um gênero à mão em geral não tem estante — e sem estante
   // não há tipo para ler NELA. A escolha viraria um convite que não liga
-  // nada, então cai no tipo padrão. Já a estante só de série e filme NÃO
-  // cai: lá o silêncio é a resposta certa (ver `tiposParaVoce`). Em
-  // qualquer um dos dois casos o critério é a ESTANTE inteira — todas as
-  // obras que a pessoa tem, e não um recorte de favoritadas.
+  // nada, então cai no tipo padrão. Em qualquer caso o critério é a
+  // ESTANTE inteira — todas as obras que a pessoa tem, e não um recorte
+  // de favoritadas.
   const escolheuAMao = generos.length > 0 && generos[0].base === "escolhido";
   const tipos = useMemo(() => {
     if (tipoPreferido) return [tipoPreferido];
@@ -58,64 +116,73 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
   // O filtro é validado AQUI, contra os tipos que a própria estante tem
   // agora — e não por quem chama. Um tipo que a pessoa filtrou e que
   // sumiu da estante (a última obra dele foi apagada) não pode deixar a
-  // seção presa numa aba vazia para sempre; ele simplesmente deixa de
-  // filtrar, sem exigir que a tela se lembre de limpar a escolha.
+  // seção presa numa aba vazia para sempre.
   const filtroValido = filtroTipo && tipos.includes(filtroTipo) ? filtroTipo : null;
 
   const [resposta, setResposta] = useState(null);
-  // O pedido de "quanto buscar", com a pergunta que ele responde: troca
-  // de gênero ou tipo (nova pergunta) volta ao tamanho padrão; apertar
-  // "recarregar" NA MESMA pergunta pede mais — o `tentativa` garante que
-  // essa segunda tentativa refaça a consulta mesmo quando o tamanho já
-  // bateu no teto (ver comentário no `recarregar`, abaixo).
+  // ---------- a rodada: o que faz "Trocar sugestões" trocar ----------
+  // Ela gira as sementes (outras obras suas viram a pergunta) e avança a
+  // página do catálogo (outras obras voltam como resposta). É por isso
+  // que trocar traz lista nova de verdade, e não a mesma resposta
+  // guardada há 24h: página diferente é chave de cache diferente.
+  //
+  // `tentativa` existe ao lado dela para o caso da FALHA de rede: ali
+  // nada mudou na pergunta, e sem um contador que sempre soma, apertar
+  // "Tentar novamente" não refaria consulta nenhuma.
   const chaveDaPergunta = `${generos.map((g) => g.genero).join(",")}|${tipos.join(",")}`;
-  const [pedido, setPedido] = useState({ chave: chaveDaPergunta, quantos: POR_VEZ, tentativa: 0 });
-  const quantos = pedido.chave === chaveDaPergunta ? pedido.quantos : POR_VEZ;
-  const tentativa = pedido.chave === chaveDaPergunta ? pedido.tentativa : 0;
-  // A pergunta inteira numa string: gêneros, tipos, quantos e tentativa.
-  // Trocar qualquer um faz a consulta de novo; nada mais faz.
-  const pergunta = `${chaveDaPergunta}|${quantos}|${tentativa}`;
+  const [pedido, setPedido] = useState({ chave: chaveDaPergunta, rodada: 0, tentativa: 0 });
+  const mesmaPergunta = pedido.chave === chaveDaPergunta;
+  const rodada = mesmaPergunta ? pedido.rodada : 0;
+  const tentativa = mesmaPergunta ? pedido.tentativa : 0;
+
+  const sementes = useMemo(() => sementesParaVoce(obras, rodada), [obras, rodada]);
+  const chaveDasSementes = sementes.map((s) => s.obra.id).join(",");
+
+  // A pergunta inteira numa string. Trocar qualquer parte dela faz a
+  // consulta de novo; nada mais faz.
+  const pergunta = `${chaveDaPergunta}|${chaveDasSementes}|${rodada}|${tentativa}`;
   const podeRecomendar = generos.length > 0 && tipos.length > 0;
 
   useEffect(() => {
     if (!podeRecomendar) return undefined;
     let vivo = true;
 
-    // Uma pergunta por combinação de gênero e tipo — todas em paralelo:
-    // são consultas independentes, e em série a espera seria a soma.
-    // `generoDoAniList` traduz cada gênero uma vez só; o mesmo nome
-    // serve para todos os tipos.
-    const combinacoes = generos.flatMap((g) => tipos.map((tipo) => ({ g, tipo })));
-    Promise.all(
-      combinacoes.map(async ({ g, tipo }) => {
-        const nome = generoDoAniList(g.genero);
-        if (!nome) return [];
-        const lista = await popularesPorGenero(nome, tipo, quantos);
-        // O motivo e o TIPO entram AQUI, colados no item: é o que
-        // garante que a frase e a unidade do card sejam a regra que o
-        // trouxe, mesmo com tipos misturados na mesma lista.
-        return lista.map((sug) => ({ sug, motivo: g.motivo, genero: g.genero, tipo }));
-      })
-    ).then(
-      (listas) => vivo && setResposta({ pergunta, listas, erro: false, espera: esperaDoAniList() }),
+    // As duas famílias de consulta em paralelo: são independentes, e em
+    // série a espera seria a soma. A página começa em 1 na rodada 0.
+    Promise.all([
+      // A mesma página para as duas famílias: "trocar" troca tudo, e
+      // não só metade da lista.
+      candidatosDeSemente(sementes, POR_VEZ, rodada + 1),
+      candidatosDeGenero(generos, tipos, POR_VEZ, rodada + 1),
+    ]).then(
+      ([deSemente, deGenero]) =>
+        vivo &&
+        setResposta({
+          pergunta,
+          // Semente primeiro: `diversificar` intercala pela ordem das
+          // listas, e o card mais forte deve abrir a seção.
+          listas: [...deSemente, ...deGenero],
+          erro: false,
+          espera: esperaDoAniList(),
+        }),
       () => vivo && setResposta({ pergunta, listas: [], erro: true, espera: esperaDoAniList() })
     );
 
     return () => {
       vivo = false;
     };
-  }, [pergunta, podeRecomendar, generos, tipos, quantos]);
+  }, [pergunta, podeRecomendar, generos, tipos, sementes, rodada]);
 
   const atual = resposta && resposta.pergunta === pergunta ? resposta : null;
 
   // ---------- o que sai da lista, e por quê ----------
   // O que já está na sua estante (a mesma conferência das outras listas,
-  // por vínculo ou por nome e tipo — e o tipo aqui é o do PRÓPRIO item,
-  // não um único tipo da seção), o que você dispensou, e — se a pessoa
-  // filtrou por tipo NA TELA — o que não é esse tipo. Os três saem ANTES
-  // de diversificar: cortar franquia ou filtrar por tipo depois poderia
-  // gastar a vaga de um item que ia ser removido logo em seguida, e um
-  // tipo minoritário sobraria com menos cards do que tinha direito.
+  // por vínculo ou por nome e tipo — e o tipo aqui é o do PRÓPRIO item),
+  // o que você dispensou, e — se a pessoa filtrou por tipo NA TELA — o
+  // que não é esse tipo. Os três saem ANTES de diversificar: cortar
+  // franquia ou filtrar por tipo depois poderia gastar a vaga de um item
+  // que ia ser removido logo em seguida, e um tipo minoritário sobraria
+  // com menos cards do que tinha direito.
   const itens = useMemo(() => {
     if (!atual || atual.erro) return [];
     const indice = indiceDaEstante(obras);
@@ -137,6 +204,7 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
     itens,
     tipos,
     generos,
+    sementes,
     podeRecomendar,
     carregando: podeRecomendar && !atual,
     erro: Boolean(atual && atual.erro),
@@ -147,32 +215,14 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
     // precisa saber diferenciar "acabaram os candidatos" de "o catálogo
     // pediu uma pausa" — a mesma distinção que a busca já faz.
     espera: (atual && atual.espera) || 0,
-    // Ainda dá para pedir mais: some quando o pedido já bateu no teto E
-    // a pergunta é a mesma — depois de trocar de gênero ele volta a
-    // valer, porque a pergunta nova começa do tamanho padrão de novo.
-    podeRecarregar: quantos < TETO,
-    // ---------- por que "recarregar" pede MAIS, e não só de novo ----------
-    // Pedir de NOVO com o mesmo tamanho bate no mesmo cache de 24h (ver
-    // `comCache`, chave por gênero+tipo+quantos) e devolve a MESMA lista
-    // — que, se a pessoa dispensou tudo o que via, é uma lista vazia de
-    // novo. Crescer o pedido é uma chave de cache DIFERENTE, e vai à
-    // rede buscar candidatos que a tela ainda não tinha mostrado.
-    //
-    // O `tentativa` sempre soma, mesmo com o pedido já no teto: sem ele,
-    // apertar de novo numa FALHA de rede (não numa lista dispensada)
-    // ficaria sem efeito nenhum, porque nem gênero, nem tipo, nem
-    // `quantos` teriam mudado para refazer a pergunta.
-    recarregar: () =>
+    // ---------- trocar é uma PERGUNTA nova, não a mesma de novo ----------
+    // Gira as sementes e avança a página. `tentativa` soma junto porque
+    // quem aperta depois de uma falha de rede precisa que a consulta
+    // aconteça mesmo quando a pergunta em si não mudou.
+    trocar: () =>
       setPedido((p) => {
-        const base =
-          p.chave === chaveDaPergunta
-            ? p
-            : { chave: chaveDaPergunta, quantos: POR_VEZ, tentativa: 0 };
-        return {
-          chave: chaveDaPergunta,
-          quantos: Math.min(TETO, base.quantos + POR_VEZ),
-          tentativa: base.tentativa + 1,
-        };
+        const base = p.chave === chaveDaPergunta ? p : { rodada: 0, tentativa: 0 };
+        return { chave: chaveDaPergunta, rodada: base.rodada + 1, tentativa: base.tentativa + 1 };
       }),
   };
 }

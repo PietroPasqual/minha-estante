@@ -118,17 +118,7 @@ export default function ParaVoce() {
   // O `useParaVoce` valida o filtro contra os tipos que ele mesmo
   // calcula (ver o cabeçalho dele) — aqui ele só recebe o que a pessoa
   // apertou por último, mesmo que já não exista mais.
-  const {
-    itens,
-    tipos,
-    podeRecomendar,
-    carregando,
-    erro,
-    vazio,
-    espera,
-    podeRecarregar,
-    recarregar,
-  } = useParaVoce({
+  const { itens, tipos, podeRecomendar, carregando, erro, vazio, espera, trocar } = useParaVoce({
     obras,
     escolhidos: prefs.generos,
     dispensadas: prefs.dispensadas,
@@ -221,11 +211,21 @@ export default function ParaVoce() {
 
   return (
     <section className="pv">
-      <CabecalhoSecao
-        titulo="Para você"
-        nivel={3}
-        subtitulo={`Populares de ${rotuloTipos} nos gêneros que a sua estante mostra.`}
-      />
+      <div className="pv-cabecalho">
+        <CabecalhoSecao
+          titulo="Para você"
+          nivel={3}
+          subtitulo={`De ${rotuloTipos}, a partir do que você já tem e avaliou bem.`}
+        />
+        {/* ---------- trocar não é "tentar de novo" ----------
+            Ele gira as SEMENTES (outras obras suas viram a pergunta) e
+            avança a página do catálogo — ou seja, faz uma pergunta
+            diferente, e não a mesma esperando outra resposta. É o que
+            faltava para quem já viu (ou dispensou) o que estava aqui. */}
+        <button type="button" className="pv-trocar" onClick={trocar} disabled={carregando}>
+          ↻ Trocar
+        </button>
+      </div>
 
       {tipos.length > 1 && (
         // ---------- todos os tipos chegam juntos; filtrar é só escolher o que MOSTRAR ----------
@@ -267,12 +267,7 @@ export default function ParaVoce() {
         // A mesma peça das outras listas desta tela, com o mesmo
         // "Tentar novamente" e o mesmo texto próprio para quem está sem
         // conexão — ver `EstadoDaSecao`.
-        <EstadoDaSecao
-          carregando={carregando}
-          erro={erro}
-          aoTentar={recarregar}
-          oQue="as sugestões"
-        />
+        <EstadoDaSecao carregando={carregando} erro={erro} aoTentar={trocar} oQue="as sugestões" />
       ) : vazio && espera > 0 ? (
         // ---------- pausa do catálogo NÃO é "você já tem tudo" ----------
         // O 429 volta como lista vazia (ver `porGeneroNaRede`), e sem
@@ -284,22 +279,14 @@ export default function ParaVoce() {
         </p>
       ) : vazio ? (
         <p className="alta-estado label-hint">
-          Sem sugestão nova por ora — você já tem (ou já dispensou) as populares desses gêneros.
-          {/* ---------- dispensou tudo? dá para pedir mais ----------
-              "Recarregar" com o MESMO pedido bateria no mesmo cache de
-              24h e devolveria a mesma lista — inteira dispensada, de
-              novo. Este botão pede um lote MAIOR (ver `useParaVoce`),
-              que é o que de fato pode trazer coisa nova. Ele some
-              quando o pedido já bateu no teto: insistir ali não muda o
-              resultado. */}
-          {podeRecarregar && (
-            <>
-              {" "}
-              <button type="button" className="alta-tentar" onClick={recarregar}>
-                Buscar novas sugestões
-              </button>
-            </>
-          )}
+          Sem sugestão nova por ora — você já tem (ou já dispensou) o que este gênero devolveu.{" "}
+          {/* O mesmo "trocar" do cabeçalho, com a palavra que cabe aqui:
+              quem dispensou tudo não quer "trocar", quer que apareça
+              alguma coisa. A ação é a mesma — outra rodada, outra
+              página do catálogo. */}
+          <button type="button" className="alta-tentar" onClick={trocar}>
+            Buscar novas sugestões
+          </button>
         </p>
       ) : (
         <ul className="pv-lista">

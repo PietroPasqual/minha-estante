@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { emPortugues, aOferecer, chaveDeGenero, ehGenero, nomeDeGenero } from "./generos";
+import {
+  emPortugues,
+  aOferecer,
+  chaveDeGenero,
+  ehGenero,
+  nomeDeGenero,
+  generoDoTmdb,
+} from "./generos";
 
 describe("emPortugues", () => {
   it("traduz o que os dois catálogos mandam", () => {
@@ -110,5 +117,38 @@ describe("é gênero ou é rótulo pessoal?", () => {
     expect(nomeDeGenero("Horror")).toBe("Terror");
     expect(nomeDeGenero("slice of life")).toBe("Cotidiano");
     expect(nomeDeGenero("qualquer coisa")).toBe(null);
+  });
+});
+
+// ---------- o TMDB fala por NÚMERO, e em duas listas ----------
+// Série, dorama e filme só entraram na recomendação porque há uma fonte
+// que os cobre. Lá o gênero é id numérico, e as listas de FILME e de
+// SÉRIE são diferentes — "Ação" é 28 em filme e nem existe sozinha em
+// série (o TMDB junta em "Action & Adventure", 10759).
+describe("generoDoTmdb", () => {
+  it("o mesmo gênero tem id diferente em filme e em série", () => {
+    expect(generoDoTmdb("Ação", "filme")).toBe(28);
+    expect(generoDoTmdb("Ação", "serie")).toBe(10759);
+  });
+
+  it("dorama usa a lista de série — o que o separa é o país", () => {
+    expect(generoDoTmdb("Drama", "dorama")).toBe(generoDoTmdb("Drama", "serie"));
+  });
+
+  // Devolver o id errado encheria a lista de coisa fora do gênero
+  // pedido, e isso é pior que não recomendar.
+  it("gênero sem equivalente naquele catálogo devolve null", () => {
+    expect(generoDoTmdb("Terror", "filme")).toBe(27);
+    expect(generoDoTmdb("Terror", "serie")).toBe(null);
+  });
+
+  it("o que não é gênero conhecido não vira id", () => {
+    expect(generoDoTmdb("reler depois", "filme")).toBe(null);
+    expect(generoDoTmdb("", "filme")).toBe(null);
+  });
+
+  it("acento e caixa não mudam a resposta", () => {
+    expect(generoDoTmdb("ficção científica", "filme")).toBe(878);
+    expect(generoDoTmdb("FICCAO CIENTIFICA", "filme")).toBe(878);
   });
 });

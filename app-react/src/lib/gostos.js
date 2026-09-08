@@ -70,14 +70,28 @@ export function generosParaVoce(obras, escolhidos = []) {
 }
 
 // ---------- em que tipo recomendar ----------
-// Os tipos que a fonte de candidatos cobre de verdade (ver
-// `popularesPorGenero`). A recomendação sai em TODOS os que a estante
-// tiver — mangá e anime juntos, se a estante tiver os dois — e não só no
-// mais frequente; travar num só era a queixa que esta lista resolve.
-// Quem só tem série e filme não recebe recomendação de anime com
-// rótulo de série: recebe a seleção alternativa, que a tela identifica
-// como tal.
-export const TIPOS_RECOMENDAVEIS = ["manga", "anime", "livro"];
+// TODOS eles, agora. A recomendação sai em todos os tipos que a estante
+// tiver — travar num só era a primeira queixa, e deixar série, dorama e
+// filme de fora era a segunda.
+//
+// O que mudou para eles entrarem: cada tipo tem uma fonte que o cobre de
+// VERDADE. Mangá, anime e livro perguntam ao AniList; série, dorama e
+// filme perguntam ao TMDB, pelo /discover (ver `popularesPorGeneroTmdb`).
+// Antes disso, "recomendar série" só podia significar pedir ANIME ao
+// AniList e pendurar o rótulo errado — e não recomendar era melhor.
+export const TIPOS_RECOMENDAVEIS = ["manga", "anime", "livro", "serie", "dorama", "filme"];
+
+// Quem pergunta pelo tipo: o AniList entende mangá, anime e livro; o
+// TMDB entende série, dorama e filme. Está aqui, e não espalhado em
+// `if`s pelo hook, porque "quem responde por este tipo?" é UMA pergunta.
+export const FONTE_DO_TIPO = {
+  manga: "anilist",
+  anime: "anilist",
+  livro: "anilist",
+  serie: "tmdb",
+  dorama: "tmdb",
+  filme: "tmdb",
+};
 
 // Quando não há estante nenhuma para ler o tipo, mas a pessoa marcou um
 // gênero à mão: a escolha dela precisa virar consulta em ALGUM tipo, e
@@ -111,6 +125,60 @@ export function tiposParaVoce(obras, max = TIPOS_RECOMENDAVEIS.length) {
 
 export function tipoParaVoce(obras) {
   return tiposParaVoce(obras, 1)[0] || null;
+}
+
+// ---------- a semente: a obra de que você gostou ----------
+// O sinal mais forte que este app tem. "Fantasia" cabe em Berserk e em
+// Sailor Moon, e quem avalia bem uma raramente quer a outra — o gênero
+// diz pouco justamente onde a recomendação precisa dizer muito.
+//
+// A semente é uma obra SUA com nota alta, e o catálogo responde "quem
+// gostou desta, gostou daquelas" (ver `parecidasCom`). A frase que vai
+// para a tela é uma afirmação verificável — "Porque você gostou de
+// Berserk", e você deu 9 para Berserk —, não uma dedução sobre gosto.
+//
+// O piso é 8: abaixo disso "gostei" vira força de expressão. E só entra
+// obra COM vínculo no catálogo, porque é do vínculo que sai o id que a
+// pergunta precisa — quem chama resolve isso (ver `useParaVoce`).
+export const NOTA_DE_SEMENTE = 8;
+
+// Quantas sementes viram consulta por rodada. Duas: cada uma é uma
+// requisição, e a lista final tem oito lugares — três sementes deixariam
+// menos de três vagas para cada uma, e a intercalação perderia sentido.
+export const QUANTAS_SEMENTES = 2;
+
+/**
+ * As obras que valem uma recomendação por semelhança, da nota mais alta
+ * para a mais baixa, cada uma com a frase que a explica.
+ *
+ * `rodada` gira a lista em vez de cortá-la: apertar "Trocar sugestões"
+ * com as mesmas dez obras bem avaliadas deve perguntar por OUTRAS duas,
+ * e não repetir as mesmas duas com outra página.
+ *
+ * @param {object[]} obras
+ * @param {number} rodada
+ * @returns {{ obra: object, motivo: string, base: string }[]}
+ */
+export function sementesParaVoce(obras, rodada = 0) {
+  const boas = (obras || [])
+    .filter((o) => o && o.midia_id && Number(o.rating) >= NOTA_DE_SEMENTE && o.name)
+    // Nota primeiro; entre notas iguais, a ordem do id, que é estável —
+    // sem desempate fixo a seção troca de semente entre uma abertura e
+    // outra com a mesma estante.
+    .sort(
+      (a, b) => Number(b.rating) - Number(a.rating) || String(a.id).localeCompare(String(b.id))
+    );
+
+  if (!boas.length) return [];
+
+  const giro = ((rodada % boas.length) + boas.length) % boas.length;
+  const giradas = [...boas.slice(giro), ...boas.slice(0, giro)];
+
+  return giradas.slice(0, QUANTAS_SEMENTES).map((obra) => ({
+    obra,
+    motivo: `Porque você gostou de ${obra.name}`,
+    base: "semente",
+  }));
 }
 
 // ---------- a franquia, para não recomendar a mesma coisa cinco vezes ----------

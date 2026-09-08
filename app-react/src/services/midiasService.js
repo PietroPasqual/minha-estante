@@ -139,6 +139,40 @@ export async function buscarMidia(id) {
   }
 }
 
+// ---------- os ids externos das obras que a pessoa TEM ----------
+// A recomendação boa parte de uma obra que você gostou ("quem gostou de
+// Berserk também gostou de..."), e para perguntar isso ao AniList é
+// preciso o id DELE — que mora no `ids_externos` da linha do catálogo.
+//
+// Numa consulta só, e não uma por obra: são até dez sementes, e dez
+// idas ao banco para montar uma lista seriam dez esperas em série na
+// abertura da aba.
+//
+// Devolve um Map de `midia_id` para o id do AniList. Obra sem vínculo
+// não entra aqui — e isso é esperado, não é falha: a maior parte da
+// estante de hoje não tem vínculo, e a recomendação por gênero continua
+// existindo para elas.
+export async function idsDoAniList(midiaIds) {
+  const ids = [...new Set((midiaIds || []).filter(Boolean))];
+  if (!ids.length) return new Map();
+
+  const { data, error } = await sb.from("midias").select("id, ids_externos").in("id", ids);
+  // Falha aqui não derruba a recomendação: ela cai para o caminho por
+  // gênero, que não depende de vínculo nenhum.
+  if (error || !data) return new Map();
+
+  const mapa = new Map();
+  for (const linha of data) {
+    const externo = linha && linha.ids_externos;
+    const anilist = externo && externo.anilist;
+    // O jsonb guarda TEXTO (ver `lib/catalogo.js`), e o AniList pede
+    // Int — a conversão é aqui, uma vez, e não em cada chamador.
+    const numero = Number(anilist);
+    if (Number.isFinite(numero) && numero > 0) mapa.set(linha.id, numero);
+  }
+  return mapa;
+}
+
 // Só os testes chamam: o cache é de sessão, e uma sessão de verdade não
 // tem por que esquecê-lo.
 export const esquecerMidias = () => {

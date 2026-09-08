@@ -4,21 +4,25 @@ const { rpc } = vi.hoisted(() => ({ rpc: vi.fn(async () => ({ data: "uuid-1", er
 // A leitura da ficha é a única consulta de TABELA deste service (o resto
 // é RPC), e a cadeia é sempre a mesma: `from → select → eq → maybeSingle`.
 // O dublê devolve `maybeSingle` como uma função que os testes trocam.
-const { maybeSingle, from } = vi.hoisted(() => {
+const { maybeSingle, naLista, from } = vi.hoisted(() => {
   const maybeSingle = vi.fn(async () => ({ data: null, error: null }));
+  // `in` é a consulta em LOTE dos ids externos: ela não termina em
+  // `maybeSingle`, termina na própria promessa.
+  const naLista = vi.fn(async () => ({ data: [], error: null }));
   const cadeia = {
     select: () => cadeia,
     eq: () => cadeia,
+    in: (...a) => naLista(...a),
     maybeSingle: (...a) => maybeSingle(...a),
   };
-  return { maybeSingle, from: vi.fn(() => cadeia) };
+  return { maybeSingle, naLista, from: vi.fn(() => cadeia) };
 });
 vi.mock("../lib/supabase", () => ({ sb: { rpc, from } }));
 
 const { offline } = vi.hoisted(() => ({ offline: vi.fn(() => false) }));
 vi.mock("../lib/fila", () => ({ estaOffline: (...a) => offline(...a) }));
 
-import { vincular, buscarMidia, esquecerMidias } from "./midiasService";
+import { vincular, buscarMidia, idsDoAniList, esquecerMidias } from "./midiasService";
 
 const sug = (extra = {}) => ({
   id: "1",
@@ -203,5 +207,62 @@ describe("buscarMidia", () => {
 
     expect((await buscarMidia("m1")).titulo).toBe("Berserk");
     expect((await buscarMidia("m2")).titulo).toBe("Outra");
+  });
+});
+
+// ---------- o id que a recomendação por semente precisa ----------
+// "Quem gostou de Berserk também gostou de..." só pode ser perguntado ao
+// AniList com o id DELE, que mora no `ids_externos` da linha do catálogo.
+describe("ids do AniList em lote", () => {
+  beforeEach(() => naLista.mockReset());
+
+  it("uma consulta só para todas as sementes", async () => {
+    naLista.mockResolvedValue({
+      data: [
+        { id: "m1", ids_externos: { anilist: "30002" } },
+        { id: "m2", ids_externos: { anilist: "1" } },
+      ],
+      error: null,
+    });
+
+    const mapa = await idsDoAniList(["m1", "m2"]);
+
+    expect(naLista).toHaveBeenCalledTimes(1);
+    expect(naLista.mock.calls[0][1]).toEqual(["m1", "m2"]);
+    // O jsonb guarda TEXTO, e o AniList pede Int: a conversão é aqui.
+    expect(mapa.get("m1")).toBe(30002);
+    expect(mapa.get("m2")).toBe(1);
+  });
+
+  it("id repetido vira um só, e vazio nem consulta", async () => {
+    naLista.mockResolvedValue({ data: [], error: null });
+    await idsDoAniList(["m1", "m1", null]);
+    expect(naLista.mock.calls[0][1]).toEqual(["m1"]);
+
+    naLista.mockClear();
+    expect(await idsDoAniList([])).toEqual(new Map());
+    expect(await idsDoAniList(undefined)).toEqual(new Map());
+    expect(naLista).not.toHaveBeenCalled();
+  });
+
+  // Obra sem vínculo com o AniList (só TMDB, ou nenhum) simplesmente não
+  // entra: não é falha, é a maior parte do catálogo.
+  it("linha sem id do AniList não entra no mapa", async () => {
+    naLista.mockResolvedValue({
+      data: [
+        { id: "m1", ids_externos: { tmdb: "1396" } },
+        { id: "m2", ids_externos: null },
+        { id: "m3", ids_externos: { anilist: "não é número" } },
+      ],
+      error: null,
+    });
+    expect(await idsDoAniList(["m1", "m2", "m3"])).toEqual(new Map());
+  });
+
+  // A recomendação cai para o caminho por gênero, que não depende de
+  // vínculo nenhum — e isso é melhor que a seção inteira falhar.
+  it("falha do banco devolve mapa vazio, sem estourar", async () => {
+    naLista.mockResolvedValue({ data: null, error: { message: "caiu" } });
+    expect(await idsDoAniList(["m1"])).toEqual(new Map());
   });
 });

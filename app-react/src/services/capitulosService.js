@@ -859,10 +859,13 @@ function comoSugestao(lista, campo, padrao = "") {
 // termo que ninguém digita — então a entrada não colide com busca
 // nenhuma, vence em 24h como as outras e sai junto no logout (o prefixo
 // `cache:` é o que o `limparCache` varre).
-export const popularesPorGenero = async (genero, tipo = "manga", limite = 12) => {
+export const popularesPorGenero = async (genero, tipo = "manga", limite = 12, pagina = 1) => {
   if (!genero) return [];
-  const lista = await comCache(`genero:${genero}`, tipo, limite, () =>
-    porGeneroNaRede(genero, tipo, limite)
+  // A PÁGINA entra na chave do cache, e não só na consulta: é ela que
+  // faz "Trocar sugestões" trazer obra diferente em vez de reencontrar
+  // a mesma resposta guardada há 24h.
+  const lista = await comCache(`genero:${genero}:p${pagina}`, tipo, limite, () =>
+    porGeneroNaRede(genero, tipo, limite, pagina)
   );
   // O segundo portão do adulto, o mesmo do `buscarSugestoes` e pelo mesmo
   // motivo: o cache do aparelho pode guardar uma resposta montada antes
@@ -870,19 +873,36 @@ export const popularesPorGenero = async (genero, tipo = "manga", limite = 12) =>
   return (lista || []).filter((s) => s && s.adulto !== true);
 };
 
-async function porGeneroNaRede(genero, tipo, limite) {
+async function porGeneroNaRede(genero, tipo, limite, pagina = 1) {
   const fonte = fonteDe(tipo);
   const res = await anilistFetch(
     // `isAdult: false` é o mesmo portão da busca, do outro lado: o que
     // não vem não gasta requisição nem chega perto da tela.
-    `query ($g: String, $t: MediaType, $n: Int) {
-       Page(perPage: $n) {
-         media(genre: $g, type: $t, sort: POPULARITY_DESC, isAdult: false) {
+    //
+    // ---------- por que não é mais só POPULARITY_DESC ----------
+    // Popularidade pura devolve o que TODO MUNDO já conhece — e quem
+    // tem trinta obras de fantasia na estante já viu (ou já tem) as dez
+    // mais famosas do gênero. `SCORE_DESC` com um piso de popularidade
+    // devolve o que é BEM AVALIADO entre o que tem público de verdade,
+    // que é o que uma recomendação deveria dizer.
+    //
+    // O piso existe porque nota sem público é ruído: obra com trinta
+    // votos e média 9 lidera qualquer ordenação por nota, e não é
+    // recomendação — é acaso estatístico.
+    `query ($g: String, $t: MediaType, $n: Int, $p: Int) {
+       Page(page: $p, perPage: $n) {
+         media(
+           genre: $g
+           type: $t
+           sort: SCORE_DESC
+           isAdult: false
+           popularity_greater: 5000
+         ) {
            ${CAMPOS_SUGESTAO}
          }
        }
      }`,
-    { g: genero, t: fonte.anilist, n: limite }
+    { g: genero, t: fonte.anilist, n: limite, p: Math.max(1, pagina) }
   );
 
   // ---------- pausa é lista vazia; falha é falha ----------
@@ -900,6 +920,110 @@ async function porGeneroNaRede(genero, tipo, limite) {
   const j = await res.json();
   const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
   return comoSugestao(lista, fonte.campo).filter((s) => s.titulo);
+}
+
+// ---------- "quem gostou desta, gostou daquela" ----------
+// A recomendação por GÊNERO diz pouco: "Fantasia" cabe em Berserk e em
+// Sailor Moon, e quem avalia bem uma raramente quer a outra. O AniList
+// guarda, em cada obra, as recomendações que os LEITORES dela fizeram —
+// e é o sinal mais forte que este app tem acesso sem inventar nada.
+//
+// A frase que a tela mostra muda junto: "Porque você gostou de Berserk"
+// é uma afirmação verificável (você deu nota alta para Berserk), e não
+// uma dedução sobre gosto de gênero.
+//
+// `sort: RATING_DESC` ordena pelo quanto a comunidade concordou com a
+// recomendação — não é a nota da obra recomendada, é o peso do "sim,
+// essa combina".
+//
+// O tipo é conferido antes de entrar: o AniList recomenda o ANIME de um
+// mangá (e vice-versa), e um anime com rótulo de mangá na estante seria
+// uma obra errada com contagem errada.
+export const parecidasCom = async (anilistId, tipo = "manga", limite = 12, pagina = 1) => {
+  const id = Number(anilistId);
+  if (!Number.isFinite(id) || id <= 0) return [];
+  // A PÁGINA entra na chave, como na consulta por gênero: sem ela,
+  // "Trocar sugestões" devolveria as mesmas parecidas guardadas há 24h,
+  // e metade da lista não trocaria.
+  const lista = await comCache(`parecidas:${id}:p${pagina}`, tipo, limite, () =>
+    parecidasNaRede(id, tipo, limite, pagina)
+  );
+  return (lista || []).filter((s) => s && s.adulto !== true);
+};
+
+async function parecidasNaRede(id, tipo, limite, pagina = 1) {
+  const fonte = fonteDe(tipo);
+  const res = await anilistFetch(
+    `query ($id: Int, $n: Int, $p: Int) {
+       Media(id: $id) {
+         recommendations(sort: RATING_DESC, page: $p, perPage: $n) {
+           nodes {
+             mediaRecommendation {
+               type
+               ${CAMPOS_SUGESTAO}
+             }
+           }
+         }
+       }
+     }`,
+    { id, n: limite, p: Math.max(1, pagina) }
+  );
+
+  // A mesma regra do `porGeneroNaRede`: pausa do 429 é lista vazia,
+  // falha é falha.
+  if (!res) return [];
+  if (!res.ok) throw new Error("anilist");
+
+  const j = await res.json();
+  const nos =
+    (j &&
+      j.data &&
+      j.data.Media &&
+      j.data.Media.recommendations &&
+      j.data.Media.recommendations.nodes) ||
+    [];
+  const cruas = nos
+    .map((n) => n && n.mediaRecommendation)
+    .filter((m) => m && m.type === fonte.anilist);
+  return comoSugestao(cruas, fonte.campo).filter((s) => s.titulo);
+}
+
+// ---------- e o que o AniList não cobre: série, dorama e filme ----------
+// Eles ficavam FORA da recomendação inteira, e a razão era honesta: o
+// AniList é catálogo de animação japonesa, e pedir ANIME para recomendar
+// "série" traria anime com rótulo de série ocidental.
+//
+// Quem cobre os três é o TMDB, que o app já consulta na busca — e lá o
+// /discover responde exatamente a pergunta da recomendação ("o que é
+// popular neste gênero?"). O gênero vai como NÚMERO (ver
+// `generoDoTmdb`), porque é assim que o TMDB fala.
+//
+// Fonte não configurada (sem chave, função não republicada com o modo
+// novo) devolve lista vazia, e não erro: é a mesma regra do resto deste
+// arquivo — ausência não é falha.
+export const popularesPorGeneroTmdb = async (generoId, tipo = "serie", limite = 12, pagina = 1) => {
+  const id = Number(generoId);
+  if (!Number.isFinite(id) || id <= 0) return [];
+  const lista = await comCache(`tmdb:${id}:p${pagina}`, tipo, limite, () =>
+    descobrirNoTmdb(id, tipo, pagina)
+  );
+  return (lista || []).filter((s) => s && s.adulto !== true).slice(0, limite);
+};
+
+async function descobrirNoTmdb(generoId, tipo, pagina) {
+  try {
+    const { data, error } = await sb.functions.invoke("buscar-tmdb", {
+      body: { genero: generoId, tipo, pagina },
+    });
+    // `erro` aqui é a função ANTIGA respondendo "nome muito curto": ela
+    // não conhece o modo de descoberta ainda. Tratar como fonte não
+    // configurada é o que faz publicar a função ser um ganho, e não
+    // publicá-la não ser um defeito.
+    if (error || !data || data.erro || data.semChave || data.limite) return [];
+    return lerLista(data, tipo);
+  } catch (e) {
+    return [];
+  }
 }
 
 async function sugestoesViaMangaDex(termo, limite) {
