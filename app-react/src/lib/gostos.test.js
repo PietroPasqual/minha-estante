@@ -7,6 +7,8 @@ import {
   lerPreferencias,
   tipoParaVoce,
   tiposParaVoce,
+  generoNaFonteDe,
+  generosDoTipo,
   FONTE_DO_TIPO,
   TIPOS_RECOMENDAVEIS,
   sementesParaVoce,
@@ -293,5 +295,87 @@ describe("preferências guardadas", () => {
     const guardado = gravarPreferencias("u1", { dispensadas: muitas, generos: [] });
     expect(guardado.dispensadas).toHaveLength(200);
     expect(guardado.dispensadas[0]).toBe("50");
+  });
+});
+
+// ---------- cada fonte fala uma língua ----------
+// O AniList é catálogo de animação japonesa e tem "Supernatural",
+// "Psychological", "Slice of Life". A lista de gêneros de SÉRIE do TMDB
+// não tem nenhum dos três — nem "Terror", nem "Romance". Isso não é
+// defeito de ninguém: são catálogos de coisas diferentes.
+//
+// O que era defeito é o que estes testes seguram: os dois gêneros mais
+// fortes da estante iam para TODOS os tipos, então uma estante de mangá
+// — que ranqueia justamente essas palavras — não perguntava NADA ao
+// TMDB. Série e filme apareciam nas fichinhas e voltavam sempre vazios,
+// e a tela dizia "você já tem (ou já dispensou) o que este gênero
+// devolveu", falando da estante da pessoa por causa de um vocabulário
+// que não bateu.
+describe("generoNaFonteDe", () => {
+  it("manda mangá e anime ao AniList, em inglês", () => {
+    expect(generoNaFonteDe("Ação", "manga")).toBe("Action");
+    expect(generoNaFonteDe("Sobrenatural", "anime")).toBe("Supernatural");
+  });
+
+  it("manda série e filme ao TMDB, em número — e são números diferentes", () => {
+    // Ação é "Action" (28) em filme e "Action & Adventure" (10759) em
+    // série: o TMDB separa as listas, e o mapa acompanha.
+    expect(generoNaFonteDe("Ação", "filme")).toBe(28);
+    expect(generoNaFonteDe("Ação", "serie")).toBe(10759);
+  });
+
+  it("devolve null quando a fonte daquele tipo não tem o gênero", () => {
+    // Terror existe em filme e não existe em série, no TMDB.
+    expect(generoNaFonteDe("Terror", "filme")).toBe(27);
+    expect(generoNaFonteDe("Terror", "serie")).toBe(null);
+    // E "Sobrenatural" não existe em nenhum dos dois.
+    expect(generoNaFonteDe("Sobrenatural", "serie")).toBe(null);
+    expect(generoNaFonteDe("Sobrenatural", "filme")).toBe(null);
+  });
+});
+
+describe("generosDoTipo", () => {
+  // O ranking de uma estante de mangá de verdade: as duas primeiras são
+  // palavras do AniList que o TMDB não conhece.
+  const ranking = [
+    { genero: "Sobrenatural", motivo: "m1", base: "notas" },
+    { genero: "Psicológico", motivo: "m2", base: "notas" },
+    { genero: "Ação", motivo: "m3", base: "notas" },
+    { genero: "Fantasia", motivo: "m4", base: "notas" },
+  ];
+
+  it("mangá pega as duas primeiras, que o AniList entende", () => {
+    expect(generosDoTipo(ranking, "manga").map((g) => g.genero)).toEqual([
+      "Sobrenatural",
+      "Psicológico",
+    ]);
+  });
+
+  // A regressão: antes desta função, série recebia "Sobrenatural" e
+  // "Psicológico", virava zero consulta, e a seção nunca mostrava série.
+  it("série desce o ranking até achar gênero que o TMDB conhece", () => {
+    expect(generosDoTipo(ranking, "serie").map((g) => g.genero)).toEqual(["Ação", "Fantasia"]);
+  });
+
+  it("não devolve mais que o teto de consultas", () => {
+    expect(generosDoTipo(ranking, "manga")).toHaveLength(QUANTOS_GENEROS);
+  });
+
+  // Aqui a lista vazia é a resposta CERTA — e é ela que faz a tela dizer
+  // "não houve o que perguntar" em vez de "você já tem tudo".
+  it("sem nenhum gênero em comum, devolve vazio em vez de inventar um id", () => {
+    const soDoAniList = [
+      { genero: "Sobrenatural", motivo: "m", base: "notas" },
+      { genero: "Cotidiano", motivo: "m", base: "notas" },
+    ];
+    expect(generosDoTipo(soDoAniList, "serie")).toEqual([]);
+    expect(generosDoTipo(soDoAniList, "manga")).toHaveLength(2);
+  });
+
+  it("aguenta ranking ausente ou com buraco", () => {
+    expect(generosDoTipo(undefined, "serie")).toEqual([]);
+    expect(
+      generosDoTipo([null, { genero: "Ação", motivo: "m", base: "notas" }], "serie")
+    ).toHaveLength(1);
   });
 });

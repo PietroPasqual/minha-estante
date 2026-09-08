@@ -6,10 +6,11 @@ import {
   popularesPorGeneroTmdb,
 } from "../services/capitulosService";
 import { idsDoAniList } from "../services/midiasService";
-import { generoDoAniList, generoDoTmdb } from "../lib/generos";
 import {
   diversificar,
   FONTE_DO_TIPO,
+  generoNaFonteDe,
+  generosDoTipo,
   generosParaVoce,
   sementesParaVoce,
   TIPO_PADRAO,
@@ -22,6 +23,13 @@ import { indiceDaEstante } from "../lib/vinculoCatalogo";
 // que traz obras que a tela ainda não mostrou, em vez de um lote maior
 // da mesma resposta.
 const POR_VEZ = 12;
+
+// Quantos gêneros da estante ficam disponíveis para ESCOLHER (não para
+// consultar). Cada tipo pega daqui os que a fonte dele entende, e dois
+// viram consulta — ver `generosDoTipo`. Oito é fundo de ranking: abaixo
+// disso a estante já não está falando de gosto, e o custo de carregar a
+// lista maior é zero, porque ela não vira requisição.
+const TETO_DO_RANKING = 8;
 
 // ---------- "Para você", montado de peças que já existiam ----------
 // Duas perguntas diferentes, feitas ao mesmo tempo, e cada uma com a
@@ -94,21 +102,28 @@ async function candidatosDeSemente(sementes, quantos, pagina) {
   );
 }
 
-// A consulta por gênero, na fonte que cobre aquele tipo. Gênero que a
-// fonte não conhece não vira consulta: o AniList compara exato, e o TMDB
-// não tem "Terror" em série — pedir o id errado traria uma lista que não
-// é do gênero pedido.
+// A consulta por gênero, na fonte que cobre aquele tipo. Só chega aqui
+// gênero que a fonte conhece — quem filtra é o `generosDoTipo`, e o
+// `generoNaFonteDe` é a mesma pergunta feita nos dois lugares.
 async function porFonteDoTipo(genero, tipo, quantos, pagina) {
-  if (FONTE_DO_TIPO[tipo] === "tmdb") {
-    const id = generoDoTmdb(genero, tipo);
-    return id ? popularesPorGeneroTmdb(id, tipo, quantos, pagina) : [];
-  }
-  const nome = generoDoAniList(genero);
-  return nome ? popularesPorGenero(nome, tipo, quantos, pagina) : [];
+  const alvo = generoNaFonteDe(genero, tipo);
+  if (alvo == null) return [];
+  return FONTE_DO_TIPO[tipo] === "tmdb"
+    ? popularesPorGeneroTmdb(alvo, tipo, quantos, pagina)
+    : popularesPorGenero(alvo, tipo, quantos, pagina);
 }
 
-async function candidatosDeGenero(generos, tipos, quantos, pagina) {
-  const combinacoes = generos.flatMap((g) => tipos.map((tipo) => ({ g, tipo })));
+// ---------- as combinações que REALMENTE dá para perguntar ----------
+// Cada tipo desce o ranking até achar os gêneros que a fonte dele
+// entende (ver `generosDoTipo`). Antes os dois primeiros do ranking iam
+// para todos os tipos, e uma estante de mangá — que ranqueia
+// "Sobrenatural", "Psicológico", "Cotidiano" — não perguntava nada ao
+// TMDB: série e filme apareciam nas fichinhas e voltavam vazios.
+export function combinacoesParaVoce(ranking, tipos) {
+  return (tipos || []).flatMap((tipo) => generosDoTipo(ranking, tipo).map((g) => ({ g, tipo })));
+}
+
+async function candidatosDeGenero(combinacoes, quantos, pagina) {
   return Promise.all(
     combinacoes.map(({ g, tipo }) =>
       // Uma combinação que falha não leva as outras: um gênero que o
@@ -127,8 +142,11 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
   // a referência trocada refaria as consultas ao catálogo sem nada ter
   // mudado. A chave de texto é o que a memória compara.
   const chaveEscolhidos = (escolhidos || []).join("|");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const generos = useMemo(() => generosParaVoce(obras, escolhidos), [obras, chaveEscolhidos]);
+  const generos = useMemo(
+    () => generosParaVoce(obras, escolhidos, TETO_DO_RANKING),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [obras, chaveEscolhidos]
+  );
   // Quem marcou um gênero à mão em geral não tem estante — e sem estante
   // não há tipo para ler NELA. A escolha viraria um convite que não liga
   // nada, então cai no tipo padrão. Em qualquer caso o critério é a
@@ -147,6 +165,11 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
   // seção presa numa aba vazia para sempre.
   const filtroValido = filtroTipo && tipos.includes(filtroTipo) ? filtroTipo : null;
 
+  // O que dá para perguntar, tipo a tipo. É daqui que sai a consulta E a
+  // chave da pergunta: se a chave falasse do ranking inteiro, dois
+  // rankings diferentes que geram as MESMAS perguntas refariam tudo.
+  const combinacoes = useMemo(() => combinacoesParaVoce(generos, tipos), [generos, tipos]);
+
   const [resposta, setResposta] = useState(null);
   // ---------- a rodada: o que faz "Trocar sugestões" trocar ----------
   // Ela gira as sementes (outras obras suas viram a pergunta) e avança a
@@ -157,7 +180,9 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
   // `tentativa` existe ao lado dela para o caso da FALHA de rede: ali
   // nada mudou na pergunta, e sem um contador que sempre soma, apertar
   // "Tentar novamente" não refaria consulta nenhuma.
-  const chaveDaPergunta = `${generos.map((g) => g.genero).join(",")}|${tipos.join(",")}`;
+  const chaveDaPergunta = `${combinacoes
+    .map(({ g, tipo }) => `${tipo}:${g.genero}`)
+    .join(",")}|${tipos.join(",")}`;
   const [pedido, setPedido] = useState({ chave: chaveDaPergunta, rodada: 0, tentativa: 0 });
   const mesmaPergunta = pedido.chave === chaveDaPergunta;
   const rodada = mesmaPergunta ? pedido.rodada : 0;
@@ -189,7 +214,7 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
       // A mesma página para as duas famílias: "trocar" troca tudo, e
       // não só metade da lista.
       candidatosDeSemente(sementes, POR_VEZ, rodada + 1),
-      candidatosDeGenero(generos, tipos, POR_VEZ, rodada + 1),
+      candidatosDeGenero(combinacoes, POR_VEZ, rodada + 1),
     ]).then((familias) => {
       if (!vivo) return;
       // Semente primeiro: `diversificar` intercala pela ordem das listas,
@@ -211,7 +236,7 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
     return () => {
       vivo = false;
     };
-  }, [pergunta, podeRecomendar, generos, tipos, sementes, rodada]);
+  }, [pergunta, podeRecomendar, combinacoes, sementes, rodada]);
 
   const atual = resposta && resposta.pergunta === pergunta ? resposta : null;
 
@@ -240,11 +265,24 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
     return diversificar(limpas, undefined, (item) => item.sug.titulo);
   }, [atual, obras, dispensadas, filtroValido]);
 
+  // ---------- "não perguntei nada" NÃO é "não sobrou nada" ----------
+  // Um tipo sem gênero que a fonte dele entenda, e sem semente daquele
+  // tipo, não gerou consulta nenhuma. A lista dele vem vazia pelo mesmo
+  // caminho de quem já viu tudo — e a tela dizia a frase de quem já viu
+  // tudo, que fala da estante da pessoa. São coisas diferentes e a tela
+  // precisa poder dizer coisas diferentes.
+  const tiposSemPergunta = useMemo(() => {
+    const comSemente = new Set(sementes.map((s) => (s.obra && s.obra.tipo) || "manga"));
+    return tipos.filter((t) => !comSemente.has(t) && !combinacoes.some((c) => c.tipo === t));
+  }, [tipos, combinacoes, sementes]);
+
   return {
     itens,
     tipos,
     generos,
     sementes,
+    // Os tipos que apareceram nas fichinhas e não tinham o que perguntar.
+    tiposSemPergunta,
     podeRecomendar,
     carregando: podeRecomendar && !atual,
     erro: Boolean(atual && atual.erro),

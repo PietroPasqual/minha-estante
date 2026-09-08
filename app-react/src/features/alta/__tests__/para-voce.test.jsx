@@ -619,4 +619,71 @@ describe("conta nova", () => {
     await waitFor(() => expect(container.querySelector(".pv")).toBeTruthy());
     expect(popularesPorGeneroTmdb).not.toHaveBeenCalled();
   });
+
+  // ---------- o gênero se escolhe POR TIPO ----------
+  // Este é o defeito que apareceu em uso, e ele não parecia defeito: as
+  // fichinhas mostravam "Filme" e "Série/TV", a pessoa apertava, e a
+  // lista vinha vazia dizendo "você já tem (ou já dispensou) o que este
+  // gênero devolveu" — uma frase sobre a estante dela, dita porque
+  // pergunta nenhuma tinha sido feita.
+  //
+  // A causa: os dois gêneros mais fortes iam para todos os tipos. Uma
+  // estante de mangá ranqueia "Sobrenatural" e "Psicológico", que são
+  // palavras do AniList; a lista de gêneros do TMDB não tem nenhuma das
+  // duas, então série e filme viravam zero consulta.
+  const ESTANTE_DE_MANGA_COM_SERIE = [
+    obra(1, { tags: ["Sobrenatural"], rating: 10 }),
+    obra(2, { tags: ["Sobrenatural"], rating: 10 }),
+    obra(3, { tags: ["Sobrenatural"], rating: 10 }),
+    obra(4, { tags: ["Psicológico"], rating: 9 }),
+    obra(5, { tags: ["Psicológico"], rating: 9 }),
+    obra(6, { tags: ["Psicológico"], rating: 9 }),
+    obra(7, { tags: ["Ação"], rating: 8 }),
+    obra(8, { tags: ["Ação"], rating: 8 }),
+    obra(9, { tags: ["Ação"], rating: 8 }),
+    obra(10, { tipo: "serie" }),
+  ];
+
+  it("série desce o ranking até um gênero que o TMDB conhece", async () => {
+    popularesPorGeneroTmdb.mockResolvedValue([sug(1)]);
+    montar(ESTANTE_DE_MANGA_COM_SERIE);
+
+    await waitFor(() => expect(popularesPorGeneroTmdb).toHaveBeenCalled());
+    // 10759 é "Action & Adventure", a lista de SÉRIE do TMDB. Ele só
+    // chega aqui porque "Ação" está em terceiro no ranking — as duas
+    // primeiras o TMDB não conhece.
+    expect(popularesPorGeneroTmdb.mock.calls.map((c) => c[0])).toContain(10759);
+    expect(popularesPorGeneroTmdb.mock.calls.every((c) => c[1] === "serie")).toBe(true);
+
+    // E mangá continua perguntando o que É o gosto da pessoa, sem
+    // rebaixar nada por causa do TMDB.
+    const doAniList = popularesPorGenero.mock.calls.map((c) => c[0]);
+    expect(doAniList).toContain("Supernatural");
+    expect(doAniList).toContain("Psychological");
+  });
+
+  // ---------- "não perguntei nada" não é "não sobrou nada" ----------
+  // Quando NEM descendo o ranking há gênero em comum, a lista vazia
+  // continua certa — mas a frase de quem já viu tudo, não. E oferecer
+  // "Buscar novas sugestões" seria oferecer repetir uma pergunta que
+  // nunca foi feita.
+  it("tipo sem gênero em comum diz que não houve o que perguntar", async () => {
+    popularesPorGenero.mockResolvedValue([sug(1)]);
+    const { container } = montar([
+      obra(1, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(2, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(3, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(4, { tipo: "serie" }),
+    ]);
+
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+    expect(popularesPorGeneroTmdb).not.toHaveBeenCalled();
+
+    const filtro = within(container.querySelector(".pv-filtro-tipos"));
+    fireEvent.click(filtro.getByRole("button", { name: /Série/ }));
+
+    await waitFor(() => expect(container.textContent).toMatch(/não houve o que perguntar/i));
+    expect(container.textContent).not.toMatch(/já tem \(ou já dispensou\)/i);
+    expect(container.querySelector(".pv .alta-tentar")).toBeNull();
+  });
 });

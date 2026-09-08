@@ -1,5 +1,6 @@
 import { escreverJson, lerJson } from "./armazenamento";
 import { generosMaisLidos, generosMelhorAvaliados } from "./estatisticas";
+import { generoDoAniList, generoDoTmdb } from "./generos";
 import { normalizar } from "./helpers";
 
 // ---------- O que dá para dizer sobre o gosto de alguém ----------
@@ -37,9 +38,12 @@ const MINIMO_NA_ESTANTE = 2;
  *
  * @param {object[]} obras
  * @param {string[]} escolhidos  gêneros marcados à mão (ver `lerEscolhas`)
+ * @param {number} quantos  quantos devolver. O padrão é o que vira
+ *   consulta; quem precisa do RANKING inteiro (para escolher por tipo,
+ *   ver `generosDoTipo`) pede mais.
  * @returns {{ genero: string, motivo: string, base: string }[]}
  */
-export function generosParaVoce(obras, escolhidos = []) {
+export function generosParaVoce(obras, escolhidos = [], quantos = QUANTOS_GENEROS) {
   // O que a pessoa escolheu vem primeiro, e sem concorrência: ela acabou
   // de dizer o que quer, e a estante dela é justamente o que ainda não
   // existe quando essa escolha é feita.
@@ -48,14 +52,14 @@ export function generosParaVoce(obras, escolhidos = []) {
     motivo: `Porque você escolheu ${genero}`,
     base: "escolhido",
   }));
-  if (marcados.length) return marcados.slice(0, QUANTOS_GENEROS);
+  if (marcados.length) return marcados.slice(0, quantos);
 
   const porNota = generosMelhorAvaliados(obras).map((g) => ({
     genero: g.genero,
     motivo: `Porque você avaliou bem obras de ${g.genero}`,
     base: "notas",
   }));
-  if (porNota.length) return porNota.slice(0, QUANTOS_GENEROS);
+  if (porNota.length) return porNota.slice(0, quantos);
 
   // Sem nota suficiente, o que sobra é a contagem — e a frase muda junto,
   // porque ter cinco de um gênero não é o mesmo que gostar deles.
@@ -66,7 +70,7 @@ export function generosParaVoce(obras, escolhidos = []) {
       motivo: `Porque você tem ${g.n} obras de ${g.genero}`,
       base: "estante",
     }))
-    .slice(0, QUANTOS_GENEROS);
+    .slice(0, quantos);
 }
 
 // ---------- em que tipo recomendar ----------
@@ -92,6 +96,39 @@ export const FONTE_DO_TIPO = {
   dorama: "tmdb",
   filme: "tmdb",
 };
+
+// ---------- o que a fonte daquele tipo ENTENDE por este gênero ----------
+// O nome que o AniList compara, o número que o TMDB compara, ou `null`
+// quando ela não tem equivalente honesto — "Terror" não existe na lista
+// de série do TMDB, e pedir o id de outro gênero traria uma lista que
+// não é a pedida.
+export function generoNaFonteDe(genero, tipo) {
+  return FONTE_DO_TIPO[tipo] === "tmdb" ? generoDoTmdb(genero, tipo) : generoDoAniList(genero);
+}
+
+// ---------- e por isso o gênero se escolhe POR TIPO ----------
+// Os dois gêneros mais fortes da estante iam para TODOS os tipos, e isso
+// tinha um efeito que só aparecia em uso: uma estante de mangá e anime
+// costuma ranquear "Sobrenatural", "Psicológico", "Cotidiano" — palavras
+// do vocabulário do AniList, que a lista de gêneros do TMDB não tem. Com
+// as duas primeiras assim, série e filme não perguntavam NADA, e a tela
+// dizia "você já tem (ou já dispensou) o que este gênero devolveu": uma
+// frase sobre a estante da pessoa, dita porque pergunta nenhuma foi
+// feita.
+//
+// Agora cada tipo desce o ranking até achar os que a fonte dele sabe
+// responder. "Ação", "Fantasia" e "Drama" quase sempre estão lá, e a
+// recomendação de série deixa de depender de a estante de mangá ranquear
+// exatamente as palavras que o TMDB conhece.
+//
+// Quando NEM ASSIM sobra gênero, a lista vazia é a resposta certa — e
+// quem chama precisa saber que ela veio de "não havia o que perguntar",
+// e não de "não sobrou nada". Ver `tiposSemGenero` no `useParaVoce`.
+export function generosDoTipo(ranking, tipo, quantos = QUANTOS_GENEROS) {
+  return (ranking || [])
+    .filter((g) => g && generoNaFonteDe(g.genero, tipo) != null)
+    .slice(0, quantos);
+}
 
 // Quando não há estante nenhuma para ler o tipo, mas a pessoa marcou um
 // gênero à mão: a escolha dela precisa virar consulta em ALGUM tipo, e

@@ -118,7 +118,17 @@ export default function ParaVoce() {
   // O `useParaVoce` valida o filtro contra os tipos que ele mesmo
   // calcula (ver o cabeçalho dele) — aqui ele só recebe o que a pessoa
   // apertou por último, mesmo que já não exista mais.
-  const { itens, tipos, podeRecomendar, carregando, erro, vazio, espera, trocar } = useParaVoce({
+  const {
+    itens,
+    tipos,
+    tiposSemPergunta,
+    podeRecomendar,
+    carregando,
+    erro,
+    vazio,
+    espera,
+    trocar,
+  } = useParaVoce({
     obras,
     escolhidos: prefs.generos,
     dispensadas: prefs.dispensadas,
@@ -209,6 +219,19 @@ export default function ParaVoce() {
   // fileira de "Todos" e "Mangá/Manhwa" não decide nada.
   const filtroAtivo = tipos.includes(filtroTipo) ? filtroTipo : null;
 
+  // ---------- e quando não houve o que perguntar, ela DIZ isso ----------
+  // Um tipo cujos gêneros não existem na fonte dele (ver
+  // `tiposSemPergunta`) volta vazio sem nenhuma consulta ter acontecido.
+  // Dizer ali "você já tem ou já dispensou" seria falar da estante da
+  // pessoa por causa de um vocabulário que não bateu — e "Buscar novas
+  // sugestões" ofereceria repetir uma pergunta que nunca foi feita.
+  const semPergunta = filtroAtivo
+    ? tiposSemPergunta.includes(filtroAtivo)
+    : tipos.length > 0 && tipos.every((t) => tiposSemPergunta.includes(t));
+  const rotuloSemPergunta = filtroAtivo
+    ? tipoDe({ tipo: filtroAtivo }).label.toLowerCase()
+    : rotuloTipos;
+
   return (
     <section className="pv">
       <div className="pv-cabecalho">
@@ -276,6 +299,14 @@ export default function ParaVoce() {
         // por causa de um limite de requisição do catálogo.
         <p className="alta-estado label-hint">
           O catálogo pediu uma pausa de {espera}s. As sugestões voltam daqui a pouco.
+        </p>
+      ) : vazio && semPergunta ? (
+        // Sem gênero em comum entre a estante e a fonte daquele tipo,
+        // não houve consulta — e nada que a pessoa aperte aqui muda
+        // isso, então esta é a única mensagem desta tela sem botão.
+        <p className="alta-estado label-hint">
+          Nenhum gênero da sua estante existe no catálogo de {rotuloSemPergunta} — não houve o que
+          perguntar aqui. Os outros tipos continuam valendo.
         </p>
       ) : vazio ? (
         <p className="alta-estado label-hint">
