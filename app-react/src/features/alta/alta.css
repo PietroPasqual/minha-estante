@@ -75,7 +75,12 @@
    Tira horizontal, embaixo da lista da semana. A forma é o que diz que
    é outro assunto: empilhar dez capas embaixo de dez linhas faria a aba
    virar uma rolagem só, e as duas competiriam pela mesma leitura. */
-.populares { margin-top: 26px; }
+/* ---------- o vão entre blocos sai de UM lugar ----------
+   Cada seção tinha 26px de margem própria E o `.cab-secao` abre com 22
+   em cima: 48px entre um bloco e outro, quase o dobro do que separa a
+   busca do primeiro resultado. Os 10 daqui somam 32 com os do cabeçalho,
+   que é o vão que o resto do app usa entre blocos. */
+.populares { margin-top: 10px; }
 /* Diz POR QUE são populares. Sem esta linha, a tira parece uma seleção
    de alguém em vez de uma contagem. */
 
@@ -88,7 +93,10 @@
   overflow-x: auto;
   /* O `padding-bottom` é para a barra de rolagem não cobrir o botão no
      Firefox e no Chrome do Android, onde ela ocupa espaço real. */
-  padding: 2px 2px 10px;
+  /* O respiro cresceu por causa da sombra dura dos cartões: ela é
+     pintada 4px abaixo e 4px à direita, e fora da área de rolagem ela
+     seria cortada — no último cartão, à direita, e em todos, embaixo. */
+  padding: 3px 8px 16px 3px;
   scroll-snap-type: x proximity;
   /* `proximity`, e não `mandatory`: com mandatory um deslize curto
      volta ao cartão de origem, e a tira parece travada. */
@@ -97,29 +105,102 @@
    navega por teclado não sabe que chegou na tira que as setas rolam. */
 .populares-tira:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 4px; }
 
+/* ---------- o cartão da tira é o TILE da estante ----------
+   Ele era a última peça desta seção sem moldura: capa nua, texto solto
+   embaixo e um botão — do lado de listas que já tinham ganhado a linha
+   da estante compacta, ele lia como um pedaço de outro app.
+
+   A forma não precisa ser inventada, de novo: capa em cima, nome e
+   contador embaixo é exatamente o `.tile` do modo grade, e é dele que
+   vêm os números — fundo de superfície, borda de 2.5px, canto de 10 e a
+   sombra dura de 4px. Um cartão que abre alguma coisa, com o mesmo
+   desenho do cartão que abre alguma coisa na estante.
+
+   ---------- e por isso ele engordou ----------
+   Duas contas mandam na largura, e a segunda é a que decide.
+
+   A moldura come 19px (2.5 de borda e 7 de respiro, dos dois lados):
+   mantendo os 108, a capa cairia para 89px e os títulos longos voltariam
+   a se cortar todos no mesmo lugar — o defeito que o comentário antigo
+   registrava.
+
+   E o botão. Ele é o MESMO das outras duas listas de propósito (ver
+   BotaoQueroComecar.jsx), e o cartão da tira é o mais estreito dos três
+   lugares onde ele aparece. Medido no Chromium, com a folha construída:
+
+     rótulo              pede    cabe em 108   cabe em 144
+     ＋ Começar           95px       sim           sim
+     Ver na estante      120px       não           sim
+     Abrir na estante    132px       não           não
+
+   Os 144 são o que faz o terceiro estado caber numa linha — e é por isso
+   que "Abrir na estante" virou "Ver na estante" lá, e não aqui: alargar
+   o cartão até um rótulo de quatro palavras seria deixar a tira decidir
+   a largura da tela. */
 .popular-card {
   flex: 0 0 auto;
-  /* 108 e não 92: o catálogo tem títulos como "Re:ZERO -Starting Life in
-     Another World- Season 2", e três deles seguidos cortavam todos no
-     mesmo "Re:ZERO -Starting Life i…" — três cartões visualmente
-     idênticos. Mais largura e uma linha a mais de título separam. */
-  width: 108px;
+  width: 144px;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 7px 7px 9px;
+  transition:
+    transform var(--dur-media) var(--ease),
+    box-shadow var(--dur-media) var(--ease);
+}
+/* O corpo do cartão abre a ficha, então ele responde ao ponteiro como o
+   tile da estante responde — e com a mesma medida. */
+@media (hover: hover) {
+  .popular-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 6px 8px 0 var(--ink);
+  }
 }
 /* `line-height: 0` mata o espaço que o navegador reserva embaixo de uma
    imagem inline; sem isso o número da posição flutua fora da capa. */
 .popular-capa { position: relative; line-height: 0; }
-.popular-card .cover { width: 108px; height: 154px; border-radius: 6px; }
+/* A altura sai da proporção, e não de um número: `2/3` é a mesma do
+   `.tile-cover`, e a borda de tinta também é de lá — sem ela, uma capa
+   clara encostava no fundo claro do cartão.
+
+   A largura continua em PX, e não em `100%`, de propósito: o cartão tem
+   largura fixa, então a capa também tem, e a conta é a do cartão menos a
+   moldura — 144 − 5 de borda − 14 de respiro = 125. Mexer na largura do
+   cartão lá em cima pede refazer esta linha (e o teste
+   `capa-nao-arrasta-a-pagina` explica por que capa em porcentagem não
+   entra sem passar por ele). */
+.popular-card .cover {
+  width: 125px;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+}
+/* ---------- e sem `display` aqui ----------
+   A regra acima tinha um `display: block`, copiado do `.tile-cover`. Ela
+   é mais específica que o `.cover-ph` do index.css, e o `.cover-ph` é
+   quem manda a caixa da obra SEM capa ser flex e centrar a inicial:
+   apagar isso jogava a letra para fora da capa. Medido no Chromium: com
+   o `block`, o "O" era desenhado 17px ACIMA do topo da capa, para fora
+   do cartão. Apontado pelo review do Codex.
+
+   E o `block` não fazia falta: ele existe no tile para matar o vão que o
+   navegador reserva embaixo de uma imagem inline, e aqui quem já mata
+   esse vão é o `line-height: 0` do `.popular-capa`, logo abaixo. */
 /* A posição na lista. É o que faz a tira se ler como um ranking — que é
    o que ela é — em vez de um punhado de capas. */
 .popular-posicao {
   position: absolute;
   left: 0;
   bottom: 0;
-  min-width: 22px;
+  min-width: 24px;
   padding: 1px 6px;
   background: var(--ink);
   color: var(--sobre-acento);
@@ -127,8 +208,9 @@
   line-height: 1.5;
   text-align: center;
   /* Só os cantos que encostam no miolo da capa: o de baixo à esquerda
-     acompanha o arredondamento dela. */
-  border-radius: 0 6px 0 6px;
+     acompanha o arredondamento dela — que agora é o de 7px da borda de
+     tinta, e não os 6px da capa sem moldura. */
+  border-radius: 0 7px 0 5px;
 }
 /* Três linhas e corta: título longo empurrando a altura faria os
    cartões da tira ficarem de tamanhos diferentes. */
@@ -149,11 +231,18 @@
 /* `margin-top: auto` cola o botão no pé do cartão: com títulos de uma,
    duas e três linhas na mesma fileira, é o que mantém os botões
    alinhados entre si. */
+/* `margin-top: auto` cola o botão no pé do cartão: com títulos de uma,
+   duas e três linhas na mesma fileira, é o que mantém os botões
+   alinhados entre si.
+
+   Os 10px de fonte eram o aperto do cartão de 108px sem moldura, com o
+   rótulo comprido de antes. Com "＋ Começar" e 124px de cartão, ele
+   volta à escala dos outros botões da seção — três tamanhos de botão
+   para a MESMA ação, na mesma rolagem, era o que a fonte menor criava. */
 .popular-add {
   margin-top: auto;
   width: 100%;
-  padding: 6px 4px;
-  font-size: 10px;
+  padding: 7px 4px;
 }
 /* ---------- o rótulo tem duas ou três palavras, e PRECISA quebrar ----------
    "＋ Quero começar" e "Abrir na minha estante" não cabem numa linha de
@@ -471,7 +560,9 @@
    Mesma anatomia da busca do catálogo (corpo à esquerda, ações à
    direita), com uma linha a mais: a justificativa. Ela é o que separa
    esta lista das outras duas — sem a frase, seria mais uma prateleira. */
-.pv { margin-top: 26px; }
+/* O mesmo de `.populares`: o vão entre blocos é o do cabeçalho mais
+   estes 10, e não 26 somados a ele. */
+.pv { margin-top: 10px; }
 .pv-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .pv-abrir {
   display: flex;

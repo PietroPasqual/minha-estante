@@ -437,7 +437,7 @@ describe("adicionar pela ficha", () => {
     await abrir(tela);
 
     const naFicha = tela.container.querySelector(".ficha-add");
-    expect(naFicha.textContent).toBe("Abrir na estante");
+    expect(naFicha.textContent).toBe("Ver na estante");
     fireEvent.click(naFicha);
     expect(irParaObra).toHaveBeenCalledWith(minha);
     expect(adicionarDoCatalogo).not.toHaveBeenCalled();

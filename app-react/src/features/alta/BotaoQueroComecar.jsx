@@ -13,7 +13,17 @@ import { useState } from "react";
 //
 //   fora da estante   ＋ Começar
 //   enviando          Adicionando…        (e não aceita segundo toque)
-//   já na estante     Abrir na estante
+//   já na estante     Ver na estante
+//
+// ---------- "Ver na estante", que é como o app já chama esse lugar ----------
+// Era "Abrir na estante", e ele quebrava em duas linhas dentro do cartão
+// da tira das populares — o mais estreito dos três lugares onde este
+// botão aparece.
+//
+// A saída não foi inventar um rótulo curto: "Ver na estante" é a frase
+// que o app JÁ usa para este destino, no aviso de obra adicionada
+// (`estanteSlice.js`), na camada de busca e no sorteio. Três telas
+// mandavam para a estante com essas palavras, e a quarta dizia outras.
 //
 // ---------- os rótulos encurtaram, e o motivo é a LINHA ----------
 // Eram "＋ Quero começar" e "Abrir na minha estante". Numa tela de
@@ -57,7 +67,7 @@ export default function BotaoQueroComecar({ midia, obra, aoAdicionar, aoAbrir, c
         // o mesmo texto.
         aria-label={`Abrir ${titulo} na minha estante`}
       >
-        Abrir na estante
+        Ver na estante
       </button>
     );
   }

@@ -355,7 +355,7 @@ describe("o botão de começar", () => {
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
     const botao = getByRole("button", { name: "Abrir One Piece na minha estante" });
-    expect(botao.textContent).toBe("Abrir na estante");
+    expect(botao.textContent).toBe("Ver na estante");
     // `.disabled` e não `toBeDisabled`: o projeto não usa jest-dom.
     expect(botao.disabled).toBe(false);
 
@@ -373,7 +373,7 @@ describe("o botão de começar", () => {
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
-    expect(container.textContent).toContain("Abrir na estante");
+    expect(container.textContent).toContain("Ver na estante");
   });
 
   // ---------- e o nome sozinho NÃO funde adaptação ----------
@@ -389,7 +389,7 @@ describe("o botão de começar", () => {
     // A linha do anime segue oferecendo o botão de adicionar…
     fireEvent.click(getByRole("button", { name: "Adicionar Vinland Saga em Começar" }));
     expect(adicionarDoCatalogo).toHaveBeenCalledWith(LISTA[1]);
-    expect(container.textContent).not.toContain("Abrir na estante");
+    expect(container.textContent).not.toContain("Ver na estante");
   });
 
   // Estante vazia é o caso comum de quem abre a aba pela primeira vez, e
