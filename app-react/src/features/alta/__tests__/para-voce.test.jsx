@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 
 vi.mock("../../../services/feedService", () => ({
   emAltaAgora: vi.fn(async () => []),
@@ -232,6 +232,166 @@ describe("com histórico suficiente", () => {
 
     await waitFor(() => expect(container.textContent).toMatch(/pediu uma pausa de 30s/i));
     expect(container.textContent).not.toMatch(/sem sugestão nova por ora/i);
+  });
+});
+
+// ---------- e os OUTROS tipos, não só o mais frequente ----------
+// Uma estante de mangá e anime travava na recomendação de mangá — o
+// tipo mais frequente engolia o resto. Este bloco é a queixa virando
+// teste: com dois tipos na estante, a seção pergunta pelos dois.
+describe("estante de mais de um tipo", () => {
+  const ESTANTE_MISTA = [
+    obra(1, { tipo: "manga", tags: ["Fantasia"], rating: 9 }),
+    obra(2, { tipo: "manga", tags: ["Fantasia"], rating: 8 }),
+    obra(3, { tipo: "manga", tags: ["Fantasia"], rating: 10 }),
+    obra(4, { tipo: "anime", tags: ["Fantasia"], rating: 9 }),
+  ];
+
+  it("pergunta pelo gênero nos DOIS tipos, não só no mais frequente", async () => {
+    montar(ESTANTE_MISTA);
+    await waitFor(() => expect(popularesPorGenero).toHaveBeenCalledTimes(2));
+
+    const tipos = popularesPorGenero.mock.calls.map((c) => c[1]).sort();
+    expect(tipos).toEqual(["anime", "manga"]);
+  });
+
+  it("cada card mostra a unidade do SEU tipo, mesmo misturados", async () => {
+    popularesPorGenero.mockImplementation(async (_g, tipo) =>
+      tipo === "manga" ? [sug(1, { total: 50 })] : [sug(2, { total: 12 })]
+    );
+    const { container } = montar(ESTANTE_MISTA);
+
+    await waitFor(() => expect(container.querySelectorAll(".pv-item")).toHaveLength(2));
+    const metas = [...container.querySelectorAll(".pv-meta")].map((e) => e.textContent);
+    expect(metas.some((m) => m.includes("50 cap."))).toBe(true);
+    expect(metas.some((m) => m.includes("12 ep."))).toBe(true);
+  });
+
+  it("o subtítulo nomeia os dois tipos", async () => {
+    const { container } = montar(ESTANTE_MISTA);
+    await waitFor(() => expect(popularesPorGenero).toHaveBeenCalledTimes(2));
+    expect(container.textContent).toMatch(/populares de mangá\/manhwa e anime/i);
+  });
+
+  // Com três, "mangá e anime e livro" é o que ninguém escreve — a
+  // vírgula entra nos do meio, e só o último ganha o "e".
+  it("com três tipos, o subtítulo usa vírgula e um só «e»", async () => {
+    const { container } = montar([
+      obra(1, { tipo: "manga", tags: ["Fantasia"], rating: 9 }),
+      obra(2, { tipo: "manga", tags: ["Fantasia"], rating: 8 }),
+      obra(3, { tipo: "manga", tags: ["Fantasia"], rating: 10 }),
+      obra(4, { tipo: "anime", tags: ["Fantasia"], rating: 9 }),
+      obra(5, { tipo: "livro", tags: ["Fantasia"], rating: 9 }),
+    ]);
+    await waitFor(() => expect(popularesPorGenero).toHaveBeenCalledTimes(3));
+    expect(container.textContent).toMatch(/populares de mangá\/manhwa, anime e livro/i);
+  });
+
+  it("adicionar um card de anime chama a mesma ação, com o tipo certo", async () => {
+    popularesPorGenero.mockImplementation(async (_g, tipo) =>
+      tipo === "anime" ? [sug(9, { titulo: "Só anime" })] : []
+    );
+    const { container } = montar(ESTANTE_MISTA);
+    await waitFor(() => expect(container.textContent).toContain("Só anime"));
+
+    fireEvent.click(container.querySelector(".pv-add"));
+    expect(adicionarDoCatalogo).toHaveBeenCalledTimes(1);
+    expect(adicionarDoCatalogo.mock.calls[0][0]).toMatchObject({
+      titulo: "Só anime",
+      tipo: "anime",
+    });
+  });
+
+  // Um tipo só na estante continua pedindo só um — sem inflar o número
+  // de consultas para quem não tem base nenhuma para o segundo.
+  it("estante de um tipo só continua com uma pergunta por gênero", async () => {
+    montar(ESTANTE_DE_FANTASIA);
+    await waitFor(() => expect(popularesPorGenero).toHaveBeenCalled());
+    expect(popularesPorGenero.mock.calls.every((c) => c[1] === "manga")).toBe(true);
+  });
+
+  // Três tipos na estante, não só dois: o teto que existia era de
+  // gêneros, não de tipos, e travar em dois tipos deixaria o livro de
+  // fora mesmo quando a estante o tem.
+  it("estante de mangá, anime e livro pergunta pelos três", async () => {
+    montar([
+      obra(1, { tipo: "manga", tags: ["Fantasia"], rating: 9 }),
+      obra(2, { tipo: "manga", tags: ["Fantasia"], rating: 8 }),
+      obra(3, { tipo: "manga", tags: ["Fantasia"], rating: 10 }),
+      obra(4, { tipo: "anime", tags: ["Fantasia"], rating: 9 }),
+      obra(5, { tipo: "livro", tags: ["Fantasia"], rating: 9 }),
+    ]);
+    await waitFor(() => expect(popularesPorGenero).toHaveBeenCalledTimes(3));
+    const tipos = popularesPorGenero.mock.calls.map((c) => c[1]).sort();
+    expect(tipos).toEqual(["anime", "livro", "manga"]);
+  });
+
+  // ---------- o filtro é NA TELA, sem pedir de novo ao catálogo ----------
+  // Primeiras palavras diferentes de propósito — ver o comentário junto
+  // de `NOMES`: títulos que começam igual são a MESMA franquia para o
+  // `diversificar`, e um dos dois sairia cortado antes do filtro nem
+  // entrar em cena.
+  it("filtrar por tipo mostra só aquele tipo, sem nova consulta", async () => {
+    popularesPorGenero.mockImplementation(async (_g, tipo) =>
+      tipo === "manga"
+        ? [sug(1, { titulo: "Mangá exclusivo" })]
+        : [sug(2, { titulo: "Anime exclusivo" })]
+    );
+    const { container } = montar(ESTANTE_MISTA);
+    await waitFor(() => expect(container.querySelectorAll(".pv-item")).toHaveLength(2));
+    const chamadas = popularesPorGenero.mock.calls.length;
+    // Escopado ao filtro DESTA seção: "Anime" também é o nome de um chip
+    // da busca no catálogo, logo acima na mesma tela.
+    const filtro = within(container.querySelector(".pv-filtro-tipos"));
+
+    fireEvent.click(filtro.getByRole("button", { name: /^Anime$/ }));
+    await waitFor(() => expect(container.querySelectorAll(".pv-item")).toHaveLength(1));
+    expect(container.textContent).toContain("Anime exclusivo");
+    expect(container.textContent).not.toContain("Mangá exclusivo");
+    // Nenhum clique de filtro pergunta de novo ao catálogo — os dois
+    // tipos já tinham chegado juntos.
+    expect(popularesPorGenero.mock.calls.length).toBe(chamadas);
+
+    fireEvent.click(filtro.getByRole("button", { name: "Todos" }));
+    await waitFor(() => expect(container.querySelectorAll(".pv-item")).toHaveLength(2));
+  });
+
+  it("sem mais de um tipo, não aparece filtro nenhum", async () => {
+    const { container } = montar(ESTANTE_DE_FANTASIA);
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+    expect(container.querySelector(".pv-filtro-tipos")).toBeNull();
+  });
+});
+
+// ---------- dispensou tudo? tem como pedir mais ----------
+// "Tentar novamente" com a MESMA pergunta bate no cache de 24h (ver
+// `comCache`) e devolve a MESMA lista — que, toda dispensada, é uma
+// lista vazia de novo. O botão de recarregar aqui PEDE MAIS (um `limite`
+// maior é uma chave de cache diferente), que é o que de fato pode trazer
+// candidato novo.
+describe("recarregar depois de dispensar tudo", () => {
+  it("pede um lote maior, e o novo candidato aparece", async () => {
+    popularesPorGenero.mockImplementation(async (_g, _tipo, limite) =>
+      limite >= 24 ? [sug(1), sug(2)] : [sug(1)]
+    );
+    const { container, getByRole } = montar(ESTANTE_DE_FANTASIA);
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+
+    fireEvent.click(getByRole("button", { name: "Não tenho interesse em Alfa candidata" }));
+    await waitFor(() => expect(container.textContent).toMatch(/sem sugestão nova por ora/i));
+
+    const botao = getByRole("button", { name: "Buscar novas sugestões" });
+    fireEvent.click(botao);
+
+    // O segundo pedido, maior, e não o mesmo de antes.
+    await waitFor(() => expect(popularesPorGenero.mock.calls.some((c) => c[2] >= 24)).toBe(true));
+    await waitFor(() => expect(container.textContent).toContain("Beta candidata"));
+  });
+
+  it("sem nada para dispensar, o botão de recarregar não aparece", async () => {
+    const { container } = montar(ESTANTE_DE_FANTASIA);
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+    expect(container.textContent).not.toMatch(/buscar novas sugestões/i);
   });
 });
 

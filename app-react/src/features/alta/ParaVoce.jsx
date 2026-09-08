@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import CabecalhoSecao from "../../components/CabecalhoSecao";
 import Capa from "../../components/Capa";
+import { IconeTipo } from "../../components/Icons";
 import BotaoQueroComecar from "./BotaoQueroComecar";
 import EstadoDaSecao from "./EstadoDaSecao";
 import { useParaVoce } from "../../hooks/useParaVoce";
@@ -32,8 +33,8 @@ import { tipoDe } from "../../lib/helpers";
 // nenhuma escolha.
 const PARA_COMECAR = ["Ação", "Aventura", "Comédia", "Drama", "Fantasia", "Romance", "Terror"];
 
-function Sugestao({ item, motivo, tipo, obra, aoAdicionar, aoAbrir, aoAbrirFicha, aoDispensar }) {
-  const { sug } = item;
+function Sugestao({ item, motivo, obra, aoAdicionar, aoAbrir, aoAbrirFicha, aoDispensar }) {
+  const { sug, tipo } = item;
   const t = tipoDe({ tipo });
   const meta = [
     sug.total ? `${sug.total} ${t.unidade}` : null,
@@ -108,10 +109,30 @@ export default function ParaVoce() {
   // conta remonta com a gaveta certa.
   const [prefs, setPrefs] = useState(() => lerPreferencias(userId));
 
-  const { itens, tipo, podeRecomendar, carregando, erro, vazio, espera, recarregar } = useParaVoce({
+  // ---------- o filtro é NA TELA, sem consulta nova ----------
+  // Os tipos já vieram todos juntos do `useParaVoce` (ver o cabeçalho
+  // dele): filtrar é só decidir quais mostrar, na hora, com o que já
+  // chegou. `null` é "todos".
+  const [filtroTipo, setFiltroTipo] = useState(null);
+
+  // O `useParaVoce` valida o filtro contra os tipos que ele mesmo
+  // calcula (ver o cabeçalho dele) — aqui ele só recebe o que a pessoa
+  // apertou por último, mesmo que já não exista mais.
+  const {
+    itens,
+    tipos,
+    podeRecomendar,
+    carregando,
+    erro,
+    vazio,
+    espera,
+    podeRecarregar,
+    recarregar,
+  } = useParaVoce({
     obras,
     escolhidos: prefs.generos,
     dispensadas: prefs.dispensadas,
+    filtroTipo,
   });
 
   const guardar = (mudanca) => setPrefs(gravarPreferencias(userId, { ...prefs, ...mudanca }));
@@ -183,13 +204,58 @@ export default function ParaVoce() {
     );
   }
 
+  // Um tipo só, a mesma frase de sempre. Dois ou três, "mangá/manhwa,
+  // anime e livro": a seção deixa de fingir que a estante lê uma coisa
+  // só.
+  const nomesDosTipos = tipos.map((t) => tipoDe({ tipo: t }).label.toLowerCase());
+  // "mangá/manhwa, anime e livro" — a vírgula entre os do meio, e só um
+  // "e" antes do último. Com `join(" e ")` cru, três tipos liam "mangá
+  // e anime e livro", que ninguém escreve assim.
+  const rotuloTipos =
+    nomesDosTipos.length > 1
+      ? `${nomesDosTipos.slice(0, -1).join(", ")} e ${nomesDosTipos[nomesDosTipos.length - 1]}`
+      : nomesDosTipos[0];
+  // O filtro só faz sentido quando há o que filtrar: com um tipo só, uma
+  // fileira de "Todos" e "Mangá/Manhwa" não decide nada.
+  const filtroAtivo = tipos.includes(filtroTipo) ? filtroTipo : null;
+
   return (
     <section className="pv">
       <CabecalhoSecao
         titulo="Para você"
         nivel={3}
-        subtitulo={`Populares de ${tipoDe({ tipo }).label.toLowerCase()} nos gêneros que a sua estante mostra.`}
+        subtitulo={`Populares de ${rotuloTipos} nos gêneros que a sua estante mostra.`}
       />
+
+      {tipos.length > 1 && (
+        // ---------- todos os tipos chegam juntos; filtrar é só escolher o que MOSTRAR ----------
+        // Nenhum clique aqui refaz a consulta ao catálogo — os tipos já
+        // vieram todos juntos (ver o cabeçalho do `useParaVoce`), e o
+        // filtro decide, na hora, quais cards aparecem.
+        <div className="bcat-tipos pv-filtro-tipos" role="group" aria-label="Filtrar por tipo">
+          <button
+            type="button"
+            className={`bcat-tipo${filtroAtivo ? "" : " on"}`}
+            aria-pressed={!filtroAtivo}
+            onClick={() => setFiltroTipo(null)}
+          >
+            Todos
+          </button>
+          {tipos.map((t) => (
+            <button
+              type="button"
+              key={t}
+              className={`bcat-tipo${filtroAtivo === t ? " on" : ""}`}
+              aria-pressed={filtroAtivo === t}
+              onClick={() => setFiltroTipo(t)}
+            >
+              <IconeTipo tipo={t} aria-hidden="true" />
+              {tipoDe({ tipo: t }).label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* ---------- a mesma frase seis vezes não é ênfase, é ruído ----------
           Quando só um gênero teve base, os seis cards carregavam a mesma
           linha em itálico. Ela continua sendo a regra que trouxe a lista
@@ -219,6 +285,21 @@ export default function ParaVoce() {
       ) : vazio ? (
         <p className="alta-estado label-hint">
           Sem sugestão nova por ora — você já tem (ou já dispensou) as populares desses gêneros.
+          {/* ---------- dispensou tudo? dá para pedir mais ----------
+              "Recarregar" com o MESMO pedido bateria no mesmo cache de
+              24h e devolveria a mesma lista — inteira dispensada, de
+              novo. Este botão pede um lote MAIOR (ver `useParaVoce`),
+              que é o que de fato pode trazer coisa nova. Ele some
+              quando o pedido já bateu no teto: insistir ali não muda o
+              resultado. */}
+          {podeRecarregar && (
+            <>
+              {" "}
+              <button type="button" className="alta-tentar" onClick={recarregar}>
+                Buscar novas sugestões
+              </button>
+            </>
+          )}
         </p>
       ) : (
         <ul className="pv-lista">
@@ -227,7 +308,6 @@ export default function ParaVoce() {
               key={item.sug.id}
               item={item}
               motivo={motivoUnico ? null : item.motivo}
-              tipo={tipo}
               // Sempre `null`: o que já está na estante é removido antes
               // de chegar aqui (ver `useParaVoce`). Adicionar uma obra faz
               // o card SAIR da lista no desenho seguinte — a confirmação
@@ -235,7 +315,7 @@ export default function ParaVoce() {
               obra={null}
               aoAdicionar={adicionarDoCatalogo}
               aoAbrir={irParaObra}
-              aoAbrirFicha={(s) => abrirFicha(midiaDaSugestao(s, tipo))}
+              aoAbrirFicha={(s) => abrirFicha(midiaDaSugestao(s, item.tipo))}
               aoDispensar={dispensar}
             />
           ))}
