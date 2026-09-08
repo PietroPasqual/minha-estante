@@ -74,7 +74,7 @@ describe("o botão de começar cabe numa linha", () => {
   it("e o rótulo é curto na fonte única, e não encurtado numa lista só", () => {
     const botao = fonte("features/alta/BotaoQueroComecar.jsx");
     expect(botao).toMatch(/"＋ Começar"/);
-    expect(botao).toMatch(/Abrir na estante/);
+    expect(botao).toMatch(/Ver na estante/);
     // A frase inteira continua onde ela ajuda: no nome acessível.
     expect(botao).toMatch(/aria-label=\{`Adicionar \$\{titulo\} em Começar`\}/);
   });
@@ -140,5 +140,81 @@ describe("o ✕ e o botão de adicionar não dividem alvo", () => {
   it("e o ✕ continua com o alvo de 44px", () => {
     expect(numero("\\.pv-dispensar", "width")).toBe(28);
     expect(Math.abs(numero("\\.pv-dispensar::after", "inset"))).toBe(8);
+  });
+});
+
+// ---------- a tira das populares era a última sem moldura ----------
+// "Pode melhorar a aparência do Em alta baseado nas melhorias de
+// aparência feitas recentemente no site", o dono. As duas listas em
+// linha já tinham ganhado a `.lc-row` da estante compacta; a tira ficou
+// com capa nua, texto solto e um botão — do lado delas, lia como um
+// pedaço de outro app.
+//
+// A forma também não foi inventada: capa em cima, nome e contador
+// embaixo é o `.tile` do modo grade, e é dele que vêm os números.
+describe("o cartão da tira é o tile da estante", () => {
+  const cartao = semComentario(css).match(/\.popular-card\s*\{([^}]*)\}/);
+
+  it("tem a moldura do tile: superfície, borda de tinta e sombra dura", () => {
+    expect(cartao, "sumiu a regra do cartão da tira").toBeTruthy();
+    expect(cartao[1]).toMatch(/background:\s*var\(--surface\)/);
+    expect(cartao[1]).toMatch(/border:\s*2\.5px solid var\(--ink\)/);
+    expect(cartao[1]).toMatch(/box-shadow:\s*4px 4px 0 var\(--ink\)/);
+  });
+
+  // A sombra é pintada 4px abaixo e à direita, e a tira rola: fora do
+  // respiro dela, o navegador corta — no último cartão à direita, e em
+  // todos embaixo.
+  it("e a tira tem respiro para a sombra não ser cortada", () => {
+    const tira = semComentario(css).match(/\.populares-tira\s*\{([^}]*)\}/)[1];
+    const pad = tira
+      .match(/padding:\s*([^;]+);/)[1]
+      .trim()
+      .split(/\s+/)
+      .map((v) => parseInt(v, 10));
+    const [cima, direita, baixo] = pad;
+    expect(direita, "sem respiro à direita, a sombra do último cartão some").toBeGreaterThanOrEqual(
+      4
+    );
+    expect(baixo, "sem respiro embaixo, a sombra de todos some").toBeGreaterThanOrEqual(4);
+    expect(cima).toBeGreaterThanOrEqual(0);
+  });
+
+  // A capa fica em PX porque o cartão tem largura fixa. Percentagem aqui
+  // entraria na tabela do `capa-nao-arrasta-a-pagina`, que confere o piso
+  // das colunas da grade em que a capa mora — e a tira é flex, não grade.
+  it("a capa acompanha a largura do cartão, e a conta fecha", () => {
+    const capa = semComentario(css).match(/\.popular-card \.cover\s*\{([^}]*)\}/)[1];
+    const larguraCapa = Number(capa.match(/width:\s*(\d+)px/)[1]);
+    const larguraCartao = Number(cartao[1].match(/width:\s*(\d+)px/)[1]);
+    const borda = Number(cartao[1].match(/border:\s*([\d.]+)px/)[1]);
+    const respiro = Number(cartao[1].match(/padding:\s*(\d+)px/)[1]);
+    expect(
+      larguraCapa,
+      `capa de ${larguraCapa}px num cartão de ${larguraCartao} com ${borda} de borda e ${respiro} de respiro`
+    ).toBe(larguraCartao - 2 * borda - 2 * respiro);
+  });
+
+  // O terceiro estado do botão é o mesmo das outras duas listas, e a
+  // tira é o lugar mais estreito onde ele aparece: medido no Chromium,
+  // "Ver na estante" pede 120px e o cartão precisa oferecer isso.
+  it("o cartão é largo o bastante para o rótulo mais longo do botão", () => {
+    const larguraCartao = Number(cartao[1].match(/width:\s*(\d+)px/)[1]);
+    expect(
+      larguraCartao,
+      "abaixo disso o `Ver na estante` volta a quebrar em duas linhas"
+    ).toBeGreaterThanOrEqual(138);
+  });
+});
+
+// "Ver na estante" não é um rótulo curto inventado para caber: é a frase
+// que o app JÁ usa para este destino no aviso de obra adicionada, na
+// camada de busca e no sorteio.
+describe("o botão manda para a estante com as palavras do app", () => {
+  it("o rótulo é o mesmo que o resto do app usa", () => {
+    expect(fonte("features/alta/BotaoQueroComecar.jsx")).toMatch(/Ver na estante/);
+    for (const outro of ["store/estanteSlice.js", "components/BuscaCamada.jsx"]) {
+      expect(fonte(outro), `${outro} deixou de usar a frase`).toMatch(/Ver na estante/);
+    }
   });
 });
