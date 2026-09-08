@@ -1754,6 +1754,60 @@ describe("populares por gênero", () => {
     expect(p2[0].titulo).toBe("Segunda");
   });
 
+  // ---------- o TIPO do AniList não separa mangá de livro ----------
+  // `MANGA`, para ele, é tudo que se lê: o formato MANGA, o ONE_SHOT e o
+  // NOVEL moram no mesmo tipo. Como `manga` e `livro` pedem os dois o
+  // mesmo `type: MANGA`, a recomendação de mangá vinha com light novel no
+  // meio — com o rótulo do que foi PEDIDO, não do que voltou. Relatado
+  // em uso: "em manga e manhwas apareceu alguns livros embaralhados".
+  // Mangá é escrito como EXCLUSÃO e livro como inclusão, de propósito:
+  // `format_not_in` deixa passar quem não tem formato declarado e
+  // `format_in` não. "Não sei o formato" pode ficar na prateleira larga;
+  // não pode ser promovido para a estreita — senão mangá volta para a
+  // lista de livro, que é o defeito que o corte existe para tirar.
+  it("mangá exclui novel, e não lista os formatos que aceita", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren" }]));
+    await popularesPorGenero("Fantasy", "manga", 12);
+
+    expect(corpos[0].query).toContain("format_not_in: [NOVEL]");
+    expect(corpos[0].query).not.toContain("format_in:");
+  });
+
+  it("livro pede novel, e é o outro lado da mesma moeda", async () => {
+    filaAniList.push(alPagina([{ titulo: "Um romance" }]));
+    await popularesPorGenero("Fantasy", "livro", 12);
+
+    expect(corpos[0].query).toContain("format_in: [NOVEL]");
+    expect(corpos[0].query).not.toContain("format_not_in");
+  });
+
+  // ---------- o AniList não conta na unidade do livro ----------
+  // `livro` conta PÁGINA e o que o AniList sabe de light novel é
+  // CAPÍTULO. A busca já cala sobre o total por isso (ver
+  // `buscarSugestoes`); a recomendação passou a precisar do mesmo,
+  // porque agora ela também traz light novel para essa prateleira.
+  // Sem isso, 120 capítulos virariam "120 pág.".
+  it("recomendação de livro vem sem contagem", async () => {
+    filaAniList.push(alPagina([{ titulo: "Um romance", chapters: 120 }]));
+    const r = await popularesPorGenero("Fantasy", "livro", 12);
+    expect(r[0].total).toBe(0);
+  });
+
+  it("e mangá continua contando, porque ali a unidade é a mesma", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren", chapters: 139 }]));
+    const r = await popularesPorGenero("Fantasy", "manga", 12);
+    expect(r[0].total).toBe(139);
+  });
+
+  // Anime não ganha corte nenhum: `ANIME` no AniList já é só animação, e
+  // listar TV/OVA/ONA aqui excluiria formato legítimo sem separar nada.
+  it("anime não ganha corte de formato", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren" }]));
+    await popularesPorGenero("Fantasy", "anime", 12);
+
+    expect(corpos[0].query).not.toContain("format_in");
+  });
+
   it("sem gênero, não sai da máquina", async () => {
     expect(await popularesPorGenero("", "manga")).toEqual([]);
     expect(global.fetch).not.toHaveBeenCalled();
@@ -1829,6 +1883,7 @@ describe("parecidas com uma obra", () => {
               startDate: { year: 2013 },
               chapters: i.chapters ?? 100,
               isAdult: i.isAdult ?? false,
+              format: i.format,
             },
           })),
         },
@@ -1856,6 +1911,43 @@ describe("parecidas com uma obra", () => {
     );
     const r = await parecidasCom(30002, "manga");
     expect(r.map((s) => s.titulo)).toEqual(["Fica"]);
+  });
+
+  // A rota de recomendações não aceita filtro, então o corte de formato
+  // acontece na VOLTA — mesma regra da consulta por gênero, outro lugar.
+  // Sem ele, "quem gostou deste mangá" devolvia light novel com rótulo
+  // de mangá.
+  it("recomendação de outro FORMATO não passa", async () => {
+    filaAniList.push(
+      recomendacoes([
+        { id: 7, titulo: "Mangá", format: "MANGA" },
+        { id: 8, titulo: "Novel", format: "NOVEL" },
+      ])
+    );
+    expect((await parecidasCom(30002, "manga")).map((s) => s.titulo)).toEqual(["Mangá"]);
+    // E o inverso, com a mesma resposta: é a mesma regra dos dois lados.
+    filaAniList.push(
+      recomendacoes([
+        { id: 7, titulo: "Mangá", format: "MANGA" },
+        { id: 8, titulo: "Novel", format: "NOVEL" },
+      ])
+    );
+    expect((await parecidasCom(30002, "livro")).map((s) => s.titulo)).toEqual(["Novel"]);
+  });
+
+  // Formato ausente não exclui: `format` é anulável no AniList, e cortar
+  // por um campo que o catálogo às vezes não preenche esvaziaria a lista
+  // em vez de separá-la.
+  // Formato ausente cai para o lado largo, e as duas pontas respondem
+  // igual: `format_not_in` no servidor deixa passar quem não tem
+  // formato, e este corte também. Livro é o oposto — a prateleira
+  // estreita não promove o desconhecido.
+  it("sem formato declarado, entra em mangá e não em livro", async () => {
+    filaAniList.push(recomendacoes([{ id: 7, titulo: "Sem formato" }]));
+    expect((await parecidasCom(30002, "manga")).map((s) => s.titulo)).toEqual(["Sem formato"]);
+
+    filaAniList.push(recomendacoes([{ id: 7, titulo: "Sem formato" }]));
+    expect(await parecidasCom(30002, "livro")).toEqual([]);
   });
 
   it("obra adulta não passa", async () => {

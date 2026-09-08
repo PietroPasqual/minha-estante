@@ -96,6 +96,18 @@ const json = (corpo: unknown, status = 200) => resposta(corpo, status, CORS);
 // americana no meio.
 const PAISES_DE_DORAMA = "KR|JP|CN|TW|TH";
 
+// ---------- e dorama é ao VIVO ----------
+// O país sozinho não basta, e isso apareceu em uso: série de TV japonesa
+// ou chinesa inclui a ANIMAÇÃO delas, então "dorama de Ação" voltava com
+// anime no meio — e o app tem um tipo próprio para anime, com fonte
+// própria. 16 é "Animation" no TMDB, e tirá-la é a definição da palavra:
+// dorama é obra em live-action.
+//
+// Vale só para dorama. Série ocidental animada (Arcane, Rick and Morty)
+// é série de verdade neste app, e cortar animação de `serie` a expulsaria
+// sem separar nada.
+const ANIMACAO_NO_TMDB = 16;
+
 async function descobrir(chave: string, tipo: unknown, genero: number, pagina: number) {
   const midia = tipo === "filme" ? "movie" : "tv";
   const paginaLimpa = Math.min(Math.max(1, Math.trunc(pagina)), 20);
@@ -104,7 +116,10 @@ async function descobrir(chave: string, tipo: unknown, genero: number, pagina: n
   const naMemoria = cache.ler(chaveDoCache);
   if (naMemoria !== undefined) return json(naMemoria);
 
-  const doPais = tipo === "dorama" ? `&with_origin_country=${PAISES_DE_DORAMA}` : "";
+  const doPais =
+    tipo === "dorama"
+      ? `&with_origin_country=${PAISES_DE_DORAMA}&without_genres=${ANIMACAO_NO_TMDB}`
+      : "";
   const res = await fetch(
     `${API}/discover/${midia}?api_key=${chave}&language=${IDIOMA}&include_adult=false` +
       `&with_genres=${genero}&sort_by=popularity.desc&vote_count.gte=200` +

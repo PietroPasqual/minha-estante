@@ -142,6 +142,19 @@ describe("generoDoTmdb", () => {
     expect(generoDoTmdb("Terror", "serie")).toBe(null);
   });
 
+  // ---------- a pergunta que não pode ter resposta ----------
+  // A descoberta de dorama pede live-action: ela manda
+  // `without_genres=16` ao TMDB. Com "Animação" no ranking da estante,
+  // a consulta sairia com `with_genres=16` E `without_genres=16` — nunca
+  // devolveria nada, e vazio ali chega à tela como "você já tem (ou já
+  // dispensou)", que é a frase de outra coisa.
+  it("dorama não aceita Animação: dorama é live-action", () => {
+    expect(generoDoTmdb("Animação", "dorama")).toBe(null);
+    // E os outros continuam podendo: o corte é do dorama, não do gênero.
+    expect(generoDoTmdb("Animação", "serie")).toBe(16);
+    expect(generoDoTmdb("Animação", "filme")).toBe(16);
+  });
+
   it("o que não é gênero conhecido não vira id", () => {
     expect(generoDoTmdb("reler depois", "filme")).toBe(null);
     expect(generoDoTmdb("", "filme")).toBe(null);
