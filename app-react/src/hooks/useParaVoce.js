@@ -50,12 +50,26 @@ const POR_VEZ = 12;
 // impede a frase (e a unidade — capítulo, episódio, minuto) de descrever
 // uma coisa enquanto o card mostra outra.
 
+// ---------- cada consulta cai sozinha, e a queda é REGISTRADA ----------
+// Engolir a falha em silêncio apagaria o sinal dela: "tudo falhou" e
+// "não sobrou nada" virariam a mesma coisa na tela, e ela diria "você já
+// viu tudo" quando na verdade o catálogo não respondeu.
+const protegida = (promessa) =>
+  promessa.then(
+    (itens) => ({ itens, caiu: false }),
+    () => ({ itens: [], caiu: true })
+  );
+
 // Uma consulta por semente, e só depois de saber o id de cada uma.
 async function candidatosDeSemente(sementes, quantos, pagina) {
   if (!sementes.length) return [];
 
-  // Uma ida ao banco para todas as sementes, e não uma por obra.
-  const ids = await idsDoAniList(sementes.map((s) => s.obra.midia_id));
+  // Uma ida ao banco para todas as sementes, e não uma por obra. Se ela
+  // falhar, esta família inteira cai — mas só ela: a recomendação por
+  // gênero não depende de vínculo nenhum e segue de pé.
+  const ids = await idsDoAniList(sementes.map((s) => s.obra.midia_id)).catch(() => null);
+  if (!ids) return [{ itens: [], caiu: true }];
+
   const uteis = sementes
     .map((s) => ({ ...s, anilistId: ids.get(s.obra.midia_id), tipo: s.obra.tipo || "manga" }))
     // Semente só existe onde o AniList responde: o TMDB tem a rota de
@@ -64,10 +78,19 @@ async function candidatosDeSemente(sementes, quantos, pagina) {
     .filter((s) => s.anilistId && FONTE_DO_TIPO[s.tipo] === "anilist");
 
   return Promise.all(
-    uteis.map(async (s) => {
-      const lista = await parecidasCom(s.anilistId, s.tipo, quantos, pagina);
-      return lista.map((sug) => ({ sug, motivo: s.motivo, tipo: s.tipo, base: "semente" }));
-    })
+    uteis.map((s) =>
+      // Protegida UMA A UMA: o id externo do catálogo pode estar velho ou
+      // errado (ele vem de fontes variadas), e o AniList responde 404 a
+      // `Media(id:)` que não existe. Sem esta rede, um id ruim derrubava
+      // a seção INTEIRA — inclusive as sugestões por gênero, que estavam
+      // boas. É a mesma regra que a tela já segue entre as listas: uma
+      // que cai não leva as outras.
+      protegida(
+        parecidasCom(s.anilistId, s.tipo, quantos, pagina).then((lista) =>
+          lista.map((sug) => ({ sug, motivo: s.motivo, tipo: s.tipo, base: "semente" }))
+        )
+      )
+    )
   );
 }
 
@@ -87,10 +110,15 @@ async function porFonteDoTipo(genero, tipo, quantos, pagina) {
 async function candidatosDeGenero(generos, tipos, quantos, pagina) {
   const combinacoes = generos.flatMap((g) => tipos.map((tipo) => ({ g, tipo })));
   return Promise.all(
-    combinacoes.map(async ({ g, tipo }) => {
-      const lista = await porFonteDoTipo(g.genero, tipo, quantos, pagina);
-      return lista.map((sug) => ({ sug, motivo: g.motivo, genero: g.genero, tipo, base: g.base }));
-    })
+    combinacoes.map(({ g, tipo }) =>
+      // Uma combinação que falha não leva as outras: um gênero que o
+      // catálogo recusa deixa os outros de pé.
+      protegida(
+        porFonteDoTipo(g.genero, tipo, quantos, pagina).then((lista) =>
+          lista.map((sug) => ({ sug, motivo: g.motivo, genero: g.genero, tipo, base: g.base }))
+        )
+      )
+    )
   );
 }
 
@@ -147,26 +175,38 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
     if (!podeRecomendar) return undefined;
     let vivo = true;
 
-    // As duas famílias de consulta em paralelo: são independentes, e em
-    // série a espera seria a soma. A página começa em 1 na rodada 0.
+    // ---------- uma fonte que cai não apaga as outras ----------
+    // As duas famílias vão em paralelo (são independentes, e em série a
+    // espera seria a soma), e cada uma volta com o que conseguiu MAIS a
+    // notícia de ter caído. Um `Promise.all` cru transformava a queda de
+    // qualquer uma na queda da seção inteira — era isso que apagava a
+    // lista quando um id de semente estava velho.
+    //
+    // O erro na tela fica reservado para quando não sobrou NADA para
+    // mostrar: com uma fonte de pé, a pessoa vê a lista dela, e dizer
+    // "não foi possível" ao lado de seis cards seria mentira.
     Promise.all([
       // A mesma página para as duas famílias: "trocar" troca tudo, e
       // não só metade da lista.
       candidatosDeSemente(sementes, POR_VEZ, rodada + 1),
       candidatosDeGenero(generos, tipos, POR_VEZ, rodada + 1),
-    ]).then(
-      ([deSemente, deGenero]) =>
-        vivo &&
-        setResposta({
-          pergunta,
-          // Semente primeiro: `diversificar` intercala pela ordem das
-          // listas, e o card mais forte deve abrir a seção.
-          listas: [...deSemente, ...deGenero],
-          erro: false,
-          espera: esperaDoAniList(),
-        }),
-      () => vivo && setResposta({ pergunta, listas: [], erro: true, espera: esperaDoAniList() })
-    );
+    ]).then((familias) => {
+      if (!vivo) return;
+      // Semente primeiro: `diversificar` intercala pela ordem das listas,
+      // e o card mais forte deve abrir a seção.
+      const consultas = familias.flat();
+      const listas = consultas.map((c) => c.itens);
+      const temCandidato = listas.some((l) => l.length > 0);
+      setResposta({
+        pergunta,
+        listas,
+        // Falhou só quando não sobrou NADA para mostrar: com uma fonte de
+        // pé, a pessoa vê a lista dela, e dizer "não foi possível" ao
+        // lado de seis cards seria mentira.
+        erro: consultas.some((c) => c.caiu) && !temCandidato,
+        espera: esperaDoAniList(),
+      });
+    });
 
     return () => {
       vivo = false;
