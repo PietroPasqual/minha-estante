@@ -6,6 +6,7 @@ import {
   gravarPreferencias,
   lerPreferencias,
   tipoParaVoce,
+  tiposParaVoce,
   QUANTOS_GENEROS,
 } from "./gostos";
 
@@ -102,6 +103,43 @@ describe("tipoParaVoce", () => {
   it("empate resolve sempre igual", () => {
     const empate = [obra(1, { tipo: "anime" }), obra(2, { tipo: "manga" })];
     expect(tipoParaVoce(empate)).toBe(tipoParaVoce([...empate].reverse()));
+  });
+});
+
+// ---------- e os OUTROS tipos, não só o mais frequente ----------
+// Uma estante de mangá e anime não pode recomendar só mangá: é a queixa
+// que este arquivo existe para resolver. `tipoParaVoce` continua sendo o
+// caso de UM tipo (usado como base dele mesmo, por trás).
+describe("tiposParaVoce", () => {
+  it("devolve os tipos presentes, do mais frequente ao menos", () => {
+    const estante = [
+      obra(1, { tipo: "manga" }),
+      obra(2, { tipo: "manga" }),
+      obra(3, { tipo: "anime" }),
+    ];
+    expect(tiposParaVoce(estante)).toEqual(["manga", "anime"]);
+  });
+
+  it("tipoParaVoce é o primeiro de tiposParaVoce", () => {
+    const estante = [obra(1, { tipo: "anime" }), obra(2, { tipo: "anime" }), obra(3)];
+    expect(tiposParaVoce(estante)[0]).toBe(tipoParaVoce(estante));
+  });
+
+  it("respeita o teto — não os três tipos de uma vez", () => {
+    const estante = [
+      obra(1, { tipo: "manga" }),
+      obra(2, { tipo: "anime" }),
+      obra(3, { tipo: "livro" }),
+    ];
+    expect(tiposParaVoce(estante, 2)).toHaveLength(2);
+  });
+
+  it("ignora os tipos que a fonte de candidatos não cobre", () => {
+    expect(tiposParaVoce([obra(1, { tipo: "serie" }), obra(2, { tipo: "filme" })])).toEqual([]);
+  });
+
+  it("estante vazia não tem tipo nenhum", () => {
+    expect(tiposParaVoce([])).toEqual([]);
   });
 });
 

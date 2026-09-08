@@ -70,10 +70,13 @@ export function generosParaVoce(obras, escolhidos = []) {
 }
 
 // ---------- em que tipo recomendar ----------
-// O mais frequente da estante, entre os tipos que a fonte de candidatos
-// cobre de verdade (ver `popularesPorGenero`). Quem só tem série e filme
-// não recebe recomendação de anime com rótulo de série: recebe a seleção
-// alternativa, que a tela identifica como tal.
+// Os tipos que a fonte de candidatos cobre de verdade (ver
+// `popularesPorGenero`). A recomendação sai em TODOS os que a estante
+// tiver — mangá e anime juntos, se a estante tiver os dois — e não só no
+// mais frequente; travar num só era a queixa que esta lista resolve.
+// Quem só tem série e filme não recebe recomendação de anime com
+// rótulo de série: recebe a seleção alternativa, que a tela identifica
+// como tal.
 export const TIPOS_RECOMENDAVEIS = ["manga", "anime", "livro"];
 
 // Quando não há estante nenhuma para ler o tipo, mas a pessoa marcou um
@@ -84,20 +87,30 @@ export const TIPOS_RECOMENDAVEIS = ["manga", "anime", "livro"];
 // é o caso em que um palpite seria mentira.
 export const TIPO_PADRAO = "manga";
 
-export function tipoParaVoce(obras) {
+// Os tipos recomendáveis da estante, do mais frequente ao menos, até
+// `max`. Uma estante de mangá e anime devolve os dois — é o que permite
+// à seção recomendar nos DOIS, em vez de travar no mais frequente e
+// nunca mostrar o resto. `tipoParaVoce`, abaixo, é o caso de um só.
+export function tiposParaVoce(obras, max = TIPOS_RECOMENDAVEIS.length) {
   const conta = new Map();
   for (const o of obras || []) {
     const tipo = (o && o.tipo) || "manga";
     if (!TIPOS_RECOMENDAVEIS.includes(tipo)) continue;
     conta.set(tipo, (conta.get(tipo) || 0) + 1);
   }
-  if (!conta.size) return null;
   // Empate resolvido pela ordem de `TIPOS_RECOMENDAVEIS`, e não pelo
   // acaso da iteração: sem isso a seção troca de tipo entre uma abertura
   // e outra, com a mesma estante.
-  return [...conta.entries()].sort(
-    (a, b) => b[1] - a[1] || TIPOS_RECOMENDAVEIS.indexOf(a[0]) - TIPOS_RECOMENDAVEIS.indexOf(b[0])
-  )[0][0];
+  return [...conta.entries()]
+    .sort(
+      (a, b) => b[1] - a[1] || TIPOS_RECOMENDAVEIS.indexOf(a[0]) - TIPOS_RECOMENDAVEIS.indexOf(b[0])
+    )
+    .slice(0, max)
+    .map(([tipo]) => tipo);
+}
+
+export function tipoParaVoce(obras) {
+  return tiposParaVoce(obras, 1)[0] || null;
 }
 
 // ---------- a franquia, para não recomendar a mesma coisa cinco vezes ----------
