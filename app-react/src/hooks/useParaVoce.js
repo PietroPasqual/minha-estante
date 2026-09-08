@@ -272,7 +272,18 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
   // tudo, que fala da estante da pessoa. São coisas diferentes e a tela
   // precisa poder dizer coisas diferentes.
   const tiposSemPergunta = useMemo(() => {
-    const comSemente = new Set(sementes.map((s) => (s.obra && s.obra.tipo) || "manga"));
+    // A semente só vira consulta onde o AniList responde — é a mesma
+    // regra do `candidatosDeSemente`, e ela precisa ser a mesma nos dois
+    // lugares. Uma série bem avaliada e vinculada ENTRA em `sementes` e
+    // mesmo assim não gera pergunta nenhuma; contá-la aqui devolvia a
+    // frase errada ("você já tem ou já dispensou") justamente para quem
+    // tem série boa na estante — o caso que este arquivo existe para
+    // acertar.
+    const comSemente = new Set(
+      sementes
+        .map((s) => (s.obra && s.obra.tipo) || "manga")
+        .filter((tipo) => FONTE_DO_TIPO[tipo] === "anilist")
+    );
     return tipos.filter((t) => !comSemente.has(t) && !combinacoes.some((c) => c.tipo === t));
   }, [tipos, combinacoes, sementes]);
 

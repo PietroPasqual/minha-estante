@@ -686,4 +686,87 @@ describe("conta nova", () => {
     expect(container.textContent).not.toMatch(/já tem \(ou já dispensou\)/i);
     expect(container.querySelector(".pv .alta-tentar")).toBeNull();
   });
+
+  // ---------- a semente também precisa CABER na fonte ----------
+  // Uma série bem avaliada e vinculada entra em `sementesParaVoce` como
+  // qualquer outra obra — mas a pergunta "quem gostou desta gostou de
+  // quê?" só existe no AniList, e o `candidatosDeSemente` descarta as
+  // sementes de série, dorama e filme. Contar essa semente como pergunta
+  // feita devolvia a frase errada justamente para quem tem série boa na
+  // estante, que é o caso deste PR inteiro.
+  it("semente de série não conta como pergunta feita", async () => {
+    popularesPorGenero.mockResolvedValue([sug(1)]);
+    idsDoAniList.mockResolvedValue(new Map([["m9", 42]]));
+    const { container } = montar([
+      obra(1, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(2, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(3, { tags: ["Sobrenatural"], rating: 10 }),
+      // Vinculada e nota 10: vira semente, e mesmo assim nenhuma
+      // consulta sai por ela.
+      obra(9, { tipo: "serie", midia_id: "m9", rating: 10 }),
+    ]);
+
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+    expect(parecidasCom).not.toHaveBeenCalled();
+
+    const filtro = within(container.querySelector(".pv-filtro-tipos"));
+    fireEvent.click(filtro.getByRole("button", { name: /Série/ }));
+
+    await waitFor(() => expect(container.textContent).toMatch(/não houve o que perguntar/i));
+  });
+
+  // `erro` e `espera` são da SEÇÃO. Nenhum dos dois descreve um tipo
+  // para o qual requisição nenhuma saiu — e os dois oferecem tentar de
+  // novo, que ali não pode dar em nada.
+  it("tipo sem pergunta não herda a falha de outro tipo", async () => {
+    popularesPorGenero.mockRejectedValue(new Error("caiu"));
+    const { container } = montar([
+      obra(1, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(2, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(3, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(4, { tipo: "serie" }),
+    ]);
+
+    // A consulta de mangá caiu, e a seção inteira está em erro.
+    await waitFor(() => expect(container.querySelector(".pv .alta-tentar")).toBeTruthy());
+
+    const filtro = within(container.querySelector(".pv-filtro-tipos"));
+    fireEvent.click(filtro.getByRole("button", { name: /Série/ }));
+
+    await waitFor(() => expect(container.textContent).toMatch(/não houve o que perguntar/i));
+    // E sem oferecer um "tentar de novo" que não tem o que tentar.
+    expect(container.querySelector(".pv .alta-tentar")).toBeNull();
+  });
+
+  // Girar a rodada sobre zero combinações devolve o mesmo vazio: um
+  // controle que não pode mudar o resultado é pior que controle nenhum.
+  it('sem pergunta em tipo nenhum, o "Trocar" do cabeçalho some', async () => {
+    const { container } = montar([
+      obra(1, { tipo: "serie", tags: ["Sobrenatural"], rating: 10 }),
+      obra(2, { tipo: "serie", tags: ["Sobrenatural"], rating: 10 }),
+      obra(3, { tipo: "serie", tags: ["Sobrenatural"], rating: 10 }),
+    ]);
+
+    await waitFor(() => expect(container.textContent).toMatch(/não houve o que perguntar/i));
+    expect(container.querySelector(".pv-trocar")).toBeNull();
+  });
+
+  // ...mas com OUTRO tipo tendo o que trocar, ele fica: o filtro é da
+  // tela, e o botão é da seção.
+  it("com filtro num tipo sem pergunta, o Trocar continua lá", async () => {
+    popularesPorGenero.mockResolvedValue([sug(1)]);
+    const { container } = montar([
+      obra(1, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(2, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(3, { tags: ["Sobrenatural"], rating: 10 }),
+      obra(4, { tipo: "serie" }),
+    ]);
+
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+    const filtro = within(container.querySelector(".pv-filtro-tipos"));
+    fireEvent.click(filtro.getByRole("button", { name: /Série/ }));
+
+    await waitFor(() => expect(container.textContent).toMatch(/não houve o que perguntar/i));
+    expect(container.querySelector(".pv-trocar")).toBeTruthy();
+  });
 });
