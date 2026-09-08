@@ -45,6 +45,8 @@ const SessaoLeituraGlobal = lazy(() =>
 // está na tela.
 const EscolherObraFoco = lazy(() => adiar(() => import("./features/sessao/EscolherObraFoco")));
 
+const DemoAnuncioEstanty = lazy(() => import("./pages/DemoAnuncioEstanty"));
+
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.
 export default function App() {
@@ -111,6 +113,17 @@ export default function App() {
         <Suspense fallback={null}>{recoveryAberto && <RecoveryModal />}</Suspense>
         <Toast />
       </>
+    );
+  }
+
+  // Palco de gravação local, disponível somente após autenticação.
+  if (import.meta.env.DEV && location.pathname.replace(/\/+$/, "") === "/demo") {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={<div className="loading mono">preparando demonstração…</div>}>
+          <DemoAnuncioEstanty />
+        </Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -209,3 +222,4 @@ export default function App() {
     </>
   );
 }
+
