@@ -232,6 +232,18 @@ um dump gerado pelo próprio Postgres, `npx supabase db dump`.
 npx supabase functions deploy <nome>
 ```
 
+**Ou pelo botão do GitHub**, que não pede computador: Actions →
+"Publicar Edge Function" → "Run workflow", escolhendo a função. Ele
+existe porque o app se publica sozinho (o Cloudflare acompanha a `main`)
+e as funções não — e isso já deixou uma função no ar diferente da que
+está no repositório. Precisa de dois segredos em Settings → Secrets and
+variables → Actions: `SUPABASE_ACCESS_TOKEN` (de
+supabase.com/dashboard/account/tokens) e `SUPABASE_PROJECT_REF`.
+
+Uma função por vez, e não tudo a cada merge, de propósito: a
+`avisar-capitulos` é chamada por cron com cabeçalho próprio, e publicar
+tudo sem olhar é como se descobre a exceção em produção.
+
 **Sem `--no-verify-jwt`, e isso mudou.** As funções de catálogo gastam
 cota de API e falam com serviços de fora em nome deste projeto; quem só
 tivesse o endereço podia usá-las à vontade. Quem as chama é o formulário
