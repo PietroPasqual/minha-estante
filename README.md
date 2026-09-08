@@ -238,7 +238,12 @@ existe porque o app se publica sozinho (o Cloudflare acompanha a `main`)
 e as funções não — e isso já deixou uma função no ar diferente da que
 está no repositório. Precisa de dois segredos em Settings → Secrets and
 variables → Actions: `SUPABASE_ACCESS_TOKEN` (de
-supabase.com/dashboard/account/tokens) e `SUPABASE_PROJECT_REF`.
+supabase.com/dashboard/account/tokens) e `SUPABASE_PROJECT_REF` — este
+é só o identificador do projeto, as 20 letras minúsculas que aparecem
+em `supabase.com/dashboard/project/<ELE>` (ou em Project Settings →
+General → Reference ID), e não a URL inteira. O fluxo confere o formato
+antes de publicar, porque um segredo ninguém consegue reler para
+descobrir o que colou lá.
 
 Uma função por vez, e não tudo a cada merge, de propósito: a
 `avisar-capitulos` é chamada por cron com cabeçalho próprio, e publicar

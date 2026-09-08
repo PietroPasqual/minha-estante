@@ -84,6 +84,15 @@ jobs:
       # ---------- avisa ANTES de gastar a chamada ----------
       # Sem os segredos, o `deploy` falha lá dentro com uma mensagem do
       # CLI que não diz o que fazer. Aqui a falha diz.
+      #
+      # O formato do REF é conferido junto, e não por preciosismo: na
+      # primeira publicação de verdade o segredo veio com a URL inteira
+      # e o CLI respondeu "Invalid project ref format. Must be like
+      # `abcdefghijklmnopqrst`." — que está certo e não diz nem qual
+      # segredo era, nem onde achar o valor certo. Como o segredo é
+      # secreto, ninguém consegue olhar o que está lá dentro; a única
+      # ajuda possível é esta mensagem. Por isso ela descreve o que
+      # chegou (tamanho e formato) sem imprimir o conteúdo.
       - name: Conferir os segredos
         env:
           TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -96,6 +105,26 @@ jobs:
             echo "Faltam segredos do repositório:$faltou"
             echo "Settings → Secrets and variables → Actions → New repository secret."
             echo "O token sai de supabase.com/dashboard/account/tokens."
+            exit 1
+          fi
+
+          # 20 letras minúsculas, nada mais. É o que o CLI aceita.
+          if ! printf %s "$REF" | grep -Eq '^[a-z]{20}$'; then
+            echo "O segredo SUPABASE_PROJECT_REF não tem o formato do ref."
+            echo
+            echo "Esperado: 20 letras minúsculas, tipo abcdefghijklmnopqrst."
+            echo "Chegou:   $(printf %s "$REF" | wc -c) caracteres" \
+                 "(o conteúdo não é impresso, é segredo)."
+            echo
+            echo "Onde achar o valor certo:"
+            echo "  - na URL do painel: supabase.com/dashboard/project/<ELE>"
+            echo "  - ou Project Settings → General → Reference ID"
+            echo
+            echo "É só o identificador: nem a URL inteira, nem o"
+            echo "https://<ele>.supabase.co, nem a chave anon."
+            echo
+            echo "Para corrigir: Settings → Secrets and variables →"
+            echo "Actions → SUPABASE_PROJECT_REF → Update secret."
             exit 1
           fi
 
