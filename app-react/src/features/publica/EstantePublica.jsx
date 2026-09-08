@@ -4,7 +4,7 @@ import { registrarVisitaShare } from "../../services/socialService";
 import { fmtChap, tipoDe, statusLabel, tempoRel, totalLido } from "../../lib/helpers";
 import { combinaComBusca } from "../../lib/filtros";
 import { tagsVisiveis } from "../../lib/arquivo";
-import { IconeTipo } from "../../components/Icons";
+import { IconeTipo, IconEstrela } from "../../components/Icons";
 import Capa from "../../components/Capa";
 import Marca from "../../components/Marca";
 
@@ -127,7 +127,11 @@ export default function EstantePublica({ shareId }) {
                 <article className={`card st-${o.status}`} key={o.id}>
                   <div className="card-top">
                     <span className={`status-static ${o.status}`}>{statusLabel(o, o.status)}</span>
-                    {o.favorite && <span className="fav-static">★</span>}
+                    {o.favorite && (
+                      <span className="fav-static" role="img" aria-label="Favorito">
+                        <IconEstrela className="fav-ico" aria-hidden="true" />
+                      </span>
+                    )}
                   </div>
                   <div className="card-main">
                     <Capa url={o.cover_url} nome={o.name} />

@@ -3,28 +3,86 @@
    ser uma aba do social e virou seção própria (ver BottomNav.jsx), e
    estilo de uma seção não mora na folha de outra — quem abrir só o
    social passa a não baixar isto. */
-/* ---------- em alta esta semana ---------- */
-.em-alta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-/* Uma linha de leitura, não um controle: não há tela de mídia para
-   abrir, e um `:hover` que acende sugeriria que há. Ver EmAlta.jsx. */
-.em-alta-item {
-  display: flex; align-items: center; gap: 12px; width: 100%;
-  padding: 8px 4px; text-align: left;
+/* ---------- as três listas da descoberta usam a MESMA linha ----------
+   "Pode melhorar o design das novas adições dessa área", o dono, com
+   foto do celular. A seção tinha três listas (busca no catálogo, "Para
+   você" e a semana) com a mesma anatomia — capa, texto, botão — e
+   nenhuma moldura: linhas soltas a 4px umas das outras, sobre o papel,
+   sem nada dizendo onde uma acaba e a outra começa.
+
+   A forma não precisava ser inventada: o modo compacto da estante já
+   resolveu essa lista, e a `.lc-row` é o resultado (fundo de superfície,
+   borda de 2px e canto de 8). Usar a mesma aqui é o que faz a
+   descoberta parecer o mesmo app da estante, e não uma tela de outro
+   lugar — que era o defeito.
+
+   Uma classe comum e não três iguais: três cópias divergem no primeiro
+   ajuste, e as três listas aparecem na MESMA rolagem, onde a diferença
+   seria vista. */
+.em-alta-item,
+.bcat-item,
+.pv-item {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 9px 11px;
+  text-align: left;
 }
+/* A linha da semana centra (capa de 40px e duas linhas de texto); as
+   outras duas alinham pelo alto, porque a sinopse e a justificativa
+   fazem o texto ser mais alto que a capa. */
+.em-alta-item { align-items: center; }
+.bcat-item,
+.pv-item { align-items: flex-start; }
+/* O vão entre linhas cresceu junto com a moldura: 4px entre duas caixas
+   com borda de tinta lê como uma caixa só mal desenhada. */
+.em-alta,
+.bcat-lista,
+.pv-lista { gap: 8px; }
+
+/* ---------- em alta esta semana ---------- */
+.em-alta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* A LINHA é leitura, não controle: não há tela de mídia para abrir, e um
+   `:hover` que acendesse a linha inteira sugeriria que há. O único
+   controle dela é o botão do fim — ver EmAlta.jsx. */
+/* `margin-left: auto` empurra o botão para a borda direita da linha, e é
+   o que mantém a coluna de botões alinhada mesmo com títulos de larguras
+   diferentes. `flex-shrink: 0` porque o texto ao lado pode ser longo: sem
+   ele o botão é o primeiro a ser espremido, e "Abrir na minha estante"
+   vira quatro linhas de uma palavra. */
+/* Sem `max-width`: os rótulos encurtaram (ver BotaoQueroComecar.jsx) e
+   agora cabem numa linha. O teto de 108px era o que forçava "＋ QUERO
+   COMEÇAR" a quebrar em duas mesmo numa janela de 1440px. */
+.em-alta-add { margin-left: auto; flex-shrink: 0; }
 .em-alta-item .cover { width: 40px; height: 58px; flex-shrink: 0; border-radius: 4px; }
 /* `min-width: 0` para o título longo truncar em vez de empurrar a linha. */
 .em-alta-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.em-alta-texto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* As DUAS linhas truncam, e não só o título: "12 pessoas esta semana ·
+   Mangá/Manhwa" ocupava três linhas numa janela de 390px e fazia a linha
+   da semana ficar mais alta que as das outras listas — na mesma rolagem,
+   e para dizer um número e um tipo. */
+.em-alta-texto strong,
+.em-alta-texto .label-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* ---------- Populares de sempre ----------
    Tira horizontal, embaixo da lista da semana. A forma é o que diz que
    é outro assunto: empilhar dez capas embaixo de dez linhas faria a aba
    virar uma rolagem só, e as duas competiriam pela mesma leitura. */
-.populares { margin-top: 26px; }
-.populares-titulo { font-size: 15px; margin: 0 0 2px; }
+/* ---------- o vão entre blocos sai de UM lugar ----------
+   Cada seção tinha 26px de margem própria E o `.cab-secao` abre com 22
+   em cima: 48px entre um bloco e outro, quase o dobro do que separa a
+   busca do primeiro resultado. Os 10 daqui somam 32 com os do cabeçalho,
+   que é o vão que o resto do app usa entre blocos. */
+.populares { margin-top: 10px; }
 /* Diz POR QUE são populares. Sem esta linha, a tira parece uma seleção
    de alguém em vez de uma contagem. */
-.populares-sub { margin: 0 0 10px; font-size: 11px; color: var(--muted); }
 
 .populares-tira {
   display: flex;
@@ -35,7 +93,10 @@
   overflow-x: auto;
   /* O `padding-bottom` é para a barra de rolagem não cobrir o botão no
      Firefox e no Chrome do Android, onde ela ocupa espaço real. */
-  padding: 2px 2px 10px;
+  /* O respiro cresceu por causa da sombra dura dos cartões: ela é
+     pintada 4px abaixo e 4px à direita, e fora da área de rolagem ela
+     seria cortada — no último cartão, à direita, e em todos, embaixo. */
+  padding: 3px 8px 16px 3px;
   scroll-snap-type: x proximity;
   /* `proximity`, e não `mandatory`: com mandatory um deslize curto
      volta ao cartão de origem, e a tira parece travada. */
@@ -44,29 +105,102 @@
    navega por teclado não sabe que chegou na tira que as setas rolam. */
 .populares-tira:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 4px; }
 
+/* ---------- o cartão da tira é o TILE da estante ----------
+   Ele era a última peça desta seção sem moldura: capa nua, texto solto
+   embaixo e um botão — do lado de listas que já tinham ganhado a linha
+   da estante compacta, ele lia como um pedaço de outro app.
+
+   A forma não precisa ser inventada, de novo: capa em cima, nome e
+   contador embaixo é exatamente o `.tile` do modo grade, e é dele que
+   vêm os números — fundo de superfície, borda de 2.5px, canto de 10 e a
+   sombra dura de 4px. Um cartão que abre alguma coisa, com o mesmo
+   desenho do cartão que abre alguma coisa na estante.
+
+   ---------- e por isso ele engordou ----------
+   Duas contas mandam na largura, e a segunda é a que decide.
+
+   A moldura come 19px (2.5 de borda e 7 de respiro, dos dois lados):
+   mantendo os 108, a capa cairia para 89px e os títulos longos voltariam
+   a se cortar todos no mesmo lugar — o defeito que o comentário antigo
+   registrava.
+
+   E o botão. Ele é o MESMO das outras duas listas de propósito (ver
+   BotaoQueroComecar.jsx), e o cartão da tira é o mais estreito dos três
+   lugares onde ele aparece. Medido no Chromium, com a folha construída:
+
+     rótulo              pede    cabe em 108   cabe em 144
+     ＋ Começar           95px       sim           sim
+     Ver na estante      120px       não           sim
+     Abrir na estante    132px       não           não
+
+   Os 144 são o que faz o terceiro estado caber numa linha — e é por isso
+   que "Abrir na estante" virou "Ver na estante" lá, e não aqui: alargar
+   o cartão até um rótulo de quatro palavras seria deixar a tira decidir
+   a largura da tela. */
 .popular-card {
   flex: 0 0 auto;
-  /* 108 e não 92: o catálogo tem títulos como "Re:ZERO -Starting Life in
-     Another World- Season 2", e três deles seguidos cortavam todos no
-     mesmo "Re:ZERO -Starting Life i…" — três cartões visualmente
-     idênticos. Mais largura e uma linha a mais de título separam. */
-  width: 108px;
+  width: 144px;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 7px 7px 9px;
+  transition:
+    transform var(--dur-media) var(--ease),
+    box-shadow var(--dur-media) var(--ease);
+}
+/* O corpo do cartão abre a ficha, então ele responde ao ponteiro como o
+   tile da estante responde — e com a mesma medida. */
+@media (hover: hover) {
+  .popular-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 6px 8px 0 var(--ink);
+  }
 }
 /* `line-height: 0` mata o espaço que o navegador reserva embaixo de uma
    imagem inline; sem isso o número da posição flutua fora da capa. */
 .popular-capa { position: relative; line-height: 0; }
-.popular-card .cover { width: 108px; height: 154px; border-radius: 6px; }
+/* A altura sai da proporção, e não de um número: `2/3` é a mesma do
+   `.tile-cover`, e a borda de tinta também é de lá — sem ela, uma capa
+   clara encostava no fundo claro do cartão.
+
+   A largura continua em PX, e não em `100%`, de propósito: o cartão tem
+   largura fixa, então a capa também tem, e a conta é a do cartão menos a
+   moldura — 144 − 5 de borda − 14 de respiro = 125. Mexer na largura do
+   cartão lá em cima pede refazer esta linha (e o teste
+   `capa-nao-arrasta-a-pagina` explica por que capa em porcentagem não
+   entra sem passar por ele). */
+.popular-card .cover {
+  width: 125px;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+}
+/* ---------- e sem `display` aqui ----------
+   A regra acima tinha um `display: block`, copiado do `.tile-cover`. Ela
+   é mais específica que o `.cover-ph` do index.css, e o `.cover-ph` é
+   quem manda a caixa da obra SEM capa ser flex e centrar a inicial:
+   apagar isso jogava a letra para fora da capa. Medido no Chromium: com
+   o `block`, o "O" era desenhado 17px ACIMA do topo da capa, para fora
+   do cartão. Apontado pelo review do Codex.
+
+   E o `block` não fazia falta: ele existe no tile para matar o vão que o
+   navegador reserva embaixo de uma imagem inline, e aqui quem já mata
+   esse vão é o `line-height: 0` do `.popular-capa`, logo abaixo. */
 /* A posição na lista. É o que faz a tira se ler como um ranking — que é
    o que ela é — em vez de um punhado de capas. */
 .popular-posicao {
   position: absolute;
   left: 0;
   bottom: 0;
-  min-width: 22px;
+  min-width: 24px;
   padding: 1px 6px;
   background: var(--ink);
   color: var(--sobre-acento);
@@ -74,8 +208,9 @@
   line-height: 1.5;
   text-align: center;
   /* Só os cantos que encostam no miolo da capa: o de baixo à esquerda
-     acompanha o arredondamento dela. */
-  border-radius: 0 6px 0 6px;
+     acompanha o arredondamento dela — que agora é o de 7px da borda de
+     tinta, e não os 6px da capa sem moldura. */
+  border-radius: 0 7px 0 5px;
 }
 /* Três linhas e corta: título longo empurrando a altura faria os
    cartões da tira ficarem de tamanhos diferentes. */
@@ -96,12 +231,456 @@
 /* `margin-top: auto` cola o botão no pé do cartão: com títulos de uma,
    duas e três linhas na mesma fileira, é o que mantém os botões
    alinhados entre si. */
+/* `margin-top: auto` cola o botão no pé do cartão: com títulos de uma,
+   duas e três linhas na mesma fileira, é o que mantém os botões
+   alinhados entre si.
+
+   Os 10px de fonte eram o aperto do cartão de 108px sem moldura, com o
+   rótulo comprido de antes. Com "＋ Começar" e 124px de cartão, ele
+   volta à escala dos outros botões da seção — três tamanhos de botão
+   para a MESMA ação, na mesma rolagem, era o que a fonte menor criava. */
 .popular-add {
   margin-top: auto;
   width: 100%;
-  padding: 6px 4px;
-  font-size: 10px;
+  padding: 7px 4px;
 }
-/* Desabilitado é ESTADO, não erro: a obra já está na estante. Fica
-   legível, sem o cinza de "algo deu errado". */
+/* ---------- o rótulo tem duas ou três palavras, e PRECISA quebrar ----------
+   "＋ Quero começar" e "Abrir na minha estante" não cabem numa linha de
+   108px, e o rótulo é o mesmo nas duas listas de propósito (ver
+   BotaoQueroComecar.jsx).
+
+   As três declarações desfazem o que o `.con-btn` faz por padrão, e cada
+   uma é necessária:
+
+   - `white-space: normal` porque abaixo de 560px o `.con-btn` do
+     index.css pede `nowrap`. Medido a 360px: o rótulo saía 21px POR FORA
+     da borda do botão e empurrava a linha inteira a 359px numa janela de
+     340px — a página inteira ganhava rolagem horizontal.
+   - `display: block` com `text-align: center` porque o mesmo bloco troca
+     o botão para `inline-flex`, que centraliza uma linha só e deixa a
+     segunda encostada à esquerda.
+   - `line-height` apertado para duas ou três linhas não esticarem o
+     cartão da tira, já que o `.con-btn` não define nenhum.
+
+   O que NÃO se faz aqui é encurtar o texto só nesta tira: dois rótulos
+   para a mesma ação na mesma tela é o que este botão saiu de dois
+   arquivos para não ser. */
+.em-alta-add,
+.popular-add {
+  white-space: normal;
+  display: block;
+  text-align: center;
+  line-height: 1.25;
+}
+/* Desabilitado é ESTADO, não erro: o envio está em curso. Fica legível,
+   sem o cinza de "algo deu errado". */
+.em-alta-add:disabled,
 .popular-add:disabled { cursor: default; opacity: 0.75; }
+
+/* ---------- o corpo do item, que abre a ficha ----------
+   É um `<button>` de verdade (Enter, espaço e foco de graça), então
+   precisa desfazer o que o navegador desenha em volta de um: borda,
+   fundo, padding e o texto centralizado. O que fica é a área de toque —
+   e é ela que precisa ser generosa, porque no celular o alvo é o cartão
+   inteiro, menos o botão de adicionar. */
+.em-alta-abrir,
+.popular-abrir {
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* A linha da semana: a capa e o texto lado a lado, ocupando o vão até o
+   botão. `min-width: 0` para o título longo truncar em vez de empurrar
+   a linha (a regra vive no `.em-alta-texto`, e sem isto aqui ela não
+   tem em que se apoiar). */
+.em-alta-abrir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* O cartão da tira: a mesma coluna de antes, agora dentro do botão. O
+   `gap` é o do cartão porque foi ele que perdeu os filhos diretos. */
+.popular-abrir {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+/* O contorno do foco vale para o CARTÃO, e não só para a capa: com o
+   `outline` no botão, o retângulo vermelho abraça capa, título e
+   contagem — que é exatamente o alvo que o toque tem. */
+.em-alta-abrir:focus-visible,
+.popular-abrir:focus-visible { outline-offset: 3px; border-radius: 4px; }
+/* Só onde há mouse: no celular o `:hover` fica GRUDADO depois do toque,
+   e o cartão continuaria aceso enquanto a ficha abre por cima. */
+@media (hover: hover) {
+  .em-alta-abrir:hover .em-alta-texto strong,
+  .popular-abrir:hover .popular-nome { text-decoration: underline; }
+}
+
+/* ---------- A ficha ----------
+   Modal estreito (o padrão de 460px), porque é texto para ler. A altura
+   e a rolagem são as do `.modal`; o que esta folha faz é o miolo. */
+/* O `<h2>` do app é caixa-alta, e aqui ele é o NOME de uma obra:
+   "Re:ZERO -Starting Life in Another World-" em maiúsculas deixa de ser
+   o nome dela. Fonte um pouco menor pelo mesmo motivo — título de obra é
+   longo, e o de 1.5rem quebrava em três linhas no celular. */
+.ficha-midia h2 { text-transform: none; font-size: 1.25rem; margin-bottom: 12px; }
+.ficha-topo { display: flex; gap: 14px; align-items: flex-start; }
+.ficha-topo .ficha-capa { width: 92px; height: 132px; flex-shrink: 0; }
+/* `min-width: 0` de novo: sem ele o título longo estica a coluna e
+   empurra a capa para fora do modal. */
+.ficha-cabecalho { display: flex; flex-direction: column; min-width: 0; }
+/* Os outros nomes da obra (romaji, nativo). Discretos de propósito: são
+   para reconhecer, não para ler. */
+.ficha-alt { margin: -6px 0 6px; line-height: 1.3; }
+.ficha-meta { font-size: 11.5px; color: var(--muted); margin: 0; }
+/* Cada nota numa linha, e cada uma dizendo de onde vem: a frase inteira
+   é o que separa a média dos outros da sua nota. */
+.ficha-notas { display: flex; flex-direction: column; gap: 2px; margin: 8px 0 0; }
+.ficha-nota { font-size: 11.5px; font-weight: 700; }
+.ficha-nota.sua { color: var(--muted); }
+.ficha-generos { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 0; }
+/* Mesma receita dos gêneros da lista de sugestões (`.sug-genero`), e não
+   a MESMA classe: aquela mora na folha da estante, e esta tela não é da
+   estante — a fronteira entre as folhas é conferida por teste. */
+.ficha-genero {
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+  padding: 1px 5px; border-radius: 999px;
+  border: 1px solid rgba(var(--ink-rgb), 0.35); color: var(--muted);
+}
+/* `pre-line` porque o `limpar` do lib/sinopse.js preserva os parágrafos:
+   sem isto, uma sinopse de três parágrafos vira um bloco só. */
+.ficha-sinopse {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+/* "Ler mais" e "Tentar novamente": ação de texto, dentro do parágrafo.
+   Não é `.con-btn` de propósito — um botão desenhado ali competiria com
+   o "＋ Quero começar" do rodapé, que é a ação da tela. */
+.ficha-mais {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--red);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.ficha-estado { margin: 10px 0 0; font-size: 12px; }
+/* O botão de adicionar ocupa o rodapé como os primários do app: no
+   `.modal-actions` ele é a ação, e o "Fechar" é a saída. */
+.ficha-add { flex: 1; padding: 10px; font-size: 11.5px; }
+
+/* ---------- Encontrar novas obras ----------
+   O bloco fica no TOPO da seção, antes das duas listas: é a pergunta, e
+   as listas são as respostas prontas de quem não tem pergunta. */
+.bcat { margin-bottom: 22px; }
+/* O `.cab-secao` já abre com 22px de margem em cima; a primeira seção
+   da tela não precisa dela e ficava com um vão dobrado sob o cabeçalho
+   do app. */
+.bcat > .cab-secao { margin-top: 0; }
+/* Mesma anatomia do campo da busca da estante (`.busca-camada-campo`):
+   lupa à esquerda, campo esticando, e a borda no CONTÊINER para o foco
+   acender o conjunto em vez de só o `<input>`. */
+.bcat-campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 8px 10px;
+}
+.bcat-campo:focus-within { outline: 3px solid var(--red); outline-offset: 2px; }
+.bcat-campo svg { width: 16px; height: 16px; flex: 0 0 auto; opacity: 0.65; }
+.bcat-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: inherit;
+  padding: 2px 0;
+}
+/* O contorno é do contêiner, logo acima: dois anéis concêntricos no foco
+   seriam ruído. */
+.bcat-input:focus-visible { outline: none; }
+.bcat-limpar {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+}
+/* Os seis tipos. Rolam na horizontal no celular em vez de quebrar em
+   três linhas e empurrar o resultado para fora da primeira tela. */
+.bcat-tipos {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 12px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.bcat-tipo {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1.5px solid rgba(var(--ink-rgb), 0.45);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* Escolhido é ESTADO, e precisa ser óbvio: é ele que decide a fonte
+   consultada, e não um enfeite de filtro. */
+.bcat-tipo.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+/* O ícone herda a cor do chip — inclusive a inversão do escolhido —,
+   que é o que o emoji não sabia fazer: ele era colorido nos dois
+   estados, e sobre a tinta do chip aceso virava um borrão. */
+.bcat-tipo svg { width: 14px; height: 14px; flex: none; }
+
+.bcat-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* A mesma anatomia das linhas de "Em alta": corpo à esquerda, botão à
+   direita, e os dois irmãos. */
+.bcat-abrir {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bcat-abrir:focus-visible { outline-offset: 3px; border-radius: 4px; }
+@media (hover: hover) {
+  .bcat-abrir:hover .bcat-nome { text-decoration: underline; }
+}
+.bcat-item .bcat-capa { width: 44px; height: 64px; flex-shrink: 0; border-radius: 4px; }
+.bcat-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bcat-nome { font-size: 14px; line-height: 1.2; }
+.bcat-meta { font-size: 11px; color: var(--muted); }
+/* Duas linhas: o suficiente para reconhecer a obra sem a lista virar
+   parede de texto — a mesma regra da lista de sugestões do formulário. */
+.bcat-sinopse {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bcat-generos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 1px; }
+/* Mesma receita do `.ficha-genero` — e classe própria pelo mesmo motivo
+   que ele: gênero do catálogo não é tag da pessoa. */
+.bcat-genero {
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+  padding: 1px 5px; border-radius: 999px;
+  border: 1px solid rgba(var(--ink-rgb), 0.35); color: var(--muted);
+}
+/* O botão de adicionar, com a mesma largura das outras listas para a
+   coluna da direita ficar alinhada de cima a baixo da seção. */
+.bcat-add { flex-shrink: 0; white-space: normal; text-align: center; line-height: 1.25; }
+.bcat-estado { margin: 12px 0 0; font-size: 12px; }
+.bcat-alcance { margin: 10px 0 0; font-size: 11px; }
+.bcat-vermais { margin-top: 10px; width: 100%; padding: 9px; }
+
+/* ---------- a linha de estado, igual nas quatro listas ----------
+   Carregando, falha e falta de conexão têm a mesma forma em toda a
+   seção: texto discreto e, quando faz sentido, uma ação de texto. Ver
+   `EstadoDaSecao.jsx`.
+
+   `.bcat-mais` entra na MESMA regra, e não numa cópia dela: "Tentar
+   novamente", "Limpar filtros" e "Ler mais" são a mesma coisa (ação de
+   texto dentro de um parágrafo), e duas regras iguais divergem no
+   primeiro ajuste de cor. */
+.alta-estado { margin: 12px 0 0; font-size: 12px; }
+.alta-tentar,
+.bcat-mais {
+  border: none; background: none; padding: 0; font: inherit;
+  font-size: 12px; font-weight: 800; color: var(--red);
+  cursor: pointer; text-decoration: underline;
+}
+
+/* ---------- os gêneros dos resultados ----------
+   Mais discretos que os chips de TIPO, e é a hierarquia certa: o tipo
+   decide a fonte consultada (é a pergunta), o gênero peneira o que já
+   veio (é um recorte). Mesmo formato de pílula, menos peso. */
+.bcat-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.bcat-genero-filtro {
+  border: 1.5px dashed rgba(var(--ink-rgb), 0.45);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  cursor: pointer;
+  color: var(--muted);
+}
+/* Escolhido vira traço cheio e tinta do app: o tracejado é convite, o
+   cheio é estado — a mesma gramática do `.tag-sug` da estante. */
+.bcat-genero-filtro.on {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+}
+.bcat-genero-filtro .mono { opacity: 0.6; }
+
+/* ---------- Para você ----------
+   Mesma anatomia da busca do catálogo (corpo à esquerda, ações à
+   direita), com uma linha a mais: a justificativa. Ela é o que separa
+   esta lista das outras duas — sem a frase, seria mais uma prateleira. */
+/* O mesmo de `.populares`: o vão entre blocos é o do cabeçalho mais
+   estes 10, e não 26 somados a ele. */
+.pv { margin-top: 10px; }
+.pv-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pv-abrir {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pv-abrir:focus-visible { outline-offset: 3px; border-radius: 4px; }
+@media (hover: hover) {
+  .pv-abrir:hover .pv-nome { text-decoration: underline; }
+}
+.pv-item .pv-capa { width: 44px; height: 64px; flex-shrink: 0; border-radius: 4px; }
+.pv-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pv-nome { font-size: 14px; line-height: 1.2; }
+.pv-meta { font-size: 11px; color: var(--muted); }
+/* A justificativa não é `muted`: ela é a razão de o card estar aqui, e
+   some se for cinza como o resto. Itálico para se ler como voz do app —
+   é o app falando de você, não mais um dado da obra. */
+.pv-motivo { font-size: 11px; font-style: italic; margin-top: 2px; }
+/* A mesma frase, quando vale para a lista inteira: acima dela, e não
+   repetida em cada card. */
+.pv-motivo-lista { margin: -6px 0 10px; }
+/* Empilhadas: adicionar em cima, dispensar embaixo e discreto — recusar
+   não pode ter o mesmo peso de aceitar.
+
+   Lado a lado elas somavam ~34px de largura, e quem pagava era a coluna
+   do texto: medido no Chromium a 390px, "101 cap. · 2001 · ★ 7.1"
+   quebrava em duas linhas nos três cards. Empilhadas cabem na largura do
+   botão, e a altura das duas (30 + 28) ainda é menor que a da capa. */
+.pv-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* ---------- 10px, e o vão é o alvo do dedo ----------
+     Eram 2px, e o expansor do ✕ (um `::after` de `inset: -8px`, logo
+     abaixo) atravessava o vão e cobria os 6px de baixo do botão de
+     adicionar. Medido no Chromium a 390px com toque, antes: o
+     `elementFromPoint` no fundo do botão devolvia o ✕ — quem quisesse
+     adicionar e tocasse um pouco embaixo DISPENSAVA a sugestão.
+     Apontado pelo review do Codex.
+
+     10px é o vão que deixa 2px de folga entre o topo do expansor e o
+     fundo do botão. Subir o vão e não encolher o expansor é de
+     propósito: o alvo do ✕ continua com os 44px, e quem paga são 8px de
+     altura da linha. */
+  gap: 10px;
+  flex-shrink: 0;
+}
+.pv-add { white-space: normal; text-align: center; line-height: 1.25; }
+/* 28px de caixa para o ✕ ter onde ser tocado sem virar um segundo
+   botão de peso: sem fundo, sem borda, e a tinta só acende quando o
+   ponteiro chega. */
+.pv-dispensar {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  color: rgba(var(--ink-rgb), 0.45);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .pv-dispensar:hover { color: var(--red); }
+}
+/* 28 + 8 de cada lado = 44, o alvo confortável do dedo, sem inchar o
+   desenho — a mesma receita do botão de favorito do card. */
+@media (max-width: 559px) and (pointer: coarse) {
+  .pv-dispensar::after { content: ""; position: absolute; inset: -8px; }
+}
+/* Os gêneros escolhidos à mão. Mesma pílula dos filtros da busca, e pela
+   mesma razão: escolher gênero é o mesmo gesto nas duas telas. */
+.pv-generos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pv-genero {
+  border: 1.5px dashed rgba(var(--ink-rgb), 0.45);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 11px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.pv-genero.on { border-style: solid; border-color: var(--ink); background: var(--surface); color: var(--ink); }
+
+/* O cabeçalho da seção e o "trocar" na mesma linha: a ação pertence à
+   lista inteira, e é ali que ela é procurada. O `CabecalhoSecao` cresce
+   e empurra o botão para a direita. */
+.pv-cabecalho { display: flex; align-items: flex-start; gap: 10px; }
+.pv-cabecalho > :first-child { flex: 1 1 auto; min-width: 0; }
+.pv-trocar {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  border: 1.5px solid rgba(var(--ink-rgb), 0.45);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pv-trocar:disabled { opacity: 0.5; cursor: default; }

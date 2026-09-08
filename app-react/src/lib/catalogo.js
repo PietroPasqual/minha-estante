@@ -299,6 +299,64 @@ export function paraMidia(sug, tipo = "manga") {
   };
 }
 
+// ---------- a sugestão vista como MÍDIA ----------
+// A descoberta fala de mídia: `{ midia_id, titulo, capa_url, tipo }` é o
+// que a tira das populares devolve, o que a ficha desenha e o que a loja
+// adiciona. A busca no catálogo devolve SUGESTÃO — outro formato, com os
+// mesmos fatos e outros nomes (`capa` em vez de `capa_url`, `altTitles`
+// em vez de `titulo_alt`).
+//
+// Esta função é a tradução, e ela mora aqui pela mesma razão que o
+// `paraMidia`: é a única camada que conhece os dois vocabulários, e
+// traduzir na tela deixaria a regra espalhada por quem desenha.
+//
+// ---------- o que ela NÃO faz ----------
+// Não vincula nada. `midia_id` sai nulo porque o resultado de uma busca
+// ainda não tem linha em `midias` — quem a cria é a `vincular_midia`, na
+// hora em que alguém ESCOLHE a obra (ver `adicionarDoCatalogo`). Olhar
+// uma lista de resultados não cadastra o catálogo inteiro.
+//
+// A `sugestao` viaja junto justamente para esse momento: é ela que o
+// `vincular` precisa, e guardá-la aqui evita que a tela tenha de
+// carregar duas versões do mesmo resultado.
+//
+// `detalhes` tem a forma de uma LINHA de `midias` porque é assim que a
+// ficha lê os dados — vindos do banco ou daqui, ela não precisa saber.
+export function midiaDaSugestao(sug, tipo = "manga") {
+  if (!sug || !sug.titulo) return null;
+  const nota = Number(sug.nota);
+  return {
+    midia_id: null,
+    titulo: sug.titulo,
+    capa_url: sug.capa || sug.capa_url || null,
+    tipo,
+    sugestao: sug,
+    detalhes: {
+      tipo,
+      titulo: sug.titulo,
+      titulo_alt: Array.isArray(sug.altTitles) ? sug.altTitles : [],
+      sinopse: sug.sinopse || null,
+      capa_url: sug.capa || sug.capa_url || null,
+      generos: Array.isArray(sug.generos) ? sug.generos : [],
+      ano: sug.ano || null,
+      adulto: sug.adulto === true,
+      total: Number(sug.total) > 0 ? Number(sug.total) : null,
+      pub: sug.pub || null,
+      // ---------- de onde vem esta nota, e por que dá para dizer ----------
+      // Só o AniList devolve nota nas buscas deste app: o MangaDex não
+      // tem o campo, a Open Library não o pede e a lista do TMDB não o
+      // traz (ver `lerLista` no lib/tmdb.js). É a mesma afirmação que o
+      // `fundir` do lib/sugestoes.js já fazia — "a nota só existe no
+      // AniList" — e é o que permite a ficha escrever a FONTE ao lado do
+      // número em vez de mostrar uma estrela órfã.
+      //
+      // A escala já chega convertida para 0–10 (o AniList devolve
+      // 0–100), que é a mesma das estrelas da estante.
+      nota_externa: nota > 0 ? { valor: nota, fonte: "AniList" } : null,
+    },
+  };
+}
+
 // O total de capítulos NÃO vai para o catálogo, de propósito. Com a
 // regra "primeiro que escreve ganha", o número da primeira pessoa a
 // catalogar ficaria congelado para todo mundo — e obra em lançamento

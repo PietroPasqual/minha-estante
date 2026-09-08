@@ -73,8 +73,13 @@ const FOLHAS = [
       "features/sessao/ConteudoSessao.jsx",
       "features/sessao/PainelFlutuante.jsx",
       "features/sessao/ConfigurarTimer.jsx",
+      // Os dois que chegaram com o Modo Foco universal: a escolha de
+      // obra (a tela de quem abre o foco sem sessão) e o botão da
+      // janelinha. Os dois são adiados junto com o resto da sessão.
+      "features/sessao/EscolherObraFoco.jsx",
+      "features/sessao/BotaoJanelinha.jsx",
     ],
-    // Os quatro importam a folha. No pedaço adiado isso não custa byte
+    // Todos importam a folha. No pedaço adiado isso não custa byte
     // nenhum — é o mesmo arquivo —, e é o que mantém cada componente
     // trazendo o próprio estilo se um dia for usado noutro lugar.
     componentes: [
@@ -82,6 +87,8 @@ const FOLHAS = [
       "features/sessao/ConteudoSessao.jsx",
       "features/sessao/PainelFlutuante.jsx",
       "features/sessao/ConfigurarTimer.jsx",
+      "features/sessao/EscolherObraFoco.jsx",
+      "features/sessao/BotaoJanelinha.jsx",
     ],
   },
 ];

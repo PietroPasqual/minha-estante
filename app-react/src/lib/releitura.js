@@ -114,6 +114,48 @@ export function chegouAoFim(obra, novoCap) {
   return novo >= fim && atual < fim;
 }
 
+// ---------- 1b. O teto: o total é o fim da linha ----------
+// O `+` não tinha teto. `chegouAoFim` cobre o caso normal — atravessou
+// o total, a obra finaliza e a trava abaixo segura o resto —, mas ele
+// tem duas portas de saída, e nas duas o número seguia subindo sem
+// limite: quem usa o Desfazer do "🏁 Chegou ao fim" (que existe porque
+// a API às vezes está atrasada) e quem já estava ACIMA do total, onde a
+// travessia nunca acontece — 210 de 206 continuava indo para 211, 212.
+//
+// Relato do dono: "tem como subir o número do episódio e cap
+// infinitamente". Escolha dele, quando perguntado: travar no total, e
+// aumentar o TOTAL na mão quando sair capítulo novo (é um campo do
+// formulário da obra).
+//
+// ---------- e o teto nunca REBAIXA ninguém ----------
+// `Math.min(valor, fim)` puro puxaria para 206 uma obra que já está em
+// 210 — no primeiro `+`, o número CAIRIA quatro capítulos, apagando
+// leitura de quem já estava lá em cima antes desta regra existir. O
+// teto é `max(fim, atual)`: quem está acima do total fica onde está, e
+// só não sobe mais.
+//
+// Sem total conhecido não há teto nenhum, que é o caso da maioria dos
+// manhwas em lançamento — lá o número sobe para sempre, como sempre.
+export function limitarAoTotal(obra, valor) {
+  const pedido = Number(valor);
+  if (!isFinite(pedido)) return valor;
+  const fim = Number(obra && obra.last_chapter);
+  if (!(fim > 0)) return pedido;
+  return Math.min(pedido, Math.max(fim, Number(obra.chapter) || 0));
+}
+
+// O que dizer para quem esbarrou no teto. Diz o número e diz a saída —
+// um aviso que só proíbe manda a pessoa procurar sozinha.
+export function avisoDeTeto(obra) {
+  const t = tipoDe(obra);
+  // `unidadeLonga` e não `unidade`: "206 cap. cadastrados" sai como
+  // telegrama, e o aviso é uma frase. O plural é o "s" solto porque as
+  // quatro unidades o aceitam (capítulos, episódios, páginas, minutos),
+  // e a frase evita adjetivo depois do número — "cadastrados" concorda
+  // com capítulo e briga com página.
+  return `Você já está no total cadastrado (${obra.last_chapter} ${t.unidadeLonga.toLowerCase()}s). Aumente o total ao editar a obra.`;
+}
+
 // ---------- 2. A trava do capítulo ----------
 // Obra finalizada não mexe mais no capítulo: nem o −, nem o +, nem
 // digitar. Não é capricho — é o que faz a contagem de releitura valer

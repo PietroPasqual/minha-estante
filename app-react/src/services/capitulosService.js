@@ -73,12 +73,65 @@ const CLASSIFICACAO_COMPLETA =
 // "quem procura no MangaDex?" — respostas de coluna, não de linha.
 // prettier-ignore
 export const FONTES = {
-  manga:  { anilist: "MANGA", mangadex: true,  tmdb: false, campo: "chapters" },
-  livro:  { anilist: "MANGA", mangadex: false, tmdb: false, openlibrary: true, campo: "chapters" },
-  anime:  { anilist: "ANIME", mangadex: false, tmdb: false, campo: "episodes" },
-  serie:  { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "episodes" },
-  dorama: { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "episodes" },
-  filme:  { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "duration" },
+  manga:  { anilist: "MANGA", formatosFora: ["NOVEL"], mangadex: true,  tmdb: false, campo: "chapters" },
+  livro:  { anilist: "MANGA", formatos: ["NOVEL"],    mangadex: false, tmdb: false, openlibrary: true, campo: "chapters" },
+  anime:  { anilist: "ANIME",                         mangadex: false, tmdb: false, campo: "episodes" },
+  serie:  { anilist: "ANIME",                         mangadex: false, tmdb: true,  campo: "episodes" },
+  dorama: { anilist: "ANIME",                         mangadex: false, tmdb: true,  campo: "episodes" },
+  filme:  { anilist: "ANIME",                         mangadex: false, tmdb: true,  campo: "duration" },
+};
+
+// ---------- o TIPO do AniList não separa mangá de livro ----------
+// `MANGA`, para ele, é tudo que se lê: o formato `MANGA`, o `ONE_SHOT` e
+// o `NOVEL` (light novel e romance) moram no mesmo tipo. Como `manga` e
+// `livro` pedem os dois o mesmo `type: MANGA`, a recomendação de mangá
+// vinha com novel no meio, e a de livro vinha com mangá — cada uma com o
+// rótulo do que foi PEDIDO, não do que voltou.
+//
+// O `format` resolve, e ele existe desde sempre; o app é que só olhava o
+// `type`. Onde dá, o corte vai na consulta (`format_in`), para não gastar
+// vaga da página; onde não dá — a rota de recomendações, que não aceita
+// filtro —, ele acontece na volta.
+//
+// Anime, série, dorama e filme ficam com `null` de propósito: `ANIME` no
+// AniList já é só animação, e listar TV/OVA/ONA/MOVIE aqui excluiria
+// formatos legítimos sem separar nada.
+// ---------- quando o AniList não fala a UNIDADE daquele tipo ----------
+// `livro` conta PÁGINA (ver TIPOS em helpers.js) e o que o AniList sabe
+// de light novel é CAPÍTULO. A busca já resolve isso há tempo: ela deixa
+// o AniList entrar com capa, ano, nota e sinopse e CALAR sobre o total
+// (ver `buscarSugestoes`, onde a Open Library é quem conta página).
+//
+// A recomendação passou a precisar da mesma regra, porque agora ela
+// também traz light novel para a prateleira de livro. Sem isso, uma obra
+// de 120 capítulos apareceria como "120 pág." — número certo, rótulo
+// errado, que é exatamente o que o `importers/anilist.js` decidiu
+// evitar.
+//
+// Zerar não perde informação: o card só mostra a unidade quando há
+// número (ver `Sugestao`), então ele deixa de falar de tamanho em vez de
+// falar errado. Quando houver fonte que conte página, ela conta.
+const CONTA_EM_OUTRA_UNIDADE = new Set(["livro"]);
+export const semContagemAlheia = (lista, tipo) =>
+  CONTA_EM_OUTRA_UNIDADE.has(tipo) ? lista.map((s) => ({ ...s, total: 0 })) : lista;
+
+export const combinaOFormato = (media, fonte) => {
+  const formato = media && media.format;
+  // ---------- e o formato ausente cai para o lado LARGO ----------
+  // `format` é anulável no AniList, e as duas pontas precisam responder
+  // igual — a consulta por gênero corta no servidor, a de recomendações
+  // corta na volta. Por isso mangá é escrito como EXCLUSÃO e livro como
+  // inclusão: `format_not_in` deixa passar quem não tem formato, e
+  // `format_in` não.
+  //
+  // A assimetria não é acidente. "Não sei o formato" pode ficar na
+  // prateleira larga — mangá é tudo que se lê menos novel, e um item a
+  // mais ali não desmente nada. Não pode ser PROMOVIDO para a estreita:
+  // livro é novel, e admitir o desconhecido devolveria mangá para a
+  // lista de livro, que é o defeito que este corte existe para tirar.
+  if (fonte.formatosFora) return !formato || !fonte.formatosFora.includes(formato);
+  if (fonte.formatos) return fonte.formatos.includes(formato);
+  return true;
 };
 
 // tipo desconhecido (backup antigo, dado estranho) cai em mangá, igual
@@ -238,7 +291,7 @@ const CAMPOS_CONTAGEM = "chapters episodes duration status coverImage { large ex
 
 const CAMPOS_TOTAL = `title { english romaji } ${CAMPOS_CONTAGEM}`;
 
-const CAMPOS_SUGESTAO = `id idMal
+const CAMPOS_SUGESTAO = `id idMal format
   title { english romaji native } synonyms
   ${CAMPOS_CONTAGEM}
   genres description(asHtml: false)
@@ -800,27 +853,269 @@ async function sugestoesViaAniList(termo, fonte, limite) {
     const j = await res.json();
     const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
 
-    return lista.map((m) => {
-      const meta = doAniList(m) || {};
-      return {
-        id: String(m.id),
-        titulo: meta.titulo || termo,
-        total: m[fonte.campo] || 0,
-        pub: ESTADO_ANILIST[m.status] || "lancamento",
-        capa: (m.coverImage && m.coverImage.large) || null,
-        ano: meta.ano,
-        sinopse: meta.sinopse,
-        generos: meta.generos,
-        altTitles: meta.altTitles,
-        adulto: meta.adulto,
-        ids: meta.ids,
-        // 0-100 no AniList, 0-10 na estante — a mesma escala das
-        // estrelas, senão a nota da comunidade e a sua não se comparam.
-        nota: isFinite(m.averageScore) && m.averageScore > 0 ? m.averageScore / 10 : null,
-      };
-    });
+    return comoSugestao(lista, fonte.campo, termo);
   } catch (e) {
     return []; // sem sugestão é melhor que erro na cara do usuário
+  }
+}
+
+// ---------- a resposta do AniList no formato do app ----------
+// Extraído quando a recomendação passou a pedir obras POR GÊNERO ao mesmo
+// catálogo: são duas consultas com perguntas diferentes e a MESMA
+// resposta, e duas cópias deste mapeamento divergiriam no primeiro campo
+// novo — com uma tela mostrando nota e a outra não.
+//
+// `campo` é o que conta o total naquele tipo (capítulo, episódio ou
+// minuto — ver FONTES), e `padrao` é o título de reserva: na busca é o
+// termo digitado, e na recomendação não há nenhum.
+function comoSugestao(lista, campo, padrao = "") {
+  return lista.map((m) => {
+    const meta = doAniList(m) || {};
+    return {
+      id: String(m.id),
+      titulo: meta.titulo || padrao,
+      total: m[campo] || 0,
+      pub: ESTADO_ANILIST[m.status] || "lancamento",
+      capa: (m.coverImage && m.coverImage.large) || null,
+      ano: meta.ano,
+      sinopse: meta.sinopse,
+      generos: meta.generos,
+      altTitles: meta.altTitles,
+      adulto: meta.adulto,
+      ids: meta.ids,
+      // 0-100 no AniList, 0-10 na estante — a mesma escala das
+      // estrelas, senão a nota da comunidade e a sua não se comparam.
+      nota: isFinite(m.averageScore) && m.averageScore > 0 ? m.averageScore / 10 : null,
+    };
+  });
+}
+
+// ---------- as obras POPULARES de um gênero ----------
+// A fonte de candidatos da recomendação. Não é uma integração nova: é o
+// mesmo `anilistFetch`, com o mesmo porteiro de 429, os mesmos campos e o
+// mesmo cache do aparelho — só a pergunta muda, de "quem se chama assim?"
+// para "o que é popular neste gênero?".
+//
+// ---------- por que o AniList, e só ele ----------
+// Ele é o único das quatro fontes que aceita gênero como parâmetro numa
+// consulta que devolve LISTA: o MangaDex filtra por tag em outra rota, a
+// Open Library não tem gênero fechado, e a busca do TMDB devolve gênero
+// como número. Ver o cabeçalho do `useBuscaCatalogo`.
+//
+// A consequência está escrita em quem chama: recomendação só existe para
+// os tipos que o AniList cobre de verdade. Pedir ANIME para recomendar
+// "série" traria anime com rótulo de série ocidental, que é pior que não
+// recomendar.
+//
+// ---------- o cache é o de sempre, com uma chave sintética ----------
+// `comCache` guarda por (termo, tipo, limite), e "genero:Fantasy" é um
+// termo que ninguém digita — então a entrada não colide com busca
+// nenhuma, vence em 24h como as outras e sai junto no logout (o prefixo
+// `cache:` é o que o `limparCache` varre).
+// ---------- a marca que joga fora o cache velho ----------
+// O cache do aparelho guarda por 24h, por (termo, tipo, limite). Quando
+// a REGRA da consulta muda — o corte de formato do AniList, o corte de
+// animação do dorama —, a chave continua igual e a pessoa recebe por um
+// dia inteiro a resposta montada pela regra antiga. Não é hipótese: é o
+// que faria o conserto parecer que não funcionou, para quem já tinha
+// aberto a seção.
+//
+// Subir esta marca é a maneira barata de dizer "aquilo não vale mais":
+// as entradas antigas deixam de ser encontradas e vencem sozinhas. Suba
+// junto com qualquer mudança que altere o que uma mesma pergunta
+// devolve.
+const REGRA = "r2";
+
+export const popularesPorGenero = async (genero, tipo = "manga", limite = 12, pagina = 1) => {
+  if (!genero) return [];
+  // A PÁGINA entra na chave do cache, e não só na consulta: é ela que
+  // faz "Trocar sugestões" trazer obra diferente em vez de reencontrar
+  // a mesma resposta guardada há 24h.
+  const lista = await comCache(`genero:${REGRA}:${genero}:p${pagina}`, tipo, limite, () =>
+    porGeneroNaRede(genero, tipo, limite, pagina)
+  );
+  // O segundo portão do adulto, o mesmo do `buscarSugestoes` e pelo mesmo
+  // motivo: o cache do aparelho pode guardar uma resposta montada antes
+  // deste filtro existir.
+  return (lista || []).filter((s) => s && s.adulto !== true);
+};
+
+// O piso de popularidade separa "bem avaliado" de "acaso estatístico":
+// obra com trinta votos e média 9 lidera qualquer ordenação por nota, e
+// isso não é recomendação. O número é generoso de propósito — ele corta
+// o ruído, não o acervo.
+const PISO_DE_PUBLICO = 1000;
+
+async function porGeneroNaRede(genero, tipo, limite, pagina = 1) {
+  const fonte = fonteDe(tipo);
+
+  // ---------- por que não é mais só POPULARITY_DESC ----------
+  // Popularidade pura devolve o que TODO MUNDO já conhece — e quem tem
+  // trinta obras de fantasia na estante já viu (ou já tem) as dez mais
+  // famosas do gênero. `SCORE_DESC` com um piso de público devolve o que
+  // é BEM AVALIADO entre o que tem leitor de verdade.
+  //
+  // ---------- e por que o piso sabe desistir ----------
+  // Ele é um número escolhido de fora do catálogo, e catálogo não avisa
+  // quando um número ficou apertado demais: gênero pequeno, tipo com
+  // menos público (livro, no AniList, é um acervo bem menor que anime)
+  // ou página funda simplesmente devolvem NADA — e "nada" aqui vira
+  // "você já viu tudo", que é mentira sobre a estante de quem está
+  // lendo. Então a lista vazia refaz a pergunta sem o piso, uma vez.
+  // Recomendar com ruído é melhor que não recomendar.
+  const perguntar = async (piso) => {
+    const filtroDePublico = piso ? `popularity_greater: ${piso}` : "";
+    // Aqui o corte de formato vai na CONSULTA, e não na volta: filtrado
+    // depois, uma página de doze viria com metade fora do tipo pedido e
+    // a seção ficaria com seis candidatos em vez de doze. Ver
+    // `combinaOFormato` — os nomes são constantes deste arquivo, nunca
+    // texto de quem usa o app.
+    const filtroDeFormato = fonte.formatosFora
+      ? `format_not_in: [${fonte.formatosFora.join(", ")}]`
+      : fonte.formatos
+        ? `format_in: [${fonte.formatos.join(", ")}]`
+        : "";
+    const res = await anilistFetch(
+      // `isAdult: false` é o mesmo portão da busca, do outro lado: o que
+      // não vem não gasta requisição nem chega perto da tela.
+      `query ($g: String, $t: MediaType, $n: Int, $p: Int) {
+         Page(page: $p, perPage: $n) {
+           media(genre: $g, type: $t, sort: SCORE_DESC, isAdult: false, ${filtroDeFormato} ${filtroDePublico}) {
+             ${CAMPOS_SUGESTAO}
+           }
+         }
+       }`,
+      { g: genero, t: fonte.anilist, n: limite, p: Math.max(1, pagina) }
+    );
+
+    // ---------- pausa é lista vazia; falha é falha ----------
+    // `null` é o porteiro do 429 barrando ANTES de sair da máquina, e a
+    // tela trata isso como a busca trata: lista vazia mais o aviso da
+    // pausa (`esperaDoAniList`), porque "tente de novo" durante o
+    // castigo é o pior conselho possível.
+    if (!res) return null;
+    // O resto — 500, DNS, timeout — sobe. Engolido, o "Para você" diria
+    // "você já tem (ou já dispensou) as populares desses gêneros", que é
+    // mentira sobre a estante de quem está lendo.
+    if (!res.ok) throw new Error("anilist");
+
+    const j = await res.json();
+    const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
+    return semContagemAlheia(comoSugestao(lista, fonte.campo), tipo).filter((s) => s.titulo);
+  };
+
+  const comPiso = await perguntar(PISO_DE_PUBLICO);
+  if (comPiso === null) return []; // porteiro do 429: nem tenta de novo
+  if (comPiso.length) return comPiso;
+
+  const semPiso = await perguntar(0);
+  return semPiso || [];
+}
+
+// ---------- "quem gostou desta, gostou daquela" ----------
+// A recomendação por GÊNERO diz pouco: "Fantasia" cabe em Berserk e em
+// Sailor Moon, e quem avalia bem uma raramente quer a outra. O AniList
+// guarda, em cada obra, as recomendações que os LEITORES dela fizeram —
+// e é o sinal mais forte que este app tem acesso sem inventar nada.
+//
+// A frase que a tela mostra muda junto: "Porque você gostou de Berserk"
+// é uma afirmação verificável (você deu nota alta para Berserk), e não
+// uma dedução sobre gosto de gênero.
+//
+// `sort: RATING_DESC` ordena pelo quanto a comunidade concordou com a
+// recomendação — não é a nota da obra recomendada, é o peso do "sim,
+// essa combina".
+//
+// O tipo é conferido antes de entrar: o AniList recomenda o ANIME de um
+// mangá (e vice-versa), e um anime com rótulo de mangá na estante seria
+// uma obra errada com contagem errada.
+export const parecidasCom = async (anilistId, tipo = "manga", limite = 12, pagina = 1) => {
+  const id = Number(anilistId);
+  if (!Number.isFinite(id) || id <= 0) return [];
+  // A PÁGINA entra na chave, como na consulta por gênero: sem ela,
+  // "Trocar sugestões" devolveria as mesmas parecidas guardadas há 24h,
+  // e metade da lista não trocaria.
+  const lista = await comCache(`parecidas:${REGRA}:${id}:p${pagina}`, tipo, limite, () =>
+    parecidasNaRede(id, tipo, limite, pagina)
+  );
+  return (lista || []).filter((s) => s && s.adulto !== true);
+};
+
+async function parecidasNaRede(id, tipo, limite, pagina = 1) {
+  const fonte = fonteDe(tipo);
+  const res = await anilistFetch(
+    `query ($id: Int, $n: Int, $p: Int) {
+       Media(id: $id) {
+         recommendations(sort: RATING_DESC, page: $p, perPage: $n) {
+           nodes {
+             mediaRecommendation {
+               type
+               ${CAMPOS_SUGESTAO}
+             }
+           }
+         }
+       }
+     }`,
+    { id, n: limite, p: Math.max(1, pagina) }
+  );
+
+  // A mesma regra do `porGeneroNaRede`: pausa do 429 é lista vazia,
+  // falha é falha.
+  if (!res) return [];
+  if (!res.ok) throw new Error("anilist");
+
+  const j = await res.json();
+  const nos =
+    (j &&
+      j.data &&
+      j.data.Media &&
+      j.data.Media.recommendations &&
+      j.data.Media.recommendations.nodes) ||
+    [];
+  const cruas = nos
+    .map((n) => n && n.mediaRecommendation)
+    // O tipo E o formato: `recommendations` não aceita filtro, então o
+    // corte é na volta. Sem ele, "quem gostou deste mangá" devolvia
+    // light novel com rótulo de mangá — ver `combinaOFormato`.
+    .filter((m) => m && m.type === fonte.anilist && combinaOFormato(m, fonte));
+  return semContagemAlheia(comoSugestao(cruas, fonte.campo), tipo).filter((s) => s.titulo);
+}
+
+// ---------- e o que o AniList não cobre: série, dorama e filme ----------
+// Eles ficavam FORA da recomendação inteira, e a razão era honesta: o
+// AniList é catálogo de animação japonesa, e pedir ANIME para recomendar
+// "série" traria anime com rótulo de série ocidental.
+//
+// Quem cobre os três é o TMDB, que o app já consulta na busca — e lá o
+// /discover responde exatamente a pergunta da recomendação ("o que é
+// popular neste gênero?"). O gênero vai como NÚMERO (ver
+// `generoDoTmdb`), porque é assim que o TMDB fala.
+//
+// Fonte não configurada (sem chave, função não republicada com o modo
+// novo) devolve lista vazia, e não erro: é a mesma regra do resto deste
+// arquivo — ausência não é falha.
+export const popularesPorGeneroTmdb = async (generoId, tipo = "serie", limite = 12, pagina = 1) => {
+  const id = Number(generoId);
+  if (!Number.isFinite(id) || id <= 0) return [];
+  const lista = await comCache(`tmdb:${REGRA}:${id}:p${pagina}`, tipo, limite, () =>
+    descobrirNoTmdb(id, tipo, pagina)
+  );
+  return (lista || []).filter((s) => s && s.adulto !== true).slice(0, limite);
+};
+
+async function descobrirNoTmdb(generoId, tipo, pagina) {
+  try {
+    const { data, error } = await sb.functions.invoke("buscar-tmdb", {
+      body: { genero: generoId, tipo, pagina },
+    });
+    // `erro` aqui é a função ANTIGA respondendo "nome muito curto": ela
+    // não conhece o modo de descoberta ainda. Tratar como fonte não
+    // configurada é o que faz publicar a função ser um ganho, e não
+    // publicá-la não ser um defeito.
+    if (error || !data || data.erro || data.semChave || data.limite) return [];
+    return lerLista(data, tipo);
+  } catch (e) {
+    return [];
   }
 }
 

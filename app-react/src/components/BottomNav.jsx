@@ -5,10 +5,18 @@ import { traduzir } from "../lib/i18n";
 import { prefereMenosMovimento } from "../lib/media";
 
 // ---------- Navegação inferior (celular) ----------
-// Estante, Social, Em alta e Perfil. Quatro destinos, na mesma ordem do
+// Estante, Em alta, Social e Perfil. Quatro destinos, na mesma ordem do
 // rail do PC — há teste prendendo os dois com os mesmos caminhos na
 // mesma ordem, porque três navegações para o mesmo app não podem
 // discordar sobre onde as coisas ficam.
+//
+// ---------- "Em alta" subiu para o segundo lugar ----------
+// Pedido do dono, e a ordem tem uma lógica: os dois primeiros destinos
+// são sobre OBRAS — a sua estante e o que descobrir —, e os dois
+// últimos sobre PESSOAS — quem você segue e você. "Em alta" deixou de
+// ser uma lista da semana e virou a seção de descoberta inteira (busca
+// no catálogo, "Para você", populares), e uma porta desse tamanho não
+// fica em terceiro.
 //
 // "Em alta" não é aba do social porque não é sobre os seus amigos: é
 // sobre o app inteiro. Estava lá por um dia, e a fileira do social
@@ -57,12 +65,12 @@ export default function BottomNav() {
   // isso vêm por função em vez de estarem na lista.
   const destinos = [
     { id: "lib", rotulo: t("Estante"), ico: <IconLivroFechado />, ir: () => setSecao("lib") },
-    { id: "social", rotulo: "Social", ico: <IconPessoas />, ir: () => setSecao("social") },
     // `IconGlobo`, e não uma chama: a chama já quer dizer SEQUÊNCIA DE
     // LEITURA neste app (Masthead, StreakBar, RailNav), e um mesmo
     // desenho com dois significados é pior que um sem graça. O globo diz
     // o que a lista é — o app inteiro.
     { id: "alta", rotulo: t("Em alta"), ico: <IconGlobo />, ir: () => setSecao("alta") },
+    { id: "social", rotulo: "Social", ico: <IconPessoas />, ir: () => setSecao("social") },
     { id: "perfil", rotulo: t("Perfil"), ico: <IconPerfil />, ir: abrirPerfil },
   ];
 

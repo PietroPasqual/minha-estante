@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { buscarSugestoes, esperaDoAniList } from "../services/capitulosService";
-
-const MINIMO = 3; // menos que isso devolve o catálogo inteiro
-const ATRASO = 600; // ms parado antes de ir à rede
+// Os dois números moram no `lib/buscaCache.js` — o comentário de lá
+// explica por quê. Eram uma cópia local até a busca do catálogo (a tela
+// da descoberta) precisar dos mesmos, e duas cópias divergem no primeiro
+// ajuste: a lista do formulário esperaria 600ms e a outra, 400.
+import { MINIMO, ATRASO } from "../lib/buscaCache";
 
 // ---------- Sugestões enquanto se digita o nome ----------
 // Sai do formulário porque tem quatro armadilhas que só aparecem quando

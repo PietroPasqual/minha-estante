@@ -22,6 +22,7 @@
 
 import * as socialService from "../services/socialService";
 import { escrever, ler } from "../lib/armazenamento";
+import { ABAS } from "../lib/helpers";
 import { IDIOMA_PADRAO } from "../lib/i18n";
 
 let toastTimer = null;
@@ -87,6 +88,11 @@ const AO_TROCAR_DE_TELA = {
   // perguntando "por que você quer denunciar isto?" sobre conteúdo que
   // não está mais à vista é pergunta sem contexto.
   denunciaAberta: null,
+  // Mesmo caso, e com um caminho que acontece todo dia: a ficha da
+  // descoberta tem um "Abrir na minha estante" que TROCA DE SEÇÃO. Sem
+  // esta linha, a ficha da obra em alta continuaria aberta por cima da
+  // estante, falando de uma lista que não está mais na tela.
+  fichaAberta: null,
 };
 
 export const criarUiSlice = (set, get) => ({
@@ -257,6 +263,85 @@ export const criarUiSlice = (set, get) => ({
   },
 
   abrirForm: (obra) => set({ formAberto: obra || {} }),
+
+  // ---------- a ficha da obra do catálogo ----------
+  // A ficha é de MÍDIA (a linha compartilhada), e não de obra: ela abre
+  // sobre um item das listas de descoberta, que podem falar de obras que
+  // não estão na sua estante. Guarda o item inteiro, e não só o id, para
+  // a ficha desenhar título e capa NA HORA e completar o resto quando a
+  // consulta responder — ver `FichaMidia.jsx`.
+  //
+  // Mora na loja como todas as outras camadas, e não num `useState` da
+  // tela, por causa do Voltar: `useRota.js` só sabe fechar o que ele
+  // enxerga na loja, e no Android o Voltar de um modal que ele não vê
+  // fecha o APP.
+  abrirFicha: (midia) => set({ fichaAberta: midia || null }),
+
+  fecharFicha: () => set({ fichaAberta: null }),
+
+  // ---------- a busca no CATÁLOGO ----------
+  // Irmã da `busca`, e o par delas é a distinção que a descoberta veio
+  // fazer: `busca` procura nas SUAS obras, esta procura nas que você
+  // ainda não tem. Duas perguntas, dois campos — misturá-las num só
+  // faria a lupa da estante às vezes trazer o mundo inteiro.
+  //
+  // Mora na loja, e não na tela, por duas razões: o atalho "Buscar no
+  // catálogo" da busca da estante precisa SEMEAR o termo de outra seção,
+  // e sair para a ficha (ou para a estante, ao adicionar) e voltar não
+  // pode perder o que estava digitado.
+  buscaCatalogo: "",
+
+  // O tipo de obra procurado. Não é gravado no aparelho de propósito, ao
+  // contrário do `filtroTipo` da estante: aquele é uma preferência de
+  // como você vê a SUA estante, este é sobre a busca da vez.
+  tipoCatalogo: "manga",
+
+  setBuscaCatalogo: (buscaCatalogo) => set({ buscaCatalogo }),
+
+  setTipoCatalogo: (tipoCatalogo) => set({ tipoCatalogo }),
+
+  // ---------- levar um termo da estante para o catálogo ----------
+  // O caminho de quem procurou na estante e não achou: o texto já
+  // digitado vai junto, porque redigitar o que está na tela é o tipo de
+  // trabalho que um atalho existe para poupar.
+  //
+  // Troca de seção, então espalha o `AO_TROCAR_DE_TELA` como as outras
+  // portas — inclusive fechando a ficha, que fala de uma lista que a
+  // pessoa está deixando para trás.
+  irParaCatalogo: (termo, tipo) =>
+    set({
+      ...AO_TROCAR_DE_TELA,
+      secao: "alta",
+      buscaCatalogo: String(termo || "").trim(),
+      ...(tipo ? { tipoCatalogo: tipo } : {}),
+    }),
+
+  // ---------- "vá para esta obra", vindo de fora da estante ----------
+  // A tira de descoberta precisava de um destino para "Abrir na minha
+  // estante", e o app não tem página de obra: abrir a FICHA dela é o que
+  // "ir para uma obra" significa aqui — é o mesmo destino que a paleta de
+  // comandos usa quando se escolhe uma obra pelo nome (ver
+  // `PaletaComandos.jsx`).
+  //
+  // A aba vai junto por causa do que fica ATRÁS do modal: uma obra recém
+  // adicionada nasce em "Começar", e quem estava na aba "Lendo" fecharia a
+  // ficha numa estante onde a obra não aparece — parecendo que ela não foi
+  // salva. Trocar a aba deixa a obra à vista quando o modal sai.
+  //
+  // Seção e ficha saem no MESMO `set`, com o `AO_TROCAR_DE_TELA` que toda
+  // porta de troca de tela espalha: chegar de outra seção com uma seleção
+  // múltipla ou um "Confirmar?" pendente é o defeito que aquela constante
+  // existe para fechar. (O histórico não se importa com a contagem de
+  // `set`: o hook da rota junta os avisos do mesmo instante numa
+  // microtarefa — ver `useRota.js`.)
+  irParaObra: (obra) => {
+    if (!obra) return;
+    // `setAba` grava a escolha no aparelho — é a aba em que a pessoa fica.
+    // Status desconhecido (ou obra sem status) deixa a aba como estava, em
+    // vez de mandar para "todos" e desfazer um filtro que ninguém pediu.
+    if (ABAS.some((a) => a.id === obra.status)) get().setAba(obra.status);
+    set({ ...AO_TROCAR_DE_TELA, secao: "lib", formAberto: obra });
+  },
 
   fecharForm: () => set({ formAberto: null }),
   // O perfil de amigo e a estante de amigo são desenhados POR CIMA da

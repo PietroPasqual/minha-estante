@@ -48,7 +48,8 @@ const POPULARES = [
 // adicionar. `obras: []` é o padrão dos testes; quem precisa de outra
 // coisa chama `estante()` de novo.
 const adicionarDoCatalogo = vi.fn();
-const estante = (obras = []) => useStore.setState({ obras, adicionarDoCatalogo });
+const irParaObra = vi.fn();
+const estante = (obras = []) => useStore.setState({ obras, adicionarDoCatalogo, irParaObra });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -58,6 +59,7 @@ beforeEach(() => {
   // CHAMADAS e mantém a implementação, então a promessa presa de um
   // teste de "Adicionando…" vazaria para os seguintes.
   adicionarDoCatalogo.mockReset();
+  irParaObra.mockReset();
   estante();
 });
 afterEach(cleanup);
@@ -112,20 +114,25 @@ describe("Em alta esta semana", () => {
     expect(titulos).toEqual(["Berserk", "Vinland Saga"]);
   });
 
-  // ---------- nada aqui é clicável, e é de propósito ----------
-  // As linhas nasceram como botões com um callback que NINGUÉM passava:
-  // pareciam clicáveis e não faziam nada. O teste antigo escondia isso
-  // porque ele mesmo passava o callback que a aplicação não passa.
-  //
-  // O destino não existe: o app não tem tela de mídia, só de obra da sua
-  // estante. Botão morto é pior que texto, porque promete.
-  it("não desenha botão nenhum", async () => {
+  // ---------- dois controles por linha, e nunca um dentro do outro ----------
+  // O corpo (capa e nome) ABRE a ficha; o botão do fim ADICIONA. Botão
+  // dentro de botão não é HTML válido, e o efeito prático é pior que o
+  // formal: o toque no filho sobe para o pai, e adicionar abriria a ficha
+  // junto. Se um `<a>` aparecer aqui, é porque alguém criou uma tela de
+  // mídia e esqueceu de contar a este teste.
+  it("cada linha tem DOIS botões — abrir e adicionar — e nenhum aninhado", async () => {
     emAltaAgora.mockResolvedValue(LISTA);
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("Berserk"));
-    expect(container.querySelectorAll("button")).toHaveLength(0);
-    expect(container.querySelectorAll("a")).toHaveLength(0);
+    expect(container.querySelectorAll(".em-alta button")).toHaveLength(LISTA.length * 2);
+    expect(container.querySelectorAll(".em-alta-abrir")).toHaveLength(LISTA.length);
+    expect(container.querySelectorAll(".em-alta-add")).toHaveLength(LISTA.length);
+    expect(container.querySelectorAll(".em-alta a")).toHaveLength(0);
+    // A linha em si continua não sendo um controle: ela é a moldura dos
+    // dois, e os dois são irmãos.
+    expect(container.querySelector(".em-alta-item").tagName).toBe("DIV");
+    expect(container.querySelectorAll(".em-alta button button")).toHaveLength(0);
   });
 
   // Se um dia a tela de mídia existir, este teste cai junto com o
@@ -199,19 +206,18 @@ describe("Populares de sempre", () => {
     expect(tira.getAttribute("aria-label")).toBeTruthy();
   });
 
-  // ---------- o cartão não abre nada; o botão dele adiciona ----------
-  // A lista de cima continua sem destino porque não existe tela de
-  // mídia. Aqui o único controle é o "＋ Adicionar", e ele tem para onde
-  // ir: a sua estante. Um botão por cartão, e nenhum link — se um dia
-  // aparecer um `<a>` aqui, é porque alguém criou a tela de mídia e
-  // esqueceu de contar a este teste.
-  it("cada cartão tem UM botão, o de adicionar, e nenhum link", async () => {
+  // ---------- o cartão abre a ficha; o botão de baixo adiciona ----------
+  // Os mesmos dois controles da lista da semana, pelas mesmas razões —
+  // inclusive a de não aninhá-los.
+  it("cada cartão tem DOIS botões — abrir e adicionar — e nenhum link", async () => {
     popularesDeSempre.mockResolvedValue(POPULARES);
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.querySelectorAll(".populares .popular-abrir")).toHaveLength(POPULARES.length);
     expect(container.querySelectorAll(".populares .popular-add")).toHaveLength(POPULARES.length);
-    expect(container.querySelectorAll(".populares button")).toHaveLength(POPULARES.length);
+    expect(container.querySelectorAll(".populares button")).toHaveLength(POPULARES.length * 2);
+    expect(container.querySelectorAll(".populares button button")).toHaveLength(0);
     expect(container.querySelectorAll(".populares a")).toHaveLength(0);
   });
 
@@ -250,31 +256,54 @@ describe("Populares de sempre", () => {
 });
 
 // ---------- adicionar a obra à sua estante ----------
-// O que a tira ganhou de novo. As linhas de cima continuam sem destino
-// (não existe tela de mídia), mas "adicionar" tem para onde ir.
-describe("o botão de adicionar", () => {
+// A única ação da seção, e ela é a MESMA nas duas listas: a lista da
+// semana e a tira de baixo mostram as mesmas obras com frequência, e dois
+// botões diferentes para a mesma obra na mesma tela seriam duas
+// perguntas onde há uma.
+describe("o botão de começar", () => {
   it("chama a store com a mídia do cartão", async () => {
     popularesDeSempre.mockResolvedValue(POPULARES);
     const { container, getByRole } = render(<EmAlta />);
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
-    fireEvent.click(getByRole("button", { name: "Adicionar One Piece" }));
+    fireEvent.click(getByRole("button", { name: "Adicionar One Piece em Começar" }));
     expect(adicionarDoCatalogo).toHaveBeenCalledWith(POPULARES[0]);
   });
 
-  // O rótulo visível é curto para caber em 108px; o acessível diz de
-  // qual obra se trata, porque a tira tem dez botões iguais.
-  it("o rótulo acessível nomeia a obra", async () => {
+  // A lista da semana passou a ter o botão. Antes ela era só leitura: dava
+  // para ver o que a semana inteira estava lendo e não guardar nada.
+  it("as linhas da semana também adicionam", async () => {
+    emAltaAgora.mockResolvedValue(LISTA);
+    const { container, getByRole } = render(<EmAlta />);
+    await waitFor(() => expect(container.textContent).toContain("Berserk"));
+
+    fireEvent.click(getByRole("button", { name: "Adicionar Berserk em Começar" }));
+    expect(adicionarDoCatalogo).toHaveBeenCalledWith(LISTA[0]);
+  });
+
+  // O rótulo visível é o mesmo em todos os cartões; o acessível diz de
+  // qual obra se trata, porque a tela tem vinte botões com o mesmo texto.
+  // ---------- os rótulos encurtaram ----------
+  // "＋ Quero começar" e "Abrir na minha estante" quebravam em duas
+  // linhas dentro do botão a 390px, cinco vezes na mesma rolagem. O
+  // porquê da troca (e por que ela é no rótulo, e não no CSS) está no
+  // cabeçalho do BotaoQueroComecar.jsx. Os rótulos ACESSÍVEIS continuam
+  // sendo a frase inteira, e é isso que os `getByRole` abaixo usam.
+  it("o rótulo é o mesmo nas duas listas, e o acessível nomeia a obra", async () => {
+    emAltaAgora.mockResolvedValue(LISTA);
     popularesDeSempre.mockResolvedValue(POPULARES);
     const { container, getByRole } = render(<EmAlta />);
-    await waitFor(() => expect(container.textContent).toContain("Frieren"));
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
-    expect(getByRole("button", { name: "Adicionar Frieren" }).textContent).toContain("Adicionar");
+    const daSemana = getByRole("button", { name: "Adicionar Berserk em Começar" });
+    const daTira = getByRole("button", { name: "Adicionar One Piece em Começar" });
+    expect(daSemana.textContent).toBe("＋ Começar");
+    expect(daTira.textContent).toBe(daSemana.textContent);
   });
 
   // ---------- enquanto o banco não responde ----------
   // A trava contra o toque dobrado mora na store; isto aqui é o que a
-  // pessoa VÊ. Um botão que continua dizendo "＋ Adicionar" depois do
+  // pessoa VÊ. Um botão que continua dizendo "＋ Começar" depois do
   // toque parece que não funcionou, e convida ao segundo.
   it("mostra `Adicionando…` e não aceita um segundo toque enquanto espera", async () => {
     let soltar;
@@ -283,7 +312,7 @@ describe("o botão de adicionar", () => {
     const { container, getByRole } = render(<EmAlta />);
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
-    const botao = getByRole("button", { name: "Adicionar One Piece" });
+    const botao = getByRole("button", { name: "Adicionar One Piece em Começar" });
     fireEvent.click(botao);
     await waitFor(() => expect(botao.textContent).toContain("Adicionando"));
     expect(botao.disabled).toBe(true);
@@ -292,7 +321,7 @@ describe("o botão de adicionar", () => {
     expect(adicionarDoCatalogo).toHaveBeenCalledTimes(1);
 
     soltar();
-    await waitFor(() => expect(botao.textContent).toContain("Adicionar"));
+    await waitFor(() => expect(botao.textContent).toContain("Começar"));
   });
 
   // Só o cartão tocado espera: os outros nove continuam clicáveis.
@@ -303,28 +332,35 @@ describe("o botão de adicionar", () => {
     const { container, getByRole } = render(<EmAlta />);
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
-    fireEvent.click(getByRole("button", { name: "Adicionar One Piece" }));
+    fireEvent.click(getByRole("button", { name: "Adicionar One Piece em Começar" }));
     await waitFor(() =>
-      expect(getByRole("button", { name: "Adicionar One Piece" }).disabled).toBe(true)
+      expect(getByRole("button", { name: "Adicionar One Piece em Começar" }).disabled).toBe(true)
     );
-    expect(getByRole("button", { name: "Adicionar Frieren" }).disabled).toBe(false);
+    expect(getByRole("button", { name: "Adicionar Frieren em Começar" }).disabled).toBe(false);
     soltar();
   });
 
-  // ---------- quem já tem a obra vê estado, não um botão ----------
-  // Pelo `midia_id`, que é identidade: pega inclusive o caso em que a
-  // obra está na estante com outro nome.
-  it("obra já vinculada aparece como `Na estante`, e o botão não age", async () => {
+  // ---------- quem já tem a obra ganha um CAMINHO ----------
+  // Era um "Na estante" desabilitado: informação correta e destino
+  // nenhum. Quem reconhece a obra na lista quer chegar nela, e procurá-la
+  // na estante à mão é seção, aba e rolagem.
+  //
+  // Pelo `midia_id`, que é identidade: pega inclusive o caso em que a obra
+  // está na estante com outro nome.
+  it("obra já vinculada abre a obra da estante, e não adiciona", async () => {
     popularesDeSempre.mockResolvedValue(POPULARES);
-    estante([{ id: "o1", name: "Outro nome qualquer", midia_id: "p1" }]);
+    const minha = { id: "o1", name: "Outro nome qualquer", tipo: "manga", midia_id: "p1" };
+    estante([minha]);
     const { container, getByRole } = render(<EmAlta />);
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
-    const botao = getByRole("button", { name: "One Piece já está na sua estante" });
-    expect(botao.textContent).toContain("Na estante");
+    const botao = getByRole("button", { name: "Abrir One Piece na minha estante" });
+    expect(botao.textContent).toBe("Ver na estante");
     // `.disabled` e não `toBeDisabled`: o projeto não usa jest-dom.
-    expect(botao.disabled).toBe(true);
+    expect(botao.disabled).toBe(false);
+
     fireEvent.click(botao);
+    expect(irParaObra).toHaveBeenCalledWith(minha);
     expect(adicionarDoCatalogo).not.toHaveBeenCalled();
   });
 
@@ -333,22 +369,120 @@ describe("o botão de adicionar", () => {
   // ganharia uma segunda cópia.
   it("obra sem vínculo, mas com o mesmo nome, também conta", async () => {
     popularesDeSempre.mockResolvedValue(POPULARES);
-    estante([{ id: "o1", name: "one piece", midia_id: null }]);
+    estante([{ id: "o1", name: "one piece", tipo: "manga", midia_id: null }]);
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
-    expect(container.textContent).toContain("Na estante");
+    expect(container.textContent).toContain("Ver na estante");
+  });
+
+  // ---------- e o nome sozinho NÃO funde adaptação ----------
+  // "Vinland Saga" está nas duas listas em tipos diferentes. Ter o mangá
+  // não pode fazer o anime dizer que já está na estante: são duas obras,
+  // com dois progressos, em duas unidades.
+  it("mesmo título de tipo diferente continua adicionável", async () => {
+    emAltaAgora.mockResolvedValue(LISTA);
+    estante([{ id: "o1", name: "Vinland Saga", tipo: "manga", midia_id: null }]);
+    const { container, getByRole } = render(<EmAlta />);
+    await waitFor(() => expect(container.textContent).toContain("Vinland Saga"));
+
+    // A linha do anime segue oferecendo o botão de adicionar…
+    fireEvent.click(getByRole("button", { name: "Adicionar Vinland Saga em Começar" }));
+    expect(adicionarDoCatalogo).toHaveBeenCalledWith(LISTA[1]);
+    expect(container.textContent).not.toContain("Ver na estante");
   });
 
   // Estante vazia é o caso comum de quem abre a aba pela primeira vez, e
   // `obras` pode nem ter chegado ainda.
   it("estante ainda não carregada não quebra a tira", async () => {
     popularesDeSempre.mockResolvedValue(POPULARES);
-    useStore.setState({ obras: undefined, adicionarDoCatalogo });
+    useStore.setState({ obras: undefined, adicionarDoCatalogo, irParaObra });
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
     expect(container.querySelectorAll(".popular-add")).toHaveLength(2);
+  });
+});
+
+// ---------- ausência não é falha, e uma seção não derruba a outra ----------
+// O serviço engolia todo erro e devolvia lista vazia: quem abrisse a aba
+// com o banco fora do ar lia "ainda sem nada em alta" — uma afirmação
+// sobre a comunidade, feita a partir de uma pergunta que nunca foi
+// respondida. Agora o `feedService` deixa a falha subir, e cada lista
+// responde por si.
+describe("quando uma consulta falha", () => {
+  it("a semana que falhou diz que falhou, e oferece tentar de novo", async () => {
+    emAltaAgora.mockRejectedValueOnce(new Error("caiu"));
+    emAltaAgora.mockResolvedValueOnce(LISTA);
+    const { container, getByRole } = render(<EmAlta />);
+
+    await waitFor(() =>
+      expect(container.textContent).toMatch(/não foi possível carregar o que está em alta/i)
+    );
+    // E não a frase do vazio, que fala da comunidade e não da consulta.
+    expect(container.textContent).not.toContain("Ainda sem nada em alta");
+
+    fireEvent.click(getByRole("button", { name: "Tentar novamente" }));
+    await waitFor(() => expect(container.textContent).toContain("Berserk"));
+  });
+
+  // Duas consultas independentes, dois arquivos SQL que podem ter sido
+  // rodados em épocas diferentes: a metade que respondeu continua na tela.
+  it("a semana quebrada não leva a tira das populares junto", async () => {
+    emAltaAgora.mockRejectedValue(new Error("caiu"));
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    expect(container.textContent).toMatch(/não foi possível carregar o que está em alta/i);
+  });
+
+  it("e a tira quebrada não leva a semana junto", async () => {
+    emAltaAgora.mockResolvedValue(LISTA);
+    popularesDeSempre.mockRejectedValue(new Error("caiu"));
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("Berserk"));
+    expect(container.textContent).toMatch(/não foi possível carregar as populares/i);
+  });
+
+  // Sem rede, "Tentar novamente" é conselho para quem não tem como
+  // tentar: o texto muda e o botão sai.
+  it("sem conexão, a frase é outra e não manda tentar de novo", async () => {
+    const online = Object.getOwnPropertyDescriptor(navigator, "onLine");
+    Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+    emAltaAgora.mockRejectedValue(new Error("caiu"));
+    const { container, queryByRole } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toMatch(/sem conexão/i));
+    expect(queryByRole("button", { name: "Tentar novamente" })).toBeNull();
+    if (online) Object.defineProperty(navigator, "onLine", online);
+  });
+});
+
+// ---------- a semana vazia aponta para o que sobrou ----------
+// "Em alta" fica vazio sempre que ninguém usa o app por sete dias — é o
+// normal num app pequeno. O vazio diz o que falta ACONTECER e para onde
+// ir enquanto isso.
+describe("a semana sem movimento", () => {
+  it("oferece as populares quando elas existem", async () => {
+    emAltaAgora.mockResolvedValue([]);
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("Ainda sem nada em alta"));
+    expect(container.textContent).toMatch(/populares de sempre estão logo abaixo/i);
+    expect(container.textContent).toContain("One Piece");
+  });
+
+  it("e, sem elas, aponta para a busca no catálogo", async () => {
+    emAltaAgora.mockResolvedValue([]);
+    popularesDeSempre.mockResolvedValue([]);
+    const { container } = render(<EmAlta />);
+
+    await waitFor(() => expect(container.textContent).toContain("Ainda sem nada em alta"));
+    expect(container.textContent).toMatch(/o campo acima procura qualquer obra/i);
+    expect(container.textContent).not.toMatch(/populares de sempre estão logo abaixo/i);
   });
 });
 

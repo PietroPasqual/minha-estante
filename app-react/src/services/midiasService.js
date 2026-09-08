@@ -58,3 +58,124 @@ export async function vincular(sugestao, tipo = "manga") {
     return null;
   }
 }
+
+// ---------- Ler UMA linha do catálogo ----------
+// A ficha da descoberta abre com o que a lista já tem (título, capa,
+// tipo) e completa aqui: sinopse, gêneros, ano, títulos alternativos e a
+// situação da publicação. É CONSULTA, e só: nenhuma linha nasce por este
+// caminho — quem escreve em `midias` continua sendo a `vincular_midia`,
+// chamada quando alguém ESCOLHE uma sugestão no formulário. Abrir uma
+// ficha não pode cadastrar nada no catálogo compartilhado.
+//
+// ---------- por que esta função ERRA, ao contrário do `vincular` ----------
+// A regra do topo do arquivo — "toda falha vira `null`" — existe porque
+// vínculo é enfeite: a obra salva sem ele e ninguém percebe. Aqui a
+// falha tem consequência visível: a ficha ficaria para sempre com um
+// "carregando…" ou, pior, mostrando "sem sinopse" para uma obra que TEM
+// sinopse. São coisas diferentes, e a tela precisa saber qual é qual
+// para oferecer "Tentar novamente" só numa delas.
+//
+// Offline não é caso à parte de propósito: a promessa do `fetch` falha
+// rápido sem rede, e a tela responde a mesma coisa nos dois casos.
+
+// ---------- o que a ficha lê da linha ----------
+// Escrito por extenso em vez de `*`: a `midias` tem `ids_externos`,
+// `fonte`, `vezes_buscada` e `buscada_em`, que são de manutenção do
+// catálogo e não têm o que fazer numa tela. Pedir só o que se desenha é
+// também o que faz o teste de colunas (services/colunas-do-banco.test.js)
+// conferir esta consulta contra o `@typedef MidiaLinha`.
+const CAMPOS_DA_FICHA =
+  "id, tipo, titulo, titulo_alt, sinopse, capa_url, generos, ano, adulto, total, pub";
+
+// ---------- o cache é de sessão, e de propósito ----------
+// Reabrir a mesma ficha (ou passar por ela nas duas listas, que repetem
+// obras) não pode custar uma consulta a cada toque. Fica na memória, e
+// não no `localStorage`, por duas razões: a linha do catálogo muda quando
+// alguém melhora o cadastro — guardá-la por dias serviria dado velho sem
+// ninguém para invalidá-lo — e o aparelho já guarda estante, histórico e
+// buscas ali, com espaço que não é infinito.
+//
+// Metadado compartilhado, então trocar de conta não o invalida: não há
+// nada de ninguém aqui. (A nota da comunidade, essa, NÃO é cacheada — ver
+// o comentário no `notasService`: é média que muda com o que os outros
+// fazem.)
+const guardadas = new Map();
+// As promessas em voo. Sem isto, a ficha aberta duas vezes antes da
+// primeira resposta dispara duas consultas iguais.
+const emVoo = new Map();
+
+/**
+ * @param {string} id
+ * @returns {Promise<object|null>} a linha, ou `null` se ela não existe
+ * @throws quando a consulta falha — quem chama distingue os dois casos
+ */
+export async function buscarMidia(id) {
+  if (!id) return null;
+  if (guardadas.has(id)) return guardadas.get(id);
+  if (emVoo.has(id)) return emVoo.get(id);
+
+  const promessa = (async () => {
+    // `maybeSingle` e não `single`: id que não está na tabela é resposta
+    // legítima (`null`), e não erro. Com `single` o PostgREST devolve
+    // PGRST116 e a ficha mostraria "falhou" para uma obra que apenas não
+    // tem linha no catálogo.
+    const { data, error } = await sb
+      .from("midias")
+      .select(CAMPOS_DA_FICHA)
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw error;
+    // Só resposta boa entra no cache: guardar a falha faria o "Tentar
+    // novamente" devolver a mesma falha sem tocar na rede.
+    guardadas.set(id, data || null);
+    return data || null;
+  })();
+
+  emVoo.set(id, promessa);
+  try {
+    return await promessa;
+  } finally {
+    emVoo.delete(id);
+  }
+}
+
+// ---------- os ids externos das obras que a pessoa TEM ----------
+// A recomendação boa parte de uma obra que você gostou ("quem gostou de
+// Berserk também gostou de..."), e para perguntar isso ao AniList é
+// preciso o id DELE — que mora no `ids_externos` da linha do catálogo.
+//
+// Numa consulta só, e não uma por obra: são até dez sementes, e dez
+// idas ao banco para montar uma lista seriam dez esperas em série na
+// abertura da aba.
+//
+// Devolve um Map de `midia_id` para o id do AniList. Obra sem vínculo
+// não entra aqui — e isso é esperado, não é falha: a maior parte da
+// estante de hoje não tem vínculo, e a recomendação por gênero continua
+// existindo para elas.
+export async function idsDoAniList(midiaIds) {
+  const ids = [...new Set((midiaIds || []).filter(Boolean))];
+  if (!ids.length) return new Map();
+
+  const { data, error } = await sb.from("midias").select("id, ids_externos").in("id", ids);
+  // Falha aqui não derruba a recomendação: ela cai para o caminho por
+  // gênero, que não depende de vínculo nenhum.
+  if (error || !data) return new Map();
+
+  const mapa = new Map();
+  for (const linha of data) {
+    const externo = linha && linha.ids_externos;
+    const anilist = externo && externo.anilist;
+    // O jsonb guarda TEXTO (ver `lib/catalogo.js`), e o AniList pede
+    // Int — a conversão é aqui, uma vez, e não em cada chamador.
+    const numero = Number(anilist);
+    if (Number.isFinite(numero) && numero > 0) mapa.set(linha.id, numero);
+  }
+  return mapa;
+}
+
+// Só os testes chamam: o cache é de sessão, e uma sessão de verdade não
+// tem por que esquecê-lo.
+export const esquecerMidias = () => {
+  guardadas.clear();
+  emVoo.clear();
+};

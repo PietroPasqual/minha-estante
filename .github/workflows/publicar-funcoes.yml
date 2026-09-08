@@ -1,0 +1,151 @@
+# Publica uma Edge Function no Supabase, pelo botão do GitHub.
+#
+# ---------- por que este fluxo existe ----------
+# O app se publica sozinho: o Cloudflare Pages acompanha a `main`. As
+# Edge Functions, não — elas só sobem quando alguém roda o CLI de um
+# computador com o repositório e o login feitos.
+#
+# Isso já custou uma função no ar: a `buscar-tmdb` ganhou o modo de
+# descoberta por gênero (a recomendação de série, dorama e filme), o
+# código entrou na `main`, e a versão publicada continuou sendo a
+# antiga. O app tratou como "fonte não configurada" — que é o
+# comportamento certo, e por isso mesmo não avisou nada. O efeito foi
+# uma função que existia no repositório e não existia no ar.
+#
+# Com este fluxo, publicar é um botão: Actions → "Publicar Edge
+# Function" → "Run workflow". Funciona do celular, pelo app do GitHub.
+#
+# ---------- por que NÃO é automático no merge ----------
+# Seria fácil disparar a cada push que toque `supabase/functions/**`, e
+# foi considerado. O que segura é a `avisar-capitulos`: ela é chamada
+# por cron com um cabeçalho próprio (`x-cron-secret`), e as funções
+# deste projeto são publicadas SEM `--no-verify-jwt` por decisão
+# registrada no README. Publicar tudo de uma vez, sem olhar, é o tipo de
+# coisa que descobre a exceção em produção.
+#
+# Então: uma função por vez, escolhida por quem aperta. Quando a lista
+# de exceções estiver clara, virar automático é um passo pequeno.
+#
+# ---------- o que precisa estar configurado ----------
+# Dois segredos do REPOSITÓRIO (Settings → Secrets and variables →
+# Actions → New repository secret):
+#
+#   SUPABASE_ACCESS_TOKEN  em supabase.com/dashboard/account/tokens,
+#                          "Generate new token". É a credencial que
+#                          publica: trate como senha.
+#   SUPABASE_PROJECT_REF   o identificador do projeto, o mesmo pedaço
+#                          que aparece na URL do painel e em
+#                          https://<ele>.supabase.co
+#
+# A chave do TMDB (`TMDB_KEY`) é OUTRA coisa, e mora do lado do
+# Supabase, não aqui — ver o README. Publicar o segredo lá não
+# republica o código da função; são dois passos, e este fluxo é o
+# segundo.
+
+name: Publicar Edge Function
+
+on:
+  workflow_dispatch:
+    inputs:
+      funcao:
+        description: "Qual função publicar"
+        required: true
+        default: buscar-tmdb
+        type: choice
+        options:
+          - buscar-tmdb
+          - buscar-mangadex
+          - buscar-mangaupdates
+          - avisar-capitulos
+          - apagar-conta
+
+# Este fluxo lê o repositório e fala com o Supabase. Não escreve nada
+# aqui — nem commit, nem release, nem comentário.
+permissions:
+  contents: read
+
+# Duas publicações da mesma função ao mesmo tempo é sempre engano.
+concurrency:
+  group: publicar-funcao-${{ github.event.inputs.funcao }}
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar ${{ github.event.inputs.funcao }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # ---------- avisa ANTES de gastar a chamada ----------
+      # Sem os segredos, o `deploy` falha lá dentro com uma mensagem do
+      # CLI que não diz o que fazer. Aqui a falha diz.
+      #
+      # O formato do REF é conferido junto, e não por preciosismo: na
+      # primeira publicação de verdade o segredo veio com a URL inteira
+      # e o CLI respondeu "Invalid project ref format. Must be like
+      # `abcdefghijklmnopqrst`." — que está certo e não diz nem qual
+      # segredo era, nem onde achar o valor certo. Como o segredo é
+      # secreto, ninguém consegue olhar o que está lá dentro; a única
+      # ajuda possível é esta mensagem. Por isso ela descreve o que
+      # chegou (tamanho e formato) sem imprimir o conteúdo.
+      - name: Conferir os segredos
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          faltou=""
+          [ -z "$TOKEN" ] && faltou="$faltou SUPABASE_ACCESS_TOKEN"
+          [ -z "$REF" ] && faltou="$faltou SUPABASE_PROJECT_REF"
+          if [ -n "$faltou" ]; then
+            echo "Faltam segredos do repositório:$faltou"
+            echo "Settings → Secrets and variables → Actions → New repository secret."
+            echo "O token sai de supabase.com/dashboard/account/tokens."
+            exit 1
+          fi
+
+          # 20 letras minúsculas, nada mais. É o que o CLI aceita.
+          if ! printf %s "$REF" | grep -Eq '^[a-z]{20}$'; then
+            echo "O segredo SUPABASE_PROJECT_REF não tem o formato do ref."
+            echo
+            echo "Esperado: 20 letras minúsculas, tipo abcdefghijklmnopqrst."
+            echo "Chegou:   $(printf %s "$REF" | wc -c) caracteres" \
+                 "(o conteúdo não é impresso, é segredo)."
+            echo
+            echo "Onde achar o valor certo:"
+            echo "  - na URL do painel: supabase.com/dashboard/project/<ELE>"
+            echo "  - ou Project Settings → General → Reference ID"
+            echo
+            echo "É só o identificador: nem a URL inteira, nem o"
+            echo "https://<ele>.supabase.co, nem a chave anon."
+            echo
+            echo "Para corrigir: Settings → Secrets and variables →"
+            echo "Actions → SUPABASE_PROJECT_REF → Update secret."
+            exit 1
+          fi
+
+      # Sem `--no-verify-jwt`, e é decisão registrada: as funções de
+      # catálogo gastam cota em nome deste projeto, e quem as chama é o
+      # app, que só existe depois do login. Ver o README.
+      - name: Publicar
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy "${{ github.event.inputs.funcao }}" \
+            --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+
+      - name: O que conferir agora
+        run: |
+          echo "Publicada: ${{ github.event.inputs.funcao }}"
+          echo
+          echo "A buscar-tmdb tem dois modos. Para conferir o da recomendação"
+          echo "(18 é Drama no TMDB), com a chave anon do painel:"
+          echo
+          echo '  curl -H "Authorization: Bearer <anon>" \'
+          echo '    "https://<projeto>.supabase.co/functions/v1/buscar-tmdb?genero=18&tipo=serie"'
+          echo
+          echo 'Publicada responde {"descoberta":true,...}; a antiga, {"erro":"nome muito curto"}.'

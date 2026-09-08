@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { idExterno, idDeLink, doMangaDex, doAniList, paraMidia, melhorTitulo } from "./catalogo";
+import {
+  idExterno,
+  idDeLink,
+  doMangaDex,
+  doAniList,
+  paraMidia,
+  melhorTitulo,
+  midiaDaSugestao,
+} from "./catalogo";
 
 describe("idExterno: tudo vira string", () => {
   // O motivo do arquivo existir. Em jsonb, 12345 e "12345" são valores
@@ -456,5 +464,73 @@ describe("paraMidia com as chaves do TMDB", () => {
   it("o tipo vai junto, para o catálogo saber o que é", () => {
     expect(paraMidia(serie, "dorama").p_tipo).toBe("dorama");
     expect(paraMidia(serie, "filme").p_tipo).toBe("filme");
+  });
+});
+
+// ---------- a sugestão vista como MÍDIA ----------
+// A descoberta fala `{ midia_id, titulo, capa_url, tipo }`; a busca
+// devolve `{ id, titulo, capa, altTitles… }`. Sem uma tradução só, cada
+// tela renomearia os campos do seu jeito.
+describe("midiaDaSugestao", () => {
+  const sug = {
+    id: "1",
+    titulo: "Chainsaw Man",
+    capa: "capa.jpg",
+    total: 97,
+    pub: "finalizada",
+    ano: 2018,
+    nota: 8.4,
+    sinopse: "Denji quer uma vida simples.",
+    generos: ["Action"],
+    altTitles: ["チェンソーマン"],
+    adulto: false,
+    ids: { anilist: "105778" },
+  };
+
+  it("traduz os nomes dos campos que a descoberta usa", () => {
+    const m = midiaDaSugestao(sug, "anime");
+    expect(m).toMatchObject({ titulo: "Chainsaw Man", capa_url: "capa.jpg", tipo: "anime" });
+    expect(m.detalhes).toMatchObject({
+      titulo_alt: ["チェンソーマン"],
+      sinopse: "Denji quer uma vida simples.",
+      generos: ["Action"],
+      ano: 2018,
+      total: 97,
+      pub: "finalizada",
+      tipo: "anime",
+    });
+  });
+
+  // O resultado de uma busca ainda não tem linha em `midias`: ela nasce
+  // quando alguém ESCOLHE a obra, e não quando ela passa numa lista.
+  it("não inventa vínculo, e leva a sugestão para quando ele for criado", () => {
+    const m = midiaDaSugestao(sug, "manga");
+    expect(m.midia_id).toBe(null);
+    expect(m.sugestao).toBe(sug);
+  });
+
+  // A nota sai com a FONTE junto: sem ela, a ficha teria três estrelas
+  // iguais (a externa, a da comunidade e a sua) sem dizer qual é qual.
+  it("a nota externa carrega de onde veio", () => {
+    expect(midiaDaSugestao(sug, "manga").detalhes.nota_externa).toEqual({
+      valor: 8.4,
+      fonte: "AniList",
+    });
+  });
+
+  it("sem nota, não inventa uma", () => {
+    expect(midiaDaSugestao({ ...sug, nota: null }, "manga").detalhes.nota_externa).toBe(null);
+    expect(midiaDaSugestao({ ...sug, nota: 0 }, "manga").detalhes.nota_externa).toBe(null);
+  });
+
+  // Zero não é total: obra sem contagem conhecida vem com `total: 0` das
+  // fontes, e escrever "0 cap." na ficha diria que ela não tem nenhum.
+  it("total zero vira ausência, e não zero", () => {
+    expect(midiaDaSugestao({ ...sug, total: 0 }, "manga").detalhes.total).toBe(null);
+  });
+
+  it("sem título não há mídia nenhuma", () => {
+    expect(midiaDaSugestao(null, "manga")).toBe(null);
+    expect(midiaDaSugestao({ id: "1" }, "manga")).toBe(null);
   });
 });

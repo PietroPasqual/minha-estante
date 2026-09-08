@@ -18,6 +18,19 @@
 //  Sem ela publicada, esta função devolve { semChave: true } e o app
 //  segue com o AniList, como antes — mesma regra da buscar-mangaupdates.
 //
+//  DOIS MODOS
+//  1. BUSCA por nome (`nome`, `tipo`) — o formulário da estante.
+//  2. DESCOBERTA por gênero (`genero` = id numérico do TMDB, `tipo`,
+//     `pagina`) — a recomendação do "Para você", que não sabe o nome do
+//     que vai sugerir: é isso que ela está tentando descobrir.
+//
+//  A descoberta é NOVA. Enquanto esta função não for republicada, a
+//  versão antiga simplesmente ignora `genero` e cai na busca por nome,
+//  que responde 400 ("nome muito curto") — e o app trata isso como
+//  "esta fonte não está configurada", sem recomendação de série e filme
+//  e sem erro na cara de ninguém. Ou seja: publicar habilita; não
+//  publicar não quebra nada.
+//
 //  Publicar:
 //      npx supabase functions deploy buscar-tmdb
 //
@@ -67,6 +80,80 @@ const CORS = {
 
 const json = (corpo: unknown, status = 200) => resposta(corpo, status, CORS);
 
+// ---------- a descoberta por gênero ----------
+// A busca responde "quem se chama assim?"; esta responde "o que é bom
+// neste gênero?". São perguntas diferentes e rotas diferentes do TMDB, e
+// só a segunda serve para recomendar.
+//
+// `vote_count.gte` é o que separa recomendação de entulho: sem ele, o
+// /discover devolve obra com três votos e nota 10 no topo, porque a
+// média de três pessoas ganha de qualquer coisa. 200 é o piso que deixa
+// passar o que tem público de verdade sem exigir que seja um sucesso
+// mundial.
+//
+// Dorama é série com país de origem — o TMDB não tem um tipo próprio
+// para isso, e sem o filtro a lista de "dorama" viria com série
+// americana no meio.
+const PAISES_DE_DORAMA = "KR|JP|CN|TW|TH";
+
+// ---------- e dorama é ao VIVO ----------
+// O país sozinho não basta, e isso apareceu em uso: série de TV japonesa
+// ou chinesa inclui a ANIMAÇÃO delas, então "dorama de Ação" voltava com
+// anime no meio — e o app tem um tipo próprio para anime, com fonte
+// própria. 16 é "Animation" no TMDB, e tirá-la é a definição da palavra:
+// dorama é obra em live-action.
+//
+// Vale só para dorama. Série ocidental animada (Arcane, Rick and Morty)
+// é série de verdade neste app, e cortar animação de `serie` a expulsaria
+// sem separar nada.
+const ANIMACAO_NO_TMDB = 16;
+
+async function descobrir(chave: string, tipo: unknown, genero: number, pagina: number) {
+  const midia = tipo === "filme" ? "movie" : "tv";
+  const paginaLimpa = Math.min(Math.max(1, Math.trunc(pagina)), 20);
+  const chaveDoCache = `descobrir:${midia}:${tipo}:${genero}:${paginaLimpa}`;
+
+  const naMemoria = cache.ler(chaveDoCache);
+  if (naMemoria !== undefined) return json(naMemoria);
+
+  const doPais =
+    tipo === "dorama"
+      ? `&with_origin_country=${PAISES_DE_DORAMA}&without_genres=${ANIMACAO_NO_TMDB}`
+      : "";
+  const res = await fetch(
+    `${API}/discover/${midia}?api_key=${chave}&language=${IDIOMA}&include_adult=false` +
+      `&with_genres=${genero}&sort_by=popularity.desc&vote_count.gte=200` +
+      `&page=${paginaLimpa}${doPais}`
+  );
+  if (res.status === 429) return json({ limite: true }, 429);
+  if (!res.ok) return erroDaFonte(CORS);
+
+  const achados = await res.json();
+  const lista = Array.isArray(achados?.results) ? achados.results : [];
+
+  // Os mesmos campos crus da busca, e pelo mesmo motivo: quem interpreta
+  // é o `lib/tmdb.js`, que tem teste em cima da resposta real. O que a
+  // descoberta NÃO tem é a contagem de episódios — ela só existe no
+  // detalhe, e buscar 20 detalhes por lista seriam 20 requisições.
+  const resultados = lista.slice(0, 20).map((r: any) => ({
+    id: r?.id ?? null,
+    name: r?.name ?? null,
+    original_name: r?.original_name ?? null,
+    title: r?.title ?? null,
+    original_title: r?.original_title ?? null,
+    overview: r?.overview ?? "",
+    poster_path: r?.poster_path ?? null,
+    first_air_date: r?.first_air_date ?? null,
+    release_date: r?.release_date ?? null,
+    vote_average: r?.vote_average ?? null,
+    adult: r?.adult ?? false,
+  }));
+
+  const saida = { midia, descoberta: true, resultados };
+  cache.gravar(chaveDoCache, saida);
+  return json(saida);
+}
+
 // pt-BR traz título e sinopse em português quando existem, e cai no
 // original quando não — o TMDB resolve isso sozinho.
 const IDIOMA = "pt-BR";
@@ -95,15 +182,35 @@ Deno.serve(async (req) => {
     // dele já está limitado pela URL, e o `termoDeBusca` corta o resto.
     let bruto: unknown;
     let tipo: unknown;
+    let genero: unknown;
+    let pagina: unknown;
     if (req.method === "GET") {
       const q = new URL(req.url).searchParams;
       bruto = q.get("nome");
       tipo = q.get("tipo");
+      genero = q.get("genero");
+      pagina = q.get("pagina");
     } else {
       const corpo = await lerCorpo(req);
       if ("excedeu" in corpo) return json({ erro: "pedido grande demais" }, 413);
       bruto = corpo.dados.nome;
       tipo = corpo.dados.tipo;
+      genero = corpo.dados.genero;
+      pagina = corpo.dados.pagina;
+    }
+
+    // ---------- descobrir por GÊNERO, e não por nome ----------
+    // A recomendação não sabe o nome do que vai sugerir — é justamente
+    // isso que ela está tentando descobrir. O /discover responde a
+    // pergunta certa ("o que é popular neste gênero?"), e é a única
+    // rota do TMDB que aceita gênero como filtro numa lista.
+    //
+    // Ela sai ANTES do `termoDeBusca` de propósito: aqui não há termo
+    // nenhum para validar, e exigir um faria a descoberta pedir o que
+    // ela não tem.
+    const idDoGenero = Number(genero);
+    if (Number.isFinite(idDoGenero) && idDoGenero > 0) {
+      return await descobrir(chave, tipo, idDoGenero, Number(pagina) || 1);
     }
 
     const nome = termoDeBusca(bruto);

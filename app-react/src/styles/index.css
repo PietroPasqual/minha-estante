@@ -1558,19 +1558,87 @@
     padding: 4px 8px;
     color: #fff;
   }
-  .fav-btn {
-    background: none;
-    border: none;
-    font-size: 24px;
-    line-height: 1;
-    cursor: pointer;
-    color: rgba(var(--ink-rgb), 0.3);
-    padding: 2px 4px;
-    transition: transform var(--dur-curta), color var(--dur-curta);
+  /* ---------- o favorito é um ÍCONE, e não um caractere ----------
+     Duas rodadas de reclamação do dono na mesma estrela. A primeira era
+     de posição; a segunda, "tá feio o novo design", foi sobre a
+     plaquinha dourada que eu tinha posto aqui — um selo com borda e
+     sombra num canto onde nada precisava de peso.
+
+     O que as duas têm em comum é o `★`, e é dele que o defeito vem: o
+     glifo não existe nas fontes do app (nem Archivo nem Anton o
+     trazem), então cada sistema o desenha com a fonte de recurso que
+     tiver — Segoe UI Symbol no Windows, Noto no Linux, Apple Color
+     Emoji no Mac, cada uma com um peso e um encaixe na linha de base
+     diferentes. Nas capturas daqui ele saía redondinho; na foto do
+     monitor do dono, gordo e torto. Não dá para acertar um desenho que
+     muda de máquina para máquina.
+
+     Então ele deixa de ser texto. O `IconEstrela` já existia (é a
+     estrela do Guia, em "Favoritos") e é o mesmo traçado dos outros
+     ícones do app — foi a mesma troca que o cadeado do seletor de
+     status fez, pelo mesmo motivo, e o comentário de lá conta a
+     história. Dourado por dentro, tinta por fora: contorno é o que este
+     app usa para dar corpo a uma cor, e é o que a estrela não tinha
+     quando era só dourado sobre papel escuro.
+
+     A caixa de 28px fica, e é a única coisa que sobrou da plaquinha: é
+     ela que faz o topo do card não mudar de altura quando alguém
+     favorita, e que dá onde ancorar o alvo do dedo. */
+  .fav-btn, .fav-static {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
   }
-  .fav-btn:hover { transform: scale(1.15); }
-  .fav-btn.on, .fav-static { color: var(--gold); text-shadow: 1px 1px 0 var(--ink); }
-  .fav-static { font-size: 24px; line-height: 1; }
+  .fav-btn {
+    position: relative;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    transition: transform var(--dur-curta);
+  }
+  .fav-btn:hover { transform: scale(1.12); }
+  .fav-ico {
+    width: 21px;
+    height: 21px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  /* ---------- acesa: dourada, com a tinta por fora ----------
+     `paint-order: stroke fill` é o que faz o contorno ficar POR FORA do
+     preenchimento em vez de metade dele comer o dourado — sem isso a
+     estrela de 21px perde quase um terço da cor para o traço de 2.2. */
+  .fav-btn.on .fav-ico, .fav-static .fav-ico {
+    fill: var(--gold);
+    stroke: var(--ink);
+    stroke-width: 2.2;
+    paint-order: stroke fill;
+  }
+  /* Apagada é o contorno vazio, e ele é o convite: "toque na ★ de
+     qualquer obra", diz o card de favoritas do Perfil. */
+  .fav-btn .fav-ico {
+    fill: none;
+    stroke: rgba(var(--ink-rgb), 0.42);
+    stroke-width: 2;
+  }
+  /* Só a apagada muda de cor no hover: a acesa já é dourada, e trocar o
+     contorno dela por dourado a apagaria justamente ao ser apontada. */
+  .fav-btn:not(.on):hover .fav-ico { stroke: var(--gold); }
+  /* ---------- e ela fica na direita, ao lado do ⋯ ----------
+     "Tá quebrado as estrelas", com foto da estante de um amigo: a ★ no
+     MEIO do topo do card, entre o selo de status e o "⋯". O `.card-top` é
+     `space-between`, e com três itens o do meio é justamente o que vai
+     para o centro — a social.css tirava a margem automática do ⋯ para
+     eles ficarem juntos, mas ninguém dava essa margem para a ★.
+
+     Aqui ela é dada, e vale para os dois casos: com ⋯ (estante do amigo)
+     a dupla encosta na direita, e sem ⋯ (estante pública, e o botão da
+     sua própria) a ★ vai para a direita como já ia. */
+  .card-top .fav-btn, .card-top .fav-static { margin-left: auto; }
   .card-main { display: flex; gap: 12px; margin-top: 9px; }
   .cover {
     width: 64px;
@@ -3123,11 +3191,18 @@
   .tile.st-finalizado::before { background: var(--green); }
   .tile.st-em_pausa::before { background: var(--purple); }
   .tile-cover.quebrada { visibility: hidden; }
-  .tile-fav.on { color: var(--gold); }
+  /* Acesa, ela é dourada com a tinta por fora — a mesma dupla do card,
+     e o `paint-order` pelo mesmo motivo de lá. A sombra projetada
+     continua sendo quem a separa da capa. */
+  .tile-fav.on .tile-fav-ico {
+    fill: var(--gold);
+    stroke: var(--ink);
+    paint-order: stroke fill;
+  }
   .tile-ph + .tile-fav.on {
-    color: var(--gold);
     filter: drop-shadow(0 1px 0 rgba(var(--ink-rgb), 0.5));
   }
+  .tile-ph + .tile-fav.on .tile-fav-ico { stroke: var(--ink); }
   .tile-prog div.done { background: var(--green); }
 
   /* ---------- skeleton de carregamento ---------- */
@@ -3824,7 +3899,11 @@
   /* ---------- alvos de toque confortáveis no celular ---------- */
   @media (max-width: 559px) and (pointer: coarse) {
     .tab, .stats-btn, .sort-select, .con-btn, .logout-btn { min-height: 44px; }
-    .fav-btn { min-width: 44px; min-height: 44px; }
+    /* O alvo cresce, o selo NÃO. Esticar o botão para 44px esticava
+       junto a plaquinha dourada, que passava a ser um quadrado de 44px
+       no canto de cada card favorito. O expansor invisível dá os 44
+       (28 do selo + 8 de cada lado) sem inchar nada do que se vê. */
+    .fav-btn::after { content: ""; position: absolute; inset: -8px; }
 
     .rating-limpar { width: 40px; height: 40px; }
 
@@ -3941,9 +4020,11 @@
      tela cheia deixava a janela com uma rolagem fantasma de 80px */
   #app-view.tela-cheia { display: flex; flex-direction: column; height: calc(100dvh - 80px); }
   /* onde dá para alcançar o corpo pelo filho, some com o respiro e a
-     conversa ganha os 80px de volta; sem :has() fica o desconto acima */
+     conversa ganha os 80px de volta; sem :has() fica o desconto acima.
+     O `--respiro-fim` é o mesmo botão para o respiro do PC, lá embaixo:
+     zerado aqui, o `calc` de lá vira `100dvh` sem repetir a medida. */
   @supports selector(:has(*)) {
-    body:has(#app-view.tela-cheia) { padding-bottom: 0; }
+    body:has(#app-view.tela-cheia) { padding-bottom: 0; --respiro-fim: 0px; }
     #app-view.tela-cheia { height: 100dvh; }
   }
   #app-view.tela-cheia .container {
@@ -4499,10 +4580,10 @@
     .social-side { top: calc(var(--mast-faixa) + 6px); }
   }
 
-  /* ---------- os 80px que o PC reservava para nada ----------
+  /* ---------- os 80px que o PC reservava para nada — e os 24 que faltaram ----------
      O `body` reserva `padding-bottom: 80px` para o `.bottom-nav` não
      cobrir o fim da lista. No PC o `.bottom-nav` não existe (ele só é
-     desenhado abaixo de 559px), e o respiro fica: 80px de papel em
+     desenhado abaixo de 559px), e o respiro ficava: 80px de papel em
      branco no fim de TODA página, em toda tela do app.
 
      Os outros dois flutuantes não precisam dele: o `.fab` mora dentro
@@ -4512,14 +4593,42 @@
      entre os dois a coluna encosta na borda, e ali o botão passaria por
      cima do último card.
 
-     A segunda linha é o par da primeira. A conversa em tela cheia
-     descontava esses mesmos 80px da altura da janela (`calc(100dvh -
-     80px)`), e um `@supports` já devolvia a altura inteira onde desse
-     para zerar o respiro pelo `:has()`. Sem esta linha, quem não tem
-     `:has()` passaria a descontar um respiro que não existe mais. */
+     ---------- por que não zero ----------
+     "As pastas e esses ficam cortando no final", o dono, com foto do
+     monitor. Zerar o respiro não deixou o fim da página apertado: deixou
+     o fim da página EM CIMA da última fileira. Medido no Chromium a
+     1920×1080, 1440×900 e 1280×800, com a estante rolada até o fim:
+
+       scrollHeight            1471px
+       fundo do último tile    1471px
+       sobra                        0
+
+     Zero é o número errado porque a sombra dura não entra na altura
+     rolável: o `.tile` tem `box-shadow: 4px 4px 0` e o `.card` da lista
+     tem `5px 5px 0`, e esses pixels são PINTADOS abaixo do último card,
+     onde a página já acabou. Dentro de uma pasta aberta a conta é a
+     mesma (sobra de 1px para uma sombra de 5). O olho não vê "acabou",
+     vê "cortou".
+
+     24px é o que fecha as três contas: passa a sombra de 5px do card da
+     lista, passa os 10px da sombra do tile no hover (que ainda sobe 4px
+     no `translateY`, então desce 6) e ainda deixa ~14px de papel — o
+     mesmo vão que separa as fileiras da grade, que é o que faz a última
+     parecer uma fileira e não uma borda.
+
+     E não volta a ser rolagem fantasma: com `box-sizing: border-box`, o
+     `min-height: 100vh` do `body` já CONTA o padding, então numa página
+     curta ele cabe dentro da janela e não nasce barra nenhuma.
+
+     ---------- a linha de baixo é o par da de cima ----------
+     A conversa em tela cheia desconta esse mesmo respiro da altura da
+     janela; sem isso ela ganharia 24px de rolagem fantasma. Onde o
+     `:has()` existe, o bloco lá de cima zera o `--respiro-fim` no
+     `body` e o `calc` vira `100dvh` sozinho — um botão só, em vez de
+     duas medidas para manter iguais. */
   @media (min-width: 900px) {
-    body { padding-bottom: 0; }
-    #app-view.tela-cheia { height: 100dvh; }
+    body { --respiro-fim: 24px; padding-bottom: var(--respiro-fim); }
+    #app-view.tela-cheia { height: calc(100dvh - var(--respiro-fim, 0px)); }
   }
 
   /* ---------- a coluna da esquerda (PC) ---------- */
@@ -4768,7 +4877,13 @@
 
        A linha tracejada é a mesma do rodapé, e pelo mesmo motivo: separa
        duas áreas da mesma coluna sem desenhar um controle. */
-    .rail-extras {
+    /* ---------- a porta do foco, colada nos atalhos ----------
+       Mesma caixa dos atalhos da estante, contêiner próprio: os de baixo
+       só existem na estante e este existe em toda seção (a sessão de
+       leitura atravessa o app). A separação é de REGRA, não de aparência
+       — por isso as duas classes andam juntas em cada seletor daqui. */
+    .rail-extras,
+    .rail-sessao {
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -4777,7 +4892,16 @@
       border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
     }
 
-    .rail-extra {
+    .rail-sessao + .rail-extras {
+      /* dois tracejados seguidos viram uma cerca: o de baixo some quando
+         ele vem logo depois da porta do foco */
+      margin-top: 2px;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .rail-extra,
+    .rail-foco {
       display: flex;
       align-items: center;
       gap: 11px;
@@ -4796,8 +4920,14 @@
       cursor: pointer;
       transition: color var(--dur-media) var(--ease), background-color var(--dur-media) var(--ease);
     }
-    .rail-extra:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-    .rail-extra .rail-ico svg { width: 16px; height: 16px; }
+    .rail-extra:focus-visible,
+    .rail-foco:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .rail-extra .rail-ico svg,
+    .rail-foco .rail-ico svg { width: 16px; height: 16px; }
+    /* Sessão correndo: a porta acende, como o destino ativo acende. É a
+       mesma informação que o painel flutuante dá — "há algo em
+       andamento" —, para quem está em outra seção. */
+    .rail-foco.ativo { color: var(--red); }
     /* ---------- o rodapé de identidade ----------
        O rail ia vazio dos itens até o fim da tela. Com os caminhos no
        alto o vão ficou maior ainda: ~590px numa janela de 820. Isto o
@@ -5064,7 +5194,8 @@
     /* Os secundários também respondem por TINTA, e não por caixa: um
        fundo leve mais a tinta cheia. Dar-lhes a sombra deslocada os
        igualaria aos três caminhos, que é o que a hierarquia não quer. */
-    .rail-extra:hover { color: var(--ink); background: rgba(var(--ink-rgb), 0.07); }
+    .rail-extra:hover,
+    .rail-foco:hover { color: var(--ink); background: rgba(var(--ink-rgb), 0.07); }
   }
 
   /* ---------- adaptativo: PC vs celular ---------- */
@@ -6507,6 +6638,25 @@
     box-shadow: 4px 4px 0 var(--ink);
   }
   .busca-camada-ver:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  /* ---------- o atalho para o catálogo ----------
+     Segundo caminho, e o desenho diz isso: contorno em vez do vermelho
+     cheio do "Ver na estante". Quando a busca não acha nada na estante
+     ele vira o botão do `Vazio`, que tem estilo próprio — aqui ele
+     acompanha o principal em vez de competir com ele. */
+  .busca-camada-catalogo {
+    width: 100%;
+    margin-top: 8px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    font-weight: 800;
+    font-size: var(--txt-meta);
+    padding: 11px;
+    cursor: pointer;
+  }
+  .busca-camada-catalogo:active { transform: translate(1px, 1px); }
   .busca-camada-atalhos { margin-top: 16px; }
   .busca-camada-titulo {
     margin: 0 0 8px;
@@ -6551,6 +6701,13 @@
      registra. */
   @media (min-width: 1200px) {
     .mast-paleta { display: inline-flex; align-items: center; gap: 7px; }
+    /* ---------- e a porta do foco troca de lugar, não se duplica ----------
+       Acima de 1200px o rail existe, e ele carrega o Modo Foco em todas
+       as seções (`.rail-foco`). Deixar o botão do cabeçalho aceso junto
+       seria a segunda porta para o mesmo ato, a três centímetros da
+       primeira — a mesma repetição que fez o "⋯ Mais" sair do PC.
+       Abaixo daqui não há rail, e o cabeçalho é a única porta. */
+    .mast-foco { display: none; }
     /* A tecla é `<kbd>`, e não um `<span>` estilizado: o elemento existe
        para isso, e é o que faz o leitor de tela anunciar "tecla comando
        K" em vez de soletrar dois caracteres soltos. */

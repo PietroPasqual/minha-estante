@@ -83,6 +83,60 @@ export function gravarMeta({ alvo, semana, lidos }) {
 
 export function registrarLeitura(qtd) {
   const { lidos, semana } = lerMeta();
-  escreverJson(CHAVE_PROGRESSO, { semana, lidos: lidos + qtd });
+  // Piso em zero: a devolução do `ajustarLeitura` nunca pode deixar a
+  // barra da semana negativa, nem que o registro por obra e o progresso
+  // discordem (aparelhos diferentes, semana virando no meio).
+  escreverJson(CHAVE_PROGRESSO, { semana, lidos: Math.max(0, lidos + qtd) });
   return lerMeta();
+}
+
+// ---------- "coloca e tira, e o contador semanal contabiliza" ----------
+// Relato do dono, e era isso mesmo: o `+` somava na meta e o `−` não
+// devolvia nada. Colocar e tirar um capítulo deixava +1 na barra da
+// semana para sempre, e quem fica ajustando o número inflava a meta sem
+// ter lido nada.
+//
+// A primeira tentativa amarrou a devolução à leva de cliques (o grupo de
+// 450ms que evita dez gravações). Ela funcionava clicando rápido e
+// falhava do jeito que a pessoa realmente faz: clicar, olhar, e desfazer
+// um segundo depois — aí já são duas levas, e a segunda não sabia o que
+// a primeira contou. Medido no navegador, foi assim que o defeito
+// sobreviveu ao primeiro conserto.
+//
+// A conta certa não depende de tempo nenhum: a meta guarda QUANTO CADA
+// OBRA já contribuiu nesta semana. Subir soma; descer devolve — no
+// máximo o que aquela obra pôs. É o que faz:
+//
+//   +1 e −1, com o intervalo que for   -> zero, sempre
+//   li 10 na segunda, volto 3 hoje     -> 7 (a volta desconta o avanço)
+//   nunca li isto e aperto −           -> nada muda: ela nunca contou
+//
+// O registro por obra zera junto com a semana, pela mesma chave que o
+// `lerMeta` usa — sem isso, uma devolução em outubro poderia descontar
+// de um avanço de setembro.
+const CHAVE_CREDITO = "meta:credito";
+
+const creditos = () => {
+  const guardado = lerJson(CHAVE_CREDITO, {});
+  return guardado.semana === semanaAtual() ? guardado.porObra || {} : {};
+};
+
+/**
+ * Ajusta a meta da semana pelo movimento do capítulo de UMA obra.
+ * @param {string} obraId
+ * @param {number} delta quanto o capítulo andou (pode ser negativo)
+ * @returns {{alvo:number, lidos:number, semana:string}} a meta já gravada
+ */
+export function ajustarLeitura(obraId, delta) {
+  const passo = Number(delta) || 0;
+  const porObra = creditos();
+  const jaContou = porObra[obraId] || 0;
+  // Só desce o que subiu: a devolução é limitada ao que ESTA obra
+  // colocou na semana.
+  const aplica = passo > 0 ? passo : -Math.min(jaContou, -passo);
+  if (!aplica) return lerMeta();
+  porObra[obraId] = jaContou + aplica;
+  if (!porObra[obraId]) delete porObra[obraId];
+  escreverJson(CHAVE_CREDITO, { semana: semanaAtual(), porObra });
+  return registrarLeitura(aplica);
 }

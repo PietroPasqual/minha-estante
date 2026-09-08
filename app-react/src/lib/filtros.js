@@ -78,7 +78,25 @@ export function filtrarObras(obras, criterios = {}) {
   else if (ordem === "behind") {
     const atraso = (o) => (o.last_chapter ? Number(o.last_chapter) - Number(o.chapter || 0) : -1);
     r.sort((a, b) => atraso(b) - atraso(a));
-  } else r.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+  } else {
+    // ---------- favorito primeiro, e só nesta ordenação ----------
+    // Pedido do dono: "na estante tem que deixar os favoritos no topo".
+    // Aqui, e não nas outras três, porque foi o que ele escolheu quando
+    // perguntado — e porque as outras três são ordens que a pessoa PEDE
+    // explicitamente: quem escolhe A–Z quer o alfabeto, e ver cinco
+    // favoritos na frente do "A" seria a lista desobedecendo.
+    //
+    // A estrela é o único critério que sobe: dentro dos favoritos, e
+    // dentro do resto, continua valendo a data — é a mesma lista de
+    // sempre, cortada em duas.
+    //
+    // A aba "Favoritos" não muda nada com isto (lá todos são
+    // favoritos), e a pasta acompanha sozinha: ela entra na posição da
+    // primeira obra dela (ver lib/pastas.js), então uma pasta com
+    // favorito dentro sobe junto.
+    const estrela = (o) => (o.favorite ? 1 : 0);
+    r.sort((a, b) => estrela(b) - estrela(a) || new Date(b.updated_at) - new Date(a.updated_at));
+  }
 
   return r;
 }

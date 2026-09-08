@@ -147,7 +147,7 @@ describe("o rail dá os quatro caminhos", () => {
     const { container: b } = render(<BottomNav />);
     const doBottom = [...b.querySelectorAll("[data-nav]")].map((e) => e.dataset.nav);
     expect(doRail).toEqual(doBottom);
-    expect(doRail).toEqual(["lib", "social", "alta", "perfil"]);
+    expect(doRail).toEqual(["lib", "alta", "social", "perfil"]);
   });
 });
 
@@ -300,7 +300,7 @@ describe("o rodapé do rail", () => {
 
   // ---------- virou uma porta de conta, não um quarto caminho ----------
   // A área conjunta agora abre o menu pedido no desktop, mas não recebe
-  // `data-nav`: Estante, Social, Em alta e Perfil continuam sendo os
+  // `data-nav`: Estante, Em alta, Social e Perfil continuam sendo os
   // únicos quatro caminhos da navegação principal.
   it("é um único botão de conta e os caminhos continuam sendo quatro", () => {
     montar({ streak: { atual: 13, hojeLido: true } });

@@ -46,6 +46,55 @@ export const criarSessaoLeituraSlice = (set, get) => ({
   painelSessao: lerPainelSessao(),
   somSessaoPermitido: ler(CHAVE_SOM_SESSAO) === "1",
   eventoSessaoFinalizado: null,
+  escolhaFocoAberta: false,
+
+  // ---------- o Modo Foco deixou de morar dentro de uma obra ----------
+  // Ele só existia no card: para focar era preciso ACHAR a obra na
+  // estante, abrir o card e descer até o botão — e, com uma sessão já
+  // correndo, não havia caminho nenhum para voltar a ela sem procurar a
+  // mesma obra de novo. Pedido do dono: "deixar a opção de Modo Foco
+  // como algo universal, sem ser em uma obra só".
+  //
+  // A porta é uma só e responde à situação: com sessão aberta, volta
+  // para ela; sem sessão, pergunta o que você vai ler. Quem chama são o
+  // botão ao lado do Guia (celular) e o rail (PC) — o card continua
+  // valendo, porque lá o "Modo Foco" já sabe a obra e não precisa
+  // perguntar nada.
+  abrirFoco: () => {
+    if (get().sessaoLeitura) return set({ modoFocoAberto: true });
+    // ---------- e ela começa SEM obra ----------
+    // A primeira versão abria uma lista perguntando "o que você vai
+    // ler?". O dono cortou a pergunta: "não precisa colocar uma obra em
+    // si, pode ser só o timer com o tempo". E ele está certo sobre o
+    // gesto — quem toca no foco quer o cronômetro correndo AGORA, não
+    // uma escolha antes.
+    //
+    // A obra continua podendo entrar, e é um botão de dentro do foco
+    // (`escolhaFocoAberta`, que a lista ainda usa). O que mudou é a
+    // ordem: primeiro o tempo, depois — se você quiser — a obra.
+    gravarSessao(set, criarSessaoLeitura(null, Date.now(), get().user?.id), {
+      modoFocoAberto: true,
+      sessaoLeituraAntiga: false,
+      trocaSessaoPendente: null,
+    });
+  },
+  abrirEscolhaFoco: () => set({ escolhaFocoAberta: true }),
+  fecharEscolhaFoco: () => set({ escolhaFocoAberta: false }),
+
+  // ---------- pendurar (ou trocar) a obra da sessão em andamento ----------
+  // O `iniciarSessaoLeitura` não serve aqui: ele PERGUNTA antes de
+  // trocar, porque lá a troca vem de outro card e apagaria uma sessão
+  // que a pessoa talvez não lembrasse de ter. Aqui é o contrário — é a
+  // pessoa dentro do foco dizendo qual é a obra —, e perguntar seria
+  // pedir confirmação do que ela acabou de escolher.
+  //
+  // O cronômetro NÃO reinicia: o tempo que já correu é dela, e a obra é
+  // uma etiqueta que chega depois.
+  definirObraDaSessao: (obra) => {
+    const sessao = get().sessaoLeitura;
+    if (!sessao || !obra?.id) return;
+    gravarSessao(set, { ...sessao, obraId: obra.id }, { escolhaFocoAberta: false });
+  },
 
   // ---------- uma sessão por vez, e a troca é uma pergunta ----------
   // Duas sessões ao mesmo tempo dariam dois painéis, dois cronômetros e

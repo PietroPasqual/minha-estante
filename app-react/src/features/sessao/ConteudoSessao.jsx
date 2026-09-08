@@ -1,6 +1,7 @@
 import Capa from "../../components/Capa";
 import { formatarDuracao, restanteDoTimer } from "../../lib/sessaoLeitura";
 import { useStore } from "../../store/useStore";
+import BotaoJanelinha from "./BotaoJanelinha";
 import ConfigurarTimer from "./ConfigurarTimer";
 import "./sessao.css";
 
@@ -24,8 +25,9 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
   const voltarParaLeitura = useStore((s) => s.voltarParaLeitura);
   const som = useStore((s) => s.somSessaoPermitido);
   const alternarSom = useStore((s) => s.alternarSomSessao);
+  const abrirEscolha = useStore((s) => s.abrirEscolhaFoco);
 
-  if (!sessao || !obra) return null;
+  if (!sessao) return null;
   const timerRelevante =
     sessao.estado === "intervalo" ? sessao.cronometroPausa : sessao.limiteLeitura;
   const restante = restanteDoTimer(timerRelevante, agora);
@@ -34,14 +36,18 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
     return (
       <>
         <div className="sessao-painel-obra">
-          <Capa
-            url={obra.cover_url}
-            nome={obra.name}
-            baseClass="sessao-mini-capa"
-            placeholderClassName="sessao-mini-capa sessao-mini-placeholder display"
-          />
+          {/* Sem obra a capa não vira um quadrado vazio: ela simplesmente
+              não existe, e o nome da sessão ocupa a linha inteira. */}
+          {obra && (
+            <Capa
+              url={obra.cover_url}
+              nome={obra.name}
+              baseClass="sessao-mini-capa"
+              placeholderClassName="sessao-mini-capa sessao-mini-placeholder display"
+            />
+          )}
           <span>
-            <strong>{obra.name}</strong>
+            <strong>{obra ? obra.name : "Sessão de leitura"}</strong>
             <small>{rotuloEstado(sessao.estado)}</small>
           </span>
         </div>
@@ -54,19 +60,32 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
 
   return (
     <>
-      <header className="sessao-foco-cabecalho">
-        <Capa
-          url={obra.cover_url}
-          nome={obra.name}
-          baseClass="sessao-foco-capa"
-          placeholderClassName="sessao-foco-capa sessao-foco-placeholder display"
-        />
-        <div className="sessao-foco-obra">
-          <span className="sessao-estado mono">{rotuloEstado(sessao.estado)}</span>
-          <h2>{obra.name}</h2>
-        </div>
+      {/* ---------- o cabeçalho depende de haver obra ----------
+          A sessão pode ser só o cronômetro ("não precisa colocar uma
+          obra em si, pode ser só o timer com o tempo"). Sem obra não há
+          capa, nome nem capítulo para mostrar — e desenhar as três
+          caixas vazias seria pior que não desenhar nada. No lugar entra
+          uma linha que diz o que a sessão é e oferece pendurar uma obra,
+          que é a única coisa que falta ali. */}
+      {obra ? (
+        <header className="sessao-foco-cabecalho">
+          <Capa
+            url={obra.cover_url}
+            nome={obra.name}
+            baseClass="sessao-foco-capa"
+            placeholderClassName="sessao-foco-capa sessao-foco-placeholder display"
+          />
+          <div className="sessao-foco-obra">
+            <span className={`sessao-estado mono ${sessao.estado}`}>
+              {rotuloEstado(sessao.estado)}
+            </span>
+            <h2>{obra.name}</h2>
+            <button type="button" className="link-btn sessao-trocar" onClick={abrirEscolha}>
+              Trocar obra
+            </button>
+          </div>
 
-        {/* O stepper mora no cabeçalho, ao lado do capítulo que ele muda.
+          {/* O stepper mora no cabeçalho, ao lado do capítulo que ele muda.
             Como faixa própria ele era uma caixa da largura toda com três
             controles no meio e vazio dos dois lados — o elemento mais
             pesado da tela para a ação menos usada dela.
@@ -81,30 +100,43 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
             `role="group"` não é enfeite: `aria-label` em `div` pelado não
             chega a leitor de tela nenhum, então o rótulo antigo
             ("Controles de progresso") não existia para ninguém. */}
-        <div className="sessao-progresso" role="group" aria-label={rotuloCapitulo(obra)}>
-          <span className="sessao-progresso-rotulo">Capítulo</span>
-          <button
-            type="button"
-            className="stepper"
-            onClick={() => mudarCap(obra.id, -1)}
-            aria-label="Diminuir capítulo"
-          >
-            −
+          <div className="sessao-progresso" role="group" aria-label={rotuloCapitulo(obra)}>
+            <span className="sessao-progresso-rotulo">Capítulo</span>
+            <button
+              type="button"
+              className="stepper"
+              onClick={() => mudarCap(obra.id, -1)}
+              aria-label="Diminuir capítulo"
+            >
+              −
+            </button>
+            <strong className="display">{obra.chapter || 0}</strong>
+            <button
+              type="button"
+              className="stepper"
+              onClick={() => mudarCap(obra.id, 1)}
+              aria-label="Aumentar capítulo"
+            >
+              +
+            </button>
+            {obra.last_chapter != null && (
+              <span className="sessao-progresso-total">de {obra.last_chapter}</span>
+            )}
+          </div>
+        </header>
+      ) : (
+        <header className="sessao-foco-cabecalho sem-obra">
+          <div className="sessao-foco-obra">
+            <span className={`sessao-estado mono ${sessao.estado}`}>
+              {rotuloEstado(sessao.estado)}
+            </span>
+            <h2>Sessão de leitura</h2>
+          </div>
+          <button type="button" className="btn-ghost sessao-escolher" onClick={abrirEscolha}>
+            Escolher obra
           </button>
-          <strong className="display">{obra.chapter || 0}</strong>
-          <button
-            type="button"
-            className="stepper"
-            onClick={() => mudarCap(obra.id, 1)}
-            aria-label="Aumentar capítulo"
-          >
-            +
-          </button>
-          {obra.last_chapter != null && (
-            <span className="sessao-progresso-total">de {obra.last_chapter}</span>
-          )}
-        </div>
-      </header>
+        </header>
+      )}
 
       <div className="sessao-estado-acoes">
         {sessao.estado === "intervalo" ? (
@@ -116,6 +148,10 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
             {sessao.estado === "pausado" ? "Retomar sessão" : "Pausar sessão"}
           </button>
         )}
+        {/* Ao lado de "Pausar", porque as duas respondem à mesma
+            pergunta: o que fazer com a sessão AGORA que eu vou ler. Ele
+            some sozinho onde o navegador não tem janelinha. */}
+        <BotaoJanelinha />
       </div>
 
       <div className="sessao-timers">

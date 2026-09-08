@@ -30,7 +30,7 @@ import { guardaDeConta } from "../lib/conta";
 const NOTA_NAO_SALVA = "nota-nao-salva";
 import { NotaNaoSalva } from "../services/estanteService";
 import * as capaService from "../services/capaService";
-import { lerMeta, registrarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
+import { lerMeta, ajustarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
 import * as metaService from "../services/metaService";
 import { registrarLeituraNoBanco, leiturasRecentes } from "../services/statsService";
 import { notasDaComunidade } from "../services/notasService";
@@ -38,6 +38,8 @@ import { publicarAtividades } from "../services/feedService";
 import { conferirVarias, buscarCapasDe } from "../services/capitulosService";
 import { semCapa, aplicarCapas, resumoDasCapas } from "../lib/capas";
 import { calcularStreak, melhorStreak } from "../lib/streak";
+import { esquecerOrdem } from "../lib/ordem-estavel";
+import { anotarCapEmVoo, esquecerCapsEmVoo } from "../lib/capitulo-em-voo";
 import { cruzouMarco } from "../lib/marcos";
 import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
 import {
@@ -47,8 +49,12 @@ import {
   TAG_ARQUIVO,
 } from "../lib/arquivo";
 import { trocarObra, porObra, trocarVarias, semObra, inserirObra } from "../lib/obras";
+import { chaveDaMidia, obraDaMidia } from "../lib/vinculoCatalogo";
+import { vincular } from "../services/midiasService";
 import {
   chegouAoFim,
+  limitarAoTotal,
+  avisoDeTeto,
   capTravado,
   statusTravado,
   avisoDeStatusTravado,
@@ -82,6 +88,105 @@ const pendenteCap = {}; // id -> gravação de capítulo aguardando (agrupa cliq
 // Os `midia_id` com um insert EM VOO: o segundo toque no mesmo cartão
 // não pode virar uma segunda obra. Ver `adicionarDoCatalogo`.
 const adicionandoDoCatalogo = new Set();
+
+// ---------- Adicionar uma mídia à estante: a parte que espera a rede ----------
+// Saiu de dentro do `adicionarDoCatalogo` quando a busca no catálogo
+// entrou: a ação passou a ter duas fases claras — a conferência, que é
+// síncrona e barata, e ESTA, que pode vincular no catálogo, gravar no
+// banco ou cair na fila. Com as duas no mesmo corpo, a trava contra o
+// toque dobrado precisava ser liberada em quatro saídas diferentes.
+//
+// Módulo, e não método da fatia: ela não é chamada de fora, e como função
+// solta o `try/finally` de quem chama fica com uma linha só.
+async function adicionarMidia(get, { midia, nome, user }) {
+  const tipo = midia.tipo || "manga";
+
+  // ---------- o vínculo, só agora e só quando falta ----------
+  // A tira das populares já traz `midia_id`: a linha existe, e não há o
+  // que perguntar. O resultado de uma busca não tem — o catálogo externo
+  // respondeu, mas ninguém ainda criou a linha em `midias`.
+  //
+  // Criá-la AQUI, e não ao listar, é a diferença entre cadastrar a obra
+  // que a pessoa escolheu e cadastrar as vinte que passaram na frente
+  // dela. É exatamente o que o formulário faz quando alguém escolhe uma
+  // sugestão, e usa a mesma função.
+  //
+  // Falhar aqui não impede nada: o `vincular` devolve `null` para
+  // offline, catálogo fora do ar ou SQL não rodado, e a obra é salva sem
+  // vínculo — como as 756 que já vivem assim.
+  const midiaId = midia.midia_id || (midia.sugestao ? await vincular(midia.sugestao, tipo) : null);
+
+  const obra = {
+    user_id: user.id,
+    name: nome,
+    tipo,
+    chapter: 0,
+    status: "comecar",
+    cover_url: midia.capa_url || null,
+    // Nulo é valor legítimo: a estante inteira funciona sem vínculo.
+    midia_id: midiaId || null,
+  };
+
+  // ---------- sem rede, vai para a gaveta ----------
+  // O mesmo caminho do formulário: id temporário, obra na tela e a
+  // fila manda quando a conexão voltar. Sem isto, quem tocou em
+  // "Adicionar" no metrô veria um "não foi possível" e perderia a
+  // obra — e o app inteiro é construído para não perder o que a
+  // pessoa fez offline.
+  const guardarNaFila = () => {
+    const tmp = idTemporario();
+    get().enfileirar({ t: "insert", tmp, obra });
+    const agora = new Date().toISOString();
+    const local = { ...obra, id: tmp, created_at: agora, updated_at: agora };
+    get().definirObras([local, ...get().obras]);
+    // ---------- o aviso do aparelho não é o aviso do servidor ----------
+    // Os dois textos são diferentes de propósito: "Adicionado em
+    // Começar" afirma que está guardado LÁ, e aqui ainda não está. A
+    // obra existe, é a mesma, dá para abrir e mexer — o que falta é o
+    // envio, e é isso que a segunda metade da frase promete.
+    get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.", null, 6000, {
+      label: "Ver na estante",
+      onClick: () => get().irParaObra(local),
+    });
+    // id temporário: `publicarNoFeed` reconhece e enfileira, e a fila
+    // só solta o evento depois que o insert devolver o id real.
+    get().publicarNoFeed(eventoDeCriacao(local));
+  };
+  if (estaOffline()) {
+    guardarNaFila();
+    return;
+  }
+
+  // A resposta pode chegar depois de a pessoa ter saído e entrado com
+  // outra conta — e aí este `definirObras` poria a obra de quem saiu
+  // na estante de quem entrou, e o cache guardaria a mistura. Ver
+  // lib/conta.js.
+  const minha = guardaDeConta(get);
+  try {
+    const nova = await estanteService.criarObra(obra);
+    if (!minha()) return;
+    get().definirObras(inserirObra(get().obras, nova));
+    // ---------- o aviso diz ONDE a obra foi parar ----------
+    // "foi para sua fila de leitura" descrevia a mesma coisa com um
+    // nome que não existe em tela nenhuma: a aba se chama "Começar", e
+    // é nela que a obra está. O atalho existe porque adicionar de uma
+    // seção que NÃO é a estante deixa a pessoa longe do que ela acabou
+    // de guardar — e voltar na mão é seção, aba e rolagem.
+    get().mostrarToast("Adicionado em Começar", null, 5000, {
+      label: "Ver na estante",
+      onClick: () => get().irParaObra(nova),
+    });
+    // O mesmo evento que uma obra criada pelo formulário gera — e é o
+    // que faz a tira alimentar o "Em alta esta semana" de volta.
+    get().publicarNoFeed(eventoDeCriacao(nova));
+  } catch (e) {
+    if (!minha()) return;
+    // Rede que caiu no meio é a mesma história do offline: a obra vai
+    // para a fila em vez de virar um aviso e sumir.
+    if (erroDeRede(e)) guardarNaFila();
+    else get().mostrarToast("Não foi possível adicionar a obra.");
+  }
+}
 
 export const criarEstanteSlice = (set, get) => ({
   // --- dados ---
@@ -256,6 +361,12 @@ export const criarEstanteSlice = (set, get) => ({
   carregarObras: async () => {
     const { user } = get();
     if (!user) return;
+    // A ordem da tela é congelada enquanto você mexe nela (ver
+    // `lib/ordem-estavel.js`). Uma carga é começo de tudo — inclusive
+    // troca de conta —, então o retrato antigo não vale mais. Pelo mesmo
+    // motivo, nenhum capítulo de antes daqui continua "em voo".
+    esquecerOrdem();
+    esquecerCapsEmVoo();
     // A resposta desta carga pode chegar depois de a pessoa ter saído e
     // entrado com outra conta. Ver lib/conta.js.
     const minha = guardaDeConta(get);
@@ -637,21 +748,51 @@ export const criarEstanteSlice = (set, get) => ({
     // contagem de releitura valer alguma coisa — ver lib/releitura.js.
     if (capTravado(obra)) return;
     const antes = Number(obra.chapter) || 0;
-    const novo = Math.max(0, antes + delta);
+    // O teto do total, e o piso do zero. Ver `limitarAoTotal` em
+    // lib/releitura.js para o porquê de ele não rebaixar quem já
+    // passou.
+    const pedido = Math.max(0, antes + delta);
+    const novo = limitarAoTotal(obra, pedido);
+    if (novo === antes) {
+      // Nada mudou. Se foi o teto que segurou, diga — um `+` que não
+      // faz nada e não explica é o mesmo botão quebrado de sempre. O
+      // aviso não aparece quando a obra ACABOU de chegar ao fim: lá
+      // quem fala é o "🏁 Chegou ao fim", com o Desfazer junto.
+      if (pedido > novo) get().mostrarToast(avisoDeTeto(obra));
+      return;
+    }
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
+    // O aviso do realtime volta para cá com atraso; até ele trazer ESTE
+    // número, o `chapter` que chegar é eco velho. Ver
+    // lib/capitulo-em-voo.js.
+    anotarCapEmVoo(id, novo);
     if (delta > 0) {
-      const meta = registrarLeitura(delta); // conta para a meta semanal
-      set({ meta });
-      get().empurrarMeta(meta);
       const h = new Date().getHours();
       if (h < 5) escrever("achv:coruja", "1"); // conquista Coruja
     }
     if (delta > 0 && get().novidades[id]) get().verNovidade(id);
     get().agendarSalvarCap(id, novo, antes);
+    // A meta da semana anda pelo movimento do capítulo — para cima e
+    // para baixo. Ver `ajustarLeitura` em lib/meta.js.
+    get().mexerNaMeta(id, novo - antes);
     // depois de agendar: o `obra` daqui ainda é o de ANTES, que é
     // justamente o que `chegouAoFim` precisa para saber se a linha foi
     // atravessada agora ou já tinha sido
     if (chegouAoFim(obra, novo)) get().finalizarSozinha(id);
+  },
+
+  // ---------- a meta semanal segue o capítulo, e não o clique ----------
+  // "Quando eu coloco e tiro, o contador semanal contabiliza" — o `+`
+  // somava e o `−` não devolvia. A regra (e o porquê de ela não olhar
+  // para a leva de cliques) está em `ajustarLeitura`, no lib/meta.js;
+  // aqui fica só a costura com a tela e com o banco.
+  mexerNaMeta: (id, delta) => {
+    if (!delta) return;
+    const antes = get().meta.lidos;
+    const meta = ajustarLeitura(id, delta);
+    if (meta.lidos === antes) return; // a obra não tinha o que devolver
+    set({ meta });
+    get().empurrarMeta(meta);
   },
 
   // Agrupa cliques rápidos no +/− numa única gravação.
@@ -868,10 +1009,17 @@ export const criarEstanteSlice = (set, get) => ({
 
   // Define o capítulo digitado direto no card (grava na hora, sem esperar).
   definirCap: async (id, valor) => {
-    const novo = Math.max(0, Number(valor) || 0);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     if (capTravado(obra)) return; // mesma trava do +/−
+    // O mesmo teto do +, porque é o mesmo número: digitar 500 numa obra
+    // de 206 é a outra porta para a lista de capítulos inventados.
+    const pedido = Math.max(0, Number(valor) || 0);
+    const novo = limitarAoTotal(obra, pedido);
+    // O aviso do teto sai antes do resto e só quando ninguém mais vai
+    // falar: se o valor cortado ainda atravessa o fim, quem aparece é o
+    // "🏁 Chegou ao fim" lá embaixo.
+    if (pedido > novo && !chegouAoFim(obra, novo)) get().mostrarToast(avisoDeTeto(obra));
 
     // cancela uma gravação agrupada pendente desta obra: senão o timer
     // dispararia depois e sobrescreveria o valor digitado. `antes` é o
@@ -891,13 +1039,16 @@ export const criarEstanteSlice = (set, get) => ({
     if (novo === Number(obra.chapter) && !p) return;
 
     const delta = novo - antes;
+    const naTela = Number(obra.chapter) || 0;
     get().definirObras(trocarObra(get().obras, id, { chapter: novo }));
-    if (delta > 0) {
-      const meta = registrarLeitura(delta);
-      set({ meta });
-      get().empurrarMeta(meta);
-      get().registrarNoHistorico(id, delta);
-    }
+    anotarCapEmVoo(id, novo); // mesmo eco do +, mesmo remédio
+    // Contra o que está NA TELA, e não contra o início da leva: os
+    // cliques que levaram até aqui já mexeram na meta um por um, e medir
+    // o delta inteiro contaria de novo o que eles contaram. O histórico
+    // (logo abaixo) continua medindo contra o início da leva, porque lá
+    // o que interessa é a leitura inteira, numa linha só.
+    get().mexerNaMeta(id, novo - naTela);
+    if (delta > 0) get().registrarNoHistorico(id, delta);
     await get().salvarCampos(id, { chapter: novo }, "capítulo");
     if (chegouAoFim(obra, novo)) get().finalizarSozinha(id);
   },
@@ -957,6 +1108,9 @@ export const criarEstanteSlice = (set, get) => ({
 
     const mudanca = calcularReleitura(obra);
     get().definirObras(trocarObra(get().obras, id, mudanca));
+    // O Reler zera o capítulo, e o eco do valor antigo desfaria o
+    // recomeço na tela de quem acabou de pedir.
+    anotarCapEmVoo(id, mudanca.chapter);
     get().mostrarToast(`"${obra.name}" — ${leituraAtual(mudanca)}ª vez começando agora.`);
     await get().salvarReleitura(id, mudanca);
     get().publicarNoFeed(eventosDe(obra, mudanca));
@@ -1257,13 +1411,13 @@ export const criarEstanteSlice = (set, get) => ({
   // lugar do app onde uma obra nasce já com `midia_id` sem passar pelo
   // formulário.
   //
-  // ---------- por que duas conferências de repetido ----------
-  // Por `midia_id` primeiro: é identidade, e pega o caso em que a mesma
-  // obra está na estante com outro nome ("Kimetsu no Yaiba" contra
-  // "Demon Slayer"). Por nome depois: a maior parte da estante ainda
-  // está SEM vínculo (756 de 886 no banco de hoje), e sem a segunda
-  // conferência quem já tem a obra à moda antiga ganharia uma segunda
-  // cópia.
+  // ---------- quem decide se a obra já está aí ----------
+  // O `lib/vinculoCatalogo.js`, e não este arquivo: a tira faz a MESMA
+  // pergunta para desenhar o botão, e duas cópias da comparação são duas
+  // chances de responder diferente sobre a mesma obra. O cabeçalho de lá
+  // explica por que o `midia_id` vem primeiro, por que o nome ainda conta
+  // (756 das 886 obras do banco de hoje não têm vínculo) e por que ele só
+  // conta acompanhado do tipo.
   //
   // ---------- o total NÃO é copiado, e isso é decisão ----------
   // O cartão mostra a mediana de `last_chapter` entre quem tem a obra,
@@ -1274,7 +1428,44 @@ export const criarEstanteSlice = (set, get) => ({
   // ao catálogo e acerta; aqui fica nulo, como em qualquer obra nova.
   adicionarDoCatalogo: async (midia) => {
     const { user, obras } = get();
-    if (!midia || !midia.midia_id || !user) return;
+    if (!midia || !user) return;
+
+    const nome = (midia.titulo || "").trim();
+
+    // ---------- falta o indispensável: sobra o formulário ----------
+    // O indispensável é o TÍTULO, e só ele: sem nome não há obra nenhuma
+    // para criar. Antes isto era um `return` mudo — o botão piscava e não
+    // acontecia nada, que é a pior resposta possível, porque a pessoa
+    // toca de novo achando que errou o alvo.
+    //
+    // O caminho de saída é o de sempre: o formulário, aberto já com o que
+    // se sabe da mídia (nome, tipo e capa). Perder esses três seria fazer
+    // a pessoa digitar de novo o que a tela tem à vista.
+    //
+    // ---------- e o VÍNCULO não é indispensável ----------
+    // Ele já foi: esta ação nasceu servindo à tira das populares, onde o
+    // `midia_id` sempre existe, e recusava mídia sem ele. A busca no
+    // catálogo trouxe o outro caso — um resultado do AniList ou do TMDB
+    // ainda não tem linha em `midias` —, e recusá-lo contrariaria a regra
+    // que o `midiasService` escreve no próprio cabeçalho: NADA pode
+    // impedir alguém de salvar uma obra; vínculo é enfeite, e a estante
+    // funciona inteira sem ele (756 das 886 obras de hoje não têm).
+    //
+    // Então mídia sem vínculo entra, e o vínculo é buscado logo abaixo,
+    // sob demanda, quando dá.
+    if (!nome) {
+      get().mostrarToast("Faltam dados dessa obra para adicionar.", null, 6000, {
+        label: "Cadastrar",
+        onClick: () =>
+          get().abrirForm({
+            name: nome,
+            tipo: midia.tipo || "manga",
+            cover_url: midia.capa_url || "",
+            status: "comecar",
+          }),
+      });
+      return;
+    }
 
     // ---------- dois toques rápidos, duas obras ----------
     // As duas chamadas leem `obras` ANTES de qualquer resposta chegar, e
@@ -1283,76 +1474,33 @@ export const criarEstanteSlice = (set, get) => ({
     // estante fica com a obra duplicada. A tela também desabilita o
     // botão enquanto espera, mas a trava mora aqui: ela vale para
     // qualquer um que chame esta ação, hoje ou depois.
-    if (adicionandoDoCatalogo.has(midia.midia_id)) return;
+    //
+    // A chave é a IDENTIDADE da mídia, e não o `midia_id` cru: resultado
+    // de busca não tem id, e `has(undefined)` deixaria a trava aberta
+    // justamente no caminho mais lento (o que ainda vai vincular).
+    const trava = chaveDaMidia(midia);
+    if (adicionandoDoCatalogo.has(trava)) return;
 
-    const nome = (midia.titulo || "").trim();
-    const repetida =
-      obras.some((o) => o.midia_id && o.midia_id === midia.midia_id) ||
-      obras.some((o) => (o.name || "").toLowerCase() === nome.toLowerCase());
+    const repetida = obraDaMidia(obras, midia);
     if (repetida) {
-      get().mostrarToast("Essa obra já está na sua estante.");
+      // O aviso leva a obra junto: quem tocou em "＋ Quero começar" numa
+      // obra que já tinha quer chegar nela, e não ser informado do
+      // engano. É o mesmo destino do botão da tira nesse estado.
+      get().mostrarToast("Essa obra já está na sua estante.", null, 5000, {
+        label: "Abrir",
+        onClick: () => get().irParaObra(repetida),
+      });
       return;
     }
 
-    const obra = {
-      user_id: user.id,
-      name: nome,
-      tipo: midia.tipo || "manga",
-      chapter: 0,
-      status: "comecar",
-      cover_url: midia.capa_url || null,
-      // Sempre presente aqui, ao contrário do formulário: a tira só
-      // existe se a `populares_de_sempre` respondeu, e ela só existe
-      // se o SQL que cria a coluna foi rodado. Ver ObraForm.jsx.
-      midia_id: midia.midia_id,
-    };
-
-    // ---------- sem rede, vai para a gaveta ----------
-    // O mesmo caminho do formulário: id temporário, obra na tela e a
-    // fila manda quando a conexão voltar. Sem isto, quem tocou em
-    // "Adicionar" no metrô veria um "não foi possível" e perderia a
-    // obra — e o app inteiro é construído para não perder o que a
-    // pessoa fez offline.
-    const guardarNaFila = () => {
-      const tmp = idTemporario();
-      get().enfileirar({ t: "insert", tmp, obra });
-      const agora = new Date().toISOString();
-      get().definirObras([
-        { ...obra, id: tmp, created_at: agora, updated_at: agora },
-        ...get().obras,
-      ]);
-      get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
-      // id temporário: `publicarNoFeed` reconhece e enfileira, e a fila
-      // só solta o evento depois que o insert devolver o id real.
-      get().publicarNoFeed(eventoDeCriacao({ ...obra, id: tmp }));
-    };
-    if (estaOffline()) {
-      guardarNaFila();
-      return;
-    }
-
-    // A resposta pode chegar depois de a pessoa ter saído e entrado com
-    // outra conta — e aí este `definirObras` poria a obra de quem saiu
-    // na estante de quem entrou, e o cache guardaria a mistura. Ver
-    // lib/conta.js.
-    const minha = guardaDeConta(get);
-    adicionandoDoCatalogo.add(midia.midia_id);
+    // A trava é tomada ANTES do vínculo: ele pode levar até oito segundos
+    // (ver `midiasService`), e é a janela mais larga que esta ação tem
+    // para receber um segundo toque.
+    adicionandoDoCatalogo.add(trava);
     try {
-      const nova = await estanteService.criarObra(obra);
-      if (!minha()) return;
-      get().definirObras(inserirObra(get().obras, nova));
-      get().mostrarToast(`"${nome}" foi para sua fila de leitura.`);
-      // O mesmo evento que uma obra criada pelo formulário gera — e é o
-      // que faz a tira alimentar o "Em alta esta semana" de volta.
-      get().publicarNoFeed(eventoDeCriacao(nova));
-    } catch (e) {
-      if (!minha()) return;
-      // Rede que caiu no meio é a mesma história do offline: a obra vai
-      // para a fila em vez de virar um aviso e sumir.
-      if (erroDeRede(e)) guardarNaFila();
-      else get().mostrarToast("Não foi possível adicionar a obra.");
+      await adicionarMidia(get, { midia, nome, user });
     } finally {
-      adicionandoDoCatalogo.delete(midia.midia_id);
+      adicionandoDoCatalogo.delete(trava);
     }
   },
 

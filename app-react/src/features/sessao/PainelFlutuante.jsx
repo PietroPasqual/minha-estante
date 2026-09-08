@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IconLivroAberto } from "../../components/Icons";
 import { useStore } from "../../store/useStore";
+import BotaoJanelinha from "./BotaoJanelinha";
 import ConteudoSessao from "./ConteudoSessao";
 import "./sessao.css";
 
@@ -205,6 +206,10 @@ function PainelFlutuante({ obra, agora }) {
             >
               {sessao.estado === "lendo" ? "Pausar" : "Retomar"}
             </button>
+            {/* O painel já é a sessão "fora do foco"; a janelinha é o
+                passo seguinte, fora da ABA. Aqui ele é só o símbolo: a
+                fileira tem quatro botões numa caixa de 290px. */}
+            <BotaoJanelinha compacto />
             <button type="button" onClick={() => atualizarPainel({ minimizado: true })}>
               Minimizar
             </button>

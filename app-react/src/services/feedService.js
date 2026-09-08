@@ -265,6 +265,17 @@ export async function comentar(atividadeId, texto) {
 // ---------- a função pode não existir ainda ----------
 // Mesmo desenho do `notasDaComunidade`. Antes de o SQL ser rodado, a
 // aba mostra o estado vazio em vez de um erro.
+//
+// ---------- e AUSÊNCIA não é FALHA ----------
+// As duas funções aqui embaixo engoliam todo erro e devolviam `[]`. Na
+// tela isso virava uma frase só — "ainda sem nada em alta" — para duas
+// situações opostas: ninguém mexeu em nada nesta semana (verdade, e não
+// há o que fazer) e a consulta não completou (mentira, e há: tentar de
+// novo).
+//
+// Agora só o caso conhecido vira lista vazia: a função não existir, que é
+// o SQL ainda não rodado e é, de fato, ausência de conteúdo. Qualquer
+// outro erro SOBE, e quem desenha decide o que dizer.
 let temEmAlta = true;
 
 /** @param {{ code?: string, message?: string }|null|undefined} erro */
@@ -282,8 +293,14 @@ export async function emAltaAgora() {
   if (!temEmAlta) return [];
   const { data, error } = await sb.rpc("em_alta_agora", {});
   if (error) {
-    if (semEmAlta(error)) temEmAlta = false;
-    return [];
+    // SQL não rodado: ausência de conteúdo, e uma tentativa perdida por
+    // sessão. Insistir a cada abertura da aba seria pedir de novo o que
+    // já se sabe que não existe.
+    if (semEmAlta(error)) {
+      temEmAlta = false;
+      return [];
+    }
+    throw error;
   }
   return data || [];
 }
@@ -312,8 +329,11 @@ export async function popularesDeSempre() {
   // criaria um segundo lugar para mudá-lo — e um dia os dois discordam.
   const { data, error } = await sb.rpc("populares_de_sempre", {});
   if (error) {
-    if (semEmAlta(error)) temPopulares = false;
-    return [];
+    if (semEmAlta(error)) {
+      temPopulares = false;
+      return [];
+    }
+    throw error;
   }
   return data || [];
 }

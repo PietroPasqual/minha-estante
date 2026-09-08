@@ -3,6 +3,7 @@ import { useStore } from "../store/useStore";
 import {
   IconBusca,
   IconGuia,
+  IconLivroAberto,
   IconEngrenagem,
   IconChama,
   IconLivroFechado,
@@ -53,6 +54,11 @@ export default function Masthead({ onBuscar }) {
   const perfil = useStore((s) => s.perfil);
   const abrirPerfil = useStore((s) => s.abrirPerfil);
   const abrirGuia = useStore((s) => s.abrirGuia);
+  const abrirFoco = useStore((s) => s.abrirFoco);
+  // Só para saber o que o botão do foco promete (voltar à sessão ou
+  // perguntar o que ler). É um booleano derivado, e não a sessão: assinar
+  // o objeto redesenharia a faixa a cada segundo de cronômetro.
+  const sessaoAtiva = useStore((s) => !!s.sessaoLeitura);
   const setSecao = useStore((s) => s.setSecao);
   const secao = useStore((s) => s.secao);
   const streak = useStore((s) => s.streak);
@@ -237,6 +243,31 @@ export default function Masthead({ onBuscar }) {
                 O dicionário, o `traduzir()` e o `IDIOMAS` continuam no
                 repositório e continuam sendo chamados por esta barra, pelo
                 rail e pelo menu de baixo: religar é devolver este botão. */}
+            {/* ---------- o Modo Foco, fora de uma obra ----------
+                Ele só existia dentro do card: para focar era preciso
+                achar a obra, abrir o card e descer até o botão — e, com
+                uma sessão já correndo, voltar a ela pedia procurar a
+                mesma obra de novo. Pedido do dono, e o lugar é escolha
+                dele: "ao lado do guia".
+
+                O ícone muda de significado conforme a situação, e o
+                rótulo acessível vai junto: sem sessão ele PERGUNTA o que
+                ler; com sessão, volta para ela. Um botão que faz duas
+                coisas parecidas com nomes diferentes é pior que dois
+                botões — aqui é o mesmo ato ("entrar no foco") em dois
+                estados.
+
+                Sem texto ao lado do ícone, como a lupa do celular: a
+                faixa tem dois botões com rótulo (Guia e Buscar do PC) e
+                um terceiro por extenso quebraria a linha a 360px. */}
+            <button
+              className={`logout-btn mast-foco ${sessaoAtiva ? "ativo" : ""}`}
+              onClick={abrirFoco}
+              aria-label={sessaoAtiva ? t("Voltar ao Modo Foco") : t("Modo Foco")}
+              title={sessaoAtiva ? t("Voltar ao Modo Foco") : t("Modo Foco")}
+            >
+              <IconLivroAberto aria-hidden="true" />
+            </button>
             <button className="logout-btn" onClick={abrirGuia}>
               <IconGuia /> {t("Guia")}
             </button>

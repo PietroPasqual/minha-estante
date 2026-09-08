@@ -232,6 +232,23 @@ um dump gerado pelo próprio Postgres, `npx supabase db dump`.
 npx supabase functions deploy <nome>
 ```
 
+**Ou pelo botão do GitHub**, que não pede computador: Actions →
+"Publicar Edge Function" → "Run workflow", escolhendo a função. Ele
+existe porque o app se publica sozinho (o Cloudflare acompanha a `main`)
+e as funções não — e isso já deixou uma função no ar diferente da que
+está no repositório. Precisa de dois segredos em Settings → Secrets and
+variables → Actions: `SUPABASE_ACCESS_TOKEN` (de
+supabase.com/dashboard/account/tokens) e `SUPABASE_PROJECT_REF` — este
+é só o identificador do projeto, as 20 letras minúsculas que aparecem
+em `supabase.com/dashboard/project/<ELE>` (ou em Project Settings →
+General → Reference ID), e não a URL inteira. O fluxo confere o formato
+antes de publicar, porque um segredo ninguém consegue reler para
+descobrir o que colou lá.
+
+Uma função por vez, e não tudo a cada merge, de propósito: a
+`avisar-capitulos` é chamada por cron com cabeçalho próprio, e publicar
+tudo sem olhar é como se descobre a exceção em produção.
+
 **Sem `--no-verify-jwt`, e isso mudou.** As funções de catálogo gastam
 cota de API e falam com serviços de fora em nome deste projeto; quem só
 tivesse o endereço podia usá-las à vontade. Quem as chama é o formulário
@@ -256,6 +273,19 @@ npx supabase functions deploy buscar-tmdb
 
   Sem a chave, a função responde `{ semChave: true }` e o app segue com
   o AniList — igual a antes.
+
+  **Ela tem dois modos, e o segundo é novo.** A busca por nome (`nome`,
+  `tipo`) serve o formulário da estante; a DESCOBERTA por gênero
+  (`genero`, que é o id numérico do TMDB, mais `tipo` e `pagina`) serve a
+  recomendação do "Para você", que não sabe o nome do que vai sugerir —
+  é isso que ela está tentando descobrir.
+
+  Enquanto esta função não for **republicada**, a versão antiga ignora o
+  `genero` e cai na busca por nome, que responde `400`. O app trata isso
+  como fonte não configurada, e o efeito visível é este: a recomendação
+  funciona para mangá, anime e livro, e **não aparece série, dorama nem
+  filme** — sem erro na tela, porque ausência não é falha. Republicar é
+  o que liga os três.
 
 - `buscar-trakt` — lê a lista pública de alguém no [Trakt](https://trakt.tv)
   para a **importação** do Perfil: série, dorama, anime e filme, que são
@@ -292,9 +322,17 @@ npx supabase functions deploy buscar-trakt
   no painel (Settings → API):
 
 ```bash
+# busca por nome (o formulário da estante)
 curl -H "Authorization: Bearer <sua-chave-anon>" \
   "https://<projeto>.supabase.co/functions/v1/buscar-tmdb?nome=Breaking%20Bad&tipo=serie"
 
+# descoberta por gênero (a recomendação) — 18 é "Drama" no TMDB.
+# Publicada, responde {"midia":"tv","descoberta":true,"resultados":[...]};
+# na versão antiga, responde {"erro":"nome muito curto"}.
+curl -H "Authorization: Bearer <sua-chave-anon>" \
+  "https://<projeto>.supabase.co/functions/v1/buscar-tmdb?genero=18&tipo=serie"
+
+# a lista pública de alguém no Trakt (a importação) — pede TRAKT_CLIENT_ID
 curl -H "Authorization: Bearer <sua-chave-anon>" \
   "https://<projeto>.supabase.co/functions/v1/buscar-trakt?usuario=sean"
 ```

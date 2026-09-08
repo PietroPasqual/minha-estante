@@ -92,6 +92,15 @@ describe("a URL de entrada", () => {
     expect(useStore.getState().historicoObra).toBeNull();
   });
 
+  // A ficha é de uma MÍDIA, e o endereço não carrega qual: `?modal=ficha`
+  // colado numa aba nova abriria a ficha de nada.
+  it("não ressuscita a ficha da descoberta", () => {
+    irPara("/?secao=alta&modal=ficha");
+    render(<Bancada />);
+    expect(useStore.getState().fichaAberta).toBe(null);
+    expect(useStore.getState().secao).toBe("alta");
+  });
+
   it("seção inventada cai na estante", () => {
     irPara("/?secao=feed");
     render(<Bancada />);
@@ -233,6 +242,21 @@ describe("o Voltar do aparelho", () => {
     await voltar();
 
     expect(useStore.getState().statsAberto).toBe(false);
+    expect(location.search).toBe("");
+  });
+
+  // A ficha da descoberta é camada como as outras: quem a abre no
+  // celular espera que o Voltar do sistema a feche, e não que ele feche o
+  // APP — que é o defeito que este hook existe para consertar.
+  it("fecha a ficha da descoberta", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirFicha({ midia_id: "m1", titulo: "Berserk" }));
+    await assentar();
+    expect(location.search).toContain("modal=ficha");
+
+    await voltar();
+
+    expect(useStore.getState().fichaAberta).toBe(null);
     expect(location.search).toBe("");
   });
 

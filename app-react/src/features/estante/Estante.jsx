@@ -1,14 +1,15 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import Capa from "../../components/Capa";
-import { IconeTipo, IconPasta } from "../../components/Icons";
+import { IconeTipo, IconPasta, IconEstrela } from "../../components/Icons";
 import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido, tempoRel } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
 import { estaArquivada } from "../../lib/arquivo";
 import { capTravado } from "../../lib/releitura";
+import { esquecerOrdem } from "../../lib/ordem-estavel";
 import Skeleton from "../../components/Skeleton";
 import Vazio from "../../components/Vazio";
 import CardEditorial from "../../components/CardEditorial";
@@ -30,6 +31,7 @@ import { motion, AnimatePresence } from "motion/react";
 function LinhaCompacta({ obra }) {
   const mudarCap = useStore((s) => s.mudarCap);
   const reler = useStore((s) => s.reler);
+  const toggleFavorito = useStore((s) => s.toggleFavorito);
   const total =
     obra.last_chapter !== null && obra.last_chapter !== undefined
       ? ` / ${fmtChap(obra.last_chapter)}`
@@ -37,9 +39,27 @@ function LinhaCompacta({ obra }) {
   return (
     <div className="lc-row" data-id={obra.id}>
       <span className={`lc-status ${obra.status}`} />
+      {/* ---------- aqui dá para favoritar, e não só ver ----------
+          "Não tem como dar favorito nesse que fica menor." A ★ existia,
+          mas só aparecia quando a obra JÁ era favorita — era um selo, e
+          o único jeito de acender ou apagar era sair do compacto.
+
+          Ela mora DENTRO do nome de propósito. No PC a linha é uma
+          grade de seis colunas casadas com o cabeçalho (ver o
+          `grid-template-columns` da folha), e um sétimo filho
+          desalinharia a tabela inteira. O nome, que já era quem
+          carregava a ★, vira uma dupla: botão e texto. */}
       <span className="lc-nome">
-        {obra.favorite && <span className="lc-fav">★</span>}
-        {obra.name}
+        <button
+          className={`lc-fav ${obra.favorite ? "on" : ""}`}
+          onClick={() => toggleFavorito(obra.id)}
+          aria-pressed={!!obra.favorite}
+          aria-label={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
+          title={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
+        >
+          <IconEstrela className="lc-fav-ico" aria-hidden="true" />
+        </button>
+        <span className="lc-nome-txt">{obra.name}</span>
       </span>
       <span className="lc-tipo">
         <IconeTipo tipo={obra.tipo} />
@@ -193,9 +213,10 @@ function Tile({ obra }) {
             toggleFavorito(obra.id);
           }}
           aria-pressed={!!obra.favorite}
+          aria-label={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
           title="Favoritar"
         >
-          {obra.favorite ? "★" : "☆"}
+          <IconEstrela className="tile-fav-ico" aria-hidden="true" />
         </button>
         {pct !== null && (
           <div className="tile-prog">
@@ -314,6 +335,18 @@ export default function Estante() {
   // quem precisava da lista do lado de fora não tinha como pedi-la — e
   // derivava por conta própria, errado. Ver o cabeçalho do hook.
   const lista = useObrasFiltradas();
+
+  // ---------- sair da estante devolve a ordem de verdade ----------
+  // Enquanto você está aqui, a lista não se reordena embaixo do dedo
+  // (`lib/ordem-estavel.js`). O preço disso é a ordem congelada nunca
+  // se atualizar sozinha, e a fronteira natural para descongelar é
+  // esta: ir ao Social, ao Perfil ou ao Em alta desmonta a estante, e
+  // voltar traz o que você leu no topo.
+  //
+  // No desmonte, e não na montagem: limpar ao montar apagaria o retrato
+  // que a primeira renderização acabou de tirar — o `useEffect` roda
+  // DEPOIS do desenho.
+  useEffect(() => esquecerOrdem, []);
 
   // Obras com a mesma coleção (2+) viram uma pilha — regra em lib/pastas.js
   const entradas = useMemo(() => agruparEmPastas(lista), [lista]);

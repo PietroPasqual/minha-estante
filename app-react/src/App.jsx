@@ -38,6 +38,12 @@ const ListaPublica = lazy(() => adiar(() => import("./features/publica/ListaPubl
 const SessaoLeituraGlobal = lazy(() =>
   adiar(() => import("./features/sessao/SessaoLeituraGlobal"))
 );
+// ---------- a escolha de obra é outra montagem ----------
+// O `SessaoLeituraGlobal` só existe QUANDO HÁ SESSÃO (a condição logo
+// abaixo), e a escolha é justamente a tela de quem não tem nenhuma —
+// pendurá-la lá dentro seria pendurá-la num componente que ainda não
+// está na tela.
+const EscolherObraFoco = lazy(() => adiar(() => import("./features/sessao/EscolherObraFoco")));
 
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.
@@ -79,6 +85,7 @@ export default function App() {
   const repostarAberto = useStore((s) => s.repostarAberto);
   const denunciaAberta = useStore((s) => s.denunciaAberta);
   const sessaoLeitura = useStore((s) => s.sessaoLeitura);
+  const escolhaFocoAberta = useStore((s) => s.escolhaFocoAberta);
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
   // espera ver tela de login, e a maioria de quem abre nem tem conta.
@@ -116,6 +123,13 @@ export default function App() {
         <ErrorBoundary aoFechar={() => useStore.getState().encerrarSessaoLeitura()}>
           <Suspense fallback={null}>
             <SessaoLeituraGlobal />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+      {escolhaFocoAberta && (
+        <ErrorBoundary aoFechar={() => useStore.getState().fecharEscolhaFoco()}>
+          <Suspense fallback={null}>
+            <EscolherObraFoco />
           </Suspense>
         </ErrorBoundary>
       )}

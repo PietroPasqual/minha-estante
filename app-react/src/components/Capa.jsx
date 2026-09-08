@@ -38,10 +38,20 @@ export default function Capa({
   // depender de desmontar o componente ou recarregar a página.
   const [urlQueFalhou, setUrlQueFalhou] = useState(null);
 
+  // ---------- o quadrinho é um `<span>`, e não um `<div>` ----------
+  // Ele nasceu `<div>`, e isso passou a importar quando a descoberta pôs
+  // a capa DENTRO de um botão (o cartão que abre a ficha): o modelo de
+  // conteúdo do `<button>` aceita conteúdo de frase, e `<div>` é
+  // conteúdo de fluxo — a mesma regra que fez o `SpoilerBlur` não ser um
+  // botão de verdade.
+  //
+  // A troca é invisível na tela porque toda classe de quadrinho deste app
+  // declara o próprio `display` (`.cover-ph` é `flex`, os da sessão são
+  // `grid`), então nada depende do `display: block` que o `<div>` trazia.
   // Quem não tem capa e quem tem uma URL quebrada chegam ao mesmo desenho.
   if (!url || urlQueFalhou === url) {
     return (
-      <div
+      <span
         className={
           baseClass === "cover" && placeholderClassName === "cover-ph display"
             ? `cover cover-ph display ${className}`.trim()
@@ -50,7 +60,7 @@ export default function Capa({
         aria-hidden="true"
       >
         {((nome || "?").trim()[0] || "?").toUpperCase()}
-      </div>
+      </span>
     );
   }
 

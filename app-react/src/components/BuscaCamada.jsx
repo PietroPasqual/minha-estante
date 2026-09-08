@@ -30,7 +30,7 @@ import { IconBusca, IconEtiqueta } from "./Icons";
 // as tags mais usadas da estante dela, que é dado real e atalho de
 // verdade.
 export default function BuscaCamada({ onFechar }) {
-  const { busca, setBusca } = useCampos("busca", "setBusca");
+  const { busca, setBusca, irParaCatalogo } = useCampos("busca", "setBusca", "irParaCatalogo");
   const obras = useObrasAtivas();
   const campo = useRef(null);
 
@@ -56,6 +56,15 @@ export default function BuscaCamada({ onFechar }) {
         : (o.name || "").toLowerCase().includes(termo)
     ).length;
   }, [obras, busca]);
+
+  // Fecha a camada e leva o termo para a busca do catálogo, na seção "Em
+  // alta". A ordem importa: o `irParaCatalogo` troca de seção, e fechar
+  // depois deixaria a folha por cima de uma tela que já mudou.
+  const irAoCatalogo = () => {
+    const termo = busca.trim();
+    onFechar();
+    irParaCatalogo(termo);
+  };
 
   return (
     <Camada onFechar={onFechar} rotulo="Buscar na estante" className="camada-busca">
@@ -89,15 +98,33 @@ export default function BuscaCamada({ onFechar }) {
             {achadas === 1 ? "1 obra encontrada" : `${achadas} obras encontradas`}
           </p>
           {achadas === 0 ? (
+            // ---------- não achar aqui deixou de ser um beco ----------
+            // Esta busca procura nas SUAS obras, e a resposta mais provável
+            // para "não tenho essa" é "então quero conhecer". O próximo
+            // passo passou a ser o catálogo: "Limpar a busca" desfazia o
+            // caminho, e desfazer só é o melhor passo quando não há
+            // nenhum outro — agora há. (Apagar continua a um toque, no ×
+            // do próprio campo, que é nativo do `type="search"`.)
             <Vazio
-              titulo="Nada com esse nome"
+              titulo="Nada com esse nome na sua estante"
               linha="A busca lê o nome da obra, o nome da pasta e as #tags."
-              acao={{ rotulo: "Limpar a busca", onClick: () => setBusca("") }}
+              acao={{ rotulo: `Buscar “${busca.trim()}” no catálogo`, onClick: irAoCatalogo }}
             />
           ) : (
-            <button type="button" className="busca-camada-ver" onClick={onFechar}>
-              Ver na estante
-            </button>
+            <>
+              <button type="button" className="busca-camada-ver" onClick={onFechar}>
+                Ver na estante
+              </button>
+              {/* ---------- o atalho vale mesmo COM resultados ----------
+                  Achar duas obras na estante não quer dizer que era uma
+                  delas que a pessoa procurava: o nome pode ser de uma
+                  sequência, de uma adaptação ou de uma obra parecida. Aqui
+                  ele é o caminho secundário — no vazio acima, é o
+                  principal. */}
+              <button type="button" className="busca-camada-catalogo" onClick={irAoCatalogo}>
+                Buscar “{busca.trim()}” no catálogo
+              </button>
+            </>
           )}
         </div>
       ) : (

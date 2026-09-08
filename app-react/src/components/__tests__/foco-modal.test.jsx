@@ -27,6 +27,31 @@ describe("modal e o teclado", () => {
     expect(m.getAttribute("aria-label")).toBe("Teste");
   });
 
+  // ---------- abrir tem de LEVAR o foco ----------
+  // Medido no app construído, nas três larguras: com a ficha aberta, o
+  // `activeElement` ainda era o botão que a abriu, atrás de um
+  // `aria-modal="true"`. Só o primeiro Tab entrava.
+  it("leva o foco para dentro ao abrir", () => {
+    const abridor = document.createElement("button");
+    document.body.appendChild(abridor);
+    abridor.focus();
+
+    const { container } = abrir();
+    // A caixa, e não o primeiro botão: a ficha abre com Enter, e pousar
+    // numa ação faria o segundo Enter executá-la sem querer.
+    expect(document.activeElement).toBe(container.querySelector(".modal"));
+    abridor.remove();
+  });
+
+  it("não tira o foco de um campo que já se focou sozinho", () => {
+    const { getByLabelText } = render(
+      <Modal onClose={() => {}} rotulo="Teste">
+        <input aria-label="campo" autoFocus />
+      </Modal>
+    );
+    expect(document.activeElement).toBe(getByLabelText("campo"));
+  });
+
   it("Tab no último volta para o primeiro", () => {
     const { getByText } = abrir();
     getByText("último").focus();

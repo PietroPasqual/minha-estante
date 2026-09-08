@@ -28,6 +28,18 @@ export const VALIDADE = 24 * 3600 * 1000;
 // que é o que aquelas buscas devolvem e ninguém usa.
 export const MINIMO = 3;
 
+// ---------- quanto tempo parado antes de ir à rede ----------
+// Uma busca por tecla afogaria a API: "berserk" são sete requisições
+// para uma pergunta só. 600ms é a pausa que separa "ainda digitando" de
+// "terminei de digitar".
+//
+// Mora aqui junto com o `MINIMO` porque os dois respondem à MESMA
+// pergunta — quando um texto digitado vira uma consulta de verdade — e
+// porque agora são duas telas que precisam concordar: as sugestões do
+// formulário e a busca no catálogo da descoberta. Dois números iguais em
+// dois arquivos divergem no primeiro ajuste.
+export const ATRASO = 600;
+
 // Teto de entradas. localStorage tem uns 5MB no total e é COMPARTILHADO
 // com o cache da estante, o das leituras e as preferências — encher com
 // busca é roubar espaço de quem já estava lá. Cada entrada guarda até

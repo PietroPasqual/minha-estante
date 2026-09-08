@@ -70,6 +70,15 @@ const EN = {
   // o único nome que o leitor de tela tem para o botão. Sem a chave
   // aqui, quem lê a tela em inglês ouviria "Buscar".
   Buscar: "Search",
+  // ---------- o Modo Foco, fora de uma obra ----------
+  // As três são do MESMO botão em dois estados: sem sessão ele abre a
+  // escolha ("o que você vai ler?"), com sessão volta para a que está
+  // correndo. No celular ele é ícone puro, então "Modo Foco" e "Voltar
+  // ao Modo Foco" são o `aria-label` — o único nome que o leitor de tela
+  // tem. No rail o texto aparece, e cabe menos: "Voltar ao foco".
+  "Modo Foco": "Focus mode",
+  "Voltar ao Modo Foco": "Back to focus mode",
+  "Voltar ao foco": "Back to focus",
   "Navegação principal": "Main navigation",
   "Nova obra": "New title",
   "Mensagens não lidas": "Unread messages",
