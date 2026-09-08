@@ -73,12 +73,39 @@ const CLASSIFICACAO_COMPLETA =
 // "quem procura no MangaDex?" — respostas de coluna, não de linha.
 // prettier-ignore
 export const FONTES = {
-  manga:  { anilist: "MANGA", mangadex: true,  tmdb: false, campo: "chapters" },
-  livro:  { anilist: "MANGA", mangadex: false, tmdb: false, openlibrary: true, campo: "chapters" },
-  anime:  { anilist: "ANIME", mangadex: false, tmdb: false, campo: "episodes" },
-  serie:  { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "episodes" },
-  dorama: { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "episodes" },
-  filme:  { anilist: "ANIME", mangadex: false, tmdb: true,  campo: "duration" },
+  manga:  { anilist: "MANGA", formatos: ["MANGA", "ONE_SHOT"], mangadex: true,  tmdb: false, campo: "chapters" },
+  livro:  { anilist: "MANGA", formatos: ["NOVEL"],             mangadex: false, tmdb: false, openlibrary: true, campo: "chapters" },
+  anime:  { anilist: "ANIME", formatos: null,                  mangadex: false, tmdb: false, campo: "episodes" },
+  serie:  { anilist: "ANIME", formatos: null,                  mangadex: false, tmdb: true,  campo: "episodes" },
+  dorama: { anilist: "ANIME", formatos: null,                  mangadex: false, tmdb: true,  campo: "episodes" },
+  filme:  { anilist: "ANIME", formatos: null,                  mangadex: false, tmdb: true,  campo: "duration" },
+};
+
+// ---------- o TIPO do AniList não separa mangá de livro ----------
+// `MANGA`, para ele, é tudo que se lê: o formato `MANGA`, o `ONE_SHOT` e
+// o `NOVEL` (light novel e romance) moram no mesmo tipo. Como `manga` e
+// `livro` pedem os dois o mesmo `type: MANGA`, a recomendação de mangá
+// vinha com novel no meio, e a de livro vinha com mangá — cada uma com o
+// rótulo do que foi PEDIDO, não do que voltou.
+//
+// O `format` resolve, e ele existe desde sempre; o app é que só olhava o
+// `type`. Onde dá, o corte vai na consulta (`format_in`), para não gastar
+// vaga da página; onde não dá — a rota de recomendações, que não aceita
+// filtro —, ele acontece na volta.
+//
+// Anime, série, dorama e filme ficam com `null` de propósito: `ANIME` no
+// AniList já é só animação, e listar TV/OVA/ONA/MOVIE aqui excluiria
+// formatos legítimos sem separar nada.
+export const combinaOFormato = (media, fonte) => {
+  if (!fonte.formatos) return true;
+  const formato = media && media.format;
+  // ---------- formato ausente NÃO exclui ----------
+  // `format` é anulável no AniList, e cortar por um campo que o catálogo
+  // às vezes não preenche esvaziaria a lista em vez de separá-la — o
+  // erro que este arquivo evita em todo lugar. O `type` já fez o corte
+  // grosso; este aqui refina, e quem refina não pode ser mais destrutivo
+  // que quem separa.
+  return !formato || fonte.formatos.includes(formato);
 };
 
 // tipo desconhecido (backup antigo, dado estranho) cai em mangá, igual
@@ -238,7 +265,7 @@ const CAMPOS_CONTAGEM = "chapters episodes duration status coverImage { large ex
 
 const CAMPOS_TOTAL = `title { english romaji } ${CAMPOS_CONTAGEM}`;
 
-const CAMPOS_SUGESTAO = `id idMal
+const CAMPOS_SUGESTAO = `id idMal format
   title { english romaji native } synonyms
   ${CAMPOS_CONTAGEM}
   genres description(asHtml: false)
@@ -859,12 +886,26 @@ function comoSugestao(lista, campo, padrao = "") {
 // termo que ninguém digita — então a entrada não colide com busca
 // nenhuma, vence em 24h como as outras e sai junto no logout (o prefixo
 // `cache:` é o que o `limparCache` varre).
+// ---------- a marca que joga fora o cache velho ----------
+// O cache do aparelho guarda por 24h, por (termo, tipo, limite). Quando
+// a REGRA da consulta muda — o corte de formato do AniList, o corte de
+// animação do dorama —, a chave continua igual e a pessoa recebe por um
+// dia inteiro a resposta montada pela regra antiga. Não é hipótese: é o
+// que faria o conserto parecer que não funcionou, para quem já tinha
+// aberto a seção.
+//
+// Subir esta marca é a maneira barata de dizer "aquilo não vale mais":
+// as entradas antigas deixam de ser encontradas e vencem sozinhas. Suba
+// junto com qualquer mudança que altere o que uma mesma pergunta
+// devolve.
+const REGRA = "r2";
+
 export const popularesPorGenero = async (genero, tipo = "manga", limite = 12, pagina = 1) => {
   if (!genero) return [];
   // A PÁGINA entra na chave do cache, e não só na consulta: é ela que
   // faz "Trocar sugestões" trazer obra diferente em vez de reencontrar
   // a mesma resposta guardada há 24h.
-  const lista = await comCache(`genero:${genero}:p${pagina}`, tipo, limite, () =>
+  const lista = await comCache(`genero:${REGRA}:${genero}:p${pagina}`, tipo, limite, () =>
     porGeneroNaRede(genero, tipo, limite, pagina)
   );
   // O segundo portão do adulto, o mesmo do `buscarSugestoes` e pelo mesmo
@@ -898,12 +939,18 @@ async function porGeneroNaRede(genero, tipo, limite, pagina = 1) {
   // Recomendar com ruído é melhor que não recomendar.
   const perguntar = async (piso) => {
     const filtroDePublico = piso ? `popularity_greater: ${piso}` : "";
+    // Aqui o corte de formato vai na CONSULTA, e não na volta: filtrado
+    // depois, uma página de doze viria com metade fora do tipo pedido e
+    // a seção ficaria com seis candidatos em vez de doze. Ver
+    // `combinaOFormato` — os nomes são constantes deste arquivo, nunca
+    // texto de quem usa o app.
+    const filtroDeFormato = fonte.formatos ? `format_in: [${fonte.formatos.join(", ")}]` : "";
     const res = await anilistFetch(
       // `isAdult: false` é o mesmo portão da busca, do outro lado: o que
       // não vem não gasta requisição nem chega perto da tela.
       `query ($g: String, $t: MediaType, $n: Int, $p: Int) {
          Page(page: $p, perPage: $n) {
-           media(genre: $g, type: $t, sort: SCORE_DESC, isAdult: false, ${filtroDePublico}) {
+           media(genre: $g, type: $t, sort: SCORE_DESC, isAdult: false, ${filtroDeFormato} ${filtroDePublico}) {
              ${CAMPOS_SUGESTAO}
            }
          }
@@ -958,7 +1005,7 @@ export const parecidasCom = async (anilistId, tipo = "manga", limite = 12, pagin
   // A PÁGINA entra na chave, como na consulta por gênero: sem ela,
   // "Trocar sugestões" devolveria as mesmas parecidas guardadas há 24h,
   // e metade da lista não trocaria.
-  const lista = await comCache(`parecidas:${id}:p${pagina}`, tipo, limite, () =>
+  const lista = await comCache(`parecidas:${REGRA}:${id}:p${pagina}`, tipo, limite, () =>
     parecidasNaRede(id, tipo, limite, pagina)
   );
   return (lista || []).filter((s) => s && s.adulto !== true);
@@ -997,7 +1044,10 @@ async function parecidasNaRede(id, tipo, limite, pagina = 1) {
     [];
   const cruas = nos
     .map((n) => n && n.mediaRecommendation)
-    .filter((m) => m && m.type === fonte.anilist);
+    // O tipo E o formato: `recommendations` não aceita filtro, então o
+    // corte é na volta. Sem ele, "quem gostou deste mangá" devolvia
+    // light novel com rótulo de mangá — ver `combinaOFormato`.
+    .filter((m) => m && m.type === fonte.anilist && combinaOFormato(m, fonte));
   return comoSugestao(cruas, fonte.campo).filter((s) => s.titulo);
 }
 
@@ -1017,7 +1067,7 @@ async function parecidasNaRede(id, tipo, limite, pagina = 1) {
 export const popularesPorGeneroTmdb = async (generoId, tipo = "serie", limite = 12, pagina = 1) => {
   const id = Number(generoId);
   if (!Number.isFinite(id) || id <= 0) return [];
-  const lista = await comCache(`tmdb:${id}:p${pagina}`, tipo, limite, () =>
+  const lista = await comCache(`tmdb:${REGRA}:${id}:p${pagina}`, tipo, limite, () =>
     descobrirNoTmdb(id, tipo, pagina)
   );
   return (lista || []).filter((s) => s && s.adulto !== true).slice(0, limite);
