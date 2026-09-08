@@ -873,53 +873,66 @@ export const popularesPorGenero = async (genero, tipo = "manga", limite = 12, pa
   return (lista || []).filter((s) => s && s.adulto !== true);
 };
 
+// O piso de popularidade separa "bem avaliado" de "acaso estatístico":
+// obra com trinta votos e média 9 lidera qualquer ordenação por nota, e
+// isso não é recomendação. O número é generoso de propósito — ele corta
+// o ruído, não o acervo.
+const PISO_DE_PUBLICO = 1000;
+
 async function porGeneroNaRede(genero, tipo, limite, pagina = 1) {
   const fonte = fonteDe(tipo);
-  const res = await anilistFetch(
-    // `isAdult: false` é o mesmo portão da busca, do outro lado: o que
-    // não vem não gasta requisição nem chega perto da tela.
-    //
-    // ---------- por que não é mais só POPULARITY_DESC ----------
-    // Popularidade pura devolve o que TODO MUNDO já conhece — e quem
-    // tem trinta obras de fantasia na estante já viu (ou já tem) as dez
-    // mais famosas do gênero. `SCORE_DESC` com um piso de popularidade
-    // devolve o que é BEM AVALIADO entre o que tem público de verdade,
-    // que é o que uma recomendação deveria dizer.
-    //
-    // O piso existe porque nota sem público é ruído: obra com trinta
-    // votos e média 9 lidera qualquer ordenação por nota, e não é
-    // recomendação — é acaso estatístico.
-    `query ($g: String, $t: MediaType, $n: Int, $p: Int) {
-       Page(page: $p, perPage: $n) {
-         media(
-           genre: $g
-           type: $t
-           sort: SCORE_DESC
-           isAdult: false
-           popularity_greater: 5000
-         ) {
-           ${CAMPOS_SUGESTAO}
+
+  // ---------- por que não é mais só POPULARITY_DESC ----------
+  // Popularidade pura devolve o que TODO MUNDO já conhece — e quem tem
+  // trinta obras de fantasia na estante já viu (ou já tem) as dez mais
+  // famosas do gênero. `SCORE_DESC` com um piso de público devolve o que
+  // é BEM AVALIADO entre o que tem leitor de verdade.
+  //
+  // ---------- e por que o piso sabe desistir ----------
+  // Ele é um número escolhido de fora do catálogo, e catálogo não avisa
+  // quando um número ficou apertado demais: gênero pequeno, tipo com
+  // menos público (livro, no AniList, é um acervo bem menor que anime)
+  // ou página funda simplesmente devolvem NADA — e "nada" aqui vira
+  // "você já viu tudo", que é mentira sobre a estante de quem está
+  // lendo. Então a lista vazia refaz a pergunta sem o piso, uma vez.
+  // Recomendar com ruído é melhor que não recomendar.
+  const perguntar = async (piso) => {
+    const filtroDePublico = piso ? `popularity_greater: ${piso}` : "";
+    const res = await anilistFetch(
+      // `isAdult: false` é o mesmo portão da busca, do outro lado: o que
+      // não vem não gasta requisição nem chega perto da tela.
+      `query ($g: String, $t: MediaType, $n: Int, $p: Int) {
+         Page(page: $p, perPage: $n) {
+           media(genre: $g, type: $t, sort: SCORE_DESC, isAdult: false, ${filtroDePublico}) {
+             ${CAMPOS_SUGESTAO}
+           }
          }
-       }
-     }`,
-    { g: genero, t: fonte.anilist, n: limite, p: Math.max(1, pagina) }
-  );
+       }`,
+      { g: genero, t: fonte.anilist, n: limite, p: Math.max(1, pagina) }
+    );
 
-  // ---------- pausa é lista vazia; falha é falha ----------
-  // `null` é o porteiro do 429 barrando ANTES de sair da máquina, e a
-  // tela trata isso como a busca trata: lista vazia mais o aviso da
-  // pausa (`esperaDoAniList`), porque "tente de novo" durante o castigo
-  // é o pior conselho possível.
-  if (!res) return [];
-  // O resto — 500, DNS, timeout — sobe. Engolido, o "Para você" diria
-  // "você já tem (ou já dispensou) as populares desses gêneros", que é
-  // mentira sobre a estante de quem está lendo. É a mesma separação que
-  // o `feedService` faz entre a função não existir e a consulta falhar.
-  if (!res.ok) throw new Error("anilist");
+    // ---------- pausa é lista vazia; falha é falha ----------
+    // `null` é o porteiro do 429 barrando ANTES de sair da máquina, e a
+    // tela trata isso como a busca trata: lista vazia mais o aviso da
+    // pausa (`esperaDoAniList`), porque "tente de novo" durante o
+    // castigo é o pior conselho possível.
+    if (!res) return null;
+    // O resto — 500, DNS, timeout — sobe. Engolido, o "Para você" diria
+    // "você já tem (ou já dispensou) as populares desses gêneros", que é
+    // mentira sobre a estante de quem está lendo.
+    if (!res.ok) throw new Error("anilist");
 
-  const j = await res.json();
-  const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
-  return comoSugestao(lista, fonte.campo).filter((s) => s.titulo);
+    const j = await res.json();
+    const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
+    return comoSugestao(lista, fonte.campo).filter((s) => s.titulo);
+  };
+
+  const comPiso = await perguntar(PISO_DE_PUBLICO);
+  if (comPiso === null) return []; // porteiro do 429: nem tenta de novo
+  if (comPiso.length) return comPiso;
+
+  const semPiso = await perguntar(0);
+  return semPiso || [];
 }
 
 // ---------- "quem gostou desta, gostou daquela" ----------

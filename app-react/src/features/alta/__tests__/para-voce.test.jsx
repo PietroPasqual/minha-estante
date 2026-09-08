@@ -464,14 +464,52 @@ describe("recomendação por semente", () => {
     expect(popularesPorGenero).toHaveBeenCalled();
   });
 
-  // O catálogo fora do ar não pode levar a recomendação junto.
-  it("falha ao ler os ids não derruba a seção", async () => {
+  // ---------- uma fonte que cai não apaga as outras ----------
+  // O id externo do catálogo vem de fontes variadas e pode estar velho:
+  // o AniList responde 404 a `Media(id:)` que não existe. Um id ruim
+  // derrubava a seção INTEIRA, inclusive as sugestões por gênero que
+  // estavam boas — era isso que deixava o "Para você" sem buscar nada.
+  it("semente que falha deixa as sugestões por gênero de pé", async () => {
+    idsDoAniList.mockResolvedValue(new Map([["m1", 30002]]));
+    parecidasCom.mockRejectedValue(new Error("404 no AniList"));
+    popularesPorGenero.mockResolvedValue([sug(1)]);
+    const { container } = montar(COM_VINCULO);
+
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+    expect(container.textContent).not.toMatch(/não foi possível carregar/i);
+  });
+
+  it("catálogo fora do ar para ler os ids também não derruba o gênero", async () => {
     idsDoAniList.mockRejectedValue(new Error("banco caiu"));
+    popularesPorGenero.mockResolvedValue([sug(1)]);
+    const { container } = montar(COM_VINCULO);
+
+    await waitFor(() => expect(container.textContent).toContain("Alfa candidata"));
+    expect(container.textContent).not.toMatch(/não foi possível carregar/i);
+  });
+
+  // O erro fica reservado para quando não sobrou NADA: dizer "não foi
+  // possível" ao lado de seis cards seria mentira, e dizer "você já viu
+  // tudo" quando na verdade caiu também.
+  it("com TUDO caído, aí sim a seção diz que falhou", async () => {
+    idsDoAniList.mockResolvedValue(new Map([["m1", 30002]]));
+    parecidasCom.mockRejectedValue(new Error("caiu"));
+    popularesPorGenero.mockRejectedValue(new Error("caiu"));
     const { container } = montar(COM_VINCULO);
 
     await waitFor(() =>
       expect(container.textContent).toMatch(/não foi possível carregar as sugestões/i)
     );
+  });
+
+  // Nada caiu e nada sobrou: é outra frase, e não a de falha.
+  it("sem candidato e sem queda, diz que acabou — não que falhou", async () => {
+    idsDoAniList.mockResolvedValue(new Map());
+    popularesPorGenero.mockResolvedValue([]);
+    const { container } = montar(COM_VINCULO);
+
+    await waitFor(() => expect(container.textContent).toMatch(/sem sugestão nova por ora/i));
+    expect(container.textContent).not.toMatch(/não foi possível carregar/i);
   });
 
   // Semente e gênero na mesma lista: a de semente abre, porque é a mais

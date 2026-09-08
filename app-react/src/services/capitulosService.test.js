@@ -849,6 +849,15 @@ describe("429 do AniList", () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  // A pausa não pode virar "o piso apertou demais": a consulta por
+  // gênero tenta de novo sem o piso quando a lista volta vazia, e
+  // insistir DURANTE o castigo é o que empurra o limite para frente.
+  it("a recomendação por gênero não insiste durante a pausa", async () => {
+    global.fetch.mockResolvedValueOnce(resposta429("30"));
+    await expect(popularesPorGenero("Fantasy", "manga", 12)).resolves.toEqual([]);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("sem Retry-After espera a janela do AniList", async () => {
     global.fetch.mockResolvedValueOnce(resposta429(null));
     await buscarSugestoes("Frieren", "anime");
@@ -1700,13 +1709,35 @@ describe("populares por gênero", () => {
   // famosas do gênero. Nota alta ENTRE o que tem público é outra
   // pergunta — e o piso de popularidade é o que impede a obra de trinta
   // votos e média 9 de liderar por acaso estatístico.
-  it("ordena por nota, com piso de popularidade", async () => {
+  it("ordena por nota, com piso de público", async () => {
     filaAniList.push(alPagina([{ titulo: "Frieren" }]));
     await popularesPorGenero("Fantasy", "manga", 12);
 
     expect(corpos[0].query).toContain("SCORE_DESC");
     expect(corpos[0].query).toContain("popularity_greater");
     expect(corpos[0].query).not.toContain("POPULARITY_DESC");
+  });
+
+  // ---------- o piso sabe desistir ----------
+  // Ele é um número escolhido de fora do catálogo, e catálogo não avisa
+  // quando ele ficou apertado demais — gênero pequeno ou página funda
+  // devolvem nada, e "nada" vira "você já viu tudo", que é mentira.
+  it("lista vazia refaz a pergunta SEM o piso", async () => {
+    filaAniList.push(alPagina([])); // com piso: nada
+    filaAniList.push(alPagina([{ titulo: "Achada sem piso" }]));
+
+    const r = await popularesPorGenero("Fantasy", "livro", 12);
+
+    expect(corpos).toHaveLength(2);
+    expect(corpos[0].query).toContain("popularity_greater");
+    expect(corpos[1].query).not.toContain("popularity_greater");
+    expect(r[0]).toMatchObject({ titulo: "Achada sem piso" });
+  });
+
+  it("com resposta no primeiro pedido, não pergunta duas vezes", async () => {
+    filaAniList.push(alPagina([{ titulo: "Frieren" }]));
+    await popularesPorGenero("Fantasy", "manga", 12);
+    expect(corpos).toHaveLength(1);
   });
 
   // A página entra na CHAVE do cache, e não só na consulta: sem isso,
