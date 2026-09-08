@@ -225,7 +225,19 @@ const DO_TMDB = new Map(
  * @returns {number|null}
  */
 export function generoDoTmdb(portugues, tipo) {
-  const par = DO_TMDB.get(chaveDeGenero(portugues));
+  const chave = chaveDeGenero(portugues);
+  // ---------- dorama não tem gênero "Animação" ----------
+  // A descoberta de dorama pede live-action (ela exclui o gênero 16 do
+  // TMDB — ver `buscar-tmdb`), então pedir Animação junto seria mandar
+  // `with_genres=16` e `without_genres=16` na mesma consulta: uma
+  // pergunta que não pode ter resposta. Vazio ali chega à tela como
+  // "você já tem (ou já dispensou)", que é a frase errada — pergunta
+  // impossível não é ausência de candidato.
+  //
+  // `null` é o que a tela já sabe tratar: o tipo entra em
+  // `tiposSemPergunta` e ela diz que não houve o que perguntar.
+  if (tipo === "dorama" && chave === chaveDeGenero("Animação")) return null;
+  const par = DO_TMDB.get(chave);
   if (!par) return null;
   // Dorama é série no TMDB — o que o separa é o país de origem, e isso
   // é filtro de outra natureza (ver `descobrirNoTmdb`).

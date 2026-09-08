@@ -73,12 +73,12 @@ const CLASSIFICACAO_COMPLETA =
 // "quem procura no MangaDex?" — respostas de coluna, não de linha.
 // prettier-ignore
 export const FONTES = {
-  manga:  { anilist: "MANGA", formatos: ["MANGA", "ONE_SHOT"], mangadex: true,  tmdb: false, campo: "chapters" },
-  livro:  { anilist: "MANGA", formatos: ["NOVEL"],             mangadex: false, tmdb: false, openlibrary: true, campo: "chapters" },
-  anime:  { anilist: "ANIME", formatos: null,                  mangadex: false, tmdb: false, campo: "episodes" },
-  serie:  { anilist: "ANIME", formatos: null,                  mangadex: false, tmdb: true,  campo: "episodes" },
-  dorama: { anilist: "ANIME", formatos: null,                  mangadex: false, tmdb: true,  campo: "episodes" },
-  filme:  { anilist: "ANIME", formatos: null,                  mangadex: false, tmdb: true,  campo: "duration" },
+  manga:  { anilist: "MANGA", formatosFora: ["NOVEL"], mangadex: true,  tmdb: false, campo: "chapters" },
+  livro:  { anilist: "MANGA", formatos: ["NOVEL"],    mangadex: false, tmdb: false, openlibrary: true, campo: "chapters" },
+  anime:  { anilist: "ANIME",                         mangadex: false, tmdb: false, campo: "episodes" },
+  serie:  { anilist: "ANIME",                         mangadex: false, tmdb: true,  campo: "episodes" },
+  dorama: { anilist: "ANIME",                         mangadex: false, tmdb: true,  campo: "episodes" },
+  filme:  { anilist: "ANIME",                         mangadex: false, tmdb: true,  campo: "duration" },
 };
 
 // ---------- o TIPO do AniList não separa mangá de livro ----------
@@ -96,16 +96,42 @@ export const FONTES = {
 // Anime, série, dorama e filme ficam com `null` de propósito: `ANIME` no
 // AniList já é só animação, e listar TV/OVA/ONA/MOVIE aqui excluiria
 // formatos legítimos sem separar nada.
+// ---------- quando o AniList não fala a UNIDADE daquele tipo ----------
+// `livro` conta PÁGINA (ver TIPOS em helpers.js) e o que o AniList sabe
+// de light novel é CAPÍTULO. A busca já resolve isso há tempo: ela deixa
+// o AniList entrar com capa, ano, nota e sinopse e CALAR sobre o total
+// (ver `buscarSugestoes`, onde a Open Library é quem conta página).
+//
+// A recomendação passou a precisar da mesma regra, porque agora ela
+// também traz light novel para a prateleira de livro. Sem isso, uma obra
+// de 120 capítulos apareceria como "120 pág." — número certo, rótulo
+// errado, que é exatamente o que o `importers/anilist.js` decidiu
+// evitar.
+//
+// Zerar não perde informação: o card só mostra a unidade quando há
+// número (ver `Sugestao`), então ele deixa de falar de tamanho em vez de
+// falar errado. Quando houver fonte que conte página, ela conta.
+const CONTA_EM_OUTRA_UNIDADE = new Set(["livro"]);
+export const semContagemAlheia = (lista, tipo) =>
+  CONTA_EM_OUTRA_UNIDADE.has(tipo) ? lista.map((s) => ({ ...s, total: 0 })) : lista;
+
 export const combinaOFormato = (media, fonte) => {
-  if (!fonte.formatos) return true;
   const formato = media && media.format;
-  // ---------- formato ausente NÃO exclui ----------
-  // `format` é anulável no AniList, e cortar por um campo que o catálogo
-  // às vezes não preenche esvaziaria a lista em vez de separá-la — o
-  // erro que este arquivo evita em todo lugar. O `type` já fez o corte
-  // grosso; este aqui refina, e quem refina não pode ser mais destrutivo
-  // que quem separa.
-  return !formato || fonte.formatos.includes(formato);
+  // ---------- e o formato ausente cai para o lado LARGO ----------
+  // `format` é anulável no AniList, e as duas pontas precisam responder
+  // igual — a consulta por gênero corta no servidor, a de recomendações
+  // corta na volta. Por isso mangá é escrito como EXCLUSÃO e livro como
+  // inclusão: `format_not_in` deixa passar quem não tem formato, e
+  // `format_in` não.
+  //
+  // A assimetria não é acidente. "Não sei o formato" pode ficar na
+  // prateleira larga — mangá é tudo que se lê menos novel, e um item a
+  // mais ali não desmente nada. Não pode ser PROMOVIDO para a estreita:
+  // livro é novel, e admitir o desconhecido devolveria mangá para a
+  // lista de livro, que é o defeito que este corte existe para tirar.
+  if (fonte.formatosFora) return !formato || !fonte.formatosFora.includes(formato);
+  if (fonte.formatos) return fonte.formatos.includes(formato);
+  return true;
 };
 
 // tipo desconhecido (backup antigo, dado estranho) cai em mangá, igual
@@ -944,7 +970,11 @@ async function porGeneroNaRede(genero, tipo, limite, pagina = 1) {
     // a seção ficaria com seis candidatos em vez de doze. Ver
     // `combinaOFormato` — os nomes são constantes deste arquivo, nunca
     // texto de quem usa o app.
-    const filtroDeFormato = fonte.formatos ? `format_in: [${fonte.formatos.join(", ")}]` : "";
+    const filtroDeFormato = fonte.formatosFora
+      ? `format_not_in: [${fonte.formatosFora.join(", ")}]`
+      : fonte.formatos
+        ? `format_in: [${fonte.formatos.join(", ")}]`
+        : "";
     const res = await anilistFetch(
       // `isAdult: false` é o mesmo portão da busca, do outro lado: o que
       // não vem não gasta requisição nem chega perto da tela.
@@ -971,7 +1001,7 @@ async function porGeneroNaRede(genero, tipo, limite, pagina = 1) {
 
     const j = await res.json();
     const lista = (j && j.data && j.data.Page && j.data.Page.media) || [];
-    return comoSugestao(lista, fonte.campo).filter((s) => s.titulo);
+    return semContagemAlheia(comoSugestao(lista, fonte.campo), tipo).filter((s) => s.titulo);
   };
 
   const comPiso = await perguntar(PISO_DE_PUBLICO);
@@ -1048,7 +1078,7 @@ async function parecidasNaRede(id, tipo, limite, pagina = 1) {
     // corte é na volta. Sem ele, "quem gostou deste mangá" devolvia
     // light novel com rótulo de mangá — ver `combinaOFormato`.
     .filter((m) => m && m.type === fonte.anilist && combinaOFormato(m, fonte));
-  return comoSugestao(cruas, fonte.campo).filter((s) => s.titulo);
+  return semContagemAlheia(comoSugestao(cruas, fonte.campo), tipo).filter((s) => s.titulo);
 }
 
 // ---------- e o que o AniList não cobre: série, dorama e filme ----------
