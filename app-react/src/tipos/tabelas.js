@@ -188,6 +188,22 @@
  */
 
 /**
+ * Uma linha de `public.bloqueios` — ver supabase/bloqueio.sql.
+ *
+ * `bloqueador` NÃO está aqui, e a ausência é a regra: a política de
+ * SELECT só entrega as linhas em que ele é o `auth.uid()` de quem
+ * pergunta, então pedi-lo seria pedir de volta o que já se sabe. O
+ * `meusBloqueios` não o busca por isso.
+ *
+ * A chave primária é o par, como em `seguidores`: bloquear duas vezes
+ * não é um estado que exista.
+ *
+ * @typedef {object} Bloqueio
+ * @property {string} bloqueado
+ * @property {string} created_at
+ */
+
+/**
  * Uma linha de `public.seguidores`. A chave primária é o par: seguir
  * duas vezes não é um estado que exista.
  *

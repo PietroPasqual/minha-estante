@@ -162,12 +162,17 @@ describe("as regras moram no SQL", () => {
     expect(sql).toContain("revoke execute on function %s from anon");
   });
 
-  // O app tem denúncia e não tem bloqueio. Sugerir estranhos é o
-  // momento em que bloquear passa a fazer falta, e a função tem de
-  // dizer onde ele entra — senão a próxima pessoa a mexer aqui não
-  // encontra o lugar.
-  it("deixa marcado onde o bloqueio entra, quando existir", () => {
+  // A marca continua, e agora por outro motivo. Ela nasceu para dizer
+  // ONDE o bloqueio entraria; hoje ele existe, e o `bloqueio.sql`
+  // reescreve esta função inteira depois deste arquivo (ver
+  // instalacao/ordem.txt). Quem editar a função aqui e rodar só este
+  // .sql desfaz a costura do bloqueio sem quebrar nada — a marca é o
+  // único aviso, então ela e o ponteiro para o outro arquivo têm de
+  // continuar de pé.
+  it("deixa marcado onde o bloqueio entra, e aponta para o arquivo dele", () => {
     expect(sql).toMatch(/BLOQUEIO ENTRA AQUI/);
+    expect(sql).toContain("bloqueio.sql");
+    expect(sql).toContain("ha_bloqueio");
   });
 
   // ---------- o cabeçalho não pode prometer mais que o código ----------

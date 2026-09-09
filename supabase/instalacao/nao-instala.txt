@@ -78,3 +78,9 @@ gerar-esquema-atual.sql: gerador do retrato — só lê
 limpar-leituras-invalidas.sql: faxina destrutiva — só com backup e decisão
 limpar-capas-mangadex.sql: faxina — roda quando se decide rodar
 limpar-storage.sql: faxina — roda quando se decide rodar
+
+# ---------- provas: exercem o banco, não o montam ----------
+# Roda depois do bloqueio.sql, com três contas de verdade e RLS ligada,
+# dentro de uma transação que termina em rollback. É teste, não
+# instalação — mesma família do instalacao/provas.sql.
+provar-bloqueio.sql: prova — exerce a RLS e dá rollback, não monta nada

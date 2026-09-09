@@ -88,6 +88,7 @@ const AO_TROCAR_DE_TELA = {
   // perguntando "por que você quer denunciar isto?" sobre conteúdo que
   // não está mais à vista é pergunta sem contexto.
   denunciaAberta: null,
+  bloqueioAberto: null,
   // Mesmo caso, e com um caminho que acontece todo dia: a ficha da
   // descoberta tem um "Abrir na minha estante" que TROCA DE SEÇÃO. Sem
   // esta linha, a ficha da obra em alta continuaria aberta por cima da
@@ -186,6 +187,14 @@ export const criarUiSlice = (set, get) => ({
   // grava o contexto é o BANCO, lendo do alvo — nada do que vai para a
   // tabela vem daqui.
   denunciaAberta: null,
+
+  // `{ id, nome }` de quem está prestes a ser bloqueado, ou null.
+  //
+  // Bloquear é a única ação do social que desfaz coisa — a amizade e o
+  // seguir vão junto, e não voltam ao desbloquear. Uma ação assim não
+  // sai de um toque só num menu: o alvo entra aqui e a confirmação
+  // enumera o que vai acontecer, antes.
+  bloqueioAberto: null,
 
   selecionadas: [], // ids marcados no modo de seleção múltipla
 
@@ -558,6 +567,10 @@ export const criarUiSlice = (set, get) => ({
   abrirDenuncia: (alvo) => set({ denunciaAberta: alvo }),
 
   fecharDenuncia: () => set({ denunciaAberta: null }),
+
+  abrirBloqueio: (quem) => set({ bloqueioAberto: quem }),
+
+  fecharBloqueio: () => set({ bloqueioAberto: null }),
 
   abrirRanking: () => set({ rankingAberto: true }),
 

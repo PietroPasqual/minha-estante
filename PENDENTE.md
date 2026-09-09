@@ -344,18 +344,78 @@ O catálogo tem cara de importação de lista de **anime** (uma cauda longa
 de títulos com uma pessoa só), enquanto o que as pessoas compartilham é
 mangá. É a assimetria a acompanhar.
 
-### 12.4 Bloqueio — o buraco que a sugestão torna visível
+### 12.4 ~~Bloqueio~~ — ESCRITO em 09/09/2026, esperando rodar o SQL
 
-O app tem denúncia (`DenunciarModal`) e **não tem bloqueio**. Até agora,
-para alguém aparecer na sua tela era preciso que você o tivesse
-procurado pelo @nick; sugerir estranhos muda isso.
+O app tinha denúncia (`DenunciarModal`) e não tinha bloqueio. Denunciar
+resolve o *depois*; não tira a pessoa da sua frente.
 
-Não entrou no ramo — é tabela, tela e regra próprias. Mas a lista de
-exclusões da `sugestoes_de_perfil` já está escrita como uma sequência de
-`not exists`, e o lugar exato onde o bloqueio entra está marcado no SQL
-com um comentário, coberto por teste (`sugestoes-card.test.jsx` exige
-que a marca continue lá). No dia em que a tabela existir, a função muda
-em quatro linhas.
+**Está escrito e provado.** `supabase/bloqueio.sql` cria a tabela
+`bloqueios`, três funções e costura 18 pontos que já existiam — 4
+funções e 14 políticas. O app tem o botão (no "⋯" do perfil), o modal de
+confirmação e a lista de bloqueados nas Configurações.
+
+**As três decisões, e o porquê de cada uma**, estão no cabeçalho do
+`bloqueio.sql`. Em resumo:
+
+| decisão | escolha |
+|---|---|
+| simetria | **simétrico** — o assimétrico deixaria o bloqueado continuar **repostando** quem o bloqueou para o feed de terceiros |
+| comentário, curtida, repost | **filtra na leitura, nunca apaga** — some para os dois, fica para quem não bloqueou ninguém |
+| amizade e seguir | **desfeitos** nos dois sentidos, e não voltam ao desbloquear |
+| grupo em comum | **ninguém é expulso** — corta a visão e deixa a participação, senão bloquear viraria um jeito de tirar gente de grupo alheio |
+| conversa | **histórico fica**, mensagem nova é recusada |
+
+**O que trava: só quem tem o painel pode rodar.**
+
+```
+-- no editor SQL do Supabase, nesta ordem
+supabase/bloqueio.sql          -- cria e costura; sai um relatório de 9 linhas
+supabase/provar-bloqueio.sql   -- 14 provas com três contas; dá rollback no fim
+```
+
+Enquanto não rodar, o app se comporta como antes: o `bloqueioService`
+trata "função não existe" como *ainda não instalado* e não como falha, a
+lista de bloqueados fica vazia e o botão avisa em vez de quebrar.
+
+**Medido, e vale registrar como foi medido.** Os dois arquivos rodaram
+num Postgres 16 local montado do zero pelo `instalacao/instalar.sh` — o
+banco inteiro do repositório, não um esboço. Isso pegou **quatro
+defeitos** que a leitura não pegaria:
+
+1. a primeira versão recriava a política `"atividade publica e publica"`,
+   que o `feed-desligado.sql` tinha derrubado **de propósito** — um
+   arquivo de bloqueio que reabria um buraco de leitura;
+2. a coluna do autor em `grupo_mensagens` é `de`, não `user_id`;
+3. o relatório acusava `CONFERIR A MAO` num banco correto, porque
+   `like '%bloqueado%'` casa dentro de `"bloqueador"`;
+4. a primeira versão da prova falhava dizendo que o comentário do
+   bloqueado sumira para o terceiro — sumira, mas pela RLS de
+   `atividades`, e não pelo bloqueio; o cenário é que estava errado.
+
+As provas também foram conferidas ao contrário: sabotando a
+`ha_bloqueio` para um sentido só, e tirando o bloqueio da política de
+grupo. As duas sabotagens caem na prova certa.
+
+**Se ficar como está:** nada quebra, e o bloqueio não existe para o
+usuário — que é onde estávamos, com a diferença de que agora são dois
+comandos.
+
+### 12.5 O que o bloqueio NÃO alcança
+
+Escrito aqui para não virar descoberta depois:
+
+- **O link público (`?share=`) e a lista por link.** Quem abre um link
+  não tem conta, então não há quem bloquear. Quem quer fechar o link
+  desliga o link.
+- **O `nick_disponivel`.** Ele responde "ocupado" para o @nick de quem
+  bloqueou você — é a função do cadastro, e ela precisa dizer a verdade
+  sobre o que está livre. Então "some da busca" quer dizer *some da
+  busca*, e não *deixa de existir*.
+- **Conta nova.** Bloqueio é por `user_id`. Nenhum app resolve isso.
+- **A contagem passa a depender de quem pergunta.** Um post com 8
+  curtidas mostra 7 para quem bloqueou um dos que curtiram. É o certo — a
+  contagem descreve o que a pessoa pode ver — e assusta quem for depurar
+  sem saber.
 
 ---
 

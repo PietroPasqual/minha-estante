@@ -112,6 +112,18 @@ em-alta.sql
 # ponto em que essa decisão precisa mudar.
 populares-de-sempre.sql
 
+# ---------- 8.11 bloqueio entre pessoas ----------
+# Depois de TUDO o que cria política, e antes do passo 9: ele reescreve
+# 14 políticas e 4 funções que os arquivos acima criaram. Rodá-lo antes
+# de qualquer um deles faria o arquivo seguinte sobrescrever a costura
+# do bloqueio sem avisar — a política voltaria à versão sem o
+# `ha_bloqueio`, e nada quebraria.
+#
+# É a mesma razão de o `rls-uma-vez-por-consulta.sql` ser o último, e
+# por isso este vem logo antes dele: o passo 9 lê o catálogo, então
+# alcança as políticas que este arquivo acabou de escrever.
+bloqueio.sql
+
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
 # Ele reescreve as políticas trocando `auth.uid()` por
 # `(select auth.uid())`, para a função ser avaliada uma vez por consulta

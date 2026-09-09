@@ -830,3 +830,25 @@
   }
   .perfil-zona-corpo > .perfil-card { margin-top: 0; }
 }
+
+/* ---------- a lista de bloqueados, nas Configurações ----------
+   Mora aqui e não na folha do social, ainda que o assunto seja social: o
+   `BloqueadosCard` é componente do Perfil, e a `social.css` só é baixada
+   quando alguém abre a seção Social. Uma classe do social usada de fora
+   fica sem estilo até isso acontecer — é a fronteira que o
+   `css-do-social.test.js` guarda, e foi ele que pegou esta. */
+.bloqueado-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1.5px solid rgba(var(--ink-rgb), 0.12);
+}
+.bloqueado-linha:last-child { border-bottom: 0; }
+.bloqueado-quem { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; }
+.bloqueado-quem span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}

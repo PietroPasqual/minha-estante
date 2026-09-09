@@ -14,6 +14,7 @@ import BackupCard from "./BackupCard";
 import ImportarCard from "./ImportarCard";
 import CapasCard from "./CapasCard";
 import ApagarContaCard from "./ApagarContaCard";
+import BloqueadosCard from "./BloqueadosCard";
 
 // Os rótulos dos três valores de `VISIBILIDADES` (lib/relacao.js), na
 // mesma ordem — do mais fechado ao mais aberto.
@@ -508,6 +509,12 @@ export default function ConfiguracoesTab() {
       <hr className="divider" />
 
       <AvisosCard />
+
+      {/* Junto do Avisos e antes da Estante pública: os três respondem
+          "quem alcança você". Ele some sozinho quando não há ninguém
+          bloqueado, então não leva divisor próprio — mesma regra do
+          ListasOrfasCard logo abaixo. */}
+      <BloqueadosCard />
 
       <hr className="divider" />
 
