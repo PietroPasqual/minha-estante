@@ -528,7 +528,12 @@ export default function ObraForm() {
       // nulo, e não lista vazia: obra sem volumes é a regra (todo
       // manhwa), e nulo diz "não tem" em vez de "tem zero"
       volumes: mapaVolumes.length ? mapaVolumes : null,
-      notes: notas.trim() || null,
+      // Campo ausente significa que a anotação pode não ter carregado.
+      // Editar nome/progresso não deve apagar nem regravar esse texto,
+      // inclusive quando outro aparelho o alterou após abrir o formulário.
+      ...(!edit?.id || notas.trim() !== (edit.notes || "").trim()
+        ? { notes: notas.trim() || null }
+        : {}),
       // O campo só entra quando HÁ vínculo, e isso não é estilo: se
       // este código subir antes de o `supabase/midias.sql` ser rodado,
       // a coluna `obras.midia_id` não existe e mandá-la (mesmo nula)

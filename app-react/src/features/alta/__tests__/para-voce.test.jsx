@@ -167,15 +167,15 @@ describe("com histórico suficiente", () => {
   // título de `diversificar` uma vez — este teste é o que segura isso.
   it("a mesma franquia não ocupa a lista inteira", async () => {
     popularesPorGenero.mockResolvedValue([
-      sug(1, { titulo: "Fate stay night" }),
-      sug(2, { titulo: "Fate Zero" }),
+      sug(1, { titulo: "Fate/stay night" }),
+      sug(2, { titulo: "Fate/Zero" }),
       sug(3),
     ]);
     const { container } = montar(ESTANTE_DE_FANTASIA);
 
     await waitFor(() => expect(container.querySelectorAll(".pv-item")).toHaveLength(2));
-    expect(container.textContent).toContain("Fate stay night");
-    expect(container.textContent).not.toContain("Fate Zero");
+    expect(container.textContent).toContain("Fate/stay night");
+    expect(container.textContent).not.toContain("Fate/Zero");
   });
 
   // Dois gêneros intercalados: aí a frase do topo seria verdadeira para
