@@ -344,7 +344,7 @@ O catálogo tem cara de importação de lista de **anime** (uma cauda longa
 de títulos com uma pessoa só), enquanto o que as pessoas compartilham é
 mangá. É a assimetria a acompanhar.
 
-### 12.4 ~~Bloqueio~~ — ESCRITO em 09/09/2026, esperando rodar o SQL
+### 12.4 ~~Bloqueio~~ — ESCRITO e APROVADO em 09/09/2026, esperando rodar o SQL
 
 O app tinha denúncia (`DenunciarModal`) e não tinha bloqueio. Denunciar
 resolve o *depois*; não tira a pessoa da sua frente.
@@ -354,8 +354,16 @@ resolve o *depois*; não tira a pessoa da sua frente.
 funções e 14 políticas. O app tem o botão (no "⋯" do perfil), o modal de
 confirmação e a lista de bloqueados nas Configurações.
 
-**As três decisões, e o porquê de cada uma**, estão no cabeçalho do
-`bloqueio.sql`. Em resumo:
+**As decisões são de produto, e foram CONFIRMADAS pelo dono do projeto
+em 09/09/2026.** A distinção importa e por isso está escrita: elas foram
+propostas por mim com o motivo de cada uma, apresentadas em tabela antes
+de qualquer migração, e aprovadas como estão. Quem for revisitá-las
+depois está mexendo numa escolha de produto tomada por uma pessoa, não
+num padrão que um agente adotou sozinho — e a diferença muda o peso de
+mudar de ideia.
+
+O porquê completo de cada uma está no cabeçalho do `bloqueio.sql`. Em
+resumo:
 
 | decisão | escolha |
 |---|---|

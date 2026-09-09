@@ -22,6 +22,18 @@
 --  AS TRÊS DECISÕES, e por que cada uma
 --  ============================================================
 --
+--  ---------- de onde elas vêm ----------
+--  São decisões de PRODUTO, propostas com o motivo de cada uma e
+--  APROVADAS pelo dono do projeto em 09/09/2026, antes de qualquer
+--  migração existir. Não são padrões que alguém adotou por não ter a
+--  quem perguntar.
+--
+--  Isso está escrito porque muda o peso de mexer nelas: quem discordar
+--  de uma linha aqui está discordando de uma escolha tomada por uma
+--  pessoa, com o argumento do lado — e o argumento continua logo
+--  abaixo, para poder ser rebatido em vez de adivinhado.
+--
+--
 --  ---------- 1. o bloqueio é SIMÉTRICO ----------
 --  Quem bloqueia deixa de ver, e quem foi bloqueado também. As duas
 --  respostas eram defensáveis, e o que decide neste app é o REPOST.
