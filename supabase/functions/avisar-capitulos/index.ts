@@ -22,6 +22,11 @@
 //  quando a coluna pode avançar — estão lá porque lá elas têm teste.
 // ============================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
+// O endereço é o mesmo de sempre — o que muda é de onde vêm os TIPOS.
+// O motivo inteiro está no cabeçalho do arquivo apontado; em uma linha:
+// o `@types/web-push` descreve o pacote CommonJS do npm (`export =`,
+// sem padrão), e o esm.sh serve uma conversão para ESM que TEM padrão.
+// @deno-types="../_compartilhado/web-push.d.ts"
 import webpush from "https://esm.sh/web-push@3.6.7";
 import { recusarSemSegredo } from "../_compartilhado/autorizacao.ts";
 import {

@@ -26,19 +26,44 @@ export const USER_ID = "u1";
 // acha o dele sozinho. Sem isto, uma versão do playwright diferente da
 // que instalou o navegador procura uma pasta que não existe.
 const CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-export const CHROME_LOCAL = existsSync(CHROME) ? { executablePath: CHROME } : {};
+export const CHROME_LOCAL = existsSync(CHROME)
+  ? { executablePath: CHROME }
+  : {};
 
 // Playwright não é dependência do projeto (ver `varredura.mjs`, que
-// explica): tenta-se o `import` normal e, se não houver, a instalação
-// global desta máquina.
+// explica).
+//
+// ---------- por que o CAMINHO vem por variável, e não NODE_PATH ----------
+// A primeira versão do fluxo do E2E exportava `NODE_PATH` apontando para
+// o `node_modules` do `app-react`, como o `varredura.yml` parecia fazer.
+// Ficou vermelho na primeira execução, com "Playwright não encontrado":
+// **`NODE_PATH` não vale para `import()` de ESM**, só para o `require` do
+// CommonJS. O `varredura.mjs` nunca dependeu dele — ele recebe o caminho
+// do arquivo em `PLAYWRIGHT_MODULE`, e é por isso que funciona.
+//
+// A ordem é a dele, pelo mesmo motivo: o `import` normal primeiro (quem
+// tem o pacote instalado), depois o caminho apontado à mão (o CI, que
+// instala com `--no-save`), e por último a instalação global da máquina.
 export async function abrirChromium() {
-  const { chromium } = await import("playwright").catch(() =>
-    import("/opt/node22/lib/node_modules/playwright/index.mjs").catch(() => {
-      console.error("Playwright não encontrado. `npm i -g playwright`.");
-      process.exit(1);
-    })
+  const caminhos = [
+    "playwright",
+    process.env.PLAYWRIGHT_MODULE,
+    "/opt/node22/lib/node_modules/playwright/index.mjs",
+  ].filter(Boolean);
+
+  for (const caminho of caminhos) {
+    try {
+      const { chromium } = await import(caminho);
+      return chromium.launch(CHROME_LOCAL);
+    } catch {
+      /* tenta o próximo */
+    }
+  }
+  console.error(
+    "Playwright não encontrado. Instale-o (`npm i --no-save playwright`) ou aponte " +
+      "PLAYWRIGHT_MODULE para o `index.mjs` dele.",
   );
-  return chromium.launch(CHROME_LOCAL);
+  process.exit(1);
 }
 
 const AGORA = Math.floor(Date.now() / 1000);

@@ -101,14 +101,16 @@ jobs:
           echo "o servidor de pré-visualização não respondeu em 60s" >&2
           exit 1
 
-      # `NODE_PATH` pela mesma razão que o `PLAYWRIGHT_MODULE` da
-      # varredura: a resolução de ESM parte do ARQUIVO que importa, e o
-      # teste mora em `docs/telas/`, que não enxerga o `node_modules` do
-      # `app-react` sozinho.
+      # `PLAYWRIGHT_MODULE`, e NÃO `NODE_PATH`. A primeira versão usava o
+      # segundo e ficou vermelha na primeira execução com "Playwright não
+      # encontrado": o `NODE_PATH` só vale para o `require` do CommonJS, e
+      # o `import()` de ESM o ignora. É exatamente por isso que a
+      # `varredura.yml` passa o caminho do ARQUIVO, e não uma pasta de
+      # busca — eu tinha citado a razão dela e feito diferente.
       - name: A fila offline, no navegador
         id: fila
         env:
-          NODE_PATH: ${{ github.workspace }}/app-react/node_modules
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/app-react/node_modules/playwright/index.mjs
         run: |
           set -o pipefail
           node docs/telas/e2e-fila.mjs | tee e2e-fila.txt
