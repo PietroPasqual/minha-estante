@@ -546,3 +546,66 @@ e `total > 0` com `total` possivelmente nulo (`buscaCompartilhadaService`
 são candidatos a defeito de verdade e merecem correção em commit
 separado, nunca junto da tipagem.
 
+---
+
+## 15. `estanteSlice.js` — declarado, e NÃO para fazer agora
+
+Está aqui para não ser redescoberto como novidade daqui a três meses.
+
+**Medido em 09/09/2026:** 1584 linhas, **40 ações** e 13 campos de
+estado. Para comparar, o `colecoesSlice.js` tem 157.
+
+**A dívida já estava anotada, e a anotação tinha envelhecido.** O
+cabeçalho do `useStore.js` dizia *"o estanteSlice já tem 766 linhas e é
+dívida anotada"*. Dobrou desde que a frase foi escrita, e ninguém
+reparou — que é exatamente como uma dívida deixa de ser vista. O número
+saiu de lá e veio para cá, porque comentário com número dentro envelhece
+calado e lista de pendência é para ser relida.
+
+**Não faça agora.** A hora dele é quando um item de produto precisar
+mexer no slice e a navegação atrapalhar de fato. Cortar por cortar mexe
+em 40 ações cobertas por teste para não entregar nada ao usuário.
+
+**Quando a hora chegar, o padrão é o do `colecoesSlice`:**
+
+1. sai um eixo coerente inteiro, e não "as 400 linhas de baixo";
+2. a API pública de `useStore` não muda uma vírgula;
+3. os cinco testes de contrato de performance passam **sem serem
+   tocados**: `lib/referencias.test.js`,
+   `components/__tests__/memo.test.jsx`, `store/cache-vivo.test.jsx`,
+   `store/sincronizar.test.jsx` e o quinto listado no `useStore.js`.
+
+Se algum dos cinco precisar de edição, o corte está errado — não o teste.
+
+---
+
+## 16. React 18.3.1 — nada bloqueia o 19, e a decisão não está escrita
+
+O resto do projeto está na ponta (Vite 8, Vitest 4, TypeScript 7) e o
+React está no 18.3.1. A pergunta é se isso é fixação deliberada.
+
+**O que dá para medir, e foi medido em 09/09/2026:** nenhuma dependência
+direta exige o 18. Todas aceitam o 19.
+
+| pacote | versão | pede |
+|---|---|---|
+| `motion` | 13.1.1 | `^18.0.0 \|\| ^19.0.0` |
+| `zustand` | 5.0.15 | `>=18.0.0` |
+| `@testing-library/react` | 16.3.3 | `^18.0.0 \|\| ^19.0.0` |
+| `react-dom` | 18.3.1 | `^18.3.1` (é o par, sobe junto) |
+
+E o `vite.config.js` já menciona o React 19 num comentário — a divisão de
+pedaços por caminho, e não por nome de pacote, foi escrita para funcionar
+"também sob o React 19". Ou seja: alguém já esteve lá.
+
+**O que eu NÃO sei:** por que ele voltou, ou por que não subiu. Não há
+nada escrito no repositório, e adivinhar seria pior que perguntar.
+
+**Se a fixação for deliberada,** escreva o motivo aqui — é a única coisa
+que impede o próximo a reparar de gastar a mesma meia hora.
+
+**Se não for,** é item próprio, com o `orcamento.json` medido antes e
+depois. O React é o segundo maior pedaço do bundle (42,0 kB de 320,7 kB
+gzip, no `vendor`), e o teto atual deixa 3,5 kB de folga — então a
+medição não é formalidade: pode ser ela que decide.
+
