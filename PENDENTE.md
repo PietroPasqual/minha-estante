@@ -344,7 +344,7 @@ O catálogo tem cara de importação de lista de **anime** (uma cauda longa
 de títulos com uma pessoa só), enquanto o que as pessoas compartilham é
 mangá. É a assimetria a acompanhar.
 
-### 12.4 ~~Bloqueio~~ — ESCRITO e APROVADO em 09/09/2026, esperando rodar o SQL
+### 12.4 ~~Bloqueio~~ — FEITO em 09/09/2026, rodado e conferido em produção
 
 O app tinha denúncia (`DenunciarModal`) e não tinha bloqueio. Denunciar
 resolve o *depois*; não tira a pessoa da sua frente.
@@ -373,17 +373,38 @@ resumo:
 | grupo em comum | **ninguém é expulso** — corta a visão e deixa a participação, senão bloquear viraria um jeito de tirar gente de grupo alheio |
 | conversa | **histórico fica**, mensagem nova é recusada |
 
-**O que trava: só quem tem o painel pode rodar.**
+**Rodado em produção em 09/09/2026**, na ordem:
 
 ```
--- no editor SQL do Supabase, nesta ordem
-supabase/bloqueio.sql          -- cria e costura; sai um relatório de 11 linhas
-supabase/provar-bloqueio.sql   -- 16 provas com três contas; dá rollback no fim
+supabase/bloqueio.sql          -- relatório de 11 linhas
+supabase/provar-bloqueio.sql   -- 16 provas com três contas; rollback no fim
 ```
 
-Enquanto não rodar, o app se comporta como antes: o `bloqueioService`
-trata "função não existe" como *ainda não instalado* e não como falha, a
-lista de bloqueados fica vazia e o botão avisa em vez de quebrar.
+**O que voltou, e foi conferido linha a linha:**
+
+| conferência | resultado |
+|---|---|
+| as 11 linhas do relatório | **todas `ok`** |
+| as 16 provas, com três contas de verdade | **todas passaram** |
+| `politicas_costuradas` / `funcoes_costuradas` | 14 / 4 |
+| `so_eu_preservado` | 2 — o furo do 12.6.1 está fechado |
+| `oraculo_fechado` | `sim` — o furo do 12.6.2 está fechado |
+| sobras depois do rollback | `0 / 0 / 0 / 0` |
+
+As duas metades importam e são coisas diferentes: o relatório confere
+que as peças estão **escritas**; as provas empurram a porta com três
+contas e conferem que elas **seguram**. Uma política pode existir,
+aparecer no relatório e ainda assim deixar passar.
+
+**O banco está pronto e o app ainda não.** O Cloudflare Pages acompanha
+a `main`, e a tela do bloqueio vive no ramo — então hoje ninguém
+consegue criar um bloqueio pelo app. Isso é a ORDEM CERTA, e não uma
+pendência: as quatro funções foram reescritas com a mesma assinatura, e
+sem nenhuma linha em `bloqueios` a `ha_bloqueio` responde `false` em
+todo lugar. Ou seja, o app que está no ar hoje se comporta exatamente
+como antes. Quando o ramo entrar na `main`, o botão passa a funcionar
+sobre um banco que já sabe o que fazer — em vez do inverso, que seria
+uma tela prometendo o que o banco não cumpre.
 
 ### 12.5 O que o bloqueio NÃO alcança
 
