@@ -7,6 +7,26 @@ um, e o que acontece se ficar como está.
 
 Atualizado em 2026-09-09.
 
+## O que está aberto HOJE
+
+A lista abaixo tem dezesseis itens e a maioria já está riscada. Este
+índice existe porque quem abre o arquivo não deveria ter de varrer
+dezesseis seções para descobrir o que sobrou.
+
+| o que | quem faz | onde |
+|---|---|---|
+| **Mergear o [PR #279](https://github.com/PietroPasqual/minha-estante/pull/279)** | você | [17](#17-o-pr-279-está-verde-e-esperando-merge) — verde, sem conflito, sem revisão pendente. É o merge que faz o botão de bloquear existir no app; o banco já sabe bloquear desde 09/09 |
+| **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) |
+| **Proteção contra senha vazada** | você (painel) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão |
+| **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
+
+E dois que **não** são para fazer agora, com o gatilho escrito em cada
+um: o [15](#15-estanteslicejs--declarado-e-não-para-fazer-agora)
+(`estanteSlice.js`) e a ampliação do bloco de ESCRITA da sonda
+([13.1](#131-o-que-a-sonda-não-cobre--ampliada-em-09092026)).
+
+Tudo o mais nesta lista está fechado ou é registro.
+
 ---
 
 ## 1. ~~Publicar a `buscar-mangadex`~~ — FEITO em 02/09/2026
@@ -556,7 +576,7 @@ grupo. As duas sabotagens caem na prova certa.
 usuário — que é onde estávamos, com a diferença de que agora são dois
 comandos.
 
-## 13. A sonda de RLS está ligada no CI e espera quatro segredos
+## 13. A sonda de RLS está ligada no CI e espera seis segredos
 
 O `supabase/sondar-rls.mjs` existia desde sempre e **nada o executava**.
 A prova era uma linha: `grep -rn "sondar-rls" .github
@@ -817,4 +837,70 @@ que impede o próximo a reparar de gastar a mesma meia hora.
 depois. O React é o segundo maior pedaço do bundle (42,0 kB de 320,7 kB
 gzip, no `vendor`), e o teto atual deixa 3,5 kB de folga — então a
 medição não é formalidade: pode ser ela que decide.
+
+---
+
+## 17. O PR #279 está verde e esperando merge
+
+https://github.com/PietroPasqual/minha-estante/pull/279 — os seis itens
+da auditoria (B1 a B6), a revisão de segurança que veio depois, e os dois
+consertos que a primeira execução do CI exigiu. 14 commits, 57 arquivos.
+
+**Estado em 09/09/2026, 16h45:** cinco jobs verdes (Testes e build, Tipos
+das Edge Functions, Sonda de RLS, E2E da fila, Cloudflare Pages),
+`mergeable_state: clean`, nenhuma revisão pendente.
+
+**O que o merge muda:** só o bloqueio. O Cloudflare Pages acompanha a
+`main`, e a tela vive no ramo — então hoje ninguém consegue bloquear pelo
+app, embora o banco saiba desde a manhã. O resto do PR é portão de CI,
+tipagem e teste.
+
+Não há pressa nem risco em deixar parado: as quatro funções SQL
+mantiveram a assinatura, e sem nenhuma linha em `bloqueios` tudo responde
+como antes.
+
+### 17.1 Os dois defeitos que só a primeira execução real do CI achou
+
+Valem registro porque a causa é a mesma nos dois, e ela vai se repetir:
+**o ambiente onde eu meço não é o ambiente onde o CI roda.**
+
+**`NODE_PATH` não vale para `import()` de ESM.** O fluxo do E2E apontava
+`NODE_PATH` para o `node_modules` do `app-react`; o `import()` de ESM
+ignora essa variável (só o `require` do CommonJS a lê). O `varredura.mjs`
+nunca dependeu disso — ele recebe o CAMINHO DO ARQUIVO em
+`PLAYWRIGHT_MODULE`, e agora o E2E também.
+
+E a primeira tentativa de reproduzir aqui **passou**, o que quase levou à
+conclusão errada: existe um Playwright global nesta máquina, e ele
+salvava a importação pelo terceiro caminho da lista. No runner não
+existe.
+
+**O `deno check` e o `esm.sh`.** A rede deste ambiente barra o `esm.sh`,
+então a medição local resolvia o `web-push` pelo npm — onde o Deno aplica
+interop de CJS sozinho. Pelo `esm.sh` os tipos vêm do `@types/web-push`,
+que descreve o pacote CommonJS com `export =` (sem exportação padrão), e
+o `import webpush from …` do `avisar-capitulos` vira `TS1192`.
+
+Quem está errado não é o código nem o `esm.sh`: é a declaração, que
+descreve o pacote no npm e não o que aquele endereço devolve — o `esm.sh`
+converte para ESM e serve, sim, um padrão.
+
+### 17.2 A restrição que fica no `avisar-capitulos`
+
+**Se você mexer no import do `web-push`, mexa também no `.d.ts` ao lado.**
+
+`supabase/functions/_compartilhado/web-push.d.ts` descreve os dois
+membros que a função usa, e o import é precedido por um
+`// @deno-types` apontando para ele. Isso é **type-only**: `@deno-types`
+é comentário, nenhum empacotador o segue, e o que é publicado não mudou
+uma vírgula.
+
+Foi essa a saída escolhida em vez de trocar para `npm:web-push` ou
+`import * as`, que consertam o tipo e **mudam o que vai para o ar numa
+função que manda notificação**. Sem poder testar contra o `esm.sh` de
+verdade, seria trocar um erro de tipo por um risco de push parar de sair
+calado.
+
+Se um dia der para testar contra o `esm.sh`, o import direto é mais
+limpo que a declaração — e aí o `.d.ts` sai.
 
