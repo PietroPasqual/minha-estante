@@ -54,7 +54,7 @@
 // duas cópias dela divergem no dia em que alguém corrige uma — a outra
 // passa a mandar todo mundo para a tela de login, e o sintoma é uma foto
 // errada, não um erro.
-import { abrirChromium, HOST, PROJETO, SESSAO, scriptDeSessao } from "./semear.mjs";
+import { abrirChromium, HOST, PROJETO, SESSAO, scriptDeSessao, paginaDeObras } from "./semear.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -119,7 +119,7 @@ const PERFIL = {
 
 const corpo = (url) => {
   const p = url.split("/rest/v1/")[1] || "";
-  if (p.startsWith("obras?") || p === "obras") return OBRAS;
+  if (p.startsWith("obras?") || p === "obras") return paginaDeObras(OBRAS, url);
   if (p.startsWith("perfis?")) return [PERFIL];
   if (p.startsWith("obras_notas")) return [];
   return [];
