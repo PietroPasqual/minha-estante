@@ -5,7 +5,7 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-09-03.
+Atualizado em 2026-09-09.
 
 ---
 
@@ -356,3 +356,83 @@ exclusões da `sugestoes_de_perfil` já está escrita como uma sequência de
 com um comentário, coberto por teste (`sugestoes-card.test.jsx` exige
 que a marca continue lá). No dia em que a tabela existir, a função muda
 em quatro linhas.
+
+---
+
+## 13. A sonda de RLS está ligada no CI e espera quatro segredos
+
+O `supabase/sondar-rls.mjs` existia desde sempre e **nada o executava**.
+A prova era uma linha: `grep -rn "sondar-rls" .github
+app-react/package.json` não devolvia nada. Lint, formatação, cobertura,
+auditoria de dependência e tamanho de bundle rodavam a cada push; a
+camada que impede a estante de uma pessoa de aparecer para outra rodava
+quando alguém lembrava. O item 1 desta lista é o retrato do que passa por
+aí: uma Edge Function que ficou em produção com `verify_jwt: false` e
+`Access-Control-Allow-Origin: *`, e que uma revisão humana deixou passar.
+
+Agora existe o job `sondar-rls` no `ci.yml`. **Ele ainda não mede nada**,
+porque a sonda entra com duas contas de verdade e senha não mora no
+repositório. Enquanto os segredos não existirem, o job passa em verde com
+um aviso amarelo na aba de Actions e um resumo dizendo o que falta — de
+propósito, e não é o mesmo que estar guardando.
+
+**O que trava: só quem tem o painel pode fazer.**
+
+1. Criar **duas contas descartáveis** no app (`sonda-a@…` e `sonda-b@…`,
+   senha qualquer). Precisam ser duas pessoas diferentes: a sonda sai com
+   código 2 se os dois `sub` forem iguais.
+2. Entrar no app com a **conta A** e abrir o perfil ao menos uma vez.
+   Sem isso não existe linha em `perfis_share`, e o bloco do link público
+   não mede — ele avisa e volta.
+3. Cadastrar em Settings → Secrets and variables → Actions:
+
+   | segredo | de onde sai |
+   |---|---|
+   | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` |
+   | `VITE_SUPABASE_ANON_KEY` | Project Settings → API → anon public |
+   | `SONDA_A_EMAIL` / `SONDA_A_SENHA` | a conta A do passo 1 |
+   | `SONDA_B_EMAIL` / `SONDA_B_SENHA` | a conta B do passo 1 |
+
+Os dois primeiros não são segredo de verdade — já viajam dentro do bundle
+que o Cloudflare publica. Entram no mesmo cadastro por serem do mesmo
+assunto: quatro campos num lugar só se conferem melhor que dois aqui e
+dois ali. As senhas, essas são senha.
+
+**Se ficar como está:** o job fica amarelo para sempre e a RLS continua
+sem ninguém empurrando a porta — que é exatamente onde estávamos, com a
+diferença de que agora está escrito na tela.
+
+### 13.1 O que a sonda NÃO cobre, medido ao ligá-la
+
+Ligar o que existe foi o item; ampliar é outro commit. Mas a leitura do
+arquivo deixou o buraco medido, e ele não é pequeno.
+
+A sonda tem 29 medições em quatro blocos. O bloco do visitante `anon`
+varre **13 tabelas**. Ficam de fora **12**:
+
+`atividades` · `buscas` · `colecoes` · `comentarios` ·
+`curtidas_atividade` · `metas` · `midias` · `obras_notas` ·
+`seguidores` · `conversas_lidas` · `denuncias` · `em_alta`
+
+Três — `midias`, `buscas`, `em_alta` — são catálogo e provavelmente devem
+mesmo responder ao visitante; uma sonda para elas teria de afirmar isso,
+não negar. As outras nove, não. Duas pesam mais que o resto:
+`comentarios` e `obras_notas` carregam texto escrito por pessoa, e
+`denuncias` carrega o nome de quem denunciou — a tabela onde ser lido
+pelo denunciado é o pior resultado possível.
+
+E a cobertura funda é mais estreita que a rasa: o bloco que prova
+**escrita** (renomear, apagar, forjar `user_id` alheio) ataca só
+`obras`. As outras 25 tabelas nunca recebem um `PATCH` de estranho.
+
+Duas limitações do arquivo, para quem for ampliá-lo:
+
+- **Não tem `try/finally`.** O bloco do link público desliga o
+  `share_enabled` da conta A, confere, e religa. Um cancelamento no meio
+  deixa a conta entre os dois passos. O estrago fica dentro das contas
+  descartáveis da própria sonda — mas o `cancel-in-progress: false` do
+  job existe por causa disso, e é remendo, não conserto.
+- **Erro de rede sai como pilha crua.** Se o host não responder, o
+  `fetch` do `entrar()` rejeita sem tratamento e o Node morre com o
+  rastro inteiro, em vez do código 2 e da mensagem que o resto do arquivo
+  usa. Fica vermelho, que é o certo; fica ilegível, que não é.
