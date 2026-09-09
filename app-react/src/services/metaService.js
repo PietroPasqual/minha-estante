@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: meta semanal ----------
@@ -8,6 +9,12 @@ import { sb } from "../lib/supabase";
 // Aqui ela vira linha na tabela `metas` — uma por pessoa, só o dono lê e
 // escreve. Ver supabase/meta-semanal.sql.
 
+/** @typedef {import("../tipos/tabelas").Meta} Meta */
+
+/**
+ * @param {string} userId
+ * @returns {Promise<Pick<Meta, "alvo"|"semana"|"lidos">|null>}
+ */
 export async function buscarMeta(userId) {
   const { data, error } = await sb
     .from("metas")
@@ -22,6 +29,10 @@ export async function buscarMeta(userId) {
 // A linha nasce na primeira gravação e nunca é apagada. Decidir no
 // cliente se é uma coisa ou outra exigiria ler antes — e duas idas à
 // rede para cada capítulo marcado, que é o gesto mais repetido do app.
+/**
+ * @param {string} userId
+ * @param {Pick<Meta, "alvo"|"semana"|"lidos">} meta
+ */
 export async function salvarMeta(userId, { alvo, semana, lidos }) {
   const { data, error } = await sb
     .from("metas")

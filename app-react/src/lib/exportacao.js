@@ -88,6 +88,11 @@ export function arquivosEnviados({ perfil = [], obras = [], comentarios = [] } =
  * o mesmo princípio do resumo da importação — a ausência silenciosa é
  * que era o problema.
  */
+/**
+ * @param {{ dados?: Record<string, any[]>,
+ *           erros?: { o_que: string, motivo: string }[],
+ *           quando?: Date }} [entrada]
+ */
 export function montarCompleto({ dados = {}, erros = [], quando = new Date() } = {}) {
   const contagem = {};
   for (const chave of Object.keys(dados)) {

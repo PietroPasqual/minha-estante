@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: bloqueio ----------
@@ -23,6 +24,7 @@ import { sb } from "../lib/supabase";
 // painel. Antes disso o PostgREST responde 404/42883, e a diferença
 // importa: "ainda não instalado" não é "o bloqueio falhou". Mesmo
 // padrão do denunciaService e do notasService.
+/** @param {{code?: string, message?: string}|null|undefined} erro */
 const funcaoAusente = (erro) =>
   !!erro &&
   (erro.code === "42883" ||
@@ -96,6 +98,7 @@ export async function meusBloqueios() {
 // chegam cruas ("nao da para bloquear a si mesmo"). Traduzir aqui evita
 // pôr texto de banco na tela — e o que não se reconhece vira uma frase
 // genérica, nunca o erro cru, que costuma trazer nome de tabela.
+/** @param {{message?: string}|null|undefined} erro */
 function mensagem(erro) {
   const cru = String(erro?.message || "");
   if (/bloquear a si mesmo/i.test(cru)) return "Não dá para bloquear você mesmo.";

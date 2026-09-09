@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: apagar a conta ----------
@@ -21,6 +22,7 @@ import { sb } from "../lib/supabase";
 // última publicação tem de dizer o que falta, e não "algo deu errado".
 export const EXCLUSAO_NAO_PUBLICADA = "exclusao-nao-publicada";
 
+/** @param {{status?: number, name?: string, context?: {status?: number}}|null|undefined} erro */
 const naoPublicada = (erro) => {
   const status = erro?.status ?? erro?.context?.status;
   // 404 é a função que não existe. O `FunctionsFetchError` cobre o caso
@@ -42,8 +44,10 @@ export async function apagarConta() {
 
   if (error) {
     if (naoPublicada(error)) {
-      const e = new Error(
-        "A exclusão de conta ainda não foi publicada neste projeto. " + "Nada foi apagado."
+      const e = /** @type {Error & { code?: string }} */ (
+        new Error(
+          "A exclusão de conta ainda não foi publicada neste projeto. " + "Nada foi apagado."
+        )
       );
       e.code = EXCLUSAO_NAO_PUBLICADA;
       throw e;

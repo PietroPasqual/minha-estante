@@ -188,6 +188,25 @@
  */
 
 /**
+ * Uma linha de `public.metas` — ver supabase/meta-semanal.sql.
+ *
+ * Uma linha por pessoa, criada na primeira gravação e nunca apagada: é
+ * por isso que o `salvarMeta` usa `upsert` em vez de decidir entre
+ * insert e update, o que exigiria uma leitura antes de cada capítulo
+ * marcado.
+ *
+ * `semana` é a segunda-feira da semana corrente, em ISO — a chave que
+ * faz o contador zerar sozinho na virada em vez de precisar de um job.
+ *
+ * @typedef {object} Meta
+ * @property {string} user_id
+ * @property {number} alvo
+ * @property {string} semana
+ * @property {number} lidos
+ * @property {string} [updated_at]
+ */
+
+/**
  * Uma linha de `public.bloqueios` — ver supabase/bloqueio.sql.
  *
  * `bloqueador` NÃO está aqui, e a ausência é a regra: a política de

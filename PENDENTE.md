@@ -496,3 +496,53 @@ Duas limitações do arquivo, para quem for ampliá-lo:
   `fetch` do `entrar()` rejeita sem tratamento e o Node morre com o
   rastro inteiro, em vez do código 2 e da mensagem que o resto do arquivo
   usa. Fica vermelho, que é o certo; fica ilegível, que não é.
+
+---
+
+## 14. Os dois services que ficaram de fora do `@ts-check`
+
+O `npm run typecheck` verificava zero. Reproduzível em três linhas, e a
+saída era `0`:
+
+```
+cd app-react
+printf 'const n = 1;\nexport const x = n.naoExisteEsseMetodo();\n' > src/lib/__sonda.js
+npx tsc -p jsconfig.json --noEmit; echo "saída=$?"
+rm src/lib/__sonda.js
+```
+
+Agora **21 dos 23** arquivos de `src/services/` estão com `// @ts-check`
+e verdes. Faltam dois, e eles são o item.
+
+| arquivo | erros | por que ficou de fora |
+|---|---|---|
+| `capitulosService.js` | **105** | 42% do total sozinho |
+| `feedService.js` | **34** | |
+
+**Por que não entraram junto.** Um arquivo com dezenas de erros vira um
+diff que ninguém revisa de verdade — e o objetivo do verificador é
+encontrar defeito, não passar o CI.
+
+**E por que eles são os que valem mais.** Dos 250 erros da medição
+inicial, 195 eram `TS7006`/`TS7031` (parâmetro sem `@param`, que não é
+defeito). Mas **os 15 `TS18047` — "possibly null" — e a maior parte dos
+11 `TS2339` — "propriedade que não existe" — estão nesses dois**. São
+exatamente as duas classes capazes de esconder achado real:
+
+- `TS18047` é o `{ data: null, error }` que o PostgREST devolve em toda
+  falha, e que o cabeçalho do `jsconfig.json` nomeia como o risco;
+- `TS2339` é a classe do item 8 desta lista — coluna não pedida na
+  consulta, comparação que nunca aparecia.
+
+**Nos 17 que entraram, nenhum erro escondia defeito de comportamento.**
+Os quatro que pareciam achado eram limitação de inferência: literal de
+objeto que ganha propriedade depois (`statsService`), array vazio que
+infere `never[]` (`backupService`), `Error` sem `.code` (`contaService`)
+e `total > 0` com `total` possivelmente nulo (`buscaCompartilhadaService`
+— e `null > 0` já é `false`, então o código estava certo).
+
+**O que fazer quando pegar cada um:** ligar `@ts-check`, anotar, e
+**anotar aqui todo `TS18047`/`TS2339` que sobreviver à anotação** — esses
+são candidatos a defeito de verdade e merecem correção em commit
+separado, nunca junto da tipagem.
+

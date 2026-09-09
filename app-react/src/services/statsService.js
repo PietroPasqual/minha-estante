@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: Estatísticas ----------
@@ -5,6 +6,10 @@ import { sb } from "../lib/supabase";
 const SEMANA_MS = 7 * 864e5;
 
 // Segunda-feira da semana de uma data.
+/**
+ * @param {Date|string|number} d
+ * @returns {Date}
+ */
 export function inicioSemana(d) {
   const x = new Date(d);
   const dia = (x.getDay() + 6) % 7;
@@ -54,7 +59,14 @@ export async function leiturasPorSemana() {
 // A RLS não impede mandar `created_at`: a política de insert só exige
 // `auth.uid() = user_id`. E como a tabela não tem update nem delete, o
 // carimbo que entra é o que fica.
+/**
+ * @param {string} obraId
+ * @param {number} delta
+ * @param {string} [quando] só a fila offline manda — ver o comentário acima
+ * @param {string} [id] idem
+ */
 export async function registrarLeituraNoBanco(obraId, delta, quando, id) {
+  /** @type {{ obra_id: string, delta: number, created_at?: string, id?: string }} */
   const linha = { obra_id: obraId, delta };
   if (quando) linha.created_at = quando;
   // ---------- o id vem da FILA quando vem da fila ----------
@@ -83,6 +95,7 @@ export async function leiturasRecentes(dias = 182) {
 }
 
 // Todas as leituras de uma obra específica (histórico e ritmo).
+/** @param {string} obraId */
 export async function leiturasDaObra(obraId) {
   const { data, error } = await sb
     .from("leituras")

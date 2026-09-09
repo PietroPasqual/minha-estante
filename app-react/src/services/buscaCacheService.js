@@ -1,3 +1,4 @@
+// @ts-check
 import { chaveDeBusca, valeCachear, venceu, podar } from "../lib/buscaCache";
 import {
   escreverJson as escreverGuardado,
@@ -32,6 +33,7 @@ function ler() {
   return m && typeof m === "object" && !Array.isArray(m) ? m : {};
 }
 
+/** @param {Record<string, any>} mapa */
 function gravar(mapa) {
   // Sem espaço. Não chama `limparCache()` de propósito: aquilo apaga a
   // estante guardada e o histórico junto, e perder o cache da estante por
@@ -56,6 +58,7 @@ function gravar(mapa) {
 // regra é a que não depende dessa distinção: vazio nunca entra. O custo
 // é repetir a busca de um termo que realmente não existe; o custo do
 // contrário é o app mentir por um dia.
+/** @param {unknown} dados */
 const temResultado = (dados) => {
   if (dados === undefined || dados === null) return false;
   if (Array.isArray(dados)) return dados.length > 0;
@@ -66,6 +69,12 @@ const temResultado = (dados) => {
 // Devolve `undefined` quando não há nada aproveitável. Como só entra
 // resultado cheio, `undefined` aqui quer dizer sempre a mesma coisa:
 // "não sei, vá perguntar".
+/**
+ * @param {string} nome
+ * @param {string} tipo
+ * @param {number} [limite]
+ * @returns {any}
+ */
 export function lerBusca(nome, tipo, limite) {
   const chave = chaveDeBusca(nome, tipo, limite);
   if (!chave) return undefined;
@@ -78,6 +87,12 @@ export function lerBusca(nome, tipo, limite) {
 // ---------- Guardar ----------
 // Busca curta demais não entra (ver MINIMO), e resultado vazio tampouco
 // — ver o bloco acima, que é a parte que importa deste arquivo.
+/**
+ * @param {string} nome
+ * @param {string} tipo
+ * @param {number|undefined} limite
+ * @param {unknown} dados
+ */
 export function guardarBusca(nome, tipo, limite, dados) {
   const chave = chaveDeBusca(nome, tipo, limite);
   if (!chave || !valeCachear(nome) || !temResultado(dados)) return;
@@ -103,6 +118,14 @@ export function limparBuscas() {
 // cada uma das suas funções de busca — era isso, ou repetir
 // ler/guardar em volta de cada chamada, e o próximo lugar que buscasse
 // esqueceria de um dos dois.
+/**
+ * @template T
+ * @param {string} nome
+ * @param {string} tipo
+ * @param {number|undefined} limite
+ * @param {() => Promise<T>} buscar
+ * @returns {Promise<T>}
+ */
 export async function comCache(nome, tipo, limite, buscar) {
   const guardado = lerBusca(nome, tipo, limite);
   if (guardado !== undefined) return guardado;

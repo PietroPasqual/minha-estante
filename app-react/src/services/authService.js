@@ -1,9 +1,14 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 import { limparCache, limparDadosDaConta } from "../lib/cache";
 
 // ---------- Camada de serviço: Autenticação ----------
 // Isola login, cadastro, logout e recuperação de senha.
 
+/**
+ * @param {string} email
+ * @param {string} senha
+ */
 export async function login(email, senha) {
   const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
   if (error) throw error;
@@ -20,6 +25,12 @@ export async function login(email, senha) {
 // O `options.data` vira `user_metadata` do usuário do Auth: sobrevive à
 // confirmação por email, chega inteiro na primeira sessão, e é de lá que
 // o `useAuth` reivindica o @nick. Ver o comentário dele.
+/**
+ * @param {string} email
+ * @param {string} senha
+ * @param {string} displayName
+ * @param {string} [username]
+ */
 export async function cadastrar(email, senha, displayName, username) {
   const { data, error } = await sb.auth.signUp({
     email,
@@ -41,6 +52,7 @@ export async function logout() {
   if (error) throw error;
 }
 
+/** @param {string} email */
 export async function recuperarSenha(email) {
   const { error } = await sb.auth.resetPasswordForEmail(email, {
     redirectTo: window.location.origin + window.location.pathname,
