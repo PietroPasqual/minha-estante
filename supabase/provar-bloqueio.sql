@@ -90,6 +90,10 @@ begin
 
   insert into public.obras (id, user_id, name, chapter)
   values (gen_random_uuid(), b, 'Obra do Beto', 1) returning id into obr;
+  -- A também precisa de obra própria: a prova 16 mede o que o amigo C lê
+  -- da estante DE A, e sem linha nenhuma ela aprovaria o silêncio.
+  insert into public.obras (user_id, name, chapter, resenha)
+  values (a, 'Obra da Ana', 1, 'resenha privada da Ana');
 
   insert into public.atividades (id, user_id, tipo) values (gen_random_uuid(), b, 'iniciou')
   returning id into ata;
@@ -296,7 +300,64 @@ begin
   exception when insufficient_privilege then null;
   end;
 
-  raise notice 'as 14 provas do bloqueio passaram';
+  -- ---------- 15) o grafo de bloqueios não é consultável ----------
+  -- A `ha_bloqueio` é `security definer` e TEM de ser executável por
+  -- `authenticated`, senão as 14 políticas caem com "permission denied"
+  -- (foi medido). E toda função com EXECUTE vira RPC no PostgREST. Sem
+  -- a linha do `auth.uid()` lá dentro, qualquer pessoa logada consultava
+  -- quem bloqueou quem entre TERCEIROS — informação que ninguém infere
+  -- olhando a própria tela.
+  --
+  -- Esta prova é a que guarda aquela linha. Se ela cair, o oráculo volta
+  -- e nada mais avisa.
+  perform set_config('request.jwt.claim.sub', c::text, true);
+  if public.ha_bloqueio(a, b) then
+    raise exception '15a: C consultou o bloqueio entre A e B — o grafo virou oráculo';
+  end if;
+
+  -- E o contrário continua valendo para quem é parte: sem isto, alguém
+  -- "conserta" o 15a devolvendo `false` sempre, e a simetria morre
+  -- calada — o bloqueado voltaria a enxergar quem o bloqueou.
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  if not public.ha_bloqueio(a, b) then
+    raise exception '15b: A não enxerga o próprio bloqueio — a simetria quebrou';
+  end if;
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  if not public.ha_bloqueio(b, a) then
+    raise exception '15c: B não recebe `true` — é essa resposta que faz a simetria valer do lado dele';
+  end if;
+
+  -- ---------- 16) o "Só eu" continua valendo ----------
+  -- Esta prova não é sobre bloqueio. Ela está aqui porque a seção 5.9
+  -- deste arquivo REESCREVE as duas políticas de `obras` que o
+  -- `estante-visivel.sql` tinha criado — e a primeira versão da
+  -- reescrita esqueceu o `estante_visivel <> 'privado'`, apagando o
+  -- "Só eu" para todo amigo e todo colega de grupo. O relatório do
+  -- `estante-visivel.sql` confere isso, mas ele não roda de novo depois
+  -- do `bloqueio.sql`. Esta roda.
+  --
+  -- As duas metades importam: sem a primeira, a regressão volta; sem a
+  -- segunda, alguém "conserta" recusando tudo e apaga a estante do
+  -- amigo, que é o defeito oposto e igualmente calado.
+  reset role;
+  update public.perfis set estante_visivel = 'privado' where user_id = a;
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', c::text, true);
+  select count(*) into n from public.obras where user_id = a;
+  if n <> 0 then
+    raise exception '16a: com a estante em "Só eu", o amigo C leu % obra(s) de A', n;
+  end if;
+
+  reset role;
+  update public.perfis set estante_visivel = 'amigos' where user_id = a;
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', c::text, true);
+  select count(*) into n from public.obras where user_id = a;
+  if n = 0 then
+    raise exception '16b: com a estante em "amigos", o amigo C não lê nada — a política fechou demais';
+  end if;
+
+  raise notice 'as 16 provas do bloqueio passaram';
 end;
 $$;
 

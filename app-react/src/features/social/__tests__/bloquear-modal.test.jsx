@@ -108,6 +108,19 @@ describe("o que o banco garante", () => {
     expect(ate).toContain("x.bloqueador = b and x.bloqueado = a");
   });
 
+  // ---------- a linha que fecha o oráculo do grafo ----------
+  // A `ha_bloqueio` é `security definer` e TEM de ser executável por
+  // `authenticated`, senão as 14 políticas caem com "permission denied"
+  // — foi medido. E o PostgREST publica como RPC toda função com
+  // EXECUTE. Sem esta linha, qualquer pessoa logada consultava quem
+  // bloqueou quem entre TERCEIROS, o que ninguém infere olhando a
+  // própria tela. Foi um furo real desta implementação, achado revisando
+  // o próprio B2; ver PENDENTE.md 12.6.
+  it("a ha_bloqueio só responde sobre um par de quem pergunta", () => {
+    const corpo = sql.slice(sql.indexOf("create or replace function public.ha_bloqueio"));
+    expect(corpo.slice(0, corpo.indexOf("$$;"))).toContain("a = auth.uid() or b = auth.uid()");
+  });
+
   // Se o bloqueado lesse a linha, o bloqueio viraria notificação — e é
   // a notificação que provoca a retaliação que ele existe para evitar.
   it("só o bloqueador lê a tabela", () => {
@@ -119,6 +132,20 @@ describe("o que o banco garante", () => {
   // transação, e três chamadas do cliente não são uma transação.
   it("não existe insert direto em bloqueios", () => {
     expect(sql).not.toMatch(/create policy[^;]*on public\.bloqueios for insert/);
+  });
+
+  // ---------- a condição que a reescrita quase apagou ----------
+  // A seção 5.9 do bloqueio.sql REESCREVE as duas políticas de `obras`
+  // que o estante-visivel.sql tinha criado. A primeira versão da
+  // reescrita foi feita a partir do politicas-atuais.sql — um retrato
+  // de 01/08 — e por isso esqueceu o `estante_visivel <> 'privado'`,
+  // apagando o "Só eu" para todo amigo e todo colega de grupo. Ver
+  // PENDENTE.md 12.6.
+  it('as duas políticas de `obras` continuam respeitando o "Só eu"', () => {
+    const trecho = sql.slice(sql.indexOf('drop policy if exists "amigos podem ver obras"'));
+    const ocorrencias = (trecho.match(/estante_visivel/g) || []).length;
+    expect(ocorrencias).toBeGreaterThanOrEqual(2);
+    expect(trecho).toContain("<> 'privado'");
   });
 
   // A decisão do grupo: corta a visão, não expulsa. Se aparecer um

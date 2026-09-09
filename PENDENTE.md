@@ -377,18 +377,145 @@ resumo:
 
 ```
 -- no editor SQL do Supabase, nesta ordem
-supabase/bloqueio.sql          -- cria e costura; sai um relatório de 9 linhas
-supabase/provar-bloqueio.sql   -- 14 provas com três contas; dá rollback no fim
+supabase/bloqueio.sql          -- cria e costura; sai um relatório de 11 linhas
+supabase/provar-bloqueio.sql   -- 16 provas com três contas; dá rollback no fim
 ```
 
 Enquanto não rodar, o app se comporta como antes: o `bloqueioService`
 trata "função não existe" como *ainda não instalado* e não como falha, a
 lista de bloqueados fica vazia e o botão avisa em vez de quebrar.
 
-**Medido, e vale registrar como foi medido.** Os dois arquivos rodaram
-num Postgres 16 local montado do zero pelo `instalacao/instalar.sh` — o
-banco inteiro do repositório, não um esboço. Isso pegou **quatro
-defeitos** que a leitura não pegaria:
+### 12.5 O que o bloqueio NÃO alcança
+
+Escrito aqui para não virar descoberta depois:
+
+- **O link público (`?share=`) e a lista por link.** Quem abre um link
+  não tem conta, então não há quem bloquear. Quem quer fechar o link
+  desliga o link.
+- **O `nick_disponivel`.** Ele responde "ocupado" para o @nick de quem
+  bloqueou você — é a função do cadastro, e ela precisa dizer a verdade
+  sobre o que está livre. Então "some da busca" quer dizer *some da
+  busca*, e não *deixa de existir*.
+- **Conta nova.** Bloqueio é por `user_id`. Nenhum app resolve isso.
+- **O bloqueado descobre o próprio bloqueio.** Depois de bloquear, o
+  perfil some, o @nick não acha e os posts desaparecem — a ausência já
+  conta a história, e a função `ha_bloqueio(eu, quem-me-bloqueou)`
+  confirma. Ela **tem** de confirmar: é essa resposta que faz a simetria
+  valer do lado dele. Isso não é reparável aqui nem em app nenhum.
+  O que **foi** fechado, e era o furo de verdade, está logo abaixo.
+- **A contagem passa a depender de quem pergunta.** Um post com 8
+  curtidas mostra 7 para quem bloqueou um dos que curtiram. É o certo — a
+  contagem descreve o que a pessoa pode ver — e assusta quem for depurar
+  sem saber.
+
+---
+
+### 12.6 Dois furos que a revisão de segurança achou — e os dois eram meus
+
+Achados em 09/09/2026, revisando o próprio B2 antes de você rodar o SQL.
+Os dois já estão corrigidos, com prova e conferência.
+
+#### 12.6.1 O "Só eu" da estante tinha parado de valer — o pior dos dois
+
+A seção 5.9 do `bloqueio.sql` reescreve as duas políticas de `obras` que
+o `estante-visivel.sql` tinha criado. **Eu escrevi a reescrita a partir
+do `politicas-atuais.sql`** — que é um RETRATO datado de 01/08/2026 — em
+vez do `estante-visivel.sql`, que veio depois. O retrato não tinha a
+condição que o arquivo novo acrescentara, e ela sumiu:
+
+```sql
+and coalesce((select p.estante_visivel from public.perfis p
+               where p.user_id = obras.user_id), 'amigos') <> 'privado'
+```
+
+Efeito: quem pôs a estante em **"Só eu"** voltava a ser lido por todo
+amigo aceito e todo colega de grupo — e pela leitura CRUA da tabela, que
+devolve a linha inteira, com as colunas que a lista branca do
+`estante_do_perfil` deixa de fora de propósito: `resenha`,
+`resenha_spoiler`, `link`, `serie`. O app chega à tabela por esse caminho
+no `obrasDeVarios` e no `resumo_dos_amigos`.
+
+Medido, num banco montado do zero, com a Ana em `privado` e o Beto amigo:
+
+```
+select public.pode_ver_estante('<ana>');                  -->  f
+select resenha from public.obras where user_id='<ana>';   -->  'RESENHA PRIVADA DA ANA'
+```
+
+A função dizia não e a tabela dizia sim.
+
+**A lição, que vale além deste arquivo:** `politicas-atuais.sql` é uma
+foto do banco num dia, não a fonte da verdade. Quem reescreve política a
+partir dele herda o banco daquele dia — e o que veio depois some sem
+quebrar nada.
+
+**Por que ninguém pegou:** o `estante-visivel.sql` TEM um relatório que
+confere exatamente isso, mas ele não roda de novo depois do
+`bloqueio.sql`. Agora a conferência 11 e a prova 16 rodam.
+
+#### 12.6.2 A `ha_bloqueio` era um oráculo do grafo de bloqueios
+
+**O que estava errado.** A seção 2 do `bloqueio.sql` esconde a linha do
+bloqueado com uma política, e escreve por quê: *"se o bloqueado pudesse
+consultar a tabela, o bloqueio viraria uma notificação"*. Só que a
+função `ha_bloqueio` — que existe justamente para atravessar aquela
+política — respondia a mesma pergunta, sobre **qualquer par de
+pessoas**, para qualquer um logado.
+
+Medido, num banco com A tendo bloqueado B, entrando como B:
+
+```
+select count(*) from public.bloqueios;        -->  0    (a política segura)
+select public.ha_bloqueio('<B>', '<A>');      -->  t    (a função entrega)
+```
+
+E o PostgREST publica como RPC toda função com `EXECUTE`, então isso era
+um `POST /rest/v1/rpc/ha_bloqueio` com a chave `anon`, que está no
+bundle. Qualquer pessoa logada varria o grafo inteiro de quem bloqueou
+quem — **inclusive entre terceiros**, que é informação que ninguém
+consegue inferir olhando a própria tela.
+
+**Por que a correção não foi tirar o GRANT.** Foi a primeira tentativa e
+derruba tudo: expressão de política de RLS é avaliada com os privilégios
+de quem consulta, então sem o `EXECUTE` as 14 políticas caem com
+`permission denied for function ha_bloqueio`. Toda função usada dentro
+de política é obrigatoriamente chamável por RPC — não dá para esconder o
+endpoint, dá para estreitar a pergunta.
+
+**O conserto** é uma linha dentro da função: ela só responde sobre um par
+de que quem pergunta faz parte. As 14 políticas passam `auth.uid()` de um
+dos lados, então nenhuma mudou de comportamento; a consulta entre dois
+estranhos passou a ser sempre `false`.
+
+**Guardado por três coisas**, porque uma linha some fácil: a prova 15 do
+`provar-bloqueio.sql` (com os dois lados — que o terceiro não consulta E
+que quem é parte continua recebendo `true`, senão alguém "conserta"
+devolvendo `false` sempre e mata a simetria), a conferência 9 do
+relatório, e um teste no `bloquear-modal.test.jsx`.
+
+#### O que os dois dizem sobre o resto
+
+O B2 tinha 14 provas verdes, relatório verde e 18 testes verdes, e mesmo
+assim os dois furos passaram — porque todas essas conferências foram
+escritas por quem escreveu o código, contra o modelo mental de quem
+escreveu o código. Uma bateria de provas só cobre o que o autor pensou
+em perguntar.
+
+E os dois furos são de tipos diferentes, o que também vale registrar: o
+12.6.2 eu achei relendo o meu próprio arquivo com olhar de atacante; o
+12.6.1 — o mais grave — **eu não achei**, e ele saiu de uma revisão
+independente, que comparou cada uma das 14 políticas reescritas contra o
+arquivo original correspondente. Foi exatamente a comparação que eu não
+fiz, porque eu já "sabia" de onde tinha copiado.
+
+Hoje são 11 conferências no relatório e 16 provas. Um recurso de
+privacidade merece isso.
+
+**E antes dele, quatro outros — todos pegos rodando.** Os dois arquivos
+rodaram num Postgres 16 local montado do zero pelo
+`instalacao/instalar.sh` — o banco inteiro do repositório, não um
+esboço. Isso pegou, ainda na escrita do B2, **quatro defeitos** que a
+leitura não pegaria:
 
 1. a primeira versão recriava a política `"atividade publica e publica"`,
    que o `feed-desligado.sql` tinha derrubado **de propósito** — um
@@ -407,25 +534,6 @@ grupo. As duas sabotagens caem na prova certa.
 **Se ficar como está:** nada quebra, e o bloqueio não existe para o
 usuário — que é onde estávamos, com a diferença de que agora são dois
 comandos.
-
-### 12.5 O que o bloqueio NÃO alcança
-
-Escrito aqui para não virar descoberta depois:
-
-- **O link público (`?share=`) e a lista por link.** Quem abre um link
-  não tem conta, então não há quem bloquear. Quem quer fechar o link
-  desliga o link.
-- **O `nick_disponivel`.** Ele responde "ocupado" para o @nick de quem
-  bloqueou você — é a função do cadastro, e ela precisa dizer a verdade
-  sobre o que está livre. Então "some da busca" quer dizer *some da
-  busca*, e não *deixa de existir*.
-- **Conta nova.** Bloqueio é por `user_id`. Nenhum app resolve isso.
-- **A contagem passa a depender de quem pergunta.** Um post com 8
-  curtidas mostra 7 para quem bloqueou um dos que curtiram. É o certo — a
-  contagem descreve o que a pessoa pode ver — e assusta quem for depurar
-  sem saber.
-
----
 
 ## 13. A sonda de RLS está ligada no CI e espera quatro segredos
 

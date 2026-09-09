@@ -172,8 +172,16 @@ alter table public.bloqueios enable row level security;
 --
 -- Isso obriga toda verificação simétrica a passar pela `ha_bloqueio`,
 -- que roda como dono e não enxerga esta política. É de propósito: a
--- regra é aplicada em todo lugar, e o fato não é legível por quem sofre
--- o bloqueio.
+-- regra é aplicada em todo lugar.
+--
+-- ⚠️ Mas esta política SOZINHA não entrega o que a frase acima parece
+-- prometer, e a primeira versão do arquivo não dizia isso. A
+-- `ha_bloqueio` precisa ser executável por `authenticated` (senão as 14
+-- políticas caem), e o PostgREST publica como RPC tudo que tem EXECUTE
+-- — então a pergunta que esta política recusa continuava sendo
+-- respondida pela função, ao lado. O conserto está no bloco de aviso da
+-- seção 3, com a medição; leia-o antes de mexer em qualquer uma das
+-- duas.
 revoke all on public.bloqueios from anon;
 revoke insert, update, delete on public.bloqueios from authenticated;
 grant  select, delete on public.bloqueios to authenticated;
@@ -222,6 +230,52 @@ drop policy if exists "cada um bloqueia por si" on public.bloqueios;
 -- `stable` e `set search_path = ''` pelas razões de sempre: uma
 -- avaliação por consulta em vez de uma por linha, e nomes qualificados
 -- obrigatórios numa função que roda com os privilégios do dono.
+--
+-- ============================================================
+--  ⚠️ A LINHA DO `auth.uid()`, e o furo que ela fecha
+-- ============================================================
+-- A primeira versão desta função não tinha a terceira linha do `select`.
+-- Sem ela, o arquivo se contradizia: a seção 2 esconde a linha do
+-- bloqueado com uma política, e esta função — que existe justamente
+-- para ATRAVESSAR aquela política, e que precisa ser executável por
+-- `authenticated` — respondia a pergunta em texto puro, sobre QUALQUER
+-- par de pessoas.
+--
+-- Medido, num banco com A tendo bloqueado B:
+--
+--     -- entrando como B, o bloqueado:
+--     select count(*) from public.bloqueios;              -->  0
+--     select public.ha_bloqueio('<B>', '<A>');            -->  t
+--
+-- E o PostgREST publica toda função com EXECUTE como RPC, então isso é
+-- um `POST /rest/v1/rpc/ha_bloqueio {"a":"…","b":"…"}` com a chave
+-- `anon`, que está no bundle. Qualquer pessoa logada podia varrer o
+-- GRAFO INTEIRO de quem bloqueou quem — inclusive entre terceiros, que
+-- é informação que ninguém consegue inferir olhando a própria tela.
+--
+-- ---------- por que a correção não é tirar o GRANT ----------
+-- Foi a primeira tentativa, e ela quebra tudo: uma expressão de política
+-- de RLS é avaliada com os privilégios de QUEM CONSULTA, então revogar o
+-- EXECUTE derruba as 14 políticas com "permission denied for function
+-- ha_bloqueio". Toda função usada dentro de política é, obrigatoriamente,
+-- chamável por RPC. Não dá para esconder o endpoint; dá para estreitar
+-- a pergunta.
+--
+-- Daí a linha: a função só responde sobre um par de que QUEM PERGUNTA
+-- faz parte. Todas as 14 políticas passam `auth.uid()` de um dos lados,
+-- então nenhuma muda de comportamento. E `ha_bloqueio('<C>','<D>')`
+-- entre dois estranhos passa a ser sempre `false`.
+--
+-- ---------- o que ela NÃO fecha, e é honesto dizer ----------
+-- O bloqueado ainda descobre o PRÓPRIO bloqueio: `ha_bloqueio(eu, A)`
+-- continua devolvendo `true`, e tem de continuar — é essa resposta que
+-- faz a simetria valer para o lado dele.
+--
+-- E isso não é reparável, nem aqui nem em app nenhum: depois de um
+-- bloqueio o perfil some, o @nick não acha e os posts desaparecem. A
+-- ausência já conta a história. O que dava para fechar — e é o que esta
+-- linha fecha — é a diferença entre "eu consigo inferir o meu" e "eu
+-- consulto o de todo mundo". Está registrado no PENDENTE.md 12.5.
 create or replace function public.ha_bloqueio(a uuid, b uuid)
 returns boolean
 language sql
@@ -231,6 +285,11 @@ set search_path = ''
 as $$
   select a is not null
      and b is not null
+     -- Só sobre um par de que quem pergunta faz parte. Ver o bloco
+     -- acima: sem esta linha a função vira um oráculo do grafo de
+     -- bloqueios, e as 14 políticas continuam funcionando igual porque
+     -- todas passam `auth.uid()` de um dos lados.
+     and (a = auth.uid() or b = auth.uid())
      and exists (
        select 1 from public.bloqueios x
         where (x.bloqueador = a and x.bloqueado = b)
@@ -658,12 +717,51 @@ create policy "quem ve a obra ve as curtidas" on public.curtidas for select
 -- duas cobrem a leitura direta da tabela, que é o que o
 -- `obrasDeVarios` e o `resumo_dos_amigos` fazem. A de grupo é a que
 -- cumpre a decisão do grupo na leitura crua.
+--
+-- ============================================================
+--  ⚠️ O `coalesce` DO `estante_visivel` NÃO É OPCIONAL
+-- ============================================================
+-- A primeira versão destas duas políticas não tinha a segunda condição,
+-- e o efeito era apagar o "Só eu" da estante.
+--
+-- A causa foi ler a fonte errada: escrevi a reescrita a partir do
+-- `politicas-atuais.sql`, que é um RETRATO datado de 01/08/2026, e não a
+-- partir do `estante-visivel.sql`, que veio depois e acrescentou
+-- exatamente esta condição às duas. O retrato é uma foto do banco num
+-- dia; ele não é a fonte da verdade, e quem reescreve política a partir
+-- dele herda o banco daquele dia.
+--
+-- Medido, num banco montado do zero, com a Ana em `estante_visivel =
+-- 'privado'` e o Beto como amigo aceito:
+--
+--     select public.pode_ver_estante('<ana>');   -->  f   (a função recusa)
+--     select resenha from public.obras
+--      where user_id = '<ana>';                  -->  'RESENHA PRIVADA DA ANA'
+--
+-- Ou seja: a função dizia não e a tabela dizia sim. E a leitura crua é
+-- justamente a que devolve a LINHA INTEIRA, com as colunas que a lista
+-- branca do `estante_do_perfil` deixa de fora de propósito — `resenha`,
+-- `resenha_spoiler`, `link`, `serie`. O app chega à tabela por esse
+-- caminho no `obrasDeVarios` e no `resumo_dos_amigos`.
+--
+-- O `estante-visivel.sql` tem um relatório que confere isto, mas ele não
+-- roda de novo depois deste arquivo — por isso a regressão era silenciosa,
+-- e por isso a conferência 11 da seção 6 e a prova 16 existem.
+--
+-- O `coalesce` também não é enfeite: quem tem obra e nunca abriu as
+-- Configurações não tem linha em `perfis`, e sem o padrão o `<> 'privado'`
+-- compararia com nulo e apagaria a estante dessa pessoa para os amigos
+-- dela. O motivo está escrito no estante-visivel.sql.
 drop policy if exists "amigos podem ver obras"      on public.obras;
 drop policy if exists "colegas de grupo veem obras" on public.obras;
 
 create policy "amigos podem ver obras" on public.obras for select
   using (
     not public.ha_bloqueio((select auth.uid()), obras.user_id)
+    and coalesce(
+      (select p.estante_visivel from public.perfis p where p.user_id = obras.user_id),
+      'amigos'
+    ) <> 'privado'
     and exists (
       select 1 from public.amizades a
       where a.status = 'aceita'
@@ -671,9 +769,16 @@ create policy "amigos podem ver obras" on public.obras for select
           or (a.para = (select auth.uid()) and a.de = obras.user_id)))
   );
 
+-- "Sem isto, 'Só eu' seria mentira para quem participa de um grupo — e
+-- entrar num grupo é bem mais fácil que virar amigo de alguém." A frase
+-- é do estante-visivel.sql, e continua valendo palavra por palavra.
 create policy "colegas de grupo veem obras" on public.obras for select
   using (
     not public.ha_bloqueio((select auth.uid()), obras.user_id)
+    and coalesce(
+      (select p.estante_visivel from public.perfis p where p.user_id = obras.user_id),
+      'amigos'
+    ) <> 'privado'
     and exists (
       select 1 from public.grupo_membros a
       join public.grupo_membros b on a.grupo_id = b.grupo_id
@@ -807,7 +912,30 @@ union all select 8, 'as 14 politicas costuradas chamam ha_bloqueio',
                  like '%ha_bloqueio%')
        end
 
-union all select 9, 'anon nao chama nada disto',
+union all select 9, 'ha_bloqueio so responde sobre quem pergunta',
+  -- A linha que impede o grafo de bloqueios de ser consultável por
+  -- terceiro. Ela não dá para conferir por GRANT (a função TEM de ser
+  -- executável por `authenticated`), então o que se confere é que ela
+  -- continua escrita. Ver o bloco de aviso da seção 3.
+  case when (select pg_get_functiondef(p.oid) from pg_proc p
+              join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'public' and p.proname = 'ha_bloqueio')
+            like '%a = auth.uid() or b = auth.uid()%'
+       then 'ok' else 'ORACULO DO GRAFO' end
+
+union all select 11, 'as duas politicas de obras respeitam o "So eu"',
+  -- O `estante-visivel.sql` acrescentou o `estante_visivel <> privado` a
+  -- estas duas, e este arquivo as reescreve. Um `drop`+`create` que
+  -- esqueça a condição apaga o "Só eu" sem quebrar nada — foi o que
+  -- aconteceu na primeira versão. O relatório daquele arquivo não roda
+  -- de novo depois deste; esta linha roda.
+  case when (select count(*) from pg_policy
+              where polrelid = 'public.obras'::regclass
+                and polname in ('amigos podem ver obras', 'colegas de grupo veem obras')
+                and pg_get_expr(polqual, polrelid) like '%estante_visivel%') = 2
+       then 'ok' else 'O "SO EU" FUROU' end
+
+union all select 10, 'anon nao chama nada disto',
   case when not exists (
          select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
           where n.nspname = 'public'
