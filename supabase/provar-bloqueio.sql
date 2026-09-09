@@ -361,4 +361,32 @@ begin
 end;
 $$;
 
+-- ---------- o sinal de aprovação, e por que ele fica AQUI ----------
+-- A versão original terminava no `raise notice` acima e mais nada. No
+-- `psql` isso basta — ele imprime NOTICE. O editor SQL do painel do
+-- Supabase NÃO imprime: ele mostra conjuntos de resultado, e um arquivo
+-- que só levanta NOTICE aparece lá como "Success. No rows returned".
+-- Quem rodasse pelo painel via a MESMA tela para "as 16 provas
+-- passaram" e para "o bloco nem chegou ao fim".
+--
+-- ---------- e por que DENTRO da transação, e não depois ----------
+-- A primeira tentativa de conserto pôs este `select` depois do
+-- `rollback`. Medido, e estava errado: com a `ha_bloqueio` sabotada, a
+-- prova 15a levantou exceção E A LINHA DE APROVAÇÃO APARECEU ASSIM
+-- MESMO, porque um cliente sem `ON_ERROR_STOP` segue para o próximo
+-- comando depois do erro. Seria trocar um sinal mudo por um que mente,
+-- que é pior.
+--
+-- Aqui dentro ele não tem como mentir: qualquer `raise exception` acima
+-- deixa a transação em estado abortado, e no Postgres TODO comando
+-- seguinte dentro dela falha com "current transaction is aborted" até
+-- o `rollback`. Então ou a linha aparece porque as 16 passaram, ou não
+-- aparece — não existe terceiro caso, e não depende do cliente.
+--
+-- As linhas já enviadas ao cliente não voltam com o `rollback`: o
+-- resultado aparece na tela e o banco continua sem uma linha nova.
+select 'as 16 provas do bloqueio passaram' as resultado,
+       16                                  as provas,
+       'nenhuma linha ficou no banco'      as limpeza;
+
 rollback;
