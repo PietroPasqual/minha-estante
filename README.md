@@ -1,13 +1,47 @@
 # Estanty 📚
 
 > O app se chamava **Minha Estante** e o repositório guardou o nome antigo.
-> O produto, o domínio (`estanty.com.br`) e tudo que aparece na tela são Estanty.
+> O produto, os domínios (`estanty.com.br` e `estanty.com`) e tudo que
+> aparece na tela são Estanty.
 
 Sua estante pessoal para acompanhar mangás, manhwas, séries, animes, doramas,
 filmes e livros — com capítulos, notas, tags, favoritos, amigos, grupos e chat
-em tempo real.
+em tempo real. E, hoje, também descoberta de obras novas, sessão de leitura
+com cronômetro, diário, conquistas e a estante aberta por link para quem
+você quiser.
 
-Site no ar: https://estanty.com.br
+Site no ar, pelos dois endereços:
+
+- **https://estanty.com.br**
+- **https://estanty.com**
+
+É o mesmo app nos dois: um projeto só no Cloudflare Pages, um build só, um
+banco só. A conta é a mesma e os dados são os mesmos, venha a pessoa por
+onde vier.
+
+**O que não atravessa de um endereço para o outro é o que o navegador guarda
+por domínio.** `localStorage` é por origem, e é lá que moram a sessão
+(`sb-<ref>-auth-token`), o tema, as preferências (`estante:tab`,
+`estante:view`, `meta:alvo`…), a fila de escrita offline (`sync:fila`) e a
+cópia local da estante (`cache:obras:<user_id>`). Quem estava logado no
+`.com.br` e abre o `.com` cai na tela de entrada: não é conta diferente, é
+depósito diferente. Vale a pena mandar sempre o mesmo endereço para quem
+pede o link — e é mais um motivo para o canônico existir.
+
+O **`.com.br` é o endereço canônico**, e isso não está numa configuração do
+painel: está em três arquivos versionados, que são os que precisam falar de
+UM endereço só.
+
+| Arquivo | O que aponta para o canônico |
+|---|---|
+| `app-react/index.html` | `og:url` e `og:image` — o cartão que o WhatsApp e o Discord mostram |
+| `app-react/public/robots.txt` | a linha `Sitemap:` |
+| `app-react/public/.well-known/security.txt` | o campo `Canonical:` |
+
+Se um dia o canônico mudar de lado, são esses três lugares — mais o
+`app-react/public/sitemap.xml` — que mudam junto. Deixar os dois endereços
+servindo o mesmo conteúdo sem um canônico é o que faz o buscador tratar o
+site como duas cópias e dividir o que ele aprendeu entre as duas.
 
 ---
 
@@ -15,9 +49,68 @@ Site no ar: https://estanty.com.br
 
 ```
 app-react/     o app  ← é isto que está no ar
-supabase/      SQL de configuração do banco e do storage
+supabase/      SQL do banco e do storage, Edge Functions e a instalação do zero
+docs/          auditorias, entregas e as capturas de tela (antes e depois)
 legacy/        a primeira versão, congelada (não é usada)
+PENDENTE.md    o que está parado e esperando o quê (segredo, deploy, decisão)
 ```
+
+## O que o app faz hoje
+
+Quatro seções, que são os quatro botões da navegação: **Estante**,
+**Social**, **Em alta** e **Perfil** (`lib`, `social`, `alta`, `perfil` no
+endereço — ver `app-react/src/lib/rota.js`).
+
+**Estante.** Seis tipos de obra — mangá/manhwa, série, anime, dorama, filme
+e livro —, cada um com a sua unidade de progresso: capítulo, episódio,
+minuto ou página. A coluna do banco é a mesma (`chapter`) nos seis; quem diz
+o que ela significa é o mapa `TIPOS` em `lib/helpers.js`. Quatro status
+(Lendo, Começar, Em pausa, Finalizado), favoritos, tags, nota, sinopse,
+capa, pastas (obras com a mesma série), três visualizações (lista, grade,
+compacta), busca, filtros e ordenação. Por obra: histórico, anotação
+privada, resenha, releituras e a data em que você terminou cada leitura.
+
+**Sessão de leitura.** Um cronômetro que existe de dois jeitos — o **Modo
+Foco**, que esconde o resto do app, e o painel flutuante, que convive com a
+navegação. E a **janelinha**: Picture-in-Picture, o mesmo do vídeo, com um
+`<canvas>` desenhando obra, capítulo e cronômetro — é o que permite sair do
+site no celular e continuar vendo o tempo correr por cima do outro app. A
+explicação inteira, inclusive o que a web não deixa fazer, está no cabeçalho
+de `lib/janelinha.js`.
+
+**Em alta (descoberta).** Três listas, e cada nome descreve o número que
+está embaixo dele: *Em alta esta semana* (quantas PESSOAS distintas mexeram
+na obra em sete dias — não "mais lidas", porque o app não conta capítulo por
+obra), *As mais populares de sempre* e *Para você*, que lê a sua estante e
+escreve no card a regra que trouxe cada sugestão. Mais a busca no catálogo
+(AniList, MangaDex, MangaUpdates, TMDB e Open Library), com a ficha da obra
+e o botão de adicionar.
+
+**Social.** Amigos por @nick, grupos, chat de um para um e de grupo em tempo
+real, **Trilha** (comparar capítulo a capítulo com quem lê o mesmo),
+ranking, sugestões de gente por gosto em comum, seguir, e denunciar perfil,
+obra ou mensagem.
+
+> O **Feed** está desligado: o código continua no repositório (`FeedCard`,
+> `NovoPostModal`, `atividades.sql`, `resenhas.sql`, `repost.sql`), e não há
+> botão que leve até ele. Desligar a tela não fechava a leitura no banco —
+> quem fecha é o `supabase/feed-desligado.sql`.
+
+**Perfil.** Foto e bio, título escolhido entre as conquistas desbloqueadas,
+43 conquistas, estatísticas (gráfico semanal, gêneros, anos, notas, tempo),
+sequência de leitura com marcos, meta semanal, diário de leitura (o que você
+começou, recomeçou e terminou, mês a mês), roleta para sortear o que ler,
+backup para exportar e importar, importação do AniList e do MyAnimeList,
+cartão de apoio e apagar a conta.
+
+**Compartilhar.** A estante inteira por link (`?share=`) ou uma pasta só
+(`?lista=`), sempre desligado por padrão. Quem lê o link vê a prévia certa —
+"A estante do Fulano — 39 obras" — porque uma Function da borda troca as
+metas de Open Graph antes de o HTML sair.
+
+**No celular.** É um PWA: dá para instalar, abre offline, e o que você
+marcou sem rede entra numa fila que sobe sozinha quando ela volta. Push de
+capítulo novo, para quem autorizar.
 
 ## Rodar na sua máquina
 
@@ -40,15 +133,45 @@ npm test             # roda uma vez e sai
 npm run test:watch   # fica observando os arquivos
 ```
 
-São 1497 testes em Vitest, cobrindo a lógica pura (`lib/`), a camada de dados
-(`services/`), o estado global (`store/`) e as telas críticas. O GitHub Actions
-roda `npm test` e `npm run build` a cada push — o resultado aparece no commit e
-no PR.
+São **4.982 testes em 389 arquivos**, em Vitest, cobrindo a lógica pura
+(`lib/`), a camada de dados (`services/`), o estado global (`store/`) e as
+telas críticas. O número sobe a cada semana; para o de hoje, rode `npm test`
+— a última linha da saída é ele.
+
+Os outros comandos, todos rodando de `app-react/`:
+
+```bash
+npm run lint          # ESLint (src, scripts, plugins, functions)
+npm run format:check  # Prettier, só conferindo
+npm run typecheck     # tsc --noEmit sobre o JSDoc (jsconfig.json)
+npm run test:coverage # os testes com relatório de cobertura
+npm run build         # gera dist/
+npm run orcamento     # o peso do bundle contra o teto de orcamento.json
+```
+
+O **`npm run orcamento`** é uma trava, não um relatório: `orcamento.json`
+guarda o teto em bytes gzipados e o que foi medido da última vez, e subir o
+teto exige escrever no próprio arquivo por que ele subiu. Num app que abre
+no celular, o peso é o número que escorrega em silêncio se ninguém o
+segurar.
+
+O GitHub Actions (`.github/workflows/ci.yml`) roda tudo na ordem —
+`npm ci`, `npm audit --omit=dev --audit-level=high`, lint, formatação,
+tipos, testes com cobertura, build e orçamento — a cada push na `main` e a
+cada PR que sai do rascunho. PR em rascunho recebe o evento e **não** aluga
+runner: o CI se paga quando o conjunto está pronto.
+
+Há um segundo fluxo, o `varredura.yml`, que abre o app num navegador de
+verdade (Playwright) e procura duas coisas que teste de unidade não alcança:
+`position: fixed` preso num ancestral transformado, e página mais larga que
+a janela. Ele mora fora do `ci.yml` porque o Playwright são ~200 MB que
+ninguém que só quer rodar o Estanty deveria baixar.
 
 ## Publicar
 
-**Cloudflare Pages**, a partir deste repositório. O domínio próprio
-(`estanty.com.br`) sobe por aqui.
+**Cloudflare Pages**, a partir deste repositório. Os dois domínios próprios
+(`estanty.com.br` e `estanty.com`) sobem por aqui, do mesmo projeto e do
+mesmo build.
 
 > O Netlify também publicava, e saiu. O `netlify.toml` foi junto: ele
 > descrevia o build de um provedor que não existe mais, e o redirect de
@@ -120,9 +243,18 @@ delas exige um deploy novo — salvar no painel não basta.
 > explicando exatamente isso (`components/AvisoConfig.jsx`) — se ele aparecer,
 > é isso.
 
-O domínio já está registrado na mesma conta Cloudflare: depois que o Pages
-publicar pelo menos uma vez, *Custom domains* no projeto cria o registro DNS
-sozinho — não precisa copiar CNAME à mão.
+### Os dois endereços
+
+Os domínios já estão registrados na mesma conta Cloudflare: depois que o
+Pages publicar pelo menos uma vez, *Custom domains* no projeto cria o
+registro DNS sozinho — não precisa copiar CNAME à mão. É a mesma tela para
+os dois, e é ali que `estanty.com` e `estanty.com.br` são anexados ao mesmo
+projeto.
+
+Um endereço a mais no Pages não custa build nem deploy: o Cloudflare serve o
+mesmo `dist/` para os dois nomes. O que ele **não** faz sozinho é escolher
+qual dos dois é o canônico — quem escolhe são os arquivos da tabela lá em
+cima, e por isso eles não podem ser esquecidos quando o assunto voltar.
 
 ### Node
 
@@ -144,7 +276,7 @@ declarado pelo `@supabase/supabase-js`.
 - **App:** React 18, Vite, Zustand, Motion
 - **Backend:** Supabase (PostgreSQL, Auth, Storage, Realtime)
 - **Testes:** Vitest + Testing Library
-- **Hospedagem:** Cloudflare Pages (domínio próprio `estanty.com.br`)
+- **Hospedagem:** Cloudflare Pages (domínios próprios `estanty.com.br` e `estanty.com`)
 
 ## Banco de dados
 
@@ -154,7 +286,7 @@ painel:
 - **`conferir.sql`** — não muda nada: diz o que já está aplicado e o que falta
 - **`rodar-tudo.sql`** — as correções e melhorias pendentes num arquivo só,
   com um relatório no fim dizendo o que ficou de pé. **É este que você roda.**
-- `esquema-atual.sql` — retrato das 11 tabelas, funções, chaves e índices
+- `esquema-atual.sql` — retrato das 22 tabelas, funções, chaves e índices
 - `politicas-atuais.sql` — retrato de todas as políticas RLS
 - `correcoes-seguranca.sql` — o que a auditoria de RLS apontou, explicado bloco
   a bloco (já está dentro do `rodar-tudo.sql`)
@@ -222,7 +354,115 @@ painel:
 Os dois "retratos" são registro do que está em produção, exportados do banco
 (`information_schema`, `pg_policies`, `pg_constraint`, `pg_indexes`): servem
 para revisar as regras de acesso lendo o repositório, sem abrir o painel. Para
-um dump gerado pelo próprio Postgres, `npx supabase db dump`.
+um dump gerado pelo próprio Postgres, `npx supabase db dump`. Quem refaz o
+retrato é o **`gerar-esquema-atual.sql`**: cole no editor, rode, e ele devolve
+o conteúdo inteiro do `esquema-atual.sql` numa célula de texto, para copiar
+por cima do arquivo — retrato escrito à mão envelhece sem avisar.
+
+### O social, a descoberta e o perfil
+
+O que as seções Social, "Em alta" e Perfil leem. A ordem importa: boa parte
+depende do primeiro.
+
+- **`atividades.sql`** — a linha do tempo do que cada pessoa fez. É a base de
+  todos os de baixo. Por decisão registrada no próprio arquivo, ele **não**
+  gera evento por capítulo: quem lê 12 numa noite mataria o feed de todo mundo
+- `feed-preferencias.sql` — a lista do que cada pessoa publica. Anda junto com
+  o de cima: a tabela sem esta coluna publicaria tudo, e "tudo" não é o padrão
+  deste app
+- `curtidas-atividade.sql`, `comentarios.sql`, `repost.sql`, `postou.sql` —
+  curtir, comentar, repostar e publicar sem obra nenhuma
+- **`repost-fix-recursao.sql`** — o conserto do anterior: a política de INSERT
+  passou a consultar a própria `atividades`, e o Postgres recusa o ciclo com
+  *"infinite recursion detected in policy"*. Sem ele, **nenhuma** publicação no
+  feed funciona — não só o repost
+- `contagens-do-feed.sql` — curtida, comentário e repost contados no banco. Um
+  post com 500 comentários baixava 500 linhas para produzir um número
+- `posts-storage-setup.sql` — o balde da imagem do post
+- `resenhas.sql` — a resenha, que é coluna em `obras` e não linha em
+  `atividades`: o feed é um log (fato gravado, sem UPDATE), e resenha se
+  reescreve
+- `seguidores.sql` — seguir, convivendo com a amizade que já existe: são dois
+  níveis, e um não substitui o outro. Cria também `perfis.visibilidade`
+- `feed-publico.sql` — faz `publico` valer para o feed, e não só para o perfil
+- `visibilidade-publica-padrao.sql` — público passa a ser o padrão
+- `estante-visivel.sql` — a estante ganha eixo próprio (`perfis.estante_visivel`),
+  em vez de ficar presa à política "amigos podem ver obras"
+- `sugestoes-de-perfil.sql` — sugerir gente por gosto em comum, em vez de só
+  achar quem já se conhece pelo @nick
+- `resumo-dos-amigos.sql` — o ranking e a Trilha contados no banco. Antes o app
+  baixava TODA obra de TODO amigo para somar no navegador
+- `nao-lidas.sql` — a mensagem não lida sobrevive a fechar o app
+- `criar-grupo-transacional.sql` — criar grupo e membros numa transação só, em
+  vez de três idas ao servidor com um "desfaz" que também pode falhar
+- `chat-em-escala.sql` — **não é urgente e não muda nada visível**: os índices
+  medidos para o dia em que a conversa passar de algumas centenas de mensagens
+- `em-alta.sql` — a tabela pronta do "Em alta esta semana" e o `pg_cron` que a
+  preenche
+- `populares-de-sempre.sql` — a irmã sem janela de tempo do de cima
+- `notas-comunidade.sql` — a média das notas dadas aqui dentro, para a sugestão
+  de mangá não ficar sem ★ só porque o MangaDex não devolve pontuação
+- `catalogo-retroativo.sql` — liga ao catálogo as obras que já existiam. Sem
+  `midia_id`, toda pergunta sobre gente ("o que temos em comum?") sai vazia
+- `finalizacoes.sql` — a data em que você terminou cada leitura. **Não bloqueia
+  nada**: sem ele o app funciona igual, só o "terminei em 12/03" não aparece
+- `listas-no-perfil.sql` — as listas publicadas aparecem no perfil de quem as
+  publicou
+- `titulo-perfil.sql` — o selo ao lado do nome deixa de ser a palavra "Leitor"
+  escrita no código e passa a ser escolhido entre as conquistas
+- `denuncias.sql` e `denuncias-denunciante-anulavel.sql` — denunciar perfil,
+  obra e mensagem; e o `denunciante_id` aceitando nulo, que é o primeiro passo
+  da exclusão de conta (a denúncia fica, a ligação com a pessoa não)
+- **`feed-desligado.sql`** — a tela do Feed saiu do app, e desligar a tela não
+  fecha o que ela abria no banco. É este arquivo que fecha
+
+### Acesso, RLS e integridade
+
+- **`rls-ligada.sql`** — liga a RLS em todas as tabelas de `public`. Política
+  sem RLS ligada não vale nada: fica escrita, e o Postgres não a consulta
+- **`fechar-anon.sql`** — tira o EXECUTE do papel `anon` das funções que só o
+  app logado usa. O `revoke ... from public` não bastava: o Supabase concede o
+  direito diretamente ao `anon`
+- **`integridade.sql`** — os limites do app passam a existir no banco. Os que
+  moram só no JavaScript se contornam com uma linha de `curl`, e nem precisa de
+  má intenção: um import mal formatado grava capítulo negativo do mesmo jeito
+- `rls-uma-vez-por-consulta.sql` — `(select auth.uid())` no lugar de
+  `auth.uid()`: mesma resposta, uma execução por consulta em vez de uma por
+  linha varrida
+- `politicas-faltantes.sql` — as políticas que o retrato do banco não guarda.
+  Só serve para montar um banco novo; em produção cada migração já criou a sua
+- `storage-completo.sql` — os três baldes com limite e tipo. O `capas` era
+  usado desde sempre e não estava versionado em lugar nenhum: um projeto novo
+  subia sem ele e o envio de capa falhava sem explicação
+
+### Faxina e acompanhamento
+
+Nenhum destes é pré-requisito de deploy.
+
+- `crescimento.sql` — duas consultas para saber se o app está crescendo, lendo
+  o próprio banco (o painel do plano gratuito só guarda 1 dia)
+- `limpar-capas-mangadex.sql` — apaga as `cover_url` do MangaDex que viraram um
+  cartão escrito "You can read the at MANGADEX". O app já não grava mais essas
+- **`limpar-leituras-invalidas.sql`** — **o único arquivo do repositório que
+  APAGA linhas**, e ele não roda sozinho: as partes 3 e 4 estão comentadas de
+  propósito. Rode o backup e a conferência, olhe o resultado, e só então
+  descomente
+
+### Montar o banco do zero
+
+`supabase/instalacao/` responde a uma pergunta que ninguém tinha como
+responder antes: **o repositório sozinho monta o banco?** Precisa de um
+Postgres descartável — não aponte para produção:
+
+```bash
+supabase/instalacao/instalar.sh "$DB"
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas.sql
+```
+
+O `ordem.txt` diz a ordem em que os arquivos entram, o `nao-instala.txt`
+registra o que fica de fora e por quê, e o `provas.sql` confere o resultado.
+A resposta, quando o diretório nasceu, era **não** — em dois pontos, que é o
+que o teste descobriu.
 
 ## Edge Functions
 
@@ -257,6 +497,11 @@ nada de ninguém. Publicar com a flag desfaz isso.
 
 - `avisar-capitulos` — agendada por cron, manda push de capítulo novo.
   Exige o cabeçalho `x-cron-secret`; ver `supabase/README-push.md`
+- `apagar-conta` — apaga a conta de quem pediu. Precisa do segredo
+  `SUPABASE_SERVICE_ROLE_KEY`, que é a chave que ignora a RLS e abre o banco
+  inteiro — e é exatamente por isso que a exclusão não pode acontecer no
+  navegador. O que fica e o que sai está decidido, item a item, em
+  `supabase/EXCLUSAO-DE-CONTA.md`
 - `buscar-mangadex` — repassa consultas à API do MangaDex, que não
   libera acesso direto do navegador. Lista fechada de rotas: sem ela,
   `path` livre a transformaria num proxy aberto
@@ -340,3 +585,20 @@ não tem relação com o do `legacy/app-atual/index.html`.
 Duas chaves novas que o app antigo não tinha, caso sejam úteis para ela:
 `sync:fila` (escritas guardadas offline) e `cache:obras:<user_id>` (cópia local
 da estante).
+
+## Onde está escrito o resto
+
+Nem tudo cabe aqui, e o que não cabe tem endereço:
+
+| Arquivo | Responde a |
+|---|---|
+| `PENDENTE.md` | o que está parado e esperando o quê — segredo, publicação, rotação de chave, decisão de produto. Cada item diz o que trava e o comando exato quando há um |
+| `supabase/README-backup.md` | **leia este.** O painel diz "No backups": neste plano não há cópia automática nem *point-in-time*. O arquivo explica como fazer a cópia à mão e o que o `esquema-atual.sql` **não** salva (nenhuma linha de dado) |
+| `supabase/README-push.md` | o push de capítulo novo, o `pg_cron` e o `x-cron-secret` |
+| `supabase/EXCLUSAO-DE-CONTA.md` | o que some e o que fica quando alguém apaga a conta, decidido item a item |
+| `supabase/capacidade-medida.md` | quanto o banco aguenta, medido num PostgreSQL 16 — e o que fazer no dia em que apertar |
+| `supabase/instalacao/README.md` | montar este banco do zero, e a prova de que dá |
+| `docs/telas/README.md` | as capturas antes/depois, e o harness que as tira num navegador de verdade |
+| `docs/AUDITORIA-REDESENHO.md`, `docs/ENTREGA-REDESENHO.md`, `docs/ENTREGA-ENTRADA.md` | o redesenho e a tela de entrada: o que foi olhado, o que mudou e por quê |
+| `app-react/README.md` | a estrutura de pastas do app e o histórico da migração |
+| `app-react/orcamento.json` | o teto de peso do bundle, e o motivo escrito de cada vez que ele subiu |
