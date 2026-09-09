@@ -49,8 +49,9 @@
 
   // ---------- quem já está verificado ----------
   // `src/tipos/tabelas.js` (as tabelas do Supabase, como `@typedef`) e,
-  // com `// @ts-check` no topo, VINTE E UM dos vinte e três arquivos de
-  // `src/services/` — todos menos os dois listados abaixo.
+  // com `// @ts-check` no topo, os VINTE E TRÊS arquivos de
+  // `src/services/`. A camada inteira do contrato com o Supabase está
+  // verificada.
   //
   // ---------- a medição que decidiu esse recorte ----------
   // Ligar `@ts-check` nos 23 de uma vez deu 250 erros. A distribuição é
@@ -65,15 +66,12 @@
   // NENHUM deles escondia defeito de comportamento.
   //
   // ---------- e o que falta, com o motivo ----------
-  // Os dois grandes ficaram de fora porque um arquivo com dezenas de
-  // erros vira um diff que ninguém revisa de verdade — e é justamente
-  // neles que moram os 15 `TS18047` ("possibly null") e a maior parte
-  // dos `TS2339` ("propriedade que não existe"), que são as duas classes
-  // capazes de esconder achado real. Cada um é o seu próprio item; ver
-  // o PENDENTE.md.
-  //
-  //   capitulosService.js — 105 erros
-  //   feedService.js      —  34 erros
+  // Os dois grandes (`capitulosService.js`, 105 erros, e `feedService.js`,
+  // 34) entraram num commit próprio, depois dos outros dezessete —
+  // porque um arquivo com dezenas de erros vira um diff que ninguém
+  // revisa de verdade. Era neles que moravam os 15 `TS18047` e a maior
+  // parte dos `TS2339`, as duas classes capazes de esconder achado real.
+  // Conferidas uma a uma: nenhuma era defeito. Ver o PENDENTE.md 14.
   //
   // Os importadores (`importers/anilist.js`, `importers/mal.js`) e o
   // `catalogo`/`tmdb`/`openlibrary` continuam fora: falam com APIs de

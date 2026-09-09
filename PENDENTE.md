@@ -636,10 +636,67 @@ Duas limitações do arquivo, para quem for ampliá-lo:
 
 ---
 
-## 14. Os dois services que ficaram de fora do `@ts-check`
+## 14. ~~Os dois services que ficaram de fora do `@ts-check`~~ — FEITOS em 09/09/2026
 
-O `npm run typecheck` verificava zero. Reproduzível em três linhas, e a
-saída era `0`:
+Os dois entraram. **23 de 23 arquivos de `src/services/` estão com
+`// @ts-check` e verdes**, e o `npm run typecheck` verifica o projeto
+inteiro sem um erro.
+
+| arquivo | erros ao ligar | o que eram |
+|---|---|---|
+| `feedService.js` | 34 | 33 de anotação + 1 `TS2339` que era o `original` **pendurado de propósito** na linha do feed, e que a consulta não traz |
+| `capitulosService.js` | 105 | 90 de anotação; 15 `TS18047` num bloco só, e 7 `TS2339` do `doAniList(m) \|\| {}` |
+
+**Os 15 `TS18047` não eram defeito, e valeu conferir um por um.** Ficam
+todos entre as linhas 633 e 652 do `capitulosService`, em volta de `md` e
+`al`. O código estava certo: depois das três guardas, `mdOk` e `alOk` são
+os dois verdadeiros, e cada um só é verdadeiro com a fonte não nula. O
+verificador é que não faz essa álgebra.
+
+O conserto foi reescrever as três guardas numa forma equivalente que ele
+acompanha — conferido nas quatro combinações da tabela-verdade, e com os
+126 testes do arquivo passando. **Não foi espalhar `?.` em quinze
+leituras**, que é o que teria acontecido se alguém tratasse o aviso como
+defeito.
+
+### 14.1 Três anotações minhas estavam erradas, e o verificador achou
+
+Ligar o `@ts-check` nos dois grandes apontou três erros nas anotações
+que EU tinha escrito no commit anterior — todas estreitas demais:
+
+| onde | eu escrevi | é |
+|---|---|---|
+| `comCache` / `lerBusca` / `guardarBusca` | `limite: number` | `string \| number` — o `buscarCapitulos` passa `"capa"` |
+| `conferirVarias` | `(feitas, total) => void` | recebe um terceiro: o nome da obra |
+| `buscarCapasDe` | idem | idem |
+
+Nenhuma quebrava nada em produção — JSDoc não roda. Mas as três estavam
+**mentindo sobre o contrato**, e mentira em anotação é pior que anotação
+nenhuma: a próxima pessoa confia nela.
+
+Isso é o argumento do item inteiro em miniatura. Enquanto os arquivos
+grandes ficavam de fora, ninguém conferia se as anotações dos pequenos
+descreviam a verdade. Foi o arquivo que faltava que conferiu.
+
+### 14.2 O que sobrou de fora, e por quê
+
+Os importadores (`importers/anilist.js`, `importers/mal.js`) e o
+`catalogo`/`tmdb`/`openlibrary`, que continuam sendo item próprio: falam
+com APIs de FORA, e tipar o que vem de terceiro exige decidir o que fazer
+quando a resposta não tem a forma prometida — trabalho de outro tipo.
+
+Duas assinaturas de `lib/` foram anotadas sem ganhar `@ts-check`, pelo
+mesmo motivo do `exportacao.js` no commit anterior: `chaveDeBusca` do
+`lib/buscaCache.js` inferia `limite: number` e recusava o `"capa"` que o
+service passa de verdade. Um service não se tipa sem que a dependência
+imediata dele tenha assinatura sã.
+
+---
+
+### 14.3 De onde o item veio, em duas linhas
+
+O `npm run typecheck` verificava **zero**. Era reproduzível em três
+linhas, e a saída era `0`:
 
 ```
 cd app-react
@@ -648,40 +705,15 @@ npx tsc -p jsconfig.json --noEmit; echo "saída=$?"
 rm src/lib/__sonda.js
 ```
 
-Agora **21 dos 23** arquivos de `src/services/` estão com `// @ts-check`
-e verdes. Faltam dois, e eles são o item.
+Ligar o `@ts-check` nos 23 arquivos de uma vez deu **250 erros**. Desses,
+195 eram `TS7006`/`TS7031` — parâmetro sem `@param`, que não é defeito.
+Sobravam 15 `TS18047` ("possibly null") e 11 `TS2339` ("propriedade que
+não existe"), as duas classes capazes de esconder achado real.
 
-| arquivo | erros | por que ficou de fora |
-|---|---|---|
-| `capitulosService.js` | **105** | 42% do total sozinho |
-| `feedService.js` | **34** | |
-
-**Por que não entraram junto.** Um arquivo com dezenas de erros vira um
-diff que ninguém revisa de verdade — e o objetivo do verificador é
-encontrar defeito, não passar o CI.
-
-**E por que eles são os que valem mais.** Dos 250 erros da medição
-inicial, 195 eram `TS7006`/`TS7031` (parâmetro sem `@param`, que não é
-defeito). Mas **os 15 `TS18047` — "possibly null" — e a maior parte dos
-11 `TS2339` — "propriedade que não existe" — estão nesses dois**. São
-exatamente as duas classes capazes de esconder achado real:
-
-- `TS18047` é o `{ data: null, error }` que o PostgREST devolve em toda
-  falha, e que o cabeçalho do `jsconfig.json` nomeia como o risco;
-- `TS2339` é a classe do item 8 desta lista — coluna não pedida na
-  consulta, comparação que nunca aparecia.
-
-**Nos 17 que entraram, nenhum erro escondia defeito de comportamento.**
-Os quatro que pareciam achado eram limitação de inferência: literal de
-objeto que ganha propriedade depois (`statsService`), array vazio que
-infere `never[]` (`backupService`), `Error` sem `.code` (`contaService`)
-e `total > 0` com `total` possivelmente nulo (`buscaCompartilhadaService`
-— e `null > 0` já é `false`, então o código estava certo).
-
-**O que fazer quando pegar cada um:** ligar `@ts-check`, anotar, e
-**anotar aqui todo `TS18047`/`TS2339` que sobreviver à anotação** — esses
-são candidatos a defeito de verdade e merecem correção em commit
-separado, nunca junto da tipagem.
+**Conferidas uma a uma, nenhuma das 26 era defeito de comportamento.**
+Todas eram limitação de inferência, e cada uma está comentada no lugar
+onde mora. O que o item entregou não foi conserto de bug: foi um portão
+que passa a pegar o próximo.
 
 ---
 

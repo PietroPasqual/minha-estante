@@ -72,7 +72,8 @@ const temResultado = (dados) => {
 /**
  * @param {string} nome
  * @param {string} tipo
- * @param {number} [limite]
+ * @param {string|number} [limite] discriminante da chave, não só um número:
+ *   o `buscarCapitulos` passa `"capa"` para separar a busca que exige capa
  * @returns {any}
  */
 export function lerBusca(nome, tipo, limite) {
@@ -90,7 +91,7 @@ export function lerBusca(nome, tipo, limite) {
 /**
  * @param {string} nome
  * @param {string} tipo
- * @param {number|undefined} limite
+ * @param {string|number|undefined} limite ver o `lerBusca`
  * @param {unknown} dados
  */
 export function guardarBusca(nome, tipo, limite, dados) {
@@ -122,7 +123,7 @@ export function limparBuscas() {
  * @template T
  * @param {string} nome
  * @param {string} tipo
- * @param {number|undefined} limite
+ * @param {string|number|undefined} limite ver o `lerBusca`
  * @param {() => Promise<T>} buscar
  * @returns {Promise<T>}
  */
