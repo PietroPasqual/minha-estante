@@ -49,10 +49,6 @@ declare
   g   uuid;
   ata uuid;
   obr uuid;
-  ok  boolean;
-
-  -- Entrar como fulano é isto, e aparece muitas vezes.
-  procedure_placeholder text;
 begin
   -- ---------- o cenário ----------
   -- Montado como dono (sem role authenticated) para a RLS não atrapalhar
