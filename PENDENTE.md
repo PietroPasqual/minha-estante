@@ -599,40 +599,80 @@ dois ali. As senhas, essas são senha.
 sem ninguém empurrando a porta — que é exatamente onde estávamos, com a
 diferença de que agora está escrito na tela.
 
-### 13.1 O que a sonda NÃO cobre, medido ao ligá-la
+### 13.1 ~~O que a sonda NÃO cobre~~ — AMPLIADA em 09/09/2026
 
-Ligar o que existe foi o item; ampliar é outro commit. Mas a leitura do
-arquivo deixou o buraco medido, e ele não é pequeno.
+A sonda passou de **29 para 42 medições**, e o bloco do visitante cobre
+agora **as 26 tabelas**, não treze. `comentarios`, `obras_notas`,
+`denuncias`, `atividades`, `colecoes`, `metas`, `seguidores`,
+`curtidas_atividade`, `conversas_lidas` e a `bloqueios` nova entraram.
 
-A sonda tem 29 medições em quatro blocos. O bloco do visitante `anon`
-varre **13 tabelas**. Ficam de fora **12**:
+**Todas esperam "nada", e isso foi MEDIDO, não suposto.** `midias`,
+`buscas` e `em_alta` pareciam catálogo aberto e quase ficaram de fora por
+dúvida. Num banco montado do zero, com as 26 tabelas semeadas e um
+PostgREST de verdade na frente, o visitante recebeu lista vazia em todas
+as vinte e seis — as três de catálogo têm política exigindo
+`auth.uid() is not null`.
 
-`atividades` · `buscas` · `colecoes` · `comentarios` ·
-`curtidas_atividade` · `metas` · `midias` · `obras_notas` ·
-`seguidores` · `conversas_lidas` · `denuncias` · `em_alta`
+#### O que a execução real achou, e nenhuma leitura acharia
 
-Três — `midias`, `buscas`, `em_alta` — são catálogo e provavelmente devem
-mesmo responder ao visitante; uma sonda para elas teria de afirmar isso,
-não negar. As outras nove, não. Duas pesam mais que o resto:
-`comentarios` e `obras_notas` carregam texto escrito por pessoa, e
-`denuncias` carrega o nome de quem denunciou — a tabela onde ser lido
-pelo denunciado é o pior resultado possível.
+**A sonda estava quebrada.** Ela criava a obra-isca com `notes`, e essa
+coluna saiu de `obras` quando as anotações foram para `obras_notas` (ver
+`notas-em-tabela-propria.sql` e `notas-remover-de-obras.sql`). O
+PostgREST recusa com `PGRST204`, a sonda sai com **código 2**, e o passo
+que o B1 acabou de ligar ficaria **vermelho no primeiro dia** — dizendo
+"a conta A não conseguiu criar a obra da sonda", que não é sobre porta
+nenhuma.
 
-E a cobertura funda é mais estreita que a rasa: o bloco que prova
-**escrita** (renomear, apagar, forjar `user_id` alheio) ataca só
-`obras`. As outras 25 tabelas nunca recebem um `PATCH` de estranho.
+Não havia como descobrir isso lendo: a sonda não tem teste, porque
+testá-la com dublê seria medir o dublê. Por isso o
+`supabase/sonda-local/` existe agora — Postgres do repositório,
+PostgREST de verdade, só a emissão do token fingida. Cinco passos no
+README de lá.
 
-Duas limitações do arquivo, para quem for ampliá-lo:
+E a isca corrigida virou sonda nova: **"B lê a anotação privada de A"**,
+sobre `obras_notas`. O dado mais sensível da estante estava sem sonda
+desde que mudou de tabela.
 
-- **Não tem `try/finally`.** O bloco do link público desliga o
-  `share_enabled` da conta A, confere, e religa. Um cancelamento no meio
-  deixa a conta entre os dois passos. O estrago fica dentro das contas
-  descartáveis da própria sonda — mas o `cancel-in-progress: false` do
-  job existe por causa disso, e é remendo, não conserto.
-- **Erro de rede sai como pilha crua.** Se o host não responder, o
-  `fetch` do `entrar()` rejeita sem tratamento e o Node morre com o
-  rastro inteiro, em vez do código 2 e da mensagem que o resto do arquivo
-  usa. Fica vermelho, que é o certo; fica ilegível, que não é.
+#### Uma sonda sumia em silêncio
+
+"B lê a conversa privada de A" nunca aparecia na saída. A isca é uma
+mensagem de A para si mesma, e a política `"amigo pode enviar"` exige
+amizade aceita — ninguém é amigo de si. O insert falhava, o `if` não
+entrava, e o placar dizia "0 portas abertas" sobre uma porta que ninguém
+empurrou.
+
+Virar falha seria o alarme que mente ao contrário: dizer ABRE sobre algo
+fechado. Então a sonda ganhou um **terceiro estado** — `pulou` —, que
+aparece na saída, entra no resumo do fim e **não** muda o código de
+saída. Medir essa de verdade pede uma terceira conta; fica registrado
+aqui em vez de sumir.
+
+#### As duas limitações registradas, consertadas
+
+- **`try/finally`** em volta do liga-desliga do link: uma exceção no meio
+  largava a conta A com o `share_enabled` errado, e a execução seguinte
+  media por cima disso. Conferido rodando duas vezes seguidas.
+- **Erro de rede** saía como pilha crua do Node. Agora diz o host, o
+  código (`ENOTFOUND`) e o que conferir, com o código 2 que o resto do
+  arquivo usa.
+
+#### O que continua de fora
+
+O bloco que prova **escrita** ainda ataca só `obras`. As outras 25
+tabelas não recebem um `PATCH` de estranho — e agora que a leitura está
+completa, é essa a próxima ampliação natural.
+
+---
+
+### 13.2 As duas limitações que ficam, para quem for ampliar
+
+- A sonda **não tem `try/finally` em volta de tudo**, só do bloco do
+  link. Um cancelamento do job mata o processo sem rodar nada — é por
+  isso que o `cancel-in-progress: false` existe no `ci.yml`.
+- Ela **deixa as duas contas no Auth**. Apagar usuário pede a chave
+  `service_role`, e ela não entra aqui de propósito: uma sonda que
+  carrega a chave de administrador não está empurrando a mesma porta que
+  o estranho empurra.
 
 ---
 
