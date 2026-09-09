@@ -142,11 +142,18 @@ as $$
   -- o `not exists` de `amizades` NÃO filtra por status: convite parado
   -- conta tanto quanto amizade aceita, nos dois sentidos.
   --
-  -- ⚠️ O BLOQUEIO ENTRA AQUI, quando existir. Um quarto `not exists`
-  -- sobre a tabela de bloqueios, olhando os dois sentidos (quem eu
-  -- bloqueei e quem me bloqueou) — e nada mais neste arquivo muda.
+  -- ⚠️ O BLOQUEIO ENTRA AQUI, e agora ele existe: o `bloqueio.sql`
+  -- reescreve esta função acrescentando uma linha nesta lista,
   --
-  -- A MESMA tabela resolve o convite recusado, que hoje não deixa
+  --     and not public.ha_bloqueio(eu.id, p.user_id)
+  --
+  -- e nada mais deste arquivo muda. A marca fica porque a ORDEM
+  -- importa: o `bloqueio.sql` roda depois deste (ver instalacao/
+  -- ordem.txt), então quem editar a função aqui sobrescreve a costura
+  -- do bloqueio sem que nada quebre. Se você mexeu abaixo, rode o
+  -- `bloqueio.sql` de novo — e o `provar-bloqueio.sql` para conferir.
+  --
+  -- A MESMA tabela resolve o convite recusado, que ainda não deixa
   -- rastro nenhum (ver o cabeçalho): recusar passaria a gravar um
   -- "dispensado por mim", e este mesmo `not exists` já o cobriria.
   elegiveis as (

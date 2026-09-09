@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 import { mensagemDoErro, problemaNoPedido } from "../lib/denuncias";
 
@@ -17,6 +18,7 @@ import { mensagemDoErro, problemaNoPedido } from "../lib/denuncias";
 // painel. Antes disso o PostgREST responde 404/42883, e a diferença
 // importa: "ainda não instalado" não é "sua denúncia falhou". Mesmo
 // padrão do notasService.
+/** @param {{code?: string, message?: string}|null|undefined} erro */
 const funcaoAusente = (erro) =>
   !!erro &&
   (erro.code === "42883" ||

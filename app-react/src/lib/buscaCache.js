@@ -61,6 +61,13 @@ export const MAXIMO = 60;
 // O LIMITE também: pedir 5 e pedir 20 são perguntas diferentes, e
 // devolver as 5 guardadas para quem pediu 20 seria devolver menos do
 // que o chamador precisa, em silêncio.
+/**
+ * @param {string} nome
+ * @param {string} [tipo]
+ * @param {string|number} [limite] discriminante, e nem sempre um número: o
+ *   `buscarCapitulos` passa `"capa"` para separar a busca que exige capa
+ *   daquela que não exige. Vira texto na chave de qualquer jeito.
+ */
 export function chaveDeBusca(nome, tipo = "manga", limite = 5) {
   const termo = normalizar(nome);
   if (!termo) return null;

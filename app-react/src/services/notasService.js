@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: a nota da comunidade ----------
@@ -16,6 +17,7 @@ import { sb } from "../lib/supabase";
 // SQL, nem depois.
 let temFuncao = true;
 
+/** @param {{code?: string, message?: string}|null|undefined} erro */
 const funcaoAusente = (erro) =>
   !!erro &&
   (erro.code === "42883" ||
@@ -33,6 +35,12 @@ const funcaoAusente = (erro) =>
 // intacto: continua não existindo uma requisição capaz de varrer tudo.
 const TETO_POR_CHAMADA = 50;
 
+/**
+ * @template T
+ * @param {T[]} lista
+ * @param {number} tamanho
+ * @returns {T[][]}
+ */
 const fatiar = (lista, tamanho) => {
   const fatias = [];
   for (let i = 0; i < lista.length; i += tamanho) fatias.push(lista.slice(i, i + tamanho));
@@ -43,10 +51,15 @@ const fatiar = (lista, tamanho) => {
 // `{ [midiaId]: { media, n } }`. Só vêm as que passaram do mínimo — o
 // banco não devolve as outras, então "não está no mapa" quer dizer
 // "ainda não há notas suficientes", e a tela não desenha nada.
+/**
+ * @param {(string|null|undefined)[]|null|undefined} midiaIds
+ * @returns {Promise<Record<string, { media: number, n: number }>>}
+ */
 export async function notasDaComunidade(midiaIds) {
   const ids = [...new Set((midiaIds || []).filter(Boolean))];
   if (!temFuncao || !ids.length) return {};
 
+  /** @type {Record<string, { media: number, n: number }>} */
   const mapa = {};
 
   // `Promise.all` e não um `for await`: as fatias não dependem umas das

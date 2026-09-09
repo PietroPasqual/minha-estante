@@ -33,6 +33,7 @@ const NovoPostModal = lazy(() => adiar(() => import("./features/social/NovoPostM
 const RepostarModal = lazy(() => adiar(() => import("./features/social/RepostarModal")));
 const RankingModal = lazy(() => adiar(() => import("./features/social/RankingModal")));
 const DenunciarModal = lazy(() => adiar(() => import("./features/social/DenunciarModal")));
+const BloquearModal = lazy(() => adiar(() => import("./features/social/BloquearModal")));
 const EstantePublica = lazy(() => adiar(() => import("./features/publica/EstantePublica")));
 const ListaPublica = lazy(() => adiar(() => import("./features/publica/ListaPublica")));
 const SessaoLeituraGlobal = lazy(() =>
@@ -200,6 +201,7 @@ export default function App() {
           {denunciaAberta && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharDenuncia()}>
               <DenunciarModal />
+              <BloquearModal />
             </ErrorBoundary>
           )}
         </Suspense>

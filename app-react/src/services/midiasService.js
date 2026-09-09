@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 import { paraMidia } from "../lib/catalogo";
 import { estaOffline } from "../lib/fila";
@@ -23,12 +24,22 @@ const ESPERA = 8000;
 
 // Sem isto, uma requisição pendurada deixa a promessa viva para sempre
 // e o formulário fica esperando um vínculo que não vem.
+/**
+ * @template T
+ * @param {PromiseLike<T>} promessa
+ * @param {number} ms
+ * @returns {Promise<T | { demorou: true }>}
+ */
 const comLimite = (promessa, ms) =>
   Promise.race([
     promessa,
     new Promise((resolve) => setTimeout(() => resolve({ demorou: true }), ms)),
   ]);
 
+/**
+ * @param {Record<string, any>} sugestao
+ * @param {string} [tipo]
+ */
 export async function vincular(sugestao, tipo = "manga") {
   const params = paraMidia(sugestao, tipo);
   // Sugestão sem id externo ou sem título: a função do banco recusaria,
@@ -40,7 +51,13 @@ export async function vincular(sugestao, tipo = "manga") {
   if (estaOffline()) return null;
 
   try {
-    const r = await comLimite(sb.rpc("vincular_midia", params), ESPERA);
+    // A forma que o corpo abaixo já trata: ou o sentinela do tempo
+    // esgotado, ou a resposta do PostgREST. São uniões que o
+    // verificador não estreita sozinho por `r.demorou`, porque a
+    // propriedade só existe num dos lados.
+    const r = /** @type {{ demorou?: true, data?: any, error?: { message?: string } }} */ (
+      await comLimite(sb.rpc("vincular_midia", params), ESPERA)
+    );
 
     if (r && r.demorou) {
       console.warn("[estante] catálogo demorou demais; obra salva sem vínculo.");
@@ -152,6 +169,10 @@ export async function buscarMidia(id) {
 // não entra aqui — e isso é esperado, não é falha: a maior parte da
 // estante de hoje não tem vínculo, e a recomendação por gênero continua
 // existindo para elas.
+/**
+ * @param {(string|null|undefined)[]|null|undefined} midiaIds
+ * @returns {Promise<Map<string, string>>}
+ */
 export async function idsDoAniList(midiaIds) {
   const ids = [...new Set((midiaIds || []).filter(Boolean))];
   if (!ids.length) return new Map();

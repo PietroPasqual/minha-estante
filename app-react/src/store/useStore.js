@@ -11,8 +11,16 @@ import { criarUiSlice } from "./uiSlice";
 // Substitui as ~79 variáveis globais soltas do app antigo. Era um
 // arquivo só, de 828 linhas, e virou cinco fatias mais esta composição.
 // A sexta, `colecoes`, veio depois: coleção é estante, mas o
-// estanteSlice já tem 766 linhas e é dívida anotada — pôr mais lá seria
-// piorar de propósito o que está marcado para melhorar.
+// estanteSlice já é dívida anotada — pôr mais lá seria piorar de
+// propósito o que está marcado para melhorar.
+//
+// Este comentário dizia "766 linhas". Medido em 09/09/2026: são 1584,
+// com 40 ações. Dobrou desde que a frase foi escrita, e ninguém reparou
+// — que é exatamente como uma dívida deixa de ser vista. O número saiu
+// daqui e virou item próprio no PENDENTE.md, com a hora de mexer nele
+// escrita: quando um item de produto precisar do slice e a navegação
+// atrapalhar de fato. Cortar por cortar mexe em 40 ações cobertas por
+// teste para não entregar nada ao usuário.
 //
 // ISTO CONTINUA SENDO O PONTO DE ENTRADA
 // Todo componente e todo teste importam `useStore` daqui, e a API

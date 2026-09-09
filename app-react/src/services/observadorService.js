@@ -1,3 +1,4 @@
+// @ts-check
 import { limparEvento } from "../lib/scrub";
 
 // ---------- Rastreamento de erro em produção ----------
@@ -30,6 +31,10 @@ const vistos = new Set(); // dedupe: o mesmo erro em loop manda uma vez
 
 // Assinatura do erro para o dedupe: mensagem + primeira linha da pilha.
 // Sem isto, um erro dentro de um render em laço enche a tabela sozinho.
+/**
+ * @param {string} msg
+ * @param {string|null|undefined} pilha
+ */
 const assinatura = (msg, pilha) =>
   `${msg}|${String(pilha || "").split("\n")[1] || ""}`.slice(0, 300);
 
@@ -37,11 +42,19 @@ const assinatura = (msg, pilha) =>
 // dele de propósito, para a limpeza ser a MESMA e ter os mesmos testes.
 // O caso que motiva tudo isso é o `?share=` — aquele token é capability,
 // não identificador: quem tem o link abre a estante sem login.
+/**
+ * @param {unknown} erro
+ * @param {string|null|undefined} [contexto]
+ */
 function montar(erro, contexto) {
+  // O que chega aqui pode ser Error, string, ou o que alguém lançou.
+  // A assinatura fica `unknown` — que é a verdade — e a leitura das
+  // duas propriedades opcionais passa por aqui.
+  const e = /** @type {{ message?: unknown, stack?: unknown }} */ (erro || {});
   const bruto = {
-    message: String((erro && (erro.message || erro)) ?? "erro sem mensagem"),
+    message: String((erro && (e.message || erro)) ?? "erro sem mensagem"),
     request: { url: typeof location !== "undefined" ? location.href : "" },
-    exception: { values: [{ value: String((erro && erro.stack) || "") }] },
+    exception: { values: [{ value: String((erro && e.stack) || "") }] },
   };
   const limpo = limparEvento(bruto);
 
@@ -54,6 +67,11 @@ function montar(erro, contexto) {
   };
 }
 
+/**
+ * @param {unknown} erro
+ * @param {string|null|undefined} [contexto]
+ * @returns {Promise<boolean>}
+ */
 export async function relatar(erro, contexto) {
   if (!ligado || enviando || enviados >= LIMITE_POR_SESSAO) return false;
 

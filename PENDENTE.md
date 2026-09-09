@@ -5,7 +5,27 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-09-03.
+Atualizado em 2026-09-09.
+
+## O que está aberto HOJE
+
+A lista abaixo tem dezesseis itens e a maioria já está riscada. Este
+índice existe porque quem abre o arquivo não deveria ter de varrer
+dezesseis seções para descobrir o que sobrou.
+
+| o que | quem faz | onde |
+|---|---|---|
+| **Mergear o [PR #279](https://github.com/PietroPasqual/minha-estante/pull/279)** | você | [17](#17-o-pr-279-está-verde-e-esperando-merge) — verde, sem conflito, sem revisão pendente. É o merge que faz o botão de bloquear existir no app; o banco já sabe bloquear desde 09/09 |
+| **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) |
+| **Proteção contra senha vazada** | você (painel) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão |
+| **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
+
+E dois que **não** são para fazer agora, com o gatilho escrito em cada
+um: o [15](#15-estanteslicejs--declarado-e-não-para-fazer-agora)
+(`estanteSlice.js`) e a ampliação do bloco de ESCRITA da sonda
+([13.1](#131-o-que-a-sonda-não-cobre--ampliada-em-09092026)).
+
+Tudo o mais nesta lista está fechado ou é registro.
 
 ---
 
@@ -344,15 +364,543 @@ O catálogo tem cara de importação de lista de **anime** (uma cauda longa
 de títulos com uma pessoa só), enquanto o que as pessoas compartilham é
 mangá. É a assimetria a acompanhar.
 
-### 12.4 Bloqueio — o buraco que a sugestão torna visível
+### 12.4 ~~Bloqueio~~ — FEITO em 09/09/2026, rodado e conferido em produção
 
-O app tem denúncia (`DenunciarModal`) e **não tem bloqueio**. Até agora,
-para alguém aparecer na sua tela era preciso que você o tivesse
-procurado pelo @nick; sugerir estranhos muda isso.
+O app tinha denúncia (`DenunciarModal`) e não tinha bloqueio. Denunciar
+resolve o *depois*; não tira a pessoa da sua frente.
 
-Não entrou no ramo — é tabela, tela e regra próprias. Mas a lista de
-exclusões da `sugestoes_de_perfil` já está escrita como uma sequência de
-`not exists`, e o lugar exato onde o bloqueio entra está marcado no SQL
-com um comentário, coberto por teste (`sugestoes-card.test.jsx` exige
-que a marca continue lá). No dia em que a tabela existir, a função muda
-em quatro linhas.
+**Está escrito e provado.** `supabase/bloqueio.sql` cria a tabela
+`bloqueios`, três funções e costura 18 pontos que já existiam — 4
+funções e 14 políticas. O app tem o botão (no "⋯" do perfil), o modal de
+confirmação e a lista de bloqueados nas Configurações.
+
+**As decisões são de produto, e foram CONFIRMADAS pelo dono do projeto
+em 09/09/2026.** A distinção importa e por isso está escrita: elas foram
+propostas por mim com o motivo de cada uma, apresentadas em tabela antes
+de qualquer migração, e aprovadas como estão. Quem for revisitá-las
+depois está mexendo numa escolha de produto tomada por uma pessoa, não
+num padrão que um agente adotou sozinho — e a diferença muda o peso de
+mudar de ideia.
+
+O porquê completo de cada uma está no cabeçalho do `bloqueio.sql`. Em
+resumo:
+
+| decisão | escolha |
+|---|---|
+| simetria | **simétrico** — o assimétrico deixaria o bloqueado continuar **repostando** quem o bloqueou para o feed de terceiros |
+| comentário, curtida, repost | **filtra na leitura, nunca apaga** — some para os dois, fica para quem não bloqueou ninguém |
+| amizade e seguir | **desfeitos** nos dois sentidos, e não voltam ao desbloquear |
+| grupo em comum | **ninguém é expulso** — corta a visão e deixa a participação, senão bloquear viraria um jeito de tirar gente de grupo alheio |
+| conversa | **histórico fica**, mensagem nova é recusada |
+
+**Rodado em produção em 09/09/2026**, na ordem:
+
+```
+supabase/bloqueio.sql          -- relatório de 11 linhas
+supabase/provar-bloqueio.sql   -- 16 provas com três contas; rollback no fim
+```
+
+**O que voltou, e foi conferido linha a linha:**
+
+| conferência | resultado |
+|---|---|
+| as 11 linhas do relatório | **todas `ok`** |
+| as 16 provas, com três contas de verdade | **todas passaram** |
+| `politicas_costuradas` / `funcoes_costuradas` | 14 / 4 |
+| `so_eu_preservado` | 2 — o furo do 12.6.1 está fechado |
+| `oraculo_fechado` | `sim` — o furo do 12.6.2 está fechado |
+| sobras depois do rollback | `0 / 0 / 0 / 0` |
+
+As duas metades importam e são coisas diferentes: o relatório confere
+que as peças estão **escritas**; as provas empurram a porta com três
+contas e conferem que elas **seguram**. Uma política pode existir,
+aparecer no relatório e ainda assim deixar passar.
+
+**O banco está pronto e o app ainda não.** O Cloudflare Pages acompanha
+a `main`, e a tela do bloqueio vive no ramo — então hoje ninguém
+consegue criar um bloqueio pelo app. Isso é a ORDEM CERTA, e não uma
+pendência: as quatro funções foram reescritas com a mesma assinatura, e
+sem nenhuma linha em `bloqueios` a `ha_bloqueio` responde `false` em
+todo lugar. Ou seja, o app que está no ar hoje se comporta exatamente
+como antes. Quando o ramo entrar na `main`, o botão passa a funcionar
+sobre um banco que já sabe o que fazer — em vez do inverso, que seria
+uma tela prometendo o que o banco não cumpre.
+
+### 12.5 O que o bloqueio NÃO alcança
+
+Escrito aqui para não virar descoberta depois:
+
+- **O link público (`?share=`) e a lista por link.** Quem abre um link
+  não tem conta, então não há quem bloquear. Quem quer fechar o link
+  desliga o link.
+- **O `nick_disponivel`.** Ele responde "ocupado" para o @nick de quem
+  bloqueou você — é a função do cadastro, e ela precisa dizer a verdade
+  sobre o que está livre. Então "some da busca" quer dizer *some da
+  busca*, e não *deixa de existir*.
+- **Conta nova.** Bloqueio é por `user_id`. Nenhum app resolve isso.
+- **O bloqueado descobre o próprio bloqueio.** Depois de bloquear, o
+  perfil some, o @nick não acha e os posts desaparecem — a ausência já
+  conta a história, e a função `ha_bloqueio(eu, quem-me-bloqueou)`
+  confirma. Ela **tem** de confirmar: é essa resposta que faz a simetria
+  valer do lado dele. Isso não é reparável aqui nem em app nenhum.
+  O que **foi** fechado, e era o furo de verdade, está logo abaixo.
+- **A contagem passa a depender de quem pergunta.** Um post com 8
+  curtidas mostra 7 para quem bloqueou um dos que curtiram. É o certo — a
+  contagem descreve o que a pessoa pode ver — e assusta quem for depurar
+  sem saber.
+
+---
+
+### 12.6 Dois furos que a revisão de segurança achou — e os dois eram meus
+
+Achados em 09/09/2026, revisando o próprio B2 antes de você rodar o SQL.
+Os dois já estão corrigidos, com prova e conferência.
+
+#### 12.6.1 O "Só eu" da estante tinha parado de valer — o pior dos dois
+
+A seção 5.9 do `bloqueio.sql` reescreve as duas políticas de `obras` que
+o `estante-visivel.sql` tinha criado. **Eu escrevi a reescrita a partir
+do `politicas-atuais.sql`** — que é um RETRATO datado de 01/08/2026 — em
+vez do `estante-visivel.sql`, que veio depois. O retrato não tinha a
+condição que o arquivo novo acrescentara, e ela sumiu:
+
+```sql
+and coalesce((select p.estante_visivel from public.perfis p
+               where p.user_id = obras.user_id), 'amigos') <> 'privado'
+```
+
+Efeito: quem pôs a estante em **"Só eu"** voltava a ser lido por todo
+amigo aceito e todo colega de grupo — e pela leitura CRUA da tabela, que
+devolve a linha inteira, com as colunas que a lista branca do
+`estante_do_perfil` deixa de fora de propósito: `resenha`,
+`resenha_spoiler`, `link`, `serie`. O app chega à tabela por esse caminho
+no `obrasDeVarios` e no `resumo_dos_amigos`.
+
+Medido, num banco montado do zero, com a Ana em `privado` e o Beto amigo:
+
+```
+select public.pode_ver_estante('<ana>');                  -->  f
+select resenha from public.obras where user_id='<ana>';   -->  'RESENHA PRIVADA DA ANA'
+```
+
+A função dizia não e a tabela dizia sim.
+
+**A lição, que vale além deste arquivo:** `politicas-atuais.sql` é uma
+foto do banco num dia, não a fonte da verdade. Quem reescreve política a
+partir dele herda o banco daquele dia — e o que veio depois some sem
+quebrar nada.
+
+**Por que ninguém pegou:** o `estante-visivel.sql` TEM um relatório que
+confere exatamente isso, mas ele não roda de novo depois do
+`bloqueio.sql`. Agora a conferência 11 e a prova 16 rodam.
+
+#### 12.6.2 A `ha_bloqueio` era um oráculo do grafo de bloqueios
+
+**O que estava errado.** A seção 2 do `bloqueio.sql` esconde a linha do
+bloqueado com uma política, e escreve por quê: *"se o bloqueado pudesse
+consultar a tabela, o bloqueio viraria uma notificação"*. Só que a
+função `ha_bloqueio` — que existe justamente para atravessar aquela
+política — respondia a mesma pergunta, sobre **qualquer par de
+pessoas**, para qualquer um logado.
+
+Medido, num banco com A tendo bloqueado B, entrando como B:
+
+```
+select count(*) from public.bloqueios;        -->  0    (a política segura)
+select public.ha_bloqueio('<B>', '<A>');      -->  t    (a função entrega)
+```
+
+E o PostgREST publica como RPC toda função com `EXECUTE`, então isso era
+um `POST /rest/v1/rpc/ha_bloqueio` com a chave `anon`, que está no
+bundle. Qualquer pessoa logada varria o grafo inteiro de quem bloqueou
+quem — **inclusive entre terceiros**, que é informação que ninguém
+consegue inferir olhando a própria tela.
+
+**Por que a correção não foi tirar o GRANT.** Foi a primeira tentativa e
+derruba tudo: expressão de política de RLS é avaliada com os privilégios
+de quem consulta, então sem o `EXECUTE` as 14 políticas caem com
+`permission denied for function ha_bloqueio`. Toda função usada dentro
+de política é obrigatoriamente chamável por RPC — não dá para esconder o
+endpoint, dá para estreitar a pergunta.
+
+**O conserto** é uma linha dentro da função: ela só responde sobre um par
+de que quem pergunta faz parte. As 14 políticas passam `auth.uid()` de um
+dos lados, então nenhuma mudou de comportamento; a consulta entre dois
+estranhos passou a ser sempre `false`.
+
+**Guardado por três coisas**, porque uma linha some fácil: a prova 15 do
+`provar-bloqueio.sql` (com os dois lados — que o terceiro não consulta E
+que quem é parte continua recebendo `true`, senão alguém "conserta"
+devolvendo `false` sempre e mata a simetria), a conferência 9 do
+relatório, e um teste no `bloquear-modal.test.jsx`.
+
+#### O que os dois dizem sobre o resto
+
+O B2 tinha 14 provas verdes, relatório verde e 18 testes verdes, e mesmo
+assim os dois furos passaram — porque todas essas conferências foram
+escritas por quem escreveu o código, contra o modelo mental de quem
+escreveu o código. Uma bateria de provas só cobre o que o autor pensou
+em perguntar.
+
+E os dois furos são de tipos diferentes, o que também vale registrar: o
+12.6.2 eu achei relendo o meu próprio arquivo com olhar de atacante; o
+12.6.1 — o mais grave — **eu não achei**, e ele saiu de uma revisão
+independente, que comparou cada uma das 14 políticas reescritas contra o
+arquivo original correspondente. Foi exatamente a comparação que eu não
+fiz, porque eu já "sabia" de onde tinha copiado.
+
+Hoje são 11 conferências no relatório e 16 provas. Um recurso de
+privacidade merece isso.
+
+**E antes dele, quatro outros — todos pegos rodando.** Os dois arquivos
+rodaram num Postgres 16 local montado do zero pelo
+`instalacao/instalar.sh` — o banco inteiro do repositório, não um
+esboço. Isso pegou, ainda na escrita do B2, **quatro defeitos** que a
+leitura não pegaria:
+
+1. a primeira versão recriava a política `"atividade publica e publica"`,
+   que o `feed-desligado.sql` tinha derrubado **de propósito** — um
+   arquivo de bloqueio que reabria um buraco de leitura;
+2. a coluna do autor em `grupo_mensagens` é `de`, não `user_id`;
+3. o relatório acusava `CONFERIR A MAO` num banco correto, porque
+   `like '%bloqueado%'` casa dentro de `"bloqueador"`;
+4. a primeira versão da prova falhava dizendo que o comentário do
+   bloqueado sumira para o terceiro — sumira, mas pela RLS de
+   `atividades`, e não pelo bloqueio; o cenário é que estava errado.
+
+As provas também foram conferidas ao contrário: sabotando a
+`ha_bloqueio` para um sentido só, e tirando o bloqueio da política de
+grupo. As duas sabotagens caem na prova certa.
+
+**Se ficar como está:** nada quebra, e o bloqueio não existe para o
+usuário — que é onde estávamos, com a diferença de que agora são dois
+comandos.
+
+## 13. A sonda de RLS está ligada no CI e espera seis segredos
+
+O `supabase/sondar-rls.mjs` existia desde sempre e **nada o executava**.
+A prova era uma linha: `grep -rn "sondar-rls" .github
+app-react/package.json` não devolvia nada. Lint, formatação, cobertura,
+auditoria de dependência e tamanho de bundle rodavam a cada push; a
+camada que impede a estante de uma pessoa de aparecer para outra rodava
+quando alguém lembrava. O item 1 desta lista é o retrato do que passa por
+aí: uma Edge Function que ficou em produção com `verify_jwt: false` e
+`Access-Control-Allow-Origin: *`, e que uma revisão humana deixou passar.
+
+Agora existe o job `sondar-rls` no `ci.yml`. **Ele ainda não mede nada**,
+porque a sonda entra com duas contas de verdade e senha não mora no
+repositório. Enquanto os segredos não existirem, o job passa em verde com
+um aviso amarelo na aba de Actions e um resumo dizendo o que falta — de
+propósito, e não é o mesmo que estar guardando.
+
+**O que trava: só quem tem o painel pode fazer.**
+
+1. Criar **duas contas descartáveis** no app (`sonda-a@…` e `sonda-b@…`,
+   senha qualquer). Precisam ser duas pessoas diferentes: a sonda sai com
+   código 2 se os dois `sub` forem iguais.
+2. Entrar no app com a **conta A** e abrir o perfil ao menos uma vez.
+   Sem isso não existe linha em `perfis_share`, e o bloco do link público
+   não mede — ele avisa e volta.
+3. Cadastrar em Settings → Secrets and variables → Actions:
+
+   | segredo | de onde sai |
+   |---|---|
+   | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` |
+   | `VITE_SUPABASE_ANON_KEY` | Project Settings → API → anon public |
+   | `SONDA_A_EMAIL` / `SONDA_A_SENHA` | a conta A do passo 1 |
+   | `SONDA_B_EMAIL` / `SONDA_B_SENHA` | a conta B do passo 1 |
+
+Os dois primeiros não são segredo de verdade — já viajam dentro do bundle
+que o Cloudflare publica. Entram no mesmo cadastro por serem do mesmo
+assunto: quatro campos num lugar só se conferem melhor que dois aqui e
+dois ali. As senhas, essas são senha.
+
+**Se ficar como está:** o job fica amarelo para sempre e a RLS continua
+sem ninguém empurrando a porta — que é exatamente onde estávamos, com a
+diferença de que agora está escrito na tela.
+
+### 13.1 ~~O que a sonda NÃO cobre~~ — AMPLIADA em 09/09/2026
+
+A sonda passou de **29 para 42 medições**, e o bloco do visitante cobre
+agora **as 26 tabelas**, não treze. `comentarios`, `obras_notas`,
+`denuncias`, `atividades`, `colecoes`, `metas`, `seguidores`,
+`curtidas_atividade`, `conversas_lidas` e a `bloqueios` nova entraram.
+
+**Todas esperam "nada", e isso foi MEDIDO, não suposto.** `midias`,
+`buscas` e `em_alta` pareciam catálogo aberto e quase ficaram de fora por
+dúvida. Num banco montado do zero, com as 26 tabelas semeadas e um
+PostgREST de verdade na frente, o visitante recebeu lista vazia em todas
+as vinte e seis — as três de catálogo têm política exigindo
+`auth.uid() is not null`.
+
+#### O que a execução real achou, e nenhuma leitura acharia
+
+**A sonda estava quebrada.** Ela criava a obra-isca com `notes`, e essa
+coluna saiu de `obras` quando as anotações foram para `obras_notas` (ver
+`notas-em-tabela-propria.sql` e `notas-remover-de-obras.sql`). O
+PostgREST recusa com `PGRST204`, a sonda sai com **código 2**, e o passo
+que o B1 acabou de ligar ficaria **vermelho no primeiro dia** — dizendo
+"a conta A não conseguiu criar a obra da sonda", que não é sobre porta
+nenhuma.
+
+Não havia como descobrir isso lendo: a sonda não tem teste, porque
+testá-la com dublê seria medir o dublê. Por isso o
+`supabase/sonda-local/` existe agora — Postgres do repositório,
+PostgREST de verdade, só a emissão do token fingida. Cinco passos no
+README de lá.
+
+E a isca corrigida virou sonda nova: **"B lê a anotação privada de A"**,
+sobre `obras_notas`. O dado mais sensível da estante estava sem sonda
+desde que mudou de tabela.
+
+#### Uma sonda sumia em silêncio
+
+"B lê a conversa privada de A" nunca aparecia na saída. A isca é uma
+mensagem de A para si mesma, e a política `"amigo pode enviar"` exige
+amizade aceita — ninguém é amigo de si. O insert falhava, o `if` não
+entrava, e o placar dizia "0 portas abertas" sobre uma porta que ninguém
+empurrou.
+
+Virar falha seria o alarme que mente ao contrário: dizer ABRE sobre algo
+fechado. Então a sonda ganhou um **terceiro estado** — `pulou` —, que
+aparece na saída, entra no resumo do fim e **não** muda o código de
+saída. Medir essa de verdade pede uma terceira conta; fica registrado
+aqui em vez de sumir.
+
+#### As duas limitações registradas, consertadas
+
+- **`try/finally`** em volta do liga-desliga do link: uma exceção no meio
+  largava a conta A com o `share_enabled` errado, e a execução seguinte
+  media por cima disso. Conferido rodando duas vezes seguidas.
+- **Erro de rede** saía como pilha crua do Node. Agora diz o host, o
+  código (`ENOTFOUND`) e o que conferir, com o código 2 que o resto do
+  arquivo usa.
+
+#### O que continua de fora
+
+O bloco que prova **escrita** ainda ataca só `obras`. As outras 25
+tabelas não recebem um `PATCH` de estranho — e agora que a leitura está
+completa, é essa a próxima ampliação natural.
+
+---
+
+### 13.2 As duas limitações que ficam, para quem for ampliar
+
+- A sonda **não tem `try/finally` em volta de tudo**, só do bloco do
+  link. Um cancelamento do job mata o processo sem rodar nada — é por
+  isso que o `cancel-in-progress: false` existe no `ci.yml`.
+- Ela **deixa as duas contas no Auth**. Apagar usuário pede a chave
+  `service_role`, e ela não entra aqui de propósito: uma sonda que
+  carrega a chave de administrador não está empurrando a mesma porta que
+  o estranho empurra.
+
+---
+
+## 14. ~~Os dois services que ficaram de fora do `@ts-check`~~ — FEITOS em 09/09/2026
+
+Os dois entraram. **23 de 23 arquivos de `src/services/` estão com
+`// @ts-check` e verdes**, e o `npm run typecheck` verifica o projeto
+inteiro sem um erro.
+
+| arquivo | erros ao ligar | o que eram |
+|---|---|---|
+| `feedService.js` | 34 | 33 de anotação + 1 `TS2339` que era o `original` **pendurado de propósito** na linha do feed, e que a consulta não traz |
+| `capitulosService.js` | 105 | 90 de anotação; 15 `TS18047` num bloco só, e 7 `TS2339` do `doAniList(m) \|\| {}` |
+
+**Os 15 `TS18047` não eram defeito, e valeu conferir um por um.** Ficam
+todos entre as linhas 633 e 652 do `capitulosService`, em volta de `md` e
+`al`. O código estava certo: depois das três guardas, `mdOk` e `alOk` são
+os dois verdadeiros, e cada um só é verdadeiro com a fonte não nula. O
+verificador é que não faz essa álgebra.
+
+O conserto foi reescrever as três guardas numa forma equivalente que ele
+acompanha — conferido nas quatro combinações da tabela-verdade, e com os
+126 testes do arquivo passando. **Não foi espalhar `?.` em quinze
+leituras**, que é o que teria acontecido se alguém tratasse o aviso como
+defeito.
+
+### 14.1 Três anotações minhas estavam erradas, e o verificador achou
+
+Ligar o `@ts-check` nos dois grandes apontou três erros nas anotações
+que EU tinha escrito no commit anterior — todas estreitas demais:
+
+| onde | eu escrevi | é |
+|---|---|---|
+| `comCache` / `lerBusca` / `guardarBusca` | `limite: number` | `string \| number` — o `buscarCapitulos` passa `"capa"` |
+| `conferirVarias` | `(feitas, total) => void` | recebe um terceiro: o nome da obra |
+| `buscarCapasDe` | idem | idem |
+
+Nenhuma quebrava nada em produção — JSDoc não roda. Mas as três estavam
+**mentindo sobre o contrato**, e mentira em anotação é pior que anotação
+nenhuma: a próxima pessoa confia nela.
+
+Isso é o argumento do item inteiro em miniatura. Enquanto os arquivos
+grandes ficavam de fora, ninguém conferia se as anotações dos pequenos
+descreviam a verdade. Foi o arquivo que faltava que conferiu.
+
+### 14.2 O que sobrou de fora, e por quê
+
+Os importadores (`importers/anilist.js`, `importers/mal.js`) e o
+`catalogo`/`tmdb`/`openlibrary`, que continuam sendo item próprio: falam
+com APIs de FORA, e tipar o que vem de terceiro exige decidir o que fazer
+quando a resposta não tem a forma prometida — trabalho de outro tipo.
+
+Duas assinaturas de `lib/` foram anotadas sem ganhar `@ts-check`, pelo
+mesmo motivo do `exportacao.js` no commit anterior: `chaveDeBusca` do
+`lib/buscaCache.js` inferia `limite: number` e recusava o `"capa"` que o
+service passa de verdade. Um service não se tipa sem que a dependência
+imediata dele tenha assinatura sã.
+
+---
+
+### 14.3 De onde o item veio, em duas linhas
+
+O `npm run typecheck` verificava **zero**. Era reproduzível em três
+linhas, e a saída era `0`:
+
+```
+cd app-react
+printf 'const n = 1;\nexport const x = n.naoExisteEsseMetodo();\n' > src/lib/__sonda.js
+npx tsc -p jsconfig.json --noEmit; echo "saída=$?"
+rm src/lib/__sonda.js
+```
+
+Ligar o `@ts-check` nos 23 arquivos de uma vez deu **250 erros**. Desses,
+195 eram `TS7006`/`TS7031` — parâmetro sem `@param`, que não é defeito.
+Sobravam 15 `TS18047` ("possibly null") e 11 `TS2339` ("propriedade que
+não existe"), as duas classes capazes de esconder achado real.
+
+**Conferidas uma a uma, nenhuma das 26 era defeito de comportamento.**
+Todas eram limitação de inferência, e cada uma está comentada no lugar
+onde mora. O que o item entregou não foi conserto de bug: foi um portão
+que passa a pegar o próximo.
+
+---
+
+## 15. `estanteSlice.js` — declarado, e NÃO para fazer agora
+
+Está aqui para não ser redescoberto como novidade daqui a três meses.
+
+**Medido em 09/09/2026:** 1584 linhas, **40 ações** e 13 campos de
+estado. Para comparar, o `colecoesSlice.js` tem 157.
+
+**A dívida já estava anotada, e a anotação tinha envelhecido.** O
+cabeçalho do `useStore.js` dizia *"o estanteSlice já tem 766 linhas e é
+dívida anotada"*. Dobrou desde que a frase foi escrita, e ninguém
+reparou — que é exatamente como uma dívida deixa de ser vista. O número
+saiu de lá e veio para cá, porque comentário com número dentro envelhece
+calado e lista de pendência é para ser relida.
+
+**Não faça agora.** A hora dele é quando um item de produto precisar
+mexer no slice e a navegação atrapalhar de fato. Cortar por cortar mexe
+em 40 ações cobertas por teste para não entregar nada ao usuário.
+
+**Quando a hora chegar, o padrão é o do `colecoesSlice`:**
+
+1. sai um eixo coerente inteiro, e não "as 400 linhas de baixo";
+2. a API pública de `useStore` não muda uma vírgula;
+3. os cinco testes de contrato de performance passam **sem serem
+   tocados**: `lib/referencias.test.js`,
+   `components/__tests__/memo.test.jsx`, `store/cache-vivo.test.jsx`,
+   `store/sincronizar.test.jsx` e o quinto listado no `useStore.js`.
+
+Se algum dos cinco precisar de edição, o corte está errado — não o teste.
+
+---
+
+## 16. React 18.3.1 — nada bloqueia o 19, e a decisão não está escrita
+
+O resto do projeto está na ponta (Vite 8, Vitest 4, TypeScript 7) e o
+React está no 18.3.1. A pergunta é se isso é fixação deliberada.
+
+**O que dá para medir, e foi medido em 09/09/2026:** nenhuma dependência
+direta exige o 18. Todas aceitam o 19.
+
+| pacote | versão | pede |
+|---|---|---|
+| `motion` | 13.1.1 | `^18.0.0 \|\| ^19.0.0` |
+| `zustand` | 5.0.15 | `>=18.0.0` |
+| `@testing-library/react` | 16.3.3 | `^18.0.0 \|\| ^19.0.0` |
+| `react-dom` | 18.3.1 | `^18.3.1` (é o par, sobe junto) |
+
+E o `vite.config.js` já menciona o React 19 num comentário — a divisão de
+pedaços por caminho, e não por nome de pacote, foi escrita para funcionar
+"também sob o React 19". Ou seja: alguém já esteve lá.
+
+**O que eu NÃO sei:** por que ele voltou, ou por que não subiu. Não há
+nada escrito no repositório, e adivinhar seria pior que perguntar.
+
+**Se a fixação for deliberada,** escreva o motivo aqui — é a única coisa
+que impede o próximo a reparar de gastar a mesma meia hora.
+
+**Se não for,** é item próprio, com o `orcamento.json` medido antes e
+depois. O React é o segundo maior pedaço do bundle (42,0 kB de 320,7 kB
+gzip, no `vendor`), e o teto atual deixa 3,5 kB de folga — então a
+medição não é formalidade: pode ser ela que decide.
+
+---
+
+## 17. O PR #279 está verde e esperando merge
+
+https://github.com/PietroPasqual/minha-estante/pull/279 — os seis itens
+da auditoria (B1 a B6), a revisão de segurança que veio depois, e os dois
+consertos que a primeira execução do CI exigiu. 14 commits, 57 arquivos.
+
+**Estado em 09/09/2026, 16h45:** cinco jobs verdes (Testes e build, Tipos
+das Edge Functions, Sonda de RLS, E2E da fila, Cloudflare Pages),
+`mergeable_state: clean`, nenhuma revisão pendente.
+
+**O que o merge muda:** só o bloqueio. O Cloudflare Pages acompanha a
+`main`, e a tela vive no ramo — então hoje ninguém consegue bloquear pelo
+app, embora o banco saiba desde a manhã. O resto do PR é portão de CI,
+tipagem e teste.
+
+Não há pressa nem risco em deixar parado: as quatro funções SQL
+mantiveram a assinatura, e sem nenhuma linha em `bloqueios` tudo responde
+como antes.
+
+### 17.1 Os dois defeitos que só a primeira execução real do CI achou
+
+Valem registro porque a causa é a mesma nos dois, e ela vai se repetir:
+**o ambiente onde eu meço não é o ambiente onde o CI roda.**
+
+**`NODE_PATH` não vale para `import()` de ESM.** O fluxo do E2E apontava
+`NODE_PATH` para o `node_modules` do `app-react`; o `import()` de ESM
+ignora essa variável (só o `require` do CommonJS a lê). O `varredura.mjs`
+nunca dependeu disso — ele recebe o CAMINHO DO ARQUIVO em
+`PLAYWRIGHT_MODULE`, e agora o E2E também.
+
+E a primeira tentativa de reproduzir aqui **passou**, o que quase levou à
+conclusão errada: existe um Playwright global nesta máquina, e ele
+salvava a importação pelo terceiro caminho da lista. No runner não
+existe.
+
+**O `deno check` e o `esm.sh`.** A rede deste ambiente barra o `esm.sh`,
+então a medição local resolvia o `web-push` pelo npm — onde o Deno aplica
+interop de CJS sozinho. Pelo `esm.sh` os tipos vêm do `@types/web-push`,
+que descreve o pacote CommonJS com `export =` (sem exportação padrão), e
+o `import webpush from …` do `avisar-capitulos` vira `TS1192`.
+
+Quem está errado não é o código nem o `esm.sh`: é a declaração, que
+descreve o pacote no npm e não o que aquele endereço devolve — o `esm.sh`
+converte para ESM e serve, sim, um padrão.
+
+### 17.2 A restrição que fica no `avisar-capitulos`
+
+**Se você mexer no import do `web-push`, mexa também no `.d.ts` ao lado.**
+
+`supabase/functions/_compartilhado/web-push.d.ts` descreve os dois
+membros que a função usa, e o import é precedido por um
+`// @deno-types` apontando para ele. Isso é **type-only**: `@deno-types`
+é comentário, nenhum empacotador o segue, e o que é publicado não mudou
+uma vírgula.
+
+Foi essa a saída escolhida em vez de trocar para `npm:web-push` ou
+`import * as`, que consertam o tipo e **mudam o que vai para o ar numa
+função que manda notificação**. Sem poder testar contra o `esm.sh` de
+verdade, seria trocar um erro de tipo por um risco de push parar de sair
+calado.
+
+Se um dia der para testar contra o `esm.sh`, o import direto é mais
+limpo que a declaração — e aí o `.d.ts` sai.
+

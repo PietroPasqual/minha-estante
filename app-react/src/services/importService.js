@@ -1,3 +1,4 @@
+// @ts-check
 import * as estanteService from "./estanteService";
 import * as anilist from "./importers/anilist";
 import * as mal from "./importers/mal";
@@ -21,6 +22,11 @@ import { termoDeBusca, resultadoDeMidia } from "../lib/buscaCache";
 // MyAnimeList pede um arquivo, e a tela precisa saber qual campo
 // mostrar. É por isso que a lista de fontes de lá passou a dizer o
 // `campo` de cada uma em vez de perguntar "é o AniList?".
+/**
+ * @param {"anilist"|"mal"|"trakt"|string} fonte
+ * @param {any} alvo o nick, ou o arquivo — depende da fonte
+ * @returns {Promise<any>}
+ */
 export function lerFonte(fonte, alvo) {
   if (fonte === "anilist") return anilist.lerLista(alvo);
   if (fonte === "mal") return mal.lerArquivo(alvo);
@@ -42,6 +48,11 @@ const BLOCO = 10;
 // contra a API externa. Trezentas obras seriam trezentas requisições
 // numa fonte com limite, para preencher enfeite. Aqui é o banco dele
 // mesmo, e a falha é silenciosa: sem capa a obra entra igual.
+/**
+ * @param {Record<string, any>} obra
+ * @param {Record<string, any>} [entrada] a linha crua da fonte de fora
+ * @returns {Promise<Record<string, any>>}
+ */
 async function completar(obra, entrada) {
   const faltaCapa = !obra.cover_url;
   // `last_chapter` só quando a obra NÃO está finalizada: preencher o
@@ -76,8 +87,14 @@ async function completar(obra, entrada) {
 // linhas no feed de todos os amigos de uma vez — o oposto de um feed.
 // Uma importação é UM acontecimento, e por enquanto nem esse é
 // publicado: ninguém pediu para anunciar que migrou de site.
+/**
+ * @param {{ obra: Record<string, any>, entrada?: Record<string, any> }[]} itens
+ * @param {string} userId
+ * @param {(p: { feitas: number, total: number }) => void} [aoAndar]
+ */
 export async function importarObras(itens, userId, aoAndar) {
   const lista = (itens || []).filter((i) => i && i.obra);
+  /** @type {any[]} */
   const criadas = [];
   let falhas = 0;
 

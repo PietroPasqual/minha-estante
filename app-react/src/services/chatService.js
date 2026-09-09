@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 import { ouvirMensagens } from "../lib/mensagensRecebidas";
 
@@ -23,6 +24,11 @@ import { ouvirMensagens } from "../lib/mensagensRecebidas";
 // invertida, não a tela.
 const RECENTES = 100;
 
+/**
+ * @param {string} meuId
+ * @param {string} amigoId
+ * @returns {Promise<any[]>}
+ */
 export async function listarMensagens(meuId, amigoId) {
   const { data, error } = await sb
     .from("mensagens")
@@ -36,6 +42,10 @@ export async function listarMensagens(meuId, amigoId) {
   return (data || []).slice().reverse();
 }
 
+/**
+ * @param {string} paraId
+ * @param {string} texto
+ */
 export async function enviarMensagem(paraId, texto) {
   const { error } = await sb.from("mensagens").insert({ para: paraId, texto });
   if (error) throw new Error("A mensagem não foi enviada — vocês precisam ser amigos.");
@@ -43,6 +53,10 @@ export async function enviarMensagem(paraId, texto) {
 
 // O grupo tinha o mesmo defeito, e nele é pior: a conversa é de várias
 // pessoas, então o teto de 100 se atinge muito mais rápido.
+/**
+ * @param {string} grupoId
+ * @returns {Promise<any[]>}
+ */
 export async function listarMensagensGrupo(grupoId) {
   const { data, error } = await sb
     .from("grupo_mensagens")
@@ -54,6 +68,10 @@ export async function listarMensagensGrupo(grupoId) {
   return (data || []).slice().reverse();
 }
 
+/**
+ * @param {string} grupoId
+ * @param {string} texto
+ */
 export async function enviarMensagemGrupo(grupoId, texto) {
   const { error } = await sb.from("grupo_mensagens").insert({ grupo_id: grupoId, texto });
   if (error) throw new Error("A mensagem não foi enviada.");
@@ -62,6 +80,11 @@ export async function enviarMensagemGrupo(grupoId, texto) {
 // Assina mensagens novas em tempo real.
 // Devolve a função de cancelamento — o componente chama isso ao fechar,
 // o que evita o vazamento de canais que o app antigo precisava controlar na mão.
+/**
+ * @param {{ tipo: string, alvoId: string }} alvo
+ * @param {(msg: any) => void} aoChegar
+ * @returns {() => void} o cancelamento
+ */
 export function assinarChat({ tipo, alvoId }, aoChegar) {
   // ---------- o 1:1 NÃO abre canal, e é de propósito ----------
   // Ele abria: `chat-<meuId>-<alvoId>`, em `mensagens`, com filtro
@@ -86,9 +109,11 @@ export function assinarChat({ tipo, alvoId }, aoChegar) {
   // recebe nada. Ele vive no App e cobre toda a sessão — mas é uma
   // ligação que antes não existia, e há teste prendendo as duas pontas.
   if (tipo !== "grupo") {
-    return ouvirMensagens((msg) => {
-      if (msg && msg.de === alvoId) aoChegar(msg);
-    });
+    return ouvirMensagens(
+      /** @param {{ de?: string }} msg */ (msg) => {
+        if (msg && msg.de === alvoId) aoChegar(msg);
+      }
+    );
   }
 
   // ---------- o grupo continua com canal próprio ----------
@@ -120,6 +145,7 @@ export function assinarChat({ tipo, alvoId }, aoChegar) {
 // e por isso não há contador para dessincronizar.
 
 /** A função ainda não existe neste banco: quem não rodou o SQL. */
+/** @param {{code?: string, message?: string}|null|undefined} e */
 const semAFuncao = (e) =>
   e &&
   (e.code === "42883" || e.code === "PGRST202" || /nao_lidas|marcar_lida/.test(e.message || ""));
@@ -140,7 +166,10 @@ export async function naoLidasDoServidor() {
     if (semAFuncao(error)) return null;
     throw error;
   }
-  return (data || []).map((r) => ({ ...r, quantas: Number(r.quantas) || 0 }));
+  return (data || []).map(
+    /** @param {{ quantas?: unknown }} r */
+    (r) => ({ ...r, quantas: Number(r.quantas) || 0 })
+  );
 }
 
 /**

@@ -1,3 +1,15 @@
+// @ts-check
+
+/**
+ * Uma linha de `atividades` como o feed a lê, mais o `original` que o
+ * `paginaDoFeed` PENDURA nela depois — ver o comentário de lá. Não é
+ * coluna do banco, e por isso não mora no tipos/tabelas.js: é um
+ * enriquecimento desta camada.
+ * @typedef {Record<string, any> & { id: string, user_id: string, tipo: string,
+ *   repost_de?: string|null, original?: Record<string, any>|null }} EventoDoFeed
+ */
+
+/** @typedef {{ n: number, eu: boolean }} Contagem */
 import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: Feed ----------
@@ -9,6 +21,10 @@ import { sb } from "../lib/supabase";
 // Publica uma leva de eventos. Um insert só, e não um por evento:
 // adicionar dez obras em lote seria dez requisições para gerar uma
 // linha de feed.
+/**
+ * @param {Record<string, any>[]|null|undefined} eventos
+ * @returns {Promise<void>}
+ */
 export async function publicarAtividades(eventos) {
   const linhas = (eventos || []).filter((e) => e && e.tipo);
   if (!linhas.length) return;
@@ -57,6 +73,12 @@ export async function publicarAtividades(eventos) {
 // nenhum erro pra investigar). Por segurança, o original é uma SEGUNDA
 // consulta, só pelos ids que apareceram na página — mais uma ida ao
 // banco por página com repost, mas sempre correto.
+/**
+ * @param {string[]|null|undefined} ids
+ * @param {{ created_at?: string, id?: string }|null} [cursor]
+ * @param {number} [limite]
+ * @returns {Promise<EventoDoFeed[]>}
+ */
 export async function paginaDoFeed(ids, cursor, limite = 20) {
   if (!ids || !ids.length) return [];
   let q = sb
@@ -80,7 +102,10 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
 
   const { data, error } = await q;
   if (error) throw error;
-  const pagina = data || [];
+  // O tipo do `select()` não conhece o `original`, que é pendurado
+  // logo abaixo — ver o `EventoDoFeed` no topo. A conversão diz o que
+  // esta função DEVOLVE, e não o que a consulta trouxe.
+  const pagina = /** @type {EventoDoFeed[]} */ (data || []);
 
   const idsDosOriginais = [...new Set(pagina.filter((e) => e.repost_de).map((e) => e.repost_de))];
   if (idsDosOriginais.length) {
@@ -125,8 +150,11 @@ export async function contagensDaPagina(atividadeIds) {
     if (error.code === "42883" || error.code === "PGRST202") return null;
     throw error;
   }
+  /** @type {Record<string, Contagem>} */
   const curtidas = {};
+  /** @type {Record<string, number>} */
   const comentarios = {};
+  /** @type {Record<string, Contagem>} */
   const reposts = {};
   for (const l of data || []) {
     // A mesma forma que as três funções antigas devolviam, para as telas
@@ -138,12 +166,18 @@ export async function contagensDaPagina(atividadeIds) {
   return { curtidas, comentarios, reposts };
 }
 
+/**
+ * @param {string[]|null|undefined} atividadeIds
+ * @param {string|null|undefined} meuId
+ * @returns {Promise<Record<string, Contagem>>}
+ */
 export async function curtidasDaPagina(atividadeIds, meuId) {
   if (!atividadeIds || !atividadeIds.length) return {};
   const { data } = await sb
     .from("curtidas_atividade")
     .select("atividade_id,user_id")
     .in("atividade_id", atividadeIds);
+  /** @type {Record<string, Contagem>} */
   const mapa = {};
   (data || []).forEach((c) => {
     mapa[c.atividade_id] = mapa[c.atividade_id] || { n: 0, eu: false };
@@ -153,6 +187,11 @@ export async function curtidasDaPagina(atividadeIds, meuId) {
   return mapa;
 }
 
+/**
+ * @param {string} atividadeId
+ * @param {boolean} jaCurtiu
+ * @param {string} meuId
+ */
 export async function alternarCurtidaAtividade(atividadeId, jaCurtiu, meuId) {
   if (jaCurtiu) {
     await sb
@@ -172,6 +211,11 @@ export async function alternarCurtidaAtividade(atividadeId, jaCurtiu, meuId) {
 // ORIGINAL, não pelo id da linha de repost: "quantas vezes ESTE post
 // foi repostado" e "eu já repostei ESTE post" são as duas perguntas que
 // o botão faz, não importa por qual repost específico a resposta veio.
+/**
+ * @param {string[]|null|undefined} atividadeIds
+ * @param {string|null|undefined} meuId
+ * @returns {Promise<Record<string, Contagem>>}
+ */
 export async function repostsDaPagina(atividadeIds, meuId) {
   if (!atividadeIds || !atividadeIds.length) return {};
   const { data } = await sb
@@ -179,6 +223,7 @@ export async function repostsDaPagina(atividadeIds, meuId) {
     .select("repost_de,user_id")
     .eq("tipo", "repostou")
     .in("repost_de", atividadeIds);
+  /** @type {Record<string, Contagem>} */
   const mapa = {};
   (data || []).forEach((r) => {
     mapa[r.repost_de] = mapa[r.repost_de] || { n: 0, eu: false };
@@ -193,6 +238,10 @@ export async function repostsDaPagina(atividadeIds, meuId) {
 // pelo estanteSlice; este caminho é mais direto, como o `comentar`
 // acima). O índice único de repost.sql recusa a segunda vez sozinho; o
 // app não precisa conferir antes.
+/**
+ * @param {string} originalId
+ * @param {string} [legenda] vazia é repost simples; preenchida é "citar"
+ */
 export async function repostar(originalId, legenda) {
   if (!originalId) return;
   const limpo = (legenda || "").trim();
@@ -202,6 +251,10 @@ export async function repostar(originalId, legenda) {
   if (error) throw error;
 }
 
+/**
+ * @param {string} originalId
+ * @param {string} meuId
+ */
 export async function desfazerRepost(originalId, meuId) {
   await sb
     .from("atividades")
@@ -214,12 +267,17 @@ export async function desfazerRepost(originalId, meuId) {
 // A CONTAGEM de comentários de toda a página, numa leva só — para o
 // botão já nascer com o número certo ("💬 3") sem abrir a conversa. Os
 // TEXTOS continuam sob demanda: ver `comentariosDe`.
+/**
+ * @param {string[]|null|undefined} atividadeIds
+ * @returns {Promise<Record<string, number>>}
+ */
 export async function comentariosContagemDaPagina(atividadeIds) {
   if (!atividadeIds || !atividadeIds.length) return {};
   const { data } = await sb
     .from("comentarios")
     .select("atividade_id")
     .in("atividade_id", atividadeIds);
+  /** @type {Record<string, number>} */
   const mapa = {};
   (data || []).forEach((c) => {
     mapa[c.atividade_id] = (mapa[c.atividade_id] || 0) + 1;
@@ -231,6 +289,10 @@ export async function comentariosContagemDaPagina(atividadeIds) {
 // Carregado só do post que se abre, nunca de todos de uma vez — a
 // página do feed já vem crua (ver o comentário acima), e pré-buscar
 // comentário de posts que ninguém vai abrir seria trabalho jogado fora.
+/**
+ * @param {string} atividadeId
+ * @returns {Promise<Record<string, any>[]>}
+ */
 export async function comentariosDe(atividadeId) {
   const { data, error } = await sb
     .from("comentarios")
@@ -241,6 +303,10 @@ export async function comentariosDe(atividadeId) {
   return data || [];
 }
 
+/**
+ * @param {string} atividadeId
+ * @param {string} texto
+ */
 export async function comentar(atividadeId, texto) {
   const { data, error } = await sb
     .from("comentarios")

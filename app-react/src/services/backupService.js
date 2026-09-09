@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 import * as estanteService from "./estanteService";
 import { baixarArquivo } from "../lib/navegador";
@@ -21,6 +22,7 @@ import { FONTES, montarCompleto, nomeDoArquivo } from "../lib/exportacao";
 // RECUSA — tirava seis campos internos e deixava passar todo o resto,
 // inclusive campo inventado, que o `insert` recusa e leva a obra junto.
 
+/** @param {Record<string, any>[]} obras */
 export function exportarObras(obras) {
   if (!obras.length) throw new Error("Nada para exportar ainda.");
   const backup = {
@@ -115,20 +117,30 @@ export async function importarObras(file, obrasAtuais, userId, aoAndar) {
 
 // O que o servidor disse, em português e sem entranhas. O código vai
 // junto quando existe: é ele que identifica o caso no suporte.
+/**
+ * Recebe o que um `catch` pegou, que sob `strict` é `unknown` — e é a
+ * verdade: o que foi lançado pode ser qualquer coisa. A leitura do
+ * código passa pela conversão, e o resto do corpo já é defensivo.
+ * @param {unknown} e
+ */
 function motivoLegivel(e) {
-  const codigo = String((e && e.code) || "");
+  const erro = /** @type {{ code?: unknown, message?: unknown }} */ (e || {});
+  const codigo = String(erro.code || "");
   if (codigo === "23505") return "já existe uma obra igual";
   if (codigo === "42501") return "o servidor recusou a gravação";
   if (codigo === "23514" || codigo === "22P02")
     return "algum valor está fora do que o banco aceita";
   if (codigo === "PGRST204" || codigo === "42703")
     return "o arquivo tem um campo que o banco não conhece";
-  const msg = String((e && e.message) || "");
+  const msg = String(erro.message || "");
   if (/fetch|network|timeout/i.test(msg)) return "a conexão caiu no meio";
   return codigo ? `recusada pelo servidor (${codigo})` : "recusada pelo servidor";
 }
 
-/** O relatório do que não entrou, como arquivo. */
+/**
+ * O relatório do que não entrou, como arquivo.
+ * @param {Parameters<typeof relatorio>[0]} resultado
+ */
 export function baixarRelatorio(resultado) {
   const nome = `estanty-importacao-${new Date().toISOString().slice(0, 10)}.txt`;
   return baixarArquivo(relatorio(resultado), nome, "text/plain");
@@ -150,8 +162,14 @@ export { CAMPOS_DA_OBRA };
  * @param {string} userId
  * @param {(p: {feitas: number, total: number, o_que: string}) => void} [aoAndar]
  */
+/**
+ * @param {string} userId
+ * @param {(p: { feitas: number, total: number, o_que: string }) => void} [aoAndar]
+ */
 export async function reunirTodosOsDados(userId, aoAndar) {
+  /** @type {Record<string, any[]>} */
   const dados = {};
+  /** @type {{ o_que: string, motivo: string }[]} */
   const erros = [];
 
   for (let i = 0; i < FONTES.length; i++) {
@@ -183,6 +201,10 @@ export async function reunirTodosOsDados(userId, aoAndar) {
 /**
  * Reúne e baixa. Devolve o arquivo montado para quem chamou poder dizer
  * o que saiu — e o que não saiu.
+ */
+/**
+ * @param {string} userId
+ * @param {(p: { feitas: number, total: number, o_que: string }) => void} [aoAndar]
  */
 export async function exportarTodosOsDados(userId, aoAndar) {
   const arquivo = await reunirTodosOsDados(userId, aoAndar);

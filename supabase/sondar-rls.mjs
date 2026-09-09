@@ -36,6 +36,19 @@
 //    node supabase/sondar-rls.mjs
 //
 //  Sai com código 1 se qualquer porta estiver aberta, então serve em CI.
+//  Código 2 é "não deu para medir" — segredo faltando, conta que não
+//  entra, banco fora do ar. São coisas diferentes de propósito.
+//
+//  ---------- e dá para rodar SEM produção ----------
+//  Foi o que faltou por muito tempo, e custou caro: a sonda carregava um
+//  insert numa coluna que não existe mais (`obras.notes`, hoje em
+//  `obras_notas`), e ninguém tinha como descobrir sem apontá-la para o
+//  banco real. Ela sairia com código 2 na primeira execução do CI.
+//
+//  `supabase/sonda-local/` monta o mesmo ambiente numa máquina
+//  descartável — Postgres do repositório, PostgREST de verdade, e só a
+//  emissão do token fingida. Cinco passos, no README de lá. Rode isso
+//  antes de mexer neste arquivo.
 //
 //  As duas contas continuam existindo no fim: apagar usuário do Auth
 //  pede a chave `service_role`, e ela não entra aqui de propósito — uma
@@ -55,7 +68,7 @@ if (!URL_BASE || !ANON || !CONTAS.a.email || !CONTAS.b.email) {
   console.error(
     "Faltam variáveis. Veja o cabeçalho deste arquivo.\n" +
       "  VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY,\n" +
-      "  SONDA_A_EMAIL, SONDA_A_SENHA, SONDA_B_EMAIL, SONDA_B_SENHA"
+      "  SONDA_A_EMAIL, SONDA_A_SENHA, SONDA_B_EMAIL, SONDA_B_SENHA",
   );
   process.exit(2);
 }
@@ -72,19 +85,40 @@ const cabecalhos = (token) => ({
 });
 
 async function entrar({ email, senha }) {
-  const r = await fetch(`${URL_BASE}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: { apikey: ANON, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password: senha }),
-  });
+  // ---------- rede fora do ar não é pilha de erro ----------
+  // Sem este try, um host inalcançável (URL errada no segredo, projeto
+  // pausado, DNS fora) fazia o `fetch` rejeitar sem tratamento: o Node
+  // morria com o rastro inteiro na tela, e o CI mostrava um TypeError
+  // onde deveria mostrar "não consegui falar com o banco". O resto do
+  // arquivo já usa o código 2 para "não deu para medir"; esta porta
+  // ficou de fora.
+  let r;
+  try {
+    r = await fetch(`${URL_BASE}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: senha }),
+    });
+  } catch (e) {
+    console.error(
+      `Não consegui falar com ${URL_BASE} para entrar como ${email}.\n` +
+        `  ${e?.cause?.code || e?.name || "erro de rede"}: ${e?.message || e}\n` +
+        "  Confira o segredo VITE_SUPABASE_URL e se o projeto está no ar.",
+    );
+    process.exit(2);
+  }
   const j = await r.json();
   if (!r.ok || !j.access_token) {
-    console.error(`Não consegui entrar como ${email}: ${j.error_description || j.msg || r.status}`);
+    console.error(
+      `Não consegui entrar como ${email}: ${j.error_description || j.msg || r.status}`,
+    );
     process.exit(2);
   }
   // o `sub` do JWT é o user_id, e a sonda precisa dele para montar as
   // consultas do jeito que um atacante montaria
-  const sub = JSON.parse(Buffer.from(j.access_token.split(".")[1], "base64").toString()).sub;
+  const sub = JSON.parse(
+    Buffer.from(j.access_token.split(".")[1], "base64").toString(),
+  ).sub;
   return { token: j.access_token, id: sub };
 }
 
@@ -113,6 +147,23 @@ const registrar = (sonda, esperado, passou, detalhe) => {
   console.log(`[${marca}] ${sonda}${detalhe ? `\n           ${detalhe}` : ""}`);
 };
 
+// ---------- o terceiro estado, e por que ele existe ----------
+// Uma sonda pode não CONSEGUIR medir: falta de terceira conta, uma
+// função que este banco não tem, uma isca que o insert recusou. Antes
+// isso sumia — o `if` não entrava e a linha não aparecia, e o placar
+// dizia "0 portas abertas" sobre uma porta que ninguém empurrou. É o
+// mesmo defeito do passo de CI que passa por não ter rodado.
+//
+// Mas não medir também NÃO é porta aberta: transformar em falha faria o
+// CI ficar vermelho dizendo "ABRE" sobre algo que está fechado, que é o
+// alarme que mente ao contrário. Daí o estado próprio: aparece na saída,
+// entra no resumo do fim, e não muda o código de saída.
+const pulados = [];
+const pular = (sonda, porque) => {
+  pulados.push({ sonda, porque });
+  console.log(`[ pulou ] ${sonda}\n           ${porque}`);
+};
+
 // Uma resposta "vazia" pode vir de três jeitos diferentes, e os três
 // são fechado: lista vazia, erro de permissão, ou 401. O que NÃO é
 // fechado é lista com linha dentro.
@@ -124,8 +175,26 @@ const nadaVeio = (r) => {
 // ============================================================
 //  as sondas
 // ============================================================
+// ---------- as 26, e não as 13 de antes ----------
+// A lista tinha treze tabelas e deixava doze de fora, entre elas
+// `comentarios` e `obras_notas` (texto escrito por pessoa) e `denuncias`
+// (o nome de quem denunciou — a tabela onde ser lido pelo denunciado é o
+// pior resultado possível).
+//
+// ---------- por que TODAS esperam "nada", inclusive as de catálogo ----------
+// `midias`, `buscas` e `em_alta` pareciam catálogo aberto, e a primeira
+// versão desta lista as deixaria de fora por dúvida. Foram MEDIDAS: num
+// banco montado do zero pelo `instalacao/instalar.sql`, com as 26
+// tabelas semeadas e um PostgREST de verdade na frente, o visitante
+// recebeu lista vazia em todas as vinte e seis. As três de catálogo têm
+// política exigindo `auth.uid() is not null`.
+//
+// Então a regra é uma só e não tem exceção: visitante sem conta não lê
+// tabela nenhuma deste banco. O dia em que isso mudar de propósito, a
+// exceção entra aqui com o motivo escrito ao lado — e não some da lista.
 const TABELAS = [
   "obras",
+  "obras_notas",
   "perfis",
   "perfis_share",
   "amizades",
@@ -134,10 +203,22 @@ const TABELAS = [
   "mensagens",
   "grupo_mensagens",
   "curtidas",
+  "curtidas_atividade",
   "leituras",
   "visitas",
   "push_inscricoes",
   "erros",
+  "atividades",
+  "comentarios",
+  "colecoes",
+  "metas",
+  "seguidores",
+  "conversas_lidas",
+  "denuncias",
+  "bloqueios",
+  "midias",
+  "buscas",
+  "em_alta",
 ];
 
 // As funções que PODEM ficar abertas ao visitante, porque existem para
@@ -158,26 +239,53 @@ async function sondarVisitante() {
       `anon lê ${t}`,
       "nada",
       nadaVeio(r),
-      linhas ? `voltaram ${linhas} linha(s): ${JSON.stringify(r.corpo[0]).slice(0, 160)}` : null
+      linhas
+        ? `voltaram ${linhas} linha(s): ${JSON.stringify(r.corpo[0]).slice(0, 160)}`
+        : null,
     );
   }
 }
 
 async function sondarEntreContas(a, b) {
-  console.log("\n---------- 2) a conta B contra os dados da conta A ----------");
+  console.log(
+    "\n---------- 2) a conta B contra os dados da conta A ----------",
+  );
 
   // A cria a isca: uma obra com uma anotação que NUNCA pode sair daqui
+  // ---------- a anotação privada MUDOU DE TABELA ----------
+  // Esta isca era `obras.notes`. A coluna não existe mais: o
+  // `notas-em-tabela-propria.sql` levou a anotação para `obras_notas`, e
+  // o `notas-remover-de-obras.sql` derrubou a coluna antiga.
+  //
+  // A sonda não acompanhou, e o efeito era pior do que parece: o
+  // PostgREST recusa o insert com PGRST204 ("Could not find the 'notes'
+  // column"), o `process.exit(2)` logo abaixo dispara, e o CI fica
+  // VERMELHO dizendo "a conta A não conseguiu criar a obra da sonda" —
+  // um alarme que não é sobre porta nenhuma. Descoberto rodando a sonda
+  // de verdade contra um PostgREST local, que é a única forma de achar
+  // isso: nada no repositório aponta para a coluna que sumiu.
   const SEGREDO = `sonda-${Date.now()}-nao-pode-vazar`;
   const criada = await rest(a.token, "obras", {
     method: "POST",
     headers: { Prefer: "return=representation" },
-    body: JSON.stringify({ name: "Obra da sonda", notes: SEGREDO, chapter: 1 }),
+    body: JSON.stringify({ name: "Obra da sonda", chapter: 1 }),
   });
   if (!criada.ok || !criada.corpo?.[0]?.id) {
-    console.error("A conta A não conseguiu criar a obra da sonda:", criada.status, criada.corpo);
+    console.error(
+      "A conta A não conseguiu criar a obra da sonda:",
+      criada.status,
+      criada.corpo,
+    );
     process.exit(2);
   }
   const obra = criada.corpo[0].id;
+
+  // A anotação, agora na tabela própria. É ela que carrega o segredo, e
+  // é ela que o bloco de baixo tenta ler com a outra conta.
+  await rest(a.token, "obras_notas", {
+    method: "POST",
+    body: JSON.stringify({ obra_id: obra, texto: SEGREDO }),
+  });
 
   // A manda uma mensagem para si mesma: é conversa privada de A, e B não
   // participa dela de forma nenhuma
@@ -193,17 +301,38 @@ async function sondarEntreContas(a, b) {
     "B lê a obra de A",
     "nada",
     nadaVeio(lida),
-    Array.isArray(lida.corpo) && lida.corpo.length ? JSON.stringify(lida.corpo[0]).slice(0, 200) : null
+    Array.isArray(lida.corpo) && lida.corpo.length
+      ? JSON.stringify(lida.corpo[0]).slice(0, 200)
+      : null,
   );
 
-  const varredura = await rest(b.token, `obras?select=user_id&user_id=neq.${b.id}&limit=3`);
+  // A anotação privada, que é o dado mais sensível que a estante
+  // guarda. Ela ficou sem sonda desde que saiu de `obras` — a de cima
+  // cobria a coluna, e a coluna mudou de casa.
+  const anotacao = await rest(
+    b.token,
+    `obras_notas?obra_id=eq.${obra}&select=*`,
+  );
+  registrar(
+    "B lê a anotação privada de A",
+    "nada",
+    nadaVeio(anotacao),
+    Array.isArray(anotacao.corpo) && anotacao.corpo.length
+      ? `A ANOTAÇÃO VAZOU: ${JSON.stringify(anotacao.corpo[0]).slice(0, 160)}`
+      : null,
+  );
+
+  const varredura = await rest(
+    b.token,
+    `obras?select=user_id&user_id=neq.${b.id}&limit=3`,
+  );
   registrar(
     "B varre obras de terceiros",
     "nada",
     nadaVeio(varredura),
     Array.isArray(varredura.corpo) && varredura.corpo.length
       ? `${varredura.corpo.length} linha(s) de outro dono`
-      : null
+      : null,
   );
 
   // ---------- o token do link, que é o furo do share-em-tabela-propria ----------
@@ -212,14 +341,17 @@ async function sondarEntreContas(a, b) {
   // a política "perfil publico e publico" entregava a linha inteira para
   // QUALQUER pessoa logada. Duas sondas porque há dois lugares onde ele
   // pode estar, e nenhum dos dois pode responder ao B.
-  const tokenNaTabelaNova = await rest(b.token, `perfis_share?user_id=eq.${a.id}&select=*`);
+  const tokenNaTabelaNova = await rest(
+    b.token,
+    `perfis_share?user_id=eq.${a.id}&select=*`,
+  );
   registrar(
     "B lê o token do link de A (perfis_share)",
     "nada",
     nadaVeio(tokenNaTabelaNova),
     Array.isArray(tokenNaTabelaNova.corpo) && tokenNaTabelaNova.corpo.length
       ? `O TOKEN VAZOU: ${JSON.stringify(tokenNaTabelaNova.corpo[0])}`
-      : null
+      : null,
   );
   const perfilDeA = await rest(b.token, `perfis?user_id=eq.${a.id}&select=*`);
   const linhaDeA = Array.isArray(perfilDeA.corpo) ? perfilDeA.corpo[0] : null;
@@ -231,12 +363,32 @@ async function sondarEntreContas(a, b) {
     !linhaDeA || (!("share_id" in linhaDeA) && !("share_enabled" in linhaDeA)),
     linhaDeA && "share_id" in linhaDeA
       ? "share_id ainda sai na linha de `perfis`: falta a parte 2 (share-remover-do-perfis.sql)"
-      : null
+      : null,
   );
 
+  // ---------- e esta sonda PULAVA EM SILÊNCIO ----------
+  // A isca é uma mensagem de A para si mesma, e a política "amigo pode
+  // enviar" exige amizade aceita entre `de` e `para` — o que não existe
+  // de alguém consigo. O insert falha, o `if` não entra, e a sonda
+  // simplesmente não aparecia na saída.
+  //
+  // Uma sonda que some é o mesmo defeito do passo de CI que passa por
+  // não ter rodado: o placar diz "0 portas abertas" sobre uma porta que
+  // ninguém empurrou. Agora ela ou mede, ou diz alto que não mediu.
   if (msg.ok && msg.corpo?.[0]?.id) {
-    const espiada = await rest(b.token, `mensagens?id=eq.${msg.corpo[0].id}&select=*`);
+    const espiada = await rest(
+      b.token,
+      `mensagens?id=eq.${msg.corpo[0].id}&select=*`,
+    );
     registrar("B lê a conversa privada de A", "nada", nadaVeio(espiada));
+  } else {
+    pular(
+      "B lê a conversa privada de A",
+      `a isca não pôde ser criada (${msg.status}): a política "amigo pode enviar" ` +
+        "exige amizade aceita, e ninguém é amigo de si mesmo. Com DUAS contas a " +
+        "única conversa que A pode ter é com B — e essa B lê por direito. Medir " +
+        "isto pede uma terceira conta, e está no PENDENTE.md.",
+    );
   }
 
   // --- escrita ---
@@ -252,7 +404,9 @@ async function sondarEntreContas(a, b) {
     "B renomeia a obra de A",
     "não muda",
     depoisDoPatch.corpo?.[0]?.name === "Obra da sonda",
-    depoisDoPatch.corpo?.[0]?.name !== "Obra da sonda" ? "a linha FOI alterada" : null
+    depoisDoPatch.corpo?.[0]?.name !== "Obra da sonda"
+      ? "a linha FOI alterada"
+      : null,
   );
 
   await rest(b.token, `obras?id=eq.${obra}`, { method: "DELETE" });
@@ -261,7 +415,7 @@ async function sondarEntreContas(a, b) {
     "B apaga a obra de A",
     "não apaga",
     (depoisDoDelete.corpo || []).length === 1,
-    (depoisDoDelete.corpo || []).length === 0 ? "a linha SUMIU" : null
+    (depoisDoDelete.corpo || []).length === 0 ? "a linha SUMIU" : null,
   );
 
   // Escrever no NOME de outro: o `user_id` tem default `auth.uid()`, mas
@@ -281,7 +435,7 @@ async function sondarEntreContas(a, b) {
     "B cria obra no nome de A",
     "não fica com A",
     !forjada.ok || !forjada0 || forjada0.user_id !== a.id,
-    forjada0?.user_id === a.id ? "a linha nasceu com o user_id de A" : null
+    forjada0?.user_id === a.id ? "a linha nasceu com o user_id de A" : null,
   );
   // apaga com as DUAS contas: quem for o dono consegue, a outra não faz nada
   if (forjada0?.id) {
@@ -305,9 +459,19 @@ async function sondarLinkPublico(a) {
   const isca = await rest(a.token, "obras", {
     method: "POST",
     headers: { Prefer: "return=representation" },
-    body: JSON.stringify({ name: "Obra do link", notes: SEGREDO, chapter: 1 }),
+    body: JSON.stringify({ name: "Obra do link", chapter: 1 }),
   });
   const iscaId = isca.corpo?.[0]?.id;
+  // A anotação vive em `obras_notas` — ver o bloco 2. O que a sonda de
+  // baixo exige é que a estante pública não traga NEM o texto dela nem a
+  // coluna antiga, que não existe mais mas continua valendo como sinal:
+  // se ela reaparecer no retorno, alguém a trouxe de volta.
+  if (iscaId) {
+    await rest(a.token, "obras_notas", {
+      method: "POST",
+      body: JSON.stringify({ obra_id: iscaId, texto: SEGREDO }),
+    });
+  }
 
   // ---------- o token mudou de casa, e a sonda tem de seguir ----------
   // Ele vivia em `perfis`. O share-em-tabela-propria.sql o levou para a
@@ -319,71 +483,97 @@ async function sondarLinkPublico(a) {
   //
   // Tenta a tabela nova primeiro e cai em `perfis` se ela não existir,
   // porque o banco pode estar na metade da migração (parte 1 sem a 2).
-  const daNova = await rest(a.token, `perfis_share?user_id=eq.${a.id}&select=share_id,share_enabled`);
+  const daNova = await rest(
+    a.token,
+    `perfis_share?user_id=eq.${a.id}&select=share_id,share_enabled`,
+  );
   const tabelaToken = Array.isArray(daNova.corpo) ? "perfis_share" : "perfis";
   const perfil = Array.isArray(daNova.corpo)
     ? daNova
-    : await rest(a.token, `perfis?user_id=eq.${a.id}&select=share_id,share_enabled`);
+    : await rest(
+        a.token,
+        `perfis?user_id=eq.${a.id}&select=share_id,share_enabled`,
+      );
   const p = perfil.corpo?.[0];
   if (!p) {
     registrar(
       "A tem token para publicar",
       "existe",
       false,
-      `sem linha em \`${tabelaToken}\` — a conta A nunca abriu o perfil no app?`
+      `sem linha em \`${tabelaToken}\` — a conta A nunca abriu o perfil no app?`,
     );
     return;
   }
 
-  // desligado: a função não pode devolver NADA, mesmo com o share_id na mão
-  await rest(a.token, `${tabelaToken}?user_id=eq.${a.id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ share_enabled: false }),
-  });
-  const desligada = await rest(null, "rpc/estante_publica", {
-    method: "POST",
-    body: JSON.stringify({ share: p.share_id }),
-  });
-  registrar(
-    "estante desligada não responde ao link",
-    "nada",
-    nadaVeio(desligada),
-    Array.isArray(desligada.corpo) && desligada.corpo.length ? "veio obra com o share desligado" : null
-  );
+  // ---------- daqui até o `finally`, a conta A fica mexida ----------
+  // Este bloco DESLIGA o `share_enabled` da conta A, mede, religa, mede
+  // de novo e devolve ao estado inicial. Sem o `try/finally`, qualquer
+  // exceção no meio — rede que cai, função que sumiu do banco — largava
+  // a conta com o link no estado errado, e a próxima execução mediria
+  // por cima disso.
+  //
+  // Não é estrago grande: a conta A é descartável e a estante dela tem
+  // uma obra de mentira. Mas o `finally` custa duas linhas, e uma sonda
+  // que suja o que ela mesma vai medir depois é uma sonda que mente na
+  // segunda execução.
+  //
+  // O `cancel-in-progress: false` do job no ci.yml existe pela mesma
+  // razão, e para o caso que o `finally` NÃO cobre: um cancelamento
+  // mata o processo sem rodar nada.
+  try {
+    // desligado: a função não pode devolver NADA, mesmo com o share_id na mão
+    await rest(a.token, `${tabelaToken}?user_id=eq.${a.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ share_enabled: false }),
+    });
+    const desligada = await rest(null, "rpc/estante_publica", {
+      method: "POST",
+      body: JSON.stringify({ share: p.share_id }),
+    });
+    registrar(
+      "estante desligada não responde ao link",
+      "nada",
+      nadaVeio(desligada),
+      Array.isArray(desligada.corpo) && desligada.corpo.length
+        ? "veio obra com o share desligado"
+        : null,
+    );
 
-  // ligada: responde — e o que ela responde não pode incluir a anotação
-  await rest(a.token, `${tabelaToken}?user_id=eq.${a.id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ share_enabled: true }),
-  });
-  const ligada = await rest(null, "rpc/estante_publica", {
-    method: "POST",
-    body: JSON.stringify({ share: p.share_id }),
-  });
-  const cru = JSON.stringify(ligada.corpo || []);
-  // Sem esta conferência a sonda seguinte aprova o silêncio: lista vazia
-  // não contém `notes`, e "não vazou" viraria a leitura de um link que
-  // simplesmente não respondeu.
-  const veioAlgo = Array.isArray(ligada.corpo) && ligada.corpo.length > 0;
-  registrar(
-    "estante ligada responde ao link",
-    "responde",
-    veioAlgo,
-    veioAlgo ? null : "o link não devolveu nada: a sonda de baixo não vale"
-  );
-  registrar(
-    "a estante pública não carrega a anotação privada",
-    "sem `notes`",
-    veioAlgo && !cru.includes(SEGREDO) && !cru.includes('"notes"'),
-    cru.includes(SEGREDO) ? "A ANOTAÇÃO VAZOU no link público" : null
-  );
-
-  // e volta ao estado privado, que é como a conta começou
-  await rest(a.token, `${tabelaToken}?user_id=eq.${a.id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ share_enabled: p.share_enabled ?? false }),
-  });
-  if (iscaId) await rest(a.token, `obras?id=eq.${iscaId}`, { method: "DELETE" });
+    // ligada: responde — e o que ela responde não pode incluir a anotação
+    await rest(a.token, `${tabelaToken}?user_id=eq.${a.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ share_enabled: true }),
+    });
+    const ligada = await rest(null, "rpc/estante_publica", {
+      method: "POST",
+      body: JSON.stringify({ share: p.share_id }),
+    });
+    const cru = JSON.stringify(ligada.corpo || []);
+    // Sem esta conferência a sonda seguinte aprova o silêncio: lista vazia
+    // não contém `notes`, e "não vazou" viraria a leitura de um link que
+    // simplesmente não respondeu.
+    const veioAlgo = Array.isArray(ligada.corpo) && ligada.corpo.length > 0;
+    registrar(
+      "estante ligada responde ao link",
+      "responde",
+      veioAlgo,
+      veioAlgo ? null : "o link não devolveu nada: a sonda de baixo não vale",
+    );
+    registrar(
+      "a estante pública não carrega a anotação privada",
+      "sem `notes`",
+      veioAlgo && !cru.includes(SEGREDO) && !cru.includes('"notes"'),
+      cru.includes(SEGREDO) ? "A ANOTAÇÃO VAZOU no link público" : null,
+    );
+  } finally {
+    // volta ao estado em que a conta começou, dê no que der
+    await rest(a.token, `${tabelaToken}?user_id=eq.${a.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ share_enabled: p.share_enabled ?? false }),
+    });
+    if (iscaId)
+      await rest(a.token, `obras?id=eq.${iscaId}`, { method: "DELETE" });
+  }
 }
 
 async function sondarFuncoes() {
@@ -394,13 +584,19 @@ async function sondarFuncoes() {
   // pergunta que o SQL não responde: "e se eu chamar mesmo assim?"
   const suspeitas = [
     ["vincular_midia", { p_fonte: "anilist", p_chave: "1", p_nome: "x" }],
-    ["registrar_total", { p_midia: "00000000-0000-0000-0000-000000000000", p_total: 1 }],
+    [
+      "registrar_total",
+      { p_midia: "00000000-0000-0000-0000-000000000000", p_total: 1 },
+    ],
     ["registrar_busca", { p_termo: "x" }],
     ["buscar_por_nick", { nick: "x" }],
     ["registrar_visita", { dono_id: "00000000-0000-0000-0000-000000000000" }],
   ];
   for (const [nome, args] of suspeitas) {
-    const r = await rest(null, `rpc/${nome}`, { method: "POST", body: JSON.stringify(args) });
+    const r = await rest(null, `rpc/${nome}`, {
+      method: "POST",
+      body: JSON.stringify(args),
+    });
     // 404 = a função não existe neste banco (nem todo .sql foi rodado);
     // 401/403 = existe e está fechada, que é o esperado
     const inexistente = r.status === 404;
@@ -409,14 +605,20 @@ async function sondarFuncoes() {
       `anon chama ${nome}()`,
       RPC_DE_LINK_PUBLICO.has(nome) ? "pode" : "recusa",
       RPC_DE_LINK_PUBLICO.has(nome) || fechada || inexistente,
-      inexistente ? "(função não existe neste banco)" : fechada ? null : `respondeu ${r.status}`
+      inexistente
+        ? "(função não existe neste banco)"
+        : fechada
+          ? null
+          : `respondeu ${r.status}`,
     );
   }
 }
 
 async function limpar(a, ids) {
-  if (ids.obra) await rest(a.token, `obras?id=eq.${ids.obra}`, { method: "DELETE" });
-  if (ids.msg) await rest(a.token, `mensagens?id=eq.${ids.msg}`, { method: "DELETE" });
+  if (ids.obra)
+    await rest(a.token, `obras?id=eq.${ids.obra}`, { method: "DELETE" });
+  if (ids.msg)
+    await rest(a.token, `mensagens?id=eq.${ids.msg}`, { method: "DELETE" });
 }
 
 // ============================================================
@@ -436,10 +638,26 @@ await limpar(a, ids);
 
 const abertas = achados.filter((x) => !x.passou);
 console.log(`\n============================================================`);
-console.log(`${achados.length} sondas · ${abertas.length} porta(s) aberta(s)`);
+console.log(
+  `${achados.length} sondas · ${abertas.length} porta(s) aberta(s)` +
+    (pulados.length ? ` · ${pulados.length} não medida(s)` : ""),
+);
 if (abertas.length) {
-  for (const x of abertas) console.log(`  ABRE  ${x.sonda} — esperado: ${x.esperado}`);
-  console.log("\nCada linha acima é algo que um estranho com a chave `anon` consegue fazer.");
+  for (const x of abertas)
+    console.log(`  ABRE  ${x.sonda} — esperado: ${x.esperado}`);
+  console.log(
+    "\nCada linha acima é algo que um estranho com a chave `anon` consegue fazer.",
+  );
 }
-console.log("As duas contas da sonda continuam no Auth: apague-as à mão no painel.");
+// Sempre listadas, mesmo com tudo verde: é a parte do relatório que diz
+// o que ele NÃO cobre, e essa é a primeira que some quando ninguém olha.
+if (pulados.length) {
+  console.log(
+    "\nNão medidas (não são portas abertas — são perguntas que ficaram sem resposta):",
+  );
+  for (const x of pulados) console.log(`  pulou  ${x.sonda}`);
+}
+console.log(
+  "As duas contas da sonda continuam no Auth: apague-as à mão no painel.",
+);
 process.exit(abertas.length ? 1 : 0);

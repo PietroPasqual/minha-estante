@@ -49,27 +49,40 @@
 
   // ---------- quem já está verificado ----------
   // `src/tipos/tabelas.js` (as tabelas do Supabase, como `@typedef`) e,
-  // com `// @ts-check` no topo:
+  // com `// @ts-check` no topo, os VINTE E TRÊS arquivos de
+  // `src/services/`. A camada inteira do contrato com o Supabase está
+  // verificada.
   //
-  //   services/estanteService.js
-  //   services/perfilService.js
-  //   services/socialService.js
+  // ---------- a medição que decidiu esse recorte ----------
+  // Ligar `@ts-check` nos 23 de uma vez deu 250 erros. A distribuição é
+  // que importa:
+  //
+  //   capitulosService.js   105    (42% sozinho)
+  //   feedService.js         34
+  //   os outros 17          111
+  //
+  // E 195 dos 250 eram `TS7006`/`TS7031` — parâmetro sem `@param`, que
+  // não é defeito. Os 111 dos dezessete foram anotados e estão verdes;
+  // NENHUM deles escondia defeito de comportamento.
   //
   // ---------- e o que falta, com o motivo ----------
-  // Os outros ~19 services entram um por vez, e cada um traz junto os
-  // `@typedef` das tabelas que ele usa (hoje o tipos/tabelas.js cobre só
-  // as onze dos três acima). A ordem sugerida é por risco, do maior para
-  // o menor:
+  // Os dois grandes (`capitulosService.js`, 105 erros, e `feedService.js`,
+  // 34) entraram num commit próprio, depois dos outros dezessete —
+  // porque um arquivo com dezenas de erros vira um diff que ninguém
+  // revisa de verdade. Era neles que moravam os 15 `TS18047` e a maior
+  // parte dos `TS2339`, as duas classes capazes de esconder achado real.
+  // Conferidas uma a uma: nenhuma era defeito. Ver o PENDENTE.md 14.
   //
-  //   1. feedService, colecaoService, statsService — mexem em tabelas
-  //      grandes (`atividades`, `colecoes`, `leituras`) e são os que mais
-  //      montam `select()` à mão.
-  //   2. chatService, capaService, midiasService, buscaCacheService.
-  //   3. Os importadores (`importers/anilist.js`, `importers/mal.js`) e o
-  //      `catalogo`/`tmdb`/`openlibrary`: esses falam com APIs de FORA, e
-  //      tipar o que vem de terceiro exige decidir o que fazer quando a
-  //      resposta não tem a forma prometida — é trabalho de outro tipo, e
-  //      merece item próprio.
+  // Os importadores (`importers/anilist.js`, `importers/mal.js`) e o
+  // `catalogo`/`tmdb`/`openlibrary` continuam fora: falam com APIs de
+  // FORA, e tipar o que vem de terceiro exige decidir o que fazer quando
+  // a resposta não tem a forma prometida — é trabalho de outro tipo.
+  //
+  // `lib/exportacao.js` ganhou UMA anotação de assinatura sem
+  // `@ts-check`: os padrões `dados = {}` e `erros = []` inferiam `{}` e
+  // `never[]`, e essa inferência atravessava o import e recusava o
+  // objeto certo do lado do `backupService`. Um serviço não se tipa sem
+  // que a dependência imediata dele tenha assinatura sã.
   //
   // Os componentes (`.jsx`) ficam fora por enquanto de propósito: o
   // ganho ali é menor (o React já quebra na tela, e há 3133 testes de

@@ -483,6 +483,26 @@
 }
 .denuncia-erro { margin: 0 0 4px; color: var(--red); font-size: 13px; font-weight: 800; }
 
+/* ---------- o que o bloqueio faz, e o que ele não faz ----------
+   Dois blocos com peso diferente de propósito. A lista é o que a pessoa
+   precisa ler antes de decidir — some a amizade, some o seguir, e não
+   voltam. A ressalva embaixo é o contrário: o que continua existindo, em
+   corpo menor, porque é informação para não gerar surpresa depois, e não
+   para pesar na decisão de agora. */
+.bloqueio-efeitos {
+  margin: -4px 0 14px;
+  padding: 0 0 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.bloqueio-efeitos li { margin: 0 0 6px; }
+.bloqueio-ressalva {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 /* O "⋯" do card na estante do amigo. `.card-top` é `space-between` com
    duas coisas (selo e ★), e um terceiro item empurra a estrela para o
    meio: `margin-left: auto` mantém selo à esquerda, ★ e ⋯ juntos à

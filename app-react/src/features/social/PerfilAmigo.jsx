@@ -32,6 +32,9 @@ export default function PerfilAmigo() {
     alternarSeguir,
     user,
     abrirDenuncia,
+    abrirBloqueio,
+    bloqueados,
+    desbloquearPessoa,
     garantirPerfilDe,
   } = useCampos(
     "amigoPerfilAberto",
@@ -45,8 +48,16 @@ export default function PerfilAmigo() {
     "alternarSeguir",
     "user",
     "abrirDenuncia",
+    "abrirBloqueio",
+    "bloqueados",
+    "desbloquearPessoa",
     "garantirPerfilDe"
   );
+  // `bloqueados` é `null` até a carga do social terminar. Nesse
+  // intervalo o menu diz "Bloquear", que é o certo: mostrar
+  // "Desbloquear" para quem talvez não esteja bloqueado seria pior que
+  // mostrar a ação que, se repetida, o banco trata como inofensiva.
+  const jaBloqueado = bloqueados instanceof Set && bloqueados.has(amigoPerfilAberto?.id);
   const [obras, setObras] = useState(null);
   // "não deu para carregar" e "ainda carregando" eram o MESMO estado
   // (`obras === null`), e o perfil ficava dizendo "Carregando…" para
@@ -201,6 +212,22 @@ export default function PerfilAmigo() {
             }
           >
             Denunciar perfil
+          </button>
+          {/* Bloquear fica DEPOIS de denunciar, e não antes: denunciar
+              é o que resolve o problema para os outros também, e é o que
+              a moderação precisa receber. Bloquear resolve só para você.
+              Quem já bloqueou vê "Desbloquear" no mesmo lugar — a lista
+              inteira mora nas Configurações. */}
+          <button
+            role="menuitem"
+            className="danger"
+            onClick={() =>
+              jaBloqueado
+                ? desbloquearPessoa(amigoPerfilAberto.id)
+                : abrirBloqueio({ id: amigoPerfilAberto.id, nome })
+            }
+          >
+            {jaBloqueado ? "Desbloquear" : "Bloquear"}
           </button>
         </MenuAcoes>
       </div>

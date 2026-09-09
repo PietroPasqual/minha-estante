@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: listas públicas ----------
@@ -8,6 +9,10 @@ import { sb } from "../lib/supabase";
 // As coleções que TÊM linha. A maioria não tem: a linha só nasce quando
 // se publica pela primeira vez, e coleção sem linha é privada (a regra
 // está em lib/colecoes.js, e o padrão dela é fechado).
+/**
+ * @param {string} userId
+ * @returns {Promise<any[]>}
+ */
 export async function listarColecoes(userId) {
   const { data, error } = await sb
     .from("colecoes")
@@ -27,6 +32,11 @@ export async function listarColecoes(userId) {
 // Uma função para os três estados, e não uma por estado: com três
 // valores exclusivos, "publicar" e "despublicar" deixaram de ser os dois
 // lados de uma coisa só. Quem chama diz o estado que quer.
+/**
+ * @param {string} userId
+ * @param {string} nome
+ * @param {"privada"|"perfil"|"link"} visibilidade
+ */
 export async function definirVisibilidadeColecao(userId, nome, visibilidade) {
   // Voltar para privada é `update` e não `upsert`: criar uma linha para
   // registrar "isto está privado" seria guardar o padrão como se fosse
@@ -56,6 +66,10 @@ export async function definirVisibilidadeColecao(userId, nome, visibilidade) {
 // para a coleção órfã (a pasta foi renomeada e a linha ficou para trás)
 // e para quem quer que o link velho nunca mais funcione, nem se
 // republicar depois.
+/**
+ * @param {string} userId
+ * @param {string} nome
+ */
 export async function removerColecao(userId, nome) {
   const { error } = await sb.from("colecoes").delete().eq("user_id", userId).eq("nome", nome);
   if (error) throw error;
@@ -83,6 +97,10 @@ export async function removerColecao(userId, nome) {
 //
 // Falha em silêncio é problema de quem chama: não conseguir apagar o
 // anúncio não pode impedir a despublicação de acontecer.
+/**
+ * @param {string} userId
+ * @param {string} nome
+ */
 export async function apagarEventosDaLista(userId, nome) {
   const { error } = await sb
     .from("atividades")
@@ -101,6 +119,10 @@ export async function apagarEventosDaLista(userId, nome) {
 // A autorização é a mesma da estante (`pode_ver_estante`), então uma
 // lista no perfil não pode ser mais aberta que a estante de onde ela
 // sai. Perfil sem lista nenhuma devolve `[]`, e não é erro.
+/**
+ * @param {string} dono
+ * @returns {Promise<any[]>}
+ */
 export async function listasDoPerfil(dono) {
   const { data, error } = await sb.rpc("listas_do_perfil", { dono });
   if (error) throw error;
@@ -109,6 +131,11 @@ export async function listasDoPerfil(dono) {
 
 // Uma dessas listas, aberta. Endereçada por (dono, nome) e não por
 // token — o token é do link, e esta porta não é o link.
+/**
+ * @param {string} dono
+ * @param {string} lista
+ * @returns {Promise<any[]>}
+ */
 export async function listaDoPerfil(dono, lista) {
   const { data, error } = await sb.rpc("lista_do_perfil", { dono, lista });
   if (error) throw error;
@@ -118,6 +145,10 @@ export async function listaDoPerfil(dono, lista) {
 // ---------- A lista aberta por link ----------
 // Sem login, como a estante pública. Quem protege é a função no banco:
 // ela só responde para coleção com `visibilidade = 'link'`.
+/**
+ * @param {string} shareId
+ * @returns {Promise<any[]>}
+ */
 export async function listaPublica(shareId) {
   const { data, error } = await sb.rpc("colecao_publica", { share: shareId });
   if (error) throw error;

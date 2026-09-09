@@ -19,6 +19,7 @@
 
 import * as socialService from "../services/socialService";
 import * as chatService from "../services/chatService";
+import * as bloqueioService from "../services/bloqueioService";
 import {
   paginaDoFeed,
   publicarAtividades,
@@ -54,6 +55,17 @@ export const criarSocialSlice = (set, get) => ({
   // `null` = ainda não busquei, e a tela não deve desenhar o botão de
   // seguir antes de saber — senão ele pisca de "Seguir" para "Seguindo".
   seguindo: null,
+
+  // Quem EU bloqueei, como Set, e pelo mesmo motivo do `seguindo`.
+  //
+  // ---------- esta lista não é a regra ----------
+  // Quem esconde o bloqueado é a RLS: ele já não vem nas consultas.
+  // Este Set existe só para a tela saber desenhar "Bloqueado" em vez de
+  // "Bloquear" e para a lista das Configurações — não para filtrar nada.
+  // Filtrar aqui seria repetir no cliente uma regra que o banco aplica,
+  // e o dia em que as duas divergissem a do cliente ganharia na tela e
+  // perderia na API.
+  bloqueados: null,
 
   // --- feed ---
   // `null` é "ainda não busquei", `[]` é "busquei e não tem nada". A
@@ -220,6 +232,13 @@ export const criarSocialSlice = (set, get) => ({
         .quemEuSigo(user.id)
         .then((seguindo) => minha() && set({ seguindo }))
         .catch(() => minha() && set({ seguindo: new Set() }));
+      // Quem eu bloqueei. Mesma disciplina: falha em silêncio para quem
+      // não rodou o bloqueio.sql — o `meusBloqueios` já devolve lista
+      // vazia nesse caso, e o `catch` cobre o resto.
+      bloqueioService
+        .meusBloqueios()
+        .then((linhas) => minha() && set({ bloqueados: new Set(linhas.map((l) => l.bloqueado)) }))
+        .catch(() => minha() && set({ bloqueados: new Set() }));
       // ---------- a lista de perfis públicos saiu daqui ----------
       // Ela baixava o `user_id` de TODOS os perfis com
       // `visibilidade = 'publico'` — sem limite, a cada abertura do
@@ -363,6 +382,51 @@ export const criarSocialSlice = (set, get) => ({
         jaSeguia ? "Não foi possível deixar de seguir." : "Não foi possível seguir."
       );
     }
+  },
+
+  // ---------- Bloquear ----------
+  // Sem atualização otimista, e é o contrário do `alternarSeguir` logo
+  // acima. Seguir errado se desfaz num toque; bloquear errado deixa a
+  // pessoa achando que sumiu quando ela não sumiu. Aqui a tela espera o
+  // banco responder antes de dizer que aconteceu.
+  //
+  // O recarregamento não é enfeite: o bloqueio DESFEZ a amizade e o
+  // seguir do lado de lá, e metade da tela (lista de amigos, conversas,
+  // trilha, ranking) está desenhada com dados que acabaram de deixar de
+  // valer. Recarregar é mais barato do que costurar cada lista à mão, e
+  // não erra.
+  bloquearPessoa: async (quem) => {
+    const { user } = get();
+    if (!user || !quem || quem === user.id) return false;
+    try {
+      await bloqueioService.bloquear(quem);
+    } catch (e) {
+      get().mostrarToast(e?.message || "Não foi possível bloquear.");
+      return false;
+    }
+    const atuais = get().bloqueados instanceof Set ? get().bloqueados : new Set();
+    set({ bloqueados: new Set([...atuais, quem]) });
+    await get().carregarSocial(true);
+    get().carregarFeed(false);
+    return true;
+  },
+
+  desbloquearPessoa: async (quem) => {
+    const atuais = get().bloqueados instanceof Set ? get().bloqueados : new Set();
+    try {
+      await bloqueioService.desbloquear(quem);
+    } catch (e) {
+      get().mostrarToast(e?.message || "Não foi possível desbloquear.");
+      return false;
+    }
+    const novo = new Set(atuais);
+    novo.delete(quem);
+    set({ bloqueados: novo });
+    // Sem recarregar o social: desbloquear NÃO devolve a amizade nem o
+    // seguir (é a decisão registrada no supabase/bloqueio.sql), então
+    // não há laço novo para buscar. O que volta é a visibilidade, e ela
+    // aparece sozinha na próxima consulta.
+    return true;
   },
 
   // ---------- Uma página do feed ----------

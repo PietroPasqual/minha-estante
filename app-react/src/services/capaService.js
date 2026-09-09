@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 
 // ---------- Camada de serviço: upload de capa ----------
@@ -5,6 +6,10 @@ import { sb } from "../lib/supabase";
 
 const TAMANHO_MAX = 5 * 1024 * 1024; // 5 MB
 
+/**
+ * @param {File} file
+ * @param {string} userId
+ */
 export async function enviarCapa(file, userId) {
   if (!file.type.startsWith("image/")) throw new Error("Escolha um arquivo de imagem.");
   if (file.size > TAMANHO_MAX) throw new Error("Imagem muito grande (máx. 5 MB).");
@@ -34,6 +39,11 @@ export async function enviarCapa(file, userId) {
 // O caminho dentro do bucket, e só se o arquivo for mesmo nosso: link
 // colado de fora, capa vinda de API ou arquivo de outra pessoa não são
 // nossos para apagar.
+/**
+ * @param {unknown} url
+ * @param {string|null|undefined} userId
+ * @returns {string|null}
+ */
 export function caminhoDaCapa(url, userId) {
   if (typeof url !== "string" || !userId) return null;
   const partes = url.split("/capas/");
@@ -44,6 +54,11 @@ export function caminhoDaCapa(url, userId) {
 
 // Oportunista de propósito: a obra já saiu da estante, e falhar a faxina
 // não pode virar erro na cara de quem excluiu.
+/**
+ * @param {unknown} url
+ * @param {string|null|undefined} userId
+ * @returns {Promise<boolean>}
+ */
 export async function apagarCapa(url, userId) {
   const caminho = caminhoDaCapa(url, userId);
   if (!caminho) return false;

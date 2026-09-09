@@ -1,3 +1,4 @@
+// @ts-check
 import { sb } from "../lib/supabase";
 import { normalizar } from "../lib/helpers";
 import { lerSerie as lerSerieMangaUpdates } from "../lib/mangaupdates";
@@ -72,6 +73,9 @@ const CLASSIFICACAO_COMPLETA =
 // pergunta que se faz a esta tabela é "quais tipos usam o TMDB?" e
 // "quem procura no MangaDex?" — respostas de coluna, não de linha.
 // prettier-ignore
+/** @type {Record<string, { anilist: string, formatos?: string[], formatosFora?: string[],
+ *                          mangadex: boolean, tmdb: boolean, openlibrary?: boolean,
+ *                          campo: string }>} */
 export const FONTES = {
   manga:  { anilist: "MANGA", formatosFora: ["NOVEL"], mangadex: true,  tmdb: false, campo: "chapters" },
   livro:  { anilist: "MANGA", formatos: ["NOVEL"],    mangadex: false, tmdb: false, openlibrary: true, campo: "chapters" },
@@ -112,9 +116,19 @@ export const FONTES = {
 // número (ver `Sugestao`), então ele deixa de falar de tamanho em vez de
 // falar errado. Quando houver fonte que conte página, ela conta.
 const CONTA_EM_OUTRA_UNIDADE = new Set(["livro"]);
+/**
+ * @template {{ total?: number }} T
+ * @param {T[]} lista
+ * @param {string} tipo
+ * @returns {T[]}
+ */
 export const semContagemAlheia = (lista, tipo) =>
   CONTA_EM_OUTRA_UNIDADE.has(tipo) ? lista.map((s) => ({ ...s, total: 0 })) : lista;
 
+/**
+ * @param {{ format?: string }|null|undefined} media
+ * @param {{ formatos?: string[], formatosFora?: string[] }} fonte
+ */
 export const combinaOFormato = (media, fonte) => {
   const formato = media && media.format;
   // ---------- e o formato ausente cai para o lado LARGO ----------
@@ -130,14 +144,20 @@ export const combinaOFormato = (media, fonte) => {
   // livro é novel, e admitir o desconhecido devolveria mangá para a
   // lista de livro, que é o defeito que este corte existe para tirar.
   if (fonte.formatosFora) return !formato || !fonte.formatosFora.includes(formato);
-  if (fonte.formatos) return fonte.formatos.includes(formato);
+  if (fonte.formatos) return fonte.formatos.includes(formato || "");
   return true;
 };
 
 // tipo desconhecido (backup antigo, dado estranho) cai em mangá, igual
 // ao tipoDe() de helpers
+/** @param {string} tipo */
 export const fonteDe = (tipo) => FONTES[tipo] || FONTES.manga;
 
+/**
+ * @param {string} url
+ * @param {number} [ms]
+ * @param {RequestInit} [opcoes]
+ */
 const fetchComTimeout = (url, ms = 8000, opcoes = {}) => {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
@@ -160,6 +180,7 @@ const fetchComTimeout = (url, ms = 8000, opcoes = {}) => {
 // em vez de funcionar por fora. É a troca certa — melhor uma busca que
 // avisa que está fora do ar do que uma que manda o que a pessoa digitou
 // para um servidor qualquer.
+/** @param {string} path */
 async function mangadexFetch(path) {
   const { data, error } = await sb.functions.invoke("buscar-mangadex", { body: { path } });
   if (error || !data) throw new Error("A busca no MangaDex está indisponível.");
@@ -170,6 +191,7 @@ async function mangadexFetch(path) {
 // Alinhada à mão para as duas linhas ficarem comparáveis: é a mesma
 // situação dita com palavra de mangá e com palavra de anime.
 // prettier-ignore
+/** @type {Record<string, Record<string, string>>} */
 const TEXTO_ESTADO = {
   MANGA: { finalizada: "finalizada", lancamento: "em lançamento", pausada: "em hiato" },
   ANIME: { finalizada: "finalizado", lancamento: "no ar",         pausada: "em hiato" },
@@ -178,6 +200,7 @@ const TEXTO_ESTADO = {
 // NOT_YET_RELEASED só aparece em anime (temporada anunciada e ainda não
 // exibida). Vira "lançamento" porque é o mais próximo entre os três
 // valores que a coluna pub_status aceita.
+/** @type {Record<string, string>} */
 export const ESTADO_ANILIST = {
   FINISHED: "finalizada",
   RELEASING: "lancamento",
@@ -186,6 +209,7 @@ export const ESTADO_ANILIST = {
   NOT_YET_RELEASED: "lancamento",
 };
 
+/** @param {string} nome */
 export async function buscarViaMangaDex(nome) {
   const path =
     "/manga?limit=5&order[relevance]=desc" +
@@ -229,9 +253,12 @@ export async function buscarViaMangaDex(nome) {
   }
 
   const estado =
-    { completed: "finalizada", ongoing: "lancamento", hiatus: "pausada", cancelled: "pausada" }[
-      manga.attributes.status
-    ] || "lancamento";
+    /** @type {Record<string, string>} */ ({
+      completed: "finalizada",
+      ongoing: "lancamento",
+      hiatus: "pausada",
+      cancelled: "pausada",
+    })[manga.attributes.status] || "lancamento";
 
   // ---------- a capa do MangaDex não serve fora do MangaDex ----------
   // O `uploads.mangadex.org` responde com um cartão escrito "You can read
@@ -247,7 +274,9 @@ export async function buscarViaMangaDex(nome) {
   // onde é consumida — assim o `md.capa || al.capa` mais abaixo cai
   // sozinho para o AniList, sem cada consumidor precisar lembrar.
   let capa = null;
-  const cov = (manga.relationships || []).find((r) => r.type === "cover_art");
+  const cov = (manga.relationships || []).find(
+    /** @param {{ type?: string }} r */ (r) => r.type === "cover_art"
+  );
   if (cov && cov.attributes && cov.attributes.fileName) {
     capa = capaQueCarrega(
       `https://uploads.mangadex.org/covers/${manga.id}/${cov.attributes.fileName}.512.jpg`
@@ -324,6 +353,11 @@ export const esperaDoAniList = () => porteiroAniList.espera();
 // servem para buscar UMA. E ela precisa passar por aqui, e não por um
 // fetch próprio, senão o porteiro do 429 valeria só para metade das
 // chamadas ao AniList.
+/**
+ * @param {string} query
+ * @param {Record<string, any>} variables
+ * @param {number} [ms]
+ */
 export async function anilistFetch(query, variables, ms = 8000) {
   if (porteiroAniList.barrado()) return null;
 
@@ -346,6 +380,10 @@ export async function anilistFetch(query, variables, ms = 8000) {
   return res;
 }
 
+/**
+ * @param {string} nome
+ * @param {string} [tipo]
+ */
 export async function buscarViaAniList(nome, tipo = "manga") {
   const fonte = fonteDe(tipo);
   const res = await anilistFetch(
@@ -382,6 +420,7 @@ export async function buscarViaAniList(nome, tipo = "manga") {
 // A API não manda Access-Control-Allow-Origin, então a chamada só
 // funciona pela Edge Function. Se ela não estiver publicada, esta fonte
 // devolve null e o app segue com as outras duas, como antes.
+/** @param {string} nome */
 export async function buscarViaMangaUpdates(nome) {
   try {
     const { data, error } = await sb.functions.invoke("buscar-mangaupdates", { body: { nome } });
@@ -410,6 +449,10 @@ export async function buscarViaMangaUpdates(nome) {
 // Uma requisição serve aos DOIS usos: a função devolve o detalhe da
 // obra mais relevante e, junto, a lista de cinco resultados da busca —
 // que é o que a lista de sugestões precisa.
+/**
+ * @param {string} nome
+ * @param {string} tipo
+ */
 async function tmdbBruto(nome, tipo) {
   try {
     const { data, error } = await sb.functions.invoke("buscar-tmdb", { body: { nome, tipo } });
@@ -424,6 +467,10 @@ async function tmdbBruto(nome, tipo) {
   }
 }
 
+/**
+ * @param {string} nome
+ * @param {string} tipo
+ */
 export async function buscarViaTmdb(nome, tipo) {
   const bruto = await tmdbBruto(nome, tipo);
   if (!bruto) return null;
@@ -437,6 +484,10 @@ export async function buscarViaTmdb(nome, tipo) {
   };
 }
 
+/**
+ * @param {string} termo
+ * @param {string} tipo
+ */
 async function sugestoesViaTmdb(termo, tipo) {
   const bruto = await tmdbBruto(termo, tipo);
   return bruto ? lerLista(bruto, tipo) : [];
@@ -457,6 +508,10 @@ async function sugestoesViaTmdb(termo, tipo) {
 // devolve exatamente o comportamento de antes dela existir.
 const CAMPOS_OL = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject";
 
+/**
+ * @param {string} termo
+ * @param {number} limite
+ */
 async function sugestoesViaOpenLibrary(termo, limite) {
   try {
     const url =
@@ -474,6 +529,10 @@ async function sugestoesViaOpenLibrary(termo, limite) {
 // versão colorida, algo com uma palavra em comum), não a certa. Só
 // confia na contagem se o título achado for realmente o que foi
 // buscado — senão é melhor devolver nada do que preencher errado.
+/**
+ * @param {string} buscado
+ * @param {string|null|undefined} encontrado
+ */
 function tituloConfiavel(buscado, encontrado) {
   const a = normalizar(buscado);
   const b = normalizar(encontrado);
@@ -504,6 +563,11 @@ function tituloConfiavel(buscado, encontrado) {
 // conferida diária guardaria um resultado sem capa sob a mesma chave, e o
 // botão do formulário receberia essa resposta de volta sem nunca ir à
 // rede — o mesmo beco sem saída, só que uma camada acima.
+/**
+ * @param {string} nome
+ * @param {string} [tipo]
+ * @param {boolean} [precisaCapa]
+ */
 export const buscarCapitulos = (nome, tipo = "manga", precisaCapa = false) =>
   comCache(nome, tipo, precisaCapa ? "capa" : 0, async () => {
     // Três camadas, nesta ordem: o aparelho, o catálogo, a rede.
@@ -528,6 +592,12 @@ export const buscarCapitulos = (nome, tipo = "manga", precisaCapa = false) =>
 //                    outras opções de quem procurava justamente a
 //                    spin-off. A camada local já cobre o caso real ali,
 //                    que é apagar e redigitar o mesmo nome.
+/**
+ * @param {string} nome
+ * @param {string} tipo
+ * @param {boolean} [precisaCapa]
+ * @param {string} [capaIgnorada]
+ */
 async function lerDoCatalogo(nome, tipo, precisaCapa = false, capaIgnorada = "") {
   const termo = termoDeBusca(nome);
   if (!termo) return null;
@@ -570,6 +640,10 @@ async function lerDoCatalogo(nome, tipo, precisaCapa = false, capaIgnorada = "")
   return { ...r, estadoTxt: TEXTO_ESTADO[fonte.anilist][r.pub] || "" };
 }
 
+/**
+ * @param {string} nome
+ * @param {string} [tipo]
+ */
 async function buscarCapitulosNaRede(nome, tipo = "manga") {
   // Fora do mangá só existe o AniList — não há segunda fonte para
   // cruzar. A proteção que sobra é o tituloConfiavel: sem ele, procurar
@@ -622,12 +696,14 @@ async function buscarCapitulosNaRede(nome, tipo = "manga") {
     return mu;
   }
 
-  const mdOk = !!(md && tituloConfiavel(nome, md.titulo));
-  const alOk = !!(al && tituloConfiavel(nome, al.titulo));
+  const mdOk = md != null && tituloConfiavel(nome, md.titulo);
+  const alOk = al != null && tituloConfiavel(nome, al.titulo);
 
-  if (!mdOk && !alOk) return null;
-  if (mdOk && !alOk) return md;
-  if (alOk && !mdOk) return al;
+  if (!mdOk || !alOk) {
+    if (mdOk) return md;
+    if (alOk) return al;
+    return null;
+  }
 
   if (md.total > 0 && al.total > 0 && md.total !== al.total) {
     return {
@@ -653,7 +729,12 @@ async function buscarCapitulosNaRede(nome, tipo = "manga") {
 
 // Confere várias obras em sequência (com pausa entre elas, para não
 // esbarrar no limite das APIs públicas). Devolve { [obraId]: resultado }.
+/**
+ * @param {{ id: string, name: string, tipo?: string }[]} obras
+ * @param {(feitas: number, total: number, nome: string) => void} [aoProgresso]
+ */
 export async function conferirVarias(obras, aoProgresso) {
+  /** @type {Record<string, any>} */
   const saida = {};
   for (let i = 0; i < obras.length; i++) {
     const o = obras[i];
@@ -691,6 +772,7 @@ export async function conferirVarias(obras, aoProgresso) {
 // `deveParar` é conferido ANTES de cada obra, e não durante: a que já
 // saiu para a rede termina e conta. Parar no meio não desfaz nada — o
 // que já foi encontrado até ali é gravado pelo store do mesmo jeito.
+/** @param {{ name: string, tipo?: string, cover_url?: string|null }} o */
 async function buscarCapaPara(o) {
   const ignorada = typeof o.cover_url === "string" ? o.cover_url.trim() : "";
   if (!ignorada) return buscarCapitulos(o.name, o.tipo, true);
@@ -698,7 +780,7 @@ async function buscarCapaPara(o) {
   // Uma URL que o navegador já confirmou como quebrada não pode vir do
   // cache local nem voltar do catálogo compartilhado como se fosse nova.
   // Procura outra linha útil e, se não houver, consulta as fontes.
-  const doCatalogo = await lerDoCatalogo(o.name, o.tipo, true, ignorada);
+  const doCatalogo = await lerDoCatalogo(o.name, o.tipo || "manga", true, ignorada);
   if (doCatalogo && doCatalogo.capa) return doCatalogo;
 
   const daRede = await buscarCapitulosNaRede(o.name, o.tipo);
@@ -706,7 +788,13 @@ async function buscarCapaPara(o) {
   return capa && capa !== ignorada ? daRede : null;
 }
 
+/**
+ * @param {{ id: string, name: string, tipo?: string, cover_url?: string|null }[]} obras
+ * @param {(feitas: number, total: number, nome: string) => void} [aoProgresso]
+ * @param {() => boolean} [deveParar]
+ */
 export async function buscarCapasDe(obras, aoProgresso, deveParar) {
+  /** @type {Record<string, { capa: string }>} */
   const saida = {};
   const lista = Array.isArray(obras) ? obras : [];
 
@@ -743,11 +831,21 @@ export async function buscarCapasDe(obras, aoProgresso, deveParar) {
 //     e o `comCache` a devolve sem ir à rede — por isso o filtro
 //     envolve o cache em vez de morar dentro dele. Dentro, a busca
 //     velha continuaria passando até o cache vencer.
+/**
+ * @param {string} nome
+ * @param {string} [tipo]
+ * @param {number} [limite]
+ */
 export const buscarSugestoes = async (nome, tipo = "manga", limite = 5) => {
   const lista = await comCache(nome, tipo, limite, () => buscarSugestoesNaRede(nome, tipo, limite));
-  return (lista || []).filter((s) => s && s.adulto !== true);
+  return (lista || []).filter(/** @param {{ adulto?: boolean }} s */ (s) => s && s.adulto !== true);
 };
 
+/**
+ * @param {string} nome
+ * @param {string} [tipo]
+ * @param {number} [limite]
+ */
 async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
   if (!nome || nome.trim().length < 3) return [];
   const termo = nome.trim();
@@ -831,6 +929,11 @@ async function buscarSugestoesNaRede(nome, tipo = "manga", limite = 5) {
 
 // SEARCH_MATCH ordena por proximidade com o que foi digitado, que é o
 // equivalente ao order[relevance] do MangaDex.
+/**
+ * @param {string} termo
+ * @param {{ anilist: string, campo: string, formatos?: string[], formatosFora?: string[] }} fonte
+ * @param {number} limite
+ */
 async function sugestoesViaAniList(termo, fonte, limite) {
   try {
     const res = await anilistFetch(
@@ -868,9 +971,20 @@ async function sugestoesViaAniList(termo, fonte, limite) {
 // `campo` é o que conta o total naquele tipo (capítulo, episódio ou
 // minuto — ver FONTES), e `padrao` é o título de reserva: na busca é o
 // termo digitado, e na recomendação não há nenhum.
+/**
+ * @param {Record<string, any>[]} lista
+ * @param {string} campo
+ * @param {string} [padrao]
+ */
 function comoSugestao(lista, campo, padrao = "") {
   return lista.map((m) => {
-    const meta = doAniList(m) || {};
+    // O `|| {}` existe para não repetir a checagem de nulo em sete
+    // leituras abaixo, e para o verificador `{}` não tem propriedade
+    // nenhuma. `Partial<>` é o tipo exato do que sai daqui: quando a
+    // conversão devolve o objeto vazio, nenhum campo está presente.
+    const meta = /** @type {Partial<NonNullable<ReturnType<typeof doAniList>>>} */ (
+      doAniList(m) || {}
+    );
     return {
       id: String(m.id),
       titulo: meta.titulo || padrao,
@@ -926,6 +1040,12 @@ function comoSugestao(lista, campo, padrao = "") {
 // devolve.
 const REGRA = "r2";
 
+/**
+ * @param {string} genero
+ * @param {string} [tipo]
+ * @param {number} [limite]
+ * @param {number} [pagina]
+ */
 export const popularesPorGenero = async (genero, tipo = "manga", limite = 12, pagina = 1) => {
   if (!genero) return [];
   // A PÁGINA entra na chave do cache, e não só na consulta: é ela que
@@ -937,7 +1057,7 @@ export const popularesPorGenero = async (genero, tipo = "manga", limite = 12, pa
   // O segundo portão do adulto, o mesmo do `buscarSugestoes` e pelo mesmo
   // motivo: o cache do aparelho pode guardar uma resposta montada antes
   // deste filtro existir.
-  return (lista || []).filter((s) => s && s.adulto !== true);
+  return (lista || []).filter(/** @param {{ adulto?: boolean }} s */ (s) => s && s.adulto !== true);
 };
 
 // O piso de popularidade separa "bem avaliado" de "acaso estatístico":
@@ -946,6 +1066,12 @@ export const popularesPorGenero = async (genero, tipo = "manga", limite = 12, pa
 // o ruído, não o acervo.
 const PISO_DE_PUBLICO = 1000;
 
+/**
+ * @param {string} genero
+ * @param {string} tipo
+ * @param {number} limite
+ * @param {number} [pagina]
+ */
 async function porGeneroNaRede(genero, tipo, limite, pagina = 1) {
   const fonte = fonteDe(tipo);
 
@@ -963,6 +1089,7 @@ async function porGeneroNaRede(genero, tipo, limite, pagina = 1) {
   // "você já viu tudo", que é mentira sobre a estante de quem está
   // lendo. Então a lista vazia refaz a pergunta sem o piso, uma vez.
   // Recomendar com ruído é melhor que não recomendar.
+  /** @param {number} piso */
   const perguntar = async (piso) => {
     const filtroDePublico = piso ? `popularity_greater: ${piso}` : "";
     // Aqui o corte de formato vai na CONSULTA, e não na volta: filtrado
@@ -1029,6 +1156,12 @@ async function porGeneroNaRede(genero, tipo, limite, pagina = 1) {
 // O tipo é conferido antes de entrar: o AniList recomenda o ANIME de um
 // mangá (e vice-versa), e um anime com rótulo de mangá na estante seria
 // uma obra errada com contagem errada.
+/**
+ * @param {string|number} anilistId
+ * @param {string} [tipo]
+ * @param {number} [limite]
+ * @param {number} [pagina]
+ */
 export const parecidasCom = async (anilistId, tipo = "manga", limite = 12, pagina = 1) => {
   const id = Number(anilistId);
   if (!Number.isFinite(id) || id <= 0) return [];
@@ -1038,9 +1171,15 @@ export const parecidasCom = async (anilistId, tipo = "manga", limite = 12, pagin
   const lista = await comCache(`parecidas:${REGRA}:${id}:p${pagina}`, tipo, limite, () =>
     parecidasNaRede(id, tipo, limite, pagina)
   );
-  return (lista || []).filter((s) => s && s.adulto !== true);
+  return (lista || []).filter(/** @param {{ adulto?: boolean }} s */ (s) => s && s.adulto !== true);
 };
 
+/**
+ * @param {string|number} id
+ * @param {string} tipo
+ * @param {number} limite
+ * @param {number} [pagina]
+ */
 async function parecidasNaRede(id, tipo, limite, pagina = 1) {
   const fonte = fonteDe(tipo);
   const res = await anilistFetch(
@@ -1073,11 +1212,14 @@ async function parecidasNaRede(id, tipo, limite, pagina = 1) {
       j.data.Media.recommendations.nodes) ||
     [];
   const cruas = nos
-    .map((n) => n && n.mediaRecommendation)
+    .map(/** @param {{ mediaRecommendation?: any }} n */ (n) => n && n.mediaRecommendation)
     // O tipo E o formato: `recommendations` não aceita filtro, então o
     // corte é na volta. Sem ele, "quem gostou deste mangá" devolvia
     // light novel com rótulo de mangá — ver `combinaOFormato`.
-    .filter((m) => m && m.type === fonte.anilist && combinaOFormato(m, fonte));
+    .filter(
+      /** @param {{ type?: string, format?: string }} m */
+      (m) => m && m.type === fonte.anilist && combinaOFormato(m, fonte)
+    );
   return semContagemAlheia(comoSugestao(cruas, fonte.campo), tipo).filter((s) => s.titulo);
 }
 
@@ -1094,15 +1236,28 @@ async function parecidasNaRede(id, tipo, limite, pagina = 1) {
 // Fonte não configurada (sem chave, função não republicada com o modo
 // novo) devolve lista vazia, e não erro: é a mesma regra do resto deste
 // arquivo — ausência não é falha.
+/**
+ * @param {string|number} generoId
+ * @param {string} [tipo]
+ * @param {number} [limite]
+ * @param {number} [pagina]
+ */
 export const popularesPorGeneroTmdb = async (generoId, tipo = "serie", limite = 12, pagina = 1) => {
   const id = Number(generoId);
   if (!Number.isFinite(id) || id <= 0) return [];
   const lista = await comCache(`tmdb:${REGRA}:${id}:p${pagina}`, tipo, limite, () =>
     descobrirNoTmdb(id, tipo, pagina)
   );
-  return (lista || []).filter((s) => s && s.adulto !== true).slice(0, limite);
+  return (lista || [])
+    .filter(/** @param {{ adulto?: boolean }} s */ (s) => s && s.adulto !== true)
+    .slice(0, limite);
 };
 
+/**
+ * @param {string|number} generoId
+ * @param {string} tipo
+ * @param {number} pagina
+ */
 async function descobrirNoTmdb(generoId, tipo, pagina) {
   try {
     const { data, error } = await sb.functions.invoke("buscar-tmdb", {
@@ -1119,6 +1274,10 @@ async function descobrirNoTmdb(generoId, tipo, pagina) {
   }
 }
 
+/**
+ * @param {string} termo
+ * @param {number} limite
+ */
 async function sugestoesViaMangaDex(termo, limite) {
   try {
     const path =
@@ -1133,41 +1292,48 @@ async function sugestoesViaMangaDex(termo, limite) {
     // O metadado (sinopse, gêneros, títulos alternativos, ids externos)
     // já vem nesta MESMA resposta — o app é que só lia quatro campos e
     // descartava o resto. Não há requisição nova aqui.
-    return lista.map((m) => {
-      const meta = doMangaDex(m, termo);
-      const a = m.attributes || {};
-      const titulo = meta.titulo || termo;
-      const total = parseFloat(a.lastChapter) || 0;
-      const estado =
-        { completed: "finalizada", ongoing: "lancamento", hiatus: "pausada", cancelled: "pausada" }[
-          a.status
-        ] || "lancamento";
+    return lista.map(
+      /** @param {Record<string, any>} m */ (m) => {
+        const meta = doMangaDex(m, termo);
+        const a = m.attributes || {};
+        const titulo = meta.titulo || termo;
+        const total = parseFloat(a.lastChapter) || 0;
+        const estado =
+          /** @type {Record<string, string>} */ ({
+            completed: "finalizada",
+            ongoing: "lancamento",
+            hiatus: "pausada",
+            cancelled: "pausada",
+          })[a.status] || "lancamento";
 
-      // Mesma regra do `buscarViaMangaDex`: a URL nasce já filtrada, e
-      // não sobrevive em entrada que não encontre par no AniList — que
-      // era exatamente o caso que ainda mostrava o cartão branco.
-      let capa = null;
-      const cov = (m.relationships || []).find((r) => r.type === "cover_art");
-      if (cov && cov.attributes && cov.attributes.fileName) {
-        capa = capaQueCarrega(
-          `https://uploads.mangadex.org/covers/${m.id}/${cov.attributes.fileName}.256.jpg`
+        // Mesma regra do `buscarViaMangaDex`: a URL nasce já filtrada, e
+        // não sobrevive em entrada que não encontre par no AniList — que
+        // era exatamente o caso que ainda mostrava o cartão branco.
+        let capa = null;
+        const cov = (m.relationships || []).find(
+          /** @param {{ type?: string }} r */ (r) => r.type === "cover_art"
         );
-      }
+        if (cov && cov.attributes && cov.attributes.fileName) {
+          capa = capaQueCarrega(
+            `https://uploads.mangadex.org/covers/${m.id}/${cov.attributes.fileName}.256.jpg`
+          );
+        }
 
-      return {
-        id: m.id,
-        titulo,
-        total,
-        pub: estado,
-        capa,
-        ano: meta.ano,
-        sinopse: meta.sinopse,
-        generos: meta.generos,
-        altTitles: meta.altTitles,
-        adulto: meta.adulto,
-        ids: meta.ids,
-      };
-    });
+        return {
+          id: m.id,
+          titulo,
+          total,
+          pub: estado,
+          capa,
+          ano: meta.ano,
+          sinopse: meta.sinopse,
+          generos: meta.generos,
+          altTitles: meta.altTitles,
+          adulto: meta.adulto,
+          ids: meta.ids,
+        };
+      }
+    );
   } catch (e) {
     return []; // sem sugestão é melhor que erro na cara do usuário
   }
@@ -1185,6 +1351,7 @@ async function sugestoesViaMangaDex(termo, limite) {
 // devolveu em primeiro lugar o "Mob Psycho 100 Official Fanbook." — o
 // tituloConfiavel derruba esse caso, mas só se houver outros candidatos
 // para escolher.
+/** @param {string} nome */
 export async function buscarVolumes(nome) {
   if (!nome || nome.trim().length < 3) return null;
   const termo = nome.trim();
@@ -1198,10 +1365,12 @@ export async function buscarVolumes(nome) {
         encodeURIComponent(termo)
     );
 
-    const achado = ((busca && busca.data) || []).find((m) => {
-      const t = m.attributes.title.en || Object.values(m.attributes.title)[0] || "";
-      return tituloConfiavel(termo, t);
-    });
+    const achado = ((busca && busca.data) || []).find(
+      /** @param {Record<string, any>} m */ (m) => {
+        const t = m.attributes.title.en || Object.values(m.attributes.title)[0] || "";
+        return tituloConfiavel(termo, t);
+      }
+    );
     if (!achado) return null;
 
     // SEM filtro de idioma de propósito: volume é propriedade da obra,

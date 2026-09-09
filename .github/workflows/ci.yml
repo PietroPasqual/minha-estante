@@ -137,3 +137,214 @@ jobs:
       # de ser uma linha visível no diff, com o motivo no commit.
       - name: Tamanho do bundle
         run: npm run orcamento
+
+  # ============================================================
+  #  A sonda de RLS
+  # ============================================================
+  # ---------- por que ela é um job, e não mais um passo acima ----------
+  # O pedido era um passo. Um passo não serve, e o motivo é o bloco 3 da
+  # sonda: para provar que o link público obedece o interruptor, ela
+  # DESLIGA o `share_enabled` da conta A, confere que o link emudeceu,
+  # religa e confere que voltou a responder. Isso é estado compartilhado
+  # num banco só.
+  #
+  # O `concurrency` lá em cima agrupa por `github.ref`: dois PRs
+  # diferentes são dois grupos, e rodam ao mesmo tempo de propósito. Se a
+  # sonda vivesse dentro do `verificar`, duas execuções paralelas
+  # brigariam pelo mesmo interruptor — uma religa enquanto a outra
+  # confere o silêncio, e a conferência acusa "estante desligada
+  # respondeu ao link" num banco correto. Sairia vermelho, com código 1,
+  # por uma corrida entre dois CIs. O cabeçalho do `sondar-rls.mjs` chama
+  # isso pelo nome: o pior tipo de alarme é o que mente.
+  #
+  # `concurrency` só existe em fluxo e em job. Como job, a sonda ganha
+  # grupo próprio, sem `ref` no nome: uma execução por vez no repositório
+  # inteiro, e as outras esperam em fila em vez de se atropelarem.
+  # `cancel-in-progress: false` pelo mesmo motivo — cancelar a sonda no
+  # meio a deixa entre o desliga e o religa.
+  #
+  # De quebra, um job separado responde pelo nome o que o log responderia
+  # depois de aberto: "Testes e build" vermelho é código; "Sonda de RLS"
+  # vermelho é banco, e não se conserta no editor. É a mesma razão de o
+  # lint e o formatador serem dois passos e não um.
+  #
+  # ---------- e por que ela não espera o `verificar` ----------
+  # Sem `needs:`. A sonda mede o BANCO, que não muda porque este PR mudou
+  # um componente — o resultado dela é o mesmo com o lint verde ou
+  # vermelho. Pendurá-la no `verificar` faria uma vírgula mal formatada
+  # adiar a única medição que diz se a estante de alguém está aberta para
+  # estranhos. Roda em paralelo, custa um runner de ~20 segundos, e não
+  # instala nada: a sonda é `fetch` puro, sem uma dependência.
+  sondar-rls:
+    # Mesma regra do outro job: rascunho recebe o evento e não aluga
+    # runner.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    name: Sonda de RLS
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: sonda-rls
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Sem `cache: npm`: este job não roda `npm ci`. A sonda é um
+      # arquivo `.mjs` com `fetch` e nada mais — pedir cache de um
+      # `package-lock` que ninguém vai ler é passo gastando tempo para
+      # guardar o que não se usa.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app-react/.nvmrc
+
+      # ---------- o pulo precisa GRITAR ----------
+      # A sonda entra com duas contas de verdade, então precisa de senha
+      # de verdade, e senha não mora no repositório. Sem os segredos ela
+      # não tem o que fazer — e um passo que passa por não ter rodado é
+      # pior que passo nenhum: vira um tique verde que diz "a RLS está
+      # boa" quando ninguém empurrou porta nenhuma.
+      #
+      # Daí o `::warning::`, que a aba de Actions mostra em amarelo no
+      # topo do run, mais o resumo escrito no `GITHUB_STEP_SUMMARY`. Sai
+      # com 0 de propósito: PR vindo de um fork NUNCA recebe segredo, por
+      # desenho do GitHub, e ninguém de fora pode consertar isso. Falhar
+      # ali seria um portão que barra a contribuição em vez de barrar o
+      # vazamento.
+      #
+      # A `SONDA_A_SENHA` e a `SONDA_B_SENHA` são as únicas realmente
+      # secretas: a URL e a chave `anon` já viajam dentro do bundle que o
+      # Cloudflare publica. Entram como segredo do mesmo jeito por serem
+      # do mesmo cadastro — quatro campos num lugar só é mais fácil de
+      # conferir que dois aqui e dois ali.
+      - name: Sondar a RLS com duas contas
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          SONDA_A_EMAIL: ${{ secrets.SONDA_A_EMAIL }}
+          SONDA_A_SENHA: ${{ secrets.SONDA_A_SENHA }}
+          SONDA_B_EMAIL: ${{ secrets.SONDA_B_EMAIL }}
+          SONDA_B_SENHA: ${{ secrets.SONDA_B_SENHA }}
+        run: |
+          faltou=""
+          for v in VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY \
+                   SONDA_A_EMAIL SONDA_A_SENHA SONDA_B_EMAIL SONDA_B_SENHA; do
+            [ -z "${!v}" ] && faltou="$faltou $v"
+          done
+
+          if [ -n "$faltou" ]; then
+            echo "::warning title=A sonda de RLS NÃO rodou::Faltam segredos:$faltou"
+            {
+              echo "## ⚠️ Sonda de RLS — não rodou"
+              echo
+              echo "Faltam segredos do repositório:"
+              echo '```'
+              for s in $faltou; do echo "  $s"; done
+              echo '```'
+              echo "Settings → Secrets and variables → Actions → New repository secret."
+              echo
+              echo "A sonda precisa de DUAS contas descartáveis criadas no app"
+              echo "(o cabeçalho do \`supabase/sondar-rls.mjs\` explica), e a conta A"
+              echo "precisa ter aberto o perfil pelo menos uma vez, senão não existe"
+              echo "linha em \`perfis_share\` e o bloco do link público não mede nada."
+              echo
+              echo "**PR vindo de um fork não recebe segredo e sempre vai cair aqui.**"
+              echo "Isso é do GitHub, não deste fluxo."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # `set -o pipefail` porque o que interessa é o código de saída
+          # do `node`, e não o do `tee`, que sempre dá certo. Sem isso a
+          # porta aberta sairia verde.
+          set -o pipefail
+          node supabase/sondar-rls.mjs | tee sonda.txt
+
+      # `always()`: o resumo vale mais justamente quando o passo acima
+      # saiu com 1. A saída inteira entra aqui para que "que porta abriu"
+      # se leia na primeira tela, sem abrir o log do job.
+      #
+      # `-f sonda.txt` porque o caminho do pulo não escreve arquivo
+      # nenhum — e ele já escreveu o próprio resumo lá em cima.
+      - name: Resumo
+        if: always()
+        run: |
+          [ -f sonda.txt ] || exit 0
+          {
+            echo "## Sonda de RLS"
+            echo
+            echo '```'
+            cat sonda.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ============================================================
+  #  Os tipos das Edge Functions
+  # ============================================================
+  # ---------- o código com tipo escrito e não usado ----------
+  # As funções em `supabase/functions/` são TypeScript de verdade —
+  # `porteiro.ts`, `autorizacao.ts`, `push.ts`, `mangadex.ts` e as
+  # publicadas. Nada verificava o tipo delas:
+  #
+  #   - o `jsconfig.json` inclui só `src/**`, então o `tsc` do passo
+  #     "Verificação de tipo" nunca as enxergou;
+  #   - os testes delas rodam no Vitest, que transpila TS com o oxc — e
+  #     transpilar APAGA o tipo sem olhar para ele;
+  #   - `deno check` não existia em nenhum dos três fluxos.
+  #
+  # É o código do projeto que mais merece verificação: é ele que carrega
+  # o `verify_jwt`, a lista fechada de rotas e o limite por chamador.
+  #
+  # ---------- por que só as FONTES, e não os .test.ts ----------
+  # Rodando local antes de escrever este passo: 36 erros, TODOS nos seis
+  # `.test.ts` e NENHUM nos doze arquivos de fonte.
+  #
+  # E os 36 não são tipo errado. Doze são imports que o Deno não
+  # resolve — `from "vitest"` (ele não conhece o Vitest) e
+  # `from "./porteiro"` sem extensão (o Deno exige `.ts`, o Vite não). Os
+  # outros 24 são consequência: com o módulo irresolvido, todo parâmetro
+  # de callback cai para `any` implícito.
+  #
+  # Ou seja: os `.test.ts` são arquivos de Vitest que por acaso terminam
+  # em `.ts`. Eles pertencem ao Node, rodam no Node, e são verificados
+  # pelo Vitest. Medi-los com o resolvedor do Deno é medi-los contra o
+  # runtime errado — e o conserto seria pôr `.ts` em seis arquivos e um
+  # mapa de imports para um ganho de zero, porque o `npm test` já os
+  # exercita de verdade.
+  #
+  # O que este passo verifica é o que VAI PARA O AR. Se um dia as
+  # funções ganharem testes que rodem no Deno, eles entram aqui.
+  #
+  # ---------- o filtro é uma lista, e não um glob ----------
+  # `deno check supabase/functions/` varreria os `.test.ts` junto e não
+  # tem opção de exclusão. O `find` monta a lista, e o `set -o pipefail`
+  # com o array garante que uma lista vazia (alguém moveu a pasta) falhe
+  # em vez de passar por não ter o que checar — um passo que passa por
+  # não ter rodado é o mesmo problema da sonda logo acima.
+  tipos-das-funcoes:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    name: Tipos das Edge Functions
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Versão exata, e não `v2.x`. Um verificador de tipos que se
+      # atualiza sozinho fica vermelho num dia em que ninguém mexeu em
+      # código — e o CI que fica vermelho sem motivo é o que se aprende a
+      # ignorar. Subir é um PR de uma linha, com o diff dos achados
+      # visível, que é como uma regra nova deve entrar.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.6
+
+      - name: deno check nas funções
+        run: |
+          set -o pipefail
+          mapfile -t fontes < <(find supabase/functions -name '*.ts' ! -name '*.test.ts' | sort)
+          if [ ${#fontes[@]} -eq 0 ]; then
+            echo "Nenhum .ts de fonte em supabase/functions — a pasta mudou de lugar?" >&2
+            exit 1
+          fi
+          echo "Verificando ${#fontes[@]} arquivo(s):"
+          printf '  %s\n' "${fontes[@]}"
+          deno check "${fontes[@]}"
