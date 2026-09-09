@@ -276,3 +276,75 @@ jobs:
             cat sonda.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ============================================================
+  #  Os tipos das Edge Functions
+  # ============================================================
+  # ---------- o código com tipo escrito e não usado ----------
+  # As funções em `supabase/functions/` são TypeScript de verdade —
+  # `porteiro.ts`, `autorizacao.ts`, `push.ts`, `mangadex.ts` e as
+  # publicadas. Nada verificava o tipo delas:
+  #
+  #   - o `jsconfig.json` inclui só `src/**`, então o `tsc` do passo
+  #     "Verificação de tipo" nunca as enxergou;
+  #   - os testes delas rodam no Vitest, que transpila TS com o oxc — e
+  #     transpilar APAGA o tipo sem olhar para ele;
+  #   - `deno check` não existia em nenhum dos três fluxos.
+  #
+  # É o código do projeto que mais merece verificação: é ele que carrega
+  # o `verify_jwt`, a lista fechada de rotas e o limite por chamador.
+  #
+  # ---------- por que só as FONTES, e não os .test.ts ----------
+  # Rodando local antes de escrever este passo: 36 erros, TODOS nos seis
+  # `.test.ts` e NENHUM nos doze arquivos de fonte.
+  #
+  # E os 36 não são tipo errado. Doze são imports que o Deno não
+  # resolve — `from "vitest"` (ele não conhece o Vitest) e
+  # `from "./porteiro"` sem extensão (o Deno exige `.ts`, o Vite não). Os
+  # outros 24 são consequência: com o módulo irresolvido, todo parâmetro
+  # de callback cai para `any` implícito.
+  #
+  # Ou seja: os `.test.ts` são arquivos de Vitest que por acaso terminam
+  # em `.ts`. Eles pertencem ao Node, rodam no Node, e são verificados
+  # pelo Vitest. Medi-los com o resolvedor do Deno é medi-los contra o
+  # runtime errado — e o conserto seria pôr `.ts` em seis arquivos e um
+  # mapa de imports para um ganho de zero, porque o `npm test` já os
+  # exercita de verdade.
+  #
+  # O que este passo verifica é o que VAI PARA O AR. Se um dia as
+  # funções ganharem testes que rodem no Deno, eles entram aqui.
+  #
+  # ---------- o filtro é uma lista, e não um glob ----------
+  # `deno check supabase/functions/` varreria os `.test.ts` junto e não
+  # tem opção de exclusão. O `find` monta a lista, e o `set -o pipefail`
+  # com o array garante que uma lista vazia (alguém moveu a pasta) falhe
+  # em vez de passar por não ter o que checar — um passo que passa por
+  # não ter rodado é o mesmo problema da sonda logo acima.
+  tipos-das-funcoes:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    name: Tipos das Edge Functions
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Versão exata, e não `v2.x`. Um verificador de tipos que se
+      # atualiza sozinho fica vermelho num dia em que ninguém mexeu em
+      # código — e o CI que fica vermelho sem motivo é o que se aprende a
+      # ignorar. Subir é um PR de uma linha, com o diff dos achados
+      # visível, que é como uma regra nova deve entrar.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.6
+
+      - name: deno check nas funções
+        run: |
+          set -o pipefail
+          mapfile -t fontes < <(find supabase/functions -name '*.ts' ! -name '*.test.ts' | sort)
+          if [ ${#fontes[@]} -eq 0 ]; then
+            echo "Nenhum .ts de fonte em supabase/functions — a pasta mudou de lugar?" >&2
+            exit 1
+          fi
+          echo "Verificando ${#fontes[@]} arquivo(s):"
+          printf '  %s\n' "${fontes[@]}"
+          deno check "${fontes[@]}"
