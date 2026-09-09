@@ -1,0 +1,127 @@
+# ---------- por que este fluxo é separado da varredura ----------
+# A `varredura.yml` roda `0 6 * * 1` — segunda de manhã — e mede layout
+# em oito larguras, com Playwright. Este arquivo usa o mesmo navegador e
+# NÃO cabe lá, por duas razões:
+#
+#   1. o que ele mede é FUNÇÃO, não pixel. Uma regressão na fila offline
+#      com cadência semanal tem seis dias de vida antes de alguém ver — e
+#      a fila é o que guarda o que a pessoa marcou no metrô;
+#   2. a varredura leva ~12 minutos, e é por isso que ela é semanal. Este
+#      leva ~14 segundos. Pendurar um teste rápido num fluxo lento é
+#      herdar a cadência errada.
+#
+# ---------- e por que não entra no ci.yml ----------
+# Ele precisa de Chromium (~200 MB) e de um servidor de pré-visualização
+# de pé. O `verificar` do ci.yml não tem nem um nem outro, e montá-los lá
+# faria todo push pagar por isso mesmo quando só o lint mudou. Fluxo
+# próprio, em paralelo, com o nome dizendo o que quebrou.
+
+name: E2E — a fila offline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  workflow_dispatch:
+
+# Mesmo motivo escrito no `ci.yml`: este fluxo baixa, instala e roda —
+# não escreve nada, em lugar nenhum.
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-fila-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fila:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    name: Marcar sem rede, religar, conferir que subiu
+    runs-on: ubuntu-latest
+    # ---------- o teto não é decoração ----------
+    # Medido em cinco execuções seguidas: 14,0s a 14,2s, variação abaixo
+    # de 200ms. O job inteiro (checkout, npm ci, Playwright, build) cabe
+    # bem embaixo disto. O teto existe para o dia em que alguém
+    # acrescentar uma espera: CI lento vira CI ignorado, e é melhor o job
+    # morrer dizendo isso do que apodrecer devagar.
+    timeout-minutes: 8
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app-react/.nvmrc
+          cache: npm
+          cache-dependency-path: app-react/package-lock.json
+
+      - name: Instalar dependências
+        working-directory: app-react
+        run: npm ci
+
+      # `--no-save`, exatamente como na varredura: o Playwright entra no
+      # `node_modules` deste job e NÃO no `package.json`. É a diferença
+      # entre "o CI precisa dele" e "quem clona o repositório precisa
+      # dele" — e o app tem teto de peso para o bundle.
+      - name: Playwright, só neste job
+        working-directory: app-react
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+
+      # As mesmas chaves falsas dos outros fluxos. O host de
+      # demonstração nunca é alcançado: TODA chamada a ele é
+      # interceptada pelo `route()` do Playwright dentro do teste.
+      - name: Build
+        working-directory: app-react
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://estanty-demo.supabase.co
+          VITE_SUPABASE_ANON_KEY: chave-de-e2e
+
+      # Em segundo plano e depois espera a porta responder: sem a espera,
+      # o primeiro `goto` corre contra o servidor subindo e a falha sai
+      # como "a estante não carregou" em vez de "o servidor não subiu".
+      - name: Subir a pré-visualização
+        working-directory: app-react
+        run: |
+          npx vite preview --port 4173 --host 127.0.0.1 &
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:4173 && exit 0
+            sleep 2
+          done
+          echo "o servidor de pré-visualização não respondeu em 60s" >&2
+          exit 1
+
+      # `NODE_PATH` pela mesma razão que o `PLAYWRIGHT_MODULE` da
+      # varredura: a resolução de ESM parte do ARQUIVO que importa, e o
+      # teste mora em `docs/telas/`, que não enxerga o `node_modules` do
+      # `app-react` sozinho.
+      - name: A fila offline, no navegador
+        id: fila
+        env:
+          NODE_PATH: ${{ github.workspace }}/app-react/node_modules
+        run: |
+          set -o pipefail
+          node docs/telas/e2e-fila.mjs | tee e2e-fila.txt
+
+      # `always()`: o resumo vale mais quando o passo acima falhou. A
+      # lista de passos diz QUAL parte do caminho quebrou sem abrir o log.
+      - name: Resumo
+        if: always()
+        run: |
+          {
+            echo "## E2E — a fila offline"
+            echo
+            echo '```'
+            cat e2e-fila.txt 2>/dev/null || echo "(o teste não chegou a rodar)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

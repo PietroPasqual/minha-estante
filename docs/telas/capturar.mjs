@@ -47,48 +47,19 @@
 // A sessão é semeada no localStorage (o supabase-js lê de lá e não vai à
 // rede quando o token ainda não expirou) e toda chamada REST é
 // interceptada pelo Playwright. Nada sai da máquina.
-// Playwright não é dependência do projeto (ver `varredura.mjs`, que
-// explica): tenta-se o `import` normal e, se não houver, a instalação
-// global desta máquina.
-const { chromium } = await import("playwright").catch(() =>
-  import("/opt/node22/lib/node_modules/playwright/index.mjs").catch(() => {
-    console.error("Playwright não encontrado. `npm i -g playwright`.");
-    process.exit(1);
-  })
-);
-
-// O executável só é apontado à mão quando esta máquina o tem no lugar
-// que o `PLAYWRIGHT_BROWSERS_PATH` daqui usa; em qualquer outra, o
-// Playwright acha o dele sozinho.
-const { existsSync } = await import("node:fs");
-const CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-const CHROME_LOCAL = existsSync(CHROME) ? { executablePath: CHROME } : {};
+// ---------- a sessão e o navegador saíram daqui ----------
+// Foram para o `semear.mjs`, que o `e2e-fila.mjs` também usa. A forma da
+// sessão é um CONTRATO com o supabase-js (a chave
+// `sb-<projeto>-auth-token`, o `expires_at` no futuro, o `user.id`), e
+// duas cópias dela divergem no dia em que alguém corrige uma — a outra
+// passa a mandar todo mundo para a tela de login, e o sintoma é uma foto
+// errada, não um erro.
+import { abrirChromium, HOST, PROJETO, SESSAO, scriptDeSessao } from "./semear.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const BASE = process.env.BASE || "http://127.0.0.1:4173";
 const SAIDA = process.env.SAIDA || "./tiros";
-const PROJETO = "estanty-demo";
-const HOST = `https://${PROJETO}.supabase.co`;
-
-const AGORA = Math.floor(Date.now() / 1000);
-const SESSAO = {
-  access_token: "token-de-mentira",
-  token_type: "bearer",
-  expires_in: 3600,
-  expires_at: AGORA + 3600,
-  refresh_token: "refresh-de-mentira",
-  user: {
-    id: "u1",
-    aud: "authenticated",
-    role: "authenticated",
-    email: "leitor@exemplo.test",
-    created_at: "2024-03-02T10:00:00.000Z",
-    last_sign_in_at: "2026-09-01T10:00:00.000Z",
-    app_metadata: { provider: "email" },
-    user_metadata: { display_name: "Pietro" },
-  },
-};
 
 const capa = (n) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -184,7 +155,7 @@ const erros = [];
 // `localStorage` e a rota vivem no contexto, então basta um por tema:
 // as fotos passam a ser "redimensiona e navega", que custa ~2s.
 async function main() {
-  const navegador = await chromium.launch(CHROME_LOCAL);
+  const navegador = await abrirChromium();
 
   for (const tema of ["light", "dark"]) {
     for (const alvo of ALVOS) {
@@ -214,27 +185,9 @@ async function main() {
           erros.push(`${alvo.id} ${tema} [console] ${m.text().slice(0, 180)}`);
       });
 
+      // A semeadura mora no `semear.mjs` — ver o comentário do import.
       await pagina.addInitScript(
-        ({ sessao, projeto, tema, estado }) => {
-          localStorage.setItem(`sb-${projeto}-auth-token`, JSON.stringify(sessao));
-          localStorage.setItem("estante:tema", tema);
-          localStorage.setItem("estante:guia-v1", "1");
-          // `estante:`, e NÃO `estanty:`. A chave real está em
-          // `lib/apresentacao.js` (CHAVE_JA_ENTROU) e sempre foi essa; o
-          // harness escrevia a outra, então ela nunca casava e a
-          // `PortaDeEntrada` mandava todo mundo para a Apresentação. As
-          // fotos gravadas como "entrada" mostram a apresentação, e o
-          // formulário de login nunca tinha sido fotografado — descoberto no
-          // E11, ao pedir as três telas de entrada nas sete larguras.
-          localStorage.setItem("estante:ja-entrou", "1");
-          localStorage.setItem("estante:view", estado.viewMode || "lista");
-          // `documentElement` pode ainda não existir quando o script de
-          // inicialização roda; o `?.` evita o TypeError que aparecia em
-          // toda captura sem quebrar nada (o `colorScheme` do contexto já
-          // cobre o tema quando o atributo não chega a ser posto).
-          document.documentElement?.setAttribute("data-theme", tema);
-        },
-        { sessao: SESSAO, projeto: PROJETO, tema, estado: alvo.estado }
+        ...scriptDeSessao({ tema, view: alvo.estado.viewMode || "lista" })
       );
 
       for (const tela of TELAS) {
