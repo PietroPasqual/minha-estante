@@ -5,7 +5,18 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-09-09.
+Atualizado em 2026-09-10.
+
+**Duas regras deste arquivo, e a segunda é nova.** A primeira é antiga e
+está no que ele guarda: o raciocínio DESCARTADO fica, marcado com a data
+e o motivo de ter caído — apagar o argumento vencido é a maneira mais
+rápida de alguém refazê-lo do zero daqui a três meses. A segunda é a
+seção [Premissas](#premissas--os-fatos-em-que-os-outros-itens-se-apoiam):
+fato medido que sustenta outro item mora lá, e quem muda o valor de um
+relê, no mesmo commit, os itens que a linha lista. Entrada nova que
+contradiz uma antiga cita a antiga. O
+`app-react/src/lib/pendente-conferivel.test.js` guarda a parte disso que
+um teste consegue guardar.
 
 ## O que está aberto HOJE
 
@@ -15,8 +26,7 @@ dezesseis seções para descobrir o que sobrou.
 
 | o que | quem faz | onde |
 |---|---|---|
-| **Mergear o [PR #279](https://github.com/PietroPasqual/minha-estante/pull/279)** | você | [17](#17-o-pr-279-está-verde-e-esperando-merge) — verde, sem conflito, sem revisão pendente. É o merge que faz o botão de bloquear existir no app; o banco já sabe bloquear desde 09/09 |
-| **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) |
+| **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) — conferido em 10/09: os seis continuam faltando |
 | **Proteção contra senha vazada** | você (painel) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão |
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 
@@ -25,7 +35,62 @@ um: o [15](#15-estanteslicejs--declarado-e-não-para-fazer-agora)
 (`estanteSlice.js`) e a ampliação do bloco de ESCRITA da sonda
 ([13.1](#131-o-que-a-sonda-não-cobre--ampliada-em-09092026)).
 
-Tudo o mais nesta lista está fechado ou é registro.
+O PR #279 saiu daqui: foi mergeado em 09/09/2026 às 17h06 UTC. Ver o
+item [17](#17-o-pr-279--mergeado-em-09092026).
+
+**O que este índice NÃO faz.** Ele dizia "tudo o mais nesta lista está
+fechado ou é registro", e essa frase certificava como registro fiel um
+item que estava mentindo havia seis dias (o 3, ver a
+[varredura](#18-a-varredura-de-10092026-o-que-foi-conferido-e-o-que-não-deu)).
+Um índice que resume um arquivo empresta autoridade a cada linha que ele
+não conferiu. O que sobra da lista é registro **datado**, e a data é
+parte da afirmação: o que sustenta um item de hoje está na seção de
+[premissas](#premissas--os-fatos-em-que-os-outros-itens-se-apoiam), com
+o comando de reconferir cada uma.
+
+---
+
+## Premissas — os fatos em que os outros itens se apoiam
+
+Esta seção existe porque o arquivo falhou de um jeito específico, e vale
+nomear o jeito. O item 3 não estava errado quando foi escrito: ele
+media, concluía e recomendava, tudo certo, em 02/09. No dia **seguinte**
+o item 12 registrou que o `pg_cron` fora agendado — e ninguém voltou ao
+3, porque nada apontava do 12 para o 3. A recomendação seguiu de pé por
+seis dias sobre um chão que já não existia, e duas rodadas de trabalho
+passaram por cima dela sem reparar.
+
+O defeito não é de nenhum dos dois textos. É que **um fato medido morava
+dentro de um item**, onde só quem lê aquele item o encontra, e um item
+não sabe quem depende dele.
+
+**A regra, e ela é uma só:** fato que outro item usa como apoio vira
+linha aqui. Quem mudar o valor de uma linha **atualiza a linha e relê os
+itens da última coluna, no mesmo commit**. Não é preciso consertá-los ali
+— é preciso olhar e dizer se ainda valem.
+
+Vale escrever por que não é uma "data de revisão por item", que era o
+outro desenho possível: data de revisão avisa que algo está *velho*, e
+velho não é o mesmo que *falso*. O item 11 tem medição de 02/09 que
+provavelmente continua exata, e o item 3 tinha uma que era mentira em
+24 horas. O que envelhece não é o item — é o fato embaixo dele, e é o
+fato que precisa de dono.
+
+| premissa | valor | medido em | como reconferir | quem se apoia nela |
+|---|---|---|---|---|
+| `pg_cron` instalado e ativo | **sim**, `em-alta-de-hora-em-hora`, `7 * * * *` | 03/09/2026 | `select jobname, schedule, command from cron.job;` | 3, 4 |
+| alguém inscrito para receber aviso | **não** — `push_inscricoes` com 0 linhas | 02/09/2026 | `select count(*) from public.push_inscricoes;` | 3 |
+| tamanho do acervo | 28 perfis, 886 obras | 02/09/2026 | `select count(*) from public.perfis;` e `from public.obras;` | 6, 10, 11, 12.1 |
+| quantas tabelas há em `public` | **26 — e não fecha**, ver o item 10 | 02/09/2026 | `select count(*) from information_schema.tables where table_schema='public';` | 10, 13.1 |
+| obras ligadas ao catálogo | 130 de 886, em 87 mídias | 03/09/2026 | `select count(*) from public.obras where midia_id is not null;` | 6, 12.1, 12.3 |
+| `denunciante_id` aceita nulo | **não** — é `not null` | 03/09/2026 | `\d public.denuncias` | 5 |
+| os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
+| nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
+
+**Três dessas oito são conferíveis sem o banco** (as duas últimas e a
+contagem de tabelas do repositório), e foram reconferidas em 10/09. As
+outras cinco carregam a data em que foram medidas, e essa data é parte da
+afirmação — não um enfeite.
 
 ---
 
@@ -111,15 +176,48 @@ escrito aqui antes:
 Ou seja: não há função, não há agendamento, não há segredo e não há
 ninguém para avisar. O recurso não está degradado; ele nunca foi ligado.
 
-**Recomendação: não montar agora.** Instalar o `pg_cron`, guardar segredo
-e publicar a função entregaria uma engrenagem girando no vácuo — e o
-`pg_cron` é uma extensão a mais rodando no banco sem servir a ninguém. O
-lugar disso é o dia em que o app oferecer a inscrição de verdade.
+**Recomendação de 02/09, com o argumento de 02/09:** não montar agora.
+Instalar o `pg_cron`, guardar segredo e publicar a função entregaria uma
+engrenagem girando no vácuo — e o `pg_cron` é uma extensão a mais rodando
+no banco sem servir a ninguém.
 
-Quando esse dia chegar, a ordem é: `CRON_SECRET` (só por
-`npx supabase secrets set` ou pelo painel — não há ferramenta de segredo
-no MCP), depois a função, depois o agendamento pelo bloco do
-`supabase/README-push.md`.
+### Atualização de 10/09/2026 — METADE dessa premissa caiu no dia seguinte
+
+O argumento acima ficou seis dias de pé sobre um fato que deixou de ser
+verdade em **03/09**: o item [12](#12-o-perfil-aberto-rodou-em-produção--e-o-que-sobrou)
+registra que o `pg_cron` **ficou agendado** (`7 * * * *`, ativo), para o
+`recalcular_em_alta`. Os dois textos conviveram lado a lado, cada um
+dizendo o contrário do outro sobre a mesma extensão, e nada obrigou a
+releitura do antigo. O argumento não foi rebatido — ele foi esquecido.
+
+O que muda, linha por linha:
+
+| a linha de 02/09 | em 10/09 |
+|---|---|
+| `pg_cron` instalado: **não** | **sim**, desde 03/09, e rodando de hora em hora |
+| "extensão a mais no banco sem servir a ninguém" | **não existe mais** — ela já está lá, e serve ao "Em alta" |
+| `avisar-capitulos` publicada: não | não dá para conferir daqui; a fonte existe em `supabase/functions/avisar-capitulos` |
+| `push_inscricoes`: 0 linhas | não dá para conferir daqui — precisa do banco |
+
+**A recomendação não muda: continua sendo não montar agora.** Mas o
+motivo dela muda inteiro, e é o motivo que a próxima pessoa vai reusar.
+
+Do argumento de 02/09 sobrava um custo (a extensão) e uma falta de
+demanda (ninguém inscrito). O custo **evaporou**: quem hoje montasse o
+aviso não estaria mais instalando extensão nenhuma. O que segura o item
+de pé, sozinho, é a segunda metade — **não há para quem avisar**, e um
+aviso sem inscrito é engrenagem no vácuo com ou sem `pg_cron`.
+
+Isso também deixa o item mais barato do que ele parecia: a ordem, hoje,
+é `CRON_SECRET` no Vault (só por `npx supabase secrets set` ou pelo
+painel — não há ferramenta de segredo no MCP), depois publicar a função,
+depois o `cron.schedule` do `supabase/README-push.md`. O
+`create extension` saiu da lista.
+
+**E o gatilho fica escrito, porque ele é a única coisa que ainda
+segura:** o dia em que o app oferecer a inscrição de verdade e
+`push_inscricoes` deixar de ser zero. Antes disso, montar é entregar
+notificação para ninguém.
 
 ## 4. ~~Girar a service-role key~~ — o motivo que eu dei era falso
 
@@ -132,13 +230,51 @@ Isso não é verdade neste projeto: **não existe `cron.job`**, porque o
 chave nenhuma. Foi um achado da auditoria que eu repeti sem conferir — o
 mesmo erro da `buscar-mangadex`.
 
-O que **não** dá para descartar daqui: se o cron já existiu e foi
-removido, a chave pode ter estado exposta em algum momento. Não há como
-saber pelo estado atual.
+### Atualização de 10/09/2026 — a correção estava certa e o motivo dela envelheceu
 
-Girar a chave continua sendo boa higiene, e é decisão sua — só deixou de
-ser urgente, e agora está aqui pelo motivo certo. É pelo painel:
-**Settings → API**; não há ferramenta para isso.
+Este item se apoiava inteiro na premissa do item 3, e ela caiu junto:
+**existe `cron.job` desde 03/09**, com o agendamento do "Em alta".
+
+A conclusão sobrevive, e por um motivo diferente do que estava escrito.
+O comando que foi agendado está no repositório, na seção 6 do
+`supabase/em-alta.sql`, e é este:
+
+```sql
+select cron.schedule(
+  'em-alta-de-hora-em-hora',
+  '7 * * * *',
+  $$ select public.recalcular_em_alta() $$
+);
+```
+
+É uma chamada de função **local**: não sai do banco, não manda cabeçalho
+e não carrega chave nenhuma. O próprio arquivo já dizia isso quando foi
+escrito — *"ao contrário do `avisar-capitulos`, aqui não há segredo
+nenhum a guardar no Vault"*. Então continua não havendo service-role key
+em texto puro no `cron.job`; o que mudou é que agora isso é uma
+**afirmação sobre o conteúdo de uma tabela que existe**, e não sobre uma
+tabela ausente.
+
+E isso tem consequência prática, porque a diferença entre as duas coisas
+é conferível — e o que era vazio por construção passou a ser vazio por
+conferência:
+
+```sql
+select jobname, schedule, command from cron.job;
+```
+
+Um único `jobname` esperado (`em-alta-de-hora-em-hora`), com o comando
+acima. **Qualquer outra linha, e principalmente qualquer `command` com
+`Bearer` dentro, é a chave exposta** — é exatamente o que o bloco antigo
+do `README-push.md` produzia, e o próprio README manda girar a chave
+quem tiver agendado por ele. Não dá para rodar isso daqui.
+
+O que **não** dá para descartar daqui, e continua valendo: se um cron
+com a chave já existiu e foi removido, ela pode ter estado exposta em
+algum momento. Não há como saber pelo estado atual.
+
+Girar a chave continua sendo boa higiene, e é decisão sua. É pelo
+painel: **Settings → API**; não há ferramenta para isso.
 
 ## 5. ~~Duas decisões de produto~~ — TOMADAS em 03/09/2026
 
@@ -157,6 +293,14 @@ escritas lá:
   Do jeito que está, o `update` estoura. O primeiro passo da
   implementação é um `alter ... drop not null`, que está escrito no
   documento e **não foi rodado**.
+
+  *Conferido em 10/09/2026:* `supabase/denuncias.sql:52` continua
+  declarando `denunciante_id uuid not null`, e desde 04/09 o `alter`
+  deixou de morar só na prosa do documento — ele tem arquivo próprio,
+  `supabase/denuncias-denunciante-anulavel.sql`. **Se ele já rodou em
+  produção, não dá para saber daqui** (`\d denuncias` no banco
+  responde). O arquivo existir não é o mesmo que ele ter rodado, e esta
+  linha já errou uma vez por confundir as duas coisas.
 
 Com isso o plano de exclusão de conta deixa de depender de decisão e
 passa a depender só de trabalho.
@@ -269,6 +413,24 @@ estatísticas — pode estar dizendo menos do que parece.
 ## 10. Números do projeto, para calibrar o resto
 
 Medido em 02/09/2026: **28 perfis, 886 obras, 26 tabelas.**
+
+> **Conferido em 10/09/2026, e a contagem de tabelas não fecha.** A
+> `bloqueios` foi criada em 09/09, DEPOIS desta medição — então ou eram
+> 25 em 02/09, ou são 27 hoje. E a lista da sonda
+> ([13.1](#131-o-que-a-sonda-não-cobre--ampliada-em-09092026)) tem
+> exatamente 26 nomes **com a `bloqueios` dentro**, o que só bate se em
+> 02/09 fossem 25. Isso não é preciosismo de número: se o banco tiver 27,
+> há uma tabela que a sonda não empurra, e tabela sem sonda é a única que
+> pode estar aberta sem ninguém saber. Uma linha resolve, e ela precisa
+> do banco:
+>
+> ```sql
+> select table_name from information_schema.tables
+>  where table_schema = 'public' order by 1;
+> ```
+>
+> Os 28 perfis e as 886 obras não foram reconferidos — também precisam do
+> banco.
 
 Vale contra o que escrevi nos blocos de escala. Quando o comentário do
 `socialService.js` diz "30 amigos de 200 obras dão 6.000 linhas", isso é
@@ -416,15 +578,18 @@ que as peças estão **escritas**; as provas empurram a porta com três
 contas e conferem que elas **seguram**. Uma política pode existir,
 aparecer no relatório e ainda assim deixar passar.
 
-**O banco está pronto e o app ainda não.** O Cloudflare Pages acompanha
-a `main`, e a tela do bloqueio vive no ramo — então hoje ninguém
-consegue criar um bloqueio pelo app. Isso é a ORDEM CERTA, e não uma
-pendência: as quatro funções foram reescritas com a mesma assinatura, e
-sem nenhuma linha em `bloqueios` a `ha_bloqueio` responde `false` em
-todo lugar. Ou seja, o app que está no ar hoje se comporta exatamente
-como antes. Quando o ramo entrar na `main`, o botão passa a funcionar
-sobre um banco que já sabe o que fazer — em vez do inverso, que seria
-uma tela prometendo o que o banco não cumpre.
+**O banco ficou pronto antes do app, e essa era a ordem certa.** O
+Cloudflare Pages acompanha a `main`, e enquanto a tela do bloqueio vivia
+no ramo ninguém conseguia criar um bloqueio pelo app — sem que nada
+quebrasse, porque as quatro funções foram reescritas com a mesma
+assinatura e, sem nenhuma linha em `bloqueios`, a `ha_bloqueio` responde
+`false` em todo lugar.
+
+**Fechado em 09/09/2026, 17h06 UTC:** o PR #279 foi mergeado (item
+[17](#17-o-pr-279--mergeado-em-09092026)), a `main` levou a tela ao
+Cloudflare Pages, e a partir dali o botão existe sobre um banco que já
+sabia o que fazer — em vez do inverso, que seria uma tela prometendo o
+que o banco não cumpre.
 
 ### 12.5 O que o bloqueio NÃO alcança
 
@@ -618,6 +783,24 @@ dois ali. As senhas, essas são senha.
 **Se ficar como está:** o job fica amarelo para sempre e a RLS continua
 sem ninguém empurrando a porta — que é exatamente onde estávamos, com a
 diferença de que agora está escrito na tela.
+
+**Reconferido em 10/09/2026, e este item continua inteiro de pé.** Não é
+leitura: é a última execução do CI na `main`, a do merge do #279
+([run 34380903029](https://github.com/PietroPasqual/minha-estante/actions/runs/34380903029)).
+O passo "Sondar a RLS com duas contas" durou **zero segundo** e o log
+traz, com os seis nomes:
+
+```
+##[warning]Faltam segredos: VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY
+SONDA_A_EMAIL SONDA_A_SENHA SONDA_B_EMAIL SONDA_B_SENHA
+```
+
+Ou seja: as 42 medições nunca rodaram uma vez. O bloqueio do B2 subiu
+para produção com 14 políticas costuradas **sem que a sonda tivesse
+empurrado a porta nenhuma vez** — o relatório e as 16 provas do
+`provar-bloqueio.sql` rodaram, e são outra coisa: rodam DENTRO do banco,
+como superusuário do script, e não de fora com a chave `anon` que
+qualquer pessoa tem.
 
 ### 13.1 ~~O que a sonda NÃO cobre~~ — AMPLIADA em 09/09/2026
 
@@ -840,24 +1023,27 @@ medição não é formalidade: pode ser ela que decide.
 
 ---
 
-## 17. O PR #279 está verde e esperando merge
+## 17. ~~O PR #279~~ — MERGEADO em 09/09/2026
 
 https://github.com/PietroPasqual/minha-estante/pull/279 — os seis itens
 da auditoria (B1 a B6), a revisão de segurança que veio depois, e os dois
-consertos que a primeira execução do CI exigiu. 14 commits, 57 arquivos.
+consertos que a primeira execução do CI exigiu. 15 commits, 57 arquivos.
 
-**Estado em 09/09/2026, 16h45:** cinco jobs verdes (Testes e build, Tipos
-das Edge Functions, Sonda de RLS, E2E da fila, Cloudflare Pages),
-`mergeable_state: clean`, nenhuma revisão pendente.
+**Mergeado em 09/09/2026 às 17h06 UTC**, por merge commit e não squash. A
+`main` ficou em `f761d0b`, e a execução do CI que veio dele
+([run 34380903029](https://github.com/PietroPasqual/minha-estante/actions/runs/34380903029))
+passou nos três jobs. Conferido em 10/09/2026 pela API do GitHub:
+`merged: true`, `merged_at: 2026-09-09T17:06:40Z`.
 
-**O que o merge muda:** só o bloqueio. O Cloudflare Pages acompanha a
-`main`, e a tela vive no ramo — então hoje ninguém consegue bloquear pelo
-app, embora o banco saiba desde a manhã. O resto do PR é portão de CI,
-tipagem e teste.
+**O que o merge mudou:** só o bloqueio, que passou a existir para quem
+usa o app. O resto do PR é portão de CI, tipagem e teste.
 
-Não há pressa nem risco em deixar parado: as quatro funções SQL
-mantiveram a assinatura, e sem nenhuma linha em `bloqueios` tudo responde
-como antes.
+*Este item ficou seis dias dizendo "está verde e esperando merge", e o
+merge tinha acontecido vinte e um minutos depois do retrato que ele
+citava.* É o mesmo defeito do item 3, num item que não custava nada
+conferir — e é por isso que a
+[varredura](#18-a-varredura-de-10092026-o-que-foi-conferido-e-o-que-não-deu)
+existe.
 
 ### 17.1 Os dois defeitos que só a primeira execução real do CI achou
 
@@ -904,3 +1090,58 @@ calado.
 Se um dia der para testar contra o `esm.sh`, o import direto é mais
 limpo que a declaração — e aí o `.d.ts` sai.
 
+
+---
+
+## 18. A varredura de 10/09/2026: o que foi conferido e o que não deu
+
+O item 3 foi achado por leitura, não por sorte: ele contradiz o item 12 na
+mesma página. A pergunta que ele levanta é quantos outros existem — e a
+resposta só sai varrendo. Toda afirmação com data ou medição deste
+arquivo foi conferida contra o estado de hoje, e o que não deu para
+conferir está dito como não conferido, e não como "provavelmente ainda
+vale".
+
+**Onde a régua está:** este ambiente tem o repositório, o `git`, o `npm`
+e a API do GitHub. **Não tem o banco de produção nem o painel do
+Supabase.** Toda linha da tabela que fala de linhas de tabela, extensão
+instalada ou Edge Function publicada é, por construção, não conferível
+daqui — e nenhuma delas foi adivinhada.
+
+| item | o que afirma | vale? | como conferi |
+|---|---|---|---|
+| 1 | `buscar-mangadex` v5, `verify_jwt: true`; 9 POST 200 em 02/09 | **não dá para conferir** | precisa do painel; a fonte existe em `supabase/functions/buscar-mangadex` |
+| 2 | `buscar-mangaupdates` v6 e `buscar-tmdb` v4, com tempos | **não dá para conferir** | idem |
+| 3 | `pg_cron` **não** instalado, e a recomendação que sai daí | **NÃO — caiu em 03/09** | o item 12 do próprio arquivo diz o contrário; corrigido neste commit |
+| 4 | não existe `cron.job`, logo não há chave em texto puro | **premissa NÃO, conclusão sim** | o comando agendado está em `supabase/em-alta.sql` §6 e é chamada local, sem segredo; corrigido |
+| 5 | `denunciante_id` é `not null`; o `alter` "está no documento e não foi rodado" | **parcialmente velho** | `supabase/denuncias.sql:52` confirma o `not null` no esquema escrito; desde 04/09 o `alter` tem arquivo próprio. Se rodou, não dá para saber daqui |
+| 6 | 886 obras, 90 com `midia_id`, depois 130 | **não dá para conferir** | precisa do banco |
+| 7 | proteção contra senha vazada desligada | **não dá para conferir** | precisa do painel |
+| 8 | `rating` entrou na consulta (#219) | **vale** | `rating` está em `obrasDeVarios`, no `socialService.js` |
+| 9 | duas tabelas de backup com RLS e zero políticas; `unaccent` existe | **não dá para conferir** | precisa dos advisors do painel |
+| 10 | 28 perfis, 886 obras, **26 tabelas** | **a contagem de tabelas não fecha** | a `bloqueios` nasceu em 09/09, depois desta medição, e a lista da sonda tem 26 nomes *com ela dentro*. Anotado no item |
+| 11 | 8 chaves estrangeiras sem índice, 15 índices sem uso | **não dá para conferir** | precisa dos advisors |
+| 12 | os seis SQL rodaram; `pg_cron` agendado `7 * * * *` | **vale, e é ele que derruba o 3** | é a afirmação mais nova das duas, e casa com o `em-alta.sql` §6 |
+| 12.1–12.3 | contagens de mídias, duplas e as quatro obras | **não dá para conferir** | precisa do banco |
+| 12.4 | bloqueio rodou em produção; *"o app ainda não"* | **a última frase venceu** | o PR #279 foi mergeado em 09/09 17h06 UTC; corrigido |
+| 12.5, 12.6 | o que o bloqueio não alcança e os dois furos | **vale** | é registro de raciocínio, não medição datada; o código citado está no ramo já mergeado |
+| 13 | a sonda espera seis segredos e não mede nada | **VALE, e agora com prova** | o log do job na última execução da `main` lista os seis como ausentes, e o passo durou zero segundo |
+| 13.1 | a sonda foi de 29 para 42 medições, 26 tabelas | **vale** | `TABELAS` em `supabase/sondar-rls.mjs:195` tem 26 nomes, `bloqueios` incluída |
+| 14 | 23 de 23 services com `@ts-check`, `typecheck` sem erro | **vale** | `ls src/services/*.js \| grep -v test \| wc -l` dá 23; `grep -l '@ts-check'` dá 23; `npm run typecheck` limpo |
+| 15 | `estanteSlice.js` com 1584 linhas, 40 ações; `colecoesSlice` com 157 | **vale, exato** | `wc -l` dá 1584 e 157; a contagem de ações dá 40 |
+| 16 | React 18.3.1, e nenhuma dependência exige o 18 | **vale, exato** | os `peerDependencies` instalados: `motion` e `@testing-library/react` aceitam `^18 \|\| ^19`, `zustand` aceita `>=18` |
+| 17 | "está verde e esperando merge" | **NÃO — mergeado em 09/09** | API do GitHub: `merged: true`, `merged_at: 2026-09-09T17:06:40Z`. Corrigido |
+
+**Três afirmações estavam falsas** (3, 4 e 17), **uma não fecha** (a
+contagem de tabelas do 10) e **uma envelheceu pela metade** (o ponteiro
+do 5). As três falsas têm a mesma forma: nenhuma estava errada quando foi
+escrita, e nenhuma foi rebatida — as três foram **deixadas para trás por
+um fato mais novo que não sabia que elas existiam**. É esse buraco que a
+seção de [premissas](#premissas--os-fatos-em-que-os-outros-itens-se-apoiam)
+fecha, e é ele que o `pendente-conferivel.test.js` guarda.
+
+**Nove itens não deram para conferir daqui, e todos pelo mesmo motivo:**
+falam do banco ou do painel. Eles não foram marcados como válidos por
+comodidade — estão na coluna dizendo que não sei. A diferença entre "não
+vale" e "não conferi" é a diferença entre este arquivo servir e não
+servir.
