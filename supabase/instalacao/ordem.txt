@@ -112,6 +112,23 @@ em-alta.sql
 # ponto em que essa decisão precisa mudar.
 populares-de-sempre.sql
 
+# ---------- 8.10-b a retenção da tabela de erros ----------
+# Cria a view `erros_resumo` e agenda a faxina dos 90 dias. Vem depois do
+# retrato, que é quem cria a `erros`.
+#
+# Ao contrário do `em-alta.sql`, o agendamento ESTÁ dentro do arquivo, e
+# a diferença não é de gosto: lá o `create extension` ficou de fora
+# porque falhar derrubaria os cinco passos anteriores, que não dependem
+# dele. Aqui não há nada para derrubar — o `cron.schedule` está atrás de
+# um `if exists (... pg_extension ...)`, e num banco sem `pg_cron` (o
+# desta instalação limpa, entre outros) ele apenas avisa e segue. A
+# seção 2 do arquivo, que é a que cria coisa, não depende do cron.
+#
+# Não cria política nenhuma, então a posição em relação ao passo 9 é
+# indiferente. Fica antes do bloqueio só para não separar os dois
+# arquivos que o passo 9 precisa enxergar.
+erros-retencao.sql
+
 # ---------- 8.11 bloqueio entre pessoas ----------
 # Depois de TUDO o que cria política, e antes do passo 9: ele reescreve
 # 14 políticas e 4 funções que os arquivos acima criaram. Rodá-lo antes

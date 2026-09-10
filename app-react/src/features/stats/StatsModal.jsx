@@ -3,7 +3,7 @@ import { useCampos } from "../../store/useCampos";
 import { CONQUISTAS, calcularStats, progressoDe } from "../../lib/conquistas";
 import { SeisMeses } from "../../components/StreakBar";
 import { leiturasPorSemana } from "../../services/statsService";
-import { fmtChap } from "../../lib/helpers";
+import { fmtChap, totalLido, somaPorUnidade } from "../../lib/helpers";
 import { IconGrafico } from "../../components/Icons";
 import { ICONES_CONQUISTA, IconTrancada } from "../../components/IconesConquista";
 import Modal from "../../components/Modal";
@@ -50,6 +50,26 @@ export default function StatsModal() {
   const resumoNotas = mediaEDesvio(obras);
   const media = resumoNotas.media === null ? "—" : resumoNotas.media;
 
+  // ---------- "Cap. lidos" somava capítulo, episódio, página e MINUTO ----------
+  // O `stats.totalCaps` é `obras.reduce((s, o) => s + o.chapter)`, sem
+  // olhar o tipo. Num acervo misto ele não quer dizer nada, e o pior
+  // caso não é o episódio: `TIPOS.filme` conta em MINUTO, então um filme
+  // de duas horas entrava neste quadro valendo 120 — mais que a maioria
+  // dos mangás inteiros da estante.
+  //
+  // O `functions/previa.js` recusa exatamente esta soma, e escreve o
+  // motivo: "um número que mente não fica melhor por estar num cartão
+  // bonito". Aqui o tipo está na mão — a soma é sobre `obras`, e cada
+  // obra tem `.tipo` na mesma linha —, então dá para fazer o certo sem
+  // migração nenhuma: o `somaPorUnidade` já existe, já é o que a pasta,
+  // o ranking e a estante pública usam, e já vai no bundle.
+  //
+  // O `stats.totalCaps` continua existindo e NÃO muda: é ele que
+  // destrava as conquistas, e mexer nisso trancaria de volta o que
+  // alguém já abriu. Ver o cabeçalho de `lib/conquistas.js`.
+  const porUnidade = somaPorUnidade(obras);
+  const lido = totalLido(obras);
+
   return (
     <Modal onClose={fecharStats} className="largo painel-stats" rotulo="Estatísticas de leitura">
       <h2 className="display">
@@ -62,8 +82,15 @@ export default function StatsModal() {
           <div className="stat-lab">Obras</div>
         </div>
         <div className="stat-box">
-          <div className="stat-num display">{fmtChap(stats.totalCaps)}</div>
-          <div className="stat-lab">Cap. lidos</div>
+          {/* Uma unidade só (a estante de quem só lê mangá) sai igual ao
+              que saía antes. Duas ou mais viram "210 cap. · 130 ep.", e
+              aí o número encolhe para caber — a frase é mais longa que
+              um numeral, e mantê-la em 1.6rem estouraria o quadro no
+              celular. */}
+          <div className={`stat-num display ${porUnidade.length > 1 ? "stat-num-misto" : ""}`}>
+            {lido || 0}
+          </div>
+          <div className="stat-lab">Lidos</div>
         </div>
         <div className="stat-box">
           <div className="stat-num display">{stats.finalizadas}</div>
@@ -75,7 +102,17 @@ export default function StatsModal() {
         </div>
       </div>
 
-      <p className="chart-title">Capítulos lidos por semana</p>
+      {/* ---------- e aqui o rótulo é o que dá para consertar ----------
+          Este gráfico soma `leituras.delta`, e a tabela `leituras` é
+          `{obra_id, delta, created_at}` — sem tipo. Ele só sairia de uma
+          junção com `obras.tipo`, que tem três buracos, e os três são do
+          esquema: `obra_id` é anulável; `leituras_obra_id_fkey` é
+          `on delete cascade`, então obra apagada levou o histórico dela
+          junto; e obra RETIPADA retipa todo o passado de uma vez.
+          Separar por unidade aqui seria inventar um dado que não existe.
+          O que dá, e é honesto, é o número parar de dizer "capítulos"
+          quando conta episódio e minuto também. */}
+      <p className="chart-title">Progresso por semana</p>
       {!semanas ? (
         <div className="loading mono">carregando…</div>
       ) : (

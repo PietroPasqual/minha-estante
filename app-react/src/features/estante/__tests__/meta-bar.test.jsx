@@ -25,14 +25,33 @@ afterEach(() => {
 // usa para decidir se abre mais um capítulo hoje é o par: quanto falta e
 // quanto tempo resta.
 describe("a barra da meta diz o que fazer com o número", () => {
-  it("mostra quantos capítulos ainda faltam", () => {
+  // ---------- a palavra "capítulos" saiu, e o número não ----------
+  // As duas asserções diziam "faltam 18 capítulos" e "falta 1 capítulo",
+  // e descreviam o código com fidelidade. O que elas não conferiam é se
+  // a palavra era VERDADE: o `registrarLeitura(qtd)` soma quantidade
+  // crua, sem tipo, então esses 18 podem ser 18 episódios, ou um filme
+  // de duas horas contado como 1. O `functions/previa.js` recusa a mesma
+  // soma, com o motivo escrito.
+  //
+  // O número continua o mesmo — ninguém teve o placar mexido —, e o
+  // plural continua sendo conferido, que era a outra metade do que estes
+  // dois testes guardavam.
+  it("mostra quanto ainda falta", () => {
     montar({ alvo: 30, lidos: 12 });
-    expect(screen.getByText("faltam 18 capítulos")).toBeTruthy();
+    expect(screen.getByText("faltam 18")).toBeTruthy();
   });
 
-  it("no singular, não diz 'faltam 1 capítulos'", () => {
+  it("no singular, não diz 'faltam 1'", () => {
     montar({ alvo: 30, lidos: 29 });
-    expect(screen.getByText("falta 1 capítulo")).toBeTruthy();
+    expect(screen.getByText("falta 1")).toBeTruthy();
+  });
+
+  // O rodapé não pode voltar a afirmar unidade nenhuma: é a asserção que
+  // faltava, e é ela que faz este item ficar de pé quando alguém achar
+  // que "faltam 18" está incompleto e reescrever a frase.
+  it("e não afirma unidade nenhuma", () => {
+    montar({ alvo: 30, lidos: 12 });
+    expect(screen.queryByText(/capítulo|episódio|página|minuto/i)).toBeNull();
   });
 
   it("mostra os dias que restam até a virada", () => {
