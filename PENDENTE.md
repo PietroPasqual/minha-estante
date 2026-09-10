@@ -86,6 +86,7 @@ fato que precisa de dono.
 | `denunciante_id` aceita nulo | **não** — é `not null` | 03/09/2026 | `\d public.denuncias` | 5 |
 | os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
+| quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
 contagem de tabelas do repositório), e foram reconferidas em 10/09. As
@@ -1145,3 +1146,47 @@ falam do banco ou do painel. Eles não foram marcados como válidos por
 comodidade — estão na coluna dizendo que não sei. A diferença entre "não
 vale" e "não conferi" é a diferença entre este arquivo servir e não
 servir.
+
+
+---
+
+## 19. A retenção da tabela `erros` está escrita e espera uma execução
+
+`supabase/erros-retencao.sql`, novo. Só o dono roda: a tabela `erros`
+não tem política de SELECT — de propósito, e o `erros.sql` explica —,
+então ela só se lê pelo editor SQL do painel, que roda como dono.
+
+**O que trava:** rodar o arquivo. Ele é idempotente e tem três seções.
+
+| seção | o que faz | precisa de decisão? |
+|---|---|---|
+| 0 | conta as linhas e os erros distintos | não, mas o resultado decide o resto |
+| 1 | agenda a faxina dos 90 dias no `pg_cron` (`23 4 * * *`) | não |
+| 2 | cria a view `erros_resumo` | não |
+| 3 | um teto de escrita por hora, **NÃO aplicado** | sim, e depende do número da seção 0 |
+
+A seção 1 é a que fecha o defeito de verdade: a faxina existia só como
+comentário no `erros.sql`, e comando que alguém precisa lembrar de rodar
+é comando que não roda. Até 03/09 não havia alternativa — não havia
+agendador. Agora há (ver a
+[premissa do `pg_cron`](#premissas--os-fatos-em-que-os-outros-itens-se-apoiam)).
+
+**O que fica aberto de propósito:** a escrita continua sem teto de
+linhas. A política é `for insert with check (true)`, sem login, e isso é
+a decisão certa — erro na estante pública acontece com quem não tem
+conta. O limite de 20 é do cliente (`observadorService.js:23`), que é
+justamente quem um script ignora: cada LINHA é limitada pelo
+`erros_tamanho_check`, a CONTAGEM não é limitada por nada, e retenção de
+90 dias não fecha isso.
+
+O gatilho que fecharia está escrito na seção 3 e foi rodado num Postgres
+descartável (ele para em 500 na janela de uma hora, descartando em
+silêncio). **Não foi aplicado** por dois motivos: não há medição que o
+justifique enquanto a seção 0 não rodar, e ele silencia o relator
+exatamente quando ele mais serve — um defeito novo em produção gera
+muitos erros ao mesmo tempo, e isso é indistinguível de um flood pela
+contagem.
+
+**Se ficar como está:** a tabela cresce sem faxina e sem ninguém
+olhando, que é onde estávamos — com a diferença de que agora o arquivo
+existe e a faxina é uma execução, não um lembrete.

@@ -101,11 +101,27 @@ describe("a seção de premissas do PENDENTE.md", () => {
 
   // Premissa sem data é opinião: a data é o que permite decidir se vale
   // reconferir antes de reusar o fato.
-  it("cada premissa diz quando foi medida", () => {
+  //
+  // ---------- "nunca medido" também é uma resposta ----------
+  // A primeira versão exigia uma data e só isso, e ficou vermelha na
+  // primeira premissa acrescentada depois dela: a contagem da tabela
+  // `erros`, que NUNCA foi medida e é justamente por isso que aparece
+  // ali — ela decide o item 19. Exigir data teria empurrado o fato
+  // desconhecido para fora da tabela, ou seja, de volta para dentro de
+  // um item, que é o defeito inteiro que esta seção existe para fechar.
+  //
+  // Então valem duas respostas, e nenhuma terceira: uma data, ou a
+  // palavra "nunca". Coluna vazia continua sendo falha — é a diferença
+  // entre "não sei" declarado e "ninguém escreveu nada aqui".
+  it("cada premissa diz quando foi medida, ou que nunca foi", () => {
     const semData = linhasDePremissa
-      .filter((l) => !/\b\d{2}\/\d{2}\/\d{4}\b/.test(l[2]))
+      .filter((l) => !/\b\d{2}\/\d{2}\/\d{4}\b/.test(l[2]) && !/\bnunca\b/i.test(l[2]))
       .map((l) => l[0]);
-    expect(semData, "premissa sem data medida na terceira coluna").toEqual([]);
+    expect(
+      semData,
+      "premissa sem data na terceira coluna: ponha a data da medição, ou " +
+        "a palavra `nunca` se ela ainda não foi medida"
+    ).toEqual([]);
   });
 
   // O comando é o que separa "eu acho" de "vá lá e veja". Se não couber
