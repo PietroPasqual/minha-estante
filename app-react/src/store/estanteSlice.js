@@ -61,6 +61,7 @@ import {
   reler as calcularReleitura,
   leituraAtual,
   carimbarFim,
+  completarProgresso,
   semCarimbo,
 } from "../lib/releitura";
 import { eventosDe, eventoDeCriacao, podePublicar } from "../lib/feed";
@@ -666,8 +667,14 @@ export const criarEstanteSlice = (set, get) => ({
     // de fim depende do que já havia em cada uma. Marcar dez obras como
     // "Finalizado" quando quatro já estavam carimbaria as quatro de
     // novo — e um `trocarTodas` com um objeto só não teria como saber.
+    //
+    // O `completarProgresso` entra pelo mesmo motivo e no mesmo lugar:
+    // marcar dez obras como Finalizado pela barra de seleção tem de
+    // deixar as dez coerentes, senão o comportamento passa a depender de
+    // por onde a pessoa marcou.
     const mapa = {};
-    for (const id of alvos) mapa[id] = carimbarFim(porId.get(id), campos);
+    for (const id of alvos)
+      mapa[id] = completarProgresso(porId.get(id), carimbarFim(porId.get(id), campos));
     get().definirObras(trocarVarias(obras, mapa));
 
     // as gravações não dependem umas das outras: vão juntas em vez de
@@ -1218,7 +1225,16 @@ export const criarEstanteSlice = (set, get) => ({
       return;
     }
 
-    const mudanca = carimbarFim(obra, { status });
+    // ---------- marcar "Finalizado" leva o progresso até o fim ----------
+    // Sem isto a obra ia para Finalizados no capítulo onde a pessoa
+    // parou de clicar no `+` — "terminei" e "estou no capítulo 1" ao
+    // mesmo tempo. As guardas (só na travessia, só com total conhecido,
+    // nunca rebaixando) estão no `completarProgresso`.
+    //
+    // Repare no que NÃO acontece aqui: nem `mexerNaMeta` nem
+    // `registrarNoHistorico`. Marcar como finalizada não é ler agora —
+    // ver o cabeçalho da função na `lib/releitura.js`.
+    const mudanca = completarProgresso(obra, carimbarFim(obra, { status }));
     get().definirObras(trocarObra(get().obras, id, mudanca));
     await get().salvarOpcional(id, mudanca, "status");
     const eventos = eventosDe(obra, mudanca);
