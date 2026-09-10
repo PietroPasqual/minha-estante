@@ -87,6 +87,51 @@
   #
   # `wss:` no `connect-src` é o Realtime do Supabase — sem ele o chat e
   # os avisos de amizade param, e param em silêncio.
+  #
+  # ---------- e por que o `style-src` NÃO virou hash junto ----------
+  # A assimetria entre as duas diretivas é a única coisa aqui que se lê
+  # como descuido, e não é: o `script-src` pôde trocar `'unsafe-inline'`
+  # por hash porque os três scripts embutidos são elementos `<script>`
+  # DENTRO do `index.html`, e o `csp-por-hash.js` lê esse arquivo no fim
+  # do build. As três origens de estilo embutido deste app não cabem
+  # todas nessa forma.
+  #
+  # São três, e foram MEDIDAS rodando o `dist/` no Chromium com este
+  # mesmo cabeçalho sem `'unsafe-inline'` no `style-src`:
+  #
+  #   1. o `<style>` do esqueleto, no `index.html` (11 regras: o fundo
+  #      da página nos dois temas e o cabeçalho da carga inicial). Sem
+  #      `'unsafe-inline'` o navegador recusa o bloco e ele fica sem
+  #      folha nenhuma — `style.sheet` volta `null`, e o documento vai a
+  #      2 folhas em vez de 3. Este é o caso que O HASH RESOLVERIA: o
+  #      próprio Chrome oferece o sha256 no erro.
+  #
+  #   2. os quatro `style="..."` da tela de "não consegui carregar"
+  #      (`index.html`, na função `avisar`). ATRIBUTO de estilo não é
+  #      alcançado por hash de bloco: só por `'unsafe-hashes'`, que é
+  #      mais frouxo do que parece — ele vale para TODO atributo de
+  #      estilo daquele conteúdo, não só para os quatro. E eles são
+  #      montados dentro de uma string de JavaScript, então não estão no
+  #      HTML que o plugin lê no fim do build: nenhum hash derivado os
+  #      alcançaria.
+  #
+  #   3. o `motion`. Ele cria um `<style>` em tempo de execução no
+  #      `AnimatePresence mode="popLayout"` — que a `Estante.jsx` usa —
+  #      e escreve a regra por `sheet.insertRule`. Não há build que veja
+  #      isso para hashear. A biblioteca aceita `nonce`, e é por aí que
+  #      um dia se sai daqui: nonce por resposta exige gerar um valor
+  #      novo a cada requisição e injetá-lo no HTML, o que a Cloudflare
+  #      Pages não faz com arquivo estático — pediria uma Function na
+  #      frente de TODA página.
+  #
+  # Ou seja: o `'unsafe-inline'` de estilo continua NECESSÁRIO, e o
+  # caminho para tirá-lo não é hash, é nonce — e nonce é outro item, com
+  # outro custo. Conferido em 10/09/2026.
+  #
+  # E ele custa muito menos que o de script custaria: `style-src` não
+  # executa código. O estrago de um estilo injetado é de aparência e de
+  # exfiltração por seletor, não de execução — enquanto o `script-src`,
+  # esse sim, era a porta que valia fechar primeiro.
   Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self' https: data: blob:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://graphql.anilist.co https://uploads.mangadex.org https://openlibrary.org https://covers.openlibrary.org
 # ---------- cache do shell e dos arquivos versionados ----------
 # O HTML e o service worker precisam ser revalidados em cada visita para
