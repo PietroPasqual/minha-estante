@@ -30,6 +30,7 @@ dezesseis seções para descobrir o que sobrou.
 | **Proteção contra senha vazada** | você (painel) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão |
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
+| **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -1344,3 +1345,60 @@ nunca mais vire 132.
 **O que NÃO mudou, e é o ponto:** nenhum número que alguém já viu na tela
 mudou de valor. A meta continua no mesmo lugar, as conquistas abertas
 continuam abertas, e o quadro só passou a dizer de quê.
+
+
+---
+
+## 21. As obras já marcadas como Finalizado que ficaram no meio
+
+`supabase/finalizadas-no-fim.sql`, novo. Só o dono roda, no editor SQL
+do painel.
+
+**O defeito.** Até o `completarProgresso` existir, marcar uma obra como
+Finalizado gravava só o status — o número ficava onde a pessoa parou de
+clicar no `+`. Relato do dono, nas palavras dele: "fica no capítulo 1 ou
+minuto 1". O app novo não cria mais essas linhas; este arquivo é para as
+que já existem.
+
+**Por que não é cosmético:** várias telas leem o NÚMERO e não o status —
+a soma da estante, o quadro "Lidos", o ranking dos amigos e a prévia do
+link. Uma obra terminada valendo 1 capítulo puxa todas elas para baixo,
+para a pessoa e para quem vê o ranking dela.
+
+**A regra, e as três condições precisam valer juntas:**
+
+| condição | por quê |
+|---|---|
+| `status = 'finalizado'` | a pessoa JÁ afirmou que terminou; o arquivo não decide isso por ninguém |
+| `last_chapter > 0` | sem total não existe "o fim" — manhwa em lançamento fica como está |
+| `chapter < last_chapter` | quem está em 210 de 206 não é rebaixado; o total vem de API que atrasa |
+
+**Isto muda dado de outras contas, e vale dizer em voz alta.** É a mesma
+linha que o item 20 não atravessou, onde a normalização por peso foi
+recusada por mudar o placar de alguém. A diferença que sustenta este
+arquivo: lá o app inventaria uma conversão que ninguém pediu; aqui a
+pessoa já disse "terminei", e o número é que contradizia a afirmação
+dela.
+
+**O que ele NÃO faz:** não escreve em `leituras` nem em `metas`. Uma
+linha por capítulo somado jogaria o acervo de todo mundo na meta desta
+semana e no gráfico "Progresso por semana". Terminar de catalogar não é
+ler agora — mesma decisão do lado do app, e lá presa por teste.
+
+**Rodado num Postgres 16 montado do zero** pelo `instalacao/instalar.sh`,
+com as seis situações semeadas. O resultado, linha a linha:
+
+| obra semeada | de | para |
+|---|---|---|
+| capítulo 1 de 357 | 1 | **357** |
+| filme no minuto 1 de 128 | 1 | **128** |
+| manhwa sem total, em 88 | 88 | 88 (intocada) |
+| anime em 210 de 206 | 210 | 210 (não rebaixa) |
+| já em 150 de 150 | 150 | 150 |
+| em "lendo", 3 de 300 | 3 | 3 (não é finalizado) |
+
+Segunda execução: `UPDATE 0` — idempotente por construção. `leituras` e
+`metas` continuaram vazias.
+
+**Se ficar como está:** o app novo para de criar o problema, e as linhas
+antigas seguem contando errado nas quatro telas acima.
