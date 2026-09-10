@@ -38,6 +38,16 @@
   }
   .achv-prog > span { display: block; height: 100%; background: var(--gold); }
   .achv-num { font-size: 10px; color: var(--muted); }
+
+  /* ---------- o quadro "Lidos" quando a estante é mista ----------
+     Ele deixa de ser um numeral e vira "210 cap. · 130 ep.", que em
+     1.6rem estoura a coluna no celular: encolhe e ganha entrelinha. Com
+     uma unidade só a classe não entra, e o quadro sai como sempre saiu.
+
+     Mora AQUI e não no index.css junto do `.stat-num`, porque só o
+     painel de estatísticas a desenha — o `css-dos-modais.test.js`
+     recusa regra de folha de dono guardada no global, e recusou esta. */
+  .stat-num-misto { font-size: 1rem; line-height: 1.3; }
   /* ---------- os blocos de estatística ---------- */
   /* Frase antes de número: "1.9" não significa nada para quem não pensa
      em desvio padrão; "suas notas variam bastante" significa. A `fraca`

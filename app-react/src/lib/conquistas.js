@@ -25,7 +25,7 @@ export const CONQUISTAS = [
   {
     emo: "💯",
     nome: "Centenário",
-    desc: "100 capítulos lidos",
+    desc: "100 entre capítulo, episódio, página e minuto",
     progressoCampo: "totalCaps",
     progressoAlvo: 100,
     test: (s) => s.totalCaps >= 100,
@@ -33,7 +33,7 @@ export const CONQUISTAS = [
   {
     emo: "🔥",
     nome: "Devorador",
-    desc: "500 capítulos lidos",
+    desc: "500 entre capítulo, episódio, página e minuto",
     progressoCampo: "totalCaps",
     progressoAlvo: 500,
     test: (s) => s.totalCaps >= 500,
@@ -41,7 +41,7 @@ export const CONQUISTAS = [
   {
     emo: "🐉",
     nome: "Lendário",
-    desc: "1000 capítulos lidos",
+    desc: "1000 entre capítulo, episódio, página e minuto",
     progressoCampo: "totalCaps",
     progressoAlvo: 1000,
     test: (s) => s.totalCaps >= 1000,
@@ -108,7 +108,7 @@ export const CONQUISTAS = [
   {
     emo: "🌌",
     nome: "Imortal",
-    desc: "2500 capítulos lidos",
+    desc: "2500 entre capítulo, episódio, página e minuto",
     progressoCampo: "totalCaps",
     progressoAlvo: 2500,
     test: (s) => s.totalCaps >= 2500,
@@ -253,7 +253,7 @@ export const CONQUISTAS = [
   {
     emo: "🚀",
     nome: "Além do horizonte",
-    desc: "5000 capítulos lidos",
+    desc: "5000 entre capítulo, episódio, página e minuto",
     progressoCampo: "totalCaps",
     progressoAlvo: 5000,
     test: (s) => s.totalCaps >= 5000,
@@ -358,6 +358,19 @@ export function calcularStats(obras, { amigos = 0, grupos = 0, maxSemana = 0 } =
 
   return {
     totalObras: obras.length,
+    // ---------- `totalCaps` mistura, e continua misturando ----------
+    // Ele soma `chapter` sem olhar `tipo`, e as unidades são quatro:
+    // capítulo (mangá), episódio (série, dorama, anime), página (livro)
+    // e MINUTO (filme). Um filme de duas horas vale 120 aqui.
+    //
+    // As cinco conquistas que dependem dele foram RELABELADAS e não
+    // recalculadas, e a diferença é a decisão: passar o `test` a contar
+    // por unidade trancaria de volta uma conquista que alguém já abriu —
+    // exatamente o estrago pelo qual a normalização por peso foi
+    // recusada. Uma conquista aberta não fecha.
+    //
+    // Onde o número é mostrado sem ser um limiar, o certo dá para fazer:
+    // o quadro "Lidos" do `StatsModal` passou a `somaPorUnidade`.
     totalCaps: obras.reduce((s, it) => s + (Number(it.chapter) || 0), 0),
     finalizadas: obras.filter((it) => it.status === "finalizado").length,
     favoritos: obras.filter((it) => it.favorite).length,

@@ -30,7 +30,7 @@ dezesseis seções para descobrir o que sobrou.
 | **Proteção contra senha vazada** | você (painel) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão |
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
-| **O número da meta: qual das três opções** | você (decisão de produto) | [20](#20-o-número-da-meta-não-diz-de-quê--diagnóstico-esperando-decisão-de-produto) — diagnóstico pronto, nada implementado |
+
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
 um: o [15](#15-estanteslicejs--declarado-e-não-para-fazer-agora)
@@ -1195,7 +1195,7 @@ existe e a faxina é uma execução, não um lembrete.
 
 ---
 
-## 20. O número da meta não diz de quê — DIAGNÓSTICO, esperando decisão de produto
+## 20. ~~O número da meta não diz de quê~~ — DECIDIDO e FEITO em 10/09/2026
 
 O `functions/previa.js` recusa somar capítulos no cartão do link, e
 escreve o motivo: *"o total de capítulos misturaria capítulo, episódio e
@@ -1204,9 +1204,18 @@ anotado. Um número que mente não fica melhor por estar num cartão
 bonito."*
 
 O princípio está escrito. Isto é o levantamento de onde ele vale e onde
-não vale. **Nada foi implementado**: normalizar por peso muda o número
-que uma pessoa vê hoje na tela, e mudar o placar de alguém sem avisar é
-pior que o defeito.
+não vale, e o que a decisão fez com cada superfície.
+
+**Decidido pelo dono em 10/09/2026: C onde o tipo está na mão, A onde não
+está** — a recomendação da 20.3. A opção B (normalizar por peso) foi
+recusada, e o levantamento inteiro fica abaixo porque é o argumento dela.
+
+| superfície | o que ficou |
+|---|---|
+| quadro "Cap. lidos" | **C** — virou "Lidos", e mostra `210 cap. · 130 ep.` |
+| 5 conquistas | **A** — só a frase, e o motivo está na 20.4 |
+| meta semanal | **A** — 5 strings, o número não mudou |
+| gráfico por semana | **A** — virou "Progresso por semana" |
 
 ### 20.1 Todas as superfícies que somam entre tipos
 
@@ -1308,4 +1317,30 @@ mentira por uma imprecisão declarada. **B fica fora**, e não por preço:
 ele é a única opção que muda o número que a pessoa já viu, e o peso que
 ele exigiria não tem como ser medido.
 
-**Nada disso está implementado.** É decisão sua.
+### 20.4 O que a implementação achou, e que muda uma das quatro
+
+**As conquistas ficaram em A, e não em C, embora o tipo esteja na mão
+delas.** Isso contraria o critério da 20.3, e o motivo é que ele não
+cabe num limiar.
+
+As cinco testam `totalCaps >= N`. Passar esse `test` a contar por unidade
+**trancaria de volta conquista que alguém já abriu** — quem chegou aos
+500 com episódio de anime perderia a medalha. É exatamente o estrago
+pelo qual a opção B foi recusada, entrando por outra porta. Uma conquista
+aberta não fecha.
+
+Então nelas o `test` não mudou uma linha, e o que mudou foi a frase.
+Guardado por teste: um acervo só de anime continua destravando as de 100
+e 500, e nenhuma das cinco pode voltar a dizer "N capítulos lidos".
+
+**E o pior caso não era o episódio, era o MINUTO.** `TIPOS.filme` conta
+em minuto, e `totalCaps` soma `chapter` cru — então **um filme de duas
+horas valia 120** no quadro de estatísticas e nas conquistas, mais que a
+maioria dos mangás inteiros de uma estante. O levantamento tinha tratado
+a mistura como capítulo-versus-episódio, que é uma distorção de escala
+pequena; a de minuto é de outra ordem. Há teste cobrando que 12 + 120
+nunca mais vire 132.
+
+**O que NÃO mudou, e é o ponto:** nenhum número que alguém já viu na tela
+mudou de valor. A meta continua no mesmo lugar, as conquistas abertas
+continuam abertas, e o quadro só passou a dizer de quê.

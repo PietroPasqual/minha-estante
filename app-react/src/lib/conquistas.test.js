@@ -118,3 +118,53 @@ describe("progresso das conquistas", () => {
     expect(comProgresso.length).toBeGreaterThan(35);
   });
 });
+
+// ---------- as cinco do `totalCaps` foram RELABELADAS, não recalculadas ----------
+// `totalCaps` soma `chapter` sem olhar `tipo`, e as unidades são quatro:
+// capítulo (mangá), episódio (série, dorama, anime), página (livro) e
+// MINUTO (filme). Um filme de duas horas vale 120 aqui — mais que a
+// maioria dos mangás inteiros de uma estante. Os rótulos diziam "N
+// capítulos lidos" sobre isso.
+//
+// A decisão foi trocar a frase e NÃO a conta, e é a decisão que este
+// bloco guarda. Passar o `test` a contar por unidade trancaria de volta
+// uma conquista que alguém já abriu — que é exatamente o estrago pelo
+// qual a normalização por peso foi recusada. Uma conquista aberta não
+// fecha.
+//
+// Onde o número é MOSTRADO sem ser um limiar, o certo foi feito: o
+// quadro "Lidos" do painel passou a `somaPorUnidade` (ver
+// `features/stats/__tests__/lidos-por-unidade.test.jsx`).
+describe("as conquistas de progresso somado", () => {
+  const doTotalCaps = CONQUISTAS.filter((c) => c.progressoCampo === "totalCaps");
+
+  it("são cinco, e existem para conferir", () => {
+    expect(doTotalCaps).toHaveLength(5);
+  });
+
+  // O teste que impede o "conserto" que tira conquista de alguém: quem
+  // abriu com episódio continua com ela aberta.
+  it("um acervo só de anime continua destravando as de 100 e 500", () => {
+    const s = calcularStats([obra({ tipo: "anime", chapter: 600 })]);
+    const abertas = doTotalCaps.filter((c) => c.test(s)).map((c) => c.progressoAlvo);
+    expect(abertas).toContain(100);
+    expect(abertas).toContain(500);
+  });
+
+  it("e um filme continua contando o que sempre contou", () => {
+    const s = calcularStats([obra({ tipo: "filme", chapter: 120 })]);
+    expect(s.totalCaps).toBe(120);
+  });
+
+  // A outra metade: a frase não pode voltar a AFIRMAR capítulo, que é a
+  // única coisa que estava errada nas cinco.
+  it("nenhuma delas diz que conta capítulo", () => {
+    const mentem = doTotalCaps.filter((c) => /^\d+ capítulos/.test(c.desc)).map((c) => c.nome);
+    expect(mentem, "voltou a afirmar uma unidade que a soma não respeita").toEqual([]);
+  });
+
+  it("e todas nomeiam as unidades que a soma mistura", () => {
+    for (const c of doTotalCaps)
+      expect(c.desc, c.nome).toMatch(/capítulo.*episódio.*página.*minuto/);
+  });
+});
