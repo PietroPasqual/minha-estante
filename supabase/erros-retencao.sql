@@ -128,12 +128,17 @@ end $$;
 -- e uma view NÃO tem RLS própria: ela mostra o que quem a executa pode
 -- ver. Quem decide isso é o `security_invoker`.
 --
--- Isso não é zelo teórico, e o `revoke` da linha abaixo NÃO basta
--- sozinho: dois arquivos deste repositório fazem
--- `grant all on all tables in schema public to authenticated`
--- (`instalacao/provas.sql:26` e `provar-bloqueio.sql:41`), e no Postgres
--- "all tables" inclui view. Depois de qualquer um dos dois, o `revoke`
--- daqui está desfeito.
+-- Isso não é zelo teórico. O `revoke` da linha abaixo é a MESMA segunda
+-- tranca do `denuncias.sql`, e pelo mesmo motivo escrito lá: o Supabase
+-- concede os direitos de tabela a `anon` e `authenticated` por
+-- `alter default privileges`, e "tabela" ali inclui VIEW — ou seja, esta
+-- view nasce concedida aos dois papéis, sem ninguém ter pedido. O
+-- `revoke` tira isso.
+--
+-- Mas quem segura de verdade é o `security_invoker`, e a diferença
+-- importa: privilégio é uma tranca que outro comando reabre, RLS não.
+-- Um `grant all on all tables in schema public to authenticated` desfaz
+-- o `revoke` daqui, e mesmo assim a resposta continua sendo nada.
 --
 -- MEDIDO, num Postgres 16 montado do zero pelo `instalacao/instalar.sh`,
 -- com 499 linhas na `erros` e o grant acima já aplicado:
@@ -147,6 +152,19 @@ end $$;
 -- o `erros.sql` fechou ao não escrever política de SELECT. Com ele, a
 -- RLS da `erros` continua valendo através da view, e a resposta é a
 -- mesma que a da tabela crua: nada.
+--
+-- ---------- e num Postgres velho isto não degrada em silêncio ----------
+-- `security_invoker` é do Postgres 15 para cima. Num anterior, ele não é
+-- IGNORADO — o Postgres recusa opção de view que não conhece, e o
+-- arquivo inteiro para, porque o `instalar.sh` roda com
+-- `ON_ERROR_STOP=1`. Medido num 16, com uma opção inventada:
+--
+--   create view v with (nao_existe_essa_opcao = true) as select 1;
+--   ERROR:  unrecognized parameter "nao_existe_essa_opcao"
+--
+-- (O mecanismo foi medido; um Postgres 14 de verdade não foi rodado.)
+-- Não existe o caminho em que a view nasce com semântica de DONO sem
+-- ninguém ver.
 drop view if exists public.erros_resumo;
 create view public.erros_resumo
   with (security_invoker = true)
