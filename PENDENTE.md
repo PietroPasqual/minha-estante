@@ -1357,8 +1357,14 @@ do painel.
 **O defeito.** Até o `completarProgresso` existir, marcar uma obra como
 Finalizado gravava só o status — o número ficava onde a pessoa parou de
 clicar no `+`. Relato do dono, nas palavras dele: "fica no capítulo 1 ou
-minuto 1". O app novo não cria mais essas linhas; este arquivo é para as
-que já existem.
+minuto 1". Este arquivo é para as que já existem.
+
+**Correção de 10/09/2026:** esta seção dizia "o app novo não cria mais
+essas linhas" quando o formulário ainda criava — ele sempre manda
+`chapter` junto, e a guarda 2 do `completarProgresso` lia isso como
+decisão da pessoa. Uma revisão adversarial pegou, e os três caminhos
+estão cobertos agora: card e lote saltam com Desfazer, o formulário
+preenche o campo à vista no clique do chip.
 
 **Por que não é cosmético:** várias telas leem o NÚMERO e não o status —
 a soma da estante, o quadro "Lidos", o ranking dos amigos e a prévia do

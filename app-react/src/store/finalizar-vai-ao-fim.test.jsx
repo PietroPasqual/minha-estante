@@ -150,3 +150,74 @@ describe("marcar Finalizado leva o progresso até o fim", () => {
       for (const ev of chamada || []) expect(ev.tipo).not.toMatch(/capitul|leu/i);
   });
 });
+
+// ---------- o salto TRANCA a obra, e por isso ganhou Desfazer ----------
+// `statusTravado` é `finalizado && chapter >= last_chapter`. Levar o
+// capítulo ao total faz a obra cair nessa conta — e o cabeçalho do
+// `statusTravado` diz, em letras, que marcar À MÃO não deveria trancar:
+// "uma trava que obriga a mentir sobre o que se leu não é uma trava
+// boa".
+//
+// Sem saída, um clique errado no <select> seria definitivo, e o jeito de
+// voltar seria o Reler, que grava uma releitura FALSA. O formulário não
+// resolve: ele lê o capítulo GRAVADO de propósito, justamente para
+// baixar o número à mão não virar uma terceira saída da trava.
+describe("o Desfazer do salto", () => {
+  const desfazer = () => useStore.getState().toast && useStore.getState().toast.desfazer;
+
+  it("aparece quando o salto acontece", async () => {
+    montar([obra("1")]);
+    await act(async () => useStore.getState().mudarStatus("1", "finalizado"));
+    expect(desfazer()).toBeTypeOf("function");
+  });
+
+  it("devolve o capítulo E o status ao que eram", async () => {
+    montar([obra("1", { chapter: 12 })]);
+    await act(async () => useStore.getState().mudarStatus("1", "finalizado"));
+    expect(acharObra("1").chapter).toBe(357);
+
+    await act(async () => desfazer()());
+    expect(acharObra("1").chapter).toBe(12);
+    expect(acharObra("1").status).toBe("lendo");
+  });
+
+  // A prova de que a saída existe DE VERDADE: depois de desfazer, a obra
+  // não pode estar trancada. Se estiver, o Desfazer é decorativo.
+  it("e depois de desfazer a obra volta a aceitar mudança de status", async () => {
+    montar([obra("1", { chapter: 12 })]);
+    await act(async () => useStore.getState().mudarStatus("1", "finalizado"));
+    await act(async () => desfazer()());
+
+    await act(async () => useStore.getState().mudarStatus("1", "em_pausa"));
+    expect(acharObra("1").status).toBe("em_pausa");
+  });
+
+  // Sem salto, nada muda: o convite de legenda continua sendo o
+  // comportamento de sempre.
+  it("não aparece quando não houve salto", async () => {
+    montar([obra("1", { last_chapter: null })]);
+    await act(async () => useStore.getState().mudarStatus("1", "finalizado"));
+    expect(desfazer()).toBeFalsy();
+  });
+
+  it("e o lote também desfaz, nas obras que saltaram", async () => {
+    montar([obra("1"), obra("2", { chapter: 4, last_chapter: 20 })]);
+    await act(async () => useStore.getState().aplicarEmLote({ status: "finalizado" }, "status"));
+    expect(acharObra("1").chapter).toBe(357);
+
+    await act(async () => desfazer()());
+    expect(acharObra("1").chapter).toBe(1);
+    expect(acharObra("1").status).toBe("lendo");
+    expect(acharObra("2").chapter).toBe(4);
+  });
+
+  // O post não pode sair antes da janela fechar: uma vez no ar ele não
+  // some, e o Desfazer passaria a mentir para os amigos.
+  it("o post do feed espera a janela do Desfazer", async () => {
+    const { publicarAtividades } = await import("../services/feedService");
+    montar([obra("1")], { perfil: { feed_tipos: ["iniciou", "finalizado"] } });
+
+    await act(async () => useStore.getState().mudarStatus("1", "finalizado"));
+    expect(publicarAtividades).not.toHaveBeenCalled();
+  });
+});
