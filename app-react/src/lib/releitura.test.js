@@ -6,6 +6,8 @@ import {
   ordinal,
   seloDeReleitura,
   chegouAoFim,
+  completarProgresso,
+  carimbarFim,
   limitarAoTotal,
   avisoDeTeto,
   capTravado,
@@ -437,5 +439,79 @@ describe("o capítulo não passa do total", () => {
     expect(avisoDeTeto(obra({ last_chapter: 12, tipo: "anime" }))).toMatch(/12 episódios/);
     expect(avisoDeTeto(obra({ last_chapter: 660, tipo: "livro" }))).toMatch(/660 páginas/);
     expect(avisoDeTeto(obra({ last_chapter: 12 }))).toMatch(/aumente o total/i);
+  });
+});
+
+// ---------- marcar "Finalizado" leva o progresso até o fim ----------
+// Relato do dono: quem marcava a obra como finalizada ficava "no capítulo
+// 1 ou minuto 1". O `mudarStatus` gravava só `{ status }`, então a obra
+// ia para Finalizados com o número onde a pessoa parou de clicar no `+`.
+//
+// Não é só feio, é dado incoerente — e várias telas leem o NÚMERO e não
+// o status: a soma da estante, o quadro "Lidos", o ranking, a prévia do
+// link. Uma obra terminada valendo 1 capítulo puxava todas para baixo.
+describe("completarProgresso", () => {
+  const obra = (p = {}) => ({ id: "o", status: "lendo", chapter: 1, last_chapter: 357, ...p });
+
+  it("leva o capítulo até o total", () => {
+    expect(completarProgresso(obra(), { status: "finalizado" })).toEqual({
+      status: "finalizado",
+      chapter: 357,
+    });
+  });
+
+  // O mesmo campo serve para as seis unidades: `last_chapter` é o total,
+  // e em filme ele é a DURAÇÃO. Era o "minuto 1" do relato.
+  it("vale para minuto de filme igual vale para capítulo", () => {
+    const filme = obra({ tipo: "filme", chapter: 1, last_chapter: 128 });
+    expect(completarProgresso(filme, { status: "finalizado" }).chapter).toBe(128);
+  });
+
+  // ---------- as quatro guardas ----------
+
+  it("não mexe em quem já estava finalizado", () => {
+    const campos = { status: "finalizado" };
+    expect(completarProgresso(obra({ status: "finalizado" }), campos)).toBe(campos);
+  });
+
+  it("não mexe em mudança para outro status", () => {
+    const campos = { status: "em_pausa" };
+    expect(completarProgresso(obra(), campos)).toBe(campos);
+  });
+
+  // O formulário grava `chapter` e `status` juntos, com os dois valores
+  // que a pessoa acabou de digitar. Completar por cima apagaria o que
+  // ela escreveu na linha de cima.
+  it("não passa por cima de quem mandou capítulo junto", () => {
+    const campos = { status: "finalizado", chapter: 12 };
+    expect(completarProgresso(obra(), campos)).toBe(campos);
+  });
+
+  // Sem `last_chapter` não existe "o fim" — a maioria dos manhwas em
+  // lançamento. Inventar um número seria pior que não fazer nada.
+  it("sem total conhecido, não inventa número", () => {
+    const campos = { status: "finalizado" };
+    expect(completarProgresso(obra({ last_chapter: null }), campos)).toBe(campos);
+    expect(completarProgresso(obra({ last_chapter: 0 }), campos)).toBe(campos);
+  });
+
+  // Acontece: o total vem de uma API que atrasa. Puxar para baixo
+  // apagaria leitura de verdade — mesma regra do `limitarAoTotal`.
+  it("nunca rebaixa quem está acima do total", () => {
+    const campos = { status: "finalizado" };
+    expect(completarProgresso(obra({ chapter: 210, last_chapter: 206 }), campos)).toBe(campos);
+  });
+
+  it("nem quem já está exatamente no total", () => {
+    const campos = { status: "finalizado" };
+    expect(completarProgresso(obra({ chapter: 357 }), campos)).toBe(campos);
+  });
+
+  // Ele COMPÕE com o carimbo, e não substitui: os dois entram na mesma
+  // gravação, e perder um deles é perder a data de fim ou o número.
+  it("convive com o carimbo de fim", () => {
+    const feito = completarProgresso(obra(), carimbarFim(obra(), { status: "finalizado" }));
+    expect(feito.chapter).toBe(357);
+    expect(feito.finalizacoes).toHaveLength(1);
   });
 });

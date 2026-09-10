@@ -51,6 +51,11 @@ volumes.sql: histórico — já no esquema-atual.sql
 # relatório do passo 3 sai para dar para desistir), o que não combina
 # com uma instalação que roda sozinha.
 catalogo-retroativo.sql: retroativo de dados — não há o que ligar num banco novo
+# O app novo já grava o progresso no total ao marcar Finalizado
+# (`completarProgresso`), então num banco novo nunca existe a linha que
+# este arquivo conserta. E ele é para ser LIDO antes de rodar: o passo 1
+# mostra a amostra justamente para dar para desistir.
+finalizadas-no-fim.sql: retroativo de dados — num banco novo não há obra no meio para subir
 
 # ---------- passos DESTRUTIVOS de migrações já feitas ----------
 # Estes derrubam coluna que saiu de lugar. Num banco novo a coluna nunca
