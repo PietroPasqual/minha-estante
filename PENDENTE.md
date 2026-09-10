@@ -29,6 +29,8 @@ dezesseis seções para descobrir o que sobrou.
 | **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) — conferido em 10/09: os seis continuam faltando |
 | **Proteção contra senha vazada** | você (painel) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão |
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
+| **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
+| **O número da meta: qual das três opções** | você (decisão de produto) | [20](#20-o-número-da-meta-não-diz-de-quê--diagnóstico-esperando-decisão-de-produto) — diagnóstico pronto, nada implementado |
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
 um: o [15](#15-estanteslicejs--declarado-e-não-para-fazer-agora)
@@ -1190,3 +1192,120 @@ contagem.
 **Se ficar como está:** a tabela cresce sem faxina e sem ninguém
 olhando, que é onde estávamos — com a diferença de que agora o arquivo
 existe e a faxina é uma execução, não um lembrete.
+
+---
+
+## 20. O número da meta não diz de quê — DIAGNÓSTICO, esperando decisão de produto
+
+O `functions/previa.js` recusa somar capítulos no cartão do link, e
+escreve o motivo: *"o total de capítulos misturaria capítulo, episódio e
+minuto num número só — é o mesmo defeito que o ranking.js carrega e tem
+anotado. Um número que mente não fica melhor por estar num cartão
+bonito."*
+
+O princípio está escrito. Isto é o levantamento de onde ele vale e onde
+não vale. **Nada foi implementado**: normalizar por peso muda o número
+que uma pessoa vê hoje na tela, e mudar o placar de alguém sem avisar é
+pior que o defeito.
+
+### 20.1 Todas as superfícies que somam entre tipos
+
+Nove, e só quatro têm o defeito. As outras cinco já estão certas, e vale
+saber quais para não "consertar" o que já foi consertado.
+
+| | superfície | onde | de onde vem o número | o tipo está disponível ali? |
+|---|---|---|---|---|
+| 1 | **Meta semanal** — `12 / 30`, "faltam N capítulos", o toast e os `aria-label` | `features/estante/MetaBar.jsx`, `lib/meta.js`, tabela `metas` | soma crua de `delta` | **não** — `registrarLeitura(qtd)` recebe só a quantidade. O `ajustarLeitura(obraId, delta)` tem o id, então o tipo é alcançável no store, mas hoje não é passado |
+| 2 | **Conquistas** — 5 delas, "100/500/1000/2500/5000 capítulos lidos" | `lib/conquistas.js:361` (`totalCaps`) | `obras.reduce((s, it) => s + it.chapter)` | **sim, ali mesmo** — a soma é sobre `obras`, e cada obra tem `.tipo` |
+| 3 | **Estatísticas**, o quadro "Cap. lidos" | `features/stats/StatsModal.jsx:65` | o mesmo `totalCaps` | **sim** — mesma origem |
+| 4 | **Estatísticas**, o gráfico "Capítulos lidos por semana" | `StatsModal.jsx:78`, `leiturasPorSemana()` | soma de `leituras.delta` | **não** — `leituras` é `{obra_id, delta, created_at}`; o tipo só sai de uma junção com `obras.tipo` |
+| 5 | Ranking dos amigos, a **ordenação** | `lib/ranking.js:17` (`caps`) | soma crua | sim, mas é DE PROPÓSITO: ela ordena e não é exibida, e já está anotado no arquivo |
+| 6 | Ranking dos amigos, a **coluna exibida** | `lib/ranking.js:18` (`totalLido`) | separado por unidade | ✅ já resolvido |
+| 7 | Prévia do link compartilhado | `functions/previa.js` | conta obras e "lendo", nunca capítulos | ✅ recusou de propósito |
+| 8 | Estante pública, lista pública e o total da pasta | `EstantePublica.jsx:114`, `ListaPublica.jsx:101`, `Estante.jsx:246` | `totalLido` | ✅ já separado por unidade |
+| 9 | Marcos e sequência | `lib/marcos.js` | **dias consecutivos** | ✅ não mistura nada — ver abaixo |
+
+**O enunciado do item errou num ponto, e a medição é esta.** Ele diz que
+"o `marcos.js` também não distingue". O `marcos.js` não tem o que
+distinguir: as três funções dele (`marcoDe`, `nivelDe`,
+`progressoDoMarco`) recebem `dias`, e quem as alimenta é
+`calcularStreak(leituras).atual` (`estanteSlice.js:874`) — dias
+consecutivos em que houve leitura. Um dia em que se viu um episódio e um
+dia em que se leu um capítulo são os dois um DIA; a unidade é a mesma e
+não há mistura. Ele fica fora deste item.
+
+**E metade do trabalho já está feita e escondida.** `lib/helpers.js` tem
+`somaPorUnidade`, `totalLido` e `totalLidoDeTipos`, que agrupam por
+`TIPOS[tipo].unidade` e devolvem "210 cap. · 130 ep.". Foram escritos
+para a pasta, a estante pública e o ranking, com o mesmo argumento deste
+item. Eles já vão no bundle.
+
+### 20.2 As opções, com o preço de cada uma
+
+**A — assumir a mistura no rótulo.** "30 por semana" em vez de "30
+capítulos por semana"; "5000 itens lidos"; o quadro vira "Lidos".
+
+- *Bundle:* zero. São strings, e nenhuma nova.
+- *Migração:* nenhuma. Nenhum dado muda.
+- *O que muda para quem já usa:* nada, além da palavra. O número na tela
+  é o mesmo amanhã.
+- *O que conserta:* o número para de mentir sobre O QUE conta.
+- *O que não conserta:* um filme de duas horas continua valendo 1, igual
+  a um capítulo.
+- *Onde dói:* na meta são 5 strings no `MetaBar.jsx`; nas conquistas são
+  5 `desc`, e mexer em texto de conquista mexe no que alguém já
+  desbloqueou.
+
+**B — normalizar por peso.** Um filme vale N capítulos, um episódio vale
+M, e tudo vira uma moeda só.
+
+- *Bundle:* pequeno, uma tabela de pesos.
+- *Migração:* a pior das três. `metas.lidos` e `leituras.delta` estão
+  gravados em unidade CRUA, então toda semana passada teria de ser
+  recalculada — e não dá para todas: `leituras` cascateia com a obra
+  (`leituras_obra_id_fkey ... on delete cascade`), então o que foi
+  apagado levou o histórico junto, e `obra_id` é anulável.
+- *O que muda para quem já usa:* **o placar dela**. Uma pessoa que vê
+  4.800 hoje pode ver 9.000 ou 2.100 amanhã, e conquista desbloqueada
+  pode passar a caber ou deixar de caber.
+- *E o peso é arbitrário.* Quantos capítulos vale um filme? Não há
+  resposta medível, e uma escolha sem medição vira número que mente com
+  mais convicção — que é o oposto do princípio deste item.
+
+**C — contar por tipo e mostrar separado.** "18 cap. · 12 ep.", como o
+ranking e a pasta já fazem.
+
+- *Bundle:* quase zero — `somaPorUnidade` e `totalLidoDeTipos` já vão no
+  bundle e fazem exatamente isto.
+- *Nas superfícies 2 e 3, o custo é quase nulo:* a soma é sobre `obras`,
+  o `.tipo` está ali, e a função de formatar existe. Sem migração
+  nenhuma.
+- *Na superfície 1 (a meta), o custo é real:* o `ajustarLeitura` teria de
+  receber o tipo, o `meta:progresso` do `localStorage` viraria por
+  unidade, e a tabela `metas` (hoje `{user_id, alvo, semana, lidos}`,
+  um escalar) precisaria de colunas — migração. E abre uma pergunta de
+  produto que não existia: se o progresso é por unidade, o ALVO também
+  é? "30 capítulos e 10 episódios por semana" é mais honesto e bem mais
+  chato de configurar do que "30".
+- *Na superfície 4 (o gráfico), o custo é o histórico:* o tipo só sai de
+  uma junção com `obras.tipo`, e ela tem três buracos — linha com
+  `obra_id` nulo nunca tipa; obra apagada levou as leituras dela; e obra
+  RETIPADA (mangá que virou anime) retipa todo o passado dela de uma vez.
+
+### 20.3 O que eu recomendaria, se a decisão fosse minha
+
+**C onde o tipo já está na mão, A onde ele não está.** Ou seja:
+
+- conquistas e o quadro "Cap. lidos" (2 e 3) passam a "18 cap. · 12 ep."
+  — custo perto de zero, sem migração, e é a forma que o app já usa em
+  quatro telas;
+- meta e gráfico (1 e 4) trocam só o rótulo — nada de migração, nada de
+  placar mudando.
+
+Isso fecha a distância entre o princípio escrito e a prática em duas das
+quatro superfícies pelo preço de strings, e nas outras duas troca uma
+mentira por uma imprecisão declarada. **B fica fora**, e não por preço:
+ele é a única opção que muda o número que a pessoa já viu, e o peso que
+ele exigiria não tem como ser medido.
+
+**Nada disso está implementado.** É decisão sua.
