@@ -90,8 +90,17 @@ fato que precisa de dono.
 | os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
+| quantas obras finalizadas ficaram no meio, e se já subiram | **desconhecido — o SQL não rodou** | nunca rodado | a seção 1 do `supabase/finalizadas-no-fim.sql`; depois de rodar, troque por `N obras em DD/MM/AAAA` | 21 |
 
-**Três dessas oito são conferíveis sem o banco** (as duas últimas e a
+**A coluna de data aceita "nunca", e por dois motivos diferentes.**
+"nunca medido" é o que dá para medir e ninguém mediu; "nunca rodado" é o
+que não tem valor porque a ação não aconteceu. Os dois pertencem aqui
+pelo mesmo motivo que os medidos: é a AUSÊNCIA que decide o item, e
+ausência guardada dentro do item não é encontrada por quem não abre
+aquele item. Coluna vazia continua sendo falha — "não sei" declarado não
+é o mesmo que ninguém ter escrito nada.
+
+**Três das medidas são conferíveis sem o banco** (as duas últimas e a
 contagem de tabelas do repositório), e foram reconferidas em 10/09. As
 outras cinco carregam a data em que foram medidas, e essa data é parte da
 afirmação — não um enfeite.
@@ -1408,3 +1417,32 @@ Segunda execução: `UPDATE 0` — idempotente por construção. `leituras` e
 
 **Se ficar como está:** o app novo para de criar o problema, e as linhas
 antigas seguem contando errado nas quatro telas acima.
+
+### 21.1 De onde este item veio, e o que fazer DEPOIS de rodar
+
+Registrado porque o dono apontou a falta, e ele está certo: este item
+nasceu de uma conversa, e não de um prompt de rodada como os C1–C6.
+Então ele não tinha o mesmo rastro — nem de onde veio, nem o que sobra
+depois.
+
+**De onde veio:** relato do dono, nas palavras dele, "quem colocou que
+finalizou a obra fica no capítulo 1 ou minuto 1". O lado do app foi
+entregue no PR #282; este arquivo é a outra ponta.
+
+**O que fazer depois de rodar**, e é o ponto da correção: volte aqui e
+troque a linha da tabela de
+[premissas](#premissas--os-fatos-em-que-os-outros-itens-se-apoiam) de
+"nunca rodado" para `N obras em DD/MM/AAAA`, com o N que a linha
+"VAI SUBIR" do passo 1 mostrou.
+
+Não é burocracia, e o motivo é o mesmo que fez o resto deste arquivo
+mudar nesta rodada: um `update` em massa sobre dado de produção é
+irreversível e some sem deixar marca. A linha da obra depois fica
+idêntica a uma que a pessoa mesma preencheu — não há como, olhando o
+banco, saber se foi ela ou se foi este arquivo. Se ninguém anotar, a
+pergunta "isso já rodou?" não tem resposta em lugar nenhum, e a próxima
+pessoa vai rodar de novo por dúvida (o que é inofensivo, porque é
+idempotente) ou vai deixar de rodar por dúvida (o que não é).
+
+É a mesma regra que a seção de premissas passou a cobrar de todo mundo,
+aplicada ao item que a criou por último.

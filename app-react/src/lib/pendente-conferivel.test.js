@@ -113,6 +113,14 @@ describe("a seção de premissas do PENDENTE.md", () => {
   // Então valem duas respostas, e nenhuma terceira: uma data, ou a
   // palavra "nunca". Coluna vazia continua sendo falha — é a diferença
   // entre "não sei" declarado e "ninguém escreveu nada aqui".
+  //
+  // "nunca" cobre dois casos que NÃO são o mesmo, e os dois já
+  // apareceram: "nunca medido" (a contagem da tabela `erros` — dá para
+  // medir, ninguém mediu) e "nunca rodado" (o retroativo das
+  // finalizadas — não há valor porque a ação não aconteceu). Os dois
+  // pertencem à tabela pelo mesmo motivo: é a ausência que decide um
+  // item, e ausência guardada dentro do item não é encontrada por quem
+  // não abre aquele item.
   it("cada premissa diz quando foi medida, ou que nunca foi", () => {
     const semData = linhasDePremissa
       .filter((l) => !/\b\d{2}\/\d{2}\/\d{4}\b/.test(l[2]) && !/\bnunca\b/i.test(l[2]))

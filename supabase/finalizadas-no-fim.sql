@@ -117,6 +117,17 @@
 --  aberta, então rode isto quando o app não estiver em uso pesado — são
 --  segundos, e o `commit` fecha.
 --
+--  ---------- e ANOTE depois de rodar ----------
+--  Volte ao item 21 do PENDENTE.md e troque a linha da tabela de
+--  premissas de "nunca rodado" para `N obras em DD/MM/AAAA`, com o N da
+--  linha "VAI SUBIR" do passo 1.
+--
+--  O motivo não é burocracia: um `update` em massa sobre produção é
+--  irreversível e não deixa marca. Depois dele, a linha da obra fica
+--  IDÊNTICA a uma que a pessoa mesma preencheu — não há como, olhando o
+--  banco, saber se foi ela ou se foi este arquivo. Sem a anotação, a
+--  pergunta "isso já rodou?" não tem resposta em lugar nenhum.
+--
 --  ---------- como rodar ----------
 --  Cole no editor SQL do painel e execute. É idempotente por
 --  construção: depois de rodar, nenhuma linha satisfaz mais as três
