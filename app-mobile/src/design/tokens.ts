@@ -96,12 +96,12 @@ export type NomeDeStatus = keyof typeof status;
 export const ORDEM_DOS_STATUS = ["lendo", "comecar", "em_pausa", "finalizado"] as const;
 
 export const familias = {
-  display: "Anton",
-  corpo: "Archivo",
-  corpoSemibold: "Archivo-SemiBold",
-  corpoBold: "Archivo-Bold",
-  corpoExtrabold: "Archivo-ExtraBold",
-  contador: "Archivo",
+  display: "Anton_400Regular",
+  corpo: "Archivo_400Regular",
+  corpoSemibold: "Archivo_600SemiBold",
+  corpoBold: "Archivo_700Bold",
+  corpoExtrabold: "Archivo_800ExtraBold",
+  contador: "Archivo_400Regular",
 } as const;
 
 export const tipografia = {
