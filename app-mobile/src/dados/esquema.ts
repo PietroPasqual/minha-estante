@@ -1,0 +1,200 @@
+export const COLUNAS_DO_BANCO = {
+  amizades: ["id", "de", "para", "status", "created_at"],
+  atividades: [
+    "id",
+    "user_id",
+    "tipo",
+    "obra_id",
+    "midia_id",
+    "dados",
+    "created_at",
+    "colecao",
+    "repost_de",
+  ],
+  bloqueios: ["bloqueador", "bloqueado", "created_at"],
+  buscas: ["termo", "tipo", "midias", "vezes", "em"],
+  colecoes: ["user_id", "nome", "visibilidade", "share_id", "created_at"],
+  comentarios: ["id", "atividade_id", "user_id", "texto", "imagem_url", "created_at"],
+  curtidas: ["obra_id", "user_id", "created_at"],
+  curtidas_atividade: ["atividade_id", "user_id", "created_at"],
+  denuncias: [
+    "id",
+    "denunciante_id",
+    "tipo_alvo",
+    "alvo_id",
+    "alvo_dono_id",
+    "alvo_titulo",
+    "motivo",
+    "detalhes",
+    "status",
+    "created_at",
+    "updated_at",
+  ],
+  erros: ["id", "user_id", "mensagem", "pilha", "onde", "agente", "created_at"],
+  grupo_membros: ["grupo_id", "user_id", "created_at"],
+  grupo_mensagens: ["id", "grupo_id", "user_id", "texto", "created_at"],
+  grupos: ["id", "nome", "emoji", "dono", "created_at"],
+  leituras: ["id", "user_id", "obra_id", "delta", "created_at"],
+  mensagens: ["id", "de", "para", "texto", "created_at"],
+  metas: ["user_id", "semana", "alvo", "feitos"],
+  midias: [
+    "id",
+    "fonte",
+    "fonte_id",
+    "tipo",
+    "titulo",
+    "titulo_alt",
+    "capa_url",
+    "ano",
+    "total",
+    "generos",
+    "sinopse",
+    "nota_fonte",
+    "atualizada_em",
+  ],
+  obras: [
+    "id",
+    "user_id",
+    "name",
+    "link",
+    "chapter",
+    "status",
+    "favorite",
+    "created_at",
+    "updated_at",
+    "rating",
+    "cover_url",
+    "tags",
+    "last_chapter",
+    "first_chapter",
+    "serie",
+    "compartilhada_de",
+    "pub_status",
+    "tipo",
+    "temporada",
+    "volumes",
+    "midia_id",
+    "releituras",
+    "finalizacoes",
+    "resenha",
+    "resenha_spoiler",
+  ],
+  obras_notas: ["obra_id", "user_id", "texto", "updated_at"],
+  perfis: [
+    "user_id",
+    "display_name",
+    "username",
+    "avatar_url",
+    "bio",
+    "feed_tipos",
+    "visibilidade",
+    "titulo",
+  ],
+  perfis_share: ["user_id", "share_id", "share_enabled"],
+  push_inscricoes: ["id", "user_id", "endpoint", "p256dh", "auth", "created_at"],
+  push_nativo: [
+    "id",
+    "user_id",
+    "instalacao_id",
+    "plataforma",
+    "ambiente",
+    "token",
+    "criado_em",
+    "visto_em",
+    "revogado_em",
+  ],
+  seguidores: ["seguidor", "seguido", "created_at"],
+  visitas: ["id", "dono", "visitante", "origem", "created_at"],
+} as const;
+
+export const TABELAS = Object.keys(COLUNAS_DO_BANCO) as Tabela[];
+
+export type Tabela = keyof typeof COLUNAS_DO_BANCO;
+
+export type ColunaDe<T extends Tabela> = (typeof COLUNAS_DO_BANCO)[T][number];
+
+export const SEM_TIPO_AINDA = ["conversas_lidas", "em_alta"] as const;
+
+export const BALDES = ["avatars", "capas"] as const;
+
+export const NUNCA_SAI_DO_DONO = {
+  obras_notas: ["texto"],
+  perfis_share: ["share_id"],
+  mensagens: ["texto"],
+  grupo_mensagens: ["texto"],
+  push_nativo: ["token"],
+} as const satisfies Partial<{ [T in Tabela]: readonly ColunaDe<T>[] }>;
+
+export const FORA_DA_TELA_DO_AMIGO = {
+  obras: ["resenha", "link", "first_chapter", "volumes", "compartilhada_de"],
+} as const satisfies Partial<{ [T in Tabela]: readonly ColunaDe<T>[] }>;
+
+export const COLUNAS = {
+  obras: {
+    proprias: COLUNAS_DO_BANCO.obras,
+    deAmigo: [
+      "id",
+      "user_id",
+      "name",
+      "chapter",
+      "last_chapter",
+      "status",
+      "tipo",
+      "cover_url",
+      "favorite",
+      "rating",
+      "tags",
+      "updated_at",
+      "midia_id",
+    ],
+    publicas: [
+      "id",
+      "name",
+      "chapter",
+      "last_chapter",
+      "status",
+      "tipo",
+      "cover_url",
+      "rating",
+      "tags",
+    ],
+  },
+  perfis: {
+    proprias: COLUNAS_DO_BANCO.perfis,
+    deAmigo: ["user_id", "display_name", "username", "avatar_url", "bio", "titulo", "visibilidade"],
+    publicas: ["user_id", "display_name", "username", "avatar_url", "bio", "titulo"],
+  },
+  obras_notas: {
+    proprias: COLUNAS_DO_BANCO.obras_notas,
+  },
+  perfis_share: {
+    proprias: COLUNAS_DO_BANCO.perfis_share,
+  },
+  push_nativo: {
+    proprias: [
+      "id",
+      "instalacao_id",
+      "plataforma",
+      "ambiente",
+      "criado_em",
+      "visto_em",
+      "revogado_em",
+    ],
+  },
+  mensagens: {
+    proprias: COLUNAS_DO_BANCO.mensagens,
+  },
+} as const satisfies Partial<{
+  [T in Tabela]: Partial<Record<Escopo, readonly ColunaDe<T>[]>>;
+}>;
+
+export type Escopo = "proprias" | "deAmigo" | "publicas";
+
+export type TabelaComColunas = keyof typeof COLUNAS;
+
+export function selecao<T extends TabelaComColunas>(
+  tabela: T,
+  escopo: keyof (typeof COLUNAS)[T]
+): string {
+  return (COLUNAS[tabela][escopo] as readonly string[]).join(",");
+}

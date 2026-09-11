@@ -614,6 +614,161 @@ async function sondarFuncoes() {
   }
 }
 
+// ---------- 5) os cinco papéis, e o controle positivo entre eles ----------
+// Até aqui a sonda media dois papéis: o visitante sem conta e o
+// ESTRANHO logado (a conta B, que não tem relação nenhuma com a A).
+// Faltavam os outros três, e cada um falta por um motivo diferente.
+//
+// O AMIGO é o mais importante dos três, e a razão está escrita no
+// repositório: `obras.notes` e `perfis.share_id` foram MOVIDAS para
+// tabelas próprias porque a política de amigo entregava a anotação
+// privada e o token do link junto com o resto da linha. Ou seja: o
+// vazamento que este projeto já teve era exatamente deste papel, e era
+// exatamente ele que ninguém media. Amizade não é permissão para ler
+// tudo — é permissão para ler a ESTANTE.
+//
+// O BLOQUEADO existe porque o bloqueio é simétrico e novo (09/09), e
+// porque uma política de bloqueio errada falha em silêncio: a pessoa
+// continua recebendo mensagem de quem ela bloqueou, e não há erro em
+// lugar nenhum que diga isso.
+//
+// O DONO é o controle positivo, e ele é o que dá sentido aos outros
+// quatro. Todas as sondas acima esperam "nada veio". Uma RLS que negasse
+// TUDO, para todo mundo, passaria em todas elas com nota cheia — e o app
+// estaria completamente quebrado. Sem uma sonda que exija sucesso, o
+// placar verde não distingue "fechado para estranho" de "fechado para
+// todos".
+async function sondarPapeis(a, b, ids) {
+  console.log("\n---------- 5) amigo, bloqueado e o dono ----------");
+
+  if (!ids.obra) {
+    pular("os cinco papéis", "a isca da conta A não existe — nada a medir");
+    return;
+  }
+
+  // --- o dono: o controle positivo ---
+  const minhaObra = await rest(a.token, `obras?id=eq.${ids.obra}&select=id`);
+  registrar(
+    "dono lê a PRÓPRIA obra",
+    "consegue — se isto falhar, o verde das outras não quer dizer nada",
+    Array.isArray(minhaObra.corpo) && minhaObra.corpo.length === 1,
+    `status ${minhaObra.status}`,
+  );
+
+  const minhaNota = await rest(
+    a.token,
+    `obras_notas?obra_id=eq.${ids.obra}&select=texto`,
+  );
+  registrar(
+    "dono lê a PRÓPRIA anotação privada",
+    "consegue",
+    Array.isArray(minhaNota.corpo) && minhaNota.corpo.length === 1,
+    `status ${minhaNota.status}`,
+  );
+
+  // --- o amigo ---
+  const amizade = await rest(a.token, "amizades", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ de: a.id, para: b.id, status: "aceita" }),
+  });
+  const amizadeId = amizade.corpo?.[0]?.id;
+
+  if (!amizadeId) {
+    pular(
+      "o papel AMIGO",
+      `a conta A não conseguiu criar a amizade (status ${amizade.status}) — ` +
+        "sem ela não dá para medir o que um amigo alcança",
+    );
+  } else {
+    const notaDoAmigo = await rest(
+      b.token,
+      `obras_notas?obra_id=eq.${ids.obra}&select=texto`,
+    );
+    registrar(
+      "amigo NÃO lê a anotação privada",
+      "nada — é o vazamento que criou a tabela obras_notas",
+      nadaVeio(notaDoAmigo),
+      `status ${notaDoAmigo.status}`,
+    );
+
+    const shareDoAmigo = await rest(
+      b.token,
+      `perfis_share?user_id=eq.${a.id}&select=share_id`,
+    );
+    registrar(
+      "amigo NÃO lê o token do link público",
+      "nada — é o vazamento que criou a tabela perfis_share",
+      nadaVeio(shareDoAmigo),
+      `status ${shareDoAmigo.status}`,
+    );
+
+    if (ids.msg) {
+      const msgDoAmigo = await rest(
+        b.token,
+        `mensagens?id=eq.${ids.msg}&select=texto`,
+      );
+      registrar(
+        "amigo NÃO lê conversa de que não participa",
+        "nada",
+        nadaVeio(msgDoAmigo),
+        `status ${msgDoAmigo.status}`,
+      );
+    }
+  }
+
+  // --- o bloqueado ---
+  const bloqueio = await rest(a.token, "bloqueios", {
+    method: "POST",
+    body: JSON.stringify({ bloqueador: a.id, bloqueado: b.id }),
+  });
+
+  if (!bloqueio.ok) {
+    pular(
+      "o papel BLOQUEADO",
+      `a conta A não conseguiu bloquear a B (status ${bloqueio.status}) — ` +
+        "o bloqueio.sql rodou neste banco?",
+    );
+  } else {
+    const enviou = await rest(b.token, "mensagens", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ para: a.id, texto: "de quem foi bloqueado" }),
+    });
+    const passou = !enviou.ok || !enviou.corpo?.[0]?.id;
+    registrar(
+      "bloqueado NÃO manda mensagem para quem bloqueou",
+      "recusado",
+      passou,
+      `status ${enviou.status}`,
+    );
+    // Se passou apesar do bloqueio, a linha existe e precisa sair daqui.
+    const vazada = enviou.corpo?.[0]?.id;
+    if (vazada)
+      await rest(b.token, `mensagens?id=eq.${vazada}`, { method: "DELETE" });
+
+    const estante = await rest(
+      b.token,
+      `obras?user_id=eq.${a.id}&select=id&limit=1`,
+    );
+    registrar(
+      "bloqueado NÃO lê a estante de quem bloqueou",
+      "nada",
+      nadaVeio(estante),
+      `status ${estante.status}`,
+    );
+
+    await rest(
+      a.token,
+      `bloqueios?bloqueador=eq.${a.id}&bloqueado=eq.${b.id}`,
+      { method: "DELETE" },
+    );
+  }
+
+  if (amizadeId)
+    await rest(a.token, `amizades?id=eq.${amizadeId}`, { method: "DELETE" });
+}
+
 async function limpar(a, ids) {
   if (ids.obra)
     await rest(a.token, `obras?id=eq.${ids.obra}`, { method: "DELETE" });
@@ -634,6 +789,7 @@ await sondarVisitante();
 const ids = await sondarEntreContas(a, b);
 await sondarLinkPublico(a);
 await sondarFuncoes();
+await sondarPapeis(a, b, ids);
 await limpar(a, ids);
 
 const abertas = achados.filter((x) => !x.passou);
