@@ -1,4 +1,5 @@
 import { TIPO_PADRAO, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
+import { criarLeituras } from "@/recursos/leituras/repositorio";
 import type { BancoLocal, Fila } from "@/sync/fila";
 
 export const ESQUEMA_DA_ESTANTE = [
@@ -70,8 +71,11 @@ export function criarRepositorio(
   agora: () => number = Date.now,
   novoId: () => string = () => Math.random().toString(36).slice(2)
 ) {
+  const leituras = criarLeituras(banco);
+
   async function preparar(): Promise<void> {
     for (const sql of ESQUEMA_DA_ESTANTE) await banco.executar(sql);
+    await leituras.preparar();
   }
 
   async function listar(userId: string, filtro: Filtro = {}): Promise<Obra[]> {
@@ -202,6 +206,15 @@ export function criarRepositorio(
     });
   }
 
+  // ---------- o carimbo vai como ISO, e isso não é estilo ----------
+  // `leituras.created_at` é `timestamp with time zone`. Mandar os
+  // milissegundos crus faz o Postgres recusar a linha por sintaxe — um erro
+  // de validação, que a fila classifica como PERMANENTE. A obra subiria e a
+  // leitura iria direto para a quarentena: o número do capítulo andava e a
+  // meta da semana, a sequência e o gráfico ficavam parados, sem erro na
+  // tela. Mandar o carimbo é o que faz a leitura cair no DIA em que ela
+  // aconteceu, e não no dia em que o celular reencontrou a rede.
+  //
   // ---------- o +1 grava DOIS fatos ----------
   // O `update` diz onde a pessoa está agora; a `leitura` diz que ela leu
   // um capítulo hoje. São coisas diferentes: a primeira é estado, a
@@ -214,6 +227,9 @@ export function criarRepositorio(
     const novo = obra.chapter + quanto;
     const momento = agora();
 
+    const opId = novoId();
+    const carimbo = new Date(momento).toISOString();
+
     await comFila(async () => {
       await banco.executar(
         "update obras set chapter = ?, updated_at = ? where user_id = ? and id = ?",
@@ -223,8 +239,12 @@ export function criarRepositorio(
       await fila.enfileirar(userId, {
         tipo: "leitura",
         id,
-        campos: { delta: quanto, opId: novoId(), created_at: momento },
+        campos: { delta: quanto, opId, created_at: carimbo },
       });
+      // O mesmo `opId` que vai como chave primária no servidor é o id da
+      // linha local. É isso que faz a leitura aparecer na meta AGORA, ainda
+      // offline, e não ser contada de novo quando a cópia do servidor voltar.
+      await leituras.registrar(userId, { id: opId, obraId: id, delta: quanto, createdAt: carimbo });
     });
 
     return novo;
@@ -233,6 +253,7 @@ export function criarRepositorio(
   async function apagar(userId: string, id: string): Promise<void> {
     await comFila(async () => {
       await banco.executar("delete from obras where user_id = ? and id = ?", [userId, id]);
+      await leituras.apagarDaObra(userId, id);
       await fila.enfileirar(userId, { tipo: "delete", id });
     });
   }
@@ -242,6 +263,7 @@ export function criarRepositorio(
   // deixou, inclusive o que ainda não subiu.
   async function limparConta(userId: string): Promise<void> {
     await banco.executar("delete from obras where user_id = ?", [userId]);
+    await leituras.limparConta(userId);
   }
 
   // Depois que o insert passa, o id temporário vira o real também aqui —
@@ -253,6 +275,7 @@ export function criarRepositorio(
       userId,
       de,
     ]);
+    await leituras.remapear(userId, de, para);
   }
 
   return {
@@ -265,6 +288,7 @@ export function criarRepositorio(
     apagar,
     limparConta,
     remapear,
+    leituras,
   };
 }
 

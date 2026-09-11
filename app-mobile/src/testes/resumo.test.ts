@@ -1,0 +1,80 @@
+import type { Leitura } from "@/nucleo/streak";
+import {
+  ESPACAMENTO_DA_RECARGA_MS,
+  esquecerRecargas,
+  resumirSemana,
+  valeRecarregar,
+} from "@/nucleo/resumo";
+
+const emSaoPaulo = (local: string) => new Date(local).toISOString();
+
+describe("o resumo da semana", () => {
+  const agora = new Date("2026-03-11T20:00:00");
+
+  it("soma só o que caiu na semana corrente", () => {
+    const historia: Leitura[] = [
+      { delta: 3, created_at: emSaoPaulo("2026-03-11T19:00:00") },
+      { delta: 2, created_at: emSaoPaulo("2026-03-09T10:00:00") },
+      { delta: 9, created_at: emSaoPaulo("2026-03-08T10:00:00") },
+    ];
+    expect(resumirSemana(historia, agora).lidos).toBe(5);
+  });
+
+  // ---------- o caso que a virada à 1h existe para resolver ----------
+  // Quem está lendo domingo à noite não pode ver a barra zerar. A leitura
+  // das 00:30 de segunda ainda é da semana que acaba; a das 01:30 já é da
+  // que começa. Uma soma por data pura erraria as duas.
+  it("a leitura das 00:30 de segunda conta na semana que está acabando", () => {
+    const naSegundaCedo: Leitura[] = [{ delta: 4, created_at: emSaoPaulo("2026-03-09T00:30:00") }];
+    expect(resumirSemana(naSegundaCedo, new Date("2026-03-08T22:00:00")).lidos).toBe(4);
+    expect(resumirSemana(naSegundaCedo, new Date("2026-03-09T10:00:00")).lidos).toBe(0);
+  });
+
+  it("e a das 01:30 já conta na semana que começa", () => {
+    const depoisDaVirada: Leitura[] = [{ delta: 4, created_at: emSaoPaulo("2026-03-09T01:30:00") }];
+    expect(resumirSemana(depoisDaVirada, new Date("2026-03-09T10:00:00")).lidos).toBe(4);
+  });
+
+  it("devolução de capítulo não infla a barra", () => {
+    const historia: Leitura[] = [
+      { delta: 3, created_at: emSaoPaulo("2026-03-11T10:00:00") },
+      { delta: -3, created_at: emSaoPaulo("2026-03-11T10:01:00") },
+    ];
+    expect(resumirSemana(historia, agora).lidos).toBe(3);
+  });
+
+  it("a semana e os dias que faltam vêm junto", () => {
+    const r = resumirSemana([], agora);
+    expect(r.semana).toBe("2026-03-09");
+    expect(r.diasParaVirar).toBe(5);
+  });
+
+  it("história vazia não estoura e não inventa sequência", () => {
+    expect(resumirSemana([], agora)).toMatchObject({ lidos: 0, streak: 0, hojeLido: false });
+  });
+
+  it("a sequência sai da mesma história", () => {
+    const historia: Leitura[] = [
+      { delta: 1, created_at: emSaoPaulo("2026-03-11T10:00:00") },
+      { delta: 1, created_at: emSaoPaulo("2026-03-10T10:00:00") },
+    ];
+    expect(resumirSemana(historia, agora)).toMatchObject({ streak: 2, hojeLido: true });
+  });
+});
+
+describe("o espaçamento da recarga", () => {
+  beforeEach(() => esquecerRecargas());
+
+  it("a primeira sempre vale", () => {
+    expect(valeRecarregar("ana", 1_000)).toBe(true);
+  });
+
+  it("é por conta — trocar de conta não herda a espera da outra", () => {
+    expect(valeRecarregar("ana", 0)).toBe(true);
+    expect(valeRecarregar("bruno", 0)).toBe(true);
+  });
+
+  it("cinco minutos é o espaçamento", () => {
+    expect(ESPACAMENTO_DA_RECARGA_MS).toBe(300_000);
+  });
+});

@@ -10,6 +10,7 @@ import {
   selecao,
   type Tabela,
 } from "@/dados/esquema";
+import { colunasDoSql } from "./sql-do-repo";
 
 const RAIZ = join(__dirname, "..");
 
@@ -134,5 +135,37 @@ describe("nenhuma consulta do app usa curinga", () => {
       if (/select=\*/.test(fonte)) culpados.push(`${caminho} (select=*)`);
     }
     expect(culpados).toEqual([]);
+  });
+});
+
+// ---------- o SQL do repositório decide, e não a minha transcrição ----------
+// O teste de cima confere as listas de escopo contra `COLUNAS_DO_BANCO`.
+// Isso pega escopo inventado e não pega nada mais: `COLUNAS_DO_BANCO` era
+// oráculo de si mesmo. Quando fui ler `metas` para a meta da semana, a
+// coluna que eu tinha escrito era `feitos` e a real é `lidos` — o insert
+// voltaria 42703 e a meta nunca subiria, sem nada na tela dizendo isso.
+// Sete tabelas divergiam. Aqui o oráculo é supabase/*.sql.
+describe("COLUNAS_DO_BANCO bate com o SQL do repositório", () => {
+  const reais = colunasDoSql();
+
+  it("o parser encontra as tabelas que o app usa", () => {
+    const ausentes = TABELAS.filter((t) => !reais[t]);
+    expect(ausentes).toEqual([]);
+  });
+
+  it("o parser lê uma tabela conhecida por inteiro — senão ele aprovaria tudo", () => {
+    expect([...(reais.leituras?.colunas ?? [])].sort()).toEqual([
+      "created_at",
+      "delta",
+      "id",
+      "obra_id",
+      "user_id",
+    ]);
+  });
+
+  it.each(TABELAS)("nenhuma coluna de %s foi inventada nem esquecida", (tabela) => {
+    const doSql = reais[tabela];
+    const minhas = COLUNAS_DO_BANCO[tabela];
+    expect([...(doSql?.colunas ?? [])].sort()).toEqual([...minhas].sort());
   });
 });

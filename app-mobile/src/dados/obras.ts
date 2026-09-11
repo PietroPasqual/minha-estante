@@ -16,6 +16,26 @@ export type Tabelas = {
   ): Promise<Resposta<Record<string, unknown>>>;
   atualizar(tabela: string, id: string, campos: Record<string, unknown>): Promise<Resposta<null>>;
   apagar(tabela: string, id: string): Promise<Resposta<null>>;
+  // ---------- o único caminho de LEITURA do servidor ----------
+  // Colunas explícitas, nunca `*` — a regra 3 vale igual num select de
+  // tabela própria: `*` hoje traz o que a tabela tem, e amanhã traz o que
+  // alguém acrescentar sem ninguém revisar esta linha.
+  desde(
+    tabela: string,
+    colunas: string,
+    coluna: string,
+    valor: string
+  ): Promise<Resposta<Record<string, unknown>[]>>;
+  // Uma linha só, por igualdade. `maybeSingle` porque "não tem linha" é
+  // resposta legítima — quem nunca mexeu na meta não tem linha em `metas`,
+  // e isso não é erro.
+  uma(
+    tabela: string,
+    colunas: string,
+    coluna: string,
+    valor: string,
+    ordem: string
+  ): Promise<Resposta<Record<string, unknown>>>;
 };
 
 const estourar = (r: Resposta<unknown>) => {
@@ -86,16 +106,28 @@ export function funcoesDeSync(tabelas: Tabelas, userId: string): Funcoes {
 // uma `Promise` — faltam `catch` e `finally`. Declarar `Promise` aqui faz
 // o `tsc` recusar o cliente real, e a tentação seria um `as any` no ponto
 // de uso. `PromiseLike` descreve o que ele É, e o `await` funciona igual.
+type Muitas = PromiseLike<Resposta<Record<string, unknown>[]>>;
+type Uma = PromiseLike<Resposta<Record<string, unknown>>>;
+
+type Ordenavel = { order(coluna: string, opcoes: { ascending: boolean }): Muitas };
+
+type Selecao = {
+  single(): Uma;
+  gte(coluna: string, valor: string): Ordenavel;
+  filter(coluna: string, operador: string, valor: string): Ordenavel;
+};
+
 type ClienteMinimo = {
   from(tabela: string): {
     insert(linha: Record<string, unknown>): {
-      select(colunas: string): { single(): PromiseLike<Resposta<Record<string, unknown>>> };
+      select(colunas: string): Selecao;
       then: PromiseLike<Resposta<null>>["then"];
     };
     update(campos: Record<string, unknown>): {
       eq(coluna: string, valor: string): PromiseLike<Resposta<null>>;
     };
     delete(): { eq(coluna: string, valor: string): PromiseLike<Resposta<null>> };
+    select(colunas: string): Selecao;
   };
 };
 
@@ -115,6 +147,29 @@ export function tabelasDoSupabase(cliente: ClienteMinimo): Tabelas {
     },
     async apagar(tabela, id) {
       return cliente.from(tabela).delete().eq("id", id);
+    },
+    async desde(tabela, colunas, coluna, valor) {
+      return cliente.from(tabela).select(colunas).gte(coluna, valor).order(coluna, {
+        ascending: false,
+      });
+    },
+    // ---------- `filter`, e não `eq` ----------
+    // O `eq` do builder do Supabase é genérico sobre as colunas da linha
+    // analisada. Com a lista de colunas vindo como `string` comum, encadear
+    // `eq` faz o `tsc` estourar em "type instantiation is excessively deep",
+    // e a saída seria um `as any` bem no ponto em que o tipo importa. O
+    // `filter` recebe a coluna como texto e é a mesma consulta.
+    //
+    // E devolve lista ordenada, e não `maybeSingle`: pela mesma razão de
+    // tipo, e porque se um dia houver mais de uma linha a primeira é a mais
+    // recente em vez de um erro.
+    async uma(tabela, colunas, coluna, valor, ordem) {
+      const r = await cliente
+        .from(tabela)
+        .select(colunas)
+        .filter(coluna, "eq", valor)
+        .order(ordem, { ascending: false });
+      return { data: r.data?.[0] ?? null, error: r.error };
     },
   };
 }

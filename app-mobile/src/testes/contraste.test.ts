@@ -95,6 +95,26 @@ describe.each(NOMES_DE_TEMA)("paleta %s", (tema) => {
     }
   });
 
+  // ---------- os pares que a Pilha desenha ----------
+  // O selo da sequência acesa é texto SOBRE o dourado, que é o uso que o
+  // ADR 0002 permite: o dourado reprova como tinta e passa como fundo.
+  it("o selo da sequência passa AA nos dois estados", () => {
+    expect(contraste(cor.sobreGold, cor.gold)).toBeGreaterThanOrEqual(MINIMO_AA);
+    expect(contraste(cor.ink, cor.surface2)).toBeGreaterThanOrEqual(MINIMO_AA);
+  });
+
+  it("o número da meta batida passa AA sobre a superfície do cartão", () => {
+    expect(contraste(cor.green, cor.surface)).toBeGreaterThanOrEqual(MINIMO_AA);
+  });
+
+  // A barra é elemento gráfico, e não texto: o mínimo é 3:1. Ela ainda leva
+  // uma borda de 2 pt em `ink`, que desenha o limite de novo.
+  it("o preenchimento da barra se distingue do trilho", () => {
+    const MINIMO_GRAFICO = 3;
+    expect(contraste(cor.red, cor.surface2)).toBeGreaterThanOrEqual(MINIMO_GRAFICO);
+    expect(contraste(cor.green, cor.surface2)).toBeGreaterThanOrEqual(MINIMO_GRAFICO);
+  });
+
   it("nenhuma cor de status está na lista de somente preenchimento", () => {
     for (const { cor: nome } of Object.values(status)) {
       expect(SOMENTE_PREENCHIMENTO).not.toContain(nome);

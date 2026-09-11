@@ -71,6 +71,7 @@
     "collectCoverageFrom": [
       "src/**/*.{ts,tsx}",
       "!src/testes/**"
-    ]
+    ],
+    "globalSetup": "<rootDir>/src/testes/fuso.ts"
   }
 }

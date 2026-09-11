@@ -31,6 +31,12 @@ function tabelasDeMentira(
       chamadas.push(c);
       return talvezFalhar(c, null);
     },
+    async uma() {
+      return { data: null, error: null };
+    },
+    async desde() {
+      return { data: [], error: null };
+    },
     async apagar(tabela, id) {
       const c: Chamada = { tabela, op: "apagar", id };
       chamadas.push(c);
@@ -100,6 +106,12 @@ describe("as funções de sync", () => {
         return { data: null, error: null };
       },
       async apagar() {
+        return { data: null, error: null };
+      },
+      async desde() {
+        return { data: [], error: null };
+      },
+      async uma() {
         return { data: null, error: null };
       },
     };

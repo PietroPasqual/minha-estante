@@ -116,6 +116,23 @@ describe("a estante local", () => {
     expect(leitura?.campos.delta).toBe(1);
   });
 
+  // ---------- o carimbo tem de ser ISO ----------
+  // `leituras.created_at` é timestamptz. Milissegundos crus viram erro de
+  // sintaxe no Postgres, que a fila classifica como permanente: a leitura
+  // morre na quarentena e a meta da semana fica parada enquanto o capítulo
+  // sobe normalmente. Nada na tela diria isso.
+  it("a leitura leva o carimbo em ISO, que é o que a coluna aceita", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+    await repo.avancar(ANA, obra.id);
+
+    const leitura = (await fila.pendentesDe(ANA)).find((o) => o.tipo === "leitura");
+    const carimbo = leitura?.campos.created_at;
+    expect(typeof carimbo).toBe("string");
+    expect(carimbo).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    expect(new Date(carimbo as string).getTime()).toBe(1_000_000);
+  });
+
   it("avançar obra que não existe é erro, e não um +1 no vazio", async () => {
     await expect(repo.avancar(ANA, "nao-existe")).rejects.toThrow();
   });

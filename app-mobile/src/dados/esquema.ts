@@ -30,27 +30,32 @@ export const COLUNAS_DO_BANCO = {
     "created_at",
     "updated_at",
   ],
-  erros: ["id", "user_id", "mensagem", "pilha", "onde", "agente", "created_at"],
-  grupo_membros: ["grupo_id", "user_id", "created_at"],
-  grupo_mensagens: ["id", "grupo_id", "user_id", "texto", "created_at"],
+  erros: ["id", "mensagem", "pilha", "url", "agente", "contexto", "created_at"],
+  grupo_membros: ["grupo_id", "user_id", "papel", "entrou_em"],
+  grupo_mensagens: ["id", "grupo_id", "de", "texto", "created_at"],
   grupos: ["id", "nome", "emoji", "dono", "created_at"],
   leituras: ["id", "user_id", "obra_id", "delta", "created_at"],
   mensagens: ["id", "de", "para", "texto", "created_at"],
-  metas: ["user_id", "semana", "alvo", "feitos"],
+  metas: ["user_id", "alvo", "semana", "lidos", "updated_at"],
   midias: [
     "id",
-    "fonte",
-    "fonte_id",
     "tipo",
     "titulo",
     "titulo_alt",
-    "capa_url",
-    "ano",
-    "total",
-    "generos",
     "sinopse",
-    "nota_fonte",
-    "atualizada_em",
+    "capa_url",
+    "generos",
+    "ano",
+    "temporada_lancamento",
+    "adulto",
+    "ids_externos",
+    "fonte",
+    "atualizado_em",
+    "criado_em",
+    "total",
+    "pub",
+    "vezes_buscada",
+    "buscada_em",
   ],
   obras: [
     "id",
@@ -89,6 +94,7 @@ export const COLUNAS_DO_BANCO = {
     "feed_tipos",
     "visibilidade",
     "titulo",
+    "estante_visivel",
   ],
   perfis_share: ["user_id", "share_id", "share_enabled"],
   push_inscricoes: ["id", "user_id", "endpoint", "p256dh", "auth", "created_at"],
@@ -104,7 +110,7 @@ export const COLUNAS_DO_BANCO = {
     "revogado_em",
   ],
   seguidores: ["seguidor", "seguido", "created_at"],
-  visitas: ["id", "dono", "visitante", "origem", "created_at"],
+  visitas: ["dono", "total"],
 } as const;
 
 export const TABELAS = Object.keys(COLUNAS_DO_BANCO) as Tabela[];
@@ -130,6 +136,17 @@ export const FORA_DA_TELA_DO_AMIGO = {
 } as const satisfies Partial<{ [T in Tabela]: readonly ColunaDe<T>[] }>;
 
 export const COLUNAS = {
+  // A recarga da história não precisa do `user_id`: a RLS já limita a
+  // resposta ao dono, e pedir a coluna só a traria de volta para ser jogada
+  // fora. `id` entra porque é ele que impede a contagem dobrada.
+  leituras: {
+    proprias: ["id", "obra_id", "delta", "created_at"],
+  },
+  // A semana vem junto: uma linha de uma semana antiga não é o alvo de
+  // agora, e sem ela não dá para saber disso.
+  metas: {
+    proprias: ["alvo", "semana", "lidos"],
+  },
   obras: {
     proprias: COLUNAS_DO_BANCO.obras,
     deAmigo: [
