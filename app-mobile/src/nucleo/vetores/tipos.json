@@ -1,0 +1,272 @@
+{
+  "gerado_de": "app-react/src/lib/helpers.js",
+  "gerado_em": "2026-09-11",
+  "tipos": [
+    {
+      "id": "manga",
+      "label": "Mangá/Manhwa",
+      "emoji": "📚",
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "rotuloTotal": "Capítulo final",
+      "temporadas": false,
+      "verbo": "Lendo",
+      "infinitivo": "ler",
+      "reVerbo": "Reler",
+      "reTitulo": "Quantas vezes você já leu",
+      "reNome": "leitura",
+      "rePassado": "Releu"
+    },
+    {
+      "id": "serie",
+      "label": "Série/TV",
+      "emoji": "📺",
+      "unidade": "ep.",
+      "unidadeLonga": "Episódio",
+      "rotuloTotal": "Episódio final",
+      "temporadas": true,
+      "verbo": "Vendo",
+      "infinitivo": "ver",
+      "reVerbo": "Rever",
+      "reTitulo": "Quantas vezes você já viu",
+      "reNome": "vez",
+      "rePassado": "Reviu"
+    },
+    {
+      "id": "dorama",
+      "label": "Dorama",
+      "emoji": "🎭",
+      "unidade": "ep.",
+      "unidadeLonga": "Episódio",
+      "rotuloTotal": "Episódio final",
+      "temporadas": true,
+      "verbo": "Vendo",
+      "infinitivo": "ver",
+      "reVerbo": "Rever",
+      "reTitulo": "Quantas vezes você já viu",
+      "reNome": "vez",
+      "rePassado": "Reviu"
+    },
+    {
+      "id": "anime",
+      "label": "Anime",
+      "emoji": "🌸",
+      "unidade": "ep.",
+      "unidadeLonga": "Episódio",
+      "rotuloTotal": "Episódio final",
+      "temporadas": true,
+      "verbo": "Vendo",
+      "infinitivo": "ver",
+      "reVerbo": "Rever",
+      "reTitulo": "Quantas vezes você já viu",
+      "reNome": "vez",
+      "rePassado": "Reviu"
+    },
+    {
+      "id": "filme",
+      "label": "Filme",
+      "emoji": "🎬",
+      "unidade": "min",
+      "unidadeLonga": "Minuto",
+      "rotuloTotal": "Duração",
+      "temporadas": false,
+      "verbo": "Vendo",
+      "infinitivo": "ver",
+      "minutos": true,
+      "reVerbo": "Rever",
+      "reTitulo": "Quantas vezes você já viu",
+      "reNome": "vez",
+      "rePassado": "Reviu"
+    },
+    {
+      "id": "livro",
+      "label": "Livro",
+      "emoji": "📖",
+      "unidade": "pág.",
+      "unidadeLonga": "Página",
+      "rotuloTotal": "Páginas",
+      "temporadas": false,
+      "verbo": "Lendo",
+      "infinitivo": "ler",
+      "paginas": true,
+      "reVerbo": "Reler",
+      "reTitulo": "Quantas vezes você já leu",
+      "reNome": "leitura",
+      "rePassado": "Releu"
+    }
+  ],
+  "status": [
+    {
+      "id": "lendo",
+      "label": "Lendo"
+    },
+    {
+      "id": "comecar",
+      "label": "Começar"
+    },
+    {
+      "id": "em_pausa",
+      "label": "Em pausa"
+    },
+    {
+      "id": "finalizado",
+      "label": "Finalizado"
+    }
+  ],
+  "abas": [
+    {
+      "id": "todos",
+      "label": "Todos"
+    },
+    {
+      "id": "lendo",
+      "label": "Lendo"
+    },
+    {
+      "id": "comecar",
+      "label": "Começar"
+    },
+    {
+      "id": "em_pausa",
+      "label": "Em pausa"
+    },
+    {
+      "id": "finalizado",
+      "label": "Finalizados"
+    },
+    {
+      "id": "favoritos",
+      "label": "★ Favoritos"
+    }
+  ],
+  "formatacao": [
+    {
+      "entrada": 0,
+      "saida": "0"
+    },
+    {
+      "entrada": 1,
+      "saida": "1"
+    },
+    {
+      "entrada": 1.5,
+      "saida": "1.5"
+    },
+    {
+      "entrada": 2,
+      "saida": "2"
+    },
+    {
+      "entrada": 112,
+      "saida": "112"
+    },
+    {
+      "entrada": 357.25,
+      "saida": "357.25"
+    },
+    {
+      "entrada": null,
+      "saida": "0"
+    },
+    {
+      "entrada": null,
+      "saida": "0"
+    },
+    {
+      "entrada": "NaN",
+      "saida": "0"
+    }
+  ],
+  "soma": [
+    {
+      "nome": "só mangá",
+      "obras": [
+        {
+          "tipo": "manga",
+          "chapter": 10
+        },
+        {
+          "tipo": "manga",
+          "chapter": 5
+        }
+      ],
+      "saida": [
+        {
+          "unidade": "cap.",
+          "total": 15
+        }
+      ]
+    },
+    {
+      "nome": "mangá e anime",
+      "obras": [
+        {
+          "tipo": "manga",
+          "chapter": 10
+        },
+        {
+          "tipo": "anime",
+          "chapter": 3
+        }
+      ],
+      "saida": [
+        {
+          "unidade": "cap.",
+          "total": 10
+        },
+        {
+          "unidade": "ep.",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "nome": "com filme",
+      "obras": [
+        {
+          "tipo": "filme",
+          "chapter": 128
+        },
+        {
+          "tipo": "livro",
+          "chapter": 200
+        }
+      ],
+      "saida": [
+        {
+          "unidade": "min",
+          "total": 128
+        },
+        {
+          "unidade": "pág.",
+          "total": 200
+        }
+      ]
+    },
+    {
+      "nome": "zero não conta",
+      "obras": [
+        {
+          "tipo": "manga",
+          "chapter": 0
+        },
+        {
+          "tipo": "manga",
+          "chapter": 4
+        }
+      ],
+      "saida": [
+        {
+          "unidade": "cap.",
+          "total": 4
+        }
+      ]
+    },
+    {
+      "nome": "vazia",
+      "obras": [],
+      "saida": []
+    }
+  ],
+  "tipoDesconhecidoCaiEm": "Mangá/Manhwa"
+}

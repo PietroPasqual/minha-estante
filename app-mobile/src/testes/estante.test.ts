@@ -1,0 +1,317 @@
+import { DatabaseSync } from "node:sqlite";
+
+import { ABAS, ORDEM_DOS_STATUS } from "@/nucleo/tipos";
+import { criarRepositorio, type Filtro } from "@/recursos/estante/repositorio";
+import { criarFila, type BancoLocal } from "@/sync/fila";
+
+function bancoDeTeste(): BancoLocal & { fechar(): void } {
+  const db = new DatabaseSync(":memory:");
+  let dentro = false;
+  return {
+    async executar(sql, params = []) {
+      db.prepare(sql).run(...(params as never[]));
+    },
+    async primeira<T>(sql: string, params: readonly unknown[] = []) {
+      return ((db.prepare(sql).get(...(params as never[])) as T) ?? null) as T | null;
+    },
+    async todas<T>(sql: string, params: readonly unknown[] = []) {
+      return db.prepare(sql).all(...(params as never[])) as T[];
+    },
+    async transacao<T>(tarefa: () => Promise<T>) {
+      if (dentro) return tarefa();
+      dentro = true;
+      db.exec("begin immediate");
+      try {
+        const r = await tarefa();
+        db.exec("commit");
+        return r;
+      } catch (e) {
+        db.exec("rollback");
+        throw e;
+      } finally {
+        dentro = false;
+      }
+    },
+    fechar: () => db.close(),
+  };
+}
+
+const ANA = "ana";
+const BRUNO = "bruno";
+
+describe("a estante local", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let fila: ReturnType<typeof criarFila>;
+  let repo: ReturnType<typeof criarRepositorio>;
+  let contador = 0;
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    contador = 0;
+    fila = criarFila(banco, () => 1_000_000);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => `id-${(contador += 1)}`
+    );
+    await fila.preparar();
+    await repo.preparar();
+  });
+
+  afterEach(() => banco.fechar());
+
+  it("o esquema pode ser aplicado duas vezes", async () => {
+    await expect(repo.preparar()).resolves.toBeUndefined();
+  });
+
+  it("adicionar guarda na estante E na fila, de uma vez", async () => {
+    const obra = await repo.adicionar(ANA, { name: "Berserk", tipo: "manga" });
+
+    expect(obra.id).toMatch(/^tmp_/);
+    expect(await repo.listar(ANA)).toHaveLength(1);
+    expect(await fila.pendentesDe(ANA)).toHaveLength(1);
+  });
+
+  // ---------- o par tem de ser tudo ou nada ----------
+  // Separados, um erro entre a gravação local e o enfileiramento deixa a
+  // tela mostrando uma alteração que nunca vai subir — e não há como a
+  // pessoa descobrir, porque na tela está lá.
+  it("se a fila falhar, a estante não fica com a alteração órfã", async () => {
+    const filaQuebrada = {
+      ...fila,
+      enfileirar: async () => {
+        throw new Error("fila indisponível");
+      },
+    };
+    const repoFragil = criarRepositorio(
+      banco,
+      filaQuebrada,
+      () => 1_000_000,
+      () => "x"
+    );
+
+    await expect(repoFragil.adicionar(ANA, { name: "Nunca" })).rejects.toThrow();
+    expect(await repo.listar(ANA)).toHaveLength(0);
+  });
+
+  it("o +1 grava o estado E a história — são coisas diferentes", async () => {
+    const obra = await repo.adicionar(ANA, { name: "Solo Leveling", chapter: 111 });
+    await fila.limparConta(ANA);
+
+    const novo = await repo.avancar(ANA, obra.id);
+
+    expect(novo).toBe(112);
+    const pendentes = await fila.pendentesDe(ANA);
+    expect(pendentes.map((o) => o.tipo).sort()).toEqual(["leitura", "update"]);
+  });
+
+  it("a leitura leva um opId — sem ele o reenvio contaria o capítulo duas vezes", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+    await repo.avancar(ANA, obra.id);
+
+    const leitura = (await fila.pendentesDe(ANA)).find((o) => o.tipo === "leitura");
+    expect(leitura?.campos.opId).toBeTruthy();
+    expect(leitura?.campos.delta).toBe(1);
+  });
+
+  it("avançar obra que não existe é erro, e não um +1 no vazio", async () => {
+    await expect(repo.avancar(ANA, "nao-existe")).rejects.toThrow();
+  });
+
+  it("mudar status grava local e enfileira só o que mudou", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+
+    await repo.mudarCampos(ANA, obra.id, { status: "finalizado" });
+
+    const atual = await repo.porId(ANA, obra.id);
+    expect(atual?.status).toBe("finalizado");
+    const pendente = (await fila.pendentesDe(ANA))[0];
+    expect(pendente?.campos).toEqual({ status: "finalizado" });
+  });
+
+  it("favorito sai como booleano para a fila e como 0/1 no SQLite", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+    await repo.mudarCampos(ANA, obra.id, { favorite: true });
+
+    expect((await repo.porId(ANA, obra.id))?.favorite).toBe(true);
+    expect((await fila.pendentesDe(ANA))[0]?.campos).toEqual({ favorite: true });
+  });
+
+  it("apagar tira da estante e enfileira o delete", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+    await repo.apagar(ANA, obra.id);
+
+    expect(await repo.listar(ANA)).toHaveLength(0);
+    expect((await fila.pendentesDe(ANA))[0]?.tipo).toBe("delete");
+  });
+
+  it("remapear troca o tmp_ pelo id real também na estante", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await repo.remapear(ANA, obra.id, "id-do-servidor");
+
+    expect(await repo.porId(ANA, obra.id)).toBe(null);
+    expect((await repo.porId(ANA, "id-do-servidor"))?.name).toBe("X");
+  });
+});
+
+describe("os filtros da estante", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let repo: ReturnType<typeof criarRepositorio>;
+  let contador = 0;
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    contador = 0;
+    const fila = criarFila(banco, () => 1_000_000);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => `id-${(contador += 1)}`
+    );
+    await fila.preparar();
+    await repo.preparar();
+
+    const a = await repo.adicionar(ANA, { name: "Berserk", tipo: "manga" });
+    const b = await repo.adicionar(ANA, { name: "Duna", tipo: "livro" });
+    const c = await repo.adicionar(ANA, { name: "Shogun", tipo: "serie" });
+    await repo.mudarCampos(ANA, b.id, { status: "em_pausa" });
+    await repo.mudarCampos(ANA, c.id, { status: "finalizado", favorite: true });
+    await repo.mudarCampos(ANA, a.id, { favorite: true });
+  });
+
+  afterEach(() => banco.fechar());
+
+  it("sem filtro devolve tudo", async () => {
+    expect(await repo.listar(ANA)).toHaveLength(3);
+  });
+
+  it("filtra por status", async () => {
+    const pausadas = await repo.listar(ANA, { status: "em_pausa" });
+    expect(pausadas.map((o) => o.name)).toEqual(["Duna"]);
+  });
+
+  it("'todos' não filtra nada", async () => {
+    expect(await repo.listar(ANA, { status: "todos" })).toHaveLength(3);
+  });
+
+  it("favoritos atravessa os status", async () => {
+    const favoritas = await repo.listar(ANA, { status: "favoritos" });
+    expect(favoritas.map((o) => o.name).sort()).toEqual(["Berserk", "Shogun"]);
+  });
+
+  it("a busca não diferencia maiúscula", async () => {
+    expect((await repo.listar(ANA, { busca: "BERS" })).map((o) => o.name)).toEqual(["Berserk"]);
+  });
+
+  it("a busca combina com o status", async () => {
+    expect(await repo.listar(ANA, { status: "em_pausa", busca: "berserk" })).toHaveLength(0);
+  });
+
+  it("busca em branco não filtra", async () => {
+    expect(await repo.listar(ANA, { busca: "   " })).toHaveLength(3);
+  });
+
+  it("o tipo de cada obra sobrevive à ida e volta do SQLite", async () => {
+    const tipos = (await repo.listar(ANA)).map((o) => o.tipo).sort();
+    expect(tipos).toEqual(["livro", "manga", "serie"]);
+  });
+});
+
+describe("a estante é por conta", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let repo: ReturnType<typeof criarRepositorio>;
+  let contador = 0;
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    contador = 0;
+    const fila = criarFila(banco, () => 1_000_000);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => `id-${(contador += 1)}`
+    );
+    await fila.preparar();
+    await repo.preparar();
+  });
+
+  afterEach(() => banco.fechar());
+
+  it("a Ana não vê a estante do Bruno", async () => {
+    await repo.adicionar(BRUNO, { name: "Do Bruno" });
+    expect(await repo.listar(ANA)).toHaveLength(0);
+    expect(await repo.listar(BRUNO)).toHaveLength(1);
+  });
+
+  it("sair da conta não apaga a estante da outra", async () => {
+    await repo.adicionar(ANA, { name: "Da Ana" });
+    await repo.adicionar(BRUNO, { name: "Do Bruno" });
+    await repo.limparConta(ANA);
+
+    expect(await repo.listar(ANA)).toHaveLength(0);
+    expect(await repo.listar(BRUNO)).toHaveLength(1);
+  });
+
+  it("a Ana não alcança a obra do Bruno nem pelo id", async () => {
+    const dele = await repo.adicionar(BRUNO, { name: "Do Bruno" });
+    expect(await repo.porId(ANA, dele.id)).toBe(null);
+  });
+
+  it("o mesmo id em duas contas são duas obras", async () => {
+    await repo.adicionar(ANA, { name: "Da Ana" });
+    contador = 0;
+    await repo.adicionar(BRUNO, { name: "Do Bruno" });
+
+    expect((await repo.listar(ANA))[0]?.name).toBe("Da Ana");
+    expect((await repo.listar(BRUNO))[0]?.name).toBe("Do Bruno");
+  });
+});
+
+// ---------- toda aba da tela tem de ser um filtro que existe ----------
+// A tela manda o id da aba direto para `listar`. Uma aba nova que não fosse
+// um status nem "todos"/"favoritos" filtraria por um status inexistente e
+// mostraria a estante vazia — sem erro nenhum, sem nada para a pessoa ver.
+// Por isso a montagem aqui põe uma obra em CADA status: qualquer aba que
+// devolva zero é uma aba que não corresponde a nada.
+describe("cada aba da tela corresponde a um filtro real", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let repo: ReturnType<typeof criarRepositorio>;
+  let contador = 0;
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    contador = 0;
+    const fila = criarFila(banco, () => 1_000_000);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => `id-${(contador += 1)}`
+    );
+    await fila.preparar();
+    await repo.preparar();
+
+    for (const status of ORDEM_DOS_STATUS) {
+      const obra = await repo.adicionar(ANA, { name: `Obra ${status}` });
+      await repo.mudarCampos(ANA, obra.id, { status, favorite: true });
+    }
+  });
+
+  afterEach(() => banco.fechar());
+
+  it.each(ABAS.map((a) => [a.id] as const))("a aba %s encontra alguma coisa", async (id) => {
+    const filtro: Filtro = { status: id };
+    expect(await repo.listar(ANA, filtro)).not.toHaveLength(0);
+  });
+
+  it("e um status que não existe devolve zero — o teste acima teria valor", async () => {
+    expect(await repo.listar(ANA, { status: "abandonado" as Filtro["status"] })).toHaveLength(0);
+  });
+});

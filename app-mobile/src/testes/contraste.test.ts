@@ -75,6 +75,26 @@ describe.each(NOMES_DE_TEMA)("paleta %s", (tema) => {
     }
   });
 
+  // ---------- o selo cheio não pode usar branco ----------
+  // No tema claro as cores de status são escuras e o branco passa; no
+  // escuro elas são claras e o mesmo branco despenca para perto de 3:1.
+  // Um valor fixo no meio da tela não tem como saber disso. O `sobreStatus`
+  // acompanha o tema e é medido aqui contra as quatro cores.
+  it("o rótulo do selo cheio passa AA sobre as quatro cores de status", () => {
+    const reprovados = Object.values(status)
+      .map(({ cor: nome, rotulo }) => ({ rotulo, razao: contraste(cor.sobreStatus, cor[nome]) }))
+      .filter(({ razao }) => razao < MINIMO_AA)
+      .map(({ rotulo, razao }) => `${rotulo}: ${razao.toFixed(2)}`);
+    expect(reprovados).toEqual([]);
+  });
+
+  it("o branco fixo reprovaria no escuro — a razão de o token existir", () => {
+    const brancos = Object.values(status).map(({ cor: nome }) => contraste("#FFFFFF", cor[nome]));
+    if (tema === "escuro") {
+      expect(brancos.every((r) => r < MINIMO_AA)).toBe(true);
+    }
+  });
+
   it("nenhuma cor de status está na lista de somente preenchimento", () => {
     for (const { cor: nome } of Object.values(status)) {
       expect(SOMENTE_PREENCHIMENTO).not.toContain(nome);
