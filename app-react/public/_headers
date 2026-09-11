@@ -149,3 +149,27 @@
 # longo prazo sem apontar para conteúdo diferente.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# ---------- os dois arquivos que abrem o app a partir de um link ----------
+# O iOS e o Android buscam estes arquivos no domínio para decidir se um
+# link do e-mail — confirmação de conta, recuperação de senha — abre no
+# aplicativo em vez do navegador.
+#
+# ---------- por que o Content-Type precisa estar escrito aqui ----------
+# O `apple-app-site-association` NÃO TEM EXTENSÃO, de propósito: é o nome
+# que a Apple busca. Sem extensão, a Cloudflare serve como
+# `application/octet-stream`, e o iOS descarta o arquivo sem dizer nada —
+# o link continua abrindo no Safari e não há erro em lugar nenhum para
+# investigar. É o mesmo formato de defeito do `_redirects` servindo
+# index.html no lugar de um asset: silencioso, e por isso caro.
+#
+# O `assetlinks.json` tem extensão e seria servido certo de qualquer
+# jeito. Ele entra aqui junto para as duas pontas ficarem no mesmo lugar
+# quando alguém for conferir.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600

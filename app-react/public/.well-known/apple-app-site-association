@@ -1,0 +1,21 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["PREENCHER_TEAM_ID.br.com.estanty.app"],
+        "components": [
+          { "/": "/auth/*", "comment": "confirmação de e-mail e recuperação de senha" },
+          { "/": "/", "?": { "share": "?*" }, "comment": "estante aberta por link" },
+          { "/": "/", "?": { "lista": "?*" }, "comment": "coleção publicada" },
+          { "/": "/privacidade", "exclude": true, "comment": "abre no navegador" },
+          { "/": "/termos", "exclude": true, "comment": "abre no navegador" },
+          { "/": "/suporte", "exclude": true, "comment": "abre no navegador" },
+          { "/": "/excluir-conta", "exclude": true, "comment": "precisa abrir sem o app instalado" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["PREENCHER_TEAM_ID.br.com.estanty.app"]
+  }
+}
