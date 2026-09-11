@@ -16,6 +16,7 @@ import Marca from "../../components/Marca";
 import MensagemDaEntrada, { ID_DO_ERRO } from "./MensagemDaEntrada";
 import { erroDeEntrada, okDeEntrada, trabalhandoNaEntrada } from "./mensagemDaEntrada";
 import { camposDoErro, marcado } from "./campoDoErro";
+import { recusaDeIdentidade } from "../../lib/moderacao";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
 // `modoInicial` chega da PortaDeEntrada: quem clicou em "Criar conta" na
@@ -192,6 +193,16 @@ export default function AuthScreen({ modoInicial = "login" }) {
       // recusar em silêncio na primeira sessão.
       if (nick && nick.length < 3) {
         setMsg(erroDeEntrada("O @nick precisa ter ao menos 3 caracteres.", ["nick"]));
+        return;
+      }
+      // @nick e nome aparecem para estranhos antes de qualquer conversa.
+      // A recusa vem ANTES da conferência de disponibilidade: não faz
+      // sentido consultar o servidor sobre um @nick que não vai ser
+      // aceito de qualquer jeito.
+      const recusa =
+        recusaDeIdentidade("O @nick", nick) || recusaDeIdentidade("O nome", nome.trim());
+      if (recusa) {
+        setMsg(erroDeEntrada(recusa, [recusa.startsWith("O @nick") ? "nick" : "nome"]));
         return;
       }
       if (estadoNick === "ocupado") {

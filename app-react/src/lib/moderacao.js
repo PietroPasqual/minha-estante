@@ -69,3 +69,50 @@ export function censurar(palavra) {
   if (palavra.length <= 2) return "*".repeat(palavra.length);
   return palavra[0] + "*".repeat(palavra.length - 2) + palavra[palavra.length - 1];
 }
+
+// ---------- identidade: @nick, nome de grupo, nome e bio ----------
+// O `encontrarPalavrao` acima exige FRONTEIRA de palavra, e num @nick
+// isso é buraco: ninguém escreve "eu odeio merda" num campo de @nick —
+// escreve `euodeiomerda`, tudo colado. Antes do "m" há um "o", que não é
+// borda, e o `\b` deixa passar.
+//
+// A saída óbvia seria tirar o `\b`, e ela está errada: "computador" tem
+// "puta" dentro, "enviado" tem "viad", "cuscuz" tem "cuz". É exatamente
+// o falso positivo que o cabeçalho deste arquivo se propõe a evitar, e
+// barrar o @computador de alguém é pior que deixar passar um xingamento
+// raro.
+//
+// Então a busca sem fronteira roda sobre um SUBCONJUNTO das raízes: as
+// que não aparecem dentro de palavra inocente. As cinco de fora estão
+// nomeadas logo abaixo, com a palavra que derrubou cada uma — medido, e
+// não estimado. O que sai daqui continua passando pelo `PADRAO` com
+// fronteira, então nenhuma raiz deixa de ser verificada: o que muda é só
+// quantas delas valem coladas.
+//
+//   puta, puto, putari   computador, deputado, reputação, disputa, amputação
+//   viad                 enviado, aviador, desviado
+//   cuz                  cuscuz
+//
+// Conferido contra 83 palavras comuns do português: zero colisões.
+const RAIZES_COLADAS = RAIZES.filter((r) => !["puta", "puto", "putari", "viad", "cuz"].includes(r));
+
+const PADRAO_COLADO = new RegExp(`(${RAIZES_COLADAS.join("|")})`, "i");
+
+// Devolve a palavra encontrada ou null, como o `encontrarPalavrao` — e
+// pelo mesmo motivo devolve a forma normalizada, não o trecho digitado.
+export function encontrarEmIdentidade(texto) {
+  if (!texto) return null;
+  const limpo = semAcento(String(texto)).toLowerCase();
+  const comFronteira = limpo.match(PADRAO);
+  if (comFronteira) return comFronteira[0];
+  const colado = limpo.match(PADRAO_COLADO);
+  return colado ? colado[0] : null;
+}
+
+// A recusa de um campo de identidade não pode usar a frase do chat
+// ("Revise o texto"): um @nick não é um texto, e a pessoa precisa saber
+// QUAL campo recusou. Devolve a frase pronta ou null.
+export function recusaDeIdentidade(campo, texto) {
+  const achado = encontrarEmIdentidade(texto);
+  return achado ? `${campo} não pode conter "${censurar(achado)}".` : null;
+}

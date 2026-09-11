@@ -14,6 +14,7 @@ import BackupCard from "./BackupCard";
 import ImportarCard from "./ImportarCard";
 import CapasCard from "./CapasCard";
 import ApagarContaCard from "./ApagarContaCard";
+import { recusaDeIdentidade } from "../../lib/moderacao";
 import BloqueadosCard from "./BloqueadosCard";
 
 // Os rótulos dos três valores de `VISIBILIDADES` (lib/relacao.js), na
@@ -227,6 +228,20 @@ export default function ConfiguracoesTab() {
       // achando que nada havia mudado, mas a senha era outra.
       const campos = { display_name: nome.trim(), bio: bio.trim().slice(0, 300) };
       const limpo = limparNick(nick);
+
+      // Nome, @nick e bio aparecem para estranhos sem que ninguém precise
+      // abrir uma conversa — são as primeiras coisas que um revisor de
+      // loja vê. O filtro já valia para chat, comentário, post, resenha e
+      // legenda; faltava justamente onde é mais visível.
+      const recusa =
+        recusaDeIdentidade("O nome", campos.display_name) ||
+        recusaDeIdentidade("A bio", campos.bio) ||
+        recusaDeIdentidade("O @nick", limpo);
+      if (recusa) {
+        mostrarToast(recusa);
+        return;
+      }
+
       if (limpo && limpo !== (perfil?.username || "")) {
         if (limpo.length < 3) {
           mostrarToast("O @nick precisa ter ao menos 3 caracteres.");

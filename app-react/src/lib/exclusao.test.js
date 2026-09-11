@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { PASSOS, contarParaApagar, nickConfere, proximoPasso } from "./exclusao";
+import {
+  PASSOS,
+  contarParaApagar,
+  nickConfere,
+  proximoPasso,
+  mensagemDoQueFaltou,
+  repetirResolve,
+} from "./exclusao";
 
 // ---------- a tela mais cara de errar do app ----------
 // Apagar conta é irreversível. As regras aqui são as das seções 2 e 6 do
@@ -114,5 +121,45 @@ describe("a ordem dos passos é a que foi decidida", () => {
   it("o último não tem seguinte, e passo inventado também não", () => {
     expect(proximoPasso("apagando")).toBeNull();
     expect(proximoPasso("inventado")).toBeNull();
+  });
+});
+
+// ---------- o conselho depende do que faltou ----------
+// Ver o cabeçalho de `repetirResolve` no exclusao.js: a frase antiga
+// mandava repetir sempre, e para `denuncias_anonimizadas` repetir é um
+// laço — a coluna é `not null` até alguém rodar o SQL no painel, então
+// toda tentativa falha igual.
+describe("mensagemDoQueFaltou", () => {
+  it("manda repetir quando repetir adianta", () => {
+    expect(repetirResolve(["storage"])).toBe(true);
+    expect(mensagemDoQueFaltou(["storage"])).toMatch(/Entre de novo e repita/);
+  });
+
+  it("manda repetir quando só as capas falharam", () => {
+    expect(repetirResolve(["capas_anuladas", "storage"])).toBe(true);
+  });
+
+  it("NÃO manda repetir quando a anonimização de denúncias falhou", () => {
+    expect(repetirResolve(["denuncias_anonimizadas", "auth"])).toBe(false);
+    const frase = mensagemDoQueFaltou(["denuncias_anonimizadas", "auth"]);
+    expect(frase, "não pode mandar tentar de novo").not.toMatch(/tente de novo|repita/i);
+    expect(frase).toMatch(/suporte/);
+  });
+
+  it("basta um passo insolúvel para a frase mudar", () => {
+    expect(repetirResolve(["storage", "denuncias_anonimizadas"])).toBe(false);
+  });
+
+  it("diz o que ficou pendente nos dois caminhos", () => {
+    expect(mensagemDoQueFaltou(["storage"])).toContain("storage");
+    expect(mensagemDoQueFaltou(["denuncias_anonimizadas"])).toContain("denuncias_anonimizadas");
+  });
+
+  it("avisa que a conta continua inteira, para a pessoa não achar que perdeu tudo", () => {
+    expect(mensagemDoQueFaltou(["denuncias_anonimizadas"])).toMatch(/continua inteira/);
+  });
+
+  it("lista vazia não promete repetição", () => {
+    expect(repetirResolve([])).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import * as backupService from "../../services/backupService";
 import * as perfilService from "../../services/perfilService";
 import * as contaService from "../../services/contaService";
 import { filaLimpar } from "../../lib/fila";
-import { contarParaApagar, nickConfere } from "../../lib/exclusao";
+import { contarParaApagar, nickConfere, mensagemDoQueFaltou } from "../../lib/exclusao";
 import { logout } from "../../services/authService";
 
 // ---------- Apagar a conta ----------
@@ -241,10 +241,7 @@ export default function ApagarContaCard() {
             <>
               {/* Nem tudo saiu. Dizer "conta apagada" aqui seria a mentira
                   mais cara que esta tela pode contar. */}
-              <p className="apagar-conta-erro">
-                A conta NÃO foi apagada por inteiro. Ficou pendente: {faltou.join(", ")}. Entre de
-                novo e repita — cada tentativa encontra menos coisa.
-              </p>
+              <p className="apagar-conta-erro">{mensagemDoQueFaltou(faltou)}</p>
               <button className="con-btn" onClick={fechar}>
                 Fechar
               </button>

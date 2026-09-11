@@ -1,13 +1,59 @@
-# Excluir a conta — o plano
+# Excluir a conta — o plano, e o que dele já existe
 
-**Hoje não existe.** Não há botão, não há função, não há SQL: quem quer
-sair do Estanty não tem como. Este documento é o plano para isso, com os
-fatos do banco levantados — não é código publicado, e nada aqui está
-ligado.
+**Este cabeçalho dizia "hoje não existe", e isso ficou falso em
+04/09/2026.** O código entrou naquele dia (commit `17025df`) e o
+documento não foi atualizado junto — o mesmo defeito que a seção de
+premissas do `PENDENTE.md` existe para evitar: um fato medido morando
+dentro de um item, onde só quem lê aquele item o encontra.
 
-O que existe já pronto é a peça de que ele depende: **"Exportar todos os
-meus dados"** (Bloco 5.2). Apagar sem oferecer a cópia antes seria pedir
-uma decisão irreversível sem dar o que ela custa.
+## O que existe, conferido no código em 11/09/2026
+
+| peça | onde | estado |
+|---|---|---|
+| Edge Function | `supabase/functions/apagar-conta/` (`index`, `plano`, `executar`) | escrita e com testes |
+| Serviço do app | `app-react/src/services/contaService.js` | chamando `functions.invoke` |
+| Tela | `app-react/src/features/perfil/ApagarContaCard.jsx` | montada em `ConfiguracoesTab.jsx:552` |
+| Exportação antes de apagar | `backupService.reunirTodosOsDados` | ligada ao passo 2 |
+| Página pública | `app-react/public/excluir-conta.html` | escrita, com lacunas marcadas |
+
+## As duas coisas que faltam, e as duas são do painel
+
+**1. A função pode não estar publicada.** O fluxo `publicar-funcoes.yml`
+tem quatro execuções em toda a história do repositório, e o job de cada
+uma se chama `Publicar buscar-tmdb`. A opção `apagar-conta` existe no
+menu desde `ab10e1b` e nunca foi escolhida. Conferir:
+
+```
+curl -i -X OPTIONS https://<ref>.supabase.co/functions/v1/apagar-conta
+#   404 -> não publicada        200 ou 401 -> publicada
+```
+
+`OPTIONS` e não `POST`: a função responde `"ok"` ao preflight sem
+executar nada (`index.ts:56`).
+
+**2. O `denunciante_id` ainda é `not null`.** Medido em 03/09 e
+registrado nas premissas do `PENDENTE.md`. Enquanto for, o passo
+`anonimizarDenuncias` estoura para **quem já denunciou alguém** — e
+como ele está em `ESSENCIAIS` (`plano.ts:39`), o Auth nunca é apagado.
+Quem nunca denunciou apaga a conta normalmente; quem denunciou não
+consegue sair.
+
+O conserto é uma linha, em `denuncias-denunciante-anulavel.sql`.
+
+A tela já não mente sobre isso: desde 11/09 a frase de falha parcial
+depende do que faltou (`lib/exclusao.js`, `mensagemDoQueFaltou`). Para
+`storage` ela manda repetir, porque repetir adianta; para
+`denuncias_anonimizadas` ela diz que é problema do servidor e aponta o
+suporte, porque repetir não pode dar certo enquanto a coluna for
+`not null`.
+
+O que existe já pronto é a peça de que tudo isto depende: **"Exportar
+todos os meus dados"** (Bloco 5.2). Apagar sem oferecer a cópia antes
+seria pedir uma decisão irreversível sem dar o que ela custa.
+
+---
+
+O plano original, abaixo, continua valendo como descrição do desenho.
 
 ---
 

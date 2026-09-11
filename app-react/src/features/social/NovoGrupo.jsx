@@ -4,6 +4,7 @@ import * as social from "../../services/socialService";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
+import { recusaDeIdentidade } from "../../lib/moderacao";
 
 // ---------- Criar um grupo ----------
 // Era a metade de cima da aba Grupos. A aba saiu (os grupos já aparecem
@@ -32,6 +33,14 @@ export default function NovoGrupo() {
   const criar = async () => {
     if (!nome.trim()) {
       mostrarToast("Dê um nome ao grupo.");
+      return;
+    }
+
+    // O nome do grupo aparece para todo membro, e um convite leva ele
+    // junto. Mesma regra do @nick e da bio.
+    const recusa = recusaDeIdentidade("O nome do grupo", nome.trim());
+    if (recusa) {
+      mostrarToast(recusa);
       return;
     }
     setSalvando(true);

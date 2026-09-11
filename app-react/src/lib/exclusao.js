@@ -75,3 +75,37 @@ export function proximoPasso(atual) {
   const i = PASSOS.indexOf(atual);
   return i < 0 || i === PASSOS.length - 1 ? null : PASSOS[i + 1];
 }
+
+// ---------- repetir resolve, ou não? ----------
+// A tela dizia sempre "entre de novo e repita — cada tentativa encontra
+// menos coisa". Para `storage` e `capas_anuladas` isso é verdade: são
+// passos idempotentes que falham por rede ou por um arquivo travado, e a
+// segunda passagem encontra menos coisa mesmo.
+//
+// Para `denuncias_anonimizadas` é FALSO, e o conselho vira um laço. Esse
+// passo escreve `null` em `denuncias.denunciante_id`, e a coluna é
+// `not null` até alguém rodar o `denuncias-denunciante-anulavel.sql` no
+// painel. Enquanto não rodar, toda tentativa falha exatamente igual —
+// e, como ele é ESSENCIAL (ver `plano.ts`), o Auth nunca é apagado.
+//
+// Quem tentar de novo vai digitar a senha e o @nick outra vez, esperar,
+// e ler a mesma frase. A pessoa conclui que não consegue sair, e está
+// certa: ela não consegue, e não é culpa dela.
+//
+// Então a frase passa a depender do que faltou. Os dois casos existem de
+// verdade e pedem ações diferentes: um é "tente de novo", o outro é
+// "isto é problema nosso, fale com o suporte".
+const SO_O_SERVIDOR_CONSERTA = new Set(["denuncias_anonimizadas"]);
+
+export const repetirResolve = (faltou) =>
+  Array.isArray(faltou) && faltou.length > 0 && !faltou.some((p) => SO_O_SERVIDOR_CONSERTA.has(p));
+
+export function mensagemDoQueFaltou(faltou) {
+  const lista = Array.isArray(faltou) ? faltou : [];
+  const inicio = `A conta NÃO foi apagada por inteiro. Ficou pendente: ${lista.join(", ")}.`;
+  if (repetirResolve(lista))
+    return `${inicio} Entre de novo e repita — cada tentativa encontra menos coisa.`;
+  // Sem "tente de novo": repetir não muda nada, e mandar repetir é o que
+  // transforma uma falha numa armadilha.
+  return `${inicio} Isto é um problema do nosso lado, e repetir não vai resolver. Escreva para o suporte pedindo a exclusão — a sua conta continua inteira até lá.`;
+}
