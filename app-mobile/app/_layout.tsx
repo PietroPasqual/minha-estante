@@ -18,12 +18,14 @@ import { arrancar } from "@/dados/arranque";
 import { config } from "@/dados/config";
 import { aplicarEstado, obterCliente, type EstadoDoApp } from "@/dados/supabase";
 import { ProvedorDeTema, useTema } from "@/design/tema";
+import { useSincronizacao } from "@/sync/useSincronizacao";
 import { registrar } from "@/seguranca/logger";
 
 void SplashScreen.preventAutoHideAsync();
 
 function Raiz() {
   const { cor, nome } = useTema();
+  useSincronizacao();
 
   if (!config.ok) {
     return (

@@ -7,7 +7,9 @@ import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { useUserId } from "@/dados/useUserId";
 import { obterFila } from "@/sync/contexto";
+import { useSincronizacao } from "@/sync/useSincronizacao";
 import { registrar } from "@/seguranca/logger";
 
 type Quadro = {
@@ -22,24 +24,42 @@ const VAZIO: Quadro = { pendentes: 0, quarentena: 0, esperandoBackoff: 0, deOutr
 export default function Sincronizacao() {
   const { cor } = useTema();
   const router = useRouter();
+  const userId = useUserId();
+  const { disparar } = useSincronizacao();
   const [quadro, setQuadro] = useState<Quadro>(VAZIO);
+  const [tentando, setTentando] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   const recarregar = useCallback(async () => {
+    if (!userId) return;
     try {
       const fila = await obterFila();
-      setQuadro(await fila.diagnostico(""));
+      setQuadro(await fila.diagnostico(userId));
       setErro(null);
     } catch (e) {
       registrar.erro("não foi possível ler o diagnóstico da fila", e);
       setErro("Não foi possível ler a fila agora.");
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     void recarregar();
   }, [recarregar]);
+
+  // ---------- o botão promete tentar, e tenta ----------
+  // O `manual` é o único gatilho que o espaçamento nunca engole, e o
+  // motivo é esta tela: engolir faria o toque não produzir nada, e a
+  // conclusão razoável de quem toca cinco vezes é que o app travou.
+  const tentarAgora = async () => {
+    setTentando(true);
+    try {
+      disparar("manual");
+      await recarregar();
+    } finally {
+      setTentando(false);
+    }
+  };
 
   // ---------- o que vai para a área de transferência ----------
   // Números e classes, e nada mais. O `ultimo_erro` de uma operação pode
@@ -123,7 +143,7 @@ export default function Sincronizacao() {
 
         <View style={{ flexDirection: "row", gap: espaco.apertado, flexWrap: "wrap" }}>
           <Pressable
-            onPress={recarregar}
+            onPress={tentarAgora}
             accessibilityRole="button"
             style={{
               borderWidth: borda.padrao,
@@ -135,7 +155,7 @@ export default function Sincronizacao() {
             }}
           >
             <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.sobreRed }}>
-              Atualizar
+              {tentando ? "Tentando…" : "Tentar agora"}
             </Text>
           </Pressable>
 
@@ -161,12 +181,6 @@ export default function Sincronizacao() {
           Os detalhes copiados trazem números e nada do que você escreveu — nem título de obra, nem
           texto de mensagem.
         </Text>
-
-        {/* O botão diz "Atualizar" e não "Tentar agora" porque é o que ele
-            faz: relê a fila. O laço de envio existe e está testado, mas
-            ainda não está ligado às tabelas — isso é o Passo 9. Um botão
-            que promete tentar e só relê é o tipo de mentira pequena que
-            faz a pessoa tocar cinco vezes achando que o app travou. */}
 
         <Pressable onPress={() => router.back()} accessibilityRole="button">
           <Text style={{ fontFamily: familias.corpoBold, color: cor.red }}>Voltar</Text>

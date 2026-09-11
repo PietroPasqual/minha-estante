@@ -6,20 +6,23 @@ import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { useUserId } from "@/dados/useUserId";
 import { obterFila } from "@/sync/contexto";
 
 export default function Pilha() {
   const { cor } = useTema();
   const router = useRouter();
+  const userId = useUserId();
   const [pendentes, setPendentes] = useState(0);
 
   // ---------- a faixa só aparece quando há o que dizer ----------
   // Um aviso permanente de sincronização vira enfeite, e enfeite deixa de
   // ser lido. Ela some quando a fila esvazia.
   useEffect(() => {
+    if (!userId) return undefined;
     let vivo = true;
     void obterFila()
-      .then((fila) => fila.diagnostico(""))
+      .then((fila) => fila.diagnostico(userId))
       .then((d) => {
         if (vivo) setPendentes(d.pendentes + d.quarentena);
       })
@@ -27,7 +30,7 @@ export default function Pilha() {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [userId]);
 
   return (
     <Tela comMarca>
