@@ -39,6 +39,7 @@ function Raiz() {
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.paper } }}>
         <Stack.Screen name="(abas)" />
+        <Stack.Screen name="sincronizacao" />
       </Stack>
     </View>
   );
