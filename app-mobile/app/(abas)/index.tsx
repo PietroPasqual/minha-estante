@@ -124,7 +124,12 @@ export default function Pilha() {
         </Text>
       ) : (
         naMesa.map((obra) => (
-          <NaMesa key={obra.id} obra={obra} aoAvancar={() => void avancar(obra)} />
+          <NaMesa
+            key={obra.id}
+            obra={obra}
+            aoAbrir={() => router.push({ pathname: "/obra/[id]", params: { id: obra.id } })}
+            aoAvancar={() => void avancar(obra)}
+          />
         ))
       )}
     </Tela>
@@ -245,13 +250,24 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
   );
 }
 
-function NaMesa({ obra, aoAvancar }: { obra: Obra; aoAvancar: () => void }) {
+function NaMesa({
+  obra,
+  aoAbrir,
+  aoAvancar,
+}: {
+  obra: Obra;
+  aoAbrir: () => void;
+  aoAvancar: () => void;
+}) {
   const { cor } = useTema();
   const tipo = tipoDe(obra);
 
   return (
     <Sombra>
-      <View
+      <Pressable
+        onPress={aoAbrir}
+        accessibilityRole="button"
+        accessibilityLabel={`Abrir ${obra.name}`}
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -304,7 +320,7 @@ function NaMesa({ obra, aoAvancar }: { obra: Obra; aoAvancar: () => void }) {
         >
           <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.sobreRed }}>+1</Text>
         </Pressable>
-      </View>
+      </Pressable>
     </Sombra>
   );
 }

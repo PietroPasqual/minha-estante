@@ -47,9 +47,21 @@ export type Resumo = {
 // na semana que está acabando, e não na que começa.
 export function resumirSemana(historia: readonly Leitura[], agora = new Date()): Resumo {
   const semana = semanaAtual(agora);
+  // ---------- a barra soma TUDO da semana; a sequência, só o que subiu ----------
+  // São perguntas diferentes. "Quanto li nesta semana" tem de responder ao
+  // `−`: sem isso, colocar e tirar deixa +1 na barra para sempre, que é o
+  // defeito que o dono relatou na web. "Em quantos dias seguidos eu li" não
+  // pode: corrigir um engano às 23h não inventa um dia de leitura. O piso em
+  // zero fecha o caso de uma devolução maior do que o que a semana tem.
   const lidos = historia
-    .filter((l) => Number(l.delta) > 0 && semanaAtual(new Date(l.created_at)) === semana)
+    .filter((l) => semanaAtual(new Date(l.created_at)) === semana)
     .reduce((soma, l) => soma + Number(l.delta), 0);
   const { atual, hojeLido } = calcularStreak(historia, diaLocal(agora));
-  return { lidos, semana, diasParaVirar: diasParaVirar(agora), streak: atual, hojeLido };
+  return {
+    lidos: Math.max(0, lidos),
+    semana,
+    diasParaVirar: diasParaVirar(agora),
+    streak: atual,
+    hojeLido,
+  };
 }

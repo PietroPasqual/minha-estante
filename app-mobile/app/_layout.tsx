@@ -42,6 +42,7 @@ function Raiz() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.paper } }}>
         <Stack.Screen name="(abas)" />
         <Stack.Screen name="sincronizacao" />
+        <Stack.Screen name="obra/[id]" />
       </Stack>
     </View>
   );

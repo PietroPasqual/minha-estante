@@ -163,7 +163,9 @@ export function criarRepositorio(
   async function mudarCampos(
     userId: string,
     id: string,
-    campos: Partial<Pick<Obra, "chapter" | "status" | "favorite" | "rating" | "name">>
+    campos: Partial<
+      Pick<Obra, "chapter" | "status" | "favorite" | "rating" | "name" | "lastChapter" | "tags">
+    >
   ): Promise<void> {
     const momento = agora();
     const paraBanco: Record<string, unknown> = {};
@@ -195,6 +197,21 @@ export function criarRepositorio(
       valores.push(campos.name);
       paraBanco.name = campos.name;
     }
+    // O nome da coluna muda de forma entre o SQLite e a tela: `last_chapter`
+    // é o que os dois bancos têm, `lastChapter` é o que o TypeScript lê.
+    if (campos.lastChapter !== undefined) {
+      sets.push("last_chapter = ?");
+      valores.push(campos.lastChapter);
+      paraBanco.last_chapter = campos.lastChapter;
+    }
+    // `tags` é jsonb no servidor e texto no SQLite: sobe como lista e desce
+    // como string. Mandar a string para o PostgREST gravaria uma tag só,
+    // escrita com colchetes.
+    if (campos.tags !== undefined) {
+      sets.push("tags = ?");
+      valores.push(JSON.stringify(campos.tags));
+      paraBanco.tags = campos.tags;
+    }
 
     await comFila(async () => {
       await banco.executar(`update obras set ${sets.join(", ")} where user_id = ? and id = ?`, [
@@ -215,20 +232,34 @@ export function criarRepositorio(
   // tela. Mandar o carimbo é o que faz a leitura cair no DIA em que ela
   // aconteceu, e não no dia em que o celular reencontrou a rede.
   //
-  // ---------- o +1 grava DOIS fatos ----------
-  // O `update` diz onde a pessoa está agora; a `leitura` diz que ela leu
-  // um capítulo hoje. São coisas diferentes: a primeira é estado, a
-  // segunda é história — e é a segunda que alimenta a meta da semana, a
-  // sequência de dias e o gráfico de progresso. Gravar só o update faria
-  // o número subir e a meta ficar parada.
+  // ---------- o + grava DOIS fatos; o − grava outro, e não sobe ----------
+  // O `update` diz onde a pessoa está agora; a `leitura` diz que ela leu um
+  // capítulo hoje. São coisas diferentes: a primeira é estado, a segunda é
+  // história — e é a segunda que alimenta a meta da semana, a sequência e o
+  // gráfico. Gravar só o update faria o número subir e a meta ficar parada.
+  //
+  // Recuar é a terceira coisa. Ele NÃO sobe: `leituras_delta_check` exige
+  // `delta > 0`, então uma linha negativa voltaria 23514 e morreria na
+  // quarentena; e a web também não grava uma. Mas ele precisa descontar da
+  // barra da semana, senão colocar e tirar deixa +1 ali para sempre — que é
+  // o defeito que o dono relatou. A linha negativa fica só no aparelho,
+  // limitada ao que esta obra pôs na semana, e não toca na sequência:
+  // corrigir um engano às 23h não inventa um dia de leitura.
   async function avancar(userId: string, id: string, quanto = 1): Promise<number> {
     const obra = await porId(userId, id);
     if (!obra) throw new Error("obra não encontrada");
-    const novo = obra.chapter + quanto;
-    const momento = agora();
+    if (quanto === 0) return obra.chapter;
 
-    const opId = novoId();
+    const novo = Math.max(0, obra.chapter + quanto);
+    const andou = novo - obra.chapter;
+    if (andou === 0) return obra.chapter;
+
+    const momento = agora();
     const carimbo = new Date(momento).toISOString();
+    const devolver =
+      andou < 0
+        ? -Math.min(await leituras.saldoDaSemana(userId, id, new Date(momento)), -andou)
+        : 0;
 
     await comFila(async () => {
       await banco.executar(
@@ -236,15 +267,34 @@ export function criarRepositorio(
         [novo, momento, userId, id]
       );
       await fila.enfileirar(userId, { tipo: "update", id, campos: { chapter: novo } });
-      await fila.enfileirar(userId, {
-        tipo: "leitura",
-        id,
-        campos: { delta: quanto, opId, created_at: carimbo },
-      });
-      // O mesmo `opId` que vai como chave primária no servidor é o id da
-      // linha local. É isso que faz a leitura aparecer na meta AGORA, ainda
-      // offline, e não ser contada de novo quando a cópia do servidor voltar.
-      await leituras.registrar(userId, { id: opId, obraId: id, delta: quanto, createdAt: carimbo });
+
+      if (andou > 0) {
+        const opId = novoId();
+        await fila.enfileirar(userId, {
+          tipo: "leitura",
+          id,
+          campos: { delta: andou, opId, created_at: carimbo },
+        });
+        // O mesmo `opId` que vai como chave primária no servidor é o id da
+        // linha local. É isso que faz a leitura aparecer na meta AGORA, ainda
+        // offline, e não ser contada de novo quando a cópia do servidor voltar.
+        await leituras.registrar(userId, {
+          id: opId,
+          obraId: id,
+          delta: andou,
+          createdAt: carimbo,
+        });
+      } else if (devolver < 0) {
+        // `local_` no id: esta linha não tem par no servidor e não pode
+        // ganhar um. Se um dia alguém escrever a subida do histórico, o
+        // prefixo é o que diz o que não sobe.
+        await leituras.registrar(userId, {
+          id: `local_${novoId()}`,
+          obraId: id,
+          delta: devolver,
+          createdAt: carimbo,
+        });
+      }
     });
 
     return novo;

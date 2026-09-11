@@ -35,12 +35,45 @@ describe("o resumo da semana", () => {
     expect(resumirSemana(depoisDaVirada, new Date("2026-03-09T10:00:00")).lidos).toBe(4);
   });
 
-  it("devolução de capítulo não infla a barra", () => {
+  // ---------- "coloca e tira, e o contador semanal contabiliza" ----------
+  // O relato do dono sobre a web. Este teste já existiu aqui afirmando 3 —
+  // eu tinha travado o defeito e dado a ele um nome que dizia o contrário.
+  it("coloca e tira dá zero, com qualquer intervalo entre os dois", () => {
     const historia: Leitura[] = [
       { delta: 3, created_at: emSaoPaulo("2026-03-11T10:00:00") },
-      { delta: -3, created_at: emSaoPaulo("2026-03-11T10:01:00") },
+      { delta: -3, created_at: emSaoPaulo("2026-03-11T18:30:00") },
     ];
-    expect(resumirSemana(historia, agora).lidos).toBe(3);
+    expect(resumirSemana(historia, agora).lidos).toBe(0);
+  });
+
+  it("mas a devolução não apaga o dia da sequência", () => {
+    const historia: Leitura[] = [
+      { delta: 3, created_at: emSaoPaulo("2026-03-11T10:00:00") },
+      { delta: -3, created_at: emSaoPaulo("2026-03-11T18:30:00") },
+    ];
+    expect(resumirSemana(historia, agora)).toMatchObject({ streak: 1, hojeLido: true });
+  });
+
+  it("a devolução desconta do total, e não só do próprio par", () => {
+    const historia: Leitura[] = [
+      { delta: 10, created_at: emSaoPaulo("2026-03-09T10:00:00") },
+      { delta: -3, created_at: emSaoPaulo("2026-03-11T10:00:00") },
+    ];
+    expect(resumirSemana(historia, agora).lidos).toBe(7);
+  });
+
+  it("a barra nunca fica negativa", () => {
+    const historia: Leitura[] = [{ delta: -9, created_at: emSaoPaulo("2026-03-11T10:00:00") }];
+    expect(resumirSemana(historia, agora).lidos).toBe(0);
+  });
+
+  it("a devolução de uma semana não mexe na outra", () => {
+    const historia: Leitura[] = [
+      { delta: 5, created_at: emSaoPaulo("2026-03-04T10:00:00") },
+      { delta: -5, created_at: emSaoPaulo("2026-03-11T10:00:00") },
+    ];
+    expect(resumirSemana(historia, new Date("2026-03-05T10:00:00")).lidos).toBe(5);
+    expect(resumirSemana(historia, agora).lidos).toBe(0);
   });
 
   it("a semana e os dias que faltam vêm junto", () => {

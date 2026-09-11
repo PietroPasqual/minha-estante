@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 
@@ -23,6 +24,7 @@ type Modo = "lista" | "lombada";
 
 export default function Estante() {
   const { cor } = useTema();
+  const router = useRouter();
   const userId = useUserId();
   const [aba, setAba] = useState<NomeDeAba>("todos");
   const [busca, setBusca] = useState("");
@@ -48,6 +50,8 @@ export default function Estante() {
   useEffect(() => {
     void recarregar();
   }, [recarregar]);
+
+  const abrir = (obra: Obra) => router.push({ pathname: "/obra/[id]", params: { id: obra.id } });
 
   const avancar = async (obra: Obra) => {
     if (!userId) return;
@@ -155,7 +159,7 @@ export default function Estante() {
       {modo === "lombada" ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
           {obras.map((obra) => (
-            <Lombada key={obra.id} obra={obra} />
+            <Lombada key={obra.id} obra={obra} aoAbrir={() => abrir(obra)} />
           ))}
         </View>
       ) : (
@@ -164,21 +168,36 @@ export default function Estante() {
           scrollEnabled={false}
           keyExtractor={(o) => o.id}
           ItemSeparatorComponent={() => <View style={{ height: espaco.padrao }} />}
-          renderItem={({ item }) => <Card obra={item} aoAvancar={() => avancar(item)} />}
+          renderItem={({ item }) => (
+            <Card obra={item} aoAbrir={() => abrir(item)} aoAvancar={() => void avancar(item)} />
+          )}
         />
       )}
     </Tela>
   );
 }
 
-function Card({ obra, aoAvancar }: { obra: Obra; aoAvancar: () => void }) {
+function Card({
+  obra,
+  aoAbrir,
+  aoAvancar,
+}: {
+  obra: Obra;
+  aoAbrir: () => void;
+  aoAvancar: () => void;
+}) {
   const { cor } = useTema();
   const tipo = tipoDe(obra);
   const corDoStatus = cor[tokensDeStatus[obra.status].cor];
 
   return (
     <Sombra>
-      <View style={{ flexDirection: "row", padding: espaco.padrao, gap: espaco.padrao }}>
+      <Pressable
+        onPress={aoAbrir}
+        accessibilityRole="button"
+        accessibilityLabel={`Abrir ${obra.name}`}
+        style={{ flexDirection: "row", padding: espaco.padrao, gap: espaco.padrao }}
+      >
         <View
           style={{
             width: 44,
@@ -251,24 +270,24 @@ function Card({ obra, aoAvancar }: { obra: Obra; aoAvancar: () => void }) {
         >
           <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.sobreRed }}>+1</Text>
         </Pressable>
-      </View>
+      </Pressable>
     </Sombra>
   );
 }
 
 // ---------- a lombada ----------
 // A assinatura do Passo 2: no modo denso a obra vira uma lombada vertical
-// com a cor do status na cabeça. Ela ainda não abre nada, então não leva
-// `accessibilityRole="button"`: anunciar um botão que não responde ao
-// toque é pior que anunciar um bloco de texto. O papel entra junto com a
-// tela de detalhe.
-function Lombada({ obra }: { obra: Obra }) {
+// com a cor do status na cabeça. Ela é estreita, então o alvo de toque vem
+// da altura — 116 pt passa dos 48 dp do Android com folga. Agora que ela
+// abre a tela de detalhe, ela volta a ser um botão para o leitor de tela.
+function Lombada({ obra, aoAbrir }: { obra: Obra; aoAbrir: () => void }) {
   const { cor } = useTema();
   const corDoStatus = cor[tokensDeStatus[obra.status].cor];
 
   return (
-    <View
-      accessible
+    <Pressable
+      onPress={aoAbrir}
+      accessibilityRole="button"
       accessibilityLabel={`${obra.name}, ${tokensDeStatus[obra.status].rotulo}`}
       style={{
         width: 36,
@@ -306,6 +325,6 @@ function Lombada({ obra }: { obra: Obra }) {
       >
         {obra.name}
       </Text>
-    </View>
+    </Pressable>
   );
 }

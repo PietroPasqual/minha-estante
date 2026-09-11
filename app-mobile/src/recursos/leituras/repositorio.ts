@@ -1,5 +1,6 @@
-import type { BancoLocal } from "@/sync/fila";
+import { semanaAtual } from "@/nucleo/meta";
 import type { Leitura } from "@/nucleo/streak";
+import type { BancoLocal } from "@/sync/fila";
 
 // ---------- a história mora no aparelho ----------
 // A meta da semana, a sequência e o gráfico não são um contador que alguém
@@ -80,6 +81,24 @@ export function criarLeituras(banco: BancoLocal) {
     ]);
   }
 
+  // ---------- quanto esta obra ainda pode devolver nesta semana ----------
+  // A devolução é limitada ao que ESTA obra colocou na semana. Sem o teto,
+  // apertar `−` numa obra lida na semana passada tiraria da barra de agora
+  // capítulos que ela nunca pôs lá. É a mesma regra do `ajustarLeitura` da
+  // web, com a diferença de que o saldo sai das próprias linhas em vez de um
+  // registro de crédito separado.
+  async function saldoDaSemana(userId: string, obraId: string, agora: Date): Promise<number> {
+    const semana = semanaAtual(agora);
+    const linhas = await banco.todas<{ delta: number; created_at: string }>(
+      "select delta, created_at from leituras where user_id = ? and obra_id = ?",
+      [userId, obraId]
+    );
+    const soma = linhas
+      .filter((l) => semanaAtual(new Date(l.created_at)) === semana)
+      .reduce((total, l) => total + Number(l.delta), 0);
+    return Math.max(0, soma);
+  }
+
   async function remapear(userId: string, de: string, para: string): Promise<void> {
     await banco.executar("update leituras set obra_id = ? where user_id = ? and obra_id = ?", [
       para,
@@ -92,7 +111,17 @@ export function criarLeituras(banco: BancoLocal) {
     await banco.executar("delete from leituras where user_id = ?", [userId]);
   }
 
-  return { preparar, registrar, absorver, desde, todasDaObra, apagarDaObra, remapear, limparConta };
+  return {
+    preparar,
+    registrar,
+    absorver,
+    desde,
+    todasDaObra,
+    apagarDaObra,
+    saldoDaSemana,
+    remapear,
+    limparConta,
+  };
 }
 
 export type Leituras = ReturnType<typeof criarLeituras>;

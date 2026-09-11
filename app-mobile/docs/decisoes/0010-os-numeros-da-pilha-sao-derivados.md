@@ -28,8 +28,42 @@ O aparelho guarda uma tabela `leituras` local, e os três números saem dela:
 - **os dias que faltam** vêm de `diasParaVirar`, que é só relógio.
 
 Não há contador para sair de sincronia. Devolver um capítulo é uma linha a
-menos na soma, e o caso "coloca e tira" é zero por construção, sem registro
-de crédito nenhum.
+menos na soma, sem registro de crédito nenhum.
+
+### Correção de 2026-09-11
+
+A frase acima dizia que o caso "coloca e tira" era "zero por construção".
+Não era, e a primeira versão deste ADR foi entregue com dois defeitos que se
+escondiam um atrás do outro:
+
+- `resumirSemana` filtrava `delta > 0` antes de somar, então uma linha
+  negativa não descontava nada;
+- o `−` não gravava linha nenhuma, porque `avancar` só tratava o caso de
+  subir.
+
+Juntos, reproduziam exatamente o defeito que este ADR diz evitar. Pior: o
+teste chamado *"devolução de capítulo não infla a barra"* afirmava
+`.toBe(3)` — eu tinha travado o comportamento errado com um nome que
+prometia o contrário.
+
+O que vale agora:
+
+- **a barra soma tudo da semana, com piso em zero; a sequência conta só o
+  que subiu.** São perguntas diferentes. "Quanto li nesta semana" tem de
+  responder ao `−`. "Em quantos dias seguidos eu li" não pode: corrigir um
+  engano às 23h não inventa nem apaga um dia de leitura.
+- **o `−` grava uma linha negativa que nunca sobe.**
+  `leituras_delta_check` exige `delta > 0` (supabase/integridade.sql), então
+  uma linha negativa voltaria 23514 — permanente — e morreria na quarentena
+  de toda pessoa que já corrigiu um capítulo. A web também não grava uma. O
+  id dessa linha leva o prefixo `local_`, que é o que diz o que não sobe.
+- **a devolução é limitada ao que ESTA obra pôs NESTA semana.** É a mesma
+  regra do `ajustarLeitura` da web, com a diferença de que o saldo sai das
+  próprias linhas em vez de um registro de crédito separado. Sem o teto,
+  apertar `−` numa obra lida na semana passada tiraria da barra de agora
+  capítulos que ela nunca pôs lá.
+- **o `−` travado no zero não grava nada.** A web registra que contar esse
+  clique como movimento fazia a leitura seguinte sumir da sequência.
 
 O id da linha local é o mesmo `opId` que a fila manda como chave primária no
 servidor. É isso que faz a leitura contar **na hora**, ainda offline, e não

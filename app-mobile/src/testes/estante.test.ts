@@ -332,3 +332,62 @@ describe("cada aba da tela corresponde a um filtro real", () => {
     expect(await repo.listar(ANA, { status: "abandonado" as Filtro["status"] })).toHaveLength(0);
   });
 });
+
+describe("os campos que a tela de detalhe mexe", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let fila: ReturnType<typeof criarFila>;
+  let repo: ReturnType<typeof criarRepositorio>;
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    let n = 0;
+    fila = criarFila(banco, () => 1_000_000);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => `id-${(n += 1)}`
+    );
+    await fila.preparar();
+    await repo.preparar();
+  });
+
+  afterEach(() => banco.fechar());
+
+  it("o capítulo final vai como last_chapter para a fila", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+    await repo.mudarCampos(ANA, obra.id, { lastChapter: 300 });
+
+    expect((await repo.porId(ANA, obra.id))?.lastChapter).toBe(300);
+    expect((await fila.pendentesDe(ANA))[0]?.campos).toEqual({ last_chapter: 300 });
+  });
+
+  it("apagar o capítulo final grava nulo, e não zero", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X", lastChapter: 10 });
+    await repo.mudarCampos(ANA, obra.id, { lastChapter: null });
+
+    expect((await repo.porId(ANA, obra.id))?.lastChapter).toBe(null);
+  });
+
+  // ---------- `tags` é jsonb lá e texto aqui ----------
+  // Mandar a string do SQLite para o PostgREST gravaria UMA tag, escrita
+  // com colchetes e aspas.
+  it("as tags sobem como lista e descem como lista", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+    await repo.mudarCampos(ANA, obra.id, { tags: ["shounen", "ação"] });
+
+    expect((await repo.porId(ANA, obra.id))?.tags).toEqual(["shounen", "ação"]);
+    expect((await fila.pendentesDe(ANA))[0]?.campos).toEqual({ tags: ["shounen", "ação"] });
+  });
+
+  it("a nota sobe como número", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+    await repo.mudarCampos(ANA, obra.id, { rating: 4.5 });
+
+    expect((await repo.porId(ANA, obra.id))?.rating).toBe(4.5);
+    expect((await fila.pendentesDe(ANA))[0]?.campos).toEqual({ rating: 4.5 });
+  });
+});

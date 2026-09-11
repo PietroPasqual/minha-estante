@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 
+import { resumirSemana } from "@/nucleo/resumo";
 import { calcularStreak } from "@/nucleo/streak";
 import { criarRepositorio } from "@/recursos/estante/repositorio";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
@@ -190,5 +191,149 @@ describe("o +1 alimenta a sequência sem esperar a rede", () => {
 
     expect(await repo.leituras.todasDaObra(ANA, obra.id)).toHaveLength(0);
     expect(await repo.leituras.todasDaObra(ANA, "id-do-servidor")).toHaveLength(1);
+  });
+});
+
+// ---------- o "−" é a terceira coisa que o capítulo pode fazer ----------
+// Ele não sobe (`leituras_delta_check` exige delta > 0 e a web também não
+// grava nada), mas tem de descontar da barra da semana — senão colocar e
+// tirar deixa +1 ali para sempre, que é o relato do dono sobre a web.
+describe("recuar o capítulo", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let fila: ReturnType<typeof criarFila>;
+  let repo: ReturnType<typeof criarRepositorio>;
+  let relogio = 0;
+
+  const emQue = (local: string) => {
+    relogio = new Date(local).getTime();
+  };
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    emQue("2026-03-11T20:00:00");
+    let n = 0;
+    fila = criarFila(banco, () => relogio);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => relogio,
+      () => `id-${(n += 1)}`
+    );
+    await fila.preparar();
+    await repo.preparar();
+  });
+
+  afterEach(() => banco.fechar());
+
+  const semana = async () =>
+    resumirSemana(await repo.leituras.desde(ANA, DESDE), new Date(relogio)).lidos;
+
+  it("coloca e tira dá zero na barra, com horas de intervalo", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    emQue("2026-03-11T10:00:00");
+    await repo.avancar(ANA, obra.id, 3);
+    emQue("2026-03-11T18:30:00");
+    await repo.avancar(ANA, obra.id, -3);
+
+    expect(await semana()).toBe(0);
+  });
+
+  it("mas o dia continua na sequência — corrigir um engano não apaga o dia", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    emQue("2026-03-11T10:00:00");
+    await repo.avancar(ANA, obra.id, 3);
+    emQue("2026-03-11T18:30:00");
+    await repo.avancar(ANA, obra.id, -3);
+
+    const r = resumirSemana(await repo.leituras.desde(ANA, DESDE), new Date(relogio));
+    expect(r).toMatchObject({ streak: 1, hojeLido: true });
+  });
+
+  // ---------- a linha negativa NÃO sobe ----------
+  // `leituras_delta_check` exige `delta > 0`: mandar uma volta 23514, que a
+  // fila classifica como permanente. Ela morreria na quarentena de toda
+  // pessoa que já corrigiu um capítulo.
+  it("a devolução não entra na fila — só o capítulo novo sobe", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await repo.avancar(ANA, obra.id, 3);
+    await fila.limparConta(ANA);
+    await repo.avancar(ANA, obra.id, -1);
+
+    const pendentes = await fila.pendentesDe(ANA);
+    expect(pendentes.map((o) => o.tipo)).toEqual(["update"]);
+    expect(pendentes[0]?.campos).toEqual({ chapter: 2 });
+  });
+
+  it("a linha local da devolução é marcada como local", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await repo.avancar(ANA, obra.id, 3);
+    await repo.avancar(ANA, obra.id, -1);
+
+    const linhas = await repo.leituras.todasDaObra(ANA, obra.id);
+    const negativa = linhas.find((l) => l.delta < 0);
+    expect(negativa?.id).toMatch(/^local_/);
+  });
+
+  // ---------- o teto é o que ESTA obra pôs nesta semana ----------
+  // Sem ele, apertar `−` numa obra lida na semana passada tiraria da barra
+  // de agora capítulos que ela nunca pôs lá.
+  it("não devolve o que a obra não pôs nesta semana", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    emQue("2026-03-04T10:00:00");
+    await repo.avancar(ANA, obra.id, 10);
+    emQue("2026-03-11T10:00:00");
+    await repo.avancar(ANA, obra.id, -5);
+
+    expect(await semana()).toBe(0);
+    expect((await repo.porId(ANA, obra.id))?.chapter).toBe(5);
+  });
+
+  it("nem o que OUTRA obra pôs", async () => {
+    const a = await repo.adicionar(ANA, { name: "A" });
+    const b = await repo.adicionar(ANA, { name: "B" });
+    emQue("2026-03-11T10:00:00");
+    await repo.avancar(ANA, a.id, 8);
+    await repo.avancar(ANA, b.id, -3);
+
+    expect(await semana()).toBe(8);
+  });
+
+  it("devolve no máximo o que pôs, mesmo pedindo mais", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    emQue("2026-03-11T10:00:00");
+    await repo.avancar(ANA, obra.id, 2);
+    await repo.avancar(ANA, obra.id, -9);
+
+    expect(await semana()).toBe(0);
+  });
+
+  // ---------- o capítulo não fica negativo ----------
+  // E o `−` travado no zero não pode gravar uma devolução: a web registra
+  // que esse clique contado como movimento fazia a leitura seguinte sumir.
+  it("o capítulo trava em zero, e o clique travado não grava nada", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+    expect(await repo.avancar(ANA, obra.id, -1)).toBe(0);
+
+    expect(await fila.pendentesDe(ANA)).toHaveLength(0);
+    expect(await repo.leituras.todasDaObra(ANA, obra.id)).toHaveLength(0);
+  });
+
+  it("e um + logo depois do travado ainda conta a leitura", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    emQue("2026-03-11T10:00:00");
+    await repo.avancar(ANA, obra.id, -1);
+    await repo.avancar(ANA, obra.id, 1);
+
+    expect(await semana()).toBe(1);
+    expect((await repo.porId(ANA, obra.id))?.chapter).toBe(1);
+  });
+
+  it("avançar zero não grava nada", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+    await repo.avancar(ANA, obra.id, 0);
+
+    expect(await fila.pendentesDe(ANA)).toHaveLength(0);
   });
 });
