@@ -18,7 +18,13 @@ import { useFocoPreso } from "../hooks/useFocoPreso";
 // olhando o onScroll") não tinha saída: sem poder rolar, o onScroll nunca
 // disparava, então o arraste nunca era desligado e modais altos (editar
 // obra, configurações, guia) ficavam impossíveis de rolar.
-export default function Modal({ onClose, className = "", rotulo, children }) {
+export default function Modal({
+  onClose,
+  className = "",
+  rotulo,
+  children,
+  fecharAoClicarFora = true,
+}) {
   const [celular] = useState(ehCelular);
   const controles = useDragControls();
   const caixa = useRef(null);
@@ -42,7 +48,7 @@ export default function Modal({ onClose, className = "", rotulo, children }) {
       // selecionar/arrastar dentro do formulário e solta no fundo, o
       // `click` do navegador pode ter o overlay como alvo comum e fechar
       // o modal por engano — levando junto tudo que ainda não foi salvo.
-      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+      onPointerDown={(e) => fecharAoClicarFora && e.target === e.currentTarget && onClose()}
     >
       <motion.div
         ref={caixa}

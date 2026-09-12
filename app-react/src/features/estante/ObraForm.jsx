@@ -584,7 +584,12 @@ export default function ObraForm() {
     // gaveta some (por CSS; ver `.mais-campos` no index.css).
     // `campo-largo` marca quem não pode virar meia-coluna. A classe não
     // faz nada abaixo de 900px: no celular a folha continua idêntica.
-    <Modal onClose={fecharForm} className="medio form-obra" rotulo="Nova obra">
+    <Modal
+      onClose={fecharForm}
+      className="medio form-obra"
+      rotulo="Nova obra"
+      fecharAoClicarFora={false}
+    >
       <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
 
       <div className="field campo-largo">

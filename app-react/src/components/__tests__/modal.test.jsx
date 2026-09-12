@@ -87,4 +87,19 @@ describe("modal no celular: arraste vem da alça, não da folha inteira", () => 
     expect(fechar).not.toHaveBeenCalled();
     expect(campo.value).toBe("Berserk");
   });
+
+  it("permite impedir o fechamento ao pressionar o fundo", () => {
+    celular = false;
+    const fechar = vi.fn();
+    const { container } = render(
+      <Modal onClose={fechar} rotulo="X" fecharAoClicarFora={false}>
+        <input aria-label="Nome" defaultValue="Berserk" />
+      </Modal>
+    );
+
+    fireEvent.pointerDown(container.querySelector(".overlay"), { button: 0 });
+
+    expect(fechar).not.toHaveBeenCalled();
+    expect(container.querySelector("input").value).toBe("Berserk");
+  });
 });
