@@ -48,6 +48,7 @@ const buscar = () =>
 
 beforeEach(() => {
   cleanup();
+  localStorage.clear();
   buscarCapitulos.mockReset();
   useStore.setState({ formAberto: null });
 });

@@ -48,7 +48,13 @@ export default function Modal({
       // selecionar/arrastar dentro do formulário e solta no fundo, o
       // `click` do navegador pode ter o overlay como alvo comum e fechar
       // o modal por engano — levando junto tudo que ainda não foi salvo.
-      onPointerDown={(e) => fecharAoClicarFora && e.target === e.currentTarget && onClose()}
+      onPointerDown={(e) =>
+        fecharAoClicarFora &&
+        e.target === e.currentTarget &&
+        e.button === 0 &&
+        e.isPrimary !== false &&
+        onClose()
+      }
     >
       <motion.div
         ref={caixa}

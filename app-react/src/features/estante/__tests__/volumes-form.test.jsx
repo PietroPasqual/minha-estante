@@ -29,6 +29,7 @@ const abrir = (obra) => {
 
 beforeEach(() => {
   cleanup();
+  localStorage.clear();
   useStore.setState({ formAberto: null });
 });
 

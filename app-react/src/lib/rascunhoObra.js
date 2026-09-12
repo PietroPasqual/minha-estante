@@ -1,0 +1,38 @@
+import { escreverJson, lerJson, remover } from "./armazenamento";
+
+const PREFIXO = "estante:rascunho-obra:v1";
+const VALIDADE = 7 * 24 * 60 * 60 * 1000;
+
+// O usuário faz parte da chave para um rascunho nunca aparecer na conta
+// de outra pessoa que use o mesmo navegador. Na edição, cada obra tem a
+// sua própria gaveta; na criação há uma gaveta única por conta.
+export const chaveRascunhoObra = (userId, formAberto) => {
+  if (!userId || !formAberto) return null;
+  const contexto = formAberto.id ? `editar:${formAberto.id}` : "nova";
+  return `${PREFIXO}:${userId}:${contexto}`;
+};
+
+export const lerRascunhoObra = (chave, agora = Date.now()) => {
+  if (!chave) return null;
+  const guardado = lerJson(chave, null);
+  if (!guardado || typeof guardado.dados !== "object") {
+    remover(chave);
+    return null;
+  }
+  if (!Number.isFinite(guardado.atualizadoEm) || agora - guardado.atualizadoEm > VALIDADE) {
+    remover(chave);
+    return null;
+  }
+  return guardado.dados;
+};
+
+export const salvarRascunhoObra = (chave, dados, atualizadoEm = Date.now()) => {
+  if (!chave) return;
+  escreverJson(chave, { atualizadoEm, dados });
+};
+
+export const limparRascunhoObra = (chave) => {
+  if (chave) remover(chave);
+};
+
+export const rascunhoMudou = (atual, inicial) => JSON.stringify(atual) !== JSON.stringify(inicial);

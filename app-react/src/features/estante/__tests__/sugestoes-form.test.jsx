@@ -54,6 +54,7 @@ const sugestao = (extra = {}) => ({
 
 beforeEach(() => {
   cleanup();
+  localStorage.clear();
   // `mockReset` e não `mockClear` nos dois que recebem `...Once` neste
   // arquivo: `mockClear` zera as chamadas e DEIXA a fila de respostas
   // enfileiradas. Um teste que enfileira e não consome entrega a resposta
