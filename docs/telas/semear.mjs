@@ -21,6 +21,19 @@ export const PROJETO = "estanty-demo";
 export const HOST = `https://${PROJETO}.supabase.co`;
 export const USER_ID = "u1";
 
+// As leituras reais avançam pelo id; o servidor de demonstração também
+// precisa encerrar a última página, em vez de repetir as mesmas obras.
+export function paginaDeObras(obras, url) {
+  const params = new URL(url).searchParams;
+  const filtro = params.get("id");
+  const cursor = filtro?.startsWith("gt.") ? filtro.slice(3) : null;
+  const limite = Number(params.get("limit") || obras.length);
+  return obras
+    .filter((obra) => !cursor || obra.id > cursor)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .slice(0, limite);
+}
+
 // O Chromium desta máquina, quando ele está no lugar que o
 // `PLAYWRIGHT_BROWSERS_PATH` daqui usa; em qualquer outra, o Playwright
 // acha o dele sozinho. Sem isto, uma versão do playwright diferente da

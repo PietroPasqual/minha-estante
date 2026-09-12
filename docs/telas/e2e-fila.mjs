@@ -28,7 +28,7 @@
 // configuração, relatório e um segundo jeito de escrever teste neste
 // repositório, para um arquivo só.
 
-import { abrirChromium, HOST, PROJETO, USER_ID, scriptDeSessao } from "./semear.mjs";
+import { abrirChromium, HOST, PROJETO, USER_ID, scriptDeSessao, paginaDeObras } from "./semear.mjs";
 
 const BASE = process.env.BASE || "http://127.0.0.1:4173";
 const PACIENCIA = Number(process.env.PACIENCIA || 15000);
@@ -103,7 +103,8 @@ async function main() {
     }
 
     const p = url.split("/rest/v1/")[1] || "";
-    const dados = p.startsWith("obras") ? [OBRA] : p.startsWith("perfis") ? [PERFIL] : [];
+    const tabela = p.split("?")[0];
+    const dados = tabela === "obras" ? paginaDeObras([OBRA], url) : tabela === "perfis" ? [PERFIL] : [];
     rota.fulfill({
       status: 200,
       contentType: "application/json",

@@ -274,3 +274,17 @@ describe("o Modo Foco pede a largura pelo degrau do app", () => {
     );
   });
 });
+
+it("continua no painel sem obra, pausa e volta ao foco com a mesma sessão", () => {
+  useStore.setState({ sessaoLeitura: criarSessaoLeitura(null) });
+  render(<SessaoLeituraGlobal />);
+  const inicio = useStore.getState().sessaoLeitura.criadaEm;
+  fireEvent.click(screen.getByRole("button", { name: "Continuar no painel" }));
+  expect(screen.getByLabelText("Sessão de leitura em andamento")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Pausar", exact: true }));
+  expect(useStore.getState().sessaoLeitura.estado).toBe("pausado");
+  fireEvent.click(screen.getByRole("button", { name: "Retomar", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Expandir", exact: true }));
+  expect(screen.getByRole("dialog", { name: "Modo Foco" })).toBeTruthy();
+  expect(useStore.getState().sessaoLeitura.criadaEm).toBe(inicio);
+});

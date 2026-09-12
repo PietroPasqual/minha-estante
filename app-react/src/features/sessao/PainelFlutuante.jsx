@@ -161,7 +161,7 @@ function PainelFlutuante({ obra, agora }) {
     atualizarPainel(nova);
   };
 
-  if (!sessao || !obra) return null;
+  if (!sessao || (sessao.obraId && !obra)) return null;
   return (
     <aside
       ref={caixa}

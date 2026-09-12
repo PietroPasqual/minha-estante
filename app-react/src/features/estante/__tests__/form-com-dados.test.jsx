@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 
 vi.mock("../../../services/estanteService", () => ({
   listarObras: vi.fn(async () => []),
@@ -71,5 +71,51 @@ describe("formulário aberto com dados, mas sem obra", () => {
     expect(container.textContent).toContain("Editar obra");
     expect(container.querySelector("#f-name").value).toBe("Berserk");
     expect(container.querySelector("#f-chap").value).toBe("10");
+  });
+});
+
+describe("anotações ao editar outros campos", () => {
+  const salvarOriginal = useStore.getState().salvarObra;
+  let salvar;
+  beforeEach(() => {
+    salvar = vi.fn(async () => {});
+    useStore.setState({ user: { id: "u1" }, salvarObra: salvar });
+  });
+  afterEach(() => {
+    cleanup();
+    useStore.setState({ salvarObra: salvarOriginal });
+  });
+
+  const editar = (extra = {}) => {
+    useStore.setState({ formAberto: { id: "o1", name: "Berserk", ...extra } });
+    return render(<ObraForm />);
+  };
+
+  it.each([undefined, null, "anotação existente"])(
+    "salvar outro campo preserva a anotação sem alteração (%s)",
+    async (notes) => {
+      const { container } = editar(notes === undefined ? {} : { notes });
+      fireEvent.change(container.querySelector("#f-name"), { target: { value: "Novo nome" } });
+      fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+      await waitFor(() => expect(salvar).toHaveBeenCalled());
+      expect(salvar.mock.calls[0][0]).not.toHaveProperty("notes");
+      expect(salvar.mock.calls[0][0].name).toBe("Novo nome");
+    }
+  );
+
+  it("apagar uma anotação carregada continua enviando a exclusão explícita", async () => {
+    const { container } = editar({ notes: "texto anterior" });
+    fireEvent.change(container.querySelector("#f-notes"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(salvar).toHaveBeenCalled());
+    expect(salvar.mock.calls[0][0]).toHaveProperty("notes", null);
+  });
+
+  it("alterar a anotação continua enviando o novo texto", async () => {
+    const { container } = editar({ notes: null });
+    fireEvent.change(container.querySelector("#f-notes"), { target: { value: "novo texto" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(salvar).toHaveBeenCalled());
+    expect(salvar.mock.calls[0][0]).toHaveProperty("notes", "novo texto");
   });
 });

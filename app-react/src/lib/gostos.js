@@ -54,17 +54,21 @@ export function generosParaVoce(obras, escolhidos = [], quantos = QUANTOS_GENERO
   }));
   if (marcados.length) return marcados.slice(0, quantos);
 
-  const porNota = generosMelhorAvaliados(obras).map((g) => ({
-    genero: g.genero,
-    motivo: `Porque você avaliou bem obras de ${g.genero}`,
-    base: "notas",
-  }));
+  const avaliados = generosMelhorAvaliados(obras, Infinity);
+  const porNota = avaliados
+    .filter((g) => g.media >= NOTA_DE_SEMENTE)
+    .map((g) => ({
+      genero: g.genero,
+      motivo: `Porque você avaliou bem obras de ${g.genero}`,
+      base: "notas",
+    }));
   if (porNota.length) return porNota.slice(0, quantos);
 
   // Sem nota suficiente, o que sobra é a contagem — e a frase muda junto,
   // porque ter cinco de um gênero não é o mesmo que gostar deles.
+  const semSinalPositivo = new Set(avaliados.map((g) => g.genero));
   return generosMaisLidos(obras)
-    .filter((g) => g.n >= MINIMO_NA_ESTANTE)
+    .filter((g) => g.n >= MINIMO_NA_ESTANTE && !semSinalPositivo.has(g.genero))
     .map((g) => ({
       genero: g.genero,
       motivo: `Porque você tem ${g.n} obras de ${g.genero}`,
@@ -223,11 +227,14 @@ export function sementesParaVoce(obras, rodada = 0) {
 // mesma pergunta. Sem corte, o gênero favorito de alguém devolve a
 // franquia inteira e a seção vira uma prateleira só.
 //
-// A chave é a primeira palavra do título normalizado. É grosseira de
-// propósito: dá para errar para menos (duas obras diferentes que começam
-// igual perdem uma), e errar para menos aqui custa um card; errar para
-// mais custa a seção inteira falando de uma coisa só.
-export const franquiaDe = (titulo) => normalizar(titulo).split(" ")[0] || "";
+// Só agrupa um prefixo explicitamente separado no título. A primeira
+// palavra sozinha confundia obras independentes como "O Hobbit" e
+// "O Iluminado". Sem metadados de franquia, preservamos o título inteiro.
+export const franquiaDe = (titulo) => {
+  const texto = String(titulo || "");
+  const prefixo = normalizar(texto.split(/[/:]/)[0]);
+  return prefixo.length >= 4 ? prefixo : normalizar(texto);
+};
 
 /**
  * Intercala as listas de cada gênero e corta repetição de franquia.

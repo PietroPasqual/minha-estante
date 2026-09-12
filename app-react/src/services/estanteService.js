@@ -29,8 +29,41 @@ import { sb } from "../lib/supabase";
 // `conquistas` e os importadores não precisam saber de nada disso.
 const CAMPO = "notes";
 
-// Junta as anotações do dono às obras dele. Uma consulta a mais por
-// abertura, e não uma por obra.
+// Cursor pela chave imutável: atualizar o progresso durante a leitura
+// não desloca as páginas. Continuamos até uma página vazia, inclusive
+// quando o servidor impõe um limite menor que o solicitado.
+/**
+ * @param {"obras"|"obras_notas"} tabela
+ * @param {string} colunas
+ * @param {"id"|"obra_id"} chave
+ * @param {string} userId
+ * @returns {Promise<any[]>}
+ */
+async function lerPaginas(tabela, colunas, chave, userId) {
+  const linhas = [];
+  let cursor = null;
+  for (;;) {
+    let consulta = sb
+      .from(tabela)
+      .select(colunas)
+      .eq("user_id", userId)
+      .order(chave, { ascending: true })
+      .limit(500);
+    if (cursor) consulta = consulta.gt(chave, cursor);
+    const { data, error } = await consulta;
+    if (error) throw error;
+    if (!data?.length) return linhas;
+    const pagina = /** @type {any[]} */ (data);
+    const proximo = pagina[pagina.length - 1][chave];
+    if (!proximo || (cursor && proximo <= cursor)) {
+      throw new Error("Não foi possível avançar a leitura da estante.");
+    }
+    linhas.push(...pagina);
+    cursor = proximo;
+  }
+}
+
+// Junta as anotações do dono em páginas, sem uma consulta por obra.
 /**
  * @param {Obra[]} obras
  * @param {string} userId
@@ -38,17 +71,15 @@ const CAMPO = "notes";
  */
 async function comNotas(obras, userId) {
   if (!obras.length) return obras;
-  const { data, error } = await sb
-    .from("obras_notas")
-    .select("obra_id, texto")
-    .eq("user_id", userId);
-  // ---------- falhar aqui não pode esconder a estante ----------
-  // Antes de a parte 1 do SQL rodar, esta tabela não existe e o
-  // PostgREST responde 42P01. Sem esta guarda, a estante inteira sumiria
-  // da tela por causa de uma anotação.
-  if (error) return obras;
-  const porObra = new Map((data || []).map((n) => [n.obra_id, n.texto]));
-  return obras.map((o) => ({ ...o, [CAMPO]: porObra.get(o.id) ?? null }));
+  try {
+    const data = await lerPaginas("obras_notas", "obra_id, texto", "obra_id", userId);
+    const porObra = new Map(data.map((n) => [n.obra_id, n.texto]));
+    return obras.map((o) => ({ ...o, [CAMPO]: porObra.get(o.id) ?? null }));
+  } catch {
+    // Uma página incompleta não prova que as outras anotações são vazias.
+    // Mantém o campo ausente (ou o valor legado) até a leitura completar.
+    return obras;
+  }
 }
 
 // Grava (ou apaga) a anotação de uma obra. Texto vazio vira remoção da
@@ -123,13 +154,13 @@ const semNota = (campos) => {
  * @returns {Promise<Obra[]>}
  */
 export async function listarObras(userId) {
-  const { data, error } = await sb
-    .from("obras")
-    .select("*")
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false });
-  if (error) throw error;
-  return comNotas(data || [], userId);
+  const data = await lerPaginas("obras", "*", "id", userId);
+  data.sort(
+    (a, b) =>
+      String(b.updated_at || "").localeCompare(String(a.updated_at || "")) ||
+      a.id.localeCompare(b.id)
+  );
+  return comNotas(data, userId);
 }
 
 // cria uma nova obra
