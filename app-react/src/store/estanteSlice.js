@@ -1383,13 +1383,13 @@ export const criarEstanteSlice = (set, get) => ({
         estaOffline() ? "Sem conexão — alteração guardada no aparelho." : "Obra atualizada."
       );
       publicar();
+      return true;
     };
 
     // obra criada offline ainda não existe no banco: o update se funde
     // ao insert que está esperando na fila
     if (editando && (estaOffline() || ehTemporario(formAberto.id))) {
-      guardarEdicao(formAberto.id);
-      return;
+      return guardarEdicao(formAberto.id);
     }
 
     try {
@@ -1407,6 +1407,7 @@ export const criarEstanteSlice = (set, get) => ({
         );
         if (!semNota) get().mostrarToast("Obra atualizada.");
         publicar();
+        return true;
       } else {
         const obra = { ...dados, user_id: user.id };
         if (estaOffline()) {
@@ -1422,7 +1423,7 @@ export const criarEstanteSlice = (set, get) => ({
           // id temporário: `publicarNoFeed` reconhece e enfileira, e a
           // fila só solta o evento depois que o insert devolver o id real
           get().publicarNoFeed(eventoDeCriacao({ ...obra, id: tmp }));
-          return;
+          return true;
         }
         const nova = await estanteService.criarObra(obra);
         set({ formAberto: null });
@@ -1432,6 +1433,7 @@ export const criarEstanteSlice = (set, get) => ({
         get().definirObras(inserirObra(get().obras, nova));
         get().mostrarToast("Obra adicionada.");
         get().publicarNoFeed(eventoDeCriacao(nova));
+        return true;
       }
     } catch (e) {
       // ---------- a obra foi, a anotação não ----------
@@ -1446,10 +1448,12 @@ export const criarEstanteSlice = (set, get) => ({
         // invisível na tela até o próximo carregamento.
         get().definirObras(inserirObra(get().obras, { ...e.obra, notes: null }));
         get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
+        return true;
       } else if (!erroDeRede(e)) {
         get().mostrarToast("Não foi possível salvar.");
+        return false;
       } else if (editando) {
-        guardarEdicao(formAberto.id);
+        return guardarEdicao(formAberto.id);
       } else {
         const tmp = idTemporario();
         const obra = { ...dados, user_id: user.id };
@@ -1461,6 +1465,7 @@ export const criarEstanteSlice = (set, get) => ({
           ...get().obras,
         ]);
         get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
+        return true;
       }
     }
   },

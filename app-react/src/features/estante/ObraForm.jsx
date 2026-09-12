@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
@@ -26,6 +26,13 @@ import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
 import { focoAutomatico } from "../../lib/media";
+import {
+  chaveRascunhoObra,
+  lerRascunhoObra,
+  limparRascunhoObra,
+  rascunhoMudou,
+  salvarRascunhoObra,
+} from "../../lib/rascunhoObra";
 import "./estante.css";
 
 // Tipos cuja fonte boa é o TMDB, e não o AniList (ver FONTES em
@@ -39,10 +46,12 @@ const FONTE_TMDB = ["serie", "dorama", "filme"];
 // Cada campo é um estado controlado: nada de ler valores do DOM na hora
 // de salvar, como o app antigo fazia com $("f-name").value.
 export default function ObraForm() {
-  const { formAberto, fecharForm, salvarObra } = useCampos(
+  const { formAberto, fecharForm, salvarObra, mostrarToast, user } = useCampos(
     "formAberto",
     "fecharForm",
-    "salvarObra"
+    "salvarObra",
+    "mostrarToast",
+    "user"
   );
   const edit = formAberto && formAberto.id ? formAberto : null;
   // ---------- aberto sem obra, mas não em branco ----------
@@ -56,25 +65,50 @@ export default function ObraForm() {
   // continuam saindo do `edit`, porque são da SUA leitura, e uma obra que
   // ainda não existe não tem leitura nenhuma.
   const inicial = formAberto || {};
+  const chaveRascunho = chaveRascunhoObra(user?.id, formAberto);
+  const [valoresIniciais] = useState(() => ({
+    tipo: inicial.tipo || "manga",
+    nome: inicial.name || "",
+    link: edit?.link || "",
+    chap: edit?.chapter ?? 1,
+    status: inicial.status || "lendo",
+    fav: !!edit?.favorite,
+    capa: inicial.cover_url || "",
+    nota: edit?.rating ?? "",
+    tags: tagsVisiveis(edit || {}).join(", "),
+    pasta: edit?.serie || "",
+    primeiro: edit?.first_chapter ?? "",
+    ultimo: edit?.last_chapter ?? "",
+    temporada: edit?.temporada ?? "",
+    pub: pubDe(edit || {}),
+    volumes: paraTexto(edit?.volumes),
+    notas: edit?.notes || "",
+    midiaId: edit?.midia_id || null,
+  }));
+  const [rascunhoInicial] = useState(() => lerRascunhoObra(chaveRascunho));
+  const valorInicial = (campo) =>
+    rascunhoInicial && Object.hasOwn(rascunhoInicial, campo)
+      ? rascunhoInicial[campo]
+      : valoresIniciais[campo];
 
-  const [tipo, setTipo] = useState(inicial.tipo || "manga");
-  const [nome, setNome] = useState(inicial.name || "");
-  const [link, setLink] = useState(edit?.link || "");
-  const [chap, setChap] = useState(edit?.chapter ?? 1);
-  const [status, setStatus] = useState(inicial.status || "lendo");
-  const [fav, setFav] = useState(!!edit?.favorite);
+  const [tipo, setTipo] = useState(() => valorInicial("tipo"));
+  const [nome, setNome] = useState(() => valorInicial("nome"));
+  const [link, setLink] = useState(() => valorInicial("link"));
+  const [chap, setChap] = useState(() => valorInicial("chap"));
+  const [status, setStatus] = useState(() => valorInicial("status"));
+  const [fav, setFav] = useState(() => valorInicial("fav"));
   const [mais, setMais] = useState(false);
-  const [capa, setCapa] = useState(inicial.cover_url || "");
-  const [nota, setNota] = useState(edit?.rating ?? "");
+  const [capa, setCapa] = useState(() => valorInicial("capa"));
+  const [nota, setNota] = useState(() => valorInicial("nota"));
   // `tagsVisiveis` e não `tags`: a reservada `_arquivada` existe para
   // ficar escondida, e vinha parar dentro do campo de texto. Quem
   // editasse uma obra arquivada via "_arquivada" no meio das próprias
   // tags — e, ao mexer no campo, DESARQUIVAVA a obra sem querer.
-  const [tags, setTags] = useState(tagsVisiveis(edit || {}).join(", "));
-  const [pasta, setPasta] = useState(edit?.serie || "");
-  const [primeiro, setPrimeiro] = useState(edit?.first_chapter ?? "");
-  const [ultimo, setUltimo] = useState(edit?.last_chapter ?? "");
-  const [temporada, setTemporada] = useState(edit?.temporada ?? "");
+  const [tags, setTags] = useState(() => valorInicial("tags"));
+  const [pasta, setPasta] = useState(() => valorInicial("pasta"));
+  const [primeiro, setPrimeiro] = useState(() => valorInicial("primeiro"));
+  const [ultimo, setUltimo] = useState(() => valorInicial("ultimo"));
+  const [temporada, setTemporada] = useState(() => valorInicial("temporada"));
 
   // ---------- a trava do status, aqui e agora ----------
   // Lê o total do CAMPO e não do que está gravado: este formulário é o
@@ -127,17 +161,16 @@ export default function ObraForm() {
   // O app antigo tinha este campo e a migração para React o deixou para
   // trás: a coluna passou a ficar sempre no default, e o badge "em hiato"
   // e o peso da roleta liam um dado que ninguém mais escrevia.
-  const [pub, setPub] = useState(pubDe(edit || {}));
+  const [pub, setPub] = useState(() => valorInicial("pub"));
   // guardado como texto enquanto se digita ("1:1-4, 2:5-10") e convertido
   // para lista só na hora de salvar: assim dá para digitar um mapa pela
   // metade sem o campo brigar a cada tecla
-  const [volumes, setVolumes] = useState(paraTexto(edit?.volumes));
-  const [notas, setNotas] = useState(edit?.notes || "");
+  const [volumes, setVolumes] = useState(() => valorInicial("volumes"));
+  const [notas, setNotas] = useState(() => valorInicial("notas"));
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const [dica, setDica] = useState("");
-  const { mostrarToast, user } = useCampos("mostrarToast", "user");
   const capaRef = useRef(null);
   // Lido uma vez, na abertura: a regra não muda enquanto a folha está no
   // ar, e reler a cada desenho só daria trabalho ao matchMedia.
@@ -214,7 +247,66 @@ export default function ObraForm() {
   // Vínculo com o catálogo canônico. Na edição ele começa com o que a
   // obra já tem — e agora pode passar de nulo para preenchido, pelo
   // `vincularExistente` mais abaixo.
-  const [midiaId, setMidiaId] = useState(edit?.midia_id || null);
+  const [midiaId, setMidiaId] = useState(() => valorInicial("midiaId"));
+
+  // ---------- rascunho contra saídas involuntárias ----------
+  // Cada alteração vai para uma pequena gaveta local. Assim Escape,
+  // arraste no celular, troca de rota, atualização da versão ou da aba
+  // desmontam a tela, mas não o trabalho. O botão Cancelar continua sendo
+  // a saída explícita: ele limpa a gaveta antes de fechar.
+  const dadosRascunho = useMemo(
+    () => ({
+      tipo,
+      nome,
+      link,
+      chap,
+      status,
+      fav,
+      capa,
+      nota,
+      tags,
+      pasta,
+      primeiro,
+      ultimo,
+      temporada,
+      pub,
+      volumes,
+      notas,
+      midiaId,
+    }),
+    [
+      tipo,
+      nome,
+      link,
+      chap,
+      status,
+      fav,
+      capa,
+      nota,
+      tags,
+      pasta,
+      primeiro,
+      ultimo,
+      temporada,
+      pub,
+      volumes,
+      notas,
+      midiaId,
+    ]
+  );
+
+  useEffect(() => {
+    if (rascunhoMudou(dadosRascunho, valoresIniciais)) {
+      salvarRascunhoObra(chaveRascunho, dadosRascunho);
+    } else {
+      limparRascunhoObra(chaveRascunho);
+    }
+  }, [chaveRascunho, dadosRascunho, valoresIniciais]);
+
+  const cancelar = () => {
+    limparRascunhoObra(chaveRascunho);
+    fecharForm();
+  };
   // Qual escolha está valendo. Sem isto, trocar de sugestão no meio do
   // caminho deixa o vínculo da ANTERIOR: a resposta da primeira chega
   // depois da segunda e grava o id da obra errada.
@@ -535,7 +627,7 @@ export default function ObraForm() {
       return;
     }
     setSalvando(true);
-    await salvarObra({
+    const salvou = await salvarObra({
       name: nome.trim(),
       link: link.trim(),
       chapter: Number(chap) || 0,
@@ -573,6 +665,7 @@ export default function ObraForm() {
       // rodado — o mesmo SQL que cria a coluna.
       ...(midiaId ? { midia_id: midiaId } : {}),
     });
+    if (salvou !== false) limparRascunhoObra(chaveRascunho);
     setSalvando(false);
   };
 
@@ -584,7 +677,12 @@ export default function ObraForm() {
     // gaveta some (por CSS; ver `.mais-campos` no index.css).
     // `campo-largo` marca quem não pode virar meia-coluna. A classe não
     // faz nada abaixo de 900px: no celular a folha continua idêntica.
-    <Modal onClose={fecharForm} className="medio form-obra" rotulo="Nova obra">
+    <Modal
+      onClose={fecharForm}
+      className="medio form-obra"
+      rotulo="Nova obra"
+      fecharAoClicarFora={false}
+    >
       <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
 
       <div className="field campo-largo">
@@ -1008,7 +1106,7 @@ export default function ObraForm() {
       </div>
 
       <div className="modal-actions">
-        <button type="button" className="btn-ghost" onClick={fecharForm}>
+        <button type="button" className="btn-ghost" onClick={cancelar}>
           Cancelar
         </button>
         <button type="button" className="btn-primary" onClick={enviar} disabled={salvando}>

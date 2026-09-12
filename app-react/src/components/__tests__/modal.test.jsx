@@ -11,6 +11,14 @@ vi.mock("../../lib/media", () => ({
 
 import Modal from "../Modal";
 
+// O jsdom não implementa PointerEvent. MouseEvent com o mesmo nome leva
+// `button` ao SyntheticEvent do React e deixa este comportamento testável.
+const pressionar = (elemento, { button = 0, isPrimary = true } = {}) => {
+  const evento = new MouseEvent("pointerdown", { bubbles: true, button });
+  Object.defineProperty(evento, "isPrimary", { value: isPrimary });
+  fireEvent(elemento, evento);
+};
+
 // No celular o modal vira bottom sheet e fecha arrastando para baixo.
 // Quando esse arraste valia para a folha INTEIRA, o Motion marcava o
 // elemento com touch-action: pan-x e a rolagem vertical morria: modais
@@ -53,7 +61,7 @@ describe("modal no celular: arraste vem da alça, não da folha inteira", () => 
     expect(fechar).toHaveBeenCalled();
   });
 
-  it("clicar fora fecha, clicar dentro não", () => {
+  it("pressionar fora fecha, pressionar dentro não", () => {
     celular = true;
     const fechar = vi.fn();
     const { container } = render(
@@ -62,10 +70,61 @@ describe("modal no celular: arraste vem da alça, não da folha inteira", () => 
       </Modal>
     );
 
-    fireEvent.click(container.querySelector(".modal"));
+    pressionar(container.querySelector(".modal"));
     expect(fechar).not.toHaveBeenCalled();
 
-    fireEvent.click(container.querySelector(".overlay"));
+    pressionar(container.querySelector(".overlay"));
     expect(fechar).toHaveBeenCalled();
+  });
+
+  it("botão direito, botão do meio e ponteiro secundário não fecham", () => {
+    celular = false;
+    const fechar = vi.fn();
+    const { container } = render(
+      <Modal onClose={fechar} rotulo="X">
+        <p>conteúdo</p>
+      </Modal>
+    );
+    const fundo = container.querySelector(".overlay");
+
+    pressionar(fundo, { button: 1 });
+    pressionar(fundo, { button: 2 });
+    pressionar(fundo, { button: 0, isPrimary: false });
+
+    expect(fechar).not.toHaveBeenCalled();
+  });
+
+  it("arrastar de dentro para fora não fecha o modal", () => {
+    celular = false;
+    const fechar = vi.fn();
+    const { container } = render(
+      <Modal onClose={fechar} rotulo="X">
+        <input aria-label="Nome" defaultValue="Berserk" />
+      </Modal>
+    );
+    const campo = container.querySelector("input");
+    const fundo = container.querySelector(".overlay");
+
+    fireEvent.pointerDown(campo, { button: 0 });
+    fireEvent.pointerUp(fundo, { button: 0 });
+    fireEvent.click(fundo, { button: 0, detail: 1 });
+
+    expect(fechar).not.toHaveBeenCalled();
+    expect(campo.value).toBe("Berserk");
+  });
+
+  it("permite impedir o fechamento ao pressionar o fundo", () => {
+    celular = false;
+    const fechar = vi.fn();
+    const { container } = render(
+      <Modal onClose={fechar} rotulo="X" fecharAoClicarFora={false}>
+        <input aria-label="Nome" defaultValue="Berserk" />
+      </Modal>
+    );
+
+    fireEvent.pointerDown(container.querySelector(".overlay"), { button: 0 });
+
+    expect(fechar).not.toHaveBeenCalled();
+    expect(container.querySelector("input").value).toBe("Berserk");
   });
 });
