@@ -53,7 +53,7 @@ describe("modal no celular: arraste vem da alça, não da folha inteira", () => 
     expect(fechar).toHaveBeenCalled();
   });
 
-  it("clicar fora fecha, clicar dentro não", () => {
+  it("pressionar fora fecha, pressionar dentro não", () => {
     celular = true;
     const fechar = vi.fn();
     const { container } = render(
@@ -62,10 +62,29 @@ describe("modal no celular: arraste vem da alça, não da folha inteira", () => 
       </Modal>
     );
 
-    fireEvent.click(container.querySelector(".modal"));
+    fireEvent.pointerDown(container.querySelector(".modal"));
     expect(fechar).not.toHaveBeenCalled();
 
-    fireEvent.click(container.querySelector(".overlay"));
+    fireEvent.pointerDown(container.querySelector(".overlay"));
     expect(fechar).toHaveBeenCalled();
+  });
+
+  it("arrastar de dentro para fora não fecha o modal", () => {
+    celular = false;
+    const fechar = vi.fn();
+    const { container } = render(
+      <Modal onClose={fechar} rotulo="X">
+        <input aria-label="Nome" defaultValue="Berserk" />
+      </Modal>
+    );
+    const campo = container.querySelector("input");
+    const fundo = container.querySelector(".overlay");
+
+    fireEvent.pointerDown(campo, { button: 0 });
+    fireEvent.pointerUp(fundo, { button: 0 });
+    fireEvent.click(fundo, { button: 0, detail: 1 });
+
+    expect(fechar).not.toHaveBeenCalled();
+    expect(campo.value).toBe("Berserk");
   });
 });

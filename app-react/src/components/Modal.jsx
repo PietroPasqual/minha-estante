@@ -38,7 +38,11 @@ export default function Modal({ onClose, className = "", rotulo, children }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      // Fecha no ponto em que o gesto COMEÇA. Se alguém começa a
+      // selecionar/arrastar dentro do formulário e solta no fundo, o
+      // `click` do navegador pode ter o overlay como alvo comum e fechar
+      // o modal por engano — levando junto tudo que ainda não foi salvo.
+      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <motion.div
         ref={caixa}
