@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
 import { Estrelas } from "@/componentes/Estrelas";
+import { Capa } from "@/componentes/Capa";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -177,16 +178,7 @@ function Cabecalho({ obra }: { obra: Obra }) {
 
   return (
     <View style={{ flexDirection: "row", gap: espaco.padrao }}>
-      <View
-        style={{
-          width: 72,
-          height: 100,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: 4,
-          backgroundColor: cor.coverBg,
-        }}
-      />
+      <Capa url={obra.coverUrl} nome={obra.name} largura={72} altura={100} />
       <View style={{ flex: 1, gap: espaco.respiro }}>
         <Text style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.ink }}>
           {obra.name}

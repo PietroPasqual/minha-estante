@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { Capa } from "@/componentes/Capa";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -275,16 +276,7 @@ function NaMesa({
           gap: espaco.padrao,
         }}
       >
-        <View
-          style={{
-            width: 40,
-            height: 56,
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: 4,
-            backgroundColor: cor.coverBg,
-          }}
-        />
+        <Capa url={obra.coverUrl} nome={obra.name} largura={40} altura={56} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text
             numberOfLines={2}

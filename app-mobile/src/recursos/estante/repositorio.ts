@@ -132,6 +132,7 @@ export function criarRepositorio(
       lastChapter?: number | null;
       status?: NomeDeStatus;
       tags?: readonly string[];
+      coverUrl?: string | null;
     }
   ): Promise<Obra> {
     const recusa =
@@ -152,7 +153,7 @@ export function criarRepositorio(
       lastChapter: dados.lastChapter ?? null,
       status: dados.status ?? "lendo",
       tipo: dados.tipo ?? TIPO_PADRAO,
-      coverUrl: null,
+      coverUrl: dados.coverUrl ?? null,
       favorite: false,
       rating: null,
       tags: [...(dados.tags ?? [])],
@@ -161,8 +162,9 @@ export function criarRepositorio(
 
     await comFila(async () => {
       await banco.executar(
-        `insert into obras (id, user_id, name, chapter, last_chapter, status, tipo, tags, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `insert into obras
+           (id, user_id, name, chapter, last_chapter, status, tipo, tags, cover_url, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           tmp,
           userId,
@@ -172,6 +174,7 @@ export function criarRepositorio(
           obra.status,
           obra.tipo,
           JSON.stringify(obra.tags),
+          obra.coverUrl,
           momento,
         ]
       );
@@ -185,6 +188,7 @@ export function criarRepositorio(
           status: obra.status,
           tipo: obra.tipo,
           tags: obra.tags,
+          cover_url: obra.coverUrl,
         },
       });
     });

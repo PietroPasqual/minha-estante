@@ -466,3 +466,39 @@ describe("a estante recusa o que o banco recusaria", () => {
     expect((await fila.pendentesDe(ANA))[0]?.campos.status).toBe("comecar");
   });
 });
+
+describe("a capa vinda do catálogo", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let fila: ReturnType<typeof criarFila>;
+  let repo: ReturnType<typeof criarRepositorio>;
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    let n = 0;
+    fila = criarFila(banco, () => 1_000_000);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => `id-${(n += 1)}`
+    );
+    await fila.preparar();
+    await repo.preparar();
+  });
+
+  afterEach(() => banco.fechar());
+
+  it("a capa escolhida fica na estante E vai na fila", async () => {
+    const capa = "https://image.tmdb.org/t/p/w500/a.jpg";
+    const obra = await repo.adicionar(ANA, { name: "Breaking Bad", coverUrl: capa });
+
+    expect((await repo.porId(ANA, obra.id))?.coverUrl).toBe(capa);
+    expect((await fila.pendentesDe(ANA))[0]?.campos.cover_url).toBe(capa);
+  });
+
+  it("sem capa a coluna vai nula, e não vazia", async () => {
+    const obra = await repo.adicionar(ANA, { name: "Sem capa" });
+    expect((await repo.porId(ANA, obra.id))?.coverUrl).toBe(null);
+    expect((await fila.pendentesDe(ANA))[0]?.campos.cover_url).toBe(null);
+  });
+});

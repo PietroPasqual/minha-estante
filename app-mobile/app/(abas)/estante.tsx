@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 
+import { Capa } from "@/componentes/Capa";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -216,16 +217,7 @@ function Card({
         accessibilityLabel={`Abrir ${obra.name}`}
         style={{ flexDirection: "row", padding: espaco.padrao, gap: espaco.padrao }}
       >
-        <View
-          style={{
-            width: 44,
-            height: 60,
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: 4,
-            backgroundColor: cor.coverBg,
-          }}
-        />
+        <Capa url={obra.coverUrl} nome={obra.name} largura={44} altura={60} />
         <View style={{ flex: 1, gap: 4 }}>
           <Text
             numberOfLines={2}

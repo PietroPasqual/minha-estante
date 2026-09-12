@@ -1,8 +1,9 @@
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
+import { Capa } from "@/componentes/Capa";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -26,7 +27,10 @@ import {
   type NomeDeStatus,
   type NomeDeTipo,
 } from "@/nucleo/tipos";
+import type { Sugestao } from "@/nucleo/catalogo/tipos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
+import { buscarSugestoes, fonteDe } from "@/recursos/catalogo/buscar";
+import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
 import { registrar } from "@/seguranca/logger";
 
 // A web abre o formulário com o capítulo em 1, e não em 0: quem está
@@ -45,10 +49,44 @@ export default function NovaObra() {
   const [total, setTotal] = useState("");
   const [status, setStatus] = useState<NomeDeStatus>("lendo");
   const [tags, setTags] = useState("");
+  const [capa, setCapa] = useState<string | null>(null);
   const [recusa, setRecusa] = useState<Recusa | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [sugestoes, setSugestoes] = useState<Sugestao[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
 
   const unidade = TIPOS[tipo];
+  const temFonte = fonteDe(tipo) !== "nenhuma";
+
+  // ---------- a busca é um toque, e não cada tecla ----------
+  // Buscar a cada pausa de digitação gasta cota alheia e bateria por uma
+  // resposta que a pessoa muitas vezes nem queria — ela já sabe o nome. O
+  // botão deixa a escolha com quem digita, e é o mesmo caminho quando a
+  // rede está ruim: quem não quiser esperar, não toca.
+  const buscar = async () => {
+    if (buscando || nome.trim().length < 2) return;
+    setBuscando(true);
+    setSugestoes(null);
+    try {
+      setSugestoes(await buscarSugestoes(nome, tipo, ambienteDoCatalogo()));
+    } catch (erro) {
+      registrar.aviso("a busca no catálogo não respondeu", erro);
+      setSugestoes([]);
+    } finally {
+      setBuscando(false);
+    }
+  };
+
+  // Escolher preenche o que a fonte sabe e NÃO apaga o que a pessoa já
+  // digitou: um total que ela mesma escreveu vale mais que o do catálogo.
+  const escolher = (s: Sugestao) => {
+    void Haptics.selectionAsync();
+    setNome(s.titulo);
+    setCapa(s.capa);
+    if (s.total > 0 && total.trim() === "") setTotal(String(s.total));
+    setSugestoes(null);
+    setRecusa(null);
+  };
 
   // ---------- salvar não espera a rede ----------
   // A gravação é local e entra na fila; a tela fecha assim que o aparelho
@@ -68,6 +106,7 @@ export default function NovaObra() {
         chapter: Number(capitulo.trim().replace(",", ".")) || 0,
         lastChapter: interpretarTotal(total),
         tags: lerTags(tags),
+        coverUrl: capa,
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
@@ -102,17 +141,72 @@ export default function NovaObra() {
       </View>
 
       <TituloDeSecao>Nome</TituloDeSecao>
-      <Campo
-        valor={nome}
-        aoMudar={(t) => {
-          setNome(t);
-          if (recusa?.campo === "nome") setRecusa(null);
-        }}
-        rotulo="Nome da obra"
-        dica="Ex.: Solo Leveling"
-        erro={recusa?.campo === "nome" ? recusa.motivo : null}
-        autoFocus
-      />
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.apertado }}>
+        <View style={{ flex: 1 }}>
+          <Campo
+            valor={nome}
+            aoMudar={(t) => {
+              setNome(t);
+              setSugestoes(null);
+              if (recusa?.campo === "nome") setRecusa(null);
+            }}
+            rotulo="Nome da obra"
+            dica="Ex.: Solo Leveling"
+            erro={recusa?.campo === "nome" ? recusa.motivo : null}
+            autoFocus
+          />
+        </View>
+        {temFonte ? (
+          <Pressable
+            onPress={() => void buscar()}
+            disabled={buscando || nome.trim().length < 2}
+            accessibilityRole="button"
+            accessibilityLabel="Buscar no catálogo"
+            accessibilityState={{ disabled: buscando || nome.trim().length < 2 }}
+            style={{
+              minWidth: 88,
+              minHeight: 48,
+              justifyContent: "center",
+              alignItems: "center",
+              borderWidth: borda.padrao,
+              borderColor: cor.ink,
+              borderRadius: raio.pequeno,
+              backgroundColor: nome.trim().length < 2 ? cor.disabledBg : cor.surface,
+            }}
+          >
+            {buscando ? (
+              <ActivityIndicator color={cor.ink} />
+            ) : (
+              <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
+                Buscar
+              </Text>
+            )}
+          </Pressable>
+        ) : null}
+      </View>
+
+      {capa ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+          <Capa url={capa} nome={nome} largura={44} altura={62} />
+          <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+            Capa do catálogo.
+          </Text>
+          <Pressable
+            onPress={() => setCapa(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Tirar a capa"
+            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
+          >
+            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.red }}>
+              Tirar
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {sugestoes !== null ? (
+        <Sugestoes lista={sugestoes} tipo={tipo} aoEscolher={escolher} />
+      ) : null}
 
       <Sombra>
         <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
@@ -344,6 +438,66 @@ function Linha({
           {erro}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+// ---------- lista vazia não é falha ----------
+// Uma fonte fora do ar, uma cota estourada e uma busca sem resultado caem
+// todas aqui, e a frase é a mesma: dá para preencher à mão, que é o que a
+// pessoa faria de qualquer jeito. Dizer "erro" convidaria a tentar de novo
+// contra algo que pode não mudar tão cedo.
+function Sugestoes({
+  lista,
+  tipo,
+  aoEscolher,
+}: {
+  lista: Sugestao[];
+  tipo: NomeDeTipo;
+  aoEscolher: (s: Sugestao) => void;
+}) {
+  const { cor } = useTema();
+
+  if (lista.length === 0) {
+    return (
+      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
+        Não achei nada no catálogo. Dá para preencher à mão — funciona igual.
+      </Text>
+    );
+  }
+
+  return (
+    <View style={{ gap: espaco.apertado }}>
+      {lista.map((s) => (
+        <Sombra key={s.id}>
+          <Pressable
+            onPress={() => aoEscolher(s)}
+            accessibilityRole="button"
+            accessibilityLabel={`Usar ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: espaco.padrao,
+              padding: espaco.apertado,
+            }}
+          >
+            <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                numberOfLines={2}
+                style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
+              >
+                {s.titulo}
+              </Text>
+              <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                {[s.ano, s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null]
+                  .filter(Boolean)
+                  .join(" · ") || "sem detalhes"}
+              </Text>
+            </View>
+          </Pressable>
+        </Sombra>
+      ))}
     </View>
   );
 }
