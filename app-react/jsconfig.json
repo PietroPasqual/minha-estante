@@ -47,6 +47,16 @@
     "resolveJsonModule": true
   },
 
+  // ---------- o pragma é exigido, e não combinado ----------
+  // `checkJs: false` significa que um arquivo SEM `// @ts-check` passa
+  // pelo `npm run typecheck` sem ser olhado — em silêncio, e com o
+  // portão verde. Enquanto isso foi só um acordo, a camada esteve
+  // coberta por disciplina: bastava um serviço novo esquecer a primeira
+  // linha. Quem obriga hoje é `src/lib/ts-check-obrigatorio.test.js`,
+  // que varre os diretórios cobertos e fica vermelho no arquivo que não
+  // pedir verificação. Tirar um arquivo dessa exigência se faz AQUI, com
+  // o motivo escrito, como os de baixo — não apagando o teste.
+  //
   // ---------- quem já está verificado ----------
   // `src/tipos/tabelas.js` (as tabelas do Supabase, como `@typedef`) e,
   // com `// @ts-check` no topo, os VINTE E TRÊS arquivos de

@@ -15,6 +15,11 @@ vi.mock("../../../services/perfilService", () => ({
 }));
 vi.mock("../../../lib/navegador", () => ({ compartilhar: async () => "copiado" }));
 
+// O aviso do link antigo lê o `localStorage` na montagem. Sem zerar isso
+// entre os testes, a ordem em que eles rodam passaria a decidir o
+// resultado — e um teste que depende da ordem falha um dia sozinho.
+const { _reiniciar } = await import("../../../lib/armazenamento");
+
 let estado;
 vi.mock("../../../store/useStore", () => ({ useStore: (sel) => sel(estado) }));
 
@@ -28,6 +33,8 @@ const montar = (perfil = { share_id: "token-velho", share_enabled: true }) => {
 const botaoGirar = () => screen.getByRole("button", { name: /gerar novo link|confirmar/i });
 
 beforeEach(() => {
+  _reiniciar();
+  localStorage.clear();
   girarLinkPublico.mockClear();
   setPerfil.mockClear();
   mostrarToast.mockClear();
@@ -40,8 +47,28 @@ afterEach(cleanup);
 // entrar. "Revogar" existia só na forma de deixar desligado para sempre —
 // e quem não tem o painel do banco não tinha saída nenhuma.
 describe("gerar um link novo", () => {
-  it("o botão só aparece com a estante ligada", () => {
+  // ---------- esta asserção era o INVERSO, e a inversão é o item ----------
+  // Ela dizia "o botão só aparece com a estante ligada", e descrevia o
+  // código com fidelidade. O que ninguém tinha olhado é para QUEM o botão
+  // sumia: para quem está com a estante desligada — que é exatamente o
+  // grupo que o `share-em-tabela-propria.sql` aponta como o de risco,
+  // "quem colheu o token antes entra no DIA em que a pessoa liga o
+  // compartilhamento".
+  //
+  // Essa pessoa tinha um único caminho: ligar, girar, desligar. Publicar
+  // a estante com o token velho, ainda que por segundos, para poder
+  // trocá-lo. Trocar a asserção é a decisão, e ela está escrita no
+  // componente.
+  it("o botão aparece mesmo com a estante desligada — é quem mais precisa dele", () => {
     montar({ share_id: "t", share_enabled: false });
+    expect(screen.getByRole("button", { name: /gerar novo link/i })).toBeTruthy();
+  });
+
+  // A outra metade da mesma decisão: sem `share_id` não há o que girar, e
+  // o botão continua fora. Sem esta, "aparece sempre" passaria a valer
+  // para o perfil que ainda não tem token nenhum.
+  it("mas não sem token, que é quando não há o que girar", () => {
+    montar({ share_id: null, share_enabled: false });
     expect(screen.queryByRole("button", { name: /gerar novo link/i })).toBeNull();
   });
 

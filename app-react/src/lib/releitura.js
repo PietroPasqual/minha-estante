@@ -114,6 +114,58 @@ export function chegouAoFim(obra, novoCap) {
   return novo >= fim && atual < fim;
 }
 
+// ---------- 1a. Marcar "Finalizado" leva o progresso até o fim ----------
+// Relato do dono: quem marca a obra como finalizada ficava "no capítulo
+// 1 ou minuto 1". E ficava mesmo — o `mudarStatus` gravava só
+// `{ status }`, então a obra ia para a coluna Finalizados carregando o
+// número onde a pessoa parou de clicar no `+`.
+//
+// Isso não é só feio: é dado INCOERENTE. "Terminei" e "estou no
+// capítulo 1" não podem ser verdade ao mesmo tempo, e várias telas leem
+// o número, não o status — a soma da estante, o quadro "Lidos", o
+// ranking, a prévia do link. Uma obra terminada valendo 1 capítulo
+// puxava todas elas para baixo.
+//
+// ---------- as quatro guardas, e cada uma tem um caso real ----------
+//
+//   1. só na TRAVESSIA para finalizado. Quem já estava lá e é marcado de
+//      novo (lote com obras já terminadas) não terminou nada agora —
+//      mesma disciplina do `carimbarFim` logo acima.
+//
+//   2. só quem NÃO mandou capítulo junto. O formulário da obra grava
+//      `chapter` e `status` na mesma gravação, com os dois valores que a
+//      pessoa acabou de digitar. Completar por cima ali seria apagar o
+//      que ela escreveu na linha de cima.
+//
+//   3. só quem TEM total conhecido. Sem `last_chapter` não existe "o
+//      fim" — é o caso da maioria dos manhwas em lançamento, e inventar
+//      um número seria pior que deixar como está. Nesses a obra vai para
+//      Finalizados com o número onde estava, como antes.
+//
+//   4. nunca REBAIXA. Quem está em 210 de 206 (acontece: o total vem de
+//      uma API que atrasa) fica em 210. Mesma regra do `limitarAoTotal`
+//      logo abaixo, e pelo mesmo motivo — puxar para baixo apagaria
+//      leitura de verdade.
+//
+// ---------- o que isto NÃO faz, e é de propósito ----------
+// Não mexe na meta da semana nem no histórico de leituras. Quem chama
+// (`mudarStatus`, `aplicarEmLote`) não passa por `mexerNaMeta` nem por
+// `registrarNoHistorico`, e não pode passar: catalogar uma obra que você
+// terminou em 2019 jogaria 357 capítulos na meta DESTA semana. E não dá
+// para distinguir "acabei de ler os últimos 356" de "estou registrando
+// coisa antiga" — na dúvida, o erro que infla o placar de alguém é o
+// pior dos dois. Há teste cobrando isso nos dois lugares.
+export function completarProgresso(obra, campos) {
+  if (!campos || campos.status !== "finalizado") return campos;
+  if (obra && obra.status === "finalizado") return campos;
+  if (campos.chapter != null) return campos;
+  const fim = Number(obra && obra.last_chapter);
+  if (!(fim > 0)) return campos;
+  const atual = Number(obra && obra.chapter) || 0;
+  if (atual >= fim) return campos;
+  return { ...campos, chapter: fim };
+}
+
 // ---------- 1b. O teto: o total é o fim da linha ----------
 // O `+` não tinha teto. `chegouAoFim` cobre o caso normal — atravessou
 // o total, a obra finaliza e a trava abaixo segura o resto —, mas ele

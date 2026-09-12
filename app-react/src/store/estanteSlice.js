@@ -61,6 +61,7 @@ import {
   reler as calcularReleitura,
   leituraAtual,
   carimbarFim,
+  completarProgresso,
   semCarimbo,
 } from "../lib/releitura";
 import { eventosDe, eventoDeCriacao, podePublicar } from "../lib/feed";
@@ -666,20 +667,60 @@ export const criarEstanteSlice = (set, get) => ({
     // de fim depende do que já havia em cada uma. Marcar dez obras como
     // "Finalizado" quando quatro já estavam carimbaria as quatro de
     // novo — e um `trocarTodas` com um objeto só não teria como saber.
+    //
+    // O `completarProgresso` entra pelo mesmo motivo e no mesmo lugar:
+    // marcar dez obras como Finalizado pela barra de seleção tem de
+    // deixar as dez coerentes, senão o comportamento passa a depender de
+    // por onde a pessoa marcou.
     const mapa = {};
-    for (const id of alvos) mapa[id] = carimbarFim(porId.get(id), campos);
+    for (const id of alvos)
+      mapa[id] = completarProgresso(porId.get(id), carimbarFim(porId.get(id), campos));
     get().definirObras(trocarVarias(obras, mapa));
 
     // as gravações não dependem umas das outras: vão juntas em vez de
     // uma de cada vez (10 obras eram 10 esperas em fila)
     await Promise.all(alvos.map((id) => get().salvarOpcional(id, mapa[id], descricao)));
     // Uma leva só: dez obras marcadas viram um insert, não dez.
-    get().publicarNoFeed(alvos.flatMap((id) => eventosDe(porId.get(id), mapa[id])));
+    const eventos = alvos.flatMap((id) => eventosDe(porId.get(id), mapa[id]));
 
     const feitas = alvos.length === 1 ? "1 obra atualizada" : `${alvos.length} obras atualizadas`;
-    get().mostrarToast(
-      barradas ? `${feitas} — ${barradas} já no fim ficaram de fora.` : `${feitas}.`
-    );
+    const aviso = barradas ? `${feitas} — ${barradas} já no fim ficaram de fora.` : `${feitas}.`;
+
+    // ---------- o Desfazer, quando o lote SALTOU o progresso ----------
+    // Mesmo motivo do `mudarStatus`: o salto leva o capítulo ao total e
+    // a obra TRANCA. Em lote isso é pior, porque são várias de uma vez e
+    // a segunda passagem pela barra recusa todas ("já no fim ficaram de
+    // fora") — sem saída que não seja um Reler falso em cada uma.
+    //
+    // A volta é o objeto ORIGINAL de cada obra, guardado em `porId`
+    // antes de qualquer gravação. Não é "tira o carimbo": é "volta a ser
+    // o que era", que é a única forma de não deixar rastro.
+    const saltaram = alvos.filter((id) => {
+      const antes = porId.get(id);
+      return mapa[id].chapter != null && mapa[id].chapter !== antes.chapter;
+    });
+    if (!saltaram.length) {
+      get().publicarNoFeed(eventos);
+      get().mostrarToast(aviso);
+      return;
+    }
+
+    // O post espera a janela do Desfazer fechar, como no
+    // `finalizarSozinha`: publicar na hora e tentar voltar atrás depois
+    // não dá — uma vez no ar, o post não tem como sumir.
+    const timer = setTimeout(() => get().publicarNoFeed(eventos), 5200);
+
+    const voltas = {};
+    for (const id of saltaram) {
+      const antes = porId.get(id);
+      voltas[id] = { ...semCarimbo(antes, antes.status), chapter: antes.chapter };
+    }
+    get().mostrarToast(aviso, () => {
+      clearTimeout(timer);
+      get().fecharToast();
+      get().definirObras(trocarVarias(get().obras, voltas));
+      for (const id of saltaram) get().salvarOpcional(id, voltas[id], "status");
+    });
   },
 
   // Arquivar/desarquivar (usa uma tag reservada, sem coluna nova no banco).
@@ -1218,12 +1259,58 @@ export const criarEstanteSlice = (set, get) => ({
       return;
     }
 
-    const mudanca = carimbarFim(obra, { status });
+    // ---------- marcar "Finalizado" leva o progresso até o fim ----------
+    // Sem isto a obra ia para Finalizados no capítulo onde a pessoa
+    // parou de clicar no `+` — "terminei" e "estou no capítulo 1" ao
+    // mesmo tempo. As guardas (só na travessia, só com total conhecido,
+    // nunca rebaixando) estão no `completarProgresso`.
+    //
+    // Repare no que NÃO acontece aqui: nem `mexerNaMeta` nem
+    // `registrarNoHistorico`. Marcar como finalizada não é ler agora —
+    // ver o cabeçalho da função na `lib/releitura.js`.
+    const mudanca = completarProgresso(obra, carimbarFim(obra, { status }));
     get().definirObras(trocarObra(get().obras, id, mudanca));
     await get().salvarOpcional(id, mudanca, "status");
     const eventos = eventosDe(obra, mudanca);
-    if (podeLegenda) get().publicarComLegenda(eventos);
-    else get().publicarNoFeed(eventos);
+
+    // ---------- quando o salto acontece, o Desfazer vem junto ----------
+    // E ele não é enfeite, pelo mesmo motivo do `finalizarSozinha`. O
+    // salto leva o capítulo ao total, e aí o `statusTravado` passa a
+    // valer — a obra TRANCA. O cabeçalho dele diz, em letras, que
+    // marcar à mão não deveria trancar: "uma trava que obriga a mentir
+    // sobre o que se leu não é uma trava boa".
+    //
+    // Sem esta saída, um clique errado no <select> seria definitivo, e
+    // o jeito de voltar seria o Reler — que grava uma releitura FALSA,
+    // suja o diário, o feed e as estatísticas. E o formulário não
+    // resolve: ele lê o capítulo GRAVADO de propósito, para baixar o
+    // número à mão não virar uma terceira saída da trava.
+    //
+    // A troca é a mesma que o `finalizarSozinha` faz: quem ganha o
+    // Desfazer abre mão do convite de legenda, porque o post só pode
+    // nascer depois que a janela fechar. Quando NÃO houve salto, nada
+    // muda — o convite continua como sempre foi.
+    const saltou = mudanca.chapter != null && mudanca.chapter !== obra.chapter;
+    if (!saltou) {
+      if (podeLegenda) get().publicarComLegenda(eventos);
+      else get().publicarNoFeed(eventos);
+      return;
+    }
+
+    const volta = { ...semCarimbo(obra, obra.status), chapter: obra.chapter };
+    const timer = setTimeout(() => get().publicarNoFeed(eventos), 5200);
+    // Sem unidade na frase, pelo mesmo motivo do `finalizarSozinha`
+    // logo acima: ela serve a mangá, série e filme igualmente, e a
+    // unidade certa de cada um já está no card ao lado do número.
+    get().mostrarToast(
+      `🏁 Chegou ao fim de "${obra.name}" — progresso em ${mudanca.chapter}.`,
+      () => {
+        clearTimeout(timer);
+        get().fecharToast();
+        get().definirObras(trocarObra(get().obras, id, volta));
+        get().salvarOpcional(id, volta, "status");
+      }
+    );
   },
 
   // Grava campos de uma obra, caindo para a fila quando não dá.

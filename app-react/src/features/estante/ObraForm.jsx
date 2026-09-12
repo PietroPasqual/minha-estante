@@ -90,6 +90,34 @@ export default function ObraForm() {
   // `status` também vem do gravado: é o chip que estamos decidindo se
   // pode mudar, então usar o valor da tela faria a trava se abrir
   // sozinha ao primeiro clique.
+  // ---------- marcar Finalizado aqui MOSTRA o número ir ao fim ----------
+  // O card e o lote saltam o progresso na gravação, com Desfazer — lá a
+  // pessoa não vê o número antes de ele mudar. Aqui ela vê: o campo do
+  // capítulo está a poucos centímetros do chip, na mesma tela.
+  //
+  // Então o certo não é saltar escondido no `enviar` — é preencher o
+  // campo NA HORA do clique. A pessoa vê 1 virar 357 antes de salvar,
+  // pode corrigir por cima, e o Cancelar do formulário é o desfazer.
+  // Nenhum toast, nenhuma janela de 5 segundos.
+  //
+  // É também por isso que a guarda 2 do `completarProgresso` continua
+  // valendo para este caminho: quando o formulário manda `chapter`, o
+  // número FOI visto e aceito por quem clicou.
+  //
+  // As mesmas guardas do `completarProgresso`, e pelos mesmos motivos:
+  // só na travessia (quem já estava finalizado não recarimba), só com
+  // total conhecido (`ultimo` é o campo, não o gravado — este
+  // formulário é onde se corrige o total, e o número novo tem de valer
+  // já), e nunca rebaixando.
+  const escolherStatus = (k) => {
+    setStatus(k);
+    if (k !== "finalizado" || edit?.status === "finalizado") return;
+    const fim = Number(ultimo);
+    if (!(fim > 0)) return;
+    if ((Number(chap) || 0) >= fim) return;
+    setChap(fim);
+  };
+
   const statusPreso = statusTravado({
     tipo,
     status: edit?.status,
@@ -731,7 +759,7 @@ export default function ObraForm() {
               type="button"
               key={k}
               className={`chip c-${k} ${status === k ? "on" : ""}`}
-              onClick={() => setStatus(k)}
+              onClick={() => escolherStatus(k)}
               disabled={statusPreso && k !== edit.status}
               title={statusPreso ? avisoDeStatusTravado(edit) : undefined}
             >

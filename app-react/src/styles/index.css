@@ -2919,6 +2919,20 @@
   }
 
   /* ---------- perfil: estante pública ---------- */
+  /* O aviso do link antigo. Usa `--tip-bg`, o fundo de nota do app, e
+     NÃO a cor de alerta: o assunto é sério, mas não há nada em chamas —
+     a estante de quem lê é de mangá, e um cartão vermelho em Configurações
+     assusta mais do que informa. O que ele pede é uma decisão calma, e o
+     tom precisa combinar com o pedido. */
+  .aviso-link-antigo {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--tip-bg);
+  }
+  .aviso-link-antigo p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
+
   .share-row { display: flex; gap: 8px; margin-top: 10px; }
   .share-input {
     flex: 1;

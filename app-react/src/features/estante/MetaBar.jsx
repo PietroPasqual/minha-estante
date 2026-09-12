@@ -10,6 +10,28 @@ import "./estante.css";
 // de apps o prompt é bloqueado — aí o botão simplesmente não fazia nada.
 // Agora o número é editado no lugar, como o capítulo no card.
 //
+// ---------- e por que o rótulo não diz mais "capítulos" ----------
+// A barra dizia "30 capítulos por semana" e "faltam 12 capítulos" sobre
+// um número que NÃO é de capítulos: o `registrarLeitura(qtd)` soma
+// quantidade crua, sem tipo de mídia, então um capítulo de mangá, um
+// episódio de anime e um filme de duas horas valiam 1 cada.
+//
+// O `functions/previa.js` recusa a mesma soma, e escreve o motivo: "um
+// número que mente não fica melhor por estar num cartão bonito". O
+// princípio estava escrito e aplicado num lugar só, e esta é a tela que
+// mais gera hábito.
+//
+// Aqui o conserto é o rótulo, e não a conta, porque o tipo NÃO está na
+// mão: o `registrarLeitura` recebe só a quantidade, o `meta:progresso`
+// é um escalar no `localStorage` e a tabela `metas` é
+// `{user_id, alvo, semana, lidos}` — um inteiro. Contar por unidade
+// pediria migração e abriria uma pergunta de produto nova (se o
+// progresso é por unidade, o ALVO também é?). Ver o PENDENTE.md 20.
+//
+// Então o número segue igual — ninguém tem o placar mexido — e para de
+// afirmar o que não conta. O `12 / 30` já não trazia unidade nenhuma;
+// quem dizia "capítulos" eram as cinco frases em volta.
+//
 // ---------- por que a barra ganhou um rodapé ----------
 // Ela mostrava só "12 / 30", e 12 de 30 quer dizer coisas opostas na
 // terça e no domingo: numa é folga, na outra é aviso. As duas frases de
@@ -38,7 +60,7 @@ export default function MetaBar() {
     if (n === meta.alvo) return;
     definirAlvo(n);
     atualizarMeta();
-    mostrarToast(`Meta definida: ${n} capítulos por semana.`);
+    mostrarToast(`Meta definida: ${n} por semana.`);
   };
 
   return (
@@ -62,7 +84,7 @@ export default function MetaBar() {
                 if (e.key === "Enter") e.target.blur();
                 if (e.key === "Escape") setEditando(false);
               }}
-              aria-label="Capítulos por semana"
+              aria-label="Quanto por semana"
             />
           </span>
         ) : (
@@ -72,7 +94,7 @@ export default function MetaBar() {
             className="meta-editar"
             onClick={() => setEditando(true)}
             title="Definir meta"
-            aria-label={`Meta: ${meta.lidos} de ${meta.alvo} capítulos por semana. Toque para mudar.`}
+            aria-label={`Meta: ${meta.lidos} de ${meta.alvo} por semana. Toque para mudar.`}
           >
             <span className="meta-progresso mono">
               {meta.lidos} / {meta.alvo}
@@ -99,7 +121,7 @@ export default function MetaBar() {
             <IconTrofeu /> Meta batida!
           </span>
         ) : (
-          <span>{faltam === 1 ? "falta 1 capítulo" : `faltam ${faltam} capítulos`}</span>
+          <span>{faltam === 1 ? "falta 1" : `faltam ${faltam}`}</span>
         )}
         {/* Zero dias não existe aqui: o `diasParaVirar` arredonda para
             cima, então o piso é "último dia". */}
