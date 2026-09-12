@@ -47,3 +47,31 @@ export function colunasDoSql(pasta: string = PASTA_DO_SQL): ColunasReais {
   }
   return saida;
 }
+
+// ---------- as restrições também decidem, e não só as colunas ----------
+// Um valor que fere um CHECK volta 23514, que a fila classifica como
+// permanente: a operação morre na quarentena e a pessoa nunca vê por quê. O
+// app precisa recusar antes de enfileirar — e o número que ele usa para
+// recusar tem de ser o mesmo que o banco usa para recusar.
+const RESTRICAO = /add constraint (\w+)\s+check\s*\(([\s\S]*?)\)\s*(?:not valid\s*)?;/gi;
+
+export function restricoesDoSql(pasta: string = PASTA_DO_SQL): Record<string, string> {
+  const saida: Record<string, string> = {};
+  for (const nome of readdirSync(pasta)
+    .filter((n) => n.endsWith(".sql"))
+    .sort()) {
+    const sql = readFileSync(join(pasta, nome), "utf8");
+    for (const achado of sql.matchAll(RESTRICAO)) {
+      saida[achado[1] as string] = (achado[2] as string).replace(/\s+/g, " ").trim();
+    }
+  }
+  return saida;
+}
+
+// Os dois números de um `between` escrito como `x >= A and x <= B`.
+export function faixaDe(texto: string): { minimo: number; maximo: number } | null {
+  const min = /(?:>=)\s*\(?(-?\d+)\)?/.exec(texto);
+  const max = /(?:<=)\s*\(?(-?\d+)\)?/.exec(texto);
+  if (!min || !max) return null;
+  return { minimo: Number(min[1]), maximo: Number(max[1]) };
+}

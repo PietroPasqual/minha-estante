@@ -391,3 +391,78 @@ describe("os campos que a tela de detalhe mexe", () => {
     expect((await fila.pendentesDe(ANA))[0]?.campos).toEqual({ rating: 4.5 });
   });
 });
+
+// ---------- o que a fila não pode receber ----------
+// Um valor que fere um CHECK volta 23514 — permanente. A operação some na
+// quarentena e a pessoa nunca vê por quê. Recusar aqui é o que impede isso.
+describe("a estante recusa o que o banco recusaria", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let fila: ReturnType<typeof criarFila>;
+  let repo: ReturnType<typeof criarRepositorio>;
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    let n = 0;
+    fila = criarFila(banco, () => 1_000_000);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => `id-${(n += 1)}`
+    );
+    await fila.preparar();
+    await repo.preparar();
+  });
+
+  afterEach(() => banco.fechar());
+
+  it.each([
+    ["nome vazio", { name: "  " }],
+    ["nome de 301", { name: "a".repeat(301) }],
+    ["capítulo negativo", { name: "X", chapter: -1 }],
+    ["capítulo grande demais", { name: "X", chapter: 1_000_000 }],
+    ["capítulo final negativo", { name: "X", lastChapter: -1 }],
+    ["31 tags", { name: "X", tags: Array.from({ length: 31 }, (_, i) => `t${i}`) }],
+    ["tag de 61", { name: "X", tags: ["a".repeat(61)] }],
+  ])("adicionar recusa %s, e não enfileira nada", async (_nome, dados) => {
+    await expect(repo.adicionar(ANA, dados as { name: string })).rejects.toThrow();
+    expect(await fila.pendentesDe(ANA)).toHaveLength(0);
+    expect(await repo.listar(ANA)).toHaveLength(0);
+  });
+
+  it("a recusa diz qual campo, para a tela saber onde apontar", async () => {
+    await expect(repo.adicionar(ANA, { name: "" })).rejects.toMatchObject({ campo: "nome" });
+    await expect(repo.adicionar(ANA, { name: "X", chapter: -1 })).rejects.toMatchObject({
+      campo: "capitulo",
+    });
+  });
+
+  it("mudarCampos recusa a nota fora da escala do banco", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    await fila.limparConta(ANA);
+
+    await expect(repo.mudarCampos(ANA, obra.id, { rating: 11 })).rejects.toMatchObject({
+      campo: "nota",
+    });
+    expect(await fila.pendentesDe(ANA)).toHaveLength(0);
+    expect(await repo.mudarCampos(ANA, obra.id, { rating: 10 })).toBeUndefined();
+  });
+
+  it("o nome entra aparado, e não com o espaço que a pessoa digitou", async () => {
+    const obra = await repo.adicionar(ANA, { name: "  Berserk  " });
+    expect(obra.name).toBe("Berserk");
+    expect((await fila.pendentesDe(ANA))[0]?.campos.name).toBe("Berserk");
+  });
+
+  it("as tags da criação sobem como lista e ficam na estante", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X", tags: ["shounen"] });
+    expect((await repo.porId(ANA, obra.id))?.tags).toEqual(["shounen"]);
+    expect((await fila.pendentesDe(ANA))[0]?.campos.tags).toEqual(["shounen"]);
+  });
+
+  it("o status escolhido na criação é o que vai, e não 'lendo' sempre", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X", status: "comecar" });
+    expect(obra.status).toBe("comecar");
+    expect((await fila.pendentesDe(ANA))[0]?.campos.status).toBe("comecar");
+  });
+});

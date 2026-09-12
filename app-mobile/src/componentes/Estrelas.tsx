@@ -3,8 +3,16 @@ import { Pressable, Text, View } from "react-native";
 import { useTema } from "@/design/tema";
 import { espaco } from "@/design/tokens";
 
-export const NOTA_MAXIMA = 5;
-export const PASSO = 0.5;
+// ---------- a escala é 1–10, e não 1–5 ----------
+// Cinco estrelas, cada METADE valendo um ponto. É o que o
+// `components/Estrelas.jsx` da web desenha e o que `obras_rating_check`
+// permite (`rating >= 0 and rating <= 10`). A primeira versão disto aqui
+// gravava 0,5 a 5,0: quem desse 4 estrelas no app veria 2 na web, e quem
+// desse 4 na web veria 5 cheias no app. Nada estoura — os dois lados só
+// mostram a nota errada da mesma linha.
+export const NOTA_MAXIMA = 10;
+export const ESTRELAS = 5;
+export const PASSO = 1;
 
 const LARGURA = 30;
 const ALTURA = 44;
@@ -67,11 +75,11 @@ export function Estrelas({
       accessibilityValue={{ min: 0, max: NOTA_MAXIMA, now: atual, text: rotuloDaNota(nota) }}
       style={{ flexDirection: "row", alignItems: "center" }}
     >
-      {Array.from({ length: NOTA_MAXIMA }, (_, i) => i + 1).map((posicao) => (
+      {Array.from({ length: ESTRELAS }, (_, i) => i + 1).map((posicao) => (
         <View key={posicao}>
           <Estrela preenchimento={preenchimentoDe(atual, posicao)} />
           <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, flexDirection: "row" }}>
-            {[posicao - PASSO, posicao].map((valor) => (
+            {[posicao * 2 - 1, posicao * 2].map((valor) => (
               <Pressable
                 key={valor}
                 onPress={() => aoMudar(atual === valor ? null : valor)}
@@ -90,8 +98,11 @@ export function Estrelas({
   );
 }
 
+// A estrela na posição N cobre os pontos 2N-1 e 2N. Regra idêntica à do
+// `components/Estrelas.jsx` da web.
 export function preenchimentoDe(nota: number, posicao: number): 0 | 0.5 | 1 {
-  if (nota >= posicao) return 1;
-  if (nota >= posicao - PASSO) return 0.5;
+  const cheia = posicao * 2;
+  if (nota >= cheia) return 1;
+  if (nota >= cheia - 1) return 0.5;
   return 0;
 }

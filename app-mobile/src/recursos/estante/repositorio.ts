@@ -1,3 +1,4 @@
+import { conferirCapitulo, conferirNome, conferirNota, conferirTags } from "@/nucleo/limites";
 import { TIPO_PADRAO, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
 import type { BancoLocal, Fila } from "@/sync/fila";
@@ -118,31 +119,61 @@ export function criarRepositorio(
     return banco.transacao(tarefa);
   }
 
+  // ---------- recusar aqui custa uma frase; deixar passar custa a alteração ----------
+  // Um valor que fere um CHECK volta 23514, que a fila classifica como
+  // PERMANENTE: a operação some na quarentena e a pessoa nunca vê por quê.
+  // A lista de limites é conferida contra os CHECK do próprio SQL.
   async function adicionar(
     userId: string,
-    dados: { name: string; tipo?: NomeDeTipo; chapter?: number; lastChapter?: number | null }
+    dados: {
+      name: string;
+      tipo?: NomeDeTipo;
+      chapter?: number;
+      lastChapter?: number | null;
+      status?: NomeDeStatus;
+      tags?: readonly string[];
+    }
   ): Promise<Obra> {
+    const recusa =
+      conferirNome(dados.name) ??
+      conferirCapitulo(dados.chapter ?? 0) ??
+      (dados.lastChapter === null || dados.lastChapter === undefined
+        ? null
+        : conferirCapitulo(dados.lastChapter, "capituloFinal")) ??
+      conferirTags(dados.tags ?? []);
+    if (recusa) throw Object.assign(new Error(recusa.motivo), { campo: recusa.campo });
+
     const tmp = `tmp_${novoId()}`;
     const momento = agora();
     const obra: Obra = {
       id: tmp,
-      name: dados.name,
+      name: dados.name.trim(),
       chapter: dados.chapter ?? 0,
       lastChapter: dados.lastChapter ?? null,
-      status: "lendo",
+      status: dados.status ?? "lendo",
       tipo: dados.tipo ?? TIPO_PADRAO,
       coverUrl: null,
       favorite: false,
       rating: null,
-      tags: [],
+      tags: [...(dados.tags ?? [])],
       atualizadaEm: momento,
     };
 
     await comFila(async () => {
       await banco.executar(
-        `insert into obras (id, user_id, name, chapter, last_chapter, status, tipo, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [tmp, userId, obra.name, obra.chapter, obra.lastChapter, obra.status, obra.tipo, momento]
+        `insert into obras (id, user_id, name, chapter, last_chapter, status, tipo, tags, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          tmp,
+          userId,
+          obra.name,
+          obra.chapter,
+          obra.lastChapter,
+          obra.status,
+          obra.tipo,
+          JSON.stringify(obra.tags),
+          momento,
+        ]
       );
       await fila.enfileirar(userId, {
         tipo: "insert",
@@ -153,6 +184,7 @@ export function criarRepositorio(
           last_chapter: obra.lastChapter,
           status: obra.status,
           tipo: obra.tipo,
+          tags: obra.tags,
         },
       });
     });
@@ -167,6 +199,16 @@ export function criarRepositorio(
       Pick<Obra, "chapter" | "status" | "favorite" | "rating" | "name" | "lastChapter" | "tags">
     >
   ): Promise<void> {
+    const recusa =
+      (campos.name === undefined ? null : conferirNome(campos.name)) ??
+      (campos.chapter === undefined ? null : conferirCapitulo(campos.chapter)) ??
+      (campos.lastChapter === undefined || campos.lastChapter === null
+        ? null
+        : conferirCapitulo(campos.lastChapter, "capituloFinal")) ??
+      (campos.rating === undefined ? null : conferirNota(campos.rating)) ??
+      (campos.tags === undefined ? null : conferirTags(campos.tags));
+    if (recusa) throw Object.assign(new Error(recusa.motivo), { campo: recusa.campo });
+
     const momento = agora();
     const paraBanco: Record<string, unknown> = {};
     const sets: string[] = ["updated_at = ?"];

@@ -70,7 +70,7 @@ export default function Estante() {
     if (obras.length > 0) return null;
     if (busca.trim()) return "Nenhuma obra com esse nome nesta aba.";
     if (aba === "favoritos") return "Nenhum favorito marcado ainda.";
-    if (aba === "todos") return "Estante vazia. O botão de adicionar chega no próximo passo.";
+    if (aba === "todos") return "Estante vazia. Toque em + Adicionar para pôr a primeira obra.";
     return "Nada por aqui ainda.";
   }, [carregando, obras.length, busca, aba]);
 
@@ -139,6 +139,24 @@ export default function Estante() {
         <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
           {carregando ? "Carregando…" : `${obras.length} ${obras.length === 1 ? "obra" : "obras"}`}
         </Text>
+        <Pressable
+          onPress={() => router.push("/obra/nova")}
+          accessibilityRole="button"
+          accessibilityLabel="Adicionar obra à estante"
+          style={{
+            minHeight: 44,
+            justifyContent: "center",
+            paddingHorizontal: espaco.padrao,
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.pilula,
+            backgroundColor: cor.red,
+          }}
+        >
+          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 12, color: cor.sobreRed }}>
+            + Adicionar
+          </Text>
+        </Pressable>
         <Pressable
           onPress={() => setModo(modo === "lista" ? "lombada" : "lista")}
           accessibilityRole="button"

@@ -43,6 +43,7 @@ function Raiz() {
         <Stack.Screen name="(abas)" />
         <Stack.Screen name="sincronizacao" />
         <Stack.Screen name="obra/[id]" />
+        <Stack.Screen name="obra/nova" />
       </Stack>
     </View>
   );
