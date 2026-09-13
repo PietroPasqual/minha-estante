@@ -16,9 +16,10 @@ const obra = {
   tipo: "manga",
   chapter: 364,
   status: "finalizado",
-  created_at: "2025-01-10T12:00:00.000Z",
-  releituras: ["2026-05-01T00:00:00.000Z"],
-  finalizacoes: ["2025-03-01T00:00:00.000Z"],
+  // O diário exibe o dia local; os dados do teste precisam definir esse dia.
+  created_at: new Date(2025, 0, 10, 12).toISOString(),
+  releituras: [new Date(2026, 4, 1, 12).toISOString()],
+  finalizacoes: [new Date(2025, 2, 1, 12).toISOString()],
 };
 
 beforeEach(() => useStore.setState({ historicoObra: obra }));

@@ -38,9 +38,12 @@ const chaveDe = (dono) => `${PREFIXO}:${dono}`;
 // quem ela é seria trocar o defeito de misturar pelo de sumir. Por isso
 // `filaAdd` recusa alto, com erro, em vez de engolir.
 let conta = null;
+let versaoDaConta = 0;
 
 export function filaConta(dono) {
-  conta = dono || null;
+  const proxima = dono || null;
+  if (proxima !== conta) versaoDaConta++;
+  conta = proxima;
   return conta;
 }
 
@@ -202,11 +205,11 @@ function adotarFilaAntiga(dono) {
   return juntas;
 }
 
-export function filaLer() {
-  if (!conta) return [];
-  const adotada = adotarFilaAntiga(conta);
+export function filaLer(dono = conta) {
+  if (!dono) return [];
+  const adotada = adotarFilaAntiga(dono);
   if (adotada) return adotada;
-  const f = lerJson(chaveDe(conta), []);
+  const f = lerJson(chaveDe(dono), []);
   // lista é o contrato: um valor guardado que não seja array (chave
   // sobrescrita à mão, formato antigo) derrubaria todo mundo que itera
   return Array.isArray(f) ? f : [];
@@ -220,9 +223,9 @@ export function filaLer() {
 // dito "salvo offline".
 //
 // Quem grava passa a saber. Avisar é do syncSlice, que tem tela.
-export function filaGravar(f) {
-  if (!conta) return false;
-  return escreverJson(chaveDe(conta), f);
+export function filaGravar(f, dono = conta) {
+  if (!dono) return false;
+  return escreverJson(chaveDe(dono), f);
 }
 
 export const filaTamanho = () => filaLer().length;
@@ -301,6 +304,7 @@ const proximoNumero = (f) => {
 // depois do envio ter lido a fila iria embora junto quando ela fosse
 // regravada.
 const noAr = new Set();
+const chaveNoAr = (dono, numero) => JSON.stringify([dono, numero]);
 
 // ---------- a chave de idempotência de `leitura` e `atividade` ----------
 // `insert` de obra já é idempotente desde sempre: o id nasce aqui, viaja
@@ -329,7 +333,7 @@ const idDaLinha = (op) =>
 // certa é enfileirar uma nova, que no pior caso vira um envio a mais —
 // e envio a mais de `update` é idempotente, enquanto fusão perdida é
 // alteração perdida.
-export function filaAdd(op) {
+export function filaAdd(op, dono = conta) {
   // ---------- recusa, e não exceção ----------
   // Sem conta não há gaveta onde pôr isto, e guardar "para resolver
   // depois" deixaria a operação sem dono — o defeito que este arquivo
@@ -344,22 +348,22 @@ export function filaAdd(op) {
   // Então devolve `false`, e quem precisa que a pessoa saiba é o
   // `enfileirar` do syncSlice, que tem tela para isso. O feed, que pediu
   // silêncio, continua em silêncio.
-  if (!conta) return false;
-  let f = filaLer();
-  op = { ...op, userId: conta, n: proximoNumero(f), ...idDaLinha(op) };
-  const parado = (x) => !noAr.has(x.n);
+  if (!dono) return false;
+  let f = filaLer(dono);
+  op = { ...op, userId: dono, n: proximoNumero(f), ...idDaLinha(op) };
+  const parado = (x) => !noAr.has(chaveNoAr(dono, x.n));
 
   if (op.t === "update") {
     const ins = f.find((x) => x.t === "insert" && x.tmp === op.id && parado(x));
     if (ins) {
       Object.assign(ins.obra, op.fields);
-      return filaGravar(f);
+      return filaGravar(f, dono);
     }
 
     const ja = f.find((x) => x.t === "update" && x.id === op.id && parado(x));
     if (ja) {
       Object.assign(ja.fields, op.fields);
-      return filaGravar(f);
+      return filaGravar(f, dono);
     }
   }
 
@@ -380,7 +384,7 @@ export function filaAdd(op) {
         // de apagar é anunciar o que ela mandou sumir.
         !(x.t === "atividade" && x.obra_id === op.id && parado(x))
     );
-    if (eraNova) return filaGravar(f); // nunca existiu no banco: some da fila
+    if (eraNova) return filaGravar(f, dono); // nunca existiu no banco: some da fila
   }
 
   // `leitura` NÃO se funde com outra igual, ao contrário do `update`.
@@ -390,7 +394,7 @@ export function filaAdd(op) {
   // Cliques rápidos no + já foram agrupados antes, pelo `agendarSalvarCap`.
 
   f.push(op);
-  return filaGravar(f);
+  return filaGravar(f, dono);
 }
 
 // ---------- dois envios ao mesmo tempo mandavam tudo duas vezes ----------
@@ -447,7 +451,9 @@ const comTrava = (nome, tarefa) => {
 
 export function filaEnviar(fns) {
   const dono = conta;
-  const rodar = () => comTrava(`sync:fila:${dono}`, () => enviarAgora(fns));
+  const versao = versaoDaConta;
+  const ativa = () => conta === dono && versaoDaConta === versao;
+  const rodar = () => comTrava(`sync:fila:${dono}`, () => enviarAgora(fns, dono, ativa));
   const meu = emVoo ? emVoo.then(rodar, rodar) : rodar();
   emVoo = meu;
   const soltar = () => {
@@ -460,9 +466,9 @@ export function filaEnviar(fns) {
 // Envia a fila na ordem, usando as funções de banco recebidas.
 // O que falhar continua guardado para a próxima tentativa.
 // Devolve { enviados, remapeados } — remapeados liga id temporário → id real.
-async function enviarAgora({ criar, atualizar, remover, leitura, atividade }) {
-  if (!conta) return { enviados: 0, remapeados: {}, emQuarentena: 0 };
-  const todas = filaLer();
+async function enviarAgora({ criar, atualizar, remover, leitura, atividade }, dono, ativa) {
+  if (!dono || !ativa()) return { enviados: 0, remapeados: {}, emQuarentena: 0 };
+  const todas = filaLer(dono);
 
   // ---------- a segunda tranca, e o motivo de ela existir ----------
   // A gaveta é por conta, então isto deveria estar sempre vazio. Deveria
@@ -472,7 +478,7 @@ async function enviarAgora({ criar, atualizar, remover, leitura, atividade }) {
   // Ela não é enviada NEM apagada — fica na gaveta, esperando a conta
   // dona voltar. Descartar seria perder alteração de gente; enviar seria
   // o defeito original.
-  const minhas = todas.filter((o) => !o.userId || o.userId === conta);
+  const minhas = todas.filter((o) => !o.userId || o.userId === dono);
   const deOutraConta = todas.length - minhas.length;
 
   // ---------- o que não sai nesta rodada ----------
@@ -488,21 +494,26 @@ async function enviarAgora({ criar, atualizar, remover, leitura, atividade }) {
   if (!f.length) {
     return { enviados: 0, remapeados: {}, emQuarentena: deOutraConta, presas };
   }
-  f.forEach((o) => noAr.add(o.n));
+  f.forEach((o) => noAr.add(chaveNoAr(dono, o.n)));
   try {
-    const r = await despachar(f, { criar, atualizar, remover, leitura, atividade });
+    const r = await despachar(f, { criar, atualizar, remover, leitura, atividade }, dono, ativa);
     return { ...r, emQuarentena: deOutraConta, presas: presas + r.novasPresas };
   } finally {
-    f.forEach((o) => noAr.delete(o.n));
+    f.forEach((o) => noAr.delete(chaveNoAr(dono, o.n)));
   }
 }
 
-async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
+async function despachar(f, { criar, atualizar, remover, leitura, atividade }, dono, ativa) {
   const remapeados = {};
   const restantes = [];
   let enviados = 0;
 
   for (const op of f) {
+    // A requisição que já saiu pode terminar; as seguintes esperam o dono voltar.
+    if (!ativa()) {
+      restantes.push(op);
+      continue;
+    }
     const alvo = remapeados[op.id] || op.id;
     try {
       if (op.t === "insert") {
@@ -637,10 +648,11 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }) {
   // entrou na fila durante o voo passa intacto.
   const marcadas = new Map(restantes.map((o) => [o.n, o]));
   filaGravar(
-    filaLer()
+    filaLer(dono)
       .filter((o) => !despachadas.has(o.n))
       .map((o) => marcadas.get(o.n) || o)
-      .map(comIdReal)
+      .map(comIdReal),
+    dono
   );
   return { enviados, remapeados, novasPresas: restantes.filter(emQuarentena).length };
 }

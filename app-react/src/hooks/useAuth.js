@@ -21,13 +21,24 @@ export function useAuth() {
   const [carregandoSessao, setCarregandoSessao] = useState(true);
 
   useEffect(() => {
-    sb.auth.getSession().then(({ data }) => {
-      const inicial = data.session?.user ?? null;
-      if (inicial?.id !== useStore.getState().user?.id) setUser(inicial);
-      setCarregandoSessao(false);
-    });
+    let vivo = true;
+    let recebeuEvento = false;
+    sb.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!vivo || recebeuEvento) return;
+        const inicial = data?.session?.user ?? null;
+        if (inicial?.id !== useStore.getState().user?.id) setUser(inicial);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (vivo) setCarregandoSessao(false);
+      });
 
     const { data: sub } = sb.auth.onAuthStateChange((evento, session) => {
+      if (!vivo) return;
+      recebeuEvento = true;
+      setCarregandoSessao(false);
       // O Supabase entrega um objeto novo a cada evento (inclusive na
       // renovação de token, de hora em hora). Trocar o user por um objeto
       // diferente com o MESMO id fazia o app recarregar a estante e
@@ -39,7 +50,10 @@ export function useAuth() {
       // chegou pelo link de "esqueci minha senha": pede a nova senha
       if (evento === "PASSWORD_RECOVERY") abrirRecovery();
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      vivo = false;
+      sub.subscription.unsubscribe();
+    };
   }, [setUser, abrirRecovery]);
 
   // Ao entrar, carrega estante, perfil E social de uma vez.

@@ -22,6 +22,7 @@
 
 import * as colecaoService from "../services/colecaoService";
 import { eventoDeLista } from "../lib/feed";
+import { guardaDeConta } from "../lib/conta";
 
 let colecoesBuscadasEm = 0;
 
@@ -55,10 +56,12 @@ export const criarColecoesSlice = (set, get) => ({
     if (!user) return;
     if (!forcar && get().colecoes && Date.now() - colecoesBuscadasEm < 30000) return;
     colecoesBuscadasEm = Date.now();
+    const minha = guardaDeConta(get);
     try {
-      set({ colecoes: await colecaoService.listarColecoes(user.id) });
+      const colecoes = await colecaoService.listarColecoes(user.id);
+      if (minha()) set({ colecoes });
     } catch (e) {
-      set({ colecoes: [] });
+      if (minha()) set({ colecoes: [] });
     }
   },
 
@@ -90,9 +93,11 @@ export const criarColecoesSlice = (set, get) => ({
     const antes = (atual && atual.visibilidade) || "privada";
     if (antes === visibilidade) return;
 
+    const minha = guardaDeConta(get);
     set({ colecaoOcupada: new Set(get().colecaoOcupada).add(nome) });
     try {
       const linha = await colecaoService.definirVisibilidadeColecao(user.id, nome, visibilidade);
+      if (!minha()) return;
 
       // A resposta do banco é a verdade, inclusive sobre o token. Montar
       // a linha aqui na mão significaria inventar um `share_id` — e a
@@ -100,7 +105,7 @@ export const criarColecoesSlice = (set, get) => ({
       //
       // Voltar para privada devolve `null` quando não havia linha: já
       // estava privada, e nesse caso não há o que guardar.
-      const sem = lista.filter((c) => c.nome !== nome);
+      const sem = (get().colecoes || []).filter((c) => c.nome !== nome);
       set({ colecoes: linha ? [...sem, linha] : sem });
 
       // ---------- o feed vem DEPOIS, e nunca atrapalha ----------
@@ -118,15 +123,18 @@ export const criarColecoesSlice = (set, get) => ({
         colecaoService.apagarEventosDaLista(user.id, nome).catch(() => {});
       }
     } catch (e) {
+      if (!minha()) return;
       get().mostrarToast(
         visibilidade === "privada"
           ? "Não foi possível despublicar a lista."
           : "Não foi possível publicar a lista."
       );
     } finally {
-      const restante = new Set(get().colecaoOcupada);
-      restante.delete(nome);
-      set({ colecaoOcupada: restante });
+      if (minha()) {
+        const restante = new Set(get().colecaoOcupada);
+        restante.delete(nome);
+        set({ colecaoOcupada: restante });
+      }
     }
   },
 
@@ -142,16 +150,20 @@ export const criarColecoesSlice = (set, get) => ({
     const { user } = get();
     if (!user || !nome || get().colecaoOcupada.has(nome)) return;
 
+    const minha = guardaDeConta(get);
     set({ colecaoOcupada: new Set(get().colecaoOcupada).add(nome) });
     try {
       await colecaoService.removerColecao(user.id, nome);
+      if (!minha()) return;
       set({ colecoes: (get().colecoes || []).filter((c) => c.nome !== nome) });
     } catch (e) {
-      get().mostrarToast("Não foi possível remover a lista.");
+      if (minha()) get().mostrarToast("Não foi possível remover a lista.");
     } finally {
-      const restante = new Set(get().colecaoOcupada);
-      restante.delete(nome);
-      set({ colecaoOcupada: restante });
+      if (minha()) {
+        const restante = new Set(get().colecaoOcupada);
+        restante.delete(nome);
+        set({ colecaoOcupada: restante });
+      }
     }
   },
 });
