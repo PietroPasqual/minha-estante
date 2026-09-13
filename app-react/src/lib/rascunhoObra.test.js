@@ -31,6 +31,21 @@ describe("rascunho do formulário de obra", () => {
     expect(lerRascunhoObra(chave, 2_000)).toBeNull();
   });
 
+  it("separa o cadastro em branco de cada obra e adaptação da descoberta", () => {
+    const contextos = [
+      {},
+      { name: "Frieren", tipo: "manga" },
+      { name: "Frieren", tipo: "anime" },
+      { name: "Berserk", tipo: "manga" },
+      { name: "進撃の巨人", tipo: "manga" },
+      { name: "呪術廻戦", tipo: "manga" },
+    ];
+    expect(new Set(contextos.map((o) => chaveRascunhoObra("u1", o))).size).toBe(contextos.length);
+    expect(chaveRascunhoObra("u1", { name: " Frieren ", tipo: "anime" })).toBe(
+      chaveRascunhoObra("u1", { name: "Frieren", tipo: "anime" })
+    );
+  });
+
   it("descarta rascunho vencido ou corrompido sem lançar", () => {
     const chave = chaveRascunhoObra("u1", {});
     salvarRascunhoObra(chave, { nome: "Antiga" }, 1);

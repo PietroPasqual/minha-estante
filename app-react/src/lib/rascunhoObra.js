@@ -5,10 +5,21 @@ const VALIDADE = 7 * 24 * 60 * 60 * 1000;
 
 // O usuário faz parte da chave para um rascunho nunca aparecer na conta
 // de outra pessoa que use o mesmo navegador. Na edição, cada obra tem a
-// sua própria gaveta; na criação há uma gaveta única por conta.
+// sua própria gaveta. O cadastro em branco mantém a chave antiga, mas
+// cada obra trazida pela descoberta tem um contexto separado por tipo
+// e título. Não removemos pontuação ou ideogramas: isto identifica um
+// preenchimento específico, não é uma busca aproximada por nome.
 export const chaveRascunhoObra = (userId, formAberto) => {
   if (!userId || !formAberto) return null;
-  const contexto = formAberto.id ? `editar:${formAberto.id}` : "nova";
+  const nome = String(formAberto.name || "")
+    .trim()
+    .normalize("NFC");
+  const origem = nome ? JSON.stringify([formAberto.tipo || "manga", nome]) : null;
+  const contexto = formAberto.id
+    ? `editar:${formAberto.id}`
+    : origem
+      ? `descoberta:${origem}`
+      : "nova";
   return `${PREFIXO}:${userId}:${contexto}`;
 };
 

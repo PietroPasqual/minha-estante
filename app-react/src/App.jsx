@@ -18,6 +18,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import PortaDeEntrada from "./features/auth/PortaDeEntrada";
 import ObraForm from "./features/estante/ObraForm";
 import { adiar } from "./lib/adiado";
+import { chaveRascunhoObra } from "./lib/rascunhoObra";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Guia, da roleta, etc.
@@ -144,7 +145,7 @@ export default function App() {
               erro aqui não fechava só o formulário, apagava a tela */}
           {formAberto && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharForm()}>
-              <ObraForm key={formAberto.id || "nova"} />
+              <ObraForm key={chaveRascunhoObra(user?.id, formAberto)} />
             </ErrorBoundary>
           )}
           {statsAberto && (

@@ -23,6 +23,7 @@
 import * as socialService from "../services/socialService";
 import { escrever, ler } from "../lib/armazenamento";
 import { ABAS } from "../lib/helpers";
+import { estaArquivada } from "../lib/arquivo";
 import { IDIOMA_PADRAO } from "../lib/i18n";
 
 let toastTimer = null;
@@ -349,7 +350,22 @@ export const criarUiSlice = (set, get) => ({
     // Status desconhecido (ou obra sem status) deixa a aba como estava, em
     // vez de mandar para "todos" e desfazer um filtro que ninguém pediu.
     if (ABAS.some((a) => a.id === obra.status)) get().setAba(obra.status);
-    set({ ...AO_TROCAR_DE_TELA, secao: "lib", formAberto: obra });
+    // Chegar a uma obra é uma navegação explícita: nenhum recorte antigo
+    // pode escondê-la quando a ficha fechar. Só muda a visão do arquivo,
+    // nunca as tags da obra. A consulta do catálogo e o modo de exibição
+    // continuam como estavam para a pessoa poder retomar a descoberta.
+    escrever("estante:filtro-tipo", "");
+    set({
+      ...AO_TROCAR_DE_TELA,
+      secao: "lib",
+      formAberto: obra,
+      busca: "",
+      filtroTipo: "",
+      tagsAtivas: [],
+      notaMin: 0,
+      pastaAberta: null,
+      mostrarArquivadas: estaArquivada(obra),
+    });
   },
 
   fecharForm: () => set({ formAberto: null }),

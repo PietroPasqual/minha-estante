@@ -86,36 +86,26 @@ let confirmTimer = null;
 const CHAVE_MARCO = "streak:marco";
 
 const pendenteCap = {}; // id -> gravação de capítulo aguardando (agrupa cliques)
-// Os `midia_id` com um insert EM VOO: o segundo toque no mesmo cartão
-// não pode virar uma segunda obra. Ver `adicionarDoCatalogo`.
+// Conta + identidade com uma adição EM VOO. O título segura a busca
+// antes do vínculo; o id resolvido faz busca e listas dividirem a trava.
 const adicionandoDoCatalogo = new Set();
+const travaDoCatalogo = (userId, identidade) => JSON.stringify([userId, identidade]);
 
-// ---------- Adicionar uma mídia à estante: a parte que espera a rede ----------
-// Saiu de dentro do `adicionarDoCatalogo` quando a busca no catálogo
-// entrou: a ação passou a ter duas fases claras — a conferência, que é
-// síncrona e barata, e ESTA, que pode vincular no catálogo, gravar no
-// banco ou cair na fila. Com as duas no mesmo corpo, a trava contra o
-// toque dobrado precisava ser liberada em quatro saídas diferentes.
-//
-// Módulo, e não método da fatia: ela não é chamada de fora, e como função
-// solta o `try/finally` de quem chama fica com uma linha só.
-async function adicionarMidia(get, { midia, nome, user }) {
+function avisarObraExistente(get, midia) {
+  const obra = obraDaMidia(get().obras, midia);
+  if (!obra) return false;
+  get().mostrarToast("Essa obra já está na sua estante.", null, 5000, {
+    label: "Abrir",
+    onClick: () => get().irParaObra(obra),
+  });
+  return true;
+}
+
+// A conferência e o vínculo ficam em `adicionarDoCatalogo`, sob a mesma
+// trava. Esta parte grava no banco ou na fila com a guarda de conta
+// capturada ANTES do vínculo; não inicia uma nova identidade de sessão.
+async function adicionarMidia(get, { midia, nome, user, minha }) {
   const tipo = midia.tipo || "manga";
-
-  // ---------- o vínculo, só agora e só quando falta ----------
-  // A tira das populares já traz `midia_id`: a linha existe, e não há o
-  // que perguntar. O resultado de uma busca não tem — o catálogo externo
-  // respondeu, mas ninguém ainda criou a linha em `midias`.
-  //
-  // Criá-la AQUI, e não ao listar, é a diferença entre cadastrar a obra
-  // que a pessoa escolheu e cadastrar as vinte que passaram na frente
-  // dela. É exatamente o que o formulário faz quando alguém escolhe uma
-  // sugestão, e usa a mesma função.
-  //
-  // Falhar aqui não impede nada: o `vincular` devolve `null` para
-  // offline, catálogo fora do ar ou SQL não rodado, e a obra é salva sem
-  // vínculo — como as 756 que já vivem assim.
-  const midiaId = midia.midia_id || (midia.sugestao ? await vincular(midia.sugestao, tipo) : null);
 
   const obra = {
     user_id: user.id,
@@ -125,7 +115,7 @@ async function adicionarMidia(get, { midia, nome, user }) {
     status: "comecar",
     cover_url: midia.capa_url || null,
     // Nulo é valor legítimo: a estante inteira funciona sem vínculo.
-    midia_id: midiaId || null,
+    midia_id: midia.midia_id || null,
   };
 
   // ---------- sem rede, vai para a gaveta ----------
@@ -162,7 +152,6 @@ async function adicionarMidia(get, { midia, nome, user }) {
   // outra conta — e aí este `definirObras` poria a obra de quem saiu
   // na estante de quem entrou, e o cache guardaria a mistura. Ver
   // lib/conta.js.
-  const minha = guardaDeConta(get);
   try {
     const nova = await estanteService.criarObra(obra);
     if (!minha()) return;
@@ -1519,8 +1508,11 @@ export const criarEstanteSlice = (set, get) => ({
   // terminada quando ela não está. O botão de buscar capítulos pergunta
   // ao catálogo e acerta; aqui fica nulo, como em qualquer obra nova.
   adicionarDoCatalogo: async (midia) => {
-    const { user, obras } = get();
+    const { user } = get();
     if (!midia || !user) return;
+    // Antes do PRIMEIRO await: vincular também espera rede. Capturar
+    // só antes do insert passaria a proteger a conta que acabou de entrar.
+    const minha = guardaDeConta(get);
 
     const nome = (midia.titulo || "").trim();
 
@@ -1570,29 +1562,38 @@ export const criarEstanteSlice = (set, get) => ({
     // A chave é a IDENTIDADE da mídia, e não o `midia_id` cru: resultado
     // de busca não tem id, e `has(undefined)` deixaria a trava aberta
     // justamente no caminho mais lento (o que ainda vai vincular).
-    const trava = chaveDaMidia(midia);
+    const trava = travaDoCatalogo(user.id, chaveDaMidia(midia));
     if (adicionandoDoCatalogo.has(trava)) return;
-
-    const repetida = obraDaMidia(obras, midia);
-    if (repetida) {
-      // O aviso leva a obra junto: quem tocou em "＋ Quero começar" numa
-      // obra que já tinha quer chegar nela, e não ser informado do
-      // engano. É o mesmo destino do botão da tira nesse estado.
-      get().mostrarToast("Essa obra já está na sua estante.", null, 5000, {
-        label: "Abrir",
-        onClick: () => get().irParaObra(repetida),
-      });
-      return;
-    }
+    if (avisarObraExistente(get, midia)) return;
 
     // A trava é tomada ANTES do vínculo: ele pode levar até oito segundos
     // (ver `midiasService`), e é a janela mais larga que esta ação tem
     // para receber um segundo toque.
     adicionandoDoCatalogo.add(trava);
+    const travas = [trava];
     try {
-      await adicionarMidia(get, { midia, nome, user });
+      // Vincular só na escolha, nunca ao listar. Falha continua sendo
+      // `null`, permitindo salvar sem catálogo, inclusive offline.
+      const midiaId =
+        midia.midia_id ||
+        (midia.sugestao ? await vincular(midia.sugestao, midia.tipo || "manga") : null);
+      if (!minha()) return;
+      const resolvida = { ...midia, midia_id: midiaId };
+
+      // A estante pode ter mudado durante a espera, e o id pode revelar
+      // uma obra já salva com outro nome. A conferência inicial não basta.
+      if (avisarObraExistente(get, resolvida)) return;
+      if (midiaId) {
+        const canonica = travaDoCatalogo(user.id, midiaId);
+        if (canonica !== trava) {
+          if (adicionandoDoCatalogo.has(canonica)) return;
+          adicionandoDoCatalogo.add(canonica);
+          travas.push(canonica);
+        }
+      }
+      await adicionarMidia(get, { midia: resolvida, nome, user, minha });
     } finally {
-      adicionandoDoCatalogo.delete(trava);
+      for (const chave of travas) adicionandoDoCatalogo.delete(chave);
     }
   },
 
