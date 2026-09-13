@@ -302,6 +302,143 @@ describe("adicionarDoCatalogo", () => {
   // Recusá-lo contrariaria a regra que o `midiasService` escreve no
   // próprio cabeçalho — nada pode impedir alguém de salvar uma obra.
   describe("mídia sem vínculo", () => {
+    const resultado = (titulo = "Chainsaw Man") => ({
+      titulo,
+      tipo: "manga",
+      sugestao: { titulo, ids: { anilist: "105778" } },
+    });
+
+    it.each([true, false])(
+      "troca de conta durante o vínculo não grava nem enfileira na conta nova (online: %s)",
+      async (online) => {
+        let resolver;
+        vincular.mockImplementationOnce(
+          () =>
+            new Promise((r) => {
+              resolver = r;
+            })
+        );
+        const pendente = useStore.getState().adicionarDoCatalogo(resultado());
+        useStore.setState({ user: { id: "u2" }, obras: [], toast: null });
+        semRede(online);
+        resolver("m1");
+        await pendente;
+        expect(criarObra).not.toHaveBeenCalled();
+        expect(filaLer()).toHaveLength(0);
+        expect(useStore.getState().obras).toEqual([]);
+        expect(aviso()).toBe("");
+        expect(publicarAtividades).not.toHaveBeenCalled();
+      }
+    );
+
+    it("logout durante o vínculo também abandona a operação", async () => {
+      let resolver;
+      vincular.mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolver = r;
+          })
+      );
+      const pendente = useStore.getState().adicionarDoCatalogo(resultado());
+      useStore.setState({ user: null });
+      resolver(null);
+      await pendente;
+      expect(criarObra).not.toHaveBeenCalled();
+      expect(filaLer()).toHaveLength(0);
+    });
+
+    it("uma adição pendente não bloqueia a mesma obra de outra conta", async () => {
+      let resolver;
+      vincular.mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolver = r;
+          })
+      );
+      const primeira = useStore.getState().adicionarDoCatalogo(resultado());
+      useStore.setState({ user: { id: "u2" }, obras: [] });
+      await useStore.getState().adicionarDoCatalogo(resultado());
+      resolver("m1");
+      await primeira;
+      expect(criarObra).toHaveBeenCalledTimes(1);
+      expect(criarObra.mock.calls[0][0].user_id).toBe("u2");
+    });
+
+    it("reconfere a estante pelo vínculo resolvido, mesmo com outro título", async () => {
+      const existente = { id: "o1", midia_id: "m1", name: "チェンソーマン", tipo: "manga" };
+      useStore.setState({ obras: [existente] });
+      vincular.mockResolvedValue("m1");
+      await useStore.getState().adicionarDoCatalogo(resultado());
+      expect(criarObra).not.toHaveBeenCalled();
+      expect(aviso()).toContain("já está na sua estante");
+      useStore.getState().toast.acao.onClick();
+      expect(useStore.getState().formAberto).toBe(existente);
+    });
+
+    it("reconfere uma obra que entrou na estante durante o vínculo, mesmo se ele falhar", async () => {
+      let resolver;
+      vincular.mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolver = r;
+          })
+      );
+      const pendente = useStore.getState().adicionarDoCatalogo(resultado());
+      const existente = { id: "o1", name: "Chainsaw Man", tipo: "manga" };
+      useStore.setState({ obras: [existente] });
+      resolver(null);
+      await pendente;
+      expect(criarObra).not.toHaveBeenCalled();
+      expect(useStore.getState().obras).toEqual([existente]);
+    });
+
+    it("duas buscas por títulos diferentes seguram o mesmo vínculo antes do insert terminar", async () => {
+      let resolver;
+      vincular.mockResolvedValue("m1");
+      criarObra.mockImplementationOnce(
+        (o) =>
+          new Promise((r) => {
+            resolver = () => r({ ...o, id: "nova" });
+          })
+      );
+      const primeira = useStore.getState().adicionarDoCatalogo(resultado());
+      await Promise.resolve();
+      await useStore.getState().adicionarDoCatalogo(resultado("チェンソーマン"));
+      resolver();
+      await primeira;
+      expect(criarObra).toHaveBeenCalledTimes(1);
+      expect(useStore.getState().obras).toHaveLength(1);
+    });
+
+    it("libera as travas de título e vínculo após recusa para permitir nova tentativa", async () => {
+      vincular.mockResolvedValue("m1");
+      criarObra.mockRejectedValueOnce(new Error("recusado"));
+      await useStore.getState().adicionarDoCatalogo(resultado());
+      expect(useStore.getState().obras).toHaveLength(0);
+      await useStore.getState().adicionarDoCatalogo(resultado());
+      expect(criarObra).toHaveBeenCalledTimes(2);
+      expect(useStore.getState().obras).toHaveLength(1);
+    });
+
+    it("busca e lista que resolvem para o mesmo vínculo compartilham a trava", async () => {
+      let resolver;
+      criarObra.mockImplementationOnce(
+        (o) =>
+          new Promise((r) => {
+            resolver = () => r({ ...o, id: "nova" });
+          })
+      );
+      const primeira = useStore
+        .getState()
+        .adicionarDoCatalogo({ ...MIDIA, titulo: "チェンソーマン" });
+      vincular.mockResolvedValue("m1");
+      await useStore.getState().adicionarDoCatalogo(resultado());
+      resolver();
+      await primeira;
+      expect(criarObra).toHaveBeenCalledTimes(1);
+      expect(useStore.getState().obras).toHaveLength(1);
+    });
+
     it("sem `midia_id` e sem sugestão: salva a obra sem vínculo", async () => {
       await useStore.getState().adicionarDoCatalogo({
         titulo: "Sem id",

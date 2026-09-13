@@ -10,7 +10,7 @@ vi.mock("../../../services/capitulosService", () => ({
 vi.mock("../../../services/midiasService", () => ({ vincular: vi.fn(async () => null) }));
 
 import { _reiniciar } from "../../../lib/armazenamento";
-import { chaveRascunhoObra, lerRascunhoObra } from "../../../lib/rascunhoObra";
+import { chaveRascunhoObra, lerRascunhoObra, salvarRascunhoObra } from "../../../lib/rascunhoObra";
 import { useStore } from "../../../store/useStore";
 import ObraForm from "../ObraForm";
 
@@ -37,6 +37,43 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("proteção do preenchimento da obra", () => {
+  it("a descoberta não é sobrescrita pelo rascunho de outro cadastro", () => {
+    salvarRascunhoObra(chaveNova(), { nome: "Berserk", tipo: "manga", capa: "outra-capa" });
+    useStore.setState({
+      formAberto: {
+        name: "Frieren",
+        tipo: "anime",
+        cover_url: "https://exemplo/frieren.jpg",
+        status: "comecar",
+      },
+    });
+    render(<ObraForm />);
+
+    expect(screen.getByLabelText("Nome *").value).toBe("Frieren");
+    expect(screen.getByLabelText("Capa (URL)").value).toBe("https://exemplo/frieren.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(lerRascunhoObra(chaveNova())).toMatchObject({ nome: "Berserk" });
+  });
+
+  it("reabrir a mesma descoberta recupera o preenchimento sem contaminar outra", () => {
+    const origem = { name: "Frieren", tipo: "anime", status: "comecar" };
+    useStore.setState({ formAberto: origem });
+    const primeira = render(<ObraForm />);
+    fireEvent.change(screen.getByLabelText("Nome *"), {
+      target: { value: "Frieren — minha edição" },
+    });
+    primeira.unmount();
+
+    useStore.setState({ formAberto: { name: "Berserk", tipo: "manga" } });
+    const outra = render(<ObraForm />);
+    expect(screen.getByLabelText("Nome *").value).toBe("Berserk");
+    outra.unmount();
+
+    useStore.setState({ formAberto: origem });
+    render(<ObraForm />);
+    expect(screen.getByLabelText("Nome *").value).toBe("Frieren — minha edição");
+  });
+
   it("recupera o que foi digitado depois de desmontar e reabrir", () => {
     const primeira = render(<ObraForm />);
     fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Berserk" } });

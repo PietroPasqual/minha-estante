@@ -3,6 +3,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 vi.mock("../services/socialService", () => ({ registrarVisita: vi.fn(async () => {}) }));
 
 import { useStore } from "./useStore";
+import { filtrarObras } from "../lib/filtros";
+import { TAG_ARQUIVO } from "../lib/arquivo";
 
 // ---------- "vá para esta obra", vindo de fora da estante ----------
 // A seção "Em alta" precisava de um destino para o "Abrir na minha
@@ -19,6 +21,48 @@ beforeEach(() => {
 });
 
 describe("irParaObra", () => {
+  it.each([false, true])(
+    "deixa o destino visível mesmo com filtros, pasta e arquivo incompatíveis (arquivada: %s)",
+    (arquivada) => {
+      const obra = { ...OBRA, tipo: "anime", tags: arquivada ? [TAG_ARQUIVO] : [] };
+      useStore.setState({
+        obras: [obra],
+        busca: "outro título",
+        filtroTipo: "livro",
+        tagsAtivas: ["terror"],
+        notaMin: 9,
+        pastaAberta: "outra pasta",
+        mostrarArquivadas: !arquivada,
+        buscaCatalogo: "Frieren",
+        tipoCatalogo: "anime",
+        viewMode: "compacto",
+        ordem: "az",
+      });
+      useStore.getState().irParaObra(obra);
+      useStore.getState().fecharForm();
+      const s = useStore.getState();
+      expect(
+        filtrarObras(s.obras, {
+          aba: s.aba,
+          busca: s.busca,
+          tipo: s.filtroTipo,
+          tags: s.tagsAtivas,
+          notaMin: s.notaMin,
+          mostrarArquivadas: s.mostrarArquivadas,
+        })
+      ).toEqual([obra]);
+      expect(s.pastaAberta).toBeNull();
+      expect(s.obras[0].tags).toEqual(obra.tags);
+      expect(s).toMatchObject({
+        buscaCatalogo: "Frieren",
+        tipoCatalogo: "anime",
+        viewMode: "compacto",
+        ordem: "az",
+      });
+      expect(localStorage.getItem("estante:filtro-tipo")).toBe("");
+    }
+  );
+
   it("volta para a estante com a ficha da obra aberta", () => {
     useStore.getState().irParaObra(OBRA);
 
