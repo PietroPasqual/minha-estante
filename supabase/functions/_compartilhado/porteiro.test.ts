@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   criarCache,
   criarLimite,
@@ -54,7 +54,9 @@ describe("o método", () => {
 // ---------- quem está chamando ----------
 describe("identificar quem chama", () => {
   it("com sessão, é a conta", () => {
-    const req = pedido({ headers: { authorization: `Bearer ${jwt({ sub: "u1" })}` } });
+    const req = pedido({
+      headers: { authorization: `Bearer ${jwt({ sub: "u1" })}` },
+    });
     expect(identificarChamador(req)).toBe("u:u1");
   });
 
@@ -67,7 +69,9 @@ describe("identificar quem chama", () => {
   // O `x-forwarded-for` acumula os proxies do caminho; o cliente é o
   // primeiro.
   it("com vários proxies, fica o primeiro", () => {
-    const req = pedido({ headers: { "x-forwarded-for": "1.2.3.4, 10.0.0.1, 10.0.0.2" } });
+    const req = pedido({
+      headers: { "x-forwarded-for": "1.2.3.4, 10.0.0.1, 10.0.0.2" },
+    });
     expect(identificarChamador(req)).toBe("ip:1.2.3.4");
   });
 
@@ -121,6 +125,49 @@ describe("o limite por chamador", () => {
 
 // ---------- tamanho da entrada ----------
 describe("o corpo da requisição", () => {
+  it("mede o limite em bytes, inclusive para texto multibyte", async () => {
+    const corpo = JSON.stringify({ nome: "á".repeat(2500) });
+    expect(corpo.length).toBeLessThan(4096);
+    expect(await lerCorpo(pedido({ corpo }))).toEqual({ excedeu: true });
+  });
+
+  it("interrompe o fluxo quando excede o limite sem consumir o resto", async () => {
+    const cancel = vi.fn();
+    let produzidos = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        produzidos++;
+        controller.enqueue(new Uint8Array(4096));
+        if (produzidos === 100) controller.close();
+      },
+      cancel,
+    });
+    const req = new Request("https://x/buscar", {
+      method: "POST",
+      body,
+      duplex: "half",
+    } as RequestInit);
+    expect(await lerCorpo(req)).toEqual({ excedeu: true });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(produzidos).toBeLessThan(100);
+  });
+
+  it("decodifica caracteres divididos entre pedaços do fluxo", async () => {
+    const bytes = new TextEncoder().encode(JSON.stringify({ nome: "Ação 📚" }));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const byte of bytes) controller.enqueue(new Uint8Array([byte]));
+        controller.close();
+      },
+    });
+    const req = new Request("https://x/buscar", {
+      method: "POST",
+      body,
+      duplex: "half",
+    } as RequestInit);
+    expect(await lerCorpo(req)).toEqual({ dados: { nome: "Ação 📚" } });
+  });
+
   it("um termo normal passa", async () => {
     const r = await lerCorpo(pedido({ corpo: JSON.stringify({ nome: "Frieren" }) }));
     expect(r).toEqual({ dados: { nome: "Frieren" } });

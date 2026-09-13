@@ -18,6 +18,7 @@ import * as estanteService from "../services/estanteService";
 import { registrarLeituraNoBanco } from "../services/statsService";
 import { publicarAtividades } from "../services/feedService";
 import { trocarVarias } from "../lib/obras";
+import { guardaDeConta } from "../lib/conta";
 import { estaOffline, filaAdd, filaConta, filaEnviar, filaTamanho } from "../lib/fila";
 
 export const criarSyncSlice = (set, get) => ({
@@ -48,9 +49,10 @@ export const criarSyncSlice = (set, get) => ({
   // ficar é não haver conta (ver `filaAdd`); quem quiser reagir a isso
   // tem a resposta, e quem pediu silêncio — o `publicarNoFeed` — segue
   // ignorando, que é o contrato dele.
-  enfileirar: (op) => {
+  enfileirar: (op, dono = get().user?.id || null) => {
     filaConta(get().user?.id || null);
-    const guardou = filaAdd(op) !== false;
+    const guardou = filaAdd(op, dono) !== false;
+    if (dono !== (get().user?.id || null)) return guardou;
     set({ pendentes: filaTamanho() });
 
     // ---------- avisa na virada, e não a cada vez ----------
@@ -77,6 +79,7 @@ export const criarSyncSlice = (set, get) => ({
     // Mesma razão do `enfileirar`: quem envia confirma de quem é a fila
     // no instante do envio, e não no instante em que a sessão mudou.
     filaConta(user.id);
+    const minha = guardaDeConta(get);
 
     const { enviados, remapeados } = await filaEnviar({
       criar: estanteService.criarObra,
@@ -91,6 +94,7 @@ export const criarSyncSlice = (set, get) => ({
       atividade: (ev) => publicarAtividades([ev]),
     });
 
+    if (!minha()) return;
     if (Object.keys(remapeados).length) {
       // `remapeados` já é id-antigo -> id-novo, que é exatamente a forma
       // que `trocarVarias` espera, só que o valor é o id cru

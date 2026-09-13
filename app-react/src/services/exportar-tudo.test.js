@@ -4,9 +4,10 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 // se a exportação traz os dados da pessoa ou os de mais alguém.
 const pedidos = [];
 let respostaDe = {};
+let limiteServidor = 1000;
 
 const construtor = (tabela) => {
-  const estado = { tabela, eq: null, or: null };
+  const estado = { tabela, eq: null, or: null, inicio: 0, fim: 999, ordem: [] };
   const alvo = {
     select() {
       return alvo;
@@ -19,10 +20,27 @@ const construtor = (tabela) => {
       estado.or = expr;
       return alvo;
     },
+    order(coluna) {
+      estado.ordem.push(coluna);
+      return alvo;
+    },
+    range(inicio, fim) {
+      estado.inicio = inicio;
+      estado.fim = fim;
+      return alvo;
+    },
     then(resolve) {
       pedidos.push(estado);
       const r = respostaDe[tabela] ?? { data: [], error: null };
-      return Promise.resolve(r).then(resolve);
+      const resposta = typeof r === "function" ? r(estado) : r;
+      return Promise.resolve({
+        ...resposta,
+        data:
+          resposta.data?.slice(
+            estado.inicio,
+            Math.min(estado.fim + 1, estado.inicio + limiteServidor)
+          ) ?? null,
+      }).then(resolve);
     },
   };
   return alvo;
@@ -46,11 +64,36 @@ const U = "u1";
 beforeEach(() => {
   pedidos.length = 0;
   respostaDe = {};
+  limiteServidor = 1000;
   baixarArquivo.mockClear();
   baixarArquivo.mockReturnValue(true);
 });
 
 const pedidoDe = (tabela) => pedidos.find((p) => p.tabela === tabela);
+
+it.each([1000, 100])(
+  "exporta todas as linhas mesmo com teto de %s por resposta",
+  async (limite) => {
+    limiteServidor = limite;
+    const obras = Array.from({ length: 1205 }, (_, i) => ({ id: String(i), name: `Obra ${i}` }));
+    respostaDe.obras = { data: obras, error: null };
+    const arquivo = await reunirTodosOsDados(U);
+    expect(arquivo.dados.obras).toEqual(obras);
+    expect(arquivo.contagem.obras).toBe(1205);
+    expect(arquivo.completo).toBe(true);
+    expect(pedidos.filter((p) => p.tabela === "obras").every((p) => p.eq?.[1] === U)).toBe(true);
+  }
+);
+
+it("erro numa página posterior impede anunciar a exportação como completa", async () => {
+  respostaDe.mensagens = (estado) =>
+    estado.inicio === 0
+      ? { data: Array.from({ length: 500 }, (_, i) => ({ id: String(i) })), error: null }
+      : { data: null, error: { code: "42501" } };
+  const arquivo = await reunirTodosOsDados(U);
+  expect(arquivo.completo).toBe(false);
+  expect(arquivo.incompleto).toEqual([expect.objectContaining({ o_que: "mensagens" })]);
+});
 
 // ---------- levar os próprios dados embora ----------
 // A única exportação que existia levava as obras. Perfil, anotações,
@@ -114,7 +157,7 @@ describe("quando uma tabela falha", () => {
     respostaDe.obras = { data: [{ id: "o1" }], error: null };
     const a = await reunirTodosOsDados(U);
     expect(a.dados.obras).toHaveLength(1);
-    expect(pedidos).toHaveLength(FONTES.length);
+    expect(new Set(pedidos.map((p) => p.tabela)).size).toBe(FONTES.length);
   });
 
   it("e o arquivo diz que está incompleto, e qual faltou", async () => {

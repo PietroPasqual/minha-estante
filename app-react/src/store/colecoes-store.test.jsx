@@ -38,6 +38,66 @@ const montar = (p = {}) =>
 
 const linhas = () => useStore.getState().colecoes;
 
+describe("respostas concorrentes das coleções", () => {
+  it("publicar duas pastas preserva as duas respostas", async () => {
+    const resolver = {};
+    definirVisibilidadeColecao.mockImplementation(
+      (_u, nome) =>
+        new Promise((r) => {
+          resolver[nome] = r;
+        })
+    );
+    const a = useStore.getState().definirColecao("A", "perfil");
+    const b = useStore.getState().definirColecao("B", "perfil");
+    resolver.A({ nome: "A", visibilidade: "perfil" });
+    await a;
+    resolver.B({ nome: "B", visibilidade: "perfil" });
+    await b;
+    expect(
+      linhas()
+        .map((c) => c.nome)
+        .sort()
+    ).toEqual(["A", "B"]);
+  });
+
+  it.each(["sucesso", "erro"])("a busca antiga não altera a conta nova: %s", async (resultado) => {
+    let resolver, rejeitar;
+    listarColecoes.mockImplementation(
+      () =>
+        new Promise((r, j) => {
+          resolver = r;
+          rejeitar = j;
+        })
+    );
+    const busca = useStore.getState().carregarColecoes(true);
+    useStore.getState().setUser({ id: "outra" });
+    useStore.setState({ colecoes: [{ nome: "Da outra conta" }] });
+    if (resultado === "erro") rejeitar(new Error("offline"));
+    else resolver([PUBLICADA]);
+    await busca;
+    expect(linhas()).toEqual([{ nome: "Da outra conta" }]);
+  });
+
+  it("a publicação antiga não libera a trava nem anuncia na conta nova", async () => {
+    let resolver;
+    definirVisibilidadeColecao.mockImplementation(
+      () =>
+        new Promise((r) => {
+          resolver = r;
+        })
+    );
+    const gravacao = useStore.getState().definirColecao("Berserk", "link");
+    useStore.getState().setUser({ id: "outra" });
+    const publicarNoFeed = vi.fn();
+    useStore.setState({ colecoes: [], colecaoOcupada: new Set(["Berserk"]), publicarNoFeed });
+    resolver(PUBLICADA);
+    await gravacao;
+    expect(linhas()).toEqual([]);
+    expect(useStore.getState().colecaoOcupada.has("Berserk")).toBe(true);
+    expect(publicarNoFeed).not.toHaveBeenCalled();
+  });
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   listarColecoes.mockImplementation(async () => []);
