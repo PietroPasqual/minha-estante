@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { ABAS_SOCIAIS, MODAIS, SECOES, ehPublica, escreverRota, lerRota, normalizar } from "./rota";
+import {
+  ABAS_SOCIAIS,
+  MODAIS,
+  PAINEIS_CONFIG,
+  SECOES,
+  ehPublica,
+  escreverRota,
+  lerRota,
+  normalizar,
+} from "./rota";
 
 // ---------- ida e volta ----------
 // A garantia que sustenta o hook inteiro: o que o endereço diz e o que a
@@ -178,5 +187,57 @@ describe("a seção Em alta", () => {
   it("`alta` deixou de ser aba", () => {
     expect(ABAS_SOCIAIS).not.toContain("alta");
     expect(SECOES).toContain("alta");
+  });
+});
+
+// ---------- a subtela de Configurações ----------
+// A aba Configurações virou um índice com seis painéis, e cada painel é
+// um degrau no histórico: o Voltar do aparelho tem de fechar o painel e
+// cair no índice, não sair do Perfil. Para isso ele entra no endereço —
+// e entra com as mesmas três regras da aba social: saneado, só dentro
+// da seção dele, e sem encostar no que não é nosso.
+describe("a subtela de Configurações no endereço", () => {
+  it("cada painel sobrevive à ida e à volta", () => {
+    for (const config of PAINEIS_CONFIG) {
+      const rota = { secao: "perfil", config };
+      expect(lerRota(escreverRota(rota))).toEqual(normalizar(rota));
+      expect(escreverRota(rota)).toBe(`?secao=perfil&config=${config}`);
+    }
+  });
+
+  // Um link de uma versão futura, ou um nome que já foi renomeado, cai
+  // no índice — que é a tela que sempre existe — e não numa tela vazia.
+  it("valor inválido cai no índice, e o Perfil sobrevive", () => {
+    const rota = lerRota("?secao=perfil&config=inventado");
+    expect(rota.config).toBeNull();
+    expect(rota.secao).toBe("perfil");
+    expect(escreverRota({ secao: "perfil", config: "inventado" })).toBe("?secao=perfil");
+  });
+
+  it("`config` só é escrito com `secao=perfil`", () => {
+    expect(escreverRota({ secao: "lib", config: "conta" })).toBe("");
+    expect(escreverRota({ secao: "social", config: "conta" })).toBe("?secao=social");
+    expect(escreverRota({ secao: "alta", config: "dados" })).toBe("?secao=alta");
+  });
+
+  it("e um `?config=` colado fora do perfil é ignorado na leitura", () => {
+    expect(lerRota("?config=conta").config).toBeNull();
+    expect(lerRota("?secao=social&config=conta").config).toBeNull();
+  });
+
+  // As portas públicas são o link que alguém recebeu; o painel passa ao
+  // lado dele sem tocá-lo.
+  it("o parâmetro não quebra `?share=`", () => {
+    const query = escreverRota({ secao: "perfil", config: "privacidade" }, "?share=abc-123");
+    const p = new URLSearchParams(query);
+    expect(p.get("share")).toBe("abc-123");
+    expect(p.get("config")).toBe("privacidade");
+    expect(ehPublica(query)).toBe(true);
+  });
+
+  it("não se acumula na escrita", () => {
+    const query = escreverRota({ secao: "perfil", config: "dados" }, "?secao=perfil&config=conta");
+    expect(query.match(/config=/g)).toHaveLength(1);
+    expect(new URLSearchParams(query).get("config")).toBe("dados");
   });
 });

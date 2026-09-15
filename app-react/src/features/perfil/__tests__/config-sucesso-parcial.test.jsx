@@ -16,6 +16,7 @@ vi.mock("../../../services/perfilService", () => ({
 import * as perfilService from "../../../services/perfilService";
 import { useStore } from "../../../store/useStore";
 import ConfiguracoesTab from "../ConfiguracoesTab";
+import { avisoParcial } from "../config/useSalvarConta";
 
 // ---------- Auth e `perfis` não são uma transação ----------
 // "Salvar alterações" mexe em dois sistemas: a CONTA (nome, e-mail,
@@ -29,14 +30,24 @@ const aviso = () => {
   return String(t?.msg || t || "");
 };
 
-const montar = ({ email = "eu@x.com" } = {}) => {
+// ---------- a navegação mudou; o comportamento, não ----------
+// A aba virou um índice com painéis: a senha mora em "Segurança" e o
+// nome, o e-mail e a bio em "Sua conta". Cada teste abre o painel em que
+// os campos dele estão — pelo índice, como a pessoa faria — e o resto
+// continua igual, porque as regras moram num hook só (`useSalvarConta`).
+const montar = ({ email = "eu@x.com", painel = "seguranca" } = {}) => {
   useStore.setState({
     user: { id: "u1", email, user_metadata: { display_name: "Pietro" } },
     perfil: { user_id: "u1", username: "pietro", bio: "" },
     toast: null,
     saindo: false,
+    painelConfig: null,
   });
-  return render(<ConfiguracoesTab />);
+  const tela = render(<ConfiguracoesTab />);
+  fireEvent.click(
+    screen.getByRole("button", { name: painel === "conta" ? "Sua conta" : "Segurança" })
+  );
+  return tela;
 };
 
 // Por id, e não por rótulo: "E-mail da conta" e "Confirmar nova senha"
@@ -117,26 +128,29 @@ describe("a conta muda e o perfil falha", () => {
   });
 
   it("com o e-mail, o aviso fala do e-mail", async () => {
-    montar();
-    digitar("p-atual", "velha123");
+    montar({ painel: "conta" });
+    // O campo de senha atual só aparece depois que o e-mail muda.
     digitar("p-email", "outro@x.com");
+    digitar("p-atual", "velha123");
     salvar();
     await waitFor(() => expect(aviso()).toMatch(/seu e-mail já foi alterado/i));
   });
 
-  it("senha e e-mail juntos aparecem os dois", async () => {
-    montar();
-    digitar("p-atual", "velha123");
-    digitar("p-email", "outro@x.com");
-    digitar("p-pass", "NovaSenha1");
-    digitar("p-pass2", "NovaSenha1");
-    salvar();
-    await waitFor(() => expect(aviso()).toMatch(/sua senha e seu e-mail já foram alterados/i));
+  // Senha e e-mail deixaram de caber numa tela só (um mora em Segurança,
+  // o outro em Sua conta), então a combinação não nasce mais de um
+  // clique. A mensagem continua existindo para ela — a função é uma só
+  // para os dois painéis —, e é aqui que se garante que ela ainda sabe
+  // dizer as duas coisas com a concordância certa.
+  it("senha e e-mail juntos aparecem os dois", () => {
+    expect(avisoParcial({ senha: true, email: true })).toMatch(
+      /sua senha e seu e-mail já foram alterados/i
+    );
+    expect(avisoParcial({ senha: true, email: true })).toMatch(/perfil.*não foi salvo/i);
   });
 
   // Sem senha nem e-mail, o que já foi para o Auth é o nome da conta.
   it("só o nome: o aviso fala do nome da conta", async () => {
-    montar();
+    montar({ painel: "conta" });
     digitar("p-name", "Pietro Novo");
     salvar();
     await waitFor(() => expect(aviso()).toMatch(/o nome da conta já foi alterado/i));
@@ -174,7 +188,7 @@ describe("a senha nova é conferida antes de sair da tela", () => {
 // pode reentrar na conta. Isso não pedia confirmação nenhuma.
 describe("reautenticação para trocar o e-mail", () => {
   it("sem a senha atual, a troca nem sai", async () => {
-    montar();
+    montar({ painel: "conta" });
     digitar("p-email", "outro@x.com");
     salvar();
     await waitFor(() => expect(aviso()).toMatch(/digite a senha atual/i));
@@ -183,18 +197,18 @@ describe("reautenticação para trocar o e-mail", () => {
 
   it("senha atual errada barra a troca", async () => {
     perfilService.conferirSenha.mockResolvedValue(false);
-    montar();
-    digitar("p-atual", "chute");
+    montar({ painel: "conta" });
     digitar("p-email", "outro@x.com");
+    digitar("p-atual", "chute");
     salvar();
     await waitFor(() => expect(aviso()).toMatch(/senha atual incorreta/i));
     expect(perfilService.atualizarConta).not.toHaveBeenCalled();
   });
 
   it("com a senha certa, a troca vai", async () => {
-    montar();
-    digitar("p-atual", "velha123");
+    montar({ painel: "conta" });
     digitar("p-email", "outro@x.com");
+    digitar("p-atual", "velha123");
     salvar();
     await waitFor(() => expect(perfilService.atualizarConta).toHaveBeenCalled());
     expect(perfilService.atualizarConta.mock.calls[0][0].novoEmail).toBe("outro@x.com");
@@ -202,7 +216,7 @@ describe("reautenticação para trocar o e-mail", () => {
 
   // Salvar só o nome ou a bio continua sendo um clique, sem senha.
   it("salvar só o perfil não pede senha nenhuma", async () => {
-    montar();
+    montar({ painel: "conta" });
     digitar("p-name", "Pietro Novo");
     salvar();
     await waitFor(() => expect(aviso()).toMatch(/perfil atualizado/i));
@@ -218,7 +232,7 @@ describe("o Auth é relido depois de mudar", () => {
       email: "eu@x.com",
       user_metadata: { display_name: "Pietro Novo" },
     });
-    montar();
+    montar({ painel: "conta" });
     digitar("p-name", "Pietro Novo");
     salvar();
     await waitFor(() =>

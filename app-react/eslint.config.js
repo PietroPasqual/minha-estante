@@ -67,7 +67,7 @@ export default [
       // está certa: isso força uma renderização a mais. Consertar de
       // verdade é derivar o estado da chave que mudou, o que significa
       // reescrever cinco componentes (EstanteAmigo, PerfilAmigo,
-      // Conversa, RoletaModal, ConfiguracoesTab e o hook useSugestoes).
+      // Conversa, RoletaModal, o hook useSalvarConta e o useSugestoes).
       // Isso é tarefa própria, não efeito colateral de instalar o lint.
       "react-hooks/set-state-in-effect": "warn",
 

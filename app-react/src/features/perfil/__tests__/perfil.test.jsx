@@ -52,6 +52,7 @@ describe("Perfil (seção própria)", () => {
       naoLidas: [],
       secao: "perfil",
       abaPerfil: "perfil",
+      painelConfig: null,
       carregando: false,
     });
   });
@@ -70,15 +71,18 @@ describe("Perfil (seção própria)", () => {
     expect(grade.querySelector('[title="Editar Solo Leveling"]')).toBeTruthy();
   });
 
+  // A aba Configurações abre no ÍNDICE (seis categorias); o formulário
+  // da conta fica um toque abaixo, em "Sua conta".
   it("troca para a aba Configurações e mostra o formulário da conta", () => {
     render(<Perfil />);
     fireEvent.click(screen.getByRole("tab", { name: "Configurações" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sua conta" }));
     expect(screen.getByLabelText("Nome de usuário")).toBeTruthy();
     expect(screen.getByLabelText("E-mail da conta")).toBeTruthy();
   });
 
   it("um atalho externo consegue abrir Configurações diretamente", () => {
-    useStore.setState({ abaPerfil: "config" });
+    useStore.setState({ abaPerfil: "config", painelConfig: "conta" });
     render(<Perfil />);
     expect(screen.getByRole("tab", { name: "Configurações" }).getAttribute("aria-selected")).toBe(
       "true"

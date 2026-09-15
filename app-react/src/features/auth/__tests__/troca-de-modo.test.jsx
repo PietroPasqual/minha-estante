@@ -14,7 +14,9 @@ import AuthScreen from "../AuthScreen";
 
 afterEach(cleanup);
 
-const trocar = (nome) => fireEvent.click(screen.getByRole("button", { name: nome }));
+// As abas do topo do cartão: `role="tab"`, e não mais o "Não tem
+// conta? Criar conta" do rodapé. O que a troca faz não mudou.
+const trocar = (nome) => fireEvent.click(screen.getByRole("tab", { name: nome }));
 
 // ---------- trocar de modo virava a tela e não avisava ninguém ----------
 // Dois campos aparecem ou somem, o título muda, o botão muda de texto — e
@@ -56,6 +58,20 @@ describe("a troca entre entrar e criar conta", () => {
     expect(document.querySelector('.sr-only[role="status"]').textContent).toMatch(/criar conta/i);
     trocar(/^Entrar$/);
     expect(document.querySelector('.sr-only[role="status"]').textContent).toMatch(/entrar/i);
+  });
+
+  // ---------- as abas dizem qual está escolhida ----------
+  // E tocar na que já está escolhida não é troca: nem anuncia, nem apaga
+  // mensagem, nem mexe no foco.
+  it("a aba escolhida é a do modo, e tocar nela de novo não faz nada", () => {
+    render(<AuthScreen />);
+    const entrar = screen.getByRole("tab", { name: /^Entrar$/ });
+    const criar = screen.getByRole("tab", { name: /^Criar conta$/ });
+    expect(entrar.getAttribute("aria-selected")).toBe("true");
+    expect(criar.getAttribute("aria-selected")).toBe("false");
+    fireEvent.click(entrar);
+    expect(document.activeElement).toBe(document.body);
+    expect(document.querySelector('.sr-only[role="status"]').textContent).toBe("");
   });
 
   // O que não pode: o clique esperar a animação. `setModo` é síncrono, e

@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen } from "@testing-library/react";
 import AuthScreen from "../AuthScreen";
+import { BORDAO, TAGLINE } from "../../../lib/apresentacao";
 
 vi.mock("../../../services/authService", () => ({
   login: vi.fn(async () => ({})),
@@ -63,6 +64,17 @@ describe("a vitrine não atrapalha quem veio entrar", () => {
     render(<AuthScreen />);
     expect(screen.getByPlaceholderText(/voce@email\.com/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: /entrar/i })).toBeTruthy();
+  });
+
+  // A frase da vitrine é a da recepção, na mesma ordem: o bordão em cima
+  // e a tagline embaixo. Quem entra direto no login vê a mesma promessa
+  // de quem passou pela apresentação.
+  it("a frase é o bordão, com a tagline embaixo", () => {
+    comLargura(true);
+    const { container } = render(<AuthScreen />);
+    const frase = container.querySelector(".auth-vitrine-frase");
+    expect(frase.textContent).toBe(BORDAO);
+    expect(frase.nextElementSibling.textContent).toBe(TAGLINE);
   });
 
   // Os cards são argumento visual, não conteúdo: para quem usa leitor de

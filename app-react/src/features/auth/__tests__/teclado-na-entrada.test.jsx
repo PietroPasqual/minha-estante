@@ -133,22 +133,28 @@ describe("a árvore de títulos não pula degrau", () => {
     return erros;
   };
 
-  it("a apresentação vai de H1 a H3 passando pelo H2", () => {
+  it("a apresentação vai de H1 a H4 passando pelo H2 e pelo H3", () => {
     const { container } = render(<Apresentacao aoEntrar={() => {}} />);
     const lista = titulos(container);
     expect(lista[0].nivel, "a marca deixou de ser o H1").toBe(1);
-    // A tagline é o H2 porque ela É a seção: a promessa da página, o que
-    // o Google mostra, e o único ponto de ousadia que o E7 deixou.
+    // O bordão é o H2 porque ele É a seção: a frase principal da página,
+    // o maior texto da tela. (Foi a tagline até o bordão chegar; ela
+    // desceu para explicação, num parágrafo.)
     expect(lista[1].nivel, "o hero perdeu o H2 e a página voltou a não ter estrutura").toBe(2);
     expect(semDegrauPulado(lista), "a apresentação pula um nível").toEqual([]);
   });
 
-  it("e os seis destaques são títulos de verdade, não `span` com cara de título", () => {
+  // Eram `h3` soltos embaixo do bordão. O grupo ganhou um `h3` com nome
+  // ("O que dá para fazer") e os seis desceram para `h4` — continuam
+  // títulos de verdade, e não `span` com cara de título, só um degrau
+  // abaixo do nome da lista.
+  it("e os seis destaques são títulos de verdade, um degrau abaixo do grupo", () => {
     const { container } = render(<Apresentacao aoEntrar={() => {}} />);
     const nomes = container.querySelectorAll(".apresenta-nome");
     expect(nomes.length, "os destaques sumiram").toBe(6);
     for (const n of nomes)
-      expect(n.tagName, `"${n.textContent}" voltou a ser um ${n.tagName}`).toBe("H3");
+      expect(n.tagName, `"${n.textContent}" voltou a ser um ${n.tagName}`).toBe("H4");
+    expect(container.querySelector("h3.apresenta-grupo"), "o grupo perdeu o título").toBeTruthy();
   });
 
   for (const [nome, modo] of [

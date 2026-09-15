@@ -13,8 +13,13 @@ const gravarToken = vi.fn();
 let adiarProximaGravacao = null; // { promise } | null — usado só no teste da corrida
 let sinalLeitura = null; // função chamada assim que uma leitura (buscarPerfil) roda
 
+// O Auth só entra para o `sairDosOutrosAparelhos`: o dublê registra o
+// escopo pedido, que é a única coisa que aquela função decide.
+const signOut = vi.fn(async () => ({ error: null }));
+
 vi.mock("../lib/supabase", () => ({
   sb: {
+    auth: { signOut: (...a) => signOut(...a) },
     from: (tabela) => ({
       select: () => ({
         eq: () => ({
@@ -63,7 +68,7 @@ vi.mock("../lib/supabase", () => ({
   },
 }));
 
-import { buscarPerfil, salvarPerfil, salvarTitulo } from "./perfilService";
+import { buscarPerfil, salvarPerfil, salvarTitulo, sairDosOutrosAparelhos } from "./perfilService";
 
 beforeEach(() => {
   banco = null;
@@ -72,6 +77,25 @@ beforeEach(() => {
   gravarToken.mockClear();
   adiarProximaGravacao = null;
   sinalLeitura = null;
+  signOut.mockClear();
+  signOut.mockResolvedValue({ error: null });
+});
+
+// ---------- sair dos outros aparelhos ----------
+// O escopo é a decisão inteira desta função: `"global"` derrubaria a
+// sessão de quem pediu também, e um `signOut()` sem escopo é local — a
+// pessoa acharia que derrubou os outros e não teria derrubado nada.
+describe("sairDosOutrosAparelhos", () => {
+  it("pede ao Auth o escopo `others`, e só ele", async () => {
+    await sairDosOutrosAparelhos();
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(signOut.mock.calls[0][0]).toEqual({ scope: "others" });
+  });
+
+  it("um erro do Auth sobe, em vez de virar sucesso silencioso", async () => {
+    signOut.mockResolvedValueOnce({ error: new Error("network") });
+    await expect(sairDosOutrosAparelhos()).rejects.toThrow("network");
+  });
 });
 
 // ---------- a mescla é o contrato de que tudo depende ----------
@@ -175,7 +199,7 @@ describe("salvarPerfil", () => {
   // ler o perfil ANTES de a primeira terminar, senão mescla com um
   // "atual" desatualizado e apaga o campo que a primeira acabou de
   // escrever. Isso é exatamente o que dois interruptores trocados
-  // rápido em ConfiguracoesTab.jsx (tipo de evento + visibilidade)
+  // rápido em perfil/config/PainelPrivacidade.jsx (tipo de evento + visibilidade)
   // fazem.
   it("a segunda gravação espera a primeira terminar — nenhum campo se perde", async () => {
     let liberar;
