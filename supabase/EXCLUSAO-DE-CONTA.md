@@ -31,21 +31,29 @@ curl -i -X OPTIONS https://<ref>.supabase.co/functions/v1/apagar-conta
 `OPTIONS` e não `POST`: a função responde `"ok"` ao preflight sem
 executar nada (`index.ts:56`).
 
-**2. O `denunciante_id` ainda é `not null`.** Medido em 03/09 e
-registrado nas premissas do `PENDENTE.md`. Enquanto for, o passo
-`anonimizarDenuncias` estoura para **quem já denunciou alguém** — e
-como ele está em `ESSENCIAIS` (`plano.ts:39`), o Auth nunca é apagado.
-Quem nunca denunciou apaga a conta normalmente; quem denunciou não
-consegue sair.
+**2. ~~O `denunciante_id` ainda é `not null`.~~ — RESOLVIDO em
+15/09/2026.** O `denuncias-denunciante-anulavel.sql` foi rodado no
+painel, e o dono mediu na mesma janela:
 
-O conserto é uma linha, em `denuncias-denunciante-anulavel.sql`.
+```
+alvo_dono_id      YES
+denunciante_id    YES     <-- era NO
+```
 
-A tela já não mente sobre isso: desde 11/09 a frase de falha parcial
-depende do que faltou (`lib/exclusao.js`, `mensagemDoQueFaltou`). Para
-`storage` ela manda repetir, porque repetir adianta; para
-`denuncias_anonimizadas` ela diz que é problema do servidor e aponta o
-suporte, porque repetir não pode dar certo enquanto a coluna for
-`not null`.
+Enquanto era `not null`, o passo `anonimizarDenuncias` estourava para
+**quem já denunciou alguém** — e como ele está em `ESSENCIAIS`
+(`plano.ts:39`), o Auth nunca era apagado. Quem nunca denunciou apagava
+a conta normalmente; quem denunciou não conseguia sair.
+
+Consequência para a tela: `denuncias_anonimizadas` **saiu** do conjunto
+"só o servidor conserta" (`lib/exclusao.js`). O passo escreve apenas
+nulo nas duas colunas, roda como `service_role` (RLS não o alcança) e é
+idempotente — a segunda passagem não encontra linha para atualizar, o
+que é sucesso. Se ele falhar agora, é rede ou tempo esgotado, e repetir
+adianta.
+
+Manter a frase antiga seria pior que nunca tê-la escrito: ela mandaria
+procurar o suporte justamente quando tentar de novo resolve.
 
 O que existe já pronto é a peça de que tudo isto depende: **"Exportar
 todos os meus dados"** (Bloco 5.2). Apagar sem oferecer a cópia antes
@@ -292,11 +300,11 @@ Serão apagados:
    fluxo dos passos 1–6.~~ — FEITA em 03/09/2026. Ela está completa e
    inerte: os passos 1 a 5 funcionam, e o 6 recebe "a exclusão ainda não
    foi publicada" enquanto a função não estiver no ar.
-5. SQL: **um `alter table`**, e ele é o primeiro passo, não o último —
-   `denuncias.denunciante_id` é `not null` hoje (conferido em
-   03/09/2026), então o `update` que a seção 4.2 decidiu não roda sem
-   ele. O resto da exclusão de denúncias vira `update` dentro da função,
-   sem migração.
+5. ~~SQL: **um `alter table`**, e ele é o primeiro passo, não o
+   último.~~ — FEITO em 15/09/2026. O
+   `denuncias-denunciante-anulavel.sql` foi rodado e conferido: as duas
+   colunas aceitam nulo. O resto da exclusão de denúncias é `update`
+   dentro da função, sem migração.
 
 Nada disso foi feito, e agora é só trabalho: as duas decisões que
 faltavam foram tomadas. O que resta é a função, a limpeza da fila, a tela

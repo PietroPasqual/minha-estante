@@ -1,5 +1,6 @@
 import {
   PASSOS,
+  SO_O_SERVIDOR_CONSERTA,
   apagouTudo,
   confirmacaoConfere,
   lerResultado,
@@ -38,22 +39,63 @@ describe("o que faltou, e o que dizer", () => {
     }
   );
 
-  it("o passo que só o servidor conserta NÃO manda tentar de novo", () => {
-    const frase = mensagemDoQueFaltou(["denuncias_anonimizadas"]);
-    expect(frase).not.toContain("repita");
-    expect(frase).toContain("repetir não vai resolver");
-    expect(frase).toContain("suporte");
+  // ---------- 15/09/2026: o conjunto ficou vazio ----------
+  // O SQL foi rodado em produção e `denuncias_anonimizadas` deixou de ser
+  // falha permanente: escreve só nulo, roda como service_role e é
+  // idempotente. Mandar procurar o suporte quando tentar de novo resolve
+  // seria o defeito espelhado do que existia antes.
+  it("nenhum passo é insolúvel hoje, e o vetor concorda", () => {
+    expect([...SO_O_SERVIDOR_CONSERTA]).toEqual(vetores.insolucionaveis);
+    expect([...SO_O_SERVIDOR_CONSERTA]).toEqual([]);
+    expect(repetirResolve(["denuncias_anonimizadas"])).toBe(true);
   });
 
-  it("e o que repetir resolve manda, sim", () => {
-    expect(mensagemDoQueFaltou(["storage"])).toContain("repita");
+  // ---------- o mecanismo continua VIVO ----------
+  // Com o conjunto vazio, nenhuma entrada exercita o ramo do suporte: um
+  // teste que só afirmasse "hoje manda repetir" passaria igual se o `some`
+  // tivesse sido apagado por engano. O vetor foi gerado com um passo posto
+  // lá dentro justamente para cobrir esse ramo.
+  it.each(vetores.comInsoluvel.map((c) => [JSON.stringify(c.faltou), c] as const))(
+    "com um passo registrado, %s",
+    (_r, caso) => {
+      SO_O_SERVIDOR_CONSERTA.add("passo_de_teste");
+      try {
+        expect(repetirResolve(caso.faltou)).toBe(caso.repetir);
+        expect(mensagemDoQueFaltou(caso.faltou)).toBe(caso.mensagem);
+      } finally {
+        SO_O_SERVIDOR_CONSERTA.delete("passo_de_teste");
+      }
+    }
+  );
+
+  it("o ramo do suporte não manda repetir", () => {
+    SO_O_SERVIDOR_CONSERTA.add("passo_de_teste");
+    try {
+      const frase = mensagemDoQueFaltou(["passo_de_teste"]);
+      expect(frase).not.toContain("repita");
+      expect(frase).toContain("repetir não vai resolver");
+      expect(frase).toContain("suporte");
+    } finally {
+      SO_O_SERVIDOR_CONSERTA.delete("passo_de_teste");
+    }
   });
 
-  // Um passo que só o servidor conserta contamina o conjunto: mandar repetir
-  // porque o `storage` também falhou faria a pessoa entrar num laço pelo
-  // outro passo.
-  it("um passo insolúvel no meio de solúveis manda falar com o suporte", () => {
-    expect(mensagemDoQueFaltou(["storage", "denuncias_anonimizadas"])).toContain("suporte");
+  it("e o que repetir resolve manda, sim — com o suporte como segunda tentativa", () => {
+    const frase = mensagemDoQueFaltou(["storage"]);
+    expect(frase).toContain("repita");
+    expect(frase.indexOf("repita")).toBeLessThan(frase.indexOf("suporte"));
+  });
+
+  // Quem lê "repita" precisa da mesma garantia de quem lê "fale com o
+  // suporte": que nada foi destruído pela metade.
+  it("os dois caminhos avisam que a conta continua inteira", () => {
+    expect(mensagemDoQueFaltou(["storage"])).toMatch(/continua inteira/i);
+    SO_O_SERVIDOR_CONSERTA.add("passo_de_teste");
+    try {
+      expect(mensagemDoQueFaltou(["passo_de_teste"])).toMatch(/continua inteira/i);
+    } finally {
+      SO_O_SERVIDOR_CONSERTA.delete("passo_de_teste");
+    }
   });
 
   it("toda mensagem começa dizendo que a conta NÃO foi apagada", () => {

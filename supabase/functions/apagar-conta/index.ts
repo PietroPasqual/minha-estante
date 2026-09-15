@@ -101,10 +101,11 @@ Deno.serve(async (req) => {
       // Duas colunas, dois updates: a mesma pessoa pode ser denunciante
       // numa linha e alvo em outra.
       //
-      // Isto exige o `alter table` da seção 4.2 —
-      // `denuncias.denunciante_id` é `not null` hoje. Sem ele o update
-      // estoura, o passo entra em `faltou` e o Auth NÃO é apagado, que é
-      // o comportamento certo.
+      // Isto exigia o `alter table` da seção 4.2, aplicado em
+      // 15/09/2026: `denuncias.denunciante_id` era `not null`, e sem o
+      // afrouxamento o update estourava, o passo entrava em `faltou` e o
+      // Auth NÃO era apagado — que era o comportamento certo para a
+      // pendência. As duas colunas aceitam nulo agora.
       const a = await admin
         .from("denuncias")
         .update({ denunciante_id: null })

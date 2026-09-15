@@ -7,24 +7,47 @@
 // falham por rede ou por arquivo travado, e a segunda passagem encontra
 // menos coisa.
 //
-// Para `denuncias_anonimizadas` é FALSO, e o conselho vira um laço. Esse
-// passo escreve `null` em `denuncias.denunciante_id`, e a coluna é `not null`
-// até alguém rodar o `denuncias-denunciante-anulavel.sql`. Enquanto não
-// rodar, toda tentativa falha igual — e, como ele é ESSENCIAL, o Auth nunca
-// é apagado. Quem tentar de novo digita a senha, espera, e lê a mesma frase.
-// A pessoa conclui que não consegue sair, e está certa.
-const SO_O_SERVIDOR_CONSERTA = new Set(["denuncias_anonimizadas"]);
+// Para `denuncias_anonimizadas` era FALSO, e o conselho virava um laço: o
+// passo escreve `null` em `denuncias.denunciante_id`, e a coluna era `not
+// null`. Toda tentativa falhava igual — e, como ele é ESSENCIAL, o Auth
+// nunca era apagado.
+//
+// ---------- 15/09/2026: o conjunto está VAZIO, e isso é o certo ----------
+// O `denuncias-denunciante-anulavel.sql` foi rodado em produção, e as duas
+// colunas aceitam nulo (medido no painel). O passo escreve apenas nulo, roda
+// como `service_role` — RLS não o alcança — e é idempotente: a segunda
+// passagem não encontra linha para atualizar, o que é sucesso. Se ele falhar
+// agora, é rede ou tempo esgotado, e repetir adianta.
+//
+// Manter a frase antiga seria pior que nunca tê-la escrito: ela mandaria
+// procurar o suporte justamente quando tentar de novo resolve.
+//
+// O CONJUNTO fica, vazio. Ele é o lugar onde uma falha permanente futura se
+// registra, e apagá-lo faria a próxima ter de redescobrir a regra. Exportado
+// para o teste poder provar que o mecanismo está vivo: com ele vazio,
+// nenhuma entrada exercita o ramo do suporte, e um teste que só afirmasse
+// "hoje manda repetir" passaria igual se o `some` tivesse sido apagado.
+export const SO_O_SERVIDOR_CONSERTA = new Set<string>([]);
 
 export const repetirResolve = (faltou: readonly string[] | null | undefined): boolean =>
   Array.isArray(faltou) &&
   faltou.length > 0 &&
   !faltou.some((passo) => SO_O_SERVIDOR_CONSERTA.has(passo));
 
+// ---------- "repita" sem saída é outro laço ----------
+// Com o conjunto vazio, todo passo que falha manda repetir. Isso é verdade
+// para os que existem hoje — e é armadilha se um dia algum deles falhar por
+// um motivo que ninguém previu: a pessoa repetiria para sempre sem outro
+// caminho. Por isso a frase de "repita" também aponta o suporte, como
+// segunda tentativa e não como primeira.
+//
+// E "a sua conta continua inteira" vale nos DOIS ramos: quem lê "repita"
+// precisa da mesma garantia de que nada foi destruído pela metade.
 export function mensagemDoQueFaltou(faltou: readonly string[] | null | undefined): string {
   const lista = Array.isArray(faltou) ? faltou : [];
   const inicio = `A conta NÃO foi apagada por inteiro. Ficou pendente: ${lista.join(", ")}.`;
   if (repetirResolve(lista)) {
-    return `${inicio} Entre de novo e repita — cada tentativa encontra menos coisa.`;
+    return `${inicio} A sua conta continua inteira. Entre de novo e repita — cada tentativa encontra menos coisa. Se continuar falhando, escreva para o suporte.`;
   }
   // Sem "tente de novo": repetir não muda nada, e mandar repetir é o que
   // transforma uma falha numa armadilha.

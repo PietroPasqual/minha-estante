@@ -6,6 +6,7 @@ import {
   proximoPasso,
   mensagemDoQueFaltou,
   repetirResolve,
+  SO_O_SERVIDOR_CONSERTA,
 } from "./exclusao";
 
 // ---------- a tela mais cara de errar do app ----------
@@ -139,15 +140,36 @@ describe("mensagemDoQueFaltou", () => {
     expect(repetirResolve(["capas_anuladas", "storage"])).toBe(true);
   });
 
-  it("NÃO manda repetir quando a anonimização de denúncias falhou", () => {
-    expect(repetirResolve(["denuncias_anonimizadas", "auth"])).toBe(false);
-    const frase = mensagemDoQueFaltou(["denuncias_anonimizadas", "auth"]);
-    expect(frase, "não pode mandar tentar de novo").not.toMatch(/tente de novo|repita/i);
-    expect(frase).toMatch(/suporte/);
+  // ---------- 15/09/2026: o conjunto ficou vazio ----------
+  // O `denuncias-denunciante-anulavel.sql` foi rodado em produção, e o
+  // passo `denuncias_anonimizadas` deixou de ser uma falha permanente:
+  // escreve só nulo, roda como service_role e é idempotente. Mandar
+  // procurar o suporte quando tentar de novo resolve seria o defeito
+  // espelhado do que existia antes.
+  it("hoje nenhum passo é insolúvel, e por isso o conjunto está vazio", () => {
+    expect([...SO_O_SERVIDOR_CONSERTA]).toEqual([]);
+    expect(repetirResolve(["denuncias_anonimizadas"])).toBe(true);
   });
 
-  it("basta um passo insolúvel para a frase mudar", () => {
-    expect(repetirResolve(["storage", "denuncias_anonimizadas"])).toBe(false);
+  // ---------- o mecanismo continua VIVO ----------
+  // Com o conjunto vazio, nenhuma entrada exercita o ramo do suporte: um
+  // teste que só afirmasse "hoje manda repetir" passaria igual se o `some`
+  // tivesse sido apagado por engano. Então o teste põe um passo lá dentro,
+  // confere, e tira.
+  it("um passo registrado no conjunto muda a frase", () => {
+    SO_O_SERVIDOR_CONSERTA.add("passo_de_teste");
+    try {
+      expect(repetirResolve(["passo_de_teste"])).toBe(false);
+      const frase = mensagemDoQueFaltou(["passo_de_teste"]);
+      expect(frase, "não pode mandar tentar de novo").not.toMatch(/repita/i);
+      expect(frase).toMatch(/suporte/);
+
+      // E basta UM insolúvel no meio de solúveis.
+      expect(repetirResolve(["storage", "passo_de_teste"])).toBe(false);
+    } finally {
+      SO_O_SERVIDOR_CONSERTA.delete("passo_de_teste");
+    }
+    expect([...SO_O_SERVIDOR_CONSERTA]).toEqual([]);
   });
 
   it("diz o que ficou pendente nos dois caminhos", () => {
@@ -155,8 +177,22 @@ describe("mensagemDoQueFaltou", () => {
     expect(mensagemDoQueFaltou(["denuncias_anonimizadas"])).toContain("denuncias_anonimizadas");
   });
 
-  it("avisa que a conta continua inteira, para a pessoa não achar que perdeu tudo", () => {
-    expect(mensagemDoQueFaltou(["denuncias_anonimizadas"])).toMatch(/continua inteira/);
+  // Quem lê "repita" precisa da mesma garantia de quem lê "fale com o
+  // suporte": que nada foi destruído pela metade.
+  it("avisa que a conta continua inteira nos DOIS caminhos", () => {
+    expect(mensagemDoQueFaltou(["storage"])).toMatch(/continua inteira/i);
+
+    SO_O_SERVIDOR_CONSERTA.add("passo_de_teste");
+    try {
+      expect(mensagemDoQueFaltou(["passo_de_teste"])).toMatch(/continua inteira/i);
+    } finally {
+      SO_O_SERVIDOR_CONSERTA.delete("passo_de_teste");
+    }
+  });
+
+  it("e o caminho de repetir também aponta o suporte, como segunda tentativa", () => {
+    const frase = mensagemDoQueFaltou(["storage"]);
+    expect(frase.indexOf("repita")).toBeLessThan(frase.indexOf("suporte"));
   });
 
   it("lista vazia não promete repetição", () => {

@@ -1,4 +1,16 @@
 -- ============================================================
+--  APLICADO EM PRODUÇÃO em 15/09/2026. O dono rodou no painel e mediu
+--  na mesma janela: `denunciante_id` e `alvo_dono_id` voltaram os dois
+--  com `is_nullable = YES`.
+--
+--  O arquivo FICA, e o `ordem.txt` continua apontando para ele: o
+--  `denuncias.sql` ainda cria a coluna como `not null`, então uma
+--  instalação limpa precisa deste afrouxamento em seguida. O texto
+--  abaixo descreve o estado de 03/09/2026, que é a história de por que
+--  ele existe — e não o estado de hoje.
+-- ============================================================
+
+-- ============================================================
 --  `denuncias.denunciante_id` passa a aceitar nulo
 --
 --  O PRIMEIRO passo da exclusão de conta, e não o último.

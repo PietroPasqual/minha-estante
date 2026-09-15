@@ -82,29 +82,51 @@ export function proximoPasso(atual) {
 // passos idempotentes que falham por rede ou por um arquivo travado, e a
 // segunda passagem encontra menos coisa mesmo.
 //
-// Para `denuncias_anonimizadas` é FALSO, e o conselho vira um laço. Esse
-// passo escreve `null` em `denuncias.denunciante_id`, e a coluna é
-// `not null` até alguém rodar o `denuncias-denunciante-anulavel.sql` no
-// painel. Enquanto não rodar, toda tentativa falha exatamente igual —
-// e, como ele é ESSENCIAL (ver `plano.ts`), o Auth nunca é apagado.
+// Para `denuncias_anonimizadas` era FALSO, e o conselho virava um laço:
+// o passo escreve `null` em `denuncias.denunciante_id`, e a coluna era
+// `not null`. Toda tentativa falhava exatamente igual — e, como ele é
+// ESSENCIAL (ver `plano.ts`), o Auth nunca era apagado. Quem tentasse de
+// novo digitava a senha e o @nick outra vez, esperava, e lia a mesma
+// frase.
 //
-// Quem tentar de novo vai digitar a senha e o @nick outra vez, esperar,
-// e ler a mesma frase. A pessoa conclui que não consegue sair, e está
-// certa: ela não consegue, e não é culpa dela.
+// ---------- 15/09/2026: o conjunto está VAZIO, e isso é o certo ----------
+// O `denuncias-denunciante-anulavel.sql` foi rodado em produção, e as
+// duas colunas aceitam nulo (medido no painel). O passo escreve apenas
+// nulo, roda como `service_role` — RLS não o alcança — e é idempotente:
+// a segunda passagem não encontra linha para atualizar, o que é sucesso.
+// Se ele falhar agora, é rede ou tempo esgotado, e repetir adianta.
 //
-// Então a frase passa a depender do que faltou. Os dois casos existem de
-// verdade e pedem ações diferentes: um é "tente de novo", o outro é
-// "isto é problema nosso, fale com o suporte".
-const SO_O_SERVIDOR_CONSERTA = new Set(["denuncias_anonimizadas"]);
+// Manter a frase antiga seria pior que nunca tê-la escrito: ela mandaria
+// procurar o suporte justamente quando tentar de novo resolve.
+//
+// O CONJUNTO fica, vazio. Ele é o lugar onde uma falha permanente futura
+// se registra, e apagá-lo faria a próxima ter de redescobrir a regra.
+//
+// Exportado para o teste poder provar que o mecanismo está VIVO: com o
+// conjunto vazio, nenhuma entrada exercita o ramo do suporte, e um teste
+// que só afirmasse "hoje manda repetir" passaria igual se o `some` tivesse
+// sido apagado por engano.
+export const SO_O_SERVIDOR_CONSERTA = new Set([]);
 
 export const repetirResolve = (faltou) =>
   Array.isArray(faltou) && faltou.length > 0 && !faltou.some((p) => SO_O_SERVIDOR_CONSERTA.has(p));
 
+// ---------- "repita" sem saída é outro laço ----------
+// Com o conjunto vazio, todo passo que falha manda repetir. Isso é
+// verdade para os que existem hoje — e é uma armadilha se um dia algum
+// deles falhar por um motivo que ninguém previu: a pessoa repetiria para
+// sempre sem outro caminho.
+//
+// Por isso a frase de "repita" também aponta o suporte, como segunda
+// tentativa e não como primeira. As duas informações cabem numa frase, e
+// a ordem diz qual tentar primeiro.
 export function mensagemDoQueFaltou(faltou) {
   const lista = Array.isArray(faltou) ? faltou : [];
   const inicio = `A conta NÃO foi apagada por inteiro. Ficou pendente: ${lista.join(", ")}.`;
+  // "a sua conta continua inteira" vale nos DOIS ramos: quem lê "repita"
+  // precisa da mesma garantia de que nada foi destruído pela metade.
   if (repetirResolve(lista))
-    return `${inicio} Entre de novo e repita — cada tentativa encontra menos coisa.`;
+    return `${inicio} A sua conta continua inteira. Entre de novo e repita — cada tentativa encontra menos coisa. Se continuar falhando, escreva para o suporte.`;
   // Sem "tente de novo": repetir não muda nada, e mandar repetir é o que
   // transforma uma falha numa armadilha.
   return `${inicio} Isto é um problema do nosso lado, e repetir não vai resolver. Escreva para o suporte pedindo a exclusão — a sua conta continua inteira até lá.`;
