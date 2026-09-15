@@ -68,7 +68,7 @@ export default function NovaObra() {
     setBuscando(true);
     setSugestoes(null);
     try {
-      setSugestoes(await buscarSugestoes(nome, tipo, ambienteDoCatalogo()));
+      setSugestoes(await buscarSugestoes(nome, tipo, await ambienteDoCatalogo()));
     } catch (erro) {
       registrar.aviso("a busca no catálogo não respondeu", erro);
       setSugestoes([]);

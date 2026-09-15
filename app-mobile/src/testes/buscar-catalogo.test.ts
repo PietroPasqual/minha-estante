@@ -1,4 +1,5 @@
 import { NOMES_DE_TIPO, type NomeDeTipo } from "@/nucleo/tipos";
+import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
 import {
   CLASSIFICACAO_DESCOBERTA,
   FONTES,
@@ -12,6 +13,7 @@ import {
   porteiroOpenLibrary,
   semContagemAlheia,
   type Ambiente,
+  type Cache,
 } from "@/recursos/catalogo/buscar";
 
 type Chamada = { nome: string; corpo: Record<string, unknown> };
@@ -363,5 +365,140 @@ describe("o prazo da requisição", () => {
   it("resposta rápida não é abortada", async () => {
     const buscar = (async () => resposta({ ok: 1 })) as unknown as typeof fetch;
     await expect(buscarComPrazo("https://exemplo", 1000, {}, buscar)).resolves.toBeTruthy();
+  });
+});
+
+// ---------- o cache fica por fora, e o filtro por fora dele ----------
+// O cache do aparelho guarda a resposta ANTIGA. Uma versão futura que
+// apertasse a regra do adulto encontraria no banco listas montadas pela
+// regra velha — e o cache as devolveria sem ir à rede. Por isso o que se
+// guarda é a lista como a rede a devolveu, e o filtro envolve o cache.
+describe("o cache de busca", () => {
+  function cacheFalso(guardado: SugestaoComNota[] | null = null) {
+    const gravadas: { termo: string; lista: SugestaoComNota[] }[] = [];
+    let lido = 0;
+    const cache: Cache = {
+      async ler() {
+        lido += 1;
+        return guardado;
+      },
+      async gravar(termo, _tipo, _limite, lista) {
+        gravadas.push({ termo, lista: [...lista] });
+        return true;
+      },
+    };
+    return { cache, gravadas, vezesLido: () => lido };
+  }
+
+  it("achando no cache, a rede não é tocada", async () => {
+    const { cache } = cacheFalso([
+      {
+        id: "x",
+        titulo: "Do cache",
+        total: 7,
+        pub: "lancamento",
+        capa: null,
+        ano: null,
+        sinopse: "",
+        generos: [],
+        altTitles: [],
+        adulto: false,
+        ids: {},
+      },
+    ]);
+    const a = { ...ambiente({ funcoes: { "buscar-mangadex": { data: DO_MANGADEX } } }), cache };
+    const achadas = await buscarSugestoes("solo leveling", "manga", a);
+
+    expect(achadas.map((s) => s.titulo)).toEqual(["Do cache"]);
+    expect(a.chamadas).toEqual([]);
+    expect(a.idas).toEqual([]);
+  });
+
+  it("não achando, a busca acontece e o resultado é guardado", async () => {
+    const { cache, gravadas } = cacheFalso(null);
+    const a = { ...ambiente({ funcoes: { "buscar-mangadex": { data: DO_MANGADEX } } }), cache };
+    await buscarSugestoes("solo leveling", "manga", a);
+
+    expect(a.chamadas.map((c) => c.nome)).toEqual(["buscar-mangadex"]);
+    expect(gravadas).toHaveLength(1);
+    expect(gravadas[0]?.termo).toBe("solo leveling");
+  });
+
+  // O TESTE DESTE PASSO. Uma entrada guardada por uma versão sem o portão
+  // continuaria passando se o filtro morasse dentro do cache.
+  it("obra adulta guardada no cache ainda é barrada na saída", async () => {
+    const { cache } = cacheFalso([
+      {
+        id: "velha",
+        titulo: "Guardada por uma versão sem portão",
+        total: 0,
+        pub: "lancamento",
+        capa: null,
+        ano: null,
+        sinopse: "",
+        generos: [],
+        altTitles: [],
+        adulto: true,
+        ids: {},
+      },
+    ]);
+    const a = { ...ambiente(), cache };
+    expect(await buscarSugestoes("qualquer coisa", "manga", a)).toEqual([]);
+  });
+
+  it("o que se guarda é a lista da REDE, e não a já filtrada", async () => {
+    const comAdulta = {
+      data: [
+        {
+          ...DO_MANGADEX.data[0],
+          id: "md-adulta",
+          attributes: { ...DO_MANGADEX.data[0]?.attributes, contentRating: "pornographic" },
+        },
+      ],
+    };
+    const { cache, gravadas } = cacheFalso(null);
+    const a = { ...ambiente({ funcoes: { "buscar-mangadex": { data: comAdulta } } }), cache };
+
+    expect(await buscarSugestoes("qualquer coisa", "manga", a)).toEqual([]);
+    expect(gravadas[0]?.lista.map((s) => s.adulto)).toEqual([true]);
+  });
+
+  it("termo curto não chega nem ao cache", async () => {
+    const { cache, vezesLido } = cacheFalso(null);
+    const a = { ...ambiente(), cache };
+    await buscarSugestoes("so", "manga", a);
+    expect(vezesLido()).toBe(0);
+  });
+
+  // Falha do cache nunca impede uma busca: o pior caso é a busca de sempre.
+  it("cache que estoura ao ler não derruba a busca", async () => {
+    const cache: Cache = {
+      async ler() {
+        throw new Error("banco travado");
+      },
+      async gravar() {
+        return true;
+      },
+    };
+    const a = { ...ambiente({ funcoes: { "buscar-mangadex": { data: DO_MANGADEX } } }), cache };
+    expect((await buscarSugestoes("solo leveling", "manga", a)).length).toBeGreaterThan(0);
+  });
+
+  it("cache que estoura ao gravar não derruba a busca", async () => {
+    const cache: Cache = {
+      async ler() {
+        return null;
+      },
+      async gravar() {
+        throw new Error("disco cheio");
+      },
+    };
+    const a = { ...ambiente({ funcoes: { "buscar-mangadex": { data: DO_MANGADEX } } }), cache };
+    expect((await buscarSugestoes("solo leveling", "manga", a)).length).toBeGreaterThan(0);
+  });
+
+  it("sem cache nenhum a busca funciona igual", async () => {
+    const a = ambiente({ funcoes: { "buscar-mangadex": { data: DO_MANGADEX } } });
+    expect((await buscarSugestoes("solo leveling", "manga", a)).length).toBeGreaterThan(0);
   });
 });

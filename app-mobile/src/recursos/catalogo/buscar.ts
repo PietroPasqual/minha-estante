@@ -5,6 +5,7 @@ import { lerBuscaOpenLibrary } from "@/nucleo/catalogo/openlibrary";
 import { lerLista } from "@/nucleo/catalogo/tmdb";
 import { criarPorteiro } from "@/nucleo/limite";
 import type { NomeDeTipo } from "@/nucleo/tipos";
+import { registrar } from "@/seguranca/logger";
 
 export const TEMPO_LIMITE_MS = 8_000;
 export const QUANTAS_SUGESTOES = 5;
@@ -103,10 +104,21 @@ export type Invocador = (
   corpo: Record<string, unknown>
 ) => Promise<{ data: unknown; error: unknown }>;
 
+export type Cache = {
+  ler(nome: string, tipo: NomeDeTipo, limite: number): Promise<SugestaoComNota[] | null>;
+  gravar(
+    nome: string,
+    tipo: NomeDeTipo,
+    limite: number,
+    lista: readonly SugestaoComNota[]
+  ): Promise<boolean>;
+};
+
 export type Ambiente = {
   invocar: Invocador;
   buscar?: typeof fetch;
   agora?: () => number;
+  cache?: Cache;
 };
 
 // ---------- a resposta da função diz mais do que "deu" ou "não deu" ----------
@@ -290,11 +302,18 @@ async function naRede(
   return viaAniList(termo, fonte, ambiente);
 }
 
-// ---------- o segundo portão do adulto ----------
-// O primeiro é a consulta (CLASSIFICACAO_DESCOBERTA e `isAdult: false`).
-// Este pega o que passou mesmo assim: a mescla junta MangaDex e AniList por
-// id, e um item pode entrar pela lista de um catálogo carregando o `adulto`
-// do outro; e a Open Library e o TMDB têm cada um a sua noção de adulto.
+// ---------- o segundo portão do adulto, e por que ele fica FORA do cache ----------
+// O primeiro portão é a consulta (CLASSIFICACAO_DESCOBERTA e `isAdult:
+// false`). Este pega o que passou mesmo assim: a mescla junta MangaDex e
+// AniList por id, e um item pode entrar pela lista de um catálogo carregando
+// o `adulto` do outro; e a Open Library e o TMDB não têm portão na consulta.
+//
+// E, sobretudo: o cache do aparelho guarda a resposta ANTIGA. Uma versão
+// futura que apertasse a regra encontraria no banco listas montadas pela
+// regra velha, e o cache as devolveria sem ir à rede. Por isso o filtro
+// ENVOLVE o cache em vez de morar dentro dele — e o que se guarda é a lista
+// como a rede a devolveu, não a já filtrada. Dentro, a busca velha
+// continuaria passando até a entrada vencer.
 export async function buscarSugestoes(
   termo: string,
   tipo: NomeDeTipo,
@@ -303,6 +322,37 @@ export async function buscarSugestoes(
   const limpo = termo.trim();
   if (limpo.length < MINIMO_DE_LETRAS) return [];
 
-  const lista = await naRede(limpo, tipo, ambiente);
+  const lista = await comCache(limpo, tipo, ambiente, () => naRede(limpo, tipo, ambiente));
   return lista.filter((s) => s && s.adulto !== true);
+}
+
+// O cache fica por fora da rede também: acha, devolve; não acha, deixa a
+// busca de sempre acontecer com todos os portões e toda a espera de 429 que
+// ela já tem.
+//
+// Falha do cache nunca impede uma busca: ler que estoura vira "não achei", e
+// gravar que estoura vira aviso no log. O pior caso é a busca de sempre.
+async function comCache(
+  termo: string,
+  tipo: NomeDeTipo,
+  ambiente: Ambiente,
+  daRede: () => Promise<SugestaoComNota[]>
+): Promise<SugestaoComNota[]> {
+  const cache = ambiente.cache;
+  if (!cache) return daRede();
+
+  try {
+    const guardada = await cache.ler(termo, tipo, QUANTAS_SUGESTOES);
+    if (guardada) return guardada;
+  } catch (erro) {
+    registrar.aviso("não deu para ler o cache de busca", erro);
+  }
+
+  const lista = await daRede();
+  try {
+    await cache.gravar(termo, tipo, QUANTAS_SUGESTOES, lista);
+  } catch (erro) {
+    registrar.aviso("não deu para gravar o cache de busca", erro);
+  }
+  return lista;
 }
