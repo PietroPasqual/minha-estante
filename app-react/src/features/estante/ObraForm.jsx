@@ -11,6 +11,7 @@ import {
   ultimoCapitulo,
   faixaDe,
   rotuloDe,
+  familiaDoMapa,
 } from "../../lib/volumes";
 import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
@@ -46,11 +47,12 @@ const FONTE_TMDB = ["serie", "dorama", "filme"];
 // Cada campo é um estado controlado: nada de ler valores do DOM na hora
 // de salvar, como o app antigo fazia com $("f-name").value.
 export default function ObraForm() {
-  const { formAberto, fecharForm, salvarObra, mostrarToast, user } = useCampos(
+  const { formAberto, fecharForm, salvarObra, mostrarToast, fecharToast, user } = useCampos(
     "formAberto",
     "fecharForm",
     "salvarObra",
     "mostrarToast",
+    "fecharToast",
     "user"
   );
   const edit = formAberto && formAberto.id ? formAberto : null;
@@ -299,22 +301,129 @@ export default function ObraForm() {
     ]
   );
 
+  // Vale para o rascunho e para o botão de limpar: os dois perguntam a
+  // mesma coisa — "esta tela ainda está como abriu?".
+  const alterado = rascunhoMudou(dadosRascunho, valoresIniciais);
+
   useEffect(() => {
-    if (rascunhoMudou(dadosRascunho, valoresIniciais)) {
+    if (alterado) {
       salvarRascunhoObra(chaveRascunho, dadosRascunho);
     } else {
       limparRascunhoObra(chaveRascunho);
     }
-  }, [chaveRascunho, dadosRascunho, valoresIniciais]);
+  }, [alterado, chaveRascunho, dadosRascunho]);
 
   const cancelar = () => {
     limparRascunhoObra(chaveRascunho);
     fecharForm();
   };
+
   // Qual escolha está valendo. Sem isto, trocar de sugestão no meio do
   // caminho deixa o vínculo da ANTERIOR: a resposta da primeira chega
   // depois da segunda e grava o id da obra errada.
   const escolhaAtual = useRef(0);
+
+  // ---------- apagar de uma vez o que ficou da vez passada ----------
+  // A gaveta do rascunho devolve o preenchimento quando a tela fecha sem
+  // querer — e devolve também o cadastro ABANDONADO dias atrás, que é o
+  // mesmo mecanismo visto de outro ângulo. Foi o que o dono fotografou:
+  // um filme carregando minuto, mapa de volumes e temporada herdados de
+  // outra obra, campos que não são nem do tipo escolhido.
+  //
+  // Cancelar já apaga a gaveta, mas ele FECHA a tela: para recomeçar o
+  // cadastro era preciso sair, reabrir e conferir se tinha ido mesmo.
+  // Este botão faz a mesma limpeza sem perder a tela de vista.
+  //
+  // Volta ao estado de ABERTURA, e não a um branco absoluto. São três
+  // aberturas e a regra serve às três: o cadastro em branco volta vazio
+  // (abertura e branco são a mesma coisa ali), o formulário aberto pela
+  // descoberta guarda o nome, o tipo e a capa que vieram do catálogo —
+  // apagá-los faria a pessoa redigitar o que a tela anterior já sabia —
+  // e a edição volta ao que está GRAVADO, em vez de esvaziar os campos
+  // de uma obra que existe.
+  const aplicarValores = (v) => {
+    setTipo(v.tipo);
+    setNome(v.nome);
+    setLink(v.link);
+    setChap(v.chap);
+    setStatus(v.status);
+    setFav(v.fav);
+    setCapa(v.capa);
+    setNota(v.nota);
+    setTags(v.tags);
+    setPasta(v.pasta);
+    setPrimeiro(v.primeiro);
+    setUltimo(v.ultimo);
+    setTemporada(v.temporada);
+    setPub(v.pub);
+    setVolumes(v.volumes);
+    setNotas(v.notas);
+    setMidiaId(v.midiaId);
+  };
+
+  const limparTudo = () => {
+    // O que estava na tela um instante atrás, para o Desfazer do aviso.
+    // É o mesmo objeto que iria para a gaveta, então nenhum campo novo
+    // pode nascer fora dele sem aparecer nos dois lugares.
+    const antes = dadosRascunho;
+    // Uma busca de catálogo em voo ainda responderia depois da limpeza e
+    // gravaria o vínculo de uma obra que não está mais escrita aqui. É a
+    // mesma vez do `usarSugestao`: virar a página cancela a anterior.
+    escolhaAtual.current++;
+    aplicarValores(valoresIniciais);
+    setErro("");
+    setDica("");
+    setGenerosDoCatalogo([]);
+    setVinculando(false);
+    // Com o nome da abertura, e não vazio: na descoberta o campo volta a
+    // ser exatamente o título que veio do catálogo, e sem avisar o hook a
+    // lista de sugestões subiria por cima dele 600ms depois.
+    limparSugestoes(valoresIniciais.nome || null);
+    // A gaveta não é apagada aqui de propósito: o efeito acima já faz
+    // isso ao ver a tela igual à abertura, e é dele a decisão — inclusive
+    // a de gravar de novo se a pessoa tocar em Desfazer.
+    mostrarToast(edit ? "Alterações desfeitas." : "Formulário limpo.", () => {
+      fecharToast();
+      aplicarValores(antes);
+    });
+  };
+
+  // ---------- trocar o tipo não carrega o campo do tipo anterior ----------
+  // O mesmo problema do rascunho, por outra porta: a pessoa começa a
+  // cadastrar uma série, preenche o mapa de temporadas, percebe que o
+  // que ela queria era o filme — e o mapa fica. Pior, o campo Temporada
+  // SOME da tela quando o tipo não tem temporada, e o número continua no
+  // estado: o `enviar` gravava temporada 2 num filme, invisível para
+  // quem cadastrou e visível para tudo que lê a coluna depois.
+  //
+  // Só sai o que pertencia ao tipo VELHO. O nome, o link, a nota, as
+  // tags e a capa são da obra em qualquer tipo, e quem troca de chip
+  // está corrigindo a mídia, não recomeçando o cadastro — para recomeçar
+  // existe o "Limpar tudo" logo acima.
+  //
+  // O total e o "atual" também ficam, e isso é escolha: o campo está à
+  // vista, com o rótulo novo ("Minuto atual" no lugar de "Episódio
+  // atual"), e apagar um número que a pessoa acabou de digitar é pior
+  // que deixá-la corrigi-lo.
+  const escolherTipo = (k) => {
+    if (k === tipo) return;
+    const agora = tipoDe({ tipo: k });
+    setTipo(k);
+    // Campo que o tipo novo nem desenha: sem isto ele salva escondido.
+    if (!agora.temporadas) setTemporada("");
+    // O mapa só sobrevive dentro da mesma família (ver `familiaDoMapa`):
+    // série -> anime continua sendo temporada, mangá -> livro continua
+    // sendo volume, e todo o resto muda de assunto.
+    if (familiaDoMapa(k) !== familiaDoMapa(tipo)) setVolumes("");
+    // O vínculo é com uma linha do catálogo que tem tipo próprio (o
+    // `p_tipo` da `vincular_midia`): mantê-lo apontaria a obra nova para
+    // o registro do mangá de mesmo nome. Some junto a busca em voo, pelo
+    // mesmo motivo do `limparTudo`.
+    if (midiaId) {
+      escolhaAtual.current++;
+      setMidiaId(null);
+    }
+  };
 
   // ---------- O mapa de temporadas, de graça ----------
   // O detalhe do TMDB já vem com quantos episódios tem cada temporada, na
@@ -345,6 +454,11 @@ export default function ObraForm() {
   const preencherTemporadas = (r) => {
     const mapa = r && Array.isArray(r.temporadas) ? r.temporadas : [];
     if (!mapa.length || deTexto(volumesRef.current).length) return false;
+    // Campo escondido não se preenche: seria a volta do dado invisível
+    // que o `escolherTipo` existe para não deixar nascer. Na prática a
+    // fonte não manda temporada para filme, mas a guarda é aqui e não na
+    // expectativa sobre o TMDB.
+    if (!familiaDoMapa(tipo)) return false;
     const txt = paraTexto(mapa);
     volumesRef.current = txt;
     setVolumes(txt);
@@ -601,6 +715,20 @@ export default function ObraForm() {
   const avisosVolume = problemas(mapaVolumes);
   // "Volumes" em mangá e livro, "Temporadas" em série, dorama e anime
   const rotuloVol = rotuloDe(tipo);
+  // ---------- o campo que o tipo não precisa ----------
+  // Hoje isto quer dizer "filme", e está escrito pela regra e não pelo
+  // nome: um filme se conta em MINUTOS, não em partes, e o campo aparecia
+  // ali pedindo "1:1-4, 2:5-10" de uma mídia que não tem volume nem
+  // temporada nenhuma. Quem trouxer um tipo novo sem partes ganha o
+  // mesmo tratamento sem mexer no JSX.
+  //
+  // O valor guardado NÃO é apagado junto. Esconder é decisão de tela;
+  // apagar seria decisão sobre o dado de alguém, e um filme cadastrado
+  // antes desta regra (ou importado de backup) perderia o mapa em
+  // silêncio na primeira edição de qualquer outro campo. O que a troca de
+  // tipo limpa continua sendo limpo no `escolherTipo`, onde a pessoa
+  // está olhando.
+  const familiaVol = familiaDoMapa(tipo);
 
   // O MangaDex guarda quais capítulos formam cada volume. Só serve para
   // mangá: o catálogo é de obra escrita, e série/anime usam temporada.
@@ -695,6 +823,21 @@ export default function ObraForm() {
     >
       <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
 
+      {/* ---------- a saída para o preenchimento herdado ----------
+          Fica no alto, encostado no título, porque é ali que a pessoa
+          percebe o problema: ela abre "Nova obra" e a tela já vem
+          escrita. Embaixo, ao lado do Cancelar, seria uma terceira
+          palavra em caixa alta na mesma fileira — e a fileira de baixo é
+          onde mora a decisão de SALVAR, que é outra conversa.
+
+          Desligado enquanto a tela está como abriu: sem isso ele fica
+          prometendo uma limpeza que não tem o que limpar. */}
+      <div className="form-limpar campo-largo">
+        <button type="button" className="btn-limpar" onClick={limparTudo} disabled={!alterado}>
+          {edit ? "Desfazer alterações" : "Limpar tudo"}
+        </button>
+      </div>
+
       <div className="field campo-largo">
         <span className="rotulo-grupo" id="g-tipo">
           Tipo de mídia
@@ -706,7 +849,7 @@ export default function ObraForm() {
               key={k}
               className={`chip chip-tipo ${tipo === k ? "on" : ""}`}
               data-tipo={k}
-              onClick={() => setTipo(k)}
+              onClick={() => escolherTipo(k)}
             >
               <IconeTipo tipo={k} /> {v.label}
             </button>
@@ -1011,7 +1154,7 @@ export default function ObraForm() {
             onChange={(e) => setUltimo(e.target.value)}
           />
         </div>
-        {
+        {familiaVol && (
           <div className="field campo-largo">
             <label htmlFor="f-vols">
               {rotuloVol.plural} <span className="label-hint">(opcional)</span>
@@ -1072,7 +1215,7 @@ export default function ObraForm() {
               </>
             )}
           </div>
-        }
+        )}
 
         <div className="field">
           <label htmlFor="f-pub">
