@@ -1,14 +1,19 @@
 import { useState } from "react";
 import { temaAtual, aplicarTema } from "../../../lib/helpers";
+import { useStore } from "../../../store/useStore";
 import CabecalhoPainel from "./CabecalhoPainel";
 
 // ---------- Painel: Aparência ----------
-// O seletor de tema, e só ele. Grava na hora (`aplicarTema` escreve no
-// aparelho e no `<html>`): tema é a única preferência daqui que a pessoa
-// VÊ mudar ao tocar, e um botão de salvar depois disso seria pedir
-// confirmação do que ela já está olhando.
+// O que muda o que a pessoa VÊ, sem mudar o que ela tem guardado: o
+// tema e a anotação no card. Os dois gravam na hora (`aplicarTema`
+// escreve no aparelho e no `<html>`; a chave da anotação passa pelo
+// `setMostrarNotasNoCard`, que grava e aplica no mesmo gesto) — um
+// botão de salvar depois disso seria pedir confirmação do que ela já
+// está olhando.
 export default function PainelAparencia() {
   const [tema, setTema] = useState(temaAtual());
+  const mostrarNotas = useStore((s) => s.mostrarNotasNoCard);
+  const setMostrarNotas = useStore((s) => s.setMostrarNotasNoCard);
 
   return (
     <div className="config-painel">
@@ -34,6 +39,36 @@ export default function PainelAparencia() {
             {tema === "dark" ? "🌙 Tema escuro" : "☀️ Tema claro"}
           </button>
         </div>
+      </div>
+
+      <hr className="divider" />
+
+      <div className="field">
+        <span className="rotulo-grupo" id="g-notas-card">
+          Anotações na estante
+        </span>
+        <div className="chips" role="group" aria-labelledby="g-notas-card">
+          {/* Mesmo desenho dos interruptores do painel Privacidade: um
+              `chip` com `aria-pressed`, que é o que faz o leitor de tela
+              anunciar "pressionado" em vez de ler um botão cujo rótulo
+              não diz em que estado ele está. */}
+          <button
+            type="button"
+            className={`chip ${mostrarNotas ? "on" : ""}`}
+            aria-pressed={mostrarNotas}
+            onClick={() => setMostrarNotas(!mostrarNotas)}
+          >
+            Mostrar anotações no card
+          </button>
+        </div>
+        {/* A frase existe para responder a pergunta que o interruptor
+            levanta: desligar apaga o que eu escrevi? Não. Sem ela, a
+            resposta honesta só aparece depois de desligar e ir conferir
+            na obra. */}
+        <p className="label-hint" style={{ marginTop: 6 }}>
+          Desligado, o card da estante fica sem a anotação. O texto continua guardado e continua no
+          formulário da obra.
+        </p>
       </div>
     </div>
   );

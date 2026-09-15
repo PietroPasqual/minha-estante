@@ -175,6 +175,10 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
   const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
   const modoSelecao = useStore((s) => s.selecionadas.length > 0);
+  // Booleano, então assiná-lo só redesenha os cards quando a chave vira
+  // em Configurações → Aparência — que é exatamente quando eles têm de
+  // mudar. Ver `mostrarNotasNoCard` no uiSlice.
+  const mostrarNotas = useStore((s) => s.mostrarNotasNoCard);
 
   // Pressionar e segurar começa a seleção múltipla (padrão de app de
   // celular). Três cuidados aprendidos na prática:
@@ -367,11 +371,24 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         </div>
       </div>
 
-      {obra.notes && (
+      {/* ---------- a anotação, se a pessoa quiser vê-la aqui ----------
+          Ela continua guardada e continua no formulário da obra quando
+          esta chave está desligada: o que sai é a exibição no card, não
+          o texto. Por isso o desligado não avisa nada e não deixa
+          espaço — um card sem anotação é o mesmo de quem nunca escreveu
+          uma.
+
+          ---------- a classe era `aberta`, e o CSS esperava `open` ----------
+          Enquanto foram duas palavras, tocar na anotação alternava um
+          estado que nenhuma regra lia: o `-webkit-line-clamp: 2` nunca
+          saía, e o texto longo ficava presa em duas linhas para sempre.
+          O `title` dizia "Toque para expandir" e o toque não expandia. */}
+      {mostrarNotas && obra.notes && (
         <button
-          className={`card-notes ${notasAbertas ? "aberta" : ""}`}
+          className={`card-notes ${notasAbertas ? "open" : ""}`}
           onClick={() => setNotasAbertas(!notasAbertas)}
           title={notasAbertas ? "Toque para recolher" : "Toque para expandir"}
+          aria-expanded={notasAbertas}
         >
           {obra.notes}
         </button>
