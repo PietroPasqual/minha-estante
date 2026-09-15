@@ -11,6 +11,7 @@ import {
   ultimoCapitulo,
   faixaDe,
   rotuloDe,
+  familiaDoMapa,
 } from "../../lib/volumes";
 import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
@@ -381,6 +382,43 @@ export default function ObraForm() {
       fecharToast();
       aplicarValores(antes);
     });
+  };
+
+  // ---------- trocar o tipo não carrega o campo do tipo anterior ----------
+  // O mesmo problema do rascunho, por outra porta: a pessoa começa a
+  // cadastrar uma série, preenche o mapa de temporadas, percebe que o
+  // que ela queria era o filme — e o mapa fica. Pior, o campo Temporada
+  // SOME da tela quando o tipo não tem temporada, e o número continua no
+  // estado: o `enviar` gravava temporada 2 num filme, invisível para
+  // quem cadastrou e visível para tudo que lê a coluna depois.
+  //
+  // Só sai o que pertencia ao tipo VELHO. O nome, o link, a nota, as
+  // tags e a capa são da obra em qualquer tipo, e quem troca de chip
+  // está corrigindo a mídia, não recomeçando o cadastro — para recomeçar
+  // existe o "Limpar tudo" logo acima.
+  //
+  // O total e o "atual" também ficam, e isso é escolha: o campo está à
+  // vista, com o rótulo novo ("Minuto atual" no lugar de "Episódio
+  // atual"), e apagar um número que a pessoa acabou de digitar é pior
+  // que deixá-la corrigi-lo.
+  const escolherTipo = (k) => {
+    if (k === tipo) return;
+    const agora = tipoDe({ tipo: k });
+    setTipo(k);
+    // Campo que o tipo novo nem desenha: sem isto ele salva escondido.
+    if (!agora.temporadas) setTemporada("");
+    // O mapa só sobrevive dentro da mesma família (ver `familiaDoMapa`):
+    // série -> anime continua sendo temporada, mangá -> livro continua
+    // sendo volume, e todo o resto muda de assunto.
+    if (familiaDoMapa(k) !== familiaDoMapa(tipo)) setVolumes("");
+    // O vínculo é com uma linha do catálogo que tem tipo próprio (o
+    // `p_tipo` da `vincular_midia`): mantê-lo apontaria a obra nova para
+    // o registro do mangá de mesmo nome. Some junto a busca em voo, pelo
+    // mesmo motivo do `limparTudo`.
+    if (midiaId) {
+      escolhaAtual.current++;
+      setMidiaId(null);
+    }
   };
 
   // ---------- O mapa de temporadas, de graça ----------
@@ -782,7 +820,7 @@ export default function ObraForm() {
               key={k}
               className={`chip chip-tipo ${tipo === k ? "on" : ""}`}
               data-tipo={k}
-              onClick={() => setTipo(k)}
+              onClick={() => escolherTipo(k)}
             >
               <IconeTipo tipo={k} /> {v.label}
             </button>
