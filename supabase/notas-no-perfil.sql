@@ -176,10 +176,26 @@ select item, situacao from (
 
   union all select 5,
     'obras_notas continua so do dono',
+    -- ---------- por que não um `like` direto no `qual` ----------
+    -- O `rls-uma-vez-por-consulta.sql` (se já rodou neste banco) reescreve
+    -- `auth.uid() = user_id` para `( SELECT auth.uid() AS uid) = user_id`
+    -- — mesma regra, outro texto. Um `like '%auth.uid() = user_id%'`
+    -- direto não bate mais, porque "AS uid)" entra no meio da substring.
+    -- Foi um falso positivo real, achado rodando este arquivo contra um
+    -- banco que já tinha passado por aquela otimização: o relatório
+    -- acusou "POLITICA ESTRANHA" numa política que continuava correta.
+    --
+    -- O `regexp_replace` desfaz só esse embrulho específico antes de
+    -- comparar, então aceita as duas formas — a normal e a otimizada — e
+    -- continua reprovando qualquer outra coisa (testado com uma política
+    -- `using (true)` de propósito, que ele pega).
     case when not exists (
       select 1 from pg_policies
        where schemaname = 'public' and tablename = 'obras_notas'
-         and qual not like '%auth.uid() = user_id%'
+         and regexp_replace(
+               coalesce(qual, '') || ' ' || coalesce(with_check, ''),
+               '\(\s*SELECT\s+auth\.uid\(\)\s+AS\s+uid\s*\)', 'auth.uid()', 'gi'
+             ) not like '%auth.uid() = user_id%'
     ) then 'ok' else 'POLITICA ESTRANHA'  end
 
   union all select 6,
