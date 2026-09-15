@@ -5503,6 +5503,68 @@
   }
   .destaques-escolhidos .con-btn { padding: 4px 9px; }
 
+  /* ---------- a vitrine de destaques ---------- */
+  /* Mora AQUI, e não no `perfil.css`, porque o `DestaquesCard` é
+     desenhado em três telas — o seu perfil, o de quem você visita e a
+     estante aberta por link. As duas primeiras já carregam a folha do
+     Perfil; a terceira não, e não deve: seriam 17 kB de CSS de perfil
+     baixados por quem abriu um link para ver capas. O que é de três
+     telas mora no global. */
+  /* ---------- a vitrine de destaques ---------- */
+  /* Até quatro capas GRANDES logo abaixo do nome — é o que separa a
+     vitrine do `.perfil-fav-grid`, que mostra todos os favoritos em capas
+     pequenas e continua existindo logo abaixo.
+
+     ---------- quatro numa linha a 360px, sem rolagem ----------
+     Quatro colunas fixas, e não `auto-fill`: a vitrine tem tamanho fixo de
+     quatro, e `auto-fill` jogaria a quarta capa para a segunda linha
+     exatamente na largura em que ela mais precisa estar na primeira. Com o
+     gutter da tela, sobram ~72px por capa a 360px, que é a mesma largura
+     que a capa do favorito já tem.
+
+     ---------- e `minmax(0, 1fr)`, nunca `1fr` pelado ----------
+     `1fr` é atalho de `minmax(auto, 1fr)`, e esse `auto` de MÍNIMO vale o
+     min-content da coluna — que, numa coluna com `<img>`, é a largura
+     INTRÍNSECA da imagem: 1200px numa capa de verdade. Quatro dessas
+     arrastariam o documento inteiro para o lado num telefone, e
+     `width: 100%` na capa não muda min-content nenhum.
+     É o defeito que o `capa-nao-arrasta-a-pagina.test.js` existe para
+     pegar, e ele pegou esta grade. */
+  .perfil-destaques-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .perfil-destaque-item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+    background: none; border: none; cursor: pointer; padding: 0; font: inherit; color: inherit;
+    min-width: 0;
+  }
+  .perfil-destaque-item.somente-ver { cursor: default; }
+  /* `width: 100%` e proporção fixa: a capa acompanha a coluna em vez de
+     ter largura escrita à mão, que é o que faria a quarta estourar. */
+  .perfil-destaque-item .cover {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    height: auto;
+  }
+  /* A moldura usa a cor escolhida quando há uma, e some quando não há —
+     `.tem-destaque` só entra na classe do contêiner do perfil nesse caso.
+     É o mesmo desenho do anel do avatar. */
+  .tem-destaque .perfil-destaque-item .cover { box-shadow: 0 0 0 2px var(--destaque); }
+  /* O nome fica acessível (não é `aria-hidden`), mas não pode empurrar a
+     coluna: duas linhas e reticências. */
+  .perfil-destaque-nome {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
   /* ---------- o nome de alguém, com o título escolhido por ela ---------- */
   /* Desenhado aqui, e não em social.css ou perfil.css, porque o par
      aparece nos dois e tem de ler igual nos dois — ver

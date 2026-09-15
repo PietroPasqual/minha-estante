@@ -20,7 +20,7 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem dezesseis itens e a maioria já está riscada. Este
+A lista abaixo tem dezessete itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
 dezesseis seções para descobrir o que sobrou.
 
@@ -31,6 +31,7 @@ dezesseis seções para descobrir o que sobrou.
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
+| **Rodar o `aparencia-perfil.sql`** | você (editor do painel) | [23](#23-a-personalização-da-estante-espera-o-aparencia-perfilsql) — o passo 1.1 conta antes de o 1.2 apagar |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -1492,3 +1493,83 @@ já é, na prática, o mesmo efeito com um passo a mais.
 botão" e deixar os três itens acima para depois. Caiu porque o botão
 sozinho é o caso ruim inteiro: revoga a sessão de quem está offline sem
 dizer nada a ninguém.
+
+---
+
+## 23. A personalização da estante espera o `aparencia-perfil.sql`
+
+`supabase/aparencia-perfil.sql`, novo. Só você roda, no editor SQL do
+painel. **Leia o resultado do primeiro `select` antes de seguir** — o
+passo 1.2 apaga dado.
+
+**O comando, exatamente este:**
+
+```
+Painel do Supabase › SQL Editor › cole o conteúdo de
+supabase/aparencia-perfil.sql › Run
+```
+
+Ou, do terminal, com a URL do banco:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/aparencia-perfil.sql
+```
+
+**O que ele faz, em três partes:**
+
+| parte | o que muda |
+|---|---|
+| 1 | `perfis.titulo` passa a aceitar só nome de conquista (ou nulo), com um CHECK |
+| 2–3 | nascem `perfis.cor_destaque` e `perfis.destaques`, anuláveis, com as travas de cada regra |
+| 5 | nasce a `aparencia_publica(share uuid)`, que o link `?share=` chama |
+
+**A parte 1 MUDA DADO, e é a única que muda.** Título fora da lista de
+conquistas vira nulo — que é o padrão, "Leitor". O passo 1.1 conta e
+LISTA quantos perfis serão afetados **antes** de o 1.2 gravar, no estilo
+do passo 1 do `finalizadas-no-fim.sql`, justamente para você poder
+desistir. Num banco onde ninguém escreveu na API à mão isso é zero
+linha: o app só oferece nome de conquista.
+
+**Por que a trava do título entrou agora, e não é adiável.** Até esta
+entrega o título só aparecia para o próprio dono, e validar a lista no
+navegador (`lib/titulos.js`) bastava. Agora ele aparece **em cada card do
+feed de outras pessoas** — e `perfis` aceita update de quem tem a
+sessão, com a chave anon que está no bundle. Sem o CHECK, qualquer um
+grava o texto que quiser e o exibe na tela de quem nunca pediu para ver.
+
+**Se ficar como está:** o app **não quebra**, e isso foi testado nos dois
+sentidos.
+
+- A tela de configuração mostra "A personalização precisa da migração do
+  banco (supabase/aparencia-perfil.sql)" em vez de "erro ao salvar" —
+  mesmo caminho que o `TituloCard` já usava.
+- O feed, a lista de amigos e o perfil abrem normalmente, sem selo e sem
+  cor: o `nomesDe` reconhece o 42703 e desiste **da coluna que o banco
+  nomeou**, mantendo as outras.
+- A estante pública abre igual à de hoje: a `aparencia_publica` não
+  existe, o serviço devolve nulo, e a tela desenha o de sempre.
+
+**O que continua aberto depois de rodar,** e é decisão consciente: o
+banco confere que o título é o nome de uma conquista que EXISTE, e não
+que a pessoa a DESBLOQUEOU. Conferir isso exigiria reescrever em SQL as
+43 regras de `lib/conquistas.js` (sequência, hora da leitura, grupos,
+amigos, metas) — uma segunda implementação das estatísticas, que vai
+divergir da primeira. O risco que sobra: dá para se atribuir um título
+não ganho, sempre dentro da lista fechada. O que **não** dá mais é
+escrever texto livre no nome de quem quer que seja, que era o furo de
+verdade. Do lado do dono nada muda: o `tituloEmUso` recalcula a cada
+desenho e cai no padrão quando o título não vale mais.
+
+**Efeito colateral que vale registrar:** quem VISITA um perfil não tem
+como recalcular as estatísticas de outra pessoa, então o selo que ele vê
+é o valor guardado. Um título que deixou de valer continua aparecendo
+para os outros até o dono abrir o próprio app — onde o recálculo o
+derruba. A alternativa seria recalcular no banco, que é o parágrafo
+acima.
+
+**Conferido num Postgres 16 descartável** montado pelo
+`instalacao/instalar.sh` desta mesma árvore: o arquivo roda limpo, roda
+duas vezes sem reclamar, e as quatro travas recusam o que devem (cor
+fora da paleta, cinco destaques, destaque repetido, título inventado)
+aceitando o que devem. O `instalacao/provas.sql` ganhou esses casos mais
+a prova de que a conta B não pinta o perfil de A — e passa.

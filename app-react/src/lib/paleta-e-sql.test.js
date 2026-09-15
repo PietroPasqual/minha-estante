@@ -21,10 +21,7 @@ import { CONQUISTAS } from "./conquistas";
 // `instalacao-limpa.test.js`, que também trata o SQL do repositório como
 // dado a conferir, e não como texto que alguém lembra de atualizar.
 
-const SQL = readFileSync(
-  resolve(process.cwd(), "..", "supabase", "aparencia-perfil.sql"),
-  "utf8"
-);
+const SQL = readFileSync(resolve(process.cwd(), "..", "supabase", "aparencia-perfil.sql"), "utf8");
 
 // Os literais de um `check (... in ('a', 'b', ...))`. O `nome` identifica
 // QUAL constraint, porque o arquivo tem mais de uma e uma regex solta
@@ -91,9 +88,10 @@ describe("o título só aceita nome de conquista", () => {
   // `add constraint` falha no meio do arquivo.
   it("as três cópias da lista dentro do SQL são iguais", () => {
     const copias = [...SQL.matchAll(/not in \(|in \(\n/g)];
-    expect(copias.length, "o arquivo deixou de ter as três listas do título").toBeGreaterThanOrEqual(
-      2
-    );
+    expect(
+      copias.length,
+      "o arquivo deixou de ter as três listas do título"
+    ).toBeGreaterThanOrEqual(2);
     for (const nome of nomes) {
       const quantas = SQL.split(`'${nome.replace(/'/g, "''")}'`).length - 1;
       expect(quantas, `"${nome}" aparece ${quantas}x no SQL; deveria aparecer 3x`).toBe(3);

@@ -149,7 +149,10 @@ describe("o token que a paleta pinta", () => {
   it("`.tem-destaque` existe nos três contextos de tema", () => {
     expect(corpoDe(".tem-destaque")).toMatch(/--destaque:/);
     expect(
-      corpoDe(':root:not([data-theme="light"]) .tem-destaque', "@media (prefers-color-scheme: dark)")
+      corpoDe(
+        ':root:not([data-theme="light"]) .tem-destaque',
+        "@media (prefers-color-scheme: dark)"
+      )
     ).toMatch(/--destaque:/);
     expect(corpoDe(':root[data-theme="dark"] .tem-destaque')).toMatch(/--destaque:/);
   });

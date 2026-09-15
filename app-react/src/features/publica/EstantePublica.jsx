@@ -10,7 +10,6 @@ import Marca from "../../components/Marca";
 import NomeComSelo from "../../components/NomeComSelo";
 import DestaquesCard from "../perfil/DestaquesCard";
 import { estiloDeDestaque } from "../../lib/paletaPerfil";
-import "../perfil/perfil.css";
 
 // ---------- Estante pública (?share=...) ----------
 // Aberta por link, sem login. Só leitura.

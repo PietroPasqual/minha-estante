@@ -1034,52 +1034,6 @@
   font-weight: 600;
 }
 
-/* ---------- a vitrine de destaques ---------- */
-/* Até quatro capas GRANDES logo abaixo do nome — é o que separa a
-   vitrine do `.perfil-fav-grid`, que mostra todos os favoritos em capas
-   pequenas e continua existindo logo abaixo.
-
-   ---------- quatro numa linha a 360px, sem rolagem ----------
-   Por isso `repeat(4, 1fr)` e não `auto-fill`: a vitrine tem tamanho
-   fixo de quatro, e `auto-fill` jogaria a quarta capa para a segunda
-   linha exatamente na largura em que ela mais precisa estar na primeira.
-   Com o gutter da tela, sobram ~72px por capa a 360px, que é a mesma
-   largura que a capa do favorito já tem. */
-.perfil-destaques-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-.perfil-destaque-item {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
-  background: none; border: none; cursor: pointer; padding: 0; font: inherit; color: inherit;
-  min-width: 0;
-}
-.perfil-destaque-item.somente-ver { cursor: default; }
-/* `width: 100%` e proporção fixa: a capa acompanha a coluna em vez de
-   ter largura escrita à mão, que é o que faria a quarta estourar. */
-.perfil-destaque-item .cover {
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  height: auto;
-}
-/* A moldura usa a cor escolhida quando há uma, e some quando não há —
-   `.tem-destaque` só entra na classe do contêiner do perfil nesse caso.
-   É o mesmo desenho do anel do avatar. */
-.tem-destaque .perfil-destaque-item .cover { box-shadow: 0 0 0 2px var(--destaque); }
-/* O nome fica acessível (não é `aria-hidden`), mas não pode empurrar a
-   coluna: duas linhas e reticências. */
-.perfil-destaque-nome {
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 /* ---------- o anel do avatar, na cor escolhida ---------- */
 /* A sombra deslocada já existia em `--red`; quem escolheu uma cor troca
    só o tom dela. Sem escolha, `.tem-destaque` não entra na classe do

@@ -4,6 +4,10 @@ import { render, cleanup, screen, waitFor, fireEvent, act } from "@testing-libra
 const estantePublica = vi.hoisted(() => vi.fn());
 vi.mock("../../../services/publicaService", () => ({
   estantePublica: (...a) => estantePublica(...a),
+  // A tela passou a buscar também a aparência de quem é dono do link
+  // (cor, selo e vitrine). Aqui ela responde "nenhuma", que é o estado
+  // de quem não escolheu nada — e o que estes testes medem é a busca.
+  aparenciaPublica: vi.fn(async () => null),
 }));
 vi.mock("../../../services/socialService", () => ({
   registrarVisitaShare: vi.fn(async () => {}),
