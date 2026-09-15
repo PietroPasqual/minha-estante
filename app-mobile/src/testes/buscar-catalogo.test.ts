@@ -1,29 +1,21 @@
+import { NOMES_DE_TIPO, type NomeDeTipo } from "@/nucleo/tipos";
 import {
+  CLASSIFICACAO_DESCOBERTA,
+  FONTES,
+  MINIMO_DE_LETRAS,
   QUANTAS_SUGESTOES,
   buscarComPrazo,
   buscarSugestoes,
+  combinaOFormato,
   fonteDe,
+  porteiroAniList,
   porteiroOpenLibrary,
+  semContagemAlheia,
   type Ambiente,
 } from "@/recursos/catalogo/buscar";
-import { NOMES_DE_TIPO } from "@/nucleo/tipos";
 
 type Chamada = { nome: string; corpo: Record<string, unknown> };
-
-function ambiente(
-  resposta: { data?: unknown; error?: unknown } | (() => never) = { data: null, error: null }
-): Ambiente & { chamadas: Chamada[] } {
-  const chamadas: Chamada[] = [];
-  return {
-    chamadas,
-    async invocar(nome, corpo) {
-      chamadas.push({ nome, corpo });
-      if (typeof resposta === "function") resposta();
-      const r = resposta as { data?: unknown; error?: unknown };
-      return { data: r.data ?? null, error: r.error ?? null };
-    },
-  };
-}
+type Ida = { url: string; corpo: unknown };
 
 const resposta = (corpo: unknown, status = 200, cabecalhos: Record<string, string> = {}) =>
   ({
@@ -33,182 +25,331 @@ const resposta = (corpo: unknown, status = 200, cabecalhos: Record<string, strin
     json: async () => corpo,
   }) as unknown as Response;
 
-const UMA_SERIE = {
+// O dublê roteia por URL e por nome de função: mangá e livro chamam DUAS
+// fontes em paralelo, e um dublê que respondesse a mesma coisa às duas
+// esconderia justamente o que a mescla faz.
+function ambiente(
+  respostas: {
+    funcoes?: Record<string, { data?: unknown; error?: unknown } | (() => never)>;
+    anilist?: Response;
+    openlibrary?: Response;
+  } = {}
+): Ambiente & { chamadas: Chamada[]; idas: Ida[] } {
+  const chamadas: Chamada[] = [];
+  const idas: Ida[] = [];
+  return {
+    chamadas,
+    idas,
+    agora: () => 1_000_000,
+    async invocar(nome, corpo) {
+      chamadas.push({ nome, corpo });
+      const r = respostas.funcoes?.[nome];
+      if (typeof r === "function") r();
+      const corpoDaResposta = (r ?? {}) as { data?: unknown; error?: unknown };
+      return { data: corpoDaResposta.data ?? null, error: corpoDaResposta.error ?? null };
+    },
+    buscar: (async (url: string, opcoes: RequestInit = {}) => {
+      idas.push({ url: String(url), corpo: opcoes.body });
+      if (String(url).includes("anilist")) return respostas.anilist ?? resposta({ data: null });
+      return respostas.openlibrary ?? resposta({ docs: [] });
+    }) as unknown as typeof fetch,
+  };
+}
+
+const DO_TMDB = {
   resultados: [
     { id: 1396, name: "Breaking Bad", poster_path: "/a.jpg", first_air_date: "2008-01-20" },
   ],
 };
 
-const UM_LIVRO = {
-  docs: [{ key: "/works/OL1W", title: "Duna", number_of_pages_median: 412, cover_i: 9 }],
+const DO_MANGADEX = {
+  data: [
+    {
+      id: "md-1",
+      attributes: {
+        title: { "ko-ro": "Na Honjaman Level Up" },
+        altTitles: [{ en: "Solo Leveling" }],
+        status: "completed",
+        lastChapter: "201",
+        contentRating: "safe",
+        year: 2016,
+        description: { "pt-br": "Dez anos atrás." },
+        tags: [{ attributes: { group: "genre", name: { en: "Action" } } }],
+        links: { al: "105398" },
+      },
+      relationships: [{ type: "cover_art", attributes: { fileName: "capa.jpg" } }],
+    },
+  ],
 };
 
-beforeEach(() => porteiroOpenLibrary.liberar());
+const doAniList = (media: unknown[]) => resposta({ data: { Page: { media } } });
 
-// ---------- a chave do TMDB não pode aparecer no app ----------
-// Série, dorama e filme passam pela Edge Function; livro vai direto,
-// porque a Open Library é aberta e não pede chave.
-describe("de onde vem cada tipo", () => {
-  it.each([
-    ["serie", "tmdb"],
-    ["dorama", "tmdb"],
-    ["filme", "tmdb"],
-    ["livro", "openlibrary"],
-    ["manga", "nenhuma"],
-    ["anime", "nenhuma"],
-  ])("%s vem de %s", (tipo, fonte) => {
-    expect(fonteDe(tipo as (typeof NOMES_DE_TIPO)[number])).toBe(fonte);
+const MEDIA_MANGA = {
+  id: 105398,
+  title: { english: "Solo Leveling", romaji: "Ore dake Level Up na Ken" },
+  status: "FINISHED",
+  chapters: 201,
+  format: "MANGA",
+  isAdult: false,
+  coverImage: { large: "https://s4.anilist.co/x.jpg" },
+  averageScore: 84,
+};
+
+const MEDIA_NOVEL = { ...MEDIA_MANGA, id: 2, format: "NOVEL", title: { english: "Uma novel" } };
+const MEDIA_SEM_FORMATO = {
+  ...MEDIA_MANGA,
+  id: 3,
+  format: null,
+  title: { english: "Sem formato" },
+};
+
+beforeEach(() => {
+  porteiroOpenLibrary.liberar();
+  porteiroAniList.liberar();
+});
+
+// ---------- a lista de sugestões é onde aparece obra que ninguém pediu ----------
+// Quem digita três letras não pediu capa pornográfica. O primeiro portão é
+// a consulta; o segundo é o filtro na volta.
+describe("os dois portões do adulto", () => {
+  it("o MangaDex é consultado só até `suggestive`", async () => {
+    const a = ambiente({ funcoes: { "buscar-mangadex": { data: DO_MANGADEX } } });
+    await buscarSugestoes("solo leveling", "manga", a);
+
+    const path = String(a.chamadas.find((c) => c.nome === "buscar-mangadex")?.corpo.path);
+    expect(path).toContain(CLASSIFICACAO_DESCOBERTA);
+    expect(path).not.toContain("pornographic");
+    expect(path).not.toContain("erotica");
   });
 
-  it("todo tipo do app tem uma resposta, nem que seja 'nenhuma'", () => {
-    expect(NOMES_DE_TIPO.map(fonteDe).filter(Boolean)).toHaveLength(NOMES_DE_TIPO.length);
+  it("o AniList é consultado com isAdult: false, na própria consulta", async () => {
+    const a = ambiente({ anilist: doAniList([MEDIA_MANGA]) });
+    await buscarSugestoes("solo leveling", "anime", a);
+
+    expect(String(a.idas[0]?.corpo)).toContain("isAdult: false");
+  });
+
+  // O segundo portão: a mescla junta por id, e um item pode entrar pela
+  // lista de um catálogo carregando o `adulto` do outro.
+  it("o que passar pela consulta ainda é barrado na volta", async () => {
+    const adulta = {
+      data: [
+        {
+          ...DO_MANGADEX.data[0],
+          id: "md-adulta",
+          attributes: { ...DO_MANGADEX.data[0]?.attributes, contentRating: "pornographic" },
+        },
+      ],
+    };
+    const a = ambiente({ funcoes: { "buscar-mangadex": { data: adulta } } });
+    expect(await buscarSugestoes("qualquer coisa", "manga", a)).toEqual([]);
+  });
+
+  it("e o TMDB também — `adult` dele é lido e filtrado", async () => {
+    const comAdulta = {
+      resultados: [{ id: 9, name: "Nada disso", poster_path: null, adult: true }],
+    };
+    const a = ambiente({ funcoes: { "buscar-tmdb": { data: comAdulta } } });
+    expect(await buscarSugestoes("nada disso", "serie", a)).toEqual([]);
   });
 });
 
-describe("a busca pelo TMDB", () => {
-  it("chama a função pelo nome, com o termo e o tipo no corpo", async () => {
-    const a = ambiente({ data: UMA_SERIE });
-    await buscarSugestoes("  breaking bad  ", "serie", a);
+describe("onde procurar cada tipo", () => {
+  it("todo tipo do app está na tabela", () => {
+    expect(Object.keys(FONTES).sort()).toEqual([...NOMES_DE_TIPO].sort());
+  });
 
-    expect(a.chamadas).toEqual([
-      { nome: "buscar-tmdb", corpo: { nome: "breaking bad", tipo: "serie" } },
+  it("tipo desconhecido cai em mangá, como o tipoDe", () => {
+    expect(fonteDe("nao-existe" as NomeDeTipo)).toBe(FONTES.manga);
+  });
+
+  it("anime não usa TMDB de propósito", () => {
+    expect(FONTES.anime.tmdb).toBe(false);
+    expect(FONTES.anime.anilist).toBe("ANIME");
+  });
+
+  it("filme conta duração, e os outros contam episódio ou capítulo", () => {
+    expect(FONTES.filme.campo).toBe("duration");
+    expect(FONTES.serie.campo).toBe("episodes");
+    expect(FONTES.manga.campo).toBe("chapters");
+  });
+
+  // ---------- a assimetria não é acidente ----------
+  // "Não sei o formato" pode ficar na prateleira larga; não pode ser
+  // PROMOVIDO para a estreita, senão mangá volta para a lista de livro.
+  it("formato ausente entra em mangá e não entra em livro", () => {
+    expect(combinaOFormato({ format: null }, FONTES.manga)).toBe(true);
+    expect(combinaOFormato({ format: null }, FONTES.livro)).toBe(false);
+  });
+
+  it("novel fica fora de mangá e dentro de livro", () => {
+    expect(combinaOFormato({ format: "NOVEL" }, FONTES.manga)).toBe(false);
+    expect(combinaOFormato({ format: "NOVEL" }, FONTES.livro)).toBe(true);
+  });
+
+  it("o corte por formato acontece de verdade na busca de mangá", async () => {
+    const a = ambiente({ anilist: doAniList([MEDIA_MANGA, MEDIA_NOVEL, MEDIA_SEM_FORMATO]) });
+    const achadas = await buscarSugestoes("solo", "manga", a);
+    expect(achadas.map((s) => s.titulo)).toEqual(["Solo Leveling", "Sem formato"]);
+  });
+
+  it("e na de livro, do outro lado", async () => {
+    const a = ambiente({ anilist: doAniList([MEDIA_MANGA, MEDIA_NOVEL, MEDIA_SEM_FORMATO]) });
+    const achadas = await buscarSugestoes("solo", "livro", a);
+    expect(achadas.map((s) => s.titulo)).toEqual(["Uma novel"]);
+  });
+});
+
+// ---------- livro conta PÁGINA, e o AniList conta CAPÍTULO ----------
+// A mescla resolve `total` pela maior das duas, o que compararia página com
+// capítulo e deixaria vencer o número maior, não o certo.
+describe("a contagem alheia", () => {
+  it("o AniList entra sem total em livro", () => {
+    expect(semContagemAlheia([{ total: 201 }], "livro")).toEqual([{ total: 0 }]);
+  });
+
+  it("e com total em todo o resto", () => {
+    for (const tipo of NOMES_DE_TIPO.filter((t) => t !== "livro")) {
+      expect(semContagemAlheia([{ total: 201 }], tipo)).toEqual([{ total: 201 }]);
+    }
+  });
+
+  it("na busca de livro o número do AniList não aparece", async () => {
+    const a = ambiente({ anilist: doAniList([MEDIA_NOVEL]) });
+    expect((await buscarSugestoes("uma novel", "livro", a))[0]?.total).toBe(0);
+  });
+});
+
+// ---------- em cascata a segunda fonte nunca era consultada ----------
+// E a lista ficava com os defeitos da primeira mesmo quando a outra sabia
+// responder melhor.
+describe("mangá pergunta às duas e junta", () => {
+  it("as duas são consultadas, mesmo quando a primeira responde", async () => {
+    const a = ambiente({
+      funcoes: { "buscar-mangadex": { data: DO_MANGADEX } },
+      anilist: doAniList([MEDIA_MANGA]),
+    });
+    await buscarSugestoes("solo leveling", "manga", a);
+
+    expect(a.chamadas.map((c) => c.nome)).toEqual(["buscar-mangadex"]);
+    expect(a.idas.map((i) => i.url)).toEqual(["https://graphql.anilist.co"]);
+  });
+
+  it("a obra que está nas duas vira UMA, com o melhor de cada", async () => {
+    const a = ambiente({
+      funcoes: { "buscar-mangadex": { data: DO_MANGADEX } },
+      anilist: doAniList([MEDIA_MANGA]),
+    });
+    const achadas = await buscarSugestoes("solo leveling", "manga", a);
+
+    expect(achadas).toHaveLength(1);
+    // o título do MangaDex é o que a pessoa reconhece, e ele veio primeiro
+    expect(achadas[0]?.titulo).toBe("Solo Leveling");
+    // a capa do mangadex.org é um cartão de aviso fora do domínio dele
+    expect(achadas[0]?.capa).toBe("https://s4.anilist.co/x.jpg");
+    expect(achadas[0]?.ids).toMatchObject({ mangadex: "md-1", anilist: "105398" });
+  });
+
+  it("com o MangaDex fora do ar, o AniList sozinho responde", async () => {
+    const a = ambiente({
+      funcoes: {
+        "buscar-mangadex": () => {
+          throw new Error("function not found");
+        },
+      },
+      anilist: doAniList([MEDIA_MANGA]),
+    });
+    expect((await buscarSugestoes("solo", "manga", a)).map((s) => s.titulo)).toEqual([
+      "Solo Leveling",
     ]);
   });
+});
 
-  it("devolve as sugestões lidas da resposta", async () => {
-    const achadas = await buscarSugestoes("bb", "serie", ambiente({ data: UMA_SERIE }));
+// ---------- o TMDB sem chave cai para o AniList ----------
+// É o que fecha o buraco do passo anterior: sem a chave cadastrada, série,
+// dorama e filme ficavam mudos.
+describe("série, dorama e filme", () => {
+  it("o TMDB responde e o AniList nem é consultado", async () => {
+    const a = ambiente({ funcoes: { "buscar-tmdb": { data: DO_TMDB } } });
+    const achadas = await buscarSugestoes("breaking bad", "serie", a);
+
     expect(achadas.map((s) => s.titulo)).toEqual(["Breaking Bad"]);
-    expect(achadas[0]?.capa).toContain("image.tmdb.org");
+    expect(a.idas).toEqual([]);
   });
 
-  // ---------- nenhum destes é erro ----------
-  // Tratar "sem chave" como falha faria a pessoa tentar de novo contra uma
-  // configuração que nunca vai mudar sozinha.
   it.each([
-    ["fonte não configurada", { semChave: true }],
-    ["cota estourada", { limite: true }],
-    ["busca sem resultado", { vazio: true }],
-    ["erro da função", { erro: "qualquer" }],
-  ])("%s vira lista vazia, e não exceção", async (_nome, corpo) => {
-    await expect(buscarSugestoes("x y", "serie", ambiente({ data: corpo }))).resolves.toEqual([]);
-  });
-
-  it("função ausente ou fora do ar não derruba a tela", async () => {
-    const quebrada = ambiente(() => {
-      throw new Error("function not found");
+    ["sem a chave cadastrada", { semChave: true }],
+    ["com a cota estourada", { limite: true }],
+    ["sem resultado", { vazio: true }],
+    ["com erro da função", { erro: "qualquer" }],
+  ])("%s, a busca cai para o AniList", async (_nome, corpo) => {
+    const a = ambiente({
+      funcoes: { "buscar-tmdb": { data: corpo } },
+      anilist: doAniList([{ ...MEDIA_MANGA, title: { english: "Do AniList" } }]),
     });
-    await expect(buscarSugestoes("x y", "filme", quebrada)).resolves.toEqual([]);
-  });
-
-  it("erro devolvido pelo cliente também vira lista vazia", async () => {
-    await expect(
-      buscarSugestoes("x y", "serie", ambiente({ data: null, error: { message: "rede" } }))
-    ).resolves.toEqual([]);
+    expect((await buscarSugestoes("qualquer", "serie", a)).map((s) => s.titulo)).toEqual([
+      "Do AniList",
+    ]);
   });
 });
 
-describe("a busca pela Open Library", () => {
-  it("vai direto, pedindo só os campos que o app usa", async () => {
-    let pedida = "";
-    const a: Ambiente = {
-      ...ambiente(),
-      buscar: async (url) => {
-        pedida = String(url);
-        return resposta(UM_LIVRO);
-      },
-    };
-    const achadas = await buscarSugestoes("duna", "livro", a);
-
-    expect(pedida).toContain("openlibrary.org/search.json");
-    expect(pedida).toContain("q=duna");
-    expect(pedida).toContain(`limit=${QUANTAS_SUGESTOES}`);
-    expect(pedida).toContain("number_of_pages_median");
-    expect(pedida).not.toContain("*");
-    expect(achadas.map((s) => s.titulo)).toEqual(["Duna"]);
-  });
-
-  it("o termo é escapado — um & no nome não vira outro parâmetro", async () => {
-    let pedida = "";
-    const a: Ambiente = {
-      ...ambiente(),
-      buscar: async (url) => {
-        pedida = String(url);
-        return resposta({ docs: [] });
-      },
-    };
+describe("a Open Library", () => {
+  it("pede só os campos que o app usa, e escapa o termo", async () => {
+    const a = ambiente({ openlibrary: resposta({ docs: [] }) });
     await buscarSugestoes("tom & jerry", "livro", a);
-    expect(pedida).toContain("q=tom%20%26%20jerry");
+
+    const url = a.idas.find((i) => i.url.includes("openlibrary"))?.url ?? "";
+    expect(url).toContain("q=tom%20%26%20jerry");
+    expect(url).toContain(`limit=${QUANTAS_SUGESTOES}`);
+    expect(url).toContain("number_of_pages_median");
+    expect(url).not.toContain("*");
   });
 
-  // ---------- um 429 não é "não achei nada" ----------
-  // Sem o porteiro, a pessoa apaga uma letra, digita de novo, e cada
-  // tentativa empurra o limite mais para a frente.
-  it("um 429 fecha a porta pelo tempo que o servidor pediu", async () => {
-    let idas = 0;
-    const a: Ambiente = {
-      ...ambiente(),
-      agora: () => 1_000_000,
-      buscar: async () => {
-        idas += 1;
-        return resposta(null, 429, { "Retry-After": "120" });
-      },
-    };
+  it("junta com o AniList por TÍTULO — os dois catálogos não têm id em comum", async () => {
+    const a = ambiente({
+      openlibrary: resposta({
+        docs: [{ key: "/works/OL1W", title: "Solo Leveling", number_of_pages_median: 0 }],
+      }),
+      anilist: doAniList([{ ...MEDIA_NOVEL, title: { english: "Solo Leveling" } }]),
+    });
+    const achadas = await buscarSugestoes("solo leveling", "livro", a);
 
-    expect(await buscarSugestoes("duna", "livro", a)).toEqual([]);
-    expect(idas).toBe(1);
+    expect(achadas).toHaveLength(1);
+    expect(achadas[0]?.ids).toMatchObject({ openlibrary: "OL1W", anilist: "2" });
+  });
+});
 
-    expect(await buscarSugestoes("duna", "livro", a)).toEqual([]);
-    expect(idas).toBe(1);
-    expect(porteiroOpenLibrary.espera(1_000_000)).toBe(120);
+describe("o limite de requisição", () => {
+  it("um 429 do AniList fecha a porta, e a segunda busca não sai", async () => {
+    const a = ambiente({ anilist: resposta(null, 429, { "Retry-After": "120" }) });
+
+    await buscarSugestoes("solo", "anime", a);
+    await buscarSugestoes("solo", "anime", a);
+
+    expect(a.idas).toHaveLength(1);
+    expect(porteiroAniList.espera(1_000_000)).toBe(120);
   });
 
-  it("passado o tempo, a porta reabre", async () => {
-    let agora = 1_000_000;
-    let idas = 0;
-    const a: Ambiente = {
-      ...ambiente(),
-      agora: () => agora,
-      buscar: async () => {
-        idas += 1;
-        return idas === 1 ? resposta(null, 429, { "Retry-After": "60" }) : resposta(UM_LIVRO);
-      },
-    };
+  it("o porteiro do AniList e o da Open Library são separados", async () => {
+    const a = ambiente({ anilist: resposta(null, 429, { "Retry-After": "120" }) });
+    await buscarSugestoes("solo", "anime", a);
 
-    await buscarSugestoes("duna", "livro", a);
-    agora += 61_000;
-    expect((await buscarSugestoes("duna", "livro", a)).map((s) => s.titulo)).toEqual(["Duna"]);
-  });
-
-  it("resposta ruim ou rede caída vira lista vazia", async () => {
-    const comErro: Ambiente = {
-      ...ambiente(),
-      buscar: async () => {
-        throw new TypeError("Network request failed");
-      },
-    };
-    await expect(buscarSugestoes("duna", "livro", comErro)).resolves.toEqual([]);
-
-    const com500: Ambiente = { ...ambiente(), buscar: async () => resposta(null, 500) };
-    await expect(buscarSugestoes("duna", "livro", com500)).resolves.toEqual([]);
+    expect(porteiroAniList.barrado(1_000_000)).toBe(true);
+    expect(porteiroOpenLibrary.barrado(1_000_000)).toBe(false);
   });
 });
 
 describe("o que nem sai do app", () => {
-  it("termo curto demais não vira requisição", async () => {
-    const a = ambiente({ data: UMA_SERIE });
-    expect(await buscarSugestoes("a", "serie", a)).toEqual([]);
-    expect(await buscarSugestoes("   ", "serie", a)).toEqual([]);
+  it("termo com menos de três letras não vira requisição", async () => {
+    const a = ambiente({ funcoes: { "buscar-mangadex": { data: DO_MANGADEX } } });
+    expect(await buscarSugestoes("so", "manga", a)).toEqual([]);
+    expect(await buscarSugestoes("   ", "manga", a)).toEqual([]);
     expect(a.chamadas).toEqual([]);
-  });
-
-  it("mangá e anime ainda não têm fonte, e isso não é erro", async () => {
-    const a = ambiente({ data: UMA_SERIE });
-    expect(await buscarSugestoes("berserk", "manga", a)).toEqual([]);
-    expect(a.chamadas).toEqual([]);
+    expect(a.idas).toEqual([]);
+    expect(MINIMO_DE_LETRAS).toBe(3);
   });
 });
 
-// ---------- sem prazo, a tela nunca sai de "buscando…" ----------
 describe("o prazo da requisição", () => {
   it("aborta quando o tempo passa", async () => {
     const buscar = ((_url: string, opcoes: RequestInit) =>

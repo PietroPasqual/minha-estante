@@ -167,3 +167,16 @@ export function somaPorUnidade(
     .sort((a, b) => ordem.indexOf(a[0]) - ordem.indexOf(b[0]))
     .map(([unidade, total]) => ({ unidade, total }));
 }
+
+// Normaliza nomes para comparar obras entre catálogos diferentes
+// ("Solo Leveling!" e "solo leveling" viram a mesma chave). Joga fora tudo
+// que não é a-z0-9, então um título só em coreano vira string vazia — e
+// quem usa isto como chave tem de tratar esse caso.
+export const normalizar = (s: string | null | undefined): string =>
+  String(s ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();

@@ -27,9 +27,9 @@ import {
   type NomeDeStatus,
   type NomeDeTipo,
 } from "@/nucleo/tipos";
-import type { Sugestao } from "@/nucleo/catalogo/tipos";
+import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
 import { obterRepositorio } from "@/recursos/estante/contexto";
-import { buscarSugestoes, fonteDe } from "@/recursos/catalogo/buscar";
+import { MINIMO_DE_LETRAS, buscarSugestoes } from "@/recursos/catalogo/buscar";
 import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
 import { registrar } from "@/seguranca/logger";
 
@@ -52,11 +52,11 @@ export default function NovaObra() {
   const [capa, setCapa] = useState<string | null>(null);
   const [recusa, setRecusa] = useState<Recusa | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const [sugestoes, setSugestoes] = useState<Sugestao[] | null>(null);
+  const [sugestoes, setSugestoes] = useState<SugestaoComNota[] | null>(null);
   const [buscando, setBuscando] = useState(false);
 
   const unidade = TIPOS[tipo];
-  const temFonte = fonteDe(tipo) !== "nenhuma";
+  const podeBuscar = nome.trim().length >= MINIMO_DE_LETRAS;
 
   // ---------- a busca é um toque, e não cada tecla ----------
   // Buscar a cada pausa de digitação gasta cota alheia e bateria por uma
@@ -64,7 +64,7 @@ export default function NovaObra() {
   // botão deixa a escolha com quem digita, e é o mesmo caminho quando a
   // rede está ruim: quem não quiser esperar, não toca.
   const buscar = async () => {
-    if (buscando || nome.trim().length < 2) return;
+    if (buscando || !podeBuscar) return;
     setBuscando(true);
     setSugestoes(null);
     try {
@@ -79,7 +79,7 @@ export default function NovaObra() {
 
   // Escolher preenche o que a fonte sabe e NÃO apaga o que a pessoa já
   // digitou: um total que ela mesma escreveu vale mais que o do catálogo.
-  const escolher = (s: Sugestao) => {
+  const escolher = (s: SugestaoComNota) => {
     void Haptics.selectionAsync();
     setNome(s.titulo);
     setCapa(s.capa);
@@ -156,33 +156,31 @@ export default function NovaObra() {
             autoFocus
           />
         </View>
-        {temFonte ? (
-          <Pressable
-            onPress={() => void buscar()}
-            disabled={buscando || nome.trim().length < 2}
-            accessibilityRole="button"
-            accessibilityLabel="Buscar no catálogo"
-            accessibilityState={{ disabled: buscando || nome.trim().length < 2 }}
-            style={{
-              minWidth: 88,
-              minHeight: 48,
-              justifyContent: "center",
-              alignItems: "center",
-              borderWidth: borda.padrao,
-              borderColor: cor.ink,
-              borderRadius: raio.pequeno,
-              backgroundColor: nome.trim().length < 2 ? cor.disabledBg : cor.surface,
-            }}
-          >
-            {buscando ? (
-              <ActivityIndicator color={cor.ink} />
-            ) : (
-              <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
-                Buscar
-              </Text>
-            )}
-          </Pressable>
-        ) : null}
+        <Pressable
+          onPress={() => void buscar()}
+          disabled={buscando || !podeBuscar}
+          accessibilityRole="button"
+          accessibilityLabel="Buscar no catálogo"
+          accessibilityState={{ disabled: buscando || !podeBuscar }}
+          style={{
+            minWidth: 88,
+            minHeight: 48,
+            justifyContent: "center",
+            alignItems: "center",
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.pequeno,
+            backgroundColor: podeBuscar ? cor.surface : cor.disabledBg,
+          }}
+        >
+          {buscando ? (
+            <ActivityIndicator color={cor.ink} />
+          ) : (
+            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
+              Buscar
+            </Text>
+          )}
+        </Pressable>
       </View>
 
       {capa ? (
@@ -452,9 +450,9 @@ function Sugestoes({
   tipo,
   aoEscolher,
 }: {
-  lista: Sugestao[];
+  lista: SugestaoComNota[];
   tipo: NomeDeTipo;
-  aoEscolher: (s: Sugestao) => void;
+  aoEscolher: (s: SugestaoComNota) => void;
 }) {
   const { cor } = useTema();
 
