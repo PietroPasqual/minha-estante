@@ -1492,3 +1492,55 @@ já é, na prática, o mesmo efeito com um passo a mais.
 botão" e deixar os três itens acima para depois. Caiu porque o botão
 sozinho é o caso ruim inteiro: revoga a sessão de quem está offline sem
 dizer nada a ninguém.
+
+## 23. A anotação escolhida aparece no perfil — o SQL espera execução
+
+`supabase/notas-no-perfil.sql`, novo. **Só o dono roda**, no editor SQL
+do painel. Aditivo, idempotente, sem `update` em linha nenhuma.
+
+**O que o app já tem, e o que falta.** O código está publicado: o
+formulário da obra mostra "Mostrar esta anotação no meu perfil" embaixo
+do campo de Anotações, e a estante do amigo desenha o texto que chegar.
+O que falta é o banco saber da marca — até rodar o SQL, a coluna
+`obras_notas.publica` não existe e a `estante_do_perfil` não devolve a
+anotação.
+
+**Enquanto não rodar, nada quebra**, e isso foi construído de propósito:
+a leitura cai para "texto sim, marca não" e a gravação tenta de novo sem
+a coluna (`colunaPublicaAusente`, no `estanteService.js`). O sintoma é a
+marca não grudar — some ao reabrir a obra —, e nenhuma anotação aparece
+para ninguém. Sem o tratamento, o PostgREST recusaria a consulta inteira
+(42703) e a estante abriria sem NENHUMA anotação, que é bem pior.
+
+**O que o arquivo faz, e o que recusa fazer:**
+
+| faz | não faz |
+|---|---|
+| acrescenta `publica boolean not null default false` à `obras_notas` | não abre a tabela: as quatro políticas continuam sendo só do dono |
+| reescreve a `estante_do_perfil` com uma coluna `nota`, vinda de um join filtrado por `publica` | não toca na `estante_publica` — o link `?share=` anônimo segue sem anotação |
+| devolve os grants fechando para o `anon` | não roda `update` nenhum: nenhuma anotação existente é publicada |
+
+**A decisão de desenho, e ela é de privacidade.** A marca é POR OBRA, e
+não uma chave da conta. Toda anotação que já está no banco foi escrita
+sob a promessa de que ninguém mais leria — o cabeçalho do
+`notas-em-tabela-propria.sql` diz o que costuma haver ali. Uma chave
+única transformaria um toque em publicação retroativa de tudo, e um
+toque por engano não teria desfazer que valesse: o que foi lido, foi
+lido. Com a marca por obra, publicar é sempre um ato sobre um texto que
+a pessoa está olhando na hora.
+
+**Ordem:** depois do `estante-visivel.sql`, e isso não é preferência.
+Aquele arquivo CRIA a `estante_do_perfil`; este a reescreve. Rodar fora
+de ordem faria a versão de lá entrar por cima, e a anotação marcada
+nunca sairia do banco — sem erro nenhum, que é o pior jeito de falhar.
+Já registrado no `instalacao/ordem.txt`, no passo 8.6.1.
+
+**Conferência depois de rodar:** o relatório do próprio arquivo. A linha
+4 ("anotacoes publicadas neste banco") tem de sair **zero** — se não
+sair, alguém publicou por engano e o caminho de volta é
+`update public.obras_notas set publica = false`.
+
+**Se ficar como está:** o botão existe na tela e não gruda. Quem marcar
+vai achar que publicou e não publicou — que é o lado seguro do erro,
+mas é um botão mentindo. Ou roda o SQL, ou o certo é tirar a marca da
+tela.

@@ -324,6 +324,44 @@ export const criarEstanteSlice = (set, get) => ({
     if (user) gravarObrasNoCache(user.id, obras);
   },
 
+  // ---------- marcar (ou desmarcar) TODAS as anotações de uma vez ----------
+  // O caminho normal continua sendo obra a obra, no formulário. Este
+  // existe para quem já decidiu sobre a estante inteira — e o de
+  // desmarcar é o mais importante dos dois: é a saída de quem publicou
+  // demais e quer tudo fechado agora, sem abrir cinquenta obras.
+  //
+  // ---------- o banco primeiro, a tela depois ----------
+  // O resto da estante pinta antes e desfaz no erro (`salvarCampos`),
+  // porque lá o custo de errar é um número piscando. Aqui é quem lê o
+  // texto: uma tela que diz "publicado" antes da confirmação do banco
+  // pode estar dizendo o contrário da verdade sobre privacidade, e
+  // ninguém volta para conferir. Então espera.
+  //
+  // Só depois de o banco confirmar é que as obras da tela recebem a
+  // marca nova, e por `definirObras` para o cache do aparelho não ficar
+  // para trás.
+  marcarTodasAsNotas: async (publica) => {
+    const { user, obras, mostrarToast } = get();
+    if (!user) return 0;
+    const quantas = await estanteService.marcarTodasAsNotas(user.id, publica);
+    // `notes` e não a marca: obra sem texto não tem linha para mudar, e
+    // dizer que ela mudou faria a contagem do toast mentir.
+    set({
+      obras: obras.map((o) => (o.notes ? { ...o, notes_publica: !!publica } : o)),
+    });
+    get().definirObras(get().obras);
+    if (mostrarToast) {
+      mostrarToast(
+        quantas === 0
+          ? "Nada a mudar: nenhuma anotação estava nesse estado."
+          : publica
+            ? `${quantas} ${quantas === 1 ? "anotação aparece" : "anotações aparecem"} no seu perfil.`
+            : `${quantas} ${quantas === 1 ? "anotação saiu" : "anotações saíram"} do seu perfil.`
+      );
+    }
+    return quantas;
+  },
+
   // O erro visual não grava nada no banco. Ele apenas torna essa obra
   // elegível para o botão de recuperação em Configurações. A conferência
   // contra a obra atual impede um erro atrasado de marcar uma URL trocada.

@@ -172,6 +172,20 @@ export default function EstanteAmigo() {
                   </div>
                 </div>
               </div>
+
+              {/* ---------- a anotação que a pessoa escolheu publicar ----------
+                  Quem decide é o dono, obra a obra, na marca ao lado do
+                  campo de Anotações. Aqui `o.nota` só CHEGA se a
+                  `estante_do_perfil` a deixou sair — o filtro é do banco,
+                  não desta tela, e é por isso que não há teste de
+                  visibilidade neste JSX: um `if` aqui daria a impressão
+                  de que ele protege alguma coisa.
+
+                  Nulo também é o que chega de um banco sem o
+                  `notas-no-perfil.sql` rodado: a função antiga não
+                  devolve a coluna, e o card simplesmente fica como era. */}
+              {o.nota && <p className="card-notes-publica">{o.nota}</p>}
+
               <div className="card-bottom">
                 <span className="cap-label">{tipoDe(o).unidade.toUpperCase()}</span>
                 <span className="cap-num-static display">{fmtChap(o.chapter)}</span>

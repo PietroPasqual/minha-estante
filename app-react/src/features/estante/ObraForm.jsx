@@ -83,6 +83,7 @@ export default function ObraForm() {
     pub: pubDe(edit || {}),
     volumes: paraTexto(edit?.volumes),
     notas: edit?.notes || "",
+    notasPublicas: !!edit?.notes_publica,
     midiaId: edit?.midia_id || null,
   }));
   const [rascunhoInicial] = useState(() => lerRascunhoObra(chaveRascunho));
@@ -167,6 +168,7 @@ export default function ObraForm() {
   // metade sem o campo brigar a cada tecla
   const [volumes, setVolumes] = useState(() => valorInicial("volumes"));
   const [notas, setNotas] = useState(() => valorInicial("notas"));
+  const [notasPublicas, setNotasPublicas] = useState(() => valorInicial("notasPublicas"));
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [buscando, setBuscando] = useState(false);
@@ -272,6 +274,7 @@ export default function ObraForm() {
       pub,
       volumes,
       notas,
+      notasPublicas,
       midiaId,
     }),
     [
@@ -291,6 +294,7 @@ export default function ObraForm() {
       pub,
       volumes,
       notas,
+      notasPublicas,
       midiaId,
     ]
   );
@@ -651,8 +655,14 @@ export default function ObraForm() {
       // Campo ausente significa que a anotação pode não ter carregado.
       // Editar nome/progresso não deve apagar nem regravar esse texto,
       // inclusive quando outro aparelho o alterou após abrir o formulário.
-      ...(!edit?.id || notas.trim() !== (edit.notes || "").trim()
-        ? { notes: notas.trim() || null }
+      // A marca entra na MESMA condição, e o par viaja junto: o
+      // `salvarNota` regrava a linha inteira, então mandar só um dos dois
+      // apagaria o outro. Marcar sem mexer no texto também tem de chegar
+      // ao banco — por isso o `||` e não só a comparação do texto.
+      ...(!edit?.id ||
+      notas.trim() !== (edit.notes || "").trim() ||
+      notasPublicas !== !!edit.notes_publica
+        ? { notes: notas.trim() || null, notes_publica: !!notas.trim() && notasPublicas }
         : {}),
       // O campo só entra quando HÁ vínculo, e isso não é estilo: se
       // este código subir antes de o `supabase/midias.sql` ser rodado,
@@ -1102,6 +1112,36 @@ export default function ObraForm() {
             value={notas}
             onChange={(e) => setNotas(e.target.value)}
           />
+          {/* ---------- publicar é um ato sobre ESTE texto ----------
+              A marca fica colada no campo, e não numa tela de
+              Configurações, porque é aqui que a pessoa está lendo o que
+              escreveu. Uma chave distante publicaria de uma vez tudo que
+              ela já escreveu achando que ninguém leria — inclusive o que
+              escreveu há anos.
+
+              Some quando não há texto: marcar "mostrar no perfil" num
+              campo vazio é prometer sobre nada, e o que fosse marcado
+              assim viraria uma permissão esquecida, esperando o dia em
+              que alguém escrevesse ali. O `enviar` guarda a mesma regra
+              (`!!notas.trim() && notasPublicas`), porque sumir da tela
+              nunca foi garantia. */}
+          {!!notas.trim() && (
+            <label className="linha-marca" htmlFor="f-notes-publica">
+              <input
+                id="f-notes-publica"
+                type="checkbox"
+                checked={notasPublicas}
+                onChange={(e) => setNotasPublicas(e.target.checked)}
+              />
+              <span>
+                Mostrar esta anotação no meu perfil
+                <span className="label-hint">
+                  {" "}
+                  — quem abre seu perfil no app passa a ler este texto. Sem isto, só você vê.
+                </span>
+              </span>
+            </label>
+          )}
         </div>
       </div>
 
