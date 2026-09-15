@@ -111,6 +111,25 @@ export const TERMOS_APARENCIA = [
     sinonimos: ["tema escuro", "tema claro", "escuro", "claro", "dark", "modo noturno", "cor"],
     campo: "g-aparencia",
   },
+  {
+    painel: "aparencia",
+    // "comentário" e "nota" estão aqui porque são como as pessoas
+    // CHAMAM isto — o app escreve "Anotações" no formulário da obra, mas
+    // quem procura pela chave não sabe disso, e "nota" ainda disputa com
+    // a nota que se dá à obra. Quem digitar qualquer um dos três chega.
+    rotulo: "Anotações na estante",
+    sinonimos: [
+      "anotação",
+      "anotacoes",
+      "comentário",
+      "comentario",
+      "nota",
+      "card",
+      "esconder",
+      "ocultar",
+    ],
+    campo: "g-notas-card",
+  },
 ];
 
 // ---------- Seus dados ----------

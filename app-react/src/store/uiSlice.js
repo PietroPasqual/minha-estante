@@ -61,6 +61,26 @@ export const VIEW_PADRAO = "lista";
 export const saneiaView = (v) => (VIEWS.includes(v) ? v : VIEW_PADRAO);
 const viewGuardado = () => saneiaView(ler("estante:view"));
 
+// ---------- a anotação no card: agora dá para tirar ----------
+// Ela SEMPRE apareceu no card, desde que existe — e é por isso que o
+// padrão aqui é LIGADO, e não desligado. Um interruptor novo que nasce
+// desligado não é uma opção nova: é a remoção silenciosa do que a
+// pessoa já tinha na tela, feita por quem atualizou o app e não por
+// quem pediu. Quem quiser o card limpo desliga; quem não abrir estas
+// Configurações nunca percebe que a chave existe, e é o certo.
+//
+// Guardado como "1"/"0" e lido por diferença de "0": qualquer coisa que
+// não seja um desligamento explícito — chave ausente, lixo de uma
+// versão futura, localStorage bloqueado devolvendo `null` — cai no
+// ligado, que é o estado que preserva o conteúdo.
+//
+// Pura e exportada pelo mesmo motivo do `saneiaView` acima: roda uma
+// vez, na criação do store, e exercitá-la pela loja pediria remontar o
+// módulo com o localStorage dublado.
+export const CHAVE_NOTAS_NO_CARD = "estante:notas-no-card";
+export const saneiaNotasNoCard = (v) => v !== "0";
+const notasNoCardGuardado = () => saneiaNotasNoCard(ler(CHAVE_NOTAS_NO_CARD));
+
 // ---------- O que NÃO sobrevive a uma troca de tela ----------
 // Cinco ações mudam a `secao` — `setSecao`, `abrirPerfil`,
 // `fecharPerfil`, `irParaSocial` e `abrirChat` — e cada uma limpava um
@@ -117,6 +137,10 @@ export const criarUiSlice = (set, get) => ({
 
   // O modo guardado é SANEADO, e não lido cru. Ver `VIEWS` no topo.
   viewMode: viewGuardado(),
+
+  // Liga/desliga a anotação no card da estante. Ver o cabeçalho lá em
+  // cima para o porquê de nascer ligada.
+  mostrarNotasNoCard: notasNoCardGuardado(),
 
   // ---------- a coluna da esquerda recolhida ----------
   // Só o PC tem rail, e nem todo mundo quer 200px dele o tempo todo —
@@ -553,6 +577,15 @@ export const criarUiSlice = (set, get) => ({
     const viewMode = saneiaView(v);
     escrever("estante:view", viewMode);
     set({ viewMode });
+  },
+
+  // Grava e aplica a chave da anotação no card. Um só caminho, pelo
+  // motivo do `setView` logo acima: quem alterna não escolhe a forma
+  // guardada, e "1"/"0" fica num lugar só.
+  setMostrarNotasNoCard: (v) => {
+    const mostrarNotasNoCard = !!v;
+    escrever(CHAVE_NOTAS_NO_CARD, mostrarNotasNoCard ? "1" : "0");
+    set({ mostrarNotasNoCard });
   },
 
   // ---------- e o ciclo perdeu o botão dele ----------
