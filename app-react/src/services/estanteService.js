@@ -321,3 +321,53 @@ export async function removerObra(id) {
   const { error } = await sb.from("obras").delete().eq("id", id);
   if (error) throw error;
 }
+
+// ---------- o erro que tem nome ----------
+// A tela precisa distinguir "falhou" de "este banco ainda não sabe o que
+// é publicar anotação" — a segunda tem uma saída (rodar o SQL) e a
+// primeira não. Uma classe, e não um código solto, pelo mesmo motivo do
+// `NotaNaoSalva` acima.
+export class ColunaPublicaAusente extends Error {
+  constructor() {
+    super("A coluna obras_notas.publica não existe neste banco.");
+    this.name = "ColunaPublicaAusente";
+  }
+}
+
+// ---------- a marca de TODAS as anotações, de uma vez ----------
+// O caminho normal é obra a obra, no formulário, e continua sendo: este
+// aqui existe para quem já decidiu sobre a estante inteira e não quer
+// abrir cinquenta obras para dizer a mesma coisa cinquenta vezes.
+//
+// ---------- por que ele é `eq("user_id", …)` e não uma lista de ids ----------
+// Mandar os ids obrigaria a tela a ter TODAS as obras carregadas para
+// acertar o alcance — e a estante grande deste projeto tem 736. Com o
+// `eq`, o banco é quem varre, a RLS de dono é quem recorta ("só o dono
+// muda suas notas"), e o resultado não depende de a tela estar em dia.
+//
+// Não cria linha nenhuma: `update` só toca no que já existe, então obra
+// sem anotação continua sem. Publicar o vazio não significaria nada.
+/**
+ * @param {string} userId
+ * @param {boolean} publica
+ * @returns {Promise<number>} quantas anotações mudaram de estado
+ */
+export async function marcarTodasAsNotas(userId, publica) {
+  const { data, error } = await sb
+    .from("obras_notas")
+    .update({ publica: !!publica })
+    .eq("user_id", userId)
+    // Só o que está no outro estado: sem isto, "esconder todas" com nada
+    // publicado ainda gastaria uma escrita por linha e mexeria no
+    // `updated_at` de anotações que ninguém tocou.
+    .eq("publica", !publica)
+    .select("obra_id");
+  if (error) {
+    // Antes do `notas-no-perfil.sql` a coluna não existe. Dizer "0
+    // mudaram" seria mentira tranquilizadora; quem chamou precisa saber
+    // que o botão não fez nada e por quê.
+    if (colunaPublicaAusente(error)) throw new ColunaPublicaAusente();
+    throw error;
+  }
+  return (data || []).length;
+}

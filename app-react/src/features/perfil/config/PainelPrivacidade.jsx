@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { useStore } from "../../../store/useStore";
 import * as perfilService from "../../../services/perfilService";
+import { ColunaPublicaAusente } from "../../../services/estanteService";
+import Modal from "../../../components/Modal";
 import { podePublicar, TIPOS_PADRAO } from "../../../lib/feed";
 import { visibilidadeDe, estanteVisivelDe } from "../../../lib/relacao";
 import CabecalhoPainel from "./CabecalhoPainel";
@@ -50,6 +53,37 @@ export default function PainelPrivacidade() {
   const perfil = useStore((s) => s.perfil);
   const setPerfil = useStore((s) => s.setPerfil);
   const mostrarToast = useStore((s) => s.mostrarToast);
+  const marcarTodas = useStore((s) => s.marcarTodasAsNotas);
+  const obras = useStore((s) => s.obras);
+  const [confirmandoLote, setConfirmandoLote] = useState(false);
+  const [emLote, setEmLote] = useState(false);
+
+  // Quantas anotações a ação alcança, para a confirmação poder dizer um
+  // número em vez de "todas". Conta as que têm TEXTO: obra sem anotação
+  // não tem linha no banco para mudar.
+  const comAnotacao = (obras || []).filter((o) => (o.notes || "").trim()).length;
+  const aPublicar = (obras || []).filter((o) => (o.notes || "").trim() && !o.notes_publica).length;
+
+  // ---------- o `finally` não é decoração ----------
+  // Sem ele, um erro deixaria os dois botões desabilitados para sempre e
+  // a pessoa sem saída a não ser recarregar a tela.
+  const aplicarLote = async (publica) => {
+    setConfirmandoLote(false);
+    setEmLote(true);
+    try {
+      await marcarTodas(publica);
+    } catch (e) {
+      // O banco sem o SQL rodado tem uma saída, e ela cabe num toast:
+      // dizer só "não deu" mandaria a pessoa procurar defeito na tela.
+      mostrarToast(
+        e instanceof ColunaPublicaAusente
+          ? "Este app ainda não sabe publicar anotação. Falta rodar o notas-no-perfil.sql."
+          : "Não deu para mudar as anotações agora."
+      );
+    } finally {
+      setEmLote(false);
+    }
+  };
 
   // ---------- o interruptor do feed ----------
   // Grava na hora, sem esperar o "Salvar alterações": é um botão de
@@ -237,6 +271,46 @@ export default function PainelPrivacidade() {
 
       <hr className="divider" />
 
+      {/* ---------- as anotações, em lote ----------
+          O caminho normal é obra a obra, colado no campo de Anotações, e
+          continua sendo — publicar é um ato sobre UM texto. Este par
+          existe para quem já decidiu sobre a estante inteira.
+
+          Os dois lados não têm o mesmo peso. "Esconder todas" é a saída
+          de quem publicou demais e quer tudo fechado AGORA: ele não
+          pergunta nada, porque fechar não expõe ninguém e hesitar custa
+          caro. "Mostrar todas" pergunta, porque publica de uma vez texto
+          que foi escrito quando ninguém ia ler. */}
+      <div className="field">
+        <span className="rotulo-grupo" id="g-notas-lote">
+          Anotações no perfil <span className="label-hint">(todas de uma vez)</span>
+        </span>
+        <div className="chips" role="group" aria-labelledby="g-notas-lote">
+          <button
+            type="button"
+            className="chip"
+            disabled={emLote}
+            onClick={() => setConfirmandoLote(true)}
+          >
+            Mostrar todas no perfil
+          </button>
+          <button
+            type="button"
+            className="chip"
+            disabled={emLote}
+            onClick={() => aplicarLote(false)}
+          >
+            Esconder todas
+          </button>
+        </div>
+        <p className="label-hint" style={{ marginTop: 6 }}>
+          Vale para as obras que já têm anotação escrita. Nenhum texto é criado nem apagado — o que
+          muda é quem lê.
+        </p>
+      </div>
+
+      <hr className="divider" />
+
       {/* Antes da Estante pública: os dois respondem "quem alcança
           você". Ele some sozinho quando não há ninguém bloqueado, então
           não leva divisor próprio — mesma regra do ListasOrfasCard, no
@@ -244,6 +318,47 @@ export default function PainelPrivacidade() {
       <BloqueadosCard />
 
       <EstantePublicaCard />
+
+      {/* ---------- a confirmação diz o NÚMERO, e não "todas" ----------
+          "Publicar todas as anotações?" é uma pergunta que a pessoa
+          responde sem saber o tamanho do que aceitou. "43 anotações" ela
+          consegue medir contra a própria memória — e é quando alguém lê
+          um número maior do que esperava que desiste a tempo.
+
+          O aviso sobre o texto antigo está aqui porque é o risco real: o
+          que foi escrito há anos foi escrito achando que ninguém leria. */}
+      {confirmandoLote && (
+        <Modal
+          onClose={() => setConfirmandoLote(false)}
+          className="pequeno"
+          rotulo="Mostrar todas as anotações no perfil"
+        >
+          <h2>Mostrar {aPublicar === 1 ? "1 anotação" : `${aPublicar} anotações`} no perfil?</h2>
+          {aPublicar === 0 ? (
+            <p>
+              {comAnotacao === 0
+                ? "Você ainda não escreveu nenhuma anotação."
+                : "Todas as suas anotações já aparecem no perfil."}
+            </p>
+          ) : (
+            <p>
+              Quem abrir seu perfil no app passa a ler esses textos. Inclui anotação antiga, escrita
+              quando ninguém ia ler — vale olhar antes. Dá para esconder tudo de novo aqui, mas o
+              que já tiver sido lido não volta atrás.
+            </p>
+          )}
+          <div className="modal-actions">
+            <button type="button" className="btn-ghost" onClick={() => setConfirmandoLote(false)}>
+              {aPublicar === 0 ? "Fechar" : "Cancelar"}
+            </button>
+            {aPublicar > 0 && (
+              <button type="button" className="btn-primary" onClick={() => aplicarLote(true)}>
+                Mostrar todas
+              </button>
+            )}
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
