@@ -14,6 +14,7 @@ import { AppState, View, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AvisoConfig } from "@/componentes/AvisoConfig";
+import { useSessao } from "@/dados/useSessao";
 import { arrancar } from "@/dados/arranque";
 import { config } from "@/dados/config";
 import { aplicarEstado, obterCliente, type EstadoDoApp } from "@/dados/supabase";
@@ -25,6 +26,7 @@ void SplashScreen.preventAutoHideAsync();
 
 function Raiz() {
   const { cor, nome } = useTema();
+  const { userId, pronto } = useSessao();
   useSincronizacao();
 
   if (!config.ok) {
@@ -36,14 +38,30 @@ function Raiz() {
     );
   }
 
+  // ---------- sem sessão, a tela de dentro não EXISTE ----------
+  // `Stack.Protected` com `guard` não é um redirecionamento: a rota sai da
+  // árvore de navegação. Uma tela de dentro não pode ser alcançada por link,
+  // por histórico ou por um engano meu numa rota — porque ela não está lá
+  // enquanto não há de quem seja a estante.
+  //
+  // Enquanto o cofre não respondeu, nem uma nem outra: piscar o login na
+  // cara de quem já entrou faz a pessoa achar que foi desconectada.
+  if (!pronto) return <StatusBar style={nome === "escuro" ? "light" : "dark"} />;
+
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
-      <StatusBar style="light" />
+      <StatusBar style={userId || nome === "escuro" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.paper } }}>
-        <Stack.Screen name="(abas)" />
-        <Stack.Screen name="sincronizacao" />
-        <Stack.Screen name="obra/[id]" />
-        <Stack.Screen name="obra/nova" />
+        <Stack.Protected guard={Boolean(userId)}>
+          <Stack.Screen name="(abas)" />
+          <Stack.Screen name="sincronizacao" />
+          <Stack.Screen name="obra/[id]" />
+          <Stack.Screen name="obra/nova" />
+          <Stack.Screen name="conta" />
+        </Stack.Protected>
+        <Stack.Protected guard={!userId}>
+          <Stack.Screen name="entrar" />
+        </Stack.Protected>
       </Stack>
     </View>
   );

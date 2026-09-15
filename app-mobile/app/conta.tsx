@@ -1,0 +1,141 @@
+import * as Haptics from "expo-haptics";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
+
+import { Sombra } from "@/componentes/Sombra";
+import { Tela, TituloDeSecao } from "@/componentes/Tela";
+import { useSessao } from "@/dados/useSessao";
+import { useTema } from "@/design/tema";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { clienteDeAuth, faxinaDeSaida } from "@/recursos/auth/contexto";
+import { avisoDePendencias, sair } from "@/recursos/auth/servico";
+import { registrar } from "@/seguranca/logger";
+import { obterFila } from "@/sync/contexto";
+
+export default function Conta() {
+  const { cor } = useTema();
+  const router = useRouter();
+  const { userId, email } = useSessao();
+  const [pendencia, setPendencia] = useState<string | null>(null);
+  const [saindo, setSaindo] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      void obterFila()
+        .then((fila) => fila.diagnostico(userId))
+        .then((d) => setPendencia(avisoDePendencias(d)))
+        .catch((erro) => registrar.aviso("não deu para ler a fila", erro));
+    }, [userId])
+  );
+
+  const confirmarSaida = () => {
+    Alert.alert(
+      "Sair da conta?",
+      [
+        "A estante deste aparelho continua salva e volta quando você entrar de novo nesta conta.",
+        pendencia,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+      [
+        { text: "Ficar", style: "cancel" },
+        { text: "Sair", style: "destructive", onPress: () => void executarSaida() },
+      ]
+    );
+  };
+
+  const executarSaida = async () => {
+    if (saindo) return;
+    setSaindo(true);
+    void Haptics.selectionAsync();
+    try {
+      const { erro } = await sair(clienteDeAuth(), faxinaDeSaida());
+      // ---------- o erro do signOut não impede a saída ----------
+      // A sessão já saiu do cofre antes dele. Se a rede falhou, a pessoa
+      // está fora do aparelho — que é o que ela pediu — e a sessão do
+      // servidor expira sozinha. Prender alguém dentro da conta por causa de
+      // uma rede ruim seria o pior resultado possível aqui.
+      if (erro) registrar.aviso("o signOut falhou, mas a sessão local já saiu", { erro });
+      router.replace("/entrar");
+    } catch (erroInesperado) {
+      registrar.erro("a saída falhou de um jeito não previsto", erroInesperado);
+      setSaindo(false);
+    }
+  };
+
+  return (
+    <Tela titulo="Conta">
+      <Sombra>
+        <View style={{ padding: espaco.padrao, gap: espaco.respiro }}>
+          <Text
+            style={{
+              fontFamily: familias.corpoExtrabold,
+              fontSize: tipografia.rotulo.tamanho,
+              letterSpacing: 1.1,
+              textTransform: "uppercase",
+              color: cor.muted,
+            }}
+          >
+            Entrou como
+          </Text>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }} selectable>
+            {email ?? "—"}
+          </Text>
+        </View>
+      </Sombra>
+
+      {pendencia ? (
+        <Pressable
+          onPress={() => router.push("/sincronizacao")}
+          accessibilityRole="button"
+          accessibilityLabel={`${pendencia} Abrir diagnóstico.`}
+          style={{
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderLeftWidth: 8,
+            borderLeftColor: cor.red,
+            borderRadius: raio.pequeno,
+            backgroundColor: cor.surface,
+            padding: espaco.padrao,
+          }}
+        >
+          <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.ink, lineHeight: 20 }}>
+            {pendencia}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      <TituloDeSecao>Sair</TituloDeSecao>
+      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
+        Sair apaga a sessão deste aparelho. A sua estante, o histórico de leitura e o que ainda não
+        subiu continuam aqui, e voltam quando você entrar de novo nesta conta.
+      </Text>
+
+      <Pressable
+        onPress={confirmarSaida}
+        disabled={saindo}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: saindo }}
+        style={{
+          minHeight: 52,
+          justifyContent: "center",
+          alignItems: "center",
+          borderWidth: borda.padrao,
+          borderColor: cor.red,
+          borderRadius: raio.pequeno,
+          backgroundColor: saindo ? cor.disabledBg : cor.surface,
+        }}
+      >
+        {saindo ? (
+          <ActivityIndicator color={cor.red} />
+        ) : (
+          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.red }}>
+            Sair da conta
+          </Text>
+        )}
+      </Pressable>
+    </Tela>
+  );
+}

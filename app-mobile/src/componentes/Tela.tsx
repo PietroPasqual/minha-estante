@@ -1,4 +1,5 @@
-import { ScrollView, Text, View, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Marca, Pilha } from "@/componentes/Marca";
@@ -14,6 +15,7 @@ type Props = {
 
 export function Masthead({ titulo, comMarca = false }: { titulo?: string; comMarca?: boolean }) {
   const { cor } = useTema();
+  const router = useRouter();
   const inserções = useSafeAreaInsets();
 
   return (
@@ -49,7 +51,11 @@ export function Masthead({ titulo, comMarca = false }: { titulo?: string; comMar
         </>
       )}
       <View style={{ flex: 1 }} />
-      <View
+      <Pressable
+        onPress={() => router.push("/conta")}
+        accessibilityRole="button"
+        accessibilityLabel="Conta"
+        hitSlop={10}
         style={{
           width: 28,
           height: 28,
@@ -58,8 +64,6 @@ export function Masthead({ titulo, comMarca = false }: { titulo?: string; comMar
           borderWidth: borda.padrao,
           borderColor: cor.mastInk,
         }}
-        accessibilityRole="button"
-        accessibilityLabel="Perfil e configurações"
       />
     </View>
   );
