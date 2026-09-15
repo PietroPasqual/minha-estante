@@ -46,11 +46,12 @@ const FONTE_TMDB = ["serie", "dorama", "filme"];
 // Cada campo é um estado controlado: nada de ler valores do DOM na hora
 // de salvar, como o app antigo fazia com $("f-name").value.
 export default function ObraForm() {
-  const { formAberto, fecharForm, salvarObra, mostrarToast, user } = useCampos(
+  const { formAberto, fecharForm, salvarObra, mostrarToast, fecharToast, user } = useCampos(
     "formAberto",
     "fecharForm",
     "salvarObra",
     "mostrarToast",
+    "fecharToast",
     "user"
   );
   const edit = formAberto && formAberto.id ? formAberto : null;
@@ -295,22 +296,92 @@ export default function ObraForm() {
     ]
   );
 
+  // Vale para o rascunho e para o botão de limpar: os dois perguntam a
+  // mesma coisa — "esta tela ainda está como abriu?".
+  const alterado = rascunhoMudou(dadosRascunho, valoresIniciais);
+
   useEffect(() => {
-    if (rascunhoMudou(dadosRascunho, valoresIniciais)) {
+    if (alterado) {
       salvarRascunhoObra(chaveRascunho, dadosRascunho);
     } else {
       limparRascunhoObra(chaveRascunho);
     }
-  }, [chaveRascunho, dadosRascunho, valoresIniciais]);
+  }, [alterado, chaveRascunho, dadosRascunho]);
 
   const cancelar = () => {
     limparRascunhoObra(chaveRascunho);
     fecharForm();
   };
+
   // Qual escolha está valendo. Sem isto, trocar de sugestão no meio do
   // caminho deixa o vínculo da ANTERIOR: a resposta da primeira chega
   // depois da segunda e grava o id da obra errada.
   const escolhaAtual = useRef(0);
+
+  // ---------- apagar de uma vez o que ficou da vez passada ----------
+  // A gaveta do rascunho devolve o preenchimento quando a tela fecha sem
+  // querer — e devolve também o cadastro ABANDONADO dias atrás, que é o
+  // mesmo mecanismo visto de outro ângulo. Foi o que o dono fotografou:
+  // um filme carregando minuto, mapa de volumes e temporada herdados de
+  // outra obra, campos que não são nem do tipo escolhido.
+  //
+  // Cancelar já apaga a gaveta, mas ele FECHA a tela: para recomeçar o
+  // cadastro era preciso sair, reabrir e conferir se tinha ido mesmo.
+  // Este botão faz a mesma limpeza sem perder a tela de vista.
+  //
+  // Volta ao estado de ABERTURA, e não a um branco absoluto. São três
+  // aberturas e a regra serve às três: o cadastro em branco volta vazio
+  // (abertura e branco são a mesma coisa ali), o formulário aberto pela
+  // descoberta guarda o nome, o tipo e a capa que vieram do catálogo —
+  // apagá-los faria a pessoa redigitar o que a tela anterior já sabia —
+  // e a edição volta ao que está GRAVADO, em vez de esvaziar os campos
+  // de uma obra que existe.
+  const aplicarValores = (v) => {
+    setTipo(v.tipo);
+    setNome(v.nome);
+    setLink(v.link);
+    setChap(v.chap);
+    setStatus(v.status);
+    setFav(v.fav);
+    setCapa(v.capa);
+    setNota(v.nota);
+    setTags(v.tags);
+    setPasta(v.pasta);
+    setPrimeiro(v.primeiro);
+    setUltimo(v.ultimo);
+    setTemporada(v.temporada);
+    setPub(v.pub);
+    setVolumes(v.volumes);
+    setNotas(v.notas);
+    setMidiaId(v.midiaId);
+  };
+
+  const limparTudo = () => {
+    // O que estava na tela um instante atrás, para o Desfazer do aviso.
+    // É o mesmo objeto que iria para a gaveta, então nenhum campo novo
+    // pode nascer fora dele sem aparecer nos dois lugares.
+    const antes = dadosRascunho;
+    // Uma busca de catálogo em voo ainda responderia depois da limpeza e
+    // gravaria o vínculo de uma obra que não está mais escrita aqui. É a
+    // mesma vez do `usarSugestao`: virar a página cancela a anterior.
+    escolhaAtual.current++;
+    aplicarValores(valoresIniciais);
+    setErro("");
+    setDica("");
+    setGenerosDoCatalogo([]);
+    setVinculando(false);
+    // Com o nome da abertura, e não vazio: na descoberta o campo volta a
+    // ser exatamente o título que veio do catálogo, e sem avisar o hook a
+    // lista de sugestões subiria por cima dele 600ms depois.
+    limparSugestoes(valoresIniciais.nome || null);
+    // A gaveta não é apagada aqui de propósito: o efeito acima já faz
+    // isso ao ver a tela igual à abertura, e é dele a decisão — inclusive
+    // a de gravar de novo se a pessoa tocar em Desfazer.
+    mostrarToast(edit ? "Alterações desfeitas." : "Formulário limpo.", () => {
+      fecharToast();
+      aplicarValores(antes);
+    });
+  };
 
   // ---------- O mapa de temporadas, de graça ----------
   // O detalhe do TMDB já vem com quantos episódios tem cada temporada, na
@@ -684,6 +755,21 @@ export default function ObraForm() {
       fecharAoClicarFora={false}
     >
       <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
+
+      {/* ---------- a saída para o preenchimento herdado ----------
+          Fica no alto, encostado no título, porque é ali que a pessoa
+          percebe o problema: ela abre "Nova obra" e a tela já vem
+          escrita. Embaixo, ao lado do Cancelar, seria uma terceira
+          palavra em caixa alta na mesma fileira — e a fileira de baixo é
+          onde mora a decisão de SALVAR, que é outra conversa.
+
+          Desligado enquanto a tela está como abriu: sem isso ele fica
+          prometendo uma limpeza que não tem o que limpar. */}
+      <div className="form-limpar campo-largo">
+        <button type="button" className="btn-limpar" onClick={limparTudo} disabled={!alterado}>
+          {edit ? "Desfazer alterações" : "Limpar tudo"}
+        </button>
+      </div>
 
       <div className="field campo-largo">
         <span className="rotulo-grupo" id="g-tipo">
