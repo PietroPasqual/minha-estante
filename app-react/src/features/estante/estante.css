@@ -1191,9 +1191,19 @@
      conversa sobre o formulário", e não um campo dele.
 
      Vermelho só no toque/hover: a cor de apagar não precisa estar acesa
-     o tempo todo num botão que fica ao lado do título. */
-  .form-limpar { display: flex; justify-content: flex-end; margin: -8px 0 16px; }
+     o tempo todo num botão logo abaixo do título.
+
+     ---------- e a fileira inteira, não meia ----------
+     Ele nasceu encostado à direita, com metade da largura vazia ao lado.
+     Na captura do dono isso lia como um selo pendurado no canto do
+     título, e não como um botão da tela — o buraco à esquerda era maior
+     que o próprio alvo. Cheio, ele fica igual ao `.btn-more` que abre
+     "Mais detalhes": mesma caixa tracejada, mesma medida, e o formulário
+     passa a ter uma gramática só para as duas linhas que falam SOBRE o
+     formulário em vez de serem campos dele. */
+  .form-limpar { margin: -8px 0 16px; }
   .btn-limpar {
+    width: 100%;
     /* 44px como o `.btn-fetch` logo abaixo na tela, e não a altura que o
        texto pedia: o app é usado no celular, e um botão de 36px ali é o
        "espremido" que o bloco de alvos de toque existe para evitar. Em
