@@ -3,16 +3,22 @@ import { render, cleanup, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const obrasDoAmigo = vi.fn();
+const obrasDoAmigo = vi.hoisted(() => vi.fn(async () => []));
 vi.mock("../../../services/socialService", () => ({
   obrasDoAmigo: (...a) => obrasDoAmigo(...a),
   curtidasDe: vi.fn(async () => ({})),
   alternarCurtida: vi.fn(async () => {}),
+  registrarVisita: vi.fn(),
   outroLado: (a, m) => (a.de === m ? a.para : a.de),
+}));
+vi.mock("../../../services/colecaoService", () => ({
+  listasDoPerfil: vi.fn(async () => []),
+  listaDoPerfil: vi.fn(async () => []),
 }));
 
 import { useStore } from "../../../store/useStore";
 import EstanteAmigo from "../EstanteAmigo";
+import PerfilAmigo from "../PerfilAmigo";
 
 const RAIZ = join(import.meta.dirname, "..", "..", "..");
 
@@ -46,6 +52,24 @@ const montar = () => {
     abrirChat: vi.fn(),
   });
   return render(<EstanteAmigo />);
+};
+
+const montarPerfil = () => {
+  useStore.setState({
+    user: { id: "eu" },
+    amigoPerfilAberto: { id: "A", nome: "Amigo A" },
+    nomes: { A: { nome: "Amigo A" } },
+    amizades: [{ de: "eu", para: "A", status: "aceita" }],
+    seguindo: new Set(),
+    fecharPerfilAmigo: vi.fn(),
+    mostrarToast: vi.fn(),
+    abrirEstanteAmigo: vi.fn(),
+    abrirDenuncia: vi.fn(),
+    alternarSeguir: vi.fn(),
+    responderAmizade: vi.fn(),
+    garantirPerfilDe: vi.fn(),
+  });
+  return render(<PerfilAmigo />);
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -83,6 +107,28 @@ describe("a estante do amigo mostra a anotação que chegou", () => {
     const { container } = montar();
     await waitFor(() => expect(container.querySelector(".card")).toBeTruthy());
     expect(container.querySelector(".card-notes-publica")).toBeNull();
+  });
+});
+
+// ---------- a mesma anotação, nas DUAS telas de dentro do app ----------
+// Perfil e estante são telas separadas, e cada uma desenha as obras por
+// conta própria: o perfil mostra a grade de favoritas, a estante mostra
+// os cards. Publicar uma anotação e vê-la só numa das duas seria a
+// pessoa ter de adivinhar em qual. As duas leem o mesmo `obrasDoAmigo`,
+// e é esta dupla de testes que impede uma delas de ficar para trás.
+describe("o perfil do amigo também mostra a anotação", () => {
+  it("favorita com anotação marcada mostra o texto na grade", async () => {
+    obrasDoAmigo.mockResolvedValue([{ ...OBRA, favorite: true, nota: "esse me pegou de jeito" }]);
+    const { container } = montarPerfil();
+    await waitFor(() => expect(container.querySelector(".perfil-fav-item")).toBeTruthy());
+    expect(container.querySelector(".perfil-fav-nota").textContent).toBe("esse me pegou de jeito");
+  });
+
+  it("favorita sem anotação não ganha bloco vazio", async () => {
+    obrasDoAmigo.mockResolvedValue([{ ...OBRA, favorite: true }]);
+    const { container } = montarPerfil();
+    await waitFor(() => expect(container.querySelector(".perfil-fav-item")).toBeTruthy());
+    expect(container.querySelector(".perfil-fav-nota")).toBeNull();
   });
 });
 
