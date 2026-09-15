@@ -1,9 +1,15 @@
 import { cofre, CHAVE_DA_SESSAO, obterCliente } from "@/dados/supabase";
 import { esquecerCacheDeBusca, obterCacheDeBusca } from "@/recursos/catalogo/contexto";
-import type { ClienteDeAuth, Faxina } from "@/recursos/auth/servico";
+import type { ClienteDeAuth, ClienteDeExclusao, Faxina } from "@/recursos/auth/servico";
 import { registrar } from "@/seguranca/logger";
 
 export const clienteDeAuth = (): ClienteDeAuth => obterCliente().auth as unknown as ClienteDeAuth;
+
+export const clienteDeExclusao = (): ClienteDeExclusao => ({
+  async invocar(nome, corpo) {
+    return obterCliente().functions.invoke(nome, { body: corpo });
+  },
+});
 
 // Cada faxina engole a própria falha e registra: uma que estourasse deixaria
 // o `signOut` sem acontecer, e a pessoa continuaria dentro depois de pedir

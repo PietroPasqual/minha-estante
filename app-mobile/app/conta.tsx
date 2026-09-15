@@ -136,6 +136,28 @@ export default function Conta() {
           </Text>
         )}
       </Pressable>
+
+      <TituloDeSecao>Apagar conta</TituloDeSecao>
+      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
+        Apagar é diferente de sair: a conta e tudo que está nela vão embora do servidor, e não há
+        como recuperar depois — nem por suporte.
+      </Text>
+      <Pressable
+        onPress={() => router.push("/apagar-conta")}
+        accessibilityRole="button"
+        style={{
+          minHeight: 48,
+          justifyContent: "center",
+          alignItems: "center",
+          borderWidth: borda.padrao,
+          borderColor: cor.linha,
+          borderRadius: raio.pequeno,
+        }}
+      >
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.muted }}>
+          Apagar a minha conta
+        </Text>
+      </Pressable>
     </Tela>
   );
 }

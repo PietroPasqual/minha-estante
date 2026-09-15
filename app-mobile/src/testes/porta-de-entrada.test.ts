@@ -102,3 +102,59 @@ describe("o que a tela de entrada não pode registrar", () => {
     expect(chamadas.filter((c) => /senha|email|password/i.test(c))).toEqual([]);
   });
 });
+
+// ---------- a exclusão não pode prometer o que o servidor não fez ----------
+// A tela lê `faltou` e decide o que dizer. Um "conta apagada" fixo seria a
+// mentira mais cara que esta tela pode contar — e o passo
+// `denuncias_anonimizadas` falha de verdade hoje, para quem já denunciou ou
+// foi denunciado.
+describe("a tela de apagar conta", () => {
+  const tela = fonte("apagar-conta.tsx");
+
+  it("nunca escreve uma frase de sucesso fixa", () => {
+    expect(tela).not.toMatch(/"Conta apagada/);
+    expect(tela).not.toMatch(/Pronto, sua conta foi/);
+  });
+
+  it("a pendência sai do `mensagemDoQueFaltou`, e não de um texto na tela", () => {
+    expect(tela).toContain("mensagemDoQueFaltou(r.faltou)");
+  });
+
+  it("os três estados de falha têm caminho próprio", () => {
+    for (const estado of ["nao-publicada", "erro", "faltou"]) {
+      expect(tela).toContain(`r.estado === "${estado}"`);
+    }
+  });
+
+  it("nenhum caminho de falha deixa o passo em `apagando`", () => {
+    const inicio = tela.indexOf("const executar");
+    const corpo = tela.slice(inicio, tela.indexOf("\n  return (", inicio));
+    expect(corpo).toContain("apagarConta(");
+    // O bloco de cada falha vai do `if (r.estado === "X")` até o `return;`
+    // que o fecha. Recortar por estrutura, e não por distância — foi assim
+    // que a janela do guard errou antes.
+    for (const estado of ["nao-publicada", "erro", "faltou"]) {
+      const abre = corpo.indexOf(`r.estado === "${estado}"`);
+      expect(abre).toBeGreaterThan(-1);
+      const bloco = corpo.slice(abre, corpo.indexOf("return;", abre));
+      expect(bloco).toContain('setPasso("confirmar")');
+    }
+  });
+
+  it("a senha é conferida antes de qualquer coisa ser apagada", () => {
+    expect(tela.indexOf("reautenticar")).toBeLessThan(tela.indexOf("apagarConta("));
+  });
+
+  it("a sessão local sai depois de apagar — ela não vale mais nada", () => {
+    const corpo = tela.slice(tela.indexOf("const executar"));
+    expect(corpo.indexOf("sair(")).toBeGreaterThan(corpo.indexOf("apagarConta("));
+  });
+
+  it("a tela diz que a contagem é só deste aparelho", () => {
+    expect(tela).toContain("Esta contagem é do que está neste aparelho");
+  });
+
+  it("e que o app não exporta, em vez de fingir que exporta", () => {
+    expect(tela).toContain("O app ainda não exporta");
+  });
+});

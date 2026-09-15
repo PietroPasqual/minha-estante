@@ -1,0 +1,132 @@
+{
+  "gerado_de": "app-react/src/lib/exclusao.js",
+  "gerado_em": "2026-09-15",
+  "repetirResolve": [
+    {
+      "faltou": [],
+      "saida": false
+    },
+    {
+      "faltou": [
+        "storage"
+      ],
+      "saida": true
+    },
+    {
+      "faltou": [
+        "capas_anuladas"
+      ],
+      "saida": true
+    },
+    {
+      "faltou": [
+        "storage",
+        "capas_anuladas"
+      ],
+      "saida": true
+    },
+    {
+      "faltou": [
+        "denuncias_anonimizadas"
+      ],
+      "saida": false
+    },
+    {
+      "faltou": [
+        "storage",
+        "denuncias_anonimizadas"
+      ],
+      "saida": false
+    }
+  ],
+  "mensagemDoQueFaltou": [
+    {
+      "faltou": [
+        "storage"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: storage. Entre de novo e repita — cada tentativa encontra menos coisa."
+    },
+    {
+      "faltou": [
+        "capas_anuladas"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: capas_anuladas. Entre de novo e repita — cada tentativa encontra menos coisa."
+    },
+    {
+      "faltou": [
+        "storage",
+        "capas_anuladas"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: storage, capas_anuladas. Entre de novo e repita — cada tentativa encontra menos coisa."
+    },
+    {
+      "faltou": [
+        "denuncias_anonimizadas"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: denuncias_anonimizadas. Isto é um problema do nosso lado, e repetir não vai resolver. Escreva para o suporte pedindo a exclusão — a sua conta continua inteira até lá."
+    },
+    {
+      "faltou": [
+        "storage",
+        "denuncias_anonimizadas"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: storage, denuncias_anonimizadas. Isto é um problema do nosso lado, e repetir não vai resolver. Escreva para o suporte pedindo a exclusão — a sua conta continua inteira até lá."
+    }
+  ],
+  "confirmacao": [
+    {
+      "digitado": "fulano",
+      "alvo": "fulano",
+      "saida": true,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "  fulano  ",
+      "alvo": "fulano",
+      "saida": true,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "@fulano",
+      "alvo": "fulano",
+      "saida": true,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "FULANO",
+      "alvo": "fulano",
+      "saida": true,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "ful ano",
+      "alvo": "fulano",
+      "saida": false,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "fulan",
+      "alvo": "fulano",
+      "saida": false,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "fulanoo",
+      "alvo": "fulano",
+      "saida": false,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "",
+      "alvo": "fulano",
+      "saida": false,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "fulano",
+      "alvo": "",
+      "saida": false,
+      "confere_com_o_esperado": true
+    }
+  ]
+}

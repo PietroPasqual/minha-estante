@@ -58,6 +58,7 @@ function Raiz() {
           <Stack.Screen name="obra/[id]" />
           <Stack.Screen name="obra/nova" />
           <Stack.Screen name="conta" />
+          <Stack.Screen name="apagar-conta" />
         </Stack.Protected>
         <Stack.Protected guard={!userId}>
           <Stack.Screen name="entrar" />

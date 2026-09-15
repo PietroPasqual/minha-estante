@@ -1,5 +1,6 @@
 import { mensagemDeAuth } from "@/nucleo/auth/mensagens";
 import { problemaNaSenha } from "@/nucleo/auth/senha";
+import { lerResultado } from "@/nucleo/auth/exclusao";
 import { recusaDeIdentidade } from "@/nucleo/auth/identidade";
 
 export type Resposta = { erro: string | null };
@@ -123,4 +124,66 @@ export function avisoDePendencias(p: Pendencias): string | null {
   if (total <= 0) return null;
   const quantas = total === 1 ? "1 alteração" : `${total} alterações`;
   return `${quantas} ainda não subiram. Elas ficam salvas no aparelho e sobem quando você entrar de novo nesta conta.`;
+}
+
+// ---------- a função pode não estar publicada ----------
+// E hoje ela pode não estar: publicá-la exige a service-role key num secret,
+// que não é decisão de código. Isto é estado esperado, e não erro genérico:
+// um projeto que ainda não recebeu a última publicação tem de dizer o que
+// falta, e não "algo deu errado".
+export const EXCLUSAO_NAO_PUBLICADA = "exclusao-nao-publicada";
+
+type ErroDeFuncao = { status?: number; name?: string; context?: { status?: number } };
+
+const naoPublicada = (erro: unknown): boolean => {
+  const e = (erro ?? {}) as ErroDeFuncao;
+  // 404 é a função que não existe. O `FunctionsFetchError` cobre o caso em
+  // que o gateway devolve algo que o cliente nem consegue ler.
+  return (e.status ?? e.context?.status) === 404 || e.name === "FunctionsFetchError";
+};
+
+export type ClienteDeExclusao = {
+  invocar(nome: string, corpo: Record<string, unknown>): Promise<{ data: unknown; error: unknown }>;
+};
+
+export type RespostaDaExclusao =
+  | { estado: "apagou"; apagado: string[] }
+  | { estado: "faltou"; apagado: string[]; faltou: string[] }
+  | { estado: "nao-publicada" }
+  | { estado: "erro"; mensagem: string };
+
+// A senha é conferida ANTES de qualquer coisa ser apagada. Reautenticar é o
+// portão que importa: um aparelho destravado na mão de outra pessoa tem a
+// sessão viva, e só a senha separa "é você" de "é quem pegou o celular".
+export async function reautenticar(
+  cliente: ClienteDeAuth,
+  email: string,
+  senha: string
+): Promise<Resposta> {
+  if (!senha) return { erro: "Digite a sua senha." };
+  const { error } = await cliente.signInWithPassword({
+    email: limparEmail(email),
+    password: senha,
+  });
+  return { erro: error ? mensagemDeAuth(error) : null };
+}
+
+export async function apagarConta(cliente: ClienteDeExclusao): Promise<RespostaDaExclusao> {
+  let resposta: { data: unknown; error: unknown };
+  try {
+    resposta = await cliente.invocar("apagar-conta", {});
+  } catch (erro) {
+    if (naoPublicada(erro)) return { estado: "nao-publicada" };
+    return { estado: "erro", mensagem: mensagemDeAuth(erro) };
+  }
+
+  if (resposta.error) {
+    if (naoPublicada(resposta.error)) return { estado: "nao-publicada" };
+    return { estado: "erro", mensagem: mensagemDeAuth(resposta.error) };
+  }
+
+  const { apagado, faltou } = lerResultado(resposta.data);
+  return faltou.length === 0
+    ? { estado: "apagou", apagado }
+    : { estado: "faltou", apagado, faltou };
 }
