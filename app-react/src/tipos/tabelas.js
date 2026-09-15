@@ -76,7 +76,11 @@
  * A obra como o resto do app a conhece: a linha da tabela mais a
  * anotação privada, que o `estanteService` junta e separa.
  *
- * @typedef {ObraLinha & { notes?: string|null }} Obra
+ * `notes_publica` é a marca "esta anotação aparece no meu perfil": mora
+ * na mesma linha de `obras_notas` que o texto, e por isso viaja junto
+ * com ele — nunca na `obras`.
+ *
+ * @typedef {ObraLinha & { notes?: string|null, notes_publica?: boolean }} Obra
  */
 
 /**
@@ -87,6 +91,7 @@
  * @property {string} obra_id  também é a chave primária
  * @property {string} user_id
  * @property {string|null} [texto]
+ * @property {boolean} [publica]  só a `estante_do_perfil` lê isto
  * @property {string} updated_at
  */
 
@@ -301,7 +306,13 @@
  * interface não mostra também não deve descer (ver `COLUNAS_VISIVEIS`
  * no socialService).
  *
- * @typedef {Pick<ObraLinha, "id"|"user_id"|"name"|"chapter"|"last_chapter"|"status"|"tipo"|"cover_url"|"favorite"|"rating"|"tags"|"updated_at"> & { midia_id?: string|null }} ObraVisivel
+ * `nota` é a anotação que o dono MARCOU para aparecer no perfil. Vem da
+ * `estante_do_perfil` já filtrada — a função só a devolve quando
+ * `obras_notas.publica` é verdadeiro —, e é opcional porque some em dois
+ * casos: obra sem marca, e banco onde o `notas-no-perfil.sql` ainda não
+ * foi rodado.
+ *
+ * @typedef {Pick<ObraLinha, "id"|"user_id"|"name"|"chapter"|"last_chapter"|"status"|"tipo"|"cover_url"|"favorite"|"rating"|"tags"|"updated_at"> & { midia_id?: string|null, nota?: string|null }} ObraVisivel
  */
 
 /**

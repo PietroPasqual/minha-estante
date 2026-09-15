@@ -1369,3 +1369,28 @@
      a meta "0 / 30" e uma dica sobre pastas em cima do convite. */
   .estante-convite { margin-top: 24px; min-height: 240px; }
   .estante-vazia { margin-top: 24px; }
+
+  /* ---------- a marca "mostrar no perfil", no formulário da obra ----------
+     Colada embaixo do campo de Anotações, porque publicar é um ato sobre
+     ESTE texto — a decisão fica onde a pessoa está lendo o que escreveu.
+
+     `align-items: flex-start` porque a explicação quebra em duas linhas
+     no celular, e a caixa tem de ficar na altura da PRIMEIRA. */
+  .linha-marca {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+  .linha-marca input {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    accent-color: var(--ink);
+    margin-top: 1px;
+  }
+  .linha-marca .label-hint { font-weight: 600; }
