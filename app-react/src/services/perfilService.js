@@ -93,7 +93,7 @@ const filaPerfil = new Map(); // userId -> promessa da última gravação em and
 // ---------- por que uma fila, e não só ler-e-gravar ----------
 // Ler-então-gravar tem uma corrida: duas chamadas para o MESMO usuário,
 // disparadas quase juntas (dois interruptores trocados rápido — ver
-// `alternarTipo`/`alternarVisibilidade` em ConfiguracoesTab.jsx), podem
+// `alternarTipo`/`alternarVisibilidade` em perfil/config/PainelPrivacidade.jsx), podem
 // cada uma ler o perfil ANTES de a outra terminar de gravar. Quem grava
 // por último então mescla com um "atual" já desatualizado, e apaga
 // silenciosamente o que a primeira tinha acabado de escrever — a tela
@@ -277,6 +277,29 @@ export async function conferirSenha(email, senha) {
   return !error;
 }
 
+// ---------- sair dos OUTROS aparelhos ----------
+// Espelha o "Aplicativos e sessões" do X: derruba toda sessão desta
+// conta que não seja a deste aparelho. O Supabase revoga os refresh
+// tokens dos outros no servidor; os access tokens que eles já têm
+// continuam valendo até vencer (uma hora, no máximo), e é na primeira
+// renovação que cada um cai para a tela de entrada. Por isso a tela diz
+// "em até uma hora", e não "agora".
+//
+// É a ÚNICA função do app que mexe em outra sessão. O `logout` do
+// authService é sempre local, e passa antes pelo `sairComSeguranca`,
+// que esvazia a fila offline — este caminho não passa por lá em
+// aparelho nenhum. O que isso custa está escrito no item 22 do
+// PENDENTE.md e na confirmação que o `PainelSeguranca` mostra antes.
+//
+// `scope: "others"` e não `"global"`: o global derrubaria ESTA sessão
+// também, e a pessoa acabaria na tela de entrada sem ter pedido para
+// sair daqui.
+/** @returns {Promise<void>} */
+export async function sairDosOutrosAparelhos() {
+  const { error } = await sb.auth.signOut({ scope: "others" });
+  if (error) throw error;
+}
+
 // Guarda a inscrição de push desta pessoa (uma por aparelho).
 /**
  * @param {string} userId
@@ -297,7 +320,7 @@ export async function salvarInscricaoPush(userId, inscricao) {
 //
 // Ainda assim passa pela MESMA fila de `salvarPerfil`: sem isso, uma
 // gravação concorrente de `salvarPerfil` (outro interruptor em
-// ConfiguracoesTab.jsx) que tivesse lido o perfil ANTES desta gravação
+// perfil/config/PainelPrivacidade.jsx) que tivesse lido o perfil ANTES desta gravação
 // terminar reescreveria a linha inteira com o `titulo` velho por cima —
 // a mesma corrida que a fila já fecha para os outros campos.
 //

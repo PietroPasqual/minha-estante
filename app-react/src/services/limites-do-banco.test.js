@@ -62,10 +62,11 @@ describe("toda regra do integridade.sql é aditiva", () => {
 });
 
 describe("o que o app escreve cabe no que o banco vai aceitar", () => {
-  // `ConfiguracoesTab.jsx` faz `bio.trim().slice(0, 300)`.
+  // `config/useSalvarConta.js` faz `bio.trim().slice(0, 300)` — o corte
+  // saiu do `ConfiguracoesTab.jsx` quando a aba virou índice e painéis.
   it("a bio cortada pelo app cabe no teto do banco", () => {
     const tab = readFileSync(
-      join(import.meta.dirname, "..", "features", "perfil", "ConfiguracoesTab.jsx"),
+      join(import.meta.dirname, "..", "features", "perfil", "config", "useSalvarConta.js"),
       "utf8"
     );
     const m = tab.match(/bio\.trim\(\)\.slice\(0,\s*(\d+)\)/);

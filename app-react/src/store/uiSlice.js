@@ -25,6 +25,7 @@ import { escrever, ler } from "../lib/armazenamento";
 import { ABAS } from "../lib/helpers";
 import { estaArquivada } from "../lib/arquivo";
 import { IDIOMA_PADRAO } from "../lib/i18n";
+import { PAINEIS_CONFIG } from "../lib/rota";
 
 let toastTimer = null;
 
@@ -95,6 +96,14 @@ const AO_TROCAR_DE_TELA = {
   // esta linha, a ficha da obra em alta continuaria aberta por cima da
   // estante, falando de uma lista que não está mais na tela.
   fichaAberta: null,
+  // ---------- a subtela de Configurações não sobrevive à troca ----------
+  // Quem sai do Perfil com "Privacidade" aberta e volta por outra porta
+  // (`setSecao`, o rail, a barra de baixo) tem de chegar no ÍNDICE, e não
+  // no painel que deixou para trás: o painel é um degrau abaixo do
+  // índice, e voltar ao Perfil é voltar ao topo dele. O histórico do
+  // navegador é quem sabe reabrir o painel — ver `aplicar` no useRota.js,
+  // que chama `setPainelConfig` DEPOIS do `setSecao` no mesmo gesto.
+  painelConfig: null,
 };
 
 export const criarUiSlice = (set, get) => ({
@@ -144,6 +153,16 @@ export const criarUiSlice = (set, get) => ({
   // Configurações são a mesma seção, e esta chave só permite que um atalho
   // interno abra diretamente o conteúdo já existente.
   abaPerfil: "perfil",
+
+  // ---------- qual subtela de Configurações está aberta ----------
+  // `null` é o índice (a lista de categorias). Os outros valores são os
+  // nomes de `PAINEIS_CONFIG` (lib/rota.js), porque a subtela ENTRA no
+  // endereço (`?secao=perfil&config=privacidade`) — ao contrário da
+  // `abaPerfil`, que fica fora dele. A diferença é o Voltar do Android:
+  // abrir um painel empilha uma entrada, e o Voltar tem de fechar o
+  // painel e cair no índice, não sair do Perfil. Sem estar na URL, o
+  // `useRota.js` não teria como saber que existe um degrau ali.
+  painelConfig: null,
 
   abaSocial: "amigos", // amigos (gente + conversas) | trilha
 
@@ -373,9 +392,31 @@ export const criarUiSlice = (set, get) => ({
   // seção, então trocar só a seção não bastava: com o perfil de alguém
   // aberto, tocar em "Perfil" continuava mostrando o perfil da pessoa —
   // parecia que você tinha entrado no perfil dela.
+  // O `painelConfig` volta a `null` pelo `AO_TROCAR_DE_TELA`: abrir o
+  // Perfil é chegar na aba "Perfil", e a aba Configurações, quando for
+  // aberta em seguida, começa pelo índice.
   abrirPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "perfil", abaPerfil: "perfil" }),
 
-  setAbaPerfil: (abaPerfil) => set({ abaPerfil: abaPerfil === "config" ? "config" : "perfil" }),
+  // Trocar de aba zera a subtela: ir de Configurações para Perfil e
+  // voltar tem de cair no índice, senão a pessoa reencontra um painel
+  // que já esqueceu ter aberto — mesma objeção da seleção múltipla que
+  // sobrevivia à troca de tela.
+  setAbaPerfil: (abaPerfil) =>
+    set({ abaPerfil: abaPerfil === "config" ? "config" : "perfil", painelConfig: null }),
+
+  // ---------- abrir uma subtela de Configurações ----------
+  // Normaliza como o `setAbaPerfil`: valor desconhecido vira o índice, e
+  // não uma tela em branco — o valor pode vir de um link colado.
+  //
+  // Um painel só existe DENTRO da aba Configurações, então abrir um
+  // leva a aba junto: `?secao=perfil&config=conta` num aparelho novo
+  // tem de mostrar o painel, e não a aba Perfil com um painel invisível
+  // registrado na loja. Fechar (`null`) deixa a aba onde está, que é o
+  // índice.
+  setPainelConfig: (p) =>
+    set(
+      PAINEIS_CONFIG.includes(p) ? { painelConfig: p, abaPerfil: "config" } : { painelConfig: null }
+    ),
 
   fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
 

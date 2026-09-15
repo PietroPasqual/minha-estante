@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup, act, fireEvent } from "@testing-library/react";
+import { render, cleanup, act, fireEvent, screen } from "@testing-library/react";
 
 vi.mock("../../../services/perfilService", () => ({
   buscarPerfil: vi.fn(async () => null),
@@ -25,6 +25,15 @@ const base = {
   perfil: null,
   obras: [],
   toast: null,
+  painelConfig: null,
+};
+
+// A aba virou um índice: os campos da conta moram no painel "Sua conta",
+// e é ele que se abre antes de procurar o campo. O que se mede não mudou.
+const montar = () => {
+  const tela = render(<ConfiguracoesTab />);
+  fireEvent.click(screen.getByRole("button", { name: "Sua conta" }));
+  return tela;
 };
 
 // O perfil chega do banco DEPOIS que a tela monta. Como os campos só
@@ -35,7 +44,7 @@ describe("Configurações com o perfil chegando depois", () => {
   afterEach(cleanup);
 
   it("preenche os campos quando o perfil chega", () => {
-    const { container } = render(<ConfiguracoesTab />);
+    const { container } = montar();
     expect(container.querySelector("#p-nick").value).toBe("");
 
     act(() =>
@@ -49,7 +58,7 @@ describe("Configurações com o perfil chegando depois", () => {
   });
 
   it("não atropela o que a pessoa já digitou", () => {
-    const { container } = render(<ConfiguracoesTab />);
+    const { container } = montar();
     fireEvent.change(container.querySelector("#p-bio"), { target: { value: "escrevendo agora" } });
 
     act(() => useStore.setState({ perfil: { username: "pietro", bio: "bio antiga" } }));
@@ -59,7 +68,7 @@ describe("Configurações com o perfil chegando depois", () => {
 
   it("com o perfil já carregado, mostra desde o início", () => {
     useStore.setState({ ...base, perfil: { username: "pietro", bio: "Oi." } });
-    const { container } = render(<ConfiguracoesTab />);
+    const { container } = montar();
     expect(container.querySelector("#p-nick").value).toBe("pietro");
     expect(container.querySelector("#p-bio").value).toBe("Oi.");
   });

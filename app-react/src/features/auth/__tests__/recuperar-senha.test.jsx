@@ -126,12 +126,18 @@ describe("toda tela que pede senha usa a mesma porta", () => {
   // a tela nova entrar sem ninguém conferir se ela usa a porta única.
   // Se você chegou aqui por causa disso: confira a tela nova e suba o
   // número.
-  it("são exatamente 4 telas com campo de senha", () => {
+  //
+  // A quinta chegou quando Configurações virou índice e painéis: a troca
+  // de senha ficou em `PainelSeguranca`, e a senha atual que confirma a
+  // troca de e-mail em `PainelConta`. Os dois usam o mesmo
+  // `useSalvarConta`, que é quem passa por lib/senha.js — conferido.
+  it("são exatamente 5 telas com campo de senha", () => {
     expect(comSenha.map((f) => f.slice(f.indexOf("features"))).sort()).toEqual([
       "features/auth/AuthScreen.jsx",
       "features/auth/RecoveryModal.jsx",
       "features/perfil/ApagarContaCard.jsx",
-      "features/perfil/ConfiguracoesTab.jsx",
+      "features/perfil/config/PainelConta.jsx",
+      "features/perfil/config/PainelSeguranca.jsx",
     ]);
   });
 

@@ -29,7 +29,13 @@ const montar = (perfil = null) =>
     toast: null,
   });
 
-beforeEach(() => salvarPerfil.mockClear());
+// A aba virou um índice com painéis; os três controles moram em
+// "Privacidade", que fica aberto para todos os testes daqui. O
+// comportamento medido não mudou — só a tela em que ele mora.
+beforeEach(() => {
+  salvarPerfil.mockClear();
+  useStore.setState({ painelConfig: "privacidade" });
+});
 afterEach(cleanup);
 
 // ---------- dois grupos, os MESMOS três rótulos ----------

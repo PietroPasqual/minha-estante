@@ -2,8 +2,8 @@ import { build } from "esbuild";
 
 // ---------- O que o rastreador lê quando não roda JavaScript ----------
 // O `<body>` entregue tinha só `<h1>Estanty</h1>` e três retângulos de
-// esqueleto. Toda a apresentação — a tagline, o subtítulo e os seis
-// destaques — só existe depois de o React montar. O Google até renderiza
+// esqueleto. Toda a apresentação — o bordão, a tagline, o subtítulo e os
+// seis destaques — só existe depois de o React montar. O Google até renderiza
 // JavaScript, mas numa segunda passada, atrasada e sem garantia; o Bing e
 // os rastreadores que hoje mandam gente para sites, na prática, não
 // rodam. Ou seja: o melhor argumento do site era invisível para uma parte
@@ -74,7 +74,7 @@ export default function apresentacaoNoHtml() {
     // `enforce: post` para escrever depois de o Vite ter mexido no HTML.
     enforce: "post",
     async transformIndexHtml(html) {
-      const { TAGLINE, SUBTITULO, destaquesDaApresentacao } = await lerApresentacao();
+      const { BORDAO, TAGLINE, SUBTITULO, destaquesDaApresentacao } = await lerApresentacao();
       const url = dominioDe(html);
 
       // ---------- por que um canonical, com uma ressalva ----------
@@ -120,8 +120,13 @@ ${JSON.stringify(
         .map((d) => `      <li><strong>${escapar(d.nome)}</strong> — ${escapar(d.desc)}</li>`)
         .join("\n");
 
+      // A mesma ordem da recepção: o bordão é o título, a tagline explica
+      // e o subtítulo completa. O JSON-LD acima continua com a TAGLINE na
+      // `description` — um bordão não descreve o que o app faz, e é a
+      // descrição que o buscador mostra.
       const bloco = `  <noscript>
-    <h2>${escapar(TAGLINE)}</h2>
+    <h2>${escapar(BORDAO)}</h2>
+    <p>${escapar(TAGLINE)}</p>
     <p>${escapar(SUBTITULO)}</p>
     <ul>
 ${itens}

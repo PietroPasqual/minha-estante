@@ -471,6 +471,187 @@
   cursor: pointer;
 }
 
+/* ---------- Configurações: índice e painéis ----------
+   A aba era uma coluna só de formulário. Virou um índice (busca + seis
+   linhas + sair) e um painel por linha, na ORGANIZAÇÃO da tela de
+   Configurações do X — e no visual do Estanty: tinta, sombra dura, as
+   variáveis do tema. Nada de cinza novo, nada de cor fora de `styles`.
+
+   ---------- a linha do índice é um cartão, no vocabulário do rail ----------
+   A primeira versão era uma lista com réguas de tinta entre as linhas e
+   o título em caixa baixa. Lida ao lado do resto do app, ela destoava:
+   tudo que é CAMINHO no Estanty — as abas do Perfil, os itens do rail, o
+   "Ver ranking" — é um bloco com borda de tinta, sombra dura e rótulo em
+   caixa alta de peso 800. A régua fina e o título em caixa baixa eram a
+   voz de outro app (a do X, justamente a que não era para copiar).
+
+   Agora cada linha é o `.rail-item` em versão larga: borda de 2px,
+   sombra de 3px, título em caixa alta, ícone solto à esquerda. A
+   descrição fica em caixa normal e apagada, porque é ajuda e não rótulo
+   — o mesmo par que `.field label` + `.label-hint` já fazem. O toque
+   afunda (2px, sombra some) e o mouse levanta (1px, sombra cresce),
+   como o `.perfil-btn-detail`. A linha ABERTA, no computador, inverte
+   tinta e papel e ganha a faixa vermelha do `.rail-item.ativo` — as
+   mesmas duas marcas, pelo mesmo motivo escrito lá. */
+.config-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.linha-config {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 12px 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta), color var(--dur-curta);
+}
+@media (hover: hover) {
+  .linha-config:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+}
+.linha-config:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+/* A faixa vermelha é uma sombra INTERNA, e não o `::before` que o rail
+   usa: o `perfil-painel.test.js` reserva a régua por `::before` à
+   família de identidade desta folha, e a sombra desenha a mesma faixa
+   de 3px sem ocupar espaço e sem entrar naquela conta. */
+.linha-config.ativa {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: inset 3px 0 0 var(--red);
+  transform: translate(2px, 2px);
+}
+.linha-config-icone { display: flex; flex: 0 0 auto; }
+.linha-config-icone svg { width: 20px; height: 20px; }
+/* `min-width: 0` para a descrição poder cortar em vez de esticar a linha
+   — a 320px, "Quem vê seu perfil, sua estante e o que vai para o feed"
+   não cabe numa linha de jeito nenhum, e o limite de duas é o que segura
+   a altura da lista. */
+.linha-config-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.linha-config-titulo {
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+}
+.linha-config-desc,
+.linha-config-valor {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Na linha aberta o fundo é tinta; o apagado sobre tinta some. */
+.linha-config.ativa .linha-config-desc,
+.linha-config.ativa .linha-config-seta { color: var(--paper); opacity: 0.72; }
+/* A linha de informação mostra o VALOR atual — o e-mail, o @nick —, e
+   valor não é ajuda: fica na tinta, com peso, e não apagado. */
+.linha-config-valor { color: var(--ink); font-weight: 700; }
+.linha-config-seta { flex: 0 0 auto; width: 18px; height: 18px; color: var(--muted); }
+
+/* ---------- a busca no topo ----------
+   A mesma moldura da busca da estante (`.busca-camada-campo`, no
+   index.css): borda de 2,5px, sombra dura, lupa dentro. Repetida aqui,
+   e não reaproveitada pela classe, porque aquela é da camada de busca e
+   carrega o `padding` e o tamanho de fonte de uma folha que ocupa a
+   tela — este campo mora numa coluna e é menor. */
+.config-busca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 0 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.config-busca svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--muted); }
+.config-busca-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  /* 16px é o piso do app para campo: abaixo disso o Safari do iPhone dá
+     zoom ao focar. */
+  font-size: 16px;
+  padding: 12px 0;
+}
+.config-busca-input:focus { outline: none; }
+.config-busca-input::placeholder { color: var(--muted); }
+/* O anel de foco vai na MOLDURA, e não no campo sem borda: o campo
+   afunda 2px como um botão, que é o sinal de "aqui" do resto do app. */
+.config-busca:focus-within { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+/* ---------- o cabeçalho do painel ----------
+   Volta e título empilhados, e não numa fileira: a fileira do
+   Perfil já não cabia em 320px (ver o bloco de `.perfil-topbar-row`), e
+   "← Configurações" mede mais do que "← Estante". Empilhado, nada tem
+   como transbordar.
+
+   O título é o `.perfil-section-title` (index.css) em tamanho de tela:
+   caixa alta, a fonte de impacto e a sombra vermelha deslocada — a voz
+   que os títulos de bloco do Perfil já têm. A primeira versão vinha sem
+   a sombra e lia como um `h2` genérico. */
+.cab-painel { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+.cab-painel-titulo {
+  margin: 0;
+  font-size: 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  line-height: 1;
+  text-shadow: 2px 2px 0 var(--red);
+}
+/* O anel de foco do título é o do app (index.css); o título só precisa
+   poder recebê-lo, o que o `tabIndex={-1}` faz. O afastamento é maior
+   que o padrão de 2px porque o título é de impacto, em caixa alta e
+   `line-height: 1` — com 2px o anel encostava nas letras. */
+.cab-painel-titulo:focus-visible { outline-offset: 4px; }
+
+/* ---------- o aviso em parágrafo dentro de um painel ----------
+   `.label-hint` nasceu para viver DENTRO de um `<label>`, que já tem
+   13px; usado num `<p>` solto (os dois avisos de Privacidade), ele
+   herdava os 16px do corpo e saía MAIOR que o rótulo que explica —
+   assim já era na coluna única, e o painel deixou à vista. Aqui ele
+   ganha o tamanho de ajuda, sem mexer no `.label-hint` do app. */
+.config-painel p.label-hint { font-size: 12.5px; line-height: 1.4; }
+
+/* ---------- no computador, índice e painel lado a lado ----------
+   Mesmo ponto de quebra da grade do Perfil (1200px, logo abaixo), e o
+   mesmo número que `LARGURA_DUPLA` (config/largura.js) dá ao JS: é o JS
+   quem decide MONTAR os dois, e esta regra só os põe lado a lado. A
+   coluna do índice tem largura fixa — as seis linhas não ganham nada com
+   mais espaço, e o formulário à direita é quem precisa dele. O painel
+   tem teto: um campo de nome com 1100px de largura não é mais legível
+   que um de 720. */
+@media (min-width: 1200px) {
+  .config-tab.config-dupla {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .config-dupla-painel { max-width: 760px; }
+  .config-dupla .btn-sair-perfil { margin-top: 16px; }
+}
+
 @media (min-width: 640px) {
   .perfil-hero-top { align-items: center; }
   .perfil-activity { grid-template-columns: repeat(4, 1fr); }

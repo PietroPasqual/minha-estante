@@ -115,12 +115,30 @@ const NOMES = Object.keys(CAMADAS);
 
 // A rota que um estado da loja descreve. Passa pelo `normalizar` do
 // lib/rota.js para que a comparação seja com a MESMA régua que a URL usa.
+//
+// ---------- a subtela de Configurações não é uma camada da tabela ----------
+// `painelConfig` poderia ter entrado em `CAMADAS`, com `abrir`/`fechar`
+// próprios. Não entrou porque a tabela descreve o que está POR CIMA da
+// seção, e o painel está DENTRO dela: um modal aberto sobre o painel
+// (o de importar, o de cortar a foto) é a camada, e o painel continua lá
+// embaixo — os dois convivem no mesmo endereço, e uma tabela que só
+// escolhe um nome não representa isso. Então ele é um eixo próprio da
+// rota, como a aba social, e o `normalizar` já o apaga fora do Perfil.
 export function rotaDoEstado(estado) {
   const modal = NOMES.find((nome) => CAMADAS[nome].aberto(estado)) || null;
-  return normalizar({ secao: estado.secao, abaSocial: estado.abaSocial, modal });
+  return normalizar({
+    secao: estado.secao,
+    abaSocial: estado.abaSocial,
+    modal,
+    config: estado.painelConfig,
+  });
 }
 
-const igual = (a, b) => a.secao === b.secao && a.abaSocial === b.abaSocial && a.modal === b.modal;
+const igual = (a, b) =>
+  a.secao === b.secao &&
+  a.abaSocial === b.abaSocial &&
+  a.modal === b.modal &&
+  a.config === b.config;
 
 // ---------- o que quebra o laço loja → URL → loja ----------
 // Aplicar o que veio do `popstate` mexe na loja, e o assinante da loja
@@ -201,13 +219,21 @@ function sincronizar() {
   //
   // Só quando nada mais mudou junto: fechar o modal E trocar de seção no
   // mesmo gesto não é um passo atrás, é um passo à frente.
-  const soFechou =
-    anterior &&
-    anterior.modal &&
-    !rota.modal &&
-    anterior.secao === rota.secao &&
-    anterior.abaSocial === rota.abaSocial;
-  if (soFechou && profundidade() > 0) {
+  //
+  // Dois degraus contam como "fechou": o modal (a camada por cima) e a
+  // subtela de Configurações (o painel dentro do Perfil). Um de cada vez
+  // — fechar o modal com o painel ainda aberto volta UMA entrada, para o
+  // painel; fechar o painel sem modal nenhum volta para o índice. Fechar
+  // os dois no mesmo gesto (não há caminho para isso hoje) cairia no
+  // `pushState`, que é o lado seguro: uma entrada a mais, e não um
+  // `back()` a mais, que poderia sair do app.
+  const mesmaTela =
+    anterior && anterior.secao === rota.secao && anterior.abaSocial === rota.abaSocial;
+  const soFechouModal =
+    mesmaTela && anterior.modal && !rota.modal && anterior.config === rota.config;
+  const soFechouPainel =
+    mesmaTela && !anterior.modal && !rota.modal && anterior.config && !rota.config;
+  if ((soFechouModal || soFechouPainel) && profundidade() > 0) {
     history.back();
     return;
   }
@@ -228,6 +254,13 @@ function aplicar(rota, { fechando = true } = {}) {
   // só pode ser chamado quando a aba é o que está na tela.
   if (rota.secao === "social" && atual.abaSocial !== rota.abaSocial)
     acoes.setAbaSocial(rota.abaSocial);
+  // Depois do `setSecao`, que zera o painel pelo `AO_TROCAR_DE_TELA`:
+  // voltar de outra seção para `?secao=perfil&config=conta` tem de
+  // reabrir o painel, e na ordem inversa o `setSecao` o fecharia de
+  // novo. Só dentro do perfil, pelo mesmo motivo da aba social — fora
+  // dele a rota já traz `config: null`, e mexer no painel de uma aba que
+  // não está na tela seria estado invisível.
+  if (rota.secao === "perfil" && atual.config !== rota.config) acoes.setPainelConfig(rota.config);
   if (rota.modal && rota.modal !== atual.modal) CAMADAS[rota.modal].abrir?.(acoes);
 
   // A rota que a loja FICOU tendo, que nem sempre é a pedida: a camada

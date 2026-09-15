@@ -1,6 +1,6 @@
 // ---------- A URL como estado, e nada além disso ----------
 // Este arquivo é a gramática do endereço: traduz uma query string para
-// `{ secao, abaSocial, modal }` e de volta. Nada de React, nada de loja,
+// `{ secao, abaSocial, modal, config }` e de volta. Nada de React, nada de loja,
 // nada de `history` — quem liga as duas pontas é o `hooks/useRota.js`.
 //
 // ---------- por que não um roteador ----------
@@ -69,9 +69,29 @@ export const MODAIS = [
 // recebeu por um que não leva a lugar nenhum.
 export const PORTAS_PUBLICAS = ["share", "lista"];
 
+// ---------- as subtelas de Configurações ----------
+// A aba Configurações deixou de ser uma coluna só e virou um índice com
+// seis painéis. Cada painel é um degrau: abrir empilha uma entrada e o
+// Voltar do aparelho tem de fechar o painel — e não sair do Perfil —,
+// que é a mesma promessa que os modais fazem. Por isso ele entra no
+// endereço, como `?config=privacidade`.
+//
+// Só aqui, e não também no `useRota.js`: o `uiSlice.js` importa esta
+// lista para sanear o `setPainelConfig`, pelo mesmo motivo do
+// `saneiaView` — o valor pode vir de um link velho, e um painel que não
+// existe mais tem de cair no índice, não numa tela vazia.
+export const PAINEIS_CONFIG = [
+  "conta",
+  "seguranca",
+  "privacidade",
+  "notificacoes",
+  "aparencia",
+  "dados",
+];
+
 // As chaves que ESTA camada escreve. Tudo que não está aqui é de outra
 // pessoa e passa intocado — ver `escreverRota`.
-const CHAVES = ["secao", "aba", "modal"];
+const CHAVES = ["secao", "aba", "modal", "config"];
 
 const parametros = (search) => new URLSearchParams(search || "");
 
@@ -95,7 +115,7 @@ const saneia = (valor, aceitos, padrao) => (aceitos.includes(valor) ? valor : pa
 // Exportada porque o `useRota.js` precisa da MESMA regra para comparar o
 // que a loja tem com o que a URL diz. Duas normalizações em dois arquivos
 // discordariam no primeiro dia em que uma delas mudasse.
-export function normalizar({ secao, abaSocial, modal } = {}) {
+export function normalizar({ secao, abaSocial, modal, config } = {}) {
   const secaoLimpa = saneia(secao, SECOES, SECAO_PADRAO);
   return {
     secao: secaoLimpa,
@@ -107,12 +127,23 @@ export function normalizar({ secao, abaSocial, modal } = {}) {
     // de uma versão futura do app aberto numa versão velha tem de cair na
     // seção que ele pede, sem a camada que ela não conhece.
     modal: MODAIS.includes(modal) ? modal : null,
+    // A subtela de Configurações segue a regra da aba social: só descreve
+    // alguma coisa DENTRO do Perfil. Fora dele é `null`, senão
+    // `?secao=lib&config=conta` seria um segundo endereço para a estante
+    // — e voltar por ele reabriria um painel que ninguém está vendo.
+    // Valor desconhecido cai no índice, pelo motivo do `modal` acima.
+    config: secaoLimpa === "perfil" && PAINEIS_CONFIG.includes(config) ? config : null,
   };
 }
 
 export function lerRota(search) {
   const p = parametros(search);
-  return normalizar({ secao: p.get("secao"), abaSocial: p.get("aba"), modal: p.get("modal") });
+  return normalizar({
+    secao: p.get("secao"),
+    abaSocial: p.get("aba"),
+    modal: p.get("modal"),
+    config: p.get("config"),
+  });
 }
 
 // ---------- o que não é nosso passa inteiro ----------
@@ -124,13 +155,16 @@ export function lerRota(search) {
 // O padrão sai do endereço em vez de virar `?secao=lib&aba=amigos`: a
 // estante é a tela de entrada, e o endereço dela é a raiz.
 export function escreverRota(rota, search = "") {
-  const { secao, abaSocial, modal } = normalizar(rota);
+  const { secao, abaSocial, modal, config } = normalizar(rota);
   const p = parametros(search);
   for (const chave of CHAVES) p.delete(chave);
 
   if (secao !== SECAO_PADRAO) p.set("secao", secao);
   if (abaSocial !== ABA_SOCIAL_PADRAO) p.set("aba", abaSocial);
   if (modal) p.set("modal", modal);
+  // `config` já vem `null` fora do perfil (ver `normalizar`), então esta
+  // linha sozinha garante que ele só é escrito com `secao=perfil`.
+  if (config) p.set("config", config);
 
   const texto = p.toString();
   return texto ? `?${texto}` : "";

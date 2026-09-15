@@ -1999,15 +1999,63 @@
        melhor, fica só maior. É a mesma decisão do bloco do PC, logo
        abaixo. */
     .auth-wrap { max-width: 520px; }
-    .auth-wrap > .auth-card { width: 420px; margin-left: auto; margin-right: auto; }
-    .auth-promessa {
-      display: block;
-      margin: 0 0 22px;
-      font-size: 1.9rem;
-      line-height: 1.12;
-      text-wrap: balance;
-      color: var(--ink);
-    }
+    .auth-wrap > .auth-coluna { width: 420px; margin-left: auto; margin-right: auto; }
+    .auth-promessa { display: block; margin: 0 0 22px; text-align: center; }
+  }
+  /* ---------- a promessa é o bordão em cima e a tagline embaixo ----------
+     A faixa dizia só a tagline. Agora diz o que a recepção diz, na mesma
+     ordem e na mesma hierarquia: o bordão em caixa alta (pelo CSS, sobre
+     a frase acentuada — ver BORDAO em lib/apresentacao.js) e a tagline
+     menor, apagada, explicando. As duas regras vivem fora do `@media`
+     porque o invólucro `.auth-promessa` já decide quando aparecer; aqui é
+     só o desenho. Medido a 768px: o bordão cabe numa linha de 33,6px
+     na coluna de 488px, a tagline numa de 15px, e o cartão começa 84px
+     abaixo do topo da promessa. */
+  .auth-promessa-bordao {
+    margin: 0 0 6px;
+    font-size: 2.1rem;
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+  .auth-promessa-tagline {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  /* ---------- a fileira de cima: a volta e as abas ----------
+     A anatomia do Perfil (`.perfil-topbar-row` em perfil.css): a pílula
+     de voltar à esquerda e as abas dividindo o resto. A receita é
+     reescrita aqui porque a folha do Perfil viaja no pedaço dele, e a
+     entrada carrega antes de qualquer pedaço.
+
+     A volta só existe para quem veio da recepção (ver PortaDeEntrada.jsx)
+     e é a mesma pílula do "← Estante": um caminho de volta com o mesmo
+     desenho em todas as telas é o que faz a pessoa saber, sem ler, que
+     aquilo é o botão de subir um nível. */
+  .auth-topo { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
+  .auth-voltar {
+    flex: 0 0 auto;
+    border: 2.5px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
+  }
+  @media (hover: hover) {
+    .auth-voltar:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
   }
   /* ---------- no PC a entrada tem duas regiões ---------- */
   /* Era um cartão de 420px no meio de um monitor: 90% de papel vazio. A
@@ -2026,7 +2074,7 @@
     /* O cartão do formulário não estica: 420px é a largura em que ele foi
        desenhado, e um campo de e-mail de 500px não fica melhor — fica só
        maior. Quem cresce é a segunda coluna. */
-    .auth-wrap.com-vitrine > .auth-card { width: 420px; }
+    .auth-wrap.com-vitrine > .auth-coluna { width: 420px; }
     .auth-vitrine { min-width: 0; }
     /* Quem torna a vitrine inerte é o atributo `inert` no JSX, e não
        uma regra daqui: ele cobre o ponteiro, o TECLADO e a árvore de
@@ -2039,20 +2087,54 @@
        `.apresenta-wrap`, e `.focus()` no botão não foca. O `inert`
        sozinho faz o trabalho, e duas regras para a mesma decisão é uma
        para esquecer de mexer. */
+    /* O bordão em cima e a tagline embaixo, como na recepção e na faixa
+       do meio (ver `.auth-promessa-bordao`): a frase da vitrine era só
+       a tagline, e quem entra direto no login via uma promessa diferente
+       da de quem passou pela recepção. Medido a 1024 e a 1440px: o
+       bordão cabe numa linha de 35,2px na coluna de 480px, a tagline
+       numa de 15px, e os cards começam 82px abaixo do topo da frase. */
     .auth-vitrine-frase {
-      margin: 0 0 18px;
-      font-size: 1.5rem;
-      line-height: 1.25;
+      margin: 0 0 6px;
+      font-size: 2.2rem;
+      line-height: 1.05;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-wrap: balance;
       color: var(--ink);
+    }
+    .auth-vitrine-tagline {
+      margin: 0 0 18px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--muted);
     }
     .auth-vitrine-cards { display: flex; flex-direction: column; gap: 16px; }
   }
+  /* ---------- o cartão é da família de identidade ----------
+     O mesmo peso dos cartões de "quem você é" do Perfil (a família
+     `perfil-identidade`, em perfil.css): borda de 3px, sombra de 6px e a
+     régua vermelha no topo. Entrar na conta É a pergunta de identidade
+     do app, e o cartão dela falava outro dialeto — sombra de 7px e sem a
+     régua, um cartão de nenhuma família. A régua é `::before` e não
+     `border-top`, pelo motivo escrito lá: uma borda de 5px entraria na
+     conta da caixa. O raio de 5px é o do cartão (8) menos a borda (3). */
   .auth-card {
+    position: relative;
     background: var(--surface);
     border: 3px solid var(--ink);
     border-radius: 8px;
-    box-shadow: 7px 7px 0 var(--ink);
-    padding: 24px 20px;
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 26px 20px 24px;
+  }
+  .auth-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 5px;
+    border-radius: 5px 5px 0 0;
+    background: var(--red);
+    pointer-events: none;
   }
   /* ---------- os dois campos que aparecem não saltam ----------
      O cartão de cadastro é 60% mais alto que o de login (602px contra
@@ -2077,8 +2159,66 @@
     to { opacity: 1; transform: none; }
   }
   .auth-card .field.campo-novo { animation: campo-entra var(--dur-media) var(--ease) both; }
-  .auth-card h2 { margin: 0 0 6px; font-size: 1.6rem; text-transform: uppercase; }
-  .auth-card .sub { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
+  /* ---------- as abas no topo do cartão ----------
+     O mesmo desenho das abas do Perfil (`.perfil-tab`, em perfil.css):
+     pílula com borda de tinta, caixa alta de peso 800, e a escolhida em
+     vermelho com a sombra dura. A regra é reescrita aqui, e não
+     reaproveitada, porque a folha do Perfil viaja no pedaço dele e a
+     entrada carrega antes de qualquer pedaço.
+
+     Elas substituem o "Não tem conta? Criar conta" que ficava DEPOIS do
+     botão: a troca de modo é a primeira decisão da tela, e estava no
+     rodapé dela. */
+  .auth-abas { display: flex; gap: 8px; flex: 1; min-width: 0; }
+  .auth-aba {
+    flex: 1;
+    min-width: 0;
+    border: 2.5px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta), color var(--dur-curta);
+  }
+  .auth-aba.ativa {
+    background: var(--red);
+    color: var(--sobre-acento);
+    box-shadow: 3px 3px 0 var(--ink);
+    transform: translate(-1px, -1px);
+  }
+  /* ---------- a fileira quebra no telefone estreito ----------
+     A mesma conta do Perfil (ver o bloco de 379px em perfil.css),
+     medida no Chromium: a 320px são 288px úteis; "← Voltar" mede 100, e
+     as duas abas — que dividem o resto por igual — não passam abaixo dos
+     132 que "CRIAR CONTA" pede. 100 + 132 + 132 + 16 de vãos = 380, 92px
+     de transbordo. Quebrando, a volta fica sozinha em cima e as abas
+     dividem os 288 embaixo (140 cada). A 360px a conta ainda não fecha
+     (328 úteis) e quebra igual; a 412px cabe numa fileira (272 para as
+     abas, 132 cada). Sem a volta (quem já entrou no aparelho) as abas
+     têm a fileira inteira em qualquer largura e nada quebra.
+
+     Depois do `flex: 1` de `.auth-abas` de propósito: `@media` não
+     acrescenta especificidade, e `flex: 1` é atalho de `flex: 1 1 0%`,
+     que reescreve o `flex-basis` daqui se vier depois. */
+  @media (max-width: 379px) {
+    .auth-topo { flex-wrap: wrap; }
+    .auth-abas { flex-basis: 100%; }
+  }
+  /* ---------- "esqueci" embaixo da senha, à direita ----------
+     Era o último item do cartão. Quem esqueceu a senha olha para o campo
+     dela, não para o rodapé. À direita porque é a saída lateral do campo,
+     como o olho de mostrar é a do input. O e-mail longo quebra pelo
+     `.destino` — medido a 320px com um endereço de 40 caracteres: três
+     linhas, alinhadas à direita, sem transbordar (242px de largura no
+     cartão de 288). */
+  .auth-esqueci { margin: 8px 0 0; text-align: right; }
+  .auth-esqueci .link-btn { font-size: 12.5px; text-align: right; }
   /* ---------- a mensagem tem estado, e ele se vê e se ouve ----------
      A altura fica no INVÓLUCRO, e não em cada mensagem: são duas regiões
      vivas (a calma e a urgente, ver MensagemDaEntrada.jsx), e só uma tem
@@ -2268,7 +2408,6 @@
     box-shadow: 0 0 0 2px rgba(var(--ink-rgb), 0.06);
   }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
-  .auth-switch { text-align: center; font-size: 13.5px; color: var(--muted); margin: 16px 0 0; }
   .link-btn {
     background: none;
     border: none;
@@ -5436,7 +5575,12 @@
     .desktop-only { display: none !important; }
     .mobile-only { display: block; }
   }
-  .backup-row { display: flex; gap: 8px; }
+  /* `wrap` porque os dois botões ("Exportar estante" / "Importar estante")
+     medem 176px cada de min-content: a 320 e 360px eles não cabem lado a
+     lado e, sem quebra, a fileira transbordava 46px para fora da tela —
+     medido no Chromium, com a rolagem horizontal aparecendo na aba
+     inteira. A 412px os dois continuam na mesma linha. */
+  .backup-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .backup-row .btn-fetch { flex: 1; }
 
   /* ---------- o que não entrou na importação ---------- */
@@ -5865,22 +6009,34 @@
      cima): a entrada de um campo que não existia, e não decoração do
      campo em uso. Foco animado, rótulo flutuante e borda que pulsa
      continuam fora — eles competem com o que a pessoa está digitando. */
-  #apresentacao-view { --apres-passo: 50ms; }
+  /* 40ms e não 50: a escada ganhou dois degraus (o bordão no zero e a
+     tagline no um), e o tempo total não podia mudar — cinco degraus de
+     40 são os mesmos 200ms que quatro de 50. */
+  #apresentacao-view { --apres-passo: 40ms; }
   @keyframes apres-entra {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: none; }
   }
+  .apresenta-bordao,
   .apresenta-tagline,
   .apresenta-sub,
   .apresenta-portas,
   .apresenta-exemplo,
-  .apresenta-destaques {
+  .apresenta-grupo,
+  .apresenta-destaques,
+  .apresenta-fecho {
     animation: apres-entra var(--dur-media) var(--ease) both;
   }
-  .apresenta-sub { animation-delay: calc(var(--apres-passo) * 1); }
-  .apresenta-portas { animation-delay: calc(var(--apres-passo) * 2); }
-  .apresenta-exemplo { animation-delay: calc(var(--apres-passo) * 3); }
-  .apresenta-destaques { animation-delay: calc(var(--apres-passo) * 4); }
+  .apresenta-tagline { animation-delay: calc(var(--apres-passo) * 1); }
+  .apresenta-sub { animation-delay: calc(var(--apres-passo) * 2); }
+  .apresenta-portas { animation-delay: calc(var(--apres-passo) * 3); }
+  .apresenta-exemplo { animation-delay: calc(var(--apres-passo) * 4); }
+  /* O título do grupo, os seis e o fechamento entram no mesmo degrau:
+     são o resto da página, abaixo da dobra, e um sexto tempo só para o
+     rodapé seria movimento que ninguém vê nascer. */
+  .apresenta-grupo { animation-delay: calc(var(--apres-passo) * 5); }
+  .apresenta-destaques { animation-delay: calc(var(--apres-passo) * 5); }
+  .apresenta-fecho { animation-delay: calc(var(--apres-passo) * 5); }
   .apresenta-wrap {
     max-width: var(--apres-larg);
     margin: 0 auto;
@@ -5900,11 +6056,43 @@
     max-width: 560px;
     margin: 0 auto;
   }
+  /* ---------- o bordão é o maior texto da tela ----------
+     Caixa alta pelo CSS, sobre a frase acentuada (ver BORDAO em
+     lib/apresentacao.js), e `text-wrap: balance` para as linhas ficarem
+     parelhas em vez de uma comprida e uma com uma palavra. O `clamp`
+     foi medido no Chromium com a fonte de impacto:
+
+       320px    35,2px   2 linhas ("VOCÊ ESQUECE," / "ESTANTY NÃO.")
+       360px    39,6px   2 linhas
+       412px    45,3px   2 linhas
+       768px    48px     1 linha, no miolo de 560px
+       1440px   60,8px   2 linhas, na coluna da esquerda (bloco do PC)
+
+     O teto de 3 linhas a 320px que o pedido fixou fica com folga, e
+     nenhuma palavra é cortada: a maior, "ESQUECE,", mede 117px a 35,2px
+     numa linha de 300. */
+  .apresenta-bordao {
+    margin: 0 0 12px;
+    font-size: clamp(2.2rem, 11vw, 3rem);
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-wrap: balance;
+  }
+  /* O único acento da frase: a última palavra em vermelho. É um `span`
+     dentro do `h2`, montado a partir do próprio BORDAO (ver
+     Apresentacao.jsx) — o leitor de tela lê a frase inteira. Sobre o
+     papel claro e o escuro o `--red` do app passa de 4,5:1 nos dois. */
+  .apresenta-bordao-acento { color: var(--red); }
+  /* A tagline desceu de título a explicação: menor que o bordão, maior
+     que o subtítulo, e em peso 700 para ler como frase, não como
+     manchete. */
   .apresenta-tagline {
-    margin: 0 0 10px;
-    font-size: clamp(1.3rem, 5.5vw, 1.7rem);
-    font-weight: 800;
-    line-height: 1.25;
+    margin: 0 0 8px;
+    font-size: clamp(1.05rem, 4.2vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
   }
   .apresenta-sub {
     margin: 0 0 22px;
@@ -5953,18 +6141,46 @@
      `inert` no JSX, que cobre o ponteiro, o teclado e o leitor de tela
      de uma vez. Havia um `pointer-events: none` neste bloco cobrindo só
      o primeiro dos três; a medição está no VitrineEntrada.jsx. */
+  /* O invólucro é a legenda mais os cards, numa coluna; quem reparte os
+     cards em dois é `.apresenta-cards`, logo abaixo — a legenda fica fora
+     do bloco inerte (ver Apresentacao.jsx) e por isso não pode ser um
+     item da mesma grade que os cards. */
   .apresenta-exemplo {
     margin: 26px 0 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .apresenta-legenda {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+  }
+  .apresenta-cards {
     display: grid;
     grid-template-columns: 1fr;
     gap: 12px;
   }
   @media (min-width: 720px) {
-    .apresenta-exemplo { grid-template-columns: 1fr 1fr; }
+    .apresenta-cards { grid-template-columns: 1fr 1fr; }
+  }
+  /* ---------- o título do grupo dos seis ----------
+     Um `h3` de verdade (ver Apresentacao.jsx), com a voz dos rótulos de
+     grupo do app: caixa alta, apagado, pequeno. Ele não disputa com o
+     bordão — é o nome de uma lista, não uma segunda manchete. */
+  .apresenta-grupo {
+    margin: 30px 0 12px;
+    font-size: 12.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
   }
   .apresenta-destaques {
     list-style: none;
-    margin: 28px 0 0;
+    margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: 1fr;
@@ -6022,9 +6238,10 @@
   .apresenta-emo svg { width: 100%; height: 100%; }
   .apresenta-txt { display: flex; flex-direction: column; gap: 3px; }
   .apresenta-nome {
-    /* `<h3>` desde o E10 (ver Apresentacao.jsx): sem isto ele traz a
-       margem e o corpo do navegador, e a coluna do destaque abre um vão
-       de 18px que o `gap: 3px` do `.apresenta-txt` já resolvia. */
+    /* Título de verdade desde o E10 — `<h3>` então, `<h4>` desde que o
+       grupo ganhou o próprio `h3` (ver Apresentacao.jsx). Sem isto ele
+       traz a margem e o corpo do navegador, e a coluna do destaque abre
+       um vão de 18px que o `gap: 3px` do `.apresenta-txt` já resolvia. */
     margin: 0;
     font-size: 12.5px;
     font-weight: 800;
@@ -6036,6 +6253,36 @@
     font-size: 12.5px;
     color: var(--muted);
     line-height: 1.35;
+  }
+  /* ---------- o fechamento ----------
+     Quem rolou até o fim leu tudo e ainda não decidiu; voltar ao topo
+     para achar o botão é o clique que este bloco poupa. O bordão volta
+     menor (é lembrança, não manchete) e só a porta principal repete —
+     a saída lateral está no alto, para quem já sabe que tem conta. A
+     régua tracejada é a mesma `.divider` do app, escrita como borda para
+     não precisar de um elemento a mais. */
+  .apresenta-fecho {
+    margin: 36px 0 0;
+    padding-top: 28px;
+    border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
+    text-align: center;
+  }
+  .apresenta-fecho-bordao {
+    margin: 0 0 14px;
+    font-size: clamp(1.4rem, 6.5vw, 1.8rem);
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-wrap: balance;
+  }
+  .apresenta-fecho .btn-primary {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    margin: 0 auto;
+    font-size: 1.05rem;
+    padding-top: 13px;
+    padding-bottom: 13px;
   }
   /* ---------- no PC a apresentação tem duas regiões ---------- */
   /* Medido antes: a apresentação inteira ocupava 648px de tinta no meio
@@ -6134,7 +6381,8 @@
        resto e 1.7rem basta; aqui ela é a coluna inteira da esquerda, e no
        tamanho de antes ficava menor que o título de um card ao lado —
        o que punha o exemplo gritando mais alto que a promessa. */
-    .apresenta-tagline { font-size: 2.55rem; margin-bottom: 16px; }
+    .apresenta-bordao { font-size: 3.2rem; margin-bottom: 14px; }
+    .apresenta-tagline { font-size: 1.25rem; margin-bottom: 10px; }
     .apresenta-sub { font-size: 15px; margin-bottom: 26px; }
     .apresenta-hero .btn-primary { margin: 0; }
     /* `flex-start` e não `stretch`: esticado, o botão principal continuava
@@ -6150,10 +6398,18 @@
       grid-row: 1;
       grid-template-columns: 1fr;
       margin: 0;
-      gap: 16px;
+      gap: 12px;
     }
-    /* A faixa larga: os destaques atravessam as duas colunas. */
+    /* Os dois cards voltam a empilhar dentro do invólucro (a regra de
+       720px os punha lado a lado): numa coluna de meia tela dois cards
+       na mesma linha dariam ~230px cada. */
+    .apresenta-cards { grid-template-columns: 1fr; gap: 16px; }
+    .apresenta-legenda { text-align: left; }
+    /* A faixa larga: o título do grupo, os destaques e o fechamento
+       atravessam as duas colunas. */
+    .apresenta-grupo { grid-column: 1 / -1; }
     .apresenta-destaques { grid-column: 1 / -1; }
+    .apresenta-fecho { grid-column: 1 / -1; }
   }
   /* A mesma escada do `.container`, para o card de exemplo aparecer na
      largura em que o app de verdade desenha um card naquele monitor. */
@@ -6198,7 +6454,7 @@
        continua sendo — só sobe junto com a coluna. Acima disto a
        sub-linha ficaria comprida demais para o corpo de 15px. */
     .apresenta-hero { max-width: 620px; }
-    .apresenta-tagline { font-size: 3rem; }
+    .apresenta-bordao { font-size: 3.8rem; }
   }
 
   /* ---------- a segunda porta não é um erro ---------- */

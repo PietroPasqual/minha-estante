@@ -9,7 +9,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import apresentacaoNoHtml, { escapar } from "../../plugins/apresentacao-no-html";
-import { TAGLINE, SUBTITULO, destaquesDaApresentacao } from "./apresentacao";
+import { BORDAO, TAGLINE, SUBTITULO, destaquesDaApresentacao } from "./apresentacao";
 
 // ---------- o que o rastreador lê sem rodar JavaScript ----------
 // O `<body>` entregue tinha só `<h1>Estanty</h1>` e três retângulos de
@@ -33,6 +33,29 @@ describe("a apresentação vai para o HTML", () => {
     const bloco = noscriptDe(await transformar());
     expect(bloco).toContain(TAGLINE);
     expect(bloco).toContain(SUBTITULO);
+  });
+
+  // ---------- a mesma ordem da recepção ----------
+  // O bordão é o título da primeira tela; para quem não roda JavaScript
+  // ele tem de ser a primeira coisa também, com a tagline explicando
+  // logo depois. Em caixa normal: a caixa alta é do CSS, e o robô lê o
+  // texto.
+  it("o noscript começa pelo bordão, e a tagline vem em seguida", async () => {
+    const bloco = noscriptDe(await transformar());
+    expect(bloco).toMatch(new RegExp(`^\\s*<h2>${BORDAO}</h2>\\s*<p>${TAGLINE}</p>`));
+    expect(bloco).not.toContain(BORDAO.toUpperCase());
+  });
+
+  // A descrição para busca e compartilhamento continua sendo a que
+  // descreve — o bordão não diz o que o app faz.
+  it('o `<meta name="description">` e as tags `og:` não mudam', async () => {
+    const saida = await transformar();
+    const meta = (nome) => html.match(new RegExp(`<meta ${nome}[^>]*>`))?.[0];
+    for (const nome of ['name="description"', 'property="og:title"', 'property="og:description"']) {
+      expect(meta(nome), `sumiu a tag ${nome}`).toBeTruthy();
+      expect(saida).toContain(meta(nome));
+      expect(meta(nome)).not.toContain(BORDAO);
+    }
   });
 
   // ---------- a derivação do Guia é o ponto ----------

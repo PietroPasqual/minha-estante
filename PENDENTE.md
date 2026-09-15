@@ -5,7 +5,7 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-09-10.
+Atualizado em 2026-09-15.
 
 **Duas regras deste arquivo, e a segunda é nova.** A primeira é antiga e
 está no que ele guarda: o raciocínio DESCARTADO fica, marcado com a data
@@ -1408,3 +1408,87 @@ Segunda execução: `UPDATE 0` — idempotente por construção. `leituras` e
 
 **Se ficar como está:** o app novo para de criar o problema, e as linhas
 antigas seguem contando errado nas quatro telas acima.
+
+## 22. ~~"Sair de todos os outros aparelhos"~~ — APROVADO e FEITO em 15/09/2026
+
+Veio com a reorganização da aba Configurações (índice + seis painéis,
+na organização da tela do X). O X tem "Aplicativos e sessões"; o
+espelho aqui seria um botão no painel **Segurança**: "Sair de todos os
+outros aparelhos", com `supabase.auth.signOut({ scope: "others" })`
+numa função nova do `perfilService.js`, confirmação pelo `Modal.jsx` e
+toast de resultado.
+
+**Aprovado pelo dono do projeto em 15/09/2026, no mesmo dia, e
+implementado.** O que entrou:
+
+| peça | onde |
+|---|---|
+| `sairDosOutrosAparelhos()` — `signOut({ scope: "others" })` | `services/perfilService.js`, com teste do escopo e do erro |
+| botão "Sair de todos os outros aparelhos", abaixo da senha | `features/perfil/config/PainelSeguranca.jsx` |
+| confirmação pelo `Modal.jsx`, com o custo escrito nela | idem — o texto diz que o que ficou sem internet nos outros só entra depois de entrar de novo lá, e que este aparelho continua |
+| toast com o prazo ("em até uma hora") e o erro traduzido por `lib/erroAuth.js` | idem |
+| termo de busca ("aparelhos", "sessões", "dispositivos"…) | `features/perfil/config/termos.js` |
+| a fila sobrevive à sessão derrubada e sai no login seguinte | `lib/fila-sessao-revogada.test.js` |
+| a tela: nada sai sem confirmar, erro não vira "feito" | `features/perfil/__tests__/config-outros-aparelhos.test.jsx` |
+
+Dos três itens "que precisariam ir junto", listados abaixo no texto
+original, o **1** e o **3** entraram. O **2** — o `setUser` distinguir
+"sessão revogada de fora" de "token venceu" — **não entrou, e não é
+esquecimento**: o Supabase entrega os dois casos como o mesmo evento
+`SIGNED_OUT`, sem motivo, e o app não tem de onde tirar a diferença. A
+tela de entrada continua sem dizer por que a pessoa caiu nela. O que
+sobra desse item é a confirmação dizendo o custo ANTES, que é o 1.
+
+Uma imprecisão do texto original, corrigida aqui: ele dizia que o
+outro aparelho "vai tentar enviar quando voltar, receber 401". A ordem
+é outra — o access token dele continua valendo até vencer (uma hora,
+no máximo); é a **renovação** que falha, e aí vem o `SIGNED_OUT`. Por
+isso o toast diz "em até uma hora", e não "agora".
+
+**Se ficar como está:** o botão existe e faz o que promete. O custo
+descrito abaixo continua verdadeiro — é o custo aceito, não um custo
+removido.
+
+---
+
+O texto de 15/09, antes da decisão, fica como estava (regra deste
+arquivo):
+
+**Não foi implementado, de propósito.** O desenho mandava parar e
+descrever o impacto antes — e o impacto não é cosmético:
+
+- **A fila offline dos outros aparelhos perde a sessão.** O `lib/fila.js`
+  guarda, por conta, as escritas feitas sem internet e as envia quando a
+  rede volta — com o token daquele aparelho. Um `signOut` de escopo
+  `others` revoga esses tokens no servidor: o aparelho que estava
+  offline com três capítulos marcados vai tentar enviar quando voltar,
+  receber 401, e o `setUser` de lá vai tratar como sessão expirada. A
+  fila é DA CONTA (não do aparelho), então ela não some — mas fica
+  esperando um login que a pessoa não sabe que precisa fazer, e até lá
+  aquelas escritas não existem no banco.
+- **Nenhum aviso chega ao outro aparelho.** O app não tem canal para
+  dizer "sua sessão foi encerrada de outro lugar"; a pessoa descobre
+  quando a tela de entrada aparece.
+- **É o único lugar do app que mexe em OUTRA sessão.** Sair da conta
+  hoje é sempre local (`sairComSeguranca`), e é ele que esvazia a fila
+  antes — ver o cabeçalho do `lib/fila.js`. O escopo `others` não passa
+  por esse caminho em aparelho nenhum.
+
+**O que precisaria ir junto, se a decisão for sim:**
+
+1. a confirmação dizer, com todas as letras, que o que estava sem rede
+   nos outros aparelhos só entra depois de entrar de novo lá;
+2. o `setUser` (authSlice) distinguir "sessão revogada de fora" de
+   "token venceu", para a tela de entrada dizer o motivo certo;
+3. um teste no `fila-*.test.js` cobrindo a fila que sobrevive a um 401
+   e é enviada depois do login seguinte.
+
+**Se ficar como está:** nada quebra. Quem precisa derrubar uma sessão
+esquecida num computador emprestado troca a senha em Segurança — o
+Supabase invalida os refresh tokens dos outros aparelhos na troca, o que
+já é, na prática, o mesmo efeito com um passo a mais.
+
+**Argumento considerado e descartado (15/09/2026):** implementar "só o
+botão" e deixar os três itens acima para depois. Caiu porque o botão
+sozinho é o caso ruim inteiro: revoga a sessão de quem está offline sem
+dizer nada a ninguém.
