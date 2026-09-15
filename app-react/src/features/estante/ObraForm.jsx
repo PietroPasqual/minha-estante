@@ -450,6 +450,11 @@ export default function ObraForm() {
   const preencherTemporadas = (r) => {
     const mapa = r && Array.isArray(r.temporadas) ? r.temporadas : [];
     if (!mapa.length || deTexto(volumesRef.current).length) return false;
+    // Campo escondido não se preenche: seria a volta do dado invisível
+    // que o `escolherTipo` existe para não deixar nascer. Na prática a
+    // fonte não manda temporada para filme, mas a guarda é aqui e não na
+    // expectativa sobre o TMDB.
+    if (!familiaDoMapa(tipo)) return false;
     const txt = paraTexto(mapa);
     volumesRef.current = txt;
     setVolumes(txt);
@@ -706,6 +711,20 @@ export default function ObraForm() {
   const avisosVolume = problemas(mapaVolumes);
   // "Volumes" em mangá e livro, "Temporadas" em série, dorama e anime
   const rotuloVol = rotuloDe(tipo);
+  // ---------- o campo que o tipo não precisa ----------
+  // Hoje isto quer dizer "filme", e está escrito pela regra e não pelo
+  // nome: um filme se conta em MINUTOS, não em partes, e o campo aparecia
+  // ali pedindo "1:1-4, 2:5-10" de uma mídia que não tem volume nem
+  // temporada nenhuma. Quem trouxer um tipo novo sem partes ganha o
+  // mesmo tratamento sem mexer no JSX.
+  //
+  // O valor guardado NÃO é apagado junto. Esconder é decisão de tela;
+  // apagar seria decisão sobre o dado de alguém, e um filme cadastrado
+  // antes desta regra (ou importado de backup) perderia o mapa em
+  // silêncio na primeira edição de qualquer outro campo. O que a troca de
+  // tipo limpa continua sendo limpo no `escolherTipo`, onde a pessoa
+  // está olhando.
+  const familiaVol = familiaDoMapa(tipo);
 
   // O MangaDex guarda quais capítulos formam cada volume. Só serve para
   // mangá: o catálogo é de obra escrita, e série/anime usam temporada.
@@ -1125,7 +1144,7 @@ export default function ObraForm() {
             onChange={(e) => setUltimo(e.target.value)}
           />
         </div>
-        {
+        {familiaVol && (
           <div className="field campo-largo">
             <label htmlFor="f-vols">
               {rotuloVol.plural} <span className="label-hint">(opcional)</span>
@@ -1186,7 +1205,7 @@ export default function ObraForm() {
               </>
             )}
           </div>
-        }
+        )}
 
         <div className="field">
           <label htmlFor="f-pub">

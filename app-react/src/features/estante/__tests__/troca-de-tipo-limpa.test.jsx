@@ -74,11 +74,15 @@ describe("trocar o tipo não carrega o campo do tipo anterior", () => {
     expect(mapa().value).toBe("");
   });
 
+  // No filme o campo nem existe (é o teste mais abaixo), então quem
+  // responde se o mapa foi mesmo APAGADO — e não só escondido — é a volta
+  // para um tipo que o mostra.
   it("o mapa também não sobrevive à troca para filme", () => {
     render(<ObraForm />);
     fireEvent.change(mapa(), { target: { value: "1:1-12" } });
 
     fireEvent.click(tipo("filme"));
+    fireEvent.click(tipo("mangá"));
 
     expect(mapa().value).toBe("");
   });
@@ -92,6 +96,56 @@ describe("trocar o tipo não carrega o campo do tipo anterior", () => {
     fireEvent.click(tipo("anime"));
 
     expect(mapa().value).toBe("1:1-12, 2:13-24");
+  });
+
+  // ---------- e o campo que a mídia não tem some ----------
+  // O mapa pedia "1:1-4, 2:5-10" de um filme, que não tem volume nem
+  // temporada: conta-se em minutos. A regra é a mesma `familiaDoMapa` que
+  // decide a limpeza — quem trouxer um tipo novo sem partes ganha o
+  // mesmo tratamento sem mexer no JSX.
+  it("o filme não mostra campo de volumes nem de temporadas", () => {
+    render(<ObraForm />);
+    expect(screen.getByLabelText(/^Temporadas/)).toBeTruthy();
+
+    fireEvent.click(tipo("filme"));
+
+    expect(screen.queryByLabelText(/^Volumes/)).toBeNull();
+    expect(screen.queryByLabelText(/^Temporadas/)).toBeNull();
+  });
+
+  it("mangá e livro continuam com o campo: volume é coisa deles", () => {
+    render(<ObraForm />);
+    for (const t of ["mangá", "livro"]) {
+      fireEvent.click(tipo(t));
+      expect(screen.getByLabelText(/^Volumes/)).toBeTruthy();
+    }
+  });
+
+  // Esconder é decisão de TELA. Apagar o que já está gravado seria
+  // decisão sobre o dado de alguém: um filme cadastrado antes desta regra
+  // perderia o mapa em silêncio ao editar qualquer outro campo.
+  it("filme que já tinha mapa gravado não o perde ao ser editado", async () => {
+    useStore.setState({
+      formAberto: {
+        id: "o1",
+        name: "Vingadores",
+        tipo: "filme",
+        chapter: 81,
+        status: "lendo",
+        tags: [],
+        volumes: [{ v: 1, de: 1, ate: 30 }],
+      },
+    });
+    render(<ObraForm />);
+    expect(screen.queryByLabelText(/^Volumes/)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Nome *"), {
+      target: { value: "Vingadores: Ultimato" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(salvarObra).toHaveBeenCalled());
+    expect(salvarObra.mock.calls[0][0].volumes).toEqual([{ v: 1, de: 1, ate: 30 }]);
   });
 
   // O vínculo aponta para uma LINHA do catálogo, e a linha tem tipo
