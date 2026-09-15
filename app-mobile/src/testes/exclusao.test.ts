@@ -11,9 +11,11 @@ import vetores from "@/nucleo/vetores/exclusao.json";
 import {
   EXCLUSAO_NAO_PUBLICADA,
   apagarConta,
+  limparAConta,
   reautenticar,
   type ClienteDeAuth,
   type ClienteDeExclusao,
+  type FaxinaDaConta,
 } from "@/recursos/auth/servico";
 
 // ---------- repetir resolve, ou não? ----------
@@ -219,5 +221,26 @@ describe("a reautenticação", () => {
 
   it("senha certa passa", async () => {
     expect((await reautenticar(auth(), "a@b.com", "senha1")).erro).toBe(null);
+  });
+});
+
+// ---------- apagar é diferente de sair ----------
+// Ao sair, a estante e a fila ficam: a conta volta, e a fila é a única cópia
+// do que não subiu. Ao apagar, a conta não existe mais.
+describe("a faxina da conta apagada", () => {
+  it("leva tudo daquela conta", async () => {
+    const levadas: string[] = [];
+    const faxina: FaxinaDaConta = {
+      async tudoDaConta(userId) {
+        levadas.push(userId);
+      },
+    };
+    await limparAConta(faxina, "ana");
+    expect(levadas).toEqual(["ana"]);
+  });
+
+  it("é uma faxina diferente da de sair — o contrato não é o mesmo", () => {
+    const daConta: FaxinaDaConta = { async tudoDaConta() {} };
+    expect(Object.keys(daConta)).toEqual(["tudoDaConta"]);
   });
 });

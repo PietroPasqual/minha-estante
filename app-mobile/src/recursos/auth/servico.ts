@@ -89,10 +89,18 @@ export async function recuperarSenha(
 }
 
 export type Faxina = {
-  // O que sai do aparelho ao sair da conta. Cada um é medido no teste.
+  // O que sai do aparelho ao SAIR da conta. Cada um é medido no teste.
   cofre(): Promise<void>;
   cacheDeBusca(): Promise<void>;
 };
+
+// ---------- apagar é diferente de sair ----------
+// Ao sair, a estante e a fila FICAM: a conta volta, e a fila é a única cópia
+// do que não subiu. Ao apagar, a conta não existe mais — a fila dela nunca
+// vai subir para lugar nenhum, e guardar no aparelho dados de uma conta que
+// a pessoa pediu para apagar é exatamente o que esta tela existe para
+// evitar.
+export type FaxinaDaConta = { tudoDaConta(userId: string): Promise<void> };
 
 export type Pendencias = { pendentes: number; quarentena: number };
 
@@ -119,6 +127,14 @@ export async function sair(cliente: ClienteDeAuth, faxina: Faxina): Promise<Resp
 // A frase que a tela mostra antes de deixar sair, quando há coisa na fila.
 // Sair não perde nada — a fila fica —, e dizer isso é o que evita a pessoa
 // achar que perdeu.
+// Roda SÓ no caminho de sucesso da exclusão. Cada parte engole a própria
+// falha: o Auth já foi apagado quando isto acontece, e uma faxina que
+// estourasse deixaria a pessoa numa tela de erro depois de a conta já ter
+// sumido — o pior lugar possível para dar um erro.
+export async function limparAConta(faxina: FaxinaDaConta, userId: string): Promise<void> {
+  await faxina.tudoDaConta(userId);
+}
+
 export function avisoDePendencias(p: Pendencias): string | null {
   const total = p.pendentes + p.quarentena;
   if (total <= 0) return null;

@@ -150,6 +150,26 @@ describe("a tela de apagar conta", () => {
     expect(corpo.indexOf("sair(")).toBeGreaterThan(corpo.indexOf("apagarConta("));
   });
 
+  // Guardar no aparelho dados de uma conta que a pessoa pediu para apagar é
+  // exatamente o que esta tela existe para evitar.
+  it("as linhas locais da conta também vão embora, e SÓ no sucesso", () => {
+    const inicio = tela.indexOf("const executar");
+    const corpo = tela.slice(inicio, tela.indexOf("\n  return (", inicio));
+    expect(corpo).toContain("limparAConta(faxinaDaConta(), userId)");
+
+    // Antes da limpeza, todos os caminhos de falha já retornaram.
+    const limpeza = corpo.indexOf("limparAConta");
+    for (const estado of ["nao-publicada", "erro", "faltou"]) {
+      expect(corpo.indexOf(`r.estado === "${estado}"`)).toBeLessThan(limpeza);
+    }
+  });
+
+  it("e a tela de sair NÃO apaga as linhas locais", () => {
+    const conta = fonte("conta.tsx");
+    expect(conta).not.toContain("limparAConta");
+    expect(conta).not.toContain("faxinaDaConta");
+  });
+
   it("a tela diz que a contagem é só deste aparelho", () => {
     expect(tela).toContain("Esta contagem é do que está neste aparelho");
   });

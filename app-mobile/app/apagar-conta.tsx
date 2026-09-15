@@ -15,8 +15,13 @@ import {
   proximoPasso,
   type Passo,
 } from "@/nucleo/auth/exclusao";
-import { clienteDeAuth, clienteDeExclusao, faxinaDeSaida } from "@/recursos/auth/contexto";
-import { apagarConta, reautenticar, sair } from "@/recursos/auth/servico";
+import {
+  clienteDeAuth,
+  clienteDeExclusao,
+  faxinaDaConta,
+  faxinaDeSaida,
+} from "@/recursos/auth/contexto";
+import { apagarConta, limparAConta, reautenticar, sair } from "@/recursos/auth/servico";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import { registrar } from "@/seguranca/logger";
 
@@ -129,9 +134,15 @@ export default function ApagarConta() {
         return;
       }
 
-      // Apagou. A sessão local sai do mesmo jeito que num logout: ela não
-      // vale mais nada, e deixá-la faria a próxima abertura tentar usar um
-      // usuário que não existe.
+      // Apagou. Aqui a faxina é MAIOR que a de sair: a estante local, a
+      // história e a fila desta conta também vão embora. Ao sair elas ficam
+      // porque a conta volta; ao apagar, a conta não existe mais, a fila dela
+      // nunca vai subir, e guardar dados de uma conta que a pessoa pediu para
+      // apagar é o que esta tela existe para evitar.
+      if (userId) await limparAConta(faxinaDaConta(), userId);
+      // E a sessão sai do mesmo jeito que num logout: ela não vale mais
+      // nada, e deixá-la faria a próxima abertura tentar usar um usuário que
+      // não existe.
       await sair(clienteDeAuth(), faxinaDeSaida());
       router.replace("/entrar");
     } catch (e) {

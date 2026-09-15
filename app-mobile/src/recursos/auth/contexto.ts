@@ -1,6 +1,13 @@
 import { cofre, CHAVE_DA_SESSAO, obterCliente } from "@/dados/supabase";
 import { esquecerCacheDeBusca, obterCacheDeBusca } from "@/recursos/catalogo/contexto";
-import type { ClienteDeAuth, ClienteDeExclusao, Faxina } from "@/recursos/auth/servico";
+import type {
+  ClienteDeAuth,
+  ClienteDeExclusao,
+  Faxina,
+  FaxinaDaConta,
+} from "@/recursos/auth/servico";
+import { obterRepositorio } from "@/recursos/estante/contexto";
+import { obterFila } from "@/sync/contexto";
 import { registrar } from "@/seguranca/logger";
 
 export const clienteDeAuth = (): ClienteDeAuth => obterCliente().auth as unknown as ClienteDeAuth;
@@ -33,3 +40,22 @@ export const faxinaDeSaida = (): Faxina => ({
 });
 
 const cofreDaSessao = () => cofre;
+
+// Apagar é diferente de sair: aqui a conta não existe mais, então as linhas
+// dela também não devem existir. Cada parte engole a própria falha — o Auth
+// já foi apagado quando isto roda, e estourar agora daria um erro depois de
+// a conta já ter sumido.
+export const faxinaDaConta = (): FaxinaDaConta => ({
+  async tudoDaConta(userId) {
+    try {
+      await (await obterRepositorio()).limparConta(userId);
+    } catch (erro) {
+      registrar.erro("não deu para apagar a estante local da conta", erro);
+    }
+    try {
+      await (await obterFila()).limparConta(userId);
+    } catch (erro) {
+      registrar.erro("não deu para apagar a fila da conta", erro);
+    }
+  },
+});
