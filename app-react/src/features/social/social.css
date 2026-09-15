@@ -558,4 +558,15 @@
 /* `min-width: 0` nos dois: sem isso o nome longo empurra o botão
    "Seguir" para fora da tela em vez de truncar o texto. */
 .sugestao-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  /* Era um `<strong>`; virou o par nome+selo (components/NomeComSelo.jsx),
+     e o peso que o `<strong>` dava por herança passou a ser declarado. */
+  .sugestao-nome { font-weight: 700; }
+  /* O anel do avatar, nas duas listas da aba Amigos. Mesma regra do
+     `.feed-avatar`: só existe quando a pessoa escolheu uma cor. */
+  .tem-destaque .sugestao-avatar { box-shadow: 0 0 0 2px var(--destaque); }
+  /* `.con-nome` carregava o papel de layout (`flex: 1`) junto com o da
+     tipografia. Com o selo ao lado, quem ocupa a linha é a CAIXA dos
+     dois, e o `.con-nome` fica só com a letra. */
+  .nome-com-selo.con-nome-caixa { flex: 1; min-width: 90px; }
+  .nome-com-selo.con-nome-caixa .con-nome { flex: initial; min-width: 0; }
 .sugestao-texto .label-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

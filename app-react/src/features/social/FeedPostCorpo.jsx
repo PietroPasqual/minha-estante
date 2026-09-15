@@ -1,6 +1,8 @@
 import { tempoRel } from "../../lib/helpers";
 import { useCampos } from "../../store/useCampos";
 import SpoilerBlur from "../../components/SpoilerBlur";
+import NomeComSelo from "../../components/NomeComSelo";
+import { estiloDeDestaque } from "../../lib/paletaPerfil";
 
 // ---------- O corpo de um post, sozinho ----------
 // Cabeçalho (avatar + nome + hora), a frase do que aconteceu, a
@@ -22,9 +24,18 @@ export default function FeedPostCorpo({
   resenhaTrecho,
   resenhaSpoiler,
   souEu,
+  titulo,
+  cor,
 }) {
   const { abrirPerfilDoPost } = useCampos("abrirPerfilDoPost");
   const trecho = resenhaTrecho && <p className="feed-legenda">"{resenhaTrecho}"</p>;
+  // ---------- a cor é do AUTOR DESTE post, e mora no cabeçalho dele ----------
+  // No cabeçalho, e não no `<article>` inteiro: assim ela alcança o anel
+  // do avatar e o selo do título — que é tudo o que a aba Social pinta —
+  // e não encosta na legenda, na frase nem no card de baixo. Num repost,
+  // este corpo é o do ORIGINAL, então a cor é a de quem escreveu, e não
+  // a de quem repostou.
+  const destaque = estiloDeDestaque(cor);
 
   // ---------- por que o cabeçalho às vezes não é botão ----------
   // Post antigo, guardado antes de `userId` passar a ser enviado, não
@@ -37,7 +48,7 @@ export default function FeedPostCorpo({
         {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
       </span>
       <div className="feed-post-quem">
-        <span className="feed-post-nome">{nome}</span>
+        <NomeComSelo nome={nome} titulo={titulo} cor={cor} classeNome="feed-post-nome" />
         <span className="feed-post-tempo mono">{tempoRel(quando)}</span>
       </div>
     </>
@@ -45,7 +56,7 @@ export default function FeedPostCorpo({
 
   return (
     <>
-      <header className="feed-post-head">
+      <header className={`feed-post-head ${destaque ? "tem-destaque" : ""}`} style={destaque}>
         {podeAbrir ? (
           <button
             type="button"

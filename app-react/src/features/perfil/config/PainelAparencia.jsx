@@ -2,6 +2,7 @@ import { useState } from "react";
 import { temaAtual, aplicarTema } from "../../../lib/helpers";
 import { useStore } from "../../../store/useStore";
 import CabecalhoPainel from "./CabecalhoPainel";
+import AparenciaDaEstante from "./AparenciaDaEstante";
 
 // ---------- Painel: Aparência ----------
 // O que muda o que a pessoa VÊ, sem mudar o que ela tem guardado: o
@@ -10,6 +11,12 @@ import CabecalhoPainel from "./CabecalhoPainel";
 // `setMostrarNotasNoCard`, que grava e aplica no mesmo gesto) — um
 // botão de salvar depois disso seria pedir confirmação do que ela já
 // está olhando.
+//
+// ---------- e um terceiro grupo, que não é da mesma natureza ----------
+// O "Sua estante para quem visita" (`AparenciaDaEstante`) fecha o
+// painel, separado por régua, porque ele é o único daqui que NÃO é
+// local: vai para o banco e aparece para todo mundo que abrir o perfil.
+// O porquê da separação está escrito no componente.
 export default function PainelAparencia() {
   const [tema, setTema] = useState(temaAtual());
   const mostrarNotas = useStore((s) => s.mostrarNotasNoCard);
@@ -70,6 +77,10 @@ export default function PainelAparencia() {
           formulário da obra.
         </p>
       </div>
+
+      <hr className="divider" />
+
+      <AparenciaDaEstante />
     </div>
   );
 }

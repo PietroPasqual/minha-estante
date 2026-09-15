@@ -6,7 +6,9 @@ import { fmtChap, tipoDe, statusLabel, tempoRel } from "../../lib/helpers";
 import { IconeTipo, IconEstrela } from "../../components/Icons";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
+import NomeComSelo from "../../components/NomeComSelo";
 import { relacaoCom, podeVerEstante } from "../../lib/relacao";
+import { estiloDeDestaque } from "../../lib/paletaPerfil";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
@@ -25,6 +27,8 @@ export default function EstanteAmigo() {
     amizades,
     seguindo,
     garantirPerfilDe,
+    aparencias,
+    garantirAparenciaDe,
   } = useCampos(
     "amigoAberto",
     "fecharEstanteAmigo",
@@ -35,7 +39,9 @@ export default function EstanteAmigo() {
     "nomes",
     "amizades",
     "seguindo",
-    "garantirPerfilDe"
+    "garantirPerfilDe",
+    "aparencias",
+    "garantirAparenciaDe"
   );
   const [obras, setObras] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -51,6 +57,11 @@ export default function EstanteAmigo() {
   // fechada cairia no vazio de baixo e diria "ainda não cadastrou
   // nenhuma obra" — uma frase FALSA sobre outra pessoa.
   const estanteVisivel = (nomes[amigoAberto.id] || {}).estanteVisivel;
+  // A mesma leitura por chave do PerfilAmigo, e pela mesma razão. Aqui
+  // só a cor e o selo: a vitrine de destaques mora no PERFIL, e repeti-la
+  // no alto da lista de obras competiria com as próprias obras.
+  const aparencia = aparencias[amigoAberto.id] || {};
+  const destaque = estiloDeDestaque(aparencia.cor);
   const relacao = relacaoCom(user && user.id, amigoAberto.id, { amizades, seguindo });
   const verEstante = podeVerEstante(relacao, estanteVisivel);
 
@@ -58,7 +69,8 @@ export default function EstanteAmigo() {
   // não é amigo, e sem o perfil ela cai no padrão fechado.
   useEffect(() => {
     garantirPerfilDe(amigoAberto.id);
-  }, [amigoAberto.id, garantirPerfilDe]);
+    garantirAparenciaDe(amigoAberto.id);
+  }, [amigoAberto.id, garantirPerfilDe, garantirAparenciaDe]);
 
   useEffect(() => {
     if (!verEstante) {
@@ -108,11 +120,18 @@ export default function EstanteAmigo() {
   return (
     <>
       <AmigosBar />
-      <div className="amigos-switcher">
+      {/* A cor fica na barra desta estante, e não na `AmigosBar` acima
+          nem no `<body>`: quem visita continua com o app dele. */}
+      <div className={`amigos-switcher ${destaque ? "tem-destaque" : ""}`} style={destaque}>
         <button className="con-btn" onClick={fecharEstanteAmigo}>
           ← Voltar
         </button>
-        <span className="con-nome">Estante de {amigoAberto.nome}</span>
+        <NomeComSelo
+          className="con-nome-caixa"
+          classeNome="con-nome"
+          nome={`Estante de ${amigoAberto.nome}`}
+          titulo={aparencia.titulo || (nomes[amigoAberto.id] || {}).titulo || null}
+        />
       </div>
 
       {carregando ? (

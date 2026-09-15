@@ -1,0 +1,185 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { analisarCss } from "./analisar-css";
+import { PALETA_PERFIL, IDS_DA_PALETA } from "../../lib/paletaPerfil";
+
+const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+const REGRAS = analisarCss(css);
+
+// ---------- por que este arquivo mora aqui, e não ao lado da paleta ----------
+// Porque a pergunta que ele faz é sobre o CSS. A paleta guarda doze
+// pares de hex, e eles só significam alguma coisa CONTRA O FUNDO em que
+// vão aparecer — e o fundo é `--paper` e `--surface`, que moram no
+// index.css e podem mudar sem ninguém abrir o paletaPerfil.js.
+//
+// Um teste que guardasse os fundos numa constante própria continuaria
+// verde no dia em que alguém clareasse o tema escuro. Este lê os dois
+// arquivos e mede o par de verdade, com a conta do WCAG — a mesma do
+// `contraste-acento.test.js`, que está ao lado e explica o método.
+
+const luminancia = (hex) => {
+  const curto = hex.length === 4;
+  const cheio = curto
+    ? "#" +
+      hex
+        .slice(1)
+        .split("")
+        .map((c) => c + c)
+        .join("")
+    : hex;
+  const n = parseInt(cheio.slice(1), 16);
+  const canais = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * canais[0] + 0.7152 * canais[1] + 0.0722 * canais[2];
+};
+
+const contraste = (a, b) => {
+  const [claro, escuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return +((claro + 0.05) / (escuro + 0.05)).toFixed(2);
+};
+
+const corpoDe = (sel, contexto = "") => {
+  const r = REGRAS.find((x) => x.sel === sel && x.contexto === contexto);
+  return r ? r.corpo : null;
+};
+
+const blocos = {
+  claro: corpoDe(":root"),
+  automatico: corpoDe(':root:not([data-theme="light"])', "@media (prefers-color-scheme: dark)"),
+  escolhido: corpoDe(':root[data-theme="dark"]'),
+};
+
+const token = (bloco, nome) => {
+  const m = blocos[bloco].match(new RegExp(`--${nome}:\\s*(#[0-9A-Fa-f]{3,8})`));
+  return m && m[1];
+};
+
+// Antes de medir: se um bloco sumiu, todo o resto mediria `null` e
+// falharia pelo motivo errado.
+describe("os fundos vêm do CSS de verdade", () => {
+  for (const nome of ["claro", "automatico", "escolhido"]) {
+    it(`o bloco ${nome} foi encontrado`, () => {
+      expect(blocos[nome], `o seletor do bloco ${nome} mudou`).toBeTruthy();
+    });
+  }
+  it("os dois blocos escuros declaram o mesmo papel e o mesmo fundo", () => {
+    expect(token("automatico", "paper")).toBe(token("escolhido", "paper"));
+    expect(token("automatico", "surface")).toBe(token("escolhido", "surface"));
+  });
+});
+
+// ---------- os dois fundos, e por que os DOIS ----------
+// O enunciado do recurso pede 4.5:1 contra `--paper`. Só que a cor quase
+// nunca aparece sobre o papel: ela aparece dentro de um cartão, que é
+// `--surface` — branco puro no tema claro, mais CLARO que o papel. Medir
+// só contra o papel deixaria passar um tom que falha justamente onde ele
+// é desenhado.
+//
+// Então mede-se contra os dois, e o mínimo vale para o pior deles.
+const FUNDOS = {
+  claro: { paper: token("claro", "paper"), surface: token("claro", "surface") },
+  escuro: { paper: token("escolhido", "paper"), surface: token("escolhido", "surface") },
+};
+
+// 4.5 é o mínimo do WCAG para texto normal, que é como o selo do título
+// usa a cor (10px, em cima do cartão). O de 3:1 para elemento gráfico —
+// o anel do avatar, a moldura da capa — passa de sobra em qualquer cor
+// que já tenha passado nos 4.5, então é o número mais exigente que vale
+// a pena guardar.
+const MINIMO_TEXTO = 4.5;
+const MINIMO_GRAFICO = 3;
+
+describe("toda cor da paleta passa no contraste, nos dois temas", () => {
+  for (const cor of PALETA_PERFIL) {
+    it(`${cor.nome} lê como texto no tema claro`, () => {
+      for (const [onde, fundo] of Object.entries(FUNDOS.claro)) {
+        expect(
+          contraste(cor.claro, fundo),
+          `${cor.id} (${cor.claro}) sobre ${onde} ${fundo} no tema claro`
+        ).toBeGreaterThanOrEqual(MINIMO_TEXTO);
+      }
+    });
+
+    it(`${cor.nome} lê como texto no tema escuro`, () => {
+      for (const [onde, fundo] of Object.entries(FUNDOS.escuro)) {
+        expect(
+          contraste(cor.escuro, fundo),
+          `${cor.id} (${cor.escuro}) sobre ${onde} ${fundo} no tema escuro`
+        ).toBeGreaterThanOrEqual(MINIMO_TEXTO);
+      }
+    });
+
+    // Redundante hoje (4.5 > 3), e de propósito: se um dia alguém
+    // afrouxar uma cor por ela ser "só o anel", este é o piso que sobra.
+    it(`${cor.nome} passa no mínimo de elemento gráfico`, () => {
+      expect(contraste(cor.claro, FUNDOS.claro.surface)).toBeGreaterThanOrEqual(MINIMO_GRAFICO);
+      expect(contraste(cor.escuro, FUNDOS.escuro.surface)).toBeGreaterThanOrEqual(MINIMO_GRAFICO);
+    });
+
+    // ---------- a variação certa para o tema certo ----------
+    // Trocar as duas colunas de lugar num par passaria em tudo acima
+    // (cada hex é válido em ALGUM tema) e deixaria a cor ilegível no
+    // tema em que ela é usada. Esta é a conferência que pega isso: a
+    // variação clara tem de ser mais escura que a variação escura.
+    it(`${cor.nome} não tem as duas variações trocadas`, () => {
+      expect(
+        luminancia(cor.claro),
+        `${cor.id}: a variação do tema claro tem de ser a mais escura das duas`
+      ).toBeLessThan(luminancia(cor.escuro));
+    });
+  }
+});
+
+describe("o token que a paleta pinta", () => {
+  it("`--destaque` nasce valendo o vermelho do app", () => {
+    expect(
+      blocos.claro,
+      "sem o padrão, quem não escolheu cor ficaria com a variável vazia"
+    ).toMatch(/--destaque:\s*var\(--red\)/);
+  });
+
+  // ---------- a regra que prende a cor ao contêiner ----------
+  // É a regra central deste recurso escrita em CSS: `--destaque` é
+  // redefinido numa CLASSE, nunca no `:root`. Se alguém mover isto para
+  // o `:root`, a cor escolhida por uma pessoa passa a pintar o app de
+  // quem visita.
+  it("`.tem-destaque` existe nos três contextos de tema", () => {
+    expect(corpoDe(".tem-destaque")).toMatch(/--destaque:/);
+    expect(
+      corpoDe(':root:not([data-theme="light"]) .tem-destaque', "@media (prefers-color-scheme: dark)")
+    ).toMatch(/--destaque:/);
+    expect(corpoDe(':root[data-theme="dark"] .tem-destaque')).toMatch(/--destaque:/);
+  });
+
+  it("nenhum bloco de tema redefine `--destaque` fora da classe", () => {
+    for (const nome of ["automatico", "escolhido"]) {
+      expect(
+        blocos[nome],
+        `o bloco ${nome} redefine --destaque no :root — a cor de um vazaria para o app do outro`
+      ).not.toMatch(/--destaque:/);
+    }
+  });
+});
+
+describe("os ids da paleta", () => {
+  it("são únicos", () => {
+    expect(new Set(IDS_DA_PALETA).size).toBe(IDS_DA_PALETA.length);
+  });
+
+  // Id é o que vai para o banco e fica lá para sempre. Acento e espaço
+  // dariam a mesma dor que o título já dá no CHECK.
+  it("são estáveis: minúsculas, sem acento e sem espaço", () => {
+    for (const id of IDS_DA_PALETA) expect(id).toMatch(/^[a-z]+$/);
+  });
+
+  it("toda cor tem nome em português e as duas variações", () => {
+    for (const c of PALETA_PERFIL) {
+      expect(c.nome, `${c.id} sem nome`).toBeTruthy();
+      expect(c.claro, `${c.id} sem variação clara`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(c.escuro, `${c.id} sem variação escura`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    }
+  });
+});

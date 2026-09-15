@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { useStore } from "../../store/useStore";
 import FeedPostCorpo from "./FeedPostCorpo";
+import NomeComSelo from "../../components/NomeComSelo";
+import { estiloDeDestaque } from "../../lib/paletaPerfil";
 import { tempoRel } from "../../lib/helpers";
 import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
@@ -48,6 +50,13 @@ export default function ComentariosModal() {
     uid === (user && user.id) ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor";
   const avatarDe = (uid) =>
     uid === (user && user.id) ? perfil && perfil.avatar_url : nomes[uid] && nomes[uid].avatarUrl;
+  // Mesma dupla do FeedCard, e pela mesma razão: o seu comentário leva o
+  // seu selo, o dos outros leva o deles.
+  const tituloDe = (uid) =>
+    (uid === (user && user.id) ? perfil && perfil.titulo : nomes[uid] && nomes[uid].titulo) || null;
+  const corDe = (uid) =>
+    (uid === (user && user.id) ? perfil && perfil.cor_destaque : nomes[uid] && nomes[uid].cor) ||
+    null;
 
   const enviar = async () => {
     const limpo = texto.trim();
@@ -112,14 +121,23 @@ export default function ComentariosModal() {
             comentarios.map((c) => {
               const nome = nomeDe(c.user_id);
               const avatarUrl = avatarDe(c.user_id);
+              const cor = corDe(c.user_id);
               return (
-                <div className="feed-comentario" key={c.id}>
+                <div
+                  className={`feed-comentario ${cor ? "tem-destaque" : ""}`}
+                  style={estiloDeDestaque(cor)}
+                  key={c.id}
+                >
                   <span className="feed-avatar feed-avatar-sm" aria-hidden="true">
                     {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
                   </span>
                   <div className="feed-comentario-corpo">
                     <p className="feed-comentario-cabeca">
-                      <span className="feed-comentario-nome">{nome}</span>
+                      <NomeComSelo
+                        nome={nome}
+                        titulo={tituloDe(c.user_id)}
+                        classeNome="feed-comentario-nome"
+                      />
                       <span className="feed-comentario-tempo mono">{tempoRel(c.created_at)}</span>
                     </p>
                     {c.texto && <p className="feed-comentario-texto">{c.texto}</p>}

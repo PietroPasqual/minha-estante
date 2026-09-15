@@ -5,9 +5,12 @@ import * as colecaoService from "../../services/colecaoService";
 import { estaArquivada } from "../../lib/arquivo";
 import { relacaoCom, acaoDeSeguir, podeVerEstante } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
+import DestaquesCard from "../perfil/DestaquesCard";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
+import NomeComSelo from "../../components/NomeComSelo";
+import { estiloDeDestaque } from "../../lib/paletaPerfil";
 import "../perfil/perfil.css";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
@@ -36,6 +39,8 @@ export default function PerfilAmigo() {
     bloqueados,
     desbloquearPessoa,
     garantirPerfilDe,
+    aparencias,
+    garantirAparenciaDe,
   } = useCampos(
     "amigoPerfilAberto",
     "fecharPerfilAmigo",
@@ -51,7 +56,9 @@ export default function PerfilAmigo() {
     "abrirBloqueio",
     "bloqueados",
     "desbloquearPessoa",
-    "garantirPerfilDe"
+    "garantirPerfilDe",
+    "aparencias",
+    "garantirAparenciaDe"
   );
   // `bloqueados` é `null` até a carga do social terminar. Nesse
   // intervalo o menu diz "Bloquear", que é o certo: mostrar
@@ -83,6 +90,17 @@ export default function PerfilAmigo() {
 
   const info = nomes[amigoPerfilAberto.id] || {};
   const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
+
+  // ---------- a aparência é de quem é dono desta estante ----------
+  // Lida pela CHAVE da pessoa, e não de um "perfil aberto agora": é isso
+  // que faz trocar de A para B mostrar B, e faz a resposta atrasada de A
+  // cair na gaveta de A em vez de pintar B. Ver o comentário de
+  // `aparencias` no socialSlice.
+  //
+  // Enquanto ela não chega — e num banco sem a migração, onde ela nunca
+  // chega —, o perfil desenha como desenhava antes deste recurso.
+  const aparencia = aparencias[amigoPerfilAberto.id] || {};
+  const destaque = estiloDeDestaque(aparencia.cor);
 
   const relacao = relacaoCom(user && user.id, amigoPerfilAberto.id, { amizades, seguindo });
   const botao = acaoDeSeguir(relacao);
@@ -126,7 +144,8 @@ export default function PerfilAmigo() {
   // "estante fechada" sobre quem tem a estante em `publico`.
   useEffect(() => {
     garantirPerfilDe(amigoPerfilAberto.id);
-  }, [amigoPerfilAberto.id, garantirPerfilDe]);
+    garantirAparenciaDe(amigoPerfilAberto.id);
+  }, [amigoPerfilAberto.id, garantirPerfilDe, garantirAparenciaDe]);
 
   // ---------- as listas ----------
   // Consulta separada da estante porque a resposta é outra (nome,
@@ -195,7 +214,10 @@ export default function PerfilAmigo() {
   };
 
   return (
-    <div className="perfil-page">
+    // A cor vive NESTA `div` e em nenhum lugar acima dela: o cabeçalho, o
+    // menu de baixo e o resto do app de quem visita não mudam de cor, e
+    // fechar o perfil desmonta o elemento — não há o que "descolar".
+    <div className={`perfil-page ${destaque ? "tem-destaque" : ""}`} style={destaque}>
       <div className="perfil-topbar-row">
         <button className="perfil-voltar" onClick={fecharPerfilAmigo}>
           ← Voltar
@@ -243,7 +265,9 @@ export default function PerfilAmigo() {
             )}
           </div>
           <div>
-            <h2 className="perfil-hero-nome display">{nome}</h2>
+            <h2 className="perfil-hero-nome display">
+              <NomeComSelo nome={nome} titulo={aparencia.titulo || info.titulo || null} />
+            </h2>
             {/* Um botão que abre uma tela vazia é pior do que um botão
                 que não existe: ver o cabeçalho de lib/relacao.js. */}
             {verEstante && (
@@ -286,6 +310,13 @@ export default function PerfilAmigo() {
           </button>
         )}
       </section>
+
+      {/* ---------- a vitrine, com a mesma trava de visibilidade ----------
+          `obras` é o que a `estante_do_perfil` deixou passar; o que não
+          está lá não vira capa. Estante fechada é `obras === null`, e a
+          vitrine some junto — a personalização não abre porta nenhuma
+          que a `visibilidade` e o bloqueio já tenham fechado. */}
+      {verEstante && <DestaquesCard ids={aparencia.destaques} obras={obras} />}
 
       {!verEstante ? (
         <section className="perfil-card">

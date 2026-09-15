@@ -34,34 +34,57 @@ export async function listarAmizades() {
   return data || [];
 }
 
-// ---------- a coluna do eixo da estante pode não existir ainda ----------
-// `perfis.estante_visivel` nasce no supabase/estante-visivel.sql, e
-// pedir coluna que não existe faz o PostgREST recusar a consulta
-// INTEIRA (42703) — a lista de amigos ficaria SEM NOME até alguém rodar
-// o SQL. Mesmo desenho do `temCatalogo` mais abaixo, e pelo mesmo
-// motivo: uma tentativa perdida por sessão, e nada quebra.
+// ---------- as colunas que podem não existir ainda ----------
+// `perfis.estante_visivel` nasce no supabase/estante-visivel.sql e
+// `perfis.cor_destaque` no supabase/aparencia-perfil.sql. Pedir coluna
+// que não existe faz o PostgREST recusar a consulta INTEIRA (42703) — a
+// lista de amigos ficaria SEM NOME até alguém rodar o SQL. Mesmo
+// desenho do `temCatalogo` mais abaixo, e pelo mesmo motivo: uma
+// tentativa perdida por sessão, e nada quebra.
+//
+// ---------- por que uma lista, e não um interruptor ----------
+// Enquanto era só o `estante_visivel`, um booleano bastava. Com três
+// colunas opcionais um booleano só tem um efeito ruim: o banco que tem
+// o `estante_visivel` mas ainda não tem o `cor_destaque` perderia os
+// DOIS no recuo, e a estante do amigo voltaria a cair no padrão
+// `amigos` sem precisar.
+//
+// Então o recuo é por coluna. O 42703 do Postgres diz o nome no texto
+// ("column perfis.cor_destaque does not exist"); quando ele não diz,
+// caímos para o mínimo de uma vez — é o lado certo de errar, porque o
+// mínimo é o que sempre existiu.
 const PERFIL_BASE = "user_id,display_name,username,avatar_url,bio";
-let temEstanteVisivel = true;
+
+// `titulo` entra aqui porque ele deixou de ser privado: o selo aparece
+// nos cards do feed, nos comentários e na lista de amigos. Banner e
+// vitrine NÃO entram — são pesados e não aparecem na aba Social.
+const PERFIL_OPCIONAIS = ["estante_visivel", "titulo", "cor_destaque"];
+let opcionaisVivas = [...PERFIL_OPCIONAIS];
 
 /** @param {unknown} erro */
-const semColunaEstante = (erro) => {
+const semColunaConhecida = (erro) => {
   const e = /** @type {{ code?: string, message?: string }|null} */ (erro);
-  return !!e && (e.code === "42703" || /estante_visivel/.test(e.message || ""));
+  return !!e && (e.code === "42703" || /estante_visivel|cor_destaque|titulo/.test(e.message || ""));
 };
 
 /**
  * @typedef {{ user_id: string, display_name: string|null, username: string|null,
  *             avatar_url: string|null, bio: string|null,
- *             estante_visivel?: string|null }} LinhaDeNome
+ *             estante_visivel?: string|null, titulo?: string|null,
+ *             cor_destaque?: string|null }} LinhaDeNome
  *
  * @param {(colunas: string) => PromiseLike<{ data: unknown, error: unknown }>} consultar
  * @returns {Promise<{ data: LinhaDeNome[], error: unknown }>}
  */
-async function comEstanteVisivel(consultar) {
-  const colunas = () => (temEstanteVisivel ? `${PERFIL_BASE},estante_visivel` : PERFIL_BASE);
+async function comOpcionais(consultar) {
+  const colunas = () => [PERFIL_BASE, ...opcionaisVivas].join(",");
   let r = await consultar(colunas());
-  if (r.error && temEstanteVisivel && semColunaEstante(r.error)) {
-    temEstanteVisivel = false;
+  // No máximo uma tentativa por coluna opcional, e o laço só continua
+  // enquanto ainda há o que desistir — nunca gira à toa.
+  while (r.error && opcionaisVivas.length && semColunaConhecida(r.error)) {
+    const texto = String(/** @type {{ message?: string }} */ (r.error).message || "");
+    const culpada = opcionaisVivas.find((c) => texto.includes(c));
+    opcionaisVivas = culpada ? opcionaisVivas.filter((c) => c !== culpada) : [];
     r = await consultar(colunas());
   }
   return { data: /** @type {LinhaDeNome[]} */ (r.data || []), error: r.error };
@@ -74,10 +97,10 @@ async function comEstanteVisivel(consultar) {
  */
 export async function nomesDe(ids) {
   if (!ids.length) return {};
-  const { data } = await comEstanteVisivel((colunas) =>
+  const { data } = await comOpcionais((colunas) =>
     sb.from("perfis").select(colunas).in("user_id", ids)
   );
-  /** @type {Record<string, { nome: string, nick: string, avatarUrl: string, bio: string, estanteVisivel: string|null }>} */
+  /** @type {Record<string, { nome: string, nick: string, avatarUrl: string, bio: string, estanteVisivel: string|null, titulo: string|null, cor: string|null }>} */
   const mapa = {};
   (data || []).forEach((p) => {
     mapa[p.user_id] = {
@@ -89,9 +112,49 @@ export async function nomesDe(ids) {
       // valor por `estanteVisivelDe`, que cai no padrão `amigos` — o
       // mesmo que o banco faz com o `coalesce` da política.
       estanteVisivel: p.estante_visivel || null,
+      // ---------- a parte leve da personalização ----------
+      // Só o que cabe ao lado de um nome: o selo do título e a cor que
+      // pinta o anel do avatar e o próprio selo. Nulo é o padrão em
+      // ambos — sem título não sai selo nenhum na aba Social, e sem cor
+      // o anel usa a do app.
+      titulo: p.titulo || null,
+      cor: p.cor_destaque || null,
     };
   });
   return mapa;
+}
+
+// ---------- a aparência inteira de UMA pessoa ----------
+// Separada do `nomesDe` de propósito. Aquele roda para dezenas de ids de
+// uma vez (o feed, o ranking, a lista de amigos) e por isso carrega só o
+// que cabe ao lado de um nome. A vitrine de destaques só aparece no
+// PERFIL e na ESTANTE de alguém — uma pessoa por vez —, e trazê-la no
+// `nomesDe` seria baixar quatro uuid por autor de card para não desenhar
+// nenhum deles.
+//
+// Devolve `null` quando não há linha (ou quando a RLS recusou, que do
+// lado de cá é a mesma coisa e o certo: quem não pode ver o perfil não
+// recebe a aparência dele). E falha em silêncio pelo mesmo motivo das
+// listas do perfil — não conseguir a cor não pode derrubar a tela.
+/**
+ * @param {string} userId
+ * @returns {Promise<{ titulo: string|null, cor: string|null, destaques: string[] }|null>}
+ */
+export async function aparenciaDe(userId) {
+  if (!userId) return null;
+  const { data, error } = await sb
+    .from("perfis")
+    .select("titulo,cor_destaque,destaques")
+    .eq("user_id", userId)
+    .maybeSingle();
+  // 42703 é o banco sem a migração: sem aparência é o estado de antes, e
+  // a tela já sabe desenhar isso.
+  if (error || !data) return null;
+  return {
+    titulo: data.titulo || null,
+    cor: data.cor_destaque || null,
+    destaques: Array.isArray(data.destaques) ? data.destaques : [],
+  };
 }
 
 // Convida alguém pelo @nick.

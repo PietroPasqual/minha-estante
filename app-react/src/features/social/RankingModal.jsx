@@ -5,6 +5,7 @@ import { estantesDe, outroLado, resumoDosAmigos } from "../../services/socialSer
 import { montarRanking, montarRankingDeResumos } from "../../lib/ranking";
 import { fmtChap } from "../../lib/helpers";
 import { IconTrofeu, IconMedalha } from "../../components/Icons";
+import NomeComSelo from "../../components/NomeComSelo";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
@@ -18,6 +19,7 @@ export default function RankingModal() {
   const user = useStore((s) => s.user);
   const amizades = useStore((s) => s.amizades);
   const nomes = useStore((s) => s.nomes);
+  const perfil = useStore((s) => s.perfil);
   const obras = useStore((s) => s.obras);
   const fecharRanking = useStore((s) => s.fecharRanking);
 
@@ -101,7 +103,22 @@ export default function RankingModal() {
                   espremia o nome até ele quebrar no meio da palavra —
                   "Você" saía como "Vo / cê". */}
               <div className="rank-corpo">
-                <span className="rank-nome">{l.nome}</span>
+                {/* O selo é do dono DAQUELA linha, e a cor idem: um
+                    ranking é dez pessoas empilhadas, e a assinatura de
+                    cada uma não pode escorrer para a linha de baixo. A
+                    sua própria linha usa o seu perfil, que está na
+                    memória — ver o mesmo par no FeedCard. */}
+                <NomeComSelo
+                  classeNome="rank-nome"
+                  nome={l.nome}
+                  titulo={
+                    (l.eu ? perfil && perfil.titulo : nomes[l.uid] && nomes[l.uid].titulo) || null
+                  }
+                  cor={
+                    (l.eu ? perfil && perfil.cor_destaque : nomes[l.uid] && nomes[l.uid].cor) ||
+                    null
+                  }
+                />
                 <span className="rank-dados mono">
                   {l.lido || `${fmtChap(l.caps)}`} · {l.obras} {l.obras === 1 ? "obra" : "obras"}
                   {l.ativas > 0 && (
