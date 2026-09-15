@@ -160,6 +160,69 @@ begin
   exception when check_violation then null;
   end;
 
+  -- ---------- 5) a aparência do perfil ----------
+  -- As quatro travas do `aparencia-perfil.sql`. A do título é a que
+  -- mais importa: ele deixou de ser privado, e sem ela qualquer pessoa
+  -- grava texto arbitrário pela API e o exibe no feed de outras.
+  insert into public.perfis (user_id) values (a)
+    on conflict (user_id) do nothing;
+
+  begin
+    update public.perfis set titulo = '<script>oi</script>' where user_id = a;
+    raise exception 'o banco aceitou um título que não é nome de conquista';
+  exception when check_violation then null;
+  end;
+
+  begin
+    update public.perfis set cor_destaque = 'roxo-neon' where user_id = a;
+    raise exception 'o banco aceitou uma cor fora da paleta';
+  exception when check_violation then null;
+  end;
+
+  begin
+    update public.perfis set destaques = array[
+      gen_random_uuid(), gen_random_uuid(), gen_random_uuid(),
+      gen_random_uuid(), gen_random_uuid()
+    ] where user_id = a;
+    raise exception 'o banco aceitou cinco obras na vitrine de quatro';
+  exception when check_violation then null;
+  end;
+
+  begin
+    update public.perfis set destaques = array[a, a] where user_id = a;
+    raise exception 'o banco aceitou a mesma obra duas vezes na vitrine';
+  exception when check_violation then null;
+  end;
+
+  -- E o que é válido continua passando: uma trava que barra tudo não é
+  -- trava, é recurso quebrado.
+  update public.perfis
+     set titulo = 'Maratonista', cor_destaque = 'jade', destaques = array[a]
+   where user_id = a;
+
+  -- ---------- 6) ninguém personaliza a estante de outra pessoa ----------
+  -- A regra central deste recurso: a aparência é de quem é dono dela. A
+  -- política de update de `perfis` (`auth.uid() = user_id`) é quem
+  -- garante, e as colunas novas entram sob ela sem exceção.
+  insert into public.perfis (user_id) values (b)
+    on conflict (user_id) do nothing;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', b::text, true);
+
+  update public.perfis set cor_destaque = 'carmim' where user_id = a;
+  if found then
+    raise exception 'a conta B pintou o perfil de A';
+  end if;
+
+  -- e na própria continua podendo
+  update public.perfis set cor_destaque = 'oceano' where user_id = b;
+  if not found then
+    raise exception 'a conta B não conseguiu escolher a cor do PRÓPRIO perfil';
+  end if;
+
+  reset role;
+
 end $$;
 
 -- Em stdout, e não como NOTICE: é esta linha que o

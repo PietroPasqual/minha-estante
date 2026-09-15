@@ -89,6 +89,17 @@
        `rgba(226, 59, 46, .35)` na mão — e no tema escuro continua
        usando o tom claro, porque o número não segue o token. */
     --red-rgb: 226, 59, 46;
+    /* ---------- a cor de destaque de um perfil ----------
+       Por padrão é o vermelho do app, ou seja: quem não escolheu cor
+       nenhuma fica exatamente como sempre esteve. Quem escolheu troca
+       ESTE token, e só dentro do contêiner do perfil ou da estante dela
+       — ver `.tem-destaque`, logo depois dos blocos de tema.
+
+       Um token novo, e não o `--red` redefinido: o vermelho pinta status,
+       pílulas e o anel de foco, e sobrescrevê-lo repintaria metade da
+       tela do VISITANTE com a cor escolhida por outra pessoa. O destaque
+       é assinatura, não tema. */
+    --destaque: var(--red);
     --blue: #2B59C3;
     /* 15% mais escuro que o #2E9E63 original: 3.39 -> 4.54 com branco.
        Foi o que mais precisou ceder, e é o preço de manter texto branco
@@ -771,6 +782,29 @@
   }
   /* modo claro forçado manualmente, mesmo com o sistema em escuro */
   :root[data-theme="light"] { color-scheme: light; }
+
+  /* ---------- a cor escolhida pelo dono, presa ao contêiner dele ----------
+     A ESCOLHA é de quem montou a estante; a VARIAÇÃO é do tema de quem
+     está olhando. Por isso o React manda as duas (`estiloDeDestaque`, em
+     lib/paletaPerfil.js) e quem decide qual vale são estas três regras —
+     os mesmos três seletores com que o resto do arquivo troca de tema.
+
+     Fazer isso no CSS, e não no JavaScript, tem um motivo prático: o
+     tema muda no `<html>` sem avisar componente nenhum, então um valor
+     escolhido na renderização ficaria congelado no tema de antes até a
+     tela redesenhar por outro motivo.
+
+     E `--destaque` é redefinido AQUI, no contêiner, e nunca no `:root`:
+     o cabeçalho, o menu de baixo e o resto do app de quem visita não
+     podem mudar de cor porque alguém escolheu roxo. Ao sair do perfil o
+     elemento some, e com ele a variável — não há o que "descolar". */
+  .tem-destaque { --destaque: var(--destaque-claro, var(--red)); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .tem-destaque {
+      --destaque: var(--destaque-escuro, var(--red));
+    }
+  }
+  :root[data-theme="dark"] .tem-destaque { --destaque: var(--destaque-escuro, var(--red)); }
   * { box-sizing: border-box; transition-timing-function: var(--ease); }
   /* navegacao por teclado: anel de foco visivel e consistente */
   :focus-visible {

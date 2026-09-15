@@ -112,6 +112,21 @@ em-alta.sql
 # ponto em que essa decisão precisa mudar.
 populares-de-sempre.sql
 
+# ---------- 8.10-c a aparência do perfil ----------
+# Prende `perfis.titulo` à lista de conquistas, cria `cor_destaque` e
+# `destaques`, e a `aparencia_publica` que o link `?share=` chama.
+#
+# Depois do retrato, que é quem cria `perfis`, `perfis_share` e a coluna
+# `titulo`. Não cria nem reescreve política nenhuma (ver a seção 4 do
+# arquivo: as colunas novas entram sob as que já existem), então a
+# posição em relação aos passos 8.11 e 9 é indiferente — fica aqui, ao
+# lado do outro arquivo que só acrescenta coisa.
+#
+# O passo 1.2 dele MUDA DADO: título fora da lista de conquistas vira
+# nulo. Num banco novo isso é zero linha; num banco com gente, o passo
+# 1.1 conta e mostra antes.
+aparencia-perfil.sql
+
 # ---------- 8.10-b a retenção da tabela de erros ----------
 # Cria a view `erros_resumo` e agenda a faxina dos 90 dias. Vem depois do
 # retrato, que é quem cria a `erros`.

@@ -106,6 +106,8 @@
  * @property {"privado"|"amigos"|"publico"} [visibilidade]  perfil e feed
  * @property {"privado"|"amigos"|"publico"} [estante_visivel]  obras e notas
  * @property {string|null} [titulo]  o selo escolhido nas conquistas
+ * @property {string|null} [cor_destaque]  o id de uma cor de `lib/paletaPerfil.js`
+ * @property {string[]|null} [destaques]  até 4 ids de obra, na ordem da vitrine
  * @property {string[]} [feed_tipos]
  */
 
