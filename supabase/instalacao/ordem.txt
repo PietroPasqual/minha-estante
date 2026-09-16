@@ -139,6 +139,20 @@ populares-de-sempre.sql
 # 1.1 conta e mostra antes.
 aparencia-perfil.sql
 
+# ---------- 8.10-d as colunas da Fase 2 da personalização ----------
+# Depois do `aparencia-perfil.sql` porque reusa o desenho dele (lista
+# fechada em função `immutable`, CHECK que chama a função, teste gêmeo
+# em JS lendo o .sql) e porque as duas mexem nas mesmas colunas de
+# `perfis` — rodar fora de ordem não quebra, mas lê pior.
+#
+# Depois de `listas-no-perfil.sql` também, e isso NÃO é opcional: a
+# `lista_destaque` tem chave estrangeira para `colecoes(share_id)`, e
+# essa unique nasce lá. Fora de ordem, o `add constraint` estoura.
+#
+# Não muda dado nenhum: dez colunas anuláveis, e nulo quer dizer "como
+# era antes".
+perfil-fase-2.sql
+
 # ---------- 8.10-b a retenção da tabela de erros ----------
 # Cria a view `erros_resumo` e agenda a faxina dos 90 dias. Vem depois do
 # retrato, que é quem cria a `erros`.

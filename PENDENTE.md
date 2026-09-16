@@ -2018,3 +2018,80 @@ sobre uma conferência que não aconteceu.
 `motion` 41,9. O código deste app na entrada é 103,0 kB: `index` 39,7,
 `useStore` 32,9, `css` 22,9, `socialService` 4,1, `helpers` 3,0,
 `colecaoService` 0,4.
+
+---
+
+## 29. ~~A Fase 2 da personalização espera o `perfil-fase-2.sql`~~ — RODADO em 16/09/2026
+
+**Rodado por você no painel, em 16/09/2026.** O relatório veio com tudo
+no lugar: `10 de 10` colunas, `11 travas`, `3 de 3` chaves estrangeiras,
+`5 de 5` funções, e os três contadores de uso em zero — que é o esperado
+enquanto o app que usa estas colunas não está no ar.
+
+**O banco está pronto e o app atual continua igual.** As dez colunas são
+anuláveis e nulo quer dizer "como era antes". Quem abrir o site hoje não
+vê diferença nenhuma.
+
+<details>
+<summary>O que ele criou, e o que fazer se precisar rodar de novo</summary>
+
+**Uma colada só.** Ao contrário do `aparencia-perfil.sql`, este **não
+apaga dado nenhum**, então não precisa do corte em dois.
+
+```
+Painel › SQL Editor › cole o arquivo inteiro › Run › leia o relatório
+```
+
+Ou, do terminal:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/perfil-fase-2.sql
+```
+
+**As dez colunas, todas em `perfis` e todas anuláveis:**
+
+| coluna | trava no banco |
+|---|---|
+| `banner_url` | ≤ 500 caracteres e só URL do bucket `banners` deste projeto |
+| `moldura` | id dentro da lista fechada de 8 |
+| `insignias` | `text[]`, ≤ 3, sem repetidos, cada um id de conquista válido |
+| `status_emoji` | 1 a 48 bytes, sem letra, número ou espaço |
+| `status_texto` | 1 a 60 caracteres, sem quebra de linha |
+| `status_expira_em` | obrigatório se houver texto ou emoji; ≤ 7 dias à frente |
+| `lendo_agora` | FK para `obras(id)` `on delete set null` |
+| `obra_da_vez` | idem |
+| `lista_destaque` | FK para `colecoes(share_id)` `on delete set null` |
+| `ordem_modulos` | `text[]`, sem repetidos, cada id na lista fechada de 14 |
+
+**Nenhuma política de RLS nova.** As colunas entram sob a política de
+update que já existe (`auth.uid() = user_id`), e o `provas.sql` confere
+que a conta B não personaliza o perfil de A.
+
+**Três decisões que fugiram do enunciado, e o porquê:**
+
+1. **FK em vez de gatilho** para "apagar a obra zera a coluna". O
+   `on delete set null` faz isso nativamente, não custa por linha em
+   `obras` (que é apagada em lote na importação) e ainda garante que o
+   uuid aponta para obra existente — o que gatilho de exclusão nenhum
+   garantiria.
+2. **Emoji com teto de 48 bytes, e não 16.** O enunciado pedia 16; o
+   Postgres descartável recusou 👨‍👩‍👧, que tem 18. Medido: 📖 = 4,
+   👍🏾 = 8, 🏳️‍🌈 = 14, 👨‍👩‍👧 = 18, 👨‍👩‍👧‍👦 = 25,
+   👩🏻‍❤️‍💋‍👨🏿 = 35. Com 16 o campo recusaria emoji legítimo.
+   "Exatamente um grafema" **não existe em SQL** e fica no app, com
+   `Intl.Segmenter`; o banco barra o abuso (letra, número, espaço, e 20
+   emoji seguidos).
+3. **`lista_destaque` precisa de filtro na LEITURA, e não só da trava.**
+   A trava garante "era sua e era pública quando você escolheu".
+   Despublicar depois não desfaz — a linha de `colecoes` continua viva
+   de propósito, para o link antigo voltar a funcionar. Quem esconde é a
+   leitura, na Etapa 1.3.
+
+**Conferido num Postgres 16 descartável** montado pelo
+`instalacao/instalar.sh` desta mesma árvore: o arquivo roda limpo, roda
+duas vezes sem reclamar, as 15 travas recusam o que devem e aceitam o
+que devem, apagar a obra não deixa uuid órfão, e a conta B não escreve
+em A. O `instalacao/provas.sql` ganhou esses casos e passa numa
+instalação limpa do zero.
+
+</details>

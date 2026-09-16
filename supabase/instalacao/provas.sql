@@ -223,6 +223,95 @@ begin
 
   reset role;
 
+  -- ============================================================
+  --  Fase 2 da personalização — supabase/perfil-fase-2.sql
+  -- ============================================================
+
+  -- ---------- 7) cada trava recusa o que deve ----------
+  -- Um laço, e não dez blocos copiados: o que muda entre os casos é o
+  -- comando e o nome. Um `begin/exception` por caso porque um erro
+  -- aborta a transação inteira, e aqui a transação é a prova.
+  declare
+    casos text[][] := array[
+      array['moldura inventada',     'update public.perfis set moldura=''dourada-lendaria'' where user_id=$A$'],
+      array['quatro insígnias',      'update public.perfis set insignias=array[''coruja'',''critico'',''imortal'',''lendario''] where user_id=$A$'],
+      array['insígnia repetida',     'update public.perfis set insignias=array[''coruja'',''coruja''] where user_id=$A$'],
+      array['insígnia inventada',    'update public.perfis set insignias=array[''mestre-supremo''] where user_id=$A$'],
+      array['banner fora do bucket', 'update public.perfis set banner_url=''https://malvado.exemplo/rastreia.png'' where user_id=$A$'],
+      array['status sem prazo',      'update public.perfis set status_texto=''oi'' where user_id=$A$'],
+      array['status de 30 dias',     'update public.perfis set status_texto=''oi'', status_expira_em=now()+interval ''30 days'' where user_id=$A$'],
+      array['status longo demais',   'update public.perfis set status_texto=repeat(''a'',61), status_expira_em=now()+interval ''1 day'' where user_id=$A$'],
+      array['status com quebra',     'update public.perfis set status_texto=E''oi\nola'', status_expira_em=now()+interval ''1 day'' where user_id=$A$'],
+      array['letra no lugar de emoji','update public.perfis set status_emoji=''A'', status_expira_em=now()+interval ''1 day'' where user_id=$A$'],
+      array['vinte emoji de uma vez','update public.perfis set status_emoji=repeat(''🙂'',20), status_expira_em=now()+interval ''1 day'' where user_id=$A$'],
+      array['módulo inventado',      'update public.perfis set ordem_modulos=array[''vitrine-secreta''] where user_id=$A$'],
+      array['módulo repetido',       'update public.perfis set ordem_modulos=array[''diario'',''diario''] where user_id=$A$'],
+      array['obra que não existe',   'update public.perfis set lendo_agora=''99999999-9999-9999-9999-999999999999'' where user_id=$A$'],
+      array['lista que não existe',  'update public.perfis set lista_destaque=''99999999-9999-9999-9999-999999999999'' where user_id=$A$']
+    ];
+    i int;
+  begin
+    for i in 1 .. array_length(casos, 1) loop
+      begin
+        execute replace(casos[i][2], '$A$', quote_literal(a));
+        raise exception 'a trava deixou passar: %', casos[i][1];
+      exception
+        when check_violation or foreign_key_violation then null;
+      end;
+    end loop;
+  end;
+
+  -- ---------- 8) e o que é válido continua passando ----------
+  -- Inclusive os emoji compostos, que foram o caso em que a primeira
+  -- versão errou: com teto de 16 bytes ela recusava 👨‍👩‍👧, que tem 18.
+  -- O pior caso comum medido é 👩🏻‍❤️‍💋‍👨🏿, com 35 — daí os 48 de hoje.
+  update public.perfis
+     set moldura = 'anel-duplo',
+         insignias = array['coruja', 'critico', 'imortal'],
+         status_emoji = '👩🏻‍❤️‍💋‍👨🏿',
+         status_texto = 'lendo Berserk',
+         status_expira_em = now() + interval '3 days',
+         ordem_modulos = array['diario', 'favoritos']
+   where user_id = a;
+
+  -- ---------- 9) apagar a obra não deixa uuid órfão ----------
+  -- É a FK com `on delete set null` que faz isso, e não um gatilho — ver
+  -- o comentário da seção 6 do perfil-fase-2.sql.
+  insert into public.obras (id, user_id, name)
+    values ('44444444-4444-4444-4444-444444444444', a, 'Obra de teste')
+    on conflict (id) do nothing;
+  update public.perfis
+     set lendo_agora = '44444444-4444-4444-4444-444444444444',
+         obra_da_vez = '44444444-4444-4444-4444-444444444444'
+   where user_id = a;
+  delete from public.obras where id = '44444444-4444-4444-4444-444444444444';
+  if exists (select 1 from public.perfis
+              where user_id = a and (lendo_agora is not null or obra_da_vez is not null)) then
+    raise exception 'apagar a obra deixou o uuid órfão em `perfis`';
+  end if;
+
+  -- ---------- 10) a conta B não personaliza o perfil de A ----------
+  -- A mesma prova da seção 6, agora sobre as colunas da Fase 2: elas
+  -- entram sob a MESMA política de update, e é isso que se confere —
+  -- que ninguém criou exceção para as colunas novas.
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', b::text, true);
+
+  update public.perfis
+     set moldura = 'chama', insignias = array['coruja'], status_emoji = '😈',
+         status_expira_em = now() + interval '1 day'
+   where user_id = a;
+  if found then
+    raise exception 'a conta B personalizou o perfil de A';
+  end if;
+
+  update public.perfis set moldura = 'brilho' where user_id = b;
+  if not found then
+    raise exception 'a conta B não conseguiu escolher a moldura do PRÓPRIO perfil';
+  end if;
+
+  reset role;
+
 end $$;
 
 -- Em stdout, e não como NOTICE: é esta linha que o
