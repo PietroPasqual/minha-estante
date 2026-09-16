@@ -4553,6 +4553,15 @@
      órfã, então ela atravessa — 2 + 1 de propósito, com as caixas todas
      do mesmo tamanho, em vez de 1 + 2 por acaso. */
   .chips.grade-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* ---------- e a de TRÊS, pela mesma razão ----------
+     As doze cores da paleta mais o "Sem cor" são treze: em fileira livre
+     o décimo terceiro sobrava sozinho numa linha, encostado à esquerda,
+     lendo como um botão esquecido. Em três colunas as doze fecham quatro
+     linhas exatas e o "Sem cor" atravessa — 12 + 1 de propósito, como o
+     2 + 1 da grade de duas logo acima. */
+  .chips.grade-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .chips.grade-3 .chip { justify-content: center; text-align: center; }
+  .chips.grade-3 > :last-child { grid-column: 1 / -1; }
   .chips.status-obra .chip,
   .chips.grade-2 .chip { justify-content: center; text-align: center; }
   .chip-tipo.on { background: var(--ink); color: var(--paper); }
@@ -5456,16 +5465,33 @@
      ver features/perfil/config/AparenciaDaEstante.jsx para o porquê da
      separação. */
   .rotulo-grupo.alt { margin-top: 14px; font-size: 12px; color: var(--muted); }
+  /* ---------- a prévia é um cartão, como todo o resto ----------
+     Ela nasceu com borda TRACEJADA, e isso era erro dobrado: o painel de
+     Configurações usa tracejado para SEPARAR grupos (o `.divider` entre
+     Tema e Anotações), então uma caixa tracejada ali competia com os
+     separadores — e, fora dela, cartão neste app é borda sólida com
+     sombra dura. A prévia lia como um rascunho no meio de uma tela
+     acabada.
+
+     Em coluna, e não em linha: ela repete a ARRUMAÇÃO do perfil de
+     verdade (quem em cima, vitrine embaixo), que é o que faz dela uma
+     prévia — ver o comentário no AparenciaDaEstante.jsx. */
   .aparencia-previa {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 var(--ink);
+    padding: 12px;
+    margin-bottom: 14px;
+    background: var(--surface);
+  }
+  .aparencia-previa-quem {
     display: flex;
     align-items: center;
     gap: 10px;
-    flex-wrap: wrap;
-    border: 2px dashed rgba(var(--ink-rgb), 0.25);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    background: var(--surface);
+    min-width: 0;
   }
   .aparencia-previa-nome {
     font-weight: 800;
@@ -5477,8 +5503,22 @@
   .tem-destaque.aparencia-previa .perfil-avatar-circle {
     box-shadow: 0 0 0 2px var(--destaque);
   }
-  .aparencia-previa-capas { display: flex; gap: 6px; margin-left: auto; }
-  .aparencia-previa-capas .cover { width: 26px; height: 39px; }
+  /* Sem `margin-left: auto`: as capas ficam à esquerda, embaixo de quem
+     elas pertencem, como na vitrine de verdade. Empurrá-las para a
+     direita deixava um vão no meio que crescia quanto MENOS destaques a
+     pessoa tivesse escolhido — o caso de quem está começando. */
+  .aparencia-previa-capas {
+    display: flex;
+    gap: 8px;
+  }
+  /* 26px eram miniaturas em que não dava para reconhecer a obra, que é
+     a única coisa que alguém quer conferir aqui. Estas têm a proporção
+     de capa e ainda cabem quatro numa linha de 360px. */
+  .aparencia-previa-capas .cover {
+    width: 38px;
+    height: 57px;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
   /* A bolinha existe para o olho; quem escolhe é o NOME ao lado dela,
      que é o texto do botão. Por isso ela é `aria-hidden` no componente
      e aqui só tem tamanho e cor. */
@@ -5667,7 +5707,8 @@
      escolhida pela pessoa, e a inclinação, que é a de um grau do
      `.perfil-badge-membro` logo abaixo — os dois ficam empilhados, e
      duas inclinações diferentes lado a lado leem como desalinho. */
-  .perfil-hero-nome .selo-titulo {
+  .perfil-hero-nome .selo-titulo,
+  .aparencia-previa .selo-titulo {
     font-size: 10px;
     letter-spacing: 0.8px;
     padding: 4px 9px;
