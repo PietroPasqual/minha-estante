@@ -312,6 +312,51 @@ begin
 
   reset role;
 
+  -- ---------- 11) as estatísticas respeitam o mesmo portão ----------
+  -- `leituras` é histórico privado: duas políticas, as duas exigindo
+  -- `auth.uid() = user_id`. A `estatisticas_publicas` devolve NÚMEROS
+  -- tirados dela, e quem autoriza é a `pode_ver_estante` — a mesma da
+  -- estante e das coleções. Esta prova é de que ela não ganhou regra
+  -- própria pelo caminho.
+  insert into public.obras (id, user_id, name, tipo)
+    values ('55555555-5555-5555-5555-555555555555', a, 'Obra da prova', 'manga')
+    on conflict (id) do nothing;
+  insert into public.leituras (user_id, obra_id, delta, created_at)
+    values (a, '55555555-5555-5555-5555-555555555555', 7, now());
+
+  update public.perfis set estante_visivel = 'publico' where user_id = a;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', b::text, true);
+
+  if (select total_capitulos from public.estatisticas_publicas(a, 'UTC')) = 0 then
+    raise exception 'estante pública e a conta B não viu estatística nenhuma';
+  end if;
+
+  reset role;
+  update public.perfis set estante_visivel = 'privado' where user_id = a;
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', b::text, true);
+
+  if (select total_capitulos from public.estatisticas_publicas(a, 'UTC')) <> 0 then
+    raise exception 'estante privada e a conta B viu a estatística de A';
+  end if;
+
+  reset role;
+
+  -- ---------- 12) o fuso muda o DIA, e é por isso que ele é argumento
+  -- Uma leitura à 01h UTC é do dia anterior em São Paulo. Sem o fuso, a
+  -- conta do banco discordaria da do app (`diaLocal()` usa o relógio do
+  -- navegador) para todo mundo que lê à noite no Brasil.
+  update public.perfis set estante_visivel = 'publico' where user_id = a;
+  insert into public.leituras (user_id, obra_id, delta, created_at)
+    values (a, '55555555-5555-5555-5555-555555555555', 40, '2026-03-10T01:00:00Z');
+
+  if (select maior_maratona_dia from public.estatisticas_publicas(a, 'UTC'))
+     = (select maior_maratona_dia from public.estatisticas_publicas(a, 'America/Sao_Paulo')) then
+    raise exception 'o fuso não mudou o dia da maratona — o argumento virou enfeite';
+  end if;
+
 end $$;
 
 -- Em stdout, e não como NOTICE: é esta linha que o

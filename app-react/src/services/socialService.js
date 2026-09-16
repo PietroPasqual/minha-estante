@@ -55,23 +55,51 @@ export async function listarAmizades() {
 // mínimo é o que sempre existiu.
 const PERFIL_BASE = "user_id,display_name,username,avatar_url,bio";
 
-// `titulo` entra aqui porque ele deixou de ser privado: o selo aparece
-// nos cards do feed, nos comentários e na lista de amigos. Banner e
-// vitrine NÃO entram — são pesados e não aparecem na aba Social.
-const PERFIL_OPCIONAIS = ["estante_visivel", "titulo", "cor_destaque"];
+// ---------- o critério para entrar nesta lista ----------
+// Entra o que a ABA SOCIAL desenha, e só. Esta consulta roda para toda
+// pessoa que aparece num feed, num comentário ou numa lista de amigos —
+// dezenas de linhas de uma vez —, então cada coluna aqui é peso pago
+// por todo mundo.
+//
+// `titulo` entrou quando o selo deixou de ser privado. A Fase 2 traz
+// mais cinco pelo mesmo critério: a moldura cerca o avatar em todo
+// lugar, as insígnias ficam ao lado do nome, e o status precisa das
+// três colunas juntas — o emoji aparece no card, e o PRAZO vem junto
+// para a tela poder esconder um status vencido sem esperar recarregar.
+//
+// Ficam de FORA, e é decisão: `banner_url` (só o mini-perfil e o perfil
+// inteiro mostram), `destaques`, `lendo_agora`, `obra_da_vez`,
+// `lista_destaque` e `ordem_modulos` — todos de tela de perfil, que já
+// tem a `aparenciaDe` mais abaixo para buscá-los de uma pessoa só.
+const PERFIL_OPCIONAIS = [
+  "estante_visivel",
+  "titulo",
+  "cor_destaque",
+  "moldura",
+  "insignias",
+  "status_emoji",
+  "status_texto",
+  "status_expira_em",
+];
 let opcionaisVivas = [...PERFIL_OPCIONAIS];
 
 /** @param {unknown} erro */
 const semColunaConhecida = (erro) => {
   const e = /** @type {{ code?: string, message?: string }|null} */ (erro);
-  return !!e && (e.code === "42703" || /estante_visivel|cor_destaque|titulo/.test(e.message || ""));
+  // A lista vem da própria PERFIL_OPCIONAIS: escrever os nomes de novo
+  // aqui foi o jeito de esquecer um deles quando a lista cresceu.
+  const nomes = new RegExp(PERFIL_OPCIONAIS.join("|"));
+  return !!e && (e.code === "42703" || nomes.test(e.message || ""));
 };
 
 /**
  * @typedef {{ user_id: string, display_name: string|null, username: string|null,
  *             avatar_url: string|null, bio: string|null,
  *             estante_visivel?: string|null, titulo?: string|null,
- *             cor_destaque?: string|null }} LinhaDeNome
+ *             cor_destaque?: string|null, moldura?: string|null,
+ *             insignias?: string[]|null, status_emoji?: string|null,
+ *             status_texto?: string|null,
+ *             status_expira_em?: string|null }} LinhaDeNome
  *
  * @param {(colunas: string) => PromiseLike<{ data: unknown, error: unknown }>} consultar
  * @returns {Promise<{ data: LinhaDeNome[], error: unknown }>}
@@ -93,14 +121,14 @@ async function comOpcionais(consultar) {
 // Nomes/@nicks/fotos das pessoas envolvidas, para exibir nos cards.
 /**
  * @param {string[]} ids
- * @returns {Promise<Record<string, { nome: string, nick: string, avatarUrl: string, bio: string, estanteVisivel: string|null }>>}
+ * @returns {Promise<Record<string, import("../tipos/tabelas").NomeDePerfil>>}
  */
 export async function nomesDe(ids) {
   if (!ids.length) return {};
   const { data } = await comOpcionais((colunas) =>
     sb.from("perfis").select(colunas).in("user_id", ids)
   );
-  /** @type {Record<string, { nome: string, nick: string, avatarUrl: string, bio: string, estanteVisivel: string|null, titulo: string|null, cor: string|null }>} */
+  /** @type {Record<string, import("../tipos/tabelas").NomeDePerfil>} */
   const mapa = {};
   (data || []).forEach((p) => {
     mapa[p.user_id] = {
@@ -119,6 +147,20 @@ export async function nomesDe(ids) {
       // o anel usa a do app.
       titulo: p.titulo || null,
       cor: p.cor_destaque || null,
+      moldura: p.moldura || null,
+      insignias: Array.isArray(p.insignias) ? p.insignias : [],
+      // ---------- o status vem com o prazo, e não já resolvido ----------
+      // Resolver aqui congelaria a resposta no instante da busca: um
+      // status que vence às 18h continuaria aparecendo numa aba aberta
+      // desde as 17h. Quem desenha compara com o relógio a cada
+      // desenho — ver `lib/status.js`.
+      //
+      // O banco também filtra, na `aparencia_publica`, e os dois não se
+      // contradizem: lá o corte é de quem PODE ver o dado, aqui é de
+      // quando ele deixa de valer na tela.
+      statusEmoji: p.status_emoji || null,
+      statusTexto: p.status_texto || null,
+      statusExpiraEm: p.status_expira_em || null,
     };
   });
   return mapa;
@@ -136,26 +178,93 @@ export async function nomesDe(ids) {
 // lado de cá é a mesma coisa e o certo: quem não pode ver o perfil não
 // recebe a aparência dele). E falha em silêncio pelo mesmo motivo das
 // listas do perfil — não conseguir a cor não pode derrubar a tela.
+//
+// ---------- o recuo por coluna, de novo e pelo mesmo motivo ----------
+// Com a Fase 2 esta consulta pede dez colunas em vez de três, e um
+// banco sem a migração recusaria TODAS por causa de uma. O `nomesDe`
+// resolveu isso com a `comOpcionais`; aqui o desenho é o mesmo, com uma
+// lista própria — as colunas são outras, e misturá-las faria a aba
+// Social perder a cor por causa de uma coluna que só o perfil usa.
+const APARENCIA_BASE = "titulo,cor_destaque,destaques";
+const APARENCIA_OPCIONAIS = [
+  "banner_url",
+  "moldura",
+  "insignias",
+  "status_emoji",
+  "status_texto",
+  "status_expira_em",
+  "lendo_agora",
+  "obra_da_vez",
+  "lista_destaque",
+  "ordem_modulos",
+];
+let aparenciaVivas = [...APARENCIA_OPCIONAIS];
+
 /**
  * @param {string} userId
- * @returns {Promise<{ titulo: string|null, cor: string|null, destaques: string[] }|null>}
+ * @returns {Promise<import("../tipos/tabelas").AparenciaDePerfil|null>}
  */
 export async function aparenciaDe(userId) {
   if (!userId) return null;
-  const { data, error } = await sb
-    .from("perfis")
-    .select("titulo,cor_destaque,destaques")
-    .eq("user_id", userId)
-    .maybeSingle();
-  // 42703 é o banco sem a migração: sem aparência é o estado de antes, e
-  // a tela já sabe desenhar isso.
-  if (error || !data) return null;
+  const pedir = () =>
+    sb
+      .from("perfis")
+      .select([APARENCIA_BASE, ...aparenciaVivas].join(","))
+      .eq("user_id", userId)
+      .maybeSingle();
+
+  let r = await pedir();
+  // Uma tentativa perdida por coluna faltando, e só na primeira vez da
+  // sessão: `aparenciaVivas` encolhe e fica encolhida.
+  while (r.error && aparenciaVivas.length && semColunaDaAparencia(r.error)) {
+    const texto = String(r.error.message || "");
+    const culpada = aparenciaVivas.find((c) => texto.includes(c));
+    // Quando o erro não nomeia a coluna, cai para o mínimo de uma vez —
+    // o lado certo de errar, porque o mínimo é o que sempre existiu.
+    aparenciaVivas = culpada ? aparenciaVivas.filter((c) => c !== culpada) : [];
+    r = await pedir();
+  }
+
+  // A asserção é pelo mesmo motivo da `comOpcionais` acima: o `select`
+  // é montado em tempo de execução, e o cliente tipado só infere colunas
+  // de uma string literal.
+  //
+  // Em DUAS linhas, e não num cast aninhado numa só: escrito como
+  // `/** @type {X} */ (/** @type {unknown} */ (r.data))` o `tsc` perdia o
+  // tipo inteiro e passava a acusar TS2339 em TODA propriedade, inclusive
+  // nas que existem desde sempre. O sintoma parecia um typedef quebrado e
+  // era a forma do cast.
+  /** @type {unknown} */
+  const cru = r.data;
+  const data = /** @type {import("../tipos/tabelas").PerfilLinha|null} */ (cru);
+  if (r.error || !data) return null;
+  /** @param {unknown} v */
+  const texto = (v) => (typeof v === "string" && v ? v : null);
+  /** @param {unknown} v @returns {string[]} */
+  const lista = (v) => (Array.isArray(v) ? v : []);
   return {
-    titulo: data.titulo || null,
-    cor: data.cor_destaque || null,
-    destaques: Array.isArray(data.destaques) ? data.destaques : [],
+    titulo: texto(data.titulo),
+    cor: texto(data.cor_destaque),
+    destaques: lista(data.destaques),
+    banner: texto(data.banner_url),
+    moldura: texto(data.moldura),
+    insignias: lista(data.insignias),
+    statusEmoji: texto(data.status_emoji),
+    statusTexto: texto(data.status_texto),
+    statusExpiraEm: texto(data.status_expira_em),
+    lendoAgora: texto(data.lendo_agora),
+    obraDaVez: texto(data.obra_da_vez),
+    listaDestaque: texto(data.lista_destaque),
+    ordemModulos: lista(data.ordem_modulos),
   };
 }
+
+/** @param {unknown} erro */
+const semColunaDaAparencia = (erro) => {
+  const e = /** @type {{ code?: string, message?: string }|null} */ (erro);
+  const nomes = new RegExp(APARENCIA_OPCIONAIS.join("|"));
+  return !!e && (e.code === "42703" || nomes.test(e.message || ""));
+};
 
 // Convida alguém pelo @nick.
 //

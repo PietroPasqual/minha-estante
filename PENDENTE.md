@@ -2095,3 +2095,67 @@ em A. O `instalacao/provas.sql` ganhou esses casos e passa numa
 instalação limpa do zero.
 
 </details>
+
+---
+
+## 30. A leitura pública da Fase 2 espera o `perfil-fase-2-leitura.sql` — **PENDENTE, e a ORDEM importa**
+
+**Uma colada só, e não apaga dado nenhum.** Troca a `aparencia_publica`
+de `returns table` para `returns jsonb` e cria a
+`estatisticas_publicas`.
+
+```
+Painel › SQL Editor › cole o arquivo inteiro › Run › leia o relatório
+```
+
+**⚠️ O app novo tem de estar no ar ANTES deste arquivo.** O
+`create or replace` do Postgres **não** muda o tipo de retorno de uma
+função — é preciso `drop` e `create`, e entre os dois há uma janela de
+segundos em que a estante pública de todo mundo responde erro.
+
+O `publicaService.js` já aceita **os dois formatos** (o array de uma
+linha da função velha e o objeto da nova), com teste próprio em
+`aparencia-publica-dois-formatos.test.js`. Então:
+
+| ordem | o que acontece |
+|---|---|
+| app → SQL | ✅ só a janela de segundos do próprio `drop/create` |
+| SQL → app | ❌ a estante pública quebra até alguém publicar o app |
+
+**O relatório do fim** deve vir assim:
+
+```
+aparencia_devolve | estatisticas             | anon_le_aparencia | anon_le_estatisticas
+------------------+--------------------------+-------------------+---------------------
+jsonb             | 1 função de estatísticas | t                 | f
+```
+
+O `anon_le_estatisticas` **falso** é o certo: quem abre pelo `?share=`
+não tem sessão, e a `pode_ver_estante` exige uma. Foi decisão sua na
+Etapa 0 — abrir exceção para o link significaria uma segunda porta com
+regra de visibilidade própria, e duas regras divergem.
+
+**O que a `estatisticas_publicas` devolve:** `total_capitulos`,
+`total_episodios`, `maior_maratona` e `maior_maratona_dia`. Números, e
+nunca uma linha de `leituras` — que é histórico privado, com uma linha
+por capítulo e hora, e continua fechada.
+
+**O fuso é argumento, e não detalhe.** O app calcula o dia com
+`diaLocal()`, que usa o relógio do navegador; agrupar por
+`date(created_at)` daria UTC. Medido no Postgres descartável: as mesmas
+leituras dão **10/03 em UTC e 09/03 em São Paulo**. Sem o argumento, a
+conta do banco e a do app discordariam para todo mundo que lê à noite no
+Brasil. Fuso inválido levanta exceção de propósito — um `coalesce` para
+UTC devolveria número errado em silêncio.
+
+**Duas coisas que a tabela real corrigiu no que eu tinha escrito:** a
+coluna é `created_at` (eu tinha escrito `criado_em`), e `delta` já tem
+`CHECK (delta > 0)` — então "delta negativo" não é caso de uso corrente,
+e o `having` que sobrou é cinto de segurança para dado antigo, porque a
+constraint é `NOT VALID` e nunca foi conferida contra o que já estava lá.
+
+**Conferido num Postgres 16 descartável:** roda limpo, roda duas vezes,
+o dono lê o próprio, estranho com estante pública lê, estranho com
+estante privada recebe zero, e o `anon` é **recusado na porta**
+("permission denied for function"). O `provas.sql` ganhou os casos e
+passa numa instalação limpa do zero.
