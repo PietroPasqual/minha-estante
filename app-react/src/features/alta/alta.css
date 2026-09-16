@@ -103,7 +103,7 @@
 }
 /* O foco é do CONTAINER (ver EmAlta.jsx): sem contorno visível, quem
    navega por teclado não sabe que chegou na tira que as setas rolam. */
-.populares-tira:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 4px; }
+.populares-tira:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; border-radius: 4px; }
 
 /* ---------- o cartão da tira é o TILE da estante ----------
    Ele era a última peça desta seção sem moldura: capa nua, texto solto
@@ -374,7 +374,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 800;
-  color: var(--red);
+  color: var(--acento);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -403,7 +403,7 @@
   background: var(--surface);
   padding: 8px 10px;
 }
-.bcat-campo:focus-within { outline: 3px solid var(--red); outline-offset: 2px; }
+.bcat-campo:focus-within { outline: 3px solid var(--acento); outline-offset: 2px; }
 .bcat-campo svg { width: 16px; height: 16px; flex: 0 0 auto; opacity: 0.65; }
 .bcat-input {
   flex: 1;
@@ -526,7 +526,7 @@
 .alta-tentar,
 .bcat-mais {
   border: none; background: none; padding: 0; font: inherit;
-  font-size: 12px; font-weight: 800; color: var(--red);
+  font-size: 12px; font-weight: 800; color: var(--acento);
   cursor: pointer; text-decoration: underline;
 }
 

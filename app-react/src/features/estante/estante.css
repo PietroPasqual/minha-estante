@@ -126,7 +126,7 @@
     border-radius: 8px;
     min-width: 0;
   }
-  .search:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(226,59,46,0.15); }
+  .search:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(var(--acento-rgb), 0.15); }
   .search::placeholder { color: rgba(var(--ink-rgb), 0.55); }
   .subbar {
     display: flex;
@@ -181,7 +181,7 @@
   .stats-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
   .chip-tipo svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
   .lc-tipo svg { width: 16px; height: 16px; display: block; color: var(--muted); }
-  .meta-titulo svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--red); }
+  .meta-titulo svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--acento); }
   .meta-editar svg { width: 14px; height: 14px; vertical-align: middle; }
   @media (hover: hover) {
     .stats-btn:hover { box-shadow: 2px 2px 0 var(--ink); }
@@ -344,7 +344,7 @@
      A diferença entre andando e batida não é só de cor: o rodapé troca
      a cobrança pelo troféu, então quem não separa vermelho de verde
      continua sabendo. */
-  .meta-progresso { font-size: 13px; font-weight: 800; color: var(--red); }
+  .meta-progresso { font-size: 13px; font-weight: 800; color: var(--acento); }
   /* Filho DIRETO: é o modo edição, em que o número troca de lugar com o
      botão e passa a ser ele quem encosta na direita. Dentro do
      `.meta-editar` o empurrão é do botão, não do número. */
@@ -382,7 +382,7 @@
   }
   .meta-fill {
     height: 100%; width: 0%;
-    background: var(--red);
+    background: var(--acento);
     border-radius: 999px;
     /* ---------- a segunda exceção do app, e por quê ----------
        Ela anima `width`, que o limite do redesenho não permite, e leva
@@ -557,7 +557,7 @@
     .lc-head > .lc-ord:nth-child(4) { text-align: center; }
     .lc-head > .lc-ord:nth-child(5),
     .lc-head > .lc-ord:nth-child(6) { text-align: right; }
-    .lc-ord:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .lc-ord:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
   }
   @media (hover: hover) and (min-width: 1200px) {
     .lc-ord:hover { color: var(--ink); }
@@ -827,7 +827,7 @@
     background: rgba(var(--paper-rgb), 0.55);
     overflow: hidden;
   }
-  .tile-prog div { height: 100%; background: var(--red); }
+  .tile-prog div { height: 100%; background: var(--acento); }
   /* ---------- pastas ---------- */
   .pasta {
     background: var(--surface);
@@ -1175,10 +1175,10 @@
   .capa-controles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
   .capa-ou { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; text-align: center; letter-spacing: 1px; }
   .btn-capa-limpar {
-    border: 2px solid var(--red);
+    border: 2px solid var(--acento);
     border-radius: 8px;
     background: var(--surface);
-    color: var(--red);
+    color: var(--acento);
     font-size: 12px;
     font-weight: 800;
     padding: 8px;
@@ -1222,7 +1222,7 @@
     cursor: pointer;
     transition: border-color var(--dur-curta), color var(--dur-curta);
   }
-  @media (hover: hover) { .btn-limpar:hover { border-color: var(--red); color: var(--red); } }
+  @media (hover: hover) { .btn-limpar:hover { border-color: var(--acento); color: var(--acento); } }
   .btn-limpar:active { transform: translate(1px, 1px); }
   /* Sem nada para limpar ele continua na tela, apagado: sumir e voltar
      mexeria o título de lugar a cada tecla digitada. */

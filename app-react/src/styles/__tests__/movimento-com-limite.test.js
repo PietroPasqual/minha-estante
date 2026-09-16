@@ -189,7 +189,7 @@ describe("movimento reduzido desliga o caminho, não o estado", () => {
       expect(r, `${sel} sumiu`).toBeTruthy();
       return r.corpo.replace(/\/\*[\s\S]*?\*\//g, " ");
     };
-    expect(corpo(".bnav-marca")).toMatch(/background:\s*var\(--red\)/);
+    expect(corpo(".bnav-marca")).toMatch(/background:\s*var\(--acento\)/);
     expect(corpo(".seg-marca")).toMatch(/background:\s*var\(--ink\)/);
     expect(corpo(".rail-item.ativo")).toMatch(/background:\s*var\(--ink\)/);
   });
