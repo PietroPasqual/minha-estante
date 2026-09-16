@@ -4,10 +4,8 @@ import * as perfilService from "../../../services/perfilService";
 import { useObrasAtivas } from "../../../hooks/useObrasAtivas";
 import { obraEmLeitura, posicaoEmTexto } from "../../../lib/lendoAgora";
 import { definirVisibilidade, estaOculto } from "../modulos";
-
-// Quantas obras cabem antes de a fileira virar parede. Não é um teto: é
-// o ponto em que ela passa a ser dobrável — mesmo desenho do "No ar".
-const LIMITE = 12;
+import Escolha from "../../../components/Escolha";
+import { rotulosUnicos } from "../../../lib/rotulos";
 
 // ---------- O "Lendo agora", em Configurações › Aparência ----------
 // Três respostas para UMA pergunta — "o que aparece aqui?" —, e por isso
@@ -20,6 +18,13 @@ const LIMITE = 12;
 // As duas primeiras moram em colunas diferentes do banco (`ordem_modulos`
 // e `lendo_agora`), e essa é justamente a razão de a tela NÃO as separar:
 // quem responde não deve precisar saber que são duas.
+//
+// ---------- eram chips, e viraram uma parede ----------
+// Uma fileira de botões funciona para cinco respostas. Numa estante de
+// 58 obras ela virou uma parede que empurrou o resto do painel para
+// baixo da dobra — o dono fotografou. O `Escolha` é o controle fechado
+// da casa (o mesmo do Título): mostra a resposta de agora e abre a lista
+// só quando alguém pede, com teclado e rolagem próprios.
 export default function LendoAgoraCard() {
   const { user, perfil, setPerfil, mostrarToast, leituras } = useCampos(
     "user",
@@ -30,7 +35,6 @@ export default function LendoAgoraCard() {
   );
   const obras = useObrasAtivas();
   const [salvando, setSalvando] = useState(false);
-  const [tudo, setTudo] = useState(false);
 
   const escolhida = (perfil && perfil.lendo_agora) || null;
   const oculto = estaOculto(perfil && perfil.ordem_modulos, "lendo-agora");
@@ -40,12 +44,22 @@ export default function LendoAgoraCard() {
   // saído de "lendo" depois. Sem essa segunda parte, uma obra pausada
   // deixaria de aparecer na fileira e a tela mostraria "Automática"
   // marcada enquanto o banco guarda outra coisa.
+  // Tudo o que está em leitura, mais a escolhida — mesmo que ela tenha
+  // saído de "lendo" depois. Sem essa segunda parte, uma obra pausada
+  // deixaria de aparecer na lista e a tela mostraria "Automática"
+  // enquanto o banco guarda outra coisa.
+  //
+  // Sem teto e sem "ver mais": a lista do `Escolha` rola sozinha (46vh),
+  // então cortar em doze só esconderia a décima terceira.
   const emLeitura = obras.filter((o) => o.status === "lendo");
   const lista = emLeitura.some((o) => o.id === escolhida)
     ? emLeitura
     : [...obras.filter((o) => o.id === escolhida), ...emLeitura];
-  const mostrar = tudo ? lista : lista.slice(0, LIMITE);
-  const resto = lista.length - mostrar.length;
+
+  // Duas listas paralelas: o `Escolha` fala por texto, e é aqui que o
+  // texto vira de volta a resposta.
+  const valores = ["oculto", "auto", ...lista.map((o) => o.id)];
+  const rotulos = rotulosUnicos(["Não mostrar", "Automática", ...lista.map((o) => o.name)]);
 
   // O que o módulo vai desenhar com a resposta de agora. É a MESMA
   // função do cartão do perfil, e não uma segunda conta: se as duas
@@ -107,51 +121,13 @@ export default function LendoAgoraCard() {
         progresso. Quem visita só vê se a sua estante estiver visível para essa pessoa.
       </p>
 
-      <div className="chips" role="group" aria-labelledby="g-lendo-agora">
-        <button
-          type="button"
-          className={`chip ${atual === "oculto" ? "on" : ""}`}
-          aria-pressed={atual === "oculto"}
-          disabled={salvando}
-          onClick={() => responder("oculto")}
-        >
-          Não mostrar
-        </button>
-        <button
-          type="button"
-          className={`chip ${atual === "auto" ? "on" : ""}`}
-          aria-pressed={atual === "auto"}
-          disabled={salvando}
-          onClick={() => responder("auto")}
-        >
-          Automática
-        </button>
-        {mostrar.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            className={`chip ${atual === o.id ? "on" : ""}`}
-            aria-pressed={atual === o.id}
-            disabled={salvando}
-            onClick={() => responder(o.id)}
-          >
-            {o.name}
-          </button>
-        ))}
-      </div>
-
-      {/* Mesmo botão do "No ar", e o `|| tudo` pelo mesmo motivo: aberta
-          a lista, `resto` é zero e sem ele não haveria como fechar. */}
-      {(resto > 0 || tudo) && (
-        <button
-          type="button"
-          className="btn-more"
-          onClick={() => setTudo(!tudo)}
-          aria-expanded={tudo}
-        >
-          {tudo ? "Ver menos" : `Ver mais ${resto} ${resto === 1 ? "obra" : "obras"}`}
-        </button>
-      )}
+      <Escolha
+        rotulo="O que aparece no Lendo agora"
+        valor={rotulos[Math.max(0, valores.indexOf(atual))]}
+        opcoes={rotulos}
+        desabilitado={salvando}
+        aoEscolher={(r) => responder(valores[rotulos.indexOf(r)])}
+      />
 
       {/* A prévia some junto com o bloco: dizer "vai aparecer X" embaixo
           de "Não mostrar" marcado seria a tela se contradizendo. */}

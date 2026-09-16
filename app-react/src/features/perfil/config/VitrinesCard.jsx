@@ -4,6 +4,8 @@ import * as perfilService from "../../../services/perfilService";
 import * as colecaoService from "../../../services/colecaoService";
 import { useObrasAtivas } from "../../../hooks/useObrasAtivas";
 import { definirVisibilidade, estaOculto } from "../modulos";
+import Escolha from "../../../components/Escolha";
+import { rotulosUnicos } from "../../../lib/rotulos";
 
 // ---------- As três vitrines, em Configurações › Aparência ----------
 // Um cartão só para as três porque elas respondem a mesma pergunta — "o
@@ -12,6 +14,16 @@ import { definirVisibilidade, estaOculto } from "../modulos";
 //
 // Cada grupo grava numa coluna diferente, e o "Não mostrar" de todos
 // grava na MESMA (`ordem_modulos`, pela divisa `ocultos` da Etapa 5).
+//
+// ---------- por que `Escolha` e não uma fileira de chips ----------
+// Porque a primeira versão era uma fileira, e numa estante de verdade
+// ela virou uma parede de botões que empurrou o resto do painel para
+// baixo da dobra. O `Escolha` é o controle fechado da casa: mostra a
+// resposta de agora e abre a lista só quando alguém pede.
+//
+// A maratona continua sendo um chip, e é de propósito: ela não escolhe
+// entre muitos, ela liga e desliga. Um controle de lista com duas
+// opções seria um clique a mais para dizer sim ou não.
 export default function VitrinesCard() {
   const { user, perfil, setPerfil, mostrarToast } = useCampos(
     "user",
@@ -80,13 +92,16 @@ export default function VitrinesCard() {
   // ---------- obra da vez ----------
   const aVez = (perfil && perfil.obra_da_vez) || null;
   const vezOculta = estaOculto(perfil && perfil.ordem_modulos, "obra-da-vez");
-  // A MESMA regra da vitrine de destaques, e pelo mesmo motivo: a lista
-  // inteira viraria uma parede de quinhentos botões. A ★ é o filtro que
-  // o app já ensina.
-  const favoritas = obras.filter((o) => o.favorite);
-  const opcoes = favoritas.some((o) => o.id === aVez)
-    ? favoritas
-    : [...obras.filter((o) => o.id === aVez), ...favoritas];
+  // A estante INTEIRA, em ordem alfabética. A vitrine de destaques
+  // oferece só as favoritas, e a razão daquela regra era a parede de
+  // botões — que o `Escolha` resolve. Aqui a escolha é de UMA obra, e
+  // obrigar a favoritar antes seria um passo que ninguém pediu.
+  const ativas = [...obras].sort((a, b) =>
+    String(a.name || "").localeCompare(String(b.name || ""), "pt-BR")
+  );
+  const vezValores = ["oculto", "nenhuma", ...ativas.map((o) => o.id)];
+  const vezRotulos = rotulosUnicos(["Não mostrar", "Nenhuma", ...ativas.map((o) => o.name)]);
+  const vezAtual = vezOculta ? "oculto" : aVez || "nenhuma";
 
   // ---------- maratona ----------
   const maratonaOculta = estaOculto(perfil && perfil.ordem_modulos, "maratona");
@@ -94,6 +109,24 @@ export default function VitrinesCard() {
   // ---------- lista em destaque ----------
   const emDestaque = (perfil && perfil.lista_destaque) || null;
   const listaOculta = estaOculto(perfil && perfil.ordem_modulos, "lista-destaque");
+  const listaValores = ["oculto", "nenhuma", ...(listas || []).map((c) => c.share_id)];
+  const listaRotulos = rotulosUnicos([
+    "Não mostrar",
+    "Nenhuma",
+    ...(listas || []).map((c) => c.nome),
+  ]);
+  const listaAtual = listaOculta ? "oculto" : emDestaque || "nenhuma";
+
+  // Uma resposta só para os dois grupos que escolhem entre muitos:
+  // "oculto" esconde, "nenhuma" limpa a coluna, e qualquer outra grava o
+  // id — ligando o bloco de volta, se estava desligado.
+  const responder = (id, coluna, valor) => {
+    if (valor === "oculto") {
+      esconder(id);
+      return;
+    }
+    mostrarModulo(id, { [coluna]: valor === "nenhuma" ? null : valor });
+  };
 
   return (
     <>
@@ -105,42 +138,18 @@ export default function VitrinesCard() {
           Uma obra em destaque no alto do seu perfil: capa grande, sua nota e um trecho da sua
           resenha. A resenha só aparece para você — quem visita vê a capa e a nota.
         </p>
-        {opcoes.length === 0 ? (
-          <p className="label-hint">
-            Toque na ★ de qualquer obra da sua estante e ela poderá entrar aqui.
-          </p>
+        {ativas.length === 0 ? (
+          <p className="label-hint">Sua estante ainda está vazia.</p>
         ) : (
-          <div className="chips" role="group" aria-labelledby="g-obra-da-vez">
-            <button
-              type="button"
-              className={`chip ${vezOculta ? "on" : ""}`}
-              aria-pressed={vezOculta}
-              disabled={salvando}
-              onClick={() => (vezOculta ? mostrarModulo("obra-da-vez") : esconder("obra-da-vez"))}
-            >
-              Não mostrar
-            </button>
-            {opcoes.map((o) => {
-              const escolhida = !vezOculta && aVez === o.id;
-              return (
-                <button
-                  key={o.id}
-                  type="button"
-                  className={`chip ${escolhida ? "on" : ""}`}
-                  aria-pressed={escolhida}
-                  disabled={salvando}
-                  // Tocar na que já está escolhida DESescolhe: sem isso
-                  // não haveria como voltar a não ter obra da vez sem
-                  // esconder o bloco inteiro, que é outra coisa.
-                  onClick={() =>
-                    mostrarModulo("obra-da-vez", { obra_da_vez: escolhida ? null : o.id })
-                  }
-                >
-                  {o.name}
-                </button>
-              );
-            })}
-          </div>
+          <Escolha
+            rotulo="Qual obra fica em destaque"
+            valor={vezRotulos[Math.max(0, vezValores.indexOf(vezAtual))]}
+            opcoes={vezRotulos}
+            desabilitado={salvando}
+            aoEscolher={(r) =>
+              responder("obra-da-vez", "obra_da_vez", vezValores[vezRotulos.indexOf(r)])
+            }
+          />
         )}
       </div>
 
@@ -178,38 +187,15 @@ export default function VitrinesCard() {
             e tocando em Publicar.
           </p>
         ) : (
-          <div className="chips" role="group" aria-labelledby="g-lista-destaque">
-            <button
-              type="button"
-              className={`chip ${listaOculta ? "on" : ""}`}
-              aria-pressed={listaOculta}
-              disabled={salvando}
-              onClick={() =>
-                listaOculta ? mostrarModulo("lista-destaque") : esconder("lista-destaque")
-              }
-            >
-              Não mostrar
-            </button>
-            {(listas || []).map((c) => {
-              const escolhida = !listaOculta && emDestaque === c.share_id;
-              return (
-                <button
-                  key={c.share_id}
-                  type="button"
-                  className={`chip ${escolhida ? "on" : ""}`}
-                  aria-pressed={escolhida}
-                  disabled={salvando}
-                  onClick={() =>
-                    mostrarModulo("lista-destaque", {
-                      lista_destaque: escolhida ? null : c.share_id,
-                    })
-                  }
-                >
-                  {c.nome}
-                </button>
-              );
-            })}
-          </div>
+          <Escolha
+            rotulo="Qual lista fica em destaque"
+            valor={listaRotulos[Math.max(0, listaValores.indexOf(listaAtual))]}
+            opcoes={listaRotulos}
+            desabilitado={salvando}
+            aoEscolher={(r) =>
+              responder("lista-destaque", "lista_destaque", listaValores[listaRotulos.indexOf(r)])
+            }
+          />
         )}
       </div>
     </>

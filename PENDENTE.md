@@ -32,7 +32,6 @@ trinta e duas seções para descobrir o que sobrou.
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
-| **Rodar o `perfil-fase-2.sql` de novo** | você (editor do painel) | [31](#31-o-perfil-fase-2sql-ganhou-duas-emendas-etapas-5-e-6-e-espera-uma-segunda-colada) — a divisa dos escondidos e o gatilho de posse |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 
 
@@ -2115,9 +2114,10 @@ O `anon_le_estatisticas` **falso** é o esperado, e não uma falha: quem
 abre pelo link `?share=` não tem sessão, e a `pode_ver_estante` exige
 uma. Decisão registrada na Etapa 0.
 
-**Com isto o banco está completo para a Fase 2** — com uma emenda de uma
-linha, que chegou na Etapa 5 e está no item [31](#31-o-perfil-fase-2sql-ganhou-duas-emendas-etapas-5-e-6-e-espera-uma-segunda-colada).
-Depois dela, a próxima migração só aparece na Etapa 10 (depoimentos),
+**Com isto o banco está completo para a Fase 2** — com duas emendas ao
+`perfil-fase-2.sql`, vindas das Etapas 5 e 6 e já rodadas: item
+[31](#31-o-perfil-fase-2sql-ganhou-duas-emendas-etapas-5-e-6--rodadas-em-16092026).
+Depois delas, a próxima migração só aparece na Etapa 10 (depoimentos),
 que é a única que cria tabela.
 
 ---
@@ -2191,7 +2191,32 @@ passa numa instalação limpa do zero.
 
 ---
 
-## 31. O `perfil-fase-2.sql` ganhou duas emendas (Etapas 5 e 6), e espera uma segunda colada
+## 31. ~~O `perfil-fase-2.sql` ganhou duas emendas (Etapas 5 e 6)~~ — RODADAS em 16/09/2026
+
+**Rodadas por você no painel, em 16/09/2026**, logo depois do merge do PR
+#302. O relatório veio com os dois verdadeiros:
+
+```
+aceita_ocultos | tem_gatilho
+---------------+-------------
+t              | t
+```
+
+Com isso o "Não mostrar" de qualquer módulo grava, e as três colunas de
+escolha (`lendo_agora`, `obra_da_vez`, `lista_destaque`) passaram a ter a
+trava de posse que o arquivo prometia desde a Etapa 1.
+
+**A próxima migração é a da Etapa 10** (depoimentos), que é a única que
+cria tabela. A mudança do `criar_denuncia` (para o texto do status entrar
+em `alvo_titulo`) e, se você decidir por ela, a função estreita do item
+32 vão junto — assim você roda SQL uma vez só.
+
+---
+
+<details>
+<summary>O item como estava antes de ser rodado</summary>
+
+### O `perfil-fase-2.sql` ganhou duas emendas (Etapas 5 e 6)
 
 **O que mudou.** Duas coisas, e nenhuma delas cria coluna, tabela ou
 toca dado:
@@ -2265,6 +2290,8 @@ de qualquer módulo, em Configurações › Aparência: o CHECK recusa a
 gravação com `23514`, e a tela diz, em português, que falta rodar o
 `supabase/perfil-fase-2.sql`. O gatilho é só uma trava a MAIS — sem ele
 nada quebra, só fica destravado. Nada some, nada fica pela metade.
+
+</details>
 
 ---
 

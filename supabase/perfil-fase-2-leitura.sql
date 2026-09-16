@@ -70,8 +70,19 @@ as $function$
     --
     -- `case` e não `where`: filtrar a linha inteira faria um status
     -- vencido levar junto a cor, o título e a vitrine.
-    'status_emoji',   case when p.status_expira_em > now() then p.status_emoji end,
-    'status_texto',   case when p.status_expira_em > now() then p.status_texto end,
+    --
+    -- `is null or` porque nulo passou a querer dizer "para sempre" (ver
+    -- a seção 5 do perfil-fase-2.sql). Sem esta metade, escolher "para
+    -- sempre" faria o status sumir para todo mundo menos para o dono —
+    -- o oposto do que o botão promete.
+    'status_emoji',   case
+                        when p.status_expira_em is null or p.status_expira_em > now()
+                        then p.status_emoji
+                      end,
+    'status_texto',   case
+                        when p.status_expira_em is null or p.status_expira_em > now()
+                        then p.status_texto
+                      end,
     'lendo_agora',    p.lendo_agora,
     'obra_da_vez',    p.obra_da_vez,
     'lista_destaque', p.lista_destaque,

@@ -13,9 +13,9 @@ import {
 
 const calcular = (id, agora) => new Date(prazoPorId(id).calcular(agora));
 
-describe("os quatro prazos", () => {
-  it("são quatro, com id e nome", () => {
-    expect(PRAZOS.map((p) => p.id)).toEqual(["hoje", "4h", "3d", "1s"]);
+describe("os cinco prazos", () => {
+  it("são cinco, com id e nome", () => {
+    expect(PRAZOS.map((p) => p.id)).toEqual(["hoje", "4h", "3d", "1s", "sempre"]);
     for (const p of PRAZOS) expect(p.nome).toBeTruthy();
   });
 
@@ -63,15 +63,21 @@ describe("os quatro prazos", () => {
     expect(seteDias - fim.getTime()).toBe(3600e3);
   });
 
-  it("todo prazo cai no futuro", () => {
+  it("todo prazo com data cai no futuro", () => {
     const agora = new Date("2026-03-10T12:00:00Z");
-    for (const p of PRAZOS) {
+    for (const p of PRAZOS.filter((x) => x.id !== "sempre")) {
       expect(new Date(p.calcular(agora)).getTime(), p.id).toBeGreaterThan(agora.getTime());
     }
   });
 
+  // Nulo, e não uma data em 2099: uma data distante seria um prazo de
+  // verdade, que o CHECK de sete dias do banco recusaria.
+  it("'para sempre' não calcula data nenhuma", () => {
+    expect(prazoPorId("sempre").calcular(new Date())).toBeNull();
+  });
+
   it("id desconhecido devolve nulo", () => {
-    expect(prazoPorId("para-sempre")).toBeNull();
+    expect(prazoPorId("nao-existe")).toBeNull();
   });
 });
 
@@ -215,5 +221,46 @@ describe("a sugestão da obra em Lendo agora", () => {
 
   it("sem obra não há sugestão", () => {
     for (const o of [null, undefined, {}, { name: "  " }]) expect(sugestaoDaObra(o)).toBeNull();
+  });
+});
+
+// ---------- "para sempre" ----------
+// O CHECK que exigia prazo caiu (ver a seção 5 do perfil-fase-2.sql), e
+// prazo nulo passou a querer dizer "não expira". O que estes casos
+// guardam é a fronteira: nulo é escolha, e não ausência de dado.
+describe("status para sempre", () => {
+  const agora = new Date("2026-03-10T12:00:00Z");
+
+  it("prazo nulo continua valendo", () => {
+    expect(
+      statusEmUso({ statusEmoji: "📖", statusTexto: "lendo", statusExpiraEm: null }, agora)
+    ).toEqual({ emoji: "📖", texto: "lendo" });
+  });
+
+  it("e continua valendo muito depois", () => {
+    const daqui10anos = new Date("2036-03-10T12:00:00Z");
+    expect(
+      statusEmUso({ statusEmoji: null, statusTexto: "para sempre" }, daqui10anos)
+    ).toBeTruthy();
+  });
+
+  // A regra que "para sempre" NÃO pode quebrar: um status com data no
+  // passado continua vencido. Se as duas coisas se confundissem, todo
+  // status expirado voltaria à tela.
+  it("data no passado continua vencendo", () => {
+    expect(
+      statusEmUso(
+        { statusEmoji: "📖", statusTexto: "lendo", statusExpiraEm: "2026-03-09T12:00:00Z" },
+        agora
+      )
+    ).toBeNull();
+  });
+
+  // Sem emoji e sem texto não há status, com ou sem prazo — é o que o
+  // botão "Limpar" grava.
+  it("vazio com prazo nulo não é status", () => {
+    expect(
+      statusEmUso({ statusEmoji: null, statusTexto: null, statusExpiraEm: null }, agora)
+    ).toBeNull();
   });
 });

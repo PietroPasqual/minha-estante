@@ -366,14 +366,20 @@ alter table public.perfis
       status_texto is null
       or (length(status_texto) between 1 and 60 and status_texto !~ '[\n\r]')
     ),
-  -- ---------- status sem prazo seria status para sempre ----------
-  -- E "para sempre" é justamente o que ele não é: a expiração é a razão
-  -- de a coluna existir separada da `bio`.
-  add constraint perfis_status_tem_prazo
-    check (
-      (status_texto is null and status_emoji is null)
-      or status_expira_em is not null
-    ),
+  -- ---------- o CHECK de prazo obrigatório CAIU, e é decisão ----------
+  -- Ele existia com este argumento: "status sem prazo seria status para
+  -- sempre, e para sempre é justamente o que ele não é — a expiração é a
+  -- razão de a coluna existir separada da bio".
+  --
+  -- O argumento continua verdadeiro no desenho e perdeu para o uso: o
+  -- dono pediu "para sempre" na primeira vez que usou o recurso. Agora
+  -- `status_expira_em` nulo quer dizer "não expira", e quem lê sabe
+  -- disso nos dois lados — o `case` da `aparencia_publica` e o
+  -- `statusEmUso` do app.
+  --
+  -- A linha do `drop constraint if exists` logo acima é o que TIRA a
+  -- trava de quem já rodou a versão antiga deste arquivo.
+  --
   -- Sete dias, contados na GRAVAÇÃO. Não é um CHECK sobre `now()` — isso
   -- tornaria a linha inválida com o passar do tempo, e um `update` em
   -- qualquer OUTRA coluna do perfil passaria a falhar por causa de um

@@ -194,3 +194,33 @@ describe("o que a tela mostra", () => {
     expect(container.querySelector(".selo-status")).toBeNull();
   });
 });
+
+// ---------- "para sempre" ----------
+// O prazo era obrigatório, com CHECK no banco. O dono pediu a opção na
+// primeira vez que usou o recurso; o que se guarda aqui é que ela grava
+// NULO — e não uma data distante, que o CHECK de sete dias recusaria.
+describe("o prazo para sempre", () => {
+  it("aparece entre os prazos", () => {
+    montar();
+    expect(botao("Para sempre")).toBeTruthy();
+  });
+
+  it("grava prazo nulo", async () => {
+    montar();
+    fireEvent.change(campoTexto(), { target: { value: "lendo sempre" } });
+    fireEvent.click(botao("Para sempre"));
+    fireEvent.click(botao("Publicar status"));
+    await waitFor(() => expect(salvarAparencia).toHaveBeenCalled());
+    const [, campos] = salvarAparencia.mock.calls[0];
+    expect(campos.status_texto).toBe("lendo sempre");
+    expect(campos.status_expira_em).toBeNull();
+  });
+
+  it("e o status publicado assim continua na tela", async () => {
+    montar({
+      perfil: { status_emoji: "📖", status_texto: "sempre lendo", status_expira_em: null },
+    });
+    render(<NomeComSelo nome="Ana" status={{ emoji: "📖", texto: "sempre lendo" }} />);
+    expect(screen.getAllByText("sempre lendo").length).toBeGreaterThan(0);
+  });
+});

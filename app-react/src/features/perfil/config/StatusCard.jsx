@@ -96,7 +96,8 @@ export default function StatusCard() {
         Status
       </span>
       <p className="label-hint">
-        Uma frase curta ao lado do seu nome, com prazo. Some sozinha quando o prazo acaba.
+        Uma frase curta ao lado do seu nome. Escolha um prazo e ela some sozinha quando ele acaba —
+        ou “para sempre”, e ela fica até você trocar.
       </p>
 
       {sugestao && (
@@ -169,7 +170,7 @@ export default function StatusCard() {
       <span className="rotulo-grupo" id="g-status-prazo">
         Some depois de
       </span>
-      <div className="chips grade-3" role="group" aria-labelledby="g-status-prazo">
+      <div className="chips grade-3 ultimo-largo" role="group" aria-labelledby="g-status-prazo">
         {PRAZOS.map((p) => (
           <button
             key={p.id}

@@ -5,8 +5,16 @@
 //
 // As travas de conteúdo moram no banco (`supabase/perfil-fase-2.sql`):
 // até 60 caracteres, uma linha só, emoji sem letra nem número, e prazo
-// obrigatório de no máximo 7 dias. Aqui ficam as decisões que o SQL não
-// tem como tomar — o fuso de quem escreve e o que é "um grafema".
+// de no máximo 7 dias QUANDO há prazo. Aqui ficam as decisões que o SQL
+// não tem como tomar — o fuso de quem escreve e o que é "um grafema".
+//
+// ---------- "para sempre" entrou depois, e a pedido ----------
+// A primeira versão exigia prazo, com um CHECK no banco, e o argumento
+// estava escrito aqui: um status sem prazo é uma segunda bio. O dono
+// pediu a opção assim que usou, e o argumento perdeu — ele continua
+// verdadeiro no desenho e não é mais forte do que querer usar. Prazo
+// nulo passou a significar "não expira", nos dois lados (o `case` da
+// `aparencia_publica` e o `statusEmUso` daqui).
 
 export const LIMITE_TEXTO = 60;
 
@@ -64,6 +72,15 @@ export const PRAZOS = [
     calcular: (agora = new Date()) =>
       new Date(agora.getTime() + 7 * 864e5 - MARGEM_MS).toISOString(),
   },
+  {
+    id: "sempre",
+    nome: "Para sempre",
+    // Nulo, e não uma data muito distante: uma data em 2099 seria um
+    // prazo de verdade que o CHECK de sete dias recusaria, e "para
+    // sempre" viraria um número escolhido por alguém. Ausência é a única
+    // forma honesta de dizer "não expira".
+    calcular: () => null,
+  },
 ];
 
 export const prazoPorId = (id) => PRAZOS.find((p) => p.id === id) || null;
@@ -98,13 +115,18 @@ export function statusVale(expiraEm, agora = new Date()) {
  */
 export function statusEmUso(de, agora = new Date()) {
   if (!de) return null;
-  // ---------- sem prazo não há status ----------
-  // O CHECK do banco garante isso na escrita, mas a leitura pública vem
-  // de uma função que devolve `null` no prazo (ver a seção 1 do
-  // `perfil-fase-2-leitura.sql`): de lá chegam emoji e texto sem
-  // `status_expira_em`, já filtrados. Tratar ausência como "vale para
-  // sempre" ressuscitaria justamente o que o banco acabou de cortar.
-  const semPrazo = de.statusExpiraEm === undefined;
+  // ---------- sem prazo, e as duas maneiras de não ter ----------
+  // `null` é a escolha "para sempre", gravada assim de propósito.
+  // `undefined` é a leitura pública, que NÃO manda o prazo: ela já
+  // filtrou no banco e devolve emoji e texto vazios para quem venceu
+  // (ver o `case` da seção 1 do `perfil-fase-2-leitura.sql`).
+  //
+  // As duas querem dizer a mesma coisa para esta função — "não há prazo
+  // para conferir aqui" —, e por isso o mesmo caminho serve. O que
+  // NUNCA acontece é um status vencido voltar por esta porta: pela
+  // leitura pública ele chega sem texto nenhum, e pelo perfil do dono
+  // chega com a data, que é conferida logo abaixo.
+  const semPrazo = de.statusExpiraEm === undefined || de.statusExpiraEm === null;
   if (!semPrazo && !statusVale(de.statusExpiraEm, agora)) return null;
   const emoji = de.statusEmoji || null;
   const texto = de.statusTexto || null;

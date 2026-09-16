@@ -4605,7 +4605,17 @@
      2 + 1 da grade de duas logo acima. */
   .chips.grade-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .chips.grade-3 .chip { justify-content: center; text-align: center; }
-  .chips.grade-3 > :last-child { grid-column: 1 / -1; }
+  /* ---------- o "atravessa" virou pedido, e não sorte de ser o último ----------
+     A regra era `.chips.grade-3 > :last-child`, escrita para a paleta.
+     Só que `grade-3` é a grade de TODO grupo de três colunas, e ela
+     alcançou a lista de insígnias: "Um mês de estante" — que é só a
+     última conquista desbloqueada, sem nada de especial — atravessava a
+     linha sozinha, com cara de botão importante. Fotografado pelo dono.
+
+     Agora quem atravessa PEDE para atravessar. É a mesma correção que
+     `.chips.grade-2` ainda não precisou: lá o `:nth-child(odd)` já
+     limita o caso ao número ímpar, que é quando o último fica órfão. */
+  .chips.grade-3.ultimo-largo > :last-child { grid-column: 1 / -1; }
   .chips.status-obra .chip,
   .chips.grade-2 .chip { justify-content: center; text-align: center; }
   .chip-tipo.on { background: var(--ink); color: var(--paper); }
@@ -5222,6 +5232,10 @@
        tira a folga de linha de base que deixaria a imagem 4px torta
        dentro do círculo. */
     .rail-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    /* Ver o comentário em perfil.css: `overflow: hidden` recorta o
+       `::after` que desenha a moldura, e quem passa a recortar é a foto. */
+    .rail-avatar[class*="moldura-"] { overflow: visible; }
+    .rail-avatar[class*="moldura-"] img { border-radius: inherit; }
 
     /* `min-width: 0` para o nome poder encolher: sem isto o item flex
        nasce com a largura do CONTEÚDO, e um nome comprido empurraria o
