@@ -20,7 +20,7 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem dezessete itens e a maioria já está riscada. Este
+A lista abaixo tem dezoito itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
 dezesseis seções para descobrir o que sobrou.
 
@@ -32,6 +32,7 @@ dezesseis seções para descobrir o que sobrou.
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **Rodar o `aparencia-perfil.sql`** | você (editor do painel) | [23](#23-a-personalização-da-estante-espera-o-aparencia-perfilsql) — o passo 1.1 conta antes de o 1.2 apagar |
+| **O teto do bundle, estourado** | você (decidir: subir ou cortar) | [24](#24-o-orçamento-do-bundle-está-vermelho-e-não-foi-esta-entrega-que-o-quebrou) — vermelho desde o PR #290 |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -91,6 +92,7 @@ fato que precisa de dono.
 | os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
+| o bundle cabe no teto do `orcamento.json` | **não** — 332,5 kB contra um teto de 324,2 | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 24 |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
 contagem de tabelas do repositório), e foram reconferidas em 10/09. As
@@ -1573,3 +1575,57 @@ duas vezes sem reclamar, e as quatro travas recusam o que devem (cor
 fora da paleta, cinco destaques, destaque repetido, título inventado)
 aceitando o que devem. O `instalacao/provas.sql` ganhou esses casos mais
 a prova de que a conta B não pinta o perfil de A — e passa.
+
+---
+
+## 24. O orçamento do bundle está vermelho, e não foi esta entrega que o quebrou
+
+`npm run orcamento` falha hoje, na `main` e nesta entrega. É decisão sua:
+subir o teto, ou cortar peso. Eu não subi por conta própria — o
+`app-react/orcamento.json` diz, no próprio corpo, que subir o teto "tem
+de ser uma linha visível no diff, com o motivo no commit que a sobe", e
+o motivo principal não é meu.
+
+**As medições, todas com `npm run build && npm run orcamento` nesta
+árvore, gzip nível 9:**
+
+| commit | bundle | teto | situação |
+|---|---|---|---|
+| `7422889` (PR #285) | 323,4 kB | 324,2 kB | ✅ passava, com 0,8 kB de folga |
+| `d59c284` (PR #290) | 328,1 kB | 324,2 kB | ❌ estourou em 3,9 kB |
+| `6cb5303` (PR #291, a `main` de hoje) | 328,3 kB | 324,2 kB | ❌ estourou em 4,1 kB |
+| esta entrega | 332,5 kB | 324,2 kB | ❌ estoura em 8,3 kB |
+
+Ou seja: **o teto foi rompido pelo PR #290** ("Reorganiza Configurações
+em índice e painéis"), que gastou 4,7 kB, e ninguém reparou. A
+personalização acrescenta outros 4,2 kB por cima.
+
+**Por que carregar o painel de forma adiada não resolve.** Foi a
+primeira coisa que tentei, e a régua não mede isso: o `orcamento.js`
+soma **toda** a pasta `dist/assets`, pedaço adiado incluído — o
+cabeçalho dele explica por quê ("ninguém baixa os 29 arquivos de uma
+vez" é dito como ressalva, não como desconto). O painel já viaja no
+pedaço do Perfil, que já era adiado.
+
+**O que os 4,2 kB desta entrega compraram:** a paleta de 12 cores com as
+duas variações, a vitrine de destaques (componente, regra de resolução e
+CSS), o selo de título em seis telas, o painel de configuração com
+reordenação por teclado e prévia, e a leitura de aparência por pessoa.
+O próprio `orcamento.json` chama 6,8 kB de "a ordem de uma feature média
+deste app".
+
+**As três saídas, e o que cada uma custa:**
+
+1. **Subir o teto para ~340.000** — uma linha no `orcamento.json` mais o
+   motivo. Devolve ~7 kB de espaço. É o que o arquivo já fez duas vezes,
+   com o registro de cada uma.
+2. **Investigar o PR #290** — 4,7 kB para reorganizar uma tela em
+   painéis é bastante, e pode haver duplicação ali. Devolve o teto ao
+   verde sem mexer em nada desta entrega.
+3. **Deixar vermelho** — o CI continua falhando em toda PR, e a trava
+   deixa de ser trava: quando todo mundo aprende a ignorá-la, ela não
+   avisa mais nada. É a pior das três, e é a que está valendo agora.
+
+**Minha recomendação é a 2 antes da 1**: o teto existe para perguntar "o
+que engordou?", e a resposta desta vez tem nome e data. Subir o teto sem
+olhar o #290 é responder à pergunta apagando-a.
