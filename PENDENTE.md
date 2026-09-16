@@ -92,6 +92,7 @@ fato que precisa de dono.
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
 | o bundle cabe no teto do `orcamento.json` | **não** — 332,5 kB contra um teto de 324,2 | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 24 |
+| o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | somar os `/assets/*.js` e `*.css` que o `dist/index.html` referencia, com gzip -9 | 24 |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
 contagem de tabelas do repositório), e foram reconferidas em 10/09. As
@@ -1640,6 +1641,57 @@ cabeçalho dele explica por quê ("ninguém baixa os 29 arquivos de uma
 vez" é dito como ressalva, não como desconto). O painel já viaja no
 pedaço do Perfil, que já era adiado.
 
+### O que o #290 engordou, medido (16/09/2026)
+
+Não há duplicação nem acidente: são 4,8 kB de código de recurso, e quase
+tudo num pedaço ADIADO.
+
+| pedaço | antes | depois | diferença |
+|---|---|---|---|
+| `Perfil.js` | 21,8 kB | 24,9 kB | **+3,1 kB** |
+| `useStore.js` | 32,7 | 33,1 | +0,4 |
+| `index.css` | 22,1 | 22,6 | +0,4 |
+| `perfil.css` | 3,1 | 3,5 | +0,4 |
+| `index.js` | 39,1 | 39,5 | +0,4 |
+
+São os seis painéis, o índice, o `termos.js` (171 linhas de índice de
+busca) e o `useSalvarConta.js`. É uma tela de Configurações inteira
+reorganizada — o preço parece caro porque a régua o cobra por inteiro,
+e não porque alguém foi descuidado.
+
+### E a medição que muda a conversa
+
+O `dist/assets` inteiro não é o que alguém baixa. Medindo só o que o
+`index.html` pede antes de qualquer navegação — o script de entrada,
+os `modulepreload` e as folhas —, com a mesma régua de gzip nível 9:
+
+| commit | o que o navegador baixa ao abrir | a pasta inteira (o que o teto mede) |
+|---|---|---|
+| `7422889` (antes do #290) | 235,2 kB | 323,4 kB |
+| `d59c284` (com o #290) | **236,4 kB** (+1,2) | 328,1 kB (+4,7) |
+| a personalização | **237,4 kB** (+1,0) | 332,5 kB (+4,4) |
+
+**O app ficou 2,2 kB mais pesado para quem abre o site; o teto está
+cobrando 9,1 kB.** A diferença é toda pedaço adiado — a tela de
+Configurações e a do Perfil, que só descem para quem as abre.
+
+Isso expõe um defeito do próprio desenho da trava, e ele é o contrário
+do que se quer: **dividir o código em pedaços não melhora o número em
+nada**. Mover peso para um pedaço adiado — que é exatamente o conselho
+que o repositório dá a si mesmo em outros lugares — deixa a régua
+parada. Uma trava que não recompensa a coisa certa vira uma trava que
+todo mundo aprende a ignorar, que é o cenário 3 abaixo.
+
+**Como reconferir esta medição:**
+
+```bash
+cd app-react && npm run build
+# a pasta inteira (o que o teto mede hoje)
+npm run orcamento
+# o que o navegador baixa ao abrir: some os arquivos que o
+# dist/index.html referencia em <script src> e <link href>
+```
+
 **O que os 4,2 kB desta entrega compraram:** a paleta de 12 cores com as
 duas variações, a vitrine de destaques (componente, regra de resolução e
 CSS), o selo de título em seis telas, o painel de configuração com
@@ -1659,6 +1711,19 @@ deste app".
    deixa de ser trava: quando todo mundo aprende a ignorá-la, ela não
    avisa mais nada. É a pior das três, e é a que está valendo agora.
 
-**Minha recomendação é a 2 antes da 1**: o teto existe para perguntar "o
-que engordou?", e a resposta desta vez tem nome e data. Subir o teto sem
-olhar o #290 é responder à pergunta apagando-a.
+**A recomendação mudou depois de eu medir, e vale dizer o que ela era.**
+Antes das medições acima ela era "olhar o #290 antes de subir o teto",
+porque 4,7 kB para reorganizar uma tela cheirava a duplicação. Olhei: não
+é. São seis painéis, um índice de busca e um hook de salvamento, num
+pedaço adiado.
+
+**A recomendação agora é a 1, com um acréscimo:** subir o teto para
+~340.000 E acrescentar ao `orcamento.js` um segundo número, o da
+ENTRADA, que é o que uma pessoa baixa ao abrir o site. Não para
+substituir o primeiro — o total ainda diz "quanto código existe", e isso
+importa — mas para a trava parar de tratar como iguais um kilobyte que
+todo mundo baixa e um que só quem abre Configurações baixa.
+
+Sem esse segundo número, a próxima feature adiada vai bater no teto
+outra vez, e a resposta certa vai continuar sendo "sobe o teto" — que é
+uma trava dizendo sempre sim.
