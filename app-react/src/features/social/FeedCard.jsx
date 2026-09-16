@@ -6,6 +6,7 @@ import FeedPostCorpo from "./FeedPostCorpo";
 import NomeComSelo from "../../components/NomeComSelo";
 import { estiloDeAcento } from "../../lib/paletaPerfil";
 import Avatar from "../../components/Avatar";
+import { insigniasGuardadas } from "../../lib/insignias";
 
 const ABAS = [
   { id: "para-voce", label: "Para você" },
@@ -145,6 +146,12 @@ export default function FeedCard() {
   const molduraDe = (uid) =>
     (uid === (user && user.id) ? perfil && perfil.moldura : nomes[uid] && nomes[uid].moldura) ||
     null;
+  // Guardadas, e não recalculadas, pelo mesmo motivo da moldura: as
+  // obras e leituras de outra pessoa não estão aqui.
+  const insigniasDe = (uid) =>
+    insigniasGuardadas(
+      uid === (user && user.id) ? perfil && perfil.insignias : nomes[uid] && nomes[uid].insignias
+    );
 
   return (
     <section className="perfil-card feed-card">
@@ -256,6 +263,7 @@ export default function FeedCard() {
               const corpo = (
                 <FeedPostCorpo
                   moldura={molduraDe(origem.user_id)}
+                  insignias={insigniasDe(origem.user_id)}
                   userId={origem.user_id}
                   nome={nome}
                   avatarUrl={avatarUrl}
@@ -304,6 +312,7 @@ export default function FeedCard() {
                             nome={nome}
                             titulo={titulo}
                             cor={cor}
+                            insignias={insigniasDe(origem.user_id)}
                             classeNome="feed-post-nome"
                           />
                         </div>

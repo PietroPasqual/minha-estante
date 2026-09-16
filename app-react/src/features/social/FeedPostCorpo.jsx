@@ -28,6 +28,7 @@ export default function FeedPostCorpo({
   titulo,
   cor,
   moldura,
+  insignias = [],
 }) {
   const { abrirPerfilDoPost } = useCampos("abrirPerfilDoPost");
   const trecho = resenhaTrecho && <p className="feed-legenda">"{resenhaTrecho}"</p>;
@@ -48,7 +49,13 @@ export default function FeedPostCorpo({
     <>
       <Avatar classe="feed-avatar" url={avatarUrl} nome={nome} moldura={moldura} cor={cor} />
       <div className="feed-post-quem">
-        <NomeComSelo nome={nome} titulo={titulo} cor={cor} classeNome="feed-post-nome" />
+        <NomeComSelo
+          nome={nome}
+          titulo={titulo}
+          cor={cor}
+          insignias={insignias}
+          classeNome="feed-post-nome"
+        />
         <span className="feed-post-tempo mono">{tempoRel(quando)}</span>
       </div>
     </>

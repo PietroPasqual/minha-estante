@@ -16,6 +16,7 @@ import "../perfil/perfil.css";
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
 import Avatar from "../../components/Avatar";
+import { insigniasGuardadas } from "../../lib/insignias";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
 const TIPOS_MANGA = ["manga", "livro"];
@@ -276,6 +277,7 @@ export default function PerfilAmigo() {
                 className="empilhado"
                 nome={nome}
                 titulo={aparencia.titulo || info.titulo || null}
+                insignias={insigniasGuardadas(aparencia.insignias || info.insignias)}
               />
             </h2>
             {/* Um botão que abre uma tela vazia é pior do que um botão

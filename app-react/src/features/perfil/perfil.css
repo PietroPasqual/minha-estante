@@ -1268,3 +1268,43 @@
   font-family: var(--mono);
   color: var(--muted);
 }
+
+/* ---------- a lista das insígnias escolhidas ----------
+   `<ol>` e não `<ul>`: a ordem é informação aqui, e não arrumação — só a
+   primeira aparece em tela estreita. Um leitor de tela anuncia "item 1
+   de 3", que é exatamente o que se precisa saber. */
+.insignias-escolhidas {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.insignia-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 2px solid var(--linha);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.insignia-emo {
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Come o espaço que sobra e encolhe com reticências, para os três botões
+   nunca saírem da linha em 320px. */
+.insignia-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -5,6 +5,7 @@ import NomeComSelo from "../../components/NomeComSelo";
 import { estiloDeAcento } from "../../lib/paletaPerfil";
 import "./social.css";
 import Avatar from "../../components/Avatar";
+import { insigniasGuardadas } from "../../lib/insignias";
 
 // ---------- Gente com gosto parecido ----------
 // Até aqui, o único jeito de achar alguém no app era digitar o @nick de
@@ -83,7 +84,12 @@ export default function SugestoesCard() {
                 cor={cor}
               />
               <span className="sugestao-texto">
-                <NomeComSelo nome={nome} titulo={info.titulo || null} classeNome="sugestao-nome" />
+                <NomeComSelo
+                  nome={nome}
+                  titulo={info.titulo || null}
+                  insignias={insigniasGuardadas(info.insignias)}
+                  classeNome="sugestao-nome"
+                />
                 {/* O número é o que a função contou, e a frase diz
                     exatamente isso. "Talvez você conheça" seria um
                     palpite que ninguém fez. */}

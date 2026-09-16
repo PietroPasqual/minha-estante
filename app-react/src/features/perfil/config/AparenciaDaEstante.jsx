@@ -9,6 +9,7 @@ import NomeComSelo from "../../../components/NomeComSelo";
 import Avatar from "../../../components/Avatar";
 import { calcularStats } from "../../../lib/conquistas";
 import { molduraEmUso } from "../../../lib/molduras";
+import { insigniasEmUso } from "../../../lib/insignias";
 
 // ---------- Painel: a sua estante para quem visita ----------
 // Um grupo SEPARADO do "Tema", e a separação é o ponto do desenho. O
@@ -143,6 +144,7 @@ export default function AparenciaDaEstante() {
             className="empilhado"
             nome={nome}
             titulo={perfil?.titulo || null}
+            insignias={insigniasEmUso(perfil?.insignias, stats)}
             classeNome="aparencia-previa-nome"
           />
         </div>

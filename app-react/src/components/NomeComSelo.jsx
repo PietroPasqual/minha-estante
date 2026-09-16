@@ -1,4 +1,5 @@
 import { estiloDeAcento } from "../lib/paletaPerfil";
+import { desenharInsignias, INSIGNIAS_EM_TELA_ESTREITA } from "../lib/insignias";
 
 // ---------- O nome de alguém, com o título escolhido por ela ----------
 // O título saiu do cabeçalho do próprio dono e passou a aparecer ao lado
@@ -29,6 +30,10 @@ export default function NomeComSelo({
   nome,
   titulo,
   cor,
+  // Já filtradas por quem chama: o dono passa pelo `insigniasEmUso`
+  // (recalcula), quem visita pelo `insigniasGuardadas` (não recalcula).
+  // Este componente desenha, não decide.
+  insignias = [],
   className = "",
   classeNome = "",
   // O `#user-name` da estante pública é alvo de CSS (tamanho, caixa
@@ -37,6 +42,7 @@ export default function NomeComSelo({
   idNome,
 }) {
   const estilo = estiloDeAcento(cor);
+  const desenhadas = desenharInsignias(insignias);
 
   return (
     <span
@@ -56,6 +62,30 @@ export default function NomeComSelo({
             {titulo}
           </span>
         </>
+      )}
+      {/* ---------- o emoji sozinho não diz nada a quem ouve ----------
+          Um leitor de tela anuncia "🏆" como "troféu" — o nome da
+          FIGURA, não o da conquista. Por isso cada insígnia carrega
+          `aria-label` com o nome de verdade, e o emoji vira decoração.
+          O `title` é o mesmo texto para quem usa o ponteiro.
+
+          O `role="img"` é o que faz o `aria-label` valer num `<span>`:
+          sem ele, um elemento genérico com rótulo é ignorado por parte
+          dos leitores. */}
+      {desenhadas.length > 0 && (
+        <span className="selo-insignias">
+          {desenhadas.map((i, n) => (
+            <span
+              key={i.id}
+              className={`selo-insignia ${n >= INSIGNIAS_EM_TELA_ESTREITA ? "so-em-tela-larga" : ""}`}
+              role="img"
+              aria-label={`Insígnia: ${i.nome}`}
+              title={`Insígnia: ${i.nome}`}
+            >
+              {i.emo}
+            </span>
+          ))}
+        </span>
       )}
     </span>
   );

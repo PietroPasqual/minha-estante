@@ -83,6 +83,10 @@ const APARENCIA_DE_ANA = {
   // deixaria a cor do cartão vazar entre os anéis e o par leria como um
   // anel grosso sujo. Se esse defeito voltar, é nesta foto que aparece.
   moldura: "anel-duplo",
+  // Três, que é o limite — e a foto de 360px prova o corte: só a
+  // primeira aparece, porque três emoji ao lado de "Ana Carolina" num
+  // card de feed não cabem sem quebrar o nome em duas linhas.
+  insignias: ["rato-de-biblioteca", "coruja", "critico"],
 };
 
 const PERFIL_ANA = {

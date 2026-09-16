@@ -102,3 +102,45 @@ describe("o catálogo e o CSS não divergem em número", () => {
     expect(MOLDURAS).toHaveLength(8);
   });
 });
+
+// ============================================================
+//  As insígnias — Etapa 3
+// ============================================================
+// ---------- por que ficha, e não emoji solto ----------
+// A primeira versão era o emoji cru a 13px. Na foto do perfil ele virou
+// um ponto colorido ao lado de um selo com contorno de tinta e sombra
+// dura, e o dono disse o que a foto mostrava: "parecem pequenas e sem
+// graça". O problema não era o tamanho — era não pertencer.
+//
+// Neste app tudo que é conquista tem moldura. Este teste guarda que a
+// insígnia continua tendo a dela.
+describe("a insígnia tem a moldura da casa", () => {
+  const global = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+  const regras = analisarCss(global);
+  const ficha = regras
+    .filter((r) => r.sel === ".selo-insignia")
+    .map((r) => r.corpo.replace(/\/\*[\s\S]*?\*\//g, " "))
+    .join("\n");
+
+  it("tem contorno de tinta", () => {
+    expect(ficha, "sem contorno ela vira sujeira na tela").toMatch(/border:[^;]*var\(--ink\)/);
+  });
+
+  it("tem sombra dura, como o selo do título", () => {
+    expect(ficha).toMatch(/box-shadow:[^;]*var\(--ink\)/);
+  });
+
+  it("e é grande o bastante para se ver", () => {
+    const m = ficha.match(/width:\s*(\d+(?:\.\d+)?)px/);
+    expect(m, "a ficha perdeu a largura").toBeTruthy();
+    expect(Number(m[1])).toBeGreaterThanOrEqual(20);
+  });
+
+  // Três fichas na mesma inclinação viram um bloco; alternadas, leem como
+  // três coisas. É o mesmo recurso das alças dos módulos.
+  it("a fileira alterna a inclinação", () => {
+    expect(ficha).toMatch(/transform:\s*rotate\(-?\d/);
+    const par = regras.find((r) => r.sel === ".selo-insignia:nth-child(2n)");
+    expect(par, "sem a alternância a fileira vira um bloco só").toBeTruthy();
+  });
+});
