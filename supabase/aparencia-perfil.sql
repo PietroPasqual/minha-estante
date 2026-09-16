@@ -18,10 +18,28 @@
 --  Porque ele deixa de ser privado NESTA mesma entrega, e isso muda o
 --  que o banco precisa garantir. Ver a seção 1.
 --
---  ---------- como rodar ----------
---  Cole no editor SQL do painel e execute. Pode rodar mais de uma vez.
---  A seção 1 MOSTRA o que vai mudar antes de mudar — leia aquele
---  resultado antes de seguir.
+--  ---------- como rodar, e por que em DUAS coladas ----------
+--  O editor do painel mostra o resultado do ÚLTIMO comando, e só dele —
+--  está escrito no `previa-do-link.sql`, que pagou para descobrir. Colar
+--  este arquivo inteiro de uma vez faria o `select` da seção 1.1, que
+--  existe para você ver o que vai ser apagado, sumir atrás do relatório
+--  da seção 6. O aviso viria depois do estrago.
+--
+--  Então:
+--
+--    1ª colada — só a SEÇÃO 1.1, que é o bloco entre as duas linhas
+--                `=== CORTE ===` logo abaixo dela. Ela só LÊ, e o
+--                resultado diz quantos perfis vão perder o título.
+--                Se o número surpreender, pare aqui.
+--
+--    2ª colada — o arquivo inteiro (a 1.1 de novo não faz mal: ela lê).
+--
+--  Quem colar tudo de uma vez mesmo assim não fica sem a informação: a
+--  1.2 avisa por `raise notice` quantas linhas zerou, e a notice aparece
+--  no painel do lado do resultado. Ela só chega DEPOIS, e é por isso que
+--  a primeira colada existe.
+--
+--  Pode rodar mais de uma vez: é idempotente.
 -- ============================================================
 
 
@@ -60,6 +78,9 @@
 -- Este `select` não muda nada. Ele existe para você ver quantas linhas
 -- a limpeza da 1.2 vai zerar, e quais — no estilo do passo 1 do
 -- `finalizadas-no-fim.sql`. Se o número surpreender, pare aqui.
+--
+-- ============================ CORTE ============================
+-- É ESTE o bloco da primeira colada (ver "como rodar", no cabeçalho).
 select
   count(*)                                             as perfis_com_titulo_invalido,
   coalesce(string_agg(distinct titulo, ' | '), '—')    as titulos_que_serao_apagados
@@ -110,11 +131,21 @@ where titulo is not null
     'Precavido',
     'Coruja'
   );
+-- ========================== FIM DO CORTE ==========================
 
 -- ---------- 1.2 os títulos antigos fora da lista viram nulo ----------
 -- Nulo é o padrão ("Leitor"), então ninguém fica sem selo: fica com o
 -- de sempre. Sem esta limpeza o `add constraint` da 1.3 falharia na
 -- primeira linha fora da lista, e o arquivo inteiro pararia no meio.
+-- ---------- e por que um `do`, para um `update` de uma linha ----------
+-- Pelo `raise notice`. Um `update` solto devolve "UPDATE 3" no lugar
+-- onde o painel mostra só o ÚLTIMO comando — ou seja, em lugar nenhum,
+-- para quem colou o arquivo inteiro. A notice sobrevive a isso: ela sai
+-- no log do painel, ao lado do resultado, e diz o que foi apagado mesmo
+-- quando o `select` da 1.1 ficou escondido atrás do relatório da 6.
+do $$
+declare apagados integer;
+begin
 update public.perfis
    set titulo = null
  where titulo is not null
@@ -163,6 +194,13 @@ update public.perfis
     'Precavido',
     'Coruja'
    );
+  get diagnostics apagados = row_count;
+  if apagados > 0 then
+    raise notice 'titulo: % perfil(is) tinham um titulo fora da lista de conquistas e voltaram ao padrao Leitor', apagados;
+  else
+    raise notice 'titulo: nenhum perfil tinha titulo fora da lista — nada foi apagado';
+  end if;
+end $$;
 
 -- ---------- 1.3 a trava ----------
 -- A lista é a MESMA de `CONQUISTAS`, em `app-react/src/lib/conquistas.js`,

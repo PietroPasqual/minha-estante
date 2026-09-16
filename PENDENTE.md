@@ -1504,12 +1504,21 @@ dizer nada a ninguém.
 painel. **Leia o resultado do primeiro `select` antes de seguir** — o
 passo 1.2 apaga dado.
 
-**O comando, exatamente este:**
+**O comando, e são DUAS coladas.** O editor do painel mostra o resultado
+do último comando e só dele (está escrito no `previa-do-link.sql`, que
+pagou para descobrir), então colar o arquivo inteiro de uma vez faria o
+`select` que conta os títulos a apagar sumir atrás do relatório do fim —
+o aviso chegaria depois do estrago.
 
 ```
-Painel do Supabase › SQL Editor › cole o conteúdo de
-supabase/aparencia-perfil.sql › Run
+1ª  Painel › SQL Editor › cole SÓ o bloco entre as linhas
+    `=== CORTE ===` da seção 1.1 › Run › leia o número
+2ª  Painel › SQL Editor › cole o arquivo inteiro › Run
 ```
+
+Quem colar tudo de uma vez mesmo assim não fica sem a informação: a
+seção 1.2 avisa por `raise notice` quantas linhas zerou. Ela só chega
+depois, e é por isso que a primeira colada existe.
 
 Ou, do terminal, com a URL do banco:
 
