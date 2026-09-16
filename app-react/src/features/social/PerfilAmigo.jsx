@@ -7,6 +7,9 @@ import { relacaoCom, acaoDeSeguir, podeVerEstante } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
 import DestaquesCard from "../perfil/DestaquesCard";
 import LendoAgoraCard from "../perfil/LendoAgoraCard";
+import ObraDaVezCard from "../perfil/ObraDaVezCard";
+import MaratonaCard from "../perfil/MaratonaCard";
+import ListaDestaqueCard from "../perfil/ListaDestaqueCard";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
@@ -350,6 +353,18 @@ export default function PerfilAmigo() {
         />
       )}
 
+      {/* Sem `aoAbrir`, então vazio é invisível: ninguém abre o perfil
+          de outra pessoa para ler que ela não escolheu nada. E a resenha
+          não chega aqui — a `estante_do_perfil` não devolve a coluna —,
+          então o que sai é capa e nota. */}
+      {verEstante && (
+        <ObraDaVezCard
+          obras={obras}
+          escolhida={aparencia.obraDaVez}
+          ordem={aparencia.ordemModulos}
+        />
+      )}
+
       {!verEstante ? (
         <section className="perfil-card">
           {/* Diz o que ESTA pessoa escolheu, e não "você não tem
@@ -411,6 +426,21 @@ export default function PerfilAmigo() {
               </div>
             )}
           </section>
+
+          {/* ---------- as vitrines do acervo ----------
+              `leituras` vazio de novo: o histórico com hora é privado, e
+              por isso a maratona de quem se visita vem do banco (a
+              `estatisticas_publicas`, atrás da mesma `pode_ver_estante`)
+              e sem a lista de obras do dia. `meu` falso: lista
+              despublicada some em silêncio para quem visita, e só o dono
+              recebe o aviso. */}
+          <MaratonaCard
+            dono={amigoPerfilAberto.id}
+            obras={obras}
+            leituras={[]}
+            ordem={aparencia.ordemModulos}
+          />
+          <ListaDestaqueCard share={aparencia.listaDestaque} ordem={aparencia.ordemModulos} />
 
           {/* ---------- as listas ----------
               O cartão só existe quando há lista: quem não publicou

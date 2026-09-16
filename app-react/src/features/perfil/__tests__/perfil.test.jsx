@@ -4,6 +4,10 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 // Serviços trocados por dublês: este teste verifica a INTERFACE (dados
 // reais vindos do estado global), não a rede.
 vi.mock("../../../services/socialService", () => ({
+  // A `MaratonaCard` do Perfil pergunta por ela. O dublê tem de ter a
+  // mesma superfície do módulo: uma chave a menos aqui não é "não
+  // usada", é `undefined()` derrubando a árvore inteira.
+  estatisticasDe: vi.fn(async () => null),
   outroLado: (amizade, meuId) => (amizade.de === meuId ? amizade.para : amizade.de),
   listarAmizades: vi.fn(async () => []),
   listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),

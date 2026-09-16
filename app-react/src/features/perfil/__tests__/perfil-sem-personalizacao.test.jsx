@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 vi.mock("../../../services/socialService", () => ({
+  // A `MaratonaCard` do Perfil pergunta por ela. O dublê tem de ter a
+  // mesma superfície do módulo: uma chave a menos aqui não é "não
+  // usada", é `undefined()` derrubando a árvore inteira.
+  estatisticasDe: vi.fn(async () => null),
   outroLado: (a, m) => (a.de === m ? a.para : a.de),
   listarAmizades: vi.fn(async () => []),
   listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),

@@ -288,6 +288,8 @@ em 360×800 e 1440×900.
 | `publica` | a estante aberta por link, sem conta nenhuma |
 | `config` | Configurações › Aparência, onde a escolha é feita |
 | `lendo` | o módulo "Lendo agora" (Etapa 5), que fica longe do topo e precisa de rolagem |
+| `davez` | a "Obra da vez" (Etapa 6), com a nota grande e a citação da resenha |
+| `vitrines` | a "Maior maratona" e a "Lista em destaque", no fim do acervo |
 
 Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho
 do app, então qualquer lugar que mude de cor sem dever denuncia na foto.

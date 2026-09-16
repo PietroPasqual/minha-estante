@@ -5,6 +5,9 @@ import StreakCard from "./StreakCard";
 import TituloCard from "./TituloCard";
 import NoArCard from "./NoArCard";
 import LendoAgoraCard from "./LendoAgoraCard";
+import ObraDaVezCard from "./ObraDaVezCard";
+import MaratonaCard from "./MaratonaCard";
+import ListaDestaqueCard from "./ListaDestaqueCard";
 import StatsCard from "./StatsCard";
 import DiarioCard from "./DiarioCard";
 import FavoritosCard from "./FavoritosCard";
@@ -23,7 +26,7 @@ const TIPOS_MANGA = ["manga", "livro"];
 // Uma seção própria, no mesmo nível de Estante e Social — não um modal.
 // Aba "Perfil": vitrine com dados reais. Aba "Configurações": conta.
 export default function Perfil() {
-  const { obras, amizades, setSecao, abaPerfil, setAbaPerfil, perfil, abrirForm, leituras } =
+  const { obras, amizades, setSecao, abaPerfil, setAbaPerfil, perfil, abrirForm, leituras, user } =
     useCampos(
       "obras",
       "amizades",
@@ -32,7 +35,8 @@ export default function Perfil() {
       "setAbaPerfil",
       "perfil",
       "abrirForm",
-      "leituras"
+      "leituras",
+      "user"
     );
 
   // ---------- por que esta tela repete o que a raiz já faz ----------
@@ -116,6 +120,15 @@ export default function Perfil() {
             ordem={perfil && perfil.ordem_modulos}
             aoAbrir={(o) => abrirForm(o)}
           />
+          {/* Fecha a família 1: é a última peça de "quem você é e o que
+              está acontecendo", e a única que não tem regra automática
+              nenhuma — por isso é a única com estado vazio. */}
+          <ObraDaVezCard
+            obras={obras}
+            escolhida={perfil && perfil.obra_da_vez}
+            ordem={perfil && perfil.ordem_modulos}
+            aoAbrir={(o) => abrirForm(o)}
+          />
 
           {/* ---------- família 2: o acervo ----------
               A ordem de dentro é a de sempre, e ela é deliberada (ver o
@@ -154,6 +167,20 @@ export default function Perfil() {
               <DiarioCard obras={obras} />
               <FavoritosCard obras={obras} />
               <AmigosCard />
+              {/* As duas vitrines do acervo, na ordem do `modulos.js`.
+                  Depois dos amigos porque as duas olham para trás, como
+                  os números e o diário — e não para o agora. */}
+              <MaratonaCard
+                dono={user && user.id}
+                obras={obras}
+                leituras={leituras}
+                ordem={perfil && perfil.ordem_modulos}
+              />
+              <ListaDestaqueCard
+                share={perfil && perfil.lista_destaque}
+                ordem={perfil && perfil.ordem_modulos}
+                meu
+              />
             </div>
           </section>
 

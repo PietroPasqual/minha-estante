@@ -262,6 +262,52 @@ begin
     end loop;
   end;
 
+  -- ---------- 7.1) o que é de outra pessoa não vira sua vitrine ----------
+  -- A FK só sabe se o uuid aponta para uma linha que EXISTE; quem sabe
+  -- se ela é SUA é o gatilho `perfis_escolhas_sao_suas`. Sem ele, um
+  -- PATCH à mão punha no seu perfil a obra de qualquer um — e `perfis` é
+  -- gravável pela API com a chave anon.
+  insert into public.obras (id, user_id, name)
+    values ('b0b0b0b0-0000-0000-0000-000000000001', b, 'Obra da conta B')
+    on conflict (id) do nothing;
+  insert into public.colecoes (user_id, nome, visibilidade, share_id)
+    values (b, 'Lista da conta B', 'link', 'b0b0b0b0-0000-0000-0000-000000000002')
+    on conflict do nothing;
+  insert into public.colecoes (user_id, nome, visibilidade, share_id)
+    values (a, 'Minha lista fechada', 'privada', 'a0a0a0a0-0000-0000-0000-000000000001')
+    on conflict do nothing;
+  insert into public.colecoes (user_id, nome, visibilidade, share_id)
+    values (a, 'Minha lista publicada', 'link', 'a0a0a0a0-0000-0000-0000-000000000002')
+    on conflict do nothing;
+
+  declare
+    alheios text[][] := array[
+      array['obra de outra pessoa em lendo_agora', 'update public.perfis set lendo_agora=''b0b0b0b0-0000-0000-0000-000000000001'' where user_id=$A$'],
+      array['obra de outra pessoa em obra_da_vez', 'update public.perfis set obra_da_vez=''b0b0b0b0-0000-0000-0000-000000000001'' where user_id=$A$'],
+      array['lista de outra pessoa em destaque',   'update public.perfis set lista_destaque=''b0b0b0b0-0000-0000-0000-000000000002'' where user_id=$A$'],
+      array['lista sua, mas não publicada',        'update public.perfis set lista_destaque=''a0a0a0a0-0000-0000-0000-000000000001'' where user_id=$A$']
+    ];
+    j int;
+  begin
+    for j in 1 .. array_length(alheios, 1) loop
+      begin
+        execute replace(alheios[j][2], '$A$', quote_literal(a));
+        raise exception 'o gatilho deixou passar: %', alheios[j][1];
+      exception
+        when check_violation or foreign_key_violation then null;
+      end;
+    end loop;
+  end;
+
+  -- E a lista que é sua E está publicada passa: uma trava que barra tudo
+  -- não é trava.
+  update public.perfis
+     set lista_destaque = 'a0a0a0a0-0000-0000-0000-000000000002'
+   where user_id = a;
+  if not found then
+    raise exception 'o gatilho barrou a lista publicada do próprio dono';
+  end if;
+
   -- ---------- 8) e o que é válido continua passando ----------
   -- Inclusive os emoji compostos, que foram o caso em que a primeira
   -- versão errou: com teto de 16 bytes ela recusava 👨‍👩‍👧, que tem 18.
@@ -359,6 +405,35 @@ begin
   if (select maior_maratona_dia from public.estatisticas_publicas(a, 'UTC'))
      = (select maior_maratona_dia from public.estatisticas_publicas(a, 'America/Sao_Paulo')) then
     raise exception 'o fuso não mudou o dia da maratona — o argumento virou enfeite';
+  end if;
+
+  -- ---------- 13) a conta do banco e a do app dão o mesmo ----------
+  -- A `estatisticas_publicas` responde para quem visita; o
+  -- `app-react/src/lib/maratona.js` responde para o dono enquanto a
+  -- função não existe (ou enquanto a resposta não chega). São duas
+  -- contas da mesma coisa, e duas contas da mesma coisa divergem na
+  -- primeira distração.
+  --
+  -- Esta fixture é a MESMA do `lib/maratona.test.js`, com os mesmos
+  -- números esperados. Ela existe para pegar o desempate, que é a regra
+  -- fácil de escrever diferente: 04/01 e 05/01 somam 12 os dois, e o
+  -- `order by total desc, dia desc` manda ficar com o mais RECENTE.
+  --
+  -- O que o app testa e aqui não dá para testar: dia que soma zero ou
+  -- menos. A `leituras_delta_check` recusa o insert, então o `having` do
+  -- SQL só alcança dado que já estava lá antes da constraint.
+  delete from public.leituras where user_id = a;
+  insert into public.leituras (user_id, obra_id, delta, created_at) values
+    (a, '55555555-5555-5555-5555-555555555555',  5, '2026-01-04T12:00:00Z'),
+    (a, '55555555-5555-5555-5555-555555555555',  7, '2026-01-04T18:00:00Z'),
+    (a, '55555555-5555-5555-5555-555555555555', 12, '2026-01-05T12:00:00Z'),
+    (a, '55555555-5555-5555-5555-555555555555',  3, '2026-01-06T12:00:00Z');
+
+  if (select maior_maratona from public.estatisticas_publicas(a, 'UTC')) <> 12 then
+    raise exception 'a maior maratona do banco não deu 12';
+  end if;
+  if (select maior_maratona_dia from public.estatisticas_publicas(a, 'UTC')) <> '2026-01-05' then
+    raise exception 'o desempate da maratona não ficou com o dia mais recente';
   end if;
 
 end $$;

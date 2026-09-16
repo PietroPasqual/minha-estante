@@ -22,6 +22,10 @@ vi.mock("../../services/statsService", () => ({
 // estouravam ao chamar o que não existia no mock, e o erro aparecia como
 // falha da SEÇÃO, não do mock.
 vi.mock("../../services/socialService", () => ({
+  // A `MaratonaCard` do Perfil pergunta por ela. O dublê tem de ter a
+  // mesma superfície do módulo: uma chave a menos aqui não é "não
+  // usada", é `undefined()` derrubando a árvore inteira.
+  estatisticasDe: vi.fn(async () => null),
   outroLado: (a, id) => (a.de === id ? a.para : a.de),
   listarAmizades: vi.fn(async () => []),
   nomesDe: vi.fn(async () => ({})),

@@ -1849,3 +1849,184 @@
   font-size: 12.5px;
   font-weight: 700;
 }
+
+/* ---------- Maior maratona ---------- */
+/* O número é o assunto do bloco, então ele tem o tamanho de um número
+   que é o assunto — a mesma escolha do `.perfil-stat-num`. */
+.maratona-numero {
+  margin: 0;
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--acento);
+}
+.maratona-unidade {
+  font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.maratona-dia {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Uma fileira que rola na horizontal DENTRO do cartão, e não uma grade
+   que cresce para baixo: a lista é um detalhe do número, e um bloco de
+   cinco capas empilhadas roubaria o assunto. */
+.maratona-obras {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.maratona-obras li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  width: 58px;
+  text-align: center;
+}
+.maratona-obras .cover {
+  width: 58px;
+  height: 84px;
+}
+.maratona-obra-nome {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.maratona-obra-total {
+  font-size: 11px;
+  color: var(--muted);
+}
+/* O "+3" ocupa o lugar de uma capa e desenha como uma: sem a moldura,
+   ele flutuaria solto no fim da fileira. */
+.maratona-resto {
+  justify-content: center;
+  height: 84px;
+  border: 2px dashed rgba(var(--ink-rgb), 0.35);
+  border-radius: 4px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+/* ---------- Obra da vez ---------- */
+.davez {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.davez-capa {
+  flex: 0 0 auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.davez-capa.somente-ver {
+  cursor: default;
+}
+/* A maior capa do app, e é o ponto do bloco: esta é A obra, não mais
+   uma. */
+.davez-capa .cover {
+  width: 92px;
+  height: 132px;
+}
+.davez-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.davez-nome {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.davez-tipo {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.davez-tipo svg {
+  width: 13px;
+  height: 13px;
+}
+.davez-nota {
+  margin: 4px 0 0;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--acento);
+}
+.davez-nota-de {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+/* Citação, e desenhada como citação: barra à esquerda e itálico. É texto
+   de alguém, e não mais uma linha de dado do cartão. */
+.davez-resenha {
+  margin: 14px 0 0;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--acento);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.45;
+}
+.davez-spoiler {
+  display: block;
+  margin-top: 6px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ---------- Lista em destaque ---------- */
+/* `auto-fill` e não um número de colunas: com seis capas a fileira usa o
+   que couber, e a 320px ela vira três de duas linhas sem ninguém
+   escrever um ponto de quebra. */
+.lista-destaque-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 10px;
+}
+.lista-destaque-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  min-width: 0;
+}
+.lista-destaque-item .cover {
+  width: 100%;
+  max-width: 72px;
+  height: 100px;
+}
+.lista-destaque-nome {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  word-break: break-word;
+}
+.lista-destaque-link {
+  margin-top: 12px;
+  display: inline-block;
+  text-decoration: none;
+}

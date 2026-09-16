@@ -399,8 +399,13 @@ alter table public.perfis
 --
 -- O que a FK NÃO garante é que a obra seja DO DONO do perfil — e sem
 -- isso alguém poderia pôr no próprio perfil o uuid da obra de outra
--- pessoa. Disso cuida o gatilho da seção 7, que roda em `perfis` (raro)
--- e não em `obras` (constante).
+-- pessoa. Disso cuida o gatilho da seção 7.1, que roda em `perfis`
+-- (raro) e não em `obras` (constante).
+--
+-- Ele foi escrito na Etapa 6, e até lá esta frase prometia um gatilho
+-- que não existia. Fica registrado porque é o tipo de furo que só
+-- aparece quando alguém vai conferir: um comentário afirmando uma trava
+-- é lido como a trava.
 alter table public.perfis add column if not exists lendo_agora uuid;
 alter table public.perfis add column if not exists obra_da_vez uuid;
 
@@ -455,6 +460,84 @@ alter table public.perfis
 
 create index if not exists perfis_lista_destaque_idx
   on public.perfis (lista_destaque) where lista_destaque is not null;
+
+
+-- ---------- 7.1) e o gatilho que a seção 6 prometeu ----------
+-- A seção 6 diz, sobre as duas obras escolhidas: "o que a FK NÃO garante
+-- é que a obra seja DO DONO do perfil — disso cuida o gatilho da seção
+-- 7". O gatilho não existia. Escrito agora, e com a lista em destaque
+-- junto, porque a pergunta é a mesma nas três colunas: *isto é seu?*
+--
+-- ---------- por que um CHECK não serve ----------
+-- CHECK não pode consultar outra tabela. A pergunta é sobre `obras` e
+-- `colecoes`, então ou é FK (que só sabe se a linha EXISTE) ou é
+-- gatilho. As duas coisas somadas é o que fecha: a FK garante que o uuid
+-- aponta para algo, o gatilho garante que esse algo é seu.
+--
+-- ---------- `security definer`, e é deliberado ----------
+-- Sem ele o gatilho enxerga `obras` pela RLS de quem escreve — e uma
+-- obra de outra pessoa simplesmente não apareceria, o que por acaso dá a
+-- resposta certa pelo motivo errado. No dia em que uma política mudasse,
+-- a trava afrouxaria em silêncio. Definer + comparação explícita de
+-- `user_id` diz o que se quer dizer.
+--
+-- ---------- o que ele NÃO trava ----------
+-- Despublicar a lista DEPOIS de escolhê-la. Está escrito na seção 7: a
+-- trava de escrita garante "era sua e era pública quando você escolheu",
+-- e a conferência de que ainda é pública mora na leitura, porque só lá
+-- dá para avisar o dono em vez de sumir em silêncio.
+create or replace function public.perfis_escolhas_sao_suas()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  -- Só pergunta ao banco quando a coluna MUDOU: `perfis` leva update a
+  -- cada troca de avatar, de bio ou de aviso, e três consultas em cada
+  -- uma seriam três consultas para nada.
+  if new.lendo_agora is not null
+     and (tg_op = 'INSERT' or new.lendo_agora is distinct from old.lendo_agora)
+     and not exists (
+       select 1 from public.obras o
+        where o.id = new.lendo_agora and o.user_id = new.user_id
+     ) then
+    raise exception 'lendo_agora precisa ser uma obra sua'
+      using errcode = 'check_violation';
+  end if;
+
+  if new.obra_da_vez is not null
+     and (tg_op = 'INSERT' or new.obra_da_vez is distinct from old.obra_da_vez)
+     and not exists (
+       select 1 from public.obras o
+        where o.id = new.obra_da_vez and o.user_id = new.user_id
+     ) then
+    raise exception 'obra_da_vez precisa ser uma obra sua'
+      using errcode = 'check_violation';
+  end if;
+
+  if new.lista_destaque is not null
+     and (tg_op = 'INSERT' or new.lista_destaque is distinct from old.lista_destaque)
+     and not exists (
+       select 1 from public.colecoes c
+        where c.share_id = new.lista_destaque
+          and c.user_id = new.user_id
+          and c.visibilidade = 'link'
+     ) then
+    raise exception 'lista_destaque precisa ser uma lista sua e publicada por link'
+      using errcode = 'check_violation';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke execute on function public.perfis_escolhas_sao_suas() from public, anon;
+
+drop trigger if exists perfis_escolhas_sao_suas on public.perfis;
+create trigger perfis_escolhas_sao_suas
+  before insert or update on public.perfis
+  for each row execute function public.perfis_escolhas_sao_suas();
 
 
 -- ------------------------------------------------------------
@@ -521,6 +604,10 @@ select
       and p.proname in ('conquista_valida','moldura_valida','modulo_valido',
                         'array_texto_sem_repetido','array_texto_todos_validos'))
     || ' de 5'                                             as funcoes,
+  (select count(*) from pg_trigger
+    where tgrelid = 'public.perfis'::regclass
+      and tgname = 'perfis_escolhas_sao_suas')
+    || ' de 1'                                             as gatilho,
   (select count(*) from public.perfis where moldura is not null)      as ja_tem_moldura,
   (select public.modulo_valido('ocultos'))                            as aceita_ocultos,
   (select count(*) from public.perfis where insignias is not null)    as ja_tem_insignia,

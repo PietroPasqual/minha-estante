@@ -487,6 +487,69 @@ async function tolerandoSemCatalogo(consultar) {
 // mesmo, então nada regride.
 let temFuncaoEstante = true;
 
+// ---------- Os números de quem se visita ----------
+// `estatisticas_publicas` (supabase/perfil-fase-2-leitura.sql) devolve
+// totais e a maior maratona, e nunca uma linha de `leituras` — que é
+// histórico privado, com uma linha por capítulo e hora. Quem autoriza é
+// a `pode_ver_estante`, a MESMA porta da estante e das coleções: a
+// vitrine não ganhou regra própria.
+//
+// ---------- o fuso vai daqui, e não do banco ----------
+// O dia da maratona é o dia de QUEM LEU... e este argumento manda o fuso
+// de quem OLHA, que é o relógio deste navegador. São a mesma coisa no
+// caso normal (quem visita e quem é visitado moram no mesmo lugar, ou a
+// diferença não muda a data) e não são no caso raro. A escolha é
+// deliberada: o app inteiro conta dia pelo `diaLocal()`, e o dono vendo
+// "4 de janeiro" no próprio perfil precisa ver "4 de janeiro" no perfil
+// que o amigo abre — senão o mesmo dado teria duas datas na mesma tela.
+//
+// Sem o argumento o banco agruparia por UTC, e aí a conta discordaria da
+// do app para todo mundo que lê à noite no Brasil (medido: as mesmas
+// leituras dão 10/03 em UTC e 09/03 em São Paulo).
+let temFuncaoEstatisticas = true;
+
+/**
+ * @param {string} uid
+ * @returns {Promise<{ totalCapitulos: number, totalEpisodios: number, maiorMaratona: number, maiorMaratonaDia: string|null }|null>}
+ */
+export async function estatisticasDe(uid) {
+  if (!uid || !temFuncaoEstatisticas) return null;
+  let fuso = "UTC";
+  try {
+    fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch (e) {
+    /* navegador sem Intl completo: UTC é o padrão do próprio banco */
+  }
+
+  const { data, error } = await sb.rpc("estatisticas_publicas", { alvo: uid, fuso });
+  if (error) {
+    // Antes da migração a função não existe, e a tela some — como sumia
+    // antes deste recurso. Uma tentativa por sessão, e fica anotado.
+    if (funcaoEstatisticasAusente(error)) {
+      temFuncaoEstatisticas = false;
+      return null;
+    }
+    throw error;
+  }
+
+  // `returns table` chega como array de uma linha.
+  const linha = Array.isArray(data) ? data[0] : data;
+  if (!linha) return null;
+  return {
+    totalCapitulos: Number(linha.total_capitulos) || 0,
+    totalEpisodios: Number(linha.total_episodios) || 0,
+    maiorMaratona: Number(linha.maior_maratona) || 0,
+    maiorMaratonaDia: linha.maior_maratona_dia || null,
+  };
+}
+
+/** @param {{ code?: string, message?: string }|null|undefined} erro */
+const funcaoEstatisticasAusente = (erro) =>
+  !!erro &&
+  (erro.code === "42883" ||
+    erro.code === "PGRST202" ||
+    /estatisticas_publicas|could not find|schema cache/i.test(erro.message || ""));
+
 /** @param {{ code?: string, message?: string }|null|undefined} erro */
 const funcaoEstanteAusente = (erro) =>
   !!erro &&

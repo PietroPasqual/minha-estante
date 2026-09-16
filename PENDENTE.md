@@ -20,9 +20,9 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem trinta e um itens e a maioria já está riscada. Este
+A lista abaixo tem trinta e dois itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
-trinta e uma seções para descobrir o que sobrou.
+trinta e duas seções para descobrir o que sobrou.
 
 | o que | quem faz | onde |
 |---|---|---|
@@ -32,7 +32,8 @@ trinta e uma seções para descobrir o que sobrou.
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
-| **Rodar o `perfil-fase-2.sql` de novo** | você (editor do painel) | [31](#31-o-perfil-fase-2sql-ganhou-uma-linha-na-etapa-5-e-espera-uma-segunda-colada) — uma linha; sem ela o "Não mostrar" falha |
+| **Rodar o `perfil-fase-2.sql` de novo** | você (editor do painel) | [31](#31-o-perfil-fase-2sql-ganhou-duas-emendas-etapas-5-e-6-e-espera-uma-segunda-colada) — a divisa dos escondidos e o gatilho de posse |
+| **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -2115,7 +2116,7 @@ abre pelo link `?share=` não tem sessão, e a `pode_ver_estante` exige
 uma. Decisão registrada na Etapa 0.
 
 **Com isto o banco está completo para a Fase 2** — com uma emenda de uma
-linha, que chegou na Etapa 5 e está no item [31](#31-o-perfil-fase-2sql-ganhou-uma-linha-na-etapa-5-e-espera-uma-segunda-colada).
+linha, que chegou na Etapa 5 e está no item [31](#31-o-perfil-fase-2sql-ganhou-duas-emendas-etapas-5-e-6-e-espera-uma-segunda-colada).
 Depois dela, a próxima migração só aparece na Etapa 10 (depoimentos),
 que é a única que cria tabela.
 
@@ -2190,11 +2191,15 @@ passa numa instalação limpa do zero.
 
 ---
 
-## 31. O `perfil-fase-2.sql` ganhou uma linha na Etapa 5, e espera uma segunda colada
+## 31. O `perfil-fase-2.sql` ganhou duas emendas (Etapas 5 e 6), e espera uma segunda colada
 
-**O que mudou.** Um id a mais na lista fechada da função
-`modulo_valido`: `'ocultos'`. Mais nada — nenhuma coluna nova, nenhuma
-tabela, nenhum dado tocado.
+**O que mudou.** Duas coisas, e nenhuma delas cria coluna, tabela ou
+toca dado:
+
+1. **(Etapa 5)** um id a mais na lista fechada da função
+   `modulo_valido`: `'ocultos'`;
+2. **(Etapa 6)** o gatilho `perfis_escolhas_sao_suas`, que a seção 6 do
+   arquivo já prometia por escrito e que não existia.
 
 **Por que ele existe.** A Etapa 5 trouxe o primeiro "Não mostrar" (o do
 módulo "Lendo agora"), e a Etapa 6 traz os das vitrines. Escondido
@@ -2213,6 +2218,26 @@ também não está na lista, e ele tem de aparecer — senão todo recurso novo
 nasceria escondido justamente para quem mais usou a personalização.
 Ausente quer dizer "sem opinião", não "não quero".
 
+### O gatilho que faltava
+
+A seção 6 do arquivo diz, sobre as obras escolhidas: *"o que a FK NÃO
+garante é que a obra seja DO DONO do perfil — disso cuida o gatilho da
+seção 7"*. O gatilho **não existia**. A frase foi escrita na Etapa 1 e
+lida como se fosse a trava; a Etapa 6 foi conferir e achou o buraco.
+
+Sem ele, um PATCH à mão punha no seu perfil a obra ou a lista de
+qualquer outra pessoa — e `perfis` é gravável pela API REST com a chave
+anon, que viaja no bundle. Na TELA nada vazava (o app resolve o uuid
+contra a estante de quem é dono do perfil, então um id alheio
+simplesmente não desenha), mas "não vaza porque a tela não sabe ler" não
+é uma trava.
+
+O gatilho confere as três colunas: `lendo_agora` e `obra_da_vez` têm de
+apontar para obra sua, e `lista_destaque` para uma pasta sua **e**
+publicada por link. Fica registrado porque é o tipo de furo que só
+aparece quando alguém vai conferir: um comentário afirmando uma trava é
+lido como a trava.
+
 **O que fazer.**
 
 ```
@@ -2228,14 +2253,59 @@ funções são `create or replace`. Não apaga dado nenhum.
 entrou:
 
 ```
-colunas_criadas | checks    | ... | aceita_ocultos | ...
-----------------+-----------+-----+----------------+-----
-10 de 10        | 11 travas | ... | t              | ...
+colunas_criadas | checks    | funcoes | gatilho | aceita_ocultos
+----------------+-----------+---------+---------+---------------
+10 de 10        | 11 travas | 5 de 5  | 1 de 1  | t
 ```
 
-**O que acontece enquanto não roda.** O app inteiro continua funcionando,
-inclusive o módulo "Lendo agora" — ele aparece, escolhe a obra sozinho e
-aceita a escolha manual. O único botão que falha é o **"Não mostrar"** em
-Configurações › Aparência: o CHECK recusa a gravação com `23514`, e a
-tela diz, em português, que falta rodar o `supabase/perfil-fase-2.sql`.
-Nada some, nada fica pela metade.
+**O que acontece enquanto não roda.** O app inteiro continua
+funcionando: os módulos aparecem, escolhem sozinhos quando têm regra
+automática e aceitam a escolha manual. O que falha é o **"Não mostrar"**
+de qualquer módulo, em Configurações › Aparência: o CHECK recusa a
+gravação com `23514`, e a tela diz, em português, que falta rodar o
+`supabase/perfil-fase-2.sql`. O gatilho é só uma trava a MAIS — sem ele
+nada quebra, só fica destravado. Nada some, nada fica pela metade.
+
+---
+
+## 32. A "Obra da vez" mostra a resenha só para o dono, e isso é uma pergunta
+
+**Onde isto está.** A Etapa 6 pedia, para a vitrine da obra escolhida,
+*"card grande com capa, nota e trecho da resenha respeitando
+`resenha_spoiler`"*. Foi entregue assim para o **dono**. Para quem
+**visita**, saem a capa e a nota — a resenha não desce.
+
+**Por que não desce.** A `estante_do_perfil` recorta as colunas que o
+amigo recebe, e `resenha` está deliberadamente fora, junto de `notes`,
+`link` e `serie`. Não é esquecimento: há uma prova no próprio
+`supabase/estante-visivel.sql` guardando isso —
+`'estante_do_perfil() nao devolve resenha nem link'` — e outra em
+`app-react/src/services/estante-do-perfil.test.js`. Duas travas escritas
+de propósito, em dois lugares.
+
+E a regra que você escreveu para esta fase diz: **"Nada novo abre dado
+que hoje está fechado."** Abrir a resenha para quem visita é abrir dado
+fechado. Por isso parei e trouxe aqui, em vez de decidir sozinho.
+
+**As duas saídas, com o custo de cada uma.**
+
+| | o que muda | o que custa |
+|---|---|---|
+| **A — fica como está** | quem visita vê capa e nota | a vitrine diz menos do que o enunciado pedia |
+| **B — abre, e só ela** | uma função estreita, `obra_da_vez_publica(dono)`, que devolve UMA linha (a obra escolhida) com `resenha` e `resenha_spoiler`, atrás da mesma `pode_ver_estante` | uma migração a mais e uma porta nova para manter |
+
+**B não afrouxa a `estante_do_perfil`** — ela continua sem a coluna, e as
+duas provas continuam valendo. O que B cria é outra porta, estreita, para
+a obra que a pessoa **escolheu publicar**. O argumento a favor é esse: a
+resenha da obra da vez não é um dado que escapou, é um dado que o dono
+pôs na vitrine. O argumento contra é que "estreita" hoje é o que vira
+"mais uma exceção" daqui a seis meses.
+
+**Se for B**, o `SpoilerBlur` entra no lado de quem visita (ele já existe
+e já é usado na resenha de outra pessoa), e a migração vai junto da
+Etapa 10, que é a próxima a mexer no banco — assim você roda SQL uma vez
+só.
+
+**Enquanto não houver resposta, vale A**, que é o que está no ar. O dono
+vê o trecho e, quando marcou spoiler, um aviso em vez de um borrão —
+borrar para quem escreveu seria teatro.

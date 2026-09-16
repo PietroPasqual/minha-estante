@@ -6,6 +6,9 @@ const aparenciaDe = vi.fn(async () => null);
 const nomesDe = vi.fn(async () => ({}));
 
 vi.mock("../../../services/socialService", () => ({
+  // A `MaratonaCard` do perfil pergunta por ela; o dublê precisa
+  // ter a mesma superfície do módulo, senão a chamada é `undefined()`.
+  estatisticasDe: vi.fn(async () => null),
   obrasDoAmigo: (...a) => obrasDoAmigo(...a),
   aparenciaDe: (...a) => aparenciaDe(...a),
   nomesDe: (...a) => nomesDe(...a),
@@ -15,6 +18,8 @@ vi.mock("../../../services/socialService", () => ({
   outroLado: (a, m) => (a.de === m ? a.para : a.de),
 }));
 vi.mock("../../../services/colecaoService", () => ({
+  // Idem, para a `ListaDestaqueCard`.
+  listaPublica: vi.fn(async () => []),
   listasDoPerfil: vi.fn(async () => []),
   listaDoPerfil: vi.fn(async () => []),
 }));

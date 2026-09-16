@@ -7,6 +7,7 @@ import MolduraCard from "./MolduraCard";
 import InsigniasCard from "./InsigniasCard";
 import StatusCard from "./StatusCard";
 import LendoAgoraCard from "./LendoAgoraCard";
+import VitrinesCard from "./VitrinesCard";
 
 // ---------- Painel: Aparência ----------
 // O que muda o que a pessoa VÊ, sem mudar o que ela tem guardado: o
@@ -97,6 +98,14 @@ export default function PainelAparencia() {
       <hr className="divider" />
 
       <LendoAgoraCard />
+
+      <hr className="divider" />
+
+      {/* As três num cartão só, sem régua entre elas: são uma pergunta
+          com três respostas ("o que o seu perfil mostra além do
+          acervo?"), e três réguas fariam o painel parecer seis
+          assuntos. */}
+      <VitrinesCard />
 
       <hr className="divider" />
 
