@@ -20,7 +20,7 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem dezoito itens e a maioria já está riscada. Este
+A lista abaixo tem dezessete itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
 dezesseis seções para descobrir o que sobrou.
 
@@ -31,7 +31,6 @@ dezesseis seções para descobrir o que sobrou.
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
-| **Rodar o `aparencia-perfil.sql`** | você (editor do painel) | [23](#23-a-personalização-da-estante-espera-o-aparencia-perfilsql) — o passo 1.1 conta antes de o 1.2 apagar |
 | **O teto do bundle, estourado** | você (decidir: subir ou cortar) | [24](#24-o-orçamento-do-bundle-está-vermelho-e-não-foi-esta-entrega-que-o-quebrou) — vermelho desde o PR #290 |
 
 
@@ -1498,7 +1497,30 @@ dizer nada a ninguém.
 
 ---
 
-## 23. A personalização da estante espera o `aparencia-perfil.sql`
+## 23. ~~A personalização da estante espera o `aparencia-perfil.sql`~~ — RODADO em 16/09/2026
+
+**Rodado por você no painel, em 16/09/2026.** O relatório do fim veio com
+as quatro linhas verdes: `cor_destaque` e `destaques` criadas, o título
+preso à lista de conquistas, e o `anon` podendo chamar a
+`aparencia_publica`. Nenhum título foi apagado — `ja_escolheram_cor` e
+`ja_montaram_vitrine` vieram 0, que é o esperado enquanto o app novo não
+está no ar.
+
+**O banco está pronto e o app antigo continua funcionando.** As três
+colunas são anuláveis e nulo quer dizer "como era antes": quem abrir o
+site hoje, com o código que está em produção, não vê diferença nenhuma.
+A personalização aparece quando o ramo
+`claude/estante-personalizacao-fase-1-omjnc6` for publicado.
+
+**O que continua aberto** é só o parágrafo da conquista desbloqueada, e
+ele não depende de execução nenhuma — está logo abaixo, no texto
+original do item, que fica como registro.
+
+---
+
+<details>
+<summary>O item como estava antes de ser rodado</summary>
+
 
 `supabase/aparencia-perfil.sql`, novo. Só você roda, no editor SQL do
 painel. **Leia o resultado do primeiro `select` antes de seguir** — o
@@ -1584,6 +1606,8 @@ duas vezes sem reclamar, e as quatro travas recusam o que devem (cor
 fora da paleta, cinco destaques, destaque repetido, título inventado)
 aceitando o que devem. O `instalacao/provas.sql` ganhou esses casos mais
 a prova de que a conta B não pinta o perfil de A — e passa.
+
+</details>
 
 ---
 
