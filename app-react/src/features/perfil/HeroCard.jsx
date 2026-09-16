@@ -137,6 +137,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
             url={perfil?.avatar_url}
             nome={nome}
             moldura={molduraEmUso(perfil?.moldura, stats, leituras)}
+            corMoldura={perfil?.moldura_cor}
             cor={perfil?.cor_destaque}
             aoClicar={() => arquivoRef.current?.click()}
             rotulo="Trocar foto de perfil"

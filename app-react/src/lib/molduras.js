@@ -36,11 +36,22 @@ export const MOLDURAS = [
   { id: "anel", nome: "Anel", requisito: { conquista: "primeira-pagina" } },
   { id: "pontilhada", nome: "Pontilhada", requisito: { conquista: "colecionador" } },
   { id: "tracejada", nome: "Tracejada", requisito: { streak: 7 } },
-  { id: "anel-duplo", nome: "Anel duplo", requisito: { conquista: "maratonista" } },
-  { id: "serrilha", nome: "Serrilha", requisito: { conquista: "biblioteca" } },
+  { id: "anel-duplo", nome: "Joia", requisito: { conquista: "maratonista" } },
+  { id: "serrilha", nome: "Medalha", requisito: { conquista: "biblioteca" } },
   { id: "cantos", nome: "Cantos", requisito: { streak: 30 } },
-  { id: "brilho", nome: "Brilho", requisito: { conquista: "lendario" } },
+  { id: "brilho", nome: "Neon", requisito: { conquista: "lendario" } },
   { id: "chama", nome: "Chama", requisito: { streak: 100 } },
+  // ---------- as duas que vieram de referência ----------
+  // O dono mandou capturas do Points Shop do Steam e das decorações do
+  // Discord, e pediu duas 1 para 1: a de orelha de gato (a família que
+  // aparece em todo pacote de "avatar frame" fofo) e a SHADOW FIRE do
+  // Steam, que é o retângulo preto de borda rasgada com brilho roxo.
+  //
+  // Entraram no fim da lista de propósito: a ordem daqui é a ordem da
+  // tela, e as duas são as mais chamativas — quem abre o escolhedor vê
+  // primeiro as sóbrias.
+  { id: "orelhas", nome: "Orelhas", requisito: { conquista: "coruja" } },
+  { id: "sombra", nome: "Sombra", requisito: { conquista: "imortal" } },
 ];
 
 export const IDS_DAS_MOLDURAS = MOLDURAS.map((m) => m.id);
@@ -68,7 +79,14 @@ export function molduraLiberada(moldura, stats, leituras) {
     // liberada. O lado certo de errar — uma trava que falha aberta não é
     // trava. O `listas-e-sql.test.js` impede que isso aconteça em
     // silêncio.
-    return !!c && !!stats && c.test(stats);
+    //
+    // O `!!` em volta do `test` também não é enfeite: cada conquista
+    // testa um campo do `stats`, e um campo AUSENTE devolve `undefined`
+    // (a "Coruja" pergunta por `leuDeMadrugada`, que só existe depois de
+    // a pessoa ter lido alguma coisa). `undefined` é falso para um `if`
+    // e não é `false` para quem compara — e foi assim que a moldura nova
+    // apareceu como "trancada" num teste e como nada num outro.
+    return !!(c && stats && c.test(stats));
   }
   if (streak) return melhorStreak(leituras || []) >= streak;
   return false;

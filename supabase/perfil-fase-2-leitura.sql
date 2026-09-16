@@ -62,6 +62,7 @@ as $function$
     'destaques',      p.destaques,
     'banner_url',     p.banner_url,
     'moldura',        p.moldura,
+    'moldura_cor',    p.moldura_cor,
     'insignias',      p.insignias,
     -- ---------- o status vence no BANCO, e não no navegador ----------
     -- O relógio de quem abre o link é de outra pessoa: pode estar

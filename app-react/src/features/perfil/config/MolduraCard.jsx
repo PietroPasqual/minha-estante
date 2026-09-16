@@ -11,11 +11,12 @@ import {
   requisitoEmTexto,
 } from "../../../lib/molduras";
 import { inicialDe } from "../../../lib/helpers";
+import { PALETA_PERFIL, estiloDeAcento } from "../../../lib/paletaPerfil";
 
 // ---------- A grade de molduras ----------
 // Irmã da paleta de cores, e com uma diferença que é o ponto: a cor está
 // aberta desde o primeiro dia; a moldura se GANHA. Por isso esta grade
-// mostra as oito, e não só as liberadas.
+// mostra as dez, e não só as liberadas.
 //
 // ---------- por que a trancada aparece ----------
 // Esconder o que não se tem faz a grade parecer completa e some com o
@@ -73,6 +74,18 @@ export default function MolduraCard() {
   // desfazer.
   const escolher = (id) => gravar({ moldura: guardada === id ? null : id });
 
+  // ---------- a cor da moldura é separada da cor do perfil ----------
+  // A `cor_destaque` pinta o app inteiro de quem visita — rail,
+  // cabeçalho, barra de baixo, barras de progresso. A moldura é um
+  // enfeite em volta de UMA foto, e não havia motivo para as duas serem
+  // a mesma escolha além de ninguém ter perguntado.
+  //
+  // Nulo quer dizer "a mesma do perfil", e é o padrão: quem não quiser
+  // pensar nisso não precisa.
+  const corDaMoldura = (perfil && perfil.moldura_cor) || null;
+  const trocarCorDaMoldura = (id) => gravar({ moldura_cor: corDaMoldura === id ? null : id });
+  const estiloDaCor = estiloDeAcento(corDaMoldura);
+
   return (
     <div className="field">
       <span className="rotulo-grupo" id="g-moldura">
@@ -99,7 +112,15 @@ export default function MolduraCard() {
               disabled={!liberada || salvando}
               onClick={() => escolher(m.id)}
             >
-              <span className={`moldura-amostra moldura-${m.id}`} aria-hidden="true">
+              {/* A amostra pinta com a cor ESCOLHIDA PARA A MOLDURA, e
+                  não com a do perfil: a prévia que mostra outra cor é a
+                  mesma classe de defeito da amostra redonda num avatar
+                  quadrado — ela promete uma coisa e a tela faz outra. */}
+              <span
+                className={`moldura-amostra moldura-${m.id} ${estiloDaCor ? "tem-acento" : ""}`}
+                style={estiloDaCor}
+                aria-hidden="true"
+              >
                 {inicialDe(nome)}
               </span>
               <span className="moldura-nome">{m.nome}</span>
@@ -121,6 +142,54 @@ export default function MolduraCard() {
           );
         })}
       </div>
+
+      {/* ---------- e a cor dela ----------
+          Só aparece com uma moldura ligada: escolher a cor de uma coisa
+          que não está na tela é uma pergunta sem assunto. */}
+      {emUso && (
+        <>
+          <span className="rotulo-grupo alt" id="g-moldura-cor">
+            Cor da moldura
+          </span>
+          <p className="label-hint">
+            Sem escolher, ela usa a mesma cor de destaque do seu perfil. Escolha aqui se quiser a
+            moldura de uma cor e o resto do app de outra.
+          </p>
+          <div
+            className="chips grade-3 ultimo-largo chips-cor"
+            role="group"
+            aria-labelledby="g-moldura-cor"
+          >
+            {PALETA_PERFIL.map((c) => (
+              // Mesmo desenho da paleta do perfil, e de propósito: são a
+              // mesma pergunta em dois lugares, e duas aparências
+              // fariam parecer duas coisas diferentes. A bolinha é
+              // `aria-hidden`; quem tem nome é o botão.
+              <button
+                key={c.id}
+                type="button"
+                className={`chip chip-cor ${corDaMoldura === c.id ? "on" : ""}`}
+                aria-pressed={corDaMoldura === c.id}
+                disabled={salvando}
+                onClick={() => trocarCorDaMoldura(c.id)}
+                style={{ "--acento-claro": c.claro, "--acento-escuro": c.escuro }}
+              >
+                <span className="chip-bolinha tem-acento" aria-hidden="true" />
+                {c.nome}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`chip ${!corDaMoldura ? "on" : ""}`}
+              aria-pressed={!corDaMoldura}
+              disabled={salvando}
+              onClick={() => trocarCorDaMoldura(corDaMoldura)}
+            >
+              A do perfil
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

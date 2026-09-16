@@ -98,8 +98,8 @@ describe("a grade de escolha cabe em 320px", () => {
 });
 
 describe("o catálogo e o CSS não divergem em número", () => {
-  it("são oito", () => {
-    expect(MOLDURAS).toHaveLength(8);
+  it("são dez", () => {
+    expect(MOLDURAS).toHaveLength(10);
   });
 });
 

@@ -39,6 +39,7 @@ import { inicialDe } from "../lib/helpers";
  * @param {string} props.classe  a classe da superfície; ver o comentário acima
  * @param {string|null} [props.moldura]  id de `lib/molduras.js` (Fase 2)
  * @param {string|null} [props.cor]  id de `lib/paletaPerfil.js`
+ * @param {string|null} [props.corMoldura]  a cor SÓ da moldura, quando a pessoa escolheu uma
  * @param {(() => void)|null} [props.aoClicar]  com ele, vira `<button>`
  * @param {string} [props.rotulo]  o nome acessível; obrigatório com `aoClicar`
  * @param {import("react").ReactNode} [props.children]  o que fica POR CIMA da foto
@@ -49,6 +50,7 @@ export default function Avatar({
   classe,
   moldura = null,
   cor = null,
+  corMoldura = null,
   aoClicar = null,
   rotulo = "",
   children = null,
@@ -61,7 +63,14 @@ export default function Avatar({
   // Sem moldura o `style` é `undefined` e a classe não entra — a árvore
   // fica idêntica à de antes deste componente, que é o que o teste de
   // estrutura cobra.
-  const acento = moldura ? estiloDeAcento(cor) : undefined;
+  // ---------- e a moldura pode ter cor PRÓPRIA ----------
+  // A `cor_destaque` pinta o app inteiro de quem visita — rail,
+  // cabeçalho, barra de baixo. A moldura é um enfeite em volta de UMA
+  // foto, e o dono pediu para escolher as duas separado.
+  //
+  // `corMoldura || cor`: nulo quer dizer "a mesma do perfil", que é como
+  // era antes da coluna. Ninguém é obrigado a escolher duas vezes.
+  const acento = moldura ? estiloDeAcento(corMoldura || cor) : undefined;
   const classes = [classe, moldura ? `moldura-${moldura}` : "", acento ? "tem-acento" : ""]
     .filter(Boolean)
     .join(" ");

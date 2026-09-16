@@ -90,6 +90,7 @@ export default function Conversas() {
             url={c.avatarUrl}
             nome={c.nome}
             moldura={c.moldura}
+            corMoldura={c.molduraCor}
             cor={c.cor}
           />
         )}

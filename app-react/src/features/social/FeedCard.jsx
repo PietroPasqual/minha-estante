@@ -147,6 +147,14 @@ export default function FeedCard() {
   const molduraDe = (uid) =>
     (uid === (user && user.id) ? perfil && perfil.moldura : nomes[uid] && nomes[uid].moldura) ||
     null;
+  // A cor PRÓPRIA da moldura, quando a pessoa escolheu uma. Mesma
+  // costura do `molduraDe` logo acima: o perfil do dono guarda nome de
+  // COLUNA (`moldura_cor`), e o dos outros já vem traduzido pelo
+  // `nomesDe` (`molduraCor`).
+  const corDaMolduraDe = (uid) =>
+    (uid === (user && user.id)
+      ? perfil && perfil.moldura_cor
+      : nomes[uid] && nomes[uid].molduraCor) || null;
   // Guardadas, e não recalculadas, pelo mesmo motivo da moldura: as
   // obras e leituras de outra pessoa não estão aqui.
   // O perfil do dono guarda nome de COLUNA (`status_emoji`); o dos
@@ -275,6 +283,7 @@ export default function FeedCard() {
               const corpo = (
                 <FeedPostCorpo
                   moldura={molduraDe(origem.user_id)}
+                  corMoldura={corDaMolduraDe(origem.user_id)}
                   insignias={insigniasDe(origem.user_id)}
                   status={statusDe(origem.user_id)}
                   userId={origem.user_id}
@@ -318,6 +327,7 @@ export default function FeedCard() {
                           url={avatarUrl}
                           nome={nome}
                           moldura={molduraDe(origem.user_id)}
+                          corMoldura={corDaMolduraDe(origem.user_id)}
                           cor={cor}
                         />
                         <div className="feed-post-quem">

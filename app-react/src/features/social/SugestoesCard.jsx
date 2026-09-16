@@ -81,6 +81,7 @@ export default function SugestoesCard() {
                 url={p.avatar_url}
                 nome={nome}
                 moldura={info.moldura}
+                corMoldura={info.molduraCor}
                 cor={cor}
               />
               <span className="sugestao-texto">

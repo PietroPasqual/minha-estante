@@ -274,6 +274,7 @@ export default function PerfilAmigo() {
             url={info.avatarUrl}
             nome={nome}
             moldura={aparencia.moldura}
+            corMoldura={aparencia.molduraCor}
             cor={aparencia.cor}
           />
           <div className="perfil-hero-texto">

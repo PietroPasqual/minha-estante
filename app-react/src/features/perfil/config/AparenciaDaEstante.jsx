@@ -138,6 +138,7 @@ export default function AparenciaDaEstante() {
             url={perfil?.avatar_url}
             nome={nome}
             moldura={molduraEmUso(perfil?.moldura, stats, leituras)}
+            corMoldura={perfil?.moldura_cor}
             cor={cor}
           />
           <NomeComSelo
