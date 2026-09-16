@@ -87,6 +87,12 @@ const APARENCIA_DE_ANA = {
   // primeira aparece, porque três emoji ao lado de "Ana Carolina" num
   // card de feed não cabem sem quebrar o nome em duas linhas.
   insignias: ["rato-de-biblioteca", "coruja", "critico"],
+  // Um status válido, com prazo bem à frente para a foto não depender do
+  // dia em que ela foi tirada. O texto é longo de propósito: é ele que
+  // prova o corte com reticências a 360px, e o `title` que o devolve.
+  status_emoji: "📖",
+  status_texto: "maratonando Vinland Saga até acabar",
+  status_expira_em: "2099-01-01T00:00:00Z",
 };
 
 const PERFIL_ANA = {

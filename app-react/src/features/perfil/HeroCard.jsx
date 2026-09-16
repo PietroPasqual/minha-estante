@@ -10,6 +10,7 @@ import { molduraEmUso } from "../../lib/molduras";
 import { calcularStats } from "../../lib/conquistas";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { insigniasEmUso } from "../../lib/insignias";
+import { statusEmUso } from "../../lib/status";
 
 // O formato do navegador em pt-BR sai "10 de jun. de 2026" e não cabe
 // numa linha das caixinhas — quebrava no meio e deixava tudo torto.
@@ -169,6 +170,11 @@ export default function HeroCard({ amigosCount, obrasCount }) {
                 nome={nome}
                 titulo={perfil?.titulo || null}
                 insignias={insigniasEmUso(perfil?.insignias, stats)}
+                status={statusEmUso({
+                  statusEmoji: perfil?.status_emoji,
+                  statusTexto: perfil?.status_texto,
+                  statusExpiraEm: perfil?.status_expira_em,
+                })}
               />
             </h2>
             <span className="perfil-badge-membro">

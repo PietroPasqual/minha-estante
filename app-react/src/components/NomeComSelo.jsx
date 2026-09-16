@@ -34,6 +34,13 @@ export default function NomeComSelo({
   // (recalcula), quem visita pelo `insigniasGuardadas` (não recalcula).
   // Este componente desenha, não decide.
   insignias = [],
+  // `{ emoji, texto }` ou `null`, já filtrado pelo prazo por quem chama
+  // (`statusEmUso`). Este componente desenha, não decide.
+  status = null,
+  // No feed não cabe frase: o card já tem avatar, nome, selo, insígnias,
+  // horário e menu. Só o emoji entra, e o texto vai no `title` — quem
+  // quiser a frase inteira abre o perfil.
+  statusSoEmoji = false,
   className = "",
   classeNome = "",
   // O `#user-name` da estante pública é alvo de CSS (tamanho, caixa
@@ -86,6 +93,30 @@ export default function NomeComSelo({
             </span>
           ))}
         </span>
+      )}
+      {status && (
+        <>
+          <span className="sr-only">, </span>
+          {/* Um `title` com a frase inteira mesmo quando ela está à
+              vista: a 360px o texto é cortado com reticências, e o
+              `title` é o que a devolve. */}
+          <span
+            className={`selo-status ${statusSoEmoji ? "so-emoji" : ""}`}
+            title={[status.emoji, status.texto].filter(Boolean).join(" ")}
+          >
+            {status.emoji && (
+              <span className="selo-status-emo" aria-hidden="true">
+                {status.emoji}
+              </span>
+            )}
+            {status.texto && !statusSoEmoji && (
+              <span className="selo-status-txt">{status.texto}</span>
+            )}
+            {/* Quando só o emoji aparece, a frase continua existindo
+                para quem ouve — o corte é do OLHO, não da informação. */}
+            {status.texto && statusSoEmoji && <span className="sr-only">{status.texto}</span>}
+          </span>
+        </>
       )}
     </span>
   );

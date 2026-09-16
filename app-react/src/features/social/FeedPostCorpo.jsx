@@ -29,6 +29,7 @@ export default function FeedPostCorpo({
   cor,
   moldura,
   insignias = [],
+  status = null,
 }) {
   const { abrirPerfilDoPost } = useCampos("abrirPerfilDoPost");
   const trecho = resenhaTrecho && <p className="feed-legenda">"{resenhaTrecho}"</p>;
@@ -54,6 +55,8 @@ export default function FeedPostCorpo({
           titulo={titulo}
           cor={cor}
           insignias={insignias}
+          status={status}
+          statusSoEmoji
           classeNome="feed-post-nome"
         />
         <span className="feed-post-tempo mono">{tempoRel(quando)}</span>

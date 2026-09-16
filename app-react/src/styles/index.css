@@ -7911,3 +7911,64 @@
       display: none;
     }
   }
+
+  /* ---------- o selo do status ----------
+     A terceira peça ao lado do nome, depois do título e das insígnias. E
+     a mais discreta das três de propósito: o título é o que a pessoa
+     ganhou, as insígnias são o que ela escolheu mostrar, o status é o
+     que ela está fazendo hoje — some sozinho e não merece o mesmo peso.
+
+     Por isso: sem contorno de tinta e sem sombra. É texto, com um fundo
+     de leve, na família do `.label-hint`. Dar a ele a mesma ficha das
+     insígnias faria três coisas com o mesmo peso ao lado de um nome, e
+     nenhuma se destacaria. */
+  .selo-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    /* ---------- família e caixa declaradas, e não herdadas ----------
+       Mesmo motivo do `.selo-titulo` logo acima: este selo aparece
+       dentro de elementos `.display` (o nome no Hero) e dentro de texto
+       comum (o feed). Herdando, a mesma frase sairia em Anton num lugar
+       e em Archivo no outro.
+
+       E a CAIXA importa mais aqui que no título: o selo é um rótulo e
+       fica bem em caixa alta; o status é uma FRASE que a pessoa
+       escreveu. "MARATONANDO VINLAND SAGA ATÉ ACABAR" grita, e a foto
+       mostrou. */
+    font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    text-transform: none;
+    letter-spacing: 0;
+    max-width: 100%;
+    min-width: 0;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(var(--ink-rgb), 0.06);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.2;
+  }
+
+  .selo-status-emo {
+    font-size: 12.5px;
+    line-height: 1;
+    flex: 0 0 auto;
+  }
+
+  /* Cede espaço antes do nome: o nome é quem a pessoa É, o status é o
+     que ela está fazendo. Em 360px o texto some com reticências e o
+     `title` o devolve inteiro. */
+  .selo-status-txt {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* No feed sobra o emoji e o fundo sai: numa fileira que já tem avatar,
+     nome, selo, insígnias e horário, mais uma pílula vira ruído. */
+  .selo-status.so-emoji {
+    padding: 0;
+    background: none;
+  }

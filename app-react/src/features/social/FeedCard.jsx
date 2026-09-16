@@ -7,6 +7,7 @@ import NomeComSelo from "../../components/NomeComSelo";
 import { estiloDeAcento } from "../../lib/paletaPerfil";
 import Avatar from "../../components/Avatar";
 import { insigniasGuardadas } from "../../lib/insignias";
+import { statusEmUso } from "../../lib/status";
 
 const ABAS = [
   { id: "para-voce", label: "Para você" },
@@ -148,6 +149,17 @@ export default function FeedCard() {
     null;
   // Guardadas, e não recalculadas, pelo mesmo motivo da moldura: as
   // obras e leituras de outra pessoa não estão aqui.
+  // O perfil do dono guarda nome de COLUNA (`status_emoji`); o dos
+  // outros já vem traduzido pelo `nomesDe` (`statusEmoji`). Traduzir
+  // aqui é mais barato que ensinar o `statusEmUso` a falar as duas.
+  const aoContrario = (p) =>
+    p && {
+      statusEmoji: p.status_emoji,
+      statusTexto: p.status_texto,
+      statusExpiraEm: p.status_expira_em,
+    };
+  const statusDe = (uid) =>
+    statusEmUso(uid === (user && user.id) ? aoContrario(perfil) : nomes[uid]);
   const insigniasDe = (uid) =>
     insigniasGuardadas(
       uid === (user && user.id) ? perfil && perfil.insignias : nomes[uid] && nomes[uid].insignias
@@ -264,6 +276,7 @@ export default function FeedCard() {
                 <FeedPostCorpo
                   moldura={molduraDe(origem.user_id)}
                   insignias={insigniasDe(origem.user_id)}
+                  status={statusDe(origem.user_id)}
                   userId={origem.user_id}
                   nome={nome}
                   avatarUrl={avatarUrl}
@@ -313,6 +326,8 @@ export default function FeedCard() {
                             titulo={titulo}
                             cor={cor}
                             insignias={insigniasDe(origem.user_id)}
+                            status={statusDe(origem.user_id)}
+                            statusSoEmoji
                             classeNome="feed-post-nome"
                           />
                         </div>

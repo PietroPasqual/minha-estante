@@ -17,6 +17,7 @@ import "../perfil/perfil.css";
 import "./social.css";
 import Avatar from "../../components/Avatar";
 import { insigniasGuardadas } from "../../lib/insignias";
+import { statusEmUso } from "../../lib/status";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
 const TIPOS_MANGA = ["manga", "livro"];
@@ -278,6 +279,7 @@ export default function PerfilAmigo() {
                 nome={nome}
                 titulo={aparencia.titulo || info.titulo || null}
                 insignias={insigniasGuardadas(aparencia.insignias || info.insignias)}
+                status={statusEmUso(aparencia.statusExpiraEm !== undefined ? aparencia : info)}
               />
             </h2>
             {/* Um botão que abre uma tela vazia é pior do que um botão

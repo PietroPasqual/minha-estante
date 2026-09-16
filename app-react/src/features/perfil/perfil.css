@@ -1325,3 +1325,73 @@
   width: 13px;
   height: 13px;
 }
+
+/* ---------- a fileira de emoji do status ----------
+   Os sugeridos e o campo livre na mesma linha: são a mesma escolha vista
+   de dois jeitos, e separá-los em dois blocos faria parecer que o campo
+   é outra coisa. */
+.status-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.status-emojis {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.chip-emoji {
+  /* Quadrado: o conteúdo é um glifo, e padding horizontal de chip de
+     texto deixaria oito retângulos com um ponto no meio. */
+  padding: 6px 8px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.status-emoji-livre input {
+  width: 52px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.status-texto {
+  display: block;
+  margin-top: 8px;
+}
+.status-texto input {
+  width: 100%;
+}
+
+/* À direita e discreto: ele só importa perto do teto. */
+.status-contador {
+  margin: 4px 0 0;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.status-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ---------- o erro do status mora AQUI, e não na folha da estante ----------
+   A primeira versão usava `.field-error`, que existe no `estante.css` —
+   e o `css-da-estante.test.js` pegou: uma classe da folha de uma feature
+   usada por componente de outra é uma tela que abre sem estilo para quem
+   não passou por aquela seção antes.
+
+   Mesmo desenho, mesmo `--red`: erro é erro, e o vermelho aqui é o
+   semântico (ver `vermelho-semantico.test.js`), não o acento de quem
+   escolheu cor. */
+.status-erro {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--red);
+}
