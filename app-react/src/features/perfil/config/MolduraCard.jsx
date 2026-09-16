@@ -11,6 +11,7 @@ import {
   requisitoEmTexto,
 } from "../../../lib/molduras";
 import { inicialDe } from "../../../lib/helpers";
+import MolduraArte from "../../../components/MolduraArte";
 import { PALETA_PERFIL, estiloDeAcento } from "../../../lib/paletaPerfil";
 
 // ---------- A grade de molduras ----------
@@ -122,6 +123,7 @@ export default function MolduraCard() {
                 aria-hidden="true"
               >
                 {inicialDe(nome)}
+                <MolduraArte id={m.id} />
               </span>
               <span className="moldura-nome">{m.nome}</span>
               {liberada ? null : (

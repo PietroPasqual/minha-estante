@@ -25,6 +25,7 @@
 // próprio botão, ele deixa de ser decoração e ganha nome acessível —
 // daí o `rotulo` ser obrigatório junto do `aoClicar`.
 import { estiloDeAcento } from "../lib/paletaPerfil";
+import MolduraArte from "./MolduraArte";
 // A inicial já existia em `helpers.js`, com o mesmo cuidado de andar por
 // ponto de código (um nome começado por emoji cortado por índice devolve
 // meio par substituto e vira losango). Escrever a segunda cópia aqui foi
@@ -93,6 +94,7 @@ export default function Avatar({
         aria-label={rotulo}
       >
         {miolo}
+        <MolduraArte id={moldura} />
         {children}
       </button>
     );
@@ -101,6 +103,7 @@ export default function Avatar({
   return (
     <span className={classes} style={acento} aria-hidden="true">
       {miolo}
+      <MolduraArte id={moldura} />
       {children}
     </span>
   );

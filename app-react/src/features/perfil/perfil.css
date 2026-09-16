@@ -1471,427 +1471,54 @@
 /* ============================================================
    As molduras do avatar — supabase/perfil-fase-2.sql
    ============================================================
-   Oito formas, desenhadas em CSS e não em imagem. O motivo está no
-   cabeçalho de `lib/molduras.js`: oito PNG seriam oito arquivos baixados
-   por quem abre um feed com oito autores, cada um em versão clara,
-   escura e retina. Aqui elas custam bytes uma vez.
+   O DESENHO delas não mora mais aqui: mora em
+   `components/MolduraArte.jsx`, em SVG embutido. O porquê está escrito
+   lá, e é curto: CSS desenha linha reta, círculo e sombra, e as
+   referências que o dono mandou (Points Shop do Steam, decorações do
+   Discord) são ilustração — pincelada, borda rasgada, orelha com curva.
+   Nada disso dobra com `background`.
 
-   ---------- todas pintam com --acento ----------
-   E nunca com `--red`: a moldura é assinatura de quem é dono dela, e
-   segue a cor que essa pessoa escolheu. Quem não escolheu cor nenhuma
-   cai no vermelho do app pelo padrão do token, sem regra especial.
+   O que sobrou de CSS é o que é de CSS: onde a arte se posiciona, e a
+   correção do recorte que engolia metade delas.
 
-   ---------- `box-shadow` e não `border` ----------
-   Borda entraria na conta da caixa e mudaria o TAMANHO do avatar, que é
-   fixado por classe de superfície (28px no rail, 96px no perfil). Uma
-   moldura que empurrasse o layout seria uma moldura que ninguém pode
-   ligar. Sombra desenha para fora sem ocupar espaço.
+   ---------- a caixa da arte ----------
+   `inset: -25%` casa com a `viewBox="-25 -25 150 150"` do SVG: o
+   quadrado de (0,0) a (100,100) da arte cai exatamente sobre a foto, e
+   os 25 de folga de cada lado são o que a orelha, a fita e a chama
+   usam. Assim um ponto do desenho fica no mesmo lugar da foto em
+   qualquer tamanho de avatar — 36px no feed, 84px no perfil.
 
-   As oito são acumuláveis em sombras, e a ordem importa: a primeira
-   camada é a mais interna. */
-
-/* ---------- elas seguem o FORMATO do avatar ----------
-   O avatar deste app é um quadrado de cantos arredondados, e a primeira
-   versão destas regras desenhava círculos — a amostra do escolhedor era
-   `border-radius: 50%` e a serrilha se recortava com uma máscara RADIAL,
-   que é circular por definição. Num quadrado ela comia os cantos.
-
-   Hoje todo pseudo-elemento herda o raio (`border-radius: inherit`) e a
-   máscara é por CAIXA (borda transparente + `padding-box`), não por
-   raio. Assim a moldura segue o formato de onde ela está.
-
-   ---------- e elas deixaram de ser oito linhas em volta ----------
-   A segunda reclamação do dono foi "ainda está sem graça", com um
-   pedido: olhar como Discord e HoyoLab fazem. O que essas molduras têm
-   e as nossas não tinham é ORNAMENTO — elas não são uma borda mais
-   grossa, são um objeto em volta da foto:
-
-     · camadas de espessuras diferentes, e não um traço só;
-     · peças em pontos específicos (cantos, topo), que quebram a
-       silhueta do retângulo;
-     · uma leitura de material — metal, selo, medalha — em vez de
-       "linha pontilhada".
-
-   Nada disso pede imagem: `::before` e `::after` dão duas camadas, cada
-   uma com vários fundos, e `clip-path` corta a silhueta. Continua tudo
-   em `--acento`, então continua sendo a cor de quem é dono dela.
-
-   ---------- o kit, escrito uma vez ----------
-   Quatro peças nos cantos e o recorte de faixa aparecem em mais de uma
-   moldura. Ficam aqui em cima, como custom properties e como regra
-   compartilhada, para não serem copiados cinco vezes. */
-
-/* A faixa: borda transparente + máscara que apaga o miolo. É o truque de
-   "borda com degradê", e o que ele compra é seguir o `border-radius`. */
-.moldura-serrilha::after,
-.moldura-chama::after {
-  -webkit-mask:
-    linear-gradient(#000 0 0) padding-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) padding-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-}
-
-/* As quatro peças de canto, em `::before` para o `::after` ficar livre
-   para a faixa. `55%`/`58%` no lugar de uma parada dura: a borda do
-   círculo sai suave num pixel só, que é o que tira o serrilhado do
-   desenho em tela comum. */
-.moldura-anel-duplo::before,
-.moldura-pontilhada::before {
-  content: "";
+   `pointer-events: none` porque no perfil do dono o avatar É o botão de
+   trocar a foto, e um desenho por cima roubaria o clique. */
+.moldura-arte {
   position: absolute;
+  inset: -25%;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 50%, var(--acento) 55%, transparent 58%) 0 0 / 12px 12px
-      no-repeat,
-    radial-gradient(circle at 50% 50%, var(--acento) 55%, transparent 58%) 100% 0 / 12px 12px
-      no-repeat,
-    radial-gradient(circle at 50% 50%, var(--acento) 55%, transparent 58%) 0 100% / 12px 12px
-      no-repeat,
-    radial-gradient(circle at 50% 50%, var(--acento) 55%, transparent 58%) 100% 100% / 12px 12px
-      no-repeat;
-}
-
-.moldura-anel,
-.moldura-pontilhada,
-.moldura-tracejada,
-.moldura-anel-duplo,
-.moldura-serrilha,
-.moldura-cantos,
-.moldura-brilho,
-.moldura-chama,
-.moldura-orelhas,
-.moldura-sombra {
-  position: relative;
-}
-
-/* ---------- 1. Anel ----------
-   A primeira que se ganha, e a única que continua sendo uma linha só —
-   mas com profundidade: o traço de acento, um vão de superfície e um fio
-   de tinta por fora. São as três camadas que o resto do app usa em todo
-   cartão (preenchimento, vão, contorno), e é o que faz ela ler como
-   peça da casa em vez de contorno de caixa. */
-.moldura-anel {
-  box-shadow:
-    0 0 0 3px var(--acento),
-    0 0 0 5px var(--surface),
-    0 0 0 6px var(--ink);
-}
-
-/* ---------- 2. Pontilhada ----------
-   O tracejado fino de fora, e quatro rebites nos cantos. Os rebites são
-   o que a tira de uma "borda pontilhada" para uma placa parafusada. */
-.moldura-pontilhada::before {
-  inset: -7px;
-}
-.moldura-pontilhada::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border-radius: inherit;
-  pointer-events: none;
-  border: 3px dotted var(--acento);
-}
-
-/* ---------- 3. Tracejada ----------
-   Traço interrompido por fora e anel cheio colado na foto. O par é o que
-   dá o passo de espessura: sem o anel de dentro, o tracejado sozinho
-   some contra a sombra dura do avatar. */
-.moldura-tracejada {
-  box-shadow: 0 0 0 2px var(--acento);
-}
-.moldura-tracejada::after {
-  content: "";
-  position: absolute;
-  inset: -7px;
-  border-radius: inherit;
-  pointer-events: none;
-  border: 3px dashed var(--acento);
-}
-
-/* ---------- 4. Joia ----------
-   Dois anéis com respiro entre eles e uma pedra em cada canto. É o
-   desenho mais próximo do que HoyoLab chama de moldura: anel, vão, anel,
-   e peças nos pontos cardeais para quebrar o retângulo.
-
-   O vão usa `--surface` e não `transparent` — sobre um card colorido,
-   transparente deixaria a cor do card vazar entre os dois anéis e o par
-   lia-se como um anel grosso sujo. */
-.moldura-anel-duplo {
-  box-shadow:
-    0 0 0 2px var(--acento),
-    0 0 0 5px var(--surface),
-    0 0 0 8px var(--acento);
-}
-/* ---------- o brasão e a placa ----------
-   Nas molduras de jogo (as do Steam, as do HoyoLab) quase sempre há uma
-   peça no MEIO do lado de cima e outra embaixo. É o que faz o olho ler
-   "moldura" e não "borda": a silhueta deixa de ser um retângulo.
-
-   Aqui são duas barras chanfradas, com o mesmo acento das pedras. O
-   `background-position` em `50% 0` e `50% 100%` prende cada uma ao meio
-   do seu lado, então elas continuam centradas em qualquer tamanho de
-   avatar. */
-.moldura-anel-duplo::before {
-  inset: -11px;
-  background:
-    radial-gradient(circle at 50% 50%, var(--acento) 55%, transparent 58%) 0 0 / 12px 12px
-      no-repeat,
-    radial-gradient(circle at 50% 50%, var(--acento) 55%, transparent 58%) 100% 0 / 12px 12px
-      no-repeat,
-    radial-gradient(circle at 50% 50%, var(--acento) 55%, transparent 58%) 0 100% / 12px 12px
-      no-repeat,
-    radial-gradient(circle at 50% 50%, var(--acento) 55%, transparent 58%) 100% 100% / 12px 12px
-      no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 50% 0 / 30px 5px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 50% 100% / 30px 5px no-repeat;
-}
-
-/* ---------- 5. Medalha ----------
-   Borda de moeda: anel cheio por dentro, coroa de dentes no meio e um
-   fio fechando por fora. São os três que fazem a peça ler como cunhada
-   em metal — sem o fio de fora, os dentes ficam soltos e viram tracejado
-   grosso. */
-.moldura-serrilha {
-  box-shadow: 0 0 0 2px var(--acento);
-}
-/* O fio que fecha a coroa, na borda EXTERNA dos dentes. A primeira
-   tentativa fez isso com um `box-shadow` de 13px em `--surface` e um de
-   14px em acento — e o de superfície, sendo sólido, cobriu os dentes que
-   estavam a 7px. Sombra empilha de dentro para fora e não tem como pular
-   uma faixa; anel em pseudo-elemento tem. */
-.moldura-serrilha::before {
-  content: "";
-  position: absolute;
-  inset: -8px;
-  border: 2px solid var(--acento);
-  border-radius: inherit;
-  pointer-events: none;
-  /* A fita embaixo, que é o que separa uma medalha de uma moeda.
-     `50% 100%` e não `calc(100% + 5px)`: o fundo é recortado pela
-     caixa de borda, então o que passasse dela seria cortado e só
-     sobrariam os 2px da borda — a primeira tentativa desenhou uma fita
-     que ninguém via. Aqui ela senta SOBRE o fio de fechamento, que é
-     como a placa de uma medalha de verdade se prende. */
-  background: linear-gradient(var(--acento), var(--acento)) 50% 100% / 30px 7px no-repeat;
-}
-.moldura-serrilha::after {
-  content: "";
-  position: absolute;
-  inset: -7px;
-  border: 5px solid transparent;
-  border-radius: inherit;
-  pointer-events: none;
-  background: repeating-conic-gradient(var(--acento) 0deg 12deg, transparent 12deg 24deg)
-    border-box;
-}
-
-/* ---------- 6. Cantos ----------
-   Quatro cantoneiras grossas e um fio colado na foto. A leitura é de
-   armadura de canto: as peças ficam para FORA da silhueta do retângulo,
-   que é o que Discord e HoyoLab fazem para a moldura deixar de ser
-   borda e virar objeto.
-
-   Uma placa oitavada por baixo foi tentada antes e não deu: o
-   pseudo-elemento com `z-index: -1` escapa para o contexto de empilhamento
-   do CARTÃO (o avatar tem `position: relative` sem `z-index`, e portanto
-   não cria contexto), e a placa ia parar atrás do fundo do cartão. Dava
-   para forçar com `isolation: isolate`, mas aí a placa pintaria também o
-   miolo — e quem não tem foto ficaria com a inicial sobre um quadrado
-   cheio de cor. */
-.moldura-cantos {
-  box-shadow: 0 0 0 2px var(--acento);
-}
-.moldura-cantos::after {
-  content: "";
-  position: absolute;
-  inset: -9px;
-  border-radius: 6px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--acento), var(--acento)) 0 0 / 22px 5px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 100% 0 / 22px 5px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 0 100% / 22px 5px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 100% 100% / 22px 5px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 0 0 / 5px 22px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 100% 0 / 5px 22px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 0 100% / 5px 22px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 100% 100% / 5px 22px no-repeat;
-}
-
-/* ---------- 7. Neon ----------
-   Núcleo nítido e brilho por fora, que é como a NEON FRAME do Steam (e
-   qualquer letreiro de neon) funciona.
-
-   A versão anterior era só desfoque, e eu tinha escrito aqui que
-   desfoque "não lê como brilho, lê como foto fora de foco". Estava
-   certo pela metade: desfoque SOZINHO é foto fora de foco. Com um
-   núcleo de 2px em cor cheia por dentro, o mesmo desfoque vira a
-   auréola do tubo aceso — o olho lê a linha nítida como o objeto e o
-   resto como luz.
-
-   Quatro camadas, do fio para a névoa. `--acento-rgb` porque `rgba()`
-   não aceita `#RRGGBB` dentro de si. */
-.moldura-brilho {
-  box-shadow:
-    0 0 0 2px var(--acento),
-    0 0 7px 1px var(--acento),
-    0 0 17px 3px rgba(var(--acento-rgb), 0.55),
-    0 0 34px 8px rgba(var(--acento-rgb), 0.25);
-}
-
-/* ---------- 8. Chama ----------
-   A única que pede 100 dias seguidos de leitura, e por isso a única que
-   usa as três coisas ao mesmo tempo: coroa de pontas finas, halo e
-   pedras nos cantos. Se ela não parecer diferente de todas as outras, o
-   requisito não significa nada. */
-.moldura-chama {
-  box-shadow:
-    0 0 0 3px var(--acento),
-    0 0 0 14px rgba(var(--acento-rgb), 0.16);
-}
-/* ---------- as faíscas ----------
-   As decorações do Discord (a "Starry Eyed" é o exemplo puro) põem
-   estrelinhas soltas em volta do avatar, e é isso que dá o ar de coisa
-   rara. Cada faísca são duas elipses cruzadas no MESMO ponto do
-   ladrilho: uma alta e fina, outra baixa e larga. Cruzadas, elas dão
-   uma estrela de quatro pontas com a ponta suave — que é o desenho da
-   faísca, e sai sem imagem e sem um terceiro pseudo-elemento. */
-.moldura-chama::before {
-  content: "";
-  position: absolute;
-  inset: -15px;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 2px 10px at 50% 50%, var(--acento) 0 18%, transparent 72%) 0 0 / 20px
-      20px no-repeat,
-    radial-gradient(ellipse 10px 2px at 50% 50%, var(--acento) 0 18%, transparent 72%) 0 0 / 20px
-      20px no-repeat,
-    radial-gradient(ellipse 2px 10px at 50% 50%, var(--acento) 0 18%, transparent 72%) 100% 0 /
-      20px 20px no-repeat,
-    radial-gradient(ellipse 10px 2px at 50% 50%, var(--acento) 0 18%, transparent 72%) 100% 0 /
-      20px 20px no-repeat,
-    radial-gradient(ellipse 2px 10px at 50% 50%, var(--acento) 0 18%, transparent 72%) 0 100% /
-      20px 20px no-repeat,
-    radial-gradient(ellipse 10px 2px at 50% 50%, var(--acento) 0 18%, transparent 72%) 0 100% /
-      20px 20px no-repeat,
-    radial-gradient(ellipse 2px 10px at 50% 50%, var(--acento) 0 18%, transparent 72%) 100% 100% /
-      20px 20px no-repeat,
-    radial-gradient(ellipse 10px 2px at 50% 50%, var(--acento) 0 18%, transparent 72%) 100% 100% /
-      20px 20px no-repeat;
-}
-.moldura-chama::after {
-  content: "";
-  position: absolute;
-  inset: -9px;
-  border: 6px solid transparent;
-  border-radius: inherit;
-  pointer-events: none;
-  background: repeating-conic-gradient(var(--acento) 0deg 5deg, transparent 5deg 10deg)
-    border-box;
-}
-
-/* ---------- 9. Orelhas ----------
-   Duas orelhas de gato nos cantos de cima, com o miolo mais claro. É a
-   moldura que o dono pediu 1 para 1, e ela é a única do conjunto que
-   não é simétrica nos quatro lados — o que é justamente o ponto: uma
-   decoração de avatar não precisa dar a volta, precisa parecer que foi
-   POSTA ali.
-
-   Cada orelha é um triângulo tirado de um degradê linear cortado ao
-   meio (`transparent 50%` / cor `50%`), num ladrilho preso ao canto. O
-   miolo é o mesmo triângulo, menor e em `--surface`, por cima.
-
-   `background` e não `clip-path`: com recorte eu teria de gastar os
-   dois pseudo-elementos numa orelha cada, e aí não sobraria camada para
-   o anel. */
-.moldura-orelhas {
-  box-shadow: 0 0 0 3px var(--acento);
-}
-.moldura-orelhas::after {
-  content: "";
-  position: absolute;
-  inset: -20px -3px -3px;
-  pointer-events: none;
-  /* A ordem importa: o fundo pintado PRIMEIRO fica por cima, então o
-     miolo vem antes da orelha. `to bottom right` põe a cor na metade de
-     CIMA-ESQUERDA do ladrilho, que é o triângulo com a ponta no canto —
-     a orelha. Invertido (`to top right`) sairia a metade de baixo, que
-     é uma seta apontando para dentro. */
-  background:
-    linear-gradient(to bottom right, var(--surface) 50%, transparent 50%) 5px 7px / 15px 15px
-      no-repeat,
-    linear-gradient(to bottom left, var(--surface) 50%, transparent 50%) calc(100% - 5px) 7px /
-      15px 15px no-repeat,
-    linear-gradient(to bottom right, var(--acento) 50%, transparent 50%) 0 0 / 26px 26px no-repeat,
-    linear-gradient(to bottom left, var(--acento) 50%, transparent 50%) 100% 0 / 26px 26px
-      no-repeat;
-}
-
-/* ---------- 10. Sombra ----------
-   A SHADOW FIRE do Steam: retângulo escuro de borda rasgada, com o
-   brilho da cor vazando por baixo. A outra que o dono pediu 1 para 1.
-
-   ---------- o preto aqui é preto mesmo ----------
-   Esta é a única regra do arquivo que escreve uma cor à mão, e é
-   deliberado: "sombra" é escura nos DOIS temas. `--ink` não serve — ele
-   é a tinta do texto, e no tema escuro ele é CLARO, então a sombra
-   viraria uma auréola branca. `rgba(0, 0, 0, …)` é composição, do mesmo
-   jeito que o `#000` da máscara, e não uma cor de marca.
-
-   O rasgado sai de DOIS degradês cônicos de períodos diferentes (13° e
-   29°) sobrepostos: períodos que não são múltiplos um do outro nunca
-   coincidem duas vezes seguidas, e o que sai é uma borda irregular sem
-   imagem e sem uma lista de pontas escrita à mão. */
-.moldura-sombra {
-  box-shadow:
-    0 0 0 3px rgba(0, 0, 0, 0.9),
-    0 0 12px 2px rgba(var(--acento-rgb), 0.75),
-    0 0 26px 6px rgba(var(--acento-rgb), 0.35);
-}
-.moldura-sombra::after {
-  content: "";
-  position: absolute;
-  inset: -10px;
-  border: 8px solid transparent;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    repeating-conic-gradient(rgba(0, 0, 0, 0.9) 0deg 13deg, transparent 13deg 26deg) border-box,
-    repeating-conic-gradient(rgba(0, 0, 0, 0.75) 0deg 29deg, transparent 29deg 58deg) border-box;
-  -webkit-mask:
-    linear-gradient(#000 0 0) padding-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) padding-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  /* A `viewBox` já reserva a folga, mas o Safari recorta no viewport do
+     `<svg>` sem isto em alguns casos de `position: absolute`. */
+  overflow: visible;
 }
 
 /* ============================================================
-   `overflow: hidden` engolia CINCO das oito
+   `overflow: hidden` engolia a moldura inteira
    ============================================================
    O avatar recorta o que está dentro dele para a foto respeitar os
    cantos arredondados. Só que `overflow: hidden` corta TUDO que passa da
-   caixa — inclusive o `::after` que desenha a moldura PARA FORA.
+   caixa — e a moldura é justamente um desenho que passa dela.
 
-   Efeito: pontilhada, tracejada, serrilha, cantos e chama eram escolhas
-   que não faziam nada. As três que sobravam (anel, anel duplo e brilho)
-   são `box-shadow`, que sombra não é conteúdo e não é recortada. Ficou
-   assim desde a Etapa 2, e ninguém viu porque a foto do harness usava
-   justamente uma das três — até o dono ligar a serrilha e não ver nada.
+   Na versão em CSS isso engolia cinco das oito (as que usavam
+   `::after`); com a arte em SVG, que é um filho de verdade, engoliria
+   TODAS. Ficou assim desde a Etapa 2, e ninguém viu porque a foto do
+   harness usava uma das três que eram `box-shadow` — sombra não é
+   conteúdo e não é recortada.
 
    A correção é trocar QUEM recorta: a caixa deixa de recortar e a FOTO
-   passa a ter o próprio raio. `inherit` porque cada superfície tem o
-   seu (10px no perfil, 50% no rail e no feed).
+   passa a ter o próprio raio. `inherit` porque cada superfície tem o seu
+   (10px no perfil, 50% no rail e no feed).
 
    Especificidade 0,2,0 (classe + atributo), que vence o `.perfil-avatar`
-   de cima (0,1,0) sem depender da ordem das folhas — e só alcança quem
-   tem moldura ligada, então o avatar de quem não escolheu nada continua
+   (0,1,0) sem depender da ordem das folhas — e só alcança quem tem
+   moldura ligada, então o avatar de quem não escolheu nada continua
    recortando como sempre. */
 .perfil-avatar[class*="moldura-"],
 .perfil-avatar-circle[class*="moldura-"] {
@@ -1901,11 +1528,6 @@
 .perfil-avatar-circle[class*="moldura-"] img {
   border-radius: inherit;
 }
-
-/* ---------- movimento reduzido não desliga a moldura ----------
-   Ela não se move: nenhuma das oito anima. Isto fica escrito porque a
-   pergunta vai aparecer, e a resposta é que não há o que desligar — o
-   brilho e a chama são sombra estática, não pulso. */
 
 /* ============================================================
    A grade de escolha, em Configurações › Aparência
@@ -1954,6 +1576,7 @@
    aqui ela é a amostra, não o avatar de ninguém — e 44px em vez de 34
    porque a 34 a medalha e a chama não cabiam para ser reconhecidas. */
 .moldura-amostra {
+  position: relative;
   width: 44px;
   height: 44px;
   border-radius: 5px;
