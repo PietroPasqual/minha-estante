@@ -20,7 +20,7 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem dezoito itens e a maioria já está riscada. Este
+A lista abaixo tem dezenove itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
 dezesseis seções para descobrir o que sobrou.
 
@@ -31,8 +31,9 @@ dezesseis seções para descobrir o que sobrou.
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
-| **A régua do bundle não vê chunk adiado** | você (decidir se vale um segundo número) | [24](#24-o-orçamento-do-bundle-está-vermelho--teto-subido-em-16092026-e-o-defeito-da-régua-continua-aberto) — o teto subiu em 16/09; o defeito da régua ficou |
-| **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [25](#25-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
+| **Rodar o `notas-no-perfil.sql`** | você (editor do painel) | [23](#23-a-anotação-escolhida-aparece-no-perfil--o-sql-espera-execução) — sem ele a marca de publicar anotação não gruda |
+| **A régua do bundle não vê chunk adiado** | você (decidir se vale um segundo número) | [25](#25-o-orçamento-do-bundle-está-vermelho--teto-subido-em-16092026-e-o-defeito-da-régua-continua-aberto) — o teto subiu em 16/09; o defeito da régua ficou |
+| **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -92,9 +93,9 @@ fato que precisa de dono.
 | os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
-| o bundle cabe no teto do `orcamento.json` | **sim, desde 16/09** — 332,5 kB contra um teto de 339,8, que subiu naquele dia | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 24 |
-| o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | somar os `/assets/*.js` e `*.css` que o `dist/index.html` referencia, com gzip -9 | 24 |
-| o CI consegue alugar runner | **não** — `runner_id: 0`, 0 steps, 3 s, desde 13/09/2026 | 16/09/2026 | abrir a última execução em Actions e olhar se algum step aparece | 25, e toda linha deste arquivo que diga "verificado no CI" |
+| o bundle cabe no teto do `orcamento.json` | **sim, desde 16/09** — 332,5 kB contra um teto de 339,8, que subiu naquele dia | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 25 |
+| o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | somar os `/assets/*.js` e `*.css` que o `dist/index.html` referencia, com gzip -9 | 25 |
+| o CI consegue alugar runner | **não** — `runner_id: 0`, 0 steps, 3 s, desde 13/09/2026 | 16/09/2026 | abrir a última execução em Actions e olhar se algum step aparece | 26, e toda linha deste arquivo que diga "verificado no CI" |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
 contagem de tabelas do repositório), e foram reconferidas em 10/09. As
@@ -1500,7 +1501,61 @@ dizer nada a ninguém.
 
 ---
 
-## 23. ~~A personalização da estante espera o `aparencia-perfil.sql`~~ — RODADO em 16/09/2026
+## 23. A anotação escolhida aparece no perfil — o SQL espera execução
+
+`supabase/notas-no-perfil.sql`, novo. **Só o dono roda**, no editor SQL
+do painel. Aditivo, idempotente, sem `update` em linha nenhuma.
+
+**O que o app já tem, e o que falta.** O código está publicado: o
+formulário da obra mostra "Mostrar esta anotação no meu perfil" embaixo
+do campo de Anotações, e a estante do amigo desenha o texto que chegar.
+O que falta é o banco saber da marca — até rodar o SQL, a coluna
+`obras_notas.publica` não existe e a `estante_do_perfil` não devolve a
+anotação.
+
+**Enquanto não rodar, nada quebra**, e isso foi construído de propósito:
+a leitura cai para "texto sim, marca não" e a gravação tenta de novo sem
+a coluna (`colunaPublicaAusente`, no `estanteService.js`). O sintoma é a
+marca não grudar — some ao reabrir a obra —, e nenhuma anotação aparece
+para ninguém. Sem o tratamento, o PostgREST recusaria a consulta inteira
+(42703) e a estante abriria sem NENHUMA anotação, que é bem pior.
+
+**O que o arquivo faz, e o que recusa fazer:**
+
+| faz | não faz |
+|---|---|
+| acrescenta `publica boolean not null default false` à `obras_notas` | não abre a tabela: as quatro políticas continuam sendo só do dono |
+| reescreve a `estante_do_perfil` com uma coluna `nota`, vinda de um join filtrado por `publica` | não toca na `estante_publica` — o link `?share=` anônimo segue sem anotação |
+| devolve os grants fechando para o `anon` | não roda `update` nenhum: nenhuma anotação existente é publicada |
+
+**A decisão de desenho, e ela é de privacidade.** A marca é POR OBRA, e
+não uma chave da conta. Toda anotação que já está no banco foi escrita
+sob a promessa de que ninguém mais leria — o cabeçalho do
+`notas-em-tabela-propria.sql` diz o que costuma haver ali. Uma chave
+única transformaria um toque em publicação retroativa de tudo, e um
+toque por engano não teria desfazer que valesse: o que foi lido, foi
+lido. Com a marca por obra, publicar é sempre um ato sobre um texto que
+a pessoa está olhando na hora.
+
+**Ordem:** depois do `estante-visivel.sql`, e isso não é preferência.
+Aquele arquivo CRIA a `estante_do_perfil`; este a reescreve. Rodar fora
+de ordem faria a versão de lá entrar por cima, e a anotação marcada
+nunca sairia do banco — sem erro nenhum, que é o pior jeito de falhar.
+Já registrado no `instalacao/ordem.txt`, no passo 8.6.1.
+
+**Conferência depois de rodar:** o relatório do próprio arquivo. A linha
+4 ("anotacoes publicadas neste banco") tem de sair **zero** — se não
+sair, alguém publicou por engano e o caminho de volta é
+`update public.obras_notas set publica = false`.
+
+**Se ficar como está:** o botão existe na tela e não gruda. Quem marcar
+vai achar que publicou e não publicou — que é o lado seguro do erro,
+mas é um botão mentindo. Ou roda o SQL, ou o certo é tirar a marca da
+tela.
+
+---
+
+## 24. ~~A personalização da estante espera o `aparencia-perfil.sql`~~ — RODADO em 16/09/2026
 
 **Rodado por você no painel, em 16/09/2026.** O relatório do fim veio com
 as quatro linhas verdes: `cor_destaque` e `destaques` criadas, o título
@@ -1614,7 +1669,7 @@ a prova de que a conta B não pinta o perfil de A — e passa.
 
 ---
 
-## 24. ~~O orçamento do bundle está vermelho~~ — TETO SUBIDO em 16/09/2026, e o defeito da régua continua aberto
+## 25. ~~O orçamento do bundle está vermelho~~ — TETO SUBIDO em 16/09/2026, e o defeito da régua continua aberto
 
 **Resolvido pela metade, em 16/09/2026.** O teto subiu de 332.000 para
 348.000 bytes, a seu pedido e depois da investigação abaixo — o
@@ -1753,7 +1808,7 @@ uma trava dizendo sempre sim.
 
 ---
 
-## 25. O CI não roda há três dias, e ninguém fora das mensagens de merge sabe disso
+## 26. O CI não roda há três dias, e ninguém fora das mensagens de merge sabe disso
 
 **O sintoma, medido em 16/09/2026.** Toda execução do `ci.yml` falha em
 2 a 3 segundos, com `runner_id: 0`, **zero steps executados** e os logs
@@ -1806,3 +1861,4 @@ isso que o CI existe. Em particular ficam sem cobertura:
 vermelho deixa de significar alguma coisa. Quando os minutos voltarem,
 a primeira execução verde vai ser a primeira verificação real desde
 13/09, sobre tudo o que entrou no meio.
+

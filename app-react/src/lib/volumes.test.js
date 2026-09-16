@@ -9,6 +9,7 @@ import {
   ultimoCapitulo,
   problemas,
   rotuloDe,
+  familiaDoMapa,
   mapaDoAggregate,
 } from "./volumes";
 
@@ -208,6 +209,33 @@ describe("rotuloDe: como chamar a faixa em cada tipo", () => {
   it("o exemplo do campo combina com o tipo", () => {
     expect(rotuloDe("serie").exemplo).toBe("1:1-12, 2:13-24");
     expect(rotuloDe("manga").exemplo).toBe("1:1-4, 2:5-10, 3:11-18");
+  });
+});
+
+// O rótulo cai em volume no que não tem temporada; a FAMÍLIA não cai em
+// nada, porque ela decide se o mapa já digitado continua valendo quando
+// a pessoa troca o tipo no formulário.
+describe("familiaDoMapa: o mapa continua querendo dizer a mesma coisa?", () => {
+  it("mangá e livro são a mesma família", () => {
+    expect(familiaDoMapa("manga")).toBe("volume");
+    expect(familiaDoMapa("livro")).toBe("volume");
+  });
+
+  it("série, dorama e anime são a mesma família", () => {
+    for (const tipo of ["serie", "dorama", "anime"]) expect(familiaDoMapa(tipo)).toBe("temporada");
+  });
+
+  // Onde ela se separa do `rotuloDe`: lá o filme cai em volume para ter
+  // um rótulo; aqui ele não pertence a família nenhuma, e é isso que
+  // apaga o mapa herdado quando um cadastro vira filme.
+  it("filme não é de família nenhuma", () => {
+    expect(familiaDoMapa("filme")).toBe(null);
+    expect(rotuloDe("filme").plural).toBe("Volumes");
+  });
+
+  it("tipo desconhecido cai em mangá, como o resto do app", () => {
+    expect(familiaDoMapa("coisa-nova")).toBe("volume");
+    expect(familiaDoMapa(undefined)).toBe("volume");
   });
 });
 

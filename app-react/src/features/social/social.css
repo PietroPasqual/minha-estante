@@ -570,3 +570,21 @@
   .nome-com-selo.con-nome-caixa { flex: 1; min-width: 90px; }
   .nome-com-selo.con-nome-caixa .con-nome { flex: initial; min-width: 0; }
 .sugestao-texto .label-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- a anotação publicada, na estante de outra pessoa ----------
+   Mesma borda dourada e mesmo itálico da `.card-notes` do dono: é o
+   mesmo objeto, e dar dois desenhos a ele faria parecer outra coisa.
+
+   O que muda é não ser botão — quem visita não expande nem recolhe nada,
+   então aqui é um `<p>` que mostra o texto inteiro. Anotação publicada é
+   curta por natureza: quem escreveu sabia que seria lida. */
+.card-notes-publica {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  font-style: italic;
+  color: rgba(var(--ink-rgb), 0.78);
+  border-left: 3px solid var(--gold);
+  padding-left: 9px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

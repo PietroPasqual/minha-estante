@@ -84,6 +84,18 @@ contagens-do-feed.sql
 # recriar as versões antigas por cima, e "Só eu" viraria enfeite.
 estante-visivel.sql
 
+# ---------- 8.6.1 a anotação escolhida aparece no perfil ----------
+# Depois do `estante-visivel.sql`, e obrigatoriamente: este arquivo
+# REESCREVE a `estante_do_perfil` que nasce lá, acrescentando a coluna
+# `nota`. Rodar antes faria a versão de lá entrar por cima e a anotação
+# marcada nunca sair do banco — sem erro nenhum, que é o pior jeito de
+# falhar.
+#
+# Também depois do `notas-em-tabela-propria.sql` (hoje dentro do
+# retrato): é ele quem cria a `obras_notas`, e a coluna `publica` é uma
+# adição àquela tabela.
+notas-no-perfil.sql
+
 # ---------- 8.7 as listas no perfil ----------
 # Depois do `estante-visivel.sql`: as duas funções daqui autorizam pela
 # `pode_ver_estante`, que nasce lá. E depois do retrato, que é quem cria

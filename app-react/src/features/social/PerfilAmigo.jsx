@@ -363,6 +363,17 @@ export default function PerfilAmigo() {
                   <div className="perfil-fav-item somente-ver" key={o.id}>
                     <Capa url={o.cover_url} nome={o.name} />
                     <span className="perfil-fav-nome">{o.name}</span>
+                    {/* A anotação que o dono marcou. Chega junto das obras
+                        (`obrasDoAmigo`), já filtrada pela
+                        `estante_do_perfil` — aqui não há decisão de
+                        visibilidade a tomar, e um `if` a mais daria a
+                        impressão de que ela protege alguma coisa.
+
+                        Cortada em duas linhas por CSS: a célula tem 88px
+                        e a grade tem de continuar sendo uma grade. Quem
+                        quiser o texto inteiro abre a estante, onde ele
+                        aparece sem corte. */}
+                    {o.nota && <span className="perfil-fav-nota">{o.nota}</span>}
                   </div>
                 ))}
               </div>
