@@ -6,6 +6,7 @@ import { IconOlho } from "../../components/Icons";
 import NovoGrupo from "./NovoGrupo";
 import SugestoesCard from "./SugestoesCard";
 import NomeComSelo from "../../components/NomeComSelo";
+import { insigniasGuardadas } from "../../lib/insignias";
 
 // ---------- Convites (o miolo da aba Amigos quando não há conversa) ----------
 // Era uma aba inteira que repetia a lista de amigos já mostrada ao lado.
@@ -34,6 +35,7 @@ export default function Amigos() {
   const seloDe = (uid) => ({
     titulo: (nomes[uid] && nomes[uid].titulo) || null,
     cor: (nomes[uid] && nomes[uid].cor) || null,
+    insignias: insigniasGuardadas(nomes[uid] && nomes[uid].insignias),
   });
 
   const convidar = async () => {

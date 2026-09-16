@@ -6,6 +6,9 @@ const aparenciaDe = vi.fn(async () => null);
 const nomesDe = vi.fn(async () => ({}));
 
 vi.mock("../../../services/socialService", () => ({
+  // A `MaratonaCard` do perfil pergunta por ela; o dublê precisa
+  // ter a mesma superfície do módulo, senão a chamada é `undefined()`.
+  estatisticasDe: vi.fn(async () => null),
   obrasDoAmigo: (...a) => obrasDoAmigo(...a),
   aparenciaDe: (...a) => aparenciaDe(...a),
   nomesDe: (...a) => nomesDe(...a),
@@ -15,6 +18,8 @@ vi.mock("../../../services/socialService", () => ({
   outroLado: (a, m) => (a.de === m ? a.para : a.de),
 }));
 vi.mock("../../../services/colecaoService", () => ({
+  // Idem, para a `ListaDestaqueCard`.
+  listaPublica: vi.fn(async () => []),
   listasDoPerfil: vi.fn(async () => []),
   listaDoPerfil: vi.fn(async () => []),
 }));
@@ -23,6 +28,7 @@ import { useStore } from "../../../store/useStore";
 import { PALETA_PERFIL } from "../../../lib/paletaPerfil";
 import PerfilAmigo from "../PerfilAmigo";
 import Perfil from "../../perfil/Perfil";
+import { OCULTOS } from "../../perfil/modulos";
 
 // ---------- A REGRA CENTRAL ----------
 // A aparência pertence a quem é dono da estante, e é pública: todo mundo
@@ -263,6 +269,66 @@ describe("quem não pode ver o perfil não recebe a aparência", () => {
 
     const { container } = render(<PerfilAmigo />);
     await waitFor(() => expect(capasDaVitrine(container)).toEqual(["Vagabond"]));
+  });
+});
+
+// ---------- o "Lendo agora" é do dono, e passa pela mesma porta ----------
+// O bloco mostra uma obra da estante de A, então ele não pode ser mais
+// aberto do que a estante: estante fechada, bloco nenhum. E quando A
+// desliga o módulo, ele desliga para quem visita também — a escolha é
+// dele, e não uma preferência local de cada visitante.
+describe("o Lendo agora de quem se visita", () => {
+  const berserk = { ...obra("o1", "Berserk"), chapter: 12, last_chapter: 48, tipo: "manga" };
+
+  it("aparece com a obra que A escolheu", async () => {
+    obrasDoAmigo.mockResolvedValue([berserk, obra("o2", "Vagabond")]);
+    aparenciaDe.mockResolvedValue({ cor: null, destaques: [], lendoAgora: "o1" });
+    abrirPerfilDe("A");
+
+    const { container } = render(<PerfilAmigo />);
+    await waitFor(() => expect(container.textContent).toContain("Lendo agora"));
+    expect(container.querySelector(".lendo-nome").textContent).toBe("Berserk");
+    expect(container.querySelector(".lendo-pos").textContent).toBe("Capítulo 12 de 48");
+  });
+
+  // Sem `aoAbrir`: quem visita não edita obra dos outros, e um botão
+  // desligado ali ainda entraria na navegação por teclado.
+  it("a obra não é botão para quem visita", async () => {
+    obrasDoAmigo.mockResolvedValue([berserk]);
+    aparenciaDe.mockResolvedValue({ cor: null, destaques: [] });
+    abrirPerfilDe("A");
+
+    const { container } = render(<PerfilAmigo />);
+    await waitFor(() => expect(container.querySelector(".lendo-obra")).toBeTruthy());
+    expect(container.querySelector(".lendo-obra").tagName).toBe("DIV");
+  });
+
+  it("estante fechada não desenha o bloco", async () => {
+    obrasDoAmigo.mockResolvedValue([berserk]);
+    aparenciaDe.mockResolvedValue({ cor: null, destaques: [], lendoAgora: "o1" });
+    abrirPerfilDe("A", {
+      amizades: [],
+      nomes: { A: { nome: "A", estanteVisivel: "privado" } },
+    });
+
+    const { container } = render(<PerfilAmigo />);
+    await waitFor(() => expect(container.textContent).toContain("mantém a estante fechada"));
+    expect(container.querySelector(".lendo-obra")).toBe(null);
+  });
+
+  it("A desligou o módulo, e ele some para quem visita", async () => {
+    obrasDoAmigo.mockResolvedValue([berserk]);
+    aparenciaDe.mockResolvedValue({
+      cor: null,
+      destaques: [],
+      lendoAgora: "o1",
+      ordemModulos: [OCULTOS, "lendo-agora"],
+    });
+    abrirPerfilDe("A");
+
+    const { container } = render(<PerfilAmigo />);
+    await waitFor(() => expect(obrasDoAmigo).toHaveBeenCalled());
+    expect(container.querySelector(".lendo-obra")).toBe(null);
   });
 });
 

@@ -10,6 +10,7 @@ import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
 import Avatar from "../../components/Avatar";
+import { insigniasGuardadas } from "../../lib/insignias";
 
 const LIMITE = 280;
 
@@ -129,12 +130,19 @@ export default function ComentariosModal() {
                   style={estiloDeAcento(cor)}
                   key={c.id}
                 >
-                  <Avatar classe="feed-avatar feed-avatar-sm" url={avatarUrl} nome={nome} />
+                  <Avatar
+                    classe="feed-avatar feed-avatar-sm"
+                    url={avatarUrl}
+                    nome={nome}
+                    moldura={(nomes[c.user_id] || {}).moldura}
+                    cor={cor}
+                  />
                   <div className="feed-comentario-corpo">
                     <p className="feed-comentario-cabeca">
                       <NomeComSelo
                         nome={nome}
                         titulo={tituloDe(c.user_id)}
+                        insignias={insigniasGuardadas((nomes[c.user_id] || {}).insignias)}
                         classeNome="feed-comentario-nome"
                       />
                       <span className="feed-comentario-tempo mono">{tempoRel(c.created_at)}</span>

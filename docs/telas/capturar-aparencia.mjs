@@ -46,6 +46,9 @@ const NOMES = [
 // Quem olha é o `visitante`; a estante fotografada é a de `ana`.
 const EU = "u1";
 const ANA = "amiga-1";
+// O `share_id` da pasta que Ana pôs em destaque. É o mesmo token que
+// entra no `?lista=` do link público — a vitrine lê pela porta pública.
+const LISTA = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
 
 const obrasDe = (dono) =>
   NOMES.map(([name, tipo, status, chapter, last_chapter], i) => ({
@@ -68,7 +71,28 @@ const obrasDe = (dono) =>
     created_at: "2025-01-01T10:00:00.000Z",
     arquivada_em: null,
     releituras: 0,
+    // Só a quinta tem resenha, e é ela a "Obra da vez": é o que faz a
+    // citação aparecer na foto sem encher os outros cartões de texto.
+    // O `resenha_spoiler` ligado prova o aviso — que é o que o DONO vê,
+    // já que a resenha não desce para quem visita.
+    resenha:
+      i === 4
+        ? "Terminei e fiquei uma semana sem conseguir começar outra coisa. Não é um mangá que se recomenda de leve."
+        : null,
+    resenha_spoiler: i === 4,
   }));
+
+// ---------- as leituras do dono ----------
+// Elas existem para UMA coisa na foto: a lista de obras do dia na "Maior
+// maratona", que é a parte do módulo que só o dono vê (o histórico com
+// hora é privado, e a RPC devolve só o dia e o total). Os dias batem com
+// o `maior_maratona_dia` que o dublê da RPC responde.
+const LEITURAS = [
+  { obra_id: `${EU}-o1`, delta: 180, created_at: "2026-01-04T21:00:00.000Z" },
+  { obra_id: `${EU}-o2`, delta: 92, created_at: "2026-01-04T15:00:00.000Z" },
+  { obra_id: `${EU}-o3`, delta: 40, created_at: "2026-01-04T12:00:00.000Z" },
+  { obra_id: `${EU}-o1`, delta: 12, created_at: "2026-02-02T12:00:00.000Z" },
+];
 
 // ---------- a aparência que está sendo fotografada ----------
 // Ameixa é a cor mais distante do vermelho do app: se algum lugar que
@@ -77,6 +101,33 @@ const APARENCIA_DE_ANA = {
   titulo: "Rato de biblioteca",
   cor_destaque: "ameixa",
   destaques: [`${ANA}-o3`, `${ANA}-o1`, `${ANA}-o5`, `${ANA}-o2`],
+  // ---------- por que "anel-duplo", e não a mais bonita ----------
+  // Ela é a que mais depende de acertar o VÃO entre os dois anéis, que
+  // usa `--surface`. Sobre um cartão colorido, um vão transparente
+  // deixaria a cor do cartão vazar entre os anéis e o par leria como um
+  // anel grosso sujo. Se esse defeito voltar, é nesta foto que aparece.
+  moldura: "anel-duplo",
+  // Três, que é o limite — e a foto de 360px prova o corte: só a
+  // primeira aparece, porque três emoji ao lado de "Ana Carolina" num
+  // card de feed não cabem sem quebrar o nome em duas linhas.
+  insignias: ["rato-de-biblioteca", "coruja", "critico"],
+  // Um status válido, com prazo bem à frente para a foto não depender do
+  // dia em que ela foi tirada. O texto é longo de propósito: é ele que
+  // prova o corte com reticências a 360px, e o `title` que o devolve.
+  status_emoji: "📖",
+  status_texto: "maratonando Vinland Saga até acabar",
+  status_expira_em: "2099-01-01T00:00:00Z",
+  // ---------- e a escolha MANUAL do "Lendo agora" ----------
+  // A automática já acharia alguma coisa (três obras em `lendo`), e é
+  // justamente por isso que a foto usa a manual: ela é o caminho que o
+  // automático esconderia. Vinland Saga tem 187 de 220, então a barra
+  // sai pela metade — cheia ou vazia não provaria que ela desenha.
+  lendo_agora: `${ANA}-o2`,
+  // ---------- as três vitrines da Etapa 6 ----------
+  // A obra da vez é a de NOTA, e não a mesma do "Lendo agora": duas
+  // vitrines mostrando a mesma capa não provariam que são duas.
+  obra_da_vez: `${ANA}-o5`,
+  lista_destaque: LISTA,
 };
 
 const PERFIL_ANA = {
@@ -121,7 +172,24 @@ const respostaDe = (url) => {
         destaques: APARENCIA_DE_ANA.destaques,
       },
     ];
+  // A maratona de quem se visita (e a do dono): números, e nunca uma
+  // linha de `leituras`.
+  if (p.startsWith("rpc/estatisticas_publicas"))
+    return [
+      {
+        total_capitulos: 1274,
+        total_episodios: 208,
+        maior_maratona: 312,
+        maior_maratona_dia: "2026-01-04",
+      },
+    ];
+  // A lista em destaque, pela MESMA função que serve o link público.
+  if (p.startsWith("rpc/colecao_publica"))
+    return obrasDe(ANA)
+      .slice(0, 7)
+      .map((o) => ({ ...o, colecao: "Clássicos que eu recomendo", dono: "Ana Carolina" }));
   if (p.startsWith("rpc/")) return [];
+  if (p.startsWith("leituras")) return LEITURAS;
   if (p.startsWith("obras")) return paginaDeObras(obrasDe(EU), url);
   if (p.startsWith("amizades")) return AMIZADE;
   // ---------- perfis: o filtro da URL tem de ser respeitado ----------
@@ -171,6 +239,34 @@ async function irAoPerfil(pagina) {
   return false;
 }
 
+// A aparência de Ana apontando para as obras DESTA conta. A vitrine, o
+// "Lendo agora" e a "Obra da vez" resolvem uuid contra a estante de quem
+// é dono dela, e com os ids de outra pessoa sumiriam — que é o
+// comportamento certo, e não o que estas fotos querem mostrar.
+const COMO_DONO = {
+  ...PERFIL_ANA,
+  destaques: APARENCIA_DE_ANA.destaques.map((id) => id.replace(`${ANA}-`, `${EU}-`)),
+  lendo_agora: APARENCIA_DE_ANA.lendo_agora.replace(`${ANA}-`, `${EU}-`),
+  obra_da_vez: APARENCIA_DE_ANA.obra_da_vez.replace(`${ANA}-`, `${EU}-`),
+};
+
+// Abre o Perfil e rola até um bloco que fica longe do topo. Três alvos
+// fazem exatamente isto, e a diferença entre eles é o seletor.
+async function rolarAte(pagina, seletor, nome) {
+  if (!(await irAoPerfil(pagina))) {
+    erros.push(`perfil inalcançável — não dá para chegar a ${nome}`);
+    return;
+  }
+  const bloco = pagina.locator(seletor).first();
+  await bloco.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  if (!(await bloco.count())) {
+    erros.push(`${nome} não apareceu no perfil do dono`);
+    return;
+  }
+  await bloco.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+  await pagina.waitForTimeout(400);
+}
+
 const ALVOS = [
   // 1) o perfil do DONO: é onde ele confere como os outros o veem
   {
@@ -179,10 +275,7 @@ const ALVOS = [
     // a vitrine resolve os uuid contra a estante de quem é dono dela, e
     // com os ids de outra pessoa ela sumiria — que é o comportamento
     // certo, e não o que esta foto quer mostrar.
-    perfilDoVisitante: {
-      ...PERFIL_ANA,
-      destaques: APARENCIA_DE_ANA.destaques.map((id) => id.replace(`${ANA}-`, `${EU}-`)),
-    },
+    perfilDoVisitante: COMO_DONO,
     async abrir(pagina) {
       if (!(await irAoPerfil(pagina))) erros.push("perfil do dono inalcançável");
     },
@@ -309,10 +402,7 @@ const ALVOS = [
   // Configurações e depois a linha Aparência do índice.
   {
     id: "config",
-    perfilDoVisitante: {
-      ...PERFIL_ANA,
-      destaques: APARENCIA_DE_ANA.destaques.map((id) => id.replace(`${ANA}-`, `${EU}-`)),
-    },
+    perfilDoVisitante: COMO_DONO,
     async abrir(pagina) {
       if (!(await irAoPerfil(pagina))) {
         erros.push("perfil inalcançável — não dá para chegar às Configurações");
@@ -332,6 +422,48 @@ const ALVOS = [
       await previa.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
       await pagina.waitForTimeout(400);
     },
+  },
+
+  // 7) o módulo "Lendo agora", no perfil do dono
+  //
+  // Ele fica bem abaixo do Hero, então uma foto do topo não o alcança —
+  // daí um alvo próprio, que rola até ele. O que precisa ser olhado aqui
+  // é a BARRA: ela usa `--acento`, e é a única peça nova da Etapa 5 que
+  // depende da cor de quem é dono do perfil. Vinland Saga está em 187 de
+  // 220, então ela sai pela metade — cheia ou vazia não provaria nada.
+  {
+    id: "lendo",
+    perfilDoVisitante: COMO_DONO,
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) {
+        erros.push("perfil inalcançável — não dá para chegar ao Lendo agora");
+        return;
+      }
+      const bloco = pagina.locator(".lendo-obra");
+      await bloco.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      if (!(await bloco.count())) {
+        erros.push("o módulo Lendo agora não apareceu no perfil do dono");
+        return;
+      }
+      await bloco.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+      await pagina.waitForTimeout(400);
+    },
+  },
+
+  // 8) e 9) as vitrines da Etapa 6
+  //
+  // Duas fotos porque elas moram em famílias diferentes: a "Obra da vez"
+  // fecha a identidade (alto da página) e as outras duas são do acervo
+  // (bem embaixo). Uma foto só não alcança as duas pontas.
+  {
+    id: "davez",
+    perfilDoVisitante: COMO_DONO,
+    abrir: (pagina) => rolarAte(pagina, ".davez", "Obra da vez"),
+  },
+  {
+    id: "vitrines",
+    perfilDoVisitante: COMO_DONO,
+    abrir: (pagina) => rolarAte(pagina, ".maratona-numero", "Maior maratona"),
   },
 ];
 

@@ -1,4 +1,5 @@
 import { estiloDeAcento } from "../lib/paletaPerfil";
+import { desenharInsignias, INSIGNIAS_EM_TELA_ESTREITA } from "../lib/insignias";
 
 // ---------- O nome de alguém, com o título escolhido por ela ----------
 // O título saiu do cabeçalho do próprio dono e passou a aparecer ao lado
@@ -29,6 +30,17 @@ export default function NomeComSelo({
   nome,
   titulo,
   cor,
+  // Já filtradas por quem chama: o dono passa pelo `insigniasEmUso`
+  // (recalcula), quem visita pelo `insigniasGuardadas` (não recalcula).
+  // Este componente desenha, não decide.
+  insignias = [],
+  // `{ emoji, texto }` ou `null`, já filtrado pelo prazo por quem chama
+  // (`statusEmUso`). Este componente desenha, não decide.
+  status = null,
+  // No feed não cabe frase: o card já tem avatar, nome, selo, insígnias,
+  // horário e menu. Só o emoji entra, e o texto vai no `title` — quem
+  // quiser a frase inteira abre o perfil.
+  statusSoEmoji = false,
   className = "",
   classeNome = "",
   // O `#user-name` da estante pública é alvo de CSS (tamanho, caixa
@@ -37,6 +49,7 @@ export default function NomeComSelo({
   idNome,
 }) {
   const estilo = estiloDeAcento(cor);
+  const desenhadas = desenharInsignias(insignias);
 
   return (
     <span
@@ -54,6 +67,54 @@ export default function NomeComSelo({
               volta inteiro para quem passa o ponteiro. */}
           <span className="selo-titulo" title={titulo}>
             {titulo}
+          </span>
+        </>
+      )}
+      {/* ---------- o emoji sozinho não diz nada a quem ouve ----------
+          Um leitor de tela anuncia "🏆" como "troféu" — o nome da
+          FIGURA, não o da conquista. Por isso cada insígnia carrega
+          `aria-label` com o nome de verdade, e o emoji vira decoração.
+          O `title` é o mesmo texto para quem usa o ponteiro.
+
+          O `role="img"` é o que faz o `aria-label` valer num `<span>`:
+          sem ele, um elemento genérico com rótulo é ignorado por parte
+          dos leitores. */}
+      {desenhadas.length > 0 && (
+        <span className="selo-insignias">
+          {desenhadas.map((i, n) => (
+            <span
+              key={i.id}
+              className={`selo-insignia ${n >= INSIGNIAS_EM_TELA_ESTREITA ? "so-em-tela-larga" : ""}`}
+              role="img"
+              aria-label={`Insígnia: ${i.nome}`}
+              title={`Insígnia: ${i.nome}`}
+            >
+              <i.Icone />
+            </span>
+          ))}
+        </span>
+      )}
+      {status && (
+        <>
+          <span className="sr-only">, </span>
+          {/* Um `title` com a frase inteira mesmo quando ela está à
+              vista: a 360px o texto é cortado com reticências, e o
+              `title` é o que a devolve. */}
+          <span
+            className={`selo-status ${statusSoEmoji ? "so-emoji" : ""}`}
+            title={[status.emoji, status.texto].filter(Boolean).join(" ")}
+          >
+            {status.emoji && (
+              <span className="selo-status-emo" aria-hidden="true">
+                {status.emoji}
+              </span>
+            )}
+            {status.texto && !statusSoEmoji && (
+              <span className="selo-status-txt">{status.texto}</span>
+            )}
+            {/* Quando só o emoji aparece, a frase continua existindo
+                para quem ouve — o corte é do OLHO, não da informação. */}
+            {status.texto && statusSoEmoji && <span className="sr-only">{status.texto}</span>}
           </span>
         </>
       )}

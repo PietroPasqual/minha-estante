@@ -563,7 +563,17 @@
   .sugestao-nome { font-weight: 700; }
   /* O anel do avatar, nas duas listas da aba Amigos. Mesma regra do
      `.feed-avatar`: só existe quando a pessoa escolheu uma cor. */
-  .tem-acento .sugestao-avatar { box-shadow: 0 0 0 2px var(--acento); }
+  /* ---------- o anel automático cede à moldura escolhida ----------
+   Este anel nasceu na Fase 1, quando a cor era a única personalização:
+   ele era a assinatura. Com as molduras da Fase 2 ele passou a ser o
+   PADRÃO de quem escolheu cor e não escolheu moldura.
+
+   O `:not` é o que faz isso funcionar, e não é firula de especificidade:
+   desde que o `#app-view` inteiro carrega `tem-acento`, este seletor
+   casa com TODO avatar da tela — e, sendo 0,2,0 contra os 0,1,0 de
+   `.moldura-*`, ele vencia e apagava a moldura. A foto do perfil de
+   amigo mostrou: anel duplo escolhido, anel simples desenhado. */
+.tem-acento .sugestao-avatar:not([class*="moldura-"]) { box-shadow: 0 0 0 2px var(--acento); }
   /* `.con-nome` carregava o papel de layout (`flex: 1`) junto com o da
      tipografia. Com o selo ao lado, quem ocupa a linha é a CAIXA dos
      dois, e o `.con-nome` fica só com a letra. */

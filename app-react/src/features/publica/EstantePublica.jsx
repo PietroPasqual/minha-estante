@@ -10,6 +10,7 @@ import Marca from "../../components/Marca";
 import NomeComSelo from "../../components/NomeComSelo";
 import DestaquesCard from "../perfil/DestaquesCard";
 import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { insigniasGuardadas } from "../../lib/insignias";
 
 // ---------- Estante pública (?share=...) ----------
 // Aberta por link, sem login. Só leitura.
@@ -94,6 +95,7 @@ export default function EstantePublica({ shareId }) {
                 idNome="user-name"
                 nome={dono || "…"}
                 titulo={daPessoa.titulo || null}
+                insignias={insigniasGuardadas(daPessoa.insignias)}
               />
             </span>
             <span className="spacer" />

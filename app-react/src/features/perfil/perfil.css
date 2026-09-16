@@ -6,13 +6,22 @@
    tipografia de impacto, no mesmo espírito dos cards de obra.
    ============================================================ */
 
-.perfil-page { padding-bottom: 12px; }
+.perfil-page {
+  padding-bottom: 12px;
+}
 
-.perfil-topbar-row { display: flex; align-items: center; gap: 8px; margin: 18px 0 4px; }
+.perfil-topbar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 4px;
+}
 /* O "⋯" do perfil de amigo vai para a ponta oposta do "← Voltar". A
    regra mora aqui, e não na folha do social, porque `.perfil-topbar-row`
    é daqui — e o PerfilAmigo já importa esta folha. */
-.perfil-topbar-row .menu-wrap { margin-left: auto; }
+.perfil-topbar-row .menu-wrap {
+  margin-left: auto;
+}
 .perfil-voltar {
   flex: 0 0 auto;
   border: 2.5px solid var(--ink);
@@ -26,10 +35,21 @@
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform var(--dur-curta), box-shadow var(--dur-curta);
+  transition:
+    transform var(--dur-curta),
+    box-shadow var(--dur-curta);
 }
-.perfil-voltar:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
-.perfil-tabs { display: flex; gap: 8px; flex: 1; margin: 0; min-width: 0; }
+.perfil-voltar:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.perfil-tabs {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
 .perfil-tab {
   flex: 1;
   border: 2.5px solid var(--ink);
@@ -42,9 +62,19 @@
   padding: 10px;
   border-radius: 999px;
   cursor: pointer;
-  transition: transform var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta), color var(--dur-curta);
+  transition:
+    transform var(--dur-curta),
+    box-shadow var(--dur-curta),
+    background var(--dur-curta),
+    color var(--dur-curta);
 }
-.perfil-tab.ativa { background: var(--acento); color: var(--sobre-acento); border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
+.perfil-tab.ativa {
+  background: var(--acento);
+  color: var(--sobre-acento);
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
 
 /* ---------- a fileira do Perfil não cabia em 320px ----------
    Medido no Chromium a 320px, com `--pad-lat: 10px` (300px úteis):
@@ -80,11 +110,15 @@
    Medido: o transbordo continuava exatamente 31px. Depois das duas
    regras que ele corrige, funciona. */
 @media (max-width: 379px) {
-  .perfil-topbar-row { flex-wrap: wrap; }
+  .perfil-topbar-row {
+    flex-wrap: wrap;
+  }
   /* `100%` e não `auto`: com `auto` as abas só quebram quando o
      navegador decide, e a 360px elas ainda tentam caber ao lado da
      volta. Assim a quebra é a regra, não o acaso. */
-  .perfil-tabs { flex-basis: 100%; }
+  .perfil-tabs {
+    flex-basis: 100%;
+  }
 }
 
 /* `.perfil-handle` também saiu daqui, pelo MESMO motivo da nota logo
@@ -106,15 +140,21 @@
    intervalos: a ação ficava no meio da linha, boiando. Com o título
    crescendo, ação e recolher ficam colados na ponta, na ordem em que se
    usam — primeiro o que é do conteúdo, depois o que é do bloco. */
-.perfil-card-head .perfil-section-title { flex: 1; min-width: 0; }
+.perfil-card-head .perfil-section-title {
+  flex: 1;
+  min-width: 0;
+}
 /* ---------- e o recolher não encosta na alça ----------
    A alça (`.perfil-handle`) é absoluta e pende do canto SUPERIOR
    ESQUERDO, então ela não disputa espaço com o botão, que fica à
    direita. O que o botão precisa é não encolher quando o título é
    longo. */
-.perfil-card-head .cab-secao-recolher { flex: 0 0 auto; }
-.perfil-card-head .perfil-section-title { margin-bottom: 0; }
-
+.perfil-card-head .cab-secao-recolher {
+  flex: 0 0 auto;
+}
+.perfil-card-head .perfil-section-title {
+  margin-bottom: 0;
+}
 
 /* ---------- o Feed empresta estas três, e por isso elas moram no index.css ---------- */
 /* `.perfil-card`, `.perfil-section-title` e `.perfil-empty` saíram
@@ -124,41 +164,75 @@
    styles/index.css, que carrega sempre. */
 
 /* ---------- hero ---------- */
-.perfil-hero-top { display: flex; gap: 16px; align-items: flex-start; }
+.perfil-hero-top {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
 .perfil-avatar {
   position: relative;
-  width: 84px; height: 84px;
+  width: 84px;
+  height: 84px;
   flex-shrink: 0;
   border-radius: 10px;
   border: 3px solid var(--ink);
   box-shadow: 3px 3px 0 var(--acento);
   background: var(--cover-bg);
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 1.9rem;
   color: var(--ink);
   cursor: pointer;
   padding: 0;
   overflow: hidden;
 }
-.perfil-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.perfil-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 /* ---------- o mesmo desenho, sem a promessa de clique ----------
    `.perfil-avatar` é `cursor: pointer` porque no PERFIL DO DONO ele é o
    botão de trocar a foto. No perfil de outra pessoa é a mesma caixa e
    não clica em nada — antes isso era um `style={{cursor:"default"}}`
    escrito no JSX, que o componente `Avatar` não tem onde receber.
    Vira classe aqui, que é onde cursor mora. */
-.perfil-avatar.nao-clicavel { cursor: default; }
-.perfil-avatar-editar svg { width: 11px; height: 11px; }
+.perfil-avatar.nao-clicavel {
+  cursor: default;
+}
+.perfil-avatar-editar svg {
+  width: 11px;
+  height: 11px;
+}
 .perfil-avatar-editar {
   position: absolute;
-  right: -6px; bottom: -6px;
-  width: 24px; height: 24px;
+  right: -6px;
+  bottom: -6px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--acento);
   color: var(--sobre-acento);
   border: 2px solid var(--surface);
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 12px;
+}
+/* ---------- a coluna de texto do Hero cede largura ----------
+   Ela é item de flex ao lado do avatar, e item de flex nasce com
+   `min-width: auto` — ou seja, recusa encolher abaixo do conteúdo. Com o
+   status da Etapa 4 no nome, o conteúdo passou a ser uma frase inteira,
+   e a 320px a coluna empurrava 55px de rolagem horizontal para FORA da
+   tela. Medido no harness (`docs/telas/capturar-aparencia.mjs`), e some
+   ao tirar o status.
+
+   O par desta linha é o `display: flex` do `.nome-com-selo.empilhado`,
+   no index.css: uma sem a outra não resolve — a coluna encolhe e a
+   pílula continua do tamanho da frase. */
+.perfil-hero-texto {
+  min-width: 0;
 }
 .perfil-hero-nome {
   margin: 0 0 6px;
@@ -178,10 +252,20 @@
   transform: rotate(-1deg);
 }
 .perfil-badge-membro span:first-child {
-  font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;
-  background: var(--acento); color: var(--sobre-acento); padding: 3px 7px; border-radius: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  padding: 3px 7px;
+  border-radius: 4px;
 }
-.perfil-badge-membro span:last-child { font-size: 11px; font-weight: 700; color: var(--muted); }
+.perfil-badge-membro span:last-child {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
 .perfil-bio {
   font-size: 13px;
   line-height: 1.5;
@@ -189,8 +273,14 @@
   margin: 10px 0 0;
 }
 .perfil-bio button {
-  background: none; border: none; padding: 0; margin-left: 4px;
-  color: var(--acento); font-weight: 800; font-size: 12px; cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 4px;
+  color: var(--acento);
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
 }
 .perfil-activity {
   display: grid;
@@ -212,18 +302,30 @@
   color: var(--muted);
   margin-bottom: 3px;
 }
-.perfil-activity-value { font-size: 12.5px; font-weight: 700; }
+.perfil-activity-value {
+  font-size: 12.5px;
+  font-weight: 700;
+}
 
 /* ---------- stats ---------- */
-.perfil-stats-top { display: flex; gap: 10px; margin-bottom: 16px; }
-.perfil-stats-top .perfil-stat-box { flex: 1; }
+.perfil-stats-top {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.perfil-stats-top .perfil-stat-box {
+  flex: 1;
+}
 .perfil-stat-box {
   border: 1.5px solid rgba(var(--ink-rgb), 0.25);
   border-radius: 8px;
   padding: 10px 8px;
   text-align: center;
 }
-.perfil-stat-box-num { font-size: 1.35rem; line-height: 1; }
+.perfil-stat-box-num {
+  font-size: 1.35rem;
+  line-height: 1;
+}
 .perfil-stat-box-label {
   display: block;
   margin-top: 4px;
@@ -242,22 +344,63 @@
   border: 1.5px solid rgba(var(--ink-rgb), 0.3);
   background: rgba(var(--ink-rgb), 0.08);
 }
-.perfil-bar-seg { height: 100%; }
-.perfil-bar-seg.verde { background: var(--green); }
-.perfil-bar-seg.azul { background: var(--blue); }
-.perfil-bar-seg.cinza { background: rgba(var(--ink-rgb), 0.35); }
-.perfil-bar-seg.roxo { background: var(--purple); }
-.perfil-bar-seg.vermelho { background: var(--red); }
-.perfil-legend { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; }
-.perfil-legend-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
-.perfil-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-.perfil-dot.verde { background: var(--green); }
-.perfil-dot.azul { background: var(--blue); }
-.perfil-dot.cinza { background: rgba(var(--ink-rgb), 0.35); }
-.perfil-dot.roxo { background: var(--purple); }
-.perfil-dot.vermelho { background: var(--red); }
-.perfil-legend-label { flex: 1; }
-.perfil-legend-val { font-weight: 700; }
+.perfil-bar-seg {
+  height: 100%;
+}
+.perfil-bar-seg.verde {
+  background: var(--green);
+}
+.perfil-bar-seg.azul {
+  background: var(--blue);
+}
+.perfil-bar-seg.cinza {
+  background: rgba(var(--ink-rgb), 0.35);
+}
+.perfil-bar-seg.roxo {
+  background: var(--purple);
+}
+.perfil-bar-seg.vermelho {
+  background: var(--red);
+}
+.perfil-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 14px;
+}
+.perfil-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.perfil-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.perfil-dot.verde {
+  background: var(--green);
+}
+.perfil-dot.azul {
+  background: var(--blue);
+}
+.perfil-dot.cinza {
+  background: rgba(var(--ink-rgb), 0.35);
+}
+.perfil-dot.roxo {
+  background: var(--purple);
+}
+.perfil-dot.vermelho {
+  background: var(--red);
+}
+.perfil-legend-label {
+  flex: 1;
+}
+.perfil-legend-val {
+  font-weight: 700;
+}
 
 /* ---------- Releituras ----------
    Separada por uma linha, porque não é mais um segmento da barra de
@@ -276,7 +419,9 @@
   color: var(--social);
   margin: 0;
 }
-.perfil-releituras .perfil-legend { margin-top: 8px; }
+.perfil-releituras .perfil-legend {
+  margin-top: 8px;
+}
 .perfil-releituras .perfil-legend-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -297,10 +442,18 @@
   border-radius: 8px;
   cursor: pointer;
   box-shadow: 3px 3px 0 var(--ink);
-  transition: transform var(--dur-curta), box-shadow var(--dur-curta);
+  transition:
+    transform var(--dur-curta),
+    box-shadow var(--dur-curta);
 }
-.perfil-btn-detail:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
-.perfil-btn-detail:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+.perfil-btn-detail:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.perfil-btn-detail:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
 
 /* ---------- favoritos ---------- */
 /* 88px e não 72px: a célula passou a poder carregar a anotação que o
@@ -314,12 +467,32 @@
   gap: 14px;
 }
 .perfil-fav-item {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
-  background: none; border: none; cursor: pointer; padding: 0; font: inherit; color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  color: inherit;
 }
-.perfil-fav-item .cover { width: 100%; max-width: 72px; height: 100px; }
-.perfil-fav-nome { font-size: 11px; font-weight: 700; line-height: 1.2; word-break: break-word; }
-.perfil-fav-item.somente-ver { cursor: default; }
+.perfil-fav-item .cover {
+  width: 100%;
+  max-width: 72px;
+  height: 100px;
+}
+.perfil-fav-nome {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  word-break: break-word;
+}
+.perfil-fav-item.somente-ver {
+  cursor: default;
+}
 /* ---------- a anotação publicada, na grade de favoritas ----------
    Duas linhas e para. O itálico e o tom mais baixo são os mesmos da
    `.card-notes-publica` da estante — é o mesmo objeto, e dar dois
@@ -338,7 +511,11 @@
 }
 
 /* ---------- amigos ---------- */
-.perfil-friends { display: flex; flex-direction: column; gap: 10px; }
+.perfil-friends {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .perfil-friend-card {
   display: flex;
   align-items: center;
@@ -348,22 +525,44 @@
   padding: 9px 12px;
   flex-wrap: wrap;
 }
-.perfil-friend-info { flex: 1; min-width: 0; }
-.perfil-friend-nome { font-weight: 800; font-size: 13px; }
-.perfil-friend-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.perfil-friend-info {
+  flex: 1;
+  min-width: 0;
+}
+.perfil-friend-nome {
+  font-weight: 800;
+  font-size: 13px;
+}
+.perfil-friend-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
 .perfil-avatar-circle {
-  width: 62px; height: 62px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   border: 2.5px solid var(--ink);
-  display: flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
   color: var(--ink);
   background: var(--cover-bg);
   flex-shrink: 0;
   overflow: hidden;
 }
-.perfil-avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
-.perfil-avatar-sm { width: 40px; height: 40px; font-size: 12px; }
+.perfil-avatar-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.perfil-avatar-sm {
+  width: 40px;
+  height: 40px;
+  font-size: 12px;
+}
 .perfil-pill {
   border: 2px solid var(--ink);
   border-radius: 999px;
@@ -378,13 +577,31 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: background var(--dur-curta), color var(--dur-curta);
+  transition:
+    background var(--dur-curta),
+    color var(--dur-curta);
 }
-.perfil-pill:hover { background: var(--ink); color: var(--paper); }
-.perfil-pill.social { border-color: var(--social); color: var(--social); }
-.perfil-pill.social:hover { background: var(--social); color: #fff; }
-.perfil-pill.pulsa { border-color: var(--acento); color: var(--acento); }
-.perfil-pill svg { width: 14px; height: 14px; vertical-align: -2px; }
+.perfil-pill:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.perfil-pill.social {
+  border-color: var(--social);
+  color: var(--social);
+}
+.perfil-pill.social:hover {
+  background: var(--social);
+  color: #fff;
+}
+.perfil-pill.pulsa {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+.perfil-pill svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
 
 /* desfazer amizade: discreto até ser pedido, e vermelho no passo de
    confirmar, para não desfazer nada num toque distraído */
@@ -401,9 +618,15 @@
   letter-spacing: 0.3px;
   padding: 8px 12px;
   cursor: pointer;
-  transition: border-color var(--dur-curta), color var(--dur-curta), background var(--dur-curta);
+  transition:
+    border-color var(--dur-curta),
+    color var(--dur-curta),
+    background var(--dur-curta);
 }
-.perfil-desfazer:hover { border-color: var(--red); color: var(--red); }
+.perfil-desfazer:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
 .perfil-desfazer.confirmando {
   border-color: var(--red);
   background: var(--red);
@@ -411,14 +634,30 @@
 }
 
 /* ---------- listas (atividade) ---------- */
-.perfil-list { display: flex; flex-direction: column; gap: 10px; }
-.perfil-list-item { border-left: 3px solid var(--acento); padding: 4px 0 4px 12px; }
+.perfil-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.perfil-list-item {
+  border-left: 3px solid var(--acento);
+  padding: 4px 0 4px 12px;
+}
 /* Zebra: a barrinha alterna só para as linhas se separarem sem precisar
    de moldura. Era verde e não queria dizer nada com isso — agora alterna
    entre os dois quentes do app. Ver `.perfil-handle.alt`. */
-.perfil-list-item.alt { border-color: var(--gold); }
-.perfil-list-title { font-size: 13px; font-weight: 700; }
-.perfil-list-sub { font-size: 11.5px; color: var(--muted); margin: 2px 0 0; }
+.perfil-list-item.alt {
+  border-color: var(--gold);
+}
+.perfil-list-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+.perfil-list-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 2px 0 0;
+}
 
 /* ---------- ajuste de foto (corte/zoom) ---------- */
 .crop-area {
@@ -433,7 +672,9 @@
   cursor: grab;
   touch-action: none;
 }
-.crop-area:active { cursor: grabbing; }
+.crop-area:active {
+  cursor: grabbing;
+}
 .crop-area img {
   position: absolute;
   left: 0;
@@ -462,10 +703,14 @@
   font-size: 16px;
   color: var(--muted);
 }
-.crop-zoom input[type="range"] { flex: 1; }
+.crop-zoom input[type="range"] {
+  flex: 1;
+}
 
 /* ---------- aba configurações ---------- */
-.config-tab { margin-top: 20px; }
+.config-tab {
+  margin-top: 20px;
+}
 .config-tab .btn-sair-perfil {
   width: 100%;
   margin-top: 18px;
@@ -524,12 +769,22 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta), color var(--dur-curta);
+  transition:
+    transform var(--dur-curta),
+    box-shadow var(--dur-curta),
+    background var(--dur-curta),
+    color var(--dur-curta);
 }
 @media (hover: hover) {
-  .linha-config:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .linha-config:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
 }
-.linha-config:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.linha-config:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
 /* A faixa vermelha é uma sombra INTERNA, e não o `::before` que o rail
    usa: o `perfil-painel.test.js` reserva a régua por `::before` à
    família de identidade desta folha, e a sombra desenha a mesma faixa
@@ -540,13 +795,25 @@
   box-shadow: inset 3px 0 0 var(--acento);
   transform: translate(2px, 2px);
 }
-.linha-config-icone { display: flex; flex: 0 0 auto; }
-.linha-config-icone svg { width: 20px; height: 20px; }
+.linha-config-icone {
+  display: flex;
+  flex: 0 0 auto;
+}
+.linha-config-icone svg {
+  width: 20px;
+  height: 20px;
+}
 /* `min-width: 0` para a descrição poder cortar em vez de esticar a linha
    — a 320px, "Quem vê seu perfil, sua estante e o que vai para o feed"
    não cabe numa linha de jeito nenhum, e o limite de duas é o que segura
    a altura da lista. */
-.linha-config-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.linha-config-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
 .linha-config-titulo {
   font-size: 12.5px;
   font-weight: 800;
@@ -567,11 +834,22 @@
 }
 /* Na linha aberta o fundo é tinta; o apagado sobre tinta some. */
 .linha-config.ativa .linha-config-desc,
-.linha-config.ativa .linha-config-seta { color: var(--paper); opacity: 0.72; }
+.linha-config.ativa .linha-config-seta {
+  color: var(--paper);
+  opacity: 0.72;
+}
 /* A linha de informação mostra o VALOR atual — o e-mail, o @nick —, e
    valor não é ajuda: fica na tinta, com peso, e não apagado. */
-.linha-config-valor { color: var(--ink); font-weight: 700; }
-.linha-config-seta { flex: 0 0 auto; width: 18px; height: 18px; color: var(--muted); }
+.linha-config-valor {
+  color: var(--ink);
+  font-weight: 700;
+}
+.linha-config-seta {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
 
 /* ---------- a busca no topo ----------
    A mesma moldura da busca da estante (`.busca-camada-campo`, no
@@ -590,7 +868,12 @@
   background: var(--surface);
   box-shadow: 3px 3px 0 var(--ink);
 }
-.config-busca svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--muted); }
+.config-busca svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--muted);
+}
 .config-busca-input {
   flex: 1;
   min-width: 0;
@@ -603,11 +886,18 @@
   font-size: 16px;
   padding: 12px 0;
 }
-.config-busca-input:focus { outline: none; }
-.config-busca-input::placeholder { color: var(--muted); }
+.config-busca-input:focus {
+  outline: none;
+}
+.config-busca-input::placeholder {
+  color: var(--muted);
+}
 /* O anel de foco vai na MOLDURA, e não no campo sem borda: o campo
    afunda 2px como um botão, que é o sinal de "aqui" do resto do app. */
-.config-busca:focus-within { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.config-busca:focus-within {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
 
 /* ---------- o cabeçalho do painel ----------
    Volta e título empilhados, e não numa fileira: a fileira do
@@ -619,7 +909,13 @@
    caixa alta, a fonte de impacto e a sombra vermelha deslocada — a voz
    que os títulos de bloco do Perfil já têm. A primeira versão vinha sem
    a sombra e lia como um `h2` genérico. */
-.cab-painel { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+.cab-painel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
 .cab-painel-titulo {
   margin: 0;
   font-size: 1.5rem;
@@ -632,7 +928,9 @@
    poder recebê-lo, o que o `tabIndex={-1}` faz. O afastamento é maior
    que o padrão de 2px porque o título é de impacto, em caixa alta e
    `line-height: 1` — com 2px o anel encostava nas letras. */
-.cab-painel-titulo:focus-visible { outline-offset: 4px; }
+.cab-painel-titulo:focus-visible {
+  outline-offset: 4px;
+}
 
 /* ---------- o aviso em parágrafo dentro de um painel ----------
    `.label-hint` nasceu para viver DENTRO de um `<label>`, que já tem
@@ -640,7 +938,10 @@
    herdava os 16px do corpo e saía MAIOR que o rótulo que explica —
    assim já era na coluna única, e o painel deixou à vista. Aqui ele
    ganha o tamanho de ajuda, sem mexer no `.label-hint` do app. */
-.config-painel p.label-hint { font-size: 12.5px; line-height: 1.4; }
+.config-painel p.label-hint {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
 
 /* ---------- no computador, índice e painel lado a lado ----------
    Mesmo ponto de quebra da grade do Perfil (1200px, logo abaixo), e o
@@ -657,13 +958,21 @@
     gap: 32px;
     align-items: start;
   }
-  .config-dupla-painel { max-width: 760px; }
-  .config-dupla .btn-sair-perfil { margin-top: 16px; }
+  .config-dupla-painel {
+    max-width: 760px;
+  }
+  .config-dupla .btn-sair-perfil {
+    margin-top: 16px;
+  }
 }
 
 @media (min-width: 640px) {
-  .perfil-hero-top { align-items: center; }
-  .perfil-activity { grid-template-columns: repeat(4, 1fr); }
+  .perfil-hero-top {
+    align-items: center;
+  }
+  .perfil-activity {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 /* ---------- Em exibição agora ---------- */
@@ -677,7 +986,14 @@
   line-height: 1.45;
   border-radius: 0 6px 6px 0;
 }
-.noar-lista { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.noar-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 .noar-item {
   display: flex;
   align-items: center;
@@ -690,7 +1006,9 @@
   text-align: left;
   cursor: pointer;
 }
-.noar-item:hover { background: rgba(var(--ink-rgb), 0.05); }
+.noar-item:hover {
+  background: rgba(var(--ink-rgb), 0.05);
+}
 .noar-capa {
   width: 34px;
   height: 46px;
@@ -699,9 +1017,19 @@
   border-radius: 4px;
   background: var(--cover-bg);
 }
-.noar-capa-ph { display: grid; place-items: center; font-size: 17px; }
+.noar-capa-ph {
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+}
 /* min-width: 0 para o nome longo poder cortar em vez de esticar a linha */
-.noar-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.noar-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
 .noar-nome {
   font-size: 13px;
   font-weight: 700;
@@ -709,10 +1037,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.noar-sub { font-size: 11px; color: var(--muted); }
+.noar-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
 
 /* ---------- diário de leitura ---------- */
-.diario { display: flex; flex-direction: column; gap: 18px; }
+.diario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
 /* A linha do mês. O resumo cai para baixo em telas estreitas em vez de
    espremer o nome do mês, que é o que ancora a rolagem. */
 .diario-cabeca {
@@ -731,13 +1066,27 @@
   text-transform: uppercase;
   letter-spacing: 0.8px;
 }
-.diario-mes-resumo { font-size: 10.5px; color: var(--muted); }
+.diario-mes-resumo {
+  font-size: 10.5px;
+  color: var(--muted);
+}
 
-.diario-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.diario-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
 /* O dia fica numa coluna fixa para os eventos alinharem verticalmente:
    com ele no fluxo do texto, cada linha começava num lugar e a lista
    virava um bloco de texto em vez de uma linha do tempo. */
-.diario-item { display: flex; align-items: baseline; gap: 9px; }
+.diario-item {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
 .diario-dia {
   flex: 0 0 44px;
   font-size: 11px;
@@ -760,11 +1109,21 @@
   border-left: 3px solid rgba(var(--ink-rgb), 0.18);
   padding-left: 10px;
 }
-.diario-item.terminou .diario-texto { border-color: var(--acento); }
-.diario-item.recomecou .diario-texto { border-color: var(--gold); }
-.diario-frase { color: var(--muted); }
-.diario-obra { font-weight: 700; }
-.diario-texto:hover .diario-obra { text-decoration: underline; }
+.diario-item.terminou .diario-texto {
+  border-color: var(--acento);
+}
+.diario-item.recomecou .diario-texto {
+  border-color: var(--gold);
+}
+.diario-frase {
+  color: var(--muted);
+}
+.diario-obra {
+  font-weight: 700;
+}
+.diario-texto:hover .diario-obra {
+  text-decoration: underline;
+}
 
 /* ---------- .diario-mais e .feed-* moraram aqui, e não moram mais ----------
    Foram para index.css. O Diário continua usando `.diario-mais` (a classe
@@ -795,9 +1154,18 @@
 }
 /* Já seguindo vira estado, não convite: fundo neutro, e o hover conta o
    que o clique faz. */
-.perfil-seguir.seguindo { background: var(--surface); color: var(--ink); }
-.perfil-seguir.seguindo:hover { background: var(--acento); color: var(--sobre-acento); }
-.perfil-seguir:active { transform: translate(3px, 3px); box-shadow: none; }
+.perfil-seguir.seguindo {
+  background: var(--surface);
+  color: var(--ink);
+}
+.perfil-seguir.seguindo:hover {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+.perfil-seguir:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
 
 /* ---------- escolher o título da conta ---------- */
 /* O selo do cabeçalho sai das conquistas. Já foi uma grade de chips, um
@@ -837,7 +1205,10 @@
   cursor: pointer;
 }
 
-.titulo-select:disabled { opacity: 0.6; cursor: progress; }
+.titulo-select:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
 
 .titulo-faltam {
   margin: 12px 0 0;
@@ -965,7 +1336,9 @@
 }
 /* O respiro de cima cede os 5px da régua, para o título não nascer
    colado nela. */
-.perfil-card.perfil-identidade { padding-top: 26px; }
+.perfil-card.perfil-identidade {
+  padding-top: 26px;
+}
 
 /* ---------- acervo ----------
    Favoritos, diário, números, amigos: o que a pessoa acumulou. Peso
@@ -996,18 +1369,27 @@
    Sem ele, a troca de peso acontece sem ninguém anunciar: o olho vê o
    cartão ficar mais leve e não sabe se aquilo é hierarquia ou
    inconsistência. O cabeçalho diz que começou outra coisa. */
-.perfil-zona { margin-top: 26px; }
-.perfil-zona .cab-secao { margin-bottom: 0; }
+.perfil-zona {
+  margin-top: 26px;
+}
+.perfil-zona .cab-secao {
+  margin-bottom: 0;
+}
 /* Recolhido, os módulos saem do fluxo — e o cabeçalho fica, para haver
    como trazê-los de volta. */
-.perfil-zona-corpo[hidden] { display: none; }
+.perfil-zona-corpo[hidden] {
+  display: none;
+}
 
 @media (min-width: 1200px) {
   /* O cabeçalho de zona atravessa as duas colunas: ele não é um bloco de
      conteúdo, é a divisa entre dois. Ficasse numa coluna só, a fileira
      ao lado dele começaria a segunda família sem aviso — que é
      exatamente o que ele existe para impedir. */
-  .perfil-zona { grid-column: 1 / -1; margin-top: 0; }
+  .perfil-zona {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
   /* E o corpo da zona vira a grade de duas colunas que o `.perfil-page`
      já era: sem isto os módulos de acervo virariam uma coluna só dentro
      de um item de grade. */
@@ -1018,7 +1400,9 @@
     align-items: start;
     margin-top: 18px;
   }
-  .perfil-zona-corpo > .perfil-card { margin-top: 0; }
+  .perfil-zona-corpo > .perfil-card {
+    margin-top: 0;
+  }
 }
 
 /* ---------- a lista de bloqueados, nas Configurações ----------
@@ -1034,8 +1418,15 @@
   padding: 9px 0;
   border-bottom: 1.5px solid rgba(var(--ink-rgb), 0.12);
 }
-.bloqueado-linha:last-child { border-bottom: 0; }
-.bloqueado-quem { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; }
+.bloqueado-linha:last-child {
+  border-bottom: 0;
+}
+.bloqueado-quem {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
 .bloqueado-quem span {
   display: block;
   color: var(--muted);
@@ -1063,4 +1454,579 @@
    estão na mesma tela. A prévia da configuração usa a sua PRÓPRIA cor
    no seu PRÓPRIO avatar, então lá a regra é própria (ver
    `.aparencia-previa` em styles/index.css). */
-.tem-acento .perfil-avatar { box-shadow: 3px 3px 0 var(--acento); }
+/* ---------- o anel automático cede à moldura escolhida ----------
+   Este anel nasceu na Fase 1, quando a cor era a única personalização:
+   ele era a assinatura. Com as molduras da Fase 2 ele passou a ser o
+   PADRÃO de quem escolheu cor e não escolheu moldura.
+
+   O `:not` é o que faz isso funcionar, e não é firula de especificidade:
+   desde que o `#app-view` inteiro carrega `tem-acento`, este seletor
+   casa com TODO avatar da tela — e, sendo 0,2,0 contra os 0,1,0 de
+   `.moldura-*`, ele vencia e apagava a moldura. A foto do perfil de
+   amigo mostrou: anel duplo escolhido, anel simples desenhado. */
+.tem-acento .perfil-avatar:not([class*="moldura-"]) {
+  box-shadow: 3px 3px 0 var(--acento);
+}
+
+/* ============================================================
+   As molduras do avatar — supabase/perfil-fase-2.sql
+   ============================================================
+   Oito formas, desenhadas em CSS e não em imagem. O motivo está no
+   cabeçalho de `lib/molduras.js`: oito PNG seriam oito arquivos baixados
+   por quem abre um feed com oito autores, cada um em versão clara,
+   escura e retina. Aqui elas custam bytes uma vez.
+
+   ---------- todas pintam com --acento ----------
+   E nunca com `--red`: a moldura é assinatura de quem é dono dela, e
+   segue a cor que essa pessoa escolheu. Quem não escolheu cor nenhuma
+   cai no vermelho do app pelo padrão do token, sem regra especial.
+
+   ---------- `box-shadow` e não `border` ----------
+   Borda entraria na conta da caixa e mudaria o TAMANHO do avatar, que é
+   fixado por classe de superfície (28px no rail, 96px no perfil). Uma
+   moldura que empurrasse o layout seria uma moldura que ninguém pode
+   ligar. Sombra desenha para fora sem ocupar espaço.
+
+   As oito são acumuláveis em sombras, e a ordem importa: a primeira
+   camada é a mais interna. */
+
+.moldura-anel {
+  box-shadow: 0 0 0 2px var(--acento);
+}
+
+/* Duas linhas com respiro entre elas: a de dentro colada no avatar, a
+   de fora a 2px. O vão usa `--surface` e não `transparent` — sobre um
+   card colorido, transparente deixaria a cor do card vazar entre os
+   dois anéis e o par lia-se como um anel grosso sujo. */
+.moldura-anel-duplo {
+  box-shadow:
+    0 0 0 2px var(--acento),
+    0 0 0 4px var(--surface),
+    0 0 0 6px var(--acento);
+}
+
+/* Pontilhada e tracejada precisam de `border`, que é o único jeito de
+   ter traço interrompido. Para não mudar o tamanho da caixa, elas vão
+   num pseudo-elemento POSICIONADO, que não participa do fluxo. */
+.moldura-pontilhada,
+.moldura-tracejada,
+.moldura-serrilha,
+.moldura-cantos {
+  position: relative;
+}
+
+.moldura-pontilhada::after,
+.moldura-tracejada::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.moldura-pontilhada::after {
+  border: 2px dotted var(--acento);
+}
+.moldura-tracejada::after {
+  border: 2px dashed var(--acento);
+}
+
+/* Serrilha: um anel fino por baixo e um degradê cônico por cima,
+   recortado em anel pela máscara. Os 12 dentes saem das paradas duras
+   do `repeating-conic-gradient` — sem imagem e sem SVG. */
+.moldura-serrilha::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: repeating-conic-gradient(var(--acento) 0deg 15deg, transparent 15deg 30deg);
+  /* A máscara vaza o miolo e deixa só a borda de 5px. `-webkit-` junto
+     porque o Safari ainda pede o prefixo para `mask`. */
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+}
+
+/* Cantos: quatro cantoneiras, nos moldes de uma foto num álbum. Sai de
+   dois degradês lineares repetidos — um para as barras de cima e de
+   baixo, outro para as das laterais. */
+.moldura-cantos::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 4px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--acento), var(--acento)) 0 0 / 10px 2px no-repeat,
+    linear-gradient(var(--acento), var(--acento)) 100% 0 / 10px 2px no-repeat,
+    linear-gradient(var(--acento), var(--acento)) 0 100% / 10px 2px no-repeat,
+    linear-gradient(var(--acento), var(--acento)) 100% 100% / 10px 2px no-repeat,
+    linear-gradient(var(--acento), var(--acento)) 0 0 / 2px 10px no-repeat,
+    linear-gradient(var(--acento), var(--acento)) 100% 0 / 2px 10px no-repeat,
+    linear-gradient(var(--acento), var(--acento)) 0 100% / 2px 10px no-repeat,
+    linear-gradient(var(--acento), var(--acento)) 100% 100% / 2px 10px no-repeat;
+}
+
+/* Brilho e chama usam `--acento-rgb`, porque `rgba()` não aceita
+   `#RRGGBB` dentro de si — é o mesmo motivo pelo qual o token existe ao
+   lado do `--acento`. */
+.moldura-brilho {
+  box-shadow:
+    0 0 0 2px var(--acento),
+    0 0 10px 2px rgba(var(--acento-rgb), 0.55);
+}
+
+.moldura-chama {
+  box-shadow:
+    0 0 0 2px var(--acento),
+    0 0 6px rgba(var(--acento-rgb), 0.7),
+    0 0 16px 3px rgba(var(--acento-rgb), 0.35);
+}
+
+/* ---------- movimento reduzido não desliga a moldura ----------
+   Ela não se move: nenhuma das oito anima. Isto fica escrito porque a
+   pergunta vai aparecer, e a resposta é que não há o que desligar — o
+   brilho e a chama são sombra estática, não pulso. */
+
+/* ============================================================
+   A grade de escolha, em Configurações › Aparência
+   ============================================================ */
+.molduras-grade {
+  display: grid;
+  /* Três colunas a 320px, e a caixa nunca menor que zero: `1fr` sozinho
+     é `minmax(auto, 1fr)`, e o `auto` seria a largura intrínseca do
+     conteúdo — foi o que arrastou a página na vitrine de destaques. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.moldura-opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px 8px;
+  border: 2px solid var(--linha);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  text-align: center;
+}
+
+.moldura-opcao[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* A bolinha que mostra a moldura. Tamanho próprio, e não o de uma
+   superfície: aqui ela é a amostra, não o avatar de ninguém. */
+.moldura-amostra {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--cover-bg);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.moldura-nome {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* ---------- a trancada é visível, e não escondida ----------
+   Esconder o que não se tem faz a grade parecer completa e some com o
+   convite. Ela aparece apagada, com o cadeado e o que falta. */
+.moldura-opcao.trancada {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.moldura-requisito {
+  font-size: 10px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+
+.moldura-progresso {
+  font-size: 10px;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+/* ---------- a lista das insígnias escolhidas ----------
+   `<ol>` e não `<ul>`: a ordem é informação aqui, e não arrumação — só a
+   primeira aparece em tela estreita. Um leitor de tela anuncia "item 1
+   de 3", que é exatamente o que se precisa saber. */
+.insignias-escolhidas {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.insignia-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 2px solid var(--linha);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.insignia-emo {
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Come o espaço que sobra e encolhe com reticências, para os três botões
+   nunca saírem da linha em 320px. */
+.insignia-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* O traçado dentro da linha de uma insígnia escolhida e dentro do chip
+   das disponíveis. Mesmo motivo do `.selo-insignia svg`: o
+   `IconesConquista.jsx` não fixa tamanho, e sem isto o navegador usa
+   300x150. */
+.insignia-emo svg {
+  width: 16px;
+  height: 16px;
+}
+.chip-icone {
+  display: inline-grid;
+  place-items: center;
+}
+.chip-icone svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ---------- a fileira de emoji do status ----------
+   Os sugeridos e o campo livre na mesma linha: são a mesma escolha vista
+   de dois jeitos, e separá-los em dois blocos faria parecer que o campo
+   é outra coisa. */
+.status-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.status-emojis {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.chip-emoji {
+  /* Quadrado: o conteúdo é um glifo, e padding horizontal de chip de
+     texto deixaria oito retângulos com um ponto no meio. */
+  padding: 6px 8px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.status-emoji-livre input {
+  width: 52px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.status-texto {
+  display: block;
+  margin-top: 8px;
+}
+.status-texto input {
+  width: 100%;
+}
+
+/* À direita e discreto: ele só importa perto do teto. */
+.status-contador {
+  margin: 4px 0 0;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.status-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ---------- o erro do status mora AQUI, e não na folha da estante ----------
+   A primeira versão usava `.field-error`, que existe no `estante.css` —
+   e o `css-da-estante.test.js` pegou: uma classe da folha de uma feature
+   usada por componente de outra é uma tela que abre sem estilo para quem
+   não passou por aquela seção antes.
+
+   Mesmo desenho, mesmo `--red`: erro é erro, e o vermelho aqui é o
+   semântico (ver `vermelho-semantico.test.js`), não o acento de quem
+   escolheu cor. */
+.status-erro {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+/* ---------- Lendo agora ---------- */
+/* Uma linha só, e a capa maior que a do "No ar": ali são oito obras numa
+   lista, aqui é UMA — o bloco existe para dizer "é esta", e uma miniatura
+   de 34px diria "é mais uma". */
+.lendo-obra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  /* Zera o botão: a mesma reposição do `.perfil-fav-item`, porque o
+     elemento troca entre `<button>` (dono) e `<div>` (visita) e os dois
+     têm de desenhar igual. */
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.lendo-obra:not(div) {
+  cursor: pointer;
+}
+.lendo-obra .cover {
+  width: 64px;
+  height: 92px;
+  flex: 0 0 auto;
+}
+/* min-width: 0 para o nome longo poder cortar em vez de esticar a linha
+   e dar rolagem horizontal a 320px */
+.lendo-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.lendo-nome {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  /* Duas linhas e para: um título de light novel tem quarenta letras, e
+     cortar na primeira linha esconde justamente a parte que distingue
+     um volume do outro. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lendo-tipo {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.lendo-tipo svg {
+  width: 13px;
+  height: 13px;
+}
+.lendo-pos {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* ---------- Maior maratona ---------- */
+/* O número é o assunto do bloco, então ele tem o tamanho de um número
+   que é o assunto — a mesma escolha do `.perfil-stat-num`. */
+.maratona-numero {
+  margin: 0;
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--acento);
+}
+.maratona-unidade {
+  font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.maratona-dia {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Uma fileira que rola na horizontal DENTRO do cartão, e não uma grade
+   que cresce para baixo: a lista é um detalhe do número, e um bloco de
+   cinco capas empilhadas roubaria o assunto. */
+.maratona-obras {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.maratona-obras li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  width: 58px;
+  text-align: center;
+}
+.maratona-obras .cover {
+  width: 58px;
+  height: 84px;
+}
+.maratona-obra-nome {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.maratona-obra-total {
+  font-size: 11px;
+  color: var(--muted);
+}
+/* O "+3" ocupa o lugar de uma capa e desenha como uma: sem a moldura,
+   ele flutuaria solto no fim da fileira. */
+.maratona-resto {
+  justify-content: center;
+  height: 84px;
+  border: 2px dashed rgba(var(--ink-rgb), 0.35);
+  border-radius: 4px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+/* ---------- Obra da vez ---------- */
+.davez {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.davez-capa {
+  flex: 0 0 auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.davez-capa.somente-ver {
+  cursor: default;
+}
+/* A maior capa do app, e é o ponto do bloco: esta é A obra, não mais
+   uma. */
+.davez-capa .cover {
+  width: 92px;
+  height: 132px;
+}
+.davez-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.davez-nome {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.davez-tipo {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.davez-tipo svg {
+  width: 13px;
+  height: 13px;
+}
+.davez-nota {
+  margin: 4px 0 0;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--acento);
+}
+.davez-nota-de {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+/* Citação, e desenhada como citação: barra à esquerda e itálico. É texto
+   de alguém, e não mais uma linha de dado do cartão. */
+.davez-resenha {
+  margin: 14px 0 0;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--acento);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.45;
+}
+.davez-spoiler {
+  display: block;
+  margin-top: 6px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ---------- Lista em destaque ---------- */
+/* `auto-fill` e não um número de colunas: com seis capas a fileira usa o
+   que couber, e a 320px ela vira três de duas linhas sem ninguém
+   escrever um ponto de quebra. */
+.lista-destaque-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 10px;
+}
+.lista-destaque-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  min-width: 0;
+}
+.lista-destaque-item .cover {
+  width: 100%;
+  max-width: 72px;
+  height: 100px;
+}
+.lista-destaque-nome {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  word-break: break-word;
+}
+.lista-destaque-link {
+  margin-top: 12px;
+  display: inline-block;
+  text-decoration: none;
+}

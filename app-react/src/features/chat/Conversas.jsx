@@ -49,6 +49,10 @@ export default function Conversas() {
         id: uid,
         nome: nomeDe(uid),
         avatarUrl: nomes[uid]?.avatarUrl,
+        // A moldura e a cor de quem está do outro lado. Vêm do
+        // `nomesDe`, que já as traz — ver o critério daquela lista.
+        moldura: nomes[uid]?.moldura,
+        cor: nomes[uid]?.cor,
         sub: lendo(uid),
       };
     });
@@ -81,7 +85,13 @@ export default function Conversas() {
             {c.emoji}
           </span>
         ) : (
-          <Avatar classe="side-ini display" url={c.avatarUrl} nome={c.nome} />
+          <Avatar
+            classe="side-ini display"
+            url={c.avatarUrl}
+            nome={c.nome}
+            moldura={c.moldura}
+            cor={c.cor}
+          />
         )}
         <span className="side-txt">
           <span className="side-nome">{c.nome}</span>

@@ -384,7 +384,7 @@ export function salvarTitulo(userId, titulo) {
 // supabase/aparencia-perfil.sql) para dizer a coisa certa.
 /**
  * @param {string} userId
- * @param {{ cor_destaque?: string|null, destaques?: string[]|null }} campos
+ * @param {{ cor_destaque?: string|null, destaques?: string[]|null, moldura?: string|null, insignias?: string[]|null, status_emoji?: string|null, status_texto?: string|null, status_expira_em?: string|null, lendo_agora?: string|null, ordem_modulos?: string[]|null }} campos
  * @returns {Promise<PerfilCompleto|null>}
  */
 export function salvarAparencia(userId, campos) {

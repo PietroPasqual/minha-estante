@@ -6,6 +6,10 @@ import { estaArquivada } from "../../lib/arquivo";
 import { relacaoCom, acaoDeSeguir, podeVerEstante } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
 import DestaquesCard from "../perfil/DestaquesCard";
+import LendoAgoraCard from "../perfil/LendoAgoraCard";
+import ObraDaVezCard from "../perfil/ObraDaVezCard";
+import MaratonaCard from "../perfil/MaratonaCard";
+import ListaDestaqueCard from "../perfil/ListaDestaqueCard";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
@@ -16,6 +20,8 @@ import "../perfil/perfil.css";
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
 import Avatar from "../../components/Avatar";
+import { insigniasGuardadas } from "../../lib/insignias";
+import { statusEmUso } from "../../lib/status";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
 const TIPOS_MANGA = ["manga", "livro"];
@@ -263,13 +269,21 @@ export default function PerfilAmigo() {
       <section className="perfil-card">
         <span className="perfil-handle">Leitor</span>
         <div className="perfil-hero-top">
-          <Avatar classe="perfil-avatar nao-clicavel" url={info.avatarUrl} nome={nome} />
-          <div>
+          <Avatar
+            classe="perfil-avatar nao-clicavel"
+            url={info.avatarUrl}
+            nome={nome}
+            moldura={aparencia.moldura}
+            cor={aparencia.cor}
+          />
+          <div className="perfil-hero-texto">
             <h2 className="perfil-hero-nome display">
               <NomeComSelo
                 className="empilhado"
                 nome={nome}
                 titulo={aparencia.titulo || info.titulo || null}
+                insignias={insigniasGuardadas(aparencia.insignias || info.insignias)}
+                status={statusEmUso(aparencia.statusExpiraEm !== undefined ? aparencia : info)}
               />
             </h2>
             {/* Um botão que abre uma tela vazia é pior do que um botão
@@ -321,6 +335,35 @@ export default function PerfilAmigo() {
           vitrine some junto — a personalização não abre porta nenhuma
           que a `visibilidade` e o bloqueio já tenham fechado. */}
       {verEstante && <DestaquesCard ids={aparencia.destaques} obras={obras} />}
+
+      {/* Mesma trava, e `leituras` vazio de propósito: a lista de
+          capítulos com hora é privada e não desce para ninguém. Sem ela,
+          a regra automática cai no `updated_at` das obras em "lendo" —
+          que é dado que quem vê a estante já vê — e o resultado pode
+          diferir do que o dono vê no próprio perfil. Diferir é o preço
+          de não abrir o diário de leitura de alguém.
+
+          Sem `aoAbrir`: quem visita não edita obra dos outros. */}
+      {verEstante && (
+        <LendoAgoraCard
+          obras={obras}
+          leituras={[]}
+          escolhida={aparencia.lendoAgora}
+          ordem={aparencia.ordemModulos}
+        />
+      )}
+
+      {/* Sem `aoAbrir`, então vazio é invisível: ninguém abre o perfil
+          de outra pessoa para ler que ela não escolheu nada. E a resenha
+          não chega aqui — a `estante_do_perfil` não devolve a coluna —,
+          então o que sai é capa e nota. */}
+      {verEstante && (
+        <ObraDaVezCard
+          obras={obras}
+          escolhida={aparencia.obraDaVez}
+          ordem={aparencia.ordemModulos}
+        />
+      )}
 
       {!verEstante ? (
         <section className="perfil-card">
@@ -383,6 +426,21 @@ export default function PerfilAmigo() {
               </div>
             )}
           </section>
+
+          {/* ---------- as vitrines do acervo ----------
+              `leituras` vazio de novo: o histórico com hora é privado, e
+              por isso a maratona de quem se visita vem do banco (a
+              `estatisticas_publicas`, atrás da mesma `pode_ver_estante`)
+              e sem a lista de obras do dia. `meu` falso: lista
+              despublicada some em silêncio para quem visita, e só o dono
+              recebe o aviso. */}
+          <MaratonaCard
+            dono={amigoPerfilAberto.id}
+            obras={obras}
+            leituras={[]}
+            ordem={aparencia.ordemModulos}
+          />
+          <ListaDestaqueCard share={aparencia.listaDestaque} ordem={aparencia.ordemModulos} />
 
           {/* ---------- as listas ----------
               O cartão só existe quando há lista: quem não publicou

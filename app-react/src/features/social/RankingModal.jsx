@@ -9,6 +9,7 @@ import NomeComSelo from "../../components/NomeComSelo";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
+import { insigniasGuardadas } from "../../lib/insignias";
 
 const POSICOES_COM_MEDALHA = 3;
 
@@ -118,6 +119,9 @@ export default function RankingModal() {
                     (l.eu ? perfil && perfil.cor_destaque : nomes[l.uid] && nomes[l.uid].cor) ||
                     null
                   }
+                  insignias={insigniasGuardadas(
+                    l.eu ? perfil && perfil.insignias : nomes[l.uid] && nomes[l.uid].insignias
+                  )}
                 />
                 <span className="rank-dados mono">
                   {l.lido || `${fmtChap(l.caps)}`} · {l.obras} {l.obras === 1 ? "obra" : "obras"}

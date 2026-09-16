@@ -5685,10 +5685,42 @@
      nome quebrado ao lado. Os dois perdiam.
      Na aba Social continua lado a lado, que é onde ele é um detalhe ao
      lado de um nome curto — ver o comentário do componente. */
+  /* ---------- as insígnias dividem a linha com o selo ----------
+     Isto era `flex-direction: column`, e com as insígnias da Etapa 3 a
+     coluna virou três andares: nome, selo, e um punhado de emoji
+     sozinhos no terceiro — com cara de sujeira na tela. A foto do perfil
+     a 1440 mostrou.
+
+     A primeira tentativa foi subir a fileira com `margin-top` negativa.
+     Caiu na foto seguinte, e pior: a margem colapsou a pilha inteira e a
+     caixa "LEITOR desde" cobriu o selo do título.
+
+     O que funciona é não usar coluna. Linha com quebra, e o NOME com
+     `flex-basis: 100%` para ocupar a primeira sozinho — o selo e as
+     insígnias caem juntos na segunda, e se não couberem a quebra desce a
+     fileira sem ninguém precisar prever largura.
+
+     A ordem do DOM não muda, e é ela que a leitura em voz alta segue:
+     "Ana Carolina, Rato de biblioteca, Insígnia: Coruja". */
   .nome-com-selo.empilhado {
-    flex-direction: column;
-    align-items: flex-start;
+    /* ---------- `flex`, e não o `inline-flex` de cima ----------
+       Caixa em linha se dimensiona por SHRINK-TO-FIT, e o piso disso é o
+       conteúdo: com o status da Etapa 4 aqui dentro, o piso virou a
+       frase inteira e a 320px o nome do perfil saía 55px para fora da
+       tela. Como flex de bloco a largura vem do pai, a `max-width: 100%`
+       da pílula passa a valer contra ela, e o texto corta com
+       reticências — que é o que a regra do `.selo-status-txt` sempre
+       quis fazer e não conseguia.
+
+       O par desta linha é o `min-width: 0` do `.perfil-hero-texto`, no
+       perfil.css. Uma sem a outra não resolve. */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 7px;
+  }
+  .nome-com-selo.empilhado > :first-child {
+    flex-basis: 100%;
   }
   /* ---------- o selo não pode quebrar a linha do nome a 360px ----------
      Quem cede espaço é o NOME (`min-width: 0` e quebra por caractere na
@@ -5775,7 +5807,17 @@
      sempre foi — e é por isso que o anel é um `box-shadow` e não a
      `border`, que já tem dono e não pode mudar de cor por baixo. */
   .tem-acento .feed-avatar,
-  .tem-acento.feed-avatar { box-shadow: 0 0 0 2px var(--acento); }
+  /* ---------- o anel automático cede à moldura escolhida ----------
+   Este anel nasceu na Fase 1, quando a cor era a única personalização:
+   ele era a assinatura. Com as molduras da Fase 2 ele passou a ser o
+   PADRÃO de quem escolheu cor e não escolheu moldura.
+
+   O `:not` é o que faz isso funcionar, e não é firula de especificidade:
+   desde que o `#app-view` inteiro carrega `tem-acento`, este seletor
+   casa com TODO avatar da tela — e, sendo 0,2,0 contra os 0,1,0 de
+   `.moldura-*`, ele vencia e apagava a moldura. A foto do perfil de
+   amigo mostrou: anel duplo escolhido, anel simples desenhado. */
+.tem-acento.feed-avatar:not([class*="moldura-"]) { box-shadow: 0 0 0 2px var(--acento); }
 
   /* ---------- Feed: aqui, e não em perfil.css ---------- */
   /* Morava com o resto do Diário porque o Feed nasceu como cartão do
@@ -7740,4 +7782,205 @@
     font-size: 1.5rem;
     line-height: 1;
     color: rgba(var(--ink-rgb), 0.45);
+  }
+
+  /* ---------- as insígnias, ao lado do nome ----------
+     Emoji, e não texto: o selo do título já é a palavra, e duas palavras
+     ao lado de um nome num card de feed a 320px não cabem. Emoji cabe
+     onde o texto não cabe, e é por isso que elas são o que aparece em
+     TODO card, enquanto o título aparece num.
+
+     O `line-height: 1` é o que impede a fileira de esticar a linha do
+     nome: sem ele, um emoji com altura própria empurra o baseline e o
+     card inteiro cresce 2px — vezes vinte cards, é meia tela. */
+  .selo-insignias {
+    display: inline-flex;
+    align-items: center;
+    /* 5px, e não 3: a ficha tem sombra de 2px, e com o vão menor a
+       sombra de uma encosta na borda da seguinte — as três leem como uma
+       tira só em vez de três coisas. */
+    gap: 5px;
+    line-height: 1;
+    /* Não encolhe junto com o nome: elas são pequenas e o nome tem
+       reticências. Encolher as duas coisas deixaria as duas ilegíveis. */
+    flex: 0 0 auto;
+  }
+
+  /* ---------- por que cada uma é uma FICHA, e não um emoji solto ----------
+     A primeira versão era o emoji cru, a 13px. Na foto do perfil ele
+     virou um ponto colorido ao lado de um selo com contorno de tinta e
+     sombra dura — e o dono disse o que a foto mostrava: "parecem
+     pequenas e sem graça".
+
+     O problema não era o tamanho: era não pertencer. Neste app tudo que
+     é conquista tem moldura — o selo do título, os chips de status, as
+     alças dos módulos. Um emoji sem contorno lê como sujeira na tela, e
+     não como coisa que se ganhou.
+
+     ---------- e a segunda versão ainda não pertencia ----------
+     Ela ganhou contorno, mas com sombra de TINTA sobre fundo de
+     superfície — e isso não é nenhuma das duas convenções desta base:
+
+       preenchido de acento  ->  sombra de tinta   (.selo-titulo)
+       preenchido de fundo   ->  sombra de ACENTO  (.perfil-badge-membro)
+
+     Branco com sombra de tinta era uma terceira espécie, que não existe
+     em lugar nenhum. A receita agora é a do `.perfil-badge-membro`, que
+     por acaso é a caixinha "LEITOR desde" logo abaixo dela no mesmo
+     cartão: mesmo raio, mesma borda, mesma sombra de acento, mesma
+     inclinação de 1 grau.
+
+     E fundo de superfície, e não acento, de propósito: ao lado de um
+     `.selo-titulo` que já é acento cheio, mais três quadrados de acento
+     viram uma mancha roxa de quatro peças. A sombra é o que as liga à
+     cor da pessoa. */
+  .selo-insignia {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    line-height: 1;
+    /* O traçado herda a cor do texto, e é isso que o faz funcionar nos
+       dois temas sem regra extra — o contrato dos ícones desta base. */
+    color: var(--ink);
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 2px 2px 0 var(--acento);
+    transform: rotate(-1deg);
+    /* O emoji é desenho, e desenho não se seleciona junto com o nome
+       quando alguém copia a linha para mandar a outra pessoa. */
+    user-select: none;
+  }
+
+  /* Alternadas: a segunda inclina para o outro lado, e a terceira volta.
+     Três fichas na mesma inclinação viram um bloco; alternadas, leem
+     como três coisas. É o mesmo recurso das alças dos módulos, e o mesmo
+     grau que elas usam. */
+  .selo-insignia:nth-child(2n) {
+    transform: rotate(1deg);
+  }
+
+  /* ---------- o SVG não tem tamanho próprio ----------
+     O `IconesConquista.jsx` desenha em `viewBox="0 0 24 24"` sem
+     `width`/`height`, de propósito: quem usa escolhe. Sem esta regra o
+     navegador aplica o padrão de 300x150 e a ficha vira uma tira
+     atravessando a tela. */
+  .selo-insignia svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ---------- na aba Social elas encolhem ----------
+     Ali a fileira fica ao lado de um nome pequeno, dentro de um card que
+     já tem avatar, horário e menu. A ficha continua (é ela que faz a
+     insígnia pertencer), mas no tamanho do lugar. */
+  .feed-post-nome ~ .selo-insignias .selo-insignia,
+  .feed-comentario-nome ~ .selo-insignias .selo-insignia,
+  .sugestao-nome ~ .selo-insignias .selo-insignia,
+  .rank-nome ~ .selo-insignias .selo-insignia,
+  .con-nome ~ .selo-insignias .selo-insignia {
+    width: 19px;
+    height: 19px;
+    font-size: 10.5px;
+    border-width: 1.5px;
+    border-radius: 5px;
+    box-shadow: 1.5px 1.5px 0 var(--acento);
+  }
+  .feed-post-nome ~ .selo-insignias .selo-insignia svg,
+  .feed-comentario-nome ~ .selo-insignias .selo-insignia svg,
+  .sugestao-nome ~ .selo-insignias .selo-insignia svg,
+  .rank-nome ~ .selo-insignias .selo-insignia svg,
+  .con-nome ~ .selo-insignias .selo-insignia svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  /* No cabeçalho do perfil elas dividem a linha com o selo do título, e
+     ali podem ser maiores: é a tela em que a pessoa foi VER o perfil.
+     O 28 não é arbitrário — é a altura do `.selo-titulo` ao lado
+     (10px de texto + 4px de padding em cima e embaixo + 2px de borda),
+     e é o que faz as duas peças assentarem na mesma linha de base. */
+  .nome-com-selo.empilhado .selo-insignia {
+    width: 28px;
+    height: 28px;
+  }
+  .nome-com-selo.empilhado .selo-insignia svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* ---------- a terceira e a segunda somem em tela estreita ----------
+     Cortadas, e não encolhidas: emoji menor vira mancha colorida, que é
+     pior que emoji nenhum. Uma insígnia continua dizendo "esta pessoa
+     tem insígnias", e quem quiser ver as outras abre o perfil.
+
+     O corte é por CSS e não por JavaScript de propósito: a largura muda
+     quando alguém gira o telefone, e uma lista cortada na renderização
+     ficaria com o número da orientação anterior até redesenhar. */
+  @media (max-width: 380px) {
+    .selo-insignia.so-em-tela-larga {
+      display: none;
+    }
+  }
+
+  /* ---------- o selo do status ----------
+     A terceira peça ao lado do nome, depois do título e das insígnias. E
+     a mais discreta das três de propósito: o título é o que a pessoa
+     ganhou, as insígnias são o que ela escolheu mostrar, o status é o
+     que ela está fazendo hoje — some sozinho e não merece o mesmo peso.
+
+     Por isso: sem contorno de tinta e sem sombra. É texto, com um fundo
+     de leve, na família do `.label-hint`. Dar a ele a mesma ficha das
+     insígnias faria três coisas com o mesmo peso ao lado de um nome, e
+     nenhuma se destacaria. */
+  .selo-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    /* ---------- família e caixa declaradas, e não herdadas ----------
+       Mesmo motivo do `.selo-titulo` logo acima: este selo aparece
+       dentro de elementos `.display` (o nome no Hero) e dentro de texto
+       comum (o feed). Herdando, a mesma frase sairia em Anton num lugar
+       e em Archivo no outro.
+
+       E a CAIXA importa mais aqui que no título: o selo é um rótulo e
+       fica bem em caixa alta; o status é uma FRASE que a pessoa
+       escreveu. "MARATONANDO VINLAND SAGA ATÉ ACABAR" grita, e a foto
+       mostrou. */
+    font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    text-transform: none;
+    letter-spacing: 0;
+    max-width: 100%;
+    min-width: 0;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(var(--ink-rgb), 0.06);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.2;
+  }
+
+  .selo-status-emo {
+    font-size: 12.5px;
+    line-height: 1;
+    flex: 0 0 auto;
+  }
+
+  /* Cede espaço antes do nome: o nome é quem a pessoa É, o status é o
+     que ela está fazendo. Em 360px o texto some com reticências e o
+     `title` o devolve inteiro. */
+  .selo-status-txt {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* No feed sobra o emoji e o fundo sai: numa fileira que já tem avatar,
+     nome, selo, insígnias e horário, mais uma pílula vira ruído. */
+  .selo-status.so-emoji {
+    padding: 0;
+    background: none;
   }

@@ -83,11 +83,25 @@ export async function registrarLeituraNoBanco(obraId, delta, quando, id) {
 }
 
 // Leituras dos últimos N dias (usado pela sequência e pelo mapa de calor).
+//
+// ---------- `obra_id` entrou na Etapa 6, e conserta duas coisas ----------
+// O `registrarCapitulo` do estanteSlice já empilhava linhas COM `obra_id`
+// na lista da loja, mas a releitura do servidor não o trazia — ou seja, a
+// coluna existia só nas leituras feitas nesta sessão. Quem recarregasse a
+// página perdia.
+//
+// Isso quebrava, em silêncio, duas coisas que dependem dela: o "Lendo
+// agora" (`lib/lendoAgora.js` pergunta pelas leituras ANTES do
+// `updated_at`, e sem `obra_id` a primeira pergunta nunca casava) e a
+// "Maior maratona", que precisa saber QUAIS obras entraram no dia.
+//
+// É uma coluna a mais numa consulta que a pessoa já faz sobre as
+// PRÓPRIAS leituras — não abre nada, e a RLS de `leituras` é a mesma.
 export async function leiturasRecentes(dias = 182) {
   const desde = new Date(Date.now() - dias * 86400000).toISOString();
   const { data, error } = await sb
     .from("leituras")
-    .select("delta,created_at")
+    .select("obra_id,delta,created_at")
     .gte("created_at", desde)
     .order("created_at", { ascending: false });
   if (error) throw error;

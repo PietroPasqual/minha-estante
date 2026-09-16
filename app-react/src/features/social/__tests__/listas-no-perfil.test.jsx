@@ -6,10 +6,15 @@ const listasDoPerfil = vi.hoisted(() => vi.fn(async () => []));
 const listaDoPerfil = vi.hoisted(() => vi.fn(async () => []));
 
 vi.mock("../../../services/socialService", () => ({
+  // A `MaratonaCard` do perfil pergunta por ela; o dublê precisa
+  // ter a mesma superfície do módulo, senão a chamada é `undefined()`.
+  estatisticasDe: vi.fn(async () => null),
   obrasDoAmigo: (...a) => obrasDoAmigo(...a),
   outroLado: (a, m) => (a.de === m ? a.para : a.de),
 }));
 vi.mock("../../../services/colecaoService", () => ({
+  // Idem, para a `ListaDestaqueCard`.
+  listaPublica: vi.fn(async () => []),
   listasDoPerfil: (...a) => listasDoPerfil(...a),
   listaDoPerfil: (...a) => listaDoPerfil(...a),
 }));

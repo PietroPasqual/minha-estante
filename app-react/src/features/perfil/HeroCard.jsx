@@ -6,6 +6,11 @@ import AvatarCropModal from "./AvatarCropModal";
 import NomeComSelo from "../../components/NomeComSelo";
 import { IconLapis } from "../../components/Icons";
 import Avatar from "../../components/Avatar";
+import { molduraEmUso } from "../../lib/molduras";
+import { calcularStats } from "../../lib/conquistas";
+import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { insigniasEmUso } from "../../lib/insignias";
+import { statusEmUso } from "../../lib/status";
 
 // O formato do navegador em pt-BR sai "10 de jun. de 2026" e não cabe
 // numa linha das caixinhas — quebrava no meio e deixava tudo torto.
@@ -37,12 +42,20 @@ const fmtDataHora = (iso) => {
 
 // ---------- Cartão principal: avatar, nome, bio e atividade real ----------
 export default function HeroCard({ amigosCount, obrasCount }) {
-  const { user, perfil, setPerfil, mostrarToast } = useCampos(
+  const { user, perfil, setPerfil, mostrarToast, leituras } = useCampos(
     "user",
     "perfil",
     "setPerfil",
-    "mostrarToast"
+    "mostrarToast",
+    "leituras"
   );
+  // ---------- aqui a moldura É recalculada ----------
+  // Este é o perfil do DONO, e as obras e leituras dele estão na loja.
+  // O banco guarda a escolha; o direito de usá-la vem daqui, a cada
+  // desenho. Apagar obras derruba "Colecionador" e com ele a Pontilhada
+  // — e o dono vê isso acontecer, ao contrário de quem o visita.
+  const obrasDaLoja = useObrasAtivas();
+  const stats = calcularStats(obrasDaLoja, leituras);
   const arquivoRef = useRef(null);
   const [enviando, setEnviando] = useState(false);
   const [bioAberta, setBioAberta] = useState(false);
@@ -123,6 +136,8 @@ export default function HeroCard({ amigosCount, obrasCount }) {
             classe="perfil-avatar"
             url={perfil?.avatar_url}
             nome={nome}
+            moldura={molduraEmUso(perfil?.moldura, stats, leituras)}
+            cor={perfil?.cor_destaque}
             aoClicar={() => arquivoRef.current?.click()}
             rotulo="Trocar foto de perfil"
           >
@@ -136,7 +151,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
             onChange={escolherArquivo}
           />
 
-          <div>
+          <div className="perfil-hero-texto">
             {/* ---------- o selo aqui mostra o que os OUTROS veem ----------
                 Ou seja: o valor GUARDADO, e não o `tituloEmUso` do
                 Masthead, que recalcula as conquistas a cada desenho.
@@ -150,7 +165,17 @@ export default function HeroCard({ amigosCount, obrasCount }) {
                 continua no `.perfil-badge-membro`, logo abaixo, que é
                 outra coisa ("Leitor desde 3 mar 2025"). */}
             <h2 className="perfil-hero-nome display">
-              <NomeComSelo className="empilhado" nome={nome} titulo={perfil?.titulo || null} />
+              <NomeComSelo
+                className="empilhado"
+                nome={nome}
+                titulo={perfil?.titulo || null}
+                insignias={insigniasEmUso(perfil?.insignias, stats)}
+                status={statusEmUso({
+                  statusEmoji: perfil?.status_emoji,
+                  statusTexto: perfil?.status_texto,
+                  statusExpiraEm: perfil?.status_expira_em,
+                })}
+              />
             </h2>
             <span className="perfil-badge-membro">
               <span>Leitor</span>
