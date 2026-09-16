@@ -31,7 +31,7 @@ dezesseis seções para descobrir o que sobrou.
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
-| **O teto do bundle, estourado** | você (decidir: subir ou cortar) | [24](#24-o-orçamento-do-bundle-está-vermelho-e-não-foi-esta-entrega-que-o-quebrou) — vermelho desde o PR #290 |
+| **A régua do bundle não vê chunk adiado** | você (decidir se vale um segundo número) | [24](#24-o-orçamento-do-bundle-está-vermelho--teto-subido-em-16092026-e-o-defeito-da-régua-continua-aberto) — o teto subiu em 16/09; o defeito da régua ficou |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -91,7 +91,7 @@ fato que precisa de dono.
 | os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
-| o bundle cabe no teto do `orcamento.json` | **não** — 332,5 kB contra um teto de 324,2 | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 24 |
+| o bundle cabe no teto do `orcamento.json` | **sim, desde 16/09** — 332,5 kB contra um teto de 339,8, que subiu naquele dia | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 24 |
 | o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | somar os `/assets/*.js` e `*.css` que o `dist/index.html` referencia, com gzip -9 | 24 |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
@@ -1612,13 +1612,30 @@ a prova de que a conta B não pinta o perfil de A — e passa.
 
 ---
 
-## 24. O orçamento do bundle está vermelho, e não foi esta entrega que o quebrou
+## 24. ~~O orçamento do bundle está vermelho~~ — TETO SUBIDO em 16/09/2026, e o defeito da régua continua aberto
 
-`npm run orcamento` falha hoje, na `main` e nesta entrega. É decisão sua:
+**Resolvido pela metade, em 16/09/2026.** O teto subiu de 332.000 para
+348.000 bytes, a seu pedido e depois da investigação abaixo — o
+`orcamento.json` carrega o `por_que_subiu_para_348000` com as três
+medições. `npm run orcamento` está verde, com 7,4 kB de folga.
+
+**O que NÃO foi resolvido, e é o que sobra deste item:** a régua soma a
+pasta inteira, e por isso não distingue um kilobyte que todo mundo baixa
+de um que só quem abre Configurações baixa. Ver "a medição que muda a
+conversa", abaixo. Enquanto esse segundo número não existir, a próxima
+feature adiada bate no teto de novo e a resposta certa continua sendo
+"sobe o teto".
+
+O texto abaixo é o do item como estava, e fica: a decisão foi tomada
+sobre ele.
+
+---
+
+`npm run orcamento` falhava na `main` e nesta entrega. Era decisão sua:
 subir o teto, ou cortar peso. Eu não subi por conta própria — o
 `app-react/orcamento.json` diz, no próprio corpo, que subir o teto "tem
 de ser uma linha visível no diff, com o motivo no commit que a sobe", e
-o motivo principal não é meu.
+o motivo principal não era meu.
 
 **As medições, todas com `npm run build && npm run orcamento` nesta
 árvore, gzip nível 9:**
@@ -1628,11 +1645,12 @@ o motivo principal não é meu.
 | `7422889` (PR #285) | 323,4 kB | 324,2 kB | ✅ passava, com 0,8 kB de folga |
 | `d59c284` (PR #290) | 328,1 kB | 324,2 kB | ❌ estourou em 3,9 kB |
 | `6cb5303` (PR #291, a `main` de hoje) | 328,3 kB | 324,2 kB | ❌ estourou em 4,1 kB |
-| esta entrega | 332,5 kB | 324,2 kB | ❌ estoura em 8,3 kB |
+| esta entrega | 332,5 kB | 324,2 kB | ❌ estourava em 8,3 kB |
+| **o teto novo, de 16/09** | 332,5 kB | **339,8 kB** | ✅ passa, com 7,4 kB de folga |
 
 Ou seja: **o teto foi rompido pelo PR #290** ("Reorganiza Configurações
 em índice e painéis"), que gastou 4,7 kB, e ninguém reparou. A
-personalização acrescenta outros 4,2 kB por cima.
+personalização acrescenta outros 4.534 bytes (4,4 kB) por cima.
 
 **Por que carregar o painel de forma adiada não resolve.** Foi a
 primeira coisa que tentei, e a régua não mede isso: o `orcamento.js`
@@ -1692,7 +1710,7 @@ npm run orcamento
 # dist/index.html referencia em <script src> e <link href>
 ```
 
-**O que os 4,2 kB desta entrega compraram:** a paleta de 12 cores com as
+**O que os 4,4 kB desta entrega compraram:** a paleta de 12 cores com as
 duas variações, a vitrine de destaques (componente, regra de resolução e
 CSS), o selo de título em seis telas, o painel de configuração com
 reordenação por teclado e prévia, e a leitura de aparência por pessoa.
@@ -1701,9 +1719,12 @@ deste app".
 
 **As três saídas, e o que cada uma custa:**
 
-1. **Subir o teto para ~340.000** — uma linha no `orcamento.json` mais o
-   motivo. Devolve ~7 kB de espaço. É o que o arquivo já fez duas vezes,
-   com o registro de cada uma.
+1. **Subir o teto** — uma linha no `orcamento.json` mais o motivo. É o
+   que o arquivo já fez duas vezes, com o registro de cada uma.
+   **← ESCOLHIDA em 16/09/2026**, com um número corrigido: eu tinha dito
+   "~340.000", e estava errado — o bundle já estava em 340.467, então
+   340.000 continuaria vermelho por 467 bytes. O valor que entrou foi
+   348.000, que devolve 7.533.
 2. **Investigar o PR #290** — 4,7 kB para reorganizar uma tela em
    painéis é bastante, e pode haver duplicação ali. Devolve o teto ao
    verde sem mexer em nada desta entrega.
