@@ -6,6 +6,7 @@ import AparenciaDaEstante from "./AparenciaDaEstante";
 import MolduraCard from "./MolduraCard";
 import InsigniasCard from "./InsigniasCard";
 import StatusCard from "./StatusCard";
+import LendoAgoraCard from "./LendoAgoraCard";
 
 // ---------- Painel: Aparência ----------
 // O que muda o que a pessoa VÊ, sem mudar o que ela tem guardado: o
@@ -92,6 +93,10 @@ export default function PainelAparencia() {
       <hr className="divider" />
 
       <StatusCard />
+
+      <hr className="divider" />
+
+      <LendoAgoraCard />
 
       <hr className="divider" />
 

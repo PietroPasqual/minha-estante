@@ -287,6 +287,7 @@ em 360×800 e 1440×900.
 | `estante` | a estante do dia a dia, onde `--acento` e `--red` aparecem lado a lado |
 | `publica` | a estante aberta por link, sem conta nenhuma |
 | `config` | Configurações › Aparência, onde a escolha é feita |
+| `lendo` | o módulo "Lendo agora" (Etapa 5), que fica longe do topo e precisa de rolagem |
 
 Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho
 do app, então qualquer lugar que mude de cor sem dever denuncia na foto.
@@ -294,6 +295,16 @@ E a moldura dela é o **anel duplo**, também escolhido a dedo: é a que
 mais depende de acertar o VÃO entre os dois anéis, que usa `--surface`.
 Sobre um cartão colorido, um vão transparente deixaria a cor do cartão
 vazar entre os anéis e o par leria como um anel grosso sujo.
+
+**E foi a medição a 320px que pegou o defeito da Etapa 4.** O harness
+fotografa a 360 e a 1440, e a 360 o status cabia; a 320 ele empurrava
+**55px de rolagem horizontal** — a coluna de texto do Hero é item de
+flex e nasce com `min-width: auto`, e a `.nome-com-selo.empilhado` é
+`inline-flex`, que se dimensiona pelo conteúdo. Com uma frase lá dentro,
+as duas juntas recusavam encolher. Confirmado tirando o status da
+semente: sem ele, zero de rolagem. A correção é um par — `min-width: 0`
+na coluna e `display: flex` no empilhado —, e uma sem a outra não
+resolve.
 
 **E foi a foto do `amigo` que pegou o primeiro defeito da Etapa 2.** O
 anel de acento da Fase 1 (`.tem-acento .perfil-avatar`) tem

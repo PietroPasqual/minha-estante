@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { CONQUISTAS } from "./conquistas";
 import { IDS_DAS_MOLDURAS } from "./molduras";
+import { IDS_ACEITOS, IDS_DOS_MODULOS, OCULTOS } from "../features/perfil/modulos";
 
 // ---------- três listas que existem em dois lugares ----------
 // O `supabase/perfil-fase-2.sql` guarda as listas fechadas em funções
@@ -33,31 +34,10 @@ const listaDaFuncao = (nome) => {
   return [...m[1].matchAll(/'((?:[^']|'')+)'/g)].map((x) => x[1].replace(/''/g, "'"));
 };
 
-// As molduras JÁ têm arquivo próprio (Etapa 2), então a lista vem de lá
-// — que é o ponto deste teste: comparar as DUAS fontes de verdade, e não
-// uma delas com uma cópia escrita à mão aqui.
-//
-// Os módulos ainda não (Etapa 8). Até lá a lista esperada mora aqui, e é
-// isso que impede o SQL de mudar sozinho no meio do caminho; quando o
-// arquivo existir, esta constante vira `import` também.
-const MODULOS = [
-  // família 1 — identidade e momento
-  "destaques",
-  "streak",
-  "titulo",
-  "no-ar",
-  "lendo-agora",
-  "obra-da-vez",
-  // família 2 — o acervo
-  "stats-anime",
-  "stats-manga",
-  "diario",
-  "favoritos",
-  "amigos",
-  "maratona",
-  "lista-destaque",
-  "depoimentos",
-];
+// As molduras e os módulos JÁ têm arquivo próprio (Etapas 2 e 5), então
+// as listas esperadas vêm de lá — que é o ponto deste teste: comparar as
+// DUAS fontes de verdade, e não uma delas com uma cópia escrita à mão
+// aqui.
 
 describe("as conquistas do banco são as do app", () => {
   const doSql = listaDaFuncao("conquista_valida");
@@ -100,8 +80,22 @@ describe("os módulos do banco são os do app", () => {
     expect(doSql).toBeTruthy();
   });
 
+  // Contra `IDS_ACEITOS`, e não contra `IDS_DOS_MODULOS`: o que cabe na
+  // `ordem_modulos` é a lista de módulos MAIS a divisa `ocultos`.
   it("a lista bate", () => {
-    expect([...doSql].sort()).toEqual([...MODULOS].sort());
+    expect([...doSql].sort()).toEqual([...IDS_ACEITOS].sort());
+  });
+
+  // A divisa é o que faz "escondido" caber numa coluna só (ver
+  // features/perfil/modulos.js). Sem ela no banco, o CHECK recusa a
+  // gravação e o "Não mostrar" falha com "violates check constraint".
+  it("a divisa dos escondidos é aceita", () => {
+    expect(doSql).toContain(OCULTOS);
+  });
+
+  // ...e ela não é um bloco do perfil: nenhuma tela deve desenhá-la.
+  it("a divisa não é um módulo", () => {
+    expect(IDS_DOS_MODULOS).not.toContain(OCULTOS);
   });
 
   // O Hero é o cabeçalho do perfil: ele não se move nem se esconde, e

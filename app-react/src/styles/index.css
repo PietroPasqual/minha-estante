@@ -5703,6 +5703,18 @@
      A ordem do DOM não muda, e é ela que a leitura em voz alta segue:
      "Ana Carolina, Rato de biblioteca, Insígnia: Coruja". */
   .nome-com-selo.empilhado {
+    /* ---------- `flex`, e não o `inline-flex` de cima ----------
+       Caixa em linha se dimensiona por SHRINK-TO-FIT, e o piso disso é o
+       conteúdo: com o status da Etapa 4 aqui dentro, o piso virou a
+       frase inteira e a 320px o nome do perfil saía 55px para fora da
+       tela. Como flex de bloco a largura vem do pai, a `max-width: 100%`
+       da pílula passa a valer contra ela, e o texto corta com
+       reticências — que é o que a regra do `.selo-status-txt` sempre
+       quis fazer e não conseguia.
+
+       O par desta linha é o `min-width: 0` do `.perfil-hero-texto`, no
+       perfil.css. Uma sem a outra não resolve. */
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 7px;

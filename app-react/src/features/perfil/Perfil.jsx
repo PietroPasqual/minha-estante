@@ -4,6 +4,7 @@ import HeroCard from "./HeroCard";
 import StreakCard from "./StreakCard";
 import TituloCard from "./TituloCard";
 import NoArCard from "./NoArCard";
+import LendoAgoraCard from "./LendoAgoraCard";
 import StatsCard from "./StatsCard";
 import DiarioCard from "./DiarioCard";
 import FavoritosCard from "./FavoritosCard";
@@ -22,15 +23,17 @@ const TIPOS_MANGA = ["manga", "livro"];
 // Uma seção própria, no mesmo nível de Estante e Social — não um modal.
 // Aba "Perfil": vitrine com dados reais. Aba "Configurações": conta.
 export default function Perfil() {
-  const { obras, amizades, setSecao, abaPerfil, setAbaPerfil, perfil, abrirForm } = useCampos(
-    "obras",
-    "amizades",
-    "setSecao",
-    "abaPerfil",
-    "setAbaPerfil",
-    "perfil",
-    "abrirForm"
-  );
+  const { obras, amizades, setSecao, abaPerfil, setAbaPerfil, perfil, abrirForm, leituras } =
+    useCampos(
+      "obras",
+      "amizades",
+      "setSecao",
+      "abaPerfil",
+      "setAbaPerfil",
+      "perfil",
+      "abrirForm",
+      "leituras"
+    );
 
   // ---------- por que esta tela repete o que a raiz já faz ----------
   // Desde que a cor virou o acento do app, quem pinta a tela é o
@@ -103,6 +106,16 @@ export default function Perfil() {
           {/* logo depois da sequência: os dois respondem "o que está
               acontecendo agora", antes dos números do acervo inteiro */}
           <NoArCard />
+          {/* Depois do "No ar" porque é essa a ordem padrão da família,
+              e ela é a mesma lista do `modulos.js` — o dia em que a
+              Etapa 8 deixar arrastar, é dela que o padrão sai. */}
+          <LendoAgoraCard
+            obras={obras}
+            leituras={leituras}
+            escolhida={perfil && perfil.lendo_agora}
+            ordem={perfil && perfil.ordem_modulos}
+            aoAbrir={(o) => abrirForm(o)}
+          />
 
           {/* ---------- família 2: o acervo ----------
               A ordem de dentro é a de sempre, e ela é deliberada (ver o

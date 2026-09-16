@@ -5,7 +5,7 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-09-15.
+Atualizado em 2026-09-16.
 
 **Duas regras deste arquivo, e a segunda é nova.** A primeira é antiga e
 está no que ele guarda: o raciocínio DESCARTADO fica, marcado com a data
@@ -20,9 +20,9 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem dezoito itens e a maioria já está riscada. Este
+A lista abaixo tem trinta e um itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
-dezesseis seções para descobrir o que sobrou.
+trinta e uma seções para descobrir o que sobrou.
 
 | o que | quem faz | onde |
 |---|---|---|
@@ -32,6 +32,7 @@ dezesseis seções para descobrir o que sobrou.
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
+| **Rodar o `perfil-fase-2.sql` de novo** | você (editor do painel) | [31](#31-o-perfil-fase-2sql-ganhou-uma-linha-na-etapa-5-e-espera-uma-segunda-colada) — uma linha; sem ela o "Não mostrar" falha |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -2113,8 +2114,10 @@ O `anon_le_estatisticas` **falso** é o esperado, e não uma falha: quem
 abre pelo link `?share=` não tem sessão, e a `pode_ver_estante` exige
 uma. Decisão registrada na Etapa 0.
 
-**Com isto o banco está completo para a Fase 2.** A próxima migração só
-aparece na Etapa 10 (depoimentos), que é a única que cria tabela.
+**Com isto o banco está completo para a Fase 2** — com uma emenda de uma
+linha, que chegou na Etapa 5 e está no item [31](#31-o-perfil-fase-2sql-ganhou-uma-linha-na-etapa-5-e-espera-uma-segunda-colada).
+Depois dela, a próxima migração só aparece na Etapa 10 (depoimentos),
+que é a única que cria tabela.
 
 ---
 
@@ -2184,3 +2187,55 @@ estante privada recebe zero, e o `anon` é **recusado na porta**
 passa numa instalação limpa do zero.
 
 </details>
+
+---
+
+## 31. O `perfil-fase-2.sql` ganhou uma linha na Etapa 5, e espera uma segunda colada
+
+**O que mudou.** Um id a mais na lista fechada da função
+`modulo_valido`: `'ocultos'`. Mais nada — nenhuma coluna nova, nenhuma
+tabela, nenhum dado tocado.
+
+**Por que ele existe.** A Etapa 5 trouxe o primeiro "Não mostrar" (o do
+módulo "Lendo agora"), e a Etapa 6 traz os das vitrines. Escondido
+precisava caber em algum lugar, e o lugar é a `ordem_modulos` que já
+existe: `'ocultos'` é a **divisa** do array — o que vem depois dele está
+desligado.
+
+```
+{destaques,streak,ocultos,no-ar}
+ └── aparecem, nesta ordem ──┘  └ desligado ┘
+```
+
+A alternativa sem migração seria "escondido é o que não está na lista", e
+ela está errada: um módulo que NASCE depois de alguém salvar a ordem
+também não está na lista, e ele tem de aparecer — senão todo recurso novo
+nasceria escondido justamente para quem mais usou a personalização.
+Ausente quer dizer "sem opinião", não "não quero".
+
+**O que fazer.**
+
+```
+Painel › SQL Editor › cole o supabase/perfil-fase-2.sql inteiro › Run
+```
+
+É o **mesmo arquivo** que você rodou em 16/09. Ele foi escrito para rodar
+duas vezes sem reclamar: todo `add column` é `if not exists`, todo
+`add constraint` vem depois de um `drop constraint if exists`, e as
+funções são `create or replace`. Não apaga dado nenhum.
+
+**O relatório ganhou uma coluna**, e é ela que responde se a emenda
+entrou:
+
+```
+colunas_criadas | checks    | ... | aceita_ocultos | ...
+----------------+-----------+-----+----------------+-----
+10 de 10        | 11 travas | ... | t              | ...
+```
+
+**O que acontece enquanto não roda.** O app inteiro continua funcionando,
+inclusive o módulo "Lendo agora" — ele aparece, escolhe a obra sozinho e
+aceita a escolha manual. O único botão que falha é o **"Não mostrar"** em
+Configurações › Aparência: o CHECK recusa a gravação com `23514`, e a
+tela diz, em português, que falta rodar o `supabase/perfil-fase-2.sql`.
+Nada some, nada fica pela metade.

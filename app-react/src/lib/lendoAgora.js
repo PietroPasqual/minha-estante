@@ -12,6 +12,7 @@
 // do status ("📖 lendo OBRA") precisa da mesma resposta.
 
 import { estaArquivada } from "./arquivo";
+import { fmtChap, tipoDe } from "./helpers";
 
 /**
  * A obra escolhida à mão, se ela ainda serve.
@@ -74,4 +75,38 @@ function escolhidaSozinha(obras, leituras) {
 export function obraEmLeitura(obras, leituras, escolhida) {
   const lista = Array.isArray(obras) ? obras : [];
   return escolhidaAMao(lista, escolhida) || escolhidaSozinha(lista, leituras);
+}
+
+/**
+ * Onde a pessoa parou, em uma linha.
+ *
+ * ---------- a unidade não é escolhida aqui ----------
+ * Ela vem do `TIPOS` do helpers.js, que é a única tabela do app que sabe
+ * que mangá se conta em capítulo e filme em minuto. Escrever "Cap." solto
+ * aqui faria o módulo dizer "Cap. 45" embaixo de um filme.
+ *
+ * `unidadeLonga` e não `unidade` porque aqui o texto é uma frase, e não o
+ * rótulo apertado do card da estante: "Episódio 5 de 12" cabe, e "ep. 5"
+ * num bloco desta largura pareceria abreviação sem motivo.
+ *
+ * ---------- a temporada só entra em quem tem temporada ----------
+ * E a pergunta é ao tipo, não ao valor: uma obra que trocou de tipo pode
+ * ter ficado com `temporada` preenchida, e "T2 · Página 130" seria o app
+ * mostrando lixo de banco.
+ *
+ * Quem visita não recebe `temporada` (ela não está no recorte da
+ * `estante_do_perfil`), então para o visitante a linha sai sem o "T2" —
+ * o certo dos dois lados, porque abrir a coluna para o perfil abriria
+ * para toda estante alheia, e esta fase não abre dado nenhum.
+ *
+ * @param {any} obra
+ */
+export function posicaoEmTexto(obra) {
+  const t = tipoDe(obra);
+  const temporada = t.temporadas && obra.temporada ? `T${fmtChap(obra.temporada)} · ` : "";
+  const total =
+    obra.last_chapter !== null && obra.last_chapter !== undefined
+      ? ` de ${fmtChap(obra.last_chapter)}`
+      : "";
+  return `${temporada}${t.unidadeLonga} ${fmtChap(obra.chapter)}${total}`;
 }

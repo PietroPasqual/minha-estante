@@ -246,6 +246,7 @@ begin
       array['vinte emoji de uma vez','update public.perfis set status_emoji=repeat(''🙂'',20), status_expira_em=now()+interval ''1 day'' where user_id=$A$'],
       array['módulo inventado',      'update public.perfis set ordem_modulos=array[''vitrine-secreta''] where user_id=$A$'],
       array['módulo repetido',       'update public.perfis set ordem_modulos=array[''diario'',''diario''] where user_id=$A$'],
+      array['duas divisas',          'update public.perfis set ordem_modulos=array[''ocultos'',''diario'',''ocultos''] where user_id=$A$'],
       array['obra que não existe',   'update public.perfis set lendo_agora=''99999999-9999-9999-9999-999999999999'' where user_id=$A$'],
       array['lista que não existe',  'update public.perfis set lista_destaque=''99999999-9999-9999-9999-999999999999'' where user_id=$A$']
     ];
@@ -271,7 +272,10 @@ begin
          status_emoji = '👩🏻‍❤️‍💋‍👨🏿',
          status_texto = 'lendo Berserk',
          status_expira_em = now() + interval '3 days',
-         ordem_modulos = array['diario', 'favoritos']
+         -- Com a divisa: `diario` e `favoritos` aparecem, `no-ar` está
+         -- desligado. É o formato que o "Não mostrar" grava — ver
+         -- `OCULTOS` em app-react/src/features/perfil/modulos.js.
+         ordem_modulos = array['diario', 'favoritos', 'ocultos', 'no-ar']
    where user_id = a;
 
   -- ---------- 9) apagar a obra não deixa uuid órfão ----------

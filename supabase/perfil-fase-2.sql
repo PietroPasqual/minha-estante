@@ -154,6 +154,19 @@ as $$
   )
 $$;
 
+-- ---------- por que 'ocultos' está nesta lista ----------
+-- Ele não é um bloco do perfil: é o MARCADOR que parte a
+-- `ordem_modulos` em duas. O que vem antes dele aparece, nessa ordem; o
+-- que vem depois a pessoa desligou.
+--
+-- A alternativa seria dizer "escondido é o que não está na lista", e ela
+-- está errada pelo mesmo motivo explicado na seção 8: um módulo que
+-- nasce depois de alguém salvar a ordem também não está na lista, e ele
+-- tem de aparecer. Ausente é "sem opinião", não "não quero".
+--
+-- Custa um id a mais aqui e nada no resto: continua uma coluna, um CHECK
+-- de repetição e um CHECK de id conhecido. O gêmeo em JavaScript é o
+-- `OCULTOS` de app-react/src/features/perfil/modulos.js.
 create or replace function public.modulo_valido(id text)
 returns boolean
 language sql immutable parallel safe
@@ -173,7 +186,8 @@ as $$
     'amigos',
     'maratona',
     'lista-destaque',
-    'depoimentos'
+    'depoimentos',
+    'ocultos'
   )
 $$;
 
@@ -458,6 +472,17 @@ create index if not exists perfis_lista_destaque_idx
 -- Exigir a lista completa faria a gravação de hoje quebrar no dia em
 -- que um módulo novo entrasse — e quebraria para quem mais usou o
 -- recurso.
+--
+-- ---------- e como se diz "escondido", então ----------
+-- Com o id 'ocultos', que a seção 1 acrescentou à lista fechada e que
+-- não é módulo nenhum: é a divisa. O que vem DEPOIS dele no array está
+-- desligado.
+--
+--   {destaques,streak,ocultos,no-ar}
+--    └── aparecem, nesta ordem ──┘  └ desligado ┘
+--
+-- O `array_texto_sem_repetido` continua valendo inteiro: a divisa é um
+-- elemento como outro qualquer, então ela aparece no máximo uma vez.
 alter table public.perfis add column if not exists ordem_modulos text[];
 
 alter table public.perfis drop constraint if exists perfis_ordem_sem_repetido;
@@ -497,5 +522,6 @@ select
                         'array_texto_sem_repetido','array_texto_todos_validos'))
     || ' de 5'                                             as funcoes,
   (select count(*) from public.perfis where moldura is not null)      as ja_tem_moldura,
+  (select public.modulo_valido('ocultos'))                            as aceita_ocultos,
   (select count(*) from public.perfis where insignias is not null)    as ja_tem_insignia,
   (select count(*) from public.perfis where ordem_modulos is not null) as ja_ordenou;

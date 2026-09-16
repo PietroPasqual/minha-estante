@@ -151,7 +151,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
             onChange={escolherArquivo}
           />
 
-          <div>
+          <div className="perfil-hero-texto">
             {/* ---------- o selo aqui mostra o que os OUTROS veem ----------
                 Ou seja: o valor GUARDADO, e não o `tituloEmUso` do
                 Masthead, que recalcula as conquistas a cada desenho.

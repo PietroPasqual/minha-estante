@@ -6,6 +6,7 @@ import { estaArquivada } from "../../lib/arquivo";
 import { relacaoCom, acaoDeSeguir, podeVerEstante } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
 import DestaquesCard from "../perfil/DestaquesCard";
+import LendoAgoraCard from "../perfil/LendoAgoraCard";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
@@ -272,7 +273,7 @@ export default function PerfilAmigo() {
             moldura={aparencia.moldura}
             cor={aparencia.cor}
           />
-          <div>
+          <div className="perfil-hero-texto">
             <h2 className="perfil-hero-nome display">
               <NomeComSelo
                 className="empilhado"
@@ -331,6 +332,23 @@ export default function PerfilAmigo() {
           vitrine some junto — a personalização não abre porta nenhuma
           que a `visibilidade` e o bloqueio já tenham fechado. */}
       {verEstante && <DestaquesCard ids={aparencia.destaques} obras={obras} />}
+
+      {/* Mesma trava, e `leituras` vazio de propósito: a lista de
+          capítulos com hora é privada e não desce para ninguém. Sem ela,
+          a regra automática cai no `updated_at` das obras em "lendo" —
+          que é dado que quem vê a estante já vê — e o resultado pode
+          diferir do que o dono vê no próprio perfil. Diferir é o preço
+          de não abrir o diário de leitura de alguém.
+
+          Sem `aoAbrir`: quem visita não edita obra dos outros. */}
+      {verEstante && (
+        <LendoAgoraCard
+          obras={obras}
+          leituras={[]}
+          escolhida={aparencia.lendoAgora}
+          ordem={aparencia.ordemModulos}
+        />
+      )}
 
       {!verEstante ? (
         <section className="perfil-card">

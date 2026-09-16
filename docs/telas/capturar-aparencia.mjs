@@ -93,6 +93,12 @@ const APARENCIA_DE_ANA = {
   status_emoji: "📖",
   status_texto: "maratonando Vinland Saga até acabar",
   status_expira_em: "2099-01-01T00:00:00Z",
+  // ---------- e a escolha MANUAL do "Lendo agora" ----------
+  // A automática já acharia alguma coisa (três obras em `lendo`), e é
+  // justamente por isso que a foto usa a manual: ela é o caminho que o
+  // automático esconderia. Vinland Saga tem 187 de 220, então a barra
+  // sai pela metade — cheia ou vazia não provaria que ela desenha.
+  lendo_agora: `${ANA}-o2`,
 };
 
 const PERFIL_ANA = {
@@ -198,6 +204,9 @@ const ALVOS = [
     perfilDoVisitante: {
       ...PERFIL_ANA,
       destaques: APARENCIA_DE_ANA.destaques.map((id) => id.replace(`${ANA}-`, `${EU}-`)),
+      // Pelo mesmo motivo da vitrine logo acima: o uuid da obra é
+      // resolvido contra a estante de quem é dono dela.
+      lendo_agora: APARENCIA_DE_ANA.lendo_agora.replace(`${ANA}-`, `${EU}-`),
     },
     async abrir(pagina) {
       if (!(await irAoPerfil(pagina))) erros.push("perfil do dono inalcançável");
@@ -346,6 +355,36 @@ const ALVOS = [
       // A prévia fica no fim do painel: sem isto a foto sai do topo, que
       // é justamente a parte que não mudou.
       await previa.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+      await pagina.waitForTimeout(400);
+    },
+  },
+
+  // 7) o módulo "Lendo agora", no perfil do dono
+  //
+  // Ele fica bem abaixo do Hero, então uma foto do topo não o alcança —
+  // daí um alvo próprio, que rola até ele. O que precisa ser olhado aqui
+  // é a BARRA: ela usa `--acento`, e é a única peça nova da Etapa 5 que
+  // depende da cor de quem é dono do perfil. Vinland Saga está em 187 de
+  // 220, então ela sai pela metade — cheia ou vazia não provaria nada.
+  {
+    id: "lendo",
+    perfilDoVisitante: {
+      ...PERFIL_ANA,
+      destaques: APARENCIA_DE_ANA.destaques.map((id) => id.replace(`${ANA}-`, `${EU}-`)),
+      lendo_agora: APARENCIA_DE_ANA.lendo_agora.replace(`${ANA}-`, `${EU}-`),
+    },
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) {
+        erros.push("perfil inalcançável — não dá para chegar ao Lendo agora");
+        return;
+      }
+      const bloco = pagina.locator(".lendo-obra");
+      await bloco.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      if (!(await bloco.count())) {
+        erros.push("o módulo Lendo agora não apareceu no perfil do dono");
+        return;
+      }
+      await bloco.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
       await pagina.waitForTimeout(400);
     },
   },
