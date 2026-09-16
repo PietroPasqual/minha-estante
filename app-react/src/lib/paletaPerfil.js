@@ -90,8 +90,7 @@ export const corDoPerfil = (id) => PALETA_PERFIL.find((c) => c.id === id) || nul
  * @param {string} hex
  * @returns {string}
  */
-const paraRgb = (hex) =>
-  [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ");
+const paraRgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ");
 
 /**
  * @param {string|null|undefined} id

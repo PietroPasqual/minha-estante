@@ -101,9 +101,7 @@ export default function HomePage() {
   const aparencias = useStore((s) => s.aparencias);
   const minhaCor = useStore((s) => s.perfil && s.perfil.cor_destaque);
   const visitado = amigoPerfilAberto || amigoAberto;
-  const acento = estiloDeAcento(
-    visitado ? (aparencias[visitado.id] || {}).cor : minhaCor,
-  );
+  const acento = estiloDeAcento(visitado ? (aparencias[visitado.id] || {}).cor : minhaCor);
 
   // ---------- a paleta de comandos (⌘K) ----------
   // Estado local, e não na loja: nada fora desta página precisa saber se

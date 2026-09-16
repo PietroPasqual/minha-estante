@@ -161,9 +161,7 @@ describe("A, depois B, depois a sua própria estante", () => {
 
     abrirPerfilDe("A");
     const tela = render(<PerfilAmigo />);
-    await waitFor(() =>
-      expect(pagina(tela.container).classList.contains("tem-acento")).toBe(true)
-    );
+    await waitFor(() => expect(pagina(tela.container).classList.contains("tem-acento")).toBe(true));
 
     useStore.setState({
       amigoPerfilAberto: { id: "B", nome: "B" },
