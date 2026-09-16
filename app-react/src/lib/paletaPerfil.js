@@ -73,15 +73,37 @@ export const corDoPerfil = (id) => PALETA_PERFIL.find((c) => c.id === id) || nul
 // quem tivesse um perfil alheio aberto continuaria com a variação
 // antiga até redesenhar por outro motivo.
 //
-// Mandando as duas, a regra de `.tem-destaque` no index.css troca de uma
+// Mandando as duas, a regra de `.tem-acento` no index.css troca de uma
 // para a outra pelo mesmo seletor que todo o resto do tema usa — sem
 // assinatura, sem efeito e sem chance de ficar para trás.
+
+// ---------- por que o trio rgb também sobe ----------
+// Cinco regras precisam do acento com opacidade — a chama da sequência
+// e os quatro degraus do mapa de calor — e `rgba()` não aceita `#RRGGBB`
+// dentro de si. É o mesmo motivo pelo qual o tema carrega `--red-rgb`
+// ao lado de `--red`; sem o par, quem precisa de transparência escreve o
+// número na mão e ele deixa de seguir a cor escolhida.
+/**
+ * `"#AB2A1C"` vira `"171, 42, 28"`. Sem validação: as entradas vêm da
+ * PALETA_PERFIL logo acima, que é uma constante deste arquivo.
+ *
+ * @param {string} hex
+ * @returns {string}
+ */
+const paraRgb = (hex) =>
+  [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ");
+
 /**
  * @param {string|null|undefined} id
  * @returns {Record<string, string>|undefined} o `style` do contêiner
  */
-export function estiloDeDestaque(id) {
+export function estiloDeAcento(id) {
   const cor = corDoPerfil(id);
   if (!cor) return undefined;
-  return { "--destaque-claro": cor.claro, "--destaque-escuro": cor.escuro };
+  return {
+    "--acento-claro": cor.claro,
+    "--acento-escuro": cor.escuro,
+    "--acento-rgb-claro": paraRgb(cor.claro),
+    "--acento-rgb-escuro": paraRgb(cor.escuro),
+  };
 }

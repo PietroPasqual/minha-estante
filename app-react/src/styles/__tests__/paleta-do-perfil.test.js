@@ -133,36 +133,81 @@ describe("toda cor da paleta passa no contraste, nos dois temas", () => {
   }
 });
 
+// ---------- o segundo trabalho da paleta ----------
+// Até a cor virar o ACENTO do app ela só tinha um trabalho: ser texto e
+// contorno sobre um fundo neutro. É isso que os testes acima medem.
+//
+// Como acento ela ganhou um trabalho oposto — ser o FUNDO, com texto por
+// cima: o `.fab`, a aba ativa, a pílula de convites, a bolha da sessão,
+// o `::selection`. E essa é outra conta: um tom que passa com folga
+// CONTRA o branco pode reprovar com texto branco EM CIMA dele.
+//
+// O texto que vai por cima não é escolhido caso a caso — é o
+// `--sobre-acento`, que o tema já declarava (branco no claro, quase
+// preto no escuro) justamente para não haver 27 cópias da decisão.
+// Então são 24 pares para medir, e nenhum deles pode ficar abaixo de
+// 4.5.
+const SOBRE = {
+  claro: token("claro", "sobre-acento"),
+  escuro: token("escolhido", "sobre-acento"),
+};
+
+describe("toda cor da paleta também serve de FUNDO", () => {
+  it("o `--sobre-acento` foi lido dos dois temas", () => {
+    expect(SOBRE.claro, "o token do tema claro sumiu").toBeTruthy();
+    expect(SOBRE.escuro, "o token do tema escuro sumiu").toBeTruthy();
+    // Se os dois fossem iguais, o token não estaria fazendo o trabalho
+    // dele: a razão de ele existir é justamente inverter no tema escuro.
+    expect(SOBRE.claro).not.toBe(SOBRE.escuro);
+  });
+
+  for (const cor of PALETA_PERFIL) {
+    it(`${cor.nome} aguenta texto por cima no tema claro`, () => {
+      expect(
+        contraste(SOBRE.claro, cor.claro),
+        `${SOBRE.claro} sobre ${cor.id} (${cor.claro}) no tema claro`
+      ).toBeGreaterThanOrEqual(MINIMO_TEXTO);
+    });
+
+    it(`${cor.nome} aguenta texto por cima no tema escuro`, () => {
+      expect(
+        contraste(SOBRE.escuro, cor.escuro),
+        `${SOBRE.escuro} sobre ${cor.id} (${cor.escuro}) no tema escuro`
+      ).toBeGreaterThanOrEqual(MINIMO_TEXTO);
+    });
+  }
+});
+
 describe("o token que a paleta pinta", () => {
-  it("`--destaque` nasce valendo o vermelho do app", () => {
+  it("`--acento` nasce valendo o vermelho do app", () => {
     expect(
       blocos.claro,
       "sem o padrão, quem não escolheu cor ficaria com a variável vazia"
-    ).toMatch(/--destaque:\s*var\(--red\)/);
+    ).toMatch(/--acento:\s*var\(--red\)/);
   });
 
   // ---------- a regra que prende a cor ao contêiner ----------
-  // É a regra central deste recurso escrita em CSS: `--destaque` é
+  // É a regra central deste recurso escrita em CSS: `--acento` é
   // redefinido numa CLASSE, nunca no `:root`. Se alguém mover isto para
   // o `:root`, a cor escolhida por uma pessoa passa a pintar o app de
   // quem visita.
-  it("`.tem-destaque` existe nos três contextos de tema", () => {
-    expect(corpoDe(".tem-destaque")).toMatch(/--destaque:/);
+  it("`.tem-acento` existe nos três contextos de tema", () => {
+    expect(corpoDe(".tem-acento")).toMatch(/--acento:/);
     expect(
       corpoDe(
-        ':root:not([data-theme="light"]) .tem-destaque',
+        ':root:not([data-theme="light"]) .tem-acento',
         "@media (prefers-color-scheme: dark)"
       )
-    ).toMatch(/--destaque:/);
-    expect(corpoDe(':root[data-theme="dark"] .tem-destaque')).toMatch(/--destaque:/);
+    ).toMatch(/--acento:/);
+    expect(corpoDe(':root[data-theme="dark"] .tem-acento')).toMatch(/--acento:/);
   });
 
-  it("nenhum bloco de tema redefine `--destaque` fora da classe", () => {
+  it("nenhum bloco de tema redefine `--acento` fora da classe", () => {
     for (const nome of ["automatico", "escolhido"]) {
       expect(
         blocos[nome],
-        `o bloco ${nome} redefine --destaque no :root — a cor de um vazaria para o app do outro`
-      ).not.toMatch(/--destaque:/);
+        `o bloco ${nome} redefine --acento no :root — a cor de um vazaria para o app do outro`
+      ).not.toMatch(/--acento:/);
     }
   });
 });

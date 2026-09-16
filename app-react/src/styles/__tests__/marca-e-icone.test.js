@@ -67,11 +67,11 @@ describe("a assinatura horizontal mantém a identidade e a altura do cabeçalho"
     expect(marca).not.toMatch(/className="bar /);
   });
 
-  it("a barra vermelha tem a mesma proporção do ícone existente", () => {
+  it("a barra de acento tem a mesma proporção do ícone existente", () => {
     const largura = Number(bloco(".masthead h1 .marca-livro-meio").match(/width:\s*([\d.]+)%/)[1]);
     expect(largura).toBeCloseTo((Number(barras[1].width) / Number(barras[0].width)) * 100, 2);
     expect(bloco(".masthead h1 .marca-livro")).toMatch(/background:\s*var\(--mast-ink\)/);
-    expect(bloco(".masthead h1 .marca-livro-meio")).toMatch(/background:\s*var\(--red\)/);
+    expect(bloco(".masthead h1 .marca-livro-meio")).toMatch(/background:\s*var\(--acento\)/);
   });
 
   it("o símbolo não herda a antiga regra que escondia a pilha no app", () => {

@@ -225,10 +225,84 @@ const ALVOS = [
       if (!(await voltar.count())) erros.push("o perfil do amigo não abriu");
     },
   },
-  // 3) a estante pelo link público, sem conta
+  // 3) a VOLTA: sair do perfil dela devolve a cor de quem visita
+  //
+  // Esta é a foto que prova a regra inteira, e é a única que prova. As
+  // outras mostram uma tela pintada; só esta mostra que a pintura SAI.
+  //
+  // O par é: nesta semente Ana escolheu ameixa e o visitante não
+  // escolheu nada (`PERFIL_EU.cor_destaque` é `null`). Então a foto do
+  // alvo `amigo` tem o cabeçalho e o rail em roxo — a cor DELA, dentro
+  // do app DELE — e esta, tirada depois do "← Voltar", tem os mesmos
+  // elementos no vermelho de sempre.
+  //
+  // Se algum dia a cor "colar", é aqui que se vê: a tela volta e
+  // continua roxa.
+  {
+    id: "voltou",
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) {
+        erros.push("perfil inalcançável — não dá para chegar ao amigo");
+        return;
+      }
+      const verPerfil = pagina.locator(".perfil-pill.social").first();
+      await verPerfil.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      await verPerfil.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+      await pagina.waitForTimeout(300);
+      await verPerfil.click({ timeout: 3000 }).catch(() => {});
+
+      const voltar = pagina.locator(".perfil-voltar", { hasText: "Voltar" });
+      await voltar.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      if (!(await voltar.count())) {
+        erros.push("o perfil do amigo não abriu — a volta não prova nada");
+        return;
+      }
+      await voltar.click({ timeout: 3000 }).catch(() => {});
+      // O "← Voltar" sumir é o sinal de que não se está mais no perfil
+      // dela. Sem esperar por isso a foto sai no meio da troca.
+      await voltar.waitFor({ state: "detached", timeout: 6000 }).catch(() => {});
+      await pagina.waitForTimeout(300);
+
+      // ---------- e conferir a cor, não só a tela ----------
+      // Uma foto que ninguém mede é uma foto que ninguém confere. O
+      // `--acento` resolvido no `#app-view` é o número exato que esta
+      // captura existe para vigiar.
+      //
+      // São DOIS vermelhos aceitos, e não um: o `--red` tem um valor por
+      // tema (`#DB392D` no claro, `#FF5A47` no escuro) e esta captura
+      // roda nos dois. A primeira versão só aceitava o do tema claro e
+      // acusou a passagem do escuro — o defeito era da conferência.
+      const acento = await pagina
+        .locator("#app-view")
+        .evaluate((el) => getComputedStyle(el).getPropertyValue("--acento").trim())
+        .catch(() => "");
+      const VERMELHOS = /^#(db392d|ff5a47)$/i;
+      if (acento && !VERMELHOS.test(acento)) {
+        erros.push(`a cor não voltou ao sair do perfil: --acento ficou "${acento}"`);
+      }
+    },
+  },
+
+  // 4) a ESTANTE do dia a dia, com uma cor escolhida
+  //
+  // É a tela que decide se a fronteira entre `--acento` e `--red` foi
+  // desenhada no lugar certo, porque é onde as duas aparecem juntas: a
+  // barra de progresso e o número da sequência seguem a cor da pessoa,
+  // e o chip "Lendo" ao lado NÃO segue — ele é status, e o par dele é o
+  // verde do "Finalizado".
+  //
+  // Se um dia alguém apagar essa fronteira, é aqui que se vê primeiro:
+  // a fileira de chips fica toda da mesma cor e deixa de dizer em que
+  // estado cada obra está.
+  {
+    id: "estante",
+    perfilDoVisitante: { ...PERFIL_EU, ...APARENCIA_DE_ANA, destaques: null },
+  },
+
+  // 5) a estante pelo link público, sem conta
   { id: "publica", url: `${BASE}/?share=11111111-1111-1111-1111-111111111111` },
 
-  // 4) o painel onde a pessoa ESCOLHE — Perfil › Configurações › Aparência
+  // 6) o painel onde a pessoa ESCOLHE — Perfil › Configurações › Aparência
   //
   // Ele não tem endereço próprio (o `painelConfig` é eixo da loja, não
   // camada — ver useRota.js), então o caminho é o da interface: a aba

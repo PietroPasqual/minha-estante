@@ -89,17 +89,37 @@
        `rgba(226, 59, 46, .35)` na mão — e no tema escuro continua
        usando o tom claro, porque o número não segue o token. */
     --red-rgb: 226, 59, 46;
-    /* ---------- a cor de destaque de um perfil ----------
-       Por padrão é o vermelho do app, ou seja: quem não escolheu cor
-       nenhuma fica exatamente como sempre esteve. Quem escolheu troca
-       ESTE token, e só dentro do contêiner do perfil ou da estante dela
-       — ver `.tem-destaque`, logo depois dos blocos de tema.
+    /* ---------- o acento, que é a cor escolhida por uma pessoa ----------
+       Por padrão é o vermelho do app: quem não escolheu cor nenhuma fica
+       exatamente como sempre esteve. Quem escolheu troca ESTE token, e
+       aí ele desce por herança para o app inteiro — ver `.tem-acento`,
+       logo depois dos blocos de tema.
 
-       Um token novo, e não o `--red` redefinido: o vermelho pinta status,
-       pílulas e o anel de foco, e sobrescrevê-lo repintaria metade da
-       tela do VISITANTE com a cor escolhida por outra pessoa. O destaque
-       é assinatura, não tema. */
-    --destaque: var(--red);
+       ---------- por que --acento existe separado de --red ----------
+       Porque o `--red` fazia TRÊS trabalhos no mesmo token, e só um
+       deles é da pessoa:
+
+         identidade  barra de progresso, sequência, mapa de calor, aba
+                     ativa, anel de foco, ::selection, bolha da sessão
+         status      o chip "Lendo", `.badge.behind`, `.trilha-disputa.atras`
+         perigo      apagar conta, erro de login, `.con-btn.perigo`
+
+       Repintar o token inteiro deixaria quem escolhesse Floresta com o
+       botão de apagar conta em verde, e com o chip "Lendo" verde igual
+       ao `.badge.uptodate` que já é verde — o app passaria a mentir
+       sobre o que as cores significam. Então a identidade saiu para cá,
+       e o `--red` ficou com os outros dois trabalhos.
+
+       Os 38 seletores que DEVEM continuar no `--red` — 11 de status e
+       27 de perigo — estão travados por teste
+       (`styles/__tests__/vermelho-semantico.test.js`), que além da lista
+       varre por NOME: um `.algo-erro` novo pintado de `--acento` cai
+       nele sem ninguém precisar lembrar de atualizar nada. */
+    --acento: var(--red);
+    /* O par em componentes do `--acento`, pelo mesmo motivo do
+       `--red-rgb`: cinco regras precisam da cor com opacidade (a chama
+       da sequência e os quatro degraus do mapa de calor). */
+    --acento-rgb: var(--red-rgb);
     --blue: #2B59C3;
     /* 15% mais escuro que o #2E9E63 original: 3.39 -> 4.54 com branco.
        Foi o que mais precisou ceder, e é o preço de manter texto branco
@@ -443,7 +463,7 @@
      na lista nomeada do `movimento-com-limite.test.js`, para serem
      decisão e não descuido. */
   .anel-feito {
-    stroke: var(--red);
+    stroke: var(--acento);
     transition: stroke-dashoffset 0.5s var(--ease);
   }
   /* o miolo é a chama, e ela não pode disputar espaço com o traço */
@@ -451,9 +471,9 @@
   .streak-chip-mini .chama svg { width: 15px; height: 15px; }
   .chama-nucleo { display: none; }
   .streak-chama.aceso,
-  .streak-chip-mini .chama.aceso { color: var(--red); }
+  .streak-chip-mini .chama.aceso { color: var(--acento); }
   .streak-chama.aceso .chama-corpo,
-  .streak-chip-mini .chama.aceso .chama-corpo { fill: rgba(var(--red-rgb), 0.2); }
+  .streak-chip-mini .chama.aceso .chama-corpo { fill: rgba(var(--acento-rgb), 0.2); }
   .streak-chama.aceso .chama-nucleo,
   .streak-chip-mini .chama.aceso .chama-nucleo {
     display: inline;
@@ -564,7 +584,7 @@
     100% { filter: none; }
   }
 
-  .streak-num { font-size: 1.6rem; line-height: 1; color: var(--red); }
+  .streak-num { font-size: 1.6rem; line-height: 1; color: var(--acento); }
   .streak-txt { font-size: 13px; font-weight: 700; color: var(--tip-ink); }
   .streak-melhor { margin-left: auto; font-size: 11px; color: var(--muted); }
 
@@ -594,10 +614,10 @@
      GitHub, e destoava do laranja do site. Além disso a escala agora vem
      de `--red-rgb`, então ela clareia junto no tema escuro; antes os três
      primeiros níveis eram um verde-claro fixo enquanto o quarto trocava. */
-  .hm-dia.n1 { background: rgba(var(--red-rgb), 0.30); }
-  .hm-dia.n2 { background: rgba(var(--red-rgb), 0.52); }
-  .hm-dia.n3 { background: rgba(var(--red-rgb), 0.76); }
-  .hm-dia.n4 { background: var(--red); }
+  .hm-dia.n1 { background: rgba(var(--acento-rgb), 0.30); }
+  .hm-dia.n2 { background: rgba(var(--acento-rgb), 0.52); }
+  .hm-dia.n3 { background: rgba(var(--acento-rgb), 0.76); }
+  .hm-dia.n4 { background: var(--acento); }
   .hm-legenda {
     display: flex; align-items: center; gap: 4px;
     font-size: 10px; color: var(--muted); margin-bottom: 14px;
@@ -783,9 +803,9 @@
   /* modo claro forçado manualmente, mesmo com o sistema em escuro */
   :root[data-theme="light"] { color-scheme: light; }
 
-  /* ---------- a cor escolhida pelo dono, presa ao contêiner dele ----------
+  /* ---------- a cor escolhida por uma pessoa, presa a um contêiner ----------
      A ESCOLHA é de quem montou a estante; a VARIAÇÃO é do tema de quem
-     está olhando. Por isso o React manda as duas (`estiloDeDestaque`, em
+     está olhando. Por isso o React manda as duas (`estiloDeAcento`, em
      lib/paletaPerfil.js) e quem decide qual vale são estas três regras —
      os mesmos três seletores com que o resto do arquivo troca de tema.
 
@@ -794,21 +814,39 @@
      escolhido na renderização ficaria congelado no tema de antes até a
      tela redesenhar por outro motivo.
 
-     E `--destaque` é redefinido AQUI, no contêiner, e nunca no `:root`:
-     o cabeçalho, o menu de baixo e o resto do app de quem visita não
-     podem mudar de cor porque alguém escolheu roxo. Ao sair do perfil o
-     elemento some, e com ele a variável — não há o que "descolar". */
-  .tem-destaque { --destaque: var(--destaque-claro, var(--red)); }
+     ---------- por que continua num contêiner, e não no :root ----------
+     Porque o acento precisa TROCAR quando se entra e se sai de um
+     perfil, e precisa poder ser DIFERENTE em dois pedaços da mesma tela.
+     No `:root` nada disso é possível sem JavaScript apagando variável na
+     mão.
+
+     Hoje o contêiner mais de fora é o `#app-view` (ver o HomePage.jsx),
+     que embrulha o rail, o cabeçalho e o conteúdo — é daí que vem a cor
+     do app inteiro. Mas o mecanismo é o mesmo de antes, e é o que faz
+     um feed com dez autores ter dez acentos: cada cabeçalho de post
+     redefine o `--acento` dentro de si, e a regra mais interna ganha por
+     herança, sem nenhuma conta de especificidade.
+
+     Ao sair do perfil o React troca o valor no `#app-view` e a tela
+     inteira volta — não há o que "descolar". */
+  .tem-acento {
+    --acento: var(--acento-claro, var(--red));
+    --acento-rgb: var(--acento-rgb-claro, var(--red-rgb));
+  }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .tem-destaque {
-      --destaque: var(--destaque-escuro, var(--red));
+    :root:not([data-theme="light"]) .tem-acento {
+      --acento: var(--acento-escuro, var(--red));
+      --acento-rgb: var(--acento-rgb-escuro, var(--red-rgb));
     }
   }
-  :root[data-theme="dark"] .tem-destaque { --destaque: var(--destaque-escuro, var(--red)); }
+  :root[data-theme="dark"] .tem-acento {
+    --acento: var(--acento-escuro, var(--red));
+    --acento-rgb: var(--acento-rgb-escuro, var(--red-rgb));
+  }
   * { box-sizing: border-box; transition-timing-function: var(--ease); }
   /* navegacao por teclado: anel de foco visivel e consistente */
   :focus-visible {
-    outline: 3px solid var(--red);
+    outline: 3px solid var(--acento);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -833,14 +871,14 @@
   .masthead {
     position: relative;
     padding-top: max(26px, calc(env(safe-area-inset-top, 0px) + 14px));
-    border-bottom: 5px solid var(--red);
+    border-bottom: 5px solid var(--acento);
     /* Sem respiro LATERAL aqui: ele mudou para o `.masthead-inner`, que
        é quem tem a largura da coluna. Ver o comentário de lá. */
     padding: var(--mast-pad-topo) 0 24px;
     background-color: var(--mast-bg);
     background-image:
       radial-gradient(rgba(var(--mast-ink-rgb), 0.10) 1.2px, transparent 1.2px),
-      linear-gradient(160deg, rgba(226,59,46,0.14), transparent 55%);
+      linear-gradient(160deg, rgba(var(--acento-rgb), 0.14), transparent 55%);
     background-size: 12px 12px, 100% 100%;
     box-shadow: 0 8px 22px rgba(var(--ink-rgb), 0.28);
     overflow: hidden;
@@ -907,7 +945,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1.5px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     padding: 4px 9px;
     margin-bottom: 10px;
@@ -955,13 +993,13 @@
   }
   .masthead h1 .marca-livro-meio {
     width: 78.125%;
-    background: var(--red);
+    background: var(--acento);
   }
   .masthead h1 .tarja {
     flex: 0 0 auto;
     width: 0.085em;
     height: 0.52em;
-    background: var(--red);
+    background: var(--acento);
     border-radius: 999px;
   }
   .stamp {
@@ -969,7 +1007,7 @@
     top: 2px; right: 0;
     transform: rotate(4deg);
     border: 2.5px solid var(--paper);
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     font-size: 10px;
     font-weight: 800;
@@ -994,7 +1032,7 @@
     background: var(--surface);
     border: 2.5px solid var(--ink);
     border-radius: 6px;
-    box-shadow: 3px 3px 0 var(--red);
+    box-shadow: 3px 3px 0 var(--acento);
     padding: 6px 13px 6px 6px;
     transform: rotate(-1.2deg);
   }
@@ -1003,7 +1041,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     padding: 3px 8px;
     border-radius: 4px;
@@ -1027,7 +1065,7 @@
     font-size: 12.5px;
     padding: 4px 10px;
     cursor: pointer;
-    box-shadow: 2px 2px 0 var(--red);
+    box-shadow: 2px 2px 0 var(--acento);
   }
   /* a cor e o preenchimento da chama estão na seção "sequência de
      leitura", junto com os da barra grande — é o mesmo ícone */
@@ -1122,7 +1160,7 @@
   }
   .add-btn {
     border: 2.5px solid var(--ink);
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     font-weight: 800;
     font-size: 14px;
@@ -1142,10 +1180,14 @@
     width: 62px;
     height: 62px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #F0554A, var(--red) 70%);
-    color: #fff;
+    background: radial-gradient(
+      circle at 35% 30%,
+      color-mix(in srgb, var(--acento) 82%, #fff),
+      var(--acento) 70%
+    );
+    color: var(--sobre-acento);
     border: 3px solid var(--ink);
-    box-shadow: 4px 4px 0 var(--ink), 0 6px 16px rgba(226,59,46,0.4);
+    box-shadow: 4px 4px 0 var(--ink), 0 6px 16px rgba(var(--acento-rgb), 0.4);
     font-size: 34px;
     font-weight: 800;
     line-height: 1;
@@ -1165,7 +1207,7 @@
     pointer-events: none;
   }
   @media (hover: hover) {
-    .fab:hover { transform: translate(-1px,-2px) scale(1.04); box-shadow: 5px 6px 0 var(--ink), 0 8px 20px rgba(226,59,46,0.5); }
+    .fab:hover { transform: translate(-1px,-2px) scale(1.04); box-shadow: 5px 6px 0 var(--ink), 0 8px 20px rgba(var(--acento-rgb), 0.5); }
   }
   .fab:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
   .to-top {
@@ -1316,14 +1358,16 @@
   .tab.tab-social { background: transparent; color: var(--muted); }
   .tab.tab-social .count { background: rgba(var(--ink-rgb), 0.12); color: var(--muted); }
   .tab.tab-social.active {
-    border-color: var(--red);
-    background: var(--red);
+    border-color: var(--acento);
+    background: var(--acento);
     color: var(--sobre-acento);
   }
   /* ---------- o aviso sumia justamente na aba aberta ----------
-     O `.con-badge` é `background: var(--red)` em qualquer lugar. Na aba
-     social ATIVA o fundo também é `var(--red)` — medido no Chromium, a
-     razão de contraste entre a pílula e a aba dava 1.00 nos dois temas.
+     O `.con-badge` é `background: var(--acento)` em qualquer lugar. Na
+     aba social ATIVA o fundo também é `var(--acento)` — medido no
+     Chromium, a razão de contraste entre a pílula e a aba dava 1.00 nos
+     dois temas, e continua dando: os dois seguem o MESMO token, então
+     escolher uma cor não conserta nem piora este caso.
      A pílula não ficava fraca: ela deixava de existir. Sobrava o número
      solto ao lado do `.count`, e o par lia-se como "2 1".
 
@@ -1363,7 +1407,7 @@
   }
   .tab.tab-social.active .con-badge {
     background: var(--sobre-acento);
-    color: var(--red);
+    color: var(--acento);
   }
   @media (hover: hover) {
     .tab.tab-social:not(.active):hover { box-shadow: 3px 3px 0 var(--ink); }
@@ -1431,11 +1475,11 @@
 
   /* limpar filtros: ação de descarte, por isso vermelho */
   .tagchip-limpar {
-    border: 1.5px solid var(--red);
-    color: var(--red);
+    border: 1.5px solid var(--acento);
+    color: var(--acento);
     font-weight: 800;
   }
-  .tagchip-limpar:hover { background: rgba(226, 59, 46, 0.12); }
+  .tagchip-limpar:hover { background: rgba(var(--acento-rgb), 0.12); }
 
 
   /* ---------- cards ---------- */
@@ -1855,7 +1899,7 @@
     text-align: center;
     background: none;
     border: none;
-    border-bottom: 3px solid var(--red);
+    border-bottom: 3px solid var(--acento);
     cursor: pointer;
     color: var(--ink);
     padding: 0 3px 2px;
@@ -1917,7 +1961,7 @@
     margin-top: 10px;
     overflow: hidden;
   }
-  .progress-fill { height: 100%; background: var(--red); border-right: 2px solid var(--ink); }
+  .progress-fill { height: 100%; background: var(--acento); border-right: 2px solid var(--ink); }
   .progress-fill.done { background: var(--green); border-right: none; }
   .stepper, .icon-btn {
     width: 34px; height: var(--alt-controle);
@@ -2167,7 +2211,7 @@
     inset: 0 0 auto 0;
     height: 5px;
     border-radius: 5px 5px 0 0;
-    background: var(--red);
+    background: var(--acento);
     pointer-events: none;
   }
   /* ---------- os dois campos que aparecem não saltam ----------
@@ -2221,7 +2265,7 @@
     transition: transform var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta), color var(--dur-curta);
   }
   .auth-aba.ativa {
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     box-shadow: 3px 3px 0 var(--ink);
     transform: translate(-1px, -1px);
@@ -2448,7 +2492,7 @@
     padding: 0;
     font-size: 13.5px;
     font-weight: 800;
-    color: var(--red);
+    color: var(--acento);
     text-decoration: underline;
     cursor: pointer;
   }
@@ -3014,7 +3058,7 @@
     position: absolute;
     left: 0; bottom: 0;
     width: 52px; height: 4px;
-    background: var(--red);
+    background: var(--acento);
     border-radius: 999px;
   }
   .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
@@ -3165,7 +3209,7 @@
     border-bottom: none;
     box-shadow: 2px 0 0 rgba(var(--ink-rgb), 0.25);
   }
-  .bar.now { background: var(--red); }
+  .bar.now { background: var(--acento); }
   .bar-val { font-size: 10px; font-weight: 800; min-height: 12px; }
 
   /* ---------- trocar de vista (mapa ↔ colunas) ----------
@@ -3210,7 +3254,7 @@
     cursor: pointer;
   }
   .chart-vista + .chart-vista { border-left: 2px solid var(--ink); }
-  .chart-vista.on { background: var(--red); color: var(--sobre-acento); }
+  .chart-vista.on { background: var(--acento); color: var(--sobre-acento); }
   .chart-labels { display: flex; gap: 7px; padding: 4px 2px 0; }
   .bar-label { flex: 1; text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; }
 
@@ -3475,15 +3519,15 @@
     top: 3px; right: 3px;
     width: 8px; height: 8px;
     border-radius: 50%;
-    background: var(--red);
+    background: var(--acento);
     border: 1.5px solid var(--surface);
   }
   .amigo-chip.ativo { background: var(--social); }
   .amigo-chip.ativo button { color: #fff; }
   .amigo-chip.ativo .ini { background: var(--surface); color: var(--social); }
   .amigosbar { margin-top: 12px; }
-  .con-btn.pulsa { border-color: var(--red); color: var(--red); }
-  .chatbtn-solo.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; }
+  .con-btn.pulsa { border-color: var(--acento); color: var(--acento); }
+  .chatbtn-solo.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acento); display: inline-block; }
 
   /* ---------- o botão não ocupa a linha inteira ---------- */
   /* `.conexoes` é uma coluna flex, e coluna flex estica os filhos por
@@ -3519,7 +3563,7 @@
     margin-top: 6px;
     border-top: 2px dashed rgba(var(--ink-rgb), 0.18);
   }
-  .con-badge { color: var(--sobre-acento); background: var(--red); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
+  .con-badge { color: var(--sobre-acento); background: var(--acento); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
   .con-badge:empty { display: none; }
   .curtir-chip.static { cursor: default; }
 
@@ -3724,8 +3768,8 @@
 
   #app-view.publica .publica-search:focus {
     outline: none;
-    border-color: var(--red);
-    box-shadow: 0 0 0 3px rgba(226, 59, 46, 0.15);
+    border-color: var(--acento);
+    box-shadow: 0 0 0 3px rgba(var(--acento-rgb), 0.15);
   }
 
   #app-view.publica .publica-search::placeholder {
@@ -3867,13 +3911,13 @@
   }
 
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
-    outline: 3px solid var(--red);
+    outline: 3px solid var(--acento);
     outline-offset: 2px;
   }
   #chat-input:focus-visible, #gchat-input:focus-visible {
     outline-color: var(--ink);
   }
-  ::selection { background: var(--red); color: var(--sobre-acento); }
+  ::selection { background: var(--acento); color: var(--sobre-acento); }
   ::-webkit-scrollbar { width: 12px; }
   ::-webkit-scrollbar-track { background: var(--paper); }
   ::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper); border-radius: 6px; }
@@ -4190,7 +4234,7 @@
     top: 6px; right: 6px;
     width: 9px; height: 9px;
     border-radius: 50%;
-    background: var(--red);
+    background: var(--acento);
     border: 1.5px solid var(--surface);
   }
   .social-main { flex: 1; min-width: 0; }
@@ -4355,7 +4399,7 @@
     border-top: 2px solid var(--linha);
     background: var(--paper);
   }
-  .conversa-barra .btn-enviar { background: var(--red); border-color: var(--ink); color: var(--sobre-acento); }
+  .conversa-barra .btn-enviar { background: var(--acento); border-color: var(--ink); color: var(--sobre-acento); }
   .conversa-vazia {
     display: flex;
     flex-direction: column;
@@ -5117,13 +5161,13 @@
       transition: color var(--dur-media) var(--ease), background-color var(--dur-media) var(--ease);
     }
     .rail-extra:focus-visible,
-    .rail-foco:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .rail-foco:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
     .rail-extra .rail-ico svg,
     .rail-foco .rail-ico svg { width: 16px; height: 16px; }
     /* Sessão correndo: a porta acende, como o destino ativo acende. É a
        mesma informação que o painel flutuante dá — "há algo em
        andamento" —, para quem está em outra seção. */
-    .rail-foco.ativo { color: var(--red); }
+    .rail-foco.ativo { color: var(--acento); }
     /* ---------- o rodapé de identidade ----------
        O rail ia vazio dos itens até o fim da tela. Com os caminhos no
        alto o vão ficou maior ainda: ~590px numa janela de 820. Isto o
@@ -5154,7 +5198,7 @@
       transition: background-color var(--dur-media) var(--ease);
     }
     .rail-conta-botao:focus-visible {
-      outline: 2px solid var(--red);
+      outline: 2px solid var(--acento);
       outline-offset: 2px;
     }
     .rail-conta-botao.conta-aberta { background: rgba(var(--ink-rgb), 0.07); }
@@ -5252,7 +5296,7 @@
     }
     .rail-conta-menu button:disabled { opacity: 0.65; cursor: progress; }
     .rail-conta-menu button:focus-visible {
-      outline: 2px solid var(--red);
+      outline: 2px solid var(--acento);
       outline-offset: -1px;
       background: rgba(var(--ink-rgb), 0.07);
     }
@@ -5337,11 +5381,11 @@
       inset: 0 auto 0 0;
       width: 3px;
       border-radius: 6px 0 0 6px;
-      background: var(--red);
+      background: var(--acento);
       pointer-events: none;
     }
     .rail-item:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
-    .rail-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .rail-item:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
     /* ---------- e a bolinha CONTINUA bolinha ----------
        Perguntado (item C6 do documento) se ela não deveria virar um
        número, como o `.con-badge` do mesmo item. A resposta é não, por
@@ -5364,7 +5408,7 @@
     .rail-ponto {
       width: 8px; height: 8px;
       border-radius: 50%;
-      background: var(--red);
+      background: var(--acento);
       flex: 0 0 auto;
       margin-left: auto;
     }
@@ -5421,7 +5465,7 @@
     left: 8px;
     z-index: calc(var(--z-overlay) + 5);
     padding: 10px 16px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     border: 2px solid var(--ink);
     border-radius: 8px;
@@ -5500,8 +5544,8 @@
   /* O avatar da prévia é o SEU, e a cor é a SUA — por isso a regra é
      daqui, e não a geral do `.perfil-avatar-circle`, que pegaria também
      os avatares dos amigos listados no perfil. */
-  .tem-destaque.aparencia-previa .perfil-avatar-circle {
-    box-shadow: 0 0 0 2px var(--destaque);
+  .tem-acento.aparencia-previa .perfil-avatar-circle {
+    box-shadow: 0 0 0 2px var(--acento);
   }
   /* Sem `margin-left: auto`: as capas ficam à esquerda, embaixo de quem
      elas pertencem, como na vitrine de verdade. Empurrá-las para a
@@ -5528,7 +5572,7 @@
     height: 12px;
     border-radius: 50%;
     border: 1.5px solid rgba(var(--ink-rgb), 0.35);
-    background: var(--destaque);
+    background: var(--acento);
     flex: 0 0 auto;
   }
   .chips-cor { gap: 6px; }
@@ -5605,9 +5649,9 @@
     height: auto;
   }
   /* A moldura usa a cor escolhida quando há uma, e some quando não há —
-     `.tem-destaque` só entra na classe do contêiner do perfil nesse caso.
+     `.tem-acento` só entra na classe do contêiner do perfil nesse caso.
      É o mesmo desenho do anel do avatar. */
-  .tem-destaque .perfil-destaque-item .cover { box-shadow: 0 0 0 2px var(--destaque); }
+  .tem-acento .perfil-destaque-item .cover { box-shadow: 0 0 0 2px var(--acento); }
   /* O nome fica acessível (não é `aria-hidden`), mas não pode empurrar a
      coluna: duas linhas e reticências. */
   .perfil-destaque-nome {
@@ -5684,8 +5728,8 @@
        aplica `uppercase` ao que está dentro dele. Declarado aqui, o selo
        fica em caixa alta esteja onde estiver. */
     text-transform: uppercase;
-    border: 1.5px solid var(--destaque);
-    color: var(--destaque);
+    border: 1.5px solid var(--acento);
+    color: var(--acento);
     background: transparent;
     line-height: 1.5;
   }
@@ -5714,7 +5758,7 @@
     padding: 4px 9px;
     border-radius: 4px;
     border: 2px solid var(--ink);
-    background: var(--destaque);
+    background: var(--acento);
     /* Nunca `#fff` escrito à mão: no tema escuro o branco sobre acento
        dá 3.09, e é para isso que este token existe. */
     color: var(--sobre-acento);
@@ -5726,12 +5770,12 @@
   }
 
   /* ---------- o anel do avatar ----------
-     Só existe quando a pessoa ESCOLHEU uma cor: `.tem-destaque` só entra
+     Só existe quando a pessoa ESCOLHEU uma cor: `.tem-acento` só entra
      na classe nesse caso. Sem escolha, o avatar fica exatamente como
      sempre foi — e é por isso que o anel é um `box-shadow` e não a
      `border`, que já tem dono e não pode mudar de cor por baixo. */
-  .tem-destaque .feed-avatar,
-  .tem-destaque.feed-avatar { box-shadow: 0 0 0 2px var(--destaque); }
+  .tem-acento .feed-avatar,
+  .tem-acento.feed-avatar { box-shadow: 0 0 0 2px var(--acento); }
 
   /* ---------- Feed: aqui, e não em perfil.css ---------- */
   /* Morava com o resto do Diário porque o Feed nasceu como cartão do
@@ -5790,7 +5834,7 @@
     top: -15px;
     left: 20px;
     transform: rotate(-3deg);
-    background: var(--red);
+    background: var(--acento);
     /* ---------- `--sobre-acento`, e não `#fff` escrito à mão ----------
        A alça viveu no `perfil.css` com o branco escrito à mão, e o
        `contraste-acento.test.js` só varre o `index.css` — mudar a folha
@@ -5882,7 +5926,7 @@
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: var(--ink);
-    text-shadow: 2px 2px 0 var(--red);
+    text-shadow: 2px 2px 0 var(--acento);
   }
   .perfil-empty {
     border: 2px dashed rgba(var(--ink-rgb), 0.3);
@@ -5917,10 +5961,10 @@
   }
   /* A cor diz o tipo sem gastar palavra. Terminar é o evento mais raro do
      app e ganha o laranja; a releitura pega o dourado, como no diário. */
-  .feed-post.finalizou { border-color: var(--red); box-shadow: 3px 3px 0 var(--red); }
+  .feed-post.finalizou { border-color: var(--acento); box-shadow: 3px 3px 0 var(--acento); }
   .feed-post.releu { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
 
-  .feed-acao.on { color: var(--red); }
+  .feed-acao.on { color: var(--acento); }
   /* Vermelho já é "curtido" — repostado usa verde, a mesma cor que o
      resto do app usa para "concluído/positivo" (ver .chip.on.c-finalizado). */
   .feed-acao-repost.on { color: var(--green); }
@@ -6110,7 +6154,7 @@
       margin-left: -13px;
       width: 26px;
       height: 3px;
-      background: var(--red);
+      background: var(--acento);
       border-radius: 0 0 3px 3px;
     }
     /* Com o rótulo de volta, o ícone devolve os 2px que tinha ganhado
@@ -6136,7 +6180,7 @@
     .bnav-dot {
       position: absolute; top: 4px; right: 50%; margin-right: -18px;
       width: 8px; height: 8px; border-radius: 50%;
-      background: var(--red); display: none;
+      background: var(--acento); display: none;
     }
     .bnav-dot.on { display: block; }
     /* com a seleção ativa, o + sai da frente */
@@ -6437,7 +6481,7 @@
      dentro do `h2`, montado a partir do próprio BORDAO (ver
      Apresentacao.jsx) — o leitor de tela lê a frase inteira. Sobre o
      papel claro e o escuro o `--red` do app passa de 4,5:1 nos dois. */
-  .apresenta-bordao-acento { color: var(--red); }
+  .apresenta-bordao-acento { color: var(--acento); }
   /* A tagline desceu de título a explicação: menor que o bordão, maior
      que o subtítulo, e em peso 700 para ler como frase, não como
      manchete. */
@@ -6955,7 +6999,7 @@
     /* A sombra vermelha é a mesma do `.perfil-section-title`: o título
        de bloco já tinha uma voz neste app, e inventar outra faria as
        duas conviverem na mesma tela até alguém trocar as 12 chamadas. */
-    text-shadow: 2px 2px 0 var(--red);
+    text-shadow: 2px 2px 0 var(--acento);
   }
   .cab-secao-sub {
     margin: 4px 0 0;
@@ -7057,7 +7101,7 @@
     background: var(--linha);
   }
   .seg-item.on .seg-conta { background: rgba(var(--paper-rgb), 0.22); }
-  .seg-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .seg-item:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
   /* ---------- card editorial ---------- */
   /* Duas linhas e uma ação sobre a arte. A altura é do CARTÃO e não da
@@ -7111,7 +7155,7 @@
     margin-top: 14px;
     border: 2.5px solid var(--ink);
     border-radius: 8px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     font: inherit;
     font-weight: 800;
@@ -7250,7 +7294,7 @@
     width: 100%;
     border: 2.5px solid var(--ink);
     border-radius: 8px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     font: inherit;
     font-weight: 800;
@@ -7479,7 +7523,7 @@
   }
   .ctx-streak .chama { display: inline-flex; color: rgba(var(--ink-rgb), 0.4); }
   .ctx-streak .chama svg { width: 18px; height: 18px; }
-  .ctx-streak .chama.aceso { color: var(--red); }
+  .ctx-streak .chama.aceso { color: var(--acento); }
 
   /* ================================================================
      A faixa do meio: 560 a 1199px

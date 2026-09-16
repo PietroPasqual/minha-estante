@@ -1895,3 +1895,69 @@ vermelho deixa de significar alguma coisa. Quando os minutos voltarem,
 a primeira execução verde vai ser a primeira verificação real desde
 13/09, sobre tudo o que entrou no meio.
 
+
+---
+
+## 27. ~~A cor escolhida era assinatura, e o pedido era tema~~ — FEITO em 16/09/2026
+
+**O que estava errado.** A Fase 1 entregou a cor como *assinatura*: ela
+pintava o nome, o selo, o anel do avatar e a moldura das capas, e nada
+mais. O pedido era outro — que ela virasse o padrão de cor secundária do
+app da pessoa, e que entrar no perfil de alguém trouxesse a cor dessa
+pessoa junto. A leitura errada foi minha: a regra "não muda o app do
+visitante" virou "a cor é só assinatura", e não é a mesma coisa.
+
+**O que segurava, e não era preguiça.** O `--red` fazia TRÊS trabalhos
+no mesmo token:
+
+| trabalho | exemplos | quantos seletores |
+|---|---|---|
+| identidade | barra de progresso, sequência, mapa de calor, anel de foco, `::selection`, aba ativa | 97 |
+| status | chip "Lendo", `.card.st-lendo`, `.badge.behind`, `.trilha-disputa.atras` | 11 |
+| perigo | apagar conta, sair da conta, erro de login, campo inválido | 27 |
+
+Repintar o token inteiro deixaria quem escolhesse Floresta com o botão de
+apagar conta em verde, e com o chip "Lendo" verde igual ao
+`.badge.uptodate` que já é verde. Então a identidade saiu para um token
+novo, `--acento`, e os outros dois ficaram.
+
+**A fronteira está travada por teste**, e não por comentário:
+`styles/__tests__/vermelho-semantico.test.js` prende os 38 seletores um a
+um e ainda varre por NOME, para pegar a regra que alguém escrever amanhã.
+
+**Dois casos que a classificação por palavra-chave errou**, e que só
+olhar o CSS resolveu: `.feed-post.finalizou` e `.diario-item.terminou`
+pareciam status, mas o status "Finalizado" é VERDE em
+`.card.st-finalizado` — ali o vermelho era ênfase de marco, e foi para o
+acento. E `.sessao-sair` parecia perigo, mas é a ação principal da tela
+("um acento por tela, e é este", diz o próprio CSS); está nomeado como
+exceção no teste.
+
+**A paleta não precisou mudar.** Ela tinha sido calculada para um
+trabalho só — texto colorido sobre fundo neutro. Como acento ela virou
+também FUNDO, com texto por cima, que é outra conta. Medidas as 24
+combinações com o `--sobre-acento`: a pior dá 5,18, e o piso é 4,5. As
+doze cores servem para os dois papéis sem ajuste.
+
+**Um defeito de contraste que isso desenterrou.** Seis regras do perfil
+tinham `color: #fff` cravado em cima do acento. Já era defeito no tema
+escuro com o vermelho — 3,09, medido e registrado no `index.css` —, e com
+doze cores viraria doze. A foto do tema escuro mostrou "PERFIL" em branco
+sobre o rosa do Ameixa, ilegível. Agora usam `--sobre-acento`, e um
+segundo teste impede que alguém volte a escrever a tinta na mão.
+
+**Custo:** 2.091 bytes gzip (342.558 contra o teto de 348.000, 5.442 de
+folga). Nenhuma dependência, nenhuma consulta nova ao banco, nenhuma
+migração — a coluna `cor_destaque` já existia e já chegava em quem
+visita.
+
+**O que as fotos provam.** O harness ganhou dois alvos. O `voltou`
+fotografa a tela DEPOIS do "← Voltar" e é o único que mostra a cor
+saindo — ele ainda lê o `--acento` resolvido no `#app-view` e falha se a
+cor tiver colado. O `estante` mostra a fronteira funcionando: barra de
+progresso e "+ Nova obra" na cor escolhida, chip "Lendo" e "Faltam 326"
+em vermelho.
+
+**O que NÃO mudou, de propósito:** o `--blue`, o `--green` e o `--gold`,
+que são a outra metade do sistema de significado (Começar, Finalizado,
+destaque dourado). Mexer neles não foi pedido e não foi feito.

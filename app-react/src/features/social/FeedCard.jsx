@@ -4,7 +4,7 @@ import { agruparFeed, fraseDoFeed } from "../../lib/feed";
 import { tipoDe } from "../../lib/helpers";
 import FeedPostCorpo from "./FeedPostCorpo";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeDestaque } from "../../lib/paletaPerfil";
+import { estiloDeAcento } from "../../lib/paletaPerfil";
 
 const ABAS = [
   { id: "para-voce", label: "Para você" },
@@ -278,8 +278,8 @@ export default function FeedCard() {
                   ) : (
                     <>
                       <header
-                        className={`feed-post-head ${cor ? "tem-destaque" : ""}`}
-                        style={estiloDeDestaque(cor)}
+                        className={`feed-post-head ${cor ? "tem-acento" : ""}`}
+                        style={estiloDeAcento(cor)}
                       >
                         <span className="feed-avatar" aria-hidden="true">
                           {avatarUrl ? (

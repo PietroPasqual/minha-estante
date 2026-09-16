@@ -91,7 +91,7 @@
     overflow: hidden;
   }
   .trilha-fill { height: 100%; background: var(--social); }
-  .trilha-fill.eu { background: var(--red); }
+  .trilha-fill.eu { background: var(--acento); }
   .trilha-cap { min-width: 56px; text-align: right; font-size: 12px; font-weight: 800; }
   /* Quando cada um se mexeu pela última vez. Coluna de largura fixa e
      não `flex`: sem carimbo o texto fica vazio, e as linhas precisam
@@ -171,16 +171,16 @@
   }
   .con-nome { font-weight: 800; font-size: 14px; flex: 1; min-width: 90px; word-break: break-word; }
   .curtir-chip {
-    border: 2px solid var(--red);
+    border: 2px solid var(--acento);
     border-radius: 8px;
     background: var(--surface);
-    color: var(--red);
+    color: var(--acento);
     font-size: 11px;
     font-weight: 800;
     padding: 2px 7px;
     cursor: pointer;
   }
-  .curtir-chip.eu { background: var(--red); color: var(--sobre-acento); }
+  .curtir-chip.eu { background: var(--acento); color: var(--sobre-acento); }
   .grupo-emoji-input { max-width: 64px; text-align: center; }
   .amigos-switcher {
     display: flex;
@@ -563,7 +563,7 @@
   .sugestao-nome { font-weight: 700; }
   /* O anel do avatar, nas duas listas da aba Amigos. Mesma regra do
      `.feed-avatar`: só existe quando a pessoa escolheu uma cor. */
-  .tem-destaque .sugestao-avatar { box-shadow: 0 0 0 2px var(--destaque); }
+  .tem-acento .sugestao-avatar { box-shadow: 0 0 0 2px var(--acento); }
   /* `.con-nome` carregava o papel de layout (`flex: 1`) junto com o da
      tipografia. Com o selo ao lado, quem ocupa a linha é a CAIXA dos
      dois, e o `.con-nome` fica só com a letra. */

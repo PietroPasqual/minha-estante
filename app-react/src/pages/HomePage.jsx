@@ -14,6 +14,7 @@ import BarraSelecao from "../features/estante/BarraSelecao";
 import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
 import { adiar } from "../lib/adiado";
+import { estiloDeAcento } from "../lib/paletaPerfil";
 
 // ---------- as outras seções são baixadas quando abertas ----------
 // Social, Em alta, Perfil e as telas de amigo só pesam quando alguém as
@@ -78,6 +79,31 @@ export default function HomePage() {
   // tudo abaixo dela) redesenhar a cada capítulo marcado; o número só
   // muda quando uma obra entra ou sai.
   const temObras = useStore((s) => s.obras.length > 0);
+
+  // ---------- de quem é a cor desta tela ----------
+  // O acento é do DONO da estante que está aberta, e a tela inteira o
+  // usa: rail, cabeçalho, conteúdo e barra de baixo são todos filhos do
+  // `#app-view` logo abaixo, e a variável desce por herança.
+  //
+  // Entrar no perfil de alguém pinta a tela com a cor dessa pessoa; sair
+  // devolve a minha. Não há nada a "limpar" na saída — o valor é
+  // recalculado a cada desenho, e quando não há ninguém aberto ele é o
+  // meu de novo.
+  //
+  // A ordem importa: `amigoPerfilAberto` ganha de `amigoAberto` porque é
+  // possível ter a estante de alguém aberta por baixo e abrir o perfil
+  // de outra pessoa por cima; quem está NA FRENTE manda na cor.
+  //
+  // Enquanto a aparência não chegou do banco — ou num banco sem a
+  // migração, onde ela nunca chega — `cor` é `undefined`, o
+  // `estiloDeAcento` devolve `undefined`, e a tela fica com o vermelho
+  // de sempre. É o mesmo padrão de quem não escolheu cor nenhuma.
+  const aparencias = useStore((s) => s.aparencias);
+  const minhaCor = useStore((s) => s.perfil && s.perfil.cor_destaque);
+  const visitado = amigoPerfilAberto || amigoAberto;
+  const acento = estiloDeAcento(
+    visitado ? (aparencias[visitado.id] || {}).cor : minhaCor,
+  );
 
   // ---------- a paleta de comandos (⌘K) ----------
   // Estado local, e não na loja: nada fora desta página precisa saber se
@@ -197,7 +223,8 @@ export default function HomePage() {
     // tela de login.
     <div
       id="app-view"
-      className={`secao-${secao} com-rail ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""}`}
+      className={`secao-${secao} com-rail ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""} ${acento ? "tem-acento" : ""}`}
+      style={acento}
     >
       {/* Primeiro filho do `#app-view`, e não do `<main>`: ele precisa ser
           a PRIMEIRA parada do Tab, antes do rail e do cabeçalho. Fica

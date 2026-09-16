@@ -61,7 +61,7 @@ describe("o grupo deixa claro que isso é o que os outros veem", () => {
   it("a prévia mostra como o topo vai ficar, sem sair da configuração", async () => {
     montar({ cor_destaque: "ameixa", titulo: "Maratonista", destaques: ["o1"] });
     const previa = document.querySelector(".aparencia-previa");
-    expect(previa.style.getPropertyValue("--destaque-claro")).toBe(AMEIXA.claro);
+    expect(previa.style.getPropertyValue("--acento-claro")).toBe(AMEIXA.claro);
     expect(previa.textContent).toContain("Ana");
     expect(previa.querySelector(".selo-titulo").textContent).toBe("Maratonista");
   });

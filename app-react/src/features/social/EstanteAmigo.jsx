@@ -8,7 +8,7 @@ import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
 import NomeComSelo from "../../components/NomeComSelo";
 import { relacaoCom, podeVerEstante } from "../../lib/relacao";
-import { estiloDeDestaque } from "../../lib/paletaPerfil";
+import { estiloDeAcento } from "../../lib/paletaPerfil";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
@@ -61,7 +61,7 @@ export default function EstanteAmigo() {
   // só a cor e o selo: a vitrine de destaques mora no PERFIL, e repeti-la
   // no alto da lista de obras competiria com as próprias obras.
   const aparencia = aparencias[amigoAberto.id] || {};
-  const destaque = estiloDeDestaque(aparencia.cor);
+  const destaque = estiloDeAcento(aparencia.cor);
   const relacao = relacaoCom(user && user.id, amigoAberto.id, { amizades, seguindo });
   const verEstante = podeVerEstante(relacao, estanteVisivel);
 
@@ -122,7 +122,7 @@ export default function EstanteAmigo() {
       <AmigosBar />
       {/* A cor fica na barra desta estante, e não na `AmigosBar` acima
           nem no `<body>`: quem visita continua com o app dele. */}
-      <div className={`amigos-switcher ${destaque ? "tem-destaque" : ""}`} style={destaque}>
+      <div className={`amigos-switcher ${destaque ? "tem-acento" : ""}`} style={destaque}>
         <button className="con-btn" onClick={fecharEstanteAmigo}>
           ← Voltar
         </button>

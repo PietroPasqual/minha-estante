@@ -72,8 +72,8 @@ describe("dois autores seguidos, duas assinaturas", () => {
     doisCards();
     const { container } = render(<FeedCard />);
     const [deAna, deBeto] = cabecalhos(container);
-    expect(deAna.style.getPropertyValue("--destaque-claro")).toBe(AMEIXA.claro);
-    expect(deBeto.style.getPropertyValue("--destaque-claro")).toBe(JADE.claro);
+    expect(deAna.style.getPropertyValue("--acento-claro")).toBe(AMEIXA.claro);
+    expect(deBeto.style.getPropertyValue("--acento-claro")).toBe(JADE.claro);
   });
 
   // ---------- o teste que pega o erro de um nível ----------
@@ -90,10 +90,10 @@ describe("dois autores seguidos, duas assinaturas", () => {
     ];
     for (const el of acimaDoCabecalho) {
       expect(
-        el.style.getPropertyValue("--destaque-claro"),
+        el.style.getPropertyValue("--acento-claro"),
         `${el.className || el.tagName} recebeu a cor de alguém`
       ).toBe("");
-      expect(el.classList.contains("tem-destaque")).toBe(false);
+      expect(el.classList.contains("tem-acento")).toBe(false);
     }
   });
 });
@@ -115,7 +115,7 @@ describe("sem título escolhido", () => {
       nomes: { ana: { nome: "Ana", titulo: "Maratonista", cor: null } },
     });
     const { container } = render(<FeedCard />);
-    expect(cabecalhos(container)[0].classList.contains("tem-destaque")).toBe(false);
+    expect(cabecalhos(container)[0].classList.contains("tem-acento")).toBe(false);
     // o selo continua: título sem cor usa a cor normal do app
     expect(selos(container)).toHaveLength(1);
   });
@@ -129,7 +129,7 @@ describe("os seus próprios cards", () => {
     });
     const { container } = render(<FeedCard />);
     expect(selos(container).map((s) => s.textContent)).toEqual(["Lendário"]);
-    expect(cabecalhos(container)[0].style.getPropertyValue("--destaque-claro")).toBe(JADE.claro);
+    expect(cabecalhos(container)[0].style.getPropertyValue("--acento-claro")).toBe(JADE.claro);
   });
 });
 

@@ -10,7 +10,7 @@ import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeDestaque } from "../../lib/paletaPerfil";
+import { estiloDeAcento } from "../../lib/paletaPerfil";
 import "../perfil/perfil.css";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
@@ -100,7 +100,7 @@ export default function PerfilAmigo() {
   // Enquanto ela não chega — e num banco sem a migração, onde ela nunca
   // chega —, o perfil desenha como desenhava antes deste recurso.
   const aparencia = aparencias[amigoPerfilAberto.id] || {};
-  const destaque = estiloDeDestaque(aparencia.cor);
+  const destaque = estiloDeAcento(aparencia.cor);
 
   const relacao = relacaoCom(user && user.id, amigoPerfilAberto.id, { amizades, seguindo });
   const botao = acaoDeSeguir(relacao);
@@ -214,10 +214,15 @@ export default function PerfilAmigo() {
   };
 
   return (
-    // A cor vive NESTA `div` e em nenhum lugar acima dela: o cabeçalho, o
-    // menu de baixo e o resto do app de quem visita não mudam de cor, e
-    // fechar o perfil desmonta o elemento — não há o que "descolar".
-    <div className={`perfil-page ${destaque ? "tem-destaque" : ""}`} style={destaque}>
+    // Repetição do que o `#app-view` já faz — quem pinta o cabeçalho, o
+    // rail e a barra de baixo com a cor de Ana é o HomePage.jsx. Aqui o
+    // valor é o mesmo, e fica pelo motivo explicado no Perfil.jsx: toda
+    // superfície que pertence a alguém declara de quem ela é, e assim
+    // esta tela continua correta renderizada sozinha.
+    //
+    // Num CONTÊINER e nunca no `<html>`: fechar o perfil desmonta o
+    // elemento e leva a variável junto, que é o que faz a cor sair.
+    <div className={`perfil-page ${destaque ? "tem-acento" : ""}`} style={destaque}>
       <div className="perfil-topbar-row">
         <button className="perfil-voltar" onClick={fecharPerfilAmigo}>
           ← Voltar

@@ -12,7 +12,7 @@ import AmigosCard from "./AmigosCard";
 import ApoioCard from "./ApoioCard";
 import ConfiguracoesTab from "./ConfiguracoesTab";
 import { agruparStats } from "./statsPerfil";
-import { estiloDeDestaque } from "../../lib/paletaPerfil";
+import { estiloDeAcento } from "../../lib/paletaPerfil";
 import "./perfil.css";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
@@ -32,22 +32,30 @@ export default function Perfil() {
     "abrirForm"
   );
 
-  // ---------- o seu perfil mostra o que os OUTROS veem ----------
-  // É a única tela sua que fica pintada: a estante do dia a dia, o
-  // cabeçalho e o menu continuam com a cor do app. A ideia é simples —
-  // se a escolha é pública, o dono precisa de um lugar onde conferir
-  // como ela ficou, e esse lugar é o próprio perfil.
+  // ---------- por que esta tela repete o que a raiz já faz ----------
+  // Desde que a cor virou o acento do app, quem pinta a tela é o
+  // `#app-view` do HomePage.jsx — rail, cabeçalho, conteúdo e barra de
+  // baixo, tudo com a cor de quem está aberto. Aqui o valor é o mesmo,
+  // então esta linha não muda um pixel no app.
   //
-  // `tem-destaque` mora na `.perfil-page`, e não no `<html>`: é o que
-  // mantém a cor dentro desta tela e a faz sumir ao sair dela.
-  const destaque = estiloDeDestaque(perfil && perfil.cor_destaque);
+  // Ela fica porque a regra desta base é que TODA superfície que
+  // pertence a uma pessoa declara de quem ela é — é o mesmo mecanismo
+  // que dá dez acentos a um feed de dez autores, e é o que faz esta tela
+  // continuar correta renderizada sozinha, no teste ou em qualquer lugar
+  // que não seja filho daquela raiz. Repetir um valor idêntico é
+  // idempotente; depender de um ancestral distante não é.
+  //
+  // `tem-acento` no contêiner, e nunca no `<html>`: é o que permite a um
+  // cartão de post redefinir o acento dentro de si sem alcançar a tela
+  // em volta.
+  const destaque = estiloDeAcento(perfil && perfil.cor_destaque);
 
   const amigosCount = amizades.filter((a) => a.status === "aceita").length;
   const animeStats = agruparStats(obras, TIPOS_ANIME);
   const mangaStats = agruparStats(obras, TIPOS_MANGA);
 
   return (
-    <div className={`perfil-page ${destaque ? "tem-destaque" : ""}`} style={destaque}>
+    <div className={`perfil-page ${destaque ? "tem-acento" : ""}`} style={destaque}>
       <div className="perfil-topbar-row">
         <button className="perfil-voltar" onClick={() => setSecao("lib")}>
           ← Estante

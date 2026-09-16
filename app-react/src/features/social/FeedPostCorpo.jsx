@@ -2,7 +2,7 @@ import { tempoRel } from "../../lib/helpers";
 import { useCampos } from "../../store/useCampos";
 import SpoilerBlur from "../../components/SpoilerBlur";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeDestaque } from "../../lib/paletaPerfil";
+import { estiloDeAcento } from "../../lib/paletaPerfil";
 
 // ---------- O corpo de um post, sozinho ----------
 // Cabeçalho (avatar + nome + hora), a frase do que aconteceu, a
@@ -35,7 +35,7 @@ export default function FeedPostCorpo({
   // e não encosta na legenda, na frase nem no card de baixo. Num repost,
   // este corpo é o do ORIGINAL, então a cor é a de quem escreveu, e não
   // a de quem repostou.
-  const destaque = estiloDeDestaque(cor);
+  const destaque = estiloDeAcento(cor);
 
   // ---------- por que o cabeçalho às vezes não é botão ----------
   // Post antigo, guardado antes de `userId` passar a ser enviado, não
@@ -56,7 +56,7 @@ export default function FeedPostCorpo({
 
   return (
     <>
-      <header className={`feed-post-head ${destaque ? "tem-destaque" : ""}`} style={destaque}>
+      <header className={`feed-post-head ${destaque ? "tem-acento" : ""}`} style={destaque}>
         {podeAbrir ? (
           <button
             type="button"

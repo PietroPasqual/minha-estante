@@ -27,7 +27,7 @@
     flex: 1; height: 9px; border-radius: 5px;
     background: rgba(var(--ink-rgb), 0.1); overflow: hidden;
   }
-  .hist-barra > span { display: block; height: 100%; background: var(--red); }
+  .hist-barra > span { display: block; height: 100%; background: var(--acento); }
   .hist-total { font-size: 11px; flex: 0 0 auto; font-weight: 700; }
   /* ---------- A lista de leituras ----------
      Sem barra: aqui não há quantidade para comparar, só a ordem. O

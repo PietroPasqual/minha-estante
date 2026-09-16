@@ -44,7 +44,7 @@
   cursor: pointer;
   transition: transform var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta), color var(--dur-curta);
 }
-.perfil-tab.ativa { background: var(--red); color: #fff; border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
+.perfil-tab.ativa { background: var(--acento); color: var(--sobre-acento); border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
 
 /* ---------- a fileira do Perfil não cabia em 320px ----------
    Medido no Chromium a 320px, com `--pad-lat: 10px` (300px úteis):
@@ -131,7 +131,7 @@
   flex-shrink: 0;
   border-radius: 10px;
   border: 3px solid var(--ink);
-  box-shadow: 3px 3px 0 var(--red);
+  box-shadow: 3px 3px 0 var(--acento);
   background: var(--cover-bg);
   display: flex; align-items: center; justify-content: center;
   font-size: 1.9rem;
@@ -147,8 +147,8 @@
   right: -6px; bottom: -6px;
   width: 24px; height: 24px;
   border-radius: 50%;
-  background: var(--red);
-  color: #fff;
+  background: var(--acento);
+  color: var(--sobre-acento);
   border: 2px solid var(--surface);
   display: flex; align-items: center; justify-content: center;
   font-size: 12px;
@@ -166,13 +166,13 @@
   background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 6px;
-  box-shadow: 2px 2px 0 var(--red);
+  box-shadow: 2px 2px 0 var(--acento);
   padding: 4px 10px 4px 4px;
   transform: rotate(-1deg);
 }
 .perfil-badge-membro span:first-child {
   font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;
-  background: var(--red); color: #fff; padding: 3px 7px; border-radius: 4px;
+  background: var(--acento); color: var(--sobre-acento); padding: 3px 7px; border-radius: 4px;
 }
 .perfil-badge-membro span:last-child { font-size: 11px; font-weight: 700; color: var(--muted); }
 .perfil-bio {
@@ -183,7 +183,7 @@
 }
 .perfil-bio button {
   background: none; border: none; padding: 0; margin-left: 4px;
-  color: var(--red); font-weight: 800; font-size: 12px; cursor: pointer;
+  color: var(--acento); font-weight: 800; font-size: 12px; cursor: pointer;
 }
 .perfil-activity {
   display: grid;
@@ -280,8 +280,8 @@
   width: 100%;
   margin-top: 16px;
   border: 2.5px solid var(--ink);
-  background: var(--red);
-  color: #fff;
+  background: var(--acento);
+  color: var(--sobre-acento);
   font-weight: 800;
   font-size: 12.5px;
   text-transform: uppercase;
@@ -376,7 +376,7 @@
 .perfil-pill:hover { background: var(--ink); color: var(--paper); }
 .perfil-pill.social { border-color: var(--social); color: var(--social); }
 .perfil-pill.social:hover { background: var(--social); color: #fff; }
-.perfil-pill.pulsa { border-color: var(--red); color: var(--red); }
+.perfil-pill.pulsa { border-color: var(--acento); color: var(--acento); }
 .perfil-pill svg { width: 14px; height: 14px; vertical-align: -2px; }
 
 /* desfazer amizade: discreto até ser pedido, e vermelho no passo de
@@ -405,7 +405,7 @@
 
 /* ---------- listas (atividade) ---------- */
 .perfil-list { display: flex; flex-direction: column; gap: 10px; }
-.perfil-list-item { border-left: 3px solid var(--red); padding: 4px 0 4px 12px; }
+.perfil-list-item { border-left: 3px solid var(--acento); padding: 4px 0 4px 12px; }
 /* Zebra: a barrinha alterna só para as linhas se separarem sem precisar
    de moldura. Era verde e não queria dizer nada com isso — agora alterna
    entre os dois quentes do app. Ver `.perfil-handle.alt`. */
@@ -530,7 +530,7 @@
 .linha-config.ativa {
   background: var(--ink);
   color: var(--paper);
-  box-shadow: inset 3px 0 0 var(--red);
+  box-shadow: inset 3px 0 0 var(--acento);
   transform: translate(2px, 2px);
 }
 .linha-config-icone { display: flex; flex: 0 0 auto; }
@@ -619,7 +619,7 @@
   text-transform: uppercase;
   letter-spacing: 0.4px;
   line-height: 1;
-  text-shadow: 2px 2px 0 var(--red);
+  text-shadow: 2px 2px 0 var(--acento);
 }
 /* O anel de foco do título é o do app (index.css); o título só precisa
    poder recebê-lo, o que o `tabIndex={-1}` faz. O afastamento é maior
@@ -753,7 +753,7 @@
   border-left: 3px solid rgba(var(--ink-rgb), 0.18);
   padding-left: 10px;
 }
-.diario-item.terminou .diario-texto { border-color: var(--red); }
+.diario-item.terminou .diario-texto { border-color: var(--acento); }
 .diario-item.recomecou .diario-texto { border-color: var(--gold); }
 .diario-frase { color: var(--muted); }
 .diario-obra { font-weight: 700; }
@@ -776,8 +776,8 @@
   padding: 10px;
   border: 2.5px solid var(--ink);
   border-radius: 8px;
-  background: var(--red);
-  color: #fff;
+  background: var(--acento);
+  color: var(--sobre-acento);
   font: inherit;
   font-size: 12.5px;
   font-weight: 800;
@@ -789,7 +789,7 @@
 /* Já seguindo vira estado, não convite: fundo neutro, e o hover conta o
    que o clique faz. */
 .perfil-seguir.seguindo { background: var(--surface); color: var(--ink); }
-.perfil-seguir.seguindo:hover { background: var(--red); color: #fff; }
+.perfil-seguir.seguindo:hover { background: var(--acento); color: var(--sobre-acento); }
 .perfil-seguir:active { transform: translate(3px, 3px); box-shadow: none; }
 
 /* ---------- escolher o título da conta ---------- */
@@ -953,7 +953,7 @@
   inset: 0 0 auto 0;
   height: 5px;
   border-radius: 7px 7px 0 0;
-  background: var(--red);
+  background: var(--acento);
   pointer-events: none;
 }
 /* O respiro de cima cede os 5px da régua, para o título não nascer
@@ -1038,14 +1038,14 @@
 
 /* ---------- o anel do avatar, na cor escolhida ---------- */
 /* A sombra deslocada já existia em `--red`; quem escolheu uma cor troca
-   só o tom dela. Sem escolha, `.tem-destaque` não entra na classe do
+   só o tom dela. Sem escolha, `.tem-acento` não entra na classe do
    contêiner e o avatar fica idêntico ao de sempre.
 
    ---------- só o avatar do DONO da página ---------- */
 /* `.perfil-avatar` é o avatar grande do cabeçalho, e num perfil ele é de
    uma pessoa só: a dona daquela página.
 
-   Havia aqui uma segunda regra, `.tem-destaque .perfil-avatar-circle`,
+   Havia aqui uma segunda regra, `.tem-acento .perfil-avatar-circle`,
    e ela estava errada. O `.perfil-avatar-circle` é o avatar PEQUENO, e
    o cartão "Quem você acompanha" desenha um por AMIGO — todos dentro da
    `.perfil-page`. Com a regra, o perfil de quem escolheu roxo pintava de
@@ -1056,4 +1056,4 @@
    estão na mesma tela. A prévia da configuração usa a sua PRÓPRIA cor
    no seu PRÓPRIO avatar, então lá a regra é própria (ver
    `.aparencia-previa` em styles/index.css). */
-.tem-destaque .perfil-avatar { box-shadow: 3px 3px 0 var(--destaque); }
+.tem-acento .perfil-avatar { box-shadow: 3px 3px 0 var(--acento); }

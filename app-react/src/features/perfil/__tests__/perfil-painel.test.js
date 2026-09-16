@@ -99,8 +99,8 @@ describe("identidade, acervo e manutenção têm pesos diferentes", () => {
 
   // Só a família de cima ganha a régua. Se duas ganharem, elas voltam a
   // disputar o olho — e o item que puxa a atenção nesta tela é um só.
-  it("a régua vermelha é exclusiva da identidade", () => {
-    const comRegua = [...css.matchAll(/([^{}]*)::before\s*\{[^}]*background:\s*var\(--red\)/g)].map(
+  it("a régua de acento é exclusiva da identidade", () => {
+    const comRegua = [...css.matchAll(/([^{}]*)::before\s*\{[^}]*background:\s*var\(--acento\)/g)].map(
       (m) => m[1].trim()
     );
     expect(comRegua.length, "sumiu a régua da família de identidade").toBeGreaterThan(0);

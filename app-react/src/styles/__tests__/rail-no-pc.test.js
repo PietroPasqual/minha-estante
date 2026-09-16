@@ -373,11 +373,11 @@ describe("os dois avisos falam línguas diferentes de propósito", () => {
 describe("o item ativo tem faixa, além da inversão", () => {
   const faixa = () => regras.filter((r) => /\.rail-item\.ativo::before/.test(r.sel));
 
-  it("a faixa existe e é vermelha", () => {
+  it("a faixa existe e é do acento", () => {
     const rs = faixa();
     expect(rs.length, "sumiu a faixa do item ativo").toBeGreaterThan(0);
     const corpo = semComentario(rs[0].corpo);
-    expect(corpo).toMatch(/background:\s*var\(--red\)/);
+    expect(corpo).toMatch(/background:\s*var\(--acento\)/);
     expect(corpo).toMatch(/width:\s*3px/);
     expect(rs[0].contexto).toMatch(/min-width/);
   });
