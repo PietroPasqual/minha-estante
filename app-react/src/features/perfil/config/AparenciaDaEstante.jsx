@@ -138,6 +138,7 @@ export default function AparenciaDaEstante() {
             url={perfil?.avatar_url}
             nome={nome}
             moldura={molduraEmUso(perfil?.moldura, stats, leituras)}
+            corMoldura={perfil?.moldura_cor}
             cor={cor}
           />
           <NomeComSelo
@@ -161,7 +162,11 @@ export default function AparenciaDaEstante() {
       <span className="rotulo-grupo alt" id="g-cor-destaque">
         Cor de destaque
       </span>
-      <div className="chips grade-3 chips-cor" role="group" aria-labelledby="g-cor-destaque">
+      <div
+        className="chips grade-3 ultimo-largo chips-cor"
+        role="group"
+        aria-labelledby="g-cor-destaque"
+      >
         {PALETA_PERFIL.map((c) => (
           // ---------- cada opção tem NOME, e não só a bolinha ----------
           // Uma fileira de doze círculos coloridos não diz nada a quem

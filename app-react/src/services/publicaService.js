@@ -66,6 +66,7 @@ export async function aparenciaPublica(shareId) {
     // de versão em lugar nenhum.
     banner: texto(linha.banner_url),
     moldura: texto(linha.moldura),
+    molduraCor: texto(linha.moldura_cor),
     insignias: lista(linha.insignias),
     // O status só chega se ainda valer: quem decide isso é o banco, na
     // própria consulta. O relógio de quem visita não entra na conta — e

@@ -28,6 +28,7 @@ export default function FeedPostCorpo({
   titulo,
   cor,
   moldura,
+  corMoldura,
   insignias = [],
   status = null,
 }) {
@@ -48,7 +49,14 @@ export default function FeedPostCorpo({
   const podeAbrir = souEu || !!userId;
   const quem = (
     <>
-      <Avatar classe="feed-avatar" url={avatarUrl} nome={nome} moldura={moldura} cor={cor} />
+      <Avatar
+        classe="feed-avatar"
+        url={avatarUrl}
+        nome={nome}
+        moldura={moldura}
+        cor={cor}
+        corMoldura={corMoldura}
+      />
       <div className="feed-post-quem">
         <NomeComSelo
           nome={nome}

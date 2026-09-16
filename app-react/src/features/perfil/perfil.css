@@ -1471,121 +1471,63 @@
 /* ============================================================
    As molduras do avatar — supabase/perfil-fase-2.sql
    ============================================================
-   Oito formas, desenhadas em CSS e não em imagem. O motivo está no
-   cabeçalho de `lib/molduras.js`: oito PNG seriam oito arquivos baixados
-   por quem abre um feed com oito autores, cada um em versão clara,
-   escura e retina. Aqui elas custam bytes uma vez.
+   O DESENHO delas não mora mais aqui: mora em
+   `components/MolduraArte.jsx`, em SVG embutido. O porquê está escrito
+   lá, e é curto: CSS desenha linha reta, círculo e sombra, e as
+   referências que o dono mandou (Points Shop do Steam, decorações do
+   Discord) são ilustração — pincelada, borda rasgada, orelha com curva.
+   Nada disso dobra com `background`.
 
-   ---------- todas pintam com --acento ----------
-   E nunca com `--red`: a moldura é assinatura de quem é dono dela, e
-   segue a cor que essa pessoa escolheu. Quem não escolheu cor nenhuma
-   cai no vermelho do app pelo padrão do token, sem regra especial.
+   O que sobrou de CSS é o que é de CSS: onde a arte se posiciona, e a
+   correção do recorte que engolia metade delas.
 
-   ---------- `box-shadow` e não `border` ----------
-   Borda entraria na conta da caixa e mudaria o TAMANHO do avatar, que é
-   fixado por classe de superfície (28px no rail, 96px no perfil). Uma
-   moldura que empurrasse o layout seria uma moldura que ninguém pode
-   ligar. Sombra desenha para fora sem ocupar espaço.
+   ---------- a caixa da arte ----------
+   `inset: -25%` casa com a `viewBox="-25 -25 150 150"` do SVG: o
+   quadrado de (0,0) a (100,100) da arte cai exatamente sobre a foto, e
+   os 25 de folga de cada lado são o que a orelha, a fita e a chama
+   usam. Assim um ponto do desenho fica no mesmo lugar da foto em
+   qualquer tamanho de avatar — 36px no feed, 84px no perfil.
 
-   As oito são acumuláveis em sombras, e a ordem importa: a primeira
-   camada é a mais interna. */
-
-.moldura-anel {
-  box-shadow: 0 0 0 2px var(--acento);
-}
-
-/* Duas linhas com respiro entre elas: a de dentro colada no avatar, a
-   de fora a 2px. O vão usa `--surface` e não `transparent` — sobre um
-   card colorido, transparente deixaria a cor do card vazar entre os
-   dois anéis e o par lia-se como um anel grosso sujo. */
-.moldura-anel-duplo {
-  box-shadow:
-    0 0 0 2px var(--acento),
-    0 0 0 4px var(--surface),
-    0 0 0 6px var(--acento);
-}
-
-/* Pontilhada e tracejada precisam de `border`, que é o único jeito de
-   ter traço interrompido. Para não mudar o tamanho da caixa, elas vão
-   num pseudo-elemento POSICIONADO, que não participa do fluxo. */
-.moldura-pontilhada,
-.moldura-tracejada,
-.moldura-serrilha,
-.moldura-cantos {
-  position: relative;
-}
-
-.moldura-pontilhada::after,
-.moldura-tracejada::after {
-  content: "";
+   `pointer-events: none` porque no perfil do dono o avatar É o botão de
+   trocar a foto, e um desenho por cima roubaria o clique. */
+.moldura-arte {
   position: absolute;
-  inset: -4px;
+  inset: -25%;
+  pointer-events: none;
+  /* A `viewBox` já reserva a folga, mas o Safari recorta no viewport do
+     `<svg>` sem isto em alguns casos de `position: absolute`. */
+  overflow: visible;
+}
+
+/* ============================================================
+   `overflow: hidden` engolia a moldura inteira
+   ============================================================
+   O avatar recorta o que está dentro dele para a foto respeitar os
+   cantos arredondados. Só que `overflow: hidden` corta TUDO que passa da
+   caixa — e a moldura é justamente um desenho que passa dela.
+
+   Na versão em CSS isso engolia cinco das oito (as que usavam
+   `::after`); com a arte em SVG, que é um filho de verdade, engoliria
+   TODAS. Ficou assim desde a Etapa 2, e ninguém viu porque a foto do
+   harness usava uma das três que eram `box-shadow` — sombra não é
+   conteúdo e não é recortada.
+
+   A correção é trocar QUEM recorta: a caixa deixa de recortar e a FOTO
+   passa a ter o próprio raio. `inherit` porque cada superfície tem o seu
+   (10px no perfil, 50% no rail e no feed).
+
+   Especificidade 0,2,0 (classe + atributo), que vence o `.perfil-avatar`
+   (0,1,0) sem depender da ordem das folhas — e só alcança quem tem
+   moldura ligada, então o avatar de quem não escolheu nada continua
+   recortando como sempre. */
+.perfil-avatar[class*="moldura-"],
+.perfil-avatar-circle[class*="moldura-"] {
+  overflow: visible;
+}
+.perfil-avatar[class*="moldura-"] img,
+.perfil-avatar-circle[class*="moldura-"] img {
   border-radius: inherit;
-  pointer-events: none;
 }
-.moldura-pontilhada::after {
-  border: 2px dotted var(--acento);
-}
-.moldura-tracejada::after {
-  border: 2px dashed var(--acento);
-}
-
-/* Serrilha: um anel fino por baixo e um degradê cônico por cima,
-   recortado em anel pela máscara. Os 12 dentes saem das paradas duras
-   do `repeating-conic-gradient` — sem imagem e sem SVG. */
-.moldura-serrilha::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: repeating-conic-gradient(var(--acento) 0deg 15deg, transparent 15deg 30deg);
-  /* A máscara vaza o miolo e deixa só a borda de 5px. `-webkit-` junto
-     porque o Safari ainda pede o prefixo para `mask`. */
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
-}
-
-/* Cantos: quatro cantoneiras, nos moldes de uma foto num álbum. Sai de
-   dois degradês lineares repetidos — um para as barras de cima e de
-   baixo, outro para as das laterais. */
-.moldura-cantos::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border-radius: 4px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--acento), var(--acento)) 0 0 / 10px 2px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 100% 0 / 10px 2px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 0 100% / 10px 2px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 100% 100% / 10px 2px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 0 0 / 2px 10px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 100% 0 / 2px 10px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 0 100% / 2px 10px no-repeat,
-    linear-gradient(var(--acento), var(--acento)) 100% 100% / 2px 10px no-repeat;
-}
-
-/* Brilho e chama usam `--acento-rgb`, porque `rgba()` não aceita
-   `#RRGGBB` dentro de si — é o mesmo motivo pelo qual o token existe ao
-   lado do `--acento`. */
-.moldura-brilho {
-  box-shadow:
-    0 0 0 2px var(--acento),
-    0 0 10px 2px rgba(var(--acento-rgb), 0.55);
-}
-
-.moldura-chama {
-  box-shadow:
-    0 0 0 2px var(--acento),
-    0 0 6px rgba(var(--acento-rgb), 0.7),
-    0 0 16px 3px rgba(var(--acento-rgb), 0.35);
-}
-
-/* ---------- movimento reduzido não desliga a moldura ----------
-   Ela não se move: nenhuma das oito anima. Isto fica escrito porque a
-   pergunta vai aparecer, e a resposta é que não há o que desligar — o
-   brilho e a chama são sombra estática, não pulso. */
 
 /* ============================================================
    A grade de escolha, em Configurações › Aparência
@@ -1604,8 +1546,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 12px 6px 8px;
+  /* Ar de sobra em cima e entre a amostra e o nome: a chama desenha
+     15px para fora dos 40 da amostra, e com o respiro antigo (12 e 6)
+     ela encostava na palavra "Chama". */
+  gap: 14px;
+  padding: 22px 6px 8px;
   border: 2px solid var(--linha);
   border-radius: 8px;
   background: var(--surface);
@@ -1620,12 +1565,21 @@
   box-shadow: 3px 3px 0 var(--ink);
 }
 
-/* A bolinha que mostra a moldura. Tamanho próprio, e não o de uma
-   superfície: aqui ela é a amostra, não o avatar de ninguém. */
+/* ---------- a amostra tem o FORMATO do avatar ----------
+   Era `border-radius: 50%`, uma bolinha — e o avatar deste app é um
+   quadrado de cantos arredondados. A prévia mostrava um desenho que a
+   tela não ia fazer, e foi isso que o dono viu antes de ligar qualquer
+   moldura.
+
+   O raio é proporcional: o avatar tem 84px com 10px de canto (12%);
+   aqui são 44px com 5px. Tamanho próprio, e não o de uma superfície:
+   aqui ela é a amostra, não o avatar de ninguém — e 44px em vez de 34
+   porque a 34 a medalha e a chama não cabiam para ser reconhecidas. */
 .moldura-amostra {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 5px;
   background: var(--cover-bg);
   display: grid;
   place-items: center;

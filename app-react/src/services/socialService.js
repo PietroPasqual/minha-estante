@@ -76,6 +76,7 @@ const PERFIL_OPCIONAIS = [
   "titulo",
   "cor_destaque",
   "moldura",
+  "moldura_cor",
   "insignias",
   "status_emoji",
   "status_texto",
@@ -97,6 +98,7 @@ const semColunaConhecida = (erro) => {
  *             avatar_url: string|null, bio: string|null,
  *             estante_visivel?: string|null, titulo?: string|null,
  *             cor_destaque?: string|null, moldura?: string|null,
+ *             moldura_cor?: string|null,
  *             insignias?: string[]|null, status_emoji?: string|null,
  *             status_texto?: string|null,
  *             status_expira_em?: string|null }} LinhaDeNome
@@ -148,6 +150,7 @@ export async function nomesDe(ids) {
       titulo: p.titulo || null,
       cor: p.cor_destaque || null,
       moldura: p.moldura || null,
+      molduraCor: p.moldura_cor || null,
       insignias: Array.isArray(p.insignias) ? p.insignias : [],
       // ---------- o status vem com o prazo, e não já resolvido ----------
       // Resolver aqui congelaria a resposta no instante da busca: um
@@ -189,6 +192,7 @@ const APARENCIA_BASE = "titulo,cor_destaque,destaques";
 const APARENCIA_OPCIONAIS = [
   "banner_url",
   "moldura",
+  "moldura_cor",
   "insignias",
   "status_emoji",
   "status_texto",
@@ -248,6 +252,7 @@ export async function aparenciaDe(userId) {
     destaques: lista(data.destaques),
     banner: texto(data.banner_url),
     moldura: texto(data.moldura),
+    molduraCor: texto(data.moldura_cor),
     insignias: lista(data.insignias),
     statusEmoji: texto(data.status_emoji),
     statusTexto: texto(data.status_texto),

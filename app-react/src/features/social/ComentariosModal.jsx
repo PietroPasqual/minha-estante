@@ -135,6 +135,7 @@ export default function ComentariosModal() {
                     url={avatarUrl}
                     nome={nome}
                     moldura={(nomes[c.user_id] || {}).moldura}
+                    corMoldura={(nomes[c.user_id] || {}).molduraCor}
                     cor={cor}
                   />
                   <div className="feed-comentario-corpo">

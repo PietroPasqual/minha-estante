@@ -38,8 +38,16 @@ const montar = ({ perfil = {}, obras = [], leituras = [] } = {}) => {
   return render(<LendoAgoraCard />);
 };
 
-const botao = (nome) => screen.getByRole("button", { name: nome });
-const marcado = (nome) => botao(nome).getAttribute("aria-pressed") === "true";
+// ---------- o controle é um `Escolha`, e não uma fileira de chips ----------
+// A fileira virou uma parede numa estante de 58 obras. Estes dois
+// ajudantes são a conversa com o controle fechado: ler a resposta de
+// agora no botão, e escolher outra abrindo a lista.
+const caixa = () => screen.getByRole("button", { name: "O que aparece no Lendo agora" });
+const respostaAtual = () => caixa().textContent;
+const escolher = (nome) => {
+  fireEvent.click(caixa());
+  fireEvent.click(screen.getByRole("option", { name: nome }));
+};
 const toast = () => String(useStore.getState().toast?.msg || "");
 
 beforeEach(() => {
@@ -54,14 +62,12 @@ afterEach(cleanup);
 describe("o que vem marcado", () => {
   it("sem nada escolhido, é a automática", () => {
     montar({ obras: [obra("1", "Berserk")] });
-    expect(marcado("Automática")).toBe(true);
-    expect(marcado("Não mostrar")).toBe(false);
+    expect(respostaAtual()).toContain("Automática");
   });
 
   it("com obra escolhida, é ela", () => {
     montar({ obras: [obra("1", "Berserk")], perfil: { lendo_agora: "1" } });
-    expect(marcado("Berserk")).toBe(true);
-    expect(marcado("Automática")).toBe(false);
+    expect(respostaAtual()).toContain("Berserk");
   });
 
   it("escondido, é o 'Não mostrar'", () => {
@@ -69,7 +75,7 @@ describe("o que vem marcado", () => {
       obras: [obra("1", "Berserk")],
       perfil: { ordem_modulos: [OCULTOS, "lendo-agora"] },
     });
-    expect(marcado("Não mostrar")).toBe(true);
+    expect(respostaAtual()).toContain("Não mostrar");
   });
 
   // Só as que estão em leitura — a fileira responde "o que você está no
@@ -78,7 +84,8 @@ describe("o que vem marcado", () => {
     montar({
       obras: [obra("1", "Berserk"), obra("2", "Duna", { status: "pausado" })],
     });
-    expect(screen.queryByRole("button", { name: "Duna" })).toBe(null);
+    fireEvent.click(caixa());
+    expect(screen.queryByRole("option", { name: "Duna" })).toBe(null);
   });
 
   // ...menos a escolhida, que fica mesmo tendo saído de "lendo": sem
@@ -88,28 +95,28 @@ describe("o que vem marcado", () => {
       obras: [obra("1", "Berserk"), obra("2", "Duna", { status: "pausado" })],
       perfil: { lendo_agora: "2" },
     });
-    expect(marcado("Duna")).toBe(true);
+    expect(respostaAtual()).toContain("Duna");
   });
 });
 
 describe("responder", () => {
   it("escolher uma obra grava o id", async () => {
     montar({ obras: [obra("1", "Berserk")] });
-    fireEvent.click(botao("Berserk"));
+    escolher("Berserk");
     await waitFor(() => expect(salvarAparencia).toHaveBeenCalled());
     expect(salvarAparencia.mock.calls[0][1]).toEqual({ lendo_agora: "1" });
   });
 
   it("voltar para automática zera o id", async () => {
     montar({ obras: [obra("1", "Berserk")], perfil: { lendo_agora: "1" } });
-    fireEvent.click(botao("Automática"));
+    escolher("Automática");
     await waitFor(() => expect(salvarAparencia).toHaveBeenCalled());
     expect(salvarAparencia.mock.calls[0][1]).toEqual({ lendo_agora: null });
   });
 
   it("'Não mostrar' grava a divisa na ordem", async () => {
     montar({ obras: [obra("1", "Berserk")] });
-    fireEvent.click(botao("Não mostrar"));
+    escolher("Não mostrar");
     await waitFor(() => expect(salvarAparencia).toHaveBeenCalled());
     expect(salvarAparencia.mock.calls[0][1]).toEqual({
       ordem_modulos: [OCULTOS, "lendo-agora"],
@@ -123,7 +130,7 @@ describe("responder", () => {
       obras: [obra("1", "Berserk")],
       perfil: { ordem_modulos: [OCULTOS, "lendo-agora"] },
     });
-    fireEvent.click(botao("Berserk"));
+    escolher("Berserk");
     await waitFor(() => expect(salvarAparencia).toHaveBeenCalled());
     expect(salvarAparencia).toHaveBeenCalledTimes(1);
     expect(salvarAparencia.mock.calls[0][1]).toEqual({
@@ -132,9 +139,9 @@ describe("responder", () => {
     });
   });
 
-  it("tocar no que já está marcado não grava nada", async () => {
+  it("escolher o que já está escolhido não grava nada", async () => {
     montar({ obras: [obra("1", "Berserk")] });
-    fireEvent.click(botao("Automática"));
+    escolher("Automática");
     expect(salvarAparencia).not.toHaveBeenCalled();
   });
 });
@@ -165,7 +172,7 @@ describe("banco sem a migração", () => {
   it("coluna que não existe manda rodar o SQL", async () => {
     salvarAparencia.mockRejectedValue({ code: "42703", message: "column lendo_agora" });
     montar({ obras: [obra("1", "Berserk")] });
-    fireEvent.click(botao("Berserk"));
+    escolher("Berserk");
     await waitFor(() => expect(toast()).toMatch(/perfil-fase-2\.sql/));
   });
 
@@ -174,14 +181,14 @@ describe("banco sem a migração", () => {
   it("trava do banco recusando a divisa manda rodar o SQL de novo", async () => {
     salvarAparencia.mockRejectedValue({ code: "23514", message: "perfis_ordem_valida" });
     montar({ obras: [obra("1", "Berserk")] });
-    fireEvent.click(botao("Não mostrar"));
+    escolher("Não mostrar");
     await waitFor(() => expect(toast()).toMatch(/perfil-fase-2\.sql/));
   });
 
   it("a escolha volta atrás quando a gravação falha", async () => {
     salvarAparencia.mockRejectedValue({ code: "500", message: "boom" });
     montar({ obras: [obra("1", "Berserk")] });
-    fireEvent.click(botao("Berserk"));
+    escolher("Berserk");
     await waitFor(() => expect(toast()).toBe("Não foi possível salvar."));
     expect(useStore.getState().perfil.lendo_agora).toBe(null);
   });

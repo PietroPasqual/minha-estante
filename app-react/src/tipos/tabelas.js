@@ -154,6 +154,7 @@
  * @property {string[]} [feed_tipos]
  * @property {string|null} [banner_url]
  * @property {string|null} [moldura]
+ * @property {string|null} [moldura_cor]
  * @property {string[]|null} [insignias]
  * @property {string|null} [status_emoji]
  * @property {string|null} [status_texto]
@@ -178,6 +179,7 @@
  * @property {string|null} titulo
  * @property {string|null} cor
  * @property {string|null} moldura
+ * @property {string|null} molduraCor
  * @property {string[]} insignias
  * @property {string|null} statusEmoji
  * @property {string|null} statusTexto
@@ -208,6 +210,7 @@
  * @property {string[]} destaques
  * @property {string|null} banner
  * @property {string|null} moldura
+ * @property {string|null} molduraCor
  * @property {string[]} insignias
  * @property {string|null} statusEmoji
  * @property {string|null} statusTexto

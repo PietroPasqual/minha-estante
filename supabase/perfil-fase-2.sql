@@ -150,7 +150,9 @@ as $$
     'serrilha',
     'brilho',
     'cantos',
-    'chama'
+    'chama',
+    'orelhas',
+    'sombra'
   )
 $$;
 
@@ -283,6 +285,30 @@ alter table public.perfis
   check (moldura is null or public.moldura_valida(moldura));
 
 
+-- ---------- 3.1) a cor da moldura, quando ela não é a do perfil ----------
+-- A `cor_destaque` pinta o app inteiro de quem visita: rail, cabeçalho,
+-- barra de baixo, barras de progresso. A moldura é outra coisa — ela é
+-- um enfeite em volta de UMA foto —, e o dono pediu para poder escolher
+-- as duas separado.
+--
+-- Nula quer dizer "a mesma do perfil", que é como era antes desta
+-- coluna. Ninguém é obrigado a escolher duas vezes.
+--
+-- A lista é a MESMA da `cor_destaque`, e por isso está escrita igual:
+-- são as doze cores medidas do `paletaPerfil.js`, todas com contraste
+-- conferido nos dois temas. Um seletor livre aqui entregaria cinza
+-- sobre cinza no primeiro dia.
+alter table public.perfis add column if not exists moldura_cor text;
+
+alter table public.perfis drop constraint if exists perfis_moldura_cor_valida;
+alter table public.perfis
+  add constraint perfis_moldura_cor_valida
+  check (moldura_cor is null or moldura_cor in (
+    'carmim', 'terracota', 'ambar', 'oliva', 'floresta', 'jade',
+    'oceano', 'anil', 'violeta', 'ameixa', 'orquidea', 'vinho'
+  ));
+
+
 -- ------------------------------------------------------------
 -- 4) As insígnias
 -- ------------------------------------------------------------
@@ -366,14 +392,20 @@ alter table public.perfis
       status_texto is null
       or (length(status_texto) between 1 and 60 and status_texto !~ '[\n\r]')
     ),
-  -- ---------- status sem prazo seria status para sempre ----------
-  -- E "para sempre" é justamente o que ele não é: a expiração é a razão
-  -- de a coluna existir separada da `bio`.
-  add constraint perfis_status_tem_prazo
-    check (
-      (status_texto is null and status_emoji is null)
-      or status_expira_em is not null
-    ),
+  -- ---------- o CHECK de prazo obrigatório CAIU, e é decisão ----------
+  -- Ele existia com este argumento: "status sem prazo seria status para
+  -- sempre, e para sempre é justamente o que ele não é — a expiração é a
+  -- razão de a coluna existir separada da bio".
+  --
+  -- O argumento continua verdadeiro no desenho e perdeu para o uso: o
+  -- dono pediu "para sempre" na primeira vez que usou o recurso. Agora
+  -- `status_expira_em` nulo quer dizer "não expira", e quem lê sabe
+  -- disso nos dois lados — o `case` da `aparencia_publica` e o
+  -- `statusEmUso` do app.
+  --
+  -- A linha do `drop constraint if exists` logo acima é o que TIRA a
+  -- trava de quem já rodou a versão antiga deste arquivo.
+  --
   -- Sete dias, contados na GRAVAÇÃO. Não é um CHECK sobre `now()` — isso
   -- tornaria a linha inválida com o passar do tempo, e um `update` em
   -- qualquer OUTRA coluna do perfil passaria a falhar por causa de um
@@ -610,5 +642,13 @@ select
     || ' de 1'                                             as gatilho,
   (select count(*) from public.perfis where moldura is not null)      as ja_tem_moldura,
   (select public.modulo_valido('ocultos'))                            as aceita_ocultos,
+  (select public.moldura_valida('orelhas') and public.moldura_valida('sombra'))
+                                                                      as molduras_novas,
+  (select count(*) from information_schema.columns
+    where table_schema = 'public' and table_name = 'perfis'
+      and column_name = 'moldura_cor') = 1                            as tem_moldura_cor,
+  (select not exists (select 1 from pg_constraint
+    where conrelid = 'public.perfis'::regclass
+      and conname = 'perfis_status_tem_prazo'))                       as status_pode_ser_eterno,
   (select count(*) from public.perfis where insignias is not null)    as ja_tem_insignia,
   (select count(*) from public.perfis where ordem_modulos is not null) as ja_ordenou;

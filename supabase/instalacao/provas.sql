@@ -238,7 +238,6 @@ begin
       array['insígnia repetida',     'update public.perfis set insignias=array[''coruja'',''coruja''] where user_id=$A$'],
       array['insígnia inventada',    'update public.perfis set insignias=array[''mestre-supremo''] where user_id=$A$'],
       array['banner fora do bucket', 'update public.perfis set banner_url=''https://malvado.exemplo/rastreia.png'' where user_id=$A$'],
-      array['status sem prazo',      'update public.perfis set status_texto=''oi'' where user_id=$A$'],
       array['status de 30 dias',     'update public.perfis set status_texto=''oi'', status_expira_em=now()+interval ''30 days'' where user_id=$A$'],
       array['status longo demais',   'update public.perfis set status_texto=repeat(''a'',61), status_expira_em=now()+interval ''1 day'' where user_id=$A$'],
       array['status com quebra',     'update public.perfis set status_texto=E''oi\nola'', status_expira_em=now()+interval ''1 day'' where user_id=$A$'],
@@ -306,6 +305,19 @@ begin
    where user_id = a;
   if not found then
     raise exception 'o gatilho barrou a lista publicada do próprio dono';
+  end if;
+
+  -- ---------- 7.2) status sem prazo é "para sempre", e passa ----------
+  -- Este caso era uma RECUSA: o `perfis_status_tem_prazo` exigia prazo,
+  -- com o argumento de que status sem expiração é uma segunda bio. O
+  -- dono pediu a opção, a trava caiu, e a prova virou do avesso — que é
+  -- o lugar certo para ela ficar, porque uma trava removida sem prova
+  -- volta sozinha no próximo `create or replace`.
+  update public.perfis
+     set status_emoji = '📖', status_texto = 'lendo sempre', status_expira_em = null
+   where user_id = a;
+  if not found then
+    raise exception 'o banco recusou um status sem prazo';
   end if;
 
   -- ---------- 8) e o que é válido continua passando ----------
