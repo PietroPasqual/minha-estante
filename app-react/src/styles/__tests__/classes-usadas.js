@@ -82,7 +82,21 @@ export function classesDe(caminhos) {
   const saida = new Set();
   for (const caminho of caminhos) {
     const fonte = readFileSync(caminho, "utf8");
-    for (const m of fonte.matchAll(/className\s*=\s*/g)) {
+    // ---------- `className` não é o único nome ----------
+    // Componentes desta base recebem classe por prop com outro nome:
+    // `classe` (o `Avatar`) e `classeNome` (o `NomeComSelo`). Para o
+    // navegador é a mesma coisa; para este scanner era invisível.
+    //
+    // O defeito que isso causou, e que é o motivo desta lista existir:
+    // quando o avatar do `SugestoesCard` virou
+    // `<Avatar classe="sugestao-avatar">`, a classe sumiu do conjunto do
+    // social. A regra `.tem-acento .sugestao-avatar` da folha adiada
+    // deixou de parecer exclusiva do social, e o teste acusou vazamento
+    // de `tem-acento` — um alarme certo sobre uma causa errada.
+    //
+    // `\b` antes de cada nome para `classeNome` não casar com a regra de
+    // `classe`, e vice-versa.
+    for (const m of fonte.matchAll(/\b(?:className|classeNome|classe)\s*=\s*/g)) {
       const valor = valorDoAtributo(fonte, m.index + m[0].length);
       if (valor !== null) tokensDeTexto(valor, saida);
     }

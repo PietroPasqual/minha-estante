@@ -5,6 +5,7 @@ import * as avatarService from "../../services/avatarService";
 import AvatarCropModal from "./AvatarCropModal";
 import NomeComSelo from "../../components/NomeComSelo";
 import { IconLapis } from "../../components/Icons";
+import Avatar from "../../components/Avatar";
 
 // O formato do navegador em pt-BR sai "10 de jun. de 2026" e não cabe
 // numa linha das caixinhas — quebrava no meio e deixava tudo torto.
@@ -113,21 +114,20 @@ export default function HeroCard({ amigosCount, obrasCount }) {
       <section className="perfil-card perfil-identidade perfil-card-hero">
         <span className="perfil-handle">Leitor</span>
         <div className="perfil-hero-top">
-          <button
-            type="button"
-            className="perfil-avatar"
-            onClick={() => arquivoRef.current?.click()}
-            disabled={enviando}
-            title="Trocar foto de perfil"
-            aria-label="Trocar foto de perfil"
+          {/* ---------- o único avatar que é o próprio botão ----------
+              Nos outros dez lugares ele é decoração ao lado de um nome
+              escrito, e por isso `aria-hidden`. Aqui ele É a ação
+              ("trocar foto"), então ganha nome acessível — e o lápis
+              entra como filho, por cima da foto. */}
+          <Avatar
+            classe="perfil-avatar"
+            url={perfil?.avatar_url}
+            nome={nome}
+            aoClicar={() => arquivoRef.current?.click()}
+            rotulo="Trocar foto de perfil"
           >
-            {perfil?.avatar_url ? (
-              <img src={perfil.avatar_url} alt="" />
-            ) : (
-              <span aria-hidden="true">{nome.slice(0, 1).toUpperCase()}</span>
-            )}
             <span className="perfil-avatar-editar">{enviando ? "…" : <IconLapis />}</span>
-          </button>
+          </Avatar>
           <input
             ref={arquivoRef}
             type="file"

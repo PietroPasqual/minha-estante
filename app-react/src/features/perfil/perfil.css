@@ -141,6 +141,13 @@
   overflow: hidden;
 }
 .perfil-avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* ---------- o mesmo desenho, sem a promessa de clique ----------
+   `.perfil-avatar` é `cursor: pointer` porque no PERFIL DO DONO ele é o
+   botão de trocar a foto. No perfil de outra pessoa é a mesma caixa e
+   não clica em nada — antes isso era um `style={{cursor:"default"}}`
+   escrito no JSX, que o componente `Avatar` não tem onde receber.
+   Vira classe aqui, que é onde cursor mora. */
+.perfil-avatar.nao-clicavel { cursor: default; }
 .perfil-avatar-editar svg { width: 11px; height: 11px; }
 .perfil-avatar-editar {
   position: absolute;

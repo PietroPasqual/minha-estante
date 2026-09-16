@@ -3,6 +3,7 @@ import { useCampos } from "../../store/useCampos";
 import SpoilerBlur from "../../components/SpoilerBlur";
 import NomeComSelo from "../../components/NomeComSelo";
 import { estiloDeAcento } from "../../lib/paletaPerfil";
+import Avatar from "../../components/Avatar";
 
 // ---------- O corpo de um post, sozinho ----------
 // Cabeçalho (avatar + nome + hora), a frase do que aconteceu, a
@@ -44,9 +45,7 @@ export default function FeedPostCorpo({
   const podeAbrir = souEu || !!userId;
   const quem = (
     <>
-      <span className="feed-avatar" aria-hidden="true">
-        {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
-      </span>
+      <Avatar classe="feed-avatar" url={avatarUrl} nome={nome} />
       <div className="feed-post-quem">
         <NomeComSelo nome={nome} titulo={titulo} cor={cor} classeNome="feed-post-nome" />
         <span className="feed-post-tempo mono">{tempoRel(quando)}</span>

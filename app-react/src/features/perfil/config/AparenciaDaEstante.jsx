@@ -6,6 +6,7 @@ import { PALETA_PERFIL, estiloDeAcento } from "../../../lib/paletaPerfil";
 import { LIMITE_DESTAQUES, destaquesVisiveis } from "../../../lib/destaques";
 import Capa from "../../../components/Capa";
 import NomeComSelo from "../../../components/NomeComSelo";
+import Avatar from "../../../components/Avatar";
 
 // ---------- Painel: a sua estante para quem visita ----------
 // Um grupo SEPARADO do "Tema", e a separação é o ponto do desenho. O
@@ -122,13 +123,11 @@ export default function AparenciaDaEstante() {
         role="group"
       >
         <div className="aparencia-previa-quem">
-          <span className="perfil-avatar-circle perfil-avatar-sm" aria-hidden="true">
-            {perfil?.avatar_url ? (
-              <img src={perfil.avatar_url} alt="" />
-            ) : (
-              nome.slice(0, 1).toUpperCase()
-            )}
-          </span>
+          <Avatar
+            classe="perfil-avatar-circle perfil-avatar-sm"
+            url={perfil?.avatar_url}
+            nome={nome}
+          />
           <NomeComSelo
             className="empilhado"
             nome={nome}
