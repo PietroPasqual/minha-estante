@@ -91,8 +91,8 @@ fato que precisa de dono.
 | os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
-| o bundle cabe no teto do `orcamento.json` | **sim, desde 16/09** — 332,5 kB contra um teto de 339,8, que subiu naquele dia | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 25 |
-| o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a segunda linha do relatório | 25 |
+| a ENTRADA cabe no teto do `orcamento.json` | **sim** — 239,1 kB contra um teto de 246,1, com 7,0 de folga. Desde 16/09 é ela que o teto cobra, e não a pasta | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a primeira linha do relatório | 25, 28 |
+| quanto código existe ao todo | 334,5 kB em 53 arquivos. **Não é cobrado por teto nenhum** — a diferença para a entrada é pedaço adiado, e isso foi escolha registrada no `orcamento.json` | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a segunda linha do relatório | 28 |
 | o CI consegue alugar runner | **não** — `runner_id: 0`, 0 steps, 3 s, desde 13/09/2026 | 16/09/2026 | abrir a última execução em Actions e olhar se algum step aparece | 26, e toda linha deste arquivo que diga "verificado no CI" |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
@@ -1961,3 +1961,60 @@ em vermelho.
 **O que NÃO mudou, de propósito:** o `--blue`, o `--green` e o `--gold`,
 que são a outra metade do sistema de significado (Começar, Finalizado,
 destaque dourado). Mexer neles não foi pedido e não foi feito.
+
+---
+
+## 28. ~~A régua do bundle cobrava o número errado~~ — TROCADA em 16/09/2026
+
+**O defeito, que já estava medido.** O teto somava `dist/assets` inteira,
+pedaço adiado incluído. Entre duas entregas o total subiu 9,1 kB
+enquanto o que o navegador baixa ao ABRIR subiu 2,2 — a trava tratava
+como iguais um kilobyte que todo mundo paga e um que quase ninguém paga.
+
+O efeito era o oposto do desejado: adiar uma tela com `lazy()` — o
+conselho que este repositório dá a si mesmo em vários lugares — não
+movia o número, então a resposta certa para toda feature adiada
+continuava sendo "sobe o teto". Uma trava que diz sempre sim.
+
+**O que mudou.** Quem passa ou não passa agora é a **entrada**: os
+`/assets/*.js` e `*.css` que o `index.html` referencia. A soma da pasta
+continua medida e impressa em todo relatório, porque ela responde
+"quanto código existe" e isso não deixou de importar — só deixou de ser
+o que a trava cobra.
+
+```
+Entrada em 239,1 kB (gzip -9); teto de 246,1 kB, sobram 7,0 kB.
+A pasta inteira soma 334,5 kB em 53 arquivos; a diferença é pedaço
+adiado, que o teto não cobra.
+```
+
+**O teto de 252.000** sai de 244.797 medidos, com 7.203 de folga — a
+mesma ordem das subidas anteriores (7.533 na de 348.000, ~6.800 na de
+332.000) e pelo mesmo motivo escrito lá: teto colado no valor de hoje
+quebra na primeira correção de bug.
+
+**O campo mudou de NOME junto com o significado**
+(`teto_gzip_bytes` → `teto_entrada_gzip_bytes`), e não foi economia de
+digitação. Um `orcamento.json` de antes tem um número ~40% maior; lido
+como teto de entrada, ele afrouxaria a trava em quase 100 kB **e
+passaria**, porque o número é válido. Com o nome novo o arquivo velho
+estoura no `lerTeto`, que é o jeito certo de um esquecimento virar erro.
+Tem teste próprio.
+
+**O que isto abre mão, e é consciente:** um pedaço adiado pode crescer
+sem limite sem a trava dizer nada. Foi a escolha — UM teto, sobre o
+número que descreve o custo de abrir o site. Dois tetos seriam duas
+decisões, e a segunda não foi tomada. O que mantém o crescimento
+visível é o relatório, que imprime os dois lado a lado toda vez.
+
+**Um caso que não existia antes:** build sem `index.html`. O
+`medirEntrada` devolve nulo, e aí não há o que cobrar. O comando **sai
+1** e diz "não foi conferido" — cair no total seria conferir a coisa
+errada contra um teto que não é dela, e sair 0 seria dizer "passou"
+sobre uma conferência que não aconteceu.
+
+**A composição de hoje**, de referência: dos 244.797 da entrada, 136,1 kB
+(57%) são biblioteca de terceiros — `supabase` 52,2, `vendor` 42,0,
+`motion` 41,9. O código deste app na entrada é 103,0 kB: `index` 39,7,
+`useStore` 32,9, `css` 22,9, `socialService` 4,1, `helpers` 3,0,
+`colecaoService` 0,4.

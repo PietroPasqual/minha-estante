@@ -146,7 +146,7 @@ npm run format:check  # Prettier, só conferindo
 npm run typecheck     # tsc --noEmit sobre o JSDoc (jsconfig.json)
 npm run test:coverage # os testes com relatório de cobertura
 npm run build         # gera dist/
-npm run orcamento     # o peso do bundle contra o teto de orcamento.json
+npm run orcamento     # o peso da ENTRADA contra o teto de orcamento.json
 ```
 
 O **`npm run orcamento`** é uma trava, não um relatório: `orcamento.json`
@@ -154,6 +154,13 @@ guarda o teto em bytes gzipados e o que foi medido da última vez, e subir o
 teto exige escrever no próprio arquivo por que ele subiu. Num app que abre
 no celular, o peso é o número que escorrega em silêncio se ninguém o
 segurar.
+
+O que ele cobra é a **entrada** — os `/assets/*.js` e `*.css` que o
+`index.html` referencia, ou seja, o que o navegador baixa ao ABRIR. Até
+16/09/2026 ele cobrava a soma de `dist/assets` inteira, e isso premiava o
+contrário do que se quer: adiar uma tela com `lazy()` não movia o número.
+A soma da pasta continua impressa ao lado do veredito, porque "quanto
+código existe" não deixou de importar — ver o item 28 do `PENDENTE.md`.
 
 O GitHub Actions (`.github/workflows/ci.yml`) roda tudo na ordem —
 `npm ci`, `npm audit --omit=dev --audit-level=high`, lint, formatação,

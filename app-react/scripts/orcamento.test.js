@@ -121,14 +121,25 @@ describe("o teto vem do arquivo próprio", () => {
   // é pior que não ter trava, porque parece que tem.
   it("recusa um orçamento sem teto utilizável", () => {
     const ruim = join(pasta, "vazio.json");
-    writeFileSync(ruim, JSON.stringify({ teto_gzip_bytes: 0 }));
+    writeFileSync(ruim, JSON.stringify({ teto_entrada_gzip_bytes: 0 }));
     expect(() => lerTeto(ruim)).toThrow(/teto/);
 
-    writeFileSync(ruim, JSON.stringify({ teto_gzip_bytes: "muito" }));
+    writeFileSync(ruim, JSON.stringify({ teto_entrada_gzip_bytes: "muito" }));
     expect(() => lerTeto(ruim)).toThrow(/teto/);
 
     writeFileSync(ruim, JSON.stringify({ outra_coisa: 1 }));
     expect(() => lerTeto(ruim)).toThrow(/teto/);
+  });
+
+  // ---------- o caso que motivou trocar o NOME do campo ----------
+  // O teto da pasta é ~40% maior que o da entrada. Um orcamento.json de
+  // antes de 16/09/2026, lido por este código, afrouxaria a trava em
+  // quase 100 kB — e passaria, porque o número é válido. Estourar é o
+  // comportamento certo: o campo velho descreve outra coisa.
+  it("o campo antigo não vale como teto de entrada", () => {
+    const velho = join(pasta, "velho.json");
+    writeFileSync(velho, JSON.stringify({ teto_gzip_bytes: 348000 }));
+    expect(() => lerTeto(velho)).toThrow(/teto/);
   });
 });
 
@@ -187,19 +198,32 @@ describe("medir o que o navegador baixa ao abrir", () => {
 });
 
 describe("o relatório com os dois números", () => {
-  it("diz quanto do total é a entrada", () => {
+  // ---------- quem é cobrado e quem é contexto ----------
+  // A troca de 16/09/2026 inverteu os papéis: o veredito passou a ser
+  // sobre a ENTRADA, e a soma da pasta virou a linha de baixo. Este
+  // teste guarda a inversão, e não só a presença dos dois números — com
+  // um teto entre os dois valores, só uma das leituras passa.
+  it("o veredito é sobre a entrada, e a pasta é contexto", () => {
     const { arquivos, total } = medirPasta(pasta);
-    const texto = relatorio({ arquivos, total, teto: total + 1000, entrada: medirEntrada(dist) });
-    expect(texto).toMatch(/é o que o navegador baixa ao ABRIR/);
-    expect(texto).toMatch(/3 arquivos/);
+    const entrada = medirEntrada(dist);
+    // Entre os dois de propósito: passa como entrada, reprovaria como pasta.
+    const teto = Math.floor((entrada.total + total) / 2);
+    const texto = relatorio({ arquivos, total, teto, entrada });
+    expect(texto, "o veredito não é sobre a entrada").toMatch(/sobram/);
+    expect(texto).not.toMatch(/passou o teto/);
+    expect(texto, "a soma da pasta sumiu do relatório").toMatch(/A pasta inteira soma/);
   });
 
-  // O relatório é mais velho que esta medição, e quem o chama sem ela
-  // (o teste acima, e qualquer script de fora) não pode quebrar.
-  it("sem a medição da entrada, sai como sempre saiu", () => {
+  // ---------- sem entrada não há veredito ----------
+  // O `medirEntrada` devolve nulo quando não há `index.html`. Cair no
+  // total nesse caso seria conferir a coisa errada contra um teto que
+  // não é dela; ficar calado seria pior ainda. O relatório diz, e o
+  // comando sai 1 (ver o rodapé do orcamento.js).
+  it("sem a medição da entrada, diz que não conferiu", () => {
     const { arquivos, total } = medirPasta(pasta);
     const texto = relatorio({ arquivos, total, teto: total + 1000 });
-    expect(texto).not.toMatch(/ABRIR/);
-    expect(texto).toMatch(/Os 5 maiores:/);
+    expect(texto).toMatch(/não foi conferido/);
+    expect(texto).not.toMatch(/sobram/);
+    expect(texto).toMatch(/Os 5 maiores da pasta:/);
   });
 });

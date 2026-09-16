@@ -1,9 +1,19 @@
 {
-  "teto_gzip_bytes": 348000,
+  "teto_entrada_gzip_bytes": 252000,
+  "regua": "os /assets/*.js e *.css que o index.html referencia, gzip nível 9 — ver scripts/orcamento.js",
   "medido_em": "2026-09-16",
-  "medido_gzip_bytes": 342558,
-  "regua": "soma de dist/assets, gzip nível 9 — ver scripts/orcamento.js",
+  "medido_entrada_gzip_bytes": 244797,
+  "medido_pasta_gzip_bytes": 342558,
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo vai no commit que a sobe",
+  "por_que_a_regua_passou_a_ser_a_entrada": [
+    "A régua antiga somava dist/assets INTEIRA, pedaço adiado incluído, e o defeito estava medido e escrito desde 16/09/2026: entre duas entregas o total subiu 9,1 kB enquanto o que o navegador baixa ao ABRIR subiu 2,2. A trava tratava como iguais um kilobyte que todo mundo paga e um que quase ninguém paga.",
+    "O efeito era o oposto do desejado. Adiar uma tela com lazy() — o conselho que este repositório dá a si mesmo em vários lugares — não movia o número, então a resposta certa para toda feature adiada continuava sendo 'sobe o teto'. Uma trava que diz sempre sim.",
+    "O teto de 252.000 sai de 244.797 medidos hoje, com 7.203 de folga. É a mesma ordem das subidas anteriores (7.533 na de 348.000, ~6.800 na de 332.000) e pelo mesmo motivo escrito lá: teto colado no valor de hoje quebra na primeira correção de bug, e teto que sobe duas vezes deixa de ser teto.",
+    "A folga é para a Fase 2 da personalização, cujas telas pesadas (editor de ordem, depoimentos, retrospectiva) entram adiadas e por isso quase não tocam este número. O que toca é o que é COMPARTILHADO: o componente Avatar, o que crescer em styles/index.css e o que entrar no useStore. Cada etapa reporta o próprio custo.",
+    "O QUE ISTO ABRE MÃO, e é consciente: um pedaço adiado pode crescer sem limite sem a trava dizer nada. Foi a escolha — UM teto, sobre o número que descreve o custo de abrir o site. Dois tetos seriam duas decisões, e a segunda não foi tomada. O que mantém o crescimento visível é o relatório, que imprime a soma da pasta ao lado do veredito em toda execução.",
+    "De referência, a composição de hoje: dos 244.797 da entrada, 136,1 kB (57%) são biblioteca de terceiros — supabase 52,2, vendor 42,0, motion 41,9. O código deste app na entrada é 103,0 kB: index 39,7, useStore 32,9, css 22,9, socialService 4,1, helpers 3,0, colecaoService 0,4.",
+    "O campo mudou de NOME junto com o significado (teto_gzip_bytes -> teto_entrada_gzip_bytes). Um orcamento.json antigo tem um número ~40% maior; lido como teto de entrada, ele afrouxaria a trava em quase 100 kB em silêncio. Com o nome novo, o arquivo velho estoura no lerTeto."
+  ],
   "por_que_subiu_para_348000": [
     "Duas entregas, e a primeira passou despercebida. O PR #290 reorganizou as Configurações em índice e seis painéis e gastou 4.768 bytes; ninguém reparou, e o teto ficou vermelho a partir dali. A personalização da estante (cor de destaque de uma paleta curada, vitrine de até quatro destaques, o selo de título em seis telas da aba Social) põe 4.534 por cima.",
     "Medido com a régua deste arquivo, gzip nível 9, nos três commits: 331.165 bytes em 7422889 (antes do #290), 335.933 em d59c284 (com ele), 340.467 com a personalização. O #290 foi INVESTIGADO em 16/09 antes de esta subida ser escrita, porque 4,7 kB para reorganizar uma tela cheirava a duplicação: não é. São 3,1 kB no pedaço do Perfil (os seis painéis, o termos.js com 171 linhas de índice de busca, o useSalvarConta.js) e o resto em migalhas espalhadas.",
