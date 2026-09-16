@@ -91,8 +91,8 @@ fato que precisa de dono.
 | os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
-| o bundle cabe no teto do `orcamento.json` | **sim, desde 16/09** — 332,5 kB contra um teto de 339,8, que subiu naquele dia | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 25 |
-| o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a segunda linha do relatório | 25 |
+| a ENTRADA cabe no teto do `orcamento.json` | **sim** — 239,1 kB contra um teto de 246,1, com 7,0 de folga. Desde 16/09 é ela que o teto cobra, e não a pasta | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a primeira linha do relatório | 25, 28 |
+| quanto código existe ao todo | 334,5 kB em 53 arquivos. **Não é cobrado por teto nenhum** — a diferença para a entrada é pedaço adiado, e isso foi escolha registrada no `orcamento.json` | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a segunda linha do relatório | 28 |
 | o CI consegue alugar runner | **não** — `runner_id: 0`, 0 steps, 3 s, desde 13/09/2026 | 16/09/2026 | abrir a última execução em Actions e olhar se algum step aparece | 26, e toda linha deste arquivo que diga "verificado no CI" |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
@@ -1961,3 +1961,201 @@ em vermelho.
 **O que NÃO mudou, de propósito:** o `--blue`, o `--green` e o `--gold`,
 que são a outra metade do sistema de significado (Começar, Finalizado,
 destaque dourado). Mexer neles não foi pedido e não foi feito.
+
+---
+
+## 28. ~~A régua do bundle cobrava o número errado~~ — TROCADA em 16/09/2026
+
+**O defeito, que já estava medido.** O teto somava `dist/assets` inteira,
+pedaço adiado incluído. Entre duas entregas o total subiu 9,1 kB
+enquanto o que o navegador baixa ao ABRIR subiu 2,2 — a trava tratava
+como iguais um kilobyte que todo mundo paga e um que quase ninguém paga.
+
+O efeito era o oposto do desejado: adiar uma tela com `lazy()` — o
+conselho que este repositório dá a si mesmo em vários lugares — não
+movia o número, então a resposta certa para toda feature adiada
+continuava sendo "sobe o teto". Uma trava que diz sempre sim.
+
+**O que mudou.** Quem passa ou não passa agora é a **entrada**: os
+`/assets/*.js` e `*.css` que o `index.html` referencia. A soma da pasta
+continua medida e impressa em todo relatório, porque ela responde
+"quanto código existe" e isso não deixou de importar — só deixou de ser
+o que a trava cobra.
+
+```
+Entrada em 239,1 kB (gzip -9); teto de 246,1 kB, sobram 7,0 kB.
+A pasta inteira soma 334,5 kB em 53 arquivos; a diferença é pedaço
+adiado, que o teto não cobra.
+```
+
+**O teto de 252.000** sai de 244.797 medidos, com 7.203 de folga — a
+mesma ordem das subidas anteriores (7.533 na de 348.000, ~6.800 na de
+332.000) e pelo mesmo motivo escrito lá: teto colado no valor de hoje
+quebra na primeira correção de bug.
+
+**O campo mudou de NOME junto com o significado**
+(`teto_gzip_bytes` → `teto_entrada_gzip_bytes`), e não foi economia de
+digitação. Um `orcamento.json` de antes tem um número ~40% maior; lido
+como teto de entrada, ele afrouxaria a trava em quase 100 kB **e
+passaria**, porque o número é válido. Com o nome novo o arquivo velho
+estoura no `lerTeto`, que é o jeito certo de um esquecimento virar erro.
+Tem teste próprio.
+
+**O que isto abre mão, e é consciente:** um pedaço adiado pode crescer
+sem limite sem a trava dizer nada. Foi a escolha — UM teto, sobre o
+número que descreve o custo de abrir o site. Dois tetos seriam duas
+decisões, e a segunda não foi tomada. O que mantém o crescimento
+visível é o relatório, que imprime os dois lado a lado toda vez.
+
+**Um caso que não existia antes:** build sem `index.html`. O
+`medirEntrada` devolve nulo, e aí não há o que cobrar. O comando **sai
+1** e diz "não foi conferido" — cair no total seria conferir a coisa
+errada contra um teto que não é dela, e sair 0 seria dizer "passou"
+sobre uma conferência que não aconteceu.
+
+**A composição de hoje**, de referência: dos 244.797 da entrada, 136,1 kB
+(57%) são biblioteca de terceiros — `supabase` 52,2, `vendor` 42,0,
+`motion` 41,9. O código deste app na entrada é 103,0 kB: `index` 39,7,
+`useStore` 32,9, `css` 22,9, `socialService` 4,1, `helpers` 3,0,
+`colecaoService` 0,4.
+
+---
+
+## 29. ~~A Fase 2 da personalização espera o `perfil-fase-2.sql`~~ — RODADO em 16/09/2026
+
+**Rodado por você no painel, em 16/09/2026.** O relatório veio com tudo
+no lugar: `10 de 10` colunas, `11 travas`, `3 de 3` chaves estrangeiras,
+`5 de 5` funções, e os três contadores de uso em zero — que é o esperado
+enquanto o app que usa estas colunas não está no ar.
+
+**O banco está pronto e o app atual continua igual.** As dez colunas são
+anuláveis e nulo quer dizer "como era antes". Quem abrir o site hoje não
+vê diferença nenhuma.
+
+<details>
+<summary>O que ele criou, e o que fazer se precisar rodar de novo</summary>
+
+**Uma colada só.** Ao contrário do `aparencia-perfil.sql`, este **não
+apaga dado nenhum**, então não precisa do corte em dois.
+
+```
+Painel › SQL Editor › cole o arquivo inteiro › Run › leia o relatório
+```
+
+Ou, do terminal:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/perfil-fase-2.sql
+```
+
+**As dez colunas, todas em `perfis` e todas anuláveis:**
+
+| coluna | trava no banco |
+|---|---|
+| `banner_url` | ≤ 500 caracteres e só URL do bucket `banners` deste projeto |
+| `moldura` | id dentro da lista fechada de 8 |
+| `insignias` | `text[]`, ≤ 3, sem repetidos, cada um id de conquista válido |
+| `status_emoji` | 1 a 48 bytes, sem letra, número ou espaço |
+| `status_texto` | 1 a 60 caracteres, sem quebra de linha |
+| `status_expira_em` | obrigatório se houver texto ou emoji; ≤ 7 dias à frente |
+| `lendo_agora` | FK para `obras(id)` `on delete set null` |
+| `obra_da_vez` | idem |
+| `lista_destaque` | FK para `colecoes(share_id)` `on delete set null` |
+| `ordem_modulos` | `text[]`, sem repetidos, cada id na lista fechada de 14 |
+
+**Nenhuma política de RLS nova.** As colunas entram sob a política de
+update que já existe (`auth.uid() = user_id`), e o `provas.sql` confere
+que a conta B não personaliza o perfil de A.
+
+**Três decisões que fugiram do enunciado, e o porquê:**
+
+1. **FK em vez de gatilho** para "apagar a obra zera a coluna". O
+   `on delete set null` faz isso nativamente, não custa por linha em
+   `obras` (que é apagada em lote na importação) e ainda garante que o
+   uuid aponta para obra existente — o que gatilho de exclusão nenhum
+   garantiria.
+2. **Emoji com teto de 48 bytes, e não 16.** O enunciado pedia 16; o
+   Postgres descartável recusou 👨‍👩‍👧, que tem 18. Medido: 📖 = 4,
+   👍🏾 = 8, 🏳️‍🌈 = 14, 👨‍👩‍👧 = 18, 👨‍👩‍👧‍👦 = 25,
+   👩🏻‍❤️‍💋‍👨🏿 = 35. Com 16 o campo recusaria emoji legítimo.
+   "Exatamente um grafema" **não existe em SQL** e fica no app, com
+   `Intl.Segmenter`; o banco barra o abuso (letra, número, espaço, e 20
+   emoji seguidos).
+3. **`lista_destaque` precisa de filtro na LEITURA, e não só da trava.**
+   A trava garante "era sua e era pública quando você escolheu".
+   Despublicar depois não desfaz — a linha de `colecoes` continua viva
+   de propósito, para o link antigo voltar a funcionar. Quem esconde é a
+   leitura, na Etapa 1.3.
+
+**Conferido num Postgres 16 descartável** montado pelo
+`instalacao/instalar.sh` desta mesma árvore: o arquivo roda limpo, roda
+duas vezes sem reclamar, as 15 travas recusam o que devem e aceitam o
+que devem, apagar a obra não deixa uuid órfão, e a conta B não escreve
+em A. O `instalacao/provas.sql` ganhou esses casos e passa numa
+instalação limpa do zero.
+
+</details>
+
+---
+
+## 30. A leitura pública da Fase 2 espera o `perfil-fase-2-leitura.sql` — **PENDENTE, e a ORDEM importa**
+
+**Uma colada só, e não apaga dado nenhum.** Troca a `aparencia_publica`
+de `returns table` para `returns jsonb` e cria a
+`estatisticas_publicas`.
+
+```
+Painel › SQL Editor › cole o arquivo inteiro › Run › leia o relatório
+```
+
+**⚠️ O app novo tem de estar no ar ANTES deste arquivo.** O
+`create or replace` do Postgres **não** muda o tipo de retorno de uma
+função — é preciso `drop` e `create`, e entre os dois há uma janela de
+segundos em que a estante pública de todo mundo responde erro.
+
+O `publicaService.js` já aceita **os dois formatos** (o array de uma
+linha da função velha e o objeto da nova), com teste próprio em
+`aparencia-publica-dois-formatos.test.js`. Então:
+
+| ordem | o que acontece |
+|---|---|
+| app → SQL | ✅ só a janela de segundos do próprio `drop/create` |
+| SQL → app | ❌ a estante pública quebra até alguém publicar o app |
+
+**O relatório do fim** deve vir assim:
+
+```
+aparencia_devolve | estatisticas             | anon_le_aparencia | anon_le_estatisticas
+------------------+--------------------------+-------------------+---------------------
+jsonb             | 1 função de estatísticas | t                 | f
+```
+
+O `anon_le_estatisticas` **falso** é o certo: quem abre pelo `?share=`
+não tem sessão, e a `pode_ver_estante` exige uma. Foi decisão sua na
+Etapa 0 — abrir exceção para o link significaria uma segunda porta com
+regra de visibilidade própria, e duas regras divergem.
+
+**O que a `estatisticas_publicas` devolve:** `total_capitulos`,
+`total_episodios`, `maior_maratona` e `maior_maratona_dia`. Números, e
+nunca uma linha de `leituras` — que é histórico privado, com uma linha
+por capítulo e hora, e continua fechada.
+
+**O fuso é argumento, e não detalhe.** O app calcula o dia com
+`diaLocal()`, que usa o relógio do navegador; agrupar por
+`date(created_at)` daria UTC. Medido no Postgres descartável: as mesmas
+leituras dão **10/03 em UTC e 09/03 em São Paulo**. Sem o argumento, a
+conta do banco e a do app discordariam para todo mundo que lê à noite no
+Brasil. Fuso inválido levanta exceção de propósito — um `coalesce` para
+UTC devolveria número errado em silêncio.
+
+**Duas coisas que a tabela real corrigiu no que eu tinha escrito:** a
+coluna é `created_at` (eu tinha escrito `criado_em`), e `delta` já tem
+`CHECK (delta > 0)` — então "delta negativo" não é caso de uso corrente,
+e o `having` que sobrou é cinto de segurança para dado antigo, porque a
+constraint é `NOT VALID` e nunca foi conferida contra o que já estava lá.
+
+**Conferido num Postgres 16 descartável:** roda limpo, roda duas vezes,
+o dono lê o próprio, estranho com estante pública lê, estranho com
+estante privada recebe zero, e o `anon` é **recusado na porta**
+("permission denied for function"). O `provas.sql` ganhou os casos e
+passa numa instalação limpa do zero.

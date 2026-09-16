@@ -4,6 +4,7 @@ import * as social from "../../services/socialService";
 import NomeComSelo from "../../components/NomeComSelo";
 import { estiloDeAcento } from "../../lib/paletaPerfil";
 import "./social.css";
+import Avatar from "../../components/Avatar";
 
 // ---------- Gente com gosto parecido ----------
 // Até aqui, o único jeito de achar alguém no app era digitar o @nick de
@@ -74,13 +75,7 @@ export default function SugestoesCard() {
               className="sugestao-quem"
               onClick={() => abrirPerfilAmigo(p.user_id, nome)}
             >
-              <span className="sugestao-avatar" aria-hidden="true">
-                {p.avatar_url ? (
-                  <img src={p.avatar_url} alt="" />
-                ) : (
-                  <span>{nome.slice(0, 1).toUpperCase()}</span>
-                )}
-              </span>
+              <Avatar classe="sugestao-avatar" url={p.avatar_url} nome={nome} />
               <span className="sugestao-texto">
                 <NomeComSelo nome={nome} titulo={info.titulo || null} classeNome="sugestao-nome" />
                 {/* O número é o que a função contou, e a frase diz

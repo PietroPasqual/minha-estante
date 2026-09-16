@@ -194,10 +194,7 @@ describe("o token que a paleta pinta", () => {
   it("`.tem-acento` existe nos três contextos de tema", () => {
     expect(corpoDe(".tem-acento")).toMatch(/--acento:/);
     expect(
-      corpoDe(
-        ':root:not([data-theme="light"]) .tem-acento',
-        "@media (prefers-color-scheme: dark)"
-      )
+      corpoDe(':root:not([data-theme="light"]) .tem-acento', "@media (prefers-color-scheme: dark)")
     ).toMatch(/--acento:/);
     expect(corpoDe(':root[data-theme="dark"] .tem-acento')).toMatch(/--acento:/);
   });

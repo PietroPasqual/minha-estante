@@ -3,6 +3,7 @@ import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
 import { IconPerfil, IconTrofeu } from "../../components/Icons";
 import Modulo from "./Modulo";
+import Avatar from "../../components/Avatar";
 
 // ---------- Amigos reais: foto, nome e um atalho pro perfil ----------
 // Só "ver perfil": conversar e ver a estante são coisas da aba Social,
@@ -48,9 +49,11 @@ export default function AmigosCard() {
             const avatarUrl = nomes[uid]?.avatarUrl;
             return (
               <div className="perfil-friend-card" key={a.id}>
-                <div className="perfil-avatar-circle perfil-avatar-sm" aria-hidden="true">
-                  {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
-                </div>
+                <Avatar
+                  classe="perfil-avatar-circle perfil-avatar-sm"
+                  url={avatarUrl}
+                  nome={nome}
+                />
                 <div className="perfil-friend-info">
                   <span className="perfil-friend-nome">{nome}</span>
                 </div>

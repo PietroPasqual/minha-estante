@@ -33,7 +33,7 @@ const FOLHAS = [
 ];
 
 const regras = FOLHAS.flatMap((f) =>
-  analisarCss(readFileSync(resolve(process.cwd(), f), "utf8")).map((r) => ({ ...r, folha: f })),
+  analisarCss(readFileSync(resolve(process.cwd(), f), "utf8")).map((r) => ({ ...r, folha: f }))
 );
 
 // ---------- o status de leitura ----------
@@ -101,10 +101,10 @@ describe("o vermelho semântico não é do acento de ninguém", () => {
     const corpo = corpoDe(sel);
     expect(corpo, `${sel} sumiu do CSS — se foi renomeado, renomeie aqui também`).not.toBe("");
     expect(corpo, `${sel} é status ou perigo: a cor não pode ser a que a pessoa escolheu`).toMatch(
-      /var\(--red(-rgb)?\)|rgba\(226/,
+      /var\(--red(-rgb)?\)|rgba\(226/
     );
     expect(corpo, `${sel} virou --acento e deixou de significar o que significava`).not.toMatch(
-      /var\(--acento/,
+      /var\(--acento/
     );
   });
 });
@@ -136,7 +136,7 @@ describe("nenhuma regra nova de perigo ou status cai no acento", () => {
       suspeitas,
       "seletor com cara de perigo/status usando --acento. Se ele for mesmo " +
         "identidade, acrescente-o a EXCECOES com o motivo:\n" +
-        suspeitas.join("\n"),
+        suspeitas.join("\n")
     ).toEqual([]);
   });
 });
@@ -168,7 +168,7 @@ describe("texto em cima do acento vem do token", () => {
     expect(
       literais,
       "fundo de acento com cor de texto escrita à mão — use var(--sobre-acento):\n" +
-        literais.join("\n"),
+        literais.join("\n")
     ).toEqual([]);
   });
 });

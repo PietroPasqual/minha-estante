@@ -9,6 +9,7 @@ import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
+import Avatar from "../../components/Avatar";
 
 const LIMITE = 280;
 
@@ -128,9 +129,7 @@ export default function ComentariosModal() {
                   style={estiloDeAcento(cor)}
                   key={c.id}
                 >
-                  <span className="feed-avatar feed-avatar-sm" aria-hidden="true">
-                    {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
-                  </span>
+                  <Avatar classe="feed-avatar feed-avatar-sm" url={avatarUrl} nome={nome} />
                   <div className="feed-comentario-corpo">
                     <p className="feed-comentario-cabeca">
                       <NomeComSelo

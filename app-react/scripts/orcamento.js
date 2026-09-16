@@ -13,13 +13,30 @@ import { pathToFileURL } from "node:url";
 // Um projeto que cuida do próprio peso não devia ganhar uma dependência
 // para medir peso. `zlib` e `fs` já vêm no Node, e a conta é uma soma.
 //
-// ---------- o número não é o que o navegador baixa ----------
-// Ele é uma RÉGUA, não uma promessa: o Cloudflare comprime com os
-// parâmetros dele (e hoje serve Brotli para quase todo mundo, que é
-// menor), e ninguém baixa os 29 arquivos de uma vez — metade é pedaço
-// adiado que só chega se a pessoa abrir aquela tela.
+// ---------- o teto cobra a ENTRADA, e isso mudou em 16/09/2026 ----------
+// Até aqui ele cobrava a soma de `dist/assets` inteira. O defeito estava
+// medido e escrito: entre duas entregas o total subiu 9,1 kB enquanto o
+// que o navegador baixa ao abrir subiu 2,2. A trava tratava como iguais
+// um kilobyte que todo mundo paga e um que quase ninguém paga — e o
+// efeito era o contrário do desejado, porque dividir o código em pedaços
+// adiados não movia o número. Uma trava que não recompensa a coisa certa
+// é uma trava que se aprende a ignorar.
 //
-// O que importa é a COMPARABILIDADE: mesma pasta, mesmo nível de
+// Agora quem passa ou não passa é a entrada. A soma da pasta continua
+// medida e impressa em todo relatório, porque ela responde "quanto
+// código existe" e isso não deixou de importar.
+//
+// ---------- o que isso abre mão, e é consciente ----------
+// Um pedaço adiado pode crescer sem limite sem a trava dizer nada. Foi a
+// escolha: UM teto, sobre o número que descreve o custo de abrir o site.
+// Dois tetos seriam duas decisões, e a segunda não foi tomada. O total
+// impresso é o que mantém o crescimento visível — quem ler o relatório
+// vê os dois números lado a lado.
+//
+// ---------- nenhum dos dois é o que o navegador realmente baixa ----------
+// São RÉGUAS, não promessas: o Cloudflare comprime com os parâmetros
+// dele (e hoje serve Brotli para quase todo mundo, que é menor). O que
+// importa é a COMPARABILIDADE: mesmo critério, mesmo nível de
 // compressão, dois commits diferentes. Por isso o nível é fixado em 9 e
 // não deixado no padrão, que já mudou de valor entre versões do Node.
 export const NIVEL = 9;
@@ -43,26 +60,14 @@ export function medirPasta(pasta) {
   return { arquivos, total: arquivos.reduce((soma, a) => soma + a.gzip, 0) };
 }
 
-// ---------- o segundo número: o que alguém BAIXA ao abrir ----------
-// A soma da pasta responde "quanto código existe", e é ela que o teto
-// cobra. Só que ninguém baixa a pasta: metade dela é pedaço adiado, que
-// só desce para quem abre aquela tela.
+// ---------- o número que o teto cobra: o que alguém BAIXA ao abrir ----------
+// A soma da pasta responde "quanto código existe"; esta responde "quanto
+// custa abrir o site". Ninguém baixa a pasta: metade dela é pedaço
+// adiado, que só desce para quem abre aquela tela.
 //
-// Medido em 16/09/2026, a diferença deixou de ser detalhe: entre duas
-// entregas o total subiu 9,1 kB e a entrada subiu 2,2. As duas coisas
-// eram chamadas pelo mesmo nome, e a trava tratava como iguais um
-// kilobyte que todo mundo paga e um que quase ninguém paga.
-//
-// O efeito disso é o contrário do que se quer: dividir o código em
-// pedaços — o conselho que este repositório dá a si mesmo em vários
-// lugares — não move o número. Uma trava que não recompensa a coisa
-// certa é uma trava que se aprende a ignorar.
-//
-// ---------- e por que ela NÃO entra no passa/não-passa ----------
-// Porque um segundo teto seria uma segunda decisão, e ela não foi
-// tomada. Este número é um RELATÓRIO: ele informa, e quem decide o que
-// fazer com ele é gente. Transformá-lo em trava sem ninguém escolher o
-// valor seria inventar uma regra escondida numa função de medir.
+// ---------- e desde 16/09/2026 é ELA que o teto cobra ----------
+// A decisão que faltava foi tomada: o valor do teto está escrito no
+// `orcamento.json`, em `teto_entrada_gzip_bytes`, com o motivo ao lado.
 //
 // ---------- o que conta como "entrada" ----------
 // O que o `index.html` referencia por `src` ou `href` dentro de
@@ -117,37 +122,47 @@ export function conferir({ total, teto }) {
     // abrir mais nada.
     texto:
       folga >= 0
-        ? `Bundle em ${emKb(total)} (gzip -${NIVEL}); teto de ${emKb(teto)}, sobram ${emKb(folga)}.`
-        : `Bundle em ${emKb(total)} (gzip -${NIVEL}) passou o teto de ${emKb(teto)} em ${emKb(-folga)}.`,
+        ? `Entrada em ${emKb(total)} (gzip -${NIVEL}); teto de ${emKb(teto)}, sobram ${emKb(folga)}.`
+        : `Entrada em ${emKb(total)} (gzip -${NIVEL}) passou o teto de ${emKb(teto)} em ${emKb(-folga)}.`,
   };
 }
 
+/**
+ * O veredito primeiro, o contexto depois.
+ *
+ * `entrada` é o número cobrado; `total` é a soma da pasta, que segue
+ * impressa porque é ela que mostra um pedaço adiado engordando — o que o
+ * teto, de propósito, deixou de cobrar.
+ *
+ * Sem `entrada` (build sem `index.html`) não há o que cobrar, e o
+ * relatório diz isso em vez de cair no total em silêncio: uma trava que
+ * se desarma sozinha e não avisa é pior que não ter trava.
+ */
 export function relatorio({ arquivos, total, teto, quantos = 5, entrada = null }) {
   const maiores = arquivos.slice(0, quantos).map((a) => `  ${emKb(a.gzip).padStart(9)}  ${a.nome}`);
-  // A linha da entrada vem LOGO ABAIXO do veredito, e não no rodapé:
-  // ela é o contexto de quem acabou de ler "passou o teto em 8 kB" e
-  // precisa saber se aquilo caiu no colo de quem abre o site ou no de
-  // quem abre Configurações.
-  const daEntrada = entrada
+  const veredito = entrada
     ? [
-        `Destes, ${emKb(entrada.total)} é o que o navegador baixa ao ABRIR ` +
-          `(${entrada.arquivos.length} arquivos); o resto é pedaço adiado.`,
+        conferir({ total: entrada.total, teto }).texto,
+        `A pasta inteira soma ${emKb(total)} em ${arquivos.length} arquivos; ` +
+          `a diferença é pedaço adiado, que o teto não cobra.`,
       ]
-    : [];
-  return [
-    conferir({ total, teto }).texto,
-    ...daEntrada,
-    "",
-    `Os ${quantos} maiores:`,
-    ...maiores,
-  ].join("\n");
+    : [`Sem index.html: não deu para medir a entrada, e o teto não foi conferido.`];
+  return [...veredito, "", `Os ${quantos} maiores da pasta:`, ...maiores].join("\n");
 }
 
 // ---------- o teto mora num arquivo próprio ----------
 // E não escondido no YAML do CI: subir o teto tem de ser uma linha
 // visível no diff, com o motivo no commit que a sobe.
+//
+// O campo mudou de nome junto com o que ele cobra
+// (`teto_gzip_bytes` -> `teto_entrada_gzip_bytes`), e não foi economia de
+// digitação: um `orcamento.json` antigo, com o teto da PASTA, tem um
+// número ~40% maior. Se o campo tivesse o mesmo nome, ele seria lido
+// como teto de entrada e a trava passaria a aceitar quase 100 kB a mais
+// sem ninguém perceber. Com o nome novo, o arquivo velho estoura aqui —
+// que é o jeito certo de um esquecimento virar erro.
 export function lerTeto(caminho) {
-  const { teto_gzip_bytes: teto } = JSON.parse(readFileSync(caminho, "utf8"));
+  const { teto_entrada_gzip_bytes: teto } = JSON.parse(readFileSync(caminho, "utf8"));
   if (!Number.isFinite(teto) || teto <= 0)
     throw new Error(`orçamento sem teto utilizável: ${JSON.stringify(teto)}`);
   return teto;
@@ -161,5 +176,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { arquivos, total } = medirPasta(PASTA_PADRAO);
   const entrada = medirEntrada(DIST_PADRAO);
   console.log(relatorio({ arquivos, total, teto, entrada }));
-  if (!conferir({ total, teto }).ok) process.exit(1);
+  // Sem entrada não há veredito, e sair 0 seria dizer "passou" sobre uma
+  // conferência que não aconteceu. Sai 1 — o relatório logo acima já
+  // explicou o porquê.
+  if (!entrada || !conferir({ total: entrada.total, teto }).ok) process.exit(1);
 }

@@ -15,6 +15,7 @@ import "../perfil/perfil.css";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
+import Avatar from "../../components/Avatar";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
 const TIPOS_MANGA = ["manga", "livro"];
@@ -262,13 +263,7 @@ export default function PerfilAmigo() {
       <section className="perfil-card">
         <span className="perfil-handle">Leitor</span>
         <div className="perfil-hero-top">
-          <div className="perfil-avatar" aria-hidden="true" style={{ cursor: "default" }}>
-            {info.avatarUrl ? (
-              <img src={info.avatarUrl} alt="" />
-            ) : (
-              <span>{nome.slice(0, 1).toUpperCase()}</span>
-            )}
-          </div>
+          <Avatar classe="perfil-avatar nao-clicavel" url={info.avatarUrl} nome={nome} />
           <div>
             <h2 className="perfil-hero-nome display">
               <NomeComSelo

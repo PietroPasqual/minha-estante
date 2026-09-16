@@ -5,6 +5,7 @@ import { tipoDe } from "../../lib/helpers";
 import FeedPostCorpo from "./FeedPostCorpo";
 import NomeComSelo from "../../components/NomeComSelo";
 import { estiloDeAcento } from "../../lib/paletaPerfil";
+import Avatar from "../../components/Avatar";
 
 const ABAS = [
   { id: "para-voce", label: "Para você" },
@@ -154,15 +155,11 @@ export default function FeedCard() {
           mesmo com o feed vazio ou ainda carregando — a pessoa não
           precisa esperar nada acontecer para poder publicar algo. */}
       <button type="button" className="feed-compor" onClick={() => abrirNovoPost()}>
-        <span className="feed-avatar" aria-hidden="true">
-          {perfil && perfil.avatar_url ? (
-            <img src={perfil.avatar_url} alt="" />
-          ) : (
-            nomeDe(user && user.id)
-              .slice(0, 1)
-              .toUpperCase()
-          )}
-        </span>
+        <Avatar
+          classe="feed-avatar"
+          url={perfil && perfil.avatar_url}
+          nome={nomeDe(user && user.id)}
+        />
         <span className="feed-compor-texto">No que você está pensando?</span>
       </button>
 
@@ -281,13 +278,7 @@ export default function FeedCard() {
                         className={`feed-post-head ${cor ? "tem-acento" : ""}`}
                         style={estiloDeAcento(cor)}
                       >
-                        <span className="feed-avatar" aria-hidden="true">
-                          {avatarUrl ? (
-                            <img src={avatarUrl} alt="" />
-                          ) : (
-                            nome.slice(0, 1).toUpperCase()
-                          )}
-                        </span>
+                        <Avatar classe="feed-avatar" url={avatarUrl} nome={nome} />
                         <div className="feed-post-quem">
                           <NomeComSelo
                             nome={nome}

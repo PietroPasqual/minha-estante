@@ -17,7 +17,8 @@ import {
 } from "./Icons";
 import { traduzir } from "../lib/i18n";
 import { nivelDe } from "../lib/marcos";
-import { nomeDeExibicao, inicialDe } from "../lib/helpers";
+import { nomeDeExibicao } from "../lib/helpers";
+import Avatar from "./Avatar";
 
 // ---------- Navegação lateral (PC) ----------
 // A coluna fixa à esquerda, acima de 1200px. É a resposta à tese do
@@ -441,9 +442,7 @@ export default function RailNav() {
         aria-expanded={menuContaAberto}
         aria-controls="menu-conta"
       >
-        <span className="rail-avatar" aria-hidden="true">
-          {perfil?.avatar_url ? <img src={perfil.avatar_url} alt="" /> : inicialDe(nome)}
-        </span>
+        <Avatar classe="rail-avatar" url={perfil?.avatar_url} nome={nome} />
         <span className="rail-eu">
           <span className="rail-nome">{nome}</span>
           {streak.atual > 0 && (
