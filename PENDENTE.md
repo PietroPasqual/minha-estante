@@ -20,7 +20,7 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem dezenove itens e a maioria já está riscada. Este
+A lista abaixo tem dezoito itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
 dezesseis seções para descobrir o que sobrou.
 
@@ -31,7 +31,6 @@ dezesseis seções para descobrir o que sobrou.
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
-| **Rodar o `notas-no-perfil.sql`** | você (editor do painel) | [23](#23-a-anotação-escolhida-aparece-no-perfil--o-sql-espera-execução) — sem ele a marca de publicar anotação não gruda |
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 
 
@@ -1500,7 +1499,7 @@ dizer nada a ninguém.
 
 ---
 
-## 23. A anotação escolhida aparece no perfil — o SQL espera execução
+## 23. ~~A anotação escolhida aparece no perfil~~ — RODADO, e o "33" é esperado
 
 `supabase/notas-no-perfil.sql`, novo. **Só o dono roda**, no editor SQL
 do painel. Aditivo, idempotente, sem `update` em linha nenhuma.
@@ -1542,15 +1541,35 @@ de ordem faria a versão de lá entrar por cima, e a anotação marcada
 nunca sairia do banco — sem erro nenhum, que é o pior jeito de falhar.
 Já registrado no `instalacao/ordem.txt`, no passo 8.6.1.
 
-**Conferência depois de rodar:** o relatório do próprio arquivo. A linha
-4 ("anotacoes publicadas neste banco") tem de sair **zero** — se não
-sair, alguém publicou por engano e o caminho de volta é
-`update public.obras_notas set publica = false`.
+**Rodado, e a linha 4 saiu 33 — leia isto antes de estranhar o número.**
 
-**Se ficar como está:** o botão existe na tela e não gruda. Quem marcar
-vai achar que publicou e não publicou — que é o lado seguro do erro,
-mas é um botão mentindo. Ou roda o SQL, ou o certo é tirar a marca da
-tela.
+O relatório do arquivo dizia que a linha 4 ("anotacoes publicadas neste
+banco") "tem de sair zero", partindo da premissa de que esta seria a
+PRIMEIRA vez que a coluna nasce neste banco. A premissa estava errada:
+a coluna e a função já existiam antes desta execução, criadas por uma
+sessão anterior (a que fez os PRs #292–#294, o botão "Mostrar esta
+anotação no meu perfil" e o "marcar todas de uma vez"). O `add column
+if not exists` desta rodada foi um no-op, e o 33 é o uso real acumulado
+desde que o recurso ficou no ar — confirmado com o dono da conta.
+
+**Por que dá para confiar nesse número, e não é sinal de vazamento.**
+Os dois caminhos de escrita em `estanteService.js` — `salvarNota` (uma
+por vez) e `marcarTodasAsNotas` (o botão de marcar todas) — detectam a
+ausência da coluna (`colunaPublicaAusente`, pelo erro 42703) e os DOIS
+se recusam a persistir `publica: true` sem ela: um descarta o campo e
+grava só o texto, o outro nem tenta e lança `ColunaPublicaAusente`. Não
+existe caminho no código que grave a marca com a coluna ausente — então
+as 33 só puderam ter sido escritas depois de a coluna já existir, o que
+prova que ela é anterior a esta execução, e não um efeito colateral
+dela.
+
+**As outras seis linhas do relatório vieram `ok`**, inclusive
+`obras_notas continua so do dono` e `estante_do_perfil fechada para
+anon`: a marca é pública só para quem já podia ver a estante, e o link
+`?share=` continua sem a anotação. Nada muda essas duas.
+
+**Não há reversão a fazer.** `update ... set publica = false` só cabe
+se alguém tivesse marcado por engano — não é o caso aqui.
 
 ---
 
