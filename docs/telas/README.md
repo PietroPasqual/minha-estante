@@ -263,3 +263,55 @@ atrás de um `aria-modal="true"`. Só o primeiro Tab entrava no diálogo.
 Corrigido no `useFocoPreso`, que agora leva o foco para a caixa ao abrir
 (a caixa, e não o primeiro botão: a ficha abre com Enter, e pousar numa
 ação faria o segundo Enter executá-la).
+
+---
+
+## A personalização da estante — `aparencia-*.jpg`
+
+Harness próprio: `capturar-aparencia.mjs`, ao lado. Ele existe separado
+do `capturar.mjs` porque a pergunta é outra. Aquele fotografa o app de
+UMA conta em várias larguras; este fotografa a MESMA pessoa vista de três
+lugares, e a pergunta que as fotos respondem é uma só:
+
+> A aparência que Ana escolheu aparece para quem visita — e o app de quem
+> visita continua o de sempre?
+
+As doze fotos são `aparencia-<tema>-<onde>-<tamanho>.jpg`, com `onde` em
+`dono`, `amigo` e `publica`, nos dois temas e em 360×800 e 1440×900.
+
+| onde | o que a foto mostra |
+|---|---|
+| `dono` | o Perfil de quem escolheu, que é onde ele confere como os outros o veem |
+| `amigo` | o mesmo perfil aberto por OUTRA conta, pela navegação da interface |
+| `publica` | a estante aberta por link, sem conta nenhuma |
+
+Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho
+do app, então qualquer lugar que não devia mudar de cor denuncia na foto.
+Nas doze, o cabeçalho, o menu de baixo, o rail e os botões do visitante
+continuam vermelhos.
+
+**O que as fotos pegaram, e nenhum dos testes pegava:**
+
+- `.tem-destaque .perfil-avatar-circle` era largo demais: o cartão "Quem
+  você acompanha" desenha um avatar por AMIGO, e todos ficavam com a cor
+  do dono da página. É a mesma regra de "cada card é de uma pessoa" que
+  vale no feed, e ela estava furada dentro do perfil. Corrigido, e agora
+  preso por teste (`perfil-sem-personalizacao.test.jsx`).
+- a vitrine de destaques, sem teto de largura, virava quatro pôsteres de
+  250px na estante pública a 1440 — lá o cartão atravessa a página
+  inteira, e no Perfil ele mora numa coluna estreita.
+- o selo do título cortava sem precisar: `max-width: 12ch` são ~60px,
+  porque `ch` é relativo aos 10px do próprio selo. "Maratonista" saía
+  "MARAT…" com meia linha sobrando ao lado.
+
+E dois defeitos do próprio harness, que valem ficar escritos porque são
+a forma de um harness mentir em verde: o dublê devolvia dois perfis em
+toda consulta, e o `.maybeSingle()` da leitura de aparência recusa
+resposta com duas linhas — a vitrine sumia e parecia defeito do app; e o
+toast do app cobria o "Ver perfil", então o clique morria em silêncio e
+a foto do amigo saía do perfil do próprio visitante. A conferência agora
+exige o "← Voltar", que só existe no perfil de outra pessoa.
+
+O `para-jpeg.mjs` converte os PNG para o JPEG de 720px que este
+diretório guarda — usando o Chromium que já tirou a foto, para o
+repositório não ganhar uma biblioteca de imagem.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { estantePublica } from "../../services/publicaService";
+import { estantePublica, aparenciaPublica } from "../../services/publicaService";
 import { registrarVisitaShare } from "../../services/socialService";
 import { fmtChap, tipoDe, statusLabel, tempoRel, totalLido } from "../../lib/helpers";
 import { combinaComBusca } from "../../lib/filtros";
@@ -7,6 +7,9 @@ import { tagsVisiveis } from "../../lib/arquivo";
 import { IconeTipo, IconEstrela } from "../../components/Icons";
 import Capa from "../../components/Capa";
 import Marca from "../../components/Marca";
+import NomeComSelo from "../../components/NomeComSelo";
+import DestaquesCard from "../perfil/DestaquesCard";
+import { estiloDeDestaque } from "../../lib/paletaPerfil";
 
 // ---------- Estante pública (?share=...) ----------
 // Aberta por link, sem login. Só leitura.
@@ -15,6 +18,11 @@ export default function EstantePublica({ shareId }) {
   const [dono, setDono] = useState("");
   const [estado, setEstado] = useState("carregando"); // carregando | ok | vazia
   const [busca, setBusca] = useState("");
+  // ---------- a aparência de quem é dono do link ----------
+  // `{}` é "sem nenhuma", e é o estado em que a tela fica se a função
+  // não existir (banco sem a migração) ou se o link estiver desligado —
+  // nos três casos a estante abre igual à de sempre.
+  const [aparencia, setAparencia] = useState({});
 
   // ---------- por que a busca é aqui, e não no banco ----------
   // A estante pública já desce INTEIRA numa chamada só (a
@@ -30,6 +38,26 @@ export default function EstantePublica({ shareId }) {
     () => (busca.trim() ? obras.filter((o) => combinaComBusca(o, busca, tagsVisiveis)) : obras),
     [obras, busca]
   );
+
+  // Consulta própria, e de propósito: a `estante_publica` devolve uma
+  // linha por obra, e pendurar quatro campos de perfil nela repetiria os
+  // quatro em cada uma das centenas. Ver a seção 5 do
+  // supabase/aparencia-perfil.sql.
+  //
+  // Falha em silêncio (o serviço devolve `null`): a estante é o que a
+  // pessoa veio ver, e não conseguir a cor não pode derrubá-la.
+  useEffect(() => {
+    let vivo = true;
+    // Carimbado com o `shareId`: dois links abertos em sequência não
+    // podem deixar a aparência do primeiro pintar o segundo.
+    aparenciaPublica(shareId).then((a) => vivo && setAparencia({ de: shareId, ...(a || {}) }));
+    return () => {
+      vivo = false;
+    };
+  }, [shareId]);
+
+  const daPessoa = aparencia.de === shareId ? aparencia : {};
+  const destaque = estiloDeDestaque(daPessoa.cor);
 
   useEffect(() => {
     let vivo = true;
@@ -52,7 +80,7 @@ export default function EstantePublica({ shareId }) {
   }, [shareId]);
 
   return (
-    <div id="app-view" className="publica">
+    <div id="app-view" className={`publica ${destaque ? "tem-destaque" : ""}`} style={destaque}>
       <header className="masthead">
         <div className="masthead-inner">
           <Marca />
@@ -61,9 +89,12 @@ export default function EstantePublica({ shareId }) {
               <span className="user-badge-label" id="user-badge-label">
                 Estante de
               </span>
-              <span id="user-name" className="display">
-                {dono || "…"}
-              </span>
+              <NomeComSelo
+                classeNome="display"
+                idNome="user-name"
+                nome={dono || "…"}
+                titulo={daPessoa.titulo || null}
+              />
             </span>
             <span className="spacer" />
             <span className="user-actions">
@@ -88,6 +119,11 @@ export default function EstantePublica({ shareId }) {
 
         {estado === "ok" && (
           <>
+            {/* As capas saem dos uuid resolvidos contra a lista que já
+                desceu — nenhum dado a mais viaja por causa da vitrine.
+                Obra apagada, arquivada ou desfavoritada não está na
+                lista, e o item some sozinho. */}
+            <DestaquesCard ids={daPessoa.destaques} obras={obras} />
             {/* ---------- 177.363 px de rolagem, e nenhuma busca ----------
                 Medido na maior estante pública do projeto: para chegar ao
                 fim dela era preciso rolar o equivalente a 46 telas de

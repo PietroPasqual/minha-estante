@@ -20,7 +20,7 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem dezesseis itens e a maioria já está riscada. Este
+A lista abaixo tem dezenove itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
 dezesseis seções para descobrir o que sobrou.
 
@@ -31,6 +31,9 @@ dezesseis seções para descobrir o que sobrou.
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
+| **Rodar o `notas-no-perfil.sql`** | você (editor do painel) | [23](#23-a-anotação-escolhida-aparece-no-perfil--o-sql-espera-execução) — sem ele a marca de publicar anotação não gruda |
+| **A régua do bundle não vê chunk adiado** | você (decidir se vale um segundo número) | [25](#25-o-orçamento-do-bundle-está-vermelho--teto-subido-em-16092026-e-o-defeito-da-régua-continua-aberto) — o teto subiu em 16/09; o defeito da régua ficou |
+| **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -90,6 +93,9 @@ fato que precisa de dono.
 | os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
+| o bundle cabe no teto do `orcamento.json` | **sim, desde 16/09** — 332,5 kB contra um teto de 339,8, que subiu naquele dia | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 25 |
+| o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | somar os `/assets/*.js` e `*.css` que o `dist/index.html` referencia, com gzip -9 | 25 |
+| o CI consegue alugar runner | **não** — `runner_id: 0`, 0 steps, 3 s, desde 13/09/2026 | 16/09/2026 | abrir a última execução em Actions e olhar se algum step aparece | 26, e toda linha deste arquivo que diga "verificado no CI" |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
 contagem de tabelas do repositório), e foram reconferidas em 10/09. As
@@ -1493,6 +1499,8 @@ botão" e deixar os três itens acima para depois. Caiu porque o botão
 sozinho é o caso ruim inteiro: revoga a sessão de quem está offline sem
 dizer nada a ninguém.
 
+---
+
 ## 23. A anotação escolhida aparece no perfil — o SQL espera execução
 
 `supabase/notas-no-perfil.sql`, novo. **Só o dono roda**, no editor SQL
@@ -1544,3 +1552,313 @@ sair, alguém publicou por engano e o caminho de volta é
 vai achar que publicou e não publicou — que é o lado seguro do erro,
 mas é um botão mentindo. Ou roda o SQL, ou o certo é tirar a marca da
 tela.
+
+---
+
+## 24. ~~A personalização da estante espera o `aparencia-perfil.sql`~~ — RODADO em 16/09/2026
+
+**Rodado por você no painel, em 16/09/2026.** O relatório do fim veio com
+as quatro linhas verdes: `cor_destaque` e `destaques` criadas, o título
+preso à lista de conquistas, e o `anon` podendo chamar a
+`aparencia_publica`. Nenhum título foi apagado — `ja_escolheram_cor` e
+`ja_montaram_vitrine` vieram 0, que é o esperado enquanto o app novo não
+está no ar.
+
+**O banco está pronto e o app antigo continua funcionando.** As três
+colunas são anuláveis e nulo quer dizer "como era antes": quem abrir o
+site hoje, com o código que está em produção, não vê diferença nenhuma.
+A personalização aparece quando o ramo
+`claude/estante-personalizacao-fase-1-omjnc6` for publicado.
+
+**O que continua aberto** é só o parágrafo da conquista desbloqueada, e
+ele não depende de execução nenhuma — está logo abaixo, no texto
+original do item, que fica como registro.
+
+---
+
+<details>
+<summary>O item como estava antes de ser rodado</summary>
+
+
+`supabase/aparencia-perfil.sql`, novo. Só você roda, no editor SQL do
+painel. **Leia o resultado do primeiro `select` antes de seguir** — o
+passo 1.2 apaga dado.
+
+**O comando, e são DUAS coladas.** O editor do painel mostra o resultado
+do último comando e só dele (está escrito no `previa-do-link.sql`, que
+pagou para descobrir), então colar o arquivo inteiro de uma vez faria o
+`select` que conta os títulos a apagar sumir atrás do relatório do fim —
+o aviso chegaria depois do estrago.
+
+```
+1ª  Painel › SQL Editor › cole SÓ o bloco entre as linhas
+    `=== CORTE ===` da seção 1.1 › Run › leia o número
+2ª  Painel › SQL Editor › cole o arquivo inteiro › Run
+```
+
+Quem colar tudo de uma vez mesmo assim não fica sem a informação: a
+seção 1.2 avisa por `raise notice` quantas linhas zerou. Ela só chega
+depois, e é por isso que a primeira colada existe.
+
+Ou, do terminal, com a URL do banco:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/aparencia-perfil.sql
+```
+
+**O que ele faz, em três partes:**
+
+| parte | o que muda |
+|---|---|
+| 1 | `perfis.titulo` passa a aceitar só nome de conquista (ou nulo), com um CHECK |
+| 2–3 | nascem `perfis.cor_destaque` e `perfis.destaques`, anuláveis, com as travas de cada regra |
+| 5 | nasce a `aparencia_publica(share uuid)`, que o link `?share=` chama |
+
+**A parte 1 MUDA DADO, e é a única que muda.** Título fora da lista de
+conquistas vira nulo — que é o padrão, "Leitor". O passo 1.1 conta e
+LISTA quantos perfis serão afetados **antes** de o 1.2 gravar, no estilo
+do passo 1 do `finalizadas-no-fim.sql`, justamente para você poder
+desistir. Num banco onde ninguém escreveu na API à mão isso é zero
+linha: o app só oferece nome de conquista.
+
+**Por que a trava do título entrou agora, e não é adiável.** Até esta
+entrega o título só aparecia para o próprio dono, e validar a lista no
+navegador (`lib/titulos.js`) bastava. Agora ele aparece **em cada card do
+feed de outras pessoas** — e `perfis` aceita update de quem tem a
+sessão, com a chave anon que está no bundle. Sem o CHECK, qualquer um
+grava o texto que quiser e o exibe na tela de quem nunca pediu para ver.
+
+**Se ficar como está:** o app **não quebra**, e isso foi testado nos dois
+sentidos.
+
+- A tela de configuração mostra "A personalização precisa da migração do
+  banco (supabase/aparencia-perfil.sql)" em vez de "erro ao salvar" —
+  mesmo caminho que o `TituloCard` já usava.
+- O feed, a lista de amigos e o perfil abrem normalmente, sem selo e sem
+  cor: o `nomesDe` reconhece o 42703 e desiste **da coluna que o banco
+  nomeou**, mantendo as outras.
+- A estante pública abre igual à de hoje: a `aparencia_publica` não
+  existe, o serviço devolve nulo, e a tela desenha o de sempre.
+
+**O que continua aberto depois de rodar,** e é decisão consciente: o
+banco confere que o título é o nome de uma conquista que EXISTE, e não
+que a pessoa a DESBLOQUEOU. Conferir isso exigiria reescrever em SQL as
+43 regras de `lib/conquistas.js` (sequência, hora da leitura, grupos,
+amigos, metas) — uma segunda implementação das estatísticas, que vai
+divergir da primeira. O risco que sobra: dá para se atribuir um título
+não ganho, sempre dentro da lista fechada. O que **não** dá mais é
+escrever texto livre no nome de quem quer que seja, que era o furo de
+verdade. Do lado do dono nada muda: o `tituloEmUso` recalcula a cada
+desenho e cai no padrão quando o título não vale mais.
+
+**Efeito colateral que vale registrar:** quem VISITA um perfil não tem
+como recalcular as estatísticas de outra pessoa, então o selo que ele vê
+é o valor guardado. Um título que deixou de valer continua aparecendo
+para os outros até o dono abrir o próprio app — onde o recálculo o
+derruba. A alternativa seria recalcular no banco, que é o parágrafo
+acima.
+
+**Conferido num Postgres 16 descartável** montado pelo
+`instalacao/instalar.sh` desta mesma árvore: o arquivo roda limpo, roda
+duas vezes sem reclamar, e as quatro travas recusam o que devem (cor
+fora da paleta, cinco destaques, destaque repetido, título inventado)
+aceitando o que devem. O `instalacao/provas.sql` ganhou esses casos mais
+a prova de que a conta B não pinta o perfil de A — e passa.
+
+</details>
+
+---
+
+## 25. ~~O orçamento do bundle está vermelho~~ — TETO SUBIDO em 16/09/2026, e o defeito da régua continua aberto
+
+**Resolvido pela metade, em 16/09/2026.** O teto subiu de 332.000 para
+348.000 bytes, a seu pedido e depois da investigação abaixo — o
+`orcamento.json` carrega o `por_que_subiu_para_348000` com as três
+medições. `npm run orcamento` está verde, com 7,4 kB de folga.
+
+**O que NÃO foi resolvido, e é o que sobra deste item:** a régua soma a
+pasta inteira, e por isso não distingue um kilobyte que todo mundo baixa
+de um que só quem abre Configurações baixa. Ver "a medição que muda a
+conversa", abaixo. Enquanto esse segundo número não existir, a próxima
+feature adiada bate no teto de novo e a resposta certa continua sendo
+"sobe o teto".
+
+O texto abaixo é o do item como estava, e fica: a decisão foi tomada
+sobre ele.
+
+---
+
+`npm run orcamento` falhava na `main` e nesta entrega. Era decisão sua:
+subir o teto, ou cortar peso. Eu não subi por conta própria — o
+`app-react/orcamento.json` diz, no próprio corpo, que subir o teto "tem
+de ser uma linha visível no diff, com o motivo no commit que a sobe", e
+o motivo principal não era meu.
+
+**As medições, todas com `npm run build && npm run orcamento` nesta
+árvore, gzip nível 9:**
+
+| commit | bundle | teto | situação |
+|---|---|---|---|
+| `7422889` (PR #285) | 323,4 kB | 324,2 kB | ✅ passava, com 0,8 kB de folga |
+| `d59c284` (PR #290) | 328,1 kB | 324,2 kB | ❌ estourou em 3,9 kB |
+| `6cb5303` (PR #291, a `main` de hoje) | 328,3 kB | 324,2 kB | ❌ estourou em 4,1 kB |
+| esta entrega | 332,5 kB | 324,2 kB | ❌ estourava em 8,3 kB |
+| **o teto novo, de 16/09** | 332,5 kB | **339,8 kB** | ✅ passa, com 7,4 kB de folga |
+
+Ou seja: **o teto foi rompido pelo PR #290** ("Reorganiza Configurações
+em índice e painéis"), que gastou 4,7 kB, e ninguém reparou. A
+personalização acrescenta outros 4.534 bytes (4,4 kB) por cima.
+
+**Por que carregar o painel de forma adiada não resolve.** Foi a
+primeira coisa que tentei, e a régua não mede isso: o `orcamento.js`
+soma **toda** a pasta `dist/assets`, pedaço adiado incluído — o
+cabeçalho dele explica por quê ("ninguém baixa os 29 arquivos de uma
+vez" é dito como ressalva, não como desconto). O painel já viaja no
+pedaço do Perfil, que já era adiado.
+
+### O que o #290 engordou, medido (16/09/2026)
+
+Não há duplicação nem acidente: são 4,8 kB de código de recurso, e quase
+tudo num pedaço ADIADO.
+
+| pedaço | antes | depois | diferença |
+|---|---|---|---|
+| `Perfil.js` | 21,8 kB | 24,9 kB | **+3,1 kB** |
+| `useStore.js` | 32,7 | 33,1 | +0,4 |
+| `index.css` | 22,1 | 22,6 | +0,4 |
+| `perfil.css` | 3,1 | 3,5 | +0,4 |
+| `index.js` | 39,1 | 39,5 | +0,4 |
+
+São os seis painéis, o índice, o `termos.js` (171 linhas de índice de
+busca) e o `useSalvarConta.js`. É uma tela de Configurações inteira
+reorganizada — o preço parece caro porque a régua o cobra por inteiro,
+e não porque alguém foi descuidado.
+
+### E a medição que muda a conversa
+
+O `dist/assets` inteiro não é o que alguém baixa. Medindo só o que o
+`index.html` pede antes de qualquer navegação — o script de entrada,
+os `modulepreload` e as folhas —, com a mesma régua de gzip nível 9:
+
+| commit | o que o navegador baixa ao abrir | a pasta inteira (o que o teto mede) |
+|---|---|---|
+| `7422889` (antes do #290) | 235,2 kB | 323,4 kB |
+| `d59c284` (com o #290) | **236,4 kB** (+1,2) | 328,1 kB (+4,7) |
+| a personalização | **237,4 kB** (+1,0) | 332,5 kB (+4,4) |
+
+**O app ficou 2,2 kB mais pesado para quem abre o site; o teto está
+cobrando 9,1 kB.** A diferença é toda pedaço adiado — a tela de
+Configurações e a do Perfil, que só descem para quem as abre.
+
+Isso expõe um defeito do próprio desenho da trava, e ele é o contrário
+do que se quer: **dividir o código em pedaços não melhora o número em
+nada**. Mover peso para um pedaço adiado — que é exatamente o conselho
+que o repositório dá a si mesmo em outros lugares — deixa a régua
+parada. Uma trava que não recompensa a coisa certa vira uma trava que
+todo mundo aprende a ignorar, que é o cenário 3 abaixo.
+
+**Como reconferir esta medição:**
+
+```bash
+cd app-react && npm run build
+# a pasta inteira (o que o teto mede hoje)
+npm run orcamento
+# o que o navegador baixa ao abrir: some os arquivos que o
+# dist/index.html referencia em <script src> e <link href>
+```
+
+**O que os 4,4 kB desta entrega compraram:** a paleta de 12 cores com as
+duas variações, a vitrine de destaques (componente, regra de resolução e
+CSS), o selo de título em seis telas, o painel de configuração com
+reordenação por teclado e prévia, e a leitura de aparência por pessoa.
+O próprio `orcamento.json` chama 6,8 kB de "a ordem de uma feature média
+deste app".
+
+**As três saídas, e o que cada uma custa:**
+
+1. **Subir o teto** — uma linha no `orcamento.json` mais o motivo. É o
+   que o arquivo já fez duas vezes, com o registro de cada uma.
+   **← ESCOLHIDA em 16/09/2026**, com um número corrigido: eu tinha dito
+   "~340.000", e estava errado — o bundle já estava em 340.467, então
+   340.000 continuaria vermelho por 467 bytes. O valor que entrou foi
+   348.000, que devolve 7.533.
+2. **Investigar o PR #290** — 4,7 kB para reorganizar uma tela em
+   painéis é bastante, e pode haver duplicação ali. Devolve o teto ao
+   verde sem mexer em nada desta entrega.
+3. **Deixar vermelho** — o CI continua falhando em toda PR, e a trava
+   deixa de ser trava: quando todo mundo aprende a ignorá-la, ela não
+   avisa mais nada. É a pior das três, e é a que está valendo agora.
+
+**A recomendação mudou depois de eu medir, e vale dizer o que ela era.**
+Antes das medições acima ela era "olhar o #290 antes de subir o teto",
+porque 4,7 kB para reorganizar uma tela cheirava a duplicação. Olhei: não
+é. São seis painéis, um índice de busca e um hook de salvamento, num
+pedaço adiado.
+
+**A recomendação agora é a 1, com um acréscimo:** subir o teto para
+~340.000 E acrescentar ao `orcamento.js` um segundo número, o da
+ENTRADA, que é o que uma pessoa baixa ao abrir o site. Não para
+substituir o primeiro — o total ainda diz "quanto código existe", e isso
+importa — mas para a trava parar de tratar como iguais um kilobyte que
+todo mundo baixa e um que só quem abre Configurações baixa.
+
+Sem esse segundo número, a próxima feature adiada vai bater no teto
+outra vez, e a resposta certa vai continuar sendo "sobe o teto" — que é
+uma trava dizendo sempre sim.
+
+---
+
+## 26. O CI não roda há três dias, e ninguém fora das mensagens de merge sabe disso
+
+**O sintoma, medido em 16/09/2026.** Toda execução do `ci.yml` falha em
+2 a 3 segundos, com `runner_id: 0`, **zero steps executados** e os logs
+devolvendo 404. Nas últimas 30 execuções do repositório, **nenhuma** teve
+sucesso. A falha mais antiga desta página é de 14/09; as mensagens de
+merge dos PRs #290 a #294 registram a mesma assinatura desde **13/09**.
+
+Não é um teste quebrado. É o runner que **nunca é alugado** — o job
+falha antes do `actions/checkout`.
+
+**Não é isto que está acontecendo:** um erro no código, no workflow ou
+nos testes. O `ci.yml` não foi tocado desde antes de 13/09, e a `main`
+falha exatamente igual.
+
+**A causa mais provável, e o que olhar.** Este repositório é
+**privado**, e repositório privado consome minutos da conta. A
+combinação "run criado, runner não alugado, falha instantânea" é a
+assinatura de minutos de Actions esgotados ou de limite de gasto
+atingido. Os dois lugares:
+
+```
+GitHub › Settings › Billing and plans › Plans and usage  → minutos de Actions do mês
+GitHub › Settings › Billing and plans › Spending limits  → limite em 0?
+```
+
+Se não for faturamento, o outro candidato é a conta com pagamento
+pendente, que bloqueia Actions mesmo onde há minutos.
+
+**Por que isto merece um item, e não uma linha num commit.** Porque é
+exatamente o defeito que este arquivo existe para impedir. A informação
+EXISTE — está escrita em quatro mensagens de merge, com medição e tudo —
+mas mora onde só quem for ler o histórico daquele PR a encontra. Quatro
+entregas seguidas foram mergeadas com o CI vermelho e uma frase
+explicando por quê, e a quinta (esta) chegou sem ninguém saber que a
+regra do repositório havia mudado na prática.
+
+**O que isso custa enquanto durar.** Toda verificação vira palavra de
+quem mandou o PR. A conferência local é boa neste projeto — 5.466 testes,
+lint, typecheck, build e orçamento — mas ela roda na máquina de quem
+escreveu, com o `node_modules` de quem escreveu, e é justamente contra
+isso que o CI existe. Em particular ficam sem cobertura:
+
+- a **instalação limpa do banco**, que no CI roda contra um Postgres de
+  verdade e localmente só roda se alguém levantar um;
+- a **sonda de RLS**, que já estava parada por outro motivo (item 13) e
+  agora está parada por dois;
+- os **tipos das Edge Functions**, que ninguém verifica de outra forma.
+
+**Se ficar como está:** nada quebra hoje, e é esse o problema — o
+vermelho deixa de significar alguma coisa. Quando os minutos voltarem,
+a primeira execução verde vai ser a primeira verificação real desde
+13/09, sobre tudo o que entrou no meio.
+

@@ -108,6 +108,7 @@ export const criarAuthSlice = (set, get) => ({
         melhor: 0,
         amizades: [],
         nomes: {},
+        aparencias: {},
         grupos: [],
         membrosGrupo: {},
         atividade: {},

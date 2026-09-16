@@ -5,6 +5,7 @@ import { limparNick } from "../../lib/helpers";
 import { IconOlho } from "../../components/Icons";
 import NovoGrupo from "./NovoGrupo";
 import SugestoesCard from "./SugestoesCard";
+import NomeComSelo from "../../components/NomeComSelo";
 
 // ---------- Convites (o miolo da aba Amigos quando não há conversa) ----------
 // Era uma aba inteira que repetia a lista de amigos já mostrada ao lado.
@@ -28,6 +29,12 @@ export default function Amigos() {
   const recebidos = amizades.filter((a) => a.status === "pendente" && a.para === meuId);
   const enviados = amizades.filter((a) => a.status === "pendente" && a.de === meuId);
   const nomeDe = (uid) => (nomes[uid] && nomes[uid].nome) || "Leitor";
+  // O convite mostra quem é a pessoa; o selo e a cor são parte disso
+  // agora. Sem título escolhido não sai nada, que é o padrão da aba.
+  const seloDe = (uid) => ({
+    titulo: (nomes[uid] && nomes[uid].titulo) || null,
+    cor: (nomes[uid] && nomes[uid].cor) || null,
+  });
 
   const convidar = async () => {
     const limpo = limparNick(nick);
@@ -90,7 +97,12 @@ export default function Amigos() {
           <h2 className="con-sec">Convites recebidos</h2>
           {recebidos.map((a) => (
             <div className="con-item" key={a.id}>
-              <span className="con-nome">{nomeDe(a.de)}</span>
+              <NomeComSelo
+                className="con-nome-caixa"
+                classeNome="con-nome"
+                nome={nomeDe(a.de)}
+                {...seloDe(a.de)}
+              />
               <button className="con-btn" onClick={() => responder(a.id, true, "Amizade aceita!")}>
                 Aceitar
               </button>
@@ -110,7 +122,12 @@ export default function Amigos() {
           <h2 className="con-sec">Convites enviados</h2>
           {enviados.map((a) => (
             <div className="con-item" key={a.id}>
-              <span className="con-nome">{nomeDe(a.para)}</span>
+              <NomeComSelo
+                className="con-nome-caixa"
+                classeNome="con-nome"
+                nome={nomeDe(a.para)}
+                {...seloDe(a.para)}
+              />
               <span className="con-ult mono">aguardando</span>
               <button
                 className="con-btn"

@@ -3,6 +3,7 @@ import { useCampos } from "../../store/useCampos";
 import * as perfilService from "../../services/perfilService";
 import * as avatarService from "../../services/avatarService";
 import AvatarCropModal from "./AvatarCropModal";
+import NomeComSelo from "../../components/NomeComSelo";
 import { IconLapis } from "../../components/Icons";
 
 // O formato do navegador em pt-BR sai "10 de jun. de 2026" e não cabe
@@ -136,7 +137,21 @@ export default function HeroCard({ amigosCount, obrasCount }) {
           />
 
           <div>
-            <h2 className="perfil-hero-nome display">{nome}</h2>
+            {/* ---------- o selo aqui mostra o que os OUTROS veem ----------
+                Ou seja: o valor GUARDADO, e não o `tituloEmUso` do
+                Masthead, que recalcula as conquistas a cada desenho.
+                A diferença importa desde que o título virou público:
+                quem visita não tem como recalcular as estatísticas de
+                outra pessoa, então o que chega até ele é o que está no
+                banco. Esta tela é a prévia disso, e mentir aqui seria
+                mostrar ao dono um perfil que ninguém mais vê.
+
+                Sem título escolhido não sai selo — o "Leitor" padrão
+                continua no `.perfil-badge-membro`, logo abaixo, que é
+                outra coisa ("Leitor desde 3 mar 2025"). */}
+            <h2 className="perfil-hero-nome display">
+              <NomeComSelo nome={nome} titulo={perfil?.titulo || null} />
+            </h2>
             <span className="perfil-badge-membro">
               <span>Leitor</span>
               <span>desde {fmtData(user?.created_at)}</span>

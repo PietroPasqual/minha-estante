@@ -1,0 +1,322 @@
+// ---------- Capturas da personalização da estante ----------
+// As mesmas regras do `capturar.mjs` ao lado: playwright do ambiente,
+// Chromium já instalado, sessão semeada e TODA chamada REST
+// interceptada. Nada sai da máquina, nenhum banco de verdade é tocado.
+// Ele não entra no `package.json` — ver o cabeçalho do `capturar.mjs`.
+//
+// ---------- por que um harness separado ----------
+// Porque o que precisa ser olhado aqui não é UMA tela em várias
+// larguras: é a MESMA pessoa vista de três lugares diferentes (o perfil
+// dela, o perfil que os amigos abrem, e a estante que o link público
+// mostra), com a pergunta "a aparência é a mesma nos três, e o app de
+// quem visita continua normal?".
+//
+// O `capturar.mjs` fotografa o app de UMA conta. Ensiná-lo a ser duas
+// pessoas ao mesmo tempo estragaria o que ele faz bem.
+//
+// ---------- como rodar ----------
+//   cd app-react
+//   VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
+//   VITE_SUPABASE_ANON_KEY=chave-de-demonstracao npx vite build
+//   npx http-server dist -p 4173 -s &
+//   node ../docs/telas/capturar-aparencia.mjs
+import { abrirChromium, HOST, PROJETO, SESSAO, scriptDeSessao, paginaDeObras } from "./semear.mjs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const BASE = process.env.BASE || "http://127.0.0.1:4173";
+const SAIDA = process.env.SAIDA || "./tiros-aparencia";
+
+const capa = (n) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${n * 47},60%,45%)"/><stop offset="1" stop-color="hsl(${n * 47 + 40},55%,25%)"/></linearGradient></defs><rect width="200" height="300" fill="url(#g)"/><text x="100" y="160" font-family="sans-serif" font-size="72" fill="rgba(255,255,255,.85)" text-anchor="middle">${n}</text></svg>`
+  )}`;
+
+const NOMES = [
+  ["Berserk", "manga", "lendo", 374, 700],
+  ["Vinland Saga", "manga", "lendo", 187, 220],
+  ["Frieren", "manga", "lendo", 112, null],
+  ["Vagabond", "manga", "em_pausa", 300, 327],
+  ["Oyasumi Punpun", "manga", "finalizado", 147, 147],
+  ["Steins;Gate", "anime", "finalizado", 24, 24],
+  ["Dark", "serie", "finalizado", 26, 26],
+  ["Parasita", "filme", "finalizado", 132, 132],
+];
+
+// Quem olha é o `visitante`; a estante fotografada é a de `ana`.
+const EU = "u1";
+const ANA = "amiga-1";
+
+const obrasDe = (dono) =>
+  NOMES.map(([name, tipo, status, chapter, last_chapter], i) => ({
+    id: `${dono}-o${i + 1}`,
+    user_id: dono,
+    name,
+    tipo,
+    status,
+    chapter,
+    last_chapter,
+    tags: [],
+    rating: 9,
+    // Os quatro primeiros são favoritos: é deles que sai a vitrine.
+    favorite: i < 5,
+    cover_url: capa(i + 1),
+    link: "",
+    serie: null,
+    notes: "",
+    updated_at: new Date(Date.now() - i * 86400000).toISOString(),
+    created_at: "2025-01-01T10:00:00.000Z",
+    arquivada_em: null,
+    releituras: 0,
+  }));
+
+// ---------- a aparência que está sendo fotografada ----------
+// Ameixa é a cor mais distante do vermelho do app: se algum lugar que
+// NÃO deveria mudar de cor mudar, ela denuncia na foto.
+const APARENCIA_DE_ANA = {
+  titulo: "Maratonista",
+  cor_destaque: "ameixa",
+  destaques: [`${ANA}-o3`, `${ANA}-o1`, `${ANA}-o5`, `${ANA}-o2`],
+};
+
+const PERFIL_ANA = {
+  user_id: ANA,
+  username: "ana",
+  display_name: "Ana",
+  bio: "Termino o que começo. Quase sempre.",
+  avatar_url: null,
+  visibilidade: "publico",
+  estante_visivel: "publico",
+  created_at: "2024-05-02T10:00:00.000Z",
+  ...APARENCIA_DE_ANA,
+};
+
+// O visitante NÃO escolheu nada: é o contraste que mostra que o app dele
+// continua o de sempre enquanto ele olha a estante de Ana.
+const PERFIL_EU = {
+  user_id: EU,
+  username: "pietro",
+  display_name: "Pietro",
+  bio: "",
+  avatar_url: null,
+  share_enabled: true,
+  titulo: null,
+  cor_destaque: null,
+  destaques: null,
+  created_at: "2024-03-02T10:00:00.000Z",
+};
+
+const AMIZADE = [{ id: "a1", de: EU, para: ANA, status: "aceita" }];
+
+const respostaDe = (url) => {
+  const p = url.split("/rest/v1/")[1] || "";
+  if (p.startsWith("rpc/estante_do_perfil")) return obrasDe(ANA);
+  if (p.startsWith("rpc/estante_publica"))
+    return obrasDe(ANA).map((o) => ({ ...o, dono: "Ana" }));
+  if (p.startsWith("rpc/aparencia_publica"))
+    return [
+      {
+        titulo: APARENCIA_DE_ANA.titulo,
+        cor_destaque: APARENCIA_DE_ANA.cor_destaque,
+        destaques: APARENCIA_DE_ANA.destaques,
+      },
+    ];
+  if (p.startsWith("rpc/")) return [];
+  if (p.startsWith("obras")) return paginaDeObras(obrasDe(EU), url);
+  if (p.startsWith("amizades")) return AMIZADE;
+  // ---------- perfis: o filtro da URL tem de ser respeitado ----------
+  // A primeira versão devolvia os dois perfis em toda consulta, e isso
+  // QUEBROU a leitura da aparência sem dar erro visível: o `aparenciaDe`
+  // usa `.maybeSingle()`, que recusa uma resposta com duas linhas — a
+  // vitrine de destaques simplesmente não aparecia na foto, e parecia
+  // defeito do app.
+  //
+  // `user_id=eq.X` é a leitura de uma pessoa; `user_id=in.(a,b)` é o
+  // `nomesDe`. Filtrar por eles é o mínimo para o dublê não mentir.
+  if (p.startsWith("perfis")) {
+    const query = new URL(`https://x/${p}`).searchParams.get("user_id") || "";
+    const todos = [PERFIL_ANA, PERFIL_EU];
+    if (query.startsWith("eq.")) return todos.filter((x) => x.user_id === query.slice(3));
+    if (query.startsWith("in.")) {
+      const ids = query.slice(4, -1).split(",").map((x) => x.replace(/"/g, ""));
+      return todos.filter((x) => ids.includes(x.user_id));
+    }
+    return todos;
+  }
+  return [];
+};
+
+const TELAS = [
+  { nome: "360x800", w: 360, h: 800 },
+  { nome: "1440x900", w: 1440, h: 900 },
+];
+
+const erros = [];
+
+// Leva ao Perfil pela navegação da própria interface, como o
+// `capturar.mjs` faz — a foto prova que o caminho existe na largura.
+async function irAoPerfil(pagina) {
+  const caminhos = [
+    pagina.locator('.bnav-item[data-nav="perfil"]'),
+    pagina.locator('.rail-item[data-nav="perfil"]'),
+  ];
+  for (const c of caminhos) {
+    const alvo = c.first();
+    if ((await c.count()) && (await alvo.isVisible().catch(() => false))) {
+      await alvo.click({ timeout: 2500 }).catch(() => {});
+      await pagina.waitForTimeout(900);
+      if (await pagina.locator(".perfil-page").count()) return true;
+    }
+  }
+  return false;
+}
+
+const ALVOS = [
+  // 1) o perfil do DONO: é onde ele confere como os outros o veem
+  {
+    id: "dono",
+    // A mesma aparência de Ana, mas apontando para as obras DESTA conta:
+    // a vitrine resolve os uuid contra a estante de quem é dono dela, e
+    // com os ids de outra pessoa ela sumiria — que é o comportamento
+    // certo, e não o que esta foto quer mostrar.
+    perfilDoVisitante: {
+      ...PERFIL_ANA,
+      destaques: APARENCIA_DE_ANA.destaques.map((id) => id.replace(`${ANA}-`, `${EU}-`)),
+    },
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) erros.push("perfil do dono inalcançável");
+    },
+  },
+  // 2) o perfil de Ana, aberto por quem visita
+  //
+  // Pela navegação da interface, e não escrevendo na loja: o perfil de
+  // amigo não tem endereço próprio (`abrir: null` no useRota.js), então
+  // o caminho real é Perfil › Amigos › "Ver perfil" — e é ele que a foto
+  // tem de provar que existe nas duas larguras.
+  {
+    id: "amigo",
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) {
+        erros.push("perfil inalcançável — não dá para chegar ao amigo");
+        return;
+      }
+      // ---------- esperar o botão EXISTIR, e não só existir a tela ----------
+      // A lista de amigos chega pelo `carregarSocial`, que é assíncrono.
+      // A primeira versão clicava logo depois de abrir o Perfil, quando
+      // o cartão ainda dizia "Nenhum amigo ainda" — o clique não
+      // acertava nada e a foto saía do perfil do PRÓPRIO visitante.
+      const verPerfil = pagina.locator(".perfil-pill.social").first();
+      await verPerfil.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      // ---------- e rolar até o MEIO, não até "o mínimo necessário" ----------
+      // `scrollIntoViewIfNeeded` para assim que o elemento encosta na
+      // área visível — e no celular isso o deixa embaixo da barra de
+      // navegação, que intercepta o clique. O Playwright tenta por 3s e
+      // desiste, em silêncio.
+      await verPerfil.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+      await pagina.waitForTimeout(300);
+      await verPerfil.click({ timeout: 3000 }).catch(() => {});
+
+      // ---------- e conferir que é o perfil DELA ----------
+      // `.perfil-page` não serve de prova: o perfil do visitante tem a
+      // mesma classe, e foi assim que a foto errada passou por verde.
+      // O "← Voltar" só existe no perfil de outra pessoa.
+      const voltar = pagina.locator(".perfil-voltar", { hasText: "Voltar" });
+      await voltar.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      if (!(await voltar.count())) erros.push("o perfil do amigo não abriu");
+    },
+  },
+  // 3) a estante pelo link público, sem conta
+  { id: "publica", url: `${BASE}/?share=11111111-1111-1111-1111-111111111111` },
+];
+
+const SO = process.env.SO;
+const escolhidos = SO ? ALVOS.filter((a) => a.id === SO) : ALVOS;
+
+async function main() {
+  const navegador = await abrirChromium();
+
+  for (const tema of ["light", "dark"]) {
+    for (const alvo of escolhidos) {
+      const ctx = await navegador.newContext({
+        viewport: { width: 1440, height: 900 },
+        deviceScaleFactor: 1,
+        colorScheme: tema,
+      });
+
+      await ctx.route(`${HOST}/**`, (rota) => {
+        const url = rota.request().url();
+        if (url.includes("/auth/v1/"))
+          return rota.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(SESSAO),
+          });
+        let dados = respostaDe(url);
+        if (alvo.perfilDoVisitante && url.includes("/rest/v1/perfis"))
+          dados = [{ ...alvo.perfilDoVisitante, user_id: EU }];
+        rota.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "content-range": `0-${dados.length}/${dados.length}` },
+          body: JSON.stringify(dados),
+        });
+      });
+
+      const pagina = await ctx.newPage();
+      pagina.on("pageerror", (e) => erros.push(`${alvo.id} ${tema}: ${e.message}`));
+      pagina.on("console", (m) => {
+        if (m.type() === "error" && !/Failed to load resource|WebSocket|net::/.test(m.text()))
+          erros.push(`${alvo.id} ${tema} [console] ${m.text().slice(0, 180)}`);
+      });
+      await pagina.addInitScript(...scriptDeSessao({ tema }));
+
+      for (const tela of TELAS) {
+        await pagina.setViewportSize({ width: tela.w, height: tela.h });
+        await pagina.goto(alvo.url || BASE, { waitUntil: "domcontentloaded" });
+        await pagina.waitForTimeout(900);
+
+        // ---------- o toast sai ANTES de navegar, e não antes da foto ----------
+        // O `capturar.mjs` o esconde no fim, porque lá ele só atrapalha a
+        // imagem. Aqui ele atrapalhava o CLIQUE: o aviso fica preso
+        // acima da barra de baixo, exatamente em cima do "Ver perfil" do
+        // cartão de Amigos, e o Playwright tentava por 3s e desistia em
+        // silêncio — a foto saía do perfil do próprio visitante.
+        //
+        // A folha injetada é o jeito certo de tirá-lo: arrancar o nó do
+        // DOM derruba a árvore do React no desenho seguinte (ver o
+        // capturar.mjs, que pagou esse preço).
+        await pagina.addStyleTag({ content: ".toast{display:none!important}" });
+        if (alvo.abrir) await alvo.abrir(pagina);
+        await pagina.waitForTimeout(500);
+
+        const dir = join(SAIDA, tema, alvo.id);
+        mkdirSync(dir, { recursive: true });
+        // ---------- a foto é da JANELA, e não da página inteira ----------
+        // Mesma escolha do `capturar.mjs`, e agora com um motivo a mais:
+        // a página do perfil tem 3.400px de altura no celular, e a foto
+        // dela pesa 440 kB depois de convertida — nove vezes o que as
+        // capturas deste diretório pesam. Tudo o que esta entrega precisa
+        // mostrar (o cabeçalho da pessoa, o selo, o anel e a vitrine)
+        // está nos primeiros 800px, porque a vitrine vem logo depois do
+        // Hero.
+        await pagina.screenshot({ path: join(dir, `${tela.nome}.png`) });
+      }
+
+      await ctx.close();
+    }
+  }
+
+  await navegador.close();
+  mkdirSync(SAIDA, { recursive: true });
+  writeFileSync(join(SAIDA, "erros.txt"), erros.join("\n") || "sem erros de console\n");
+  console.log(
+    erros.length
+      ? `ERROS (${erros.length}):\n` + [...new Set(erros)].slice(0, 25).join("\n")
+      : "sem erros de console"
+  );
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

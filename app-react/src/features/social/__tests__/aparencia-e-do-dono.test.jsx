@@ -1,0 +1,277 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, cleanup, waitFor } from "@testing-library/react";
+
+const obrasDoAmigo = vi.fn(async () => []);
+const aparenciaDe = vi.fn(async () => null);
+const nomesDe = vi.fn(async () => ({}));
+
+vi.mock("../../../services/socialService", () => ({
+  obrasDoAmigo: (...a) => obrasDoAmigo(...a),
+  aparenciaDe: (...a) => aparenciaDe(...a),
+  nomesDe: (...a) => nomesDe(...a),
+  curtidasDe: vi.fn(async () => ({})),
+  alternarCurtida: vi.fn(async () => {}),
+  registrarVisita: vi.fn(),
+  outroLado: (a, m) => (a.de === m ? a.para : a.de),
+}));
+vi.mock("../../../services/colecaoService", () => ({
+  listasDoPerfil: vi.fn(async () => []),
+  listaDoPerfil: vi.fn(async () => []),
+}));
+
+import { useStore } from "../../../store/useStore";
+import { PALETA_PERFIL } from "../../../lib/paletaPerfil";
+import PerfilAmigo from "../PerfilAmigo";
+import Perfil from "../../perfil/Perfil";
+
+// ---------- A REGRA CENTRAL ----------
+// A aparência pertence a quem é dono da estante, e é pública: todo mundo
+// que entra no perfil de A vê o que A escolheu. O que ela NÃO faz é
+// mudar o app de quem visita — nem enquanto ele está lá, nem depois.
+//
+// Os quatro modos de errar isso são: pintar o app inteiro; deixar a cor
+// grudada ao sair; mostrar a de A no perfil de B; e deixar uma resposta
+// atrasada de A pintar B. Este arquivo tem um teste para cada um.
+
+const AMEIXA = PALETA_PERFIL.find((c) => c.id === "ameixa");
+const JADE = PALETA_PERFIL.find((c) => c.id === "jade");
+
+const obra = (id, nome) => ({
+  id,
+  name: nome,
+  favorite: true,
+  tags: [],
+  status: "lendo",
+  cover_url: null,
+  updated_at: "2026-08-01T00:00:00Z",
+});
+
+const abrirPerfilDe = (id, extra = {}) =>
+  useStore.setState({
+    user: { id: "visitante" },
+    perfil: { user_id: "visitante", cor_destaque: null, destaques: null, titulo: null },
+    obras: [],
+    amigoPerfilAberto: { id, nome: id },
+    amizades: [{ de: "visitante", para: id, status: "aceita" }],
+    seguindo: new Set(),
+    bloqueados: new Set(),
+    nomes: { [id]: { nome: id, estanteVisivel: "amigos" } },
+    aparencias: {},
+    abaPerfil: "perfil",
+    ...extra,
+  });
+
+const pagina = (container) => container.querySelector(".perfil-page");
+const capasDaVitrine = (container) =>
+  [...container.querySelectorAll(".perfil-destaque-nome")].map((n) => n.textContent);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  obrasDoAmigo.mockResolvedValue([]);
+  aparenciaDe.mockResolvedValue(null);
+  nomesDe.mockResolvedValue({});
+  document.documentElement.removeAttribute("style");
+});
+afterEach(cleanup);
+
+describe("quem visita o perfil de A vê a aparência de A", () => {
+  it("a cor, o título e a vitrine que A escolheu", async () => {
+    obrasDoAmigo.mockResolvedValue([obra("o1", "Berserk"), obra("o2", "Vagabond")]);
+    aparenciaDe.mockResolvedValue({
+      titulo: "Maratonista",
+      cor: "ameixa",
+      destaques: ["o2", "o1"],
+    });
+    abrirPerfilDe("A");
+
+    const { container } = render(<PerfilAmigo />);
+
+    await waitFor(() =>
+      expect(pagina(container).style.getPropertyValue("--destaque-claro")).toBe(AMEIXA.claro)
+    );
+    expect(container.querySelector(".selo-titulo").textContent).toBe("Maratonista");
+    // a ORDEM é a que A escolheu, e não a da estante
+    expect(capasDaVitrine(container)).toEqual(["Vagabond", "Berserk"]);
+  });
+
+  // ---------- e o app do visitante não muda ----------
+  // A cor vive na `.perfil-page`. Se alguém a mover para o `<html>` —
+  // que é o jeito "mais fácil" de fazer isso funcionar — o cabeçalho, o
+  // menu de baixo e a estante do visitante mudam de cor junto.
+  it("a cor não encosta no `<html>` nem no `<body>`", async () => {
+    aparenciaDe.mockResolvedValue({ titulo: null, cor: "ameixa", destaques: [] });
+    abrirPerfilDe("A");
+
+    const { container } = render(<PerfilAmigo />);
+    await waitFor(() => expect(pagina(container).classList.contains("tem-destaque")).toBe(true));
+
+    for (const el of [document.documentElement, document.body]) {
+      expect(el.style.getPropertyValue("--destaque-claro")).toBe("");
+      expect(el.style.getPropertyValue("--destaque")).toBe("");
+      expect(el.classList.contains("tem-destaque")).toBe(false);
+    }
+  });
+});
+
+describe("A, depois B, depois a sua própria estante", () => {
+  it("B mostra a aparência de B, e não a de A", async () => {
+    aparenciaDe.mockImplementation(async (id) =>
+      id === "A"
+        ? { titulo: "Maratonista", cor: "ameixa", destaques: [] }
+        : { titulo: "Colecionador", cor: "jade", destaques: [] }
+    );
+
+    abrirPerfilDe("A");
+    const tela = render(<PerfilAmigo />);
+    await waitFor(() =>
+      expect(pagina(tela.container).style.getPropertyValue("--destaque-claro")).toBe(AMEIXA.claro)
+    );
+
+    useStore.setState({
+      amigoPerfilAberto: { id: "B", nome: "B" },
+      amizades: [{ de: "visitante", para: "B", status: "aceita" }],
+      nomes: { B: { nome: "B", estanteVisivel: "amigos" } },
+    });
+    tela.rerender(<PerfilAmigo />);
+
+    await waitFor(() =>
+      expect(pagina(tela.container).style.getPropertyValue("--destaque-claro")).toBe(JADE.claro)
+    );
+    expect(tela.container.querySelector(".selo-titulo").textContent).toBe("Colecionador");
+  });
+
+  it("B sem nenhuma escolha volta ao padrão, e não herda a de A", async () => {
+    aparenciaDe.mockImplementation(async (id) =>
+      id === "A" ? { titulo: "Maratonista", cor: "ameixa", destaques: [] } : null
+    );
+
+    abrirPerfilDe("A");
+    const tela = render(<PerfilAmigo />);
+    await waitFor(() =>
+      expect(pagina(tela.container).classList.contains("tem-destaque")).toBe(true)
+    );
+
+    useStore.setState({
+      amigoPerfilAberto: { id: "B", nome: "B" },
+      amizades: [{ de: "visitante", para: "B", status: "aceita" }],
+      nomes: { B: { nome: "B", estanteVisivel: "amigos" } },
+    });
+    tela.rerender(<PerfilAmigo />);
+
+    await waitFor(() =>
+      expect(pagina(tela.container).classList.contains("tem-destaque")).toBe(false)
+    );
+    expect(pagina(tela.container).getAttribute("style")).toBeFalsy();
+  });
+
+  it("a sua própria estante continua com a aparência normal", async () => {
+    aparenciaDe.mockResolvedValue({ titulo: "Maratonista", cor: "ameixa", destaques: [] });
+    abrirPerfilDe("A");
+    const visita = render(<PerfilAmigo />);
+    await waitFor(() =>
+      expect(pagina(visita.container).classList.contains("tem-destaque")).toBe(true)
+    );
+    cleanup();
+
+    // O visitante não escolheu nada: o perfil dele é o de sempre.
+    useStore.setState({ amigoPerfilAberto: null });
+    const meu = render(<Perfil />);
+    expect(pagina(meu.container).classList.contains("tem-destaque")).toBe(false);
+    expect(meu.container.querySelector(".selo-titulo")).toBeNull();
+  });
+});
+
+// ---------- a resposta que chega depois da troca ----------
+// O caso do `store/resposta-atrasada.test.jsx`, na versão desta tela:
+// abrir A, trocar para B antes de A responder, e a resposta de A chegar
+// depois. A defesa aqui não é um `vivo` — é o ENDEREÇO: o resultado de A
+// é gravado na chave de A, e quem desenha B lê a chave de B.
+describe("a resposta atrasada de A não pinta B", () => {
+  it("B continua com a aparência de B quando a de A chega tarde", async () => {
+    let responderA;
+    aparenciaDe.mockImplementation((id) => {
+      if (id === "A") return new Promise((r) => (responderA = r));
+      return Promise.resolve({ titulo: "Colecionador", cor: "jade", destaques: [] });
+    });
+
+    abrirPerfilDe("A");
+    const tela = render(<PerfilAmigo />);
+    await waitFor(() => expect(aparenciaDe).toHaveBeenCalledWith("A"));
+
+    // troca antes de A responder
+    useStore.setState({
+      amigoPerfilAberto: { id: "B", nome: "B" },
+      amizades: [{ de: "visitante", para: "B", status: "aceita" }],
+      nomes: { B: { nome: "B", estanteVisivel: "amigos" } },
+    });
+    tela.rerender(<PerfilAmigo />);
+    await waitFor(() =>
+      expect(pagina(tela.container).style.getPropertyValue("--destaque-claro")).toBe(JADE.claro)
+    );
+
+    // agora A responde, atrasada
+    responderA({ titulo: "Maratonista", cor: "ameixa", destaques: [] });
+    await waitFor(() => expect(useStore.getState().aparencias.A).toBeTruthy());
+    tela.rerender(<PerfilAmigo />);
+
+    expect(pagina(tela.container).style.getPropertyValue("--destaque-claro")).toBe(JADE.claro);
+    expect(tela.container.querySelector(".selo-titulo").textContent).toBe("Colecionador");
+  });
+});
+
+// ---------- a personalização não abre porta nenhuma ----------
+// Ela muda o QUE aparece para quem já podia ver, e nunca QUEM pode ver.
+// Quem está bloqueado, ou de fora pela `visibilidade`, não recebe campo
+// de aparência nenhum — a RLS de `perfis` recusa a linha inteira, e do
+// lado de cá isso chega como "não veio nada".
+describe("quem não pode ver o perfil não recebe a aparência", () => {
+  it("estante fechada não desenha a vitrine", async () => {
+    obrasDoAmigo.mockResolvedValue([obra("o1", "Berserk")]);
+    aparenciaDe.mockResolvedValue(null);
+    abrirPerfilDe("A", {
+      amizades: [],
+      nomes: { A: { nome: "A", estanteVisivel: "privado" } },
+    });
+
+    const { container } = render(<PerfilAmigo />);
+    await waitFor(() => expect(container.textContent).toContain("mantém a estante fechada"));
+
+    expect(capasDaVitrine(container)).toEqual([]);
+    expect(pagina(container).classList.contains("tem-destaque")).toBe(false);
+    // e a estante nem foi pedida
+    expect(obrasDoAmigo).not.toHaveBeenCalled();
+  });
+
+  it("a vitrine só mostra o que a estante do amigo deixou passar", async () => {
+    // A escolheu duas obras; o banco só devolveu uma (a outra é
+    // invisível para este visitante). A que sobrou mantém o lugar.
+    obrasDoAmigo.mockResolvedValue([obra("o2", "Vagabond")]);
+    aparenciaDe.mockResolvedValue({ titulo: null, cor: null, destaques: ["o1", "o2"] });
+    abrirPerfilDe("A");
+
+    const { container } = render(<PerfilAmigo />);
+    await waitFor(() => expect(capasDaVitrine(container)).toEqual(["Vagabond"]));
+  });
+});
+
+// ---------- o dono escolhe a cor; o tema é de quem olha ----------
+// As duas variações sobem juntas e o CSS escolhe. É o que faz o mesmo
+// perfil aparecer na versão clara para quem usa tema claro e na escura
+// para quem usa tema escuro, sem o app ter de redesenhar quando a
+// pessoa troca de tema no meio da visita.
+describe("a variação da cor segue o tema de quem visita", () => {
+  it("as duas variações da cor escolhida viajam no mesmo elemento", async () => {
+    aparenciaDe.mockResolvedValue({ titulo: null, cor: "ameixa", destaques: [] });
+    abrirPerfilDe("A");
+
+    const { container } = render(<PerfilAmigo />);
+    await waitFor(() => expect(pagina(container).classList.contains("tem-destaque")).toBe(true));
+
+    const estilo = pagina(container).style;
+    expect(estilo.getPropertyValue("--destaque-claro")).toBe(AMEIXA.claro);
+    expect(estilo.getPropertyValue("--destaque-escuro")).toBe(AMEIXA.escuro);
+    // e o valor final NÃO é escolhido aqui: quem decide é a regra de
+    // `.tem-destaque` no index.css, pelo tema do `<html>`
+    expect(estilo.getPropertyValue("--destaque")).toBe("");
+  });
+});

@@ -3,6 +3,8 @@ import { useCampos } from "../../store/useCampos";
 import { agruparFeed, fraseDoFeed } from "../../lib/feed";
 import { tipoDe } from "../../lib/helpers";
 import FeedPostCorpo from "./FeedPostCorpo";
+import NomeComSelo from "../../components/NomeComSelo";
+import { estiloDeDestaque } from "../../lib/paletaPerfil";
 
 const ABAS = [
   { id: "para-voce", label: "Para você" },
@@ -118,6 +120,17 @@ export default function FeedCard() {
     uid === (user && user.id) ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor";
   const avatarDe = (uid) =>
     uid === (user && user.id) ? perfil && perfil.avatar_url : nomes[uid] && nomes[uid].avatarUrl;
+  // ---------- os SEUS cards também levam o seu selo e a sua cor ----------
+  // A fonte muda (o seu perfil está na memória; o dos outros veio pelo
+  // `nomesDe`), mas o resultado é o mesmo — e tem de ser: um feed em que
+  // todo mundo tem assinatura menos você pareceria defeito. O resto do
+  // app continua normal; o que a cor alcança é o anel e o selo deste
+  // card.
+  const tituloDe = (uid) =>
+    (uid === (user && user.id) ? perfil && perfil.titulo : nomes[uid] && nomes[uid].titulo) || null;
+  const corDe = (uid) =>
+    (uid === (user && user.id) ? perfil && perfil.cor_destaque : nomes[uid] && nomes[uid].cor) ||
+    null;
 
   return (
     <section className="perfil-card feed-card">
@@ -195,6 +208,8 @@ export default function FeedCard() {
               const imagem = imagemPost || null;
               const nome = nomeDe(origem.user_id);
               const avatarUrl = avatarDe(origem.user_id);
+              const titulo = tituloDe(origem.user_id);
+              const cor = corDe(origem.user_id);
               const quando = ehRepost ? origem.created_at : l.quando;
               const atividadeId = idDeEngajamento(l);
               const curtida = atividadeId ? feedCurtidas[atividadeId] || { n: 0, eu: false } : null;
@@ -221,6 +236,12 @@ export default function FeedCard() {
                 resenhaTrecho,
                 resenhaSpoiler,
                 souEu,
+                // Viajam junto porque o ComentariosModal desenha ESTE
+                // mesmo cabeçalho, e é montado por fora do Feed: sem
+                // isto, o post pinado lá perderia o selo e a cor que a
+                // linha da lista mostra.
+                titulo,
+                cor,
               };
               const corpo = (
                 <FeedPostCorpo
@@ -236,6 +257,8 @@ export default function FeedCard() {
                   resenhaTrecho={resenhaTrecho}
                   resenhaSpoiler={resenhaSpoiler}
                   souEu={souEu}
+                  titulo={titulo}
+                  cor={cor}
                 />
               );
 
@@ -254,7 +277,10 @@ export default function FeedCard() {
                     corpo
                   ) : (
                     <>
-                      <header className="feed-post-head">
+                      <header
+                        className={`feed-post-head ${cor ? "tem-destaque" : ""}`}
+                        style={estiloDeDestaque(cor)}
+                      >
                         <span className="feed-avatar" aria-hidden="true">
                           {avatarUrl ? (
                             <img src={avatarUrl} alt="" />
@@ -263,7 +289,12 @@ export default function FeedCard() {
                           )}
                         </span>
                         <div className="feed-post-quem">
-                          <span className="feed-post-nome">{nome}</span>
+                          <NomeComSelo
+                            nome={nome}
+                            titulo={titulo}
+                            cor={cor}
+                            classeNome="feed-post-nome"
+                          />
                         </div>
                       </header>
                       <p className="feed-post-frase">

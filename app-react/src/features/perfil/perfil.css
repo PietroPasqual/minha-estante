@@ -87,29 +87,10 @@
   .perfil-tabs { flex-basis: 100%; }
 }
 
-.perfil-handle {
-  position: absolute;
-  top: -15px;
-  left: 20px;
-  transform: rotate(-3deg);
-  background: var(--red);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  padding: 5px 10px;
-  border: 2px solid var(--ink);
-  border-radius: 4px;
-  box-shadow: 2px 2px 0 var(--ink);
-}
-/* A etiqueta alternada. Ela existe para os cartões não ficarem todos com
-   a mesma marca no mesmo canto — o que varia é o LADO e a inclinação, não
-   mais a cor. A cor era `--green`, e verde neste app quer dizer status
-   ("Lendo", "Finalizado"): num cartão de sequência de leitura ou de
-   favoritos ele não significava nada e ainda destoava do laranja que o
-   resto da página usa. Por isso a classe se chama `alt` e não `verde`. */
-.perfil-handle.alt { transform: rotate(2.5deg); left: auto; right: 20px; }
+/* `.perfil-handle` também saiu daqui, pelo MESMO motivo da nota logo
+   abaixo: a vitrine de destaques (`DestaquesCard`) é desenhada na
+   estante pública, que não carrega esta folha — a alça saía como texto
+   solto, sem a etiqueta vermelha. Está em styles/index.css. */
 
 .perfil-card-head {
   display: flex;
@@ -1054,3 +1035,25 @@
   font-size: 12px;
   font-weight: 600;
 }
+
+/* ---------- o anel do avatar, na cor escolhida ---------- */
+/* A sombra deslocada já existia em `--red`; quem escolheu uma cor troca
+   só o tom dela. Sem escolha, `.tem-destaque` não entra na classe do
+   contêiner e o avatar fica idêntico ao de sempre.
+
+   ---------- só o avatar do DONO da página ---------- */
+/* `.perfil-avatar` é o avatar grande do cabeçalho, e num perfil ele é de
+   uma pessoa só: a dona daquela página.
+
+   Havia aqui uma segunda regra, `.tem-destaque .perfil-avatar-circle`,
+   e ela estava errada. O `.perfil-avatar-circle` é o avatar PEQUENO, e
+   o cartão "Quem você acompanha" desenha um por AMIGO — todos dentro da
+   `.perfil-page`. Com a regra, o perfil de quem escolheu roxo pintava de
+   roxo o avatar de cada amigo listado nele. Fotografado a 1440.
+
+   É a mesma regra de "cada card é de uma pessoa" que vale no feed: a
+   cor de alguém não pode escorrer para o vizinho só porque os dois
+   estão na mesma tela. A prévia da configuração usa a sua PRÓPRIA cor
+   no seu PRÓPRIO avatar, então lá a regra é própria (ver
+   `.aparencia-previa` em styles/index.css). */
+.tem-destaque .perfil-avatar { box-shadow: 3px 3px 0 var(--destaque); }

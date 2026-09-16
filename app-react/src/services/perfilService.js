@@ -362,3 +362,46 @@ export function salvarTitulo(userId, titulo) {
   filaPerfil.set(userId, proxima);
   return proxima;
 }
+
+// ---------- a aparência que os outros veem ----------
+// Cor de destaque e vitrine de destaques. Grava só as colunas que
+// chegam, pelo mesmo caminho e pelo mesmo motivo do `salvarTitulo` logo
+// acima: um upsert do perfil inteiro leria tudo e regravaria tudo, o que
+// aqui significaria três idas ao servidor para trocar uma palavra de
+// cinco letras.
+//
+// Passa pela MESMA fila: sem isso, um `salvarPerfil` concorrente (outro
+// interruptor em perfil/config/) que tivesse lido o perfil ANTES desta
+// gravação terminar reescreveria a linha inteira com a cor velha por
+// cima.
+//
+// O retorno leva o token junto pela terceira vez, e pela terceira razão
+// idêntica: quem chama guarda o que volta daqui NO LUGAR do perfil, e a
+// `perfis_share` não vem no `select()` de `perfis`.
+//
+// O erro NÃO é engolido: quem chama precisa separar "falhou" de "este
+// banco ainda não tem as colunas" (42703, de quem não rodou o
+// supabase/aparencia-perfil.sql) para dizer a coisa certa.
+/**
+ * @param {string} userId
+ * @param {{ cor_destaque?: string|null, destaques?: string[]|null }} campos
+ * @returns {Promise<PerfilCompleto|null>}
+ */
+export function salvarAparencia(userId, campos) {
+  const anterior = filaPerfil.get(userId) || Promise.resolve();
+  const proxima = anterior
+    .catch(() => {})
+    .then(async () => {
+      const { data, error } = await sb
+        .from("perfis")
+        .update(campos)
+        .eq("user_id", userId)
+        .select()
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return data;
+      return { ...data, ...((await lerToken(userId)) || {}) };
+    });
+  filaPerfil.set(userId, proxima);
+  return proxima;
+}
