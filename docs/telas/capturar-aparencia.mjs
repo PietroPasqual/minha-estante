@@ -74,7 +74,7 @@ const obrasDe = (dono) =>
 // Ameixa é a cor mais distante do vermelho do app: se algum lugar que
 // NÃO deveria mudar de cor mudar, ela denuncia na foto.
 const APARENCIA_DE_ANA = {
-  titulo: "Maratonista",
+  titulo: "Rato de biblioteca",
   cor_destaque: "ameixa",
   destaques: [`${ANA}-o3`, `${ANA}-o1`, `${ANA}-o5`, `${ANA}-o2`],
 };
@@ -82,7 +82,7 @@ const APARENCIA_DE_ANA = {
 const PERFIL_ANA = {
   user_id: ANA,
   username: "ana",
-  display_name: "Ana",
+  display_name: "Ana Carolina",
   bio: "Termino o que começo. Quase sempre.",
   avatar_url: null,
   visibilidade: "publico",
@@ -112,7 +112,7 @@ const respostaDe = (url) => {
   const p = url.split("/rest/v1/")[1] || "";
   if (p.startsWith("rpc/estante_do_perfil")) return obrasDe(ANA);
   if (p.startsWith("rpc/estante_publica"))
-    return obrasDe(ANA).map((o) => ({ ...o, dono: "Ana" }));
+    return obrasDe(ANA).map((o) => ({ ...o, dono: "Ana Carolina" }));
   if (p.startsWith("rpc/aparencia_publica"))
     return [
       {

@@ -150,7 +150,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
                 continua no `.perfil-badge-membro`, logo abaixo, que é
                 outra coisa ("Leitor desde 3 mar 2025"). */}
             <h2 className="perfil-hero-nome display">
-              <NomeComSelo nome={nome} titulo={perfil?.titulo || null} />
+              <NomeComSelo className="empilhado" nome={nome} titulo={perfil?.titulo || null} />
             </h2>
             <span className="perfil-badge-membro">
               <span>Leitor</span>

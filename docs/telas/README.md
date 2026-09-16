@@ -304,6 +304,20 @@ continuam vermelhos.
   porque `ch` é relativo aos 10px do próprio selo. "Maratonista" saía
   "MARAT…" com meia linha sobrando ao lado.
 
+**E um quarto, que só uma foto de uso real mostrou.** Com o selo ao LADO
+do nome, um nome de duas palavras num telefone estreito fazia os dois
+perderem: o nome quebrava em duas linhas e o selo cortava mesmo assim
+("APAIXON…"). Estas capturas não pegavam porque o harness usava um nome
+de uma palavra e um título curto.
+
+Hoje o harness usa "Ana Carolina" e "Rato de biblioteca" — o nome mais
+longo e o título mais longo que a paleta de conquistas tem — e o selo
+desce para a PRÓPRIA LINHA no cabeçalho do perfil (`.empilhado`), onde
+cabe inteiro. Na aba Social ele continua ao lado do nome, que é onde ele
+é um detalhe num nome curto. E ganhou o desenho da `.perfil-handle` — a
+etiqueta pendurada no mesmo cartão — em vez da pílula fina, que no meio
+de uma tela onde tudo tem contorno lia como resto de outra tela.
+
 E dois defeitos do próprio harness, que valem ficar escritos porque são
 a forma de um harness mentir em verde: o dublê devolvia dois perfis em
 toda consulta, e o `.maybeSingle()` da leitura de aparência recusa
