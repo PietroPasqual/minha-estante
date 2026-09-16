@@ -126,14 +126,47 @@ describe("a insígnia tem a moldura da casa", () => {
     expect(ficha, "sem contorno ela vira sujeira na tela").toMatch(/border:[^;]*var\(--ink\)/);
   });
 
-  it("tem sombra dura, como o selo do título", () => {
-    expect(ficha).toMatch(/box-shadow:[^;]*var\(--ink\)/);
+  // ---------- a sombra é do ACENTO, e essa é a regra ----------
+  // Esta base tem duas convenções, e não uma:
+  //
+  //   preenchido de acento  ->  sombra de tinta   (.selo-titulo)
+  //   preenchido de fundo   ->  sombra de ACENTO  (.perfil-badge-membro)
+  //
+  // A segunda versão da ficha era fundo de superfície com sombra de
+  // tinta — uma terceira espécie, que não existe em lugar nenhum desta
+  // base, e que na foto lia como peça de outro app.
+  it("a sombra é do acento, porque o fundo é de superfície", () => {
+    expect(ficha).toMatch(/background:\s*var\(--surface\)/);
+    expect(ficha, "fundo de superfície pede sombra de acento").toMatch(
+      /box-shadow:[^;]*var\(--acento\)/
+    );
+    expect(ficha, "sombra de tinta é para quem é preenchido de acento").not.toMatch(
+      /box-shadow:[^;]*var\(--ink\)/
+    );
   });
 
   it("e é grande o bastante para se ver", () => {
     const m = ficha.match(/width:\s*(\d+(?:\.\d+)?)px/);
     expect(m, "a ficha perdeu a largura").toBeTruthy();
-    expect(Number(m[1])).toBeGreaterThanOrEqual(20);
+    expect(Number(m[1])).toBeGreaterThanOrEqual(22);
+  });
+
+  // O raio e a inclinação saem do `.perfil-badge-membro`, que é a
+  // caixinha "LEITOR desde" logo abaixo dela no mesmo cartão. Duas peças
+  // vizinhas com geometria diferente leem como duas decisões.
+  it("a geometria é a do badge vizinho", () => {
+    const vizinho = analisarCss(
+      readFileSync(resolve(process.cwd(), "src/features/perfil/perfil.css"), "utf8")
+    )
+      .filter((r) => r.sel === ".perfil-badge-membro")
+      .map((r) => r.corpo)
+      .join("");
+    const raio = (css) => (css.match(/border-radius:\s*(\d+)px/) || [])[1];
+    const grau = (css) => (css.match(/rotate\((-?\d+(?:\.\d+)?)deg\)/) || [])[1];
+    expect(raio(ficha), "raio diferente do badge vizinho").toBe(raio(vizinho));
+    expect(Math.abs(Number(grau(ficha))), "inclinação diferente do badge vizinho").toBe(
+      Math.abs(Number(grau(vizinho)))
+    );
   });
 
   // Três fichas na mesma inclinação viram um bloco; alternadas, leem como

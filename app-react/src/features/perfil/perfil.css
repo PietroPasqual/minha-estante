@@ -1308,3 +1308,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* O traçado dentro da linha de uma insígnia escolhida e dentro do chip
+   das disponíveis. Mesmo motivo do `.selo-insignia svg`: o
+   `IconesConquista.jsx` não fixa tamanho, e sem isto o navegador usa
+   300x150. */
+.insignia-emo svg {
+  width: 16px;
+  height: 16px;
+}
+.chip-icone {
+  display: inline-grid;
+  place-items: center;
+}
+.chip-icone svg {
+  width: 13px;
+  height: 13px;
+}

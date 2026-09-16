@@ -143,10 +143,17 @@ describe("banco sem a migração", () => {
 // Um leitor de tela anuncia "🏆" como "troféu" — o nome da FIGURA, não o
 // da conquista.
 describe("o que o leitor de tela recebe", () => {
-  it("cada insígnia tem o nome da conquista, e não o do emoji", () => {
-    render(<NomeComSelo nome="Ana" insignias={["coruja"]} />);
+  it("cada insígnia tem o nome da conquista, e não o do desenho", () => {
+    const { container } = render(<NomeComSelo nome="Ana" insignias={["coruja"]} />);
     const el = screen.getByRole("img", { name: "Insígnia: Coruja" });
-    expect(el.textContent).toBe("🌙");
+    // Traçado, e não emoji: o `IconesConquista.jsx` existe porque 📖 é
+    // chapado, 🏆 é lustroso e 🐉 é 3D — três famílias de desenho lado a
+    // lado, cada uma renderizada de um jeito diferente em cada aparelho.
+    expect(el.querySelector("svg"), "a insígnia voltou a ser emoji").toBeTruthy();
+    expect(el.textContent, "sobrou texto dentro da ficha").toBe("");
+    // Herda a cor do texto, então funciona nos dois temas sem regra
+    // extra — é o contrato dos ícones desta base.
+    expect(container.querySelector("svg").getAttribute("stroke")).toBe("currentColor");
   });
 
   it("e o mesmo texto para quem usa o ponteiro", () => {

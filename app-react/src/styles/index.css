@@ -7784,7 +7784,10 @@
   .selo-insignias {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    /* 5px, e não 3: a ficha tem sombra de 2px, e com o vão menor a
+       sombra de uma encosta na borda da seguinte — as três leem como uma
+       tira só em vez de três coisas. */
+    gap: 5px;
     line-height: 1;
     /* Não encolhe junto com o nome: elas são pequenas e o nome tem
        reticências. Encolher as duas coisas deixaria as duas ilegíveis. */
@@ -7797,27 +7800,42 @@
      sombra dura — e o dono disse o que a foto mostrava: "parecem
      pequenas e sem graça".
 
-     O problema não era o tamanho: era não pertencer. Neste app TUDO que
+     O problema não era o tamanho: era não pertencer. Neste app tudo que
      é conquista tem moldura — o selo do título, os chips de status, as
      alças dos módulos. Um emoji sem contorno lê como sujeira na tela, e
      não como coisa que se ganhou.
 
-     A receita é a do `.selo-titulo` logo acima, reduzida a um quadrado:
-     contorno de tinta, sombra dura, cantos de 4px. A rotação alterna de
-     sinal para a fileira não virar um bloco só — é o mesmo recurso das
-     alças dos módulos. */
+     ---------- e a segunda versão ainda não pertencia ----------
+     Ela ganhou contorno, mas com sombra de TINTA sobre fundo de
+     superfície — e isso não é nenhuma das duas convenções desta base:
+
+       preenchido de acento  ->  sombra de tinta   (.selo-titulo)
+       preenchido de fundo   ->  sombra de ACENTO  (.perfil-badge-membro)
+
+     Branco com sombra de tinta era uma terceira espécie, que não existe
+     em lugar nenhum. A receita agora é a do `.perfil-badge-membro`, que
+     por acaso é a caixinha "LEITOR desde" logo abaixo dela no mesmo
+     cartão: mesmo raio, mesma borda, mesma sombra de acento, mesma
+     inclinação de 1 grau.
+
+     E fundo de superfície, e não acento, de propósito: ao lado de um
+     `.selo-titulo` que já é acento cheio, mais três quadrados de acento
+     viram uma mancha roxa de quatro peças. A sombra é o que as liga à
+     cor da pessoa. */
   .selo-insignia {
     display: inline-grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
-    font-size: 12.5px;
+    width: 24px;
+    height: 24px;
     line-height: 1;
-    border: 2px solid var(--ink);
-    border-radius: 4px;
+    /* O traçado herda a cor do texto, e é isso que o faz funcionar nos
+       dois temas sem regra extra — o contrato dos ícones desta base. */
+    color: var(--ink);
     background: var(--surface);
-    box-shadow: 2px 2px 0 var(--ink);
-    transform: rotate(-2deg);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 2px 2px 0 var(--acento);
+    transform: rotate(-1deg);
     /* O emoji é desenho, e desenho não se seleciona junto com o nome
        quando alguém copia a linha para mandar a outra pessoa. */
     user-select: none;
@@ -7825,9 +7843,20 @@
 
   /* Alternadas: a segunda inclina para o outro lado, e a terceira volta.
      Três fichas na mesma inclinação viram um bloco; alternadas, leem
-     como três coisas. */
+     como três coisas. É o mesmo recurso das alças dos módulos, e o mesmo
+     grau que elas usam. */
   .selo-insignia:nth-child(2n) {
-    transform: rotate(2deg);
+    transform: rotate(1deg);
+  }
+
+  /* ---------- o SVG não tem tamanho próprio ----------
+     O `IconesConquista.jsx` desenha em `viewBox="0 0 24 24"` sem
+     `width`/`height`, de propósito: quem usa escolhe. Sem esta regra o
+     navegador aplica o padrão de 300x150 e a ficha vira uma tira
+     atravessando a tela. */
+  .selo-insignia svg {
+    width: 14px;
+    height: 14px;
   }
 
   /* ---------- na aba Social elas encolhem ----------
@@ -7839,19 +7868,34 @@
   .sugestao-nome ~ .selo-insignias .selo-insignia,
   .rank-nome ~ .selo-insignias .selo-insignia,
   .con-nome ~ .selo-insignias .selo-insignia {
-    width: 18px;
-    height: 18px;
+    width: 19px;
+    height: 19px;
     font-size: 10.5px;
     border-width: 1.5px;
-    box-shadow: 1.5px 1.5px 0 var(--ink);
+    border-radius: 5px;
+    box-shadow: 1.5px 1.5px 0 var(--acento);
+  }
+  .feed-post-nome ~ .selo-insignias .selo-insignia svg,
+  .feed-comentario-nome ~ .selo-insignias .selo-insignia svg,
+  .sugestao-nome ~ .selo-insignias .selo-insignia svg,
+  .rank-nome ~ .selo-insignias .selo-insignia svg,
+  .con-nome ~ .selo-insignias .selo-insignia svg {
+    width: 11px;
+    height: 11px;
   }
 
   /* No cabeçalho do perfil elas dividem a linha com o selo do título, e
-     ali podem ser maiores: é a tela em que a pessoa foi VER o perfil. */
+     ali podem ser maiores: é a tela em que a pessoa foi VER o perfil.
+     O 28 não é arbitrário — é a altura do `.selo-titulo` ao lado
+     (10px de texto + 4px de padding em cima e embaixo + 2px de borda),
+     e é o que faz as duas peças assentarem na mesma linha de base. */
   .nome-com-selo.empilhado .selo-insignia {
-    width: 26px;
-    height: 26px;
-    font-size: 15px;
+    width: 28px;
+    height: 28px;
+  }
+  .nome-com-selo.empilhado .selo-insignia svg {
+    width: 16px;
+    height: 16px;
   }
 
   /* ---------- a terceira e a segunda somem em tela estreita ----------

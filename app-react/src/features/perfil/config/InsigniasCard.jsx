@@ -4,6 +4,7 @@ import * as perfilService from "../../../services/perfilService";
 import { useObrasAtivas } from "../../../hooks/useObrasAtivas";
 import { calcularStats, conquistaPorId, idsDesbloqueados } from "../../../lib/conquistas";
 import { LIMITE_INSIGNIAS, alternar, insigniasEmUso, mover } from "../../../lib/insignias";
+import { ICONES_CONQUISTA } from "../../../components/IconesConquista";
 
 // ---------- As insígnias, em Configurações › Aparência ----------
 // Duas listas na mesma tela, e a divisão é o ponto: em cima as
@@ -12,6 +13,15 @@ import { LIMITE_INSIGNIAS, alternar, insigniasEmUso, mover } from "../../../lib/
 //
 // Uma lista só, com as escolhidas marcadas, não daria a ORDEM — e a
 // ordem importa porque só a primeira aparece em tela estreita.
+
+// Um invólucro, e não `ICONES_CONQUISTA[nome]` espalhado em dois
+// lugares: a tabela pode não ter o nome (conquista nova sem desenho), e
+// um `undefined` como componente derruba a tela inteira.
+const IconeDe = ({ nome }) => {
+  const Icone = ICONES_CONQUISTA[nome];
+  return Icone ? <Icone /> : null;
+};
+
 export default function InsigniasCard() {
   const { user, perfil, setPerfil, mostrarToast, leituras } = useCampos(
     "user",
@@ -82,7 +92,7 @@ export default function InsigniasCard() {
             return (
               <li key={id} className="insignia-linha">
                 <span className="insignia-emo" aria-hidden="true">
-                  {c.emo}
+                  <IconeDe nome={c.nome} />
                 </span>
                 <span className="insignia-nome">{c.nome}</span>
                 {/* ---------- reordenar sem arrastar ----------
@@ -143,7 +153,10 @@ export default function InsigniasCard() {
                 disabled={salvando}
                 onClick={() => trocar(id)}
               >
-                <span aria-hidden="true">{c.emo}</span> {c.nome}
+                <span className="chip-icone" aria-hidden="true">
+                  <IconeDe nome={c.nome} />
+                </span>
+                {c.nome}
               </button>
             );
           })}

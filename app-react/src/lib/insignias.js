@@ -9,6 +9,7 @@
 // `lib/conquistas.js`. O nome é texto de interface e pode ser reescrito;
 // o id não muda. Foi o motivo de a Etapa 1.1 existir.
 import { conquistaPorId, idsDesbloqueados } from "./conquistas";
+import { ICONES_CONQUISTA } from "../components/IconesConquista";
 
 // Três, e o número está no CHECK do `supabase/perfil-fase-2.sql`. O
 // `listas-e-sql.test.js` não cobre número (só listas), então este é
@@ -75,7 +76,17 @@ export function insigniasGuardadas(ids) {
 }
 
 /**
- * O que desenhar: `{ id, emo, nome }` por insígnia.
+ * O que desenhar por insígnia: o id, o nome e o TRAÇADO.
+ *
+ * ---------- e não o emoji, pelo motivo que esta casa já decidiu ----------
+ * O `IconesConquista.jsx` existe porque 📖 é chapado, 🏆 é lustroso e 🐉
+ * é 3D — três famílias de desenho lado a lado, cada uma renderizada de
+ * um jeito diferente em cada aparelho. A tela de estatísticas trocou os
+ * emoji por traçados na mesma época; as insígnias nasceram com o emoji
+ * por descuido meu, e o dono viu na foto.
+ *
+ * A tabela de lá é chaveada pelo NOME, e há teste exigindo que os 43
+ * tenham desenho. O `conquistaPorId` faz a ponte id → nome.
  *
  * @param {string[]} ids
  */
@@ -83,7 +94,8 @@ export function desenharInsignias(ids) {
   return ids
     .map((id) => conquistaPorId(id))
     .filter(Boolean)
-    .map((c) => ({ id: c.id, emo: c.emo, nome: c.nome }));
+    .map((c) => ({ id: c.id, nome: c.nome, Icone: ICONES_CONQUISTA[c.nome] }))
+    .filter((i) => i.Icone);
 }
 
 /**

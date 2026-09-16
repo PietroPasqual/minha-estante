@@ -143,8 +143,26 @@ describe("mover de lugar", () => {
 });
 
 describe("o que a tela desenha", () => {
-  it("emoji e nome de cada uma", () => {
-    expect(desenharInsignias(["coruja"])).toEqual([{ id: "coruja", emo: "🌙", nome: "Coruja" }]);
+  // ---------- traçado, e não emoji ----------
+  // O `IconesConquista.jsx` existe porque 📖 é chapado, 🏆 é lustroso e
+  // 🐉 é 3D — três famílias de desenho lado a lado, cada uma renderizada
+  // de um jeito diferente em cada aparelho. A tela de estatísticas já
+  // tinha trocado; as insígnias nasceram com o emoji por descuido, e a
+  // foto mostrou.
+  it("nome e traçado de cada uma", () => {
+    const [i] = desenharInsignias(["coruja"]);
+    expect(i.id).toBe("coruja");
+    expect(i.nome).toBe("Coruja");
+    expect(typeof i.Icone, "a insígnia perdeu o desenho").toBe("function");
+    expect(i, "voltou a carregar emoji").not.toHaveProperty("emo");
+  });
+
+  // Conquista nova sem desenho na tabela sairia `undefined`, e um
+  // `undefined` usado como componente derruba a tela inteira.
+  it("toda insígnia devolvida tem desenho", () => {
+    const todas = desenharInsignias(["coruja", "critico", "primeira-pagina"]);
+    expect(todas).toHaveLength(3);
+    for (const i of todas) expect(typeof i.Icone).toBe("function");
   });
 
   it("id desconhecido não vira item vazio", () => {

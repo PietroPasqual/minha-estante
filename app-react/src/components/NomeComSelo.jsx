@@ -82,7 +82,7 @@ export default function NomeComSelo({
               aria-label={`Insígnia: ${i.nome}`}
               title={`Insígnia: ${i.nome}`}
             >
-              {i.emo}
+              <i.Icone />
             </span>
           ))}
         </span>
