@@ -20,9 +20,9 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem trinta e dois itens e a maioria já está riscada. Este
+A lista abaixo tem trinta e três itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
-trinta e duas seções para descobrir o que sobrou.
+trinta e três seções para descobrir o que sobrou.
 
 | o que | quem faz | onde |
 |---|---|---|
@@ -2336,3 +2336,41 @@ só.
 **Enquanto não houver resposta, vale A**, que é o que está no ar. O dono
 vê o trecho e, quando marcou spoiler, um aviso em vez de um borrão —
 borrar para quem escreveu seria teatro.
+
+---
+
+## 33. ~~As molduras novas, a cor delas e o status eterno~~ — RODADO em 16/09/2026
+
+**Rodado por você no painel, em 16/09/2026.** O relatório veio com os
+quatro verdadeiros:
+
+```
+status_pode_ser_eterno | molduras_novas | tem_cor_da_moldura | leitura_atualizada
+-----------------------+----------------+--------------------+-------------------
+t                      | t              | t                  | t
+```
+
+**O que ele levou, numa colada só:**
+
+| | o quê |
+|---|---|
+| **status "para sempre"** | caiu o `perfis_status_tem_prazo`. Prazo nulo passou a querer dizer "não expira" |
+| **duas molduras** | `orelhas` e `sombra` na lista fechada do `moldura_valida` |
+| **cor da moldura** | coluna `moldura_cor`, anulável, com a mesma lista das doze cores medidas |
+| **leitura pública** | a `aparencia_publica` aprendeu as três |
+
+**As duas metades silenciosas da leitura pública**, que é onde este tipo
+de mudança costuma quebrar sem avisar:
+
+- `is null or` no prazo do status. Em SQL, `null > now()` **não é
+  falso, é NULO** — sem essa metade, escolher "para sempre" faria o
+  status sumir para todo mundo menos para o dono, que é o oposto do que
+  o botão promete;
+- `moldura_cor` na saída, senão o link `?share=` mostraria a moldura na
+  cor do perfil e não na que a pessoa escolheu para ela.
+
+**Com isto o banco está completo para a Fase 2 até a Etapa 6.** A próxima
+migração é a da Etapa 10 (depoimentos), que é a única que cria tabela — e
+é com ela que vão junto a mudança do `criar_denuncia` (para o texto do
+status entrar em `alvo_titulo`) e, se você decidir por ela, a função
+estreita do item [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta).
