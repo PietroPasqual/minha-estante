@@ -266,7 +266,11 @@ export default function PerfilAmigo() {
           </div>
           <div>
             <h2 className="perfil-hero-nome display">
-              <NomeComSelo nome={nome} titulo={aparencia.titulo || info.titulo || null} />
+              <NomeComSelo
+                className="empilhado"
+                nome={nome}
+                titulo={aparencia.titulo || info.titulo || null}
+              />
             </h2>
             {/* Um botão que abre uma tela vazia é pior do que um botão
                 que não existe: ver o cabeçalho de lib/relacao.js. */}
