@@ -32,7 +32,6 @@ dezesseis seções para descobrir o que sobrou.
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **Rodar o `notas-no-perfil.sql`** | você (editor do painel) | [23](#23-a-anotação-escolhida-aparece-no-perfil--o-sql-espera-execução) — sem ele a marca de publicar anotação não gruda |
-| **A régua do bundle não vê chunk adiado** | você (decidir se vale um segundo número) | [25](#25-o-orçamento-do-bundle-está-vermelho--teto-subido-em-16092026-e-o-defeito-da-régua-continua-aberto) — o teto subiu em 16/09; o defeito da régua ficou |
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 
 
@@ -94,7 +93,7 @@ fato que precisa de dono.
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
 | o bundle cabe no teto do `orcamento.json` | **sim, desde 16/09** — 332,5 kB contra um teto de 339,8, que subiu naquele dia | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 25 |
-| o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | somar os `/assets/*.js` e `*.css` que o `dist/index.html` referencia, com gzip -9 | 25 |
+| o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a segunda linha do relatório | 25 |
 | o CI consegue alugar runner | **não** — `runner_id: 0`, 0 steps, 3 s, desde 13/09/2026 | 16/09/2026 | abrir a última execução em Actions e olhar se algum step aparece | 26, e toda linha deste arquivo que diga "verificado no CI" |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
@@ -1669,19 +1668,34 @@ a prova de que a conta B não pinta o perfil de A — e passa.
 
 ---
 
-## 25. ~~O orçamento do bundle está vermelho~~ — TETO SUBIDO em 16/09/2026, e o defeito da régua continua aberto
+## 25. ~~O orçamento do bundle está vermelho~~ — FECHADO em 16/09/2026: teto subido e a régua ganhou o segundo número
 
 **Resolvido pela metade, em 16/09/2026.** O teto subiu de 332.000 para
 348.000 bytes, a seu pedido e depois da investigação abaixo — o
 `orcamento.json` carrega o `por_que_subiu_para_348000` com as três
 medições. `npm run orcamento` está verde, com 7,4 kB de folga.
 
-**O que NÃO foi resolvido, e é o que sobra deste item:** a régua soma a
-pasta inteira, e por isso não distingue um kilobyte que todo mundo baixa
-de um que só quem abre Configurações baixa. Ver "a medição que muda a
-conversa", abaixo. Enquanto esse segundo número não existir, a próxima
-feature adiada bate no teto de novo e a resposta certa continua sendo
-"sobe o teto".
+**E a segunda metade foi fechada no mesmo dia.** O `orcamento.js` passou
+a medir e imprimir também o que o navegador baixa ao ABRIR — os
+`/assets/*.js` e `*.css` que o `index.html` referencia. O relatório
+agora sai assim:
+
+```
+Bundle em 334,2 kB (gzip -9); teto de 339,8 kB, sobram 5,6 kB.
+Destes, 238,4 kB é o que o navegador baixa ao ABRIR (9 arquivos); o resto é pedaço adiado.
+```
+
+**O segundo número NÃO reprova nada, e isso é decisão.** Um segundo teto
+seria uma segunda decisão, e ela não foi tomada — escolher o valor é
+seu. Ele informa; quem decide é gente. E por não travar, ele ganhou
+teste próprio (`scripts/orcamento.test.js`): número que não reprova é
+número que ninguém percebe quando quebra, e uma extração que parasse de
+achar os arquivos o zeraria em silêncio, com o relatório passando a
+dizer que o app não baixa nada.
+
+**O que continua aberto, se você quiser:** pôr um teto sobre a entrada
+também. Aí a trava passaria a cobrar a coisa que mais importa, e não só
+a que é mais fácil de somar.
 
 O texto abaixo é o do item como estava, e fica: a decisão foi tomada
 sobre ele.
