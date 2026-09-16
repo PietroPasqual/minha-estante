@@ -227,6 +227,38 @@ const ALVOS = [
   },
   // 3) a estante pelo link público, sem conta
   { id: "publica", url: `${BASE}/?share=11111111-1111-1111-1111-111111111111` },
+
+  // 4) o painel onde a pessoa ESCOLHE — Perfil › Configurações › Aparência
+  //
+  // Ele não tem endereço próprio (o `painelConfig` é eixo da loja, não
+  // camada — ver useRota.js), então o caminho é o da interface: a aba
+  // Configurações e depois a linha Aparência do índice.
+  {
+    id: "config",
+    perfilDoVisitante: {
+      ...PERFIL_ANA,
+      destaques: APARENCIA_DE_ANA.destaques.map((id) => id.replace(`${ANA}-`, `${EU}-`)),
+    },
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) {
+        erros.push("perfil inalcançável — não dá para chegar às Configurações");
+        return;
+      }
+      const aba = pagina.getByRole("tab", { name: "Configurações" });
+      await aba.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      await aba.click({ timeout: 3000 }).catch(() => {});
+      const linha = pagina.getByRole("button", { name: "Aparência" });
+      await linha.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      await linha.click({ timeout: 3000 }).catch(() => {});
+      const previa = pagina.locator(".aparencia-previa");
+      await previa.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      if (!(await previa.count())) erros.push("o painel de Aparência não abriu");
+      // A prévia fica no fim do painel: sem isto a foto sai do topo, que
+      // é justamente a parte que não mudou.
+      await previa.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+      await pagina.waitForTimeout(400);
+    },
+  },
 ];
 
 const SO = process.env.SO;

@@ -284,6 +284,7 @@ As doze fotos são `aparencia-<tema>-<onde>-<tamanho>.jpg`, com `onde` em
 | `dono` | o Perfil de quem escolheu, que é onde ele confere como os outros o veem |
 | `amigo` | o mesmo perfil aberto por OUTRA conta, pela navegação da interface |
 | `publica` | a estante aberta por link, sem conta nenhuma |
+| `config` | Configurações › Aparência, onde a escolha é feita |
 
 Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho
 do app, então qualquer lugar que não devia mudar de cor denuncia na foto.
@@ -329,3 +330,30 @@ exige o "← Voltar", que só existe no perfil de outra pessoa.
 O `para-jpeg.mjs` converte os PNG para o JPEG de 720px que este
 diretório guarda — usando o Chromium que já tirou a foto, para o
 repositório não ganhar uma biblioteca de imagem.
+
+
+### E o painel de escolha, que entrou depois
+
+O alvo `config` veio de uma segunda foto de uso real, e mostrou dois
+defeitos do mesmo tipo dos outros — coisas que só aparecem quando a tela
+tem dado de gente dentro:
+
+- **a prévia não tinha a forma do que ela prevê.** As capas iam para a
+  direita com `margin-left: auto`, e quem tivesse escolhido dois
+  destaques via metade da largura vazia no meio da caixa. Duas coisas
+  soltas num retângulo, e não um perfil em miniatura. Agora ela repete a
+  arrumação do perfil de verdade: quem em cima, vitrine embaixo, tudo à
+  esquerda. E as capas subiram de 26 para 38px, porque em 26 não dava
+  para reconhecer a obra — que é a única coisa que alguém quer conferir
+  ali.
+- **a prévia era tracejada.** No painel de Configurações o tracejado
+  SEPARA grupos (o `.divider` entre Tema e Anotações), então uma caixa
+  tracejada competia com os separadores; e fora dela, cartão neste app é
+  borda sólida com sombra dura. Ela lia como rascunho no meio de uma
+  tela acabada.
+
+E um terceiro, menor: as doze cores mais o "Sem cor" são treze, e em
+fileira livre o décimo terceiro sobrava sozinho encostado à esquerda,
+lendo como botão esquecido. Viraram uma grade de três com o "Sem cor"
+atravessando — o mesmo idioma que o `.chips.grade-2` já tinha
+estabelecido para a escolha de visibilidade, comentário e tudo.

@@ -108,24 +108,34 @@ export default function AparenciaDaEstante() {
           Sem ela a pessoa escolheria uma cor e teria de sair das
           Configurações, abrir o Perfil e voltar para ver o efeito — três
           telas para conferir um toque. */}
+      {/* A prévia repete a ARRUMAÇÃO do perfil de verdade, e não só os
+          elementos dele: quem está em cima (avatar, nome, selo), a
+          vitrine embaixo. A primeira versão punha as capas à direita com
+          `margin-left: auto`, e o resultado eram duas coisas soltas numa
+          caixa — com dois destaques escolhidos sobrava metade da largura
+          vazia no meio. Prévia que não tem a forma do que prevê não é
+          prévia, é inventário. */}
       <div
         className={`aparencia-previa ${previa ? "tem-destaque" : ""}`}
         style={previa}
         aria-label="Prévia do seu perfil"
         role="group"
       >
-        <span className="perfil-avatar-circle perfil-avatar-sm" aria-hidden="true">
-          {perfil?.avatar_url ? (
-            <img src={perfil.avatar_url} alt="" />
-          ) : (
-            nome.slice(0, 1).toUpperCase()
-          )}
-        </span>
-        <NomeComSelo
-          nome={nome}
-          titulo={perfil?.titulo || null}
-          classeNome="aparencia-previa-nome"
-        />
+        <div className="aparencia-previa-quem">
+          <span className="perfil-avatar-circle perfil-avatar-sm" aria-hidden="true">
+            {perfil?.avatar_url ? (
+              <img src={perfil.avatar_url} alt="" />
+            ) : (
+              nome.slice(0, 1).toUpperCase()
+            )}
+          </span>
+          <NomeComSelo
+            className="empilhado"
+            nome={nome}
+            titulo={perfil?.titulo || null}
+            classeNome="aparencia-previa-nome"
+          />
+        </div>
         {naVitrine.length > 0 && (
           <span className="aparencia-previa-capas" aria-hidden="true">
             {naVitrine.map((o) => (
@@ -139,7 +149,7 @@ export default function AparenciaDaEstante() {
       <span className="rotulo-grupo alt" id="g-cor-destaque">
         Cor de destaque
       </span>
-      <div className="chips chips-cor" role="group" aria-labelledby="g-cor-destaque">
+      <div className="chips grade-3 chips-cor" role="group" aria-labelledby="g-cor-destaque">
         {PALETA_PERFIL.map((c) => (
           // ---------- cada opção tem NOME, e não só a bolinha ----------
           // Uma fileira de doze círculos coloridos não diz nada a quem
