@@ -20,7 +20,7 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem dezessete itens e a maioria já está riscada. Este
+A lista abaixo tem dezoito itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
 dezesseis seções para descobrir o que sobrou.
 
@@ -32,6 +32,7 @@ dezesseis seções para descobrir o que sobrou.
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **A régua do bundle não vê chunk adiado** | você (decidir se vale um segundo número) | [24](#24-o-orçamento-do-bundle-está-vermelho--teto-subido-em-16092026-e-o-defeito-da-régua-continua-aberto) — o teto subiu em 16/09; o defeito da régua ficou |
+| **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [25](#25-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -93,6 +94,7 @@ fato que precisa de dono.
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
 | o bundle cabe no teto do `orcamento.json` | **sim, desde 16/09** — 332,5 kB contra um teto de 339,8, que subiu naquele dia | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` | 24 |
 | o que o navegador baixa ao abrir | 237,4 kB — contra 332,5 da pasta inteira | 16/09/2026 | somar os `/assets/*.js` e `*.css` que o `dist/index.html` referencia, com gzip -9 | 24 |
+| o CI consegue alugar runner | **não** — `runner_id: 0`, 0 steps, 3 s, desde 13/09/2026 | 16/09/2026 | abrir a última execução em Actions e olhar se algum step aparece | 25, e toda linha deste arquivo que diga "verificado no CI" |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
 contagem de tabelas do repositório), e foram reconferidas em 10/09. As
@@ -1748,3 +1750,59 @@ todo mundo baixa e um que só quem abre Configurações baixa.
 Sem esse segundo número, a próxima feature adiada vai bater no teto
 outra vez, e a resposta certa vai continuar sendo "sobe o teto" — que é
 uma trava dizendo sempre sim.
+
+---
+
+## 25. O CI não roda há três dias, e ninguém fora das mensagens de merge sabe disso
+
+**O sintoma, medido em 16/09/2026.** Toda execução do `ci.yml` falha em
+2 a 3 segundos, com `runner_id: 0`, **zero steps executados** e os logs
+devolvendo 404. Nas últimas 30 execuções do repositório, **nenhuma** teve
+sucesso. A falha mais antiga desta página é de 14/09; as mensagens de
+merge dos PRs #290 a #294 registram a mesma assinatura desde **13/09**.
+
+Não é um teste quebrado. É o runner que **nunca é alugado** — o job
+falha antes do `actions/checkout`.
+
+**Não é isto que está acontecendo:** um erro no código, no workflow ou
+nos testes. O `ci.yml` não foi tocado desde antes de 13/09, e a `main`
+falha exatamente igual.
+
+**A causa mais provável, e o que olhar.** Este repositório é
+**privado**, e repositório privado consome minutos da conta. A
+combinação "run criado, runner não alugado, falha instantânea" é a
+assinatura de minutos de Actions esgotados ou de limite de gasto
+atingido. Os dois lugares:
+
+```
+GitHub › Settings › Billing and plans › Plans and usage  → minutos de Actions do mês
+GitHub › Settings › Billing and plans › Spending limits  → limite em 0?
+```
+
+Se não for faturamento, o outro candidato é a conta com pagamento
+pendente, que bloqueia Actions mesmo onde há minutos.
+
+**Por que isto merece um item, e não uma linha num commit.** Porque é
+exatamente o defeito que este arquivo existe para impedir. A informação
+EXISTE — está escrita em quatro mensagens de merge, com medição e tudo —
+mas mora onde só quem for ler o histórico daquele PR a encontra. Quatro
+entregas seguidas foram mergeadas com o CI vermelho e uma frase
+explicando por quê, e a quinta (esta) chegou sem ninguém saber que a
+regra do repositório havia mudado na prática.
+
+**O que isso custa enquanto durar.** Toda verificação vira palavra de
+quem mandou o PR. A conferência local é boa neste projeto — 5.466 testes,
+lint, typecheck, build e orçamento — mas ela roda na máquina de quem
+escreveu, com o `node_modules` de quem escreveu, e é justamente contra
+isso que o CI existe. Em particular ficam sem cobertura:
+
+- a **instalação limpa do banco**, que no CI roda contra um Postgres de
+  verdade e localmente só roda se alguém levantar um;
+- a **sonda de RLS**, que já estava parada por outro motivo (item 13) e
+  agora está parada por dois;
+- os **tipos das Edge Functions**, que ninguém verifica de outra forma.
+
+**Se ficar como está:** nada quebra hoje, e é esse o problema — o
+vermelho deixa de significar alguma coisa. Quando os minutos voltarem,
+a primeira execução verde vai ser a primeira verificação real desde
+13/09, sobre tudo o que entrou no meio.
