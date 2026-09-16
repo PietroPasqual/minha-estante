@@ -26,12 +26,26 @@ import Perfil from "../../perfil/Perfil";
 
 // ---------- A REGRA CENTRAL ----------
 // A aparência pertence a quem é dono da estante, e é pública: todo mundo
-// que entra no perfil de A vê o que A escolheu. O que ela NÃO faz é
-// mudar o app de quem visita — nem enquanto ele está lá, nem depois.
+// que entra no perfil de A vê o que A escolheu. Desde que a cor virou o
+// acento do app, ela pinta a tela INTEIRA de quem visita enquanto A está
+// aberto — cabeçalho, rail e barra de baixo inclusive.
 //
-// Os quatro modos de errar isso são: pintar o app inteiro; deixar a cor
-// grudada ao sair; mostrar a de A no perfil de B; e deixar uma resposta
-// atrasada de A pintar B. Este arquivo tem um teste para cada um.
+// O que a regra virou, então, não é "não pinta": é "pinta, e SAI". A cor
+// tem de poder ser trocada e retirada a qualquer momento, e é isso que
+// os testes daqui guardam. Os três modos de errar:
+//
+//   - deixar a cor grudada ao sair do perfil
+//   - mostrar a de A no perfil de B
+//   - deixar uma resposta atrasada de A pintar B
+//
+// E o que torna os três possíveis de evitar: a cor mora num CONTÊINER e
+// nunca no `<html>` ou no `<body>`. Um elemento que desmonta leva a
+// variável junto; uma variável no documento fica. Esse teste está aqui
+// embaixo e é o alicerce dos outros — daí ele não ter mudado com esta
+// entrega, e ficar mais importante e não menos.
+//
+// A tela inteira pintada é fotografada pelo harness, não medida aqui:
+// `docs/telas/capturar-aparencia.mjs`, alvos `amigo` e `voltou`.
 
 const AMEIXA = PALETA_PERFIL.find((c) => c.id === "ameixa");
 const JADE = PALETA_PERFIL.find((c) => c.id === "jade");
