@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeDestaque } from "../../lib/paletaPerfil";
+import { estiloDeAcento } from "../../lib/paletaPerfil";
 import "./social.css";
 
 // ---------- Gente com gosto parecido ----------
@@ -65,8 +65,8 @@ export default function SugestoesCard() {
 
         return (
           <div
-            className={`sugestao-item ${cor ? "tem-destaque" : ""}`}
-            style={estiloDeDestaque(cor)}
+            className={`sugestao-item ${cor ? "tem-acento" : ""}`}
+            style={estiloDeAcento(cor)}
             key={p.user_id}
           >
             <button

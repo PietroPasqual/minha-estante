@@ -563,7 +563,7 @@
   .sugestao-nome { font-weight: 700; }
   /* O anel do avatar, nas duas listas da aba Amigos. Mesma regra do
      `.feed-avatar`: só existe quando a pessoa escolheu uma cor. */
-  .tem-destaque .sugestao-avatar { box-shadow: 0 0 0 2px var(--destaque); }
+  .tem-acento .sugestao-avatar { box-shadow: 0 0 0 2px var(--acento); }
   /* `.con-nome` carregava o papel de layout (`flex: 1`) junto com o da
      tipografia. Com o selo ao lado, quem ocupa a linha é a CAIXA dos
      dois, e o `.con-nome` fica só com a letra. */

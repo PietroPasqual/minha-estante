@@ -87,7 +87,7 @@ describe("quem visita o perfil de A vê a aparência de A", () => {
     const { container } = render(<PerfilAmigo />);
 
     await waitFor(() =>
-      expect(pagina(container).style.getPropertyValue("--destaque-claro")).toBe(AMEIXA.claro)
+      expect(pagina(container).style.getPropertyValue("--acento-claro")).toBe(AMEIXA.claro)
     );
     expect(container.querySelector(".selo-titulo").textContent).toBe("Maratonista");
     // a ORDEM é a que A escolheu, e não a da estante
@@ -103,12 +103,12 @@ describe("quem visita o perfil de A vê a aparência de A", () => {
     abrirPerfilDe("A");
 
     const { container } = render(<PerfilAmigo />);
-    await waitFor(() => expect(pagina(container).classList.contains("tem-destaque")).toBe(true));
+    await waitFor(() => expect(pagina(container).classList.contains("tem-acento")).toBe(true));
 
     for (const el of [document.documentElement, document.body]) {
-      expect(el.style.getPropertyValue("--destaque-claro")).toBe("");
-      expect(el.style.getPropertyValue("--destaque")).toBe("");
-      expect(el.classList.contains("tem-destaque")).toBe(false);
+      expect(el.style.getPropertyValue("--acento-claro")).toBe("");
+      expect(el.style.getPropertyValue("--acento")).toBe("");
+      expect(el.classList.contains("tem-acento")).toBe(false);
     }
   });
 });
@@ -124,7 +124,7 @@ describe("A, depois B, depois a sua própria estante", () => {
     abrirPerfilDe("A");
     const tela = render(<PerfilAmigo />);
     await waitFor(() =>
-      expect(pagina(tela.container).style.getPropertyValue("--destaque-claro")).toBe(AMEIXA.claro)
+      expect(pagina(tela.container).style.getPropertyValue("--acento-claro")).toBe(AMEIXA.claro)
     );
 
     useStore.setState({
@@ -135,7 +135,7 @@ describe("A, depois B, depois a sua própria estante", () => {
     tela.rerender(<PerfilAmigo />);
 
     await waitFor(() =>
-      expect(pagina(tela.container).style.getPropertyValue("--destaque-claro")).toBe(JADE.claro)
+      expect(pagina(tela.container).style.getPropertyValue("--acento-claro")).toBe(JADE.claro)
     );
     expect(tela.container.querySelector(".selo-titulo").textContent).toBe("Colecionador");
   });
@@ -148,7 +148,7 @@ describe("A, depois B, depois a sua própria estante", () => {
     abrirPerfilDe("A");
     const tela = render(<PerfilAmigo />);
     await waitFor(() =>
-      expect(pagina(tela.container).classList.contains("tem-destaque")).toBe(true)
+      expect(pagina(tela.container).classList.contains("tem-acento")).toBe(true)
     );
 
     useStore.setState({
@@ -159,7 +159,7 @@ describe("A, depois B, depois a sua própria estante", () => {
     tela.rerender(<PerfilAmigo />);
 
     await waitFor(() =>
-      expect(pagina(tela.container).classList.contains("tem-destaque")).toBe(false)
+      expect(pagina(tela.container).classList.contains("tem-acento")).toBe(false)
     );
     expect(pagina(tela.container).getAttribute("style")).toBeFalsy();
   });
@@ -169,14 +169,14 @@ describe("A, depois B, depois a sua própria estante", () => {
     abrirPerfilDe("A");
     const visita = render(<PerfilAmigo />);
     await waitFor(() =>
-      expect(pagina(visita.container).classList.contains("tem-destaque")).toBe(true)
+      expect(pagina(visita.container).classList.contains("tem-acento")).toBe(true)
     );
     cleanup();
 
     // O visitante não escolheu nada: o perfil dele é o de sempre.
     useStore.setState({ amigoPerfilAberto: null });
     const meu = render(<Perfil />);
-    expect(pagina(meu.container).classList.contains("tem-destaque")).toBe(false);
+    expect(pagina(meu.container).classList.contains("tem-acento")).toBe(false);
     expect(meu.container.querySelector(".selo-titulo")).toBeNull();
   });
 });
@@ -206,7 +206,7 @@ describe("a resposta atrasada de A não pinta B", () => {
     });
     tela.rerender(<PerfilAmigo />);
     await waitFor(() =>
-      expect(pagina(tela.container).style.getPropertyValue("--destaque-claro")).toBe(JADE.claro)
+      expect(pagina(tela.container).style.getPropertyValue("--acento-claro")).toBe(JADE.claro)
     );
 
     // agora A responde, atrasada
@@ -214,7 +214,7 @@ describe("a resposta atrasada de A não pinta B", () => {
     await waitFor(() => expect(useStore.getState().aparencias.A).toBeTruthy());
     tela.rerender(<PerfilAmigo />);
 
-    expect(pagina(tela.container).style.getPropertyValue("--destaque-claro")).toBe(JADE.claro);
+    expect(pagina(tela.container).style.getPropertyValue("--acento-claro")).toBe(JADE.claro);
     expect(tela.container.querySelector(".selo-titulo").textContent).toBe("Colecionador");
   });
 });
@@ -237,7 +237,7 @@ describe("quem não pode ver o perfil não recebe a aparência", () => {
     await waitFor(() => expect(container.textContent).toContain("mantém a estante fechada"));
 
     expect(capasDaVitrine(container)).toEqual([]);
-    expect(pagina(container).classList.contains("tem-destaque")).toBe(false);
+    expect(pagina(container).classList.contains("tem-acento")).toBe(false);
     // e a estante nem foi pedida
     expect(obrasDoAmigo).not.toHaveBeenCalled();
   });
@@ -265,13 +265,13 @@ describe("a variação da cor segue o tema de quem visita", () => {
     abrirPerfilDe("A");
 
     const { container } = render(<PerfilAmigo />);
-    await waitFor(() => expect(pagina(container).classList.contains("tem-destaque")).toBe(true));
+    await waitFor(() => expect(pagina(container).classList.contains("tem-acento")).toBe(true));
 
     const estilo = pagina(container).style;
-    expect(estilo.getPropertyValue("--destaque-claro")).toBe(AMEIXA.claro);
-    expect(estilo.getPropertyValue("--destaque-escuro")).toBe(AMEIXA.escuro);
+    expect(estilo.getPropertyValue("--acento-claro")).toBe(AMEIXA.claro);
+    expect(estilo.getPropertyValue("--acento-escuro")).toBe(AMEIXA.escuro);
     // e o valor final NÃO é escolhido aqui: quem decide é a regra de
-    // `.tem-destaque` no index.css, pelo tema do `<html>`
-    expect(estilo.getPropertyValue("--destaque")).toBe("");
+    // `.tem-acento` no index.css, pelo tema do `<html>`
+    expect(estilo.getPropertyValue("--acento")).toBe("");
   });
 });

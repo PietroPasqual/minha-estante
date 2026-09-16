@@ -12,7 +12,7 @@ import AmigosCard from "./AmigosCard";
 import ApoioCard from "./ApoioCard";
 import ConfiguracoesTab from "./ConfiguracoesTab";
 import { agruparStats } from "./statsPerfil";
-import { estiloDeDestaque } from "../../lib/paletaPerfil";
+import { estiloDeAcento } from "../../lib/paletaPerfil";
 import "./perfil.css";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
@@ -38,16 +38,16 @@ export default function Perfil() {
   // se a escolha é pública, o dono precisa de um lugar onde conferir
   // como ela ficou, e esse lugar é o próprio perfil.
   //
-  // `tem-destaque` mora na `.perfil-page`, e não no `<html>`: é o que
+  // `tem-acento` mora na `.perfil-page`, e não no `<html>`: é o que
   // mantém a cor dentro desta tela e a faz sumir ao sair dela.
-  const destaque = estiloDeDestaque(perfil && perfil.cor_destaque);
+  const destaque = estiloDeAcento(perfil && perfil.cor_destaque);
 
   const amigosCount = amizades.filter((a) => a.status === "aceita").length;
   const animeStats = agruparStats(obras, TIPOS_ANIME);
   const mangaStats = agruparStats(obras, TIPOS_MANGA);
 
   return (
-    <div className={`perfil-page ${destaque ? "tem-destaque" : ""}`} style={destaque}>
+    <div className={`perfil-page ${destaque ? "tem-acento" : ""}`} style={destaque}>
       <div className="perfil-topbar-row">
         <button className="perfil-voltar" onClick={() => setSecao("lib")}>
           ← Estante

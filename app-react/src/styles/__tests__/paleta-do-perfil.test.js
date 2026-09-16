@@ -134,35 +134,35 @@ describe("toda cor da paleta passa no contraste, nos dois temas", () => {
 });
 
 describe("o token que a paleta pinta", () => {
-  it("`--destaque` nasce valendo o vermelho do app", () => {
+  it("`--acento` nasce valendo o vermelho do app", () => {
     expect(
       blocos.claro,
       "sem o padrão, quem não escolheu cor ficaria com a variável vazia"
-    ).toMatch(/--destaque:\s*var\(--red\)/);
+    ).toMatch(/--acento:\s*var\(--red\)/);
   });
 
   // ---------- a regra que prende a cor ao contêiner ----------
-  // É a regra central deste recurso escrita em CSS: `--destaque` é
+  // É a regra central deste recurso escrita em CSS: `--acento` é
   // redefinido numa CLASSE, nunca no `:root`. Se alguém mover isto para
   // o `:root`, a cor escolhida por uma pessoa passa a pintar o app de
   // quem visita.
-  it("`.tem-destaque` existe nos três contextos de tema", () => {
-    expect(corpoDe(".tem-destaque")).toMatch(/--destaque:/);
+  it("`.tem-acento` existe nos três contextos de tema", () => {
+    expect(corpoDe(".tem-acento")).toMatch(/--acento:/);
     expect(
       corpoDe(
-        ':root:not([data-theme="light"]) .tem-destaque',
+        ':root:not([data-theme="light"]) .tem-acento',
         "@media (prefers-color-scheme: dark)"
       )
-    ).toMatch(/--destaque:/);
-    expect(corpoDe(':root[data-theme="dark"] .tem-destaque')).toMatch(/--destaque:/);
+    ).toMatch(/--acento:/);
+    expect(corpoDe(':root[data-theme="dark"] .tem-acento')).toMatch(/--acento:/);
   });
 
-  it("nenhum bloco de tema redefine `--destaque` fora da classe", () => {
+  it("nenhum bloco de tema redefine `--acento` fora da classe", () => {
     for (const nome of ["automatico", "escolhido"]) {
       expect(
         blocos[nome],
-        `o bloco ${nome} redefine --destaque no :root — a cor de um vazaria para o app do outro`
-      ).not.toMatch(/--destaque:/);
+        `o bloco ${nome} redefine --acento no :root — a cor de um vazaria para o app do outro`
+      ).not.toMatch(/--acento:/);
     }
   });
 });

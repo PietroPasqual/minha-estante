@@ -89,17 +89,35 @@
        `rgba(226, 59, 46, .35)` na mão — e no tema escuro continua
        usando o tom claro, porque o número não segue o token. */
     --red-rgb: 226, 59, 46;
-    /* ---------- a cor de destaque de um perfil ----------
-       Por padrão é o vermelho do app, ou seja: quem não escolheu cor
-       nenhuma fica exatamente como sempre esteve. Quem escolheu troca
-       ESTE token, e só dentro do contêiner do perfil ou da estante dela
-       — ver `.tem-destaque`, logo depois dos blocos de tema.
+    /* ---------- o acento, que é a cor escolhida por uma pessoa ----------
+       Por padrão é o vermelho do app: quem não escolheu cor nenhuma fica
+       exatamente como sempre esteve. Quem escolheu troca ESTE token, e
+       aí ele desce por herança para o app inteiro — ver `.tem-acento`,
+       logo depois dos blocos de tema.
 
-       Um token novo, e não o `--red` redefinido: o vermelho pinta status,
-       pílulas e o anel de foco, e sobrescrevê-lo repintaria metade da
-       tela do VISITANTE com a cor escolhida por outra pessoa. O destaque
-       é assinatura, não tema. */
-    --destaque: var(--red);
+       ---------- por que --acento existe separado de --red ----------
+       Porque o `--red` fazia TRÊS trabalhos no mesmo token, e só um
+       deles é da pessoa:
+
+         identidade  barra de progresso, sequência, mapa de calor, aba
+                     ativa, anel de foco, ::selection, bolha da sessão
+         status      o chip "Lendo", `.badge.behind`, `.trilha-disputa.atras`
+         perigo      apagar conta, erro de login, `.con-btn.perigo`
+
+       Repintar o token inteiro deixaria quem escolhesse Floresta com o
+       botão de apagar conta em verde, e com o chip "Lendo" verde igual
+       ao `.badge.uptodate` que já é verde — o app passaria a mentir
+       sobre o que as cores significam. Então a identidade saiu para cá,
+       e o `--red` ficou com os outros dois trabalhos.
+
+       Os 24 seletores que DEVEM continuar no `--red` estão travados por
+       teste (`styles/__tests__/vermelho-semantico.test.js`): trocar um
+       deles para `--acento` quebra o build de propósito. */
+    --acento: var(--red);
+    /* O par em componentes do `--acento`, pelo mesmo motivo do
+       `--red-rgb`: cinco regras precisam da cor com opacidade (a chama
+       da sequência e os quatro degraus do mapa de calor). */
+    --acento-rgb: var(--red-rgb);
     --blue: #2B59C3;
     /* 15% mais escuro que o #2E9E63 original: 3.39 -> 4.54 com branco.
        Foi o que mais precisou ceder, e é o preço de manter texto branco
@@ -783,9 +801,9 @@
   /* modo claro forçado manualmente, mesmo com o sistema em escuro */
   :root[data-theme="light"] { color-scheme: light; }
 
-  /* ---------- a cor escolhida pelo dono, presa ao contêiner dele ----------
+  /* ---------- a cor escolhida por uma pessoa, presa a um contêiner ----------
      A ESCOLHA é de quem montou a estante; a VARIAÇÃO é do tema de quem
-     está olhando. Por isso o React manda as duas (`estiloDeDestaque`, em
+     está olhando. Por isso o React manda as duas (`estiloDeAcento`, em
      lib/paletaPerfil.js) e quem decide qual vale são estas três regras —
      os mesmos três seletores com que o resto do arquivo troca de tema.
 
@@ -794,17 +812,35 @@
      escolhido na renderização ficaria congelado no tema de antes até a
      tela redesenhar por outro motivo.
 
-     E `--destaque` é redefinido AQUI, no contêiner, e nunca no `:root`:
-     o cabeçalho, o menu de baixo e o resto do app de quem visita não
-     podem mudar de cor porque alguém escolheu roxo. Ao sair do perfil o
-     elemento some, e com ele a variável — não há o que "descolar". */
-  .tem-destaque { --destaque: var(--destaque-claro, var(--red)); }
+     ---------- por que continua num contêiner, e não no :root ----------
+     Porque o acento precisa TROCAR quando se entra e se sai de um
+     perfil, e precisa poder ser DIFERENTE em dois pedaços da mesma tela.
+     No `:root` nada disso é possível sem JavaScript apagando variável na
+     mão.
+
+     Hoje o contêiner mais de fora é o `#app-view` (ver o HomePage.jsx),
+     que embrulha o rail, o cabeçalho e o conteúdo — é daí que vem a cor
+     do app inteiro. Mas o mecanismo é o mesmo de antes, e é o que faz
+     um feed com dez autores ter dez acentos: cada cabeçalho de post
+     redefine o `--acento` dentro de si, e a regra mais interna ganha por
+     herança, sem nenhuma conta de especificidade.
+
+     Ao sair do perfil o React troca o valor no `#app-view` e a tela
+     inteira volta — não há o que "descolar". */
+  .tem-acento {
+    --acento: var(--acento-claro, var(--red));
+    --acento-rgb: var(--acento-rgb-claro, var(--red-rgb));
+  }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .tem-destaque {
-      --destaque: var(--destaque-escuro, var(--red));
+    :root:not([data-theme="light"]) .tem-acento {
+      --acento: var(--acento-escuro, var(--red));
+      --acento-rgb: var(--acento-rgb-escuro, var(--red-rgb));
     }
   }
-  :root[data-theme="dark"] .tem-destaque { --destaque: var(--destaque-escuro, var(--red)); }
+  :root[data-theme="dark"] .tem-acento {
+    --acento: var(--acento-escuro, var(--red));
+    --acento-rgb: var(--acento-rgb-escuro, var(--red-rgb));
+  }
   * { box-sizing: border-box; transition-timing-function: var(--ease); }
   /* navegacao por teclado: anel de foco visivel e consistente */
   :focus-visible {
@@ -5500,8 +5536,8 @@
   /* O avatar da prévia é o SEU, e a cor é a SUA — por isso a regra é
      daqui, e não a geral do `.perfil-avatar-circle`, que pegaria também
      os avatares dos amigos listados no perfil. */
-  .tem-destaque.aparencia-previa .perfil-avatar-circle {
-    box-shadow: 0 0 0 2px var(--destaque);
+  .tem-acento.aparencia-previa .perfil-avatar-circle {
+    box-shadow: 0 0 0 2px var(--acento);
   }
   /* Sem `margin-left: auto`: as capas ficam à esquerda, embaixo de quem
      elas pertencem, como na vitrine de verdade. Empurrá-las para a
@@ -5528,7 +5564,7 @@
     height: 12px;
     border-radius: 50%;
     border: 1.5px solid rgba(var(--ink-rgb), 0.35);
-    background: var(--destaque);
+    background: var(--acento);
     flex: 0 0 auto;
   }
   .chips-cor { gap: 6px; }
@@ -5605,9 +5641,9 @@
     height: auto;
   }
   /* A moldura usa a cor escolhida quando há uma, e some quando não há —
-     `.tem-destaque` só entra na classe do contêiner do perfil nesse caso.
+     `.tem-acento` só entra na classe do contêiner do perfil nesse caso.
      É o mesmo desenho do anel do avatar. */
-  .tem-destaque .perfil-destaque-item .cover { box-shadow: 0 0 0 2px var(--destaque); }
+  .tem-acento .perfil-destaque-item .cover { box-shadow: 0 0 0 2px var(--acento); }
   /* O nome fica acessível (não é `aria-hidden`), mas não pode empurrar a
      coluna: duas linhas e reticências. */
   .perfil-destaque-nome {
@@ -5684,8 +5720,8 @@
        aplica `uppercase` ao que está dentro dele. Declarado aqui, o selo
        fica em caixa alta esteja onde estiver. */
     text-transform: uppercase;
-    border: 1.5px solid var(--destaque);
-    color: var(--destaque);
+    border: 1.5px solid var(--acento);
+    color: var(--acento);
     background: transparent;
     line-height: 1.5;
   }
@@ -5714,7 +5750,7 @@
     padding: 4px 9px;
     border-radius: 4px;
     border: 2px solid var(--ink);
-    background: var(--destaque);
+    background: var(--acento);
     /* Nunca `#fff` escrito à mão: no tema escuro o branco sobre acento
        dá 3.09, e é para isso que este token existe. */
     color: var(--sobre-acento);
@@ -5726,12 +5762,12 @@
   }
 
   /* ---------- o anel do avatar ----------
-     Só existe quando a pessoa ESCOLHEU uma cor: `.tem-destaque` só entra
+     Só existe quando a pessoa ESCOLHEU uma cor: `.tem-acento` só entra
      na classe nesse caso. Sem escolha, o avatar fica exatamente como
      sempre foi — e é por isso que o anel é um `box-shadow` e não a
      `border`, que já tem dono e não pode mudar de cor por baixo. */
-  .tem-destaque .feed-avatar,
-  .tem-destaque.feed-avatar { box-shadow: 0 0 0 2px var(--destaque); }
+  .tem-acento .feed-avatar,
+  .tem-acento.feed-avatar { box-shadow: 0 0 0 2px var(--acento); }
 
   /* ---------- Feed: aqui, e não em perfil.css ---------- */
   /* Morava com o resto do Diário porque o Feed nasceu como cartão do

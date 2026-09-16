@@ -1038,14 +1038,14 @@
 
 /* ---------- o anel do avatar, na cor escolhida ---------- */
 /* A sombra deslocada já existia em `--red`; quem escolheu uma cor troca
-   só o tom dela. Sem escolha, `.tem-destaque` não entra na classe do
+   só o tom dela. Sem escolha, `.tem-acento` não entra na classe do
    contêiner e o avatar fica idêntico ao de sempre.
 
    ---------- só o avatar do DONO da página ---------- */
 /* `.perfil-avatar` é o avatar grande do cabeçalho, e num perfil ele é de
    uma pessoa só: a dona daquela página.
 
-   Havia aqui uma segunda regra, `.tem-destaque .perfil-avatar-circle`,
+   Havia aqui uma segunda regra, `.tem-acento .perfil-avatar-circle`,
    e ela estava errada. O `.perfil-avatar-circle` é o avatar PEQUENO, e
    o cartão "Quem você acompanha" desenha um por AMIGO — todos dentro da
    `.perfil-page`. Com a regra, o perfil de quem escolheu roxo pintava de
@@ -1056,4 +1056,4 @@
    estão na mesma tela. A prévia da configuração usa a sua PRÓPRIA cor
    no seu PRÓPRIO avatar, então lá a regra é própria (ver
    `.aparencia-previa` em styles/index.css). */
-.tem-destaque .perfil-avatar { box-shadow: 3px 3px 0 var(--destaque); }
+.tem-acento .perfil-avatar { box-shadow: 3px 3px 0 var(--acento); }

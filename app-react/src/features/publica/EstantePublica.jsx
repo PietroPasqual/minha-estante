@@ -9,7 +9,7 @@ import Capa from "../../components/Capa";
 import Marca from "../../components/Marca";
 import NomeComSelo from "../../components/NomeComSelo";
 import DestaquesCard from "../perfil/DestaquesCard";
-import { estiloDeDestaque } from "../../lib/paletaPerfil";
+import { estiloDeAcento } from "../../lib/paletaPerfil";
 
 // ---------- Estante pública (?share=...) ----------
 // Aberta por link, sem login. Só leitura.
@@ -57,7 +57,7 @@ export default function EstantePublica({ shareId }) {
   }, [shareId]);
 
   const daPessoa = aparencia.de === shareId ? aparencia : {};
-  const destaque = estiloDeDestaque(daPessoa.cor);
+  const destaque = estiloDeAcento(daPessoa.cor);
 
   useEffect(() => {
     let vivo = true;
@@ -80,7 +80,7 @@ export default function EstantePublica({ shareId }) {
   }, [shareId]);
 
   return (
-    <div id="app-view" className={`publica ${destaque ? "tem-destaque" : ""}`} style={destaque}>
+    <div id="app-view" className={`publica ${destaque ? "tem-acento" : ""}`} style={destaque}>
       <header className="masthead">
         <div className="masthead-inner">
           <Marca />

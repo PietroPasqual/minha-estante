@@ -61,8 +61,8 @@ describe("quem abre o link vê a aparência de quem é dono dele", () => {
     render(<EstantePublica shareId="s1" />);
 
     await waitFor(() => expect(vitrine()).toEqual(["Monster", "Berserk"]));
-    expect(pagina().style.getPropertyValue("--destaque-claro")).toBe(AMEIXA.claro);
-    expect(pagina().style.getPropertyValue("--destaque-escuro")).toBe(AMEIXA.escuro);
+    expect(pagina().style.getPropertyValue("--acento-claro")).toBe(AMEIXA.claro);
+    expect(pagina().style.getPropertyValue("--acento-escuro")).toBe(AMEIXA.escuro);
     expect(document.querySelector(".selo-titulo").textContent).toBe("Maratonista");
   });
 
@@ -114,7 +114,7 @@ describe("sem a migração, ou sem aparência escolhida", () => {
     await waitFor(() => expect(container.textContent).toContain("Berserk"));
     expect(vitrine()).toEqual([]);
     expect(document.querySelector(".selo-titulo")).toBeNull();
-    expect(pagina().classList.contains("tem-destaque")).toBe(false);
+    expect(pagina().classList.contains("tem-acento")).toBe(false);
     expect(pagina().getAttribute("style")).toBeFalsy();
   });
 });
@@ -141,7 +141,7 @@ describe("a aparência de um link não pinta o outro", () => {
     responderPrimeiro({ titulo: "Maratonista", cor: "ameixa", destaques: ["o1"] });
     await waitFor(() => expect(pagina()).toBeTruthy());
 
-    expect(pagina().style.getPropertyValue("--destaque-claro")).toBe("");
+    expect(pagina().style.getPropertyValue("--acento-claro")).toBe("");
     expect(document.querySelector(".selo-titulo")).toBeNull();
     expect(vitrine()).toEqual([]);
   });

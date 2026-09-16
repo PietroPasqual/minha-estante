@@ -73,7 +73,7 @@ describe("um perfil sem nenhuma personalização", () => {
   it("não ganha cor: a página fica sem a classe e sem `style`", () => {
     const { container } = montar(SEM_NADA);
     const pagina = container.querySelector(".perfil-page");
-    expect(pagina.classList.contains("tem-destaque")).toBe(false);
+    expect(pagina.classList.contains("tem-acento")).toBe(false);
     expect(pagina.getAttribute("style")).toBeFalsy();
   });
 
@@ -108,7 +108,7 @@ describe("um perfil sem nenhuma personalização", () => {
 // avatar por amigo, e esses avatares não são do dono da página.
 //
 // Um teste de CSS, e não de pixel: o que pode dar errado é uma regra
-// larga demais (`.tem-destaque .perfil-avatar-circle`), e é no arquivo
+// larga demais (`.tem-acento .perfil-avatar-circle`), e é no arquivo
 // que ela é escrita. Foi assim que o defeito existiu — e foi uma foto
 // que o pegou, não um teste, o que é exatamente o motivo deste bloco.
 describe("a cor do dono fica no avatar dele, e não nos dos amigos", () => {
@@ -125,7 +125,7 @@ describe("a cor do dono fica no avatar dele, e não nos dos amigos", () => {
   );
 
   it("o avatar grande do cabeçalho recebe a cor", () => {
-    expect(folha).toMatch(/\.tem-destaque \.perfil-avatar \{[^}]*--destaque/);
+    expect(folha).toMatch(/\.tem-acento \.perfil-avatar \{[^}]*--acento/);
   });
 
   it("o avatar pequeno NÃO recebe a cor por uma regra larga", () => {
@@ -137,14 +137,14 @@ describe("a cor do dono fica no avatar dele, e não nos dos amigos", () => {
         css,
         `${nome}: uma regra larga em .perfil-avatar-circle pinta o avatar de ` +
           `cada AMIGO listado no perfil com a cor do dono da página`
-      ).not.toMatch(/\.tem-destaque \.perfil-avatar-circle/);
+      ).not.toMatch(/\.tem-acento \.perfil-avatar-circle/);
     }
   });
 
   // A prévia da configuração é a exceção, e ela é explícita: lá o avatar
   // pequeno é o SEU, com a SUA cor.
   it("a prévia da configuração continua colorindo o seu próprio avatar", () => {
-    expect(global).toMatch(/\.tem-destaque\.aparencia-previa \.perfil-avatar-circle/);
+    expect(global).toMatch(/\.tem-acento\.aparencia-previa \.perfil-avatar-circle/);
   });
 });
 
@@ -156,7 +156,7 @@ describe("valores que este app não conhece", () => {
   it("cor desconhecida vira 'sem cor'", () => {
     const { container } = montar({ ...SEM_NADA, cor_destaque: "cor-do-futuro" });
     const pagina = container.querySelector(".perfil-page");
-    expect(pagina.classList.contains("tem-destaque")).toBe(false);
+    expect(pagina.classList.contains("tem-acento")).toBe(false);
     expect(pagina.getAttribute("style")).toBeFalsy();
   });
 

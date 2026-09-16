@@ -1,4 +1,4 @@
-import { estiloDeDestaque } from "../lib/paletaPerfil";
+import { estiloDeAcento } from "../lib/paletaPerfil";
 
 // ---------- O nome de alguém, com o título escolhido por ela ----------
 // O título saiu do cabeçalho do próprio dono e passou a aparecer ao lado
@@ -21,7 +21,7 @@ import { estiloDeDestaque } from "../lib/paletaPerfil";
 // continua como sempre foi.
 //
 // ---------- a cor fica presa a ESTE nome ----------
-// `tem-destaque` redefine `--destaque` no elemento, e só nele. Dois
+// `tem-acento` redefine `--acento` no elemento, e só nele. Dois
 // cards seguidos de autores diferentes recebem cada um o seu, e nenhum
 // alcança o vizinho nem a tela em volta — ver o comentário da regra em
 // styles/index.css.
@@ -36,11 +36,11 @@ export default function NomeComSelo({
   // prop desce para o `<span>` de dentro.
   idNome,
 }) {
-  const estilo = estiloDeDestaque(cor);
+  const estilo = estiloDeAcento(cor);
 
   return (
     <span
-      className={`nome-com-selo ${estilo ? "tem-destaque" : ""} ${className}`.trim()}
+      className={`nome-com-selo ${estilo ? "tem-acento" : ""} ${className}`.trim()}
       style={estilo}
     >
       <span className={classeNome} id={idNome}>

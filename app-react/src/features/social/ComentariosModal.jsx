@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { useStore } from "../../store/useStore";
 import FeedPostCorpo from "./FeedPostCorpo";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeDestaque } from "../../lib/paletaPerfil";
+import { estiloDeAcento } from "../../lib/paletaPerfil";
 import { tempoRel } from "../../lib/helpers";
 import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
@@ -124,8 +124,8 @@ export default function ComentariosModal() {
               const cor = corDe(c.user_id);
               return (
                 <div
-                  className={`feed-comentario ${cor ? "tem-destaque" : ""}`}
-                  style={estiloDeDestaque(cor)}
+                  className={`feed-comentario ${cor ? "tem-acento" : ""}`}
+                  style={estiloDeAcento(cor)}
                   key={c.id}
                 >
                   <span className="feed-avatar feed-avatar-sm" aria-hidden="true">
