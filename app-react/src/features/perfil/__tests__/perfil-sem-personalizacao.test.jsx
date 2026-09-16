@@ -1,5 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 vi.mock("../../../services/socialService", () => ({
   outroLado: (a, m) => (a.de === m ? a.para : a.de),
@@ -97,6 +99,52 @@ describe("um perfil sem nenhuma personalização", () => {
     const { container } = montar(SEM_NADA);
     expect(screen.getByText("Obras favoritas")).toBeTruthy();
     expect(container.querySelectorAll(".perfil-fav-item")).toHaveLength(2);
+  });
+});
+
+// ---------- a cor do dono não escorre para os amigos dele ----------
+// É a mesma regra do feed ("cada card é de uma pessoa"), e ela também
+// vale DENTRO de um perfil: o cartão "Quem você acompanha" desenha um
+// avatar por amigo, e esses avatares não são do dono da página.
+//
+// Um teste de CSS, e não de pixel: o que pode dar errado é uma regra
+// larga demais (`.tem-destaque .perfil-avatar-circle`), e é no arquivo
+// que ela é escrita. Foi assim que o defeito existiu — e foi uma foto
+// que o pegou, não um teste, o que é exatamente o motivo deste bloco.
+describe("a cor do dono fica no avatar dele, e não nos dos amigos", () => {
+  // ---------- sem os comentários ----------
+  // O comentário que explica o defeito CITA o seletor errado, e a
+  // primeira versão deste teste casou com a própria explicação. Um teste
+  // que lê CSS tem de olhar para as regras, não para a prosa ao lado.
+  const semComentario = (css) => css.replace(/\/\*[\s\S]*?\*\//g, " ");
+  const folha = semComentario(
+    readFileSync(resolve(import.meta.dirname, "..", "perfil.css"), "utf8")
+  );
+  const global = semComentario(
+    readFileSync(resolve(import.meta.dirname, "..", "..", "..", "styles", "index.css"), "utf8")
+  );
+
+  it("o avatar grande do cabeçalho recebe a cor", () => {
+    expect(folha).toMatch(/\.tem-destaque \.perfil-avatar \{[^}]*--destaque/);
+  });
+
+  it("o avatar pequeno NÃO recebe a cor por uma regra larga", () => {
+    for (const [nome, css] of [
+      ["perfil.css", folha],
+      ["index.css", global],
+    ]) {
+      expect(
+        css,
+        `${nome}: uma regra larga em .perfil-avatar-circle pinta o avatar de ` +
+          `cada AMIGO listado no perfil com a cor do dono da página`
+      ).not.toMatch(/\.tem-destaque \.perfil-avatar-circle/);
+    }
+  });
+
+  // A prévia da configuração é a exceção, e ela é explícita: lá o avatar
+  // pequeno é o SEU, com a SUA cor.
+  it("a prévia da configuração continua colorindo o seu próprio avatar", () => {
+    expect(global).toMatch(/\.tem-destaque\.aparencia-previa \.perfil-avatar-circle/);
   });
 });
 

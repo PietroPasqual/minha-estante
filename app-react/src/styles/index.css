@@ -5467,7 +5467,16 @@
     margin-bottom: 12px;
     background: var(--surface);
   }
-  .aparencia-previa-nome { font-weight: 800; font-size: 14px; }
+  .aparencia-previa-nome {
+    font-weight: 800;
+    font-size: 14px;
+  }
+  /* O avatar da prévia é o SEU, e a cor é a SUA — por isso a regra é
+     daqui, e não a geral do `.perfil-avatar-circle`, que pegaria também
+     os avatares dos amigos listados no perfil. */
+  .tem-destaque.aparencia-previa .perfil-avatar-circle {
+    box-shadow: 0 0 0 2px var(--destaque);
+  }
   .aparencia-previa-capas { display: flex; gap: 6px; margin-left: auto; }
   .aparencia-previa-capas .cover { width: 26px; height: 39px; }
   /* A bolinha existe para o olho; quem escolhe é o NOME ao lado dela,
@@ -5534,6 +5543,13 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
+    /* ---------- e um teto, por causa da estante pública ----------
+       No Perfil a vitrine mora numa coluna estreita e as capas saem do
+       tamanho certo sozinhas. Na estante aberta por link o cartão
+       atravessa a página inteira, e sem teto as quatro capas viravam
+       pôsteres de 250px cada — fotografado a 1440. O teto é a largura
+       que elas têm no celular, que é onde o desenho foi pensado. */
+    max-width: 340px;
   }
   .perfil-destaque-item {
     display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
@@ -5579,13 +5595,24 @@
   }
   .nome-com-selo > :first-child { min-width: 0; overflow-wrap: anywhere; }
   /* ---------- o selo não pode quebrar a linha do nome a 360px ----------
-     Por isso ele não encolhe abaixo de um limite útil e corta com
-     reticências em vez de empurrar o nome para baixo. O texto inteiro
-     continua no DOM (quem ouve recebe tudo) e volta no `title`. */
+     Quem cede espaço é o NOME (`min-width: 0` e quebra por caractere na
+     regra acima); o selo fica inteiro enquanto couber. O texto completo
+     continua no DOM — quem ouve recebe tudo — e volta no `title`.
+
+     ---------- e sem teto ARBITRÁRIO ----------
+     Duas tentativas caíram na foto, as duas cortando o que cabia:
+     `max-width: 12ch` (o `ch` é relativo aos 10px do PRÓPRIO selo, ou
+     seja ~60px — "Maratonista" virou "MARAT…" com meia linha sobrando)
+     e `60%`, que cortou "MARATONIS…" pelo mesmo motivo com outro número.
+
+     Quem decide se corta é o flex, e não um número escrito à mão: o
+     selo encolhe só quando a linha realmente não tem espaço, e aí o
+     `text-overflow` entra. `100%` existe só para ele nunca passar da
+     caixa — não é um limite de conteúdo. */
   .selo-titulo {
     flex: 0 1 auto;
     min-width: 0;
-    max-width: 12ch;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -5671,6 +5698,44 @@
     padding: 22px 18px 18px;
     margin-top: 26px;
   }
+  .perfil-handle {
+    position: absolute;
+    top: -15px;
+    left: 20px;
+    transform: rotate(-3deg);
+    background: var(--red);
+    /* ---------- `--sobre-acento`, e não `#fff` escrito à mão ----------
+       A alça viveu no `perfil.css` com o branco escrito à mão, e o
+       `contraste-acento.test.js` só varre o `index.css` — mudar a folha
+       dela de casa foi o que pôs a regra no alcance do teste, que
+       reprovou na hora. (O comentário não escreve a declaração antiga
+       por extenso de propósito: o teste varre o arquivo como TEXTO, e
+       citá-la aqui o faria reprovar a própria explicação. Já aconteceu
+       neste commit, com outra regra.)
+
+       E ele estava certo: branco sobre o `--red` do tema ESCURO
+       (#FF5A47) dá 3.09, abaixo do mínimo de 4.5. Com o token, a tinta
+       escura do tema escuro dá 5.94, e no tema claro o token continua
+       sendo branco — nada muda lá. É o mesmo conserto que o token
+       existe para carregar, e que 27 regras já usavam. */
+    color: var(--sobre-acento);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 5px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  /* A etiqueta alternada. Ela existe para os cartões não ficarem todos com
+     a mesma marca no mesmo canto — o que varia é o LADO e a inclinação, não
+     mais a cor. A cor era `--green`, e verde neste app quer dizer status
+     ("Lendo", "Finalizado"): num cartão de sequência de leitura ou de
+     favoritos ele não significava nada e ainda destoava do laranja que o
+     resto da página usa. Por isso a classe se chama `alt` e não `verde`. */
+  .perfil-handle.alt { transform: rotate(2.5deg); left: auto; right: 20px; }
+
   /* ---------- o cartão de apoio ----------
      Discreto de propósito: fundo de papel em vez do `--surface` cheio,
      e sem a sombra dura dos outros. Pedir dinheiro no meio da tela é o
