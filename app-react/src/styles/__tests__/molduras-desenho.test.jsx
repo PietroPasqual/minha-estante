@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { analisarCss } from "./analisar-css";
 import { MOLDURAS, IDS_DAS_MOLDURAS } from "../../lib/molduras";
 import MolduraArte from "../../components/MolduraArte";
+import Avatar from "../../components/Avatar";
 
 const css = readFileSync(resolve(process.cwd(), "src/features/perfil/perfil.css"), "utf8");
 const REGRAS = analisarCss(css);
@@ -144,16 +145,41 @@ describe("nenhuma empurra o layout nem rouba o clique", () => {
   });
 });
 
-// ---------- o recorte do avatar engoliria a moldura inteira ----------
-// `overflow: hidden` existe para a foto respeitar os cantos, e corta
-// TUDO que passa da caixa. Quem recorta passa a ser a foto.
-describe("o avatar com moldura não recorta", () => {
-  it("a caixa solta o recorte e a foto ganha o raio", () => {
-    const solta = REGRAS.find((r) => r.sel.includes('.perfil-avatar[class*="moldura-"]'));
-    expect(solta, "sem isto nenhuma moldura aparece no perfil").toBeTruthy();
-    expect(solta.corpo).toMatch(/overflow:\s*visible/);
-    const foto = REGRAS.find((r) => r.sel.includes('.perfil-avatar[class*="moldura-"] img'));
-    expect(foto.corpo).toMatch(/border-radius:\s*inherit/);
+// ---------- a caixa da moldura, que já quebrou duas vezes ----------
+// A arte é `position: absolute`, e absoluto se mede pelo ancestral
+// posicionado mais próximo. Só o `.perfil-avatar` tinha `position:
+// relative`, e no avatar redondo das Configurações o desenho escapava e
+// era medido contra o PAINEL — uma moldura do tamanho da tela
+// atravessando o formulário. Fotografado pelo dono, em produção.
+//
+// A outra metade é o recorte: `overflow: hidden` existe para a foto
+// respeitar os cantos, e corta TUDO que passa da caixa.
+//
+// As duas moram numa regra só, na folha BASE, porque a classe vem do
+// componente e não de cada folha — foi ter uma regra por superfície que
+// deixou três delas de fora.
+describe("a caixa da arte posiciona e não recorta", () => {
+  const global = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
+  const regra = analisarCss(global).find((r) => r.sel === '[class*="moldura-"].com-moldura');
+
+  it("a regra existe na folha base", () => {
+    expect(regra, "sem ela a moldura escapa do avatar").toBeTruthy();
+  });
+
+  it("ancora o desenho e solta o recorte", () => {
+    expect(regra.corpo).toMatch(/position:\s*relative/);
+    expect(regra.corpo).toMatch(/overflow:\s*visible/);
+  });
+
+  // Sem a classe no elemento, a regra acima não alcança nada — e é o
+  // componente quem sabe que há moldura.
+  it("o Avatar põe a classe quando há moldura, e só então", () => {
+    const { container } = render(<Avatar nome="Ana" moldura="anel" />);
+    expect(container.firstChild.className).toContain("com-moldura");
+    cleanup();
+    const sem = render(<Avatar nome="Ana" />);
+    expect(sem.container.firstChild.className).not.toContain("com-moldura");
+    cleanup();
   });
 });
 

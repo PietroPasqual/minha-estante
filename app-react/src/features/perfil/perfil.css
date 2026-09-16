@@ -1500,36 +1500,6 @@
 }
 
 /* ============================================================
-   `overflow: hidden` engolia a moldura inteira
-   ============================================================
-   O avatar recorta o que está dentro dele para a foto respeitar os
-   cantos arredondados. Só que `overflow: hidden` corta TUDO que passa da
-   caixa — e a moldura é justamente um desenho que passa dela.
-
-   Na versão em CSS isso engolia cinco das oito (as que usavam
-   `::after`); com a arte em SVG, que é um filho de verdade, engoliria
-   TODAS. Ficou assim desde a Etapa 2, e ninguém viu porque a foto do
-   harness usava uma das três que eram `box-shadow` — sombra não é
-   conteúdo e não é recortada.
-
-   A correção é trocar QUEM recorta: a caixa deixa de recortar e a FOTO
-   passa a ter o próprio raio. `inherit` porque cada superfície tem o seu
-   (10px no perfil, 50% no rail e no feed).
-
-   Especificidade 0,2,0 (classe + atributo), que vence o `.perfil-avatar`
-   (0,1,0) sem depender da ordem das folhas — e só alcança quem tem
-   moldura ligada, então o avatar de quem não escolheu nada continua
-   recortando como sempre. */
-.perfil-avatar[class*="moldura-"],
-.perfil-avatar-circle[class*="moldura-"] {
-  overflow: visible;
-}
-.perfil-avatar[class*="moldura-"] img,
-.perfil-avatar-circle[class*="moldura-"] img {
-  border-radius: inherit;
-}
-
-/* ============================================================
    A grade de escolha, em Configurações › Aparência
    ============================================================ */
 .molduras-grade {

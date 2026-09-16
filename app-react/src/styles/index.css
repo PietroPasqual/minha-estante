@@ -5232,10 +5232,6 @@
        tira a folga de linha de base que deixaria a imagem 4px torta
        dentro do círculo. */
     .rail-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    /* Ver o comentário em perfil.css: `overflow: hidden` recorta o
-       `::after` que desenha a moldura, e quem passa a recortar é a foto. */
-    .rail-avatar[class*="moldura-"] { overflow: visible; }
-    .rail-avatar[class*="moldura-"] img { border-radius: inherit; }
 
     /* `min-width: 0` para o nome poder encolher: sem isto o item flex
        nasce com a largura do CONTEÚDO, e um nome comprido empurraria o
@@ -5832,6 +5828,37 @@
    `.moldura-*`, ele vencia e apagava a moldura. A foto do perfil de
    amigo mostrou: anel duplo escolhido, anel simples desenhado. */
 .tem-acento.feed-avatar:not([class*="moldura-"]) { box-shadow: 0 0 0 2px var(--acento); }
+
+  /* ============================================================
+     A caixa de toda moldura — components/MolduraArte.jsx
+     ============================================================
+     A classe vem do `Avatar.jsx`, e não de cada folha: quem sabe que há
+     moldura é o componente. Ela resolve as DUAS coisas que a arte
+     precisa da caixa em volta, e as duas já quebraram em produção.
+
+     ---------- 1. posicionar ----------
+     A arte é `position: absolute`, e absoluto se mede pelo ancestral
+     posicionado mais próximo. Só o `.perfil-avatar` tinha `position:
+     relative`; no avatar redondo das Configurações, no do feed e no do
+     rail o desenho escapava e era medido contra o PAINEL — uma moldura
+     do tamanho da tela atravessando o formulário. Fotografado pelo dono.
+
+     ---------- 2. não recortar ----------
+     O avatar recorta o que está dentro dele para a foto respeitar os
+     cantos, e a moldura é justamente um desenho que passa da caixa. Quem
+     recorta passa a ser a FOTO, pelo próprio raio (`inherit`, porque
+     cada superfície tem o seu: 10px no perfil, 50% no rail).
+
+     ---------- por que 0,2,0 ----------
+     `[class*="moldura-"]` casa por causa do `moldura-anel` que está no
+     mesmo elemento, e o par classe+atributo vence qualquer `.classe`
+     sozinha — sem depender de a folha base vir antes ou depois da folha
+     da feature, que é o que decidiria num empate. */
+  [class*="moldura-"].com-moldura {
+    position: relative;
+    overflow: visible;
+  }
+  [class*="moldura-"].com-moldura img { border-radius: inherit; }
 
   /* ---------- Feed: aqui, e não em perfil.css ---------- */
   /* Morava com o resto do Diário porque o Feed nasceu como cartão do

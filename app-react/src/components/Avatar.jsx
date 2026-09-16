@@ -72,7 +72,23 @@ export default function Avatar({
   // `corMoldura || cor`: nulo quer dizer "a mesma do perfil", que é como
   // era antes da coluna. Ninguém é obrigado a escolher duas vezes.
   const acento = moldura ? estiloDeAcento(corMoldura || cor) : undefined;
-  const classes = [classe, moldura ? `moldura-${moldura}` : "", acento ? "tem-acento" : ""]
+  // ---------- `com-moldura` é o que ANCORA o desenho ----------
+  // A arte é `position: absolute`, e absoluto se mede pelo ancestral
+  // posicionado mais próximo. Só o `.perfil-avatar` tinha `position:
+  // relative`; nas outras superfícies (o avatar redondo das
+  // Configurações, o do feed, o do rail) o desenho escapava e era medido
+  // contra o PAINEL — uma moldura do tamanho da tela atravessando o
+  // formulário. O dono fotografou.
+  //
+  // A classe vem daqui, e não de cada folha, porque quem sabe que há
+  // moldura é este componente: cada superfície que ganhasse a regra por
+  // conta própria seria mais uma para alguém esquecer na próxima.
+  const classes = [
+    classe,
+    moldura ? `moldura-${moldura}` : "",
+    moldura ? "com-moldura" : "",
+    acento ? "tem-acento" : "",
+  ]
     .filter(Boolean)
     .join(" ");
 
