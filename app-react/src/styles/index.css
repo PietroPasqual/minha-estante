@@ -5594,6 +5594,18 @@
     min-width: 0;
   }
   .nome-com-selo > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  /* ---------- empilhado: o selo desce para a própria linha ----------
+     No cabeçalho de um perfil o nome é grande e pode ter duas linhas, e
+     ali o selo lado a lado disputava largura com ele: numa foto real, um
+     nome de duas palavras empurrou "Apaixonado" para "APAIXON…" com o
+     nome quebrado ao lado. Os dois perdiam.
+     Na aba Social continua lado a lado, que é onde ele é um detalhe ao
+     lado de um nome curto — ver o comentário do componente. */
+  .nome-com-selo.empilhado {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+  }
   /* ---------- o selo não pode quebrar a linha do nome a 360px ----------
      Quem cede espaço é o NOME (`min-width: 0` e quebra por caractere na
      regra acima); o selo fica inteiro enquanto couber. O texto completo
@@ -5636,6 +5648,40 @@
     color: var(--destaque);
     background: transparent;
     line-height: 1.5;
+  }
+
+  /* ---------- o selo do CABEÇALHO tem outro peso ----------
+     O da aba Social é um detalhe: pílula fina, ao lado de um nome de
+     13px, repetida em dez cards. Aqui ele é uma das três coisas que
+     dizem quem a pessoa é, ao lado do avatar e do nome — e no meio de
+     cartões que usam borda de tinta e sombra dura, a pílula fina era o
+     único elemento sem peso nenhum. Lia como um resto de outra tela.
+
+     O desenho é o da `.perfil-handle` — a etiqueta "LEITOR" pendurada na
+     borda deste mesmo cartão, e o irmão mais próximo que ele tem:
+     preenchida, borda de tinta e sombra dura. A primeira tentativa ficou
+     sem borda, e na foto o selo saiu chapado no meio de uma tela em que
+     tudo tem contorno; era a pílula fina de novo, só que colorida.
+
+     O que muda em relação à `.perfil-handle` é a cor do fundo, que é a
+     escolhida pela pessoa, e a inclinação, que é a de um grau do
+     `.perfil-badge-membro` logo abaixo — os dois ficam empilhados, e
+     duas inclinações diferentes lado a lado leem como desalinho. */
+  .perfil-hero-nome .selo-titulo {
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    padding: 4px 9px;
+    border-radius: 4px;
+    border: 2px solid var(--ink);
+    background: var(--destaque);
+    /* Nunca `#fff` escrito à mão: no tema escuro o branco sobre acento
+       dá 3.09, e é para isso que este token existe. */
+    color: var(--sobre-acento);
+    transform: rotate(-1deg);
+    box-shadow: 2px 2px 0 var(--ink);
+    /* Na coluna, o teto é a largura disponível — e como ele tem linha
+       própria, "Rato de biblioteca" cabe inteiro. */
+    max-width: 100%;
   }
 
   /* ---------- o anel do avatar ----------
