@@ -53,6 +53,8 @@ export default function AmigosCard() {
                   classe="perfil-avatar-circle perfil-avatar-sm"
                   url={avatarUrl}
                   nome={nome}
+                  moldura={nomes[uid]?.moldura}
+                  cor={nomes[uid]?.cor}
                 />
                 <div className="perfil-friend-info">
                   <span className="perfil-friend-nome">{nome}</span>

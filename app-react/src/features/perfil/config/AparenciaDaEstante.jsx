@@ -7,6 +7,8 @@ import { LIMITE_DESTAQUES, destaquesVisiveis } from "../../../lib/destaques";
 import Capa from "../../../components/Capa";
 import NomeComSelo from "../../../components/NomeComSelo";
 import Avatar from "../../../components/Avatar";
+import { calcularStats } from "../../../lib/conquistas";
+import { molduraEmUso } from "../../../lib/molduras";
 
 // ---------- Painel: a sua estante para quem visita ----------
 // Um grupo SEPARADO do "Tema", e a separação é o ponto do desenho. O
@@ -25,14 +27,18 @@ import Avatar from "../../../components/Avatar";
 // que ela já está olhando. A tela vira primeiro e desfaz se o banco
 // recusar — e o toast diz qual dos dois aconteceu.
 export default function AparenciaDaEstante() {
-  const { user, perfil, setPerfil, mostrarToast } = useCampos(
+  const { user, perfil, setPerfil, mostrarToast, leituras } = useCampos(
     "user",
     "perfil",
     "setPerfil",
-    "mostrarToast"
+    "mostrarToast",
+    "leituras"
   );
   const obras = useObrasAtivas();
   const [salvando, setSalvando] = useState(false);
+  // Recalculada, como no HeroCard: esta é a tela do DONO, e as obras e
+  // leituras dele estão na loja.
+  const stats = calcularStats(obras, leituras);
 
   const cor = (perfil && perfil.cor_destaque) || null;
   const escolhidos = (perfil && perfil.destaques) || [];
@@ -123,10 +129,15 @@ export default function AparenciaDaEstante() {
         role="group"
       >
         <div className="aparencia-previa-quem">
+          {/* A moldura entra na prévia pelo mesmo motivo que a cor:
+              prévia que não mostra uma das escolhas manda a pessoa sair
+              das Configurações para conferir o que acabou de escolher. */}
           <Avatar
             classe="perfil-avatar-circle perfil-avatar-sm"
             url={perfil?.avatar_url}
             nome={nome}
+            moldura={molduraEmUso(perfil?.moldura, stats, leituras)}
+            cor={cor}
           />
           <NomeComSelo
             className="empilhado"

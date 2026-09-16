@@ -5775,7 +5775,17 @@
      sempre foi — e é por isso que o anel é um `box-shadow` e não a
      `border`, que já tem dono e não pode mudar de cor por baixo. */
   .tem-acento .feed-avatar,
-  .tem-acento.feed-avatar { box-shadow: 0 0 0 2px var(--acento); }
+  /* ---------- o anel automático cede à moldura escolhida ----------
+   Este anel nasceu na Fase 1, quando a cor era a única personalização:
+   ele era a assinatura. Com as molduras da Fase 2 ele passou a ser o
+   PADRÃO de quem escolheu cor e não escolheu moldura.
+
+   O `:not` é o que faz isso funcionar, e não é firula de especificidade:
+   desde que o `#app-view` inteiro carrega `tem-acento`, este seletor
+   casa com TODO avatar da tela — e, sendo 0,2,0 contra os 0,1,0 de
+   `.moldura-*`, ele vencia e apagava a moldura. A foto do perfil de
+   amigo mostrou: anel duplo escolhido, anel simples desenhado. */
+.tem-acento.feed-avatar:not([class*="moldura-"]) { box-shadow: 0 0 0 2px var(--acento); }
 
   /* ---------- Feed: aqui, e não em perfil.css ---------- */
   /* Morava com o resto do Diário porque o Feed nasceu como cartão do

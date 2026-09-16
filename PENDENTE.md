@@ -2098,7 +2098,30 @@ instalação limpa do zero.
 
 ---
 
-## 30. A leitura pública da Fase 2 espera o `perfil-fase-2-leitura.sql` — **PENDENTE, e a ORDEM importa**
+## 30. ~~A leitura pública da Fase 2 espera o `perfil-fase-2-leitura.sql`~~ — RODADO em 16/09/2026
+
+**Rodado por você no painel, em 16/09/2026, depois de a `main` do PR #301
+estar publicada.** O relatório veio com os quatro valores certos:
+
+```
+aparencia_devolve | estatisticas             | anon_le_aparencia | anon_le_estatisticas
+------------------+--------------------------+-------------------+---------------------
+jsonb             | 1 função de estatísticas | t                 | f
+```
+
+O `anon_le_estatisticas` **falso** é o esperado, e não uma falha: quem
+abre pelo link `?share=` não tem sessão, e a `pode_ver_estante` exige
+uma. Decisão registrada na Etapa 0.
+
+**Com isto o banco está completo para a Fase 2.** A próxima migração só
+aparece na Etapa 10 (depoimentos), que é a única que cria tabela.
+
+---
+
+<details>
+<summary>O item como estava antes de ser rodado</summary>
+
+### A leitura pública da Fase 2 — a ORDEM importa
 
 **Uma colada só, e não apaga dado nenhum.** Troca a `aparencia_publica`
 de `returns table` para `returns jsonb` e cria a
@@ -2159,3 +2182,5 @@ o dono lê o próprio, estranho com estante pública lê, estranho com
 estante privada recebe zero, e o `anon` é **recusado na porta**
 ("permission denied for function"). O `provas.sql` ganhou os casos e
 passa numa instalação limpa do zero.
+
+</details>

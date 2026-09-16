@@ -129,7 +129,13 @@ export default function ComentariosModal() {
                   style={estiloDeAcento(cor)}
                   key={c.id}
                 >
-                  <Avatar classe="feed-avatar feed-avatar-sm" url={avatarUrl} nome={nome} />
+                  <Avatar
+                    classe="feed-avatar feed-avatar-sm"
+                    url={avatarUrl}
+                    nome={nome}
+                    moldura={(nomes[c.user_id] || {}).moldura}
+                    cor={cor}
+                  />
                   <div className="feed-comentario-corpo">
                     <p className="feed-comentario-cabeca">
                       <NomeComSelo

@@ -77,6 +77,12 @@ const APARENCIA_DE_ANA = {
   titulo: "Rato de biblioteca",
   cor_destaque: "ameixa",
   destaques: [`${ANA}-o3`, `${ANA}-o1`, `${ANA}-o5`, `${ANA}-o2`],
+  // ---------- por que "anel-duplo", e não a mais bonita ----------
+  // Ela é a que mais depende de acertar o VÃO entre os dois anéis, que
+  // usa `--surface`. Sobre um cartão colorido, um vão transparente
+  // deixaria a cor do cartão vazar entre os anéis e o par leria como um
+  // anel grosso sujo. Se esse defeito voltar, é nesta foto que aparece.
+  moldura: "anel-duplo",
 };
 
 const PERFIL_ANA = {

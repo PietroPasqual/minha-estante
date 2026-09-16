@@ -290,6 +290,18 @@ em 360×800 e 1440×900.
 
 Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho
 do app, então qualquer lugar que mude de cor sem dever denuncia na foto.
+E a moldura dela é o **anel duplo**, também escolhido a dedo: é a que
+mais depende de acertar o VÃO entre os dois anéis, que usa `--surface`.
+Sobre um cartão colorido, um vão transparente deixaria a cor do cartão
+vazar entre os anéis e o par leria como um anel grosso sujo.
+
+**E foi a foto do `amigo` que pegou o primeiro defeito da Etapa 2.** O
+anel de acento da Fase 1 (`.tem-acento .perfil-avatar`) tem
+especificidade 0,2,0 contra os 0,1,0 de `.moldura-*`, e desde que o
+`#app-view` inteiro carrega `tem-acento` ele casa com TODO avatar da
+tela. Resultado: moldura escolhida, anel simples desenhado. As três
+regras de anel da Fase 1 agora cedem com `:not([class*="moldura-"])` —
+elas viraram o padrão de quem escolheu cor e não escolheu moldura.
 
 **O par que prova a regra são `amigo` e `voltou`**, e só ele. Na semente,
 Ana escolheu ameixa e quem visita não escolheu nada — então o `amigo` sai

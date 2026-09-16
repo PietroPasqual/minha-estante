@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { CONQUISTAS } from "./conquistas";
+import { IDS_DAS_MOLDURAS } from "./molduras";
 
 // ---------- três listas que existem em dois lugares ----------
 // O `supabase/perfil-fase-2.sql` guarda as listas fechadas em funções
@@ -32,21 +33,13 @@ const listaDaFuncao = (nome) => {
   return [...m[1].matchAll(/'((?:[^']|'')+)'/g)].map((x) => x[1].replace(/''/g, "'"));
 };
 
-// As molduras e os módulos ainda não têm arquivo JS próprio — eles
-// nascem nas Etapas 2 e 8. Até lá a lista esperada mora AQUI, escrita à
-// mão, e é isso que impede o SQL de mudar sozinho no meio do caminho.
-// Quando os arquivos existirem, estas constantes viram `import`.
-const MOLDURAS = [
-  "anel",
-  "anel-duplo",
-  "pontilhada",
-  "tracejada",
-  "serrilha",
-  "brilho",
-  "cantos",
-  "chama",
-];
-
+// As molduras JÁ têm arquivo próprio (Etapa 2), então a lista vem de lá
+// — que é o ponto deste teste: comparar as DUAS fontes de verdade, e não
+// uma delas com uma cópia escrita à mão aqui.
+//
+// Os módulos ainda não (Etapa 8). Até lá a lista esperada mora aqui, e é
+// isso que impede o SQL de mudar sozinho no meio do caminho; quando o
+// arquivo existir, esta constante vira `import` também.
 const MODULOS = [
   // família 1 — identidade e momento
   "destaques",
@@ -96,7 +89,7 @@ describe("as molduras do banco são as do app", () => {
   });
 
   it("a lista bate", () => {
-    expect([...doSql].sort()).toEqual([...MOLDURAS].sort());
+    expect([...doSql].sort()).toEqual([...IDS_DAS_MOLDURAS].sort());
   });
 });
 

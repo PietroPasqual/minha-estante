@@ -132,6 +132,19 @@ export default function FeedCard() {
   const corDe = (uid) =>
     (uid === (user && user.id) ? perfil && perfil.cor_destaque : nomes[uid] && nomes[uid].cor) ||
     null;
+  // ---------- a moldura de OUTRA pessoa não é recalculada ----------
+  // Para o seu próprio card dá: as suas obras e as suas leituras estão
+  // na loja. Para os outros não — quem visita não lê `leituras` alheia,
+  // e é por isso que a `estatisticas_publicas` existe e devolve só
+  // números.
+  //
+  // Então aqui vale o que está GUARDADO. Uma moldura que deixou de
+  // valer continua aparecendo no feed até o dono abrir o próprio app,
+  // onde o recálculo a derruba. É o mesmo efeito colateral que o item 24
+  // já registra para o título.
+  const molduraDe = (uid) =>
+    (uid === (user && user.id) ? perfil && perfil.moldura : nomes[uid] && nomes[uid].moldura) ||
+    null;
 
   return (
     <section className="perfil-card feed-card">
@@ -242,6 +255,7 @@ export default function FeedCard() {
               };
               const corpo = (
                 <FeedPostCorpo
+                  moldura={molduraDe(origem.user_id)}
                   userId={origem.user_id}
                   nome={nome}
                   avatarUrl={avatarUrl}
@@ -278,7 +292,13 @@ export default function FeedCard() {
                         className={`feed-post-head ${cor ? "tem-acento" : ""}`}
                         style={estiloDeAcento(cor)}
                       >
-                        <Avatar classe="feed-avatar" url={avatarUrl} nome={nome} />
+                        <Avatar
+                          classe="feed-avatar"
+                          url={avatarUrl}
+                          nome={nome}
+                          moldura={molduraDe(origem.user_id)}
+                          cor={cor}
+                        />
                         <div className="feed-post-quem">
                           <NomeComSelo
                             nome={nome}

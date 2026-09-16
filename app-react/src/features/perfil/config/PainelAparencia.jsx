@@ -3,6 +3,7 @@ import { temaAtual, aplicarTema } from "../../../lib/helpers";
 import { useStore } from "../../../store/useStore";
 import CabecalhoPainel from "./CabecalhoPainel";
 import AparenciaDaEstante from "./AparenciaDaEstante";
+import MolduraCard from "./MolduraCard";
 
 // ---------- Painel: Aparência ----------
 // O que muda o que a pessoa VÊ, sem mudar o que ela tem guardado: o
@@ -77,6 +78,10 @@ export default function PainelAparencia() {
           formulário da obra.
         </p>
       </div>
+
+      <hr className="divider" />
+
+      <MolduraCard />
 
       <hr className="divider" />
 

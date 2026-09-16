@@ -263,7 +263,13 @@ export default function PerfilAmigo() {
       <section className="perfil-card">
         <span className="perfil-handle">Leitor</span>
         <div className="perfil-hero-top">
-          <Avatar classe="perfil-avatar nao-clicavel" url={info.avatarUrl} nome={nome} />
+          <Avatar
+            classe="perfil-avatar nao-clicavel"
+            url={info.avatarUrl}
+            nome={nome}
+            moldura={aparencia.moldura}
+            cor={aparencia.cor}
+          />
           <div>
             <h2 className="perfil-hero-nome display">
               <NomeComSelo

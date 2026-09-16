@@ -124,8 +124,19 @@ describe("a cor do dono fica no avatar dele, e não nos dos amigos", () => {
     readFileSync(resolve(import.meta.dirname, "..", "..", "..", "styles", "index.css"), "utf8")
   );
 
+  // ---------- o `:not` entrou na Etapa 2, e é parte da regra ----------
+  // Este anel é o PADRÃO de quem escolheu cor e não escolheu moldura.
+  // Sem o `:not`, ele venceria a moldura por especificidade (0,2,0
+  // contra 0,1,0) e a apagaria — desde que o `#app-view` inteiro carrega
+  // `tem-acento`, este seletor casa com todo avatar da tela.
   it("o avatar grande do cabeçalho recebe a cor", () => {
-    expect(folha).toMatch(/\.tem-acento \.perfil-avatar \{[^}]*--acento/);
+    expect(folha).toMatch(/\.tem-acento \.perfil-avatar[^{]*\{[^}]*--acento/);
+  });
+
+  it("e cede quando há moldura escolhida", () => {
+    expect(folha, "sem o :not, o anel automático apaga a moldura que a pessoa escolheu").toMatch(
+      /\.tem-acento \.perfil-avatar:not\(\[class\*="moldura-"\]\)/
+    );
   });
 
   it("o avatar pequeno NÃO recebe a cor por uma regra larga", () => {

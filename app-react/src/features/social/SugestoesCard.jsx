@@ -75,7 +75,13 @@ export default function SugestoesCard() {
               className="sugestao-quem"
               onClick={() => abrirPerfilAmigo(p.user_id, nome)}
             >
-              <Avatar classe="sugestao-avatar" url={p.avatar_url} nome={nome} />
+              <Avatar
+                classe="sugestao-avatar"
+                url={p.avatar_url}
+                nome={nome}
+                moldura={info.moldura}
+                cor={cor}
+              />
               <span className="sugestao-texto">
                 <NomeComSelo nome={nome} titulo={info.titulo || null} classeNome="sugestao-nome" />
                 {/* O número é o que a função contou, e a frase diz
