@@ -270,30 +270,45 @@ ação faria o segundo Enter executá-la).
 
 Harness próprio: `capturar-aparencia.mjs`, ao lado. Ele existe separado
 do `capturar.mjs` porque a pergunta é outra. Aquele fotografa o app de
-UMA conta em várias larguras; este fotografa a MESMA pessoa vista de três
-lugares, e a pergunta que as fotos respondem é uma só:
+UMA conta em várias larguras; este fotografa a MESMA pessoa vista de
+vários lugares, e a pergunta que as fotos respondem é uma só:
 
-> A aparência que Ana escolheu aparece para quem visita — e o app de quem
-> visita continua o de sempre?
+> A cor que Ana escolheu vale no app inteiro dela e no de quem a visita —
+> e sai quando se sai do perfil dela?
 
-As doze fotos são `aparencia-<tema>-<onde>-<tamanho>.jpg`, com `onde` em
-`dono`, `amigo` e `publica`, nos dois temas e em 360×800 e 1440×900.
+As 24 fotos são `aparencia-<tema>-<onde>-<tamanho>.jpg`, nos dois temas e
+em 360×800 e 1440×900.
 
 | onde | o que a foto mostra |
 |---|---|
 | `dono` | o Perfil de quem escolheu, que é onde ele confere como os outros o veem |
 | `amigo` | o mesmo perfil aberto por OUTRA conta, pela navegação da interface |
+| `voltou` | a mesma conta DEPOIS do "← Voltar" — a única foto que mostra a cor saindo |
+| `estante` | a estante do dia a dia, onde `--acento` e `--red` aparecem lado a lado |
 | `publica` | a estante aberta por link, sem conta nenhuma |
 | `config` | Configurações › Aparência, onde a escolha é feita |
 
 Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho
-do app, então qualquer lugar que não devia mudar de cor denuncia na foto.
-Nas doze, o cabeçalho, o menu de baixo, o rail e os botões do visitante
-continuam vermelhos.
+do app, então qualquer lugar que mude de cor sem dever denuncia na foto.
+
+**O par que prova a regra são `amigo` e `voltou`**, e só ele. Na semente,
+Ana escolheu ameixa e quem visita não escolheu nada — então o `amigo` sai
+com o cabeçalho, o rail e a barra de baixo em ROXO, que é a cor dela
+dentro do app dele, e o `voltou`, tirado logo depois do "← Voltar", sai
+com os mesmos elementos no vermelho de sempre. Uma cor que "colasse"
+apareceria aí. O alvo `voltou` não confia só no olho: ele lê o `--acento`
+resolvido no `#app-view` e falha se o valor não for um dos dois vermelhos
+do tema.
+
+**E o `estante` é onde se vê a fronteira.** A barra de progresso, a
+sequência e o "+ Nova obra" seguem a cor escolhida; o chip "Lendo", a
+faixa do card e o "Faltam 326" continuam vermelhos, porque são STATUS e o
+par deles é o verde do "Finalizado". Se alguém apagar essa fronteira, a
+fileira de chips fica toda da mesma cor e a foto mostra.
 
 **O que as fotos pegaram, e nenhum dos testes pegava:**
 
-- `.tem-destaque .perfil-avatar-circle` era largo demais: o cartão "Quem
+- `.tem-acento .perfil-avatar-circle` era largo demais: o cartão "Quem
   você acompanha" desenha um avatar por AMIGO, e todos ficavam com a cor
   do dono da página. É a mesma regra de "cada card é de uma pessoa" que
   vale no feed, e ela estava furada dentro do perfil. Corrigido, e agora

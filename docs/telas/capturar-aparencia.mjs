@@ -283,10 +283,26 @@ const ALVOS = [
     },
   },
 
-  // 4) a estante pelo link público, sem conta
+  // 4) a ESTANTE do dia a dia, com uma cor escolhida
+  //
+  // É a tela que decide se a fronteira entre `--acento` e `--red` foi
+  // desenhada no lugar certo, porque é onde as duas aparecem juntas: a
+  // barra de progresso e o número da sequência seguem a cor da pessoa,
+  // e o chip "Lendo" ao lado NÃO segue — ele é status, e o par dele é o
+  // verde do "Finalizado".
+  //
+  // Se um dia alguém apagar essa fronteira, é aqui que se vê primeiro:
+  // a fileira de chips fica toda da mesma cor e deixa de dizer em que
+  // estado cada obra está.
+  {
+    id: "estante",
+    perfilDoVisitante: { ...PERFIL_EU, ...APARENCIA_DE_ANA, destaques: null },
+  },
+
+  // 5) a estante pelo link público, sem conta
   { id: "publica", url: `${BASE}/?share=11111111-1111-1111-1111-111111111111` },
 
-  // 5) o painel onde a pessoa ESCOLHE — Perfil › Configurações › Aparência
+  // 6) o painel onde a pessoa ESCOLHE — Perfil › Configurações › Aparência
   //
   // Ele não tem endereço próprio (o `painelConfig` é eixo da loja, não
   // camada — ver useRota.js), então o caminho é o da interface: a aba
