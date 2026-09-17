@@ -2550,3 +2550,74 @@ erro em lugar nenhum.
 O `baldes-e-sql.test.js` lê o `.sql` como texto e cobra a paridade.
 Conferido de propósito: acrescentando um "podcast" ao `TIPOS`, ele falha
 nomeando a mídia que faltou.
+
+## 36. Etapa 8 (ordem das seções) — sem SQL novo, e uma armadilha a menos
+
+**Fechada, e não precisa de migração.** `ordem_modulos` já existe desde o
+`perfil-fase-2.sql` (Etapa 5), com o CHECK de id conhecido e de item
+repetido. A Etapa 8 é só o app aprendendo a usar a coluna que já estava
+lá.
+
+### 36.1 A regra que quase nasceu errada
+
+`ordem_modulos` responde DUAS perguntas com um array só, e o marcador
+`ocultos` é a divisa:
+
+```
+['destaques', 'streak', 'ocultos', 'no-ar']
+ └─ aparecem, nesta ordem ─┘        └ escondido ┘
+```
+
+A especificação pede que "módulos novos que não estão na lista entrem no
+fim". Tomado ao pé da letra — fim do **array** — um módulo novo nasceria
+**depois do marcador**, ou seja, **desligado**, e justamente para quem
+mais mexeu na personalização. É o oposto do que a etapa promete.
+
+Então "fim" aqui é fim dos **visíveis**: o `modulosVisiveis` corta o
+array no marcador antes de qualquer outra coisa. Tem teste com esse nome.
+
+### 36.2 O defeito que o teste do modal pegou
+
+A primeira versão do `definirOrdem` recebia só os visíveis e deduzia o
+resto. Parecia mais limpo e estava errado: as duas coisas que "não estão
+nos visíveis" não são a mesma.
+
+| situação | o que tem de acontecer |
+|---|---|
+| a pessoa **desligou** o bloco | vai para depois do marcador |
+| a pessoa **nunca posicionou** o bloco | fica ausente — ausente é "sem opinião" |
+
+Deduzindo, **esconder um bloco no modal simplesmente não gravava nada**:
+ele saía dos visíveis, ninguém o punha nos escondidos, e ele reaparecia
+no desenho seguinte. A função passou a receber as duas listas.
+
+### 36.3 Três decisões que não são as do pedido
+
+**Não há arraste.** A especificação o chamou de "opcional e só como
+atalho", e é exatamente isso que ele seria: uma segunda forma de fazer o
+que os botões já fazem, com o triplo do código e um caminho de teclado
+para manter em pé de qualquer jeito. Os botões vieram inteiros; o arraste
+cabe depois, por cima, sem tirar nada.
+
+**`MODULOS_DO_PERFIL` não ganhou o campo `componente`.** O `modulos.js` é
+lido por um teste que roda em **node** (`listas-e-sql.test.js`, que
+compara a lista com o `.sql`). Importar componentes React ali puxaria a
+árvore inteira para dentro desse teste. O mapa id → bloco mora em cada
+tela, ao lado das props — que são diferentes para cada bloco e não
+caberiam numa interface comum sem obrigar todos a receber tudo.
+
+**`podeEsconder` é `true` nos catorze.** Um campo que nunca é falso
+apodrece, e este está aqui assim mesmo: sem ele, o modal escreveria
+"todos podem" dentro de si, e no dia da primeira exceção a regra estaria
+na tela em vez de estar na lista. O primeiro candidato a `false` é o
+`depoimentos` da Etapa 10 — texto que outra pessoa escreveu.
+
+### 36.4 O que ficou medido
+
+- `data-modulo` no `Modulo.jsx`: sem ele, conferir ordem só daria por
+  texto de cabeçalho, que é prosa e muda por motivo de redação — um teste
+  de ORDEM não pode quebrar numa troca de palavra;
+- a zona "Acervo" some inteira quando não sobra bloco: um cabeçalho
+  sozinho, seguido de nada, é a tela anunciando uma seção que não existe;
+- recolher continua no `localStorage` (é do aparelho) e a ordem vai para o
+  banco (é do perfil) — o modal não toca na chave `perfil:modulo:*`.

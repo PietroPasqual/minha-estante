@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useCampos } from "../../store/useCampos";
 import CabecalhoSecao from "../../components/CabecalhoSecao";
 import HeroCard from "./HeroCard";
@@ -17,6 +18,7 @@ import ApoioCard from "./ApoioCard";
 import ConfiguracoesTab from "./ConfiguracoesTab";
 import { agruparStats } from "./statsPerfil";
 import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { modulosVisiveis } from "./modulos";
 import "./perfil.css";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
@@ -26,18 +28,29 @@ const TIPOS_MANGA = ["manga", "livro"];
 // Uma seção própria, no mesmo nível de Estante e Social — não um modal.
 // Aba "Perfil": vitrine com dados reais. Aba "Configurações": conta.
 export default function Perfil() {
-  const { obras, amizades, setSecao, abaPerfil, setAbaPerfil, perfil, abrirForm, leituras, user } =
-    useCampos(
-      "obras",
-      "amizades",
-      "setSecao",
-      "abaPerfil",
-      "setAbaPerfil",
-      "perfil",
-      "abrirForm",
-      "leituras",
-      "user"
-    );
+  const {
+    obras,
+    amizades,
+    setSecao,
+    abaPerfil,
+    setAbaPerfil,
+    perfil,
+    abrirForm,
+    leituras,
+    user,
+    abrirOrdemModulos,
+  } = useCampos(
+    "obras",
+    "amizades",
+    "setSecao",
+    "abaPerfil",
+    "setAbaPerfil",
+    "perfil",
+    "abrirForm",
+    "leituras",
+    "user",
+    "abrirOrdemModulos"
+  );
 
   // ---------- por que esta tela repete o que a raiz já faz ----------
   // Desde que a cor virou o acento do app, quem pinta a tela é o
@@ -60,6 +73,72 @@ export default function Perfil() {
   const amigosCount = amizades.filter((a) => a.status === "aceita").length;
   const animeStats = agruparStats(obras, TIPOS_ANIME);
   const mangaStats = agruparStats(obras, TIPOS_MANGA);
+
+  // ---------- Etapa 8: os blocos saem de um mapa, e não do JSX ----------
+  // Antes eles estavam escritos na sequência, um embaixo do outro, e a
+  // ordem da tela era a ordem do arquivo. Agora a ordem vem de
+  // `ordem_modulos`, então o JSX precisa ser endereçável por id.
+  //
+  // Um objeto, e não um `switch` nem um componente por id: as props de
+  // cada bloco são diferentes umas das outras (uns querem `obras`,
+  // outros `leituras`, outros nada), e passá-las por uma interface comum
+  // obrigaria todo bloco a receber tudo. Aqui cada um continua recebendo
+  // exatamente o que usa, e isso fica visível.
+  const ordem = perfil && perfil.ordem_modulos;
+  const blocos = {
+    destaques: (
+      <DestaquesCard ids={perfil && perfil.destaques} obras={obras} aoAbrir={(o) => abrirForm(o)} />
+    ),
+    streak: <StreakCard />,
+    titulo: <TituloCard />,
+    "no-ar": <NoArCard />,
+    "lendo-agora": (
+      <LendoAgoraCard
+        obras={obras}
+        leituras={leituras}
+        escolhida={perfil && perfil.lendo_agora}
+        ordem={ordem}
+        aoAbrir={(o) => abrirForm(o)}
+      />
+    ),
+    "obra-da-vez": (
+      <ObraDaVezCard
+        obras={obras}
+        escolhida={perfil && perfil.obra_da_vez}
+        ordem={ordem}
+        aoAbrir={(o) => abrirForm(o)}
+      />
+    ),
+    "stats-anime": (
+      <StatsCard titulo="Anime, séries & filmes" dados={animeStats} tipoRef={{ tipo: "anime" }} />
+    ),
+    "stats-manga": (
+      <StatsCard titulo="Mangá & livros" cor="alt" dados={mangaStats} tipoRef={{ tipo: "manga" }} />
+    ),
+    diario: <DiarioCard obras={obras} />,
+    favoritos: <FavoritosCard obras={obras} />,
+    amigos: <AmigosCard />,
+    maratona: (
+      <MaratonaCard dono={user && user.id} obras={obras} leituras={leituras} ordem={ordem} />
+    ),
+    "lista-destaque": (
+      <ListaDestaqueCard share={perfil && perfil.lista_destaque} ordem={ordem} meu />
+    ),
+    // `depoimentos` está na lista fechada desde a Etapa 5 (é o banco que
+    // aceita o id), mas o bloco é da Etapa 10. Sem entrada aqui, o
+    // `flatMap` abaixo simplesmente o pula.
+  };
+
+  // ---------- por que `flatMap`, e não `map` ----------
+  // Um id da lista fechada pode não ter bloco ainda (o `depoimentos`
+  // acima). `map` devolveria `undefined` no meio do array e o React
+  // desenharia um buraco; `flatMap` com `[]` não deixa rastro.
+  const desenhar = (familia) =>
+    modulosVisiveis(ordem, familia).flatMap((id) =>
+      blocos[id] ? [<Fragment key={id}>{blocos[id]}</Fragment>] : []
+    );
+
+  const doAcervo = desenhar("acervo");
 
   return (
     <div className={`perfil-page ${destaque ? "tem-acento" : ""}`} style={destaque}>
@@ -97,92 +176,54 @@ export default function Perfil() {
               os números dela. Um "Você" escrito acima disso seria dizer
               duas vezes. */}
           <HeroCard amigosCount={amigosCount} obrasCount={obras.length} />
-          {/* Logo depois do Hero, e antes de tudo o mais: a vitrine é
-              parte de quem a pessoa é, não do acervo dela. Some sozinha
-              quando não há nada escolhido — ver DestaquesCard.jsx. */}
-          <DestaquesCard
-            ids={perfil && perfil.destaques}
-            obras={obras}
-            aoAbrir={(o) => abrirForm(o)}
-          />
-          <StreakCard />
-          <TituloCard />
-          {/* logo depois da sequência: os dois respondem "o que está
-              acontecendo agora", antes dos números do acervo inteiro */}
-          <NoArCard />
-          {/* Depois do "No ar" porque é essa a ordem padrão da família,
-              e ela é a mesma lista do `modulos.js` — o dia em que a
-              Etapa 8 deixar arrastar, é dela que o padrão sai. */}
-          <LendoAgoraCard
-            obras={obras}
-            leituras={leituras}
-            escolhida={perfil && perfil.lendo_agora}
-            ordem={perfil && perfil.ordem_modulos}
-            aoAbrir={(o) => abrirForm(o)}
-          />
-          {/* Fecha a família 1: é a última peça de "quem você é e o que
-              está acontecendo", e a única que não tem regra automática
-              nenhuma — por isso é a única com estado vazio. */}
-          <ObraDaVezCard
-            obras={obras}
-            escolhida={perfil && perfil.obra_da_vez}
-            ordem={perfil && perfil.ordem_modulos}
-            aoAbrir={(o) => abrirForm(o)}
-          />
+
+          {/* ---------- a porta de entrada da Etapa 8 ----------
+              Logo abaixo do Hero, e não nas Configurações: arrumar o
+              perfil é um gesto sobre ESTA tela, e quem quer mexer está
+              olhando para ela. Enterrá-lo num painel faria a maioria
+              nunca descobrir que dá para arrumar.
+
+              Discreto de propósito — é um link, não um botão de ação: o
+              perfil não existe para ser arrumado, existe para ser
+              olhado. */}
+          <button type="button" className="perfil-arrumar" onClick={abrirOrdemModulos}>
+            Arrumar o perfil
+          </button>
+
+          {desenhar("identidade")}
 
           {/* ---------- família 2: o acervo ----------
-              A ordem de dentro é a de sempre, e ela é deliberada (ver o
-              comentário da grade em perfil.css): os números dizem
-              "quanto", o diário diz "quando", e os dois olham para trás,
-              ao contrário da sequência e do No ar. */}
-          <section className="perfil-zona">
-            {/* ---------- sem recolher AQUI, e é decisão ----------
-                A versão anterior recolhia a zona inteira por este
-                cabeçalho, porque os módulos ainda não recolhiam sozinhos.
-                Agora cada um tem o próprio botão (ver `Modulo.jsx`), e
-                manter os dois seria oferecer quase a mesma coisa duas
-                vezes na mesma tela, a 40px de distância — que é a mesma
-                objeção que tirou o "⋯ Mais" do PC quando o rail passou a
-                dar os mesmos quatro caminhos.
-                O cabeçalho FICA: sem ele, a troca de peso entre as
-                famílias acontece sem ninguém anunciar, e o olho não sabe
-                se aquilo é hierarquia ou inconsistência. */}
-            <CabecalhoSecao
-              titulo="Acervo"
-              id="perfil-acervo"
-              subtitulo={obras.length === 1 ? "1 obra" : `${obras.length} obras`}
-            />
-            <div className="perfil-zona-corpo" id="perfil-acervo-corpo">
-              <StatsCard
-                titulo="Anime, séries & filmes"
-                dados={animeStats}
-                tipoRef={{ tipo: "anime" }}
+              A ordem de dentro deixou de ser a deste arquivo: ela vem de
+              `ordem_modulos` (Etapa 8). O que continua fixo é a DIVISÃO
+              entre as duas famílias — os números olham para trás, ao
+              contrário da sequência e do No ar, e um módulo não
+              atravessa a fronteira nem pelo modal.
+
+              A zona inteira some quando não sobra bloco nenhum: um
+              cabeçalho "Acervo" sozinho, seguido de nada, é a tela
+              anunciando uma seção vazia. */}
+          {doAcervo.length > 0 && (
+            <section className="perfil-zona">
+              {/* ---------- sem recolher AQUI, e é decisão ----------
+                  A versão anterior recolhia a zona inteira por este
+                  cabeçalho, porque os módulos ainda não recolhiam
+                  sozinhos. Agora cada um tem o próprio botão (ver
+                  `Modulo.jsx`), e manter os dois seria oferecer quase a
+                  mesma coisa duas vezes na mesma tela, a 40px de
+                  distância.
+                  O cabeçalho FICA: sem ele, a troca de peso entre as
+                  famílias acontece sem ninguém anunciar, e o olho não
+                  sabe se aquilo é hierarquia ou inconsistência. */}
+              <CabecalhoSecao
+                titulo="Acervo"
+                id="perfil-acervo"
+                subtitulo={obras.length === 1 ? "1 obra" : `${obras.length} obras`}
               />
-              <StatsCard
-                titulo="Mangá & livros"
-                cor="alt"
-                dados={mangaStats}
-                tipoRef={{ tipo: "manga" }}
-              />
-              <DiarioCard obras={obras} />
-              <FavoritosCard obras={obras} />
-              <AmigosCard />
-              {/* As duas vitrines do acervo, na ordem do `modulos.js`.
-                  Depois dos amigos porque as duas olham para trás, como
-                  os números e o diário — e não para o agora. */}
-              <MaratonaCard
-                dono={user && user.id}
-                obras={obras}
-                leituras={leituras}
-                ordem={perfil && perfil.ordem_modulos}
-              />
-              <ListaDestaqueCard
-                share={perfil && perfil.lista_destaque}
-                ordem={perfil && perfil.ordem_modulos}
-                meu
-              />
-            </div>
-          </section>
+              <div className="perfil-zona-corpo" id="perfil-acervo-corpo">
+                {doAcervo}
+              </div>
+            </section>
+          )}
 
           {/* ---------- família 3: manutenção ----------
               Por último de propósito: fica depois de tudo que a pessoa

@@ -290,6 +290,7 @@ em 360×800 e 1440×900.
 | `lendo` | o módulo "Lendo agora" (Etapa 5), que fica longe do topo e precisa de rolagem |
 | `davez` | a "Obra da vez" (Etapa 6), com a nota grande e a citação da resenha |
 | `vitrines` | a "Maior maratona" e a "Lista em destaque", no fim do acervo |
+| `ordem` | "Arrumar o perfil" (Etapa 8), aberto — subir, descer e mostrar |
 | `social` | a Trilha — a única seção fotografada que **não** carrega o `perfil.css` |
 
 Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho
@@ -316,6 +317,13 @@ as duas juntas recusavam encolher. Confirmado tirando o status da
 semente: sem ele, zero de rolagem. A correção é um par — `min-width: 0`
 na coluna e `display: flex` no empilhado —, e uma sem a outra não
 resolve.
+
+**E foi a captura do `ordem` que pegou o chip sem estado.** Os catorze
+alternadores "Mostrar" tinham `aria-pressed` e mais nada — certo para
+quem ouve a tela, idêntico para quem a vê. Ligado e desligado desenhavam
+igual, e nenhum teste de unidade repara nisso, porque o `aria-pressed`
+estava lá e era o que eles perguntavam. A classe `on` entrou junto, e o
+teste passou a cobrar as duas.
 
 **E foi o alvo `social` que pegou o defeito das molduras.** Ele foi o
 décimo a entrar, e entrou por um motivo que não é fotográfico: a regra

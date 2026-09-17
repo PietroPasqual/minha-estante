@@ -47,21 +47,33 @@ export const OCULTOS = "ocultos";
 // hierarquia que a tela tem.
 //
 // A ORDEM desta lista é a ordem padrão de quem nunca mexeu em nada.
+//
+// ---------- `podeEsconder`, e a honestidade sobre ele ----------
+// Hoje TODOS os catorze são `true`, e um campo que nunca é falso é
+// exatamente o tipo de coisa que apodrece. Ele está aqui assim mesmo por
+// um motivo concreto: sem ele, o `OrdemModulosModal` precisaria escrever
+// "todos podem" dentro de si, e o dia em que houver a primeira exceção a
+// regra estaria na tela em vez de estar na lista — que é onde o resto
+// das regras destes blocos mora.
+//
+// O primeiro candidato a `false` é o `depoimentos` da Etapa 10: um
+// depoimento é texto que OUTRA pessoa escreveu, e as regras de quem pode
+// tirá-lo da vista ainda não estão decididas.
 export const MODULOS = [
-  { id: "destaques", familia: "identidade", rotulo: "Destaques" },
-  { id: "streak", familia: "identidade", rotulo: "Sequência" },
-  { id: "titulo", familia: "identidade", rotulo: "Título" },
-  { id: "no-ar", familia: "identidade", rotulo: "Em exibição agora" },
-  { id: "lendo-agora", familia: "identidade", rotulo: "Lendo agora" },
-  { id: "obra-da-vez", familia: "identidade", rotulo: "Obra da vez" },
-  { id: "stats-anime", familia: "acervo", rotulo: "Anime, séries & filmes" },
-  { id: "stats-manga", familia: "acervo", rotulo: "Mangá & livros" },
-  { id: "diario", familia: "acervo", rotulo: "Diário" },
-  { id: "favoritos", familia: "acervo", rotulo: "Obras favoritas" },
-  { id: "amigos", familia: "acervo", rotulo: "Amigos" },
-  { id: "maratona", familia: "acervo", rotulo: "Maior maratona" },
-  { id: "lista-destaque", familia: "acervo", rotulo: "Lista em destaque" },
-  { id: "depoimentos", familia: "acervo", rotulo: "Depoimentos" },
+  { id: "destaques", familia: "identidade", rotulo: "Destaques", podeEsconder: true },
+  { id: "streak", familia: "identidade", rotulo: "Sequência", podeEsconder: true },
+  { id: "titulo", familia: "identidade", rotulo: "Título", podeEsconder: true },
+  { id: "no-ar", familia: "identidade", rotulo: "Em exibição agora", podeEsconder: true },
+  { id: "lendo-agora", familia: "identidade", rotulo: "Lendo agora", podeEsconder: true },
+  { id: "obra-da-vez", familia: "identidade", rotulo: "Obra da vez", podeEsconder: true },
+  { id: "stats-anime", familia: "acervo", rotulo: "Anime, séries & filmes", podeEsconder: true },
+  { id: "stats-manga", familia: "acervo", rotulo: "Mangá & livros", podeEsconder: true },
+  { id: "diario", familia: "acervo", rotulo: "Diário", podeEsconder: true },
+  { id: "favoritos", familia: "acervo", rotulo: "Obras favoritas", podeEsconder: true },
+  { id: "amigos", familia: "acervo", rotulo: "Amigos", podeEsconder: true },
+  { id: "maratona", familia: "acervo", rotulo: "Maior maratona", podeEsconder: true },
+  { id: "lista-destaque", familia: "acervo", rotulo: "Lista em destaque", podeEsconder: true },
+  { id: "depoimentos", familia: "acervo", rotulo: "Depoimentos", podeEsconder: true },
 ];
 
 export const IDS_DOS_MODULOS = MODULOS.map((m) => m.id);
@@ -128,4 +140,141 @@ export function definirVisibilidade(ordem, id, visivel) {
   if (fim === nova.length - 1) nova = nova.slice(0, fim);
 
   return nova.length ? nova : null;
+}
+
+/**
+ * Os módulos de uma família, na ordem em que devem ser desenhados, já
+ * sem os escondidos.
+ *
+ * ---------- as três regras, e a que quase deu errado ----------
+ *
+ * 1. **Id desconhecido é ignorado.** Ele chega de um banco à frente do
+ *    app (a pessoa usou a versão nova em outro aparelho) ou de alguém
+ *    escrevendo direto na API. Desenhar nada é a única resposta
+ *    possível; derrubar a tela não é.
+ *
+ * 2. **Família não se mistura.** Um id de "acervo" salvo no meio dos de
+ *    "identidade" fica onde a família dele manda. A separação é a única
+ *    hierarquia que a tela tem, e o modal também não deixa atravessá-la.
+ *
+ * 3. **Módulo que a pessoa nunca posicionou entra no FIM dos
+ *    visíveis** — e "fim dos visíveis" não é "fim do array". Esta é a
+ *    que quase deu errado: depois do marcador `ocultos` tudo está
+ *    escondido, então acrescentar no fim do array faria um módulo NOVO
+ *    nascer desligado justamente para quem mais mexeu na personalização.
+ *    É o oposto do que a Etapa 8 promete, e é por isso que este código
+ *    corta o array no marcador antes de qualquer coisa.
+ *
+ * @param {string[]|null|undefined} ordem  `perfis.ordem_modulos`
+ * @param {"identidade"|"acervo"} [familia]  sem ela, todas
+ * @returns {string[]} ids, na ordem de desenho
+ */
+export function modulosVisiveis(ordem, familia) {
+  const lista = comoLista(ordem);
+  const divisa = lista.indexOf(OCULTOS);
+  // Regra 3: o que vale como "ordem escolhida" é só o pedaço de cima.
+  const escolhidos = divisa === -1 ? lista : lista.slice(0, divisa);
+
+  const daFamilia = MODULOS.filter((m) => !familia || m.familia === familia);
+  const conhecidos = new Set(daFamilia.map((m) => m.id));
+
+  // Regras 1 e 2 de uma vez: o que não é desta família (ou não existe)
+  // não entra. E o repetido entra uma vez só — um array com id repetido é
+  // recusado pelo banco, mas não pela rede, e desenhar o mesmo módulo
+  // duas vezes duplicaria as chaves do React.
+  //
+  // Um laço, e não um `filter` com efeito colateral dentro: o
+  // `!vistos.has(id) && vistos.add(id)` funciona (o `add` devolve o
+  // próprio Set, que é verdadeiro) e é ilegível.
+  const vistos = new Set();
+  const emOrdem = [];
+  for (const id of escolhidos) {
+    if (!conhecidos.has(id) || vistos.has(id)) continue;
+    vistos.add(id);
+    emOrdem.push(id);
+  }
+
+  // Regra 3: os que sobraram, na ordem do catálogo, no fim.
+  const novos = daFamilia
+    .filter((m) => !vistos.has(m.id) && !estaOculto(ordem, m.id))
+    .map((m) => m.id);
+
+  return [...emOrdem, ...novos];
+}
+
+/**
+ * A lista que o `OrdemModulosModal` edita: TODOS os módulos de uma
+ * família na ordem atual, cada um sabendo se está visível.
+ *
+ * Os escondidos vão para o fim, na ordem do catálogo — e não na ordem em
+ * que foram desligados, que é acidente e não escolha.
+ *
+ * @param {string[]|null|undefined} ordem
+ * @param {"identidade"|"acervo"} [familia]
+ * @returns {{ id: string, rotulo: string, visivel: boolean, podeEsconder: boolean }[]}
+ */
+export function modulosParaEditar(ordem, familia) {
+  const visiveis = modulosVisiveis(ordem, familia);
+  const daFamilia = MODULOS.filter((m) => !familia || m.familia === familia);
+  const porId = new Map(daFamilia.map((m) => [m.id, m]));
+
+  const linhas = visiveis.flatMap((id) => {
+    const m = porId.get(id);
+    return m ? [{ id, rotulo: m.rotulo, visivel: true, podeEsconder: m.podeEsconder }] : [];
+  });
+  const escondidos = daFamilia
+    .filter((m) => !visiveis.includes(m.id))
+    .map((m) => ({ id: m.id, rotulo: m.rotulo, visivel: false, podeEsconder: m.podeEsconder }));
+
+  return [...linhas, ...escondidos];
+}
+
+/**
+ * Grava uma ordem nova de UMA família, preservando a outra.
+ *
+ * ---------- os DOIS lados precisam ser ditos ----------
+ * A primeira versão recebia só os visíveis e deduzia o resto. Parecia
+ * mais limpo e estava errado, porque as duas coisas que "não estão nos
+ * visíveis" não são a mesma: um módulo que a pessoa DESLIGOU tem de ir
+ * para depois do marcador, e um módulo que ela nunca posicionou tem de
+ * ficar ausente — ausente é "sem opinião", e é o que faz um módulo novo
+ * nascer aparecendo.
+ *
+ * Deduzindo, esconder um bloco no modal simplesmente não gravava nada:
+ * ele saía dos visíveis, ninguém o punha nos escondidos, e ele voltava a
+ * aparecer no desenho seguinte. O teste do modal pegou isso.
+ *
+ * ---------- e por que a outra família precisa ser preservada ----------
+ * Porque o modal edita uma de cada vez, e `ordem_modulos` é uma coluna
+ * só. Salvar apenas o que está na tela apagaria a ordem que a pessoa
+ * escolheu para a outra metade do perfil — sem erro nenhum, que é o pior
+ * jeito de falhar.
+ *
+ * @param {string[]|null|undefined} ordem  o valor atual
+ * @param {string[]} visiveis  os ids desta família que aparecem, na ordem nova
+ * @param {string[]} escondidos  os ids desta família que a pessoa desligou
+ * @param {"identidade"|"acervo"} familia
+ * @returns {string[]|null} o `ordem_modulos` novo, ou `null` para "sem opinião"
+ */
+export function definirOrdem(ordem, visiveis, escondidos, familia) {
+  const lista = comoLista(ordem);
+  const divisa = lista.indexOf(OCULTOS);
+  const antesSalvos = divisa === -1 ? lista : lista.slice(0, divisa);
+  const jaEscondidos = divisa === -1 ? [] : lista.slice(divisa + 1);
+
+  const daFamilia = new Set(MODULOS.filter((m) => m.familia === familia).map((m) => m.id));
+
+  // ---------- a outra família mantém as POSIÇÕES relativas ----------
+  // Intercalar as duas famílias no array não muda nada no desenho (cada
+  // zona filtra a sua), mas um array que mistura as duas ordens é
+  // ilegível no banco. Então: a outra família primeiro, esta depois.
+  const daOutra = antesSalvos.filter((id) => !daFamilia.has(id));
+  const escondidosDaOutra = jaEscondidos.filter(
+    (id) => !daFamilia.has(id) && !visiveis.includes(id)
+  );
+
+  const todosEscondidos = [...escondidosDaOutra, ...escondidos.filter((id) => daFamilia.has(id))];
+  const nova = [...daOutra, ...visiveis];
+  const completa = todosEscondidos.length ? [...nova, OCULTOS, ...todosEscondidos] : nova;
+  return completa.length ? completa : null;
 }

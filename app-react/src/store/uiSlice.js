@@ -246,6 +246,8 @@ export const criarUiSlice = (set, get) => ({
 
   statsAberto: false,
 
+  ordemModulosAberta: false,
+
   roletaAberta: false,
 
   recoveryAberto: false, // definir nova senha (link do email)
@@ -514,6 +516,11 @@ export const criarUiSlice = (set, get) => ({
   abrirStats: () => set({ statsAberto: true }),
 
   fecharStats: () => set({ statsAberto: false }),
+
+  // Etapa 8: arrumar a ordem e a visibilidade dos blocos do perfil.
+  abrirOrdemModulos: () => set({ ordemModulosAberta: true }),
+
+  fecharOrdemModulos: () => set({ ordemModulosAberta: false }),
 
   abrirRoleta: () => set({ roletaAberta: true }),
 

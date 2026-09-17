@@ -483,7 +483,36 @@ const ALVOS = [
     abrir: (pagina) => rolarAte(pagina, ".maratona-numero", "Maior maratona"),
   },
 
-  // 10) o Social — a seção que NÃO carrega o perfil.css
+  // 10) "Arrumar o perfil" — o modal da Etapa 8
+  //
+  // Ele é desenhado a partir do `App.jsx`, fora da árvore do Perfil, e a
+  // folha dele mora no `perfil.css`. Hoje só dá para abri-lo DE dentro do
+  // Perfil, então a folha já estaria lá — mas essa é a aposta que a
+  // moldura da Etapa 2 perdeu, e esta foto é o que mostra se ela voltar a
+  // ser perdida.
+  {
+    id: "ordem",
+    perfilDoVisitante: COMO_DONO,
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) {
+        erros.push("perfil inalcançável — não dá para chegar ao Arrumar");
+        return;
+      }
+      const link = pagina.getByRole("button", { name: "Arrumar o perfil" });
+      await link.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      if (!(await link.count())) {
+        erros.push("o link Arrumar o perfil não apareceu");
+        return;
+      }
+      await link.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+      await link.click({ timeout: 3000 }).catch(() => {});
+      const lista = pagina.locator(".ordem-lista").first();
+      await lista.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      if (!(await lista.count())) erros.push("o modal de ordem não abriu");
+    },
+  },
+
+  // 11) o Social — a seção que NÃO carrega o perfil.css
   //
   // ---------- por que uma seção inteira só por causa da folha ----------
   // A moldura é desenhada em todo avatar do app, e não só no do Perfil:
