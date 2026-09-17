@@ -36,7 +36,13 @@ export default function Modulo({ id, alca, alcaAlt = false, titulo, acao, childr
   };
 
   return (
-    <section className="perfil-card perfil-acervo">
+    // ---------- `data-modulo` não é enfeite de teste ----------
+    // A partir da Etapa 8 a ordem dos blocos é dado, e não a ordem deste
+    // arquivo. Sem um jeito de perguntar "quem é este bloco?", conferir
+    // a ordem só daria por texto de cabeçalho — que é prosa, muda por
+    // motivo de redação e faria um teste de ORDEM quebrar numa troca de
+    // palavra.
+    <section className="perfil-card perfil-acervo" data-modulo={id}>
       <span className={`perfil-handle ${alcaAlt ? "alt" : ""}`}>{alca}</span>
       <div className="perfil-card-head">
         <h3 className="perfil-section-title display">{titulo}</h3>

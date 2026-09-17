@@ -8,6 +8,7 @@ vi.mock("../../../services/socialService", () => ({
 
 import MaratonaCard from "../MaratonaCard";
 import { OCULTOS } from "../modulos";
+import { esquecerEstatisticas } from "../../../hooks/useEstatisticas";
 
 // ---------- A maior maratona ----------
 // Quem conta é o banco, dos DOIS lados: o app só guarda seis meses de
@@ -33,6 +34,13 @@ const montar = (props = {}) =>
 beforeEach(() => {
   vi.clearAllMocks();
   estatisticasDe.mockResolvedValue(null);
+  // ---------- o cache do hook é estado de MÓDULO ----------
+  // O `useEstatisticas` guarda a promessa por pessoa para o perfil não
+  // pedir a mesma RPC três vezes (Hero, nível e esta vitrine). Isso
+  // atravessa testes: sem esta linha, o segundo `it` recebe a resposta
+  // que o primeiro pediu e o `toHaveBeenCalled` falha sem que nada
+  // esteja errado no componente.
+  esquecerEstatisticas();
 });
 afterEach(cleanup);
 

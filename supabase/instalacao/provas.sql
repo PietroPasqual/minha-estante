@@ -448,6 +448,87 @@ begin
     raise exception 'o desempate da maratona não ficou com o dia mais recente';
   end if;
 
+  -- ---------- 14) os quatro totais do nível batem com os do app ----------
+  -- Mesma ideia do bloco 13, e o mesmo perigo: a `estatisticas_publicas`
+  -- responde para quem visita e o `app-react/src/lib/nivel.js`
+  -- (`totaisPorUnidade`) responde para o dono enquanto a função não
+  -- chega. Duas contas da mesma coisa divergem na primeira distração.
+  --
+  -- Esta fixture é a MESMA do `nivel.test.js`, com os mesmos totais
+  -- esperados. O que ela existe para pegar é o AGRUPAMENTO, que é a
+  -- regra fácil de escrever diferente: `anime`, `serie` e `dorama` caem
+  -- juntos em episódios, mas `filme` NÃO — ele conta em minuto, e
+  -- somá-lo ali faria um filme de 120 minutos valer 120 episódios.
+  --
+  -- E `livro` tem balde próprio, que é a razão desta migração existir:
+  -- enquanto ele somava com mangá, uma página valia um capítulo.
+  delete from public.leituras where user_id = a;
+  delete from public.obras   where user_id = a;
+  insert into public.obras (id, user_id, name, tipo, chapter) values
+    ('aa000001-0000-0000-0000-000000000001', a, 'de mangá',  'manga',  1),
+    ('aa000002-0000-0000-0000-000000000002', a, 'de livro',  'livro',  1),
+    ('aa000003-0000-0000-0000-000000000003', a, 'de anime',  'anime',  1),
+    ('aa000004-0000-0000-0000-000000000004', a, 'de série',  'serie',  1),
+    ('aa000005-0000-0000-0000-000000000005', a, 'de dorama', 'dorama', 1),
+    ('aa000006-0000-0000-0000-000000000006', a, 'de filme',  'filme',  1);
+  insert into public.leituras (user_id, obra_id, delta, created_at) values
+    (a, 'aa000001-0000-0000-0000-000000000001',  12, '2026-02-01T12:00:00Z'),
+    -- dois lançamentos na mesma obra somam, e não contam como dois
+    (a, 'aa000001-0000-0000-0000-000000000001',   8, '2026-02-01T13:00:00Z'),
+    (a, 'aa000002-0000-0000-0000-000000000002', 150, '2026-02-02T12:00:00Z'),
+    (a, 'aa000003-0000-0000-0000-000000000003',  12, '2026-02-03T12:00:00Z'),
+    (a, 'aa000004-0000-0000-0000-000000000004',  10, '2026-02-04T12:00:00Z'),
+    (a, 'aa000005-0000-0000-0000-000000000005',   6, '2026-02-05T12:00:00Z'),
+    (a, 'aa000006-0000-0000-0000-000000000006', 120, '2026-02-06T12:00:00Z');
+
+  if (select total_capitulos from public.estatisticas_publicas(a, 'UTC')) <> 20 then
+    raise exception 'total_capitulos não deu 20 — mangá está somando com outra mídia';
+  end if;
+  if (select total_episodios from public.estatisticas_publicas(a, 'UTC')) <> 28 then
+    raise exception 'total_episodios não deu 28 — anime, série e dorama têm de cair juntos';
+  end if;
+  if (select total_paginas from public.estatisticas_publicas(a, 'UTC')) <> 150 then
+    raise exception 'total_paginas não deu 150 — livro perdeu o balde próprio';
+  end if;
+  if (select total_minutos from public.estatisticas_publicas(a, 'UTC')) <> 120 then
+    raise exception 'total_minutos não deu 120 — filme voltou a contar como episódio';
+  end if;
+
+  -- ---------- e a regra 3, que é a que some sem avisar ----------
+  -- Leitura SEM OBRA não entra em balde nenhum: o `join` com `obras` a
+  -- descarta antes dos `filter`.
+  --
+  -- ---------- os outros dois casos da regra 3 não cabem aqui ----------
+  -- "Obra de tipo desconhecido" e "tipo nulo" são impossíveis NESTE
+  -- banco: `obras.tipo` é `not null` e tem CHECK com as seis mídias. Um
+  -- insert desses é recusado pela tabela, não pela função — tentar
+  -- provar aqui só derruba a prova.
+  --
+  -- Eles continuam testados no `nivel.test.js`, e não por preciosismo: o
+  -- JS recebe linha vinda da rede, e o dia em que o CHECK for ampliado
+  -- para uma sétima mídia, o app velho ainda em uso vai receber um tipo
+  -- que ele não conhece. O `filter` sem `else` aqui e o
+  -- `if (!balde) continue` lá são as duas metades do mesmo cinto.
+  insert into public.leituras (user_id, obra_id, delta, created_at)
+    values (a, null, 999, '2026-02-08T12:00:00Z');
+
+  if (select total_capitulos + total_episodios + total_paginas + total_minutos
+        from public.estatisticas_publicas(a, 'UTC')) <> 20 + 28 + 150 + 120 then
+    raise exception 'leitura sem obra entrou em algum balde';
+  end if;
+
+  -- ---------- 14.1) o interruptor do nível desce na leitura pública ----------
+  if not (select mostrar_nivel from public.perfis where user_id = a) then
+    raise exception 'mostrar_nivel não nasceu ligado';
+  end if;
+
+  update public.perfis set mostrar_nivel = false where user_id = a;
+  if (select public.aparencia_publica(s.share_id) ->> 'mostrar_nivel'
+        from public.perfis_share s where s.user_id = a) <> 'false' then
+    raise exception 'a aparencia_publica não está devolvendo mostrar_nivel';
+  end if;
+  update public.perfis set mostrar_nivel = true where user_id = a;
+
 end $$;
 
 -- Em stdout, e não como NOTICE: é esta linha que o

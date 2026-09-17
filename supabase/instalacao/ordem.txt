@@ -167,6 +167,18 @@ perfil-fase-2.sql
 # tem de estar publicado antes — ver o cabeçalho do arquivo.
 perfil-fase-2-leitura.sql
 
+# ---------- 8.10-f o nível do leitor (Etapa 7) ----------
+# Depois do `perfil-fase-2-leitura.sql`, obrigatoriamente, e por duas
+# razões independentes: ele faz `drop`/`create` na `estatisticas_publicas`
+# que nasce lá (fora de ordem, a versão de dois totais entraria por cima
+# e o nível ficaria errado sem erro nenhum), e faz `create or replace` na
+# `aparencia_publica` acrescentando UMA chave ao jsonb — o que só funciona
+# se a versão jsonb já existir.
+#
+# Acrescenta `perfis.mostrar_nivel`, que nasce `true`: o nível não é dado
+# novo, é uma soma do que a estante já mostra a quem pode vê-la.
+perfil-fase-2-nivel.sql
+
 # ---------- 8.10-b a retenção da tabela de erros ----------
 # Cria a view `erros_resumo` e agenda a faxina dos 90 dias. Vem depois do
 # retrato, que é quem cria a `erros`.

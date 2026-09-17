@@ -23,6 +23,9 @@ import { chaveRascunhoObra } from "./lib/rascunhoObra";
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Guia, da roleta, etc.
 const StatsModal = lazy(() => adiar(() => import("./features/stats/StatsModal")));
+// Etapa 8: adiado porque só quem vai ARRUMAR o perfil o baixa, e isso
+// é um gesto raro — ele não pode pesar na entrada de quem só abre o app.
+const OrdemModulosModal = lazy(() => adiar(() => import("./features/perfil/OrdemModulosModal")));
 const RoletaModal = lazy(() => adiar(() => import("./features/estante/RoletaModal")));
 const RecoveryModal = lazy(() => adiar(() => import("./features/auth/RecoveryModal")));
 const GuiaModal = lazy(() => adiar(() => import("./features/guia/GuiaModal")));
@@ -75,6 +78,7 @@ export default function App() {
   const listaId = busca.get("lista");
   const formAberto = useStore((s) => s.formAberto);
   const statsAberto = useStore((s) => s.statsAberto);
+  const ordemModulosAberta = useStore((s) => s.ordemModulosAberta);
   const roletaAberta = useStore((s) => s.roletaAberta);
   const recoveryAberto = useStore((s) => s.recoveryAberto);
   const guiaAberto = useStore((s) => s.guiaAberto);
@@ -151,6 +155,11 @@ export default function App() {
           {statsAberto && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}>
               <StatsModal />
+            </ErrorBoundary>
+          )}
+          {ordemModulosAberta && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharOrdemModulos()}>
+              <OrdemModulosModal />
             </ErrorBoundary>
           )}
           {roletaAberta && (

@@ -2446,3 +2446,178 @@ A conferência da folha usa um avatar **postiço** de propósito: um avatar
 de verdade dependeria de a semente resolver o perfil do amigo, e
 conferência que depende de dado de semente cala quando a semente muda —
 que é exatamente como esta regra escapou por duas entregas.
+
+## 35. A Etapa 7 (nível do leitor) espera o `perfil-fase-2-nivel.sql`
+
+**Aberto.** O app novo já sabe viver sem ele: enquanto a migração não
+rodar, o nível simplesmente **não aparece** em lugar nenhum — e isso é
+deliberado, não é degradação preguiçosa. Ver 35.2.
+
+### 35.1 O que o arquivo leva
+
+| | o quê |
+|---|---|
+| **quatro totais** | a `estatisticas_publicas` passa a separar página de capítulo e minuto de episódio |
+| **`mostrar_nivel`** | coluna nova em `perfis`, `not null default true` |
+| **leitura pública** | a `aparencia_publica` devolve o interruptor |
+
+Rodar no editor SQL do painel, uma colada só:
+`supabase/perfil-fase-2-nivel.sql`. Ele não apaga dado nenhum e roda
+duas vezes sem reclamar.
+
+O relatório no fim tem de sair com os três verdadeiros:
+
+```
+tem_mostrar_nivel | quatro_totais | leitura_atualizada
+------------------+---------------+--------------------
+t                 | t             | t
+```
+
+### 35.2 Por que a RPC precisava mudar, e por que o nível some sem ela
+
+A `estatisticas_publicas` de hoje devolve **dois** totais, e eles juntam
+mídias que se contam em unidades diferentes:
+
+- `total_capitulos` = mangá **+ livro** (capítulo + página)
+- `total_episodios` = anime, série, dorama **+ filme** (episódio + minuto)
+
+Para a maratona isso nunca importou — ela pergunta "quanto" e não "de
+quê". Para o nível é fatal: a fórmula divide páginas por 20 e minutos por
+12 justamente porque uma página de livro não vale o mesmo que um capítulo
+de mangá. Somando como estava, **quem lê livro apareceria com dez vezes o
+nível de quem lê mangá**, e um livro de 300 páginas valeria mais que
+Berserk inteiro.
+
+Daí a escolha no app: enquanto as quatro colunas não chegarem,
+`estatisticasDe` devolve `totais: null` e a barra não desenha. Um número
+errado é pior que número nenhum — no errado a pessoa acredita.
+
+### 35.3 A escala, que é uma decisão de produto e não uma medição
+
+A régua é o **tempo**, porque é a única coisa que as quatro unidades têm
+em comum. O capítulo de mangá é o 1 de referência (~10 min):
+
+| unidade | vale | por quê |
+|---|---|---|
+| capítulo | 1 XP | a referência |
+| episódio | 2 XP | ~24 min, dois capítulos |
+| 20 páginas | 1 XP | ~10 min de texto corrido |
+| 12 minutos | 1 XP | sai do episódio, não de uma segunda opinião |
+
+E a curva é `xp_para_nivel(n) = 25 × (n−1)^1,5`:
+
+| nível | XP | quem chega lá |
+|---|---|---|
+| 2 | 25 | a primeira semana |
+| 10 | 675 | um ano tranquilo |
+| 20 | 2.070 | quem lê muito, há anos |
+| 35 | 5.000 | acervo de anos |
+
+**Os números são escolha, e dá para mudá-los** — mas mudar depois de a
+Etapa 7 estar no ar faz o nível de todo mundo saltar ou cair sem
+explicação. Se algum deles parecer errado, é agora que sai barato.
+
+### 35.4 Duas coisas que eu fiz diferente do pedido
+
+**A barra não ficou no `StatsCard`.** Ele é desenhado **duas** vezes na
+mesma tela (um para "Anime, séries & filmes", outro para "Mangá &
+livros"), e o nível é um número só da conta inteira. A mesma barra
+apareceria duas vezes dizendo a mesma coisa, e quem visse os dois
+cartões lado a lado teria motivo para achar que são níveis por mídia.
+Ela ficou no Hero, junto do número — entre a bio e as quatro caixinhas.
+
+**O "Mostrar nível" é discrição, não segredo.** O interruptor está no
+`PainelPrivacidade`, como pedido, e tira o número da tela. O que ele
+**não** faz é esconder o dado: a `estatisticas_publicas` já entrega os
+mesmos totais a quem pode ver a estante, e quem quisesse o número faria a
+conta. O texto embaixo do botão diz isso com todas as letras, porque um
+painel de privacidade que promete segredo onde só há discrição é pior que
+um que não oferece nada.
+
+Fechá-lo de verdade exigiria uma função estreita no banco — a mesma
+conversa do item [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta),
+e que vale a pena resolver de uma vez só para os dois.
+
+### 35.5 A armadilha que ficou guardada por um teste
+
+Os quatro baldes existem dos dois lados, mas de formas diferentes: no
+JavaScript são **derivados** (o `nivel.js` lê a `unidade` de cada mídia no
+`TIPOS`), e no SQL são **escritos por extenso**. Acrescentar uma sétima
+mídia faria o JS ganhar o balde novo sozinho e em silêncio, enquanto o SQL
+continuaria sem ele — o dono veria um nível e quem visita veria outro, sem
+erro em lugar nenhum.
+
+O `baldes-e-sql.test.js` lê o `.sql` como texto e cobra a paridade.
+Conferido de propósito: acrescentando um "podcast" ao `TIPOS`, ele falha
+nomeando a mídia que faltou.
+
+## 36. Etapa 8 (ordem das seções) — sem SQL novo, e uma armadilha a menos
+
+**Fechada, e não precisa de migração.** `ordem_modulos` já existe desde o
+`perfil-fase-2.sql` (Etapa 5), com o CHECK de id conhecido e de item
+repetido. A Etapa 8 é só o app aprendendo a usar a coluna que já estava
+lá.
+
+### 36.1 A regra que quase nasceu errada
+
+`ordem_modulos` responde DUAS perguntas com um array só, e o marcador
+`ocultos` é a divisa:
+
+```
+['destaques', 'streak', 'ocultos', 'no-ar']
+ └─ aparecem, nesta ordem ─┘        └ escondido ┘
+```
+
+A especificação pede que "módulos novos que não estão na lista entrem no
+fim". Tomado ao pé da letra — fim do **array** — um módulo novo nasceria
+**depois do marcador**, ou seja, **desligado**, e justamente para quem
+mais mexeu na personalização. É o oposto do que a etapa promete.
+
+Então "fim" aqui é fim dos **visíveis**: o `modulosVisiveis` corta o
+array no marcador antes de qualquer outra coisa. Tem teste com esse nome.
+
+### 36.2 O defeito que o teste do modal pegou
+
+A primeira versão do `definirOrdem` recebia só os visíveis e deduzia o
+resto. Parecia mais limpo e estava errado: as duas coisas que "não estão
+nos visíveis" não são a mesma.
+
+| situação | o que tem de acontecer |
+|---|---|
+| a pessoa **desligou** o bloco | vai para depois do marcador |
+| a pessoa **nunca posicionou** o bloco | fica ausente — ausente é "sem opinião" |
+
+Deduzindo, **esconder um bloco no modal simplesmente não gravava nada**:
+ele saía dos visíveis, ninguém o punha nos escondidos, e ele reaparecia
+no desenho seguinte. A função passou a receber as duas listas.
+
+### 36.3 Três decisões que não são as do pedido
+
+**Não há arraste.** A especificação o chamou de "opcional e só como
+atalho", e é exatamente isso que ele seria: uma segunda forma de fazer o
+que os botões já fazem, com o triplo do código e um caminho de teclado
+para manter em pé de qualquer jeito. Os botões vieram inteiros; o arraste
+cabe depois, por cima, sem tirar nada.
+
+**`MODULOS_DO_PERFIL` não ganhou o campo `componente`.** O `modulos.js` é
+lido por um teste que roda em **node** (`listas-e-sql.test.js`, que
+compara a lista com o `.sql`). Importar componentes React ali puxaria a
+árvore inteira para dentro desse teste. O mapa id → bloco mora em cada
+tela, ao lado das props — que são diferentes para cada bloco e não
+caberiam numa interface comum sem obrigar todos a receber tudo.
+
+**`podeEsconder` é `true` nos catorze.** Um campo que nunca é falso
+apodrece, e este está aqui assim mesmo: sem ele, o modal escreveria
+"todos podem" dentro de si, e no dia da primeira exceção a regra estaria
+na tela em vez de estar na lista. O primeiro candidato a `false` é o
+`depoimentos` da Etapa 10 — texto que outra pessoa escreveu.
+
+### 36.4 O que ficou medido
+
+- `data-modulo` no `Modulo.jsx`: sem ele, conferir ordem só daria por
+  texto de cabeçalho, que é prosa e muda por motivo de redação — um teste
+  de ORDEM não pode quebrar numa troca de palavra;
+- a zona "Acervo" some inteira quando não sobra bloco: um cabeçalho
+  sozinho, seguido de nada, é a tela anunciando uma seção que não existe;
+- recolher continua no `localStorage` (é do aparelho) e a ordem vai para o
+  banco (é do perfil) — o modal não toca na chave `perfil:modulo:*`.

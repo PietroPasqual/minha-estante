@@ -282,6 +282,122 @@
   font-size: 12px;
   cursor: pointer;
 }
+/* ---------- Arrumar o perfil (Etapa 8) ---------- */
+/* O link fica logo abaixo do Hero. Discreto de propósito: o perfil não
+   existe para ser arrumado, existe para ser olhado. */
+.perfil-arrumar {
+  display: block;
+  margin: 10px 0 0 auto;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.65;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.perfil-arrumar:hover,
+.perfil-arrumar:focus-visible {
+  opacity: 1;
+}
+
+.ordem-familia + .ordem-familia { margin-top: 18px; }
+.ordem-lista {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ordem-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--surface);
+}
+/* Escondido não some da lista — some da TELA. Aqui ele precisa continuar
+   legível, porque é daqui que a pessoa o traz de volta. Opacidade, e não
+   cor cinza: cinza sobre cinza no tema escuro apaga o texto. */
+.ordem-item.escondido { opacity: 0.55; }
+.ordem-nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* `min-width: 0` para o nome longo encolher em vez de empurrar os três
+     botões para fora do cartão a 320px. */
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+}
+.ordem-num {
+  font-size: 11px;
+  opacity: 0.55;
+  min-width: 1.4em;
+  text-align: right;
+}
+.ordem-acoes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+/* Os dois de seta são menores que o `icon-btn` padrão: são três
+   controles na mesma linha, e no celular a linha não tem folga. */
+.ordem-acoes .icon-btn {
+  width: 30px;
+  height: 30px;
+}
+.ordem-acoes .chip {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+
+/* ---------- o nível do leitor (Etapa 7) ---------- */
+/* Fica entre a bio e as quatro caixinhas. Reaproveita `.progress` e
+   `.progress-fill` da folha base — a barra do nível e a do capítulo são
+   a mesma peça, e desenhar uma segunda daria duas alturas de barra no
+   mesmo app.
+
+   O `margin-top` do `.progress` da base é 10px, pensado para ficar
+   embaixo do stepper; aqui o rótulo já está a 4px, então ele é zerado. */
+.perfil-nivel { margin-top: 16px; }
+.perfil-nivel-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.perfil-nivel .progress { margin-top: 0; }
+.perfil-nivel-num {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* Menor e mais apagado que o número: a palavra é a legenda, e o número é
+   o dado. Do mesmo tamanho, os dois brigariam. */
+.perfil-nivel-rotulo {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+/* `min-width: 0` no irmão flexível: "faltam 1234 XP" num celular de
+   320px empurraria o número para fora se ele não pudesse encolher. */
+.perfil-nivel-falta {
+  font-size: 11px;
+  opacity: 0.7;
+  min-width: 0;
+  text-align: right;
+}
+
 .perfil-activity {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

@@ -177,8 +177,19 @@ const respostaDe = (url) => {
   if (p.startsWith("rpc/estatisticas_publicas"))
     return [
       {
+        // ---------- os QUATRO totais, e não os dois de antes ----------
+        // É deles que sai o nível (Etapa 7). Os quatro estão preenchidos
+        // de propósito: com páginas e minutos em zero, a foto não
+        // provaria que as quatro unidades entram na conta — que é
+        // justamente o que a migração do nível existe para consertar.
+        //
+        // 1274 + 208×2 + 900/20 + 1200/12 = 1274 + 416 + 45 + 100 = 1835
+        // XP, que cai no nível 18 e deixa a barra pela metade. Cheia ou
+        // vazia não provaria que ela desenha.
         total_capitulos: 1274,
         total_episodios: 208,
+        total_paginas: 900,
+        total_minutos: 1200,
         maior_maratona: 312,
         maior_maratona_dia: "2026-01-04",
       },
@@ -472,7 +483,36 @@ const ALVOS = [
     abrir: (pagina) => rolarAte(pagina, ".maratona-numero", "Maior maratona"),
   },
 
-  // 10) o Social — a seção que NÃO carrega o perfil.css
+  // 10) "Arrumar o perfil" — o modal da Etapa 8
+  //
+  // Ele é desenhado a partir do `App.jsx`, fora da árvore do Perfil, e a
+  // folha dele mora no `perfil.css`. Hoje só dá para abri-lo DE dentro do
+  // Perfil, então a folha já estaria lá — mas essa é a aposta que a
+  // moldura da Etapa 2 perdeu, e esta foto é o que mostra se ela voltar a
+  // ser perdida.
+  {
+    id: "ordem",
+    perfilDoVisitante: COMO_DONO,
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) {
+        erros.push("perfil inalcançável — não dá para chegar ao Arrumar");
+        return;
+      }
+      const link = pagina.getByRole("button", { name: "Arrumar o perfil" });
+      await link.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      if (!(await link.count())) {
+        erros.push("o link Arrumar o perfil não apareceu");
+        return;
+      }
+      await link.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+      await link.click({ timeout: 3000 }).catch(() => {});
+      const lista = pagina.locator(".ordem-lista").first();
+      await lista.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      if (!(await lista.count())) erros.push("o modal de ordem não abriu");
+    },
+  },
+
+  // 11) o Social — a seção que NÃO carrega o perfil.css
   //
   // ---------- por que uma seção inteira só por causa da folha ----------
   // A moldura é desenhada em todo avatar do app, e não só no do Perfil:

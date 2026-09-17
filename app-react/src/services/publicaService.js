@@ -77,5 +77,9 @@ export async function aparenciaPublica(shareId) {
     obraDaVez: texto(linha.obra_da_vez),
     listaDestaque: texto(linha.lista_destaque),
     ordemModulos: lista(linha.ordem_modulos),
+    // `!== false` e não `|| true`: antes da migração a chave não existe
+    // e chega `undefined`, que quer dizer "mostra" — o mesmo que o
+    // `default true` da coluna. Só um `false` explícito esconde.
+    mostrarNivel: linha.mostrar_nivel !== false,
   };
 }
