@@ -123,7 +123,12 @@ describe("o filtro é de cada instância", () => {
 // `pointer-events: none` é o que impede o desenho de roubar o clique do
 // botão que troca a foto.
 describe("nenhuma empurra o layout nem rouba o clique", () => {
-  const regra = REGRAS.find((r) => r.sel === ".moldura-arte");
+  // Na folha BASE, e não na do perfil: a moldura aparece no feed, no
+  // rail e no chat, que não carregam `perfil.css`. Sem regra, o `<svg>`
+  // vira elemento de fluxo com o tamanho padrão de SVG — 300 por 150 —
+  // dentro de um avatar de 36px.
+  const base = analisarCss(readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8"));
+  const regra = base.find((r) => r.sel === ".moldura-arte");
 
   it("a caixa da arte existe", () => {
     expect(regra, "sumiu a regra da arte").toBeTruthy();
