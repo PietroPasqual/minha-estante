@@ -26,6 +26,10 @@ const StatsModal = lazy(() => adiar(() => import("./features/stats/StatsModal"))
 // Etapa 8: adiado porque só quem vai ARRUMAR o perfil o baixa, e isso
 // é um gesto raro — ele não pode pesar na entrada de quem só abre o app.
 const OrdemModulosModal = lazy(() => adiar(() => import("./features/perfil/OrdemModulosModal")));
+// Etapa 9: adiado como os outros. Ele abre de um toque no avatar, que é
+// gesto comum — mas o código dele só desce na primeira vez, e o feed
+// inteiro rola antes disso sem pagar por ele.
+const MiniPerfil = lazy(() => adiar(() => import("./features/social/MiniPerfil")));
 const RoletaModal = lazy(() => adiar(() => import("./features/estante/RoletaModal")));
 const RecoveryModal = lazy(() => adiar(() => import("./features/auth/RecoveryModal")));
 const GuiaModal = lazy(() => adiar(() => import("./features/guia/GuiaModal")));
@@ -79,6 +83,7 @@ export default function App() {
   const formAberto = useStore((s) => s.formAberto);
   const statsAberto = useStore((s) => s.statsAberto);
   const ordemModulosAberta = useStore((s) => s.ordemModulosAberta);
+  const miniPerfil = useStore((s) => s.miniPerfil);
   const roletaAberta = useStore((s) => s.roletaAberta);
   const recoveryAberto = useStore((s) => s.recoveryAberto);
   const guiaAberto = useStore((s) => s.guiaAberto);
@@ -160,6 +165,15 @@ export default function App() {
           {ordemModulosAberta && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharOrdemModulos()}>
               <OrdemModulosModal />
+            </ErrorBoundary>
+          )}
+          {miniPerfil && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharMiniPerfil()}>
+              <MiniPerfil
+                pessoa={miniPerfil}
+                ancora={miniPerfil.ancora}
+                onFechar={() => useStore.getState().fecharMiniPerfil()}
+              />
             </ErrorBoundary>
           )}
           {roletaAberta && (

@@ -190,6 +190,16 @@ export async function nomesDe(ids) {
 // Social perder a cor por causa de uma coluna que só o perfil usa.
 const APARENCIA_BASE = "titulo,cor_destaque,destaques";
 const APARENCIA_OPCIONAIS = [
+  // ---------- por que a visibilidade desce junto (Etapa 9) ----------
+  // O mini-perfil decide o que mostrar pelo `podeVerPerfil`, e essa
+  // função pergunta a visibilidade DA PESSOA. Sem a coluna aqui ela caía
+  // sempre no padrão `amigos`, e um perfil que a pessoa deixou PÚBLICO
+  // aparecia fechado para estranhos — a tela sendo mais restritiva do
+  // que a escolha de quem é dono dela.
+  //
+  // Não abre nada: quem chega a ler esta linha já passou pela RLS de
+  // `perfis`, e o valor é justamente a regra que ele vai obedecer.
+  "visibilidade",
   "banner_url",
   "moldura",
   "moldura_cor",
@@ -269,6 +279,10 @@ export async function aparenciaDe(userId) {
     // alguém guardasse `0` ou `""` — e este é o campo que decide se um
     // número aparece no perfil de outra pessoa.
     mostrarNivel: data.mostrar_nivel !== false,
+    // Cru, e não normalizado: quem lê passa pelo `visibilidadeDe`, que é
+    // quem conhece a lista fechada e o padrão. Normalizar aqui daria dois
+    // lugares decidindo o mesmo.
+    visibilidade: texto(data.visibilidade),
   };
 }
 

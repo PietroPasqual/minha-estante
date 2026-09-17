@@ -13,14 +13,14 @@ import { useStore } from "../../../store/useStore";
 import SugestoesCard from "../SugestoesCard";
 
 const alternarSeguir = vi.fn();
-const abrirPerfilAmigo = vi.fn();
+const abrirMiniPerfil = vi.fn();
 
 const montar = (p = {}) =>
   useStore.setState({
     user: { id: "eu" },
     seguindo: new Set(),
     alternarSeguir,
-    abrirPerfilAmigo,
+    abrirMiniPerfil,
     ...p,
   });
 
@@ -99,13 +99,16 @@ describe("o cartão de sugestões", () => {
     await waitFor(() => expect(getByText("Seguindo")).toBeTruthy());
   });
 
-  it("tocar no nome abre o perfil da pessoa", async () => {
+  // Mini-perfil, e não o perfil inteiro (Etapa 9): a pergunta de quem
+  // olha uma sugestão é "quem é essa pessoa?", e conferir três sugestões
+  // não pode custar três viagens de ida e volta.
+  it("tocar no nome abre o mini-perfil, ancorado no item", async () => {
     sugestoesDePerfil.mockResolvedValue(UMA);
     const { getByText } = render(<SugestoesCard />);
 
     await waitFor(() => expect(getByText("Ana")).toBeTruthy());
     fireEvent.click(getByText("Ana"));
-    expect(abrirPerfilAmigo).toHaveBeenCalledWith("ana", "Ana");
+    expect(abrirMiniPerfil).toHaveBeenCalledWith("ana", "Ana", expect.any(HTMLElement));
   });
 
   it("sem nome, cai em Leitor em vez de desenhar vazio", async () => {

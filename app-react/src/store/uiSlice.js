@@ -248,6 +248,11 @@ export const criarUiSlice = (set, get) => ({
 
   ordemModulosAberta: false,
 
+  // Etapa 9: { id, nome, ancora } de quem o mini-perfil está mostrando.
+  // A âncora é o nó do avatar que o abriu — a `Camada` precisa dele para
+  // nascer colada no controle, e não no meio da tela.
+  miniPerfil: null,
+
   roletaAberta: false,
 
   recoveryAberto: false, // definir nova senha (link do email)
@@ -521,6 +526,17 @@ export const criarUiSlice = (set, get) => ({
   abrirOrdemModulos: () => set({ ordemModulosAberta: true }),
 
   fecharOrdemModulos: () => set({ ordemModulosAberta: false }),
+
+  // ---------- o mini-perfil do avatar (Etapa 9) ----------
+  // Guardar o NÓ do avatar na loja é o que permite o popover do PC
+  // nascer ancorado nele. O nó sai da loja junto com o cartão, no
+  // `fecharMiniPerfil` — segurar uma referência a um elemento que saiu
+  // da árvore é vazamento, e num feed que rola isso acontece rápido.
+  abrirMiniPerfil: (id, nome, ancora = null) => {
+    if (id) set({ miniPerfil: { id, nome, ancora } });
+  },
+
+  fecharMiniPerfil: () => set({ miniPerfil: null }),
 
   abrirRoleta: () => set({ roletaAberta: true }),
 

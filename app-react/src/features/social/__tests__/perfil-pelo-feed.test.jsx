@@ -27,6 +27,7 @@ const montar = (p = {}) => {
     amigoPerfilAberto: null,
     amigoAberto: null,
     comentandoEm: null,
+    miniPerfil: null,
   });
   return render(<FeedPostCorpo {...base} {...p} />);
 };
@@ -38,17 +39,36 @@ afterEach(cleanup);
 
 // Antes, o nome de quem escreveu era texto morto: dava para ver o post
 // de alguém no feed e não ter como chegar ao perfil dessa pessoa.
-describe("tocar em quem escreveu abre o perfil dela", () => {
+//
+// ---------- e depois ele levava DEMAIS (Etapa 9) ----------
+// Tocar aqui abria o perfil inteiro, e voltar não devolvia a rolagem do
+// feed. O gesto mais comum da trilha — "quem é essa pessoa?" — custava o
+// lugar em que se estava. Agora abre o mini-perfil, ancorado no próprio
+// cabeçalho, e o "Ver perfil" de dentro dele continua levando ao perfil.
+describe("tocar em quem escreveu abre o mini-perfil dela", () => {
   it("o cabeçalho do post é um botão", () => {
     const { container } = montar();
     expect(autor(container)).toBeTruthy();
     expect(autor(container).textContent).toContain("Duller");
   });
 
-  it("post de outra pessoa abre o perfil dela", () => {
+  it("post de outra pessoa abre o mini-perfil, e NÃO navega", () => {
     const { container } = montar();
     fireEvent.click(autor(container));
-    expect(useStore.getState().amigoPerfilAberto).toEqual({ id: "outra", nome: "Duller" });
+    const mini = useStore.getState().miniPerfil;
+    expect(mini.id).toBe("outra");
+    expect(mini.nome).toBe("Duller");
+    // O que a Etapa 9 promete: a tela não troca, então a rolagem do feed
+    // continua onde estava.
+    expect(useStore.getState().amigoPerfilAberto).toBeNull();
+  });
+
+  // A âncora é o nó do cabeçalho: sem ela o popover do PC nasceria no
+  // meio da tela em vez de colado em quem o abriu.
+  it("o mini-perfil nasce ancorado no cabeçalho que o abriu", () => {
+    const { container } = montar();
+    fireEvent.click(autor(container));
+    expect(useStore.getState().miniPerfil.ancora).toBe(autor(container));
   });
 
   it("post seu leva ao SEU perfil, não ao de amigo", () => {
@@ -58,15 +78,18 @@ describe("tocar em quem escreveu abre o perfil dela", () => {
     expect(useStore.getState().amigoPerfilAberto).toBeNull();
   });
 
-  // A tela de comentários é desenhada POR CIMA de tudo (App.jsx): sem
-  // fechá-la, o perfil abriria embaixo e a pessoa continuaria vendo a
-  // conversa, como se o toque não tivesse funcionado.
-  it("vindo da tela de comentários, ela fecha junto", () => {
+  // ---------- e a conversa NÃO fecha mais junto ----------
+  // Antes ela tinha de fechar: o perfil abria embaixo dela, e a pessoa
+  // continuaria vendo a conversa como se o toque não tivesse funcionado.
+  // O mini-perfil é uma `Camada`, que sai por `createPortal` para o
+  // `<body>` — ele nasce POR CIMA da conversa, e fechá-la deixou de ser
+  // necessário. Quem queria só saber quem era não perde o fio.
+  it("vindo da tela de comentários, a conversa fica aberta atrás", () => {
     const { container } = montar();
     useStore.setState({ comentandoEm: { atividadeId: "a1" } });
     fireEvent.click(autor(container));
-    expect(useStore.getState().comentandoEm).toBeNull();
-    expect(useStore.getState().amigoPerfilAberto).toEqual({ id: "outra", nome: "Duller" });
+    expect(useStore.getState().comentandoEm).toEqual({ atividadeId: "a1" });
+    expect(useStore.getState().miniPerfil.id).toBe("outra");
   });
 
   // Post antigo, gravado antes de `userId` passar a ser enviado, não tem
