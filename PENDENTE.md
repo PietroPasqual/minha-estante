@@ -2447,11 +2447,22 @@ de verdade dependeria de a semente resolver o perfil do amigo, e
 conferência que depende de dado de semente cala quando a semente muda —
 que é exatamente como esta regra escapou por duas entregas.
 
-## 35. A Etapa 7 (nível do leitor) espera o `perfil-fase-2-nivel.sql`
+## 35. ~~A Etapa 7 (nível do leitor) espera o `perfil-fase-2-nivel.sql`~~ — RODADO em 17/09/2026
 
-**Aberto.** O app novo já sabe viver sem ele: enquanto a migração não
-rodar, o nível simplesmente **não aparece** em lugar nenhum — e isso é
-deliberado, não é degradação preguiçosa. Ver 35.2.
+**Rodado por você no painel, em 17/09/2026.** O relatório veio com os
+três verdadeiros:
+
+```
+tem_mostrar_nivel | quatro_totais | leitura_atualizada
+------------------+---------------+--------------------
+t                 | t             | t
+```
+
+**Com isto o banco está completo para a Fase 2 até a Etapa 8** — a 8 não
+pediu migração nenhuma (ver o item 36). A próxima é a da Etapa 10
+(depoimentos), que é a única que cria tabela.
+
+O que está escrito abaixo fica como registro do porquê.
 
 ### 35.1 O que o arquivo leva
 
@@ -2621,3 +2632,153 @@ na tela em vez de estar na lista. O primeiro candidato a `false` é o
   sozinho, seguido de nada, é a tela anunciando uma seção que não existe;
 - recolher continua no `localStorage` (é do aparelho) e a ordem vai para o
   banco (é do perfil) — o modal não toca na chave `perfil:modulo:*`.
+
+## 37. Etapa 9 (mini-perfil) — e a descoberta de que o Feed está desligado
+
+**Fechada, sem SQL novo.** Uma coluna a mais desce na leitura
+(`visibilidade`), mas ela já existia — ver 37.2.
+
+### 37.1 O que ele é, e o que ele NÃO reescreveu
+
+O cartão que abre num toque no avatar: banner (ou faixa na cor da
+pessoa), avatar com moldura, nome, @nick, título, insígnias, status,
+nível e as ações. Ele é uma **`Camada`**, a peça que já existia para os
+filtros e a busca — folha no celular, popover ancorado no PC.
+
+Foco preso, Escape, clique fora e retorno do foco a quem abriu **não
+foram escritos aqui**: vêm do `useFocoPreso`, que a `Camada` e o `Modal`
+já compartilhavam. Esta etapa não escreveu nenhuma das quatro.
+
+### 37.2 A coluna que faltava para o portão funcionar
+
+O cartão decide o que mostrar pelo `podeVerPerfil`, e essa função
+pergunta a **visibilidade da pessoa**. Nem o `nomesDe` nem o
+`aparenciaDe` traziam a coluna, então ela caía sempre no padrão
+`amigos` — e um perfil que a pessoa deixou **público** aparecia fechado
+para estranhos. A tela sendo mais restritiva que a escolha de quem é dono
+dela.
+
+`visibilidade` entrou no `APARENCIA_OPCIONAIS`. Não abre nada: quem lê
+aquela linha já passou pela RLS de `perfis`, e o valor é justamente a
+regra que ele vai obedecer.
+
+### 37.3 O Feed está desligado, e a especificação não sabia
+
+O item 6 pede que o cartão abra "a partir do `Avatar` no FeedCard,
+Amigos, ranking e trilha". Ao ligar, encontrei:
+
+| onde | situação |
+|---|---|
+| **FeedCard** | **não é desenhado em lugar nenhum** — a seção "feed" saiu da navegação por segurança, antes desta fase (ver `uiSlice.js`) |
+| **tela de comentários** | só abre a partir do FeedCard, então também não é alcançável |
+| **ranking** | não tem avatar nenhum onde pendurar o cartão |
+| **AmigosBar** | o botão dela quer dizer "ver a estante", que é outra intenção — mexer nele tiraria um caminho que as pessoas usam |
+| **sugestões** | ✅ a única porta alcançável hoje, e agora abre o mini-perfil |
+
+A fiação do `FeedPostCorpo` e da tela de comentários **está escrita e
+testada** — ela liga no dia em que o Feed voltar. O que não dá é
+fotografar uma porta fechada, então a captura do harness entra pelo
+cartão de sugestões.
+
+**Isto é uma pergunta para você:** o Feed volta? Ele saiu porque a linha
+do tempo alcançava gente que nunca escolheu aparecer para estranhos, e o
+comentário no `uiSlice.js` diz que o que fecha o buraco de verdade é a
+política do banco, não a navegação.
+
+### 37.4 Duas coisas diferentes do pedido, e por quê
+
+**Não há "Lendo agora".** O `aparenciaDe` devolve `lendoAgora` como UUID
+da obra, e virar isso em nome exige **a estante da pessoa** — que é
+exatamente o que o item 4 da mesma especificação proíbe baixar aqui. Das
+duas promessas, a de não baixar a estante é a que protege alguém. O nome
+continua no perfil inteiro, a um toque no "Ver perfil".
+
+**Bloquear LEVA ao perfil em vez de bloquear ali.** É a única ação da
+lista que não se desfaz num toque, e a confirmação dela mora no perfil
+inteiro. Bloquear de dentro de um popover, sem confirmar, é irreversível
+demais para um gesto que começou em "quem é essa pessoa?".
+
+### 37.5 O que a captura pegou, e os testes não
+
+Duas vezes seguidas, e as duas de layout:
+
+1. a margem negativa que levantava o avatar levantava **a linha inteira**,
+   e o nome terminava dentro da faixa colorida, ilegível sobre ela. Trocada
+   por `position: relative` + `top`, que tira o avatar do lugar sem tirá-lo
+   do fluxo;
+2. trocar o tamanho do avatar de 32 para 52px deixou a **inicial fora da
+   caixa** — o `perfil-avatar-sm` centra a letra com medidas do tamanho
+   dele. `grid` + `place-items: center` centra em qualquer tamanho.
+
+Nenhum teste de unidade repara em nenhuma das duas.
+
+## 38. O que o dono viu na foto do mini-perfil, e eu não tinha visto
+
+Quatro defeitos, todos de tela, numa mensagem só: "os ícones são redondos
+porém não foram adequados às molduras", "os títulos tão com design
+antigo", "tá quadrado demais essa tela", e depois "essa mancha gigante" e
+"tudo colado na parte de cima".
+
+Nenhum deles seria pego por teste de unidade, e a captura do harness não
+pegou dois: eu olhei as fotos e não vi. **A foto do aparelho dele pegou
+os quatro.**
+
+### 38.1 Círculo por dentro, quadrado por fora
+
+O SVG da moldura desenha um QUADRADO de canto 12 sobre 100
+(`MolduraArte.jsx`). Quatro superfícies de avatar tinham `border-radius:
+50%`: `.feed-avatar`, `.perfil-avatar-circle`, `.rail-avatar` e
+`.sugestao-avatar`. Em todo lugar onde alguém escolhesse uma moldura,
+era círculo por dentro e quadrado por fora.
+
+Os dois lados estavam certos sozinhos, e é por isso que nenhum teste
+reparava: faltava alguém comparar os dois. **Ele escolheu** que os ícones
+acompanhassem a moldura — que é também a única saída que preserva as
+artes pedidas 1 para 1: as orelhas de gato se penduram nos cantos de
+cima, os losangos da Joia nos quatro cantos, a fita da Medalha na base.
+
+O `molduras-desenho.test.jsx` passou a cobrar a paridade, e foi conferido
+devolvendo um raio a 50%: ele falha nomeando o arquivo e o seletor.
+
+**E a guarda `declaracao-morta` pegou meu primeiro atalho.** Eu ia
+escrever uma regra só na folha base cobrindo as quatro; ela acusou que
+`.rail-avatar` mora dentro de um `@media` e que a regra base, escrita
+depois, mataria a de lá em silêncio. Cada raio foi trocado ONDE mora.
+
+### 38.2 O selo era o do feed
+
+O app tem dois desenhos: a pílula fina (feed, onde o selo é um detalhe ao
+lado de um nome de 13px) e a versão com peso, borda de tinta e sombra
+dura (Hero). O mini-perfil pegou a fina — e o próprio CSS já tinha esse
+parágrafo escrito sobre o Hero: "no meio de cartões que usam borda de
+tinta e sombra dura, a pílula fina era o único elemento sem peso nenhum.
+Lia como um resto de outra tela."
+
+### 38.3 A faixa era uma mancha
+
+`height: 60px` de `--acento` cheio. Duas tentativas minhas erraram o
+alvo — arredondar o canto e pôr degradê mexem na FORMA do bloco, e o
+problema era o bloco existir. Num cartão de 280px sobre papel claro, 60px
+de cor saturada não são uma faixa; e a especificação pedia faixa.
+
+Sem foto de banner, o que sobra é um filete de 6px. Com foto, aí a altura
+vale — porque aí há o que olhar.
+
+### 38.4 O respiro de cima, medido em vez de tentado
+
+"Tudo colado na parte de cima." O texto não era o problema: o `<svg>` da
+moldura tem `inset: -25%`, ou seja, sobe um quarto da altura do avatar
+ACIMA dele. Medido: com `margin-top: 18px` sobravam 18px até a caixa do
+avatar e **8px até o desenho** — e é o desenho que se vê. 24px dá os 14
+reais.
+
+### 38.5 Dois defeitos que a captura pegou pelo caminho
+
+- o **popover nascia no canto da tela**, e não colado no avatar: a
+  `Camada` lê `ancora.current.getBoundingClientRect()` e eu passei o NÓ,
+  não um ref. `ancora.current` era `undefined`, a medida não acontecia e
+  a posição saía nula. Só a captura de 1440 mostrou — no celular a folha
+  sobe de baixo de qualquer jeito;
+- e, junto dela, o cartão **não remontava ao trocar de pessoa**: a
+  `Camada` mede uma vez, na montagem. Sem `key={miniPerfil.id}` no
+  `App.jsx`, o segundo cartão nasceria colado no avatar do primeiro.

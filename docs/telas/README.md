@@ -291,6 +291,7 @@ em 360×800 e 1440×900.
 | `davez` | a "Obra da vez" (Etapa 6), com a nota grande e a citação da resenha |
 | `vitrines` | a "Maior maratona" e a "Lista em destaque", no fim do acervo |
 | `ordem` | "Arrumar o perfil" (Etapa 8), aberto — subir, descer e mostrar |
+| `mini` | o mini-perfil (Etapa 9), aberto do cartão de sugestões |
 | `social` | a Trilha — a única seção fotografada que **não** carrega o `perfil.css` |
 
 Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho
@@ -317,6 +318,19 @@ as duas juntas recusavam encolher. Confirmado tirando o status da
 semente: sem ele, zero de rolagem. A correção é um par — `min-width: 0`
 na coluna e `display: flex` no empilhado —, e uma sem a outra não
 resolve.
+
+**E o `mini` pegou dois defeitos de layout, um atrás do outro.** A margem
+negativa que levantava o avatar sobre a faixa levantava a LINHA inteira, e
+o nome terminava dentro da faixa colorida, ilegível sobre ela; trocar o
+tamanho do avatar de 32 para 52px deixou a inicial fora da caixa, porque
+o `perfil-avatar-sm` centra a letra com medidas do tamanho dele. Nenhum
+teste de unidade repara em nenhuma das duas — as duas são "a tela está
+torta", e isso só se vê olhando.
+
+Ele entra pelo **cartão de sugestões**, e não pelo feed que a
+especificação pedia: o Feed está desligado por segurança desde antes
+desta fase (ver `uiSlice.js`), então o FeedCard não é desenhado em lugar
+nenhum. Fotografar uma porta fechada não prova nada.
 
 **E foi a captura do `ordem` que pegou o chip sem estado.** Os catorze
 alternadores "Mostrar" tinham `aria-pressed` e mais nada — certo para

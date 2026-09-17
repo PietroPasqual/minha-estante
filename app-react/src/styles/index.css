@@ -5212,11 +5212,20 @@
       outline-offset: 2px;
     }
     .rail-conta-botao.conta-aberta { background: rgba(var(--ink-rgb), 0.07); }
+    /* ---------- quadradinho, e não redondo ----------
+       O SVG da moldura (components/MolduraArte.jsx) desenha um QUADRADO de
+       canto 12 sobre 100. Com o avatar redondo, era círculo por dentro e
+       quadrado por fora — foi o que o dono viu no mini-perfil e apontou.
+
+       `12%` e não pixel: a mesma proporção tem de valer em 28px e em 84px, e
+       é proporção que o desenho usa. Em pixel, cada superfície teria o
+       próprio número e a primeira que mudasse de tamanho sairia do lugar em
+       silêncio. */
     .rail-avatar {
       flex: 0 0 auto;
       width: 34px;
       height: 34px;
-      border-radius: 50%;
+      border-radius: 12%;
       border: 2px solid var(--ink);
       background: var(--surface);
       color: var(--ink);
@@ -5794,7 +5803,15 @@
      `.perfil-badge-membro` logo abaixo — os dois ficam empilhados, e
      duas inclinações diferentes lado a lado leem como desalinho. */
   .perfil-hero-nome .selo-titulo,
-  .aparencia-previa .selo-titulo {
+  .aparencia-previa .selo-titulo,
+  /* O mini-perfil entra aqui pelo MESMO motivo, e o dono viu o defeito
+     antes de mim: "os títulos tão com design antigo". A pílula fina é a
+     do feed, onde o selo é um detalhe ao lado de um nome de 13px
+     repetido em dez cards. Num cartão de perfil — avatar grande, banner,
+     nome em destaque — ela é o único elemento sem peso nenhum, e lê como
+     resto de outra tela. Que é exatamente o que este comentário já dizia
+     do Hero, dois parágrafos acima. */
+  .mini-nome .selo-titulo {
     font-size: 10px;
     letter-spacing: 0.8px;
     padding: 4px 9px;

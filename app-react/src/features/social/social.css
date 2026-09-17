@@ -243,11 +243,18 @@
   }
   .feed-post-autor:hover .feed-post-nome { text-decoration: underline; }
   .feed-post-autor:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  /* ---------- quadradinho, e não redondo ----------
+     O SVG da moldura (components/MolduraArte.jsx) desenha um QUADRADO de
+     canto 12 sobre 100. Com o avatar redondo, era círculo por dentro e
+     quadrado por fora — foi o que o dono viu no mini-perfil e apontou.
+
+     `12%` e não pixel: a mesma proporção tem de valer em 28px e em 84px, e
+     é proporção que o desenho usa. */
   .feed-avatar {
     width: 36px;
     height: 36px;
     flex: 0 0 auto;
-    border-radius: 50%;
+    border-radius: 12%;
     border: 2px solid var(--ink);
     display: flex;
     align-items: center;
@@ -550,8 +557,15 @@
   background: none; border: none; padding: 4px 0; font: inherit; color: inherit;
   cursor: pointer; text-align: left;
 }
+/* ---------- quadradinho, e não redondo ----------
+   O SVG da moldura (components/MolduraArte.jsx) desenha um QUADRADO de
+   canto 12 sobre 100. Com o avatar redondo, era círculo por dentro e
+   quadrado por fora — foi o que o dono viu no mini-perfil e apontou.
+
+   `12%` e não pixel: a mesma proporção tem de valer em 28px e em 84px, e
+   é proporção que o desenho usa. */
 .sugestao-avatar {
-  width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; overflow: hidden;
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 12%; overflow: hidden;
   display: grid; place-items: center; background: var(--card-2, #2a2a2a); font-weight: 800;
 }
 .sugestao-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -598,4 +612,196 @@
   padding-left: 9px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* ---------- Mini-perfil (Etapa 9) ---------- */
+/* O cartão que abre num toque no avatar. A `Camada` já dá a forma (folha
+   no celular, popover ancorado no PC), a moldura e o fundo; daqui para
+   baixo é só o conteúdo.
+
+   ---------- por que a largura é limitada no PC ----------
+   O popover nasce colado no avatar, e um avatar de feed fica perto da
+   borda esquerda. Sem teto, o cartão esticaria até o fim da coluna e
+   deixaria de parecer um cartão — vira uma faixa. 280px é o suficiente
+   para um nome longo em duas linhas. Na folha do celular a largura é da
+   janela, e este teto não vale. */
+.mini-corpo {
+  position: relative;
+}
+.camada-fundo:not(.folha) > .camada.mini-perfil {
+  width: min(280px, calc(100vw - 24px));
+  padding: 0 0 14px;
+}
+.camada-fundo.folha > .camada.mini-perfil {
+  padding-top: 0;
+}
+
+/* A faixa do topo: ou a foto de banner da pessoa, ou a cor dela.
+   `--acento` e não `--red`: é personalização, e a cor tem de ser a de
+   quem é dono do cartão. */
+/* ---------- sem foto, NÃO há faixa ----------
+   Ela era um bloco de 60px de `--acento` cheio. O dono olhou e chamou do
+   que era: "essa mancha gigante". E está certo — num cartão de 280px
+   sobre papel claro, 60px de cor saturada não são uma faixa, são uma
+   mancha; e a especificação pedia FAIXA.
+
+   Duas tentativas antes desta erraram o alvo: arredondar o canto e pôr
+   degradê mexem na forma do bloco, e o problema era o bloco existir.
+
+   Então: sem foto de banner, o que sobra é um filete de 6px no topo do
+   cartão. Ele diz a mesma coisa (esta é a cor de Ana) e não disputa a
+   atenção com o nome e a foto, que são o que a pessoa veio ver. Com
+   foto, aí sim vale a altura — porque aí há o que olhar. */
+.mini-banner {
+  height: 6px;
+  background: var(--acento);
+  border-radius: 14px 14px 0 0;
+}
+.mini-banner.com-foto {
+  height: 60px;
+  background-size: cover;
+  background-position: center;
+  border-bottom: 2.5px solid var(--ink);
+}
+/* Na folha do celular a alça de arrastar fica em cima da faixa; o raio
+   acompanha o da camada para a foto não vazar pelos cantos. */
+.camada-fundo.folha > .camada.mini-perfil .mini-banner {
+  border-radius: 15px 15px 0 0;
+}
+
+/* ---------- só o AVATAR sobe, e não a linha inteira ----------
+   A primeira versão punha a margem negativa no `.mini-topo`. Ela levava
+   o nome junto: o texto terminava DENTRO da faixa colorida, ilegível
+   sobre ela, e o avatar ficava pequeno e perdido embaixo. A captura do
+   harness é que mostrou.
+
+   Agora a linha começa depois da faixa e só o avatar é puxado para
+   cima. `align-items: flex-end` para o nome pousar na base dele. */
+/* ---------- o respiro de cima tem de caber a MOLDURA ----------
+   O dono viu "tudo colado na parte de cima" e o motivo não é o texto: é
+   que o `<svg>` da moldura tem `inset: -25%`, ou seja, ele sobe um
+   quarto da altura do avatar ACIMA dele. Num avatar de 52px são 13px de
+   desenho que a margem de 10 não tinha como acomodar — a arte encostava
+   no filete colorido.
+
+   O número saiu de MEDIR, e não de tentar: com `margin-top: 18` sobravam
+   18px até a caixa do avatar e só 8px até o desenho — e é o desenho que
+   se vê. 24 dá os 14px de folga real que o cartão precisa. */
+.mini-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 24px 14px 0;
+}
+.mini-avatar {
+  flex: none;
+  /* Maior que o `perfil-avatar-sm` de origem: aqui ele é a foto de um
+     cartão de perfil, e não o item de uma lista. */
+  width: 52px;
+  height: 52px;
+  /* ---------- `top`, e NÃO margem negativa ----------
+     Ele precisa subir por cima da faixa colorida, e a margem negativa
+     fazia isso encolhendo a linha — o que arrastava o NOME junto, para
+     dentro da faixa, ilegível sobre ela. Foram duas capturas até isso
+     ficar claro.
+
+     Com `position: relative` o avatar sai do lugar sem sair do fluxo: a
+     caixa dele continua onde estava, a linha mantém a altura, e o nome
+     pousa ao lado dele em vez de subir. */
+  /* Sem faixa alta não há o que invadir: o avatar fica no fluxo, e o
+     `top` negativo só entra quando existe FOTO de banner (regra logo
+     abaixo). Subir sobre um filete de 6px o deixaria pendurado fora do
+     cartão. */
+  position: relative;
+  /* Contorno grosso porque ele fica METADE sobre a faixa e metade sobre
+     o papel: sem isso a borda some num dos dois lados. */
+  box-shadow: 0 0 0 3px var(--paper);
+  /* ---------- e a inicial precisa ser recentrada ----------
+     O `perfil-avatar-sm` centra a letra com medidas do tamanho DELE
+     (32px). Trocar a largura e a altura por 52 sem mexer nisso jogava o
+     "A" para fora da caixa, no canto de cima. A captura mostrou.
+
+     `grid` + `place-items` centra em qualquer tamanho, e não volta a
+     quebrar no dia em que estes 52px mudarem. */
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+}
+/* A letra ocupa a célula inteira da grade, e não uma caixa própria com
+   medidas herdadas do tamanho antigo. */
+.mini-avatar .ini {
+  line-height: 1;
+}
+/* `min-width: 0` porque o nome é o irmão flexível: sem ele, um nome
+   longo empurra o avatar para fora do cartão a 280px. */
+/* Com foto de banner, aí sim ele sobe por cima dela. */
+.mini-banner.com-foto ~ .mini-topo .mini-avatar {
+  top: -30px;
+  margin-bottom: -26px;
+}
+
+.mini-nome {
+  min-width: 0;
+  flex: 1;
+  /* Desce o nome para a altura da metade de baixo do avatar, que é onde
+     ele fica depois do `top: -30px`. */
+  padding-top: 2px;
+}
+.mini-nick {
+  display: block;
+  font-size: 11px;
+  opacity: 0.6;
+  margin-top: 2px;
+}
+
+.mini-nivel {
+  margin: 12px 14px 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mini-nivel-rotulo {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+
+/* As ações embrulham em vez de rolar de lado: são até cinco, e uma
+   fileira que rola esconde a última sem avisar. */
+.mini-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 16px 14px 4px;
+}
+/* ---------- os botões perdem o canto vivo ----------
+   Cinco retângulos de canto reto, em fileira, embaixo de uma faixa
+   retangular: era a maior parte do "quadrado demais". 10px é o mesmo
+   raio dos chips do app — não é desenho novo. */
+.mini-acoes .btn-fetch,
+.mini-acoes .btn-ghost {
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+}
+/* O "⋯" fica no canto do cartão, por cima da faixa — e não no fim da
+   fileira de botões, onde a 360px ele sobrava sozinho numa linha só
+   dele. `z-index` porque a faixa vem depois dele no DOM. */
+.mini-mais {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+}
+/* Sobre a faixa colorida, o botão precisa de fundo próprio: sem ele os
+   três pontinhos somem numa cor escura e viram ruído numa clara. */
+.mini-mais .menu-acoes-botao {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+.mini-pendente {
+  font-size: 11px;
 }

@@ -220,6 +220,7 @@
  * @property {string|null} listaDestaque
  * @property {string[]} ordemModulos
  * @property {boolean} mostrarNivel  falso só quando a pessoa desligou
+ * @property {string|null} [visibilidade]  cru; passe por `visibilidadeDe`
  */
 
 /**

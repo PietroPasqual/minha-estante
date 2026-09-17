@@ -31,6 +31,7 @@ export default function ComentariosModal() {
   const curtirPost = useStore((s) => s.curtirPost);
   const enviarComentario = useStore((s) => s.enviarComentario);
   const user = useStore((s) => s.user);
+  const abrirMiniPerfil = useStore((s) => s.abrirMiniPerfil);
   const perfil = useStore((s) => s.perfil);
   const nomes = useStore((s) => s.nomes);
   const mostrarToast = useStore((s) => s.mostrarToast);
@@ -130,6 +131,17 @@ export default function ComentariosModal() {
                   style={estiloDeAcento(cor)}
                   key={c.id}
                 >
+                  {/* ---------- aqui o avatar VIRA botão (Etapa 9) ----------
+                      Ele era decoração, e a única forma de saber quem
+                      comentou era fechar a conversa e procurar a pessoa
+                      no feed. Com o mini-perfil ancorado nele, a resposta
+                      cabe por cima da própria conversa.
+
+                      O `MiniPerfil` é desenhado a partir do `App.jsx`,
+                      acima deste modal, então ele não fica preso atrás.
+
+                      O próprio comentário continua sem botão: um
+                      mini-perfil de si mesmo não oferece ação nenhuma. */}
                   <Avatar
                     classe="feed-avatar feed-avatar-sm"
                     url={avatarUrl}
@@ -137,6 +149,12 @@ export default function ComentariosModal() {
                     moldura={(nomes[c.user_id] || {}).moldura}
                     corMoldura={(nomes[c.user_id] || {}).molduraCor}
                     cor={cor}
+                    aoClicar={
+                      c.user_id && c.user_id !== (user && user.id)
+                        ? (e) => abrirMiniPerfil(c.user_id, nome, e && e.currentTarget)
+                        : null
+                    }
+                    rotulo={`Quem é ${nome}`}
                   />
                   <div className="feed-comentario-corpo">
                     <p className="feed-comentario-cabeca">

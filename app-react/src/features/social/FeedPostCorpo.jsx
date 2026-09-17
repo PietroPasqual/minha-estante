@@ -32,7 +32,7 @@ export default function FeedPostCorpo({
   insignias = [],
   status = null,
 }) {
-  const { abrirPerfilDoPost } = useCampos("abrirPerfilDoPost");
+  const { abrirPerfilDoPost, abrirMiniPerfil } = useCampos("abrirPerfilDoPost", "abrirMiniPerfil");
   const trecho = resenhaTrecho && <p className="feed-legenda">"{resenhaTrecho}"</p>;
   // ---------- a cor é do AUTOR DESTE post, e mora no cabeçalho dele ----------
   // No cabeçalho, e não no `<article>` inteiro: assim ela alcança o anel
@@ -79,8 +79,23 @@ export default function FeedPostCorpo({
           <button
             type="button"
             className="feed-post-autor"
-            onClick={() => abrirPerfilDoPost(userId, nome, souEu)}
-            title={souEu ? "Ver o seu perfil" : `Ver o perfil de ${nome}`}
+            onClick={(e) =>
+              // ---------- do feed não se NAVEGA mais (Etapa 9) ----------
+              // Tocar aqui levava para o perfil inteiro, e voltar não
+              // devolvia a rolagem: o gesto mais comum da trilha ("quem é
+              // essa pessoa?") custava o lugar em que se estava. Agora
+              // abre o mini-perfil, ancorado neste próprio cabeçalho, e o
+              // "Ver perfil" de dentro dele continua levando para lá.
+              //
+              // O PRÓPRIO perfil é a exceção: um mini-perfil de si mesmo
+              // não tem ação nenhuma a oferecer (nem adicionar, nem
+              // seguir, nem denunciar), então tocar no seu avatar
+              // continua abrindo o seu perfil.
+              souEu
+                ? abrirPerfilDoPost(userId, nome, souEu)
+                : abrirMiniPerfil(userId, nome, e.currentTarget)
+            }
+            title={souEu ? "Ver o seu perfil" : `Quem é ${nome}`}
           >
             {quem}
           </button>

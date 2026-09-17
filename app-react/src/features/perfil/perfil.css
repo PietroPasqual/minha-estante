@@ -654,10 +654,19 @@
   gap: 6px;
   flex-shrink: 0;
 }
+/* ---------- quadradinho, e não redondo ----------
+   O SVG da moldura (components/MolduraArte.jsx) desenha um QUADRADO de
+   canto 12 sobre 100. Com o avatar redondo, era círculo por dentro e
+   quadrado por fora — foi o que o dono viu no mini-perfil e apontou.
+
+   `12%` e não pixel: a mesma proporção tem de valer em 28px e em 84px, e
+   é proporção que o desenho usa. Em pixel, cada superfície teria o
+   próprio número e a primeira que mudasse de tamanho sairia do lugar em
+   silêncio. */
 .perfil-avatar-circle {
   width: 62px;
   height: 62px;
-  border-radius: 50%;
+  border-radius: 12%;
   border: 2.5px solid var(--ink);
   display: flex;
   align-items: center;

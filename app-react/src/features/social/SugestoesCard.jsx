@@ -21,7 +21,7 @@ import { insigniasGuardadas } from "../../lib/insignias";
 export default function SugestoesCard() {
   const seguindo = useStore((s) => s.seguindo);
   const alternarSeguir = useStore((s) => s.alternarSeguir);
-  const abrirPerfilAmigo = useStore((s) => s.abrirPerfilAmigo);
+  const abrirMiniPerfil = useStore((s) => s.abrirMiniPerfil);
   const nomes = useStore((s) => s.nomes);
   const garantirPerfisDe = useStore((s) => s.garantirPerfisDe);
 
@@ -74,7 +74,11 @@ export default function SugestoesCard() {
             <button
               type="button"
               className="sugestao-quem"
-              onClick={() => abrirPerfilAmigo(p.user_id, nome)}
+              // Mini-perfil, e não o perfil inteiro (Etapa 9): a
+              // pergunta de quem olha uma sugestão é "quem é essa
+              // pessoa?", e ela tem de caber sem sair da lista — senão
+              // conferir três sugestões custa três viagens.
+              onClick={(e) => abrirMiniPerfil(p.user_id, nome, e.currentTarget)}
             >
               <Avatar
                 classe="sugestao-avatar"

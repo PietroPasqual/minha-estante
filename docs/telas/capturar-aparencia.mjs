@@ -199,6 +199,21 @@ const respostaDe = (url) => {
     return obrasDe(ANA)
       .slice(0, 7)
       .map((o) => ({ ...o, colecao: "Clássicos que eu recomendo", dono: "Ana Carolina" }));
+  // ---------- a sugestão de gente, que é a porta do mini-perfil ----------
+  // Ela é a única superfície ALCANÇÁVEL hoje que abre o cartão da Etapa
+  // 9: o Feed está desligado por segurança (ver uiSlice.js), e com ele
+  // saíram o FeedCard e a tela de comentários. Sem esta semente não há
+  // avatar nenhum para tocar, e a captura não provaria nada.
+  if (p.startsWith("rpc/sugestoes_de_perfil"))
+    return [
+      {
+        user_id: ANA,
+        display_name: "Ana Carolina",
+        avatar_url: null,
+        em_comum: 7,
+        exemplos: ["Berserk", "Monster", "Vagabond"],
+      },
+    ];
   if (p.startsWith("rpc/")) return [];
   if (p.startsWith("leituras")) return LEITURAS;
   if (p.startsWith("obras")) return paginaDeObras(obrasDe(EU), url);
@@ -512,7 +527,49 @@ const ALVOS = [
     },
   },
 
-  // 11) o Social — a seção que NÃO carrega o perfil.css
+  // 11) o mini-perfil, aberto do feed (Etapa 9)
+  //
+  // Duas coisas para olhar aqui, e nenhuma delas cabe num teste de
+  // unidade: a faixa do topo pintada com a cor de QUEM É DONO do cartão,
+  // e o fato de a tela em volta continuar com a cor de quem visita — a
+  // prova de que a personalização alheia não escorreu para fora do
+  // retângulo.
+  {
+    id: "mini",
+    async abrir(pagina) {
+      await pagina
+        .evaluate(() => {
+          const el = document.querySelector('[data-nav="social"]');
+          if (el) /** @type {HTMLElement} */ (el).click();
+        })
+        .catch(() => {});
+      await pagina.waitForTimeout(1400);
+
+      // ---------- pelo cartão de sugestões, e não pelo feed ----------
+      // O feed seria a porta natural, e a especificação pede por ela —
+      // mas ele está DESLIGADO por segurança desde antes desta fase (ver
+      // uiSlice.js), e com ele saíram o FeedCard e a tela de comentários.
+      // Fotografar uma porta fechada não prova nada; a sugestão é a que
+      // alguém realmente consegue abrir hoje.
+      const abriu = await pagina
+        .evaluate(() => {
+          const el = document.querySelector(".sugestao-quem");
+          if (!el) return false;
+          /** @type {HTMLElement} */ (el).click();
+          return true;
+        })
+        .catch(() => false);
+      if (!abriu) {
+        erros.push("mini: nenhuma sugestão na tela para abrir o cartão");
+        return;
+      }
+      await pagina.waitForTimeout(900);
+      if (!(await pagina.locator(".mini-corpo").count()))
+        erros.push("mini: o cartão não abriu");
+    },
+  },
+
+  // 12) o Social — a seção que NÃO carrega o perfil.css
   //
   // ---------- por que uma seção inteira só por causa da folha ----------
   // A moldura é desenhada em todo avatar do app, e não só no do Perfil:

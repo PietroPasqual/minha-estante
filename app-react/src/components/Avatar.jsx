@@ -41,7 +41,10 @@ import { inicialDe } from "../lib/helpers";
  * @param {string|null} [props.moldura]  id de `lib/molduras.js` (Fase 2)
  * @param {string|null} [props.cor]  id de `lib/paletaPerfil.js`
  * @param {string|null} [props.corMoldura]  a cor SÓ da moldura, quando a pessoa escolheu uma
- * @param {(() => void)|null} [props.aoClicar]  com ele, vira `<button>`
+ * @param {((e: import("react").MouseEvent<HTMLButtonElement>) => void)|null} [props.aoClicar]
+ *   com ele, vira `<button>`. Recebe o evento porque o mini-perfil da
+ *   Etapa 9 ancora o popover no `currentTarget` — sem o nó do avatar, o
+ *   cartão nasceria no meio da tela em vez de colado nele.
  * @param {string} [props.rotulo]  o nome acessível; obrigatório com `aoClicar`
  * @param {import("react").ReactNode} [props.children]  o que fica POR CIMA da foto
  */
