@@ -290,6 +290,7 @@ em 360×800 e 1440×900.
 | `lendo` | o módulo "Lendo agora" (Etapa 5), que fica longe do topo e precisa de rolagem |
 | `davez` | a "Obra da vez" (Etapa 6), com a nota grande e a citação da resenha |
 | `vitrines` | a "Maior maratona" e a "Lista em destaque", no fim do acervo |
+| `social` | a Trilha — a única seção fotografada que **não** carrega o `perfil.css` |
 
 Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho
 do app, então qualquer lugar que mude de cor sem dever denuncia na foto.
@@ -297,6 +298,14 @@ E a moldura dela é o **anel duplo**, também escolhido a dedo: é a que
 mais depende de acertar o VÃO entre os dois anéis, que usa `--surface`.
 Sobre um cartão colorido, um vão transparente deixaria a cor do cartão
 vazar entre os anéis e o par leria como um anel grosso sujo.
+
+**A 320px não sai foto para olhar: sai MEDIDA.** Ela entrou na lista de
+larguras porque é onde um pixel a mais de conteúdo vira barra de rolagem
+horizontal — e porque uma foto nunca mostraria esse defeito por conta
+própria: ela é tirada com a página no começo da rolagem, então o vão que
+se sente arrastando de lado fica fora do quadro. Antes de cada captura o
+harness pergunta `scrollWidth - clientWidth` e, quando sobra alguma
+coisa, nomeia os elementos que passam da borda.
 
 **E foi a medição a 320px que pegou o defeito da Etapa 4.** O harness
 fotografa a 360 e a 1440, e a 360 o status cabia; a 320 ele empurrava
@@ -307,6 +316,24 @@ as duas juntas recusavam encolher. Confirmado tirando o status da
 semente: sem ele, zero de rolagem. A correção é um par — `min-width: 0`
 na coluna e `display: flex` no empilhado —, e uma sem a outra não
 resolve.
+
+**E foi o alvo `social` que pegou o defeito das molduras.** Ele foi o
+décimo a entrar, e entrou por um motivo que não é fotográfico: a regra
+`.moldura-arte` — a que faz a arte ficar **em volta** do avatar em vez de
+dentro dele — morava no `features/perfil/perfil.css`, que o Vite entrega
+como pedaço adiado e que só **duas** portas pedem (`Perfil.jsx` e
+`PerfilAmigo.jsx`). Mas a moldura é desenhada em todo avatar do app: o
+feed, as sugestões e a lista de conversas pedem a mesma arte. Nessas
+telas o `<svg>` ficava `static`, entrando no fluxo por cima da foto — e
+os nove alvos anteriores eram todos do perfil, então nenhum deles
+carregava a folha errada para descobrir.
+
+A conferência dele usa um avatar **postiço** de propósito: monta um
+`<span>` com as mesmas classes que o `Avatar.jsx` produz e exige que a
+arte saia `absolute`. Um avatar de verdade dependeria de a semente
+resolver o perfil do amigo, e conferência que depende de dado de semente
+cala quando a semente muda — que é exatamente como esta regra escapou por
+duas entregas.
 
 **E foi a foto do `amigo` que pegou o primeiro defeito da Etapa 2.** O
 anel de acento da Fase 1 (`.tem-acento .perfil-avatar`) tem

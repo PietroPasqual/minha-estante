@@ -214,7 +214,13 @@ const respostaDe = (url) => {
   return [];
 };
 
+// ---------- 320 entra pela MEDIDA, e não pela foto ----------
+// É o celular mais estreito que ainda se usa, e a largura em que um
+// pixel a mais de conteúdo vira barra de rolagem horizontal. As fotos
+// que se olham continuam sendo a de 360 e a de 1440; esta existe para a
+// conferência de rolagem lá embaixo ter onde falhar.
 const TELAS = [
+  { nome: "320x568", w: 320, h: 568 },
   { nome: "360x800", w: 360, h: 800 },
   { nome: "1440x900", w: 1440, h: 900 },
 ];
@@ -465,6 +471,71 @@ const ALVOS = [
     perfilDoVisitante: COMO_DONO,
     abrir: (pagina) => rolarAte(pagina, ".maratona-numero", "Maior maratona"),
   },
+
+  // 10) o Social — a seção que NÃO carrega o perfil.css
+  //
+  // ---------- por que uma seção inteira só por causa da folha ----------
+  // A moldura é desenhada em todo avatar do app, e não só no do Perfil:
+  // o feed, as sugestões e a lista de conversas pedem a mesma arte.
+  // Enquanto a regra do `.moldura-arte` morou no `perfil.css`, ela
+  // chegava a DUAS telas — e nas outras o `<svg>` ficava sem posição
+  // nenhuma, entrando no fluxo POR CIMA da foto em vez de ficar em volta
+  // dela. Nenhuma captura pegou isso porque nenhuma captura abria o
+  // Social.
+  //
+  // O clique é por DOM de propósito: a barra de baixo divide o canto com
+  // o botão "+" flutuante, e o Playwright desiste em silêncio quando
+  // algo cobre o alvo — foi assim que a primeira versão desta captura
+  // fotografou a Estante achando que fotografava o Social.
+  {
+    id: "social",
+    perfilDoVisitante: COMO_DONO,
+    async abrir(pagina) {
+      const irA = (seletor) =>
+        pagina
+          .evaluate((s) => {
+            const el = /** @type {HTMLElement|null} */ (document.querySelector(s));
+            if (el) el.click();
+          }, seletor)
+          .catch(() => {});
+
+      await irA('[data-nav="social"]');
+      await pagina.waitForTimeout(1000);
+      if (!(await pagina.locator('[data-nav="social"].ativo').count())) {
+        erros.push("a aba Social não abriu");
+        return;
+      }
+      // A aba que abre por padrão é Amigos, que é a lista de conversas.
+      // A Trilha é a que mostra cartão de gente, e é dela que sai a foto
+      // que vale a pena olhar nesta seção.
+      await irA('[data-tab="trilha"]');
+      await pagina.waitForTimeout(1400);
+
+      // ---------- e a folha é conferida com um avatar POSTIÇO ----------
+      // Um avatar de verdade dependeria de a semente resolver o perfil
+      // do amigo, e conferência que depende de dado de semente cala
+      // quando a semente muda — que é como esta regra escapou por duas
+      // entregas. Então a pergunta é feita direto: um `<span>` com as
+      // mesmas classes que o `Avatar.jsx` produz, e a arte tem de sair
+      // `absolute`. Saindo `static`, a regra voltou a morar numa folha
+      // que esta seção não carrega.
+      const posicaoDaArte = await pagina.evaluate(() => {
+        const av = document.createElement("span");
+        av.className = "feed-avatar moldura-anel com-moldura";
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("class", "moldura-arte");
+        av.appendChild(svg);
+        document.body.appendChild(av);
+        const posicao = getComputedStyle(svg).position;
+        av.remove();
+        return posicao;
+      });
+      if (posicaoDaArte !== "absolute")
+        erros.push(
+          `social: a arte da moldura saiu "${posicaoDaArte}", e não "absolute" — a regra não chegou nesta seção`
+        );
+    },
+  },
 ];
 
 const SO = process.env.SO;
@@ -537,6 +608,33 @@ async function main() {
         // mostrar (o cabeçalho da pessoa, o selo, o anel e a vitrine)
         // está nos primeiros 800px, porque a vitrine vem logo depois do
         // Hero.
+        // ---------- e a largura é MEDIDA, e não olhada ----------
+        // Uma sobra de 30px numa tela de 320 é um dedo de fundo vazio
+        // quando se arrasta de lado: o tipo de defeito que se sente
+        // usando e não se vê na captura, porque a foto sai com a página
+        // no começo da rolagem.
+        //
+        // `scrollWidth - clientWidth` é a pergunta inteira — quanto a
+        // página é mais larga que a janela. Quando sobra alguma coisa, o
+        // aviso nomeia quem passa da borda: sem isso ele diria que
+        // existe um problema sem dizer onde.
+        const sobra = await pagina.evaluate(() => {
+          const d = document.documentElement;
+          const quanto = d.scrollWidth - d.clientWidth;
+          if (quanto <= 0) return null;
+          const limite = d.clientWidth;
+          const culpados = [...document.querySelectorAll("*")]
+            .map((el) => ({ el, r: el.getBoundingClientRect() }))
+            .filter(({ r }) => r.right > limite + 1)
+            .map(
+              ({ el, r }) =>
+                `${el.tagName}.${String(el.className.baseVal ?? el.className)} (até ${Math.round(r.right)}px)`
+            )
+            .slice(0, 5);
+          return `${quanto}px — ${culpados.join(" ; ")}`;
+        });
+        if (sobra) erros.push(`ROLAGEM ${alvo.id} ${tema} ${tela.nome}: ${sobra}`);
+
         await pagina.screenshot({ path: join(dir, `${tela.nome}.png`) });
       }
 
