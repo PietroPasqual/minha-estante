@@ -5857,8 +5857,58 @@
   [class*="moldura-"].com-moldura {
     position: relative;
     overflow: visible;
+    /* ---------- 3. a moldura SUBSTITUI o contorno do avatar ----------
+       O dono mandou a amostra do escolhedor ao lado do perfil dele e
+       perguntou por que uma não fica como a outra. Medido, eram duas
+       coisas:
+
+       · o avatar tem `border: 3px solid var(--ink)` e a amostra não, e
+         esse anel escuro ficava ENTRE a foto e o desenho;
+       · `inset` de elemento absoluto se mede pela caixa de PADDING, que
+         exclui a borda — então o quadrado da arte saía com 78px num
+         avatar de 84 (93%) e deslocado 3px para dentro.
+
+       `border-color: transparent` resolve as duas de uma vez e é melhor
+       que tirar a borda: a caixa continua com exatamente o mesmo
+       tamanho, então nada na tela se move. O desenho passa a encostar na
+       foto e a crescer por cima do vão que a borda ocupava — que é o que
+       o Discord e o Steam fazem, onde a moldura É o contorno.
+
+       A sombra dura sai pelo mesmo motivo: ela é a assinatura de quem
+       NÃO escolheu moldura. Com uma escolhida, ela vira um segundo anel
+       deslocado atrás do desenho. */
+    border-color: transparent;
+    box-shadow: none;
   }
   [class*="moldura-"].com-moldura img { border-radius: inherit; }
+
+  /* ---------- a caixa da arte ----------
+     `inset: -25%` casa com a `viewBox="-25 -25 150 150"` do SVG: o
+     quadrado de (0,0) a (100,100) da arte cai exatamente sobre a foto, e
+     os 25 de folga de cada lado são o que a orelha, a fita e a chama
+     usam. Assim um ponto do desenho fica no mesmo lugar da foto em
+     qualquer tamanho de avatar — 36px no feed, 84px no perfil.
+
+     `pointer-events: none` porque no perfil do dono o avatar É o botão
+     de trocar a foto, e um desenho por cima roubaria o clique.
+
+     ---------- e por que ela mora AQUI, na folha base ----------
+     Ela nasceu no `perfil.css`, que é carregado por duas telas. Fora
+     delas — o feed, o rail, o chat, os comentários, as sugestões — o
+     `<svg>` ficava sem regra nenhuma: elemento de FLUXO, com o tamanho
+     padrão de SVG, que é 300 por 150. Um retângulo desse tamanho dentro
+     de um avatar de 36px empurra a linha inteira.
+
+     É a mesma lição do bloco acima, e eu tinha deixado um arquivo de
+     fora: o que atravessa features mora na folha que todas carregam. */
+  .moldura-arte {
+    position: absolute;
+    inset: -25%;
+    pointer-events: none;
+    /* A `viewBox` já reserva a folga, mas o Safari recorta no viewport
+       do `<svg>` sem isto em alguns casos de `position: absolute`. */
+    overflow: visible;
+  }
 
   /* ---------- Feed: aqui, e não em perfil.css ---------- */
   /* Morava com o resto do Diário porque o Feed nasceu como cartão do

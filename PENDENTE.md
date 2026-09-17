@@ -20,9 +20,9 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem trinta e dois itens e a maioria já está riscada. Este
+A lista abaixo tem trinta e três itens e a maioria já está riscada. Este
 índice existe porque quem abre o arquivo não deveria ter de varrer
-trinta e duas seções para descobrir o que sobrou.
+trinta e três seções para descobrir o que sobrou.
 
 | o que | quem faz | onde |
 |---|---|---|
@@ -2336,3 +2336,113 @@ só.
 **Enquanto não houver resposta, vale A**, que é o que está no ar. O dono
 vê o trecho e, quando marcou spoiler, um aviso em vez de um borrão —
 borrar para quem escreveu seria teatro.
+
+---
+
+## 33. ~~As molduras novas, a cor delas e o status eterno~~ — RODADO em 16/09/2026
+
+**Rodado por você no painel, em 16/09/2026.** O relatório veio com os
+quatro verdadeiros:
+
+```
+status_pode_ser_eterno | molduras_novas | tem_cor_da_moldura | leitura_atualizada
+-----------------------+----------------+--------------------+-------------------
+t                      | t              | t                  | t
+```
+
+**O que ele levou, numa colada só:**
+
+| | o quê |
+|---|---|
+| **status "para sempre"** | caiu o `perfis_status_tem_prazo`. Prazo nulo passou a querer dizer "não expira" |
+| **duas molduras** | `orelhas` e `sombra` na lista fechada do `moldura_valida` |
+| **cor da moldura** | coluna `moldura_cor`, anulável, com a mesma lista das doze cores medidas |
+| **leitura pública** | a `aparencia_publica` aprendeu as três |
+
+**As duas metades silenciosas da leitura pública**, que é onde este tipo
+de mudança costuma quebrar sem avisar:
+
+- `is null or` no prazo do status. Em SQL, `null > now()` **não é
+  falso, é NULO** — sem essa metade, escolher "para sempre" faria o
+  status sumir para todo mundo menos para o dono, que é o oposto do que
+  o botão promete;
+- `moldura_cor` na saída, senão o link `?share=` mostraria a moldura na
+  cor do perfil e não na que a pessoa escolheu para ela.
+
+**Com isto o banco está completo para a Fase 2 até a Etapa 6.** A próxima
+migração é a da Etapa 10 (depoimentos), que é a única que cria tabela — e
+é com ela que vão junto a mudança do `criar_denuncia` (para o texto do
+status entrar em `alvo_titulo`) e, se você decidir por ela, a função
+estreita do item [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta).
+
+## 34. A moldura só era desenhada certo em duas telas, e a rolagem que você sentiu não reproduziu
+
+**Fechado em parte, e aberto em parte.** São duas coisas dentro do mesmo
+relato, e elas têm respostas diferentes.
+
+### 34.1 O defeito que existia mesmo: a regra morava na folha errada
+
+`.moldura-arte` — a regra que faz a arte da moldura ficar **em volta** do
+avatar em vez de dentro dele — nasceu no `features/perfil/perfil.css`. O
+Vite entrega esse arquivo como pedaço adiado, e só **duas** portas o
+pedem: `Perfil.jsx` e `PerfilAmigo.jsx`.
+
+Mas a moldura é desenhada em **todo** avatar do app. O feed, as
+sugestões, a lista de conversas e a barra de amigos pedem a mesma arte, e
+nenhuma dessas telas carrega o `perfil.css`. Nelas o `<svg>` ficava sem
+posição nenhuma e entrava **no fluxo**, por cima da foto:
+
+| | `position` | tamanho do `<svg>` |
+|---|---|---|
+| antes, num `feed-avatar` de 36px | `static` | 36 → 32×32, dentro da foto |
+| depois | `absolute` | 48×48, em volta dela |
+
+A correção foi mover a regra para o `styles/index.css`, que é a folha
+base e viaja com o app inteiro. Junto foi a outra metade do mesmo pedido:
+`border-color: transparent` e `box-shadow: none` em quem tem moldura, que
+é o que tira o contorno escuro de fábrica de baixo da arte.
+
+### 34.2 O que eu NÃO consegui reproduzir: a rolagem para o lado
+
+Você descreveu "a tela está um pouco para o lado tendo um gap que não
+deveria existir". Isso é rolagem horizontal, e eu procurei por ela com
+medida, não com o olho:
+
+- `scrollWidth - clientWidth` em **dez telas** (perfil do dono, perfil de
+  amigo, a volta, estante, estante pública, Aparência, Lendo agora, Obra
+  da vez, vitrines, Social), em **três larguras** (320, 360, 412) e nos
+  **dois temas** — 60 medidas;
+- as **dez molduras**, uma a uma;
+- e os **oito tamanhos de avatar** do app, com e sem moldura, para ver se
+  algum deles CRESCIA quando a arte entrava.
+
+Deu **zero sobra em todas**, no `main` de hoje e no corrigido. Nenhum
+avatar cresce: todos têm largura fixa.
+
+Ou seja: a correção de cima é real e valia, mas **não posso afirmar que
+ela é a causa do que você viu**, e não vou afirmar. Falta a informação
+que só você tem: **em que tela** o vão aparece (Estante, Social, Perfil,
+Configurações?) e **de que lado**.
+
+### 34.3 O que passou a ser medido para isto não escapar de novo
+
+O que deixou o defeito de 34.1 passar não foi falta de cuidado: foi que
+**nenhuma captura abria o Social**. O `capturar-aparencia.mjs` fotografa
+o perfil de nove ângulos, e os nove carregam o `perfil.css`.
+
+Três coisas entraram nele:
+
+1. **a largura de 320px**, que é onde um pixel a mais vira barra de
+   rolagem;
+2. **a seção Social** como alvo, com clique por DOM (a barra de baixo
+   divide o canto com o botão "+", e o Playwright desistia em silêncio —
+   a primeira versão fotografou a Estante achando que fotografava o
+   Social);
+3. **a medida da rolagem** antes de cada foto, que nomeia quem passa da
+   borda. Uma foto é tirada com a página no começo da rolagem, então ela
+   nunca mostraria esse defeito por conta própria.
+
+A conferência da folha usa um avatar **postiço** de propósito: um avatar
+de verdade dependeria de a semente resolver o perfil do amigo, e
+conferência que depende de dado de semente cala quando a semente muda —
+que é exatamente como esta regra escapou por duas entregas.

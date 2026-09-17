@@ -1478,26 +1478,10 @@
    Discord) são ilustração — pincelada, borda rasgada, orelha com curva.
    Nada disso dobra com `background`.
 
-   O que sobrou de CSS é o que é de CSS: onde a arte se posiciona, e a
-   correção do recorte que engolia metade delas.
-
-   ---------- a caixa da arte ----------
-   `inset: -25%` casa com a `viewBox="-25 -25 150 150"` do SVG: o
-   quadrado de (0,0) a (100,100) da arte cai exatamente sobre a foto, e
-   os 25 de folga de cada lado são o que a orelha, a fita e a chama
-   usam. Assim um ponto do desenho fica no mesmo lugar da foto em
-   qualquer tamanho de avatar — 36px no feed, 84px no perfil.
-
-   `pointer-events: none` porque no perfil do dono o avatar É o botão de
-   trocar a foto, e um desenho por cima roubaria o clique. */
-.moldura-arte {
-  position: absolute;
-  inset: -25%;
-  pointer-events: none;
-  /* A `viewBox` já reserva a folga, mas o Safari recorta no viewport do
-     `<svg>` sem isto em alguns casos de `position: absolute`. */
-  overflow: visible;
-}
+   O CSS que sobrou — onde a arte se posiciona, e o recorte que a
+   engolia — está na folha BASE (`styles/index.css`), e não aqui: a
+   moldura aparece no feed, no rail, no chat e nas sugestões, que não
+   carregam esta folha. Ver o bloco "A caixa de toda moldura" de lá. */
 
 /* ============================================================
    A grade de escolha, em Configurações › Aparência
