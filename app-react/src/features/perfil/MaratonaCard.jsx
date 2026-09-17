@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
 import Capa from "../../components/Capa";
 import Modulo from "./Modulo";
-import * as social from "../../services/socialService";
 import { diaPorExtenso } from "../../lib/diario";
 import { maiorMaratona, obrasDoDia } from "../../lib/maratona";
 import { estaOculto } from "./modulos";
+import { useEstatisticas } from "../../hooks/useEstatisticas";
 
 // Quantas obras cabem na linha antes de ela virar uma lista. Um dia de
 // maratona raramente tem mais que isso; quando tem, o resto vira "+3".
@@ -30,34 +29,21 @@ const CAPAS = 5;
 // foram, só quem leu — e por isso a lista sai de `leituras`, que só o
 // dono tem na mão.
 export default function MaratonaCard({ dono, obras, leituras, ordem }) {
+  const oculto = estaOculto(ordem, "maratona");
+
   // ---------- a resposta carrega DE QUEM ela é ----------
   // Mesmo desenho do `listas` do PerfilAmigo, e pelo mesmo motivo:
   // trocar de perfil sem zerar o estado deixaria o número de Ana piscar
-  // no perfil de Bruno até a resposta nova chegar. Zerar num `setState`
-  // dentro do efeito resolveria e custaria um desenho a mais em toda
-  // troca — o carimbo não custa nenhum.
-  const [resposta, setResposta] = useState(null);
-  const oculto = estaOculto(ordem, "maratona");
-
-  useEffect(() => {
-    if (!dono || oculto) return;
-    let vivo = true;
-    social
-      .estatisticasDe(dono)
-      .then((r) => vivo && setResposta({ de: dono, numeros: r }))
-      // Falhar em silêncio: não conseguir o número não pode derrubar o
-      // perfil, que é o que a pessoa veio ver. O bloco some, como sumia
-      // antes deste recurso.
-      .catch(() => vivo && setResposta({ de: dono, numeros: null }));
-    return () => {
-      vivo = false;
-    };
-  }, [dono, oculto]);
+  // no perfil de Bruno até a resposta nova chegar. O carimbo mora dentro
+  // do hook agora, com o resto.
+  //
+  // O hook também guarda a promessa por pessoa, então abrir o perfil não
+  // pede a mesma RPC três vezes (aqui, no nível do Hero e no do
+  // PerfilAmigo). Falhar continua sendo silêncio: o bloco some, como
+  // sumia antes deste recurso.
+  const { numeros: doBanco, respondeu } = useEstatisticas(dono, !oculto);
 
   if (oculto) return null;
-
-  const respondeu = !!resposta && resposta.de === dono;
-  const doBanco = respondeu ? resposta.numeros : null;
 
   // A queda só vale enquanto a resposta não veio OU o banco não tem a
   // função. Nunca por cima de uma resposta boa — o número do banco é o

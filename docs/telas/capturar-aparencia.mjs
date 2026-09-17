@@ -177,8 +177,19 @@ const respostaDe = (url) => {
   if (p.startsWith("rpc/estatisticas_publicas"))
     return [
       {
+        // ---------- os QUATRO totais, e não os dois de antes ----------
+        // É deles que sai o nível (Etapa 7). Os quatro estão preenchidos
+        // de propósito: com páginas e minutos em zero, a foto não
+        // provaria que as quatro unidades entram na conta — que é
+        // justamente o que a migração do nível existe para consertar.
+        //
+        // 1274 + 208×2 + 900/20 + 1200/12 = 1274 + 416 + 45 + 100 = 1835
+        // XP, que cai no nível 18 e deixa a barra pela metade. Cheia ou
+        // vazia não provaria que ela desenha.
         total_capitulos: 1274,
         total_episodios: 208,
+        total_paginas: 900,
+        total_minutos: 1200,
         maior_maratona: 312,
         maior_maratona_dia: "2026-01-04",
       },

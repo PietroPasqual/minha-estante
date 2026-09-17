@@ -201,6 +201,7 @@ const APARENCIA_OPCIONAIS = [
   "obra_da_vez",
   "lista_destaque",
   "ordem_modulos",
+  "mostrar_nivel",
 ];
 let aparenciaVivas = [...APARENCIA_OPCIONAIS];
 
@@ -261,6 +262,13 @@ export async function aparenciaDe(userId) {
     obraDaVez: texto(data.obra_da_vez),
     listaDestaque: texto(data.lista_destaque),
     ordemModulos: lista(data.ordem_modulos),
+    // ---------- `!== false`, e não `|| true` ----------
+    // A coluna nasce `true` no banco, mas antes da migração ela nem
+    // existe e chega `undefined`. Os dois casos querem dizer "mostra".
+    // `|| true` diria a mesma coisa aqui, mas mentiria no dia em que
+    // alguém guardasse `0` ou `""` — e este é o campo que decide se um
+    // número aparece no perfil de outra pessoa.
+    mostrarNivel: data.mostrar_nivel !== false,
   };
 }
 
@@ -514,8 +522,18 @@ let temFuncaoEstante = true;
 let temFuncaoEstatisticas = true;
 
 /**
+ * ---------- `totais` vem nulo enquanto a migração não rodou ----------
+ * A versão anterior desta função devolvia DOIS totais, e o de capítulos
+ * era mangá + livro. Somar aquilo como XP faria uma página de livro
+ * valer um capítulo de mangá, e quem lê livro apareceria com dez vezes
+ * o nível de quem lê mangá.
+ *
+ * Então o caminho aqui não é adivinhar: enquanto as quatro colunas não
+ * chegarem, `totais` é `null` e a tela não desenha nível nenhum. Um
+ * número errado é pior que número nenhum — o errado a pessoa acredita.
+ *
  * @param {string} uid
- * @returns {Promise<{ totalCapitulos: number, totalEpisodios: number, maiorMaratona: number, maiorMaratonaDia: string|null }|null>}
+ * @returns {Promise<{ totalCapitulos: number, totalEpisodios: number, maiorMaratona: number, maiorMaratonaDia: string|null, totais: import("../lib/nivel").Totais|null }|null>}
  */
 export async function estatisticasDe(uid) {
   if (!uid || !temFuncaoEstatisticas) return null;
@@ -540,11 +558,24 @@ export async function estatisticasDe(uid) {
   // `returns table` chega como array de uma linha.
   const linha = Array.isArray(data) ? data[0] : data;
   if (!linha) return null;
+  // A pergunta é pela coluna EXISTIR, e não pelo valor: quem nunca leu
+  // livro tem `total_paginas` igual a 0, e `0 || null` daria null — o
+  // nível sumiria justamente para quem só lê mangá.
+  const temQuatro = linha.total_paginas !== undefined && linha.total_minutos !== undefined;
+
   return {
     totalCapitulos: Number(linha.total_capitulos) || 0,
     totalEpisodios: Number(linha.total_episodios) || 0,
     maiorMaratona: Number(linha.maior_maratona) || 0,
     maiorMaratonaDia: linha.maior_maratona_dia || null,
+    totais: temQuatro
+      ? {
+          capitulos: Number(linha.total_capitulos) || 0,
+          episodios: Number(linha.total_episodios) || 0,
+          paginas: Number(linha.total_paginas) || 0,
+          minutos: Number(linha.total_minutos) || 0,
+        }
+      : null,
   };
 }
 

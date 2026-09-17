@@ -11,6 +11,8 @@ import { calcularStats } from "../../lib/conquistas";
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { insigniasEmUso } from "../../lib/insignias";
 import { statusEmUso } from "../../lib/status";
+import NivelBarra from "./NivelBarra";
+import { useEstatisticas } from "../../hooks/useEstatisticas";
 
 // O formato do navegador em pt-BR sai "10 de jun. de 2026" e não cabe
 // numa linha das caixinhas — quebrava no meio e deixava tudo torto.
@@ -49,6 +51,13 @@ export default function HeroCard({ amigosCount, obrasCount }) {
     "mostrarToast",
     "leituras"
   );
+  // Os quatro totais do nível vêm do BANCO, e não das `leituras` daqui:
+  // a loja só guarda os últimos seis meses, então uma conta local daria
+  // ao dono um nível MENOR do que o que o perfil dele mostra aos outros.
+  // É a mesma escolha da "Maior maratona" — e, como o hook compartilha a
+  // promessa, os dois blocos custam uma ida só.
+  const { numeros } = useEstatisticas(user && user.id);
+
   // ---------- aqui a moldura É recalculada ----------
   // Este é o perfil do DONO, e as obras e leituras dele estão na loja.
   // O banco guarda a escolha; o direito de usá-la vem daqui, a cada
@@ -195,6 +204,12 @@ export default function HeroCard({ amigosCount, obrasCount }) {
             )}
           </p>
         )}
+
+        {/* ---------- o nível fica ENTRE a bio e os números ----------
+            Depois da bio porque é número e não texto; antes das quatro
+            caixinhas porque é o único deles que se move — as outras
+            quatro são fatos parados ("entrou em", "tem N amigos"). */}
+        <NivelBarra totais={numeros && numeros.totais} mostrar={perfil?.mostrar_nivel !== false} />
 
         <div className="perfil-activity mono">
           <div className="perfil-activity-item">

@@ -163,6 +163,7 @@
  * @property {string|null} [obra_da_vez]
  * @property {string|null} [lista_destaque]
  * @property {string[]|null} [ordem_modulos]
+ * @property {boolean|null} [mostrar_nivel]
  */
 
 /**
@@ -218,6 +219,7 @@
  * @property {string|null} obraDaVez
  * @property {string|null} listaDestaque
  * @property {string[]} ordemModulos
+ * @property {boolean} mostrarNivel  falso só quando a pessoa desligou
  */
 
 /**

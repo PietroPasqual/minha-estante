@@ -22,6 +22,8 @@ import "./social.css";
 import Avatar from "../../components/Avatar";
 import { insigniasGuardadas } from "../../lib/insignias";
 import { statusEmUso } from "../../lib/status";
+import NivelBarra from "../perfil/NivelBarra";
+import { useEstatisticas } from "../../hooks/useEstatisticas";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
 const TIPOS_MANGA = ["manga", "livro"];
@@ -96,6 +98,7 @@ export default function PerfilAmigo() {
   const [confirmando, setConfirmando] = useState(false);
 
   const info = nomes[amigoPerfilAberto.id] || {};
+  const { numeros } = useEstatisticas(amigoPerfilAberto.id);
   const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
 
   // ---------- a aparência é de quem é dono desta estante ----------
@@ -300,6 +303,17 @@ export default function PerfilAmigo() {
           </div>
         </div>
         {info.bio && <p className="perfil-bio">{info.bio}</p>}
+
+        {/* ---------- o nível de quem se visita ----------
+            Os quatro totais vêm da mesma RPC que a "Maior maratona" já
+            pede, e o hook compartilha a promessa: abrir este perfil
+            continua custando uma ida só.
+
+            `mostrarNivel` chega da `aparencia_publica`. Ele é
+            preferência de EXIBIÇÃO e não segredo — quem chegou até aqui
+            já pode somar os mesmos totais —, e por isso mora na tela e
+            não numa função estreita no banco. */}
+        <NivelBarra totais={numeros && numeros.totais} mostrar={aparencia.mostrarNivel !== false} />
 
         {/* Seguir e ser amigo CONVIVEM: são níveis, não alternativas.
             Por isso o botão aparece mesmo para quem já é amigo — a

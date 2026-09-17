@@ -109,6 +109,28 @@ export default function PainelPrivacidade() {
     }
   };
 
+  // ---------- o interruptor do nível (Etapa 7) ----------
+  // Mesmo desenho do interruptor do feed acima: grava na hora, tela
+  // primeiro, e devolve ao valor antigo se a rede recusar.
+  //
+  // ---------- e o que ele NÃO é ----------
+  // Ele não é segredo, e o texto na tela diz isso. O nível é uma soma
+  // dos mesmos totais que a `estatisticas_publicas` já entrega a quem
+  // pode ver a estante — quem quisesse o número conseguiria fazer a
+  // conta. O que este botão faz é tirar o número da TELA, e prometer
+  // mais do que isso seria mentir num painel de privacidade.
+  const mostraNivel = !perfil || perfil.mostrar_nivel !== false;
+  const alternarNivel = async () => {
+    const novo = !mostraNivel;
+    setPerfil({ ...(perfil || { user_id: user.id }), mostrar_nivel: novo });
+    try {
+      setPerfil(await perfilService.salvarPerfil(user.id, { mostrar_nivel: novo }));
+    } catch (e) {
+      setPerfil({ ...(perfil || { user_id: user.id }), mostrar_nivel: mostraNivel });
+      mostrarToast("Não foi possível salvar a preferência.");
+    }
+  };
+
   // ---------- quem pode ver o perfil e o feed ----------
   // Mesmo desenho do interruptor do feed acima: grava na hora, sem
   // esperar "Salvar alterações" — um controle de privacidade que só
@@ -267,6 +289,35 @@ export default function PainelPrivacidade() {
             );
           })}
         </div>
+      </div>
+
+      <hr className="divider" />
+
+      {/* ---------- o nível do leitor ----------
+          Um interruptor só, e não um grupo: a pergunta é de sim ou não.
+          Fica depois do feed porque também é "o que os outros veem", e
+          antes das anotações, que são sobre texto e não sobre número. */}
+      <div className="field">
+        <span className="rotulo-grupo" id="g-nivel">
+          Seu nível de leitor
+        </span>
+        <div className="chips" role="group" aria-labelledby="g-nivel">
+          <button
+            type="button"
+            className={`chip ${mostraNivel ? "on" : ""}`}
+            aria-pressed={mostraNivel}
+            onClick={alternarNivel}
+          >
+            Mostrar nível
+          </button>
+        </div>
+        {/* Dizer o alcance real do botão, e não só o que ele liga. Um
+            painel de privacidade que promete segredo onde só há
+            discrição é pior que um que não oferece nada. */}
+        <p className="label-hint" style={{ marginTop: 6 }}>
+          Desligado, o número some do seu perfil. Quem já pode ver sua estante continua conseguindo
+          somar o quanto você leu — isto tira o número da tela, não do alcance.
+        </p>
       </div>
 
       <hr className="divider" />
