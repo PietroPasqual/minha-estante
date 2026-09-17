@@ -277,3 +277,60 @@ describe("a insígnia tem a moldura da casa", () => {
     expect(par, "sem a alternância a fileira vira um bloco só").toBeTruthy();
   });
 });
+
+// ---------- o avatar e a moldura têm de ter a MESMA forma ----------
+// O dono mandou a foto do mini-perfil e apontou o defeito numa frase:
+// "os ícones são redondos porém não foram adequados às molduras". Era
+// isso — quatro superfícies tinham `border-radius: 50%` e o SVG da
+// moldura desenha um quadrado de canto 12 sobre 100. Círculo por dentro,
+// quadrado por fora, em todo lugar onde alguém tivesse escolhido uma.
+//
+// Nenhum teste reparava, e nenhum repararia: os dois lados estavam
+// certos sozinhos. O que faltava era alguém comparar os dois.
+describe("avatar redondo com moldura quadrada", () => {
+  const folhas = {
+    "styles/index.css": readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8"),
+    "features/social/social.css": readFileSync(
+      resolve(process.cwd(), "src/features/social/social.css"),
+      "utf8"
+    ),
+    "features/perfil/perfil.css": readFileSync(
+      resolve(process.cwd(), "src/features/perfil/perfil.css"),
+      "utf8"
+    ),
+  };
+
+  // As superfícies que o `Avatar.jsx` aceita em `classe` — ou seja, todo
+  // lugar onde uma moldura pode ser desenhada.
+  const SUPERFICIES = [
+    "feed-avatar",
+    "feed-avatar-sm",
+    "perfil-avatar",
+    "perfil-avatar-circle",
+    "perfil-avatar-sm",
+    "rail-avatar",
+    "sugestao-avatar",
+    "mini-avatar",
+  ];
+
+  it("nenhuma superfície de avatar é redonda", () => {
+    const redondas = [];
+    for (const [onde, css] of Object.entries(folhas)) {
+      for (const sel of SUPERFICIES) {
+        // O bloco de cada seletor, até a primeira `}`.
+        const re = new RegExp(`\\.${sel}\\s*\\{([^}]*)\\}`, "g");
+        for (const m of css.matchAll(re)) {
+          if (/border-radius:\s*50%/.test(m[1])) redondas.push(`${onde}: .${sel}`);
+        }
+      }
+    }
+    expect(redondas).toEqual([]);
+  });
+
+  // E o desenho continua sendo o do quadrado: se alguém arredondar o
+  // SVG sem arredondar o CSS, o defeito volta pelo outro lado.
+  it("e o SVG continua desenhando o quadrado que elas esperam", () => {
+    const arte = readFileSync(resolve(process.cwd(), "src/components/MolduraArte.jsx"), "utf8");
+    expect(arte).toMatch(/const RAIO = 12;/);
+  });
+});

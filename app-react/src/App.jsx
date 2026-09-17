@@ -170,6 +170,12 @@ export default function App() {
           {miniPerfil && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharMiniPerfil()}>
               <MiniPerfil
+                // ---------- `key` por pessoa, e não é enfeite ----------
+                // A `Camada` mede a âncora UMA vez, na montagem. Sem a
+                // chave, abrir o cartão de outra pessoa reaproveitaria o
+                // componente: a medida não seria refeita e o popover do
+                // PC nasceria colado no avatar ANTERIOR.
+                key={miniPerfil.id}
                 pessoa={miniPerfil}
                 ancora={miniPerfil.ancora}
                 onFechar={() => useStore.getState().fecharMiniPerfil()}

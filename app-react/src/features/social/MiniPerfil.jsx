@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import * as social from "../../services/socialService";
 import Camada from "../../components/Camada";
@@ -38,6 +38,25 @@ import "./social.css";
  * @param {() => void} props.onFechar
  */
 export default function MiniPerfil({ pessoa, ancora, onFechar }) {
+  // ---------- a `Camada` quer um REF, e não o nó ----------
+  // Ela lê `ancora.current.getBoundingClientRect()`. Passando o elemento
+  // direto, `ancora.current` é `undefined`, a medida não acontece e o
+  // popover do PC nasce SEM posição — no canto de cima da janela, longe
+  // do avatar que o abriu. Foi o que a captura de 1440 mostrou.
+  //
+  // Quem abre o cartão tem um nó na mão (`e.currentTarget`), que é o
+  // natural; o embrulho é feito aqui, uma vez, em vez de em cada uma das
+  // quatro superfícies que o chamam.
+  // `useRef(valor)` guarda na CRIAÇÃO, sem escrever durante o desenho —
+  // escrever seria o `Cannot access refs during render`, e a regra está
+  // certa: um ref escrito no desenho não avisa ninguém que mudou.
+  //
+  // Guardar só o primeiro valor basta, e não é preguiça: a `Camada` lê a
+  // medida UMA vez, na montagem. Para o cartão de outra pessoa nascer no
+  // lugar certo, quem precisa mudar é o componente inteiro — daí o
+  // `key={miniPerfil.id}` no App.jsx.
+  const ancoraRef = useRef(ancora || null);
+
   const {
     user,
     nomes,
@@ -138,7 +157,7 @@ export default function MiniPerfil({ pessoa, ancora, onFechar }) {
     <Camada
       onFechar={onFechar}
       rotulo={`Perfil de ${nome}`}
-      ancora={ancora}
+      ancora={ancoraRef}
       className="mini-perfil"
     >
       {/* ---------- a cor vive num embrulho DENTRO da camada ----------
@@ -150,6 +169,42 @@ export default function MiniPerfil({ pessoa, ancora, onFechar }) {
           metades andam juntas, e é por isso que elas estão no mesmo
           elemento aqui. */}
       <div className={`mini-corpo ${cor ? "tem-acento" : ""}`} style={cor || undefined}>
+        {/* ---------- o "⋯" no CANTO, e não no fim da fileira ----------
+            Ele estava junto dos botões, e a 360px a fileira enchia antes
+            dele: sobrava um menu sozinho numa linha só dele, que lê como
+            erro de layout. No canto ele não depende de quanto espaço
+            sobrou, e é onde todo aplicativo o põe.
+
+            Fora do `!euMesmo` de baixo pela mesma razão que os botões
+            estão dentro: denunciar a si mesmo não é oferta a fazer. */}
+        {!relacao.euMesmo && (
+          <div className="mini-mais">
+            <MenuAcoes rotulo={`Mais ações sobre ${nome}`}>
+              {/* Denunciar antes de bloquear, e não depois: denunciar é o
+                que resolve o problema para os outros também. Reusa o
+                modal que já existe — esta etapa não escreveu fluxo de
+                moderação nenhum. */}
+              <button
+                type="button"
+                className="danger"
+                onClick={() => {
+                  abrirDenuncia({ tipo: "perfil", alvoId: pessoa.id, titulo: nome });
+                  onFechar();
+                }}
+              >
+                Denunciar perfil
+              </button>
+              {/* ---------- bloquear LEVA ao perfil, e não bloqueia aqui ----------
+                É a única ação desta lista que não se desfaz num toque, e
+                a confirmação dela mora no perfil inteiro. Bloquear de
+                dentro de um popover, sem confirmar, é irreversível demais
+                para um gesto que começou em "quem é essa pessoa?". */}
+              <button type="button" className="danger" onClick={irAoPerfil}>
+                {bloqueado ? "Desbloquear no perfil" : "Bloquear no perfil"}
+              </button>
+            </MenuAcoes>
+          </div>
+        )}
         {/* ---------- o banner, ou uma faixa na cor da pessoa ----------
           Nulo não pode virar um buraco branco no topo: a faixa em
           `--acento` é o mesmo lugar, com a mesma altura, pintada com a
@@ -255,31 +310,6 @@ export default function MiniPerfil({ pessoa, ancora, onFechar }) {
                 {relacao.euSigo ? "Seguindo" : "Seguir"}
               </button>
             )}
-
-            <MenuAcoes rotulo={`Mais ações sobre ${nome}`}>
-              {/* Denunciar antes de bloquear, e não depois: denunciar é o
-                que resolve o problema para os outros também. Reusa o
-                modal que já existe — esta etapa não escreveu fluxo de
-                moderação nenhum. */}
-              <button
-                type="button"
-                className="danger"
-                onClick={() => {
-                  abrirDenuncia({ tipo: "perfil", alvoId: pessoa.id, titulo: nome });
-                  onFechar();
-                }}
-              >
-                Denunciar perfil
-              </button>
-              {/* ---------- bloquear LEVA ao perfil, e não bloqueia aqui ----------
-                É a única ação desta lista que não se desfaz num toque, e
-                a confirmação dela mora no perfil inteiro. Bloquear de
-                dentro de um popover, sem confirmar, é irreversível demais
-                para um gesto que começou em "quem é essa pessoa?". */}
-              <button type="button" className="danger" onClick={irAoPerfil}>
-                {bloqueado ? "Desbloquear no perfil" : "Bloquear no perfil"}
-              </button>
-            </MenuAcoes>
           </div>
         )}
       </div>
