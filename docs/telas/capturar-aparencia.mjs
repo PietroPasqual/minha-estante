@@ -159,6 +159,65 @@ const PERFIL_EU = {
 
 const AMIZADE = [{ id: "a1", de: EU, para: ANA, status: "aceita" }];
 
+// ---------- a linha do tempo, com um de cada tipo que o feed carrega ----------
+// Três eventos, e nenhum a mais: `iniciou`, `finalizou` e `releu` são o
+// `TIPOS_DO_FEED` inteiro (app-react/src/lib/feed.js). Uma semente com
+// dois provaria menos, e uma com cinco provaria uma coisa que o app já
+// não faz.
+//
+// O quarto item é de propósito um `postou`: ele é o que a regra desta
+// entrega EXCLUI, e a captura só vale se ele estiver na resposta do
+// dublê. Uma semente que já não mandasse o post não distinguiria "o feed
+// filtra" de "não havia post nenhum".
+//
+// O dublê não filtra por `tipo` como o banco filtra: a consulta pede
+// `tipo=in.(…)` e esta função devolve os quatro de qualquer jeito. É a
+// mesma escolha do `paginaDeObras` — o dublê responde CRU, e quem tem de
+// aguentar é a tela.
+const ATIVIDADES = [
+  {
+    id: "at-1",
+    user_id: ANA,
+    tipo: "finalizou",
+    obra_id: `${ANA}-o5`,
+    dados: {},
+    created_at: "2026-09-16T21:40:00.000Z",
+    obras: {
+      id: `${ANA}-o5`,
+      name: "Oyasumi Punpun",
+      tipo: "manga",
+      cover_url: null,
+    },
+  },
+  {
+    id: "at-2",
+    user_id: ANA,
+    tipo: "postou",
+    obra_id: null,
+    dados: { legenda: "Este texto NÃO pode aparecer na captura." },
+    created_at: "2026-09-16T18:00:00.000Z",
+    obras: null,
+  },
+  {
+    id: "at-3",
+    user_id: EU,
+    tipo: "iniciou",
+    obra_id: `${EU}-o3`,
+    dados: { legenda: "Finalmente comecei." },
+    created_at: "2026-09-15T09:10:00.000Z",
+    obras: { id: `${EU}-o3`, name: "Frieren", tipo: "manga", cover_url: null },
+  },
+  {
+    id: "at-4",
+    user_id: ANA,
+    tipo: "releu",
+    obra_id: `${ANA}-o1`,
+    dados: { n: 3 },
+    created_at: "2026-09-14T11:00:00.000Z",
+    obras: { id: `${ANA}-o1`, name: "Berserk", tipo: "manga", cover_url: null },
+  },
+];
+
 const respostaDe = (url) => {
   const p = url.split("/rest/v1/")[1] || "";
   if (p.startsWith("rpc/estante_do_perfil")) return obrasDe(ANA);
@@ -198,12 +257,15 @@ const respostaDe = (url) => {
   if (p.startsWith("rpc/colecao_publica"))
     return obrasDe(ANA)
       .slice(0, 7)
-      .map((o) => ({ ...o, colecao: "Clássicos que eu recomendo", dono: "Ana Carolina" }));
-  // ---------- a sugestão de gente, que é a porta do mini-perfil ----------
-  // Ela é a única superfície ALCANÇÁVEL hoje que abre o cartão da Etapa
-  // 9: o Feed está desligado por segurança (ver uiSlice.js), e com ele
-  // saíram o FeedCard e a tela de comentários. Sem esta semente não há
-  // avatar nenhum para tocar, e a captura não provaria nada.
+      .map((o) => ({
+        ...o,
+        colecao: "Clássicos que eu recomendo",
+        dono: "Ana Carolina",
+      }));
+  // ---------- a sugestão de gente, que também abre o mini-perfil ----------
+  // Ela foi a única superfície alcançável do cartão da Etapa 9 enquanto
+  // o Feed esteve desligado. O Feed voltou (ver o alvo `feed` lá
+  // embaixo), e as duas portas continuam valendo a pena fotografar.
   if (p.startsWith("rpc/sugestoes_de_perfil"))
     return [
       {
@@ -215,6 +277,7 @@ const respostaDe = (url) => {
       },
     ];
   if (p.startsWith("rpc/")) return [];
+  if (p.startsWith("atividades")) return ATIVIDADES;
   if (p.startsWith("leituras")) return LEITURAS;
   if (p.startsWith("obras")) return paginaDeObras(obrasDe(EU), url);
   if (p.startsWith("amizades")) return AMIZADE;
@@ -584,6 +647,45 @@ const ALVOS = [
   // o botão "+" flutuante, e o Playwright desiste em silêncio quando
   // algo cobre o alvo — foi assim que a primeira versão desta captura
   // fotografou a Estante achando que fotografava o Social.
+  // ---------- o Feed, que voltou e voltou menor ----------
+  // Duas coisas para olhar, e nenhuma delas um teste unitário consegue
+  // ver:
+  //
+  //   1. a barra de baixo com CINCO destinos, e o rótulo de cada um
+  //      inteiro a 320px — o `.bnav-txt` é `white-space: nowrap`, então
+  //      o que não cabe transborda em vez de quebrar;
+  //   2. o feed só com leitura. A semente manda um `postou` de
+  //      propósito, e a conferência abaixo cobra que ele não esteja na
+  //      tela.
+  {
+    id: "feed",
+    perfilDoVisitante: COMO_DONO,
+    async abrir(pagina) {
+      await pagina
+        .evaluate(() => {
+          const el = /** @type {HTMLElement|null} */ (document.querySelector('[data-nav="feed"]'));
+          if (el) el.click();
+        })
+        .catch(() => {});
+      await pagina.waitForTimeout(1200);
+      if (!(await pagina.locator('[data-nav="feed"].ativo').count())) {
+        erros.push("a seção Feed não abriu");
+        return;
+      }
+
+      // O post livre estava na resposta e não pode estar na tela. É a
+      // conferência que dá sentido a mandar um `postou` na semente.
+      const corpo = (await pagina.textContent(".feed-card")) || "";
+      if (corpo.includes("NÃO pode aparecer"))
+        erros.push("feed: um post de texto livre apareceu — o filtro de tipos não valeu");
+      if (corpo.includes("No que você está pensando"))
+        erros.push("feed: o compositor voltou, e ele publica para lugar nenhum");
+
+      // Três eventos de leitura na semente, três cartões na tela.
+      const quantos = await pagina.locator(".feed-post").count();
+      if (quantos !== 3) erros.push(`feed: ${quantos} cartões na tela, e a semente tem 3 leituras`);
+    },
+  },
   {
     id: "social",
     perfilDoVisitante: COMO_DONO,

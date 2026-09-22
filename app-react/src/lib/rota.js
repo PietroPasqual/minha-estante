@@ -13,15 +13,28 @@
 // ---------- saneamento, pelo mesmo motivo do `saneiaView` ----------
 // A query string vem de fora: de um link velho colado no WhatsApp, de
 // alguém digitando à mão, de uma seção que existiu e foi removida (o
-// Feed e o Kanban já foram). Lida crua, `secao=feed` viraria uma classe
-// `secao-feed` no `#app-view` e uma tela que não tem ramo nenhum na
-// `HomePage` — a pessoa veria a estante com o CSS errado e nada
-// explicando. Saneada, ela vira `lib`, que é o que a pessoa esperava.
+// Kanban já foi, e o Feed já esteve fora e voltou). Lida crua,
+// `secao=kanban` viraria uma classe `secao-kanban` no `#app-view` e uma
+// tela que não tem ramo nenhum na `HomePage` — a pessoa veria a estante
+// com o CSS errado e nada explicando. Saneada, ela vira `lib`, que é o
+// que a pessoa esperava.
 
-// "alta" entrou como SEÇÃO, e não como aba do social: "Em alta" é sobre
+// "alta" entrou como SEÇÃO, e não como aba do social: "For you" é sobre
 // o app inteiro, e as outras abas de lá são sobre os SEUS amigos. Ver o
 // comentário no BottomNav.jsx.
-export const SECOES = ["lib", "social", "alta", "perfil"];
+//
+// O id continua "alta" depois de a seção passar a se chamar "For you". O
+// nome na tela é redação; o id é endereço — trocá-lo quebraria todo
+// `?secao=alta` já colado em algum lugar, e não devolveria nada em
+// troca. Mesma disciplina do "lib", que nunca se chamou "lib" na tela.
+//
+// "feed" voltou. Ele esteve nesta lista, saiu quando a tela foi
+// desligada por segurança, e volta agora que a política do banco que
+// abria a atividade pública foi derrubada (supabase/feed-desligado.sql).
+// Endereços `?secao=feed` guardados no meio do caminho voltam a
+// funcionar sozinhos — no intervalo eles caíam em `lib`, que é degradar
+// e não falhar.
+export const SECOES = ["lib", "feed", "social", "alta", "perfil"];
 export const SECAO_PADRAO = "lib";
 
 // "alta" esteve aqui por um dia, como terceira aba, e saiu junto com a
@@ -41,6 +54,17 @@ export const ABA_SOCIAL_PADRAO = "amigos";
 // porque dependem de uma obra ou de um post que a URL não carrega — é a
 // tabela do `useRota.js`. A separação é de propósito: aqui não se importa
 // a loja, então aqui não se pode saber o que a loja consegue reabrir.
+// ---------- "post" e "repostar" saíram daqui ----------
+// Os dois nomes abriam o compositor de texto livre e o de citar. O feed
+// deixou de carregar `postou` e `repostou` (ver `TIPOS_DO_FEED` no
+// lib/feed.js), e um endereço que ainda abrisse essas telas seria a pior
+// versão do problema: a pessoa escreveria, publicaria, e nada apareceria
+// em lugar nenhum.
+//
+// Os arquivos continuam no repositório (`NovoPostModal.jsx`,
+// `RepostarModal.jsx`) e as ações continuam na loja — o que saiu foi a
+// PORTA, exatamente como o Feed inteiro saiu um dia. Um `?modal=post`
+// guardado cai no `saneia` e abre a tela sem camada nenhuma.
 export const MODAIS = [
   // A ficha de uma obra da descoberta. Como o `form` e o `historico`,
   // ela não volta de uma URL fria — depende de uma mídia que o endereço
@@ -50,13 +74,11 @@ export const MODAIS = [
   "roleta",
   "guia",
   "ranking",
-  "post",
   "form",
   "historico",
   "recomendar",
   "legenda",
   "comentarios",
-  "repostar",
   "amigo",
   "amigo-perfil",
 ];

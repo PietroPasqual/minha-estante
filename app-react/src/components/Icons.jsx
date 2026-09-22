@@ -226,6 +226,24 @@ export const IconGlobo = (p) => (
   </svg>
 );
 
+// ---------- o ícone do Feed ----------
+// Duas fichas empilhadas, cada uma com uma linha de texto: é a FORMA do
+// que a tela mostra — uma coisa depois da outra, em ordem.
+//
+// Não é um sino (aquilo é aviso, e o app já tem o `IconSino` para
+// notificação), não é um relógio (o `IconRelogio` já quer dizer "sessão
+// de leitura") e não é a chama (sequência). Dois desenhos com o mesmo
+// significado é pior que um sem graça — a mesma regra que fez o "For
+// you" ficar com o globo e não com uma chama.
+export const IconFeed = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="18" height="7.5" rx="2" />
+    <rect x="3" y="13.5" width="18" height="7.5" rx="2" />
+    <path d="M6.5 6.75h7" />
+    <path d="M6.5 17.25h7" />
+  </svg>
+);
+
 export const IconEngrenagem = (p) => (
   <svg {...base} {...p}>
     <circle cx="12" cy="12" r="3.2" />

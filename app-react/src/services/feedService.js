@@ -11,6 +11,7 @@
 
 /** @typedef {{ n: number, eu: boolean }} Contagem */
 import { sb } from "../lib/supabase";
+import { TIPOS_DO_FEED } from "../lib/feed";
 
 // ---------- Camada de serviço: Feed ----------
 // A tabela `atividades` só existe depois de rodar o
@@ -87,6 +88,18 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
       "id,user_id,tipo,obra_id,colecao,dados,created_at,repost_de,obras(id,name,tipo,cover_url)"
     )
     .in("user_id", ids)
+    // ---------- só o que a pessoa viu ou está vendo ----------
+    // A lista fechada mora no `lib/feed.js`, com o porquê de cada
+    // exclusão. Ela é aplicada AQUI, e não só na tela, por causa da
+    // paginação: sem o filtro no banco, uma página de 20 podia voltar
+    // com 18 `adicionou` de uma importação em lote e render duas linhas
+    // — o `temMais` continuaria dizendo "tem mais" e o feed andaria aos
+    // trancos. Filtrado no banco, as 20 que voltam são 20 que aparecem.
+    //
+    // O `somenteLeituras` do agrupamento continua valendo por cima: ele
+    // é a guarda para o que não passou por aqui (cache, teste, caminho
+    // novo).
+    .in("tipo", TIPOS_DO_FEED)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limite);
@@ -107,6 +120,13 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
   // esta função DEVOLVE, e não o que a consulta trouxe.
   const pagina = /** @type {EventoDoFeed[]} */ (data || []);
 
+  // ---------- este bloco está DORMENTE, e fica ----------
+  // `repostou` não está mais no `TIPOS_DO_FEED`, então nenhuma linha
+  // desta página tem `repost_de` e o `if` abaixo nunca entra. Não foi
+  // apagado porque o que ele resolve é um problema de BANCO (o auto-join
+  // com RLS que voltava vazio sem erro, medido em produção e explicado
+  // logo acima) — e essa medição é cara de refazer. Custa uma passada
+  // por uma lista que já está na memória.
   const idsDosOriginais = [...new Set(pagina.filter((e) => e.repost_de).map((e) => e.repost_de))];
   if (idsDosOriginais.length) {
     const { data: originais } = await sb

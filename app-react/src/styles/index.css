@@ -6115,9 +6115,11 @@
   .feed-post.releu { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
 
   .feed-acao.on { color: var(--acento); }
-  /* Vermelho já é "curtido" — repostado usa verde, a mesma cor que o
-     resto do app usa para "concluído/positivo" (ver .chip.on.c-finalizado). */
-  .feed-acao-repost.on { color: var(--green); }
+  /* Havia aqui um `.feed-acao-repost.on` em verde — vermelho já é
+     "curtido", e repostado pegava a cor de "concluído/positivo". Saiu
+     com o botão: o feed não carrega mais `repostou` (ver
+     `TIPOS_DO_FEED` no lib/feed.js), e uma regra órfã no index.css pesa
+     para TODO MUNDO, inclusive para quem nunca abre o social. */
 
   @media (max-width: 559px) {
     .desktop-only { display: none !important; }

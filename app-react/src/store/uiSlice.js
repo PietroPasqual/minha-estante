@@ -156,21 +156,31 @@ export const criarUiSlice = (set, get) => ({
 
   formAberto: null, // null | obra (editar) | {} (nova)
 
-  // ---------- o Feed está desligado ----------
-  // "feed" era a porta de entrada. Saiu POR ORA, por segurança: a linha
-  // do tempo mostra a atividade de qualquer perfil `publico` (ver
-  // supabase/feed-publico.sql), e `publico` virou o padrão — ou seja,
-  // ela alcançava gente que nunca escolheu aparecer para estranhos.
+  // ---------- o Feed voltou, e o que o trouxe de volta foi o BANCO ----------
+  // "feed" era a porta de entrada e saiu por segurança: a linha do tempo
+  // mostrava a atividade de qualquer perfil `publico` (ver
+  // supabase/feed-publico.sql), e `publico` virou o padrão — ou seja, ela
+  // alcançava gente que nunca escolheu aparecer para estranhos.
   //
-  // O que saiu foi só o CAMINHO até ela: o `FeedCard` e tudo em volta
-  // continuam no repositório, sem nenhuma porta na navegação. Religar é
-  // devolver os botões e o ramo da HomePage — mas o que fecha o buraco
-  // de verdade é a política do banco, não esta linha (o comentário no
-  // topo de supabase/feed-publico.sql explica).
+  // O comentário que ficou aqui dizia, com todas as letras, que tirar a
+  // tela não fechava o buraco: "o que fecha de verdade é a política do
+  // banco, não esta linha". Foi o que aconteceu — o
+  // supabase/feed-desligado.sql derrubou a política "atividade publica e
+  // publica", e `atividades` voltou ao que o atividades.sql + o
+  // seguidores.sql definem: dono, amigos e seguidores, e nada além.
   //
-  // A estante passa a ser a entrada. "social", "alta" e "perfil" seguem
-  // iguais — "alta" entrou como seção (e não como aba do social) porque
-  // é sobre o app inteiro, e não sobre os seus amigos.
+  // Com o buraco fechado no lugar certo, a porta pôde voltar. E ela
+  // voltou menor: o feed carrega só o que cada um viu ou está vendo —
+  // sem post de texto livre e sem repost (ver `TIPOS_DO_FEED` no
+  // lib/feed.js).
+  //
+  // A ENTRADA continua sendo a estante, e isso é de propósito: o feed
+  // era a porta de entrada antes, e a estante é o que a pessoa vem
+  // fazer aqui. "social", "alta" e "perfil" seguem iguais — "alta"
+  // entrou como seção (e não como aba do social) porque é sobre o app
+  // inteiro, e não sobre os seus amigos. O rótulo dela virou "For you";
+  // o id continua "alta", porque id é endereço (ver `SECOES` no
+  // lib/rota.js).
   secao: "lib",
 
   // Aba interna do perfil. Continua fora da gramática da URL: Perfil e
@@ -207,6 +217,15 @@ export const criarUiSlice = (set, get) => ({
   // O compositor de um post LIVRE (tipo `postou`), sem obra por trás —
   // ver `criarPost` no socialSlice. Só liga/desliga; sem `info` porque,
   // ao contrário da legenda, não nasce de um evento que já aconteceu.
+  //
+  // ---------- hoje ninguém liga este interruptor ----------
+  // O feed voltou carregando só leitura, e `postou` ficou de fora
+  // (`TIPOS_DO_FEED`, no lib/feed.js). Com isso saíram as duas portas: o
+  // botão "No que você está pensando?" do FeedCard e o `?modal=post` da
+  // URL. O campo, a ação e o `NovoPostModal.jsx` continuam aqui — é o
+  // mesmo tratamento que o Feed inteiro recebeu quando FOI desligado, e
+  // pelo mesmo motivo: religar tem de ser devolver linhas, não
+  // reescrever uma tela. Vale igual para `repostarAberto`, logo abaixo.
   novoPostAberto: false,
 
   // O post que está sendo REPOSTADO com citação — mesma forma de

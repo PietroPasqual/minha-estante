@@ -72,8 +72,18 @@ describe("a aba social fora do social", () => {
 // ---------- saneamento, como o `saneiaView` ----------
 describe("valor que veio de fora", () => {
   it("seção que não existe vira a estante", () => {
-    expect(lerRota("?secao=feed").secao).toBe("lib");
     expect(lerRota("?secao=kanban").secao).toBe("lib");
+    expect(lerRota("?secao=perfilzinho").secao).toBe("lib");
+  });
+
+  // ---------- "feed" esteve nos dois lados desta linha ----------
+  // Ele foi seção, saiu quando a tela foi desligada por segurança (e
+  // caía aqui, na estante, que é degradar e não falhar), e voltou quando
+  // o banco fechou o buraco — supabase/feed-desligado.sql. Um
+  // `?secao=feed` guardado no meio do caminho volta a levar ao feed
+  // sozinho.
+  it("`?secao=feed` leva ao feed de novo", () => {
+    expect(lerRota("?secao=feed").secao).toBe("feed");
   });
 
   it("seção ausente vira a estante", () => {
@@ -94,7 +104,19 @@ describe("valor que veio de fora", () => {
   });
 
   it("o saneamento também vale na escrita", () => {
-    expect(escreverRota({ secao: "feed", modal: "inventado" })).toBe("");
+    expect(escreverRota({ secao: "kanban", modal: "inventado" })).toBe("");
+  });
+
+  // ---------- "post" e "repostar" deixaram de ser nomes de camada ----------
+  // As duas telas abriam o compositor de texto livre e o de citar. O feed
+  // voltou carregando só leitura (`TIPOS_DO_FEED`, no lib/feed.js), os
+  // dois tipos sumiram dele e as portas saíram junto — um endereço que
+  // ainda as abrisse deixaria alguém escrever, publicar, e nada apareceria
+  // em lugar nenhum.
+  it("`?modal=post` e `?modal=repostar` viram endereço sem camada", () => {
+    expect(lerRota("?modal=post").modal).toBe(null);
+    expect(lerRota("?modal=repostar").modal).toBe(null);
+    expect(escreverRota({ modal: "post" })).toBe("");
   });
 });
 

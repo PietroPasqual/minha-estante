@@ -37,8 +37,6 @@ const RecomendarModal = lazy(() => adiar(() => import("./features/social/Recomen
 const HistoricoModal = lazy(() => adiar(() => import("./features/estante/HistoricoModal")));
 const LegendaModal = lazy(() => adiar(() => import("./features/estante/LegendaModal")));
 const ComentariosModal = lazy(() => adiar(() => import("./features/social/ComentariosModal")));
-const NovoPostModal = lazy(() => adiar(() => import("./features/social/NovoPostModal")));
-const RepostarModal = lazy(() => adiar(() => import("./features/social/RepostarModal")));
 const RankingModal = lazy(() => adiar(() => import("./features/social/RankingModal")));
 const DenunciarModal = lazy(() => adiar(() => import("./features/social/DenunciarModal")));
 const BloquearModal = lazy(() => adiar(() => import("./features/social/BloquearModal")));
@@ -92,8 +90,6 @@ export default function App() {
   const rankingAberto = useStore((s) => s.rankingAberto);
   const legendaAberto = useStore((s) => s.legendaAberto);
   const comentandoEm = useStore((s) => s.comentandoEm);
-  const novoPostAberto = useStore((s) => s.novoPostAberto);
-  const repostarAberto = useStore((s) => s.repostarAberto);
   const denunciaAberta = useStore((s) => s.denunciaAberta);
   const sessaoLeitura = useStore((s) => s.sessaoLeitura);
   const escolhaFocoAberta = useStore((s) => s.escolhaFocoAberta);
@@ -218,16 +214,17 @@ export default function App() {
               <ComentariosModal />
             </ErrorBoundary>
           )}
-          {novoPostAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharNovoPost()}>
-              <NovoPostModal />
-            </ErrorBoundary>
-          )}
-          {repostarAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharRepostar()}>
-              <RepostarModal />
-            </ErrorBoundary>
-          )}
+          {/* ---------- o compositor e o citar não são mais montados ----------
+              O feed voltou carregando só leitura (ver `TIPOS_DO_FEED` no
+              lib/feed.js), e `postou`/`repostou` deixaram de aparecer
+              nele. Montar as duas telas seria oferecer um caminho que
+              termina no vazio: a pessoa escreve, publica, e o texto não
+              aparece para ninguém.
+
+              `NovoPostModal.jsx` e `RepostarModal.jsx` continuam no
+              repositório, e `criarPost`/`repostar` continuam na loja —
+              o que saiu foi a montagem e o nome na URL (lib/rota.js).
+              Religar é devolver estas linhas. */}
           {denunciaAberta && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharDenuncia()}>
               <DenunciarModal />

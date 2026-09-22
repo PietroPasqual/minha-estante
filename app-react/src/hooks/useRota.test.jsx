@@ -104,9 +104,18 @@ describe("a URL de entrada", () => {
   });
 
   it("seção inventada cai na estante", () => {
-    irPara("/?secao=feed");
+    irPara("/?secao=kanban");
     render(<Bancada />);
     expect(useStore.getState().secao).toBe("lib");
+  });
+
+  // O "feed" era o exemplo de seção inventada enquanto a tela estava
+  // desligada. Voltou a ser uma seção de verdade (ver `SECOES` no
+  // lib/rota.js), e agora é ele que prova o caminho feliz.
+  it("`?secao=feed` abre o feed", () => {
+    irPara("/?secao=feed");
+    render(<Bancada />);
+    expect(useStore.getState().secao).toBe("feed");
   });
 
   // ---------- o Guia da primeira visita sobrevive ----------
