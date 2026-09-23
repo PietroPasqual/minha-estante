@@ -30,13 +30,16 @@ rodando de verdade.
 createdb estanty_sonda
 supabase/instalacao/instalar.sh "postgres://…/estanty_sonda"
 
-# 2. o que o Supabase faz por padrão com os papéis — sem isto o teste
-#    mediria o GRANT em vez da política
+# 2. o schema `auth`, que no Supabase já vem aberto aos dois papéis.
+#    O de `public` NÃO entra aqui: o prelúdio já traz os privilégios
+#    padrão do Supabase, e a instalação já revoga o que o projeto revoga
+#    (definer-privilegio-minimo.sql). A versão anterior deste passo dava
+#    `select, insert, update, delete on all tables` a anon e
+#    authenticated, e isso DESFAZIA os revokes de `buscas` e `midias` —
+#    a sonda mediria um banco mais aberto que produção.
 psql "$URL" -c "
-  grant usage on schema public, auth to anon, authenticated;
-  grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+  grant usage on schema auth to anon, authenticated;
   grant execute on all functions in schema auth to anon, authenticated;"
-psql "$URL" -f supabase/fechar-anon.sql   # e o que o projeto revoga depois
 
 # 3. o auth.uid() do prelúdio lê `request.jwt.claim.sub`; o PostgREST 12
 #    publica `request.jwt.claims` (JSON). Aceite os dois:
@@ -47,14 +50,25 @@ psql "$URL" -c "
       nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub'
     )::uuid \$\$;"
 
-# 4. as duas contas, direto nas tabelas (aqui não há GoTrue)
+# 4. as duas contas, direto nas tabelas (aqui não há GoTrue), o token do
+#    link de A (sem ele o bloco 3 não mede nada) e UMA linha de cache —
+#    sem linha em `buscas`, "B lista os termos" passaria por não haver
+#    termo, e não pela regra
 psql "$URL" -c "
   insert into auth.users (id) values
     ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
     ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') on conflict do nothing;
   insert into public.perfis (user_id, display_name, username) values
     ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','Sonda A','sondaa'),
-    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','Sonda B','sondab') on conflict do nothing;"
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','Sonda B','sondab') on conflict do nothing;
+  insert into public.perfis_share (user_id, share_enabled)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false) on conflict do nothing;
+  insert into public.midias (id, titulo, ids_externos, total) values
+    ('e0000000-0000-0000-0000-000000000001','Berserk','{\"anilist\":\"30002\"}',374)
+    on conflict do nothing;
+  insert into public.buscas (termo, tipo, midias) values
+    ('termo que alguem procurou','manga','{e0000000-0000-0000-0000-000000000001}')
+    on conflict do nothing;"
 
 # 5. PostgREST na 3001, o gateway daqui na 3000, e a sonda contra ele
 export JWT_SECRET="qualquer-coisa-com-mais-de-32-caracteres-aqui-ok"
@@ -68,7 +82,22 @@ export SONDA_B_EMAIL=sonda-b@exemplo.test SONDA_B_SENHA=x
 node supabase/sondar-rls.mjs
 ```
 
+## Medido em 23/09/2026
+
+Com o PostgREST 12.2.3 e o banco montado pela `ordem.txt`: **48 sondas,
+0 portas abertas** (1 não medida: a conversa privada, que pede uma
+terceira conta). O mesmo roteiro num banco montado SEM os arquivos da
+revisão de 23/09 acusou **9 portas** — as sete RPCs de escrita
+compartilhada chamáveis pelo `anon`, a listagem de `buscas` e a leitura de
+`vezes_buscada`. Duas daquelas RPCs (`vincular_midia`, `registrar_busca`)
+passavam sem medir antes: a sonda as chamava com argumentos que não
+existem, e o 404 contava como "fechado".
+
 ## O que este ambiente NÃO reproduz
+
+- **O Storage.** O gateway só encaminha `/auth/v1` e `/rest/v1`; a sonda
+  "anon lista o balde de capas" recebe 404 e passa sem medir. Ela só
+  mede de verdade contra o Supabase.
 
 - **O GoTrue.** Senha, confirmação por email e expiração de token não
   existem aqui — o gateway assina um JWT para qualquer senha. A sonda

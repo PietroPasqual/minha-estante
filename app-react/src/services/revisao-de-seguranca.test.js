@@ -31,6 +31,7 @@ const NOVOS = [
   "buscas-so-pela-funcao.sql",
   "catalogo-com-fronteira.sql",
   "metricas-com-limite.sql",
+  "nao-lidas-sem-bloqueado.sql",
   "definer-privilegio-minimo.sql",
   "unaccent-fora-do-public.sql",
 ];
@@ -247,6 +248,33 @@ describe("o que não pode voltar", () => {
         );
       }
     }
+  });
+});
+
+// ---------- reexecutar arquivo antigo não reabre o que fechou ----------
+// O `bloqueio.sql` está na ordem ANTES da revisão e recria as duas
+// funções. Se ele trouxesse as versões antigas, rodá-lo de novo em
+// produção reabriria o oráculo de amizade e o e-mail, sem erro nenhum.
+describe("o bloqueio.sql já traz as versões endurecidas", () => {
+  const bloqueio = semComentario(ler(SQL, "bloqueio.sql"));
+  const corpo = (nome) => {
+    const i = bloqueio.indexOf(`create or replace function public.${nome}(`);
+    expect(i, `${nome} sumiu do bloqueio.sql`).toBeGreaterThan(-1);
+    return bloqueio.slice(i, bloqueio.indexOf("$$;", i));
+  };
+
+  it("atividade_visivel_para só responde por quem pergunta", () => {
+    const f = corpo("atividade_visivel_para");
+    expect(f).toContain("quem = auth.uid()");
+    expect(f).toContain("not public.ha_bloqueio");
+    expect(f).toMatch(/set search_path = ''/);
+  });
+
+  it("buscar_por_nick não toca no e-mail", () => {
+    const f = corpo("buscar_por_nick");
+    expect(f).not.toMatch(/email/i);
+    expect(f).not.toMatch(/auth\.users/);
+    expect(f).toMatch(/set search_path = ''/);
   });
 });
 

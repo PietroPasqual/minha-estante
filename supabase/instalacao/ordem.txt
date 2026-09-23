@@ -231,6 +231,9 @@ limites-de-uso.sql
 buscas-so-pela-funcao.sql
 catalogo-com-fronteira.sql
 metricas-com-limite.sql
+# costura o bloqueio na contagem de não lidas, que o bloqueio.sql deixou
+# de fora — por isso também depois dele
+nao-lidas-sem-bloqueado.sql
 definer-privilegio-minimo.sql
 unaccent-fora-do-public.sql
 

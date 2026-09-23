@@ -318,7 +318,9 @@ order by 2, 1;
 -- ---------- para desfazer ----------
 -- Os grants voltam com `grant execute on function <f> to anon` nas que
 -- se quiser reabrir (não recomendado). Os corpos antigos das quatro
--- funções recriadas estão em `bloqueio.sql` (atividade_visivel_para,
--- buscar_por_nick) e `esquema-atual.sql` (estante_publica,
--- resumo_publico). O search_path antigo:
+-- funções recriadas: `atividade_visivel_para` e `buscar_por_nick` no
+-- `bloqueio.sql` ANTERIOR a esta revisão (o atual já traz as versões
+-- novas) — `git show d93c11e:supabase/bloqueio.sql`, seções 5.3 e 5.4;
+-- `estante_publica` e `resumo_publico` no `esquema-atual.sql`. O
+-- search_path antigo:
 --   alter function public.<f> set search_path = 'public';

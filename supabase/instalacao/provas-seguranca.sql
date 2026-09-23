@@ -30,6 +30,7 @@
 --                 envia
 --    7. DEFINER   a matriz de quem executa o quê, o search_path, e os
 --                 dois oráculos fechados (atividade e e-mail)
+--    8. BLOQUEIO  a contagem de não lidas não conta quem foi bloqueado
 -- ============================================================
 
 begin;
@@ -702,6 +703,44 @@ begin
     raise exception '7: buscar_por_nick devolveu parte do e-mail';
   end if;
   reset role;
+end $$;
+
+-- ============================================================
+--  8) BLOQUEIO — a contagem de não lidas não conta quem foi bloqueado
+-- ============================================================
+-- Por último, de propósito: bloquear apaga a amizade A–C, que as
+-- seções acima usam.
+do $$
+declare
+  a uuid := 'aaaaaaaa-0000-0000-0000-00000000000a';
+  c uuid := 'cccccccc-0000-0000-0000-00000000000c';
+  g uuid := '90000000-0000-0000-0000-000000000001';
+  n bigint;
+begin
+  -- C escreve para A na conversa e no grupo dos dois (como dono do
+  -- banco: é a isca, não o que se prova)
+  insert into public.mensagens (de, para, texto) values (c, a, 'nao-lida-de-C');
+  insert into public.grupo_mensagens (grupo_id, de, texto) values (g, c, 'nao-lida-no-grupo');
+
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', a::text, true);
+
+  select count(*) into n from public.nao_lidas() where tipo = 'amigo' and alvo_id = c;
+  if n <> 1 then raise exception '8: antes do bloqueio, a conversa com C não aparecia como não lida'; end if;
+  select count(*) into n from public.nao_lidas() where tipo = 'grupo' and alvo_id = g;
+  if n <> 1 then raise exception '8: antes do bloqueio, o grupo não aparecia como não lido'; end if;
+
+  perform public.bloquear(c);
+
+  select count(*) into n from public.nao_lidas() where tipo = 'amigo' and alvo_id = c;
+  if n <> 0 then raise exception '8: a conversa com quem A bloqueou continuou acendendo o selo'; end if;
+  select coalesce(sum(quantas), 0) into n from public.nao_lidas() where tipo = 'grupo' and alvo_id = g;
+  if n <> 0 then raise exception '8: o grupo contou % mensagem(ns) de quem A bloqueou', n; end if;
+
+  -- e o bloqueio não expulsou ninguém do grupo (decisão do bloqueio.sql)
+  reset role;
+  select count(*) into n from public.grupo_membros where grupo_id = g and user_id in (a, c);
+  if n <> 2 then raise exception '8: o bloqueio tirou alguém do grupo'; end if;
 end $$;
 
 -- Em stdout, e não como NOTICE: é esta linha que o

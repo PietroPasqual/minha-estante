@@ -34,9 +34,10 @@ que cada um imprime no fim (o "Esperado" está escrito no próprio arquivo):
 | 2 | `supabase/buscas-so-pela-funcao.sql` | tira o SELECT direto de `buscas` | `politicas 0`, `logado_le false`, `cache_le true`, `termos_guardados` igual ao de antes |
 | 3 | `supabase/catalogo-com-fronteira.sql` | catálogo e cache com fronteira | `indices_por_classe 2`, `anon_executa 0`, `logado_executa 5`, `telemetria_legivel false` |
 | 4 | `supabase/metricas-com-limite.sql` | visitas deduplicadas e com teto | `anon_visita false`, `anon_share true` |
-| 5 | `supabase/definer-privilegio-minimo.sql` | a matriz de grants + `search_path` | nenhuma linha `nao_classificada`; `anon_executa` só nas 6 "visitante" |
-| 6 | `supabase/storage-sem-listagem.sql` | leitura pela API só da própria pasta | `leituras_sem_pasta 0` nos três baldes |
-| 7 | `supabase/unaccent-fora-do-public.sql` | move a extensão se nada depender dela | `schema_atual = extensions` (ou aviso dizendo o que depende) |
+| 5 | `supabase/nao-lidas-sem-bloqueado.sql` | "não lidas" não conta quem foi bloqueado | `costurada true`, `anon_executa false` |
+| 6 | `supabase/definer-privilegio-minimo.sql` | a matriz de grants + `search_path` | nenhuma linha `nao_classificada`; `anon_executa` só nas 6 "visitante" |
+| 7 | `supabase/storage-sem-listagem.sql` | leitura pela API só da própria pasta | `leituras_sem_pasta 0` nos três baldes |
+| 8 | `supabase/unaccent-fora-do-public.sql` | move a extensão se nada depender dela | `schema_atual = extensions` (ou aviso dizendo o que depende) |
 
 Depois do passo 3, rode (só leitura) a consulta "as linhas que o defeito
 do MAL/TMDB pode ter juntado", que está no fim do
@@ -45,7 +46,7 @@ pessoas guardaram obras de classes diferentes (anime e mangá, filme e
 série). **Nenhuma é separada automaticamente**: decidir qual obra cada
 pessoa quis exige a fonte.
 
-**Se o passo 5 listar alguma função `nao_classificada`:** é uma função
+**Se o passo 6 listar alguma função `nao_classificada`:** é uma função
 `security definer` que existe em produção e não no repositório. Não é
 erro do arquivo; é uma pergunta aberta — classifique-a na matriz do
 `definer-privilegio-minimo.sql` e rode de novo.
@@ -53,8 +54,14 @@ erro do arquivo; é uma pergunta aberta — classifique-a na matriz do
 **A sonda de RLS do CI** (`supabase/sondar-rls.mjs`, job "Sonda de RLS")
 ganhou três sondas desta revisão: "B lista os termos do cache", "B lê a
 telemetria de busca do catálogo" e "anon lista o balde de capas". Elas
-ficam **vermelhas até os passos 2, 3 e 6 rodarem em produção**, e é o
+ficam **vermelhas até os passos 2, 3 e 7 rodarem em produção**, e é o
 certo: são portas que continuam abertas lá até lá.
+
+A sonda foi rodada de ponta a ponta com PostgREST 12.2.3 de verdade
+(`supabase/sonda-local/`): banco montado pela `ordem.txt` = **48 sondas,
+0 portas abertas**; o mesmo banco sem os arquivos desta revisão = **9
+portas abertas** acusadas. A de Storage só mede contra o Supabase real
+(o gateway local não encaminha `/storage`).
 
 ### Desfazer
 
@@ -67,7 +74,8 @@ exatos. Resumo:
 | `buscas-so-pela-funcao.sql` | `grant select on public.buscas to authenticated` + recriar a política (não recomendado) |
 | `catalogo-com-fronteira.sql` | rodar de novo as funções de `midias-tmdb.sql` e `busca-cache.sql`; recriar os índices antigos; `grant select on public.midias to authenticated` |
 | `metricas-com-limite.sql` | colar as duas `registrar_visita*` do `esquema-atual.sql` |
-| `definer-privilegio-minimo.sql` | corpos antigos em `bloqueio.sql` e `esquema-atual.sql`; `alter function ... set search_path = 'public'` |
+| `nao-lidas-sem-bloqueado.sql` | rodar de novo a `nao_lidas` do `nao-lidas.sql` |
+| `definer-privilegio-minimo.sql` | corpos antigos no `bloqueio.sql` de antes da revisão (`git show d93c11e:supabase/bloqueio.sql`) e no `esquema-atual.sql`; `alter function ... set search_path = 'public'` |
 | `storage-sem-listagem.sql` | recriar as três políticas "leitura pública" |
 | `unaccent-fora-do-public.sql` | `alter extension unaccent set schema public` |
 
@@ -235,6 +243,11 @@ Nenhuma cor, fonte ou regra de CSS nova.
 - `atividade_visivel_para` só responde por quem pergunta (era um
   oráculo de "Fulano é amigo de Beltrano?").
 - `buscar_por_nick` não devolve mais o começo do e-mail.
+- As duas também estão endurecidas no próprio `bloqueio.sql`: reexecutar
+  aquele arquivo não reabre nada (provado: reexecutado sobre o banco
+  migrado, as provas continuam passando).
+- `nao_lidas()` não conta mais mensagem de quem você bloqueou (o selo
+  acendia para conversa que a pessoa não consegue abrir).
 - `estante_publica` e `resumo_publico` não mostram obra arquivada (como
   a `colecao_publica` e o próprio `EstantePublica.jsx` já diziam).
 
@@ -258,7 +271,7 @@ presa à pasta do `auth.uid()` — nada foi afrouxado.
 - `politicas-faltantes.sql` não recria mais a leitura de `buscas`.
 - `sondar-rls.mjs`: duas sondas anon chamavam RPC com argumentos que não
   existem (404 contava como "fechado") — agora medem.
-- Testes: `instalacao/provas-seguranca.sql` (7 blocos, testado por
+- Testes: `instalacao/provas-seguranca.sql` (8 blocos, testado por
   mutação: cada correção revertida faz uma prova falhar),
   `revisao-de-seguranca.test.js` (matriz × RPCs do app, sem banco),
   `email-nao-confirmado.test.jsx`, `authService.test.js`, e casos novos
@@ -291,7 +304,7 @@ Todas com `search_path = ''` depois desta revisão.
 | `denunciar(...)` | logado | A | perfis, obras, mensagens, grupos | denuncias | sim | 10/h (já existia) | mantida |
 | `criar_grupo(...)` | logado | A | amizades | grupos, grupo_membros | sim | não | mantida |
 | `marcar_lida(text, uuid)` | logado | B | — | conversas_lidas | sim | — | mantida (tem política própria; pode virar invoker) |
-| `nao_lidas()` | logado | B | mensagens, grupo_mensagens, conversas_lidas | — | sim | — | mantida (ver riscos) |
+| `nao_lidas()` | logado | B | mensagens, grupo_mensagens, conversas_lidas, bloqueios | — | sim | — | **não conta bloqueado** (`nao-lidas-sem-bloqueado.sql`) |
 | `estante_do_perfil(uuid)` | logado | A | obras, obras_notas (públicas) | — | via pode_ver_estante | — | mantida |
 | `lista_do_perfil` / `listas_do_perfil` | logado | A | colecoes, obras | — | via pode_ver_estante | — | mantidas |
 | `estatisticas_publicas(uuid, text)` | logado | A | leituras, obras | — | via pode_ver_estante | — | mantida |
@@ -361,16 +374,20 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
    estão até alguém decidir (consulta no fim do `catalogo-com-fronteira.sql`).
 4. **`nick_disponivel` e `buscar_por_nick`** respondem se um @nick existe
    — é o recurso. Sem limite por conta (o primeiro roda sem sessão).
-5. **`nao_lidas()`** conta mensagem de grupo de quem você bloqueou
-   (a política de leitura esconde, a contagem não). Só número; pode
-   virar invoker numa mudança própria.
+5. ~~`nao_lidas()` contava mensagem de quem você bloqueou~~ — corrigido
+   em `nao-lidas-sem-bloqueado.sql`, com prova (seção 8 do
+   `provas-seguranca.sql`).
 6. **Contadores de visita** continuam aproximados: 30/h por link público
    é o teto, não uma deduplicação.
 7. **Sem CAPTCHA** até a mudança de código da seção 2.4.
-8. **Reexecutar arquivo antigo** (`bloqueio.sql`, `esquema-atual.sql`,
-   `busca-cache.sql`, `midias-tmdb.sql`) recria as versões anteriores das
-   funções. A `ordem.txt` e o `revisao-de-seguranca.test.js` documentam e
-   cobram a ordem; as provas pegam a regressão num banco de teste.
+8. **Reexecutar arquivo antigo** — o `bloqueio.sql` já traz as versões
+   endurecidas (e um teste cobra isso). Os que continuam recriando
+   versões antigas são os HISTÓRICOS, fora da instalação:
+   `esquema-atual.sql` (retrato gerado, não se edita à mão),
+   `busca-cache.sql`, `midias-tmdb.sql`, `nao-lidas.sql`. Rodar um deles
+   em produção depois desta revisão exige rodar de novo o arquivo
+   correspondente da seção 1; as provas pegam a regressão num banco de
+   teste.
 
 ---
 
