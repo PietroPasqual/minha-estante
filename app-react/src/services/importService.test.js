@@ -174,6 +174,15 @@ describe("o que o catálogo compartilhado completa", () => {
     expect(criarObra.mock.calls[0][0].cover_url).toBe("do-catalogo.jpg");
   });
 
+  // O cache é escrito por qualquer conta: uma escolha adulterada não
+  // pode pôr a capa de OUTRA obra na estante de quem importou.
+  it("linha do catálogo de outra obra não completa nada", async () => {
+    catalogo({ titulo: "Uma Obra Diferente", total: 99999, capa_url: "de-outra-obra.jpg" });
+    await importarObras([semCapa()], "u1");
+    expect(criarObra.mock.calls[0][0].cover_url).toBeUndefined();
+    expect(criarObra.mock.calls[0][0].last_chapter).toBe(null);
+  });
+
   it("preenche o total que faltava", async () => {
     catalogo({ titulo: "Berserk", total: 374, capa_url: null });
     await importarObras([semCapa()], "u1");

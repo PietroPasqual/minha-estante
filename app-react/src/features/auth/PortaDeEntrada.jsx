@@ -2,6 +2,7 @@ import { useState } from "react";
 import AuthScreen from "./AuthScreen";
 import Apresentacao from "./Apresentacao";
 import { jaEntrouNesteAparelho } from "../../lib/apresentacao";
+import { erroDoLink } from "../../lib/erroAuth";
 
 // ---------- Apresentação ou formulário, dependendo de quem chegou ----------
 // Visitante que nunca entrou neste aparelho vê a apresentação — é a
@@ -31,7 +32,17 @@ export default function PortaDeEntrada() {
   // conta" na apresentação precisa cair no formulário já em cadastro —
   // mandá-lo para "Entrar" faria a pessoa procurar de novo o caminho que
   // ela acabou de escolher.
-  const [porta, setPorta] = useState(inicio);
+  //
+  // ---------- quem chegou por um link de e-mail que falhou ----------
+  // O link de confirmação é aberto, muitas vezes, num aparelho em que a
+  // pessoa nunca entrou. Se ele vence, o Supabase devolve o erro no
+  // endereço — e a apresentação escondia o aviso atrás de um clique. Ela
+  // acabou de criar a conta: vai direto ao formulário, que mostra o
+  // motivo (ver `erroDoLink` no AuthScreen). O "← Voltar" continua,
+  // porque a apresentação existe nesta visita.
+  const [porta, setPorta] = useState(
+    () => inicio || (erroDoLink(window.location.hash, window.location.search) ? "login" : null)
+  );
   if (porta)
     return <AuthScreen modoInicial={porta} aoVoltar={inicio ? undefined : () => setPorta(null)} />;
   return <Apresentacao aoEntrar={setPorta} />;

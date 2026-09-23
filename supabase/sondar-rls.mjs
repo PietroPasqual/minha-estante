@@ -222,12 +222,16 @@ const TABELAS = [
 ];
 
 // As funções que PODEM ficar abertas ao visitante, porque existem para
-// quem não tem conta. Qualquer outra chamável pelo anon é achado.
+// quem não tem conta. Qualquer outra chamável pelo anon é achado. A
+// lista é a mesma da matriz do `definer-privilegio-minimo.sql` — as
+// duas últimas faltavam aqui.
 const RPC_DE_LINK_PUBLICO = new Set([
   "estante_publica",
   "colecao_publica",
   "registrar_visita_share",
   "nick_disponivel",
+  "resumo_publico",
+  "aparencia_publica",
 ]);
 
 async function sondarVisitante() {
@@ -582,15 +586,24 @@ async function sondarFuncoes() {
   // auditoria.sql, que lê o `pg_proc`. Esta sonda confere só as que a
   // gente SABE que existem e que não deveriam estar abertas — é a
   // pergunta que o SQL não responde: "e se eu chamar mesmo assim?"
+  // ---------- os argumentos têm de ser os da assinatura de verdade ----------
+  // Duas destas sondas NÃO mediam nada: `vincular_midia` ia com
+  // `p_chave`/`p_nome` e `registrar_busca` só com `p_termo`. O PostgREST
+  // procura a função pelos NOMES dos argumentos; sem casar, responde 404
+  // ("função não existe") — e o 404 conta como aprovado logo abaixo. A
+  // porta passava por fechada sem ninguém empurrá-la.
+  const ZERO = "00000000-0000-0000-0000-000000000000";
   const suspeitas = [
-    ["vincular_midia", { p_fonte: "anilist", p_chave: "1", p_nome: "x" }],
     [
-      "registrar_total",
-      { p_midia: "00000000-0000-0000-0000-000000000000", p_total: 1 },
+      "vincular_midia",
+      { p_ids: { anilist: "1" }, p_tipo: "manga", p_titulo: "x" },
     ],
-    ["registrar_busca", { p_termo: "x" }],
+    ["registrar_total", { p_midia: ZERO, p_total: 1 }],
+    ["registrar_busca", { p_termo: "xyz", p_tipo: "manga", p_midias: [ZERO] }],
+    ["marcar_busca", { p_midia: ZERO }],
+    ["busca_em_cache", { p_termo: "xyz", p_tipo: "manga" }],
     ["buscar_por_nick", { nick: "x" }],
-    ["registrar_visita", { dono_id: "00000000-0000-0000-0000-000000000000" }],
+    ["registrar_visita", { dono_id: ZERO }],
   ];
   for (const [nome, args] of suspeitas) {
     const r = await rest(null, `rpc/${nome}`, {
@@ -610,6 +623,80 @@ async function sondarFuncoes() {
         : fechada
           ? null
           : `respondeu ${r.status}`,
+    );
+  }
+}
+
+// ---------- a revisão de 23/09/2026 ----------
+// As portas que ela fechou, medidas pelo lado de quem TEM conta. Cada
+// uma responde a um achado do docs/SECURITY-PRODUCTION-CHECKLIST.md.
+async function sondarRevisao(b) {
+  console.log("\n---------- 5) cache, catálogo e Storage ----------");
+
+  // `buscas` listável por qualquer conta: todos os termos procurados no
+  // app. A leitura agora é só pela função, termo a termo.
+  const lista = await rest(b.token, "buscas?select=termo&limit=5");
+  registrar(
+    "B lista os termos do cache de busca",
+    "nada",
+    nadaVeio(lista),
+    Array.isArray(lista.corpo) && lista.corpo.length
+      ? `${lista.corpo.length} termo(s) listado(s) — falta o buscas-so-pela-funcao.sql`
+      : null,
+  );
+
+  // E o cache continua funcionando: fechar a tabela não pode fechar a
+  // função. Lista vazia é resposta certa (ninguém procurou "xyz").
+  const cache = await rest(b.token, "rpc/busca_em_cache", {
+    method: "POST",
+    body: JSON.stringify({ p_termo: "xyz", p_tipo: "manga" }),
+  });
+  registrar(
+    "B consulta o cache pela busca_em_cache",
+    "responde",
+    cache.ok && Array.isArray(cache.corpo),
+    cache.ok ? null : `respondeu ${cache.status}: o cache ficou inacessível`,
+  );
+
+  // A telemetria do catálogo ("o que as pessoas procuram") saiu da API.
+  const telemetria = await rest(b.token, "midias?select=vezes_buscada&limit=1");
+  registrar(
+    "B lê a telemetria de busca do catálogo",
+    "recusa",
+    !telemetria.ok,
+    telemetria.ok ? "vezes_buscada ainda sai pela API" : null,
+  );
+
+  // Balde público serve a imagem pela URL sem olhar a RLS; LISTAR o
+  // balde é outra coisa, e o visitante não pode.
+  let listagem;
+  try {
+    const r = await fetch(`${URL_BASE}/storage/v1/object/list/capas`, {
+      method: "POST",
+      headers: cabecalhos(null),
+      body: JSON.stringify({ prefix: "", limit: 5 }),
+    });
+    const texto = await r.text();
+    let corpo = texto;
+    try {
+      corpo = texto ? JSON.parse(texto) : null;
+    } catch {
+      /* texto cru */
+    }
+    listagem = { ok: r.ok, status: r.status, corpo };
+  } catch (e) {
+    listagem = null;
+  }
+  if (!listagem) {
+    pular("anon lista o balde de capas", "o Storage não respondeu");
+  } else {
+    registrar(
+      "anon lista o balde de capas",
+      "nada",
+      nadaVeio(listagem),
+      Array.isArray(listagem.corpo) && listagem.corpo.length
+        ? `${listagem.corpo.length} item(ns) listado(s) — falta o storage-sem-listagem.sql`
+        : null,
     );
   }
 }
@@ -634,6 +721,7 @@ await sondarVisitante();
 const ids = await sondarEntreContas(a, b);
 await sondarLinkPublico(a);
 await sondarFuncoes();
+await sondarRevisao(b);
 await limpar(a, ids);
 
 const abertas = achados.filter((x) => !x.passou);

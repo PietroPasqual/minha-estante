@@ -1,0 +1,274 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+// ---------- a revisão de segurança de 23/09/2026, sem banco ----------
+// As provas de verdade estão no supabase/instalacao/provas-seguranca.sql,
+// que exige um Postgres (ver instalacao-limpa.test.js). Este arquivo
+// roda em qualquer máquina e guarda as DECISÕES — as que um arquivo novo,
+// ou uma edição distraída, desfaria sem nenhum teste de banco por perto:
+//
+//   - toda RPC que o app chama está na matriz de privilégios;
+//   - as públicas por link continuam públicas (e só elas);
+//   - nenhum arquivo da instalação recria a listagem de `buscas` nem a
+//     do Storage;
+//   - as migrações novas não apagam dado;
+//   - `buscas` não ganhou `user_id`.
+
+const RAIZ = join(import.meta.dirname, "..", "..", "..");
+const SQL = join(RAIZ, "supabase");
+const SRC = join(RAIZ, "app-react", "src");
+const ler = (...p) => readFileSync(join(...p), "utf8");
+
+const ordem = ler(SQL, "instalacao", "ordem.txt")
+  .split("\n")
+  .map((l) => l.trim())
+  .filter((l) => l && !l.startsWith("#"));
+
+const NOVOS = [
+  "limites-de-uso.sql",
+  "buscas-so-pela-funcao.sql",
+  "catalogo-com-fronteira.sql",
+  "metricas-com-limite.sql",
+  "definer-privilegio-minimo.sql",
+  "unaccent-fora-do-public.sql",
+];
+const MIGRACOES = [...NOVOS, "storage-sem-listagem.sql"];
+
+// Tira os comentários `--` para as regras olharem só o SQL que roda: os
+// cabeçalhos citam de propósito o que NÃO se faz ("drop table",
+// "using (true)"), e isso não pode contar como se fizesse.
+const semComentario = (texto) =>
+  texto
+    .split("\n")
+    .map((l) => l.replace(/--.*$/, ""))
+    .join("\n");
+
+const matriz = semComentario(ler(SQL, "definer-privilegio-minimo.sql"));
+const classeNaMatriz = (nome) => {
+  const m = matriz.match(new RegExp(`\\('public\\.${nome}\\([^']*\\)',\\s*'(\\w+)'\\)`));
+  return m ? m[1] : null;
+};
+
+// As seis que existem para quem NÃO tem conta. Fechar uma delas quebra o
+// link público ou o cadastro, e o sintoma aparece longe daqui.
+const PUBLICAS = [
+  "estante_publica",
+  "colecao_publica",
+  "resumo_publico",
+  "aparencia_publica",
+  "registrar_visita_share",
+  "nick_disponivel",
+];
+
+// As INVOKER que o app chama: dependem da RLS, e estão num bloco próprio
+// do definer-privilegio-minimo.sql (perdem o `anon`, ficam com o logado).
+const INVOKER = ["contagens_do_feed", "resumo_dos_amigos", "ultima_obra_de_cada"];
+
+function arquivosJs(dir) {
+  const saida = [];
+  for (const nome of readdirSync(dir)) {
+    const caminho = join(dir, nome);
+    if (statSync(caminho).isDirectory()) saida.push(...arquivosJs(caminho));
+    else if (/\.jsx?$/.test(nome) && !/\.test\.jsx?$/.test(nome)) saida.push(caminho);
+  }
+  return saida;
+}
+
+const rpcsDoApp = [
+  ...new Set(
+    arquivosJs(SRC).flatMap((f) =>
+      [...readFileSync(f, "utf8").matchAll(/\.rpc\(\s*["'](\w+)["']/g)].map((m) => m[1])
+    )
+  ),
+].sort();
+
+describe("a ordem de instalação", () => {
+  it.each(NOVOS)("%s está na ordem", (arquivo) => {
+    expect(ordem).toContain(arquivo);
+  });
+
+  // Três deles recriam funções que o bloqueio.sql costura; rodar antes
+  // faria o bloqueio.sql recriar as versões antigas por cima.
+  it("vêm depois do bloqueio.sql e antes do último passo", () => {
+    const bloqueio = ordem.indexOf("bloqueio.sql");
+    const ultimo = ordem.indexOf("rls-uma-vez-por-consulta.sql");
+    for (const a of NOVOS) {
+      expect(ordem.indexOf(a), `${a} fora de lugar`).toBeGreaterThan(bloqueio);
+      expect(ordem.indexOf(a), `${a} fora de lugar`).toBeLessThan(ultimo);
+    }
+  });
+
+  it("o limite de uso vem antes de quem o chama; a matriz, depois de quem recria", () => {
+    const i = (a) => ordem.indexOf(a);
+    expect(i("limites-de-uso.sql")).toBeLessThan(i("catalogo-com-fronteira.sql"));
+    expect(i("limites-de-uso.sql")).toBeLessThan(i("metricas-com-limite.sql"));
+    expect(i("definer-privilegio-minimo.sql")).toBeGreaterThan(i("catalogo-com-fronteira.sql"));
+    expect(i("definer-privilegio-minimo.sql")).toBeGreaterThan(i("metricas-com-limite.sql"));
+  });
+
+  it("a instalação roda as provas de segurança", () => {
+    const teste = ler(SRC, "services", "instalacao-limpa.test.js");
+    expect(teste).toContain("provas-seguranca.sql");
+    const provas = ler(SQL, "instalacao", "provas-seguranca.sql");
+    expect(provas.trim().endsWith("rollback;"), "as provas têm de terminar em rollback").toBe(true);
+  });
+});
+
+describe("a matriz das RPCs", () => {
+  it("a leitura das chamadas do app está funcionando", () => {
+    expect(rpcsDoApp.length).toBeGreaterThan(20);
+    expect(rpcsDoApp).toContain("busca_em_cache");
+  });
+
+  // Uma RPC nova sem classificação é a próxima `atividade_visivel_para`:
+  // nasce com o EXECUTE que o Supabase dá a todo mundo, e ninguém decidiu.
+  it.each(rpcsDoApp)("%s está classificada", (nome) => {
+    const classe = classeNaMatriz(nome);
+    expect(
+      classe !== null || INVOKER.includes(nome),
+      `"${nome}" é chamada pelo app e não está no definer-privilegio-minimo.sql — decida quem pode chamá-la`
+    ).toBe(true);
+  });
+
+  it.each(PUBLICAS)("%s continua aberta ao visitante", (nome) => {
+    expect(classeNaMatriz(nome)).toBe("visitante");
+  });
+
+  it("só as seis são do visitante", () => {
+    const visitantes = [...matriz.matchAll(/\('public\.(\w+)\([^']*\)',\s*'visitante'\)/g)].map(
+      (m) => m[1]
+    );
+    expect(visitantes.sort()).toEqual([...PUBLICAS].sort());
+  });
+
+  // As de escrita compartilhada são só de quem tem conta.
+  it.each([
+    "registrar_total",
+    "registrar_busca",
+    "marcar_busca",
+    "vincular_midia",
+    "registrar_visita",
+    "busca_em_cache",
+  ])("%s é só de quem tem conta", (nome) => {
+    expect(classeNaMatriz(nome)).toBe("logado");
+  });
+
+  // Rodar o fechar-anon.sql de novo não pode fechar nenhuma das seis.
+  it("o fechar-anon.sql poupa as seis", () => {
+    const fechar = semComentario(ler(SQL, "fechar-anon.sql"));
+    const lista = fechar.match(/precisam_do_visitante text\[\] := array\[([\s\S]*?)\]/);
+    expect(lista).toBeTruthy();
+    for (const nome of PUBLICAS) expect(lista[1], `${nome} ficaria fechada`).toContain(`'${nome}'`);
+  });
+
+  // search_path vazio em toda definer criada pelas migrações novas.
+  it("toda security definer nova tem search_path vazio", () => {
+    for (const a of MIGRACOES) {
+      const texto = semComentario(ler(SQL, a));
+      const funcoes = texto.split(/create or replace function/i).slice(1);
+      for (const f of funcoes) {
+        if (!/security definer/i.test(f.split("$function$")[0])) continue;
+        const nome = f.match(/^\s*([\w.]+)/)[1];
+        expect(f.split("$function$")[0], `${a}: ${nome} sem search_path vazio`).toMatch(
+          /set search_path = ''/
+        );
+      }
+    }
+  });
+});
+
+describe("o que não pode voltar", () => {
+  // O `using (true)` de `buscas` só pode existir no arquivo histórico
+  // (busca-cache.sql, fora da instalação). Nenhum arquivo DA ORDEM o
+  // recria.
+  it("nenhum arquivo da instalação recria a leitura aberta de buscas", () => {
+    for (const a of ordem) {
+      const texto = semComentario(ler(SQL, a));
+      expect(
+        /create policy[^;]*on public\.buscas/i.test(texto),
+        `${a} cria política em public.buscas — a leitura é só pela busca_em_cache`
+      ).toBe(false);
+    }
+  });
+
+  it("nenhum arquivo dá SELECT direto em buscas", () => {
+    for (const a of [...ordem, "storage-sem-listagem.sql"]) {
+      const texto = semComentario(ler(SQL, a));
+      expect(/grant[^;]*select[^;]*on public\.buscas/i.test(texto), a).toBe(false);
+    }
+  });
+
+  // É um cache GLOBAL: o dia em que ganhar dono vira histórico de busca
+  // por pessoa, que é justamente o que o app não coleta.
+  it("buscas não ganhou user_id", () => {
+    for (const a of MIGRACOES) {
+      const texto = semComentario(ler(SQL, a));
+      expect(/alter table public\.buscas[^;]*add column/i.test(texto), a).toBe(false);
+    }
+    expect(ler(SQL, "esquema-atual.sql")).not.toMatch(
+      /create table if not exists public\.buscas \([^)]*user_id/
+    );
+  });
+
+  it("o Storage não volta a permitir listar o balde inteiro", () => {
+    for (const a of ["storage-completo.sql", "storage-sem-listagem.sql"]) {
+      const texto = semComentario(ler(SQL, a));
+      const leituras = [
+        ...texto.matchAll(/create policy "[^"]+"\s+on storage\.objects for select[^;]*;/gi),
+      ];
+      expect(leituras.length, a).toBe(3);
+      for (const [p] of leituras) expect(p, `${a}: ${p}`).toMatch(/foldername\(name\)\)\[1\]/);
+    }
+  });
+
+  // Toda migração desta revisão é aditiva: não apaga linha de tabela do
+  // app, não trunca, não derruba tabela nem coluna. A faxina que existe é
+  // em `interno` (contadores de limite, sal do dia), que é da própria
+  // revisão.
+  it.each(MIGRACOES)("%s não apaga dado do app", (a) => {
+    const texto = semComentario(ler(SQL, a));
+    // `truncate` de tabela do app (o `revoke ... truncate on` é o
+    // contrário disso, e a temporária da matriz não é dado de ninguém)
+    expect(texto).not.toMatch(/\btruncate\s+(table\s+)?(only\s+)?(public|auth|storage)\./i);
+    expect(texto).not.toMatch(/delete\s+from\s+public\./i);
+    expect(texto).not.toMatch(/drop\s+table/i);
+    expect(texto).not.toMatch(/drop\s+column/i);
+  });
+
+  // Apagar a conta leva junto o que é da pessoa (ver EXCLUSAO-DE-CONTA.md).
+  it("toda coluna de dono nas tabelas internas cascateia ou anula", () => {
+    for (const a of MIGRACOES) {
+      const texto = semComentario(ler(SQL, a));
+      for (const m of texto.matchAll(/references auth\.users\(id\)([^,\n]*)/g)) {
+        expect(m[1], `${a}: referência a auth.users sem on delete`).toMatch(
+          /on delete (cascade|set null)/
+        );
+      }
+    }
+  });
+});
+
+describe("a sonda de RLS mede de verdade", () => {
+  // Sem os comentários: eles citam, de propósito, os argumentos errados
+  // que a sonda usava.
+  const sonda = ler(SQL, "sondar-rls.mjs")
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("//"))
+    .join("\n");
+
+  // Com o argumento errado, o PostgREST responde 404 e a sonda contava
+  // como "não existe" — aprovada sem medir.
+  it("as RPCs são chamadas com os nomes de argumento reais", () => {
+    expect(sonda).toMatch(/"vincular_midia",\s*\{\s*p_ids:/);
+    expect(sonda).toMatch(/"registrar_busca",\s*\{\s*p_termo:[^}]*p_midias:/);
+    expect(sonda).not.toMatch(/p_chave|p_nome/);
+  });
+
+  it("mede o cache, a telemetria e a listagem do Storage", () => {
+    expect(sonda).toContain("B lista os termos do cache de busca");
+    expect(sonda).toContain("B consulta o cache pela busca_em_cache");
+    expect(sonda).toContain("anon lista o balde de capas");
+  });
+});

@@ -28,6 +28,8 @@ trinta e três seções para descobrir o que sobrou.
 |---|---|---|
 | **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) — conferido em 10/09: os seis continuam faltando |
 | **Proteção contra senha vazada** | você (painel) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão |
+| **Rodar os 7 SQL da revisão de segurança de 23/09** | você (editor do painel) | [docs/SECURITY-PRODUCTION-CHECKLIST.md, seção 1](docs/SECURITY-PRODUCTION-CHECKLIST.md) — na ordem, conferindo o relatório de cada um; até lá, três sondas novas do CI ficam vermelhas de propósito |
+| **SMTP próprio, e só então "Confirm email"** | você (painel) | [checklist, seção 2](docs/SECURITY-PRODUCTION-CHECKLIST.md) — o app já trata a conta não confirmada; o CAPTCHA NÃO pode ser ligado antes da mudança de código |
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mensagemDeAuth } from "./erroAuth";
+import { mensagemDeAuth, ehEmailNaoConfirmado, erroDoLink } from "./erroAuth";
 
 describe("o erro do Auth em português", () => {
   // ---------- o caso que motivou o arquivo ----------
@@ -102,5 +102,56 @@ describe("o erro do Auth em português", () => {
 
   it("aceita string crua também", () => {
     expect(mensagemDeAuth("Invalid login credentials")).toMatch(/incorretos/i);
+  });
+});
+
+// ---------- "Confirm email" ligado: o estado entre o cadastro e o clique ----------
+describe("e-mail ainda não confirmado", () => {
+  it("reconhece pelo código, que é o sinal preciso", () => {
+    expect(ehEmailNaoConfirmado({ code: "email_not_confirmed", message: "qualquer" })).toBe(true);
+  });
+
+  it("e pela frase, quando o código não vem", () => {
+    expect(ehEmailNaoConfirmado(new Error("Email not confirmed"))).toBe(true);
+    expect(ehEmailNaoConfirmado("Email not confirmed")).toBe(true);
+  });
+
+  it("não confunde com senha errada nem com nada", () => {
+    expect(ehEmailNaoConfirmado(new Error("Invalid login credentials"))).toBe(false);
+    expect(ehEmailNaoConfirmado(null)).toBe(false);
+    expect(ehEmailNaoConfirmado({})).toBe(false);
+  });
+
+  it("a frase traduzida continua a mesma", () => {
+    expect(mensagemDeAuth({ code: "email_not_confirmed", message: "Email not confirmed" })).toBe(
+      "Confirme seu e-mail pelo link que enviamos antes de entrar."
+    );
+  });
+});
+
+describe("o link do e-mail que voltou com erro", () => {
+  it("link vencido, no fragmento (fluxo implícito)", () => {
+    const f = erroDoLink(
+      "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired",
+      ""
+    );
+    expect(f).toMatch(/expirou ou já foi usado/);
+  });
+
+  it("link vencido, na busca (fluxo PKCE)", () => {
+    expect(erroDoLink("", "?error=access_denied&error_code=otp_expired")).toMatch(/expirou/);
+  });
+
+  it("outro erro do Auth vira a frase genérica, sem inglês", () => {
+    expect(erroDoLink("#error=server_error&error_description=Database+error", "")).toBe(
+      "Não foi possível abrir o link do e-mail. Tente entrar com seu e-mail e senha."
+    );
+  });
+
+  // O app usa `?share=` e `#` para outras coisas: nada disso é erro.
+  it("endereço sem erro de autenticação devolve null", () => {
+    expect(erroDoLink("", "?share=5a000000-0000-0000-0000-00000000000a")).toBeNull();
+    expect(erroDoLink("#estante", "")).toBeNull();
+    expect(erroDoLink(undefined, undefined)).toBeNull();
   });
 });

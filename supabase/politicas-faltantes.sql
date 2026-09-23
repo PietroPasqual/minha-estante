@@ -92,13 +92,16 @@ create policy "seguidores veem a atividade" on public.atividades
 
 
 -- ------------------------------------------------------------
---  buscas — de busca-cache.sql
+--  buscas — de busca-cache.sql, e SUPERADA
 -- ------------------------------------------------------------
+-- A política "leitura para quem tem conta" (`using (true)`) deixava
+-- qualquer conta listar todos os termos do cache. O
+-- `buscas-so-pela-funcao.sql` a derrubou: a leitura é só pela
+-- `busca_em_cache`, que é `security definer` e não depende de política.
+-- Fica o `drop` sem `create`, como a "dono adiciona membros" logo
+-- abaixo: recriá-la aqui reabriria a listagem a cada nova execução
+-- deste arquivo.
 drop policy if exists "cache de busca: leitura para quem tem conta" on public.buscas;
-create policy "cache de busca: leitura para quem tem conta" on public.buscas
-  for select
-  to authenticated
-  using (true);
 
 
 -- ------------------------------------------------------------

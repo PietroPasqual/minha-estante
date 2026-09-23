@@ -190,7 +190,10 @@ describe.runIf(URL)("montar o banco do zero", () => {
       "-c",
       "drop schema if exists public cascade; create schema public;" +
         "drop schema if exists auth cascade; drop schema if exists storage cascade;" +
-        "drop schema if exists vault cascade;",
+        // `interno` guarda os limites de uso, os votos do catálogo e o
+        // registro de visita (limites-de-uso.sql e seguintes). Sem o
+        // drop, uma segunda execução acharia as tabelas de antes.
+        "drop schema if exists vault cascade; drop schema if exists interno cascade;",
     ]);
     rodar(join(INST, "instalar.sh"), [URL]);
     const saida = rodar("psql", [
@@ -202,5 +205,18 @@ describe.runIf(URL)("montar o banco do zero", () => {
       join(INST, "provas.sql"),
     ]);
     expect(saida).toMatch(/todas as provas passaram/);
+
+    // As provas da revisão de segurança: anon, conta contra conta, cache,
+    // catálogo, métricas, Storage e a matriz das `security definer`. Ver o
+    // cabeçalho do provas-seguranca.sql.
+    const seguranca = rodar("psql", [
+      URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-q",
+      "-f",
+      join(INST, "provas-seguranca.sql"),
+    ]);
+    expect(seguranca).toMatch(/todas as provas de segurança passaram/);
   }, 120_000);
 });
