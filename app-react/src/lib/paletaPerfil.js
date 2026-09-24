@@ -70,6 +70,15 @@ export const PALETA_PERFIL = [
   // claro, e as duas passam no contraste de texto e de fundo como
   // qualquer cor da paleta (`paleta-do-perfil.test.js`).
   //
+  // ---------- e os dois cinzas estão no LIMITE ----------
+  // O dono pediu o grafite mais escuro e o cinza do Branco mais claro.
+  // Os dois foram até o piso da paleta (4,6, ver o cabeçalho) contra o
+  // fundo mais exigente de cada tema: 4,66 no `--surface` escuro e 4,63
+  // no `--paper` claro. Um passo além (#8E867C, #787066) já cai para 4,55
+  // — ainda acima do 4,5 do WCAG, mas sem a folga que toda cor daqui
+  // tem, e a diferença na tela seria de um tom. É a cor virando texto
+  // (o selo do título, os links) que segura esse limite.
+  //
   // ---------- na MOLDURA, elas são puras ----------
   // O cinza é o preço de a cor virar texto e botão. A moldura não é
   // nem um nem outro: é um desenho em volta da foto, e lá o grafite do
@@ -82,14 +91,14 @@ export const PALETA_PERFIL = [
     id: "preto",
     nome: "Preto",
     claro: "#181410",
-    escuro: "#A39A8E",
+    escuro: "#8F887D",
     neutra: true,
     moldura: { cor: "#0B0907", contorno: "#F1EADC" },
   },
   {
     id: "branco",
     nome: "Branco",
-    claro: "#6B6358",
+    claro: "#776F65",
     escuro: "#F1EADC",
     neutra: true,
     moldura: { cor: "#FFFFFF", contorno: "#181410" },
