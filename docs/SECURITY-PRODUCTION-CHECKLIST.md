@@ -161,6 +161,16 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
 
 **As quatro fases estão aplicadas e conferidas em produção.**
 
+Fora das quatro fases, no mesmo dia: **`supabase/molduras-cedidas.sql`**
+(a cortesia de molduras que só o painel concede) aplicado em produção.
+Relatório: `tabela true`, `rls true`, `politicas 1`, `anon_le false`,
+`logado_escreve false`, `logado_le true`. As dez molduras cedidas à
+conta de testes do dono. Conferido como conta real (transação
+desfeita): a conta de testes lê as 10 suas; outra conta lê 0; o
+visitante e as duas contas, ao tentar se dar uma moldura, recebem
+**42501**. O app que lê a tabela sai com o merge deste PR; até lá nada
+muda na tela.
+
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
 Nenhuma assinatura de função muda, nenhum tipo de retorno muda, e o app
