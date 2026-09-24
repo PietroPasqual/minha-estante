@@ -27,7 +27,7 @@
 --  ficou aberto ao visitante até 20/08/2026 — meses.
 --
 --  Uma lista de alvos apodrece a cada função nova; uma lista de
---  exceções, não. Agora fecha-se TUDO, menos as cinco que precisam do
+--  exceções, não. Agora fecha-se TUDO, menos as seis que precisam do
 --  visitante:
 --
 --      estante_publica(uuid)        a estante por link
@@ -37,6 +37,14 @@
 --                                   roda antes de existir sessão
 --      resumo_publico(uuid)         a prévia do link, montada pelo
 --                                   rastreador do WhatsApp/Discord
+--      aparencia_publica(uuid)      a cor, o título e a vitrine do
+--                                   link (aparencia-perfil.sql). Nasceu
+--                                   depois desta lista e ficou de fora:
+--                                   rodar este arquivo de novo tiraria
+--                                   a aparência de toda estante pública.
+--                                   A matriz completa, função por
+--                                   função, está no
+--                                   definer-privilegio-minimo.sql.
 --
 --  Se alguma delas parar de responder para visitante, o recurso morre e
 --  o sintoma aparece longe daqui.
@@ -57,7 +65,7 @@ declare
   f record;
   precisam_do_visitante text[] := array[
     'estante_publica', 'colecao_publica', 'registrar_visita_share',
-    'nick_disponivel', 'resumo_publico'
+    'nick_disponivel', 'resumo_publico', 'aparencia_publica'
   ];
 begin
   for f in
@@ -107,7 +115,7 @@ end $$;
 -- ------------------------------------------------------------
 -- 3) Relatório: quem o visitante ainda pode chamar
 -- ------------------------------------------------------------
--- Não muda nada; só mostra. As cinco de exceção TÊM de aparecer como
+-- Não muda nada; só mostra. As seis de exceção TÊM de aparecer como
 -- abertas — se sumirem, o link público, o cadastro ou a prévia
 -- quebraram. É o último comando do arquivo de propósito: o editor do
 -- painel mostra o resultado do último, e é este que interessa ver.
@@ -115,7 +123,7 @@ select
   p.oid::regprocedure::text as funcao,
   case
     when p.proname in ('estante_publica', 'colecao_publica', 'registrar_visita_share',
-                       'nick_disponivel', 'resumo_publico')
+                       'nick_disponivel', 'resumo_publico', 'aparencia_publica')
       then 'aberta ao visitante — de propósito'
     when exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
       then 'de extensão — fora do nosso alcance'

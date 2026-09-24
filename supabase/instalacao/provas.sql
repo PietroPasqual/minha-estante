@@ -57,6 +57,11 @@ begin
   -- `janela_fim` e abrindo a porta para alguém cruzar a tabela com
   -- outra coisa. Ver o passo 5 do supabase/em-alta.sql.
   --
+  -- `buscas`: mesma decisão, pelo mesmo motivo. Listar a tabela dava a
+  -- qualquer conta todos os termos procurados no app; a leitura é só
+  -- pela `busca_em_cache()`, que responde a UM termo exato. Ver o
+  -- supabase/buscas-so-pela-funcao.sql.
+  --
   -- A exceção é NOMEADA e não um padrão: cada tabela trancada tem de
   -- ser uma decisão escrita, senão a próxima passa despercebida — que
   -- é exatamente o que esta prova existe para impedir.
@@ -69,7 +74,7 @@ begin
       left join pg_policies p on p.schemaname = 'public' and p.tablename = c.relname
      where ns.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
        and c.relname not like '%\_backup'
-       and c.relname <> 'em_alta'
+       and c.relname not in ('em_alta', 'buscas')
      group by c.relname
     having count(p.policyname) = 0
   ) trancadas;

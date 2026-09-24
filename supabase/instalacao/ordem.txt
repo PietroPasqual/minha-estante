@@ -208,6 +208,48 @@ erros-retencao.sql
 # alcança as políticas que este arquivo acabou de escrever.
 bloqueio.sql
 
+# ---------- 8.12 a revisão de segurança de 23/09/2026 ----------
+# Depois do bloqueio.sql, e obrigatoriamente: três destes arquivos
+# RECRIAM funções que o bloqueio.sql costurou (`atividade_visivel_para`,
+# `buscar_por_nick`) ou que ele chama (`ha_bloqueio`, usada pela nova
+# `registrar_visita`). Rodar antes faria o bloqueio.sql recriar as
+# versões antigas por cima — sem erro nenhum.
+#
+# E antes do passo 9, porque o `buscas-so-pela-funcao.sql` derruba
+# política — o passo 9 só reescreve o que ainda existe.
+#
+# A ordem entre eles importa:
+#   - `limites-de-uso.sql` primeiro: cria o schema `interno`, a
+#     `interno.consumir_limite`, que os seguintes chamam, e o
+#     `interno.marcos`, que o corte grava e a matriz lê;
+#   - `definer-privilegio-minimo.sql` depois do catálogo e das
+#     métricas: a matriz de grants dele cobre as funções que aqueles
+#     recriam, e um `create or replace` posterior não desfaria os grants,
+#     mas um `drop`/`create` desfaria;
+#   - o `storage-sem-listagem.sql` NÃO está aqui: o `storage-completo.sql`
+#     (passo 7) já cria as políticas novas. Ver nao-instala.txt.
+limites-de-uso.sql
+buscas-so-pela-funcao.sql
+catalogo-com-fronteira.sql
+# a gravação do catálogo pela Edge Function `catalogo-verificado`: usa
+# as regras do arquivo acima, e vem antes da matriz, que a classifica
+# como `servidor`
+catalogo-verificado.sql
+metricas-com-limite.sql
+# costura o bloqueio na contagem de não lidas, que o bloqueio.sql deixou
+# de fora — por isso também depois dele
+nao-lidas-sem-bloqueado.sql
+definer-privilegio-minimo.sql
+# O corte: tira `vincular_midia` e `registrar_total` do navegador. Depois
+# da matriz, porque ela ainda as devolve ao logado quando o marco do
+# corte não existe — e o corte é quem cria o marco. A instalação limpa
+# nasce no estado final, que é o do app deste repositório.
+#
+# EM PRODUÇÃO é outra história: só depois de publicar a Edge Function e
+# o app novo (ver o cabeçalho do arquivo e o checklist de produção).
+catalogo-corte.sql
+unaccent-fora-do-public.sql
+
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
 # Ele reescreve as políticas trocando `auth.uid()` por
 # `(select auth.uid())`, para a função ser avaliada uma vez por consulta

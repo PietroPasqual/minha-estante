@@ -509,6 +509,13 @@ nada de ninguém. Publicar com a flag desfaz isso.
   inteiro — e é exatamente por isso que a exclusão não pode acontecer no
   navegador. O que fica e o que sai está decidido, item a item, em
   `supabase/EXCLUSAO-DE-CONTA.md`
+- `catalogo-verificado` — a única porta de escrita do catálogo
+  compartilhado (`midias`). O app manda só o id que a pessoa escolheu; a
+  função consulta a fonte (AniList, MangaDex ou TMDB) e grava o que ELA
+  respondeu, com a chave do servidor. Usa o mesmo `TMDB_KEY` da
+  `buscar-tmdb`. Antes de publicar, rode `supabase/catalogo-verificado.sql`;
+  o `supabase/catalogo-corte.sql` vem só depois dela e do app novo no ar
+  (a ordem inteira está em `docs/SECURITY-PRODUCTION-CHECKLIST.md`)
 - `buscar-mangadex` — repassa consultas à API do MangaDex, que não
   libera acesso direto do navegador. Lista fechada de rotas: sem ela,
   `path` livre a transformaria num proxy aberto

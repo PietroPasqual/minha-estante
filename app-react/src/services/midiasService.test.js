@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn(async () => ({ data: "uuid-1", error: null })) }));
+const { invoke } = vi.hoisted(() => ({
+  invoke: vi.fn(async () => ({ data: { midia_id: "uuid-1" }, error: null })),
+}));
 // A leitura da ficha é a única consulta de TABELA deste service (o resto
-// é RPC), e a cadeia é sempre a mesma: `from → select → eq → maybeSingle`.
+// é Edge Function), e a cadeia é sempre a mesma: `from → select → eq → maybeSingle`.
 // O dublê devolve `maybeSingle` como uma função que os testes trocam.
 const { maybeSingle, naLista, from } = vi.hoisted(() => {
   const maybeSingle = vi.fn(async () => ({ data: null, error: null }));
@@ -17,7 +19,7 @@ const { maybeSingle, naLista, from } = vi.hoisted(() => {
   };
   return { maybeSingle, naLista, from: vi.fn(() => cadeia) };
 });
-vi.mock("../lib/supabase", () => ({ sb: { rpc, from } }));
+vi.mock("../lib/supabase", () => ({ sb: { functions: { invoke }, from } }));
 
 const { offline } = vi.hoisted(() => ({ offline: vi.fn(() => false) }));
 vi.mock("../lib/fila", () => ({ estaOffline: (...a) => offline(...a) }));
@@ -43,8 +45,8 @@ beforeEach(() => {
   from.mockClear();
   maybeSingle.mockReset();
   maybeSingle.mockResolvedValue({ data: null, error: null });
-  rpc.mockClear();
-  rpc.mockResolvedValue({ data: "uuid-1", error: null });
+  invoke.mockClear();
+  invoke.mockResolvedValue({ data: { midia_id: "uuid-1" }, error: null });
   offline.mockReturnValue(false);
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -55,13 +57,11 @@ describe("vincular: o caminho feliz", () => {
     expect(await vincular(sug(), "manga")).toBe("uuid-1");
   });
 
-  it("chama a função com os parâmetros nomeados", async () => {
+  it("manda apenas ids e tipo, sem metadados do navegador", async () => {
     await vincular(sug(), "anime");
-    const [nome, params] = rpc.mock.calls[0];
-    expect(nome).toBe("vincular_midia");
-    expect(params.p_ids).toEqual({ anilist: "105778" });
-    expect(params.p_tipo).toBe("anime");
-    expect(params.p_titulo).toBe("Chainsaw Man");
+    expect(invoke).toHaveBeenCalledWith("catalogo-verificado", {
+      body: { ids: { anilist: "105778" }, tipo: "anime" },
+    });
   });
 });
 
@@ -70,32 +70,30 @@ describe("vincular: o caminho feliz", () => {
 describe("toda falha vira null, e ninguém fica sem salvar", () => {
   it("sugestão sem id externo nem chega a virar requisição", async () => {
     expect(await vincular(sug({ ids: {} }))).toBe(null);
-    expect(rpc).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it("offline nem tenta — seria esperar 8s para falhar igual", async () => {
     offline.mockReturnValue(true);
     expect(await vincular(sug())).toBe(null);
-    expect(rpc).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
   });
 
-  // O caso mais provável no dia a dia: o supabase/midias.sql ainda não
-  // foi rodado no painel, então a função não existe.
-  it("função inexistente no banco devolve null, sem estourar", async () => {
-    rpc.mockResolvedValue({
+  it("função indisponível devolve null, sem estourar", async () => {
+    invoke.mockResolvedValue({
       data: null,
-      error: { message: "function public.vincular_midia does not exist" },
+      error: { message: "função indisponível" },
     });
     expect(await vincular(sug())).toBe(null);
   });
 
   it("erro de rede devolve null, sem estourar", async () => {
-    rpc.mockRejectedValue(new Error("Failed to fetch"));
+    invoke.mockRejectedValue(new Error("Failed to fetch"));
     expect(await vincular(sug())).toBe(null);
   });
 
   it("resposta sem dado nenhum devolve null", async () => {
-    rpc.mockResolvedValue({ data: null, error: null });
+    invoke.mockResolvedValue({ data: null, error: null });
     expect(await vincular(sug())).toBe(null);
   });
 
@@ -111,15 +109,15 @@ describe("requisição pendurada não segura o formulário", () => {
   afterEach(() => vi.useRealTimers());
 
   it("desiste depois de 8 segundos", async () => {
-    rpc.mockReturnValue(new Promise(() => {})); // nunca resolve
+    invoke.mockReturnValue(new Promise(() => {})); // nunca resolve
     const p = vincular(sug());
     await vi.advanceTimersByTimeAsync(8000);
     expect(await p).toBe(null);
   });
 
   it("resposta que chega antes do limite continua valendo", async () => {
-    rpc.mockReturnValue(
-      new Promise((r) => setTimeout(() => r({ data: "uuid-2", error: null }), 3000))
+    invoke.mockReturnValue(
+      new Promise((r) => setTimeout(() => r({ data: { midia_id: "uuid-2" }, error: null }), 3000))
     );
     const p = vincular(sug());
     await vi.advanceTimersByTimeAsync(3000);

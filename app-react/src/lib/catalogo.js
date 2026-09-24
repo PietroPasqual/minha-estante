@@ -238,14 +238,18 @@ export function doAniList(m) {
   };
 }
 
-// ---------- O registro do jeito que a função do banco espera ----------
-// `vincular_midia(p_ids, p_tipo, p_titulo, …)` recebe parâmetros
-// nomeados, e o supabase-js manda o objeto como veio. Montar isso aqui
-// (e não no serviço) deixa a regra testável sem banco e sem rede.
+// ---------- O registro de uma escolha ----------
+// Do que sai daqui, o `midiasService.vincular` manda à Edge Function
+// `catalogo-verificado` só `p_ids` e `p_tipo`: título, capa, sinopse e o
+// resto são os da FONTE, que a função consulta (antes, iam todos para a
+// `vincular_midia`, e era o navegador quem os escrevia no catálogo). Os
+// outros campos continuam aqui porque são a mesma leitura da sugestão, e
+// o teste deles guarda a regra de limpeza.
 //
 // Devolve null quando NÃO dá para catalogar. Isso não é detalhe: sem id
-// externo a função do banco recusa, e uma chamada que já se sabe que vai
-// falhar é uma requisição desperdiçada e um erro no console por nada.
+// externo não há o que conferir na fonte, e uma chamada que já se sabe
+// que vai falhar é uma requisição desperdiçada e um erro no console por
+// nada.
 
 // Tetos iguais aos CHECK da tabela, para a recusa acontecer aqui — de
 // graça — em vez de virar ida ao servidor.
@@ -312,8 +316,9 @@ export function paraMidia(sug, tipo = "manga") {
 //
 // ---------- o que ela NÃO faz ----------
 // Não vincula nada. `midia_id` sai nulo porque o resultado de uma busca
-// ainda não tem linha em `midias` — quem a cria é a `vincular_midia`, na
-// hora em que alguém ESCOLHE a obra (ver `adicionarDoCatalogo`). Olhar
+// ainda não tem linha em `midias` — quem a cria é a Edge Function
+// `catalogo-verificado`, na hora em que alguém ESCOLHE a obra (ver
+// `adicionarDoCatalogo`). Olhar
 // uma lista de resultados não cadastra o catálogo inteiro.
 //
 // A `sugestao` viaja junto justamente para esse momento: é ela que o

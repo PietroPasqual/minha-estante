@@ -100,6 +100,29 @@ O `exclusao-em-cascata.test.js` guarda essa tabela: uma coluna de dono
 nova que não cascatear derruba o teste, em vez de virar linha órfã
 descoberta seis meses depois.
 
+### 3.1 O schema `interno` (revisão de segurança de 23/09/2026)
+
+Fora da API, e fora do `esquema-atual.sql` — por isso com regra própria
+(o `revisao-de-seguranca.test.js` exige `on delete` em toda referência a
+`auth.users` das migrações desta revisão):
+
+| tabela | o que guarda | ao apagar a conta |
+|---|---|---|
+| `interno.limites` | contadores de limite por ação e janela | `CASCADE` — somem |
+| `interno.catalogo_votos` | o último total que a conta viu em cada obra | `CASCADE` — somem, e o total servido é recalculado no próximo voto |
+| `interno.catalogo_log` | quem criou linha no catálogo ou acrescentou id | `SET NULL` — o registro fica, sem o nome |
+| `interno.visitas_vistas` | hash do par visitante/perfil do DIA | sem `user_id`; o sal do dia é apagado no dia seguinte |
+| `interno.catalogo_verificado` | quando cada obra do catálogo foi conferida na fonte | sem `user_id`: não guarda pessoa nenhuma, e sai junto com a obra |
+| `interno.marcos` | as etapas de implantação que já rodaram (o corte do catálogo) | sem `user_id` |
+
+A gravação pelo servidor (Edge Function `catalogo-verificado`) usa as
+mesmas tabelas: o `catalogo_log` dela leva `via = servidor` no detalhe e
+anula o nome do mesmo jeito, e os contadores de cota ficam em
+`interno.limites`.
+
+O catálogo (`midias`) e o cache (`buscas`) continuam sem dono: a obra que a
+pessoa catalogou fica para as outras.
+
 ## 4. O que NÃO some sozinho — e a decisão de cada um
 
 ### 4.1 Arquivos do Storage

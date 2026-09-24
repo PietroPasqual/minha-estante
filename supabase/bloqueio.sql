@@ -530,32 +530,42 @@ $$;
 -- linha nova, o bloqueado não vê a atividade e o `with check` do insert
 -- de `atividades` recusa o repost — a decisão 1 se cumpre aqui, e sem
 -- código novo.
+--
+-- ---------- e só responde por quem pergunta (23/09/2026) ----------
+-- A versão original aceitava qualquer `quem`: uma conta perguntava "a
+-- atividade X é visível para Fulano?" e descobria se Fulano é amigo ou
+-- seguidor do dono de X. A política de `atividades` sempre passa
+-- `auth.uid()`, então a trava não muda nada do app. Escrita AQUI também,
+-- e não só no definer-privilegio-minimo.sql: rodar este arquivo de novo
+-- não pode reabrir o oráculo.
 create or replace function public.atividade_visivel_para(atividade_id uuid, quem uuid)
 returns boolean
 language sql
 security definer
-set search_path = public
+set search_path = ''
 stable
 as $$
-  select exists (
-    select 1 from public.atividades a
-    where a.id = atividade_id
-      and not public.ha_bloqueio(quem, a.user_id)
-      and (
-        a.user_id = quem
-        or exists (
-          select 1 from public.amizades am
-          where am.status = 'aceita'
-            and ((am.de = quem and am.para = a.user_id)
-              or (am.para = quem and am.de = a.user_id)))
-        or exists (
-          select 1 from public.seguidores s
-          join public.perfis p on p.user_id = s.seguido
-          where s.seguido = a.user_id
-            and s.seguidor = quem
-            and p.visibilidade in ('amigos', 'publico'))
-      )
-  );
+  select quem is not null
+     and quem = auth.uid()
+     and exists (
+       select 1 from public.atividades a
+        where a.id = atividade_id
+          and not public.ha_bloqueio(quem, a.user_id)
+          and (
+            a.user_id = quem
+            or exists (
+              select 1 from public.amizades am
+               where am.status = 'aceita'
+                 and ((am.de = quem and am.para = a.user_id)
+                   or (am.para = quem and am.de = a.user_id)))
+            or exists (
+              select 1 from public.seguidores s
+                join public.perfis p on p.user_id = s.seguido
+               where s.seguido = a.user_id
+                 and s.seguidor = quem
+                 and p.visibilidade in ('amigos', 'publico'))
+          )
+     );
 $$;
 
 
@@ -570,19 +580,25 @@ $$;
 --
 -- O `nick_disponivel` continua respondendo "ocupado" para este mesmo
 -- nick. Está no cabeçalho, na lista do que o bloqueio não alcança.
+--
+-- ---------- e sem o e-mail (23/09/2026) ----------
+-- Quem não tem nome de exibição aparecia com o começo do e-mail
+-- (`split_part(u.email, '@', 1)`) — que costuma ser o nome da pessoa, e
+-- não é dado que o app publica. A reserva agora é o próprio @nick, que é
+-- o que quem buscou acabou de digitar. Mesmo motivo do bloco acima para
+-- estar escrito aqui também.
 create or replace function public.buscar_por_nick(nick text)
 returns table (user_id uuid, display_name text, username text)
 language sql
 stable
 security definer
-set search_path = 'public'
+set search_path = ''
 as $$
   select p.user_id,
-         coalesce(p.display_name, split_part(u.email, '@', 1)),
+         coalesce(nullif(pg_catalog.btrim(p.display_name), ''), p.username),
          p.username
     from public.perfis p
-    join auth.users u on u.id = p.user_id
-   where lower(p.username) = lower(trim(nick))
+   where lower(p.username) = lower(pg_catalog.btrim(nick))
      and not public.ha_bloqueio(auth.uid(), p.user_id)
    limit 1;
 $$;

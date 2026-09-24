@@ -1,6 +1,5 @@
 // @ts-check
 import { sb } from "../lib/supabase";
-import { normalizar } from "../lib/helpers";
 import { lerSerie as lerSerieMangaUpdates } from "../lib/mangaupdates";
 import { mapaDoAggregate } from "../lib/volumes";
 import { doMangaDex, doAniList } from "../lib/catalogo";
@@ -9,7 +8,12 @@ import { lerBuscaOpenLibrary } from "../lib/openlibrary";
 import { criarPorteiro } from "../lib/limite";
 import { comCache } from "./buscaCacheService";
 import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
-import { termoDeBusca, resultadoDeMidia } from "../lib/buscaCache";
+import {
+  termoDeBusca,
+  resultadoDeMidia,
+  tituloConfiavel,
+  linhaDoCatalogoConfere,
+} from "../lib/buscaCache";
 import { lerSerie as lerSerieTmdb, lerFilme, lerLista } from "../lib/tmdb";
 
 // ---------- Camada de serviço: busca de capítulos ----------
@@ -525,22 +529,10 @@ async function sugestoesViaOpenLibrary(termo, limite) {
   }
 }
 
-// A busca por relevância às vezes acha uma obra parecida (spin-off,
-// versão colorida, algo com uma palavra em comum), não a certa. Só
-// confia na contagem se o título achado for realmente o que foi
-// buscado — senão é melhor devolver nada do que preencher errado.
-/**
- * @param {string} buscado
- * @param {string|null|undefined} encontrado
- */
-function tituloConfiavel(buscado, encontrado) {
-  const a = normalizar(buscado);
-  const b = normalizar(encontrado);
-  if (!a || !b) return false;
-  if (a === b) return true;
-  const [menor, maior] = a.length <= b.length ? [a, b] : [b, a];
-  return maior.startsWith(menor) && menor.length / maior.length >= 0.6;
-}
+// A `tituloConfiavel` morava aqui. Mudou para o lib/buscaCache.js
+// porque passou a ter dois usos — a resposta da REDE (abaixo) e a linha
+// do CATÁLOGO compartilhado (`lerDoCatalogo`) — e duas cópias de "é a
+// mesma obra?" divergiriam na primeira edição.
 
 // Consulta MangaDex e AniList ao mesmo tempo (em vez de só cair para o
 // segundo quando o primeiro falha) e cruza os dois resultados:
@@ -621,11 +613,22 @@ async function lerDoCatalogo(nome, tipo, precisaCapa = false, capaIgnorada = "")
   // `buscarCapitulos` é a conferida diária de capítulos — e para ela o
   // catálogo é justamente o que evita centenas de requisições por dia.
   // Ela quer o número; só o formulário quer a imagem.
+  //
+  // ---------- e o título tem de ser o que se procurou ----------
+  // A mesma conferência que a resposta da REDE sempre passou (ver
+  // `buscarCapitulosNaRede`), e que a linha do catálogo pulava. O cache é
+  // escrito por qualquer conta: uma que apontasse "one piece" para outra
+  // obra fazia a conferida diária de todo mundo ler o total da obra
+  // errada. Conferido AQUI, no aparelho de quem lê — que é o lado que o
+  // atacante não controla. Linha que não confere é ignorada, e a busca
+  // segue para a próxima linha ou para a rede, como se o cache não
+  // soubesse.
   const ignorada = typeof capaIgnorada === "string" ? capaIgnorada.trim() : "";
   const util = (linhas || []).find(
     (l) =>
       l &&
       Number(l.total) > 0 &&
+      linhaDoCatalogoConfere(nome, l) &&
       (!precisaCapa || (l.capa_url && (!ignorada || String(l.capa_url).trim() !== ignorada)))
   );
   if (!util) return null;

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as authService from "../../services/authService";
 import { nickDisponivel } from "../../services/perfilService";
 import { limparNick } from "../../lib/helpers";
-import { mensagemDeAuth } from "../../lib/erroAuth";
+import { mensagemDeAuth, ehEmailNaoConfirmado, erroDoLink } from "../../lib/erroAuth";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 // As MESMAS frases da apresentação, e não cópias delas: as duas telas
 // dizem a promessa do app, e duas cópias de um texto são duas cópias que
@@ -52,8 +52,32 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [verSenha, setVerSenha] = useState(false);
-  const [msg, setMsg] = useState(null);
+  // ---------- o link do e-mail que voltou com erro ----------
+  // Link de confirmação vencido ou já usado devolve a pessoa para cá com
+  // o erro no endereço (ver `erroDoLink`). Sem isto ela caía na tela de
+  // entrada sem saber que o clique no e-mail não tinha dado certo. Lido
+  // uma vez, na montagem, e o endereço é limpo em seguida: recarregar a
+  // página não pode repetir um aviso que já foi dado.
+  const [msg, setMsg] = useState(() => {
+    const frase = erroDoLink(window.location.hash, window.location.search);
+    return frase ? erroDeEntrada(frase) : null;
+  });
+  useEffect(() => {
+    if (!erroDoLink(window.location.hash, window.location.search)) return;
+    // Só os parâmetros do erro saem: um `?share=` (ou qualquer outro) que
+    // estivesse junto continua no endereço.
+    const url = new URL(window.location.href);
+    for (const k of ["error", "error_code", "error_description"]) url.searchParams.delete(k);
+    if (erroDoLink(url.hash, "")) url.hash = "";
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, []);
   const [ocupado, setOcupado] = useState(false);
+  // ---------- a conta existe e ainda não foi confirmada ----------
+  // Com "Confirm email" ligado no painel, é o estado entre o cadastro e o
+  // clique no link. Ligado quando o cadastro termina sem sessão, ou quando
+  // o login responde `email_not_confirmed`; é ele que mostra o
+  // "Reenviar link de confirmação". Trocar de modo desliga.
+  const [naoConfirmado, setNaoConfirmado] = useState(false);
   // ---------- a troca de modo deixa a pessoa onde ela precisa estar ----------
   // Trocar de modo redesenha o cartão inteiro: dois campos aparecem ou
   // somem, o título muda, o botão muda de texto. O foco, porém, ficava no
@@ -216,19 +240,39 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
     }
 
     setOcupado(true);
+    setNaoConfirmado(false);
     setMsg(trabalhandoNaEntrada(modo === "login" ? "Entrando…" : "Criando sua conta…"));
     try {
       if (modo === "login") {
         await authService.login(email, senha);
       } else {
-        await authService.cadastrar(email, senha, nome.trim() || "Leitor", nick);
+        const dados = await authService.cadastrar(email, senha, nome.trim() || "Leitor", nick);
         // Daqui a pessoa sai do app: o próximo passo é a caixa de
         // entrada dela. O `.auth-msg.ok` desenha isso como bloco, e não
         // como mais uma linha de 13px igual a "Entrando…" — ver o
         // mensagemDaEntrada.js.
-        setMsg(okDeEntrada("Conta criada! Confira seu email se for pedido."));
+        //
+        // ---------- com sessão ou sem sessão ----------
+        // Com "Confirm email" ligado, o cadastro volta SEM sessão: a conta
+        // só entra depois do clique no link. A frase antiga ("confira seu
+        // email se for pedido") deixava a pessoa sem saber se era para
+        // esperar ou para ir à caixa de entrada. Com sessão, o app troca
+        // de tela sozinho e a frase nem chega a ser lida.
+        if (dados && dados.session) {
+          setMsg(okDeEntrada("Conta criada!"));
+        } else {
+          setMsg(
+            okDeEntrada(
+              `Conta criada! Enviamos um link de confirmação para ${email.trim()}. Abra-o para entrar.`
+            )
+          );
+          setNaoConfirmado(true);
+        }
       }
     } catch (err) {
+      // Conta criada e ainda não confirmada: a frase diz o que fazer, e o
+      // botão de reenvio aparece embaixo do "Entrar".
+      if (ehEmailNaoConfirmado(err)) setNaoConfirmado(true);
       // A frase continua vindo inteira da porta única de tradução; o que
       // se acrescenta é ONDE olhar, lido da própria frase — ver o
       // campoDoErro.js, que explica por que a chave é ela e não o erro
@@ -273,6 +317,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
     // travou".
     setModo(novo);
     setMsg(null);
+    setNaoConfirmado(false);
     setAnuncio(novo === "login" ? "Formulário de entrar." : "Formulário de criar conta.");
   };
 
@@ -322,6 +367,29 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
       setMsg(okDeEntrada(`Enviamos um link de recuperação para ${email.trim()}.`));
     } catch (err) {
       const frase = mensagemDeAuth(err, "Não foi possível enviar o link.");
+      setMsg(erroDeEntrada(frase, camposDoErro(frase)));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  // ---------- reenviar o link de confirmação ----------
+  // Mesmo desenho do `esqueci` logo acima: guarda contra clique duplo,
+  // pede o e-mail se o campo estiver vazio, e diz para onde foi.
+  const reenviar = async () => {
+    if (ocupado) return;
+    if (!email.trim()) {
+      setMsg(erroDeEntrada("Preencha o email acima para receber o link.", ["email"]));
+      document.getElementById("auth-email")?.focus();
+      return;
+    }
+    setOcupado(true);
+    setMsg(trabalhandoNaEntrada("Reenviando o link…"));
+    try {
+      await authService.reenviarConfirmacao(email.trim());
+      setMsg(okDeEntrada(`Enviamos um novo link de confirmação para ${email.trim()}.`));
+    } catch (err) {
+      const frase = mensagemDeAuth(err, "Não foi possível reenviar o link.");
       setMsg(erroDeEntrada(frase, camposDoErro(frase)));
     } finally {
       setOcupado(false);
@@ -609,6 +677,25 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
                     {modo === "login" ? "Entrar" : "Criar conta"}
                   </button>
                 </div>
+                {/* ---------- só existe enquanto a conta espera o clique ----------
+                Embaixo do botão, e não acima: aparecer acima empurraria o
+                "Entrar" para baixo do dedo de quem acabou de tocá-lo. Mesma
+                forma e mesma classe do "Esqueci minha senha" — é o mesmo
+                tipo de gesto (um link por e-mail), e nada novo entra no CSS. */}
+                {naoConfirmado && (
+                  <p className="auth-esqueci">
+                    <button
+                      type="button"
+                      className="link-btn suave destino"
+                      onClick={reenviar}
+                      disabled={ocupado}
+                    >
+                      {email.trim()
+                        ? `Reenviar link de confirmação para ${email.trim()}`
+                        : "Reenviar link de confirmação — preencha o email acima"}
+                    </button>
+                  </p>
+                )}
               </form>
             </div>
           </div>

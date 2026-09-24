@@ -416,7 +416,7 @@ export default function ObraForm() {
     // sendo volume, e todo o resto muda de assunto.
     if (familiaDoMapa(k) !== familiaDoMapa(tipo)) setVolumes("");
     // O vínculo é com uma linha do catálogo que tem tipo próprio (o
-    // `p_tipo` da `vincular_midia`): mantê-lo apontaria a obra nova para
+    // `tipo` que o `vincular` manda): mantê-lo apontaria a obra nova para
     // o registro do mangá de mesmo nome. Some junto a busca em voo, pelo
     // mesmo motivo do `limparTudo`.
     if (midiaId) {
@@ -798,9 +798,9 @@ export default function ObraForm() {
       // faria o PostgREST recusar o salvamento inteiro — todo mundo
       // sem conseguir gravar nada.
       //
-      // A garantia é fechada: `midiaId` só deixa de ser nulo quando a
-      // função `vincular_midia` responde, e ela só existe se o SQL foi
-      // rodado — o mesmo SQL que cria a coluna.
+      // A garantia é fechada: `midiaId` só deixa de ser nulo quando o
+      // catálogo responde com uma linha de `midias`, e ela só existe se
+      // o SQL foi rodado — o mesmo SQL que cria a coluna.
       ...(midiaId ? { midia_id: midiaId } : {}),
     });
     if (salvou !== false) limparRascunhoObra(chaveRascunho);

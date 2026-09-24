@@ -74,11 +74,26 @@ posts-storage-setup.sql: substituído pelo storage-completo.sql
 # ---------- correções já embutidas no rodar-tudo.sql ----------
 correcoes-seguranca.sql: parte 1 do rodar-tudo.sql
 melhorias-banco.sql: parte 2 do rodar-tudo.sql
-fechar-anon.sql: correção pontual, já no rodar-tudo.sql
+# Esta linha dizia "já no rodar-tudo.sql", e NÃO estava: o rodar-tudo
+# não tem o laço que fecha o `anon`. Numa instalação limpa com os
+# privilégios padrão do Supabase, o visitante saía executando doze
+# funções `security definer` (medido em 23/09/2026). Quem fecha isso na
+# instalação agora é o definer-privilegio-minimo.sql, com a matriz
+# explícita — e mais estreita que o laço, que dava tudo ao
+# `authenticated`.
+fechar-anon.sql: correção pontual de produção — na instalação, coberta pelo definer-privilegio-minimo.sql
+
+# ---------- migração de produção já contida em arquivo da ordem ----------
+# As três políticas novas de leitura do Storage (só a própria pasta)
+# são criadas pelo storage-completo.sql, que está na ordem. Este arquivo
+# é a versão pequena, para rodar em produção sem reaplicar os baldes.
+storage-sem-listagem.sql: migração de produção — já contida no storage-completo.sql
 
 # ---------- ferramentas: leem ou limpam, não montam ----------
 auditoria.sql: relatório — só lê
 conferir.sql: relatório — só lê
+pre-voo-revisao.sql: relatório — só lê (antes de cada fase da revisão de 23/09, no banco de produção)
+instantaneo-antes-da-revisao.sql: produção — copia as definições de antes da revisão para interno, antes da fase 1
 gerar-esquema-atual.sql: gerador do retrato — só lê
 limpar-leituras-invalidas.sql: faxina destrutiva — só com backup e decisão
 limpar-capas-mangadex.sql: faxina — roda quando se decide rodar

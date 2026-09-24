@@ -385,6 +385,47 @@ describe("o catálogo compartilhado entra antes da rede", () => {
     expect(r.capa).toBe("https://s4.anilist.co/berserk.jpg");
   });
 
+  // ---------- o envenenamento do cache ----------
+  // Qualquer conta escreve no cache (`registrar_busca`). Uma que apontasse
+  // "berserk" para outra obra fazia a conferida diária de TODO MUNDO ler
+  // o total da obra errada — a resposta da rede passava pelo
+  // `tituloConfiavel`, a do catálogo não passava.
+  it("linha do catálogo de OUTRA obra é ignorada: a busca segue para a rede", async () => {
+    rpc.mockResolvedValue(doCatalogo({ titulo: "Uma Obra Completamente Diferente", total: 99999 }));
+    filaManga.push(mdManga("Berserk", 374));
+    filaAniList.push(alManga("Berserk", 374));
+
+    const r = await buscarCapitulos("Berserk", "manga");
+    expect(r.total, "o total da obra errada chegou à conferida").toBe(374);
+    expect(r.doCatalogo).toBeFalsy();
+    expect(chamouMangaDex()).toBe(true);
+  });
+
+  // O banco agora MESCLA em vez de sobrescrever: a escolha adulterada
+  // entra na frente, e a certa continua atrás. Quem lê pula a errada.
+  it("a linha envenenada na frente não esconde a certa logo atrás", async () => {
+    rpc.mockResolvedValue({
+      data: [
+        { id: "uuid-x", titulo: "Outra Obra", total: 99999, pub: "lancamento", capa_url: "x.jpg" },
+        { id: "uuid-1", titulo: "Berserk", total: 374, pub: "finalizada", capa_url: "c.jpg" },
+      ],
+      error: null,
+    });
+    const r = await buscarCapitulos("Berserk", "manga");
+    expect(r.total).toBe(374);
+    expect(r.doCatalogo).toBe(true);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("o título alternativo também confere (o cache continua útil)", async () => {
+    rpc.mockResolvedValue(
+      doCatalogo({ titulo: "Kenpuu Denki Berserk", titulo_alt: ["Berserk"], total: 374 })
+    );
+    const r = await buscarCapitulos("Berserk", "manga");
+    expect(r.total).toBe(374);
+    expect(r.doCatalogo).toBe(true);
+  });
+
   it("catálogo vazio: a busca de sempre acontece", async () => {
     filaManga.push(mdManga("Berserk", 374));
     filaAniList.push(alManga("Berserk", 374));

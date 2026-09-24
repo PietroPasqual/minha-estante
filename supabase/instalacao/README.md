@@ -17,6 +17,7 @@ pg_ctl -D /var/tmp/pgdata -o "-p 55432 -k /var/tmp" start
 DB="postgres://postgres@/postgres?host=/var/tmp&port=55432"
 supabase/instalacao/instalar.sh "$DB"
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas.sql
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas-seguranca.sql
 ```
 
 Ou, do `app-react`, com a mesma URL na variável de ambiente:
@@ -34,6 +35,7 @@ DATABASE_URL_TESTE="$DB" npm run instalacao-limpa
 | `nao-instala.txt` | Os `.sql` que ficam de fora, com o motivo de cada um. |
 | `instalar.sh` | Roda o prelúdio e depois a `ordem.txt`, parando no primeiro erro. |
 | `provas.sql` | Instalação de pé, RLS entre contas, constraints recusando, Storage por pasta. Termina em `rollback`. |
+| `provas-seguranca.sql` | A revisão de 23/09/2026: anon, conta contra conta, cache só pela função, catálogo escrito só pelo servidor (e as portas antigas fechadas depois do corte, com as regras delas provadas para a transição), visitas, Storage sem listagem, a matriz das `security definer` e o bloqueio na contagem de não lidas. Termina em `rollback`. Ver docs/SECURITY-PRODUCTION-CHECKLIST.md. |
 
 Todo `.sql` de `supabase/` tem de estar na `ordem.txt` **ou** na
 `nao-instala.txt`. O `instalacao-limpa.test.js` cobra isso, e roda em

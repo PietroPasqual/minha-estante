@@ -57,6 +57,19 @@ end $$;
 
 grant usage on schema public to anon, authenticated, service_role;
 
+-- ---------- os privilégios padrão do Supabase ----------
+-- Todo projeto Supabase nasce com isto no schema `public`: tabela,
+-- função e sequência NOVAS já vêm com todos os direitos para `anon` e
+-- `authenticated`. É o que faz o `revoke ... from anon` ser necessário
+-- em cada arquivo — e sem isto aqui, a instalação limpa nascia MAIS
+-- fechada que o Supabase de verdade, e as provas passavam por um motivo
+-- que produção não tem. Medido em 23/09/2026: com estas três linhas, o
+-- visitante saía da instalação executando doze funções `security
+-- definer` (ver nao-instala.txt, linha do fechar-anon.sql).
+alter default privileges in schema public grant all on tables    to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+
 -- Storage, resumido ao que as políticas usam.
 create table if not exists storage.buckets (
   id                 text primary key,

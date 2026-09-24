@@ -124,6 +124,52 @@ export function resultadoDeMidia(linha) {
   };
 }
 
+// ---------- É a mesma obra? ----------
+// A busca por relevância às vezes acha uma obra parecida (spin-off,
+// versão colorida, algo com uma palavra em comum), não a certa. Só
+// confia na contagem se o título achado for realmente o que foi
+// buscado — senão é melhor devolver nada do que preencher errado.
+//
+// Morava no capitulosService, só para a resposta da rede. Veio para cá
+// quando a linha do catálogo compartilhado passou a ser conferida pela
+// MESMA regra (`linhaDoCatalogoConfere`, logo abaixo).
+/**
+ * @param {string} buscado
+ * @param {string|null|undefined} encontrado
+ */
+export function tituloConfiavel(buscado, encontrado) {
+  const a = normalizar(buscado);
+  const b = normalizar(encontrado);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const [menor, maior] = a.length <= b.length ? [a, b] : [b, a];
+  return maior.startsWith(menor) && menor.length / maior.length >= 0.6;
+}
+
+// ---------- a linha do catálogo é a obra que se procurou? ----------
+// O cache compartilhado (`busca_em_cache`) devolve as linhas que ALGUÉM
+// escolheu para aquele termo — e esse alguém pode ser um cliente
+// adulterado apontando "berserk" para outra obra. O banco não tem como
+// provar que a escolha corresponde ao termo; quem lê, tem: é a mesma
+// pergunta que a busca na rede já faz.
+//
+// Os títulos alternativos contam, e são o que mantém o cache útil onde
+// ele mais serve: quem digita "attack on titan" e recebe a linha
+// "Shingeki no Kyojin" acha o nome em inglês no `titulo_alt`.
+//
+// Não confere = a linha é ignorada, e a busca segue como se o cache não
+// soubesse. Nenhum resultado legítimo da REDE é recusado por isto.
+/**
+ * @param {string} buscado
+ * @param {{ titulo?: string|null, titulo_alt?: unknown } | null | undefined} linha
+ */
+export function linhaDoCatalogoConfere(buscado, linha) {
+  if (!linha) return false;
+  if (tituloConfiavel(buscado, linha.titulo)) return true;
+  const alternativos = Array.isArray(linha.titulo_alt) ? linha.titulo_alt : [];
+  return alternativos.some((t) => typeof t === "string" && tituloConfiavel(buscado, t));
+}
+
 // ---------- Venceu? ----------
 // Entrada sem carimbo conta como vencida. É de propósito: uma versão
 // anterior do app pode ter gravado em outro formato, e tratar o
