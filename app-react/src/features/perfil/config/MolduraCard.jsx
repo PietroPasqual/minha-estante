@@ -28,12 +28,13 @@ import { PALETA_PERFIL, estiloDeAcento } from "../../../lib/paletaPerfil";
 // alvo que aceita o clique e responde "você não pode" gasta o gesto de
 // quem já viu o cadeado.
 export default function MolduraCard() {
-  const { user, perfil, setPerfil, mostrarToast, leituras } = useCampos(
+  const { user, perfil, setPerfil, mostrarToast, leituras, moldurasCedidas } = useCampos(
     "user",
     "perfil",
     "setPerfil",
     "mostrarToast",
-    "leituras"
+    "leituras",
+    "moldurasCedidas"
   );
   const obras = useObrasAtivas();
   const [salvando, setSalvando] = useState(false);
@@ -45,7 +46,7 @@ export default function MolduraCard() {
   // continua no banco. É a mesma regra do título — o banco guarda a
   // escolha, o direito é recalculado.
   const guardada = (perfil && perfil.moldura) || null;
-  const emUso = molduraEmUso(guardada, stats, leituras);
+  const emUso = molduraEmUso(guardada, stats, leituras, moldurasCedidas);
 
   // Mesmo desenho de gravação do `AparenciaDaEstante`: otimista, com
   // volta, e a mensagem do 42703 dizendo QUAL migração falta.
@@ -98,7 +99,7 @@ export default function MolduraCard() {
 
       <div className="molduras-grade" role="group" aria-labelledby="g-moldura">
         {MOLDURAS.map((m) => {
-          const liberada = molduraLiberada(m, stats, leituras);
+          const liberada = molduraLiberada(m, stats, leituras, moldurasCedidas);
           const escolhida = emUso === m.id;
           const p = liberada ? null : progressoDaMoldura(m, stats, leituras);
           return (

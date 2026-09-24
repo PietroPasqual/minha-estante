@@ -179,6 +179,12 @@ perfil-fase-2-leitura.sql
 # novo, é uma soma do que a estante já mostra a quem pode vê-la.
 perfil-fase-2-nivel.sql
 
+# ---------- 8.10-g as molduras cedidas ----------
+# Depois do `perfil-fase-2.sql`, obrigatoriamente: o CHECK da tabela
+# chama a `moldura_valida`, que nasce lá. Cria política só de leitura
+# (a própria linha) e nenhum grant de escrita — quem cede é o painel.
+molduras-cedidas.sql
+
 # ---------- 8.10-b a retenção da tabela de erros ----------
 # Cria a view `erros_resumo` e agenda a faxina dos 90 dias. Vem depois do
 # retrato, que é quem cria a `erros`.

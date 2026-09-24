@@ -24,6 +24,12 @@ export const criarAuthSlice = (set, get) => ({
 
   perfil: null,
 
+  // As molduras que o painel cedeu a esta conta (`molduras-cedidas.sql`).
+  // Fora do `perfil` de propósito: várias telas trocam o perfil inteiro
+  // pelo que o banco devolve ao salvar, e a cortesia sumiria na primeira
+  // gravação.
+  moldurasCedidas: [],
+
   // Um fluxo só para toda porta de saída. O menu da conta e a aba de
   // Configurações chamam esta ação, então fila offline, limpeza, erro e
   // trava contra clique repetido não podem divergir entre os dois lugares.
@@ -117,6 +123,7 @@ export const criarAuthSlice = (set, get) => ({
         naoLidas: [],
         naoLidasQuantas: {},
         perfil: null,
+        moldurasCedidas: [],
         saindo: false,
         abaPerfil: "perfil",
         selecionadas: [],
@@ -174,4 +181,5 @@ export const criarAuthSlice = (set, get) => ({
   },
 
   setPerfil: (perfil) => set({ perfil }),
+  setMoldurasCedidas: (ids) => set({ moldurasCedidas: Array.isArray(ids) ? ids : [] }),
 });

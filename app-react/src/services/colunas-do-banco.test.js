@@ -50,6 +50,7 @@ const TIPO_DA_TABELA = {
   // então `midias` só era escrita pela função `vincular_midia`, e uma
   // chamada de RPC não tem nome de coluna para conferir.
   midias: "MidiaLinha",
+  molduras_cedidas: "MolduraCedida",
 };
 
 // Tabelas que ainda não ganharam `@typedef`. A lista é explícita de

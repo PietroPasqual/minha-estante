@@ -219,6 +219,9 @@ const TABELAS = [
   "midias",
   "buscas",
   "em_alta",
+  // a 27ª, da cortesia do painel (molduras-cedidas.sql): sem grant
+  // nenhum para o visitante, e não só sem política
+  "molduras_cedidas",
 ];
 
 // As funções que PODEM ficar abertas ao visitante, porque existem para
@@ -645,7 +648,7 @@ async function sondarFuncoes() {
 // As portas que ela fechou, medidas pelo lado de quem TEM conta. Cada
 // uma responde a um achado do docs/SECURITY-PRODUCTION-CHECKLIST.md.
 async function sondarRevisao(b) {
-  console.log("\n---------- 5) cache, catálogo e Storage ----------");
+  console.log("\n---------- 5) cache, catálogo, cortesia e Storage ----------");
 
   // `buscas` listável por qualquer conta: todos os termos procurados no
   // app. A leitura agora é só pela função, termo a termo.
@@ -670,6 +673,25 @@ async function sondarRevisao(b) {
     "responde",
     cache.ok && Array.isArray(cache.corpo),
     cache.ok ? null : `respondeu ${cache.status}: o cache ficou inacessível`,
+  );
+
+  // ---------- a moldura se ganha, ou o painel cede ----------
+  // `molduras-cedidas.sql`: nenhuma conta escreve ali pela API. Se esta
+  // porta abrir, a linha nasce e B não consegue apagá-la (não há DELETE
+  // para ninguém) — quem limpa é o editor do painel, e o detalhe diz o
+  // que apagar.
+  const cortesia = await rest(b.token, "molduras_cedidas", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ user_id: b.id, moldura: "sombra" }),
+  });
+  registrar(
+    "B se dá uma moldura (molduras_cedidas)",
+    "recusa",
+    !cortesia.ok,
+    cortesia.ok
+      ? `a conta se deu a Sombra — apague no painel: delete from public.molduras_cedidas where user_id = '${b.id}'`
+      : null,
   );
 
   // ---------- o catálogo só se escreve pelo servidor ----------

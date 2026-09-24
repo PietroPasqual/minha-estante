@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
-import { buscarPerfil, reivindicarNick } from "../services/perfilService";
+import * as perfilService from "../services/perfilService";
 import { lerCache, gravarCache } from "../lib/cache";
 import { marcarQueJaEntrou } from "../lib/apresentacao";
 
@@ -14,6 +14,7 @@ export function useAuth() {
   const user = useStore((s) => s.user);
   const setUser = useStore((s) => s.setUser);
   const setPerfil = useStore((s) => s.setPerfil);
+  const setMoldurasCedidas = useStore((s) => s.setMoldurasCedidas);
   const carregarObras = useStore((s) => s.carregarObras);
   const carregarSocial = useStore((s) => s.carregarSocial);
   const sincronizarMeta = useStore((s) => s.sincronizarMeta);
@@ -83,7 +84,8 @@ export function useAuth() {
     // anterior — mesma corrida que `useSugestoes.js` já fecha com este
     // padrão.
     let vivo = true;
-    buscarPerfil(user.id)
+    perfilService
+      .buscarPerfil(user.id)
       .then(async (p) => {
         if (!vivo) return;
         // ---------- o @nick escolhido no cadastro chega AQUI ----------
@@ -95,13 +97,25 @@ export function useAuth() {
         // Passa uma vez só: o `reivindicarNick` devolve `null` quando
         // não há o que fazer, e depois de gravado o perfil existe e o
         // `p` deixa de ser nulo.
-        const reivindicado = await reivindicarNick(user, p);
+        const reivindicado = await perfilService.reivindicarNick(user, p);
         const perfil = reivindicado || p;
         if (!vivo) return;
         if (perfil) {
           setPerfil(perfil);
           gravarCache("perfil", user.id, perfil);
         }
+      })
+      .catch(() => {});
+
+    // As molduras cedidas pelo painel. À parte do perfil e depois dele:
+    // é enfeite, e nada do que a tela precisa para abrir espera por ela.
+    // O `Promise.resolve().then` põe dentro da corrente até um serviço
+    // que não exista (um dublê de teste sem esta função) — o login não
+    // pode quebrar por causa de uma moldura.
+    Promise.resolve()
+      .then(() => perfilService.moldurasCedidas(user.id))
+      .then((ids) => {
+        if (vivo) setMoldurasCedidas(ids);
       })
       .catch(() => {});
     return () => {

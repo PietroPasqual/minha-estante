@@ -28,12 +28,13 @@ import { insigniasEmUso } from "../../../lib/insignias";
 // que ela já está olhando. A tela vira primeiro e desfaz se o banco
 // recusar — e o toast diz qual dos dois aconteceu.
 export default function AparenciaDaEstante() {
-  const { user, perfil, setPerfil, mostrarToast, leituras } = useCampos(
+  const { user, perfil, setPerfil, mostrarToast, leituras, moldurasCedidas } = useCampos(
     "user",
     "perfil",
     "setPerfil",
     "mostrarToast",
-    "leituras"
+    "leituras",
+    "moldurasCedidas"
   );
   const obras = useObrasAtivas();
   const [salvando, setSalvando] = useState(false);
@@ -137,7 +138,7 @@ export default function AparenciaDaEstante() {
             classe="perfil-avatar-circle perfil-avatar-sm"
             url={perfil?.avatar_url}
             nome={nome}
-            moldura={molduraEmUso(perfil?.moldura, stats, leituras)}
+            moldura={molduraEmUso(perfil?.moldura, stats, leituras, moldurasCedidas)}
             corMoldura={perfil?.moldura_cor}
             cor={cor}
           />

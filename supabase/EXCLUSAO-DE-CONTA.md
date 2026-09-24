@@ -84,7 +84,7 @@ Levantado das chaves estrangeiras do `esquema-atual.sql`. Estas somem no
 |---|---|
 | `perfis`, `perfis_share` | `user_id` |
 | `obras` → e por elas `obras_notas`, `leituras`, `curtidas`, `atividades` | `user_id` |
-| `colecoes`, `metas`, `visitas`, `push_inscricoes` | `user_id` |
+| `colecoes`, `metas`, `visitas`, `push_inscricoes`, `molduras_cedidas` | `user_id` |
 | `amizades` | `de` **e** `para` |
 | `seguidores` | `seguidor` **e** `seguido` |
 | `mensagens` | `de` **e** `para` |
