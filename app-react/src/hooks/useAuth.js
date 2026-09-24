@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
 import * as perfilService from "../services/perfilService";
+import * as avatarService from "../services/avatarService";
 import { lerCache, gravarCache } from "../lib/cache";
 import { marcarQueJaEntrou } from "../lib/apresentacao";
 
@@ -103,6 +104,19 @@ export function useAuth() {
         if (perfil) {
           setPerfil(perfil);
           gravarCache("perfil", user.id, perfil);
+
+          // ---------- a troca de foto que a aba anterior não terminou ----------
+          // O Android derrubou a aba logo depois do envio da foto, e o
+          // perfil nunca recebeu a URL (ver lib/avatarPendente.js). Aqui,
+          // com o perfil já na mão, a troca é concluída. Enfeite: nada
+          // espera por isto, e falhar não mexe no perfil que já chegou.
+          const novo = await avatarService
+            .retomarAvatarPendente(user.id, perfil, perfilService.salvarPerfil)
+            .catch(() => null);
+          if (vivo && novo) {
+            setPerfil(novo);
+            gravarCache("perfil", user.id, novo);
+          }
         }
       })
       .catch(() => {});

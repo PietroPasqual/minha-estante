@@ -3,6 +3,8 @@ import { useCampos } from "../../store/useCampos";
 import * as perfilService from "../../services/perfilService";
 import * as avatarService from "../../services/avatarService";
 import AvatarCropModal from "./AvatarCropModal";
+import { anotarAvatarPendente, esquecerAvatarPendente } from "../../lib/avatarPendente";
+import { reduzirParaCorte } from "../../lib/reduzirImagem";
 
 // ---------- trocar a foto de perfil, por duas portas ----------
 // Era do HeroCard sozinho: o avatar do Perfil era o botão, com um lápis
@@ -33,7 +35,7 @@ export function useTrocarFoto() {
   const [enviando, setEnviando] = useState(false);
   const [fotoParaCortar, setFotoParaCortar] = useState(null);
 
-  const escolherArquivo = (e) => {
+  const escolherArquivo = async (e) => {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
@@ -41,7 +43,8 @@ export function useTrocarFoto() {
       mostrarToast("Escolha um arquivo de imagem.");
       return;
     }
-    setFotoParaCortar(URL.createObjectURL(file));
+    // A foto da câmera entra no corte já reduzida — ver lib/reduzirImagem.js.
+    setFotoParaCortar(URL.createObjectURL(await reduzirParaCorte(file)));
   };
 
   const fecharCorte = () => setFotoParaCortar(null);
@@ -65,12 +68,21 @@ export function useTrocarFoto() {
       // anteriores. Antes a faxina vinha no meio do envio: se a gravação
       // do perfil falhasse, a foto anterior já tinha sido apagada e o
       // perfil ficava apontando para um arquivo que não existe mais.
-      const { url, caminho } = await avatarService.enviarAvatar(arquivoCortado, user.id);
+      //
+      // ---------- e a anotação que atravessa uma queda da página ----------
+      // Escrita antes do envio, apagada quando o perfil responde. Se o
+      // Android derrubar a aba entre os dois passos (aconteceu), a
+      // próxima abertura termina a troca — ver lib/avatarPendente.js.
+      const { url, caminho } = await avatarService.enviarAvatar(arquivoCortado, user.id, {
+        antesDeEnviar: (p) => anotarAvatarPendente({ userId: user.id, ...p }),
+      });
       try {
         setPerfil(await perfilService.salvarPerfil(user.id, { avatar_url: url }));
+        esquecerAvatarPendente();
       } catch (err) {
         // O perfil não aceitou: some com o arquivo que acabou de subir e
         // deixa a foto anterior no ar, funcionando como estava.
+        esquecerAvatarPendente();
         await avatarService.descartarAvatar(caminho);
         throw err;
       }
@@ -79,6 +91,9 @@ export function useTrocarFoto() {
       avatarService.limparAvatarsAntigos(user.id, caminho);
       mostrarToast("Foto de perfil atualizada!");
     } catch (err) {
+      // O envio falhou e a pessoa está vendo o erro: não há troca pela
+      // metade para a próxima abertura terminar.
+      esquecerAvatarPendente();
       mostrarToast(err.message || "Não foi possível trocar a foto.");
     } finally {
       setEnviando(false);
