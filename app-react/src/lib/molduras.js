@@ -53,6 +53,12 @@ export const MOLDURAS = [
   // primeiro as sóbrias.
   { id: "orelhas", nome: "Orelhas", requisito: { conquista: "coruja" } },
   { id: "sombra", nome: "Sombra", requisito: { conquista: "imortal" } },
+  // ---------- a árvore ----------
+  // Pedida depois, com o "Cherry Blossoms" da Steam e a foto de uma árvore
+  // soltando folhas ao vento como referência. Pede um mês de estante: é a
+  // moldura que cresce com o tempo de casa. O banco só a aceita depois de
+  // `supabase/moldura-arvore.sql`.
+  { id: "arvore", nome: "Árvore", requisito: { conquista: "um-mes-de-estante" } },
 ];
 
 export const IDS_DAS_MOLDURAS = MOLDURAS.map((m) => m.id);
@@ -69,7 +75,7 @@ export const molduraPorId = (id) => MOLDURAS.find((m) => m.id === id) || null;
 // `supabase/molduras-cedidas.sql`: uma tabela em que só o editor do
 // painel escreve, e cada conta lê as próprias linhas. Uma moldura cedida
 // vale como liberada, sem conquista nem sequência — é assim que a conta
-// de testes do dono vê as dez no avatar sem inventar leitura nenhuma.
+// de testes do dono vê todas no avatar sem inventar leitura nenhuma.
 //
 // O parâmetro é opcional e fica por último de propósito: quem não o
 // passa (a maior parte do app, e todo quem desenha o perfil de OUTRA

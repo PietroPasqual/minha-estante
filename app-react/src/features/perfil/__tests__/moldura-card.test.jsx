@@ -178,3 +178,32 @@ describe("a moldura cedida pelo painel", () => {
     await waitFor(() => expect(salvarAparencia).toHaveBeenCalledWith("eu", { moldura: "sombra" }));
   });
 });
+
+// ---------- a Árvore chegou depois ----------
+// Banco sem a `supabase/moldura-arvore.sql` recusa a escolha pelo CHECK
+// da moldura (23514), e o aviso aponta esse arquivo — e não o
+// perfil-fase-2.sql inteiro, que é o de quem não tem moldura nenhuma.
+describe("a Árvore sem a migração dela", () => {
+  const umMesAtras = () => new Date(Date.now() - 40 * 86400000).toISOString();
+
+  it("desfaz a escolha e aponta a migração da Árvore", async () => {
+    salvarAparencia.mockRejectedValue({
+      code: "23514",
+      message: 'new row for relation "perfis" violates check constraint "perfis_moldura_valida"',
+    });
+    montar({ obras: [{ ...obra("o1"), created_at: umMesAtras() }] });
+    fireEvent.click(opcao("Árvore"));
+    await waitFor(() => expect(toast()).toMatch(/moldura-arvore\.sql/));
+    expect(useStore.getState().perfil.moldura).toBe(null);
+  });
+
+  it("a cor da moldura recusada continua apontando a migração das cores", async () => {
+    salvarAparencia.mockRejectedValue({
+      code: "23514",
+      message: 'violates check constraint "perfis_moldura_cor_valida"',
+    });
+    montar({ obras: [{ ...obra("o1"), created_at: umMesAtras() }] });
+    fireEvent.click(opcao("Árvore"));
+    await waitFor(() => expect(toast()).toMatch(/cores-preto-e-branco\.sql/));
+  });
+});

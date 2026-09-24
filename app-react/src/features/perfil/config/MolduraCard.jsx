@@ -63,14 +63,21 @@ export default function MolduraCard() {
       // cor recusa (23514) — e a mensagem aponta o arquivo certo.
       const corNova =
         String(e && e.code) === "23514" && /_cor(_destaque)?_valida/.test(String(e && e.message));
+      // A Árvore também: sem a migração dela, é o CHECK da MOLDURA que
+      // recusa, e o aviso aponta o arquivo pequeno — e não o
+      // perfil-fase-2.sql inteiro, que é o de quem não tem moldura nenhuma.
+      const molduraNova =
+        String(e && e.code) === "23514" && /_moldura_valida/.test(String(e && e.message));
       const semColuna =
         String(e && e.code) === "42703" || /moldura|column/i.test(String(e && e.message));
       mostrarToast(
         corNova
           ? "Esta cor precisa da migração do banco (supabase/cores-preto-e-branco.sql)."
-          : semColuna
-            ? "A moldura precisa da migração do banco (supabase/perfil-fase-2.sql)."
-            : "Não foi possível salvar a moldura."
+          : molduraNova
+            ? "Esta moldura precisa da migração do banco (supabase/moldura-arvore.sql)."
+            : semColuna
+              ? "A moldura precisa da migração do banco (supabase/perfil-fase-2.sql)."
+              : "Não foi possível salvar a moldura."
       );
     } finally {
       setSalvando(false);

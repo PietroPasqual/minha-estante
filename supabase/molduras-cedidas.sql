@@ -29,13 +29,13 @@
 --  "posso usar esta?".
 --
 --  ---------- para ceder (no SQL Editor do painel) ----------
---  As dez, para uma conta:
+--  Todas, para uma conta:
 --
 --    insert into public.molduras_cedidas (user_id, moldura)
 --    select u.id, m.id
 --      from auth.users u
 --     cross join unnest(array['anel','anel-duplo','pontilhada','tracejada',
---       'serrilha','brilho','cantos','chama','orelhas','sombra']) as m(id)
+--       'serrilha','brilho','cantos','chama','orelhas','sombra','arvore']) as m(id)
 --     where lower(u.email) = lower('conta@exemplo.com')
 --    on conflict do nothing;
 --

@@ -1093,6 +1093,276 @@ const PECAS = (() => {
   });
 })();
 
+// ---------- a árvore (Árvore) ----------
+// Pedido do dono, com duas referências: o "Cherry Blossoms 01" da Steam
+// (a borda clara em volta da foto, as flores por cima dela e as pétalas
+// que caem, num ciclo de 3 s) e a foto de uma árvore inclinada, de copa
+// vermelha, soltando folhas ao vento. Aqui a árvore nasce no canto de
+// baixo à esquerda, sobe por FORA da foto e abre a copa por cima dela;
+// o vento leva as folhas para a direita.
+//
+// O tronco é MARROM em qualquer cor escolhida — foi o pedido: só as
+// folhas mudam com a cor da moldura. O marrom sai do `--gold` do app (o
+// mesmo truque do fogo da Chama): o matiz dele puxado para o laranja,
+// escuro e pouco saturado. Nenhuma cor escrita à mão.
+const TRONCO = {
+  casca: "oklch(from var(--gold) 0.44 0.075 calc(h - 30))",
+  sombra: "oklch(from var(--gold) 0.3 0.05 calc(h - 30))",
+};
+const FOLHAGEM = {
+  sombra: `color-mix(in oklch, ${A} 66%, #000)`,
+  folha: A,
+  realce: `color-mix(in oklch, ${A} 80%, #fff)`,
+  luz: `color-mix(in oklch, ${A} 58%, #fff)`,
+};
+
+/** Curva suave ABERTA pelos pontos (Catmull-Rom), amostrada em `passos` por trecho. */
+function amostrarCurva(ctrl, passos) {
+  const n = ctrl.length;
+  const pts = [];
+  for (let i = 0; i < n - 1; i++) {
+    const [p0, p1, p2, p3] = [
+      ctrl[Math.max(0, i - 1)],
+      ctrl[i],
+      ctrl[i + 1],
+      ctrl[Math.min(n - 1, i + 2)],
+    ];
+    for (let k = 0; k < passos; k++) {
+      const t = k / passos;
+      const cr = (j) =>
+        0.5 *
+        (2 * p1[j] +
+          (p2[j] - p0[j]) * t +
+          (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t +
+          (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t * t * t);
+      // a largura (o terceiro número, quando há) anda em linha reta
+      pts.push(p1.length > 2 ? [cr(0), cr(1), p1[2] + (p2[2] - p1[2]) * t] : [cr(0), cr(1)]);
+    }
+  }
+  pts.push(ctrl[n - 1]);
+  return pts;
+}
+
+/** Um galho: a curva pelos pontos [x, y, largura], afinando como eles mandam. */
+const galho = (ctrl) => pincelada(amostrarCurva(ctrl, 5));
+
+/** Uma folha em amêndoa, deitada no ângulo `ang`, com meio comprimento `t`. */
+function folhinha(x, y, ang, t) {
+  const [c, sn] = [Math.cos(ang) * t, Math.sin(ang) * t];
+  const [px, py] = [-sn * 0.75, c * 0.75];
+  return `M ${r1(x + c)} ${r1(y + sn)} Q ${r1(x + px)} ${r1(y + py)} ${r1(x - c)} ${r1(y - sn)} Q ${r1(x - px)} ${r1(y - py)} ${r1(x + c)} ${r1(y + sn)} Z`;
+}
+const FOLHA_SOLTA = folhinha(0, 0, 0, 2);
+
+// As copas: [centro x, centro y, meia largura, meia altura]. A árvore da
+// referência se debruça para o lado do vento: a copa corre por cima da
+// foto e desce pelo lado direito, pendurada. Mais uma copinha no galho
+// que sai do meio do tronco, e um tufo que desce por cima do canto de
+// cima à esquerda da foto — na Steam as flores também invadem a beira, e
+// é isso que faz a moldura parecer em volta DA FOTO, e não ao lado dela.
+const COPAS = [
+  [-6, -7, 16, 11],
+  [16, -13, 13, 8],
+  [38, -15, 13, 7],
+  [60, -14, 13, 8],
+  [82, -9, 13, 9],
+  [100, 3, 10, 9],
+  [106, 21, 7, 10],
+  [109, 36, 4, 6],
+  [-19, 25, 8, 7],
+  [4, 2, 9, 4],
+];
+
+const ARVORE = (() => {
+  const rnd = sorteio(131);
+  const casca = [
+    // o tronco: do chão, à esquerda da foto, sobe rente a ela e dobra por cima
+    galho([
+      [-14, 125, 11],
+      [-10, 112, 9],
+      [-8, 94, 8],
+      [-10, 76, 7.4],
+      [-8, 58, 6.8],
+      [-6, 40, 6.2],
+      [-5, 22, 5.4],
+      [-3, 8, 4.8],
+      [3, -3, 4.2],
+      [14, -10, 3.6],
+      [30, -12, 3],
+      [48, -12, 2.5],
+      [66, -10, 2],
+      [82, -7, 1.6],
+      [94, -3, 1.2],
+    ]),
+    // os galhos: um para cada copa, e o que pende à direita
+    galho([
+      [-4, 6, 3],
+      [-11, -4, 2.2],
+      [-17, -12, 1.2],
+    ]),
+    galho([
+      [-7, 44, 3],
+      [-13, 34, 2],
+      [-19, 27, 1],
+    ]),
+    galho([
+      [26, -12, 2],
+      [31, -18, 1.3],
+      [38, -21, 0.7],
+    ]),
+    galho([
+      [58, -11, 1.8],
+      [64, -17, 1.1],
+      [71, -20, 0.6],
+    ]),
+    galho([
+      [84, -7, 1.8],
+      [96, 2, 1.4],
+      [104, 16, 1],
+      [108, 32, 0.6],
+    ]),
+    // e as raízes
+    galho([
+      [-12, 121, 4],
+      [-18, 123, 2.2],
+      [-24, 124.5, 0.8],
+    ]),
+    galho([
+      [-9, 120, 3.5],
+      [-3, 123, 1.8],
+      [3, 124.5, 0.7],
+    ]),
+  ].join(" ");
+  // o veio da casca: dois fios escuros ao longo do tronco
+  const veio = [
+    galho([
+      [-11, 116, 0.9],
+      [-8.5, 96, 0.7],
+      [-10, 78, 0.6],
+      [-8.5, 62, 0.4],
+    ]),
+    galho([
+      [-6.5, 52, 0.7],
+      [-4.5, 36, 0.55],
+      [-4, 22, 0.4],
+    ]),
+  ].join(" ");
+
+  // A copa é pintada, e não montada de bolinhas: primeiro a MASSA —
+  // círculos grandes que se fundem num contorno encaroçado, desenhado
+  // duas vezes com um `<use>` (a sombra, deslocada, e a cor por cima) —,
+  // depois o realce, a mesma massa menor e mais clara no alto (é o que
+  // dá volume, em vez de um vermelho chapado), e a textura, folhinhas
+  // soltas em cima de tudo: claras onde bate a
+  // luz (no alto de cada copa) e escuras embaixo. A primeira versão
+  // era de tufos miúdos, cada um com o seu reflexo, e lia como um cacho
+  // de frutinhas.
+  let copa = "";
+  let realce = "";
+  let luz = "";
+  let escuras = "";
+  let pintas = "";
+  let beirada = "";
+  let beiradaEscura = "";
+  for (const [cx, cy, rx, ry] of COPAS) {
+    const area = rx * ry;
+    for (let i = 0; i < Math.round(area / 9); i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = Math.sqrt(rnd()) * 0.85;
+      const [x, y, r] = [cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 3 + rnd() * 2.2];
+      copa += `${pingo(x, y, r)} `;
+      if (y < cy + ry * 0.15) realce += `${pingo(x - r * 0.25, y - r * 0.3, r * 0.68)} `;
+    }
+    for (let i = 0; i < Math.round(area / 6); i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = Math.sqrt(rnd());
+      const x = cx + Math.cos(a) * rx * d;
+      const y = cy + Math.sin(a) * ry * d;
+      const f = folhinha(x, y, rnd() * Math.PI, 1.4 + rnd() * 1);
+      // de cima para baixo, a chance de a folha ser clara cai
+      if (rnd() < 0.75 - ((y - cy) / ry) * 0.6) luz += `${f} `;
+      else escuras += `${f} `;
+    }
+    // folhas soltas na beirada, apontando para fora: é o que desfaz o
+    // contorno redondo. As de baixo ficam na sombra.
+    for (let i = 0; i < Math.round(area / 12); i++) {
+      const a = rnd() * Math.PI * 2;
+      const x = cx + Math.cos(a) * (rx + 3) * (0.95 + rnd() * 0.2);
+      const y = cy + Math.sin(a) * (ry + 3) * (0.95 + rnd() * 0.2);
+      const f = folhinha(x, y, a + (rnd() - 0.5) * 0.9, 1.3 + rnd() * 0.8);
+      if (Math.sin(a) > 0.3) beiradaEscura += `${f} `;
+      else beirada += `${f} `;
+    }
+    // e as pintinhas claras: as flores miúdas no meio das folhas
+    for (let i = 0; i < Math.round(area / 16); i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = Math.sqrt(rnd()) * 0.85;
+      pintas += `${pingo(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 0.4 + rnd() * 0.3)} `;
+    }
+  }
+
+  // as folhas no chão: em volta do pé da árvore, e umas que o vento levou
+  // até o canto de baixo à direita
+  let chao = "";
+  for (let i = 0; i < 13; i++) {
+    const x = i < 9 ? -22 + rnd() * 30 : 78 + rnd() * 28;
+    chao += `${folhinha(x, 122.5 + rnd() * 2.5, (rnd() - 0.5) * 0.9, 1.4 + rnd() * 0.6)} `;
+  }
+
+  // ---------- as folhas que caem ----------
+  // Cada uma sai de uma copa, desce balançando e o vento a leva para a
+  // direita; gira no caminho e some antes de chegar ao chão. Ritmos
+  // diferentes, para não cair em fila. Paradas, as que estão FORA do
+  // meio da foto ficam no ar, no meio do caminho — folha parada em cima
+  // do rosto, sem o movimento para explicar, lê como sujeira na tela.
+  const QUEDA = [0, 1, 2, 3, 4, 5, 2, 1, 3, 6, 4].map((c) => {
+    const [cx, cy, rx, ry] = COPAS[c];
+    const sx = cx + (rnd() - 0.5) * rx * 1.4;
+    const sy = cy + rnd() * ry * 0.6;
+    const vento = 16 + rnd() * 28;
+    const queda = 116 - sy + rnd() * 6;
+    const balanco = 2.5 + rnd() * 3.5;
+    const voltas = 1.5 + rnd() * 1.5;
+    const fase = rnd() * Math.PI * 2;
+    const ponto = (t) => [
+      sx + vento * t + balanco * Math.sin(fase + t * voltas * Math.PI * 2),
+      sy + queda * t,
+    ];
+    const pts = amostrarCurva(
+      Array.from({ length: 9 }, (_, k) => ponto(k / 8)),
+      3
+    );
+    const dur = r1(4.2 + rnd() * 2.8);
+    // onde ela fica, parada: o primeiro trecho do caminho fora do rosto
+    const parada = [0.35, 0.5, 0.65, 0.8].map(ponto).find(([x, y]) => x < 14 || x > 86 || y > 90);
+    return {
+      caminho: `M ${pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join(" L ")}`,
+      dur: `${dur}s`,
+      begin: `-${r1(rnd() * dur)}s`,
+      giro: `${r1(1.4 + rnd() * 1.6)}s`,
+      sentido: rnd() < 0.5 ? 1 : -1,
+      escala: r1(0.75 + rnd() * 0.4),
+      cor: [FOLHAGEM.folha, FOLHAGEM.luz, FOLHAGEM.sombra][Math.floor(rnd() * 3)],
+      parada:
+        parada && `translate(${r1(parada[0])} ${r1(parada[1])}) rotate(${Math.round(rnd() * 360)})`,
+    };
+  });
+
+  return {
+    casca,
+    veio,
+    copa,
+    realce,
+    luz,
+    escuras,
+    pintas,
+    beirada,
+    beiradaEscura,
+    chao,
+    queda: QUEDA,
+  };
+})();
+
 /**
  * O desenho de cada moldura. A chave é o `id` de `lib/molduras.js`, e
  * quem guarda que as duas listas não divergem é o
@@ -1918,11 +2188,79 @@ const ARTE = {
       </>
     );
   },
+
+  // ---------- 11. Árvore ----------
+  // Ver "a árvore" lá em cima. Por baixo de tudo, a borda clara em volta
+  // da foto (a da referência); depois o tronco, a copa e as folhas no
+  // chão; por cima de tudo, as que caem.
+  arvore: ({ idFiltro, vivo }) => (
+    <>
+      <defs>
+        <path id={`${idFiltro}-casca`} d={ARVORE.casca} />
+        <path id={`${idFiltro}-copa`} d={ARVORE.copa} />
+      </defs>
+      <path d={quadro(1.6)} fill="none" stroke={FOLHAGEM.luz} strokeWidth="1.8" opacity="0.8" />
+      <use href={`#${idFiltro}-casca`} fill={TRONCO.sombra} transform="translate(0.9 0.7)" />
+      <use href={`#${idFiltro}-casca`} fill={TRONCO.casca} />
+      <path d={ARVORE.veio} fill={TRONCO.sombra} />
+      <path d={ARVORE.beiradaEscura} fill={FOLHAGEM.sombra} />
+      <use href={`#${idFiltro}-copa`} fill={FOLHAGEM.sombra} transform="translate(1 1.4)" />
+      <path d={ARVORE.beirada} fill={FOLHAGEM.folha} />
+      <use href={`#${idFiltro}-copa`} fill={FOLHAGEM.folha} />
+      <path d={ARVORE.realce} fill={FOLHAGEM.realce} />
+      <path d={ARVORE.escuras} fill={FOLHAGEM.sombra} />
+      <path d={ARVORE.luz} fill={FOLHAGEM.luz} />
+      <path d={ARVORE.pintas} fill={FOLHAGEM.luz} />
+      <path d={ARVORE.chao} fill={FOLHAGEM.folha} />
+      {ARVORE.queda.map((f, i) =>
+        vivo ? (
+          <g key={i} fill={f.cor}>
+            <animateMotion path={f.caminho} dur={f.dur} begin={f.begin} repeatCount="indefinite" />
+            <animate
+              attributeName="opacity"
+              values="0;1;1;0"
+              keyTimes="0;0.08;0.85;1"
+              dur={f.dur}
+              begin={f.begin}
+              repeatCount="indefinite"
+            />
+            <path d={FOLHA_SOLTA} transform={`scale(${f.escala})`}>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from="0"
+                to={f.sentido * 360}
+                dur={f.giro}
+                repeatCount="indefinite"
+                additive="sum"
+              />
+            </path>
+          </g>
+        ) : (
+          f.parada && (
+            <path
+              key={i}
+              d={FOLHA_SOLTA}
+              fill={f.cor}
+              transform={`${f.parada} scale(${f.escala})`}
+            />
+          )
+        )
+      )}
+    </>
+  ),
 };
 
 // As molduras que se mexem dentro do próprio SVG (as outras vivas são
 // canvas). A classe `moldura-viva` marca que a animação está ligada.
-const VIVAS_EM_SVG = new Set(["pontilhada", "orelhas", "tracejada", "serrilha", "cantos"]);
+const VIVAS_EM_SVG = new Set([
+  "pontilhada",
+  "orelhas",
+  "tracejada",
+  "serrilha",
+  "cantos",
+  "arvore",
+]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
 const menosMovimento = () =>
