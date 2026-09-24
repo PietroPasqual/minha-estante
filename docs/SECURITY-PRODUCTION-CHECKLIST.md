@@ -110,9 +110,8 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
    Cloudflare Pages publicou. A prova não é o painel (a rede deste
    ambiente não alcança o site): é o item 6, feito no app publicado —
    só o app novo chama a `catalogo-verificado`.
-6. **Fase 3 — AniList e MangaDex conferidos; TMDB pendente.** Duas
-   escolhas de sugestão reais (a fase 3 abaixo pede também uma série
-   pelo TMDB, que ainda não aconteceu):
+6. **Fase 3 conferida — as três fontes**, com quatro escolhas de
+   sugestão reais (as duas do TMDB vieram depois do corte do item 7):
    - 03:02 UTC, um **anime pelo AniList** que já estava no catálogo: a
      `catalogo-verificado` respondeu 200, chamou
      `preparar_consulta_catalogo` e `registrar_catalogo_verificado` (as
@@ -125,10 +124,16 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
      (`criou`, `via = servidor`), com capa, sinopse, `lancamento`, os
      ids das quatro fontes e total vazio (mangá em andamento — o
      esperado, ver seção 6).
-   - Nenhum 4xx/5xx da função, nenhuma chamada à `vincular_midia` ou à
-     `registrar_total`. **O TMDB (série/filme) ainda não passou pelo
-     caminho novo em produção**; a `TMDB_KEY` é a mesma da `buscar-tmdb`,
-     que responde 200 no mesmo projeto.
+   - 03:16 UTC, uma **série pelo TMDB** que não existia: linha nova
+     (`criou`, `via = servidor`), capa do `image.tmdb.org`, **sinopse
+     em português**, 3 gêneros, ano, total 6 episódios, `finalizada`,
+     ids do TMDB e do IMDb.
+   - 03:17 UTC, um **filme pelo TMDB** que não existia: linha nova,
+     sinopse em português, total = duração (127 min), `finalizada`.
+   - As quatro: `catalogo-verificado` 200, com `preparar_consulta_catalogo`
+     e `registrar_catalogo_verificado` 200, e a obra salva com o
+     vínculo. Nenhum 4xx/5xx da função, nenhuma chamada à
+     `vincular_midia` ou à `registrar_total`.
 7. **Fase 4 — corte aplicado** (`catalogo-corte.sql`, a cópia sem
    comentários conferida linha a linha contra o arquivo). Relatório:
    `marco true`, `logado_vincula false`, `logado_registra_total false`,
@@ -142,10 +147,9 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
    funções definer executáveis por conta logada **30** (eram 32), pelo
    visitante as 6 públicas, e as mesmas pendências manuais da seção 2.
 
-   O corte veio antes da conferência do TMDB porque não depende dela:
-   o app novo não chama as portas antigas para fonte nenhuma, então
-   mantê-las abertas não devolveria vínculo a série ou filme — uma
-   falha do TMDB salva a obra sem vínculo com ou sem o corte.
+   O corte veio antes da conferência do TMDB (item 6) e não dependia
+   dela: o app novo não chama as portas antigas para fonte nenhuma,
+   então mantê-las abertas não devolveria vínculo a série ou filme.
 
    Como era antes do corte (para desfazer, **só se o app antigo
    voltar ao ar**): as duas funções tinham `EXECUTE` para
@@ -155,9 +159,7 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
    `authenticated` — o mesmo que está no comentário do fim do
    `catalogo-corte.sql`.
 
-Fases 1, 2 e 4 aplicadas em produção. **A fase 3 fica aberta** até a
-primeira série ou filme escolhido gravar `interno.catalogo_verificado`
-com `fonte = 'tmdb'` (consulta na fase 3; item no `PENDENTE.md`).
+**As quatro fases estão aplicadas e conferidas em produção.**
 
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
@@ -650,12 +652,10 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
    - As chamadas reais às fontes não foram feitas no ambiente da
      revisão (a rede dele bloqueia AniList, MangaDex e TMDB). As
      respostas foram testadas pelo formato documentado e pelo que o app
-     já lê delas. Em produção, na fase 3 (24/09), **AniList e MangaDex
-     responderam e gravaram certo; o TMDB ainda não foi exercitado** —
-     a primeira série ou filme escolhido depois do corte é a
-     conferência dele (`interno.catalogo_verificado` com `fonte =
-     'tmdb'`). Se falhar, a obra salva sem vínculo, como toda falha do
-     `midiasService`.
+     já lê delas. Em produção, na fase 3 (24/09), **as três
+     responderam e gravaram certo**: AniList, MangaDex e TMDB (série e
+     filme, sinopse em português). Uma falha futura de fonte salva a
+     obra sem vínculo, como toda falha do `midiasService`.
 3. **Linhas já misturadas pelo defeito do MAL/TMDB** continuam como
    estão até alguém decidir (consulta no fim do `catalogo-com-fronteira.sql`).
 4. **`nick_disponivel` e `buscar_por_nick`** respondem se um @nick existe
