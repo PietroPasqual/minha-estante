@@ -110,7 +110,9 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
    Cloudflare Pages publicou. A prova não é o painel (a rede deste
    ambiente não alcança o site): é o item 6, feito no app publicado —
    só o app novo chama a `catalogo-verificado`.
-6. **Fase 3 conferida** com duas escolhas de sugestão reais:
+6. **Fase 3 — AniList e MangaDex conferidos; TMDB pendente.** Duas
+   escolhas de sugestão reais (a fase 3 abaixo pede também uma série
+   pelo TMDB, que ainda não aconteceu):
    - 03:02 UTC, um **anime pelo AniList** que já estava no catálogo: a
      `catalogo-verificado` respondeu 200, chamou
      `preparar_consulta_catalogo` e `registrar_catalogo_verificado` (as
@@ -140,6 +142,11 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
    funções definer executáveis por conta logada **30** (eram 32), pelo
    visitante as 6 públicas, e as mesmas pendências manuais da seção 2.
 
+   O corte veio antes da conferência do TMDB porque não depende dela:
+   o app novo não chama as portas antigas para fonte nenhuma, então
+   mantê-las abertas não devolveria vínculo a série ou filme — uma
+   falha do TMDB salva a obra sem vínculo com ou sem o corte.
+
    Como era antes do corte (para desfazer, **só se o app antigo
    voltar ao ar**): as duas funções tinham `EXECUTE` para
    `authenticated` (`{postgres, service_role, authenticated}`, igual ao
@@ -148,7 +155,9 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
    `authenticated` — o mesmo que está no comentário do fim do
    `catalogo-corte.sql`.
 
-As quatro fases estão aplicadas em produção.
+Fases 1, 2 e 4 aplicadas em produção. **A fase 3 fica aberta** até a
+primeira série ou filme escolhido gravar `interno.catalogo_verificado`
+com `fonte = 'tmdb'` (consulta na fase 3; item no `PENDENTE.md`).
 
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
@@ -581,21 +590,23 @@ Todas com `search_path = ''` depois desta revisão.
 
 ## 5. Security Advisor — antes e depois
 
-O Advisor não foi executado por esta revisão (sem acesso ao painel). O
-"antes" vem do que foi relatado e do que a instalação local reproduz; o
-"depois" é o que se espera — **confira no painel depois dos passos da
-seção 1**.
+O "antes" vem do que foi relatado e do que a instalação local
+reproduz. O "depois" é o **Security Advisor rodado em produção em
+24/09/2026**, pelo conector do Supabase, depois do corte (registro na
+seção 1). Ele lista hoje quatro avisos: RLS sem política (INFO),
+definer executável por `anon`, definer executável por `authenticated`
+e a senha vazada; os demais desta tabela não aparecem mais.
 
-| aviso | antes | depois | intencional? | risco residual e por que fica |
+| aviso | antes | depois (medido em produção, 24/09) | intencional? | risco residual e por que fica |
 |---|---|---|---|---|
-| Leaked Password Protection Disabled | sim | **até o passo 2.3** | não | configuração de painel |
-| Extension in Public (`unaccent`) | sim | resolvido pelo passo 7 (ou aviso dizendo o que depende) | — | nenhum código usa a extensão |
-| Public bucket allows listing (3 baldes) | sim | resolvido | — | — |
-| Function Search Path Mutable | possível no `carimbar_updated_at` numa instalação nova | nenhum | — | — |
-| RLS enabled, no policy (INFO) | `em_alta`, os dois `_backup` | + `buscas` | **sim** | tabelas lidas só por função definer; backups sem acesso de cliente |
-| Security definer executável por `anon` | as públicas | 6: estante_publica, colecao_publica, resumo_publico, aparencia_publica, registrar_visita_share, nick_disponivel | **sim** | link público e cadastro; o uuid do link é a credencial |
-| Security definer executável por `authenticated` | dezenas | 29 depois do corte (31 antes dele): as 23 só de quem tem conta (classes A/B da seção 4) + as 6 públicas; as 2 do servidor e as 2 portas antigas fora | **sim** | são a API do app; cada uma valida `auth.uid()`, é portão de política, ou é pública por link |
-| RLS policy always true | `erros` (INSERT para qualquer um) | igual | **sim** | registro de erro antes do login; tem teto de tamanho e retenção de 90 dias |
+| Leaked Password Protection Disabled | sim | **continua** — até o passo 2.3 | não | configuração de painel |
+| Extension in Public (`unaccent`) | sim | **resolvido** (`unaccent` em `extensions`) | — | nenhum código usa a extensão |
+| Public bucket allows listing (3 baldes) | sim | **resolvido** | — | — |
+| Function Search Path Mutable | possível no `carimbar_updated_at` numa instalação nova | **nenhum** | — | — |
+| RLS enabled, no policy (INFO) | `em_alta`, os dois `_backup` | **12**: esses 3 + `buscas` + as 8 tabelas de `interno` | **sim** | tabelas lidas só por função definer; `interno` sem USAGE para a API; backups sem acesso de cliente |
+| Security definer executável por `anon` | as públicas | **6**: estante_publica, colecao_publica, resumo_publico, aparencia_publica, registrar_visita_share, nick_disponivel | **sim** | link público e cadastro; o uuid do link é a credencial |
+| Security definer executável por `authenticated` | dezenas | **30** depois do corte (**32** antes dele): as 23 só de quem tem conta (classes A/B da seção 4) + `pode_ver_perfil` (dos depoimentos, que só existem em produção — seção 1) + as 6 públicas; as 2 do servidor e as 2 portas antigas fora. Num banco montado só pelo repositório, sem os depoimentos: 29 (31 antes do corte) | **sim** | são a API do app; cada uma valida `auth.uid()`, é portão de política, ou é pública por link |
+| RLS policy always true | `erros` (INSERT para qualquer um) | **não listado** pelo Advisor de 24/09 — a política continua `with check (true)` para INSERT | **sim** | registro de erro antes do login; tem teto de tamanho e retenção de 90 dias |
 
 Os dois `_backup` (`leituras_invalidas_backup`,
 `obras_capitulo_invalido_backup`) **não são vazamento**: RLS ligada e
