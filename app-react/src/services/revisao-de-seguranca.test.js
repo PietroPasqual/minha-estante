@@ -260,6 +260,40 @@ describe("o catálogo só se escreve pelo servidor", () => {
   });
 });
 
+// ---------- o pré-voo lê a mesma matriz ----------
+// O pre-voo-revisao.sql acusa, no banco de produção, sobrecarga e
+// definer fora da matriz. Com uma lista própria desatualizada, ele
+// passaria a acusar o que está certo — ou a calar o que está errado.
+describe("o pré-voo usa a lista da matriz", () => {
+  const assinaturas = (texto, bloco) =>
+    [...texto.slice(texto.indexOf(bloco)).matchAll(/\('(public\.[^']+)',\s*'(\w+)'\)/g)]
+      .map((m) => `${m[1]} ${m[2]}`)
+      .sort();
+
+  it("mesmas funções, mesmas classes", () => {
+    const daMatriz = assinaturas(
+      matriz.slice(0, matriz.indexOf("do $$", matriz.indexOf("insert into matriz_definer"))),
+      "insert into matriz_definer"
+    );
+    const preVoo = semComentario(ler(SQL, "pre-voo-revisao.sql"));
+    const doPreVoo = assinaturas(
+      preVoo.slice(0, preVoo.indexOf("invoker(assinatura)")),
+      "matriz(assinatura, quem)"
+    );
+    expect(daMatriz.length).toBeGreaterThan(30);
+    expect(doPreVoo).toEqual(daMatriz);
+  });
+
+  // Sem os textos entre aspas: as orientações do relatório citam
+  // comandos ("apagar (drop function)"), e citar não é executar.
+  it("não muda nada no banco", () => {
+    const preVoo = semComentario(ler(SQL, "pre-voo-revisao.sql")).replace(/'(?:[^']|'')*'/g, "''");
+    expect(preVoo).not.toMatch(
+      /\b(insert|update|delete|drop|alter|create|grant|revoke|truncate)\b/i
+    );
+  });
+});
+
 describe("o que não pode voltar", () => {
   // O `using (true)` de `buscas` só pode existir no arquivo histórico
   // (busca-cache.sql, fora da instalação). Nenhum arquivo DA ORDEM o

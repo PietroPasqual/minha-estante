@@ -92,6 +92,7 @@ storage-sem-listagem.sql: migração de produção — já contida no storage-co
 # ---------- ferramentas: leem ou limpam, não montam ----------
 auditoria.sql: relatório — só lê
 conferir.sql: relatório — só lê
+pre-voo-revisao.sql: relatório — só lê (antes de cada fase da revisão de 23/09, no banco de produção)
 gerar-esquema-atual.sql: gerador do retrato — só lê
 limpar-leituras-invalidas.sql: faxina destrutiva — só com backup e decisão
 limpar-capas-mangadex.sql: faxina — roda quando se decide rodar

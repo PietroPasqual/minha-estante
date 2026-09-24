@@ -29,6 +29,29 @@ São quatro fases, e a ordem entre elas importa: o catálogo passa a ser
 gravado pelo servidor, e a porta antiga só fecha depois que a nova está
 no ar.
 
+### Antes de tudo — o pré-voo (só leitura)
+
+Cole `supabase/pre-voo-revisao.sql` no SQL Editor e rode. É um `select`
+só, não muda nada, e responde no banco DE VERDADE o que o repositório não
+consegue ver. Mande o resultado para quem for revisar (não há segredo
+nele). Linhas com `ok = false`:
+
+- **sobrecarga** — uma função de mesmo nome e outros argumentos. A
+  migração recria a versão do repositório e ESTA fica como está, aberta.
+  Medido: com uma `vincular_midia(jsonb, text, text)` plantada, a fase 1
+  inteira rodou e ela continuou executável por visitante e por conta;
+- **definer fora da matriz** — `security definer` que só existe em
+  produção; classifique antes;
+- **Storage: leitura sem restrição de pasta** com nome que o
+  `storage-sem-listagem.sql` não conhece — continuaria deixando listar
+  o balde;
+- **coluna NÃO existe** — o arquivo que a usa falharia;
+- **totais acima de 3000** e **linhas com obras de classes diferentes**
+  — dado para olho humano (nada é corrigido sozinho).
+
+A parte "2. fases" diz o que já rodou. Rode o pré-voo de novo ao fim de
+cada fase: a fase concluída tem de aparecer como `aplicado`.
+
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
 Nenhuma assinatura de função muda, nenhum tipo de retorno muda, e o app
