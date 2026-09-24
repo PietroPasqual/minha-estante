@@ -215,6 +215,16 @@ describe("nenhuma empurra o layout nem rouba o clique", () => {
     cleanup();
     expect(svg.getAttribute("viewBox")).toBe("-25 -25 150 150");
   });
+
+  // O Chrome estica o `<svg>` pelos quatro `inset`; o Safari não: dá a
+  // ele 100% do avatar e ignora o `right` e o `bottom`. No iPhone do
+  // dono (24/09) o desenho saía com dois terços da foto, no canto de
+  // cima à esquerda. Os 150% são os 100 da foto mais os 25 de cada lado
+  // da `viewBox`.
+  it("a medida vai escrita, e não esticada pelo inset (Safari)", () => {
+    expect(regra.corpo).toMatch(/(^|[;\s])width:\s*150%/);
+    expect(regra.corpo).toMatch(/(^|[;\s])height:\s*150%/);
+  });
 });
 
 // ---------- a caixa da moldura, que já quebrou duas vezes ----------
