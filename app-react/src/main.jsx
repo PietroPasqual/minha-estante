@@ -18,6 +18,7 @@ import App from "./App";
 import AvisoConfig from "./components/AvisoConfig";
 import { iniciarObservador } from "./services/observadorService";
 import { ligarFecharSelectNoToque } from "./lib/select-toque";
+import { iniciarInstalacaoPwa } from "./lib/instalacaoPwa";
 
 // Ponto de entrada: monta o App dentro do <div id="root"> do index.html.
 // O MotionConfig com reducedMotion="user" faz o Motion respeitar quem
@@ -30,6 +31,7 @@ iniciarObservador();
 // Um ouvinte só, para os cinco `<select>` do app: no celular, tocar de
 // novo no controle aberto tem de fechar a lista. Ver lib/select-toque.js.
 ligarFecharSelectNoToque();
+iniciarInstalacaoPwa();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

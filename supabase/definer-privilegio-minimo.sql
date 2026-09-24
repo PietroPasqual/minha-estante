@@ -269,9 +269,10 @@ insert into matriz_definer (assinatura, quem) values
   ('public.vincular_midia(jsonb, text, text, text[], text, text, text[], integer, text, boolean, text)',
                                                            'ate_o_corte'),
 
-  -- G. existem em produção e ainda não no repositório (os depoimentos),
-  -- lidas pelo pre-voo-revisao.sql em 24/09/2026. A classe é a que elas
-  -- JÁ têm lá (conferido: nenhuma executável pelo anon; só a
+  -- G. os depoimentos (depoimentos.sql — que roda ANTES deste arquivo
+  -- na instalação limpa, ver ordem.txt). Lidas pelo pre-voo-revisao.sql
+  -- em 24/09/2026, quando ainda só existiam em produção. A classe é a
+  -- que elas JÁ têm lá (conferido: nenhuma executável pelo anon; só a
   -- pode_ver_perfil pelo logado, usada na política de `depoimentos`).
   -- Classificar não muda nada nelas; sem isso, cada execução da matriz
   -- as listaria como `nao_classificada`. Num banco sem elas, são

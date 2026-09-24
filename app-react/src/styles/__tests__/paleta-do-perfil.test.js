@@ -2,13 +2,13 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { analisarCss } from "./analisar-css";
-import { PALETA_PERFIL, IDS_DA_PALETA } from "../../lib/paletaPerfil";
+import { PALETA_PERFIL, IDS_DA_PALETA, estiloDeAcento } from "../../lib/paletaPerfil";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 const REGRAS = analisarCss(css);
 
 // ---------- por que este arquivo mora aqui, e não ao lado da paleta ----------
-// Porque a pergunta que ele faz é sobre o CSS. A paleta guarda doze
+// Porque a pergunta que ele faz é sobre o CSS. A paleta guarda catorze
 // pares de hex, e eles só significam alguma coisa CONTRA O FUNDO em que
 // vão aparecer — e o fundo é `--paper` e `--surface`, que moram no
 // index.css e podem mudar sem ninguém abrir o paletaPerfil.js.
@@ -226,5 +226,48 @@ describe("os ids da paleta", () => {
       expect(c.claro, `${c.id} sem variação clara`).toMatch(/^#[0-9A-Fa-f]{6}$/);
       expect(c.escuro, `${c.id} sem variação escura`).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }
+  });
+});
+
+// ---------- a cor da moldura ----------
+// Preto e Branco são cinza como TEXTO no tema em que o puro sumiria, mas
+// na moldura são puros nos dois temas — o grafite do tema escuro parecia
+// um preto desbotado. Quem guarda as duas metades da regra é este bloco.
+describe("a cor da moldura", () => {
+  const neutras = PALETA_PERFIL.filter((c) => c.moldura);
+
+  it("só o Preto e o Branco têm cor própria de moldura", () => {
+    expect(neutras.map((c) => c.id).sort()).toEqual(["branco", "preto"]);
+  });
+
+  it("a moldura delas é a cor pura, com o fio da cor oposta", () => {
+    for (const c of neutras) {
+      const estilo = estiloDeAcento(c.id);
+      expect(estilo["--acento-moldura"]).toBe(c.moldura.cor);
+      expect(estilo["--moldura-halo"]).toContain(c.moldura.contorno);
+      // o fio só serve se destacar a moldura do fundo em que ela sumiria
+      expect(contraste(c.moldura.cor, c.moldura.contorno)).toBeGreaterThanOrEqual(MINIMO_TEXTO);
+    }
+  });
+
+  // ---------- a herança ----------
+  // O contêiner da página também recebe este estilo (a cor do dono). Se
+  // a cor de um avatar dentro dela não APAGASSE a variável, a moldura de
+  // um amigo de Carmim sairia preta na página de quem escolheu Preto.
+  it("as outras cores apagam a variável, em vez de herdar a de fora", () => {
+    for (const c of PALETA_PERFIL.filter((x) => !x.moldura)) {
+      const estilo = estiloDeAcento(c.id);
+      expect(estilo["--acento-moldura"], c.id).toBe("initial");
+      expect(estilo["--moldura-halo"], c.id).toBe("initial");
+    }
+  });
+
+  it("o fio vale nas molduras de linha, e não nas que têm contorno próprio", () => {
+    const regra = REGRAS.find((r) => /filter:\s*var\(--moldura-halo\)/.test(r.corpo));
+    expect(regra, "a regra do fio sumiu do index.css").toBeTruthy();
+    for (const propria of ["chama", "sombra", "orelhas"])
+      expect(regra.sel, `o fio não pode alcançar a ${propria}`).toContain(
+        `:not([data-moldura="${propria}"])`
+      );
   });
 });

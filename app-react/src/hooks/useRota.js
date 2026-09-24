@@ -65,11 +65,6 @@ const CAMADAS = {
     abrir: (a) => a.abrirRanking(),
     fechar: (a) => a.fecharRanking(),
   },
-  post: {
-    aberto: (s) => s.novoPostAberto,
-    abrir: (a) => a.abrirNovoPost(),
-    fechar: (a) => a.fecharNovoPost(),
-  },
   // O formulário sabe abrir vazio, mas não é a mesma coisa: `?modal=form`
   // recarregado depois de EDITAR uma obra abriria uma obra nova em
   // branco, com cara de ser a que estava aberta.
@@ -89,15 +84,16 @@ const CAMADAS = {
     abrir: null,
     fechar: (a) => a.fecharLegenda(),
   },
+  // ---------- `post` e `repostar` saíram desta tabela ----------
+  // As duas telas deixaram de ter porta quando o feed passou a carregar
+  // só leitura (ver `TIPOS_DO_FEED` no lib/feed.js). Saíram daqui junto
+  // com os nomes em `MODAIS` (lib/rota.js): uma entrada aqui sem o nome
+  // lá seria uma camada que a URL nunca escreve, e o nome lá sem a
+  // entrada aqui seria um endereço que esta camada não sabe fechar.
   comentarios: {
     aberto: (s) => Boolean(s.comentandoEm),
     abrir: null,
     fechar: (a) => a.fecharComentarios(),
-  },
-  repostar: {
-    aberto: (s) => Boolean(s.repostarAberto),
-    abrir: null,
-    fechar: (a) => a.fecharRepostar(),
   },
   amigo: {
     aberto: (s) => Boolean(s.amigoAberto),
@@ -108,6 +104,14 @@ const CAMADAS = {
     aberto: (s) => Boolean(s.amigoPerfilAberto),
     abrir: null,
     fechar: (a) => a.fecharPerfilAmigo(),
+  },
+  // Volta de uma URL fria com o ano mais novo disponível: a URL não
+  // carrega o ano, e "o último" é o que quem colou o link quase sempre
+  // quer. Ver `abrirRetrospectiva` no uiSlice.
+  retrospectiva: {
+    aberto: (s) => Boolean(s.retrospectivaAberta),
+    abrir: (a) => a.abrirRetrospectiva(),
+    fechar: (a) => a.fecharRetrospectiva(),
   },
 };
 

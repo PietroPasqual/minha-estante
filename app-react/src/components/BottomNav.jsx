@@ -1,40 +1,57 @@
 import { motion } from "motion/react";
 import { useCampos } from "../store/useCampos";
-import { IconLivroFechado, IconPessoas, IconGlobo, IconPerfil } from "./Icons";
+import { IconLivroFechado, IconPessoas, IconGlobo, IconFeed, IconPerfil } from "./Icons";
 import { traduzir } from "../lib/i18n";
 import { prefereMenosMovimento } from "../lib/media";
 
 // ---------- Navegação inferior (celular) ----------
-// Estante, Em alta, Social e Perfil. Quatro destinos, na mesma ordem do
-// rail do PC — há teste prendendo os dois com os mesmos caminhos na
-// mesma ordem, porque três navegações para o mesmo app não podem
-// discordar sobre onde as coisas ficam.
+// Estante, For you, Feed, Social e Perfil. Cinco destinos, na mesma
+// ordem do rail do PC — há teste prendendo os dois com os mesmos
+// caminhos na mesma ordem, porque três navegações para o mesmo app não
+// podem discordar sobre onde as coisas ficam.
 //
-// ---------- "Em alta" subiu para o segundo lugar ----------
-// Pedido do dono, e a ordem tem uma lógica: os dois primeiros destinos
-// são sobre OBRAS — a sua estante e o que descobrir —, e os dois
-// últimos sobre PESSOAS — quem você segue e você. "Em alta" deixou de
+// ---------- "For you" em segundo, e o Feed em terceiro ----------
+// A ordem tem uma lógica: os dois primeiros destinos são sobre OBRAS —
+// a sua estante e o que descobrir —, e os três últimos sobre PESSOAS —
+// o que seus amigos leram, quem você segue e você. "For you" deixou de
 // ser uma lista da semana e virou a seção de descoberta inteira (busca
-// no catálogo, "Para você", populares), e uma porta desse tamanho não
+// no catálogo, recomendações, populares), e uma porta desse tamanho não
 // fica em terceiro.
 //
-// "Em alta" não é aba do social porque não é sobre os seus amigos: é
-// sobre o app inteiro. Estava lá por um dia, e a fileira do social
-// sugeria que o número dela era sobre eles.
+// O nome era "Em alta"; virou "For you" a pedido do dono. Só o RÓTULO
+// mudou — o id da seção continua "alta", porque ele é endereço e não
+// redação (ver `SECOES` no lib/rota.js).
 //
-// O Feed era o primeiro ícone. Foi desligado por segurança — o porquê
-// está em uiSlice.js, junto do `secao`.
+// Nenhum dos dois é aba do social: "For you" é sobre o app inteiro, e o
+// Feed é uma linha do tempo, não uma lista de gente. "Em alta" esteve na
+// fileira do social por um dia, e ela sugeria que o número era sobre os
+// seus amigos.
 //
-// ---------- o rótulo voltou a aparecer ----------
-// Ele era `sr-only`: existia para o leitor de tela e não para o olho. A
-// justificativa registrada era que "os rótulos não cabiam lado a lado
-// quando eram quatro" — e a conta refeita mostra que cabem. Medido, com
-// a fonte de 10px que o CSS pede: num telefone de 320px cada item tem
-// 78px úteis, e o rótulo mais largo ("Em alta", 8 caracteres) mede 44px.
-// Sobram 34px.
+// ---------- o Feed voltou ----------
+// Ele era o primeiro ícone, e saiu por segurança: a atividade de todo
+// perfil `publico` era legível por qualquer pessoa logada. Quem fechou
+// isso foi o supabase/feed-desligado.sql, no BANCO — e por isso a porta
+// pode voltar. O que ele mostra agora é só leitura: ver `TIPOS_DO_FEED`
+// no lib/feed.js.
 //
-// O que se ganha vale o espaço: quatro ícones mudos obrigam a decorar a
-// ordem, e o do globo — que é "Em alta" — não tem como ser adivinhado.
+// ---------- o rótulo aparece, e com cinco ele ainda cabe ----------
+// Ele já foi `sr-only`, com a justificativa de que "os rótulos não
+// cabiam lado a lado quando eram quatro". A conta refeita mostrou que
+// cabiam; com CINCO ela foi MEDIDA, no Chromium, sobre o build de
+// verdade, e não estimada:
+//
+//   320px  item de 61px; "Estante" e "For you" pedem 38px cada
+//   360px  item de 69px; os mesmos 38px
+//   412px  item de 79px
+//
+// Em nenhuma das três a barra transborda nem a página rola de lado (a
+// medição confere `scrollWidth > clientWidth` no `.bottom-nav` e no
+// documento). Sobram 23px por item no pior caso — apertado, e ainda
+// assim folga. Importa medir e não estimar porque o `.bnav-txt` é
+// `white-space: nowrap`: o que não cabe não quebra, transborda.
+//
+// O que se ganha vale o espaço: cinco ícones mudos obrigam a decorar a
+// ordem, e o do globo — que é "For you" — não tem como ser adivinhado.
 // O de livro e o de pessoas até se leem sozinhos; um globo não diz "o
 // que está bombando no app inteiro".
 //
@@ -57,8 +74,8 @@ export default function BottomNav() {
   const t = (texto) => traduzir(idioma, texto);
   const parado = prefereMenosMovimento();
 
-  // ---------- os quatro caminhos vêm de uma lista ----------
-  // Eles eram quatro blocos de JSX quase iguais, e "quase" é o problema:
+  // ---------- os cinco caminhos vêm de uma lista ----------
+  // Eles eram blocos de JSX quase iguais, e "quase" é o problema:
   // a marca de ativo, o `aria-current` e o alvo de toque precisam ser
   // idênticos nos quatro, e quatro cópias divergem. Os avisos (convite
   // parado, mensagem não lida) continuam sendo do Social e só dele, por
@@ -69,7 +86,8 @@ export default function BottomNav() {
     // LEITURA neste app (Masthead, StreakBar, RailNav), e um mesmo
     // desenho com dois significados é pior que um sem graça. O globo diz
     // o que a lista é — o app inteiro.
-    { id: "alta", rotulo: t("Em alta"), ico: <IconGlobo />, ir: () => setSecao("alta") },
+    { id: "alta", rotulo: t("For you"), ico: <IconGlobo />, ir: () => setSecao("alta") },
+    { id: "feed", rotulo: t("Feed"), ico: <IconFeed />, ir: () => setSecao("feed") },
     { id: "social", rotulo: "Social", ico: <IconPessoas />, ir: () => setSecao("social") },
     { id: "perfil", rotulo: t("Perfil"), ico: <IconPerfil />, ir: abrirPerfil },
   ];

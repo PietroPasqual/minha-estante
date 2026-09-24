@@ -292,6 +292,10 @@ em 360×800 e 1440×900.
 | `vitrines` | a "Maior maratona" e a "Lista em destaque", no fim do acervo |
 | `ordem` | "Arrumar o perfil" (Etapa 8), aberto — subir, descer e mostrar |
 | `mini` | o mini-perfil (Etapa 9), aberto do cartão de sugestões |
+| `depoimentos` | os depoimentos (Etapa 10) no perfil de Ana, vistos por quem é amigo: um aprovado e o do próprio visitante pendente |
+| `moderar` | o mesmo bloco no perfil do dono, na aba Pendentes — Aprovar, Recusar e Denunciar |
+| `retrospectiva` | a retrospectiva do ano (Etapa 11), na abertura: a faixa, o avatar e o ano, todos no acento da pessoa |
+| `retrospectiva-numeros` | a segunda tela dela — o desenho que se repete: número grande no acento, legenda e os dois botões |
 | `social` | a Trilha — a única seção fotografada que **não** carrega o `perfil.css` |
 
 Ana escolheu **ameixa** de propósito: é a cor mais distante do vermelho

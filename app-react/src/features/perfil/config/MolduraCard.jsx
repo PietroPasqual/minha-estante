@@ -58,12 +58,18 @@ export default function MolduraCard() {
       setPerfil(await perfilService.salvarAparencia(user.id, campos));
     } catch (e) {
       setPerfil(anterior);
+      // Preto e Branco chegaram depois: sem a migração delas, o CHECK da
+      // cor recusa (23514) — e a mensagem aponta o arquivo certo.
+      const corNova =
+        String(e && e.code) === "23514" && /_cor(_destaque)?_valida/.test(String(e && e.message));
       const semColuna =
         String(e && e.code) === "42703" || /moldura|column/i.test(String(e && e.message));
       mostrarToast(
-        semColuna
-          ? "A moldura precisa da migração do banco (supabase/perfil-fase-2.sql)."
-          : "Não foi possível salvar a moldura."
+        corNova
+          ? "Esta cor precisa da migração do banco (supabase/cores-preto-e-branco.sql)."
+          : semColuna
+            ? "A moldura precisa da migração do banco (supabase/perfil-fase-2.sql)."
+            : "Não foi possível salvar a moldura."
       );
     } finally {
       setSalvando(false);
@@ -123,7 +129,10 @@ export default function MolduraCard() {
                 aria-hidden="true"
               >
                 {inicialDe(nome)}
-                <MolduraArte id={m.id} />
+                {/* Só a ESCOLHIDA se mexe: doze amostras dançando ao mesmo
+                    tempo seriam ruído, e a que está em uso é a que a
+                    pessoa quer ver como vai ficar. */}
+                <MolduraArte id={m.id} animar={escolhida} />
               </span>
               <span className="moldura-nome">{m.nome}</span>
               {liberada ? null : (
@@ -157,11 +166,7 @@ export default function MolduraCard() {
             Sem escolher, ela usa a mesma cor de destaque do seu perfil. Escolha aqui se quiser a
             moldura de uma cor e o resto do app de outra.
           </p>
-          <div
-            className="chips grade-3 ultimo-largo chips-cor"
-            role="group"
-            aria-labelledby="g-moldura-cor"
-          >
+          <div className="chips grade-3 chips-cor" role="group" aria-labelledby="g-moldura-cor">
             {PALETA_PERFIL.map((c) => (
               // Mesmo desenho da paleta do perfil, e de propósito: são a
               // mesma pergunta em dois lugares, e duas aparências

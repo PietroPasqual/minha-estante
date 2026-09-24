@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { temaAtual, aplicarTema } from "../../../lib/helpers";
 import { useStore } from "../../../store/useStore";
+import { IconOrdenar } from "../../../components/Icons";
 import CabecalhoPainel from "./CabecalhoPainel";
 import AparenciaDaEstante from "./AparenciaDaEstante";
 import MolduraCard from "./MolduraCard";
@@ -26,6 +27,7 @@ export default function PainelAparencia() {
   const [tema, setTema] = useState(temaAtual());
   const mostrarNotas = useStore((s) => s.mostrarNotasNoCard);
   const setMostrarNotas = useStore((s) => s.setMostrarNotasNoCard);
+  const abrirOrdemModulos = useStore((s) => s.abrirOrdemModulos);
 
   return (
     <div className="config-painel">
@@ -80,6 +82,24 @@ export default function PainelAparencia() {
         <p className="label-hint" style={{ marginTop: 6 }}>
           Desligado, o card da estante fica sem a anotação. O texto continua guardado e continua no
           formulário da obra.
+        </p>
+      </div>
+
+      <hr className="divider" />
+
+      <div className="field">
+        <span className="rotulo-grupo" id="g-organizar-perfil">
+          Organização do perfil
+        </span>
+        <div className="chips" role="group" aria-labelledby="g-organizar-perfil">
+          <button type="button" className="chip" onClick={abrirOrdemModulos}>
+            <IconOrdenar aria-hidden="true" />
+            Arrumar o perfil
+          </button>
+        </div>
+        <p className="label-hint" style={{ marginTop: 6 }}>
+          Escolha a ordem dos módulos e quais partes aparecem para você e para quem visitar seu
+          perfil.
         </p>
       </div>
 

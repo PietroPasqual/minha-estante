@@ -46,6 +46,7 @@ const TIPO_DA_TABELA = {
   push_inscricoes: "PushInscricao",
   denuncias: "Denuncia",
   bloqueios: "Bloqueio",
+  depoimentos: "Depoimento",
   // Entrou quando a ficha da descoberta passou a LER o catálogo — até
   // então `midias` só era escrita pela função `vincular_midia`, e uma
   // chamada de RPC não tem nome de coluna para conferir.

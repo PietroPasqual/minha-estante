@@ -4,6 +4,7 @@ import CabecalhoSecao from "./CabecalhoSecao";
 import { useCampos } from "../store/useCampos";
 import { soAtivas } from "../lib/arquivo";
 import { IconChama } from "./Icons";
+import { nivelDe } from "../lib/marcos";
 
 // ---------- A coluna de contexto ----------
 // Ela só existe onde CABE, e "cabe" tem número. O piso de conforto do
@@ -88,13 +89,14 @@ export default function ColunaContexto() {
         ))}
       </ul>
 
-      {/* Sem `data-nivel` aqui, e é decisão: a cor por degrau da chama
-          (`--marco-1..8`) existe onde a SEQUÊNCIA é o assunto — o
-          cabeçalho e o Perfil. Nesta coluna ela é uma linha de rodapé
-          abaixo de "Continuar", e oito cores possíveis ali competiriam
-          com a lista que está acima. Acesa ou apagada basta. */}
+      {/* Com `data-nivel`, como toda chama do app: a mesma sequência
+          não pode ter uma cor no cabeçalho e outra aqui. A primeira
+          versão deixava esta coluna fora dos degraus para não competir
+          com a lista acima; o pedido depois foi que CADA chama
+          acompanhasse a sequência, e a chama aqui continua a 18px, no
+          rodapé — o degrau muda a cor dela, não o tamanho. */}
       {streak.atual > 0 && (
-        <p className="ctx-streak">
+        <p className="ctx-streak com-chama" data-nivel={nivelDe(streak.atual)}>
           <span className={`chama ${streak.hojeLido ? "aceso" : ""}`} aria-hidden="true">
             <IconChama />
           </span>

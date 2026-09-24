@@ -96,6 +96,8 @@ pre-voo-revisao.sql: relatório — só lê (antes de cada fase da revisão de 2
 instantaneo-antes-da-revisao.sql: produção — copia as definições de antes da revisão para interno, antes da fase 1
 gerar-esquema-atual.sql: gerador do retrato — só lê
 limpar-leituras-invalidas.sql: faxina destrutiva — só com backup e decisão
+limpar-atividades-sem-leitor.sql: faxina destrutiva — só com backup e decisão
+cores-preto-e-branco.sql: atualização — a lista nova já está em aparencia-perfil.sql e perfil-fase-2.sql
 limpar-capas-mangadex.sql: faxina — roda quando se decide rodar
 limpar-storage.sql: faxina — roda quando se decide rodar
 

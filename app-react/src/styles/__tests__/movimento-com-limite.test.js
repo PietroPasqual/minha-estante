@@ -136,9 +136,9 @@ describe("nada anima layout, exceto o que está nomeado", () => {
 });
 
 // ---------- o que roda em laço ----------
-// "Nada em loop fora de carregamento" é a regra. As três que sobrevivem
-// estão aqui com o motivo, porque duas delas NÃO são carregamento e
-// ficaram por decisão:
+// "Nada em loop fora de carregamento" é a regra. As quatro que
+// sobrevivem estão aqui com o motivo, porque três delas NÃO são
+// carregamento e ficaram por decisão:
 //
 //   brilho      o esqueleto. É carregamento, e é o caso previsto.
 //   pulsaFila   a fila de alterações esperando conexão. É carregamento
@@ -148,10 +148,18 @@ describe("nada anima layout, exceto o que está nomeado", () => {
 //               app que é PARA puxar o olho. O comentário dela já
 //               registra que no cabeçalho ela não pulsa, justamente para
 //               não virar distração.
+//   chama-nucleo o miolo da MESMA chama, com período próprio (1,7s contra
+//               os 2,6s do corpo) para a labareda não balançar como uma
+//               peça só. Não é um segundo destaque: vale onde a
+//               chama-pulsa vale, e só lá.
 //
-// Todas as três param para quem pediu menos movimento.
+// (As molduras Chama e Sombra também se mexem sem parar no avatar do
+// perfil, mas não por CSS: são canvas redesenhados quadro a quadro, ver
+// MolduraChamaViva.jsx e MolduraSombraViva.jsx.)
+//
+// Todas as quatro param para quem pediu menos movimento.
 describe("nada roda em laço, exceto o que está nomeado", () => {
-  const EM_LACO = ["brilho", "pulsaFila", "chama-pulsa"];
+  const EM_LACO = ["brilho", "pulsaFila", "chama-pulsa", "chama-nucleo"];
 
   it("a lista de laços é a declarada", () => {
     const achados = new Set();

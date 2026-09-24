@@ -60,21 +60,22 @@ const caminho = (nome) => screen.getByRole("button", { name: new RegExp(`^${nome
 // ---------- O BottomNav some no PC; o cabeçalho é a única navegação ----------
 // Antes deste teste, só Feed e Perfil tinham atalho aqui — quem abria o
 // Feed ou o Perfil pelo PC ficava sem caminho NENHUM de volta para a
-// Estante (nem para o Social). O Feed saiu depois, por segurança (ver
-// uiSlice.js); os outros continuam sendo a navegação inteira do PC.
+// Estante (nem para o Social). O Feed saiu depois, por segurança, e
+// voltou quando o banco fechou o buraco (supabase/feed-desligado.sql).
 //
 // ---------- e é por isso que ela guarda uma FAIXA ----------
 // Entre 560 e 1200px o rail não existe e a `.bottom-nav` não é a barra
 // fixa: estes botões são o único caminho. Uma seção que entre nas outras
 // duas navegações e esqueça esta fica inalcançável no tablet — foi o que
 // aconteceu com "Em alta", e é o que a contagem abaixo passa a impedir.
-describe("o cabeçalho do PC dá os quatro caminhos", () => {
-  it("Estante, Social, Em alta e Perfil aparecem", () => {
+describe("o cabeçalho do PC dá os cinco caminhos", () => {
+  it("Estante, For you, Feed, Social e Perfil aparecem", () => {
     montar();
     render(<Masthead />);
     expect(caminho("Estante")).toBeTruthy();
     expect(caminho("Social")).toBeTruthy();
-    expect(caminho("Em alta")).toBeTruthy();
+    expect(caminho("For you")).toBeTruthy();
+    expect(caminho("Feed")).toBeTruthy();
     expect(caminho("Perfil")).toBeTruthy();
   });
 
@@ -83,28 +84,34 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
   // que exista em duas e falte na terceira é uma tela sem porta em
   // alguma largura — e ninguém percebe, porque a largura em que falta
   // não é a que se usa para desenvolver.
-  it("os mesmos caminhos das outras duas navegações", () => {
+  // ---------- e a ORDEM também não pode discordar ----------
+  // Ela discordava: "Em alta" entrou aqui depois do Social, com um
+  // comentário dizendo "na mesma ordem das outras duas" — e nas outras
+  // duas ele era o segundo. O comentário estava certo sobre a regra e
+  // errado sobre o fato. Agora os três dizem a mesma sequência, e é ela
+  // que este teste guarda.
+  it("os mesmos caminhos das outras duas navegações, na mesma ordem", () => {
     montar();
     const { container } = render(<Masthead />);
     const caminhos = [...container.querySelectorAll(".logout-btn.desktop-only")].map((b) =>
       b.textContent.replace(/\d+$/, "").trim()
     );
-    expect(caminhos).toEqual(["Estante", "Social", "Em alta", "Perfil"]);
+    expect(caminhos).toEqual(["Estante", "For you", "Feed", "Social", "Perfil"]);
   });
 
-  it("Em alta troca a seção para 'alta'", () => {
+  it("For you troca a seção para 'alta'", () => {
     montar();
     render(<Masthead />);
-    fireEvent.click(caminho("Em alta"));
+    fireEvent.click(caminho("For you"));
     expect(useStore.getState().secao).toBe("alta");
   });
 
   // Um `?secao=alta` digitado nesta faixa tem de marcar o caminho, como
-  // os outros três marcam.
+  // os outros quatro marcam.
   it("em 'alta', o botão fica marcado", () => {
     montar({ secao: "alta" });
     render(<Masthead />);
-    const b = caminho("Em alta");
+    const b = caminho("For you");
     expect(b.className).toContain("ativo");
     expect(b.getAttribute("aria-current")).toBe("page");
   });
@@ -123,19 +130,24 @@ describe("o cabeçalho do PC dá os quatro caminhos", () => {
     expect(useStore.getState().secao).toBe("social");
   });
 
-  // ---------- e nenhum leva ao Feed ----------
-  // O par do teste que está no bottom-nav.test.jsx: no PC o cabeçalho é
-  // a navegação inteira, então é aqui que um `setSecao("feed")` de volta
-  // religaria a seção sem querer. Ver o porquê da saída em uiSlice.js.
-  it("nenhum botão leva ao Feed", () => {
+  // ---------- e o Feed tem de estar alcançável AQUI ----------
+  // Este teste era o oposto ("nenhum botão leva ao Feed"), enquanto a
+  // tela estava desligada. Ele vira o par do que está no
+  // bottom-nav.test.jsx: entre 560 e 1200px o cabeçalho é a navegação
+  // inteira, então esquecer o Feed aqui o deixaria sem porta justamente
+  // no tablet.
+  it("Feed troca a seção para 'feed', e fica marcado em 'feed'", () => {
     montar();
-    const { container } = render(<Masthead />);
-    expect(screen.queryByText(/feed/i)).toBeNull();
+    render(<Masthead />);
+    fireEvent.click(caminho("Feed"));
+    expect(useStore.getState().secao).toBe("feed");
+    cleanup();
 
-    for (const b of container.querySelectorAll("button")) {
-      fireEvent.click(b);
-      expect(useStore.getState().secao).not.toBe("feed");
-    }
+    montar({ secao: "feed" });
+    render(<Masthead />);
+    const b = caminho("Feed");
+    expect(b.className).toContain("ativo");
+    expect(b.getAttribute("aria-current")).toBe("page");
   });
 
   it("convite de amizade parado aparece também no atalho do cabeçalho", () => {

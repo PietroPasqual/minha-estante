@@ -119,3 +119,24 @@ export async function leiturasDaObra(obraId) {
   if (error) throw error;
   return data || [];
 }
+
+// ---------- as leituras a partir de uma data ----------
+// A retrospectiva (Etapa 11) precisa do ano INTEIRO, e o
+// `leiturasRecentes` para em 182 dias — que é o certo para a sequência
+// e o mapa de calor, e curto demais para "quanto você leu em 2025".
+//
+// Desde a data pedida até hoje, sem teto: de 1º de janeiro do ano da
+// retrospectiva para cá, o que dá o ano inteiro e o que veio depois
+// dele (que a conta usa para reconstruir o nível no fim do ano). A RLS
+// de `leituras` é "só o dono", então isto nunca é a leitura de outra
+// pessoa.
+/** @param {string} desdeIso */
+export async function leiturasDesde(desdeIso) {
+  const { data, error } = await sb
+    .from("leituras")
+    .select("obra_id,delta,created_at")
+    .gte("created_at", desdeIso)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}

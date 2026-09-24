@@ -64,7 +64,7 @@ import {
   completarProgresso,
   semCarimbo,
 } from "../lib/releitura";
-import { eventosDe, eventoDeCriacao, podePublicar } from "../lib/feed";
+import { eventosDe, eventoDeCriacao, podePublicar, vaiParaOBanco } from "../lib/feed";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
 import { estaOffline, erroDeRede, idTemporario, ehTemporario } from "../lib/fila";
@@ -987,8 +987,11 @@ export const criarEstanteSlice = (set, get) => ({
   // que recusasse o insert faria o app tentar e apanhar toda vez.
   publicarNoFeed: (eventos) => {
     const dono = get().user?.id || null;
-    const lista = (eventos || []).filter((e) =>
-      podePublicar(e.tipo, get().perfil && get().perfil.feed_tipos)
+    // `vaiParaOBanco` antes da preferência: um tipo que ninguém lê não
+    // vira linha nem entra na fila offline, esteja o interruptor como
+    // estiver (ver TIPOS_GRAVADOS em lib/feed.js).
+    const lista = (eventos || []).filter(
+      (e) => vaiParaOBanco(e.tipo) && podePublicar(e.tipo, get().perfil && get().perfil.feed_tipos)
     );
     if (!lista.length) return;
 

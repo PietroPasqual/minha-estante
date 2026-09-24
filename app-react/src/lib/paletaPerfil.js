@@ -7,7 +7,7 @@
 // ---------- por que uma lista fechada, e não um seletor de cor ----------
 // Um seletor livre entrega, no primeiro dia, cinza sobre cinza e amarelo
 // sobre branco — e o contraste deixa de ser algo que o app garante para
-// virar algo que cada pessoa acerta por sorte. Com doze opções medidas,
+// virar algo que cada pessoa acerta por sorte. Com catorze opções medidas,
 // qualquer escolha passa nos dois temas, e o `paleta-contraste.test.js`
 // é quem cobra isso de toda cor nova que entrar aqui.
 //
@@ -36,6 +36,8 @@
  * @property {string} nome  o que a pessoa lê na tela
  * @property {string} claro  o valor no tema claro
  * @property {string} escuro  o valor no tema escuro
+ * @property {{ cor: string, contorno: string }} [moldura]  só nas neutras:
+ *   a cor pura da moldura nos dois temas, e o fio que a destaca do fundo
  */
 
 /** @type {CorDePerfil[]} */
@@ -52,6 +54,42 @@ export const PALETA_PERFIL = [
   { id: "ameixa", nome: "Ameixa", claro: "#991AA2", escuro: "#D84BE2" },
   { id: "orquidea", nome: "Orquídea", claro: "#A71B74", escuro: "#E250AD" },
   { id: "vinho", nome: "Vinho", claro: "#AF1D44", escuro: "#E4587E" },
+  // ---------- o preto e o branco ----------
+  // As duas neutras seguem a mesma regra das outras — o dono escolhe
+  // QUAL, o tema de quem olha escolhe a VARIAÇÃO —, e é aqui que a regra
+  // mais aparece: preto de verdade some no tema escuro, e branco de
+  // verdade some no claro. Então cada uma é pura no tema em que se lê e
+  // vira cinza no outro:
+  //
+  //   Preto   a tinta do tema claro (#181410)   grafite no escuro
+  //   Branco  cinza-escuro no claro             a tinta do tema escuro (#F1EADC)
+  //
+  // Nos dois temas o Preto é o mais escuro das duas e o Branco o mais
+  // claro, e as duas passam no contraste de texto e de fundo como
+  // qualquer cor da paleta (`paleta-do-perfil.test.js`).
+  //
+  // ---------- na MOLDURA, elas são puras ----------
+  // O cinza é o preço de a cor virar texto e botão. A moldura não é
+  // nem um nem outro: é um desenho em volta da foto, e lá o grafite do
+  // tema escuro só parecia um preto desbotado — foi o que o dono viu.
+  // Então a moldura usa a cor pura nos dois temas (`moldura.cor`), com um
+  // fio fino da cor oposta (`moldura.contorno`) que só aparece onde faz
+  // falta: o fio claro do Preto some no fundo claro e desenha a borda no
+  // escuro; o do Branco, o contrário.
+  {
+    id: "preto",
+    nome: "Preto",
+    claro: "#181410",
+    escuro: "#A39A8E",
+    moldura: { cor: "#0B0907", contorno: "#F1EADC" },
+  },
+  {
+    id: "branco",
+    nome: "Branco",
+    claro: "#6B6358",
+    escuro: "#F1EADC",
+    moldura: { cor: "#FFFFFF", contorno: "#181410" },
+  },
 ];
 
 /** Os ids, na ordem da paleta. É o que o CHECK do banco aceita. */
@@ -92,6 +130,14 @@ export const corDoPerfil = (id) => PALETA_PERFIL.find((c) => c.id === id) || nul
  */
 const paraRgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ");
 
+// ---------- a cor da moldura, e por que `initial` nas outras ----------
+// As molduras pintam com `var(--acento-moldura, var(--acento))`: a cor
+// pura quando a cor tem uma (Preto e Branco), o acento de sempre quando
+// não tem. Só que variável CSS é herdada, e o contêiner da página inteira
+// também recebe este estilo (a cor de quem é dono dela): sem apagar a
+// variável, o avatar de um amigo de Carmim, dentro da página de quem
+// escolheu Preto, herdaria a moldura preta. `initial` apaga — e aí o
+// `var()` cai no acento do próprio avatar.
 /**
  * @param {string|null|undefined} id
  * @returns {Record<string, string>|undefined} o `style` do contêiner
@@ -99,10 +145,16 @@ const paraRgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2
 export function estiloDeAcento(id) {
   const cor = corDoPerfil(id);
   if (!cor) return undefined;
+  const m = cor.moldura;
   return {
     "--acento-claro": cor.claro,
     "--acento-escuro": cor.escuro,
     "--acento-rgb-claro": paraRgb(cor.claro),
     "--acento-rgb-escuro": paraRgb(cor.escuro),
+    "--acento-moldura": m ? m.cor : "initial",
+    // o fio que destaca a moldura pura do fundo (ver `.moldura-arte`)
+    "--moldura-halo": m
+      ? `drop-shadow(0 0 0.6px ${m.contorno}) drop-shadow(0 0 1.4px ${m.contorno}99)`
+      : "initial",
   };
 }

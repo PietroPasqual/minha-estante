@@ -10,6 +10,8 @@ import LendoAgoraCard from "../perfil/LendoAgoraCard";
 import ObraDaVezCard from "../perfil/ObraDaVezCard";
 import MaratonaCard from "../perfil/MaratonaCard";
 import ListaDestaqueCard from "../perfil/ListaDestaqueCard";
+import DepoimentosCard from "../perfil/DepoimentosCard";
+import { podeEscrever } from "../../lib/depoimentos";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
@@ -325,6 +327,7 @@ export default function PerfilAmigo() {
             moldura={aparencia.moldura}
             corMoldura={aparencia.molduraCor}
             cor={aparencia.cor}
+            animarMoldura
           />
           <div className="perfil-hero-texto">
             <h2 className="perfil-hero-nome display">
@@ -401,15 +404,27 @@ export default function PerfilAmigo() {
       {verEstante && desenhar("identidade", blocos)}
 
       {!verEstante ? (
-        <section className="perfil-card">
-          {/* Diz o que ESTA pessoa escolheu, e não "você não tem
-              permissão": o controle é dela, e a tela não deve sugerir
-              que há um jeito de contornar. */}
-          <p className="perfil-empty">
-            {nome} mantém a estante fechada. Quem escolhe quem vê é cada um, em Perfil ›
-            Configurações.
-          </p>
-        </section>
+        <>
+          <section className="perfil-card">
+            {/* Diz o que ESTA pessoa escolheu, e não "você não tem
+                permissão": o controle é dela, e a tela não deve sugerir
+                que há um jeito de contornar. */}
+            <p className="perfil-empty">
+              {nome} mantém a estante fechada. Quem escolhe quem vê é cada um, em Perfil ›
+              Configurações.
+            </p>
+          </section>
+          {/* Os depoimentos são sobre a PESSOA, não sobre a estante: quem
+              fechou a estante e deixou o perfil aberto continua com os
+              depoimentos aprovados à vista. A RLS de `depoimentos` olha
+              a `visibilidade` do perfil, e não a `estante_visivel`. */}
+          <DepoimentosCard
+            dono={amigoPerfilAberto.id}
+            nome={nome}
+            ordem={aparencia.ordemModulos}
+            podeEscrever={podeEscrever(relacao)}
+          />
+        </>
       ) : erro ? (
         <p className="perfil-empty" style={{ marginTop: 20 }}>
           Não deu para carregar a estante agora.
@@ -483,6 +498,17 @@ export default function PerfilAmigo() {
             // visita, e só o dono recebe o aviso.
             "lista-destaque": (
               <ListaDestaqueCard share={aparencia.listaDestaque} ordem={aparencia.ordemModulos} />
+            ),
+            // Quem escreve é amigo aceito (`podeEscrever`); quem lê é
+            // quem a RLS deixa — a lista já chega filtrada, e o cartão
+            // some sozinho quando não há nada a mostrar nem a escrever.
+            depoimentos: (
+              <DepoimentosCard
+                dono={amigoPerfilAberto.id}
+                nome={nome}
+                ordem={aparencia.ordemModulos}
+                podeEscrever={podeEscrever(relacao)}
+              />
             ),
           })}
 

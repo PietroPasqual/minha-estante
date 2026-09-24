@@ -67,15 +67,38 @@ describe("o dicionário cobre tudo que o app manda traduzir", () => {
     expect([...usadas.keys()]).toContain("Navegação principal");
   });
 
+  // ---------- as que se escrevem igual nas duas línguas ----------
+  // O sintoma que este teste procura — o inglês saindo idêntico ao
+  // português — é quase sempre uma tradução esquecida. Mas há palavras
+  // em que ele é a resposta CERTA, e aí o teste precisa de uma exceção
+  // nomeada em vez de uma tradução inventada:
+  //
+  //   "For you"  o dono renomeou "Em alta" assim, já em inglês
+  //   "Feed"     as duas línguas escrevem igual
+  //
+  // A lista é fechada e curta de propósito. Acrescentar um nome a ela é
+  // um gesto visível, ao contrário de esquecer uma linha no dicionário —
+  // que é justamente o que este arquivo existe para impedir.
+  const IGUAIS_NAS_DUAS = ["For you", "Feed"];
+
   it("nenhuma chave usada fica sem tradução em inglês", () => {
     const faltando = [];
     for (const [chave, onde] of chavesUsadas()) {
+      if (IGUAIS_NAS_DUAS.includes(chave)) continue;
       // `traduzir` devolvendo o próprio texto é exatamente o sintoma:
       // significa que a chave não está no EN. Comparar com o objeto
       // direto exigiria exportá-lo só para o teste.
       if (traduzir("en", chave) === chave) faltando.push(`${chave}  (${onde.join(", ")})`);
     }
     expect(faltando, "estas aparecem em inglês como estão escritas em português").toEqual([]);
+  });
+
+  // E a exceção não pode virar gaveta: cada nome dela tem de estar sendo
+  // usado de verdade. Uma entrada morta aqui seria uma permissão para um
+  // texto que já não existe.
+  it("toda exceção da lista é uma chave que o app usa mesmo", () => {
+    const usadas = [...chavesUsadas().keys()];
+    for (const chave of IGUAIS_NAS_DUAS) expect(usadas).toContain(chave);
   });
 
   // A regra do arquivo: a chave É o texto em português, e não algo tipo
