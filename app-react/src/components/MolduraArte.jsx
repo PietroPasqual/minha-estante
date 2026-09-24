@@ -1094,40 +1094,43 @@ const PECAS = (() => {
 })();
 
 // ---------- a árvore (Árvore) ----------
-// Pedido do dono, com duas referências: o "Cherry Blossoms 01" da Steam
-// (a borda clara em volta da foto, as flores por cima dela e as pétalas
-// que caem, num ciclo de 3 s) e a foto de uma árvore inclinada, de copa
-// vermelha, soltando folhas ao vento. A árvore nasce no canto de baixo à
-// esquerda, sobe por FORA da foto e abre a copa por cima dela; o vento
-// leva as folhas para a direita.
+// Uma SAKURA — é o que o dono pedia desde a primeira referência (o
+// "Cherry Blossoms 01" da Steam e a foto de uma cerejeira de flores
+// vermelhas). A forma veio de outra moldura da Steam, o "Trees",
+// escolhida por ele entre as de árvore da loja: duas árvores, uma de
+// cada lado da foto, de tronco inteiro e retorcido, com a copa em
+// camadas empilhadas, como um bonsai, e um varal de bandeirinhas de uma
+// à outra. Viva, as copas e as bandeirinhas balançam e as pétalas caem.
 //
-// A segunda mão veio do "tá meio sem graça" do dono, e o que faltava era
-// o que faz uma ilustração parecer viva. O tronco era um tubo marrom liso
-// — ganhou o lado da luz, o veio da casca, um nó e um segundo braço. A
-// copa era uma faixa contínua de bolas do mesmo tom — virou tufos
-// separados, cada um com luz em cima e sombra embaixo, flores miúdas, e
-// o vento balançando cada um no seu ritmo. E a folha que cai era uma
-// lasca chapada girando no plano — agora tem nervura e VIRA no ar, como
-// folha de verdade caindo, e divide o ar com as pétalas da referência.
-// A terceira mão foi a silhueta — ver "A FORMA da árvore" logo abaixo.
+// O que faz uma árvore ler como sakura, e foi o que faltou na versão de
+// folhas verdes ("não parece uma sakura"): a copa é FLOR — cachos claros
+// de florzinhas de cinco pétalas, com o miolo na cor —, e não folha
+// maciça; a casca é escura, com as listras de través da cerejeira; os
+// galhos finos aparecem entre os cachos; e o que cai é pétala.
+//
+// Antes, quatro tentativas com uma árvore só ensinaram o resto: copa
+// feita de bolas lê como cacho de frutinhas ("tá feio essas bolas"), e
+// árvore espremida na faixa em volta da foto lê como cipó ("tá bem
+// fino").
 //
 // O tronco é MARROM em qualquer cor escolhida — foi o pedido: só as
-// folhas mudam com a cor da moldura. O marrom sai do `--gold` do app (o
-// mesmo truque do fogo da Chama): o matiz dele puxado para o laranja,
-// escuro e pouco saturado. Nenhuma cor escrita à mão.
+// flores mudam com a cor da moldura. O marrom sai do `--gold` do app (o
+// mesmo truque do fogo da Chama), escuro e pouco saturado, como a casca
+// da cerejeira. Nenhuma cor escrita à mão.
 const TRONCO = {
-  casca: "oklch(from var(--gold) 0.44 0.075 calc(h - 30))",
-  sombra: "oklch(from var(--gold) 0.3 0.05 calc(h - 30))",
-  luz: "oklch(from var(--gold) 0.58 0.08 calc(h - 26))",
-  veio: "oklch(from var(--gold) 0.24 0.04 calc(h - 30))",
+  casca: "oklch(from var(--gold) 0.36 0.055 calc(h - 32))",
+  sombra: "oklch(from var(--gold) 0.24 0.04 calc(h - 32))",
+  luz: "oklch(from var(--gold) 0.5 0.06 calc(h - 28))",
 };
-const FOLHAGEM = {
-  funda: `color-mix(in oklch, ${A} 46%, #000)`,
-  sombra: `color-mix(in oklch, ${A} 70%, #000)`,
-  folha: A,
-  realce: `color-mix(in oklch, ${A} 78%, #fff)`,
-  luz: `color-mix(in oklch, ${A} 55%, #fff)`,
-  flor: `color-mix(in oklch, ${A} 25%, #fff)`,
+// As flores: a cor da moldura clareada, do cacho (o corpo) ao quase
+// branco (as flores do alto); a cor pura fica no miolo de cada flor e na
+// sombra embaixo do cacho — rosa forte, e não escura: escurecida, ela
+// contornava o cacho de vinho. No Preto e no Branco, cinza e branco.
+const FLORADA = {
+  miolo: A,
+  base: `color-mix(in oklch, ${A} 58%, #fff)`,
+  meio: `color-mix(in oklch, ${A} 38%, #fff)`,
+  luz: `color-mix(in oklch, ${A} 16%, #fff)`,
 };
 
 /** Curva suave ABERTA pelos pontos (Catmull-Rom), amostrada em `passos` por trecho. */
@@ -1157,10 +1160,7 @@ function amostrarCurva(ctrl, passos) {
   return pts;
 }
 
-/**
- * Um galho: a curva pelos pontos [x, y, largura], afinando como eles
- * mandam. Os finos são curtos, e três pontos por trecho já os curvam.
- */
+/** Um galho: a curva pelos pontos [x, y, largura], afinando como eles mandam. */
 const galho = (ctrl, passos = 3) => pincelada(amostrarCurva(ctrl, passos));
 
 /**
@@ -1182,296 +1182,300 @@ function ladoDaLuz(ctrl) {
 }
 
 /**
- * Uma folha em amêndoa, deitada no ângulo `ang`, com meio comprimento
- * `t`. Em coordenadas RELATIVAS depois da primeira ponta: são centenas
- * delas na copa, e número pequeno é texto curto.
+ * Um cacho: a volta de uma elipse feita de ondinhas — cada trecho é um
+ * arco que se estufa para fora —, com a metade de baixo mais achatada.
  */
-function folhinha(x, y, ang, t) {
-  const [c, sn] = [r1(Math.cos(ang) * t), r1(Math.sin(ang) * t)];
-  const [px, py] = [r1(-sn * 0.75), r1(c * 0.75)];
-  return `M${r1(x + c)} ${r1(y + sn)}q${r1(px - c)} ${r1(py - sn)} ${r1(-2 * c)} ${r1(-2 * sn)}q${r1(c - px)} ${r1(sn - py)} ${r1(2 * c)} ${r1(2 * sn)}z`;
-}
-
-// As peças soltas são desenhadas UMA vez no `<defs>` de cada moldura e
-// repetidas por `<use>`, com a cor de quem usa: a folha que cai (a metade
-// de um lado na sombra, a nervura e o cabinho), a pétala da referência
-// (com o chanfro na ponta) e a florzinha da copa (cinco pétalas redondas).
-const FOLHA_SOLTA = {
-  corpo: "M 0 -3.2 C 2 -1.8 1.9 1.3 0 3.1 C -1.9 1.3 -2 -1.8 0 -3.2 Z",
-  meia: "M 0 -3.2 C 2 -1.8 1.9 1.3 0 3.1 Z",
-  nervura: "M 0 -2.7 L 0 4.3",
-};
-const PETALA =
-  "M 0 -2.2 C 1.6 -1.5 1.4 1.1 0.45 2.1 L 0 1.55 L -0.45 2.1 C -1.4 1.1 -1.6 -1.5 0 -2.2 Z";
-const FLOR = [0, 1, 2, 3, 4]
-  .map((k) => {
-    const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
-    return pingo(Math.cos(a) * 0.75, Math.sin(a) * 0.75, 0.62);
-  })
-  .join(" ");
-// o balanço do vento: vai, volta, passa um pouco para o outro lado
-const BALANCO_SUAVE = ".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1";
-
-// A FORMA da árvore. A segunda versão tinha tudo de árvore menos a
-// silhueta: o tronco subia rente à foto e dobrava em ângulo reto por
-// cima dela, com a copa numa fileira de tufos iguais ao longo do arco — e
-// o dono respondeu "não parece uma árvore". Não parecia mesmo: lia como
-// cipó, ou guirlanda. O que faz o olho dizer "árvore" é a silhueta — um
-// tronco, uma FORQUILHA e uma copa grande e redonda em cima dela. Então
-// a copa principal é uma só, grande, sobre o canto de cima à esquerda; da
-// forquilha sai um galho que se debruça para a direita por cima da foto,
-// como na árvore inclinada da referência, com tufos que vão diminuindo
-// até a ponta.
-//
-// Os tufos: [centro x, centro y, meia largura, meia altura, pivô x,
-// pivô y]. O pivô é onde o tufo se prende no galho, e o vento o balança
-// em volta dali — a copa grande quase nada, as pontas mais. A ordem é a
-// do desenho: da ponta para o tronco, e a copa principal por último, na
-// frente de todos.
-const COPAS = [
-  [96, 2, 8, 7, 92, -4],
-  [80, -8, 12, 10, 78, -6],
-  [61, -13, 13, 10, 61, -10],
-  [41, -15, 14, 11, 42, -11],
-  [21, -13, 15, 12, 19, -7],
-  [-21, 42, 8, 7, -17, 49],
-  // a copa desce um pouco pelo lado de fora da foto, como as flores da
-  // referência no canto: é o que dá à copa o tamanho de copa perto de um
-  // tronco desta altura (sem ela, a árvore lia como palmeira)
-  [-17, 18, 9, 11, -10, 24],
-  [-4, -9, 24, 17, -2, 4],
-];
-
-// o tronco: do chão, à esquerda da foto, sobe num S até a forquilha,
-// logo acima do canto da foto, e segue como o galho que se debruça
-const TRONCO_PRINCIPAL = [
-  [-14, 125, 12.5],
-  [-10, 113, 10],
-  [-8, 99, 8.8],
-  [-10, 84, 8.2],
-  [-11, 68, 7.6],
-  [-8, 52, 7],
-  [-6, 38, 6.5],
-  [-5, 24, 6.1],
-  [-4, 12, 5.6],
-  [-1, 2, 5],
-  [6, -6, 4.1],
-  [16, -11, 3.5],
-  [30, -14, 3],
-  [46, -15, 2.5],
-  [62, -14, 2],
-  [78, -11, 1.6],
-  [90, -6, 1.2],
-  [99, 1, 0.7],
-];
-const GALHOS = [
-  // os outros dois braços da forquilha: um para a esquerda, um para cima
-  [
-    [-2, 6, 4.2],
-    [-9, -4, 3.3],
-    [-15, -12, 2.3],
-    [-19, -19, 1.2],
-  ],
-  [
-    [-1, 3, 3.6],
-    [0, -7, 2.8],
-    [2, -16, 1.7],
-    [3, -23, 0.8],
-  ],
-  // os raminhos que sobem do galho debruçado para os tufos dele
-  [
-    [24, -13, 1.7],
-    [26, -19, 1],
-    [29, -23, 0.5],
-  ],
-  [
-    [46, -15, 1.4],
-    [49, -20, 0.8],
-    [52, -23, 0.4],
-  ],
-  [
-    [66, -13, 1.2],
-    [70, -18, 0.6],
-  ],
-  [
-    [84, -9, 1],
-    [87, -14, 0.5],
-  ],
-  // o que leva a copa pelo lado de fora da foto
-  [
-    [-6, 34, 2.8],
-    [-12, 26, 2],
-    [-17, 17, 1],
-  ],
-  // o galho do meio do tronco, com a copinha dele
-  [
-    [-10, 60, 3.2],
-    [-16, 52, 2.3],
-    [-21, 46, 1.4],
-    [-24, 41, 0.6],
-  ],
-  [
-    [-16, 52, 1.1],
-    [-23, 54, 0.5],
-  ],
-  // e as raízes
-  [
-    [-12, 121, 4.8],
-    [-19, 123.5, 2.5],
-    [-26, 125, 0.8],
-  ],
-  [
-    [-8, 120, 4],
-    [-2, 123, 2.1],
-    [5, 124.8, 0.7],
-  ],
-  [
-    [-11, 122, 3.2],
-    [-10, 125.5, 1],
-  ],
-];
-
-/**
- * O contorno de um tufo: a volta de uma elipse feita de ondinhas — cada
- * trecho é um arco que se estufa para fora —, que é como se desenha copa
- * de árvore em ilustração. Um caminho só por tufo. A versão anterior
- * somava círculos, e tufo pequeno virava cacho de bolinhas soltas.
- */
-function contornoDeCopa(cx, cy, rx, ry, rnd) {
-  const n = Math.max(7, Math.round((rx + ry) * 0.55));
+function nuvem(cx, cy, rx, ry, rnd) {
+  const n = Math.max(6, Math.round((rx + ry) * 0.32));
   const pts = [];
   for (let i = 0; i < n; i++) {
-    const a = ((i + (rnd() - 0.5) * 0.35) / n) * Math.PI * 2;
-    const k = 0.9 + rnd() * 0.12;
-    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+    const a = ((i + (rnd() - 0.5) * 0.3) / n) * Math.PI * 2;
+    const k = 0.92 + rnd() * 0.1;
+    const embaixo = Math.sin(a) > 0 ? 0.72 : 1;
+    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k * embaixo]);
   }
   let d = `M ${r1(pts[0][0])} ${r1(pts[0][1])}`;
   for (let i = 1; i <= n; i++) {
     const [x, y] = pts[i % n];
     const [px, py] = pts[i - 1];
-    const r = r1(Math.hypot(x - px, y - py) * (0.55 + rnd() * 0.15));
+    const r = r1(Math.hypot(x - px, y - py) * (0.55 + rnd() * 0.12));
     d += ` A ${r} ${r} 0 0 1 ${r1(x)} ${r1(y)}`;
   }
   return `${d} Z`;
 }
 
+// A pétala da cerejeira, com o chanfro na ponta, e a florzinha de cinco
+// pétalas redondas. As duas são desenhadas UMA vez no `<defs>` e
+// repetidas por `<use>`: a cor das pétalas vem de quem usa, e o miolo da
+// flor é sempre a cor da moldura.
+const PETALA =
+  "M 0 -2.2 C 1.6 -1.5 1.4 1.1 0.45 2.1 L 0 1.55 L -0.45 2.1 C -1.4 1.1 -1.6 -1.5 0 -2.2 Z";
+const FLOR = [0, 1, 2, 3, 4]
+  .map((k) => {
+    const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+    return pingo(Math.cos(a) * 0.78, Math.sin(a) * 0.78, 0.66);
+  })
+  .join(" ");
+// a bandeirinha, pendurada do ponto (0, 0): rabo de andorinha
+const BANDEIRA = "M -1.7 0 L 1.7 0 L 1.7 4.4 L 0 3.3 L -1.7 4.4 Z";
+// o balanço do vento: vai, volta, passa um pouco para o outro lado
+const BALANCO_SUAVE = ".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1";
+
+// ---------- as duas árvores ----------
+// Os troncos sobem retorcidos pelas faixas de fora da foto e se curvam
+// para dentro no alto, onde ficam as copas maiores. A da direita não é
+// o espelho da da esquerda: árvore espelhada lê como enfeite.
+const TRONCOS = [
+  [
+    [-10, 123, 11],
+    [-13, 110, 9.2],
+    [-9, 94, 8.2],
+    [-14, 78, 7.4],
+    [-10, 62, 6.8],
+    [-15, 46, 6.2],
+    [-11, 30, 5.6],
+    [-15, 15, 5],
+    [-9, 2, 4.3],
+    [-1, -6, 3.4],
+    [8, -10, 2.2],
+  ],
+  [
+    [110, 123, 11],
+    [113, 109, 9.2],
+    [108, 93, 8.2],
+    [114, 77, 7.4],
+    [110, 59, 6.8],
+    [115, 41, 6.2],
+    [111, 26, 5.6],
+    [114, 12, 5],
+    [108, 1, 4.3],
+    [100, -7, 3.4],
+    [91, -11, 2.2],
+  ],
+];
+const GALHOS = [
+  // da esquerda: os que levam às pontas das almofadas, e as raízes
+  [
+    [-11, 34, 2.8],
+    [-3, 31, 1.6],
+    [3, 28, 0.7],
+  ],
+  [
+    [-12, 62, 2.6],
+    [-4, 59, 1.5],
+    [1, 56, 0.6],
+  ],
+  [
+    [-12, 88, 3],
+    [-2, 85, 1.7],
+    [5, 82, 0.7],
+  ],
+  [
+    [-13, 20, 2.4],
+    [-20, 16, 1.4],
+    [-25, 12, 0.6],
+  ],
+  [
+    [-9, 120, 5],
+    [-17, 123.5, 2.6],
+    [-24, 125, 0.8],
+  ],
+  [
+    [-7, 120, 4.5],
+    [0, 123.5, 2.2],
+    [6, 125, 0.7],
+  ],
+  // da direita
+  [
+    [111, 28, 2.8],
+    [103, 25, 1.6],
+    [97, 22, 0.7],
+  ],
+  [
+    [111, 54, 2.6],
+    [103, 51, 1.5],
+    [98, 48, 0.6],
+  ],
+  [
+    [111, 80, 3],
+    [101, 77, 1.7],
+    [95, 74, 0.7],
+  ],
+  [
+    [112, 66, 2.4],
+    [119, 62, 1.4],
+    [125, 58, 0.6],
+  ],
+  [
+    [109, 120, 5],
+    [117, 123.5, 2.6],
+    [124, 125, 0.8],
+  ],
+  [
+    [107, 120, 4.5],
+    [100, 123.5, 2.2],
+    [94, 125, 0.7],
+  ],
+];
+
+// Os cachos: [centro x, centro y, meia largura, meia altura, pivô x,
+// pivô y, balanço]. Grandes, e avançando sobre os lados da foto como na
+// referência (um sexto de cada lado, mais nos cantos de cima): é o que
+// dá o ar de árvore cheia. Tamanhos e recuos diferentes — iguais e em
+// fila, liam como espetinho. O pivô é onde o cacho se prende no tronco;
+// o balanço, em graus — os grandes quase nada, os do pé nada. A ordem é
+// a do desenho: de baixo para cima.
+const ALMOFADAS = [
+  // os cachinhos no pé das árvores
+  [-14, 112, 14, 7, -12, 112, 0],
+  [114, 112, 14, 7, 112, 112, 0],
+  // a árvore da esquerda
+  [-6, 87, 24, 11, -12, 90, 1.1],
+  [-10, 62, 17, 8, -12, 64, 1.5],
+  [-2, 38, 16, 7.5, -11, 40, 1.5],
+  [-14, 18, 12, 6, -14, 20, 2.2],
+  // a da direita
+  [106, 83, 24, 11, 112, 86, 1.1],
+  [102, 58, 20, 9, 110, 60, 1.4],
+  [110, 36, 14, 7, 112, 38, 1.8],
+  [104, 16, 16, 7.5, 111, 18, 1.6],
+  // e as copas do alto, as maiores, na frente de tudo
+  [22, -12, 20, 10, 8, -8, 0.9],
+  [0, -7, 28, 14, -2, 0, 0.6],
+  [78, -13, 20, 10, 92, -9, 0.9],
+  [101, -8, 27, 14, 102, 0, 0.6],
+];
+
 const ARVORE = (() => {
   const rnd = sorteio(131);
-  const casca = [galho(TRONCO_PRINCIPAL, 5), ...GALHOS.map((g) => galho(g))].join(" ");
-  // o lado da luz: no tronco e nos três braços da forquilha
-  const luz = [
-    ladoDaLuz(TRONCO_PRINCIPAL.slice(0, 13)),
-    ladoDaLuz(GALHOS[0]),
-    ladoDaLuz(GALHOS[1]),
-    ladoDaLuz(GALHOS[7]),
+  // Os raminhos: dois por cacho, saindo das pontas dele — na sakura o
+  // galho escuro aparece entre as flores, e é metade do desenho.
+  const raminhos = ALMOFADAS.filter(([, , , , , , amp]) => amp > 0).flatMap(([cx, cy, rx, ry]) =>
+    [-1, 1].map((lado) =>
+      galho([
+        [cx + lado * rx * 0.45, cy + ry * 0.1, 1.3],
+        [cx + lado * rx * 0.85, cy - ry * 0.25, 0.8],
+        [cx + lado * rx * (1.08 + rnd() * 0.12), cy - ry * (0.4 + rnd() * 0.4), 0.35],
+      ])
+    )
+  );
+  const casca = [
+    ...TRONCOS.map((tronco) => galho(tronco, 5)),
+    ...GALHOS.map((g) => galho(g)),
+    ...raminhos,
   ].join(" ");
+  const luz = TRONCOS.map((tronco) => ladoDaLuz(tronco.slice(0, 9))).join(" ");
 
-  // O veio da casca: riscos curtos ao longo do tronco, cada um num ponto
-  // da largura, seguindo o fio da madeira. E um nó, no meio do caminho.
-  const amostras = amostrarCurva(TRONCO_PRINCIPAL.slice(0, 10), 5);
-  let veio = "";
-  for (let i = 3; i < amostras.length - 3; i += 3) {
-    const [x, y, w] = amostras[i];
-    const [ax, ay] = amostras[i - 2];
-    const [bx, by] = amostras[i + 2];
-    const L = Math.hypot(bx - ax, by - ay) || 1;
-    const [tx, ty] = [(bx - ax) / L, (by - ay) / L];
-    const lado = (rnd() - 0.3) * w * 0.55;
-    const [cx, cy] = [x - ty * lado, y + tx * lado];
-    const comp = 2 + rnd() * 3;
-    const curva = (rnd() - 0.5) * 1.2;
-    veio += `M ${r1(cx - tx * comp)} ${r1(cy - ty * comp)} Q ${r1(cx - ty * curva)} ${r1(cy + tx * curva)} ${r1(cx + tx * comp)} ${r1(cy + ty * comp)} `;
+  // As listras da cerejeira: riscos claros e curtos DE TRAVÉS no tronco
+  // (as lenticelas), e não o veio ao comprido de outras árvores.
+  let listras = "";
+  for (const tronco of TRONCOS) {
+    const amostras = amostrarCurva(tronco.slice(0, 9), 5);
+    for (let i = 2; i < amostras.length - 2; i += 2) {
+      const [x, y, w] = amostras[i];
+      const [ax, ay] = amostras[i - 1];
+      const [bx, by] = amostras[i + 1];
+      const L = Math.hypot(bx - ax, by - ay) || 1;
+      const [nx, ny] = [-(by - ay) / L, (bx - ax) / L];
+      const [ox, oy] = [x + (rnd() - 0.5) * 1.2, y + (rnd() - 0.5) * 1.2];
+      const meia = w * (0.14 + rnd() * 0.16);
+      listras += `M ${r1(ox - nx * meia)} ${r1(oy - ny * meia)} L ${r1(ox + nx * meia)} ${r1(oy + ny * meia)} `;
+    }
   }
-  const [nx, ny, nw] = amostras[Math.round(amostras.length * 0.42)];
-  const no = { x: r1(nx + nw * 0.1), y: r1(ny), rx: r1(nw * 0.17), ry: r1(nw * 0.27) };
 
-  // Cada tufo: a MASSA (o contorno recortado, com o degradê de luz em
-  // cima e sombra embaixo, e tufinhos mais claros dentro), as folhinhas
-  // por cima (claras no alto, escuras embaixo, nenhuma no meio, onde o
-  // degradê já trabalha), as da beirada apontando para fora — é o que
-  // desfaz o contorno redondo — e as flores, na metade de cima.
-  const tufos = COPAS.map(([cx, cy, rx, ry, px, py]) => {
-    const area = rx * ry;
-    const medio = (rx + ry) / 2;
-    const massa = contornoDeCopa(cx, cy, rx, ry, rnd);
-    // os tufinhos de dentro, mais claros, no alto e à esquerda: o volume
-    let brilho = "";
-    for (let i = 0; i < 1 + Math.floor(area / 160); i++) {
-      brilho += `${contornoDeCopa(
-        cx - rx * (0.1 + rnd() * 0.25),
-        cy - ry * (0.2 + rnd() * 0.2),
-        rx * (0.35 + rnd() * 0.15),
-        ry * (0.3 + rnd() * 0.15),
-        rnd
-      )} `;
-    }
-    let clara = "";
-    let escura = "";
-    for (let i = 0; i < Math.round(area / 9); i++) {
+  // Cada cacho: a nuvem inteira na cor do corpo, com a sombra embaixo,
+  // uma nuvem menor e mais clara no alto, e por cima as FLORES — no alto
+  // as quase brancas, no resto as do meio, e uma coroa delas na beirada,
+  // que é o que faz o contorno ler como flor, e não como nuvem.
+  const cachos = ALMOFADAS.map(([cx, cy, rx, ry, px, py, amp]) => {
+    const base = nuvem(cx, cy, rx, ry, rnd);
+    const meio = nuvem(cx - rx * 0.05, cy - ry * 0.25, rx * 0.82, ry * 0.66, rnd);
+    // [x, y, grande?] — dois tamanhos de flor, cada um desenhado uma vez
+    // no <defs>: posicionar com x/y é bem mais curto que com transform, e
+    // são centenas delas
+    const flores = [[], []];
+    const flor = (x, y) => [r1(x), r1(y), rnd() < 0.45];
+    for (let i = 0; i < Math.round((rx * ry) / 14); i++) {
       const a = rnd() * Math.PI * 2;
-      const d = Math.sqrt(rnd()) * 1.05;
-      const x = cx + Math.cos(a) * rx * d;
-      const y = cy + Math.sin(a) * ry * d;
-      const f = folhinha(x, y, rnd() * Math.PI, 1.4 + rnd() * 1);
-      const alto = (y - cy) / ry;
-      if (alto < -0.15 || (alto < 0.2 && rnd() < 0.4)) clara += `${f} `;
-      else if (alto > 0.3) escura += `${f} `;
-    }
-    for (let i = 0; i < Math.max(6, Math.round(area / 16)); i++) {
-      const a = rnd() * Math.PI * 2;
-      const x = cx + Math.cos(a) * (rx + 2.5) * (0.95 + rnd() * 0.15);
-      const y = cy + Math.sin(a) * (ry + 2.5) * (0.95 + rnd() * 0.15);
-      const f = folhinha(x, y, a + (rnd() - 0.5) * 0.9, 1.2 + rnd() * 0.8);
-      if (Math.sin(a) > 0.2) escura += `${f} `;
-      else clara += `${f} `;
-    }
-    const flores = [];
-    for (let i = 0; i < Math.max(1, Math.round(area / 32)); i++) {
-      const a = -Math.PI * (0.1 + rnd() * 0.8);
       const d = Math.sqrt(rnd()) * 0.85;
-      flores.push(
-        `translate(${r1(cx + Math.cos(a) * rx * d)} ${r1(cy + Math.sin(a) * ry * d)}) scale(${r1(0.8 + rnd() * 0.5)})`
+      const y = cy + Math.sin(a) * ry * d;
+      flores[y < cy - ry * 0.1 || rnd() < 0.25 ? 0 : 1].push(flor(cx + Math.cos(a) * rx * d, y));
+    }
+    const naBeirada = Math.round((rx + ry) * 0.4);
+    for (let i = 0; i < naBeirada; i++) {
+      const a = ((i + rnd() * 0.5) / naBeirada) * Math.PI * 2;
+      const baixo = Math.sin(a) > 0 ? 0.72 : 1;
+      flores[Math.sin(a) < 0 ? 0 : 1].push(
+        flor(cx + Math.cos(a) * rx * 0.98, cy + Math.sin(a) * ry * 0.98 * baixo)
       );
     }
-    const amp = r1(Math.min(3, 14 / medio) * (0.8 + rnd() * 0.4));
-    const giro = (g) => `${g} ${px} ${py}`;
     const dur = r1(4.5 + rnd() * 2.5);
     return {
-      massa,
-      brilho,
-      clara,
-      escura,
+      base,
+      meio,
       flores,
-      sombra: `translate(${r1(medio * 0.05)} ${r1(medio * 0.075)})`,
-      balanco: [0, amp, 0, -amp * 0.8, 0].map((g) => giro(r1(g))).join(";"),
+      balanco: amp > 0 && [0, amp, 0, -amp * 0.8, 0].map((g) => `${r1(g)} ${px} ${py}`).join(";"),
       dur: `${dur}s`,
       begin: `-${r1(rnd() * dur)}s`,
     };
   });
 
-  // As folhas no chão, deitadas (achatadas na altura, como vistas de
-  // lado): em volta do pé da árvore, e umas que o vento levou até o canto
-  // de baixo à direita.
-  const cores = [FOLHAGEM.folha, FOLHAGEM.sombra, FOLHAGEM.realce];
-  const chao = Array.from({ length: 14 }, (_, i) => ({
-    tom: Math.floor(rnd() * 3),
-    transform: `translate(${r1(i < 10 ? -24 + rnd() * 32 : 76 + rnd() * 30)} ${r1(122.8 + rnd() * 2.4)}) scale(1 0.5) rotate(${Math.round((70 + rnd() * 40) * (rnd() < 0.5 ? 1 : -1))}) scale(${r1(0.45 + rnd() * 0.2)})`,
-  }));
+  // O chão: um tapete de pétalas caídas no pé de cada árvore, e umas
+  // soltas no meio — a grama da referência, numa sakura, vira pétala.
+  const cores = [FLORADA.luz, FLORADA.meio, FLORADA.base];
+  const petalasNoChao = [[], [], []];
+  for (let i = 0; i < 26; i++) {
+    const perto = i < 18;
+    const lado = i % 2 ? 1 : -1;
+    const x = perto ? (lado < 0 ? -12 : 112) + (rnd() - 0.5) * 32 : 10 + rnd() * 80;
+    petalasNoChao[Math.floor(rnd() * 3)].push(
+      `translate(${r1(x)} ${r1(119 + rnd() * 5)}) scale(1 0.5) rotate(${Math.round(rnd() * 360)}) scale(${r1(0.7 + rnd() * 0.4)})`
+    );
+  }
 
-  // ---------- as folhas que caem ----------
-  // Cada uma sai de um tufo, desce balançando e o vento a leva para a
-  // direita. No caminho ela gira devagar e VIRA — encolhe até virar um
-  // risco e volta do avesso, que é o que uma folha de verdade faz no ar.
-  // Uma em cada quatro é pétala, como na referência. Cada uma cai em uns
-  // 70% do próprio ciclo e some no resto: assim nunca estão todas no ar.
-  // Paradas, só as que estão FORA do meio da foto ficam — folha parada
-  // em cima do rosto, sem o movimento para explicar, lê como sujeira.
-  const queda = [7, 4, 3, 2, 1, 0, 7, 4, 3, 7, 2, 6, 5, 7].map((c, i) => {
-    const [cx, cy, rx, ry] = COPAS[c];
-    const sx = cx + (rnd() - 0.5) * rx * 1.4;
-    const sy = cy + rnd() * ry * 0.6;
-    const vento = 16 + rnd() * 28;
-    const cai = 116 - sy + rnd() * 6;
+  // O varal: um fio de uma copa à outra, caído no meio, com bandeirinhas
+  // de cores do app; cada uma balança do próprio ponto.
+  const [ax, ay, qx, qy, bx, by] = [21, -2, 50, 17, 79, -3];
+  const CORES_DO_VARAL = [A, "var(--gold)", FLORADA.meio, TRONCO.luz];
+  const bandeiras = Array.from({ length: 7 }, (_, i) => {
+    const t = 0.14 + (i / 6) * 0.72;
+    const x = (1 - t) ** 2 * ax + 2 * (1 - t) * t * qx + t * t * bx;
+    const y = (1 - t) ** 2 * ay + 2 * (1 - t) * t * qy + t * t * by;
+    const dx = 2 * (1 - t) * (qx - ax) + 2 * t * (bx - qx);
+    const dy = 2 * (1 - t) * (qy - ay) + 2 * t * (by - qy);
+    const amp = 6 + rnd() * 6;
+    const dur = r1(1.6 + rnd() * 1.2);
+    return {
+      cor: CORES_DO_VARAL[i % CORES_DO_VARAL.length],
+      transform: `translate(${r1(x)} ${r1(y)}) rotate(${Math.round((Math.atan2(dy, dx) * 180) / Math.PI)})`,
+      balanco: [0, amp, 0, -amp, 0].map((g) => `${r1(g)} 0 0`).join(";"),
+      dur: `${dur}s`,
+      begin: `-${r1(rnd() * dur)}s`,
+    };
+  });
+
+  // ---------- as pétalas que caem ----------
+  // Cada uma sai de um cacho, desce balançando e o vento a leva para o
+  // meio; no caminho ela gira devagar e VIRA — encolhe até virar um
+  // risco e volta do avesso, como pétala de verdade no ar. Cada uma cai
+  // em uns 70% do próprio ciclo e some no resto: assim nunca estão todas
+  // no ar. Paradas, só as que estão FORA do meio da foto ficam — pétala
+  // parada em cima do rosto lê como sujeira.
+  const ORIGENS = [
+    [14, -4, 1],
+    [6, 32, 1],
+    [2, 60, 1],
+    [86, -6, -1],
+    [96, 24, -1],
+    [94, 52, -1],
+    [24, -10, 1],
+    [78, -12, -1],
+    [0, 86, 1],
+    [100, 80, -1],
+  ];
+  const queda = ORIGENS.map(([sx, sy, lado]) => {
+    const vento = lado * (12 + rnd() * 18);
+    const cai = 102 - sy;
     const balanco = 2.5 + rnd() * 3.5;
     const voltas = 1.5 + rnd() * 1.5;
     const fase = rnd() * Math.PI * 2;
@@ -1484,12 +1488,10 @@ const ARVORE = (() => {
       3
     );
     const dur = r1(5 + rnd() * 3.5);
-    const petala = i % 4 === 3;
-    const escala = r1(petala ? 0.9 + rnd() * 0.4 : 0.7 + rnd() * 0.45);
-    const parada = [0.35, 0.5, 0.65, 0.8].map(ponto).find(([x, y]) => x < 14 || x > 86 || y > 90);
+    const escala = r1(1 + rnd() * 0.45);
+    const parada = [0.35, 0.5, 0.65, 0.8].map(ponto).find(([x, y]) => x < 18 || x > 82 || y > 90);
     return {
-      peca: petala ? "petala" : "folha",
-      cor: petala ? FOLHAGEM.flor : cores[Math.floor(rnd() * 3)],
+      cor: cores[Math.floor(rnd() * 3)],
       caminho: `M ${pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join(" L ")}`,
       dur: `${dur}s`,
       begin: `-${r1(rnd() * dur)}s`,
@@ -1506,13 +1508,10 @@ const ARVORE = (() => {
   return {
     casca,
     luz,
-    veio,
-    no,
-    tufos,
-    chao: cores.map((cor, k) => ({
-      cor,
-      folhas: chao.filter((f) => f.tom === k).map((f) => f.transform),
-    })),
+    listras,
+    cachos,
+    petalasNoChao: cores.map((cor, k) => ({ cor, petalas: petalasNoChao[k] })),
+    varal: { fio: `M ${ax} ${ay} Q ${qx} ${qy} ${bx} ${by}`, bandeiras },
     queda,
   };
 })();
@@ -2344,100 +2343,86 @@ const ARTE = {
   },
 
   // ---------- 11. Árvore ----------
-  // Ver "a árvore" lá em cima. De trás para a frente: a borda clara em
-  // volta da foto (a da referência), a sombra no chão, o tronco (sombra,
-  // casca, lado da luz, veio e nó), os tufos da copa, as folhas no chão
-  // e, por cima de tudo, as que caem. Viva, cada tufo balança no vento.
+  // Ver "a árvore" lá em cima. De trás para a frente: as pétalas no chão,
+  // os dois troncos (sombra, casca, lado da luz, listras), os cachos de
+  // flores (de baixo para cima, os do alto por último), o varal e, por
+  // cima de tudo, as pétalas que caem.
   arvore: ({ idFiltro, vivo }) => {
     const id = (n) => `${idFiltro}-${n}`;
     const ref = (n) => `#${id(n)}`;
-    const { no } = ARVORE;
+    const vento = (v) =>
+      vivo &&
+      v.balanco && (
+        <animateTransform
+          attributeName="transform"
+          type="rotate"
+          values={v.balanco}
+          keyTimes="0;0.25;0.5;0.75;1"
+          calcMode="spline"
+          keySplines={BALANCO_SUAVE}
+          dur={v.dur}
+          begin={v.begin}
+          repeatCount="indefinite"
+          additive="sum"
+        />
+      );
+    const { varal } = ARVORE;
     return (
       <>
         <defs>
           <path id={id("casca")} d={ARVORE.casca} />
-          {/* a luz de cada tufo: clara no alto, escura embaixo, na caixa
-              de CADA tufo. De cima para baixo, e não em círculo: o degradê
-              redondo fazia de cada tufo uma bola, e os do galho, em fila,
-              liam como colar */}
-          <linearGradient id={id("tufo")} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={FOLHAGEM.realce} />
-            <stop offset="0.45" stopColor={FOLHAGEM.folha} />
-            <stop offset="1" stopColor={FOLHAGEM.sombra} />
-          </linearGradient>
-          {ARVORE.tufos.map((t, k) => (
-            <path key={k} id={id(`massa-${k}`)} d={t.massa} />
+          {ARVORE.cachos.map((c, k) => (
+            <path key={k} id={id(`cacho-${k}`)} d={c.base} />
           ))}
-          <g id={id("folha")}>
-            <path d={FOLHA_SOLTA.corpo} />
-            <path d={FOLHA_SOLTA.meia} fill="#000" opacity="0.22" />
-            <path
-              d={FOLHA_SOLTA.nervura}
-              fill="none"
-              stroke="#000"
-              strokeOpacity="0.3"
-              strokeWidth="0.3"
-              strokeLinecap="round"
-            />
-          </g>
           <path id={id("petala")} d={PETALA} />
           <g id={id("flor")}>
-            <path d={FLOR} fill={FOLHAGEM.flor} />
-            <circle r="0.42" fill={FOLHAGEM.folha} />
+            <path d={FLOR} />
+            <circle r="0.4" fill={FLORADA.miolo} />
           </g>
+          <use id={id("flor-grande")} href={ref("flor")} transform="scale(1.4)" />
         </defs>
-        <path d={quadro(1.6)} fill="none" stroke={FOLHAGEM.luz} strokeWidth="1.8" opacity="0.8" />
-        <ellipse cx="-10" cy="125" rx="16" ry="2.2" fill={TRONCO.sombra} opacity="0.35" />
-        <use href={ref("casca")} fill={TRONCO.sombra} transform="translate(0.9 0.7)" />
-        <use href={ref("casca")} fill={TRONCO.casca} />
-        <path d={ARVORE.luz} fill={TRONCO.luz} />
-        <path
-          d={ARVORE.veio}
-          fill="none"
-          stroke={TRONCO.veio}
-          strokeWidth="0.5"
-          strokeLinecap="round"
-          opacity="0.8"
-        />
-        <ellipse cx={no.x} cy={no.y} rx={no.rx} ry={no.ry} fill={TRONCO.veio} />
-        <ellipse
-          cx={no.x}
-          cy={no.y}
-          rx={r1(no.rx * 0.5)}
-          ry={r1(no.ry * 0.55)}
-          fill={TRONCO.sombra}
-        />
-        {ARVORE.tufos.map((t, k) => (
-          <g key={k}>
-            {vivo && (
-              <animateTransform
-                attributeName="transform"
-                type="rotate"
-                values={t.balanco}
-                keyTimes="0;0.25;0.5;0.75;1"
-                calcMode="spline"
-                keySplines={BALANCO_SUAVE}
-                dur={t.dur}
-                begin={t.begin}
-                repeatCount="indefinite"
-              />
-            )}
-            <use href={ref(`massa-${k}`)} fill={FOLHAGEM.funda} transform={t.sombra} />
-            <use href={ref(`massa-${k}`)} fill={`url(${ref("tufo")})`} />
-            <path d={t.brilho} fill={FOLHAGEM.realce} opacity="0.55" />
-            <path d={t.escura} fill={FOLHAGEM.sombra} />
-            <path d={t.clara} fill={FOLHAGEM.luz} />
-            {t.flores.map((transform, j) => (
-              <use key={j} href={ref("flor")} transform={transform} />
+        {ARVORE.petalasNoChao.map(({ cor, petalas }, k) => (
+          <g key={k} fill={cor}>
+            {petalas.map((transform, i) => (
+              <use key={i} href={ref("petala")} transform={transform} />
             ))}
           </g>
         ))}
-        {ARVORE.chao.map(({ cor, folhas }, k) => (
-          <g key={k} fill={cor}>
-            {folhas.map((transform, i) => (
-              <use key={i} href={ref("folha")} transform={transform} />
+        <use href={ref("casca")} fill={TRONCO.sombra} transform="translate(0.8 0.6)" />
+        <use href={ref("casca")} fill={TRONCO.casca} />
+        <path d={ARVORE.luz} fill={TRONCO.luz} opacity="0.7" />
+        <path
+          d={ARVORE.listras}
+          fill="none"
+          stroke={TRONCO.luz}
+          strokeWidth="0.55"
+          strokeLinecap="round"
+        />
+        {ARVORE.cachos.map((c, k) => (
+          <g key={k}>
+            {vento(c)}
+            <use
+              href={ref(`cacho-${k}`)}
+              fill={FLORADA.miolo}
+              opacity="0.85"
+              transform="translate(0.5 1.3)"
+            />
+            <use href={ref(`cacho-${k}`)} fill={FLORADA.base} />
+            <path d={c.meio} fill={FLORADA.meio} />
+            {[FLORADA.luz, FLORADA.meio].map((cor, j) => (
+              <g key={j} fill={cor}>
+                {c.flores[j].map(([x, y, grande], i) => (
+                  <use key={i} href={ref(grande ? "flor-grande" : "flor")} x={x} y={y} />
+                ))}
+              </g>
             ))}
           </g>
+        ))}
+        <path d={varal.fio} fill="none" stroke={TRONCO.sombra} strokeWidth="0.5" />
+        {varal.bandeiras.map((b, i) => (
+          <path key={i} d={BANDEIRA} fill={b.cor} transform={b.transform}>
+            {vento(b)}
+          </path>
         ))}
         {ARVORE.queda.map((f, i) =>
           vivo ? (
@@ -2459,7 +2444,7 @@ const ARTE = {
                 begin={f.begin}
                 repeatCount="indefinite"
               />
-              <use href={ref(f.peca)} transform={`scale(${f.escala})`}>
+              <use href={ref("petala")} transform={`scale(${f.escala})`}>
                 <animateTransform
                   attributeName="transform"
                   type="rotate"
@@ -2480,7 +2465,7 @@ const ARTE = {
               </use>
             </g>
           ) : (
-            f.parada && <use key={i} href={ref(f.peca)} fill={f.cor} transform={f.parada} />
+            f.parada && <use key={i} href={ref("petala")} fill={f.cor} transform={f.parada} />
           )
         )}
       </>
