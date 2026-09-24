@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { useStore } from "../../store/useStore";
 import FeedPostCorpo from "./FeedPostCorpo";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import { tempoRel } from "../../lib/helpers";
 import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
@@ -127,7 +127,7 @@ export default function ComentariosModal() {
               const cor = corDe(c.user_id);
               return (
                 <div
-                  className={`feed-comentario ${cor ? "tem-acento" : ""}`}
+                  className={`feed-comentario ${classeDeAcento(cor)}`}
                   style={estiloDeAcento(cor)}
                   key={c.id}
                 >

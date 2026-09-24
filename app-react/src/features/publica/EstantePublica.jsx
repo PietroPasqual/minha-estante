@@ -9,7 +9,7 @@ import Capa from "../../components/Capa";
 import Marca from "../../components/Marca";
 import NomeComSelo from "../../components/NomeComSelo";
 import DestaquesCard from "../perfil/DestaquesCard";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import { insigniasGuardadas } from "../../lib/insignias";
 
 // ---------- Estante pública (?share=...) ----------
@@ -81,7 +81,7 @@ export default function EstantePublica({ shareId }) {
   }, [shareId]);
 
   return (
-    <div id="app-view" className={`publica ${destaque ? "tem-acento" : ""}`} style={destaque}>
+    <div id="app-view" className={`publica ${classeDeAcento(daPessoa.cor)}`} style={destaque}>
       <header className="masthead">
         <div className="masthead-inner">
           <Marca />

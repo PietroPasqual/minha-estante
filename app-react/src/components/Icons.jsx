@@ -226,6 +226,24 @@ export const IconGlobo = (p) => (
   </svg>
 );
 
+// ---------- o ícone do Feed ----------
+// Duas fichas empilhadas, cada uma com uma linha de texto: é a FORMA do
+// que a tela mostra — uma coisa depois da outra, em ordem.
+//
+// Não é um sino (aquilo é aviso, e o app já tem o `IconSino` para
+// notificação), não é um relógio (o `IconRelogio` já quer dizer "sessão
+// de leitura") e não é a chama (sequência). Dois desenhos com o mesmo
+// significado é pior que um sem graça — a mesma regra que fez o "For
+// you" ficar com o globo e não com uma chama.
+export const IconFeed = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="18" height="7.5" rx="2" />
+    <rect x="3" y="13.5" width="18" height="7.5" rx="2" />
+    <path d="M6.5 6.75h7" />
+    <path d="M6.5 17.25h7" />
+  </svg>
+);
+
 export const IconEngrenagem = (p) => (
   <svg {...base} {...p}>
     <circle cx="12" cy="12" r="3.2" />
@@ -424,16 +442,55 @@ export const IconOrdenar = (p) => (
 // estados se distinguem pela FORMA e não só pela cor — que é o que
 // funciona para quem não separa bem laranja de cinza, e continua
 // funcionando no tema escuro.
+//
+// ---------- o traço foi redesenhado, as duas peças não ----------
+// O primeiro desenho era o `flame` do Lucide: a língua da esquerda
+// terminava num gancho enrolado (o arco de raio 2,5) que, a 15 e 22px,
+// lia como um "6" deitado e não como fogo. Este tem a base redonda e
+// simétrica, a ponta levemente para a direita e a língua da esquerda
+// como uma segunda labareda, sem volta. O núcleo cresceu um pouco: era
+// ele que sumia primeiro no selo do cabeçalho.
+//
+// ---------- as peças que só os degraus altos acendem ----------
+// Além do corpo e do núcleo, o desenho traz peças que nascem ESCONDIDAS
+// e que o CSS acende por degrau da sequência (ver "a chama esquenta com
+// o tempo" no index.css):
+//
+//   chama-brasa    o miolo branco-quente DENTRO do núcleo. Mora no mesmo
+//                  `<g>` do núcleo para tremular junto com ele.
+//   chama-faisca   três pontos em volta da labareda (f1, f2, f3), que
+//                  aparecem um a um conforme os marcos sobem.
+//
+// São pontos de traço com comprimento zero (`h.01`): com a ponta
+// redonda, viram círculos exatos do tamanho do traço, e continuam
+// nítidos de 13 a 96px sem precisar de um `<circle>` por tamanho.
 export const IconChama = (p) => (
   <svg {...base} strokeWidth={2} {...p}>
     <path
       className="chama-corpo"
-      d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+      d="M12.8 2.4C13.2 5.3 15.1 7.1 16.8 8.9 18.5 10.7 19.6 12.8 19.6 15.2 19.6 19.2 16.3 22 12 22S4.4 19.2 4.4 15.2C4.4 12.9 5.4 11 6.9 9.6 7.1 11.2 7.9 12.3 9.1 12.8 8.6 9.3 10 5.3 12.8 2.4Z"
     />
+    {/* A labareda do MEIO: a camada entre a borda e o núcleo, sem
+        contorno, que faz a chama ter três temperaturas (borda na cor do
+        degrau, meio mais quente, centro dourado) em vez de uma casca
+        clara com um pingo dentro. É forma e não gradiente de propósito:
+        um `<linearGradient>` precisa de `id`, e com várias chamas de
+        degraus diferentes na mesma tela todas acabariam usando o
+        gradiente — e a cor — da primeira. */}
     <path
-      className="chama-nucleo"
-      d="M12 20a3 3 0 0 1-3-3c0-1.4 1-2.2 1.6-3 .6-.7 1.1-1.4 1.4-2.2.3.8.8 1.5 1.4 2.2.6.8 1.6 1.6 1.6 3a3 3 0 0 1-3 3z"
+      className="chama-meio"
+      d="M12.6 6.8C13 9 14.6 10.4 15.8 11.8 16.9 13.1 17.4 14.5 17.4 16 17.4 19 15.1 21 12 21S6.6 19 6.6 16C6.6 14.4 7.3 13.1 8.3 12.2 8.5 13.3 9.1 14 9.9 14.3 9.7 11.6 10.7 8.8 12.6 6.8Z"
     />
+    <g className="chama-nucleo">
+      <path d="M12 19.9C10.2 19.9 9 18.7 9 17.1 9 15.6 10 14.6 10.9 13.6 11.4 13 11.8 12.4 12 11.6 13.2 12.9 15 14.6 15 17.1 15 18.7 13.8 19.9 12 19.9Z" />
+      <path
+        className="chama-brasa"
+        d="M12 18.7C11.2 18.7 10.7 18.2 10.7 17.5 10.7 16.7 11.4 16.2 11.8 15.5 11.9 15.3 12 15.1 12 14.9 12.6 15.6 13.3 16.5 13.3 17.5 13.3 18.2 12.8 18.7 12 18.7Z"
+      />
+    </g>
+    <path className="chama-faisca f1" d="M19.8 3.8h.01" />
+    <path className="chama-faisca f2" d="M4.4 5.6h.01" />
+    <path className="chama-faisca f3" d="M21.6 10.4h.01" />
   </svg>
 );
 

@@ -199,9 +199,19 @@ describe("a preferência decide antes de sair", () => {
   });
 
   it("ligar um tipo faz ele sair", async () => {
+    montar([obra("1")], ["avaliou"]);
+    useStore.setState({ formAberto: { id: "1" } });
+    await act(async () => useStore.getState().salvarObra({ name: "Obra 1", rating: 8 }));
+    expect(publicados().map((e) => e.tipo)).toEqual(["avaliou"]);
+  });
+
+  // ---------- o que ninguém lê não sai, nem com o interruptor ligado ----------
+  // `favoritou` saiu do TIPOS_GRAVADOS (lib/feed.js): um perfil antigo
+  // que ainda o tenha em `feed_tipos` não volta a gravar a linha.
+  it("tipo que ninguém lê não sai mesmo ligado", async () => {
     montar([obra("1")], ["favoritou"]);
     await act(async () => useStore.getState().toggleFavorito("1"));
-    expect(publicados().map((e) => e.tipo)).toEqual(["favoritou"]);
+    expect(publicados()).toEqual([]);
   });
 
   // Uma mudança pode gerar dois eventos e só um passar no filtro.

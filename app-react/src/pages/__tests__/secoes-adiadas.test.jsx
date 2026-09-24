@@ -165,14 +165,27 @@ describe("as seções adiadas realmente montam", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Beltrano" })).toBeTruthy());
   });
 
-  // ---------- e o Feed não monta mais ----------
-  // O ramo dele saiu daqui (ver uiSlice.js para o porquê). O que este
-  // teste garante não é só a ausência: é que uma `secao` desconhecida
-  // cai na estante em vez de deixar a página em branco. `secao: "feed"`
-  // é justamente o valor que uma aba velha, aberta desde antes da
-  // mudança, ainda pode estar segurando na memória.
-  it("com secao: feed, a página cai na estante em vez de ficar vazia", () => {
+  // ---------- e o Feed monta de novo ----------
+  // Este teste dizia o contrário: o ramo do Feed tinha saído daqui por
+  // segurança, e o que ele guardava era que `secao: "feed"` — o valor
+  // que uma aba velha ainda podia estar segurando na memória — caía na
+  // estante em vez de deixar a página em branco.
+  //
+  // O ramo voltou quando o banco fechou o buraco
+  // (supabase/feed-desligado.sql), e o que se guarda agora é que ele
+  // MONTA: como as outras seções, o FeedCard é adiado, então a prova
+  // precisa esperar o pedaço chegar.
+  it("o Feed monta quando a seção abre", async () => {
     useStore.setState({ secao: "feed" });
+    render(<HomePage />);
+    await waitFor(() => expect(document.querySelector(".feed-card")).toBeTruthy());
+  });
+
+  // A promessa que o teste antigo fazia continua valendo, e passou a
+  // precisar de outro valor para ser provada: uma seção que não existe
+  // não pode deixar a página em branco.
+  it("com uma secao desconhecida, a página cai na estante", () => {
+    useStore.setState({ secao: "kanban" });
     render(<HomePage />);
     expect(document.querySelector(".feed-card")).toBeNull();
     // `.card-editorial` e `.vazio` são os dois estados vazios da

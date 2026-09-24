@@ -207,15 +207,17 @@
     cursor: pointer;
     color: var(--ink);
   }
-  /* ---------- compor um post ---------- */
-  .feed-compor {
-    display: flex; align-items: center; gap: 10px; width: 100%;
-    border: 2px solid var(--ink); border-radius: 10px;
-    background: var(--surface); padding: 10px 14px;
-    margin-bottom: 14px; cursor: pointer; text-align: left;
-    font-family: inherit;
-  }
-  .feed-compor-texto { font-size: 13.5px; color: var(--muted); }
+  /* ---------- o compositor saiu, e as regras dele foram junto ----------
+     Havia aqui um `.feed-compor` (o botão "No que você está pensando?")
+     e o `.feed-compor-texto`. O feed voltou carregando só leitura — ver
+     `TIPOS_DO_FEED` no lib/feed.js —, e `postou` deixou de aparecer
+     nele; o botão saiu do FeedCard porque publicaria para lugar nenhum.
+
+     As regras não ficaram dormentes como os componentes ficaram: um
+     arquivo .jsx que ninguém importa some no empacotamento, e uma regra
+     de CSS viaja na folha para todo mundo que abre o social. O
+     `NovoPostModal.jsx` continua no repositório; se ele voltar a ser
+     montado, estas quatro linhas voltam com ele. */
   .feed { display: flex; flex-direction: column; gap: 14px; }
   .feed-post {
     border: 2px solid var(--ink);
@@ -323,15 +325,16 @@
      vira número puro — não faz sentido "comentar de novo" a partir de
      dentro da própria conversa que já está aberta */
   .feed-acao-muda { cursor: default; }
-  /* ---------- Repost: o selo de quem repostou + o cartão aninhado ----------
+  /* ---------- o cartão aninhado, sem o selo que o anunciava ----------
      O post original mora dentro de um cartão PRÓPRIO, mais claro que o
      de fora — a mesma ideia do "tweet dentro do tweet": quem repostou
-     emprestou a linha do tempo, o conteúdo continua sendo do autor. */
-  .feed-repost-selo {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 11.5px; font-weight: 800; color: var(--muted);
-    margin: 0 0 8px;
-  }
+     emprestou a linha do tempo, o conteúdo continua sendo do autor.
+
+     O `.feed-repost-selo` ("🔁 Fulano repostou") saiu: `repostou` não
+     está mais no `TIPOS_DO_FEED` (lib/feed.js) e o feed não desenha
+     repost nenhum. O cartão aninhado FICA porque o `RepostarModal.jsx`
+     ainda o usa para mostrar o post que está sendo citado — ele é o
+     único dos dois que sobrevive à mudança. */
   .feed-post-aninhado {
     border: 2px solid rgba(var(--ink-rgb), 0.25);
     border-radius: 8px;
@@ -442,7 +445,6 @@
   /* Nada de inverter com `background: currentColor`: o texto do botão é
      currentColor também, e ele sumiria dentro do próprio fundo. */
   .trilha-cutucar:hover { background: rgba(var(--ink-rgb), 0.14); }
-  .feed-compor:hover { box-shadow: 3px 3px 0 var(--ink); }
 }
 
 @media (max-width: 559px) {

@@ -60,10 +60,27 @@ export const IDIOMA_PADRAO = "pt";
 const EN = {
   Guia: "Guide",
   Estante: "Shelf",
-  // "Trending" e não "In high": o rótulo é o nome de uma seção, e a
-  // tradução tem de ser o nome que o inglês usa para a mesma ideia —
-  // não a soma das duas palavras.
-  "Em alta": "Trending",
+  // ---------- as duas entradas que traduzem para elas mesmas ----------
+  // "Em alta" estava aqui como `"Em alta": "Trending"` — "Trending" e
+  // não "In high", porque o rótulo é o nome de uma seção e a tradução
+  // tem de ser o nome que o inglês usa para a mesma ideia.
+  //
+  // O dono renomeou a seção para "For you", que já É inglês, e o Feed
+  // nasceu com um nome que as duas línguas escrevem igual. As duas
+  // linhas abaixo não traduzem nada: o `traduzir` devolveria a própria
+  // chave mesmo sem elas.
+  //
+  // Elas ficam assim mesmo, e por um motivo concreto: o
+  // `chaves-completas.test.js` cobra uma entrada para CADA `t("…")` do
+  // código, justamente porque a falta de tradução é silenciosa. Uma
+  // chave que "não precisa de linha" é indistinguível de uma esquecida —
+  // e a linha escrita é o que diz que a igualdade foi decidida.
+  //
+  // O preço está anotado: quem lê o app em português vê "For you", uma
+  // palavra estrangeira no meio de uma tela em pt-BR. Foi escolha do
+  // dono, dita nessas palavras.
+  "For you": "For you",
+  Feed: "Feed",
   Perfil: "Profile",
   // A lupa do cabeçalho no celular. Ela é ícone puro, então esta palavra
   // não aparece em lugar nenhum da tela — ela É o `aria-label`, ou seja,

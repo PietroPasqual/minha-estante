@@ -94,6 +94,21 @@ describe("Perfil (seção própria)", () => {
     expect(screen.getByLabelText("Nome de usuário")).toBeTruthy();
   });
 
+  it("deixa a organização só em Configurações › Aparência e esconde a retrospectiva", () => {
+    useStore.setState({ ordemModulosAberta: false });
+    render(<Perfil />);
+
+    expect(screen.queryByRole("button", { name: /Retrospectiva de/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Arrumar o perfil" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Configurações" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aparência" }));
+    const organizar = screen.getByRole("button", { name: "Arrumar o perfil" });
+    fireEvent.click(organizar);
+
+    expect(useStore.getState().ordemModulosAberta).toBe(true);
+  });
+
   // ---------- as três famílias, do lado do DOM ----------
   // O `perfil-painel.test.js` guarda que os TRÊS PESOS são diferentes no
   // CSS. Este guarda a outra metade: que cada bloco está na família

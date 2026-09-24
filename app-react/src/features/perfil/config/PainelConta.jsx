@@ -6,6 +6,9 @@ import ConfirmarDescarte from "./ConfirmarDescarte";
 import { useSalvarConta } from "./useSalvarConta";
 import { marcarRascunho } from "./rascunho";
 import ApagarContaCard from "../ApagarContaCard";
+import Avatar from "../../../components/Avatar";
+import { IconLapis } from "../../../components/Icons";
+import { useTrocarFoto } from "../useTrocarFoto";
 
 // ---------- Painel: Sua conta ----------
 // Nome, @nick, bio e e-mail — o que a pessoa É para o app —, com o
@@ -24,6 +27,8 @@ export default function PainelConta() {
   const conta = useSalvarConta();
   const { nome, nick, bio, email, senhaAtual } = conta.campos;
   const [confirmandoSaida, setConfirmandoSaida] = useState(false);
+  const perfil = useStore((s) => s.perfil);
+  const foto = useTrocarFoto();
 
   // Voltar com algo digitado pergunta antes; sem nada, só volta.
   const voltar = () => (conta.sujo ? setConfirmandoSaida(true) : setPainelConfig(null));
@@ -39,6 +44,32 @@ export default function PainelConta() {
   return (
     <div className="config-painel">
       <CabecalhoPainel titulo="Sua conta" onVoltar={voltar} />
+
+      {/* ---------- a foto, crua ----------
+          Sem moldura, de propósito: aqui a pessoa escolhe a FOTO, e a
+          moldura (que tem painel próprio, em Aparência) atrapalharia ver
+          o corte. O lápis diz que ela se troca; tocar na foto ou no lápis
+          dá no mesmo. É a mesma troca do Perfil — ver useTrocarFoto. */}
+      <div className="field conta-foto">
+        <span className="conta-foto-rotulo">Foto de perfil</span>
+        <div className="conta-foto-linha">
+          <Avatar
+            classe="perfil-avatar"
+            url={perfil?.avatar_url}
+            nome={nome}
+            aoClicar={foto.abrir}
+            rotulo="Trocar foto de perfil"
+          >
+            <span className="perfil-avatar-editar" aria-hidden="true">
+              {foto.enviando ? "…" : <IconLapis />}
+            </span>
+          </Avatar>
+          <span className="label-hint">
+            Toque na foto para trocar. A moldura aparece no Perfil.
+          </span>
+        </div>
+        {foto.campo}
+      </div>
 
       <div className="field">
         <label htmlFor="p-name">Nome de usuário</label>
@@ -149,6 +180,7 @@ export default function PainelConta() {
           aoDescartar={() => setPainelConfig(null)}
         />
       )}
+      {foto.corte}
     </div>
   );
 }

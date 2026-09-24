@@ -36,18 +36,29 @@ const montar = (p = {}) =>
 
 afterEach(cleanup);
 
-// ---------- Para você é tudo; Seguindo é só quem se segue ----------
+// ---------- Tudo é tudo; Seguindo é só quem se segue ----------
 // As duas abas leem a MESMA página já buscada (amigos + seguidos + você
 // — ver carregarFeed) e filtram na tela, sem pedir de novo ao banco.
-describe("FeedCard — abas Para você / Seguindo", () => {
-  it("nasce em 'Para você', com as duas abas visíveis", () => {
+//
+// A primeira se chamava "Para você" e virou "Tudo" quando a seção "Em
+// alta" passou a se chamar "For you": o app teria duas telas com o mesmo
+// nome, uma em português e outra em inglês.
+describe("FeedCard — abas Tudo / Seguindo", () => {
+  it("nasce em 'Tudo', com as duas abas visíveis", () => {
     montar();
     const { getByText } = render(<FeedCard />);
-    expect(getByText("Para você").getAttribute("aria-selected")).toBe("true");
+    expect(getByText("Tudo").getAttribute("aria-selected")).toBe("true");
     expect(getByText("Seguindo")).toBeTruthy();
   });
 
-  it("Para você mostra amigo E quem eu sigo", () => {
+  // E o nome antigo não pode ter sobrado em lugar nenhum da tela.
+  it("não há mais uma aba chamada 'Para você'", () => {
+    montar();
+    const { queryByText } = render(<FeedCard />);
+    expect(queryByText("Para você")).toBeNull();
+  });
+
+  it("Tudo mostra amigo E quem eu sigo", () => {
     montar({
       feed: [evento({ id: "e1", user_id: "amigo1" }), evento({ id: "e2", user_id: "seguido1" })],
       seguindo: new Set(["seguido1"]),
@@ -95,10 +106,11 @@ describe("FeedCard — abas Para você / Seguindo", () => {
 
 // ---------- cabeçalho do post: avatar + nome + hora ----------
 describe("FeedCard — cabeçalho de cada post", () => {
-  // `.feed-avatar` também é a classe do avatar do compositor (o botão
-  // "No que você está pensando?", sempre presente) — por isso as
-  // consultas aqui buscam dentro de `.feed-post`, o avatar DO POST, não
-  // o primeiro `.feed-avatar` da tela.
+  // As consultas aqui buscam dentro de `.feed-post`, o avatar DO POST.
+  // Era obrigatório quando o compositor ("No que você está pensando?")
+  // estava no topo com a mesma classe; ele saiu junto com os posts
+  // livres, e a busca continua específica de propósito — ela descreve o
+  // que o teste quer ver.
   it("mostra a inicial do nome quando não há avatarUrl", () => {
     montar({ feed: [evento()], nomes: { amigo1: { nome: "Ana" } } });
     const { container } = render(<FeedCard />);

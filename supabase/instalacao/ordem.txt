@@ -214,12 +214,27 @@ erros-retencao.sql
 # alcança as políticas que este arquivo acabou de escrever.
 bloqueio.sql
 
-# ---------- 8.12 a revisão de segurança de 23/09/2026 ----------
+# ---------- 8.12 depoimentos de amigos ----------
+# DEPOIS do bloqueio.sql, e não antes: as políticas daqui chamam a
+# `ha_bloqueio`, e os gatilhos que escondem o depoimento penduram-se em
+# `amizades` e `bloqueios` — a segunda só existe depois daquele
+# arquivo. Também reescreve a `denunciar()` do denuncias.sql para
+# conhecer o tipo novo, então vem depois dele por definição.
+#
+# Cria política com `auth.uid()`, logo antes do passo 9, que a reescreve.
+depoimentos.sql
+
+# ---------- 8.13 a revisão de segurança de 23/09/2026 ----------
 # Depois do bloqueio.sql, e obrigatoriamente: três destes arquivos
 # RECRIAM funções que o bloqueio.sql costurou (`atividade_visivel_para`,
 # `buscar_por_nick`) ou que ele chama (`ha_bloqueio`, usada pela nova
 # `registrar_visita`). Rodar antes faria o bloqueio.sql recriar as
 # versões antigas por cima — sem erro nenhum.
+#
+# E depois do depoimentos.sql (8.12): a matriz do
+# `definer-privilegio-minimo.sql` classifica as funções dele, e num
+# banco onde elas ainda não existem ela só as pula com aviso — os
+# depoimentos nasceriam com a permissão padrão, executável por todos.
 #
 # E antes do passo 9, porque o `buscas-so-pela-funcao.sql` derruba
 # política — o passo 9 só reescreve o que ainda existe.

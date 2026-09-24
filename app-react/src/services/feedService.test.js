@@ -251,65 +251,29 @@ function encadeavel(resultado) {
   return q;
 }
 
-// O bug de produção que motivou tirar o embed: `original:atividades!fk(...)`
-// (a tabela se consultando por dentro, via `repost_de`) podia voltar
-// vazio SEM ERRO nenhum, mesmo com a linha existindo e visível. A
-// segunda consulta, separada, não tem essa armadilha.
 describe("paginaDoFeed", () => {
-  it("sem reposts na página, uma consulta só", async () => {
-    const pagina = [{ id: "e1", tipo: "finalizou", repost_de: null, obras: null }];
+  it("uma consulta só, mesmo com linha antiga de repost", async () => {
+    const pagina = [{ id: "e1", tipo: "finalizou", obras: null }];
     from.mockReturnValueOnce(encadeavel({ data: pagina, error: null }));
     const resultado = await paginaDoFeed(["u1"], null, 20);
     expect(from).toHaveBeenCalledTimes(1);
     expect(resultado).toEqual(pagina);
   });
 
-  it("com repost, busca os originais numa segunda consulta e anexa", async () => {
-    const pagina = [
-      { id: "r1", tipo: "repostou", repost_de: "orig1", obras: null },
-      { id: "e1", tipo: "finalizou", repost_de: null, obras: null },
-    ];
-    const original = { id: "orig1", tipo: "postou", user_id: "amigo", dados: {} };
-    from.mockReturnValueOnce(encadeavel({ data: pagina, error: null }));
-    from.mockReturnValueOnce(encadeavel({ data: [original], error: null }));
-
-    const resultado = await paginaDoFeed(["u1"], null, 20);
-
-    expect(from).toHaveBeenCalledTimes(2);
-    expect(resultado[0].original).toEqual(original);
-    // a linha sem repost não ganha a chave à toa
-    expect(resultado[1].original).toBeUndefined();
-  });
-
-  it("dois reposts do MESMO original pedem o id uma vez só", async () => {
-    const pagina = [
-      { id: "r1", tipo: "repostou", repost_de: "orig1", obras: null },
-      { id: "r2", tipo: "repostou", repost_de: "orig1", obras: null },
-    ];
-    let idsPedidos = null;
-    from.mockReturnValueOnce(encadeavel({ data: pagina, error: null }));
-    from.mockReturnValueOnce({
-      select: () => ({
-        in: (_col, ids) => {
-          idsPedidos = ids;
-          return encadeavel({ data: [{ id: "orig1" }], error: null });
-        },
-      }),
-    });
+  // ---------- só as colunas que a tela desenha ----------
+  // `colecao` e `repost_de` eram de tipos que o feed não carrega mais,
+  // e a capa deixou de ser desenhada no cartão. Cada uma voltando é um
+  // campo baixado e guardado na loja a cada página sem ninguém ler.
+  it("não pede colecao, repost_de nem a capa da obra", async () => {
+    let colunas = "";
+    const q = encadeavel({ data: [], error: null });
+    q.select = (c) => ((colunas = c), q);
+    from.mockReturnValueOnce(q);
     await paginaDoFeed(["u1"], null, 20);
-    expect(idsPedidos).toEqual(["orig1"]);
+    expect(colunas).toBe("id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo)");
   });
 
-  it("original que a RLS esconde (ou consulta que falha) não derruba a página", async () => {
-    const pagina = [{ id: "r1", tipo: "repostou", repost_de: "orig1", obras: null }];
-    from.mockReturnValueOnce(encadeavel({ data: pagina, error: null }));
-    from.mockReturnValueOnce(encadeavel({ data: null, error: { message: "falhou" } }));
-
-    const resultado = await paginaDoFeed(["u1"], null, 20);
-    expect(resultado[0].original).toBeNull();
-  });
-
-  it("erro na página principal ainda vira exceção, como antes", async () => {
+  it("erro na página principal vira exceção", async () => {
     from.mockReturnValueOnce(encadeavel({ data: null, error: { message: "caiu" } }));
     await expect(paginaDoFeed(["u1"], null, 20)).rejects.toThrow();
   });

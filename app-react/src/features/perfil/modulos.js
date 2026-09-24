@@ -56,9 +56,13 @@ export const OCULTOS = "ocultos";
 // regra estaria na tela em vez de estar na lista — que é onde o resto
 // das regras destes blocos mora.
 //
-// O primeiro candidato a `false` é o `depoimentos` da Etapa 10: um
-// depoimento é texto que OUTRA pessoa escreveu, e as regras de quem pode
-// tirá-lo da vista ainda não estão decididas.
+// O `depoimentos` (Etapa 10) era o primeiro candidato a `false` — texto
+// que OUTRA pessoa escreveu —, e ficou `true`, com motivo: esconder o
+// BLOCO não apaga nem esconde depoimento nenhum (eles continuam no banco
+// e o dono continua moderando pela aba), só tira a vitrine do perfil. É
+// a mesma pergunta de esconder "Amigos": o dono decide o que a página
+// dele mostra, e quem escreveu não perde o que escreveu. O que o dono
+// NÃO pode é editar o texto do outro, e isso mora no gatilho do banco.
 export const MODULOS = [
   { id: "destaques", familia: "identidade", rotulo: "Destaques", podeEsconder: true },
   { id: "streak", familia: "identidade", rotulo: "Sequência", podeEsconder: true },

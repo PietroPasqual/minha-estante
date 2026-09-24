@@ -104,9 +104,18 @@ describe("a URL de entrada", () => {
   });
 
   it("seção inventada cai na estante", () => {
-    irPara("/?secao=feed");
+    irPara("/?secao=kanban");
     render(<Bancada />);
     expect(useStore.getState().secao).toBe("lib");
+  });
+
+  // O "feed" era o exemplo de seção inventada enquanto a tela estava
+  // desligada. Voltou a ser uma seção de verdade (ver `SECOES` no
+  // lib/rota.js), e agora é ele que prova o caminho feliz.
+  it("`?secao=feed` abre o feed", () => {
+    irPara("/?secao=feed");
+    render(<Bancada />);
+    expect(useStore.getState().secao).toBe("feed");
   });
 
   // ---------- o Guia da primeira visita sobrevive ----------
@@ -535,6 +544,54 @@ describe("a subtela de Configurações", () => {
 
     expect(useStore.getState().statsAberto).toBe(false);
     expect(useStore.getState().painelConfig).toBe("dados");
+  });
+
+  // ---------- a aba "Perfil" não é o Voltar ----------
+  // Relato do dono: com dois painéis abertos em sequência (a lista fica
+  // ao lado do painel no PC, e um toque troca de painel direto), tocar em
+  // "Perfil" lá em cima ia para o Perfil e VOLTAVA para Configurações, no
+  // painel anterior. O `setAbaPerfil` zera o painel, e o assinante lia
+  // "o painel fechou" como um passo atrás: chamava `history.back()`, e a
+  // entrada anterior era a do OUTRO painel — que o `aplicar` reabria,
+  // levando a aba junto.
+  it("trocar para a aba Perfil com um painel aberto fica no Perfil", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    act(() => useStore.getState().setAbaPerfil("config"));
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("conta"));
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("seguranca"));
+    await assentar();
+
+    act(() => useStore.getState().setAbaPerfil("perfil"));
+    await assentar();
+    await deixarPassar();
+
+    expect(useStore.getState().abaPerfil).toBe("perfil");
+    expect(useStore.getState().painelConfig).toBeNull();
+    expect(location.search).toBe("?secao=perfil");
+  });
+
+  // E o Voltar do aparelho, DEPOIS disso, volta para onde a pessoa
+  // estava: o painel que ela deixou aberto.
+  it("depois de trocar para a aba Perfil, o Voltar devolve o painel", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("conta"));
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("seguranca"));
+    await assentar();
+    act(() => useStore.getState().setAbaPerfil("perfil"));
+    await assentar();
+    await deixarPassar();
+
+    await voltar();
+
+    expect(useStore.getState().abaPerfil).toBe("config");
+    expect(useStore.getState().painelConfig).toBe("seguranca");
   });
 
   // Sair do Perfil pela estante e voltar pelo histórico reabre o painel —

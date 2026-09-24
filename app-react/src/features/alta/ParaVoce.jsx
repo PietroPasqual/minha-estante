@@ -183,9 +183,9 @@ export default function ParaVoce() {
   );
 
   // ---------- sem base para personalizar ----------
-  // A seção não some: ela convida. E não se chama "Para você" aqui, porque
-  // uma lista escolhida por ninguém não é uma recomendação individual — a
-  // seção alternativa (as populares) continua logo abaixo, com o nome
+  // A seção não some: ela convida. E não se chama "Recomendadas" aqui,
+  // porque uma lista escolhida por ninguém não é recomendação nenhuma —
+  // a seção alternativa (as populares) continua logo abaixo, com o nome
   // dela.
   if (!podeRecomendar) {
     return (
@@ -236,8 +236,19 @@ export default function ParaVoce() {
   return (
     <section className="pv">
       <div className="pv-cabecalho">
+        {/* ---------- o título era "Para você", e o app ficou com dois ----------
+            A seção inteira passou a se chamar "For you" (era "Em alta").
+            Um bloco "Para você" dentro de uma seção "For you" é o mesmo
+            nome escrito em duas línguas, uma dentro da outra — e a
+            pessoa não teria como saber se são a mesma coisa.
+
+            "Recomendadas" é o que este bloco É, e o subtítulo logo
+            abaixo já diz para quem: "a partir do que você já tem e
+            avaliou bem". O arquivo continua `ParaVoce.jsx`; nome de
+            arquivo é endereço interno, e trocá-lo não diria nada a
+            ninguém de fora. */}
         <CabecalhoSecao
-          titulo="Para você"
+          titulo="Recomendadas"
           nivel={3}
           subtitulo={`De ${rotuloTipos}, a partir do que você já tem e avaliou bem.`}
         />

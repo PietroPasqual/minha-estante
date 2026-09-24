@@ -18,7 +18,10 @@ begin;
 -- Precisa existir gente para as chaves estrangeiras.
 insert into auth.users (id) values
   ('11111111-1111-1111-1111-111111111111'),
-  ('22222222-2222-2222-2222-222222222222')
+  ('22222222-2222-2222-2222-222222222222'),
+  -- A terceira conta é dos depoimentos: alguém que NÃO é amigo de A, e
+  -- que por isso não pode escrever sobre A nem ler o que B escreveu.
+  ('33333333-3333-3333-3333-333333333333')
 on conflict do nothing;
 
 -- No Supabase estes grants já vêm feitos.
@@ -533,6 +536,184 @@ begin
     raise exception 'a aparencia_publica não está devolvendo mostrar_nivel';
   end if;
   update public.perfis set mostrar_nivel = true where user_id = a;
+
+  -- ============================================================
+  --  Depoimentos — supabase/depoimentos.sql
+  -- ============================================================
+  -- O fluxo inteiro, com três contas: A é o dono do perfil, B é amigo
+  -- de A (e escreve), C não é amigo de ninguém. Cada bloco leva o nome
+  -- da regra que prova, e um `begin/exception` por recusa esperada.
+  declare
+    c uuid := '33333333-3333-3333-3333-333333333333';
+    dep uuid;
+    v_status text;
+  begin
+    insert into public.perfis (user_id) values (c) on conflict (user_id) do nothing;
+    -- A e B são amigos; C não é de ninguém.
+    insert into public.amizades (de, para, status) values (a, b, 'aceita')
+      on conflict do nothing;
+
+    -- ---------- 15) quem não é amigo não escreve ----------
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', c::text, true);
+    begin
+      insert into public.depoimentos (autor_id, dono_id, texto) values (c, a, 'oi');
+      raise exception 'a conta C, que não é amiga de A, escreveu no perfil de A';
+    exception when insufficient_privilege then null;
+    end;
+
+    -- ---------- 16) ninguém escreve em nome de outro ----------
+    perform set_config('request.jwt.claim.sub', b::text, true);
+    begin
+      insert into public.depoimentos (autor_id, dono_id, texto) values (c, a, 'oi');
+      raise exception 'a conta B escreveu um depoimento como se fosse C';
+    exception when insufficient_privilege then null;
+    end;
+
+    -- ---------- 17) o amigo escreve, e o status é forçado ----------
+    -- Mandar `aprovado` na inserção não dá erro: vira `pendente`. É a
+    -- garantia de que nenhum valor mandado pelo cliente pula o dono.
+    insert into public.depoimentos (autor_id, dono_id, texto, status)
+      values (b, a, 'Leitor de gosto duvidoso e coração enorme.', 'aprovado')
+      returning id into dep;
+    if (select status from public.depoimentos where id = dep) <> 'pendente' then
+      raise exception 'o depoimento nasceu com status escolhido pelo cliente';
+    end if;
+
+    -- ---------- 18) as travas de conteúdo ----------
+    begin
+      update public.depoimentos set texto = repeat('x', 501) where id = dep;
+      raise exception 'o banco aceitou depoimento de 501 caracteres';
+    exception when check_violation then null;
+    end;
+    begin
+      update public.depoimentos set texto = '   ' where id = dep;
+      raise exception 'o banco aceitou depoimento em branco';
+    exception when check_violation then null;
+    end;
+
+    -- ---------- 19) um por par: o segundo é recusado ----------
+    begin
+      insert into public.depoimentos (autor_id, dono_id, texto) values (b, a, 'outro');
+      raise exception 'B escreveu dois depoimentos pendentes para A';
+    exception when unique_violation then null;
+    end;
+
+    -- ---------- 20) o autor não aprova o próprio depoimento ----------
+    begin
+      update public.depoimentos set status = 'aprovado' where id = dep;
+      raise exception 'o autor aprovou o próprio depoimento';
+    exception when insufficient_privilege then null;
+    end;
+
+    -- ---------- 21) pendente não aparece para terceiro ----------
+    perform set_config('request.jwt.claim.sub', c::text, true);
+    if exists (select 1 from public.depoimentos where id = dep) then
+      raise exception 'a conta C leu um depoimento pendente';
+    end if;
+
+    -- ---------- 22) o dono aprova, e só mexe no status ----------
+    perform set_config('request.jwt.claim.sub', a::text, true);
+    begin
+      update public.depoimentos set texto = 'reescrito pelo dono' where id = dep;
+      raise exception 'o dono editou o texto que outra pessoa escreveu';
+    exception when insufficient_privilege then null;
+    end;
+    update public.depoimentos set status = 'aprovado' where id = dep;
+    if not found then
+      raise exception 'o dono não conseguiu aprovar';
+    end if;
+
+    -- ---------- 23) aprovado aparece para quem vê o perfil ----------
+    -- Com A em `amigos`, C (que não é amigo nem segue) não vê. Com A em
+    -- `publico`, passa a ver. O valor é escrito, e não assumido: o
+    -- padrão da coluna já mudou duas vezes neste projeto (ver o
+    -- `VISIBILIDADE_PADRAO` em lib/relacao.js).
+    reset role;
+    update public.perfis set visibilidade = 'amigos' where user_id = a;
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', c::text, true);
+    if exists (select 1 from public.depoimentos where id = dep) then
+      raise exception 'C leu o depoimento aprovado num perfil que não pode ver';
+    end if;
+    reset role;
+    update public.perfis set visibilidade = 'publico' where user_id = a;
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', c::text, true);
+    if not exists (select 1 from public.depoimentos where id = dep) then
+      raise exception 'C não leu o depoimento aprovado num perfil público';
+    end if;
+    -- e C não escreve nele nem o apaga
+    update public.depoimentos set status = 'recusado' where id = dep;
+    if found then
+      raise exception 'a conta C mudou o status de um depoimento alheio';
+    end if;
+    delete from public.depoimentos where id = dep;
+    if found then
+      raise exception 'a conta C apagou um depoimento alheio';
+    end if;
+
+    -- ---------- 24) editar volta a pendente ----------
+    perform set_config('request.jwt.claim.sub', b::text, true);
+    update public.depoimentos set texto = 'Leitor de gosto duvidoso e coração gigante.'
+     where id = dep;
+    if (select status from public.depoimentos where id = dep) <> 'pendente' then
+      raise exception 'o texto mudou e o "sim" do dono continuou valendo';
+    end if;
+
+    -- ---------- 25) desfazer a amizade esconde ----------
+    perform set_config('request.jwt.claim.sub', a::text, true);
+    update public.depoimentos set status = 'aprovado' where id = dep;
+    delete from public.amizades where de = a and para = b;
+    select status into v_status from public.depoimentos where id = dep;
+    if v_status <> 'oculto' then
+      raise exception 'a amizade acabou e o depoimento continuou "%"', v_status;
+    end if;
+    -- e o dono não reaprova sem a amizade
+    begin
+      update public.depoimentos set status = 'aprovado' where id = dep;
+      raise exception 'o dono reaprovou um depoimento de quem já não é amigo';
+    exception when insufficient_privilege then null;
+    end;
+    -- nem o autor reescreve
+    perform set_config('request.jwt.claim.sub', b::text, true);
+    begin
+      update public.depoimentos set texto = 'de novo' where id = dep;
+      raise exception 'o autor reescreveu um depoimento de quem já não é amigo';
+    exception when insufficient_privilege then null;
+    end;
+
+    -- ---------- 26) bloquear também esconde, pelo outro gatilho ----------
+    reset role;
+    delete from public.depoimentos where id = dep;
+    insert into public.amizades (de, para, status) values (a, b, 'aceita');
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', b::text, true);
+    insert into public.depoimentos (autor_id, dono_id, texto) values (b, a, 'de volta')
+      returning id into dep;
+    perform set_config('request.jwt.claim.sub', a::text, true);
+    update public.depoimentos set status = 'aprovado' where id = dep;
+    perform public.bloquear(b);
+    if (select status from public.depoimentos where id = dep) <> 'oculto' then
+      raise exception 'A bloqueou B e o depoimento de B continuou aprovado';
+    end if;
+
+    -- ---------- 27) a denúncia conhece o tipo novo ----------
+    -- B (bloqueado) não vê mais; o dono A vê o próprio, e denuncia. O
+    -- alvo da denúncia é o AUTOR, que é quem responde pelo texto.
+    perform public.denunciar('depoimento', dep, 'ofensivo', null);
+    if (select alvo_dono_id from public.denuncias
+         where tipo_alvo = 'depoimento' and alvo_id = dep) <> b then
+      raise exception 'a denúncia do depoimento não apontou para o autor';
+    end if;
+    perform set_config('request.jwt.claim.sub', c::text, true);
+    begin
+      perform public.denunciar('depoimento', dep, 'spam', null);
+      raise exception 'C denunciou um depoimento oculto que não pode ver';
+    exception when insufficient_privilege then null;
+    end;
+    reset role;
+  end;
 
 end $$;
 

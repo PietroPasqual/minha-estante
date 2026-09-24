@@ -219,8 +219,9 @@ const TABELAS = [
   "midias",
   "buscas",
   "em_alta",
-  // a 27ª, da cortesia do painel (molduras-cedidas.sql): sem grant
-  // nenhum para o visitante, e não só sem política
+  "depoimentos",
+  // a da cortesia do painel (molduras-cedidas.sql): sem grant nenhum
+  // para o visitante, e não só sem política
   "molduras_cedidas",
 ];
 

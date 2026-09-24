@@ -35,6 +35,7 @@ trinta e três seções para descobrir o que sobrou.
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
+| **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -2784,3 +2785,220 @@ reais.
 - e, junto dela, o cartão **não remontava ao trocar de pessoa**: a
   `Camada` mede uma vez, na montagem. Sem `key={miniPerfil.id}` no
   `App.jsx`, o segundo cartão nasceria colado no avatar do primeiro.
+
+## 39. A Etapa 10 (depoimentos) espera o `depoimentos.sql`
+
+**Uma migração nova, `supabase/depoimentos.sql`, e ela é a primeira
+desta fase que cria TABELA.** Só você roda, no editor SQL do painel,
+uma colada só:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/depoimentos.sql
+```
+
+Ele não apaga dado nenhum e roda duas vezes sem reclamar (conferido no
+Postgres descartável: instalação limpa, segunda execução, e as provas
+15 a 27 do `instalacao/provas.sql`). O relatório do fim tem de sair com
+os sete `t` e as duas contagens em 0:
+
+```
+rls_ligada | cinco_politicas | quatro_gatilhos | anon_nao_le | pode_ver_perfil_fechada | denuncia_aceita_depoimento | denunciar_conhece_depoimento | depoimentos | pendentes
+t          | t               | t               | t           | t                       | t                          | t                            | 0           | 0
+```
+
+### 39.1 O que o arquivo leva
+
+| | o quê |
+|---|---|
+| **tabela `depoimentos`** | `autor_id`, `dono_id` (as duas com `on delete cascade` para `auth.users`), `texto` de 1 a 500, `status` em quatro estados |
+| **um por par** | índice único parcial `(autor_id, dono_id) where status <> 'recusado'` — recusar libera a vaga, apagar também |
+| **`pode_ver_perfil(uuid)`** | a função que espelha as três políticas de SELECT de `perfis` (bloqueio.sql 5.5) — é o portão do depoimento aprovado |
+| **quatro gatilhos** | inserção (amigo aceito, sem bloqueio, `pendente` forçado, cinco por dia), atualização (dono só mexe no status; autor só no texto, e voltar a `pendente`), e os dois que escondem: `after delete` em `amizades` e `after insert` em `bloqueios` |
+| **cinco políticas** | dono e autor veem os seus; aprovado aparece para quem vê o perfil e não tem bloqueio com o autor; insert só como autor; update e delete para dono e autor |
+| **denúncia** | `denuncias_tipo_alvo_check` ganha `depoimento`, e a `denunciar()` é reescrita inteira com o ramo novo (o `alvo_dono_id` é o AUTOR, e o texto vai para `alvo_titulo`) |
+
+### 39.2 Se ficar como está
+
+O app **não quebra**, e isso foi testado nos dois sentidos:
+
+- o bloco "Depoimentos" **não aparece** em perfil nenhum: a leitura
+  recebe PGRST205/42P01 e devolve lista vazia, e o cartão some quando
+  não há nada a mostrar;
+- **escrever** (o botão só existe para amigo aceito) mostra
+  "Os depoimentos precisam da migração do banco
+  (supabase/depoimentos.sql)" dentro do modal, em vez de "erro ao
+  salvar" — o mesmo caminho do `TituloCard`;
+- o botão "Denunciar" de um depoimento nunca chega a existir, porque
+  não há depoimento na tela para denunciar.
+
+### 39.3 Cinco decisões que não são as do pedido, e por quê
+
+**Aprovar de novo e reescrever exigem a amizade DE VOLTA.** O pedido diz
+"desfazer amizade ou bloquear: viram `oculto`", e para. Sozinho isso
+deixava um caminho aberto: o autor bloqueado edita o texto, o gatilho
+devolve o status a `pendente`, e o depoimento reaparece na fila de
+moderação de quem o bloqueou — exatamente a pessoa que pediu para não
+vê-lo. O gatilho de atualização confere amizade aceita e ausência de
+bloqueio nos dois gestos que PÕEM texto de volta (aprovar um não
+aprovado, reescrever). Recusar e esconder continuam livres: só tiram de
+vista. Está provado (provas 25 e 26).
+
+**Recusado libera a vaga; oculto não.** "Único por par enquanto não
+recusado" foi lido ao pé da letra. O `oculto` ocupa a vaga de propósito:
+uma amizade refeita não deve nascer com um depoimento antigo pendurado
+sem que ninguém o tenha reescrito, e o autor tem o "Apagar" para
+liberar a vaga se quiser.
+
+**O texto do depoimento É copiado para a denúncia.** O `denuncias.sql`
+não copia o texto de mensagem porque conversa é privada. Depoimento
+aprovado é público para quem vê o perfil — foi escrito para ser lido —,
+e é justamente o texto que a moderação precisa ler. Vai para
+`alvo_titulo`, cortado em 200 como os outros rótulos.
+
+**Não há push, e o "aviso de pendente" mora no próprio bloco.** O
+`PainelNotificacoes` tem um interruptor só (capítulo novo), e o
+`AvisosCard` é ele. Pendurar "depoimento esperando você" ali seria um
+segundo assunto num cartão que tem um. O aviso é a aba "Pendentes (n)"
+no bloco do dono, que é onde a ação acontece — e o `avisar-capitulos`
+continua sendo só de capítulo. Se um dia o push ganhar tipos, é o
+lugar natural.
+
+**`podeEsconder` continua `true` no `depoimentos`.** O item 36.3 o
+apontava como primeiro candidato a `false`. Ficou `true` com motivo,
+escrito no `modulos.js`: esconder o BLOCO não apaga nem esconde
+depoimento nenhum (o dono continua moderando pela aba), só tira a
+vitrine da página dele — a mesma pergunta de esconder "Amigos". O que
+o dono não pode é editar o texto do outro, e isso mora no gatilho.
+
+### 39.4 E o que a captura pegou
+
+Dois alvos novos no `capturar-aparencia.mjs`: `depoimentos` (o perfil de
+Ana visto por quem é amigo, com um aprovado e o do próprio visitante
+pendente) e `moderar` (o dono na aba Pendentes). Sem erro de console e
+sem rolagem horizontal em 320, 360 e 1440, nos dois temas. As oito fotos
+estão em `docs/telas/aparencia-*-depoimentos-*.jpg` e
+`aparencia-*-moderar-*.jpg`.
+
+**Custo:** a entrada do bundle foi de 242,3 kB para 242,5 kB (gzip -9;
++0,2 kB, o que entrou no `App.jsx` e no `uiSlice`), com 3,6 kB de folga
+até o teto. O cartão, o modal e o serviço são pedaço adiado — viajam com
+o Perfil, que já era adiado.
+
+### 39.5 O que fica para a Etapa 11 pensar
+
+A `pode_ver_perfil` é a primeira função SQL com a regra "quem me vê"
+inteira. As políticas de `perfis` continuam escritas à mão (bloqueio.sql
+5.5), e as duas podem divergir. Não foram reescritas para chamar a
+função porque isso mexeria num arquivo já rodado em produção — mas é o
+mesmo tipo de duplicação que o `pode_ver_estante` fechou para a outra
+pergunta, e vale uma migração própria no dia em que alguém tocar nessas
+políticas de novo.
+
+## 40. A Etapa 11 (retrospectiva) não espera migração nenhuma
+
+Esta é a primeira etapa da Fase 2 que **não** acrescenta coluna, tabela
+nem função ao banco, e por isso não tem entrada de instalação: nada
+muda em `supabase/instalacao/ordem.txt`, nada entra em `provas.sql` e a
+`EXCLUSAO-DE-CONTA.md` continua igual — não há dado novo para apagar
+junto com a conta.
+
+Ela lê o que já existe: `leituras` (RLS "só o dono"), a estante da loja,
+e a `estatisticas_publicas` para o nível. A única linha nova de rede é o
+`leiturasDesde` no `statsService`, que é o `leiturasRecentes` sem o teto
+de 182 dias — a mesma tabela, a mesma política, outra data de corte.
+
+### 40.1 Três decisões que não são as do pedido, e por quê
+
+1. **A janela e a conta moram em arquivos separados.** O pedido falava
+   de um `lib/retrospectiva.js`. Ele existe, mas `anosDisponiveis`,
+   `inicioDoAno`, `MESES` e `diaPorExtenso` saíram para o
+   `lib/anosDaRetrospectiva.js`, que não importa nada. O motivo é
+   medido: a LOJA precisa saber que anos existem (para a URL
+   `?modal=retrospectiva` numa aba fria abrir o mais novo), e a loja está
+   no pedaço de entrada. Com a importação no arquivo grande, conquista,
+   maratona, streak, releitura e nível entravam junto: **245,4 kB** de
+   entrada contra um teto de 246,1. Separado, são **242,9 kB** — 0,4 kB
+   acima da Etapa 10. O `retrospectiva.js` reexporta os quatro, então
+   quem pensa neles como um arquivo só continua certo.
+
+2. **As conquistas do ano são uma reconstrução, e a tela diz isso.** O
+   app não guarda QUANDO cada conquista foi ganha. O que dá para fazer é
+   refazer a estante de 1º de janeiro (obras registradas até a data, com
+   os capítulos lidos depois dela descontados) e comparar com a do fim do
+   ano. Favorito, nota e tag não têm data e entram como estão hoje. A
+   tela escreve a ressalva em vez de fingir precisão.
+
+3. **A capa que não carrega tem relógio.** `carregarImagem` põe
+   `crossOrigin = "anonymous"` de propósito: sem isso uma capa de outro
+   domínio DESENHA e suja o canvas, e o `toBlob` recusa com
+   SecurityError — a pessoa clicaria em "Compartilhar" e nada sairia. Com
+   isso, o servidor sem CORS faz a imagem falhar, que o desenho já trata
+   como quadrado de recuo. E há um limite de 6s, porque `onerror` é uma
+   promessa do navegador e não uma garantia: um servidor que aceita a
+   conexão e não responde deixaria o botão preso em "Gerando…" para
+   sempre.
+
+### 40.2 O que a captura pegou
+
+Duas fotos novas (`retrospectiva` e `retrospectiva-numeros`, nos dois
+temas, em 360 e 1440), e a de 320 mediu zero de rolagem horizontal.
+A primeira delas mostrou dois defeitos que teste nenhum pegaria:
+
+1. **O modal saía no vermelho do app.** Ele nasce na raiz do `App`, fora
+   da `.perfil-page` que declara `tem-acento` — a tela em que a cor da
+   pessoa mais aparece era a única que não a tinha. O `estiloDeAcento`
+   passou a ser declarado na própria caixa da retrospectiva.
+
+2. **O avatar era um círculo branco vazio.** `retro-avatar` é uma
+   superfície nova, e a inicial que o `Avatar.jsx` desenha quando não há
+   foto precisa de fonte, cor e centro próprios. O fundo ficou em
+   `--surface` e não no acento: a moldura é desenhada NA cor da pessoa, e
+   sobre um disco da mesma cor ela não apareceria.
+
+### 40.3 A passagem de aparência: nenhuma peça nova
+
+A primeira versão desenhou a retrospectiva do zero — faixa de canto
+macio, avatar redondo, texto centralizado sem moldura. Funcionava e não
+parecia deste app. Esta base tem uma linguagem só, e ela é fechada:
+borda de 2,5px em `--ink`, `box-shadow: Npx Npx 0 var(--ink)`, a alça
+torta do `.perfil-handle`, micro-caps de 800 com `letter-spacing`, o
+número em Anton com a `text-shadow` de acento do
+`.perfil-section-title`, e a `.progress` da folha base para qualquer
+barra. Nada disso é decoração: é o que faz uma tela nova ser reconhecida
+como parte do mesmo produto.
+
+Então a retrospectiva foi reescrita com as peças que já existiam:
+
+- a faixa e cada tela são `.perfil-card` na escala do modal — borda de
+  tinta e sombra dura;
+- a faixa ganhou a alça torta com o ano, atravessando a borda de cima,
+  que é como todo bloco deste app se apresenta;
+- sem banner, ela usa a textura pontilhada da `.cover-ph`, num
+  `::before` (o banner chega como `background-image` embutido, e uma foto
+  em `cover` e pontinhos de 14px não cabem na mesma declaração);
+- o avatar deixou de ser um círculo: virou o quadrado de canto redondo
+  do `.perfil-avatar`, com borda de tinta e sombra, atravessando a borda
+  de baixo da faixa. O app não tem avatar redondo em lugar nenhum;
+- o número grande saiu do acento puro para tinta com a sombra de acento;
+- as listas de apoio viraram fichas (`.perfil-pill`), a ressalva virou
+  caixa tracejada (`.perfil-empty`), e o "Tela 3 de 9" virou a mesma
+  peça do nível do perfil: rótulo, contagem e a `.progress`.
+
+O cartão de compartilhar recebeu a mesma passagem, porque ele é a face
+pública da coisa: papel, faixa recuada com moldura de tinta e sombra
+dura, avatar quadrado atravessando a borda, números com sombra de acento
+e capas com a borda da `.cover`. Três funções pequenas (`sombra`,
+`borda`, `caixa`) em vez de uma, porque o avatar e as capas recortam a
+imagem ENTRE a sombra e o traço.
+
+Duas coisas que só a renderização mostrou:
+
+1. **Com cinco linhas de número, a última caía em cima das capas.** O
+   passo era fixo em 200px. Agora as linhas são montadas antes de serem
+   escritas e o passo é o espaço disponível dividido por elas, com teto
+   de 190 para duas linhas não ficarem perdidas no papel.
+2. **A proporção da sombra de texto não sobe linearmente.** O
+   `.perfil-section-title` usa 2px sobre 18px (~11%), e a 120px isso lê
+   como um segundo número atrás do primeiro. A tela usa 4px sobre ~48px
+   (~8%), e é essa a proporção que continua sendo sombra na escala do
+   cartão — `SOMBRA_TEXTO = 9` sobre 112px.

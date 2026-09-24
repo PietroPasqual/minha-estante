@@ -157,7 +157,114 @@ const PERFIL_EU = {
   created_at: "2024-03-02T10:00:00.000Z",
 };
 
+// ---------- as leituras do ANO PASSADO (Etapa 11) ----------
+// A retrospectiva pede as leituras desde 1º de janeiro do ano dela, e a
+// semente acima só tem janeiro e fevereiro de 2026: sem estas linhas a
+// foto seria a do "ano sem leituras", que é o caso de recuo e não o que
+// se quer olhar. Elas ficam SEPARADAS porque a loja pede só os últimos
+// seis meses e não as receberia — ver o dublê de `leituras` abaixo.
+const LEITURAS_DE_2025 = [
+  { obra_id: `${EU}-o1`, delta: 48, created_at: "2025-03-10T18:00:00.000Z" },
+  { obra_id: `${EU}-o1`, delta: 31, created_at: "2025-03-11T18:00:00.000Z" },
+  { obra_id: `${EU}-o2`, delta: 24, created_at: "2025-03-12T18:00:00.000Z" },
+  { obra_id: `${EU}-o3`, delta: 12, created_at: "2025-07-02T18:00:00.000Z" },
+  { obra_id: `${EU}-o6`, delta: 120, created_at: "2025-11-19T18:00:00.000Z" },
+];
+
 const AMIZADE = [{ id: "a1", de: EU, para: ANA, status: "aceita" }];
+
+// Uma terceira pessoa só para assinar um depoimento: ela não tem perfil
+// na semente de propósito, e o cartão tem de cair em "Leitor" sem
+// quebrar — é o que acontece de verdade quando a RLS de `perfis` não
+// deixa o visitante ver quem escreveu.
+const DEPOIMENTOS = [
+  {
+    id: "d1",
+    autor_id: "amigo-2",
+    dono_id: ANA,
+    texto: "Ana é a pessoa que me fez terminar Berserk. Não sei se agradeço.",
+    status: "aprovado",
+    created_at: "2026-08-20T10:00:00.000Z",
+    updated_at: "2026-08-20T10:00:00.000Z",
+  },
+  {
+    id: "d2",
+    autor_id: EU,
+    dono_id: ANA,
+    texto: "Leitora incansável e a melhor indicação de mangá que eu já recebi.",
+    status: "pendente",
+    created_at: "2026-09-10T10:00:00.000Z",
+    updated_at: "2026-09-10T10:00:00.000Z",
+  },
+  {
+    id: "d3",
+    autor_id: ANA,
+    dono_id: EU,
+    texto: "Pietro lê devagar e lembra de tudo. Dá para conversar sobre qualquer capítulo.",
+    status: "pendente",
+    created_at: "2026-09-12T10:00:00.000Z",
+    updated_at: "2026-09-12T10:00:00.000Z",
+  },
+];
+
+// ---------- a linha do tempo, com um de cada tipo que o feed carrega ----------
+// Três eventos, e nenhum a mais: `iniciou`, `finalizou` e `releu` são o
+// `TIPOS_DO_FEED` inteiro (app-react/src/lib/feed.js). Uma semente com
+// dois provaria menos, e uma com cinco provaria uma coisa que o app já
+// não faz.
+//
+// O quarto item é de propósito um `postou`: ele é o que a regra desta
+// entrega EXCLUI, e a captura só vale se ele estiver na resposta do
+// dublê. Uma semente que já não mandasse o post não distinguiria "o feed
+// filtra" de "não havia post nenhum".
+//
+// O dublê não filtra por `tipo` como o banco filtra: a consulta pede
+// `tipo=in.(…)` e esta função devolve os quatro de qualquer jeito. É a
+// mesma escolha do `paginaDeObras` — o dublê responde CRU, e quem tem de
+// aguentar é a tela.
+const ATIVIDADES = [
+  {
+    id: "at-1",
+    user_id: ANA,
+    tipo: "finalizou",
+    obra_id: `${ANA}-o5`,
+    dados: {},
+    created_at: "2026-09-16T21:40:00.000Z",
+    obras: {
+      id: `${ANA}-o5`,
+      name: "Oyasumi Punpun",
+      tipo: "manga",
+      cover_url: null,
+    },
+  },
+  {
+    id: "at-2",
+    user_id: ANA,
+    tipo: "postou",
+    obra_id: null,
+    dados: { legenda: "Este texto NÃO pode aparecer na captura." },
+    created_at: "2026-09-16T18:00:00.000Z",
+    obras: null,
+  },
+  {
+    id: "at-3",
+    user_id: EU,
+    tipo: "iniciou",
+    obra_id: `${EU}-o3`,
+    dados: { legenda: "Finalmente comecei." },
+    created_at: "2026-09-15T09:10:00.000Z",
+    obras: { id: `${EU}-o3`, name: "Frieren", tipo: "manga", cover_url: null },
+  },
+  {
+    id: "at-4",
+    user_id: ANA,
+    tipo: "releu",
+    obra_id: `${ANA}-o1`,
+    dados: { n: 3 },
+    created_at: "2026-09-14T11:00:00.000Z",
+    obras: { id: `${ANA}-o1`, name: "Berserk", tipo: "manga", cover_url: null },
+  },
+];
 
 const respostaDe = (url) => {
   const p = url.split("/rest/v1/")[1] || "";
@@ -198,12 +305,15 @@ const respostaDe = (url) => {
   if (p.startsWith("rpc/colecao_publica"))
     return obrasDe(ANA)
       .slice(0, 7)
-      .map((o) => ({ ...o, colecao: "Clássicos que eu recomendo", dono: "Ana Carolina" }));
-  // ---------- a sugestão de gente, que é a porta do mini-perfil ----------
-  // Ela é a única superfície ALCANÇÁVEL hoje que abre o cartão da Etapa
-  // 9: o Feed está desligado por segurança (ver uiSlice.js), e com ele
-  // saíram o FeedCard e a tela de comentários. Sem esta semente não há
-  // avatar nenhum para tocar, e a captura não provaria nada.
+      .map((o) => ({
+        ...o,
+        colecao: "Clássicos que eu recomendo",
+        dono: "Ana Carolina",
+      }));
+  // ---------- a sugestão de gente, que também abre o mini-perfil ----------
+  // Ela foi a única superfície alcançável do cartão da Etapa 9 enquanto
+  // o Feed esteve desligado. O Feed voltou (ver o alvo `feed` lá
+  // embaixo), e as duas portas continuam valendo a pena fotografar.
   if (p.startsWith("rpc/sugestoes_de_perfil"))
     return [
       {
@@ -215,7 +325,29 @@ const respostaDe = (url) => {
       },
     ];
   if (p.startsWith("rpc/")) return [];
-  if (p.startsWith("leituras")) return LEITURAS;
+  // ---------- os depoimentos (Etapa 10) ----------
+  // O filtro `dono_id=eq.X` decide de quem é a lista, como o `perfis`
+  // logo abaixo. No perfil de Ana (visitado pelo `EU`, que é amigo
+  // dela) há um aprovado de outra pessoa e o do próprio visitante ainda
+  // pendente — é a foto que mostra as duas caras de quem visita. No
+  // perfil do `EU` como dono há um pendente esperando moderação, que é
+  // a aba que pede ação.
+  if (p.startsWith("depoimentos")) {
+    const dono = (new URL(`https://x/${p}`).searchParams.get("dono_id") || "").slice(3);
+    return DEPOIMENTOS.filter((d) => d.dono_id === dono);
+  }
+  // ---------- leituras: o `gte` vale, mas só para trás ----------
+  // A loja pede os últimos seis meses e a retrospectiva pede desde 1º de
+  // janeiro do ano dela. Devolver tudo para as duas mudaria as fotos que
+  // já existem (o mapa de calor e a sequência passariam a contar 2025);
+  // respeitar o `gte` ao pé da letra apagaria as linhas de 2026, porque
+  // a semente está parada em janeiro e o relógio da máquina não. Então:
+  // as de 2026 vão sempre, e as de 2025 só para quem pediu de 2025.
+  if (p.startsWith("leituras")) {
+    const desde = (new URL(`https://x/${p}`).searchParams.get("created_at") || "").slice(4);
+    return desde && desde < "2026" ? [...LEITURAS_DE_2025, ...LEITURAS] : LEITURAS;
+  }
+  if (p.startsWith("atividades")) return ATIVIDADES;
   if (p.startsWith("obras")) return paginaDeObras(obrasDe(EU), url);
   if (p.startsWith("amizades")) return AMIZADE;
   // ---------- perfis: o filtro da URL tem de ser respeitado ----------
@@ -281,6 +413,32 @@ const COMO_DONO = {
   lendo_agora: APARENCIA_DE_ANA.lendo_agora.replace(`${ANA}-`, `${EU}-`),
   obra_da_vez: APARENCIA_DE_ANA.obra_da_vez.replace(`${ANA}-`, `${EU}-`),
 };
+
+// Abre o Perfil e clica no atalho da retrospectiva. O ano do botão vem
+// da janela (`anosDisponiveis`), que depende do relógio da máquina — por
+// isso o seletor é por prefixo, e não pelo número.
+async function abrirRetrospectiva(pagina) {
+  if (!(await irAoPerfil(pagina))) {
+    erros.push("perfil inalcançável — não dá para chegar à retrospectiva");
+    return false;
+  }
+  const botao = pagina.getByRole("button", { name: /^Retrospectiva de / }).first();
+  await botao.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+  if (!(await botao.count())) {
+    erros.push("o atalho da retrospectiva não apareceu no perfil");
+    return false;
+  }
+  await botao.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+  await botao.click({ timeout: 3000 }).catch(() => {});
+  const tela = pagina.locator(".retro-tela");
+  await tela.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  if (!(await tela.count())) {
+    erros.push("o modal da retrospectiva não abriu");
+    return false;
+  }
+  await pagina.waitForTimeout(400);
+  return true;
+}
 
 // Abre o Perfil e rola até um bloco que fica longe do topo. Três alvos
 // fazem exatamente isto, e a diferença entre eles é o seletor.
@@ -527,6 +685,81 @@ const ALVOS = [
     },
   },
 
+  // 10.1) os depoimentos, nas duas caras (Etapa 10)
+  //
+  // `depoimentos`: o perfil de Ana visto por quem é amigo dela — um
+  // aprovado de outra pessoa (com "Denunciar") e o do próprio visitante
+  // ainda pendente, com o estado escrito e os botões de reescrever e
+  // apagar. `moderar`: o perfil do dono com a aba Pendentes aberta, que
+  // é a única coisa do bloco que pede ação dele.
+  {
+    id: "depoimentos",
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) {
+        erros.push("perfil inalcançável — não dá para chegar ao amigo");
+        return;
+      }
+      const verPerfil = pagina.locator(".perfil-pill.social").first();
+      await verPerfil.waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+      await verPerfil.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+      await pagina.waitForTimeout(300);
+      await verPerfil.click({ timeout: 3000 }).catch(() => {});
+      const bloco = pagina.locator('[data-modulo="depoimentos"]');
+      await bloco.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+      if (!(await bloco.count())) {
+        erros.push("o bloco de depoimentos não apareceu no perfil da amiga");
+        return;
+      }
+      await bloco.evaluate((el) => el.scrollIntoView({ block: "start" })).catch(() => {});
+      await pagina.waitForTimeout(400);
+    },
+  },
+  {
+    id: "moderar",
+    perfilDoVisitante: COMO_DONO,
+    async abrir(pagina) {
+      if (!(await irAoPerfil(pagina))) {
+        erros.push("perfil inalcançável — não dá para chegar aos depoimentos");
+        return;
+      }
+      const bloco = pagina.locator('[data-modulo="depoimentos"]');
+      await bloco.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+      if (!(await bloco.count())) {
+        erros.push("o bloco de depoimentos não apareceu no perfil do dono");
+        return;
+      }
+      const aba = bloco.getByRole("tab", { name: /Pendentes/ });
+      await aba.click({ timeout: 3000 }).catch(() => erros.push("a aba Pendentes não abriu"));
+      await bloco.evaluate((el) => el.scrollIntoView({ block: "start" })).catch(() => {});
+      await pagina.waitForTimeout(400);
+    },
+  },
+
+  // 10.2) a retrospectiva do ano (Etapa 11)
+  //
+  // Duas fotos: a abertura, que é onde o banner, o avatar com moldura e
+  // o acento da pessoa aparecem juntos, e a segunda tela, que é o
+  // desenho que se repete em todas as outras — número grande no acento,
+  // legenda embaixo e os dois botões. A 320 as duas existem para provar
+  // que o número grande encolhe em vez de empurrar a página.
+  {
+    id: "retrospectiva",
+    perfilDoVisitante: COMO_DONO,
+    async abrir(pagina) {
+      if (!(await abrirRetrospectiva(pagina))) return;
+    },
+  },
+  {
+    id: "retrospectiva-numeros",
+    perfilDoVisitante: COMO_DONO,
+    async abrir(pagina) {
+      if (!(await abrirRetrospectiva(pagina))) return;
+      const proximo = pagina.getByRole("button", { name: "Próximo" });
+      await proximo.click({ timeout: 3000 }).catch(() => erros.push("o Próximo não andou"));
+      await pagina.waitForTimeout(300);
+    },
+  },
+
   // 11) o mini-perfil, aberto do feed (Etapa 9)
   //
   // Duas coisas para olhar aqui, e nenhuma delas cabe num teste de
@@ -584,6 +817,45 @@ const ALVOS = [
   // o botão "+" flutuante, e o Playwright desiste em silêncio quando
   // algo cobre o alvo — foi assim que a primeira versão desta captura
   // fotografou a Estante achando que fotografava o Social.
+  // ---------- o Feed, que voltou e voltou menor ----------
+  // Duas coisas para olhar, e nenhuma delas um teste unitário consegue
+  // ver:
+  //
+  //   1. a barra de baixo com CINCO destinos, e o rótulo de cada um
+  //      inteiro a 320px — o `.bnav-txt` é `white-space: nowrap`, então
+  //      o que não cabe transborda em vez de quebrar;
+  //   2. o feed só com leitura. A semente manda um `postou` de
+  //      propósito, e a conferência abaixo cobra que ele não esteja na
+  //      tela.
+  {
+    id: "feed",
+    perfilDoVisitante: COMO_DONO,
+    async abrir(pagina) {
+      await pagina
+        .evaluate(() => {
+          const el = /** @type {HTMLElement|null} */ (document.querySelector('[data-nav="feed"]'));
+          if (el) el.click();
+        })
+        .catch(() => {});
+      await pagina.waitForTimeout(1200);
+      if (!(await pagina.locator('[data-nav="feed"].ativo').count())) {
+        erros.push("a seção Feed não abriu");
+        return;
+      }
+
+      // O post livre estava na resposta e não pode estar na tela. É a
+      // conferência que dá sentido a mandar um `postou` na semente.
+      const corpo = (await pagina.textContent(".feed-card")) || "";
+      if (corpo.includes("NÃO pode aparecer"))
+        erros.push("feed: um post de texto livre apareceu — o filtro de tipos não valeu");
+      if (corpo.includes("No que você está pensando"))
+        erros.push("feed: o compositor voltou, e ele publica para lugar nenhum");
+
+      // Três eventos de leitura na semente, três cartões na tela.
+      const quantos = await pagina.locator(".feed-post").count();
+      if (quantos !== 3) erros.push(`feed: ${quantos} cartões na tela, e a semente tem 3 leituras`);
+    },
+  },
   {
     id: "social",
     perfilDoVisitante: COMO_DONO,

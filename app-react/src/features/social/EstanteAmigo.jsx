@@ -8,7 +8,7 @@ import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
 import NomeComSelo from "../../components/NomeComSelo";
 import { relacaoCom, podeVerEstante } from "../../lib/relacao";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
@@ -122,7 +122,7 @@ export default function EstanteAmigo() {
       <AmigosBar />
       {/* A cor fica na barra desta estante, e não na `AmigosBar` acima
           nem no `<body>`: quem visita continua com o app dele. */}
-      <div className={`amigos-switcher ${destaque ? "tem-acento" : ""}`} style={destaque}>
+      <div className={`amigos-switcher ${classeDeAcento(aparencia.cor)}`} style={destaque}>
         <button className="con-btn" onClick={fecharEstanteAmigo}>
           ← Voltar
         </button>

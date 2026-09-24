@@ -130,6 +130,12 @@ export const TERMOS_APARENCIA = [
     ],
     campo: "g-notas-card",
   },
+  {
+    painel: "aparencia",
+    rotulo: "Organização do perfil",
+    sinonimos: ["arrumar perfil", "organizar perfil", "ordem", "módulos", "mostrar módulos"],
+    campo: "g-organizar-perfil",
+  },
 ];
 
 // ---------- Seus dados ----------

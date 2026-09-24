@@ -91,6 +91,7 @@ Levantado das chaves estrangeiras do `esquema-atual.sql`. Estas somem no
 | `grupos` (os que ela criou) → e por eles `grupo_membros`, `grupo_mensagens` | `dono` |
 | `grupo_membros`, `grupo_mensagens` (nos grupos de outros) | `user_id` / `de` |
 | `atividades`, `comentarios`, `curtidas_atividade` | `user_id` |
+| `depoimentos` (os que ela escreveu **e** os escritos sobre ela) | `autor_id` **e** `dono_id` — ver `depoimentos.sql`, que nasceu depois do retrato |
 
 `obras.compartilhada_de` é `ON DELETE SET NULL`: a obra que um amigo
 copiou **fica com ele**, perdendo só a atribuição. É o comportamento

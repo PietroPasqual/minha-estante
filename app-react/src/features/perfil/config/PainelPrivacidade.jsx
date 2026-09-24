@@ -25,23 +25,25 @@ const ROTULOS_VISIBILIDADE = [
 // isso o rótulo do grupo diz, não o do chip.
 const ROTULOS_ESTANTE = ROTULOS_VISIBILIDADE;
 
-// Os OITO tipos que o app gera hoje. `conquistou` continua sem o que
-// publicar, e mostrar um interruptor para ele seria prometer o que não
-// existe.
+// Só os tipos que ainda são GRAVADOS (TIPOS_GRAVADOS em lib/feed.js).
+// `favoritou`, `listou` e `resenhou` tinham interruptor aqui e saíram
+// com a regra "o feed é só leitura": nenhum deles vira linha mais, e um
+// interruptor que não liga nada é pior do que interruptor nenhum.
 //
-// `resenhou` e `listou` nascem DESLIGADOS como todos os outros fora do
-// padrão (TIPOS_PADRAO é só iniciou/finalizou). Escrever uma resenha e
-// anunciar que escreveu são duas decisões, e a segunda é opt-in.
+// Os dois grupos respondem a perguntas diferentes, e por isso não se
+// misturam: o primeiro é o que aparece no feed dos amigos; o segundo não
+// aparece em feed nenhum — só conta, somado com o de outras pessoas,
+// para montar o For you.
 // prettier-ignore
 const ROTULOS_FEED = [
   ["iniciou",   "Comecei uma obra"],
   ["finalizou", "Terminei uma obra"],
   ["releu",     "Voltei a ler/ver"],
+];
+// prettier-ignore
+const ROTULOS_FOR_YOU = [
   ["avaliou",   "Dei nota"],
-  ["favoritou", "Favoritei"],
   ["adicionou", "Adicionei à estante"],
-  ["listou",    "Publiquei uma lista"],
-  ["resenhou",  "Escrevi uma resenha"],
 ];
 
 // ---------- Painel: Privacidade ----------
@@ -275,6 +277,29 @@ export default function PainelPrivacidade() {
         </span>
         <div className="chips grade-2" role="group" aria-labelledby="g-feed">
           {ROTULOS_FEED.map(([id, rotulo]) => {
+            const ligado = publica(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`chip ${ligado ? "on" : ""}`}
+                aria-pressed={ligado}
+                onClick={() => alternarTipo(id)}
+              >
+                {rotulo}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="field">
+        <span className="rotulo-grupo" id="g-for-you">
+          O que conta para o For you{" "}
+          <span className="label-hint">(não aparece no feed; entra só na contagem)</span>
+        </span>
+        <div className="chips grade-2" role="group" aria-labelledby="g-for-you">
+          {ROTULOS_FOR_YOU.map(([id, rotulo]) => {
             const ligado = publica(id);
             return (
               <button

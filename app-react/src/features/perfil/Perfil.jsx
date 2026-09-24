@@ -14,10 +14,11 @@ import DiarioCard from "./DiarioCard";
 import FavoritosCard from "./FavoritosCard";
 import DestaquesCard from "./DestaquesCard";
 import AmigosCard from "./AmigosCard";
+import DepoimentosCard from "./DepoimentosCard";
 import ApoioCard from "./ApoioCard";
 import ConfiguracoesTab from "./ConfiguracoesTab";
 import { agruparStats } from "./statsPerfil";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import { modulosVisiveis } from "./modulos";
 import "./perfil.css";
 
@@ -28,29 +29,18 @@ const TIPOS_MANGA = ["manga", "livro"];
 // Uma seção própria, no mesmo nível de Estante e Social — não um modal.
 // Aba "Perfil": vitrine com dados reais. Aba "Configurações": conta.
 export default function Perfil() {
-  const {
-    obras,
-    amizades,
-    setSecao,
-    abaPerfil,
-    setAbaPerfil,
-    perfil,
-    abrirForm,
-    leituras,
-    user,
-    abrirOrdemModulos,
-  } = useCampos(
-    "obras",
-    "amizades",
-    "setSecao",
-    "abaPerfil",
-    "setAbaPerfil",
-    "perfil",
-    "abrirForm",
-    "leituras",
-    "user",
-    "abrirOrdemModulos"
-  );
+  const { obras, amizades, setSecao, abaPerfil, setAbaPerfil, perfil, abrirForm, leituras, user } =
+    useCampos(
+      "obras",
+      "amizades",
+      "setSecao",
+      "abaPerfil",
+      "setAbaPerfil",
+      "perfil",
+      "abrirForm",
+      "leituras",
+      "user"
+    );
 
   // ---------- por que esta tela repete o que a raiz já faz ----------
   // Desde que a cor virou o acento do app, quem pinta a tela é o
@@ -124,15 +114,16 @@ export default function Perfil() {
     "lista-destaque": (
       <ListaDestaqueCard share={perfil && perfil.lista_destaque} ordem={ordem} meu />
     ),
-    // `depoimentos` está na lista fechada desde a Etapa 5 (é o banco que
-    // aceita o id), mas o bloco é da Etapa 10. Sem entrada aqui, o
-    // `flatMap` abaixo simplesmente o pula.
+    // `meu`: o dono vê as abas de moderação. Ninguém escreve no próprio
+    // perfil, então `podeEscrever` fica no padrão (falso).
+    depoimentos: <DepoimentosCard dono={user && user.id} ordem={ordem} meu />,
   };
 
   // ---------- por que `flatMap`, e não `map` ----------
-  // Um id da lista fechada pode não ter bloco ainda (o `depoimentos`
-  // acima). `map` devolveria `undefined` no meio do array e o React
-  // desenharia um buraco; `flatMap` com `[]` não deixa rastro.
+  // Um id da lista fechada pode não ter bloco (o banco aceita ids que
+  // uma versão mais nova do app conhece e esta ainda não). `map`
+  // devolveria `undefined` no meio do array e o React desenharia um
+  // buraco; `flatMap` com `[]` não deixa rastro.
   const desenhar = (familia) =>
     modulosVisiveis(ordem, familia).flatMap((id) =>
       blocos[id] ? [<Fragment key={id}>{blocos[id]}</Fragment>] : []
@@ -141,7 +132,10 @@ export default function Perfil() {
   const doAcervo = desenhar("acervo");
 
   return (
-    <div className={`perfil-page ${destaque ? "tem-acento" : ""}`} style={destaque}>
+    <div
+      className={`perfil-page ${classeDeAcento(perfil && perfil.cor_destaque)}`}
+      style={destaque}
+    >
       <div className="perfil-topbar-row">
         <button className="perfil-voltar" onClick={() => setSecao("lib")}>
           ← Estante
@@ -176,19 +170,6 @@ export default function Perfil() {
               os números dela. Um "Você" escrito acima disso seria dizer
               duas vezes. */}
           <HeroCard amigosCount={amigosCount} obrasCount={obras.length} />
-
-          {/* ---------- a porta de entrada da Etapa 8 ----------
-              Logo abaixo do Hero, e não nas Configurações: arrumar o
-              perfil é um gesto sobre ESTA tela, e quem quer mexer está
-              olhando para ela. Enterrá-lo num painel faria a maioria
-              nunca descobrir que dá para arrumar.
-
-              Discreto de propósito — é um link, não um botão de ação: o
-              perfil não existe para ser arrumado, existe para ser
-              olhado. */}
-          <button type="button" className="perfil-arrumar" onClick={abrirOrdemModulos}>
-            Arrumar o perfil
-          </button>
 
           {desenhar("identidade")}
 

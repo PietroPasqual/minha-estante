@@ -201,6 +201,34 @@
 .perfil-avatar.nao-clicavel {
   cursor: default;
 }
+/* ---------- a foto em Configurações → Sua conta ----------
+   A foto sem moldura, com o lápis, ao lado de uma linha de ajuda. O
+   rótulo tem o peso dos `<label>` dos outros campos, mas não é
+   `<label>`: não há campo de texto a que ele se prenda — o botão é a
+   própria foto, que tem nome acessível. */
+.conta-foto-rotulo {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.conta-foto-linha {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* ---------- o lápis passa do canto, e não pode ser cortado ----------
+   O `.perfil-avatar` recorta o que está dentro (`overflow: hidden`) para
+   a foto respeitar o canto — e o lápis, que mora meio para fora do canto,
+   saía cortado (o dono fotografou). Aqui quem recorta passa a ser a
+   FOTO, pelo raio de dentro da caixa (os 10px dela menos os 3px da
+   borda), como já é nos avatares com moldura. */
+.conta-foto .perfil-avatar {
+  overflow: visible;
+}
+.conta-foto .perfil-avatar img {
+  border-radius: 7px;
+}
 .perfil-avatar-editar svg {
   width: 11px;
   height: 11px;
@@ -282,28 +310,6 @@
   font-size: 12px;
   cursor: pointer;
 }
-/* ---------- Arrumar o perfil (Etapa 8) ---------- */
-/* O link fica logo abaixo do Hero. Discreto de propósito: o perfil não
-   existe para ser arrumado, existe para ser olhado. */
-.perfil-arrumar {
-  display: block;
-  margin: 10px 0 0 auto;
-  padding: 4px 2px;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 12px;
-  opacity: 0.65;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.perfil-arrumar:hover,
-.perfil-arrumar:focus-visible {
-  opacity: 1;
-}
-
 .ordem-familia + .ordem-familia { margin-top: 18px; }
 .ordem-lista {
   list-style: none;
@@ -1047,7 +1053,7 @@
   text-transform: uppercase;
   letter-spacing: 0.4px;
   line-height: 1;
-  text-shadow: 2px 2px 0 var(--acento);
+  text-shadow: var(--sombra-titulo, 2px 2px 0 var(--acento));
 }
 /* O anel de foco do título é o do app (index.css); o título só precisa
    poder recebê-lo, o que o `tabIndex={-1}` faz. O afastamento é maior
@@ -2062,4 +2068,412 @@
   margin-top: 12px;
   display: inline-block;
   text-decoration: none;
+}
+
+/* ---------- Depoimentos (Etapa 10) ---------- */
+/* A lista é uma `<ul>` sem marcador porque é lista para o leitor de
+   tela ("lista, 3 itens") e não para o olho: cada depoimento já se
+   separa do vizinho pela régua de cima. */
+.depoimentos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* O seu vem antes, apartado dos outros por uma régua tracejada: é o
+   único que você pode mudar, e ele não é "um dos aprovados". */
+.depoimentos-meu {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 2px dashed rgba(var(--ink-rgb), 0.25);
+}
+.depoimento {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.depoimento + .depoimento {
+  padding-top: 14px;
+  border-top: 1.5px solid rgba(var(--ink-rgb), 0.15);
+}
+.depoimento-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.depoimento-quem {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.depoimento-nome {
+  font-weight: 800;
+  font-size: 13px;
+}
+.depoimento-quando {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+/* `pre-wrap`: as quebras de linha que a pessoa escreveu ficam; o resto
+   embrulha. O banco recusa `\r`, então não há retorno de carro solto
+   para virar espaço fantasma aqui. */
+.depoimento-texto {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-left: 3px solid var(--acento);
+  padding-left: 12px;
+}
+/* Recusado e escondido continuam legíveis para quem os vê (autor e
+   dono), só mais apagados — não é texto que esteja no ar. */
+.depoimento[data-status="recusado"] .depoimento-texto,
+.depoimento[data-status="oculto"] .depoimento-texto {
+  opacity: 0.6;
+  border-left-color: rgba(var(--ink-rgb), 0.3);
+}
+.depoimento-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* Denunciar e apagar são PERIGO, e perigo é vermelho nesta base (ver o
+   vermelho-semantico.test.js): a cor escolhida pela pessoa não pinta o
+   botão que apaga ou denuncia. */
+.perfil-pill.perigo {
+  border-color: rgba(var(--ink-rgb), 0.3);
+  color: var(--red);
+}
+.perfil-pill.perigo:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--sobre-acento);
+}
+
+/* As abas do dono: mesmo desenho das abas do feed, com a ativa no
+   acento — é a única troca de estado do bloco, e ela é da pessoa. */
+.depoimentos-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.depoimentos-aba {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 6px 11px;
+  cursor: pointer;
+}
+.depoimentos-aba.ativa {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+/* ---------- o modal de escrever ---------- */
+.depoimento-modal-ajuda {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.depoimento-restam {
+  margin-top: 4px;
+  min-height: 1.2em;
+  text-align: right;
+}
+/* Erro é perigo, e perigo é vermelho (vermelho-semantico.test.js). É a
+   mesma frase que o `.denuncia-erro` do social desenha; a regra é
+   repetida aqui porque aquela mora na folha do social, que este modal
+   não carrega — o `css-do-social.test.js` cobra exatamente isso. */
+.depoimento-erro {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+/* ---------- a retrospectiva do ano ---------- */
+/* Ela é uma tela de festa, mas é uma tela DESTE app: as peças são as
+   mesmas do resto — borda de 2,5px em `--ink`, sombra dura, a alça torta
+   do `.perfil-handle`, o número em Anton com a sombra de acento do
+   `.perfil-section-title`, o avatar de canto redondo do `.perfil-avatar`
+   e a `.progress` da folha base. Nada aqui é uma peça nova: o que muda é
+   o tamanho.
+
+   A cor é sempre `--acento`, nunca `--red` — a retrospectiva é da
+   pessoa, e não um estado do app. */
+.retro {
+  display: grid;
+  gap: 16px;
+}
+
+/* A faixa do topo: o banner quando existe, o acento quando não — e
+   nunca um buraco cinza. O gradiente escurece o pé da faixa para o
+   avatar não sumir numa capa clara. */
+.retro-topo {
+  position: relative;
+  height: 112px;
+  margin-top: 8px;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 var(--ink);
+  background: var(--acento);
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+/* Sem banner, a faixa ganha a textura pontilhada da `.cover-ph` — a
+   mesma que o app usa em toda superfície que está esperando uma imagem.
+   Ela mora num `::before` porque o banner chega como `background-image`
+   embutido, e um `background-size: cover` de foto e um de pontinhos não
+   cabem na mesma declaração. */
+.retro-topo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background-image: radial-gradient(rgba(var(--ink-rgb), 0.18) 1.6px, transparent 1.6px);
+  background-size: 14px 14px;
+  pointer-events: none;
+}
+.retro-topo.com-foto::before {
+  content: none;
+}
+.retro-topo.com-foto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: linear-gradient(to bottom, transparent 40%, rgba(0, 0, 0, 0.45));
+}
+
+/* A alça: a mesma peça do `.perfil-handle`, incluindo o `--sobre-acento`
+   em vez de um branco escrito à mão. Ela atravessa a borda de cima
+   (metade no papel, metade na faixa) — é o que a faz ler mesmo quando a
+   faixa está na mesma cor dela. */
+.retro-selo {
+  position: absolute;
+  top: -13px;
+  left: 16px;
+  z-index: 2;
+  transform: rotate(-3deg);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 5px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--ink);
+  white-space: nowrap;
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* O avatar é o do perfil: quadrado de canto redondo, borda de tinta e
+   sombra dura — e não um círculo, que não existe em lugar nenhum deste
+   app. Ele desce para fora da faixa, como a alça sobe.
+
+   Fundo de superfície, e não o acento: a moldura (`anel-duplo` e as
+   outras) é desenhada NA cor da pessoa, e sobre um disco da mesma cor
+   ela não apareceria. */
+.retro-avatar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  background: var(--cover-bg);
+  color: var(--ink);
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+  overflow: hidden;
+  transform: translateY(24px);
+  user-select: none;
+}
+.retro-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Cada tela é um cartão, como todo bloco do perfil. O `margin-top` é o
+   que sobra do avatar: 24px de queda mais um respiro. */
+.retro-tela {
+  position: relative;
+  margin-top: 32px;
+  padding: 20px 14px 18px;
+  text-align: center;
+  background: var(--surface);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+/* O rótulo de cima é o mesmo micro-caps das caixinhas do perfil. */
+.retro-acima {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+
+/* O número é o assunto da tela, e leva a sombra de acento do
+   `.perfil-section-title` — a assinatura tipográfica desta base.
+   `clamp` porque "setembro" e um gênero de nome comprido precisam
+   encolher, e `overflow-wrap` porque em 320px uma palavra só pode ser
+   mais larga que a tela. */
+.retro-grande {
+  margin: 6px 0 6px;
+  font-size: clamp(40px, 13vw, 66px);
+  line-height: 1.02;
+  color: var(--ink);
+  text-shadow: var(--sombra-titulo-grande, 4px 4px 0 var(--acento));
+  overflow-wrap: anywhere;
+}
+.retro-frase {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.retro-abaixo {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* As linhas de apoio viram fichas, que é como este app escreve lista
+   curta em qualquer outro lugar (`.perfil-pill`, `.badge`, `.tagbar`). */
+.retro-lista {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.retro-lista li {
+  max-width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* As capas embrulham; nunca uma tira que rola de lado — e elas ficam
+   no tamanho de sempre da `.cover` (64×92, largura FIXA, com a borda e a
+   sombra que ela já traz). Esticá-las em porcentagem traria de volta o
+   defeito do `capa-nao-arrasta-a-pagina`: dentro de um item de flex, o
+   mínimo é o min-content, e o min-content de uma capa de verdade é a
+   largura intrínseca da imagem. */
+.retro-capas {
+  list-style: none;
+  margin: 16px 0 4px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 10px;
+}
+
+/* A ressalva das conquistas: caixa tracejada, como todo aviso de apoio
+   deste app (`.perfil-empty`, `.perfil-activity-item`). */
+.retro-nota {
+  margin: 14px 0 0;
+  border: 1.5px dashed rgba(var(--ink-rgb), 0.3);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* ---------- onde a pessoa está ---------- */
+/* Rótulo, contagem e a `.progress` da base: a mesma peça do nível do
+   perfil (`.perfil-nivel`), com os mesmos tamanhos. */
+.retro-passo-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.retro-passo-rotulo {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+.retro-passo-conta {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.retro-passo .progress {
+  margin-top: 0;
+}
+
+.retro-acoes {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.retro-acoes button {
+  flex: 1 1 0;
+}
+
+/* Carregando e falhou: a mesma caixa tracejada do `.perfil-empty`. */
+.retro-aviso {
+  margin: 32px 0 0;
+  border: 2px dashed rgba(var(--ink-rgb), 0.3);
+  border-radius: 8px;
+  padding: 18px 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ---------- 320px ---------- */
+/* A sombra dura custa 5px de cada lado, e o `--modal-pad` já desce para
+   14px nessa largura. Encolher as sombras é o que mantém o cartão
+   dentro da janela sem espremer o conteúdo. */
+@media (max-width: 379px) {
+  .retro-topo,
+  .retro-tela {
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .retro-grande {
+    text-shadow: var(--sombra-titulo-grande, 3px 3px 0 var(--acento));
+  }
 }

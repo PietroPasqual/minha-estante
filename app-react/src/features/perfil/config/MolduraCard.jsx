@@ -12,7 +12,7 @@ import {
 } from "../../../lib/molduras";
 import { inicialDe } from "../../../lib/helpers";
 import MolduraArte from "../../../components/MolduraArte";
-import { PALETA_PERFIL, estiloDeAcento } from "../../../lib/paletaPerfil";
+import { PALETA_PERFIL, classeDeAcento, estiloDeAcento } from "../../../lib/paletaPerfil";
 
 // ---------- A grade de molduras ----------
 // Irmã da paleta de cores, e com uma diferença que é o ponto: a cor está
@@ -42,7 +42,7 @@ export default function MolduraCard() {
   const stats = calcularStats(obras, leituras);
   const nome = user?.user_metadata?.display_name || perfil?.username || "Leitor";
   // O que ESTÁ guardado, e o que está VALENDO. Podem divergir: apagar
-  // obras derruba "Colecionador" e com ele a Pontilhada, e a escolha
+  // obras derruba "Colecionador" e com ele a Grade, e a escolha
   // continua no banco. É a mesma regra do título — o banco guarda a
   // escolha, o direito é recalculado.
   const guardada = (perfil && perfil.moldura) || null;
@@ -59,12 +59,18 @@ export default function MolduraCard() {
       setPerfil(await perfilService.salvarAparencia(user.id, campos));
     } catch (e) {
       setPerfil(anterior);
+      // Preto e Branco chegaram depois: sem a migração delas, o CHECK da
+      // cor recusa (23514) — e a mensagem aponta o arquivo certo.
+      const corNova =
+        String(e && e.code) === "23514" && /_cor(_destaque)?_valida/.test(String(e && e.message));
       const semColuna =
         String(e && e.code) === "42703" || /moldura|column/i.test(String(e && e.message));
       mostrarToast(
-        semColuna
-          ? "A moldura precisa da migração do banco (supabase/perfil-fase-2.sql)."
-          : "Não foi possível salvar a moldura."
+        corNova
+          ? "Esta cor precisa da migração do banco (supabase/cores-preto-e-branco.sql)."
+          : semColuna
+            ? "A moldura precisa da migração do banco (supabase/perfil-fase-2.sql)."
+            : "Não foi possível salvar a moldura."
       );
     } finally {
       setSalvando(false);
@@ -119,12 +125,15 @@ export default function MolduraCard() {
                   mesma classe de defeito da amostra redonda num avatar
                   quadrado — ela promete uma coisa e a tela faz outra. */}
               <span
-                className={`moldura-amostra moldura-${m.id} ${estiloDaCor ? "tem-acento" : ""}`}
+                className={`moldura-amostra moldura-${m.id} ${classeDeAcento(corDaMoldura)}`}
                 style={estiloDaCor}
                 aria-hidden="true"
               >
                 {inicialDe(nome)}
-                <MolduraArte id={m.id} />
+                {/* Só a ESCOLHIDA se mexe: doze amostras dançando ao mesmo
+                    tempo seriam ruído, e a que está em uso é a que a
+                    pessoa quer ver como vai ficar. */}
+                <MolduraArte id={m.id} animar={escolhida} />
               </span>
               <span className="moldura-nome">{m.nome}</span>
               {liberada ? null : (
@@ -158,11 +167,7 @@ export default function MolduraCard() {
             Sem escolher, ela usa a mesma cor de destaque do seu perfil. Escolha aqui se quiser a
             moldura de uma cor e o resto do app de outra.
           </p>
-          <div
-            className="chips grade-3 ultimo-largo chips-cor"
-            role="group"
-            aria-labelledby="g-moldura-cor"
-          >
+          <div className="chips grade-3 chips-cor" role="group" aria-labelledby="g-moldura-cor">
             {PALETA_PERFIL.map((c) => (
               // Mesmo desenho da paleta do perfil, e de propósito: são a
               // mesma pergunta em dois lugares, e duas aparências

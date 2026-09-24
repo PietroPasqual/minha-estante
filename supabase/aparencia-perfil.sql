@@ -290,7 +290,8 @@ alter table public.perfis
   add constraint perfis_cor_destaque_valida
   check (cor_destaque is null or cor_destaque in (
     'carmim', 'terracota', 'ambar', 'oliva', 'floresta', 'jade',
-    'oceano', 'anil', 'violeta', 'ameixa', 'orquidea', 'vinho'
+    'oceano', 'anil', 'violeta', 'ameixa', 'orquidea', 'vinho',
+    'preto', 'branco'
   ));
 
 

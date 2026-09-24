@@ -14,7 +14,7 @@ import { IconOlho } from "../../components/Icons";
 import VitrineEntrada from "./VitrineEntrada";
 import { useTelaLarga } from "../../hooks/useTelaLarga";
 import Marca from "../../components/Marca";
-import MensagemDaEntrada, { ID_DO_ERRO } from "./MensagemDaEntrada";
+import MensagemDaEntrada, { ID_DO_ERRO } from "./MensagemDaEntrada.jsx";
 import { erroDeEntrada, okDeEntrada, trabalhandoNaEntrada } from "./mensagemDaEntrada";
 import { camposDoErro, marcado } from "./campoDoErro";
 

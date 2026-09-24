@@ -1,10 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useCampos } from "../../store/useCampos";
-import * as perfilService from "../../services/perfilService";
-import * as avatarService from "../../services/avatarService";
-import AvatarCropModal from "./AvatarCropModal";
+import { useTrocarFoto } from "./useTrocarFoto";
 import NomeComSelo from "../../components/NomeComSelo";
-import { IconLapis } from "../../components/Icons";
 import Avatar from "../../components/Avatar";
 import { molduraEmUso } from "../../lib/molduras";
 import { calcularStats } from "../../lib/conquistas";
@@ -44,11 +41,9 @@ const fmtDataHora = (iso) => {
 
 // ---------- Cartão principal: avatar, nome, bio e atividade real ----------
 export default function HeroCard({ amigosCount, obrasCount }) {
-  const { user, perfil, setPerfil, mostrarToast, leituras, moldurasCedidas } = useCampos(
+  const { user, perfil, leituras, moldurasCedidas } = useCampos(
     "user",
     "perfil",
-    "setPerfil",
-    "mostrarToast",
     "leituras",
     "moldurasCedidas"
   );
@@ -62,70 +57,18 @@ export default function HeroCard({ amigosCount, obrasCount }) {
   // ---------- aqui a moldura É recalculada ----------
   // Este é o perfil do DONO, e as obras e leituras dele estão na loja.
   // O banco guarda a escolha; o direito de usá-la vem daqui, a cada
-  // desenho. Apagar obras derruba "Colecionador" e com ele a Pontilhada
+  // desenho. Apagar obras derruba "Colecionador" e com ele a Grade
   // — e o dono vê isso acontecer, ao contrário de quem o visita.
   const obrasDaLoja = useObrasAtivas();
   const stats = calcularStats(obrasDaLoja, leituras);
-  const arquivoRef = useRef(null);
-  const [enviando, setEnviando] = useState(false);
+  // o caminho da troca (escolher, cortar, enviar) é o mesmo do painel
+  // "Sua conta" — ver useTrocarFoto
+  const foto = useTrocarFoto();
   const [bioAberta, setBioAberta] = useState(false);
-  const [fotoParaCortar, setFotoParaCortar] = useState(null);
 
   const nome = user?.user_metadata?.display_name || perfil?.username || "Leitor";
   const bio = perfil?.bio || "";
   const bioCurta = bio.length > 90 && !bioAberta ? bio.slice(0, 90).trimEnd() + "…" : bio;
-
-  const escolherArquivo = (e) => {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      mostrarToast("Escolha um arquivo de imagem.");
-      return;
-    }
-    setFotoParaCortar(URL.createObjectURL(file));
-  };
-
-  const fecharCorte = () => setFotoParaCortar(null);
-
-  // ---------- um dono só para o object URL ----------
-  // Ele era revogado no `fecharCorte`, e só ali: sair do Perfil com o
-  // modal aberto deixava o blob preso na memória até a aba fechar. Aqui
-  // a limpeza acompanha o valor — troca ou desmonte, revoga.
-  useEffect(() => {
-    if (!fotoParaCortar) return;
-    return () => URL.revokeObjectURL(fotoParaCortar);
-  }, [fotoParaCortar]);
-
-  const salvarAvatarCortado = async (arquivoCortado) => {
-    fecharCorte();
-    if (!user) return;
-    setEnviando(true);
-    try {
-      // ---------- a ordem importa, e ela é esta ----------
-      // Enviar, gravar no perfil, CONFIRMAR, e só então apagar as
-      // anteriores. Antes a faxina vinha no meio do envio: se a gravação
-      // do perfil falhasse, a foto anterior já tinha sido apagada e o
-      // perfil ficava apontando para um arquivo que não existe mais.
-      const { url, caminho } = await avatarService.enviarAvatar(arquivoCortado, user.id);
-      try {
-        setPerfil(await perfilService.salvarPerfil(user.id, { avatar_url: url }));
-      } catch (err) {
-        // O perfil não aceitou: some com o arquivo que acabou de subir e
-        // deixa a foto anterior no ar, funcionando como estava.
-        await avatarService.descartarAvatar(caminho);
-        throw err;
-      }
-      // Daqui para baixo a foto nova já é a do perfil. A faxina é
-      // oportunista e não pode derrubar uma troca que deu certo.
-      avatarService.limparAvatarsAntigos(user.id, caminho);
-      mostrarToast("Foto de perfil atualizada!");
-    } catch (err) {
-      mostrarToast(err.message || "Não foi possível trocar a foto.");
-    } finally {
-      setEnviando(false);
-    }
-  };
 
   return (
     <>
@@ -140,8 +83,14 @@ export default function HeroCard({ amigosCount, obrasCount }) {
           {/* ---------- o único avatar que é o próprio botão ----------
               Nos outros dez lugares ele é decoração ao lado de um nome
               escrito, e por isso `aria-hidden`. Aqui ele É a ação
-              ("trocar foto"), então ganha nome acessível — e o lápis
-              entra como filho, por cima da foto. */}
+              ("trocar foto"), então ganha nome acessível.
+
+              ---------- e sem o lápis ----------
+              O lápis ficava por cima da moldura, num canto dela — o dono
+              pediu a foto limpa: tocar nela continua trocando, e o lápis
+              mora em Configurações → Sua conta, junto da foto sem
+              moldura. Aqui só aparece o "…" enquanto a foto sobe, para o
+              toque não parecer perdido. */}
           <Avatar
             classe="perfil-avatar"
             url={perfil?.avatar_url}
@@ -149,18 +98,17 @@ export default function HeroCard({ amigosCount, obrasCount }) {
             moldura={molduraEmUso(perfil?.moldura, stats, leituras, moldurasCedidas)}
             corMoldura={perfil?.moldura_cor}
             cor={perfil?.cor_destaque}
-            aoClicar={() => arquivoRef.current?.click()}
+            animarMoldura
+            aoClicar={foto.abrir}
             rotulo="Trocar foto de perfil"
           >
-            <span className="perfil-avatar-editar">{enviando ? "…" : <IconLapis />}</span>
+            {foto.enviando && (
+              <span className="perfil-avatar-editar" aria-hidden="true">
+                …
+              </span>
+            )}
           </Avatar>
-          <input
-            ref={arquivoRef}
-            type="file"
-            accept="image/*"
-            style={{ display: "none" }}
-            onChange={escolherArquivo}
-          />
+          {foto.campo}
 
           <div className="perfil-hero-texto">
             {/* ---------- o selo aqui mostra o que os OUTROS veem ----------
@@ -231,9 +179,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
           </div>
         </div>
       </section>
-      {fotoParaCortar && (
-        <AvatarCropModal src={fotoParaCortar} onCancel={fecharCorte} onSave={salvarAvatarCortado} />
-      )}
+      {foto.corte}
     </>
   );
 }

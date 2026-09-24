@@ -302,6 +302,24 @@
  */
 
 /**
+ * Uma linha de `public.depoimentos` — ver supabase/depoimentos.sql.
+ *
+ * O que um amigo escreveu sobre alguém, e o que o dono decidiu sobre
+ * isso. `status` nasce `pendente` por gatilho (o cliente não escolhe), o
+ * dono só mexe nele, e o autor só mexe em `texto` — mexer volta a
+ * `pendente`. `oculto` é o estado que ninguém escolheu: a amizade acabou.
+ *
+ * @typedef {object} Depoimento
+ * @property {string} id
+ * @property {string} autor_id
+ * @property {string} dono_id
+ * @property {string} texto
+ * @property {"pendente"|"aprovado"|"recusado"|"oculto"} status
+ * @property {string} created_at
+ * @property {string} updated_at
+ */
+
+/**
  * Uma linha de `public.metas` — ver supabase/meta-semanal.sql.
  *
  * Uma linha por pessoa, criada na primeira gravação e nunca apagada: é

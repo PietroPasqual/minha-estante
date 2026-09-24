@@ -14,11 +14,13 @@ import BarraSelecao from "../features/estante/BarraSelecao";
 import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
 import { adiar } from "../lib/adiado";
-import { estiloDeAcento } from "../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../lib/paletaPerfil";
+import { useCorDaTela } from "../hooks/useCorDaTela";
 
 // ---------- as outras seções são baixadas quando abertas ----------
-// Social, Em alta, Perfil e as telas de amigo só pesam quando alguém as
-// abre (o Suspense segura por um instante, uma vez por visita).
+// Feed, Social, For you, Perfil e as telas de amigo só pesam quando
+// alguém as abre (o Suspense segura por um instante, uma vez por
+// visita).
 //
 // Medido no build: o JS inicial caiu de 249,5 kB para 186,1 kB (80,3 →
 // 62,0 gzip) e o CSS de 94,0 para 81,0 kB (18,2 → 16,3 gzip). O CSS cai
@@ -31,9 +33,13 @@ import { estiloDeAcento } from "../lib/paletaPerfil";
 // A estante NÃO entra: é a seção mais pesada e agora também a de
 // entrada, então adiá-la só trocaria uma espera por outra.
 //
-// O `FeedCard` era o quinto adiado daqui. Saiu por segurança — o porquê
-// está em uiSlice.js, junto do `secao`. O arquivo continua no
-// repositório: religar é devolver esta linha e o ramo lá embaixo.
+// O `FeedCard` voltou a ser o quinto adiado daqui. Ele esteve fora por
+// segurança, e quem fechou o buraco foi o BANCO — o
+// supabase/feed-desligado.sql derrubou a política que abria a atividade
+// de todo perfil `publico`. Com ela fora, a plateia do feed é a que a
+// RLS já permitia: você, seus amigos e quem você segue. O porquê inteiro
+// está no cabeçalho do FeedCard.jsx.
+const FeedCard = lazy(() => adiar(() => import("../features/social/FeedCard")));
 const Social = lazy(() => adiar(() => import("../features/social/Social")));
 const EmAlta = lazy(() => adiar(() => import("../features/alta/EmAlta")));
 const EstanteAmigo = lazy(() => adiar(() => import("../features/social/EstanteAmigo")));
@@ -81,27 +87,12 @@ export default function HomePage() {
   const temObras = useStore((s) => s.obras.length > 0);
 
   // ---------- de quem é a cor desta tela ----------
-  // O acento é do DONO da estante que está aberta, e a tela inteira o
-  // usa: rail, cabeçalho, conteúdo e barra de baixo são todos filhos do
-  // `#app-view` logo abaixo, e a variável desce por herança.
-  //
-  // Entrar no perfil de alguém pinta a tela com a cor dessa pessoa; sair
-  // devolve a minha. Não há nada a "limpar" na saída — o valor é
-  // recalculado a cada desenho, e quando não há ninguém aberto ele é o
-  // meu de novo.
-  //
-  // A ordem importa: `amigoPerfilAberto` ganha de `amigoAberto` porque é
-  // possível ter a estante de alguém aberta por baixo e abrir o perfil
-  // de outra pessoa por cima; quem está NA FRENTE manda na cor.
-  //
-  // Enquanto a aparência não chegou do banco — ou num banco sem a
-  // migração, onde ela nunca chega — `cor` é `undefined`, o
-  // `estiloDeAcento` devolve `undefined`, e a tela fica com o vermelho
-  // de sempre. É o mesmo padrão de quem não escolheu cor nenhuma.
-  const aparencias = useStore((s) => s.aparencias);
-  const minhaCor = useStore((s) => s.perfil && s.perfil.cor_destaque);
-  const visitado = amigoPerfilAberto || amigoAberto;
-  const acento = estiloDeAcento(visitado ? (aparencias[visitado.id] || {}).cor : minhaCor);
+  // O acento é do DONO da estante que está aberta (ver useCorDaTela), e a
+  // tela inteira o usa: rail, cabeçalho, conteúdo e barra de baixo são
+  // todos filhos do `#app-view` logo abaixo, e a variável desce por
+  // herança. Os modais, que nascem fora dele, recebem a mesma cor no App.
+  const corDaTela = useCorDaTela();
+  const acento = estiloDeAcento(corDaTela);
 
   // ---------- a paleta de comandos (⌘K) ----------
   // Estado local, e não na loja: nada fora desta página precisa saber se
@@ -221,7 +212,7 @@ export default function HomePage() {
     // tela de login.
     <div
       id="app-view"
-      className={`secao-${secao} com-rail ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""} ${acento ? "tem-acento" : ""}`}
+      className={`secao-${secao} com-rail ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""} ${classeDeAcento(corDaTela)}`}
       style={acento}
     >
       {/* Primeiro filho do `#app-view`, e não do `<main>`: ele precisa ser
@@ -278,6 +269,8 @@ export default function HomePage() {
             <Social />
           ) : secao === "alta" ? (
             <EmAlta />
+          ) : secao === "feed" ? (
+            <FeedCard />
           ) : (
             <>
               {/* ---------- o título que só o leitor de tela recebe ----------

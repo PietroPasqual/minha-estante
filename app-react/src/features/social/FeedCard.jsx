@@ -1,53 +1,80 @@
 import { useEffect, useState } from "react";
 import { useCampos } from "../../store/useCampos";
-import { agruparFeed, fraseDoFeed } from "../../lib/feed";
+import { agruparFeed, fraseDoFeed, somenteLeituras } from "../../lib/feed";
 import { tipoDe } from "../../lib/helpers";
 import FeedPostCorpo from "./FeedPostCorpo";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import Avatar from "../../components/Avatar";
 import { insigniasGuardadas } from "../../lib/insignias";
 import { statusEmUso } from "../../lib/status";
+// ---------- a folha do social vem junto ----------
+// O FeedCard é uma porta adiada PRÓPRIA (HomePage.jsx): quem abre o Feed
+// direto, sem ter passado pelo Social antes, nunca baixava o social.css
+// — e o `.feed-avatar` sem os 36px dele desenhava a foto (e a moldura
+// por cima) do tamanho original, cobrindo o cartão inteiro.
+import "./social.css";
 
 const ABAS = [
-  { id: "para-voce", label: "Para você" },
+  { id: "tudo", label: "Tudo" },
   { id: "seguindo", label: "Seguindo" },
 ];
 
 // ---------- O feed ----------
 // Mora em `social/` e não em `perfil/` porque é conteúdo dos OUTROS: o
 // Perfil é a sua conta e os seus números, e o feed é o que os seus
-// amigos andaram fazendo. Virou a seção padrão do app (ver HomePage.jsx)
-// — a "área social" que abre primeiro, no estilo LinkedIn/Twitter.
+// amigos andaram lendo e assistindo.
 //
 // Cada linha é um EVENTO gravado quando aconteceu, agrupado por
 // `lib/feed.js`. Ver supabase/atividades.sql.
 //
-// ---------- Para você vs. Seguindo ----------
+// ---------- ele voltou, e voltou menor ----------
+// O feed esteve desligado: a política "atividade publica e publica"
+// alcançava qualquer perfil `publico`, e `publico` virou o padrão de
+// todo mundo — a linha do tempo chegava a gente que nunca escolheu
+// aparecer para estranhos. Quem fechou isso foi o BANCO, não esta tela:
+// o supabase/feed-desligado.sql derrubou a política, e `atividades`
+// voltou a ser legível só pelo dono, pelos amigos e pelos seguidores. É
+// por isso que religar a navegação agora é seguro — a plateia do
+// `carregarFeed` (você + amigos + quem você segue) é exatamente o que a
+// RLS já permite.
+//
+// E voltou com uma regra nova, pedida pelo dono: "somente o que cada um
+// viu ou tá vendo, sem ter post além disso". Ela está escrita no
+// `TIPOS_DO_FEED` do lib/feed.js, com o porquê de cada exclusão. O que
+// some daqui junto com ela:
+//
+//   o compositor ("No que você está pensando?"), porque `postou` não
+//     aparece mais — um botão que publica para lugar nenhum é pior que
+//     botão nenhum;
+//   repostar e citar, pelo mesmo motivo (`repostou` também saiu).
+//
+// Curtir e comentar FICAM: os dois se penduram num evento que está na
+// tela e não acrescentam linha nenhuma à linha do tempo de ninguém.
+//
+// ---------- Tudo vs. Seguindo ----------
 // `carregarFeed` já busca amigos + quem você segue + você mesmo NUMA
 // consulta só — dividir isso em duas buscas dobraria as idas ao banco
 // por uma coisa que dá para responder com o que já chegou. "Seguindo" é
 // um FILTRO sobre a mesma página, não uma paginação própria: mostra só
 // quem você segue de propósito (e você mesmo, como no Twitter), contra
-// "Para você", que é tudo — amigos e seguidos juntos.
+// "Tudo", que é amigos e seguidos juntos.
+//
+// A aba se chamava "Para você". Trocou de nome quando a seção "Em alta"
+// virou "For you": duas telas do mesmo app com o mesmo nome, uma em
+// português e outra em inglês, é a pior forma de ter dois nomes.
 //
 // ---------- curtir e comentar: só em post de evento único ----------
-// Uma linha agrupada ("adicionou 12 obras") não tem um `atividade_id`
-// sozinho para pendurar curtida ou comentário — a mesma fronteira já
-// usada pela legenda e pela foto. Comentar abre uma tela própria
-// (ComentariosModal), como no Twitter: tocar no balão leva para o post
-// pinado no topo com a conversa embaixo, em vez de abrir por dentro da
-// lista.
-// Qual atividade um botão de curtir/comentar/repostar deve mirar. Numa
-// linha `repostou` é a do ORIGINAL, nunca a da linha de repost — a
-// mesma função que decide isso no render decide o que falta buscar no
-// efeito abaixo, para as duas contas nunca desalinharem.
-const idDeEngajamento = (l) =>
-  l.tipo === "repostou"
-    ? l.eventos[0].original && l.eventos[0].original.id
-    : l.n === 1
-      ? l.eventos[0].id
-      : null;
+// Uma linha agrupada não tem um `atividade_id` sozinho para pendurar
+// curtida ou comentário. Na prática o `TIPOS_DO_FEED` não tem nenhum dos
+// dois tipos agrupáveis (`adicionou` e `favoritou` ficaram de fora),
+// então toda linha é de um evento só — mas a guarda fica: ela é sobre o
+// que o agrupamento PODE devolver, e não sobre o que ele devolve hoje.
+//
+// Comentar abre uma tela própria (ComentariosModal), como no Twitter:
+// tocar no balão leva para o post pinado no topo com a conversa embaixo,
+// em vez de abrir por dentro da lista.
+const idDeEngajamento = (l) => (l.n === 1 ? l.eventos[0].id : null);
 
 export default function FeedCard() {
   const {
@@ -56,15 +83,10 @@ export default function FeedCard() {
     feedBuscando,
     carregarFeed,
     feedCurtidas,
-    feedReposts,
     feedComentariosContagem,
     carregarCurtidasDoFeed,
     curtirPost,
-    repostar,
-    desfazerRepost,
     abrirComentarios,
-    abrirNovoPost,
-    abrirRepostar,
     nomes,
     user,
     perfil,
@@ -76,22 +98,17 @@ export default function FeedCard() {
     "feedBuscando",
     "carregarFeed",
     "feedCurtidas",
-    "feedReposts",
     "feedComentariosContagem",
     "carregarCurtidasDoFeed",
     "curtirPost",
-    "repostar",
-    "desfazerRepost",
     "abrirComentarios",
-    "abrirNovoPost",
-    "abrirRepostar",
     "nomes",
     "user",
     "perfil",
     "amizades",
     "seguindo"
   );
-  const [aba, setAba] = useState("para-voce");
+  const [aba, setAba] = useState("tudo");
 
   // `amizades.length` na dependência e não o array: a lista é
   // reconstruída a cada carga do social, e o array como dependência
@@ -103,7 +120,11 @@ export default function FeedCard() {
   }, [quantosAmigos]);
 
   const sigo = seguindo instanceof Set ? seguindo : new Set();
-  const todasAsLinhas = agruparFeed(feed || []);
+  // O `somenteLeituras` é a segunda tranca: o `paginaDoFeed` já pede ao
+  // banco só os tipos do feed, e isto garante que uma página que veio
+  // por outro caminho (cache, teste, um serviço novo) não desenhe um
+  // post livre que a regra tirou.
+  const todasAsLinhas = agruparFeed(somenteLeituras(feed || []));
   const linhas =
     aba === "seguindo"
       ? todasAsLinhas.filter((l) => l.user_id === user?.id || sigo.has(l.user_id))
@@ -175,7 +196,18 @@ export default function FeedCard() {
 
   return (
     <section className="perfil-card feed-card">
-      <h3 className="perfil-section-title display">O que anda acontecendo</h3>
+      {/* ---------- `h2`, e não o `h3` que ele era ----------
+          Ele era `h3` quando o feed morava DENTRO de outra página, como
+          mais um bloco entre vários. Agora ele é a seção inteira, e é o
+          único cabeçalho dela: um `h3` logo abaixo do `h1 "Estanty"`
+          pula um nível, e quem navega por cabeçalho (o gesto mais comum
+          de leitor de tela) não teria onde parar antes dos posts.
+
+          É a mesma correção que o `h2 sr-only "Sua estante"` fez na
+          HomePage. Aqui ele não precisa ser `sr-only`: o título já está
+          na tela, e é este. A classe não muda — o desenho vem dela, não
+          da tag. */}
+      <h2 className="perfil-section-title display">O que anda acontecendo</h2>
 
       <div className="feed-abas" role="tablist" aria-label="Filtrar o feed">
         {ABAS.map(({ id, label }) => (
@@ -191,51 +223,26 @@ export default function FeedCard() {
         ))}
       </div>
 
-      {/* O compositor mora aqui, fora do bloco de baixo, para aparecer
-          mesmo com o feed vazio ou ainda carregando — a pessoa não
-          precisa esperar nada acontecer para poder publicar algo. */}
-      <button type="button" className="feed-compor" onClick={() => abrirNovoPost()}>
-        <Avatar
-          classe="feed-avatar"
-          url={perfil && perfil.avatar_url}
-          nome={nomeDe(user && user.id)}
-        />
-        <span className="feed-compor-texto">No que você está pensando?</span>
-      </button>
-
       {feed === null ? (
         <div className="loading mono">carregando…</div>
       ) : linhas.length === 0 ? (
         <p className="perfil-empty">
           {aba === "seguindo"
-            ? "Ninguém que você segue publicou nada ainda."
+            ? "Ninguém que você segue começou ou terminou nada ainda."
             : "Nada por aqui ainda. O feed enche sozinho conforme você e seus amigos começam e terminam obras — e você escolhe o que publicar nas Configurações."}
         </p>
       ) : (
         <>
           <div className="feed">
             {linhas.map((l) => {
-              const ehRepost = l.tipo === "repostou";
-              // Num repost, TUDO que aparece do post em si (autor,
-              // frase, legenda, imagem, curtir/comentar) é do ORIGINAL
-              // — quem repostou só empresta a linha do tempo. Ver o
-              // cabeçalho de supabase/repost.sql.
-              const origem = ehRepost ? l.eventos[0].original : l.eventos[0];
+              const origem = l.eventos[0];
               const obra = origem.obras;
-              const linhaOrigem = ehRepost ? { tipo: origem.tipo, n: 1, eventos: [origem] } : l;
-              const { acao, comObra } = fraseDoFeed(linhaOrigem, tipoDe(obra || {}));
-              // Só existe legenda (e foto) em post de um evento só (iniciou
-              // ou finalizou, pelo <select> do card) — ver
-              // publicarComLegenda. Uma linha agrupada ("adicionou 12
-              // obras") não tem como ter uma legenda só sua, então nem olha
-              // para `dados` nesse caso.
-              const dadosPost = ehRepost || l.n === 1 ? origem.dados : null;
+              const { acao, comObra } = fraseDoFeed(l, tipoDe(obra || {}));
+              // Só existe legenda (e foto) em post de um evento só — ver
+              // publicarComLegenda.
+              const dadosPost = l.n === 1 ? origem.dados : null;
               const legenda = dadosPost && dadosPost.legenda;
               const imagemPost = dadosPost && dadosPost.imagem_url;
-              // Só existe em post `resenhou` — o trecho já vem cortado do
-              // banco (ver lib/resenhas.js), então é só exibir.
-              const resenhaTrecho = origem.tipo === "resenhou" && dadosPost && dadosPost.trecho;
-              const resenhaSpoiler = !!(dadosPost && dadosPost.spoiler);
               const souEu = origem.user_id === (user && user.id);
               // A capa da obra NÃO entra mais como imagem do feed — só
               // a frase ("Fulano terminou Nome da Obra") já diz tudo, e
@@ -247,15 +254,9 @@ export default function FeedCard() {
               const avatarUrl = avatarDe(origem.user_id);
               const titulo = tituloDe(origem.user_id);
               const cor = corDe(origem.user_id);
-              const quando = ehRepost ? origem.created_at : l.quando;
+              const quando = l.quando;
               const atividadeId = idDeEngajamento(l);
               const curtida = atividadeId ? feedCurtidas[atividadeId] || { n: 0, eu: false } : null;
-              const repost = atividadeId ? feedReposts[atividadeId] || { n: 0, eu: false } : null;
-              // Só para o selo "🔁 Fulano repostou" e a citação — as duas
-              // únicas coisas que pertencem a quem REPOSTOU, não ao
-              // original.
-              const nomeReposter = ehRepost ? nomeDe(l.user_id) : null;
-              const legendaDoRepost = ehRepost && l.eventos[0].dados && l.eventos[0].dados.legenda;
               const infoDoPost = {
                 atividadeId,
                 // quem escreveu, para o cabeçalho levar ao perfil dela —
@@ -270,8 +271,6 @@ export default function FeedCard() {
                 obra,
                 legenda,
                 imagem,
-                resenhaTrecho,
-                resenhaSpoiler,
                 souEu,
                 // Viajam junto porque o ComentariosModal desenha ESTE
                 // mesmo cabeçalho, e é montado por fora do Feed: sem
@@ -280,46 +279,32 @@ export default function FeedCard() {
                 titulo,
                 cor,
               };
-              const corpo = (
-                <FeedPostCorpo
-                  moldura={molduraDe(origem.user_id)}
-                  corMoldura={corDaMolduraDe(origem.user_id)}
-                  insignias={insigniasDe(origem.user_id)}
-                  status={statusDe(origem.user_id)}
-                  userId={origem.user_id}
-                  nome={nome}
-                  avatarUrl={avatarUrl}
-                  quando={quando}
-                  acao={acao}
-                  comObra={comObra}
-                  obra={obra}
-                  legenda={legenda}
-                  imagem={imagem}
-                  resenhaTrecho={resenhaTrecho}
-                  resenhaSpoiler={resenhaSpoiler}
-                  souEu={souEu}
-                  titulo={titulo}
-                  cor={cor}
-                />
-              );
 
               return (
                 <article className={`feed-post ${l.tipo}`} key={l.id}>
-                  {ehRepost && (
-                    <p className="feed-repost-selo">
-                      🔁 {nomeReposter === "Você" ? "Você repostou" : `${nomeReposter} repostou`}
-                    </p>
-                  )}
-                  {legendaDoRepost && <p className="feed-post-texto">{legendaDoRepost}</p>}
-
-                  {ehRepost ? (
-                    <div className="feed-post-aninhado">{corpo}</div>
-                  ) : atividadeId ? (
-                    corpo
+                  {atividadeId ? (
+                    <FeedPostCorpo
+                      moldura={molduraDe(origem.user_id)}
+                      corMoldura={corDaMolduraDe(origem.user_id)}
+                      insignias={insigniasDe(origem.user_id)}
+                      status={statusDe(origem.user_id)}
+                      userId={origem.user_id}
+                      nome={nome}
+                      avatarUrl={avatarUrl}
+                      quando={quando}
+                      acao={acao}
+                      comObra={comObra}
+                      obra={obra}
+                      legenda={legenda}
+                      imagem={imagem}
+                      souEu={souEu}
+                      titulo={titulo}
+                      cor={cor}
+                    />
                   ) : (
                     <>
                       <header
-                        className={`feed-post-head ${cor ? "tem-acento" : ""}`}
+                        className={`feed-post-head ${classeDeAcento(cor)}`}
                         style={estiloDeAcento(cor)}
                       >
                         <Avatar
@@ -375,35 +360,6 @@ export default function FeedCard() {
                       >
                         💬 {feedComentariosContagem[atividadeId] || ""}
                       </button>
-                      <button
-                        className={`feed-acao feed-acao-repost ${repost.eu ? "on" : ""}`}
-                        onClick={() =>
-                          repost.eu ? desfazerRepost(atividadeId) : repostar(atividadeId)
-                        }
-                        aria-label={repost.eu ? "Desfazer repost" : "Repostar"}
-                      >
-                        {/* 🔁 é emoji colorido: sozinho, o CSS de `.on` não
-                            muda a cor DELE, só do número ao lado — a
-                            mesma razão pela qual curtir troca ♡ por ❤
-                            em vez de colorir o coração vazio. Aqui troca
-                            por um símbolo neutro (↻) quando ainda não
-                            repostou. */}
-                        {repost.eu ? "🔁" : "↻"} {repost.n || 0}
-                      </button>
-                      {/* "Citar" some depois de repostar: um repost por
-                          pessoa por original (ver repost.sql) — citar de
-                          novo tentaria criar um segundo, que o banco já
-                          recusaria sozinho. Desfazer o repost simples
-                          traz o botão de volta. */}
-                      {!repost.eu && (
-                        <button
-                          className="feed-acao"
-                          onClick={() => abrirRepostar(infoDoPost)}
-                          aria-label="Citar"
-                        >
-                          ❝
-                        </button>
-                      )}
                     </footer>
                   )}
                 </article>
