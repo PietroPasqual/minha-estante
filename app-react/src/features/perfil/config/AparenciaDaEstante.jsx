@@ -63,13 +63,20 @@ export default function AparenciaDaEstante() {
       // "erro ao salvar" mandaria a pessoa procurar defeito onde não há:
       // o que falta é uma migração, e a mensagem diz isso — igual ao
       // TituloCard.
+      //
+      // E a cor pode ser nova demais para o banco: o CHECK recusa (23514)
+      // quem escolheu Preto ou Branco antes de rodar a migração delas.
+      const corNova =
+        String(e && e.code) === "23514" && /_cor(_destaque)?_valida/.test(String(e && e.message));
       const semColuna =
         String(e && e.code) === "42703" ||
         /cor_destaque|destaques|column/i.test(String(e && e.message));
       mostrarToast(
-        semColuna
-          ? "A personalização precisa da migração do banco (supabase/aparencia-perfil.sql)."
-          : "Não foi possível salvar a aparência."
+        corNova
+          ? "Esta cor precisa da migração do banco (supabase/cores-preto-e-branco.sql)."
+          : semColuna
+            ? "A personalização precisa da migração do banco (supabase/aparencia-perfil.sql)."
+            : "Não foi possível salvar a aparência."
       );
     } finally {
       setSalvando(false);
@@ -162,14 +169,10 @@ export default function AparenciaDaEstante() {
       <span className="rotulo-grupo alt" id="g-cor-destaque">
         Cor de destaque
       </span>
-      <div
-        className="chips grade-3 ultimo-largo chips-cor"
-        role="group"
-        aria-labelledby="g-cor-destaque"
-      >
+      <div className="chips grade-3 chips-cor" role="group" aria-labelledby="g-cor-destaque">
         {PALETA_PERFIL.map((c) => (
           // ---------- cada opção tem NOME, e não só a bolinha ----------
-          // Uma fileira de doze círculos coloridos não diz nada a quem
+          // Uma fileira de catorze círculos coloridos não diz nada a quem
           // não enxerga cor — e nem a quem enxerga, na hora de contar a
           // outra pessoa qual escolheu. A bolinha é `aria-hidden`; o
           // nome é o botão.

@@ -47,6 +47,7 @@ describe("a folha do social existe e é carregada com o social", () => {
   it("toda porta adiada do social importa a folha", () => {
     const portas = [
       "Social",
+      "FeedCard",
       "EstanteAmigo",
       "PerfilAmigo",
       "ComentariosModal",

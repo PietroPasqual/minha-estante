@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -114,6 +114,59 @@ describe("o filtro é de cada instância", () => {
     cleanup();
     expect(ids).toHaveLength(2);
     expect(ids[0]).not.toBe(ids[1]);
+  });
+});
+
+// ---------- a moldura viva, e só onde pedem ----------
+// Viva, a Chama vira um canvas de fogo e a Sombra, um de fumaça
+// (MolduraChamaViva.jsx, MolduraSombraViva.jsx), redesenhados a cada
+// quadro; a Orelhas reveza os quatro quadros da pichação com `<animate>`
+// do próprio SVG. Nem canvas nem SMIL obedecem à regra global de
+// `prefers-reduced-motion` do CSS — quem garante que eles somem é o
+// componente, e estes testes guardam isso.
+const pecasVivas = (container) => container.querySelectorAll("animate, canvas").length;
+const arte = (container) => container.querySelector(".moldura-arte");
+describe("a moldura viva", () => {
+  const vivas = ["chama", "sombra", "orelhas"];
+  const comMenosMovimento = (sim) =>
+    vi.stubGlobal("matchMedia", (q) => ({ matches: sim && q.includes("reduce"), media: q }));
+  // o jsdom não desenha: sem isto, o canvas das molduras vivas reclama
+  // no console a cada teste. O componente já sabe desistir sem contexto.
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each(vivas)("%s parada não tem animação nenhuma", (id) => {
+    const { container } = render(<MolduraArte id={id} />);
+    expect(pecasVivas(container)).toBe(0);
+    expect(arte(container).classList.contains("moldura-viva")).toBe(false);
+  });
+
+  it.each(vivas)("%s com animar se mexe e ganha a classe de viva", (id) => {
+    comMenosMovimento(false);
+    const { container } = render(<MolduraArte id={id} animar />);
+    expect(pecasVivas(container)).toBeGreaterThan(0);
+    expect(arte(container).classList.contains("moldura-viva")).toBe(true);
+  });
+
+  it.each(vivas)("%s fica parada para quem pediu menos movimento", (id) => {
+    comMenosMovimento(true);
+    const { container } = render(<MolduraArte id={id} animar />);
+    expect(pecasVivas(container)).toBe(0);
+    expect(arte(container).classList.contains("moldura-viva")).toBe(false);
+  });
+
+  it("o Avatar repassa o pedido de animar", () => {
+    comMenosMovimento(false);
+    const { container } = render(
+      <Avatar classe="perfil-avatar" url={null} nome="Ana" moldura="chama" animarMoldura />
+    );
+    expect(container.querySelector("canvas.moldura-viva[data-moldura='chama']")).toBeTruthy();
   });
 });
 

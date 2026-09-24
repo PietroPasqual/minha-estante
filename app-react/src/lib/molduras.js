@@ -34,10 +34,14 @@ import { melhorStreak } from "./streak";
 // encolheu).
 export const MOLDURAS = [
   { id: "anel", nome: "Anel", requisito: { conquista: "primeira-pagina" } },
-  { id: "pontilhada", nome: "Pontilhada", requisito: { conquista: "colecionador" } },
+  {
+    id: "pontilhada",
+    nome: "Pontilhada",
+    requisito: { conquista: "colecionador" },
+  },
   { id: "tracejada", nome: "Tracejada", requisito: { streak: 7 } },
   { id: "anel-duplo", nome: "Joia", requisito: { conquista: "maratonista" } },
-  { id: "serrilha", nome: "Medalha", requisito: { conquista: "biblioteca" } },
+  { id: "serrilha", nome: "Janela", requisito: { conquista: "biblioteca" } },
   { id: "cantos", nome: "Cantos", requisito: { streak: 30 } },
   { id: "brilho", nome: "Neon", requisito: { conquista: "lendario" } },
   { id: "chama", nome: "Chama", requisito: { streak: 100 } },

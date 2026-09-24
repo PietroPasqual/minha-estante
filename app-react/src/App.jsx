@@ -19,6 +19,7 @@ import PortaDeEntrada from "./features/auth/PortaDeEntrada";
 import ObraForm from "./features/estante/ObraForm";
 import { adiar } from "./lib/adiado";
 import { chaveRascunhoObra } from "./lib/rascunhoObra";
+import { onboardingIniciado } from "./lib/onboarding";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Guia, da roleta, etc.
@@ -37,11 +38,13 @@ const RecomendarModal = lazy(() => adiar(() => import("./features/social/Recomen
 const HistoricoModal = lazy(() => adiar(() => import("./features/estante/HistoricoModal")));
 const LegendaModal = lazy(() => adiar(() => import("./features/estante/LegendaModal")));
 const ComentariosModal = lazy(() => adiar(() => import("./features/social/ComentariosModal")));
-const NovoPostModal = lazy(() => adiar(() => import("./features/social/NovoPostModal")));
-const RepostarModal = lazy(() => adiar(() => import("./features/social/RepostarModal")));
 const RankingModal = lazy(() => adiar(() => import("./features/social/RankingModal")));
 const DenunciarModal = lazy(() => adiar(() => import("./features/social/DenunciarModal")));
 const BloquearModal = lazy(() => adiar(() => import("./features/social/BloquearModal")));
+const RetrospectivaModal = lazy(() => adiar(() => import("./features/perfil/RetrospectivaModal")));
+const EscreverDepoimentoModal = lazy(() =>
+  adiar(() => import("./features/perfil/EscreverDepoimentoModal"))
+);
 const EstantePublica = lazy(() => adiar(() => import("./features/publica/EstantePublica")));
 const ListaPublica = lazy(() => adiar(() => import("./features/publica/ListaPublica")));
 const SessaoLeituraGlobal = lazy(() =>
@@ -53,6 +56,9 @@ const SessaoLeituraGlobal = lazy(() =>
 // pendurá-la lá dentro seria pendurá-la num componente que ainda não
 // está na tela.
 const EscolherObraFoco = lazy(() => adiar(() => import("./features/sessao/EscolherObraFoco")));
+const OnboardingInicial = lazy(() =>
+  adiar(() => import("./features/onboarding/OnboardingInicial"))
+);
 
 // ---------- Raiz ----------
 // Decide entre tela de entrada e app, e monta o que é global.
@@ -92,11 +98,15 @@ export default function App() {
   const rankingAberto = useStore((s) => s.rankingAberto);
   const legendaAberto = useStore((s) => s.legendaAberto);
   const comentandoEm = useStore((s) => s.comentandoEm);
-  const novoPostAberto = useStore((s) => s.novoPostAberto);
-  const repostarAberto = useStore((s) => s.repostarAberto);
   const denunciaAberta = useStore((s) => s.denunciaAberta);
+  const depoimentoAberto = useStore((s) => s.depoimentoAberto);
+  const retrospectivaAberta = useStore((s) => s.retrospectivaAberta);
   const sessaoLeitura = useStore((s) => s.sessaoLeitura);
   const escolhaFocoAberta = useStore((s) => s.escolhaFocoAberta);
+  const carregandoObras = useStore((s) => s.carregando);
+  const estanteVazia = useStore((s) => s.obras.length === 0);
+  const forcarOnboarding = busca.get("onboarding") === "1";
+  const mostrarOnboarding = forcarOnboarding || estanteVazia || onboardingIniciado(user?.id);
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
   // espera ver tela de login, e a maioria de quem abre nem tem conta.
@@ -130,6 +140,13 @@ export default function App() {
       <ErrorBoundary>
         <HomePage />
       </ErrorBoundary>
+      {!carregandoObras && mostrarOnboarding && (
+        <ErrorBoundary>
+          <Suspense fallback={null}>
+            <OnboardingInicial key={user.id} forcar={forcarOnboarding} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       {sessaoLeitura && (
         <ErrorBoundary aoFechar={() => useStore.getState().encerrarSessaoLeitura()}>
           <Suspense fallback={null}>
@@ -218,20 +235,31 @@ export default function App() {
               <ComentariosModal />
             </ErrorBoundary>
           )}
-          {novoPostAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharNovoPost()}>
-              <NovoPostModal />
-            </ErrorBoundary>
-          )}
-          {repostarAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharRepostar()}>
-              <RepostarModal />
-            </ErrorBoundary>
-          )}
+          {/* ---------- o compositor e o citar não são mais montados ----------
+              O feed voltou carregando só leitura (ver `TIPOS_DO_FEED` no
+              lib/feed.js), e `postou`/`repostou` deixaram de aparecer
+              nele. Montar as duas telas seria oferecer um caminho que
+              termina no vazio: a pessoa escreve, publica, e o texto não
+              aparece para ninguém.
+
+              `NovoPostModal.jsx` e `RepostarModal.jsx` continuam no
+              repositório, e `criarPost`/`repostar` continuam na loja —
+              o que saiu foi a montagem e o nome na URL (lib/rota.js).
+              Religar é devolver estas linhas. */}
           {denunciaAberta && (
             <ErrorBoundary aoFechar={() => useStore.getState().fecharDenuncia()}>
               <DenunciarModal />
               <BloquearModal />
+            </ErrorBoundary>
+          )}
+          {retrospectivaAberta && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharRetrospectiva()}>
+              <RetrospectivaModal key={retrospectivaAberta} ano={retrospectivaAberta} />
+            </ErrorBoundary>
+          )}
+          {depoimentoAberto && (
+            <ErrorBoundary aoFechar={() => useStore.getState().fecharDepoimento()}>
+              <EscreverDepoimentoModal />
             </ErrorBoundary>
           )}
         </Suspense>

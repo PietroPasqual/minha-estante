@@ -19,24 +19,24 @@ const montar = (p = {}) =>
 beforeEach(() => montar());
 afterEach(cleanup);
 
-// ---------- ícones sem nome nenhum à vista ----------
-// O texto visível saiu quando o Feed entrou e a barra virou quatro
-// botões — cabiam mal lado a lado. O Feed saiu depois (ver uiSlice.js) e
-// o texto continuou escondido; com "Em alta" a barra voltou a ter
-// quatro, e é por isso que ele não volta. O nome de cada um segue no DOM
-// (classe `sr-only`, não `display:none`) para quem usa leitor de tela.
+// ---------- os nomes ficam à vista, e agora são cinco ----------
+// O texto visível já saiu uma vez, quando o Feed entrou e a barra virou
+// quatro botões. Voltou com a conta refeita, e o Feed voltou depois dela
+// — a conta refeita de novo está no cabeçalho do componente. O nome de
+// cada um segue no DOM (classe `sr-only`, não `display:none`) para quem
+// usa leitor de tela, e agora também para o olho.
 describe("BottomNav", () => {
-  // ---------- "Em alta" em segundo, e não em terceiro ----------
-  // Pedido do dono. A ordem tem uma lógica que vale a pena não perder no
-  // próximo ajuste: os dois primeiros destinos são sobre OBRAS — a sua
-  // estante e o que descobrir —, e os dois últimos sobre PESSOAS — quem
-  // você segue e você. "Em alta" deixou de ser a lista da semana e virou
-  // a seção de descoberta inteira; uma porta desse tamanho não fica
-  // depois do Social.
-  it("mostra Estante, Em alta, Social e Perfil nessa ordem", () => {
+  // ---------- "For you" em segundo, o Feed em terceiro ----------
+  // A ordem tem uma lógica que vale a pena não perder no próximo ajuste:
+  // os dois primeiros destinos são sobre OBRAS — a sua estante e o que
+  // descobrir —, e os três últimos sobre PESSOAS — o que seus amigos
+  // leram, quem você segue e você. "For you" (era "Em alta") deixou de
+  // ser a lista da semana e virou a seção de descoberta inteira; uma
+  // porta desse tamanho não fica depois do Social.
+  it("mostra Estante, For you, Feed, Social e Perfil nessa ordem", () => {
     const { container } = render(<BottomNav />);
     const nav = [...container.querySelectorAll(".bnav-item")].map((b) => b.dataset.nav);
-    expect(nav).toEqual(["lib", "alta", "social", "perfil"]);
+    expect(nav).toEqual(["lib", "alta", "feed", "social", "perfil"]);
   });
 
   // ---------- este teste mudou de lado, e o porquê está aqui ----------
@@ -46,20 +46,27 @@ describe("BottomNav", () => {
   // cabiam lado a lado quando eram quatro".
   //
   // A conta foi refeita e não fecha: com a fonte de 10px que o CSS pede,
-  // num telefone de 320px cada item tem 78px úteis e o rótulo mais largo
-  // ("Em alta") mede 44px. Sobram 34px por item.
+  // num telefone de 320px cada item tinha 78px úteis e o rótulo mais
+  // largo media 44px. Com CINCO itens cada um fica com ~61px e o mais
+  // largo passa a ser "Estante" (~38px) — apertado, e ainda assim folga.
   //
-  // E o custo de esconder era real: o ícone de "Em alta" é um GLOBO, e
+  // E o custo de esconder era real: o ícone de "For you" é um GLOBO, e
   // globo não diz "o que está bombando no app inteiro" para ninguém.
-  // Quatro ícones mudos obrigam a decorar a ordem.
+  // Cinco ícones mudos obrigam a decorar a ordem.
   //
   // O que o teste guarda agora é o mesmo de antes por outro caminho: os
-  // quatro têm nome, na ordem certa, traduzido. O que mudou é que o nome
+  // cinco têm nome, na ordem certa, traduzido. O que mudou é que o nome
   // agora também é VISTO.
   it("cada botão diz o próprio nome, e não só para o leitor de tela", () => {
     const { container } = render(<BottomNav />);
     const textos = [...container.querySelectorAll(".bnav-txt")];
-    expect(textos.map((t) => t.textContent)).toEqual(["Estante", "Em alta", "Social", "Perfil"]);
+    expect(textos.map((t) => t.textContent)).toEqual([
+      "Estante",
+      "For you",
+      "Feed",
+      "Social",
+      "Perfil",
+    ]);
     for (const t of textos)
       expect(
         t.classList.contains("sr-only"),
@@ -98,7 +105,7 @@ describe("BottomNav", () => {
     const { container, unmount } = render(<BottomNav />);
     expect(container.querySelector(".fab")).toBeTruthy();
     unmount();
-    for (const secao of ["social", "alta", "perfil"]) {
+    for (const secao of ["feed", "social", "alta", "perfil"]) {
       montar({ secao });
       const outra = render(<BottomNav />);
       expect(outra.container.querySelector(".fab"), `o + apareceu em ${secao}`).toBeNull();
@@ -106,9 +113,10 @@ describe("BottomNav", () => {
     }
   });
 
-  // "Em alta" é sobre o app inteiro, e as abas do social são sobre os
-  // SEUS amigos. Ela esteve lá por um dia e saiu por isso.
-  it("tocar em Em alta abre a seção própria, e não o social", () => {
+  // "For you" é sobre o app inteiro, e as abas do social são sobre os
+  // SEUS amigos. Ela esteve lá por um dia e saiu por isso. O id continua
+  // "alta" — id é endereço, não redação (ver `SECOES` no lib/rota.js).
+  it("tocar em For you abre a seção própria, e não o social", () => {
     montar({ secao: "lib" });
     const { container } = render(<BottomNav />);
     fireEvent.click(container.querySelector('[data-nav="alta"]'));
@@ -133,7 +141,13 @@ describe("BottomNav", () => {
     montar({ idioma: "en" });
     const { container } = render(<BottomNav />);
     const textos = [...container.querySelectorAll(".bnav-txt")];
-    expect(textos.map((t) => t.textContent)).toEqual(["Shelf", "Trending", "Social", "Profile"]);
+    expect(textos.map((t) => t.textContent)).toEqual([
+      "Shelf",
+      "For you",
+      "Feed",
+      "Social",
+      "Profile",
+    ]);
   });
 
   // ---------- o Feed não tem porta ----------
@@ -142,13 +156,19 @@ describe("BottomNav", () => {
   // religa sem mais nada. Este teste é para isso não acontecer por
   // descuido — quem religar de propósito muda o teste junto e assume a
   // escolha (ver o porquê da saída em uiSlice.js).
-  it("nenhum botão leva ao Feed", () => {
+  // ---------- este teste era o contrário, e o porquê está aqui ----------
+  // Ele exigia que NENHUM botão levasse ao Feed: a tela tinha saído por
+  // segurança, porque a atividade de todo perfil `publico` era legível
+  // por qualquer pessoa logada.
+  //
+  // Quem fechou isso foi o banco, não a navegação — o
+  // supabase/feed-desligado.sql derrubou a política. Com o buraco
+  // fechado no lugar certo, a porta voltou, e o que este teste guarda
+  // agora é que ela LEVA a algum lugar.
+  it("tocar no Feed abre a seção do feed", () => {
+    montar({ secao: "lib" });
     const { container } = render(<BottomNav />);
-    expect(container.querySelector('[data-nav="feed"]')).toBeNull();
-
-    for (const b of container.querySelectorAll(".bnav-item")) {
-      fireEvent.click(b);
-      expect(useStore.getState().secao).not.toBe("feed");
-    }
+    fireEvent.click(container.querySelector('[data-nav="feed"]'));
+    expect(useStore.getState().secao).toBe("feed");
   });
 });

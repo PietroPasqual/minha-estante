@@ -47,6 +47,8 @@ import { inicialDe } from "../lib/helpers";
  *   cartão nasceria no meio da tela em vez de colado nele.
  * @param {string} [props.rotulo]  o nome acessível; obrigatório com `aoClicar`
  * @param {import("react").ReactNode} [props.children]  o que fica POR CIMA da foto
+ * @param {boolean} [props.animarMoldura]  a moldura se mexe (só nos avatares
+ *   grandes, onde ela é o destaque — ver MolduraArte.jsx)
  */
 export default function Avatar({
   url,
@@ -58,6 +60,7 @@ export default function Avatar({
   aoClicar = null,
   rotulo = "",
   children = null,
+  animarMoldura = false,
 }) {
   // ---------- a moldura pinta com a cor de QUEM É DONO dela ----------
   // E fica presa a este elemento, como todo o resto da personalização:
@@ -113,7 +116,7 @@ export default function Avatar({
         aria-label={rotulo}
       >
         {miolo}
-        <MolduraArte id={moldura} />
+        <MolduraArte id={moldura} animar={animarMoldura} />
         {children}
       </button>
     );
@@ -122,7 +125,7 @@ export default function Avatar({
   return (
     <span className={classes} style={acento} aria-hidden="true">
       {miolo}
-      <MolduraArte id={moldura} />
+      <MolduraArte id={moldura} animar={animarMoldura} />
       {children}
     </span>
   );

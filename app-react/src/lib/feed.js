@@ -35,6 +35,76 @@ import { trechoDaResenha } from "./resenhas";
 // Os tipos que se acumulam. Os outros nunca se juntam.
 export const AGRUPAVEIS = new Set(["adicionou", "favoritou"]);
 
+// ---------- O QUE O FEED CARREGA, e nada além disso ----------
+// O feed voltou ao app com uma regra nova, pedida pelo dono: ele mostra
+// "somente o que cada um viu ou tá vendo, sem ter post além disso".
+//
+// Esta lista é essa frase escrita em código, e ela é FECHADA:
+//
+//   iniciou    está vendo — começou a ler/assistir
+//   releu      está vendo de novo
+//   finalizou  viu — terminou
+//
+// Tudo o mais que a tabela `atividades` guarda fica de fora, e cada
+// exclusão é a mesma decisão vista de um ângulo:
+//
+//   postou     texto livre; é o "post além disso" em pessoa
+//   repostou   empresta a linha do tempo para um post livre alheio
+//   listou     é sobre uma COLEÇÃO, não sobre o que se viu
+//   avaliou    juízo sobre a obra, não o ato de vê-la
+//   resenhou   idem, e é um texto — um post com outro nome
+//   favoritou  fala de gosto
+//   adicionou  é a fila, não a leitura
+//
+// A LEITURA é filtrada em dois lugares de propósito: no `paginaDoFeed`
+// (que pede ao banco só estes tipos, para a página não vir cheia de
+// linha que seria jogada fora) e aqui, como guarda — uma página vinda de
+// cache, de um teste ou de um caminho novo não tem como contrabandear um
+// post para dentro da tela.
+export const TIPOS_DO_FEED = ["iniciou", "releu", "finalizou"];
+
+const DO_FEED = new Set(TIPOS_DO_FEED);
+
+// ---------- e o que ninguém lê também não é GRAVADO ----------
+// Na primeira versão desta regra os tipos de fora continuavam sendo
+// gravados "para o histórico" — linhas que nenhuma tela e nenhuma
+// função do banco liam, crescendo a tabela (e a fila offline) à toa.
+//
+// Agora só vai para o banco o que alguém consome:
+//
+//   iniciou, releu, finalizou  o feed (a lista acima)
+//   adicionou, avaliou         a `recalcular_em_alta()`, que monta o
+//                              For you — ela conta `iniciou`,
+//                              `finalizou`, `adicionou` e `avaliou`
+//                              (supabase/em-alta.sql). Tirar estes dois
+//                              esvaziaria a descoberta.
+//
+// `favoritou`, `resenhou`, `listou`, `postou` e `repostou` param de
+// nascer. A favorita e a resenha continuam gravadas na OBRA, e a lista
+// em `colecoes` — o que some é só o anúncio que ninguém mais via. Linhas
+// antigas desses tipos: supabase/limpar-atividades-sem-leitor.sql.
+export const TIPOS_GRAVADOS = [...TIPOS_DO_FEED, "adicionou", "avaliou"];
+
+const GRAVADOS = new Set(TIPOS_GRAVADOS);
+
+/** @param {string|null|undefined} tipo */
+export const vaiParaOBanco = (tipo) => GRAVADOS.has(tipo);
+
+/**
+ * Deixa passar só o que alguém viu ou está vendo.
+ *
+ * Roda ANTES do `agruparFeed`, e não dentro dele: agrupar é sobre
+ * VOLUME (ver o cabeçalho lá em cima) e continua valendo para quem
+ * quiser agrupar qualquer lista de eventos. Misturar as duas regras na
+ * mesma função faria uma mudança de produto — o que o feed mostra —
+ * passar a mexer numa peça que só sabe de datas e de contagem.
+ *
+ * @param {Array<{tipo?: string}|null|undefined>|null|undefined} eventos
+ */
+export function somenteLeituras(eventos) {
+  return (Array.isArray(eventos) ? eventos : []).filter((e) => e && DO_FEED.has(e.tipo));
+}
+
 // ---------- O que se publica por padrão ----------
 // A mesma lista do DEFAULT em supabase/feed-preferencias.sql, e as duas
 // concordam de propósito: quem tem `feed_tipos` nulo (perfil antigo,

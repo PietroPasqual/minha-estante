@@ -181,25 +181,21 @@ describe("o desenho da comemoração", () => {
 //
 // Nenhum teste pegou: eles conferiam o `data-nivel`, que estava certo. O
 // que faltava era perguntar se o desenho muda.
-describe("nenhum degrau é igual ao anterior", () => {
-  const aparencia = (n) => {
-    const preencher = css.match(
-      new RegExp(`\\[data-nivel="${n}"\\][^{]*\\.chama-corpo\\s*\\{\\s*fill:\\s*([^;}]+)`)
-    );
-    // o nível pode compartilhar o preenchimento com outro (a partir de
-    // certo ponto não há mais vermelho para somar) e se distinguir pelo
-    // halo — os dois entram na comparação
-    const halo = css.match(
-      new RegExp(`\\[data-nivel="${n}"\\][^{]*svg\\s*\\{\\s*filter:\\s*([^;}]+)`)
-    );
-    return `${preencher ? preencher[1].trim() : "base"} | ${halo ? halo[1].trim() : "sem halo"}`;
-  };
+//
+// Cada degrau é UM bloco `[data-nivel="N"] { … }` com todos os
+// ingredientes dele (cor, lavagem, faíscas, brasa, halo). A aparência é
+// o conteúdo do bloco; o nível 0 não tem bloco e fica com os padrões.
+const aparencia = (n) => {
+  const bloco = css.match(new RegExp(`\\[data-nivel="${n}"\\]\\s*\\{([^}]*)\\}`));
+  return bloco ? bloco[1].replace(/\s+/g, " ").trim() : "base";
+};
 
+describe("nenhum degrau é igual ao anterior", () => {
   it("os oito degraus têm oito aparências", () => {
     const vistas = [];
     for (let n = 0; n <= NIVEL_MAXIMO; n++) vistas.push(aparencia(n));
     // o nível 0 é a chama de sempre, e é isso que ele deve ser
-    expect(vistas[0]).toBe("base | sem halo");
+    expect(vistas[0]).toBe("base");
     expect(new Set(vistas).size, `degraus repetidos: ${vistas.join("  /  ")}`).toBe(
       NIVEL_MAXIMO + 1
     );
@@ -208,5 +204,26 @@ describe("nenhum degrau é igual ao anterior", () => {
   // O caso exato que escapou: o primeiro marco tem de sair do zero.
   it("o primeiro marco muda a chama", () => {
     expect(aparencia(1)).not.toBe(aparencia(0));
+  });
+});
+
+// ---------- a chama é da SEQUÊNCIA, não da paleta do perfil ----------
+// Ela usava `--acento`, que é a cor escolhida pela pessoa: quem
+// escolhia roxo ganhava chama roxa na barra e laranja no cabeçalho. A
+// chama agora lê só `--chama` (definida pelo degrau) com `--red` de
+// reserva — e `--red` é a única cor que a paleta do perfil não reescreve.
+describe("a cor da chama não depende da cor escolhida", () => {
+  it("nenhuma regra de chama acesa usa o acento do perfil", () => {
+    const regras = [...css.matchAll(/([^{}]*\.aceso[^{}]*)\{([^}]*)\}/g)].filter(([, sel]) =>
+      /chama/.test(sel)
+    );
+    expect(regras.length).toBeGreaterThan(0);
+    for (const [, sel, corpo] of regras)
+      expect(corpo, `${sel.trim()} ainda usa --acento`).not.toMatch(/--acento/);
+  });
+
+  it("todo degrau define a própria cor", () => {
+    for (let n = 1; n <= NIVEL_MAXIMO; n++)
+      expect(aparencia(n)).toContain(`--chama: var(--marco-${n})`);
   });
 });

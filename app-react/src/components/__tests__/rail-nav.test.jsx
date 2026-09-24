@@ -78,24 +78,27 @@ afterEach(() => {
 // Ela é escondida por CSS abaixo de 1200px. Em jsdom não existe layout,
 // então tudo aqui a enxerga em qualquer largura: quem responde pelo "não
 // aparece no celular" é o rail-no-pc.test.js, que lê o CSS.
-describe("o rail dá os quatro caminhos", () => {
+describe("o rail dá os cinco caminhos", () => {
   const botao = (texto) => screen.getByText(texto).closest("button");
 
-  it("Estante, Social, Em alta e Perfil aparecem", () => {
+  it("Estante, For you, Feed, Social e Perfil aparecem", () => {
     montar();
     render(<RailNav />);
     expect(screen.getByText("Estante")).toBeTruthy();
     expect(screen.getByText("Social")).toBeTruthy();
-    expect(screen.getByText("Em alta")).toBeTruthy();
+    expect(screen.getByText("For you")).toBeTruthy();
+    expect(screen.getByText("Feed")).toBeTruthy();
     expect(screen.getByText(/perfil/i)).toBeTruthy();
   });
 
   // Seção própria, e não aba do social: o número dela é sobre o app
-  // inteiro, e as abas de lá são sobre os SEUS amigos.
-  it("Em alta troca a seção para 'alta'", () => {
+  // inteiro, e as abas de lá são sobre os SEUS amigos. O rótulo virou
+  // "For you" (era "Em alta"); o id continua "alta", porque id é
+  // endereço — ver `SECOES` no lib/rota.js.
+  it("For you troca a seção para 'alta'", () => {
     montar({ secao: "lib" });
     render(<RailNav />);
-    fireEvent.click(botao("Em alta"));
+    fireEvent.click(botao("For you"));
     expect(useStore.getState().secao).toBe("alta");
   });
 
@@ -124,14 +127,16 @@ describe("o rail dá os quatro caminhos", () => {
   // O par dos testes que já existem no bottom-nav e no masthead-nav-pc:
   // o rail é a terceira porta, e é por ela que um `setSecao("feed")` de
   // volta religaria a seção sem querer. Ver uiSlice.js.
-  it("nenhum botão leva ao Feed", () => {
-    montar();
-    const { container } = render(<RailNav />);
-    expect(screen.queryByText(/feed/i)).toBeNull();
-    for (const b of container.querySelectorAll("button")) {
-      fireEvent.click(b);
-      expect(useStore.getState().secao).not.toBe("feed");
-    }
+  // ---------- este teste era o contrário ----------
+  // Ele exigia que nenhum botão levasse ao Feed, enquanto a tela estava
+  // desligada por segurança. O que fechou o buraco foi o banco
+  // (supabase/feed-desligado.sql derrubou a política que abria a
+  // atividade de todo perfil `publico`), e por isso a porta voltou.
+  it("Feed troca a seção para 'feed'", () => {
+    montar({ secao: "lib" });
+    render(<RailNav />);
+    fireEvent.click(botao("Feed"));
+    expect(useStore.getState().secao).toBe("feed");
   });
 
   // ---------- o rail e o BottomNav são a MESMA navegação ----------
@@ -147,7 +152,7 @@ describe("o rail dá os quatro caminhos", () => {
     const { container: b } = render(<BottomNav />);
     const doBottom = [...b.querySelectorAll("[data-nav]")].map((e) => e.dataset.nav);
     expect(doRail).toEqual(doBottom);
-    expect(doRail).toEqual(["lib", "alta", "social", "perfil"]);
+    expect(doRail).toEqual(["lib", "alta", "feed", "social", "perfil"]);
   });
 });
 
@@ -300,16 +305,16 @@ describe("o rodapé do rail", () => {
 
   // ---------- virou uma porta de conta, não um quarto caminho ----------
   // A área conjunta agora abre o menu pedido no desktop, mas não recebe
-  // `data-nav`: Estante, Em alta, Social e Perfil continuam sendo os
-  // únicos quatro caminhos da navegação principal.
-  it("é um único botão de conta e os caminhos continuam sendo quatro", () => {
+  // `data-nav`: Estante, For you, Feed, Social e Perfil continuam sendo
+  // os únicos cinco caminhos da navegação principal.
+  it("é um único botão de conta e os caminhos continuam sendo cinco", () => {
     montar({ streak: { atual: 13, hojeLido: true } });
     const { container } = render(<RailNav />);
     const rodape = container.querySelector(".rail-rodape");
     expect(rodape.tagName).toBe("BUTTON");
     expect(rodape.getAttribute("aria-haspopup")).toBe("menu");
     expect(rodape.getAttribute("data-nav")).toBe(null);
-    expect(container.querySelectorAll("[data-nav]")).toHaveLength(4);
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(5);
   });
 });
 
@@ -457,14 +462,14 @@ describe("os destinos secundários do rail", () => {
   });
 
   // ---------- e eles NÃO viram navegação ----------
-  // Os quatro de cima são as seções do app e carregam `data-nav` e
+  // Os cinco de cima são as seções do app e carregam `data-nav` e
   // `aria-current`. Estes são atalhos: dar-lhes o mesmo tratamento faria
-  // a coluna anunciar oito destinos de igual peso, e o teste que conta
-  // os caminhos passaria a contar oito.
-  it("os caminhos continuam sendo quatro", () => {
+  // a coluna anunciar nove destinos de igual peso, e o teste que conta
+  // os caminhos passaria a contar nove.
+  it("os caminhos continuam sendo cinco", () => {
     montar();
     const { container } = render(<RailNav />);
-    expect(container.querySelectorAll("[data-nav]")).toHaveLength(4);
+    expect(container.querySelectorAll("[data-nav]")).toHaveLength(5);
     expect(container.querySelectorAll(".rail-extra")).toHaveLength(4);
     for (const b of container.querySelectorAll(".rail-extra")) {
       expect(b.getAttribute("aria-current")).toBe(null);

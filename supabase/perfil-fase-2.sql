@@ -295,7 +295,7 @@ alter table public.perfis
 -- coluna. Ninguém é obrigado a escolher duas vezes.
 --
 -- A lista é a MESMA da `cor_destaque`, e por isso está escrita igual:
--- são as doze cores medidas do `paletaPerfil.js`, todas com contraste
+-- são as catorze cores medidas do `paletaPerfil.js`, todas com contraste
 -- conferido nos dois temas. Um seletor livre aqui entregaria cinza
 -- sobre cinza no primeiro dia.
 alter table public.perfis add column if not exists moldura_cor text;
@@ -305,7 +305,8 @@ alter table public.perfis
   add constraint perfis_moldura_cor_valida
   check (moldura_cor is null or moldura_cor in (
     'carmim', 'terracota', 'ambar', 'oliva', 'floresta', 'jade',
-    'oceano', 'anil', 'violeta', 'ameixa', 'orquidea', 'vinho'
+    'oceano', 'anil', 'violeta', 'ameixa', 'orquidea', 'vinho',
+    'preto', 'branco'
   ));
 
 

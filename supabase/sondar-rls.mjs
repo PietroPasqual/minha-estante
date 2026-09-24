@@ -219,6 +219,7 @@ const TABELAS = [
   "midias",
   "buscas",
   "em_alta",
+  "depoimentos",
 ];
 
 // As funções que PODEM ficar abertas ao visitante, porque existem para

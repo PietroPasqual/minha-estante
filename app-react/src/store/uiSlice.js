@@ -21,6 +21,7 @@
 // `toastTimer` mora aqui porque só estas duas ações mexem nele.
 
 import * as socialService from "../services/socialService";
+import { anosDisponiveis } from "../lib/anosDaRetrospectiva";
 import { escrever, ler } from "../lib/armazenamento";
 import { ABAS } from "../lib/helpers";
 import { estaArquivada } from "../lib/arquivo";
@@ -111,6 +112,9 @@ const AO_TROCAR_DE_TELA = {
   // não está mais à vista é pergunta sem contexto.
   denunciaAberta: null,
   bloqueioAberto: null,
+  // O modal de escrever depoimento é sobre o perfil que está na tela;
+  // sair dele é sair do assunto.
+  depoimentoAberto: null,
   // Mesmo caso, e com um caminho que acontece todo dia: a ficha da
   // descoberta tem um "Abrir na minha estante" que TROCA DE SEÇÃO. Sem
   // esta linha, a ficha da obra em alta continuaria aberta por cima da
@@ -156,21 +160,31 @@ export const criarUiSlice = (set, get) => ({
 
   formAberto: null, // null | obra (editar) | {} (nova)
 
-  // ---------- o Feed está desligado ----------
-  // "feed" era a porta de entrada. Saiu POR ORA, por segurança: a linha
-  // do tempo mostra a atividade de qualquer perfil `publico` (ver
-  // supabase/feed-publico.sql), e `publico` virou o padrão — ou seja,
-  // ela alcançava gente que nunca escolheu aparecer para estranhos.
+  // ---------- o Feed voltou, e o que o trouxe de volta foi o BANCO ----------
+  // "feed" era a porta de entrada e saiu por segurança: a linha do tempo
+  // mostrava a atividade de qualquer perfil `publico` (ver
+  // supabase/feed-publico.sql), e `publico` virou o padrão — ou seja, ela
+  // alcançava gente que nunca escolheu aparecer para estranhos.
   //
-  // O que saiu foi só o CAMINHO até ela: o `FeedCard` e tudo em volta
-  // continuam no repositório, sem nenhuma porta na navegação. Religar é
-  // devolver os botões e o ramo da HomePage — mas o que fecha o buraco
-  // de verdade é a política do banco, não esta linha (o comentário no
-  // topo de supabase/feed-publico.sql explica).
+  // O comentário que ficou aqui dizia, com todas as letras, que tirar a
+  // tela não fechava o buraco: "o que fecha de verdade é a política do
+  // banco, não esta linha". Foi o que aconteceu — o
+  // supabase/feed-desligado.sql derrubou a política "atividade publica e
+  // publica", e `atividades` voltou ao que o atividades.sql + o
+  // seguidores.sql definem: dono, amigos e seguidores, e nada além.
   //
-  // A estante passa a ser a entrada. "social", "alta" e "perfil" seguem
-  // iguais — "alta" entrou como seção (e não como aba do social) porque
-  // é sobre o app inteiro, e não sobre os seus amigos.
+  // Com o buraco fechado no lugar certo, a porta pôde voltar. E ela
+  // voltou menor: o feed carrega só o que cada um viu ou está vendo —
+  // sem post de texto livre e sem repost (ver `TIPOS_DO_FEED` no
+  // lib/feed.js).
+  //
+  // A ENTRADA continua sendo a estante, e isso é de propósito: o feed
+  // era a porta de entrada antes, e a estante é o que a pessoa vem
+  // fazer aqui. "social", "alta" e "perfil" seguem iguais — "alta"
+  // entrou como seção (e não como aba do social) porque é sobre o app
+  // inteiro, e não sobre os seus amigos. O rótulo dela virou "For you";
+  // o id continua "alta", porque id é endereço (ver `SECOES` no
+  // lib/rota.js).
   secao: "lib",
 
   // Aba interna do perfil. Continua fora da gramática da URL: Perfil e
@@ -207,6 +221,15 @@ export const criarUiSlice = (set, get) => ({
   // O compositor de um post LIVRE (tipo `postou`), sem obra por trás —
   // ver `criarPost` no socialSlice. Só liga/desliga; sem `info` porque,
   // ao contrário da legenda, não nasce de um evento que já aconteceu.
+  //
+  // ---------- hoje ninguém liga este interruptor ----------
+  // O feed voltou carregando só leitura, e `postou` ficou de fora
+  // (`TIPOS_DO_FEED`, no lib/feed.js). Com isso saíram as duas portas: o
+  // botão "No que você está pensando?" do FeedCard e o `?modal=post` da
+  // URL. O campo, a ação e o `NovoPostModal.jsx` continuam aqui — é o
+  // mesmo tratamento que o Feed inteiro recebeu quando FOI desligado, e
+  // pelo mesmo motivo: religar tem de ser devolver linhas, não
+  // reescrever uma tela. Vale igual para `repostarAberto`, logo abaixo.
   novoPostAberto: false,
 
   // O post que está sendo REPOSTADO com citação — mesma forma de
@@ -522,6 +545,17 @@ export const criarUiSlice = (set, get) => ({
 
   fecharStats: () => set({ statsAberto: false }),
 
+  // ---------- a retrospectiva do ano (Etapa 11) ----------
+  // Guarda o ANO, e não um booleano: em dezembro e janeiro há dois anos
+  // abertos ao mesmo tempo. Sem argumento (a URL `?modal=retrospectiva`
+  // numa aba fria) abre o mais novo dos disponíveis.
+  retrospectivaAberta: null,
+
+  abrirRetrospectiva: (ano = null) =>
+    set({ retrospectivaAberta: ano || anosDisponiveis()[0] || new Date().getFullYear() - 1 }),
+
+  fecharRetrospectiva: () => set({ retrospectivaAberta: null }),
+
   // Etapa 8: arrumar a ordem e a visibilidade dos blocos do perfil.
   abrirOrdemModulos: () => set({ ordemModulosAberta: true }),
 
@@ -680,6 +714,25 @@ export const criarUiSlice = (set, get) => ({
   abrirDenuncia: (alvo) => set({ denunciaAberta: alvo }),
 
   fecharDenuncia: () => set({ denunciaAberta: null }),
+
+  // ---------- escrever um depoimento (Etapa 10) ----------
+  // `{ donoId, nome, existente }`: o perfil em que se escreve, o nome de
+  // quem é dono dele (para o título do modal) e, na edição, a linha que
+  // já existe. O modal grava; quem redesenha a lista é o
+  // `DepoimentosCard`, avisado pelo contador abaixo.
+  abrirDepoimento: (alvo) => set({ depoimentoAberto: alvo }),
+
+  fecharDepoimento: () => set({ depoimentoAberto: null }),
+
+  // ---------- por que um contador, e não a lista na loja ----------
+  // Os depoimentos são de UM perfil por vez e vivem no cartão que os
+  // desenha (como as listas do PerfilAmigo). O modal mora fora dessa
+  // árvore (App.jsx), então precisa de um jeito de dizer "gravei" sem
+  // carregar a lista inteira para a loja. Um número que só cresce é
+  // isso: o cartão o tem como dependência do efeito e relê.
+  depoimentosVersao: 0,
+
+  marcarDepoimentosMudaram: () => set({ depoimentosVersao: get().depoimentosVersao + 1 }),
 
   abrirBloqueio: (quem) => set({ bloqueioAberto: quem }),
 

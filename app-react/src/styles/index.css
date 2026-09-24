@@ -412,7 +412,7 @@
      de cor — o `filter: grayscale(1)` de antes dependia da cor sozinha
      e ainda por cima fazia o emoji parecer imagem quebrada. */
   .streak-chama,
-  .streak-chip-mini .chama {
+  .com-chama .chama {
     display: inline-flex;
     align-items: center;
     color: rgba(var(--ink-rgb), 0.4);
@@ -462,35 +462,148 @@
      A outra exceção é o `.meta-fill`, pelo mesmo motivo. As duas estão
      na lista nomeada do `movimento-com-limite.test.js`, para serem
      decisão e não descuido. */
+  /* A cor é a da CHAMA do degrau, e não o acento do perfil: o anel é a
+     metade "quanto falta" do mesmo selo, e uma chama laranja dentro de
+     um anel roxo leria como duas coisas. Sem degrau (menos de 10 dias),
+     é o `--red` fixo — o mesmo da chama nesse ponto. */
   .anel-feito {
-    stroke: var(--acento);
+    stroke: var(--chama, var(--red));
     transition: stroke-dashoffset 0.5s var(--ease);
   }
   /* o miolo é a chama, e ela não pode disputar espaço com o traço */
   .anel-miolo { display: inline-flex; line-height: 0; }
   .streak-chip-mini .chama svg { width: 15px; height: 15px; }
   .chama-nucleo { display: none; }
+  .chama-meio,
+  .chama-brasa,
+  .chama-faisca { display: none; }
+  /* ---------- a chama NÃO segue a cor do perfil ----------
+     Ela usava `--acento`, que é a cor que a pessoa escolhe: quem
+     escolhia roxo ganhava chama roxa, e as cores dos degraus (que só o
+     cabeçalho aplicava) brigavam com isso — a mesma sequência aparecia
+     laranja em cima e roxa na barra. Agora toda chama lê `--chama`, que
+     SÓ o degrau define (ver os blocos `[data-nivel]` logo abaixo). Sem
+     degrau, é `--red`: o vermelho fixo do app, que a paleta do perfil
+     não toca (ela reescreve `--acento`, nunca `--red`). */
   .streak-chama.aceso,
-  .streak-chip-mini .chama.aceso { color: var(--acento); }
+  .com-chama .chama.aceso {
+    color: var(--chama, var(--red));
+    filter: var(--chama-halo, none);
+  }
   .streak-chama.aceso .chama-corpo,
-  .streak-chip-mini .chama.aceso .chama-corpo { fill: rgba(var(--acento-rgb), 0.2); }
+  .com-chama .chama.aceso .chama-corpo {
+    fill: color-mix(in srgb, var(--chama, var(--red)) var(--chama-lavagem, 20%), transparent);
+  }
+  /* ---------- a labareda do meio: a cor do degrau puxada para o ouro ----------
+     Metade da cor da chama, metade do `--gold` do núcleo, a 80%: é a
+     temperatura de transição, e é ela que faz a borda e o centro lerem
+     como a MESMA chama esquentando para dentro. Por sair das duas cores
+     que já existem, ela acompanha cada degrau sozinha — o laranja do
+     nível 1 vira um âmbar no meio, o azul do nível 5 vira um verde-
+     -dourado, sem uma linha a mais por degrau. */
+  .streak-chama.aceso .chama-meio,
+  .com-chama .chama.aceso .chama-meio {
+    display: inline;
+    fill: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--chama, var(--red)) 50%, var(--gold)) 80%,
+      transparent
+    );
+    stroke: none;
+  }
   .streak-chama.aceso .chama-nucleo,
-  .streak-chip-mini .chama.aceso .chama-nucleo {
+  .com-chama .chama.aceso .chama-nucleo {
     display: inline;
     fill: var(--gold);
     stroke: var(--gold);
   }
+  /* A brasa é branco-quente nos DOIS temas: é luz, não tinta, e no
+     escuro ela é justamente o que mais aparece. Sem contorno — o traço
+     dourado do núcleo em volta já a separa. */
+  .aceso .chama-brasa {
+    display: var(--chama-brasa, none);
+    fill: #FFF6DC;
+    stroke: none;
+  }
+  .aceso .chama-faisca {
+    stroke: var(--gold);
+    stroke-width: 2.4;
+  }
+  .aceso .chama-faisca.f1 { display: var(--chama-faisca-1, none); }
+  .aceso .chama-faisca.f2 { display: var(--chama-faisca-2, none); }
+  .aceso .chama-faisca.f3 { display: var(--chama-faisca-3, none); }
   /* Só na barra grande. No cabeçalho o selo fica visível o tempo todo, e
      algo pulsando ali em cima vira distração em vez de destaque.
      A regra global de `prefers-reduced-motion` no fim deste arquivo
      desliga isto para quem pediu menos movimento. */
+  /* ---------- oscila da base, em vez de inchar do meio ----------
+     Era um `scale(1.08)` uniforme a partir de 70% da altura: a chama
+     inteira inflava e desinflava, que é o gesto de um coração e não de
+     fogo. Agora ela cresce mais para CIMA do que para os lados e pende
+     um pouco para cada lado, presa pela base (a origem desceu para 92%)
+     — o mesmo laço, o mesmo nome e os mesmos 2,6s, só um desenho de
+     movimento que lê como labareda. A amplitude continua pequena: é a
+     barra grande, e ela não pode competir com o número ao lado. */
+  /* `ease-in-out` e não o `--ease` do app: o `--ease` é de RESPOSTA
+     (sai rápido, freia no fim), e num laço ele dava um tranco a cada
+     volta, bem na emenda do 100% com o 0%. Aqui não há começo nem fim.
+
+     O brilho quente embaixo (`drop-shadow` dourado) respira junto com a
+     oscilação: é o que faz a chama parecer dar luz, e não só mexer. Ele
+     fica no MESMO keyframe para ser uma animação só, e não duas
+     brigando pelo mesmo `svg`. */
   .streak-chama.aceso svg {
-    transform-origin: 50% 70%;
-    animation: chama-pulsa 2.6s var(--ease) infinite;
+    transform-origin: 50% 92%;
+    animation: chama-pulsa 2.6s ease-in-out infinite;
+    overflow: visible;
   }
   @keyframes chama-pulsa {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.08); }
+    0%, 100% {
+      transform: scale(1, 1) rotate(0deg);
+      filter: drop-shadow(0 0 1px color-mix(in srgb, var(--gold) 25%, transparent));
+    }
+    30% {
+      transform: scale(1.03, 1.08) rotate(-2.5deg);
+      filter: drop-shadow(0 -1px 4px color-mix(in srgb, var(--gold) 55%, transparent));
+    }
+    55% {
+      transform: scale(1.05, 1.04) rotate(0.5deg);
+      filter: drop-shadow(0 0 2px color-mix(in srgb, var(--gold) 35%, transparent));
+    }
+    80% {
+      transform: scale(1.02, 1.07) rotate(2deg);
+      filter: drop-shadow(0 -1px 4px color-mix(in srgb, var(--gold) 50%, transparent));
+    }
+  }
+  /* ---------- o núcleo tremula no ritmo DELE ----------
+     Com o núcleo preso ao corpo, a chama inteira se mexia como uma peça
+     só — um adesivo balançando. Fogo de verdade tem o miolo mais agitado
+     que a borda. Então o núcleo ganha o próprio laço, mais curto (1,7s
+     contra 2,6s): como os dois tempos não se dividem, a combinação só
+     se repete a cada ~44s, e o olho não pega o padrão.
+
+     `transform-box: fill-box` faz a origem ser a base do NÚCLEO, e não
+     a do desenho inteiro — sem ele, o `transform-origin` em % mediria
+     contra o viewBox e o miolo escorregaria para fora do corpo. */
+  .streak-chama.aceso .chama-nucleo {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: chama-nucleo 1.7s ease-in-out infinite;
+  }
+  /* A labareda do meio usa o MESMO laço do núcleo (não é um terceiro
+     laço — ver movimento-com-limite.test.js), num período entre os dois
+     (2,1s) e começando adiantada: três camadas em três ritmos, que é o
+     que tira a cara de desenho balançando inteiro. */
+  .streak-chama.aceso .chama-meio {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: chama-nucleo 2.1s ease-in-out -0.7s infinite;
+  }
+  @keyframes chama-nucleo {
+    0%, 100% { transform: scale(1, 1); }
+    25% { transform: scale(0.92, 1.12) translateX(-2%); }
+    50% { transform: scale(1.04, 0.94); }
+    75% { transform: scale(0.95, 1.08) translateX(2%); }
   }
   /* ---------- a chama esquenta com o tempo ----------
      Pedido: variação por faixa, na escada 10 / 25 / 50 / 100 / 200 /
@@ -523,39 +636,89 @@
      saíam idênticos. O primeiro marco — o que mais importa para quem
      está começando — não mudava nada na tela. Há um teste que compara
      degrau a degrau para isso não voltar. */
-  .streak-chip-mini[data-nivel="1"] .chama.aceso { color: var(--marco-1); }
-  .streak-chip-mini[data-nivel="2"] .chama.aceso { color: var(--marco-2); }
-  .streak-chip-mini[data-nivel="3"] .chama.aceso { color: var(--marco-3); }
-  .streak-chip-mini[data-nivel="4"] .chama.aceso { color: var(--marco-4); }
-  .streak-chip-mini[data-nivel="5"] .chama.aceso { color: var(--marco-5); }
-  .streak-chip-mini[data-nivel="6"] .chama.aceso { color: var(--marco-6); }
-  .streak-chip-mini[data-nivel="7"] .chama.aceso { color: var(--marco-7); }
-  .streak-chip-mini[data-nivel="8"] .chama.aceso { color: var(--marco-8); }
+  /* ---------- um bloco por degrau, e tudo do degrau dentro dele ----------
+     Cada chama do app (barra, cabeçalho, rail, coluna lateral) lê as
+     mesmas variáveis, e é o CONTÊINER com `data-nivel` que as define.
+     Os quatro contêineres levam a classe `com-chama`, e é só ela que o
+     CSS nomeia: listar `.rail-streak` aqui em cima vazaria regra do rail
+     para o celular, onde ele não existe (ver rail-no-pc.test.js).
+     Um degrau é, então, uma lista de ingredientes num lugar só — e a
+     chama que ainda não chegou a nenhum marco (nível 0) não tem bloco:
+     fica com os padrões das regras acima (vermelho, 20%, nada aceso).
 
-  /* `color-mix` e não oito `rgba` escritos à mão: a lavagem é sempre a
-     mesma proporção da cor do degrau, e escrever o valor duas vezes por
-     degrau (uma no contorno, outra no miolo) é a duplicata que sempre
-     acaba divergindo. */
-  .streak-chip-mini[data-nivel="1"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-1) 30%, transparent); }
-  .streak-chip-mini[data-nivel="2"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-2) 32%, transparent); }
-  .streak-chip-mini[data-nivel="3"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-3) 34%, transparent); }
-  .streak-chip-mini[data-nivel="4"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-4) 36%, transparent); }
-  .streak-chip-mini[data-nivel="5"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-5) 40%, transparent); }
-  .streak-chip-mini[data-nivel="6"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-6) 45%, transparent); }
-  .streak-chip-mini[data-nivel="7"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-7) 52%, transparent); }
-  .streak-chip-mini[data-nivel="8"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-8) 60%, transparent); }
+     O que cada degrau SOMA ao anterior, para a sequência longa se ver
+     de longe e não só pela cor:
 
-  /* O halo continua sendo o que cresce nos degraus altos, agora na cor
-     do degrau. É `drop-shadow` e não `box-shadow` porque acompanha o
-     contorno do desenho, e não a caixa do elemento. */
-  .streak-chip-mini[data-nivel="6"] .chama.aceso svg {
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--marco-6) 60%, transparent));
+       1  10 dias    cor própria, miolo mais cheio
+       2  25         miolo mais cheio
+       3  50         + a primeira faísca
+       4  100        + a segunda faísca
+       5  200        + a brasa branca no centro do núcleo
+       6  400        + a terceira faísca e um halo na cor do degrau
+       7  800        halo maior
+       8  1600       halo maior ainda, e o miolo mais denso de todos
+
+     A lavagem sobe de 30% a 60% em passos que o olho separa; a cor sai
+     de `--marco-N`, que tem valor próprio por tema (calculado contra o
+     fundo — ver o cabeçalho dos tokens). `--chama-halo` é o filtro
+     inteiro e não só o raio: nível sem halo não carrega filtro nenhum,
+     em vez de um `drop-shadow` de raio zero que ainda custaria pintura.
+
+     A barra grande anima o `filter` do SVG (o brilho dourado do laço), e
+     é por isso que o halo mora no CONTÊINER da chama e não no `svg`: os
+     dois filtros ficam em elementos diferentes e não se apagam. */
+  .com-chama[data-nivel="1"] {
+    --chama: var(--marco-1);
+    --chama-lavagem: 30%;
   }
-  .streak-chip-mini[data-nivel="7"] .chama.aceso svg {
-    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--marco-7) 70%, transparent));
+  .com-chama[data-nivel="2"] {
+    --chama: var(--marco-2);
+    --chama-lavagem: 34%;
   }
-  .streak-chip-mini[data-nivel="8"] .chama.aceso svg {
-    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--marco-8) 85%, transparent));
+  .com-chama[data-nivel="3"] {
+    --chama: var(--marco-3);
+    --chama-lavagem: 38%;
+    --chama-faisca-1: inline;
+  }
+  .com-chama[data-nivel="4"] {
+    --chama: var(--marco-4);
+    --chama-lavagem: 42%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+  }
+  .com-chama[data-nivel="5"] {
+    --chama: var(--marco-5);
+    --chama-lavagem: 46%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+    --chama-brasa: inline;
+  }
+  .com-chama[data-nivel="6"] {
+    --chama: var(--marco-6);
+    --chama-lavagem: 50%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+    --chama-faisca-3: inline;
+    --chama-brasa: inline;
+    --chama-halo: drop-shadow(0 0 3px color-mix(in srgb, var(--marco-6) 60%, transparent));
+  }
+  .com-chama[data-nivel="7"] {
+    --chama: var(--marco-7);
+    --chama-lavagem: 55%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+    --chama-faisca-3: inline;
+    --chama-brasa: inline;
+    --chama-halo: drop-shadow(0 0 5px color-mix(in srgb, var(--marco-7) 70%, transparent));
+  }
+  .com-chama[data-nivel="8"] {
+    --chama: var(--marco-8);
+    --chama-lavagem: 60%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+    --chama-faisca-3: inline;
+    --chama-brasa: inline;
+    --chama-halo: drop-shadow(0 0 7px color-mix(in srgb, var(--marco-8) 85%, transparent));
   }
 
   /* ---------- e comemora ao CRUZAR o degrau ----------
@@ -565,23 +728,44 @@
      último comemorado; aqui só há o desenho.
 
      Uma vez só (`forwards`, sem `infinite`): é festa, não estado. */
+  /* ---------- quem comemora é a CHAMA, e o selo só acompanha ----------
+     Antes o selo inteiro crescia 28% e girava 4°: numa pílula com número
+     dentro, isso lia como "o botão tremeu", e a chama — o assunto — só
+     ganhava um brilho parado. Agora a divisão é a de um bom
+     personagem: o selo dá um pulinho curto (sobe 3px e assenta), e a
+     chama LABAREDA — estica da base para cima quase o dobro, com o
+     brilho dourado no pico, e volta balançando até parar.
+
+     A origem na base (92%) é a mesma do laço da barra grande: a chama
+     sempre cresce a partir de onde está "queimando", nunca do meio. */
   .streak-chip-mini.comemora {
-    animation: marco-pulo 1.1s var(--ease) 1;
+    animation: marco-pulo 0.9s var(--ease) 1;
   }
   .streak-chip-mini.comemora .chama svg {
-    animation: marco-brilho 1.1s var(--ease) 1;
+    transform-origin: 50% 92%;
+    overflow: visible;
+    animation: marco-brilho 1.2s ease-out 1;
   }
   @keyframes marco-pulo {
-    0% { transform: scale(1); }
-    22% { transform: scale(1.28) rotate(-4deg); }
-    45% { transform: scale(0.96) rotate(2deg); }
-    70% { transform: scale(1.1) rotate(-1deg); }
-    100% { transform: scale(1); }
+    0% { transform: translateY(0) scale(1); }
+    20% { transform: translateY(-3px) scale(1.06); }
+    45% { transform: translateY(0) scale(0.98); }
+    70% { transform: translateY(-1px) scale(1.02); }
+    100% { transform: translateY(0) scale(1); }
   }
   @keyframes marco-brilho {
-    0% { filter: none; }
-    35% { filter: drop-shadow(0 0 10px var(--gold)) brightness(1.5); }
-    100% { filter: none; }
+    0% { transform: scale(1, 1) rotate(0deg); filter: none; }
+    18% {
+      transform: scale(1.18, 1.6) rotate(-4deg);
+      filter: drop-shadow(0 -2px 7px var(--gold)) brightness(1.35);
+    }
+    40% {
+      transform: scale(0.94, 0.88) rotate(3deg);
+      filter: drop-shadow(0 0 4px color-mix(in srgb, var(--gold) 60%, transparent));
+    }
+    62% { transform: scale(1.06, 1.18) rotate(-1.5deg); }
+    82% { transform: scale(0.99, 0.97) rotate(0.5deg); }
+    100% { transform: scale(1, 1) rotate(0deg); filter: none; }
   }
 
   .streak-num { font-size: 1.6rem; line-height: 1; color: var(--acento); }
@@ -4598,11 +4782,12 @@
      do mesmo tamanho, em vez de 1 + 2 por acaso. */
   .chips.grade-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* ---------- e a de TRÊS, pela mesma razão ----------
-     As doze cores da paleta mais o "Sem cor" são treze: em fileira livre
-     o décimo terceiro sobrava sozinho numa linha, encostado à esquerda,
-     lendo como um botão esquecido. Em três colunas as doze fecham quatro
-     linhas exatas e o "Sem cor" atravessa — 12 + 1 de propósito, como o
-     2 + 1 da grade de duas logo acima. */
+     Em fileira livre, o último botão de um grupo sobrava sozinho numa
+     linha, encostado à esquerda, lendo como um botão esquecido. Em três
+     colunas os grupos fecham linhas exatas: as catorze cores da paleta
+     mais o "Sem cor" são quinze, cinco linhas de três. Quando a conta
+     não fecha, o último atravessa a linha (`ultimo-largo`, logo
+     abaixo). */
   .chips.grade-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .chips.grade-3 .chip { justify-content: center; text-align: center; }
   /* ---------- o "atravessa" virou pedido, e não sorte de ser o último ----------
@@ -5926,6 +6111,28 @@
        do `<svg>` sem isto em alguns casos de `position: absolute`. */
     overflow: visible;
   }
+  /* ---------- o fio das molduras pretas e brancas ----------
+     Com a cor Preto, a moldura é preta de verdade nos dois temas — e
+     preto em cima do cartão escuro some. `--moldura-halo` é um fio fino
+     da cor oposta em volta do desenho (ver `estiloDeAcento`): no fundo
+     claro ele nem aparece, no escuro ele é a borda. O Branco, ao
+     contrário. Nas outras cores a variável não existe e o filtro não
+     vale.
+
+     Só nas molduras de LINHA. A Chama, a Sombra e a Orelhas têm cor e
+     contorno próprios (o fogo, a fumaça violeta, a sombra do spray), e
+     um fio em volta delas desenharia uma auréola que não é delas. */
+  .moldura-arte:not([data-moldura="chama"]):not([data-moldura="sombra"]):not([data-moldura="orelhas"]) {
+    filter: var(--moldura-halo);
+  }
+  /* ---------- a Chama e a Sombra vivas ----------
+     Não passam por aqui. No avatar do perfil, no de um amigo e na
+     amostra escolhida nas Configurações, as duas são fogo e fumaça
+     redesenhados quadro a quadro num `<canvas>` com a mesma classe
+     (components/MolduraChamaViva.jsx e MolduraSombraViva.jsx), e o
+     MolduraArte só os monta quando a pessoa não pediu menos movimento.
+     Antes a Chama trocava três poses de SVG por CSS aqui, e o dono achou
+     o movimento duro perto da referência. */
 
   /* ---------- Feed: aqui, e não em perfil.css ---------- */
   /* Morava com o resto do Diário porque o Feed nasceu como cartão do
@@ -6115,9 +6322,11 @@
   .feed-post.releu { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
 
   .feed-acao.on { color: var(--acento); }
-  /* Vermelho já é "curtido" — repostado usa verde, a mesma cor que o
-     resto do app usa para "concluído/positivo" (ver .chip.on.c-finalizado). */
-  .feed-acao-repost.on { color: var(--green); }
+  /* Havia aqui um `.feed-acao-repost.on` em verde — vermelho já é
+     "curtido", e repostado pegava a cor de "concluído/positivo". Saiu
+     com o botão: o feed não carrega mais `repostou` (ver
+     `TIPOS_DO_FEED` no lib/feed.js), e uma regra órfã no index.css pesa
+     para TODO MUNDO, inclusive para quem nunca abre o social. */
 
   @media (max-width: 559px) {
     .desktop-only { display: none !important; }
@@ -7673,7 +7882,6 @@
   }
   .ctx-streak .chama { display: inline-flex; color: rgba(var(--ink-rgb), 0.4); }
   .ctx-streak .chama svg { width: 18px; height: 18px; }
-  .ctx-streak .chama.aceso { color: var(--acento); }
 
   /* ================================================================
      A faixa do meio: 560 a 1199px

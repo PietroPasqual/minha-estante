@@ -14,9 +14,22 @@ import {
 // banco noutra, e é justamente por isso que as duas listas divergem sem
 // ninguém ver.
 const sql = readFileSync(resolve(process.cwd(), "..", "supabase", "denuncias.sql"), "utf8");
+// ---------- o check de tipo foi REESCRITO depois ----------
+// O `depoimentos.sql` derruba o `denuncias_tipo_alvo_check` e o recria
+// com o tipo novo — é o único jeito de acrescentar um valor a um CHECK
+// sem editar um arquivo que já rodou em produção. Então o check que
+// VALE é o do arquivo mais novo, e é dele que a lista de tipos sai; o
+// de motivo continua só no denuncias.sql.
+const sqlDepoimentos = readFileSync(
+  resolve(process.cwd(), "..", "supabase", "depoimentos.sql"),
+  "utf8"
+);
 
 const dentroDoCheck = (nome) => {
-  const m = sql.match(new RegExp(`denuncias_${nome}_check check \\(\\s*${nome} in \\(([^)]*)\\)`));
+  const fonte = nome === "tipo_alvo" ? sqlDepoimentos : sql;
+  const m = fonte.match(
+    new RegExp(`denuncias_${nome}_check check \\(\\s*${nome} in \\(([^)]*)\\)`)
+  );
   if (!m) return null;
   return m[1].split(",").map((v) => v.trim().replace(/^'|'$/g, ""));
 };

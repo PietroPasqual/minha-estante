@@ -17,8 +17,9 @@ import { adiar } from "../lib/adiado";
 import { estiloDeAcento } from "../lib/paletaPerfil";
 
 // ---------- as outras seções são baixadas quando abertas ----------
-// Social, Em alta, Perfil e as telas de amigo só pesam quando alguém as
-// abre (o Suspense segura por um instante, uma vez por visita).
+// Feed, Social, For you, Perfil e as telas de amigo só pesam quando
+// alguém as abre (o Suspense segura por um instante, uma vez por
+// visita).
 //
 // Medido no build: o JS inicial caiu de 249,5 kB para 186,1 kB (80,3 →
 // 62,0 gzip) e o CSS de 94,0 para 81,0 kB (18,2 → 16,3 gzip). O CSS cai
@@ -31,9 +32,13 @@ import { estiloDeAcento } from "../lib/paletaPerfil";
 // A estante NÃO entra: é a seção mais pesada e agora também a de
 // entrada, então adiá-la só trocaria uma espera por outra.
 //
-// O `FeedCard` era o quinto adiado daqui. Saiu por segurança — o porquê
-// está em uiSlice.js, junto do `secao`. O arquivo continua no
-// repositório: religar é devolver esta linha e o ramo lá embaixo.
+// O `FeedCard` voltou a ser o quinto adiado daqui. Ele esteve fora por
+// segurança, e quem fechou o buraco foi o BANCO — o
+// supabase/feed-desligado.sql derrubou a política que abria a atividade
+// de todo perfil `publico`. Com ela fora, a plateia do feed é a que a
+// RLS já permitia: você, seus amigos e quem você segue. O porquê inteiro
+// está no cabeçalho do FeedCard.jsx.
+const FeedCard = lazy(() => adiar(() => import("../features/social/FeedCard")));
 const Social = lazy(() => adiar(() => import("../features/social/Social")));
 const EmAlta = lazy(() => adiar(() => import("../features/alta/EmAlta")));
 const EstanteAmigo = lazy(() => adiar(() => import("../features/social/EstanteAmigo")));
@@ -278,6 +283,8 @@ export default function HomePage() {
             <Social />
           ) : secao === "alta" ? (
             <EmAlta />
+          ) : secao === "feed" ? (
+            <FeedCard />
           ) : (
             <>
               {/* ---------- o título que só o leitor de tela recebe ----------

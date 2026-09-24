@@ -55,7 +55,7 @@ export const CATEGORIAS = [
     painel: "aparencia",
     icone: IconBrilho,
     titulo: "Aparência",
-    descricao: "Tema claro ou escuro. Anotações no card da estante.",
+    descricao: "Tema, cards e organização do perfil.",
   },
   {
     painel: "dados",
