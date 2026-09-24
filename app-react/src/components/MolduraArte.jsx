@@ -716,6 +716,383 @@ const PICHACAO = [
   [152, 1],
 ].map(([semente, forca]) => quadroDaPichacao(semente, forca));
 
+// ---------- o rabisco (Tracejada) ----------
+// Referência: o "Sketched Memory" da Steam, estudado quadro a quadro — 8
+// desenhos a 100 ms, e de um para o outro METADE dos pixels muda. Não é
+// um quadro tremendo: é o quadro desenhado de novo a cada quadro, como o
+// lápis de desenho animado. O que ele tem, e a versão anterior não:
+//
+//   um traço PRINCIPAL grosso por lado, de marcador, que afina nas pontas
+//     e passa do canto (a linha de cima começa antes da de baixo);
+//   passadas secundárias mais finas, um pouco fora do lugar, que não vão
+//     de ponta a ponta — o desenho de quem refaz a linha;
+//   um fio de cabelo solto ao lado de cada lado;
+//   e, de vez em quando, uma marca perdida: um arquinho por dentro, um
+//     risco curto num canto.
+//
+// A cor é a da moldura (preto, com a cor Preto — igual à referência).
+// O quadro 0 é o da moldura parada, e mexe menos.
+
+// [x0, y0, x1, y1] de cada lado: o eixo do traço, sobre a borda da foto.
+const LADOS_DO_RABISCO = [
+  [-1.6, -1.6, 101.6, -1.6],
+  [101.6, -1.6, 101.6, 101.6],
+  [101.6, 101.6, -1.6, 101.6],
+  [-1.6, 101.6, -1.6, -1.6],
+];
+
+/** Um quadro do rabisco (ver acima). */
+function quadroDoRabisco(semente, forca) {
+  const rnd = sorteio(semente);
+  const sorte = (quanto) => (rnd() - 0.5) * 2 * quanto * forca;
+  const entre = (a, b) => a + rnd() * (b - a);
+  let grossos = "";
+  let fios = "";
+  for (const [x0, y0, x1, y1] of LADOS_DO_RABISCO) {
+    const L = Math.hypot(x1 - x0, y1 - y0);
+    const [ux, uy] = [(x1 - x0) / L, (y1 - y0) / L];
+    const [nx, ny] = [-uy, ux];
+    // um ponto do lado: `t` ao longo (0 a L), `d` para fora da linha
+    const em = (t, d) => [x0 + ux * t + nx * d, y0 + uy * t + ny * d];
+
+    // o traço principal: passa do canto dos dois lados, serpenteia pouco
+    // ponta quase reta: afinando até 1,3 a ponta virava um espinho
+    // comprido passando do canto, e a referência termina rombuda
+    const antes = 1.5 + entre(0, 2.5) * forca;
+    const alem = 1.5 + entre(0, 2.5) * forca;
+    const perfil = [2, 2.4, 2.6, 2.4, 2.1];
+    // à mão, a linha nunca sai reta: as pontas saem do eixo para lados
+    // diferentes (o lado todo inclina) e o meio embarriga. Com o desvio
+    // pequeno da primeira versão o quadro lia como feito de régua.
+    const desvioIni = sorte(2.2);
+    const desvioFim = sorte(2.2);
+    const barriga = sorte(1.6);
+    const principal = perfil.map((w, i) => {
+      const u = i / (perfil.length - 1);
+      const t = -antes + (L + antes + alem) * u;
+      const d = desvioIni * (1 - u) + desvioFim * u + barriga * Math.sin(Math.PI * u) + sorte(0.4);
+      const [x, y] = em(t, d);
+      return [x, y, w * (1 + sorte(0.15))];
+    });
+    grossos += ` ${pincelada(principal)}`;
+
+    // os companheiros: um ou dois traços COLADOS no principal, meio
+    // desencontrados dele. É o que faz a linha da referência ser um feixe
+    // grosso e irregular, e não uma linha limpa — e é a parte do desenho
+    // que mais muda de um quadro para o outro.
+    const companheiros = 1 + Math.floor(rnd() * 2);
+    for (let k = 0; k < companheiros; k++) {
+      const comp = L * entre(0.45, 0.95);
+      const ini = entre(-antes, L - comp + alem);
+      const d0 = desvioIni + sorte(0.9) + (rnd() < 0.5 ? -1 : 1) * entre(0.5, 1.2);
+      const d1 = desvioFim + sorte(0.9) + (rnd() < 0.5 ? -1 : 1) * entre(0.5, 1.2);
+      const larg = entre(1.1, 1.8);
+      grossos += ` ${pincelada([
+        [...em(ini, d0), larg * 0.6],
+        [...em(ini + comp / 2, (d0 + d1) / 2 + barriga), larg],
+        [...em(ini + comp, d1), larg * 0.6],
+      ])}`;
+    }
+
+    // as passadas secundárias: FINAS e afastadas do eixo, com um vão até
+    // o traço principal — grossas e coladas, elas engordavam o principal
+    // em vez de parecer outra passada do lápis
+    for (let k = 0; k < 3; k++) {
+      const lado = rnd() < 0.5 ? -1 : 1;
+      const comp = L * entre(0.3, 0.8);
+      const ini = entre(-4, L - comp + 4);
+      const d0 = lado * entre(2.1, 3.2);
+      // a passada abre em leque: uma ponta perto do eixo, a outra longe
+      const d1 = d0 + lado * entre(-0.4, 1.8) * forca;
+      const larg = entre(0.5, 0.9);
+      grossos += ` ${pincelada([
+        [...em(ini, d0), larg * 0.5],
+        [...em(ini + comp / 2, (d0 + d1) / 2), larg],
+        [...em(ini + comp, d1), larg * 0.5],
+      ])}`;
+    }
+
+    // o fio de cabelo, solto ao lado
+    const lado = rnd() < 0.5 ? -1 : 1;
+    const comp = L * entre(0.4, 0.9);
+    const ini = entre(-6, L - comp + 6);
+    const d = lado * entre(2.4, 4.2);
+    const [a, b] = [em(ini, d), em(ini + comp, d + sorte(1.5))];
+    fios += `M ${r1(a[0])} ${r1(a[1])} L ${r1(b[0])} ${r1(b[1])} `;
+  }
+
+  // as marcas perdidas: de nenhuma a três por quadro
+  const marcas = Math.floor(entre(0, 3.99) * Math.min(1, forca + 0.4));
+  for (let m = 0; m < marcas; m++) {
+    const [x0, y0, x1, y1] = LADOS_DO_RABISCO[Math.floor(rnd() * 4)];
+    const L = Math.hypot(x1 - x0, y1 - y0);
+    const [ux, uy] = [(x1 - x0) / L, (y1 - y0) / L];
+    const [nx, ny] = [-uy, ux];
+    const t = entre(0.1, 0.9) * L;
+    if (rnd() < 0.5) {
+      // um arquinho por dentro do quadro, como o "(" da referência. A
+      // normal aponta para DENTRO (os lados correm no sentido horário),
+      // então "por dentro" é distância positiva.
+      const d = entre(5, 9);
+      const [ax, ay] = [x0 + ux * t + nx * d, y0 + uy * t + ny * d];
+      const r = entre(2.5, 4.5);
+      fios += `M ${r1(ax - ux * r)} ${r1(ay - uy * r)} Q ${r1(ax - nx * r * 0.9)} ${r1(ay - ny * r * 0.9)} ${r1(ax + ux * r)} ${r1(ay + uy * r)} `;
+    } else {
+      // um risco curto atravessando a linha, meio torto
+      const [cx, cy] = [x0 + ux * t, y0 + uy * t];
+      const g = entre(-0.5, 0.5);
+      const c = entre(3, 6);
+      fios += `M ${r1(cx - (nx + ux * g) * c)} ${r1(cy - (ny + uy * g) * c)} L ${r1(cx + (nx + ux * g) * c * 0.6)} ${r1(cy + (ny + uy * g) * c * 0.6)} `;
+    }
+  }
+  return { grossos: grossos.trim(), fios: fios.trim() };
+}
+const RABISCO = [211, 223, 239, 251, 263, 277, 289, 307].map((semente, i) =>
+  quadroDoRabisco(semente, i === 0 ? 0.4 : 1)
+);
+
+// ---------- o céu (Cantos) ----------
+// Referência: o "Starfield Grav Wave" da Steam (Starfield), estudado
+// quadro a quadro — 111 quadros a 20 ms. Três coisas: quatro cantoneiras
+// FINAS em L, um campo de estrelas miúdas, e a "onda gravitacional": um
+// feixe de curvas de nível, como mapa topográfico, que atravessa a
+// imagem da direita para a esquerda e some. A versão anterior era o
+// oposto — cantoneiras grossas de armadura, e nada entre elas.
+
+// As estrelas: quase todas em volta da foto. Por cima dela, poucas,
+// fracas e só na beirada — no meio fica o rosto, e um pontinho claro num
+// rosto lê como sujeira na tela (a mesma decisão das brasas da Chama).
+const ESTRELAS = (() => {
+  const rnd = sorteio(71);
+  const lista = [];
+  for (let i = 0; i < 90 && lista.length < 34; i++) {
+    const x = -15 + rnd() * 130;
+    const y = -15 + rnd() * 130;
+    const naFoto = x > 1 && x < 99 && y > 1 && y < 99;
+    const noMeio = x > 20 && x < 80 && y > 20 && y < 80;
+    if (noMeio || (naFoto && rnd() < 0.55)) continue;
+    lista.push({
+      x: r1(x),
+      y: r1(y),
+      r: r1(0.35 + rnd() ** 3 * 1.1),
+      brilho: naFoto ? 0.45 : r1(0.55 + rnd() * 0.45),
+      // umas piscam, cada uma no seu ritmo
+      pisca: rnd() < 0.4,
+      dur: r1(1.3 + rnd() * 1.9),
+      atraso: r1(-rnd() * 3),
+    });
+  }
+  return lista;
+})();
+
+// A onda: um mapa topográfico de verdade. Uma "altitude" lisa sobre o
+// quadro (quatro morros e uma ondulação por baixo) e as curvas de nível
+// dela, traçadas por marching squares. A primeira versão desenhava anéis
+// soltos em volta de três picos, e a referência é um mapa DENSO de
+// linhas que correm por tudo — e curva de nível traçada de um relevo
+// nunca se cruza, que é o que deixa o desenho limpo mesmo cheio.
+// Só é calculada quando uma Cantos VIVA aparece (a parada não tem onda),
+// e uma vez só.
+let ondaPronta = null;
+function onda() {
+  if (ondaPronta) return ondaPronta;
+  const MORROS = [
+    [74, 22, 1, 16],
+    [24, 66, 0.9, 18],
+    [92, 90, 0.7, 12],
+    [40, 12, -0.6, 14],
+  ];
+  const altura = (x, y) =>
+    MORROS.reduce(
+      (h, [cx, cy, a, sd]) => h + a * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * sd * sd)),
+      0.18 * Math.sin(x * 0.06 + 1.1) * Math.cos(y * 0.05 - 0.4)
+    );
+  const N = 46;
+  const x0 = -8;
+  const passo = 116 / N;
+  const h = [];
+  for (let j = 0; j <= N; j++) {
+    h.push([]);
+    for (let i = 0; i <= N; i++) h[j].push(altura(x0 + i * passo, x0 + j * passo));
+  }
+  // Cada corte cai numa aresta da grade, e a aresta é o que emenda um
+  // pedaço de linha no do vizinho: o número dela serve de chave.
+  const horizontal = (i, j) => (j * (N + 1) + i) * 2;
+  const vertical = (i, j) => (j * (N + 1) + i) * 2 + 1;
+  const niveis = [-0.45, -0.3, -0.15, 0.05, 0.18, 0.3, 0.42, 0.54, 0.66, 0.78, 0.9];
+  let d = "";
+  for (const nivel of niveis) {
+    // os pedaços deste nível, célula a célula: [aresta, ponto] × 2
+    const pedacos = [];
+    const pontas = new Map();
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        const c = [h[j][i], h[j][i + 1], h[j + 1][i + 1], h[j + 1][i]];
+        // quase toda célula fica inteira de um lado do nível: pula cedo
+        const abaixo = c.filter((v) => v < nivel).length;
+        if (abaixo === 0 || abaixo === 4) continue;
+        const P = [
+          [i, j],
+          [i + 1, j],
+          [i + 1, j + 1],
+          [i, j + 1],
+        ];
+        const arestas = [
+          horizontal(i, j),
+          vertical(i + 1, j),
+          horizontal(i, j + 1),
+          vertical(i, j),
+        ];
+        const cortes = [];
+        for (let k = 0; k < 4; k++) {
+          const a = c[k];
+          const b = c[(k + 1) % 4];
+          if (a < nivel !== b < nivel) {
+            const t = (nivel - a) / (b - a);
+            const [pa, pb] = [P[k], P[(k + 1) % 4]];
+            cortes.push([
+              arestas[k],
+              [
+                x0 + (pa[0] + (pb[0] - pa[0]) * t) * passo,
+                x0 + (pa[1] + (pb[1] - pa[1]) * t) * passo,
+              ],
+            ]);
+          }
+        }
+        for (let k = 0; k + 1 < cortes.length; k += 2) {
+          const n = pedacos.push([cortes[k], cortes[k + 1]]) - 1;
+          for (const [aresta] of pedacos[n]) {
+            if (!pontas.has(aresta)) pontas.set(aresta, []);
+            pontas.get(aresta).push(n);
+          }
+        }
+      }
+    // e os pedaços emendados em linhas, pelas arestas em comum
+    const usado = new Uint8Array(pedacos.length);
+    for (let n = 0; n < pedacos.length; n++) {
+      if (usado[n]) continue;
+      usado[n] = 1;
+      const linha = [...pedacos[n]];
+      for (const fimDaLinha of [true, false]) {
+        for (;;) {
+          const [aresta] = fimDaLinha ? linha[linha.length - 1] : linha[0];
+          const prox = pontas.get(aresta).find((m) => !usado[m]);
+          if (prox === undefined) break;
+          usado[prox] = 1;
+          const [a, b] = pedacos[prox];
+          const outra = a[0] === aresta ? b : a;
+          if (fimDaLinha) linha.push(outra);
+          else linha.unshift(outra);
+        }
+      }
+      if (linha.length < 4) continue;
+      d += `M ${linha.map(([, [x, y]]) => `${r1(x)} ${r1(y)}`).join(" L ")} `;
+    }
+  }
+  ondaPronta = d.trim();
+  return ondaPronta;
+}
+
+// ---------- a grade (Grade) ----------
+// Referência: o "Multiplayer Frame" da Steam, estudado quadro a quadro
+// (60 quadros a 33 ms). A foto é o fundo de um túnel quadrado visto de
+// frente: as paredes são uma grade em perspectiva — linhas que fogem
+// para o centro da foto e anéis que se apertam perto dela —, mais clara
+// junto da foto e apagando na boca. Viva, peças coloridas nascem de
+// trás da foto e voam pelas paredes para fora, crescendo e ganhando
+// velocidade, como quem sai do túnel na direção de quem olha.
+//
+// Tudo é calculado para a parede de CIMA e girado em volta do centro da
+// foto: o túnel é igual dos quatro lados.
+
+// Quanto a boca do túnel passa da foto, de cada lado (na referência, 15%).
+const BOCA = 14;
+// Perspectiva de verdade: a profundidade `u` vai de 0 (a beira da foto,
+// lá no fundo) a 1 (a boca) em passos iguais no MUNDO. Na tela eles se
+// apertam perto da foto, e uma peça que anda em velocidade constante
+// acelera ao sair — sem conta nenhuma de aceleração.
+const FUGA = 1 - 50 / (50 + BOCA);
+/** Um ponto da parede de cima: `x` ao longo da beira da foto (0–100), `u` na profundidade. */
+const naParede = (x, u) => {
+  const s = 1 / (1 - u * FUGA);
+  return `${r1(50 + (x - 50) * s)} ${r1(50 - 50 * s)}`;
+};
+/** Um quadrilátero deitado na parede de cima. */
+const naParedeDe = (x0, x1, u0, u1) =>
+  `M ${naParede(x0, u0)} L ${naParede(x1, u0)} L ${naParede(x1, u1)} L ${naParede(x0, u1)} Z`;
+
+// O piso passa um pouco da boca: é o clarão em volta do túnel, que na
+// referência vaza para fora da grade.
+const PAREDE = naParedeDe(0, 100, 0, 1.3);
+// As linhas que fogem, uma a cada 1/16 da beira — a do canto é a
+// diagonal, e a parede do lado não a repete —, e os anéis. A beira da
+// foto fica de fora: ela é desenhada à parte, mais forte.
+const GRADE = [
+  ...Array.from(
+    { length: 16 },
+    (_, i) => `M ${naParede((i * 100) / 16, 0)} L ${naParede((i * 100) / 16, 1)}`
+  ),
+  ...[1, 2, 3, 4, 5, 6].map((k) => `M ${naParede(0, k / 6)} L ${naParede(100, k / 6)}`),
+].join(" ");
+
+// As cores das peças. A referência tem branco, amarelo, azul e roxo; aqui
+// são a tinta do tema (clara no escuro, escura no claro — branco puro
+// sumiria no tema claro), o acento, o acento do outro lado do círculo
+// e um amarelo com o croma do acento. No Preto e no Branco, que quase
+// não têm croma, as quatro ficam cinza: a moldura continua sem cor.
+// A grade da referência é branca, e só o acento puro fica apagado ao
+// lado dela. Misturado com a tinta do tema, o fio clareia no escuro e
+// escurece no claro: sempre contra o fundo, e ainda da cor da pessoa.
+const FIO_DA_GRADE = `color-mix(in oklch, var(--ink) 40%, ${A})`;
+
+const COR_DAS_PECAS = [
+  "var(--ink)",
+  A,
+  `oklch(from ${A} max(l, 0.6) c calc(h + 210))`,
+  `oklch(from ${A} 0.86 min(c * 3, 0.17) 95)`,
+];
+
+// As peças que voam: cada uma numa parede e numa faixa da beira, com o
+// seu ritmo. `voo` é o pedaço do ciclo em que ela está no ar; no resto a
+// parede fica sem ela, e assim há poucas no ar de cada vez, como na
+// referência. O voo é dado em oito quadros; entre eles o SVG interpola.
+// Paradas (avatar pequeno, ou menos movimento), as quatro primeiras
+// ficam no meio do caminho, uma em cada parede — é como a Steam mostra
+// a moldura na loja.
+const PECAS = (() => {
+  const rnd = sorteio(97);
+  const t3 = (n) => Math.round(n * 1000) / 1000;
+  return Array.from({ length: 9 }, (_, i) => {
+    const largura = 10 + rnd() * 12;
+    const x = 4 + rnd() * (92 - largura);
+    const fundo = 0.3 + rnd() * 0.4;
+    const periodo = r1(1.9 + rnd() * 1.6);
+    const voo = 0.45 + rnd() * 0.2;
+    const atraso = r1(rnd() * periodo);
+    const parada = 0.4 + rnd() * 0.4;
+    // a frente sai de trás da foto (u = 0) e vai até passar da boca
+    const frentes = Array.from({ length: 8 }, (_, q) => (q / 7) * (1.3 + fundo));
+    const peca = (f) => naParedeDe(x, x + largura, f - fundo, f);
+    // o rastro: o borrão de movimento, atrás dela
+    const rastro = (f) => naParedeDe(x, x + largura, f - fundo * 2.5, f - fundo);
+    const tempos = [...frentes.map((_, q) => t3((q / 7) * voo)), 1].join(";");
+    const ultima = frentes[frentes.length - 1];
+    return {
+      giro: (i % 4) * 90,
+      cor: COR_DAS_PECAS[(i * 3) % 4],
+      parada: peca(parada),
+      voo: {
+        peca: [...frentes, ultima].map(peca).join(";"),
+        rastro: [...frentes, ultima].map(rastro).join(";"),
+        tempos,
+        some: `0;${t3(voo * 0.72)};${t3(voo)};1`,
+        dur: `${periodo}s`,
+        begin: `-${atraso}s`,
+      },
+    };
+  });
+})();
+
 /**
  * O desenho de cada moldura. A chave é o `id` de `lib/molduras.js`, e
  * quem guarda que as duas listas não divergem é o
@@ -742,79 +1119,179 @@ const ARTE = {
     </>
   ),
 
-  // ---------- 2. Pontilhada ----------
-  // Pontos de verdade, redondos: `strokeLinecap="round"` com traço de
-  // comprimento quase zero desenha um círculo por parada. Em CSS o
-  // `dotted` dá um quadradinho achatado que some a 36px.
-  pontilhada: () => (
-    <>
-      <path d={quadro(2)} fill="none" stroke={A} strokeWidth="3" opacity="0.5" />
-      <path
-        d={quadro(7)}
-        fill="none"
-        stroke={A}
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeDasharray="0.01 11"
-      />
-    </>
-  ),
+  // ---------- 2. Grade ----------
+  // O "Multiplayer Frame" da Steam — ver "a grade" lá em cima. Nasceu
+  // Pontilhada (pontos redondos em volta da foto), e o id ficou: ele é o
+  // que o banco guarda, e trocá-lo pediria migrar a escolha de quem já
+  // usa. Só o nome na tela mudou.
+  //
+  // As paredes: o piso de cada uma é o acento, mais forte junto da foto
+  // e sumindo na boca; a grade por cima faz o mesmo. As peças voam por
+  // cima das paredes, recortadas no túnel: nascem de trás da foto sem
+  // passar por cima dela.
+  pontilhada: ({ idFiltro, vivo }) => {
+    const paredes = (desenho) =>
+      [0, 90, 180, 270].map((g) => (
+        <g key={g} transform={g ? `rotate(${g} 50 50)` : undefined}>
+          {desenho}
+        </g>
+      ));
+    return (
+      <>
+        <defs>
+          {/* `userSpaceOnUse`, e não a caixa do desenho: os anéis são
+              linhas retas, e uma linha reta tem caixa de altura zero —
+              um degradê medido nela não pinta nada. */}
+          <linearGradient
+            id={`${idFiltro}-piso`}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2="0"
+            y2={-BOCA * 1.5}
+          >
+            <stop offset="0" stopColor={A} stopOpacity="0.26" />
+            <stop offset="1" stopColor={A} stopOpacity="0" />
+          </linearGradient>
+          <linearGradient
+            id={`${idFiltro}-fio`}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2="0"
+            y2={-BOCA}
+          >
+            <stop offset="0" stopColor={FIO_DA_GRADE} stopOpacity="0.8" />
+            <stop offset="1" stopColor={FIO_DA_GRADE} stopOpacity="0.1" />
+          </linearGradient>
+          {/* um borrão leve: na referência as peças são borradas de
+              movimento, e com a borda dura elas liam como adesivo */}
+          <filter id={`${idFiltro}-borrao`} x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="0.4" />
+          </filter>
+          <clipPath id={`${idFiltro}-tunel`}>
+            <path clipRule="evenodd" d="M -40 -40 H 140 V 140 H -40 Z M 0 0 V 100 H 100 V 0 Z" />
+          </clipPath>
+        </defs>
+        {paredes(
+          <>
+            <path d={PAREDE} fill={`url(#${idFiltro}-piso)`} />
+            <path d={GRADE} fill="none" stroke={`url(#${idFiltro}-fio)`} strokeWidth="0.55" />
+          </>
+        )}
+        <path d="M 0 0 H 100 V 100 H 0 Z" fill="none" stroke={A} strokeWidth="1.3" />
+        <g clipPath={`url(#${idFiltro}-tunel)`} filter={`url(#${idFiltro}-borrao)`} opacity="0.92">
+          {(vivo ? PECAS : PECAS.slice(0, 4)).map((p, i) => (
+            <g key={i} transform={`rotate(${p.giro} 50 50)`} fill={p.cor}>
+              {vivo ? (
+                <g>
+                  <animate
+                    attributeName="opacity"
+                    values="1;1;0;0"
+                    keyTimes={p.voo.some}
+                    dur={p.voo.dur}
+                    begin={p.voo.begin}
+                    repeatCount="indefinite"
+                  />
+                  <path opacity="0.2">
+                    <animate
+                      attributeName="d"
+                      values={p.voo.rastro}
+                      keyTimes={p.voo.tempos}
+                      dur={p.voo.dur}
+                      begin={p.voo.begin}
+                      repeatCount="indefinite"
+                    />
+                  </path>
+                  <path>
+                    <animate
+                      attributeName="d"
+                      values={p.voo.peca}
+                      keyTimes={p.voo.tempos}
+                      dur={p.voo.dur}
+                      begin={p.voo.begin}
+                      repeatCount="indefinite"
+                    />
+                  </path>
+                </g>
+              ) : (
+                <path d={p.parada} />
+              )}
+            </g>
+          ))}
+        </g>
+      </>
+    );
+  },
 
   // ---------- 3. Tracejada ----------
-  // Quadro de memória desenhado às pressas: três passadas quase iguais,
-  // mas nunca alinhadas, com cantos cruzados e sobras de lápis. O filtro
-  // tira a precisão vetorial sem apagar o desenho na miniatura.
-  tracejada: ({ idFiltro }) => (
-    <>
-      <defs>
-        <filter id={idFiltro} x="-30%" y="-30%" width="160%" height="160%">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.055 0.12"
-            numOctaves="3"
-            seed="17"
-            result="rabisco"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="rabisco"
-            scale="5.2"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
-      </defs>
-      <g
-        fill="none"
-        stroke={A}
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-        filter={`url(#${idFiltro})`}
-      >
-        <path d="M -7 2 C 25 -1 72 1 106 3 L 102 101 C 75 103 29 100 -3 102 Z" strokeWidth="4.8" />
-        <path
-          d="M -2 -4 C 28 -2 77 0 103 -1 L 106 106 C 72 101 27 105 -6 98 Z"
-          strokeWidth="2.1"
-          opacity="0.78"
-        />
-        <path
-          d="M 3 3 L 0 95 M 0 5 L 97 2 M 100 6 L 98 96 M 5 98 L 96 100"
-          strokeWidth="1.5"
-          opacity="0.66"
-        />
-        <path
-          d="M -15 8 L 15 3 M -12 94 L 17 102 M 86 -7 L 112 4 M 85 104 L 116 97"
-          strokeWidth="2.4"
-          opacity="0.85"
-        />
-        <path
-          d="M -8 19 L 2 15 M -10 31 L 1 27 M -9 71 L 2 67 M -6 84 L 3 80 M 98 20 L 111 17 M 99 35 L 113 31 M 98 67 L 110 64 M 97 83 L 112 79 M 18 -5 L 22 4 M 37 -4 L 40 3 M 65 -3 L 68 4 M 80 -5 L 84 4 M 18 98 L 21 109 M 35 99 L 38 107 M 66 98 L 69 108 M 81 98 L 84 106"
-          strokeWidth="1.8"
-          opacity="0.72"
-        />
-      </g>
-    </>
-  ),
+  // Quadro de memória desenhado às pressas — o "Sketched Memory" da
+  // Steam; ver "o rabisco" lá em cima. O filtro `-lapis` faz o marcador:
+  // crespa a borda do traço (ruído fino). Furinhos no traço (tinta que
+  // não pegou) foram tentados e saíram: pelo furo aparecia o fio claro
+  // que destaca a moldura preta do fundo escuro, e o traço virava chiado.
+  //
+  // Viva (no avatar do perfil), os 8 quadros se revezam a cada 100 ms, o
+  // ritmo da referência, por `<animate>` do próprio SVG — e, como na
+  // Orelhas, quem decide se ele existe é o `MolduraArte` (`vivo`).
+  tracejada: ({ idFiltro, vivo }) => {
+    const quadros = vivo ? RABISCO : RABISCO.slice(0, 1);
+    const tempos = quadros.map((_, i) => r1((i / quadros.length) * 1000) / 1000).join(";");
+    return (
+      <>
+        <defs>
+          {quadros.map((_, q) => (
+            <filter
+              key={q}
+              id={`${idFiltro}-lapis-${q}`}
+              x="-15%"
+              y="-15%"
+              width="130%"
+              height="130%"
+            >
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.6"
+                numOctaves="2"
+                seed={20 + q}
+                result="ruido"
+              />
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="ruido"
+                scale="0.8"
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+            </filter>
+          ))}
+        </defs>
+        {quadros.map((p, q) => (
+          <g key={q} visibility={q ? "hidden" : undefined} filter={`url(#${idFiltro}-lapis-${q})`}>
+            {vivo && (
+              <animate
+                attributeName="visibility"
+                values={quadros.map((_, i) => (i === q ? "visible" : "hidden")).join(";")}
+                keyTimes={tempos}
+                calcMode="discrete"
+                dur="0.8s"
+                repeatCount="indefinite"
+              />
+            )}
+            <path d={p.grossos} fill={A} />
+            <path
+              d={p.fios}
+              fill="none"
+              stroke={A}
+              strokeWidth="0.6"
+              strokeLinecap="round"
+              opacity="0.85"
+            />
+          </g>
+        ))}
+      </>
+    );
+  },
 
   // ---------- 4. Joia ----------
   // O desenho de moldura de jogo: dois anéis, pedras nos cantos e um
@@ -836,62 +1313,211 @@ const ARTE = {
   ),
 
   // ---------- 5. Janela ----------
-  // Uma janela de desktop dos anos 90: barra de título preenchida,
-  // ícone de aplicativo, três controles e bordas em relevo. O id segue
+  // A janela clássica do Windows 95/98 — as referências do dono foram o
+  // "window 95", o "Window Panel" e o "Paint" da Steam, e uma janela do
+  // Windows 7. O que as três primeiras têm em comum é o que está aqui:
+  //
+  //   o caixilho cinza em relevo: claro em cima e à esquerda, escuro
+  //     embaixo e à direita, em duas camadas — e a foto AFUNDADA nele,
+  //     com o relevo ao contrário, como a área de conteúdo da janela;
+  //   a barra de título ACIMA da foto (a versão anterior a pintava por
+  //     cima do topo da foto), em degradê da cor da pessoa — o azul-
+  //     -marinho que clareia do Windows 98, só que na cor escolhida;
+  //   um ícone de programa, e os três botões em relevo: minimizar e
+  //     maximizar juntos, fechar separado.
+  //
+  // O cinza é o do Windows (#C0C0C0 e vizinhos), misturado de preto e
+  // branco para não escrever cor à mão: a janela é a mesma nos dois
+  // temas, como a de verdade. Viva, um brilho atravessa a barra de título
+  // de tempos em tempos — a animação do "Window Panel". O id segue
   // `serrilha` para não invalidar escolhas já gravadas no banco.
-  serrilha: () => (
-    <>
-      <rect
-        x="-4"
-        y="-4"
-        width="108"
-        height="108"
-        rx="2"
-        fill="none"
-        stroke="rgba(0, 0, 0, 0.72)"
-        strokeWidth="7"
-        transform="translate(3 4)"
-      />
-      <rect x="-4" y="-4" width="108" height="108" rx="2" fill="none" stroke={A} strokeWidth="5" />
-      <path d="M -2 -2 H 102 V 18 H -2 Z" fill={A} />
-      <path d="M 0 0 H 100 M 0 0 V 100" fill="none" stroke="#fff" strokeWidth="2" opacity="0.7" />
-      <path d="M 1 101 H 101 V 1" fill="none" stroke="rgba(0, 0, 0, 0.72)" strokeWidth="2.5" />
-      <rect
-        x="3"
-        y="2"
-        width="13"
-        height="12"
-        fill="var(--surface)"
-        stroke="var(--ink)"
-        strokeWidth="1.5"
-      />
-      <path d="M 6 5 H 13 V 11 H 6 Z M 8 3 V 13" fill="none" stroke={A} strokeWidth="1.5" />
-      <g fill="var(--surface)" stroke="var(--ink)" strokeWidth="1.3">
-        <rect x="64" y="2" width="10" height="11" />
-        <rect x="76" y="2" width="10" height="11" />
-        <rect x="88" y="2" width="11" height="11" />
+  serrilha: ({ idFiltro, vivo }) => {
+    const cinza = (branco) => `color-mix(in srgb, #fff ${branco}%, #000)`;
+    const face = cinza(75);
+    const claro = cinza(87);
+    const escuro = cinza(50);
+    // um botão em relevo, com o desenho dele por cima
+    const botao = (x, desenho) => (
+      <g key={x}>
+        <rect x={x} y="-17.5" width="12.5" height="12" fill={face} />
+        <path d={`M ${x} -5.5 V -17.5 H ${x + 12.5}`} fill="none" stroke="#fff" strokeWidth="0.9" />
+        <path d={`M ${x} -5.5 H ${x + 12.5} V -17.5`} fill="none" stroke="#000" strokeWidth="0.9" />
+        <path
+          d={`M ${x + 0.9} -6.4 H ${x + 11.6} V -16.6`}
+          fill="none"
+          stroke={escuro}
+          strokeWidth="0.9"
+        />
+        {desenho}
       </g>
-      <g fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeLinecap="square">
-        <path d="M 66 10 H 72" />
-        <path d="M 78.5 5 H 83.5 V 10 H 78.5 Z" />
-        <path d="M 91 5 L 96 10 M 96 5 L 91 10" />
-      </g>
-      <path d="M 20 8 H 59" fill="none" stroke="#fff" strokeWidth="2" opacity="0.82" />
-    </>
-  ),
+    );
+    return (
+      <>
+        <defs>
+          <linearGradient id={`${idFiltro}-titulo`} x1="0" y1="0" x2="1" y2="0">
+            {/* escuro para claro, como o azul-marinho do Windows 98: começando
+                na própria cor, o tom do tema escuro (mais claro) deixava a
+                barra inteira em pastel */}
+            <stop offset="0" stopColor={`color-mix(in oklch, ${A} 68%, #000)`} />
+            <stop offset="1" stopColor={`color-mix(in oklch, ${A} 82%, #fff)`} />
+          </linearGradient>
+          <clipPath id={`${idFiltro}-barra`}>
+            <rect x="-3.5" y="-20" width="107" height="17" />
+          </clipPath>
+        </defs>
+        {/* o caixilho: a face cinza com o buraco da foto */}
+        <path
+          d="M -6 -23 H 106 V 106 H -6 Z M 0 0 V 100 H 100 V 0 Z"
+          fill={face}
+          fillRule="evenodd"
+        />
+        {/* o relevo de fora: duas camadas, luz em cima e à esquerda */}
+        <g fill="none" strokeWidth="1.1">
+          <path d="M -6 106 V -23 H 106" stroke={claro} />
+          <path d="M -6 106 H 106 V -23" stroke="#000" />
+          <path d="M -4.9 104.9 V -21.9 H 104.9" stroke="#fff" />
+          <path d="M -4.9 104.9 H 104.9 V -21.9" stroke={escuro} />
+          {/* a foto afundada: o relevo ao contrário */}
+          <path d="M -1.1 101.1 V -1.1 H 101.1" stroke={escuro} />
+          <path d="M -1.1 101.1 H 101.1 V -1.1" stroke="#fff" />
+          <path d="M -0.1 100.1 V -0.1 H 100.1" stroke="#000" strokeWidth="0.8" />
+        </g>
+        {/* a barra de título */}
+        <rect x="-3.5" y="-20" width="107" height="17" fill={`url(#${idFiltro}-titulo)`} />
+        {vivo && (
+          <g clipPath={`url(#${idFiltro}-barra)`}>
+            {/* o brilho que atravessa a barra, e some por uns segundos */}
+            <path d="M 0 -20 H 5.5 L 1.5 -3 H -4 Z" fill="#fff" opacity="0.75">
+              <animateTransform
+                attributeName="transform"
+                type="translate"
+                values="-14 0;118 0;118 0"
+                keyTimes="0;0.18;1"
+                dur="3.2s"
+                repeatCount="indefinite"
+              />
+            </path>
+          </g>
+        )}
+        {/* o ícone do programa: um livro aberto */}
+        <path
+          d="M -1.5 -15 Q 1.5 -16.5 3.8 -15 V -7 Q 1.5 -8.5 -1.5 -7 Z M 3.8 -15 Q 6.1 -16.5 9.1 -15 V -7 Q 6.1 -8.5 3.8 -7 Z"
+          fill="#fff"
+          stroke="#000"
+          strokeWidth="0.7"
+          strokeLinejoin="round"
+        />
+        {/* o título, que em 84px só pode ser um traço */}
+        <path d="M 13 -11.3 H 38" stroke="#fff" strokeWidth="2.2" opacity="0.9" />
+        {botao(61.5, <path d="M 64.8 -8.4 H 70.4" stroke="#000" strokeWidth="1.8" />)}
+        {botao(
+          74,
+          <path
+            d="M 77.2 -14.3 H 83.3 V -8.6 H 77.2 Z M 77.2 -13.6 H 83.3"
+            fill="none"
+            stroke="#000"
+            strokeWidth="1"
+          />
+        )}
+        {botao(
+          89.5,
+          <path
+            d="M 92.8 -14.6 L 98.7 -8.7 M 98.7 -14.6 L 92.8 -8.7"
+            stroke="#000"
+            strokeWidth="1.8"
+          />
+        )}
+      </>
+    );
+  },
 
   // ---------- 6. Cantos ----------
-  // Cantoneiras com chanfro, do tamanho de armadura. Elas ficam para
-  // FORA do retângulo: peça que quebra a silhueta é o que as molduras de
-  // jogo têm e uma borda não tem.
-  cantos: () => (
-    <>
-      <path d={quadro(2)} fill="none" stroke={A} strokeWidth="3" opacity="0.55" />
-      {nosCantos(
-        <path d="M -9 22 V 1 A 10 10 0 0 1 1 -9 H 22 V -2 H 4 A 6 6 0 0 0 -2 4 V 22 Z" fill={A} />
-      )}
-    </>
-  ),
+  // O "Starfield Grav Wave" da Steam — ver "o céu" lá em cima. Parada (os
+  // avatares pequenos), são as cantoneiras e as estrelas. Viva, algumas
+  // estrelas piscam e a onda passa: as curvas de nível só aparecem dentro
+  // de uma faixa que atravessa o quadro — uma máscara com degradê que
+  // anda —, e fora dela somem. É o que faz ler como onda, e não como
+  // desenho que acende e apaga.
+  cantos: ({ idFiltro, vivo }) => {
+    const estrela = `color-mix(in oklch, #fff 78%, ${A})`;
+    return (
+      <>
+        {vivo && (
+          <defs>
+            {/* a faixa: preto esconde, branco mostra. Ela nasce fora do
+                quadro, à direita, cruza e sai pela esquerda; na metade do
+                ciclo em que está fora, não há onda nenhuma — como na
+                referência, que passa uns 45% do tempo sem ela. */}
+            <linearGradient id={`${idFiltro}-faixa`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#000" />
+              <stop offset="0.28" stopColor="#000" />
+              <stop offset="0.44" stopColor="#fff" />
+              <stop offset="0.56" stopColor="#fff" />
+              <stop offset="0.72" stopColor="#000" />
+              <stop offset="1" stopColor="#000" />
+              <animateTransform
+                attributeName="gradientTransform"
+                type="translate"
+                values="1 0;-1 0"
+                dur="3.3s"
+                repeatCount="indefinite"
+              />
+            </linearGradient>
+            <mask
+              id={`${idFiltro}-onda`}
+              maskUnits="userSpaceOnUse"
+              x="-8"
+              y="-8"
+              width="116"
+              height="116"
+            >
+              <rect x="-8" y="-8" width="116" height="116" fill={`url(#${idFiltro}-faixa)`} />
+            </mask>
+            <clipPath id={`${idFiltro}-quadro`}>
+              <rect x="-7" y="-7" width="114" height="114" />
+            </clipPath>
+          </defs>
+        )}
+        {vivo && (
+          <g clipPath={`url(#${idFiltro}-quadro)`} mask={`url(#${idFiltro}-onda)`}>
+            <path
+              d={onda()}
+              fill="none"
+              stroke={`color-mix(in oklch, #fff 62%, ${A})`}
+              strokeWidth="0.45"
+              opacity="0.7"
+            />
+          </g>
+        )}
+        <g fill={estrela}>
+          {ESTRELAS.map((e, i) => (
+            <circle key={i} cx={e.x} cy={e.y} r={e.r} opacity={e.brilho}>
+              {vivo && e.pisca && (
+                <animate
+                  attributeName="opacity"
+                  values={`${e.brilho};0.1;${e.brilho}`}
+                  dur={`${e.dur}s`}
+                  begin={`${e.atraso}s`}
+                  repeatCount="indefinite"
+                />
+              )}
+            </circle>
+          ))}
+        </g>
+        {/* as cantoneiras: um L fino em cada canto, um pouco para fora
+            da foto, como as da referência */}
+        {nosCantos(
+          <path
+            d="M -6.5 12 V -6.5 H 12"
+            fill="none"
+            stroke={A}
+            strokeWidth="2.2"
+            strokeLinecap="square"
+          />
+        )}
+      </>
+    );
+  },
 
   // ---------- 7. Neon ----------
   // Agora é neon de verdade: um desfoque gaussiano por baixo e o núcleo
@@ -1296,7 +1922,7 @@ const ARTE = {
 
 // As molduras que se mexem dentro do próprio SVG (as outras vivas são
 // canvas). A classe `moldura-viva` marca que a animação está ligada.
-const VIVAS_EM_SVG = new Set(["orelhas"]);
+const VIVAS_EM_SVG = new Set(["pontilhada", "orelhas", "tracejada", "serrilha", "cantos"]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
 const menosMovimento = () =>

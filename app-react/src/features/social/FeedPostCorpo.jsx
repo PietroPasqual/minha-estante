@@ -2,7 +2,7 @@ import { tempoRel } from "../../lib/helpers";
 import { useCampos } from "../../store/useCampos";
 import SpoilerBlur from "../../components/SpoilerBlur";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import Avatar from "../../components/Avatar";
 
 // ---------- O corpo de um post, sozinho ----------
@@ -74,7 +74,7 @@ export default function FeedPostCorpo({
 
   return (
     <>
-      <header className={`feed-post-head ${destaque ? "tem-acento" : ""}`} style={destaque}>
+      <header className={`feed-post-head ${classeDeAcento(cor)}`} style={destaque}>
         {podeAbrir ? (
           <button
             type="button"

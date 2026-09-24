@@ -167,6 +167,22 @@ const igual = (a, b) =>
 // uma tecla na busca, um toast, a sincronização — e nada disso é rota.
 let ultima = null;
 
+// ---------- a aba do Perfil, que fica FORA da rota ----------
+// Perfil e Configurações são a mesma seção, e a aba não entra no
+// endereço (ver `abaPerfil` no uiSlice). Só que ela muda o que "o painel
+// fechou" quer dizer: fechar o painel DENTRO de Configurações (o "←" da
+// tela) é um passo atrás, e trocar para a aba Perfil com um painel
+// aberto é um passo à FRENTE — a pessoa foi para outro lugar.
+//
+// Sem saber a aba, o assinante tratava as duas como passo atrás e
+// chamava `history.back()`. Com dois painéis abertos em sequência, a
+// entrada anterior era a do outro painel, e o `aplicar` o reabria —
+// levando a aba junto: o toque em "Perfil" ia e voltava (relato do dono).
+// A aba é guardada ao lado da `ultima`, e não dentro da rota, porque a
+// rota é o que se ESCREVE no endereço, e a aba não vai para lá.
+let ultimaAba = null;
+const abaDaTela = (estado) => (estado.secao === "perfil" ? estado.abaPerfil : null);
+
 // ---------- quantas entradas nós empilhamos até aqui ----------
 // Fechar uma camada chama `history.back()`, e isso só é seguro se a
 // entrada anterior for NOSSA. Uma marca booleana não bastaria: quem
@@ -210,11 +226,20 @@ function agendar() {
 }
 
 function sincronizar() {
-  const rota = rotaDoEstado(useStore.getState());
-  if (ultima && igual(rota, ultima)) return;
+  const estado = useStore.getState();
+  const rota = rotaDoEstado(estado);
+  const aba = abaDaTela(estado);
+  // Trocar só a aba não escreve nada (o endereço é o mesmo), mas a aba
+  // nova tem de ficar registrada para a próxima comparação.
+  if (ultima && igual(rota, ultima)) {
+    ultimaAba = aba;
+    return;
+  }
 
   const anterior = ultima;
+  const abaAnterior = ultimaAba;
   ultima = rota;
+  ultimaAba = aba;
 
   // Fechar uma camada VOLTA no histórico em vez de empilhar. É a outra
   // metade do Voltar do Android: abrir empilha, fechar desempilha, e o
@@ -231,8 +256,14 @@ function sincronizar() {
   // os dois no mesmo gesto (não há caminho para isso hoje) cairia no
   // `pushState`, que é o lado seguro: uma entrada a mais, e não um
   // `back()` a mais, que poderia sair do app.
+  //
+  // "Mesma tela" inclui a aba do Perfil: o painel que some porque a
+  // pessoa trocou para a aba Perfil não fechou — ela saiu dele.
   const mesmaTela =
-    anterior && anterior.secao === rota.secao && anterior.abaSocial === rota.abaSocial;
+    anterior &&
+    anterior.secao === rota.secao &&
+    anterior.abaSocial === rota.abaSocial &&
+    abaAnterior === aba;
   const soFechouModal =
     mesmaTela && anterior.modal && !rota.modal && anterior.config === rota.config;
   const soFechouPainel =
@@ -269,8 +300,10 @@ function aplicar(rota, { fechando = true } = {}) {
 
   // A rota que a loja FICOU tendo, que nem sempre é a pedida: a camada
   // sem `abrir` não reabre, e é o estado real que precisa ser comparado
-  // depois — ver `ultima`, acima.
-  ultima = rotaDoEstado(useStore.getState());
+  // depois — ver `ultima`, acima. A aba vai junto (ver `ultimaAba`).
+  const depois = useStore.getState();
+  ultima = rotaDoEstado(depois);
+  ultimaAba = abaDaTela(depois);
 }
 
 // ---------- `ativo` ----------

@@ -16,7 +16,7 @@ import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import "../perfil/perfil.css";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
@@ -280,7 +280,7 @@ export default function PerfilAmigo() {
     //
     // Num CONTÊINER e nunca no `<html>`: fechar o perfil desmonta o
     // elemento e leva a variável junto, que é o que faz a cor sair.
-    <div className={`perfil-page ${destaque ? "tem-acento" : ""}`} style={destaque}>
+    <div className={`perfil-page ${classeDeAcento(aparencia.cor)}`} style={destaque}>
       <div className="perfil-topbar-row">
         <button className="perfil-voltar" onClick={fecharPerfilAmigo}>
           ← Voltar

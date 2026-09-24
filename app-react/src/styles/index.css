@@ -3620,6 +3620,123 @@
   .tile-ph + .tile-fav.on .tile-fav-ico { stroke: var(--ink); }
   .tile-prog div.done { background: var(--green); }
 
+  /* ---------- a estante em preto e branco ----------
+     Pedido do dono: quem escolhe a cor Preto ou Branco quer a estante
+     SEM cor — as abas e as obras também. Só dentro de `.acento-neutro`
+     (ver `classeDeAcento` em lib/paletaPerfil.js), toda cor de STATUS
+     vira a tinta do tema: preto no claro, branco no escuro. É a dupla da
+     aba "Todos", que sempre foi assim, e por isso as abas ficam todas
+     iguais a ela.
+
+     Quem continua dizendo o status é o TEXTO (a aba, o chip "Lendo").
+     Onde só havia a bolinha colorida — a lista compacta — o status passa
+     a ser a FORMA dela: cheia, anel, apagada, quadrada.
+
+     O vermelho de PERIGO (apagar, erro) não passa por aqui: é outra
+     regra, e aviso de perigo não é enfeite que se tira. */
+  .acento-neutro .tab.active[data-tab="lendo"],
+  .acento-neutro .tab.active[data-tab="comecar"],
+  .acento-neutro .tab.active[data-tab="finalizado"],
+  .acento-neutro .tab.active[data-tab="em_pausa"],
+  .acento-neutro .tab.active[data-tab="favoritos"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .acento-neutro .tab.active[data-tab="favoritos"] .count {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .acento-neutro .card.st-lendo::before,
+  .acento-neutro .card.st-comecar::before,
+  .acento-neutro .card.st-finalizado::before,
+  .acento-neutro .card.st-em_pausa::before,
+  .acento-neutro .tile.st-lendo::before,
+  .acento-neutro .tile.st-comecar::before,
+  .acento-neutro .tile.st-finalizado::before,
+  .acento-neutro .tile.st-em_pausa::before {
+    background: var(--ink);
+  }
+  .acento-neutro .status-select.lendo,
+  .acento-neutro .status-static.lendo,
+  .acento-neutro .status-select.comecar,
+  .acento-neutro .status-static.comecar,
+  .acento-neutro .status-select.finalizado,
+  .acento-neutro .status-static.finalizado,
+  .acento-neutro .status-select.em_pausa,
+  .acento-neutro .status-static.em_pausa,
+  .acento-neutro .chip.on.c-lendo,
+  .acento-neutro .chip.on.c-comecar,
+  .acento-neutro .chip.on.c-finalizado,
+  .acento-neutro .chip.on.c-em_pausa,
+  .acento-neutro .badge.behind,
+  .acento-neutro .badge.uptodate {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  /* a seta do seletor de status era branca fixa: no tema escuro, sobre
+     a tinta clara, ela sumiria */
+  .acento-neutro .status-wrap::after { color: var(--paper); }
+  .acento-neutro .badge.rating {
+    background: rgba(var(--ink-rgb), 0.12);
+    color: var(--ink);
+  }
+  .acento-neutro .progress-fill,
+  .acento-neutro .progress-fill.done,
+  .acento-neutro .tile-prog div,
+  .acento-neutro .tile-prog div.done {
+    background: var(--ink);
+  }
+  .acento-neutro .fav-btn.on .fav-ico,
+  .acento-neutro .fav-static .fav-ico,
+  .acento-neutro .tile-fav.on .tile-fav-ico {
+    fill: var(--ink);
+  }
+  .acento-neutro .fav-btn:not(.on):hover .fav-ico { stroke: var(--ink); }
+  .acento-neutro .lc-status.lendo { background: var(--ink); }
+  .acento-neutro .lc-status.comecar {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .acento-neutro .lc-status.em_pausa { background: rgba(var(--ink-rgb), 0.4); }
+  .acento-neutro .lc-status.finalizado {
+    background: var(--ink);
+    border-radius: 2px;
+  }
+  /* ---------- a sombra dos títulos ----------
+     Os títulos de bloco (`.perfil-section-title`, `.cab-secao-titulo`,
+     `.cab-painel-titulo`, o número grande da retrospectiva) são tinta com
+     a sombra no acento. No Branco do tema escuro e no Preto do tema
+     claro, acento e tinta são a MESMA cor (#F1EADC, #181410): a sombra
+     caía em cima da letra e o título virava um borrão — foi a foto do
+     dono, no "Segurança" das Configurações.
+
+     A primeira tentativa foi só trocar a COR da sombra por tinta rala
+     (35%), e ainda saía borrão: o Anton destes títulos vem em negrito
+     sintetizado, com os vãos de dentro da letra (o A, o O, o Ç) de um ou
+     dois pixels, e a sombra cinza a 2px caía justo neles. O vermelho não
+     sofre disso porque é de OUTRA COR — o olho separa letra e sombra
+     pelo matiz. O cinza não tem matiz para separar.
+
+     Então a separação é desenhada: a letra, um VÃO da cor do fundo
+     (1,5px) e só depois a sombra, em tinta a 60% e a 3px. Comparado lado
+     a lado com o Carmim, na fonte e no tamanho reais, nos dois temas: é
+     a mesma leitura — letra nítida e sombra solta dela.
+
+     Por isso a variável carrega a sombra INTEIRA, e não só a cor: as
+     outras cores continuam com os 2px de sempre (o `var()` cai no
+     acento), e só a estante sem cor ganha o vão. O número grande da
+     retrospectiva tem a sua, proporcional. Um contêiner COM cor dentro
+     de uma página sem cor (o mini-perfil de um amigo de Carmim, por
+     exemplo) apaga as duas variáveis herdadas. */
+  .acento-neutro {
+    --sombra-titulo: 1.5px 1.5px 0 var(--paper), 3px 3px 0 rgba(var(--ink-rgb), 0.6);
+    --sombra-titulo-grande: 2px 2px 0 var(--paper), 5px 5px 0 rgba(var(--ink-rgb), 0.6);
+  }
+  .tem-acento:not(.acento-neutro) {
+    --sombra-titulo: initial;
+    --sombra-titulo-grande: initial;
+  }
+
   /* ---------- skeleton de carregamento ---------- */
   @keyframes brilho { from { background-position: -200px 0; } to { background-position: 200px 0; } }
   .skel {
@@ -6083,6 +6200,13 @@
     box-shadow: none;
   }
   [class*="moldura-"].com-moldura img { border-radius: inherit; }
+  /* A Janela é uma janela de verdade, de canto reto: com o canto
+     arredondado do avatar, sobrava um vão da cor do fundo em cada canto
+     de dentro do caixilho. Com ela, a foto fica quadrada. A Grade
+     também: a foto é o fundo de um túnel quadrado, e as quatro paredes
+     se encontram em quina. */
+  [class*="moldura-"].com-moldura.moldura-serrilha,
+  [class*="moldura-"].com-moldura.moldura-pontilhada { border-radius: 1px; }
 
   /* ---------- a caixa da arte ----------
      `inset: -25%` casa com a `viewBox="-25 -25 150 150"` do SVG: o
@@ -6121,8 +6245,13 @@
 
      Só nas molduras de LINHA. A Chama, a Sombra e a Orelhas têm cor e
      contorno próprios (o fogo, a fumaça violeta, a sombra do spray), e
-     um fio em volta delas desenharia uma auréola que não é delas. */
-  .moldura-arte:not([data-moldura="chama"]):not([data-moldura="sombra"]):not([data-moldura="orelhas"]) {
+     um fio em volta delas desenharia uma auréola que não é delas.
+
+     Nem na Grade: em volta de cada fio da grade e do piso translúcido
+     do túnel, o fio claro virava uma névoa cinza por cima da faixa
+     inteira — o "preto que parece cinza" de novo. Ela se destaca sozinha:
+     a grade mistura a cor com a tinta do tema (ver MolduraArte.jsx). */
+  .moldura-arte:not([data-moldura="chama"]):not([data-moldura="sombra"]):not([data-moldura="orelhas"]):not([data-moldura="pontilhada"]) {
     filter: var(--moldura-halo);
   }
   /* ---------- a Chama e a Sombra vivas ----------
@@ -6283,7 +6412,7 @@
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: var(--ink);
-    text-shadow: 2px 2px 0 var(--acento);
+    text-shadow: var(--sombra-titulo, 2px 2px 0 var(--acento));
   }
   .perfil-empty {
     border: 2px dashed rgba(var(--ink-rgb), 0.3);
@@ -7358,7 +7487,7 @@
     /* A sombra vermelha é a mesma do `.perfil-section-title`: o título
        de bloco já tinha uma voz neste app, e inventar outra faria as
        duas conviverem na mesma tela até alguém trocar as 12 chamadas. */
-    text-shadow: 2px 2px 0 var(--acento);
+    text-shadow: var(--sombra-titulo, 2px 2px 0 var(--acento));
   }
   .cab-secao-sub {
     margin: 4px 0 0;

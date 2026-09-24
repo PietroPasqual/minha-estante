@@ -12,7 +12,7 @@ import {
 } from "../../../lib/molduras";
 import { inicialDe } from "../../../lib/helpers";
 import MolduraArte from "../../../components/MolduraArte";
-import { PALETA_PERFIL, estiloDeAcento } from "../../../lib/paletaPerfil";
+import { PALETA_PERFIL, classeDeAcento, estiloDeAcento } from "../../../lib/paletaPerfil";
 
 // ---------- A grade de molduras ----------
 // Irmã da paleta de cores, e com uma diferença que é o ponto: a cor está
@@ -41,7 +41,7 @@ export default function MolduraCard() {
   const stats = calcularStats(obras, leituras);
   const nome = user?.user_metadata?.display_name || perfil?.username || "Leitor";
   // O que ESTÁ guardado, e o que está VALENDO. Podem divergir: apagar
-  // obras derruba "Colecionador" e com ele a Pontilhada, e a escolha
+  // obras derruba "Colecionador" e com ele a Grade, e a escolha
   // continua no banco. É a mesma regra do título — o banco guarda a
   // escolha, o direito é recalculado.
   const guardada = (perfil && perfil.moldura) || null;
@@ -124,7 +124,7 @@ export default function MolduraCard() {
                   mesma classe de defeito da amostra redonda num avatar
                   quadrado — ela promete uma coisa e a tela faz outra. */}
               <span
-                className={`moldura-amostra moldura-${m.id} ${estiloDaCor ? "tem-acento" : ""}`}
+                className={`moldura-amostra moldura-${m.id} ${classeDeAcento(corDaMoldura)}`}
                 style={estiloDaCor}
                 aria-hidden="true"
               >

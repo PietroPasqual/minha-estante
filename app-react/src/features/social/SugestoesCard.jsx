@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import "./social.css";
 import Avatar from "../../components/Avatar";
 import { insigniasGuardadas } from "../../lib/insignias";
@@ -67,7 +67,7 @@ export default function SugestoesCard() {
 
         return (
           <div
-            className={`sugestao-item ${cor ? "tem-acento" : ""}`}
+            className={`sugestao-item ${classeDeAcento(cor)}`}
             style={estiloDeAcento(cor)}
             key={p.user_id}
           >

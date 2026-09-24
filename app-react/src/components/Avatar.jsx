@@ -25,7 +25,7 @@
 // próprio botão, ele deixa de ser decoração e ganha nome acessível —
 // daí o `rotulo` ser obrigatório junto do `aoClicar`.
 import { lazy, Suspense } from "react";
-import { estiloDeAcento } from "../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../lib/paletaPerfil";
 // A inicial já existia em `helpers.js`, com o mesmo cuidado de andar por
 // ponto de código (um nome começado por emoji cortado por índice devolve
 // meio par substituto e vira losango). Escrever a segunda cópia aqui foi
@@ -106,7 +106,7 @@ export default function Avatar({
     classe,
     moldura ? `moldura-${moldura}` : "",
     moldura ? "com-moldura" : "",
-    acento ? "tem-acento" : "",
+    moldura ? classeDeAcento(corMoldura || cor) : "",
   ]
     .filter(Boolean)
     .join(" ");

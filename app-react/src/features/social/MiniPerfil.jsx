@@ -5,7 +5,7 @@ import Camada from "../../components/Camada";
 import Avatar from "../../components/Avatar";
 import NomeComSelo from "../../components/NomeComSelo";
 import MenuAcoes from "../../components/MenuAcoes";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import { insigniasGuardadas } from "../../lib/insignias";
 import { statusEmUso } from "../../lib/status";
 import { relacaoCom, podeVerPerfil, visibilidadeDe } from "../../lib/relacao";
@@ -119,7 +119,8 @@ export default function MiniPerfil({ pessoa, ancora, onFechar }) {
   // visita continua com a cor de quem visita, e só este retângulo veste
   // a da pessoa. É a mesma regra do cartão de post, e é o que impede a
   // cor alheia de escorrer para a tela inteira.
-  const cor = estiloDeAcento(aparencia ? aparencia.cor : info.cor);
+  const idDaCor = aparencia ? aparencia.cor : info.cor;
+  const cor = estiloDeAcento(idDaCor);
 
   // Perfil fechado responde com o mínimo: nome, foto e o caminho para
   // pedir amizade. Mostrar título, insígnias e nível de quem fechou o
@@ -168,7 +169,7 @@ export default function MiniPerfil({ pessoa, ancora, onFechar }) {
           `tem-acento` sem as variáveis inline não pinta nada — as duas
           metades andam juntas, e é por isso que elas estão no mesmo
           elemento aqui. */}
-      <div className={`mini-corpo ${cor ? "tem-acento" : ""}`} style={cor || undefined}>
+      <div className={`mini-corpo ${classeDeAcento(idDaCor)}`} style={cor || undefined}>
         {/* ---------- o "⋯" no CANTO, e não no fim da fileira ----------
             Ele estava junto dos botões, e a 360px a fileira enchia antes
             dele: sobrava um menu sozinho numa linha só dele, que lê como

@@ -4,7 +4,7 @@ import { agruparFeed, fraseDoFeed, somenteLeituras } from "../../lib/feed";
 import { tipoDe } from "../../lib/helpers";
 import FeedPostCorpo from "./FeedPostCorpo";
 import NomeComSelo from "../../components/NomeComSelo";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import Avatar from "../../components/Avatar";
 import { insigniasGuardadas } from "../../lib/insignias";
 import { statusEmUso } from "../../lib/status";
@@ -304,7 +304,7 @@ export default function FeedCard() {
                   ) : (
                     <>
                       <header
-                        className={`feed-post-head ${cor ? "tem-acento" : ""}`}
+                        className={`feed-post-head ${classeDeAcento(cor)}`}
                         style={estiloDeAcento(cor)}
                       >
                         <Avatar

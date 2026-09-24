@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useCampos } from "../../../store/useCampos";
 import { useObrasAtivas } from "../../../hooks/useObrasAtivas";
 import * as perfilService from "../../../services/perfilService";
-import { PALETA_PERFIL, estiloDeAcento } from "../../../lib/paletaPerfil";
+import { PALETA_PERFIL, classeDeAcento, estiloDeAcento } from "../../../lib/paletaPerfil";
 import { LIMITE_DESTAQUES, destaquesVisiveis } from "../../../lib/destaques";
 import Capa from "../../../components/Capa";
 import NomeComSelo from "../../../components/NomeComSelo";
@@ -131,7 +131,7 @@ export default function AparenciaDaEstante() {
           vazia no meio. Prévia que não tem a forma do que prevê não é
           prévia, é inventário. */}
       <div
-        className={`aparencia-previa ${previa ? "tem-acento" : ""}`}
+        className={`aparencia-previa ${classeDeAcento(cor)}`}
         style={previa}
         aria-label="Prévia do seu perfil"
         role="group"

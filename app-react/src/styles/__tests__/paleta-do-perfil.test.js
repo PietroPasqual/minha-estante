@@ -1,8 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { analisarCss } from "./analisar-css";
-import { PALETA_PERFIL, IDS_DA_PALETA, estiloDeAcento } from "../../lib/paletaPerfil";
+import {
+  PALETA_PERFIL,
+  IDS_DA_PALETA,
+  classeDeAcento,
+  estiloDeAcento,
+} from "../../lib/paletaPerfil";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 const REGRAS = analisarCss(css);
@@ -262,12 +267,163 @@ describe("a cor da moldura", () => {
     }
   });
 
+  // A Grade também fica de fora: em volta da grade e do piso do túnel, o
+  // fio virava névoa cinza por cima da faixa inteira.
   it("o fio vale nas molduras de linha, e não nas que têm contorno próprio", () => {
     const regra = REGRAS.find((r) => /filter:\s*var\(--moldura-halo\)/.test(r.corpo));
     expect(regra, "a regra do fio sumiu do index.css").toBeTruthy();
-    for (const propria of ["chama", "sombra", "orelhas"])
+    for (const propria of ["chama", "sombra", "orelhas", "pontilhada"])
       expect(regra.sel, `o fio não pode alcançar a ${propria}`).toContain(
         `:not([data-moldura="${propria}"])`
       );
+  });
+});
+
+// ---------- a estante em preto e branco ----------
+// Com Preto ou Branco, as cores de STATUS (abas, faixa do card, chip,
+// "faltam", "em dia", nota, estrela, barra) viram a tinta do tema. Elas
+// não são o acento — são regras fixas —, então quem liga a troca é a
+// classe `acento-neutro` no contêiner. Este bloco guarda as duas pontas:
+// a classe só nas neutras, e o CSS cobrindo TODO status.
+describe("a estante em preto e branco", () => {
+  it("só o Preto e o Branco ligam a estante sem cor", () => {
+    for (const c of PALETA_PERFIL) {
+      const esperada = c.neutra ? "tem-acento acento-neutro" : "tem-acento";
+      expect(classeDeAcento(c.id), c.id).toBe(esperada);
+    }
+    expect(
+      PALETA_PERFIL.filter((c) => c.neutra)
+        .map((c) => c.id)
+        .sort()
+    ).toEqual(["branco", "preto"]);
+  });
+
+  it("sem cor escolhida, nem a classe do acento", () => {
+    expect(classeDeAcento(null)).toBe("");
+    expect(classeDeAcento("cor-que-nao-existe")).toBe("");
+  });
+
+  // Um status novo (ou uma regra nova de cor de status) que não ganhar a
+  // versão sem cor aparece aqui, e não numa foto da estante colorida no
+  // meio da preta e branca.
+  const STATUS = ["lendo", "comecar", "finalizado", "em_pausa"];
+  const precisam = [
+    ...[...STATUS, "favoritos"].map((st) => `.tab.active[data-tab="${st}"]`),
+    ...STATUS.map((st) => `.card.st-${st}::before`),
+    ...STATUS.map((st) => `.tile.st-${st}::before`),
+    ...STATUS.map((st) => `.status-select.${st}`),
+    ...STATUS.map((st) => `.status-static.${st}`),
+    ...STATUS.map((st) => `.chip.on.c-${st}`),
+    ...STATUS.map((st) => `.lc-status.${st}`),
+    ".badge.behind",
+    ".badge.uptodate",
+    ".badge.rating",
+    ".progress-fill",
+    ".progress-fill.done",
+    ".fav-btn.on .fav-ico",
+    ".tile-fav.on .tile-fav-ico",
+  ];
+  it.each(precisam)("%s tem a versão sem cor", (sel) => {
+    const regra = REGRAS.find((r) => r.sel === `.acento-neutro ${sel}`);
+    expect(regra, `falta .acento-neutro ${sel} no index.css`).toBeTruthy();
+    expect(regra.corpo).toMatch(/var\(--ink\)|rgba\(var\(--ink-rgb\)/);
+  });
+
+  // O vermelho de PERIGO não é cor de status: apagar e errar continuam
+  // vermelhos na estante preta e branca.
+  it("nenhuma regra sem cor mexe no vermelho de perigo", () => {
+    const neutras = REGRAS.filter((r) => r.sel.startsWith(".acento-neutro "));
+    expect(neutras.length).toBeGreaterThan(20);
+    for (const r of neutras) expect(r.sel, r.sel).not.toMatch(/perigo|danger|erro/);
+  });
+});
+
+// ---------- a sombra dos títulos ----------
+// No Branco do tema escuro e no Preto do claro, o acento É a tinta. Um
+// título de tinta com sombra de acento vira borrão nessas duas — então
+// toda sombra de texto que usa o acento tem de passar pela
+// `--sombra-titulo` (ou a `-grande`), que a estante sem cor troca por
+// letra + vão do fundo + sombra cinza.
+describe("a sombra dos títulos", () => {
+  it("nas neutras, o acento de um dos temas É a tinta desse tema", () => {
+    const preto = PALETA_PERFIL.find((c) => c.id === "preto");
+    const branco = PALETA_PERFIL.find((c) => c.id === "branco");
+    expect(preto.claro.toUpperCase()).toBe(token("claro", "ink").toUpperCase());
+    expect(branco.escuro.toUpperCase()).toBe(token("escolhido", "ink").toUpperCase());
+  });
+
+  const FOLHAS = ["src/styles/index.css", "src/features/perfil/perfil.css"];
+  it.each(FOLHAS)("%s: toda sombra de texto no acento passa pela --sombra-titulo", (folha) => {
+    const texto = readFileSync(resolve(process.cwd(), folha), "utf8");
+    const sombras = [...texto.matchAll(/text-shadow:[^;]*var\(--acento\)[^;]*;/g)].map((m) => m[0]);
+    expect(sombras.length, `nenhuma sombra de título em ${folha}?`).toBeGreaterThan(0);
+    for (const s of sombras)
+      expect(s).toMatch(
+        /^text-shadow:\s*var\(--sombra-titulo(-grande)?,\s*\d+px \d+px 0 var\(--acento\)\);$/
+      );
+  });
+
+  // O vão da cor do fundo ENTRE a letra e a sombra é o que separa as
+  // duas quando a sombra não tem matiz próprio; sem ele, o cinza caía
+  // nos vãos da letra e o título voltava a borrar.
+  it("a estante sem cor troca a sombra por vão do fundo + tinta rala", () => {
+    const neutra = corpoDe(".acento-neutro");
+    for (const nome of ["sombra-titulo", "sombra-titulo-grande"])
+      expect(neutra).toMatch(
+        new RegExp(
+          `--${nome}:\\s*[\\d.]+px [\\d.]+px 0 var\\(--paper\\),\\s*[\\d.]+px [\\d.]+px 0 rgba\\(var\\(--ink-rgb\\)`
+        )
+      );
+  });
+
+  it("uma cor aninhada numa página sem cor apaga as duas variáveis", () => {
+    const aninhada = corpoDe(".tem-acento:not(.acento-neutro)");
+    expect(aninhada).toMatch(/--sombra-titulo:\s*initial/);
+    expect(aninhada).toMatch(/--sombra-titulo-grande:\s*initial/);
+  });
+});
+
+// ---------- todo contêiner de cor diz se ela é neutra ----------
+// A segunda foto do dono ("continua assim") veio disto: a página do
+// Perfil declarava a cor de novo, com `tem-acento` montado à mão e sem o
+// `acento-neutro`. Dentro da estante sem cor, esse contêiner casava com
+// `.tem-acento:not(.acento-neutro)` — a regra que apaga a sombra cinza
+// para uma cor ANINHADA — e os títulos voltavam a borrar.
+//
+// A regra é uma só: quem declara cor usa `classeDeAcento`, que já diz as
+// duas coisas. A única exceção é a bolinha dos chips de cor, que pinta a
+// si mesma e não tem nada dentro.
+describe("nenhum contêiner monta tem-acento à mão", () => {
+  const fontes = [];
+  const andar = (dir) => {
+    for (const nome of readdirSync(dir)) {
+      const cheio = join(dir, nome);
+      if (statSync(cheio).isDirectory()) {
+        if (nome !== "__tests__") andar(cheio);
+      } else if (/\.(jsx|js)$/.test(nome) && !/\.test\./.test(nome)) fontes.push(cheio);
+    }
+  };
+  andar(resolve(process.cwd(), "src"));
+
+  it("todo `tem-acento` em código vem da classeDeAcento", () => {
+    const amao = [];
+    for (const arquivo of fontes) {
+      // a fonte da regra é a própria paletaPerfil.js
+      if (arquivo.endsWith("paletaPerfil.js")) continue;
+      // comentário de bloco (inclusive o {/* */} do JSX) sai inteiro,
+      // trocado por linhas vazias para a numeração não andar
+      readFileSync(arquivo, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ""))
+        .split("\n")
+        .forEach((linha, i) => {
+          const t = linha.trim();
+          if (t.startsWith("//")) return;
+          for (const m of linha.matchAll(/(["'`])[^"'`\n]*\btem-acento\b[^"'`\n]*\1/g)) {
+            if (m[0].includes("chip-bolinha tem-acento")) continue;
+            amao.push(`${arquivo.slice(process.cwd().length + 1)}:${i + 1}  ${t}`);
+          }
+        });
+    }
+    expect(amao, "use classeDeAcento(id) no lugar de montar a classe").toEqual([]);
   });
 });
