@@ -144,6 +144,23 @@ describe("a foto pendente é concluída no login", () => {
     expect(useStore.getState().perfil?.avatar_url).toBeUndefined();
   });
 
+  // Apontado na revisão do PR #314: a conta que ainda não tem linha em
+  // `perfis` também troca de foto, e a retomada não pode pular ela.
+  it("conta sem perfil ainda: a retomada roda do mesmo jeito", async () => {
+    buscarPerfil.mockResolvedValueOnce(null);
+    retomarAvatarPendente.mockImplementation(async (id) => ({
+      user_id: id,
+      avatar_url: "https://x/u1/nova.jpg",
+    }));
+    render(<App />);
+    await waitFor(() =>
+      expect(useStore.getState().perfil?.avatar_url).toBe("https://x/u1/nova.jpg")
+    );
+    const [id, perfil] = retomarAvatarPendente.mock.calls[0];
+    expect(id).toBe("u1");
+    expect(perfil).toBeNull();
+  });
+
   it("a retomada falha: o perfil que chegou continua na tela", async () => {
     retomarAvatarPendente.mockRejectedValue(new Error("rede"));
     render(<App />);

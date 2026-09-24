@@ -85,3 +85,25 @@ describe("a anotação da troca de foto em andamento", () => {
     expect(() => esquecerAvatarPendente({ armazem: bloqueado })).not.toThrow();
   });
 });
+
+// ---------- o acesso ao `localStorage` que lança (cookies barrados) ----------
+// Apontado na revisão do PR #314: como valor padrão de parâmetro, o
+// acesso acontecia fora do `try` e derrubava a troca antes do envio.
+describe("sem armazenamento nenhum: o acesso ao localStorage lança", () => {
+  it("anotar, ler e esquecer não estouram", () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("SecurityError: access is denied");
+      },
+    });
+    try {
+      expect(() => anotarAvatarPendente(P)).not.toThrow();
+      expect(lerAvatarPendente("u1")).toBeNull();
+      expect(() => esquecerAvatarPendente()).not.toThrow();
+    } finally {
+      if (original) Object.defineProperty(globalThis, "localStorage", original);
+    }
+  });
+});

@@ -104,19 +104,24 @@ export function useAuth() {
         if (perfil) {
           setPerfil(perfil);
           gravarCache("perfil", user.id, perfil);
+        }
 
-          // ---------- a troca de foto que a aba anterior não terminou ----------
-          // O Android derrubou a aba logo depois do envio da foto, e o
-          // perfil nunca recebeu a URL (ver lib/avatarPendente.js). Aqui,
-          // com o perfil já na mão, a troca é concluída. Enfeite: nada
-          // espera por isto, e falhar não mexe no perfil que já chegou.
-          const novo = await avatarService
-            .retomarAvatarPendente(user.id, perfil, perfilService.salvarPerfil)
-            .catch(() => null);
-          if (vivo && novo) {
-            setPerfil(novo);
-            gravarCache("perfil", user.id, novo);
-          }
+        // ---------- a troca de foto que a aba anterior não terminou ----------
+        // O Android derrubou a aba logo depois do envio da foto, e o
+        // perfil nunca recebeu a URL (ver lib/avatarPendente.js). Aqui,
+        // com o perfil já na mão, a troca é concluída. Enfeite: nada
+        // espera por isto, e falhar não mexe no perfil que já chegou.
+        //
+        // FORA do `if (perfil)`: conta que ainda não tem linha em
+        // `perfis` também troca de foto (o `salvarPerfil` cria a linha,
+        // como na troca normal), e a retomada dela não pode ficar de
+        // fora — apontado na revisão do PR #314.
+        const novo = await avatarService
+          .retomarAvatarPendente(user.id, perfil, perfilService.salvarPerfil)
+          .catch(() => null);
+        if (vivo && novo) {
+          setPerfil(novo);
+          gravarCache("perfil", user.id, novo);
         }
       })
       .catch(() => {});

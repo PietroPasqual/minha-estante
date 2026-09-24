@@ -24,16 +24,25 @@
 const CHAVE = "estanty:avatar-pendente";
 export const VALIDADE_MS = 15 * 60 * 1000;
 
+// ---------- o `localStorage` é lido DENTRO do `try` ----------
+// Com cookies barrados, o Chrome lança já no ACESSO a
+// `window.localStorage` — antes de qualquer `getItem`. Como valor
+// padrão de parâmetro, esse acesso acontecia fora do `try`, e a exceção
+// derrubava a troca de foto antes mesmo do envio (apontado na revisão
+// do PR #314). Resolvido aqui, ele cai no `catch` de quem chamou.
+/** @param {Storage|undefined} armazem */
+const local = (armazem) => armazem ?? globalThis.localStorage;
+
 /**
  * @param {{ userId: string, caminho: string, url: string }} pendente
  * @param {{ agora?: number, armazem?: Storage }} [opcoes]
  */
 export function anotarAvatarPendente(
   { userId, caminho, url },
-  { agora = Date.now(), armazem = globalThis.localStorage } = {}
+  { agora = Date.now(), armazem } = {}
 ) {
   try {
-    armazem.setItem(CHAVE, JSON.stringify({ userId, caminho, url, em: agora }));
+    local(armazem).setItem(CHAVE, JSON.stringify({ userId, caminho, url, em: agora }));
   } catch {
     /* sem armazenamento, sem rede de segurança — a troca segue igual */
   }
@@ -47,13 +56,10 @@ export function anotarAvatarPendente(
  * @param {{ agora?: number, armazem?: Storage }} [opcoes]
  * @returns {{ caminho: string, url: string } | null}
  */
-export function lerAvatarPendente(
-  userId,
-  { agora = Date.now(), armazem = globalThis.localStorage } = {}
-) {
+export function lerAvatarPendente(userId, { agora = Date.now(), armazem } = {}) {
   let bruto;
   try {
-    bruto = armazem.getItem(CHAVE);
+    bruto = local(armazem).getItem(CHAVE);
   } catch {
     return null;
   }
@@ -85,9 +91,9 @@ export function lerAvatarPendente(
 }
 
 /** @param {{ armazem?: Storage }} [opcoes] */
-export function esquecerAvatarPendente({ armazem = globalThis.localStorage } = {}) {
+export function esquecerAvatarPendente({ armazem } = {}) {
   try {
-    armazem.removeItem(CHAVE);
+    local(armazem).removeItem(CHAVE);
   } catch {
     /* nada a fazer */
   }
