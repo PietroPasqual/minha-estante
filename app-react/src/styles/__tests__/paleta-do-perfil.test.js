@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { analisarCss } from "./analisar-css";
 import {
   PALETA_PERFIL,
@@ -378,5 +378,50 @@ describe("a sombra dos títulos", () => {
     const aninhada = corpoDe(".tem-acento:not(.acento-neutro)");
     expect(aninhada).toMatch(/--sombra-titulo:\s*initial/);
     expect(aninhada).toMatch(/--sombra-titulo-grande:\s*initial/);
+  });
+});
+
+// ---------- todo contêiner de cor diz se ela é neutra ----------
+// A segunda foto do dono ("continua assim") veio disto: a página do
+// Perfil declarava a cor de novo, com `tem-acento` montado à mão e sem o
+// `acento-neutro`. Dentro da estante sem cor, esse contêiner casava com
+// `.tem-acento:not(.acento-neutro)` — a regra que apaga a sombra cinza
+// para uma cor ANINHADA — e os títulos voltavam a borrar.
+//
+// A regra é uma só: quem declara cor usa `classeDeAcento`, que já diz as
+// duas coisas. A única exceção é a bolinha dos chips de cor, que pinta a
+// si mesma e não tem nada dentro.
+describe("nenhum contêiner monta tem-acento à mão", () => {
+  const fontes = [];
+  const andar = (dir) => {
+    for (const nome of readdirSync(dir)) {
+      const cheio = join(dir, nome);
+      if (statSync(cheio).isDirectory()) {
+        if (nome !== "__tests__") andar(cheio);
+      } else if (/\.(jsx|js)$/.test(nome) && !/\.test\./.test(nome)) fontes.push(cheio);
+    }
+  };
+  andar(resolve(process.cwd(), "src"));
+
+  it("todo `tem-acento` em código vem da classeDeAcento", () => {
+    const amao = [];
+    for (const arquivo of fontes) {
+      // a fonte da regra é a própria paletaPerfil.js
+      if (arquivo.endsWith("paletaPerfil.js")) continue;
+      // comentário de bloco (inclusive o {/* */} do JSX) sai inteiro,
+      // trocado por linhas vazias para a numeração não andar
+      readFileSync(arquivo, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ""))
+        .split("\n")
+        .forEach((linha, i) => {
+          const t = linha.trim();
+          if (t.startsWith("//")) return;
+          for (const m of linha.matchAll(/(["'`])[^"'`\n]*\btem-acento\b[^"'`\n]*\1/g)) {
+            if (m[0].includes("chip-bolinha tem-acento")) continue;
+            amao.push(`${arquivo.slice(process.cwd().length + 1)}:${i + 1}  ${t}`);
+          }
+        });
+    }
+    expect(amao, "use classeDeAcento(id) no lugar de montar a classe").toEqual([]);
   });
 });

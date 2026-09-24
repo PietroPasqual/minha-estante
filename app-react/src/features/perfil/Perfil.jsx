@@ -18,7 +18,7 @@ import DepoimentosCard from "./DepoimentosCard";
 import ApoioCard from "./ApoioCard";
 import ConfiguracoesTab from "./ConfiguracoesTab";
 import { agruparStats } from "./statsPerfil";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import { modulosVisiveis } from "./modulos";
 import "./perfil.css";
 
@@ -132,7 +132,10 @@ export default function Perfil() {
   const doAcervo = desenhar("acervo");
 
   return (
-    <div className={`perfil-page ${destaque ? "tem-acento" : ""}`} style={destaque}>
+    <div
+      className={`perfil-page ${classeDeAcento(perfil && perfil.cor_destaque)}`}
+      style={destaque}
+    >
       <div className="perfil-topbar-row">
         <button className="perfil-voltar" onClick={() => setSecao("lib")}>
           ← Estante

@@ -1,4 +1,4 @@
-import { estiloDeAcento } from "../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../lib/paletaPerfil";
 import { desenharInsignias, INSIGNIAS_EM_TELA_ESTREITA } from "../lib/insignias";
 
 // ---------- O nome de alguém, com o título escolhido por ela ----------
@@ -52,10 +52,7 @@ export default function NomeComSelo({
   const desenhadas = desenharInsignias(insignias);
 
   return (
-    <span
-      className={`nome-com-selo ${estilo ? "tem-acento" : ""} ${className}`.trim()}
-      style={estilo}
-    >
+    <span className={`nome-com-selo ${classeDeAcento(cor)} ${className}`.trim()} style={estilo}>
       <span className={classeNome} id={idNome}>
         {nome}
       </span>

@@ -12,7 +12,7 @@ import {
 } from "../../../lib/molduras";
 import { inicialDe } from "../../../lib/helpers";
 import MolduraArte from "../../../components/MolduraArte";
-import { PALETA_PERFIL, estiloDeAcento } from "../../../lib/paletaPerfil";
+import { PALETA_PERFIL, classeDeAcento, estiloDeAcento } from "../../../lib/paletaPerfil";
 
 // ---------- A grade de molduras ----------
 // Irmã da paleta de cores, e com uma diferença que é o ponto: a cor está
@@ -124,7 +124,7 @@ export default function MolduraCard() {
                   mesma classe de defeito da amostra redonda num avatar
                   quadrado — ela promete uma coisa e a tela faz outra. */}
               <span
-                className={`moldura-amostra moldura-${m.id} ${estiloDaCor ? "tem-acento" : ""}`}
+                className={`moldura-amostra moldura-${m.id} ${classeDeAcento(corDaMoldura)}`}
                 style={estiloDaCor}
                 aria-hidden="true"
               >
