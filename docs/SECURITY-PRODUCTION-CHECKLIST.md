@@ -106,7 +106,49 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
    `verify_jwt`), a partir dos arquivos do repositório — o código no ar
    foi conferido contra eles.
 
-Falta: o app novo (merge na `main`), a fase 3 e o corte (fase 4).
+5. **App novo** — PR #310 mesclado na `main` (merge `4f9ebad`); o
+   Cloudflare Pages publicou. A prova não é o painel (a rede deste
+   ambiente não alcança o site): é o item 6, feito no app publicado —
+   só o app novo chama a `catalogo-verificado`.
+6. **Fase 3 conferida** com duas escolhas de sugestão reais:
+   - 03:02 UTC, um **anime pelo AniList** que já estava no catálogo: a
+     `catalogo-verificado` respondeu 200, chamou
+     `preparar_consulta_catalogo` e `registrar_catalogo_verificado` (as
+     duas 200), a obra foi salva (201) e a linha do catálogo foi
+     reescrita pela fonte (capa, sinopse, 4 gêneros, ano, total 24,
+     `finalizada`). Linha existente com todos os ids não grava em
+     `catalogo_log` — o sinal é `interno.catalogo_verificado` (ver a
+     fase 3 abaixo).
+   - 03:05 UTC, um **mangá pelo MangaDex** que não existia: linha nova
+     (`criou`, `via = servidor`), com capa, sinopse, `lancamento`, os
+     ids das quatro fontes e total vazio (mangá em andamento — o
+     esperado, ver seção 6).
+   - Nenhum 4xx/5xx da função, nenhuma chamada à `vincular_midia` ou à
+     `registrar_total`. **O TMDB (série/filme) ainda não passou pelo
+     caminho novo em produção**; a `TMDB_KEY` é a mesma da `buscar-tmdb`,
+     que responde 200 no mesmo projeto.
+7. **Fase 4 — corte aplicado** (`catalogo-corte.sql`, a cópia sem
+   comentários conferida linha a linha contra o arquivo). Relatório:
+   `marco true`, `logado_vincula false`, `logado_registra_total false`,
+   `anon_vincula false`, `servidor_grava true`. Chamadas reais como
+   conta logada (transação desfeita): `vincular_midia`,
+   `registrar_total` e `registrar_catalogo_verificado` → **42501
+   permission denied**, as três. Pré-voo de novo: as 8 linhas da fase 1
+   e a da fase 4 `aplicado`, nenhuma pendência de compatibilidade; 199
+   obras no catálogo, 196 termos no cache, 988 obras nas estantes
+   (crescimento normal de uso — nada apagado). Security Advisor:
+   funções definer executáveis por conta logada **30** (eram 32), pelo
+   visitante as 6 públicas, e as mesmas pendências manuais da seção 2.
+
+   Como era antes do corte (para desfazer, **só se o app antigo
+   voltar ao ar**): as duas funções tinham `EXECUTE` para
+   `authenticated` (`{postgres, service_role, authenticated}`, igual ao
+   instantâneo). Desfazer = `delete from interno.marcos where nome =
+   'catalogo_so_servidor';` e `grant execute` das duas para
+   `authenticated` — o mesmo que está no comentário do fim do
+   `catalogo-corte.sql`.
+
+As quatro fases estão aplicadas em produção.
 
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
@@ -175,7 +217,18 @@ Com uma conta sua, no app publicado:
     group by 1, 2 order by 1, 2;
    ```
 
-   Aparecem linhas com `via = servidor`.
+   Aparecem linhas com `via = servidor` — **quando a escolha criou uma
+   linha no catálogo ou acrescentou um id a ela**. Escolher uma obra
+   que já está no catálogo com todos os ids não grava aqui; o sinal que
+   aparece em toda escolha que passou pelo servidor é este:
+
+   ```sql
+   select v.fonte, m.tipo, v.em
+     from interno.catalogo_verificado v
+     join public.midias m on m.id = v.midia_id
+    where v.em > now() - interval '1 day'
+    order by v.em desc;
+   ```
 
 ### Fase 4 — o corte
 
@@ -198,7 +251,8 @@ telemetria de busca do catálogo", "anon lista o balde de capas" e as
 quatro portas de escrita do catálogo. Elas ficam **vermelhas até os
 passos correspondentes rodarem em produção**, e é o certo: são portas
 que continuam abertas lá até lá. As duas "porta antiga" (`vincular_midia`
-e `registrar_total`) só ficam verdes depois da fase 4.
+e `registrar_total`) só ficam verdes depois da fase 4 — em produção,
+desde o corte de 24/09/2026.
 
 A sonda foi rodada de ponta a ponta com PostgREST 12.2.3 de verdade
 (`supabase/sonda-local/`): banco montado pela `ordem.txt` = **54 sondas,
@@ -553,12 +607,14 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
 
 ## 6. Riscos residuais
 
-1. **Catálogo: até a fase 4 da seção 1, a porta antiga continua aberta.**
-   Enquanto o `catalogo-corte.sql` não roda, `vincular_midia` e
-   `registrar_total` aceitam o que o navegador manda (com a fronteira:
-   votos, classe, capa, limites). Duas contas combinadas ainda conseguem
-   votar um total. **Depois do corte, o catálogo só aceita o que a fonte
-   respondeu.**
+1. ~~**Catálogo: até a fase 4 da seção 1, a porta antiga continua aberta.**~~
+   **Fechada em produção em 24/09/2026** (registro na seção 1). Até o
+   corte, `vincular_midia` e `registrar_total` aceitavam o que o
+   navegador mandava (com a fronteira: votos, classe, capa, limites), e
+   duas contas combinadas ainda conseguiam votar um total. **Depois do
+   corte, o catálogo só aceita o que a fonte respondeu.** Vale para
+   qualquer outro banco: até o `catalogo-corte.sql` rodar nele, a porta
+   continua aberta lá.
 2. **O que o servidor ainda não resolve.**
    - Totais envenenados ANTES do corte em obra em lançamento: a fonte
      costuma não dar total de mangá em andamento (AniList `chapters`
@@ -580,10 +636,15 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
    - O limite do AniList é por IP, e o IP da Edge Function é de todo o
      projeto. O atalho de 24 h e a cota por conta seguram o uso normal;
      num 429 da fonte, a obra já catalogada vincula do mesmo jeito.
-   - As chamadas reais às fontes não foram feitas nesta revisão (a rede
-     do ambiente bloqueia AniList, MangaDex e TMDB). As respostas foram
-     testadas pelo formato documentado e pelo que o app já lê delas; a
-     fase 3 da seção 1 é a conferência de verdade.
+   - As chamadas reais às fontes não foram feitas no ambiente da
+     revisão (a rede dele bloqueia AniList, MangaDex e TMDB). As
+     respostas foram testadas pelo formato documentado e pelo que o app
+     já lê delas. Em produção, na fase 3 (24/09), **AniList e MangaDex
+     responderam e gravaram certo; o TMDB ainda não foi exercitado** —
+     a primeira série ou filme escolhido depois do corte é a
+     conferência dele (`interno.catalogo_verificado` com `fonte =
+     'tmdb'`). Se falhar, a obra salva sem vínculo, como toda falha do
+     `midiasService`.
 3. **Linhas já misturadas pelo defeito do MAL/TMDB** continuam como
    estão até alguém decidir (consulta no fim do `catalogo-com-fronteira.sql`).
 4. **`nick_disponivel` e `buscar_por_nick`** respondem se um @nick existe
