@@ -48,10 +48,16 @@ vi.mock("../services/socialService", () => ({
 
 const buscarPerfil = vi.fn(async (id) => ({ user_id: id, moldura: "sombra" }));
 const moldurasCedidas = vi.fn(async () => []);
+const salvarPerfil = vi.fn(async (id, c) => ({ user_id: id, moldura: "sombra", ...c }));
 vi.mock("../services/perfilService", () => ({
   buscarPerfil: (...a) => buscarPerfil(...a),
   reivindicarNick: vi.fn(async () => null),
   moldurasCedidas: (...a) => moldurasCedidas(...a),
+  salvarPerfil: (...a) => salvarPerfil(...a),
+}));
+const retomarAvatarPendente = vi.fn(async () => null);
+vi.mock("../services/avatarService", () => ({
+  retomarAvatarPendente: (...a) => retomarAvatarPendente(...a),
 }));
 
 import { useAuth } from "./useAuth";
@@ -99,5 +105,66 @@ describe("as molduras cedidas no login", () => {
     await waitFor(() => expect(useStore.getState().user?.id).toBe("u2"));
     await waitFor(() => expect(moldurasCedidas).toHaveBeenCalledWith("u2"));
     expect(useStore.getState().moldurasCedidas).toEqual([]);
+  });
+});
+
+// ---------- a troca de foto que a aba anterior não terminou ----------
+// lib/avatarPendente.js: o Android derrubava a aba logo depois do envio.
+// Na abertura seguinte, com o perfil já na mão, o login conclui a troca.
+describe("a foto pendente é concluída no login", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    buscarPerfil.mockClear();
+    retomarAvatarPendente.mockReset();
+    useStore.setState({ user: null, perfil: null, moldurasCedidas: [], obras: [] });
+  });
+  afterEach(() => cleanup());
+
+  it("pergunta com o perfil que chegou, e põe no store o perfil com a foto", async () => {
+    retomarAvatarPendente.mockImplementation(async (id) => ({
+      user_id: id,
+      moldura: "sombra",
+      avatar_url: "https://x/u1/nova.jpg",
+    }));
+    render(<App />);
+    await waitFor(() =>
+      expect(useStore.getState().perfil?.avatar_url).toBe("https://x/u1/nova.jpg")
+    );
+    const [id, perfil, salvar] = retomarAvatarPendente.mock.calls[0];
+    expect(id).toBe("u1");
+    expect(perfil).toMatchObject({ user_id: "u1", moldura: "sombra" });
+    expect(typeof salvar).toBe("function");
+  });
+
+  it("nada pendente: o perfil fica o que chegou", async () => {
+    retomarAvatarPendente.mockResolvedValue(null);
+    render(<App />);
+    await waitFor(() => expect(retomarAvatarPendente).toHaveBeenCalled());
+    expect(useStore.getState().perfil).toMatchObject({ user_id: "u1", moldura: "sombra" });
+    expect(useStore.getState().perfil?.avatar_url).toBeUndefined();
+  });
+
+  // Apontado na revisão do PR #314: a conta que ainda não tem linha em
+  // `perfis` também troca de foto, e a retomada não pode pular ela.
+  it("conta sem perfil ainda: a retomada roda do mesmo jeito", async () => {
+    buscarPerfil.mockResolvedValueOnce(null);
+    retomarAvatarPendente.mockImplementation(async (id) => ({
+      user_id: id,
+      avatar_url: "https://x/u1/nova.jpg",
+    }));
+    render(<App />);
+    await waitFor(() =>
+      expect(useStore.getState().perfil?.avatar_url).toBe("https://x/u1/nova.jpg")
+    );
+    const [id, perfil] = retomarAvatarPendente.mock.calls[0];
+    expect(id).toBe("u1");
+    expect(perfil).toBeNull();
+  });
+
+  it("a retomada falha: o perfil que chegou continua na tela", async () => {
+    retomarAvatarPendente.mockRejectedValue(new Error("rede"));
+    render(<App />);
+    await waitFor(() => expect(retomarAvatarPendente).toHaveBeenCalled());
+    expect(useStore.getState().perfil).toMatchObject({ user_id: "u1", moldura: "sombra" });
   });
 });

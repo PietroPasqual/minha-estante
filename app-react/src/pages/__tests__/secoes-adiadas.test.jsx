@@ -129,7 +129,17 @@ describe("as seções adiadas realmente montam", () => {
   it("o Perfil monta quando a seção abre", async () => {
     useStore.setState({ secao: "perfil" });
     render(<HomePage />);
-    await waitFor(() => expect(document.querySelector(".perfil-card")).toBeTruthy());
+    // ---------- o prazo é de montar, e não de velocidade ----------
+    // O pedaço do Perfil é o primeiro `import()` desta suíte a puxar a
+    // arte das molduras vivas (MolduraArte.jsx, ~2 mil linhas), e o
+    // vitest transforma tudo isso na primeira vez: medido em 24/09, de
+    // 1,24 a 1,42 s — com ou sem a mudança do dia. O padrão do `waitFor`
+    // é 1 s, e o teste passava ou não conforme a carga da máquina. O que
+    // se prova aqui é que a seção MONTA; um prazo que depende da CPU
+    // dizia outra coisa.
+    await waitFor(() => expect(document.querySelector(".perfil-card")).toBeTruthy(), {
+      timeout: 5000,
+    });
   });
 
   it("o Social monta quando a seção abre", async () => {

@@ -1,5 +1,6 @@
 // @ts-check
 import { sb } from "../lib/supabase";
+import { esquecerAvatarPendente, lerAvatarPendente } from "../lib/avatarPendente";
 
 // ---------- Camada de serviço: upload de foto de perfil ----------
 // Envia a imagem para o bucket "avatars" e devolve a URL pública.
@@ -33,11 +34,16 @@ const TIPOS = ["image/jpeg", "image/png", "image/webp"];
  * Envia o arquivo e NÃO mexe em mais nada. Devolve o caminho junto da
  * URL porque, sem ele, quem chamou não teria como desfazer o envio.
  *
+ * `antesDeEnviar` recebe o caminho e a URL que o arquivo VAI ter, antes
+ * de o envio começar: é o que deixa quem chama anotar o envio em
+ * andamento (lib/avatarPendente.js) e retomá-lo se a página cair.
+ *
  * @param {File|{name:string,type:string,size:number}} file
  * @param {string} userId
+ * @param {{ antesDeEnviar?: (p: { url: string, caminho: string }) => void }} [opcoes]
  * @returns {Promise<{ url: string, caminho: string }>}
  */
-export async function enviarAvatar(file, userId) {
+export async function enviarAvatar(file, userId, { antesDeEnviar } = {}) {
   // Lista fechada, e não `startsWith("image/")`: aquele aceitava
   // `image/svg+xml`, que é um documento com script dentro, e formatos
   // que o navegador de outra pessoa pode não desenhar.
@@ -48,6 +54,8 @@ export async function enviarAvatar(file, userId) {
     (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
   const nome = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const caminho = `${userId}/${nome}`;
+  const url = sb.storage.from("avatars").getPublicUrl(caminho).data.publicUrl;
+  antesDeEnviar?.({ url, caminho });
 
   const { error } = await sb.storage.from("avatars").upload(caminho, file, {
     cacheControl: "3600",
@@ -56,7 +64,79 @@ export async function enviarAvatar(file, userId) {
   });
   if (error) throw new Error("Não foi possível enviar a imagem.");
 
-  return { url: sb.storage.from("avatars").getPublicUrl(caminho).data.publicUrl, caminho };
+  return { url, caminho };
+}
+
+// O arquivo está mesmo no balde? Pela listagem da própria pasta, que é a
+// única que a conta enxerga (storage-sem-listagem.sql). Falha de rede
+// responde "não sei" (`null`), e não "não existe": quem pergunta decide.
+/**
+ * @param {string} userId
+ * @param {string} caminho
+ * @returns {Promise<boolean|null>}
+ */
+export async function avatarExiste(userId, caminho) {
+  const nome = String(caminho || "")
+    .split("/")
+    .pop();
+  if (!nome || !String(caminho).startsWith(`${userId}/`)) return false;
+  try {
+    const { data, error } = await sb.storage
+      .from("avatars")
+      .list(userId, { search: nome, limit: 10 });
+    if (error || !Array.isArray(data)) return null;
+    return data.some((f) => f.name === nome);
+  } catch {
+    return null;
+  }
+}
+
+// ---------- a troca que a página não terminou ----------
+// Ver lib/avatarPendente.js. Roda na abertura do app, depois de o perfil
+// chegar, e termina o que a aba que caiu deixou pela metade: se o
+// arquivo anotado está no balde e o perfil ainda não aponta para ele,
+// grava a URL, e só então faz a faxina das antigas — a mesma ordem da
+// troca normal.
+//
+// `salvar` vem de fora (é o `perfilService.salvarPerfil`) para este
+// arquivo não depender do serviço de perfil, que já depende de tanto.
+//
+// Devolve o perfil novo quando gravou, e `null` em todo o resto.
+/**
+ * @param {string} userId
+ * @param {{ avatar_url?: string|null }|null|undefined} perfilAtual
+ * @param {(id: string, campos: { avatar_url: string }) => Promise<any>} salvar
+ * @param {{ agora?: number, armazem?: Storage }} [opcoes]
+ */
+export async function retomarAvatarPendente(userId, perfilAtual, salvar, opcoes = {}) {
+  const pendente = lerAvatarPendente(userId, opcoes);
+  if (!pendente) return null;
+
+  // A troca terminou antes da queda: só falta esquecer e limpar.
+  if (perfilAtual?.avatar_url === pendente.url) {
+    esquecerAvatarPendente(opcoes);
+    limparAvatarsAntigos(userId, pendente.caminho);
+    return null;
+  }
+
+  const existe = await avatarExiste(userId, pendente.caminho);
+  // "Não sei" (rede) guarda a anotação para a próxima abertura, dentro do
+  // prazo; "não existe" (o envio não chegou) a apaga.
+  if (existe === null) return null;
+  if (!existe) {
+    esquecerAvatarPendente(opcoes);
+    return null;
+  }
+
+  try {
+    const novo = await salvar(userId, { avatar_url: pendente.url });
+    esquecerAvatarPendente(opcoes);
+    limparAvatarsAntigos(userId, pendente.caminho);
+    return novo || null;
+  } catch {
+    // o perfil recusou agora: a anotação fica para a próxima abertura
+    return null;
+  }
 }
 
 // Cada troca de foto criava um arquivo novo e deixava o anterior lá para
