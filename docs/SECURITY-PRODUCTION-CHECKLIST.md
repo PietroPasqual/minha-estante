@@ -304,6 +304,16 @@ tiver mudado, a documentação do Supabase é a referência.
 
 ### 2.1 SMTP próprio — ANTES de ligar a confirmação de e-mail
 
+**Feito em 24/09/2026.** Provedor: Resend, domínio `estanty.com.br`
+verificado (região São Paulo, rastreamento de cliques desligado);
+remetente `Estanty <nao-responda@estanty.com.br>`, `smtp.resend.com`,
+porta 465. A chave de API do Resend está só no painel do Supabase. O
+limite de e-mail do Auth passou de 2 para 30 por hora (log do Auth).
+Teste: "Esqueci minha senha" entregue na caixa de entrada do Gmail, não
+no spam. Avisos de segurança ligados: "Password changed" e "Email
+address changed" (os outros cinco tratam de telefone, login social e
+MFA, que o app não usa).
+
 **Authentication → Emails → SMTP Settings** → "Enable custom SMTP".
 
 O SMTP padrão do Supabase é para teste e tem limite de envio por hora
@@ -317,6 +327,12 @@ Depois: **Authentication → Emails → Templates** → confira os modelos
 "Confirm signup" e "Reset password" em português.
 
 ### 2.2 Confirmar e-mail
+
+**Ligado em 24/09/2026**, depois do teste do SMTP. Conferido com um
+cadastro real: e-mail enviado no mesmo segundo, conta sem
+`email_confirmed_at` até o clique no link (13 s depois), primeiro login
+só depois disso; o e-mail chegou em português. As 67 contas anteriores
+já estavam confirmadas — nenhuma perdeu acesso.
 
 **Authentication → Sign In / Providers → Email → "Confirm email" = ON**
 
@@ -336,9 +352,10 @@ Depois: **Authentication → Emails → Templates** → confira os modelos
 
 ### 2.3 Senhas
 
-**Authentication → Attack Protection → "Prevent use of leaked passwords" = ON**
-(segundo a documentação do Supabase, é recurso dos planos pagos. Se a
-opção não aparecer, o plano não a inclui.) O app já traduz a recusa
+**Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords" = ON**
+(segundo a documentação do Supabase, é recurso do plano Pro em diante.
+**Em 24/09/2026 a organização está no plano Free**, então a opção não
+existe: o aviso do Security Advisor fica até uma decisão de plano.) O app já traduz a recusa
 ("Essa senha já apareceu em vazamentos conhecidos…", `lib/erroAuth.js`).
 
 **Authentication → Sign In / Providers → Email:**
@@ -601,7 +618,7 @@ e a senha vazada; os demais desta tabela não aparecem mais.
 
 | aviso | antes | depois (medido em produção, 24/09) | intencional? | risco residual e por que fica |
 |---|---|---|---|---|
-| Leaked Password Protection Disabled | sim | **continua** — até o passo 2.3 | não | configuração de painel |
+| Leaked Password Protection Disabled | sim | **continua** — exige plano Pro (a organização está no Free) | não | configuração de painel; decisão de plano |
 | Extension in Public (`unaccent`) | sim | **resolvido** (`unaccent` em `extensions`) | — | nenhum código usa a extensão |
 | Public bucket allows listing (3 baldes) | sim | **resolvido** | — | — |
 | Function Search Path Mutable | possível no `carimbar_updated_at` numa instalação nova | **nenhum** | — | — |
