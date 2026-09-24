@@ -65,6 +65,12 @@ matriz(assinatura, quem) as (values
   ('public.registrar_catalogo_verificado(uuid, text, text, jsonb, text, text[], text, text, text[], integer, text, boolean, integer, text)', 'servidor'),
   ('public.registrar_total(uuid, integer, text)',          'ate_o_corte'),
   ('public.vincular_midia(jsonb, text, text, text[], text, text, text[], integer, text, boolean, text)', 'ate_o_corte'),
+  ('public.pode_ver_perfil(uuid)',                         'logado'),
+  ('public.depoimentos_ocultar_entre(uuid, uuid)',         'ninguem'),
+  ('public.depoimentos_antes_de_inserir()',                'ninguem'),
+  ('public.depoimentos_antes_de_atualizar()',              'ninguem'),
+  ('public.depoimentos_ao_bloquear()',                     'ninguem'),
+  ('public.depoimentos_ao_desfazer_amizade()',             'ninguem'),
   ('public.perfis_escolhas_sao_suas()',                    'ninguem'),
   ('public.recalcular_em_alta()',                          'ninguem'),
   ('public.carimbar_updated_at()',                         'ninguem')

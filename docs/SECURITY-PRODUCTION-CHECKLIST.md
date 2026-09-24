@@ -52,6 +52,36 @@ nele). Linhas com `ok = false`:
 A parte "2. fases" diz o que já rodou. Rode o pré-voo de novo ao fim de
 cada fase: a fase concluída tem de aparecer como `aplicado`.
 
+**Rodado em produção em 24/09/2026 (só leitura, pelo conector do
+Supabase):**
+
+- nenhuma sobrecarga; todas as colunas; os três papéis; `pg_cron`
+  instalado; `unaccent` em `public` (o passo 9 move);
+- as três políticas de Storage que deixam listar têm os nomes que o
+  `storage-sem-listagem.sql` apaga;
+- 198 obras no catálogo, 194 termos no cache, nenhum total acima de
+  3000, nenhuma linha misturada pelo defeito do MAL/TMDB;
+- nenhuma fase aplicada;
+- **6 `security definer` que só existem em produção** — a funcionalidade
+  de depoimentos (`pode_ver_perfil` e cinco `depoimentos_*`), que não
+  está em nenhuma branch do repositório. Estão bem escritas e com as
+  permissões certas; entraram na matriz com a classe que já têm (a
+  `pode_ver_perfil` de logado, as outras de ninguém), então a matriz não
+  muda nada nelas. **Versionar essa funcionalidade no repositório** é
+  pendência de quem a escreveu;
+- `estante_publica` e `resumo_publico` em produção já escondiam a obra
+  arquivada, com um cuidado a mais (tags nulas contam como "sem tag");
+  as versões do repositório passaram a ter o mesmo cuidado, para o
+  `definer-privilegio-minimo.sql` não trocar uma versão melhor por uma
+  pior. As outras funções que as migrações recriam são idênticas às do
+  `main`;
+- ensaio: uma réplica local com o estado do `main`, os depoimentos
+  (tabela, gatilhos, políticas e funções copiados de produção) e as
+  versões de produção das duas funções — a fase 1 inteira rodou, as
+  permissões dos depoimentos ficaram iguais, e depoimento entre amigos,
+  aprovação, bloqueio escondendo e link público continuaram
+  funcionando.
+
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
 Nenhuma assinatura de função muda, nenhum tipo de retorno muda, e o app

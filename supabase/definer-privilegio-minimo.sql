@@ -127,7 +127,9 @@ as $function$
   join auth.users u on u.id = s.user_id
   where s.share_id = share
     and s.share_enabled = true
-    and not (o.tags @> array['_arquivada']::text[])
+    -- NULL equivale a nenhuma tag, não a obra arquivada: sem o
+    -- coalesce, `not (NULL @> ...)` é NULL e a obra sumiria do link.
+    and not coalesce(o.tags @> array['_arquivada']::text[], false)
 $function$;
 
 -- A prévia do link ("12 obras, 3 lendo") conta o que o link mostra.
@@ -146,7 +148,7 @@ as $function$
   join auth.users u on u.id = s.user_id
   left join public.obras o
          on o.user_id = s.user_id
-        and not (o.tags @> array['_arquivada']::text[])
+        and not coalesce(o.tags @> array['_arquivada']::text[], false)
   where s.share_id = share
     and s.share_enabled = true
   group by u.raw_user_meta_data ->> 'display_name'
@@ -266,6 +268,20 @@ insert into matriz_definer (assinatura, quem) values
   ('public.registrar_total(uuid, integer, text)',          'ate_o_corte'),
   ('public.vincular_midia(jsonb, text, text, text[], text, text, text[], integer, text, boolean, text)',
                                                            'ate_o_corte'),
+
+  -- G. existem em produção e ainda não no repositório (os depoimentos),
+  -- lidas pelo pre-voo-revisao.sql em 24/09/2026. A classe é a que elas
+  -- JÁ têm lá (conferido: nenhuma executável pelo anon; só a
+  -- pode_ver_perfil pelo logado, usada na política de `depoimentos`).
+  -- Classificar não muda nada nelas; sem isso, cada execução da matriz
+  -- as listaria como `nao_classificada`. Num banco sem elas, são
+  -- puladas com aviso.
+  ('public.pode_ver_perfil(uuid)',                         'logado'),
+  ('public.depoimentos_ocultar_entre(uuid, uuid)',         'ninguem'),
+  ('public.depoimentos_antes_de_inserir()',                'ninguem'),
+  ('public.depoimentos_antes_de_atualizar()',              'ninguem'),
+  ('public.depoimentos_ao_bloquear()',                     'ninguem'),
+  ('public.depoimentos_ao_desfazer_amizade()',             'ninguem'),
 
   -- E. internas
   ('public.perfis_escolhas_sao_suas()',                    'ninguem'),
