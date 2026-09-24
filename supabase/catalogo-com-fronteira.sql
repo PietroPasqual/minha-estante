@@ -708,10 +708,25 @@ revoke insert, update, delete, truncate on public.midias from anon, authenticate
 -- `revoke from anon` é o que importa no Supabase — o privilégio padrão
 -- dá EXECUTE direto ao `anon`, e tirar do PUBLIC não o alcança (ver o
 -- cabeçalho do fechar-anon.sql).
+--
+-- ---------- depois do corte, as duas primeiras ficam fechadas ----------
+-- `vincular_midia` e `registrar_total` saem do navegador no
+-- `catalogo-corte.sql`, quando a gravação passa a ser da Edge Function
+-- `catalogo-verificado`. Rodar este arquivo de novo depois disso não as
+-- reabre: o corte deixa o marco `catalogo_so_servidor` em
+-- `interno.marcos` (criada no limites-de-uso.sql), e ele é lido aqui.
 do $$
 declare
   f text;
+  v_cortado boolean := false;
 begin
+  -- Com guarda: um banco que rodou uma versão anterior do
+  -- limites-de-uso.sql não tem a tabela, e não passou pelo corte.
+  if to_regclass('interno.marcos') is not null then
+    execute 'select exists (select 1 from interno.marcos where nome = $1)'
+      into v_cortado using 'catalogo_so_servidor';
+  end if;
+
   foreach f in array array[
     'public.vincular_midia(jsonb, text, text, text[], text, text, text[], integer, text, boolean, text)',
     'public.registrar_total(uuid, integer, text)',
@@ -722,7 +737,11 @@ begin
     execute format('revoke all on function %s from public', f);
     execute format('revoke all on function %s from anon', f);
     execute format('revoke all on function %s from authenticated', f);
-    execute format('grant execute on function %s to authenticated', f);
+    if v_cortado and (f like 'public.vincular_midia(%' or f like 'public.registrar_total(%') then
+      raise notice 'depois do corte, continua só no servidor: %', f;
+    else
+      execute format('grant execute on function %s to authenticated', f);
+    end if;
   end loop;
 end $$;
 
@@ -750,7 +769,8 @@ begin
 end $$;
 
 -- Esperado: indices_por_classe 2, indices_antigos 0, anon_executa 0,
--- logado_executa 5, telemetria_legivel false, escrita_direta false.
+-- logado_executa 5 (3 depois do catalogo-corte.sql), telemetria_legivel
+-- false, escrita_direta false.
 select
   (select count(*) from pg_indexes where schemaname = 'public'
       and indexname in ('midias_mal_por_classe_unico', 'midias_tmdb_por_classe_unico'))

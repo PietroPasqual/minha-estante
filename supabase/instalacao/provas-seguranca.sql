@@ -21,9 +21,16 @@
 --    3. CACHE     SELECT direto em `buscas` é negado; `busca_em_cache`
 --                 funciona e é compartilhada; termo fora da forma do
 --                 app é descartado; uma escrita não apaga a anterior
---    4. CATÁLOGO  uma conta não move o total nem o `pub`; id de classe
---                 diferente não se mistura; capa de host estranho não
---                 entra; limite por conta; telemetria fora da API
+--    4. CATÁLOGO  (a) o navegador não grava em `midias` por porta
+--                 nenhuma — nem as duas antigas, depois do corte;
+--                 (b) o servidor grava só o que a fonte respondeu: id
+--                 de classe diferente não se mistura, outra fonte que
+--                 cita o id da linha vincula, o ambíguo e o de outra
+--                 família não, o total envenenado se corrige, capa de
+--                 host estranho não entra, cota de consulta e de
+--                 criação; (c) a transição: as portas antigas, enquanto
+--                 não há corte, ainda não deixam uma conta mover o
+--                 total, misturar classe ou pôr capa de rastreio
 --    5. MÉTRICAS  visita conta uma vez por dia, não conta a si mesmo,
 --                 nem perfil inexistente; link público tem teto
 --    6. STORAGE   ninguém escreve nem lista a pasta de outro; anon não
@@ -141,6 +148,8 @@ begin
     'select public.marcar_busca(''00000000-0000-0000-0000-000000000000'')',
     'select public.registrar_visita(''aaaaaaaa-0000-0000-0000-00000000000a'')',
     'select public.vincular_midia(''{"anilist":"1"}''::jsonb, ''manga'', ''x'')',
+    'select public.preparar_consulta_catalogo(''aaaaaaaa-0000-0000-0000-00000000000a'', ''anilist'', ''manga'', ''1'')',
+    'select public.registrar_catalogo_verificado(''aaaaaaaa-0000-0000-0000-00000000000a'', ''anilist'', ''manga'', ''{"anilist":"1"}''::jsonb, ''forjada'')',
     'select * from public.busca_em_cache(''berserk'', ''manga'')',
     'select * from public.buscar_por_nick(''ana'')',
     'select * from public.estante_do_perfil(''aaaaaaaa-0000-0000-0000-00000000000a'')',
@@ -298,6 +307,15 @@ declare
   ids uuid[];
   i int;
 begin
+  -- A escolhe "Berserk", e B escolhe outra obra: quem grava as linhas
+  -- do catálogo é a Edge Function, com a chave do servidor
+  set local role service_role;
+  m  := public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"30002"}', 'Berserk');
+  m2 := public.registrar_catalogo_verificado(b, 'anilist', 'manga', '{"anilist":"30003"}', 'Outra obra qualquer');
+  if m is null or m2 is null then
+    raise exception '3: o servidor não catalogou as obras (% / %)', m, m2;
+  end if;
+
   set local role authenticated;
   perform set_config('request.jwt.claim.sub', a::text, true);
 
@@ -308,9 +326,7 @@ begin
   exception when insufficient_privilege then null;
   end;
 
-  -- A escolhe "Berserk" e o cache aprende
-  m := public.vincular_midia('{"anilist":"30002"}'::jsonb, 'manga', 'Berserk');
-  if m is null then raise exception '3: vincular_midia não devolveu id'; end if;
+  -- o cache aprende a escolha de A
   perform public.registrar_busca('berserk', 'manga', array[m]);
 
   -- B lê o que A ensinou: o cache é GLOBAL
@@ -326,7 +342,6 @@ begin
   perform public.registrar_busca('berserk', 'tipo-inventado', array[m]);
 
   -- B aponta "berserk" para OUTRA obra: a de A continua lá, atrás
-  m2 := public.vincular_midia('{"anilist":"30003"}'::jsonb, 'manga', 'Outra obra qualquer');
   perform public.registrar_busca('berserk', 'manga', array[m2]);
   select array_agg(id) into ids from public.busca_em_cache('berserk', 'manga');
   if ids is null or cardinality(ids) <> 2 or ids[1] <> m2 or ids[2] <> m then
@@ -353,8 +368,298 @@ end $$;
 
 
 -- ============================================================
---  4) CATÁLOGO — uma conta não decide pelas outras
+--  4a) CATÁLOGO — o navegador não grava em `midias` por porta nenhuma
 -- ============================================================
+-- A instalação limpa nasce depois do corte (catalogo-corte.sql): as
+-- duas portas antigas estão fechadas, e as duas novas são do servidor.
+do $$
+declare
+  a uuid := 'aaaaaaaa-0000-0000-0000-00000000000a';
+  f text;
+begin
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', a::text, true);
+
+  -- ---------- escrita direta: fechada ----------
+  begin
+    insert into public.midias (titulo, ids_externos) values ('direta', '{"anilist":"555"}');
+    raise exception '4a: authenticated gravou direto em midias';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.midias set total = 99999;
+    raise exception '4a: authenticated alterou midias direto';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- ---------- a telemetria saiu da API; o catálogo, não ----------
+  begin
+    perform vezes_buscada from public.midias limit 1;
+    raise exception '4a: authenticated leu vezes_buscada';
+  exception when insufficient_privilege then null;
+  end;
+  perform id, titulo, capa_url, ids_externos, total, pub from public.midias limit 1;
+
+  -- ---------- nenhuma das quatro funções que gravam no catálogo ----------
+  foreach f in array array[
+    'select public.vincular_midia(''{"anilist":"1"}''::jsonb, ''manga'', ''x'')',
+    'select public.registrar_total(''00000000-0000-0000-0000-000000000000'', 5, null)',
+    'select public.preparar_consulta_catalogo(''aaaaaaaa-0000-0000-0000-00000000000a'', ''anilist'', ''manga'', ''1'')',
+    'select public.registrar_catalogo_verificado(''aaaaaaaa-0000-0000-0000-00000000000a'', ''anilist'', ''manga'', ''{"anilist":"1"}''::jsonb, ''forjada'')'
+  ] loop
+    begin
+      execute f;
+      raise exception '4a: authenticated executou: %', f;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
+
+  -- os sinais de busca continuam com o app
+  perform public.marcar_busca('00000000-0000-0000-0000-000000000000');
+  reset role;
+end $$;
+
+
+-- ============================================================
+--  4b) CATÁLOGO — o servidor grava só o que a fonte respondeu
+-- ============================================================
+-- É o que a Edge Function faz depois de consultar a fonte: aqui a
+-- "resposta da fonte" são os argumentos. O que se prova é o que o banco
+-- aceita, recusa, vincula e corrige.
+insert into auth.users (id, email) values
+  ('eeeeeeee-0000-0000-0000-00000000000e', 'eva@exemplo.test')
+on conflict (id) do nothing;
+
+do $$
+declare
+  a  uuid := 'aaaaaaaa-0000-0000-0000-00000000000a';
+  b  uuid := 'bbbbbbbb-0000-0000-0000-00000000000b';
+  e  uuid := 'eeeeeeee-0000-0000-0000-00000000000e';
+  md1 text := '0a1b2c3d-0000-4000-8000-000000000001';
+  md2 text := '0a1b2c3d-0000-4000-8000-000000000002';
+  md3 text := '0a1b2c3d-0000-4000-8000-000000000003';
+  md4 text := '0a1b2c3d-0000-4000-8000-000000000004';
+  x uuid;
+  y uuid;
+  z uuid;
+  r jsonb;
+  v_total integer;
+  v_pub   text;
+  i int;
+begin
+  set local role service_role;
+
+  -- ---------- entrada que não se sustenta: nada ----------
+  if public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"abc"}', 'Id torto') is not null then
+    raise exception '4b: id do AniList fora do formato foi aceito';
+  end if;
+  if public.registrar_catalogo_verificado(a, 'mangadex', 'anime', jsonb_build_object('mangadex', md1), 'X') is not null then
+    raise exception '4b: MangaDex aceito como fonte de anime';
+  end if;
+  if public.registrar_catalogo_verificado(a, 'tmdb', 'filme', '{"imdb":"tt0137523"}', 'Sem o id da fonte') is not null then
+    raise exception '4b: gravou sem o id da fonte consultada';
+  end if;
+  if public.registrar_catalogo_verificado('dddddddd-0000-0000-0000-00000000000d', 'anilist', 'manga',
+                                          '{"anilist":"7000"}', 'Conta que não existe') is not null then
+    raise exception '4b: gravou em nome de conta inexistente';
+  end if;
+
+  -- ---------- MAL e TMDB: classe diferente é obra diferente ----------
+  x := public.registrar_catalogo_verificado(a, 'anilist', 'anime', '{"anilist":"7001","mal":"7001"}', 'Anime 7001');
+  y := public.registrar_catalogo_verificado(b, 'anilist', 'manga', '{"anilist":"7002","mal":"7001"}', 'Mangá 7001');
+  if x is null or y is null or x = y then
+    raise exception '4b: o mangá (MAL 7001) e o anime (MAL 7001) não viraram duas obras (% / %)', x, y;
+  end if;
+  x := public.registrar_catalogo_verificado(a, 'tmdb', 'serie', '{"tmdb":"7399"}', 'Série 7399');
+  y := public.registrar_catalogo_verificado(a, 'tmdb', 'filme', '{"tmdb":"7399"}', 'Filme 7399', p_total => 136);
+  if x is null or y is null or x = y then
+    raise exception '4b: o filme (TMDB 7399) e a série (TMDB 7399) não viraram duas obras';
+  end if;
+  -- série e dorama: mesma família, mesma classe no TMDB — mesma obra
+  z := public.registrar_catalogo_verificado(b, 'tmdb', 'dorama', '{"tmdb":"7399"}', 'Série 7399');
+  if z is distinct from x then
+    raise exception '4b: quem escolheu como dorama não vinculou à linha da série (% / %)', z, x;
+  end if;
+
+  -- ---------- outra fonte que cita um id da linha: vincula e completa ----------
+  -- A linha nasceu pelo AniList; alguém escolhe a mesma obra pelo
+  -- MangaDex, cuja resposta traz `links.al` = o mesmo id.
+  x := public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"7010"}', 'Berserk (servidor)');
+  y := public.registrar_catalogo_verificado(b, 'mangadex', 'manga',
+         jsonb_build_object('mangadex', md1, 'anilist', '7010'), 'Berserk pelo MangaDex');
+  if y is distinct from x then
+    raise exception '4b: a obra catalogada pelo AniList não vinculou pelo MangaDex (% / %)', y, x;
+  end if;
+  reset role;
+  if (select ids_externos ->> 'mangadex' from public.midias where id = x) is distinct from md1 then
+    raise exception '4b: o id do MangaDex confirmado pela fonte não entrou na linha';
+  end if;
+  -- o título continua o da fonte de origem: não troca a cada escolha
+  if (select titulo from public.midias where id = x) <> 'Berserk (servidor)' then
+    raise exception '4b: a escolha por outra fonte trocou o título da obra';
+  end if;
+  if not exists (select 1 from interno.catalogo_log
+                  where midia_id = x and acao = 'acrescentou' and user_id = b
+                    and detalhe ->> 'via' = 'servidor') then
+    raise exception '4b: o id acrescentado não ficou registrado';
+  end if;
+  set local role service_role;
+
+  -- ---------- a linha do id consultado vence as outras candidatas ----------
+  x := public.registrar_catalogo_verificado(a, 'mangadex', 'manga', jsonb_build_object('mangadex', md2), 'Obra R');
+  y := public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"7020"}', 'Obra S');
+  z := public.registrar_catalogo_verificado(b, 'mangadex', 'manga',
+         jsonb_build_object('mangadex', md2, 'anilist', '7020'), 'Obra R');
+  if z is distinct from x then
+    raise exception '4b: o id consultado não decidiu entre as candidatas (% / R % / S %)', z, x, y;
+  end if;
+  reset role;
+  if (select ids_externos ? 'anilist' from public.midias where id = x) then
+    raise exception '4b: o id do AniList de outra linha foi copiado para esta';
+  end if;
+  set local role service_role;
+
+  -- ---------- ambíguo: duas candidatas e nenhuma com o id consultado ----------
+  x := public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"7030"}', 'Obra P');
+  y := public.registrar_catalogo_verificado(a, 'mangadex', 'manga',
+         jsonb_build_object('mangadex', md3, 'mal', '7030'), 'Obra Q');
+  z := public.registrar_catalogo_verificado(b, 'mangadex', 'manga',
+         jsonb_build_object('mangadex', md4, 'anilist', '7030', 'mal', '7030'), 'Obra ambígua');
+  if z is not null then
+    raise exception '4b: com duas candidatas sem o id consultado, fundiu por palpite (%)', z;
+  end if;
+
+  -- ---------- outra família: dado estragado não se espalha ----------
+  x := public.registrar_catalogo_verificado(a, 'anilist', 'anime', '{"anilist":"7040"}', 'Anime 7040');
+  if public.registrar_catalogo_verificado(b, 'anilist', 'manga', '{"anilist":"7040"}', 'Mangá 7040') is not null then
+    raise exception '4b: um mangá vinculou à linha de anime com o mesmo id do AniList';
+  end if;
+
+  -- ---------- o total e a situação são os da fonte ----------
+  x := public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"7050"}', 'Obra 7050',
+         p_total => 100, p_pub => 'lancamento');
+  reset role;
+  -- o total envenenado ANTES desta revisão (e o título, e a capa de rastreio)
+  update public.midias
+     set total = 99999, titulo = 'Título envenenado',
+         capa_url = 'https://rastreio.exemplo/pixel.png', adulto = false
+   where id = x;
+  delete from interno.catalogo_verificado where midia_id = x;
+  set local role service_role;
+  perform public.registrar_catalogo_verificado(b, 'anilist', 'manga', '{"anilist":"7050"}', 'Obra 7050',
+            p_total => 120, p_pub => 'finalizada', p_adulto => true);
+  reset role;
+  select total, pub into v_total, v_pub from public.midias where id = x;
+  if v_total <> 120 or v_pub <> 'finalizada' then
+    raise exception '4b: o total da fonte não substituiu o envenenado (total %, pub %)', v_total, v_pub;
+  end if;
+  if (select titulo from public.midias where id = x) <> 'Obra 7050' then
+    raise exception '4b: o título envenenado sobreviveu à resposta da fonte';
+  end if;
+  if (select capa_url from public.midias where id = x) is not null then
+    raise exception '4b: a capa de host desconhecido sobreviveu à resposta da fonte';
+  end if;
+  if not (select adulto from public.midias where id = x) then
+    raise exception '4b: a marca de adulto da fonte não foi aplicada';
+  end if;
+  -- a fonte sem total não apaga o que já se sabe
+  set local role service_role;
+  perform public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"7050"}', 'Obra 7050');
+  reset role;
+  if (select total from public.midias where id = x) <> 120 then
+    raise exception '4b: uma resposta sem total apagou o total';
+  end if;
+  -- o filme: o total é a duração em minutos, como no app (lerFilme)
+  if (select total from public.midias where tipo = 'filme' and ids_externos ->> 'tmdb' = '7399') <> 136 then
+    raise exception '4b: o total do filme não é a duração';
+  end if;
+  set local role service_role;
+
+  -- ---------- capa: só de host de capa ----------
+  x := public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"7060"}', 'Capa estranha',
+         p_capa_url => 'https://rastreio.exemplo/pixel.png');
+  y := public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"7061"}', 'Capa do AniList',
+         p_capa_url => 'https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/x.jpg');
+  reset role;
+  if (select capa_url from public.midias where id = x) is not null then
+    raise exception '4b: capa de host desconhecido entrou no catálogo';
+  end if;
+  if (select capa_url from public.midias where id = y) is null then
+    raise exception '4b: capa legítima do AniList foi descartada';
+  end if;
+  if not exists (select 1 from interno.catalogo_log
+                  where acao = 'criou' and user_id = a and detalhe ->> 'via' = 'servidor') then
+    raise exception '4b: a criação pelo servidor não ficou registrada';
+  end if;
+  set local role service_role;
+
+  -- ---------- limite de linhas novas: 60 por hora por conta ----------
+  for i in 1 .. 60 loop
+    if public.registrar_catalogo_verificado(e, 'anilist', 'manga',
+         jsonb_build_object('anilist', (800000 + i)::text), 'Criada em lote ' || i) is null then
+      raise exception '4b: o limite cortou antes da hora (na %ª)', i;
+    end if;
+  end loop;
+  if public.registrar_catalogo_verificado(e, 'anilist', 'manga', '{"anilist":"800061"}', 'A 61ª') is not null then
+    raise exception '4b: a 61ª criação na mesma hora passou';
+  end if;
+  -- e obra que JÁ existe continua vinculando
+  if public.registrar_catalogo_verificado(e, 'anilist', 'manga', '{"anilist":"7010"}', 'Berserk (servidor)') is null then
+    raise exception '4b: com o limite de criação estourado, nem obra existente vinculava';
+  end if;
+
+  -- ---------- preparar_consulta_catalogo: o atalho e a cota ----------
+  -- conferida há pouco: vincula sem consultar e sem gastar cota
+  r := public.preparar_consulta_catalogo(e, 'anilist', 'manga', '7010');
+  if (r ->> 'consultar')::boolean or (r ->> 'midia_id') is null then
+    raise exception '4b: obra conferida há pouco pediu consulta à fonte (%)', r;
+  end if;
+  -- outra família não serve de atalho
+  r := public.preparar_consulta_catalogo(e, 'anilist', 'manga', '7040');
+  if (r ->> 'midia_id') is not null then
+    raise exception '4b: a linha de anime serviu de atalho para um mangá (%)', r;
+  end if;
+  -- entrada torta: nem consulta
+  r := public.preparar_consulta_catalogo(e, 'mangadex', 'anime', md1);
+  if (r ->> 'consultar')::boolean then
+    raise exception '4b: fonte que não responde pelo tipo pediu consulta';
+  end if;
+  -- 60 consultas por hora (a de cima, do 7040, já gastou uma)
+  for i in 1 .. 59 loop
+    r := public.preparar_consulta_catalogo(e, 'anilist', 'manga', (900000 + i)::text);
+    if not (r ->> 'consultar')::boolean then
+      raise exception '4b: a cota de consulta cortou antes da hora (na %ª)', i;
+    end if;
+  end loop;
+  r := public.preparar_consulta_catalogo(e, 'anilist', 'manga', '900099');
+  if (r ->> 'consultar')::boolean then
+    raise exception '4b: a 61ª consulta na mesma hora passou';
+  end if;
+  -- cota estourada e a obra no catálogo: o vínculo de reserva continua
+  reset role;
+  delete from interno.catalogo_verificado
+   where midia_id = (select id from public.midias where ids_externos ->> 'anilist' = '7020');
+  set local role service_role;
+  r := public.preparar_consulta_catalogo(e, 'anilist', 'manga', '7020');
+  if (r ->> 'consultar')::boolean or (r ->> 'midia_id') is null then
+    raise exception '4b: com a cota estourada, a obra já catalogada ficou sem vínculo (%)', r;
+  end if;
+  reset role;
+end $$;
+
+
+-- ============================================================
+--  4c) A TRANSIÇÃO — as portas antigas, enquanto o corte não roda
+-- ============================================================
+-- Em produção, entre o catalogo-com-fronteira.sql e o catalogo-corte.sql,
+-- `vincular_midia` e `registrar_total` continuam com o app publicado. As
+-- regras delas (votos, classe, capa, formato, limite) têm de valer nesse
+-- intervalo. O grant reabre as duas SÓ dentro desta transação — que
+-- termina em rollback — para medir os corpos; o revoke logo depois as
+-- fecha de novo, e a seção 7 confere que ficaram fechadas.
+grant execute on function public.vincular_midia(jsonb, text, text, text[], text, text, text[], integer, text, boolean, text) to authenticated;
+grant execute on function public.registrar_total(uuid, integer, text) to authenticated;
+
 do $$
 declare
   a uuid := 'aaaaaaaa-0000-0000-0000-00000000000a';
@@ -369,35 +674,15 @@ declare
 begin
   set local role authenticated;
 
-  -- ---------- escrita direta: fechada ----------
-  perform set_config('request.jwt.claim.sub', a::text, true);
-  begin
-    insert into public.midias (titulo, ids_externos) values ('direta', '{"anilist":"555"}');
-    raise exception '4: authenticated gravou direto em midias';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    update public.midias set total = 99999;
-    raise exception '4: authenticated alterou midias direto';
-  exception when insufficient_privilege then null;
-  end;
-
-  -- ---------- a telemetria saiu da API; o catálogo, não ----------
-  begin
-    perform vezes_buscada from public.midias limit 1;
-    raise exception '4: authenticated leu vezes_buscada';
-  exception when insufficient_privilege then null;
-  end;
-  perform id, titulo, capa_url, ids_externos, total, pub from public.midias limit 1;
-
   -- ---------- o total: o atacante sozinho não move ----------
+  perform set_config('request.jwt.claim.sub', a::text, true);
   m := public.vincular_midia('{"anilist":"40001"}'::jsonb, 'manga', 'Obra do total');
 
   perform public.registrar_total(m, 99999, 'finalizada');  -- A, adulterado
   reset role;
   select total, pub into v_total, v_pub from public.midias where id = m;
   if v_total is not null or v_pub is not null then
-    raise exception '4: UMA conta mudou o catálogo (total %, pub %)', v_total, v_pub;
+    raise exception '4c: UMA conta mudou o catálogo (total %, pub %)', v_total, v_pub;
   end if;
 
   -- B confirma um número honesto: o total vira o de B (+ folga de 2),
@@ -408,7 +693,7 @@ begin
   reset role;
   select total into v_total from public.midias where id = m;
   if v_total <> 122 then
-    raise exception '4: com 99999 e 120, o total ficou % (esperava 122)', v_total;
+    raise exception '4c: com 99999 e 120, o total ficou % (esperava 122)', v_total;
   end if;
 
   -- C confirma "finalizada": 2 dos 3 votos. A folga some, e o total é o
@@ -419,10 +704,10 @@ begin
   reset role;
   select total, pub into v_total, v_pub from public.midias where id = m;
   if v_pub <> 'finalizada' then
-    raise exception '4: dois votos "finalizada" não mudaram o pub (%)', v_pub;
+    raise exception '4c: dois votos "finalizada" não mudaram o pub (%)', v_pub;
   end if;
   if v_total <> 120 then
-    raise exception '4: obra finalizada ficou com total % (esperava 120, sem folga)', v_total;
+    raise exception '4c: obra finalizada ficou com total % (esperava 120, sem folga)', v_total;
   end if;
 
   -- o atacante vota de novo, mil vezes: é o MESMO voto, trocado
@@ -434,10 +719,10 @@ begin
   reset role;
   select total, pub into v_total, v_pub from public.midias where id = m;
   if v_total <> 120 or v_pub <> 'finalizada' then
-    raise exception '4: votar repetido moveu o catálogo (total %, pub %)', v_total, v_pub;
+    raise exception '4c: votar repetido moveu o catálogo (total %, pub %)', v_total, v_pub;
   end if;
   if (select count(*) from interno.catalogo_votos where midia_id = m) <> 3 then
-    raise exception '4: votos repetidos da mesma conta viraram votos novos';
+    raise exception '4c: votos repetidos da mesma conta viraram votos novos';
   end if;
 
   -- ---------- MAL e TMDB: classe diferente é obra diferente ----------
@@ -447,28 +732,28 @@ begin
   perform set_config('request.jwt.claim.sub', b::text, true);
   y := public.vincular_midia('{"anilist":"30001","mal":"1"}'::jsonb, 'manga', 'Monster');
   if x = y then
-    raise exception '4: o mangá (MAL 1) foi ligado ao anime (MAL 1)';
+    raise exception '4c: o mangá (MAL 1) foi ligado ao anime (MAL 1)';
   end if;
 
   x := public.vincular_midia('{"tmdb":"1399"}'::jsonb, 'serie', 'Game of Thrones');
   y := public.vincular_midia('{"tmdb":"1399"}'::jsonb, 'filme', 'Um filme 1399');
   if x = y then
-    raise exception '4: o filme (TMDB 1399) foi ligado à série (TMDB 1399)';
+    raise exception '4c: o filme (TMDB 1399) foi ligado à série (TMDB 1399)';
   end if;
   -- mesma classe continua juntando: série e dorama são "tv" no TMDB
   y := public.vincular_midia('{"tmdb":"1399"}'::jsonb, 'dorama', 'Game of Thrones');
   if x <> y then
-    raise exception '4: série e dorama com o mesmo TMDB viraram duas obras';
+    raise exception '4c: série e dorama com o mesmo TMDB viraram duas obras';
   end if;
 
   -- ---------- sequestro de id: id de outra classe não entra na linha ----------
   x := public.vincular_midia('{"anilist":"1","mal":"77"}'::jsonb, 'manga', 'Cowboy Bebop');
   reset role;
   if (select ids_externos ->> 'mal' from public.midias where id = x) <> '1' then
-    raise exception '4: um id de mangá entrou na linha do anime';
+    raise exception '4c: um id de mangá entrou na linha do anime';
   end if;
   if not exists (select 1 from interno.catalogo_log where acao = 'criou' and user_id = a) then
-    raise exception '4: a criação no catálogo não ficou registrada';
+    raise exception '4c: a criação no catálogo não ficou registrada';
   end if;
 
   -- ---------- capa e formato de id ----------
@@ -480,16 +765,16 @@ begin
                              p_capa_url => 'https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/x.jpg');
   reset role;
   if (select capa_url from public.midias where id = x) is not null then
-    raise exception '4: capa de host desconhecido entrou no catálogo';
+    raise exception '4c: capa de host desconhecido entrou no catálogo';
   end if;
   if (select capa_url from public.midias where id = y) is null then
-    raise exception '4: capa legítima do AniList foi descartada';
+    raise exception '4c: capa legítima do AniList foi descartada';
   end if;
 
   set local role authenticated;
   begin
     perform public.vincular_midia('{"anilist":"abc"}'::jsonb, 'manga', 'Id torto');
-    raise exception '4: id do AniList fora do formato foi aceito';
+    raise exception '4c: id do AniList fora do formato foi aceito';
   exception when others then
     if sqlerrm not like 'nenhum id externo conhecido%' then raise; end if;
   end;
@@ -499,19 +784,22 @@ begin
   for i in 1 .. 60 loop
     if public.vincular_midia(jsonb_build_object('anilist', (500000 + i)::text), 'manga',
                              'Criada em lote ' || i) is null then
-      raise exception '4: o limite cortou antes da hora (na %ª)', i;
+      raise exception '4c: o limite cortou antes da hora (na %ª)', i;
     end if;
   end loop;
   if public.vincular_midia('{"anilist":"600000"}'::jsonb, 'manga', 'A 61ª') is not null then
-    raise exception '4: a 61ª criação na mesma hora passou';
+    raise exception '4c: a 61ª criação na mesma hora passou';
   end if;
   -- e reconhecer obra que JÁ existe continua funcionando
   if public.vincular_midia('{"anilist":"30002"}'::jsonb, 'manga', 'Berserk') is null then
-    raise exception '4: com o limite de criação estourado, nem obra existente vinculava';
+    raise exception '4c: com o limite de criação estourado, nem obra existente vinculava';
   end if;
 
   reset role;
 end $$;
+
+revoke execute on function public.vincular_midia(jsonb, text, text, text[], text, text, text[], integer, text, boolean, text) from authenticated;
+revoke execute on function public.registrar_total(uuid, integer, text) from authenticated;
 
 
 -- ============================================================
@@ -674,6 +962,30 @@ begin
      and coalesce(array_to_string(p.proconfig, ','), '') not in ('search_path=""', 'search_path=''''');
   if fora is not null then
     raise exception '7: definer com search_path diferente de vazio: %', fora;
+  end if;
+
+  -- ---------- o catálogo: as do servidor e as duas depois do corte ----------
+  select string_agg(p.oid::regprocedure::text, ', ') into fora
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('preparar_consulta_catalogo', 'registrar_catalogo_verificado')
+     and (has_function_privilege('anon', p.oid, 'EXECUTE')
+       or has_function_privilege('authenticated', p.oid, 'EXECUTE')
+       or not has_function_privilege('service_role', p.oid, 'EXECUTE'));
+  if fora is not null then
+    raise exception '7: função do servidor com o papel errado: %', fora;
+  end if;
+  if not exists (select 1 from interno.marcos mc where mc.nome = 'catalogo_so_servidor') then
+    raise exception '7: a instalação limpa não passou pelo catalogo-corte.sql';
+  end if;
+  select string_agg(p.oid::regprocedure::text, ', ') into fora
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('vincular_midia', 'registrar_total')
+     and (has_function_privilege('anon', p.oid, 'EXECUTE')
+       or has_function_privilege('authenticated', p.oid, 'EXECUTE'));
+  if fora is not null then
+    raise exception '7: porta antiga do catálogo aberta depois do corte: %', fora;
   end if;
 
   -- o schema interno não existe para a API

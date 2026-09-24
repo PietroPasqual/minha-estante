@@ -152,6 +152,24 @@ $function$;
 revoke all on function interno.consumir_limite(uuid, text, integer, interval) from public;
 revoke all on function interno.consumir_limite(uuid, text, integer, interval) from anon, authenticated;
 
+-- ---------- os marcos de implantação ----------
+-- Uma etapa que FECHA uma porta (o `catalogo-corte.sql`, que tira do
+-- navegador as duas funções antigas do catálogo) não pode ser desfeita
+-- sem ninguém perceber porque alguém rodou de novo um arquivo anterior
+-- — o `catalogo-com-fronteira.sql` e o `definer-privilegio-minimo.sql`
+-- dão EXECUTE a essas funções, e rodá-los depois do corte as reabriria.
+--
+-- Por isso o corte deixa um marco aqui, e os arquivos anteriores o
+-- leem antes de devolver o grant. Desfazer o corte de propósito é
+-- apagar o marco (ver o rodapé do `catalogo-corte.sql`).
+create table if not exists interno.marcos (
+  nome text        primary key,
+  em   timestamptz not null default now(),
+  constraint marcos_nome_check check (char_length(nome) between 1 and 60)
+);
+alter table interno.marcos enable row level security;
+revoke all on interno.marcos from public, anon, authenticated;
+
 
 -- ------------------------------------------------------------
 -- 4) Faxina agendada (opcional)
@@ -201,4 +219,5 @@ select
 --   select cron.unschedule('interno-limites-faxina');  -- se agendou
 --   drop function if exists interno.consumir_limite(uuid, text, integer, interval);
 --   drop table if exists interno.limites;
+--   drop table if exists interno.marcos;   -- só depois de desfazer o catalogo-corte.sql
 --   -- o schema fica: outros arquivos o usam

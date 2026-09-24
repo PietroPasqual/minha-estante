@@ -20,24 +20,32 @@ desenho; a `service_role` nunca vai para `VITE_*`, bundle, HTML,
 PITR ligado). Todas as migrações abaixo são aditivas e não apagam linha
 de tabela do app, mas é o hábito certo antes de qualquer SQL em produção.
 
-O app publicado e o novo funcionam com o banco antigo **e** com o novo:
-nenhuma assinatura de função muda, nenhum tipo de retorno muda, e o app
-nunca leu `buscas` direto. A ordem entre "publicar o app" e "rodar o SQL"
-é livre.
+**Não use `supabase db push` nem `db reset`**: o histórico de migrações
+de produção não corresponde a estes arquivos. Um arquivo por vez, no
+**SQL Editor** do painel, conferindo o relatório que cada um imprime no
+fim (o "Esperado" está escrito no próprio arquivo).
 
-No **SQL Editor** do painel, um arquivo por vez, conferindo o relatório
-que cada um imprime no fim (o "Esperado" está escrito no próprio arquivo):
+São quatro fases, e a ordem entre elas importa: o catálogo passa a ser
+gravado pelo servidor, e a porta antiga só fecha depois que a nova está
+no ar.
+
+### Fase 1 — SQL que serve ao app de hoje e ao novo
+
+Nenhuma assinatura de função muda, nenhum tipo de retorno muda, e o app
+publicado continua vinculando obra ao catálogo como sempre
+(`vincular_midia` segue aberta até a fase 4).
 
 | # | arquivo | o que faz | relatório esperado |
 |---|---|---|---|
-| 1 | `supabase/limites-de-uso.sql` | schema `interno` + `interno.consumir_limite` | `anon_usa_schema false`, `logado_executa false` |
+| 1 | `supabase/limites-de-uso.sql` | schema `interno`, `interno.consumir_limite`, `interno.marcos` | `anon_usa_schema false`, `logado_executa false` |
 | 2 | `supabase/buscas-so-pela-funcao.sql` | tira o SELECT direto de `buscas` | `politicas 0`, `logado_le false`, `cache_le true`, `termos_guardados` igual ao de antes |
 | 3 | `supabase/catalogo-com-fronteira.sql` | catálogo e cache com fronteira | `indices_por_classe 2`, `anon_executa 0`, `logado_executa 5`, `telemetria_legivel false` |
-| 4 | `supabase/metricas-com-limite.sql` | visitas deduplicadas e com teto | `anon_visita false`, `anon_share true` |
-| 5 | `supabase/nao-lidas-sem-bloqueado.sql` | "não lidas" não conta quem foi bloqueado | `costurada true`, `anon_executa false` |
-| 6 | `supabase/definer-privilegio-minimo.sql` | a matriz de grants + `search_path` | nenhuma linha `nao_classificada`; `anon_executa` só nas 6 "visitante" |
-| 7 | `supabase/storage-sem-listagem.sql` | leitura pela API só da própria pasta | `leituras_sem_pasta 0` nos três baldes |
-| 8 | `supabase/unaccent-fora-do-public.sql` | move a extensão se nada depender dela | `schema_atual = extensions` (ou aviso dizendo o que depende) |
+| 4 | `supabase/catalogo-verificado.sql` | as duas funções da Edge Function (só `service_role`) | `funcoes 2`, `anon_executa 0`, `logado_executa 0`, `servidor_executa 2` |
+| 5 | `supabase/metricas-com-limite.sql` | visitas deduplicadas e com teto | `anon_visita false`, `anon_share true` |
+| 6 | `supabase/nao-lidas-sem-bloqueado.sql` | "não lidas" não conta quem foi bloqueado | `costurada true`, `anon_executa false` |
+| 7 | `supabase/definer-privilegio-minimo.sql` | a matriz de grants + `search_path` | nenhuma linha `nao_classificada`; `anon_executa` só nas 6 "visitante"; as 2 `servidor` sem `logado_executa` |
+| 8 | `supabase/storage-sem-listagem.sql` | leitura pela API só da própria pasta | `leituras_sem_pasta 0` nos três baldes |
+| 9 | `supabase/unaccent-fora-do-public.sql` | move a extensão se nada depender dela | `schema_atual = extensions` (ou aviso dizendo o que depende) |
 
 Depois do passo 3, rode (só leitura) a consulta "as linhas que o defeito
 do MAL/TMDB pode ter juntado", que está no fim do
@@ -46,22 +54,81 @@ pessoas guardaram obras de classes diferentes (anime e mangá, filme e
 série). **Nenhuma é separada automaticamente**: decidir qual obra cada
 pessoa quis exige a fonte.
 
-**Se o passo 6 listar alguma função `nao_classificada`:** é uma função
+**Se o passo 7 listar alguma função `nao_classificada`:** é uma função
 `security definer` que existe em produção e não no repositório. Não é
 erro do arquivo; é uma pergunta aberta — classifique-a na matriz do
 `definer-privilegio-minimo.sql` e rode de novo.
 
+### Fase 2 — publicar a função e o app
+
+1. **Segredo** `TMDB_KEY` em Edge Functions → Secrets (a mesma chave v3
+   da `buscar-tmdb`; se ela já está lá, nada a fazer). A `SUPABASE_URL`
+   e as chaves do projeto o Supabase injeta sozinho — a secreta fica no
+   servidor, nunca em `VITE_*`.
+2. **Publicar a Edge Function** `catalogo-verificado`: Actions →
+   "Publicar Edge Function" → `catalogo-verificado`. Sem
+   `--no-verify-jwt`.
+3. **Publicar o app** (o merge na `main`; o Cloudflare Pages acompanha).
+   O app novo não chama mais `vincular_midia` nem `registrar_total`:
+   manda só `{ ids, tipo }` para a função.
+
+Entre os passos 2 e 3 nada quebra: o app antigo ainda usa a porta
+antiga. Se o app subir ANTES da função, a escolha de sugestão salva a
+obra sem vínculo até a função chegar — o `midiasService` trata toda
+falha assim.
+
+### Fase 3 — conferir de verdade
+
+Com uma conta sua, no app publicado:
+
+1. Adicione uma obra escolhendo uma sugestão (um mangá pelo AniList e
+   uma série pelo TMDB). No painel, Table Editor → `obras`: a linha nova
+   tem `midia_id` preenchido.
+2. Edge Functions → `catalogo-verificado` → Logs: as chamadas respondem
+   200. Um 503 com "catálogo indisponível" é a fase 1 incompleta (passo
+   4); um 502 é a fonte fora do ar ou a `TMDB_KEY` faltando.
+3. No SQL Editor (só leitura):
+
+   ```sql
+   select detalhe ->> 'via' as via, acao, count(*)
+     from interno.catalogo_log
+    where em > now() - interval '1 day'
+    group by 1, 2 order by 1, 2;
+   ```
+
+   Aparecem linhas com `via = servidor`.
+
+### Fase 4 — o corte
+
+Só com a fase 3 conferida:
+
+| # | arquivo | o que faz | relatório esperado |
+|---|---|---|---|
+| 10 | `supabase/catalogo-corte.sql` | tira `vincular_midia` e `registrar_total` do navegador e grava o marco `catalogo_so_servidor` | `marco true`, `logado_vincula false`, `logado_registra_total false`, `servidor_grava true` |
+
+Depois dele, rodar de novo o `catalogo-com-fronteira.sql` ou o
+`definer-privilegio-minimo.sql` **não reabre** as duas: ambos leem o
+marco (provado na instalação limpa, que roda os dois de novo depois do
+corte e repete as provas).
+
+### A sonda de RLS
+
 **A sonda de RLS do CI** (`supabase/sondar-rls.mjs`, job "Sonda de RLS")
-ganhou três sondas desta revisão: "B lista os termos do cache", "B lê a
-telemetria de busca do catálogo" e "anon lista o balde de capas". Elas
-ficam **vermelhas até os passos 2, 3 e 7 rodarem em produção**, e é o
-certo: são portas que continuam abertas lá até lá.
+ganhou sondas desta revisão: "B lista os termos do cache", "B lê a
+telemetria de busca do catálogo", "anon lista o balde de capas" e as
+quatro portas de escrita do catálogo. Elas ficam **vermelhas até os
+passos correspondentes rodarem em produção**, e é o certo: são portas
+que continuam abertas lá até lá. As duas "porta antiga" (`vincular_midia`
+e `registrar_total`) só ficam verdes depois da fase 4.
 
 A sonda foi rodada de ponta a ponta com PostgREST 12.2.3 de verdade
-(`supabase/sonda-local/`): banco montado pela `ordem.txt` = **48 sondas,
-0 portas abertas**; o mesmo banco sem os arquivos desta revisão = **9
-portas abertas** acusadas. A de Storage só mede contra o Supabase real
-(o gateway local não encaminha `/storage`).
+(`supabase/sonda-local/`): banco montado pela `ordem.txt` = **54 sondas,
+0 portas abertas**; o mesmo banco sem o corte = **2 portas abertas** (as
+duas antigas, e só elas); sem nenhum arquivo desta revisão, eram 9 com as sondas da época. A de Storage só mede
+contra o Supabase real (o gateway local não encaminha `/storage`). As
+sondas do catálogo mandam um id fora do formato: se a porta estiver
+aberta, a função roda e recusa sem gravar — a sonda não suja o catálogo
+(conferido: nenhuma linha nova).
 
 ### Desfazer
 
@@ -70,7 +137,7 @@ exatos. Resumo:
 
 | arquivo | desfazer |
 |---|---|
-| `limites-de-uso.sql` | só depois dos outros: `drop function interno.consumir_limite(...)`; `drop table interno.limites` |
+| `limites-de-uso.sql` | só depois dos outros: `drop function interno.consumir_limite(...)`; `drop table interno.limites`; `drop table interno.marcos` |
 | `buscas-so-pela-funcao.sql` | `grant select on public.buscas to authenticated` + recriar a política (não recomendado) |
 | `catalogo-com-fronteira.sql` | rodar de novo as funções de `midias-tmdb.sql` e `busca-cache.sql`; recriar os índices antigos; `grant select on public.midias to authenticated` |
 | `metricas-com-limite.sql` | colar as duas `registrar_visita*` do `esquema-atual.sql` |
@@ -78,6 +145,8 @@ exatos. Resumo:
 | `definer-privilegio-minimo.sql` | corpos antigos no `bloqueio.sql` de antes da revisão (`git show d93c11e:supabase/bloqueio.sql`) e no `esquema-atual.sql`; `alter function ... set search_path = 'public'` |
 | `storage-sem-listagem.sql` | recriar as três políticas "leitura pública" |
 | `unaccent-fora-do-public.sql` | `alter extension unaccent set schema public` |
+| `catalogo-verificado.sql` | antes, desfazer o corte e voltar o app; depois, `drop function` das duas públicas e das três `interno.*`, e `drop table interno.catalogo_verificado` (só carimbos) |
+| `catalogo-corte.sql` | **junto com o app antigo**: `delete from interno.marcos where nome = 'catalogo_so_servidor'` e `grant execute` das duas a `authenticated` |
 
 Nenhum "desfazer" apaga dado do app. Os únicos `drop table` possíveis
 são das tabelas novas em `interno` (contadores, votos, registro).
@@ -224,6 +293,28 @@ Nenhuma cor, fonte ou regra de CSS nova.
   registro de quem criou e de quem acrescentou id (`interno.catalogo_log`).
 - `marcar_busca`: sessão obrigatória, 60/h. `vezes_buscada` e
   `buscada_em` saíram da API (grant por coluna em `midias`).
+- **O catálogo passa a ser escrito pelo servidor** (`catalogo-verificado.sql`
+  + Edge Function `catalogo-verificado`). O app manda só `{ ids, tipo }`;
+  a função confere a sessão, consulta AniList, MangaDex ou TMDB pelo id
+  e só aceita a resposta com id e tipo iguais aos pedidos; grava com
+  `registrar_catalogo_verificado`, que só a `service_role` executa.
+  - identidade: a linha do id consultado vence; outra fonte que cita um
+    id da linha vincula e acrescenta o id (vindo da fonte); MAL e TMDB
+    por classe; série/dorama e mangá/livro são a mesma família; ambíguo
+    (duas candidatas sem o id consultado) e outra família ficam sem
+    vínculo;
+  - total e `pub` da linha identificada passam a ser os da fonte (é o
+    que conserta um total envenenado antes); título, sinopse, capa,
+    gêneros e adulto são refeitos só quando a linha nasceu dessa fonte;
+  - custo: obra conferida nas últimas 24 h vincula sem consultar a
+    fonte; cota de consulta 60/h e 300/dia por conta; linhas novas no
+    mesmo teto do `vincular_midia` (60/h, 300/dia); com cota estourada ou
+    fonte fora do ar, a obra que já está no catálogo vincula do mesmo
+    jeito (sem atualizar nada);
+  - `catalogo-corte.sql` tira `vincular_midia` e `registrar_total` do
+    navegador e deixa o marco que impede reabri-las (fase 4 da seção 1).
+  - `registrar_busca` e `marcar_busca` continuam com o app: são sinais
+    de busca, com limite e mescla, e a leitura do cache confere o título.
 
 ### 3.3 Métricas
 
@@ -238,7 +329,10 @@ Nenhuma cor, fonte ou regra de CSS nova.
 
 - Matriz explícita (seção 4) em `definer-privilegio-minimo.sql`:
   `revoke` de PUBLIC, `anon` e `authenticated`, e `grant` só ao papel
-  certo. `service_role` não é tocado.
+  certo. `service_role` não perde nada; ganha EXECUTE explícito só nas
+  duas da classe `servidor`. A classe `ate_o_corte` lê o marco do
+  `catalogo-corte.sql`: rodar a matriz de novo não reabre as duas
+  funções antigas do catálogo.
 - `search_path = ''` em todas as `security definer` de `public`.
 - `atividade_visivel_para` só responde por quem pergunta (era um
   oráculo de "Fulano é amigo de Beltrano?").
@@ -271,8 +365,14 @@ presa à pasta do `auth.uid()` — nada foi afrouxado.
 - `politicas-faltantes.sql` não recria mais a leitura de `buscas`.
 - `sondar-rls.mjs`: duas sondas anon chamavam RPC com argumentos que não
   existem (404 contava como "fechado") — agora medem.
-- Testes: `instalacao/provas-seguranca.sql` (8 blocos, testado por
-  mutação: cada correção revertida faz uma prova falhar),
+- Testes: `instalacao/provas-seguranca.sql` (8 blocos; o do catálogo
+  em três partes — 4a o navegador sem porta de escrita, 4b o servidor
+  gravando só o que a fonte disse, 4c as portas antigas durante a
+  transição; testado por mutação: 13 regras do catálogo verificado
+  revertidas uma a uma, 13 provas falhando), a instalação limpa rodando
+  de novo os arquivos que dão grant depois do corte e repetindo as
+  provas, os testes da Edge Function (`fonte.test.ts`, `atender.test.ts`,
+  38 casos, 8 mutações pegas),
   `revisao-de-seguranca.test.js` (matriz × RPCs do app, sem banco),
   `email-nao-confirmado.test.jsx`, `authService.test.js`, e casos novos
   em `buscaCache`, `capitulosService`, `importService` e `erroAuth`.
@@ -283,7 +383,12 @@ presa à pasta do `auth.uid()` — nada foi afrouxado.
 
 Classes: **A** precisa ser definer · **B** poderia ser invoker · **C**
 definer, mas não exposta · **D** endpoint público intencional · **E**
-interna.
+interna · **F** só do servidor (`service_role`, pela Edge Function).
+
+Na matriz do `definer-privilegio-minimo.sql` as classes viram papéis:
+`visitante` (D), `logado` (A/B), `servidor` (F), `ate_o_corte` (as duas
+portas antigas do catálogo: logado até o `catalogo-corte.sql`, ninguém
+depois) e `ninguem` (C/E).
 
 Todas com `search_path = ''` depois desta revisão.
 
@@ -315,15 +420,17 @@ Todas com `search_path = ''` depois desta revisão.
 | `buscar_por_nick(text)` | logado | A | perfis | — | sim (bloqueio) | não | **sem e-mail** |
 | `busca_em_cache(...)` | logado | A | buscas, midias | — | só grant | não | única leitura de `buscas` |
 | `registrar_busca(...)` | logado | A | midias | buscas | **sim** | 60/h | validação + mescla |
-| `registrar_total(...)` | logado | A | midias, votos | votos, midias.total/pub | **sim** | 60/h | votos |
+| `registrar_total(...)` | logado **até o corte**; depois, ninguém | A | midias, votos | votos, midias.total/pub | **sim** | 60/h | votos; sai do navegador no `catalogo-corte.sql` |
 | `marcar_busca(uuid)` | logado | A | — | midias.vezes_buscada | **sim** | 60/h | limite |
-| `vincular_midia(...)` | logado | A | midias | midias, catalogo_log | sim | 300/h; 60 criações/h | fronteira |
+| `vincular_midia(...)` | logado **até o corte**; depois, ninguém | A | midias | midias, catalogo_log | sim | 300/h; 60 criações/h | fronteira; sai do navegador no `catalogo-corte.sql` |
+| `preparar_consulta_catalogo(uuid, text, text, text)` | só `service_role` (Edge Function) | F | midias, catalogo_verificado | interno.limites | não: o usuário vem do Auth, na função | 60/h, 300/dia por conta | **nova** |
+| `registrar_catalogo_verificado(...)` | só `service_role` (Edge Function) | F | midias | midias, catalogo_log, catalogo_verificado | não: idem | 60 criações/h, 300/dia | **nova**; grava só o que a fonte respondeu |
 | `registrar_visita(uuid)` | logado | A | perfis, bloqueios | visitas, visitas_vistas | **sim** | 120/h + 1/dia/par | dedupe |
 | `perfis_escolhas_sao_suas()` | gatilho | C | obras, colecoes | — | — | — | sem EXECUTE para a API |
 | `recalcular_em_alta()` | pg_cron | E | atividades, obras, midias | em_alta | — | — | sem EXECUTE para a API |
 | `carimbar_updated_at()` (invoker) | gatilho | E | — | — | — | — | `search_path=''`; sem EXECUTE |
 | `contagens_do_feed`, `resumo_dos_amigos`, `ultima_obra_de_cada` (invoker) | logado | B (já são) | via RLS | — | RLS | — | perderam o `anon` |
-| `interno.*` (5 funções) | só as de cima | E | — | interno.* | — | — | schema sem USAGE para a API |
+| `interno.*` (8 funções) | só as de cima | E | — | interno.* | — | — | schema sem USAGE para a API |
 
 ---
 
@@ -342,7 +449,7 @@ seção 1**.
 | Function Search Path Mutable | possível no `carimbar_updated_at` numa instalação nova | nenhum | — | — |
 | RLS enabled, no policy (INFO) | `em_alta`, os dois `_backup` | + `buscas` | **sim** | tabelas lidas só por função definer; backups sem acesso de cliente |
 | Security definer executável por `anon` | as públicas | 6: estante_publica, colecao_publica, resumo_publico, aparencia_publica, registrar_visita_share, nick_disponivel | **sim** | link público e cadastro; o uuid do link é a credencial |
-| Security definer executável por `authenticated` | dezenas | 31: as 25 só de quem tem conta (classes A/B da seção 4) + as 6 públicas | **sim** | são a API do app; cada uma valida `auth.uid()`, é portão de política, ou é pública por link |
+| Security definer executável por `authenticated` | dezenas | 29 depois do corte (31 antes dele): as 23 só de quem tem conta (classes A/B da seção 4) + as 6 públicas; as 2 do servidor e as 2 portas antigas fora | **sim** | são a API do app; cada uma valida `auth.uid()`, é portão de política, ou é pública por link |
 | RLS policy always true | `erros` (INSERT para qualquer um) | igual | **sim** | registro de erro antes do login; tem teto de tamanho e retenção de 90 dias |
 
 Os dois `_backup` (`leituras_invalidas_backup`,
@@ -355,21 +462,37 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
 
 ## 6. Riscos residuais
 
-1. **Catálogo com duas contas.** A fronteira do banco segura UMA conta.
-   Duas contas combinadas (com e-mail confirmado) ainda conseguem votar
-   um total e criar uma linha falsa com título correto. Mitigações: e-mail
-   confirmado, limites, registro de origem (`interno.catalogo_log`) para
-   desfazer. **A solução de raiz é server-side**: uma Edge Function
-   `catalogar` que recebe `{fonte, id}`, consulta a fonte oficial
-   (AniList por id, MangaDex `/manga/{id}`, TMDB com a chave que já mora
-   no servidor) e grava o que ELA disser, com `service_role` só dentro da
-   função. Não foi feita agora porque o total de obra em lançamento sai
-   de um cruzamento de quatro fontes no `capitulosService`, e refazê-lo
-   no servidor sem poder testar contra as APIs reais trocaria um risco
-   de integridade por um de regressão na busca de capítulos.
-2. **Conteúdo "primeiro que escreve ganha".** Título e sinopse de obra
-   ainda não catalogada vêm do navegador de quem catalogou primeiro. A
-   capa agora só vem de host conhecido. Mesma solução de raiz do item 1.
+1. **Catálogo: até a fase 4 da seção 1, a porta antiga continua aberta.**
+   Enquanto o `catalogo-corte.sql` não roda, `vincular_midia` e
+   `registrar_total` aceitam o que o navegador manda (com a fronteira:
+   votos, classe, capa, limites). Duas contas combinadas ainda conseguem
+   votar um total. **Depois do corte, o catálogo só aceita o que a fonte
+   respondeu.**
+2. **O que o servidor ainda não resolve.**
+   - Totais envenenados ANTES do corte em obra em lançamento: a fonte
+     costuma não dar total de mangá em andamento (AniList `chapters`
+     nulo, MangaDex sem `lastChapter`), então a resposta dela não
+     substitui o número. Para achar os suspeitos (só leitura):
+     `select id, tipo, titulo, total from public.midias where total > 3000 order by total desc;`
+     — corrigir à mão, com a fonte aberta.
+   - Mangá em andamento raramente ganha total no catálogo (pelo mesmo
+     motivo). Não é regressão de segurança: a conferida diária cai na
+     busca pela rede quando o catálogo não tem número, como sempre.
+   - Sugestão que só tem id do MangaUpdates (ou só da Open Library)
+     deixa de ser catalogada depois do corte — a obra salva sem vínculo.
+     Verificar pelo MangaUpdates é um próximo passo, e não foi feito
+     sem poder testar contra a API real.
+   - Os links entre fontes (`links.al` do MangaDex) são editados pela
+     comunidade da própria fonte. Um link errado lá pode LIGAR uma
+     escolha a uma linha existente, mas não troca o título, a capa nem
+     o total dela (esses só mudam pela fonte de origem da linha).
+   - O limite do AniList é por IP, e o IP da Edge Function é de todo o
+     projeto. O atalho de 24 h e a cota por conta seguram o uso normal;
+     num 429 da fonte, a obra já catalogada vincula do mesmo jeito.
+   - As chamadas reais às fontes não foram feitas nesta revisão (a rede
+     do ambiente bloqueia AniList, MangaDex e TMDB). As respostas foram
+     testadas pelo formato documentado e pelo que o app já lê delas; a
+     fase 3 da seção 1 é a conferência de verdade.
 3. **Linhas já misturadas pelo defeito do MAL/TMDB** continuam como
    estão até alguém decidir (consulta no fim do `catalogo-com-fronteira.sql`).
 4. **`nick_disponivel` e `buscar_por_nick`** respondem se um @nick existe
@@ -384,7 +507,11 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
    endurecidas (e um teste cobra isso). Os que continuam recriando
    versões antigas são os HISTÓRICOS, fora da instalação:
    `esquema-atual.sql` (retrato gerado, não se edita à mão),
-   `busca-cache.sql`, `midias-tmdb.sql`, `nao-lidas.sql`. Rodar um deles
+   `busca-cache.sql`, `midias.sql`, `midias-tmdb.sql`, `nao-lidas.sql`.
+   Dois deles também devolvem EXECUTE ao `authenticated` — o
+   `busca-cache.sql` à `registrar_total` e o `midias.sql` à
+   `vincular_midia` — e reabririam a porta antiga depois do corte (os
+   arquivos da ordem não reabrem: leem o marco). Rodar um deles
    em produção depois desta revisão exige rodar de novo o arquivo
    correspondente da seção 1; as provas pegam a regressão num banco de
    teste.
@@ -397,9 +524,12 @@ As migrações desta revisão não têm `truncate`, `delete` em tabela do app,
 `drop table` nem `drop column` — o `revisao-de-seguranca.test.js` cobra
 isso arquivo por arquivo. O que muda de linha existente: nada no ato da
 migração. Depois dela, `midias.total`/`pub` passam a ser recalculados
-pelos votos à medida que chegam, e as faxinas apagam só linhas das
-tabelas novas de `interno` (contadores com mais de 7 dias, sal de
-ontem).
+pelos votos à medida que chegam (até o corte) e pela resposta da fonte
+(a partir da Edge Function), e as faxinas apagam só linhas das tabelas
+novas de `interno` (contadores com mais de 7 dias, sal de ontem). A
+gravação verificada pode acrescentar ids a uma linha (os que a fonte
+confirmou, sem trocar nenhum existente) e refazer título, sinopse e capa
+de uma linha pela fonte de onde ela veio — nunca apaga linha.
 
 ---
 
@@ -469,3 +599,57 @@ e a contagem de não lidas de quem foi bloqueado.
 - **Apagar a conta de teste** que ele criou (e-mail em `example.invalid`,
   id na seção 7.5 do relatório): Authentication → Users. Enquanto o
   "Confirm email" estiver desligado, ela é uma conta ativa.
+
+---
+
+## 9. O pacote de 23/09/2026 (a Edge Function `catalogo-verificado`) — o que entrou e o que mudou
+
+O pacote propunha a raiz do risco 1 da seção 6 da versão anterior deste
+arquivo: o servidor consulta a fonte e grava o que ela disser. A ideia
+entrou inteira; o código foi revisado, medido contra esta revisão e
+corrigido onde falhava.
+
+**Entrou:** a Edge Function (reescrita no padrão das outras:
+`fonte.ts` e `atender.ts` sem `Deno`, `index.ts` como casca), o cliente
+novo (`midiasService` chama a função; `buscaCompartilhadaService` não
+chama mais `registrar_total`), a gravação só pelo servidor e o corte das
+duas portas antigas — como `catalogo-verificado.sql` e
+`catalogo-corte.sql`, na convenção do repositório (arquivo plano +
+`instalacao/ordem.txt`).
+
+**Não entrou, e por quê:**
+
+- As migrações 1 e 2 do pacote refaziam o que esta revisão já faz
+  (limites, total, cache, visitas) com outro desenho. Aplicadas junto,
+  uma desfazia a outra — medido nas duas ordens: numa, as provas desta
+  revisão falhavam ("permission denied for function vincular_midia");
+  na outra, as do pacote ("marcar_busca contou repetição").
+- O limitador `estanty_internal.consumir_quota`: ficou um só,
+  `interno.consumir_limite`.
+- A pasta `supabase/migrations/` com carimbo de data: o histórico de
+  produção não corresponde a ela, e `db push` não se aplica aqui.
+- `supabase/config.toml`: sem ele o `verify_jwt` já é o padrão, e um
+  config parcial mudaria o comportamento do CLI para as outras funções.
+- A deduplicação de visita do pacote guardava o par visitante → perfil
+  em claro por 3 dias e ignorava o bloqueio; a desta revisão usa hash
+  com sal diário. O `registrar_busca` do pacote segurava o primeiro
+  apontamento por 7 dias; o desta revisão mescla.
+
+**Corrigido em relação ao pacote (cada item com teste):**
+
+| # | no pacote | agora |
+|---|---|---|
+| 1 | filme gravava total `1` | a duração em minutos, como o `lerFilme` do app |
+| 2 | obra catalogada por uma fonte ficava sem vínculo para sempre quando escolhida por outra (Berserk: linha do AniList, escolha pelo MangaDex) | vincula, e o id confirmado pela fonte entra na linha |
+| 3 | MAL e TMDB sem classe; série escolhida como dorama recusada | busca por classe; série/dorama e mangá/livro na mesma família |
+| 4 | id de 10 dígitos passava para o `Int!` (32 bits) do AniList | até 9 dígitos, o mesmo formato do banco |
+| 5 | `midiasService.js` fora do Prettier (o `format:check` do CI falhava) | formatado |
+| 6 | livro e série vinda do AniList nunca vinculavam | o AniList responde pelos tipos que o app busca nele |
+| 7 | total "maior ganha": um total envenenado antes ficava para sempre | o da fonte, na linha identificada pelo id consultado |
+| 8 | cota estourada ou fonte fora do ar = obra sem vínculo, mesmo já catalogada | a obra catalogada vincula do mesmo jeito; conferida nas últimas 24 h, nem gasta cota |
+| 9 | cota de 20 consultas/h e 5 obras novas/h | 60/h e 300/dia de consulta; obras novas no teto de sempre (60/h) |
+| 10 | rodar a matriz de privilégios depois do corte reabria as duas portas | classe `ate_o_corte` + marco `catalogo_so_servidor`; provado rodando de novo na instalação limpa |
+| 11 | título e capa envenenados antes não eram refeitos | refeitos pela resposta da fonte de onde a linha veio |
+| 12 | a função não estava no botão de publicar | `publicar-funcoes.yml` |
+| 13 | testes da função em `node:test`, fora do `npm test` e do CI | Vitest (entram na suíte) e `deno check` nas fontes |
+| 14 | MangaDex: título principal no idioma original ("Oemo Jisangjuui") | o inglês, procurado também nos alternativos ("Lookism"), como o app |

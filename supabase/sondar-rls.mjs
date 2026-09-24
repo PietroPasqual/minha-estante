@@ -602,6 +602,20 @@ async function sondarFuncoes() {
     ["registrar_busca", { p_termo: "xyz", p_tipo: "manga", p_midias: [ZERO] }],
     ["marcar_busca", { p_midia: ZERO }],
     ["busca_em_cache", { p_termo: "xyz", p_tipo: "manga" }],
+    [
+      "preparar_consulta_catalogo",
+      { p_usuario: ZERO, p_fonte: "anilist", p_tipo: "manga", p_id: "abc" },
+    ],
+    [
+      "registrar_catalogo_verificado",
+      {
+        p_usuario: ZERO,
+        p_fonte: "anilist",
+        p_tipo: "manga",
+        p_ids: { anilist: "abc" },
+        p_titulo: "sonda",
+      },
+    ],
     ["buscar_por_nick", { nick: "x" }],
     ["registrar_visita", { dono_id: ZERO }],
   ];
@@ -657,6 +671,69 @@ async function sondarRevisao(b) {
     cache.ok && Array.isArray(cache.corpo),
     cache.ok ? null : `respondeu ${cache.status}: o cache ficou inacessível`,
   );
+
+  // ---------- o catálogo só se escreve pelo servidor ----------
+  // As duas funções da Edge Function `catalogo-verificado` são só da
+  // `service_role`; as duas antigas saem do navegador no
+  // catalogo-corte.sql. Os argumentos são os da assinatura de verdade
+  // (senão o 404 passaria por "fechada", como já aconteceu aqui) e têm
+  // um id fora do formato: se a porta estiver aberta, a função roda e
+  // recusa o id SEM gravar nada — a sonda descobre sem sujar o catálogo.
+  //
+  // As duas antigas ficam VERMELHAS até o corte rodar em produção, e é o
+  // certo: até lá o navegador ainda escreve no catálogo. O corte só vem
+  // depois de publicar a Edge Function e o app (ver o checklist).
+  const ZERO = "00000000-0000-0000-0000-000000000000";
+  const portasDoCatalogo = [
+    [
+      "registrar_catalogo_verificado",
+      {
+        p_usuario: b.id,
+        p_fonte: "anilist",
+        p_tipo: "manga",
+        p_ids: { anilist: "abc" },
+        p_titulo: "sonda",
+      },
+      "B grava no catálogo pela função do servidor",
+      "a função do servidor está aberta ao navegador — rode o catalogo-verificado.sql de novo",
+    ],
+    [
+      "preparar_consulta_catalogo",
+      { p_usuario: b.id, p_fonte: "anilist", p_tipo: "manga", p_id: "abc" },
+      "B chama a preparação de consulta do servidor",
+      "a função do servidor está aberta ao navegador — rode o catalogo-verificado.sql de novo",
+    ],
+    [
+      "vincular_midia",
+      { p_ids: { anilist: "abc" }, p_tipo: "manga", p_titulo: "sonda" },
+      "B grava no catálogo pela vincular_midia (porta antiga)",
+      "falta o catalogo-corte.sql (só depois de publicar a Edge Function e o app)",
+    ],
+    [
+      "registrar_total",
+      { p_midia: ZERO, p_total: 1 },
+      "B vota no total pela registrar_total (porta antiga)",
+      "falta o catalogo-corte.sql (só depois de publicar a Edge Function e o app)",
+    ],
+  ];
+  for (const [nome, args, rotulo, dica] of portasDoCatalogo) {
+    const r = await rest(b.token, `rpc/${nome}`, {
+      method: "POST",
+      body: JSON.stringify(args),
+    });
+    const inexistente = r.status === 404;
+    const fechada = r.status === 401 || r.status === 403;
+    registrar(
+      rotulo,
+      "recusa",
+      fechada || inexistente,
+      inexistente
+        ? "(função não existe neste banco)"
+        : fechada
+          ? null
+          : `respondeu ${r.status} — ${dica}`,
+    );
+  }
 
   // A telemetria do catálogo ("o que as pessoas procuram") saiu da API.
   const telemetria = await rest(b.token, "midias?select=vezes_buscada&limit=1");

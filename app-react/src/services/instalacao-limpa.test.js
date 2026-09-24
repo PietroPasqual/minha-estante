@@ -218,5 +218,28 @@ describe.runIf(URL)("montar o banco do zero", () => {
       join(INST, "provas-seguranca.sql"),
     ]);
     expect(seguranca).toMatch(/todas as provas de segurança passaram/);
-  }, 120_000);
+
+    // ---------- rodar de novo depois do corte não reabre nada ----------
+    // Os três arquivos que dão EXECUTE às funções do catálogo, rodados
+    // outra vez num banco que já passou pelo catalogo-corte.sql — é o que
+    // acontece em produção quando alguém repete um arquivo. As provas
+    // (seções 4a e 7) têm de continuar passando: as portas antigas
+    // fechadas e as do servidor só com o servidor.
+    for (const arquivo of [
+      "catalogo-com-fronteira.sql",
+      "catalogo-verificado.sql",
+      "definer-privilegio-minimo.sql",
+    ]) {
+      rodar("psql", [URL, "-v", "ON_ERROR_STOP=1", "-q", "-f", join(INST, "..", arquivo)]);
+    }
+    const deNovo = rodar("psql", [
+      URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-q",
+      "-f",
+      join(INST, "provas-seguranca.sql"),
+    ]);
+    expect(deNovo).toMatch(/todas as provas de segurança passaram/);
+  }, 180_000);
 });

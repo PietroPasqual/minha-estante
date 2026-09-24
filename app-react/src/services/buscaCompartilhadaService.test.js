@@ -104,7 +104,7 @@ describe("o limite de espera", () => {
 });
 
 describe("escrever: o que a escolha ensina", () => {
-  it("grava o total, o contador e o termo", async () => {
+  it("grava o contador e o termo, mas nunca total ou status", async () => {
     registrarEscolha({
       midiaId: "uuid-1",
       termo: "berserk",
@@ -113,11 +113,7 @@ describe("escrever: o que a escolha ensina", () => {
       pub: "finalizada",
     });
 
-    expect(chamadas("registrar_total")[0][1]).toEqual({
-      p_midia: "uuid-1",
-      p_total: 374,
-      p_pub: "finalizada",
-    });
+    expect(chamadas("registrar_total")).toHaveLength(0);
     expect(chamadas("marcar_busca")[0][1]).toEqual({ p_midia: "uuid-1" });
     expect(chamadas("registrar_busca")[0][1]).toEqual({
       p_termo: "berserk",
@@ -137,16 +133,14 @@ describe("escrever: o que a escolha ensina", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  // Sem total e sem situação não há o que gravar em `midias` — mas a obra
-  // FOI procurada, e isso o contador registra.
-  it("nada a dizer sobre o total: só o contador e o termo", () => {
+  it("sem total também registra o contador e o termo", () => {
     registrarEscolha({ midiaId: "uuid-1", termo: "berserk", tipo: "manga", total: 0 });
     expect(chamadas("registrar_total")).toHaveLength(0);
     expect(chamadas("marcar_busca")).toHaveLength(1);
     expect(chamadas("registrar_busca")).toHaveLength(1);
   });
 
-  it("total zero mas situação conhecida: manda a situação sozinha", () => {
+  it("situação conhecida não é gravada pelo navegador", () => {
     registrarEscolha({
       midiaId: "uuid-1",
       termo: "berserk",
@@ -154,11 +148,8 @@ describe("escrever: o que a escolha ensina", () => {
       total: 0,
       pub: "lancamento",
     });
-    expect(chamadas("registrar_total")[0][1]).toEqual({
-      p_midia: "uuid-1",
-      p_total: null,
-      p_pub: "lancamento",
-    });
+    expect(chamadas("registrar_total")).toHaveLength(0);
+    expect(chamadas("marcar_busca")).toHaveLength(1);
   });
 
   // O CHECK do banco recusa termo com menos de 3 letras. Mandar assim
@@ -177,19 +168,6 @@ describe("escrever: o que a escolha ensina", () => {
   it("tipo ausente cai em mangá, como o resto do app", () => {
     registrarEscolha({ midiaId: "uuid-1", termo: "berserk", total: 374 });
     expect(chamadas("registrar_busca")[0][1].p_tipo).toBe("manga");
-  });
-
-  // O mesmo teto do CHECK em `midias.total`. Um total absurdo vindo de
-  // uma fonte com dado ruim seria recusado pelo banco; recusar aqui evita
-  // a viagem.
-  it("total absurdo é aparado no teto", () => {
-    registrarEscolha({ midiaId: "uuid-1", termo: "berserk", total: 99999999 });
-    expect(chamadas("registrar_total")[0][1].p_total).toBe(99999);
-  });
-
-  it("total quebrado vira inteiro (o `~112.5` do MangaDex)", () => {
-    registrarEscolha({ midiaId: "uuid-1", termo: "berserk", total: 112.5 });
-    expect(chamadas("registrar_total")[0][1].p_total).toBe(112);
   });
 
   it("a gravação falhar não estoura na cara de ninguém", async () => {

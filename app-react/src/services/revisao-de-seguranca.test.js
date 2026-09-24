@@ -30,9 +30,11 @@ const NOVOS = [
   "limites-de-uso.sql",
   "buscas-so-pela-funcao.sql",
   "catalogo-com-fronteira.sql",
+  "catalogo-verificado.sql",
   "metricas-com-limite.sql",
   "nao-lidas-sem-bloqueado.sql",
   "definer-privilegio-minimo.sql",
+  "catalogo-corte.sql",
   "unaccent-fora-do-public.sql",
 ];
 const MIGRACOES = [...NOVOS, "storage-sem-listagem.sql"];
@@ -77,11 +79,11 @@ function arquivosJs(dir) {
   return saida;
 }
 
+const fontesDoApp = arquivosJs(SRC).map((f) => readFileSync(f, "utf8"));
+
 const rpcsDoApp = [
   ...new Set(
-    arquivosJs(SRC).flatMap((f) =>
-      [...readFileSync(f, "utf8").matchAll(/\.rpc\(\s*["'](\w+)["']/g)].map((m) => m[1])
-    )
+    fontesDoApp.flatMap((texto) => [...texto.matchAll(/\.rpc\(\s*["'](\w+)["']/g)].map((m) => m[1]))
   ),
 ].sort();
 
@@ -107,6 +109,17 @@ describe("a ordem de instalação", () => {
     expect(i("limites-de-uso.sql")).toBeLessThan(i("metricas-com-limite.sql"));
     expect(i("definer-privilegio-minimo.sql")).toBeGreaterThan(i("catalogo-com-fronteira.sql"));
     expect(i("definer-privilegio-minimo.sql")).toBeGreaterThan(i("metricas-com-limite.sql"));
+  });
+
+  // O verificado usa as regras do fronteira (classe, formato de id,
+  // capa) e é classificado pela matriz; o corte vem depois da matriz,
+  // porque é ele quem cria o marco que a matriz lê.
+  it("o catálogo verificado entre o fronteira e a matriz; o corte depois da matriz", () => {
+    const i = (a) => ordem.indexOf(a);
+    expect(i("catalogo-verificado.sql")).toBeGreaterThan(i("catalogo-com-fronteira.sql"));
+    expect(i("catalogo-verificado.sql")).toBeLessThan(i("definer-privilegio-minimo.sql"));
+    expect(i("catalogo-corte.sql")).toBeGreaterThan(i("definer-privilegio-minimo.sql"));
+    expect(i("catalogo-corte.sql")).toBeGreaterThan(i("catalogo-verificado.sql"));
   });
 
   it("a instalação roda as provas de segurança", () => {
@@ -144,16 +157,33 @@ describe("a matriz das RPCs", () => {
     expect(visitantes.sort()).toEqual([...PUBLICAS].sort());
   });
 
-  // As de escrita compartilhada são só de quem tem conta.
-  it.each([
-    "registrar_total",
-    "registrar_busca",
-    "marcar_busca",
-    "vincular_midia",
-    "registrar_visita",
-    "busca_em_cache",
-  ])("%s é só de quem tem conta", (nome) => {
-    expect(classeNaMatriz(nome)).toBe("logado");
+  // As de escrita compartilhada que continuam com o app são só de quem
+  // tem conta.
+  it.each(["registrar_busca", "marcar_busca", "registrar_visita", "busca_em_cache"])(
+    "%s é só de quem tem conta",
+    (nome) => {
+      expect(classeNaMatriz(nome)).toBe("logado");
+    }
+  );
+
+  // A escrita do catálogo é do servidor. As duas antigas ficam com o app
+  // só até o corte — e a classe é o que impede rodar a matriz de novo de
+  // reabri-las.
+  it.each(["preparar_consulta_catalogo", "registrar_catalogo_verificado"])(
+    "%s é só do servidor",
+    (nome) => {
+      expect(classeNaMatriz(nome)).toBe("servidor");
+    }
+  );
+
+  it.each(["vincular_midia", "registrar_total"])("%s só vale até o corte", (nome) => {
+    expect(classeNaMatriz(nome)).toBe("ate_o_corte");
+  });
+
+  // Uma RPC do app numa classe que o navegador não alcança seria uma
+  // tela quebrada no dia do corte (ou já).
+  it.each(rpcsDoApp)("%s é alcançável pelo app", (nome) => {
+    expect(["servidor", "ate_o_corte", "ninguem"]).not.toContain(classeNaMatriz(nome));
   });
 
   // Rodar o fechar-anon.sql de novo não pode fechar nenhuma das seis.
@@ -177,6 +207,56 @@ describe("a matriz das RPCs", () => {
         );
       }
     }
+  });
+});
+
+describe("o catálogo só se escreve pelo servidor", () => {
+  // O app do repositório não chama mais as duas portas antigas: depois
+  // do corte elas respondem "permission denied", e a obra salvaria sem
+  // vínculo sem ninguém saber por quê.
+  it("o app não chama vincular_midia nem registrar_total", () => {
+    expect(rpcsDoApp).not.toContain("vincular_midia");
+    expect(rpcsDoApp).not.toContain("registrar_total");
+  });
+
+  it("o app chama a Edge Function, que existe e tem botão de publicar", () => {
+    const chamadas = fontesDoApp.filter((t) =>
+      /functions\.invoke\(\s*["']catalogo-verificado["']/.test(t)
+    );
+    expect(chamadas.length).toBe(1);
+    expect(statSync(join(SQL, "functions", "catalogo-verificado", "index.ts")).isFile()).toBe(true);
+    const fluxo = ler(RAIZ, ".github", "workflows", "publicar-funcoes.yml");
+    expect(fluxo).toMatch(/^\s*- catalogo-verificado\s*$/m);
+  });
+
+  // A chave que abre o banco mora no servidor. Nada do app a menciona.
+  it("nenhum arquivo do app fala em service_role ou chave secreta", () => {
+    for (const texto of fontesDoApp) {
+      expect(texto).not.toMatch(/service_role|SERVICE_ROLE|sb_secret_/);
+    }
+  });
+
+  // Rodar de novo um arquivo que dá EXECUTE às duas antigas não pode
+  // reabri-las depois do corte: os dois leem o marco que o corte grava.
+  it("o corte deixa o marco, e quem dá grant às portas antigas o lê", () => {
+    const corte = semComentario(ler(SQL, "catalogo-corte.sql"));
+    expect(corte).toMatch(/insert into interno\.marcos[^;]*'catalogo_so_servidor'/);
+    expect(corte).toMatch(/revoke all on function %s from authenticated/);
+    for (const a of ["catalogo-com-fronteira.sql", "definer-privilegio-minimo.sql"]) {
+      expect(semComentario(ler(SQL, a)), a).toContain("catalogo_so_servidor");
+    }
+    const limites = semComentario(ler(SQL, "limites-de-uso.sql"));
+    expect(limites).toMatch(/create table if not exists interno\.marcos/);
+  });
+
+  // As duas do servidor: tiradas do navegador e dadas só à service_role.
+  it("as funções do servidor não ficam com o navegador", () => {
+    const verificado = semComentario(ler(SQL, "catalogo-verificado.sql"));
+    for (const papel of ["public", "anon", "authenticated"]) {
+      expect(verificado).toContain(`revoke all on function %s from ${papel}`);
+    }
+    expect(verificado).toContain("grant execute on function %s to service_role");
+    expect(verificado).not.toMatch(/grant[^;]*to (anon|authenticated)/);
   });
 });
 
@@ -298,5 +378,14 @@ describe("a sonda de RLS mede de verdade", () => {
     expect(sonda).toContain("B lista os termos do cache de busca");
     expect(sonda).toContain("B consulta o cache pela busca_em_cache");
     expect(sonda).toContain("anon lista o balde de capas");
+  });
+
+  it("mede as quatro portas de escrita do catálogo, com os argumentos reais", () => {
+    expect(sonda).toContain("B grava no catálogo pela função do servidor");
+    expect(sonda).toContain("B chama a preparação de consulta do servidor");
+    expect(sonda).toContain("B grava no catálogo pela vincular_midia (porta antiga)");
+    expect(sonda).toContain("B vota no total pela registrar_total (porta antiga)");
+    expect(sonda).toMatch(/"registrar_catalogo_verificado",\s*\{\s*p_usuario:/);
+    expect(sonda).toMatch(/"preparar_consulta_catalogo",\s*\{\s*p_usuario:[^}]*p_id:/);
   });
 });

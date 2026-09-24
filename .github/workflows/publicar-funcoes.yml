@@ -58,6 +58,7 @@ on:
           - buscar-mangaupdates
           - avisar-capitulos
           - apagar-conta
+          - catalogo-verificado
 
 # Este fluxo lê o repositório e fala com o Supabase. Não escreve nada
 # aqui — nem commit, nem release, nem comentário.
@@ -141,6 +142,11 @@ jobs:
       - name: O que conferir agora
         run: |
           echo "Publicada: ${{ github.event.inputs.funcao }}"
+          echo
+          echo "A catalogo-verificado precisa do catalogo-verificado.sql rodado ANTES"
+          echo "(sem ele, toda escolha responde 503 e a obra salva sem vínculo) e do"
+          echo "segredo TMDB_KEY no painel. O catalogo-corte.sql vem só DEPOIS dela"
+          echo "e do app novo no ar — ver docs/SECURITY-PRODUCTION-CHECKLIST.md."
           echo
           echo "A buscar-tmdb tem dois modos. Para conferir o da recomendação"
           echo "(18 é Drama no TMDB), com a chave anon do painel:"

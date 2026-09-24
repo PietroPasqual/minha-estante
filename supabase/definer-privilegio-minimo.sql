@@ -3,8 +3,10 @@
 --  a chama, e nenhum outro
 --
 --  PARA REVISAR E RODAR no editor SQL do painel, DEPOIS de
---  `catalogo-com-fronteira.sql` e `metricas-com-limite.sql` (que
---  recriam cinco das funções daqui). Idempotente. Não muda dado nenhum.
+--  `catalogo-com-fronteira.sql`, `catalogo-verificado.sql` e
+--  `metricas-com-limite.sql` (que recriam ou criam funções daqui).
+--  Idempotente, inclusive depois do `catalogo-corte.sql` (a classe
+--  `ate_o_corte` lê o marco dele). Não muda dado nenhum.
 --
 --  ---------- por que NÃO é um revoke em massa ----------
 --  O Security Advisor aponta toda função `security definer` executável
@@ -190,12 +192,19 @@ end $$;
 -- ------------------------------------------------------------
 --   visitante  anon + authenticated: o link público e o cadastro
 --   logado     só authenticated
+--   servidor   só service_role: a Edge Function `catalogo-verificado`,
+--              com a chave que mora no servidor. O navegador não chama.
+--   ate_o_corte  logado ATÉ o `catalogo-corte.sql`; depois dele, ninguém
+--              pela API. Lê o marco `catalogo_so_servidor` de
+--              `interno.marcos`: rodar este arquivo de novo depois do
+--              corte não reabre as duas funções antigas do catálogo.
 --   ninguem    gatilho e agendamento: roda como dono, ninguém chama
 --              pela API. Gatilho não precisa de EXECUTE de quem
 --              dispara (o Postgres só confere na criação do gatilho).
 --
 -- O padrão pedido: tira de PUBLIC, de anon e de authenticated, e só
--- então devolve ao papel certo. `service_role` não é tocado.
+-- então devolve ao papel certo. `service_role` nunca perde nada; ganha
+-- o EXECUTE explícito nas da classe `servidor`.
 --
 -- Função que não existe neste banco é pulada com aviso: um `revoke` em
 -- função inexistente aborta o arquivo inteiro.
@@ -204,9 +213,14 @@ end $$;
 -- ao fim da sessão.
 create temporary table if not exists matriz_definer (
   assinatura text primary key,
-  quem       text not null check (quem in ('visitante', 'logado', 'ninguem'))
+  quem       text not null
 );
 truncate matriz_definer;
+-- A lista de classes muda com o arquivo; a tabela temporária pode ter
+-- sobrado de uma execução anterior na mesma sessão com a lista velha.
+alter table matriz_definer drop constraint if exists matriz_definer_quem_check;
+alter table matriz_definer add constraint matriz_definer_quem_check
+  check (quem in ('visitante', 'logado', 'servidor', 'ate_o_corte', 'ninguem'));
 
 insert into matriz_definer (assinatura, quem) values
   -- D. públicas por link, de propósito (o uuid é a credencial)
@@ -240,11 +254,18 @@ insert into matriz_definer (assinatura, quem) values
   ('public.buscar_por_nick(text)',                         'logado'),
   ('public.busca_em_cache(text, text, integer)',           'logado'),
   ('public.registrar_busca(text, text, uuid[])',           'logado'),
-  ('public.registrar_total(uuid, integer, text)',          'logado'),
   ('public.marcar_busca(uuid)',                            'logado'),
-  ('public.vincular_midia(jsonb, text, text, text[], text, text, text[], integer, text, boolean, text)',
-                                                           'logado'),
   ('public.registrar_visita(uuid)',                        'logado'),
+
+  -- F. o catálogo verificado: só a Edge Function grava em `midias`
+  ('public.preparar_consulta_catalogo(uuid, text, text, text)',
+                                                           'servidor'),
+  ('public.registrar_catalogo_verificado(uuid, text, text, jsonb, text, text[], text, text, text[], integer, text, boolean, integer, text)',
+                                                           'servidor'),
+  -- as duas portas antigas, até o corte (ver catalogo-corte.sql)
+  ('public.registrar_total(uuid, integer, text)',          'ate_o_corte'),
+  ('public.vincular_midia(jsonb, text, text, text[], text, text, text[], integer, text, boolean, text)',
+                                                           'ate_o_corte'),
 
   -- E. internas
   ('public.perfis_escolhas_sao_suas()',                    'ninguem'),
@@ -254,7 +275,16 @@ insert into matriz_definer (assinatura, quem) values
 do $$
 declare
   r record;
+  v_cortado boolean;
 begin
+  -- `interno.marcos` nasce no limites-de-uso.sql, que vem antes deste
+  -- arquivo; o `to_regclass` é para um banco onde ele não rodou.
+  v_cortado := false;
+  if to_regclass('interno.marcos') is not null then
+    execute 'select exists (select 1 from interno.marcos where nome = $1)'
+      into v_cortado using 'catalogo_so_servidor';
+  end if;
+
   for r in select assinatura, quem from matriz_definer order by assinatura loop
     if to_regprocedure(r.assinatura) is null then
       raise notice 'não existe neste banco (ignorada): %', r.assinatura;
@@ -267,8 +297,10 @@ begin
 
     if r.quem = 'visitante' then
       execute format('grant execute on function %s to anon, authenticated', r.assinatura);
-    elsif r.quem = 'logado' then
+    elsif r.quem = 'logado' or (r.quem = 'ate_o_corte' and not v_cortado) then
       execute format('grant execute on function %s to authenticated', r.assinatura);
+    elsif r.quem = 'servidor' and exists (select 1 from pg_roles where rolname = 'service_role') then
+      execute format('grant execute on function %s to service_role', r.assinatura);
     end if;
   end loop;
 end $$;

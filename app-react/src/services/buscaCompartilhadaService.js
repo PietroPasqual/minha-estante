@@ -59,34 +59,16 @@ export async function lerBuscaCompartilhada(termo, tipo) {
 // sinal que existe. É a diferença entre guardar "estes cinco apareceram"
 // e guardar "esta é a que as pessoas queriam".
 //
-// Os três de uma vez porque são o mesmo fato visto de três ângulos: o
-// total daquela obra, quantas vezes ela foi procurada, e qual termo leva
-// até ela. Nenhum é esperado: quem escolheu uma sugestão quer preencher
-// o formulário, não olhar uma barra de progresso.
+// O contador e o termo são sinais de busca. Total e situação de publicação
+// só podem ser atualizados pelo caminho que consulta o provedor no servidor.
+// Nenhuma gravação aqui é esperada pelo formulário.
 /**
  * @param {{ midiaId: string, termo?: string, tipo?: string,
  *           total?: number|null, pub?: string|null }} escolha
  */
-export function registrarEscolha({ midiaId, termo, tipo, total, pub }) {
+export function registrarEscolha({ midiaId, termo, tipo }) {
   if (!midiaId || estaOffline()) return;
   const engolir = () => {};
-
-  // O total e a situação da publicação, que a `midias` não tinha até o
-  // busca-cache.sql. A função no banco usa MAIOR GANHA — mandar um total
-  // menor não rebaixa o de ninguém.
-  // `total` chega como número, nulo ou ausente, e as três formas já se
-  // comportam certo na comparação: `null > 0` e `undefined > 0` são
-  // ambos falsos. O verificador não aceita sem estreitar, e estreitar
-  // com `typeof` mudaria o caso da string numérica — então a conversão
-  // afirma o que já é verdade, sem tocar na expressão.
-  const n = /** @type {number} */ (total);
-  if (n > 0 || pub) {
-    sb.rpc("registrar_total", {
-      p_midia: midiaId,
-      p_total: n > 0 ? Math.min(99999, Math.floor(n)) : null,
-      p_pub: pub || null,
-    }).then(engolir, engolir);
-  }
 
   sb.rpc("marcar_busca", { p_midia: midiaId }).then(engolir, engolir);
 

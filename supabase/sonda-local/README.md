@@ -82,6 +82,17 @@ export SONDA_B_EMAIL=sonda-b@exemplo.test SONDA_B_SENHA=x
 node supabase/sondar-rls.mjs
 ```
 
+## Medido em 24/09/2026 (com o catálogo verificado)
+
+Banco montado pela `ordem.txt` (que já passa pelo `catalogo-corte.sql`):
+**54 sondas, 0 portas abertas**. O mesmo banco com o corte desfeito
+(marco apagado, EXECUTE devolvido às duas funções antigas): **2 portas
+abertas** — "B grava no catálogo pela vincular_midia (porta antiga)" e
+"B vota no total pela registrar_total (porta antiga)", e só elas. É o
+estado de produção entre as fases 1 e 4 do checklist. Nenhuma linha
+nova em `midias` depois das duas execuções: as sondas do catálogo
+mandam um id fora do formato, que a função recusa sem gravar.
+
 ## Medido em 23/09/2026
 
 Com o PostgREST 12.2.3 e o banco montado pela `ordem.txt`: **48 sondas,

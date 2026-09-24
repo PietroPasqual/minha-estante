@@ -219,8 +219,9 @@ bloqueio.sql
 # política — o passo 9 só reescreve o que ainda existe.
 #
 # A ordem entre eles importa:
-#   - `limites-de-uso.sql` primeiro: cria o schema `interno` e a
-#     `interno.consumir_limite`, que os dois seguintes chamam;
+#   - `limites-de-uso.sql` primeiro: cria o schema `interno`, a
+#     `interno.consumir_limite`, que os seguintes chamam, e o
+#     `interno.marcos`, que o corte grava e a matriz lê;
 #   - `definer-privilegio-minimo.sql` depois do catálogo e das
 #     métricas: a matriz de grants dele cobre as funções que aqueles
 #     recriam, e um `create or replace` posterior não desfaria os grants,
@@ -230,11 +231,23 @@ bloqueio.sql
 limites-de-uso.sql
 buscas-so-pela-funcao.sql
 catalogo-com-fronteira.sql
+# a gravação do catálogo pela Edge Function `catalogo-verificado`: usa
+# as regras do arquivo acima, e vem antes da matriz, que a classifica
+# como `servidor`
+catalogo-verificado.sql
 metricas-com-limite.sql
 # costura o bloqueio na contagem de não lidas, que o bloqueio.sql deixou
 # de fora — por isso também depois dele
 nao-lidas-sem-bloqueado.sql
 definer-privilegio-minimo.sql
+# O corte: tira `vincular_midia` e `registrar_total` do navegador. Depois
+# da matriz, porque ela ainda as devolve ao logado quando o marco do
+# corte não existe — e o corte é quem cria o marco. A instalação limpa
+# nasce no estado final, que é o do app deste repositório.
+#
+# EM PRODUÇÃO é outra história: só depois de publicar a Edge Function e
+# o app novo (ver o cabeçalho do arquivo e o checklist de produção).
+catalogo-corte.sql
 unaccent-fora-do-public.sql
 
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------

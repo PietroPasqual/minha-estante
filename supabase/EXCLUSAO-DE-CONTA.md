@@ -112,6 +112,13 @@ Fora da API, e fora do `esquema-atual.sql` — por isso com regra própria
 | `interno.catalogo_votos` | o último total que a conta viu em cada obra | `CASCADE` — somem, e o total servido é recalculado no próximo voto |
 | `interno.catalogo_log` | quem criou linha no catálogo ou acrescentou id | `SET NULL` — o registro fica, sem o nome |
 | `interno.visitas_vistas` | hash do par visitante/perfil do DIA | sem `user_id`; o sal do dia é apagado no dia seguinte |
+| `interno.catalogo_verificado` | quando cada obra do catálogo foi conferida na fonte | sem `user_id`: não guarda pessoa nenhuma, e sai junto com a obra |
+| `interno.marcos` | as etapas de implantação que já rodaram (o corte do catálogo) | sem `user_id` |
+
+A gravação pelo servidor (Edge Function `catalogo-verificado`) usa as
+mesmas tabelas: o `catalogo_log` dela leva `via = servidor` no detalhe e
+anula o nome do mesmo jeito, e os contadores de cota ficam em
+`interno.limites`.
 
 O catálogo (`midias`) e o cache (`buscas`) continuam sem dono: a obra que a
 pessoa catalogou fica para as outras.
