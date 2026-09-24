@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { analisarCss } from "./analisar-css";
@@ -161,12 +161,22 @@ describe("a moldura viva", () => {
     expect(arte(container).classList.contains("moldura-viva")).toBe(false);
   });
 
-  it("o Avatar repassa o pedido de animar", () => {
+  // O Avatar baixa o desenho da moldura DEPOIS (ver o comentário lá), e
+  // por isso o teste espera ele chegar em vez de olhar na hora.
+  it("o Avatar repassa o pedido de animar", async () => {
     comMenosMovimento(false);
     const { container } = render(
       <Avatar classe="perfil-avatar" url={null} nome="Ana" moldura="chama" animarMoldura />
     );
-    expect(container.querySelector("canvas.moldura-viva[data-moldura='chama']")).toBeTruthy();
+    await waitFor(() =>
+      expect(container.querySelector("canvas.moldura-viva[data-moldura='chama']")).toBeTruthy()
+    );
+  });
+
+  it("o Avatar sem moldura não pede o desenho", () => {
+    const { container } = render(<Avatar classe="perfil-avatar" url={null} nome="Ana" />);
+    expect(container.querySelector(".moldura-arte")).toBeNull();
+    expect(container.firstElementChild.className).not.toMatch(/com-moldura/);
   });
 });
 

@@ -24,14 +24,27 @@
 // "Ana Carolina" leria duas vezes a mesma pessoa. Quando o avatar é o
 // próprio botão, ele deixa de ser decoração e ganha nome acessível —
 // daí o `rotulo` ser obrigatório junto do `aoClicar`.
+import { lazy, Suspense } from "react";
 import { estiloDeAcento } from "../lib/paletaPerfil";
-import MolduraArte from "./MolduraArte";
 // A inicial já existia em `helpers.js`, com o mesmo cuidado de andar por
 // ponto de código (um nome começado por emoji cortado por índice devolve
 // meio par substituto e vira losango). Escrever a segunda cópia aqui foi
 // descuido meu; o lint pegou, porque o `RailNav` importava a de lá e
 // deixou de usá-la.
 import { inicialDe } from "../lib/helpers";
+
+// ---------- o desenho da moldura desce DEPOIS ----------
+// Todo avatar do app passa por aqui — o do rail, o do cabeçalho —, então
+// o que este arquivo importa entra no pedaço que o navegador baixa para
+// ABRIR o site, que é o número que o `orcamento.json` cobra. A arte das
+// molduras cresceu (a Chama e a Sombra em canvas, a pichação da Orelhas)
+// e sozinha passava esse teto.
+//
+// Só que ninguém precisa da moldura para ver a página: ela é enfeite em
+// volta da foto, e chegar um instante depois não tira nada. Adiada, ela
+// só desce quando há um avatar COM moldura na tela — e quem não tem
+// moldura nenhuma nunca baixa o desenho.
+const MolduraArte = lazy(() => import("./MolduraArte"));
 
 /**
  * @param {object} props
@@ -106,6 +119,13 @@ export default function Avatar({
     inicialDe(nome)
   );
 
+  // Sem moldura, nada: nem o Suspense, nem o pedido do pedaço adiado.
+  const arte = moldura ? (
+    <Suspense fallback={null}>
+      <MolduraArte id={moldura} animar={animarMoldura} />
+    </Suspense>
+  ) : null;
+
   if (aoClicar) {
     return (
       <button
@@ -116,7 +136,7 @@ export default function Avatar({
         aria-label={rotulo}
       >
         {miolo}
-        <MolduraArte id={moldura} animar={animarMoldura} />
+        {arte}
         {children}
       </button>
     );
@@ -125,7 +145,7 @@ export default function Avatar({
   return (
     <span className={classes} style={acento} aria-hidden="true">
       {miolo}
-      <MolduraArte id={moldura} animar={animarMoldura} />
+      {arte}
       {children}
     </span>
   );
