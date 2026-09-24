@@ -400,3 +400,72 @@ migração. Depois dela, `midias.total`/`pub` passam a ser recalculados
 pelos votos à medida que chegam, e as faxinas apagam só linhas das
 tabelas novas de `interno` (contadores com mais de 7 dias, sal de
 ontem).
+
+---
+
+## 8. O relatório externo de 15–16/09/2026 — o que confere, e o que NÃO aplicar
+
+Um teste não destrutivo feito pela API pública (anon e uma conta criada
+pelo próprio testador). Cruzado item a item com esta revisão:
+
+| # do relatório | achado | confere? | situação |
+|---|---|---|---|
+| 1 | qualquer conta lista `buscas` inteira (189 linhas) | **sim** — é o S3 desta revisão | fechado pelo `buscas-so-pela-funcao.sql` (seção 1, passo 2) |
+| 2 | cadastro com autoconfirmação de e-mail | **sim** — S1 | painel (seção 2.2), com o app já pronto (seção 3.1) |
+| 3 | nomes de tabela nas mensagens de erro do PostgREST | sim, e é informativo | comportamento do PostgREST, sem opção para desligar no Supabase; o esquema também está no repositório. Fica |
+| 4 | 6 logins errados sem bloqueio | sim, mas 6 é pouco para concluir | o Auth tem limite por IP, e ele é mais alto; revisar em Authentication → Rate Limits (seção 2.4) |
+| 5 | `estante_publica` devolve `dono` | sim, e é intencional | é o nome de exibição do cabeçalho da estante pública |
+
+### Onde o relatório erra — e por que as recomendações dele NÃO se aplicam
+
+- **"Histórico de busca de todos os usuários" (seção 5.6) e a correção da
+  seção 7.1.** `buscas` não tem dono: é o cache GLOBAL do app (termo →
+  obras), sem `user_id`, sem e-mail, sem sessão. O que vazava era a lista
+  de termos que a comunidade procura, com data — sério o bastante para
+  fechar, e fechado. Mas a correção proposta (acrescentar `user_id`,
+  política por dono e, "se inviável, `truncate public.buscas`") faria o
+  CONTRÁRIO do que protege a privacidade: passaria a guardar quem procurou
+  o quê, quebraria o cache compartilhado (a `busca_em_cache` perderia o
+  sentido) e o `truncate` apagaria dado. **Não aplicar.** A correção
+  certa é a desta revisão: tirar a leitura direta e deixar só a função
+  que responde a um termo exato.
+- **"A estante inteira (itens, notas, tags) fica pública para quem tem o
+  link" (seção 5.7).** Notas (as anotações privadas, `obras_notas`) NÃO
+  saem: a `estante_publica` nunca as devolveu, e a sonda de RLS confere
+  isso a cada execução. Saem título, capítulo, status, favorito, nota
+  numérica (rating), capa, tags, pasta e tipo. O que saía e não devia era
+  a obra ARQUIVADA — corrigido nesta revisão (`definer-privilegio-minimo.sql`).
+- **"`ha_bloqueio` é a defesa customizada … pode cobrir login" (seções 4.1
+  e 7.3).** A `ha_bloqueio` é o BLOQUEIO ENTRE PESSOAS (o recurso
+  "bloquear usuário", `bloqueio.sql`), não um limitador de tentativas.
+  O erro "permission denied for function ha_bloqueio" que o anon recebe é
+  só a política negando a leitura. Ela não tem relação com login.
+- **"Rate limiting na borda (Cloudflare) sobre `/auth/v1/token`".** O Auth
+  mora no domínio do Supabase, não atrás do Cloudflare Pages do app; não
+  há onde pôr essa regra sem um domínio próprio para o Supabase. O
+  caminho é o do próprio Supabase: Rate Limits, senha vazada, política de
+  senha e, depois da mudança de código, CAPTCHA.
+- **"Habilitar CAPTCHA no signup" (seção 7.2).** Não ligar ainda: o app não
+  manda o `captchaToken`, e ligar só no painel derruba cadastro e login
+  (seção 2.4).
+- **Storage: "listagem de objetos do bucket negada" (seção 5.5).** Diverge
+  do SQL do repositório, em que a política "leitura pública" permite
+  listar. Ou o teste usou outro endpoint, ou produção difere do
+  repositório. O `storage-sem-listagem.sql` é idempotente e mostra o
+  estado real no relatório que imprime; e a sonda "anon lista o balde de
+  capas" mede isso no CI, contra produção.
+
+### O que o relatório não alcançou
+
+Ele testou 10 tabelas e a `estante_publica`. Ficaram de fora — e foram
+achados desta revisão — as RPCs de escrita no catálogo (`registrar_total`,
+`vincular_midia`, `registrar_busca`), o defeito de identidade do MAL/TMDB,
+o oráculo da `atividade_visivel_para`, o começo do e-mail na
+`buscar_por_nick`, a obra arquivada no link público, o contador de visitas
+e a contagem de não lidas de quem foi bloqueado.
+
+### Pendente do relatório
+
+- **Apagar a conta de teste** que ele criou (e-mail em `example.invalid`,
+  id na seção 7.5 do relatório): Authentication → Users. Enquanto o
+  "Confirm email" estiver desligado, ela é uma conta ativa.
