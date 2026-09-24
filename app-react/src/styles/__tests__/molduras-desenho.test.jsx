@@ -127,7 +127,7 @@ describe("o filtro é de cada instância", () => {
 const pecasVivas = (container) => container.querySelectorAll("animate, canvas").length;
 const arte = (container) => container.querySelector(".moldura-arte");
 describe("a moldura viva", () => {
-  const vivas = ["chama", "sombra", "orelhas"];
+  const vivas = ["chama", "sombra", "orelhas", "tracejada"];
   const comMenosMovimento = (sim) =>
     vi.stubGlobal("matchMedia", (q) => ({ matches: sim && q.includes("reduce"), media: q }));
   // o jsdom não desenha: sem isto, o canvas das molduras vivas reclama

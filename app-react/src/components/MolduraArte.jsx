@@ -716,6 +716,141 @@ const PICHACAO = [
   [152, 1],
 ].map(([semente, forca]) => quadroDaPichacao(semente, forca));
 
+// ---------- o rabisco (Tracejada) ----------
+// Referência: o "Sketched Memory" da Steam, estudado quadro a quadro — 8
+// desenhos a 100 ms, e de um para o outro METADE dos pixels muda. Não é
+// um quadro tremendo: é o quadro desenhado de novo a cada quadro, como o
+// lápis de desenho animado. O que ele tem, e a versão anterior não:
+//
+//   um traço PRINCIPAL grosso por lado, de marcador, que afina nas pontas
+//     e passa do canto (a linha de cima começa antes da de baixo);
+//   passadas secundárias mais finas, um pouco fora do lugar, que não vão
+//     de ponta a ponta — o desenho de quem refaz a linha;
+//   um fio de cabelo solto ao lado de cada lado;
+//   e, de vez em quando, uma marca perdida: um arquinho por dentro, um
+//     risco curto num canto.
+//
+// A cor é a da moldura (preto, com a cor Preto — igual à referência).
+// O quadro 0 é o da moldura parada, e mexe menos.
+
+// [x0, y0, x1, y1] de cada lado: o eixo do traço, sobre a borda da foto.
+const LADOS_DO_RABISCO = [
+  [-1.6, -1.6, 101.6, -1.6],
+  [101.6, -1.6, 101.6, 101.6],
+  [101.6, 101.6, -1.6, 101.6],
+  [-1.6, 101.6, -1.6, -1.6],
+];
+
+/** Um quadro do rabisco (ver acima). */
+function quadroDoRabisco(semente, forca) {
+  const rnd = sorteio(semente);
+  const sorte = (quanto) => (rnd() - 0.5) * 2 * quanto * forca;
+  const entre = (a, b) => a + rnd() * (b - a);
+  let grossos = "";
+  let fios = "";
+  for (const [x0, y0, x1, y1] of LADOS_DO_RABISCO) {
+    const L = Math.hypot(x1 - x0, y1 - y0);
+    const [ux, uy] = [(x1 - x0) / L, (y1 - y0) / L];
+    const [nx, ny] = [-uy, ux];
+    // um ponto do lado: `t` ao longo (0 a L), `d` para fora da linha
+    const em = (t, d) => [x0 + ux * t + nx * d, y0 + uy * t + ny * d];
+
+    // o traço principal: passa do canto dos dois lados, serpenteia pouco
+    // ponta quase reta: afinando até 1,3 a ponta virava um espinho
+    // comprido passando do canto, e a referência termina rombuda
+    const antes = 1.5 + entre(0, 2.5) * forca;
+    const alem = 1.5 + entre(0, 2.5) * forca;
+    const perfil = [2, 2.4, 2.6, 2.4, 2.1];
+    // à mão, a linha nunca sai reta: as pontas saem do eixo para lados
+    // diferentes (o lado todo inclina) e o meio embarriga. Com o desvio
+    // pequeno da primeira versão o quadro lia como feito de régua.
+    const desvioIni = sorte(2.2);
+    const desvioFim = sorte(2.2);
+    const barriga = sorte(1.6);
+    const principal = perfil.map((w, i) => {
+      const u = i / (perfil.length - 1);
+      const t = -antes + (L + antes + alem) * u;
+      const d = desvioIni * (1 - u) + desvioFim * u + barriga * Math.sin(Math.PI * u) + sorte(0.4);
+      const [x, y] = em(t, d);
+      return [x, y, w * (1 + sorte(0.15))];
+    });
+    grossos += ` ${pincelada(principal)}`;
+
+    // os companheiros: um ou dois traços COLADOS no principal, meio
+    // desencontrados dele. É o que faz a linha da referência ser um feixe
+    // grosso e irregular, e não uma linha limpa — e é a parte do desenho
+    // que mais muda de um quadro para o outro.
+    const companheiros = 1 + Math.floor(rnd() * 2);
+    for (let k = 0; k < companheiros; k++) {
+      const comp = L * entre(0.45, 0.95);
+      const ini = entre(-antes, L - comp + alem);
+      const d0 = desvioIni + sorte(0.9) + (rnd() < 0.5 ? -1 : 1) * entre(0.5, 1.2);
+      const d1 = desvioFim + sorte(0.9) + (rnd() < 0.5 ? -1 : 1) * entre(0.5, 1.2);
+      const larg = entre(1.1, 1.8);
+      grossos += ` ${pincelada([
+        [...em(ini, d0), larg * 0.6],
+        [...em(ini + comp / 2, (d0 + d1) / 2 + barriga), larg],
+        [...em(ini + comp, d1), larg * 0.6],
+      ])}`;
+    }
+
+    // as passadas secundárias: FINAS e afastadas do eixo, com um vão até
+    // o traço principal — grossas e coladas, elas engordavam o principal
+    // em vez de parecer outra passada do lápis
+    for (let k = 0; k < 3; k++) {
+      const lado = rnd() < 0.5 ? -1 : 1;
+      const comp = L * entre(0.3, 0.8);
+      const ini = entre(-4, L - comp + 4);
+      const d0 = lado * entre(2.1, 3.2);
+      // a passada abre em leque: uma ponta perto do eixo, a outra longe
+      const d1 = d0 + lado * entre(-0.4, 1.8) * forca;
+      const larg = entre(0.5, 0.9);
+      grossos += ` ${pincelada([
+        [...em(ini, d0), larg * 0.5],
+        [...em(ini + comp / 2, (d0 + d1) / 2), larg],
+        [...em(ini + comp, d1), larg * 0.5],
+      ])}`;
+    }
+
+    // o fio de cabelo, solto ao lado
+    const lado = rnd() < 0.5 ? -1 : 1;
+    const comp = L * entre(0.4, 0.9);
+    const ini = entre(-6, L - comp + 6);
+    const d = lado * entre(2.4, 4.2);
+    const [a, b] = [em(ini, d), em(ini + comp, d + sorte(1.5))];
+    fios += `M ${r1(a[0])} ${r1(a[1])} L ${r1(b[0])} ${r1(b[1])} `;
+  }
+
+  // as marcas perdidas: de nenhuma a três por quadro
+  const marcas = Math.floor(entre(0, 3.99) * Math.min(1, forca + 0.4));
+  for (let m = 0; m < marcas; m++) {
+    const [x0, y0, x1, y1] = LADOS_DO_RABISCO[Math.floor(rnd() * 4)];
+    const L = Math.hypot(x1 - x0, y1 - y0);
+    const [ux, uy] = [(x1 - x0) / L, (y1 - y0) / L];
+    const [nx, ny] = [-uy, ux];
+    const t = entre(0.1, 0.9) * L;
+    if (rnd() < 0.5) {
+      // um arquinho por dentro do quadro, como o "(" da referência. A
+      // normal aponta para DENTRO (os lados correm no sentido horário),
+      // então "por dentro" é distância positiva.
+      const d = entre(5, 9);
+      const [ax, ay] = [x0 + ux * t + nx * d, y0 + uy * t + ny * d];
+      const r = entre(2.5, 4.5);
+      fios += `M ${r1(ax - ux * r)} ${r1(ay - uy * r)} Q ${r1(ax - nx * r * 0.9)} ${r1(ay - ny * r * 0.9)} ${r1(ax + ux * r)} ${r1(ay + uy * r)} `;
+    } else {
+      // um risco curto atravessando a linha, meio torto
+      const [cx, cy] = [x0 + ux * t, y0 + uy * t];
+      const g = entre(-0.5, 0.5);
+      const c = entre(3, 6);
+      fios += `M ${r1(cx - (nx + ux * g) * c)} ${r1(cy - (ny + uy * g) * c)} L ${r1(cx + (nx + ux * g) * c * 0.6)} ${r1(cy + (ny + uy * g) * c * 0.6)} `;
+    }
+  }
+  return { grossos: grossos.trim(), fios: fios.trim() };
+}
+const RABISCO = [211, 223, 239, 251, 263, 277, 289, 307].map((semente, i) =>
+  quadroDoRabisco(semente, i === 0 ? 0.4 : 1)
+);
+
 /**
  * O desenho de cada moldura. A chave é o `id` de `lib/molduras.js`, e
  * quem guarda que as duas listas não divergem é o
@@ -761,60 +896,73 @@ const ARTE = {
   ),
 
   // ---------- 3. Tracejada ----------
-  // Quadro de memória desenhado às pressas: três passadas quase iguais,
-  // mas nunca alinhadas, com cantos cruzados e sobras de lápis. O filtro
-  // tira a precisão vetorial sem apagar o desenho na miniatura.
-  tracejada: ({ idFiltro }) => (
-    <>
-      <defs>
-        <filter id={idFiltro} x="-30%" y="-30%" width="160%" height="160%">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.055 0.12"
-            numOctaves="3"
-            seed="17"
-            result="rabisco"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="rabisco"
-            scale="5.2"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
-      </defs>
-      <g
-        fill="none"
-        stroke={A}
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-        filter={`url(#${idFiltro})`}
-      >
-        <path d="M -7 2 C 25 -1 72 1 106 3 L 102 101 C 75 103 29 100 -3 102 Z" strokeWidth="4.8" />
-        <path
-          d="M -2 -4 C 28 -2 77 0 103 -1 L 106 106 C 72 101 27 105 -6 98 Z"
-          strokeWidth="2.1"
-          opacity="0.78"
-        />
-        <path
-          d="M 3 3 L 0 95 M 0 5 L 97 2 M 100 6 L 98 96 M 5 98 L 96 100"
-          strokeWidth="1.5"
-          opacity="0.66"
-        />
-        <path
-          d="M -15 8 L 15 3 M -12 94 L 17 102 M 86 -7 L 112 4 M 85 104 L 116 97"
-          strokeWidth="2.4"
-          opacity="0.85"
-        />
-        <path
-          d="M -8 19 L 2 15 M -10 31 L 1 27 M -9 71 L 2 67 M -6 84 L 3 80 M 98 20 L 111 17 M 99 35 L 113 31 M 98 67 L 110 64 M 97 83 L 112 79 M 18 -5 L 22 4 M 37 -4 L 40 3 M 65 -3 L 68 4 M 80 -5 L 84 4 M 18 98 L 21 109 M 35 99 L 38 107 M 66 98 L 69 108 M 81 98 L 84 106"
-          strokeWidth="1.8"
-          opacity="0.72"
-        />
-      </g>
-    </>
-  ),
+  // Quadro de memória desenhado às pressas — o "Sketched Memory" da
+  // Steam; ver "o rabisco" lá em cima. O filtro `-lapis` faz o marcador:
+  // crespa a borda do traço (ruído fino). Furinhos no traço (tinta que
+  // não pegou) foram tentados e saíram: pelo furo aparecia o fio claro
+  // que destaca a moldura preta do fundo escuro, e o traço virava chiado.
+  //
+  // Viva (no avatar do perfil), os 8 quadros se revezam a cada 100 ms, o
+  // ritmo da referência, por `<animate>` do próprio SVG — e, como na
+  // Orelhas, quem decide se ele existe é o `MolduraArte` (`vivo`).
+  tracejada: ({ idFiltro, vivo }) => {
+    const quadros = vivo ? RABISCO : RABISCO.slice(0, 1);
+    const tempos = quadros.map((_, i) => r1((i / quadros.length) * 1000) / 1000).join(";");
+    return (
+      <>
+        <defs>
+          {quadros.map((_, q) => (
+            <filter
+              key={q}
+              id={`${idFiltro}-lapis-${q}`}
+              x="-15%"
+              y="-15%"
+              width="130%"
+              height="130%"
+            >
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.6"
+                numOctaves="2"
+                seed={20 + q}
+                result="ruido"
+              />
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="ruido"
+                scale="0.8"
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+            </filter>
+          ))}
+        </defs>
+        {quadros.map((p, q) => (
+          <g key={q} visibility={q ? "hidden" : undefined} filter={`url(#${idFiltro}-lapis-${q})`}>
+            {vivo && (
+              <animate
+                attributeName="visibility"
+                values={quadros.map((_, i) => (i === q ? "visible" : "hidden")).join(";")}
+                keyTimes={tempos}
+                calcMode="discrete"
+                dur="0.8s"
+                repeatCount="indefinite"
+              />
+            )}
+            <path d={p.grossos} fill={A} />
+            <path
+              d={p.fios}
+              fill="none"
+              stroke={A}
+              strokeWidth="0.6"
+              strokeLinecap="round"
+              opacity="0.85"
+            />
+          </g>
+        ))}
+      </>
+    );
+  },
 
   // ---------- 4. Joia ----------
   // O desenho de moldura de jogo: dois anéis, pedras nos cantos e um
@@ -1296,7 +1444,7 @@ const ARTE = {
 
 // As molduras que se mexem dentro do próprio SVG (as outras vivas são
 // canvas). A classe `moldura-viva` marca que a animação está ligada.
-const VIVAS_EM_SVG = new Set(["orelhas"]);
+const VIVAS_EM_SVG = new Set(["orelhas", "tracejada"]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
 const menosMovimento = () =>
