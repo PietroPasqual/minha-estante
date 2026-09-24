@@ -9,6 +9,8 @@ import { useRota } from "./hooks/useRota";
 import { useIdiomaDoDocumento } from "./hooks/useIdiomaDoDocumento";
 import { useAtualizacao } from "./hooks/useAtualizacao";
 import { useStore } from "./store/useStore";
+import { useCorDaTela } from "./hooks/useCorDaTela";
+import { classeDeAcento, estiloDeAcento } from "./lib/paletaPerfil";
 import HomePage from "./pages/HomePage";
 import ToTop from "./components/ToTop";
 import Toast from "./components/Toast";
@@ -107,6 +109,11 @@ export default function App() {
   const estanteVazia = useStore((s) => s.obras.length === 0);
   const forcarOnboarding = busca.get("onboarding") === "1";
   const mostrarOnboarding = forcarOnboarding || estanteVazia || onboardingIniciado(user?.id);
+  // A cor de quem é dono da tela aberta: a HomePage pinta o `#app-view`
+  // com ela, e os modais abaixo, que nascem FORA dele, recebem a mesma.
+  // Chamado aqui, antes dos `return` de cima, porque hook não pode
+  // depender de caminho.
+  const corDaTela = useCorDaTela();
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
   // espera ver tela de login, e a maioria de quem abre nem tem conta.
@@ -140,102 +147,113 @@ export default function App() {
       <ErrorBoundary>
         <HomePage />
       </ErrorBoundary>
-      {!carregandoObras && mostrarOnboarding && (
-        <ErrorBoundary>
-          <Suspense fallback={null}>
-            <OnboardingInicial key={user.id} forcar={forcarOnboarding} />
-          </Suspense>
-        </ErrorBoundary>
-      )}
-      {sessaoLeitura && (
-        <ErrorBoundary aoFechar={() => useStore.getState().encerrarSessaoLeitura()}>
-          <Suspense fallback={null}>
-            <SessaoLeituraGlobal />
-          </Suspense>
-        </ErrorBoundary>
-      )}
-      {escolhaFocoAberta && (
-        <ErrorBoundary aoFechar={() => useStore.getState().fecharEscolhaFoco()}>
-          <Suspense fallback={null}>
-            <EscolherObraFoco />
-          </Suspense>
-        </ErrorBoundary>
-      )}
-      {/* AnimatePresence por FORA do Suspense: assim a animação de saída
+      {/* ---------- a cor chega aos modais ----------
+          Tudo daqui para baixo nasce ao LADO da HomePage, e não dentro do
+          `#app-view` que carrega a cor escolhida: as estatísticas, o
+          histórico, a roleta, o guia, a sessão de leitura saíam todos no
+          vermelho do app, qualquer que fosse a cor da pessoa. Este
+          embrulho não desenha caixa nenhuma (`display: contents`) — só
+          declara a cor, e ela desce por herança como desce na página. */}
+      <div
+        className={classeDeAcento(corDaTela)}
+        style={{ display: "contents", ...estiloDeAcento(corDaTela) }}
+      >
+        {!carregandoObras && mostrarOnboarding && (
+          <ErrorBoundary>
+            <Suspense fallback={null}>
+              <OnboardingInicial key={user.id} forcar={forcarOnboarding} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+        {sessaoLeitura && (
+          <ErrorBoundary aoFechar={() => useStore.getState().encerrarSessaoLeitura()}>
+            <Suspense fallback={null}>
+              <SessaoLeituraGlobal />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+        {escolhaFocoAberta && (
+          <ErrorBoundary aoFechar={() => useStore.getState().fecharEscolhaFoco()}>
+            <Suspense fallback={null}>
+              <EscolherObraFoco />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+        {/* AnimatePresence por FORA do Suspense: assim a animação de saída
           roda com o componente já carregado. Ao contrário, o Suspense
           poderia desmontar antes de o exit terminar. */}
-      <AnimatePresence>
-        <Suspense fallback={null}>
-          {/* cada modal protegido: um erro fecha só ele */}
-          {/* o mais usado de todos era o único sem rede de proteção: um
+        <AnimatePresence>
+          <Suspense fallback={null}>
+            {/* cada modal protegido: um erro fecha só ele */}
+            {/* o mais usado de todos era o único sem rede de proteção: um
               erro aqui não fechava só o formulário, apagava a tela */}
-          {formAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharForm()}>
-              <ObraForm key={chaveRascunhoObra(user?.id, formAberto)} />
-            </ErrorBoundary>
-          )}
-          {statsAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}>
-              <StatsModal />
-            </ErrorBoundary>
-          )}
-          {ordemModulosAberta && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharOrdemModulos()}>
-              <OrdemModulosModal />
-            </ErrorBoundary>
-          )}
-          {miniPerfil && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharMiniPerfil()}>
-              <MiniPerfil
-                // ---------- `key` por pessoa, e não é enfeite ----------
-                // A `Camada` mede a âncora UMA vez, na montagem. Sem a
-                // chave, abrir o cartão de outra pessoa reaproveitaria o
-                // componente: a medida não seria refeita e o popover do
-                // PC nasceria colado no avatar ANTERIOR.
-                key={miniPerfil.id}
-                pessoa={miniPerfil}
-                ancora={miniPerfil.ancora}
-                onFechar={() => useStore.getState().fecharMiniPerfil()}
-              />
-            </ErrorBoundary>
-          )}
-          {roletaAberta && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharRoleta()}>
-              <RoletaModal />
-            </ErrorBoundary>
-          )}
-          {recoveryAberto && <RecoveryModal />}
-          {guiaAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharGuia()}>
-              <GuiaModal />
-            </ErrorBoundary>
-          )}
-          {recomendando && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharRecomendar()}>
-              <RecomendarModal />
-            </ErrorBoundary>
-          )}
-          {historicoObra && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharHistorico()}>
-              <HistoricoModal key={historicoObra.id} />
-            </ErrorBoundary>
-          )}
-          {rankingAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharRanking()}>
-              <RankingModal />
-            </ErrorBoundary>
-          )}
-          {legendaAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharLegenda()}>
-              <LegendaModal />
-            </ErrorBoundary>
-          )}
-          {comentandoEm && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharComentarios()}>
-              <ComentariosModal />
-            </ErrorBoundary>
-          )}
-          {/* ---------- o compositor e o citar não são mais montados ----------
+            {formAberto && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharForm()}>
+                <ObraForm key={chaveRascunhoObra(user?.id, formAberto)} />
+              </ErrorBoundary>
+            )}
+            {statsAberto && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharStats()}>
+                <StatsModal />
+              </ErrorBoundary>
+            )}
+            {ordemModulosAberta && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharOrdemModulos()}>
+                <OrdemModulosModal />
+              </ErrorBoundary>
+            )}
+            {miniPerfil && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharMiniPerfil()}>
+                <MiniPerfil
+                  // ---------- `key` por pessoa, e não é enfeite ----------
+                  // A `Camada` mede a âncora UMA vez, na montagem. Sem a
+                  // chave, abrir o cartão de outra pessoa reaproveitaria o
+                  // componente: a medida não seria refeita e o popover do
+                  // PC nasceria colado no avatar ANTERIOR.
+                  key={miniPerfil.id}
+                  pessoa={miniPerfil}
+                  ancora={miniPerfil.ancora}
+                  onFechar={() => useStore.getState().fecharMiniPerfil()}
+                />
+              </ErrorBoundary>
+            )}
+            {roletaAberta && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharRoleta()}>
+                <RoletaModal />
+              </ErrorBoundary>
+            )}
+            {recoveryAberto && <RecoveryModal />}
+            {guiaAberto && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharGuia()}>
+                <GuiaModal />
+              </ErrorBoundary>
+            )}
+            {recomendando && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharRecomendar()}>
+                <RecomendarModal />
+              </ErrorBoundary>
+            )}
+            {historicoObra && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharHistorico()}>
+                <HistoricoModal key={historicoObra.id} />
+              </ErrorBoundary>
+            )}
+            {rankingAberto && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharRanking()}>
+                <RankingModal />
+              </ErrorBoundary>
+            )}
+            {legendaAberto && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharLegenda()}>
+                <LegendaModal />
+              </ErrorBoundary>
+            )}
+            {comentandoEm && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharComentarios()}>
+                <ComentariosModal />
+              </ErrorBoundary>
+            )}
+            {/* ---------- o compositor e o citar não são mais montados ----------
               O feed voltou carregando só leitura (ver `TIPOS_DO_FEED` no
               lib/feed.js), e `postou`/`repostou` deixaram de aparecer
               nele. Montar as duas telas seria oferecer um caminho que
@@ -246,24 +264,25 @@ export default function App() {
               repositório, e `criarPost`/`repostar` continuam na loja —
               o que saiu foi a montagem e o nome na URL (lib/rota.js).
               Religar é devolver estas linhas. */}
-          {denunciaAberta && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharDenuncia()}>
-              <DenunciarModal />
-              <BloquearModal />
-            </ErrorBoundary>
-          )}
-          {retrospectivaAberta && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharRetrospectiva()}>
-              <RetrospectivaModal key={retrospectivaAberta} ano={retrospectivaAberta} />
-            </ErrorBoundary>
-          )}
-          {depoimentoAberto && (
-            <ErrorBoundary aoFechar={() => useStore.getState().fecharDepoimento()}>
-              <EscreverDepoimentoModal />
-            </ErrorBoundary>
-          )}
-        </Suspense>
-      </AnimatePresence>
+            {denunciaAberta && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharDenuncia()}>
+                <DenunciarModal />
+                <BloquearModal />
+              </ErrorBoundary>
+            )}
+            {retrospectivaAberta && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharRetrospectiva()}>
+                <RetrospectivaModal key={retrospectivaAberta} ano={retrospectivaAberta} />
+              </ErrorBoundary>
+            )}
+            {depoimentoAberto && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharDepoimento()}>
+                <EscreverDepoimentoModal />
+              </ErrorBoundary>
+            )}
+          </Suspense>
+        </AnimatePresence>
+      </div>
       <ToTop />
       <Toast />
     </>
