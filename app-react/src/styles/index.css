@@ -3710,13 +3710,32 @@
      caía em cima da letra e o título virava um borrão — foi a foto do
      dono, no "Segurança" das Configurações.
 
-     Na estante sem cor, a sombra vira a tinta rala: cinza nos dois
-     temas, e sempre diferente da letra. As outras cores não passam por
-     aqui — sem a variável, os títulos caem no `var(--acento)` de sempre.
-     E um contêiner COM cor dentro de uma página sem cor (o mini-perfil
-     de um amigo de Carmim, por exemplo) apaga a variável herdada. */
-  .acento-neutro { --sombra-titulo: rgba(var(--ink-rgb), 0.35); }
-  .tem-acento:not(.acento-neutro) { --sombra-titulo: initial; }
+     A primeira tentativa foi só trocar a COR da sombra por tinta rala
+     (35%), e ainda saía borrão: o Anton destes títulos vem em negrito
+     sintetizado, com os vãos de dentro da letra (o A, o O, o Ç) de um ou
+     dois pixels, e a sombra cinza a 2px caía justo neles. O vermelho não
+     sofre disso porque é de OUTRA COR — o olho separa letra e sombra
+     pelo matiz. O cinza não tem matiz para separar.
+
+     Então a separação é desenhada: a letra, um VÃO da cor do fundo
+     (1,5px) e só depois a sombra, em tinta a 60% e a 3px. Comparado lado
+     a lado com o Carmim, na fonte e no tamanho reais, nos dois temas: é
+     a mesma leitura — letra nítida e sombra solta dela.
+
+     Por isso a variável carrega a sombra INTEIRA, e não só a cor: as
+     outras cores continuam com os 2px de sempre (o `var()` cai no
+     acento), e só a estante sem cor ganha o vão. O número grande da
+     retrospectiva tem a sua, proporcional. Um contêiner COM cor dentro
+     de uma página sem cor (o mini-perfil de um amigo de Carmim, por
+     exemplo) apaga as duas variáveis herdadas. */
+  .acento-neutro {
+    --sombra-titulo: 1.5px 1.5px 0 var(--paper), 3px 3px 0 rgba(var(--ink-rgb), 0.6);
+    --sombra-titulo-grande: 2px 2px 0 var(--paper), 5px 5px 0 rgba(var(--ink-rgb), 0.6);
+  }
+  .tem-acento:not(.acento-neutro) {
+    --sombra-titulo: initial;
+    --sombra-titulo-grande: initial;
+  }
 
   /* ---------- skeleton de carregamento ---------- */
   @keyframes brilho { from { background-position: -200px 0; } to { background-position: 200px 0; } }
@@ -6381,7 +6400,7 @@
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: var(--ink);
-    text-shadow: 2px 2px 0 var(--sombra-titulo, var(--acento));
+    text-shadow: var(--sombra-titulo, 2px 2px 0 var(--acento));
   }
   .perfil-empty {
     border: 2px dashed rgba(var(--ink-rgb), 0.3);
@@ -7456,7 +7475,7 @@
     /* A sombra vermelha é a mesma do `.perfil-section-title`: o título
        de bloco já tinha uma voz neste app, e inventar outra faria as
        duas conviverem na mesma tela até alguém trocar as 12 chamadas. */
-    text-shadow: 2px 2px 0 var(--sombra-titulo, var(--acento));
+    text-shadow: var(--sombra-titulo, 2px 2px 0 var(--acento));
   }
   .cab-secao-sub {
     margin: 4px 0 0;

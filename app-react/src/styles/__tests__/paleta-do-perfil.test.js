@@ -340,7 +340,8 @@ describe("a estante em preto e branco", () => {
 // No Branco do tema escuro e no Preto do claro, o acento É a tinta. Um
 // título de tinta com sombra de acento vira borrão nessas duas — então
 // toda sombra de texto que usa o acento tem de passar pela
-// `--sombra-titulo`, que a estante sem cor troca por cinza.
+// `--sombra-titulo` (ou a `-grande`), que a estante sem cor troca por
+// letra + vão do fundo + sombra cinza.
 describe("a sombra dos títulos", () => {
   it("nas neutras, o acento de um dos temas É a tinta desse tema", () => {
     const preto = PALETA_PERFIL.find((c) => c.id === "preto");
@@ -354,11 +355,28 @@ describe("a sombra dos títulos", () => {
     const texto = readFileSync(resolve(process.cwd(), folha), "utf8");
     const sombras = [...texto.matchAll(/text-shadow:[^;]*var\(--acento\)[^;]*;/g)].map((m) => m[0]);
     expect(sombras.length, `nenhuma sombra de título em ${folha}?`).toBeGreaterThan(0);
-    for (const s of sombras) expect(s).toContain("var(--sombra-titulo, var(--acento))");
+    for (const s of sombras)
+      expect(s).toMatch(
+        /^text-shadow:\s*var\(--sombra-titulo(-grande)?,\s*\d+px \d+px 0 var\(--acento\)\);$/
+      );
   });
 
-  it("a estante sem cor troca a sombra pela tinta rala, e a cor aninhada apaga", () => {
-    expect(corpoDe(".acento-neutro")).toMatch(/--sombra-titulo:\s*rgba\(var\(--ink-rgb\)/);
-    expect(corpoDe(".tem-acento:not(.acento-neutro)")).toMatch(/--sombra-titulo:\s*initial/);
+  // O vão da cor do fundo ENTRE a letra e a sombra é o que separa as
+  // duas quando a sombra não tem matiz próprio; sem ele, o cinza caía
+  // nos vãos da letra e o título voltava a borrar.
+  it("a estante sem cor troca a sombra por vão do fundo + tinta rala", () => {
+    const neutra = corpoDe(".acento-neutro");
+    for (const nome of ["sombra-titulo", "sombra-titulo-grande"])
+      expect(neutra).toMatch(
+        new RegExp(
+          `--${nome}:\\s*[\\d.]+px [\\d.]+px 0 var\\(--paper\\),\\s*[\\d.]+px [\\d.]+px 0 rgba\\(var\\(--ink-rgb\\)`
+        )
+      );
+  });
+
+  it("uma cor aninhada numa página sem cor apaga as duas variáveis", () => {
+    const aninhada = corpoDe(".tem-acento:not(.acento-neutro)");
+    expect(aninhada).toMatch(/--sombra-titulo:\s*initial/);
+    expect(aninhada).toMatch(/--sombra-titulo-grande:\s*initial/);
   });
 });

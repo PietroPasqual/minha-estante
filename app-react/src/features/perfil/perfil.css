@@ -1025,7 +1025,7 @@
   text-transform: uppercase;
   letter-spacing: 0.4px;
   line-height: 1;
-  text-shadow: 2px 2px 0 var(--sombra-titulo, var(--acento));
+  text-shadow: var(--sombra-titulo, 2px 2px 0 var(--acento));
 }
 /* O anel de foco do título é o do app (index.css); o título só precisa
    poder recebê-lo, o que o `tabIndex={-1}` faz. O afastamento é maior
@@ -2326,7 +2326,7 @@
   font-size: clamp(40px, 13vw, 66px);
   line-height: 1.02;
   color: var(--ink);
-  text-shadow: 4px 4px 0 var(--sombra-titulo, var(--acento));
+  text-shadow: var(--sombra-titulo-grande, 4px 4px 0 var(--acento));
   overflow-wrap: anywhere;
 }
 .retro-frase {
@@ -2446,6 +2446,6 @@
     box-shadow: 3px 3px 0 var(--ink);
   }
   .retro-grande {
-    text-shadow: 3px 3px 0 var(--sombra-titulo, var(--acento));
+    text-shadow: var(--sombra-titulo-grande, 3px 3px 0 var(--acento));
   }
 }
