@@ -1109,6 +1109,7 @@ const PECAS = (() => {
 // o vento balançando cada um no seu ritmo. E a folha que cai era uma
 // lasca chapada girando no plano — agora tem nervura e VIRA no ar, como
 // folha de verdade caindo, e divide o ar com as pétalas da referência.
+// A terceira mão foi a silhueta — ver "A FORMA da árvore" logo abaixo.
 //
 // O tronco é MARROM em qualquer cor escolhida — foi o pedido: só as
 // folhas mudam com a cor da moldura. O marrom sai do `--gold` do app (o
@@ -1211,129 +1212,163 @@ const FLOR = [0, 1, 2, 3, 4]
 // o balanço do vento: vai, volta, passa um pouco para o outro lado
 const BALANCO_SUAVE = ".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1";
 
-// Os tufos da copa: [centro x, centro y, meia largura, meia altura,
-// pivô x, pivô y]. O pivô é onde o tufo se prende no galho, e o vento o
-// balança em volta dali: os de cima pela base, os que pendem à direita
-// pelo alto (e balançam mais, como pêndulo). Separados, e não uma faixa
-// contínua: é pelos vãos que se vê o galho, e é isso que faz a copa ler
-// como árvore. A ordem é a do desenho — o tufo que invade o canto da
-// foto vem por último, na frente de todos.
+// A FORMA da árvore. A segunda versão tinha tudo de árvore menos a
+// silhueta: o tronco subia rente à foto e dobrava em ângulo reto por
+// cima dela, com a copa numa fileira de tufos iguais ao longo do arco — e
+// o dono respondeu "não parece uma árvore". Não parecia mesmo: lia como
+// cipó, ou guirlanda. O que faz o olho dizer "árvore" é a silhueta — um
+// tronco, uma FORQUILHA e uma copa grande e redonda em cima dela. Então
+// a copa principal é uma só, grande, sobre o canto de cima à esquerda; da
+// forquilha sai um galho que se debruça para a direita por cima da foto,
+// como na árvore inclinada da referência, com tufos que vão diminuindo
+// até a ponta.
+//
+// Os tufos: [centro x, centro y, meia largura, meia altura, pivô x,
+// pivô y]. O pivô é onde o tufo se prende no galho, e o vento o balança
+// em volta dali — a copa grande quase nada, as pontas mais. A ordem é a
+// do desenho: da ponta para o tronco, e a copa principal por último, na
+// frente de todos.
 const COPAS = [
-  [-12, -13, 12, 10, -10, -4],
-  [22, -15, 13, 9, 22, -9],
-  [45, -16, 13, 8, 45, -11],
-  [67, -14, 12, 9, 66, -9],
-  [87, -8, 12, 10, 84, -4],
-  [102, 6, 9, 9, 97, -1],
-  [107, 22, 7, 9, 104, 13],
-  [109, 36, 5, 6, 107, 30],
-  [-22, 37, 8, 7, -18, 44],
-  [4, -4, 12, 9, 2, 2],
+  [96, 2, 8, 7, 92, -4],
+  [80, -8, 12, 10, 78, -6],
+  [61, -13, 13, 10, 61, -10],
+  [41, -15, 14, 11, 42, -11],
+  [21, -13, 15, 12, 19, -7],
+  [-21, 42, 8, 7, -17, 49],
+  // a copa desce um pouco pelo lado de fora da foto, como as flores da
+  // referência no canto: é o que dá à copa o tamanho de copa perto de um
+  // tronco desta altura (sem ela, a árvore lia como palmeira)
+  [-17, 18, 9, 11, -10, 24],
+  [-4, -9, 24, 17, -2, 4],
 ];
 
-// o tronco: do chão, à esquerda da foto, sobe rente a ela num S e dobra
-// por cima dela
+// o tronco: do chão, à esquerda da foto, sobe num S até a forquilha,
+// logo acima do canto da foto, e segue como o galho que se debruça
 const TRONCO_PRINCIPAL = [
-  [-15, 125, 12],
-  [-10, 114, 9.5],
-  [-7, 100, 8.2],
-  [-9, 84, 7.6],
-  [-12, 70, 7.2],
-  [-10, 56, 6.8],
-  [-6, 42, 6.2],
-  [-5, 28, 5.6],
-  [-6, 16, 5.2],
-  [-3, 5, 4.8],
-  [4, -4, 4.2],
-  [15, -10, 3.6],
-  [30, -13, 3],
-  [48, -13, 2.5],
-  [66, -11, 2],
-  [82, -8, 1.6],
-  [94, -4, 1.2],
+  [-14, 125, 12.5],
+  [-10, 113, 10],
+  [-8, 99, 8.8],
+  [-10, 84, 8.2],
+  [-11, 68, 7.6],
+  [-8, 52, 7],
+  [-6, 38, 6.5],
+  [-5, 24, 6.1],
+  [-4, 12, 5.6],
+  [-1, 2, 5],
+  [6, -6, 4.1],
+  [16, -11, 3.5],
+  [30, -14, 3],
+  [46, -15, 2.5],
+  [62, -14, 2],
+  [78, -11, 1.6],
+  [90, -6, 1.2],
+  [99, 1, 0.7],
 ];
 const GALHOS = [
-  // o segundo braço, que sobe à esquerda, e um raminho dele
+  // os outros dois braços da forquilha: um para a esquerda, um para cima
   [
-    [-5, 12, 3.6],
-    [-10, 2, 2.8],
-    [-13, -8, 2.1],
-    [-14, -17, 1.2],
+    [-2, 6, 4.2],
+    [-9, -4, 3.3],
+    [-15, -12, 2.3],
+    [-19, -19, 1.2],
   ],
   [
-    [-12, -6, 1.2],
-    [-18, -10, 0.7],
-    [-21, -15, 0.4],
+    [-1, 3, 3.6],
+    [0, -7, 2.8],
+    [2, -16, 1.7],
+    [3, -23, 0.8],
+  ],
+  // os raminhos que sobem do galho debruçado para os tufos dele
+  [
+    [24, -13, 1.7],
+    [26, -19, 1],
+    [29, -23, 0.5],
+  ],
+  [
+    [46, -15, 1.4],
+    [49, -20, 0.8],
+    [52, -23, 0.4],
+  ],
+  [
+    [66, -13, 1.2],
+    [70, -18, 0.6],
+  ],
+  [
+    [84, -9, 1],
+    [87, -14, 0.5],
+  ],
+  // o que leva a copa pelo lado de fora da foto
+  [
+    [-6, 34, 2.8],
+    [-12, 26, 2],
+    [-17, 17, 1],
   ],
   // o galho do meio do tronco, com a copinha dele
   [
-    [-11, 58, 3],
-    [-16, 49, 2.2],
-    [-20, 42, 1.4],
-    [-23, 36, 0.7],
+    [-10, 60, 3.2],
+    [-16, 52, 2.3],
+    [-21, 46, 1.4],
+    [-24, 41, 0.6],
   ],
   [
-    [-16, 49, 1.1],
-    [-23, 50, 0.5],
-  ],
-  // os que sobem do arco para os tufos
-  [
-    [22, -11, 2],
-    [23, -17, 1.2],
-    [26, -22, 0.5],
-  ],
-  [
-    [44, -13, 1.8],
-    [46, -19, 1.1],
-    [50, -23, 0.5],
-  ],
-  [
-    [66, -11, 1.6],
-    [69, -17, 1],
-    [73, -20, 0.5],
-  ],
-  // o que pende à direita, com um raminho
-  [
-    [84, -8, 1.8],
-    [95, 0, 1.5],
-    [102, 12, 1.2],
-    [106, 25, 0.9],
-    [108, 36, 0.5],
-  ],
-  [
-    [102, 12, 0.8],
-    [109, 9, 0.4],
+    [-16, 52, 1.1],
+    [-23, 54, 0.5],
   ],
   // e as raízes
   [
-    [-13, 121, 4.5],
-    [-19, 123.5, 2.4],
+    [-12, 121, 4.8],
+    [-19, 123.5, 2.5],
     [-26, 125, 0.8],
   ],
   [
-    [-9, 120, 3.8],
-    [-3, 123, 2],
-    [4, 124.8, 0.7],
+    [-8, 120, 4],
+    [-2, 123, 2.1],
+    [5, 124.8, 0.7],
   ],
   [
-    [-12, 122, 3],
-    [-11, 125.5, 1],
+    [-11, 122, 3.2],
+    [-10, 125.5, 1],
   ],
 ];
+
+/**
+ * O contorno de um tufo: a volta de uma elipse feita de ondinhas — cada
+ * trecho é um arco que se estufa para fora —, que é como se desenha copa
+ * de árvore em ilustração. Um caminho só por tufo. A versão anterior
+ * somava círculos, e tufo pequeno virava cacho de bolinhas soltas.
+ */
+function contornoDeCopa(cx, cy, rx, ry, rnd) {
+  const n = Math.max(7, Math.round((rx + ry) * 0.55));
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = ((i + (rnd() - 0.5) * 0.35) / n) * Math.PI * 2;
+    const k = 0.9 + rnd() * 0.12;
+    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+  }
+  let d = `M ${r1(pts[0][0])} ${r1(pts[0][1])}`;
+  for (let i = 1; i <= n; i++) {
+    const [x, y] = pts[i % n];
+    const [px, py] = pts[i - 1];
+    const r = r1(Math.hypot(x - px, y - py) * (0.55 + rnd() * 0.15));
+    d += ` A ${r} ${r} 0 0 1 ${r1(x)} ${r1(y)}`;
+  }
+  return `${d} Z`;
+}
 
 const ARVORE = (() => {
   const rnd = sorteio(131);
   const casca = [galho(TRONCO_PRINCIPAL, 5), ...GALHOS.map((g) => galho(g))].join(" ");
-  // o lado da luz: no tronco até o ombro, e nos dois braços grossos
+  // o lado da luz: no tronco e nos três braços da forquilha
   const luz = [
-    ladoDaLuz(TRONCO_PRINCIPAL.slice(0, 12)),
+    ladoDaLuz(TRONCO_PRINCIPAL.slice(0, 13)),
     ladoDaLuz(GALHOS[0]),
-    ladoDaLuz(GALHOS[2]),
+    ladoDaLuz(GALHOS[1]),
+    ladoDaLuz(GALHOS[7]),
   ].join(" ");
 
   // O veio da casca: riscos curtos ao longo do tronco, cada um num ponto
   // da largura, seguindo o fio da madeira. E um nó, no meio do caminho.
-  const amostras = amostrarCurva(TRONCO_PRINCIPAL.slice(0, 11), 5);
+  const amostras = amostrarCurva(TRONCO_PRINCIPAL.slice(0, 10), 5);
   let veio = "";
   for (let i = 3; i < amostras.length - 3; i += 3) {
     const [x, y, w] = amostras[i];
@@ -1350,29 +1385,29 @@ const ARVORE = (() => {
   const [nx, ny, nw] = amostras[Math.round(amostras.length * 0.42)];
   const no = { x: r1(nx + nw * 0.1), y: r1(ny), rx: r1(nw * 0.17), ry: r1(nw * 0.27) };
 
-  // Cada tufo: a MASSA (círculos grandes no miolo e miúdos na borda, que
-  // se fundem num contorno encaroçado, de couve-flor, e não de nuvem; o
-  // degradê dá luz em cima e sombra embaixo), as folhinhas
+  // Cada tufo: a MASSA (o contorno recortado, com o degradê de luz em
+  // cima e sombra embaixo, e tufinhos mais claros dentro), as folhinhas
   // por cima (claras no alto, escuras embaixo, nenhuma no meio, onde o
   // degradê já trabalha), as da beirada apontando para fora — é o que
   // desfaz o contorno redondo — e as flores, na metade de cima.
   const tufos = COPAS.map(([cx, cy, rx, ry, px, py]) => {
     const area = rx * ry;
-    let massa = "";
-    for (let i = 0; i < Math.round(area / 13); i++) {
-      const a = rnd() * Math.PI * 2;
-      const d = Math.sqrt(rnd()) * 0.7;
-      massa += `${pingo(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 2.8 + rnd() * 1.8)} `;
-    }
-    const naBorda = Math.round((rx + ry) * 0.7);
-    for (let i = 0; i < naBorda; i++) {
-      const a = ((i + rnd() * 0.6) / naBorda) * Math.PI * 2;
-      const d = 0.82 + rnd() * 0.16;
-      massa += `${pingo(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 1.9 + rnd() * 1.1)} `;
+    const medio = (rx + ry) / 2;
+    const massa = contornoDeCopa(cx, cy, rx, ry, rnd);
+    // os tufinhos de dentro, mais claros, no alto e à esquerda: o volume
+    let brilho = "";
+    for (let i = 0; i < 1 + Math.floor(area / 160); i++) {
+      brilho += `${contornoDeCopa(
+        cx - rx * (0.1 + rnd() * 0.25),
+        cy - ry * (0.2 + rnd() * 0.2),
+        rx * (0.35 + rnd() * 0.15),
+        ry * (0.3 + rnd() * 0.15),
+        rnd
+      )} `;
     }
     let clara = "";
     let escura = "";
-    for (let i = 0; i < Math.round(area / 8.5); i++) {
+    for (let i = 0; i < Math.round(area / 9); i++) {
       const a = rnd() * Math.PI * 2;
       const d = Math.sqrt(rnd()) * 1.05;
       const x = cx + Math.cos(a) * rx * d;
@@ -1382,7 +1417,7 @@ const ARVORE = (() => {
       if (alto < -0.15 || (alto < 0.2 && rnd() < 0.4)) clara += `${f} `;
       else if (alto > 0.3) escura += `${f} `;
     }
-    for (let i = 0; i < Math.round(area / 15); i++) {
+    for (let i = 0; i < Math.max(6, Math.round(area / 16)); i++) {
       const a = rnd() * Math.PI * 2;
       const x = cx + Math.cos(a) * (rx + 2.5) * (0.95 + rnd() * 0.15);
       const y = cy + Math.sin(a) * (ry + 2.5) * (0.95 + rnd() * 0.15);
@@ -1391,21 +1426,23 @@ const ARVORE = (() => {
       else clara += `${f} `;
     }
     const flores = [];
-    for (let i = 0; i < Math.max(1, Math.round(area / 28)); i++) {
+    for (let i = 0; i < Math.max(1, Math.round(area / 32)); i++) {
       const a = -Math.PI * (0.1 + rnd() * 0.8);
       const d = Math.sqrt(rnd()) * 0.85;
       flores.push(
         `translate(${r1(cx + Math.cos(a) * rx * d)} ${r1(cy + Math.sin(a) * ry * d)}) scale(${r1(0.8 + rnd() * 0.5)})`
       );
     }
-    const amp = r1((py < cy ? 2.6 : 1.4) + rnd() * 0.8);
+    const amp = r1(Math.min(3, 14 / medio) * (0.8 + rnd() * 0.4));
     const giro = (g) => `${g} ${px} ${py}`;
     const dur = r1(4.5 + rnd() * 2.5);
     return {
       massa,
+      brilho,
       clara,
       escura,
       flores,
+      sombra: `translate(${r1(medio * 0.05)} ${r1(medio * 0.075)})`,
       balanco: [0, amp, 0, -amp * 0.8, 0].map((g) => giro(r1(g))).join(";"),
       dur: `${dur}s`,
       begin: `-${r1(rnd() * dur)}s`,
@@ -1429,7 +1466,7 @@ const ARVORE = (() => {
   // 70% do próprio ciclo e some no resto: assim nunca estão todas no ar.
   // Paradas, só as que estão FORA do meio da foto ficam — folha parada
   // em cima do rosto, sem o movimento para explicar, lê como sujeira.
-  const queda = [0, 1, 2, 3, 4, 5, 6, 2, 1, 3, 9, 4, 5, 8].map((c, i) => {
+  const queda = [7, 4, 3, 2, 1, 0, 7, 4, 3, 7, 2, 6, 5, 7].map((c, i) => {
     const [cx, cy, rx, ry] = COPAS[c];
     const sx = cx + (rnd() - 0.5) * rx * 1.4;
     const sy = cy + rnd() * ry * 0.6;
@@ -2319,14 +2356,15 @@ const ARTE = {
       <>
         <defs>
           <path id={id("casca")} d={ARVORE.casca} />
-          {/* a luz de cada tufo: clara no alto e à esquerda, escura
-              embaixo — na caixa de CADA tufo, que é o que o degradê
-              medido no objeto dá de graça */}
-          <radialGradient id={id("tufo")} cx="0.4" cy="0.32" r="0.75" fx="0.34" fy="0.22">
+          {/* a luz de cada tufo: clara no alto, escura embaixo, na caixa
+              de CADA tufo. De cima para baixo, e não em círculo: o degradê
+              redondo fazia de cada tufo uma bola, e os do galho, em fila,
+              liam como colar */}
+          <linearGradient id={id("tufo")} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={FOLHAGEM.realce} />
-            <stop offset="0.55" stopColor={FOLHAGEM.folha} />
+            <stop offset="0.45" stopColor={FOLHAGEM.folha} />
             <stop offset="1" stopColor={FOLHAGEM.sombra} />
-          </radialGradient>
+          </linearGradient>
           {ARVORE.tufos.map((t, k) => (
             <path key={k} id={id(`massa-${k}`)} d={t.massa} />
           ))}
@@ -2384,8 +2422,9 @@ const ARTE = {
                 repeatCount="indefinite"
               />
             )}
-            <use href={ref(`massa-${k}`)} fill={FOLHAGEM.funda} transform="translate(0.9 1.4)" />
+            <use href={ref(`massa-${k}`)} fill={FOLHAGEM.funda} transform={t.sombra} />
             <use href={ref(`massa-${k}`)} fill={`url(${ref("tufo")})`} />
+            <path d={t.brilho} fill={FOLHAGEM.realce} opacity="0.55" />
             <path d={t.escura} fill={FOLHAGEM.sombra} />
             <path d={t.clara} fill={FOLHAGEM.luz} />
             {t.flores.map((transform, j) => (
