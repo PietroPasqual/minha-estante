@@ -1122,15 +1122,18 @@ const TRONCO = {
   sombra: "oklch(from var(--gold) 0.24 0.04 calc(h - 32))",
   luz: "oklch(from var(--gold) 0.5 0.06 calc(h - 28))",
 };
-// As flores: a cor da moldura clareada, do cacho (o corpo) ao quase
-// branco (as flores do alto); a cor pura fica no miolo de cada flor e na
-// sombra embaixo do cacho — rosa forte, e não escura: escurecida, ela
-// contornava o cacho de vinho. No Preto e no Branco, cinza e branco.
+// As flores, como as da referência: quase brancas, com o rosa só nos
+// vãos entre elas e embaixo do cacho. A cor da moldura, clareada em
+// quatro passos: o fundo esfumado do cacho (o rosa dos vãos), as flores
+// de baixo, as do meio e as de cima, quase brancas. A cor pura fica no
+// miolo de cada flor — são os pontinhos que dão a textura. No Preto e
+// no Branco, cinza e branco.
 const FLORADA = {
   miolo: A,
-  base: `color-mix(in oklch, ${A} 58%, #fff)`,
-  meio: `color-mix(in oklch, ${A} 38%, #fff)`,
-  luz: `color-mix(in oklch, ${A} 16%, #fff)`,
+  vao: `color-mix(in oklch, ${A} 62%, #fff)`,
+  baixo: `color-mix(in oklch, ${A} 40%, #fff)`,
+  meio: `color-mix(in oklch, ${A} 22%, #fff)`,
+  alto: `color-mix(in oklch, ${A} 8%, #fff)`,
 };
 
 /** Curva suave ABERTA pelos pontos (Catmull-Rom), amostrada em `passos` por trecho. */
@@ -1383,36 +1386,35 @@ const ARVORE = (() => {
     }
   }
 
-  // Cada cacho: a nuvem inteira na cor do corpo, com a sombra embaixo,
-  // uma nuvem menor e mais clara no alto, e por cima as FLORES — no alto
-  // as quase brancas, no resto as do meio, e uma coroa delas na beirada,
-  // que é o que faz o contorno ler como flor, e não como nuvem.
+  // Cada cacho é FEITO de flores, como na referência: um fundo esfumado
+  // (a nuvem, desfocada, na cor dos vãos — é também o que deixa a borda
+  // macia) e, por cima, flores grandes e sobrepostas cobrindo o cacho
+  // inteiro — rosa embaixo, quase brancas em cima. A primeira sakura
+  // tinha um corpo salmão de borda dura com florzinhas espalhadas em
+  // cima: lia como bolha de bolinhas ("tá meio ruim").
   const cachos = ALMOFADAS.map(([cx, cy, rx, ry, px, py, amp]) => {
     const base = nuvem(cx, cy, rx, ry, rnd);
-    const meio = nuvem(cx - rx * 0.05, cy - ry * 0.25, rx * 0.82, ry * 0.66, rnd);
-    // [x, y, grande?] — dois tamanhos de flor, cada um desenhado uma vez
-    // no <defs>: posicionar com x/y é bem mais curto que com transform, e
-    // são centenas delas
-    const flores = [[], []];
-    const flor = (x, y) => [r1(x), r1(y), rnd() < 0.45];
-    for (let i = 0; i < Math.round((rx * ry) / 14); i++) {
-      const a = rnd() * Math.PI * 2;
-      const d = Math.sqrt(rnd()) * 0.85;
-      const y = cy + Math.sin(a) * ry * d;
-      flores[y < cy - ry * 0.1 || rnd() < 0.25 ? 0 : 1].push(flor(cx + Math.cos(a) * rx * d, y));
-    }
-    const naBeirada = Math.round((rx + ry) * 0.4);
-    for (let i = 0; i < naBeirada; i++) {
-      const a = ((i + rnd() * 0.5) / naBeirada) * Math.PI * 2;
-      const baixo = Math.sin(a) > 0 ? 0.72 : 1;
-      flores[Math.sin(a) < 0 ? 0 : 1].push(
-        flor(cx + Math.cos(a) * rx * 0.98, cy + Math.sin(a) * ry * 0.98 * baixo)
-      );
+    // as flores numa grade tremida dentro da elipse (a metade de baixo
+    // achatada, como a nuvem), de baixo para cima: as de cima, desenhadas
+    // por último, ficam na frente
+    const pos = [];
+    const passo = 3;
+    for (let y = cy + ry; y >= cy - ry; y -= passo * 0.86)
+      for (let x = cx - rx; x <= cx + rx; x += passo) {
+        const [fx, fy] = [x + (rnd() - 0.5) * passo * 0.9, y + (rnd() - 0.5) * passo * 0.9];
+        const dy = (fy - cy) / (ry * (fy > cy ? 0.72 : 1));
+        if (((fx - cx) / rx) ** 2 + dy ** 2 <= 1.02) pos.push([fx, fy]);
+      }
+    // o tom pela altura, com um pouco de sorte: 0 embaixo, 2 em cima
+    const flores = [[], [], []];
+    for (const [x, y] of pos) {
+      const alto = (cy + ry * 0.72 - y) / (ry * 1.72);
+      const tom = Math.max(0, Math.min(2, Math.floor(alto * 3 + (rnd() - 0.5) * 1.1)));
+      flores[tom].push([r1(x), r1(y), rnd() < 0.5]);
     }
     const dur = r1(4.5 + rnd() * 2.5);
     return {
       base,
-      meio,
       flores,
       balanco: amp > 0 && [0, amp, 0, -amp * 0.8, 0].map((g) => `${r1(g)} ${px} ${py}`).join(";"),
       dur: `${dur}s`,
@@ -1422,7 +1424,7 @@ const ARVORE = (() => {
 
   // O chão: um tapete de pétalas caídas no pé de cada árvore, e umas
   // soltas no meio — a grama da referência, numa sakura, vira pétala.
-  const cores = [FLORADA.luz, FLORADA.meio, FLORADA.base];
+  const cores = [FLORADA.alto, FLORADA.meio, FLORADA.baixo];
   const petalasNoChao = [[], [], []];
   for (let i = 0; i < 26; i++) {
     const perto = i < 18;
@@ -1436,7 +1438,7 @@ const ARVORE = (() => {
   // O varal: um fio de uma copa à outra, caído no meio, com bandeirinhas
   // de cores do app; cada uma balança do próprio ponto.
   const [ax, ay, qx, qy, bx, by] = [21, -2, 50, 17, 79, -3];
-  const CORES_DO_VARAL = [A, "var(--gold)", FLORADA.meio, TRONCO.luz];
+  const CORES_DO_VARAL = [A, "var(--gold)", FLORADA.baixo, TRONCO.luz];
   const bandeiras = Array.from({ length: 7 }, (_, i) => {
     const t = 0.14 + (i / 6) * 0.72;
     const x = (1 - t) ** 2 * ax + 2 * (1 - t) * t * qx + t * t * bx;
@@ -2375,11 +2377,16 @@ const ARTE = {
             <path key={k} id={id(`cacho-${k}`)} d={c.base} />
           ))}
           <path id={id("petala")} d={PETALA} />
-          <g id={id("flor")}>
+          {/* nomes de uma letra: a flor é usada centenas de vezes por moldura */}
+          <g id={id("f")} transform="scale(1.12)">
             <path d={FLOR} />
-            <circle r="0.4" fill={FLORADA.miolo} />
+            <circle r="0.36" fill={FLORADA.miolo} />
           </g>
-          <use id={id("flor-grande")} href={ref("flor")} transform="scale(1.4)" />
+          <use id={id("g")} href={ref("f")} transform="scale(1.45)" />
+          {/* o desfoque do fundo dos cachos: a borda macia da referência */}
+          <filter id={id("macio")} x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="1.3" />
+          </filter>
         </defs>
         {ARVORE.petalasNoChao.map(({ cor, petalas }, k) => (
           <g key={k} fill={cor}>
@@ -2401,18 +2408,11 @@ const ARTE = {
         {ARVORE.cachos.map((c, k) => (
           <g key={k}>
             {vento(c)}
-            <use
-              href={ref(`cacho-${k}`)}
-              fill={FLORADA.miolo}
-              opacity="0.85"
-              transform="translate(0.5 1.3)"
-            />
-            <use href={ref(`cacho-${k}`)} fill={FLORADA.base} />
-            <path d={c.meio} fill={FLORADA.meio} />
-            {[FLORADA.luz, FLORADA.meio].map((cor, j) => (
+            <use href={ref(`cacho-${k}`)} fill={FLORADA.vao} filter={`url(${ref("macio")})`} />
+            {[FLORADA.baixo, FLORADA.meio, FLORADA.alto].map((cor, j) => (
               <g key={j} fill={cor}>
                 {c.flores[j].map(([x, y, grande], i) => (
-                  <use key={i} href={ref(grande ? "flor-grande" : "flor")} x={x} y={y} />
+                  <use key={i} href={ref(grande ? "g" : "f")} x={x} y={y} />
                 ))}
               </g>
             ))}
