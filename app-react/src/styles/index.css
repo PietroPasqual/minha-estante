@@ -6226,10 +6226,24 @@
      de um avatar de 36px empurra a linha inteira.
 
      É a mesma lição do bloco acima, e eu tinha deixado um arquivo de
-     fora: o que atravessa features mora na folha que todas carregam. */
+     fora: o que atravessa features mora na folha que todas carregam.
+
+     ---------- e a medida vai ESCRITA, porque o Safari não estica ----------
+     O `<svg>` é elemento substituído, e com `width` automática os
+     motores discordam. O Chrome estica pelos quatro `inset` (150% da
+     foto). O Safari dá ao `<svg>` a largura do bloco que o contém (100%)
+     e ignora o `right` e o `bottom`. No iPhone 14 do dono, em 24/09, o
+     desenho saía com dois terços da foto, encostado no canto de cima à
+     esquerda, em todo avatar do app. No Android estava certo.
+
+     Escrita, a medida é a mesma nos dois: `inset` põe o canto em -25%,
+     e 150% leva o outro canto a -25% do lado oposto. O canvas da Chama e
+     da Sombra já trazia essa medida no `style`, pelo mesmo motivo. */
   .moldura-arte {
     position: absolute;
     inset: -25%;
+    width: 150%;
+    height: 150%;
     pointer-events: none;
     /* A `viewBox` já reserva a folga, mas o Safari recorta no viewport
        do `<svg>` sem isto em alguns casos de `position: absolute`. */
