@@ -335,3 +335,30 @@ describe("a estante em preto e branco", () => {
     for (const r of neutras) expect(r.sel, r.sel).not.toMatch(/perigo|danger|erro/);
   });
 });
+
+// ---------- a sombra dos títulos ----------
+// No Branco do tema escuro e no Preto do claro, o acento É a tinta. Um
+// título de tinta com sombra de acento vira borrão nessas duas — então
+// toda sombra de texto que usa o acento tem de passar pela
+// `--sombra-titulo`, que a estante sem cor troca por cinza.
+describe("a sombra dos títulos", () => {
+  it("nas neutras, o acento de um dos temas É a tinta desse tema", () => {
+    const preto = PALETA_PERFIL.find((c) => c.id === "preto");
+    const branco = PALETA_PERFIL.find((c) => c.id === "branco");
+    expect(preto.claro.toUpperCase()).toBe(token("claro", "ink").toUpperCase());
+    expect(branco.escuro.toUpperCase()).toBe(token("escolhido", "ink").toUpperCase());
+  });
+
+  const FOLHAS = ["src/styles/index.css", "src/features/perfil/perfil.css"];
+  it.each(FOLHAS)("%s: toda sombra de texto no acento passa pela --sombra-titulo", (folha) => {
+    const texto = readFileSync(resolve(process.cwd(), folha), "utf8");
+    const sombras = [...texto.matchAll(/text-shadow:[^;]*var\(--acento\)[^;]*;/g)].map((m) => m[0]);
+    expect(sombras.length, `nenhuma sombra de título em ${folha}?`).toBeGreaterThan(0);
+    for (const s of sombras) expect(s).toContain("var(--sombra-titulo, var(--acento))");
+  });
+
+  it("a estante sem cor troca a sombra pela tinta rala, e a cor aninhada apaga", () => {
+    expect(corpoDe(".acento-neutro")).toMatch(/--sombra-titulo:\s*rgba\(var\(--ink-rgb\)/);
+    expect(corpoDe(".tem-acento:not(.acento-neutro)")).toMatch(/--sombra-titulo:\s*initial/);
+  });
+});

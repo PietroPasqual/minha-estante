@@ -6,7 +6,7 @@ import { useCampos } from "../../store/useCampos";
 import { useEstatisticas } from "../../hooks/useEstatisticas";
 import { molduraEmUso } from "../../lib/molduras";
 import { calcularStats } from "../../lib/conquistas";
-import { estiloDeAcento } from "../../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import { calcularRetrospectiva, inicioDoAno } from "../../lib/retrospectiva";
 import {
   ALTURA,
@@ -330,7 +330,7 @@ export default function RetrospectivaModal({ ano }) {
 
   return (
     <Modal onClose={fecharRetrospectiva} className="retro-modal" rotulo={`Retrospectiva de ${ano}`}>
-      <div className={`retro ${destaque ? "tem-acento" : ""}`} style={destaque} ref={caixa}>
+      <div className={`retro ${classeDeAcento(acento)}`} style={destaque} ref={caixa}>
         {/* ---------- o topo é a pessoa ----------
             Banner, avatar com a moldura em uso e a cor dela: é a mesma
             identidade do perfil, porque a retrospectiva é DELA. Sem

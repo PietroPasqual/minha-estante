@@ -3702,6 +3702,21 @@
     background: var(--ink);
     border-radius: 2px;
   }
+  /* ---------- a sombra dos títulos ----------
+     Os títulos de bloco (`.perfil-section-title`, `.cab-secao-titulo`,
+     `.cab-painel-titulo`, o número grande da retrospectiva) são tinta com
+     a sombra no acento. No Branco do tema escuro e no Preto do tema
+     claro, acento e tinta são a MESMA cor (#F1EADC, #181410): a sombra
+     caía em cima da letra e o título virava um borrão — foi a foto do
+     dono, no "Segurança" das Configurações.
+
+     Na estante sem cor, a sombra vira a tinta rala: cinza nos dois
+     temas, e sempre diferente da letra. As outras cores não passam por
+     aqui — sem a variável, os títulos caem no `var(--acento)` de sempre.
+     E um contêiner COM cor dentro de uma página sem cor (o mini-perfil
+     de um amigo de Carmim, por exemplo) apaga a variável herdada. */
+  .acento-neutro { --sombra-titulo: rgba(var(--ink-rgb), 0.35); }
+  .tem-acento:not(.acento-neutro) { --sombra-titulo: initial; }
 
   /* ---------- skeleton de carregamento ---------- */
   @keyframes brilho { from { background-position: -200px 0; } to { background-position: 200px 0; } }
@@ -6366,7 +6381,7 @@
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: var(--ink);
-    text-shadow: 2px 2px 0 var(--acento);
+    text-shadow: 2px 2px 0 var(--sombra-titulo, var(--acento));
   }
   .perfil-empty {
     border: 2px dashed rgba(var(--ink-rgb), 0.3);
@@ -7441,7 +7456,7 @@
     /* A sombra vermelha é a mesma do `.perfil-section-title`: o título
        de bloco já tinha uma voz neste app, e inventar outra faria as
        duas conviverem na mesma tela até alguém trocar as 12 chamadas. */
-    text-shadow: 2px 2px 0 var(--acento);
+    text-shadow: 2px 2px 0 var(--sombra-titulo, var(--acento));
   }
   .cab-secao-sub {
     margin: 4px 0 0;
