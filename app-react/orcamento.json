@@ -1,10 +1,17 @@
 {
-  "teto_entrada_gzip_bytes": 252000,
+  "teto_entrada_gzip_bytes": 258000,
   "regua": "os /assets/*.js e *.css que o index.html referencia, gzip nível 9 — ver scripts/orcamento.js",
-  "medido_em": "2026-09-16",
-  "medido_entrada_gzip_bytes": 244797,
-  "medido_pasta_gzip_bytes": 342558,
+  "medido_em": "2026-09-24",
+  "medido_entrada_gzip_bytes": 252464,
+  "medido_pasta_gzip_bytes": 394355,
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo vai no commit que a sobe",
+  "por_que_subiu_para_258000": [
+    "A folga de 7.203 que a subida de 16/09 deixou para a Fase 2 da personalização foi gasta como previsto. Com as molduras vivas, o preto e branco e os depoimentos (PR #312), o main chegou a 251.984, 16 bytes abaixo do teto — e a arte das molduras já tinha descido para pedaço adiado ali mesmo, para caber.",
+    "O PR #313 põe 480 por cima. São 377 no CSS de entrada: a estante sem cor do Preto e do Branco (abas, faixa do card, chips, selos, barras e estrelas na tinta do tema) e as sombras de título que passam por variável. E 103 no JS: a cor da tela levada aos modais e a aba do Perfil que não volta mais para o painel aberto antes. Medido com a régua deste arquivo: 251.984 no main (3bf3647), 252.464 com o PR.",
+    "O que foi olhado para caber, e por que não serve. As regras sem cor não podem ir para uma folha adiada: as regras de status que elas trocam moram no index.css e servem também à estante de um amigo e à pública. Baixar só a folha sem cor sob demanda economizaria umas 220 (estimado) e trocaria isso por um piscar da estante colorida para quem escolheu Preto ou Branco. Compactar os seletores com :is() renderia umas 100, porque o gzip já come a repetição.",
+    "O teto de 258.000 deixa 5.536 de folga, um pouco menos que as subidas anteriores (~7 kB), de propósito: o que resta da personalização entra adiado e quase não toca este número.",
+    "O que NÃO foi feito para caber: nada de code splitting foi desligado, nenhuma folha de feature migrou para o global, e nenhuma dependência entrou."
+  ],
   "por_que_a_regua_passou_a_ser_a_entrada": [
     "A régua antiga somava dist/assets INTEIRA, pedaço adiado incluído, e o defeito estava medido e escrito desde 16/09/2026: entre duas entregas o total subiu 9,1 kB enquanto o que o navegador baixa ao ABRIR subiu 2,2. A trava tratava como iguais um kilobyte que todo mundo paga e um que quase ninguém paga.",
     "O efeito era o oposto do desejado. Adiar uma tela com lazy() — o conselho que este repositório dá a si mesmo em vários lugares — não movia o número, então a resposta certa para toda feature adiada continuava sendo 'sobe o teto'. Uma trava que diz sempre sim.",
