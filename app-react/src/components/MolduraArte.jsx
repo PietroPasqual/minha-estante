@@ -851,6 +851,148 @@ const RABISCO = [211, 223, 239, 251, 263, 277, 289, 307].map((semente, i) =>
   quadroDoRabisco(semente, i === 0 ? 0.4 : 1)
 );
 
+// ---------- o céu (Cantos) ----------
+// Referência: o "Starfield Grav Wave" da Steam (Starfield), estudado
+// quadro a quadro — 111 quadros a 20 ms. Três coisas: quatro cantoneiras
+// FINAS em L, um campo de estrelas miúdas, e a "onda gravitacional": um
+// feixe de curvas de nível, como mapa topográfico, que atravessa a
+// imagem da direita para a esquerda e some. A versão anterior era o
+// oposto — cantoneiras grossas de armadura, e nada entre elas.
+
+// As estrelas: quase todas em volta da foto. Por cima dela, poucas,
+// fracas e só na beirada — no meio fica o rosto, e um pontinho claro num
+// rosto lê como sujeira na tela (a mesma decisão das brasas da Chama).
+const ESTRELAS = (() => {
+  const rnd = sorteio(71);
+  const lista = [];
+  for (let i = 0; i < 90 && lista.length < 34; i++) {
+    const x = -15 + rnd() * 130;
+    const y = -15 + rnd() * 130;
+    const naFoto = x > 1 && x < 99 && y > 1 && y < 99;
+    const noMeio = x > 20 && x < 80 && y > 20 && y < 80;
+    if (noMeio || (naFoto && rnd() < 0.55)) continue;
+    lista.push({
+      x: r1(x),
+      y: r1(y),
+      r: r1(0.35 + rnd() ** 3 * 1.1),
+      brilho: naFoto ? 0.45 : r1(0.55 + rnd() * 0.45),
+      // umas piscam, cada uma no seu ritmo
+      pisca: rnd() < 0.4,
+      dur: r1(1.3 + rnd() * 1.9),
+      atraso: r1(-rnd() * 3),
+    });
+  }
+  return lista;
+})();
+
+// A onda: um mapa topográfico de verdade. Uma "altitude" lisa sobre o
+// quadro (quatro morros e uma ondulação por baixo) e as curvas de nível
+// dela, traçadas por marching squares. A primeira versão desenhava anéis
+// soltos em volta de três picos, e a referência é um mapa DENSO de
+// linhas que correm por tudo — e curva de nível traçada de um relevo
+// nunca se cruza, que é o que deixa o desenho limpo mesmo cheio.
+// Só é calculada quando uma Cantos VIVA aparece (a parada não tem onda),
+// e uma vez só.
+let ondaPronta = null;
+function onda() {
+  if (ondaPronta) return ondaPronta;
+  const MORROS = [
+    [74, 22, 1, 16],
+    [24, 66, 0.9, 18],
+    [92, 90, 0.7, 12],
+    [40, 12, -0.6, 14],
+  ];
+  const altura = (x, y) =>
+    MORROS.reduce(
+      (h, [cx, cy, a, sd]) => h + a * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * sd * sd)),
+      0.18 * Math.sin(x * 0.06 + 1.1) * Math.cos(y * 0.05 - 0.4)
+    );
+  const N = 46;
+  const x0 = -8;
+  const passo = 116 / N;
+  const h = [];
+  for (let j = 0; j <= N; j++) {
+    h.push([]);
+    for (let i = 0; i <= N; i++) h[j].push(altura(x0 + i * passo, x0 + j * passo));
+  }
+  // Cada corte cai numa aresta da grade, e a aresta é o que emenda um
+  // pedaço de linha no do vizinho: o número dela serve de chave.
+  const horizontal = (i, j) => (j * (N + 1) + i) * 2;
+  const vertical = (i, j) => (j * (N + 1) + i) * 2 + 1;
+  const niveis = [-0.45, -0.3, -0.15, 0.05, 0.18, 0.3, 0.42, 0.54, 0.66, 0.78, 0.9];
+  let d = "";
+  for (const nivel of niveis) {
+    // os pedaços deste nível, célula a célula: [aresta, ponto] × 2
+    const pedacos = [];
+    const pontas = new Map();
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        const c = [h[j][i], h[j][i + 1], h[j + 1][i + 1], h[j + 1][i]];
+        // quase toda célula fica inteira de um lado do nível: pula cedo
+        const abaixo = c.filter((v) => v < nivel).length;
+        if (abaixo === 0 || abaixo === 4) continue;
+        const P = [
+          [i, j],
+          [i + 1, j],
+          [i + 1, j + 1],
+          [i, j + 1],
+        ];
+        const arestas = [
+          horizontal(i, j),
+          vertical(i + 1, j),
+          horizontal(i, j + 1),
+          vertical(i, j),
+        ];
+        const cortes = [];
+        for (let k = 0; k < 4; k++) {
+          const a = c[k];
+          const b = c[(k + 1) % 4];
+          if (a < nivel !== b < nivel) {
+            const t = (nivel - a) / (b - a);
+            const [pa, pb] = [P[k], P[(k + 1) % 4]];
+            cortes.push([
+              arestas[k],
+              [
+                x0 + (pa[0] + (pb[0] - pa[0]) * t) * passo,
+                x0 + (pa[1] + (pb[1] - pa[1]) * t) * passo,
+              ],
+            ]);
+          }
+        }
+        for (let k = 0; k + 1 < cortes.length; k += 2) {
+          const n = pedacos.push([cortes[k], cortes[k + 1]]) - 1;
+          for (const [aresta] of pedacos[n]) {
+            if (!pontas.has(aresta)) pontas.set(aresta, []);
+            pontas.get(aresta).push(n);
+          }
+        }
+      }
+    // e os pedaços emendados em linhas, pelas arestas em comum
+    const usado = new Uint8Array(pedacos.length);
+    for (let n = 0; n < pedacos.length; n++) {
+      if (usado[n]) continue;
+      usado[n] = 1;
+      const linha = [...pedacos[n]];
+      for (const fimDaLinha of [true, false]) {
+        for (;;) {
+          const [aresta] = fimDaLinha ? linha[linha.length - 1] : linha[0];
+          const prox = pontas.get(aresta).find((m) => !usado[m]);
+          if (prox === undefined) break;
+          usado[prox] = 1;
+          const [a, b] = pedacos[prox];
+          const outra = a[0] === aresta ? b : a;
+          if (fimDaLinha) linha.push(outra);
+          else linha.unshift(outra);
+        }
+      }
+      if (linha.length < 4) continue;
+      d += `M ${linha.map(([, [x, y]]) => `${r1(x)} ${r1(y)}`).join(" L ")} `;
+    }
+  }
+  ondaPronta = d.trim();
+  return ondaPronta;
+}
+
 /**
  * O desenho de cada moldura. A chave é o `id` de `lib/molduras.js`, e
  * quem guarda que as duas listas não divergem é o
@@ -1103,17 +1245,92 @@ const ARTE = {
   },
 
   // ---------- 6. Cantos ----------
-  // Cantoneiras com chanfro, do tamanho de armadura. Elas ficam para
-  // FORA do retângulo: peça que quebra a silhueta é o que as molduras de
-  // jogo têm e uma borda não tem.
-  cantos: () => (
-    <>
-      <path d={quadro(2)} fill="none" stroke={A} strokeWidth="3" opacity="0.55" />
-      {nosCantos(
-        <path d="M -9 22 V 1 A 10 10 0 0 1 1 -9 H 22 V -2 H 4 A 6 6 0 0 0 -2 4 V 22 Z" fill={A} />
-      )}
-    </>
-  ),
+  // O "Starfield Grav Wave" da Steam — ver "o céu" lá em cima. Parada (os
+  // avatares pequenos), são as cantoneiras e as estrelas. Viva, algumas
+  // estrelas piscam e a onda passa: as curvas de nível só aparecem dentro
+  // de uma faixa que atravessa o quadro — uma máscara com degradê que
+  // anda —, e fora dela somem. É o que faz ler como onda, e não como
+  // desenho que acende e apaga.
+  cantos: ({ idFiltro, vivo }) => {
+    const estrela = `color-mix(in oklch, #fff 78%, ${A})`;
+    return (
+      <>
+        {vivo && (
+          <defs>
+            {/* a faixa: preto esconde, branco mostra. Ela nasce fora do
+                quadro, à direita, cruza e sai pela esquerda; na metade do
+                ciclo em que está fora, não há onda nenhuma — como na
+                referência, que passa uns 45% do tempo sem ela. */}
+            <linearGradient id={`${idFiltro}-faixa`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#000" />
+              <stop offset="0.28" stopColor="#000" />
+              <stop offset="0.44" stopColor="#fff" />
+              <stop offset="0.56" stopColor="#fff" />
+              <stop offset="0.72" stopColor="#000" />
+              <stop offset="1" stopColor="#000" />
+              <animateTransform
+                attributeName="gradientTransform"
+                type="translate"
+                values="1 0;-1 0"
+                dur="3.3s"
+                repeatCount="indefinite"
+              />
+            </linearGradient>
+            <mask
+              id={`${idFiltro}-onda`}
+              maskUnits="userSpaceOnUse"
+              x="-8"
+              y="-8"
+              width="116"
+              height="116"
+            >
+              <rect x="-8" y="-8" width="116" height="116" fill={`url(#${idFiltro}-faixa)`} />
+            </mask>
+            <clipPath id={`${idFiltro}-quadro`}>
+              <rect x="-7" y="-7" width="114" height="114" />
+            </clipPath>
+          </defs>
+        )}
+        {vivo && (
+          <g clipPath={`url(#${idFiltro}-quadro)`} mask={`url(#${idFiltro}-onda)`}>
+            <path
+              d={onda()}
+              fill="none"
+              stroke={`color-mix(in oklch, #fff 62%, ${A})`}
+              strokeWidth="0.45"
+              opacity="0.7"
+            />
+          </g>
+        )}
+        <g fill={estrela}>
+          {ESTRELAS.map((e, i) => (
+            <circle key={i} cx={e.x} cy={e.y} r={e.r} opacity={e.brilho}>
+              {vivo && e.pisca && (
+                <animate
+                  attributeName="opacity"
+                  values={`${e.brilho};0.1;${e.brilho}`}
+                  dur={`${e.dur}s`}
+                  begin={`${e.atraso}s`}
+                  repeatCount="indefinite"
+                />
+              )}
+            </circle>
+          ))}
+        </g>
+        {/* as cantoneiras: um L fino em cada canto, um pouco para fora
+            da foto, como as da referência */}
+        {nosCantos(
+          <path
+            d="M -6.5 12 V -6.5 H 12"
+            fill="none"
+            stroke={A}
+            strokeWidth="2.2"
+            strokeLinecap="square"
+          />
+        )}
+      </>
+    );
+  },
 
   // ---------- 7. Neon ----------
   // Agora é neon de verdade: um desfoque gaussiano por baixo e o núcleo
@@ -1518,7 +1735,7 @@ const ARTE = {
 
 // As molduras que se mexem dentro do próprio SVG (as outras vivas são
 // canvas). A classe `moldura-viva` marca que a animação está ligada.
-const VIVAS_EM_SVG = new Set(["orelhas", "tracejada", "serrilha"]);
+const VIVAS_EM_SVG = new Set(["orelhas", "tracejada", "serrilha", "cantos"]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
 const menosMovimento = () =>
