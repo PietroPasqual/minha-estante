@@ -82,6 +82,32 @@ Supabase):**
   aprovação, bloqueio escondendo e link público continuaram
   funcionando.
 
+### Registro de produção — 24/09/2026
+
+Aplicado pelo conector do Supabase, com autorização do dono do projeto:
+
+1. **Instantâneo** (`supabase/instantaneo-antes-da-revisao.sql`): as
+   definições de antes — 55 funções com grants, 91 políticas, 29 grants
+   de tabela, 10 índices de `midias`, 7 extensões — guardadas em
+   `interno.instantaneo_antes_da_revisao`, dentro do banco. É o "como
+   era" de cada passo abaixo.
+2. **Fase 1 inteira**, os 9 arquivos na ordem, cada relatório igual ao
+   "Esperado". Conferência por impressão digital: o md5 de cada função
+   criada ou reescrita em produção é igual ao da réplica local montada a
+   partir dos arquivos do repositório. Depois: 198 obras no catálogo, 194
+   termos no cache e 987 obras nas estantes (os mesmos números de antes);
+   `unaccent` em `extensions`; Security Advisor sem "extensão em public"
+   e com o visitante executando só as 6 públicas.
+3. **Teste de fumaça** (transação desfeita, só contagens): link público,
+   prévia e aparência para o visitante; estante própria, não lidas, em
+   alta, populares, sugestões, cache, feed, catálogo e depoimentos para
+   uma conta real; `buscas` e a telemetria recusados.
+4. **Edge Function `catalogo-verificado`** publicada (versão 1, com
+   `verify_jwt`), a partir dos arquivos do repositório — o código no ar
+   foi conferido contra eles.
+
+Falta: o app novo (merge na `main`), a fase 3 e o corte (fase 4).
+
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
 Nenhuma assinatura de função muda, nenhum tipo de retorno muda, e o app
