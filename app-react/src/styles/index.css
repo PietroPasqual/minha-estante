@@ -3620,6 +3620,89 @@
   .tile-ph + .tile-fav.on .tile-fav-ico { stroke: var(--ink); }
   .tile-prog div.done { background: var(--green); }
 
+  /* ---------- a estante em preto e branco ----------
+     Pedido do dono: quem escolhe a cor Preto ou Branco quer a estante
+     SEM cor — as abas e as obras também. Só dentro de `.acento-neutro`
+     (ver `classeDeAcento` em lib/paletaPerfil.js), toda cor de STATUS
+     vira a tinta do tema: preto no claro, branco no escuro. É a dupla da
+     aba "Todos", que sempre foi assim, e por isso as abas ficam todas
+     iguais a ela.
+
+     Quem continua dizendo o status é o TEXTO (a aba, o chip "Lendo").
+     Onde só havia a bolinha colorida — a lista compacta — o status passa
+     a ser a FORMA dela: cheia, anel, apagada, quadrada.
+
+     O vermelho de PERIGO (apagar, erro) não passa por aqui: é outra
+     regra, e aviso de perigo não é enfeite que se tira. */
+  .acento-neutro .tab.active[data-tab="lendo"],
+  .acento-neutro .tab.active[data-tab="comecar"],
+  .acento-neutro .tab.active[data-tab="finalizado"],
+  .acento-neutro .tab.active[data-tab="em_pausa"],
+  .acento-neutro .tab.active[data-tab="favoritos"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .acento-neutro .tab.active[data-tab="favoritos"] .count {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .acento-neutro .card.st-lendo::before,
+  .acento-neutro .card.st-comecar::before,
+  .acento-neutro .card.st-finalizado::before,
+  .acento-neutro .card.st-em_pausa::before,
+  .acento-neutro .tile.st-lendo::before,
+  .acento-neutro .tile.st-comecar::before,
+  .acento-neutro .tile.st-finalizado::before,
+  .acento-neutro .tile.st-em_pausa::before {
+    background: var(--ink);
+  }
+  .acento-neutro .status-select.lendo,
+  .acento-neutro .status-static.lendo,
+  .acento-neutro .status-select.comecar,
+  .acento-neutro .status-static.comecar,
+  .acento-neutro .status-select.finalizado,
+  .acento-neutro .status-static.finalizado,
+  .acento-neutro .status-select.em_pausa,
+  .acento-neutro .status-static.em_pausa,
+  .acento-neutro .chip.on.c-lendo,
+  .acento-neutro .chip.on.c-comecar,
+  .acento-neutro .chip.on.c-finalizado,
+  .acento-neutro .chip.on.c-em_pausa,
+  .acento-neutro .badge.behind,
+  .acento-neutro .badge.uptodate {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  /* a seta do seletor de status era branca fixa: no tema escuro, sobre
+     a tinta clara, ela sumiria */
+  .acento-neutro .status-wrap::after { color: var(--paper); }
+  .acento-neutro .badge.rating {
+    background: rgba(var(--ink-rgb), 0.12);
+    color: var(--ink);
+  }
+  .acento-neutro .progress-fill,
+  .acento-neutro .progress-fill.done,
+  .acento-neutro .tile-prog div,
+  .acento-neutro .tile-prog div.done {
+    background: var(--ink);
+  }
+  .acento-neutro .fav-btn.on .fav-ico,
+  .acento-neutro .fav-static .fav-ico,
+  .acento-neutro .tile-fav.on .tile-fav-ico {
+    fill: var(--ink);
+  }
+  .acento-neutro .fav-btn:not(.on):hover .fav-ico { stroke: var(--ink); }
+  .acento-neutro .lc-status.lendo { background: var(--ink); }
+  .acento-neutro .lc-status.comecar {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .acento-neutro .lc-status.em_pausa { background: rgba(var(--ink-rgb), 0.4); }
+  .acento-neutro .lc-status.finalizado {
+    background: var(--ink);
+    border-radius: 2px;
+  }
+
   /* ---------- skeleton de carregamento ---------- */
   @keyframes brilho { from { background-position: -200px 0; } to { background-position: 200px 0; } }
   .skel {

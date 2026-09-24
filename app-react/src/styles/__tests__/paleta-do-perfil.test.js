@@ -2,7 +2,12 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { analisarCss } from "./analisar-css";
-import { PALETA_PERFIL, IDS_DA_PALETA, estiloDeAcento } from "../../lib/paletaPerfil";
+import {
+  PALETA_PERFIL,
+  IDS_DA_PALETA,
+  classeDeAcento,
+  estiloDeAcento,
+} from "../../lib/paletaPerfil";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
 const REGRAS = analisarCss(css);
@@ -269,5 +274,64 @@ describe("a cor da moldura", () => {
       expect(regra.sel, `o fio não pode alcançar a ${propria}`).toContain(
         `:not([data-moldura="${propria}"])`
       );
+  });
+});
+
+// ---------- a estante em preto e branco ----------
+// Com Preto ou Branco, as cores de STATUS (abas, faixa do card, chip,
+// "faltam", "em dia", nota, estrela, barra) viram a tinta do tema. Elas
+// não são o acento — são regras fixas —, então quem liga a troca é a
+// classe `acento-neutro` no contêiner. Este bloco guarda as duas pontas:
+// a classe só nas neutras, e o CSS cobrindo TODO status.
+describe("a estante em preto e branco", () => {
+  it("só o Preto e o Branco ligam a estante sem cor", () => {
+    for (const c of PALETA_PERFIL) {
+      const esperada = c.neutra ? "tem-acento acento-neutro" : "tem-acento";
+      expect(classeDeAcento(c.id), c.id).toBe(esperada);
+    }
+    expect(
+      PALETA_PERFIL.filter((c) => c.neutra)
+        .map((c) => c.id)
+        .sort()
+    ).toEqual(["branco", "preto"]);
+  });
+
+  it("sem cor escolhida, nem a classe do acento", () => {
+    expect(classeDeAcento(null)).toBe("");
+    expect(classeDeAcento("cor-que-nao-existe")).toBe("");
+  });
+
+  // Um status novo (ou uma regra nova de cor de status) que não ganhar a
+  // versão sem cor aparece aqui, e não numa foto da estante colorida no
+  // meio da preta e branca.
+  const STATUS = ["lendo", "comecar", "finalizado", "em_pausa"];
+  const precisam = [
+    ...[...STATUS, "favoritos"].map((st) => `.tab.active[data-tab="${st}"]`),
+    ...STATUS.map((st) => `.card.st-${st}::before`),
+    ...STATUS.map((st) => `.tile.st-${st}::before`),
+    ...STATUS.map((st) => `.status-select.${st}`),
+    ...STATUS.map((st) => `.status-static.${st}`),
+    ...STATUS.map((st) => `.chip.on.c-${st}`),
+    ...STATUS.map((st) => `.lc-status.${st}`),
+    ".badge.behind",
+    ".badge.uptodate",
+    ".badge.rating",
+    ".progress-fill",
+    ".progress-fill.done",
+    ".fav-btn.on .fav-ico",
+    ".tile-fav.on .tile-fav-ico",
+  ];
+  it.each(precisam)("%s tem a versão sem cor", (sel) => {
+    const regra = REGRAS.find((r) => r.sel === `.acento-neutro ${sel}`);
+    expect(regra, `falta .acento-neutro ${sel} no index.css`).toBeTruthy();
+    expect(regra.corpo).toMatch(/var\(--ink\)|rgba\(var\(--ink-rgb\)/);
+  });
+
+  // O vermelho de PERIGO não é cor de status: apagar e errar continuam
+  // vermelhos na estante preta e branca.
+  it("nenhuma regra sem cor mexe no vermelho de perigo", () => {
+    const neutras = REGRAS.filter((r) => r.sel.startsWith(".acento-neutro "));
+    expect(neutras.length).toBeGreaterThan(20);
+    for (const r of neutras) expect(r.sel, r.sel).not.toMatch(/perigo|danger|erro/);
   });
 });

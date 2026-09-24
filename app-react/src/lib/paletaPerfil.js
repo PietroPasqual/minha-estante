@@ -38,6 +38,8 @@
  * @property {string} escuro  o valor no tema escuro
  * @property {{ cor: string, contorno: string }} [moldura]  só nas neutras:
  *   a cor pura da moldura nos dois temas, e o fio que a destaca do fundo
+ * @property {true} [neutra]  Preto e Branco: a estante fica sem cor
+ *   nenhuma, as abas e as obras também (ver `classeDeAcento`)
  */
 
 /** @type {CorDePerfil[]} */
@@ -81,6 +83,7 @@ export const PALETA_PERFIL = [
     nome: "Preto",
     claro: "#181410",
     escuro: "#A39A8E",
+    neutra: true,
     moldura: { cor: "#0B0907", contorno: "#F1EADC" },
   },
   {
@@ -88,6 +91,7 @@ export const PALETA_PERFIL = [
     nome: "Branco",
     claro: "#6B6358",
     escuro: "#F1EADC",
+    neutra: true,
     moldura: { cor: "#FFFFFF", contorno: "#181410" },
   },
 ];
@@ -157,4 +161,24 @@ export function estiloDeAcento(id) {
       ? `drop-shadow(0 0 0.6px ${m.contorno}) drop-shadow(0 0 1.4px ${m.contorno}99)`
       : "initial",
   };
+}
+
+// ---------- a estante em preto e branco ----------
+// Pedido do dono: com a cor Preto ou Branco, a estante inteira fica sem
+// cor — as abas de status e as obras também, e não só o que o acento já
+// pintava. As cores de status (vermelho do "Lendo", verde do
+// "Finalizado"...) não são o acento: são regras fixas no CSS, e trocá-las
+// só nas neutras pede uma classe no contêiner, que é esta.
+/**
+ * A classe do contêiner que recebe o `estiloDeAcento`: `tem-acento`
+ * quando há cor escolhida, e `acento-neutro` junto quando ela é o Preto
+ * ou o Branco (ver `.acento-neutro` no index.css). Vazia sem cor.
+ *
+ * @param {string|null|undefined} id
+ * @returns {string}
+ */
+export function classeDeAcento(id) {
+  const cor = corDoPerfil(id);
+  if (!cor) return "";
+  return cor.neutra ? "tem-acento acento-neutro" : "tem-acento";
 }

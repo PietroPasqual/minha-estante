@@ -14,7 +14,7 @@ import BarraSelecao from "../features/estante/BarraSelecao";
 import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
 import { adiar } from "../lib/adiado";
-import { estiloDeAcento } from "../lib/paletaPerfil";
+import { classeDeAcento, estiloDeAcento } from "../lib/paletaPerfil";
 
 // ---------- as outras seções são baixadas quando abertas ----------
 // Feed, Social, For you, Perfil e as telas de amigo só pesam quando
@@ -106,7 +106,8 @@ export default function HomePage() {
   const aparencias = useStore((s) => s.aparencias);
   const minhaCor = useStore((s) => s.perfil && s.perfil.cor_destaque);
   const visitado = amigoPerfilAberto || amigoAberto;
-  const acento = estiloDeAcento(visitado ? (aparencias[visitado.id] || {}).cor : minhaCor);
+  const corDaTela = visitado ? (aparencias[visitado.id] || {}).cor : minhaCor;
+  const acento = estiloDeAcento(corDaTela);
 
   // ---------- a paleta de comandos (⌘K) ----------
   // Estado local, e não na loja: nada fora desta página precisa saber se
@@ -226,7 +227,7 @@ export default function HomePage() {
     // tela de login.
     <div
       id="app-view"
-      className={`secao-${secao} com-rail ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""} ${acento ? "tem-acento" : ""}`}
+      className={`secao-${secao} com-rail ${telaCheia ? "tela-cheia" : ""} ${selecionando ? "selecionando" : ""} ${classeDeAcento(corDaTela)}`}
       style={acento}
     >
       {/* Primeiro filho do `#app-view`, e não do `<main>`: ele precisa ser
