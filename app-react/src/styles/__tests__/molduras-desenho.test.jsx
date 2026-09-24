@@ -120,14 +120,16 @@ describe("o filtro é de cada instância", () => {
 // ---------- a moldura viva, e só onde pedem ----------
 // Viva, a Chama vira um canvas de fogo e a Sombra, um de fumaça
 // (MolduraChamaViva.jsx, MolduraSombraViva.jsx), redesenhados a cada
-// quadro; a Orelhas reveza os quatro quadros da pichação com `<animate>`
-// do próprio SVG. Nem canvas nem SMIL obedecem à regra global de
-// `prefers-reduced-motion` do CSS — quem garante que eles somem é o
-// componente, e estes testes guardam isso.
-const pecasVivas = (container) => container.querySelectorAll("animate, canvas").length;
+// quadro; a Orelhas e a Tracejada revezam quadros com `<animate>` do
+// próprio SVG, e o brilho da Janela anda com `<animateTransform>`. Nem
+// canvas nem SMIL obedecem à regra global de `prefers-reduced-motion` do
+// CSS — quem garante que eles somem é o componente, e estes testes
+// guardam isso.
+const pecasVivas = (container) =>
+  container.querySelectorAll("animate, animateTransform, canvas").length;
 const arte = (container) => container.querySelector(".moldura-arte");
 describe("a moldura viva", () => {
-  const vivas = ["chama", "sombra", "orelhas", "tracejada"];
+  const vivas = ["chama", "sombra", "orelhas", "tracejada", "serrilha"];
   const comMenosMovimento = (sim) =>
     vi.stubGlobal("matchMedia", (q) => ({ matches: sim && q.includes("reduce"), media: q }));
   // o jsdom não desenha: sem isto, o canvas das molduras vivas reclama

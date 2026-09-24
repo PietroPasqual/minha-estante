@@ -984,49 +984,123 @@ const ARTE = {
   ),
 
   // ---------- 5. Janela ----------
-  // Uma janela de desktop dos anos 90: barra de título preenchida,
-  // ícone de aplicativo, três controles e bordas em relevo. O id segue
+  // A janela clássica do Windows 95/98 — as referências do dono foram o
+  // "window 95", o "Window Panel" e o "Paint" da Steam, e uma janela do
+  // Windows 7. O que as três primeiras têm em comum é o que está aqui:
+  //
+  //   o caixilho cinza em relevo: claro em cima e à esquerda, escuro
+  //     embaixo e à direita, em duas camadas — e a foto AFUNDADA nele,
+  //     com o relevo ao contrário, como a área de conteúdo da janela;
+  //   a barra de título ACIMA da foto (a versão anterior a pintava por
+  //     cima do topo da foto), em degradê da cor da pessoa — o azul-
+  //     -marinho que clareia do Windows 98, só que na cor escolhida;
+  //   um ícone de programa, e os três botões em relevo: minimizar e
+  //     maximizar juntos, fechar separado.
+  //
+  // O cinza é o do Windows (#C0C0C0 e vizinhos), misturado de preto e
+  // branco para não escrever cor à mão: a janela é a mesma nos dois
+  // temas, como a de verdade. Viva, um brilho atravessa a barra de título
+  // de tempos em tempos — a animação do "Window Panel". O id segue
   // `serrilha` para não invalidar escolhas já gravadas no banco.
-  serrilha: () => (
-    <>
-      <rect
-        x="-4"
-        y="-4"
-        width="108"
-        height="108"
-        rx="2"
-        fill="none"
-        stroke="rgba(0, 0, 0, 0.72)"
-        strokeWidth="7"
-        transform="translate(3 4)"
-      />
-      <rect x="-4" y="-4" width="108" height="108" rx="2" fill="none" stroke={A} strokeWidth="5" />
-      <path d="M -2 -2 H 102 V 18 H -2 Z" fill={A} />
-      <path d="M 0 0 H 100 M 0 0 V 100" fill="none" stroke="#fff" strokeWidth="2" opacity="0.7" />
-      <path d="M 1 101 H 101 V 1" fill="none" stroke="rgba(0, 0, 0, 0.72)" strokeWidth="2.5" />
-      <rect
-        x="3"
-        y="2"
-        width="13"
-        height="12"
-        fill="var(--surface)"
-        stroke="var(--ink)"
-        strokeWidth="1.5"
-      />
-      <path d="M 6 5 H 13 V 11 H 6 Z M 8 3 V 13" fill="none" stroke={A} strokeWidth="1.5" />
-      <g fill="var(--surface)" stroke="var(--ink)" strokeWidth="1.3">
-        <rect x="64" y="2" width="10" height="11" />
-        <rect x="76" y="2" width="10" height="11" />
-        <rect x="88" y="2" width="11" height="11" />
+  serrilha: ({ idFiltro, vivo }) => {
+    const cinza = (branco) => `color-mix(in srgb, #fff ${branco}%, #000)`;
+    const face = cinza(75);
+    const claro = cinza(87);
+    const escuro = cinza(50);
+    // um botão em relevo, com o desenho dele por cima
+    const botao = (x, desenho) => (
+      <g key={x}>
+        <rect x={x} y="-17.5" width="12.5" height="12" fill={face} />
+        <path d={`M ${x} -5.5 V -17.5 H ${x + 12.5}`} fill="none" stroke="#fff" strokeWidth="0.9" />
+        <path d={`M ${x} -5.5 H ${x + 12.5} V -17.5`} fill="none" stroke="#000" strokeWidth="0.9" />
+        <path
+          d={`M ${x + 0.9} -6.4 H ${x + 11.6} V -16.6`}
+          fill="none"
+          stroke={escuro}
+          strokeWidth="0.9"
+        />
+        {desenho}
       </g>
-      <g fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeLinecap="square">
-        <path d="M 66 10 H 72" />
-        <path d="M 78.5 5 H 83.5 V 10 H 78.5 Z" />
-        <path d="M 91 5 L 96 10 M 96 5 L 91 10" />
-      </g>
-      <path d="M 20 8 H 59" fill="none" stroke="#fff" strokeWidth="2" opacity="0.82" />
-    </>
-  ),
+    );
+    return (
+      <>
+        <defs>
+          <linearGradient id={`${idFiltro}-titulo`} x1="0" y1="0" x2="1" y2="0">
+            {/* escuro para claro, como o azul-marinho do Windows 98: começando
+                na própria cor, o tom do tema escuro (mais claro) deixava a
+                barra inteira em pastel */}
+            <stop offset="0" stopColor={`color-mix(in oklch, ${A} 68%, #000)`} />
+            <stop offset="1" stopColor={`color-mix(in oklch, ${A} 82%, #fff)`} />
+          </linearGradient>
+          <clipPath id={`${idFiltro}-barra`}>
+            <rect x="-3.5" y="-20" width="107" height="17" />
+          </clipPath>
+        </defs>
+        {/* o caixilho: a face cinza com o buraco da foto */}
+        <path
+          d="M -6 -23 H 106 V 106 H -6 Z M 0 0 V 100 H 100 V 0 Z"
+          fill={face}
+          fillRule="evenodd"
+        />
+        {/* o relevo de fora: duas camadas, luz em cima e à esquerda */}
+        <g fill="none" strokeWidth="1.1">
+          <path d="M -6 106 V -23 H 106" stroke={claro} />
+          <path d="M -6 106 H 106 V -23" stroke="#000" />
+          <path d="M -4.9 104.9 V -21.9 H 104.9" stroke="#fff" />
+          <path d="M -4.9 104.9 H 104.9 V -21.9" stroke={escuro} />
+          {/* a foto afundada: o relevo ao contrário */}
+          <path d="M -1.1 101.1 V -1.1 H 101.1" stroke={escuro} />
+          <path d="M -1.1 101.1 H 101.1 V -1.1" stroke="#fff" />
+          <path d="M -0.1 100.1 V -0.1 H 100.1" stroke="#000" strokeWidth="0.8" />
+        </g>
+        {/* a barra de título */}
+        <rect x="-3.5" y="-20" width="107" height="17" fill={`url(#${idFiltro}-titulo)`} />
+        {vivo && (
+          <g clipPath={`url(#${idFiltro}-barra)`}>
+            {/* o brilho que atravessa a barra, e some por uns segundos */}
+            <path d="M 0 -20 H 5.5 L 1.5 -3 H -4 Z" fill="#fff" opacity="0.75">
+              <animateTransform
+                attributeName="transform"
+                type="translate"
+                values="-14 0;118 0;118 0"
+                keyTimes="0;0.18;1"
+                dur="3.2s"
+                repeatCount="indefinite"
+              />
+            </path>
+          </g>
+        )}
+        {/* o ícone do programa: um livro aberto */}
+        <path
+          d="M -1.5 -15 Q 1.5 -16.5 3.8 -15 V -7 Q 1.5 -8.5 -1.5 -7 Z M 3.8 -15 Q 6.1 -16.5 9.1 -15 V -7 Q 6.1 -8.5 3.8 -7 Z"
+          fill="#fff"
+          stroke="#000"
+          strokeWidth="0.7"
+          strokeLinejoin="round"
+        />
+        {/* o título, que em 84px só pode ser um traço */}
+        <path d="M 13 -11.3 H 38" stroke="#fff" strokeWidth="2.2" opacity="0.9" />
+        {botao(61.5, <path d="M 64.8 -8.4 H 70.4" stroke="#000" strokeWidth="1.8" />)}
+        {botao(
+          74,
+          <path
+            d="M 77.2 -14.3 H 83.3 V -8.6 H 77.2 Z M 77.2 -13.6 H 83.3"
+            fill="none"
+            stroke="#000"
+            strokeWidth="1"
+          />
+        )}
+        {botao(
+          89.5,
+          <path
+            d="M 92.8 -14.6 L 98.7 -8.7 M 98.7 -14.6 L 92.8 -8.7"
+            stroke="#000"
+            strokeWidth="1.8"
+          />
+        )}
+      </>
+    );
+  },
 
   // ---------- 6. Cantos ----------
   // Cantoneiras com chanfro, do tamanho de armadura. Elas ficam para
@@ -1444,7 +1518,7 @@ const ARTE = {
 
 // As molduras que se mexem dentro do próprio SVG (as outras vivas são
 // canvas). A classe `moldura-viva` marca que a animação está ligada.
-const VIVAS_EM_SVG = new Set(["orelhas", "tracejada"]);
+const VIVAS_EM_SVG = new Set(["orelhas", "tracejada", "serrilha"]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
 const menosMovimento = () =>

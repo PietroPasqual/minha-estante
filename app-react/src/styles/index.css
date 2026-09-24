@@ -6200,6 +6200,10 @@
     box-shadow: none;
   }
   [class*="moldura-"].com-moldura img { border-radius: inherit; }
+  /* A Janela é uma janela de verdade, de canto reto: com o canto
+     arredondado do avatar, sobrava um vão da cor do fundo em cada canto
+     de dentro do caixilho. Com ela, a foto fica quadrada. */
+  [class*="moldura-"].com-moldura.moldura-serrilha { border-radius: 1px; }
 
   /* ---------- a caixa da arte ----------
      `inset: -25%` casa com a `viewBox="-25 -25 150 150"` do SVG: o
