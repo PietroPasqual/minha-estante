@@ -1269,11 +1269,6 @@ const GALHOS = [
     [1, 56, 0.6],
   ],
   [
-    [-12, 88, 3],
-    [-2, 85, 1.7],
-    [5, 82, 0.7],
-  ],
-  [
     [-13, 20, 2.4],
     [-20, 16, 1.4],
     [-25, 12, 0.6],
@@ -1300,11 +1295,6 @@ const GALHOS = [
     [98, 48, 0.6],
   ],
   [
-    [111, 80, 3],
-    [101, 77, 1.7],
-    [95, 74, 0.7],
-  ],
-  [
     [112, 66, 2.4],
     [119, 62, 1.4],
     [125, 58, 0.6],
@@ -1326,19 +1316,17 @@ const GALHOS = [
 // referência (um sexto de cada lado, mais nos cantos de cima): é o que
 // dá o ar de árvore cheia. Tamanhos e recuos diferentes — iguais e em
 // fila, liam como espetinho. O pivô é onde o cacho se prende no tronco;
-// o balanço, em graus — os grandes quase nada, os do pé nada. A ordem é
-// a do desenho: de baixo para cima.
+// o balanço, em graus — os grandes quase nada. A ordem é a do desenho:
+// de baixo para cima.
+// Embaixo, só o tronco: a primeira versão tinha cachos no pé das árvores
+// e um grande em cada canto de baixo da foto, e o dono pediu o tronco
+// nu ali — a copa fica do meio para cima, como numa cerejeira.
 const ALMOFADAS = [
-  // os cachinhos no pé das árvores
-  [-14, 112, 14, 7, -12, 112, 0],
-  [114, 112, 14, 7, 112, 112, 0],
   // a árvore da esquerda
-  [-6, 87, 24, 11, -12, 90, 1.1],
   [-10, 62, 17, 8, -12, 64, 1.5],
   [-2, 38, 16, 7.5, -11, 40, 1.5],
   [-14, 18, 12, 6, -14, 20, 2.2],
   // a da direita
-  [106, 83, 24, 11, 112, 86, 1.1],
   [102, 58, 20, 9, 110, 60, 1.4],
   [110, 36, 14, 7, 112, 38, 1.8],
   [104, 16, 16, 7.5, 111, 18, 1.6],
@@ -1472,8 +1460,8 @@ const ARVORE = (() => {
     [94, 52, -1],
     [24, -10, 1],
     [78, -12, -1],
-    [0, 86, 1],
-    [100, 80, -1],
+    [-2, 40, 1],
+    [108, 38, -1],
   ];
   const queda = ORIGENS.map(([sx, sy, lado]) => {
     const vento = lado * (12 + rnd() * 18);
