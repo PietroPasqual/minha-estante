@@ -201,6 +201,34 @@
 .perfil-avatar.nao-clicavel {
   cursor: default;
 }
+/* ---------- a foto em Configurações → Sua conta ----------
+   A foto sem moldura, com o lápis, ao lado de uma linha de ajuda. O
+   rótulo tem o peso dos `<label>` dos outros campos, mas não é
+   `<label>`: não há campo de texto a que ele se prenda — o botão é a
+   própria foto, que tem nome acessível. */
+.conta-foto-rotulo {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.conta-foto-linha {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* ---------- o lápis passa do canto, e não pode ser cortado ----------
+   O `.perfil-avatar` recorta o que está dentro (`overflow: hidden`) para
+   a foto respeitar o canto — e o lápis, que mora meio para fora do canto,
+   saía cortado (o dono fotografou). Aqui quem recorta passa a ser a
+   FOTO, pelo raio de dentro da caixa (os 10px dela menos os 3px da
+   borda), como já é nos avatares com moldura. */
+.conta-foto .perfil-avatar {
+  overflow: visible;
+}
+.conta-foto .perfil-avatar img {
+  border-radius: 7px;
+}
 .perfil-avatar-editar svg {
   width: 11px;
   height: 11px;
