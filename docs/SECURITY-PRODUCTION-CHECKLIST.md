@@ -373,6 +373,18 @@ presa à pasta do `auth.uid()` — nada foi afrouxado.
   de novo os arquivos que dão grant depois do corte e repetindo as
   provas, os testes da Edge Function (`fonte.test.ts`, `atender.test.ts`,
   38 casos, 8 mutações pegas),
+  **a cadeia inteira rodando localmente** em 24/09 (a função no Deno,
+  um gateway que faz o papel do Supabase — `verify_jwt`,
+  `/auth/v1/user`, chave `sb_secret_` virando `service_role` —,
+  PostgREST 12.2.3, Postgres montado pela `ordem.txt`, e o
+  `midiasService` do app chamando `functions.invoke`): 12 cenários com
+  as chaves antigas (JWT) e os mesmos 12 com as novas
+  (`sb_publishable_`/`sb_secret_`), 12 escolhas simultâneas da mesma
+  obra nova resultando em uma linha só, e o app de HOJE (o do `main`)
+  vinculando normalmente antes do corte e recebendo `null`, sem quebrar,
+  depois dele. As fontes nessa rodada eram um dublê no formato
+  documentado — os campos são os mesmos que o app já lê delas em
+  produção —; a chamada real às fontes é a fase 3 da seção 1,
   `revisao-de-seguranca.test.js` (matriz × RPCs do app, sem banco),
   `email-nao-confirmado.test.jsx`, `authService.test.js`, e casos novos
   em `buscaCache`, `capitulosService`, `importService` e `erroAuth`.
