@@ -137,7 +137,14 @@ async function candidatosDeGenero(combinacoes, quantos, pagina) {
   );
 }
 
-export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPreferido }) {
+export function useParaVoce({
+  obras,
+  escolhidos,
+  dispensadas,
+  filtroTipo,
+  tipoPreferido,
+  esperandoEstante = false,
+}) {
   // `escolhidos` chega do armazenamento como array NOVO a cada leitura, e
   // a referência trocada refaria as consultas ao catálogo sem nada ter
   // mudado. A chave de texto é o que a memória compara.
@@ -194,7 +201,14 @@ export function useParaVoce({ obras, escolhidos, dispensadas, filtroTipo, tipoPr
   // A pergunta inteira numa string. Trocar qualquer parte dela faz a
   // consulta de novo; nada mais faz.
   const pergunta = `${chaveDaPergunta}|${chaveDasSementes}|${rodada}|${tentativa}`;
-  const podeRecomendar = generos.length > 0 && tipos.length > 0;
+  // ---------- estante a caminho NÃO é estante vazia ----------
+  // Enquanto a estante não chega, `obras` é `[]` — e uma lista vazia
+  // aqui quer dizer "conta nova". Com gêneros escolhidos à mão, isso
+  // virava pergunta no tipo padrão (mangá), sem tirar o que a pessoa já
+  // tem. Em 24/09 a estante do dono levou 68 s para chegar a um celular
+  // de sinal fraco, e a seção mostrou só mangá, com JoJo recomendado a
+  // quem já tinha JoJo. Esperando, nenhuma pergunta sai antes da hora.
+  const podeRecomendar = !esperandoEstante && generos.length > 0 && tipos.length > 0;
 
   useEffect(() => {
     if (!podeRecomendar) return undefined;

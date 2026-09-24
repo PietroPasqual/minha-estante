@@ -97,6 +97,9 @@ function Sugestao({ item, motivo, obra, aoAdicionar, aoAbrir, aoAbrirFicha, aoDi
 export default function ParaVoce() {
   const user = useStore((s) => s.user);
   const obras = useStore((s) => s.obras);
+  // O mesmo sinal que põe o esqueleto na Estante: a estante desta conta
+  // ainda não chegou (ver `carregarObras`).
+  const esperandoEstante = useStore((s) => s.carregando);
   const adicionarDoCatalogo = useStore((s) => s.adicionarDoCatalogo);
   const irParaObra = useStore((s) => s.irParaObra);
   const abrirFicha = useStore((s) => s.abrirFicha);
@@ -133,6 +136,7 @@ export default function ParaVoce() {
     escolhidos: prefs.generos,
     dispensadas: prefs.dispensadas,
     filtroTipo,
+    esperandoEstante,
   });
 
   const guardar = (mudanca) => setPrefs(gravarPreferencias(userId, { ...prefs, ...mudanca }));
@@ -181,6 +185,20 @@ export default function ParaVoce() {
       ))}
     </div>
   );
+
+  // ---------- a estante ainda não chegou ----------
+  // Nem convite nem lista: os dois seriam decididos sobre uma estante
+  // vazia que não é a da pessoa (ver `esperandoEstante` no
+  // `useParaVoce`). O título é o mesmo da lista que vem aí, e o
+  // subtítulo espera, porque os tipos dele saem da estante.
+  if (esperandoEstante) {
+    return (
+      <section className="pv">
+        <CabecalhoSecao titulo="Recomendadas" nivel={3} />
+        <EstadoDaSecao carregando oQue="as sugestões" />
+      </section>
+    );
+  }
 
   // ---------- sem base para personalizar ----------
   // A seção não some: ela convida. E não se chama "Recomendadas" aqui,
