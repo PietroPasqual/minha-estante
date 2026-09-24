@@ -52,7 +52,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
   // ---------- aqui a moldura É recalculada ----------
   // Este é o perfil do DONO, e as obras e leituras dele estão na loja.
   // O banco guarda a escolha; o direito de usá-la vem daqui, a cada
-  // desenho. Apagar obras derruba "Colecionador" e com ele a Pontilhada
+  // desenho. Apagar obras derruba "Colecionador" e com ele a Grade
   // — e o dono vê isso acontecer, ao contrário de quem o visita.
   const obrasDaLoja = useObrasAtivas();
   const stats = calcularStats(obrasDaLoja, leituras);

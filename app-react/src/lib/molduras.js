@@ -34,11 +34,8 @@ import { melhorStreak } from "./streak";
 // encolheu).
 export const MOLDURAS = [
   { id: "anel", nome: "Anel", requisito: { conquista: "primeira-pagina" } },
-  {
-    id: "pontilhada",
-    nome: "Pontilhada",
-    requisito: { conquista: "colecionador" },
-  },
+  // A "Grade" nasceu Pontilhada, e o id ficou — é o que o banco guarda.
+  { id: "pontilhada", nome: "Grade", requisito: { conquista: "colecionador" } },
   { id: "tracejada", nome: "Tracejada", requisito: { streak: 7 } },
   { id: "anel-duplo", nome: "Joia", requisito: { conquista: "maratonista" } },
   { id: "serrilha", nome: "Janela", requisito: { conquista: "biblioteca" } },
@@ -111,7 +108,7 @@ export function moldurasDisponiveis(stats, leituras) {
 // ---------- uma moldura não sobrevive ao que a justificava ----------
 // Mesma regra do `tituloEmUso`, e pelo mesmo motivo: o banco guarda a
 // ESCOLHA; o direito de usá-la é recalculado a cada desenho. Apagar
-// obras derruba "Colecionador", e com ele a Pontilhada.
+// obras derruba "Colecionador", e com ele a Grade.
 //
 // ---------- e por que só o DONO vê isso acontecer ----------
 // Quem visita não lê `leituras` nem as obras de outra pessoa, então não

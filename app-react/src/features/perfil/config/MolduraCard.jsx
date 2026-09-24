@@ -41,7 +41,7 @@ export default function MolduraCard() {
   const stats = calcularStats(obras, leituras);
   const nome = user?.user_metadata?.display_name || perfil?.username || "Leitor";
   // O que ESTÁ guardado, e o que está VALENDO. Podem divergir: apagar
-  // obras derruba "Colecionador" e com ele a Pontilhada, e a escolha
+  // obras derruba "Colecionador" e com ele a Grade, e a escolha
   // continua no banco. É a mesma regra do título — o banco guarda a
   // escolha, o direito é recalculado.
   const guardada = (perfil && perfil.moldura) || null;

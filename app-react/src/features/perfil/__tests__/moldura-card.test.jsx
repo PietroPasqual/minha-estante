@@ -103,16 +103,16 @@ describe("escolher e desescolher", () => {
   it("a escolhida se anuncia", () => {
     montar({ perfil: { moldura: "anel" } });
     expect(opcao("Anel").getAttribute("aria-pressed")).toBe("true");
-    expect(opcao("Pontilhada").getAttribute("aria-pressed")).toBe("false");
+    expect(opcao("Grade").getAttribute("aria-pressed")).toBe("false");
   });
 });
 
 // ---------- o banco guarda a escolha; o direito é recalculado ----------
 describe("uma moldura que deixou de valer", () => {
   it("não aparece como escolhida", () => {
-    // Pontilhada pede 10 obras; a estante tem uma.
+    // Grade pede 10 obras; a estante tem uma.
     montar({ perfil: { moldura: "pontilhada" }, obras: [obra("o1")] });
-    expect(opcao("Pontilhada").getAttribute("aria-pressed")).toBe("false");
+    expect(opcao("Grade").getAttribute("aria-pressed")).toBe("false");
   });
 
   // E a escolha CONTINUA no banco, para voltar sozinha se a obra voltar.

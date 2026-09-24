@@ -6202,8 +6202,11 @@
   [class*="moldura-"].com-moldura img { border-radius: inherit; }
   /* A Janela é uma janela de verdade, de canto reto: com o canto
      arredondado do avatar, sobrava um vão da cor do fundo em cada canto
-     de dentro do caixilho. Com ela, a foto fica quadrada. */
-  [class*="moldura-"].com-moldura.moldura-serrilha { border-radius: 1px; }
+     de dentro do caixilho. Com ela, a foto fica quadrada. A Grade
+     também: a foto é o fundo de um túnel quadrado, e as quatro paredes
+     se encontram em quina. */
+  [class*="moldura-"].com-moldura.moldura-serrilha,
+  [class*="moldura-"].com-moldura.moldura-pontilhada { border-radius: 1px; }
 
   /* ---------- a caixa da arte ----------
      `inset: -25%` casa com a `viewBox="-25 -25 150 150"` do SVG: o
@@ -6242,8 +6245,13 @@
 
      Só nas molduras de LINHA. A Chama, a Sombra e a Orelhas têm cor e
      contorno próprios (o fogo, a fumaça violeta, a sombra do spray), e
-     um fio em volta delas desenharia uma auréola que não é delas. */
-  .moldura-arte:not([data-moldura="chama"]):not([data-moldura="sombra"]):not([data-moldura="orelhas"]) {
+     um fio em volta delas desenharia uma auréola que não é delas.
+
+     Nem na Grade: em volta de cada fio da grade e do piso translúcido
+     do túnel, o fio claro virava uma névoa cinza por cima da faixa
+     inteira — o "preto que parece cinza" de novo. Ela se destaca sozinha:
+     a grade mistura a cor com a tinta do tema (ver MolduraArte.jsx). */
+  .moldura-arte:not([data-moldura="chama"]):not([data-moldura="sombra"]):not([data-moldura="orelhas"]):not([data-moldura="pontilhada"]) {
     filter: var(--moldura-halo);
   }
   /* ---------- a Chama e a Sombra vivas ----------

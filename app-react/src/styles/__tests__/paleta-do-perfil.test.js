@@ -267,10 +267,12 @@ describe("a cor da moldura", () => {
     }
   });
 
+  // A Grade também fica de fora: em volta da grade e do piso do túnel, o
+  // fio virava névoa cinza por cima da faixa inteira.
   it("o fio vale nas molduras de linha, e não nas que têm contorno próprio", () => {
     const regra = REGRAS.find((r) => /filter:\s*var\(--moldura-halo\)/.test(r.corpo));
     expect(regra, "a regra do fio sumiu do index.css").toBeTruthy();
-    for (const propria of ["chama", "sombra", "orelhas"])
+    for (const propria of ["chama", "sombra", "orelhas", "pontilhada"])
       expect(regra.sel, `o fio não pode alcançar a ${propria}`).toContain(
         `:not([data-moldura="${propria}"])`
       );

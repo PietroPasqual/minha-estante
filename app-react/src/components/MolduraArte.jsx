@@ -993,6 +993,106 @@ function onda() {
   return ondaPronta;
 }
 
+// ---------- a grade (Grade) ----------
+// Referência: o "Multiplayer Frame" da Steam, estudado quadro a quadro
+// (60 quadros a 33 ms). A foto é o fundo de um túnel quadrado visto de
+// frente: as paredes são uma grade em perspectiva — linhas que fogem
+// para o centro da foto e anéis que se apertam perto dela —, mais clara
+// junto da foto e apagando na boca. Viva, peças coloridas nascem de
+// trás da foto e voam pelas paredes para fora, crescendo e ganhando
+// velocidade, como quem sai do túnel na direção de quem olha.
+//
+// Tudo é calculado para a parede de CIMA e girado em volta do centro da
+// foto: o túnel é igual dos quatro lados.
+
+// Quanto a boca do túnel passa da foto, de cada lado (na referência, 15%).
+const BOCA = 14;
+// Perspectiva de verdade: a profundidade `u` vai de 0 (a beira da foto,
+// lá no fundo) a 1 (a boca) em passos iguais no MUNDO. Na tela eles se
+// apertam perto da foto, e uma peça que anda em velocidade constante
+// acelera ao sair — sem conta nenhuma de aceleração.
+const FUGA = 1 - 50 / (50 + BOCA);
+/** Um ponto da parede de cima: `x` ao longo da beira da foto (0–100), `u` na profundidade. */
+const naParede = (x, u) => {
+  const s = 1 / (1 - u * FUGA);
+  return `${r1(50 + (x - 50) * s)} ${r1(50 - 50 * s)}`;
+};
+/** Um quadrilátero deitado na parede de cima. */
+const naParedeDe = (x0, x1, u0, u1) =>
+  `M ${naParede(x0, u0)} L ${naParede(x1, u0)} L ${naParede(x1, u1)} L ${naParede(x0, u1)} Z`;
+
+// O piso passa um pouco da boca: é o clarão em volta do túnel, que na
+// referência vaza para fora da grade.
+const PAREDE = naParedeDe(0, 100, 0, 1.3);
+// As linhas que fogem, uma a cada 1/16 da beira — a do canto é a
+// diagonal, e a parede do lado não a repete —, e os anéis. A beira da
+// foto fica de fora: ela é desenhada à parte, mais forte.
+const GRADE = [
+  ...Array.from(
+    { length: 16 },
+    (_, i) => `M ${naParede((i * 100) / 16, 0)} L ${naParede((i * 100) / 16, 1)}`
+  ),
+  ...[1, 2, 3, 4, 5, 6].map((k) => `M ${naParede(0, k / 6)} L ${naParede(100, k / 6)}`),
+].join(" ");
+
+// As cores das peças. A referência tem branco, amarelo, azul e roxo; aqui
+// são a tinta do tema (clara no escuro, escura no claro — branco puro
+// sumiria no tema claro), o acento, o acento do outro lado do círculo
+// e um amarelo com o croma do acento. No Preto e no Branco, que quase
+// não têm croma, as quatro ficam cinza: a moldura continua sem cor.
+// A grade da referência é branca, e só o acento puro fica apagado ao
+// lado dela. Misturado com a tinta do tema, o fio clareia no escuro e
+// escurece no claro: sempre contra o fundo, e ainda da cor da pessoa.
+const FIO_DA_GRADE = `color-mix(in oklch, var(--ink) 40%, ${A})`;
+
+const COR_DAS_PECAS = [
+  "var(--ink)",
+  A,
+  `oklch(from ${A} max(l, 0.6) c calc(h + 210))`,
+  `oklch(from ${A} 0.86 min(c * 3, 0.17) 95)`,
+];
+
+// As peças que voam: cada uma numa parede e numa faixa da beira, com o
+// seu ritmo. `voo` é o pedaço do ciclo em que ela está no ar; no resto a
+// parede fica sem ela, e assim há poucas no ar de cada vez, como na
+// referência. O voo é dado em oito quadros; entre eles o SVG interpola.
+// Paradas (avatar pequeno, ou menos movimento), as quatro primeiras
+// ficam no meio do caminho, uma em cada parede — é como a Steam mostra
+// a moldura na loja.
+const PECAS = (() => {
+  const rnd = sorteio(97);
+  const t3 = (n) => Math.round(n * 1000) / 1000;
+  return Array.from({ length: 9 }, (_, i) => {
+    const largura = 10 + rnd() * 12;
+    const x = 4 + rnd() * (92 - largura);
+    const fundo = 0.3 + rnd() * 0.4;
+    const periodo = r1(1.9 + rnd() * 1.6);
+    const voo = 0.45 + rnd() * 0.2;
+    const atraso = r1(rnd() * periodo);
+    const parada = 0.4 + rnd() * 0.4;
+    // a frente sai de trás da foto (u = 0) e vai até passar da boca
+    const frentes = Array.from({ length: 8 }, (_, q) => (q / 7) * (1.3 + fundo));
+    const peca = (f) => naParedeDe(x, x + largura, f - fundo, f);
+    // o rastro: o borrão de movimento, atrás dela
+    const rastro = (f) => naParedeDe(x, x + largura, f - fundo * 2.5, f - fundo);
+    const tempos = [...frentes.map((_, q) => t3((q / 7) * voo)), 1].join(";");
+    const ultima = frentes[frentes.length - 1];
+    return {
+      giro: (i % 4) * 90,
+      cor: COR_DAS_PECAS[(i * 3) % 4],
+      parada: peca(parada),
+      voo: {
+        peca: [...frentes, ultima].map(peca).join(";"),
+        rastro: [...frentes, ultima].map(rastro).join(";"),
+        tempos,
+        some: `0;${t3(voo * 0.72)};${t3(voo)};1`,
+        dur: `${periodo}s`,
+        begin: `-${atraso}s`,
+      },
+    };
+  });
+})();
+
 /**
  * O desenho de cada moldura. A chave é o `id` de `lib/molduras.js`, e
  * quem guarda que as duas listas não divergem é o
@@ -1019,23 +1119,110 @@ const ARTE = {
     </>
   ),
 
-  // ---------- 2. Pontilhada ----------
-  // Pontos de verdade, redondos: `strokeLinecap="round"` com traço de
-  // comprimento quase zero desenha um círculo por parada. Em CSS o
-  // `dotted` dá um quadradinho achatado que some a 36px.
-  pontilhada: () => (
-    <>
-      <path d={quadro(2)} fill="none" stroke={A} strokeWidth="3" opacity="0.5" />
-      <path
-        d={quadro(7)}
-        fill="none"
-        stroke={A}
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeDasharray="0.01 11"
-      />
-    </>
-  ),
+  // ---------- 2. Grade ----------
+  // O "Multiplayer Frame" da Steam — ver "a grade" lá em cima. Nasceu
+  // Pontilhada (pontos redondos em volta da foto), e o id ficou: ele é o
+  // que o banco guarda, e trocá-lo pediria migrar a escolha de quem já
+  // usa. Só o nome na tela mudou.
+  //
+  // As paredes: o piso de cada uma é o acento, mais forte junto da foto
+  // e sumindo na boca; a grade por cima faz o mesmo. As peças voam por
+  // cima das paredes, recortadas no túnel: nascem de trás da foto sem
+  // passar por cima dela.
+  pontilhada: ({ idFiltro, vivo }) => {
+    const paredes = (desenho) =>
+      [0, 90, 180, 270].map((g) => (
+        <g key={g} transform={g ? `rotate(${g} 50 50)` : undefined}>
+          {desenho}
+        </g>
+      ));
+    return (
+      <>
+        <defs>
+          {/* `userSpaceOnUse`, e não a caixa do desenho: os anéis são
+              linhas retas, e uma linha reta tem caixa de altura zero —
+              um degradê medido nela não pinta nada. */}
+          <linearGradient
+            id={`${idFiltro}-piso`}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2="0"
+            y2={-BOCA * 1.5}
+          >
+            <stop offset="0" stopColor={A} stopOpacity="0.26" />
+            <stop offset="1" stopColor={A} stopOpacity="0" />
+          </linearGradient>
+          <linearGradient
+            id={`${idFiltro}-fio`}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2="0"
+            y2={-BOCA}
+          >
+            <stop offset="0" stopColor={FIO_DA_GRADE} stopOpacity="0.8" />
+            <stop offset="1" stopColor={FIO_DA_GRADE} stopOpacity="0.1" />
+          </linearGradient>
+          {/* um borrão leve: na referência as peças são borradas de
+              movimento, e com a borda dura elas liam como adesivo */}
+          <filter id={`${idFiltro}-borrao`} x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="0.4" />
+          </filter>
+          <clipPath id={`${idFiltro}-tunel`}>
+            <path clipRule="evenodd" d="M -40 -40 H 140 V 140 H -40 Z M 0 0 V 100 H 100 V 0 Z" />
+          </clipPath>
+        </defs>
+        {paredes(
+          <>
+            <path d={PAREDE} fill={`url(#${idFiltro}-piso)`} />
+            <path d={GRADE} fill="none" stroke={`url(#${idFiltro}-fio)`} strokeWidth="0.55" />
+          </>
+        )}
+        <path d="M 0 0 H 100 V 100 H 0 Z" fill="none" stroke={A} strokeWidth="1.3" />
+        <g clipPath={`url(#${idFiltro}-tunel)`} filter={`url(#${idFiltro}-borrao)`} opacity="0.92">
+          {(vivo ? PECAS : PECAS.slice(0, 4)).map((p, i) => (
+            <g key={i} transform={`rotate(${p.giro} 50 50)`} fill={p.cor}>
+              {vivo ? (
+                <g>
+                  <animate
+                    attributeName="opacity"
+                    values="1;1;0;0"
+                    keyTimes={p.voo.some}
+                    dur={p.voo.dur}
+                    begin={p.voo.begin}
+                    repeatCount="indefinite"
+                  />
+                  <path opacity="0.2">
+                    <animate
+                      attributeName="d"
+                      values={p.voo.rastro}
+                      keyTimes={p.voo.tempos}
+                      dur={p.voo.dur}
+                      begin={p.voo.begin}
+                      repeatCount="indefinite"
+                    />
+                  </path>
+                  <path>
+                    <animate
+                      attributeName="d"
+                      values={p.voo.peca}
+                      keyTimes={p.voo.tempos}
+                      dur={p.voo.dur}
+                      begin={p.voo.begin}
+                      repeatCount="indefinite"
+                    />
+                  </path>
+                </g>
+              ) : (
+                <path d={p.parada} />
+              )}
+            </g>
+          ))}
+        </g>
+      </>
+    );
+  },
 
   // ---------- 3. Tracejada ----------
   // Quadro de memória desenhado às pressas — o "Sketched Memory" da
@@ -1735,7 +1922,7 @@ const ARTE = {
 
 // As molduras que se mexem dentro do próprio SVG (as outras vivas são
 // canvas). A classe `moldura-viva` marca que a animação está ligada.
-const VIVAS_EM_SVG = new Set(["orelhas", "tracejada", "serrilha", "cantos"]);
+const VIVAS_EM_SVG = new Set(["pontilhada", "orelhas", "tracejada", "serrilha", "cantos"]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
 const menosMovimento = () =>

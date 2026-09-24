@@ -111,7 +111,7 @@ describe("liberar por sequência", () => {
 
 // ---------- o banco guarda a escolha; o direito é recalculado ----------
 // Mesma regra do `tituloEmUso`. Apagar obras derruba "Colecionador" e
-// com ele a Pontilhada — e a escolha continua gravada, para voltar
+// com ele a Grade — e a escolha continua gravada, para voltar
 // sozinha se a obra voltar.
 describe("uma moldura não sobrevive ao que a justificava", () => {
   it("escolhida e liberada: desenha", () => {
