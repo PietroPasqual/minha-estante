@@ -22,12 +22,13 @@ const seguidos = (dias) => {
   return saida;
 };
 
-const montar = ({ perfil = {}, obras = [obra("o1")], leituras = [] } = {}) => {
+const montar = ({ perfil = {}, obras = [obra("o1")], leituras = [], cedidas = [] } = {}) => {
   useStore.setState({
     user: { id: "eu", user_metadata: { display_name: "Ana" } },
     perfil: { user_id: "eu", moldura: null, cor_destaque: null, ...perfil },
     obras,
     leituras,
+    moldurasCedidas: cedidas,
     toast: null,
   });
   return render(<MolduraCard />);
@@ -147,5 +148,33 @@ describe("banco sem a migração", () => {
     montar();
     fireEvent.click(opcao("Anel"));
     await waitFor(() => expect(toast()).toContain("Não foi possível salvar"));
+  });
+});
+
+// ---------- a cortesia do painel (supabase/molduras-cedidas.sql) ----------
+describe("a moldura cedida pelo painel", () => {
+  it("abre o botão sem conquista nem sequência, e sem o 'quanto falta'", () => {
+    montar({ obras: [], cedidas: ["chama"] });
+    const botao = opcao("Chama");
+    expect(botao.disabled).toBe(false);
+    expect(botao.textContent).not.toContain("100 dias");
+    // as outras continuam trancadas
+    expect(opcao("Sombra").disabled).toBe(true);
+  });
+
+  it("com as dez cedidas, nenhuma fica trancada", () => {
+    montar({ obras: [], cedidas: MOLDURAS.map((m) => m.id) });
+    for (const m of MOLDURAS) expect(opcao(m.nome).disabled).toBe(false);
+  });
+
+  it("a cedida guardada aparece como escolhida", () => {
+    montar({ obras: [], perfil: { moldura: "sombra" }, cedidas: ["sombra"] });
+    expect(opcao("Sombra").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("escolher uma cedida grava como qualquer outra", async () => {
+    montar({ obras: [], cedidas: ["sombra"] });
+    fireEvent.click(opcao("Sombra"));
+    await waitFor(() => expect(salvarAparencia).toHaveBeenCalledWith("eu", { moldura: "sombra" }));
   });
 });

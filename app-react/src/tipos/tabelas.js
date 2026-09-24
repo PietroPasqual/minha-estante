@@ -355,6 +355,18 @@
  */
 
 /**
+ * Uma linha de `public.molduras_cedidas` (`supabase/molduras-cedidas.sql`):
+ * a moldura que o painel cedeu a uma conta, sem conquista. A conta só
+ * LÊ as próprias linhas; ninguém escreve pela API. A chave primária é o
+ * par, como em `seguidores`.
+ *
+ * @typedef {object} MolduraCedida
+ * @property {string} user_id
+ * @property {string} moldura
+ * @property {string} cedida_em
+ */
+
+/**
  * Uma linha de `public.seguidores`. A chave primária é o par: seguir
  * duas vezes não é um estado que exista.
  *

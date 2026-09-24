@@ -38,6 +38,8 @@
 --    7. DEFINER   a matriz de quem executa o quê, o search_path, e os
 --                 dois oráculos fechados (atividade e e-mail)
 --    8. BLOQUEIO  a contagem de não lidas não conta quem foi bloqueado
+--    9. MOLDURAS  a cortesia do painel: cada um lê as suas; ninguém se
+--                 dá moldura, nem mexe na cedida, pela API
 -- ============================================================
 
 begin;
@@ -1053,6 +1055,85 @@ begin
   reset role;
   select count(*) into n from public.grupo_membros where grupo_id = g and user_id in (a, c);
   if n <> 2 then raise exception '8: o bloqueio tirou alguém do grupo'; end if;
+end $$;
+
+-- ============================================================
+-- 9) MOLDURAS CEDIDAS — o painel cede; ninguém se dá pela API
+-- ============================================================
+-- `molduras-cedidas.sql`. A isca é cedida como dono do banco (é o gesto
+-- do painel, não o que se prova).
+do $$
+declare
+  a uuid := 'aaaaaaaa-0000-0000-0000-00000000000a';
+  b uuid := 'bbbbbbbb-0000-0000-0000-00000000000b';
+  n bigint;
+  negado boolean;
+begin
+  insert into public.molduras_cedidas (user_id, moldura) values (a, 'sombra'), (a, 'chama');
+
+  -- a lista fechada vale aqui também
+  begin
+    insert into public.molduras_cedidas (user_id, moldura) values (a, 'dourada-lendaria');
+    raise exception '9: aceitou ceder uma moldura que não existe';
+  exception when check_violation then null;
+  end;
+
+  set local role anon;
+  perform set_config('request.jwt.claim.sub', '', true);
+  begin
+    select count(*) into n from public.molduras_cedidas;
+    raise exception '9: anon leu % linha(s) de molduras_cedidas', n;
+  exception when insufficient_privilege then null;
+  end;
+
+  reset role;
+  set local role authenticated;
+
+  -- A lê as próprias, e só elas
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  select count(*) into n from public.molduras_cedidas;
+  if n <> 2 then raise exception '9: A viu % das próprias 2 cedidas', n; end if;
+
+  -- B não vê as de A
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  select count(*) into n from public.molduras_cedidas;
+  if n <> 0 then raise exception '9: B viu % cedida(s) de A', n; end if;
+
+  -- ninguém se dá, nem dá a outro, nem mexe no que foi cedido
+  negado := false;
+  begin
+    insert into public.molduras_cedidas (user_id, moldura) values (b, 'sombra');
+  exception when insufficient_privilege then negado := true;
+  end;
+  if not negado then raise exception '9: B se deu uma moldura pela API'; end if;
+
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  negado := false;
+  begin
+    insert into public.molduras_cedidas (user_id, moldura) values (a, 'anel');
+  exception when insufficient_privilege then negado := true;
+  end;
+  if not negado then raise exception '9: A se deu mais uma moldura pela API'; end if;
+
+  negado := false;
+  begin
+    update public.molduras_cedidas set user_id = b where user_id = a;
+  exception when insufficient_privilege then negado := true;
+  end;
+  if not negado then raise exception '9: A moveu a própria cortesia pela API'; end if;
+
+  negado := false;
+  begin
+    delete from public.molduras_cedidas where user_id = a;
+  exception when insufficient_privilege then negado := true;
+  end;
+  if not negado then raise exception '9: A apagou cedidas pela API'; end if;
+
+  reset role;
+  select count(*) into n from public.molduras_cedidas where user_id = a;
+  if n <> 2 then raise exception '9: as cedidas de A mudaram (% linhas)', n; end if;
+  select count(*) into n from public.molduras_cedidas where user_id = b;
+  if n <> 0 then raise exception '9: nasceu cedida para B'; end if;
 end $$;
 
 -- Em stdout, e não como NOTICE: é esta linha que o

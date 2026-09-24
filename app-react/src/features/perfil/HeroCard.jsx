@@ -41,7 +41,12 @@ const fmtDataHora = (iso) => {
 
 // ---------- Cartão principal: avatar, nome, bio e atividade real ----------
 export default function HeroCard({ amigosCount, obrasCount }) {
-  const { user, perfil, leituras } = useCampos("user", "perfil", "leituras");
+  const { user, perfil, leituras, moldurasCedidas } = useCampos(
+    "user",
+    "perfil",
+    "leituras",
+    "moldurasCedidas"
+  );
   // Os quatro totais do nível vêm do BANCO, e não das `leituras` daqui:
   // a loja só guarda os últimos seis meses, então uma conta local daria
   // ao dono um nível MENOR do que o que o perfil dele mostra aos outros.
@@ -90,7 +95,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
             classe="perfil-avatar"
             url={perfil?.avatar_url}
             nome={nome}
-            moldura={molduraEmUso(perfil?.moldura, stats, leituras)}
+            moldura={molduraEmUso(perfil?.moldura, stats, leituras, moldurasCedidas)}
             corMoldura={perfil?.moldura_cor}
             cor={perfil?.cor_destaque}
             animarMoldura

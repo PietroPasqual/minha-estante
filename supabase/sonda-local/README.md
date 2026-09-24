@@ -82,6 +82,15 @@ export SONDA_B_EMAIL=sonda-b@exemplo.test SONDA_B_SENHA=x
 node supabase/sondar-rls.mjs
 ```
 
+## Medido em 24/09/2026 (com as molduras cedidas)
+
+Banco montado pela `ordem.txt`, com uma moldura cedida à conta A (a
+isca: sem linha na tabela, "anon lê molduras_cedidas" passaria por não
+haver o que ler): **56 sondas, 0 portas abertas**. O mesmo banco com a
+tabela aberta de propósito (grant e política de INSERT para o logado,
+grant e política de SELECT para o anon): **2 portas abertas** — "anon lê
+molduras_cedidas" e "B se dá uma moldura (molduras_cedidas)", e só elas.
+
 ## Medido em 24/09/2026 (com o catálogo verificado)
 
 Banco montado pela `ordem.txt` (que já passa pelo `catalogo-corte.sql`):

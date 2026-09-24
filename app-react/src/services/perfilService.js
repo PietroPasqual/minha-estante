@@ -84,6 +84,31 @@ export async function buscarPerfil(userId) {
   return { ...data, ...(token || {}) };
 }
 
+// ---------- as molduras cedidas pelo painel ----------
+// `supabase/molduras-cedidas.sql`. A RLS entrega só as linhas da própria
+// conta; o filtro por `user_id` é o mesmo pedido dito em voz alta, e
+// não a trava.
+//
+// Toda falha vira lista vazia, de propósito: é enfeite, e um banco que
+// ainda não tem a tabela (ou uma rede que caiu) tem de deixar o perfil
+// exatamente como era — com as molduras que a pessoa GANHOU.
+/**
+ * @param {string} userId
+ * @returns {Promise<string[]>} ids das molduras cedidas
+ */
+export async function moldurasCedidas(userId) {
+  try {
+    const { data, error } = await sb
+      .from("molduras_cedidas")
+      .select("moldura")
+      .eq("user_id", userId);
+    if (error || !Array.isArray(data)) return [];
+    return data.map((l) => l.moldura).filter((m) => typeof m === "string");
+  } catch {
+    return [];
+  }
+}
+
 // Uma gravação por vez, por usuário — ver o comentário em `salvarPerfil`.
 const filaPerfil = new Map(); // userId -> promessa da última gravação em andamento
 

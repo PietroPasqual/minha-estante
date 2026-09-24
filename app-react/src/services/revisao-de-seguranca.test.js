@@ -423,3 +423,57 @@ describe("a sonda de RLS mede de verdade", () => {
     expect(sonda).toMatch(/"preparar_consulta_catalogo",\s*\{\s*p_usuario:[^}]*p_id:/);
   });
 });
+
+// ---------- a cortesia de molduras não vira autoconcessão ----------
+// `molduras-cedidas.sql`: o painel cede, a conta só lê as suas. Uma
+// política de escrita (ou um grant) acrescentado por distração faria de
+// cada conta a sua própria loja de molduras — e nada no app acusaria,
+// porque o app nunca escreve ali. As provas de banco estão na seção 9 do
+// provas-seguranca.sql; aqui ficam as decisões, sem Postgres.
+describe("as molduras cedidas: só o painel escreve", () => {
+  const cru = ler(SQL, "molduras-cedidas.sql");
+  const sql = semComentario(cru);
+
+  it("entra na instalação depois do perfil-fase-2.sql, que cria a moldura_valida", () => {
+    expect(ordem).toContain("molduras-cedidas.sql");
+    expect(ordem.indexOf("molduras-cedidas.sql")).toBeGreaterThan(
+      ordem.indexOf("perfil-fase-2.sql")
+    );
+  });
+
+  it("RLS ligada, uma política só, e ela é de leitura da própria linha", () => {
+    expect(sql).toMatch(/alter table public\.molduras_cedidas enable row level security/);
+    const politicas = [...sql.matchAll(/create policy[\s\S]*?;/g)].map((m) => m[0]);
+    expect(politicas).toHaveLength(1);
+    expect(politicas[0]).toMatch(/for select to authenticated/);
+    expect(politicas[0]).toMatch(/using \(user_id = \(select auth\.uid\(\)\)\)/);
+  });
+
+  it("nenhum grant de escrita, e o padrão do Supabase é revogado", () => {
+    expect(sql).toMatch(/revoke all on public\.molduras_cedidas from public, anon, authenticated;/);
+    expect(sql).toMatch(/grant select on public\.molduras_cedidas to authenticated;/);
+    expect(sql).not.toMatch(/grant\s+(insert|update|delete|all|truncate)/i);
+    expect(sql).not.toMatch(/for (insert|update|delete|all)\b/i);
+    expect(sql).not.toMatch(/to anon/);
+  });
+
+  it("não apaga dado nenhum", () => {
+    expect(sql).not.toMatch(/\bdrop table\b|\btruncate\b|\bdelete from\b/i);
+  });
+
+  it("o app só LÊ a tabela", () => {
+    const escreve = fontesDoApp.filter((texto) =>
+      /from\(\s*["']molduras_cedidas["']\s*\)[\s\S]{0,80}\.(insert|upsert|update|delete)\(/.test(
+        texto
+      )
+    );
+    expect(escreve).toEqual([]);
+  });
+
+  it("a sonda e as provas medem a tabela", () => {
+    const sonda = ler(SQL, "sondar-rls.mjs");
+    expect(sonda).toMatch(/"molduras_cedidas",\s*\n\];/);
+    expect(sonda).toContain("B se dá uma moldura (molduras_cedidas)");
+    expect(ler(SQL, "instalacao", "provas-seguranca.sql")).toMatch(/9\) MOLDURAS CEDIDAS/);
+  });
+});

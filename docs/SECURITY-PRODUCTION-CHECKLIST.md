@@ -106,7 +106,70 @@ Aplicado pelo conector do Supabase, com autorização do dono do projeto:
    `verify_jwt`), a partir dos arquivos do repositório — o código no ar
    foi conferido contra eles.
 
-Falta: o app novo (merge na `main`), a fase 3 e o corte (fase 4).
+5. **App novo** — PR #310 mesclado na `main` (merge `4f9ebad`); o
+   Cloudflare Pages publicou. A prova não é o painel (a rede deste
+   ambiente não alcança o site): é o item 6, feito no app publicado —
+   só o app novo chama a `catalogo-verificado`.
+6. **Fase 3 conferida — as três fontes**, com quatro escolhas de
+   sugestão reais (as duas do TMDB vieram depois do corte do item 7):
+   - 03:02 UTC, um **anime pelo AniList** que já estava no catálogo: a
+     `catalogo-verificado` respondeu 200, chamou
+     `preparar_consulta_catalogo` e `registrar_catalogo_verificado` (as
+     duas 200), a obra foi salva (201) e a linha do catálogo foi
+     reescrita pela fonte (capa, sinopse, 4 gêneros, ano, total 24,
+     `finalizada`). Linha existente com todos os ids não grava em
+     `catalogo_log` — o sinal é `interno.catalogo_verificado` (ver a
+     fase 3 abaixo).
+   - 03:05 UTC, um **mangá pelo MangaDex** que não existia: linha nova
+     (`criou`, `via = servidor`), com capa, sinopse, `lancamento`, os
+     ids das quatro fontes e total vazio (mangá em andamento — o
+     esperado, ver seção 6).
+   - 03:16 UTC, uma **série pelo TMDB** que não existia: linha nova
+     (`criou`, `via = servidor`), capa do `image.tmdb.org`, **sinopse
+     em português**, 3 gêneros, ano, total 6 episódios, `finalizada`,
+     ids do TMDB e do IMDb.
+   - 03:17 UTC, um **filme pelo TMDB** que não existia: linha nova,
+     sinopse em português, total = duração (127 min), `finalizada`.
+   - As quatro: `catalogo-verificado` 200, com `preparar_consulta_catalogo`
+     e `registrar_catalogo_verificado` 200, e a obra salva com o
+     vínculo. Nenhum 4xx/5xx da função, nenhuma chamada à
+     `vincular_midia` ou à `registrar_total`.
+7. **Fase 4 — corte aplicado** (`catalogo-corte.sql`, a cópia sem
+   comentários conferida linha a linha contra o arquivo). Relatório:
+   `marco true`, `logado_vincula false`, `logado_registra_total false`,
+   `anon_vincula false`, `servidor_grava true`. Chamadas reais como
+   conta logada (transação desfeita): `vincular_midia`,
+   `registrar_total` e `registrar_catalogo_verificado` → **42501
+   permission denied**, as três. Pré-voo de novo: as 8 linhas da fase 1
+   e a da fase 4 `aplicado`, nenhuma pendência de compatibilidade; 199
+   obras no catálogo, 196 termos no cache, 988 obras nas estantes
+   (crescimento normal de uso — nada apagado). Security Advisor:
+   funções definer executáveis por conta logada **30** (eram 32), pelo
+   visitante as 6 públicas, e as mesmas pendências manuais da seção 2.
+
+   O corte veio antes da conferência do TMDB (item 6) e não dependia
+   dela: o app novo não chama as portas antigas para fonte nenhuma,
+   então mantê-las abertas não devolveria vínculo a série ou filme.
+
+   Como era antes do corte (para desfazer, **só se o app antigo
+   voltar ao ar**): as duas funções tinham `EXECUTE` para
+   `authenticated` (`{postgres, service_role, authenticated}`, igual ao
+   instantâneo). Desfazer = `delete from interno.marcos where nome =
+   'catalogo_so_servidor';` e `grant execute` das duas para
+   `authenticated` — o mesmo que está no comentário do fim do
+   `catalogo-corte.sql`.
+
+**As quatro fases estão aplicadas e conferidas em produção.**
+
+Fora das quatro fases, no mesmo dia: **`supabase/molduras-cedidas.sql`**
+(a cortesia de molduras que só o painel concede) aplicado em produção.
+Relatório: `tabela true`, `rls true`, `politicas 1`, `anon_le false`,
+`logado_escreve false`, `logado_le true`. As dez molduras cedidas à
+conta de testes do dono. Conferido como conta real (transação
+desfeita): a conta de testes lê as 10 suas; outra conta lê 0; o
+visitante e as duas contas, ao tentar se dar uma moldura, recebem
+**42501**. O app que lê a tabela sai com o merge deste PR; até lá nada
+muda na tela.
 
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
@@ -175,7 +238,18 @@ Com uma conta sua, no app publicado:
     group by 1, 2 order by 1, 2;
    ```
 
-   Aparecem linhas com `via = servidor`.
+   Aparecem linhas com `via = servidor` — **quando a escolha criou uma
+   linha no catálogo ou acrescentou um id a ela**. Escolher uma obra
+   que já está no catálogo com todos os ids não grava aqui; o sinal que
+   aparece em toda escolha que passou pelo servidor é este:
+
+   ```sql
+   select v.fonte, m.tipo, v.em
+     from interno.catalogo_verificado v
+     join public.midias m on m.id = v.midia_id
+    where v.em > now() - interval '1 day'
+    order by v.em desc;
+   ```
 
 ### Fase 4 — o corte
 
@@ -198,7 +272,8 @@ telemetria de busca do catálogo", "anon lista o balde de capas" e as
 quatro portas de escrita do catálogo. Elas ficam **vermelhas até os
 passos correspondentes rodarem em produção**, e é o certo: são portas
 que continuam abertas lá até lá. As duas "porta antiga" (`vincular_midia`
-e `registrar_total`) só ficam verdes depois da fase 4.
+e `registrar_total`) só ficam verdes depois da fase 4 — em produção,
+desde o corte de 24/09/2026.
 
 A sonda foi rodada de ponta a ponta com PostgREST 12.2.3 de verdade
 (`supabase/sonda-local/`): banco montado pela `ordem.txt` = **54 sondas,
@@ -239,6 +314,16 @@ tiver mudado, a documentação do Supabase é a referência.
 
 ### 2.1 SMTP próprio — ANTES de ligar a confirmação de e-mail
 
+**Feito em 24/09/2026.** Provedor: Resend, domínio `estanty.com.br`
+verificado (região São Paulo, rastreamento de cliques desligado);
+remetente `Estanty <nao-responda@estanty.com.br>`, `smtp.resend.com`,
+porta 465. A chave de API do Resend está só no painel do Supabase. O
+limite de e-mail do Auth passou de 2 para 30 por hora (log do Auth).
+Teste: "Esqueci minha senha" entregue na caixa de entrada do Gmail, não
+no spam. Avisos de segurança ligados: "Password changed" e "Email
+address changed" (os outros cinco tratam de telefone, login social e
+MFA, que o app não usa).
+
 **Authentication → Emails → SMTP Settings** → "Enable custom SMTP".
 
 O SMTP padrão do Supabase é para teste e tem limite de envio por hora
@@ -252,6 +337,12 @@ Depois: **Authentication → Emails → Templates** → confira os modelos
 "Confirm signup" e "Reset password" em português.
 
 ### 2.2 Confirmar e-mail
+
+**Ligado em 24/09/2026**, depois do teste do SMTP. Conferido com um
+cadastro real: e-mail enviado no mesmo segundo, conta sem
+`email_confirmed_at` até o clique no link (13 s depois), primeiro login
+só depois disso; o e-mail chegou em português. As 67 contas anteriores
+já estavam confirmadas — nenhuma perdeu acesso.
 
 **Authentication → Sign In / Providers → Email → "Confirm email" = ON**
 
@@ -271,9 +362,10 @@ Depois: **Authentication → Emails → Templates** → confira os modelos
 
 ### 2.3 Senhas
 
-**Authentication → Attack Protection → "Prevent use of leaked passwords" = ON**
-(segundo a documentação do Supabase, é recurso dos planos pagos. Se a
-opção não aparecer, o plano não a inclui.) O app já traduz a recusa
+**Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords" = ON**
+(segundo a documentação do Supabase, é recurso do plano Pro em diante.
+**Em 24/09/2026 a organização está no plano Free**, então a opção não
+existe: o aviso do Security Advisor fica até uma decisão de plano.) O app já traduz a recusa
 ("Essa senha já apareceu em vazamentos conhecidos…", `lib/erroAuth.js`).
 
 **Authentication → Sign In / Providers → Email:**
@@ -527,21 +619,23 @@ Todas com `search_path = ''` depois desta revisão.
 
 ## 5. Security Advisor — antes e depois
 
-O Advisor não foi executado por esta revisão (sem acesso ao painel). O
-"antes" vem do que foi relatado e do que a instalação local reproduz; o
-"depois" é o que se espera — **confira no painel depois dos passos da
-seção 1**.
+O "antes" vem do que foi relatado e do que a instalação local
+reproduz. O "depois" é o **Security Advisor rodado em produção em
+24/09/2026**, pelo conector do Supabase, depois do corte (registro na
+seção 1). Ele lista hoje quatro avisos: RLS sem política (INFO),
+definer executável por `anon`, definer executável por `authenticated`
+e a senha vazada; os demais desta tabela não aparecem mais.
 
-| aviso | antes | depois | intencional? | risco residual e por que fica |
+| aviso | antes | depois (medido em produção, 24/09) | intencional? | risco residual e por que fica |
 |---|---|---|---|---|
-| Leaked Password Protection Disabled | sim | **até o passo 2.3** | não | configuração de painel |
-| Extension in Public (`unaccent`) | sim | resolvido pelo passo 7 (ou aviso dizendo o que depende) | — | nenhum código usa a extensão |
-| Public bucket allows listing (3 baldes) | sim | resolvido | — | — |
-| Function Search Path Mutable | possível no `carimbar_updated_at` numa instalação nova | nenhum | — | — |
-| RLS enabled, no policy (INFO) | `em_alta`, os dois `_backup` | + `buscas` | **sim** | tabelas lidas só por função definer; backups sem acesso de cliente |
-| Security definer executável por `anon` | as públicas | 6: estante_publica, colecao_publica, resumo_publico, aparencia_publica, registrar_visita_share, nick_disponivel | **sim** | link público e cadastro; o uuid do link é a credencial |
-| Security definer executável por `authenticated` | dezenas | 29 depois do corte (31 antes dele): as 23 só de quem tem conta (classes A/B da seção 4) + as 6 públicas; as 2 do servidor e as 2 portas antigas fora | **sim** | são a API do app; cada uma valida `auth.uid()`, é portão de política, ou é pública por link |
-| RLS policy always true | `erros` (INSERT para qualquer um) | igual | **sim** | registro de erro antes do login; tem teto de tamanho e retenção de 90 dias |
+| Leaked Password Protection Disabled | sim | **continua** — exige plano Pro (a organização está no Free) | não | configuração de painel; decisão de plano |
+| Extension in Public (`unaccent`) | sim | **resolvido** (`unaccent` em `extensions`) | — | nenhum código usa a extensão |
+| Public bucket allows listing (3 baldes) | sim | **resolvido** | — | — |
+| Function Search Path Mutable | possível no `carimbar_updated_at` numa instalação nova | **nenhum** | — | — |
+| RLS enabled, no policy (INFO) | `em_alta`, os dois `_backup` | **12**: esses 3 + `buscas` + as 8 tabelas de `interno` | **sim** | tabelas lidas só por função definer; `interno` sem USAGE para a API; backups sem acesso de cliente |
+| Security definer executável por `anon` | as públicas | **6**: estante_publica, colecao_publica, resumo_publico, aparencia_publica, registrar_visita_share, nick_disponivel | **sim** | link público e cadastro; o uuid do link é a credencial |
+| Security definer executável por `authenticated` | dezenas | **30** depois do corte (**32** antes dele): as 23 só de quem tem conta (classes A/B da seção 4) + `pode_ver_perfil` (dos depoimentos, que só existem em produção — seção 1) + as 6 públicas; as 2 do servidor e as 2 portas antigas fora. Num banco montado só pelo repositório, sem os depoimentos: 29 (31 antes do corte) | **sim** | são a API do app; cada uma valida `auth.uid()`, é portão de política, ou é pública por link |
+| RLS policy always true | `erros` (INSERT para qualquer um) | **não listado** pelo Advisor de 24/09 — a política continua `with check (true)` para INSERT | **sim** | registro de erro antes do login; tem teto de tamanho e retenção de 90 dias |
 
 Os dois `_backup` (`leituras_invalidas_backup`,
 `obras_capitulo_invalido_backup`) **não são vazamento**: RLS ligada e
@@ -553,12 +647,14 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
 
 ## 6. Riscos residuais
 
-1. **Catálogo: até a fase 4 da seção 1, a porta antiga continua aberta.**
-   Enquanto o `catalogo-corte.sql` não roda, `vincular_midia` e
-   `registrar_total` aceitam o que o navegador manda (com a fronteira:
-   votos, classe, capa, limites). Duas contas combinadas ainda conseguem
-   votar um total. **Depois do corte, o catálogo só aceita o que a fonte
-   respondeu.**
+1. ~~**Catálogo: até a fase 4 da seção 1, a porta antiga continua aberta.**~~
+   **Fechada em produção em 24/09/2026** (registro na seção 1). Até o
+   corte, `vincular_midia` e `registrar_total` aceitavam o que o
+   navegador mandava (com a fronteira: votos, classe, capa, limites), e
+   duas contas combinadas ainda conseguiam votar um total. **Depois do
+   corte, o catálogo só aceita o que a fonte respondeu.** Vale para
+   qualquer outro banco: até o `catalogo-corte.sql` rodar nele, a porta
+   continua aberta lá.
 2. **O que o servidor ainda não resolve.**
    - Totais envenenados ANTES do corte em obra em lançamento: a fonte
      costuma não dar total de mangá em andamento (AniList `chapters`
@@ -580,10 +676,13 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
    - O limite do AniList é por IP, e o IP da Edge Function é de todo o
      projeto. O atalho de 24 h e a cota por conta seguram o uso normal;
      num 429 da fonte, a obra já catalogada vincula do mesmo jeito.
-   - As chamadas reais às fontes não foram feitas nesta revisão (a rede
-     do ambiente bloqueia AniList, MangaDex e TMDB). As respostas foram
-     testadas pelo formato documentado e pelo que o app já lê delas; a
-     fase 3 da seção 1 é a conferência de verdade.
+   - As chamadas reais às fontes não foram feitas no ambiente da
+     revisão (a rede dele bloqueia AniList, MangaDex e TMDB). As
+     respostas foram testadas pelo formato documentado e pelo que o app
+     já lê delas. Em produção, na fase 3 (24/09), **as três
+     responderam e gravaram certo**: AniList, MangaDex e TMDB (série e
+     filme, sinopse em português). Uma falha futura de fonte salva a
+     obra sem vínculo, como toda falha do `midiasService`.
 3. **Linhas já misturadas pelo defeito do MAL/TMDB** continuam como
    estão até alguém decidir (consulta no fim do `catalogo-com-fronteira.sql`).
 4. **`nick_disponivel` e `buscar_por_nick`** respondem se um @nick existe

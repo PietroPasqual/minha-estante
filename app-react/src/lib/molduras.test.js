@@ -194,3 +194,36 @@ describe("molduraLiberada, caso a caso", () => {
     }
   );
 });
+
+// ---------- a cortesia do painel (supabase/molduras-cedidas.sql) ----------
+describe("a moldura cedida vale como liberada", () => {
+  const sombra = molduraPorId("sombra");
+  const chama = molduraPorId("chama");
+
+  it("sem conquista nem sequência, a cedida abre", () => {
+    expect(molduraLiberada(sombra, {}, [])).toBe(false);
+    expect(molduraLiberada(sombra, {}, [], ["sombra"])).toBe(true);
+    expect(molduraLiberada(chama, {}, [], ["chama"])).toBe(true);
+  });
+
+  it("ceder uma não abre as outras", () => {
+    expect(molduraLiberada(chama, {}, [], ["sombra"])).toBe(false);
+  });
+
+  it("sem a lista (ou com lixo no lugar), vale a regra de antes", () => {
+    for (const cedidas of [undefined, null, "sombra", {}]) {
+      expect(molduraLiberada(sombra, {}, [], cedidas)).toBe(false);
+    }
+  });
+
+  it("as dez cedidas: todas disponíveis, e a guardada é desenhada", () => {
+    expect(moldurasDisponiveis({}, [], IDS_DAS_MOLDURAS)).toEqual(IDS_DAS_MOLDURAS);
+    expect(molduraEmUso("sombra", {}, [])).toBeNull();
+    expect(molduraEmUso("sombra", {}, [], ["sombra"])).toBe("sombra");
+  });
+
+  it("um id cedido que não existe no catálogo não vira moldura", () => {
+    expect(molduraEmUso("dourada-lendaria", {}, [], ["dourada-lendaria"])).toBeNull();
+    expect(moldurasDisponiveis({}, [], ["dourada-lendaria"])).toEqual([]);
+  });
+});

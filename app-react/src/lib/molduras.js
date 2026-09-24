@@ -65,14 +65,25 @@ export const IDS_DAS_MOLDURAS = MOLDURAS.map((m) => m.id);
  */
 export const molduraPorId = (id) => MOLDURAS.find((m) => m.id === id) || null;
 
+// ---------- a cortesia do painel ----------
+// `supabase/molduras-cedidas.sql`: uma tabela em que só o editor do
+// painel escreve, e cada conta lê as próprias linhas. Uma moldura cedida
+// vale como liberada, sem conquista nem sequência — é assim que a conta
+// de testes do dono vê as dez no avatar sem inventar leitura nenhuma.
+//
+// O parâmetro é opcional e fica por último de propósito: quem não o
+// passa (a maior parte do app, e todo quem desenha o perfil de OUTRA
+// pessoa) continua com a regra de antes.
 /**
- * A pessoa cumpriu o requisito desta moldura?
+ * A pessoa cumpriu o requisito desta moldura — ou ganhou de cortesia?
  *
  * @param {(typeof MOLDURAS)[number]} moldura
  * @param {object|null|undefined} stats
  * @param {unknown[]|null|undefined} leituras
+ * @param {string[]|null|undefined} [cedidas] ids cedidos pelo painel
  */
-export function molduraLiberada(moldura, stats, leituras) {
+export function molduraLiberada(moldura, stats, leituras, cedidas) {
+  if (Array.isArray(cedidas) && cedidas.includes(moldura.id)) return true;
   const { conquista, streak } = moldura.requisito;
   if (conquista) {
     const c = conquistaPorId(conquista);
@@ -99,10 +110,11 @@ export function molduraLiberada(moldura, stats, leituras) {
  *
  * @param {object|null|undefined} stats
  * @param {unknown[]|null|undefined} leituras
+ * @param {string[]|null|undefined} [cedidas]
  * @returns {string[]}
  */
-export function moldurasDisponiveis(stats, leituras) {
-  return MOLDURAS.filter((m) => molduraLiberada(m, stats, leituras)).map((m) => m.id);
+export function moldurasDisponiveis(stats, leituras, cedidas) {
+  return MOLDURAS.filter((m) => molduraLiberada(m, stats, leituras, cedidas)).map((m) => m.id);
 }
 
 // ---------- uma moldura não sobrevive ao que a justificava ----------
@@ -120,12 +132,13 @@ export function moldurasDisponiveis(stats, leituras) {
  * @param {string|null|undefined} id
  * @param {object|null|undefined} stats
  * @param {unknown[]|null|undefined} leituras
+ * @param {string[]|null|undefined} [cedidas]
  * @returns {string|null} o id que deve ser desenhado, ou `null`
  */
-export function molduraEmUso(id, stats, leituras) {
+export function molduraEmUso(id, stats, leituras, cedidas) {
   const m = molduraPorId(id);
   if (!m) return null;
-  return molduraLiberada(m, stats, leituras) ? m.id : null;
+  return molduraLiberada(m, stats, leituras, cedidas) ? m.id : null;
 }
 
 /**
