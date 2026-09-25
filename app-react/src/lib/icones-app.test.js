@@ -126,3 +126,41 @@ describe("a prévia do link existe e mede o que o HTML diz", () => {
     expect(altura).toBe(Number(meta("og:image:height")));
   });
 });
+
+// ---------- `/favicon.ico` responde uma imagem, e não a página ----------
+// É o endereço que muitos leitores de ícone pedem sem ler o HTML. Sem o
+// arquivo, o curinga do `_redirects` devolvia o próprio app (200,
+// text/html) — e em 25/09 o resultado de busca aparecia com o globo
+// genérico. Quem gera é o `docs/marca/favicon.mjs`, a partir do
+// `icone.svg`.
+describe("a raiz tem um favicon.ico de verdade", () => {
+  const ico = existe("public/favicon.ico") ? readFileSync(caminho("public/favicon.ico")) : null;
+  const entradas = () =>
+    Array.from({ length: ico.readUInt16LE(4) }, (_, i) => {
+      const p = 6 + 16 * i;
+      const tamanho = ico.readUInt32LE(p + 8);
+      const inicio = ico.readUInt32LE(p + 12);
+      return { lado: ico.readUInt8(p) || 256, dados: ico.subarray(inicio, inicio + tamanho) };
+    });
+
+  it("o arquivo existe em public/", () => {
+    expect(ico, "sem ele, /favicon.ico cai no curinga e devolve HTML").toBeTruthy();
+  });
+
+  it("é um ICO (e não HTML nem PNG renomeado)", () => {
+    expect(ico.readUInt16LE(0)).toBe(0);
+    expect(ico.readUInt16LE(2)).toBe(1);
+    expect(ico.readUInt16LE(4)).toBeGreaterThan(0);
+  });
+
+  // 48 é o mínimo que o Google recomenda para o ícone do resultado.
+  it("traz 16, 32 e 48 px, cada um um PNG do tamanho que diz ter", () => {
+    const lista = entradas();
+    expect(lista.map((e) => e.lado)).toEqual([16, 32, 48]);
+    for (const { lado, dados } of lista) {
+      expect(dados.subarray(0, 4).toString("latin1")).toBe("\x89PNG");
+      expect(dados.readUInt32BE(16)).toBe(lado);
+      expect(dados.readUInt32BE(20)).toBe(lado);
+    }
+  });
+});
