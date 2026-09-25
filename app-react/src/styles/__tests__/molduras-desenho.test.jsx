@@ -338,6 +338,30 @@ describe("a Soneca mostra a Kuromi só a quem tem a cortesia", () => {
     expect(container.querySelector("[data-ceu='B']")).toBeNull();
   });
 
+  // O volume (a sombra e o luar de quem dorme e do travesseiro) é recortado
+  // pela própria forma. Com um id de recorte fixo, o segundo avatar com a
+  // Soneca na tela usaria a cabeça do primeiro como recorte.
+  it.each([
+    ["o diabrete", []],
+    ["a Kuromi", ["soneca"]],
+  ])("com %s, dois avatares não dividem recorte", async (_, cedidas) => {
+    useStore.setState({ moldurasCedidas: cedidas });
+    const { container } = render(
+      <>
+        <MolduraArte id="soneca" />
+        <MolduraArte id="soneca" />
+      </>
+    );
+    if (cedidas.length) {
+      await waitFor(() =>
+        expect(container.querySelectorAll("[data-quem='kuromi']")).toHaveLength(2)
+      );
+    }
+    const ids = [...container.querySelectorAll("clipPath")].map((c) => c.id);
+    expect(ids.length).toBeGreaterThan(2);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   // Uma cortesia de OUTRA moldura não abre a Kuromi.
   it("a cortesia de outra moldura não conta", () => {
     useStore.setState({ moldurasCedidas: ["chama", "sombra"] });

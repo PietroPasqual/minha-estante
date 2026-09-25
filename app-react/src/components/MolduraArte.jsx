@@ -1176,11 +1176,18 @@ const COR_DO_QUARTO = {
   tampo: `oklch(from ${A} 0.72 min(c, 0.14) h)`,
   frenteClara: `oklch(from ${A} 0.755 min(c, 0.122) h)`,
   frenteEscura: `oklch(from ${A} 0.62 min(c, 0.139) h)`,
+  // a sombra da cama: embaixo, do lado longe da lua, e no cobertor, onde
+  // a cabeça afunda
+  sombraDaCama: `oklch(from ${A} 0.55 min(c, 0.14) h)`,
+  sombraNoTampo: `oklch(from ${A} 0.64 min(c, 0.14) h)`,
+  // o pesponto: a linha clara da costura
+  linha: `oklch(from ${A} 0.88 min(c, 0.06) h)`,
   // a tinta do traço: UMA só para a cama, o travesseiro e quem dorme —
   // ver "o traço do quarto"
   tinta: `oklch(from ${A} 0.25 min(c, 0.1) h)`,
   travesseiro: `oklch(from ${A} 0.83 min(c, 0.086) h)`,
   travesseiroBorda: `oklch(from ${A} 0.52 min(c, 0.13) h)`,
+  sombraDoTravesseiro: `oklch(from ${A} 0.76 min(c, 0.1) h)`,
   // a luz da lua na borda da cama e do travesseiro
   luar: "oklch(from var(--gold) 0.95 0.09 calc(h + 22))",
   // quem dorme
@@ -1188,12 +1195,17 @@ const COR_DO_QUARTO = {
   // o brilho do capuz e das bolinhas da Kuromi: um cinza claro, que no
   // capuz lê como luz batendo no tecido
   brilhoDoCapuz: "color-mix(in srgb, #fff 66%, #000)",
-  // e a sombra dele, do lado longe da lua
-  sombraDoCapuz: "color-mix(in srgb, #fff 16%, #000)",
+  // e a sombra dele, do lado longe da lua, e a luz da lua na borda
+  sombraDoCapuz: "color-mix(in srgb, #fff 17%, #000)",
+  luarNoCapuz: "color-mix(in oklch, oklch(from var(--gold) 0.95 0.09 calc(h + 22)) 30%, #6e6e6e)",
+  // a sombra que o capuz (ou o chifre) faz no rosto: lilás bem claro
+  sombraNoRosto: "oklch(from var(--purple) 0.9 0.035 h)",
   // o rosa da caveira da Kuromi, das bochechas e do nariz
   rosaDoRosto: "oklch(from var(--purple) 0.78 0.13 calc(h + 56))",
-  // a pele do diabrete: rosa-lilás bem claro
+  // a pele do diabrete: rosa-lilás bem claro, com a sombra e o luar dela
   pele: "oklch(from var(--purple) 0.88 0.07 calc(h + 40))",
+  sombraDaPele: "oklch(from var(--purple) 0.8 0.095 calc(h + 40))",
+  luarNaPele: "oklch(from var(--gold) 0.96 0.06 calc(h + 22))",
   // o miolo da boca aberta, no quadro A: ameixa bem escuro
   boca: "oklch(from var(--purple) 0.32 0.09 calc(h + 45))",
 };
@@ -1434,9 +1446,19 @@ const TINTA_DO_CEU = {
 // são de elfo, dos lados, e não há caveira na testa nem cílio no olho.
 // Como a da Kuromi, em três quartos: a cara virada para baixo e para a
 // esquerda, a orelha e o chifre de lá menores.
+//
+// ---------- a passada da aparência ----------
+// As orelhas apontavam para cima e para o lado, e com a cabeça deitada a
+// de lá virava orelha de gato em pé. Agora as duas saem de lado e um
+// pouco para baixo (deitada, a de lá fica de lado e a de cá cai no
+// travesseiro), com a dobra de dentro riscada. A cabeça ganhou o volume
+// da Kuromi (sombra do lado longe da lua e o fio de luar do lado dela), e
+// o olho fechado é meia-lua cheia, que afina nas pontas.
 const DIABRETE = {
   orelhas:
-    "M -11.5 -2.5 C -14 -4 -16.2 -5 -18 -4.6 C -16.8 -1.4 -14.4 2 -12 3.2 Z M 11.5 -2.5 C 15 -4.5 18 -6 20.5 -5.5 C 19 -1.5 15.5 2.5 12 4 Z",
+    "M -11.8 -1.6 C -14.4 -0.4 -16.8 1.4 -18.8 4.4 C -16.2 4.9 -13.8 4.7 -11.6 3.8 Z M 11.8 -1.8 C 15.2 -1.2 18.6 0 21.6 2 C 18.6 3.8 15 4.6 11.6 4.4 Z",
+  dobraDasOrelhas:
+    "M -12.8 0.6 C -14.4 1.4 -15.6 2.4 -16.6 3.7 M 13 0.6 C 15.2 1 17.2 1.6 19.2 2.4",
   chifres:
     "M -8.8 -9 C -11 -13 -11.1 -17.5 -9.4 -20.8 C -7.8 -17 -5.4 -13.6 -3 -11.8 Z M 9.8 -8 C 12.2 -12 12.4 -17 10.5 -20.5 C 8.8 -16.5 6.2 -13 3.6 -11.2 Z",
   // o brilho de cada chifre, do lado da lua
@@ -1446,7 +1468,14 @@ const DIABRETE = {
     "M -12.5 1.5 C -12.5 -7.5 -7 -12.5 0 -12.5 C 7 -12.5 12.5 -7.5 12.5 1.5 C 12.5 8.5 7 12.5 0 12.5 C -7 12.5 -12.5 8.5 -12.5 1.5 Z",
   // o topete: um cacho só, no meio da testa
   topete: "M -5.3 -12.2 C -5.1 -15.6 -0.7 -16.6 0.3 -14.2 C -1.1 -15 -2.9 -14.2 -2.3 -12.4",
-  olhos: "M -10.4 1.8 Q -8.6 3.8 -6.8 1.8 M -1.4 1.6 Q 1.5 4.4 4.4 1.6",
+  olhos:
+    "M -10.6 1.9 Q -8.6 4.6 -6.6 1.9 Q -8.6 3.3 -10.6 1.9 Z M -1.6 1.7 Q 1.5 5.6 4.6 1.7 Q 1.5 4 -1.6 1.7 Z",
+  // o volume: a elipse iluminada (o resto é sombra) e a borda do luar
+  luz: [-4.5, -4.5, 13.5, 14],
+  bordaDaLuz: "M -12.5 1.5 C -12.5 -7.5 -7 -12.5 0 -12.5",
+  // a sombra dos chifres na testa
+  sombraDosChifres:
+    "M -8.8 -9.6 C -7.2 -11.4 -5.2 -12 -3.2 -11.8 M 3.6 -11.4 C 5.8 -11.4 8 -10.4 9.6 -8.6",
   // as duas bocas da animação: aberta no quadro A (ronco), fechada com o
   // dentinho no B
   boca: "M -6 7 Q -4 8.8 -2 7",
@@ -1542,7 +1571,8 @@ const TRAVESSEIRO = { medida: [33, 17.5], lugar: "translate(92.2 77.6) rotate(18
  * afundados e quatro pontas fofas, que passam um tico da quina — é a
  * ponta que faz ele ler como travesseiro, e não como almofada redonda.
  * Devolve o contorno, a borda por onde a lua bate (a de cima e a da
- * esquerda, antes de inclinar) e as dobras das pontas.
+ * esquerda, antes de inclinar), as dobras das pontas e a elipse que a lua
+ * ilumina (`claro`, para o `volume`).
  */
 function travesseiro(w, h) {
   const [x, y] = [w / 2, h / 2];
@@ -1580,7 +1610,10 @@ function travesseiro(w, h) {
         `M ${n(sx * (x - r * 1.6))} ${n(sy * (y - p - 1))} Q ${n(sx * (x - r * 0.95))} ${n(sy * (y - r * 0.95))} ${n(sx * (x - p - 1))} ${n(sy * (y - r * 1.6))}`
     )
     .join(" ");
-  return { d, luz, dobra };
+  // o volume: a elipse que a lua ilumina (o resto, embaixo à direita,
+  // fica na sombra)
+  const claro = [n(-w * 0.14), n(-h * 0.2), n(w * 0.48), n(h * 0.5)];
+  return { d, luz, dobra, claro };
 }
 const FORMA_DO_TRAVESSEIRO = travesseiro(...TRAVESSEIRO.medida);
 
@@ -1660,6 +1693,12 @@ const BORDA_DE_BAIXO_ESQUERDA = [
   [61.9, 89.6],
 ];
 
+// o pesponto corre paralelo à costura, dois abaixo dela
+const PESPONTO = [...COSTURA_ESQUERDA.slice(1), ...COSTURA_DIREITA.slice(1)].map(([x, y]) => [
+  x,
+  r1(y + 2),
+]);
+
 const QUARTO = {
   tampo: `${de(BORDA_DE_CIMA[0])}${curvaPor(BORDA_DE_CIMA)}${curvaPor(aoContrario(COSTURA_DIREITA))}${curvaPor(aoContrario(COSTURA_ESQUERDA))} Z`,
   frenteEsquerda: `${de(COSTURA_ESQUERDA[0])}${curvaPor(COSTURA_ESQUERDA)} L ${FUNDO.join(" ")}${curvaPor(BORDA_DE_BAIXO_ESQUERDA)} Z`,
@@ -1678,13 +1717,36 @@ const QUARTO = {
   // amarelo borrado por cima do azul virava uma mancha esverdeada, que de
   // perto lia como sujeira. Agora o caminho corre EM CIMA da borda, a
   // faixa é chapada (desfoque de 0,35, só para não serrilhar), e o recorte
-  // (`-pufe`, `-travesseiro`) joga fora a metade de fora — sobra a luz por
+  // (`-pufe`, e o do `volume` no travesseiro) joga fora a metade de fora — sobra a luz por
   // dentro, com o contorno escuro redesenhado por cima.
   luz: `${de([83, 80.6])}${curvaPor([
     [83, 80.6],
     ...aoContrario(BORDA_DE_CIMA.slice(0, 7)),
     ...aoContrario(BORDA_DE_BAIXO_ESQUERDA.slice(4, 11)),
   ])}`,
+  // ---------- e o volume: a sombra, o queixo, o pesponto, o brilho ----------
+  // Com a luz só de um lado, a cama era um bloco chapado. A referência
+  // tem o que falta: o lado de baixo, longe da lua, mais escuro; o
+  // cobertor afundando onde a cabeça encosta; e a costura como costura.
+  //
+  //   sombra     a faixa escura por dentro da borda de baixo, da direita
+  //              até perto do meio da esquerda (onde começa a luz)
+  //   queixo     a sombra da cabeça no cobertor, por dentro da borda de
+  //              cima, do topo do arco até a direita
+  //   pesponto   a linha tracejada clara, logo abaixo da costura
+  //   brilho     um risco claro e um pingo no alto do tampo, do lado da
+  //              lua — o cetim do cobertor
+  sombra: `${de(BORDA_DE_BAIXO_DIREITA[0])}${curvaPor([
+    ...BORDA_DE_BAIXO_DIREITA,
+    ...BORDA_DE_BAIXO_ESQUERDA.slice(1, 5),
+  ])}`,
+  queixo: `${de(BORDA_DE_CIMA[6])}${curvaPor(BORDA_DE_CIMA.slice(6))}`,
+  pesponto: `${de(PESPONTO[0])}${curvaPor(PESPONTO)}`,
+  brilho: `${de([67.4, 87.4])}${curvaPor([
+    [67.4, 87.4],
+    [70.4, 85.4],
+    [74.2, 84.4],
+  ])} M 65.4 89.8 l 0 0`,
 };
 
 // ---------- a animação, medida na gravação da original ----------
@@ -2718,6 +2780,36 @@ const ARTE = {
         filter={`url(#${idFiltro}-luar)`}
       />
     );
+    // O volume de uma forma de quem dorme (ver "o volume" na cabeça da
+    // Kuromi e no diabrete): tudo o que fica fora da elipse `luz` é sombra,
+    // e a borda do lado da lua ganha o fio de luar. Os dois recortados pela
+    // própria forma, que quem chama pinta antes e contorna depois.
+    const volume = (
+      id,
+      forma,
+      { luz: [cx, cy, rx, ry], bordaDaLuz, sombra, luar: corDoLuar, grossura = 3.4 }
+    ) => (
+      <>
+        <clipPath id={id}>
+          <path d={forma} />
+        </clipPath>
+        <g clipPath={`url(#${id})`}>
+          <path
+            d={`M -60 -60 H 60 V 60 H -60 Z M ${cx - rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`}
+            fill={sombra}
+            fillRule="evenodd"
+          />
+          <path
+            d={bordaDaLuz}
+            fill="none"
+            stroke={corDoLuar}
+            strokeWidth={grossura}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      </>
+    );
     return (
       <>
         <defs>
@@ -2736,16 +2828,13 @@ const ARTE = {
           <filter id={`${idFiltro}-luar`} x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="0.35" />
           </filter>
-          {/* os recortes do brilho: ele só existe por dentro da cama e do
-              travesseiro (em coordenadas do quarto, que é quem os usa) */}
+          {/* o recorte da luz e das sombras da cama: elas só existem por
+              dentro dela (em coordenadas do quarto, que é quem as usa). O
+              travesseiro e as cabeças têm o recorte deles no `volume` */}
           <clipPath id={`${idFiltro}-pufe`}>
             <path d={QUARTO.tampo} />
             <path d={QUARTO.frenteEsquerda} />
             <path d={QUARTO.frenteDireita} />
-          </clipPath>
-          {/* este em coordenadas do próprio travesseiro, antes de inclinar */}
-          <clipPath id={`${idFiltro}-travesseiro`}>
-            <path d={FORMA_DO_TRAVESSEIRO.d} />
           </clipPath>
         </defs>
 
@@ -2769,9 +2858,13 @@ const ARTE = {
           <g filter={`url(#${idFiltro}-adesivo)`}>
             <g transform={TRAVESSEIRO.lugar}>
               <path d={FORMA_DO_TRAVESSEIRO.d} fill={C.travesseiro} />
-              <g clipPath={`url(#${idFiltro}-travesseiro)`}>
-                {luar(FORMA_DO_TRAVESSEIRO.luz, 0.8)}
-              </g>
+              {volume(`${idFiltro}-fronha`, FORMA_DO_TRAVESSEIRO.d, {
+                luz: FORMA_DO_TRAVESSEIRO.claro,
+                bordaDaLuz: FORMA_DO_TRAVESSEIRO.luz,
+                sombra: C.sombraDoTravesseiro,
+                luar: C.luar,
+                grossura: 4.8,
+              })}
               <path
                 d={FORMA_DO_TRAVESSEIRO.dobra}
                 fill="none"
@@ -2800,6 +2893,7 @@ const ARTE = {
                         traco={T}
                         caveira={caveira}
                         quadro={quadro}
+                        volume={volume}
                       />
                     </Suspense>
                   ) : (
@@ -2809,6 +2903,13 @@ const ARTE = {
                         fill={C.pele}
                         {...contorno}
                         strokeWidth={T.silhueta}
+                      />
+                      <path
+                        d={DIABRETE.dobraDasOrelhas}
+                        fill="none"
+                        stroke={C.sombraDaPele}
+                        strokeWidth={T.olho}
+                        strokeLinecap="round"
                       />
                       <path
                         d={DIABRETE.chifres}
@@ -2823,9 +2924,24 @@ const ARTE = {
                         strokeWidth={T.detalhe}
                         strokeLinecap="round"
                       />
+                      <path d={DIABRETE.cabeca} fill={C.pele} />
+                      {volume(`${idFiltro}-cabeca`, DIABRETE.cabeca, {
+                        luz: DIABRETE.luz,
+                        bordaDaLuz: DIABRETE.bordaDaLuz,
+                        sombra: C.sombraDaPele,
+                        luar: C.luarNaPele,
+                      })}
+                      <path
+                        d={DIABRETE.sombraDosChifres}
+                        clipPath={`url(#${idFiltro}-cabeca)`}
+                        fill="none"
+                        stroke={C.sombraDaPele}
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                      />
                       <path
                         d={DIABRETE.cabeca}
-                        fill={C.pele}
+                        fill="none"
                         {...contorno}
                         strokeWidth={T.silhueta}
                       />
@@ -2835,7 +2951,12 @@ const ARTE = {
                           <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} />
                         ))}
                       </g>
-                      <path d={DIABRETE.olhos} fill="none" {...contorno} strokeWidth={T.olho} />
+                      <path
+                        d={DIABRETE.olhos}
+                        fill={C.tinta}
+                        {...contorno}
+                        strokeWidth={T.detalhe}
+                      />
                       {quadro(
                         "A",
                         <ellipse
@@ -2874,7 +2995,13 @@ const ARTE = {
                   <path d={QUARTO.frenteEsquerda} fill={C.frenteClara} />
                   <path d={QUARTO.frenteDireita} fill={C.frenteEscura} />
                   <path d={QUARTO.tampo} fill={C.tampo} />
-                  <g clipPath={`url(#${idFiltro}-pufe)`}>{luar(QUARTO.luz, 1)}</g>
+                  <g clipPath={`url(#${idFiltro}-pufe)`}>
+                    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={QUARTO.sombra} stroke={C.sombraDaCama} strokeWidth="5.4" />
+                      <path d={QUARTO.queixo} stroke={C.sombraNoTampo} strokeWidth="6" />
+                    </g>
+                    {luar(QUARTO.luz, 1)}
+                  </g>
                   {/* a costura, fina e clara como na referência, e o
                       contorno de fora, na tinta, por cima de tudo */}
                   <path
@@ -2884,6 +3011,22 @@ const ARTE = {
                     strokeWidth={TRACO.fino}
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                  />
+                  <path
+                    d={QUARTO.pesponto}
+                    fill="none"
+                    stroke={C.linha}
+                    strokeWidth="0.5"
+                    strokeDasharray="1.2 1"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d={QUARTO.brilho}
+                    fill="none"
+                    stroke="#fff"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    opacity="0.5"
                   />
                   <path d={QUARTO.contorno} fill="none" {...contorno} strokeWidth={TRACO.grosso} />
                 </g>

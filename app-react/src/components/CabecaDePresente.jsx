@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 // ---------- A cabeça da Kuromi, que só desce para quem tem a cortesia ----------
 // A Soneca (ver "o quarto" em MolduraArte.jsx) é a mesma cama para todo
 // mundo, e quem dorme nela depende de quem OLHA: quem tem a cortesia
@@ -36,8 +38,10 @@
 //     canto de fora.
 //
 // Na passada do traço, a borda de fora das orelhas deixou de ser régua
-// (uma reta da quina até a ponta) e estufa um pouco para fora, e o capuz
-// ganhou sombra do lado longe da lua.
+// (uma reta da quina até a ponta) e estufa um pouco para fora. Na da
+// aparência, a cabeça ganhou volume (ver "o volume" abaixo): sombra no
+// capuz e nas bolinhas do lado longe da lua, o fio de luar do lado dela,
+// a sombra do capuz na testa, e o olho fechado cheio, afinando nas pontas.
 //
 // ---------- de lado, e não de frente ----------
 // Deitada no travesseiro, a cabeça da referência está em TRÊS QUARTOS: a
@@ -51,18 +55,27 @@
 const KUROMI = {
   capuz:
     "M -13 9 C -16.2 4 -16.4 -1 -14.6 -4.6 L -17.2 -7.6 C -18 -12.6 -18.4 -19 -17.6 -24.5 C -13.4 -21 -8.8 -16.8 -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6 C 9.6 -16.6 15 -21 20 -24.5 C 20.6 -19 20 -12.4 18.8 -7.4 L 14.6 -4.6 C 16.4 -1 16.2 4 13 9 Q 0 15.5 -13 9 Z",
-  // a sombra: o lado do capuz longe da lua, entre o rosto e a borda
-  sombra: "M 13.4 -3.6 C 15.4 -0.4 15.2 4.2 12.4 8.4 C 11.6 4.8 11.8 0.2 13.4 -3.6 Z",
-  // o brilho: um risco claro na curva de cima à esquerda do capuz, e um
-  // em cada orelha
-  brilho:
-    "M -11.8 -4.8 C -12 -8.4 -9.8 -11.4 -6.8 -12.4 M -15.8 -20.4 L -15.4 -10.8 M 16.2 -17.6 L 16.8 -11",
+  // ---------- o volume: luz da lua de um lado, sombra do outro ----------
+  // O capuz era cinza chapado com três riscos de brilho retos, que liam
+  // como plástico. Agora ele tem o volume do resto do quarto: a lua fica
+  // em cima à esquerda, então o lado de cá do capuz e a orelha que deita
+  // no travesseiro ficam na sombra (tudo fora da elipse `luz`), e a borda
+  // de cima à esquerda ganha o fio de luar (`bordaDaLuz`). No alto do
+  // capuz, um brilho mole em gota, e não risco.
+  luz: [-6.5, -9, 16, 21],
+  bordaDaLuz:
+    "M -14.6 -4.6 L -17.2 -7.6 C -18 -12.6 -18.4 -19 -17.6 -24.5 M -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6",
+  brilho: "M -12.2 -6.2 C -12.2 -9.2 -10.2 -11.6 -7.6 -12.4 C -9.2 -10.6 -10.2 -8.6 -10.6 -6 Z",
+  // a sombra que o capuz faz no rosto, na borda de cima dele
+  bordaDoRosto: "M -13.4 4 C -14 -3.2 -9.8 -6.4 -3.4 -2.8 C 2.2 -7.4 10.2 -6 10.2 1.8",
   rosto:
     "M -13.4 4 C -14 -3.2 -9.8 -6.4 -3.4 -2.8 C 2.2 -7.4 10.2 -6 10.2 1.8 C 10.4 10 4.4 14.6 -2.6 14.6 C -8.6 14.6 -13 10.6 -13.4 4 Z",
-  // dormindo: o olho fechado é um arco para baixo, e os dois cílios da
+  // dormindo: o olho fechado é uma meia-lua fina, cheia — grossa no meio
+  // e afinando nas pontas, como traço de pincel —, e os dois cílios da
   // Kuromi saem do canto de fora
   olhos:
-    "M -11.2 3 Q -9.4 5.1 -7.6 3.1 M -11.2 3 L -12.8 2 M -11 4 L -12.6 4.1 M -1.8 2.8 Q 1.3 5.9 4.4 2.8 M 4.4 2.8 L 6.4 1.7 M 4 3.9 L 6 3.9",
+    "M -11.4 3.1 Q -9.4 5.9 -7.4 3.1 Q -9.4 4.5 -11.4 3.1 Z M -1.9 2.9 Q 1.3 6.9 4.5 2.8 Q 1.3 5.2 -1.9 2.9 Z",
+  cilios: "M -11.3 3.1 L -12.9 2.1 M -11 4.1 L -12.6 4.3 M 4.4 2.8 L 6.5 1.6 M 4.1 4 L 6.2 4.1",
   // as duas bocas da animação da referência: aberta no quadro A (ronco),
   // fechada no B
   boca: "M -6 8.9 Q -4.4 10.4 -2.8 8.9",
@@ -70,8 +83,8 @@ const KUROMI = {
   nariz: [-4.4, 6.6],
   // as bochechas: [x, y, rx, ry] — a de lá menor
   bochechas: [
-    [-11, 7.4, 1.5, 1.05],
-    [3.8, 7.4, 2.2, 1.25],
+    [-11, 7.4, 1.6, 1.1],
+    [3.9, 7.5, 2.4, 1.35],
   ],
   pontas: [
     [-17.6, -24.5],
@@ -92,16 +105,30 @@ const KUROMI = {
  *   traco: { silhueta: number, rosto: number, olho: number, detalhe: number },
  *   caveira: (x: number, y: number, s: number, giro: number, cor: string) => import("react").ReactNode,
  *   quadro: (qual: "A" | "B", desenho: import("react").ReactNode) => import("react").ReactNode,
+ *   volume: (id: string, forma: string, jeito: {
+ *     luz: number[], bordaDaLuz: string, sombra: string, luar: string, grossura?: number,
+ *   }) => import("react").ReactNode,
  * }} props
  *
  * `quadro` é o da animação da Soneca (ver MolduraArte.jsx): o que só
- * existe num dos dois quadros — aqui, a boca — passa por ele.
+ * existe num dos dois quadros — aqui, a boca — passa por ele. `volume` é o
+ * sombreado do quarto inteiro (o mesmo do diabrete e do travesseiro), e o
+ * id do recorte sai do `useId`, porque dois avatares com a Soneca na
+ * mesma tela dividiriam o recorte do primeiro.
  */
-export default function CabecaDePresente({ cor, contorno, traco, caveira, quadro }) {
+export default function CabecaDePresente({ cor, contorno, traco, caveira, quadro, volume }) {
+  const id = useId().replace(/:/g, "");
   return (
     <g data-quem="kuromi">
-      <path d={KUROMI.capuz} fill={cor.capuz} {...contorno} strokeWidth={traco.silhueta} />
-      <path d={KUROMI.sombra} fill={cor.sombraDoCapuz} />
+      <path d={KUROMI.capuz} fill={cor.capuz} />
+      {volume(`${id}-capuz`, KUROMI.capuz, {
+        luz: KUROMI.luz,
+        bordaDaLuz: KUROMI.bordaDaLuz,
+        sombra: cor.sombraDoCapuz,
+        luar: cor.luarNoCapuz,
+      })}
+      <path d={KUROMI.brilho} fill={cor.brilhoDoCapuz} opacity="0.55" />
+      <path d={KUROMI.capuz} fill="none" {...contorno} strokeWidth={traco.silhueta} />
       {KUROMI.pontas.map(([x, y]) => (
         <g key={x}>
           <circle
@@ -112,24 +139,36 @@ export default function CabecaDePresente({ cor, contorno, traco, caveira, quadro
             {...contorno}
             strokeWidth={traco.silhueta}
           />
+          {/* a bolinha também tem volume: sombra embaixo à direita, brilho
+              em cima à esquerda */}
+          <path
+            d={`M ${x + 2.7} ${y - 1} A 2.9 2.9 0 0 1 ${x - 1} ${y + 2.7} A 3.6 3.6 0 0 0 ${x + 2.7} ${y - 1} Z`}
+            fill={cor.sombraDoCapuz}
+          />
           <circle cx={x - 0.9} cy={y - 0.9} r="0.8" fill={cor.brilhoDoCapuz} />
         </g>
       ))}
+      {caveira(-3.4, -8.8, 3.6, -4, cor.rosaDoRosto)}
+      <path d={KUROMI.rosto} fill="#fff" />
+      <clipPath id={`${id}-rosto`}>
+        <path d={KUROMI.rosto} />
+      </clipPath>
       <path
-        d={KUROMI.brilho}
+        d={KUROMI.bordaDoRosto}
+        clipPath={`url(#${id}-rosto)`}
         fill="none"
-        stroke={cor.brilhoDoCapuz}
-        strokeWidth="1.3"
+        stroke={cor.sombraNoRosto}
+        strokeWidth="3.6"
         strokeLinecap="round"
       />
-      {caveira(-3.4, -8.8, 3.6, -4, cor.rosaDoRosto)}
-      <path d={KUROMI.rosto} fill="#fff" {...contorno} strokeWidth={traco.rosto} />
+      <path d={KUROMI.rosto} fill="none" {...contorno} strokeWidth={traco.rosto} />
       <g fill={cor.rosaDoRosto} opacity="0.75">
         {KUROMI.bochechas.map(([x, y, rx, ry]) => (
           <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} />
         ))}
       </g>
-      <path d={KUROMI.olhos} fill="none" {...contorno} strokeWidth={traco.olho} />
+      <path d={KUROMI.olhos} fill={cor.tinta} {...contorno} strokeWidth={traco.detalhe} />
+      <path d={KUROMI.cilios} fill="none" {...contorno} strokeWidth={traco.detalhe} />
       <ellipse
         cx={KUROMI.nariz[0]}
         cy={KUROMI.nariz[1]}
