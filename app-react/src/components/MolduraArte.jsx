@@ -1099,21 +1099,25 @@ const PECAS = (() => {
 })();
 
 // ---------- o quarto (Soneca) ----------
-// Referência: a moldura de dormir do Points Shop do Steam, a primeira da
-// captura que o dono mandou — e a Kuromi da Sanrio, que ele pediu que
-// dormisse nela, "no quentinho". O que a referência tem, e nenhuma das
-// outras tem:
+// Referência: a moldura de dormir do Points Shop do Steam que o dono
+// mandou — e, depois de duas passadas com ideias nossas (caveiras no céu,
+// cobertor estampado, cabeceira, lua de cara), o pedido foi claro:
+// "totalmente baseado nessa da Steam". Então é ela, peça por peça:
 //
 //   NÃO há linha: o quadro é feito das peças soltas em volta da foto —
-//     lua, estrelas gordas, brilhos de quatro pontas e asteriscos;
+//     a lua crescente no canto de cima à esquerda, estrelas gordas de
+//     cinco pontas (a grande no canto de cima à direita e outra grande no
+//     meio da esquerda), brilhos finos de quatro pontas e florzinhas
+//     amarelas de oito;
+//   quatro cores: azul, rosa-choque, amarelo e lilás, e a lua creme;
 //   tudo de contorno escuro, como adesivo de desenho animado;
-//   no canto de baixo à direita, quem dorme, na cama, POR CIMA do canto
-//     da foto, com um contorno branco de adesivo em volta e o "Zzz"
-//     subindo.
+//   no canto de baixo à direita, quem dorme numa caminha azul em forma de
+//     banheira, com a cabeça num travesseiro lilás e o cobertor azul-claro
+//     até o queixo, POR CIMA do canto da foto, com um contorno branco de
+//     adesivo em volta e o "Zzz" roxo subindo.
 //
-// Aqui o céu tem caveiras rosa no meio das estrelas, e a cama tem
-// travesseiro lilás, cobertor estampado de caveira até o queixo e um
-// rabinho de diabo escapando pela ponta.
+// O que ficou nosso: a patinha segurando o cobertor, e o rabinho de diabo
+// escapando pela ponta da caminha.
 //
 // ---------- quem dorme depende de quem olha ----------
 // A Kuromi é personagem registrada da Sanrio, e o dono a quer só para
@@ -1124,29 +1128,36 @@ const PECAS = (() => {
 // link público, quem saiu da conta — vê o diabrete, um personagem
 // original: cabeça redonda, dois chifrinhos, orelha pontuda de elfo, o
 // dentinho de fora. O resto do quarto é o mesmo para os dois, e não é de
-// ninguém: lua, estrela, caveira e rabo de diabo são do mundo.
+// ninguém: lua, estrela e rabo de diabo são do mundo.
 //
-// ---------- a cor da pessoa fica no cenário ----------
-// A personagem tem cor própria, e é ela que a faz reconhecível: uma
-// Kuromi de capuz verde não é a Kuromi. Então só o CENÁRIO segue o
-// acento — o cobertor e duas das estrelas. Nenhuma cor é escrita à mão:
-// o capuz e os chifres são preto e branco misturados (como o cinza da
-// Janela), o rosa, a pele e o lilás são o roxo do app girado (como o
+// ---------- o azul da referência é a cor da pessoa ----------
+// A caminha e as estrelas azuis da referência pintam com o acento: quem
+// escolher Anil ou Oceano para a moldura tem a referência igualzinha, e
+// quem escolheu outra cor tem a mesma cena na cor dela. O resto é fixo,
+// como na referência — e a personagem também, porque é a cor que a faz
+// reconhecível: uma Kuromi de capuz verde não é a Kuromi. Nenhuma cor é
+// escrita à mão: o capuz é preto e branco misturados (como o cinza da
+// Janela), o rosa, o lilás e a pele são o roxo do app girado (como o
 // violeta da Sombra), e o ouro e o creme são o `--gold` empurrado para o
 // amarelo.
 const COR_DO_QUARTO = {
   acento: A,
+  // o azul-claro da referência, na cor da pessoa: o cobertor e a borda
+  claro: `color-mix(in oklch, ${A} 50%, #fff)`,
   capuz: "color-mix(in srgb, #fff 30%, #000)",
+  // o brilho do capuz e das bolinhas da Kuromi: um cinza claro, que no
+  // capuz lê como luz batendo no tecido
+  brilhoDoCapuz: "color-mix(in srgb, #fff 66%, #000)",
   rosa: "oklch(from var(--purple) 0.78 0.13 calc(h + 56))",
-  // a pele do diabrete: rosa-lilás bem claro, que se destaca do
-  // travesseiro lilás e não se confunde com o rosa das caveiras
+  // o rosa-choque das estrelas grandes da referência
+  magenta: "oklch(from var(--purple) 0.72 0.17 calc(h + 30))",
+  // a pele do diabrete: rosa-lilás bem claro
   pele: "oklch(from var(--purple) 0.88 0.07 calc(h + 40))",
   lilas: "oklch(from var(--purple) 0.6 0.14 calc(h - 10))",
   lilasClaro: "oklch(from var(--purple) 0.82 0.09 calc(h - 10))",
+  travesseiro: "oklch(from var(--purple) 0.76 0.11 calc(h - 12))",
   ouro: "oklch(from var(--gold) 0.88 0.15 calc(h + 14))",
   creme: "oklch(from var(--gold) 0.95 0.07 calc(h + 18))",
-  // a barra do cobertor: a cor da pessoa, clareada
-  barra: `color-mix(in oklch, ${A} 55%, #fff)`,
 };
 
 /** Estrela de cinco pontas, gorda (o miolo é metade da ponta), em (0,0). */
@@ -1160,15 +1171,18 @@ function estrelaGorda(r) {
   return d + " Z";
 }
 
-/** O brilho de quatro pontas (✦): os lados curvam para dentro. */
+/**
+ * O brilho de quatro pontas: os lados curvam bem para dentro, e ele lê
+ * como a cruzinha fina da referência.
+ */
 const brilho4 = (r) => {
-  const k = r1(r * 0.2);
+  const k = r1(r * 0.13);
   return `M 0 ${-r} Q ${k} ${-k} ${r} 0 Q ${k} ${k} 0 ${r} Q ${-k} ${k} ${-r} 0 Q ${-k} ${-k} 0 ${-r} Z`;
 };
 
-/** O asterisco: três riscos cruzados. */
-const asterisco = (r) =>
-  [0, 60, 120]
+/** A florzinha amarela: quatro riscos cruzados, oito pontas redondas. */
+const flor = (r) =>
+  [0, 45, 90, 135]
     .map((g) => {
       const a = (g * Math.PI) / 180;
       const [x, y] = [r1(Math.sin(a) * r), r1(-Math.cos(a) * r)];
@@ -1192,10 +1206,10 @@ function lua(r) {
   return `M ${p1[0]} ${p1[1]} A ${r} ${r} 0 1 1 ${p2[0]} ${p2[1]} A ${r1(r2)} ${r1(r2)} 0 0 0 ${p1[0]} ${p1[1]} Z`;
 }
 
-// A caveira, no tamanho 1: o crânio redondo, o queixo estreito
-// com dois dentes, os olhos grandes e o nariz de ponta para baixo. O
-// tamanho de cada uma é um `scale` — e o traço é dividido por ele, para
-// sair com a mesma grossura em todas.
+// A caveira da testa da Kuromi, no tamanho 1: o crânio redondo, o queixo
+// estreito com dois dentes, os olhos grandes e o nariz de ponta para
+// baixo. Mora aqui, e não no pedaço dela, porque o `caveira` que a
+// desenha é o mesmo que já sabe dividir o traço pela escala.
 const CAVEIRA = {
   cabeca:
     "M -1 0.1 C -1.05 -0.75 -0.55 -1.05 0 -1.05 C 0.55 -1.05 1.05 -0.75 1 0.1 C 0.98 0.36 0.8 0.46 0.62 0.5 L 0.62 0.84 Q 0.62 0.96 0.5 0.96 L -0.5 0.96 Q -0.62 0.96 -0.62 0.84 L -0.62 0.5 C -0.8 0.46 -0.98 0.36 -1 0.1 Z",
@@ -1210,33 +1224,30 @@ const PECAS_DO_CEU = {
   lua,
 };
 
-// O céu: [peça, x, y, tamanho, cor, giro, pisca]. As peças correm pelos
-// quatro lados, um pouco por fora da foto e sem entrar muito nela — a
-// lua no canto de cima à esquerda e a estrela grande no da direita, como
-// na referência. O canto de baixo à direita é o quarto, e fica livre.
-// As que têm `pisca` cintilam na moldura viva, cada uma no seu ritmo.
+// O céu: [peça, x, y, tamanho, cor, giro, pisca], medido na referência —
+// o quadro vazio dela foi levado para o quadrado 0–100 da foto, e cada
+// peça ficou onde está lá. As que têm `pisca` cintilam na moldura viva,
+// cada uma no seu ritmo. O canto de baixo à direita é o quarto.
 const CEU_DO_QUARTO = [
-  ["lua", -8, -7, 12, "creme", -20],
-  ["brilho", 15, -13, 4.8, "lilasClaro", 0, 1],
-  ["estrela", 29, -7, 4.6, "rosa", 10],
-  ["caveira", 46, -11, 2.9, "rosa", -8],
-  ["asterisco", 60, -5.5, 3, "ouro", 0, 1],
-  ["brilho", 72, -14, 4.2, "rosa", 0, 1],
-  ["estrela", 90, -9, 9.5, "acento", -12, 1],
-  ["estrela", 110, 6, 6.2, "ouro", 14],
-  ["brilho", 116, 24, 4.4, "lilasClaro", 0, 1],
-  ["caveira", 109, 40, 2.6, "rosa", 12],
-  ["asterisco", 117, 53, 2.8, "ouro", 0, 1],
-  ["brilho", -16, 13, 4.2, "rosa", 0, 1],
-  ["estrela", -10, 30, 5.4, "ouro", -10],
-  ["estrela", -13, 52, 9, "lilas", 8, 1],
-  ["asterisco", -3.5, 69, 2.8, "ouro", 0],
-  ["brilho", -16, 79, 3.8, "lilasClaro", 0, 1],
-  ["estrela", -9, 95, 6.6, "acento", 16],
-  ["brilho", 4, 114, 4.4, "rosa", 0, 1],
-  ["asterisco", 19, 108, 3, "ouro", 0, 1],
-  ["estrela", 34, 112, 5, "ouro", -14, 1],
-  ["caveira", 47.5, 108.5, 2.5, "rosa", 10],
+  ["lua", -6, -6, 12, "creme", -15],
+  ["brilho", 14, -10, 3.6, "rosa", 0, 1],
+  ["estrela", 26, -5, 6.5, "acento", -8, 1],
+  ["flor", 42, -6, 3.2, "ouro", 0, 1],
+  ["brilho", 56, -9, 3.4, "lilasClaro", 0, 1],
+  ["estrela", 73, -7, 7, "ouro", 10],
+  ["estrela", 97, -3, 11, "magenta", -10, 1],
+  ["brilho", 114, -14, 3.2, "acento", 0, 1],
+  ["estrela", 108, 22, 6.5, "ouro", 12, 1],
+  ["brilho", 116, 38, 3.2, "lilasClaro", 0, 1],
+  ["brilho", -12, 24, 3.6, "acento", 0, 1],
+  ["brilho", -3, 37, 2.8, "rosa", 0],
+  ["estrela", -11, 57, 10, "magenta", 8, 1],
+  ["flor", -9, 80, 3.2, "ouro", 0, 1],
+  ["estrela", -8, 100, 7, "acento", -12],
+  ["brilho", 7, 113, 3.2, "rosa", 0, 1],
+  ["flor", 23, 106, 3, "ouro", 0],
+  ["brilho", 36, 114, 3.2, "acento", 0, 1],
+  ["brilho", 48, 106, 2.8, "lilasClaro", 0, 1],
 ].map(([peca, x, y, tam, cor, giro, pisca], i) => ({
   peca,
   x,
@@ -1271,31 +1282,31 @@ const DIABRETE = {
 };
 const DEITADA = "translate(76 90) rotate(-18) scale(0.95)";
 
-// A cama, de trás para a frente: o estrado, o travesseiro, o rabinho
-// (que nasce debaixo do cobertor e escapa pela ponta), a cabeça e o
-// cobertor até o queixo. O cobertor CAI por cima da beira da cama, com a
-// barra clara e a dobra branca do lençol perto do rosto: a primeira
-// versão era um morro liso com bolinhas, e no vermelho padrão lia como
-// uma joaninha.
+// A caminha, de trás para a frente: o rabinho (que nasce lá dentro e
+// escapa pela ponta), o travesseiro, a cabeça, o cobertor com a patinha
+// segurando a beira, e a frente da caminha, que esconde o corpo. É a
+// banheira da referência vista de lado: a borda de cima quase reta, as
+// duas pontas levantando — a da cabeça mais alta — e o fundo redondo.
 const QUARTO = {
-  estrado:
-    "M 62 107.5 H 116.5 Q 120.5 107.5 120.5 111.5 V 115 Q 120.5 119 116.5 119 H 62 Q 58 119 58 115 V 111.5 Q 58 107.5 62 107.5 Z",
-  pes: "M 62 119 h 4 v 3 h -4 Z M 112.5 119 h 4 v 3 h -4 Z",
-  travesseiro:
-    "M 58 104.5 C 57.5 99 62 97 70 97 C 78 97 83.5 98.5 83.5 103.5 C 83.5 108.5 78 110.5 70 110.5 C 62 110.5 58.5 109 58 104.5 Z",
   rabo: "M 115 103 C 120 102 123.5 98 121.5 91.5",
   pontaDoRabo: "M 120.4 87.6 L 124 90.6 L 119.5 92.1 Z",
+  // o travesseiro é grande e sai pela esquerda da cabeça, acima da borda
+  // da caminha: menor, ele sumia atrás da cabeça, e na referência ele é
+  // metade do que se vê da cama
+  travesseiro:
+    "M 52.5 97.5 C 51.8 91.2 57.5 88.4 65.5 88.8 C 73.5 89.2 81.2 91.4 81.6 96.6 C 82 101.8 75.8 104.2 66.8 104.2 C 57.8 104.2 53.1 102.4 52.5 97.5 Z",
   cobertor:
-    "M 79.5 102 C 87 98 95 96 103 96 C 110 96 113.5 93.5 117.5 96.5 C 120.5 98.8 121.5 102 121.3 106 L 121 115 C 111 117.5 101 115.5 91 117.3 C 86.5 118 82.5 117 80 115.5 Z",
-  barra:
-    "M 121.1 111.6 C 111 114.1 101 112.1 91 113.9 C 86.5 114.6 82.5 113.6 79.9 112.1 L 80 115.5 C 82.5 117 86.5 118 91 117.3 C 101 115.5 111 117.5 121 115 Z",
-  dobra:
-    "M 79.5 102 C 82 100.6 84.5 99.5 87.5 98.5 C 85.8 102.5 85.3 108 85.8 117.6 C 83.6 117.5 81.7 116.7 80 115.5 Z",
-  // a caveira estampada: [x, y, tamanho, giro]
-  estampa: [
-    [101.5, 105, 2.6, -8],
-    [114.5, 102.5, 1.7, 12],
-  ],
+    "M 80 108 C 80 102 83 98.5 90 97 C 97 95.5 104 95.8 108 94.3 C 113 92.5 118.5 95 120.8 99.5 L 121 108 Z",
+  // a patinha de quem dorme, segurando a beira do cobertor
+  patinha:
+    "M 85.6 100.8 C 85 97.8 87.4 96.2 89.9 96.7 C 92.4 97.2 93 99.9 91.8 101.3 C 90.2 102.8 86.6 102.6 85.6 100.8 Z",
+  dedos: "M 88 96.9 Q 88.3 98.3 87.7 99.3 M 90.3 97.2 Q 90.5 98.5 90 99.5",
+  caminha:
+    "M 57 99.5 C 60.5 99 62.5 102.5 66 103.2 C 80 104.6 104 104.6 117 103.2 C 120 102.6 121.5 100 123.5 100.5 C 124.5 108 121 121 108 121.5 H 71 C 60 121 56 112 57 99.5 Z",
+  // a borda clara logo abaixo do beiral, e o reflexo no bojo
+  borda:
+    "M 59.8 102.3 C 62 103.6 64 104.6 67 105.1 C 80 106.5 104 106.5 117 105.1 C 119 104.8 120.6 103.9 121.8 103",
+  reflexo: [69, 112.5, 3.4, 1.4],
 };
 
 // O "Zzz": [x, y, altura, giro]. Um Z cheio, de barras grossas, cresce
@@ -2153,12 +2164,13 @@ const ARTE = {
   },
 
   // ---------- 11. Soneca ----------
-  // O céu de dormir e alguém no quentinho — ver "o quarto" lá em cima.
-  // `comPresente` é quem OLHA ter a cortesia `soneca` (o `MolduraArte` lê da
-  // loja): com ela, a cabeça no travesseiro é a da Kuromi; sem ela, a do
-  // diabrete. Enquanto o pedaço da Kuromi desce, o travesseiro fica vazio
-  // — um instante de cama arrumada é melhor que um diabrete piscando
-  // antes dela para quem a escolheu.
+  // O céu de dormir e alguém no quentinho, peça por peça da referência do
+  // Steam — ver "o quarto" lá em cima. `comPresente` é quem OLHA ter a
+  // cortesia `soneca` (o `MolduraArte` lê da loja): com ela, a cabeça no
+  // travesseiro é a da Kuromi; sem ela, a do diabrete. Enquanto o pedaço
+  // da Kuromi desce, o travesseiro fica vazio — um instante de cama
+  // arrumada é melhor que um diabrete piscando antes dela para quem a
+  // escolheu.
   //
   // O filtro `-adesivo` faz o contorno branco da referência: engorda a
   // silhueta do quarto inteiro e pinta de branco por trás. É ele que
@@ -2231,13 +2243,11 @@ const ARTE = {
                   keySplines="0.45 0 0.55 1;0.45 0 0.55 1"
                 />
               )}
-              {p.peca === "caveira" ? (
-                caveira(0, 0, p.tam, 0, p.cor)
-              ) : p.peca === "asterisco" ? (
+              {p.peca === "flor" ? (
                 <>
-                  <path d={asterisco(p.tam)} fill="none" {...contorno} strokeWidth="2.6" />
+                  <path d={flor(p.tam)} fill="none" {...contorno} strokeWidth="2.6" />
                   <path
-                    d={asterisco(p.tam)}
+                    d={flor(p.tam)}
                     fill="none"
                     stroke={p.cor}
                     strokeWidth="1.2"
@@ -2258,9 +2268,6 @@ const ARTE = {
 
         {/* o quarto, com o contorno branco de adesivo */}
         <g filter={`url(#${idFiltro}-adesivo)`}>
-          <path d={QUARTO.pes} fill={C.capuz} {...contorno} strokeWidth="1" />
-          <path d={QUARTO.estrado} fill={C.capuz} {...contorno} strokeWidth="1.1" />
-          <path d={QUARTO.travesseiro} fill={C.lilas} {...contorno} strokeWidth="1.1" />
           <g>
             {vivo && (
               <animateTransform
@@ -2276,6 +2283,7 @@ const ARTE = {
             <path d={QUARTO.rabo} fill="none" stroke={C.capuz} strokeWidth="1.6" />
             <path d={QUARTO.pontaDoRabo} fill={C.capuz} {...contorno} strokeWidth="1" />
           </g>
+          <path d={QUARTO.travesseiro} fill={C.travesseiro} {...contorno} strokeWidth="1.1" />
           <g>
             {vivo && (
               <animateTransform
@@ -2307,25 +2315,48 @@ const ARTE = {
               )}
             </g>
           </g>
-          {/* o cobertor sobe e desce a partir da beira de baixo */}
-          <g transform="translate(0 112)">
+          {/* o cobertor sobe e desce a partir da borda da caminha */}
+          <g transform="translate(0 105)">
             <g>
               {vivo && (
                 <animateTransform
                   attributeName="transform"
                   type="scale"
-                  values="1 1;1.01 1.07;1 1"
+                  values="1 1;1.01 1.08;1 1"
                   {...folego}
                 />
               )}
-              <g transform="translate(0 -112)">
-                <path d={QUARTO.cobertor} fill={C.acento} {...contorno} strokeWidth="1.1" />
-                <path d={QUARTO.barra} fill={C.barra} {...contorno} strokeWidth="0.8" />
-                <path d={QUARTO.dobra} fill="#fff" {...contorno} strokeWidth="1" />
-                {QUARTO.estampa.map(([x, y, s, giro]) => caveira(x, y, s, giro, C.rosa, x))}
+              <g transform="translate(0 -105)">
+                <path d={QUARTO.cobertor} fill={C.claro} {...contorno} strokeWidth="1.1" />
+                {/* a patinha: branca na Kuromi, da cor da pele no diabrete */}
+                <path
+                  d={QUARTO.patinha}
+                  fill={comPresente ? "#fff" : C.pele}
+                  {...contorno}
+                  strokeWidth="1"
+                />
+                <path d={QUARTO.dedos} fill="none" {...contorno} strokeWidth="0.6" />
               </g>
             </g>
           </g>
+          {/* a frente da caminha, que esconde o corpo */}
+          <path d={QUARTO.caminha} fill={C.acento} {...contorno} strokeWidth="1.2" />
+          <path
+            d={QUARTO.borda}
+            fill="none"
+            stroke={C.claro}
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <ellipse
+            cx={QUARTO.reflexo[0]}
+            cy={QUARTO.reflexo[1]}
+            rx={QUARTO.reflexo[2]}
+            ry={QUARTO.reflexo[3]}
+            transform={`rotate(-20 ${QUARTO.reflexo[0]} ${QUARTO.reflexo[1]})`}
+            fill="#fff"
+            opacity="0.55"
+          />
         </g>
 
         {/* o Zzz */}

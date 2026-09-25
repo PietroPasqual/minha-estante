@@ -16,18 +16,41 @@
 // transformação. O capuz é uma forma só com as duas orelhas; o rosto é a
 // gota branca por cima, com a ponta para cima no meio da testa — o "bico"
 // do capuz que é a cara da Kuromi.
+//
+// ---------- as passadas, pelas referências ----------
+// A primeira versão tinha orelhas de régua (duas retas até a ponta) e um
+// capuz chapado. Depois o dono mandou uma página de Kuromis oficiais, e
+// lado a lado com elas o que faltava era proporção:
+//
+//   a orelha é uma aba de quatro lados: a borda de dentro sobe curva do
+//     alto da cabeça até a ponta; a de fora desce quase reta até uma
+//     QUINA que sai para fora da cabeça; e dali uma borda curta volta para
+//     o lado do capuz. É essa quina que faz a silhueta dela;
+//   as pontas bem altas e abertas, com a bolinha grande;
+//   a cabeça mais larga que alta, e o rosto largo, com o bico do capuz
+//     descendo até o meio da testa;
+//   a caveira GRANDE, perto de um terço da cabeça, logo acima do bico;
+//   um brilho claro no capuz e em cada bolinha, que é o que faz o preto
+//     ler como tecido, e não como buraco;
+//   dormindo, o olho fechado é um arco para baixo com os dois cílios do
+//     canto de fora.
 const KUROMI = {
   capuz:
-    "M -12.5 7 C -15.5 1 -15 -6 -11.5 -9.5 L -17.5 -21.5 Q -10 -17.5 -5 -13.5 Q 0 -15.5 5 -13.5 Q 10 -17.5 17.5 -21.5 L 11.5 -9.5 C 15 -6 15.5 1 12.5 7 Q 0 13 -12.5 7 Z",
+    "M -13 9 C -16.2 4 -16.4 -1 -14.6 -4.6 L -18.8 -7.4 L -20 -24.5 C -15 -21 -9.6 -16.6 -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6 C 9.6 -16.6 15 -21 20 -24.5 L 18.8 -7.4 L 14.6 -4.6 C 16.4 -1 16.2 4 13 9 Q 0 15.5 -13 9 Z",
+  // o brilho: um risco claro na curva de cima à esquerda do capuz, e um
+  // em cada orelha
+  brilho:
+    "M -11.8 -4.8 C -12 -8.4 -9.8 -11.4 -6.8 -12.4 M -17.8 -20.2 L -17 -10.6 M 16.2 -17.6 L 16.8 -11",
   rosto:
-    "M -12 3 C -13 -4.5 -6 -6.5 0 -3 C 6 -6.5 13 -4.5 12 3 C 11.5 10.5 5.5 13.5 0 13.5 C -5.5 13.5 -11.5 10.5 -12 3 Z",
-  // dormindo: o olho fechado é um arco para baixo, e o cílio da Kuromi
-  // sai do canto de fora
-  olhos: "M -7.8 2 Q -5.3 4.6 -2.8 2 M -7.8 2 L -9.6 0.8 M 7.8 2 Q 5.3 4.6 2.8 2 M 7.8 2 L 9.6 0.8",
-  boca: "M -1.6 7.6 Q 0 9.2 1.6 7.6",
+    "M -13 3.4 C -14 -5.2 -6.2 -7.6 0 -3 C 6.2 -7.6 14 -5.2 13 3.4 C 12.6 11.4 6 14.4 0 14.4 C -6 14.4 -12.6 11.4 -13 3.4 Z",
+  // dormindo: o olho fechado é um arco para baixo, e os dois cílios da
+  // Kuromi saem do canto de fora
+  olhos:
+    "M -8.8 2.6 Q -5.8 5.6 -2.8 2.6 M -8.8 2.6 L -10.8 1.5 M -8.4 3.7 L -10.4 3.7 M 8.8 2.6 Q 5.8 5.6 2.8 2.6 M 8.8 2.6 L 10.8 1.5 M 8.4 3.7 L 10.4 3.7",
+  boca: "M -1.7 8.4 Q 0 10 1.7 8.4",
   pontas: [
-    [-17.5, -21.5],
-    [17.5, -21.5],
+    [-20, -24.5],
+    [20, -24.5],
   ],
 };
 
@@ -47,17 +70,27 @@ export default function CabecaDePresente({ cor, contorno, caveira }) {
     <g data-quem="kuromi">
       <path d={KUROMI.capuz} fill={cor.capuz} {...contorno} strokeWidth="1.2" />
       {KUROMI.pontas.map(([x, y]) => (
-        <circle key={x} cx={x} cy={y} r="2.5" fill={cor.capuz} {...contorno} strokeWidth="1.1" />
+        <g key={x}>
+          <circle cx={x} cy={y} r="2.9" fill={cor.capuz} {...contorno} strokeWidth="1.1" />
+          <circle cx={x - 0.9} cy={y - 0.9} r="0.8" fill={cor.brilhoDoCapuz} />
+        </g>
       ))}
-      {caveira(0, -9, 2.7, 0, cor.rosa)}
+      <path
+        d={KUROMI.brilho}
+        fill="none"
+        stroke={cor.brilhoDoCapuz}
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+      {caveira(0, -8.6, 3.7, 0, cor.rosa)}
       <path d={KUROMI.rosto} fill="#fff" {...contorno} strokeWidth="1.1" />
       <g fill={cor.rosa} opacity="0.75">
-        <ellipse cx="-7.3" cy="6.4" rx="1.9" ry="1.1" />
-        <ellipse cx="7.3" cy="6.4" rx="1.9" ry="1.1" />
+        <ellipse cx="-8" cy="7" rx="2.2" ry="1.25" />
+        <ellipse cx="8" cy="7" rx="2.2" ry="1.25" />
       </g>
-      <path d={KUROMI.olhos} fill="none" {...contorno} strokeWidth="1.1" />
-      <ellipse cx="0" cy="5.6" rx="1.2" ry="0.85" fill={cor.rosa} {...contorno} strokeWidth="0.5" />
-      <path d={KUROMI.boca} fill="none" {...contorno} strokeWidth="0.8" />
+      <path d={KUROMI.olhos} fill="none" {...contorno} strokeWidth="1.2" />
+      <ellipse cx="0" cy="6.2" rx="1.3" ry="0.9" fill={cor.rosa} {...contorno} strokeWidth="0.5" />
+      <path d={KUROMI.boca} fill="none" {...contorno} strokeWidth="0.85" />
     </g>
   );
 }

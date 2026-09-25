@@ -36,7 +36,6 @@ trinta e três seções para descobrir o que sobrou.
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
-| **Rodar o `moldura-soneca.sql` e ceder a Soneca à sua conta** | você (editor do painel) | [41](#41-a-moldura-soneca-espera-o-moldura-sonecasql-e-a-cortesia) — sem os dois passos ninguém vê a moldura |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -3006,7 +3005,27 @@ Duas coisas que só a renderização mostrou:
 
 ---
 
-## 41. A moldura Soneca espera o `moldura-soneca.sql` e a cortesia
+## 41. ~~A moldura Soneca espera o `moldura-soneca.sql` e a cortesia~~ — RODADO em 25/09/2026
+
+**Rodado por você no painel, em 25/09/2026**, os dois passos numa colada
+só (a lista nova e a cortesia para a sua conta). A conferência veio com
+as duas colunas verdadeiras:
+
+```
+soneca_aceita | alguem_tem
+--------------+-----------
+true          | true
+```
+
+No mesmo dia, a seu pedido, a cortesia foi cedida a **mais uma conta**
+(pelo conector do Supabase, com o `insert` do passo 2). O e-mail não
+entra neste arquivo: quem tem a Soneca se confere no painel, com
+`select user_id from public.molduras_cedidas where moldura = 'soneca'`.
+Quem tem a cortesia vê a Kuromi — no próprio avatar e no de quem mais
+usar a Soneca.
+
+O registro abaixo fica como estava antes de rodar.
+
 
 **Uma moldura nova, a décima primeira, que só vem de presente.** Você
 mandou a moldura de dormir do Points Shop do Steam (o céu de lua e
