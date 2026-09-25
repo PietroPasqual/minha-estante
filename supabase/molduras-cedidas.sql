@@ -10,7 +10,7 @@
 --  ou a sequência de leitura da pessoa ainda a justificam (ver
 --  `app-react/src/lib/molduras.js` e a seção 3 do `perfil-fase-2.sql`).
 --  Não existia jeito de dar uma moldura a alguém — nem à conta de
---  testes do dono, que precisa ver as dez no avatar para conferir a
+--  testes do dono, que precisa ver todas no avatar para conferir a
 --  aparência. Inventar obras e leituras para disparar as conquistas
 --  sujaria as estatísticas da conta e o "Em alta".
 --
@@ -29,13 +29,14 @@
 --  "posso usar esta?".
 --
 --  ---------- para ceder (no SQL Editor do painel) ----------
---  As dez, para uma conta:
+--  Todas, para uma conta:
 --
 --    insert into public.molduras_cedidas (user_id, moldura)
 --    select u.id, m.id
 --      from auth.users u
 --     cross join unnest(array['anel','anel-duplo','pontilhada','tracejada',
---       'serrilha','brilho','cantos','chama','orelhas','sombra']) as m(id)
+--       'serrilha','brilho','cantos','chama','orelhas','sombra',
+--       'soneca']) as m(id)
 --     where lower(u.email) = lower('conta@exemplo.com')
 --    on conflict do nothing;
 --

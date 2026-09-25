@@ -61,9 +61,25 @@ afterEach(cleanup);
 // não sabe que existe. As oito aparecem; a trancada vem apagada, com o
 // cadeado e o quanto falta.
 describe("as oito aparecem, liberadas ou não", () => {
-  it("a grade mostra todas", () => {
+  it("a grade mostra todas as que se ganham", () => {
     montar();
-    for (const m of MOLDURAS) expect(opcao(m.nome)).toBeTruthy();
+    for (const m of MOLDURAS.filter((m) => !m.requisito.cortesia)) {
+      expect(opcao(m.nome)).toBeTruthy();
+    }
+  });
+
+  // ---------- menos a de presente ----------
+  // A Soneca não se conquista (ver lib/molduras.js): trancada na grade,
+  // ela seria um convite para algo que não há como ganhar.
+  it("a de presente não aparece para quem não a ganhou", () => {
+    montar();
+    const nomes = [...document.querySelectorAll(".moldura-nome")].map((n) => n.textContent);
+    expect(nomes).not.toContain("Soneca");
+  });
+
+  it("e aparece, liberada, para quem ganhou", () => {
+    montar({ obras: [], cedidas: ["soneca"] });
+    expect(opcao("Soneca").disabled).toBe(false);
   });
 
   it("a trancada é um botão desativado", () => {
@@ -143,6 +159,18 @@ describe("banco sem a migração", () => {
     await waitFor(() => expect(useStore.getState().perfil.moldura).toBeNull());
   });
 
+  // A Soneca chegou depois: com a coluna no lugar e a lista velha no
+  // banco, quem recusa é o CHECK — e o arquivo que falta é outro.
+  it("a moldura nova aponta a migração dela", async () => {
+    salvarAparencia.mockRejectedValue({
+      code: "23514",
+      message: 'new row for relation "perfis" violates check constraint "perfis_moldura_valida"',
+    });
+    montar({ cedidas: ["soneca"] });
+    fireEvent.click(opcao("Soneca"));
+    await waitFor(() => expect(toast()).toContain("supabase/moldura-soneca.sql"));
+  });
+
   it("erro comum não culpa a migração", async () => {
     salvarAparencia.mockRejectedValue(new Error("rede caiu"));
     montar();
@@ -162,7 +190,7 @@ describe("a moldura cedida pelo painel", () => {
     expect(opcao("Sombra").disabled).toBe(true);
   });
 
-  it("com as dez cedidas, nenhuma fica trancada", () => {
+  it("com todas cedidas, nenhuma fica trancada", () => {
     montar({ obras: [], cedidas: MOLDURAS.map((m) => m.id) });
     for (const m of MOLDURAS) expect(opcao(m.nome).disabled).toBe(false);
   });

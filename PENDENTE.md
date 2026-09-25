@@ -3002,3 +3002,83 @@ Duas coisas que só a renderização mostrou:
    como um segundo número atrás do primeiro. A tela usa 4px sobre ~48px
    (~8%), e é essa a proporção que continua sendo sombra na escala do
    cartão — `SOMBRA_TEXTO = 9` sobre 112px.
+
+---
+
+## 41. ~~A moldura Soneca espera o `moldura-soneca.sql` e a cortesia~~ — RODADO em 25/09/2026
+
+**Rodado por você no painel, em 25/09/2026**, os dois passos numa colada
+só (a lista nova e a cortesia para a sua conta). A conferência veio com
+as duas colunas verdadeiras:
+
+```
+soneca_aceita | alguem_tem
+--------------+-----------
+true          | true
+```
+
+No mesmo dia, a seu pedido, a cortesia foi cedida a **mais uma conta**
+(pelo conector do Supabase, com o `insert` do passo 2). O e-mail não
+entra neste arquivo: quem tem a Soneca se confere no painel, com
+`select user_id from public.molduras_cedidas where moldura = 'soneca'`.
+Quem tem a cortesia vê a Kuromi — no próprio avatar e no de quem mais
+usar a Soneca.
+
+O registro abaixo fica como estava antes de rodar.
+
+
+**Uma moldura nova, a décima primeira, que só vem de presente.** Você
+mandou a moldura de dormir do Points Shop do Steam (o céu de lua e
+estrelas, com quem dorme no canto) e a Kuromi, e pediu ela dormindo
+nela, no quentinho. Depois, por ser personagem registrada da Sanrio,
+pediu que só você a visse. Ficou assim:
+
+| | o quê |
+|---|---|
+| **id neutro** | `soneca` — é o que o banco guarda e o que a API devolve a quem visita; "kuromi" não aparece em lugar nenhum fora do seu aparelho |
+| **só de presente** | não se ganha por conquista nem sequência; só aparece na grade, e só pode ser escolhida, por quem a recebeu em `molduras_cedidas` |
+| **quem dorme depende de quem olha** | quem tem a cortesia vê a Kuromi; amigos, feed, link público e quem saiu da conta veem um diabrete original na mesma cama |
+| **o desenho dela é baixado à parte** | `CabecaDePresente.jsx`, por `lazy()`: o navegador de quem não tem a cortesia nunca pede esse pedaço |
+
+O desenho está em `MolduraArte.jsx` ("o quarto").
+
+**Dois passos, os dois seus, no editor SQL do painel:**
+
+1. a lista fechada da `moldura_valida`, com a Soneca:
+
+   ```bash
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/moldura-soneca.sql
+   ```
+
+   É um `create or replace` da função: não apaga dado, roda duas vezes
+   sem reclamar e mantém os grants.
+
+2. a cortesia para a sua conta — o `insert` está no fim do mesmo
+   arquivo, comentado, esperando o seu e-mail. Sem ele a Soneca não
+   aparece para ninguém.
+
+Para conferir, as duas colunas têm de sair `t`:
+
+```sql
+select public.moldura_valida('soneca') as soneca_aceita,
+       exists (select 1 from public.molduras_cedidas
+                where moldura = 'soneca') as alguem_tem;
+```
+
+### 41.1 Se ficar como está
+
+O app **não quebra**. Sem a cortesia, ninguém vê a Soneca na grade. Com a
+cortesia e sem a lista nova, escolhê-la mostra "Esta moldura precisa da
+migração do banco (supabase/moldura-soneca.sql)" — o CHECK
+`perfis_moldura_valida` recusa com 23514, e o `MolduraCard` reconhece o
+nome dele — e a escolha volta ao que era.
+
+### 41.2 O que isto não impede
+
+O banco guarda a ESCOLHA e não confere a cortesia, como em todas as
+outras molduras. Alguém que escreva `moldura = 'soneca'` direto pela API
+não vê nada no próprio app (a Soneca não está liberada para ele), e quem
+o visita vê o diabrete. Você, com a cortesia, veria a Kuromi em volta da
+foto dessa pessoa — na sua tela, só. Travar isso no banco pediria um
+gatilho que consulta `molduras_cedidas` a cada gravação, e o ganho não
+paga o custo.
