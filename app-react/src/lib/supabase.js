@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { criarFetchQueRenova } from "./sessaoRecusada";
 
 // ---------- Cliente do Supabase ----------
 // As credenciais vêm do ambiente: arquivo .env aqui, painel da
@@ -38,9 +39,22 @@ if (semCredenciais) {
   );
 }
 
+// ---------- o 401 de um token que o aparelho acha válido ----------
+// Todo pedido do app (tabelas, funções, fotos) passa por este fetch. Um
+// 401 com token de usuário renova a sessão uma vez e repete o pedido —
+// ver lib/sessaoRecusada.js, e o relógio atrasado que o motivou.
+// `sb` só é lido quando um 401 chega, bem depois de este módulo carregar.
+const fetchQueRenova = criarFetchQueRenova({
+  renovar: async () => {
+    const { data, error } = await sb.auth.refreshSession();
+    return error ? null : (data?.session?.access_token ?? null);
+  },
+});
+
 // O endereço de reserva não existe: as chamadas falham como falha de
 // rede, que é o caminho que o app já trata.
 export const sb = createClient(
   URL || "https://sem-credenciais.invalid",
-  CHAVE || "sem-credenciais"
+  CHAVE || "sem-credenciais",
+  { global: { fetch: fetchQueRenova } }
 );
