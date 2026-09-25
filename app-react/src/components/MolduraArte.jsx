@@ -1305,57 +1305,173 @@ const DIABRETE = {
   bocaAberta: [0, 8.2, 1.4, 1.6],
 };
 
-// ---------- o quarto, medido na referência ----------
-// Tudo em coordenadas da foto, como o céu. Na referência a cabeça tem
-// orelhinhas de urso, e as orelhas altas da Kuromi batiam no Zzz: a
-// primeira tentativa desceu o quarto inteiro seis unidades, e na
-// sobreposição com a referência ele ficou grande e fora do lugar. Agora
-// o quarto desce só um pouco (QUARTO_NO_CANTO), a cabeça é um quarto
-// menor, e os Z sobem.
+// ---------- o quarto ----------
+// Tudo em coordenadas da foto, como o céu, e o quarto inteiro puxado um
+// pouco para o canto (QUARTO_NO_CANTO).
+//
+// ---------- a terceira cama, e a que olha a referência de perto ----------
+// As duas anteriores o dono achou feias, e a referência ampliada mostrava
+// por quê:
+//
+//   o travesseiro dela é um TRAVESSEIRO — retangular, de lados um pouco
+//     afundados e quatro pontas fofas, inclinado atrás da cabeça. O nosso
+//     era uma forma embolotada;
+//   a cabeça dela está DEITADA de lado, com a bochecha no travesseiro. A
+//     nossa estava em pé demais e grande demais: parecia sentada atrás da
+//     cama;
+//   a cama dela é um morro fofo — o edredom sobe onde está o corpo e
+//     desce até o queixo —, com a frente grossa e as pontas redondas (a
+//     forma que o dono riscou em vermelho). A nossa era uma caixa de tampa
+//     reta.
 const QUARTO_NO_CANTO = "translate(1 2.5)";
-// A cabeça: o centro dela na referência, inclinada no travesseiro. Mais
-// inclinada que a da referência (24°, e não 15°): assim a orelha direita
-// da Kuromi deita para o lado e deixa o alto da cabeça para os Z.
-const DEITADA = "translate(92.5 75) rotate(24) scale(0.76)";
+// ---------- a cabeça e o travesseiro, medidos na referência ----------
+// Na primeira passada eles ficaram "fora": o travesseiro alto demais e
+// quase reto, sobrando para o lado, e a cabeça deslocada para a direita,
+// solta da cama. Medidos pela mesma grade da cama:
+//
+//   a cabeça tem o centro em (92.4, 74.5) e o queixo exatamente na borda
+//     de cima da cama; deitada a 26°, a orelha direita da Kuromi deita
+//     sobre o travesseiro e a esquerda fica de pé;
+//   o travesseiro é FINO e comprido (35 por 13), inclinado a 20°: a quina
+//     de cima à esquerda aparece em (74, 68), logo acima da cama; a de
+//     baixo à esquerda some atrás do edredom; e as duas da direita saem do
+//     outro lado da cabeça.
+const DEITADA = "translate(92.4 74.5) rotate(26) scale(0.74)";
+// O travesseiro: [comprimento, altura], e onde ele fica, inclinado
+const TRAVESSEIRO = { medida: [35.3, 13], lugar: "translate(88.8 80.1) rotate(20)" };
+
+/**
+ * Um travesseiro de verdade, em (0,0): um retângulo de lados um pouco
+ * afundados e quatro pontas fofas, que passam um tico da quina — é a
+ * ponta que faz ele ler como travesseiro, e não como almofada redonda.
+ * Devolve o contorno e a borda por onde a lua bate (a de cima e a da
+ * esquerda, antes de inclinar).
+ */
+function travesseiro(w, h) {
+  const [x, y] = [w / 2, h / 2];
+  const r = Math.min(w, h) * 0.22;
+  const p = h * 0.13;
+  const q = r * 0.3;
+  const n = (v) => r1(v);
+  const d = [
+    `M ${n(-x + r)} ${n(-y)}`,
+    `Q 0 ${n(-y + p)} ${n(x - r)} ${n(-y)}`,
+    `Q ${n(x + q)} ${n(-y - q)} ${n(x)} ${n(-y + r)}`,
+    `Q ${n(x - p)} 0 ${n(x)} ${n(y - r)}`,
+    `Q ${n(x + q)} ${n(y + q)} ${n(x - r)} ${n(y)}`,
+    `Q 0 ${n(y - p)} ${n(-x + r)} ${n(y)}`,
+    `Q ${n(-x - q)} ${n(y + q)} ${n(-x)} ${n(y - r)}`,
+    `Q ${n(-x + p)} 0 ${n(-x)} ${n(-y + r)}`,
+    `Q ${n(-x - q)} ${n(-y - q)} ${n(-x + r)} ${n(-y)} Z`,
+  ].join(" ");
+  const luz = [
+    `M ${n(-x)} ${n(y - r)}`,
+    `Q ${n(-x + p)} 0 ${n(-x)} ${n(-y + r)}`,
+    `Q ${n(-x - q)} ${n(-y - q)} ${n(-x + r)} ${n(-y)}`,
+    `Q ${n(-x * 0.4)} ${n(-y + p * 0.7)} 0 ${n(-y + p * 0.95)}`,
+  ].join(" ");
+  return { d, luz };
+}
+const FORMA_DO_TRAVESSEIRO = travesseiro(...TRAVESSEIRO.medida);
+
+// ---------- a cama, DECALCADA da referência ----------
+// Três tentativas de desenhar a cama de olho não agradaram o dono. Esta é
+// decalcada: a referência foi ampliada com uma grade por cima, e os
+// pontos do contorno e da costura foram lidos um a um e levados para cá
+// com a mesma conta do céu. A cama é uma almofada vista pela quina: o
+// arco grande de cima (o topo em ~(77, 80)), descendo à direita por trás
+// da cabeça; o lado direito quase reto e estufado; as duas bordas de
+// baixo descendo até uma quina macia no meio; e a costura, fina e clara,
+// separando o tampo das duas faces da frente.
+//
+// As curvas passam pelos pontos (Catmull-Rom), e as faces são montadas
+// com os mesmos trechos — o tampo e as frentes encostam sem fresta.
+/** Os `C` de uma curva que passa por todos os pontos, do primeiro ao último. */
+function curvaPor(pts) {
+  let d = "";
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [p0, p1, p2, p3] = [
+      pts[Math.max(0, i - 1)],
+      pts[i],
+      pts[i + 1],
+      pts[Math.min(pts.length - 1, i + 2)],
+    ];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C ${r1(c1[0])} ${r1(c1[1])} ${r1(c2[0])} ${r1(c2[1])} ${r1(p2[0])} ${r1(p2[1])}`;
+  }
+  return d;
+}
+const de = ([x, y]) => `M ${x} ${y}`;
+const aoContrario = (pts) => [...pts].reverse();
+// a borda de cima: da ponta esquerda da costura, pelo arco, até a direita
+const BORDA_DE_CIMA = [
+  [61.9, 89.6],
+  [62.6, 86.2],
+  [64.9, 83.3],
+  [68.4, 81.3],
+  [72.5, 80.3],
+  [76.8, 80],
+  [81, 80.3],
+  [85.8, 81.3],
+  [90.8, 83.5],
+  [94.9, 86.6],
+  [97.4, 89.7],
+  [98.9, 93.2],
+];
+// a costura: da esquerda até a quina, e da quina até a direita
+const QUINA = [81.3, 99.1];
+const COSTURA_ESQUERDA = [[61.9, 89.6], [67, 92.8], [72.8, 95.6], [77.5, 97.7], QUINA];
+const COSTURA_DIREITA = [QUINA, [86, 97.7], [90.3, 96.1], [94.8, 94.6], [98.9, 93.2]];
+// as bordas de baixo: da direita até o fundo, e do fundo até a esquerda
+const FUNDO = [81.3, 106.4];
+const BORDA_DE_BAIXO_DIREITA = [
+  [98.9, 93.2],
+  [99.4, 97.9],
+  [98.2, 101.6],
+  [95.8, 104],
+  [92, 105.2],
+  [88.5, 105.8],
+  [84.8, 106.3],
+  FUNDO,
+];
+const BORDA_DE_BAIXO_ESQUERDA = [
+  FUNDO,
+  [77.8, 106],
+  [74.6, 105.2],
+  [71.4, 104.1],
+  [68.6, 102.8],
+  [66.2, 101.3],
+  [64.4, 99.8],
+  [62.9, 98],
+  [61.9, 96.7],
+  [61.1, 94.4],
+  [61.2, 91.8],
+  [61.9, 89.6],
+];
+
 const QUARTO = {
-  // ---------- a forma que o dono desenhou por cima ----------
-  // Ele riscou em vermelho, sobre a imagem da versão anterior, a forma que
-  // queria, e os riscos foram levados para cá calibrando por dois pontos
-  // conhecidos (a caveira da testa e a quina de baixo da cama):
-  //
-  //   o travesseiro GRANDE, aparecendo dos dois lados da cabeça — à
-  //     esquerda ele sobe até perto do alto dela, à direita sai para fora
-  //     e desce até encontrar a cama;
-  //   a cama redonda como almofada: a ponta esquerda uma curva fofa e
-  //     cheia, a direita também, e a quina de baixo sem bico.
-  //
-  // O travesseiro, atrás da cabeça: uma almofada de cantos gordos
-  travesseiro:
-    "M 76 67.5 C 80 65.5 86 65.8 92 67.5 C 99 69.5 106 73 109.2 78 C 111.5 82 109.5 87.5 104 90.5 C 99 93 92 92.5 86 90.5 L 74 83.5 C 71.8 81.5 72.2 74.5 73.2 71.2 C 73.7 69.4 74.6 68.2 76 67.5 Z",
-  // a luz da lua no travesseiro: a curva de cima à esquerda da borda
-  luzDoTravesseiro: "M 73.4 80 C 72.4 76 72.8 72 74.4 69.2 C 76.5 66.6 81 65.6 86 66.2",
-  // a cama: o tampo fofo por cima, e a frente em duas faces divididas
-  // pela costura — com as pontas e o fundo arredondados
-  tampo:
-    "M 62.4 90.6 C 62.4 89.4 62.7 88.2 63.2 87.2 C 64.5 82.5 68.5 80.9 73 80.6 C 80 79.7 88.5 80.6 93.8 84.8 C 96.6 87 98.2 89.6 98.3 93 C 93 95.3 86 98 80.9 98.8 C 76 98 70 95 62.4 90.6 Z",
-  frenteEsquerda:
-    "M 62.4 90.6 C 70 95 76 98 80.9 98.8 L 80.9 106.3 C 76.5 106.2 71.5 103.6 67.6 100.9 C 63.6 98.2 61.6 94.2 61.9 91.2 Z",
-  frenteDireita:
-    "M 80.9 98.8 C 86 98 93 95.3 98.3 93 C 98.6 96.2 97.6 99.9 95.4 101.6 C 91.5 104.6 85.5 106.4 80.9 106.3 Z",
-  // o debrum claro onde o tampo encontra a frente, e a costura da quina
-  debrum: "M 62.9 91 C 70 95 76 98 80.9 98.9 C 86 98.1 93 95.4 97.9 93.3",
-  costura: "M 80.9 99.4 V 105.8",
-  // o ponto de onde a cama incha no quadro B: o meio do fundo
-  fundo: [80.9, 106.3],
+  tampo: `${de(BORDA_DE_CIMA[0])}${curvaPor(BORDA_DE_CIMA)}${curvaPor(aoContrario(COSTURA_DIREITA))}${curvaPor(aoContrario(COSTURA_ESQUERDA))} Z`,
+  frenteEsquerda: `${de(COSTURA_ESQUERDA[0])}${curvaPor(COSTURA_ESQUERDA)} L ${FUNDO.join(" ")}${curvaPor(BORDA_DE_BAIXO_ESQUERDA)} Z`,
+  frenteDireita: `${de(QUINA)}${curvaPor(COSTURA_DIREITA)}${curvaPor(BORDA_DE_BAIXO_DIREITA)} Z`,
+  // o contorno de fora, azul-marinho, e as costuras por dentro, finas
+  contorno: `${de(BORDA_DE_CIMA[0])}${curvaPor(BORDA_DE_CIMA)}${curvaPor(BORDA_DE_BAIXO_DIREITA)}${curvaPor(BORDA_DE_BAIXO_ESQUERDA)} Z`,
+  costuras: `${de(COSTURA_ESQUERDA[0])}${curvaPor(COSTURA_ESQUERDA)}${curvaPor(COSTURA_DIREITA)} M ${QUINA.join(" ")} L ${FUNDO.join(" ")}`,
+  // o ponto de onde a cama incha no quadro B: o fundo
+  fundo: FUNDO,
   // ---------- a luz da lua é BRILHO, e não faixa ----------
-  // Na referência o amarelo é a lua batendo na borda da esquerda do pufe
+  // Na referência o amarelo é a lua batendo na borda da esquerda da cama
   // (e do travesseiro): uma luz que nasce no contorno e se desfaz no azul.
   // A primeira versão era um traço amarelo cheio ao lado da borda, e o
   // dono apontou o defeito: "tá parecendo um pedaço da cama". Agora o
   // caminho corre EM CIMA da borda, o traço é largo e borrado, e o recorte
   // (`-pufe`, `-travesseiro`) joga fora a metade de fora — sobra só o
   // brilho por dentro, com o contorno escuro redesenhado por cima.
-  luz: "M 81.5 80.3 C 79 80.1 76 80.2 73 80.6 C 68.5 80.9 64.5 82.5 63.2 87.2 C 62.1 89.6 61.6 94.2 63.6 98.2 C 64.8 99.6 66.2 100.4 67.6 100.9",
+  luz: `${de([83, 80.6])}${curvaPor([
+    [83, 80.6],
+    ...aoContrario(BORDA_DE_CIMA.slice(0, 7)),
+    ...aoContrario(BORDA_DE_BAIXO_ESQUERDA.slice(4, 11)),
+  ])}`,
 };
 
 // ---------- a animação, medida na gravação da original ----------
@@ -1370,25 +1486,25 @@ const QUARTO = {
 //             esquerda; a cabeça um pouco levantada e mais reta; a boca
 //             fechada.
 //
-// O céu e a cama não mudam. A tentativa anterior, feita sem a gravação,
+// O céu não muda. A tentativa anterior, feita sem a gravação,
 // mexia tudo devagar (estrelas piscando, lua balançando, Z flutuando), e
 // não era nada disso.
 //
-// Os Z: [x, y, altura, giro], nas posições medidas nos dois quadros e
-// subidas quatro unidades — as orelhas da Kuromi ocupam o lugar dos Z de
-// baixo da referência.
+// Os Z: [x, y, altura, giro], na diagonal medida nos dois quadros, a
+// partir do alto da cabeça — por cima da orelha direita da Kuromi, que
+// deita sobre o travesseiro.
 const CICLO = "2.4s";
 const ZZ_A = [
-  [98.9, 48.5, 6.8, -10],
-  [102.3, 58.1, 6.8, -10],
+  [100, 50, 6.4, -10],
+  [103.5, 59.5, 6.4, -10],
 ];
 const ZZ_B = [
-  [93.8, 44, 6.2, -12],
-  [99.6, 52, 6.2, -12],
-  [103.5, 59.8, 6.2, -12],
+  [95.5, 45.5, 6, -12],
+  [100.5, 53, 6, -12],
+  [104.5, 60.5, 6, -12],
 ];
 // o quadro B levanta e endireita a cabeça em volta do centro dela
-const CABECA_NO_B = { sobe: "0 -1", gira: "-3 92.5 75" };
+const CABECA_NO_B = { sobe: "0 -1", gira: "-3 92.4 74.5" };
 // e a cama respira junto: na gravação, o contorno inteiro dela se mexe
 // entre os dois quadros — no B ela incha um pouco, a partir do fundo
 const CAMA_NO_B = "1.03 1.05";
@@ -2322,8 +2438,9 @@ const ARTE = {
             <path d={QUARTO.frenteEsquerda} />
             <path d={QUARTO.frenteDireita} />
           </clipPath>
+          {/* este em coordenadas do próprio travesseiro, antes de inclinar */}
           <clipPath id={`${idFiltro}-travesseiro`}>
-            <path d={QUARTO.travesseiro} />
+            <path d={FORMA_DO_TRAVESSEIRO.d} />
           </clipPath>
         </defs>
 
@@ -2366,28 +2483,30 @@ const ARTE = {
         {/* o quarto, com a borda branca de adesivo */}
         <g transform={QUARTO_NO_CANTO}>
           <g filter={`url(#${idFiltro}-adesivo)`}>
-            <path d={QUARTO.travesseiro} fill={C.travesseiro} />
-            <g clipPath={`url(#${idFiltro}-travesseiro)`}>
+            <g transform={TRAVESSEIRO.lugar}>
+              <path d={FORMA_DO_TRAVESSEIRO.d} fill={C.travesseiro} />
+              <g clipPath={`url(#${idFiltro}-travesseiro)`}>
+                <path
+                  d={FORMA_DO_TRAVESSEIRO.luz}
+                  fill="none"
+                  stroke={C.amarelo}
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  filter={`url(#${idFiltro}-luar)`}
+                />
+              </g>
               <path
-                d={QUARTO.luzDoTravesseiro}
+                d={FORMA_DO_TRAVESSEIRO.d}
                 fill="none"
-                stroke={C.amarelo}
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                filter={`url(#${idFiltro}-luar)`}
+                stroke={C.frenteEscura}
+                strokeWidth="1"
+                strokeLinejoin="round"
               />
             </g>
-            <path
-              d={QUARTO.travesseiro}
-              fill="none"
-              stroke={C.frenteEscura}
-              strokeWidth="1"
-              strokeLinejoin="round"
-            />
             <g>
               {trocaDe("translate", `0 0;${CABECA_NO_B.sobe}`)}
               <g>
-                {trocaDe("rotate", `0 92.5 75;${CABECA_NO_B.gira}`)}
+                {trocaDe("rotate", `0 92.4 74.5;${CABECA_NO_B.gira}`)}
                 <g transform={DEITADA}>
                   {comPresente ? (
                     <Suspense fallback={null}>
@@ -2453,20 +2572,17 @@ const ARTE = {
                       filter={`url(#${idFiltro}-luar)`}
                     />
                   </g>
-                  <g fill="none" {...daCama} strokeWidth="1.2">
-                    <path d={QUARTO.frenteEsquerda} />
-                    <path d={QUARTO.frenteDireita} />
-                    <path d={QUARTO.tampo} />
-                  </g>
+                  {/* a costura, fina e clara como na referência, e o
+                      contorno de fora, azul-marinho, por cima de tudo */}
                   <path
-                    d={QUARTO.debrum}
+                    d={QUARTO.costuras}
                     fill="none"
-                    stroke={C.travesseiro}
-                    strokeWidth="0.9"
+                    stroke={C.frenteEscura}
+                    strokeWidth="0.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  <path d={QUARTO.costura} fill="none" stroke={C.contornoCama} strokeWidth="0.7" />
+                  <path d={QUARTO.contorno} fill="none" {...daCama} strokeWidth="1.3" />
                 </g>
               </g>
             </g>
