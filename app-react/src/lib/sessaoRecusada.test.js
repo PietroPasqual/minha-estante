@@ -131,6 +131,59 @@ describe("o 401 de um token que o aparelho acha válido", () => {
   });
 });
 
+// ---------- troca de conta no mesmo aparelho ----------
+// Apontado na revisão do PR #318: guardando só o token novo, um pedido
+// da conta B recusado na janela era repetido com o token recém-renovado
+// da conta A — a ação de uma conta com a identidade da outra.
+describe("o token de uma conta nunca vai num pedido da outra", () => {
+  const VELHO_B = jwt({ sub: "u2", role: "authenticated", iat: 10, exp: 20 });
+  const NOVO_B = jwt({ sub: "u2", role: "authenticated", iat: 30, exp: 40 });
+  const autorDe = (chamada) => new Headers(chamada[1].headers).get("Authorization");
+
+  it("B recusado logo depois da renovação de A renova a sessão de B, e não usa a de A", async () => {
+    const base = vi.fn(async (_u, init) => {
+      const a = new Headers(init.headers).get("Authorization");
+      return resposta(a === `Bearer ${NOVO}` || a === `Bearer ${NOVO_B}` ? 200 : 401);
+    });
+    const renovar = vi.fn().mockResolvedValueOnce(NOVO).mockResolvedValueOnce(NOVO_B);
+    const f = criarFetchQueRenova({ base, renovar });
+
+    await f(REST, com(VELHO)); // conta A renova
+    // sai A, entra B; o pedido de B volta 401 dentro da janela
+    const r = await f(REST, com(VELHO_B));
+    expect(r.status).toBe(200);
+    expect(renovar).toHaveBeenCalledTimes(2);
+    const deB = base.mock.calls.slice(2).map(autorDe);
+    expect(deB).not.toContain(`Bearer ${NOVO}`);
+    expect(deB.at(-1)).toBe(`Bearer ${NOVO_B}`);
+  });
+
+  it("pedido de A que volta depois da troca não é repetido com a sessão de B", async () => {
+    const base = vi.fn(async () => resposta(401));
+    // a sessão ATUAL do aparelho já é a de B: é ela que a renovação traz
+    const renovar = vi.fn(async () => NOVO_B);
+    const f = criarFetchQueRenova({ base, renovar });
+    const r = await f(REST, com(VELHO));
+    expect(r.status).toBe(401);
+    expect(base).toHaveBeenCalledTimes(1);
+  });
+
+  it("renovação em voo de uma conta não serve ao pedido da outra", async () => {
+    const base = vi.fn(async () => resposta(401));
+    let soltar;
+    const renovar = vi.fn(() => new Promise((r) => (soltar = () => r(NOVO))));
+    const f = criarFetchQueRenova({ base, renovar });
+    const deA = f(REST, com(VELHO));
+    const deB = f(REST, com(VELHO_B));
+    await vi.waitFor(() => expect(renovar).toHaveBeenCalled());
+    soltar();
+    await Promise.all([deA, deB]);
+    const repetidos = base.mock.calls.slice(2).map(autorDe);
+    // A foi repetido com o dela; B não recebeu o token de A
+    expect(repetidos).toEqual([`Bearer ${NOVO}`]);
+  });
+});
+
 describe("o que NÃO é renovado", () => {
   it("resposta que não é 401 passa direto", async () => {
     const base = vi.fn(async () => resposta(403));

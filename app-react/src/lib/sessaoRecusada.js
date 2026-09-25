@@ -101,17 +101,23 @@ export function criarFetchQueRenova({
 }) {
   /** @type {Promise<string|null>|null} */
   let emVoo = null;
-  /** @type {{ token: string, em: number }|null} */
+  // A última troca: QUAL token foi recusado e o que entrou no lugar dele.
+  // Guardar só o novo deixava qualquer pedido recusado na janela ser
+  // repetido com ele — inclusive o de OUTRA conta, se alguém saísse e
+  // entrasse com outra no mesmo aparelho (apontado na revisão do PR
+  // #318). O novo só serve a quem levava o recusado.
+  /** @type {{ recusado: string, novo: string, em: number }|null} */
   let ultima = null;
 
-  const renovarUmaVez = () => {
+  /** @param {string} recusado */
+  const renovarUmaVez = (recusado) => {
     if (!emVoo) {
       emVoo = Promise.resolve()
         .then(renovar)
         .catch(() => null)
-        .then((token) => {
-          if (token) ultima = { token, em: agora() };
-          return token;
+        .then((novo) => {
+          if (novo) ultima = { recusado, novo, em: agora() };
+          return novo;
         })
         .finally(() => {
           emVoo = null;
@@ -132,10 +138,17 @@ export function criarFetchQueRenova({
     const recente = ultima && agora() - ultima.em < JANELA_MS ? ultima : null;
     // Já foi com o token de uma renovação de agora há pouco, e mesmo
     // assim voltou 401: não é validade, e renovar de novo seria laço.
-    if (recente && token === recente.token) return res;
-    // Saiu ANTES da renovação que outro pedido já fez: usa a mesma.
-    const novo = recente ? recente.token : await renovarUmaVez();
+    if (recente && token === recente.novo) return res;
+    // Saiu com o MESMO token que outro pedido já trocou: usa a troca.
+    // Qualquer outro token pede a renovação da sessão de agora.
+    const novo = recente && token === recente.recusado ? recente.novo : await renovarUmaVez(token);
     if (!novo || novo === token) return res;
+    // ---------- e nunca com o token de outra pessoa ----------
+    // A renovação é da sessão ATUAL do aparelho. Um pedido que saiu antes
+    // de uma troca de conta volta 401 com o token da conta anterior, e a
+    // sessão renovada já é de outra: repeti-lo com ela faria a ação de
+    // uma conta com a identidade da outra. Dono diferente, fica o 401.
+    if (lerCarga(novo)?.sub !== lerCarga(token)?.sub) return res;
 
     const headers = new Headers(init && init.headers);
     headers.set("Authorization", `Bearer ${novo}`);
