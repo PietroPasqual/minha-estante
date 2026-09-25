@@ -47,7 +47,10 @@ const KUROMI = {
   // Kuromi saem do canto de fora
   olhos:
     "M -8.8 2.6 Q -5.8 5.6 -2.8 2.6 M -8.8 2.6 L -10.8 1.5 M -8.4 3.7 L -10.4 3.7 M 8.8 2.6 Q 5.8 5.6 2.8 2.6 M 8.8 2.6 L 10.8 1.5 M 8.4 3.7 L 10.4 3.7",
+  // as duas bocas da animação da referência: aberta no quadro A (ronco),
+  // fechada no B
   boca: "M -1.7 8.4 Q 0 10 1.7 8.4",
+  bocaAberta: [0, 9, 1.25, 1.5],
   pontas: [
     [-20, -24.5],
     [20, -24.5],
@@ -63,9 +66,13 @@ const KUROMI = {
  *   cor: Record<string, string>,
  *   contorno: Record<string, string>,
  *   caveira: (x: number, y: number, s: number, giro: number, cor: string) => import("react").ReactNode,
+ *   quadro: (qual: "A" | "B", desenho: import("react").ReactNode) => import("react").ReactNode,
  * }} props
+ *
+ * `quadro` é o da animação da Soneca (ver MolduraArte.jsx): o que só
+ * existe num dos dois quadros — aqui, a boca — passa por ele.
  */
-export default function CabecaDePresente({ cor, contorno, caveira }) {
+export default function CabecaDePresente({ cor, contorno, caveira, quadro }) {
   return (
     <g data-quem="kuromi">
       <path d={KUROMI.capuz} fill={cor.capuz} {...contorno} strokeWidth="1.2" />
@@ -98,7 +105,19 @@ export default function CabecaDePresente({ cor, contorno, caveira }) {
         {...contorno}
         strokeWidth="0.5"
       />
-      <path d={KUROMI.boca} fill="none" {...contorno} strokeWidth="0.85" />
+      {quadro(
+        "A",
+        <ellipse
+          cx={KUROMI.bocaAberta[0]}
+          cy={KUROMI.bocaAberta[1]}
+          rx={KUROMI.bocaAberta[2]}
+          ry={KUROMI.bocaAberta[3]}
+          fill={cor.boca}
+          {...contorno}
+          strokeWidth="0.7"
+        />
+      )}
+      {quadro("B", <path d={KUROMI.boca} fill="none" {...contorno} strokeWidth="0.85" />)}
     </g>
   );
 }
