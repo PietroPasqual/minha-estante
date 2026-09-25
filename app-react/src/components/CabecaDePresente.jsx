@@ -82,14 +82,22 @@ export default function CabecaDePresente({ cor, contorno, caveira }) {
         strokeWidth="1.3"
         strokeLinecap="round"
       />
-      {caveira(0, -8.6, 3.7, 0, cor.rosa)}
+      {caveira(0, -8.6, 3.7, 0, cor.rosaDoRosto)}
       <path d={KUROMI.rosto} fill="#fff" {...contorno} strokeWidth="1.1" />
-      <g fill={cor.rosa} opacity="0.75">
+      <g fill={cor.rosaDoRosto} opacity="0.75">
         <ellipse cx="-8" cy="7" rx="2.2" ry="1.25" />
         <ellipse cx="8" cy="7" rx="2.2" ry="1.25" />
       </g>
       <path d={KUROMI.olhos} fill="none" {...contorno} strokeWidth="1.2" />
-      <ellipse cx="0" cy="6.2" rx="1.3" ry="0.9" fill={cor.rosa} {...contorno} strokeWidth="0.5" />
+      <ellipse
+        cx="0"
+        cy="6.2"
+        rx="1.3"
+        ry="0.9"
+        fill={cor.rosaDoRosto}
+        {...contorno}
+        strokeWidth="0.5"
+      />
       <path d={KUROMI.boca} fill="none" {...contorno} strokeWidth="0.85" />
     </g>
   );
