@@ -40,7 +40,7 @@ export default function AparenciaDaEstante() {
   const [salvando, setSalvando] = useState(false);
   // Recalculada, como no HeroCard: esta é a tela do DONO, e as obras e
   // leituras dele estão na loja.
-  const stats = calcularStats(obras, leituras);
+  const stats = calcularStats(obras, { leituras });
 
   const cor = (perfil && perfil.cor_destaque) || null;
   const escolhidos = (perfil && perfil.destaques) || [];

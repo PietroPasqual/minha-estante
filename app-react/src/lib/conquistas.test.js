@@ -1,5 +1,12 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { CONQUISTAS, calcularStats, contarDesbloqueadas, progressoDe } from "./conquistas";
+import {
+  CONQUISTAS,
+  calcularStats,
+  contarDesbloqueadas,
+  leuDeMadrugada,
+  progressoDe,
+} from "./conquistas";
+import { limparDadosDaConta } from "./cache";
 
 const obra = (o = {}) => ({
   name: "X",
@@ -166,5 +173,49 @@ describe("as conquistas de progresso somado", () => {
   it("e todas nomeiam as unidades que a soma mistura", () => {
     for (const c of doTotalCaps)
       expect(c.desc, c.nome).toMatch(/capítulo.*episódio.*página.*minuto/);
+  });
+});
+
+// ---------- a Coruja é da CONTA, e não só do aparelho ----------
+// Ela era só a marca `achv:coruja` do aparelho, e o "Sair" apaga as
+// marcas `achv:`. Em 24/09 o dono tinha 47 leituras entre 0h e 5h e a
+// Coruja sumia a cada saída. O histórico de leituras é da conta.
+describe("a Coruja sai do histórico de leituras", () => {
+  beforeEach(() => localStorage.clear());
+  // hora LOCAL, a mesma que o aparelho usa para desenhar
+  const as = (h, min = 0) => new Date(2026, 8, 24, h, min).toISOString();
+  const coruja = CONQUISTAS.find((c) => c.id === "coruja");
+
+  it("uma leitura entre 0h e 5h basta", () => {
+    expect(leuDeMadrugada([{ delta: 1, created_at: as(1, 40) }])).toBe(true);
+    expect(leuDeMadrugada([{ delta: 1, created_at: as(0, 0) }])).toBe(true);
+    expect(leuDeMadrugada([{ delta: 2, created_at: as(4, 59) }])).toBe(true);
+  });
+
+  it("5h em ponto já não é madrugada, e desfazer um capítulo não conta", () => {
+    expect(leuDeMadrugada([{ delta: 1, created_at: as(5, 0) }])).toBe(false);
+    expect(leuDeMadrugada([{ delta: 1, created_at: as(23, 59) }])).toBe(false);
+    expect(leuDeMadrugada([{ delta: -1, created_at: as(2) }])).toBe(false);
+  });
+
+  it("histórico vazio, nulo ou com data ilegível não estoura", () => {
+    expect(leuDeMadrugada([])).toBe(false);
+    expect(leuDeMadrugada(null)).toBe(false);
+    expect(leuDeMadrugada([null, { delta: 1, created_at: "lixo" }, { delta: 1 }])).toBe(false);
+  });
+
+  it("sobrevive ao Sair: a marca do aparelho some, o histórico da conta não", () => {
+    localStorage.setItem("achv:coruja", "1");
+    limparDadosDaConta();
+    expect(localStorage.getItem("achv:coruja")).toBeNull();
+    const leituras = [{ obra_id: "o1", delta: 1, created_at: as(1, 40) }];
+    expect(coruja.test(calcularStats([obra()], { leituras }))).toBe(true);
+    // sem o histórico, e sem a marca, ela não aparece do nada
+    expect(coruja.test(calcularStats([obra()]))).toBe(false);
+  });
+
+  it("a marca do aparelho continua valendo (leitura sem rede, ainda fora do banco)", () => {
+    localStorage.setItem("achv:coruja", "1");
+    expect(coruja.test(calcularStats([obra()], { leituras: [] }))).toBe(true);
   });
 });

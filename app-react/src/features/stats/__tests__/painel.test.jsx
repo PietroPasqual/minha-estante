@@ -145,3 +145,30 @@ describe("o painel de estatísticas", () => {
     expect(screen.getByText(/40 cap\. no mesmo dia/i)).toBeTruthy();
   });
 });
+
+// ---------- a Coruja vem do histórico da conta ----------
+// Sem a marca `achv:coruja` do aparelho (o "Sair" apaga), a tela ainda
+// sabe que houve leitura de madrugada: as leituras da loja são da conta.
+describe("a Coruja no painel", () => {
+  const cartao = (container, nome) =>
+    [...container.querySelectorAll(".achv")].find(
+      (e) => e.querySelector(".nm").textContent === nome
+    );
+
+  it("aberta pela leitura das 1h40 do histórico, sem marca no aparelho", () => {
+    const madrugada = new Date(2026, 8, 24, 1, 40).toISOString();
+    const { container } = montar([obra()], {
+      leituras: [{ obra_id: "o", delta: 1, created_at: madrugada }],
+    });
+    expect(localStorage.getItem("achv:coruja")).toBeNull();
+    expect(cartao(container, "Coruja").className).not.toMatch(/locked/);
+  });
+
+  it("trancada quando o histórico não tem leitura de madrugada", () => {
+    const tarde = new Date(2026, 8, 24, 15, 0).toISOString();
+    const { container } = montar([obra()], {
+      leituras: [{ obra_id: "o", delta: 1, created_at: tarde }],
+    });
+    expect(cartao(container, "Coruja").className).toMatch(/locked/);
+  });
+});

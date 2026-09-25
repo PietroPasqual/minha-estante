@@ -60,7 +60,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
   // desenho. Apagar obras derruba "Colecionador" e com ele a Grade
   // — e o dono vê isso acontecer, ao contrário de quem o visita.
   const obrasDaLoja = useObrasAtivas();
-  const stats = calcularStats(obrasDaLoja, leituras);
+  const stats = calcularStats(obrasDaLoja, { leituras });
   // o caminho da troca (escolher, cortar, enviar) é o mesmo do painel
   // "Sua conta" — ver useTrocarFoto
   const foto = useTrocarFoto();

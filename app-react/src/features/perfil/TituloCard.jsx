@@ -18,6 +18,7 @@ export default function TituloCard() {
   const mostrarToast = useStore((s) => s.mostrarToast);
   const amizades = useStore((s) => s.amizades);
   const grupos = useStore((s) => s.grupos);
+  const leituras = useStore((s) => s.leituras);
   const obras = useObrasAtivas();
   const [salvando, setSalvando] = useState(false);
 
@@ -26,8 +27,9 @@ export default function TituloCard() {
       calcularStats(obras, {
         amigos: amizades.filter((a) => a.status === "aceita").length,
         grupos: grupos.length,
+        leituras,
       }),
-    [obras, amizades, grupos]
+    [obras, amizades, grupos, leituras]
   );
 
   const disponiveis = titulosDisponiveis(stats);

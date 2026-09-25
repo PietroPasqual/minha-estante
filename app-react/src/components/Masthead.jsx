@@ -103,13 +103,16 @@ export default function Masthead({ onBuscar }) {
   const obras = useStore((s) => s.obras);
   const amizades = useStore((s) => s.amizades);
   const grupos = useStore((s) => s.grupos);
+  // já na loja (sequência e mapa de calor): a Coruja sai delas, sem rede
+  const leituras = useStore((s) => s.leituras);
   const titulo = useMemo(() => {
     const stats = calcularStats(soAtivas(obras), {
       amigos: amizades.filter((a) => a.status === "aceita").length,
       grupos: grupos.length,
+      leituras,
     });
     return tituloEmUso(perfil?.titulo, stats);
-  }, [obras, amizades, grupos, perfil?.titulo]);
+  }, [obras, amizades, grupos, leituras, perfil?.titulo]);
 
   // Comparação frouxa de propósito: o selo é desenhado em maiúsculas
   // pelo CSS, então "leitor" e "Leitor" chegam à tela como a mesma
