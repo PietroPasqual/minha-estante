@@ -63,7 +63,7 @@ export const MOLDURAS = [
   //
   // E quem dorme nela depende de quem OLHA (ver "o quarto" em
   // MolduraArte.jsx): quem tem a cortesia vê a Kuromi, e todo o resto vê
-  // um anjinho original. O id é neutro de propósito — é o que o banco
+  // um diabrete original. O id é neutro de propósito — é o que o banco
   // guarda e o que a API devolve a quem visita.
   { id: "soneca", nome: "Soneca", requisito: { cortesia: true } },
 ];
