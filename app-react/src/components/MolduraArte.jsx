@@ -1,7 +1,7 @@
 import { useId } from "react";
 import MolduraChamaViva from "./MolduraChamaViva";
 import MolduraSombraViva from "./MolduraSombraViva";
-
+import { CHAMA as FOGO_DA_CHAMA, labaredas, SOMBRA as FOGO_DA_SOMBRA } from "../lib/molduraViva";
 // ---------- O desenho das molduras ----------
 // Elas nasceram em CSS puro — degradê e sombra —, e isso tem um teto que
 // as fotos do dono encontraram: CSS desenha bem três coisas, linha reta,
@@ -52,47 +52,15 @@ const nosCantos = (desenhar) =>
 // Branco — ver `estiloDeAcento`), senão o acento de sempre.
 const A = "var(--acento-moldura, var(--acento))";
 
-// ---------- as cores do fogo: saturadas, e ainda assim do app ----------
-// Postas lado a lado com a referência "Fire", as cores anteriores eram
-// pastel: o `--gold` do app é um dourado apagado (feito para texto e
-// selo, não para fogo) e a mistura dele com o acento dava salmão. A
-// referência é vermelho-laranja, laranja e amarelo PUROS.
-//
-// Sem escrever cor à mão: são cores RELATIVAS. A borda é o acento da
-// pessoa com claridade e croma fixos (a mesma cor, só que viva); o ouro
-// é o matiz do `--gold` empurrado para o amarelo e saturado; o meio é a
-// mistura dos dois; a brasa é o ouro quase branco. O vermelho padrão dá
-// exatamente a referência, e quem escolheu azul ganha fogo azul vivo com
-// o miolo amarelo.
-const OURO_VIVO = "oklch(from var(--gold) 0.9 0.19 calc(h + 18))";
-//
-// O croma acompanha o do acento (`min(c * 3, ...)`): nas cores da
-// paleta ele já passa do teto e nada muda; no Preto e no Branco, que são
-// quase cinza, a borda perde a cor e sobra o fogo DOURADO do ouro do
-// app — com o croma fixo, o matiz quase nulo delas pintava a borda de
-// um amarelo-oliva que nenhuma outra chama tem.
-const COR_FOGO = {
-  borda: `oklch(from ${A} 0.63 min(c * 3, 0.24) h)`,
-  meio: `color-mix(in oklch, oklch(from ${A} 0.7 min(c * 3, 0.24) h) 62%, ${OURO_VIVO})`,
-  ouro: OURO_VIVO,
-  brasa: "oklch(from var(--gold) 0.97 0.1 calc(h + 22))",
-};
-
 // ============================================================
-// Chama e Sombra: geradas, e não desenhadas à mão
+// Os desenhos gerados
 // ============================================================
-// As duas primeiras versões eram caminhos escritos à mão — a Chama em
-// degraus de pixel, a Sombra numa linha ondulada fina. Comparadas às
-// referências do dono (as molduras "Fire" e "Shadow Fire" do Steam),
-// faltava justamente o que caminho à mão não dá: fogo são DEZENAS de
-// línguas curvas de alturas diferentes, e fumaça é uma borda rasgada
-// por dentro e por fora ao mesmo tempo.
-//
-// Então elas são geradas: um passeio pelo contorno do avatar, com
-// ruído de semente FIXA. Semente fixa porque a moldura é a mesma em
-// todo lugar e a cada visita — sorteio de verdade daria uma chama
-// diferente no feed e no perfil da mesma pessoa. As contas rodam uma
-// vez, quando o módulo carrega; cada avatar só reusa as strings.
+// Várias molduras são geradas, e não desenhadas à mão: um passeio pelo
+// contorno do avatar com ruído de semente FIXA, ou polígonos sorteados.
+// Semente fixa porque a moldura é a mesma em todo lugar e a cada visita —
+// sorteio de verdade daria um desenho diferente no feed e no perfil da
+// mesma pessoa. As contas rodam uma vez, quando o módulo carrega; cada
+// avatar só reusa as strings.
 
 /** Números pseudoaleatórios repetíveis (mulberry32). */
 const sorteio = (semente) => () => {
@@ -103,333 +71,6 @@ const sorteio = (semente) => () => {
 };
 
 const r1 = (n) => Math.round(n * 10) / 10;
-
-/**
- * Um ponto do contorno do avatar (o quadrado 0–100 de canto 12),
- * crescido `folga` para fora. `s` vai de 0 a 1 e dá a volta inteira no
- * sentido horário, começando no meio do lado de cima. Devolve também a
- * normal para FORA — é para onde a chama cresce e a fumaça escorre.
- */
-function contorno(s, folga, raio = RAIO) {
-  const r = raio + folga;
-  const lado = 100 + 2 * folga - 2 * r;
-  const arco = (Math.PI * r) / 2;
-  const total = 4 * (lado + arco);
-  // O `% total` no fim não é enfeite: sem ele, um `s` perto de 1 somado
-  // ao meio lado do começo passava do perímetro, caía no ponto de
-  // reserva lá embaixo, e a última língua ia do canto esquerdo até o
-  // meio do topo — uma lombada lisa por cima da foto.
-  let d = ((((s % 1) + 1) % 1) * total + lado / 2) % total;
-  // quatro trechos de (reta, arco): topo→direita→base→esquerda
-  const cantos = [
-    [100 + folga - r, -folga + r, -Math.PI / 2],
-    [100 + folga - r, 100 + folga - r, 0],
-    [-folga + r, 100 + folga - r, Math.PI / 2],
-    [-folga + r, -folga + r, Math.PI],
-  ];
-  const retas = [
-    [-folga + r, -folga, 1, 0],
-    [100 + folga, -folga + r, 0, 1],
-    [100 + folga - r, 100 + folga, -1, 0],
-    [-folga, 100 + folga - r, 0, -1],
-  ];
-  for (let i = 0; i < 4; i++) {
-    const [x0, y0, dx, dy] = retas[i];
-    if (d <= lado) return { x: x0 + dx * d, y: y0 + dy * d, nx: dy, ny: -dx };
-    d -= lado;
-    if (d <= arco) {
-      const [cx, cy, a0] = cantos[i];
-      const a = a0 + d / r;
-      return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a) };
-    }
-    d -= arco;
-  }
-  return contorno(0, folga, raio);
-}
-
-/** Curva suave passando por todos os pontos (Catmull-Rom → Bézier). */
-function curvaFechada(pts) {
-  const n = pts.length;
-  let d = `M ${r1(pts[0][0])} ${r1(pts[0][1])}`;
-  for (let i = 0; i < n; i++) {
-    const [p0, p1, p2, p3] = [pts[(i - 1 + n) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]];
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C ${r1(c1[0])} ${r1(c1[1])} ${r1(c2[0])} ${r1(c2[1])} ${r1(p2[0])} ${r1(p2[1])}`;
-  }
-  return d + " Z";
-}
-
-// ---------- as labaredas ----------
-// O gerador da Chama. A Sombra também é fogo, mas em miniatura — tem o
-// próprio gerador, com medidas e regras dela (ver "a fumaça" abaixo).
-//
-// ---------- as proporções vieram das referências ----------
-// As duas versões anteriores tinham labaredas de até um terço da foto:
-// liam como uma coroa. Nas referências do Steam a moldura é uma LINHA
-// FINA que queima, com chamas curtas, e o volume se junta nos cantos —
-// sobretudo os de baixo, onde o fogo cresce e sobe para dentro do
-// quadro. `CANTOS` é esse mapa de calor: [posição na volta, reforço,
-// largura]. As posições na volta são 0.125 (canto de cima à direita),
-// 0.375 (baixo-direita), 0.625 (baixo-esquerda) e 0.875 (cima-esquerda).
-
-/** Quanto um ponto da volta está perto de um canto "quente". */
-function reforcoDeCanto(s, cantos) {
-  let r = 1;
-  for (const [sc, f, larg] of cantos) {
-    let d = s - sc;
-    d -= Math.round(d);
-    r = Math.max(r, 1 + (f - 1) * Math.exp(-(d * d) / (2 * larg * larg)));
-  }
-  return r;
-}
-
-/**
- * Os calombos de uma borda: posição, altura, largura e para que lado a
- * ponta dobra. Ritmo de um alto e um baixo — alturas parecidas viravam
- * serra. Nas laterais a ponta dobra SEMPRE para cima (fogo sobe).
- */
-function calombos({ semente, n, hMin, hMax, cantos = [], cima = 1, largura = 1 }) {
-  const rnd = sorteio(semente);
-  return Array.from({ length: n }, (_, k) => {
-    const s = (k + 0.5 + (rnd() - 0.5) * 0.7) / n;
-    const p = contorno(s, 0);
-    const peso = (-p.ny > 0.5 ? cima : 1) * reforcoDeCanto(s, cantos);
-    const alto = k % 2 === 0;
-    return {
-      s,
-      h: (alto ? hMin + rnd() * (hMax - hMin) : hMin * 0.6 + rnd() * (hMax - hMin) * 0.4) * peso,
-      w: (((alto ? 0.8 : 0.6) + rnd() * 0.35) * largura * Math.sqrt(peso)) / n,
-      torce: Math.abs(p.nx) > 0.7 ? (p.nx > 0 ? -1 : 1) * (0.7 + rnd() * 0.6) : (rnd() - 0.5) * 2.2,
-    };
-  });
-}
-
-/**
- * Uma borda da faixa: o contorno da foto a `base` de distância (para
- * fora com `sinal` 1, para dentro com -1), mais o calombo mais alto que
- * passa por cada ponto. O calombo é uma língua: base larga, ponta em
- * cúspide, e a ponta entorta (a dobra cresce com o quadrado da altura,
- * então a base fica parada).
- *
- * A borda de DENTRO também tem calombos: nas duas referências a linha é
- * irregular dos dois lados, e embaixo o fogo sobe para dentro do quadro.
- */
-function borda(C, { escala = 1, base = 2, sinal = 1 }) {
-  // 300 pontos por volta na borda de fora: uns 8 por labareda, o
-  // bastante para a ponta sair fina depois da suavização. A de dentro só
-  // tem calombos baixos e se contenta com metade. Eram 480 nas duas, e a
-  // Chama chegava a 374 KB de caminho por avatar — no feed, isso se
-  // repete a cada autor.
-  const N = sinal > 0 ? 300 : 150;
-  const pts = [];
-  for (let i = 0; i < N; i++) {
-    const s = i / N;
-    const p = contorno(s, 0);
-    let ext = base;
-    let lado = 0;
-    for (const c of C) {
-      let ds = s - c.s;
-      ds -= Math.round(ds);
-      const u = Math.abs(ds / c.w) / 1.7;
-      if (u < 1) {
-        const v = (1 - u) ** 1.8 * (1 - 0.45 * u);
-        const e = base + c.h * escala * v;
-        if (e > ext) {
-          ext = e;
-          lado = c.torce * c.h * escala * v * v;
-        }
-      }
-    }
-    const sobe = sinal > 0 ? (ext - base) * 0.35 * (1 - Math.abs(p.ny)) : 0;
-    const e = ext * sinal;
-    pts.push([p.x + p.nx * e - p.ny * lado, p.y + p.ny * e + p.nx * lado - sobe]);
-  }
-  return curvaFechada(sinal > 0 ? pts : pts.reverse());
-}
-
-// ---------- o fogo ----------
-// Quatro faixas, de fora para dentro: a cor da pessoa, a mistura com o
-// ouro, o ouro e um ouro quase branco. As duas últimas são estreitas e
-// só engrossam perto dos cantos de baixo (`pertoDeBaixo`) — na
-// referência o amarelo forte mora ali, e no resto da linha o fogo é
-// laranja-avermelhado. Uma linha amarela contínua (a versão anterior)
-// lia como tubo de neon.
-const CANTOS_FOGO = [
-  [0.375, 2.8, 0.03],
-  [0.625, 3.2, 0.035],
-  [0.875, 1.7, 0.025],
-  [0.125, 1.4, 0.02],
-];
-const CANTOS_FOGO_DENTRO = [
-  [0.375, 3.2, 0.035],
-  [0.625, 3.6, 0.04],
-  [0.5, 1.8, 0.05],
-];
-const pertoDeBaixo = (s) =>
-  Math.max(
-    ...[0.375, 0.625].map((c) => {
-      let d = s - c;
-      d -= Math.round(d);
-      return Math.exp(-(d * d) / 0.005);
-    })
-  );
-
-// Quanto de amarelo cada lado leva. Na referência o miolo amarelo corre
-// por dentro da linha na esquerda, embaixo e (menos) na direita; o topo
-// é quase só laranja — o calor do fogo está embaixo.
-const ouroDoLado = (s) => {
-  const p = contorno(s, 0);
-  if (p.ny > 0.5) return 0.8;
-  if (p.nx < -0.5) return 0.6;
-  if (p.nx > 0.5) return 0.35;
-  return 0.05;
-};
-
-function faixasDeFogo(fora, dentro) {
-  const ouro = (c, k) => ({
-    ...c,
-    h: c.h * (0.08 + k * ouroDoLado(c.s) + 0.32 * pertoDeBaixo(c.s)),
-  });
-  const ouroFora = fora.map((c) => ouro(c, 0.5));
-  const ouroDentro = dentro.map((c) => ouro(c, 0.45));
-  return {
-    borda: `${borda(fora, { base: 1.9 })} ${borda(dentro, { base: 1.9, sinal: -1 })}`,
-    meio: `${borda(fora, { base: 1.2, escala: 0.62 })} ${borda(dentro, { base: 1.3, sinal: -1, escala: 0.62 })}`,
-    ouro: `${borda(ouroFora, { base: 0.15 })} ${borda(ouroDentro, { base: 0.2, sinal: -1 })}`,
-    brasa: `${borda(ouroFora, { base: -0.2, escala: 0.35 })} ${borda(ouroDentro, { base: -0.1, sinal: -1, escala: 0.35 })}`,
-  };
-}
-const FOGO_FORA = calombos({
-  semente: 11,
-  n: 36,
-  hMin: 2,
-  hMax: 6.5,
-  cantos: CANTOS_FOGO,
-  cima: 1.1,
-});
-const FOGO_DENTRO = calombos({
-  semente: 20,
-  n: 40,
-  hMin: 0.6,
-  hMax: 2.2,
-  cantos: CANTOS_FOGO_DENTRO,
-});
-// A Chama em SVG é só a PARADA, como a Sombra: a viva é fogo redesenhado
-// num canvas, quadro a quadro (components/MolduraChamaViva.jsx).
-const FOGO = faixasDeFogo(FOGO_FORA, FOGO_DENTRO);
-
-// ---------- a fumaça ----------
-// A Sombra é FOGO ESCURO em miniatura. Foi o que a Shadow Fire da Steam
-// mostrou quadro a quadro, ampliada lado a lado com a nossa na mesma
-// escala:
-//
-//   uma faixa preta CONTÍNUA, que engrossa e afina bastante ao longo da
-//     volta (em alguns trechos quase some e sobra o violeta);
-//   as duas bordas cheias de pontinhas afiadas — labaredas pequenas, de
-//     alturas bem desiguais, com a ponta dobrando para cima;
-//   uma beirada violeta fina dos dois lados e um brilho curto em volta;
-//   cantos mais grossos, sobretudo os de baixo.
-//
-// As versões anteriores erravam a estrutura (círculos soltos liam como
-// colar de contas; uma faixa lisa lia como tubo). Agora cada borda é o
-// contorno da foto a uma distância que varia com a grossura (ondas
-// lentas), os cantos e as pontinhas.
-const RAIO_SOMBRA = 5;
-const CANTOS_SOMBRA = [
-  [0.375, 2.6, 0.022],
-  [0.625, 3, 0.025],
-  [0.125, 1.2, 0.018],
-  [0.875, 1.8, 0.02],
-];
-
-/** O pico de um canto "quente" (somado à grossura, não multiplicado). */
-function picoDeCanto(s, cantos) {
-  let r = 0;
-  for (const [sc, f, larg] of cantos) {
-    let d = s - sc;
-    d -= Math.round(d);
-    r = Math.max(r, f * Math.exp(-(d * d) / (2 * larg * larg)));
-  }
-  return r;
-}
-
-/**
- * As pontinhas de uma borda: posição, altura, largura e dobra. A altura
- * sai de uma potência (`rnd^1.6`): a maioria é pequena e poucas são
- * grandes, que é o que tira a cara de serrilha uniforme.
- */
-function pontinhas(semente, n, hMin, hMax) {
-  const rnd = sorteio(semente);
-  return Array.from({ length: n }, (_, k) => {
-    const s = (k + 0.5 + (rnd() - 0.5) * 0.8) / n;
-    const p = contorno(s, 0, RAIO_SOMBRA);
-    return {
-      s,
-      h: hMin + Math.pow(rnd(), 1.6) * (hMax - hMin),
-      w: ((0.35 + rnd() * 0.5) * 1.1) / n,
-      torce: Math.abs(p.nx) > 0.7 ? (p.nx > 0 ? -1 : 1) * (0.6 + rnd() * 0.6) : (rnd() - 0.5) * 2,
-    };
-  });
-}
-
-/** Ondas lentas da grossura: a linha engrossa e afina ao longo da volta. */
-function grossura(semente) {
-  const rnd = sorteio(semente);
-  const os = [
-    [2, 0.55],
-    [5, 0.55],
-    [9, 0.45],
-    [15, 0.35],
-    [23, 0.25],
-  ].map(([f, a]) => ({ f, a: a * (0.6 + rnd() * 0.8), p: rnd() * Math.PI * 2 }));
-  return (s) => os.reduce((t, o) => t + o.a * Math.sin(o.f * 2 * Math.PI * s + o.p), 0);
-}
-
-/** Uma borda da faixa (de fora com `sinal` 1, de dentro com -1). */
-function bordaDaFumaca(pontas, g, { base, sinal }) {
-  const N = 300;
-  const pts = [];
-  for (let i = 0; i < N; i++) {
-    const s = i / N;
-    const p = contorno(s, 0, RAIO_SOMBRA);
-    const b = Math.max(
-      0.35,
-      base + g(s) * (sinal > 0 ? 1 : 0.6) + picoDeCanto(s, CANTOS_SOMBRA) * (sinal > 0 ? 1 : 0.5)
-    );
-    let ext = b;
-    let lado = 0;
-    for (const e of pontas) {
-      let ds = s - e.s;
-      ds -= Math.round(ds);
-      const u = Math.abs(ds / e.w) / 1.7;
-      if (u < 1) {
-        const v = (1 - u) ** 2.2 * (1 - 0.4 * u);
-        const x = b + e.h * v;
-        if (x > ext) {
-          ext = x;
-          lado = e.torce * e.h * v * v;
-        }
-      }
-    }
-    const sobe = (ext - b) * 0.4 * (1 - Math.abs(p.ny)) * (sinal > 0 ? 1 : 0.3);
-    const x = ext * sinal;
-    pts.push([p.x + p.nx * x - p.ny * lado, p.y + p.ny * x + p.nx * lado - sobe]);
-  }
-  return curvaFechada(sinal > 0 ? pts : pts.reverse());
-}
-
-const PONTAS_FORA = pontinhas(7, 46, 0.3, 3.6);
-const PONTAS_DENTRO = pontinhas(13, 40, 0.2, 2.4);
-const GROSSURA_FORA = grossura(3);
-const GROSSURA_DENTRO = grossura(5);
-const faixaDeFumaca = (fora, dentro) =>
-  `${bordaDaFumaca(fora, GROSSURA_FORA, { base: 1.6, sinal: 1 })} ${bordaDaFumaca(dentro, GROSSURA_DENTRO, { base: 1, sinal: -1 })}`;
-
-// A Sombra em SVG é só a PARADA — a dos avatares pequenos (feed, rail,
-// chat) e de quem pediu menos movimento. A viva é desenhada num canvas,
-// quadro a quadro: ver components/MolduraSombraViva.jsx.
-const SOMBRA = faixaDeFumaca(PONTAS_FORA, PONTAS_DENTRO);
 
 // ---------- a pichação (Orelhas) ----------
 // Referência: a "Cat Crime Graffiti" do Steam (A Hat in Time), estudada
@@ -1093,6 +734,43 @@ const PECAS = (() => {
   });
 })();
 
+// ---------- a Chama e a Sombra paradas ----------
+// São o MESMO fogo das vivas — as labaredas da "Shadow Fire" da Steam,
+// que o dono deu de base para as duas (ver lib/molduraViva.js) —, num
+// instante fixo e com a fervura sorteada de semente fixa. Antes cada uma
+// tinha um desenho parado próprio, e nem se parecia com a viva: a Chama
+// parada era vermelha de canto redondo, a viva uma faixa laranja borrada.
+//
+// Os fiapos e as brasas são partículas e precisam de tempo para nascer,
+// então o instante é o fim de um segundo de quadros: o que nasceu nesse
+// segundo fica no ar (só os fiapos ainda firmes — os que já estão
+// sumindo, parados, pareceriam manchas).
+function fogoParado({ receita, linha }) {
+  const quadro = labaredas(receita);
+  const rnd = sorteio(receita.semente * 101);
+  let geo = quadro(1, rnd);
+  for (let i = 1; i < 30; i++) geo = quadro(1 + i * 0.033, rnd);
+  const poli = (pts) => `M ${pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join(" L ")} Z`;
+  const corpo = (esc) => geo.corpo.map(([x, y, r]) => pingo(x, y, r * esc)).join(" ");
+  const fiapos = geo.fiapos
+    .filter(([, alfa]) => alfa > 0.6)
+    .map(([pts]) => poli(pts))
+    .join(" ");
+  // Cada tipo num caminho próprio: os círculos do corpo e os polígonos
+  // das lascas giram em sentidos opostos, e no mesmo caminho a sobra de
+  // um FURAVA o outro (a regra de preenchimento soma as voltas) — a faixa
+  // saía pintada de pontinhos violeta.
+  return {
+    linha: poli(geo.linha),
+    grossura: linha,
+    tudo: [corpo(1), geo.lascas.map(poli).join(" "), fiapos],
+    miolo: [corpo(0.45), geo.miolos.map(poli).join(" ")],
+    brasas: geo.brasas.map(([x, y, r]) => pingo(x, y, r)).join(" "),
+  };
+}
+const CHAMA_PARADA = fogoParado(FOGO_DA_CHAMA);
+const SOMBRA_PARADA = fogoParado(FOGO_DA_SOMBRA);
+
 /**
  * O desenho de cada moldura. A chave é o `id` de `lib/molduras.js`, e
  * quem guarda que as duas listas não divergem é o
@@ -1538,89 +1216,62 @@ const ARTE = {
   ),
 
   // ---------- 8. Chama ----------
-  // Referência: a "Fire" do Steam — uma linha fina que queima, laranja-
-  // -avermelhada, com o amarelo forte nos cantos de baixo. As faixas
-  // vêm de `faixasDeFogo`; aqui só as cores e os filtros:
-  //
-  //   rasga   desfia a borda em fiapos (ruído de frequência alta), que é
-  //           o que tira a cara de vetor liso
-  //   manchas o ouro não é contínuo: um ruído em limiar recorta o amarelo
-  //           em manchas, como as partes mais quentes de uma chama
-  //   brilho  a cor da borda borrada por trás, fraca
-  //
-  // O meio é `color-mix` em OKLCH, e não em sRGB: em sRGB roxo com ouro
-  // dá marrom; em OKLCH a mistura passa pelo matiz e sai rosa-laranja.
-  // O vermelho padrão dá o laranja da referência nos dois.
-  //
-  // Esta é a Chama PARADA (feed, rail, chat, e quem pediu menos
-  // movimento); a viva é desenhada num canvas, em MolduraChamaViva.jsx.
-  chama: ({ idFiltro }) => (
-    <>
-      <defs>
-        <filter id={`${idFiltro}-rasga`} x="-30%" y="-30%" width="160%" height="160%">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.05 0.035"
-            numOctaves="2"
-            seed="11"
-            result="ruido"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="ruido"
-            scale="2.6"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
-        <filter id={`${idFiltro}-manchas`} x="-30%" y="-30%" width="160%" height="160%">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.12 0.08"
-            numOctaves="2"
-            seed="15"
-            result="ruido"
-          />
-          <feColorMatrix
-            in="ruido"
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  7 0 0 0 -2.9"
-            result="limiar"
-          />
-          <feComposite in="SourceGraphic" in2="limiar" operator="in" />
-        </filter>
-        <filter id={`${idFiltro}-brilho`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2" />
-        </filter>
-      </defs>
-      <path
-        d={FOGO.borda}
-        fill={COR_FOGO.borda}
-        fillRule="evenodd"
-        opacity="0.35"
-        filter={`url(#${idFiltro}-brilho)`}
-      />
-      <g filter={`url(#${idFiltro}-rasga)`}>
-        <path d={FOGO.borda} fill={COR_FOGO.borda} fillRule="evenodd" />
-        <path d={FOGO.meio} fill={COR_FOGO.meio} fillRule="evenodd" />
-        <path d={FOGO.ouro} fill={COR_FOGO.ouro} fillRule="evenodd" />
-        <path
-          d={FOGO.brasa}
-          fill={COR_FOGO.brasa}
-          fillRule="evenodd"
-          filter={`url(#${idFiltro}-manchas)`}
-        />
-      </g>
-      {/* as brasas soltas. Na referência uma cai DENTRO do quadro, mas
-          ali ela ficaria sobre a foto — num rosto, um ponto dourado lê
-          como sujeira na tela. Então todas ficam do lado de fora. */}
-      <g fill="var(--gold)">
-        <circle cx="58" cy="107" r="1.1" />
-        <circle cx="-7" cy="30" r="0.8" />
-        <circle cx="104" cy="12" r="0.9" />
-      </g>
-    </>
-  ),
+  // As labaredas nas cores de fogo — ver "a Chama e a Sombra paradas" lá
+  // em cima e lib/molduraViva.js. De trás para a frente, como na viva: um
+  // brilho quente curto, a beirada coral (o fogo inteiro, engrossado pelo
+  // contorno), o corpo laranja e o miolo amarelo. Esta é a Chama PARADA
+  // (feed, rail, chat, e quem pediu menos movimento); a viva é o mesmo
+  // desenho num canvas, em MolduraChamaViva.jsx.
+  chama: ({ idFiltro }) => {
+    const f = CHAMA_PARADA;
+    const c = FOGO_DA_CHAMA.cores;
+    const tudo = `#${idFiltro}-tudo`;
+    const linha = `#${idFiltro}-linha`;
+    return (
+      <>
+        <defs>
+          <g id={`${idFiltro}-tudo`}>
+            {f.tudo.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+          </g>
+          <path id={`${idFiltro}-linha`} d={f.linha} fill="none" />
+          <filter id={`${idFiltro}-brilho`} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2.6" />
+          </filter>
+          <filter id={`${idFiltro}-suave`} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="0.35" />
+          </filter>
+        </defs>
+        <g
+          opacity="0.4"
+          filter={`url(#${idFiltro}-brilho)`}
+          fill={c.borda}
+          stroke={c.borda}
+          strokeWidth="2"
+          strokeLinejoin="round"
+        >
+          <use href={tudo} />
+          <use href={linha} strokeWidth={f.grossura + 2} />
+        </g>
+        <g filter={`url(#${idFiltro}-suave)`} strokeLinejoin="round">
+          <g fill={c.borda} stroke={c.borda} strokeWidth="0.9">
+            <use href={tudo} />
+            <use href={linha} strokeWidth={f.grossura + 0.9} />
+          </g>
+          <use href={tudo} fill={c.corpo} />
+          <use href={linha} stroke={c.corpo} strokeWidth={f.grossura} />
+          <g fill={c.miolo}>
+            {f.miolo.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+          </g>
+          <use href={linha} stroke={c.miolo} strokeWidth={f.grossura * 0.4} />
+        </g>
+        <path d={f.brasas} fill={c.borda} />
+      </>
+    );
+  },
 
   // ---------- 9. Orelhas ----------
   // Um quadro de gato pichado com spray — ver "a pichação" lá em cima
@@ -1842,78 +1493,52 @@ const ARTE = {
   },
 
   // ---------- 10. Sombra ----------
-  // Referência: a "Shadow Fire" do Steam (Don't Starve Together), estudada
-  // quadro a quadro — ver "a fumaça" lá em cima para o formato. Esta é a
-  // Sombra PARADA (feed, rail, chat, e quem pediu menos movimento); a
-  // viva é fumaça redesenhada num canvas, em MolduraSombraViva.jsx.
-  // Camadas:
-  //
-  //   o brilho  a faixa em violeta, borrada
-  //   a beira   a faixa em violeta com contorno fino: sobra dos DOIS lados
-  //   o preto   a faixa em si
-  //
-  // ---------- o preto aqui é preto mesmo ----------
-  // É a única cor escrita à mão do arquivo, e é deliberado: sombra é
-  // escura nos DOIS temas. `--ink` não serve — ele é a tinta do texto, e
-  // no tema escuro ele é CLARO, então a sombra viraria auréola branca.
+  // As labaredas negras da "Shadow Fire" — ver "a Chama e a Sombra
+  // paradas" lá em cima e lib/molduraViva.js. De trás para a frente, como
+  // na viva: o brilho violeta largo (com um pouco da cor da pessoa), a
+  // beirada violeta (tudo engrossado pelo contorno — onde não há lasca,
+  // sobra a linha violeta) e as lascas quase pretas, puxadas para o roxo.
+  // Esta é a Sombra PARADA (feed, rail, chat, e quem pediu menos
+  // movimento); a viva é o mesmo desenho num canvas, em
+  // MolduraSombraViva.jsx.
   sombra: ({ idFiltro }) => {
-    // O violeta é RELATIVO: o matiz do roxo do app (um pouco girado), com
-    // claridade e croma fixos — o mesmo violeta vivo nos dois temas, sem
-    // cor escrita à mão. Navegador sem cor relativa pinta de preto: a
-    // moldura perde o violeta, mas continua sendo uma sombra.
-    const violeta = "oklch(from var(--purple) 0.45 0.26 calc(h - 8))";
-    // A cor escolhida pela pessoa entra no brilho, de leve (12%).
-    const brilho = `color-mix(in oklch, ${violeta} 88%, ${A})`;
-    // A faixa é desenhada UMA vez nos `<defs>` e reusada pelas camadas.
-    const faixa = `#${idFiltro}-faixa`;
+    const f = SOMBRA_PARADA;
+    const c = FOGO_DA_SOMBRA.cores;
+    const tudo = `#${idFiltro}-tudo`;
+    const linha = `#${idFiltro}-linha`;
     return (
       <>
         <defs>
-          <path id={`${idFiltro}-faixa`} d={SOMBRA} fillRule="evenodd" />
-          {/* o passeio: um ruído lento que entorta a linha inteira */}
-          <filter id={`${idFiltro}-passeio`} x="-30%" y="-30%" width="160%" height="160%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.04"
-              numOctaves="2"
-              seed="4"
-              result="ruido"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="ruido"
-              scale="3.5"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
+          <g id={`${idFiltro}-tudo`}>
+            {f.tudo.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+          </g>
+          <path id={`${idFiltro}-linha`} d={f.linha} fill="none" />
           <filter id={`${idFiltro}-brilho`} x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="2.2" />
+            <feGaussianBlur stdDeviation="2.4" />
           </filter>
-          {/* fumaça não tem borda seca */}
           <filter id={`${idFiltro}-suave`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="0.55" />
+            <feGaussianBlur stdDeviation="0.4" />
           </filter>
         </defs>
-        <g filter={`url(#${idFiltro}-passeio)`}>
-          <use
-            href={faixa}
-            fill={brilho}
-            stroke={brilho}
-            strokeWidth="3"
-            opacity="0.5"
-            filter={`url(#${idFiltro}-brilho)`}
-          />
-          <g filter={`url(#${idFiltro}-suave)`}>
-            <use
-              href={faixa}
-              fill={violeta}
-              stroke={violeta}
-              strokeWidth="1.2"
-              strokeLinejoin="round"
-            />
-            <use href={faixa} fill="#000" />
+        <g
+          opacity="0.45"
+          filter={`url(#${idFiltro}-brilho)`}
+          fill={c.brilho}
+          stroke={c.brilho}
+          strokeWidth="2"
+          strokeLinejoin="round"
+        >
+          <use href={tudo} />
+          <use href={linha} strokeWidth={f.grossura + 2} />
+        </g>
+        <g filter={`url(#${idFiltro}-suave)`}>
+          <g fill={c.violeta} stroke={c.violeta} strokeWidth="1" strokeLinejoin="round">
+            <use href={tudo} />
+            <use href={linha} strokeWidth={f.grossura + 1} />
           </g>
+          <use href={tudo} fill={c.lasca} />
         </g>
       </>
     );
