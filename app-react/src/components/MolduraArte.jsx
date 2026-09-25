@@ -1508,16 +1508,19 @@ const QUARTO = {
 //
 // Os Z: [x, y, altura, giro], na diagonal medida nos dois quadros, a
 // partir do alto da cabeça — por cima da orelha direita da Kuromi, que
-// deita sobre o travesseiro.
+// deita sobre o travesseiro. Quando a cabeça encolheu, eles ficaram
+// soltos no ar, e o dono pediu mais perto: a mesma diagonal, descida e
+// puxada para a esquerda até o Z de baixo quase encostar na orelha (no
+// B, que levanta a cabeça, um pouco menos).
 const CICLO = "2.4s";
 const ZZ_A = [
-  [100, 50, 6.4, -10],
-  [103.5, 59.5, 6.4, -10],
+  [98.5, 53.5, 6.4, -10],
+  [102, 63, 6.4, -10],
 ];
 const ZZ_B = [
-  [95.5, 45.5, 6, -12],
-  [100.5, 53, 6, -12],
-  [104.5, 60.5, 6, -12],
+  [93.5, 47, 6, -12],
+  [98.5, 54.5, 6, -12],
+  [102.5, 62, 6, -12],
 ];
 // o quadro B levanta e endireita a cabeça em volta do centro dela
 const CABECA_NO_B = { sobe: "0 -1", gira: `-3 ${CENTRO_DA_CABECA.join(" ")}` };
