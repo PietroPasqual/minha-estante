@@ -1173,31 +1173,29 @@ const COR_DO_QUARTO = {
   rosaMeio: "oklch(from var(--purple) 0.75 0.16 calc(h + 28))",
   magenta: "oklch(from var(--purple) 0.66 0.235 calc(h + 24))",
   // a cama e o travesseiro, no matiz da pessoa
-  tampo: `oklch(from ${A} 0.72 min(c, 0.14) h)`,
-  frenteClara: `oklch(from ${A} 0.755 min(c, 0.122) h)`,
+  tampo: `oklch(from ${A} 0.68 min(c, 0.133) h)`,
+  frenteClara: `oklch(from ${A} 0.745 min(c, 0.121) h)`,
   frenteEscura: `oklch(from ${A} 0.62 min(c, 0.139) h)`,
-  // a sombra da cama: embaixo, do lado longe da lua, e no cobertor, onde
-  // a cabeça afunda
-  sombraDaCama: `oklch(from ${A} 0.55 min(c, 0.14) h)`,
-  sombraNoTampo: `oklch(from ${A} 0.64 min(c, 0.14) h)`,
-  // o pesponto: a linha clara da costura
-  linha: `oklch(from ${A} 0.88 min(c, 0.06) h)`,
+  // a costura da cama e o contorno do travesseiro: azul médio
+  costura: `oklch(from ${A} 0.56 min(c, 0.1) h)`,
   // a tinta do traço: UMA só para a cama, o travesseiro e quem dorme —
   // ver "o traço do quarto"
-  tinta: `oklch(from ${A} 0.25 min(c, 0.1) h)`,
-  travesseiro: `oklch(from ${A} 0.83 min(c, 0.086) h)`,
-  travesseiroBorda: `oklch(from ${A} 0.52 min(c, 0.13) h)`,
-  sombraDoTravesseiro: `oklch(from ${A} 0.76 min(c, 0.1) h)`,
+  tinta: `oklch(from ${A} 0.35 min(c, 0.1) h)`,
+  travesseiro: `oklch(from ${A} 0.767 min(c, 0.1) h)`,
   // a luz da lua na borda da cama e do travesseiro
-  luar: "oklch(from var(--gold) 0.95 0.09 calc(h + 22))",
-  // quem dorme
-  capuz: "color-mix(in srgb, #fff 30%, #000)",
+  luar: "oklch(from var(--gold) 0.97 0.075 calc(h + 33))",
+  // quem dorme: o preto do capuz (e dos chifres) puxado para o roxo do
+  // app, e uma tinta mais escura que a da cama para o contorno dele, que
+  // senão sumiria no preto
+  capuz: "oklch(from var(--purple) 0.36 0.03 h)",
+  tintaEscura: "oklch(from var(--purple) 0.22 0.04 h)",
   // o brilho do capuz e das bolinhas da Kuromi: um cinza claro, que no
   // capuz lê como luz batendo no tecido
-  brilhoDoCapuz: "color-mix(in srgb, #fff 66%, #000)",
+  brilhoDoCapuz: "oklch(from var(--purple) 0.68 0.035 h)",
   // e a sombra dele, do lado longe da lua, e a luz da lua na borda
-  sombraDoCapuz: "color-mix(in srgb, #fff 17%, #000)",
-  luarNoCapuz: "color-mix(in oklch, oklch(from var(--gold) 0.95 0.09 calc(h + 22)) 30%, #6e6e6e)",
+  sombraDoCapuz: "oklch(from var(--purple) 0.27 0.03 h)",
+  luarNoCapuz:
+    "color-mix(in oklch, oklch(from var(--gold) 0.97 0.075 calc(h + 33)) 30%, oklch(from var(--purple) 0.5 0.03 h))",
   // a sombra que o capuz (ou o chifre) faz no rosto: lilás bem claro
   sombraNoRosto: "oklch(from var(--purple) 0.9 0.035 h)",
   // o rosa da caveira da Kuromi, das bochechas e do nariz
@@ -1517,23 +1515,31 @@ const QUARTO_NO_CANTO = "translate(1 2.5)";
 //
 // Então é uma tinta só (`tinta`, o azul-marinho no matiz da pessoa) e três
 // grossuras, em unidades da foto: `grosso` é o contorno de fora da cama e
-// da cabeça, `medio` o do travesseiro e do rosto, `fino` as costuras, as
-// dobras e os detalhes. A cabeça é desenhada maior e depois encolhida
+// da cabeça, `medio` o do rosto, `fino` as costuras, o travesseiro e os
+// detalhes. A cabeça é desenhada maior e depois encolhida
 // (ESCALA_DA_CABECA), então o traço dela é dividido pela escala — senão
 // ela sairia sempre mais fina que a cama.
-const TRACO = { grosso: 1.6, medio: 1.1, fino: 0.8 };
+//
+// Na refação da cama, a gravação em alta mediu o traço da original: 1 de
+// grossura, num azul-marinho CLARO (claridade 0,35). O de antes era 1,6 e
+// quase preto, e a cama virava desenho de marcador grosso; os dois
+// baixaram para o da referência. Só o capuz preto (e a caveira dele) usa
+// uma tinta mais escura (`tintaEscura`): na clara, o contorno sumiria no
+// preto.
+const TRACO = { grosso: 1.05, medio: 0.9, fino: 0.65 };
 const ESCALA_DA_CABECA = 0.64;
 const naCabeca = (t) => r1(t / ESCALA_DA_CABECA);
 const TRACO_DA_CABECA = {
-  silhueta: naCabeca(1.25),
-  rosto: naCabeca(0.95),
-  olho: naCabeca(0.9),
-  detalhe: naCabeca(0.55),
+  silhueta: naCabeca(1.1),
+  rosto: naCabeca(0.85),
+  olho: naCabeca(0.8),
+  detalhe: naCabeca(0.5),
 };
 
-// A luz da lua: a grossura da faixa. Metade dela cai por dentro da forma
-// (a outra o recorte joga fora), e o contorno cobre o começo.
-const LUAR = 6;
+// A luz da lua no travesseiro: a grossura da faixa na borda da esquerda.
+// Metade dela cai por dentro da forma (a outra o recorte joga fora), e o
+// contorno cobre o começo — sobra perto de 1,2, como na referência.
+const LUAR_NO_TRAVESSEIRO = 3.2;
 
 // A borda branca de adesivo: a silhueta desfocada e cortada num nível
 // baixo, o que engorda tudo por igual e com a quina REDONDA. A anterior
@@ -1549,7 +1555,7 @@ const ADESIVO = { desfoque: 1, corte: 30, nivel: -1 };
 //   a cabeça tem o centro em (92.4, 75.7) e o queixo exatamente na borda
 //     de cima da cama; deitada a 26°, a orelha direita da Kuromi deita
 //     sobre o travesseiro e a esquerda fica de pé;
-//   o travesseiro é comprido (33 por 17.5), inclinado a 18°, e fica ATRÁS
+//   o travesseiro é comprido (depois medido de novo — ver TRAVESSEIRO), e fica ATRÁS
 //     da cabeça inteira: a quina de cima à esquerda aparece em (79, 64),
 //     na altura do alto do capuz; a de baixo à esquerda some atrás do
 //     edredom; e as duas da direita saem do outro lado da cabeça, com a
@@ -1563,16 +1569,23 @@ const ADESIVO = { desfoque: 1, corte: 30, nivel: -1 };
 // travesseiro encolhe junto, atrás dela.
 const CENTRO_DA_CABECA = [92.4, 75.7];
 const DEITADA = `translate(${CENTRO_DA_CABECA.join(" ")}) rotate(26) scale(${ESCALA_DA_CABECA})`;
-// O travesseiro: [comprimento, altura], e onde ele fica, inclinado
-const TRAVESSEIRO = { medida: [33, 17.5], lugar: "translate(92.2 77.6) rotate(18)" };
+// O travesseiro: [comprimento, altura], e onde ele fica, inclinado.
+//
+// Na refação da cama ele foi medido de novo, na gravação em alta (8,9
+// pixels por unidade da foto, contra 1,8 da imagem de 224): a ponta de
+// cima à esquerda em (78, 67), a de cima à direita em (107,3, 80) e a
+// borda da esquerda descendo até sumir atrás da cama em (72,8, 79,5). Ele
+// é mais INCLINADO do que estava (24°, e não 18°), mais baixo (14, e não
+// 17,5) e não passa tanto para a direita — o de antes sobrava quatro
+// unidades além da ponta da referência.
+const TRAVESSEIRO = { medida: [32.5, 14], lugar: "translate(90 80) rotate(24)" };
 
 /**
  * Um travesseiro de verdade, em (0,0): um retângulo de lados um pouco
  * afundados e quatro pontas fofas, que passam um tico da quina — é a
  * ponta que faz ele ler como travesseiro, e não como almofada redonda.
- * Devolve o contorno, a borda por onde a lua bate (a de cima e a da
- * esquerda, antes de inclinar), as dobras das pontas e a elipse que a lua
- * ilumina (`claro`, para o `volume`).
+ * Devolve o contorno e a borda por onde a lua bate (a da esquerda e o
+ * começo da de cima, antes de inclinar).
  */
 function travesseiro(w, h) {
   const [x, y] = [w / 2, h / 2];
@@ -1597,38 +1610,40 @@ function travesseiro(w, h) {
     `Q ${n(-x - q)} ${n(-y - q)} ${n(-x + r)} ${n(-y)}`,
     `Q ${n(-x * 0.4)} ${n(-y + p * 0.7)} 0 ${n(-y + p * 0.95)}`,
   ].join(" ");
-  // as dobras: uma curvinha em cada ponta, por dentro, que é onde o
-  // travesseiro estufa e franze
-  const dobra = [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ]
-    .map(
-      ([sx, sy]) =>
-        `M ${n(sx * (x - r * 1.6))} ${n(sy * (y - p - 1))} Q ${n(sx * (x - r * 0.95))} ${n(sy * (y - r * 0.95))} ${n(sx * (x - p - 1))} ${n(sy * (y - r * 1.6))}`
-    )
-    .join(" ");
-  // o volume: a elipse que a lua ilumina (o resto, embaixo à direita,
-  // fica na sombra)
-  const claro = [n(-w * 0.14), n(-h * 0.2), n(w * 0.48), n(h * 0.5)];
-  return { d, luz, dobra, claro };
+  return { d, luz };
 }
 const FORMA_DO_TRAVESSEIRO = travesseiro(...TRAVESSEIRO.medida);
 
-// ---------- a cama, DECALCADA da referência ----------
-// Três tentativas de desenhar a cama de olho não agradaram o dono. Esta é
-// decalcada: a referência foi ampliada com uma grade por cima, e os
-// pontos do contorno e da costura foram lidos um a um e levados para cá
-// com a mesma conta do céu. A cama é uma almofada vista pela quina: o
-// arco grande de cima (o topo em ~(77, 80)), descendo à direita por trás
-// da cabeça; o lado direito quase reto e estufado; as duas bordas de
-// baixo descendo até uma quina macia no meio; e a costura, fina e clara,
-// separando o tampo das duas faces da frente.
+// ---------- a cama, refeita da gravação ----------
+// A cama já tinha sido decalcada da referência de 224 px, e o contorno
+// batia — mas o dono olhou e disse que ela não lembrava a da referência.
+// Posta ao lado da original, ampliada da gravação (8,9 pixels por unidade
+// da foto, quase cinco vezes a imagem de 224), a diferença não era a
+// forma geral, e sim o que faz a cara dela:
 //
-// As curvas passam pelos pontos (Catmull-Rom), e as faces são montadas
-// com os mesmos trechos — o tampo e as frentes encostam sem fresta.
+//   o traço     o contorno da original tem 1 de grossura, num azul-marinho
+//               CLARO (claridade 0,35). O nosso tinha 1,6, quase preto — a
+//               cama virava um desenho de marcador grosso
+//   a luz       a lua é uma MEIA-LUA amarela chapada, colada no contorno:
+//               começa fina em cima (perto de onde a cabeça encosta),
+//               engorda para uns 2 na ponta esquerda e desce pela lateral
+//               até quase o chão, afinando. Não é uma faixa de grossura
+//               igual, e muito menos borrada
+//   as faces    a lateral da esquerda é MAIS CLARA que o tampo, e a da
+//               direita mais escura; a costura é um fio azul médio, fino
+//   o que não   brilho de cetim, pesponto tracejado, sombra embaixo e
+//   tem         sombra do queixo — enfeites nossos da passada anterior, que
+//               faziam a cama ler como bala de goma. A original é chapada
+//
+// E o contorno, medido de novo em alta, corrige a forma onde a de 224
+// errava: a de cima à esquerda é mais achatada (a nossa estufava 1,5 para
+// fora), e a de baixo à direita é REDONDA — a nossa descia reta e fazia
+// um canto cheio, até 2,7 abaixo da original.
+//
+// Os pontos são o MEIO do traço do contorno e da costura, em coordenadas
+// da foto; as curvas passam por eles (Catmull-Rom), e as faces são
+// montadas com os mesmos trechos — o tampo e as laterais encostam sem
+// fresta.
 /** Os `C` de uma curva que passa por todos os pontos, do primeiro ao último. */
 function curvaPor(pts) {
   let d = "";
@@ -1647,106 +1662,129 @@ function curvaPor(pts) {
 }
 const de = ([x, y]) => `M ${x} ${y}`;
 const aoContrario = (pts) => [...pts].reverse();
+/** Um caminho aberto que passa por todos os pontos. */
+const linhaPor = (pts) => `${de(pts[0])}${curvaPor(pts)}`;
+// as duas pontas da costura, onde ela encosta no contorno, e a quina
+const PONTA_ESQUERDA = [62.2, 88.8];
+const PONTA_DIREITA = [98.6, 92.6];
+const QUINA = [81.1, 98.8];
+const FUNDO = [81.3, 106];
 // a borda de cima: da ponta esquerda da costura, pelo arco, até a direita
+// (o trecho de 88 a 94 fica atrás da cabeça)
 const BORDA_DE_CIMA = [
-  [61.9, 89.6],
-  [62.6, 86.2],
-  [64.9, 83.3],
-  [68.4, 81.3],
-  [72.5, 80.3],
-  [76.8, 80],
-  [81, 80.3],
-  [85.8, 81.3],
-  [90.8, 83.5],
-  [94.9, 86.6],
-  [97.4, 89.7],
-  [98.9, 93.2],
+  PONTA_ESQUERDA,
+  [63.1, 87],
+  [64.7, 85],
+  [66, 83.8],
+  [68, 82.4],
+  [70, 81.5],
+  [72, 80.8],
+  [74, 80.2],
+  [76, 80],
+  [78, 79.8],
+  [80, 79.9],
+  [82, 80.2],
+  [84, 80.7],
+  [86, 81.2],
+  [88, 82],
+  [91, 83.8],
+  [94.1, 86],
+  [96.2, 88.2],
+  [97.5, 90],
+  PONTA_DIREITA,
 ];
 // a costura: da esquerda até a quina, e da quina até a direita
-const QUINA = [81.3, 99.1];
-const COSTURA_ESQUERDA = [[61.9, 89.6], [67, 92.8], [72.8, 95.6], [77.5, 97.7], QUINA];
-const COSTURA_DIREITA = [QUINA, [86, 97.7], [90.3, 96.1], [94.8, 94.6], [98.9, 93.2]];
+const COSTURA_ESQUERDA = [
+  PONTA_ESQUERDA,
+  [64.5, 90.5],
+  [67.5, 92.8],
+  [70.5, 94.8],
+  [73.5, 96.5],
+  [76.5, 97.7],
+  [79.5, 98.5],
+  QUINA,
+];
+const COSTURA_DIREITA = [
+  QUINA,
+  [84, 98.2],
+  [87, 97.4],
+  [90, 96.5],
+  [93, 95.4],
+  [95.8, 93.9],
+  PONTA_DIREITA,
+];
 // as bordas de baixo: da direita até o fundo, e do fundo até a esquerda
-const FUNDO = [81.3, 106.4];
 const BORDA_DE_BAIXO_DIREITA = [
-  [98.9, 93.2],
-  [99.4, 97.9],
-  [98.2, 101.6],
-  [95.8, 104],
-  [92, 105.2],
-  [88.5, 105.8],
-  [84.8, 106.3],
+  PONTA_DIREITA,
+  [98.7, 94],
+  [98.7, 96],
+  [98.4, 98],
+  [97.4, 99.9],
+  [96, 101],
+  [94, 102.3],
+  [92, 103.5],
+  [90, 104.2],
+  [88, 105],
+  [86, 105.5],
+  [84, 105.8],
   FUNDO,
 ];
 const BORDA_DE_BAIXO_ESQUERDA = [
   FUNDO,
-  [77.8, 106],
-  [74.6, 105.2],
-  [71.4, 104.1],
-  [68.6, 102.8],
-  [66.2, 101.3],
-  [64.4, 99.8],
-  [62.9, 98],
-  [61.9, 96.7],
-  [61.1, 94.4],
-  [61.2, 91.8],
-  [61.9, 89.6],
+  [79, 105.9],
+  [77, 105.6],
+  [75, 105],
+  [73, 104.3],
+  [71, 103.6],
+  [69, 102.6],
+  [67, 101.4],
+  [65.5, 100.1],
+  [64.2, 99],
+  [63.2, 98],
+  [62.3, 96.9],
+  [61.4, 95.6],
+  [60.9, 94.3],
+  [60.8, 93],
+  [61.1, 91.6],
+  [61.5, 90.3],
+  PONTA_ESQUERDA,
+];
+// ---------- a luz da lua ----------
+// A borda de DENTRO da meia-lua amarela, medida coluna a coluna (em cima)
+// e linha a linha (na ponta esquerda): da ponta fina em cima, onde ela
+// some perto da cabeça, até a ponta fina embaixo, na lateral. A borda de
+// fora é o próprio contorno — o caminho volta por fora da cama, e o
+// recorte (`-pufe`) deixa só o que está dentro dela.
+const DENTRO_DA_LUZ = [
+  [79.6, 80.6],
+  [77.5, 81.2],
+  [75.5, 81.9],
+  [73.5, 82.8],
+  [71.5, 83.8],
+  [69.5, 84.8],
+  [67.5, 86],
+  [65.8, 87.4],
+  [64.6, 89],
+  [64, 91],
+  [63.8, 93],
+  [63.6, 95],
+  [63.6, 96.8],
+  [64.2, 98.3],
+  [65, 99.2],
 ];
 
-// o pesponto corre paralelo à costura, dois abaixo dela
-const PESPONTO = [...COSTURA_ESQUERDA.slice(1), ...COSTURA_DIREITA.slice(1)].map(([x, y]) => [
-  x,
-  r1(y + 2),
-]);
-
 const QUARTO = {
-  tampo: `${de(BORDA_DE_CIMA[0])}${curvaPor(BORDA_DE_CIMA)}${curvaPor(aoContrario(COSTURA_DIREITA))}${curvaPor(aoContrario(COSTURA_ESQUERDA))} Z`,
-  frenteEsquerda: `${de(COSTURA_ESQUERDA[0])}${curvaPor(COSTURA_ESQUERDA)} L ${FUNDO.join(" ")}${curvaPor(BORDA_DE_BAIXO_ESQUERDA)} Z`,
-  frenteDireita: `${de(QUINA)}${curvaPor(COSTURA_DIREITA)}${curvaPor(BORDA_DE_BAIXO_DIREITA)} Z`,
-  // o contorno de fora, azul-marinho, e as costuras por dentro, finas
-  contorno: `${de(BORDA_DE_CIMA[0])}${curvaPor(BORDA_DE_CIMA)}${curvaPor(BORDA_DE_BAIXO_DIREITA)}${curvaPor(BORDA_DE_BAIXO_ESQUERDA)} Z`,
-  costuras: `${de(COSTURA_ESQUERDA[0])}${curvaPor(COSTURA_ESQUERDA)}${curvaPor(COSTURA_DIREITA)} M ${QUINA.join(" ")} L ${FUNDO.join(" ")}`,
+  tampo: `${linhaPor(BORDA_DE_CIMA)}${curvaPor(aoContrario(COSTURA_DIREITA))}${curvaPor(aoContrario(COSTURA_ESQUERDA))} Z`,
+  frenteEsquerda: `${linhaPor(COSTURA_ESQUERDA)} L ${FUNDO.join(" ")}${curvaPor(BORDA_DE_BAIXO_ESQUERDA)} Z`,
+  frenteDireita: `${linhaPor(COSTURA_DIREITA)}${curvaPor(BORDA_DE_BAIXO_DIREITA)} L ${QUINA.join(" ")} Z`,
+  // o contorno de fora e as costuras por dentro, finas
+  contorno: `${linhaPor(BORDA_DE_CIMA)}${curvaPor(BORDA_DE_BAIXO_DIREITA)}${curvaPor(BORDA_DE_BAIXO_ESQUERDA)} Z`,
+  costuras: `${linhaPor(COSTURA_ESQUERDA)}${curvaPor(COSTURA_DIREITA)} M ${QUINA.join(" ")} L ${FUNDO.join(" ")}`,
   // o ponto de onde a cama incha no quadro B: o fundo
   fundo: FUNDO,
-  // ---------- a luz da lua é LUZ, e não faixa nem borrão ----------
-  // Na referência o amarelo é a lua batendo na borda da esquerda da cama
-  // (e do travesseiro): uma faixa clara colada no contorno, por dentro.
-  // A primeira versão era um traço amarelo cheio ao lado da borda, e o
-  // dono apontou o defeito: "tá parecendo um pedaço da cama". A segunda
-  // corria em cima da borda, larga e borrada (desfoque de 1,2) — e o
-  // amarelo borrado por cima do azul virava uma mancha esverdeada, que de
-  // perto lia como sujeira. Agora o caminho corre EM CIMA da borda, a
-  // faixa é chapada (desfoque de 0,35, só para não serrilhar), e o recorte
-  // (`-pufe`, e o do `volume` no travesseiro) joga fora a metade de fora — sobra a luz por
-  // dentro, com o contorno escuro redesenhado por cima.
-  luz: `${de([83, 80.6])}${curvaPor([
-    [83, 80.6],
-    ...aoContrario(BORDA_DE_CIMA.slice(0, 7)),
-    ...aoContrario(BORDA_DE_BAIXO_ESQUERDA.slice(4, 11)),
-  ])}`,
-  // ---------- e o volume: a sombra, o queixo, o pesponto, o brilho ----------
-  // Com a luz só de um lado, a cama era um bloco chapado. A referência
-  // tem o que falta: o lado de baixo, longe da lua, mais escuro; o
-  // cobertor afundando onde a cabeça encosta; e a costura como costura.
-  //
-  //   sombra     a faixa escura por dentro da borda de baixo, da direita
-  //              até perto do meio da esquerda (onde começa a luz)
-  //   queixo     a sombra da cabeça no cobertor, por dentro da borda de
-  //              cima, do topo do arco até a direita
-  //   pesponto   a linha tracejada clara, logo abaixo da costura
-  //   brilho     um risco claro e um pingo no alto do tampo, do lado da
-  //              lua — o cetim do cobertor
-  sombra: `${de(BORDA_DE_BAIXO_DIREITA[0])}${curvaPor([
-    ...BORDA_DE_BAIXO_DIREITA,
-    ...BORDA_DE_BAIXO_ESQUERDA.slice(1, 5),
-  ])}`,
-  queixo: `${de(BORDA_DE_CIMA[6])}${curvaPor(BORDA_DE_CIMA.slice(6))}`,
-  pesponto: `${de(PESPONTO[0])}${curvaPor(PESPONTO)}`,
-  brilho: `${de([67.4, 87.4])}${curvaPor([
-    [67.4, 87.4],
-    [70.4, 85.4],
-    [74.2, 84.4],
-  ])} M 65.4 89.8 l 0 0`,
+  // a meia-lua: por dentro, pela borda medida; e de volta por fora da
+  // cama, largo, para o recorte aparar
+  luz: `${linhaPor(DENTRO_DA_LUZ)} L 57 103 L 55 84 L 66 75 L 80 76 Z`,
 };
 
 // ---------- a animação, medida na gravação da original ----------
@@ -2658,6 +2696,8 @@ const ARTE = {
   soneca: ({ idFiltro, vivo, comPresente }) => {
     const C = COR_DO_QUARTO;
     const contorno = { stroke: C.tinta, strokeLinejoin: "round", strokeLinecap: "round" };
+    // o contorno de quem tem capuz preto: a tinta escura
+    const contornoEscuro = { ...contorno, stroke: C.tintaEscura };
     const T = TRACO_DA_CABECA;
     // o que só existe num dos dois quadros da animação
     const quadro = (qual, desenho) => {
@@ -2691,12 +2731,17 @@ const ARTE = {
       );
     const caveira = (x, y, s, giro, cor, chave) => (
       <g key={chave} transform={`translate(${x} ${y}) rotate(${giro}) scale(${s})`}>
-        <path d={CAVEIRA.cabeca} fill={cor} {...contorno} strokeWidth={Math.round(90 / s) / 100} />
-        <path d={CAVEIRA.olhos} fill={C.tinta} />
+        <path
+          d={CAVEIRA.cabeca}
+          fill={cor}
+          {...contornoEscuro}
+          strokeWidth={Math.round(90 / s) / 100}
+        />
+        <path d={CAVEIRA.olhos} fill={C.tintaEscura} />
         <path
           d={CAVEIRA.dentes}
           fill="none"
-          stroke={C.tinta}
+          stroke={C.tintaEscura}
           strokeWidth={Math.round(70 / s) / 100}
         />
       </g>
@@ -2769,12 +2814,12 @@ const ARTE = {
     // A luz da lua numa borda (ver "a luz da lua" no QUARTO): uma faixa
     // chapada, como pintura de célula, colada no contorno, só com o fio de
     // desfoque que tira o serrilhado. Quem chama recorta pela forma.
-    const luar = (d, forca) => (
+    const luar = (d, grossura) => (
       <path
         d={d}
         fill="none"
         stroke={C.luar}
-        strokeWidth={r1(LUAR * forca)}
+        strokeWidth={grossura}
         strokeLinecap="round"
         strokeLinejoin="round"
         filter={`url(#${idFiltro}-luar)`}
@@ -2858,25 +2903,17 @@ const ARTE = {
           <g filter={`url(#${idFiltro}-adesivo)`}>
             <g transform={TRAVESSEIRO.lugar}>
               <path d={FORMA_DO_TRAVESSEIRO.d} fill={C.travesseiro} />
-              {volume(`${idFiltro}-fronha`, FORMA_DO_TRAVESSEIRO.d, {
-                luz: FORMA_DO_TRAVESSEIRO.claro,
-                bordaDaLuz: FORMA_DO_TRAVESSEIRO.luz,
-                sombra: C.sombraDoTravesseiro,
-                luar: C.luar,
-                grossura: 4.8,
-              })}
-              <path
-                d={FORMA_DO_TRAVESSEIRO.dobra}
-                fill="none"
-                stroke={C.travesseiroBorda}
-                strokeWidth={TRACO.fino}
-                strokeLinecap="round"
-              />
+              <clipPath id={`${idFiltro}-fronha`}>
+                <path d={FORMA_DO_TRAVESSEIRO.d} />
+              </clipPath>
+              <g clipPath={`url(#${idFiltro}-fronha)`}>
+                {luar(FORMA_DO_TRAVESSEIRO.luz, LUAR_NO_TRAVESSEIRO)}
+              </g>
               <path
                 d={FORMA_DO_TRAVESSEIRO.d}
                 fill="none"
-                stroke={C.travesseiroBorda}
-                strokeWidth={TRACO.medio}
+                stroke={C.costura}
+                strokeWidth={TRACO.fino}
                 strokeLinejoin="round"
               />
             </g>
@@ -2889,7 +2926,7 @@ const ARTE = {
                     <Suspense fallback={null}>
                       <CabecaDePresente
                         cor={C}
-                        contorno={contorno}
+                        contorno={contornoEscuro}
                         traco={T}
                         caveira={caveira}
                         quadro={quadro}
@@ -2995,38 +3032,16 @@ const ARTE = {
                   <path d={QUARTO.frenteEsquerda} fill={C.frenteClara} />
                   <path d={QUARTO.frenteDireita} fill={C.frenteEscura} />
                   <path d={QUARTO.tampo} fill={C.tampo} />
-                  <g clipPath={`url(#${idFiltro}-pufe)`}>
-                    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-                      <path d={QUARTO.sombra} stroke={C.sombraDaCama} strokeWidth="5.4" />
-                      <path d={QUARTO.queixo} stroke={C.sombraNoTampo} strokeWidth="6" />
-                    </g>
-                    {luar(QUARTO.luz, 1)}
-                  </g>
-                  {/* a costura, fina e clara como na referência, e o
-                      contorno de fora, na tinta, por cima de tudo */}
+                  <path d={QUARTO.luz} clipPath={`url(#${idFiltro}-pufe)`} fill={C.luar} />
+                  {/* a costura, um fio azul médio como na referência, e o
+                      contorno de fora por cima de tudo */}
                   <path
                     d={QUARTO.costuras}
                     fill="none"
-                    stroke={C.travesseiroBorda}
+                    stroke={C.costura}
                     strokeWidth={TRACO.fino}
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                  />
-                  <path
-                    d={QUARTO.pesponto}
-                    fill="none"
-                    stroke={C.linha}
-                    strokeWidth="0.5"
-                    strokeDasharray="1.2 1"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d={QUARTO.brilho}
-                    fill="none"
-                    stroke="#fff"
-                    strokeWidth="1.2"
-                    strokeLinecap="round"
-                    opacity="0.5"
                   />
                   <path d={QUARTO.contorno} fill="none" {...contorno} strokeWidth={TRACO.grosso} />
                 </g>

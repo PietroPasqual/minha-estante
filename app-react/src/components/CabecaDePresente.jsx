@@ -43,6 +43,13 @@ import { useId } from "react";
 // capuz e nas bolinhas do lado longe da lua, o fio de luar do lado dela,
 // a sombra do capuz na testa, e o olho fechado cheio, afinando nas pontas.
 //
+// E na seguinte: o preto do capuz puxa para o roxo do app (preto chapado
+// lia como buraco ao lado da cama azul-lilás) e ganha contorno numa tinta
+// mais escura que a da cama; as orelhas trocam as retas por curvas — a
+// borda de dentro côncava, a de fora estufada, a quina arredondada, sem
+// mudar onde ela fica —; o rosto cresce um tico, a caveira também, e as
+// bochechas ganham os risquinhos de corar.
+//
 // ---------- de lado, e não de frente ----------
 // Deitada no travesseiro, a cabeça da referência está em TRÊS QUARTOS: a
 // cara virada para baixo e para a esquerda. A primeira versão era um
@@ -54,7 +61,7 @@ import { useId } from "react";
 // nuca aparecendo.
 const KUROMI = {
   capuz:
-    "M -13 9 C -16.2 4 -16.4 -1 -14.6 -4.6 L -17.2 -7.6 C -18 -12.6 -18.4 -19 -17.6 -24.5 C -13.4 -21 -8.8 -16.8 -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6 C 9.6 -16.6 15 -21 20 -24.5 C 20.6 -19 20 -12.4 18.8 -7.4 L 14.6 -4.6 C 16.4 -1 16.2 4 13 9 Q 0 15.5 -13 9 Z",
+    "M -13 9 C -16.2 4 -16.4 -1 -14.6 -4.6 Q -16.2 -5.6 -17.4 -7.8 C -18.8 -12.6 -19.4 -19.4 -17.8 -24.2 C -14.6 -20.4 -10 -17.2 -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6 C 10 -17.2 14.8 -20.6 20.2 -24.2 C 21.4 -18.8 20.8 -12.4 18.9 -7.6 Q 16.8 -5.4 14.6 -4.6 C 16.4 -1 16.2 4 13 9 Q 0 15.5 -13 9 Z",
   // ---------- o volume: luz da lua de um lado, sombra do outro ----------
   // O capuz era cinza chapado com três riscos de brilho retos, que liam
   // como plástico. Agora ele tem o volume do resto do quarto: a lua fica
@@ -64,12 +71,12 @@ const KUROMI = {
   // capuz, um brilho mole em gota, e não risco.
   luz: [-6.5, -9, 16, 21],
   bordaDaLuz:
-    "M -14.6 -4.6 L -17.2 -7.6 C -18 -12.6 -18.4 -19 -17.6 -24.5 M -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6",
+    "M -14.6 -4.6 Q -16.2 -5.6 -17.4 -7.8 C -18.8 -12.6 -19.4 -19.4 -17.8 -24.2 M -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6",
   brilho: "M -12.2 -6.2 C -12.2 -9.2 -10.2 -11.6 -7.6 -12.4 C -9.2 -10.6 -10.2 -8.6 -10.6 -6 Z",
   // a sombra que o capuz faz no rosto, na borda de cima dele
-  bordaDoRosto: "M -13.4 4 C -14 -3.2 -9.8 -6.4 -3.4 -2.8 C 2.2 -7.4 10.2 -6 10.2 1.8",
+  bordaDoRosto: "M -13.8 4 C -14.4 -3.6 -10 -6.9 -3.4 -3.2 C 2.4 -7.9 10.8 -6.4 10.8 1.8",
   rosto:
-    "M -13.4 4 C -14 -3.2 -9.8 -6.4 -3.4 -2.8 C 2.2 -7.4 10.2 -6 10.2 1.8 C 10.4 10 4.4 14.6 -2.6 14.6 C -8.6 14.6 -13 10.6 -13.4 4 Z",
+    "M -13.8 4 C -14.4 -3.6 -10 -6.9 -3.4 -3.2 C 2.4 -7.9 10.8 -6.4 10.8 1.8 C 11 10.4 4.6 15.2 -2.6 15.2 C -8.8 15.2 -13.4 10.8 -13.8 4 Z",
   // dormindo: o olho fechado é uma meia-lua fina, cheia — grossa no meio
   // e afinando nas pontas, como traço de pincel —, e os dois cílios da
   // Kuromi saem do canto de fora
@@ -81,14 +88,17 @@ const KUROMI = {
   boca: "M -6 8.9 Q -4.4 10.4 -2.8 8.9",
   bocaAberta: [-4.4, 9.4, 1.2, 1.45],
   nariz: [-4.4, 6.6],
-  // as bochechas: [x, y, rx, ry] — a de lá menor
+  // as bochechas: [x, y, rx, ry] — a de lá menor —, com os risquinhos de
+  // corar por cima
   bochechas: [
     [-11, 7.4, 1.6, 1.1],
     [3.9, 7.5, 2.4, 1.35],
   ],
+  corada:
+    "M -11.7 8 L -11.3 6.9 M -10.7 8.1 L -10.3 7 M 2.7 8.3 L 3.2 6.9 M 3.8 8.4 L 4.3 7 M 4.9 8.3 L 5.4 6.9",
   pontas: [
-    [-17.6, -24.5],
-    [20, -24.5],
+    [-17.8, -24.2],
+    [20.2, -24.2],
   ],
 };
 
@@ -148,7 +158,7 @@ export default function CabecaDePresente({ cor, contorno, traco, caveira, quadro
           <circle cx={x - 0.9} cy={y - 0.9} r="0.8" fill={cor.brilhoDoCapuz} />
         </g>
       ))}
-      {caveira(-3.4, -8.8, 3.6, -4, cor.rosaDoRosto)}
+      {caveira(-3.3, -9.3, 4, -4, cor.rosaDoRosto)}
       <path d={KUROMI.rosto} fill="#fff" />
       <clipPath id={`${id}-rosto`}>
         <path d={KUROMI.rosto} />
@@ -167,7 +177,15 @@ export default function CabecaDePresente({ cor, contorno, traco, caveira, quadro
           <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} />
         ))}
       </g>
-      <path d={KUROMI.olhos} fill={cor.tinta} {...contorno} strokeWidth={traco.detalhe} />
+      <path
+        d={KUROMI.corada}
+        fill="none"
+        stroke={cor.rosaBorda}
+        strokeWidth="0.45"
+        strokeLinecap="round"
+        opacity="0.8"
+      />
+      <path d={KUROMI.olhos} fill={cor.tintaEscura} {...contorno} strokeWidth={traco.detalhe} />
       <path d={KUROMI.cilios} fill="none" {...contorno} strokeWidth={traco.detalhe} />
       <ellipse
         cx={KUROMI.nariz[0]}
