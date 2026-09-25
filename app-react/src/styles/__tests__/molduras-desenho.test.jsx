@@ -289,7 +289,7 @@ describe("a grade de escolha cabe em 320px", () => {
 // A Kuromi é personagem registrada da Sanrio, e o dono a quer só para
 // si (ver "o quarto" em MolduraArte.jsx). Quem tem a cortesia `soneca`
 // vê a Kuromi no travesseiro; todo o resto — amigos, feed, link público
-// — vê o diabrete. Estes testes guardam as duas metades, e que o desenho
+// — vê o anjinho. Estes testes guardam as duas metades, e que o desenho
 // dela nem chega ao navegador de quem não tem a cortesia.
 describe("a Soneca mostra a Kuromi só a quem tem a cortesia", () => {
   afterEach(() => {
@@ -297,17 +297,17 @@ describe("a Soneca mostra a Kuromi só a quem tem a cortesia", () => {
     useStore.setState({ moldurasCedidas: [] });
   });
 
-  it("sem a cortesia, quem dorme é o diabrete", () => {
+  it("sem a cortesia, quem dorme é o anjinho", () => {
     useStore.setState({ moldurasCedidas: [] });
     const { container } = render(<MolduraArte id="soneca" />);
-    expect(container.querySelector("[data-quem='diabrete']")).toBeTruthy();
+    expect(container.querySelector("[data-quem='anjinho']")).toBeTruthy();
     expect(container.querySelector("[data-quem='kuromi']")).toBeNull();
   });
 
-  it("com a cortesia, é a Kuromi — e o diabrete não aparece nem antes", async () => {
+  it("com a cortesia, é a Kuromi — e o anjinho não aparece nem antes", async () => {
     useStore.setState({ moldurasCedidas: ["soneca"] });
     const { container } = render(<MolduraArte id="soneca" />);
-    expect(container.querySelector("[data-quem='diabrete']")).toBeNull();
+    expect(container.querySelector("[data-quem='anjinho']")).toBeNull();
     await waitFor(() => expect(container.querySelector("[data-quem='kuromi']")).toBeTruthy());
   });
 
@@ -315,7 +315,7 @@ describe("a Soneca mostra a Kuromi só a quem tem a cortesia", () => {
   it("a cortesia de outra moldura não conta", () => {
     useStore.setState({ moldurasCedidas: ["chama", "sombra"] });
     const { container } = render(<MolduraArte id="soneca" />);
-    expect(container.querySelector("[data-quem='diabrete']")).toBeTruthy();
+    expect(container.querySelector("[data-quem='anjinho']")).toBeTruthy();
   });
 
   // Importada direto, ela entraria no pedaço das molduras que todo mundo

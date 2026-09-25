@@ -2,7 +2,7 @@
 // A Soneca (ver "o quarto" em MolduraArte.jsx) é a mesma cama para todo
 // mundo, e quem dorme nela depende de quem OLHA: quem tem a cortesia
 // `soneca` no painel vê a Kuromi; qualquer outra pessoa — um amigo, o
-// feed, o link público — vê o diabrete original.
+// feed, o link público — vê o anjinho original.
 //
 // A Kuromi é personagem registrada da Sanrio. O dono a quer só para si,
 // e por isso ela mora neste arquivo à parte, baixado com `lazy()`: o
@@ -12,7 +12,7 @@
 // aparece no JavaScript que todo mundo baixa.
 //
 // Desenhada de frente, com o centro da cabeça em (0,0) — o mesmo sistema
-// do diabrete, que o `MolduraArte` deita no travesseiro com a mesma
+// do anjinho, que o `MolduraArte` deita no travesseiro com a mesma
 // transformação. O capuz é uma forma só com as duas orelhas; o rosto é a
 // gota branca por cima, com a ponta para cima no meio da testa — o "bico"
 // do capuz que é a cara da Kuromi.

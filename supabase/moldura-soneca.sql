@@ -10,7 +10,7 @@
 -- Ela não se ganha por conquista nem por sequência: só aparece na grade,
 -- e só pode ser escolhida, por quem a recebeu no painel (passo 2). E
 -- quem dorme nela depende de quem olha: quem tem a cortesia vê a Kuromi;
--- todo o resto vê um diabrete original (ver "o quarto" em
+-- todo o resto vê um anjinho original (ver "o quarto" em
 -- `app-react/src/components/MolduraArte.jsx`).
 --
 -- Sem rodar isto, o app continua funcionando: ninguém vê a Soneca na

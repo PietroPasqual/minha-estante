@@ -1112,35 +1112,39 @@ const PECAS = (() => {
 //     subindo.
 //
 // Aqui o céu tem caveiras rosa no meio das estrelas, e a cama tem
-// travesseiro lilás, cobertor estampado de caveira até o queixo e um
-// rabinho de diabo escapando pela ponta.
+// travesseiro lilás e cobertor estampado de caveira até o queixo.
 //
 // ---------- quem dorme depende de quem olha ----------
 // A Kuromi é personagem registrada da Sanrio, e o dono a quer só para
 // si. Então a moldura tem id neutro (`soneca`, que é o que o banco guarda
 // e o que a API devolve), só se ganha por cortesia do painel, e a cabeça
 // no travesseiro muda com quem OLHA: quem tem a cortesia vê a Kuromi
-// (CabecaDePresente.jsx, baixada à parte); todo o resto — amigos, feed,
-// link público, quem saiu da conta — vê o diabrete, um personagem
-// original: cabeça redonda, dois chifrinhos, orelha pontuda de elfo, o
-// dentinho de fora. O resto do quarto é o mesmo para os dois, e não é de
-// ninguém: lua, estrela, caveira e rabo de diabo são do mundo.
+// (CabecaDePresente.jsx, baixada à parte), com o rabinho de diabo dela
+// escapando do cobertor; todo o resto — amigos, feed, link público, quem
+// saiu da conta — vê o anjinho, um personagem original: cabelo cacheado
+// dourado, auréola, e uma asinha branca no lugar do rabinho. O resto do
+// quarto é o mesmo para os dois, e não é de ninguém: lua, estrela e
+// caveira são do mundo.
+//
+// (O anjinho substituiu um diabrete, a pedido do dono: quem não tem a
+// cortesia vê o oposto da Kuromi, e não uma parente dela.)
 //
 // ---------- a cor da pessoa fica no cenário ----------
 // A personagem tem cor própria, e é ela que a faz reconhecível: uma
 // Kuromi de capuz verde não é a Kuromi. Então só o CENÁRIO segue o
 // acento — o cobertor e duas das estrelas. Nenhuma cor é escrita à mão:
-// o capuz e os chifres são preto e branco misturados (como o cinza da
-// Janela), o rosa, a pele e o lilás são o roxo do app girado (como o
-// violeta da Sombra), e o ouro e o creme são o `--gold` empurrado para o
-// amarelo.
+// o capuz é preto e branco misturados (como o cinza da Janela), o rosa e
+// o lilás são o roxo do app girado (como o violeta da Sombra), e o ouro,
+// o creme, o cabelo e a pele do anjinho saem do `--gold`.
 const COR_DO_QUARTO = {
   acento: A,
   capuz: "color-mix(in srgb, #fff 30%, #000)",
   rosa: "oklch(from var(--purple) 0.78 0.13 calc(h + 56))",
-  // a pele do diabrete: rosa-lilás bem claro, que se destaca do
-  // travesseiro lilás e não se confunde com o rosa das caveiras
-  pele: "oklch(from var(--purple) 0.88 0.07 calc(h + 40))",
+  // o anjinho: pele de pêssego bem clara e cachos dourados — o ouro das
+  // estrelas, um pouco mais claro, para a auréola (que é ouro puro) se
+  // destacar em cima deles
+  pele: "oklch(from var(--gold) 0.93 0.045 calc(h - 25))",
+  cabelo: "oklch(from var(--gold) 0.91 0.12 calc(h + 12))",
   lilas: "oklch(from var(--purple) 0.6 0.14 calc(h - 10))",
   lilasClaro: "oklch(from var(--purple) 0.82 0.09 calc(h - 10))",
   ouro: "oklch(from var(--gold) 0.88 0.15 calc(h + 14))",
@@ -1249,25 +1253,24 @@ const CEU_DO_QUARTO = [
   pisca: pisca ? { dur: `${r1(1.7 + ((i * 7) % 11) * 0.23)}s`, begin: `-${r1(i * 0.37)}s` } : null,
 }));
 
-// ---------- o diabrete ----------
+// ---------- o anjinho ----------
 // Quem dorme na Soneca para quem não tem a cortesia. Desenhado de frente,
 // com o centro da cabeça em (0,0) — o mesmo sistema da Kuromi —, e
 // depois deitado no travesseiro (girado e posto no canto, em DEITADA).
-// Nada nele é dela: a cabeça é redonda e sem capuz, os chifres são curtos
-// e sem bolinha, as orelhas são de elfo, dos lados, e não há caveira na
-// testa nem cílio no olho.
-const DIABRETE = {
-  orelhas:
-    "M -11.5 -2.5 C -15 -4.5 -18 -6 -20.5 -5.5 C -19 -1.5 -15.5 2.5 -12 4 Z M 11.5 -2.5 C 15 -4.5 18 -6 20.5 -5.5 C 19 -1.5 15.5 2.5 12 4 Z",
-  chifres:
-    "M -9.8 -8 C -12.2 -12 -12.4 -17 -10.5 -20.5 C -8.8 -16.5 -6.2 -13 -3.6 -11.2 Z M 9.8 -8 C 12.2 -12 12.4 -17 10.5 -20.5 C 8.8 -16.5 6.2 -13 3.6 -11.2 Z",
+// Nada nele é dela: sem capuz, sem orelha pontuda, sem caveira na testa
+// nem cílio no olho — cachos dourados, franja de caracol e a auréola
+// flutuando por cima.
+const ANJINHO = {
   cabeca:
     "M -12.5 1.5 C -12.5 -7.5 -7 -12.5 0 -12.5 C 7 -12.5 12.5 -7.5 12.5 1.5 C 12.5 8.5 7 12.5 0 12.5 C -7 12.5 -12.5 8.5 -12.5 1.5 Z",
-  // o topete: um cacho só, no meio da testa
-  topete: "M -2.8 -12.2 C -2.6 -15.6 1.8 -16.6 2.8 -14.2 C 1.4 -15 -0.4 -14.2 0.2 -12.4",
+  // os cachos: uma nuvem de caracóis por cima da cabeça, e a franja
+  // também em caracol, que desce até a testa
+  cabelo:
+    "M -12.8 0 C -15 -3 -14 -7.5 -11 -8.5 C -11.5 -12.5 -7 -14.5 -4 -13 C -2 -16 2 -16 4 -13 C 7 -14.5 11.5 -12.5 11 -8.5 C 14 -7.5 15 -3 12.8 0 C 11.5 -3 9.5 -4.5 7.5 -3.8 C 6 -6 3 -6.5 1.5 -4.5 C 0 -6.5 -3 -6.5 -4.5 -4.2 C -6.5 -5.5 -9.5 -4.5 -10.5 -2.5 C -11.5 -2.5 -12.5 -1.5 -12.8 0 Z",
   olhos: "M -7.6 1.6 Q -5.1 4.2 -2.6 1.6 M 2.6 1.6 Q 5.1 4.2 7.6 1.6",
-  boca: "M -2.2 7 Q 0 9 2.2 7",
-  dente: "M 0.5 7.9 L 1.2 9.9 L 1.9 7.6 Z",
+  boca: "M -2 7.2 Q 0 9 2 7.2",
+  // a auréola: [cx, cy, rx, ry]
+  aureola: [0, -19.5, 8, 2.6],
 };
 const DEITADA = "translate(76 90) rotate(-18) scale(0.95)";
 
@@ -1283,8 +1286,13 @@ const QUARTO = {
   pes: "M 62 119 h 4 v 3 h -4 Z M 112.5 119 h 4 v 3 h -4 Z",
   travesseiro:
     "M 58 104.5 C 57.5 99 62 97 70 97 C 78 97 83.5 98.5 83.5 103.5 C 83.5 108.5 78 110.5 70 110.5 C 62 110.5 58.5 109 58 104.5 Z",
+  // o rabinho da Kuromi, e a asinha do anjinho no mesmo lugar: as duas
+  // nascem debaixo do cobertor e escapam pela ponta
   rabo: "M 115 103 C 120 102 123.5 98 121.5 91.5",
   pontaDoRabo: "M 120.4 87.6 L 124 90.6 L 119.5 92.1 Z",
+  asa: "M 111 97.5 C 110.5 90.5 115.5 85 122.5 84.5 C 123.5 86.5 122 88.5 120 88.8 C 121.8 90 120.8 92.2 118 92.3 C 119.5 93.8 118 95.8 115 95.6 C 115.5 97 113.5 98.5 111 97.5 Z",
+  penas:
+    "M 113.3 93.2 C 114.8 90.8 116.8 89.4 119.2 88.9 M 113.1 95.6 C 114.4 94.3 115.8 93.6 117.4 93.3",
   cobertor:
     "M 79.5 102 C 87 98 95 96 103 96 C 110 96 113.5 93.5 117.5 96.5 C 120.5 98.8 121.5 102 121.3 106 L 121 115 C 111 117.5 101 115.5 91 117.3 C 86.5 118 82.5 117 80 115.5 Z",
   barra:
@@ -1300,8 +1308,8 @@ const QUARTO = {
 
 // O "Zzz": [x, y, altura, giro]. Um Z cheio, de barras grossas, cresce
 // de baixo para cima a partir do rosto.
-// O primeiro fica à direita da orelha de elfo do diabrete, que chega a
-// (93, 79): em cima dela, o "z" lia como parte da orelha.
+// O primeiro fica um pouco à direita do rosto: colado nele, o "z" lia
+// como parte da cabeça.
 const ZZZ = [
   [97.5, 80.5, 3.9, -12],
   [103, 72, 4.8, -14],
@@ -2155,10 +2163,10 @@ const ARTE = {
   // ---------- 11. Soneca ----------
   // O céu de dormir e alguém no quentinho — ver "o quarto" lá em cima.
   // `comPresente` é quem OLHA ter a cortesia `soneca` (o `MolduraArte` lê da
-  // loja): com ela, a cabeça no travesseiro é a da Kuromi; sem ela, a do
-  // diabrete. Enquanto o pedaço da Kuromi desce, o travesseiro fica vazio
-  // — um instante de cama arrumada é melhor que um diabrete piscando
-  // antes dela para quem a escolheu.
+  // loja): com ela, a cabeça no travesseiro é a da Kuromi, com o rabinho;
+  // sem ela, a do anjinho, com a asinha. Enquanto o pedaço da Kuromi
+  // desce, o travesseiro fica vazio — um instante de cama arrumada é
+  // melhor que um anjinho piscando antes dela para quem a escolheu.
   //
   // O filtro `-adesivo` faz o contorno branco da referência: engorda a
   // silhueta do quarto inteiro e pinta de branco por trás. É ele que
@@ -2166,8 +2174,9 @@ const ARTE = {
   // escuro.
   //
   // Viva (no avatar do perfil), quem dorme respira — o cobertor sobe e
-  // desce e a cabeça acompanha —, o rabinho abana, os Z sobem e somem um
-  // atrás do outro, a lua balança e as estrelas marcadas cintilam. Tudo
+  // desce e a cabeça acompanha —, o rabinho abana (ou a asinha bate), a
+  // auréola flutua, os Z sobem e somem um atrás do outro, a lua balança e
+  // as estrelas marcadas cintilam. Tudo
   // por `<animate>` do próprio SVG, e, como nas outras, quem decide se
   // ele existe é o `MolduraArte` (`vivo`).
   soneca: ({ idFiltro, vivo, comPresente }) => {
@@ -2261,21 +2270,38 @@ const ARTE = {
           <path d={QUARTO.pes} fill={C.capuz} {...contorno} strokeWidth="1" />
           <path d={QUARTO.estrado} fill={C.capuz} {...contorno} strokeWidth="1.1" />
           <path d={QUARTO.travesseiro} fill={C.lilas} {...contorno} strokeWidth="1.1" />
-          <g>
-            {vivo && (
-              <animateTransform
-                attributeName="transform"
-                type="rotate"
-                values="0 113 98;11 113 98;-5 113 98;0 113 98"
-                keyTimes="0;0.3;0.7;1"
-                dur="2.4s"
-                repeatCount="indefinite"
-              />
-            )}
-            <path d={QUARTO.rabo} fill="none" {...contorno} strokeWidth="3.2" />
-            <path d={QUARTO.rabo} fill="none" stroke={C.capuz} strokeWidth="1.6" />
-            <path d={QUARTO.pontaDoRabo} fill={C.capuz} {...contorno} strokeWidth="1" />
-          </g>
+          {comPresente ? (
+            <g>
+              {vivo && (
+                <animateTransform
+                  attributeName="transform"
+                  type="rotate"
+                  values="0 113 98;11 113 98;-5 113 98;0 113 98"
+                  keyTimes="0;0.3;0.7;1"
+                  dur="2.4s"
+                  repeatCount="indefinite"
+                />
+              )}
+              <path d={QUARTO.rabo} fill="none" {...contorno} strokeWidth="3.2" />
+              <path d={QUARTO.rabo} fill="none" stroke={C.capuz} strokeWidth="1.6" />
+              <path d={QUARTO.pontaDoRabo} fill={C.capuz} {...contorno} strokeWidth="1" />
+            </g>
+          ) : (
+            <g>
+              {vivo && (
+                <animateTransform
+                  attributeName="transform"
+                  type="rotate"
+                  values="0 111 97.5;-9 111 97.5;3 111 97.5;0 111 97.5"
+                  keyTimes="0;0.35;0.7;1"
+                  dur="2.8s"
+                  repeatCount="indefinite"
+                />
+              )}
+              <path d={QUARTO.asa} fill="#fff" {...contorno} strokeWidth="1" />
+              <path d={QUARTO.penas} fill="none" {...contorno} strokeWidth="0.6" />
+            </g>
+          )}
           <g>
             {vivo && (
               <animateTransform
@@ -2291,18 +2317,49 @@ const ARTE = {
                   <CabecaDePresente cor={C} contorno={contorno} caveira={caveira} />
                 </Suspense>
               ) : (
-                <g data-quem="diabrete">
-                  <path d={DIABRETE.orelhas} fill={C.pele} {...contorno} strokeWidth="1.1" />
-                  <path d={DIABRETE.chifres} fill={C.capuz} {...contorno} strokeWidth="1.1" />
-                  <path d={DIABRETE.cabeca} fill={C.pele} {...contorno} strokeWidth="1.2" />
-                  <path d={DIABRETE.topete} fill="none" {...contorno} strokeWidth="1.1" />
+                <g data-quem="anjinho">
+                  <path d={ANJINHO.cabeca} fill={C.pele} {...contorno} strokeWidth="1.2" />
+                  <path d={ANJINHO.cabelo} fill={C.cabelo} {...contorno} strokeWidth="1.1" />
                   <g fill={C.rosa} opacity="0.75">
                     <ellipse cx="-7.8" cy="5.4" rx="2" ry="1.15" />
                     <ellipse cx="7.8" cy="5.4" rx="2" ry="1.15" />
                   </g>
-                  <path d={DIABRETE.olhos} fill="none" {...contorno} strokeWidth="1.1" />
-                  <path d={DIABRETE.boca} fill="none" {...contorno} strokeWidth="0.8" />
-                  <path d={DIABRETE.dente} fill="#fff" {...contorno} strokeWidth="0.5" />
+                  <path d={ANJINHO.olhos} fill="none" {...contorno} strokeWidth="1.1" />
+                  <path d={ANJINHO.boca} fill="none" {...contorno} strokeWidth="0.8" />
+                  <g>
+                    {vivo && (
+                      <animateTransform
+                        attributeName="transform"
+                        type="translate"
+                        values="0 0;0 -1.2;0 0"
+                        dur="2.6s"
+                        repeatCount="indefinite"
+                        calcMode="spline"
+                        keyTimes="0;0.5;1"
+                        keySplines="0.45 0 0.55 1;0.45 0 0.55 1"
+                      />
+                    )}
+                    {/* o contorno por baixo, e o ouro por cima: um anel
+                        fino de ouro sozinho sumia no fundo claro */}
+                    <ellipse
+                      cx={ANJINHO.aureola[0]}
+                      cy={ANJINHO.aureola[1]}
+                      rx={ANJINHO.aureola[2]}
+                      ry={ANJINHO.aureola[3]}
+                      fill="none"
+                      stroke="#000"
+                      strokeWidth="3.4"
+                    />
+                    <ellipse
+                      cx={ANJINHO.aureola[0]}
+                      cy={ANJINHO.aureola[1]}
+                      rx={ANJINHO.aureola[2]}
+                      ry={ANJINHO.aureola[3]}
+                      fill="none"
+                      stroke={C.ouro}
+                      strokeWidth="1.8"
+                    />
+                  </g>
                 </g>
               )}
             </g>

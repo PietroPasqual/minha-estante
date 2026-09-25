@@ -3018,7 +3018,7 @@ pediu que só você a visse. Ficou assim:
 |---|---|
 | **id neutro** | `soneca` — é o que o banco guarda e o que a API devolve a quem visita; "kuromi" não aparece em lugar nenhum fora do seu aparelho |
 | **só de presente** | não se ganha por conquista nem sequência; só aparece na grade, e só pode ser escolhida, por quem a recebeu em `molduras_cedidas` |
-| **quem dorme depende de quem olha** | quem tem a cortesia vê a Kuromi; amigos, feed, link público e quem saiu da conta veem um diabrete original na mesma cama |
+| **quem dorme depende de quem olha** | quem tem a cortesia vê a Kuromi; amigos, feed, link público e quem saiu da conta veem um anjinho original na mesma cama (auréola, cachos dourados, asinha no lugar do rabinho) |
 | **o desenho dela é baixado à parte** | `CabecaDePresente.jsx`, por `lazy()`: o navegador de quem não tem a cortesia nunca pede esse pedaço |
 
 O desenho está em `MolduraArte.jsx` ("o quarto").
@@ -3059,7 +3059,7 @@ nome dele — e a escolha volta ao que era.
 O banco guarda a ESCOLHA e não confere a cortesia, como em todas as
 outras molduras. Alguém que escreva `moldura = 'soneca'` direto pela API
 não vê nada no próprio app (a Soneca não está liberada para ele), e quem
-o visita vê o diabrete. Você, com a cortesia, veria a Kuromi em volta da
+o visita vê o anjinho. Você, com a cortesia, veria a Kuromi em volta da
 foto dessa pessoa — na sua tela, só. Travar isso no banco pediria um
 gatilho que consulta `molduras_cedidas` a cada gravação, e o ganho não
 paga o custo.
