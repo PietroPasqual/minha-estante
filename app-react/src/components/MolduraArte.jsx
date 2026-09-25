@@ -1288,21 +1288,28 @@ const TINTA_DO_CEU = {
 // depois deitado no travesseiro (em DEITADA). Nada nele é dela: a cabeça
 // é redonda e sem capuz, os chifres são curtos e sem bolinha, as orelhas
 // são de elfo, dos lados, e não há caveira na testa nem cílio no olho.
+// Como a da Kuromi, em três quartos: a cara virada para baixo e para a
+// esquerda, a orelha e o chifre de lá menores.
 const DIABRETE = {
   orelhas:
-    "M -11.5 -2.5 C -15 -4.5 -18 -6 -20.5 -5.5 C -19 -1.5 -15.5 2.5 -12 4 Z M 11.5 -2.5 C 15 -4.5 18 -6 20.5 -5.5 C 19 -1.5 15.5 2.5 12 4 Z",
+    "M -11.5 -2.5 C -14 -4 -16.2 -5 -18 -4.6 C -16.8 -1.4 -14.4 2 -12 3.2 Z M 11.5 -2.5 C 15 -4.5 18 -6 20.5 -5.5 C 19 -1.5 15.5 2.5 12 4 Z",
   chifres:
-    "M -9.8 -8 C -12.2 -12 -12.4 -17 -10.5 -20.5 C -8.8 -16.5 -6.2 -13 -3.6 -11.2 Z M 9.8 -8 C 12.2 -12 12.4 -17 10.5 -20.5 C 8.8 -16.5 6.2 -13 3.6 -11.2 Z",
+    "M -8.8 -9 C -11 -13 -11.1 -17.5 -9.4 -20.8 C -7.8 -17 -5.4 -13.6 -3 -11.8 Z M 9.8 -8 C 12.2 -12 12.4 -17 10.5 -20.5 C 8.8 -16.5 6.2 -13 3.6 -11.2 Z",
   cabeca:
     "M -12.5 1.5 C -12.5 -7.5 -7 -12.5 0 -12.5 C 7 -12.5 12.5 -7.5 12.5 1.5 C 12.5 8.5 7 12.5 0 12.5 C -7 12.5 -12.5 8.5 -12.5 1.5 Z",
   // o topete: um cacho só, no meio da testa
-  topete: "M -2.8 -12.2 C -2.6 -15.6 1.8 -16.6 2.8 -14.2 C 1.4 -15 -0.4 -14.2 0.2 -12.4",
-  olhos: "M -7.6 1.6 Q -5.1 4.2 -2.6 1.6 M 2.6 1.6 Q 5.1 4.2 7.6 1.6",
+  topete: "M -5.3 -12.2 C -5.1 -15.6 -0.7 -16.6 0.3 -14.2 C -1.1 -15 -2.9 -14.2 -2.3 -12.4",
+  olhos: "M -10.4 1.8 Q -8.6 3.8 -6.8 1.8 M -1.4 1.6 Q 1.5 4.4 4.4 1.6",
   // as duas bocas da animação: aberta no quadro A (ronco), fechada com o
   // dentinho no B
-  boca: "M -2.2 7 Q 0 9 2.2 7",
-  dente: "M 0.5 7.9 L 1.2 9.9 L 1.9 7.6 Z",
-  bocaAberta: [0, 8.2, 1.4, 1.6],
+  boca: "M -6 7 Q -4 8.8 -2 7",
+  dente: "M -3.6 7.9 L -2.9 9.8 L -2.2 7.6 Z",
+  bocaAberta: [-4, 8.2, 1.3, 1.5],
+  // as bochechas: [x, y, rx, ry] — a de lá menor
+  bochechas: [
+    [-10.2, 5.4, 1.5, 1],
+    [4, 5.4, 2, 1.15],
+  ],
 };
 
 // ---------- o quarto ----------
@@ -1329,16 +1336,25 @@ const QUARTO_NO_CANTO = "translate(1 2.5)";
 // quase reto, sobrando para o lado, e a cabeça deslocada para a direita,
 // solta da cama. Medidos pela mesma grade da cama:
 //
-//   a cabeça tem o centro em (92.4, 74.5) e o queixo exatamente na borda
+//   a cabeça tem o centro em (92.4, 75.7) e o queixo exatamente na borda
 //     de cima da cama; deitada a 26°, a orelha direita da Kuromi deita
 //     sobre o travesseiro e a esquerda fica de pé;
-//   o travesseiro é FINO e comprido (35 por 13), inclinado a 20°: a quina
-//     de cima à esquerda aparece em (74, 68), logo acima da cama; a de
-//     baixo à esquerda some atrás do edredom; e as duas da direita saem do
-//     outro lado da cabeça.
-const DEITADA = "translate(92.4 74.5) rotate(26) scale(0.74)";
+//   o travesseiro é comprido (33 por 17.5), inclinado a 18°, e fica ATRÁS
+//     da cabeça inteira: a quina de cima à esquerda aparece em (79, 64),
+//     na altura do alto do capuz; a de baixo à esquerda some atrás do
+//     edredom; e as duas da direita saem do outro lado da cabeça, com a
+//     orelha deitada por cima. Uma versão mais fina e mais baixa (35 por
+//     13) deixava a cabeça EM CIMA dele, e o dono viu: "parece que tá no
+//     pescoço".
+//
+// E a cabeça em si ficou grande demais para a cama (na escala 0.74, o
+// capuz com as orelhas era mais alto que o edredom); o dono pediu menor.
+// Na 0.64 ela desce um tico para o queixo continuar na borda da cama, e o
+// travesseiro encolhe junto, atrás dela.
+const CENTRO_DA_CABECA = [92.4, 75.7];
+const DEITADA = `translate(${CENTRO_DA_CABECA.join(" ")}) rotate(26) scale(0.64)`;
 // O travesseiro: [comprimento, altura], e onde ele fica, inclinado
-const TRAVESSEIRO = { medida: [35.3, 13], lugar: "translate(88.8 80.1) rotate(20)" };
+const TRAVESSEIRO = { medida: [33, 17.5], lugar: "translate(92.2 77.6) rotate(18)" };
 
 /**
  * Um travesseiro de verdade, em (0,0): um retângulo de lados um pouco
@@ -1504,7 +1520,7 @@ const ZZ_B = [
   [104.5, 60.5, 6, -12],
 ];
 // o quadro B levanta e endireita a cabeça em volta do centro dela
-const CABECA_NO_B = { sobe: "0 -1", gira: "-3 92.4 74.5" };
+const CABECA_NO_B = { sobe: "0 -1", gira: `-3 ${CENTRO_DA_CABECA.join(" ")}` };
 // e a cama respira junto: na gravação, o contorno inteiro dela se mexe
 // entre os dois quadros — no B ela incha um pouco, a partir do fundo
 const CAMA_NO_B = "1.03 1.05";
@@ -2506,7 +2522,7 @@ const ARTE = {
             <g>
               {trocaDe("translate", `0 0;${CABECA_NO_B.sobe}`)}
               <g>
-                {trocaDe("rotate", `0 92.4 74.5;${CABECA_NO_B.gira}`)}
+                {trocaDe("rotate", `0 ${CENTRO_DA_CABECA.join(" ")};${CABECA_NO_B.gira}`)}
                 <g transform={DEITADA}>
                   {comPresente ? (
                     <Suspense fallback={null}>
@@ -2524,8 +2540,9 @@ const ARTE = {
                       <path d={DIABRETE.cabeca} fill={C.pele} {...contorno} strokeWidth="1.2" />
                       <path d={DIABRETE.topete} fill="none" {...contorno} strokeWidth="1.1" />
                       <g fill={C.rosaDoRosto} opacity="0.75">
-                        <ellipse cx="-7.8" cy="5.4" rx="2" ry="1.15" />
-                        <ellipse cx="7.8" cy="5.4" rx="2" ry="1.15" />
+                        {DIABRETE.bochechas.map(([x, y, rx, ry]) => (
+                          <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} />
+                        ))}
                       </g>
                       <path d={DIABRETE.olhos} fill="none" {...contorno} strokeWidth="1.1" />
                       {quadro(

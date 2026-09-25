@@ -11,11 +11,11 @@
 // do arquivo é neutro pelo mesmo motivo: ele vira o nome do pedaço, que
 // aparece no JavaScript que todo mundo baixa.
 //
-// Desenhada de frente, com o centro da cabeça em (0,0) — o mesmo sistema
-// do diabrete, que o `MolduraArte` deita no travesseiro com a mesma
+// Desenhada em pé, com o centro da cabeça em (0,0) — o mesmo sistema do
+// diabrete, que o `MolduraArte` deita no travesseiro com a mesma
 // transformação. O capuz é uma forma só com as duas orelhas; o rosto é a
-// gota branca por cima, com a ponta para cima no meio da testa — o "bico"
-// do capuz que é a cara da Kuromi.
+// gota branca por cima, com a ponta para cima na testa — o "bico" do
+// capuz que é a cara da Kuromi.
 //
 // ---------- as passadas, pelas referências ----------
 // A primeira versão tinha orelhas de régua (duas retas até a ponta) e um
@@ -34,25 +34,41 @@
 //     ler como tecido, e não como buraco;
 //   dormindo, o olho fechado é um arco para baixo com os dois cílios do
 //     canto de fora.
+//
+// ---------- de lado, e não de frente ----------
+// Deitada no travesseiro, a cabeça da referência está em TRÊS QUARTOS: a
+// cara virada para baixo e para a esquerda. A primeira versão era um
+// rosto de frente, só inclinado — e o dono viu: "a cabeça parece tá de
+// frente". Agora a gota branca do rosto é torta e puxada para a esquerda,
+// com o bico do capuz junto; o olho de lá é menor e encosta na borda, o
+// de cá é maior; nariz, boca e caveira correm na nova linha do meio; e a
+// orelha de lá fica mais estreita. Do lado de cá sobra mais capuz: é a
+// nuca aparecendo.
 const KUROMI = {
   capuz:
-    "M -13 9 C -16.2 4 -16.4 -1 -14.6 -4.6 L -18.8 -7.4 L -20 -24.5 C -15 -21 -9.6 -16.6 -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6 C 9.6 -16.6 15 -21 20 -24.5 L 18.8 -7.4 L 14.6 -4.6 C 16.4 -1 16.2 4 13 9 Q 0 15.5 -13 9 Z",
+    "M -13 9 C -16.2 4 -16.4 -1 -14.6 -4.6 L -17.2 -7.6 L -17.6 -24.5 C -13.4 -21 -8.8 -16.8 -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6 C 9.6 -16.6 15 -21 20 -24.5 L 18.8 -7.4 L 14.6 -4.6 C 16.4 -1 16.2 4 13 9 Q 0 15.5 -13 9 Z",
   // o brilho: um risco claro na curva de cima à esquerda do capuz, e um
   // em cada orelha
   brilho:
-    "M -11.8 -4.8 C -12 -8.4 -9.8 -11.4 -6.8 -12.4 M -17.8 -20.2 L -17 -10.6 M 16.2 -17.6 L 16.8 -11",
+    "M -11.8 -4.8 C -12 -8.4 -9.8 -11.4 -6.8 -12.4 M -15.8 -20.4 L -15.4 -10.8 M 16.2 -17.6 L 16.8 -11",
   rosto:
-    "M -13 3.4 C -14 -5.2 -6.2 -7.6 0 -3 C 6.2 -7.6 14 -5.2 13 3.4 C 12.6 11.4 6 14.4 0 14.4 C -6 14.4 -12.6 11.4 -13 3.4 Z",
+    "M -13.4 4 C -14 -3.2 -9.8 -6.4 -3.4 -2.8 C 2.2 -7.4 10.2 -6 10.2 1.8 C 10.4 10 4.4 14.6 -2.6 14.6 C -8.6 14.6 -13 10.6 -13.4 4 Z",
   // dormindo: o olho fechado é um arco para baixo, e os dois cílios da
   // Kuromi saem do canto de fora
   olhos:
-    "M -8.8 2.6 Q -5.8 5.6 -2.8 2.6 M -8.8 2.6 L -10.8 1.5 M -8.4 3.7 L -10.4 3.7 M 8.8 2.6 Q 5.8 5.6 2.8 2.6 M 8.8 2.6 L 10.8 1.5 M 8.4 3.7 L 10.4 3.7",
+    "M -11.2 3 Q -9.4 5.1 -7.6 3.1 M -11.2 3 L -12.8 2 M -11 4 L -12.6 4.1 M -1.8 2.8 Q 1.3 5.9 4.4 2.8 M 4.4 2.8 L 6.4 1.7 M 4 3.9 L 6 3.9",
   // as duas bocas da animação da referência: aberta no quadro A (ronco),
   // fechada no B
-  boca: "M -1.7 8.4 Q 0 10 1.7 8.4",
-  bocaAberta: [0, 9, 1.25, 1.5],
+  boca: "M -6 8.9 Q -4.4 10.4 -2.8 8.9",
+  bocaAberta: [-4.4, 9.4, 1.2, 1.45],
+  nariz: [-4.4, 6.6],
+  // as bochechas: [x, y, rx, ry] — a de lá menor
+  bochechas: [
+    [-11, 7.4, 1.5, 1.05],
+    [3.8, 7.4, 2.2, 1.25],
+  ],
   pontas: [
-    [-20, -24.5],
+    [-17.6, -24.5],
     [20, -24.5],
   ],
 };
@@ -89,18 +105,19 @@ export default function CabecaDePresente({ cor, contorno, caveira, quadro }) {
         strokeWidth="1.3"
         strokeLinecap="round"
       />
-      {caveira(0, -8.6, 3.7, 0, cor.rosaDoRosto)}
+      {caveira(-3.4, -8.8, 3.6, -4, cor.rosaDoRosto)}
       <path d={KUROMI.rosto} fill="#fff" {...contorno} strokeWidth="1.1" />
       <g fill={cor.rosaDoRosto} opacity="0.75">
-        <ellipse cx="-8" cy="7" rx="2.2" ry="1.25" />
-        <ellipse cx="8" cy="7" rx="2.2" ry="1.25" />
+        {KUROMI.bochechas.map(([x, y, rx, ry]) => (
+          <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} />
+        ))}
       </g>
       <path d={KUROMI.olhos} fill="none" {...contorno} strokeWidth="1.2" />
       <ellipse
-        cx="0"
-        cy="6.2"
-        rx="1.3"
-        ry="0.9"
+        cx={KUROMI.nariz[0]}
+        cy={KUROMI.nariz[1]}
+        rx="1.2"
+        ry="0.85"
         fill={cor.rosaDoRosto}
         {...contorno}
         strokeWidth="0.5"
