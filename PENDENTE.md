@@ -36,6 +36,7 @@ trinta e três seções para descobrir o que sobrou.
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
+| **Rodar o `moldura-kuromi.sql`** | você (editor do painel) | [41](#41-a-moldura-kuromi-espera-o-moldura-kuromisql) — sem ele a moldura aparece na grade, mas escolhê-la avisa que falta a migração |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -3002,3 +3003,41 @@ Duas coisas que só a renderização mostrou:
    como um segundo número atrás do primeiro. A tela usa 4px sobre ~48px
    (~8%), e é essa a proporção que continua sendo sombra na escala do
    cartão — `SOMBRA_TEXTO = 9` sobre 112px.
+
+---
+
+## 41. A moldura Kuromi espera o `moldura-kuromi.sql`
+
+**Uma moldura nova, a décima primeira, e uma migração de uma função só.**
+Você mandou a moldura de dormir do Points Shop do Steam (o céu de lua e
+estrelas, com quem dorme no canto) e a Kuromi, e pediu ela dormindo
+nela, no quentinho. O desenho está em `MolduraArte.jsx` ("o quarto"); o
+requisito é a conquista "Um mês de estante".
+
+O banco só aceita moldura que está na lista fechada da `moldura_valida`.
+Só você roda, no editor SQL do painel, uma colada só:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/moldura-kuromi.sql
+```
+
+É um `create or replace` da função com a lista nova: não apaga dado,
+roda duas vezes sem reclamar e mantém os grants. Para conferir, tem de
+sair `t`:
+
+```sql
+select public.moldura_valida('kuromi') as kuromi_aceita;
+```
+
+O fim do arquivo traz, comentado, o `insert` que cede a Kuromi à conta de
+testes (ver `molduras-cedidas.sql`), para vê-la no avatar sem esperar o
+mês de estante.
+
+### 41.1 Se ficar como está
+
+O app **não quebra**. A Kuromi aparece na grade das Configurações, com o
+cadeado e o quanto falta como as outras; quem a liberar e escolher vê
+"Esta moldura precisa da migração do banco (supabase/moldura-kuromi.sql)"
+— o CHECK `perfis_moldura_valida` recusa com 23514, e o `MolduraCard`
+reconhece o nome dele — e a escolha volta ao que era.
+

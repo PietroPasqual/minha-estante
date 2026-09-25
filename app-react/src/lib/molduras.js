@@ -53,6 +53,16 @@ export const MOLDURAS = [
   // primeiro as sóbrias.
   { id: "orelhas", nome: "Orelhas", requisito: { conquista: "coruja" } },
   { id: "sombra", nome: "Sombra", requisito: { conquista: "imortal" } },
+  // ---------- a de personagem ----------
+  // O dono mandou a moldura de dormir do Steam (o céu de lua e estrelas,
+  // com quem dorme no canto) e pediu a Kuromi dormindo nela, no
+  // quentinho. É a primeira moldura com personagem, e por isso a última
+  // da grade.
+  //
+  // O requisito é o "Um mês de estante": a moldura de quem já se sente
+  // em casa. Trinta dias desde a primeira obra — nem a primeira semana
+  // (que é a Tracejada), nem um feito de leitura: é tempo de casa.
+  { id: "kuromi", nome: "Kuromi", requisito: { conquista: "um-mes-de-estante" } },
 ];
 
 export const IDS_DAS_MOLDURAS = MOLDURAS.map((m) => m.id);
@@ -69,7 +79,7 @@ export const molduraPorId = (id) => MOLDURAS.find((m) => m.id === id) || null;
 // `supabase/molduras-cedidas.sql`: uma tabela em que só o editor do
 // painel escreve, e cada conta lê as próprias linhas. Uma moldura cedida
 // vale como liberada, sem conquista nem sequência — é assim que a conta
-// de testes do dono vê as dez no avatar sem inventar leitura nenhuma.
+// de testes do dono vê todas no avatar sem inventar leitura nenhuma.
 //
 // O parâmetro é opcional e fica por último de propósito: quem não o
 // passa (a maior parte do app, e todo quem desenha o perfil de OUTRA

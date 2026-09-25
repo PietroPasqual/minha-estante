@@ -17,7 +17,7 @@ import { PALETA_PERFIL, classeDeAcento, estiloDeAcento } from "../../../lib/pale
 // ---------- A grade de molduras ----------
 // Irmã da paleta de cores, e com uma diferença que é o ponto: a cor está
 // aberta desde o primeiro dia; a moldura se GANHA. Por isso esta grade
-// mostra as dez, e não só as liberadas.
+// mostra todas, e não só as liberadas.
 //
 // ---------- por que a trancada aparece ----------
 // Esconder o que não se tem faz a grade parecer completa e some com o
@@ -63,14 +63,20 @@ export default function MolduraCard() {
       // cor recusa (23514) — e a mensagem aponta o arquivo certo.
       const corNova =
         String(e && e.code) === "23514" && /_cor(_destaque)?_valida/.test(String(e && e.message));
+      // E a Kuromi chegou depois das outras dez: sem a migração dela, é o
+      // CHECK da própria moldura que recusa.
+      const molduraNova =
+        String(e && e.code) === "23514" && /perfis_moldura_valida/.test(String(e && e.message));
       const semColuna =
         String(e && e.code) === "42703" || /moldura|column/i.test(String(e && e.message));
       mostrarToast(
         corNova
           ? "Esta cor precisa da migração do banco (supabase/cores-preto-e-branco.sql)."
-          : semColuna
-            ? "A moldura precisa da migração do banco (supabase/perfil-fase-2.sql)."
-            : "Não foi possível salvar a moldura."
+          : molduraNova
+            ? "Esta moldura precisa da migração do banco (supabase/moldura-kuromi.sql)."
+            : semColuna
+              ? "A moldura precisa da migração do banco (supabase/perfil-fase-2.sql)."
+              : "Não foi possível salvar a moldura."
       );
     } finally {
       setSalvando(false);

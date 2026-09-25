@@ -143,6 +143,18 @@ describe("banco sem a migração", () => {
     await waitFor(() => expect(useStore.getState().perfil.moldura).toBeNull());
   });
 
+  // A Kuromi chegou depois: com a coluna no lugar e a lista velha no
+  // banco, quem recusa é o CHECK — e o arquivo que falta é outro.
+  it("a moldura nova aponta a migração dela", async () => {
+    salvarAparencia.mockRejectedValue({
+      code: "23514",
+      message: 'new row for relation "perfis" violates check constraint "perfis_moldura_valida"',
+    });
+    montar({ cedidas: ["kuromi"] });
+    fireEvent.click(opcao("Kuromi"));
+    await waitFor(() => expect(toast()).toContain("supabase/moldura-kuromi.sql"));
+  });
+
   it("erro comum não culpa a migração", async () => {
     salvarAparencia.mockRejectedValue(new Error("rede caiu"));
     montar();
@@ -162,7 +174,7 @@ describe("a moldura cedida pelo painel", () => {
     expect(opcao("Sombra").disabled).toBe(true);
   });
 
-  it("com as dez cedidas, nenhuma fica trancada", () => {
+  it("com todas cedidas, nenhuma fica trancada", () => {
     montar({ obras: [], cedidas: MOLDURAS.map((m) => m.id) });
     for (const m of MOLDURAS) expect(opcao(m.nome).disabled).toBe(false);
   });

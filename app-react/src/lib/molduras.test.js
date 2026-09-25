@@ -65,6 +65,20 @@ describe("liberar por conquista", () => {
     expect(moldurasDisponiveis({ totalObras: 0 }, [])).not.toContain("anel");
   });
 
+  // A Kuromi é tempo de casa: trinta dias desde a primeira obra.
+  it("a Kuromi abre com um mês de estante, e não antes", () => {
+    expect(moldurasDisponiveis({ diasEstante: 30 }, [])).toContain("kuromi");
+    expect(moldurasDisponiveis({ diasEstante: 29 }, [])).not.toContain("kuromi");
+  });
+
+  it("e mostra quantos dias faltam", () => {
+    const kuromi = MOLDURAS.find((m) => m.id === "kuromi");
+    expect(progressoDaMoldura(kuromi, { diasEstante: 12 }, [])).toMatchObject({
+      atual: 12,
+      alvo: 30,
+    });
+  });
+
   // Sem stats, NADA libera. O padrão de quem ainda não foi medido é
   // "nada desbloqueado", nunca "tudo liberado" — o mesmo lado de errar
   // que o `idsDesbloqueados`.

@@ -1093,6 +1093,219 @@ const PECAS = (() => {
   });
 })();
 
+// ---------- o quarto (Kuromi) ----------
+// Referência: a moldura de dormir do Points Shop do Steam, a primeira da
+// captura que o dono mandou — e a Kuromi da Sanrio, que ele pediu que
+// dormisse nela, "no quentinho". O que a referência tem, e nenhuma das
+// outras tem:
+//
+//   NÃO há linha: o quadro é feito das peças soltas em volta da foto —
+//     lua, estrelas gordas, brilhos de quatro pontas e asteriscos;
+//   tudo de contorno escuro, como adesivo de desenho animado;
+//   no canto de baixo à direita, quem dorme, na cama, POR CIMA do canto
+//     da foto, com um contorno branco de adesivo em volta e o "Zzz"
+//     subindo.
+//
+// Aqui o céu é o dela: parte das estrelas virou a caveira rosa, e quem
+// dorme é a Kuromi — o capuz preto de orelhas pontudas com a bolinha na
+// ponta, a caveira na testa, os olhos fechados com o cílio de cada lado
+// —, com a cabeça num travesseiro lilás, o cobertor estampado de caveira
+// até o queixo e o rabinho de diabo escapando pela ponta.
+//
+// ---------- a cor da pessoa fica no cenário ----------
+// A personagem tem cor própria, e é ela que a faz reconhecível: uma
+// Kuromi de capuz verde não é a Kuromi. Então só o CENÁRIO segue o
+// acento — o cobertor e duas das estrelas. Nenhuma cor é escrita à mão:
+// o capuz é preto e branco misturados (como o cinza da Janela), o rosa e
+// o lilás são o roxo do app girado (como o violeta da Sombra), e o ouro
+// e o creme são o `--gold` empurrado para o amarelo.
+const COR_KUROMI = {
+  acento: A,
+  capuz: "color-mix(in srgb, #fff 30%, #000)",
+  rosa: "oklch(from var(--purple) 0.78 0.13 calc(h + 56))",
+  lilas: "oklch(from var(--purple) 0.6 0.14 calc(h - 10))",
+  lilasClaro: "oklch(from var(--purple) 0.82 0.09 calc(h - 10))",
+  ouro: "oklch(from var(--gold) 0.88 0.15 calc(h + 14))",
+  creme: "oklch(from var(--gold) 0.95 0.07 calc(h + 18))",
+  // a barra do cobertor: a cor da pessoa, clareada
+  barra: `color-mix(in oklch, ${A} 55%, #fff)`,
+};
+
+/** Estrela de cinco pontas, gorda (o miolo é metade da ponta), em (0,0). */
+function estrelaGorda(r) {
+  let d = "";
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const raio = i % 2 ? r * 0.52 : r;
+    d += `${i ? " L" : "M"} ${r1(Math.cos(a) * raio)} ${r1(Math.sin(a) * raio)}`;
+  }
+  return d + " Z";
+}
+
+/** O brilho de quatro pontas (✦): os lados curvam para dentro. */
+const brilho4 = (r) => {
+  const k = r1(r * 0.2);
+  return `M 0 ${-r} Q ${k} ${-k} ${r} 0 Q ${k} ${k} 0 ${r} Q ${-k} ${k} ${-r} 0 Q ${-k} ${-k} 0 ${-r} Z`;
+};
+
+/** O asterisco: três riscos cruzados. */
+const asterisco = (r) =>
+  [0, 60, 120]
+    .map((g) => {
+      const a = (g * Math.PI) / 180;
+      const [x, y] = [r1(Math.sin(a) * r), r1(-Math.cos(a) * r)];
+      return `M ${-x} ${-y} L ${x} ${y}`;
+    })
+    .join(" ");
+
+/**
+ * A lua crescente: o círculo de raio `r` menos outro, deslocado para
+ * cima e para a direita. As duas pontas são onde os círculos se cruzam.
+ */
+function lua(r) {
+  const [dx, dy, r2] = [r * 0.5, -r * 0.3, r * 0.84];
+  const d = Math.hypot(dx, dy);
+  const a = (r * r - r2 * r2 + d * d) / (2 * d);
+  const h = Math.sqrt(r * r - a * a);
+  const [px, py] = [(a * dx) / d, (a * dy) / d];
+  const [ux, uy] = [-dy / d, dx / d];
+  const p1 = [r1(px + ux * h), r1(py + uy * h)];
+  const p2 = [r1(px - ux * h), r1(py - uy * h)];
+  return `M ${p1[0]} ${p1[1]} A ${r} ${r} 0 1 1 ${p2[0]} ${p2[1]} A ${r1(r2)} ${r1(r2)} 0 0 0 ${p1[0]} ${p1[1]} Z`;
+}
+
+// A caveira da Kuromi, no tamanho 1: o crânio redondo, o queixo estreito
+// com dois dentes, os olhos grandes e o nariz de ponta para baixo. O
+// tamanho de cada uma é um `scale` — e o traço é dividido por ele, para
+// sair com a mesma grossura em todas.
+const CAVEIRA = {
+  cabeca:
+    "M -1 0.1 C -1.05 -0.75 -0.55 -1.05 0 -1.05 C 0.55 -1.05 1.05 -0.75 1 0.1 C 0.98 0.36 0.8 0.46 0.62 0.5 L 0.62 0.84 Q 0.62 0.96 0.5 0.96 L -0.5 0.96 Q -0.62 0.96 -0.62 0.84 L -0.62 0.5 C -0.8 0.46 -0.98 0.36 -1 0.1 Z",
+  olhos:
+    "M -0.66 0 a 0.27 0.31 0 1 0 0.54 0 a 0.27 0.31 0 1 0 -0.54 0 M 0.12 0 a 0.27 0.31 0 1 0 0.54 0 a 0.27 0.31 0 1 0 -0.54 0 M -0.1 0.34 L 0.1 0.34 L 0 0.5 Z",
+  dentes: "M -0.2 0.62 V 0.96 M 0.2 0.62 V 0.96",
+};
+
+const PECAS_DO_CEU = {
+  estrela: estrelaGorda,
+  brilho: brilho4,
+  lua,
+};
+
+// O céu: [peça, x, y, tamanho, cor, giro, pisca]. As peças correm pelos
+// quatro lados, um pouco por fora da foto e sem entrar muito nela — a
+// lua no canto de cima à esquerda e a estrela grande no da direita, como
+// na referência. O canto de baixo à direita é o quarto, e fica livre.
+// As que têm `pisca` cintilam na moldura viva, cada uma no seu ritmo.
+const CEU_DA_KUROMI = [
+  ["lua", -8, -7, 12, "creme", -20],
+  ["brilho", 15, -13, 4.8, "lilasClaro", 0, 1],
+  ["estrela", 29, -7, 4.6, "rosa", 10],
+  ["caveira", 46, -11, 2.9, "rosa", -8],
+  ["asterisco", 60, -5.5, 3, "ouro", 0, 1],
+  ["brilho", 72, -14, 4.2, "rosa", 0, 1],
+  ["estrela", 90, -9, 9.5, "acento", -12, 1],
+  ["estrela", 110, 6, 6.2, "ouro", 14],
+  ["brilho", 116, 24, 4.4, "lilasClaro", 0, 1],
+  ["caveira", 109, 40, 2.6, "rosa", 12],
+  ["asterisco", 117, 53, 2.8, "ouro", 0, 1],
+  ["brilho", -16, 13, 4.2, "rosa", 0, 1],
+  ["estrela", -10, 30, 5.4, "ouro", -10],
+  ["estrela", -13, 52, 9, "lilas", 8, 1],
+  ["asterisco", -3.5, 69, 2.8, "ouro", 0],
+  ["brilho", -16, 79, 3.8, "lilasClaro", 0, 1],
+  ["estrela", -9, 95, 6.6, "acento", 16],
+  ["brilho", 4, 114, 4.4, "rosa", 0, 1],
+  ["asterisco", 19, 108, 3, "ouro", 0, 1],
+  ["estrela", 34, 112, 5, "ouro", -14, 1],
+  ["caveira", 47.5, 108.5, 2.5, "rosa", 10],
+].map(([peca, x, y, tam, cor, giro, pisca], i) => ({
+  peca,
+  x,
+  y,
+  tam,
+  cor: COR_KUROMI[cor],
+  giro,
+  // um ritmo por peça, e ritmos que não se dividem: duas estrelas
+  // piscando juntas pareceriam um letreiro
+  pisca: pisca ? { dur: `${r1(1.7 + ((i * 7) % 11) * 0.23)}s`, begin: `-${r1(i * 0.37)}s` } : null,
+}));
+
+// ---------- a Kuromi ----------
+// Desenhada de frente, com o centro da cabeça em (0,0), e depois deitada
+// no travesseiro (girada e posta no canto, em KUROMI_DEITADA). O capuz é
+// uma forma só com as duas orelhas; o rosto é a gota branca por cima, com
+// a ponta para cima no meio da testa — o "bico" do capuz que é a cara da
+// Kuromi.
+const KUROMI = {
+  capuz:
+    "M -12.5 7 C -15.5 1 -15 -6 -11.5 -9.5 L -17.5 -21.5 Q -10 -17.5 -5 -13.5 Q 0 -15.5 5 -13.5 Q 10 -17.5 17.5 -21.5 L 11.5 -9.5 C 15 -6 15.5 1 12.5 7 Q 0 13 -12.5 7 Z",
+  rosto:
+    "M -12 3 C -13 -4.5 -6 -6.5 0 -3 C 6 -6.5 13 -4.5 12 3 C 11.5 10.5 5.5 13.5 0 13.5 C -5.5 13.5 -11.5 10.5 -12 3 Z",
+  // dormindo: o olho fechado é um arco para baixo, e o cílio da Kuromi
+  // sai do canto de fora
+  olhos: "M -7.8 2 Q -5.3 4.6 -2.8 2 M -7.8 2 L -9.6 0.8 M 7.8 2 Q 5.3 4.6 2.8 2 M 7.8 2 L 9.6 0.8",
+  boca: "M -1.6 7.6 Q 0 9.2 1.6 7.6",
+  pontas: [
+    [-17.5, -21.5],
+    [17.5, -21.5],
+  ],
+};
+const KUROMI_DEITADA = "translate(76 90) rotate(-18) scale(0.95)";
+
+// A cama, de trás para a frente: o estrado, o travesseiro, o rabinho
+// (que nasce debaixo do cobertor e escapa pela ponta), a cabeça e o
+// cobertor até o queixo. O cobertor CAI por cima da beira da cama, com a
+// barra clara e a dobra branca do lençol perto do rosto: a primeira
+// versão era um morro liso com bolinhas, e no vermelho padrão lia como
+// uma joaninha.
+const QUARTO = {
+  estrado:
+    "M 62 107.5 H 116.5 Q 120.5 107.5 120.5 111.5 V 115 Q 120.5 119 116.5 119 H 62 Q 58 119 58 115 V 111.5 Q 58 107.5 62 107.5 Z",
+  pes: "M 62 119 h 4 v 3 h -4 Z M 112.5 119 h 4 v 3 h -4 Z",
+  travesseiro:
+    "M 58 104.5 C 57.5 99 62 97 70 97 C 78 97 83.5 98.5 83.5 103.5 C 83.5 108.5 78 110.5 70 110.5 C 62 110.5 58.5 109 58 104.5 Z",
+  rabo: "M 115 103 C 120 102 123.5 98 121.5 91.5",
+  pontaDoRabo: "M 120.4 87.6 L 124 90.6 L 119.5 92.1 Z",
+  cobertor:
+    "M 79.5 102 C 87 98 95 96 103 96 C 110 96 113.5 93.5 117.5 96.5 C 120.5 98.8 121.5 102 121.3 106 L 121 115 C 111 117.5 101 115.5 91 117.3 C 86.5 118 82.5 117 80 115.5 Z",
+  barra:
+    "M 121.1 111.6 C 111 114.1 101 112.1 91 113.9 C 86.5 114.6 82.5 113.6 79.9 112.1 L 80 115.5 C 82.5 117 86.5 118 91 117.3 C 101 115.5 111 117.5 121 115 Z",
+  dobra:
+    "M 79.5 102 C 82 100.6 84.5 99.5 87.5 98.5 C 85.8 102.5 85.3 108 85.8 117.6 C 83.6 117.5 81.7 116.7 80 115.5 Z",
+  // a caveira estampada: [x, y, tamanho, giro]
+  estampa: [
+    [101.5, 105, 2.6, -8],
+    [114.5, 102.5, 1.7, 12],
+  ],
+};
+
+// O "Zzz": [x, y, altura, giro]. Um Z cheio, de barras grossas, cresce
+// de baixo para cima a partir do rosto.
+const ZZZ = [
+  [93, 80, 3.9, -12],
+  [100.5, 72, 4.8, -14],
+  [109, 62, 6.2, -10],
+];
+/** Um Z de altura `h`, em (0,0). */
+function letraZ(h) {
+  const w = h * 0.82;
+  const t = h * 0.3;
+  const pts = [
+    [0, 0],
+    [w, 0],
+    [w, t],
+    [t * 1.3, h - t],
+    [w, h - t],
+    [w, h],
+    [0, h],
+    [0, h - t],
+    [w - t * 1.3, t],
+    [0, t],
+  ];
+  return `M ${pts.map(([x, y]) => `${r1(x - w / 2)} ${r1(y - h / 2)}`).join(" L ")} Z`;
+}
+
 /**
  * O desenho de cada moldura. A chave é o `id` de `lib/molduras.js`, e
  * quem guarda que as duas listas não divergem é o
@@ -1918,11 +2131,235 @@ const ARTE = {
       </>
     );
   },
+
+  // ---------- 11. Kuromi ----------
+  // O céu de dormir e a Kuromi no quentinho — ver "o quarto" lá em cima.
+  // O filtro `-adesivo` faz o contorno branco da referência: engorda a
+  // silhueta do quarto inteiro e pinta de branco por trás. É ele que
+  // separa a Kuromi da foto (ela fica por cima do canto) e o capuz preto
+  // do fundo escuro.
+  //
+  // Viva (no avatar do perfil), ela respira — o cobertor sobe e desce e a
+  // cabeça acompanha —, o rabinho abana, os Z sobem e somem um atrás do
+  // outro, a lua balança e as estrelas marcadas cintilam. Tudo por
+  // `<animate>` do próprio SVG, e, como nas outras, quem decide se ele
+  // existe é o `MolduraArte` (`vivo`).
+  kuromi: ({ idFiltro, vivo }) => {
+    const C = COR_KUROMI;
+    const contorno = { stroke: "#000", strokeLinejoin: "round", strokeLinecap: "round" };
+    // a respiração: um ciclo só, que o cobertor e a cabeça dividem
+    const folego = {
+      dur: "3.6s",
+      repeatCount: "indefinite",
+      calcMode: "spline",
+      keyTimes: "0;0.45;1",
+      keySplines: "0.45 0 0.55 1;0.45 0 0.55 1",
+    };
+    const caveira = (x, y, s, giro, cor, chave) => (
+      <g key={chave} transform={`translate(${x} ${y}) rotate(${giro}) scale(${s})`}>
+        <path d={CAVEIRA.cabeca} fill={cor} {...contorno} strokeWidth={Math.round(90 / s) / 100} />
+        <path d={CAVEIRA.olhos} fill="#000" />
+        <path d={CAVEIRA.dentes} fill="none" stroke="#000" strokeWidth={Math.round(70 / s) / 100} />
+      </g>
+    );
+    return (
+      <>
+        <defs>
+          <filter id={`${idFiltro}-adesivo`} x="-15%" y="-15%" width="130%" height="130%">
+            <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="gordo" />
+            <feFlood floodColor="#fff" />
+            <feComposite in2="gordo" operator="in" result="borda" />
+            <feMerge>
+              <feMergeNode in="borda" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* o céu */}
+        {CEU_DA_KUROMI.map((p, i) => (
+          <g key={i} transform={`translate(${p.x} ${p.y}) rotate(${p.giro})`}>
+            <g>
+              {vivo && p.peca === "lua" && (
+                <animateTransform
+                  attributeName="transform"
+                  type="rotate"
+                  values="0;9;0"
+                  dur="5.5s"
+                  repeatCount="indefinite"
+                  calcMode="spline"
+                  keyTimes="0;0.5;1"
+                  keySplines="0.45 0 0.55 1;0.45 0 0.55 1"
+                />
+              )}
+              {vivo && p.pisca && (
+                <animateTransform
+                  attributeName="transform"
+                  type="scale"
+                  values="1;0.6;1"
+                  dur={p.pisca.dur}
+                  begin={p.pisca.begin}
+                  repeatCount="indefinite"
+                  calcMode="spline"
+                  keyTimes="0;0.5;1"
+                  keySplines="0.45 0 0.55 1;0.45 0 0.55 1"
+                />
+              )}
+              {p.peca === "caveira" ? (
+                caveira(0, 0, p.tam, 0, p.cor)
+              ) : p.peca === "asterisco" ? (
+                <>
+                  <path d={asterisco(p.tam)} fill="none" {...contorno} strokeWidth="2.6" />
+                  <path
+                    d={asterisco(p.tam)}
+                    fill="none"
+                    stroke={p.cor}
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                  />
+                </>
+              ) : (
+                <path
+                  d={PECAS_DO_CEU[p.peca](p.tam)}
+                  fill={p.cor}
+                  {...contorno}
+                  strokeWidth="1.1"
+                />
+              )}
+            </g>
+          </g>
+        ))}
+
+        {/* o quarto, com o contorno branco de adesivo */}
+        <g filter={`url(#${idFiltro}-adesivo)`}>
+          <path d={QUARTO.pes} fill={C.capuz} {...contorno} strokeWidth="1" />
+          <path d={QUARTO.estrado} fill={C.capuz} {...contorno} strokeWidth="1.1" />
+          <path d={QUARTO.travesseiro} fill={C.lilas} {...contorno} strokeWidth="1.1" />
+          <g>
+            {vivo && (
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                values="0 113 98;11 113 98;-5 113 98;0 113 98"
+                keyTimes="0;0.3;0.7;1"
+                dur="2.4s"
+                repeatCount="indefinite"
+              />
+            )}
+            <path d={QUARTO.rabo} fill="none" {...contorno} strokeWidth="3.2" />
+            <path d={QUARTO.rabo} fill="none" stroke={C.capuz} strokeWidth="1.6" />
+            <path d={QUARTO.pontaDoRabo} fill={C.capuz} {...contorno} strokeWidth="1" />
+          </g>
+          <g>
+            {vivo && (
+              <animateTransform
+                attributeName="transform"
+                type="translate"
+                values="0 0;0.4 -0.8;0 0"
+                {...folego}
+              />
+            )}
+            <g transform={KUROMI_DEITADA}>
+              <path d={KUROMI.capuz} fill={C.capuz} {...contorno} strokeWidth="1.2" />
+              {KUROMI.pontas.map(([x, y]) => (
+                <circle
+                  key={x}
+                  cx={x}
+                  cy={y}
+                  r="2.5"
+                  fill={C.capuz}
+                  {...contorno}
+                  strokeWidth="1.1"
+                />
+              ))}
+              {caveira(0, -9, 2.7, 0, C.rosa)}
+              <path d={KUROMI.rosto} fill="#fff" {...contorno} strokeWidth="1.1" />
+              <g fill={C.rosa} opacity="0.75">
+                <ellipse cx="-7.3" cy="6.4" rx="1.9" ry="1.1" />
+                <ellipse cx="7.3" cy="6.4" rx="1.9" ry="1.1" />
+              </g>
+              <path d={KUROMI.olhos} fill="none" {...contorno} strokeWidth="1.1" />
+              <ellipse
+                cx="0"
+                cy="5.6"
+                rx="1.2"
+                ry="0.85"
+                fill={C.rosa}
+                {...contorno}
+                strokeWidth="0.5"
+              />
+              <path d={KUROMI.boca} fill="none" {...contorno} strokeWidth="0.8" />
+            </g>
+          </g>
+          {/* o cobertor sobe e desce a partir da beira de baixo */}
+          <g transform="translate(0 112)">
+            <g>
+              {vivo && (
+                <animateTransform
+                  attributeName="transform"
+                  type="scale"
+                  values="1 1;1.01 1.07;1 1"
+                  {...folego}
+                />
+              )}
+              <g transform="translate(0 -112)">
+                <path d={QUARTO.cobertor} fill={C.acento} {...contorno} strokeWidth="1.1" />
+                <path d={QUARTO.barra} fill={C.barra} {...contorno} strokeWidth="0.8" />
+                <path d={QUARTO.dobra} fill="#fff" {...contorno} strokeWidth="1" />
+                {QUARTO.estampa.map(([x, y, s, giro]) => caveira(x, y, s, giro, C.rosa, x))}
+              </g>
+            </g>
+          </g>
+        </g>
+
+        {/* o Zzz */}
+        {ZZZ.map(([x, y, h, giro], i) => (
+          <g key={i}>
+            {vivo && (
+              <>
+                <animateTransform
+                  attributeName="transform"
+                  type="translate"
+                  values="-3 5;0 0;3 -5"
+                  keyTimes="0;0.5;1"
+                  dur="3s"
+                  begin={`${-3 + i}s`}
+                  repeatCount="indefinite"
+                />
+                <animate
+                  attributeName="opacity"
+                  values="0;1;1;0"
+                  keyTimes="0;0.25;0.7;1"
+                  dur="3s"
+                  begin={`${-3 + i}s`}
+                  repeatCount="indefinite"
+                />
+              </>
+            )}
+            <path
+              d={letraZ(h)}
+              transform={`translate(${x} ${y}) rotate(${giro})`}
+              fill={C.lilas}
+              {...contorno}
+              strokeWidth="0.75"
+            />
+          </g>
+        ))}
+      </>
+    );
+  },
 };
 
 // As molduras que se mexem dentro do próprio SVG (as outras vivas são
 // canvas). A classe `moldura-viva` marca que a animação está ligada.
-const VIVAS_EM_SVG = new Set(["pontilhada", "orelhas", "tracejada", "serrilha", "cantos"]);
+const VIVAS_EM_SVG = new Set([
+  "pontilhada",
+  "orelhas",
+  "tracejada",
+  "serrilha",
+  "cantos",
+  "kuromi",
+]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
 const menosMovimento = () =>
