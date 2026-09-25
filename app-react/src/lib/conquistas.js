@@ -432,8 +432,30 @@ export const CONQUISTAS = [
   },
 ];
 
+// ---------- a Coruja sai da CONTA, e não só do aparelho ----------
+// Ela era só a marca `achv:coruja`, gravada no aparelho em que a leitura
+// aconteceu. O "Sair" apaga as marcas `achv:` (ver `PREFIXOS_DA_CONTA`
+// em lib/cache.js, para a conquista de uma conta não aparecer na
+// seguinte), e outro aparelho nunca teve a marca. Em 24/09 o dono tinha
+// 47 leituras entre 0h e 5h nos últimos seis meses, e a Coruja não
+// ficava: sumia a cada saída.
+//
+// O histórico de leituras (`leituras.created_at`) é da conta e já está
+// na loja (os seis meses do `leiturasRecentes`). A hora é a do aparelho
+// que desenha, a mesma que a marca usava ao gravar. A marca continua
+// valendo junto: ela cobre a leitura feita sem rede, que só chega ao
+// banco depois.
+/** @param {{ delta?: number, created_at?: string }[]|null|undefined} leituras */
+export const leuDeMadrugada = (leituras) =>
+  (leituras || []).some(
+    (l) => !!l && Number(l.delta) > 0 && new Date(String(l.created_at)).getHours() < 5
+  );
+
 // Monta o objeto que as conquistas recebem.
-export function calcularStats(obras, { amigos = 0, grupos = 0, maxSemana = 0 } = {}) {
+export function calcularStats(
+  obras,
+  { amigos = 0, grupos = 0, maxSemana = 0, leituras = [] } = {}
+) {
   const notas = obras.map((it) => Number(it.rating)).filter((n) => !isNaN(n) && n > 0);
   const tags = new Set();
   obras.forEach((it) => (it.tags || []).forEach((t) => tags.add(t)));
@@ -481,7 +503,7 @@ export function calcularStats(obras, { amigos = 0, grupos = 0, maxSemana = 0 } =
     numGrupos: grupos,
     maxSemana,
     fezBackup: ler("achv:backup") === "1",
-    coruja: ler("achv:coruja") === "1",
+    coruja: ler("achv:coruja") === "1" || leuDeMadrugada(leituras),
   };
 }
 

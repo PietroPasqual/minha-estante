@@ -39,7 +39,7 @@ export default function MolduraCard() {
   const obras = useObrasAtivas();
   const [salvando, setSalvando] = useState(false);
 
-  const stats = calcularStats(obras, leituras);
+  const stats = calcularStats(obras, { leituras });
   const nome = user?.user_metadata?.display_name || perfil?.username || "Leitor";
   // O que ESTÁ guardado, e o que está VALENDO. Podem divergir: apagar
   // obras derruba "Colecionador" e com ele a Grade, e a escolha

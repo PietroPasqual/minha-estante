@@ -317,7 +317,7 @@ export default function RetrospectivaModal({ ano }) {
     return () => no.removeEventListener("keydown", aoTeclar);
   }, [quantas]);
 
-  const stats = useMemo(() => calcularStats(obras, leituras), [obras, leituras]);
+  const stats = useMemo(() => calcularStats(obras, { leituras }), [obras, leituras]);
   const acento = perfil && perfil.cor_destaque;
 
   // ---------- a cor precisa ser declarada AQUI ----------
