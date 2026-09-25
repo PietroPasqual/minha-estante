@@ -34,7 +34,11 @@ beforeEach(() => {
 // precisa responder por NOME, senão a resposta de uma volta para a
 // chamada da outra e o teste passa por acidente.
 let respostaMangaUpdates = { error: 1 };
-let respostaTmdb = { error: 1 };
+// O padrão do TMDB é "sem chave cadastrada": fonte não configurada, que
+// cai para o AniList. `{ error: 1 }` era isso até 25/09; desde então
+// erro é FALHA, e falha não cai para catálogo de anime (ver `tmdbBruto`).
+const TMDB_SEM_CHAVE = { data: { semChave: true }, error: null };
+let respostaTmdb = TMDB_SEM_CHAVE;
 const soMangaUpdates = (dados) => {
   respostaMangaUpdates = dados;
 };
@@ -43,7 +47,7 @@ const soMangaUpdates = (dados) => {
 // `invoke.mockReset()`, e sem reinstalar o MangaDex ficaria mudo.
 function rotearInvoke() {
   respostaMangaUpdates = { error: 1 };
-  respostaTmdb = { error: 1 };
+  respostaTmdb = TMDB_SEM_CHAVE;
   invoke.mockReset();
   invoke.mockImplementation(async (fn) => {
     if (fn === "buscar-mangaupdates") return respostaMangaUpdates;
@@ -1168,8 +1172,46 @@ describe("TMDB entra para série, dorama e filme", () => {
     expect(r).toMatchObject({ titulo: "Breaking Bad", total: 62 });
   });
 
-  it("função fora do ar também cai no AniList", async () => {
+  // ---------- "não pude perguntar" NÃO cai para o AniList ----------
+  // Em 24/09 a função respondeu 401 (relógio atrasado no Firefox de um
+  // amigo do dono) e "Mr. Robot" virou o anime de 2025 com o mesmo nome,
+  // com a contagem dele no formulário e a resposta errada no cache.
+  const statusDe = (status) => ({ data: null, error: { context: { status } } });
+
+  it.each([
+    ["401 (token recusado)", statusDe(401)],
+    ["429 (limite da função)", statusDe(429)],
+    ["500 (função quebrada)", statusDe(500)],
+    ["queda de rede", { data: null, error: { context: new TypeError("Failed to fetch") } }],
+    ["limite do TMDB", { data: { limite: true }, error: null }],
+    ["erro do TMDB", { data: { erro: "tmdb fora" }, error: null }],
+  ])("%s: a busca falha, e o AniList não responde por série", async (_n, resposta) => {
+    respostaTmdb = resposta;
+    filaAniList.push(alMedia("Mr. Robot", { episodes: 1 }));
+    await expect(buscarCapitulos("Mr. Robot", "serie")).rejects.toThrow(/tmdb indisponível/);
+    expect(corpos).toHaveLength(0);
+  });
+
+  it("a falha não fica no cache: a próxima busca pergunta de novo", async () => {
+    respostaTmdb = statusDe(401);
+    await expect(buscarCapitulos("Friends", "serie")).rejects.toThrow();
+    soTmdb(FRIENDS);
+    expect(await buscarCapitulos("Friends", "serie")).toMatchObject({ titulo: "Friends" });
+  });
+
+  it("função que lança também é falha, e não cai no AniList", async () => {
     invoke.mockRejectedValue(new Error("sem função"));
+    filaAniList.push(alMedia("Breaking Bad", { episodes: 62 }));
+    await expect(buscarCapitulos("Breaking Bad", "serie")).rejects.toThrow(/tmdb/);
+  });
+
+  // Perguntar de novo daria na mesma: aí o AniList continua tentando.
+  it.each([
+    ["não achou (vazio)", { data: { vazio: true }, error: null }],
+    ["sem chave cadastrada", TMDB_SEM_CHAVE],
+    ["função não publicada (404)", statusDe(404)],
+  ])("%s: continua caindo no AniList", async (_n, resposta) => {
+    respostaTmdb = resposta;
     filaAniList.push(alMedia("Breaking Bad", { episodes: 62 }));
     expect((await buscarCapitulos("Breaking Bad", "serie")).total).toBe(62);
   });
@@ -1196,6 +1238,23 @@ describe("sugestões de série vêm do TMDB", () => {
   const comLista = (resultados) => {
     respostaTmdb = { data: { midia: "tv", id: 1, name: "x", resultados } };
   };
+
+  // A lista de série também não cai para o catálogo de anime quando o
+  // TMDB não pôde responder: era de onde vinha o "Mr. Robot" de 2025.
+  it("TMDB recusado (401): a lista falha, e o AniList não entra", async () => {
+    respostaTmdb = { data: null, error: { context: { status: 401 } } };
+    filaAniList.push(alMedia("Mr. Robot", { episodes: 1 }));
+    await expect(buscarSugestoes("Mr. Robot", "serie")).rejects.toThrow(/tmdb indisponível/);
+    expect(corpos).toHaveLength(0);
+  });
+
+  it("TMDB sem nada (vazio): a lista ainda pergunta ao AniList", async () => {
+    respostaTmdb = { data: { vazio: true }, error: null };
+    filaAniList.push(alPagina([{ titulo: "Frieren", episodes: 28 }]));
+    const r = await buscarSugestoes("Frieren", "serie");
+    expect(corpos).toHaveLength(1);
+    expect(r[0]).toMatchObject({ titulo: "Frieren" });
+  });
 
   it("a lista sai da MESMA resposta da busca, sem requisição a mais", async () => {
     comLista([

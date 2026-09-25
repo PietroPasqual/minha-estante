@@ -5,6 +5,11 @@ import * as perfilService from "../services/perfilService";
 import * as avatarService from "../services/avatarService";
 import { lerCache, gravarCache } from "../lib/cache";
 import { marcarQueJaEntrou } from "../lib/apresentacao";
+import { avisoDoRelogio, erroDoRelogio } from "../lib/sessaoRecusada";
+
+// Uma vez por abertura do app: o relógio não conserta sozinho entre uma
+// renovação e outra, e o mesmo aviso a cada hora seria ruído.
+let relogioAvisado = false;
 
 // ---------- Sessão do usuário ----------
 // Verifica se já há alguém logado e fica ouvindo login/logout.
@@ -51,6 +56,18 @@ export function useAuth() {
 
       // chegou pelo link de "esqueci minha senha": pede a nova senha
       if (evento === "PASSWORD_RECOVERY") abrirRecovery();
+
+      // ---------- o relógio do aparelho, medido pelo token novo ----------
+      // Só na RENOVAÇÃO: é o único evento em que o token acabou de ser
+      // emitido. No login restaurado ele pode ter horas, e a conta daria
+      // um relógio errado que não existe. Ver lib/sessaoRecusada.js.
+      if (evento === "TOKEN_REFRESHED" && !relogioAvisado) {
+        const erro = erroDoRelogio(session?.access_token);
+        if (erro) {
+          relogioAvisado = true;
+          useStore.getState().mostrarToast(avisoDoRelogio(erro));
+        }
+      }
     });
     return () => {
       vivo = false;
