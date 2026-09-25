@@ -35,6 +35,10 @@
 //   dormindo, o olho fechado é um arco para baixo com os dois cílios do
 //     canto de fora.
 //
+// Na passada do traço, a borda de fora das orelhas deixou de ser régua
+// (uma reta da quina até a ponta) e estufa um pouco para fora, e o capuz
+// ganhou sombra do lado longe da lua.
+//
 // ---------- de lado, e não de frente ----------
 // Deitada no travesseiro, a cabeça da referência está em TRÊS QUARTOS: a
 // cara virada para baixo e para a esquerda. A primeira versão era um
@@ -46,7 +50,9 @@
 // nuca aparecendo.
 const KUROMI = {
   capuz:
-    "M -13 9 C -16.2 4 -16.4 -1 -14.6 -4.6 L -17.2 -7.6 L -17.6 -24.5 C -13.4 -21 -8.8 -16.8 -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6 C 9.6 -16.6 15 -21 20 -24.5 L 18.8 -7.4 L 14.6 -4.6 C 16.4 -1 16.2 4 13 9 Q 0 15.5 -13 9 Z",
+    "M -13 9 C -16.2 4 -16.4 -1 -14.6 -4.6 L -17.2 -7.6 C -18 -12.6 -18.4 -19 -17.6 -24.5 C -13.4 -21 -8.8 -16.8 -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6 C 9.6 -16.6 15 -21 20 -24.5 C 20.6 -19 20 -12.4 18.8 -7.4 L 14.6 -4.6 C 16.4 -1 16.2 4 13 9 Q 0 15.5 -13 9 Z",
+  // a sombra: o lado do capuz longe da lua, entre o rosto e a borda
+  sombra: "M 13.4 -3.6 C 15.4 -0.4 15.2 4.2 12.4 8.4 C 11.6 4.8 11.8 0.2 13.4 -3.6 Z",
   // o brilho: um risco claro na curva de cima à esquerda do capuz, e um
   // em cada orelha
   brilho:
@@ -74,13 +80,16 @@ const KUROMI = {
 };
 
 /**
- * As cores, o contorno e a caveira vêm do `MolduraArte`: são os mesmos do
- * resto da cama, e uma segunda cópia deles aqui divergiria na primeira
- * mudança.
+ * As cores, o contorno, as grossuras do traço e a caveira vêm do
+ * `MolduraArte`: são os mesmos do resto da cama (a tinta do contorno é a
+ * da cama, e a grossura já vem dividida pela escala da cabeça — ver "o
+ * traço do quarto" lá), e uma segunda cópia deles aqui divergiria na
+ * primeira mudança.
  *
  * @param {{
  *   cor: Record<string, string>,
  *   contorno: Record<string, string>,
+ *   traco: { silhueta: number, rosto: number, olho: number, detalhe: number },
  *   caveira: (x: number, y: number, s: number, giro: number, cor: string) => import("react").ReactNode,
  *   quadro: (qual: "A" | "B", desenho: import("react").ReactNode) => import("react").ReactNode,
  * }} props
@@ -88,13 +97,21 @@ const KUROMI = {
  * `quadro` é o da animação da Soneca (ver MolduraArte.jsx): o que só
  * existe num dos dois quadros — aqui, a boca — passa por ele.
  */
-export default function CabecaDePresente({ cor, contorno, caveira, quadro }) {
+export default function CabecaDePresente({ cor, contorno, traco, caveira, quadro }) {
   return (
     <g data-quem="kuromi">
-      <path d={KUROMI.capuz} fill={cor.capuz} {...contorno} strokeWidth="1.2" />
+      <path d={KUROMI.capuz} fill={cor.capuz} {...contorno} strokeWidth={traco.silhueta} />
+      <path d={KUROMI.sombra} fill={cor.sombraDoCapuz} />
       {KUROMI.pontas.map(([x, y]) => (
         <g key={x}>
-          <circle cx={x} cy={y} r="2.9" fill={cor.capuz} {...contorno} strokeWidth="1.1" />
+          <circle
+            cx={x}
+            cy={y}
+            r="2.9"
+            fill={cor.capuz}
+            {...contorno}
+            strokeWidth={traco.silhueta}
+          />
           <circle cx={x - 0.9} cy={y - 0.9} r="0.8" fill={cor.brilhoDoCapuz} />
         </g>
       ))}
@@ -106,13 +123,13 @@ export default function CabecaDePresente({ cor, contorno, caveira, quadro }) {
         strokeLinecap="round"
       />
       {caveira(-3.4, -8.8, 3.6, -4, cor.rosaDoRosto)}
-      <path d={KUROMI.rosto} fill="#fff" {...contorno} strokeWidth="1.1" />
+      <path d={KUROMI.rosto} fill="#fff" {...contorno} strokeWidth={traco.rosto} />
       <g fill={cor.rosaDoRosto} opacity="0.75">
         {KUROMI.bochechas.map(([x, y, rx, ry]) => (
           <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} />
         ))}
       </g>
-      <path d={KUROMI.olhos} fill="none" {...contorno} strokeWidth="1.2" />
+      <path d={KUROMI.olhos} fill="none" {...contorno} strokeWidth={traco.olho} />
       <ellipse
         cx={KUROMI.nariz[0]}
         cy={KUROMI.nariz[1]}
@@ -120,7 +137,7 @@ export default function CabecaDePresente({ cor, contorno, caveira, quadro }) {
         ry="0.85"
         fill={cor.rosaDoRosto}
         {...contorno}
-        strokeWidth="0.5"
+        strokeWidth={traco.detalhe}
       />
       {quadro(
         "A",
@@ -131,10 +148,10 @@ export default function CabecaDePresente({ cor, contorno, caveira, quadro }) {
           ry={KUROMI.bocaAberta[3]}
           fill={cor.boca}
           {...contorno}
-          strokeWidth="0.7"
+          strokeWidth={traco.detalhe}
         />
       )}
-      {quadro("B", <path d={KUROMI.boca} fill="none" {...contorno} strokeWidth="0.85" />)}
+      {quadro("B", <path d={KUROMI.boca} fill="none" {...contorno} strokeWidth={traco.rosto} />)}
     </g>
   );
 }
