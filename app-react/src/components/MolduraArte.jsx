@@ -1,6 +1,11 @@
-import { useId } from "react";
+import { lazy, Suspense, useId } from "react";
+import { useStore } from "../store/useStore";
 import MolduraChamaViva from "./MolduraChamaViva";
 import MolduraSombraViva from "./MolduraSombraViva";
+
+// A Kuromi da Soneca desce à parte, e só para quem tem a cortesia — ver
+// CabecaDePresente.jsx.
+const CabecaDePresente = lazy(() => import("./CabecaDePresente"));
 
 // ---------- O desenho das molduras ----------
 // Elas nasceram em CSS puro — degradê e sombra —, e isso tem um teto que
@@ -1093,7 +1098,7 @@ const PECAS = (() => {
   });
 })();
 
-// ---------- o quarto (Kuromi) ----------
+// ---------- o quarto (Soneca) ----------
 // Referência: a moldura de dormir do Points Shop do Steam, a primeira da
 // captura que o dono mandou — e a Kuromi da Sanrio, que ele pediu que
 // dormisse nela, "no quentinho". O que a referência tem, e nenhuma das
@@ -1106,23 +1111,36 @@ const PECAS = (() => {
 //     da foto, com um contorno branco de adesivo em volta e o "Zzz"
 //     subindo.
 //
-// Aqui o céu é o dela: parte das estrelas virou a caveira rosa, e quem
-// dorme é a Kuromi — o capuz preto de orelhas pontudas com a bolinha na
-// ponta, a caveira na testa, os olhos fechados com o cílio de cada lado
-// —, com a cabeça num travesseiro lilás, o cobertor estampado de caveira
-// até o queixo e o rabinho de diabo escapando pela ponta.
+// Aqui o céu tem caveiras rosa no meio das estrelas, e a cama tem
+// travesseiro lilás, cobertor estampado de caveira até o queixo e um
+// rabinho de diabo escapando pela ponta.
+//
+// ---------- quem dorme depende de quem olha ----------
+// A Kuromi é personagem registrada da Sanrio, e o dono a quer só para
+// si. Então a moldura tem id neutro (`soneca`, que é o que o banco guarda
+// e o que a API devolve), só se ganha por cortesia do painel, e a cabeça
+// no travesseiro muda com quem OLHA: quem tem a cortesia vê a Kuromi
+// (CabecaDePresente.jsx, baixada à parte); todo o resto — amigos, feed,
+// link público, quem saiu da conta — vê o diabrete, um personagem
+// original: cabeça redonda, dois chifrinhos, orelha pontuda de elfo, o
+// dentinho de fora. O resto do quarto é o mesmo para os dois, e não é de
+// ninguém: lua, estrela, caveira e rabo de diabo são do mundo.
 //
 // ---------- a cor da pessoa fica no cenário ----------
 // A personagem tem cor própria, e é ela que a faz reconhecível: uma
 // Kuromi de capuz verde não é a Kuromi. Então só o CENÁRIO segue o
 // acento — o cobertor e duas das estrelas. Nenhuma cor é escrita à mão:
-// o capuz é preto e branco misturados (como o cinza da Janela), o rosa e
-// o lilás são o roxo do app girado (como o violeta da Sombra), e o ouro
-// e o creme são o `--gold` empurrado para o amarelo.
-const COR_KUROMI = {
+// o capuz e os chifres são preto e branco misturados (como o cinza da
+// Janela), o rosa, a pele e o lilás são o roxo do app girado (como o
+// violeta da Sombra), e o ouro e o creme são o `--gold` empurrado para o
+// amarelo.
+const COR_DO_QUARTO = {
   acento: A,
   capuz: "color-mix(in srgb, #fff 30%, #000)",
   rosa: "oklch(from var(--purple) 0.78 0.13 calc(h + 56))",
+  // a pele do diabrete: rosa-lilás bem claro, que se destaca do
+  // travesseiro lilás e não se confunde com o rosa das caveiras
+  pele: "oklch(from var(--purple) 0.88 0.07 calc(h + 40))",
   lilas: "oklch(from var(--purple) 0.6 0.14 calc(h - 10))",
   lilasClaro: "oklch(from var(--purple) 0.82 0.09 calc(h - 10))",
   ouro: "oklch(from var(--gold) 0.88 0.15 calc(h + 14))",
@@ -1174,7 +1192,7 @@ function lua(r) {
   return `M ${p1[0]} ${p1[1]} A ${r} ${r} 0 1 1 ${p2[0]} ${p2[1]} A ${r1(r2)} ${r1(r2)} 0 0 0 ${p1[0]} ${p1[1]} Z`;
 }
 
-// A caveira da Kuromi, no tamanho 1: o crânio redondo, o queixo estreito
+// A caveira, no tamanho 1: o crânio redondo, o queixo estreito
 // com dois dentes, os olhos grandes e o nariz de ponta para baixo. O
 // tamanho de cada uma é um `scale` — e o traço é dividido por ele, para
 // sair com a mesma grossura em todas.
@@ -1197,7 +1215,7 @@ const PECAS_DO_CEU = {
 // lua no canto de cima à esquerda e a estrela grande no da direita, como
 // na referência. O canto de baixo à direita é o quarto, e fica livre.
 // As que têm `pisca` cintilam na moldura viva, cada uma no seu ritmo.
-const CEU_DA_KUROMI = [
+const CEU_DO_QUARTO = [
   ["lua", -8, -7, 12, "creme", -20],
   ["brilho", 15, -13, 4.8, "lilasClaro", 0, 1],
   ["estrela", 29, -7, 4.6, "rosa", 10],
@@ -1224,34 +1242,34 @@ const CEU_DA_KUROMI = [
   x,
   y,
   tam,
-  cor: COR_KUROMI[cor],
+  cor: COR_DO_QUARTO[cor],
   giro,
   // um ritmo por peça, e ritmos que não se dividem: duas estrelas
   // piscando juntas pareceriam um letreiro
   pisca: pisca ? { dur: `${r1(1.7 + ((i * 7) % 11) * 0.23)}s`, begin: `-${r1(i * 0.37)}s` } : null,
 }));
 
-// ---------- a Kuromi ----------
-// Desenhada de frente, com o centro da cabeça em (0,0), e depois deitada
-// no travesseiro (girada e posta no canto, em KUROMI_DEITADA). O capuz é
-// uma forma só com as duas orelhas; o rosto é a gota branca por cima, com
-// a ponta para cima no meio da testa — o "bico" do capuz que é a cara da
-// Kuromi.
-const KUROMI = {
-  capuz:
-    "M -12.5 7 C -15.5 1 -15 -6 -11.5 -9.5 L -17.5 -21.5 Q -10 -17.5 -5 -13.5 Q 0 -15.5 5 -13.5 Q 10 -17.5 17.5 -21.5 L 11.5 -9.5 C 15 -6 15.5 1 12.5 7 Q 0 13 -12.5 7 Z",
-  rosto:
-    "M -12 3 C -13 -4.5 -6 -6.5 0 -3 C 6 -6.5 13 -4.5 12 3 C 11.5 10.5 5.5 13.5 0 13.5 C -5.5 13.5 -11.5 10.5 -12 3 Z",
-  // dormindo: o olho fechado é um arco para baixo, e o cílio da Kuromi
-  // sai do canto de fora
-  olhos: "M -7.8 2 Q -5.3 4.6 -2.8 2 M -7.8 2 L -9.6 0.8 M 7.8 2 Q 5.3 4.6 2.8 2 M 7.8 2 L 9.6 0.8",
-  boca: "M -1.6 7.6 Q 0 9.2 1.6 7.6",
-  pontas: [
-    [-17.5, -21.5],
-    [17.5, -21.5],
-  ],
+// ---------- o diabrete ----------
+// Quem dorme na Soneca para quem não tem a cortesia. Desenhado de frente,
+// com o centro da cabeça em (0,0) — o mesmo sistema da Kuromi —, e
+// depois deitado no travesseiro (girado e posto no canto, em DEITADA).
+// Nada nele é dela: a cabeça é redonda e sem capuz, os chifres são curtos
+// e sem bolinha, as orelhas são de elfo, dos lados, e não há caveira na
+// testa nem cílio no olho.
+const DIABRETE = {
+  orelhas:
+    "M -11.5 -2.5 C -15 -4.5 -18 -6 -20.5 -5.5 C -19 -1.5 -15.5 2.5 -12 4 Z M 11.5 -2.5 C 15 -4.5 18 -6 20.5 -5.5 C 19 -1.5 15.5 2.5 12 4 Z",
+  chifres:
+    "M -9.8 -8 C -12.2 -12 -12.4 -17 -10.5 -20.5 C -8.8 -16.5 -6.2 -13 -3.6 -11.2 Z M 9.8 -8 C 12.2 -12 12.4 -17 10.5 -20.5 C 8.8 -16.5 6.2 -13 3.6 -11.2 Z",
+  cabeca:
+    "M -12.5 1.5 C -12.5 -7.5 -7 -12.5 0 -12.5 C 7 -12.5 12.5 -7.5 12.5 1.5 C 12.5 8.5 7 12.5 0 12.5 C -7 12.5 -12.5 8.5 -12.5 1.5 Z",
+  // o topete: um cacho só, no meio da testa
+  topete: "M -2.8 -12.2 C -2.6 -15.6 1.8 -16.6 2.8 -14.2 C 1.4 -15 -0.4 -14.2 0.2 -12.4",
+  olhos: "M -7.6 1.6 Q -5.1 4.2 -2.6 1.6 M 2.6 1.6 Q 5.1 4.2 7.6 1.6",
+  boca: "M -2.2 7 Q 0 9 2.2 7",
+  dente: "M 0.5 7.9 L 1.2 9.9 L 1.9 7.6 Z",
 };
-const KUROMI_DEITADA = "translate(76 90) rotate(-18) scale(0.95)";
+const DEITADA = "translate(76 90) rotate(-18) scale(0.95)";
 
 // A cama, de trás para a frente: o estrado, o travesseiro, o rabinho
 // (que nasce debaixo do cobertor e escapa pela ponta), a cabeça e o
@@ -1282,10 +1300,12 @@ const QUARTO = {
 
 // O "Zzz": [x, y, altura, giro]. Um Z cheio, de barras grossas, cresce
 // de baixo para cima a partir do rosto.
+// O primeiro fica à direita da orelha de elfo do diabrete, que chega a
+// (93, 79): em cima dela, o "z" lia como parte da orelha.
 const ZZZ = [
-  [93, 80, 3.9, -12],
-  [100.5, 72, 4.8, -14],
-  [109, 62, 6.2, -10],
+  [97.5, 80.5, 3.9, -12],
+  [103, 72, 4.8, -14],
+  [110.5, 62, 6.2, -10],
 ];
 /** Um Z de altura `h`, em (0,0). */
 function letraZ(h) {
@@ -2132,20 +2152,26 @@ const ARTE = {
     );
   },
 
-  // ---------- 11. Kuromi ----------
-  // O céu de dormir e a Kuromi no quentinho — ver "o quarto" lá em cima.
+  // ---------- 11. Soneca ----------
+  // O céu de dormir e alguém no quentinho — ver "o quarto" lá em cima.
+  // `comPresente` é quem OLHA ter a cortesia `soneca` (o `MolduraArte` lê da
+  // loja): com ela, a cabeça no travesseiro é a da Kuromi; sem ela, a do
+  // diabrete. Enquanto o pedaço da Kuromi desce, o travesseiro fica vazio
+  // — um instante de cama arrumada é melhor que um diabrete piscando
+  // antes dela para quem a escolheu.
+  //
   // O filtro `-adesivo` faz o contorno branco da referência: engorda a
   // silhueta do quarto inteiro e pinta de branco por trás. É ele que
-  // separa a Kuromi da foto (ela fica por cima do canto) e o capuz preto
-  // do fundo escuro.
+  // separa quem dorme da foto (fica por cima do canto) e o preto do fundo
+  // escuro.
   //
-  // Viva (no avatar do perfil), ela respira — o cobertor sobe e desce e a
-  // cabeça acompanha —, o rabinho abana, os Z sobem e somem um atrás do
-  // outro, a lua balança e as estrelas marcadas cintilam. Tudo por
-  // `<animate>` do próprio SVG, e, como nas outras, quem decide se ele
-  // existe é o `MolduraArte` (`vivo`).
-  kuromi: ({ idFiltro, vivo }) => {
-    const C = COR_KUROMI;
+  // Viva (no avatar do perfil), quem dorme respira — o cobertor sobe e
+  // desce e a cabeça acompanha —, o rabinho abana, os Z sobem e somem um
+  // atrás do outro, a lua balança e as estrelas marcadas cintilam. Tudo
+  // por `<animate>` do próprio SVG, e, como nas outras, quem decide se
+  // ele existe é o `MolduraArte` (`vivo`).
+  soneca: ({ idFiltro, vivo, comPresente }) => {
+    const C = COR_DO_QUARTO;
     const contorno = { stroke: "#000", strokeLinejoin: "round", strokeLinecap: "round" };
     // a respiração: um ciclo só, que o cobertor e a cabeça dividem
     const folego = {
@@ -2177,7 +2203,7 @@ const ARTE = {
         </defs>
 
         {/* o céu */}
-        {CEU_DA_KUROMI.map((p, i) => (
+        {CEU_DO_QUARTO.map((p, i) => (
           <g key={i} transform={`translate(${p.x} ${p.y}) rotate(${p.giro})`}>
             <g>
               {vivo && p.peca === "lua" && (
@@ -2259,36 +2285,26 @@ const ARTE = {
                 {...folego}
               />
             )}
-            <g transform={KUROMI_DEITADA}>
-              <path d={KUROMI.capuz} fill={C.capuz} {...contorno} strokeWidth="1.2" />
-              {KUROMI.pontas.map(([x, y]) => (
-                <circle
-                  key={x}
-                  cx={x}
-                  cy={y}
-                  r="2.5"
-                  fill={C.capuz}
-                  {...contorno}
-                  strokeWidth="1.1"
-                />
-              ))}
-              {caveira(0, -9, 2.7, 0, C.rosa)}
-              <path d={KUROMI.rosto} fill="#fff" {...contorno} strokeWidth="1.1" />
-              <g fill={C.rosa} opacity="0.75">
-                <ellipse cx="-7.3" cy="6.4" rx="1.9" ry="1.1" />
-                <ellipse cx="7.3" cy="6.4" rx="1.9" ry="1.1" />
-              </g>
-              <path d={KUROMI.olhos} fill="none" {...contorno} strokeWidth="1.1" />
-              <ellipse
-                cx="0"
-                cy="5.6"
-                rx="1.2"
-                ry="0.85"
-                fill={C.rosa}
-                {...contorno}
-                strokeWidth="0.5"
-              />
-              <path d={KUROMI.boca} fill="none" {...contorno} strokeWidth="0.8" />
+            <g transform={DEITADA}>
+              {comPresente ? (
+                <Suspense fallback={null}>
+                  <CabecaDePresente cor={C} contorno={contorno} caveira={caveira} />
+                </Suspense>
+              ) : (
+                <g data-quem="diabrete">
+                  <path d={DIABRETE.orelhas} fill={C.pele} {...contorno} strokeWidth="1.1" />
+                  <path d={DIABRETE.chifres} fill={C.capuz} {...contorno} strokeWidth="1.1" />
+                  <path d={DIABRETE.cabeca} fill={C.pele} {...contorno} strokeWidth="1.2" />
+                  <path d={DIABRETE.topete} fill="none" {...contorno} strokeWidth="1.1" />
+                  <g fill={C.rosa} opacity="0.75">
+                    <ellipse cx="-7.8" cy="5.4" rx="2" ry="1.15" />
+                    <ellipse cx="7.8" cy="5.4" rx="2" ry="1.15" />
+                  </g>
+                  <path d={DIABRETE.olhos} fill="none" {...contorno} strokeWidth="1.1" />
+                  <path d={DIABRETE.boca} fill="none" {...contorno} strokeWidth="0.8" />
+                  <path d={DIABRETE.dente} fill="#fff" {...contorno} strokeWidth="0.5" />
+                </g>
+              )}
             </g>
           </g>
           {/* o cobertor sobe e desce a partir da beira de baixo */}
@@ -2358,7 +2374,7 @@ const VIVAS_EM_SVG = new Set([
   "tracejada",
   "serrilha",
   "cantos",
-  "kuromi",
+  "soneca",
 ]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
@@ -2391,6 +2407,12 @@ export default function MolduraArte({ id, animar = false }) {
   // compartilhariam o `<filter>` do primeiro, e o segundo herdaria um
   // desfoque que não é dele quando o primeiro saísse da árvore.
   const idFiltro = useId().replace(/:/g, "");
+  // Quem OLHA tem a cortesia da Soneca? É o que decide quem dorme nela
+  // (ver "o quarto"). A loja guarda as cedidas da conta que está no
+  // aparelho; sem conta, a lista é vazia e ninguém vê a Kuromi.
+  const comPresente = useStore(
+    (s) => Array.isArray(s.moldurasCedidas) && s.moldurasCedidas.includes("soneca")
+  );
   const desenhar = id ? ARTE[id] : null;
   if (!desenhar) return null;
   const vivo = animar && !menosMovimento();
@@ -2408,7 +2430,7 @@ export default function MolduraArte({ id, animar = false }) {
       aria-hidden="true"
       focusable="false"
     >
-      {desenhar({ idFiltro, vivo })}
+      {desenhar({ idFiltro, vivo, comPresente })}
     </svg>
   );
 }

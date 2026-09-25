@@ -36,7 +36,7 @@ trinta e três seções para descobrir o que sobrou.
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
-| **Rodar o `moldura-kuromi.sql`** | você (editor do painel) | [41](#41-a-moldura-kuromi-espera-o-moldura-kuromisql) — sem ele a moldura aparece na grade, mas escolhê-la avisa que falta a migração |
+| **Rodar o `moldura-soneca.sql` e ceder a Soneca à sua conta** | você (editor do painel) | [41](#41-a-moldura-soneca-espera-o-moldura-sonecasql-e-a-cortesia) — sem os dois passos ninguém vê a moldura |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -3006,38 +3006,60 @@ Duas coisas que só a renderização mostrou:
 
 ---
 
-## 41. A moldura Kuromi espera o `moldura-kuromi.sql`
+## 41. A moldura Soneca espera o `moldura-soneca.sql` e a cortesia
 
-**Uma moldura nova, a décima primeira, e uma migração de uma função só.**
-Você mandou a moldura de dormir do Points Shop do Steam (o céu de lua e
+**Uma moldura nova, a décima primeira, que só vem de presente.** Você
+mandou a moldura de dormir do Points Shop do Steam (o céu de lua e
 estrelas, com quem dorme no canto) e a Kuromi, e pediu ela dormindo
-nela, no quentinho. O desenho está em `MolduraArte.jsx` ("o quarto"); o
-requisito é a conquista "Um mês de estante".
+nela, no quentinho. Depois, por ser personagem registrada da Sanrio,
+pediu que só você a visse. Ficou assim:
 
-O banco só aceita moldura que está na lista fechada da `moldura_valida`.
-Só você roda, no editor SQL do painel, uma colada só:
+| | o quê |
+|---|---|
+| **id neutro** | `soneca` — é o que o banco guarda e o que a API devolve a quem visita; "kuromi" não aparece em lugar nenhum fora do seu aparelho |
+| **só de presente** | não se ganha por conquista nem sequência; só aparece na grade, e só pode ser escolhida, por quem a recebeu em `molduras_cedidas` |
+| **quem dorme depende de quem olha** | quem tem a cortesia vê a Kuromi; amigos, feed, link público e quem saiu da conta veem um diabrete original na mesma cama |
+| **o desenho dela é baixado à parte** | `CabecaDePresente.jsx`, por `lazy()`: o navegador de quem não tem a cortesia nunca pede esse pedaço |
 
-```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/moldura-kuromi.sql
-```
+O desenho está em `MolduraArte.jsx` ("o quarto").
 
-É um `create or replace` da função com a lista nova: não apaga dado,
-roda duas vezes sem reclamar e mantém os grants. Para conferir, tem de
-sair `t`:
+**Dois passos, os dois seus, no editor SQL do painel:**
+
+1. a lista fechada da `moldura_valida`, com a Soneca:
+
+   ```bash
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/moldura-soneca.sql
+   ```
+
+   É um `create or replace` da função: não apaga dado, roda duas vezes
+   sem reclamar e mantém os grants.
+
+2. a cortesia para a sua conta — o `insert` está no fim do mesmo
+   arquivo, comentado, esperando o seu e-mail. Sem ele a Soneca não
+   aparece para ninguém.
+
+Para conferir, as duas colunas têm de sair `t`:
 
 ```sql
-select public.moldura_valida('kuromi') as kuromi_aceita;
+select public.moldura_valida('soneca') as soneca_aceita,
+       exists (select 1 from public.molduras_cedidas
+                where moldura = 'soneca') as alguem_tem;
 ```
-
-O fim do arquivo traz, comentado, o `insert` que cede a Kuromi à conta de
-testes (ver `molduras-cedidas.sql`), para vê-la no avatar sem esperar o
-mês de estante.
 
 ### 41.1 Se ficar como está
 
-O app **não quebra**. A Kuromi aparece na grade das Configurações, com o
-cadeado e o quanto falta como as outras; quem a liberar e escolher vê
-"Esta moldura precisa da migração do banco (supabase/moldura-kuromi.sql)"
-— o CHECK `perfis_moldura_valida` recusa com 23514, e o `MolduraCard`
-reconhece o nome dele — e a escolha volta ao que era.
+O app **não quebra**. Sem a cortesia, ninguém vê a Soneca na grade. Com a
+cortesia e sem a lista nova, escolhê-la mostra "Esta moldura precisa da
+migração do banco (supabase/moldura-soneca.sql)" — o CHECK
+`perfis_moldura_valida` recusa com 23514, e o `MolduraCard` reconhece o
+nome dele — e a escolha volta ao que era.
 
+### 41.2 O que isto não impede
+
+O banco guarda a ESCOLHA e não confere a cortesia, como em todas as
+outras molduras. Alguém que escreva `moldura = 'soneca'` direto pela API
+não vê nada no próprio app (a Soneca não está liberada para ele), e quem
+o visita vê o diabrete. Você, com a cortesia, veria a Kuromi em volta da
+foto dessa pessoa — na sua tela, só. Travar isso no banco pediria um
+gatilho que consulta `molduras_cedidas` a cada gravação, e o ganho não
+paga o custo.

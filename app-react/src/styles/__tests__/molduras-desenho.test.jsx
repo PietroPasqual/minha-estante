@@ -6,6 +6,7 @@ import { analisarCss } from "./analisar-css";
 import { MOLDURAS, IDS_DAS_MOLDURAS } from "../../lib/molduras";
 import MolduraArte from "../../components/MolduraArte";
 import Avatar from "../../components/Avatar";
+import { useStore } from "../../store/useStore";
 
 const css = readFileSync(resolve(process.cwd(), "src/features/perfil/perfil.css"), "utf8");
 const REGRAS = analisarCss(css);
@@ -123,8 +124,8 @@ describe("o filtro é de cada instância", () => {
 // quadro; a Orelhas e a Tracejada revezam quadros com `<animate>` do
 // próprio SVG, o brilho da Janela anda com `<animateTransform>`, e nos
 // Cantos as estrelas piscam e a faixa da onda atravessa o quadro; na
-// Grade, as peças voam pelas paredes do túnel; na Kuromi, ela respira e
-// os Z sobem. Nem
+// Grade, as peças voam pelas paredes do túnel; na Soneca, quem dorme
+// respira e os Z sobem. Nem
 // canvas nem SMIL obedecem à regra global de `prefers-reduced-motion` do
 // CSS — quem garante que eles somem é o componente, e estes testes
 // guardam isso.
@@ -140,7 +141,7 @@ describe("a moldura viva", () => {
     "tracejada",
     "serrilha",
     "cantos",
-    "kuromi",
+    "soneca",
   ];
   const comMenosMovimento = (sim) =>
     vi.stubGlobal("matchMedia", (q) => ({ matches: sim && q.includes("reduce"), media: q }));
@@ -281,6 +282,51 @@ describe("a grade de escolha cabe em 320px", () => {
     const regra = REGRAS.find((r) => r.sel === ".molduras-grade");
     expect(regra, "sumiu a grade").toBeTruthy();
     expect(regra.corpo).toMatch(/grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  });
+});
+
+// ---------- a Soneca: quem dorme nela depende de quem olha ----------
+// A Kuromi é personagem registrada da Sanrio, e o dono a quer só para
+// si (ver "o quarto" em MolduraArte.jsx). Quem tem a cortesia `soneca`
+// vê a Kuromi no travesseiro; todo o resto — amigos, feed, link público
+// — vê o diabrete. Estes testes guardam as duas metades, e que o desenho
+// dela nem chega ao navegador de quem não tem a cortesia.
+describe("a Soneca mostra a Kuromi só a quem tem a cortesia", () => {
+  afterEach(() => {
+    cleanup();
+    useStore.setState({ moldurasCedidas: [] });
+  });
+
+  it("sem a cortesia, quem dorme é o diabrete", () => {
+    useStore.setState({ moldurasCedidas: [] });
+    const { container } = render(<MolduraArte id="soneca" />);
+    expect(container.querySelector("[data-quem='diabrete']")).toBeTruthy();
+    expect(container.querySelector("[data-quem='kuromi']")).toBeNull();
+  });
+
+  it("com a cortesia, é a Kuromi — e o diabrete não aparece nem antes", async () => {
+    useStore.setState({ moldurasCedidas: ["soneca"] });
+    const { container } = render(<MolduraArte id="soneca" />);
+    expect(container.querySelector("[data-quem='diabrete']")).toBeNull();
+    await waitFor(() => expect(container.querySelector("[data-quem='kuromi']")).toBeTruthy());
+  });
+
+  // Uma cortesia de OUTRA moldura não abre a Kuromi.
+  it("a cortesia de outra moldura não conta", () => {
+    useStore.setState({ moldurasCedidas: ["chama", "sombra"] });
+    const { container } = render(<MolduraArte id="soneca" />);
+    expect(container.querySelector("[data-quem='diabrete']")).toBeTruthy();
+  });
+
+  // Importada direto, ela entraria no pedaço das molduras que todo mundo
+  // baixa. Só o `lazy()` a deixa num pedaço próprio.
+  it("o desenho dela mora num pedaço à parte", () => {
+    const fonte = readFileSync(resolve(process.cwd(), "src/components/MolduraArte.jsx"), "utf8");
+    expect(fonte).toMatch(/lazy\(\(\) => import\("\.\/CabecaDePresente"\)\)/);
+    expect(fonte).not.toMatch(/^import .*CabecaDePresente/m);
+    expect(fonte, "a Kuromi voltou para o arquivo que todo mundo baixa").not.toMatch(
+      /Q -10 -17\.5 -5 -13\.5/
+    );
   });
 });
 
