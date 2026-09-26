@@ -24,26 +24,39 @@ import { useLacoDeMoldura } from "../hooks/useLacoDeMoldura";
 function criarSombra(canvas) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  // Duas máscaras — tudo (a linha, as lascas e os fiapos) e só as lascas
-  // — e duas telas de apoio para as cópias tingidas.
+  // Três máscaras, uma por camada do degradê — tudo (a linha, o corpo,
+  // as lascas e os fiapos), o meio (o corpo mais fino e as lascas) e o
+  // preto (só os calombos e o miolo das lascas) — e uma tela de apoio
+  // para as cópias tingidas.
   const tudo = document.createElement("canvas");
   const ux = tudo.getContext("2d");
-  const lascas = document.createElement("canvas");
-  const lx = lascas.getContext("2d");
+  const meio = document.createElement("canvas");
+  const mx = meio.getContext("2d");
+  const preto = document.createElement("canvas");
+  const px = preto.getContext("2d");
   const tinta = document.createElement("canvas");
-  const tinta2 = document.createElement("canvas");
-  if (!ux || !lx) return null;
+  if (!ux || !mx || !px) return null;
   const quadro = labaredas(SOMBRA.receita);
-  let cores = { violeta: "#000", brilho: "#000", lasca: "#000" };
+  let cores = {
+    fio: "#000",
+    violeta: "#000",
+    brilho: "#000",
+    corpo: "#000",
+    fundo: "#000",
+    lasca: "#000",
+  };
   let leuCoresEm = -Infinity;
 
   return ({ t, ms, W, H, k }) => {
-    for (const c of [tudo, lascas, tinta, tinta2]) apoio(W, H, c);
+    for (const c of [tudo, meio, preto, tinta]) apoio(W, H, c);
     // relidas a cada segundo, para acompanhar a troca de tema
     if (ms - leuCoresEm > 1000) {
       cores = {
+        fio: corDe(canvas, SOMBRA.cores.fio),
         violeta: corDe(canvas, SOMBRA.cores.violeta),
         brilho: corDe(canvas, SOMBRA.cores.brilho),
+        corpo: corDe(canvas, SOMBRA.cores.corpo),
+        fundo: corDe(canvas, SOMBRA.cores.fundo),
         lasca: corDe(canvas, SOMBRA.cores.lasca),
       };
       leuCoresEm = ms;
@@ -51,25 +64,35 @@ function criarSombra(canvas) {
     const X = (u) => (u + 25) * k;
     const Y = (v) => (v + 25) * k;
     const geo = quadro(t);
-    ux.clearRect(0, 0, W, H);
-    lx.clearRect(0, 0, W, H);
+    for (const c of [ux, mx, px]) c.clearRect(0, 0, W, H);
     pintarLabaredas(ux, geo, { X, Y, k, linha: SOMBRA.linha });
-    pintarLabaredas(lx, geo, { X, Y, k });
+    pintarLabaredas(mx, geo, { X, Y, k, ...SOMBRA.mascaras.meio });
+    // o preto só onde a faixa engorda (os calombos) e no miolo das
+    // lascas: na referência, em um terço da volta nem há preto — sobra a
+    // faixa violeta
+    pintarLabaredas(px, geo, { X, Y, k, ...SOMBRA.mascaras.calombos });
 
     // ---------- a composição ----------
-    // De trás para a frente: o brilho violeta largo (com um pouco da cor
-    // da pessoa), a beirada violeta — tudo engrossado —, e as lascas
-    // quase pretas por cima. Onde não há lasca, sobra a linha violeta.
+    // De trás para a frente, em degradê: o brilho violeta largo (com um
+    // pouco da cor da pessoa), o fio claro da beirada e o violeta logo
+    // por dentro dele (tudo engrossado, menos a cada camada), o corpo, o
+    // violeta fundo por dentro e o quase preto nos calombos.
+    // Os borrões pequenos entre as camadas fazem a passagem de uma cor
+    // para a outra.
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     ctx.filter = `blur(${2.4 * k}px)`;
     ctx.globalAlpha = 0.45;
-    ctx.drawImage(tingir(tinta, tudo, cores.brilho, 1, k), 0, 0);
+    ctx.drawImage(tingir(tinta, tudo, cores.brilho, 1.5, k), 0, 0);
     ctx.globalAlpha = 1;
-    ctx.filter = `blur(${0.45 * k}px)`;
-    ctx.drawImage(tingir(tinta, tudo, cores.violeta, 0.5, k), 0, 0);
-    ctx.filter = `blur(${0.45 * k}px)`;
-    ctx.drawImage(tingir(tinta2, lascas, cores.lasca, 0, k), 0, 0);
+    ctx.filter = `blur(${0.4 * k}px)`;
+    ctx.drawImage(tingir(tinta, tudo, cores.fio, 0.65, k), 0, 0);
+    ctx.drawImage(tingir(tinta, tudo, cores.violeta, 0.35, k), 0, 0);
+    ctx.filter = `blur(${0.6 * k}px)`;
+    ctx.drawImage(tingir(tinta, tudo, cores.corpo, 0, k), 0, 0);
+    ctx.drawImage(tingir(tinta, meio, cores.fundo, 0, k), 0, 0);
+    ctx.filter = `blur(${0.55 * k}px)`;
+    ctx.drawImage(tingir(tinta, preto, cores.lasca, 0, k), 0, 0);
     ctx.restore();
   };
 }

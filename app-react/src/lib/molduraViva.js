@@ -189,8 +189,15 @@ export function labaredas({
   taxaDeFiapos = 0.4,
   taxaDeBrasas = 0,
   corpo = 1.5,
+  escalaDoMiolo = 0.45,
+  taxaDeLinguas = 0,
+  alturaDaLingua = 12,
   bolotas = 3,
   desvio = 1.4,
+  granulo = 1,
+  tremido = 0.2,
+  larguraDaLingua = 1.4,
+  brasa = [0.5, 0.4],
 }) {
   const rAlto = ruido(semente);
   const rLargo = ruido(semente + 11);
@@ -202,6 +209,7 @@ export function labaredas({
   const contorno = (s, f) => contornoVivo(s, f, raio);
   const fiapos = [];
   const brasas = [];
+  const linguas = [];
 
   return (t, aleatorio = Math.random) => {
     const tremor = () => (aleatorio() - 0.5) * 0.35;
@@ -225,17 +233,20 @@ export function labaredas({
     // Manchas redondas ao longo da faixa, finas, que engordam em bolotas
     // alongadas (`s * 0.8`) e nos cantos quentes: é a espessura que ferve
     // da referência, e o que as lascas sozinhas não davam — sem o corpo,
-    // a faixa lia como cristal.
+    // a faixa lia como cristal. O `granulo` abaixa a frequência dos
+    // ruídos da grossura e o `tremido` sorteia cada mancha a cada quadro:
+    // na Sombra, altos, ela ferve; na Chama, baixos, a faixa é uma fita
+    // lisa (com os dois altos, saía um colar de contas).
     const manchas = [];
     for (let i = 0; i < 220; i++) {
       const s = i / 220;
       const p = ondula(s);
-      const bolota = Math.max(0, rBolota(s * 0.8, t * 0.9));
+      const bolota = Math.max(0, rBolota(s * 0.8 * granulo, t * 0.9));
       const r =
-        corpo * (0.6 + 0.5 * rTam(s, t * 0.5)) +
+        corpo * (0.6 + 0.5 * rTam(s * granulo, t * 0.5)) +
         bolotas * bolota ** 1.4 +
         picoDeCanto(s, cantos) * 1.5;
-      manchas.push([p.x, p.y, Math.max(0.35, r * (0.9 + aleatorio() * 0.2))]);
+      manchas.push([p.x, p.y, Math.max(0.35, r * (1 + (aleatorio() - 0.5) * tremido))]);
     }
 
     // ---------- as lascas ----------
@@ -283,7 +294,7 @@ export function labaredas({
         ];
       };
       lista.push(lasca(1));
-      estreitas.push(lasca(0.45));
+      estreitas.push(lasca(escalaDoMiolo));
     }
 
     // ---------- os fiapos ----------
@@ -329,6 +340,45 @@ export function labaredas({
       ]);
     }
 
+    // ---------- as línguas ----------
+    // Labaredas grandes PRESAS na faixa: nascem num ponto dela, crescem
+    // subindo e balançando, e encolhem de volta. Medida na referência, a
+    // faixa chega a subir um quinto do lado para dentro do quadro — são
+    // estas, saindo da borda de baixo. A base anda com a faixa.
+    if (aleatorio() < taxaDeLinguas) {
+      linguas.push({
+        s: aleatorio(),
+        vida: 0,
+        dura: 0.5 + aleatorio() * 0.5,
+        h: alturaDaLingua * (0.5 + aleatorio() * 0.6),
+        w: larguraDaLingua * (1 + aleatorio() * 0.85),
+        fase: aleatorio() * Math.PI * 2,
+      });
+    }
+    for (let i = linguas.length - 1; i >= 0; i--) {
+      const l = linguas[i];
+      l.vida += PASSO;
+      if (l.vida > l.dura) {
+        linguas.splice(i, 1);
+        continue;
+      }
+      const h = l.h * Math.sin(Math.PI * (l.vida / l.dura)) ** 0.7;
+      const p = ondula(l.s);
+      const balanco = Math.sin(l.fase + l.vida * 10) * h * 0.25;
+      const lingua = (esc) => {
+        const [a, b] = [h * esc, l.w * Math.min(1, esc * 1.3)];
+        return [
+          [p.x - b, p.y + tremor()],
+          [p.x - b * 0.8 + balanco * 0.3, p.y - a * 0.4],
+          [p.x + balanco + tremor(), p.y - a],
+          [p.x + b * 0.7 + balanco * 0.4, p.y - a * 0.45],
+          [p.x + b, p.y + tremor()],
+        ];
+      };
+      lista.push(lingua(1));
+      estreitas.push(lingua(escalaDoMiolo));
+    }
+
     // ---------- as brasas ----------
     if (aleatorio() < taxaDeBrasas) {
       const p = contorno(aleatorio(), folga + 2);
@@ -337,7 +387,7 @@ export function labaredas({
         y: p.y,
         vx: (aleatorio() - 0.5) * 4,
         vy: -(10 + aleatorio() * 8),
-        r: 0.5 + aleatorio() * 0.4,
+        r: brasa[0] + aleatorio() * brasa[1],
         vida: 0,
         dura: 0.8 + aleatorio() * 0.6,
       });
@@ -353,7 +403,8 @@ export function labaredas({
       b.x += b.vx * PASSO;
       b.y += b.vy * PASSO;
       const u = b.vida / b.dura;
-      pontos.push([b.x, b.y, b.r, u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1]);
+      // encolhe subindo, e some no fim
+      pontos.push([b.x, b.y, b.r * (1 - 0.45 * u), u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1]);
     }
 
     return {
@@ -379,13 +430,16 @@ function poligono(ctx, pts, X, Y) {
 /**
  * Pinta a geometria de um quadro numa máscara (em preto): a `linha` com
  * a grossura dada (0 não pinta), o corpo e as lascas (estreitos, com
- * `estreitas`: o miolo do fogo), os fiapos e as brasas.
+ * `estreitas`: o miolo do fogo), as línguas, os fiapos e as brasas.
  */
 export function pintarLabaredas(
   ctx,
   geo,
-  { X, Y, k, linha = 0, estreitas = false, brasas = true }
+  { X, Y, k, linha = 0, estreitas = false, lascas = true, fiapos = true, brasas = true, corpo = {} }
 ) {
+  // o corpo pode sair mais estreito (`escala`) ou só onde engorda
+  // (`menos`: tira um tanto do raio de cada mancha — as finas somem)
+  const { escala = estreitas ? 0.45 : 1, menos = 0 } = corpo;
   ctx.fillStyle = "#000";
   ctx.strokeStyle = "#000";
   if (linha > 0) {
@@ -397,15 +451,18 @@ export function pintarLabaredas(
     ctx.stroke();
   }
   for (const [x, y, r] of geo.corpo) {
+    const raio = r * escala - menos;
+    if (raio <= 0) continue;
     ctx.beginPath();
-    ctx.arc(X(x), Y(y), (estreitas ? r * 0.45 : r) * k, 0, Math.PI * 2);
+    ctx.arc(X(x), Y(y), raio * k, 0, Math.PI * 2);
     ctx.fill();
   }
-  for (const pts of estreitas ? geo.miolos : geo.lascas) poligono(ctx, pts, X, Y);
-  for (const [pts, alfa] of geo.fiapos) {
-    ctx.globalAlpha = alfa;
-    poligono(ctx, pts, X, Y);
-  }
+  if (lascas) for (const pts of estreitas ? geo.miolos : geo.lascas) poligono(ctx, pts, X, Y);
+  if (fiapos)
+    for (const [pts, alfa] of geo.fiapos) {
+      ctx.globalAlpha = alfa;
+      poligono(ctx, pts, X, Y);
+    }
   ctx.globalAlpha = 1;
   if (brasas)
     for (const [x, y, r, alfa] of geo.brasas) {
@@ -432,7 +489,7 @@ export function pintarLabaredas(
 // Steam. O croma acompanha o do acento (`min(c * 3, ...)`): no Preto e
 // no Branco, quase cinza, o fogo sai dourado.
 const ACENTO = "var(--acento-moldura, var(--acento))";
-const VIOLETA = "oklch(from var(--purple) 0.45 0.26 calc(h - 8))";
+const VIOLETA = "oklch(from var(--purple) 0.32 0.17 calc(h - 8))";
 
 export const SOMBRA = {
   receita: {
@@ -446,51 +503,100 @@ export const SOMBRA = {
       [0.875, 0.75, 0.028],
     ],
     semente: 7,
-    lascas: 62,
-    fora: 3.4,
+    lascas: 40,
+    fora: 2.6,
     dentro: 2,
     largura: 2.6,
     subida: 0.3,
     taxaDeFiapos: 0.45,
-    corpo: 1.7,
-    bolotas: 4.5,
-    desvio: 1.4,
+    corpo: 2.3,
+    bolotas: 7,
+    desvio: 1.8,
+    escalaDoMiolo: 0.65,
+    taxaDeLinguas: 0.07,
+    alturaDaLingua: 14,
+    larguraDaLingua: 2.6,
+    // A grossura muda devagar: com o ruído fino, a faixa saía um colar de
+    // contas pretas, e a referência são manchas longas que se fundem.
+    granulo: 0.5,
+    tremido: 0.05,
   },
   linha: 1.3,
+  // Medidas na referência: os pixels da faixa vão do preto ao violeta
+  // claro quase por igual — um quinto em cada faixa de claridade —, e o
+  // mais claro não passa de rgb(76, 0, 169), no fio da beirada. Então a
+  // faixa é pintada em degradê: o fio claro (`violeta`), o corpo, o
+  // violeta fundo por dentro e o quase preto só nos calombos. A primeira
+  // versão pintava tudo num violeta só, mais claro que o mais claro da
+  // referência, e lia como neon.
   cores: {
+    // o fio mais claro, só na beirada de fora (4% da faixa na referência)
+    fio: "oklch(from var(--purple) 0.43 0.22 calc(h - 8))",
     violeta: VIOLETA,
     brilho: `color-mix(in oklch, ${VIOLETA} 88%, ${ACENTO})`,
-    lasca: "oklch(from var(--purple) 0.1 0.05 h)",
+    corpo: "oklch(from var(--purple) 0.26 0.14 calc(h - 8))",
+    fundo: "oklch(from var(--purple) 0.16 0.08 calc(h - 8))",
+    lasca: "oklch(from var(--purple) 0.08 0.03 h)",
+  },
+  // as máscaras de cada camada do degradê (a viva e a parada leem as
+  // mesmas): o corpo mais fino por dentro e só os calombos para o preto
+  mascaras: {
+    meio: { corpo: { menos: 0.8 }, brasas: false },
+    calombos: { corpo: { escala: 1, menos: 1.3 }, estreitas: true, fiapos: false, brasas: false },
   },
 };
 
 export const CHAMA = {
+  // A Chama é a "Fire" da Steam, e não a "Shadow Fire": o dono separou as
+  // duas ("faz a chama baseado nesse e a sombra no shadow fire"). Medida
+  // na mesma régua, a Fire é quase o dobro da grossura da Shadow Fire (a
+  // faixa tem de 8 a 14,5% do lado, mediana 11), ondula forte — sai até
+  // ~9% para fora e para dentro — e é de desenho animado: borda
+  // arredondada, sem lasca afiada nenhuma. No alto, línguas curtas sobem
+  // para fora; embaixo, sobem para dentro do quadro, e soltam-se bolinhas
+  // de fogo. O motor é o mesmo das labaredas, sem as lascas.
   receita: {
     raio: 3,
     folga: 0.8,
     // os cantos esquentam — mais os de baixo, onde o fogo junta
     cantos: [
-      [0.375, 1, 0.035],
-      [0.625, 1.1, 0.04],
+      [0.375, 1.2, 0.04],
+      [0.625, 1.3, 0.045],
       [0.875, 0.8, 0.03],
-      [0.125, 0.6, 0.025],
+      [0.125, 0.7, 0.025],
     ],
     semente: 5,
-    lascas: 58,
-    fora: 5.5,
-    dentro: 2.4,
-    largura: 3,
+    lascas: 0,
     subida: 0.6,
-    taxaDeFiapos: 0.5,
-    taxaDeBrasas: 0.14,
-    corpo: 2.6,
-    bolotas: 5,
-    desvio: 1.6,
+    taxaDeFiapos: 0.35,
+    taxaDeBrasas: 0.3,
+    corpo: 7,
+    bolotas: 2,
+    desvio: 3.2,
+    escalaDoMiolo: 0.6,
+    // a fita lisa: a grossura muda devagar ao longo da volta
+    granulo: 0.4,
+    tremido: 0,
+    // línguas largas e de ponta redonda, não espinhos
+    taxaDeLinguas: 0.45,
+    alturaDaLingua: 10,
+    larguraDaLingua: 2.2,
+    // as bolinhas de fogo que sobem — embaixo, para dentro do quadro
+    brasa: [1, 0.8],
   },
-  linha: 2.2,
+  linha: 1.5,
+  // As três faixas concêntricas da referência, com as cores medidas nela
+  // (ver o começo das receitas): coral por fora (40% da faixa), laranja
+  // (28%) e o amarelo por dentro (32%). As máscaras de cada faixa — o
+  // corpo cada vez mais fino — moram aqui, e não no componente, porque o
+  // SVG parado desenha as mesmas.
   cores: {
     borda: `oklch(from ${ACENTO} 0.69 min(c * 3, 0.19) calc(h + 10))`,
     corpo: `color-mix(in oklch, oklch(from ${ACENTO} 0.7 min(c * 3, 0.19) calc(h + 10)) 70%, oklch(from var(--gold) 0.84 0.16 h))`,
     miolo: `color-mix(in oklch, oklch(from var(--gold) 0.88 0.17 calc(h + 5)) 92%, oklch(from ${ACENTO} 0.72 0.2 h))`,
+  },
+  mascaras: {
+    meio: { corpo: { escala: 1, menos: 1.5 }, estreitas: true },
+    nucleo: { corpo: { menos: 2.7 }, lascas: false, fiapos: false, brasas: false },
   },
 };

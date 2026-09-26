@@ -735,36 +735,48 @@ const PECAS = (() => {
 })();
 
 // ---------- a Chama e a Sombra paradas ----------
-// São o MESMO fogo das vivas — as labaredas da "Shadow Fire" da Steam,
-// que o dono deu de base para as duas (ver lib/molduraViva.js) —, num
-// instante fixo e com a fervura sorteada de semente fixa. Antes cada uma
-// tinha um desenho parado próprio, e nem se parecia com a viva: a Chama
-// parada era vermelha de canto redondo, a viva uma faixa laranja borrada.
+// São o MESMO fogo das vivas — a Chama é a "Fire" da Steam, a Sombra a
+// "Shadow Fire" (ver lib/molduraViva.js) —, num instante fixo e com a
+// fervura sorteada de semente fixa. Antes cada uma tinha um desenho
+// parado próprio, e nem se parecia com a viva.
 //
 // Os fiapos e as brasas são partículas e precisam de tempo para nascer,
 // então o instante é o fim de um segundo de quadros: o que nasceu nesse
 // segundo fica no ar (só os fiapos ainda firmes — os que já estão
 // sumindo, parados, pareceriam manchas).
-function fogoParado({ receita, linha }) {
+function fogoParado({ receita, linha, mascaras }) {
   const quadro = labaredas(receita);
   const rnd = sorteio(receita.semente * 101);
   let geo = quadro(1, rnd);
   for (let i = 1; i < 30; i++) geo = quadro(1 + i * 0.033, rnd);
   const poli = (pts) => `M ${pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join(" L ")} Z`;
-  const corpo = (esc) => geo.corpo.map(([x, y, r]) => pingo(x, y, r * esc)).join(" ");
   const fiapos = geo.fiapos
     .filter(([, alfa]) => alfa > 0.6)
     .map(([pts]) => poli(pts))
     .join(" ");
-  // Cada tipo num caminho próprio: os círculos do corpo e os polígonos
-  // das lascas giram em sentidos opostos, e no mesmo caminho a sobra de
-  // um FURAVA o outro (a regra de preenchimento soma as voltas) — a faixa
-  // saía pintada de pontinhos violeta.
+  // Uma máscara da receita (as mesmas opções de pintarLabaredas): o corpo
+  // estreitado (`escala`) ou só onde engorda (`menos`), as lascas (ou
+  // os miolos delas, se `estreitas`) e os fiapos. Cada tipo num caminho
+  // próprio: os círculos do corpo e os polígonos das lascas giram em
+  // sentidos opostos, e no mesmo caminho a sobra de um FURAVA o outro (a
+  // regra de preenchimento soma as voltas) — a faixa saía pintada de
+  // pontinhos.
+  const mascara = ({ estreitas = false, lascas = true, fiapos: comFiapos = true, corpo = {} }) => {
+    const { escala = estreitas ? 0.45 : 1, menos = 0 } = corpo;
+    return [
+      geo.corpo
+        .filter(([, , r]) => r * escala - menos > 0)
+        .map(([x, y, r]) => pingo(x, y, r * escala - menos))
+        .join(" "),
+      lascas ? (estreitas ? geo.miolos : geo.lascas).map(poli).join(" ") : "",
+      comFiapos ? fiapos : "",
+    ].filter(Boolean);
+  };
   return {
     linha: poli(geo.linha),
     grossura: linha,
-    tudo: [corpo(1), geo.lascas.map(poli).join(" "), fiapos],
-    miolo: [corpo(0.45), geo.miolos.map(poli).join(" ")],
+    tudo: mascara({}),
+    ...Object.fromEntries(Object.entries(mascaras).map(([nome, m]) => [nome, mascara(m)])),
     brasas: geo.brasas.map(([x, y, r]) => pingo(x, y, r)).join(" "),
   };
 }
@@ -1216,10 +1228,10 @@ const ARTE = {
   ),
 
   // ---------- 8. Chama ----------
-  // As labaredas nas cores de fogo — ver "a Chama e a Sombra paradas" lá
-  // em cima e lib/molduraViva.js. De trás para a frente, como na viva: um
-  // brilho quente curto, a beirada coral (o fogo inteiro, engrossado pelo
-  // contorno), o corpo laranja e o miolo amarelo. Esta é a Chama PARADA
+  // A "Fire" da Steam — ver "a Chama e a Sombra paradas" lá em cima e
+  // lib/molduraViva.js. De trás para a frente, como na viva: um brilho
+  // quente curto, o coral por fora (o fogo inteiro, engrossado pelo
+  // contorno), o laranja e o amarelo por dentro. Esta é a Chama PARADA
   // (feed, rail, chat, e quem pediu menos movimento); a viva é o mesmo
   // desenho num canvas, em MolduraChamaViva.jsx.
   chama: ({ idFiltro }) => {
@@ -1237,36 +1249,40 @@ const ARTE = {
           </g>
           <path id={`${idFiltro}-linha`} d={f.linha} fill="none" />
           <filter id={`${idFiltro}-brilho`} x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="2.6" />
+            <feGaussianBlur stdDeviation="2.4" />
           </filter>
           <filter id={`${idFiltro}-suave`} x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="0.35" />
           </filter>
         </defs>
         <g
-          opacity="0.4"
+          opacity="0.35"
           filter={`url(#${idFiltro}-brilho)`}
           fill={c.borda}
           stroke={c.borda}
-          strokeWidth="2"
+          strokeWidth="2.4"
           strokeLinejoin="round"
         >
           <use href={tudo} />
-          <use href={linha} strokeWidth={f.grossura + 2} />
+          <use href={linha} strokeWidth={f.grossura + 2.4} />
         </g>
+        {/* as três faixas da referência: o coral por fora, o laranja e o
+            amarelo por dentro */}
         <g filter={`url(#${idFiltro}-suave)`} strokeLinejoin="round">
-          <g fill={c.borda} stroke={c.borda} strokeWidth="0.9">
+          <g fill={c.borda} stroke={c.borda} strokeWidth="1">
             <use href={tudo} />
-            <use href={linha} strokeWidth={f.grossura + 0.9} />
+            <use href={linha} strokeWidth={f.grossura + 1} />
           </g>
-          <use href={tudo} fill={c.corpo} />
-          <use href={linha} stroke={c.corpo} strokeWidth={f.grossura} />
-          <g fill={c.miolo}>
-            {f.miolo.map((d, i) => (
+          <g fill={c.corpo}>
+            {f.meio.map((d, i) => (
               <path key={i} d={d} />
             ))}
           </g>
-          <use href={linha} stroke={c.miolo} strokeWidth={f.grossura * 0.4} />
+          <g fill={c.miolo}>
+            {f.nucleo.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+          </g>
         </g>
         <path d={f.brasas} fill={c.borda} />
       </>
@@ -1523,22 +1539,40 @@ const ARTE = {
           </filter>
         </defs>
         <g
-          opacity="0.45"
+          opacity="0.5"
           filter={`url(#${idFiltro}-brilho)`}
           fill={c.brilho}
           stroke={c.brilho}
-          strokeWidth="2"
+          strokeWidth="3"
           strokeLinejoin="round"
         >
           <use href={tudo} />
-          <use href={linha} strokeWidth={f.grossura + 2} />
+          <use href={linha} strokeWidth={f.grossura + 3} />
         </g>
-        <g filter={`url(#${idFiltro}-suave)`}>
-          <g fill={c.violeta} stroke={c.violeta} strokeWidth="1" strokeLinejoin="round">
+        {/* o degradê, como na viva: o fio claro da beirada (o contorno
+            engrossa tudo), o corpo, o violeta fundo e o quase preto nos
+            calombos */}
+        <g filter={`url(#${idFiltro}-suave)`} strokeLinejoin="round">
+          <g fill={c.fio} stroke={c.fio} strokeWidth="1.3">
             <use href={tudo} />
-            <use href={linha} strokeWidth={f.grossura + 1} />
+            <use href={linha} strokeWidth={f.grossura + 1.3} />
           </g>
-          <use href={tudo} fill={c.lasca} />
+          <g fill={c.violeta} stroke={c.violeta} strokeWidth="0.7">
+            <use href={tudo} />
+            <use href={linha} strokeWidth={f.grossura + 0.7} />
+          </g>
+          <use href={tudo} fill={c.corpo} />
+          <use href={linha} stroke={c.corpo} strokeWidth={f.grossura} />
+          <g fill={c.fundo}>
+            {f.meio.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+          </g>
+          <g fill={c.lasca}>
+            {f.calombos.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+          </g>
         </g>
       </>
     );
