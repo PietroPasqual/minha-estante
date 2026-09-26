@@ -1471,11 +1471,12 @@ const TINTA_DO_CEU = {
 // Mesmo com volume, ele era uma bola rosa com chifre — sem nada que
 // dissesse quem é. Agora tem o que faz um diabinho de desenho:
 //
-//   o cabelo   roxo-escuro, cobrindo o alto da cabeça, com a franja em
-//              três mechas redondas varridas para o lado de lá e um tico
-//              de cabelo atrás da orelha de cá (a nuca, que aparece na
-//              cabeça de lado); um fio de brilho em arco no alto, e uma
-//              antena enrolada saindo do topo
+//   o cabelo   roxo-escuro e VOLUMOSO: estufa bem além da cabeça, por
+//              cima e dos lados (o dono pediu mais fofo, no mesmo estilo e
+//              maior), com a franja em três mechas redondas varridas para
+//              o lado de lá e um tico atrás da orelha de cá (a nuca, que
+//              aparece na cabeça de lado); um fio de brilho em arco no
+//              alto, e uma antena enrolada saindo do topo
 //   os chifres pequenos e VERMELHOS, saindo do cabelo — preto no preto do
 //              cabelo sumiria
 //   as orelhas de elfo, finas, as duas saindo de lado; a de lá curta
@@ -1487,29 +1488,30 @@ const DIABRETE = {
     "M -12.2 0 C -15 0.4 -17.6 1.6 -19.4 3.6 C -16.8 4.6 -14.2 4.8 -12 4.2 Z M 12.4 0.6 C 15.4 0 18.4 -0.2 21 0.4 C 19 2.8 15.6 4.6 12.2 5 Z",
   dobraDasOrelhas: "M -13 1.8 C -14.6 2.2 -16 2.8 -17.2 3.6 M 13.4 2 C 15.4 1.6 17.4 1.2 19 1.1",
   chifres:
-    "M -9.4 -10.6 C -11 -13.2 -11.2 -16 -10.4 -18.6 C -8.8 -16.6 -7.2 -15 -5.6 -13.8 Z M 5.8 -13.2 C 7.6 -14.8 9.2 -16.6 10.8 -18.8 C 11.6 -16 11.2 -13.4 9.6 -11 Z",
+    "M -9.8 -13 C -11.8 -16.2 -12 -19.6 -10.8 -22.6 C -8.8 -20.2 -6.8 -18.2 -5 -16.6 Z M 5.4 -16.6 C 7.4 -18.2 9.2 -20.2 11 -22.8 C 12 -19.6 11.6 -16.2 9.8 -13.4 Z",
   // o brilho de cada chifre, do lado da lua
   brilhoDosChifres:
-    "M -9.9 -13.6 C -10.2 -15 -10.2 -16.2 -9.9 -17.2 M 10.2 -13.6 C 10.6 -14.8 10.7 -15.9 10.5 -17",
+    "M -10.4 -16.4 C -10.7 -18 -10.7 -19.6 -10.4 -21 M 10.5 -16.4 C 10.9 -18 11 -19.6 10.8 -21",
   cabeca:
     "M -12.5 1.5 C -12.5 -7.5 -7 -12.5 0 -12.5 C 7 -12.5 12.5 -7.5 12.5 1.5 C 12.5 8.5 7 12.5 0 12.5 C -7 12.5 -12.5 8.5 -12.5 1.5 Z",
   cabelo:
-    "M -12.8 1.2 C -13.6 -8 -7.4 -14.6 0.6 -14.4 C 8.8 -14.2 14.2 -8.2 13.2 0 C 12.8 2.6 12 4.4 10.8 5.6 C 10.4 2.6 9.8 0.4 8.4 -1.6 C 7.6 -0.6 6.2 -0.2 4.8 -0.4 C 5.4 -2.4 4.6 -4.2 2.8 -5.2 C 1.8 -3.2 0.2 -2 -1.8 -1.8 C -1.4 -3.8 -2.6 -5.4 -4.6 -6 C -5.6 -4 -7.4 -3 -9.6 -2.8 C -10.6 -2.4 -11.8 -0.8 -12.8 1.2 Z",
+    "M -13.4 1.6 C -16.2 -4.4 -15.6 -11.6 -10.6 -15.4 C -6.6 -18.4 3.4 -18.6 8.4 -15.6 C 13.8 -12.4 16.4 -5.8 15 0.6 C 14.4 3.6 13.2 5.6 11.4 7 C 10.8 3.4 10 0.8 8.4 -1.6 C 7.6 -0.6 6.2 -0.2 4.8 -0.4 C 5.4 -2.4 4.6 -4.2 2.8 -5.2 C 1.8 -3.2 0.2 -2 -1.8 -1.8 C -1.4 -3.8 -2.6 -5.4 -4.6 -6 C -5.6 -4 -7.4 -3 -9.6 -2.8 C -10.8 -2.2 -12.4 -0.4 -13.4 1.6 Z",
   // a borda de baixo da franja, que faz sombra na testa: três mechas
   // redondas, varridas para o lado de lá
   franja:
-    "M 10.8 5.6 C 10.4 2.6 9.8 0.4 8.4 -1.6 C 7.6 -0.6 6.2 -0.2 4.8 -0.4 C 5.4 -2.4 4.6 -4.2 2.8 -5.2 C 1.8 -3.2 0.2 -2 -1.8 -1.8 C -1.4 -3.8 -2.6 -5.4 -4.6 -6 C -5.6 -4 -7.4 -3 -9.6 -2.8 C -10.6 -2.4 -11.8 -0.8 -12.8 1.2",
-  // o brilho do cabelo: um arco no alto, e a antena enrolada no topo
-  brilhoDoCabelo: "M -9.4 -9.4 C -6.4 -12 -2.4 -12.8 1.2 -12.4",
-  antena: "M 0.6 -14.2 C 0.4 -17.6 3.8 -19.2 5.4 -16.8 C 4.2 -17.8 2.4 -17.4 2.6 -15.4",
+    "M 11.4 7 C 10.8 3.4 10 0.8 8.4 -1.6 C 7.6 -0.6 6.2 -0.2 4.8 -0.4 C 5.4 -2.4 4.6 -4.2 2.8 -5.2 C 1.8 -3.2 0.2 -2 -1.8 -1.8 C -1.4 -3.8 -2.6 -5.4 -4.6 -6 C -5.6 -4 -7.4 -3 -9.6 -2.8 C -10.8 -2.2 -12.4 -0.4 -13.4 1.6",
+  // o brilho do cabelo: um arco no alto, e a antena enrolada no topo,
+  // virada para o lado de lá (do de cá, o Z do quadro A a cobria)
+  brilhoDoCabelo: "M -10.4 -10.6 C -7.2 -14 -2.6 -15.2 1.8 -14.6",
+  antena: "M -2.6 -17.8 C -2.2 -21.2 -5.6 -22.8 -7.2 -20.4 C -6 -21.4 -4.2 -21 -4.4 -19",
   olhos:
     "M -10.8 2.2 Q -8.6 5 -6.4 2.2 Q -8.6 3.6 -10.8 2.2 Z M -1.6 2 Q 1.6 5.9 4.8 2 Q 1.6 4.3 -1.6 2 Z",
   // o volume da cabeça e do cabelo: a elipse iluminada (o resto é sombra)
   // e a borda do luar
   luz: [-4.5, -4.5, 13.5, 14],
   bordaDaLuz: "M -12.5 1.5 C -12.5 -7.5 -7 -12.5 0 -12.5",
-  luzNoCabelo: [-5, -10, 12, 8],
-  bordaDaLuzNoCabelo: "M -12.8 1.2 C -13.6 -8 -7.4 -14.6 0.6 -14.4",
+  luzNoCabelo: [-5, -11, 13, 9],
+  bordaDaLuzNoCabelo: "M -13.4 1.6 C -16.2 -4.4 -15.6 -11.6 -10.6 -15.4",
   // as duas bocas da animação: aberta no quadro A (ronco), fechada com o
   // dentinho no B
   boca: "M -6 7 Q -4 8.8 -2 7",
