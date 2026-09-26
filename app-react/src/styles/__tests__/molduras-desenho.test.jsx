@@ -124,8 +124,8 @@ describe("o filtro é de cada instância", () => {
 // quadro; a Orelhas e a Tracejada revezam quadros com `<animate>` do
 // próprio SVG, o brilho da Janela anda com `<animateTransform>`, e nos
 // Cantos as estrelas piscam e a faixa da onda atravessa o quadro; na
-// Grade, as peças voam pelas paredes do túnel; na Soneca, quem dorme
-// respira e os Z sobem. Nem
+// Grade, as peças voam pelas paredes do túnel; na Soneca, o desenho
+// inteiro troca de pose a cada 1,2 s — o céu, quem dorme e os Z. Nem
 // canvas nem SMIL obedecem à regra global de `prefers-reduced-motion` do
 // CSS — quem garante que eles somem é o componente, e estes testes
 // guardam isso.
@@ -294,6 +294,7 @@ describe("a grade de escolha cabe em 320px", () => {
 describe("a Soneca mostra a Kuromi só a quem tem a cortesia", () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     useStore.setState({ moldurasCedidas: [] });
   });
 
@@ -309,6 +310,56 @@ describe("a Soneca mostra a Kuromi só a quem tem a cortesia", () => {
     const { container } = render(<MolduraArte id="soneca" />);
     expect(container.querySelector("[data-quem='diabrete']")).toBeNull();
     await waitFor(() => expect(container.querySelector("[data-quem='kuromi']")).toBeTruthy());
+  });
+
+  // ---------- o céu troca junto ----------
+  // Na gravação da original, a troca de 1,2 s muda o desenho INTEIRO — o
+  // céu também (ver "e o céu SE MEXE" em MolduraArte.jsx). Uma passada
+  // anterior deu o céu como parado; este teste guarda que a segunda pose
+  // dele existe, e só viva.
+  it("viva, o céu tem a segunda pose, que entra na metade do ciclo", () => {
+    vi.stubGlobal("matchMedia", (q) => ({ matches: false, media: q }));
+    const { container } = render(<MolduraArte id="soneca" animar />);
+    const [a, b] = ["A", "B"].map((q) => container.querySelector(`[data-ceu='${q}']`));
+    expect(a).toBeTruthy();
+    expect(b).toBeTruthy();
+    // as mesmas peças nos dois, cada uma na sua pose
+    expect(b.children).toHaveLength(a.children.length);
+    expect(b.firstElementChild.getAttribute("transform")).not.toBe(
+      a.firstElementChild.getAttribute("transform")
+    );
+    const troca = b.parentElement.querySelector(":scope > animate");
+    expect(troca.getAttribute("values")).toBe("hidden;visible");
+  });
+
+  it("parada, só o céu do quadro A", () => {
+    const { container } = render(<MolduraArte id="soneca" />);
+    expect(container.querySelector("[data-ceu='A']")).toBeTruthy();
+    expect(container.querySelector("[data-ceu='B']")).toBeNull();
+  });
+
+  // O volume (a sombra e o luar de quem dorme e do travesseiro) é recortado
+  // pela própria forma. Com um id de recorte fixo, o segundo avatar com a
+  // Soneca na tela usaria a cabeça do primeiro como recorte.
+  it.each([
+    ["o diabrete", []],
+    ["a Kuromi", ["soneca"]],
+  ])("com %s, dois avatares não dividem recorte", async (_, cedidas) => {
+    useStore.setState({ moldurasCedidas: cedidas });
+    const { container } = render(
+      <>
+        <MolduraArte id="soneca" />
+        <MolduraArte id="soneca" />
+      </>
+    );
+    if (cedidas.length) {
+      await waitFor(() =>
+        expect(container.querySelectorAll("[data-quem='kuromi']")).toHaveLength(2)
+      );
+    }
+    const ids = [...container.querySelectorAll("clipPath")].map((c) => c.id);
+    expect(ids.length).toBeGreaterThan(2);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   // Uma cortesia de OUTRA moldura não abre a Kuromi.
