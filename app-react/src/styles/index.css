@@ -1526,6 +1526,13 @@
   .tab.active[data-tab="comecar"] { background: var(--blue); }
   .tab.active[data-tab="finalizado"] { background: var(--green); }
   .tab.active[data-tab="em_pausa"] { background: var(--purple); }
+  /* ---------- Dropado: a terracota da medalha de bronze ----------
+     Cor NOVA não entra (pedido do dono). Das que existem, vermelho,
+     azul, verde e roxo já são status, o dourado é favorito e o verde-
+     água é o "social" e o "em lançamento". A `--medalha-3` é a única
+     que sobra com versão própria para o tema escuro — e um marrom
+     queimado lê como "parou", sem o alarme do vermelho de perigo. */
+  .tab.active[data-tab="dropado"] { background: var(--medalha-3); }
   .tab.active[data-tab="favoritos"] { background: var(--gold); color: var(--sobre-gold); }
   .tab.active[data-tab="favoritos"] .count { background: rgba(24, 20, 16, 0.15); color: var(--sobre-gold); }
 
@@ -1756,6 +1763,7 @@
   .card.st-comecar::before { background: var(--blue); }
   .card.st-finalizado::before { background: var(--green); }
   .card.st-em_pausa::before { background: var(--purple); }
+  .card.st-dropado::before { background: var(--medalha-3); }
   .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .status-wrap { position: relative; display: inline-block; }
   .status-select {
@@ -1776,6 +1784,7 @@
   .status-select.comecar, .status-static.comecar { background: var(--blue); }
   .status-select.finalizado, .status-static.finalizado { background: var(--green); }
   .status-select.em_pausa, .status-static.em_pausa { background: var(--purple); }
+  .status-select.dropado, .status-static.dropado { background: var(--medalha-3); }
   .status-select option { color: var(--ink); background: var(--surface); font-weight: 600; }
   /* ---------- status travado: a obra chegou ao fim ----------
      O `disabled` do navegador não muda NADA aqui — a regra acima pinta
@@ -3080,6 +3089,7 @@
   .chip.on.c-comecar { background: var(--blue); color: var(--sobre-acento); }
   .chip.on.c-finalizado { background: var(--green); color: var(--sobre-acento); }
   .chip.on.c-em_pausa { background: var(--purple); color: var(--sobre-acento); }
+  .chip.on.c-dropado { background: var(--medalha-3); color: var(--sobre-acento); }
   /* situação da obra: cores semânticas (nada de vermelho pra "ativo") */
   .chip.on[data-pub="lancamento"] { background: var(--social); color: var(--sobre-acento); border-color: var(--ink); }
   .chip.on[data-pub="finalizada"] { background: var(--green); color: var(--sobre-acento); border-color: var(--ink); }
@@ -3450,6 +3460,7 @@
   .lc-status.comecar { background: var(--blue); }
   .lc-status.finalizado { background: var(--green); }
   .lc-status.em_pausa { background: var(--purple); }
+  .lc-status.dropado { background: var(--medalha-3); }
 
   @media (min-width: 1200px) {
     .lc-ord.ativo { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
@@ -3605,6 +3616,7 @@
   .tile.st-comecar::before { background: var(--blue); }
   .tile.st-finalizado::before { background: var(--green); }
   .tile.st-em_pausa::before { background: var(--purple); }
+  .tile.st-dropado::before { background: var(--medalha-3); }
   .tile-cover.quebrada { visibility: hidden; }
   /* Acesa, ela é dourada com a tinta por fora — a mesma dupla do card,
      e o `paint-order` pelo mesmo motivo de lá. A sombra projetada
@@ -3630,7 +3642,7 @@
 
      Quem continua dizendo o status é o TEXTO (a aba, o chip "Lendo").
      Onde só havia a bolinha colorida — a lista compacta — o status passa
-     a ser a FORMA dela: cheia, anel, apagada, quadrada.
+     a ser a FORMA dela: cheia, anel, apagada, anel apagado, quadrada.
 
      O vermelho de PERIGO (apagar, erro) não passa por aqui: é outra
      regra, e aviso de perigo não é enfeite que se tira. */
@@ -3638,6 +3650,7 @@
   .acento-neutro .tab.active[data-tab="comecar"],
   .acento-neutro .tab.active[data-tab="finalizado"],
   .acento-neutro .tab.active[data-tab="em_pausa"],
+  .acento-neutro .tab.active[data-tab="dropado"],
   .acento-neutro .tab.active[data-tab="favoritos"] {
     background: var(--ink);
     color: var(--paper);
@@ -3650,10 +3663,12 @@
   .acento-neutro .card.st-comecar::before,
   .acento-neutro .card.st-finalizado::before,
   .acento-neutro .card.st-em_pausa::before,
+  .acento-neutro .card.st-dropado::before,
   .acento-neutro .tile.st-lendo::before,
   .acento-neutro .tile.st-comecar::before,
   .acento-neutro .tile.st-finalizado::before,
-  .acento-neutro .tile.st-em_pausa::before {
+  .acento-neutro .tile.st-em_pausa::before,
+  .acento-neutro .tile.st-dropado::before {
     background: var(--ink);
   }
   .acento-neutro .status-select.lendo,
@@ -3664,10 +3679,13 @@
   .acento-neutro .status-static.finalizado,
   .acento-neutro .status-select.em_pausa,
   .acento-neutro .status-static.em_pausa,
+  .acento-neutro .status-select.dropado,
+  .acento-neutro .status-static.dropado,
   .acento-neutro .chip.on.c-lendo,
   .acento-neutro .chip.on.c-comecar,
   .acento-neutro .chip.on.c-finalizado,
   .acento-neutro .chip.on.c-em_pausa,
+  .acento-neutro .chip.on.c-dropado,
   .acento-neutro .badge.behind,
   .acento-neutro .badge.uptodate {
     background: var(--ink);
@@ -3698,6 +3716,13 @@
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .acento-neutro .lc-status.em_pausa { background: rgba(var(--ink-rgb), 0.4); }
+  /* Sem cor, a bolinha do Dropado é um anel APAGADO: o contorno da Fila
+     com a tinta da pausa. As cinco formas continuam distintas — cheia,
+     anel, apagada, anel apagado, quadrada. */
+  .acento-neutro .lc-status.dropado {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px rgba(var(--ink-rgb), 0.4);
+  }
   .acento-neutro .lc-status.finalizado {
     background: var(--ink);
     border-radius: 2px;

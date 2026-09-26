@@ -58,6 +58,8 @@ import {
   capTravado,
   statusTravado,
   avisoDeStatusTravado,
+  dropadoSemProgresso,
+  avisoDeDropadoSemProgresso,
   reler as calcularReleitura,
   leituraAtual,
   carimbarFim,
@@ -131,8 +133,8 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
     const local = { ...obra, id: tmp, created_at: agora, updated_at: agora };
     get().definirObras([local, ...get().obras]);
     // ---------- o aviso do aparelho não é o aviso do servidor ----------
-    // Os dois textos são diferentes de propósito: "Adicionado em
-    // Começar" afirma que está guardado LÁ, e aqui ainda não está. A
+    // Os dois textos são diferentes de propósito: "Adicionado na Fila"
+    // afirma que está guardado LÁ, e aqui ainda não está. A
     // obra existe, é a mesma, dá para abrir e mexer — o que falta é o
     // envio, e é isso que a segunda metade da frase promete.
     get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.", null, 6000, {
@@ -158,11 +160,13 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
     get().definirObras(inserirObra(get().obras, nova));
     // ---------- o aviso diz ONDE a obra foi parar ----------
     // "foi para sua fila de leitura" descrevia a mesma coisa com um
-    // nome que não existe em tela nenhuma: a aba se chama "Começar", e
-    // é nela que a obra está. O atalho existe porque adicionar de uma
-    // seção que NÃO é a estante deixa a pessoa longe do que ela acabou
-    // de guardar — e voltar na mão é seção, aba e rolagem.
-    get().mostrarToast("Adicionado em Começar", null, 5000, {
+    // nome que não existia em tela nenhuma: a aba se chamava "Começar".
+    // Agora ela se chama "Fila" (ver STATUS em lib/helpers.js), e o
+    // aviso segue o nome da aba — é nela que a obra está. O atalho
+    // existe porque adicionar de uma seção que NÃO é a estante deixa a
+    // pessoa longe do que ela acabou de guardar — e voltar na mão é
+    // seção, aba e rolagem.
+    get().mostrarToast("Adicionado na Fila", null, 5000, {
       label: "Ver na estante",
       onClick: () => get().irParaObra(nova),
     });
@@ -686,17 +690,42 @@ export const criarEstanteSlice = (set, get) => ({
     // Aplica no que dá e conta o resto. Recusar as dez porque três estão
     // travadas seria punir as sete; e pular em silêncio deixaria a
     // pessoa achando que funcionou em todas.
-    const alvos = campos.status
+    const destravadas = campos.status
       ? selecionadas.filter((id) => !statusTravado(porId.get(id)))
       : selecionadas;
-    const barradas = selecionadas.length - alvos.length;
+    const barradas = selecionadas.length - destravadas.length;
+
+    // ---------- Dropado sem progresso, em lote ----------
+    // A mesma disciplina da trava logo acima: aplica nas que podem, pula
+    // as outras e DIZ quantas pulou. Uma seleção de dez com três ainda
+    // no capítulo 0 não pode derrubar as sete, e jogar as três em
+    // Dropado seria dizer que a pessoa começou o que nunca abriu. O
+    // capítulo das puladas não é tocado — ver `dropadoSemProgresso`.
+    const alvos = destravadas.filter((id) => !dropadoSemProgresso(porId.get(id), campos));
+    const semProgresso = destravadas.length - alvos.length;
+    const avisoSemProgresso = semProgresso
+      ? semProgresso === 1
+        ? "1 obra sem progresso ficou de fora — use Fila ou registre o progresso."
+        : `${semProgresso} obras sem progresso ficaram de fora — use Fila ou registre o progresso.`
+      : "";
 
     if (!alvos.length) {
-      get().mostrarToast(
-        barradas === 1
-          ? "A obra chegou ao fim — use Reler para começar de novo."
-          : `As ${barradas} obras chegaram ao fim — use Reler para começar de novo.`
-      );
+      const partes = [];
+      if (barradas)
+        partes.push(
+          barradas === 1
+            ? "A obra chegou ao fim — use Reler para começar de novo."
+            : `As ${barradas} obras chegaram ao fim — use Reler para começar de novo.`
+        );
+      // Uma obra só, marcada sozinha: a frase inteira do card, que diz o
+      // porquê. Várias: a contagem, como no resto do lote.
+      if (semProgresso)
+        partes.push(
+          selecionadas.length === 1
+            ? avisoDeDropadoSemProgresso(porId.get(selecionadas[0]))
+            : avisoSemProgresso
+        );
+      get().mostrarToast(partes.join(" "));
       return;
     }
 
@@ -721,7 +750,10 @@ export const criarEstanteSlice = (set, get) => ({
     const eventos = alvos.flatMap((id) => eventosDe(porId.get(id), mapa[id]));
 
     const feitas = alvos.length === 1 ? "1 obra atualizada" : `${alvos.length} obras atualizadas`;
-    const aviso = barradas ? `${feitas} — ${barradas} já no fim ficaram de fora.` : `${feitas}.`;
+    const avisoTrava = barradas
+      ? `${feitas} — ${barradas} já no fim ficaram de fora.`
+      : `${feitas}.`;
+    const aviso = avisoSemProgresso ? `${avisoTrava} ${avisoSemProgresso}` : avisoTrava;
 
     // ---------- o Desfazer, quando o lote SALTOU o progresso ----------
     // Mesmo motivo do `mudarStatus`: o salto leva o capítulo ao total e
@@ -1309,6 +1341,16 @@ export const criarEstanteSlice = (set, get) => ({
       return;
     }
 
+    // ---------- Dropado exige progresso, e mora aqui pelo mesmo motivo ----------
+    // O <select> do card não desabilita a opção (ele não sabe dizer POR
+    // QUE uma opção está cinza), então é esta linha que recusa — sem
+    // gravar e sem mexer no capítulo. O <select> é controlado pelo
+    // `obra.status`, então ele volta sozinho para o valor de antes.
+    if (dropadoSemProgresso(obra, { status })) {
+      get().mostrarToast(avisoDeDropadoSemProgresso(obra));
+      return;
+    }
+
     // ---------- marcar "Finalizado" leva o progresso até o fim ----------
     // Sem isto a obra ia para Finalizados no capítulo onde a pessoa
     // parou de clicar no `+` — "terminei" e "estou no capítulo 1" ao
@@ -1427,6 +1469,17 @@ export const criarEstanteSlice = (set, get) => ({
     // que os comentários de `carimbarFim` e `eventosDe` avisam que
     // acontece quando a regra não tem porta única.
     const antes = editando ? get().obras.find((o) => o.id === formAberto.id) : null;
+
+    // A mesma guarda do `mudarStatus`, e a tela do formulário já avisa
+    // antes de chegar aqui (ver `enviar` no ObraForm). Esta linha é o
+    // cinto: quem chamar `salvarObra` por outro caminho não grava um
+    // Dropado sem progresso. `false` é "não salvou" — o formulário fica
+    // aberto com o que a pessoa digitou.
+    if (dropadoSemProgresso(antes, dados)) {
+      get().mostrarToast(avisoDeDropadoSemProgresso(antes || dados));
+      return false;
+    }
+
     const campos = editando ? carimbarFim(antes, dados) : dados;
     const publicar = () => editando && get().publicarNoFeed(eventosDe(antes, campos));
 

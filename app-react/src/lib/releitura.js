@@ -272,6 +272,56 @@ export function avisoDeStatusTravado(obra) {
   return `Você chegou ao fim — use ${t.reVerbo} para começar de novo, ou espere sair ${t.unidade} novo.`;
 }
 
+// ---------- 2c. Dropado exige progresso ----------
+// "Dropado" é "comecei e decidi parar". Obra que nunca foi começada não
+// tem como ser dropada — o lugar dela é a Fila (ou o Excluir). Sem esta
+// guarda, o botão do lote viraria um jeito de jogar a fila inteira em
+// Dropado, e o status perderia o sentido que o separa de Fila.
+//
+// Progresso é `chapter > 0` e, quando a obra tem capítulo inicial, pelo
+// menos ter CHEGADO nele. A régua é a mesma do `reler` acima: uma obra
+// que começa no capítulo 5 e está em 4 (que é onde o Reler a deixa)
+// ainda não leu nada desta leitura.
+//
+// ---------- o que esta guarda NÃO faz ----------
+// Não mexe no capítulo. A saída "fácil" seria pôr 1 no lugar do 0 e
+// deixar passar — é alterar progresso em silêncio, que é justamente o
+// que o app se recusa a fazer em todo o resto deste arquivo. Quem
+// chama mostra `avisoDeDropadoSemProgresso` e não grava nada.
+export function temProgresso(obra) {
+  const cap = Number(obra && obra.chapter) || 0;
+  if (!(cap > 0)) return false;
+  const inicio = Number(obra && obra.first_chapter);
+  return !(inicio > 0) || cap >= inicio;
+}
+
+// Recebe a obra COMO ESTÁ e os campos que vão ser gravados, no molde do
+// `carimbarFim`. Os campos vencem a obra: o formulário manda `chapter`
+// e `first_chapter` que a pessoa acabou de digitar, e é o número da
+// tela que tem de valer.
+//
+// Só na TRAVESSIA, como o carimbo: obra que já está em Dropado e baixou
+// para 0 pelo − (o que a regra dos botões permite) não pode ficar
+// presa no formulário na hora de corrigir o nome. A guarda impede a
+// ENTRADA sem progresso, e não pune quem já está dentro.
+export function dropadoSemProgresso(obra, campos) {
+  if (!campos || campos.status !== "dropado") return false;
+  if (obra && obra.status === "dropado") return false;
+  return !temProgresso({ ...(obra || {}), ...campos });
+}
+
+// O texto fica aqui pelo mesmo motivo do `avisoDeStatusTravado`: são
+// três telas oferecendo a mudança (o <select>, o formulário, o lote), e
+// três frases escritas à mão divergem. Diz as duas saídas, porque um
+// aviso que só proíbe manda a pessoa procurar sozinha.
+//
+// A unidade entra entre parênteses e em minúscula para não brigar com
+// o gênero: "o capítulo", mas "a página".
+export function avisoDeDropadoSemProgresso(obra) {
+  const t = tipoDe(obra);
+  return `Dropado é para o que você começou e parou. Ainda não começou? Use Fila. Se já começou, registre o progresso (${t.unidadeLonga.toLowerCase()} atual) antes de marcar Dropado.`;
+}
+
 // ---------- 3. O recomeço ----------
 // Devolve o que muda na obra, não a obra inteira: quem grava é o store,
 // e é ele que sabe lidar com a coluna que talvez não exista.

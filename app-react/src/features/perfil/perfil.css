@@ -481,6 +481,9 @@
 .perfil-bar-seg.roxo {
   background: var(--purple);
 }
+.perfil-bar-seg.terracota {
+  background: var(--medalha-3);
+}
 .perfil-bar-seg.vermelho {
   background: var(--red);
 }
@@ -513,6 +516,9 @@
 }
 .perfil-dot.roxo {
   background: var(--purple);
+}
+.perfil-dot.terracota {
+  background: var(--medalha-3);
 }
 .perfil-dot.vermelho {
   background: var(--red);

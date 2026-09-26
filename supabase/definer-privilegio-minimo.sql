@@ -322,8 +322,14 @@ begin
   end loop;
 end $$;
 
--- As três INVOKER do app logado (ver o item 5 do cabeçalho). Continuam
+-- As INVOKER do app logado (ver o item 5 do cabeçalho). Continuam
 -- com o `authenticated`; perdem o `anon`.
+--
+-- Eram três. A `ranking_mangas_dos_amigos` (status-dropado.sql) entrou
+-- depois, e é da mesma família: soma estante de amigo com a RLS de quem
+-- chama. O `to_regprocedure` abaixo a pula num banco onde ela ainda não
+-- existe — e o próprio status-dropado.sql faz o mesmo revoke, para não
+-- depender da ordem.
 do $$
 declare
   f text;
@@ -331,7 +337,8 @@ begin
   foreach f in array array[
     'public.contagens_do_feed(uuid[])',
     'public.resumo_dos_amigos(uuid[])',
-    'public.ultima_obra_de_cada(uuid[])'
+    'public.ultima_obra_de_cada(uuid[])',
+    'public.ranking_mangas_dos_amigos(uuid[])'
   ] loop
     if to_regprocedure(f) is not null then
       execute format('revoke all on function %s from public', f);

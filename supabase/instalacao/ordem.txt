@@ -73,6 +73,16 @@ integridade.sql
 # #218 teve que fechar à mão neste projeto.
 nao-lidas.sql
 resumo-dos-amigos.sql
+# O status `dropado` e o ranking "Mangás/Manhwas". O CHECK já está no
+# retrato (esquema-atual.sql), e reaplicá-lo é inofensivo — o arquivo é
+# idempotente e não altera linha nenhuma. O que ele traz de novo é a
+# `ranking_mangas_dos_amigos`, irmã da `resumo_dos_amigos` logo acima e
+# INVOKER como ela: vem antes do `definer-privilegio-minimo.sql`, que a
+# tem na lista das INVOKER do app logado, e antes do bloqueio.sql e do
+# estante-visivel.sql, que só reescrevem as POLÍTICAS de `obras` — a
+# função as lê na hora da chamada, então a ordem entre eles é
+# indiferente para ela.
+status-dropado.sql
 criar-grupo-transacional.sql
 contagens-do-feed.sql
 

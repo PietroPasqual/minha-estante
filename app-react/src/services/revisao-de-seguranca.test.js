@@ -67,7 +67,12 @@ const PUBLICAS = [
 
 // As INVOKER que o app chama: dependem da RLS, e estão num bloco próprio
 // do definer-privilegio-minimo.sql (perdem o `anon`, ficam com o logado).
-const INVOKER = ["contagens_do_feed", "resumo_dos_amigos", "ultima_obra_de_cada"];
+const INVOKER = [
+  "contagens_do_feed",
+  "resumo_dos_amigos",
+  "ultima_obra_de_cada",
+  "ranking_mangas_dos_amigos",
+];
 
 function arquivosJs(dir) {
   const saida = [];

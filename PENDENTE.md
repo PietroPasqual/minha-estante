@@ -5,7 +5,7 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-09-16.
+Atualizado em 2026-09-26.
 
 **Duas regras deste arquivo, e a segunda é nova.** A primeira é antiga e
 está no que ele guarda: o raciocínio DESCARTADO fica, marcado com a data
@@ -35,6 +35,7 @@ trinta e três seções para descobrir o que sobrou.
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
+| **Rodar o `status-dropado.sql` ANTES de publicar o app** | você (editor do painel) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--antes-do-deploy) — nenhuma linha muda; publicar antes deixa a fila offline tentando para sempre |
 | **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
 
 
@@ -3082,3 +3083,188 @@ o visita vê o diabrete. Você, com a cortesia, veria a Kuromi em volta da
 foto dessa pessoa — na sua tela, só. Travar isso no banco pediria um
 gatilho que consulta `molduras_cedidas` a cada gravação, e o ganho não
 paga o custo.
+
+
+## 42. O status Dropado e o ranking "Mangás/Manhwas" esperam o `status-dropado.sql` — ANTES do deploy
+
+**Dois pedidos num PR só, porque dividem o mesmo arquivo SQL.** O
+primeiro é um quinto status: **Dropado** ("comecei e decidi parar"), e
+o `comecar` passa a se chamar **Fila** na tela (o valor no banco não
+muda). O segundo é um recorte do ranking entre amigos, **Mangás/Manhwas**,
+que compara só capítulos de mangá lidos, ao lado do ranking de sempre
+(que continua sendo o que abre, intacto).
+
+| | o quê |
+|---|---|
+| **ordem** | Lendo, Fila, Em pausa, Dropado, Finalizado, nas abas, no `<select>`, nos chips do formulário e no lote |
+| **Dropado continua na estante** | abas, cards, estante pública, estatísticas. Não é a `_arquivada`, e a `_arquivada` não mudou |
+| **Dropado exige progresso** | `chapter > 0` e, com capítulo inicial, `chapter >= first_chapter`. Sem isso, o formulário e o `<select>` avisam e não gravam; o lote aplica nas válidas e diz quantas pulou |
+| **trocar de status não mexe em nada** | entre Fila, Lendo, Em pausa e Dropado, `chapter`, `releituras`, `finalizacoes` e tags ficam como estão. A ida para Finalizado continua pela porta única (`carimbarFim` + `completarProgresso`) e pela trava |
+| **a cor** | `--medalha-3` (terracota), que já existia, com a versão do tema escuro. Nenhuma cor nova |
+| **o ranking** | `ranking_mangas_dos_amigos(p_ids uuid[])`, INVOKER; sem ela o app soma no navegador com a mesma regra (`pontosDeManga`, em `lib/ranking.js`) |
+
+### A ordem, e por que ela não é opcional
+
+1. **Rodar o SQL** no editor do painel:
+
+   ```bash
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/status-dropado.sql
+   ```
+
+   O `CHECK` é trocado dentro de `begin`/`commit` (um `drop` que passa
+   seguido de um `add` que falha deixaria a tabela sem CHECK nenhum), a
+   função é `create or replace`, e **nenhuma linha existente é
+   alterada**. Roda duas vezes sem reclamar — testado.
+
+2. **Conferir.** O último `select` do arquivo é a conferência; o
+   esperado está escrito no próprio arquivo. O que importa:
+
+   ```
+   regra_no_banco | CHECK ((status = ANY (ARRAY['lendo'::text, 'comecar'::text, 'finalizado'::text, 'em_pausa'::text, 'dropado'::text])))
+   dropado        | 0
+   funcao_criada  | t
+   definer        | f
+   search_path    | search_path=""
+   anon_executa   | f
+   logado_executa | t
+   ```
+
+   O `supabase/conferir.sql` ganhou as duas linhas correspondentes.
+
+3. **Só então publicar o app.**
+
+O motivo de o SQL vir antes é a fila offline (`store/syncSlice.js` e
+`lib/fila.js`). **O pedido dizia que ela ficaria tentando de novo, para
+sempre, uma gravação recusada pelo CHECK antigo. O código diz outra
+coisa**, e o que ele diz é pior: a recusa do CHECK é o código 23514, que
+o `classeDoErro` classifica como `validacao` — erro PERMANENTE. A
+operação vai para a **quarentena** na primeira recusa: não é
+descartada, mas também não é tentada de novo (nem depois que o SQL
+rodar), e nenhuma tela mostra a quarentena. A obra volta ao status
+antigo no próximo carregamento, e a mudança fica presa no aparelho, em
+silêncio. O `store/dropado.test.jsx` prende esse comportamento, para a
+justificativa não voltar a ser escrita errada.
+
+Se o app subir antes por engano: com rede, o `salvarOpcional` reverte a
+obra e diz "Não foi possível salvar o status" — feio, mas visível; sem
+rede, é o caso da quarentena acima. O ranking de mangás não quebra: sem
+a função, o app soma no navegador.
+
+**Uma pendência que fica aberta por causa disso:** a quarentena não tem
+porta de saída na tela (o `sincronizar` recebe o número de `presas` e
+não faz nada com ele). Não foi mexido aqui — é a fila inteira, e não
+este status —, mas é o que transforma qualquer migração publicada fora
+de ordem em perda silenciosa.
+
+### 42.1 As decisões D1–D9, como ficaram
+
+| | decisão | como ficou |
+|---|---|---|
+| D1 | Dropado vale para todas as mídias | **Aplicada.** `STATUS` é um objeto só; o rótulo "Dropado" é igual em todo tipo (só "Lendo" varia para "Vendo") |
+| D2 | a Fila mantém "quer começar" | **Aplicada.** Mudou o rótulo, não a frase: "está na fila" leria como fila de banco. Dropado ganhou "dropou" (🛑) |
+| D3 | dropar não gera evento de feed | **Aplicada, e estendida:** obra **criada** já em Dropado também não gera nada — nem `iniciou` (seria anunciar o contrário do que houve) nem `adicionou` (ele alimenta o "Em alta" como sinal de interesse). Dropado → Lendo não é `iniciou`. `atividades_tipo_check` intocado |
+| D4 | DROPPED → `dropado`, sem arquivar; o que já foi importado fica | **Aplicada.** O `arquivar` saiu do `lib/importar.js` (nenhum status o usava mais). Ver 42.2 (b) para o DROPPED sem progresso |
+| D5 | pontos pelo `chapter` cru | **Aplicada.** Sem descontar `first_chapter`, como o Geral |
+| D6 | releitura vale `max(chapter, last_chapter)` | **Aplicada.** A condição é "tem pelo menos uma finalização" (`jsonb_array_length`, contado cru dos dois lados). `last_chapter` nulo é ignorado: `greatest` no SQL, `isFinite` no JS. Três finalizações não valem três vezes |
+| D7 | `_arquivada` fora do recorte | **Aplicada**, nos pontos e na coluna de finalizados, no SQL e no JS |
+| D8 | finalizada pela trava não vai para Dropado | **Aplicada** sem código novo: a `statusTravado` já barra qualquer status, e há teste para o Dropado |
+| D9 | só amigos aceitos | **Aplicada, com uma ressalva que vale saber.** Os ids vêm de `amizades` com `status = 'aceita'`, como no Geral. Mas a exclusão de colega de grupo é do CLIENTE: a política "colegas de grupo veem obras" deixaria a função somar um colega se o id dele fosse passado. É o mesmo desenho da `resumo_dos_amigos`, e a função não pode ser mais estrita que a RLS sem virar `security definer` — o que o pedido proíbe |
+
+### 42.2 O que o código pediu e o pedido não dizia
+
+Cada uma está no comentário do lugar onde mora.
+
+**(a) Dropado exige progresso só na ENTRADA.** Pela regra 5, o `−` funciona
+numa obra dropada — então ela pode chegar a 0. Se a guarda valesse
+sempre, essa obra ficaria presa no formulário: nem corrigir o nome
+salvaria. A guarda (`dropadoSemProgresso`, em `lib/releitura.js`) olha a
+travessia, como o `carimbarFim`.
+
+**(b) DROPPED sem progresso vira Dropado mesmo assim.** A regra do
+progresso guarda as portas onde a pessoa escolhe (`<select>`,
+formulário, lote). Na importação quem afirma é a lista de fora, e as
+duas saídas eram piores: mandar para a Fila faria a Roleta sortear o que
+a pessoa largou; pular perderia a obra em silêncio. O capítulo não é
+inventado — fica 0.
+
+**(c) O formulário aberto pela descoberta nasce em Fila e no capítulo 0.**
+O padrão do campo era 1, e a obra entrava na Fila "no capítulo 1" — o
+diário a contava como começada. O caminho direto do catálogo já gravava
+0; este passou a nascer igual. O cadastro à mão comum continua em 1.
+
+**(d) "＋ Começar" virou "＋ Fila".** O comentário do botão dizia que o
+rótulo é o nome do status de destino; o status mudou de nome e o botão
+foi junto. O mesmo na Roleta, no guia e na conquista "Fila cheia".
+
+**(e) A cor.** Vermelho, azul, verde e roxo já são status; o dourado é
+favorito; o verde-água é o "social" e o "em lançamento". A
+`--medalha-3` é a única que sobra com versão própria para o tema escuro,
+e o terracota lê como "parou" sem o alarme do vermelho de perigo. Ela
+entrou nas seis famílias (aba, faixa do card, pílula, chip, lista
+compacta, grade), na barra das estatísticas do perfil e no
+`.acento-neutro` — onde a bolinha do Dropado é um **anel apagado**, a
+quinta forma ao lado de cheia, anel, apagada e quadrada.
+
+**(f) O backup passou a conferir o status.** Status desconhecido era
+recusado pelo CHECK obra por obra, com a mensagem crua do PostgREST.
+Agora vira linha inválida com motivo em português ("status desconhecido
+(x)"), antes de qualquer gravação. O caso real: backup com obras
+dropadas restaurado num app anterior a este.
+
+**(g) Quem aparece no recorte de mangás.** Quem tem ao menos uma obra de
+mangá visível (`where tipo = 'manga'`), inclusive quem só tem Fila —
+aparece com zero, que é a verdade. O cálculo local pede ao
+`estantesDe` o mesmo filtro, e é isso que faz os dois caminhos listarem
+as mesmas pessoas.
+
+**(h) A soma decimal.** O banco soma `numeric` exato (0.1 + 0.2 = 0.3) e
+o JavaScript não. No ranking isso muda posição: dois empatados no banco
+deixariam de empatar no navegador. A soma do JS é arredondada em seis
+casas; há fixture que só empata se o arredondamento existir.
+
+**(i) "No ar": a dropada vai para o fim.** Continua na lista (a obra
+ainda está saindo), mas não fica à frente da que espera o próximo
+capítulo.
+
+**(j) O retrato (`esquema-atual.sql`) foi editado à mão numa linha.** O
+cabeçalho dele pede para rodar o gerador, e o gerador lê produção — que
+ainda não tem o `dropado`. A linha do CHECK foi escrita no formato exato
+do `pg_get_constraintdef`, com `dropado` no fim (a ordem do
+`status-dropado.sql`), para a próxima geração sair idêntica.
+
+**(k) A matriz de privilégios conhece a função nova.** Ela entrou na lista
+das INVOKER do `definer-privilegio-minimo.sql` e do
+`pre-voo-revisao.sql`, e no `revisao-de-seguranca.test.js`. O próprio
+`status-dropado.sql` revoga o `anon`, para não depender da ordem.
+
+### 42.3 O que NÃO foi feito, de propósito
+
+As obras que a importação trouxe como `em_pausa` + `_arquivada` (o
+destino de DROPPED até aqui) **não foram migradas**: no banco não há
+como distinguir "veio de um DROPPED" de "pausei e arquivei eu mesmo".
+Para ver quantas são — só leitura:
+
+```sql
+select user_id, count(*) as pausadas_e_arquivadas
+  from public.obras
+ where status = 'em_pausa' and tags @> array['_arquivada']
+ group by user_id order by 2 desc;
+```
+
+Quem quiser mover as suas faz pela tela: desarquivar e marcar Dropado.
+
+### 42.4 Conferido localmente (o CI está parado, item 26)
+
+Num Postgres 16 descartável, nunca em produção: a instalação limpa do
+zero com o `status-dropado.sql` na ordem, o `provas.sql` (que ganhou as
+provas 28–30: o CHECK, o ranking com as mesmas fixtures do JS, e a RLS
+escondendo estranho, estante "Só eu" e bloqueado) e o
+`provas-seguranca.sql`, duas vezes. Duas mutações foram pegas pelas
+provas: um número esperado trocado, e a função virando `security
+definer` (que passou a devolver as três estantes escondidas).
+
+A paridade da regra tem três pernas: o `ranking-mangas.test.js` compara
+`pontosDeManga` com uma reprodução da consulta SQL (nulos, `greatest`,
+`numeric` exato), roda a função de verdade quando há
+`DATABASE_URL_TESTE`, e confere que o `provas.sql` contém as mesmas
+linhas de fixture, geradas de `src/lib/__fixtures__/ranking-mangas.js`.

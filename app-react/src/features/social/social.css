@@ -59,6 +59,12 @@
   .rank-nome { font-weight: 800; font-size: 13px; }
   .rank-dados { font-size: 11px; color: var(--muted); }
   .rank-ativo { color: var(--green); font-weight: 700; }
+  /* O controle Geral / Mangás fica entre o título e a frase que explica
+     o recorte: a frase muda com ele, e tem de estar logo embaixo. */
+  .rank-recorte { margin-top: 10px; }
+  /* Finalizados é contagem, não atividade: sem a cor do "ativas", que
+     diz outra coisa, e com o peso que a separa dos pontos. */
+  .rank-fim { font-weight: 700; }
   /* ---------- trilha ---------- */
   .trilha-head { display: flex; align-items: center; gap: 12px; }
   .trilha-rows { margin-top: 12px; padding-top: 10px; border-top: 2px dashed rgba(var(--ink-rgb), 0.25); }

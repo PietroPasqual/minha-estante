@@ -151,6 +151,11 @@ export function eventosDe(antes, campos) {
   // essa distinção, pausar e despausar uma obra viraria um "começou a
   // ver" no feed de todo mundo a cada vez.
   if (campos.status === "lendo" && antes.status === "comecar") evento("iniciou");
+  // Pelo mesmo motivo, Dropado → Lendo também não é `iniciou`: é
+  // retomar. E dropar em si não vira evento nenhum — anunciar "dropou"
+  // pediria um tipo novo no `atividades_tipo_check` do banco, e a lista
+  // fechada do feed (acima) é "o que cada um viu ou está vendo". Parar
+  // não é nenhum dos dois.
 
   // Atravessar para finalizado, exatamente como o `carimbarFim`: quem
   // já estava lá e é marcado de novo (arrastar dentro da coluna, lote
@@ -227,6 +232,11 @@ export function eventoDeRepost(originalId, legenda) {
 // ocuparia duas linhas do feed dizendo a mesma coisa.
 export function eventoDeCriacao(obra) {
   if (!obra || !obra.id) return [];
+  // Obra que já nasce Dropada é o registro de uma desistência, e anunciar
+  // "começou a ler" para os amigos seria o contrário do que aconteceu.
+  // Nem `adicionou`: ele alimenta o "Em alta" como sinal de interesse, e
+  // uma obra largada não é interesse. Ver o `eventosDe` acima.
+  if (obra.status === "dropado") return [];
   const tipo = obra.status === "comecar" ? "adicionou" : "iniciou";
   return [{ tipo, obra_id: obra.id, dados: {} }];
 }

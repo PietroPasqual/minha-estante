@@ -407,7 +407,7 @@ export const criarUiSlice = (set, get) => ({
   // `PaletaComandos.jsx`).
   //
   // A aba vai junto por causa do que fica ATRÁS do modal: uma obra recém
-  // adicionada nasce em "Começar", e quem estava na aba "Lendo" fecharia a
+  // adicionada nasce na Fila (`comecar`), e quem estava na aba "Lendo" fecharia a
   // ficha numa estante onde a obra não aparece — parecendo que ela não foi
   // salva. Trocar a aba deixa a obra à vista quando o modal sai.
   //

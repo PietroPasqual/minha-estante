@@ -24,10 +24,11 @@ import { TIPOS } from "./helpers";
 //
 // ---------- por que as ARQUIVADAS entram ----------
 // Quase toda varredura do app usa `soAtivas` e deixa a arquivada de
-// fora. Aqui seria errado, e por um motivo concreto: a importação TEM
-// opção de arquivar tudo (`lib/importar.js`, TAG_ARQUIVO), então uma
-// parte das 700 pode ter entrado já arquivada. Pular essas obras faria
-// o lote ignorar justamente o caso que ele existe para resolver.
+// fora. Aqui seria errado, e por um motivo concreto: a importação
+// ARQUIVAVA as obras largadas (DROPPED) até o status Dropado existir
+// (`lib/importar.js`), então uma parte das 700 pode ter entrado já
+// arquivada — e essas não foram migradas. Pular essas obras faria o
+// lote ignorar justamente o caso que ele existe para resolver.
 //
 // A capa também não é enfeite de tela ativa: a de Arquivo desenha os
 // mesmos cards, e desarquivar não devolve a imagem.

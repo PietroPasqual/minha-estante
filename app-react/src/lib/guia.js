@@ -55,7 +55,7 @@ export const GUIA = [
   {
     emo: "🎲",
     nome: "Sortear",
-    desc: 'Escolhe sua próxima leitura da fila "Começar"',
+    desc: "Escolhe sua próxima leitura da Fila",
   },
   {
     emo: "🏆",

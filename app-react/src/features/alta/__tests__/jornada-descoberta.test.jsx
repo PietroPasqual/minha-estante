@@ -123,7 +123,7 @@ describe("descobrir → conhecer → adicionar → encontrar na estante", () => 
     expect(criarObra).not.toHaveBeenCalled();
     expect(buscarMidia).not.toHaveBeenCalled();
 
-    fireEvent.click(within(ficha).getByRole("button", { name: "Adicionar Frieren em Começar" }));
+    fireEvent.click(within(ficha).getByRole("button", { name: "Adicionar Frieren na Fila" }));
     const abrir = await within(ficha).findByRole("button", {
       name: "Abrir Frieren na minha estante",
     });
@@ -171,7 +171,7 @@ describe("descobrir → conhecer → adicionar → encontrar na estante", () => 
     await pesquisar();
     online(false);
     vincular.mockResolvedValue(null);
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar Frieren em Começar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar Frieren na Fila" }));
     await waitFor(() => expect(filaLer()).toHaveLength(1));
     expect(criarObra).not.toHaveBeenCalled();
     expect(useStore.getState().toast.msg).toContain("salvo no aparelho");

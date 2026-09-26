@@ -75,11 +75,13 @@ matriz(assinatura, quem) as (values
   ('public.recalcular_em_alta()',                          'ninguem'),
   ('public.carimbar_updated_at()',                         'ninguem')
 ),
--- as três INVOKER que a matriz também trata (perdem o anon)
+-- as INVOKER que a matriz também trata (perdem o anon) — eram três; a
+-- `ranking_mangas_dos_amigos` (status-dropado.sql) é a quarta
 invoker(assinatura) as (values
   ('public.contagens_do_feed(uuid[])'),
   ('public.resumo_dos_amigos(uuid[])'),
-  ('public.ultima_obra_de_cada(uuid[])')
+  ('public.ultima_obra_de_cada(uuid[])'),
+  ('public.ranking_mangas_dos_amigos(uuid[])')
 ),
 -- Comparação pelo oid (`to_regprocedure`), e não pelo texto: o Postgres
 -- escreve a assinatura sem `public.` e sem espaço depois da vírgula.
