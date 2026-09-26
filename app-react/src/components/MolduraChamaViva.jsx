@@ -29,19 +29,8 @@ function criarChama(canvas) {
   let corDoBrilho = "#000";
   let leuCoresEm = -Infinity;
   let img = null;
-  let pose = -1;
-  let larguraAntes = 0;
 
   return ({ t, ms, W, H, k }) => {
-    // A "Fire" é animação de desenho: 5 poses de 110 ms que se repetem, o
-    // fogo "fervendo" aos saltos, e não deslizando. Aqui o fogo também
-    // anda aos saltos de 110 ms — entre um e outro, o quadro fica — e
-    // cada salto mistura um passo do tempo com uma de cinco poses.
-    const agora = Math.floor(t / CHAMA.salto);
-    if (agora === pose && W === larguraAntes) return;
-    pose = agora;
-    larguraAntes = W;
-    const tempo = agora * CHAMA.salto + (agora % 5) * 0.9;
     // relidas a cada segundo, para acompanhar tema e cor escolhida
     if (ms - leuCoresEm > 1000) {
       niveis = CHAMA.niveis.map(({ limite, cor }) => ({ limite, cor: rgbDe(canvas, cor, pixel) }));
@@ -49,15 +38,20 @@ function criarChama(canvas) {
       leuCoresEm = ms;
     }
     // O fogo é pintado numa tela de até 300 px e esticado: o calor vem de
-    // uma grade de uma unidade, e pintar mais pixels só custaria tempo.
+    // uma grade grossa, e pintar mais pixels só custaria tempo.
     const esc = Math.min(1, 300 / W);
     const lado = Math.max(1, Math.round(W * esc));
     if (tela.width !== lado || !img) {
       tela.width = tela.height = brilho.width = brilho.height = lado;
       img = tx.createImageData(lado, lado);
     }
-    calor.avancar(agora * CHAMA.salto);
-    pintarNiveis(img, grade(calor, tempo, 1), k * esc, niveis, 0.07);
+    calor.avancar(t);
+    // A grade de 1,25 unidade, como a da Sombra: as duas andam a 30
+    // quadros por segundo, e o fogo escorre para cima pelos lados na
+    // velocidade medida nas referências (ver CHAMA.campo). Já andou aos
+    // saltos de 110 ms entre cinco poses, como a Fire, e o dono achou a
+    // animação estranha: cada salto trocava a forma inteira.
+    pintarNiveis(img, grade(calor, t, 1.25), k * esc, niveis, 0.07);
     tx.putImageData(img, 0, 0);
     // o brilho: a mesma forma, toda da cor do brilho, borrada por baixo
     bx.globalCompositeOperation = "source-over";

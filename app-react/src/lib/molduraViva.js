@@ -82,10 +82,14 @@ export function distanciaAoQuadro(x, y, meio, raio) {
  *   detalhe        o ruído fino que recorta a beirada e raja o miolo
  *   fx, fy         as frequências do ruído das lambidas (fy < fx: esticado
  *                  na vertical, como chama)
- *   velocidade     o quanto o ruído sobe por segundo (em unidades de ruído)
+ *   velocidade     o quanto o ruído sobe por segundo (em unidades de ruído):
+ *                  as formas sobem `velocidade / fy` unidades do desenho
+ *                  por segundo — nas duas referências, medidas quadro a
+ *                  quadro, ~55 (meia foto por segundo)
  *   gotas          quantas gotas se soltam por segundo (ver `avancar`)
  *   cantos         o quanto a faixa engorda nos cantos (o fogo junta ali)
  *   pontaNosCantos o quanto os cantos de cima sobem numa ponta
+ *   fervura        o quanto a beirada borbulha no lugar, além de subir
  *   linha, calorDaLinha
  *                  uma linha fina de calor fixo por baixo de tudo (a
  *                  linha violeta da Sombra, que aparece onde não há fogo)
@@ -109,6 +113,7 @@ export function campoDeFogo({
   gotas = 0,
   cantos = 0,
   pontaNosCantos = 0,
+  fervura = 0,
 }) {
   const rSobe = ruido(semente);
   const rOnda = ruido(semente + 101);
@@ -117,6 +122,10 @@ export function campoDeFogo({
   const meio = 50 + folga;
   const calor = (x, y, t) => {
     const sobe = velocidade * t;
+    // o quanto as formas já subiram, em unidades do desenho: TUDO sobe junto
+    // (as lambidas, a grossura, o recorte), como nas referências, onde o
+    // fogo escorre para cima pelos lados a meia foto por segundo
+    const subir = sobe / fy;
     const n =
       0.65 * rSobe(x * fx, y * fy + sobe) +
       0.35 * rSobe(x * fx * 2.3 + 5.3, y * fy * 2.3 + sobe * 2.3);
@@ -132,11 +141,11 @@ export function campoDeFogo({
     const d = distanciaAoQuadro(x + onda * lado, y + onda * alto + subida * puxa, meio, raio);
     const perto2 = Math.min(x * x, (x - 100) * (x - 100)) + Math.min(y * y, (y - 100) * (y - 100));
     const m =
-      (rGrosso(x * 0.04, y * 0.04 + t * 0.12) - 0.5) * 2 * variacao +
+      (rGrosso(x * 0.04, (y + subir) * 0.04) - 0.5) * 2 * variacao +
       cantos * Math.exp(-perto2 / 200);
     const corpo =
       (1 + m) * (1 - Math.abs(d) / (largura * (1 + m * 0.6))) +
-      detalhe * (rFino(x * fx * 2.2, y * fy * 2.2 + sobe * 2.2) - 0.5);
+      detalhe * (rFino(x * fx * 2.2 + t * fervura, y * fy * 2.2 + sobe * 2.2) - 0.5);
     return linha ? Math.max(corpo, calorDaLinha * (1 - Math.abs(d) / linha)) : corpo;
   };
   // ---------- as gotas ----------
@@ -167,9 +176,9 @@ export function campoDeFogo({
         y,
         r: 1.3 + aleatorio() * 1.1,
         vx: (aleatorio() - 0.5) * 3,
-        vy: -(5 + aleatorio() * 5),
+        vy: -(14 + aleatorio() * 12),
         vida: 0,
-        dura: 0.6 + aleatorio() * 0.5,
+        dura: 0.4 + aleatorio() * 0.4,
       });
     }
     for (let i = soltas.length - 1; i >= 0; i--) {
@@ -420,8 +429,6 @@ export function rgbDe(el, expressao, pixel) {
 const ACENTO = "var(--acento-moldura, var(--acento))";
 
 export const CHAMA = {
-  // o passo da animação, em segundos: a referência anda a 110 ms
-  salto: 0.11,
   campo: {
     folga: 0.8,
     raio: 3,
@@ -433,12 +440,13 @@ export const CHAMA = {
     detalhe: 0.3,
     fx: 0.12,
     fy: 0.07,
-    velocidade: 0.6,
+    velocidade: 3.85,
     semente: 5,
     limiar: 0.35,
     gotas: 5,
     cantos: 0.5,
     pontaNosCantos: 0.9,
+    fervura: 5,
   },
   // As cores medidas na "Fire" — coral por fora, laranja, amarelo — tiradas
   // do ouro do app, e FIXAS: a Fire é sempre laranja. Antes elas saíam da
@@ -465,7 +473,7 @@ export const SOMBRA = {
     detalhe: 0.35,
     fx: 0.14,
     fy: 0.08,
-    velocidade: 0.7,
+    velocidade: 4.4,
     semente: 7,
     linha: 0.9,
     calorDaLinha: 0.3,
@@ -473,6 +481,7 @@ export const SOMBRA = {
     pontaNosCantos: 0.8,
     gotas: 3,
     limiar: 0.4,
+    fervura: 8,
   },
   niveis: [
     { limite: 0.12, cor: "oklch(from var(--purple) 0.31 0.19 calc(h - 8))", suave: 0.12 },
