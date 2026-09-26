@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import {
+  capaDoAniList,
   doAniListResposta,
   doMangaDexResposta,
   doTMDBResposta,
@@ -161,7 +162,10 @@ describe("MangaDex", () => {
     },
   });
 
-  it("usa título, ids, classificação e capa da resposta", () => {
+  // A capa do MangaDex não carrega fora do site dele (responde um cartão
+  // "You can read this at MangaDex"): a resposta daqui sai SEM capa, e o
+  // atender.ts busca a do AniList ligado à obra.
+  it("usa título, ids e classificação — e não grava a capa do MangaDex", () => {
     const dados = doMangaDexResposta(resposta({}), pedido);
     expect(dados?.p_titulo).toBe("Mangá confirmado");
     expect(dados?.p_ids).toEqual({
@@ -170,9 +174,7 @@ describe("MangaDex", () => {
       mal: "456",
       mangaupdates: "wtbemyo",
     });
-    expect(dados?.p_capa_url).toMatch(
-      /^https:\/\/uploads\.mangadex\.org\/covers\//,
-    );
+    expect(dados?.p_capa_url).toBeNull();
     expect(dados?.p_total).toBeNull();
     expect(
       doMangaDexResposta(
@@ -216,6 +218,39 @@ describe("MangaDex", () => {
     const dados = doMangaDexResposta(r, pedido);
     expect(dados?.p_ids).toEqual({ mangadex: MD });
     expect(dados?.p_capa_url).toBeNull();
+  });
+});
+
+describe("a capa do AniList de uma obra do MangaDex", () => {
+  const corpo = (id: number, large: unknown) => ({
+    data: { Media: { id, coverImage: { large } } },
+  });
+  const AL =
+    "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx113138.jpg";
+
+  it("a capa do id pedido, do host do AniList", () => {
+    expect(capaDoAniList(corpo(113138, AL), "113138")).toBe(AL);
+    expect(
+      capaDoAniList(corpo(1, "https://img.anili.st/media/1.jpg"), "1"),
+    ).toBe("https://img.anili.st/media/1.jpg");
+  });
+
+  it("outro id, outro host ou sem https: nada", () => {
+    expect(capaDoAniList(corpo(999, AL), "113138")).toBeNull();
+    expect(
+      capaDoAniList(
+        corpo(1, "https://uploads.mangadex.org/covers/x/y.jpg"),
+        "1",
+      ),
+    ).toBeNull();
+    expect(
+      capaDoAniList(corpo(1, "https://exemplo.com/capa.jpg"), "1"),
+    ).toBeNull();
+    expect(
+      capaDoAniList(corpo(1, "http://s4.anilist.co/capa.jpg"), "1"),
+    ).toBeNull();
+    expect(capaDoAniList(corpo(1, null), "1")).toBeNull();
+    expect(capaDoAniList({ errors: [{ status: 404 }] }, "1")).toBeNull();
   });
 });
 

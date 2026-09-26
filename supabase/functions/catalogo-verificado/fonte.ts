@@ -272,13 +272,17 @@ export function doMangaDexResposta(
       (tag: Json) =>
         tag.attributes.name?.en || Object.values(tag.attributes.name || {})[0],
     );
-  const capa = (Array.isArray(m.relationships) ? m.relationships : []).find(
-    (r: Json) => r?.type === "cover_art",
-  )?.attributes?.fileName;
-  const capaUrl =
-    typeof capa === "string" && /^[A-Za-z0-9._-]{1,150}$/.test(capa)
-      ? `https://uploads.mangadex.org/covers/${pedido.id}/${capa}.256.jpg`
-      : null;
+  // ---------- a capa do MangaDex NÃO vem daqui ----------
+  // O `uploads.mangadex.org` responde, fora do site dele, com um cartão
+  // "You can read this at MangaDex" no lugar da imagem — status 200, e
+  // nada no navegador acusa. O app antigo já não gravava essa capa
+  // (`capaQueCarrega`, lib/sugestoes.js); esta função gravava, e em
+  // 26/09 eram 32 obras do catálogo com o cartão, 25 delas dos três dias
+  // desde que a gravação passou para cá.
+  //
+  // A capa de uma obra do MangaDex vem do AniList ligado a ela (o
+  // `links.al` acima): quem busca é o `atender.ts`, com `capaDoAniList`.
+  // Sem AniList, a obra fica sem capa — melhor que um aviso de outro site.
   // `lastChapter` é texto ("139", "139.5") e só vem preenchido quando a
   // obra tem fim. Número inteiro, ou nada.
   const ultimo =
@@ -298,7 +302,7 @@ export function doMangaDexResposta(
       titulo,
     ),
     p_sinopse: texto(descricaoMangaDex(a.description), 5000) || null,
-    p_capa_url: capaUrl,
+    p_capa_url: null,
     p_generos: lista(generos, 12, 60),
     p_ano: ano(a.year),
     p_temporada: null,
@@ -307,6 +311,23 @@ export function doMangaDexResposta(
     p_total: ultimo ? numero(Number(a.lastChapter)) : null,
     p_pub: ESTADO_MANGADEX[a.status] || null,
   };
+}
+
+// ---------- a capa do AniList de uma obra que veio do MangaDex ----------
+// Só a capa, pelo id que o próprio MangaDex ligou à obra. A resposta só
+// vale se o id bater e o host for o do AniList: é uma segunda fonte, e
+// a mesma regra de "o id e o tipo batem" da primeira.
+export const QUERY_CAPA_ANILIST =
+  "query($id:Int!){Media(id:$id,type:MANGA){id coverImage{large}}}";
+
+const HOST_ANILIST = /^(s[0-9]+\.anilist\.co|img\.anili\.st)$/i;
+
+export function capaDoAniList(corpo: Json, idAniList: string): string | null {
+  const m = corpo?.data?.Media;
+  if (!m || m.id !== Number(idAniList)) return null;
+  const url = urlHttps(m.coverImage?.large);
+  if (!url) return null;
+  return HOST_ANILIST.test(new URL(url).hostname) ? url : null;
 }
 
 // ---------- TMDB ----------

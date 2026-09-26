@@ -73,8 +73,27 @@ export function chavesDe(sug, porTitulo = false) {
 //
 // Não dá para descobrir isso pelo status HTTP — só olhando o pixel. Por
 // isso a regra é pela ORIGEM, e não por tentar carregar e ver no que dá.
+//
+// ---------- a origem é o HOST, e não o texto ----------
+// Uma capa colada de outro site pode trazer o endereço do MangaDex no
+// caminho ou na busca — um proxy de imagem, `?url=uploads.mangadex.org/…`
+// — e carregar normalmente: quem pede ao MangaDex é o proxy. Procurar o
+// texto em qualquer lugar da URL escondia essa capa (apontado na revisão
+// do PR #324, quando a `Capa` passou a usar esta regra). A base é só
+// para ler o endereço sem esquema (`//uploads.mangadex.org/…`), que o
+// navegador pediria ao MangaDex do mesmo jeito.
+const HOST_MANGADEX = "uploads.mangadex.org";
+const ehDoMangaDex = (url) => {
+  try {
+    const host = new URL(url, "https://estanty.invalid/").hostname;
+    return host.replace(/\.$/, "") === HOST_MANGADEX;
+  } catch {
+    return /uploads\.mangadex\.org/i.test(url);
+  }
+};
+
 export const capaQueCarrega = (url) =>
-  typeof url === "string" && url.trim() && !/uploads\.mangadex\.org/i.test(url) ? url : null;
+  typeof url === "string" && url.trim() && !ehDoMangaDex(url) ? url : null;
 
 // ---------- juntar dois registros da mesma obra ----------
 // Campo a campo, e sempre do mesmo jeito: quem tem dado ganha de quem

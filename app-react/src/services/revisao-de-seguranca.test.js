@@ -31,6 +31,7 @@ const NOVOS = [
   "buscas-so-pela-funcao.sql",
   "catalogo-com-fronteira.sql",
   "catalogo-verificado.sql",
+  "catalogo-capa-sem-mangadex.sql",
   "metricas-com-limite.sql",
   "nao-lidas-sem-bloqueado.sql",
   "definer-privilegio-minimo.sql",
@@ -475,5 +476,44 @@ describe("as molduras cedidas: só o painel escreve", () => {
     expect(sonda).toMatch(/"molduras_cedidas",\s*\n\];/);
     expect(sonda).toContain("B se dá uma moldura (molduras_cedidas)");
     expect(ler(SQL, "instalacao", "provas-seguranca.sql")).toMatch(/9\) MOLDURAS CEDIDAS/);
+  });
+});
+
+// ---------- a capa do MangaDex não é capa ----------
+// Fora do site dele, o `uploads.mangadex.org` responde um cartão "You can
+// read this at MangaDex" no lugar da imagem. Em 26/09/2026 eram 32 obras
+// do catálogo com ele. A regra de host (`interno.capa_confiavel`) mora em
+// DOIS arquivos: o de origem e a migração que a trocou. Se divergirem,
+// repetir o de origem traz o MangaDex de volta — foi o que a segunda
+// passada das provas pegou, na instalação limpa.
+describe("a capa do MangaDex fora do catálogo", () => {
+  const definicao = (arquivo) =>
+    ler(SQL, arquivo).match(
+      /create or replace function interno\.capa_confiavel[\s\S]*?\$function\$;/
+    )?.[0];
+
+  it("as duas definições da regra são a mesma", () => {
+    const origem = definicao("catalogo-com-fronteira.sql");
+    expect(origem).toBeTruthy();
+    expect(definicao("catalogo-capa-sem-mangadex.sql")).toBe(origem);
+  });
+
+  it("e nenhuma aceita o host do MangaDex", () => {
+    for (const arquivo of ["catalogo-com-fronteira.sql", "catalogo-capa-sem-mangadex.sql"]) {
+      expect(definicao(arquivo), arquivo).not.toMatch(/mangadex/i);
+    }
+  });
+
+  it("a migração vem depois do verificado, que ela protege", () => {
+    expect(ordem.indexOf("catalogo-capa-sem-mangadex.sql")).toBeGreaterThan(
+      ordem.indexOf("catalogo-verificado.sql")
+    );
+  });
+
+  // Uma URL montada em string (com o `https://` na frente); os
+  // comentários citam o host sem o protocolo, e não contam.
+  it("a função do servidor não monta URL de capa do MangaDex", () => {
+    const fonte = ler(SQL, "functions", "catalogo-verificado", "fonte.ts");
+    expect(fonte).not.toMatch(/["'`]https:\/\/uploads\.mangadex\.org/);
   });
 });

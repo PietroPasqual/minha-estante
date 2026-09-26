@@ -30,7 +30,9 @@
 // ============================================================
 
 import {
+  capaDoAniList,
   pedidoDoCliente,
+  QUERY_CAPA_ANILIST,
   tipoNoAniList,
   verificar,
   type Pedido,
@@ -201,6 +203,32 @@ export function criarAtendente(
     };
   }
 
+  // ---------- a capa de uma obra do MangaDex, pelo AniList dela ----------
+  // Ver `capaDoAniList` (fonte.ts): a capa do MangaDex não carrega fora
+  // do site dele. Qualquer falha aqui (AniList fora, 429, id que não
+  // bate) deixa a obra sem capa, e não impede a gravação.
+  async function capaPeloAniList(idAniList: string): Promise<string | null> {
+    try {
+      const res = await rede("https://graphql.anilist.co", {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(ESPERA_MS),
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          query: QUERY_CAPA_ANILIST,
+          variables: { id: Number(idAniList) },
+        }),
+      });
+      if (!res.ok) return null;
+      return capaDoAniList(await jsonLimitado(res, 64 * 1024), idAniList);
+    } catch {
+      return null;
+    }
+  }
+
   return async function atender(req: Request): Promise<Response> {
     if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
     if (req.method !== "POST")
@@ -298,6 +326,9 @@ export function criarAtendente(
 
     const verificado = verificar(pedido, fonte.corpo);
     if (!verificado) return responder({ midia_id: null });
+    if (pedido.fonte === "mangadex" && verificado.p_ids.anilist) {
+      verificado.p_capa_url = await capaPeloAniList(verificado.p_ids.anilist);
+    }
 
     // ---------- 4. a gravação ----------
     try {
