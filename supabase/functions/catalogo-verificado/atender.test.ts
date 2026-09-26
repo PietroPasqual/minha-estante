@@ -43,6 +43,10 @@ interface Opcoes {
   provedorFalha?: boolean;
   gravacao?: unknown;
   gravacaoStatus?: number;
+  // a segunda ida ao AniList: só a capa de uma obra do MangaDex
+  capaAniList?: unknown;
+  capaAniListStatus?: number;
+  capaAniListFalha?: boolean;
 }
 
 function montar(op: Opcoes = {}) {
@@ -56,6 +60,15 @@ function montar(op: Opcoes = {}) {
     if (url.endsWith("/rpc/preparar_consulta_catalogo")) {
       return Response.json(op.preparo ?? { midia_id: null, consultar: true }, {
         status: op.preparoStatus ?? 200,
+      });
+    }
+    if (
+      url === "https://graphql.anilist.co" &&
+      String(init.body).includes("coverImage{large}")
+    ) {
+      if (op.capaAniListFalha) throw new Error("tempo esgotado");
+      return Response.json(op.capaAniList ?? {}, {
+        status: op.capaAniListStatus ?? 200,
       });
     }
     if (
@@ -344,5 +357,72 @@ describe("o corpo do pedido", () => {
       (await montar().atender(pedir({ ids: { mal: "1" }, tipo: "anime" })))
         .status,
     ).toBe(400);
+  });
+});
+
+// ---------- a capa de uma obra do MangaDex vem do AniList ----------
+// O `uploads.mangadex.org` responde, fora do site dele, com um cartão
+// "You can read this at MangaDex". Em 26/09 eram 32 obras do catálogo
+// com ele, 25 gravadas por esta função nos três dias anteriores.
+describe("a capa de uma obra do MangaDex", () => {
+  const MD = "11111111-1111-1111-1111-111111111111";
+  const AL =
+    "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx113138.jpg";
+  const mangaDex = (links: Record<string, string> = { al: "113138" }) => ({
+    data: {
+      id: MD,
+      attributes: { title: { en: "Jujutsu Kaisen" }, status: "ongoing", links },
+      relationships: [
+        { type: "cover_art", attributes: { fileName: "capa.jpg" } },
+      ],
+    },
+  });
+  const gravado = (ver: (p: string) => { init: RequestInit }[]) =>
+    JSON.parse(String(ver("/rpc/registrar_catalogo_verificado")[0].init.body));
+  const pedido = { ids: { mangadex: MD }, tipo: "manga" };
+
+  it("vem do AniList ligado à obra, e nunca do MangaDex", async () => {
+    const { atender, ver } = montar({
+      provedor: mangaDex(),
+      capaAniList: {
+        data: { Media: { id: 113138, coverImage: { large: AL } } },
+      },
+    });
+    await atender(pedir(pedido));
+    const [capa] = ver("graphql.anilist.co");
+    expect(JSON.parse(String(capa.init.body)).variables).toEqual({
+      id: 113138,
+    });
+    expect(gravado(ver).p_capa_url).toBe(AL);
+  });
+
+  it("AniList fora do ar: grava sem capa, e grava", async () => {
+    const { atender, ver } = montar({
+      provedor: mangaDex(),
+      capaAniListFalha: true,
+    });
+    const res = await atender(pedir(pedido));
+    expect(await res.json()).toEqual({ midia_id: MIDIA });
+    expect(gravado(ver).p_capa_url).toBeNull();
+  });
+
+  it("AniList respondendo outra obra ou erro: sem capa", async () => {
+    const outra = montar({
+      provedor: mangaDex(),
+      capaAniList: { data: { Media: { id: 1, coverImage: { large: AL } } } },
+    });
+    await outra.atender(pedir(pedido));
+    expect(gravado(outra.ver).p_capa_url).toBeNull();
+
+    const erro = montar({ provedor: mangaDex(), capaAniListStatus: 429 });
+    await erro.atender(pedir(pedido));
+    expect(gravado(erro.ver).p_capa_url).toBeNull();
+  });
+
+  it("sem AniList ligado: nem pergunta, e fica sem capa", async () => {
+    const { atender, ver } = montar({ provedor: mangaDex({}) });
+    await atender(pedir(pedido));
+    expect(ver("graphql.anilist.co")).toHaveLength(0);
+    expect(gravado(ver).p_capa_url).toBeNull();
   });
 });
