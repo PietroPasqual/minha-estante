@@ -60,10 +60,10 @@ function criarSombra(canvas) {
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     ctx.filter = `blur(${2.6 * k}px)`;
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = 0.55;
     ctx.drawImage(brilho, 0, 0, W, H);
     // a fumaça: a beirada do fogo de sombra é macia
-    ctx.filter = `blur(${0.55 * k}px)`;
+    ctx.filter = `blur(${0.3 * k}px)`;
     ctx.globalAlpha = 1;
     ctx.drawImage(tela, 0, 0, W, H);
     ctx.restore();

@@ -140,8 +140,11 @@ export function campoDeFogo({
       pontaNosCantos * Math.exp(-quina2 / 60);
     const d = distanciaAoQuadro(x + onda * lado, y + onda * alto + subida * puxa, meio, raio);
     const perto2 = Math.min(x * x, (x - 100) * (x - 100)) + Math.min(y * y, (y - 100) * (y - 100));
+    // a grossura engorda à vontade, mas afina só até a metade da variação:
+    // nas referências a faixa nunca some num fio (o dono achou a Sombra
+    // "fina e inconsistente" quando ela afinava até sobrar só a linha)
     const m =
-      (rGrosso(x * 0.04, (y + subir) * 0.04) - 0.5) * 2 * variacao +
+      Math.max(-variacao / 2, (rGrosso(x * 0.04, (y + subir) * 0.04) - 0.5) * 2 * variacao) +
       cantos * Math.exp(-perto2 / 200);
     const corpo =
       (1 + m) * (1 - Math.abs(d) / (largura * (1 + m * 0.6))) +
@@ -462,30 +465,34 @@ export const CHAMA = {
 };
 
 export const SOMBRA = {
+  // Na Shadow Fire a faixa preta corre pelos lados INTEIROS, de grossura
+  // quase constante, com a beirada violeta fina e viva. Com a grossura
+  // variando muito (e engordando nos cantos), sobrava só a linha violeta
+  // em boa parte da volta, e o dono achou a Sombra fina e inconsistente.
   campo: {
     folga: 1.2,
     raio: 2,
-    largura: 3.5,
-    variacao: 0.8,
-    subida: 5,
+    largura: 4.6,
+    variacao: 0.45,
+    subida: 6,
     ponta: 1.5,
-    onda: 2,
-    detalhe: 0.35,
+    onda: 3,
+    detalhe: 0.45,
     fx: 0.14,
     fy: 0.08,
     velocidade: 4.4,
     semente: 7,
     linha: 0.9,
     calorDaLinha: 0.3,
-    cantos: 0.6,
+    cantos: 0.25,
     pontaNosCantos: 0.8,
     gotas: 3,
     limiar: 0.4,
-    fervura: 8,
+    fervura: 3,
   },
   niveis: [
-    { limite: 0.12, cor: "oklch(from var(--purple) 0.31 0.19 calc(h - 8))", suave: 0.12 },
-    { limite: 0.62, cor: "oklch(from var(--purple) 0.08 0.03 h)", suave: 0.5 },
+    { limite: 0.2, cor: "oklch(from var(--purple) 0.42 0.22 calc(h - 8))", suave: 0.12 },
+    { limite: 0.45, cor: "oklch(from var(--purple) 0.08 0.03 h)", suave: 0.25 },
   ],
   // o brilho violeta, com um pouco da cor da pessoa
   brilho: `color-mix(in oklch, oklch(from var(--purple) 0.4 0.2 calc(h - 8)) 88%, ${ACENTO})`,

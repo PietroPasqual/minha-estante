@@ -1469,14 +1469,14 @@ const ARTE = {
           <feGaussianBlur stdDeviation="2.6" />
         </filter>
         <filter id={`${idFiltro}-fumaca`} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="0.55" />
+          <feGaussianBlur stdDeviation="0.3" />
         </filter>
       </defs>
       <path
         d={parada(FOGO_DA_SOMBRA)[0]}
         fillRule="evenodd"
         fill={FOGO_DA_SOMBRA.brilho}
-        opacity="0.75"
+        opacity="0.55"
         filter={`url(#${idFiltro})`}
       />
       <g filter={`url(#${idFiltro}-fumaca)`} fillRule="evenodd">
