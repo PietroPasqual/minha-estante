@@ -36,7 +36,7 @@
 --      from auth.users u
 --     cross join unnest(array['anel','anel-duplo','pontilhada','tracejada',
 --       'serrilha','brilho','cantos','chama','orelhas','sombra',
---       'soneca']) as m(id)
+--       'soneca','arvore']) as m(id)
 --     where lower(u.email) = lower('conta@exemplo.com')
 --    on conflict do nothing;
 --

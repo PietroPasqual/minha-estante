@@ -66,6 +66,12 @@ export const MOLDURAS = [
   // um diabrete original. O id é neutro de propósito — é o que o banco
   // guarda e o que a API devolve a quem visita.
   { id: "soneca", nome: "Soneca", requisito: { cortesia: true } },
+  // ---------- a árvore ----------
+  // Pedida depois, com o "Cherry Blossoms" da Steam e a foto de uma árvore
+  // soltando folhas ao vento como referência. Pede um mês de estante: é a
+  // moldura que cresce com o tempo de casa. O banco só a aceita depois de
+  // `supabase/moldura-arvore.sql`.
+  { id: "arvore", nome: "Árvore", requisito: { conquista: "um-mes-de-estante" } },
 ];
 
 export const IDS_DAS_MOLDURAS = MOLDURAS.map((m) => m.id);

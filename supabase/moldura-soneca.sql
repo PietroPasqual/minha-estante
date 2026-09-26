@@ -20,6 +20,10 @@
 -- Pode rodar mais de uma vez: é um `create or replace`, e ele mantém os
 -- grants que o `perfil-fase-2.sql` deu à função. Nenhuma linha existente
 -- viola a lista nova — ela só ganhou um valor.
+--
+-- A lista traz também a Árvore (`moldura-arvore.sql`), que chegou ao
+-- mesmo tempo e troca a MESMA lista: com cada arquivo trazendo só a
+-- sua, o que rodasse por último apagava a outra. Os dois trazem as doze.
 
 
 -- ------------------------------------------------------------
@@ -41,7 +45,8 @@ as $$
     'chama',
     'orelhas',
     'sombra',
-    'soneca'
+    'soneca',
+    'arvore'
   )
 $$;
 
