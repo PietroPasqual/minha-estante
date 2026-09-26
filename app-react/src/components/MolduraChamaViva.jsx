@@ -1,78 +1,22 @@
 import { useRef } from "react";
-import { campoDeFogo, CHAMA, grade, pintarNiveis, rgbDe } from "../lib/molduraViva";
+import { CHAMA, desenharFogo } from "../lib/molduraViva";
 import { useLacoDeMoldura } from "../hooks/useLacoDeMoldura";
 
 // ---------- A Chama viva: fogo desenhado num canvas ----------
-// A moldura Chama imita a "Fire" da loja de pontos da Steam: uma faixa
-// grossa de fogo de desenho animado em volta da foto, em três faixas de
-// cor (coral por fora, laranja, amarelo no mais quente), com as lambidas
-// apontando para cima e gotas que se soltam e sobem. O desenho é o campo
-// de calor de lib/molduraViva.js (ver lá), com a receita CHAMA.
+// A moldura Chama imita a "Fire" da loja de pontos da Steam (Don't Starve
+// Together): uma faixa de fogo de desenho em volta da foto, recortada em
+// conchas com a beirada vermelho-laranja, o corpo laranja e lentes
+// amarelas onde ela engrossa, com as pontas curvas subindo e brasas que
+// se soltam em lua crescente. O desenho é o de lib/molduraViva.js (ver
+// lá), com a receita CHAMA.
 //
 // O `MolduraArte` só monta este componente na moldura VIVA (o avatar do
 // perfil, o de um amigo, a amostra escolhida nas Configurações) e nunca
 // para quem pediu menos movimento; nos avatares pequenos fica o SVG
 // parado, com o mesmo desenho.
 
-/** Prepara a Chama num canvas e devolve o desenho de um quadro. */
-function criarChama(canvas) {
-  const ctx = canvas.getContext("2d");
-  const tela = document.createElement("canvas");
-  const tx = tela.getContext("2d");
-  const brilho = document.createElement("canvas");
-  const bx = brilho.getContext("2d");
-  if (!ctx || !tx || !bx) return null;
-  const pixel = document.createElement("canvas");
-  pixel.width = pixel.height = 1;
-  const calor = campoDeFogo(CHAMA.campo);
-  let niveis = null;
-  let corDoBrilho = "#000";
-  let leuCoresEm = -Infinity;
-  let img = null;
-
-  return ({ t, ms, W, H, k }) => {
-    // relidas a cada segundo, para acompanhar tema e cor escolhida
-    if (ms - leuCoresEm > 1000) {
-      niveis = CHAMA.niveis.map(({ limite, cor }) => ({ limite, cor: rgbDe(canvas, cor, pixel) }));
-      corDoBrilho = `rgb(${rgbDe(canvas, CHAMA.brilho, pixel).join(" ")})`;
-      leuCoresEm = ms;
-    }
-    // O fogo é pintado numa tela de até 300 px e esticado: o calor vem de
-    // uma grade grossa, e pintar mais pixels só custaria tempo.
-    const esc = Math.min(1, 300 / W);
-    const lado = Math.max(1, Math.round(W * esc));
-    if (tela.width !== lado || !img) {
-      tela.width = tela.height = brilho.width = brilho.height = lado;
-      img = tx.createImageData(lado, lado);
-    }
-    calor.avancar(t);
-    // A grade de 1,25 unidade, como a da Sombra: as duas andam a 30
-    // quadros por segundo, e o fogo escorre para cima pelos lados na
-    // velocidade medida nas referências (ver CHAMA.campo). Já andou aos
-    // saltos de 110 ms entre cinco poses, como a Fire, e o dono achou a
-    // animação estranha: cada salto trocava a forma inteira.
-    pintarNiveis(img, grade(calor, t, 1.25), k * esc, niveis, 0.07);
-    tx.putImageData(img, 0, 0);
-    // o brilho: a mesma forma, toda da cor do brilho, borrada por baixo
-    bx.globalCompositeOperation = "source-over";
-    bx.clearRect(0, 0, lado, lado);
-    bx.drawImage(tela, 0, 0);
-    bx.globalCompositeOperation = "source-in";
-    bx.fillStyle = corDoBrilho;
-    bx.fillRect(0, 0, lado, lado);
-
-    ctx.clearRect(0, 0, W, H);
-    ctx.save();
-    ctx.filter = `blur(${2.2 * k}px)`;
-    ctx.globalAlpha = 0.35;
-    ctx.drawImage(brilho, 0, 0, W, H);
-    // a beirada macia da referência, que é quase um brilho
-    ctx.filter = `blur(${0.45 * k}px)`;
-    ctx.globalAlpha = 1;
-    ctx.drawImage(tela, 0, 0, W, H);
-    ctx.restore();
-  };
-}
+// no módulo, e não no componente: o laço pede uma função estável
+const criarChama = (canvas) => desenharFogo(canvas, CHAMA);
 
 export default function MolduraChamaViva() {
   const ref = useRef(null);

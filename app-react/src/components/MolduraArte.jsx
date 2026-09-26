@@ -3,6 +3,7 @@ import { useStore } from "../store/useStore";
 import MolduraChamaViva from "./MolduraChamaViva";
 import MolduraSombraViva from "./MolduraSombraViva";
 import {
+  camadasParadas,
   campoDeFogo,
   CHAMA as FOGO_DA_CHAMA,
   contornos,
@@ -1181,16 +1182,25 @@ const ARVORE = (() => {
 })();
 
 // ---------- a Chama e a Sombra paradas ----------
-// São o MESMO fogo das vivas — o campo de calor de lib/molduraViva.js —
-// num instante fixo: as curvas de nível de cada faixa de calor viram um
-// caminho (a região acima do limite, com os buracos pela regra evenodd).
-function fogoParado({ campo, niveis }) {
-  // um segundo e pouco de quadros antes, para as gotas estarem no ar
-  const calor = campoDeFogo(campo);
-  const rnd = sorteio(campo.semente * 101);
-  for (let i = 0; i <= 40; i++) calor.avancar(i * 0.033, rnd);
-  const g = grade(calor, 40 * 0.033, 1);
-  return niveis.map(({ limite }) => contornos(g, limite));
+// São o MESMO fogo das vivas — o de lib/molduraViva.js — num instante
+// fixo: as curvas de nível de cada faixa de cor viram um caminho (a região
+// acima do limite, com os buracos pela regra evenodd).
+function fogoParado(receita) {
+  // um segundo de fogo antes, para ele estar aceso: línguas no alto e a
+  // lua de alguma brasa no ar. Em passos de 0,1 s (o maior que o motor
+  // aceita), e não de um quadro: o desenho sai o mesmo tipo de fogo, e a
+  // primeira página com uma Chama não espera trinta quadros de conta.
+  const fogo = campoDeFogo(receita.campo);
+  const rnd = sorteio(receita.campo.semente * 101);
+  for (let i = 0; i <= 10; i++) fogo.avancar(i * 0.1, rnd);
+  // uma unidade: menos de um pixel no avatar de 84 px (a curva passa entre
+  // os pontos da grade, e não por eles), e o parado mora quase sempre nos
+  // de 36
+  const g = grade(fogo, 1);
+  return camadasParadas(receita.niveis).map(({ limite, cor }) => ({
+    d: contornos(g, limite),
+    cor,
+  }));
 }
 // Calculado só na primeira vez que aparece: são dezenas de milissegundos,
 // e a maioria das páginas não mostra fogo nenhum.
@@ -1199,6 +1209,38 @@ const parada = (receita) => {
   if (!paradas.has(receita)) paradas.set(receita, fogoParado(receita));
   return paradas.get(receita);
 };
+
+/**
+ * A Chama e a Sombra paradas desenham do mesmo jeito: o brilho por baixo
+ * (a silhueta do fogo, borrada, como a sombra que o canvas da viva põe
+ * em volta) e as faixas de cor por cima.
+ */
+function fogoEmSvg(receita, idFiltro) {
+  const camadas = parada(receita);
+  const { brilho } = receita;
+  return (
+    <>
+      <defs>
+        <filter id={idFiltro} x="-50%" y="-50%" width="200%" height="200%">
+          {/* o `shadowBlur` do canvas é o dobro do desvio do desfoque */}
+          <feGaussianBlur stdDeviation={brilho.raio / 2} />
+        </filter>
+      </defs>
+      <path
+        d={camadas[0].d}
+        fillRule="evenodd"
+        fill={brilho.cor}
+        opacity={brilho.forca}
+        filter={`url(#${idFiltro})`}
+      />
+      <g fillRule="evenodd">
+        {camadas.map(({ d, cor }, i) => (
+          <path key={i} d={d} fill={cor} />
+        ))}
+      </g>
+    </>
+  );
+}
 
 // ---------- o quarto (Soneca) ----------
 // Referência: UMA imagem só, a moldura de dormir das liquidações da
@@ -2452,35 +2494,11 @@ const ARTE = {
 
   // ---------- 8. Chama ----------
   // A "Fire" da Steam — ver "a Chama e a Sombra paradas" lá em cima e
-  // lib/molduraViva.js: as faixas de calor, do coral por fora ao amarelo
-  // no mais quente, com a beirada levemente macia, como na referência.
-  // Esta é a Chama PARADA (feed, rail, chat, e quem pediu menos
-  // movimento); a viva é o mesmo desenho num canvas, em
-  // MolduraChamaViva.jsx.
-  chama: ({ idFiltro }) => (
-    <>
-      <defs>
-        <filter id={idFiltro} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="0.45" />
-        </filter>
-        <filter id={`${idFiltro}-brilho`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2.2" />
-        </filter>
-      </defs>
-      <path
-        d={parada(FOGO_DA_CHAMA)[0]}
-        fillRule="evenodd"
-        fill={FOGO_DA_CHAMA.brilho}
-        opacity="0.35"
-        filter={`url(#${idFiltro}-brilho)`}
-      />
-      <g filter={`url(#${idFiltro})`} fillRule="evenodd">
-        {parada(FOGO_DA_CHAMA).map((d, i) => (
-          <path key={i} d={d} fill={FOGO_DA_CHAMA.niveis[i].cor} />
-        ))}
-      </g>
-    </>
-  ),
+  // lib/molduraViva.js: o fogo recortado em conchas, da beirada
+  // vermelho-laranja às lentes amarelas. Esta é a Chama PARADA (feed,
+  // rail, chat, e quem pediu menos movimento); a viva é o mesmo desenho
+  // num canvas, em MolduraChamaViva.jsx.
+  chama: ({ idFiltro }) => fogoEmSvg(FOGO_DA_CHAMA, idFiltro),
 
   // ---------- 9. Orelhas ----------
   // Um quadro de gato pichado com spray — ver "a pichação" lá em cima
@@ -2703,35 +2721,11 @@ const ARTE = {
 
   // ---------- 10. Sombra ----------
   // A "Shadow Fire" da Steam — ver "a Chama e a Sombra paradas" lá em
-  // cima e lib/molduraViva.js: o brilho violeta borrado por baixo, a
-  // faixa violeta (onde não há fogo, só a linha fina) e o fogo quase
-  // preto por dentro. Esta é a Sombra PARADA (feed, rail, chat, e quem
-  // pediu menos movimento); a viva é o mesmo desenho num canvas, em
-  // MolduraSombraViva.jsx.
-  sombra: ({ idFiltro }) => (
-    <>
-      <defs>
-        <filter id={idFiltro} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2.6" />
-        </filter>
-        <filter id={`${idFiltro}-fumaca`} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="0.3" />
-        </filter>
-      </defs>
-      <path
-        d={parada(FOGO_DA_SOMBRA)[0]}
-        fillRule="evenodd"
-        fill={FOGO_DA_SOMBRA.brilho}
-        opacity="0.55"
-        filter={`url(#${idFiltro})`}
-      />
-      <g filter={`url(#${idFiltro}-fumaca)`} fillRule="evenodd">
-        {parada(FOGO_DA_SOMBRA).map((d, i) => (
-          <path key={i} d={d} fill={FOGO_DA_SOMBRA.niveis[i].cor} />
-        ))}
-      </g>
-    </>
-  ),
+  // cima e lib/molduraViva.js: o mesmo fogo da Chama, com a beirada
+  // violeta e o miolo preto em degraus (o degradê do canvas). Esta é a
+  // Sombra PARADA (feed, rail, chat, e quem pediu menos movimento); a
+  // viva é o mesmo desenho num canvas, em MolduraSombraViva.jsx.
+  sombra: ({ idFiltro }) => fogoEmSvg(FOGO_DA_SOMBRA, idFiltro),
 
   // ---------- 11. Soneca ----------
   // O céu de dormir e alguém no quentinho, medidos na referência da
