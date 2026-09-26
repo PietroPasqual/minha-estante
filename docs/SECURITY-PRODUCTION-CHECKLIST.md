@@ -171,6 +171,30 @@ visitante e as duas contas, ao tentar se dar uma moldura, recebem
 **42501**. O app que lê a tabela sai com o merge deste PR; até lá nada
 muda na tela.
 
+### Registro de produção — 26/09/2026
+
+A capa do MangaDex fora do catálogo (PR #324). Aplicado pelo conector
+do Supabase, com autorização do dono do projeto, nesta ordem:
+
+1. **`supabase/catalogo-capa-sem-mangadex.sql`**. Relatório:
+   `capa_mangadex_restante 0`, `mangadex_aceito false`,
+   `anilist_aceito true`, `linhas_na_copia 32`, `com_capa_do_anilist
+   25`, `sem_capa_por_ora 7`. O md5 da `interno.capa_confiavel` em
+   produção é igual ao da definição do arquivo; a conta logada não
+   executa a regra; a cópia (`interno.capas_trocadas_mangadex`) tem RLS
+   e não é lida nem pela conta logada nem pelo visitante. O Jujutsu
+   Kaisen voltou com a capa do AniList, e as "Populares de sempre" não
+   têm mais capa do MangaDex. As 7 sem capa ganham a do AniList na
+   próxima conferência do servidor.
+2. **Edge Function `catalogo-verificado`**, versão 2 (com `verify_jwt`,
+   como a 1), publicada a partir dos arquivos do repositório — o código
+   no ar foi conferido contra eles.
+3. **App** — PR #324 mesclado na `main` (merge `c8dcb0f`); o Cloudflare
+   Pages publica sozinho.
+
+Desfazer: o bloco comentado no fim do `catalogo-capa-sem-mangadex.sql`,
+que devolve só as capas que não mudaram depois da troca.
+
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
 Nenhuma assinatura de função muda, nenhum tipo de retorno muda, e o app
@@ -713,7 +737,11 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
 As migrações desta revisão não têm `truncate`, `delete` em tabela do app,
 `drop table` nem `drop column` — o `revisao-de-seguranca.test.js` cobra
 isso arquivo por arquivo. O que muda de linha existente: nada no ato da
-migração. Depois dela, `midias.total`/`pub` passam a ser recalculados
+migração, com uma exceção — o `catalogo-capa-sem-mangadex.sql` (26/09)
+troca a `capa_url` das linhas do catálogo com capa do MangaDex (32 em
+produção) e guarda antes a URL antiga em
+`interno.capas_trocadas_mangadex`, para dar para desfazer. Depois da
+migração, `midias.total`/`pub` passam a ser recalculados
 pelos votos à medida que chegam (até o corte) e pela resposta da fonte
 (a partir da Edge Function), e as faxinas apagam só linhas das tabelas
 novas de `interno` (contadores com mais de 7 dias, sal de ontem). A
