@@ -1186,13 +1186,10 @@ const ARVORE = (() => {
 // fixo: as curvas de nível de cada faixa de cor viram um caminho (a região
 // acima do limite, com os buracos pela regra evenodd).
 function fogoParado(receita) {
-  // um segundo de fogo antes, para ele estar aceso: línguas no alto e a
-  // lua de alguma brasa no ar. Em passos de 0,1 s (o maior que o motor
-  // aceita), e não de um quadro: o desenho sai o mesmo tipo de fogo, e a
-  // primeira página com uma Chama não espera trinta quadros de conta.
+  // O fogo não guarda estado: o parado é ele num instante escolhido (um
+  // com lua no ar e língua no alto).
   const fogo = campoDeFogo(receita.campo);
-  const rnd = sorteio(receita.campo.semente * 101);
-  for (let i = 0; i <= 10; i++) fogo.avancar(i * 0.1, rnd);
+  fogo.avancar(receita.instanteParado);
   // uma unidade: menos de um pixel no avatar de 84 px (a curva passa entre
   // os pontos da grade, e não por eles), e o parado mora quase sempre nos
   // de 36
@@ -2494,10 +2491,10 @@ const ARTE = {
 
   // ---------- 8. Chama ----------
   // A "Fire" da Steam — ver "a Chama e a Sombra paradas" lá em cima e
-  // lib/molduraViva.js: o fogo recortado em conchas, da beirada
-  // vermelho-laranja às lentes amarelas. Esta é a Chama PARADA (feed,
-  // rail, chat, e quem pediu menos movimento); a viva é o mesmo desenho
-  // num canvas, em MolduraChamaViva.jsx.
+  // lib/molduraViva.js: o fogo de desenho num instante, da beirada
+  // vermelho-laranja às lentes amarelas, com a lua solta embaixo. Esta é
+  // a Chama PARADA (feed, rail, chat, e quem pediu menos movimento); a
+  // viva é o mesmo desenho num canvas, em MolduraChamaViva.jsx.
   chama: ({ idFiltro }) => fogoEmSvg(FOGO_DA_CHAMA, idFiltro),
 
   // ---------- 9. Orelhas ----------

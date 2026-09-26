@@ -4,8 +4,8 @@ import { useLacoDeMoldura } from "../hooks/useLacoDeMoldura";
 
 // ---------- A Sombra viva: fogo de sombra desenhado num canvas ----------
 // A moldura Sombra imita a "Shadow Fire" da loja de pontos da Steam, que
-// é a "Fire" do Don't Starve Together em outra cor: o mesmo fogo
-// recortado, com a beirada violeta e o miolo preto que se desfaz nela em
+// é a "Fire" do Don't Starve Together em outra cor: o mesmo fogo que
+// sobe, com a beirada violeta e o miolo preto que se desfaz nela em
 // degradê, e um brilho violeta em volta. O desenho é o de
 // lib/molduraViva.js (ver lá), com a receita SOMBRA.
 //
