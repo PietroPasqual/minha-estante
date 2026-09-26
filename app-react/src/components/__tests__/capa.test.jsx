@@ -124,4 +124,12 @@ describe("a capa do MangaDex não é pedida", () => {
     const { container } = render(<Capa url={AL} nome="Jujutsu Kaisen" />);
     expect(container.querySelector("img").getAttribute("src")).toBe(AL);
   });
+
+  // Revisão do PR #324: a capa colada de um proxy, com o endereço do
+  // MangaDex só na busca, carrega — e não pode virar a inicial.
+  it("a capa de outro site com o MangaDex só na busca continua sendo desenhada", () => {
+    const PROXY = `https://images.weserv.nl/?url=${encodeURIComponent(MD)}`;
+    const { container } = render(<Capa url={PROXY} nome="Jujutsu Kaisen" />);
+    expect(container.querySelector("img").getAttribute("src")).toBe(PROXY);
+  });
 });
