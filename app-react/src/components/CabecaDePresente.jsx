@@ -159,6 +159,15 @@ export default function CabecaDePresente({ cor, contorno, traco, caveira, quadro
         </g>
       ))}
       {caveira(-3.3, -9.3, 4, -4, cor.rosaDoRosto)}
+      {/* a espessura do capuz em volta do rosto: um fio mais claro por
+          fora da borda dele, que o rosto cobre pela metade */}
+      <path
+        d={KUROMI.rosto}
+        fill="none"
+        stroke={cor.bordaDoCapuz}
+        strokeWidth="3.4"
+        strokeLinejoin="round"
+      />
       <path d={KUROMI.rosto} fill="#fff" />
       <clipPath id={`${id}-rosto`}>
         <path d={KUROMI.rosto} />
