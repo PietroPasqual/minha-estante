@@ -1,16 +1,13 @@
 import { useRef } from "react";
-import { apoio, CHAMA, corDe, labaredas, pintarLabaredas, tingir } from "../lib/molduraViva";
+import { campoDeFogo, CHAMA, grade, pintarNiveis, rgbDe } from "../lib/molduraViva";
 import { useLacoDeMoldura } from "../hooks/useLacoDeMoldura";
 
 // ---------- A Chama viva: fogo desenhado num canvas ----------
 // A moldura Chama imita a "Fire" da loja de pontos da Steam: uma faixa
-// GROSSA de fogo de desenho animado em volta da foto, em três faixas de
-// cor (coral por fora, laranja, amarelo por dentro), de borda arredondada,
-// que ondula e engorda em calombos; no alto, línguas curtas sobem para
-// fora, e embaixo sobem para dentro do quadro, soltando bolinhas de fogo
-// e brasas. As medidas e as cores foram lidas na referência, na mesma
-// régua da Sombra, e moram em lib/molduraViva.js (CHAMA), com o motor —
-// o mesmo das labaredas da Sombra, sem as lascas afiadas.
+// grossa de fogo de desenho animado em volta da foto, em três faixas de
+// cor (coral por fora, laranja, amarelo no mais quente), com as lambidas
+// apontando para cima e gotas que se soltam e sobem. O desenho é o campo
+// de calor de lib/molduraViva.js (ver lá), com a receita CHAMA.
 //
 // O `MolduraArte` só monta este componente na moldura VIVA (o avatar do
 // perfil, o de um amigo, a amostra escolhida nas Configurações) e nunca
@@ -20,59 +17,49 @@ import { useLacoDeMoldura } from "../hooks/useLacoDeMoldura";
 /** Prepara a Chama num canvas e devolve o desenho de um quadro. */
 function criarChama(canvas) {
   const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  // Três máscaras, uma por faixa de cor — o fogo inteiro (coral), o meio
-  // (laranja) e o núcleo (amarelo), cada uma o corpo mais fino (ver
-  // CHAMA.mascaras) — e a tela de apoio para as cópias tingidas.
-  const tudo = document.createElement("canvas");
-  const ux = tudo.getContext("2d");
-  const meio = document.createElement("canvas");
-  const mx = meio.getContext("2d");
-  const nucleo = document.createElement("canvas");
-  const nx = nucleo.getContext("2d");
-  const tinta = document.createElement("canvas");
-  if (!ux || !mx || !nx) return null;
-  const quadro = labaredas(CHAMA.receita);
-  let cores = { borda: "#000", corpo: "#000", miolo: "#000" };
+  const tela = document.createElement("canvas");
+  const tx = tela.getContext("2d");
+  if (!ctx || !tx) return null;
+  const pixel = document.createElement("canvas");
+  pixel.width = pixel.height = 1;
+  const calor = campoDeFogo(CHAMA.campo);
+  let niveis = null;
   let leuCoresEm = -Infinity;
+  let img = null;
+  let pose = -1;
+  let larguraAntes = 0;
 
   return ({ t, ms, W, H, k }) => {
-    for (const c of [tudo, meio, nucleo, tinta]) apoio(W, H, c);
+    // A "Fire" é animação de desenho: 5 poses de 110 ms que se repetem, o
+    // fogo "fervendo" aos saltos, e não deslizando. Aqui o fogo também
+    // anda aos saltos de 110 ms — entre um e outro, o quadro fica — e
+    // cada salto mistura um passo do tempo com uma de cinco poses.
+    const agora = Math.floor(t / CHAMA.salto);
+    if (agora === pose && W === larguraAntes) return;
+    pose = agora;
+    larguraAntes = W;
+    const tempo = agora * CHAMA.salto + (agora % 5) * 0.9;
     // relidas a cada segundo, para acompanhar tema e cor escolhida
     if (ms - leuCoresEm > 1000) {
-      cores = {
-        borda: corDe(canvas, CHAMA.cores.borda),
-        corpo: corDe(canvas, CHAMA.cores.corpo),
-        miolo: corDe(canvas, CHAMA.cores.miolo),
-      };
+      niveis = CHAMA.niveis.map(({ limite, cor }) => ({ limite, cor: rgbDe(canvas, cor, pixel) }));
       leuCoresEm = ms;
     }
-    const X = (u) => (u + 25) * k;
-    const Y = (v) => (v + 25) * k;
-    const geo = quadro(t);
-    for (const c of [ux, mx, nx]) c.clearRect(0, 0, W, H);
-    pintarLabaredas(ux, geo, { X, Y, k, linha: CHAMA.linha });
-    pintarLabaredas(mx, geo, { X, Y, k, ...CHAMA.mascaras.meio });
-    pintarLabaredas(nx, geo, { X, Y, k, ...CHAMA.mascaras.nucleo });
-
-    // ---------- a composição ----------
-    // De trás para a frente: um brilho quente curto, o coral por fora (o
-    // fogo inteiro, um pouco engrossado), o laranja e o amarelo por
-    // dentro. Borrões pequenos: a borda da referência é definida, e
-    // borrar mais deixava o fogo com cara de neon.
+    // O fogo é pintado numa tela de até 300 px e esticado: o calor vem de
+    // uma grade de uma unidade, e pintar mais pixels só custaria tempo.
+    const esc = Math.min(1, 300 / W);
+    const lado = Math.max(1, Math.round(W * esc));
+    if (tela.width !== lado || !img) {
+      tela.width = tela.height = lado;
+      img = tx.createImageData(lado, lado);
+    }
+    calor.avancar(agora * CHAMA.salto);
+    pintarNiveis(img, grade(calor, tempo, 1), k * esc, niveis, 0.07);
+    tx.putImageData(img, 0, 0);
+    // a beirada macia da referência, que é quase um brilho
     ctx.clearRect(0, 0, W, H);
-    ctx.save();
-    ctx.filter = `blur(${2.4 * k}px)`;
-    ctx.globalAlpha = 0.15;
-    ctx.drawImage(tingir(tinta, tudo, cores.borda, 1.2, k), 0, 0);
-    ctx.globalAlpha = 1;
-    ctx.filter = `blur(${0.35 * k}px)`;
-    ctx.drawImage(tingir(tinta, tudo, cores.borda, 0.5, k), 0, 0);
-    ctx.filter = `blur(${0.4 * k}px)`;
-    ctx.drawImage(tingir(tinta, meio, cores.corpo, 0, k), 0, 0);
     ctx.filter = `blur(${0.45 * k}px)`;
-    ctx.drawImage(tingir(tinta, nucleo, cores.miolo, 0, k), 0, 0);
-    ctx.restore();
+    ctx.drawImage(tela, 0, 0, W, H);
+    ctx.filter = "none";
   };
 }
 
