@@ -4,7 +4,7 @@ import * as perfilService from "../../../services/perfilService";
 import { useObrasAtivas } from "../../../hooks/useObrasAtivas";
 import { calcularStats } from "../../../lib/conquistas";
 import {
-  MOLDURAS,
+  moldurasNaGrade,
   molduraEmUso,
   molduraLiberada,
   progressoDaMoldura,
@@ -17,7 +17,8 @@ import { PALETA_PERFIL, classeDeAcento, estiloDeAcento } from "../../../lib/pale
 // ---------- A grade de molduras ----------
 // Irmã da paleta de cores, e com uma diferença que é o ponto: a cor está
 // aberta desde o primeiro dia; a moldura se GANHA. Por isso esta grade
-// mostra as dez, e não só as liberadas.
+// mostra todas, e não só as liberadas. (Menos as de presente, como a
+// Soneca: essas só aparecem para quem as ganhou — ver `moldurasNaGrade`.)
 //
 // ---------- por que a trancada aparece ----------
 // Esconder o que não se tem faz a grade parecer completa e some com o
@@ -27,6 +28,15 @@ import { PALETA_PERFIL, classeDeAcento, estiloDeAcento } from "../../../lib/pale
 // O botão trancado é `disabled`, e não um botão que avisa ao clicar: um
 // alvo que aceita o clique e responde "você não pode" gasta o gesto de
 // quem já viu o cadeado.
+
+// As molduras que chegaram depois da instalação, cada uma com o arquivo
+// pequeno que abre a lista do banco para ela. Os dois trazem a lista
+// inteira, então qualquer um serve para quem não rodou nenhum.
+const MIGRACAO_DA_MOLDURA = {
+  soneca: "moldura-soneca.sql",
+  arvore: "moldura-arvore.sql",
+};
+
 export default function MolduraCard() {
   const { user, perfil, setPerfil, mostrarToast, leituras, moldurasCedidas } = useCampos(
     "user",
@@ -39,7 +49,7 @@ export default function MolduraCard() {
   const obras = useObrasAtivas();
   const [salvando, setSalvando] = useState(false);
 
-  const stats = calcularStats(obras, leituras);
+  const stats = calcularStats(obras, { leituras });
   const nome = user?.user_metadata?.display_name || perfil?.username || "Leitor";
   // O que ESTÁ guardado, e o que está VALENDO. Podem divergir: apagar
   // obras derruba "Colecionador" e com ele a Grade, e a escolha
@@ -63,18 +73,19 @@ export default function MolduraCard() {
       // cor recusa (23514) — e a mensagem aponta o arquivo certo.
       const corNova =
         String(e && e.code) === "23514" && /_cor(_destaque)?_valida/.test(String(e && e.message));
-      // A Árvore também: sem a migração dela, é o CHECK da MOLDURA que
-      // recusa, e o aviso aponta o arquivo pequeno — e não o
-      // perfil-fase-2.sql inteiro, que é o de quem não tem moldura nenhuma.
+      // A Soneca e a Árvore chegaram depois das outras dez: sem a migração
+      // de cada uma, é o CHECK da própria moldura que recusa, e o aviso
+      // aponta o arquivo pequeno dela — e não o perfil-fase-2.sql inteiro,
+      // que é o de quem não tem moldura nenhuma.
       const molduraNova =
-        String(e && e.code) === "23514" && /_moldura_valida/.test(String(e && e.message));
+        String(e && e.code) === "23514" && /perfis_moldura_valida/.test(String(e && e.message));
       const semColuna =
         String(e && e.code) === "42703" || /moldura|column/i.test(String(e && e.message));
       mostrarToast(
         corNova
           ? "Esta cor precisa da migração do banco (supabase/cores-preto-e-branco.sql)."
           : molduraNova
-            ? "Esta moldura precisa da migração do banco (supabase/moldura-arvore.sql)."
+            ? `Esta moldura precisa da migração do banco (supabase/${MIGRACAO_DA_MOLDURA[campos.moldura] || "moldura-arvore.sql"}).`
             : semColuna
               ? "A moldura precisa da migração do banco (supabase/perfil-fase-2.sql)."
               : "Não foi possível salvar a moldura."
@@ -111,7 +122,7 @@ export default function MolduraCard() {
       </p>
 
       <div className="molduras-grade" role="group" aria-labelledby="g-moldura">
-        {MOLDURAS.map((m) => {
+        {moldurasNaGrade(moldurasCedidas).map((m) => {
           const liberada = molduraLiberada(m, stats, leituras, moldurasCedidas);
           const escolhida = emUso === m.id;
           const p = liberada ? null : progressoDaMoldura(m, stats, leituras);

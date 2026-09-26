@@ -83,8 +83,9 @@ beforeEach(() => {
 
 // ---------- sair dos outros aparelhos ----------
 // O escopo é a decisão inteira desta função: `"global"` derrubaria a
-// sessão de quem pediu também, e um `signOut()` sem escopo é local — a
-// pessoa acharia que derrubou os outros e não teria derrubado nada.
+// sessão de quem pediu também, e `"local"` só a dela — a pessoa acharia
+// que derrubou os outros e não teria derrubado nada. (Sem escopo, o
+// Supabase usa `"global"`: ver o `logout` do authService.)
 describe("sairDosOutrosAparelhos", () => {
   it("pede ao Auth o escopo `others`, e só ele", async () => {
     await sairDosOutrosAparelhos();

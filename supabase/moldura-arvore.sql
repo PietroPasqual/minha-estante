@@ -12,6 +12,13 @@
 -- Pode rodar mais de uma vez: `create or replace` troca só o corpo, e as
 -- permissões da função (quem pode executá-la) ficam as de antes. Nenhuma
 -- linha existente fica inválida — a lista só ganhou um valor.
+--
+-- ---------- a lista INTEIRA, com a Soneca ----------
+-- A Soneca (`moldura-soneca.sql`) chegou ao mesmo tempo, e as duas
+-- trocam a MESMA lista. Na primeira versão, cada arquivo trazia só a
+-- sua: rodados os dois, o último apagava a moldura do outro — foi o que
+-- aconteceu no banco de produção em 26/09, que ficou sem a Árvore. Agora
+-- os dois trazem as doze, e a ordem em que rodam não importa.
 
 create or replace function public.moldura_valida(id text)
 returns boolean
@@ -29,9 +36,11 @@ as $$
     'chama',
     'orelhas',
     'sombra',
+    'soneca',
     'arvore'
   )
 $$;
 
--- Confira, se quiser (as duas têm de dar true):
---   select public.moldura_valida('arvore'), public.moldura_valida('sombra');
+-- Confira, se quiser (as três têm de dar true):
+--   select public.moldura_valida('arvore'), public.moldura_valida('soneca'),
+--          public.moldura_valida('sombra');

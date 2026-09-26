@@ -53,6 +53,19 @@ export const MOLDURAS = [
   // primeiro as sóbrias.
   { id: "orelhas", nome: "Orelhas", requisito: { conquista: "coruja" } },
   { id: "sombra", nome: "Sombra", requisito: { conquista: "imortal" } },
+  // ---------- a que só se ganha de presente ----------
+  // O dono mandou a moldura de dormir do Steam (o céu de lua e estrelas,
+  // com quem dorme no canto) e pediu a Kuromi dormindo nela, no
+  // quentinho. A Kuromi é personagem registrada da Sanrio, e ele a quer
+  // só para si: a Soneca não se ganha por conquista nem por sequência,
+  // só por cortesia do painel (`molduras-cedidas.sql`), e não aparece na
+  // grade de quem não a tem.
+  //
+  // E quem dorme nela depende de quem OLHA (ver "o quarto" em
+  // MolduraArte.jsx): quem tem a cortesia vê a Kuromi, e todo o resto vê
+  // um diabrete original. O id é neutro de propósito — é o que o banco
+  // guarda e o que a API devolve a quem visita.
+  { id: "soneca", nome: "Soneca", requisito: { cortesia: true } },
   // ---------- a árvore ----------
   // Pedida depois, com o "Cherry Blossoms" da Steam e a foto de uma árvore
   // soltando folhas ao vento como referência. Pede um mês de estante: é a
@@ -90,7 +103,9 @@ export const molduraPorId = (id) => MOLDURAS.find((m) => m.id === id) || null;
  */
 export function molduraLiberada(moldura, stats, leituras, cedidas) {
   if (Array.isArray(cedidas) && cedidas.includes(moldura.id)) return true;
-  const { conquista, streak } = moldura.requisito;
+  const { conquista, streak, cortesia } = moldura.requisito;
+  // A que só vem de presente não tem outro caminho.
+  if (cortesia) return false;
   if (conquista) {
     const c = conquistaPorId(conquista);
     // Conquista que não existe mais: a moldura fica TRANCADA, e não
@@ -109,6 +124,19 @@ export function molduraLiberada(moldura, stats, leituras, cedidas) {
   if (streak) return melhorStreak(leituras || []) >= streak;
   return false;
 }
+
+/**
+ * As molduras que a grade de escolha mostra a ESTA pessoa: todas as que
+ * se ganham (liberadas ou trancadas, porque a trancada é o convite), e as
+ * de cortesia só para quem as ganhou. Uma moldura de presente trancada
+ * na grade seria um convite para algo que não há como conquistar.
+ *
+ * @param {string[]|null|undefined} [cedidas]
+ */
+export const moldurasNaGrade = (cedidas) =>
+  MOLDURAS.filter(
+    (m) => !m.requisito.cortesia || (Array.isArray(cedidas) && cedidas.includes(m.id))
+  );
 
 /**
  * Os ids que ESTA pessoa pode usar agora, na ordem do catálogo (do mais
@@ -178,7 +206,8 @@ export function progressoDaMoldura(moldura, stats, leituras) {
  * @param {(typeof MOLDURAS)[number]} moldura
  */
 export function requisitoEmTexto(moldura) {
-  const { conquista, streak } = moldura.requisito;
+  const { conquista, streak, cortesia } = moldura.requisito;
+  if (cortesia) return "Só de presente";
   if (streak) return `${streak} dias seguidos de leitura`;
   const c = conquistaPorId(conquista);
   return c ? `Conquista: ${c.nome}` : "Requisito indisponível";

@@ -33,7 +33,7 @@ export default function InsigniasCard() {
   const obras = useObrasAtivas();
   const [salvando, setSalvando] = useState(false);
 
-  const stats = calcularStats(obras, leituras);
+  const stats = calcularStats(obras, { leituras });
   const guardadas = (perfil && perfil.insignias) || [];
   // O que ESTÁ valendo. Pode ser menos que o guardado: apagar obras
   // derruba "Colecionador" e a insígnia dele some da tela sem sumir do

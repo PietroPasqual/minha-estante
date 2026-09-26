@@ -453,22 +453,64 @@ export async function buscarViaMangaUpdates(nome) {
 // Uma requisição serve aos DOIS usos: a função devolve o detalhe da
 // obra mais relevante e, junto, a lista de cinco resultados da busca —
 // que é o que a lista de sugestões precisa.
+//
+// ---------- "não pude perguntar" NÃO é "não tem" ----------
+// Os dois voltavam `null`, e `null` aqui faz série, dorama e filme
+// caírem para o AniList — um catálogo de ANIME. Em 24/09 a função
+// respondeu 401 no Firefox de um amigo do dono (relógio atrasado, ver
+// lib/sessaoRecusada.js), e "Mr. Robot" virou um anime de 2025 com o
+// mesmo nome: sinopse em inglês, "1 ep. · finalizada", e o formulário
+// preenchido com a contagem dele. Pior, a resposta errada foi para o
+// cache do aparelho como se fosse a certa.
+//
+// Agora a falha LANÇA. Quem chama já trata exceção como "as bases não
+// responderam" (formulário, busca do catálogo, os lotes de conferência),
+// e o `comCache` não guarda o que lançou.
+//
+// Continuam `null`, e continuam caindo para o AniList como antes: o TMDB
+// respondeu e não achou (`vazio`), a chave não está cadastrada
+// (`semChave`), a função não foi publicada (404) e o pedido recusado por
+// ser curto ou grande demais (400, 413) — nos três últimos, perguntar de
+// novo daria na mesma.
+export class CatalogoIndisponivel extends Error {
+  /** @param {string} fonte @param {number} [status] */
+  constructor(fonte, status = 0) {
+    super(`${fonte} indisponível${status ? ` (${status})` : ""}`);
+    this.name = "CatalogoIndisponivel";
+    this.fonte = fonte;
+    this.status = status;
+  }
+}
+
+const NAO_ADIANTA_REPETIR = [400, 404, 413];
+
 /**
  * @param {string} nome
  * @param {string} tipo
  */
 async function tmdbBruto(nome, tipo) {
+  /** @type {{ data: any, error: any }} */
+  let resposta;
   try {
-    const { data, error } = await sb.functions.invoke("buscar-tmdb", { body: { nome, tipo } });
-    if (error || !data || data.erro || data.vazio) return null;
-    // função publicada mas sem a chave cadastrada: não é erro, é fonte
-    // não configurada. O app segue com o AniList, como antes.
-    if (data.semChave) return null;
-    if (data.limite) return null;
-    return data;
+    resposta = await sb.functions.invoke("buscar-tmdb", { body: { nome, tipo } });
   } catch (e) {
-    return null; // função ausente ou fora do ar: as outras fontes seguem
+    throw new CatalogoIndisponivel("tmdb");
   }
+  const { data, error } = resposta;
+  if (error) {
+    // `context` é a resposta HTTP no erro de status; na queda de rede
+    // ele é outra coisa, sem `status` — e aí é falha também.
+    const status =
+      error.context && typeof error.context.status === "number" ? error.context.status : 0;
+    if (NAO_ADIANTA_REPETIR.includes(status)) return null;
+    throw new CatalogoIndisponivel("tmdb", status);
+  }
+  if (!data || data.vazio) return null;
+  // função publicada mas sem a chave cadastrada: não é erro, é fonte
+  // não configurada. O app segue com o AniList, como antes.
+  if (data.semChave) return null;
+  if (data.limite || data.erro) throw new CatalogoIndisponivel("tmdb");
+  return data;
 }
 
 /**

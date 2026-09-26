@@ -186,14 +186,16 @@ function baixar(arquivo) {
 
 /** @param {{ ano: number }} props */
 export default function RetrospectivaModal({ ano }) {
-  const { obras, perfil, user, leituras, mostrarToast, fecharRetrospectiva } = useCampos(
-    "obras",
-    "perfil",
-    "user",
-    "leituras",
-    "mostrarToast",
-    "fecharRetrospectiva"
-  );
+  const { obras, perfil, user, leituras, mostrarToast, fecharRetrospectiva, moldurasCedidas } =
+    useCampos(
+      "obras",
+      "perfil",
+      "user",
+      "leituras",
+      "mostrarToast",
+      "fecharRetrospectiva",
+      "moldurasCedidas"
+    );
   const { numeros } = useEstatisticas(user && user.id);
 
   // ---------- a resposta carrega DE QUE ANO ela é ----------
@@ -317,7 +319,7 @@ export default function RetrospectivaModal({ ano }) {
     return () => no.removeEventListener("keydown", aoTeclar);
   }, [quantas]);
 
-  const stats = useMemo(() => calcularStats(obras, leituras), [obras, leituras]);
+  const stats = useMemo(() => calcularStats(obras, { leituras }), [obras, leituras]);
   const acento = perfil && perfil.cor_destaque;
 
   // ---------- a cor precisa ser declarada AQUI ----------
@@ -350,7 +352,7 @@ export default function RetrospectivaModal({ ano }) {
             classe="retro-avatar"
             url={perfil && perfil.avatar_url}
             nome={nome}
-            moldura={molduraEmUso(perfil && perfil.moldura, stats, leituras)}
+            moldura={molduraEmUso(perfil && perfil.moldura, stats, leituras, moldurasCedidas)}
             corMoldura={perfil && perfil.moldura_cor}
             cor={acento}
           />

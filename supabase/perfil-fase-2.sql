@@ -153,6 +153,7 @@ as $$
     'chama',
     'orelhas',
     'sombra',
+    'soneca',
     'arvore'
   )
 $$;

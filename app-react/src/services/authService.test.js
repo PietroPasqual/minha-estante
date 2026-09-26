@@ -11,7 +11,7 @@ const auth = vi.hoisted(() => ({
 vi.mock("../lib/supabase", () => ({ sb: { auth } }));
 vi.mock("../lib/cache", () => ({ limparCache: vi.fn(), limparDadosDaConta: vi.fn() }));
 
-import { cadastrar, reenviarConfirmacao, recuperarSenha } from "./authService";
+import { cadastrar, logout, reenviarConfirmacao, recuperarSenha } from "./authService";
 
 // ---------- o que sai para o Supabase Auth ----------
 // O app não guarda senha nem sessão: quem cuida das duas é o Supabase
@@ -75,5 +75,24 @@ describe("recuperar a senha", () => {
     expect(auth.resetPasswordForEmail).toHaveBeenCalledWith("ana@x.com", {
       redirectTo: window.location.origin + "/app/",
     });
+  });
+});
+
+// ---------- sair é sair DESTE aparelho ----------
+// `signOut()` sem escopo é `global` no Supabase, e derrubava a sessão de
+// todos os aparelhos da conta a cada "Sair". Em 24/09 o dono saiu no
+// computador e o celular teve de entrar de novo, sem a estante guardada.
+// Derrubar os outros é o botão próprio (`sairDosOutrosAparelhos`).
+describe("logout", () => {
+  it("encerra só a sessão deste aparelho", async () => {
+    auth.signOut.mockResolvedValue({ error: null });
+    await logout();
+    expect(auth.signOut).toHaveBeenCalledTimes(1);
+    expect(auth.signOut.mock.calls[0][0]).toEqual({ scope: "local" });
+  });
+
+  it("um erro do Auth sobe, em vez de virar saída silenciosa", async () => {
+    auth.signOut.mockResolvedValue({ error: new Error("network") });
+    await expect(logout()).rejects.toThrow("network");
   });
 });

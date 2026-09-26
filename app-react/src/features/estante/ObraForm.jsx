@@ -221,6 +221,7 @@ export default function ObraForm() {
     buscando: buscandoSug,
     espera: esperaSug,
     vazio: semSugestao,
+    falhou: sugestaoFalhou,
     limpar: limparSugestoes,
   } = useSugestoes(nome, !edit || vinculando, tipo);
 
@@ -963,6 +964,18 @@ export default function ObraForm() {
               Vincular ao catálogo
             </button>
           ))}
+        {/* ---------- a busca não respondeu ----------
+            Série, dorama e filme já não caem para o catálogo de anime
+            quando o TMDB falha (ver `tmdbBruto`): sem esta linha, a
+            lista simplesmente não aparecia, e a pessoa não saberia se
+            a obra falta ou se a busca parou. Depois da pausa, pelo
+            mesmo motivo do "não achei" logo abaixo. */}
+        {!buscandoSug && !esperaSug && sugestaoFalhou && sugestoes.length === 0 && (
+          <div className="fetch-hint">
+            Não foi possível buscar agora. Tente de novo em instantes — ou preencha à mão, que
+            funciona igual.
+          </div>
+        )}
         {!buscandoSug && !esperaSug && semSugestao && (
           <div className="fetch-hint">
             Não achei &quot;{nome.trim()}&quot; no catálogo. Dá para preencher à mão — funciona

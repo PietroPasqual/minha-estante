@@ -37,6 +37,14 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
   // desligado por todo o resto.
   const [vazio, setVazio] = useState(false);
 
+  // ---------- e "o catálogo não respondeu" também é estado próprio ----------
+  // A falha já não virava "nenhuma obra encontrada" (ver o `catch`), mas
+  // também não dizia nada: a lista só não aparecia. Desde que a falha do
+  // TMDB deixou de cair para o AniList (ver `tmdbBruto`), ela precisa
+  // aparecer — senão série e filme ficam mudos justamente quando a busca
+  // parou de mentir.
+  const [falhou, setFalhou] = useState(false);
+
   // A escolha que a pessoa ACABOU de fazer na lista: título E tipo. Não é
   // estado porque não desenha nada — é só memória de "esta pergunta já foi
   // respondida"; ver `limpar`, no fim do arquivo.
@@ -52,6 +60,7 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
       setSugestoes([]);
       setBuscando(false);
       setVazio(false);
+      setFalhou(false);
       return;
     }
     // O nome E o tipo são exatamente o que a pessoa escolheu: não há o
@@ -62,11 +71,13 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
       setSugestoes([]);
       setBuscando(false);
       setVazio(false);
+      setFalhou(false);
       return;
     }
     let vivo = true;
     setBuscando(true);
     setVazio(false);
+    setFalhou(false);
     const t = setTimeout(() => {
       buscarSugestoes(nome, tipo)
         .then((r) => {
@@ -78,7 +89,11 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
         // A falha NÃO liga o `vazio`: "o catálogo não respondeu" é outra
         // coisa de "o catálogo não tem". Dizer "nenhuma obra encontrada"
         // quando a rede caiu manda a pessoa preencher à mão sem motivo.
-        .catch(() => vivo && setSugestoes([]))
+        .catch(() => {
+          if (!vivo) return;
+          setSugestoes([]);
+          setFalhou(true);
+        })
         .finally(() => {
           if (!vivo) return;
           setBuscando(false);
@@ -127,5 +142,5 @@ export function useSugestoes(nome, ativo = true, tipo = "manga") {
     // linha que faz a suíte parecer mais forte do que é.
   };
 
-  return { sugestoes, buscando, espera, vazio, limpar };
+  return { sugestoes, buscando, espera, vazio, falhou, limpar };
 }

@@ -79,7 +79,15 @@ export async function logout() {
   // — tema, modo de visualização, ordenação — continuam.
   limparCache();
   limparDadosDaConta();
-  const { error } = await sb.auth.signOut();
+  // ---------- `local`, escrito: o padrão do Supabase é `global` ----------
+  // `signOut()` sem escopo encerra TODAS as sessões da conta. O app
+  // sempre quis sair só deste aparelho (derrubar os outros é o botão
+  // próprio, `sairDosOutrosAparelhos`), mas sem o escopo escrito cada
+  // "Sair" derrubava os outros. Em 24/09 o dono saiu da conta no
+  // computador às 16:50 e, à tarde, o celular teve de entrar de novo e
+  // abriu sem a estante guardada. `local` ainda revoga no servidor a
+  // sessão deste aparelho.
+  const { error } = await sb.auth.signOut({ scope: "local" });
   if (error) throw error;
 }
 
