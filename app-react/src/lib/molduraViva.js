@@ -411,14 +411,12 @@ export function rgbDe(el, expressao, pixel) {
 // Aqui, e não no componente, porque o SVG parado do MolduraArte desenha o
 // mesmo fogo: as duas pontas leem a mesma receita.
 //
-// As cores são RELATIVAS às do app, sem nada escrito à mão. Na Chama, a
-// beirada é o acento da pessoa com claridade e croma fixos (o matiz um
-// pouco girado para o laranja), o corpo é a mistura dela com o ouro e o
-// miolo é o ouro: com o vermelho padrão, os tons medidos na "Fire". O
-// croma acompanha o do acento (`min(c * 3, ...)`): no Preto e no Branco,
-// quase cinza, o fogo sai dourado. Na Sombra, o violeta vem do matiz do
-// roxo do app, com claridade e croma fixos (o mesmo nos dois temas), e o
-// preto é quase preto, puxado para o roxo.
+// As cores são RELATIVAS às do app, sem nada escrito à mão, mas FIXAS:
+// o fogo tem a cor das referências, qualquer que seja a cor escolhida
+// para a moldura. Na Chama, as três faixas saem do ouro do app, com a
+// claridade, o croma e o giro de matiz medidos na "Fire"; na Sombra, o
+// violeta sai do roxo do app, e o preto é quase preto, puxado para o
+// roxo. A cor da pessoa entra de leve, no brilho em volta das duas.
 const ACENTO = "var(--acento-moldura, var(--acento))";
 
 export const CHAMA = {
@@ -442,17 +440,17 @@ export const CHAMA = {
     cantos: 0.5,
     pontaNosCantos: 0.9,
   },
+  // As cores medidas na "Fire" — coral por fora, laranja, amarelo — tiradas
+  // do ouro do app, e FIXAS: a Fire é sempre laranja. Antes elas saíam da
+  // cor escolhida para a moldura, e com o violeta do dono a Chama virava
+  // um fogo rosa e amarelo que não lembrava a referência em nada.
   niveis: [
-    { limite: 0, cor: `oklch(from ${ACENTO} 0.69 min(c * 3, 0.19) calc(h + 10))` },
-    {
-      limite: 0.45,
-      cor: `color-mix(in oklch, oklch(from ${ACENTO} 0.7 min(c * 3, 0.19) calc(h + 10)) 70%, oklch(from var(--gold) 0.84 0.16 h))`,
-    },
-    {
-      limite: 0.7,
-      cor: `color-mix(in oklch, oklch(from var(--gold) 0.88 0.17 calc(h + 5)) 92%, oklch(from ${ACENTO} 0.72 0.2 h))`,
-    },
+    { limite: 0, cor: "oklch(from var(--gold) 0.695 0.19 calc(h - 38))" },
+    { limite: 0.45, cor: "oklch(from var(--gold) 0.752 0.17 calc(h - 23))" },
+    { limite: 0.7, cor: "oklch(from var(--gold) 0.847 0.166 calc(h + 6))" },
   ],
+  // a cor da pessoa entra de leve, no brilho em volta
+  brilho: `color-mix(in oklch, oklch(from var(--gold) 0.695 0.19 calc(h - 38)) 75%, ${ACENTO})`,
 };
 
 export const SOMBRA = {

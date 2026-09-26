@@ -1217,7 +1217,17 @@ const ARTE = {
         <filter id={idFiltro} x="-30%" y="-30%" width="160%" height="160%">
           <feGaussianBlur stdDeviation="0.45" />
         </filter>
+        <filter id={`${idFiltro}-brilho`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2.2" />
+        </filter>
       </defs>
+      <path
+        d={parada(FOGO_DA_CHAMA)[0]}
+        fillRule="evenodd"
+        fill={FOGO_DA_CHAMA.brilho}
+        opacity="0.35"
+        filter={`url(#${idFiltro}-brilho)`}
+      />
       <g filter={`url(#${idFiltro})`} fillRule="evenodd">
         {parada(FOGO_DA_CHAMA).map((d, i) => (
           <path key={i} d={d} fill={FOGO_DA_CHAMA.niveis[i].cor} />

@@ -19,11 +19,14 @@ function criarChama(canvas) {
   const ctx = canvas.getContext("2d");
   const tela = document.createElement("canvas");
   const tx = tela.getContext("2d");
-  if (!ctx || !tx) return null;
+  const brilho = document.createElement("canvas");
+  const bx = brilho.getContext("2d");
+  if (!ctx || !tx || !bx) return null;
   const pixel = document.createElement("canvas");
   pixel.width = pixel.height = 1;
   const calor = campoDeFogo(CHAMA.campo);
   let niveis = null;
+  let corDoBrilho = "#000";
   let leuCoresEm = -Infinity;
   let img = null;
   let pose = -1;
@@ -42,6 +45,7 @@ function criarChama(canvas) {
     // relidas a cada segundo, para acompanhar tema e cor escolhida
     if (ms - leuCoresEm > 1000) {
       niveis = CHAMA.niveis.map(({ limite, cor }) => ({ limite, cor: rgbDe(canvas, cor, pixel) }));
+      corDoBrilho = `rgb(${rgbDe(canvas, CHAMA.brilho, pixel).join(" ")})`;
       leuCoresEm = ms;
     }
     // O fogo é pintado numa tela de até 300 px e esticado: o calor vem de
@@ -49,17 +53,30 @@ function criarChama(canvas) {
     const esc = Math.min(1, 300 / W);
     const lado = Math.max(1, Math.round(W * esc));
     if (tela.width !== lado || !img) {
-      tela.width = tela.height = lado;
+      tela.width = tela.height = brilho.width = brilho.height = lado;
       img = tx.createImageData(lado, lado);
     }
     calor.avancar(agora * CHAMA.salto);
     pintarNiveis(img, grade(calor, tempo, 1), k * esc, niveis, 0.07);
     tx.putImageData(img, 0, 0);
-    // a beirada macia da referência, que é quase um brilho
+    // o brilho: a mesma forma, toda da cor do brilho, borrada por baixo
+    bx.globalCompositeOperation = "source-over";
+    bx.clearRect(0, 0, lado, lado);
+    bx.drawImage(tela, 0, 0);
+    bx.globalCompositeOperation = "source-in";
+    bx.fillStyle = corDoBrilho;
+    bx.fillRect(0, 0, lado, lado);
+
     ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.filter = `blur(${2.2 * k}px)`;
+    ctx.globalAlpha = 0.35;
+    ctx.drawImage(brilho, 0, 0, W, H);
+    // a beirada macia da referência, que é quase um brilho
     ctx.filter = `blur(${0.45 * k}px)`;
+    ctx.globalAlpha = 1;
     ctx.drawImage(tela, 0, 0, W, H);
-    ctx.filter = "none";
+    ctx.restore();
   };
 }
 
