@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { lazy, Suspense, useId } from "react";
+import { useStore } from "../store/useStore";
 import MolduraChamaViva from "./MolduraChamaViva";
 import MolduraSombraViva from "./MolduraSombraViva";
 import {
@@ -8,6 +9,11 @@ import {
   grade,
   SOMBRA as FOGO_DA_SOMBRA,
 } from "../lib/molduraViva";
+
+// A Kuromi da Soneca desce à parte, e só para quem tem a cortesia — ver
+// CabecaDePresente.jsx.
+const CabecaDePresente = lazy(() => import("./CabecaDePresente"));
+
 // ---------- O desenho das molduras ----------
 // Elas nasceram em CSS puro — degradê e sombra —, e isso tem um teto que
 // as fotos do dono encontraram: CSS desenha bem três coisas, linha reta,
@@ -760,6 +766,812 @@ const parada = (receita) => {
   return paradas.get(receita);
 };
 
+// ---------- o quarto (Soneca) ----------
+// Referência: UMA imagem só, a moldura de dormir das liquidações da
+// própria Steam (a da menina de cabelo rosa que dorme com a gata malhada)
+// — o dono pediu que tudo saísse dela, do zero: o céu, a cama, a pose.
+// As versões anteriores misturavam ideias nossas (caveiras no céu,
+// banheira, casulo) e ele achou ruins.
+//
+// ---------- medida, e não copiada de olho ----------
+// A referência tem 224 px e fundo transparente, e o avatar dela é o
+// quadrado de 20 a 204 (184 px — a moldura da Steam é 1,217 vez o
+// avatar). Cada peça foi separada por componente conexo e medida: centro,
+// caixa e cor. A conta que leva da referência para cá é
+// `(px - 20) / 1.84`, e é por isso que os números abaixo têm casas
+// decimais esquisitas: são a referência, no quadrado 0–100 da foto.
+//
+// ---------- o que ela tem ----------
+//   o céu    lua crescente creme no canto de cima à esquerda; estrelas de
+//            cinco pontas gordas e de ponta redonda — azuis, amarelas e
+//            rosa (duas rosa grandes: no canto de cima à direita e no meio
+//            da esquerda); cruzinhas gordas azuis e rosa, várias quase em
+//            X; um brilho de quatro pontas (✦) azul à esquerda;
+//            florzinhas amarelas de seis pétalas. SEM contorno preto: cada
+//            peça tem a borda da própria cor, mais forte, e as estrelas e
+//            a lua um fio claro por dentro dela (ver "o traço do céu")
+//   a cama   no canto de baixo à direita, um pufe grosso visto pela
+//            quina: o tampo fofo, as duas faces da frente com a costura
+//            no meio, o contorno azul-marinho e a luz da lua na borda da
+//            esquerda; atrás, um travesseiro grande e claro, de pontas
+//            franzidas
+//   a pose   a cabeça deitada no travesseiro, inclinada, e o corpo dentro
+//            do pufe — ele cobre até o queixo
+//   o Zzz    dois Z magenta de borda branca, subindo à direita da cabeça
+//   o adesivo  o quarto inteiro tem uma borda branca em volta
+//
+// A gata da referência ficou de fora, a pedido do dono.
+//
+// ---------- quem dorme depende de quem olha ----------
+// A Kuromi é personagem registrada da Sanrio, e o dono a quer só para
+// si. Então a moldura tem id neutro (`soneca`, que é o que o banco guarda
+// e o que a API devolve), só se ganha por cortesia do painel, e a cabeça
+// no travesseiro muda com quem OLHA: quem tem a cortesia vê a Kuromi
+// (CabecaDePresente.jsx, baixada à parte); todo o resto — amigos, feed,
+// link público, quem saiu da conta — vê o diabrete, um personagem
+// original: cabeça redonda, dois chifrinhos, orelha pontuda de elfo, o
+// dentinho de fora.
+//
+// ---------- as cores: as da referência, com o azul da pessoa ----------
+// O azul da referência (as estrelas e cruzinhas azuis, a cama e o
+// travesseiro) é o MATIZ do acento, na claridade pastel que a referência
+// tem: `oklch(from acento <claridade medida> min(c, <croma medido>) h)`.
+// Com Anil ou Oceano sai o azul dela; com Carmim, a mesma cena em
+// vermelho pastel; com Preto ou Branco, cinza. O rosa, o magenta, o
+// amarelo e o creme são os valores medidos, escritos a partir do roxo e
+// do ouro do app (nenhuma cor à mão) — girando o matiz, como a Sombra faz
+// com o violeta. A personagem tem as cores dela: uma Kuromi de capuz
+// verde não é a Kuromi.
+const COR_DO_QUARTO = {
+  acento: A,
+  // o céu — medidos na referência, em OKLCH
+  azul: `oklch(from ${A} 0.69 min(c, 0.151) h)`,
+  rosa: "oklch(from var(--purple) 0.84 0.124 calc(h + 28))",
+  rosaBorda: "oklch(from var(--purple) 0.71 0.19 calc(h + 29))",
+  rosaBrilho: "oklch(from var(--purple) 0.8 0.113 calc(h + 28))",
+  amarelo: "oklch(from var(--gold) 0.97 0.08 calc(h + 25))",
+  amareloBorda: "oklch(from var(--gold) 0.89 0.1 calc(h + 11))",
+  // o fio claro por dentro da borda das estrelas e da lua (ver "o traço
+  // do céu"): o recheio mais claro e menos saturado
+  azulFio: `oklch(from ${A} 0.8 min(c, 0.1) h)`,
+  rosaFio: "oklch(from var(--purple) 0.91 0.08 calc(h + 28))",
+  amareloFio: "oklch(from var(--gold) 0.985 0.055 calc(h + 25))",
+  azulBorda: `oklch(from ${A} 0.63 min(c, 0.155) h)`,
+  // a borda das cruzinhas rosa: entre o recheio delas e a borda da estrela
+  rosaMeio: "oklch(from var(--purple) 0.75 0.16 calc(h + 28))",
+  magenta: "oklch(from var(--purple) 0.66 0.235 calc(h + 24))",
+  // a cama e o travesseiro, no matiz da pessoa
+  tampo: `oklch(from ${A} 0.68 min(c, 0.133) h)`,
+  frenteClara: `oklch(from ${A} 0.745 min(c, 0.121) h)`,
+  frenteEscura: `oklch(from ${A} 0.62 min(c, 0.139) h)`,
+  // a costura da cama e o contorno do travesseiro: azul médio
+  costura: `oklch(from ${A} 0.56 min(c, 0.1) h)`,
+  // a tinta do traço: UMA só para a cama, o travesseiro e quem dorme —
+  // ver "o traço do quarto"
+  tinta: `oklch(from ${A} 0.35 min(c, 0.1) h)`,
+  travesseiro: `oklch(from ${A} 0.767 min(c, 0.1) h)`,
+  sombraNoTravesseiro: `oklch(from ${A} 0.68 min(c, 0.1) h)`,
+  // a luz da lua na borda da cama e do travesseiro
+  luar: "oklch(from var(--gold) 0.97 0.075 calc(h + 33))",
+  // quem dorme: o preto do capuz (e dos chifres) puxado para o roxo do
+  // app, e uma tinta mais escura que a da cama para o contorno dele, que
+  // senão sumiria no preto
+  capuz: "oklch(from var(--purple) 0.36 0.03 h)",
+  tintaEscura: "oklch(from var(--purple) 0.22 0.04 h)",
+  // o brilho do capuz e das bolinhas da Kuromi: um cinza claro, que no
+  // capuz lê como luz batendo no tecido
+  brilhoDoCapuz: "oklch(from var(--purple) 0.68 0.035 h)",
+  // a borda do capuz em volta do rosto: entre o preto e o brilho
+  bordaDoCapuz: "oklch(from var(--purple) 0.5 0.035 h)",
+  // e a sombra dele, do lado longe da lua, e a luz da lua na borda
+  sombraDoCapuz: "oklch(from var(--purple) 0.27 0.03 h)",
+  luarNoCapuz:
+    "color-mix(in oklch, oklch(from var(--gold) 0.97 0.075 calc(h + 33)) 30%, oklch(from var(--purple) 0.5 0.03 h))",
+  // a sombra que o capuz (ou o chifre) faz no rosto: lilás bem claro
+  sombraNoRosto: "oklch(from var(--purple) 0.9 0.035 h)",
+  // o rosa da caveira da Kuromi, das bochechas e do nariz
+  rosaDoRosto: "oklch(from var(--purple) 0.78 0.13 calc(h + 56))",
+  // a pele do diabrete: rosa-lilás bem claro, com a sombra e o luar dela
+  pele: "oklch(from var(--purple) 0.88 0.07 calc(h + 40))",
+  sombraDaPele: "oklch(from var(--purple) 0.8 0.095 calc(h + 40))",
+  luarNaPele: "oklch(from var(--gold) 0.96 0.06 calc(h + 22))",
+  // o cabelo dele (roxo-escuro, com sombra, luar e brilho) e os chifres,
+  // vermelhos
+  cabelo: "oklch(from var(--purple) 0.38 0.1 h)",
+  sombraDoCabelo: "oklch(from var(--purple) 0.3 0.09 h)",
+  luarNoCabelo:
+    "color-mix(in oklch, oklch(from var(--gold) 0.97 0.075 calc(h + 33)) 35%, oklch(from var(--purple) 0.55 0.1 h))",
+  brilhoDoCabelo: "oklch(from var(--purple) 0.66 0.1 h)",
+  // (o vermelho sai do roxo girado, e não do `--red`, que no app é a cor
+  // de "Lendo" e de perigo, e que moldura nenhuma usa)
+  chifre: "oklch(from var(--purple) 0.6 0.17 calc(h + 72))",
+  brilhoDoChifre: "oklch(from var(--purple) 0.82 0.08 calc(h + 72))",
+  // o miolo da boca aberta, no quadro A: ameixa bem escuro
+  boca: "oklch(from var(--purple) 0.32 0.09 calc(h + 45))",
+};
+
+// ---------- o traço do céu: forma redonda, borda grossa, três tons ----------
+// De perto, cada estrela e a lua da referência têm TRÊS tons: a borda
+// grossa e mais forte, um fio claro logo por dentro dela e o recheio. É
+// o fio claro que faz a peça ler como coisa estufada, e não como recorte
+// de papel. A versão anterior tinha dois tons, a borda fina (1,9 — a da
+// referência mede perto de 2,6) e a ponta redonda só por causa da junta
+// do traço: o vale entre duas pontas era um bico, e a peça, régua pura.
+//
+// Agora a forma já nasce redonda (`cantosRedondos`): cada ponta e cada
+// vale viram curva, e o traço só engrossa. E nada é régua: cada estrela
+// tem um tico de torto — uma ponta mais comprida, um ângulo um pouco fora
+// —, sorteado com semente fixa, como a Chama; o quadro B da animação
+// sorteia outro torto, que é o "redesenhado à mão" da original.
+const BORDA_DO_CEU = 2.4;
+// o fio claro: quanto a forma de dentro encolhe (em unidades da foto)
+const FIO_CLARO = 1.9;
+
+/**
+ * Um polígono fechado de cantos redondos: cada canto vira uma curva que
+ * começa na fração `corte[i]` do lado de antes e termina na mesma fração
+ * do lado de depois.
+ */
+function cantosRedondos(pts, corte) {
+  const n = pts.length;
+  const perto = (p, q, k) => `${r1(p[0] + (q[0] - p[0]) * k)} ${r1(p[1] + (q[1] - p[1]) * k)}`;
+  let d = "";
+  for (let i = 0; i < n; i++) {
+    const [antes, p, depois] = [pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n]];
+    d += `${i ? " L" : "M"} ${perto(p, antes, corte[i])} Q ${r1(p[0])} ${r1(p[1])} ${perto(p, depois, corte[i])}`;
+  }
+  return `${d} Z`;
+}
+
+/** Estrela de cinco pontas gorda, em (0,0): ponta e vale redondos, e o torto da semente. */
+function estrelaFofa(r, semente) {
+  const s = sorteio(semente);
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5 + (s() - 0.5) * 0.1;
+    const raio = (i % 2 ? r * 0.55 : r) * (1 + (s() - 0.5) * 0.1);
+    pts.push([Math.cos(a) * raio, Math.sin(a) * raio]);
+  }
+  return cantosRedondos(
+    pts,
+    pts.map((_, i) => (i % 2 ? 0.16 : 0.26))
+  );
+}
+
+// ---------- as cruzinhas: cheias, e não fio ----------
+// Na referência elas são "+" GORDOS, de braço curto e ponta redonda,
+// com o canto de dentro arredondado — e boa parte delas é inclinada (as
+// de cima quase em X). A versão anterior era um traço fino de 1,8, reto
+// e em pé: lia como sinal de mais. Agora é forma cheia, com a grossura
+// medida (perto de dois terços do meio-braço).
+/**
+ * O "+" de meios-braços `v` (de pé) e `h` (deitado), medidos com a ponta:
+ * braço de grossura `g`, ponta redonda, e o canto de dentro arredondado
+ * até a distância `f` do braço.
+ */
+function cruzinha(v, h, g = Math.min(2.2, Math.min(v, h) * 0.6), f = g * 0.3) {
+  const b = r1(g / 2);
+  const [V, H, e] = [r1(v - b), r1(h - b), r1(b + f)];
+  const arco = (x, y) => `A ${b} ${b} 0 0 1 ${x} ${y}`;
+  // sentido horário, do braço de cima; `Q` é o canto de dentro
+  return [
+    `M ${-b} ${-V}`,
+    arco(b, -V),
+    `L ${b} ${-e} Q ${b} ${-b} ${e} ${-b} L ${H} ${-b}`,
+    arco(H, b),
+    `L ${e} ${b} Q ${b} ${b} ${b} ${e} L ${b} ${V}`,
+    arco(-b, V),
+    `L ${-b} ${e} Q ${-b} ${b} ${-e} ${b} L ${-H} ${b}`,
+    arco(-H, -b),
+    `L ${-e} ${-b} Q ${-b} ${-b} ${-b} ${-e} Z`,
+  ].join(" ");
+}
+
+/**
+ * O brilho de quatro pontas (✦) — a peça azul grande da esquerda, que
+ * na referência não é cruz: quatro pontas ligadas por lados curvos para
+ * dentro. Cada lado sai da ponta quase reto, ainda com o braço gordo, e
+ * só perto do miolo vira para o braço vizinho. A ponta redonda vem da
+ * junta do traço.
+ */
+function brilho(v, h) {
+  const w = r1(Math.min(v, h) * 0.28);
+  const [mv, mh] = [r1(v * 0.45), r1(h * 0.45)];
+  // um lado: da ponta (x0, y0) à (x1, y1), passando perto do miolo
+  const lado = ([x1, y1], [c1x, c1y], [c2x, c2y]) => `C ${c1x} ${c1y} ${c2x} ${c2y} ${x1} ${y1}`;
+  return [
+    `M 0 ${-v}`,
+    lado([h, 0], [w, -mv], [mh, -w]),
+    lado([0, v], [mh, w], [w, mv]),
+    lado([-h, 0], [-w, mv], [-mh, w]),
+    lado([0, -v], [-mh, -w], [-w, -mv]),
+    "Z",
+  ].join(" ");
+}
+
+// A florzinha amarela tem SEIS pétalas, e não oito riscos: cada uma fina
+// perto do miolo e gorda na ponta, como um palito de fósforo. Aqui ela é
+// dois traços — o palito e a cabeça — com ponta redonda. Com giro 0, uma
+// pétala fica deitada.
+const florzinha = (r) => {
+  const pontas = [0, 60, 120, 180, 240, 300].map((g) => {
+    const a = (g * Math.PI) / 180;
+    return [r1(Math.cos(a) * r * 0.76), r1(Math.sin(a) * r * 0.76)];
+  });
+  return {
+    palitos: pontas.map(([x, y]) => `M 0 0 L ${x} ${y}`).join(" "),
+    cabecas: pontas.map(([x, y]) => `M ${x} ${y} l 0 0`).join(" "),
+  };
+};
+
+/**
+ * A lua crescente: o círculo de raio `r` menos outro, deslocado para a
+ * direita. As duas pontas são onde os círculos se cruzam. Na referência
+ * ela é GROSSA — o recorte é pequeno e bem para o lado. `dentro` encolhe
+ * a lua por igual (o de fora diminui e o recorte cresce), que é a forma
+ * do recheio por dentro do fio claro.
+ */
+function lua(r, dentro = 0) {
+  const [dx, dy] = [r * 0.46, -r * 0.06];
+  const [R, R2] = [r - dentro, r * 0.74 + dentro];
+  const d = Math.hypot(dx, dy);
+  const a = (R * R - R2 * R2 + d * d) / (2 * d);
+  const h = Math.sqrt(R * R - a * a);
+  const [px, py] = [(a * dx) / d, (a * dy) / d];
+  const [ux, uy] = [-dy / d, dx / d];
+  const p1 = [r1(px + ux * h), r1(py + uy * h)];
+  const p2 = [r1(px - ux * h), r1(py - uy * h)];
+  return `M ${p1[0]} ${p1[1]} A ${r1(R)} ${r1(R)} 0 1 1 ${p2[0]} ${p2[1]} A ${r1(R2)} ${r1(R2)} 0 0 0 ${p1[0]} ${p1[1]} Z`;
+}
+
+// A caveira da testa da Kuromi, no tamanho 1: o crânio redondo, o queixo
+// estreito com dois dentes, os olhos grandes e o nariz de ponta para
+// baixo. Mora aqui, e não no pedaço dela, porque o `caveira` que a
+// desenha é o mesmo que já sabe dividir o traço pela escala.
+const CAVEIRA = {
+  cabeca:
+    "M -1 0.1 C -1.05 -0.75 -0.55 -1.05 0 -1.05 C 0.55 -1.05 1.05 -0.75 1 0.1 C 0.98 0.36 0.8 0.46 0.62 0.5 L 0.62 0.84 Q 0.62 0.96 0.5 0.96 L -0.5 0.96 Q -0.62 0.96 -0.62 0.84 L -0.62 0.5 C -0.8 0.46 -0.98 0.36 -1 0.1 Z",
+  olhos:
+    "M -0.66 0 a 0.27 0.31 0 1 0 0.54 0 a 0.27 0.31 0 1 0 -0.54 0 M 0.12 0 a 0.27 0.31 0 1 0 0.54 0 a 0.27 0.31 0 1 0 -0.54 0 M -0.1 0.34 L 0.1 0.34 L 0 0.5 Z",
+  dentes: "M -0.2 0.62 V 0.96 M 0.2 0.62 V 0.96",
+};
+
+// O céu, peça por peça da referência: [peça, x, y, tamanho, cor, giro, B].
+// Na estrela e na lua o tamanho é o raio; na cruzinha e no brilho, os dois
+// meios-braços [de pé, deitado]; na flor, a pétala. O giro das cruzinhas
+// foi medido pela direção dos braços: as de cima são quase um X.
+//
+// ---------- e o céu SE MEXE: o quadro B de cada peça ----------
+// A passada anterior leu a gravação da original e concluiu que o céu
+// ficava parado — a diferença entre os quadros seria ruído de compressão.
+// Não é. Medida de novo, com a diferença peça por peça, a troca de 1,2 s
+// muda o desenho INTEIRO: cada estrela, cruzinha, flor e a lua têm uma
+// segunda pose. Cada peça do quadro A foi girada e escalada até cair em
+// cima da mesma peça no quadro B (a melhor sobreposição), e o que sobrou
+// é o B: [anda x, anda y, gira, escala].
+//
+//   as estrelas  giram pouco (até 10°) e encolhem um tico (0,84 a 0,96) —
+//                "respiram"
+//   as cruzinhas giram muito (20° a 38°), para um lado ou para o outro
+//   as flores    giram perto de meia pétala
+//   a lua        gira 26° para trás e desce um pouco
+//
+// As três cruzinhas e a flor de baixo ficavam atrás do botão do Google na
+// gravação; o B delas segue o das vizinhas.
+const CEU_DO_QUARTO = [
+  ["lua", 5.2, 5.4, 13.2, "amarelo", -8, [0.8, 1.5, -26, 1]],
+  ["estrela", 28.3, 1.7, 7.8, "azul", -10, [0.1, 0.3, -10, 0.92]],
+  ["cruzinha", 20.4, -5.7, [3.8, 3.6], "rosa", 6, [-0.3, -0.1, -22, 0.92]],
+  ["flor", 48.1, 1.6, 5.2, "amarelo", 0, [-0.2, -0.1, -28, 1]],
+  ["cruzinha", 56.5, -5.4, [3.5, 3], "azul", 26, [-0.2, -0.5, -20, 0.92]],
+  ["cruzinha", 63.3, 4.1, [4.3, 3.3], "rosa", -29, [-0.3, 0, 38, 0.98]],
+  ["estrela", 76.9, 2.1, 8.5, "amarelo", 8, [0.2, 0.2, -2, 0.84]],
+  ["cruzinha", 93.5, -6.8, [2.7, 2.4], "azul", -30, [-0.1, 0.4, 36, 1.1]],
+  ["estrela", 95.9, 8.3, 13.2, "rosa", 12, [0, 0.1, -8, 0.96]],
+  ["cruzinha", 104.9, 20.4, [3.3, 3], "azul", 28, [-0.1, -0.1, -34, 0.98]],
+  ["estrela", 99.7, 32, 9, "amarelo", 15, [0, -0.2, -8, 0.88]],
+  ["brilho", 0.3, 29.6, [6, 4.9], "azul", 0, [0.6, 0.7, -22, 1.12]],
+  ["cruzinha", 9.8, 40.5, [4.9, 4.1], "rosa", -6, [-0.8, 0.6, 30, 0.98]],
+  ["estrela", 0, 57.5, 11, "rosa", -14, [-0.4, 0.5, 4, 0.9]],
+  ["flor", 0.8, 81, 5.8, "amarelo", 30, [-0.2, 0.3, 12, 1.02]],
+  ["estrela", 0.8, 97.6, 7.2, "azul", 12, [0.6, 0.6, 8, 0.88]],
+  ["cruzinha", 15.2, 101.4, [5.4, 3.5], "rosa", -3, [0, 0, 24, 0.96]],
+  ["flor", 31.3, 101, 3.4, "amarelo", 15, [0, 0, -26, 1]],
+  ["cruzinha", 42.9, 100.5, [5.2, 4.1], "azul", -5, [0, 0, -28, 1.04]],
+  ["cruzinha", 56.3, 100.5, [4, 3.8], "rosa", 3, [0, 0, 30, 0.96]],
+].map(([peca, x, y, tam, cor, giro, noB], i) => ({
+  peca,
+  x,
+  y,
+  tam,
+  cor,
+  giro,
+  noB,
+  // o torto de cada estrela; o B sorteia outro (semente + 1)
+  semente: 101 + i * 7,
+}));
+
+// As tintas de cada cor do céu: a borda, o fio claro por dentro dela e o
+// recheio — e o recheio das cruzinhas, que na rosa é mais forte que o da
+// estrela (pequena e clara, ela sumia no fundo branco da foto).
+const TINTA_DO_CEU = {
+  azul: {
+    borda: "azulBorda",
+    fio: "azulFio",
+    recheio: "azul",
+    cruz: "azul",
+    bordaDaCruz: "azulBorda",
+  },
+  rosa: {
+    borda: "rosaBorda",
+    fio: "rosaFio",
+    recheio: "rosa",
+    cruz: "rosaBrilho",
+    bordaDaCruz: "rosaMeio",
+  },
+  amarelo: {
+    borda: "amareloBorda",
+    fio: "amareloFio",
+    recheio: "amarelo",
+    cruz: "amarelo",
+    bordaDaCruz: "amareloBorda",
+  },
+};
+
+// ---------- o diabrete ----------
+// Quem dorme na Soneca para quem não tem a cortesia. Desenhado de frente,
+// com o centro da cabeça em (0,0) — o mesmo sistema da Kuromi —, e
+// depois deitado no travesseiro (em DEITADA). Nada nele é dela: a cabeça
+// é redonda e sem capuz, os chifres são curtos e sem bolinha, as orelhas
+// são de elfo, dos lados, e não há caveira na testa nem cílio no olho.
+// Como a da Kuromi, em três quartos: a cara virada para baixo e para a
+// esquerda, a orelha e o chifre de lá menores.
+//
+// ---------- a passada da aparência ----------
+// As orelhas apontavam para cima e para o lado, e com a cabeça deitada a
+// de lá virava orelha de gato em pé. Agora as duas saem de lado e um
+// pouco para baixo (deitada, a de lá fica de lado e a de cá cai no
+// travesseiro), com a dobra de dentro riscada. A cabeça ganhou o volume
+// da Kuromi (sombra do lado longe da lua e o fio de luar do lado dela), e
+// o olho fechado é meia-lua cheia, que afina nas pontas.
+//
+// ---------- a terceira passada: um personagem, e não uma bola ----------
+// Mesmo com volume, ele era uma bola rosa com chifre — sem nada que
+// dissesse quem é. Agora tem o que faz um diabinho de desenho:
+//
+//   o cabelo   roxo-escuro e VOLUMOSO: estufa bem além da cabeça, por
+//              cima e dos lados (o dono pediu mais fofo, no mesmo estilo e
+//              maior), com a franja em três mechas redondas varridas para
+//              o lado de lá e um tico atrás da orelha de cá (a nuca, que
+//              aparece na cabeça de lado); um fio de brilho em arco no
+//              alto, e uma antena enrolada saindo do topo
+//   os chifres pequenos e VERMELHOS, saindo do cabelo — preto no preto do
+//              cabelo sumiria
+//   as orelhas de elfo, finas, as duas saindo de lado; a de lá curta
+//
+// O que continua: a pele rosa-lilás, o olho fechado em meia-lua cheia (sem
+// cílio, que é da Kuromi), a boca de ronco no quadro A e o dentinho no B.
+const DIABRETE = {
+  orelhas:
+    "M -12.2 0 C -15 0.4 -17.6 1.6 -19.4 3.6 C -16.8 4.6 -14.2 4.8 -12 4.2 Z M 12.4 0.6 C 15.4 0 18.4 -0.2 21 0.4 C 19 2.8 15.6 4.6 12.2 5 Z",
+  dobraDasOrelhas: "M -13 1.8 C -14.6 2.2 -16 2.8 -17.2 3.6 M 13.4 2 C 15.4 1.6 17.4 1.2 19 1.1",
+  chifres:
+    "M -9.8 -13 C -11.8 -16.2 -12 -19.6 -10.8 -22.6 C -8.8 -20.2 -6.8 -18.2 -5 -16.6 Z M 5.4 -16.6 C 7.4 -18.2 9.2 -20.2 11 -22.8 C 12 -19.6 11.6 -16.2 9.8 -13.4 Z",
+  // o brilho de cada chifre, do lado da lua
+  brilhoDosChifres:
+    "M -10.4 -16.4 C -10.7 -18 -10.7 -19.6 -10.4 -21 M 10.5 -16.4 C 10.9 -18 11 -19.6 10.8 -21",
+  cabeca:
+    "M -12.5 1.5 C -12.5 -7.5 -7 -12.5 0 -12.5 C 7 -12.5 12.5 -7.5 12.5 1.5 C 12.5 8.5 7 12.5 0 12.5 C -7 12.5 -12.5 8.5 -12.5 1.5 Z",
+  cabelo:
+    "M -13.4 1.6 C -16.2 -4.4 -15.6 -11.6 -10.6 -15.4 C -6.6 -18.4 3.4 -18.6 8.4 -15.6 C 13.8 -12.4 16.4 -5.8 15 0.6 C 14.4 3.6 13.2 5.6 11.4 7 C 10.8 3.4 10 0.8 8.4 -1.6 C 7.6 -0.6 6.2 -0.2 4.8 -0.4 C 5.4 -2.4 4.6 -4.2 2.8 -5.2 C 1.8 -3.2 0.2 -2 -1.8 -1.8 C -1.4 -3.8 -2.6 -5.4 -4.6 -6 C -5.6 -4 -7.4 -3 -9.6 -2.8 C -10.8 -2.2 -12.4 -0.4 -13.4 1.6 Z",
+  // a borda de baixo da franja, que faz sombra na testa: três mechas
+  // redondas, varridas para o lado de lá
+  franja:
+    "M 11.4 7 C 10.8 3.4 10 0.8 8.4 -1.6 C 7.6 -0.6 6.2 -0.2 4.8 -0.4 C 5.4 -2.4 4.6 -4.2 2.8 -5.2 C 1.8 -3.2 0.2 -2 -1.8 -1.8 C -1.4 -3.8 -2.6 -5.4 -4.6 -6 C -5.6 -4 -7.4 -3 -9.6 -2.8 C -10.8 -2.2 -12.4 -0.4 -13.4 1.6",
+  // o brilho do cabelo: um arco no alto, e a antena enrolada no topo,
+  // virada para o lado de lá (do de cá, o Z do quadro A a cobria)
+  brilhoDoCabelo: "M -10.4 -10.6 C -7.2 -14 -2.6 -15.2 1.8 -14.6",
+  antena: "M -2.6 -17.8 C -2.2 -21.2 -5.6 -22.8 -7.2 -20.4 C -6 -21.4 -4.2 -21 -4.4 -19",
+  olhos:
+    "M -10.8 2.2 Q -8.6 5 -6.4 2.2 Q -8.6 3.6 -10.8 2.2 Z M -1.6 2 Q 1.6 5.9 4.8 2 Q 1.6 4.3 -1.6 2 Z",
+  // o volume da cabeça e do cabelo: a elipse iluminada (o resto é sombra)
+  // e a borda do luar
+  luz: [-4.5, -4.5, 13.5, 14],
+  bordaDaLuz: "M -12.5 1.5 C -12.5 -7.5 -7 -12.5 0 -12.5",
+  luzNoCabelo: [-5, -11, 13, 9],
+  bordaDaLuzNoCabelo: "M -13.4 1.6 C -16.2 -4.4 -15.6 -11.6 -10.6 -15.4",
+  // as duas bocas da animação: aberta no quadro A (ronco), fechada com o
+  // dentinho no B
+  boca: "M -6 7 Q -4 8.8 -2 7",
+  dente: "M -3.6 7.9 L -2.9 9.8 L -2.2 7.6 Z",
+  bocaAberta: [-4, 8.2, 1.3, 1.5],
+  // as bochechas: [x, y, rx, ry] — a de lá menor —, e os risquinhos
+  bochechas: [
+    [-10.2, 5.6, 1.6, 1.05],
+    [4, 5.6, 2.2, 1.25],
+  ],
+  corada:
+    "M -10.9 6.2 L -10.5 5.1 M -9.9 6.3 L -9.5 5.2 M 2.8 6.4 L 3.3 5 M 3.9 6.5 L 4.4 5.1 M 5 6.4 L 5.5 5",
+};
+
+// ---------- a mãozinha no cobertor ----------
+// Quem dorme segura a borda do cobertor, à esquerda do queixo: uma luva
+// redonda com dois riscos de dedo, dobrados por cima da borda. Ela é da
+// cama, e não da cabeça — está em coordenadas da foto e incha junto com a
+// cama no quadro B. A cor é a de quem dorme (branca para quem tem a
+// cortesia, a pele do diabrete para o resto), e nada no desenho dela diz
+// de quem é.
+const MAOZINHA = {
+  lugar: "translate(80.2 80.3) rotate(6)",
+  forma:
+    "M -2.2 0.4 C -2.4 -1.1 -1.3 -2 0 -2 C 1.3 -2 2.4 -1.1 2.2 0.4 C 2.1 1.4 1.3 1.9 0 1.9 C -1.3 1.9 -2.1 1.4 -2.2 0.4 Z",
+  dedos: "M -0.75 0.4 L -0.75 1.7 M 0.7 0.4 L 0.7 1.7",
+};
+
+// ---------- o quarto ----------
+// Tudo em coordenadas da foto, como o céu, e o quarto inteiro puxado um
+// pouco para o canto (QUARTO_NO_CANTO).
+//
+// ---------- a terceira cama, e a que olha a referência de perto ----------
+// As duas anteriores o dono achou feias, e a referência ampliada mostrava
+// por quê:
+//
+//   o travesseiro dela é um TRAVESSEIRO — retangular, de lados um pouco
+//     afundados e quatro pontas fofas, inclinado atrás da cabeça. O nosso
+//     era uma forma embolotada;
+//   a cabeça dela está DEITADA de lado, com a bochecha no travesseiro. A
+//     nossa estava em pé demais e grande demais: parecia sentada atrás da
+//     cama;
+//   a cama dela é um morro fofo — o edredom sobe onde está o corpo e
+//     desce até o queixo —, com a frente grossa e as pontas redondas (a
+//     forma que o dono riscou em vermelho). A nossa era uma caixa de tampa
+//     reta.
+const QUARTO_NO_CANTO = "translate(1 2.5)";
+
+// ---------- o traço do quarto: uma tinta, três grossuras ----------
+// A cama tinha contorno azul-marinho de 1,3; o travesseiro, um fio claro
+// de 1 que sumia no azul dele; a cabeça, preto puro de 0,7 (1,1 antes de
+// deitar e encolher) — três desenhistas diferentes no mesmo adesivo. Na
+// referência é UM traço: a mesma tinta escura em tudo o que é silhueta, na
+// mesma grossura, e as linhas de dentro mais finas.
+//
+// Então é uma tinta só (`tinta`, o azul-marinho no matiz da pessoa) e três
+// grossuras, em unidades da foto: `grosso` é o contorno de fora da cama e
+// da cabeça, `medio` o do rosto, `fino` as costuras, o travesseiro e os
+// detalhes. A cabeça é desenhada maior e depois encolhida
+// (ESCALA_DA_CABECA), então o traço dela é dividido pela escala — senão
+// ela sairia sempre mais fina que a cama.
+//
+// Na refação da cama, a gravação em alta mediu o traço da original: 1 de
+// grossura, num azul-marinho CLARO (claridade 0,35). O de antes era 1,6 e
+// quase preto, e a cama virava desenho de marcador grosso; os dois
+// baixaram para o da referência. Só o capuz preto (e a caveira dele) usa
+// uma tinta mais escura (`tintaEscura`): na clara, o contorno sumiria no
+// preto.
+const TRACO = { grosso: 1.05, medio: 0.9, fino: 0.65 };
+const ESCALA_DA_CABECA = 0.64;
+const naCabeca = (t) => r1(t / ESCALA_DA_CABECA);
+const TRACO_DA_CABECA = {
+  silhueta: naCabeca(1.1),
+  rosto: naCabeca(0.85),
+  olho: naCabeca(0.8),
+  detalhe: naCabeca(0.5),
+};
+
+// A luz da lua no travesseiro: a grossura da faixa na borda da esquerda.
+// Metade dela cai por dentro da forma (a outra o recorte joga fora), e o
+// contorno cobre o começo — sobra perto de 1,2, como na referência.
+const LUAR_NO_TRAVESSEIRO = 3.2;
+
+// A borda branca de adesivo: a silhueta desfocada e cortada num nível
+// baixo, o que engorda tudo por igual e com a quina REDONDA. A anterior
+// engordava com `feMorphology`, que cresce em quadrado: a bolinha da
+// orelha e a ponta do travesseiro ganhavam uma borda de canto vivo. Com
+// desfoque 1 e o corte entre 3% e 7% de opacidade, a borda sai com ~1,7.
+const ADESIVO = { desfoque: 1, corte: 30, nivel: -1 };
+// ---------- a cabeça e o travesseiro, medidos na referência ----------
+// Na primeira passada eles ficaram "fora": o travesseiro alto demais e
+// quase reto, sobrando para o lado, e a cabeça deslocada para a direita,
+// solta da cama. Medidos pela mesma grade da cama:
+//
+//   a cabeça tem o centro em (92.4, 75.7) e o queixo exatamente na borda
+//     de cima da cama; deitada a 26°, a orelha direita da Kuromi deita
+//     sobre o travesseiro e a esquerda fica de pé;
+//   o travesseiro é comprido (depois medido de novo — ver TRAVESSEIRO), e fica ATRÁS
+//     da cabeça inteira: a quina de cima à esquerda aparece em (79, 64),
+//     na altura do alto do capuz; a de baixo à esquerda some atrás do
+//     edredom; e as duas da direita saem do outro lado da cabeça, com a
+//     orelha deitada por cima. Uma versão mais fina e mais baixa (35 por
+//     13) deixava a cabeça EM CIMA dele, e o dono viu: "parece que tá no
+//     pescoço".
+//
+// E a cabeça em si ficou grande demais para a cama (na escala 0.74, o
+// capuz com as orelhas era mais alto que o edredom); o dono pediu menor.
+// Na 0.64 ela desce um tico para o queixo continuar na borda da cama, e o
+// travesseiro encolhe junto, atrás dela.
+const CENTRO_DA_CABECA = [92.4, 75.7];
+const DEITADA = `translate(${CENTRO_DA_CABECA.join(" ")}) rotate(26) scale(${ESCALA_DA_CABECA})`;
+// O travesseiro: [comprimento, altura], e onde ele fica, inclinado.
+//
+// Na refação da cama ele foi medido de novo, na gravação em alta (8,9
+// pixels por unidade da foto, contra 1,8 da imagem de 224): a ponta de
+// cima à esquerda em (78, 67), a de cima à direita em (107,3, 80) e a
+// borda da esquerda descendo até sumir atrás da cama em (72,8, 79,5). Ele
+// é mais INCLINADO do que estava (24°, e não 18°), mais baixo (14, e não
+// 17,5) e não passa tanto para a direita — o de antes sobrava quatro
+// unidades além da ponta da referência.
+const TRAVESSEIRO = { medida: [32.5, 14], lugar: "translate(90 80) rotate(24)" };
+
+/**
+ * Um travesseiro de verdade, em (0,0): um retângulo de lados um pouco
+ * afundados e quatro pontas fofas, que passam um tico da quina — é a
+ * ponta que faz ele ler como travesseiro, e não como almofada redonda.
+ * Devolve o contorno e a borda por onde a lua bate (a da esquerda e o
+ * começo da de cima, antes de inclinar).
+ */
+function travesseiro(w, h) {
+  const [x, y] = [w / 2, h / 2];
+  const r = Math.min(w, h) * 0.22;
+  const p = h * 0.13;
+  const q = r * 0.3;
+  const n = (v) => r1(v);
+  const d = [
+    `M ${n(-x + r)} ${n(-y)}`,
+    `Q 0 ${n(-y + p)} ${n(x - r)} ${n(-y)}`,
+    `Q ${n(x + q)} ${n(-y - q)} ${n(x)} ${n(-y + r)}`,
+    `Q ${n(x - p)} 0 ${n(x)} ${n(y - r)}`,
+    `Q ${n(x + q)} ${n(y + q)} ${n(x - r)} ${n(y)}`,
+    `Q 0 ${n(y - p)} ${n(-x + r)} ${n(y)}`,
+    `Q ${n(-x - q)} ${n(y + q)} ${n(-x)} ${n(y - r)}`,
+    `Q ${n(-x + p)} 0 ${n(-x)} ${n(-y + r)}`,
+    `Q ${n(-x - q)} ${n(-y - q)} ${n(-x + r)} ${n(-y)} Z`,
+  ].join(" ");
+  const luz = [
+    `M ${n(-x)} ${n(y - r)}`,
+    `Q ${n(-x + p)} 0 ${n(-x)} ${n(-y + r)}`,
+    `Q ${n(-x - q)} ${n(-y - q)} ${n(-x + r)} ${n(-y)}`,
+    `Q ${n(-x * 0.4)} ${n(-y + p * 0.7)} 0 ${n(-y + p * 0.95)}`,
+  ].join(" ");
+  return { d, luz };
+}
+const FORMA_DO_TRAVESSEIRO = travesseiro(...TRAVESSEIRO.medida);
+// a sombra da cabeça no travesseiro, em coordenadas dele (a cabeça fica em
+// perto de (0,4; -4,9) ali): uma elipse um pouco para baixo e para a
+// direita dela, que só aparece onde a cabeça não cobre
+const SOMBRA_DA_CABECA = { cx: 3.4, cy: -2.2, rx: 10.5, ry: 6.4 };
+
+// ---------- a cama, refeita da gravação ----------
+// A cama já tinha sido decalcada da referência de 224 px, e o contorno
+// batia — mas o dono olhou e disse que ela não lembrava a da referência.
+// Posta ao lado da original, ampliada da gravação (8,9 pixels por unidade
+// da foto, quase cinco vezes a imagem de 224), a diferença não era a
+// forma geral, e sim o que faz a cara dela:
+//
+//   o traço     o contorno da original tem 1 de grossura, num azul-marinho
+//               CLARO (claridade 0,35). O nosso tinha 1,6, quase preto — a
+//               cama virava um desenho de marcador grosso
+//   a luz       a lua é uma MEIA-LUA amarela chapada, colada no contorno:
+//               começa fina em cima (perto de onde a cabeça encosta),
+//               engorda para uns 2 na ponta esquerda e desce pela lateral
+//               até quase o chão, afinando. Não é uma faixa de grossura
+//               igual, e muito menos borrada
+//   as faces    a lateral da esquerda é MAIS CLARA que o tampo, e a da
+//               direita mais escura; a costura é um fio azul médio, fino
+//   o que não   brilho de cetim, pesponto tracejado, sombra embaixo e
+//   tem         sombra do queixo — enfeites nossos da passada anterior, que
+//               faziam a cama ler como bala de goma. A original é chapada
+//
+// E o contorno, medido de novo em alta, corrige a forma onde a de 224
+// errava: a de cima à esquerda é mais achatada (a nossa estufava 1,5 para
+// fora), e a de baixo à direita é REDONDA — a nossa descia reta e fazia
+// um canto cheio, até 2,7 abaixo da original.
+//
+// Os pontos são o MEIO do traço do contorno e da costura, em coordenadas
+// da foto; as curvas passam por eles (Catmull-Rom), e as faces são
+// montadas com os mesmos trechos — o tampo e as laterais encostam sem
+// fresta.
+/** Os `C` de uma curva que passa por todos os pontos, do primeiro ao último. */
+function curvaPor(pts) {
+  let d = "";
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [p0, p1, p2, p3] = [
+      pts[Math.max(0, i - 1)],
+      pts[i],
+      pts[i + 1],
+      pts[Math.min(pts.length - 1, i + 2)],
+    ];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C ${r1(c1[0])} ${r1(c1[1])} ${r1(c2[0])} ${r1(c2[1])} ${r1(p2[0])} ${r1(p2[1])}`;
+  }
+  return d;
+}
+const de = ([x, y]) => `M ${x} ${y}`;
+const aoContrario = (pts) => [...pts].reverse();
+/** Um caminho aberto que passa por todos os pontos. */
+const linhaPor = (pts) => `${de(pts[0])}${curvaPor(pts)}`;
+// as duas pontas da costura, onde ela encosta no contorno, e a quina
+const PONTA_ESQUERDA = [62.2, 88.8];
+const PONTA_DIREITA = [98.6, 92.6];
+const QUINA = [81.1, 98.8];
+const FUNDO = [81.3, 106];
+// a borda de cima: da ponta esquerda da costura, pelo arco, até a direita
+// (o trecho de 88 a 94 fica atrás da cabeça)
+const BORDA_DE_CIMA = [
+  PONTA_ESQUERDA,
+  [63.1, 87],
+  [64.7, 85],
+  [66, 83.8],
+  [68, 82.4],
+  [70, 81.5],
+  [72, 80.8],
+  [74, 80.2],
+  [76, 80],
+  [78, 79.8],
+  [80, 79.9],
+  [82, 80.2],
+  [84, 80.7],
+  [86, 81.2],
+  [88, 82],
+  [91, 83.8],
+  [94.1, 86],
+  [96.2, 88.2],
+  [97.5, 90],
+  PONTA_DIREITA,
+];
+// a costura: da esquerda até a quina, e da quina até a direita
+const COSTURA_ESQUERDA = [
+  PONTA_ESQUERDA,
+  [64.5, 90.5],
+  [67.5, 92.8],
+  [70.5, 94.8],
+  [73.5, 96.5],
+  [76.5, 97.7],
+  [79.5, 98.5],
+  QUINA,
+];
+const COSTURA_DIREITA = [
+  QUINA,
+  [84, 98.2],
+  [87, 97.4],
+  [90, 96.5],
+  [93, 95.4],
+  [95.8, 93.9],
+  PONTA_DIREITA,
+];
+// as bordas de baixo: da direita até o fundo, e do fundo até a esquerda
+const BORDA_DE_BAIXO_DIREITA = [
+  PONTA_DIREITA,
+  [98.7, 94],
+  [98.7, 96],
+  [98.4, 98],
+  [97.4, 99.9],
+  [96, 101],
+  [94, 102.3],
+  [92, 103.5],
+  [90, 104.2],
+  [88, 105],
+  [86, 105.5],
+  [84, 105.8],
+  FUNDO,
+];
+const BORDA_DE_BAIXO_ESQUERDA = [
+  FUNDO,
+  [79, 105.9],
+  [77, 105.6],
+  [75, 105],
+  [73, 104.3],
+  [71, 103.6],
+  [69, 102.6],
+  [67, 101.4],
+  [65.5, 100.1],
+  [64.2, 99],
+  [63.2, 98],
+  [62.3, 96.9],
+  [61.4, 95.6],
+  [60.9, 94.3],
+  [60.8, 93],
+  [61.1, 91.6],
+  [61.5, 90.3],
+  PONTA_ESQUERDA,
+];
+// ---------- a luz da lua ----------
+// A borda de DENTRO da meia-lua amarela, medida coluna a coluna (em cima)
+// e linha a linha (na ponta esquerda): da ponta fina em cima, onde ela
+// some perto da cabeça, até a ponta fina embaixo, na lateral. A borda de
+// fora é o próprio contorno — o caminho volta por fora da cama, e o
+// recorte (`-pufe`) deixa só o que está dentro dela.
+const DENTRO_DA_LUZ = [
+  [79.6, 80.6],
+  [77.5, 81.2],
+  [75.5, 81.9],
+  [73.5, 82.8],
+  [71.5, 83.8],
+  [69.5, 84.8],
+  [67.5, 86],
+  [65.8, 87.4],
+  [64.6, 89],
+  [64, 91],
+  [63.8, 93],
+  [63.6, 95],
+  [63.6, 96.8],
+  [64.2, 98.3],
+  [65, 99.2],
+];
+
+const QUARTO = {
+  tampo: `${linhaPor(BORDA_DE_CIMA)}${curvaPor(aoContrario(COSTURA_DIREITA))}${curvaPor(aoContrario(COSTURA_ESQUERDA))} Z`,
+  frenteEsquerda: `${linhaPor(COSTURA_ESQUERDA)} L ${FUNDO.join(" ")}${curvaPor(BORDA_DE_BAIXO_ESQUERDA)} Z`,
+  frenteDireita: `${linhaPor(COSTURA_DIREITA)}${curvaPor(BORDA_DE_BAIXO_DIREITA)} L ${QUINA.join(" ")} Z`,
+  // o contorno de fora e as costuras por dentro, finas
+  contorno: `${linhaPor(BORDA_DE_CIMA)}${curvaPor(BORDA_DE_BAIXO_DIREITA)}${curvaPor(BORDA_DE_BAIXO_ESQUERDA)} Z`,
+  costuras: `${linhaPor(COSTURA_ESQUERDA)}${curvaPor(COSTURA_DIREITA)} M ${QUINA.join(" ")} L ${FUNDO.join(" ")}`,
+  // o ponto de onde a cama incha no quadro B: o fundo
+  fundo: FUNDO,
+  // a meia-lua: por dentro, pela borda medida; e de volta por fora da
+  // cama, largo, para o recorte aparar
+  luz: `${linhaPor(DENTRO_DA_LUZ)} L 57 103 L 55 84 L 66 75 L 80 76 Z`,
+};
+
+// ---------- a animação, medida na gravação da original ----------
+// O dono gravou a tela com a moldura original se mexendo, e a gravação
+// foi separada quadro a quadro. A animação é de DOIS desenhos, trocados
+// a seco (sem transição) a cada 1,2 s — o ciclo é de 2,4 s:
+//
+//   quadro A  dois Z; a cabeça mais baixa e inclinada; a boca aberta,
+//             roncando. É o quadro da imagem parada da referência, e por
+//             isso é também o da moldura parada.
+//   quadro B  três Z em diagonal, do alto da cabeça para cima e para a
+//             esquerda; a cabeça um pouco levantada e mais reta; a boca
+//             fechada.
+//
+// E o céu troca junto: no B cada peça tem a segunda pose (ver "e o céu
+// SE MEXE"). Uma passada anterior leu a mesma gravação e deu o céu como
+// parado; outra, feita sem a gravação, mexia tudo devagar (estrelas
+// piscando, lua balançando, Z flutuando). Não é nenhuma das duas: é o
+// desenho inteiro trocado a seco, como animação feita à mão.
+//
+// Os Z: [x, y, altura, giro], na diagonal medida nos dois quadros, a
+// partir do alto da cabeça — por cima da orelha direita da Kuromi, que
+// deita sobre o travesseiro. Quando a cabeça encolheu, eles ficaram
+// soltos no ar, e o dono pediu mais perto: a mesma diagonal, descida e
+// puxada para a esquerda até o Z de baixo quase encostar na orelha (no
+// B, que levanta a cabeça, um pouco menos).
+const CICLO = "2.4s";
+const ZZ_A = [
+  [98.5, 53.5, 6.4, -10],
+  [102, 63, 6.4, -10],
+];
+const ZZ_B = [
+  [93.5, 47, 6, -12],
+  [98.5, 54.5, 6, -12],
+  [102.5, 62, 6, -12],
+];
+// o quadro B levanta e endireita a cabeça em volta do centro dela
+const CABECA_NO_B = { sobe: "0 -1", gira: `-3 ${CENTRO_DA_CABECA.join(" ")}` };
+// e a cama respira junto: na gravação, o contorno inteiro dela se mexe
+// entre os dois quadros — no B ela incha um pouco, a partir do fundo
+const CAMA_NO_B = "1.03 1.05";
+
+/** Um Z de altura `h`, em (0,0). */
+function letraZ(h) {
+  const w = h * 0.82;
+  const t = h * 0.3;
+  const pts = [
+    [0, 0],
+    [w, 0],
+    [w, t],
+    [t * 1.3, h - t],
+    [w, h - t],
+    [w, h],
+    [0, h],
+    [0, h - t],
+    [w - t * 1.3, t],
+    [0, t],
+  ];
+  return `M ${pts.map(([x, y]) => `${r1(x - w / 2)} ${r1(y - h / 2)}`).join(" L ")} Z`;
+}
+
 /**
  * O desenho de cada moldura. A chave é o `id` de `lib/molduras.js`, e
  * quem guarda que as duas listas não divergem é o
@@ -1486,11 +2298,480 @@ const ARTE = {
       </g>
     </>
   ),
+
+  // ---------- 11. Soneca ----------
+  // O céu de dormir e alguém no quentinho, medidos na referência da
+  // Steam — ver "o quarto" lá em cima. `comPresente` é quem OLHA ter a
+  // cortesia `soneca` (o `MolduraArte` lê da loja): com ela, a cabeça no
+  // travesseiro é a da Kuromi; sem ela, a do diabrete. Enquanto o pedaço
+  // da Kuromi desce, o travesseiro fica vazio — um instante de cama
+  // arrumada é melhor que um diabrete piscando antes dela para quem a
+  // escolheu.
+  //
+  // O filtro `-adesivo` faz a borda branca da referência em volta do
+  // quarto: engorda a silhueta por igual, de quina redonda (ver ADESIVO),
+  // e pinta de branco por trás. Os Z têm a mesma borda, mas no próprio
+  // traço (`paint-order`), porque ficam fora do quarto.
+  //
+  // Viva (no avatar do perfil), é a animação da original, medida na
+  // gravação que o dono mandou — ver "a animação" lá em cima: dois
+  // quadros, A e B, trocados a seco a cada 1,2 s. `quadro` mostra o que é
+  // de um só deles: parada, só o A; viva, cada um na sua metade do ciclo,
+  // por `<animate>` de `visibility` com `calcMode="discrete"` (o mesmo
+  // recurso da pichação da Orelhas). Quem decide se ela existe é o
+  // `MolduraArte` (`vivo`).
+  soneca: ({ idFiltro, vivo, comPresente }) => {
+    const C = COR_DO_QUARTO;
+    const contorno = { stroke: C.tinta, strokeLinejoin: "round", strokeLinecap: "round" };
+    // o contorno de quem tem capuz preto: a tinta escura
+    const contornoEscuro = { ...contorno, stroke: C.tintaEscura };
+    const T = TRACO_DA_CABECA;
+    // o que só existe num dos dois quadros da animação
+    const quadro = (qual, desenho) => {
+      if (!vivo) return qual === "A" ? desenho : null;
+      return (
+        <g key={qual} visibility={qual === "A" ? undefined : "hidden"}>
+          <animate
+            attributeName="visibility"
+            values={qual === "A" ? "visible;hidden" : "hidden;visible"}
+            keyTimes="0;0.5"
+            calcMode="discrete"
+            dur={CICLO}
+            repeatCount="indefinite"
+          />
+          {desenho}
+        </g>
+      );
+    };
+    // e o que muda de lugar entre os dois
+    const trocaDe = (type, valores) =>
+      vivo && (
+        <animateTransform
+          attributeName="transform"
+          type={type}
+          values={valores}
+          keyTimes="0;0.5"
+          calcMode="discrete"
+          dur={CICLO}
+          repeatCount="indefinite"
+        />
+      );
+    const caveira = (x, y, s, giro, cor, chave) => (
+      <g key={chave} transform={`translate(${x} ${y}) rotate(${giro}) scale(${s})`}>
+        <path
+          d={CAVEIRA.cabeca}
+          fill={cor}
+          {...contornoEscuro}
+          strokeWidth={Math.round(90 / s) / 100}
+        />
+        <path d={CAVEIRA.olhos} fill={C.tintaEscura} />
+        <path
+          d={CAVEIRA.dentes}
+          fill="none"
+          stroke={C.tintaEscura}
+          strokeWidth={Math.round(70 / s) / 100}
+        />
+      </g>
+    );
+    // Uma peça do céu numa pose: a do quadro A, ou a do B (`noB`), que anda,
+    // gira, escala e sorteia outro torto — ver "e o céu SE MEXE".
+    const pecaDoCeu = (p, noB) => {
+      const [dx, dy, gira, escala] = noB ? p.noB : [0, 0, 0, 1];
+      const semente = p.semente + (noB ? 1 : 0);
+      const tinta = TINTA_DO_CEU[p.cor];
+      const onde = `translate(${r1(p.x + dx)} ${r1(p.y + dy)}) rotate(${p.giro + gira})${
+        escala === 1 ? "" : ` scale(${escala})`
+      }`;
+      let desenho;
+      if (p.peca === "flor") {
+        const { palitos, cabecas } = florzinha(p.tam);
+        desenho = (
+          <g fill="none" stroke={C.amareloBorda} strokeLinecap="round">
+            <path d={palitos} strokeWidth={r1(p.tam * 0.34)} />
+            <path d={cabecas} strokeWidth={r1(p.tam * 0.46)} />
+          </g>
+        );
+      } else if (p.peca === "cruzinha") {
+        desenho = (
+          <path
+            d={cruzinha(...p.tam)}
+            fill={C[tinta.cruz]}
+            stroke={C[tinta.bordaDaCruz]}
+            strokeWidth="0.6"
+            strokeLinejoin="round"
+          />
+        );
+      } else if (p.peca === "brilho") {
+        desenho = (
+          <path
+            d={brilho(...p.tam)}
+            fill={C[tinta.recheio]}
+            stroke={C[tinta.recheio]}
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        );
+      } else {
+        // a estrela e a lua em três tons: a forma inteira no tom do fio
+        // claro, com a borda grossa; e por cima, a forma encolhida no
+        // recheio — o que sobra entre as duas é o fio
+        const [fora, dentro] =
+          p.peca === "lua"
+            ? [lua(p.tam), lua(p.tam, FIO_CLARO)]
+            : [estrelaFofa(p.tam, semente), estrelaFofa(p.tam - FIO_CLARO, semente)];
+        desenho = (
+          <>
+            <path
+              d={fora}
+              fill={C[tinta.fio]}
+              stroke={C[tinta.borda]}
+              strokeWidth={BORDA_DO_CEU}
+              strokeLinejoin="round"
+            />
+            <path d={dentro} fill={C[tinta.recheio]} />
+          </>
+        );
+      }
+      return (
+        <g key={`${p.x} ${p.y}`} transform={onde}>
+          {desenho}
+        </g>
+      );
+    };
+    // A luz da lua numa borda (ver "a luz da lua" no QUARTO): uma faixa
+    // chapada, como pintura de célula, colada no contorno, só com o fio de
+    // desfoque que tira o serrilhado. Quem chama recorta pela forma.
+    const luar = (d, grossura) => (
+      <path
+        d={d}
+        fill="none"
+        stroke={C.luar}
+        strokeWidth={grossura}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        filter={`url(#${idFiltro}-luar)`}
+      />
+    );
+    // O volume de uma forma de quem dorme (ver "o volume" na cabeça da
+    // Kuromi e no diabrete): tudo o que fica fora da elipse `luz` é sombra,
+    // e a borda do lado da lua ganha o fio de luar. Os dois recortados pela
+    // própria forma, que quem chama pinta antes e contorna depois.
+    const volume = (
+      id,
+      forma,
+      { luz: [cx, cy, rx, ry], bordaDaLuz, sombra, luar: corDoLuar, grossura = 3.4 }
+    ) => (
+      <>
+        <clipPath id={id}>
+          <path d={forma} />
+        </clipPath>
+        <g clipPath={`url(#${id})`}>
+          <path
+            d={`M -60 -60 H 60 V 60 H -60 Z M ${cx - rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`}
+            fill={sombra}
+            fillRule="evenodd"
+          />
+          <path
+            d={bordaDaLuz}
+            fill="none"
+            stroke={corDoLuar}
+            strokeWidth={grossura}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      </>
+    );
+    return (
+      <>
+        <defs>
+          <filter id={`${idFiltro}-adesivo`} x="-15%" y="-15%" width="130%" height="130%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation={ADESIVO.desfoque} />
+            <feComponentTransfer result="gordo">
+              <feFuncA type="linear" slope={ADESIVO.corte} intercept={ADESIVO.nivel} />
+            </feComponentTransfer>
+            <feFlood floodColor="#fff" />
+            <feComposite in2="gordo" operator="in" result="borda" />
+            <feMerge>
+              <feMergeNode in="borda" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id={`${idFiltro}-luar`} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="0.35" />
+          </filter>
+          {/* o recorte da luz e das sombras da cama: elas só existem por
+              dentro dela (em coordenadas do quarto, que é quem as usa). O
+              travesseiro e as cabeças têm o recorte deles no `volume` */}
+          <clipPath id={`${idFiltro}-pufe`}>
+            <path d={QUARTO.tampo} />
+            <path d={QUARTO.frenteEsquerda} />
+            <path d={QUARTO.frenteDireita} />
+          </clipPath>
+        </defs>
+
+        {/* o céu: as peças no quadro A e, viva, a segunda pose de cada
+            uma no B */}
+        {quadro(
+          "A",
+          <g key="ceu-A" data-ceu="A">
+            {CEU_DO_QUARTO.map((p) => pecaDoCeu(p, false))}
+          </g>
+        )}
+        {quadro(
+          "B",
+          <g key="ceu-B" data-ceu="B">
+            {CEU_DO_QUARTO.map((p) => pecaDoCeu(p, true))}
+          </g>
+        )}
+
+        {/* o quarto, com a borda branca de adesivo */}
+        <g transform={QUARTO_NO_CANTO}>
+          <g filter={`url(#${idFiltro}-adesivo)`}>
+            <g transform={TRAVESSEIRO.lugar}>
+              <path d={FORMA_DO_TRAVESSEIRO.d} fill={C.travesseiro} />
+              <clipPath id={`${idFiltro}-fronha`}>
+                <path d={FORMA_DO_TRAVESSEIRO.d} />
+              </clipPath>
+              <g clipPath={`url(#${idFiltro}-fronha)`}>
+                {luar(FORMA_DO_TRAVESSEIRO.luz, LUAR_NO_TRAVESSEIRO)}
+                {/* a cabeça afunda no travesseiro: a sombra dela, embaixo
+                    e à direita, do lado longe da lua */}
+                <ellipse {...SOMBRA_DA_CABECA} fill={C.sombraNoTravesseiro} />
+              </g>
+              <path
+                d={FORMA_DO_TRAVESSEIRO.d}
+                fill="none"
+                stroke={C.costura}
+                strokeWidth={TRACO.fino}
+                strokeLinejoin="round"
+              />
+            </g>
+            <g>
+              {trocaDe("translate", `0 0;${CABECA_NO_B.sobe}`)}
+              <g>
+                {trocaDe("rotate", `0 ${CENTRO_DA_CABECA.join(" ")};${CABECA_NO_B.gira}`)}
+                <g transform={DEITADA}>
+                  {comPresente ? (
+                    <Suspense fallback={null}>
+                      <CabecaDePresente
+                        cor={C}
+                        contorno={contornoEscuro}
+                        traco={T}
+                        caveira={caveira}
+                        quadro={quadro}
+                        volume={volume}
+                      />
+                    </Suspense>
+                  ) : (
+                    <g data-quem="diabrete">
+                      <path
+                        d={DIABRETE.orelhas}
+                        fill={C.pele}
+                        {...contorno}
+                        strokeWidth={T.silhueta}
+                      />
+                      <path
+                        d={DIABRETE.dobraDasOrelhas}
+                        fill="none"
+                        stroke={C.sombraDaPele}
+                        strokeWidth={T.olho}
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d={DIABRETE.chifres}
+                        fill={C.chifre}
+                        {...contorno}
+                        strokeWidth={T.silhueta}
+                      />
+                      <path
+                        d={DIABRETE.brilhoDosChifres}
+                        fill="none"
+                        stroke={C.brilhoDoChifre}
+                        strokeWidth={T.detalhe}
+                        strokeLinecap="round"
+                      />
+                      <path d={DIABRETE.cabeca} fill={C.pele} />
+                      {volume(`${idFiltro}-cabeca`, DIABRETE.cabeca, {
+                        luz: DIABRETE.luz,
+                        bordaDaLuz: DIABRETE.bordaDaLuz,
+                        sombra: C.sombraDaPele,
+                        luar: C.luarNaPele,
+                      })}
+                      {/* a sombra da franja na testa */}
+                      <path
+                        d={DIABRETE.franja}
+                        clipPath={`url(#${idFiltro}-cabeca)`}
+                        fill="none"
+                        stroke={C.sombraDaPele}
+                        strokeWidth="3.2"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d={DIABRETE.cabeca}
+                        fill="none"
+                        {...contorno}
+                        strokeWidth={T.silhueta}
+                      />
+                      <path d={DIABRETE.cabelo} fill={C.cabelo} />
+                      {volume(`${idFiltro}-cabelo`, DIABRETE.cabelo, {
+                        luz: DIABRETE.luzNoCabelo,
+                        bordaDaLuz: DIABRETE.bordaDaLuzNoCabelo,
+                        sombra: C.sombraDoCabelo,
+                        luar: C.luarNoCabelo,
+                      })}
+                      <path
+                        d={DIABRETE.brilhoDoCabelo}
+                        fill="none"
+                        stroke={C.brilhoDoCabelo}
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d={DIABRETE.cabelo}
+                        fill="none"
+                        {...contorno}
+                        strokeWidth={T.silhueta}
+                      />
+                      <path d={DIABRETE.antena} fill="none" {...contorno} strokeWidth={T.rosto} />
+                      <g fill={C.rosaDoRosto} opacity="0.75">
+                        {DIABRETE.bochechas.map(([x, y, rx, ry]) => (
+                          <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} />
+                        ))}
+                      </g>
+                      <path
+                        d={DIABRETE.corada}
+                        fill="none"
+                        stroke={C.rosaBorda}
+                        strokeWidth="0.45"
+                        strokeLinecap="round"
+                        opacity="0.8"
+                      />
+                      <path
+                        d={DIABRETE.olhos}
+                        fill={C.tinta}
+                        {...contorno}
+                        strokeWidth={T.detalhe}
+                      />
+                      {quadro(
+                        "A",
+                        <ellipse
+                          cx={DIABRETE.bocaAberta[0]}
+                          cy={DIABRETE.bocaAberta[1]}
+                          rx={DIABRETE.bocaAberta[2]}
+                          ry={DIABRETE.bocaAberta[3]}
+                          fill={C.boca}
+                          {...contorno}
+                          strokeWidth={T.detalhe}
+                        />
+                      )}
+                      {quadro(
+                        "B",
+                        <>
+                          <path d={DIABRETE.boca} fill="none" {...contorno} strokeWidth={T.rosto} />
+                          <path
+                            d={DIABRETE.dente}
+                            fill="#fff"
+                            {...contorno}
+                            strokeWidth={T.detalhe}
+                          />
+                        </>
+                      )}
+                    </g>
+                  )}
+                </g>
+              </g>
+            </g>
+            {/* a cama, que cobre o corpo até o queixo — e que incha no
+                quadro B, a partir do meio do fundo */}
+            <g transform={`translate(${QUARTO.fundo.join(" ")})`}>
+              <g>
+                {trocaDe("scale", `1 1;${CAMA_NO_B}`)}
+                <g transform={`translate(${QUARTO.fundo.map((n) => -n).join(" ")})`}>
+                  <path d={QUARTO.frenteEsquerda} fill={C.frenteClara} />
+                  <path d={QUARTO.frenteDireita} fill={C.frenteEscura} />
+                  <path d={QUARTO.tampo} fill={C.tampo} />
+                  <path d={QUARTO.luz} clipPath={`url(#${idFiltro}-pufe)`} fill={C.luar} />
+                  {/* a costura, um fio azul médio como na referência, e o
+                      contorno de fora por cima de tudo */}
+                  <path
+                    d={QUARTO.costuras}
+                    fill="none"
+                    stroke={C.costura}
+                    strokeWidth={TRACO.fino}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path d={QUARTO.contorno} fill="none" {...contorno} strokeWidth={TRACO.grosso} />
+                  {/* a mãozinha segurando a borda do cobertor */}
+                  <g transform={MAOZINHA.lugar}>
+                    <path
+                      d={MAOZINHA.forma}
+                      fill={comPresente ? "#fff" : C.pele}
+                      {...(comPresente ? contornoEscuro : contorno)}
+                      strokeWidth={TRACO.fino}
+                    />
+                    <path
+                      d={MAOZINHA.dedos}
+                      fill="none"
+                      {...(comPresente ? contornoEscuro : contorno)}
+                      strokeWidth={TRACO.fino}
+                    />
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+
+        {/* os Z, com a borda branca no próprio traço: dois no quadro A,
+            três no B */}
+        {[
+          ["A", ZZ_A],
+          ["B", ZZ_B],
+        ].map(([qual, zs]) =>
+          quadro(
+            qual,
+            <g key={qual}>
+              {zs.map(([x, y, h, giro]) => (
+                <g key={`${x} ${y}`} transform={`translate(${x} ${y}) rotate(${giro}) skewX(-8)`}>
+                  <path
+                    d={letraZ(h)}
+                    fill={C.magenta}
+                    stroke="#fff"
+                    strokeWidth="2.6"
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                  />
+                  {/* o mesmo Z de novo, só o traço na cor dele: arredonda
+                      as quinas da letra por dentro da borda branca */}
+                  <path
+                    d={letraZ(h)}
+                    fill="none"
+                    stroke={C.magenta}
+                    strokeWidth="0.8"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              ))}
+            </g>
+          )
+        )}
+      </>
+    );
+  },
 };
 
 // As molduras que se mexem dentro do próprio SVG (as outras vivas são
 // canvas). A classe `moldura-viva` marca que a animação está ligada.
-const VIVAS_EM_SVG = new Set(["pontilhada", "orelhas", "tracejada", "serrilha", "cantos"]);
+const VIVAS_EM_SVG = new Set([
+  "pontilhada",
+  "orelhas",
+  "tracejada",
+  "serrilha",
+  "cantos",
+  "soneca",
+]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
 const menosMovimento = () =>
@@ -1522,6 +2803,12 @@ export default function MolduraArte({ id, animar = false }) {
   // compartilhariam o `<filter>` do primeiro, e o segundo herdaria um
   // desfoque que não é dele quando o primeiro saísse da árvore.
   const idFiltro = useId().replace(/:/g, "");
+  // Quem OLHA tem a cortesia da Soneca? É o que decide quem dorme nela
+  // (ver "o quarto"). A loja guarda as cedidas da conta que está no
+  // aparelho; sem conta, a lista é vazia e ninguém vê a Kuromi.
+  const comPresente = useStore(
+    (s) => Array.isArray(s.moldurasCedidas) && s.moldurasCedidas.includes("soneca")
+  );
   const desenhar = id ? ARTE[id] : null;
   if (!desenhar) return null;
   const vivo = animar && !menosMovimento();
@@ -1539,7 +2826,7 @@ export default function MolduraArte({ id, animar = false }) {
       aria-hidden="true"
       focusable="false"
     >
-      {desenhar({ idFiltro, vivo })}
+      {desenhar({ idFiltro, vivo, comPresente })}
     </svg>
   );
 }
