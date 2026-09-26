@@ -50,17 +50,6 @@ import { useId } from "react";
 // mudar onde ela fica —; o rosto cresce um tico, a caveira também, e as
 // bochechas ganham os risquinhos de corar.
 //
-// ---------- a silhueta ----------
-// Na passada seguinte, o dono pediu a silhueta melhor. Ela tinha a cabeça
-// baixa e chata entre as orelhas (o alto do capuz em -15) e orelhas finas
-// e em pé, que deitadas liam como espeto. Agora:
-//
-//   o alto do capuz sobe (-17,6) e a cabeça fica redonda entre as orelhas;
-//   as orelhas têm a base mais larga, abrem em V e a ponta vira para FORA
-//     — a da bolinha grande;
-//   as abas dos lados (as quinas) saem mais, na altura dos olhos;
-//   e o capuz fica mais cheio nas bochechas.
-//
 // ---------- de lado, e não de frente ----------
 // Deitada no travesseiro, a cabeça da referência está em TRÊS QUARTOS: a
 // cara virada para baixo e para a esquerda. A primeira versão era um
@@ -72,7 +61,7 @@ import { useId } from "react";
 // nuca aparecendo.
 const KUROMI = {
   capuz:
-    "M -13.4 9.8 C -17 5.8 -17.4 1 -15.4 -3.2 Q -18.6 -3.6 -19.6 -7.2 C -22.4 -12 -23.6 -19 -21.6 -25.6 C -17.2 -22.6 -11.6 -19 -6.8 -15.4 C -2.4 -17.6 2.4 -17.6 6.8 -15.4 C 12 -19 18.4 -21.4 23.4 -24.4 C 25 -18.6 23.8 -12 21 -7.2 Q 19 -3.6 15.8 -3.2 C 17.6 1 17 5.8 13.4 9.8 Q 0 16.8 -13.4 9.8 Z",
+    "M -13 9 C -16.2 4 -16.4 -1 -14.6 -4.6 Q -16.2 -5.6 -17.4 -7.8 C -18.8 -12.6 -19.4 -19.4 -17.8 -24.2 C -14.6 -20.4 -10 -17.2 -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6 C 10 -17.2 14.8 -20.6 20.2 -24.2 C 21.4 -18.8 20.8 -12.4 18.9 -7.6 Q 16.8 -5.4 14.6 -4.6 C 16.4 -1 16.2 4 13 9 Q 0 15.5 -13 9 Z",
   // ---------- o volume: luz da lua de um lado, sombra do outro ----------
   // O capuz era cinza chapado com três riscos de brilho retos, que liam
   // como plástico. Agora ele tem o volume do resto do quarto: a lua fica
@@ -82,7 +71,7 @@ const KUROMI = {
   // capuz, um brilho mole em gota, e não risco.
   luz: [-6.5, -9, 16, 21],
   bordaDaLuz:
-    "M -15.4 -3.2 Q -18.6 -3.6 -19.6 -7.2 C -22.4 -12 -23.6 -19 -21.6 -25.6 M -6.8 -15.4 C -2.4 -17.6 2.4 -17.6 6.8 -15.4",
+    "M -14.6 -4.6 Q -16.2 -5.6 -17.4 -7.8 C -18.8 -12.6 -19.4 -19.4 -17.8 -24.2 M -5.6 -13.6 C -2 -15 2 -15 5.6 -13.6",
   brilho: "M -12.2 -6.2 C -12.2 -9.2 -10.2 -11.6 -7.6 -12.4 C -9.2 -10.6 -10.2 -8.6 -10.6 -6 Z",
   // a sombra que o capuz faz no rosto, na borda de cima dele
   bordaDoRosto: "M -13.8 4 C -14.4 -3.6 -10 -6.9 -3.4 -3.2 C 2.4 -7.9 10.8 -6.4 10.8 1.8",
@@ -108,8 +97,8 @@ const KUROMI = {
   corada:
     "M -11.7 8 L -11.3 6.9 M -10.7 8.1 L -10.3 7 M 2.7 8.3 L 3.2 6.9 M 3.8 8.4 L 4.3 7 M 4.9 8.3 L 5.4 6.9",
   pontas: [
-    [-21.4, -25.8],
-    [23.4, -24.6],
+    [-17.8, -24.2],
+    [20.2, -24.2],
   ],
 };
 
@@ -169,7 +158,7 @@ export default function CabecaDePresente({ cor, contorno, traco, caveira, quadro
           <circle cx={x - 0.9} cy={y - 0.9} r="0.8" fill={cor.brilhoDoCapuz} />
         </g>
       ))}
-      {caveira(-3.2, -10, 4, -4, cor.rosaDoRosto)}
+      {caveira(-3.3, -9.3, 4, -4, cor.rosaDoRosto)}
       {/* a espessura do capuz em volta do rosto: um fio mais claro por
           fora da borda dele, que o rosto cobre pela metade */}
       <path
