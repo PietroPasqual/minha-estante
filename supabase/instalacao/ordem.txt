@@ -256,6 +256,9 @@ catalogo-com-fronteira.sql
 # as regras do arquivo acima, e vem antes da matriz, que a classifica
 # como `servidor`
 catalogo-verificado.sql
+# a capa do MangaDex sai da regra de host e do catálogo: depende da
+# `capa_confiavel` do catalogo-com-fronteira.sql, que ele redefine
+catalogo-capa-sem-mangadex.sql
 metricas-com-limite.sql
 # costura o bloqueio na contagem de não lidas, que o bloqueio.sql deixou
 # de fora — por isso também depois dele
