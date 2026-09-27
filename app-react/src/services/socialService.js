@@ -686,8 +686,11 @@ export async function resumoDosAmigos(ids) {
  * estante (amizade, bloqueio, `estante_visivel`), e o `ids` é só o
  * recorte, nunca a permissão.
  *
+ * Só vem quem tem pelo menos dois mangás na estante (o `having` da
+ * função); `mangas` é essa contagem, para o app aplicar a mesma régua.
+ *
  * @param {string[]} ids
- * @returns {Promise<Record<string, {pontos:number, finalizadas:number}>|null>}
+ * @returns {Promise<Record<string, {pontos:number, finalizadas:number, mangas:number}>|null>}
  */
 export async function rankingMangasDosAmigos(ids) {
   if (!ids || !ids.length) return {};
@@ -696,7 +699,7 @@ export async function rankingMangasDosAmigos(ids) {
     if (funcaoAusente(error)) return null;
     throw error;
   }
-  /** @type {Record<string, {pontos:number, finalizadas:number}>} */
+  /** @type {Record<string, {pontos:number, finalizadas:number, mangas:number}>} */
   const mapa = {};
   for (const l of data || []) {
     mapa[l.user_id] = {
@@ -705,6 +708,7 @@ export async function rankingMangasDosAmigos(ids) {
       // no placar.
       pontos: Number(l.pontos) || 0,
       finalizadas: Number(l.finalizadas) || 0,
+      mangas: Number(l.mangas) || 0,
     };
   }
   return mapa;

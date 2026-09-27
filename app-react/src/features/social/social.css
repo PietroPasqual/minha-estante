@@ -65,6 +65,9 @@
   /* Finalizados é contagem, não atividade: sem a cor do "ativas", que
      diz outra coisa, e com o peso que a separa dos pontos. */
   .rank-fim { font-weight: 700; }
+  /* "Você ainda não entra neste recorte": logo embaixo da frase que
+     explica a régua, antes da lista de onde a sua linha sumiu. */
+  .rank-falta { margin-top: 4px; }
   /* ---------- trilha ---------- */
   .trilha-head { display: flex; align-items: center; gap: 12px; }
   .trilha-rows { margin-top: 12px; padding-top: 10px; border-top: 2px dashed rgba(var(--ink-rgb), 0.25); }

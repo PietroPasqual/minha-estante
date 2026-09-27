@@ -731,6 +731,8 @@ insert into auth.users (id) values
   ('88888888-8888-8888-8888-888888888888'),  -- Duda
   ('99999999-9999-9999-9999-999999999999'),  -- Eli
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),  -- Gil (só anime)
+  ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'),  -- Fabi (um mangá só)
+  ('ffffffff-ffff-ffff-ffff-ffffffffffff'),  -- Hugo (dois, um arquivado)
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),  -- estranho: não é amigo
   ('cccccccc-cccc-cccc-cccc-cccccccccccc'),  -- amigo com a estante em "Só eu"
   ('dddddddd-dddd-dddd-dddd-dddddddddddd')   -- amigo bloqueado
@@ -757,7 +759,11 @@ insert into public.obras (user_id, name, tipo, status, chapter, last_chapter, ta
     ('88888888-8888-8888-8888-888888888888', 'rk-2', 'manga', 'dropado', 90, 120, '{}', '["2026-01-10T12:00:00.000Z"]'),
     ('99999999-9999-9999-9999-999999999999', 'rk-1', 'manga', 'comecar', 0, null, '{}', '[]'),
     ('99999999-9999-9999-9999-999999999999', 'rk-2', 'manga', 'comecar', 0, null, '{}', '[]'),
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'rk-1', 'anime', 'finalizado', 24, 24, '{}', '["2026-01-10T12:00:00.000Z"]');
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'rk-1', 'anime', 'finalizado', 24, 24, '{}', '["2026-01-10T12:00:00.000Z"]'),
+    ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'rk-1', 'manga', 'lendo', 500, null, '{}', '[]'),
+    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'rk-1', 'manga', 'lendo', 400, null, '{}', '[]'),
+    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'rk-2', 'manga', 'lendo', 1, null, '{_arquivada}', '[]'),
+    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'rk-3', 'anime', 'lendo', 10, null, '{}', '[]');
 
 -- E três que a RLS tem de esconder, com mangá de sobra para aparecer
 -- se ela falhasse.
@@ -778,7 +784,8 @@ select '44444444-4444-4444-4444-444444444444', x::uuid, 'aceita'
     '55555555-5555-5555-5555-555555555555', '66666666-6666-6666-6666-666666666666',
     '77777777-7777-7777-7777-777777777777', '88888888-8888-8888-8888-888888888888',
     '99999999-9999-9999-9999-999999999999', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-    'cccccccc-cccc-cccc-cccc-cccccccccccc', 'dddddddd-dddd-dddd-dddd-dddddddddddd'
+    'cccccccc-cccc-cccc-cccc-cccccccccccc', 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'ffffffff-ffff-ffff-ffff-ffffffffffff'
   ]) x;
 insert into public.bloqueios (bloqueador, bloqueado)
   values ('44444444-4444-4444-4444-444444444444', 'dddddddd-dddd-dddd-dddd-dddddddddddd');
@@ -791,12 +798,15 @@ declare
     '77777777-7777-7777-7777-777777777777', '88888888-8888-8888-8888-888888888888',
     '99999999-9999-9999-9999-999999999999', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'cccccccc-cccc-cccc-cccc-cccccccccccc',
-    'dddddddd-dddd-dddd-dddd-dddddddddddd'
+    'dddddddd-dddd-dddd-dddd-dddddddddddd', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+    'ffffffff-ffff-ffff-ffff-ffffffffffff'
   ]::uuid[];
   sobra text;
 begin
   -- ---------- 28) o CHECK aceita `dropado`, e só o que existe ----------
+  -- Com ou sem progresso: Dropado não exige capítulo (27/09).
   insert into public.obras (user_id, name, status, chapter) values (eu, 'rk-dropada', 'dropado', 3);
+  insert into public.obras (user_id, name, status, chapter) values (eu, 'rk-dropada-no-zero', 'dropado', 0);
   begin
     insert into public.obras (user_id, name, status) values (eu, 'X', 'abandonada');
     raise exception 'o banco aceitou um status que não existe';
@@ -811,19 +821,20 @@ begin
   -- A diferença simétrica entre o que a função devolve e o esperado
   -- (os números do ranking-mangas.test.js). Vazia = iguais. O estranho,
   -- o privado e o bloqueado estão em `todos` e NÃO podem aparecer; Gil
-  -- (só anime) também não.
+  -- (só anime) também não; Fabi e Hugo (um mangá só na estante) ficam
+  -- abaixo do mínimo de 2.
   with devolvido as (
-    select r.user_id, r.pontos, r.finalizadas
+    select r.user_id, r.pontos, r.finalizadas, r.mangas
       from public.ranking_mangas_dos_amigos(todos) r
   ),
-  esperado(user_id, pontos, finalizadas) as (values
-      ('55555555-5555-5555-5555-555555555555'::uuid, 170::numeric, 1::bigint),
-      ('66666666-6666-6666-6666-666666666666'::uuid, 170::numeric, 0::bigint),
-      ('77777777-7777-7777-7777-777777777777'::uuid, 7.3::numeric, 0::bigint),
-      ('88888888-8888-8888-8888-888888888888'::uuid, 7.3::numeric, 1::bigint),
-      ('99999999-9999-9999-9999-999999999999'::uuid, 0::numeric, 0::bigint)
+  esperado(user_id, pontos, finalizadas, mangas) as (values
+      ('55555555-5555-5555-5555-555555555555'::uuid, 170::numeric, 1::bigint, 4::bigint),
+      ('66666666-6666-6666-6666-666666666666'::uuid, 170::numeric, 0::bigint, 3::bigint),
+      ('77777777-7777-7777-7777-777777777777'::uuid, 7.3::numeric, 0::bigint, 4::bigint),
+      ('88888888-8888-8888-8888-888888888888'::uuid, 7.3::numeric, 1::bigint, 2::bigint),
+      ('99999999-9999-9999-9999-999999999999'::uuid, 0::numeric, 0::bigint, 2::bigint)
   )
-  select string_agg(format('%s → %s pts, %s fin.', user_id, pontos, finalizadas), '; ')
+  select string_agg(format('%s → %s pts, %s fin., %s mangás', user_id, pontos, finalizadas, mangas), '; ')
     into sobra
     from ((select * from devolvido except select * from esperado)
           union all

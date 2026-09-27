@@ -13,6 +13,8 @@ import {
   montarRankingDeResumos,
   montarRankingDeMangas,
   resumosDeMangas,
+  resumoDeMangas,
+  entraNoRecorte,
   RECORTE_MANGAS,
 } from "../../lib/ranking";
 import { fmtChap, TIPOS } from "../../lib/helpers";
@@ -123,6 +125,14 @@ export default function RankingModal() {
     return null;
   }, [querMangas, mangas, resumos, estantes, obras, nomes, user.id]);
 
+  // Você também só entra com o mínimo de mangás. Sumir da própria lista
+  // sem explicação pareceria defeito, então a tela diz quanto falta.
+  const faltamMeus = useMemo(() => {
+    if (!querMangas) return 0;
+    const meu = resumoDeMangas(obras);
+    return entraNoRecorte(meu) ? 0 : RECORTE_MANGAS.minimo - meu.mangas;
+  }, [querMangas, obras]);
+
   return (
     <Modal onClose={fecharRanking} className="medio" rotulo="Ranking entre amigos">
       <h2 className="display">
@@ -137,9 +147,15 @@ export default function RankingModal() {
       />
       <p className="sub">
         {querMangas
-          ? "Capítulos de mangá/manhwa lidos — Lendo, Em pausa e Finalizado. Fila e Dropado não contam."
+          ? `Capítulos de mangá/manhwa lidos — Lendo, Em pausa e Finalizado. Fila e Dropado não contam. Entra quem tem pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
           : "Comparação por capítulos acumulados nas estantes."}
       </p>
+      {faltamMeus > 0 && (
+        <p className="label-hint rank-falta">
+          Você ainda não entra neste recorte: falta{faltamMeus === 1 ? "" : "m"} {faltamMeus}{" "}
+          {faltamMeus === 1 ? "mangá" : "mangás"} na sua estante.
+        </p>
+      )}
 
       {!linhas ? (
         <div className="loading mono">carregando…</div>

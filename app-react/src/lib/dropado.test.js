@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  temProgresso,
-  dropadoSemProgresso,
-  avisoDeDropadoSemProgresso,
   chegouAoFim,
   statusTravado,
   capTravado,
@@ -16,7 +13,7 @@ import { calcularStats, CONQUISTAS } from "./conquistas";
 import { filtrarObras } from "./filtros";
 
 // ---------- o status Dropado, nas regras puras ----------
-// "Comecei e decidi parar". Entra só com progresso, não mexe em
+// "Decidi parar". Vale com ou sem progresso (27/09), não mexe em
 // capítulo, não vira evento de feed, e continua visível — o que o
 // separa da tag `_arquivada`. Ver STATUS em helpers.js.
 
@@ -34,68 +31,6 @@ const obra = (p = {}) => ({
   created_at: "2026-01-01T12:00:00.000Z",
   updated_at: "2026-01-02T12:00:00.000Z",
   ...p,
-});
-
-describe("temProgresso", () => {
-  it("capítulo acima de zero é progresso", () => {
-    expect(temProgresso(obra({ chapter: 1 }))).toBe(true);
-    expect(temProgresso(obra({ chapter: 0.5 }))).toBe(true);
-  });
-
-  it("zero, nulo ou lixo não é", () => {
-    expect(temProgresso(obra({ chapter: 0 }))).toBe(false);
-    expect(temProgresso(obra({ chapter: null }))).toBe(false);
-    expect(temProgresso(obra({ chapter: "abc" }))).toBe(false);
-    expect(temProgresso(null)).toBe(false);
-  });
-
-  // A régua do Reler: numa obra que começa no 5, o Reler deixa em 4.
-  it("com capítulo inicial, é preciso ter chegado nele", () => {
-    expect(temProgresso(obra({ chapter: 4, first_chapter: 5 }))).toBe(false);
-    expect(temProgresso(obra({ chapter: 5, first_chapter: 5 }))).toBe(true);
-    expect(temProgresso(obra({ chapter: 3, first_chapter: 0 }))).toBe(true);
-  });
-});
-
-describe("dropadoSemProgresso", () => {
-  it("só olha a ida para Dropado", () => {
-    expect(dropadoSemProgresso(obra({ chapter: 0 }), { status: "em_pausa" })).toBe(false);
-    expect(dropadoSemProgresso(obra({ chapter: 0 }), { status: "comecar" })).toBe(false);
-    expect(dropadoSemProgresso(obra({ chapter: 0 }), { status: "dropado" })).toBe(true);
-  });
-
-  it("os campos gravados vencem a obra: o número que a pessoa acabou de digitar", () => {
-    expect(dropadoSemProgresso(obra({ chapter: 0 }), { status: "dropado", chapter: 7 })).toBe(
-      false
-    );
-    expect(dropadoSemProgresso(obra({ chapter: 7 }), { status: "dropado", chapter: 0 })).toBe(true);
-    expect(
-      dropadoSemProgresso(obra({ chapter: 7 }), { status: "dropado", first_chapter: 10 })
-    ).toBe(true);
-  });
-
-  it("obra nova (sem 'antes') também é conferida", () => {
-    expect(dropadoSemProgresso(null, { status: "dropado", chapter: 0 })).toBe(true);
-    expect(dropadoSemProgresso(null, { status: "dropado", chapter: 2 })).toBe(false);
-  });
-
-  it("quem já está dropado não é barrado", () => {
-    expect(
-      dropadoSemProgresso(obra({ status: "dropado", chapter: 0 }), { status: "dropado" })
-    ).toBe(false);
-  });
-
-  it("não devolve campos: nunca corrige o capítulo por conta própria", () => {
-    const campos = { status: "dropado" };
-    dropadoSemProgresso(obra({ chapter: 0 }), campos);
-    expect(campos).toEqual({ status: "dropado" });
-  });
-
-  it("o aviso diz as duas saídas, com a unidade do tipo", () => {
-    expect(avisoDeDropadoSemProgresso(obra())).toMatch(/Use Fila.*capítulo atual/);
-    expect(avisoDeDropadoSemProgresso(obra({ tipo: "anime" }))).toMatch(/episódio atual/);
-    expect(avisoDeDropadoSemProgresso(obra({ tipo: "filme" }))).toMatch(/minuto atual/);
-  });
 });
 
 describe("as travas e a finalização não mudam por causa do Dropado", () => {
@@ -152,6 +87,15 @@ describe("diário", () => {
   it("a dropada foi começada, e o diário diz isso", () => {
     const eventos = eventosDoDiario([obra({ status: "dropado", chapter: 12 })]);
     expect(eventos.map((e) => e.tipo)).toEqual(["comecou"]);
+  });
+
+  // Dropado vale sem progresso, e largar antes do primeiro capítulo não
+  // é ter começado: o diário não inventa um "começou a ler".
+  it("a dropada no zero não entra como começada", () => {
+    expect(eventosDoDiario([obra({ status: "dropado", chapter: 0 })])).toEqual([]);
+    expect(eventosDoDiario([obra({ status: "dropado", chapter: 4, first_chapter: 5 })])).toEqual(
+      []
+    );
   });
 
   it("a Fila no zero continua fora", () => {

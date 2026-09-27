@@ -167,9 +167,19 @@ function ordenarComPosicao(linhas, chave = "caps") {
 // ser. O CHECK `obras_finalizacoes_check` já garante que todo item é
 // texto, então as duas contagens só divergiriam num "" gravado à mão.
 // ============================================================
+//
+// ---------- e quem ENTRA no recorte: pelo menos 2 mangás ----------
+// Pedido do dono (27/09): o recorte compara quem LÊ mangá, e uma pessoa
+// com um mangá só na estante não é isso — um único título em lançamento
+// com 800 capítulos a poria no topo. Conta todo mangá que está na
+// estante, em qualquer status (Fila e Dropado inclusos: foram
+// adicionados), e só o arquivado fica fora, porque arquivar é tirar da
+// estante. A regra vale para todo mundo, você incluso: quem não chega a
+// dois não aparece, e a tela diz quanto falta.
 export const RECORTE_MANGAS = Object.freeze({
   tipo: "manga",
   status: Object.freeze(["lendo", "em_pausa", "finalizado"]),
+  minimo: 2,
 });
 
 /**
@@ -192,6 +202,11 @@ export function pontosDeManga(obra) {
 // arquivadas. Separada dos pontos de propósito — terminar uma obra de
 // 20 capítulos e ler 200 de uma em lançamento são coisas diferentes, e
 // somar as duas num número só esconderia as duas.
+// Um mangá na estante, para o mínimo de entrada: qualquer status, fora
+// o arquivado.
+const mangaNaEstante = (o) =>
+  !!o && (o.tipo || "manga") === RECORTE_MANGAS.tipo && !estaArquivada(o);
+
 const finalizadaNoRecorte = (o) =>
   !!o &&
   (o.tipo || "manga") === RECORTE_MANGAS.tipo &&
@@ -210,20 +225,27 @@ const somaExata = (valores) => Math.round(valores.reduce((s, v) => s + v, 0) * 1
 /**
  * O resumo de UMA estante no recorte de mangás.
  * @param {object[]|null|undefined} obras
- * @returns {{pontos: number, finalizadas: number}}
+ * @returns {{pontos: number, finalizadas: number, mangas: number}}
  */
 export function resumoDeMangas(obras) {
   const lista = Array.isArray(obras) ? obras : [];
   return {
     pontos: somaExata(lista.map(pontosDeManga)),
     finalizadas: lista.filter(finalizadaNoRecorte).length,
+    mangas: lista.filter(mangaNaEstante).length,
   };
 }
+
+// Quem tem mangás o bastante para entrar. O banco aplica a mesma régua
+// no `having`; aqui ela vale para o cálculo local e para a sua linha.
+/** @param {{mangas?: number}|null|undefined} resumo */
+export const entraNoRecorte = (resumo) =>
+  (Number(resumo && resumo.mangas) || 0) >= RECORTE_MANGAS.minimo;
 
 // O cálculo local: a estante de cada amigo, resumida pela MESMA regra.
 /**
  * @param {Record<string, object[]>|null|undefined} estantes
- * @returns {Record<string, {pontos: number, finalizadas: number}>}
+ * @returns {Record<string, {pontos: number, finalizadas: number, mangas: number}>}
  */
 export const resumosDeMangas = (estantes) =>
   Object.fromEntries(
@@ -235,25 +257,30 @@ export const resumosDeMangas = (estantes) =>
 // banco ou do cálculo local, tanto faz), e a SUA linha sai da memória —
 // muda na hora, sem ir à rede. A posição sai do `ordenarComPosicao`, o
 // mesmo do Geral.
+//
+// Quem não tem o mínimo de mangás sai da lista — amigo ou você. Do
+// banco, essas linhas nem chegam (o `having` as tira); o filtro aqui é
+// o que faz o cálculo local e a sua linha seguirem a mesma régua.
 /**
- * @param {Record<string, {pontos: number, finalizadas: number}>|null|undefined} resumos
+ * @param {Record<string, {pontos: number, finalizadas: number, mangas: number}>|null|undefined} resumos
  * @param {object[]|null|undefined} minhasObras
  * @param {Record<string, {nome?: string}>} nomes
  * @param {string} meuId
  */
 export function montarRankingDeMangas(resumos, minhasObras, nomes, meuId) {
   const linhas = Object.entries(resumos || {})
-    .filter(([uid]) => uid !== meuId)
+    .filter(([uid, r]) => uid !== meuId && entraNoRecorte(r))
     .map(([uid, r]) => ({
       uid,
       nome: (nomes && nomes[uid] && nomes[uid].nome) || "Leitor",
       eu: false,
       pontos: Number(r && r.pontos) || 0,
       finalizadas: Number(r && r.finalizadas) || 0,
+      mangas: Number(r && r.mangas) || 0,
     }));
 
   const meu = resumoDeMangas(minhasObras);
-  linhas.push({ uid: meuId, nome: "Você", eu: true, ...meu });
+  if (entraNoRecorte(meu)) linhas.push({ uid: meuId, nome: "Você", eu: true, ...meu });
 
   return ordenarComPosicao(linhas, "pontos");
 }

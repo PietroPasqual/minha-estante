@@ -28,7 +28,7 @@ import { STATUS } from "../lib/helpers";
 import { filaLer, filaLimpar } from "../lib/fila";
 
 // ---------- o status Dropado, pelas portas do store ----------
-// "Dropado" é "comecei e decidi parar": entra só com progresso, fica na
+// "Dropado" é "decidi parar": vale com ou sem progresso, fica na
 // estante, e trocar de status nunca mexe no capítulo nem nas listas —
 // a não ser a ida para Finalizado, que segue a regra de sempre (porta
 // única do carimbo, salto até o total, trava). Ver lib/releitura.js.
@@ -139,76 +139,53 @@ describe("toda transição preserva capítulo, releituras, finalizações e tags
 });
 
 // ============================================================
-// Dropado exige progresso
+// Dropado vale com ou sem progresso (pedido do dono, 27/09)
 // ============================================================
-describe("Dropado sem progresso é recusado, sem gravar e sem mexer no capítulo", () => {
+// Largou antes do primeiro capítulo também é largar. Nenhuma porta
+// recusa, e nenhuma mexe no capítulo para "fazer caber".
+describe("Dropado sem progresso é aceito, e o capítulo fica onde estava", () => {
   it("no select (mudarStatus)", async () => {
     montar([obra("1", { status: "comecar", chapter: 0 })]);
     await act(async () => useStore.getState().mudarStatus("1", "dropado"));
-
-    expect(acharObra("1")).toMatchObject({ status: "comecar", chapter: 0 });
-    expect(atualizarObra).not.toHaveBeenCalled();
-    expect(toast()).toMatch(/Use Fila/);
-    expect(toast()).toMatch(/registre o progresso \(capítulo atual\)/);
+    expect(acharObra("1")).toMatchObject({ status: "dropado", chapter: 0 });
+    expect(atualizarObra).toHaveBeenCalledWith("1", { status: "dropado" });
   });
 
-  it("a unidade do aviso segue o tipo", async () => {
-    montar([obra("1", { tipo: "livro", status: "comecar", chapter: 0 })]);
-    await act(async () => useStore.getState().mudarStatus("1", "dropado"));
-    expect(toast()).toMatch(/página atual/);
-  });
-
-  // Com capítulo inicial, progresso é ter CHEGADO nele — a régua do Reler.
-  it("abaixo do capítulo inicial ainda não é progresso", async () => {
+  it("abaixo do capítulo inicial, idem", async () => {
     montar([obra("1", { status: "lendo", chapter: 4, first_chapter: 5 })]);
     await act(async () => useStore.getState().mudarStatus("1", "dropado"));
-    expect(acharObra("1").status).toBe("lendo");
-
-    montar([obra("1", { status: "lendo", chapter: 5, first_chapter: 5 })]);
-    await act(async () => useStore.getState().mudarStatus("1", "dropado"));
-    expect(acharObra("1").status).toBe("dropado");
+    expect(acharObra("1")).toMatchObject({ status: "dropado", chapter: 4 });
   });
 
-  it("no formulário (salvarObra), a última porta", async () => {
+  it("no formulário (salvarObra)", async () => {
     const o = obra("1", { status: "comecar", chapter: 0 });
     montar([o], { formAberto: o });
-    let salvou;
     await act(async () => {
-      salvou = await useStore.getState().salvarObra({ ...o, status: "dropado", chapter: 0 });
+      await useStore.getState().salvarObra({ ...o, status: "dropado", chapter: 0 });
     });
-    expect(salvou).toBe(false);
-    expect(acharObra("1")).toMatchObject({ status: "comecar", chapter: 0 });
-    expect(useStore.getState().formAberto).toBe(o);
-    expect(atualizarObra).not.toHaveBeenCalled();
-    expect(toast()).toMatch(/Use Fila/);
+    expect(acharObra("1")).toMatchObject({ status: "dropado", chapter: 0 });
+    expect(useStore.getState().formAberto).toBeNull();
+    expect(atualizarObra).toHaveBeenCalledWith(
+      "1",
+      expect.objectContaining({ status: "dropado", chapter: 0 })
+    );
   });
 
-  it("obra nova já criada como Dropado também precisa de progresso", async () => {
+  it("obra nova já criada como Dropado, no zero", async () => {
     montar([], { formAberto: {} });
-    let salvou;
     await act(async () => {
-      salvou = await useStore
+      await useStore
         .getState()
         .salvarObra({ name: "Nova", tipo: "manga", status: "dropado", chapter: 0, tags: [] });
     });
-    expect(salvou).toBe(false);
-    expect(criarObra).not.toHaveBeenCalled();
-  });
-
-  // A guarda impede a ENTRADA. Quem já está dropado e baixou para zero
-  // pelo − continua podendo editar o resto da obra.
-  it("quem já está dropado não fica preso no formulário", async () => {
-    const o = obra("1", { status: "dropado", chapter: 0 });
-    montar([o], { formAberto: o });
-    await act(async () => {
-      await useStore.getState().salvarObra({ ...o, name: "Outro nome" });
-    });
-    expect(acharObra("1")).toMatchObject({ name: "Outro nome", status: "dropado" });
+    expect(criarObra).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "dropado", chapter: 0 })
+    );
   });
 });
 
-describe("no lote, aplica nas válidas e conta as puladas", () => {
-  it("pula as sem progresso e diz quantas", async () => {
+describe("no lote, Dropado vale para todas as marcadas", () => {
+  it("com e sem progresso, sem mexer em capítulo nenhum", async () => {
     const obras = [
       obra("a", { status: "lendo", chapter: 3 }),
       obra("b", { status: "comecar", chapter: 0 }),
@@ -218,54 +195,25 @@ describe("no lote, aplica nas válidas e conta as puladas", () => {
     await act(async () => useStore.getState().aplicarEmLote({ status: "dropado" }, "status"));
 
     expect(acharObra("a")).toMatchObject({ status: "dropado", chapter: 3 });
-    expect(acharObra("b")).toMatchObject({ status: "comecar", chapter: 0 });
-    expect(acharObra("c")).toMatchObject({ status: "comecar", chapter: 0 });
-    expect(atualizarObra).toHaveBeenCalledTimes(1);
-    expect(atualizarObra).toHaveBeenCalledWith("a", { status: "dropado" });
-    expect(toast()).toBe(
-      "1 obra atualizada. 2 obras sem progresso ficaram de fora — use Fila ou registre o progresso."
-    );
+    expect(acharObra("b")).toMatchObject({ status: "dropado", chapter: 0 });
+    expect(acharObra("c")).toMatchObject({ status: "dropado", chapter: 0 });
+    expect(atualizarObra).toHaveBeenCalledTimes(3);
+    expect(toast()).toBe("3 obras atualizadas.");
   });
 
-  it("todas sem progresso: nada é gravado, e o aviso diz por quê", async () => {
-    montar(
-      [obra("b", { status: "comecar", chapter: 0 }), obra("c", { status: "comecar", chapter: 0 })],
-      {
-        selecionadas: ["b", "c"],
-      }
-    );
-    await act(async () => useStore.getState().aplicarEmLote({ status: "dropado" }, "status"));
-    expect(atualizarObra).not.toHaveBeenCalled();
-    expect(toast()).toBe(
-      "2 obras sem progresso ficaram de fora — use Fila ou registre o progresso."
-    );
-  });
-
-  it("uma só, marcada sozinha: a frase inteira", async () => {
-    montar([obra("b", { status: "comecar", chapter: 0 })], { selecionadas: ["b"] });
-    await act(async () => useStore.getState().aplicarEmLote({ status: "dropado" }, "status"));
-    expect(toast()).toMatch(/Dropado é para o que você começou e parou/);
-  });
-
-  it("trava e falta de progresso somam os dois avisos", async () => {
+  // A trava continua sendo a única coisa que o lote pula.
+  it("só a finalizada pela trava fica de fora, com o aviso de sempre", async () => {
     montar(
       [
-        obra("a", { status: "lendo", chapter: 3 }),
         obra("b", { status: "comecar", chapter: 0 }),
         obra("f", { status: "finalizado", chapter: 50, last_chapter: 50 }),
       ],
-      { selecionadas: ["a", "b", "f"] }
+      { selecionadas: ["b", "f"] }
     );
     await act(async () => useStore.getState().aplicarEmLote({ status: "dropado" }, "status"));
-    expect(toast()).toBe(
-      "1 obra atualizada — 1 já no fim ficaram de fora. 1 obra sem progresso ficou de fora — use Fila ou registre o progresso."
-    );
-  });
-
-  it("para outros status, ninguém é pulado por falta de progresso", async () => {
-    montar([obra("b", { status: "comecar", chapter: 0 })], { selecionadas: ["b"] });
-    await act(async () => useStore.getState().aplicarEmLote({ status: "em_pausa" }, "status"));
-    expect(acharObra("b")).toMatchObject({ status: "em_pausa", chapter: 0 });
+    expect(acharObra("b").status).toBe("dropado");
+    expect(acharObra("f").status).toBe("finalizado");
+    expect(toast()).toBe("1 obra atualizada — 1 já no fim ficaram de fora.");
   });
 });
 
@@ -364,13 +312,14 @@ describe("editar para Dropado sem internet", () => {
     expect(atualizarObra).not.toHaveBeenCalled();
   });
 
-  // A regra não pode ser pulada por estar sem rede: a guarda vem antes
-  // da fila.
-  it("sem progresso, nem entra na fila", async () => {
+  it("sem progresso também vai para a fila, e sobe depois", async () => {
     montar([obra("o1", { status: "comecar", chapter: 0 })]);
     semRede(true);
     await act(async () => useStore.getState().mudarStatus("o1", "dropado"));
-    expect(filaLer()).toHaveLength(0);
+    expect(filaLer()[0]).toMatchObject({ t: "update", id: "o1", fields: { status: "dropado" } });
+    semRede(false);
+    await act(async () => useStore.getState().sincronizar());
+    expect(atualizarObra).toHaveBeenCalledWith("o1", { status: "dropado" });
   });
 });
 

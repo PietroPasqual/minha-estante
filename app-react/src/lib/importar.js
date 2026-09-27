@@ -43,11 +43,9 @@ import { aOferecer } from "./generos";
 // DROPPED" de "pausei e arquivei eu mesmo", e migrar no chute mexeria
 // na estante de quem fez a segunda coisa. Ver o item 42 do PENDENTE.md.
 //
-// DROPPED sem progresso também vai para `dropado`. A regra "Dropado
-// exige progresso" guarda as portas onde a PESSOA escolhe (o <select>,
-// o formulário, o lote); aqui quem afirma é a lista de fora, e as duas
-// saídas seriam piores: jogar na Fila faria a Roleta sortear o que a
-// pessoa largou, e pular a entrada perderia obra em silêncio.
+// DROPPED vai para `dropado` com ou sem progresso — a mesma regra do
+// resto do app desde 27/09 (Dropado não exige progresso). O capítulo
+// não é inventado: quem largou no zero entra no zero.
 // prettier-ignore
 const MAPA_STATUS = {
   CURRENT:     { status: "lendo" },

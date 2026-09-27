@@ -16,12 +16,7 @@ import {
 import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
 import { TAG_ARQUIVO, tagsVisiveis, estaArquivada } from "../../lib/arquivo";
-import {
-  statusTravado,
-  avisoDeStatusTravado,
-  dropadoSemProgresso,
-  avisoDeDropadoSemProgresso,
-} from "../../lib/releitura";
+import { statusTravado, avisoDeStatusTravado } from "../../lib/releitura";
 import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -166,22 +161,6 @@ export default function ObraForm() {
     if ((Number(chap) || 0) >= fim) return;
     setChap(fim);
   };
-
-  // ---------- Dropado sem progresso: avisa aqui, e não salva ----------
-  // Lê o capítulo e o capítulo inicial do CAMPO, ao contrário da trava
-  // acima: aqui não há saída de trava a proteger, e a própria mensagem
-  // manda "registrar o progresso" — que é digitar no campo logo acima
-  // e ver o aviso sumir na mesma tela.
-  //
-  // O aviso aparece assim que o chip é escolhido, e o `enviar` recusa.
-  // Nada aqui mexe no capítulo: preencher 1 sozinho seria afirmar uma
-  // leitura que a pessoa não disse ter feito.
-  const semProgressoParaDropar = dropadoSemProgresso(edit, {
-    status,
-    tipo,
-    chapter: Number(chap) || 0,
-    first_chapter: primeiro === "" ? null : Number(primeiro),
-  });
 
   const statusPreso = statusTravado({
     tipo,
@@ -787,10 +766,6 @@ export default function ObraForm() {
       setErro("Dê um nome para a obra.");
       return;
     }
-    if (semProgressoParaDropar) {
-      setErro(avisoDeDropadoSemProgresso({ tipo }));
-      return;
-    }
     setSalvando(true);
     const salvou = await salvarObra({
       name: nome.trim(),
@@ -1066,11 +1041,6 @@ export default function ObraForm() {
         {statusPreso && (
           <span className="label-hint">
             {avisoDeStatusTravado(edit)} O total ali embaixo continua editável.
-          </span>
-        )}
-        {semProgressoParaDropar && (
-          <span className="label-hint" role="status">
-            {avisoDeDropadoSemProgresso({ tipo })}
           </span>
         )}
       </div>

@@ -92,12 +92,23 @@ commit;
 -- `finalizadas` é uma coluna à parte (mangás em Finalizado, fora os
 -- arquivados), e nunca entra nos pontos.
 --
--- ---------- quem aparece ----------
--- Quem tem ao menos uma obra de mangá VISÍVEL para quem pergunta — o
--- `where` filtra o tipo, e o resto do recorte vai nos `filter`. Assim
--- um amigo cujos mangás estão todos na Fila aparece com zero, que é a
--- verdade, em vez de sumir. O cálculo local (`estantesDe` com
--- `tipo = 'manga'`) lista exatamente as mesmas pessoas.
+-- ---------- quem aparece: pelo menos 2 mangás na estante ----------
+-- Pedido do dono (27/09). O recorte compara quem LÊ mangá, e uma pessoa
+-- com um mangá só não é isso — um único título de 800 capítulos a poria
+-- no topo. O `having` conta todo mangá VISÍVEL para quem pergunta, em
+-- qualquer status (Fila e Dropado inclusos: foram adicionados), fora o
+-- arquivado. A coluna `mangas` devolve essa contagem para o app aplicar
+-- a mesma régua à sua própria linha e ao cálculo local
+-- (`entraNoRecorte` em lib/ranking.js; o mínimo mora em
+-- `RECORTE_MANGAS.minimo`). Quem tem dois mangás e os dois na Fila
+-- aparece com zero, que é a verdade.
+--
+-- ---------- o `drop` antes do `create` ----------
+-- A coluna `mangas` mudou o formato de saída, e `create or replace` não
+-- troca o tipo de retorno de uma função que já existe. Quem já rodou a
+-- primeira versão deste arquivo teria um erro aqui; o `drop` resolve,
+-- e os grants são refeitos logo abaixo. Nada depende desta função no
+-- banco (só o app a chama), então derrubar não arrasta nada junto.
 --
 -- ---------- por que NÃO é `security definer` ----------
 -- O mesmo motivo do resumo-dos-amigos.sql: rodando como quem chama, a
@@ -108,11 +119,14 @@ commit;
 -- fica de fora porque o app só manda ids de `amizades` aceitas.
 --
 -- `resumo_dos_amigos` não é tocada: o ranking Geral continua sendo ela.
-create or replace function public.ranking_mangas_dos_amigos(p_ids uuid[])
+drop function if exists public.ranking_mangas_dos_amigos(uuid[]);
+
+create function public.ranking_mangas_dos_amigos(p_ids uuid[])
 returns table (
   user_id     uuid,
   pontos      numeric,
-  finalizadas bigint
+  finalizadas bigint,
+  mangas      bigint
 )
 language sql
 stable
@@ -142,11 +156,17 @@ as $$
     count(*) filter (
       where o.status = 'finalizado'
         and not (coalesce(o.tags, '{}'::text[]) @> array['_arquivada'])
-    )                                                                   as finalizadas
+    )                                                                   as finalizadas,
+    count(*) filter (
+      where not (coalesce(o.tags, '{}'::text[]) @> array['_arquivada'])
+    )                                                                   as mangas
   from public.obras o
   where o.user_id = any (p_ids)
     and o.tipo = 'manga'
   group by o.user_id
+  having count(*) filter (
+    where not (coalesce(o.tags, '{}'::text[]) @> array['_arquivada'])
+  ) >= 2
 $$;
 
 -- O Postgres dá EXECUTE ao PUBLIC em toda função nova, e o Supabase dá

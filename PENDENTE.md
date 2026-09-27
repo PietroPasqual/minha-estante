@@ -3098,10 +3098,10 @@ que compara só capítulos de mangá lidos, ao lado do ranking de sempre
 |---|---|
 | **ordem** | Lendo, Fila, Em pausa, Dropado, Finalizado, nas abas, no `<select>`, nos chips do formulário e no lote |
 | **Dropado continua na estante** | abas, cards, estante pública, estatísticas. Não é a `_arquivada`, e a `_arquivada` não mudou |
-| **Dropado exige progresso** | `chapter > 0` e, com capítulo inicial, `chapter >= first_chapter`. Sem isso, o formulário e o `<select>` avisam e não gravam; o lote aplica nas válidas e diz quantas pulou |
+| **Dropado vale com ou sem progresso** | ~~exigia `chapter > 0`~~ — mudado a seu pedido em 27/09, ver 42.5. O `<select>`, o formulário e o lote aceitam Dropado no capítulo 0, sem mexer no número |
 | **trocar de status não mexe em nada** | entre Fila, Lendo, Em pausa e Dropado, `chapter`, `releituras`, `finalizacoes` e tags ficam como estão. A ida para Finalizado continua pela porta única (`carimbarFim` + `completarProgresso`) e pela trava |
 | **a cor** | `--medalha-3` (terracota), que já existia, com a versão do tema escuro. Nenhuma cor nova |
-| **o ranking** | `ranking_mangas_dos_amigos(p_ids uuid[])`, INVOKER; sem ela o app soma no navegador com a mesma regra (`pontosDeManga`, em `lib/ranking.js`) |
+| **o ranking** | `ranking_mangas_dos_amigos(p_ids uuid[])`, INVOKER; sem ela o app soma no navegador com a mesma regra (`pontosDeManga`, em `lib/ranking.js`). Só entra quem tem **pelo menos 2 mangás** na estante (42.5) |
 
 ### A ordem, e por que ela não é opcional
 
@@ -3113,8 +3113,11 @@ que compara só capítulos de mangá lidos, ao lado do ranking de sempre
 
    O `CHECK` é trocado dentro de `begin`/`commit` (um `drop` que passa
    seguido de um `add` que falha deixaria a tabela sem CHECK nenhum), a
-   função é `create or replace`, e **nenhuma linha existente é
-   alterada**. Roda duas vezes sem reclamar — testado.
+   função é derrubada e recriada (`drop function if exists` + `create`:
+   a coluna `mangas` mudou o formato de saída, e `create or replace` não
+   troca isso), e **nenhuma linha existente é alterada**. Roda duas
+   vezes sem reclamar, e roda por cima da primeira versão da função —
+   os dois casos testados.
 
 2. **Conferir.** O último `select` do arquivo é a conferência; o
    esperado está escrito no próprio arquivo. O que importa:
@@ -3174,18 +3177,14 @@ de ordem em perda silenciosa.
 
 Cada uma está no comentário do lugar onde mora.
 
-**(a) Dropado exige progresso só na ENTRADA.** Pela regra 5, o `−` funciona
-numa obra dropada — então ela pode chegar a 0. Se a guarda valesse
-sempre, essa obra ficaria presa no formulário: nem corrigir o nome
-salvaria. A guarda (`dropadoSemProgresso`, em `lib/releitura.js`) olha a
-travessia, como o `carimbarFim`.
+**(a) ~~Dropado exige progresso só na ENTRADA.~~** Caiu em 27/09 junto
+com a exigência inteira — ver 42.5. O raciocínio fica: pela regra 5, o
+`−` funciona numa obra dropada, então ela pode chegar a 0, e uma guarda
+permanente a prenderia no formulário.
 
-**(b) DROPPED sem progresso vira Dropado mesmo assim.** A regra do
-progresso guarda as portas onde a pessoa escolhe (`<select>`,
-formulário, lote). Na importação quem afirma é a lista de fora, e as
-duas saídas eram piores: mandar para a Fila faria a Roleta sortear o que
-a pessoa largou; pular perderia a obra em silêncio. O capítulo não é
-inventado — fica 0.
+**(b) DROPPED sem progresso vira Dropado mesmo assim.** Na primeira
+versão isto era uma exceção à regra do progresso; desde 27/09 é só a
+regra. O capítulo não é inventado — fica 0.
 
 **(c) O formulário aberto pela descoberta nasce em Fila e no capítulo 0.**
 O padrão do campo era 1, e a obra entrava na Fila "no capítulo 1" — o
@@ -3211,11 +3210,11 @@ Agora vira linha inválida com motivo em português ("status desconhecido
 (x)"), antes de qualquer gravação. O caso real: backup com obras
 dropadas restaurado num app anterior a este.
 
-**(g) Quem aparece no recorte de mangás.** Quem tem ao menos uma obra de
-mangá visível (`where tipo = 'manga'`), inclusive quem só tem Fila —
-aparece com zero, que é a verdade. O cálculo local pede ao
-`estantesDe` o mesmo filtro, e é isso que faz os dois caminhos listarem
-as mesmas pessoas.
+**(g) Quem aparece no recorte de mangás.** ~~Quem tem ao menos uma obra
+de mangá visível~~ — desde 27/09, quem tem **pelo menos 2**, ver 42.5.
+Quem só tem Fila continua aparecendo com zero, se tiver as duas. O
+cálculo local pede ao `estantesDe` o mesmo `tipo = 'manga'`, e é isso
+que faz os dois caminhos listarem as mesmas pessoas.
 
 **(h) A soma decimal.** O banco soma `numeric` exato (0.1 + 0.2 = 0.3) e
 o JavaScript não. No ranking isso muda posição: dois empatados no banco
@@ -3268,3 +3267,40 @@ A paridade da regra tem três pernas: o `ranking-mangas.test.js` compara
 `numeric` exato), roda a função de verdade quando há
 `DATABASE_URL_TESTE`, e confere que o `provas.sql` contém as mesmas
 linhas de fixture, geradas de `src/lib/__fixtures__/ranking-mangas.js`.
+
+### 42.5 Duas mudanças pedidas em 27/09, antes de o SQL rodar
+
+**Dropado vale com ou sem progresso.** A exigência de progresso (regra 3
+do pedido original) saiu inteira: o `<select>`, o formulário e o lote
+aceitam Dropado no capítulo 0, e nenhum deles mexe no número. O que
+ficou por causa disso:
+
+- o **diário** (`lib/diario.js`) passou a tratar a dropada sem progresso
+  como a Fila no zero: ela não ganha um "começou a ler", porque largar
+  antes do primeiro capítulo não é ter começado. A dropada com progresso
+  entra normalmente;
+- o **lote** voltou a pular só a obra finalizada pela trava (D8), como
+  antes do Dropado existir;
+- o **ranking** não muda: Dropado já não dava pontos, com ou sem
+  progresso.
+
+**O ranking "Mangás/Manhwas" só lista quem tem pelo menos 2 mangás na
+estante.** Um mangá só não é "quem lê mangá", e um único título de 800
+capítulos punha a pessoa no topo. A régua:
+
+- conta todo mangá na estante, **em qualquer status** — Fila e Dropado
+  inclusos, porque foram adicionados —, fora o arquivado (arquivar é
+  tirar da estante). Anime e os outros tipos não contam;
+- vale para **todo mundo, você incluso**. Quem não chega a dois some da
+  lista, e a sua própria linha também; quando é a sua, a tela diz
+  "Você ainda não entra neste recorte: falta 1 mangá na sua estante";
+- mora num lugar só de cada lado: `RECORTE_MANGAS.minimo` +
+  `entraNoRecorte` no `lib/ranking.js`, e o `having … >= 2` na função.
+  A função passou a devolver a coluna `mangas` (a contagem), que é o que
+  deixa o app aplicar a mesma régua à sua linha e ao cálculo local.
+
+As fixtures ganharam duas pessoas que só existem para ficar de fora
+(Fabi, um mangá de 500 capítulos; Hugo, dois mangás com um arquivado,
+mais um anime), e a prova 29 do `provas.sql` confere que o banco as
+deixa de fora. Mutação conferida: com o `having` em `>= 1`, a prova
+acusa as duas.

@@ -9,6 +9,7 @@ import {
   resumoDeMangas,
   resumosDeMangas,
   montarRankingDeMangas,
+  entraNoRecorte,
 } from "./ranking";
 import {
   EU,
@@ -18,6 +19,8 @@ import {
   DUDA,
   ELI,
   GIL,
+  FABI,
+  HUGO,
   NOMES,
   ESTANTES,
   MINHAS,
@@ -92,7 +95,8 @@ const entraNosPontos = (o) =>
 const entraNasFinalizadas = (o) => eSql(o.status === "finalizado", naoArquivada(o)) === true;
 
 // `select … from obras where user_id = any(p_ids) and tipo = 'manga'
-//  group by user_id`, com os dois agregados.
+//  group by user_id having <mangas fora do arquivo> >= 2`, com os três
+//  agregados.
 function consultaSql(linhas, ids) {
   const grupos = new Map();
   for (const o of linhas) {
@@ -109,9 +113,13 @@ function consultaSql(linhas, ids) {
       .map(pontosDaLinha)
       .filter((v) => v !== null);
     const soma = valores.length ? valores.reduce((s, v) => s + paraNumeric(v), 0n) : null;
+    const mangas = obras.filter((o) => naoArquivada(o) === true).length;
+    // o `having`
+    if (!(mangas >= 2)) continue;
     saida[uid] = {
       pontos: deNumeric(coalesce(soma, 0n)),
       finalizadas: obras.filter(entraNasFinalizadas).length,
+      mangas,
     };
   }
   return saida;
@@ -121,6 +129,11 @@ const todasAsLinhas = Object.entries(ESTANTES).flatMap(([uid, obras]) =>
   obras.map((o) => ({ ...o, user_id: uid }))
 );
 const idsDosAmigos = Object.keys(ESTANTES);
+
+// O cálculo local resume todo mundo; quem entra no ranking é decidido
+// por `entraNoRecorte`, a mesma régua do `having`.
+const soQuemEntra = (resumos) =>
+  Object.fromEntries(Object.entries(resumos).filter(([, r]) => entraNoRecorte(r)));
 
 // O que `estantesDe(ids, { tipo: "manga" })` devolveria: o mesmo
 // `where tipo = 'manga'` da função, e quem não tem nenhum mangá some.
@@ -223,7 +236,7 @@ describe("pontosDeManga — o que conta e o que não conta", () => {
 
 describe("resumoDeMangas", () => {
   it("soma os pontos e conta as finalizadas à parte", () => {
-    expect(resumoDeMangas(MINHAS)).toEqual({ pontos: 100, finalizadas: 1 });
+    expect(resumoDeMangas(MINHAS)).toEqual({ pontos: 100, finalizadas: 1, mangas: 2 });
   });
 
   // 0.1 + 0.2 no float do JavaScript dá 0.30000000000000004. Sem o
@@ -239,8 +252,8 @@ describe("resumoDeMangas", () => {
   });
 
   it("estante vazia ou ausente é zero", () => {
-    expect(resumoDeMangas([])).toEqual({ pontos: 0, finalizadas: 0 });
-    expect(resumoDeMangas(null)).toEqual({ pontos: 0, finalizadas: 0 });
+    expect(resumoDeMangas([])).toEqual({ pontos: 0, finalizadas: 0, mangas: 0 });
+    expect(resumoDeMangas(null)).toEqual({ pontos: 0, finalizadas: 0, mangas: 0 });
   });
 });
 
@@ -254,7 +267,7 @@ describe("a regra do banco e o cálculo local dão a mesma resposta", () => {
   });
 
   it("o cálculo local devolve o esperado", () => {
-    expect(resumosDeMangas(estantesDeMangas)).toEqual(ESPERADO);
+    expect(soQuemEntra(resumosDeMangas(estantesDeMangas))).toEqual(ESPERADO);
   });
 
   // Linha a linha, incluindo o que as fixtures do banco não conseguem
@@ -318,6 +331,35 @@ describe("a regra do banco e o cálculo local dão a mesma resposta", () => {
     expect(local.find((l) => l.uid === ELI)).toMatchObject({ pontos: 0, finalizadas: 0 });
   });
 
+  // ---------- o mínimo de 2 mangás na estante ----------
+  it("quem tem menos de 2 mangás fica de fora, mesmo com mais pontos", () => {
+    for (const r of [doBanco, local]) {
+      expect(r.some((l) => l.uid === FABI)).toBe(false);
+      expect(r.some((l) => l.uid === HUGO)).toBe(false);
+    }
+    // e não é por falta de pontos: fora do mínimo, eles lideravam
+    expect(resumoDeMangas(ESTANTES[FABI])).toMatchObject({ pontos: 500, mangas: 1 });
+  });
+
+  it("o arquivado não conta para o mínimo; o anime também não", () => {
+    expect(resumoDeMangas(ESTANTES[HUGO]).mangas).toBe(1);
+  });
+
+  it("Fila e Dropado contam para o mínimo (foram adicionados), sem dar pontos", () => {
+    const r = resumoDeMangas([
+      { tipo: "manga", status: "comecar", chapter: 0, tags: [], finalizacoes: [] },
+      { tipo: "manga", status: "dropado", chapter: 0, tags: [], finalizacoes: [] },
+    ]);
+    expect(r).toEqual({ pontos: 0, finalizadas: 0, mangas: 2 });
+    expect(entraNoRecorte(r)).toBe(true);
+  });
+
+  it("você também precisa do mínimo: com um mangá só, a sua linha sai", () => {
+    const umSo = [{ tipo: "manga", status: "lendo", chapter: 900, tags: [], finalizacoes: [] }];
+    const r = montarRankingDeMangas(resumosDeMangas(estantesDeMangas), umSo, NOMES, EU);
+    expect(r.some((l) => l.eu)).toBe(false);
+  });
+
   it("a sua linha sai da memória, pela mesma regra", () => {
     const eu = local.find((l) => l.eu);
     expect(eu).toMatchObject({ uid: EU, nome: "Você", pontos: 100, finalizadas: 1 });
@@ -326,19 +368,31 @@ describe("a regra do banco e o cálculo local dão a mesma resposta", () => {
   // Se o banco devolver uma linha sua (não devolve: o app não manda o
   // próprio id), a da memória vence — e não aparece duas vezes.
   it("uma linha sua vinda do banco não duplica a da memória", () => {
-    const r = montarRankingDeMangas({ [EU]: { pontos: 1, finalizadas: 0 } }, MINHAS, {}, EU);
+    const r = montarRankingDeMangas(
+      { [EU]: { pontos: 1, finalizadas: 0, mangas: 9 } },
+      MINHAS,
+      {},
+      EU
+    );
     expect(r).toHaveLength(1);
     expect(r[0].pontos).toBe(100);
   });
 
   it("empatados dividem a posição, e o seguinte pula", () => {
     const r = montarRankingDeMangas(
-      { [ANA]: { pontos: 10, finalizadas: 0 }, [BRUNO]: { pontos: 10, finalizadas: 3 } },
-      [],
+      {
+        [ANA]: { pontos: 200, finalizadas: 0, mangas: 2 },
+        [BRUNO]: { pontos: 200, finalizadas: 3, mangas: 5 },
+      },
+      MINHAS,
       NOMES,
       EU
     );
-    expect(r.map((l) => l.pos)).toEqual([1, 1, 3]);
+    expect(r.map((l) => [l.uid, l.pos])).toEqual([
+      [ANA, 1],
+      [BRUNO, 1],
+      [EU, 3],
+    ]);
   });
 });
 
@@ -347,7 +401,7 @@ describe("a regra do banco e o cálculo local dão a mesma resposta", () => {
 // ============================================================
 describe("o status-dropado.sql espelha a regra", () => {
   const funcao = sqlDoRanking.slice(
-    sqlDoRanking.indexOf("create or replace function public.ranking_mangas_dos_amigos"),
+    sqlDoRanking.indexOf("create function public.ranking_mangas_dos_amigos"),
     sqlDoRanking.indexOf("$$;") + 3
   );
 
@@ -360,14 +414,35 @@ describe("o status-dropado.sql espelha a regra", () => {
     expect(funcao).toContain(`o.status in (${lista})`);
   });
 
-  it("deixa o arquivo de fora nos pontos E nas finalizadas", () => {
+  // Quatro lugares: os pontos, as finalizadas, a coluna `mangas` e o
+  // `having` do mínimo.
+  it("deixa o arquivo de fora nos pontos, nas finalizadas e no mínimo", () => {
     const vezes =
       funcao.split("not (coalesce(o.tags, '{}'::text[]) @> array['_arquivada'])").length - 1;
-    expect(vezes).toBe(2);
+    expect(vezes).toBe(4);
   });
 
   it("releitura por greatest, que ignora nulo", () => {
     expect(funcao).toContain("greatest(coalesce(o.chapter, 0), o.last_chapter)");
+  });
+
+  it("só entra quem tem pelo menos 2 mangás fora do arquivo", () => {
+    expect(funcao).toMatch(
+      /having count\(\*\) filter \(\s*where not \(coalesce\(o\.tags, '\{\}'::text\[\]\) @> array\['_arquivada'\]\)\s*\) >= 2/
+    );
+    expect(RECORTE_MANGAS.minimo).toBe(2);
+  });
+
+  // `create or replace` não troca o formato de saída de uma função que
+  // já existe; quem rodou a primeira versão precisa do `drop`.
+  it("derruba a versão anterior antes de criar, e refaz os grants", () => {
+    const drop = sqlDoRanking.indexOf(
+      "drop function if exists public.ranking_mangas_dos_amigos(uuid[]);"
+    );
+    expect(drop).toBeGreaterThan(-1);
+    expect(drop).toBeLessThan(
+      sqlDoRanking.indexOf("create function public.ranking_mangas_dos_amigos")
+    );
   });
 
   it("stable, search_path vazio, e NÃO security definer", () => {
@@ -428,7 +503,7 @@ describe.runIf(URL)("a função de verdade dá o que a regra dá", () => {
       `insert into auth.users (id) values ${usuarios} on conflict do nothing;`,
       "insert into public.obras (user_id, name, tipo, status, chapter, last_chapter, tags, finalizacoes) values",
       linhasSql().join(",\n") + ";",
-      `select user_id || '|' || pontos || '|' || finalizadas from public.ranking_mangas_dos_amigos(array[${idsDosAmigos
+      `select user_id || '|' || pontos || '|' || finalizadas || '|' || mangas from public.ranking_mangas_dos_amigos(array[${idsDosAmigos
         .map((id) => `'${id}'::uuid`)
         .join(", ")}]) order by user_id;`,
       "rollback;",
@@ -443,10 +518,13 @@ describe.runIf(URL)("a função de verdade dá o que a regra dá", () => {
         .split("\n")
         .filter((l) => l.includes("|"))
         .map((l) => {
-          const [uid, pontos, finalizadas] = l.split("|");
-          return [uid, { pontos: Number(pontos), finalizadas: Number(finalizadas) }];
+          const [uid, pontos, finalizadas, mangas] = l.split("|");
+          return [
+            uid,
+            { pontos: Number(pontos), finalizadas: Number(finalizadas), mangas: Number(mangas) },
+          ];
         })
     );
-    expect(doBanco).toEqual(resumosDeMangas(estantesDeMangas));
+    expect(doBanco).toEqual(soQuemEntra(resumosDeMangas(estantesDeMangas)));
   });
 });

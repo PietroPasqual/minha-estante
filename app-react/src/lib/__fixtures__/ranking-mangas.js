@@ -23,6 +23,10 @@ export const ELI = "99999999-9999-9999-9999-999999999999";
 // Só anime: não tem nada de mangá, então não aparece — nem no banco,
 // nem no cálculo local (os dois filtram `tipo = 'manga'` antes).
 export const GIL = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+// Abaixo do mínimo de 2 mangás na estante: ficam de fora, mesmo com
+// mais pontos que todo mundo.
+export const FABI = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
+export const HUGO = "ffffffff-ffff-ffff-ffff-ffffffffffff";
 
 export const NOMES = {
   [ANA]: { nome: "Ana" },
@@ -31,6 +35,8 @@ export const NOMES = {
   [DUDA]: { nome: "Duda" },
   [ELI]: { nome: "Eli" },
   [GIL]: { nome: "Gil" },
+  [FABI]: { nome: "Fabi" },
+  [HUGO]: { nome: "Hugo" },
 };
 
 const fim = ["2026-01-10T12:00:00.000Z"];
@@ -77,6 +83,14 @@ export const ESTANTES = {
   // Só fila: aparece, com zero — a verdade, em vez de sumir.
   [ELI]: [o("manga", "comecar", 0), o("manga", "comecar", 0)],
   [GIL]: [o("anime", "finalizado", 24, 24, { finalizacoes: fim })],
+  // Um mangá só: 500 pontos, e fora do ranking.
+  [FABI]: [o("manga", "lendo", 500)],
+  // Dois mangás, mas um arquivado — e anime não conta: um só na estante.
+  [HUGO]: [
+    o("manga", "lendo", 400),
+    o("manga", "lendo", 1, null, { tags: ["_arquivada"] }),
+    o("anime", "lendo", 10),
+  ],
 };
 
 // A sua linha, da memória. Não vai ao banco.
@@ -89,12 +103,16 @@ export const MINHAS = [
 // O que o banco TEM de devolver para estas estantes. Escrito à mão, e
 // não calculado pela regra: é a terceira opinião que as outras duas
 // têm de bater.
+//
+// `mangas` é quantos mangás cada um tem na estante (qualquer status,
+// fora o arquivado). Fabi (1) e Hugo (1) não chegam ao mínimo de 2 e
+// não aparecem.
 export const ESPERADO = {
-  [ANA]: { pontos: 170, finalizadas: 1 },
-  [BRUNO]: { pontos: 170, finalizadas: 0 },
-  [CARLA]: { pontos: 7.3, finalizadas: 0 },
-  [DUDA]: { pontos: 7.3, finalizadas: 1 },
-  [ELI]: { pontos: 0, finalizadas: 0 },
+  [ANA]: { pontos: 170, finalizadas: 1, mangas: 4 },
+  [BRUNO]: { pontos: 170, finalizadas: 0, mangas: 3 },
+  [CARLA]: { pontos: 7.3, finalizadas: 0, mangas: 4 },
+  [DUDA]: { pontos: 7.3, finalizadas: 1, mangas: 2 },
+  [ELI]: { pontos: 0, finalizadas: 0, mangas: 2 },
 };
 
 // A classificação final, com a sua linha (100) no meio.
@@ -118,8 +136,10 @@ export const linhasSql = () =>
     obras.map((obra, i) => linhaSql(uid, i + 1, obra))
   );
 
-// O que a prova compara com a saída da função: (user_id, pontos, finalizadas).
+// O que a prova compara com a saída da função:
+// (user_id, pontos, finalizadas, mangas).
 export const esperadoSql = () =>
   Object.entries(ESPERADO).map(
-    ([uid, r]) => `('${uid}'::uuid, ${r.pontos}::numeric, ${r.finalizadas}::bigint)`
+    ([uid, r]) =>
+      `('${uid}'::uuid, ${r.pontos}::numeric, ${r.finalizadas}::bigint, ${r.mangas}::bigint)`
   );

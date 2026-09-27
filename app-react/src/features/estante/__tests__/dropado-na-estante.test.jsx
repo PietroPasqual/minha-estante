@@ -30,8 +30,8 @@ import BarraSelecao from "../BarraSelecao";
 
 // ---------- Dropado na tela: formulário, <select> do card e lote ----------
 // As regras moram no store (ver store/dropado.test.jsx). O que se mede
-// aqui é o que a pessoa VÊ: a opção existe na ordem certa, o aviso
-// aparece antes de salvar, e o número do capítulo não se mexe sozinho.
+// aqui é o que a pessoa VÊ: a opção existe na ordem certa, e o número
+// do capítulo não se mexe sozinho.
 
 const obra = (p = {}) => ({
   id: "o1",
@@ -78,7 +78,6 @@ const abrirForm = (o) => {
   useStore.setState({ user: { id: "u1" }, obras: o.id ? [o] : [], toast: null, formAberto: o });
   return render(<ObraForm />);
 };
-const AVISO = /Dropado é para o que você começou e parou/;
 
 describe("o formulário oferece Fila e Dropado, na ordem", () => {
   it("Lendo, Fila, Em pausa, Dropado, Finalizado", () => {
@@ -93,58 +92,20 @@ describe("o formulário oferece Fila e Dropado, na ordem", () => {
   });
 });
 
+// Dropado vale com ou sem progresso (27/09): o formulário não avisa,
+// não recusa e não mexe no capítulo.
 describe("Dropado sem progresso no formulário", () => {
-  it("escolher o chip mostra o aviso, e o capítulo não se mexe", () => {
+  it("salva no zero, sem aviso e sem mexer no capítulo", async () => {
     abrirForm(obra());
-    expect(screen.queryByText(AVISO)).toBeNull();
     fireEvent.click(chip("Dropado"));
-    expect(screen.getByText(AVISO)).toBeTruthy();
+    expect(screen.queryByText(/Dropado é para/)).toBeNull();
     expect(campo().value).toBe("0");
-  });
-
-  it("salvar é recusado: nada vai ao banco, e o formulário fica aberto", async () => {
-    abrirForm(obra());
-    fireEvent.click(chip("Dropado"));
-    await act(async () => fireEvent.click(chip("Salvar alterações")));
-    expect(atualizarObra).not.toHaveBeenCalled();
-    expect(useStore.getState().formAberto).not.toBeNull();
-    expect(useStore.getState().obras[0]).toMatchObject({ status: "comecar", chapter: 0 });
-    expect(campo().value).toBe("0");
-  });
-
-  it("registrar o progresso no campo tira o aviso, e aí salva", async () => {
-    abrirForm(obra());
-    fireEvent.click(chip("Dropado"));
-    fireEvent.change(campo(), { target: { value: "14" } });
-    expect(screen.queryByText(AVISO)).toBeNull();
     await act(async () => fireEvent.click(chip("Salvar alterações")));
     expect(atualizarObra).toHaveBeenCalledWith(
       "o1",
-      expect.objectContaining({ status: "dropado", chapter: 14 })
+      expect.objectContaining({ status: "dropado", chapter: 0 })
     );
-  });
-
-  it("o capítulo inicial do campo também vale", () => {
-    abrirForm(obra({ chapter: 4, first_chapter: 5, status: "lendo" }));
-    fireEvent.click(chip("Dropado"));
-    expect(screen.getByText(AVISO)).toBeTruthy();
-  });
-
-  // A pessoa que já estava em Dropado e baixou para 0 pelo − não pode
-  // ficar presa na hora de corrigir outro campo.
-  it("quem já estava dropado não vê o aviso", () => {
-    abrirForm(obra({ status: "dropado", chapter: 0 }));
-    expect(screen.queryByText(AVISO)).toBeNull();
-  });
-
-  it("Fila sem progresso continua salvando normalmente", async () => {
-    abrirForm(obra({ status: "lendo", chapter: 0 }));
-    fireEvent.click(chip("Fila"));
-    await act(async () => fireEvent.click(chip("Salvar alterações")));
-    expect(atualizarObra).toHaveBeenCalledWith(
-      "o1",
-      expect.objectContaining({ status: "comecar" })
-    );
+    expect(useStore.getState().formAberto).toBeNull();
   });
 });
 
@@ -204,12 +165,12 @@ describe("o <select> do card", () => {
     ]);
   });
 
-  it("sem progresso: o select volta, o aviso aparece e nada é gravado", async () => {
+  it("sem progresso: vira Dropado, e o capítulo continua no zero", async () => {
     montarEstante([obra()]);
     await act(async () => fireEvent.change(select(), { target: { value: "dropado" } }));
-    expect(select().value).toBe("comecar");
-    expect(useStore.getState().toast.msg).toMatch(AVISO);
-    expect(atualizarObra).not.toHaveBeenCalled();
+    expect(select().value).toBe("dropado");
+    expect(useStore.getState().obras[0]).toMatchObject({ status: "dropado", chapter: 0 });
+    expect(atualizarObra).toHaveBeenCalledWith("o1", { status: "dropado" });
   });
 
   it("com progresso: vira Dropado, com a cor do Dropado, e continua na estante", async () => {

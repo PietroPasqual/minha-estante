@@ -81,8 +81,8 @@ describe("o controle do recorte", () => {
 describe("Mangás/Manhwas, somado no banco", () => {
   it("mostra pontos e finalizados, na ordem dos pontos", async () => {
     rankingMangasDosAmigos.mockResolvedValue({
-      ana: { pontos: 300, finalizadas: 2 },
-      bia: { pontos: 10.5, finalizadas: 0 },
+      ana: { pontos: 300, finalizadas: 2, mangas: 5 },
+      bia: { pontos: 10.5, finalizadas: 0, mangas: 2 },
     });
     montar([m(50), m(40, { status: "finalizado" }), m(999, { tipo: "anime" })]);
     fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
@@ -101,8 +101,8 @@ describe("Mangás/Manhwas, somado no banco", () => {
   });
 
   it("voltar para o Geral devolve o ranking de sempre", async () => {
-    rankingMangasDosAmigos.mockResolvedValue({ ana: { pontos: 1, finalizadas: 0 } });
-    montar([m(5)]);
+    rankingMangasDosAmigos.mockResolvedValue({ ana: { pontos: 1, finalizadas: 0, mangas: 2 } });
+    montar([m(5), m(6)]);
     fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
     await waitFor(() => expect(linhas()[0].dados).toMatch(/finalizad/));
     fireEvent.click(screen.getByRole("radio", { name: "Geral" }));
@@ -118,11 +118,14 @@ describe("Mangás/Manhwas, sem a função no banco", () => {
       opcoes
         ? {
             ana: [m(10), m(99, { status: "dropado" }), m(7, { tags: ["_arquivada"] })],
-            bia: [m(3, { last_chapter: 80, finalizacoes: ["2026-01-01"] })],
+            bia: [
+              m(3, { last_chapter: 80, finalizacoes: ["2026-01-01"] }),
+              m(0, { status: "comecar" }),
+            ],
           }
         : { ana: [m(10)], bia: [m(20)] }
     );
-    montar([m(50)]);
+    montar([m(50), m(0, { status: "dropado" })]);
     fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
 
     await waitFor(() => expect(linhas()[0].nome).toBe("Bia"));
@@ -139,10 +142,10 @@ describe("Mangás/Manhwas, sem a função no banco", () => {
 
   it("empatados dividem a medalha", async () => {
     rankingMangasDosAmigos.mockResolvedValue({
-      ana: { pontos: 50, finalizadas: 0 },
-      bia: { pontos: 50, finalizadas: 0 },
+      ana: { pontos: 50, finalizadas: 0, mangas: 2 },
+      bia: { pontos: 50, finalizadas: 0, mangas: 3 },
     });
-    const { container } = montar([m(10)]);
+    const { container } = montar([m(10), m(0, { status: "comecar" })]);
     fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
     await waitFor(() => expect(container.querySelectorAll(".rank-medalha")).toHaveLength(3));
     const classes = [...container.querySelectorAll(".rank-medalha")].map((e) =>
@@ -156,5 +159,42 @@ describe("Mangás/Manhwas, sem a função no banco", () => {
     montar([m(10)]);
     fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
     await waitFor(() => expect(screen.getByText(/Adicione amigos/)).toBeTruthy());
+  });
+});
+
+// ---------- o mínimo de 2 mangás na estante ----------
+describe("quem entra no recorte", () => {
+  it("amigo com um mangá só fica de fora do cálculo local", async () => {
+    rankingMangasDosAmigos.mockResolvedValue(null);
+    estantesDe.mockImplementation(async (ids, opcoes) =>
+      opcoes ? { ana: [m(900)], bia: [m(1), m(2)] } : { ana: [m(10)], bia: [m(20)] }
+    );
+    montar([m(50), m(5)]);
+    fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
+    await waitFor(() => expect(linhas()[0].dados).toMatch(/finalizad/));
+    expect(linhas().map((l) => l.nome)).toEqual(["Você", "Bia"]);
+  });
+
+  it("com menos de 2 mangás, a sua linha sai e a tela diz quanto falta", async () => {
+    rankingMangasDosAmigos.mockResolvedValue({
+      ana: { pontos: 10, finalizadas: 0, mangas: 2 },
+      bia: { pontos: 5, finalizadas: 0, mangas: 2 },
+    });
+    montar([m(300), m(999, { tipo: "anime" })]);
+    fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
+    await waitFor(() => expect(linhas()[0].nome).toBe("Ana"));
+    expect(linhas().map((l) => l.nome)).toEqual(["Ana", "Bia"]);
+    expect(
+      screen.getByText("Você ainda não entra neste recorte: falta 1 mangá na sua estante.")
+    ).toBeTruthy();
+  });
+
+  it("com o mínimo, nenhum aviso", async () => {
+    rankingMangasDosAmigos.mockResolvedValue({ ana: { pontos: 10, finalizadas: 0, mangas: 2 } });
+    montar([m(3), m(0, { status: "comecar" })]);
+    fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
+    await waitFor(() => expect(linhas()).toHaveLength(2));
+    expect(screen.queryByText(/ainda não entra/)).toBeNull();
+    expect(screen.getByText(/pelo menos 2 mangás na estante/)).toBeTruthy();
   });
 });
