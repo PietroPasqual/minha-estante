@@ -60,11 +60,9 @@ const CAMADAS = {
     fechar: (a) => a.fecharRoleta(),
   },
   guia: { aberto: (s) => s.guiaAberto, abrir: (a) => a.abrirGuia(), fechar: (a) => a.fecharGuia() },
-  ranking: {
-    aberto: (s) => s.rankingAberto,
-    abrir: (a) => a.abrirRanking(),
-    fechar: (a) => a.fecharRanking(),
-  },
+  // `ranking` saiu desta tabela em 30/09, junto com o nome em `MODAIS`:
+  // deixou de ser camada e virou aba social, que é outro eixo da rota
+  // (`abaSocial`). O `?modal=ranking` antigo é traduzido no `lerRota`.
   // O formulário sabe abrir vazio, mas não é a mesma coisa: `?modal=form`
   // recarregado depois de EDITAR uma obra abriria uma obra nova em
   // branco, com cara de ser a que estava aberta.

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store/useStore";
-import Modal from "../../components/Modal";
 import {
   estantesDe,
   outroLado,
@@ -19,7 +18,7 @@ import {
 } from "../../lib/ranking";
 import { fmtChap, TIPOS } from "../../lib/helpers";
 import Segmentado from "../../components/Segmentado";
-import { IconTrofeu, IconMedalha } from "../../components/Icons";
+import { IconMedalha } from "../../components/Icons";
 import NomeComSelo from "../../components/NomeComSelo";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
@@ -41,13 +40,22 @@ const RECORTES = [
 // ---------- Ranking entre amigos ----------
 // Montado com as estantes (legíveis entre amigos). A tabela de leituras
 // é privada de cada um, então a comparação usa o total acumulado.
-export default function RankingModal() {
+//
+// ---------- era um modal, virou aba ----------
+// Pedido do dono (30/09): o ranking morava num modal aberto por um botão
+// "Ver ranking" em cima da Trilha, e passou a ser a terceira aba do
+// Social, ao lado dela. É uma tela que se visita e se compara — do mesmo
+// tipo que a Trilha —, e como modal ela não tinha endereço próprio de
+// aba nem aparecia na fileira que mostra o que o Social tem.
+//
+// Por isso não há título nem "Fechar": quem diz o que é esta tela é a
+// aba ativa, e sair é trocar de aba ou de seção, como na Trilha.
+export default function Ranking() {
   const user = useStore((s) => s.user);
   const amizades = useStore((s) => s.amizades);
   const nomes = useStore((s) => s.nomes);
   const perfil = useStore((s) => s.perfil);
   const obras = useStore((s) => s.obras);
-  const fecharRanking = useStore((s) => s.fecharRanking);
 
   // `resumos` é o caminho novo (o banco soma); `estantes` é o antigo (o
   // navegador soma, baixando a estante inteira de cada amigo). Só um dos
@@ -63,7 +71,7 @@ export default function RankingModal() {
   // Guardado junto da `chave` (os ids) que o produziu. Guardado sozinho,
   // o primeiro resultado ficava para sempre: abrir o ranking antes de as
   // amizades carregarem congelava uma lista vazia, e aceitar ou desfazer
-  // uma amizade com o modal aberto não mudava nada até reabrir. Com a
+  // uma amizade com a tela aberta não mudava nada até sair e voltar. Com a
   // chave junto, lista de amigos nova é resultado velho — e busca de novo.
   const [mangasGuardados, setMangasGuardados] = useState(null);
   const querMangas = recorte === "mangas";
@@ -145,10 +153,7 @@ export default function RankingModal() {
   }, [querMangas, obras]);
 
   return (
-    <Modal onClose={fecharRanking} className="medio" rotulo="Ranking entre amigos">
-      <h2 className="display">
-        <IconTrofeu /> Ranking
-      </h2>
+    <section className="rank-pagina" aria-label="Ranking entre amigos">
       <Segmentado
         opcoes={RECORTES}
         valor={recorte}
@@ -250,12 +255,6 @@ export default function RankingModal() {
           ))}
         </div>
       )}
-
-      <div className="modal-actions">
-        <button type="button" className="btn-primary" onClick={fecharRanking}>
-          Fechar
-        </button>
-      </div>
-    </Modal>
+    </section>
   );
 }

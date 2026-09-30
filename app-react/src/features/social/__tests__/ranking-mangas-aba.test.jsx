@@ -12,14 +12,11 @@ vi.mock("../../../services/socialService", () => ({
   outroLado: (a, meu) => (a.de === meu ? a.para : a.de),
   COLUNAS_RANKING_MANGAS: "user_id,chapter,status,updated_at,tipo,tags,last_chapter,finalizacoes",
 }));
-vi.mock("../../../components/Modal", () => ({
-  default: ({ children }) => <div className="modal">{children}</div>,
-}));
-
 import { useStore } from "../../../store/useStore";
-const { default: RankingModal } = await import("../RankingModal");
+const { default: Ranking } = await import("../Ranking");
 
-// ---------- o recorte "Mangás/Manhwas" no modal ----------
+// ---------- o recorte "Mangás/Manhwas" na aba Ranking ----------
+// (era um modal até 30/09; virou a terceira aba do Social)
 // Geral continua sendo o que abre, intacto. O recorte só vai à rede
 // quando é escolhido, pelo banco quando a função existe e pelo cálculo
 // local quando não existe — e a sua linha sai da memória nos dois.
@@ -48,9 +45,8 @@ const montar = (minhas) => {
     nomes: { ana: { nome: "Ana" }, bia: { nome: "Bia" }, caio: { nome: "Caio" } },
     obras: minhas,
     perfil: null,
-    fecharRanking: () => {},
   });
-  return render(<RankingModal />);
+  return render(<Ranking />);
 };
 
 const linhas = () =>
@@ -229,9 +225,8 @@ describe("o vazio e a lista de amigos que muda", () => {
       nomes: {},
       obras: [m(3), m(4)],
       perfil: null,
-      fecharRanking: () => {},
     });
-    render(<RankingModal />);
+    render(<Ranking />);
     fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
     await waitFor(() => expect(screen.getByText(/Adicione amigos/)).toBeTruthy());
   });

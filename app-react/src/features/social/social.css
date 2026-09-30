@@ -35,6 +35,11 @@
   }
   .con-escolha:hover { box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
   /* ---------- ranking ---------- */
+  /* ---------- o ranking é uma aba, e não mais um modal ----------
+     Dentro do modal a largura vinha da caixa (`.medio`). Solto na aba,
+     numa tela de PC, cada linha esticaria até a borda e o número ficaria
+     a um palmo do nome. A largura de leitura segura as linhas juntas. */
+  .rank-pagina { max-width: 640px; margin-top: 12px; }
   .rank-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
   .rank-linha {
     display: flex; align-items: center; gap: 10px;

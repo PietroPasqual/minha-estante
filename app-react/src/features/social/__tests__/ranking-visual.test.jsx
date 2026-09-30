@@ -17,12 +17,10 @@ vi.mock("../../../services/socialService", () => ({
   outroLado: (a, meu) => (a.de === meu ? a.para : a.de),
   estantesDe: async () => estantesDosAmigos,
 }));
-vi.mock("../../../components/Modal", () => ({
-  default: ({ children }) => <div className="modal">{children}</div>,
-}));
-
 import { useStore } from "../../../store/useStore";
-const { default: RankingModal } = await import("../RankingModal");
+// Era o RankingModal; virou a aba Ranking do Social (30/09). O desenho
+// das linhas e das medalhas é o mesmo.
+const { default: Ranking } = await import("../Ranking");
 
 const montar = async (minhas, amigos, nomes) => {
   estantesDosAmigos = amigos;
@@ -31,9 +29,8 @@ const montar = async (minhas, amigos, nomes) => {
     amizades: Object.keys(amigos).map((p) => ({ de: "eu", para: p, status: "aceita" })),
     nomes,
     obras: minhas,
-    fecharRanking: () => {},
   });
-  const r = render(<RankingModal />);
+  const r = render(<Ranking />);
   await waitFor(() => {
     if (!r.container.querySelector(".rank-linha")) throw new Error("ainda não");
   });

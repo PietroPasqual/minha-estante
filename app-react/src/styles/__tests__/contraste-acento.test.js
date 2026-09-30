@@ -188,7 +188,7 @@ describe("nenhuma regra volta a escrever o branco à mão", () => {
 // decisão consciente, em vez de a aba ficar ilegível até alguém notar no
 // aparelho.
 describe("toda aba social ativa tem fundo cheio, não só a sombra", () => {
-  const ABAS_SOCIAIS = ["amigos", "trilha"];
+  const ABAS_SOCIAIS = ["amigos", "trilha", "ranking"];
 
   for (const id of ABAS_SOCIAIS) {
     it(`data-tab="${id}" define background: var(--social)`, () => {
