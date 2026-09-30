@@ -4385,9 +4385,31 @@
        Apertar espaçamento resolveria HOJE por alguns pixels e voltaria a
        quebrar na próxima aba, ou num aparelho mais estreito. Quebrar
        linha custa uma fileira a mais só quando não couber, e nunca corta
-       nada. */
-    .tabs-social-row { padding: 6px 8px; margin: 0 0 8px; gap: 6px; flex-wrap: wrap; overflow-x: visible; }
-    .tabs-social-row .tab { padding-left: 10px; padding-right: 10px; }
+       nada.
+
+       ---------- ...e com Amigos, Trilha e Ranking, as três dividem a linha ----------
+       Quando o Ranking virou a terceira aba (30/09), a quebra deixou a
+       pílula dele sozinha numa segunda fileira, larga e solta embaixo das
+       outras duas — foto do dono num celular de ~412px. Medido num
+       Chromium com o CSS do build: as três somavam 377px numa linha de
+       368 a 412px de tela, e 345px em 320 a 360px.
+
+       A saída não foi apertar o espaço de cada uma, e sim dividir a
+       linha: `flex: 1 1 auto` com `min-width: 0` faz as três ocuparem a
+       fileira inteira, centralizadas, e encolherem juntas. Mede-se, de
+       320 a 412px: uma linha só, nenhum texto cortado. Abaixo de 380px os
+       ícones saem (bloco `max-width: 379px`, mais abaixo) — o rótulo
+       continua dizendo o que cada aba é.
+
+       `nowrap`, e não `wrap`: o navegador decide quebrar pela largura
+       NATURAL de cada aba, e a 390px as três empatam com a fileira
+       (350px de 350) — qualquer contagem com um dígito a mais as jogaria
+       para duas linhas de novo. Uma QUARTA aba, um dia, pede medir outra
+       vez: com três, sobra folga; com quatro, o rótulo pode não caber.
+       `align-items: stretch` iguala a altura: o Ranking não tem contagem
+       e saía 1px mais baixo que as vizinhas. */
+    .tabs-social-row { padding: 6px; margin: 0 0 8px; gap: 5px; flex-wrap: nowrap; overflow-x: visible; align-items: stretch; }
+    .tabs-social-row .tab { flex: 1 1 auto; min-width: 0; justify-content: center; padding-left: 8px; padding-right: 8px; gap: 5px; }
     .tabs-social-label { font-size: 9px; }
     .subbar .spacer { display: none; }
 
@@ -6839,6 +6861,9 @@
     .masthead h1 { font-size: clamp(1.6rem, 8.5vw, 2.1rem); }
     .tab { padding: 7px 9px; font-size: 11px; gap: 5px; }
     .tab .count { font-size: 10px; padding: 1px 5px; }
+    /* Amigos, Trilha e Ranking numa linha só (ver o bloco de 559px): aqui
+       o ícone sai, e o rótulo segue dizendo o que cada aba é. */
+    .tabs-social-row .tab svg { display: none; }
     .card { padding: 11px 11px 9px 19px; }
     .cover { width: 50px; height: 72px; }
     .card-title { font-size: 1.05rem; }
