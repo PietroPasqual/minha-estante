@@ -6091,6 +6091,25 @@
   .nome-com-selo.empilhado > :first-child {
     flex-basis: 100%;
   }
+  /* ---------- o @nick: pequeno, entre o nome e o selo ----------
+     Linha própria no `empilhado`; a margem negativa cola ele no nome,
+     que é de quem ele é, e não no selo. A família vem do `.mono`, e a
+     caixa é declarada: o nome em volta é `.display` em caixa alta, e um
+     nick não pode aparecer em maiúsculas que ele não tem. */
+  .selo-nick {
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0.2px;
+    text-transform: none;
+    color: var(--muted);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .nome-com-selo.empilhado > .selo-nick {
+    flex-basis: 100%;
+    margin-top: -3px;
+  }
   /* ---------- o selo não pode quebrar a linha do nome a 360px ----------
      Quem cede espaço é o NOME (`min-width: 0` e quebra por caractere na
      regra acima); o selo fica inteiro enquanto couber. O texto completo

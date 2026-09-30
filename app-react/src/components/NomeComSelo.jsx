@@ -47,6 +47,11 @@ export default function NomeComSelo({
   // alta) e de teste: ele identifica O NOME, e não o par. Por isso a
   // prop desce para o `<span>` de dentro.
   idNome,
+  // O @nick, sem a arroba. Só o cabeçalho do perfil passa: é o lugar
+  // onde o nome de exibição pode não bater com o nick, e a pessoa quer
+  // ver os dois. No `empilhado` ele ganha linha própria, entre o nome
+  // e o selo.
+  nick = null,
 }) {
   const estilo = estiloDeAcento(cor);
   const desenhadas = desenharInsignias(insignias);
@@ -56,6 +61,12 @@ export default function NomeComSelo({
       <span className={classeNome} id={idNome}>
         {nome}
       </span>
+      {nick && (
+        <>
+          <span className="sr-only">, </span>
+          <span className="selo-nick mono">@{nick}</span>
+        </>
+      )}
       {titulo && (
         <>
           <span className="sr-only">, </span>
