@@ -5,7 +5,7 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-09-26.
+Atualizado em 2026-09-30.
 
 **Duas regras deste arquivo, e a segunda é nova.** A primeira é antiga e
 está no que ele guarda: o raciocínio DESCARTADO fica, marcado com a data
@@ -35,7 +35,7 @@ trinta e três seções para descobrir o que sobrou.
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
-| **Rodar o `status-dropado.sql` ANTES de publicar o app** | você (editor do painel) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--antes-do-deploy) — nenhuma linha muda; publicar antes deixa a fila offline tentando para sempre |
+| **Publicar o app com o status Dropado e o ranking de mangás** | você (deploy) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-falta-publicar-o-app) — o `status-dropado.sql` já rodou em 30/09 e a conferência bateu; o app deste branch pode subir |
 | **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
 
 
@@ -3085,7 +3085,26 @@ gatilho que consulta `molduras_cedidas` a cada gravação, e o ganho não
 paga o custo.
 
 
-## 42. O status Dropado e o ranking "Mangás/Manhwas" esperam o `status-dropado.sql` — ANTES do deploy
+## 42. ~~O status Dropado e o ranking "Mangás/Manhwas" esperam o `status-dropado.sql`~~ — RODADO em 30/09/2026; falta publicar o app
+
+**Rodado por você no painel, em 30/09/2026**, na versão com as duas
+mudanças de 27/09 (Dropado sem exigir progresso e o mínimo de 2 mangás
+no ranking — ver 42.5). A conferência veio exatamente como o esperado:
+
+```
+regra_no_banco | CHECK ((status = ANY (ARRAY['lendo'::text, 'comecar'::text, 'finalizado'::text, 'em_pausa'::text, 'dropado'::text])))
+dropado        | 0
+funcao_criada  | true
+definer        | false
+anon_executa   | false
+logado_executa | true
+```
+
+**O que falta é o passo 3: publicar o app** deste branch. Com o banco já
+aceitando `dropado`, a janela da quarentena (ver abaixo) não existe mais:
+o app pode subir quando você quiser.
+
+O registro abaixo fica como estava antes de rodar.
 
 **Dois pedidos num PR só, porque dividem o mesmo arquivo SQL.** O
 primeiro é um quinto status: **Dropado** ("comecei e decidi parar"), e
