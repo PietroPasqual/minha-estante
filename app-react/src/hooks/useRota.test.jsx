@@ -43,7 +43,6 @@ const zerarLoja = () =>
     statsAberto: false,
     roletaAberta: false,
     guiaAberto: false,
-    rankingAberto: false,
     novoPostAberto: false,
     formAberto: null,
     historicoObra: null,
@@ -81,9 +80,24 @@ describe("a URL de entrada", () => {
   });
 
   it("abre o modal que ela pede", () => {
+    irPara("/?modal=stats");
+    render(<Bancada />);
+    expect(useStore.getState().statsAberto).toBe(true);
+  });
+
+  // O ranking era modal e virou aba social (30/09). O endereço velho,
+  // colado em algum lugar, tem de chegar no mesmo lugar de antes.
+  it("o `?modal=ranking` antigo leva à aba Ranking do Social", () => {
     irPara("/?modal=ranking");
     render(<Bancada />);
-    expect(useStore.getState().rankingAberto).toBe(true);
+    expect(useStore.getState().secao).toBe("social");
+    expect(useStore.getState().abaSocial).toBe("ranking");
+  });
+
+  it("e a aba nova tem endereço próprio", () => {
+    irPara("/?secao=social&aba=ranking");
+    render(<Bancada />);
+    expect(useStore.getState().abaSocial).toBe("ranking");
   });
 
   // O dado que a camada precisa não cabe no endereço: não há obra nenhuma

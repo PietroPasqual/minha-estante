@@ -3323,3 +3323,23 @@ As fixtures ganharam duas pessoas que só existem para ficar de fora
 mais um anime), e a prova 29 do `provas.sql` confere que o banco as
 deixa de fora. Mutação conferida: com o `having` em `>= 1`, a prova
 acusa as duas.
+
+### 42.6 O ranking virou aba do Social (30/09), e não precisa de SQL
+
+Pedido do dono depois do merge do #326: o ranking deixou de ser um modal
+aberto pelo botão "Ver ranking" em cima da Trilha e virou a **terceira
+aba do Social**, ao lado de Amigos e Trilha. O conteúdo é o mesmo (Geral
+e Mangás/Manhwas, com as mesmas regras); o que mudou é onde ele mora.
+
+| | antes | agora |
+|---|---|---|
+| **porta** | botão "Ver ranking" em cima da Trilha | a aba "Ranking" na fileira do Social (o botão saiu) |
+| **endereço** | `?modal=ranking` | `?secao=social&aba=ranking` |
+| **endereço antigo** | — | `?modal=ranking` continua levando ao ranking: o `lerRota` o traduz para a aba (só na leitura; nada escreve o formato velho) |
+| **"Ver ranking" do Perfil** | abria o modal | a mesma ação `abrirRanking`, que agora leva à aba |
+| **componente** | `RankingModal.jsx`, adiado no `App.jsx` | `Ranking.jsx`, que chega junto com o `Social.jsx` |
+
+A aba não tem contagem ao lado do nome, ao contrário de Amigos e Trilha:
+o número que caberia ali é a sua posição, e ela depende do recorte
+escolhido lá dentro. A aba ativa tem o mesmo fundo `--social` das outras
+duas (o `contraste-acento.test.js` cobra isso).

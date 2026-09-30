@@ -1514,6 +1514,7 @@
   .tab.active .count { background: var(--surface); color: var(--ink); }
   .tab.active[data-tab="todos"] { background: var(--ink); color: var(--paper); }
   .tab.active[data-tab="trilha"] { background: var(--social); }
+  .tab.active[data-tab="ranking"] { background: var(--social); }
   .tab.active[data-tab="amigos"] { background: var(--social); }
   .tab.active[data-tab="grupos"] { background: var(--social); }
   /* Feed ficou de fora desta lista quando a aba nasceu: sem fundo

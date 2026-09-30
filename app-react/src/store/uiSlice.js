@@ -237,8 +237,6 @@ export const criarUiSlice = (set, get) => ({
   // FeedCard no instante do toque). `null` = fechado.
   repostarAberto: null,
 
-  rankingAberto: false,
-
   // ---------- o alvo que está sendo denunciado ----------
   // `null` = fechado; aberto é `{ tipo, alvoId, titulo }`, uma fotografia
   // tirada pela tela no instante do toque — mesma forma de
@@ -738,9 +736,11 @@ export const criarUiSlice = (set, get) => ({
 
   fecharBloqueio: () => set({ bloqueioAberto: null }),
 
-  abrirRanking: () => set({ rankingAberto: true }),
-
-  fecharRanking: () => set({ rankingAberto: false }),
+  // O ranking deixou de ser modal e virou a aba "ranking" do Social
+  // (30/09). A ação ficou, com o nome de sempre, porque é a porta de quem
+  // chama de fora — o "Ver ranking" do cartão de amigos no Perfil — e
+  // quem a chama só quer chegar no ranking, não saber onde ele mora.
+  abrirRanking: () => get().irParaSocial("ranking"),
 
   alternarArquivadas: () => set({ mostrarArquivadas: !get().mostrarArquivadas }),
 

@@ -45,7 +45,10 @@ export const SECAO_PADRAO = "lib";
 // não falhar. Não há alias para ele de propósito: o endereço viveu um
 // dia, e uma tabela de nomes velhos que ninguém tem é peso morto que a
 // próxima leitura vai tentar entender.
-export const ABAS_SOCIAIS = ["amigos", "trilha"];
+//
+// "ranking" entrou em 30/09, quando deixou de ser modal e virou aba ao
+// lado da Trilha. O endereço é `?secao=social&aba=ranking`.
+export const ABAS_SOCIAIS = ["amigos", "trilha", "ranking"];
 export const ABA_SOCIAL_PADRAO = "amigos";
 
 // ---------- os nomes das camadas que aparecem no endereço ----------
@@ -73,7 +76,8 @@ export const MODAIS = [
   "stats",
   "roleta",
   "guia",
-  "ranking",
+  // "ranking" saiu daqui em 30/09: virou aba social (ver `ABAS_SOCIAIS`).
+  // O `?modal=ranking` antigo não quebra — `lerRota` o traduz.
   "form",
   "historico",
   "recomendar",
@@ -161,6 +165,15 @@ export function normalizar({ secao, abaSocial, modal, config } = {}) {
 
 export function lerRota(search) {
   const p = parametros(search);
+  // ---------- o ranking mudou de endereço, e o velho continua valendo ----------
+  // Ele foi modal por muito tempo, e `?modal=ranking` está colado em
+  // algum lugar. Ao contrário do `aba=alta` (que viveu um dia), este
+  // endereço viveu meses — então ele é traduzido para a aba nova em vez
+  // de cair no saneamento. Só na LEITURA: `escreverRota` nunca o produz,
+  // e a primeira troca de tela já reescreve o endereço no formato novo.
+  if (p.get("modal") === "ranking") {
+    return normalizar({ secao: "social", abaSocial: "ranking", modal: null, config: null });
+  }
   return normalizar({
     secao: p.get("secao"),
     abaSocial: p.get("aba"),
