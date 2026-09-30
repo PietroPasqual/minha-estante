@@ -84,7 +84,46 @@
   }
   .sug-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
   .sug-nome { font-weight: 800; font-size: 14px; line-height: 1.2; }
-  .sug-meta { font-size: 11px; color: var(--muted); }
+  .sug-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 1px; }
+  .sug-pilula {
+    display: inline-flex; align-items: center;
+    font-size: 10.5px; font-weight: 700; line-height: 1;
+    padding: 3px 7px; border-radius: 5px;
+    border: 1.5px solid var(--linha);
+    color: var(--muted);
+  }
+  /* a contagem é o que o toque vai preencher: ela em destaque */
+  .sug-pilula.forte { color: var(--ink); border-color: var(--ink); background: var(--paper); }
+  /* sem contagem é ausência: tracejado, como tudo que ainda falta no app */
+  .sug-pilula.vazia { border-style: dashed; font-weight: 600; }
+  .sug-pilula.nota {
+    color: var(--badge-rating-ink); background: var(--badge-rating-bg);
+    border-color: color-mix(in srgb, var(--badge-rating-ink) 40%, transparent);
+  }
+  .sug-pilula.fim {
+    color: var(--green);
+    border-color: color-mix(in srgb, var(--green) 55%, transparent);
+    background: color-mix(in srgb, var(--green) 10%, transparent);
+  }
+  /* ---------- cabeçalho da lista ----------
+     Preso no topo enquanto a lista rola, para "de onde vem isto" não
+     sumir na terceira sugestão. */
+  .sug-cabeca {
+    position: sticky; top: -4px; z-index: 1;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    margin: -4px -4px 2px; padding: 8px 12px 7px;
+    background: var(--surface);
+    border-bottom: 2px solid var(--ink);
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  .sug-cabeca-dica { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  /* A seta diz que a linha é um botão. Ela anda um pouco no hover. */
+  .sug-seta {
+    flex: 0 0 auto; align-self: center;
+    width: 18px; height: 18px; color: var(--muted);
+    transition: transform var(--dur-curta), color var(--dur-curta);
+  }
+  .sug-item:hover .sug-seta, .sug-item:focus-visible .sug-seta { color: var(--ink); transform: translateX(2px); }
   /* Duas linhas: o suficiente para reconhecer a obra, pouco o bastante
      para caberem cinco sugestões numa tela de celular. */
   .sug-sinopse {

@@ -69,6 +69,9 @@
   .rank-linha[data-pos="3"]::before { background: var(--medalha-3); }
   /* A sua linha: o fundo de nota do app e a sombra no acento, para ela
      se achar de relance no meio das outras. */
+  /* O 1º lugar ganha um fundo levemente dourado: é a linha que todo
+     mundo olha primeiro. */
+  .rank-linha[data-pos="1"] { background: color-mix(in srgb, var(--medalha-1) 6%, var(--surface)); }
   .rank-linha.eu {
     background: var(--tip-bg);
     box-shadow: 4px 4px 0 var(--acento);
@@ -95,8 +98,33 @@
      a quebrar QUALQUER nome no meio — "Você" virava "Vo / cê". */
   .rank-corpo { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; }
   .rank-nome { font-weight: 800; font-size: 15px; line-height: 1.2; }
-  .rank-dados { font-size: 11px; line-height: 1.45; color: var(--muted); }
-  .rank-ativo { color: var(--green); font-weight: 700; }
+  .rank-dados { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+  /* O " · " fica no texto e sai da tela: a pílula já separa. */
+  .rank-sep { display: none; }
+  .rank-dado-par { display: contents; }
+  .rank-pilula {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 700; line-height: 1;
+    padding: 4px 8px; border-radius: 999px;
+    border: 1.5px solid var(--linha);
+    background: rgba(var(--ink-rgb), 0.05);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  /* o número que ordena a lista */
+  .rank-pilula.forte {
+    color: var(--ink); border-color: var(--ink);
+    background: var(--paper);
+  }
+  /* Ativas: o verde de "mexeu esta semana", com o pontinho de "online". */
+  .rank-pilula.rank-ativo {
+    color: var(--green);
+    border-color: color-mix(in srgb, var(--green) 55%, transparent);
+    background: color-mix(in srgb, var(--green) 10%, transparent);
+  }
+  .rank-pilula.rank-ativo::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+  }
   /* O controle Geral / Mangás fica entre o título e a frase que explica
      o recorte: a frase muda com ele, e tem de estar logo embaixo. */
   .rank-recorte { margin-top: 10px; }
