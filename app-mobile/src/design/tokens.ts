@@ -17,6 +17,7 @@ export const cores = {
     green: "#268151",
     gold: "#F0A521",
     purple: "#6B3FA0",
+    bronze: "#9C5B2E",
     social: "#0A6E72",
     sobreRed: "#FBF7EF",
     sobreStatus: "#FBF7EF",
@@ -52,6 +53,7 @@ export const cores = {
     green: "#47C381",
     gold: "#F5B94A",
     purple: "#A77BEA",
+    bronze: "#E0995F",
     social: "#21B8BE",
     sobreRed: "#16130F",
     sobreStatus: "#16130F",
@@ -88,14 +90,15 @@ export const SOMENTE_PREENCHIMENTO: readonly NomeDeCor[] = [
 
 export const status = {
   lendo: { cor: "red", rotulo: "Lendo" },
-  comecar: { cor: "blue", rotulo: "Começar" },
+  comecar: { cor: "blue", rotulo: "Fila" },
   em_pausa: { cor: "purple", rotulo: "Em pausa" },
+  dropado: { cor: "bronze", rotulo: "Dropado" },
   finalizado: { cor: "green", rotulo: "Finalizado" },
 } as const satisfies Record<string, { cor: NomeDeCor; rotulo: string }>;
 
 export type NomeDeStatus = keyof typeof status;
 
-export const ORDEM_DOS_STATUS = ["lendo", "comecar", "em_pausa", "finalizado"] as const;
+export const ORDEM_DOS_STATUS = ["lendo", "comecar", "em_pausa", "dropado", "finalizado"] as const;
 
 export const familias = {
   display: "Anton_400Regular",

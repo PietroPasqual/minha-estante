@@ -9,6 +9,7 @@ import {
   tipoDe,
   type NomeDeTipo,
 } from "@/nucleo/tipos";
+import { ORDEM_DOS_STATUS as ORDEM_DO_DESIGN, status as statusDoDesign } from "@/design/tokens";
 import vetores from "@/nucleo/vetores/tipos.json";
 
 type VetorDeTipo = { id: string; [chave: string]: unknown };
@@ -51,7 +52,7 @@ describe("os seis tipos batem com a web", () => {
   });
 });
 
-describe("os quatro status batem com a web", () => {
+describe("os status batem com a web", () => {
   it("são os mesmos, na mesma ordem", () => {
     expect(ORDEM_DOS_STATUS).toEqual(vetores.status.map((s) => s.id));
   });
@@ -64,6 +65,32 @@ describe("os quatro status batem com a web", () => {
     expect(ORDEM_DOS_STATUS.indexOf("em_pausa")).toBeLessThan(
       ORDEM_DOS_STATUS.indexOf("finalizado")
     );
+  });
+
+  it("dropado fica entre em_pausa e finalizado — a ordem que o dono pediu na web", () => {
+    expect(ORDEM_DOS_STATUS.indexOf("em_pausa")).toBeLessThan(ORDEM_DOS_STATUS.indexOf("dropado"));
+    expect(ORDEM_DOS_STATUS.indexOf("dropado")).toBeLessThan(
+      ORDEM_DOS_STATUS.indexOf("finalizado")
+    );
+  });
+});
+
+// ---------- a segunda lista de status, a do design ----------
+// O card da Estante e o chip do detalhe tiram cor E rótulo de
+// `tokens.status`, e não do `STATUS` acima — que é o único que os vetores
+// conferiam. Quando a web trocou "Começar" por "Fila" e ganhou o Dropado, o
+// `STATUS` teria ficado vermelho e o `tokens.status` teria continuado verde,
+// com a tela mostrando o rótulo velho e quebrando no status novo
+// (`tokensDeStatus[obra.status].cor` de `undefined`). Aqui as duas listas
+// passam a ser uma só aos olhos do teste.
+describe("os status do design são os mesmos da web", () => {
+  it("mesmos status, na mesma ordem, nas duas listas do design", () => {
+    expect(Object.keys(statusDoDesign)).toEqual(vetores.status.map((s) => s.id));
+    expect([...ORDEM_DO_DESIGN]).toEqual(vetores.status.map((s) => s.id));
+  });
+
+  it.each(vetores.status)("o rótulo que o card desenha para $id é o da web", (s) => {
+    expect(statusDoDesign[s.id as keyof typeof statusDoDesign].rotulo).toBe(s.label);
   });
 });
 

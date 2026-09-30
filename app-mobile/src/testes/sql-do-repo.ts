@@ -27,13 +27,36 @@ function colunasDoCorpo(corpo: string): string[] {
     .filter((nome) => /^[a-z_][a-z0-9_]*$/.test(nome));
 }
 
+// ---------- a ordem em que os arquivos são lidos é a ordem do banco ----------
+// Uma restrição redefinida em dois arquivos vale pela ÚLTIMA definição
+// aplicada, e a ordem de aplicação está em `instalacao/ordem.txt` — não no
+// alfabeto. Lendo em ordem alfabética, o `status-em-pausa.sql` (quatro
+// status, histórico) vinha depois do `status-dropado.sql` (cinco) e o
+// apagava: o banco aceitava `dropado` desde 26/09 e o teste dos status
+// continuava verde com quatro.
+//
+// Os arquivos são os mesmos de sempre, só em outra ordem: primeiro os que o
+// instalador não roda (o histórico do `nao-instala.txt`, que o
+// `esquema-atual.sql` já contém), depois os da `ordem.txt`, na sequência
+// dela. As colunas são uma união e não mudam com a ordem.
+export function arquivosNaOrdem(pasta: string = PASTA_DO_SQL): string[] {
+  const ordem = readFileSync(join(pasta, "instalacao", "ordem.txt"), "utf8")
+    .split("\n")
+    .map((linha) => linha.trim().split(/\s+/)[0] ?? "")
+    .filter((nome) => nome.endsWith(".sql"));
+  const todos = readdirSync(pasta).filter((n) => n.endsWith(".sql"));
+  const naOrdem = new Set(ordem);
+  return [
+    ...todos.filter((n) => !naOrdem.has(n)).sort(),
+    ...ordem.filter((n) => todos.includes(n)),
+  ];
+}
+
 export type ColunasReais = Record<string, { colunas: Set<string>; arquivo: string }>;
 
 export function colunasDoSql(pasta: string = PASTA_DO_SQL): ColunasReais {
   const saida: ColunasReais = {};
-  for (const nome of readdirSync(pasta)
-    .filter((n) => n.endsWith(".sql"))
-    .sort()) {
+  for (const nome of arquivosNaOrdem(pasta)) {
     const sql = readFileSync(join(pasta, nome), "utf8");
     for (const achado of sql.matchAll(CORPO_DE_TABELA)) {
       const tabela = achado[1] as string;
@@ -57,9 +80,7 @@ const RESTRICAO = /add constraint (\w+)\s+check\s*\(([\s\S]*?)\)\s*(?:not valid\
 
 export function restricoesDoSql(pasta: string = PASTA_DO_SQL): Record<string, string> {
   const saida: Record<string, string> = {};
-  for (const nome of readdirSync(pasta)
-    .filter((n) => n.endsWith(".sql"))
-    .sort()) {
+  for (const nome of arquivosNaOrdem(pasta)) {
     const sql = readFileSync(join(pasta, nome), "utf8");
     for (const achado of sql.matchAll(RESTRICAO)) {
       saida[achado[1] as string] = (achado[2] as string).replace(/\s+/g, " ").trim();

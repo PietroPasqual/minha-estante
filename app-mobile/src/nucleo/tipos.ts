@@ -112,8 +112,9 @@ export const TIPO_PADRAO: NomeDeTipo = "manga";
 
 export const STATUS = {
   lendo: { label: "Lendo" },
-  comecar: { label: "Começar" },
+  comecar: { label: "Fila" },
   em_pausa: { label: "Em pausa" },
+  dropado: { label: "Dropado" },
   finalizado: { label: "Finalizado" },
 } as const;
 
@@ -124,8 +125,9 @@ export const ORDEM_DOS_STATUS = Object.keys(STATUS) as NomeDeStatus[];
 export const ABAS = [
   { id: "todos", label: "Todos" },
   { id: "lendo", label: "Lendo" },
-  { id: "comecar", label: "Começar" },
+  { id: "comecar", label: "Fila" },
   { id: "em_pausa", label: "Em pausa" },
+  { id: "dropado", label: "Dropados" },
   { id: "finalizado", label: "Finalizados" },
   { id: "favoritos", label: "★ Favoritos" },
 ] as const;

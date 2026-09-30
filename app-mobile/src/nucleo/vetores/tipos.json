@@ -1,6 +1,6 @@
 {
   "gerado_de": "app-react/src/lib/helpers.js",
-  "gerado_em": "2026-09-11",
+  "gerado_em": "2026-09-30",
   "tipos": [
     {
       "id": "manga",
@@ -102,11 +102,15 @@
     },
     {
       "id": "comecar",
-      "label": "Começar"
+      "label": "Fila"
     },
     {
       "id": "em_pausa",
       "label": "Em pausa"
+    },
+    {
+      "id": "dropado",
+      "label": "Dropado"
     },
     {
       "id": "finalizado",
@@ -124,11 +128,15 @@
     },
     {
       "id": "comecar",
-      "label": "Começar"
+      "label": "Fila"
     },
     {
       "id": "em_pausa",
       "label": "Em pausa"
+    },
+    {
+      "id": "dropado",
+      "label": "Dropados"
     },
     {
       "id": "finalizado",

@@ -79,8 +79,8 @@ describe.each(NOMES_DE_TEMA)("paleta %s", (tema) => {
   // No tema claro as cores de status são escuras e o branco passa; no
   // escuro elas são claras e o mesmo branco despenca para perto de 3:1.
   // Um valor fixo no meio da tela não tem como saber disso. O `sobreStatus`
-  // acompanha o tema e é medido aqui contra as quatro cores.
-  it("o rótulo do selo cheio passa AA sobre as quatro cores de status", () => {
+  // acompanha o tema e é medido aqui contra todas as cores de status.
+  it("o rótulo do selo cheio passa AA sobre todas as cores de status", () => {
     const reprovados = Object.values(status)
       .map(({ cor: nome, rotulo }) => ({ rotulo, razao: contraste(cor.sobreStatus, cor[nome]) }))
       .filter(({ razao }) => razao < MINIMO_AA)

@@ -59,7 +59,7 @@ describe("os limites batem com os CHECK do SQL", () => {
   const valoresDe = (texto: string): string[] =>
     [...texto.matchAll(/'([a-z_]+)'(?:::text)?/g)].map((m) => m[1] as string).sort();
 
-  it("os quatro status do app são os quatro que o banco aceita", () => {
+  it("os status do app são os que o banco aceita", () => {
     expect(valoresDe(restricoes.obras_status_check ?? "")).toEqual([...ORDEM_DOS_STATUS].sort());
   });
 
