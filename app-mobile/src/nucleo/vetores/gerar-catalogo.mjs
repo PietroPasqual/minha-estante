@@ -8,7 +8,7 @@
 //   cd app-react
 //   npx esbuild src/lib/tmdb.js src/lib/openlibrary.js src/lib/limite.js \
 //     src/lib/sinopse.js src/lib/volumes.js \
-//     --bundle --format=esm --platform=node --outdir=/tmp/web
+//     --bundle --format=esm --platform=node --outdir=/tmp/claude-0/web
 //   node ../app-mobile/src/nucleo/vetores/gerar-catalogo.mjs
 //
 // As respostas de exemplo aqui são MONTADAS, e não capturadas: capturar

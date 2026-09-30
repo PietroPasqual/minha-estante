@@ -7,7 +7,7 @@
 //
 //   cd app-react
 //   npx esbuild src/lib/generos.js --bundle --format=esm --platform=node \
-//     --outfile=/tmp/generos.mjs
+//     --outdir=/tmp/claude-0/web
 //   node ../app-mobile/src/nucleo/vetores/gerar-generos.mjs
 
 import { readFileSync, writeFileSync } from "node:fs";

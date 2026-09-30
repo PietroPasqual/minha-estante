@@ -8,7 +8,7 @@
 //
 //   cd app-react
 //   npx esbuild src/lib/datas.js src/lib/streak.js src/lib/meta.js \
-//     --bundle --format=esm --platform=node --outdir=/tmp/web
+//     --bundle --format=esm --platform=node --outdir=/tmp/claude-0/web
 //   TZ=America/Sao_Paulo node ../app-mobile/src/nucleo/vetores/gerar-tempo.mjs
 //
 // O TZ é parte do vetor: todas estas funções respondem no relógio LOCAL, e

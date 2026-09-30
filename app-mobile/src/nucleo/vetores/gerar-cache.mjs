@@ -3,7 +3,7 @@
 //
 //   cd app-react
 //   npx esbuild src/lib/buscaCache.js --bundle --format=esm --platform=node \
-//     --outfile=/tmp/buscaCache.mjs
+//     --outdir=/tmp/claude-0/web
 //   node ../app-mobile/src/nucleo/vetores/gerar-cache.mjs
 
 import { writeFileSync } from "node:fs";

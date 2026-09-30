@@ -3,7 +3,7 @@
 //
 //   cd app-react
 //   npx esbuild src/lib/senha.js src/lib/erroAuth.js src/lib/moderacao.js \
-//     --bundle --format=esm --platform=node --outdir=/tmp/web
+//     --bundle --format=esm --platform=node --outdir=/tmp/claude-0/web
 //   node ../app-mobile/src/nucleo/vetores/gerar-auth.mjs
 
 import { readFileSync, writeFileSync } from "node:fs";

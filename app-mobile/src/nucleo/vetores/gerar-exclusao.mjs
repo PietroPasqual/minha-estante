@@ -3,7 +3,7 @@
 //
 //   cd app-react
 //   npx esbuild src/lib/exclusao.js --bundle --format=esm --platform=node \
-//     --outfile=/tmp/exclusao.mjs
+//     --outdir=/tmp/claude-0/web
 //   node ../app-mobile/src/nucleo/vetores/gerar-exclusao.mjs
 
 import { writeFileSync } from "node:fs";
