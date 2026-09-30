@@ -100,3 +100,36 @@ describe("a capa que não carrega", () => {
     expect(screen.getByText("B")).toBeTruthy();
   });
 });
+
+// ---------- a capa do MangaDex: 200, e um cartão no lugar ----------
+// O `uploads.mangadex.org` não falha fora do site dele — responde com um
+// cartão "You can read this at MangaDex", e o `onError` nunca dispara.
+// Em 26/09 era a capa do Jujutsu Kaisen nas "Populares de sempre".
+describe("a capa do MangaDex não é pedida", () => {
+  const MD = "https://uploads.mangadex.org/covers/c52b2ce3/abc.jpg.256.jpg";
+
+  it("desenha a inicial, sem nem montar o <img>", () => {
+    const { container } = render(<Capa url={MD} nome="Jujutsu Kaisen" />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("J")).toBeTruthy();
+  });
+
+  it("maiúscula no host também", () => {
+    const { container } = render(<Capa url={MD.replace("uploads", "UPLOADS")} nome="JJK" />);
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("a capa do AniList da mesma obra continua sendo desenhada", () => {
+    const AL = "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx101517.jpg";
+    const { container } = render(<Capa url={AL} nome="Jujutsu Kaisen" />);
+    expect(container.querySelector("img").getAttribute("src")).toBe(AL);
+  });
+
+  // Revisão do PR #324: a capa colada de um proxy, com o endereço do
+  // MangaDex só na busca, carrega — e não pode virar a inicial.
+  it("a capa de outro site com o MangaDex só na busca continua sendo desenhada", () => {
+    const PROXY = `https://images.weserv.nl/?url=${encodeURIComponent(MD)}`;
+    const { container } = render(<Capa url={PROXY} nome="Jujutsu Kaisen" />);
+    expect(container.querySelector("img").getAttribute("src")).toBe(PROXY);
+  });
+});

@@ -109,10 +109,16 @@ $function$;
 -- uma imagem ofensiva — no cartão de todo mundo que tivesse a obra.
 --
 -- A lista é a dos hosts que o próprio app usa para capa: AniList
--- (`coverImage`), MangaDex (`uploads.mangadex.org`), TMDB
--- (`image.tmdb.org`), Open Library e MangaUpdates. URL de outro lugar
--- vira NULA: a obra entra no catálogo sem capa, e a capa da ESTANTE da
--- pessoa (`obras.cover_url`) não é afetada — ela é gravada à parte.
+-- (`coverImage`), TMDB (`image.tmdb.org`), Open Library e MangaUpdates.
+-- URL de outro lugar vira NULA: a obra entra no catálogo sem capa, e a
+-- capa da ESTANTE da pessoa (`obras.cover_url`) não é afetada — ela é
+-- gravada à parte.
+--
+-- O MangaDex (`uploads.mangadex.org`) estava na lista e saiu em
+-- 26/09/2026: fora do site dele, ele responde um cartão "You can read
+-- this at MangaDex" no lugar da imagem. Ver catalogo-capa-sem-mangadex.sql,
+-- que troca as capas já gravadas — e a mesma definição mora lá, para
+-- repetir este arquivo não trazer o MangaDex de volta.
 create or replace function interno.capa_confiavel(p_url text)
 returns text
 language sql
@@ -124,7 +130,7 @@ as $function$
            when p_url is null or char_length(p_url) > 2000 then null
            when p_url !~* '^https://[^/?#@\s]+(/|$)' then null
            when lower(substring(p_url from '^https://([^/?#:]+)')) ~
-                '^(s[0-9]+\.anilist\.co|img\.anili\.st|uploads\.mangadex\.org|image\.tmdb\.org|covers\.openlibrary\.org|cdn\.mangaupdates\.com|www\.mangaupdates\.com)$'
+                '^(s[0-9]+\.anilist\.co|img\.anili\.st|image\.tmdb\.org|covers\.openlibrary\.org|cdn\.mangaupdates\.com|www\.mangaupdates\.com)$'
              then p_url
            else null
          end

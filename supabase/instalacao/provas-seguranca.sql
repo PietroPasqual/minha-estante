@@ -589,6 +589,15 @@ begin
   if (select capa_url from public.midias where id = y) is null then
     raise exception '4b: capa legítima do AniList foi descartada';
   end if;
+  -- o MangaDex responde um cartão "You can read this at MangaDex" fora do
+  -- site dele: não é capa (catalogo-capa-sem-mangadex.sql, 26/09/2026)
+  set local role service_role;
+  z := public.registrar_catalogo_verificado(a, 'anilist', 'manga', '{"anilist":"7062"}', 'Capa do MangaDex',
+         p_capa_url => 'https://uploads.mangadex.org/covers/x/y.jpg.256.jpg');
+  reset role;
+  if (select capa_url from public.midias where id = z) is not null then
+    raise exception '4b: capa do MangaDex entrou no catálogo';
+  end if;
   if not exists (select 1 from interno.catalogo_log
                   where acao = 'criou' and user_id = a and detalhe ->> 'via' = 'servidor') then
     raise exception '4b: a criação pelo servidor não ficou registrada';
