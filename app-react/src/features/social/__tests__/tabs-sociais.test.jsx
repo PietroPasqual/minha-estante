@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, fireEvent } from "@testing-library/react";
 
 vi.mock("../Trilha", () => ({ default: () => <div>TRILHA</div> }));
+vi.mock("../Ranking", () => ({ default: () => <div>RANKING</div> }));
 vi.mock("../../chat/Conversas", () => ({ default: () => <div>CONVERSAS</div> }));
 vi.mock("../../../components/AmigosBar", () => ({ default: () => <div>BARRA</div> }));
 vi.mock("../../../hooks/useTrilhas", () => ({ useTrilhas: () => ({ trilhas: [] }) }));
@@ -39,10 +40,13 @@ describe("abas sociais depois que o Feed virou seção própria", () => {
   //
   // Virou seção, ao lado de Estante, Social e Perfil — quem cobre isso
   // agora é o `bottom-nav.test.jsx` e o `rail-nav.test.jsx`.
-  it("são só Amigos e Trilha — Feed e Em alta continuam fora", () => {
+  // O Ranking entrou como terceira aba em 30/09 — ele era um modal aberto
+  // por um botão em cima da Trilha. Ao contrário de "Em alta", ele é
+  // sobre os SEUS amigos, e por isso cabe nesta fileira.
+  it("são Amigos, Trilha e Ranking — Feed e Em alta continuam fora", () => {
     const { container } = render(<TabsSocial />);
     const abas = [...container.querySelectorAll(".tab-social")].map((b) => b.dataset.tab);
-    expect(abas).toEqual(["amigos", "trilha"]);
+    expect(abas).toEqual(["amigos", "trilha", "ranking"]);
     expect(abas).not.toContain("feed");
     expect(abas).not.toContain("alta");
   });
@@ -62,6 +66,35 @@ describe("abas sociais depois que o Feed virou seção própria", () => {
     montar({ abaSocial: "trilha" });
     const { container } = render(<Social />);
     expect(container.textContent).toContain("TRILHA");
+    // o botão "Ver ranking" saiu de cima da Trilha: a aba é a porta
+    expect(container.textContent).not.toContain("Ver ranking");
+    expect(container.textContent).not.toContain("RANKING");
+  });
+
+  it("a aba Ranking mostra o ranking, com a barra de amigos em cima", () => {
+    montar({ abaSocial: "ranking" });
+    const { container } = render(<Social />);
+    expect(container.textContent).toContain("RANKING");
+    expect(container.textContent).toContain("BARRA");
+    expect(container.textContent).not.toContain("TRILHA");
+  });
+
+  it("clicar na aba Ranking leva ao ranking do Social", () => {
+    montar({ secao: "lib" });
+    const { container } = render(<TabsSocial />);
+    fireEvent.click(container.querySelector('.tab-social[data-tab="ranking"]'));
+    expect(useStore.getState().secao).toBe("social");
+    expect(useStore.getState().abaSocial).toBe("ranking");
+  });
+
+  // O "Ver ranking" do cartão de amigos no Perfil continua funcionando: a
+  // ação é a mesma, e agora leva à aba em vez de abrir um modal.
+  it("abrirRanking leva à aba, e não abre modal nenhum", () => {
+    montar({ secao: "perfil" });
+    useStore.getState().abrirRanking();
+    expect(useStore.getState().secao).toBe("social");
+    expect(useStore.getState().abaSocial).toBe("ranking");
+    expect(useStore.getState().rankingAberto).toBeUndefined();
   });
 
   // O valor velho de um endereço `?secao=social&aba=alta` colado de

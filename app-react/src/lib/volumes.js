@@ -134,6 +134,25 @@ export const ROTULOS = {
 export const rotuloDe = (tipo) =>
   (TIPOS[tipo] || TIPOS.manga).temporadas ? ROTULOS.temporada : ROTULOS.volume;
 
+// ---------- de que ASSUNTO o mapa é, em cada tipo ----------
+// `rotuloDe` responde "como chamar a faixa" e cai em volume em tudo que
+// não tem temporada — inclusive no filme, que não tem nem um nem outro.
+// Isso basta para escrever um rótulo e NÃO basta para decidir se um mapa
+// já preenchido continua valendo quando a pessoa troca o tipo.
+//
+// É outra pergunta, e ela tem três respostas. "1:1-12, 2:13-24" digitado
+// como TEMPORADA de uma série passa a ser um mapa de volumes se o tipo
+// virar mangá: mesmo texto, outro significado, e o app conta volume onde
+// havia temporada. Já mangá -> livro é a mesma família, e o mapa continua
+// querendo dizer o que queria. Filme é família NENHUMA: conta-se em
+// minutos, e não em partes — o mapa não sobrevive à troca para ele nem
+// dele para outro.
+export const familiaDoMapa = (tipo) => {
+  const t = TIPOS[tipo] || TIPOS.manga;
+  if (t.minutos) return null;
+  return t.temporadas ? "temporada" : "volume";
+};
+
 // ---------- Ler o mapa pronto do MangaDex ----------
 // A rota /manga/{id}/aggregate devolve os volumes com os capítulos de
 // cada um. Formato confirmado numa consulta real:

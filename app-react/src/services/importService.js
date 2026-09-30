@@ -4,7 +4,7 @@ import * as anilist from "./importers/anilist";
 import * as mal from "./importers/mal";
 import * as trakt from "./importers/trakt";
 import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
-import { termoDeBusca, resultadoDeMidia } from "../lib/buscaCache";
+import { termoDeBusca, resultadoDeMidia, linhaDoCatalogoConfere } from "../lib/buscaCache";
 
 // ---------- Camada de serviço: importar uma lista de fora ----------
 // Recebe o que a prévia aprovou e grava. As regras (status, duplicata,
@@ -62,11 +62,19 @@ async function completar(obra, entrada) {
   const faltaTotal = !obra.last_chapter && obra.status !== "finalizado";
   if (!faltaCapa && !faltaTotal) return obra;
 
-  const termo = termoDeBusca(entrada && entrada.titulo);
+  const titulo = entrada && entrada.titulo;
+  const termo = termoDeBusca(titulo);
   if (!termo) return obra;
 
+  // Só a linha cujo título confere com o da lista importada: o cache é
+  // escrito por qualquer conta, e sem isto uma escolha adulterada punha
+  // a capa de OUTRA obra na estante de quem importou. Mesma regra do
+  // `lerDoCatalogo` (capitulosService).
   const linhas = await lerBuscaCompartilhada(termo, obra.tipo);
-  const achado = (linhas || []).map(resultadoDeMidia).find(Boolean);
+  const achado = (linhas || [])
+    .filter((l) => linhaDoCatalogoConfere(titulo, l))
+    .map(resultadoDeMidia)
+    .find(Boolean);
   if (!achado) return obra;
 
   const completa = { ...obra };

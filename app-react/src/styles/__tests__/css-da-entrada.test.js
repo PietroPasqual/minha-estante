@@ -37,10 +37,23 @@ const DA_ENTRADA = [
   "trabalhando",
   "auth-card",
   "auth-wrap",
-  "auth-switch",
+  // As abas do topo do cartão substituíram o `.auth-switch` do rodapé; o
+  // "esqueci" ganhou linha própria embaixo da senha; o "← Voltar" só
+  // existe para quem veio da apresentação; e a promessa da faixa do meio
+  // e a frase da vitrine passaram a ser bordão + tagline.
+  "auth-coluna",
+  "auth-topo",
+  "auth-abas",
+  "auth-aba",
+  "auth-esqueci",
+  "auth-voltar",
+  "auth-promessa",
+  "auth-promessa-bordao",
+  "auth-promessa-tagline",
   "auth-actions",
   "auth-vitrine",
   "auth-vitrine-frase",
+  "auth-vitrine-tagline",
   "auth-vitrine-cards",
   // Os dois avisos embaixo de campo (@nick e senha) passaram a dividir
   // a mesma classe e a mesma gramática de marcadores.

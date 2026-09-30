@@ -1,5 +1,5 @@
 import { useStore } from "../store/useStore";
-import { IconPessoas, IconRota } from "./Icons";
+import { IconPessoas, IconRota, IconTrofeu } from "./Icons";
 import { useTrilhas } from "../hooks/useTrilhas";
 
 // ---------- Abas sociais ----------
@@ -34,6 +34,10 @@ export default function TabsSocial() {
     // era um zero fixo aqui: a aba mostrava "0" com quatro obras em
     // comum na tela, porque a conta só existia dentro da aba aberta
     { id: "trilha", label: "Trilha", n: trilhas.length, Icone: IconRota, avisos: 0 },
+    // O ranking era um modal aberto por um botão em cima da Trilha; virou
+    // aba ao lado dela (30/09). Sem contagem: o número que caberia aqui é
+    // a sua posição, e ela depende do recorte escolhido lá dentro.
+    { id: "ranking", label: "Ranking", n: null, Icone: IconTrofeu, avisos: 0 },
     // ---------- "Em alta" NÃO mora mais aqui ----------
     // Ela foi a terceira aba por um dia. Saiu porque as duas de cima são
     // sobre os SEUS amigos (quantos você tem, o que vocês leem juntos) e

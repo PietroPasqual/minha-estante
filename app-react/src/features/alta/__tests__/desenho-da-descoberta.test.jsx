@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 // ---------- "pode melhorar o design das novas adições dessa área" ----------
 // Pedido do dono, com foto do celular. A seção de descoberta chegou com
-// três listas da mesma natureza — busca no catálogo, "Para você" e a
+// três listas da mesma natureza — busca no catálogo, "Recomendadas" e a
 // semana — e cada uma tinha inventado a própria aparência: título de
 // 15px em negrito, linhas sem moldura a 4px umas das outras, e o botão
 // preso a 108px, quebrando "＋ QUERO COMEÇAR" em duas linhas cinco vezes
@@ -22,7 +22,12 @@ const semComentario = (c) => c.replace(/\/\*[\s\S]*?\*\//g, " ");
 describe("os blocos da descoberta usam o cabeçalho do app", () => {
   const TELAS = [
     ["features/alta/BuscaCatalogo.jsx", "Encontrar novas obras"],
-    ["features/alta/ParaVoce.jsx", "Para você"],
+    // O bloco se chamava "Para você" e virou "Recomendadas" quando a
+    // SEÇÃO inteira passou a se chamar "For you": um "Para você" dentro
+    // de um "For you" é o mesmo nome em duas línguas, uma dentro da
+    // outra. O arquivo continua `ParaVoce.jsx` — nome de arquivo é
+    // endereço interno, e trocá-lo não diria nada a ninguém de fora.
+    ["features/alta/ParaVoce.jsx", "Recomendadas"],
     ["features/alta/EmAlta.jsx", "Populares de sempre"],
   ];
 
@@ -73,10 +78,10 @@ describe("o botão de começar cabe numa linha", () => {
 
   it("e o rótulo é curto na fonte única, e não encurtado numa lista só", () => {
     const botao = fonte("features/alta/BotaoQueroComecar.jsx");
-    expect(botao).toMatch(/"＋ Começar"/);
+    expect(botao).toMatch(/"＋ Fila"/);
     expect(botao).toMatch(/Ver na estante/);
     // A frase inteira continua onde ela ajuda: no nome acessível.
-    expect(botao).toMatch(/aria-label=\{`Adicionar \$\{titulo\} em Começar`\}/);
+    expect(botao).toMatch(/aria-label=\{`Adicionar \$\{titulo\} na Fila`\}/);
   });
 });
 

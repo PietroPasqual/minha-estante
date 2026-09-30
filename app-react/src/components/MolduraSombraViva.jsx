@@ -1,0 +1,34 @@
+import { useRef } from "react";
+import { desenharFogo, SOMBRA } from "../lib/molduraViva";
+import { useLacoDeMoldura } from "../hooks/useLacoDeMoldura";
+
+// ---------- A Sombra viva: fogo de sombra desenhado num canvas ----------
+// A moldura Sombra imita a "Shadow Fire" da loja de pontos da Steam, que
+// é a "Fire" do Don't Starve Together em outra cor: o mesmo fogo que
+// sobe, com a beirada violeta e o miolo preto que se desfaz nela em
+// degradê, e um brilho violeta em volta. O desenho é o de
+// lib/molduraViva.js (ver lá), com a receita SOMBRA.
+//
+// O `MolduraArte` só monta este componente na moldura VIVA (o avatar do
+// perfil, o de um amigo, a amostra escolhida nas Configurações) e nunca
+// para quem pediu menos movimento; nos avatares pequenos fica o SVG
+// parado, com o mesmo desenho.
+
+// no módulo, e não no componente: o laço pede uma função estável
+const criarSombra = (canvas) => desenharFogo(canvas, SOMBRA);
+
+export default function MolduraSombraViva() {
+  const ref = useRef(null);
+  useLacoDeMoldura(ref, criarSombra);
+  return (
+    <canvas
+      ref={ref}
+      className="moldura-arte moldura-viva"
+      data-moldura="sombra"
+      aria-hidden="true"
+      // o canvas não estica sozinho com `inset` (ele tem tamanho próprio),
+      // então a medida de 150% da foto vai escrita
+      style={{ width: "150%", height: "150%" }}
+    />
+  );
+}

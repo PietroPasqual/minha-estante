@@ -101,9 +101,28 @@ export async function lerCorpo(
 ): Promise<{ dados: Record<string, unknown> } | { excedeu: true }> {
   const declarado = Number(req.headers.get("content-length") || 0);
   if (declarado > max) return { excedeu: true };
-  const texto = await req.text();
-  // O `content-length` é do cliente e pode mentir; o texto lido, não.
-  if (texto.length > max) return { excedeu: true };
+  // Limita os bytes durante a leitura, inclusive sem Content-Length.
+  const leitor = req.body?.getReader();
+  const decoder = new TextDecoder();
+  let tamanho = 0;
+  let texto = "";
+  if (leitor) {
+    try {
+      for (;;) {
+        const { done, value } = await leitor.read();
+        if (done) break;
+        tamanho += value.byteLength;
+        if (tamanho > max) {
+          void leitor.cancel().catch(() => {});
+          return { excedeu: true };
+        }
+        texto += decoder.decode(value, { stream: true });
+      }
+      texto += decoder.decode();
+    } finally {
+      leitor.releaseLock();
+    }
+  }
   try {
     const dados = JSON.parse(texto || "{}");
     return { dados: dados && typeof dados === "object" ? dados : {} };

@@ -12,13 +12,21 @@ import { estaOffline } from "../lib/fila";
 // NADA aqui pode impedir alguém de salvar uma obra. Vínculo com o
 // catálogo é enfeite: melhora trilha, ranking e descoberta, e a estante
 // funciona inteira sem ele. Toda falha — offline, catálogo fora do ar,
-// SQL ainda não rodado no painel — vira `null`, e a obra salva com
-// `midia_id` nulo, exatamente como as que já existem.
+// Edge Function ainda não publicada, cota de consulta estourada — vira
+// `null`, e a obra salva com `midia_id` nulo, exatamente como as que já
+// existem.
 //
 // Por isso não há `throw` em lugar nenhum e o erro não vai para a
-// tabela de erros: enquanto o `supabase/midias.sql` não for rodado,
+// tabela de erros: enquanto a `catalogo-verificado` não for publicada,
 // TODA escolha de sugestão falharia aqui, e isso encheria o registro de
 // erro com uma coisa só, que já se sabe qual é.
+//
+// ---------- quem grava no catálogo é o servidor ----------
+// O navegador manda só a identidade escolhida (`ids` e `tipo`). A Edge
+// Function consulta a fonte e grava o que ELA respondeu — título, capa,
+// total —, e é a única com permissão para isso (supabase/
+// catalogo-verificado.sql). Uma conta não escreve mais o nome ou o total
+// de uma obra que todo mundo lê.
 
 const ESPERA = 8000;
 
@@ -42,8 +50,7 @@ const comLimite = (promessa, ms) =>
  */
 export async function vincular(sugestao, tipo = "manga") {
   const params = paraMidia(sugestao, tipo);
-  // Sugestão sem id externo ou sem título: a função do banco recusaria,
-  // então nem sai daqui.
+  // Sugestão sem id externo ou sem título não pode ser vinculada.
   if (!params) return null;
 
   // Offline nem tenta: seria esperar 8 segundos para falhar do mesmo
@@ -51,12 +58,15 @@ export async function vincular(sugestao, tipo = "manga") {
   if (estaOffline()) return null;
 
   try {
-    // A forma que o corpo abaixo já trata: ou o sentinela do tempo
-    // esgotado, ou a resposta do PostgREST. São uniões que o
-    // verificador não estreita sozinho por `r.demorou`, porque a
-    // propriedade só existe num dos lados.
+    // Enviar só a identidade escolhida. Título, sinopse e demais dados
+    // serão consultados no provedor pela Edge Function.
     const r = /** @type {{ demorou?: true, data?: any, error?: { message?: string } }} */ (
-      await comLimite(sb.rpc("vincular_midia", params), ESPERA)
+      await comLimite(
+        sb.functions.invoke("catalogo-verificado", {
+          body: { ids: params.p_ids, tipo: params.p_tipo },
+        }),
+        ESPERA
+      )
     );
 
     if (r && r.demorou) {
@@ -64,12 +74,10 @@ export async function vincular(sugestao, tipo = "manga") {
       return null;
     }
     if (!r || r.error) {
-      // O caso mais provável aqui não é bug: é o supabase/midias.sql
-      // ainda não ter sido rodado no painel.
       console.warn("[estante] não deu para vincular ao catálogo:", r && r.error && r.error.message);
       return null;
     }
-    return r.data || null;
+    return typeof r.data?.midia_id === "string" ? r.data.midia_id : null;
   } catch (e) {
     console.warn("[estante] catálogo indisponível; obra salva sem vínculo.");
     return null;
@@ -80,7 +88,7 @@ export async function vincular(sugestao, tipo = "manga") {
 // A ficha da descoberta abre com o que a lista já tem (título, capa,
 // tipo) e completa aqui: sinopse, gêneros, ano, títulos alternativos e a
 // situação da publicação. É CONSULTA, e só: nenhuma linha nasce por este
-// caminho — quem escreve em `midias` continua sendo a `vincular_midia`,
+// caminho — quem escreve em `midias` é a função de catálogo verificado,
 // chamada quando alguém ESCOLHE uma sugestão no formulário. Abrir uma
 // ficha não pode cadastrar nada no catálogo compartilhado.
 //

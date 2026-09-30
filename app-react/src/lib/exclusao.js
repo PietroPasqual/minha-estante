@@ -92,8 +92,9 @@ export function proximoPasso(atual) {
 // ---------- 15/09/2026: o conjunto está VAZIO, e isso é o certo ----------
 // O `denuncias-denunciante-anulavel.sql` foi rodado em produção, e as
 // duas colunas aceitam nulo (medido no painel). O passo escreve apenas
-// nulo, roda como `service_role` — RLS não o alcança — e é idempotente:
-// a segunda passagem não encontra linha para atualizar, o que é sucesso.
+// nulo, roda no servidor com a chave de administrador — RLS não o
+// alcança — e é idempotente: a segunda passagem não encontra linha para
+// atualizar, o que é sucesso.
 // Se ele falhar agora, é rede ou tempo esgotado, e repetir adianta.
 //
 // Manter a frase antiga seria pior que nunca tê-la escrito: ela mandaria

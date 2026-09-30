@@ -43,7 +43,6 @@ const zerarLoja = () =>
     statsAberto: false,
     roletaAberta: false,
     guiaAberto: false,
-    rankingAberto: false,
     novoPostAberto: false,
     formAberto: null,
     historicoObra: null,
@@ -56,6 +55,8 @@ const zerarLoja = () =>
     chatAberto: null,
     selecionadas: [],
     confirmarId: null,
+    painelConfig: null,
+    abaPerfil: "perfil",
   });
 
 beforeEach(() => {
@@ -79,9 +80,24 @@ describe("a URL de entrada", () => {
   });
 
   it("abre o modal que ela pede", () => {
+    irPara("/?modal=stats");
+    render(<Bancada />);
+    expect(useStore.getState().statsAberto).toBe(true);
+  });
+
+  // O ranking era modal e virou aba social (30/09). O endereço velho,
+  // colado em algum lugar, tem de chegar no mesmo lugar de antes.
+  it("o `?modal=ranking` antigo leva à aba Ranking do Social", () => {
     irPara("/?modal=ranking");
     render(<Bancada />);
-    expect(useStore.getState().rankingAberto).toBe(true);
+    expect(useStore.getState().secao).toBe("social");
+    expect(useStore.getState().abaSocial).toBe("ranking");
+  });
+
+  it("e a aba nova tem endereço próprio", () => {
+    irPara("/?secao=social&aba=ranking");
+    render(<Bancada />);
+    expect(useStore.getState().abaSocial).toBe("ranking");
   });
 
   // O dado que a camada precisa não cabe no endereço: não há obra nenhuma
@@ -102,9 +118,18 @@ describe("a URL de entrada", () => {
   });
 
   it("seção inventada cai na estante", () => {
-    irPara("/?secao=feed");
+    irPara("/?secao=kanban");
     render(<Bancada />);
     expect(useStore.getState().secao).toBe("lib");
+  });
+
+  // O "feed" era o exemplo de seção inventada enquanto a tela estava
+  // desligada. Voltou a ser uma seção de verdade (ver `SECOES` no
+  // lib/rota.js), e agora é ele que prova o caminho feliz.
+  it("`?secao=feed` abre o feed", () => {
+    irPara("/?secao=feed");
+    render(<Bancada />);
+    expect(useStore.getState().secao).toBe("feed");
   });
 
   // ---------- o Guia da primeira visita sobrevive ----------
@@ -431,6 +456,7 @@ describe("a rota que um estado descreve", () => {
       secao: "lib",
       abaSocial: "amigos",
       modal: null,
+      config: null,
     });
   });
 
@@ -440,5 +466,163 @@ describe("a rota que um estado descreve", () => {
   it("com modal e estante de amigo abertos, o modal é quem está por cima", () => {
     useStore.setState({ statsAberto: true, amigoAberto: { id: "a1", nome: "Fulano" } });
     expect(rotaDoEstado(useStore.getState()).modal).toBe("stats");
+  });
+});
+
+// ---------- a subtela de Configurações é um degrau no histórico ----------
+// Abrir "Privacidade" empilha; o Voltar do aparelho fecha o painel e cai
+// no índice — e não fora do Perfil, que é o que acontecia quando o
+// painel era só estado da loja.
+describe("a subtela de Configurações", () => {
+  const voltar = async () => {
+    const chegou = esperarPopstate();
+    history.back();
+    await act(async () => {
+      await chegou;
+    });
+  };
+
+  it("abrir um painel empilha uma entrada com o nome dele", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    const antes = history.length;
+
+    act(() => useStore.getState().setPainelConfig("privacidade"));
+    await assentar();
+
+    expect(location.search).toBe("?secao=perfil&config=privacidade");
+    expect(history.length).toBe(antes + 1);
+  });
+
+  it("o Voltar fecha o painel e fica no Perfil", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("privacidade"));
+    await assentar();
+
+    await voltar();
+
+    expect(useStore.getState().painelConfig).toBeNull();
+    expect(useStore.getState().secao).toBe("perfil");
+    expect(useStore.getState().abaPerfil).toBe("config");
+    expect(location.search).toBe("?secao=perfil");
+  });
+
+  // Fechar pelo "← Configurações" da tela desempilha em vez de empilhar,
+  // como o X de um modal: senão sair de onde se entrou custaria dois
+  // toques no Voltar.
+  it("fechar pelo botão da tela volta no histórico", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("conta"));
+    await assentar();
+    const depoisDeAbrir = history.length;
+
+    const chegou = esperarPopstate();
+    act(() => useStore.getState().setPainelConfig(null));
+    await assentar();
+    await act(async () => {
+      await chegou;
+    });
+
+    expect(history.length).toBe(depoisDeAbrir);
+    expect(location.search).toBe("?secao=perfil");
+  });
+
+  // Um link frio com o painel abre o painel — e a aba Configurações junto,
+  // porque o painel só existe dentro dela.
+  it("a URL de entrada abre o painel que ela pede", () => {
+    irPara("/?secao=perfil&config=dados");
+    render(<Bancada />);
+    expect(useStore.getState().secao).toBe("perfil");
+    expect(useStore.getState().abaPerfil).toBe("config");
+    expect(useStore.getState().painelConfig).toBe("dados");
+  });
+
+  // O modal por cima do painel é a camada; o painel continua embaixo.
+  // Fechar o modal volta UMA entrada, para o painel — não para o índice.
+  it("um modal por cima do painel fecha sem levar o painel junto", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("dados"));
+    await assentar();
+    act(() => useStore.getState().abrirStats());
+    await assentar();
+    expect(location.search).toBe("?secao=perfil&modal=stats&config=dados");
+
+    await voltar();
+
+    expect(useStore.getState().statsAberto).toBe(false);
+    expect(useStore.getState().painelConfig).toBe("dados");
+  });
+
+  // ---------- a aba "Perfil" não é o Voltar ----------
+  // Relato do dono: com dois painéis abertos em sequência (a lista fica
+  // ao lado do painel no PC, e um toque troca de painel direto), tocar em
+  // "Perfil" lá em cima ia para o Perfil e VOLTAVA para Configurações, no
+  // painel anterior. O `setAbaPerfil` zera o painel, e o assinante lia
+  // "o painel fechou" como um passo atrás: chamava `history.back()`, e a
+  // entrada anterior era a do OUTRO painel — que o `aplicar` reabria,
+  // levando a aba junto.
+  it("trocar para a aba Perfil com um painel aberto fica no Perfil", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    act(() => useStore.getState().setAbaPerfil("config"));
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("conta"));
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("seguranca"));
+    await assentar();
+
+    act(() => useStore.getState().setAbaPerfil("perfil"));
+    await assentar();
+    await deixarPassar();
+
+    expect(useStore.getState().abaPerfil).toBe("perfil");
+    expect(useStore.getState().painelConfig).toBeNull();
+    expect(location.search).toBe("?secao=perfil");
+  });
+
+  // E o Voltar do aparelho, DEPOIS disso, volta para onde a pessoa
+  // estava: o painel que ela deixou aberto.
+  it("depois de trocar para a aba Perfil, o Voltar devolve o painel", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("conta"));
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("seguranca"));
+    await assentar();
+    act(() => useStore.getState().setAbaPerfil("perfil"));
+    await assentar();
+    await deixarPassar();
+
+    await voltar();
+
+    expect(useStore.getState().abaPerfil).toBe("config");
+    expect(useStore.getState().painelConfig).toBe("seguranca");
+  });
+
+  // Sair do Perfil pela estante e voltar pelo histórico reabre o painel —
+  // é o `setPainelConfig` depois do `setSecao` no `aplicar`.
+  it("voltar de outra seção reabre o painel que estava aberto", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    act(() => useStore.getState().setPainelConfig("aparencia"));
+    await assentar();
+    act(() => useStore.getState().setSecao("lib"));
+    await assentar();
+    expect(useStore.getState().painelConfig).toBeNull();
+
+    await voltar();
+
+    expect(useStore.getState().secao).toBe("perfil");
+    expect(useStore.getState().painelConfig).toBe("aparencia");
   });
 });

@@ -48,6 +48,7 @@ const buscar = () =>
 
 beforeEach(() => {
   cleanup();
+  localStorage.clear();
   buscarCapitulos.mockReset();
   useStore.setState({ formAberto: null });
 });
@@ -105,6 +106,10 @@ describe("o mapa de temporadas vem junto com a busca", () => {
 
   // Filme não tem temporada, e `lerFilme` devolve a lista vazia de
   // propósito — o campo não pode ganhar um mapa inventado.
+  //
+  // A asserção era "o campo existe e continua vazio"; hoje o campo nem é
+  // desenhado para filme (ver `familiaDoMapa`), que é a mesma promessa
+  // levada até o fim: não há onde um mapa inventado aparecer.
   it("filme não ganha mapa nenhum", async () => {
     buscarCapitulos.mockResolvedValue({
       titulo: "Interestelar",
@@ -118,7 +123,7 @@ describe("o mapa de temporadas vem junto com a busca", () => {
     abrir("filme", {}, true);
     fireEvent.click(screen.getByRole("button", { name: /Buscar duração e capa/i }));
     await waitFor(() => expect(screen.getByText(/169/)).toBeTruthy());
-    expect(screen.getByLabelText(/Volumes/i).value).toBe("");
+    expect(screen.queryByLabelText(/Volumes/i)).toBeNull();
   });
 
   // O total é opcional: uma série sem `number_of_episodes` no TMDB ainda

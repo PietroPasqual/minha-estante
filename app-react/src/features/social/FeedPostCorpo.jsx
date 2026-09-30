@@ -1,6 +1,9 @@
 import { tempoRel } from "../../lib/helpers";
 import { useCampos } from "../../store/useCampos";
 import SpoilerBlur from "../../components/SpoilerBlur";
+import NomeComSelo from "../../components/NomeComSelo";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
+import Avatar from "../../components/Avatar";
 
 // ---------- O corpo de um post, sozinho ----------
 // Cabeçalho (avatar + nome + hora), a frase do que aconteceu, a
@@ -22,9 +25,22 @@ export default function FeedPostCorpo({
   resenhaTrecho,
   resenhaSpoiler,
   souEu,
+  titulo,
+  cor,
+  moldura,
+  corMoldura,
+  insignias = [],
+  status = null,
 }) {
-  const { abrirPerfilDoPost } = useCampos("abrirPerfilDoPost");
+  const { abrirPerfilDoPost, abrirMiniPerfil } = useCampos("abrirPerfilDoPost", "abrirMiniPerfil");
   const trecho = resenhaTrecho && <p className="feed-legenda">"{resenhaTrecho}"</p>;
+  // ---------- a cor é do AUTOR DESTE post, e mora no cabeçalho dele ----------
+  // No cabeçalho, e não no `<article>` inteiro: assim ela alcança o anel
+  // do avatar e o selo do título — que é tudo o que a aba Social pinta —
+  // e não encosta na legenda, na frase nem no card de baixo. Num repost,
+  // este corpo é o do ORIGINAL, então a cor é a de quem escreveu, e não
+  // a de quem repostou.
+  const destaque = estiloDeAcento(cor);
 
   // ---------- por que o cabeçalho às vezes não é botão ----------
   // Post antigo, guardado antes de `userId` passar a ser enviado, não
@@ -33,11 +49,24 @@ export default function FeedPostCorpo({
   const podeAbrir = souEu || !!userId;
   const quem = (
     <>
-      <span className="feed-avatar" aria-hidden="true">
-        {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
-      </span>
+      <Avatar
+        classe="feed-avatar"
+        url={avatarUrl}
+        nome={nome}
+        moldura={moldura}
+        cor={cor}
+        corMoldura={corMoldura}
+      />
       <div className="feed-post-quem">
-        <span className="feed-post-nome">{nome}</span>
+        <NomeComSelo
+          nome={nome}
+          titulo={titulo}
+          cor={cor}
+          insignias={insignias}
+          status={status}
+          statusSoEmoji
+          classeNome="feed-post-nome"
+        />
         <span className="feed-post-tempo mono">{tempoRel(quando)}</span>
       </div>
     </>
@@ -45,13 +74,28 @@ export default function FeedPostCorpo({
 
   return (
     <>
-      <header className="feed-post-head">
+      <header className={`feed-post-head ${classeDeAcento(cor)}`} style={destaque}>
         {podeAbrir ? (
           <button
             type="button"
             className="feed-post-autor"
-            onClick={() => abrirPerfilDoPost(userId, nome, souEu)}
-            title={souEu ? "Ver o seu perfil" : `Ver o perfil de ${nome}`}
+            onClick={(e) =>
+              // ---------- do feed não se NAVEGA mais (Etapa 9) ----------
+              // Tocar aqui levava para o perfil inteiro, e voltar não
+              // devolvia a rolagem: o gesto mais comum da trilha ("quem é
+              // essa pessoa?") custava o lugar em que se estava. Agora
+              // abre o mini-perfil, ancorado neste próprio cabeçalho, e o
+              // "Ver perfil" de dentro dele continua levando para lá.
+              //
+              // O PRÓPRIO perfil é a exceção: um mini-perfil de si mesmo
+              // não tem ação nenhuma a oferecer (nem adicionar, nem
+              // seguir, nem denunciar), então tocar no seu avatar
+              // continua abrindo o seu perfil.
+              souEu
+                ? abrirPerfilDoPost(userId, nome, souEu)
+                : abrirMiniPerfil(userId, nome, e.currentTarget)
+            }
+            title={souEu ? "Ver o seu perfil" : `Quem é ${nome}`}
           >
             {quem}
           </button>

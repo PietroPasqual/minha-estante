@@ -243,7 +243,7 @@ function entradaDeFilme(movie, { statusExterno, nota, notas }) {
   //
   // Então `progresso: 0` e o total em minutos: quem assistiu entra como
   // COMPLETED, e o próprio lib/importar.js sobe o `chapter` até o total.
-  // Quem só pôs na watchlist entra em "Começar" com a duração à frente.
+  // Quem só pôs na watchlist entra na Fila (`comecar`) com a duração à frente.
   return {
     fonte: "trakt",
     idExterno: idDe(movie),
@@ -314,7 +314,7 @@ export function entradasDaResposta(dados) {
   }
 
   // ---------- a watchlist é a fila, e é status de verdade ----------
-  // "Quero ver" é a aba "Começar" do app, e o lib/importar.js já sabe
+  // "Quero ver" é a aba Fila do app, e o lib/importar.js já sabe
   // disso: PLANTOWATCH é a palavra que a tabela de status entende, a
   // mesma que o AniList e o MyAnimeList mandam.
   for (const item of d.watchlist || []) {

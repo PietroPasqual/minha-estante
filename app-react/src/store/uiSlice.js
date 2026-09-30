@@ -21,9 +21,12 @@
 // `toastTimer` mora aqui porque só estas duas ações mexem nele.
 
 import * as socialService from "../services/socialService";
+import { anosDisponiveis } from "../lib/anosDaRetrospectiva";
 import { escrever, ler } from "../lib/armazenamento";
 import { ABAS } from "../lib/helpers";
+import { estaArquivada } from "../lib/arquivo";
 import { IDIOMA_PADRAO } from "../lib/i18n";
+import { PAINEIS_CONFIG } from "../lib/rota";
 
 let toastTimer = null;
 
@@ -59,6 +62,26 @@ export const VIEW_PADRAO = "lista";
 export const saneiaView = (v) => (VIEWS.includes(v) ? v : VIEW_PADRAO);
 const viewGuardado = () => saneiaView(ler("estante:view"));
 
+// ---------- a anotação no card: agora dá para tirar ----------
+// Ela SEMPRE apareceu no card, desde que existe — e é por isso que o
+// padrão aqui é LIGADO, e não desligado. Um interruptor novo que nasce
+// desligado não é uma opção nova: é a remoção silenciosa do que a
+// pessoa já tinha na tela, feita por quem atualizou o app e não por
+// quem pediu. Quem quiser o card limpo desliga; quem não abrir estas
+// Configurações nunca percebe que a chave existe, e é o certo.
+//
+// Guardado como "1"/"0" e lido por diferença de "0": qualquer coisa que
+// não seja um desligamento explícito — chave ausente, lixo de uma
+// versão futura, localStorage bloqueado devolvendo `null` — cai no
+// ligado, que é o estado que preserva o conteúdo.
+//
+// Pura e exportada pelo mesmo motivo do `saneiaView` acima: roda uma
+// vez, na criação do store, e exercitá-la pela loja pediria remontar o
+// módulo com o localStorage dublado.
+export const CHAVE_NOTAS_NO_CARD = "estante:notas-no-card";
+export const saneiaNotasNoCard = (v) => v !== "0";
+const notasNoCardGuardado = () => saneiaNotasNoCard(ler(CHAVE_NOTAS_NO_CARD));
+
 // ---------- O que NÃO sobrevive a uma troca de tela ----------
 // Cinco ações mudam a `secao` — `setSecao`, `abrirPerfil`,
 // `fecharPerfil`, `irParaSocial` e `abrirChat` — e cada uma limpava um
@@ -89,11 +112,22 @@ const AO_TROCAR_DE_TELA = {
   // não está mais à vista é pergunta sem contexto.
   denunciaAberta: null,
   bloqueioAberto: null,
+  // O modal de escrever depoimento é sobre o perfil que está na tela;
+  // sair dele é sair do assunto.
+  depoimentoAberto: null,
   // Mesmo caso, e com um caminho que acontece todo dia: a ficha da
   // descoberta tem um "Abrir na minha estante" que TROCA DE SEÇÃO. Sem
   // esta linha, a ficha da obra em alta continuaria aberta por cima da
   // estante, falando de uma lista que não está mais na tela.
   fichaAberta: null,
+  // ---------- a subtela de Configurações não sobrevive à troca ----------
+  // Quem sai do Perfil com "Privacidade" aberta e volta por outra porta
+  // (`setSecao`, o rail, a barra de baixo) tem de chegar no ÍNDICE, e não
+  // no painel que deixou para trás: o painel é um degrau abaixo do
+  // índice, e voltar ao Perfil é voltar ao topo dele. O histórico do
+  // navegador é quem sabe reabrir o painel — ver `aplicar` no useRota.js,
+  // que chama `setPainelConfig` DEPOIS do `setSecao` no mesmo gesto.
+  painelConfig: null,
 };
 
 export const criarUiSlice = (set, get) => ({
@@ -107,6 +141,10 @@ export const criarUiSlice = (set, get) => ({
 
   // O modo guardado é SANEADO, e não lido cru. Ver `VIEWS` no topo.
   viewMode: viewGuardado(),
+
+  // Liga/desliga a anotação no card da estante. Ver o cabeçalho lá em
+  // cima para o porquê de nascer ligada.
+  mostrarNotasNoCard: notasNoCardGuardado(),
 
   // ---------- a coluna da esquerda recolhida ----------
   // Só o PC tem rail, e nem todo mundo quer 200px dele o tempo todo —
@@ -122,27 +160,47 @@ export const criarUiSlice = (set, get) => ({
 
   formAberto: null, // null | obra (editar) | {} (nova)
 
-  // ---------- o Feed está desligado ----------
-  // "feed" era a porta de entrada. Saiu POR ORA, por segurança: a linha
-  // do tempo mostra a atividade de qualquer perfil `publico` (ver
-  // supabase/feed-publico.sql), e `publico` virou o padrão — ou seja,
-  // ela alcançava gente que nunca escolheu aparecer para estranhos.
+  // ---------- o Feed voltou, e o que o trouxe de volta foi o BANCO ----------
+  // "feed" era a porta de entrada e saiu por segurança: a linha do tempo
+  // mostrava a atividade de qualquer perfil `publico` (ver
+  // supabase/feed-publico.sql), e `publico` virou o padrão — ou seja, ela
+  // alcançava gente que nunca escolheu aparecer para estranhos.
   //
-  // O que saiu foi só o CAMINHO até ela: o `FeedCard` e tudo em volta
-  // continuam no repositório, sem nenhuma porta na navegação. Religar é
-  // devolver os botões e o ramo da HomePage — mas o que fecha o buraco
-  // de verdade é a política do banco, não esta linha (o comentário no
-  // topo de supabase/feed-publico.sql explica).
+  // O comentário que ficou aqui dizia, com todas as letras, que tirar a
+  // tela não fechava o buraco: "o que fecha de verdade é a política do
+  // banco, não esta linha". Foi o que aconteceu — o
+  // supabase/feed-desligado.sql derrubou a política "atividade publica e
+  // publica", e `atividades` voltou ao que o atividades.sql + o
+  // seguidores.sql definem: dono, amigos e seguidores, e nada além.
   //
-  // A estante passa a ser a entrada. "social", "alta" e "perfil" seguem
-  // iguais — "alta" entrou como seção (e não como aba do social) porque
-  // é sobre o app inteiro, e não sobre os seus amigos.
+  // Com o buraco fechado no lugar certo, a porta pôde voltar. E ela
+  // voltou menor: o feed carrega só o que cada um viu ou está vendo —
+  // sem post de texto livre e sem repost (ver `TIPOS_DO_FEED` no
+  // lib/feed.js).
+  //
+  // A ENTRADA continua sendo a estante, e isso é de propósito: o feed
+  // era a porta de entrada antes, e a estante é o que a pessoa vem
+  // fazer aqui. "social", "alta" e "perfil" seguem iguais — "alta"
+  // entrou como seção (e não como aba do social) porque é sobre o app
+  // inteiro, e não sobre os seus amigos. O rótulo dela virou "For you";
+  // o id continua "alta", porque id é endereço (ver `SECOES` no
+  // lib/rota.js).
   secao: "lib",
 
   // Aba interna do perfil. Continua fora da gramática da URL: Perfil e
   // Configurações são a mesma seção, e esta chave só permite que um atalho
   // interno abra diretamente o conteúdo já existente.
   abaPerfil: "perfil",
+
+  // ---------- qual subtela de Configurações está aberta ----------
+  // `null` é o índice (a lista de categorias). Os outros valores são os
+  // nomes de `PAINEIS_CONFIG` (lib/rota.js), porque a subtela ENTRA no
+  // endereço (`?secao=perfil&config=privacidade`) — ao contrário da
+  // `abaPerfil`, que fica fora dele. A diferença é o Voltar do Android:
+  // abrir um painel empilha uma entrada, e o Voltar tem de fechar o
+  // painel e cair no índice, não sair do Perfil. Sem estar na URL, o
+  // `useRota.js` não teria como saber que existe um degrau ali.
+  painelConfig: null,
 
   abaSocial: "amigos", // amigos (gente + conversas) | trilha
 
@@ -163,14 +221,21 @@ export const criarUiSlice = (set, get) => ({
   // O compositor de um post LIVRE (tipo `postou`), sem obra por trás —
   // ver `criarPost` no socialSlice. Só liga/desliga; sem `info` porque,
   // ao contrário da legenda, não nasce de um evento que já aconteceu.
+  //
+  // ---------- hoje ninguém liga este interruptor ----------
+  // O feed voltou carregando só leitura, e `postou` ficou de fora
+  // (`TIPOS_DO_FEED`, no lib/feed.js). Com isso saíram as duas portas: o
+  // botão "No que você está pensando?" do FeedCard e o `?modal=post` da
+  // URL. O campo, a ação e o `NovoPostModal.jsx` continuam aqui — é o
+  // mesmo tratamento que o Feed inteiro recebeu quando FOI desligado, e
+  // pelo mesmo motivo: religar tem de ser devolver linhas, não
+  // reescrever uma tela. Vale igual para `repostarAberto`, logo abaixo.
   novoPostAberto: false,
 
   // O post que está sendo REPOSTADO com citação — mesma forma de
   // `comentandoEm` (uma fotografia do post pinado, calculada pelo
   // FeedCard no instante do toque). `null` = fechado.
   repostarAberto: null,
-
-  rankingAberto: false,
 
   // ---------- o alvo que está sendo denunciado ----------
   // `null` = fechado; aberto é `{ tipo, alvoId, titulo }`, uma fotografia
@@ -201,6 +266,13 @@ export const criarUiSlice = (set, get) => ({
   mostrarArquivadas: false,
 
   statsAberto: false,
+
+  ordemModulosAberta: false,
+
+  // Etapa 9: { id, nome, ancora } de quem o mini-perfil está mostrando.
+  // A âncora é o nó do avatar que o abriu — a `Camada` precisa dele para
+  // nascer colada no controle, e não no meio da tela.
+  miniPerfil: null,
 
   roletaAberta: false,
 
@@ -333,7 +405,7 @@ export const criarUiSlice = (set, get) => ({
   // `PaletaComandos.jsx`).
   //
   // A aba vai junto por causa do que fica ATRÁS do modal: uma obra recém
-  // adicionada nasce em "Começar", e quem estava na aba "Lendo" fecharia a
+  // adicionada nasce na Fila (`comecar`), e quem estava na aba "Lendo" fecharia a
   // ficha numa estante onde a obra não aparece — parecendo que ela não foi
   // salva. Trocar a aba deixa a obra à vista quando o modal sai.
   //
@@ -349,7 +421,22 @@ export const criarUiSlice = (set, get) => ({
     // Status desconhecido (ou obra sem status) deixa a aba como estava, em
     // vez de mandar para "todos" e desfazer um filtro que ninguém pediu.
     if (ABAS.some((a) => a.id === obra.status)) get().setAba(obra.status);
-    set({ ...AO_TROCAR_DE_TELA, secao: "lib", formAberto: obra });
+    // Chegar a uma obra é uma navegação explícita: nenhum recorte antigo
+    // pode escondê-la quando a ficha fechar. Só muda a visão do arquivo,
+    // nunca as tags da obra. A consulta do catálogo e o modo de exibição
+    // continuam como estavam para a pessoa poder retomar a descoberta.
+    escrever("estante:filtro-tipo", "");
+    set({
+      ...AO_TROCAR_DE_TELA,
+      secao: "lib",
+      formAberto: obra,
+      busca: "",
+      filtroTipo: "",
+      tagsAtivas: [],
+      notaMin: 0,
+      pastaAberta: null,
+      mostrarArquivadas: estaArquivada(obra),
+    });
   },
 
   fecharForm: () => set({ formAberto: null }),
@@ -357,9 +444,31 @@ export const criarUiSlice = (set, get) => ({
   // seção, então trocar só a seção não bastava: com o perfil de alguém
   // aberto, tocar em "Perfil" continuava mostrando o perfil da pessoa —
   // parecia que você tinha entrado no perfil dela.
+  // O `painelConfig` volta a `null` pelo `AO_TROCAR_DE_TELA`: abrir o
+  // Perfil é chegar na aba "Perfil", e a aba Configurações, quando for
+  // aberta em seguida, começa pelo índice.
   abrirPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "perfil", abaPerfil: "perfil" }),
 
-  setAbaPerfil: (abaPerfil) => set({ abaPerfil: abaPerfil === "config" ? "config" : "perfil" }),
+  // Trocar de aba zera a subtela: ir de Configurações para Perfil e
+  // voltar tem de cair no índice, senão a pessoa reencontra um painel
+  // que já esqueceu ter aberto — mesma objeção da seleção múltipla que
+  // sobrevivia à troca de tela.
+  setAbaPerfil: (abaPerfil) =>
+    set({ abaPerfil: abaPerfil === "config" ? "config" : "perfil", painelConfig: null }),
+
+  // ---------- abrir uma subtela de Configurações ----------
+  // Normaliza como o `setAbaPerfil`: valor desconhecido vira o índice, e
+  // não uma tela em branco — o valor pode vir de um link colado.
+  //
+  // Um painel só existe DENTRO da aba Configurações, então abrir um
+  // leva a aba junto: `?secao=perfil&config=conta` num aparelho novo
+  // tem de mostrar o painel, e não a aba Perfil com um painel invisível
+  // registrado na loja. Fechar (`null`) deixa a aba onde está, que é o
+  // índice.
+  setPainelConfig: (p) =>
+    set(
+      PAINEIS_CONFIG.includes(p) ? { painelConfig: p, abaPerfil: "config" } : { painelConfig: null }
+    ),
 
   fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
 
@@ -434,6 +543,33 @@ export const criarUiSlice = (set, get) => ({
 
   fecharStats: () => set({ statsAberto: false }),
 
+  // ---------- a retrospectiva do ano (Etapa 11) ----------
+  // Guarda o ANO, e não um booleano: em dezembro e janeiro há dois anos
+  // abertos ao mesmo tempo. Sem argumento (a URL `?modal=retrospectiva`
+  // numa aba fria) abre o mais novo dos disponíveis.
+  retrospectivaAberta: null,
+
+  abrirRetrospectiva: (ano = null) =>
+    set({ retrospectivaAberta: ano || anosDisponiveis()[0] || new Date().getFullYear() - 1 }),
+
+  fecharRetrospectiva: () => set({ retrospectivaAberta: null }),
+
+  // Etapa 8: arrumar a ordem e a visibilidade dos blocos do perfil.
+  abrirOrdemModulos: () => set({ ordemModulosAberta: true }),
+
+  fecharOrdemModulos: () => set({ ordemModulosAberta: false }),
+
+  // ---------- o mini-perfil do avatar (Etapa 9) ----------
+  // Guardar o NÓ do avatar na loja é o que permite o popover do PC
+  // nascer ancorado nele. O nó sai da loja junto com o cartão, no
+  // `fecharMiniPerfil` — segurar uma referência a um elemento que saiu
+  // da árvore é vazamento, e num feed que rola isso acontece rápido.
+  abrirMiniPerfil: (id, nome, ancora = null) => {
+    if (id) set({ miniPerfil: { id, nome, ancora } });
+  },
+
+  fecharMiniPerfil: () => set({ miniPerfil: null }),
+
   abrirRoleta: () => set({ roletaAberta: true }),
 
   fecharRoleta: () => set({ roletaAberta: false }),
@@ -496,6 +632,15 @@ export const criarUiSlice = (set, get) => ({
     const viewMode = saneiaView(v);
     escrever("estante:view", viewMode);
     set({ viewMode });
+  },
+
+  // Grava e aplica a chave da anotação no card. Um só caminho, pelo
+  // motivo do `setView` logo acima: quem alterna não escolhe a forma
+  // guardada, e "1"/"0" fica num lugar só.
+  setMostrarNotasNoCard: (v) => {
+    const mostrarNotasNoCard = !!v;
+    escrever(CHAVE_NOTAS_NO_CARD, mostrarNotasNoCard ? "1" : "0");
+    set({ mostrarNotasNoCard });
   },
 
   // ---------- e o ciclo perdeu o botão dele ----------
@@ -568,13 +713,34 @@ export const criarUiSlice = (set, get) => ({
 
   fecharDenuncia: () => set({ denunciaAberta: null }),
 
+  // ---------- escrever um depoimento (Etapa 10) ----------
+  // `{ donoId, nome, existente }`: o perfil em que se escreve, o nome de
+  // quem é dono dele (para o título do modal) e, na edição, a linha que
+  // já existe. O modal grava; quem redesenha a lista é o
+  // `DepoimentosCard`, avisado pelo contador abaixo.
+  abrirDepoimento: (alvo) => set({ depoimentoAberto: alvo }),
+
+  fecharDepoimento: () => set({ depoimentoAberto: null }),
+
+  // ---------- por que um contador, e não a lista na loja ----------
+  // Os depoimentos são de UM perfil por vez e vivem no cartão que os
+  // desenha (como as listas do PerfilAmigo). O modal mora fora dessa
+  // árvore (App.jsx), então precisa de um jeito de dizer "gravei" sem
+  // carregar a lista inteira para a loja. Um número que só cresce é
+  // isso: o cartão o tem como dependência do efeito e relê.
+  depoimentosVersao: 0,
+
+  marcarDepoimentosMudaram: () => set({ depoimentosVersao: get().depoimentosVersao + 1 }),
+
   abrirBloqueio: (quem) => set({ bloqueioAberto: quem }),
 
   fecharBloqueio: () => set({ bloqueioAberto: null }),
 
-  abrirRanking: () => set({ rankingAberto: true }),
-
-  fecharRanking: () => set({ rankingAberto: false }),
+  // O ranking deixou de ser modal e virou a aba "ranking" do Social
+  // (30/09). A ação ficou, com o nome de sempre, porque é a porta de quem
+  // chama de fora — o "Ver ranking" do cartão de amigos no Perfil — e
+  // quem a chama só quer chegar no ranking, não saber onde ele mora.
+  abrirRanking: () => get().irParaSocial("ranking"),
 
   alternarArquivadas: () => set({ mostrarArquivadas: !get().mostrarArquivadas }),
 

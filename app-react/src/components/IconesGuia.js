@@ -39,6 +39,7 @@ import {
   IconDesfazer,
   IconOffline,
   IconGlobo,
+  IconFeed,
   IconOlho,
   IconPessoas,
   IconGrade,
@@ -79,7 +80,8 @@ export const ICONE_GUIA = {
   "Quem vê sua estante": IconOlho,
   "Listas no perfil": IconPasta,
   "Aparecer nas sugestões": IconPessoas,
-  "Em alta": IconGlobo,
+  "For you": IconGlobo,
+  Feed: IconFeed,
   // O verbete do link de afiliado. A sacola é a figura mais direta que
   // o conjunto tem para "loja".
   Comprar: IconCaixa,

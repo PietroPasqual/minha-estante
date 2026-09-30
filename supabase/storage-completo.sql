@@ -62,8 +62,8 @@ on conflict (id) do update
 -- ------------------------------------------------------------
 --  2) As políticas do balde `capas`
 --
---  Mesma forma dos outros dois: leitura para todos, escrita só na
---  própria pasta (<user_id>/...). O `capaService.caminhoDaCapa` já
+--  Mesma forma dos outros dois: imagem pública pela URL, e leitura pela
+--  API e escrita só na própria pasta (<user_id>/...). O `capaService.caminhoDaCapa` já
 --  espera exatamente essa estrutura e recusa apagar o que está fora
 --  dela — a política aqui é o que torna essa recusa uma garantia, e não
 --  uma gentileza do cliente.
@@ -85,11 +85,17 @@ on conflict (id) do update
 --  que o balde ganhou quando foi criado à mão no painel. Ficam nos
 --  `drop` para o arquivo convergir a partir de qualquer estado.
 -- ------------------------------------------------------------
+-- ---------- a leitura pela API é da própria pasta ----------
+-- Era "leitura pública" (`using (bucket_id = 'capas')`), e isso deixava
+-- LISTAR o balde inteiro sem conta. A imagem continua abrindo para
+-- qualquer um pela URL pública, que não consulta a RLS — ver o
+-- cabeçalho do storage-sem-listagem.sql, que é a migração disto.
 drop policy if exists "capas visíveis para todos" on storage.objects;  -- nome do painel
 drop policy if exists "capas: leitura pública" on storage.objects;
-create policy "capas: leitura pública"
-  on storage.objects for select
-  using (bucket_id = 'capas');
+drop policy if exists "capas: ler a própria pasta" on storage.objects;
+create policy "capas: ler a própria pasta"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'capas' and (storage.foldername(name))[1] = auth.uid()::text);
 
 drop policy if exists "usuario envia sua capa" on storage.objects;  -- nome do painel
 drop policy if exists "capas: enviar na própria pasta" on storage.objects;
@@ -126,9 +132,10 @@ create policy "capas: apagar arquivo da própria pasta"
 --  já as tem não muda nada.
 -- ------------------------------------------------------------
 drop policy if exists "avatares: leitura pública" on storage.objects;
-create policy "avatares: leitura pública"
-  on storage.objects for select
-  using (bucket_id = 'avatars');
+drop policy if exists "avatares: ler a própria pasta" on storage.objects;
+create policy "avatares: ler a própria pasta"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
 drop policy if exists "avatares: enviar na própria pasta" on storage.objects;
 create policy "avatares: enviar na própria pasta"
@@ -148,9 +155,10 @@ create policy "avatares: apagar da própria pasta"
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
 drop policy if exists "imagens de post: leitura pública" on storage.objects;
-create policy "imagens de post: leitura pública"
-  on storage.objects for select
-  using (bucket_id = 'posts');
+drop policy if exists "imagens de post: ler a própria pasta" on storage.objects;
+create policy "imagens de post: ler a própria pasta"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'posts' and (storage.foldername(name))[1] = auth.uid()::text);
 
 drop policy if exists "imagens de post: enviar na própria pasta" on storage.objects;
 create policy "imagens de post: enviar na própria pasta"

@@ -15,12 +15,20 @@
 import { estaOffline, filaConta, filaTamanho, filaLimpar } from "../lib/fila";
 import { logout } from "../services/authService";
 import { mensagemDeAuth } from "../lib/erroAuth";
+import { guardaDeConta } from "../lib/conta";
 
 export const criarAuthSlice = (set, get) => ({
   // --- sessão ---
   user: null,
+  versaoDaSessao: 0,
 
   perfil: null,
+
+  // As molduras que o painel cedeu a esta conta (`molduras-cedidas.sql`).
+  // Fora do `perfil` de propósito: várias telas trocam o perfil inteiro
+  // pelo que o banco devolve ao salvar, e a cortesia sumiria na primeira
+  // gravação.
+  moldurasCedidas: [],
 
   // Um fluxo só para toda porta de saída. O menu da conta e a aba de
   // Configurações chamam esta ação, então fila offline, limpeza, erro e
@@ -45,7 +53,11 @@ export const criarAuthSlice = (set, get) => ({
   // alterações feitas offline não irem parar na próxima conta (nem se
   // perderem). Se não der para enviar, avisa e deixa a escolha.
   sairComSeguranca: async () => {
-    const { pendentes } = get();
+    const minha = guardaDeConta(get);
+    get().gravarCapsPendentes({ apenasFila: true });
+    // Outra aba pode ter gravado sem atualizar o contador desta tela.
+    const pendentes = Math.max(get().pendentes, filaTamanho());
+    set({ pendentes });
     if (pendentes > 0) {
       if (estaOffline()) {
         get().mostrarToast(
@@ -54,6 +66,7 @@ export const criarAuthSlice = (set, get) => ({
         return false;
       }
       await get().sincronizar();
+      if (!minha()) return false;
       if (filaTamanho() > 0) {
         get().mostrarToast("Não consegui enviar tudo. Tente novamente em instantes.");
         return false;
@@ -74,6 +87,10 @@ export const criarAuthSlice = (set, get) => ({
   // regra que é uma só — trocou de conta, nada de antes fica na tela.
   setUser: (user) => {
     const anterior = get().user;
+    const mudou = anterior?.id !== user?.id;
+    // O Auth já pode ter trocado de credencial. Guarda o debounce local
+    // na fila antiga, sem iniciar requisições com a sessão que chegou.
+    if (anterior && mudou) get().gravarCapsPendentes({ apenasFila: true });
 
     // ---------- a fila muda de dono ANTES de tudo ----------
     // Este é o único lugar do app onde a sessão troca, e por isso é aqui
@@ -97,6 +114,7 @@ export const criarAuthSlice = (set, get) => ({
         melhor: 0,
         amizades: [],
         nomes: {},
+        aparencias: {},
         grupos: [],
         membrosGrupo: {},
         atividade: {},
@@ -105,6 +123,7 @@ export const criarAuthSlice = (set, get) => ({
         naoLidas: [],
         naoLidasQuantas: {},
         perfil: null,
+        moldurasCedidas: [],
         saindo: false,
         abaPerfil: "perfil",
         selecionadas: [],
@@ -131,6 +150,13 @@ export const criarAuthSlice = (set, get) => ({
         feedComentarios: {},
         comentandoEm: null,
         seguindo: null,
+        bloqueados: null,
+        capasQuebradas: {},
+        conferindo: null,
+        preenchendoCapas: null,
+        pararCapas: false,
+        marcoNovo: null,
+        toast: null,
         // Mesmo motivo do feed: `carregarColecoes` (colecoesSlice) só
         // busca de novo se `colecoes` estiver vazio OU a última busca
         // tiver mais de 30s — sem zerar aqui, quem trocasse de conta
@@ -147,8 +173,13 @@ export const criarAuthSlice = (set, get) => ({
     // nasceu na criação do store — zero, porque ali ainda não existia
     // conta para ler gaveta nenhuma. Com zero, `sincronizar` desiste na
     // primeira linha e a fila de quem acabou de entrar não sobe.
-    set({ user, pendentes: filaTamanho() });
+    set({
+      user,
+      pendentes: filaTamanho(),
+      versaoDaSessao: get().versaoDaSessao + (mudou ? 1 : 0),
+    });
   },
 
   setPerfil: (perfil) => set({ perfil }),
+  setMoldurasCedidas: (ids) => set({ moldurasCedidas: Array.isArray(ids) ? ids : [] }),
 });

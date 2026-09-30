@@ -138,13 +138,14 @@ Levantado das chaves estrangeiras do `esquema-atual.sql`. Estas somem no
 |---|---|
 | `perfis`, `perfis_share` | `user_id` |
 | `obras` → e por elas `obras_notas`, `leituras`, `curtidas`, `atividades` | `user_id` |
-| `colecoes`, `metas`, `visitas`, `push_inscricoes` | `user_id` |
+| `colecoes`, `metas`, `visitas`, `push_inscricoes`, `molduras_cedidas` | `user_id` |
 | `amizades` | `de` **e** `para` |
 | `seguidores` | `seguidor` **e** `seguido` |
 | `mensagens` | `de` **e** `para` |
 | `grupos` (os que ela criou) → e por eles `grupo_membros`, `grupo_mensagens` | `dono` |
 | `grupo_membros`, `grupo_mensagens` (nos grupos de outros) | `user_id` / `de` |
 | `atividades`, `comentarios`, `curtidas_atividade` | `user_id` |
+| `depoimentos` (os que ela escreveu **e** os escritos sobre ela) | `autor_id` **e** `dono_id` — ver `depoimentos.sql`, que nasceu depois do retrato |
 
 `obras.compartilhada_de` é `ON DELETE SET NULL`: a obra que um amigo
 copiou **fica com ele**, perdendo só a atribuição. É o comportamento
@@ -153,6 +154,29 @@ certo — a estante dele não pode encolher porque outra pessoa saiu.
 O `exclusao-em-cascata.test.js` guarda essa tabela: uma coluna de dono
 nova que não cascatear derruba o teste, em vez de virar linha órfã
 descoberta seis meses depois.
+
+### 3.1 O schema `interno` (revisão de segurança de 23/09/2026)
+
+Fora da API, e fora do `esquema-atual.sql` — por isso com regra própria
+(o `revisao-de-seguranca.test.js` exige `on delete` em toda referência a
+`auth.users` das migrações desta revisão):
+
+| tabela | o que guarda | ao apagar a conta |
+|---|---|---|
+| `interno.limites` | contadores de limite por ação e janela | `CASCADE` — somem |
+| `interno.catalogo_votos` | o último total que a conta viu em cada obra | `CASCADE` — somem, e o total servido é recalculado no próximo voto |
+| `interno.catalogo_log` | quem criou linha no catálogo ou acrescentou id | `SET NULL` — o registro fica, sem o nome |
+| `interno.visitas_vistas` | hash do par visitante/perfil do DIA | sem `user_id`; o sal do dia é apagado no dia seguinte |
+| `interno.catalogo_verificado` | quando cada obra do catálogo foi conferida na fonte | sem `user_id`: não guarda pessoa nenhuma, e sai junto com a obra |
+| `interno.marcos` | as etapas de implantação que já rodaram (o corte do catálogo) | sem `user_id` |
+
+A gravação pelo servidor (Edge Function `catalogo-verificado`) usa as
+mesmas tabelas: o `catalogo_log` dela leva `via = servidor` no detalhe e
+anula o nome do mesmo jeito, e os contadores de cota ficam em
+`interno.limites`.
+
+O catálogo (`midias`) e o cache (`buscas`) continuam sem dono: a obra que a
+pessoa catalogou fica para as outras.
 
 ## 4. O que NÃO some sozinho — e a decisão de cada um
 

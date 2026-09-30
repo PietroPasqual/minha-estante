@@ -89,6 +89,37 @@
        `rgba(226, 59, 46, .35)` na mão — e no tema escuro continua
        usando o tom claro, porque o número não segue o token. */
     --red-rgb: 226, 59, 46;
+    /* ---------- o acento, que é a cor escolhida por uma pessoa ----------
+       Por padrão é o vermelho do app: quem não escolheu cor nenhuma fica
+       exatamente como sempre esteve. Quem escolheu troca ESTE token, e
+       aí ele desce por herança para o app inteiro — ver `.tem-acento`,
+       logo depois dos blocos de tema.
+
+       ---------- por que --acento existe separado de --red ----------
+       Porque o `--red` fazia TRÊS trabalhos no mesmo token, e só um
+       deles é da pessoa:
+
+         identidade  barra de progresso, sequência, mapa de calor, aba
+                     ativa, anel de foco, ::selection, bolha da sessão
+         status      o chip "Lendo", `.badge.behind`, `.trilha-disputa.atras`
+         perigo      apagar conta, erro de login, `.con-btn.perigo`
+
+       Repintar o token inteiro deixaria quem escolhesse Floresta com o
+       botão de apagar conta em verde, e com o chip "Lendo" verde igual
+       ao `.badge.uptodate` que já é verde — o app passaria a mentir
+       sobre o que as cores significam. Então a identidade saiu para cá,
+       e o `--red` ficou com os outros dois trabalhos.
+
+       Os 38 seletores que DEVEM continuar no `--red` — 11 de status e
+       27 de perigo — estão travados por teste
+       (`styles/__tests__/vermelho-semantico.test.js`), que além da lista
+       varre por NOME: um `.algo-erro` novo pintado de `--acento` cai
+       nele sem ninguém precisar lembrar de atualizar nada. */
+    --acento: var(--red);
+    /* O par em componentes do `--acento`, pelo mesmo motivo do
+       `--red-rgb`: cinco regras precisam da cor com opacidade (a chama
+       da sequência e os quatro degraus do mapa de calor). */
+    --acento-rgb: var(--red-rgb);
     --blue: #2B59C3;
     /* 15% mais escuro que o #2E9E63 original: 3.39 -> 4.54 com branco.
        Foi o que mais precisou ceder, e é o preço de manter texto branco
@@ -381,7 +412,7 @@
      de cor — o `filter: grayscale(1)` de antes dependia da cor sozinha
      e ainda por cima fazia o emoji parecer imagem quebrada. */
   .streak-chama,
-  .streak-chip-mini .chama {
+  .com-chama .chama {
     display: inline-flex;
     align-items: center;
     color: rgba(var(--ink-rgb), 0.4);
@@ -431,35 +462,148 @@
      A outra exceção é o `.meta-fill`, pelo mesmo motivo. As duas estão
      na lista nomeada do `movimento-com-limite.test.js`, para serem
      decisão e não descuido. */
+  /* A cor é a da CHAMA do degrau, e não o acento do perfil: o anel é a
+     metade "quanto falta" do mesmo selo, e uma chama laranja dentro de
+     um anel roxo leria como duas coisas. Sem degrau (menos de 10 dias),
+     é o `--red` fixo — o mesmo da chama nesse ponto. */
   .anel-feito {
-    stroke: var(--red);
+    stroke: var(--chama, var(--red));
     transition: stroke-dashoffset 0.5s var(--ease);
   }
   /* o miolo é a chama, e ela não pode disputar espaço com o traço */
   .anel-miolo { display: inline-flex; line-height: 0; }
   .streak-chip-mini .chama svg { width: 15px; height: 15px; }
   .chama-nucleo { display: none; }
+  .chama-meio,
+  .chama-brasa,
+  .chama-faisca { display: none; }
+  /* ---------- a chama NÃO segue a cor do perfil ----------
+     Ela usava `--acento`, que é a cor que a pessoa escolhe: quem
+     escolhia roxo ganhava chama roxa, e as cores dos degraus (que só o
+     cabeçalho aplicava) brigavam com isso — a mesma sequência aparecia
+     laranja em cima e roxa na barra. Agora toda chama lê `--chama`, que
+     SÓ o degrau define (ver os blocos `[data-nivel]` logo abaixo). Sem
+     degrau, é `--red`: o vermelho fixo do app, que a paleta do perfil
+     não toca (ela reescreve `--acento`, nunca `--red`). */
   .streak-chama.aceso,
-  .streak-chip-mini .chama.aceso { color: var(--red); }
+  .com-chama .chama.aceso {
+    color: var(--chama, var(--red));
+    filter: var(--chama-halo, none);
+  }
   .streak-chama.aceso .chama-corpo,
-  .streak-chip-mini .chama.aceso .chama-corpo { fill: rgba(var(--red-rgb), 0.2); }
+  .com-chama .chama.aceso .chama-corpo {
+    fill: color-mix(in srgb, var(--chama, var(--red)) var(--chama-lavagem, 20%), transparent);
+  }
+  /* ---------- a labareda do meio: a cor do degrau puxada para o ouro ----------
+     Metade da cor da chama, metade do `--gold` do núcleo, a 80%: é a
+     temperatura de transição, e é ela que faz a borda e o centro lerem
+     como a MESMA chama esquentando para dentro. Por sair das duas cores
+     que já existem, ela acompanha cada degrau sozinha — o laranja do
+     nível 1 vira um âmbar no meio, o azul do nível 5 vira um verde-
+     -dourado, sem uma linha a mais por degrau. */
+  .streak-chama.aceso .chama-meio,
+  .com-chama .chama.aceso .chama-meio {
+    display: inline;
+    fill: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--chama, var(--red)) 50%, var(--gold)) 80%,
+      transparent
+    );
+    stroke: none;
+  }
   .streak-chama.aceso .chama-nucleo,
-  .streak-chip-mini .chama.aceso .chama-nucleo {
+  .com-chama .chama.aceso .chama-nucleo {
     display: inline;
     fill: var(--gold);
     stroke: var(--gold);
   }
+  /* A brasa é branco-quente nos DOIS temas: é luz, não tinta, e no
+     escuro ela é justamente o que mais aparece. Sem contorno — o traço
+     dourado do núcleo em volta já a separa. */
+  .aceso .chama-brasa {
+    display: var(--chama-brasa, none);
+    fill: #FFF6DC;
+    stroke: none;
+  }
+  .aceso .chama-faisca {
+    stroke: var(--gold);
+    stroke-width: 2.4;
+  }
+  .aceso .chama-faisca.f1 { display: var(--chama-faisca-1, none); }
+  .aceso .chama-faisca.f2 { display: var(--chama-faisca-2, none); }
+  .aceso .chama-faisca.f3 { display: var(--chama-faisca-3, none); }
   /* Só na barra grande. No cabeçalho o selo fica visível o tempo todo, e
      algo pulsando ali em cima vira distração em vez de destaque.
      A regra global de `prefers-reduced-motion` no fim deste arquivo
      desliga isto para quem pediu menos movimento. */
+  /* ---------- oscila da base, em vez de inchar do meio ----------
+     Era um `scale(1.08)` uniforme a partir de 70% da altura: a chama
+     inteira inflava e desinflava, que é o gesto de um coração e não de
+     fogo. Agora ela cresce mais para CIMA do que para os lados e pende
+     um pouco para cada lado, presa pela base (a origem desceu para 92%)
+     — o mesmo laço, o mesmo nome e os mesmos 2,6s, só um desenho de
+     movimento que lê como labareda. A amplitude continua pequena: é a
+     barra grande, e ela não pode competir com o número ao lado. */
+  /* `ease-in-out` e não o `--ease` do app: o `--ease` é de RESPOSTA
+     (sai rápido, freia no fim), e num laço ele dava um tranco a cada
+     volta, bem na emenda do 100% com o 0%. Aqui não há começo nem fim.
+
+     O brilho quente embaixo (`drop-shadow` dourado) respira junto com a
+     oscilação: é o que faz a chama parecer dar luz, e não só mexer. Ele
+     fica no MESMO keyframe para ser uma animação só, e não duas
+     brigando pelo mesmo `svg`. */
   .streak-chama.aceso svg {
-    transform-origin: 50% 70%;
-    animation: chama-pulsa 2.6s var(--ease) infinite;
+    transform-origin: 50% 92%;
+    animation: chama-pulsa 2.6s ease-in-out infinite;
+    overflow: visible;
   }
   @keyframes chama-pulsa {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.08); }
+    0%, 100% {
+      transform: scale(1, 1) rotate(0deg);
+      filter: drop-shadow(0 0 1px color-mix(in srgb, var(--gold) 25%, transparent));
+    }
+    30% {
+      transform: scale(1.03, 1.08) rotate(-2.5deg);
+      filter: drop-shadow(0 -1px 4px color-mix(in srgb, var(--gold) 55%, transparent));
+    }
+    55% {
+      transform: scale(1.05, 1.04) rotate(0.5deg);
+      filter: drop-shadow(0 0 2px color-mix(in srgb, var(--gold) 35%, transparent));
+    }
+    80% {
+      transform: scale(1.02, 1.07) rotate(2deg);
+      filter: drop-shadow(0 -1px 4px color-mix(in srgb, var(--gold) 50%, transparent));
+    }
+  }
+  /* ---------- o núcleo tremula no ritmo DELE ----------
+     Com o núcleo preso ao corpo, a chama inteira se mexia como uma peça
+     só — um adesivo balançando. Fogo de verdade tem o miolo mais agitado
+     que a borda. Então o núcleo ganha o próprio laço, mais curto (1,7s
+     contra 2,6s): como os dois tempos não se dividem, a combinação só
+     se repete a cada ~44s, e o olho não pega o padrão.
+
+     `transform-box: fill-box` faz a origem ser a base do NÚCLEO, e não
+     a do desenho inteiro — sem ele, o `transform-origin` em % mediria
+     contra o viewBox e o miolo escorregaria para fora do corpo. */
+  .streak-chama.aceso .chama-nucleo {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: chama-nucleo 1.7s ease-in-out infinite;
+  }
+  /* A labareda do meio usa o MESMO laço do núcleo (não é um terceiro
+     laço — ver movimento-com-limite.test.js), num período entre os dois
+     (2,1s) e começando adiantada: três camadas em três ritmos, que é o
+     que tira a cara de desenho balançando inteiro. */
+  .streak-chama.aceso .chama-meio {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: chama-nucleo 2.1s ease-in-out -0.7s infinite;
+  }
+  @keyframes chama-nucleo {
+    0%, 100% { transform: scale(1, 1); }
+    25% { transform: scale(0.92, 1.12) translateX(-2%); }
+    50% { transform: scale(1.04, 0.94); }
+    75% { transform: scale(0.95, 1.08) translateX(2%); }
   }
   /* ---------- a chama esquenta com o tempo ----------
      Pedido: variação por faixa, na escada 10 / 25 / 50 / 100 / 200 /
@@ -492,39 +636,89 @@
      saíam idênticos. O primeiro marco — o que mais importa para quem
      está começando — não mudava nada na tela. Há um teste que compara
      degrau a degrau para isso não voltar. */
-  .streak-chip-mini[data-nivel="1"] .chama.aceso { color: var(--marco-1); }
-  .streak-chip-mini[data-nivel="2"] .chama.aceso { color: var(--marco-2); }
-  .streak-chip-mini[data-nivel="3"] .chama.aceso { color: var(--marco-3); }
-  .streak-chip-mini[data-nivel="4"] .chama.aceso { color: var(--marco-4); }
-  .streak-chip-mini[data-nivel="5"] .chama.aceso { color: var(--marco-5); }
-  .streak-chip-mini[data-nivel="6"] .chama.aceso { color: var(--marco-6); }
-  .streak-chip-mini[data-nivel="7"] .chama.aceso { color: var(--marco-7); }
-  .streak-chip-mini[data-nivel="8"] .chama.aceso { color: var(--marco-8); }
+  /* ---------- um bloco por degrau, e tudo do degrau dentro dele ----------
+     Cada chama do app (barra, cabeçalho, rail, coluna lateral) lê as
+     mesmas variáveis, e é o CONTÊINER com `data-nivel` que as define.
+     Os quatro contêineres levam a classe `com-chama`, e é só ela que o
+     CSS nomeia: listar `.rail-streak` aqui em cima vazaria regra do rail
+     para o celular, onde ele não existe (ver rail-no-pc.test.js).
+     Um degrau é, então, uma lista de ingredientes num lugar só — e a
+     chama que ainda não chegou a nenhum marco (nível 0) não tem bloco:
+     fica com os padrões das regras acima (vermelho, 20%, nada aceso).
 
-  /* `color-mix` e não oito `rgba` escritos à mão: a lavagem é sempre a
-     mesma proporção da cor do degrau, e escrever o valor duas vezes por
-     degrau (uma no contorno, outra no miolo) é a duplicata que sempre
-     acaba divergindo. */
-  .streak-chip-mini[data-nivel="1"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-1) 30%, transparent); }
-  .streak-chip-mini[data-nivel="2"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-2) 32%, transparent); }
-  .streak-chip-mini[data-nivel="3"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-3) 34%, transparent); }
-  .streak-chip-mini[data-nivel="4"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-4) 36%, transparent); }
-  .streak-chip-mini[data-nivel="5"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-5) 40%, transparent); }
-  .streak-chip-mini[data-nivel="6"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-6) 45%, transparent); }
-  .streak-chip-mini[data-nivel="7"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-7) 52%, transparent); }
-  .streak-chip-mini[data-nivel="8"] .chama.aceso .chama-corpo { fill: color-mix(in srgb, var(--marco-8) 60%, transparent); }
+     O que cada degrau SOMA ao anterior, para a sequência longa se ver
+     de longe e não só pela cor:
 
-  /* O halo continua sendo o que cresce nos degraus altos, agora na cor
-     do degrau. É `drop-shadow` e não `box-shadow` porque acompanha o
-     contorno do desenho, e não a caixa do elemento. */
-  .streak-chip-mini[data-nivel="6"] .chama.aceso svg {
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--marco-6) 60%, transparent));
+       1  10 dias    cor própria, miolo mais cheio
+       2  25         miolo mais cheio
+       3  50         + a primeira faísca
+       4  100        + a segunda faísca
+       5  200        + a brasa branca no centro do núcleo
+       6  400        + a terceira faísca e um halo na cor do degrau
+       7  800        halo maior
+       8  1600       halo maior ainda, e o miolo mais denso de todos
+
+     A lavagem sobe de 30% a 60% em passos que o olho separa; a cor sai
+     de `--marco-N`, que tem valor próprio por tema (calculado contra o
+     fundo — ver o cabeçalho dos tokens). `--chama-halo` é o filtro
+     inteiro e não só o raio: nível sem halo não carrega filtro nenhum,
+     em vez de um `drop-shadow` de raio zero que ainda custaria pintura.
+
+     A barra grande anima o `filter` do SVG (o brilho dourado do laço), e
+     é por isso que o halo mora no CONTÊINER da chama e não no `svg`: os
+     dois filtros ficam em elementos diferentes e não se apagam. */
+  .com-chama[data-nivel="1"] {
+    --chama: var(--marco-1);
+    --chama-lavagem: 30%;
   }
-  .streak-chip-mini[data-nivel="7"] .chama.aceso svg {
-    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--marco-7) 70%, transparent));
+  .com-chama[data-nivel="2"] {
+    --chama: var(--marco-2);
+    --chama-lavagem: 34%;
   }
-  .streak-chip-mini[data-nivel="8"] .chama.aceso svg {
-    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--marco-8) 85%, transparent));
+  .com-chama[data-nivel="3"] {
+    --chama: var(--marco-3);
+    --chama-lavagem: 38%;
+    --chama-faisca-1: inline;
+  }
+  .com-chama[data-nivel="4"] {
+    --chama: var(--marco-4);
+    --chama-lavagem: 42%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+  }
+  .com-chama[data-nivel="5"] {
+    --chama: var(--marco-5);
+    --chama-lavagem: 46%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+    --chama-brasa: inline;
+  }
+  .com-chama[data-nivel="6"] {
+    --chama: var(--marco-6);
+    --chama-lavagem: 50%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+    --chama-faisca-3: inline;
+    --chama-brasa: inline;
+    --chama-halo: drop-shadow(0 0 3px color-mix(in srgb, var(--marco-6) 60%, transparent));
+  }
+  .com-chama[data-nivel="7"] {
+    --chama: var(--marco-7);
+    --chama-lavagem: 55%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+    --chama-faisca-3: inline;
+    --chama-brasa: inline;
+    --chama-halo: drop-shadow(0 0 5px color-mix(in srgb, var(--marco-7) 70%, transparent));
+  }
+  .com-chama[data-nivel="8"] {
+    --chama: var(--marco-8);
+    --chama-lavagem: 60%;
+    --chama-faisca-1: inline;
+    --chama-faisca-2: inline;
+    --chama-faisca-3: inline;
+    --chama-brasa: inline;
+    --chama-halo: drop-shadow(0 0 7px color-mix(in srgb, var(--marco-8) 85%, transparent));
   }
 
   /* ---------- e comemora ao CRUZAR o degrau ----------
@@ -534,26 +728,47 @@
      último comemorado; aqui só há o desenho.
 
      Uma vez só (`forwards`, sem `infinite`): é festa, não estado. */
+  /* ---------- quem comemora é a CHAMA, e o selo só acompanha ----------
+     Antes o selo inteiro crescia 28% e girava 4°: numa pílula com número
+     dentro, isso lia como "o botão tremeu", e a chama — o assunto — só
+     ganhava um brilho parado. Agora a divisão é a de um bom
+     personagem: o selo dá um pulinho curto (sobe 3px e assenta), e a
+     chama LABAREDA — estica da base para cima quase o dobro, com o
+     brilho dourado no pico, e volta balançando até parar.
+
+     A origem na base (92%) é a mesma do laço da barra grande: a chama
+     sempre cresce a partir de onde está "queimando", nunca do meio. */
   .streak-chip-mini.comemora {
-    animation: marco-pulo 1.1s var(--ease) 1;
+    animation: marco-pulo 0.9s var(--ease) 1;
   }
   .streak-chip-mini.comemora .chama svg {
-    animation: marco-brilho 1.1s var(--ease) 1;
+    transform-origin: 50% 92%;
+    overflow: visible;
+    animation: marco-brilho 1.2s ease-out 1;
   }
   @keyframes marco-pulo {
-    0% { transform: scale(1); }
-    22% { transform: scale(1.28) rotate(-4deg); }
-    45% { transform: scale(0.96) rotate(2deg); }
-    70% { transform: scale(1.1) rotate(-1deg); }
-    100% { transform: scale(1); }
+    0% { transform: translateY(0) scale(1); }
+    20% { transform: translateY(-3px) scale(1.06); }
+    45% { transform: translateY(0) scale(0.98); }
+    70% { transform: translateY(-1px) scale(1.02); }
+    100% { transform: translateY(0) scale(1); }
   }
   @keyframes marco-brilho {
-    0% { filter: none; }
-    35% { filter: drop-shadow(0 0 10px var(--gold)) brightness(1.5); }
-    100% { filter: none; }
+    0% { transform: scale(1, 1) rotate(0deg); filter: none; }
+    18% {
+      transform: scale(1.18, 1.6) rotate(-4deg);
+      filter: drop-shadow(0 -2px 7px var(--gold)) brightness(1.35);
+    }
+    40% {
+      transform: scale(0.94, 0.88) rotate(3deg);
+      filter: drop-shadow(0 0 4px color-mix(in srgb, var(--gold) 60%, transparent));
+    }
+    62% { transform: scale(1.06, 1.18) rotate(-1.5deg); }
+    82% { transform: scale(0.99, 0.97) rotate(0.5deg); }
+    100% { transform: scale(1, 1) rotate(0deg); filter: none; }
   }
 
-  .streak-num { font-size: 1.6rem; line-height: 1; color: var(--red); }
+  .streak-num { font-size: 1.6rem; line-height: 1; color: var(--acento); }
   .streak-txt { font-size: 13px; font-weight: 700; color: var(--tip-ink); }
   .streak-melhor { margin-left: auto; font-size: 11px; color: var(--muted); }
 
@@ -583,10 +798,10 @@
      GitHub, e destoava do laranja do site. Além disso a escala agora vem
      de `--red-rgb`, então ela clareia junto no tema escuro; antes os três
      primeiros níveis eram um verde-claro fixo enquanto o quarto trocava. */
-  .hm-dia.n1 { background: rgba(var(--red-rgb), 0.30); }
-  .hm-dia.n2 { background: rgba(var(--red-rgb), 0.52); }
-  .hm-dia.n3 { background: rgba(var(--red-rgb), 0.76); }
-  .hm-dia.n4 { background: var(--red); }
+  .hm-dia.n1 { background: rgba(var(--acento-rgb), 0.30); }
+  .hm-dia.n2 { background: rgba(var(--acento-rgb), 0.52); }
+  .hm-dia.n3 { background: rgba(var(--acento-rgb), 0.76); }
+  .hm-dia.n4 { background: var(--acento); }
   .hm-legenda {
     display: flex; align-items: center; gap: 4px;
     font-size: 10px; color: var(--muted); margin-bottom: 14px;
@@ -771,10 +986,51 @@
   }
   /* modo claro forçado manualmente, mesmo com o sistema em escuro */
   :root[data-theme="light"] { color-scheme: light; }
+
+  /* ---------- a cor escolhida por uma pessoa, presa a um contêiner ----------
+     A ESCOLHA é de quem montou a estante; a VARIAÇÃO é do tema de quem
+     está olhando. Por isso o React manda as duas (`estiloDeAcento`, em
+     lib/paletaPerfil.js) e quem decide qual vale são estas três regras —
+     os mesmos três seletores com que o resto do arquivo troca de tema.
+
+     Fazer isso no CSS, e não no JavaScript, tem um motivo prático: o
+     tema muda no `<html>` sem avisar componente nenhum, então um valor
+     escolhido na renderização ficaria congelado no tema de antes até a
+     tela redesenhar por outro motivo.
+
+     ---------- por que continua num contêiner, e não no :root ----------
+     Porque o acento precisa TROCAR quando se entra e se sai de um
+     perfil, e precisa poder ser DIFERENTE em dois pedaços da mesma tela.
+     No `:root` nada disso é possível sem JavaScript apagando variável na
+     mão.
+
+     Hoje o contêiner mais de fora é o `#app-view` (ver o HomePage.jsx),
+     que embrulha o rail, o cabeçalho e o conteúdo — é daí que vem a cor
+     do app inteiro. Mas o mecanismo é o mesmo de antes, e é o que faz
+     um feed com dez autores ter dez acentos: cada cabeçalho de post
+     redefine o `--acento` dentro de si, e a regra mais interna ganha por
+     herança, sem nenhuma conta de especificidade.
+
+     Ao sair do perfil o React troca o valor no `#app-view` e a tela
+     inteira volta — não há o que "descolar". */
+  .tem-acento {
+    --acento: var(--acento-claro, var(--red));
+    --acento-rgb: var(--acento-rgb-claro, var(--red-rgb));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .tem-acento {
+      --acento: var(--acento-escuro, var(--red));
+      --acento-rgb: var(--acento-rgb-escuro, var(--red-rgb));
+    }
+  }
+  :root[data-theme="dark"] .tem-acento {
+    --acento: var(--acento-escuro, var(--red));
+    --acento-rgb: var(--acento-rgb-escuro, var(--red-rgb));
+  }
   * { box-sizing: border-box; transition-timing-function: var(--ease); }
   /* navegacao por teclado: anel de foco visivel e consistente */
   :focus-visible {
-    outline: 3px solid var(--red);
+    outline: 3px solid var(--acento);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -799,14 +1055,14 @@
   .masthead {
     position: relative;
     padding-top: max(26px, calc(env(safe-area-inset-top, 0px) + 14px));
-    border-bottom: 5px solid var(--red);
+    border-bottom: 5px solid var(--acento);
     /* Sem respiro LATERAL aqui: ele mudou para o `.masthead-inner`, que
        é quem tem a largura da coluna. Ver o comentário de lá. */
     padding: var(--mast-pad-topo) 0 24px;
     background-color: var(--mast-bg);
     background-image:
       radial-gradient(rgba(var(--mast-ink-rgb), 0.10) 1.2px, transparent 1.2px),
-      linear-gradient(160deg, rgba(226,59,46,0.14), transparent 55%);
+      linear-gradient(160deg, rgba(var(--acento-rgb), 0.14), transparent 55%);
     background-size: 12px 12px, 100% 100%;
     box-shadow: 0 8px 22px rgba(var(--ink-rgb), 0.28);
     overflow: hidden;
@@ -873,7 +1129,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1.5px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     padding: 4px 9px;
     margin-bottom: 10px;
@@ -921,13 +1177,13 @@
   }
   .masthead h1 .marca-livro-meio {
     width: 78.125%;
-    background: var(--red);
+    background: var(--acento);
   }
   .masthead h1 .tarja {
     flex: 0 0 auto;
     width: 0.085em;
     height: 0.52em;
-    background: var(--red);
+    background: var(--acento);
     border-radius: 999px;
   }
   .stamp {
@@ -935,7 +1191,7 @@
     top: 2px; right: 0;
     transform: rotate(4deg);
     border: 2.5px solid var(--paper);
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     font-size: 10px;
     font-weight: 800;
@@ -960,7 +1216,7 @@
     background: var(--surface);
     border: 2.5px solid var(--ink);
     border-radius: 6px;
-    box-shadow: 3px 3px 0 var(--red);
+    box-shadow: 3px 3px 0 var(--acento);
     padding: 6px 13px 6px 6px;
     transform: rotate(-1.2deg);
   }
@@ -969,7 +1225,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     padding: 3px 8px;
     border-radius: 4px;
@@ -993,7 +1249,7 @@
     font-size: 12.5px;
     padding: 4px 10px;
     cursor: pointer;
-    box-shadow: 2px 2px 0 var(--red);
+    box-shadow: 2px 2px 0 var(--acento);
   }
   /* a cor e o preenchimento da chama estão na seção "sequência de
      leitura", junto com os da barra grande — é o mesmo ícone */
@@ -1088,7 +1344,7 @@
   }
   .add-btn {
     border: 2.5px solid var(--ink);
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     font-weight: 800;
     font-size: 14px;
@@ -1108,10 +1364,14 @@
     width: 62px;
     height: 62px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #F0554A, var(--red) 70%);
-    color: #fff;
+    background: radial-gradient(
+      circle at 35% 30%,
+      color-mix(in srgb, var(--acento) 82%, #fff),
+      var(--acento) 70%
+    );
+    color: var(--sobre-acento);
     border: 3px solid var(--ink);
-    box-shadow: 4px 4px 0 var(--ink), 0 6px 16px rgba(226,59,46,0.4);
+    box-shadow: 4px 4px 0 var(--ink), 0 6px 16px rgba(var(--acento-rgb), 0.4);
     font-size: 34px;
     font-weight: 800;
     line-height: 1;
@@ -1131,7 +1391,7 @@
     pointer-events: none;
   }
   @media (hover: hover) {
-    .fab:hover { transform: translate(-1px,-2px) scale(1.04); box-shadow: 5px 6px 0 var(--ink), 0 8px 20px rgba(226,59,46,0.5); }
+    .fab:hover { transform: translate(-1px,-2px) scale(1.04); box-shadow: 5px 6px 0 var(--ink), 0 8px 20px rgba(var(--acento-rgb), 0.5); }
   }
   .fab:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
   .to-top {
@@ -1254,6 +1514,7 @@
   .tab.active .count { background: var(--surface); color: var(--ink); }
   .tab.active[data-tab="todos"] { background: var(--ink); color: var(--paper); }
   .tab.active[data-tab="trilha"] { background: var(--social); }
+  .tab.active[data-tab="ranking"] { background: var(--social); }
   .tab.active[data-tab="amigos"] { background: var(--social); }
   .tab.active[data-tab="grupos"] { background: var(--social); }
   /* Feed ficou de fora desta lista quando a aba nasceu: sem fundo
@@ -1266,6 +1527,13 @@
   .tab.active[data-tab="comecar"] { background: var(--blue); }
   .tab.active[data-tab="finalizado"] { background: var(--green); }
   .tab.active[data-tab="em_pausa"] { background: var(--purple); }
+  /* ---------- Dropado: a terracota da medalha de bronze ----------
+     Cor NOVA não entra (pedido do dono). Das que existem, vermelho,
+     azul, verde e roxo já são status, o dourado é favorito e o verde-
+     água é o "social" e o "em lançamento". A `--medalha-3` é a única
+     que sobra com versão própria para o tema escuro — e um marrom
+     queimado lê como "parou", sem o alarme do vermelho de perigo. */
+  .tab.active[data-tab="dropado"] { background: var(--medalha-3); }
   .tab.active[data-tab="favoritos"] { background: var(--gold); color: var(--sobre-gold); }
   .tab.active[data-tab="favoritos"] .count { background: rgba(24, 20, 16, 0.15); color: var(--sobre-gold); }
 
@@ -1282,14 +1550,16 @@
   .tab.tab-social { background: transparent; color: var(--muted); }
   .tab.tab-social .count { background: rgba(var(--ink-rgb), 0.12); color: var(--muted); }
   .tab.tab-social.active {
-    border-color: var(--red);
-    background: var(--red);
+    border-color: var(--acento);
+    background: var(--acento);
     color: var(--sobre-acento);
   }
   /* ---------- o aviso sumia justamente na aba aberta ----------
-     O `.con-badge` é `background: var(--red)` em qualquer lugar. Na aba
-     social ATIVA o fundo também é `var(--red)` — medido no Chromium, a
-     razão de contraste entre a pílula e a aba dava 1.00 nos dois temas.
+     O `.con-badge` é `background: var(--acento)` em qualquer lugar. Na
+     aba social ATIVA o fundo também é `var(--acento)` — medido no
+     Chromium, a razão de contraste entre a pílula e a aba dava 1.00 nos
+     dois temas, e continua dando: os dois seguem o MESMO token, então
+     escolher uma cor não conserta nem piora este caso.
      A pílula não ficava fraca: ela deixava de existir. Sobrava o número
      solto ao lado do `.count`, e o par lia-se como "2 1".
 
@@ -1329,7 +1599,7 @@
   }
   .tab.tab-social.active .con-badge {
     background: var(--sobre-acento);
-    color: var(--red);
+    color: var(--acento);
   }
   @media (hover: hover) {
     .tab.tab-social:not(.active):hover { box-shadow: 3px 3px 0 var(--ink); }
@@ -1397,11 +1667,11 @@
 
   /* limpar filtros: ação de descarte, por isso vermelho */
   .tagchip-limpar {
-    border: 1.5px solid var(--red);
-    color: var(--red);
+    border: 1.5px solid var(--acento);
+    color: var(--acento);
     font-weight: 800;
   }
-  .tagchip-limpar:hover { background: rgba(226, 59, 46, 0.12); }
+  .tagchip-limpar:hover { background: rgba(var(--acento-rgb), 0.12); }
 
 
   /* ---------- cards ---------- */
@@ -1494,6 +1764,7 @@
   .card.st-comecar::before { background: var(--blue); }
   .card.st-finalizado::before { background: var(--green); }
   .card.st-em_pausa::before { background: var(--purple); }
+  .card.st-dropado::before { background: var(--medalha-3); }
   .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .status-wrap { position: relative; display: inline-block; }
   .status-select {
@@ -1514,6 +1785,7 @@
   .status-select.comecar, .status-static.comecar { background: var(--blue); }
   .status-select.finalizado, .status-static.finalizado { background: var(--green); }
   .status-select.em_pausa, .status-static.em_pausa { background: var(--purple); }
+  .status-select.dropado, .status-static.dropado { background: var(--medalha-3); }
   .status-select option { color: var(--ink); background: var(--surface); font-weight: 600; }
   /* ---------- status travado: a obra chegou ao fim ----------
      O `disabled` do navegador não muda NADA aqui — a regra acima pinta
@@ -1821,7 +2093,7 @@
     text-align: center;
     background: none;
     border: none;
-    border-bottom: 3px solid var(--red);
+    border-bottom: 3px solid var(--acento);
     cursor: pointer;
     color: var(--ink);
     padding: 0 3px 2px;
@@ -1883,7 +2155,7 @@
     margin-top: 10px;
     overflow: hidden;
   }
-  .progress-fill { height: 100%; background: var(--red); border-right: 2px solid var(--ink); }
+  .progress-fill { height: 100%; background: var(--acento); border-right: 2px solid var(--ink); }
   .progress-fill.done { background: var(--green); border-right: none; }
   .stepper, .icon-btn {
     width: 34px; height: var(--alt-controle);
@@ -1999,15 +2271,63 @@
        melhor, fica só maior. É a mesma decisão do bloco do PC, logo
        abaixo. */
     .auth-wrap { max-width: 520px; }
-    .auth-wrap > .auth-card { width: 420px; margin-left: auto; margin-right: auto; }
-    .auth-promessa {
-      display: block;
-      margin: 0 0 22px;
-      font-size: 1.9rem;
-      line-height: 1.12;
-      text-wrap: balance;
-      color: var(--ink);
-    }
+    .auth-wrap > .auth-coluna { width: 420px; margin-left: auto; margin-right: auto; }
+    .auth-promessa { display: block; margin: 0 0 22px; text-align: center; }
+  }
+  /* ---------- a promessa é o bordão em cima e a tagline embaixo ----------
+     A faixa dizia só a tagline. Agora diz o que a recepção diz, na mesma
+     ordem e na mesma hierarquia: o bordão em caixa alta (pelo CSS, sobre
+     a frase acentuada — ver BORDAO em lib/apresentacao.js) e a tagline
+     menor, apagada, explicando. As duas regras vivem fora do `@media`
+     porque o invólucro `.auth-promessa` já decide quando aparecer; aqui é
+     só o desenho. Medido a 768px: o bordão cabe numa linha de 33,6px
+     na coluna de 488px, a tagline numa de 15px, e o cartão começa 84px
+     abaixo do topo da promessa. */
+  .auth-promessa-bordao {
+    margin: 0 0 6px;
+    font-size: 2.1rem;
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+  .auth-promessa-tagline {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  /* ---------- a fileira de cima: a volta e as abas ----------
+     A anatomia do Perfil (`.perfil-topbar-row` em perfil.css): a pílula
+     de voltar à esquerda e as abas dividindo o resto. A receita é
+     reescrita aqui porque a folha do Perfil viaja no pedaço dele, e a
+     entrada carrega antes de qualquer pedaço.
+
+     A volta só existe para quem veio da recepção (ver PortaDeEntrada.jsx)
+     e é a mesma pílula do "← Estante": um caminho de volta com o mesmo
+     desenho em todas as telas é o que faz a pessoa saber, sem ler, que
+     aquilo é o botão de subir um nível. */
+  .auth-topo { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
+  .auth-voltar {
+    flex: 0 0 auto;
+    border: 2.5px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta);
+  }
+  @media (hover: hover) {
+    .auth-voltar:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
   }
   /* ---------- no PC a entrada tem duas regiões ---------- */
   /* Era um cartão de 420px no meio de um monitor: 90% de papel vazio. A
@@ -2026,7 +2346,7 @@
     /* O cartão do formulário não estica: 420px é a largura em que ele foi
        desenhado, e um campo de e-mail de 500px não fica melhor — fica só
        maior. Quem cresce é a segunda coluna. */
-    .auth-wrap.com-vitrine > .auth-card { width: 420px; }
+    .auth-wrap.com-vitrine > .auth-coluna { width: 420px; }
     .auth-vitrine { min-width: 0; }
     /* Quem torna a vitrine inerte é o atributo `inert` no JSX, e não
        uma regra daqui: ele cobre o ponteiro, o TECLADO e a árvore de
@@ -2039,20 +2359,54 @@
        `.apresenta-wrap`, e `.focus()` no botão não foca. O `inert`
        sozinho faz o trabalho, e duas regras para a mesma decisão é uma
        para esquecer de mexer. */
+    /* O bordão em cima e a tagline embaixo, como na recepção e na faixa
+       do meio (ver `.auth-promessa-bordao`): a frase da vitrine era só
+       a tagline, e quem entra direto no login via uma promessa diferente
+       da de quem passou pela recepção. Medido a 1024 e a 1440px: o
+       bordão cabe numa linha de 35,2px na coluna de 480px, a tagline
+       numa de 15px, e os cards começam 82px abaixo do topo da frase. */
     .auth-vitrine-frase {
-      margin: 0 0 18px;
-      font-size: 1.5rem;
-      line-height: 1.25;
+      margin: 0 0 6px;
+      font-size: 2.2rem;
+      line-height: 1.05;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-wrap: balance;
       color: var(--ink);
+    }
+    .auth-vitrine-tagline {
+      margin: 0 0 18px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--muted);
     }
     .auth-vitrine-cards { display: flex; flex-direction: column; gap: 16px; }
   }
+  /* ---------- o cartão é da família de identidade ----------
+     O mesmo peso dos cartões de "quem você é" do Perfil (a família
+     `perfil-identidade`, em perfil.css): borda de 3px, sombra de 6px e a
+     régua vermelha no topo. Entrar na conta É a pergunta de identidade
+     do app, e o cartão dela falava outro dialeto — sombra de 7px e sem a
+     régua, um cartão de nenhuma família. A régua é `::before` e não
+     `border-top`, pelo motivo escrito lá: uma borda de 5px entraria na
+     conta da caixa. O raio de 5px é o do cartão (8) menos a borda (3). */
   .auth-card {
+    position: relative;
     background: var(--surface);
     border: 3px solid var(--ink);
     border-radius: 8px;
-    box-shadow: 7px 7px 0 var(--ink);
-    padding: 24px 20px;
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 26px 20px 24px;
+  }
+  .auth-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 5px;
+    border-radius: 5px 5px 0 0;
+    background: var(--acento);
+    pointer-events: none;
   }
   /* ---------- os dois campos que aparecem não saltam ----------
      O cartão de cadastro é 60% mais alto que o de login (602px contra
@@ -2077,8 +2431,66 @@
     to { opacity: 1; transform: none; }
   }
   .auth-card .field.campo-novo { animation: campo-entra var(--dur-media) var(--ease) both; }
-  .auth-card h2 { margin: 0 0 6px; font-size: 1.6rem; text-transform: uppercase; }
-  .auth-card .sub { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
+  /* ---------- as abas no topo do cartão ----------
+     O mesmo desenho das abas do Perfil (`.perfil-tab`, em perfil.css):
+     pílula com borda de tinta, caixa alta de peso 800, e a escolhida em
+     vermelho com a sombra dura. A regra é reescrita aqui, e não
+     reaproveitada, porque a folha do Perfil viaja no pedaço dele e a
+     entrada carrega antes de qualquer pedaço.
+
+     Elas substituem o "Não tem conta? Criar conta" que ficava DEPOIS do
+     botão: a troca de modo é a primeira decisão da tela, e estava no
+     rodapé dela. */
+  .auth-abas { display: flex; gap: 8px; flex: 1; min-width: 0; }
+  .auth-aba {
+    flex: 1;
+    min-width: 0;
+    border: 2.5px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform var(--dur-curta), box-shadow var(--dur-curta), background var(--dur-curta), color var(--dur-curta);
+  }
+  .auth-aba.ativa {
+    background: var(--acento);
+    color: var(--sobre-acento);
+    box-shadow: 3px 3px 0 var(--ink);
+    transform: translate(-1px, -1px);
+  }
+  /* ---------- a fileira quebra no telefone estreito ----------
+     A mesma conta do Perfil (ver o bloco de 379px em perfil.css),
+     medida no Chromium: a 320px são 288px úteis; "← Voltar" mede 100, e
+     as duas abas — que dividem o resto por igual — não passam abaixo dos
+     132 que "CRIAR CONTA" pede. 100 + 132 + 132 + 16 de vãos = 380, 92px
+     de transbordo. Quebrando, a volta fica sozinha em cima e as abas
+     dividem os 288 embaixo (140 cada). A 360px a conta ainda não fecha
+     (328 úteis) e quebra igual; a 412px cabe numa fileira (272 para as
+     abas, 132 cada). Sem a volta (quem já entrou no aparelho) as abas
+     têm a fileira inteira em qualquer largura e nada quebra.
+
+     Depois do `flex: 1` de `.auth-abas` de propósito: `@media` não
+     acrescenta especificidade, e `flex: 1` é atalho de `flex: 1 1 0%`,
+     que reescreve o `flex-basis` daqui se vier depois. */
+  @media (max-width: 379px) {
+    .auth-topo { flex-wrap: wrap; }
+    .auth-abas { flex-basis: 100%; }
+  }
+  /* ---------- "esqueci" embaixo da senha, à direita ----------
+     Era o último item do cartão. Quem esqueceu a senha olha para o campo
+     dela, não para o rodapé. À direita porque é a saída lateral do campo,
+     como o olho de mostrar é a do input. O e-mail longo quebra pelo
+     `.destino` — medido a 320px com um endereço de 40 caracteres: três
+     linhas, alinhadas à direita, sem transbordar (242px de largura no
+     cartão de 288). */
+  .auth-esqueci { margin: 8px 0 0; text-align: right; }
+  .auth-esqueci .link-btn { font-size: 12.5px; text-align: right; }
   /* ---------- a mensagem tem estado, e ele se vê e se ouve ----------
      A altura fica no INVÓLUCRO, e não em cada mensagem: são duas regiões
      vivas (a calma e a urgente, ver MensagemDaEntrada.jsx), e só uma tem
@@ -2268,14 +2680,13 @@
     box-shadow: 0 0 0 2px rgba(var(--ink-rgb), 0.06);
   }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
-  .auth-switch { text-align: center; font-size: 13.5px; color: var(--muted); margin: 16px 0 0; }
   .link-btn {
     background: none;
     border: none;
     padding: 0;
     font-size: 13.5px;
     font-weight: 800;
-    color: var(--red);
+    color: var(--acento);
     text-decoration: underline;
     cursor: pointer;
   }
@@ -2679,6 +3090,7 @@
   .chip.on.c-comecar { background: var(--blue); color: var(--sobre-acento); }
   .chip.on.c-finalizado { background: var(--green); color: var(--sobre-acento); }
   .chip.on.c-em_pausa { background: var(--purple); color: var(--sobre-acento); }
+  .chip.on.c-dropado { background: var(--medalha-3); color: var(--sobre-acento); }
   /* situação da obra: cores semânticas (nada de vermelho pra "ativo") */
   .chip.on[data-pub="lancamento"] { background: var(--social); color: var(--sobre-acento); border-color: var(--ink); }
   .chip.on[data-pub="finalizada"] { background: var(--green); color: var(--sobre-acento); border-color: var(--ink); }
@@ -2841,7 +3253,7 @@
     position: absolute;
     left: 0; bottom: 0;
     width: 52px; height: 4px;
-    background: var(--red);
+    background: var(--acento);
     border-radius: 999px;
   }
   .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
@@ -2992,7 +3404,7 @@
     border-bottom: none;
     box-shadow: 2px 0 0 rgba(var(--ink-rgb), 0.25);
   }
-  .bar.now { background: var(--red); }
+  .bar.now { background: var(--acento); }
   .bar-val { font-size: 10px; font-weight: 800; min-height: 12px; }
 
   /* ---------- trocar de vista (mapa ↔ colunas) ----------
@@ -3037,7 +3449,7 @@
     cursor: pointer;
   }
   .chart-vista + .chart-vista { border-left: 2px solid var(--ink); }
-  .chart-vista.on { background: var(--red); color: var(--sobre-acento); }
+  .chart-vista.on { background: var(--acento); color: var(--sobre-acento); }
   .chart-labels { display: flex; gap: 7px; padding: 4px 2px 0; }
   .bar-label { flex: 1; text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; }
 
@@ -3049,6 +3461,7 @@
   .lc-status.comecar { background: var(--blue); }
   .lc-status.finalizado { background: var(--green); }
   .lc-status.em_pausa { background: var(--purple); }
+  .lc-status.dropado { background: var(--medalha-3); }
 
   @media (min-width: 1200px) {
     .lc-ord.ativo { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
@@ -3204,6 +3617,7 @@
   .tile.st-comecar::before { background: var(--blue); }
   .tile.st-finalizado::before { background: var(--green); }
   .tile.st-em_pausa::before { background: var(--purple); }
+  .tile.st-dropado::before { background: var(--medalha-3); }
   .tile-cover.quebrada { visibility: hidden; }
   /* Acesa, ela é dourada com a tinta por fora — a mesma dupla do card,
      e o `paint-order` pelo mesmo motivo de lá. A sombra projetada
@@ -3218,6 +3632,136 @@
   }
   .tile-ph + .tile-fav.on .tile-fav-ico { stroke: var(--ink); }
   .tile-prog div.done { background: var(--green); }
+
+  /* ---------- a estante em preto e branco ----------
+     Pedido do dono: quem escolhe a cor Preto ou Branco quer a estante
+     SEM cor — as abas e as obras também. Só dentro de `.acento-neutro`
+     (ver `classeDeAcento` em lib/paletaPerfil.js), toda cor de STATUS
+     vira a tinta do tema: preto no claro, branco no escuro. É a dupla da
+     aba "Todos", que sempre foi assim, e por isso as abas ficam todas
+     iguais a ela.
+
+     Quem continua dizendo o status é o TEXTO (a aba, o chip "Lendo").
+     Onde só havia a bolinha colorida — a lista compacta — o status passa
+     a ser a FORMA dela: cheia, anel, apagada, anel apagado, quadrada.
+
+     O vermelho de PERIGO (apagar, erro) não passa por aqui: é outra
+     regra, e aviso de perigo não é enfeite que se tira. */
+  .acento-neutro .tab.active[data-tab="lendo"],
+  .acento-neutro .tab.active[data-tab="comecar"],
+  .acento-neutro .tab.active[data-tab="finalizado"],
+  .acento-neutro .tab.active[data-tab="em_pausa"],
+  .acento-neutro .tab.active[data-tab="dropado"],
+  .acento-neutro .tab.active[data-tab="favoritos"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .acento-neutro .tab.active[data-tab="favoritos"] .count {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .acento-neutro .card.st-lendo::before,
+  .acento-neutro .card.st-comecar::before,
+  .acento-neutro .card.st-finalizado::before,
+  .acento-neutro .card.st-em_pausa::before,
+  .acento-neutro .card.st-dropado::before,
+  .acento-neutro .tile.st-lendo::before,
+  .acento-neutro .tile.st-comecar::before,
+  .acento-neutro .tile.st-finalizado::before,
+  .acento-neutro .tile.st-em_pausa::before,
+  .acento-neutro .tile.st-dropado::before {
+    background: var(--ink);
+  }
+  .acento-neutro .status-select.lendo,
+  .acento-neutro .status-static.lendo,
+  .acento-neutro .status-select.comecar,
+  .acento-neutro .status-static.comecar,
+  .acento-neutro .status-select.finalizado,
+  .acento-neutro .status-static.finalizado,
+  .acento-neutro .status-select.em_pausa,
+  .acento-neutro .status-static.em_pausa,
+  .acento-neutro .status-select.dropado,
+  .acento-neutro .status-static.dropado,
+  .acento-neutro .chip.on.c-lendo,
+  .acento-neutro .chip.on.c-comecar,
+  .acento-neutro .chip.on.c-finalizado,
+  .acento-neutro .chip.on.c-em_pausa,
+  .acento-neutro .chip.on.c-dropado,
+  .acento-neutro .badge.behind,
+  .acento-neutro .badge.uptodate {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  /* a seta do seletor de status era branca fixa: no tema escuro, sobre
+     a tinta clara, ela sumiria */
+  .acento-neutro .status-wrap::after { color: var(--paper); }
+  .acento-neutro .badge.rating {
+    background: rgba(var(--ink-rgb), 0.12);
+    color: var(--ink);
+  }
+  .acento-neutro .progress-fill,
+  .acento-neutro .progress-fill.done,
+  .acento-neutro .tile-prog div,
+  .acento-neutro .tile-prog div.done {
+    background: var(--ink);
+  }
+  .acento-neutro .fav-btn.on .fav-ico,
+  .acento-neutro .fav-static .fav-ico,
+  .acento-neutro .tile-fav.on .tile-fav-ico {
+    fill: var(--ink);
+  }
+  .acento-neutro .fav-btn:not(.on):hover .fav-ico { stroke: var(--ink); }
+  .acento-neutro .lc-status.lendo { background: var(--ink); }
+  .acento-neutro .lc-status.comecar {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .acento-neutro .lc-status.em_pausa { background: rgba(var(--ink-rgb), 0.4); }
+  /* Sem cor, a bolinha do Dropado é um anel APAGADO: o contorno da Fila
+     com a tinta da pausa. As cinco formas continuam distintas — cheia,
+     anel, apagada, anel apagado, quadrada. */
+  .acento-neutro .lc-status.dropado {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px rgba(var(--ink-rgb), 0.4);
+  }
+  .acento-neutro .lc-status.finalizado {
+    background: var(--ink);
+    border-radius: 2px;
+  }
+  /* ---------- a sombra dos títulos ----------
+     Os títulos de bloco (`.perfil-section-title`, `.cab-secao-titulo`,
+     `.cab-painel-titulo`, o número grande da retrospectiva) são tinta com
+     a sombra no acento. No Branco do tema escuro e no Preto do tema
+     claro, acento e tinta são a MESMA cor (#F1EADC, #181410): a sombra
+     caía em cima da letra e o título virava um borrão — foi a foto do
+     dono, no "Segurança" das Configurações.
+
+     A primeira tentativa foi só trocar a COR da sombra por tinta rala
+     (35%), e ainda saía borrão: o Anton destes títulos vem em negrito
+     sintetizado, com os vãos de dentro da letra (o A, o O, o Ç) de um ou
+     dois pixels, e a sombra cinza a 2px caía justo neles. O vermelho não
+     sofre disso porque é de OUTRA COR — o olho separa letra e sombra
+     pelo matiz. O cinza não tem matiz para separar.
+
+     Então a separação é desenhada: a letra, um VÃO da cor do fundo
+     (1,5px) e só depois a sombra, em tinta a 60% e a 3px. Comparado lado
+     a lado com o Carmim, na fonte e no tamanho reais, nos dois temas: é
+     a mesma leitura — letra nítida e sombra solta dela.
+
+     Por isso a variável carrega a sombra INTEIRA, e não só a cor: as
+     outras cores continuam com os 2px de sempre (o `var()` cai no
+     acento), e só a estante sem cor ganha o vão. O número grande da
+     retrospectiva tem a sua, proporcional. Um contêiner COM cor dentro
+     de uma página sem cor (o mini-perfil de um amigo de Carmim, por
+     exemplo) apaga as duas variáveis herdadas. */
+  .acento-neutro {
+    --sombra-titulo: 1.5px 1.5px 0 var(--paper), 3px 3px 0 rgba(var(--ink-rgb), 0.6);
+    --sombra-titulo-grande: 2px 2px 0 var(--paper), 5px 5px 0 rgba(var(--ink-rgb), 0.6);
+  }
+  .tem-acento:not(.acento-neutro) {
+    --sombra-titulo: initial;
+    --sombra-titulo-grande: initial;
+  }
 
   /* ---------- skeleton de carregamento ---------- */
   @keyframes brilho { from { background-position: -200px 0; } to { background-position: 200px 0; } }
@@ -3302,15 +3846,15 @@
     top: 3px; right: 3px;
     width: 8px; height: 8px;
     border-radius: 50%;
-    background: var(--red);
+    background: var(--acento);
     border: 1.5px solid var(--surface);
   }
   .amigo-chip.ativo { background: var(--social); }
   .amigo-chip.ativo button { color: #fff; }
   .amigo-chip.ativo .ini { background: var(--surface); color: var(--social); }
   .amigosbar { margin-top: 12px; }
-  .con-btn.pulsa { border-color: var(--red); color: var(--red); }
-  .chatbtn-solo.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; }
+  .con-btn.pulsa { border-color: var(--acento); color: var(--acento); }
+  .chatbtn-solo.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acento); display: inline-block; }
 
   /* ---------- o botão não ocupa a linha inteira ---------- */
   /* `.conexoes` é uma coluna flex, e coluna flex estica os filhos por
@@ -3346,7 +3890,7 @@
     margin-top: 6px;
     border-top: 2px dashed rgba(var(--ink-rgb), 0.18);
   }
-  .con-badge { color: var(--sobre-acento); background: var(--red); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
+  .con-badge { color: var(--sobre-acento); background: var(--acento); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 4px; }
   .con-badge:empty { display: none; }
   .curtir-chip.static { cursor: default; }
 
@@ -3551,8 +4095,8 @@
 
   #app-view.publica .publica-search:focus {
     outline: none;
-    border-color: var(--red);
-    box-shadow: 0 0 0 3px rgba(226, 59, 46, 0.15);
+    border-color: var(--acento);
+    box-shadow: 0 0 0 3px rgba(var(--acento-rgb), 0.15);
   }
 
   #app-view.publica .publica-search::placeholder {
@@ -3694,13 +4238,13 @@
   }
 
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
-    outline: 3px solid var(--red);
+    outline: 3px solid var(--acento);
     outline-offset: 2px;
   }
   #chat-input:focus-visible, #gchat-input:focus-visible {
     outline-color: var(--ink);
   }
-  ::selection { background: var(--red); color: var(--sobre-acento); }
+  ::selection { background: var(--acento); color: var(--sobre-acento); }
   ::-webkit-scrollbar { width: 12px; }
   ::-webkit-scrollbar-track { background: var(--paper); }
   ::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper); border-radius: 6px; }
@@ -3841,9 +4385,31 @@
        Apertar espaçamento resolveria HOJE por alguns pixels e voltaria a
        quebrar na próxima aba, ou num aparelho mais estreito. Quebrar
        linha custa uma fileira a mais só quando não couber, e nunca corta
-       nada. */
-    .tabs-social-row { padding: 6px 8px; margin: 0 0 8px; gap: 6px; flex-wrap: wrap; overflow-x: visible; }
-    .tabs-social-row .tab { padding-left: 10px; padding-right: 10px; }
+       nada.
+
+       ---------- ...e com Amigos, Trilha e Ranking, as três dividem a linha ----------
+       Quando o Ranking virou a terceira aba (30/09), a quebra deixou a
+       pílula dele sozinha numa segunda fileira, larga e solta embaixo das
+       outras duas — foto do dono num celular de ~412px. Medido num
+       Chromium com o CSS do build: as três somavam 377px numa linha de
+       368 a 412px de tela, e 345px em 320 a 360px.
+
+       A saída não foi apertar o espaço de cada uma, e sim dividir a
+       linha: `flex: 1 1 auto` com `min-width: 0` faz as três ocuparem a
+       fileira inteira, centralizadas, e encolherem juntas. Mede-se, de
+       320 a 412px: uma linha só, nenhum texto cortado. Abaixo de 380px os
+       ícones saem (bloco `max-width: 379px`, mais abaixo) — o rótulo
+       continua dizendo o que cada aba é.
+
+       `nowrap`, e não `wrap`: o navegador decide quebrar pela largura
+       NATURAL de cada aba, e a 390px as três empatam com a fileira
+       (350px de 350) — qualquer contagem com um dígito a mais as jogaria
+       para duas linhas de novo. Uma QUARTA aba, um dia, pede medir outra
+       vez: com três, sobra folga; com quatro, o rótulo pode não caber.
+       `align-items: stretch` iguala a altura: o Ranking não tem contagem
+       e saía 1px mais baixo que as vizinhas. */
+    .tabs-social-row { padding: 6px; margin: 0 0 8px; gap: 5px; flex-wrap: nowrap; overflow-x: visible; align-items: stretch; }
+    .tabs-social-row .tab { flex: 1 1 auto; min-width: 0; justify-content: center; padding-left: 8px; padding-right: 8px; gap: 5px; }
     .tabs-social-label { font-size: 9px; }
     .subbar .spacer { display: none; }
 
@@ -4017,7 +4583,7 @@
     top: 6px; right: 6px;
     width: 9px; height: 9px;
     border-radius: 50%;
-    background: var(--red);
+    background: var(--acento);
     border: 1.5px solid var(--surface);
   }
   .social-main { flex: 1; min-width: 0; }
@@ -4182,7 +4748,7 @@
     border-top: 2px solid var(--linha);
     background: var(--paper);
   }
-  .conversa-barra .btn-enviar { background: var(--red); border-color: var(--ink); color: var(--sobre-acento); }
+  .conversa-barra .btn-enviar { background: var(--acento); border-color: var(--ink); color: var(--sobre-acento); }
   .conversa-vazia {
     display: flex;
     flex-direction: column;
@@ -4380,6 +4946,26 @@
      órfã, então ela atravessa — 2 + 1 de propósito, com as caixas todas
      do mesmo tamanho, em vez de 1 + 2 por acaso. */
   .chips.grade-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* ---------- e a de TRÊS, pela mesma razão ----------
+     Em fileira livre, o último botão de um grupo sobrava sozinho numa
+     linha, encostado à esquerda, lendo como um botão esquecido. Em três
+     colunas os grupos fecham linhas exatas: as catorze cores da paleta
+     mais o "Sem cor" são quinze, cinco linhas de três. Quando a conta
+     não fecha, o último atravessa a linha (`ultimo-largo`, logo
+     abaixo). */
+  .chips.grade-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .chips.grade-3 .chip { justify-content: center; text-align: center; }
+  /* ---------- o "atravessa" virou pedido, e não sorte de ser o último ----------
+     A regra era `.chips.grade-3 > :last-child`, escrita para a paleta.
+     Só que `grade-3` é a grade de TODO grupo de três colunas, e ela
+     alcançou a lista de insígnias: "Um mês de estante" — que é só a
+     última conquista desbloqueada, sem nada de especial — atravessava a
+     linha sozinha, com cara de botão importante. Fotografado pelo dono.
+
+     Agora quem atravessa PEDE para atravessar. É a mesma correção que
+     `.chips.grade-2` ainda não precisou: lá o `:nth-child(odd)` já
+     limita o caso ao número ímpar, que é quando o último fica órfão. */
+  .chips.grade-3.ultimo-largo > :last-child { grid-column: 1 / -1; }
   .chips.status-obra .chip,
   .chips.grade-2 .chip { justify-content: center; text-align: center; }
   .chip-tipo.on { background: var(--ink); color: var(--paper); }
@@ -4935,13 +5521,13 @@
       transition: color var(--dur-media) var(--ease), background-color var(--dur-media) var(--ease);
     }
     .rail-extra:focus-visible,
-    .rail-foco:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .rail-foco:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
     .rail-extra .rail-ico svg,
     .rail-foco .rail-ico svg { width: 16px; height: 16px; }
     /* Sessão correndo: a porta acende, como o destino ativo acende. É a
        mesma informação que o painel flutuante dá — "há algo em
        andamento" —, para quem está em outra seção. */
-    .rail-foco.ativo { color: var(--red); }
+    .rail-foco.ativo { color: var(--acento); }
     /* ---------- o rodapé de identidade ----------
        O rail ia vazio dos itens até o fim da tela. Com os caminhos no
        alto o vão ficou maior ainda: ~590px numa janela de 820. Isto o
@@ -4972,15 +5558,24 @@
       transition: background-color var(--dur-media) var(--ease);
     }
     .rail-conta-botao:focus-visible {
-      outline: 2px solid var(--red);
+      outline: 2px solid var(--acento);
       outline-offset: 2px;
     }
     .rail-conta-botao.conta-aberta { background: rgba(var(--ink-rgb), 0.07); }
+    /* ---------- quadradinho, e não redondo ----------
+       O SVG da moldura (components/MolduraArte.jsx) desenha um QUADRADO de
+       canto 12 sobre 100. Com o avatar redondo, era círculo por dentro e
+       quadrado por fora — foi o que o dono viu no mini-perfil e apontou.
+
+       `12%` e não pixel: a mesma proporção tem de valer em 28px e em 84px, e
+       é proporção que o desenho usa. Em pixel, cada superfície teria o
+       próprio número e a primeira que mudasse de tamanho sairia do lugar em
+       silêncio. */
     .rail-avatar {
       flex: 0 0 auto;
       width: 34px;
       height: 34px;
-      border-radius: 50%;
+      border-radius: 12%;
       border: 2px solid var(--ink);
       background: var(--surface);
       color: var(--ink);
@@ -5070,7 +5665,7 @@
     }
     .rail-conta-menu button:disabled { opacity: 0.65; cursor: progress; }
     .rail-conta-menu button:focus-visible {
-      outline: 2px solid var(--red);
+      outline: 2px solid var(--acento);
       outline-offset: -1px;
       background: rgba(var(--ink-rgb), 0.07);
     }
@@ -5155,11 +5750,11 @@
       inset: 0 auto 0 0;
       width: 3px;
       border-radius: 6px 0 0 6px;
-      background: var(--red);
+      background: var(--acento);
       pointer-events: none;
     }
     .rail-item:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
-    .rail-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .rail-item:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
     /* ---------- e a bolinha CONTINUA bolinha ----------
        Perguntado (item C6 do documento) se ela não deveria virar um
        número, como o `.con-badge` do mesmo item. A resposta é não, por
@@ -5182,7 +5777,7 @@
     .rail-ponto {
       width: 8px; height: 8px;
       border-radius: 50%;
-      background: var(--red);
+      background: var(--acento);
       flex: 0 0 auto;
       margin-left: auto;
     }
@@ -5239,7 +5834,7 @@
     left: 8px;
     z-index: calc(var(--z-overlay) + 5);
     padding: 10px 16px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     border: 2px solid var(--ink);
     border-radius: 8px;
@@ -5277,6 +5872,477 @@
     white-space: nowrap;
     border: 0;
   }
+
+  /* ---------- o grupo "Sua estante para quem visita" ---------- */
+  /* Fica em Configurações › Aparência, separado do Tema por uma régua —
+     ver features/perfil/config/AparenciaDaEstante.jsx para o porquê da
+     separação. */
+  .rotulo-grupo.alt { margin-top: 14px; font-size: 12px; color: var(--muted); }
+  /* ---------- a prévia é um cartão, como todo o resto ----------
+     Ela nasceu com borda TRACEJADA, e isso era erro dobrado: o painel de
+     Configurações usa tracejado para SEPARAR grupos (o `.divider` entre
+     Tema e Anotações), então uma caixa tracejada ali competia com os
+     separadores — e, fora dela, cartão neste app é borda sólida com
+     sombra dura. A prévia lia como um rascunho no meio de uma tela
+     acabada.
+
+     Em coluna, e não em linha: ela repete a ARRUMAÇÃO do perfil de
+     verdade (quem em cima, vitrine embaixo), que é o que faz dela uma
+     prévia — ver o comentário no AparenciaDaEstante.jsx. */
+  .aparencia-previa {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 var(--ink);
+    padding: 12px;
+    margin-bottom: 14px;
+    background: var(--surface);
+  }
+  .aparencia-previa-quem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .aparencia-previa-nome {
+    font-weight: 800;
+    font-size: 14px;
+  }
+  /* O avatar da prévia é o SEU, e a cor é a SUA — por isso a regra é
+     daqui, e não a geral do `.perfil-avatar-circle`, que pegaria também
+     os avatares dos amigos listados no perfil. */
+  .tem-acento.aparencia-previa .perfil-avatar-circle {
+    box-shadow: 0 0 0 2px var(--acento);
+  }
+  /* Sem `margin-left: auto`: as capas ficam à esquerda, embaixo de quem
+     elas pertencem, como na vitrine de verdade. Empurrá-las para a
+     direita deixava um vão no meio que crescia quanto MENOS destaques a
+     pessoa tivesse escolhido — o caso de quem está começando. */
+  .aparencia-previa-capas {
+    display: flex;
+    gap: 8px;
+  }
+  /* 26px eram miniaturas em que não dava para reconhecer a obra, que é
+     a única coisa que alguém quer conferir aqui. Estas têm a proporção
+     de capa e ainda cabem quatro numa linha de 360px. */
+  .aparencia-previa-capas .cover {
+    width: 38px;
+    height: 57px;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  /* A bolinha existe para o olho; quem escolhe é o NOME ao lado dela,
+     que é o texto do botão. Por isso ela é `aria-hidden` no componente
+     e aqui só tem tamanho e cor. */
+  .chip-cor { display: inline-flex; align-items: center; gap: 6px; }
+  .chip-bolinha {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(var(--ink-rgb), 0.35);
+    background: var(--acento);
+    flex: 0 0 auto;
+  }
+  .chips-cor { gap: 6px; }
+  /* A lista dos escolhidos é `<ol>` porque a ORDEM é o dado: ela é o que
+     a vitrine mostra, e um leitor de tela anuncia "1 de 4". */
+  .destaques-escolhidos { list-style: none; margin: 0 0 10px; padding: 0; }
+  .destaques-escolhidos li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+  }
+  .destaques-nome {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .destaques-escolhidos .con-btn { padding: 4px 9px; }
+
+  /* ---------- a vitrine de destaques ---------- */
+  /* Mora AQUI, e não no `perfil.css`, porque o `DestaquesCard` é
+     desenhado em três telas — o seu perfil, o de quem você visita e a
+     estante aberta por link. As duas primeiras já carregam a folha do
+     Perfil; a terceira não, e não deve: seriam 17 kB de CSS de perfil
+     baixados por quem abriu um link para ver capas. O que é de três
+     telas mora no global. */
+  /* ---------- a vitrine de destaques ---------- */
+  /* Até quatro capas GRANDES logo abaixo do nome — é o que separa a
+     vitrine do `.perfil-fav-grid`, que mostra todos os favoritos em capas
+     pequenas e continua existindo logo abaixo.
+
+     ---------- quatro numa linha a 360px, sem rolagem ----------
+     Quatro colunas fixas, e não `auto-fill`: a vitrine tem tamanho fixo de
+     quatro, e `auto-fill` jogaria a quarta capa para a segunda linha
+     exatamente na largura em que ela mais precisa estar na primeira. Com o
+     gutter da tela, sobram ~72px por capa a 360px, que é a mesma largura
+     que a capa do favorito já tem.
+
+     ---------- e `minmax(0, 1fr)`, nunca `1fr` pelado ----------
+     `1fr` é atalho de `minmax(auto, 1fr)`, e esse `auto` de MÍNIMO vale o
+     min-content da coluna — que, numa coluna com `<img>`, é a largura
+     INTRÍNSECA da imagem: 1200px numa capa de verdade. Quatro dessas
+     arrastariam o documento inteiro para o lado num telefone, e
+     `width: 100%` na capa não muda min-content nenhum.
+     É o defeito que o `capa-nao-arrasta-a-pagina.test.js` existe para
+     pegar, e ele pegou esta grade. */
+  .perfil-destaques-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    /* ---------- e um teto, por causa da estante pública ----------
+       No Perfil a vitrine mora numa coluna estreita e as capas saem do
+       tamanho certo sozinhas. Na estante aberta por link o cartão
+       atravessa a página inteira, e sem teto as quatro capas viravam
+       pôsteres de 250px cada — fotografado a 1440. O teto é a largura
+       que elas têm no celular, que é onde o desenho foi pensado. */
+    max-width: 340px;
+  }
+  .perfil-destaque-item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+    background: none; border: none; cursor: pointer; padding: 0; font: inherit; color: inherit;
+    min-width: 0;
+  }
+  .perfil-destaque-item.somente-ver { cursor: default; }
+  /* `width: 100%` e proporção fixa: a capa acompanha a coluna em vez de
+     ter largura escrita à mão, que é o que faria a quarta estourar. */
+  .perfil-destaque-item .cover {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    height: auto;
+  }
+  /* A moldura usa a cor escolhida quando há uma, e some quando não há —
+     `.tem-acento` só entra na classe do contêiner do perfil nesse caso.
+     É o mesmo desenho do anel do avatar. */
+  .tem-acento .perfil-destaque-item .cover { box-shadow: 0 0 0 2px var(--acento); }
+  /* O nome fica acessível (não é `aria-hidden`), mas não pode empurrar a
+     coluna: duas linhas e reticências. */
+  .perfil-destaque-nome {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ---------- o nome de alguém, com o título escolhido por ela ---------- */
+  /* Desenhado aqui, e não em social.css ou perfil.css, porque o par
+     aparece nos dois e tem de ler igual nos dois — ver
+     components/NomeComSelo.jsx. */
+  .nome-com-selo {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    /* O nome é quem cede espaço quando a linha aperta; o selo é curto e
+       já tem o corte dele logo abaixo. */
+    min-width: 0;
+  }
+  .nome-com-selo > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  /* ---------- empilhado: o selo desce para a própria linha ----------
+     No cabeçalho de um perfil o nome é grande e pode ter duas linhas, e
+     ali o selo lado a lado disputava largura com ele: numa foto real, um
+     nome de duas palavras empurrou "Apaixonado" para "APAIXON…" com o
+     nome quebrado ao lado. Os dois perdiam.
+     Na aba Social continua lado a lado, que é onde ele é um detalhe ao
+     lado de um nome curto — ver o comentário do componente. */
+  /* ---------- as insígnias dividem a linha com o selo ----------
+     Isto era `flex-direction: column`, e com as insígnias da Etapa 3 a
+     coluna virou três andares: nome, selo, e um punhado de emoji
+     sozinhos no terceiro — com cara de sujeira na tela. A foto do perfil
+     a 1440 mostrou.
+
+     A primeira tentativa foi subir a fileira com `margin-top` negativa.
+     Caiu na foto seguinte, e pior: a margem colapsou a pilha inteira e a
+     caixa "LEITOR desde" cobriu o selo do título.
+
+     O que funciona é não usar coluna. Linha com quebra, e o NOME com
+     `flex-basis: 100%` para ocupar a primeira sozinho — o selo e as
+     insígnias caem juntos na segunda, e se não couberem a quebra desce a
+     fileira sem ninguém precisar prever largura.
+
+     A ordem do DOM não muda, e é ela que a leitura em voz alta segue:
+     "Ana Carolina, Rato de biblioteca, Insígnia: Coruja". */
+  .nome-com-selo.empilhado {
+    /* ---------- `flex`, e não o `inline-flex` de cima ----------
+       Caixa em linha se dimensiona por SHRINK-TO-FIT, e o piso disso é o
+       conteúdo: com o status da Etapa 4 aqui dentro, o piso virou a
+       frase inteira e a 320px o nome do perfil saía 55px para fora da
+       tela. Como flex de bloco a largura vem do pai, a `max-width: 100%`
+       da pílula passa a valer contra ela, e o texto corta com
+       reticências — que é o que a regra do `.selo-status-txt` sempre
+       quis fazer e não conseguia.
+
+       O par desta linha é o `min-width: 0` do `.perfil-hero-texto`, no
+       perfil.css. Uma sem a outra não resolve. */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .nome-com-selo.empilhado > :first-child {
+    flex-basis: 100%;
+  }
+  /* ---------- o @nick: pequeno, entre o nome e o selo ----------
+     Linha própria no `empilhado`; a margem negativa cola ele no nome,
+     que é de quem ele é, e não no selo. A família vem do `.mono`, e a
+     caixa é declarada: o nome em volta é `.display` em caixa alta, e um
+     nick não pode aparecer em maiúsculas que ele não tem. */
+  .selo-nick {
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0.2px;
+    text-transform: none;
+    color: var(--muted);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .nome-com-selo.empilhado > .selo-nick {
+    flex-basis: 100%;
+    margin-top: -3px;
+  }
+  /* ---------- o selo não pode quebrar a linha do nome a 360px ----------
+     Quem cede espaço é o NOME (`min-width: 0` e quebra por caractere na
+     regra acima); o selo fica inteiro enquanto couber. O texto completo
+     continua no DOM — quem ouve recebe tudo — e volta no `title`.
+
+     ---------- e sem teto ARBITRÁRIO ----------
+     Duas tentativas caíram na foto, as duas cortando o que cabia:
+     `max-width: 12ch` (o `ch` é relativo aos 10px do PRÓPRIO selo, ou
+     seja ~60px — "Maratonista" virou "MARAT…" com meia linha sobrando)
+     e `60%`, que cortou "MARATONIS…" pelo mesmo motivo com outro número.
+
+     Quem decide se corta é o flex, e não um número escrito à mão: o
+     selo encolhe só quando a linha realmente não tem espaço, e aí o
+     `text-overflow` entra. `100%` existe só para ele nunca passar da
+     caixa — não é um limite de conteúdo. */
+  .selo-titulo {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    /* ---------- a família vem declarada, e não herdada ----------
+       O selo aparece dentro de elementos `.display` (o nome no Hero, o
+       da estante pública) e dentro de texto comum (o feed). Herdando, a
+       mesma palavra sairia em Anton num lugar e em Archivo no outro —
+       e o Anton, que é de impacto e só tem um peso, deforma um texto de
+       10px em caixa alta. Um selo tem de ler igual em todo lugar. */
+    font-family: 'Archivo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    /* Idem, e pelo mesmo motivo: o `#user-name` da estante pública já
+       aplica `uppercase` ao que está dentro dele. Declarado aqui, o selo
+       fica em caixa alta esteja onde estiver. */
+    text-transform: uppercase;
+    border: 1.5px solid var(--acento);
+    color: var(--acento);
+    background: transparent;
+    line-height: 1.5;
+  }
+
+  /* ---------- o selo do CABEÇALHO tem outro peso ----------
+     O da aba Social é um detalhe: pílula fina, ao lado de um nome de
+     13px, repetida em dez cards. Aqui ele é uma das três coisas que
+     dizem quem a pessoa é, ao lado do avatar e do nome — e no meio de
+     cartões que usam borda de tinta e sombra dura, a pílula fina era o
+     único elemento sem peso nenhum. Lia como um resto de outra tela.
+
+     O desenho é o da `.perfil-handle` — a etiqueta "LEITOR" pendurada na
+     borda deste mesmo cartão, e o irmão mais próximo que ele tem:
+     preenchida, borda de tinta e sombra dura. A primeira tentativa ficou
+     sem borda, e na foto o selo saiu chapado no meio de uma tela em que
+     tudo tem contorno; era a pílula fina de novo, só que colorida.
+
+     O que muda em relação à `.perfil-handle` é a cor do fundo, que é a
+     escolhida pela pessoa, e a inclinação, que é a de um grau do
+     `.perfil-badge-membro` logo abaixo — os dois ficam empilhados, e
+     duas inclinações diferentes lado a lado leem como desalinho. */
+  .perfil-hero-nome .selo-titulo,
+  .aparencia-previa .selo-titulo,
+  /* O mini-perfil entra aqui pelo MESMO motivo, e o dono viu o defeito
+     antes de mim: "os títulos tão com design antigo". A pílula fina é a
+     do feed, onde o selo é um detalhe ao lado de um nome de 13px
+     repetido em dez cards. Num cartão de perfil — avatar grande, banner,
+     nome em destaque — ela é o único elemento sem peso nenhum, e lê como
+     resto de outra tela. Que é exatamente o que este comentário já dizia
+     do Hero, dois parágrafos acima. */
+  .mini-nome .selo-titulo {
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    padding: 4px 9px;
+    border-radius: 4px;
+    border: 2px solid var(--ink);
+    background: var(--acento);
+    /* Nunca `#fff` escrito à mão: no tema escuro o branco sobre acento
+       dá 3.09, e é para isso que este token existe. */
+    color: var(--sobre-acento);
+    transform: rotate(-1deg);
+    box-shadow: 2px 2px 0 var(--ink);
+    /* Na coluna, o teto é a largura disponível — e como ele tem linha
+       própria, "Rato de biblioteca" cabe inteiro. */
+    max-width: 100%;
+  }
+
+  /* ---------- o anel do avatar ----------
+     Só existe quando a pessoa ESCOLHEU uma cor: `.tem-acento` só entra
+     na classe nesse caso. Sem escolha, o avatar fica exatamente como
+     sempre foi — e é por isso que o anel é um `box-shadow` e não a
+     `border`, que já tem dono e não pode mudar de cor por baixo. */
+  .tem-acento .feed-avatar,
+  /* ---------- o anel automático cede à moldura escolhida ----------
+   Este anel nasceu na Fase 1, quando a cor era a única personalização:
+   ele era a assinatura. Com as molduras da Fase 2 ele passou a ser o
+   PADRÃO de quem escolheu cor e não escolheu moldura.
+
+   O `:not` é o que faz isso funcionar, e não é firula de especificidade:
+   desde que o `#app-view` inteiro carrega `tem-acento`, este seletor
+   casa com TODO avatar da tela — e, sendo 0,2,0 contra os 0,1,0 de
+   `.moldura-*`, ele vencia e apagava a moldura. A foto do perfil de
+   amigo mostrou: anel duplo escolhido, anel simples desenhado. */
+.tem-acento.feed-avatar:not([class*="moldura-"]) { box-shadow: 0 0 0 2px var(--acento); }
+
+  /* ============================================================
+     A caixa de toda moldura — components/MolduraArte.jsx
+     ============================================================
+     A classe vem do `Avatar.jsx`, e não de cada folha: quem sabe que há
+     moldura é o componente. Ela resolve as DUAS coisas que a arte
+     precisa da caixa em volta, e as duas já quebraram em produção.
+
+     ---------- 1. posicionar ----------
+     A arte é `position: absolute`, e absoluto se mede pelo ancestral
+     posicionado mais próximo. Só o `.perfil-avatar` tinha `position:
+     relative`; no avatar redondo das Configurações, no do feed e no do
+     rail o desenho escapava e era medido contra o PAINEL — uma moldura
+     do tamanho da tela atravessando o formulário. Fotografado pelo dono.
+
+     ---------- 2. não recortar ----------
+     O avatar recorta o que está dentro dele para a foto respeitar os
+     cantos, e a moldura é justamente um desenho que passa da caixa. Quem
+     recorta passa a ser a FOTO, pelo próprio raio (`inherit`, porque
+     cada superfície tem o seu: 10px no perfil, 50% no rail).
+
+     ---------- por que 0,2,0 ----------
+     `[class*="moldura-"]` casa por causa do `moldura-anel` que está no
+     mesmo elemento, e o par classe+atributo vence qualquer `.classe`
+     sozinha — sem depender de a folha base vir antes ou depois da folha
+     da feature, que é o que decidiria num empate. */
+  [class*="moldura-"].com-moldura {
+    position: relative;
+    overflow: visible;
+    /* ---------- 3. a moldura SUBSTITUI o contorno do avatar ----------
+       O dono mandou a amostra do escolhedor ao lado do perfil dele e
+       perguntou por que uma não fica como a outra. Medido, eram duas
+       coisas:
+
+       · o avatar tem `border: 3px solid var(--ink)` e a amostra não, e
+         esse anel escuro ficava ENTRE a foto e o desenho;
+       · `inset` de elemento absoluto se mede pela caixa de PADDING, que
+         exclui a borda — então o quadrado da arte saía com 78px num
+         avatar de 84 (93%) e deslocado 3px para dentro.
+
+       `border-color: transparent` resolve as duas de uma vez e é melhor
+       que tirar a borda: a caixa continua com exatamente o mesmo
+       tamanho, então nada na tela se move. O desenho passa a encostar na
+       foto e a crescer por cima do vão que a borda ocupava — que é o que
+       o Discord e o Steam fazem, onde a moldura É o contorno.
+
+       A sombra dura sai pelo mesmo motivo: ela é a assinatura de quem
+       NÃO escolheu moldura. Com uma escolhida, ela vira um segundo anel
+       deslocado atrás do desenho. */
+    border-color: transparent;
+    box-shadow: none;
+  }
+  [class*="moldura-"].com-moldura img { border-radius: inherit; }
+  /* A Janela é uma janela de verdade, de canto reto: com o canto
+     arredondado do avatar, sobrava um vão da cor do fundo em cada canto
+     de dentro do caixilho. Com ela, a foto fica quadrada. A Grade
+     também: a foto é o fundo de um túnel quadrado, e as quatro paredes
+     se encontram em quina. */
+  [class*="moldura-"].com-moldura.moldura-serrilha,
+  [class*="moldura-"].com-moldura.moldura-pontilhada { border-radius: 1px; }
+
+  /* ---------- a caixa da arte ----------
+     `inset: -25%` casa com a `viewBox="-25 -25 150 150"` do SVG: o
+     quadrado de (0,0) a (100,100) da arte cai exatamente sobre a foto, e
+     os 25 de folga de cada lado são o que a orelha, a fita e a chama
+     usam. Assim um ponto do desenho fica no mesmo lugar da foto em
+     qualquer tamanho de avatar — 36px no feed, 84px no perfil.
+
+     `pointer-events: none` porque no perfil do dono o avatar É o botão
+     de trocar a foto, e um desenho por cima roubaria o clique.
+
+     ---------- e por que ela mora AQUI, na folha base ----------
+     Ela nasceu no `perfil.css`, que é carregado por duas telas. Fora
+     delas — o feed, o rail, o chat, os comentários, as sugestões — o
+     `<svg>` ficava sem regra nenhuma: elemento de FLUXO, com o tamanho
+     padrão de SVG, que é 300 por 150. Um retângulo desse tamanho dentro
+     de um avatar de 36px empurra a linha inteira.
+
+     É a mesma lição do bloco acima, e eu tinha deixado um arquivo de
+     fora: o que atravessa features mora na folha que todas carregam.
+
+     ---------- e a medida vai ESCRITA, porque o Safari não estica ----------
+     O `<svg>` é elemento substituído, e com `width` automática os
+     motores discordam. O Chrome estica pelos quatro `inset` (150% da
+     foto). O Safari dá ao `<svg>` a largura do bloco que o contém (100%)
+     e ignora o `right` e o `bottom`. No iPhone 14 do dono, em 24/09, o
+     desenho saía com dois terços da foto, encostado no canto de cima à
+     esquerda, em todo avatar do app. No Android estava certo.
+
+     Escrita, a medida é a mesma nos dois: `inset` põe o canto em -25%,
+     e 150% leva o outro canto a -25% do lado oposto. O canvas da Chama e
+     da Sombra já trazia essa medida no `style`, pelo mesmo motivo. */
+  .moldura-arte {
+    position: absolute;
+    inset: -25%;
+    width: 150%;
+    height: 150%;
+    pointer-events: none;
+    /* A `viewBox` já reserva a folga, mas o Safari recorta no viewport
+       do `<svg>` sem isto em alguns casos de `position: absolute`. */
+    overflow: visible;
+  }
+  /* ---------- o fio das molduras pretas e brancas ----------
+     Com a cor Preto, a moldura é preta de verdade nos dois temas — e
+     preto em cima do cartão escuro some. `--moldura-halo` é um fio fino
+     da cor oposta em volta do desenho (ver `estiloDeAcento`): no fundo
+     claro ele nem aparece, no escuro ele é a borda. O Branco, ao
+     contrário. Nas outras cores a variável não existe e o filtro não
+     vale.
+
+     Só nas molduras de LINHA. A Chama, a Sombra e a Orelhas têm cor e
+     contorno próprios (o fogo, a fumaça violeta, a sombra do spray), e
+     um fio em volta delas desenharia uma auréola que não é delas.
+
+     Nem na Grade: em volta de cada fio da grade e do piso translúcido
+     do túnel, o fio claro virava uma névoa cinza por cima da faixa
+     inteira — o "preto que parece cinza" de novo. Ela se destaca sozinha:
+     a grade mistura a cor com a tinta do tema (ver MolduraArte.jsx). */
+  .moldura-arte:not([data-moldura="chama"]):not([data-moldura="sombra"]):not([data-moldura="orelhas"]):not([data-moldura="pontilhada"]) {
+    filter: var(--moldura-halo);
+  }
+  /* ---------- a Chama e a Sombra vivas ----------
+     Não passam por aqui. No avatar do perfil, no de um amigo e na
+     amostra escolhida nas Configurações, as duas são fogo e fumaça
+     redesenhados quadro a quadro num `<canvas>` com a mesma classe
+     (components/MolduraChamaViva.jsx e MolduraSombraViva.jsx), e o
+     MolduraArte só os monta quando a pessoa não pediu menos movimento.
+     Antes a Chama trocava três poses de SVG por CSS aqui, e o dono achou
+     o movimento duro perto da referência. */
 
   /* ---------- Feed: aqui, e não em perfil.css ---------- */
   /* Morava com o resto do Diário porque o Feed nasceu como cartão do
@@ -5330,6 +6396,44 @@
     padding: 22px 18px 18px;
     margin-top: 26px;
   }
+  .perfil-handle {
+    position: absolute;
+    top: -15px;
+    left: 20px;
+    transform: rotate(-3deg);
+    background: var(--acento);
+    /* ---------- `--sobre-acento`, e não `#fff` escrito à mão ----------
+       A alça viveu no `perfil.css` com o branco escrito à mão, e o
+       `contraste-acento.test.js` só varre o `index.css` — mudar a folha
+       dela de casa foi o que pôs a regra no alcance do teste, que
+       reprovou na hora. (O comentário não escreve a declaração antiga
+       por extenso de propósito: o teste varre o arquivo como TEXTO, e
+       citá-la aqui o faria reprovar a própria explicação. Já aconteceu
+       neste commit, com outra regra.)
+
+       E ele estava certo: branco sobre o `--red` do tema ESCURO
+       (#FF5A47) dá 3.09, abaixo do mínimo de 4.5. Com o token, a tinta
+       escura do tema escuro dá 5.94, e no tema claro o token continua
+       sendo branco — nada muda lá. É o mesmo conserto que o token
+       existe para carregar, e que 27 regras já usavam. */
+    color: var(--sobre-acento);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 5px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  /* A etiqueta alternada. Ela existe para os cartões não ficarem todos com
+     a mesma marca no mesmo canto — o que varia é o LADO e a inclinação, não
+     mais a cor. A cor era `--green`, e verde neste app quer dizer status
+     ("Lendo", "Finalizado"): num cartão de sequência de leitura ou de
+     favoritos ele não significava nada e ainda destoava do laranja que o
+     resto da página usa. Por isso a classe se chama `alt` e não `verde`. */
+  .perfil-handle.alt { transform: rotate(2.5deg); left: auto; right: 20px; }
+
   /* ---------- o cartão de apoio ----------
      Discreto de propósito: fundo de papel em vez do `--surface` cheio,
      e sem a sombra dura dos outros. Pedir dinheiro no meio da tela é o
@@ -5389,7 +6493,7 @@
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: var(--ink);
-    text-shadow: 2px 2px 0 var(--red);
+    text-shadow: var(--sombra-titulo, 2px 2px 0 var(--acento));
   }
   .perfil-empty {
     border: 2px dashed rgba(var(--ink-rgb), 0.3);
@@ -5424,19 +6528,26 @@
   }
   /* A cor diz o tipo sem gastar palavra. Terminar é o evento mais raro do
      app e ganha o laranja; a releitura pega o dourado, como no diário. */
-  .feed-post.finalizou { border-color: var(--red); box-shadow: 3px 3px 0 var(--red); }
+  .feed-post.finalizou { border-color: var(--acento); box-shadow: 3px 3px 0 var(--acento); }
   .feed-post.releu { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
 
-  .feed-acao.on { color: var(--red); }
-  /* Vermelho já é "curtido" — repostado usa verde, a mesma cor que o
-     resto do app usa para "concluído/positivo" (ver .chip.on.c-finalizado). */
-  .feed-acao-repost.on { color: var(--green); }
+  .feed-acao.on { color: var(--acento); }
+  /* Havia aqui um `.feed-acao-repost.on` em verde — vermelho já é
+     "curtido", e repostado pegava a cor de "concluído/positivo". Saiu
+     com o botão: o feed não carrega mais `repostou` (ver
+     `TIPOS_DO_FEED` no lib/feed.js), e uma regra órfã no index.css pesa
+     para TODO MUNDO, inclusive para quem nunca abre o social. */
 
   @media (max-width: 559px) {
     .desktop-only { display: none !important; }
     .mobile-only { display: block; }
   }
-  .backup-row { display: flex; gap: 8px; }
+  /* `wrap` porque os dois botões ("Exportar estante" / "Importar estante")
+     medem 176px cada de min-content: a 320 e 360px eles não cabem lado a
+     lado e, sem quebra, a fileira transbordava 46px para fora da tela —
+     medido no Chromium, com a rolagem horizontal aparecendo na aba
+     inteira. A 412px os dois continuam na mesma linha. */
+  .backup-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .backup-row .btn-fetch { flex: 1; }
 
   /* ---------- o que não entrou na importação ---------- */
@@ -5612,7 +6723,7 @@
       margin-left: -13px;
       width: 26px;
       height: 3px;
-      background: var(--red);
+      background: var(--acento);
       border-radius: 0 0 3px 3px;
     }
     /* Com o rótulo de volta, o ícone devolve os 2px que tinha ganhado
@@ -5638,7 +6749,7 @@
     .bnav-dot {
       position: absolute; top: 4px; right: 50%; margin-right: -18px;
       width: 8px; height: 8px; border-radius: 50%;
-      background: var(--red); display: none;
+      background: var(--acento); display: none;
     }
     .bnav-dot.on { display: block; }
     /* com a seleção ativa, o + sai da frente */
@@ -5769,6 +6880,9 @@
     .masthead h1 { font-size: clamp(1.6rem, 8.5vw, 2.1rem); }
     .tab { padding: 7px 9px; font-size: 11px; gap: 5px; }
     .tab .count { font-size: 10px; padding: 1px 5px; }
+    /* Amigos, Trilha e Ranking numa linha só (ver o bloco de 559px): aqui
+       o ícone sai, e o rótulo segue dizendo o que cada aba é. */
+    .tabs-social-row .tab svg { display: none; }
     .card { padding: 11px 11px 9px 19px; }
     .cover { width: 50px; height: 72px; }
     .card-title { font-size: 1.05rem; }
@@ -5865,22 +6979,34 @@
      cima): a entrada de um campo que não existia, e não decoração do
      campo em uso. Foco animado, rótulo flutuante e borda que pulsa
      continuam fora — eles competem com o que a pessoa está digitando. */
-  #apresentacao-view { --apres-passo: 50ms; }
+  /* 40ms e não 50: a escada ganhou dois degraus (o bordão no zero e a
+     tagline no um), e o tempo total não podia mudar — cinco degraus de
+     40 são os mesmos 200ms que quatro de 50. */
+  #apresentacao-view { --apres-passo: 40ms; }
   @keyframes apres-entra {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: none; }
   }
+  .apresenta-bordao,
   .apresenta-tagline,
   .apresenta-sub,
   .apresenta-portas,
   .apresenta-exemplo,
-  .apresenta-destaques {
+  .apresenta-grupo,
+  .apresenta-destaques,
+  .apresenta-fecho {
     animation: apres-entra var(--dur-media) var(--ease) both;
   }
-  .apresenta-sub { animation-delay: calc(var(--apres-passo) * 1); }
-  .apresenta-portas { animation-delay: calc(var(--apres-passo) * 2); }
-  .apresenta-exemplo { animation-delay: calc(var(--apres-passo) * 3); }
-  .apresenta-destaques { animation-delay: calc(var(--apres-passo) * 4); }
+  .apresenta-tagline { animation-delay: calc(var(--apres-passo) * 1); }
+  .apresenta-sub { animation-delay: calc(var(--apres-passo) * 2); }
+  .apresenta-portas { animation-delay: calc(var(--apres-passo) * 3); }
+  .apresenta-exemplo { animation-delay: calc(var(--apres-passo) * 4); }
+  /* O título do grupo, os seis e o fechamento entram no mesmo degrau:
+     são o resto da página, abaixo da dobra, e um sexto tempo só para o
+     rodapé seria movimento que ninguém vê nascer. */
+  .apresenta-grupo { animation-delay: calc(var(--apres-passo) * 5); }
+  .apresenta-destaques { animation-delay: calc(var(--apres-passo) * 5); }
+  .apresenta-fecho { animation-delay: calc(var(--apres-passo) * 5); }
   .apresenta-wrap {
     max-width: var(--apres-larg);
     margin: 0 auto;
@@ -5900,11 +7026,43 @@
     max-width: 560px;
     margin: 0 auto;
   }
+  /* ---------- o bordão é o maior texto da tela ----------
+     Caixa alta pelo CSS, sobre a frase acentuada (ver BORDAO em
+     lib/apresentacao.js), e `text-wrap: balance` para as linhas ficarem
+     parelhas em vez de uma comprida e uma com uma palavra. O `clamp`
+     foi medido no Chromium com a fonte de impacto:
+
+       320px    35,2px   2 linhas ("VOCÊ ESQUECE," / "ESTANTY NÃO.")
+       360px    39,6px   2 linhas
+       412px    45,3px   2 linhas
+       768px    48px     1 linha, no miolo de 560px
+       1440px   60,8px   2 linhas, na coluna da esquerda (bloco do PC)
+
+     O teto de 3 linhas a 320px que o pedido fixou fica com folga, e
+     nenhuma palavra é cortada: a maior, "ESQUECE,", mede 117px a 35,2px
+     numa linha de 300. */
+  .apresenta-bordao {
+    margin: 0 0 12px;
+    font-size: clamp(2.2rem, 11vw, 3rem);
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-wrap: balance;
+  }
+  /* O único acento da frase: a última palavra em vermelho. É um `span`
+     dentro do `h2`, montado a partir do próprio BORDAO (ver
+     Apresentacao.jsx) — o leitor de tela lê a frase inteira. Sobre o
+     papel claro e o escuro o `--red` do app passa de 4,5:1 nos dois. */
+  .apresenta-bordao-acento { color: var(--acento); }
+  /* A tagline desceu de título a explicação: menor que o bordão, maior
+     que o subtítulo, e em peso 700 para ler como frase, não como
+     manchete. */
   .apresenta-tagline {
-    margin: 0 0 10px;
-    font-size: clamp(1.3rem, 5.5vw, 1.7rem);
-    font-weight: 800;
-    line-height: 1.25;
+    margin: 0 0 8px;
+    font-size: clamp(1.05rem, 4.2vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
   }
   .apresenta-sub {
     margin: 0 0 22px;
@@ -5953,18 +7111,46 @@
      `inert` no JSX, que cobre o ponteiro, o teclado e o leitor de tela
      de uma vez. Havia um `pointer-events: none` neste bloco cobrindo só
      o primeiro dos três; a medição está no VitrineEntrada.jsx. */
+  /* O invólucro é a legenda mais os cards, numa coluna; quem reparte os
+     cards em dois é `.apresenta-cards`, logo abaixo — a legenda fica fora
+     do bloco inerte (ver Apresentacao.jsx) e por isso não pode ser um
+     item da mesma grade que os cards. */
   .apresenta-exemplo {
     margin: 26px 0 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .apresenta-legenda {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+  }
+  .apresenta-cards {
     display: grid;
     grid-template-columns: 1fr;
     gap: 12px;
   }
   @media (min-width: 720px) {
-    .apresenta-exemplo { grid-template-columns: 1fr 1fr; }
+    .apresenta-cards { grid-template-columns: 1fr 1fr; }
+  }
+  /* ---------- o título do grupo dos seis ----------
+     Um `h3` de verdade (ver Apresentacao.jsx), com a voz dos rótulos de
+     grupo do app: caixa alta, apagado, pequeno. Ele não disputa com o
+     bordão — é o nome de uma lista, não uma segunda manchete. */
+  .apresenta-grupo {
+    margin: 30px 0 12px;
+    font-size: 12.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
   }
   .apresenta-destaques {
     list-style: none;
-    margin: 28px 0 0;
+    margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: 1fr;
@@ -6022,9 +7208,10 @@
   .apresenta-emo svg { width: 100%; height: 100%; }
   .apresenta-txt { display: flex; flex-direction: column; gap: 3px; }
   .apresenta-nome {
-    /* `<h3>` desde o E10 (ver Apresentacao.jsx): sem isto ele traz a
-       margem e o corpo do navegador, e a coluna do destaque abre um vão
-       de 18px que o `gap: 3px` do `.apresenta-txt` já resolvia. */
+    /* Título de verdade desde o E10 — `<h3>` então, `<h4>` desde que o
+       grupo ganhou o próprio `h3` (ver Apresentacao.jsx). Sem isto ele
+       traz a margem e o corpo do navegador, e a coluna do destaque abre
+       um vão de 18px que o `gap: 3px` do `.apresenta-txt` já resolvia. */
     margin: 0;
     font-size: 12.5px;
     font-weight: 800;
@@ -6036,6 +7223,36 @@
     font-size: 12.5px;
     color: var(--muted);
     line-height: 1.35;
+  }
+  /* ---------- o fechamento ----------
+     Quem rolou até o fim leu tudo e ainda não decidiu; voltar ao topo
+     para achar o botão é o clique que este bloco poupa. O bordão volta
+     menor (é lembrança, não manchete) e só a porta principal repete —
+     a saída lateral está no alto, para quem já sabe que tem conta. A
+     régua tracejada é a mesma `.divider` do app, escrita como borda para
+     não precisar de um elemento a mais. */
+  .apresenta-fecho {
+    margin: 36px 0 0;
+    padding-top: 28px;
+    border-top: 2px dashed rgba(var(--ink-rgb), 0.25);
+    text-align: center;
+  }
+  .apresenta-fecho-bordao {
+    margin: 0 0 14px;
+    font-size: clamp(1.4rem, 6.5vw, 1.8rem);
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-wrap: balance;
+  }
+  .apresenta-fecho .btn-primary {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    margin: 0 auto;
+    font-size: 1.05rem;
+    padding-top: 13px;
+    padding-bottom: 13px;
   }
   /* ---------- no PC a apresentação tem duas regiões ---------- */
   /* Medido antes: a apresentação inteira ocupava 648px de tinta no meio
@@ -6134,7 +7351,8 @@
        resto e 1.7rem basta; aqui ela é a coluna inteira da esquerda, e no
        tamanho de antes ficava menor que o título de um card ao lado —
        o que punha o exemplo gritando mais alto que a promessa. */
-    .apresenta-tagline { font-size: 2.55rem; margin-bottom: 16px; }
+    .apresenta-bordao { font-size: 3.2rem; margin-bottom: 14px; }
+    .apresenta-tagline { font-size: 1.25rem; margin-bottom: 10px; }
     .apresenta-sub { font-size: 15px; margin-bottom: 26px; }
     .apresenta-hero .btn-primary { margin: 0; }
     /* `flex-start` e não `stretch`: esticado, o botão principal continuava
@@ -6150,10 +7368,18 @@
       grid-row: 1;
       grid-template-columns: 1fr;
       margin: 0;
-      gap: 16px;
+      gap: 12px;
     }
-    /* A faixa larga: os destaques atravessam as duas colunas. */
+    /* Os dois cards voltam a empilhar dentro do invólucro (a regra de
+       720px os punha lado a lado): numa coluna de meia tela dois cards
+       na mesma linha dariam ~230px cada. */
+    .apresenta-cards { grid-template-columns: 1fr; gap: 16px; }
+    .apresenta-legenda { text-align: left; }
+    /* A faixa larga: o título do grupo, os destaques e o fechamento
+       atravessam as duas colunas. */
+    .apresenta-grupo { grid-column: 1 / -1; }
     .apresenta-destaques { grid-column: 1 / -1; }
+    .apresenta-fecho { grid-column: 1 / -1; }
   }
   /* A mesma escada do `.container`, para o card de exemplo aparecer na
      largura em que o app de verdade desenha um card naquele monitor. */
@@ -6198,7 +7424,7 @@
        continua sendo — só sobe junto com a coluna. Acima disto a
        sub-linha ficaria comprida demais para o corpo de 15px. */
     .apresenta-hero { max-width: 620px; }
-    .apresenta-tagline { font-size: 3rem; }
+    .apresenta-bordao { font-size: 3.8rem; }
   }
 
   /* ---------- a segunda porta não é um erro ---------- */
@@ -6345,7 +7571,7 @@
     /* A sombra vermelha é a mesma do `.perfil-section-title`: o título
        de bloco já tinha uma voz neste app, e inventar outra faria as
        duas conviverem na mesma tela até alguém trocar as 12 chamadas. */
-    text-shadow: 2px 2px 0 var(--red);
+    text-shadow: var(--sombra-titulo, 2px 2px 0 var(--acento));
   }
   .cab-secao-sub {
     margin: 4px 0 0;
@@ -6447,7 +7673,7 @@
     background: var(--linha);
   }
   .seg-item.on .seg-conta { background: rgba(var(--paper-rgb), 0.22); }
-  .seg-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .seg-item:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
   /* ---------- card editorial ---------- */
   /* Duas linhas e uma ação sobre a arte. A altura é do CARTÃO e não da
@@ -6501,7 +7727,7 @@
     margin-top: 14px;
     border: 2.5px solid var(--ink);
     border-radius: 8px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     font: inherit;
     font-weight: 800;
@@ -6640,7 +7866,7 @@
     width: 100%;
     border: 2.5px solid var(--ink);
     border-radius: 8px;
-    background: var(--red);
+    background: var(--acento);
     color: var(--sobre-acento);
     font: inherit;
     font-weight: 800;
@@ -6869,7 +8095,6 @@
   }
   .ctx-streak .chama { display: inline-flex; color: rgba(var(--ink-rgb), 0.4); }
   .ctx-streak .chama svg { width: 18px; height: 18px; }
-  .ctx-streak .chama.aceso { color: var(--red); }
 
   /* ================================================================
      A faixa do meio: 560 a 1199px
@@ -7086,4 +8311,205 @@
     font-size: 1.5rem;
     line-height: 1;
     color: rgba(var(--ink-rgb), 0.45);
+  }
+
+  /* ---------- as insígnias, ao lado do nome ----------
+     Emoji, e não texto: o selo do título já é a palavra, e duas palavras
+     ao lado de um nome num card de feed a 320px não cabem. Emoji cabe
+     onde o texto não cabe, e é por isso que elas são o que aparece em
+     TODO card, enquanto o título aparece num.
+
+     O `line-height: 1` é o que impede a fileira de esticar a linha do
+     nome: sem ele, um emoji com altura própria empurra o baseline e o
+     card inteiro cresce 2px — vezes vinte cards, é meia tela. */
+  .selo-insignias {
+    display: inline-flex;
+    align-items: center;
+    /* 5px, e não 3: a ficha tem sombra de 2px, e com o vão menor a
+       sombra de uma encosta na borda da seguinte — as três leem como uma
+       tira só em vez de três coisas. */
+    gap: 5px;
+    line-height: 1;
+    /* Não encolhe junto com o nome: elas são pequenas e o nome tem
+       reticências. Encolher as duas coisas deixaria as duas ilegíveis. */
+    flex: 0 0 auto;
+  }
+
+  /* ---------- por que cada uma é uma FICHA, e não um emoji solto ----------
+     A primeira versão era o emoji cru, a 13px. Na foto do perfil ele
+     virou um ponto colorido ao lado de um selo com contorno de tinta e
+     sombra dura — e o dono disse o que a foto mostrava: "parecem
+     pequenas e sem graça".
+
+     O problema não era o tamanho: era não pertencer. Neste app tudo que
+     é conquista tem moldura — o selo do título, os chips de status, as
+     alças dos módulos. Um emoji sem contorno lê como sujeira na tela, e
+     não como coisa que se ganhou.
+
+     ---------- e a segunda versão ainda não pertencia ----------
+     Ela ganhou contorno, mas com sombra de TINTA sobre fundo de
+     superfície — e isso não é nenhuma das duas convenções desta base:
+
+       preenchido de acento  ->  sombra de tinta   (.selo-titulo)
+       preenchido de fundo   ->  sombra de ACENTO  (.perfil-badge-membro)
+
+     Branco com sombra de tinta era uma terceira espécie, que não existe
+     em lugar nenhum. A receita agora é a do `.perfil-badge-membro`, que
+     por acaso é a caixinha "LEITOR desde" logo abaixo dela no mesmo
+     cartão: mesmo raio, mesma borda, mesma sombra de acento, mesma
+     inclinação de 1 grau.
+
+     E fundo de superfície, e não acento, de propósito: ao lado de um
+     `.selo-titulo` que já é acento cheio, mais três quadrados de acento
+     viram uma mancha roxa de quatro peças. A sombra é o que as liga à
+     cor da pessoa. */
+  .selo-insignia {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    line-height: 1;
+    /* O traçado herda a cor do texto, e é isso que o faz funcionar nos
+       dois temas sem regra extra — o contrato dos ícones desta base. */
+    color: var(--ink);
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 2px 2px 0 var(--acento);
+    transform: rotate(-1deg);
+    /* O emoji é desenho, e desenho não se seleciona junto com o nome
+       quando alguém copia a linha para mandar a outra pessoa. */
+    user-select: none;
+  }
+
+  /* Alternadas: a segunda inclina para o outro lado, e a terceira volta.
+     Três fichas na mesma inclinação viram um bloco; alternadas, leem
+     como três coisas. É o mesmo recurso das alças dos módulos, e o mesmo
+     grau que elas usam. */
+  .selo-insignia:nth-child(2n) {
+    transform: rotate(1deg);
+  }
+
+  /* ---------- o SVG não tem tamanho próprio ----------
+     O `IconesConquista.jsx` desenha em `viewBox="0 0 24 24"` sem
+     `width`/`height`, de propósito: quem usa escolhe. Sem esta regra o
+     navegador aplica o padrão de 300x150 e a ficha vira uma tira
+     atravessando a tela. */
+  .selo-insignia svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ---------- na aba Social elas encolhem ----------
+     Ali a fileira fica ao lado de um nome pequeno, dentro de um card que
+     já tem avatar, horário e menu. A ficha continua (é ela que faz a
+     insígnia pertencer), mas no tamanho do lugar. */
+  .feed-post-nome ~ .selo-insignias .selo-insignia,
+  .feed-comentario-nome ~ .selo-insignias .selo-insignia,
+  .sugestao-nome ~ .selo-insignias .selo-insignia,
+  .rank-nome ~ .selo-insignias .selo-insignia,
+  .con-nome ~ .selo-insignias .selo-insignia {
+    width: 19px;
+    height: 19px;
+    font-size: 10.5px;
+    border-width: 1.5px;
+    border-radius: 5px;
+    box-shadow: 1.5px 1.5px 0 var(--acento);
+  }
+  .feed-post-nome ~ .selo-insignias .selo-insignia svg,
+  .feed-comentario-nome ~ .selo-insignias .selo-insignia svg,
+  .sugestao-nome ~ .selo-insignias .selo-insignia svg,
+  .rank-nome ~ .selo-insignias .selo-insignia svg,
+  .con-nome ~ .selo-insignias .selo-insignia svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  /* No cabeçalho do perfil elas dividem a linha com o selo do título, e
+     ali podem ser maiores: é a tela em que a pessoa foi VER o perfil.
+     O 28 não é arbitrário — é a altura do `.selo-titulo` ao lado
+     (10px de texto + 4px de padding em cima e embaixo + 2px de borda),
+     e é o que faz as duas peças assentarem na mesma linha de base. */
+  .nome-com-selo.empilhado .selo-insignia {
+    width: 28px;
+    height: 28px;
+  }
+  .nome-com-selo.empilhado .selo-insignia svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* ---------- a terceira e a segunda somem em tela estreita ----------
+     Cortadas, e não encolhidas: emoji menor vira mancha colorida, que é
+     pior que emoji nenhum. Uma insígnia continua dizendo "esta pessoa
+     tem insígnias", e quem quiser ver as outras abre o perfil.
+
+     O corte é por CSS e não por JavaScript de propósito: a largura muda
+     quando alguém gira o telefone, e uma lista cortada na renderização
+     ficaria com o número da orientação anterior até redesenhar. */
+  @media (max-width: 380px) {
+    .selo-insignia.so-em-tela-larga {
+      display: none;
+    }
+  }
+
+  /* ---------- o selo do status ----------
+     A terceira peça ao lado do nome, depois do título e das insígnias. E
+     a mais discreta das três de propósito: o título é o que a pessoa
+     ganhou, as insígnias são o que ela escolheu mostrar, o status é o
+     que ela está fazendo hoje — some sozinho e não merece o mesmo peso.
+
+     Por isso: sem contorno de tinta e sem sombra. É texto, com um fundo
+     de leve, na família do `.label-hint`. Dar a ele a mesma ficha das
+     insígnias faria três coisas com o mesmo peso ao lado de um nome, e
+     nenhuma se destacaria. */
+  .selo-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    /* ---------- família e caixa declaradas, e não herdadas ----------
+       Mesmo motivo do `.selo-titulo` logo acima: este selo aparece
+       dentro de elementos `.display` (o nome no Hero) e dentro de texto
+       comum (o feed). Herdando, a mesma frase sairia em Anton num lugar
+       e em Archivo no outro.
+
+       E a CAIXA importa mais aqui que no título: o selo é um rótulo e
+       fica bem em caixa alta; o status é uma FRASE que a pessoa
+       escreveu. "MARATONANDO VINLAND SAGA ATÉ ACABAR" grita, e a foto
+       mostrou. */
+    font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    text-transform: none;
+    letter-spacing: 0;
+    max-width: 100%;
+    min-width: 0;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(var(--ink-rgb), 0.06);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.2;
+  }
+
+  .selo-status-emo {
+    font-size: 12.5px;
+    line-height: 1;
+    flex: 0 0 auto;
+  }
+
+  /* Cede espaço antes do nome: o nome é quem a pessoa É, o status é o
+     que ela está fazendo. Em 360px o texto some com reticências e o
+     `title` o devolve inteiro. */
+  .selo-status-txt {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* No feed sobra o emoji e o fundo sai: numa fileira que já tem avatar,
+     nome, selo, insígnias e horário, mais uma pílula vira ruído. */
+  .selo-status.so-emoji {
+    padding: 0;
+    background: none;
   }

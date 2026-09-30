@@ -35,10 +35,41 @@ export async function cadastrar(email, senha, displayName, username) {
   const { data, error } = await sb.auth.signUp({
     email,
     password: senha,
-    options: { data: { display_name: displayName, ...(username ? { username } : {}) } },
+    options: {
+      data: { display_name: displayName, ...(username ? { username } : {}) },
+      emailRedirectTo: voltaParaOApp(),
+    },
   });
   if (error) throw error;
   return data;
+}
+
+// ---------- o link do e-mail volta para ONDE a pessoa estava ----------
+// O mesmo endereço que a recuperação de senha já usava. Sem ele, o link
+// de confirmação cai no "Site URL" do painel — que é o domínio de
+// produção, mesmo para quem se cadastrou numa prévia. O endereço tem de
+// estar na lista "Redirect URLs" do painel; se não estiver, o Supabase
+// volta para o "Site URL", que é o comportamento de antes.
+const voltaParaOApp = () => window.location.origin + window.location.pathname;
+
+// ---------- "não recebi o e-mail de confirmação" ----------
+// Com "Confirm email" ligado no painel, quem tenta entrar antes de clicar
+// no link recebe `email_not_confirmed` — e, sem isto, não tinha como
+// pedir outro: o link expira, cai no spam, a pessoa apaga sem querer.
+//
+// O Supabase limita o reenvio por endereço e responde com o tempo de
+// espera ("you can only request this after 47 seconds"), que o
+// `mensagemDeAuth` já traduz. Para endereço sem conta ele responde
+// igual, de propósito: dizer "esse e-mail não existe" seria entregar a
+// lista de quem tem conta.
+/** @param {string} email */
+export async function reenviarConfirmacao(email) {
+  const { error } = await sb.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: voltaParaOApp() },
+  });
+  if (error) throw error;
 }
 
 export async function logout() {
@@ -48,14 +79,22 @@ export async function logout() {
   // — tema, modo de visualização, ordenação — continuam.
   limparCache();
   limparDadosDaConta();
-  const { error } = await sb.auth.signOut();
+  // ---------- `local`, escrito: o padrão do Supabase é `global` ----------
+  // `signOut()` sem escopo encerra TODAS as sessões da conta. O app
+  // sempre quis sair só deste aparelho (derrubar os outros é o botão
+  // próprio, `sairDosOutrosAparelhos`), mas sem o escopo escrito cada
+  // "Sair" derrubava os outros. Em 24/09 o dono saiu da conta no
+  // computador às 16:50 e, à tarde, o celular teve de entrar de novo e
+  // abriu sem a estante guardada. `local` ainda revoga no servidor a
+  // sessão deste aparelho.
+  const { error } = await sb.auth.signOut({ scope: "local" });
   if (error) throw error;
 }
 
 /** @param {string} email */
 export async function recuperarSenha(email) {
   const { error } = await sb.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + window.location.pathname,
+    redirectTo: voltaParaOApp(),
   });
   if (error) throw error;
 }

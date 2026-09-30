@@ -4,6 +4,10 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 // Serviços trocados por dublês: este teste verifica a INTERFACE (dados
 // reais vindos do estado global), não a rede.
 vi.mock("../../../services/socialService", () => ({
+  // A `MaratonaCard` do Perfil pergunta por ela. O dublê tem de ter a
+  // mesma superfície do módulo: uma chave a menos aqui não é "não
+  // usada", é `undefined()` derrubando a árvore inteira.
+  estatisticasDe: vi.fn(async () => null),
   outroLado: (amizade, meuId) => (amizade.de === meuId ? amizade.para : amizade.de),
   listarAmizades: vi.fn(async () => []),
   listarGrupos: vi.fn(async () => ({ grupos: [], membros: {} })),
@@ -52,6 +56,7 @@ describe("Perfil (seção própria)", () => {
       naoLidas: [],
       secao: "perfil",
       abaPerfil: "perfil",
+      painelConfig: null,
       carregando: false,
     });
   });
@@ -70,20 +75,38 @@ describe("Perfil (seção própria)", () => {
     expect(grade.querySelector('[title="Editar Solo Leveling"]')).toBeTruthy();
   });
 
+  // A aba Configurações abre no ÍNDICE (seis categorias); o formulário
+  // da conta fica um toque abaixo, em "Sua conta".
   it("troca para a aba Configurações e mostra o formulário da conta", () => {
     render(<Perfil />);
     fireEvent.click(screen.getByRole("tab", { name: "Configurações" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sua conta" }));
     expect(screen.getByLabelText("Nome de usuário")).toBeTruthy();
     expect(screen.getByLabelText("E-mail da conta")).toBeTruthy();
   });
 
   it("um atalho externo consegue abrir Configurações diretamente", () => {
-    useStore.setState({ abaPerfil: "config" });
+    useStore.setState({ abaPerfil: "config", painelConfig: "conta" });
     render(<Perfil />);
     expect(screen.getByRole("tab", { name: "Configurações" }).getAttribute("aria-selected")).toBe(
       "true"
     );
     expect(screen.getByLabelText("Nome de usuário")).toBeTruthy();
+  });
+
+  it("deixa a organização só em Configurações › Aparência e esconde a retrospectiva", () => {
+    useStore.setState({ ordemModulosAberta: false });
+    render(<Perfil />);
+
+    expect(screen.queryByRole("button", { name: /Retrospectiva de/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Arrumar o perfil" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Configurações" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aparência" }));
+    const organizar = screen.getByRole("button", { name: "Arrumar o perfil" });
+    fireEvent.click(organizar);
+
+    expect(useStore.getState().ordemModulosAberta).toBe(true);
   });
 
   // ---------- as três famílias, do lado do DOM ----------

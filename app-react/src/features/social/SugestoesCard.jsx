@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
+import NomeComSelo from "../../components/NomeComSelo";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import "./social.css";
+import Avatar from "../../components/Avatar";
+import { insigniasGuardadas } from "../../lib/insignias";
 
 // ---------- Gente com gosto parecido ----------
 // Até aqui, o único jeito de achar alguém no app era digitar o @nick de
@@ -17,7 +21,9 @@ import "./social.css";
 export default function SugestoesCard() {
   const seguindo = useStore((s) => s.seguindo);
   const alternarSeguir = useStore((s) => s.alternarSeguir);
-  const abrirPerfilAmigo = useStore((s) => s.abrirPerfilAmigo);
+  const abrirMiniPerfil = useStore((s) => s.abrirMiniPerfil);
+  const nomes = useStore((s) => s.nomes);
+  const garantirPerfisDe = useStore((s) => s.garantirPerfisDe);
 
   // `null` é "ainda não perguntei". O cartão só existe com resposta E
   // com gente dentro — ver o comentário do `if` mais abaixo.
@@ -30,6 +36,15 @@ export default function SugestoesCard() {
       vivo = false;
     };
   }, []);
+
+  // ---------- o selo não vem da função, vem do perfil ----------
+  // A `sugestoes_de_perfil` devolve nome e avatar, e é melhor que
+  // continue assim — ver o porquê em `garantirPerfisDe`. Uma consulta
+  // para os dez, e enquanto ela não volta o cartão desenha sem selo,
+  // que é o mesmo que ele desenha para quem não escolheu título.
+  useEffect(() => {
+    if (gente && gente.length) garantirPerfisDe(gente.map((p) => p.user_id));
+  }, [gente, garantirPerfisDe]);
 
   // ---------- cartão vazio some, e não explica ----------
   // Enquanto o catálogo estiver vazio (`obras.midia_id` nulo em quase
@@ -47,23 +62,39 @@ export default function SugestoesCard() {
         const nome = p.display_name || "Leitor";
         const exemplos = (p.exemplos || []).filter(Boolean);
         const jaSigo = seguindo instanceof Set && seguindo.has(p.user_id);
+        const info = nomes[p.user_id] || {};
+        const cor = info.cor || null;
 
         return (
-          <div className="sugestao-item" key={p.user_id}>
+          <div
+            className={`sugestao-item ${classeDeAcento(cor)}`}
+            style={estiloDeAcento(cor)}
+            key={p.user_id}
+          >
             <button
               type="button"
               className="sugestao-quem"
-              onClick={() => abrirPerfilAmigo(p.user_id, nome)}
+              // Mini-perfil, e não o perfil inteiro (Etapa 9): a
+              // pergunta de quem olha uma sugestão é "quem é essa
+              // pessoa?", e ela tem de caber sem sair da lista — senão
+              // conferir três sugestões custa três viagens.
+              onClick={(e) => abrirMiniPerfil(p.user_id, nome, e.currentTarget)}
             >
-              <span className="sugestao-avatar" aria-hidden="true">
-                {p.avatar_url ? (
-                  <img src={p.avatar_url} alt="" />
-                ) : (
-                  <span>{nome.slice(0, 1).toUpperCase()}</span>
-                )}
-              </span>
+              <Avatar
+                classe="sugestao-avatar"
+                url={p.avatar_url}
+                nome={nome}
+                moldura={info.moldura}
+                corMoldura={info.molduraCor}
+                cor={cor}
+              />
               <span className="sugestao-texto">
-                <strong>{nome}</strong>
+                <NomeComSelo
+                  nome={nome}
+                  titulo={info.titulo || null}
+                  insignias={insigniasGuardadas(info.insignias)}
+                  classeNome="sugestao-nome"
+                />
                 {/* O número é o que a função contou, e a frase diz
                     exatamente isso. "Talvez você conheça" seria um
                     palpite que ninguém fez. */}

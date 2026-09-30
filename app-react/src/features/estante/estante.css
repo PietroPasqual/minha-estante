@@ -126,7 +126,7 @@
     border-radius: 8px;
     min-width: 0;
   }
-  .search:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(226,59,46,0.15); }
+  .search:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(var(--acento-rgb), 0.15); }
   .search::placeholder { color: rgba(var(--ink-rgb), 0.55); }
   .subbar {
     display: flex;
@@ -181,7 +181,7 @@
   .stats-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
   .chip-tipo svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
   .lc-tipo svg { width: 16px; height: 16px; display: block; color: var(--muted); }
-  .meta-titulo svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--red); }
+  .meta-titulo svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--acento); }
   .meta-editar svg { width: 14px; height: 14px; vertical-align: middle; }
   @media (hover: hover) {
     .stats-btn:hover { box-shadow: 2px 2px 0 var(--ink); }
@@ -344,7 +344,7 @@
      A diferença entre andando e batida não é só de cor: o rodapé troca
      a cobrança pelo troféu, então quem não separa vermelho de verde
      continua sabendo. */
-  .meta-progresso { font-size: 13px; font-weight: 800; color: var(--red); }
+  .meta-progresso { font-size: 13px; font-weight: 800; color: var(--acento); }
   /* Filho DIRETO: é o modo edição, em que o número troca de lugar com o
      botão e passa a ser ele quem encosta na direita. Dentro do
      `.meta-editar` o empurrão é do botão, não do número. */
@@ -382,7 +382,7 @@
   }
   .meta-fill {
     height: 100%; width: 0%;
-    background: var(--red);
+    background: var(--acento);
     border-radius: 999px;
     /* ---------- a segunda exceção do app, e por quê ----------
        Ela anima `width`, que o limite do redesenho não permite, e leva
@@ -557,7 +557,7 @@
     .lc-head > .lc-ord:nth-child(4) { text-align: center; }
     .lc-head > .lc-ord:nth-child(5),
     .lc-head > .lc-ord:nth-child(6) { text-align: right; }
-    .lc-ord:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .lc-ord:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
   }
   @media (hover: hover) and (min-width: 1200px) {
     .lc-ord:hover { color: var(--ink); }
@@ -827,7 +827,7 @@
     background: rgba(var(--paper-rgb), 0.55);
     overflow: hidden;
   }
-  .tile-prog div { height: 100%; background: var(--red); }
+  .tile-prog div { height: 100%; background: var(--acento); }
   /* ---------- pastas ---------- */
   .pasta {
     background: var(--surface);
@@ -1175,15 +1175,58 @@
   .capa-controles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
   .capa-ou { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; text-align: center; letter-spacing: 1px; }
   .btn-capa-limpar {
-    border: 2px solid var(--red);
+    border: 2px solid var(--acento);
     border-radius: 8px;
     background: var(--surface);
-    color: var(--red);
+    color: var(--acento);
     font-size: 12px;
     font-weight: 800;
     padding: 8px;
     cursor: pointer;
   }
+  /* ---------- o botão que apaga o formulário inteiro ----------
+     Discreto de propósito: ele é a saída de quem encontrou a tela já
+     preenchida, não um dos caminhos do cadastro. A borda tracejada é a
+     mesma do `.btn-more` logo acima na tela — as duas dizem "isto é
+     conversa sobre o formulário", e não um campo dele.
+
+     Vermelho só no toque/hover: a cor de apagar não precisa estar acesa
+     o tempo todo num botão logo abaixo do título.
+
+     ---------- e a fileira inteira, não meia ----------
+     Ele nasceu encostado à direita, com metade da largura vazia ao lado.
+     Na captura do dono isso lia como um selo pendurado no canto do
+     título, e não como um botão da tela — o buraco à esquerda era maior
+     que o próprio alvo. Cheio, ele fica igual ao `.btn-more` que abre
+     "Mais detalhes": mesma caixa tracejada, mesma medida, e o formulário
+     passa a ter uma gramática só para as duas linhas que falam SOBRE o
+     formulário em vez de serem campos dele. */
+  .form-limpar { margin: -8px 0 16px; }
+  .btn-limpar {
+    width: 100%;
+    /* 44px como o `.btn-fetch` logo abaixo na tela, e não a altura que o
+       texto pedia: o app é usado no celular, e um botão de 36px ali é o
+       "espremido" que o bloco de alvos de toque existe para evitar. Em
+       altura fixa ele também não depende da ordem entre este arquivo e
+       o bloco `pointer: coarse`, que vem ANTES daqui. */
+    min-height: 44px;
+    border: 2px dashed rgba(var(--ink-rgb), 0.4);
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    font-weight: 800;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 0 12px;
+    cursor: pointer;
+    transition: border-color var(--dur-curta), color var(--dur-curta);
+  }
+  @media (hover: hover) { .btn-limpar:hover { border-color: var(--acento); color: var(--acento); } }
+  .btn-limpar:active { transform: translate(1px, 1px); }
+  /* Sem nada para limpar ele continua na tela, apagado: sumir e voltar
+     mexeria o título de lugar a cada tecla digitada. */
+  .btn-limpar:disabled { opacity: 0.45; cursor: default; }
   .chip-tipo { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 11.5px; padding: 11px 6px; text-align: center; }
   @media (max-width: 559px) {
     .toolbar { position: static; }
@@ -1369,3 +1412,28 @@
      a meta "0 / 30" e uma dica sobre pastas em cima do convite. */
   .estante-convite { margin-top: 24px; min-height: 240px; }
   .estante-vazia { margin-top: 24px; }
+
+  /* ---------- a marca "mostrar no perfil", no formulário da obra ----------
+     Colada embaixo do campo de Anotações, porque publicar é um ato sobre
+     ESTE texto — a decisão fica onde a pessoa está lendo o que escreveu.
+
+     `align-items: flex-start` porque a explicação quebra em duas linhas
+     no celular, e a caixa tem de ficar na altura da PRIMEIRA. */
+  .linha-marca {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+  .linha-marca input {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    accent-color: var(--ink);
+    margin-top: 1px;
+  }
+  .linha-marca .label-hint { font-weight: 600; }

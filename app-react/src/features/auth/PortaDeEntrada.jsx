@@ -2,6 +2,7 @@ import { useState } from "react";
 import AuthScreen from "./AuthScreen";
 import Apresentacao from "./Apresentacao";
 import { jaEntrouNesteAparelho } from "../../lib/apresentacao";
+import { erroDoLink } from "../../lib/erroAuth";
 
 // ---------- Apresentação ou formulário, dependendo de quem chegou ----------
 // Visitante que nunca entrou neste aparelho vê a apresentação — é a
@@ -15,12 +16,34 @@ import { jaEntrouNesteAparelho } from "../../lib/apresentacao";
 // só na primeira renderização, não a cada toque. Trocar para o
 // formulário depois (pelo botão "Entrar" da apresentação) é local: não
 // precisa reler o armazenamento de novo.
+//
+// ---------- e a volta ----------
+// Quem veio da apresentação e abriu o formulário não tinha como voltar:
+// o "← Voltar" existe só nesse caso. Quem já entrou neste aparelho
+// nunca viu a apresentação, e um "Voltar" para uma tela que não existiu
+// seria uma porta para lugar nenhum — por isso a prop `aoVoltar` só é
+// passada quando a montagem começou pela apresentação.
 export default function PortaDeEntrada() {
+  // A resposta do armazenamento é lida UMA vez e guardada: é ela que diz
+  // se houve apresentação nesta visita, e essa pergunta não muda depois
+  // que a pessoa avança — só a porta muda.
+  const [inicio] = useState(() => (jaEntrouNesteAparelho() ? "login" : null));
   // guarda o MODO pedido, e não só "quer entrar": quem clicou em "Criar
   // conta" na apresentação precisa cair no formulário já em cadastro —
   // mandá-lo para "Entrar" faria a pessoa procurar de novo o caminho que
   // ela acabou de escolher.
-  const [porta, setPorta] = useState(() => (jaEntrouNesteAparelho() ? "login" : null));
-  if (porta) return <AuthScreen modoInicial={porta} />;
+  //
+  // ---------- quem chegou por um link de e-mail que falhou ----------
+  // O link de confirmação é aberto, muitas vezes, num aparelho em que a
+  // pessoa nunca entrou. Se ele vence, o Supabase devolve o erro no
+  // endereço — e a apresentação escondia o aviso atrás de um clique. Ela
+  // acabou de criar a conta: vai direto ao formulário, que mostra o
+  // motivo (ver `erroDoLink` no AuthScreen). O "← Voltar" continua,
+  // porque a apresentação existe nesta visita.
+  const [porta, setPorta] = useState(
+    () => inicio || (erroDoLink(window.location.hash, window.location.search) ? "login" : null)
+  );
+  if (porta)
+    return <AuthScreen modoInicial={porta} aoVoltar={inicio ? undefined : () => setPorta(null)} />;
   return <Apresentacao aoEntrar={setPorta} />;
 }

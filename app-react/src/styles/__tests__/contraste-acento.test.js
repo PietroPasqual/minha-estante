@@ -188,7 +188,7 @@ describe("nenhuma regra volta a escrever o branco à mão", () => {
 // decisão consciente, em vez de a aba ficar ilegível até alguém notar no
 // aparelho.
 describe("toda aba social ativa tem fundo cheio, não só a sombra", () => {
-  const ABAS_SOCIAIS = ["amigos", "trilha"];
+  const ABAS_SOCIAIS = ["amigos", "trilha", "ranking"];
 
   for (const id of ABAS_SOCIAIS) {
     it(`data-tab="${id}" define background: var(--social)`, () => {
@@ -217,11 +217,19 @@ describe("toda aba social ativa tem fundo cheio, não só a sombra", () => {
 describe("na aba social ativa, o aviso continua sendo um aviso", () => {
   const ativa = (sel) => corpoDe(`.tab.tab-social.active ${sel}`);
 
-  it("o badge deixa de ser vermelho sobre vermelho", () => {
+  // A inversão tem de seguir o MESMO token do fundo da aba. Enquanto os
+  // dois eram `--red` isso era automático; agora que a aba usa
+  // `--acento`, deixar a pílula em `--red` a faria voltar a sumir para
+  // quem escolhesse um vermelho, e a deixaria vermelha dentro de uma aba
+  // verde para todo o resto.
+  it("o badge inverte, e inverte no mesmo token da aba", () => {
     const corpo = ativa(".con-badge");
     expect(corpo, "sumiu a regra que salva o aviso na aba aberta").toBeTruthy();
     expect(corpo).toMatch(/background:\s*var\(--sobre-acento\)/);
-    expect(corpo).toMatch(/color:\s*var\(--red\)/);
+    expect(corpo).toMatch(/color:\s*var\(--acento\)/);
+    expect(corpoDe(".tab.tab-social.active"), "o fundo da aba mudou de token").toMatch(
+      /background:\s*var\(--acento\)/
+    );
   });
 
   // ---------- o count usa os mesmos dois valores da estante ----------

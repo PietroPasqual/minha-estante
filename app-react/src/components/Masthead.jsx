@@ -9,6 +9,7 @@ import {
   IconLivroFechado,
   IconPessoas,
   IconGlobo,
+  IconFeed,
 } from "./Icons";
 import { nivelDe, proximoMarco } from "../lib/marcos";
 import { calcularStats } from "../lib/conquistas";
@@ -102,13 +103,16 @@ export default function Masthead({ onBuscar }) {
   const obras = useStore((s) => s.obras);
   const amizades = useStore((s) => s.amizades);
   const grupos = useStore((s) => s.grupos);
+  // já na loja (sequência e mapa de calor): a Coruja sai delas, sem rede
+  const leituras = useStore((s) => s.leituras);
   const titulo = useMemo(() => {
     const stats = calcularStats(soAtivas(obras), {
       amigos: amizades.filter((a) => a.status === "aceita").length,
       grupos: grupos.length,
+      leituras,
     });
     return tituloEmUso(perfil?.titulo, stats);
-  }, [obras, amizades, grupos, perfil?.titulo]);
+  }, [obras, amizades, grupos, leituras, perfil?.titulo]);
 
   // Comparação frouxa de propósito: o selo é desenhado em maiúsculas
   // pelo CSS, então "leitor" e "Leitor" chegam à tela como a mesma
@@ -119,6 +123,7 @@ export default function Masthead({ onBuscar }) {
   // avisar de convite parado — sem ela o convite ficava invisível para
   // quem só usa o cabeçalho.
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
+  const noFeed = secao === "feed";
 
   // ---------- a linha de contexto não existe mais ----------
   // Ela dizia o NOME da seção aberta e a contagem de obras. O nome saiu
@@ -170,7 +175,7 @@ export default function Masthead({ onBuscar }) {
           </span>
           {streak.atual > 0 && (
             <button
-              className={`streak-chip-mini ${marcoNovo ? "comemora" : ""}`}
+              className={`streak-chip-mini com-chama ${marcoNovo ? "comemora" : ""}`}
               // O nível é o que o CSS pinta: a chama fica mais intensa a
               // cada degrau da escada (10, 25, 50, 100...). Fica num
               // `data-` e não numa classe montada com template porque
@@ -286,6 +291,50 @@ export default function Masthead({ onBuscar }) {
             >
               <IconLivroFechado /> {t("Estante")}
             </button>
+            {/* ---------- "For you" e o Feed precisam estar AQUI também ----------
+                Entre 560 e 1200px o rail não existe e a `.bottom-nav`
+                não é a barra fixa: estes botões são o único caminho, e
+                é a faixa que o `masthead-nav-pc.test.jsx` guarda.
+
+                Sem estas linhas a seção existiria nas outras duas
+                navegações e ficaria INALCANÇÁVEL no tablet — e um
+                `?secao=feed` digitado ali não marcaria caminho nenhum
+                como ativo.
+
+                ---------- e a ordem passou a ser a mesma ----------
+                "Em alta" entrou aqui DEPOIS do Social, com um comentário
+                dizendo "na mesma ordem das outras duas" — e não estava:
+                lá ele era o segundo caminho, aqui era o terceiro. A
+                própria frase do comentário é a regra ("três navegações
+                para o mesmo app não podem discordar sobre onde as coisas
+                ficam"), e o jeito de cumpri-la era mover o botão, não
+                repetir a frase. Agora os três dizem Estante, For you,
+                Feed, Social, Perfil, e há teste prendendo os três na
+                mesma sequência. */}
+            <button
+              className={`logout-btn desktop-only ${secao === "alta" ? "ativo" : ""}`}
+              aria-current={secao === "alta" ? "page" : undefined}
+              onClick={() => setSecao("alta")}
+            >
+              <IconGlobo /> {t("For you")}
+            </button>
+            {/* ---------- `noFeed` fora do template, e não `secao === "feed"` dentro ----------
+                O `css-do-social.test.js` lê as classes do código para
+                garantir que nada de fora do social dependa da folha
+                adiada — e ele lê o que está DENTRO do `${…}` também,
+                porque foi assim que ele pegou uma classe de verdade
+                escondida numa interpolação. Com a comparação ali, a
+                palavra "feed" era lida como nome de classe, e `.feed` é
+                uma regra do social.css: o teste acusava um vazamento
+                que não existe. A variável tira a palavra do lugar
+                errado, e a linha fica mais curta de brinde. */}
+            <button
+              className={`logout-btn desktop-only ${noFeed ? "ativo" : ""}`}
+              aria-current={noFeed ? "page" : undefined}
+              onClick={() => setSecao("feed")}
+            >
+              <IconFeed /> {t("Feed")}
+            </button>
             <button
               className={`logout-btn desktop-only ${secao === "social" ? "ativo" : ""}`}
               aria-current={secao === "social" ? "page" : undefined}
@@ -293,24 +342,6 @@ export default function Masthead({ onBuscar }) {
             >
               <IconPessoas /> Social
               {pendentes > 0 && <span className="con-badge">{pendentes}</span>}
-            </button>
-            {/* ---------- e "Em alta" precisa estar AQUI também ----------
-                Entre 560 e 1200px o rail não existe e a `.bottom-nav`
-                não é a barra fixa: estes botões são o único caminho, e
-                é a faixa que o `masthead-nav-pc.test.jsx` guarda.
-
-                Sem esta linha a seção nova existia nas outras duas
-                navegações e ficava INALCANÇÁVEL no tablet — e um
-                `?secao=alta` digitado ali não marcaria caminho nenhum
-                como ativo. Entre Social e Perfil, na mesma ordem das
-                outras duas: três navegações para o mesmo app não podem
-                discordar sobre onde as coisas ficam. */}
-            <button
-              className={`logout-btn desktop-only ${secao === "alta" ? "ativo" : ""}`}
-              aria-current={secao === "alta" ? "page" : undefined}
-              onClick={() => setSecao("alta")}
-            >
-              <IconGlobo /> {t("Em alta")}
             </button>
             <button
               className={`logout-btn desktop-only ${secao === "perfil" ? "ativo" : ""}`}

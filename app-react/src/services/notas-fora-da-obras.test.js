@@ -46,6 +46,14 @@ const criarTabela = (nome) => {
     order() {
       return eu;
     },
+    limit(n) {
+      req.limite = n;
+      return eu;
+    },
+    gt(c, v) {
+      req.cursor = { c, v };
+      return eu;
+    },
     single: async () => resposta(req),
     maybeSingle: async () => resposta(req),
     then: (ok, err) => Promise.resolve(resposta(req)).then(ok, err),
@@ -55,8 +63,17 @@ const criarTabela = (nome) => {
 
 let dados = {};
 const resposta = (req) => {
-  if (req.tabela === "obras_notas") return dados.notas ?? { data: [], error: null };
-  return dados.obras ?? { data: [], error: null };
+  const r = (req.tabela === "obras_notas" ? dados.notas : dados.obras) ?? { data: [], error: null };
+  if (!Array.isArray(r.data) || r.error) return r;
+  const chave = req.tabela === "obras_notas" ? "obra_id" : "id";
+  const data = r.data
+    .filter((v) => !req.cursor || v[req.cursor.c] > req.cursor.v)
+    .sort((a, b) => a[chave].localeCompare(b[chave]))
+    .slice(0, Math.min(req.limite || Infinity, dados.teto || Infinity));
+  if (req.cursor && dados.falhaDepois === req.tabela) {
+    return { data: null, error: new Error("falha na página seguinte") };
+  }
+  return { ...r, data };
 };
 
 vi.mock("../lib/supabase", () => ({ sb: { from: (n) => criarTabela(n) } }));
@@ -71,6 +88,44 @@ beforeEach(() => {
 });
 
 describe("listar a estante", () => {
+  it("lê todas as obras e notas mesmo com teto menor no servidor", async () => {
+    dados.teto = 2;
+    dados.obras = {
+      data: [1, 2, 3, 4, 5].map((n) => ({
+        id: `o${n}`,
+        updated_at: `2026-01-0${n}`,
+      })),
+      error: null,
+    };
+    dados.notas = {
+      data: [1, 2, 3, 4, 5].map((n) => ({
+        obra_id: `o${n}`,
+        texto: `nota ${n}`,
+      })),
+      error: null,
+    };
+    const obras = await svc.listarObras("u1");
+    expect(obras.map((o) => o.id)).toEqual(["o5", "o4", "o3", "o2", "o1"]);
+    expect(obras.map((o) => o.notes)).toEqual(["nota 5", "nota 4", "nota 3", "nota 2", "nota 1"]);
+    expect(chamadas.every((c) => c.filtros.user_id === "u1")).toBe(true);
+  });
+
+  it("falha depois da primeira página não devolve estante incompleta", async () => {
+    dados.teto = 1;
+    dados.obras = { data: [{ id: "o1" }, { id: "o2" }], error: null };
+    dados.falhaDepois = "obras";
+    await expect(svc.listarObras("u1")).rejects.toThrow("falha na página seguinte");
+  });
+
+  it("falha na paginação de notas não transforma as restantes em nulo", async () => {
+    dados.teto = 1;
+    dados.obras = { data: [{ id: "o1" }, { id: "o2" }], error: null };
+    dados.notas = { data: [{ obra_id: "o1", texto: "privado" }], error: null };
+    dados.falhaDepois = "obras_notas";
+    const obras = await svc.listarObras("u1");
+    expect(obras).toHaveLength(2);
+    expect(obras.every((o) => !("notes" in o))).toBe(true);
+  });
   it("junta a anotação vinda da tabela do dono", async () => {
     dados.obras = { data: [{ id: "o1", name: "Berserk" }], error: null };
     dados.notas = { data: [{ obra_id: "o1", texto: "parei aqui" }], error: null };

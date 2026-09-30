@@ -12,7 +12,8 @@ import "./roleta.css";
 const sortear = (lista) => sortearComPeso(lista);
 
 // ---------- Roleta ----------
-// Sorteia uma obra da fila "Começar". Faz um suspense curto trocando
+// Sorteia uma obra da Fila (status `comecar`) — e só dela: Dropado,
+// Em pausa e o resto não entram no sorteio. Faz um suspense curto trocando
 // nomes antes de revelar — a não ser que o aparelho peça menos animação.
 export default function RoletaModal() {
   const { fecharRoleta, setAba } = useCampos("fecharRoleta", "setAba");
@@ -61,8 +62,8 @@ export default function RoletaModal() {
 
       {!fila.length ? (
         <p className="con-vazio">
-          Sua fila "Começar" está vazia. Marque algumas obras como <strong>Começar</strong> para
-          sortear entre elas.
+          Sua Fila está vazia. Marque algumas obras como <strong>Fila</strong> para sortear entre
+          elas.
         </p>
       ) : (
         <div>

@@ -22,10 +22,11 @@
 // respostas legítimas de hora em hora.
 
 /**
- * @param {() => { user?: { id?: string } | null }} get o `get` da fatia
+ * @param {() => { user?: { id?: string } | null, versaoDaSessao?: number }} get o `get` da fatia
  * @returns {() => boolean} verdadeiro enquanto a conta for a mesma
  */
 export function guardaDeConta(get) {
   const dono = get().user?.id ?? null;
-  return () => (get().user?.id ?? null) === dono;
+  const versao = get().versaoDaSessao;
+  return () => (get().user?.id ?? null) === dono && get().versaoDaSessao === versao;
 }

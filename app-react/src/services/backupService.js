@@ -14,6 +14,21 @@ import {
 } from "../lib/backup";
 import { FONTES, montarCompleto, nomeDoArquivo } from "../lib/exportacao";
 
+// Ordenação única para que a paginação não repita ou pule linhas empatadas.
+/** @type {Record<string, string[]>} */
+const ORDEM_EXPORTACAO = {
+  perfis: ["user_id"],
+  perfis_share: ["user_id"],
+  metas: ["user_id"],
+  obras_notas: ["obra_id"],
+  colecoes: ["user_id", "nome"],
+  seguidores: ["seguidor", "seguido"],
+  grupo_membros: ["grupo_id", "user_id"],
+  curtidas: ["obra_id", "user_id"],
+  curtidas_atividade: ["atividade_id", "user_id"],
+  visitas: ["dono"],
+};
+
 // ---------- Camada de serviço: Backup ----------
 // Exporta as obras num JSON e importa de volta sem duplicar.
 
@@ -176,16 +191,23 @@ export async function reunirTodosOsDados(userId, aoAndar) {
     const fonte = FONTES[i];
     if (aoAndar) aoAndar({ feitas: i, total: FONTES.length, o_que: fonte.chave });
     try {
-      let consulta = sb.from(fonte.tabela).select("*");
-      if (fonte.por) consulta = consulta.eq(fonte.por, userId);
-      // Amizade e seguir têm dois lados, e os dois são dado desta
-      // pessoa: quem ela adicionou e quem a adicionou.
-      if (fonte.ou) {
-        consulta = consulta.or(fonte.ou.map((c) => `${c}.eq.${userId}`).join(","));
+      const linhas = [];
+      for (;;) {
+        let consulta = sb.from(fonte.tabela).select("*");
+        if (fonte.por) consulta = consulta.eq(fonte.por, userId);
+        if (fonte.ou) {
+          consulta = consulta.or(fonte.ou.map((c) => `${c}.eq.${userId}`).join(","));
+        }
+        for (const coluna of ORDEM_EXPORTACAO[fonte.tabela] || ["id"]) {
+          consulta = consulta.order(coluna, { ascending: true });
+        }
+        const { data, error } = await consulta.range(linhas.length, linhas.length + 499);
+        if (error) throw error;
+        // O teto do servidor pode ser menor que o solicitado.
+        if (!data?.length) break;
+        linhas.push(...data);
       }
-      const { data, error } = await consulta;
-      if (error) throw error;
-      dados[fonte.chave] = data || [];
+      dados[fonte.chave] = linhas;
     } catch (e) {
       // Uma tabela que falha não pode levar as outras dezenove junto —
       // mas também não pode sumir sem deixar rastro.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
@@ -11,6 +11,7 @@ import {
   ultimoCapitulo,
   faixaDe,
   rotuloDe,
+  familiaDoMapa,
 } from "../../lib/volumes";
 import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
@@ -26,6 +27,13 @@ import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
 import { focoAutomatico } from "../../lib/media";
+import {
+  chaveRascunhoObra,
+  lerRascunhoObra,
+  limparRascunhoObra,
+  rascunhoMudou,
+  salvarRascunhoObra,
+} from "../../lib/rascunhoObra";
 import "./estante.css";
 
 // Tipos cuja fonte boa é o TMDB, e não o AniList (ver FONTES em
@@ -39,10 +47,13 @@ const FONTE_TMDB = ["serie", "dorama", "filme"];
 // Cada campo é um estado controlado: nada de ler valores do DOM na hora
 // de salvar, como o app antigo fazia com $("f-name").value.
 export default function ObraForm() {
-  const { formAberto, fecharForm, salvarObra } = useCampos(
+  const { formAberto, fecharForm, salvarObra, mostrarToast, fecharToast, user } = useCampos(
     "formAberto",
     "fecharForm",
-    "salvarObra"
+    "salvarObra",
+    "mostrarToast",
+    "fecharToast",
+    "user"
   );
   const edit = formAberto && formAberto.id ? formAberto : null;
   // ---------- aberto sem obra, mas não em branco ----------
@@ -56,25 +67,58 @@ export default function ObraForm() {
   // continuam saindo do `edit`, porque são da SUA leitura, e uma obra que
   // ainda não existe não tem leitura nenhuma.
   const inicial = formAberto || {};
+  const chaveRascunho = chaveRascunhoObra(user?.id, formAberto);
+  // ---------- obra nova que chega na Fila começa no 0 ----------
+  // O padrão do campo é 1 porque quem cadastra à mão quase sempre está
+  // lendo. Mas a descoberta abre esta tela JÁ em Fila (quando não dá
+  // para adicionar direto — ver `adicionarDoCatalogo`), e ali o 1
+  // afirmava uma leitura que não aconteceu: a obra entrava na Fila "no
+  // capítulo 1" e o diário a contava como começada. O caminho direto do
+  // catálogo grava 0; este passa a nascer igual.
+  const [valoresIniciais] = useState(() => ({
+    tipo: inicial.tipo || "manga",
+    nome: inicial.name || "",
+    link: edit?.link || "",
+    chap: edit?.chapter ?? (inicial.status === "comecar" ? 0 : 1),
+    status: inicial.status || "lendo",
+    fav: !!edit?.favorite,
+    capa: inicial.cover_url || "",
+    nota: edit?.rating ?? "",
+    tags: tagsVisiveis(edit || {}).join(", "),
+    pasta: edit?.serie || "",
+    primeiro: edit?.first_chapter ?? "",
+    ultimo: edit?.last_chapter ?? "",
+    temporada: edit?.temporada ?? "",
+    pub: pubDe(edit || {}),
+    volumes: paraTexto(edit?.volumes),
+    notas: edit?.notes || "",
+    notasPublicas: !!edit?.notes_publica,
+    midiaId: edit?.midia_id || null,
+  }));
+  const [rascunhoInicial] = useState(() => lerRascunhoObra(chaveRascunho));
+  const valorInicial = (campo) =>
+    rascunhoInicial && Object.hasOwn(rascunhoInicial, campo)
+      ? rascunhoInicial[campo]
+      : valoresIniciais[campo];
 
-  const [tipo, setTipo] = useState(inicial.tipo || "manga");
-  const [nome, setNome] = useState(inicial.name || "");
-  const [link, setLink] = useState(edit?.link || "");
-  const [chap, setChap] = useState(edit?.chapter ?? 1);
-  const [status, setStatus] = useState(inicial.status || "lendo");
-  const [fav, setFav] = useState(!!edit?.favorite);
+  const [tipo, setTipo] = useState(() => valorInicial("tipo"));
+  const [nome, setNome] = useState(() => valorInicial("nome"));
+  const [link, setLink] = useState(() => valorInicial("link"));
+  const [chap, setChap] = useState(() => valorInicial("chap"));
+  const [status, setStatus] = useState(() => valorInicial("status"));
+  const [fav, setFav] = useState(() => valorInicial("fav"));
   const [mais, setMais] = useState(false);
-  const [capa, setCapa] = useState(inicial.cover_url || "");
-  const [nota, setNota] = useState(edit?.rating ?? "");
+  const [capa, setCapa] = useState(() => valorInicial("capa"));
+  const [nota, setNota] = useState(() => valorInicial("nota"));
   // `tagsVisiveis` e não `tags`: a reservada `_arquivada` existe para
   // ficar escondida, e vinha parar dentro do campo de texto. Quem
   // editasse uma obra arquivada via "_arquivada" no meio das próprias
   // tags — e, ao mexer no campo, DESARQUIVAVA a obra sem querer.
-  const [tags, setTags] = useState(tagsVisiveis(edit || {}).join(", "));
-  const [pasta, setPasta] = useState(edit?.serie || "");
-  const [primeiro, setPrimeiro] = useState(edit?.first_chapter ?? "");
-  const [ultimo, setUltimo] = useState(edit?.last_chapter ?? "");
-  const [temporada, setTemporada] = useState(edit?.temporada ?? "");
+  const [tags, setTags] = useState(() => valorInicial("tags"));
+  const [pasta, setPasta] = useState(() => valorInicial("pasta"));
+  const [primeiro, setPrimeiro] = useState(() => valorInicial("primeiro"));
+  const [ultimo, setUltimo] = useState(() => valorInicial("ultimo"));
+  const [temporada, setTemporada] = useState(() => valorInicial("temporada"));
 
   // ---------- a trava do status, aqui e agora ----------
   // Lê o total do CAMPO e não do que está gravado: este formulário é o
@@ -127,17 +171,17 @@ export default function ObraForm() {
   // O app antigo tinha este campo e a migração para React o deixou para
   // trás: a coluna passou a ficar sempre no default, e o badge "em hiato"
   // e o peso da roleta liam um dado que ninguém mais escrevia.
-  const [pub, setPub] = useState(pubDe(edit || {}));
+  const [pub, setPub] = useState(() => valorInicial("pub"));
   // guardado como texto enquanto se digita ("1:1-4, 2:5-10") e convertido
   // para lista só na hora de salvar: assim dá para digitar um mapa pela
   // metade sem o campo brigar a cada tecla
-  const [volumes, setVolumes] = useState(paraTexto(edit?.volumes));
-  const [notas, setNotas] = useState(edit?.notes || "");
+  const [volumes, setVolumes] = useState(() => valorInicial("volumes"));
+  const [notas, setNotas] = useState(() => valorInicial("notas"));
+  const [notasPublicas, setNotasPublicas] = useState(() => valorInicial("notasPublicas"));
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const [dica, setDica] = useState("");
-  const { mostrarToast, user } = useCampos("mostrarToast", "user");
   const capaRef = useRef(null);
   // Lido uma vez, na abertura: a regra não muda enquanto a folha está no
   // ar, e reler a cada desenho só daria trabalho ao matchMedia.
@@ -184,6 +228,7 @@ export default function ObraForm() {
     buscando: buscandoSug,
     espera: esperaSug,
     vazio: semSugestao,
+    falhou: sugestaoFalhou,
     limpar: limparSugestoes,
   } = useSugestoes(nome, !edit || vinculando, tipo);
 
@@ -214,11 +259,179 @@ export default function ObraForm() {
   // Vínculo com o catálogo canônico. Na edição ele começa com o que a
   // obra já tem — e agora pode passar de nulo para preenchido, pelo
   // `vincularExistente` mais abaixo.
-  const [midiaId, setMidiaId] = useState(edit?.midia_id || null);
+  const [midiaId, setMidiaId] = useState(() => valorInicial("midiaId"));
+
+  // ---------- rascunho contra saídas involuntárias ----------
+  // Cada alteração vai para uma pequena gaveta local. Assim Escape,
+  // arraste no celular, troca de rota, atualização da versão ou da aba
+  // desmontam a tela, mas não o trabalho. O botão Cancelar continua sendo
+  // a saída explícita: ele limpa a gaveta antes de fechar.
+  const dadosRascunho = useMemo(
+    () => ({
+      tipo,
+      nome,
+      link,
+      chap,
+      status,
+      fav,
+      capa,
+      nota,
+      tags,
+      pasta,
+      primeiro,
+      ultimo,
+      temporada,
+      pub,
+      volumes,
+      notas,
+      notasPublicas,
+      midiaId,
+    }),
+    [
+      tipo,
+      nome,
+      link,
+      chap,
+      status,
+      fav,
+      capa,
+      nota,
+      tags,
+      pasta,
+      primeiro,
+      ultimo,
+      temporada,
+      pub,
+      volumes,
+      notas,
+      notasPublicas,
+      midiaId,
+    ]
+  );
+
+  // Vale para o rascunho e para o botão de limpar: os dois perguntam a
+  // mesma coisa — "esta tela ainda está como abriu?".
+  const alterado = rascunhoMudou(dadosRascunho, valoresIniciais);
+
+  useEffect(() => {
+    if (alterado) {
+      salvarRascunhoObra(chaveRascunho, dadosRascunho);
+    } else {
+      limparRascunhoObra(chaveRascunho);
+    }
+  }, [alterado, chaveRascunho, dadosRascunho]);
+
+  const cancelar = () => {
+    limparRascunhoObra(chaveRascunho);
+    fecharForm();
+  };
+
   // Qual escolha está valendo. Sem isto, trocar de sugestão no meio do
   // caminho deixa o vínculo da ANTERIOR: a resposta da primeira chega
   // depois da segunda e grava o id da obra errada.
   const escolhaAtual = useRef(0);
+
+  // ---------- apagar de uma vez o que ficou da vez passada ----------
+  // A gaveta do rascunho devolve o preenchimento quando a tela fecha sem
+  // querer — e devolve também o cadastro ABANDONADO dias atrás, que é o
+  // mesmo mecanismo visto de outro ângulo. Foi o que o dono fotografou:
+  // um filme carregando minuto, mapa de volumes e temporada herdados de
+  // outra obra, campos que não são nem do tipo escolhido.
+  //
+  // Cancelar já apaga a gaveta, mas ele FECHA a tela: para recomeçar o
+  // cadastro era preciso sair, reabrir e conferir se tinha ido mesmo.
+  // Este botão faz a mesma limpeza sem perder a tela de vista.
+  //
+  // Volta ao estado de ABERTURA, e não a um branco absoluto. São três
+  // aberturas e a regra serve às três: o cadastro em branco volta vazio
+  // (abertura e branco são a mesma coisa ali), o formulário aberto pela
+  // descoberta guarda o nome, o tipo e a capa que vieram do catálogo —
+  // apagá-los faria a pessoa redigitar o que a tela anterior já sabia —
+  // e a edição volta ao que está GRAVADO, em vez de esvaziar os campos
+  // de uma obra que existe.
+  const aplicarValores = (v) => {
+    setTipo(v.tipo);
+    setNome(v.nome);
+    setLink(v.link);
+    setChap(v.chap);
+    setStatus(v.status);
+    setFav(v.fav);
+    setCapa(v.capa);
+    setNota(v.nota);
+    setTags(v.tags);
+    setPasta(v.pasta);
+    setPrimeiro(v.primeiro);
+    setUltimo(v.ultimo);
+    setTemporada(v.temporada);
+    setPub(v.pub);
+    setVolumes(v.volumes);
+    setNotas(v.notas);
+    setMidiaId(v.midiaId);
+  };
+
+  const limparTudo = () => {
+    // O que estava na tela um instante atrás, para o Desfazer do aviso.
+    // É o mesmo objeto que iria para a gaveta, então nenhum campo novo
+    // pode nascer fora dele sem aparecer nos dois lugares.
+    const antes = dadosRascunho;
+    // Uma busca de catálogo em voo ainda responderia depois da limpeza e
+    // gravaria o vínculo de uma obra que não está mais escrita aqui. É a
+    // mesma vez do `usarSugestao`: virar a página cancela a anterior.
+    escolhaAtual.current++;
+    aplicarValores(valoresIniciais);
+    setErro("");
+    setDica("");
+    setGenerosDoCatalogo([]);
+    setVinculando(false);
+    // Com o nome da abertura, e não vazio: na descoberta o campo volta a
+    // ser exatamente o título que veio do catálogo, e sem avisar o hook a
+    // lista de sugestões subiria por cima dele 600ms depois.
+    limparSugestoes(valoresIniciais.nome || null);
+    // A gaveta não é apagada aqui de propósito: o efeito acima já faz
+    // isso ao ver a tela igual à abertura, e é dele a decisão — inclusive
+    // a de gravar de novo se a pessoa tocar em Desfazer.
+    mostrarToast(edit ? "Alterações desfeitas." : "Formulário limpo.", () => {
+      fecharToast();
+      aplicarValores(antes);
+    });
+  };
+
+  // ---------- trocar o tipo não carrega o campo do tipo anterior ----------
+  // O mesmo problema do rascunho, por outra porta: a pessoa começa a
+  // cadastrar uma série, preenche o mapa de temporadas, percebe que o
+  // que ela queria era o filme — e o mapa fica. Pior, o campo Temporada
+  // SOME da tela quando o tipo não tem temporada, e o número continua no
+  // estado: o `enviar` gravava temporada 2 num filme, invisível para
+  // quem cadastrou e visível para tudo que lê a coluna depois.
+  //
+  // Só sai o que pertencia ao tipo VELHO. O nome, o link, a nota, as
+  // tags e a capa são da obra em qualquer tipo, e quem troca de chip
+  // está corrigindo a mídia, não recomeçando o cadastro — para recomeçar
+  // existe o "Limpar tudo" logo acima.
+  //
+  // O total e o "atual" também ficam, e isso é escolha: o campo está à
+  // vista, com o rótulo novo ("Minuto atual" no lugar de "Episódio
+  // atual"), e apagar um número que a pessoa acabou de digitar é pior
+  // que deixá-la corrigi-lo.
+  const escolherTipo = (k) => {
+    if (k === tipo) return;
+    const agora = tipoDe({ tipo: k });
+    setTipo(k);
+    // Campo que o tipo novo nem desenha: sem isto ele salva escondido.
+    if (!agora.temporadas) setTemporada("");
+    // O mapa só sobrevive dentro da mesma família (ver `familiaDoMapa`):
+    // série -> anime continua sendo temporada, mangá -> livro continua
+    // sendo volume, e todo o resto muda de assunto.
+    if (familiaDoMapa(k) !== familiaDoMapa(tipo)) setVolumes("");
+    // O vínculo é com uma linha do catálogo que tem tipo próprio (o
+    // `tipo` que o `vincular` manda): mantê-lo apontaria a obra nova para
+    // o registro do mangá de mesmo nome. Some junto a busca em voo, pelo
+    // mesmo motivo do `limparTudo`.
+    if (midiaId) {
+      escolhaAtual.current++;
+      setMidiaId(null);
+    }
+  };
 
   // ---------- O mapa de temporadas, de graça ----------
   // O detalhe do TMDB já vem com quantos episódios tem cada temporada, na
@@ -249,6 +462,11 @@ export default function ObraForm() {
   const preencherTemporadas = (r) => {
     const mapa = r && Array.isArray(r.temporadas) ? r.temporadas : [];
     if (!mapa.length || deTexto(volumesRef.current).length) return false;
+    // Campo escondido não se preenche: seria a volta do dado invisível
+    // que o `escolherTipo` existe para não deixar nascer. Na prática a
+    // fonte não manda temporada para filme, mas a guarda é aqui e não na
+    // expectativa sobre o TMDB.
+    if (!familiaDoMapa(tipo)) return false;
     const txt = paraTexto(mapa);
     volumesRef.current = txt;
     setVolumes(txt);
@@ -505,6 +723,20 @@ export default function ObraForm() {
   const avisosVolume = problemas(mapaVolumes);
   // "Volumes" em mangá e livro, "Temporadas" em série, dorama e anime
   const rotuloVol = rotuloDe(tipo);
+  // ---------- o campo que o tipo não precisa ----------
+  // Hoje isto quer dizer "filme", e está escrito pela regra e não pelo
+  // nome: um filme se conta em MINUTOS, não em partes, e o campo aparecia
+  // ali pedindo "1:1-4, 2:5-10" de uma mídia que não tem volume nem
+  // temporada nenhuma. Quem trouxer um tipo novo sem partes ganha o
+  // mesmo tratamento sem mexer no JSX.
+  //
+  // O valor guardado NÃO é apagado junto. Esconder é decisão de tela;
+  // apagar seria decisão sobre o dado de alguém, e um filme cadastrado
+  // antes desta regra (ou importado de backup) perderia o mapa em
+  // silêncio na primeira edição de qualquer outro campo. O que a troca de
+  // tipo limpa continua sendo limpo no `escolherTipo`, onde a pessoa
+  // está olhando.
+  const familiaVol = familiaDoMapa(tipo);
 
   // O MangaDex guarda quais capítulos formam cada volume. Só serve para
   // mangá: o catálogo é de obra escrita, e série/anime usam temporada.
@@ -535,7 +767,7 @@ export default function ObraForm() {
       return;
     }
     setSalvando(true);
-    await salvarObra({
+    const salvou = await salvarObra({
       name: nome.trim(),
       link: link.trim(),
       chapter: Number(chap) || 0,
@@ -556,18 +788,30 @@ export default function ObraForm() {
       // nulo, e não lista vazia: obra sem volumes é a regra (todo
       // manhwa), e nulo diz "não tem" em vez de "tem zero"
       volumes: mapaVolumes.length ? mapaVolumes : null,
-      notes: notas.trim() || null,
+      // Campo ausente significa que a anotação pode não ter carregado.
+      // Editar nome/progresso não deve apagar nem regravar esse texto,
+      // inclusive quando outro aparelho o alterou após abrir o formulário.
+      // A marca entra na MESMA condição, e o par viaja junto: o
+      // `salvarNota` regrava a linha inteira, então mandar só um dos dois
+      // apagaria o outro. Marcar sem mexer no texto também tem de chegar
+      // ao banco — por isso o `||` e não só a comparação do texto.
+      ...(!edit?.id ||
+      notas.trim() !== (edit.notes || "").trim() ||
+      notasPublicas !== !!edit.notes_publica
+        ? { notes: notas.trim() || null, notes_publica: !!notas.trim() && notasPublicas }
+        : {}),
       // O campo só entra quando HÁ vínculo, e isso não é estilo: se
       // este código subir antes de o `supabase/midias.sql` ser rodado,
       // a coluna `obras.midia_id` não existe e mandá-la (mesmo nula)
       // faria o PostgREST recusar o salvamento inteiro — todo mundo
       // sem conseguir gravar nada.
       //
-      // A garantia é fechada: `midiaId` só deixa de ser nulo quando a
-      // função `vincular_midia` responde, e ela só existe se o SQL foi
-      // rodado — o mesmo SQL que cria a coluna.
+      // A garantia é fechada: `midiaId` só deixa de ser nulo quando o
+      // catálogo responde com uma linha de `midias`, e ela só existe se
+      // o SQL foi rodado — o mesmo SQL que cria a coluna.
       ...(midiaId ? { midia_id: midiaId } : {}),
     });
+    if (salvou !== false) limparRascunhoObra(chaveRascunho);
     setSalvando(false);
   };
 
@@ -579,8 +823,28 @@ export default function ObraForm() {
     // gaveta some (por CSS; ver `.mais-campos` no index.css).
     // `campo-largo` marca quem não pode virar meia-coluna. A classe não
     // faz nada abaixo de 900px: no celular a folha continua idêntica.
-    <Modal onClose={fecharForm} className="medio form-obra" rotulo="Nova obra">
+    <Modal
+      onClose={fecharForm}
+      className="medio form-obra"
+      rotulo="Nova obra"
+      fecharAoClicarFora={false}
+    >
       <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
+
+      {/* ---------- a saída para o preenchimento herdado ----------
+          Fica no alto, encostado no título, porque é ali que a pessoa
+          percebe o problema: ela abre "Nova obra" e a tela já vem
+          escrita. Embaixo, ao lado do Cancelar, seria uma terceira
+          palavra em caixa alta na mesma fileira — e a fileira de baixo é
+          onde mora a decisão de SALVAR, que é outra conversa.
+
+          Desligado enquanto a tela está como abriu: sem isso ele fica
+          prometendo uma limpeza que não tem o que limpar. */}
+      <div className="form-limpar campo-largo">
+        <button type="button" className="btn-limpar" onClick={limparTudo} disabled={!alterado}>
+          {edit ? "Desfazer alterações" : "Limpar tudo"}
+        </button>
+      </div>
 
       <div className="field campo-largo">
         <span className="rotulo-grupo" id="g-tipo">
@@ -593,7 +857,7 @@ export default function ObraForm() {
               key={k}
               className={`chip chip-tipo ${tipo === k ? "on" : ""}`}
               data-tipo={k}
-              onClick={() => setTipo(k)}
+              onClick={() => escolherTipo(k)}
             >
               <IconeTipo tipo={k} /> {v.label}
             </button>
@@ -707,6 +971,18 @@ export default function ObraForm() {
               Vincular ao catálogo
             </button>
           ))}
+        {/* ---------- a busca não respondeu ----------
+            Série, dorama e filme já não caem para o catálogo de anime
+            quando o TMDB falha (ver `tmdbBruto`): sem esta linha, a
+            lista simplesmente não aparecia, e a pessoa não saberia se
+            a obra falta ou se a busca parou. Depois da pausa, pelo
+            mesmo motivo do "não achei" logo abaixo. */}
+        {!buscandoSug && !esperaSug && sugestaoFalhou && sugestoes.length === 0 && (
+          <div className="fetch-hint">
+            Não foi possível buscar agora. Tente de novo em instantes — ou preencha à mão, que
+            funciona igual.
+          </div>
+        )}
         {!buscandoSug && !esperaSug && semSugestao && (
           <div className="fetch-hint">
             Não achei &quot;{nome.trim()}&quot; no catálogo. Dá para preencher à mão — funciona
@@ -898,7 +1174,7 @@ export default function ObraForm() {
             onChange={(e) => setUltimo(e.target.value)}
           />
         </div>
-        {
+        {familiaVol && (
           <div className="field campo-largo">
             <label htmlFor="f-vols">
               {rotuloVol.plural} <span className="label-hint">(opcional)</span>
@@ -959,7 +1235,7 @@ export default function ObraForm() {
               </>
             )}
           </div>
-        }
+        )}
 
         <div className="field">
           <label htmlFor="f-pub">
@@ -999,11 +1275,41 @@ export default function ObraForm() {
             value={notas}
             onChange={(e) => setNotas(e.target.value)}
           />
+          {/* ---------- publicar é um ato sobre ESTE texto ----------
+              A marca fica colada no campo, e não numa tela de
+              Configurações, porque é aqui que a pessoa está lendo o que
+              escreveu. Uma chave distante publicaria de uma vez tudo que
+              ela já escreveu achando que ninguém leria — inclusive o que
+              escreveu há anos.
+
+              Some quando não há texto: marcar "mostrar no perfil" num
+              campo vazio é prometer sobre nada, e o que fosse marcado
+              assim viraria uma permissão esquecida, esperando o dia em
+              que alguém escrevesse ali. O `enviar` guarda a mesma regra
+              (`!!notas.trim() && notasPublicas`), porque sumir da tela
+              nunca foi garantia. */}
+          {!!notas.trim() && (
+            <label className="linha-marca" htmlFor="f-notes-publica">
+              <input
+                id="f-notes-publica"
+                type="checkbox"
+                checked={notasPublicas}
+                onChange={(e) => setNotasPublicas(e.target.checked)}
+              />
+              <span>
+                Mostrar esta anotação no meu perfil
+                <span className="label-hint">
+                  {" "}
+                  — quem abre seu perfil no app passa a ler este texto. Sem isto, só você vê.
+                </span>
+              </span>
+            </label>
+          )}
         </div>
       </div>
 
       <div className="modal-actions">
-        <button type="button" className="btn-ghost" onClick={fecharForm}>
+        <button type="button" className="btn-ghost" onClick={cancelar}>
           Cancelar
         </button>
         <button type="button" className="btn-primary" onClick={enviar} disabled={salvando}>

@@ -25,7 +25,12 @@ export const MOTIVOS = [
 // está desligado (ver o uiSlice), então não há onde tocar em "Denunciar"
 // para eles. Quando o Feed voltar, é esta lista que cresce — o banco já
 // aceita, e a função `denunciar` recusa tipo sem tela de propósito.
-export const TIPOS = ["perfil", "obra", "mensagem", "mensagem_grupo"];
+//
+// `depoimento` entrou com a Etapa 10: o texto de um amigo no perfil de
+// alguém é a primeira coisa deste app em que o conteúdo mora no perfil
+// de quem não o escreveu, e o botão de denunciar está ao lado de cada
+// um. O banco ganhou o tipo no `supabase/depoimentos.sql`.
+export const TIPOS = ["perfil", "obra", "mensagem", "mensagem_grupo", "depoimento"];
 
 /** O que a tela diz que está sendo denunciado. */
 export const NOME_DO_TIPO = {
@@ -33,6 +38,7 @@ export const NOME_DO_TIPO = {
   obra: "obra",
   mensagem: "mensagem",
   mensagem_grupo: "mensagem",
+  depoimento: "depoimento",
 };
 
 export const LIMITE_DETALHES = 1000;

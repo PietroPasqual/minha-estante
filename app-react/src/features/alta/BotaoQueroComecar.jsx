@@ -11,7 +11,7 @@ import { useState } from "react";
 // Ele é a única porta desta seção, e é por isso que ele carrega os três
 // estados em vez de sumir em algum deles:
 //
-//   fora da estante   ＋ Começar
+//   fora da estante   ＋ Fila
 //   enviando          Adicionando…        (e não aceita segundo toque)
 //   já na estante     Ver na estante
 //
@@ -32,10 +32,13 @@ import { useState } from "react";
 // segunda linha não sair torta. Tratar o sintoma no CSS não deixa a
 // tela boa: o rótulo é que era comprido demais para o lugar.
 //
-// "＋ Começar" não perde nada: "Começar" é o nome do status para onde a
-// obra vai, então o botão diz o DESTINO em vez de repetir a vontade de
-// quem toca. O rótulo acessível continua inteiro ("Adicionar X em
-// Começar"), que é onde a frase longa ajuda de verdade.
+// "＋ Começar" não perdia nada: "Começar" era o nome do status para onde
+// a obra vai, então o botão dizia o DESTINO em vez de repetir a vontade
+// de quem toca. O status passou a se chamar "Fila" (STATUS em
+// lib/helpers.js) e o botão foi junto — "＋ Fila" —, pelo mesmo motivo:
+// é o nome da aba onde a obra vai estar. O rótulo acessível continua
+// inteiro ("Adicionar X na Fila"), que é onde a frase longa ajuda de
+// verdade.
 //
 // ---------- por que o terceiro estado é um BOTÃO, e não um selo ----------
 // Ele era um "Na estante" desabilitado: informação correta e caminho
@@ -48,7 +51,7 @@ import { useState } from "react";
 // A trava de verdade contra o toque dobrado mora na loja (ver
 // `adicionarDoCatalogo`), que é onde ela vale para qualquer um que chame
 // a ação. Isto aqui é o que a pessoa VÊ: um botão que continua dizendo
-// "＋ Começar" depois do toque parece que não funcionou, e convida
+// "＋ Fila" depois do toque parece que não funcionou, e convida
 // ao segundo. Local ao botão porque a espera é de UM cartão — os outros
 // nove continuam clicáveis.
 export default function BotaoQueroComecar({ midia, obra, aoAdicionar, aoAbrir, className = "" }) {
@@ -88,9 +91,9 @@ export default function BotaoQueroComecar({ midia, obra, aoAdicionar, aoAbrir, c
       className={classe}
       onClick={adicionar}
       disabled={enviando}
-      aria-label={`Adicionar ${titulo} em Começar`}
+      aria-label={`Adicionar ${titulo} na Fila`}
     >
-      {enviando ? "Adicionando…" : "＋ Começar"}
+      {enviando ? "Adicionando…" : "＋ Fila"}
     </button>
   );
 }

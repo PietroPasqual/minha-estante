@@ -4,6 +4,7 @@ import { outroLado } from "../../services/socialService";
 import { fmtChap, tempoRel, atividadeDe, tipoDe } from "../../lib/helpers";
 import Conversa from "./Conversa";
 import Convites from "../social/Amigos";
+import Avatar from "../../components/Avatar";
 
 // ---------- Aba Amigos ----------
 // Duas colunas, como Discord/WhatsApp Web: quem você conversa fica numa
@@ -48,6 +49,10 @@ export default function Conversas() {
         id: uid,
         nome: nomeDe(uid),
         avatarUrl: nomes[uid]?.avatarUrl,
+        // A moldura e a cor de quem está do outro lado. Vêm do
+        // `nomesDe`, que já as traz — ver o critério daquela lista.
+        moldura: nomes[uid]?.moldura,
+        cor: nomes[uid]?.cor,
         sub: lendo(uid),
       };
     });
@@ -69,15 +74,26 @@ export default function Conversas() {
         onClick={() => abrirChat(c.tipo, c.id, c.nome)}
         aria-current={ativo ? "true" : undefined}
       >
-        <span className="side-ini display" aria-hidden="true">
-          {c.tipo === "grupo" ? (
-            c.emoji
-          ) : c.avatarUrl ? (
-            <img src={c.avatarUrl} alt="" />
-          ) : (
-            (c.nome.trim()[0] || "?").toUpperCase()
-          )}
-        </span>
+        {/* ---------- a mesma bolinha serve duas coisas ----------
+            Numa conversa de GRUPO ela mostra o emoji escolhido, que não
+            é a foto de ninguém — por isso o `Avatar` cobre só o ramo da
+            pessoa. A classe é a mesma nos dois, então a fileira continua
+            alinhada, e a moldura (Fase 2) chega a quem tem rosto sem
+            precisar decidir o que fazer com um grupo. */}
+        {c.tipo === "grupo" ? (
+          <span className="side-ini display" aria-hidden="true">
+            {c.emoji}
+          </span>
+        ) : (
+          <Avatar
+            classe="side-ini display"
+            url={c.avatarUrl}
+            nome={c.nome}
+            moldura={c.moldura}
+            corMoldura={c.molduraCor}
+            cor={c.cor}
+          />
+        )}
         <span className="side-txt">
           <span className="side-nome">{c.nome}</span>
           {c.sub && <span className="side-sub">{c.sub}</span>}

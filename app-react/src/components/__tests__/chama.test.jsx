@@ -42,17 +42,22 @@ describe("a chama é desenho nosso, não emoji do sistema", () => {
   });
 });
 
-// ---------- Laranja, não verde ----------
+// ---------- O acento, não verde ----------
 // Verde neste app quer dizer STATUS ("Lendo", "Finalizado"). No mapa de
 // calor ele não significava status nenhum — era só a cor que todo mundo
-// copia do GitHub, e destoava do laranja do resto do site.
-describe("o mapa de calor usa o laranja do site", () => {
+// copia do GitHub, e destoava do acento do resto do site.
+//
+// O token passou de `--red` para `--acento` quando a cor do perfil virou
+// o acento do app: o mapa de calor é identidade, não status, então ele
+// acompanha a cor escolhida. O que o teste guarda é o mesmo — que a
+// escala inteira sai de UM token e que esse token não é o verde.
+describe("o mapa de calor usa o acento do site", () => {
   it("nenhum nível do mapa é verde", () => {
     for (const n of [1, 2, 3, 4]) {
       const regra = css.split("\n").find((l) => l.includes(`.hm-dia.n${n} {`));
       expect(regra, `sem regra para o nível ${n}`).toBeTruthy();
       expect(regra, `o nível ${n} ainda é verde`).not.toMatch(/--green|46,\s*158,\s*99/);
-      expect(regra, `o nível ${n} não usa o laranja`).toMatch(/--red/);
+      expect(regra, `o nível ${n} não usa o acento`).toMatch(/--acento/);
     }
   });
 

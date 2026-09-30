@@ -23,7 +23,7 @@ import { fmtChap, tipoDe } from "../../lib/helpers";
 //
 // ---------- abrir uma ficha é CONSULTA ----------
 // Nada aqui cadastra nada no catálogo compartilhado. Quem escreve em
-// `midias` continua sendo a `vincular_midia`, chamada quando alguém
+// `midias` é a Edge Function `catalogo-verificado`, chamada quando alguém
 // ESCOLHE uma sugestão no formulário — ver o cabeçalho do
 // `midiasService.js`. Olhar não é escolher.
 //

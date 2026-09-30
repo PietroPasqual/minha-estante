@@ -20,7 +20,6 @@
 // (Kitsu, Trakt) mexendo em um arquivo novo e em nenhum antigo.
 
 import { normalizar } from "./helpers";
-import { TAG_ARQUIVO } from "./arquivo";
 import { aOferecer } from "./generos";
 
 // ---------- Uma tabela de status para as duas fontes ----------
@@ -32,10 +31,21 @@ import { aOferecer } from "./generos";
 // erro que este repositório já pagou duas vezes: a regra espalhada
 // garante que a terceira fonte vai esquecer metade dela.
 //
-// `arquivar` só existe para DROPPED/Dropped. Desistir não é pausar, e o
-// app já tem onde guardar isso: a tag reservada `_arquivada`. Sem ela, a
-// pessoa importaria cinquenta obras abandonadas direto para dentro da
-// estante ativa.
+// Havia um `arquivar: true` só para DROPPED/Dropped: desistir não era
+// pausar, e o único lugar que o app tinha para isso era a tag reservada
+// `_arquivada`. Com o status `dropado` (ver STATUS em lib/helpers.js),
+// desistir ganhou casa própria DENTRO da estante — e é para lá que
+// DROPPED vai, sem arquivar. Arquivar continua sendo decisão da pessoa,
+// depois, e a importação não arquiva mais nada.
+//
+// As obras que já tinham sido importadas como `em_pausa` + `_arquivada`
+// ficam como estão. Não há como distinguir, no banco, "veio de um
+// DROPPED" de "pausei e arquivei eu mesmo", e migrar no chute mexeria
+// na estante de quem fez a segunda coisa. Ver o item 42 do PENDENTE.md.
+//
+// DROPPED vai para `dropado` com ou sem progresso — a mesma regra do
+// resto do app desde 27/09 (Dropado não exige progresso). O capítulo
+// não é inventado: quem largou no zero entra no zero.
 // prettier-ignore
 const MAPA_STATUS = {
   CURRENT:     { status: "lendo" },
@@ -51,10 +61,10 @@ const MAPA_STATUS = {
   COMPLETED:   { status: "finalizado" },
   PAUSED:      { status: "em_pausa" },
   ONHOLD:      { status: "em_pausa" },
-  // "em_pausa" e não "lendo": obra abandonada em `lendo` entraria na
+  // "dropado" e não "lendo": obra abandonada em `lendo` entraria na
   // conferida diária de capítulos, e cinquenta delas viram cinquenta
   // requisições por dia para saber de obra que ninguém vai ler.
-  DROPPED:     { status: "em_pausa", arquivar: true },
+  DROPPED:     { status: "dropado" },
 };
 
 export const chaveDeStatus = (bruto) =>
@@ -98,7 +108,7 @@ export function chavesDaEntrada(entrada) {
 export function obraDeEntrada(entrada) {
   if (!entrada || !entrada.titulo) return null;
 
-  const { status, arquivar } = statusDe(entrada.statusExterno);
+  const { status } = statusDe(entrada.statusExterno);
   const total = inteiroPositivo(entrada.total);
   let chapter = inteiroPositivo(entrada.progresso);
 
@@ -127,9 +137,6 @@ export function obraDeEntrada(entrada) {
   // primeira no dia em que só uma ganhasse tratamento de acento, que é
   // exatamente o estado de que o lib/generos.js saiu.
   //
-  // Depois da tag de arquivo, e recebendo-a como "já tem": assim um
-  // gênero jamais empurra `_arquivada` para fora nem entra duas vezes.
-  //
   // ---------- e por que aqui o gênero ENTRA sozinho ----------
   // No cadastro à mão a regra é o contrário, e está escrita lá: gênero do
   // catálogo é OFERECIDO em botões, nunca aplicado, porque tag é campo da
@@ -138,8 +145,7 @@ export function obraDeEntrada(entrada) {
   // há tela em que oferecer, e "oferecer" viraria "não trazer", que é
   // justamente a perda relatada. Quem importa pode apagar a tag depois;
   // quem nunca a recebeu não tem o que apagar.
-  const tags = arquivar ? [TAG_ARQUIVO] : [];
-  tags.push(...aOferecer(entrada.generos, tags));
+  const tags = aOferecer(entrada.generos, []);
 
   const obra = {
     name: String(entrada.titulo).trim(),

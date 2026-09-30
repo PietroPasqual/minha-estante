@@ -104,7 +104,8 @@ describe("a mensagem da entrada é anunciada", () => {
     enviar();
     await waitFor(() => expect(urgente().textContent).not.toBe(""));
 
-    fireEvent.click(screen.getByRole("button", { name: /^Criar conta$/ }));
+    // a troca de modo é a aba do topo do cartão
+    fireEvent.click(screen.getByRole("tab", { name: /^Criar conta$/ }));
     expect(urgente().textContent).toBe("");
     expect(calma().textContent).toBe("");
   });

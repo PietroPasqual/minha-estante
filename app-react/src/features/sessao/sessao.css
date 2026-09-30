@@ -46,7 +46,7 @@
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  background: var(--red);
+  background: var(--acento);
   color: var(--sobre-acento);
   font-size: 10.5px;
   font-weight: 800;
@@ -102,7 +102,7 @@
    `index.css` (o "+ Nova obra"), que é como o Estanty desenha a ação
    principal: vermelho cheio, borda de tinta e sombra dura. */
 .sessao-sair {
-  background: var(--red);
+  background: var(--acento);
   color: var(--sobre-acento);
   box-shadow: 4px 4px 0 var(--ink);
 }
@@ -131,7 +131,7 @@
 /* `accent-color` é o mesmo caminho do `.import-item input`: a caixinha
    do sistema, pintada com a tinta do app, em vez de um controle
    desenhado à mão que não se comporta como caixa de seleção. */
-.sessao-som input { width: 17px; height: 17px; accent-color: var(--red); }
+.sessao-som input { width: 17px; height: 17px; accent-color: var(--acento); }
 .sessao-timers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 /* ---------- os cronômetros são CARTÕES, como todo o resto ----------
    Eram duas caixas de borda fina e nada mais: sem a sombra dura e sem a
@@ -154,7 +154,7 @@
   top: 0; left: 0; right: 0;
   height: 6px;
   border-bottom: 2px solid var(--ink);
-  background: var(--red);
+  background: var(--acento);
 }
 .sessao-timer.de-pausa::before { background: var(--blue); }
 .sessao-timer-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
@@ -274,7 +274,7 @@
 }
 .sessao-arrastar:active { cursor: grabbing; }
 .sessao-painel.minimizado .sessao-arrastar { top: -9px; right: -4px; width: 25px; height: 25px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); font-size: 13px; }
-.sessao-bolha { width: 100%; height: 100%; border: 0; border-radius: inherit; background: var(--red); color: var(--sobre-acento); display: grid; place-items: center; cursor: pointer; }
+.sessao-bolha { width: 100%; height: 100%; border: 0; border-radius: inherit; background: var(--acento); color: var(--sobre-acento); display: grid; place-items: center; cursor: pointer; }
 .sessao-bolha svg { width: 28px; height: 28px; }
 .sessao-painel-conteudo { padding-right: 20px; }
 .sessao-painel-obra { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 9px; align-items: center; }
@@ -283,7 +283,7 @@
 .sessao-painel-obra small { color: var(--muted); font-weight: 700; }
 .sessao-mini-capa { width: 42px; height: 58px; object-fit: cover; border: 2px solid var(--ink); border-radius: 5px; }
 .sessao-mini-placeholder { display: grid; place-items: center; background: var(--cover-bg); }
-.sessao-painel-tempo { display: block; margin-top: 8px; color: var(--red); font-size: 20px; font-weight: 800; }
+.sessao-painel-tempo { display: block; margin-top: 8px; color: var(--acento); font-size: 20px; font-weight: 800; }
 .sessao-painel-acoes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; padding-top: 8px; border-top: 1.5px dashed rgba(var(--ink-rgb), 0.25); }
 .sessao-painel-acoes button { border: 0; border-radius: 5px; background: rgba(var(--ink-rgb), 0.07); color: var(--ink); padding: 6px 8px; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
 .sessao-painel-acoes button.danger { color: var(--red); }
@@ -345,7 +345,7 @@
 @media (hover: hover) {
   .sessao-escolha-item:hover { background: rgba(var(--ink-rgb), 0.1); border-color: var(--ink); }
 }
-.sessao-escolha-item:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.sessao-escolha-item:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .sessao-escolha-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sessao-escolha-txt strong { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sessao-escolha-txt small { color: var(--muted); font-size: 11.5px; font-weight: 700; }

@@ -83,11 +83,25 @@ export async function registrarLeituraNoBanco(obraId, delta, quando, id) {
 }
 
 // Leituras dos últimos N dias (usado pela sequência e pelo mapa de calor).
+//
+// ---------- `obra_id` entrou na Etapa 6, e conserta duas coisas ----------
+// O `registrarCapitulo` do estanteSlice já empilhava linhas COM `obra_id`
+// na lista da loja, mas a releitura do servidor não o trazia — ou seja, a
+// coluna existia só nas leituras feitas nesta sessão. Quem recarregasse a
+// página perdia.
+//
+// Isso quebrava, em silêncio, duas coisas que dependem dela: o "Lendo
+// agora" (`lib/lendoAgora.js` pergunta pelas leituras ANTES do
+// `updated_at`, e sem `obra_id` a primeira pergunta nunca casava) e a
+// "Maior maratona", que precisa saber QUAIS obras entraram no dia.
+//
+// É uma coluna a mais numa consulta que a pessoa já faz sobre as
+// PRÓPRIAS leituras — não abre nada, e a RLS de `leituras` é a mesma.
 export async function leiturasRecentes(dias = 182) {
   const desde = new Date(Date.now() - dias * 86400000).toISOString();
   const { data, error } = await sb
     .from("leituras")
-    .select("delta,created_at")
+    .select("obra_id,delta,created_at")
     .gte("created_at", desde)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -102,6 +116,27 @@ export async function leiturasDaObra(obraId) {
     .select("delta,created_at")
     .eq("obra_id", obraId)
     .order("created_at", { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+// ---------- as leituras a partir de uma data ----------
+// A retrospectiva (Etapa 11) precisa do ano INTEIRO, e o
+// `leiturasRecentes` para em 182 dias — que é o certo para a sequência
+// e o mapa de calor, e curto demais para "quanto você leu em 2025".
+//
+// Desde a data pedida até hoje, sem teto: de 1º de janeiro do ano da
+// retrospectiva para cá, o que dá o ano inteiro e o que veio depois
+// dele (que a conta usa para reconstruir o nível no fim do ano). A RLS
+// de `leituras` é "só o dono", então isto nunca é a leitura de outra
+// pessoa.
+/** @param {string} desdeIso */
+export async function leiturasDesde(desdeIso) {
+  const { data, error } = await sb
+    .from("leituras")
+    .select("obra_id,delta,created_at")
+    .gte("created_at", desdeIso)
+    .order("created_at", { ascending: false });
   if (error) throw error;
   return data || [];
 }

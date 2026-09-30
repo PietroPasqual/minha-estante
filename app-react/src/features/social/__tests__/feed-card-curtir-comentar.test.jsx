@@ -47,19 +47,17 @@ afterEach(cleanup);
 // A mesma fronteira da legenda e da foto — uma linha agrupada
 // ("adicionou 12 obras") não tem um `atividade_id` sozinho.
 describe("FeedCard — rodapé de curtir e comentar", () => {
-  it("post de evento único ganha curtir, comentar, repostar e citar", () => {
+  // Eram quatro ações: curtir, comentar, repostar e citar. As duas
+  // últimas saíram com o `repostou` — o feed voltou carregando só
+  // leitura (`TIPOS_DO_FEED`, no lib/feed.js), e um botão que cria um
+  // evento que a tela não mostra é uma promessa que ela não cumpre.
+  // Ficam as duas que se penduram num evento JÁ visível e não
+  // acrescentam linha nenhuma à linha do tempo de ninguém.
+  it("post de evento único ganha curtir e comentar, e só", () => {
     montar({ feed: [evento()] });
     const { container } = render(<FeedCard />);
     expect(container.querySelector(".feed-post-footer")).toBeTruthy();
-    expect(container.querySelectorAll(".feed-acao")).toHaveLength(4);
-  });
-
-  it("linha agrupada não ganha rodapé nenhum", () => {
-    montar({
-      feed: [evento({ id: "e1", tipo: "adicionou" }), evento({ id: "e2", tipo: "adicionou" })],
-    });
-    const { container } = render(<FeedCard />);
-    expect(container.querySelector(".feed-post-footer")).toBeNull();
+    expect(container.querySelectorAll(".feed-acao")).toHaveLength(2);
   });
 
   it("mostra a contagem de curtidas e comentários já carregada", () => {

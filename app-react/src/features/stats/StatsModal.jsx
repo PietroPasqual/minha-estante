@@ -23,7 +23,12 @@ const diaMes = (t) => {
 
 // ---------- Modal de Estatísticas ----------
 export default function StatsModal() {
-  const { amizades, grupos, fecharStats } = useCampos("amizades", "grupos", "fecharStats");
+  const { amizades, grupos, leituras, fecharStats } = useCampos(
+    "amizades",
+    "grupos",
+    "leituras",
+    "fecharStats"
+  );
   const obras = useObrasAtivas();
   const [semanas, setSemanas] = useState(null);
 
@@ -39,7 +44,7 @@ export default function StatsModal() {
 
   const amigos = amizades.filter((a) => a.status === "aceita").length;
   const maxSemana = semanas ? Math.max(...semanas.valores, 0) : 0;
-  const stats = calcularStats(obras, { amigos, grupos: grupos.length, maxSemana });
+  const stats = calcularStats(obras, { amigos, grupos: grupos.length, maxSemana, leituras });
   const feitas = CONQUISTAS.filter((c) => c.test(stats)).length;
 
   // ---------- a média sai de lib/estatisticas.js ----------

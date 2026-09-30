@@ -1,9 +1,33 @@
 {
-  "teto_gzip_bytes": 332000,
-  "medido_em": "2026-09-08",
-  "medido_gzip_bytes": 325149,
-  "regua": "soma de dist/assets, gzip nível 9 — ver scripts/orcamento.js",
+  "teto_entrada_gzip_bytes": 258000,
+  "regua": "os /assets/*.js e *.css que o index.html referencia, gzip nível 9 — ver scripts/orcamento.js",
+  "medido_em": "2026-09-24",
+  "medido_entrada_gzip_bytes": 252464,
+  "medido_pasta_gzip_bytes": 394355,
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo vai no commit que a sobe",
+  "por_que_subiu_para_258000": [
+    "A folga de 7.203 que a subida de 16/09 deixou para a Fase 2 da personalização foi gasta como previsto. Com as molduras vivas, o preto e branco e os depoimentos (PR #312), o main chegou a 251.984, 16 bytes abaixo do teto — e a arte das molduras já tinha descido para pedaço adiado ali mesmo, para caber.",
+    "O PR #313 põe 480 por cima. São 377 no CSS de entrada: a estante sem cor do Preto e do Branco (abas, faixa do card, chips, selos, barras e estrelas na tinta do tema) e as sombras de título que passam por variável. E 103 no JS: a cor da tela levada aos modais e a aba do Perfil que não volta mais para o painel aberto antes. Medido com a régua deste arquivo: 251.984 no main (3bf3647), 252.464 com o PR.",
+    "O que foi olhado para caber, e por que não serve. As regras sem cor não podem ir para uma folha adiada: as regras de status que elas trocam moram no index.css e servem também à estante de um amigo e à pública. Baixar só a folha sem cor sob demanda economizaria umas 220 (estimado) e trocaria isso por um piscar da estante colorida para quem escolheu Preto ou Branco. Compactar os seletores com :is() renderia umas 100, porque o gzip já come a repetição.",
+    "O teto de 258.000 deixa 5.536 de folga, um pouco menos que as subidas anteriores (~7 kB), de propósito: o que resta da personalização entra adiado e quase não toca este número.",
+    "O que NÃO foi feito para caber: nada de code splitting foi desligado, nenhuma folha de feature migrou para o global, e nenhuma dependência entrou."
+  ],
+  "por_que_a_regua_passou_a_ser_a_entrada": [
+    "A régua antiga somava dist/assets INTEIRA, pedaço adiado incluído, e o defeito estava medido e escrito desde 16/09/2026: entre duas entregas o total subiu 9,1 kB enquanto o que o navegador baixa ao ABRIR subiu 2,2. A trava tratava como iguais um kilobyte que todo mundo paga e um que quase ninguém paga.",
+    "O efeito era o oposto do desejado. Adiar uma tela com lazy() — o conselho que este repositório dá a si mesmo em vários lugares — não movia o número, então a resposta certa para toda feature adiada continuava sendo 'sobe o teto'. Uma trava que diz sempre sim.",
+    "O teto de 252.000 sai de 244.797 medidos hoje, com 7.203 de folga. É a mesma ordem das subidas anteriores (7.533 na de 348.000, ~6.800 na de 332.000) e pelo mesmo motivo escrito lá: teto colado no valor de hoje quebra na primeira correção de bug, e teto que sobe duas vezes deixa de ser teto.",
+    "A folga é para a Fase 2 da personalização, cujas telas pesadas (editor de ordem, depoimentos, retrospectiva) entram adiadas e por isso quase não tocam este número. O que toca é o que é COMPARTILHADO: o componente Avatar, o que crescer em styles/index.css e o que entrar no useStore. Cada etapa reporta o próprio custo.",
+    "O QUE ISTO ABRE MÃO, e é consciente: um pedaço adiado pode crescer sem limite sem a trava dizer nada. Foi a escolha — UM teto, sobre o número que descreve o custo de abrir o site. Dois tetos seriam duas decisões, e a segunda não foi tomada. O que mantém o crescimento visível é o relatório, que imprime a soma da pasta ao lado do veredito em toda execução.",
+    "De referência, a composição de hoje: dos 244.797 da entrada, 136,1 kB (57%) são biblioteca de terceiros — supabase 52,2, vendor 42,0, motion 41,9. O código deste app na entrada é 103,0 kB: index 39,7, useStore 32,9, css 22,9, socialService 4,1, helpers 3,0, colecaoService 0,4.",
+    "O campo mudou de NOME junto com o significado (teto_gzip_bytes -> teto_entrada_gzip_bytes). Um orcamento.json antigo tem um número ~40% maior; lido como teto de entrada, ele afrouxaria a trava em quase 100 kB em silêncio. Com o nome novo, o arquivo velho estoura no lerTeto."
+  ],
+  "por_que_subiu_para_348000": [
+    "Duas entregas, e a primeira passou despercebida. O PR #290 reorganizou as Configurações em índice e seis painéis e gastou 4.768 bytes; ninguém reparou, e o teto ficou vermelho a partir dali. A personalização da estante (cor de destaque de uma paleta curada, vitrine de até quatro destaques, o selo de título em seis telas da aba Social) põe 4.534 por cima.",
+    "Medido com a régua deste arquivo, gzip nível 9, nos três commits: 331.165 bytes em 7422889 (antes do #290), 335.933 em d59c284 (com ele), 340.467 com a personalização. O #290 foi INVESTIGADO em 16/09 antes de esta subida ser escrita, porque 4,7 kB para reorganizar uma tela cheirava a duplicação: não é. São 3,1 kB no pedaço do Perfil (os seis painéis, o termos.js com 171 linhas de índice de busca, o useSalvarConta.js) e o resto em migalhas espalhadas.",
+    "O teto anterior era 332.000 e a folga real era NEGATIVA em 8.467 bytes. Subir para 348.000 devolve 7.533, que é a ordem de uma feature média deste app — a mesma régua da subida para 332.000, e pelo mesmo motivo escrito lá: teto colado no valor de hoje quebra na primeira correção de bug, e teto que sobe duas vezes deixa de ser teto.",
+    "O QUE ESTA SUBIDA DEIXA EM ABERTO, e é o item 25 do PENDENTE.md: esta régua soma a pasta INTEIRA, pedaço adiado incluído. Medido em 16/09, o que o navegador baixa ao ABRIR o site foi de 235,2 kB para 237,4 — 2,2 kB — enquanto o teto cobrou 9,1. A diferença é toda chunk adiado (Configurações e Perfil), que só desce para quem abre aquela tela. Ou seja: dividir o código em pedaços não move este número, que é o contrário do incentivo que se quer. Enquanto não houver um segundo número medindo a ENTRADA, a resposta certa para toda feature adiada vai continuar sendo 'sobe o teto' — uma trava que diz sempre sim.",
+    "O que NÃO foi feito para caber: nada de code splitting foi desligado, nenhuma folha de feature migrou para o global, e nenhuma dependência entrou. A vitrine de destaques fez o caminho contrário — saiu do perfil.css para o index.css, de propósito, para a estante pública parar de baixar 16,6 kB de CSS de perfil por causa de quatro capas."
+  ],
   "por_que_subiu_para_332000": [
     "A recomendação deixou de ser uma consulta só (populares do gênero) e passou a ser três: a semente (\"quem gostou desta, gostou daquela\", via as recomendações do AniList), o gênero, e o /discover do TMDB — que é o que faz série, dorama e filme entrarem na recomendação em vez de ficarem de fora.",
     "Medido: 323.964 bytes antes, 325.149 depois. São 1.185 bytes (0,4%) para três fontes, o mapa de gêneros do TMDB (18 entradas, duas colunas) e a mecânica de rodada que o \"Trocar sugestões\" usa.",

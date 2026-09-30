@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { GUIA } from "./guia";
 import { CONQUISTAS } from "./conquistas";
-import { destaquesDaApresentacao, TAGLINE, SUBTITULO } from "./apresentacao";
+import {
+  destaquesDaApresentacao,
+  TAGLINE,
+  SUBTITULO,
+  BORDAO,
+  LEGENDA_EXEMPLO,
+  TITULO_DESTAQUES,
+} from "./apresentacao";
 
 // ---------- a garantia central deste arquivo ----------
 // A curadoria filtra GUIA por nome. Se alguém renomear ou apagar um
@@ -82,6 +89,25 @@ describe("o texto de cabeçalho existe e não está vazio", () => {
     expect(TAGLINE.trim().endsWith(".")).toBe(true);
   });
 
+  // ---------- o bordão é a frase principal, e a caixa alta é do CSS ----------
+  // Ele é o `h2` da recepção, em maiúsculas na tela. Digitado em
+  // maiúsculas, o leitor de tela soletraria e os acentos ficariam por
+  // conta de quem digitou; guardado em caixa normal, quem transforma é
+  // o `text-transform` do navegador, sobre a frase acentuada.
+  it("BORDAO existe, não está vazio e não está em maiúsculas", () => {
+    expect(BORDAO.length).toBeGreaterThan(10);
+    expect(BORDAO.trim().endsWith(".")).toBe(true);
+    expect(BORDAO, "a caixa alta é trabalho do CSS, não do texto").not.toBe(BORDAO.toUpperCase());
+    // e tem acento para transformar — é o caso que a caixa alta digitada
+    // à mão erraria
+    expect(BORDAO).toMatch(/[êã]/);
+  });
+
+  it("a legenda dos cards e o título dos destaques são frases, e não sobras", () => {
+    expect(LEGENDA_EXEMPLO.length).toBeGreaterThan(10);
+    expect(TITULO_DESTAQUES.length).toBeGreaterThan(5);
+  });
+
   // ---------- a frase aparece em duas telas e mora num lugar só ----------
   // A apresentação (celular e PC) e a vitrine do PC mostram a mesma
   // frase. Escrita à mão em cada uma, as duas divergiriam no primeiro
@@ -95,6 +121,24 @@ describe("o texto de cabeçalho existe e não está vazio", () => {
       const src = readFileSync(resolve(process.cwd(), t), "utf8");
       expect(src, `${t} não usa a frase compartilhada`).toContain("TAGLINE");
       expect(src, `${t} tem a frase escrita à mão`).not.toContain(trecho);
+    }
+  });
+
+  // O bordão aparece em TRÊS telas (recepção, faixa do meio do login e
+  // vitrine do PC) e no `<noscript>`; a mesma regra da tagline vale para
+  // ele, e com mais razão.
+  it("nem o bordão", () => {
+    const telas = [
+      "src/features/auth/Apresentacao.jsx",
+      "src/features/auth/AuthScreen.jsx",
+      "src/features/auth/VitrineEntrada.jsx",
+      "plugins/apresentacao-no-html.js",
+    ];
+    const trecho = BORDAO.slice(0, 14);
+    for (const t of telas) {
+      const src = readFileSync(resolve(process.cwd(), t), "utf8");
+      expect(src, `${t} não usa o bordão compartilhado`).toContain("BORDAO");
+      expect(src, `${t} tem o bordão escrito à mão`).not.toContain(trecho);
     }
   });
 });

@@ -3,6 +3,7 @@
 // da tabela de leituras — que é privada de cada um.
 
 import { totalLido, totalLidoDeTipos } from "./helpers";
+import { estaArquivada } from "./arquivo";
 
 export function montarRanking(obrasPorPessoa, nomes, meuId) {
   const linhas = Object.entries(obrasPorPessoa).map(([uid, obras]) => {
@@ -97,8 +98,189 @@ export function montarRankingDeResumos(resumos, minhasObras, nomes, meuId) {
 // número ocupam o mesmo lugar, e o seguinte pula. Pelo índice, duas
 // pessoas empatadas recebiam 🥇 e 🥈 — numa tela que existe para
 // comparar, é o que não pode errar.
-function ordenarComPosicao(linhas) {
+//
+// `chave` é o campo que ordena. O ranking Geral ordena por `caps`, que
+// é o padrão e o que ele sempre usou; o recorte de mangás ordena por
+// `pontos`. É um parâmetro, e não uma segunda função, pelo motivo
+// escrito lá em cima: o empate foi corrigido UMA vez, e uma cópia desta
+// linha é o caminho mais curto para ele voltar.
+function ordenarComPosicao(linhas, chave = "caps") {
   return linhas
-    .sort((a, b) => b.caps - a.caps)
-    .map((l, _i, todas) => ({ ...l, pos: todas.filter((o) => o.caps > l.caps).length + 1 }));
+    .sort((a, b) => b[chave] - a[chave])
+    .map((l, _i, todas) => ({
+      ...l,
+      pos: todas.filter((o) => o[chave] > l[chave]).length + 1,
+    }));
+}
+
+// ============================================================
+// ---------- o recorte "Mangás/Manhwas" ----------
+// O Geral soma capítulo, episódio e minuto num número só, e o próprio
+// `montarRanking` admite que isso "já é discutível". Este recorte é a
+// comparação honesta para quem só quer saber quem leu mais mangá: uma
+// unidade só, e só o que foi LIDO.
+//
+// ---------- a regra, e ela mora SÓ aqui ----------
+// Três caminhos precisam dela e os três passam por `pontosDeManga`:
+//
+//   o banco        `ranking_mangas_dos_amigos` (supabase/
+//                  status-dropado.sql), escrito como espelho desta
+//                  função — e o ranking-mangas.test.js compara os dois
+//                  sobre as mesmas fixtures;
+//   o cálculo      quando o banco ainda não tem a função, a estante de
+//   local          cada amigo vem por `estantesDe` e passa por aqui;
+//   a sua linha    sai da estante que já está na memória, e passa por
+//                  aqui também.
+//
+// O que conta, e por quê:
+//
+//   tipo 'manga'   Mangá/Manhwa é um tipo só no app (ver TIPOS). Obra
+//                  sem `tipo` conta como mangá, que é o padrão da
+//                  coluna e o que `tipoDe` já faz em toda tela.
+//
+//   lendo,         o que foi LIDO. Fila não foi começada; Dropado foi
+//   em_pausa,      largado, e contar o que se largou premiaria encher a
+//   finalizado     estante de obra abandonada. Obra dropada que volta
+//                  para Lendo volta a contar, com o progresso de antes.
+//
+//   sem           arquivar é tirar da estante, e o que saiu da estante
+//   _arquivada     sai do placar — a mesma regra do `soAtivas`.
+//
+//   `chapter` cru  sem descontar `first_chapter`, o mesmo critério do
+//                  Geral: quem começou no capítulo 50 leu a partir dele,
+//                  mas o app não sabe se leu os anteriores em outro
+//                  lugar, e adivinhar seria pior que não descontar.
+//                  Obra em lançamento conta o capítulo registrado —
+//                  não precisa de `last_chapter` para valer.
+//
+//   releitura      obra com pelo menos uma finalização vale
+//                  max(chapter, last_chapter). Sem isto, apertar Reler
+//                  (que zera o capítulo) faria a pessoa PERDER no
+//                  ranking tudo o que já tinha lido — o placar puniria
+//                  reler. E nunca soma de novo: ler duas vezes não é
+//                  ler o dobro. `last_chapter` nulo é ignorado, como o
+//                  `greatest` do Postgres faz.
+//
+// A contagem de finalizações é o tamanho CRU da lista, e não o
+// `datasDeFim` (que joga fora texto vazio): o banco conta com
+// `jsonb_array_length`, e é o espelho do banco que esta função tem de
+// ser. O CHECK `obras_finalizacoes_check` já garante que todo item é
+// texto, então as duas contagens só divergiriam num "" gravado à mão.
+// ============================================================
+//
+// ---------- e quem ENTRA no recorte: pelo menos 2 mangás ----------
+// Pedido do dono (27/09): o recorte compara quem LÊ mangá, e uma pessoa
+// com um mangá só na estante não é isso — um único título em lançamento
+// com 800 capítulos a poria no topo. Conta todo mangá que está na
+// estante, em qualquer status (Fila e Dropado inclusos: foram
+// adicionados), e só o arquivado fica fora, porque arquivar é tirar da
+// estante. A regra vale para todo mundo, você incluso: quem não chega a
+// dois não aparece, e a tela diz quanto falta.
+export const RECORTE_MANGAS = Object.freeze({
+  tipo: "manga",
+  status: Object.freeze(["lendo", "em_pausa", "finalizado"]),
+  minimo: 2,
+});
+
+/**
+ * Quantos pontos UMA obra vale no recorte de mangás.
+ * @param {{tipo?: string|null, status?: string, chapter?: number|string|null, last_chapter?: number|string|null, finalizacoes?: unknown, tags?: string[]|null}|null|undefined} obra
+ * @returns {number}
+ */
+export function pontosDeManga(obra) {
+  if (!obra || (obra.tipo || "manga") !== RECORTE_MANGAS.tipo) return 0;
+  if (!RECORTE_MANGAS.status.includes(/** @type {string} */ (obra.status))) return 0;
+  if (estaArquivada(obra)) return 0;
+  const cap = Number(obra.chapter) || 0;
+  const fins = Array.isArray(obra.finalizacoes) ? obra.finalizacoes.length : 0;
+  if (!fins) return cap;
+  const fim = obra.last_chapter == null ? NaN : Number(obra.last_chapter);
+  return isFinite(fim) ? Math.max(cap, fim) : cap;
+}
+
+// A coluna ao lado dos pontos: mangás finalizados, com o mesmo filtro de
+// arquivadas. Separada dos pontos de propósito — terminar uma obra de
+// 20 capítulos e ler 200 de uma em lançamento são coisas diferentes, e
+// somar as duas num número só esconderia as duas.
+// Um mangá na estante, para o mínimo de entrada: qualquer status, fora
+// o arquivado.
+const mangaNaEstante = (o) =>
+  !!o && (o.tipo || "manga") === RECORTE_MANGAS.tipo && !estaArquivada(o);
+
+const finalizadaNoRecorte = (o) =>
+  !!o &&
+  (o.tipo || "manga") === RECORTE_MANGAS.tipo &&
+  o.status === "finalizado" &&
+  !estaArquivada(o);
+
+// ---------- somar sem errar a vírgula ----------
+// Capítulo decimal existe (o 10.5 de quem acompanha extra), e o banco
+// soma `numeric` exato: 0.1 + 0.2 dá 0.3. O JavaScript dá
+// 0.30000000000000004 — e num ranking isso não é enfeite: dois empatados
+// no banco deixariam de empatar aqui, e as posições mudariam conforme o
+// banco tenha ou não a função. Arredondar a soma em seis casas devolve
+// o que o banco diria; ninguém registra capítulo com sete.
+const somaExata = (valores) => Math.round(valores.reduce((s, v) => s + v, 0) * 1e6) / 1e6;
+
+/**
+ * O resumo de UMA estante no recorte de mangás.
+ * @param {object[]|null|undefined} obras
+ * @returns {{pontos: number, finalizadas: number, mangas: number}}
+ */
+export function resumoDeMangas(obras) {
+  const lista = Array.isArray(obras) ? obras : [];
+  return {
+    pontos: somaExata(lista.map(pontosDeManga)),
+    finalizadas: lista.filter(finalizadaNoRecorte).length,
+    mangas: lista.filter(mangaNaEstante).length,
+  };
+}
+
+// Quem tem mangás o bastante para entrar. O banco aplica a mesma régua
+// no `having`; aqui ela vale para o cálculo local e para a sua linha.
+/** @param {{mangas?: number}|null|undefined} resumo */
+export const entraNoRecorte = (resumo) =>
+  (Number(resumo && resumo.mangas) || 0) >= RECORTE_MANGAS.minimo;
+
+// O cálculo local: a estante de cada amigo, resumida pela MESMA regra.
+/**
+ * @param {Record<string, object[]>|null|undefined} estantes
+ * @returns {Record<string, {pontos: number, finalizadas: number, mangas: number}>}
+ */
+export const resumosDeMangas = (estantes) =>
+  Object.fromEntries(
+    Object.entries(estantes || {}).map(([uid, obras]) => [uid, resumoDeMangas(obras)])
+  );
+
+// ---------- as linhas do recorte ----------
+// No molde do `montarRankingDeResumos`: os amigos vêm resumidos (do
+// banco ou do cálculo local, tanto faz), e a SUA linha sai da memória —
+// muda na hora, sem ir à rede. A posição sai do `ordenarComPosicao`, o
+// mesmo do Geral.
+//
+// Quem não tem o mínimo de mangás sai da lista — amigo ou você. Do
+// banco, essas linhas nem chegam (o `having` as tira); o filtro aqui é
+// o que faz o cálculo local e a sua linha seguirem a mesma régua.
+/**
+ * @param {Record<string, {pontos: number, finalizadas: number, mangas: number}>|null|undefined} resumos
+ * @param {object[]|null|undefined} minhasObras
+ * @param {Record<string, {nome?: string}>} nomes
+ * @param {string} meuId
+ */
+export function montarRankingDeMangas(resumos, minhasObras, nomes, meuId) {
+  const linhas = Object.entries(resumos || {})
+    .filter(([uid, r]) => uid !== meuId && entraNoRecorte(r))
+    .map(([uid, r]) => ({
+      uid,
+      nome: (nomes && nomes[uid] && nomes[uid].nome) || "Leitor",
+      eu: false,
+      pontos: Number(r && r.pontos) || 0,
+      finalizadas: Number(r && r.finalizadas) || 0,
+      mangas: Number(r && r.mangas) || 0,
+    }));
+
+  const meu = resumoDeMangas(minhasObras);
+  if (entraNoRecorte(meu)) linhas.push({ uid: meuId, nome: "Você", eu: true, ...meu });
+
+  return ordenarComPosicao(linhas, "pontos");
 }

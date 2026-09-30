@@ -54,6 +54,7 @@ const sugestao = (extra = {}) => ({
 
 beforeEach(() => {
   cleanup();
+  localStorage.clear();
   // `mockReset` e não `mockClear` nos dois que recebem `...Once` neste
   // arquivo: `mockClear` zera as chamadas e DEIXA a fila de respostas
   // enfileiradas. Um teste que enfileira e não consome entrega a resposta
@@ -253,6 +254,40 @@ describe("a pausa do catálogo é explicada", () => {
 
     await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
     expect(screen.queryByText(/O catálogo pediu uma pausa/)).toBeNull();
+  });
+});
+
+// ---------- a busca que não respondeu é dita ----------
+// Desde 25/09 a falha do TMDB não cai para o catálogo de anime (era de
+// onde vinha o "Mr. Robot" de 2025): a busca LANÇA. Sem aviso, série e
+// filme ficariam mudos, e "não achei" seria mentira sobre a obra.
+describe("a busca que não respondeu é explicada", () => {
+  it("diz que não deu para buscar, e não que a obra não existe", async () => {
+    buscarSugestoes.mockRejectedValue(new Error("tmdb indisponível (401)"));
+    abrir("serie", "Mr. Robot");
+
+    await ate(() => expect(screen.getByText(/Não foi possível buscar agora/)).toBeTruthy());
+    expect(screen.queryByText(/Não achei/)).toBeNull();
+    expect(screen.getByText(/preencha à mão/)).toBeTruthy();
+  });
+
+  it("digitar de novo tira o aviso enquanto a busca nova anda", async () => {
+    buscarSugestoes.mockRejectedValueOnce(new Error("tmdb indisponível (401)"));
+    abrir("serie", "Mr. Robot");
+    await ate(() => expect(screen.getByText(/Não foi possível buscar agora/)).toBeTruthy());
+
+    buscarSugestoes.mockResolvedValue([sugestao({ titulo: "Mr. Robot", ano: 2015 })]);
+    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), {
+      target: { value: "Mr. Robot " },
+    });
+    expect(screen.queryByText(/Não foi possível buscar agora/)).toBeNull();
+    await ate(() => expect(screen.getByText("Mr. Robot")).toBeTruthy());
+  });
+
+  it("resposta vazia continua sendo «não achei», e não falha", async () => {
+    abrir("serie", "Obra Que Não Existe");
+    await ate(() => expect(screen.getByText(/Não achei/)).toBeTruthy());
+    expect(screen.queryByText(/Não foi possível buscar agora/)).toBeNull();
   });
 });
 

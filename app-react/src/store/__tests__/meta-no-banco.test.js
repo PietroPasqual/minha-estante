@@ -27,6 +27,24 @@ import { semanaAtual, gravarMeta } from "../../lib/meta";
 const SEMANA = semanaAtual();
 const ONTEM = "2020-01-06";
 
+it("a meta recebida da conta anterior não é aplicada nem enviada pela conta nova", async () => {
+  let resolver;
+  buscarMeta.mockImplementation(
+    () =>
+      new Promise((r) => {
+        resolver = r;
+      })
+  );
+  const busca = useStore.getState().sincronizarMeta();
+  useStore.getState().setUser({ id: "u2" });
+  const atual = gravarMeta({ alvo: 12, semana: SEMANA, lidos: 3 });
+  useStore.setState({ meta: atual });
+  resolver({ alvo: 99, semana: ONTEM, lidos: 1 });
+  await busca;
+  expect(useStore.getState().meta).toEqual(atual);
+  expect(salvarMeta).not.toHaveBeenCalled();
+});
+
 beforeEach(() => {
   localStorage.clear();
   buscarMeta.mockReset();

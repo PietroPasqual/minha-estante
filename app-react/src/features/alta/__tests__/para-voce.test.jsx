@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, cleanup, fireEvent, waitFor, within, act } from "@testing-library/react";
 
 vi.mock("../../../services/feedService", () => ({
   emAltaAgora: vi.fn(async () => []),
@@ -35,6 +35,7 @@ vi.mock("../../../lib/media", () => ({
 }));
 
 import { useStore } from "../../../store/useStore";
+import { gravarPreferencias } from "../../../lib/gostos";
 import EmAlta from "../EmAlta";
 
 const obra = (n, extra = {}) => ({
@@ -76,10 +77,14 @@ const sug = (n, extra = {}) => ({
 const adicionarDoCatalogo = vi.fn();
 const irParaObra = vi.fn();
 
-const montar = (obras = [], user = { id: "u1" }) => {
+// `carregando` é o sinal da estante a caminho (ver `carregarObras`), e o
+// padrão do store é `true`. Aqui a estante já chegou; o caso de ela
+// ainda estar vindo tem o bloco dele, no fim do arquivo.
+const montar = (obras = [], user = { id: "u1" }, { carregando = false } = {}) => {
   useStore.setState({
     user,
     obras,
+    carregando,
     adicionarDoCatalogo,
     irParaObra,
     fichaAberta: null,
@@ -167,15 +172,15 @@ describe("com histórico suficiente", () => {
   // título de `diversificar` uma vez — este teste é o que segura isso.
   it("a mesma franquia não ocupa a lista inteira", async () => {
     popularesPorGenero.mockResolvedValue([
-      sug(1, { titulo: "Fate stay night" }),
-      sug(2, { titulo: "Fate Zero" }),
+      sug(1, { titulo: "Fate/stay night" }),
+      sug(2, { titulo: "Fate/Zero" }),
       sug(3),
     ]);
     const { container } = montar(ESTANTE_DE_FANTASIA);
 
     await waitFor(() => expect(container.querySelectorAll(".pv-item")).toHaveLength(2));
-    expect(container.textContent).toContain("Fate stay night");
-    expect(container.textContent).not.toContain("Fate Zero");
+    expect(container.textContent).toContain("Fate/stay night");
+    expect(container.textContent).not.toContain("Fate/Zero");
   });
 
   // Dois gêneros intercalados: aí a frase do topo seria verdadeira para
@@ -768,5 +773,59 @@ describe("conta nova", () => {
 
     await waitFor(() => expect(container.textContent).toMatch(/não houve o que perguntar/i));
     expect(container.querySelector(".pv-trocar")).toBeTruthy();
+  });
+});
+
+// ---------- a estante a caminho NÃO é estante vazia ----------
+// Em 24/09 a estante do dono (mangá, anime, filme e série) levou 68 s
+// para chegar a um celular de sinal fraco. Nesse meio-tempo a seção leu
+// `obras: []` como conta nova: com os gêneros escolhidos à mão, pediu só
+// mangá e recomendou JoJo a quem já tinha JoJo.
+describe("a estante ainda a caminho", () => {
+  it("não pergunta nada ao catálogo, nem com gênero escolhido à mão", async () => {
+    gravarPreferencias("u1", { generos: ["Ação"], dispensadas: [] });
+    const { container } = montar([], { id: "u1" }, { carregando: true });
+
+    await waitFor(() => expect(container.textContent).toMatch(/carregando as sugestões/i));
+    // nem a lista do tipo padrão, nem o convite de conta nova (a busca
+    // de catálogo, acima, tem os tipos dela: a conferência é na seção)
+    const secao = container.querySelector(".pv");
+    expect(secao.textContent).not.toMatch(/mangá\/manhwa/i);
+    expect(secao.textContent).not.toMatch(/o que você quer ver/i);
+    expect(container.querySelector(".pv-item")).toBeNull();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(popularesPorGenero).not.toHaveBeenCalled();
+    expect(popularesPorGeneroTmdb).not.toHaveBeenCalled();
+  });
+
+  it("quando ela chega, a lista sai com os tipos dela e sem o que já está lá", async () => {
+    gravarPreferencias("u1", { generos: ["Ação"], dispensadas: [] });
+    // "Minha 1" volta como MANGÁ, que é como ela está na estante
+    popularesPorGenero.mockImplementation(async (_g, tipo) =>
+      tipo === "manga" ? [sug(1, { titulo: "Minha 1" }), sug(2)] : [sug(3)]
+    );
+    const { container } = montar([], { id: "u1" }, { carregando: true });
+    await waitFor(() => expect(container.textContent).toMatch(/carregando as sugestões/i));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(popularesPorGenero).not.toHaveBeenCalled();
+
+    act(() => {
+      useStore.setState({
+        obras: [
+          obra(1, { tipo: "manga", tags: ["Ação"] }),
+          obra(2, { tipo: "anime", tags: ["Ação"] }),
+        ],
+        carregando: false,
+      });
+    });
+
+    await waitFor(() => expect(container.textContent).toContain("Beta candidata"));
+    expect(container.textContent).toMatch(/de mangá\/manhwa e anime/i);
+    // "Minha 1" é a obra 1 da estante: não volta como sugestão
+    const nomes = [...container.querySelectorAll(".pv-nome")].map((e) => e.textContent);
+    expect(nomes).not.toContain("Minha 1");
+    // toda pergunta saiu com a estante já na mão: nos dois tipos dela
+    const tipos = [...new Set(popularesPorGenero.mock.calls.map((c) => c[1]))].sort();
+    expect(tipos).toEqual(["anime", "manga"]);
   });
 });

@@ -22,6 +22,10 @@ vi.mock("../../services/statsService", () => ({
 // estouravam ao chamar o que não existia no mock, e o erro aparecia como
 // falha da SEÇÃO, não do mock.
 vi.mock("../../services/socialService", () => ({
+  // A `MaratonaCard` do Perfil pergunta por ela. O dublê tem de ter a
+  // mesma superfície do módulo: uma chave a menos aqui não é "não
+  // usada", é `undefined()` derrubando a árvore inteira.
+  estatisticasDe: vi.fn(async () => null),
   outroLado: (a, id) => (a.de === id ? a.para : a.de),
   listarAmizades: vi.fn(async () => []),
   nomesDe: vi.fn(async () => ({})),
@@ -125,7 +129,17 @@ describe("as seções adiadas realmente montam", () => {
   it("o Perfil monta quando a seção abre", async () => {
     useStore.setState({ secao: "perfil" });
     render(<HomePage />);
-    await waitFor(() => expect(document.querySelector(".perfil-card")).toBeTruthy());
+    // ---------- o prazo é de montar, e não de velocidade ----------
+    // O pedaço do Perfil é o primeiro `import()` desta suíte a puxar a
+    // arte das molduras vivas (MolduraArte.jsx, ~2 mil linhas), e o
+    // vitest transforma tudo isso na primeira vez: medido em 24/09, de
+    // 1,24 a 1,42 s — com ou sem a mudança do dia. O padrão do `waitFor`
+    // é 1 s, e o teste passava ou não conforme a carga da máquina. O que
+    // se prova aqui é que a seção MONTA; um prazo que depende da CPU
+    // dizia outra coisa.
+    await waitFor(() => expect(document.querySelector(".perfil-card")).toBeTruthy(), {
+      timeout: 5000,
+    });
   });
 
   it("o Social monta quando a seção abre", async () => {
@@ -161,14 +175,27 @@ describe("as seções adiadas realmente montam", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Beltrano" })).toBeTruthy());
   });
 
-  // ---------- e o Feed não monta mais ----------
-  // O ramo dele saiu daqui (ver uiSlice.js para o porquê). O que este
-  // teste garante não é só a ausência: é que uma `secao` desconhecida
-  // cai na estante em vez de deixar a página em branco. `secao: "feed"`
-  // é justamente o valor que uma aba velha, aberta desde antes da
-  // mudança, ainda pode estar segurando na memória.
-  it("com secao: feed, a página cai na estante em vez de ficar vazia", () => {
+  // ---------- e o Feed monta de novo ----------
+  // Este teste dizia o contrário: o ramo do Feed tinha saído daqui por
+  // segurança, e o que ele guardava era que `secao: "feed"` — o valor
+  // que uma aba velha ainda podia estar segurando na memória — caía na
+  // estante em vez de deixar a página em branco.
+  //
+  // O ramo voltou quando o banco fechou o buraco
+  // (supabase/feed-desligado.sql), e o que se guarda agora é que ele
+  // MONTA: como as outras seções, o FeedCard é adiado, então a prova
+  // precisa esperar o pedaço chegar.
+  it("o Feed monta quando a seção abre", async () => {
     useStore.setState({ secao: "feed" });
+    render(<HomePage />);
+    await waitFor(() => expect(document.querySelector(".feed-card")).toBeTruthy());
+  });
+
+  // A promessa que o teste antigo fazia continua valendo, e passou a
+  // precisar de outro valor para ser provada: uma seção que não existe
+  // não pode deixar a página em branco.
+  it("com uma secao desconhecida, a página cai na estante", () => {
+    useStore.setState({ secao: "kanban" });
     render(<HomePage />);
     expect(document.querySelector(".feed-card")).toBeNull();
     // `.card-editorial` e `.vazio` são os dois estados vazios da

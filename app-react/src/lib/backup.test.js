@@ -87,8 +87,34 @@ describe("uma obra do arquivo", () => {
     [{ name: "x".repeat(400) }, /longo demais/],
     [{ name: "X", chapter: "abc" }, /não é número/],
     [{ name: "X", tags: "romance" }, /formato errado/],
+    [{ name: "X", status: "abandonada" }, /status desconhecido \(abandonada\)/],
+    [{ name: "X", status: "toString" }, /status desconhecido/],
   ])("recusa %p", (bruta, esperado) => {
     expect(problemaNaObra(bruta)).toMatch(esperado);
+  });
+
+  // Os cinco status entram — Dropado incluso — e o ausente também (o
+  // banco põe 'lendo').
+  it.each(["lendo", "comecar", "em_pausa", "dropado", "finalizado", undefined, null])(
+    "aceita o status %p",
+    (status) => {
+      expect(problemaNaObra(obra("Frieren", { status }))).toBeNull();
+    }
+  );
+
+  it("uma obra dropada viaja inteira: status, capítulo e listas", () => {
+    const dropada = obra("Berserk", {
+      status: "dropado",
+      chapter: 120,
+      releituras: ["2025-01-01T00:00:00.000Z"],
+      finalizacoes: ["2024-06-01T00:00:00.000Z"],
+    });
+    expect(limparObra(dropada)).toMatchObject({
+      status: "dropado",
+      chapter: 120,
+      releituras: ["2025-01-01T00:00:00.000Z"],
+      finalizacoes: ["2024-06-01T00:00:00.000Z"],
+    });
   });
 });
 

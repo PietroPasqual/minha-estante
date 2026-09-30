@@ -34,6 +34,24 @@ export function nomeDoMes(chave) {
   return nome ? `${nome} de ${ano}` : String(chave);
 }
 
+// O mesmo, com o dia na frente: "4 de janeiro de 2026".
+//
+// Aqui e não no `lib/datas.js` porque o que ele precisa é a tabela de
+// MESES, que é desta casa. Mudá-la de lugar para o `datas.js` faria o
+// diário importar de lá para escrever o próprio cabeçalho — um `import`
+// a mais para não repetir um `split`.
+//
+// `toLocaleDateString` resolveria em uma linha e não é usado em lugar
+// nenhum deste app: ele depende dos dados de idioma do aparelho, e num
+// Android sem o locale pt-BR sai "January". A tabela escrita à mão é o
+// preço de a tela dizer a mesma coisa em todo lugar.
+/** @param {string} chave  "AAAA-MM-DD" */
+export function diaPorExtenso(chave) {
+  const [, , dia] = String(chave).split("-");
+  const n = Number(dia);
+  return n ? `${n} de ${nomeDoMes(chave)}` : nomeDoMes(chave);
+}
+
 const instante = (iso) => {
   const t = new Date(iso).getTime();
   return isNaN(t) ? null : t;
@@ -49,8 +67,16 @@ const instante = (iso) => {
 // A guarda é conservadora de propósito: só cala quando TODOS os sinais
 // dizem que nada aconteceu. Basta um capítulo marcado, um término ou
 // uma releitura para a obra entrar.
+//
+// Dropado passa pela MESMA guarda: ele vale com ou sem progresso
+// (pedido do dono, 27/09), e uma obra largada antes do primeiro
+// capítulo não foi começada — dizer "começou a ler" seria inventar. A
+// dropada com progresso entra normalmente. E o diário não ganha um
+// evento "dropou": ele é feito de DATAS guardadas (registro, términos,
+// releituras), e dropar não carimba data nenhuma — o `updated_at` muda
+// a cada capítulo e não diria quando a pessoa parou.
 function nuncaComecou(obra) {
-  if (!obra || obra.status !== "comecar") return false;
+  if (!obra || (obra.status !== "comecar" && obra.status !== "dropado")) return false;
   if (datasDeFim(obra).length || datasDeReleitura(obra).length) return false;
   const primeiro = Number(obra.first_chapter);
   const base = primeiro > 0 ? primeiro - 1 : 0;

@@ -94,3 +94,41 @@ export function mensagemDeAuth(erro, padrao = "Não foi possível continuar.") {
   // Desconhecido: devolve o que veio. Ver o cabeçalho do arquivo.
   return bruta;
 }
+
+// ---------- "confirme o e-mail" é um ESTADO, e não só uma frase ----------
+// Com "Confirm email" ligado no painel, entrar antes de clicar no link
+// devolve este erro. A tela precisa saber que é ELE — e não só mostrar a
+// frase — para oferecer o reenvio do link. O código (`email_not_confirmed`)
+// vem nas versões atuais do supabase-js; a frase fica de reserva, pelo
+// mesmo motivo do `PELA_FRASE` acima.
+export function ehEmailNaoConfirmado(erro) {
+  if (!erro) return false;
+  if (typeof erro === "object" && erro.code === "email_not_confirmed") return true;
+  const bruta = typeof erro === "string" ? erro : erro.message || "";
+  return /email not confirmed/i.test(bruta);
+}
+
+// ---------- o link do e-mail que voltou com erro ----------
+// Link de confirmação (ou de recuperação) vencido, já usado, ou aberto
+// duas vezes: o Supabase devolve a pessoa para o app com
+// `#error=access_denied&error_code=otp_expired&error_description=...`
+// no endereço. O app não dizia nada — a pessoa caía na tela de entrada
+// sem saber que o clique no e-mail tinha falhado, e tentava entrar com
+// uma conta ainda não confirmada.
+//
+// Lê o fragmento (`#`) e a busca (`?`), porque o fluxo implícito devolve
+// num e o fluxo PKCE no outro. Devolve a frase, ou `null` quando o
+// endereço não traz erro de autenticação.
+export function erroDoLink(fragmento = "", busca = "") {
+  const ler = (s) => new URLSearchParams(String(s || "").replace(/^[#?]/, ""));
+  const f = ler(fragmento);
+  const b = ler(busca);
+  const codigo = f.get("error_code") || b.get("error_code");
+  const descricao = f.get("error_description") || b.get("error_description") || "";
+  if (!codigo && !descricao) return null;
+
+  if (codigo === "otp_expired" || /expired|invalid/i.test(descricao)) {
+    return "Esse link expirou ou já foi usado. Entre com seu e-mail e senha — se a conta ainda não foi confirmada, dá para pedir um link novo.";
+  }
+  return "Não foi possível abrir o link do e-mail. Tente entrar com seu e-mail e senha.";
+}

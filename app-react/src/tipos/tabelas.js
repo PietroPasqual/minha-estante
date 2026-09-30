@@ -50,7 +50,7 @@
  * @property {string} name
  * @property {string|null} [link]
  * @property {number|null} [chapter]
- * @property {"lendo"|"comecar"|"finalizado"} status
+ * @property {"lendo"|"comecar"|"em_pausa"|"dropado"|"finalizado"} status  o CHECK `obras_status_check` (status-dropado.sql)
  * @property {boolean} favorite
  * @property {number|null} [rating]
  * @property {string|null} [cover_url]
@@ -76,7 +76,11 @@
  * A obra como o resto do app a conhece: a linha da tabela mais a
  * anotação privada, que o `estanteService` junta e separa.
  *
- * @typedef {ObraLinha & { notes?: string|null }} Obra
+ * `notes_publica` é a marca "esta anotação aparece no meu perfil": mora
+ * na mesma linha de `obras_notas` que o texto, e por isso viaja junto
+ * com ele — nunca na `obras`.
+ *
+ * @typedef {ObraLinha & { notes?: string|null, notes_publica?: boolean }} Obra
  */
 
 /**
@@ -87,6 +91,7 @@
  * @property {string} obra_id  também é a chave primária
  * @property {string} user_id
  * @property {string|null} [texto]
+ * @property {boolean} [publica]  só a `estante_do_perfil` lê isto
  * @property {string} updated_at
  */
 
@@ -97,16 +102,125 @@
  * `perfis_share`. O `perfilService` mescla os dois na leitura, então o
  * resto do app continua vendo um objeto só — ver `PerfilCompleto`.
  *
+ * As dez últimas são da Fase 2 (supabase/perfil-fase-2.sql), todas
+ * anuláveis, e nulo quer dizer "como era antes" — ver o cabeçalho
+ * daquele arquivo.
+ *
+ * ---------- as colunas, e o que cada uma quer dizer ----------
+ * `username` é o @nick. `visibilidade` governa perfil e feed;
+ * `estante_visivel` governa obras e notas — são eixos separados.
+ * `titulo` é o selo escolhido entre as conquistas, guardado por NOME
+ * (ver o cabeçalho de `lib/conquistas.js`). `cor_destaque` é um id de
+ * `lib/paletaPerfil.js`, e `destaques` são até 4 ids de obra na ordem
+ * da vitrine.
+ *
+ * Da Fase 2: `banner_url` aponta para o bucket `banners` deste projeto;
+ * `moldura` é um id de `lib/molduras.js`; `insignias` são até 3 ids de
+ * conquista; o status são três colunas juntas, e sem `status_expira_em`
+ * não há status; `lendo_agora` nulo quer dizer "escolha automática";
+ * `obra_da_vez` é uuid de obra do dono; `lista_destaque` é o `share_id`
+ * de uma coleção do dono; `ordem_modulos` são ids de
+ * `features/perfil/modulos.js`.
+ *
+ * ---------- por que nenhuma descrição fica ao lado da tag ----------
+ * Elas ficavam, e a lista era truncada: com descrição escrita depois do
+ * nome da propriedade, o `tsc` parou de enxergar as três últimas —
+ * `obra_da_vez`, `lista_destaque` e `ordem_modulos` — e acusou `TS2339`
+ * no `socialService`, longe daqui. Um parágrafo solto entre as
+ * `@property` fazia pior: apagava as dez de uma vez.
+ *
+ * Não sei dizer a regra exata do parser — outros typedefs DESTE arquivo
+ * têm descrição ao lado da tag e funcionam. Então isto não virou teste,
+ * porque eu não sei escrever a regra que ele conferiria, e um teste que
+ * chuta a regra reprova código que funciona.
+ *
+ * O que guarda de verdade é o `npm run typecheck`, que foi quem pegou.
+ * O que faltava era saber a causa quando ele acusa `TS2339` numa
+ * propriedade que está escrita bem aqui — e é isso que este parágrafo
+ * resolve. Se acontecer de novo: as `@property` viram lista corrida, sem
+ * texto entre elas nem depois delas, e a explicação sobe para cá.
+ *
  * @typedef {object} PerfilLinha
  * @property {string} user_id
  * @property {string|null} [display_name]
- * @property {string|null} [username]  o @nick
+ * @property {string|null} [username]
  * @property {string|null} [avatar_url]
  * @property {string|null} [bio]
- * @property {"privado"|"amigos"|"publico"} [visibilidade]  perfil e feed
- * @property {"privado"|"amigos"|"publico"} [estante_visivel]  obras e notas
- * @property {string|null} [titulo]  o selo escolhido nas conquistas
+ * @property {"privado"|"amigos"|"publico"} [visibilidade]
+ * @property {"privado"|"amigos"|"publico"} [estante_visivel]
+ * @property {string|null} [titulo]
+ * @property {string|null} [cor_destaque]
+ * @property {string[]|null} [destaques]
  * @property {string[]} [feed_tipos]
+ * @property {string|null} [banner_url]
+ * @property {string|null} [moldura]
+ * @property {string|null} [moldura_cor]
+ * @property {string[]|null} [insignias]
+ * @property {string|null} [status_emoji]
+ * @property {string|null} [status_texto]
+ * @property {string|null} [status_expira_em]
+ * @property {string|null} [lendo_agora]
+ * @property {string|null} [obra_da_vez]
+ * @property {string|null} [lista_destaque]
+ * @property {string[]|null} [ordem_modulos]
+ * @property {boolean|null} [mostrar_nivel]
+ */
+
+/**
+ * O que o `nomesDe` entrega por pessoa: o recorte LEVE do perfil, o que
+ * cabe ao lado de um nome numa lista. Nunca `undefined` — quem lê isto
+ * desenha, e uma tela não trata ausência de campo.
+ *
+ * @typedef {object} NomeDePerfil
+ * @property {string} nome
+ * @property {string} nick
+ * @property {string} avatarUrl
+ * @property {string} bio
+ * @property {string|null} estanteVisivel
+ * @property {string|null} titulo
+ * @property {string|null} cor
+ * @property {string|null} moldura
+ * @property {string|null} molduraCor
+ * @property {string[]} insignias
+ * @property {string|null} statusEmoji
+ * @property {string|null} statusTexto
+ * @property {string|null} statusExpiraEm  ISO; quem desenha compara com o relógio
+ */
+
+/**
+ * O que o `aparenciaDe` entrega: a personalização INTEIRA de uma pessoa,
+ * para as telas que mostram uma de cada vez (o perfil, a estante).
+ *
+ * É a irmã da `AparenciaPublica` — os mesmos campos, mais o
+ * `statusExpiraEm`. A pública não o traz porque lá o corte já foi feito
+ * pelo banco; aqui a tela compara com o relógio a cada desenho.
+ *
+ * @typedef {AparenciaPublica & { statusExpiraEm: string|null }} AparenciaDePerfil
+ */
+
+/**
+ * O que a `aparencia_publica` entrega para quem abre o link `?share=`.
+ *
+ * Não é uma linha de `perfis`: é o recorte PÚBLICO dela, já normalizado
+ * pelo `publicaService` — nomes em camelCase, nunca `undefined`, e o
+ * status já filtrado pelo prazo dentro do banco.
+ *
+ * @typedef {object} AparenciaPublica
+ * @property {string|null} titulo
+ * @property {string|null} cor
+ * @property {string[]} destaques
+ * @property {string|null} banner
+ * @property {string|null} moldura
+ * @property {string|null} molduraCor
+ * @property {string[]} insignias
+ * @property {string|null} statusEmoji
+ * @property {string|null} statusTexto
+ * @property {string|null} lendoAgora
+ * @property {string|null} obraDaVez
+ * @property {string|null} listaDestaque
+ * @property {string[]} ordemModulos
+ * @property {boolean} mostrarNivel  falso só quando a pessoa desligou
+ * @property {string|null} [visibilidade]  cru; passe por `visibilidadeDe`
  */
 
 /**
@@ -188,6 +302,24 @@
  */
 
 /**
+ * Uma linha de `public.depoimentos` — ver supabase/depoimentos.sql.
+ *
+ * O que um amigo escreveu sobre alguém, e o que o dono decidiu sobre
+ * isso. `status` nasce `pendente` por gatilho (o cliente não escolhe), o
+ * dono só mexe nele, e o autor só mexe em `texto` — mexer volta a
+ * `pendente`. `oculto` é o estado que ninguém escolheu: a amizade acabou.
+ *
+ * @typedef {object} Depoimento
+ * @property {string} id
+ * @property {string} autor_id
+ * @property {string} dono_id
+ * @property {string} texto
+ * @property {"pendente"|"aprovado"|"recusado"|"oculto"} status
+ * @property {string} created_at
+ * @property {string} updated_at
+ */
+
+/**
  * Uma linha de `public.metas` — ver supabase/meta-semanal.sql.
  *
  * Uma linha por pessoa, criada na primeira gravação e nunca apagada: é
@@ -220,6 +352,18 @@
  * @typedef {object} Bloqueio
  * @property {string} bloqueado
  * @property {string} created_at
+ */
+
+/**
+ * Uma linha de `public.molduras_cedidas` (`supabase/molduras-cedidas.sql`):
+ * a moldura que o painel cedeu a uma conta, sem conquista. A conta só
+ * LÊ as próprias linhas; ninguém escreve pela API. A chave primária é o
+ * par, como em `seguidores`.
+ *
+ * @typedef {object} MolduraCedida
+ * @property {string} user_id
+ * @property {string} moldura
+ * @property {string} cedida_em
  */
 
 /**
@@ -301,7 +445,13 @@
  * interface não mostra também não deve descer (ver `COLUNAS_VISIVEIS`
  * no socialService).
  *
- * @typedef {Pick<ObraLinha, "id"|"user_id"|"name"|"chapter"|"last_chapter"|"status"|"tipo"|"cover_url"|"favorite"|"rating"|"tags"|"updated_at"> & { midia_id?: string|null }} ObraVisivel
+ * `nota` é a anotação que o dono MARCOU para aparecer no perfil. Vem da
+ * `estante_do_perfil` já filtrada — a função só a devolve quando
+ * `obras_notas.publica` é verdadeiro —, e é opcional porque some em dois
+ * casos: obra sem marca, e banco onde o `notas-no-perfil.sql` ainda não
+ * foi rodado.
+ *
+ * @typedef {Pick<ObraLinha, "id"|"user_id"|"name"|"chapter"|"last_chapter"|"status"|"tipo"|"cover_url"|"favorite"|"rating"|"tags"|"updated_at"> & { midia_id?: string|null, nota?: string|null }} ObraVisivel
  */
 
 /**
@@ -315,6 +465,13 @@
  * O recorte da Trilha, que precisa do nome para desenhar a linha.
  *
  * @typedef {ObraDeProgresso & Pick<ObraLinha, "name"|"last_chapter"> & { midia_id?: string|null }} ObraDaTrilha
+ */
+
+/**
+ * O recorte do ranking "Mangás/Manhwas" no cálculo local: o que a regra
+ * de `pontosDeManga` (lib/ranking.js) olha, e nada além.
+ *
+ * @typedef {ObraDeProgresso & Pick<ObraLinha, "tipo"|"tags"|"last_chapter"|"finalizacoes">} ObraDoRankingDeMangas
  */
 
 // Só `@typedef` moram aqui, e um módulo sem exportação nenhuma não é

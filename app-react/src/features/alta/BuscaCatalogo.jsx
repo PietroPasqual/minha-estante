@@ -23,7 +23,7 @@ import { IconeTipo } from "../../components/Icons";
 // Esta é a pergunta que faltava. Ela consulta as MESMAS fontes que as
 // sugestões do formulário (ver `useBuscaCatalogo`), e cada resultado
 // oferece as duas ações que a descoberta já tem: abrir a ficha e
-// adicionar em "Começar".
+// adicionar na Fila.
 //
 // ---------- e ela não cadastra nada ao listar ----------
 // Um resultado é uma resposta do AniList, do MangaDex, do TMDB ou da Open

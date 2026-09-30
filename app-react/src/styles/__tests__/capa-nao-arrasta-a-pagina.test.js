@@ -66,6 +66,16 @@ const CAPAS_QUE_ESTICAM = [
   // absolute`, então não entram no min-content de coluna nenhuma — mas a
   // grade em que moram é a mesma `.grade`, e é ela que a linha confere.
   { capa: ".grade .mini-cover", grade: ".grade", onde: "o leque da pasta, no modo Grade" },
+  // A vitrine de destaques do perfil: quatro capas GRANDES numa linha, o
+  // que só funciona com largura em porcentagem — capa de 72px fixos aqui
+  // seria a mesma capa do cartão de favoritos, e o bloco perderia a
+  // razão de existir. Entrou já com o defeito que este arquivo descreve,
+  // e foi este teste que o pegou.
+  {
+    capa: ".perfil-destaque-item .cover",
+    grade: ".perfil-destaques-grid",
+    onde: "a vitrine de destaques do perfil",
+  },
 ];
 
 describe("capa que estica não arrasta a página para o lado", () => {

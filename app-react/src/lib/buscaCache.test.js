@@ -9,6 +9,8 @@ import {
   VALIDADE,
   MINIMO,
   MAXIMO,
+  tituloConfiavel,
+  linhaDoCatalogoConfere,
 } from "./buscaCache";
 
 describe("a chave da busca", () => {
@@ -235,5 +237,48 @@ describe("uma linha de midias vira um resultado", () => {
   // sugestão já trata a ausência, mas ela É uma diferença visível.
   it("não inventa nota da comunidade", () => {
     expect(resultadoDeMidia(linha()).nota).toBeUndefined();
+  });
+});
+
+// ---------- o cache compartilhado é escrito por qualquer conta ----------
+// A `busca_em_cache` devolve a obra que ALGUÉM escolheu para aquele
+// termo. Um cliente adulterado aponta "one piece" para outra obra, e o
+// banco não tem como provar que a escolha corresponde ao termo — quem
+// lê, tem. Estes casos são a regra que decide.
+describe("a linha do catálogo é a obra que se procurou?", () => {
+  it("título igual confere", () => {
+    expect(linhaDoCatalogoConfere("Berserk", { titulo: "Berserk" })).toBe(true);
+  });
+
+  it("acento, caixa e pontuação não atrapalham", () => {
+    expect(linhaDoCatalogoConfere("  one piece! ", { titulo: "One Piece" })).toBe(true);
+  });
+
+  // É o caso que mantém o cache útil: quem digita o nome em inglês
+  // recebe a linha com o nome em japonês.
+  it("confere pelo título alternativo", () => {
+    const linha = { titulo: "Shingeki no Kyojin", titulo_alt: ["Attack on Titan", "進撃の巨人"] };
+    expect(linhaDoCatalogoConfere("attack on titan", linha)).toBe(true);
+  });
+
+  it("obra de outro nome NÃO confere — é o envenenamento", () => {
+    expect(linhaDoCatalogoConfere("one piece", { titulo: "Boku no Hero Academia" })).toBe(false);
+  });
+
+  it("spin-off de nome parecido não confere (mesma régua da rede)", () => {
+    expect(linhaDoCatalogoConfere("berserk", { titulo: "Berserk of Gluttony" })).toBe(false);
+  });
+
+  it("linha torta não confere, e não estoura", () => {
+    expect(linhaDoCatalogoConfere("berserk", null)).toBe(false);
+    expect(linhaDoCatalogoConfere("berserk", { titulo: null, titulo_alt: "não é lista" })).toBe(
+      false
+    );
+    expect(linhaDoCatalogoConfere("berserk", { titulo: "", titulo_alt: [null, 42] })).toBe(false);
+  });
+
+  it("a régua é a mesma da resposta da rede", () => {
+    expect(tituloConfiavel("Vinland Saga", "Vinland Saga")).toBe(true);
+    expect(tituloConfiavel("Nome Buscado", "Outra Coisa")).toBe(false);
   });
 });

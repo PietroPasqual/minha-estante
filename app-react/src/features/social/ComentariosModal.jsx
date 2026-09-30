@@ -2,11 +2,15 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { useStore } from "../../store/useStore";
 import FeedPostCorpo from "./FeedPostCorpo";
+import NomeComSelo from "../../components/NomeComSelo";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import { tempoRel } from "../../lib/helpers";
 import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
+import Avatar from "../../components/Avatar";
+import { insigniasGuardadas } from "../../lib/insignias";
 
 const LIMITE = 280;
 
@@ -27,6 +31,7 @@ export default function ComentariosModal() {
   const curtirPost = useStore((s) => s.curtirPost);
   const enviarComentario = useStore((s) => s.enviarComentario);
   const user = useStore((s) => s.user);
+  const abrirMiniPerfil = useStore((s) => s.abrirMiniPerfil);
   const perfil = useStore((s) => s.perfil);
   const nomes = useStore((s) => s.nomes);
   const mostrarToast = useStore((s) => s.mostrarToast);
@@ -48,6 +53,13 @@ export default function ComentariosModal() {
     uid === (user && user.id) ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor";
   const avatarDe = (uid) =>
     uid === (user && user.id) ? perfil && perfil.avatar_url : nomes[uid] && nomes[uid].avatarUrl;
+  // Mesma dupla do FeedCard, e pela mesma razão: o seu comentário leva o
+  // seu selo, o dos outros leva o deles.
+  const tituloDe = (uid) =>
+    (uid === (user && user.id) ? perfil && perfil.titulo : nomes[uid] && nomes[uid].titulo) || null;
+  const corDe = (uid) =>
+    (uid === (user && user.id) ? perfil && perfil.cor_destaque : nomes[uid] && nomes[uid].cor) ||
+    null;
 
   const enviar = async () => {
     const limpo = texto.trim();
@@ -112,14 +124,46 @@ export default function ComentariosModal() {
             comentarios.map((c) => {
               const nome = nomeDe(c.user_id);
               const avatarUrl = avatarDe(c.user_id);
+              const cor = corDe(c.user_id);
               return (
-                <div className="feed-comentario" key={c.id}>
-                  <span className="feed-avatar feed-avatar-sm" aria-hidden="true">
-                    {avatarUrl ? <img src={avatarUrl} alt="" /> : nome.slice(0, 1).toUpperCase()}
-                  </span>
+                <div
+                  className={`feed-comentario ${classeDeAcento(cor)}`}
+                  style={estiloDeAcento(cor)}
+                  key={c.id}
+                >
+                  {/* ---------- aqui o avatar VIRA botão (Etapa 9) ----------
+                      Ele era decoração, e a única forma de saber quem
+                      comentou era fechar a conversa e procurar a pessoa
+                      no feed. Com o mini-perfil ancorado nele, a resposta
+                      cabe por cima da própria conversa.
+
+                      O `MiniPerfil` é desenhado a partir do `App.jsx`,
+                      acima deste modal, então ele não fica preso atrás.
+
+                      O próprio comentário continua sem botão: um
+                      mini-perfil de si mesmo não oferece ação nenhuma. */}
+                  <Avatar
+                    classe="feed-avatar feed-avatar-sm"
+                    url={avatarUrl}
+                    nome={nome}
+                    moldura={(nomes[c.user_id] || {}).moldura}
+                    corMoldura={(nomes[c.user_id] || {}).molduraCor}
+                    cor={cor}
+                    aoClicar={
+                      c.user_id && c.user_id !== (user && user.id)
+                        ? (e) => abrirMiniPerfil(c.user_id, nome, e && e.currentTarget)
+                        : null
+                    }
+                    rotulo={`Quem é ${nome}`}
+                  />
                   <div className="feed-comentario-corpo">
                     <p className="feed-comentario-cabeca">
-                      <span className="feed-comentario-nome">{nome}</span>
+                      <NomeComSelo
+                        nome={nome}
+                        titulo={tituloDe(c.user_id)}
+                        insignias={insigniasGuardadas((nomes[c.user_id] || {}).insignias)}
+                        classeNome="feed-comentario-nome"
+                      />
                       <span className="feed-comentario-tempo mono">{tempoRel(c.created_at)}</span>
                     </p>
                     {c.texto && <p className="feed-comentario-texto">{c.texto}</p>}

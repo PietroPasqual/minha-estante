@@ -5,7 +5,7 @@ import { IconOlho } from "../../components/Icons";
 import Modal from "../../components/Modal";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 import { mensagemDeAuth } from "../../lib/erroAuth";
-import MensagemDaEntrada from "./MensagemDaEntrada";
+import MensagemDaEntrada from "./MensagemDaEntrada.jsx";
 import { erroDeEntrada } from "./mensagemDaEntrada";
 
 // ---------- Definir nova senha ----------

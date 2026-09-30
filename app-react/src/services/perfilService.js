@@ -84,6 +84,31 @@ export async function buscarPerfil(userId) {
   return { ...data, ...(token || {}) };
 }
 
+// ---------- as molduras cedidas pelo painel ----------
+// `supabase/molduras-cedidas.sql`. A RLS entrega só as linhas da própria
+// conta; o filtro por `user_id` é o mesmo pedido dito em voz alta, e
+// não a trava.
+//
+// Toda falha vira lista vazia, de propósito: é enfeite, e um banco que
+// ainda não tem a tabela (ou uma rede que caiu) tem de deixar o perfil
+// exatamente como era — com as molduras que a pessoa GANHOU.
+/**
+ * @param {string} userId
+ * @returns {Promise<string[]>} ids das molduras cedidas
+ */
+export async function moldurasCedidas(userId) {
+  try {
+    const { data, error } = await sb
+      .from("molduras_cedidas")
+      .select("moldura")
+      .eq("user_id", userId);
+    if (error || !Array.isArray(data)) return [];
+    return data.map((l) => l.moldura).filter((m) => typeof m === "string");
+  } catch {
+    return [];
+  }
+}
+
 // Uma gravação por vez, por usuário — ver o comentário em `salvarPerfil`.
 const filaPerfil = new Map(); // userId -> promessa da última gravação em andamento
 
@@ -93,7 +118,7 @@ const filaPerfil = new Map(); // userId -> promessa da última gravação em and
 // ---------- por que uma fila, e não só ler-e-gravar ----------
 // Ler-então-gravar tem uma corrida: duas chamadas para o MESMO usuário,
 // disparadas quase juntas (dois interruptores trocados rápido — ver
-// `alternarTipo`/`alternarVisibilidade` em ConfiguracoesTab.jsx), podem
+// `alternarTipo`/`alternarVisibilidade` em perfil/config/PainelPrivacidade.jsx), podem
 // cada uma ler o perfil ANTES de a outra terminar de gravar. Quem grava
 // por último então mescla com um "atual" já desatualizado, e apaga
 // silenciosamente o que a primeira tinha acabado de escrever — a tela
@@ -277,6 +302,29 @@ export async function conferirSenha(email, senha) {
   return !error;
 }
 
+// ---------- sair dos OUTROS aparelhos ----------
+// Espelha o "Aplicativos e sessões" do X: derruba toda sessão desta
+// conta que não seja a deste aparelho. O Supabase revoga os refresh
+// tokens dos outros no servidor; os access tokens que eles já têm
+// continuam valendo até vencer (uma hora, no máximo), e é na primeira
+// renovação que cada um cai para a tela de entrada. Por isso a tela diz
+// "em até uma hora", e não "agora".
+//
+// É a ÚNICA função do app que mexe em outra sessão. O `logout` do
+// authService é sempre local, e passa antes pelo `sairComSeguranca`,
+// que esvazia a fila offline — este caminho não passa por lá em
+// aparelho nenhum. O que isso custa está escrito no item 22 do
+// PENDENTE.md e na confirmação que o `PainelSeguranca` mostra antes.
+//
+// `scope: "others"` e não `"global"`: o global derrubaria ESTA sessão
+// também, e a pessoa acabaria na tela de entrada sem ter pedido para
+// sair daqui.
+/** @returns {Promise<void>} */
+export async function sairDosOutrosAparelhos() {
+  const { error } = await sb.auth.signOut({ scope: "others" });
+  if (error) throw error;
+}
+
 // Guarda a inscrição de push desta pessoa (uma por aparelho).
 /**
  * @param {string} userId
@@ -297,7 +345,7 @@ export async function salvarInscricaoPush(userId, inscricao) {
 //
 // Ainda assim passa pela MESMA fila de `salvarPerfil`: sem isso, uma
 // gravação concorrente de `salvarPerfil` (outro interruptor em
-// ConfiguracoesTab.jsx) que tivesse lido o perfil ANTES desta gravação
+// perfil/config/PainelPrivacidade.jsx) que tivesse lido o perfil ANTES desta gravação
 // terminar reescreveria a linha inteira com o `titulo` velho por cima —
 // a mesma corrida que a fila já fecha para os outros campos.
 //
@@ -329,6 +377,49 @@ export function salvarTitulo(userId, titulo) {
       const { data, error } = await sb
         .from("perfis")
         .update({ titulo })
+        .eq("user_id", userId)
+        .select()
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return data;
+      return { ...data, ...((await lerToken(userId)) || {}) };
+    });
+  filaPerfil.set(userId, proxima);
+  return proxima;
+}
+
+// ---------- a aparência que os outros veem ----------
+// Cor de destaque e vitrine de destaques. Grava só as colunas que
+// chegam, pelo mesmo caminho e pelo mesmo motivo do `salvarTitulo` logo
+// acima: um upsert do perfil inteiro leria tudo e regravaria tudo, o que
+// aqui significaria três idas ao servidor para trocar uma palavra de
+// cinco letras.
+//
+// Passa pela MESMA fila: sem isso, um `salvarPerfil` concorrente (outro
+// interruptor em perfil/config/) que tivesse lido o perfil ANTES desta
+// gravação terminar reescreveria a linha inteira com a cor velha por
+// cima.
+//
+// O retorno leva o token junto pela terceira vez, e pela terceira razão
+// idêntica: quem chama guarda o que volta daqui NO LUGAR do perfil, e a
+// `perfis_share` não vem no `select()` de `perfis`.
+//
+// O erro NÃO é engolido: quem chama precisa separar "falhou" de "este
+// banco ainda não tem as colunas" (42703, de quem não rodou o
+// supabase/aparencia-perfil.sql) para dizer a coisa certa.
+/**
+ * @param {string} userId
+ * @param {{ cor_destaque?: string|null, destaques?: string[]|null, moldura?: string|null, insignias?: string[]|null, status_emoji?: string|null, status_texto?: string|null, status_expira_em?: string|null, lendo_agora?: string|null, ordem_modulos?: string[]|null }} campos
+ * @returns {Promise<PerfilCompleto|null>}
+ */
+export function salvarAparencia(userId, campos) {
+  const anterior = filaPerfil.get(userId) || Promise.resolve();
+  const proxima = anterior
+    .catch(() => {})
+    .then(async () => {
+      const { data, error } = await sb
+        .from("perfis")
+        .update(campos)
         .eq("user_id", userId)
         .select()
         .maybeSingle();

@@ -1,5 +1,5 @@
 import Card from "../../components/Card";
-import { TAGLINE, EXEMPLOS } from "../../lib/apresentacao";
+import { BORDAO, TAGLINE, EXEMPLOS } from "../../lib/apresentacao";
 
 // ---------- O lado direito da entrada, no PC ----------
 // A tela de entrada era um cartão de 420px no meio de um monitor: 90% de
@@ -25,6 +25,12 @@ import { TAGLINE, EXEMPLOS } from "../../lib/apresentacao";
 //
 // Dois, e não um: um mangá com CAP. e uma série com EP. dizem, sem
 // texto, que os dois cabem na mesma estante.
+//
+// ---------- a frase é o bordão, e a tagline explica ----------
+// A vitrine dizia só a tagline. Agora diz o que a recepção diz, na mesma
+// ordem: o bordão em cima, maior, e a tagline menor embaixo — quem chega
+// direto no login (já entrou neste aparelho) vê a mesma promessa de
+// quem passou pela recepção, e não uma versão diferente dela.
 //
 // ---------- inerte de propósito, e agora de verdade ----------
 // Os botões do card chamam a loja (`mudarCap`, `pedirExclusao`...), e
@@ -54,7 +60,8 @@ import { TAGLINE, EXEMPLOS } from "../../lib/apresentacao";
 export default function VitrineEntrada() {
   return (
     <aside className="auth-vitrine" aria-hidden="true" inert="">
-      <p className="auth-vitrine-frase display">{TAGLINE}</p>
+      <p className="auth-vitrine-frase display">{BORDAO}</p>
+      <p className="auth-vitrine-tagline">{TAGLINE}</p>
       <div className="auth-vitrine-cards">
         {EXEMPLOS.map((obra) => (
           <Card key={obra.id} obra={obra} confirmando={false} novos={0} selecionada={false} />

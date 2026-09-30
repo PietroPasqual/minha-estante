@@ -34,8 +34,8 @@ import { normalizar, TIPOS } from "./helpers";
 // os normaliza. Só que eles moram em `midias`, e não em `obras`: a
 // estante guarda o `midia_id` e nada mais. Comparar por fonte exigiria
 // trazer a linha do catálogo de cada obra da pessoa — e o `midia_id` já é
-// o representante dessas fontes, porque é a chave que a `vincular_midia`
-// devolve a partir delas.
+// o representante dessas fontes, porque é a chave que o catálogo
+// (`midiasService.vincular`) devolve a partir delas.
 
 // A mesma régua do `tipoDe` do helpers: tipo ausente ou desconhecido é
 // "manga". Sem isto, a obra antiga gravada sem tipo nunca casaria com a

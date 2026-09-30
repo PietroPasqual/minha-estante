@@ -5,6 +5,7 @@ import { mapaDeCalor, porMesDeLeitura } from "../lib/streak";
 import { fmtChap } from "../lib/helpers";
 import { IconChama } from "./Icons";
 import AnelMarco from "./AnelMarco";
+import { nivelDe } from "../lib/marcos";
 import { escrever, ler } from "../lib/armazenamento";
 
 // ---------- Sequência de leitura e mapa do ano ----------
@@ -14,7 +15,9 @@ export function StreakBar() {
   if (!streak.atual && !melhor) return null;
 
   return (
-    <div className="streak-bar">
+    // O `data-nivel` pinta a chama E o anel pelo degrau da sequência —
+    // o mesmo do cabeçalho, para a barra e o selo nunca discordarem.
+    <div className="streak-bar com-chama" data-nivel={nivelDe(streak.atual)}>
       {/* ---------- a chama, agora dentro do anel ----------
           A chama continua decorativa: o número e o texto ao lado já
           dizem tudo, e um "chama" lido em voz alta antes de "5 dias

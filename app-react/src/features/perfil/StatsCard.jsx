@@ -38,6 +38,14 @@ export default function StatsCard({ titulo, cor = "", dados, tipoRef, mostrarBot
       valor: porStatus.em_pausa,
       cor: "roxo",
     },
+    // Terracota pelo mesmo motivo do roxo acima: é a cor que o Dropado
+    // tem na aba, na faixa do card e na pílula (ver index.css).
+    {
+      chave: "dropado",
+      label: statusLabel(tipoRef, "dropado"),
+      valor: porStatus.dropado,
+      cor: "terracota",
+    },
     { chave: "arquivadas", label: "Arquivadas", valor: arquivadas, cor: "vermelho" },
   ];
 

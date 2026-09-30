@@ -55,7 +55,7 @@ export const GUIA = [
   {
     emo: "🎲",
     nome: "Sortear",
-    desc: 'Escolhe sua próxima leitura da fila "Começar"',
+    desc: "Escolhe sua próxima leitura da Fila",
   },
   {
     emo: "🏆",
@@ -160,8 +160,17 @@ export const GUIA = [
   },
   {
     emo: "🌐",
-    nome: "Em alta",
-    desc: "Aba do Social: as obras que mais gente distinta mexeu na última semana, no app inteiro. Só aparece obra com três pessoas ou mais, e a lista nunca diz quem são",
+    // Chamava-se "Em alta", e a descrição dizia "Aba do Social" — as
+    // duas coisas envelheceram: virou seção própria, e agora chama-se
+    // "For you" por escolha do dono. O verbete acompanha, senão o Guia
+    // manda procurar um nome que não está em lugar nenhum da tela.
+    nome: "For you",
+    desc: "Seção própria: busca no catálogo, recomendações a partir do que você avaliou bem, e as obras que mais gente distinta mexeu na última semana no app inteiro. Só aparece obra com três pessoas ou mais, e a lista nunca diz quem são",
+  },
+  {
+    emo: "📰",
+    nome: "Feed",
+    desc: "A linha do tempo dos seus amigos e de quem você segue: só o que cada um começou, recomeçou ou terminou. Não há post de texto livre — o feed é sobre o que se leu e se assistiu, e nada além disso. O que VOCÊ publica ali você escolhe em Configurações",
   },
 
   // ---------- isto aqui é declaração, não recurso ----------

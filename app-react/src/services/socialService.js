@@ -15,6 +15,7 @@ const funcaoAusente = (e) => !!e && (e.code === "42883" || e.code === "PGRST202"
 /** @typedef {import("../tipos/tabelas").ObraVisivel} ObraVisivel */
 /** @typedef {import("../tipos/tabelas").ObraDaTrilha} ObraDaTrilha */
 /** @typedef {import("../tipos/tabelas").ObraDeProgresso} ObraDeProgresso */
+/** @typedef {import("../tipos/tabelas").ObraDoRankingDeMangas} ObraDoRankingDeMangas */
 
 // ---------- Camada de serviço: Social ----------
 // Amizades, grupos e leitura da estante de um amigo.
@@ -34,34 +35,87 @@ export async function listarAmizades() {
   return data || [];
 }
 
-// ---------- a coluna do eixo da estante pode não existir ainda ----------
-// `perfis.estante_visivel` nasce no supabase/estante-visivel.sql, e
-// pedir coluna que não existe faz o PostgREST recusar a consulta
-// INTEIRA (42703) — a lista de amigos ficaria SEM NOME até alguém rodar
-// o SQL. Mesmo desenho do `temCatalogo` mais abaixo, e pelo mesmo
-// motivo: uma tentativa perdida por sessão, e nada quebra.
+// ---------- as colunas que podem não existir ainda ----------
+// `perfis.estante_visivel` nasce no supabase/estante-visivel.sql e
+// `perfis.cor_destaque` no supabase/aparencia-perfil.sql. Pedir coluna
+// que não existe faz o PostgREST recusar a consulta INTEIRA (42703) — a
+// lista de amigos ficaria SEM NOME até alguém rodar o SQL. Mesmo
+// desenho do `temCatalogo` mais abaixo, e pelo mesmo motivo: uma
+// tentativa perdida por sessão, e nada quebra.
+//
+// ---------- por que uma lista, e não um interruptor ----------
+// Enquanto era só o `estante_visivel`, um booleano bastava. Com três
+// colunas opcionais um booleano só tem um efeito ruim: o banco que tem
+// o `estante_visivel` mas ainda não tem o `cor_destaque` perderia os
+// DOIS no recuo, e a estante do amigo voltaria a cair no padrão
+// `amigos` sem precisar.
+//
+// Então o recuo é por coluna. O 42703 do Postgres diz o nome no texto
+// ("column perfis.cor_destaque does not exist"); quando ele não diz,
+// caímos para o mínimo de uma vez — é o lado certo de errar, porque o
+// mínimo é o que sempre existiu.
 const PERFIL_BASE = "user_id,display_name,username,avatar_url,bio";
-let temEstanteVisivel = true;
+
+// ---------- o critério para entrar nesta lista ----------
+// Entra o que a ABA SOCIAL desenha, e só. Esta consulta roda para toda
+// pessoa que aparece num feed, num comentário ou numa lista de amigos —
+// dezenas de linhas de uma vez —, então cada coluna aqui é peso pago
+// por todo mundo.
+//
+// `titulo` entrou quando o selo deixou de ser privado. A Fase 2 traz
+// mais cinco pelo mesmo critério: a moldura cerca o avatar em todo
+// lugar, as insígnias ficam ao lado do nome, e o status precisa das
+// três colunas juntas — o emoji aparece no card, e o PRAZO vem junto
+// para a tela poder esconder um status vencido sem esperar recarregar.
+//
+// Ficam de FORA, e é decisão: `banner_url` (só o mini-perfil e o perfil
+// inteiro mostram), `destaques`, `lendo_agora`, `obra_da_vez`,
+// `lista_destaque` e `ordem_modulos` — todos de tela de perfil, que já
+// tem a `aparenciaDe` mais abaixo para buscá-los de uma pessoa só.
+const PERFIL_OPCIONAIS = [
+  "estante_visivel",
+  "titulo",
+  "cor_destaque",
+  "moldura",
+  "moldura_cor",
+  "insignias",
+  "status_emoji",
+  "status_texto",
+  "status_expira_em",
+];
+let opcionaisVivas = [...PERFIL_OPCIONAIS];
 
 /** @param {unknown} erro */
-const semColunaEstante = (erro) => {
+const semColunaConhecida = (erro) => {
   const e = /** @type {{ code?: string, message?: string }|null} */ (erro);
-  return !!e && (e.code === "42703" || /estante_visivel/.test(e.message || ""));
+  // A lista vem da própria PERFIL_OPCIONAIS: escrever os nomes de novo
+  // aqui foi o jeito de esquecer um deles quando a lista cresceu.
+  const nomes = new RegExp(PERFIL_OPCIONAIS.join("|"));
+  return !!e && (e.code === "42703" || nomes.test(e.message || ""));
 };
 
 /**
  * @typedef {{ user_id: string, display_name: string|null, username: string|null,
  *             avatar_url: string|null, bio: string|null,
- *             estante_visivel?: string|null }} LinhaDeNome
+ *             estante_visivel?: string|null, titulo?: string|null,
+ *             cor_destaque?: string|null, moldura?: string|null,
+ *             moldura_cor?: string|null,
+ *             insignias?: string[]|null, status_emoji?: string|null,
+ *             status_texto?: string|null,
+ *             status_expira_em?: string|null }} LinhaDeNome
  *
  * @param {(colunas: string) => PromiseLike<{ data: unknown, error: unknown }>} consultar
  * @returns {Promise<{ data: LinhaDeNome[], error: unknown }>}
  */
-async function comEstanteVisivel(consultar) {
-  const colunas = () => (temEstanteVisivel ? `${PERFIL_BASE},estante_visivel` : PERFIL_BASE);
+async function comOpcionais(consultar) {
+  const colunas = () => [PERFIL_BASE, ...opcionaisVivas].join(",");
   let r = await consultar(colunas());
-  if (r.error && temEstanteVisivel && semColunaEstante(r.error)) {
-    temEstanteVisivel = false;
+  // No máximo uma tentativa por coluna opcional, e o laço só continua
+  // enquanto ainda há o que desistir — nunca gira à toa.
+  while (r.error && opcionaisVivas.length && semColunaConhecida(r.error)) {
+    const texto = String(/** @type {{ message?: string }} */ (r.error).message || "");
+    const culpada = opcionaisVivas.find((c) => texto.includes(c));
+    opcionaisVivas = culpada ? opcionaisVivas.filter((c) => c !== culpada) : [];
     r = await consultar(colunas());
   }
   return { data: /** @type {LinhaDeNome[]} */ (r.data || []), error: r.error };
@@ -70,14 +124,14 @@ async function comEstanteVisivel(consultar) {
 // Nomes/@nicks/fotos das pessoas envolvidas, para exibir nos cards.
 /**
  * @param {string[]} ids
- * @returns {Promise<Record<string, { nome: string, nick: string, avatarUrl: string, bio: string, estanteVisivel: string|null }>>}
+ * @returns {Promise<Record<string, import("../tipos/tabelas").NomeDePerfil>>}
  */
 export async function nomesDe(ids) {
   if (!ids.length) return {};
-  const { data } = await comEstanteVisivel((colunas) =>
+  const { data } = await comOpcionais((colunas) =>
     sb.from("perfis").select(colunas).in("user_id", ids)
   );
-  /** @type {Record<string, { nome: string, nick: string, avatarUrl: string, bio: string, estanteVisivel: string|null }>} */
+  /** @type {Record<string, import("../tipos/tabelas").NomeDePerfil>} */
   const mapa = {};
   (data || []).forEach((p) => {
     mapa[p.user_id] = {
@@ -89,10 +143,156 @@ export async function nomesDe(ids) {
       // valor por `estanteVisivelDe`, que cai no padrão `amigos` — o
       // mesmo que o banco faz com o `coalesce` da política.
       estanteVisivel: p.estante_visivel || null,
+      // ---------- a parte leve da personalização ----------
+      // Só o que cabe ao lado de um nome: o selo do título e a cor que
+      // pinta o anel do avatar e o próprio selo. Nulo é o padrão em
+      // ambos — sem título não sai selo nenhum na aba Social, e sem cor
+      // o anel usa a do app.
+      titulo: p.titulo || null,
+      cor: p.cor_destaque || null,
+      moldura: p.moldura || null,
+      molduraCor: p.moldura_cor || null,
+      insignias: Array.isArray(p.insignias) ? p.insignias : [],
+      // ---------- o status vem com o prazo, e não já resolvido ----------
+      // Resolver aqui congelaria a resposta no instante da busca: um
+      // status que vence às 18h continuaria aparecendo numa aba aberta
+      // desde as 17h. Quem desenha compara com o relógio a cada
+      // desenho — ver `lib/status.js`.
+      //
+      // O banco também filtra, na `aparencia_publica`, e os dois não se
+      // contradizem: lá o corte é de quem PODE ver o dado, aqui é de
+      // quando ele deixa de valer na tela.
+      statusEmoji: p.status_emoji || null,
+      statusTexto: p.status_texto || null,
+      statusExpiraEm: p.status_expira_em || null,
     };
   });
   return mapa;
 }
+
+// ---------- a aparência inteira de UMA pessoa ----------
+// Separada do `nomesDe` de propósito. Aquele roda para dezenas de ids de
+// uma vez (o feed, o ranking, a lista de amigos) e por isso carrega só o
+// que cabe ao lado de um nome. A vitrine de destaques só aparece no
+// PERFIL e na ESTANTE de alguém — uma pessoa por vez —, e trazê-la no
+// `nomesDe` seria baixar quatro uuid por autor de card para não desenhar
+// nenhum deles.
+//
+// Devolve `null` quando não há linha (ou quando a RLS recusou, que do
+// lado de cá é a mesma coisa e o certo: quem não pode ver o perfil não
+// recebe a aparência dele). E falha em silêncio pelo mesmo motivo das
+// listas do perfil — não conseguir a cor não pode derrubar a tela.
+//
+// ---------- o recuo por coluna, de novo e pelo mesmo motivo ----------
+// Com a Fase 2 esta consulta pede dez colunas em vez de três, e um
+// banco sem a migração recusaria TODAS por causa de uma. O `nomesDe`
+// resolveu isso com a `comOpcionais`; aqui o desenho é o mesmo, com uma
+// lista própria — as colunas são outras, e misturá-las faria a aba
+// Social perder a cor por causa de uma coluna que só o perfil usa.
+const APARENCIA_BASE = "titulo,cor_destaque,destaques";
+const APARENCIA_OPCIONAIS = [
+  // ---------- por que a visibilidade desce junto (Etapa 9) ----------
+  // O mini-perfil decide o que mostrar pelo `podeVerPerfil`, e essa
+  // função pergunta a visibilidade DA PESSOA. Sem a coluna aqui ela caía
+  // sempre no padrão `amigos`, e um perfil que a pessoa deixou PÚBLICO
+  // aparecia fechado para estranhos — a tela sendo mais restritiva do
+  // que a escolha de quem é dono dela.
+  //
+  // Não abre nada: quem chega a ler esta linha já passou pela RLS de
+  // `perfis`, e o valor é justamente a regra que ele vai obedecer.
+  "visibilidade",
+  "banner_url",
+  "moldura",
+  "moldura_cor",
+  "insignias",
+  "status_emoji",
+  "status_texto",
+  "status_expira_em",
+  "lendo_agora",
+  "obra_da_vez",
+  "lista_destaque",
+  "ordem_modulos",
+  "mostrar_nivel",
+];
+let aparenciaVivas = [...APARENCIA_OPCIONAIS];
+
+/**
+ * @param {string} userId
+ * @returns {Promise<import("../tipos/tabelas").AparenciaDePerfil|null>}
+ */
+export async function aparenciaDe(userId) {
+  if (!userId) return null;
+  const pedir = () =>
+    sb
+      .from("perfis")
+      .select([APARENCIA_BASE, ...aparenciaVivas].join(","))
+      .eq("user_id", userId)
+      .maybeSingle();
+
+  let r = await pedir();
+  // Uma tentativa perdida por coluna faltando, e só na primeira vez da
+  // sessão: `aparenciaVivas` encolhe e fica encolhida.
+  while (r.error && aparenciaVivas.length && semColunaDaAparencia(r.error)) {
+    const texto = String(r.error.message || "");
+    const culpada = aparenciaVivas.find((c) => texto.includes(c));
+    // Quando o erro não nomeia a coluna, cai para o mínimo de uma vez —
+    // o lado certo de errar, porque o mínimo é o que sempre existiu.
+    aparenciaVivas = culpada ? aparenciaVivas.filter((c) => c !== culpada) : [];
+    r = await pedir();
+  }
+
+  // A asserção é pelo mesmo motivo da `comOpcionais` acima: o `select`
+  // é montado em tempo de execução, e o cliente tipado só infere colunas
+  // de uma string literal.
+  //
+  // Em DUAS linhas, e não num cast aninhado numa só: escrito como
+  // `/** @type {X} */ (/** @type {unknown} */ (r.data))` o `tsc` perdia o
+  // tipo inteiro e passava a acusar TS2339 em TODA propriedade, inclusive
+  // nas que existem desde sempre. O sintoma parecia um typedef quebrado e
+  // era a forma do cast.
+  /** @type {unknown} */
+  const cru = r.data;
+  const data = /** @type {import("../tipos/tabelas").PerfilLinha|null} */ (cru);
+  if (r.error || !data) return null;
+  /** @param {unknown} v */
+  const texto = (v) => (typeof v === "string" && v ? v : null);
+  /** @param {unknown} v @returns {string[]} */
+  const lista = (v) => (Array.isArray(v) ? v : []);
+  return {
+    titulo: texto(data.titulo),
+    cor: texto(data.cor_destaque),
+    destaques: lista(data.destaques),
+    banner: texto(data.banner_url),
+    moldura: texto(data.moldura),
+    molduraCor: texto(data.moldura_cor),
+    insignias: lista(data.insignias),
+    statusEmoji: texto(data.status_emoji),
+    statusTexto: texto(data.status_texto),
+    statusExpiraEm: texto(data.status_expira_em),
+    lendoAgora: texto(data.lendo_agora),
+    obraDaVez: texto(data.obra_da_vez),
+    listaDestaque: texto(data.lista_destaque),
+    ordemModulos: lista(data.ordem_modulos),
+    // ---------- `!== false`, e não `|| true` ----------
+    // A coluna nasce `true` no banco, mas antes da migração ela nem
+    // existe e chega `undefined`. Os dois casos querem dizer "mostra".
+    // `|| true` diria a mesma coisa aqui, mas mentiria no dia em que
+    // alguém guardasse `0` ou `""` — e este é o campo que decide se um
+    // número aparece no perfil de outra pessoa.
+    mostrarNivel: data.mostrar_nivel !== false,
+    // Cru, e não normalizado: quem lê passa pelo `visibilidadeDe`, que é
+    // quem conhece a lista fechada e o padrão. Normalizar aqui daria dois
+    // lugares decidindo o mesmo.
+    visibilidade: texto(data.visibilidade),
+  };
+}
+
+/** @param {unknown} erro */
+const semColunaDaAparencia = (erro) => {
+  const e = /** @type {{ code?: string, message?: string }|null} */ (erro);
+  const nomes = new RegExp(APARENCIA_OPCIONAIS.join("|"));
+  return !!e && (e.code === "42703" || nomes.test(e.message || ""));
+};
 
 // Convida alguém pelo @nick.
 //
@@ -315,6 +515,92 @@ async function tolerandoSemCatalogo(consultar) {
 // mesmo, então nada regride.
 let temFuncaoEstante = true;
 
+// ---------- Os números de quem se visita ----------
+// `estatisticas_publicas` (supabase/perfil-fase-2-leitura.sql) devolve
+// totais e a maior maratona, e nunca uma linha de `leituras` — que é
+// histórico privado, com uma linha por capítulo e hora. Quem autoriza é
+// a `pode_ver_estante`, a MESMA porta da estante e das coleções: a
+// vitrine não ganhou regra própria.
+//
+// ---------- o fuso vai daqui, e não do banco ----------
+// O dia da maratona é o dia de QUEM LEU... e este argumento manda o fuso
+// de quem OLHA, que é o relógio deste navegador. São a mesma coisa no
+// caso normal (quem visita e quem é visitado moram no mesmo lugar, ou a
+// diferença não muda a data) e não são no caso raro. A escolha é
+// deliberada: o app inteiro conta dia pelo `diaLocal()`, e o dono vendo
+// "4 de janeiro" no próprio perfil precisa ver "4 de janeiro" no perfil
+// que o amigo abre — senão o mesmo dado teria duas datas na mesma tela.
+//
+// Sem o argumento o banco agruparia por UTC, e aí a conta discordaria da
+// do app para todo mundo que lê à noite no Brasil (medido: as mesmas
+// leituras dão 10/03 em UTC e 09/03 em São Paulo).
+let temFuncaoEstatisticas = true;
+
+/**
+ * ---------- `totais` vem nulo enquanto a migração não rodou ----------
+ * A versão anterior desta função devolvia DOIS totais, e o de capítulos
+ * era mangá + livro. Somar aquilo como XP faria uma página de livro
+ * valer um capítulo de mangá, e quem lê livro apareceria com dez vezes
+ * o nível de quem lê mangá.
+ *
+ * Então o caminho aqui não é adivinhar: enquanto as quatro colunas não
+ * chegarem, `totais` é `null` e a tela não desenha nível nenhum. Um
+ * número errado é pior que número nenhum — o errado a pessoa acredita.
+ *
+ * @param {string} uid
+ * @returns {Promise<{ totalCapitulos: number, totalEpisodios: number, maiorMaratona: number, maiorMaratonaDia: string|null, totais: import("../lib/nivel").Totais|null }|null>}
+ */
+export async function estatisticasDe(uid) {
+  if (!uid || !temFuncaoEstatisticas) return null;
+  let fuso = "UTC";
+  try {
+    fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch (e) {
+    /* navegador sem Intl completo: UTC é o padrão do próprio banco */
+  }
+
+  const { data, error } = await sb.rpc("estatisticas_publicas", { alvo: uid, fuso });
+  if (error) {
+    // Antes da migração a função não existe, e a tela some — como sumia
+    // antes deste recurso. Uma tentativa por sessão, e fica anotado.
+    if (funcaoEstatisticasAusente(error)) {
+      temFuncaoEstatisticas = false;
+      return null;
+    }
+    throw error;
+  }
+
+  // `returns table` chega como array de uma linha.
+  const linha = Array.isArray(data) ? data[0] : data;
+  if (!linha) return null;
+  // A pergunta é pela coluna EXISTIR, e não pelo valor: quem nunca leu
+  // livro tem `total_paginas` igual a 0, e `0 || null` daria null — o
+  // nível sumiria justamente para quem só lê mangá.
+  const temQuatro = linha.total_paginas !== undefined && linha.total_minutos !== undefined;
+
+  return {
+    totalCapitulos: Number(linha.total_capitulos) || 0,
+    totalEpisodios: Number(linha.total_episodios) || 0,
+    maiorMaratona: Number(linha.maior_maratona) || 0,
+    maiorMaratonaDia: linha.maior_maratona_dia || null,
+    totais: temQuatro
+      ? {
+          capitulos: Number(linha.total_capitulos) || 0,
+          episodios: Number(linha.total_episodios) || 0,
+          paginas: Number(linha.total_paginas) || 0,
+          minutos: Number(linha.total_minutos) || 0,
+        }
+      : null,
+  };
+}
+
+/** @param {{ code?: string, message?: string }|null|undefined} erro */
+const funcaoEstatisticasAusente = (erro) =>
+  !!erro &&
+  (erro.code === "42883" ||
+    erro.code === "PGRST202" ||
+    /estatisticas_publicas|could not find|schema cache/i.test(erro.message || ""));
+
 /** @param {{ code?: string, message?: string }|null|undefined} erro */
 const funcaoEstanteAusente = (erro) =>
   !!erro &&
@@ -383,6 +669,46 @@ export async function resumoDosAmigos(ids) {
       // helpers.js tem a tabela tipo → unidade, e duplicá-la no SQL faria
       // as duas divergirem no dia em que um tipo novo aparecesse.
       porTipo: l.por_tipo || {},
+    };
+  }
+  return mapa;
+}
+
+/**
+ * O recorte "Mangás/Manhwas" do ranking, somado no banco.
+ *
+ * No molde do `resumoDosAmigos`: `null` quer dizer "este banco ainda
+ * não tem a função" (supabase/status-dropado.sql não rodou), e aí quem
+ * chama faz a conta no navegador com `estantesDe` + `resumosDeMangas` —
+ * a MESMA regra, que mora em lib/ranking.js.
+ *
+ * Não é `security definer`: a RLS de `obras` decide de quem se vê a
+ * estante (amizade, bloqueio, `estante_visivel`), e o `ids` é só o
+ * recorte, nunca a permissão.
+ *
+ * Só vem quem tem pelo menos dois mangás na estante (o `having` da
+ * função); `mangas` é essa contagem, para o app aplicar a mesma régua.
+ *
+ * @param {string[]} ids
+ * @returns {Promise<Record<string, {pontos:number, finalizadas:number, mangas:number}>|null>}
+ */
+export async function rankingMangasDosAmigos(ids) {
+  if (!ids || !ids.length) return {};
+  const { data, error } = await sb.rpc("ranking_mangas_dos_amigos", { p_ids: ids });
+  if (error) {
+    if (funcaoAusente(error)) return null;
+    throw error;
+  }
+  /** @type {Record<string, {pontos:number, finalizadas:number, mangas:number}>} */
+  const mapa = {};
+  for (const l of data || []) {
+    mapa[l.user_id] = {
+      // `numeric` chega como número no JSON do PostgREST, mas um proxy
+      // ou uma versão futura que o mande como texto não pode virar NaN
+      // no placar.
+      pontos: Number(l.pontos) || 0,
+      finalizadas: Number(l.finalizadas) || 0,
+      mangas: Number(l.mangas) || 0,
     };
   }
   return mapa;
@@ -510,19 +836,31 @@ export function registrarVisitaShare(shareId) {
 }
 
 // Estantes de vários amigos de uma vez (usado pelo ranking).
+//
+// Sem opções, pede exatamente o que sempre pediu: é o caminho de
+// reserva do ranking Geral, e ele não muda. O recorte de mangás precisa
+// de mais quatro colunas (a regra olha tipo, arquivo, total e
+// finalizações) e só das obras de mangá — o mesmo `where tipo =
+// 'manga'` da função do banco, que é o que faz os dois caminhos
+// listarem as MESMAS pessoas.
+export const COLUNAS_RANKING_MANGAS =
+  "user_id,chapter,status,updated_at,tipo,tags,last_chapter,finalizacoes";
 /**
  * @param {string[]} ids
- * @returns {Promise<Record<string, ObraDeProgresso[]>>}
+ * @param {{colunas?: string, tipo?: string}} [opcoes]
+ * @returns {Promise<Record<string, (ObraDeProgresso | ObraDoRankingDeMangas)[]>>}
  */
-export async function estantesDe(ids) {
+export async function estantesDe(
+  ids,
+  { colunas = "user_id,chapter,status,updated_at", tipo } = {}
+) {
   if (!ids.length) return {};
-  const { data } = await sb
-    .from("obras")
-    .select("user_id,chapter,status,updated_at")
-    .in("user_id", ids);
-  /** @type {Record<string, ObraDeProgresso[]>} */
+  let consulta = sb.from("obras").select(colunas).in("user_id", ids);
+  if (tipo) consulta = consulta.eq("tipo", tipo);
+  const { data } = await consulta;
+  /** @type {Record<string, (ObraDeProgresso | ObraDoRankingDeMangas)[]>} */
   const porPessoa = {};
-  (data || []).forEach((o) => {
+  /** @type {any[]} */ (data || []).forEach((o) => {
     (porPessoa[o.user_id] = porPessoa[o.user_id] || []).push(o);
   });
   return porPessoa;

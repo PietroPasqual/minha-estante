@@ -41,18 +41,22 @@ describe("a folha do social existe e é carregada com o social", () => {
   });
 
   // Não é UMA porta: são a seção social, a estante e o perfil de um
-  // amigo, e cinco modais — todos adiados, e todos alcançáveis sem
+  // amigo, e quatro modais — todos adiados, e todos alcançáveis sem
   // passar pelos outros. Faltar o import em um deles é abrir a tela sem
   // estilo nenhum.
+  //
+  // Eram cinco modais: o do ranking virou a aba "ranking" do Social
+  // (30/09) e deixou de ser porta própria — ele chega junto com o
+  // `Social.jsx`, que já importa a folha.
   it("toda porta adiada do social importa a folha", () => {
     const portas = [
       "Social",
+      "FeedCard",
       "EstanteAmigo",
       "PerfilAmigo",
       "ComentariosModal",
       "NovoPostModal",
       "RepostarModal",
-      "RankingModal",
       "RecomendarModal",
     ];
     const sem = portas.filter(

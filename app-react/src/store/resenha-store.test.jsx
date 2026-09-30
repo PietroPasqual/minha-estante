@@ -75,17 +75,13 @@ describe("salvarResenha", () => {
     });
   });
 
-  // A primeira vez que o campo deixa de estar vazio é o único momento em
-  // que o feed é avisado — a mesma disciplina do favoritou.
-  it("primeira resenha publica o evento, com o trecho", async () => {
+  // `resenhou` saiu do TIPOS_GRAVADOS (lib/feed.js): o feed é só
+  // leitura e nenhuma tela lia mais o anúncio. A resenha em si continua
+  // gravada na obra — o que não nasce é a linha em `atividades`.
+  it("primeira resenha grava na obra e não publica evento", async () => {
     await useStore.getState().salvarResenha("o1", { resenha: "Muito bom, recomendo." });
-    expect(publicados()).toEqual([
-      {
-        tipo: "resenhou",
-        obra_id: "o1",
-        dados: { trecho: "Muito bom, recomendo.", spoiler: false },
-      },
-    ]);
+    expect(atualizarObra).toHaveBeenCalled();
+    expect(publicados()).toEqual([]);
   });
 
   // Editar uma resenha que já existia não é post novo.

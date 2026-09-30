@@ -21,16 +21,58 @@
 import { GUIA } from "./guia";
 import { ler, escrever } from "./armazenamento";
 
+// ---------- o bordão ----------
+// A frase principal da primeira tela, escolhida pelo dono. É o maior
+// texto da recepção, o que aparece em cima da promessa na faixa do meio
+// e na vitrine do PC, e a primeira linha do `<noscript>`.
+//
+// Guardada em caixa NORMAL de propósito: quem a põe em maiúsculas é o
+// CSS (`text-transform: uppercase`). Digitada em maiúsculas, o leitor de
+// tela soletraria "ESTANTY" letra a letra em alguns motores, e os
+// acentos ficariam ao sabor de quem digitou — "VOCÊ" e "NÃO" só saem
+// certos porque a transformação é do navegador, sobre a frase acentuada.
+// O `apresentacao.test.js` guarda isso.
+export const BORDAO = "Você esquece, Estanty não.";
+
 // A frase de efeito, confirmada pelo dono depois de ver a tela pronta —
 // ela entrou como provisória e ficou. Fica como export nomeado, e não
 // inline no componente, porque é a primeira linha que um visitante novo
 // lê e aparece em DUAS telas (a apresentação e a vitrine do PC): escrita
 // em cada uma, as duas divergiriam no primeiro ajuste.
-export const TAGLINE = "Acompanhe o capítulo e o episódio de tudo que você lê e assiste.";
+//
+// ---------- e deixou de ser o título ----------
+// Ela foi o `h2` da recepção até o `BORDAO` chegar. Agora é a EXPLICAÇÃO
+// logo abaixo dele: o bordão chama a atenção e não diz o que o app faz;
+// a tagline diz. As duas continuam andando juntas em toda tela que
+// mostra uma (recepção, faixa do meio, vitrine, `<noscript>`), nessa
+// ordem. O `<meta name="description">` e as tags `og:` do index.html
+// continuam descritivos e não passam por aqui.
+export const TAGLINE = "Acompanhe mangás, animes, livros, séries e filmes em uma única estante.";
 
 // A mesma frase que já existia na tela de login — mantida por trazer uma
 // promessa concreta (multi-dispositivo) que a TAGLINE não cobre.
+//
+// ---------- uma vez por tela, e a tela é a recepção ----------
+// Ela aparecia na apresentação E dentro do cartão de login. Saiu do
+// cartão: quem chega ao formulário já decidiu entrar (ou veio da
+// recepção, onde acabou de lê-la), e uma promessa de vários aparelhos
+// em cima de um campo de e-mail é anúncio para quem só quer digitar a
+// senha. Na recepção ela é argumento — fica ali, logo abaixo da tagline.
+// O `<noscript>` continua a carregando, porque ele é a recepção de quem
+// não roda JavaScript.
 export const SUBTITULO = "Sua estante te acompanha em qualquer dispositivo.";
+
+// ---------- a legenda dos dois cards de exemplo ----------
+// Os cards são o produto de verdade, inertes (ver Apresentacao.jsx), e
+// sem uma linha acima eles pareciam uma estante que a pessoa não
+// consegue tocar. A legenda diz o que são — e fica FORA do bloco inerte,
+// para o leitor de tela poder lê-la.
+export const LEGENDA_EXEMPLO = "Assim fica cada obra na sua estante.";
+
+// O título do grupo dos seis destaques. Existe para a lista ter um nome
+// na árvore de títulos (h3), em vez de seis nomes soltos embaixo do
+// bordão — ver o comentário dos `h4` em Apresentacao.jsx.
+export const TITULO_DESTAQUES = "O que dá para fazer";
 
 // ---------- a curadoria ----------
 // Seis verbetes, escolhidos para responder à pergunta de quem NUNCA usou

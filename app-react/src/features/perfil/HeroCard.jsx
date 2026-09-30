@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useCampos } from "../../store/useCampos";
-import * as perfilService from "../../services/perfilService";
-import * as avatarService from "../../services/avatarService";
-import AvatarCropModal from "./AvatarCropModal";
-import { IconLapis } from "../../components/Icons";
+import { useTrocarFoto } from "./useTrocarFoto";
+import NomeComSelo from "../../components/NomeComSelo";
+import Avatar from "../../components/Avatar";
+import { molduraEmUso } from "../../lib/molduras";
+import { calcularStats } from "../../lib/conquistas";
+import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { insigniasEmUso } from "../../lib/insignias";
+import { statusEmUso } from "../../lib/status";
+import NivelBarra from "./NivelBarra";
+import { useEstatisticas } from "../../hooks/useEstatisticas";
 
 // O formato do navegador em pt-BR sai "10 de jun. de 2026" e não cabe
 // numa linha das caixinhas — quebrava no meio e deixava tudo torto.
@@ -35,72 +41,34 @@ const fmtDataHora = (iso) => {
 
 // ---------- Cartão principal: avatar, nome, bio e atividade real ----------
 export default function HeroCard({ amigosCount, obrasCount }) {
-  const { user, perfil, setPerfil, mostrarToast } = useCampos(
+  const { user, perfil, leituras, moldurasCedidas } = useCampos(
     "user",
     "perfil",
-    "setPerfil",
-    "mostrarToast"
+    "leituras",
+    "moldurasCedidas"
   );
-  const arquivoRef = useRef(null);
-  const [enviando, setEnviando] = useState(false);
+  // Os quatro totais do nível vêm do BANCO, e não das `leituras` daqui:
+  // a loja só guarda os últimos seis meses, então uma conta local daria
+  // ao dono um nível MENOR do que o que o perfil dele mostra aos outros.
+  // É a mesma escolha da "Maior maratona" — e, como o hook compartilha a
+  // promessa, os dois blocos custam uma ida só.
+  const { numeros } = useEstatisticas(user && user.id);
+
+  // ---------- aqui a moldura É recalculada ----------
+  // Este é o perfil do DONO, e as obras e leituras dele estão na loja.
+  // O banco guarda a escolha; o direito de usá-la vem daqui, a cada
+  // desenho. Apagar obras derruba "Colecionador" e com ele a Grade
+  // — e o dono vê isso acontecer, ao contrário de quem o visita.
+  const obrasDaLoja = useObrasAtivas();
+  const stats = calcularStats(obrasDaLoja, { leituras });
+  // o caminho da troca (escolher, cortar, enviar) é o mesmo do painel
+  // "Sua conta" — ver useTrocarFoto
+  const foto = useTrocarFoto();
   const [bioAberta, setBioAberta] = useState(false);
-  const [fotoParaCortar, setFotoParaCortar] = useState(null);
 
   const nome = user?.user_metadata?.display_name || perfil?.username || "Leitor";
   const bio = perfil?.bio || "";
   const bioCurta = bio.length > 90 && !bioAberta ? bio.slice(0, 90).trimEnd() + "…" : bio;
-
-  const escolherArquivo = (e) => {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      mostrarToast("Escolha um arquivo de imagem.");
-      return;
-    }
-    setFotoParaCortar(URL.createObjectURL(file));
-  };
-
-  const fecharCorte = () => setFotoParaCortar(null);
-
-  // ---------- um dono só para o object URL ----------
-  // Ele era revogado no `fecharCorte`, e só ali: sair do Perfil com o
-  // modal aberto deixava o blob preso na memória até a aba fechar. Aqui
-  // a limpeza acompanha o valor — troca ou desmonte, revoga.
-  useEffect(() => {
-    if (!fotoParaCortar) return;
-    return () => URL.revokeObjectURL(fotoParaCortar);
-  }, [fotoParaCortar]);
-
-  const salvarAvatarCortado = async (arquivoCortado) => {
-    fecharCorte();
-    if (!user) return;
-    setEnviando(true);
-    try {
-      // ---------- a ordem importa, e ela é esta ----------
-      // Enviar, gravar no perfil, CONFIRMAR, e só então apagar as
-      // anteriores. Antes a faxina vinha no meio do envio: se a gravação
-      // do perfil falhasse, a foto anterior já tinha sido apagada e o
-      // perfil ficava apontando para um arquivo que não existe mais.
-      const { url, caminho } = await avatarService.enviarAvatar(arquivoCortado, user.id);
-      try {
-        setPerfil(await perfilService.salvarPerfil(user.id, { avatar_url: url }));
-      } catch (err) {
-        // O perfil não aceitou: some com o arquivo que acabou de subir e
-        // deixa a foto anterior no ar, funcionando como estava.
-        await avatarService.descartarAvatar(caminho);
-        throw err;
-      }
-      // Daqui para baixo a foto nova já é a do perfil. A faxina é
-      // oportunista e não pode derrubar uma troca que deu certo.
-      avatarService.limparAvatarsAntigos(user.id, caminho);
-      mostrarToast("Foto de perfil atualizada!");
-    } catch (err) {
-      mostrarToast(err.message || "Não foi possível trocar a foto.");
-    } finally {
-      setEnviando(false);
-    }
-  };
 
   return (
     <>
@@ -112,31 +80,63 @@ export default function HeroCard({ amigosCount, obrasCount }) {
       <section className="perfil-card perfil-identidade perfil-card-hero">
         <span className="perfil-handle">Leitor</span>
         <div className="perfil-hero-top">
-          <button
-            type="button"
-            className="perfil-avatar"
-            onClick={() => arquivoRef.current?.click()}
-            disabled={enviando}
-            title="Trocar foto de perfil"
-            aria-label="Trocar foto de perfil"
-          >
-            {perfil?.avatar_url ? (
-              <img src={perfil.avatar_url} alt="" />
-            ) : (
-              <span aria-hidden="true">{nome.slice(0, 1).toUpperCase()}</span>
-            )}
-            <span className="perfil-avatar-editar">{enviando ? "…" : <IconLapis />}</span>
-          </button>
-          <input
-            ref={arquivoRef}
-            type="file"
-            accept="image/*"
-            style={{ display: "none" }}
-            onChange={escolherArquivo}
-          />
+          {/* ---------- o único avatar que é o próprio botão ----------
+              Nos outros dez lugares ele é decoração ao lado de um nome
+              escrito, e por isso `aria-hidden`. Aqui ele É a ação
+              ("trocar foto"), então ganha nome acessível.
 
-          <div>
-            <h2 className="perfil-hero-nome display">{nome}</h2>
+              ---------- e sem o lápis ----------
+              O lápis ficava por cima da moldura, num canto dela — o dono
+              pediu a foto limpa: tocar nela continua trocando, e o lápis
+              mora em Configurações → Sua conta, junto da foto sem
+              moldura. Aqui só aparece o "…" enquanto a foto sobe, para o
+              toque não parecer perdido. */}
+          <Avatar
+            classe="perfil-avatar"
+            url={perfil?.avatar_url}
+            nome={nome}
+            moldura={molduraEmUso(perfil?.moldura, stats, leituras, moldurasCedidas)}
+            corMoldura={perfil?.moldura_cor}
+            cor={perfil?.cor_destaque}
+            animarMoldura
+            aoClicar={foto.abrir}
+            rotulo="Trocar foto de perfil"
+          >
+            {foto.enviando && (
+              <span className="perfil-avatar-editar" aria-hidden="true">
+                …
+              </span>
+            )}
+          </Avatar>
+          {foto.campo}
+
+          <div className="perfil-hero-texto">
+            {/* ---------- o selo aqui mostra o que os OUTROS veem ----------
+                Ou seja: o valor GUARDADO, e não o `tituloEmUso` do
+                Masthead, que recalcula as conquistas a cada desenho.
+                A diferença importa desde que o título virou público:
+                quem visita não tem como recalcular as estatísticas de
+                outra pessoa, então o que chega até ele é o que está no
+                banco. Esta tela é a prévia disso, e mentir aqui seria
+                mostrar ao dono um perfil que ninguém mais vê.
+
+                Sem título escolhido não sai selo — o "Leitor" padrão
+                continua no `.perfil-badge-membro`, logo abaixo, que é
+                outra coisa ("Leitor desde 3 mar 2025"). */}
+            <h2 className="perfil-hero-nome display">
+              <NomeComSelo
+                className="empilhado"
+                nome={nome}
+                nick={perfil?.username || null}
+                titulo={perfil?.titulo || null}
+                insignias={insigniasEmUso(perfil?.insignias, stats)}
+                status={statusEmUso({
+                  statusEmoji: perfil?.status_emoji,
+                  statusTexto: perfil?.status_texto,
+                  statusExpiraEm: perfil?.status_expira_em,
+                })}
+              />
+            </h2>
             <span className="perfil-badge-membro">
               <span>Leitor</span>
               <span>desde {fmtData(user?.created_at)}</span>
@@ -154,6 +154,12 @@ export default function HeroCard({ amigosCount, obrasCount }) {
             )}
           </p>
         )}
+
+        {/* ---------- o nível fica ENTRE a bio e os números ----------
+            Depois da bio porque é número e não texto; antes das quatro
+            caixinhas porque é o único deles que se move — as outras
+            quatro são fatos parados ("entrou em", "tem N amigos"). */}
+        <NivelBarra totais={numeros && numeros.totais} mostrar={perfil?.mostrar_nivel !== false} />
 
         <div className="perfil-activity mono">
           <div className="perfil-activity-item">
@@ -174,9 +180,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
           </div>
         </div>
       </section>
-      {fotoParaCortar && (
-        <AvatarCropModal src={fotoParaCortar} onCancel={fecharCorte} onSave={salvarAvatarCortado} />
-      )}
+      {foto.corte}
     </>
   );
 }

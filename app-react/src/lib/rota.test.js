@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { ABAS_SOCIAIS, MODAIS, SECOES, ehPublica, escreverRota, lerRota, normalizar } from "./rota";
+import {
+  ABAS_SOCIAIS,
+  MODAIS,
+  PAINEIS_CONFIG,
+  SECOES,
+  ehPublica,
+  escreverRota,
+  lerRota,
+  normalizar,
+} from "./rota";
 
 // ---------- ida e volta ----------
 // A garantia que sustenta o hook inteiro: o que o endereço diz e o que a
@@ -63,8 +72,18 @@ describe("a aba social fora do social", () => {
 // ---------- saneamento, como o `saneiaView` ----------
 describe("valor que veio de fora", () => {
   it("seção que não existe vira a estante", () => {
-    expect(lerRota("?secao=feed").secao).toBe("lib");
     expect(lerRota("?secao=kanban").secao).toBe("lib");
+    expect(lerRota("?secao=perfilzinho").secao).toBe("lib");
+  });
+
+  // ---------- "feed" esteve nos dois lados desta linha ----------
+  // Ele foi seção, saiu quando a tela foi desligada por segurança (e
+  // caía aqui, na estante, que é degradar e não falhar), e voltou quando
+  // o banco fechou o buraco — supabase/feed-desligado.sql. Um
+  // `?secao=feed` guardado no meio do caminho volta a levar ao feed
+  // sozinho.
+  it("`?secao=feed` leva ao feed de novo", () => {
+    expect(lerRota("?secao=feed").secao).toBe("feed");
   });
 
   it("seção ausente vira a estante", () => {
@@ -85,7 +104,19 @@ describe("valor que veio de fora", () => {
   });
 
   it("o saneamento também vale na escrita", () => {
-    expect(escreverRota({ secao: "feed", modal: "inventado" })).toBe("");
+    expect(escreverRota({ secao: "kanban", modal: "inventado" })).toBe("");
+  });
+
+  // ---------- "post" e "repostar" deixaram de ser nomes de camada ----------
+  // As duas telas abriam o compositor de texto livre e o de citar. O feed
+  // voltou carregando só leitura (`TIPOS_DO_FEED`, no lib/feed.js), os
+  // dois tipos sumiram dele e as portas saíram junto — um endereço que
+  // ainda as abrisse deixaria alguém escrever, publicar, e nada apareceria
+  // em lugar nenhum.
+  it("`?modal=post` e `?modal=repostar` viram endereço sem camada", () => {
+    expect(lerRota("?modal=post").modal).toBe(null);
+    expect(lerRota("?modal=repostar").modal).toBe(null);
+    expect(escreverRota({ modal: "post" })).toBe("");
   });
 });
 
@@ -178,5 +209,57 @@ describe("a seção Em alta", () => {
   it("`alta` deixou de ser aba", () => {
     expect(ABAS_SOCIAIS).not.toContain("alta");
     expect(SECOES).toContain("alta");
+  });
+});
+
+// ---------- a subtela de Configurações ----------
+// A aba Configurações virou um índice com seis painéis, e cada painel é
+// um degrau no histórico: o Voltar do aparelho tem de fechar o painel e
+// cair no índice, não sair do Perfil. Para isso ele entra no endereço —
+// e entra com as mesmas três regras da aba social: saneado, só dentro
+// da seção dele, e sem encostar no que não é nosso.
+describe("a subtela de Configurações no endereço", () => {
+  it("cada painel sobrevive à ida e à volta", () => {
+    for (const config of PAINEIS_CONFIG) {
+      const rota = { secao: "perfil", config };
+      expect(lerRota(escreverRota(rota))).toEqual(normalizar(rota));
+      expect(escreverRota(rota)).toBe(`?secao=perfil&config=${config}`);
+    }
+  });
+
+  // Um link de uma versão futura, ou um nome que já foi renomeado, cai
+  // no índice — que é a tela que sempre existe — e não numa tela vazia.
+  it("valor inválido cai no índice, e o Perfil sobrevive", () => {
+    const rota = lerRota("?secao=perfil&config=inventado");
+    expect(rota.config).toBeNull();
+    expect(rota.secao).toBe("perfil");
+    expect(escreverRota({ secao: "perfil", config: "inventado" })).toBe("?secao=perfil");
+  });
+
+  it("`config` só é escrito com `secao=perfil`", () => {
+    expect(escreverRota({ secao: "lib", config: "conta" })).toBe("");
+    expect(escreverRota({ secao: "social", config: "conta" })).toBe("?secao=social");
+    expect(escreverRota({ secao: "alta", config: "dados" })).toBe("?secao=alta");
+  });
+
+  it("e um `?config=` colado fora do perfil é ignorado na leitura", () => {
+    expect(lerRota("?config=conta").config).toBeNull();
+    expect(lerRota("?secao=social&config=conta").config).toBeNull();
+  });
+
+  // As portas públicas são o link que alguém recebeu; o painel passa ao
+  // lado dele sem tocá-lo.
+  it("o parâmetro não quebra `?share=`", () => {
+    const query = escreverRota({ secao: "perfil", config: "privacidade" }, "?share=abc-123");
+    const p = new URLSearchParams(query);
+    expect(p.get("share")).toBe("abc-123");
+    expect(p.get("config")).toBe("privacidade");
+    expect(ehPublica(query)).toBe(true);
+  });
+
+  it("não se acumula na escrita", () => {
+    const query = escreverRota({ secao: "perfil", config: "dados" }, "?secao=perfil&config=conta");
+    expect(query.match(/config=/g)).toHaveLength(1);
+    expect(new URLSearchParams(query).get("config")).toBe("dados");
   });
 });

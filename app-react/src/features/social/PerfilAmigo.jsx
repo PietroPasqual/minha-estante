@@ -1,17 +1,32 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import * as social from "../../services/socialService";
 import * as colecaoService from "../../services/colecaoService";
 import { estaArquivada } from "../../lib/arquivo";
 import { relacaoCom, acaoDeSeguir, podeVerEstante } from "../../lib/relacao";
 import StatsCard from "../perfil/StatsCard";
+import DestaquesCard from "../perfil/DestaquesCard";
+import LendoAgoraCard from "../perfil/LendoAgoraCard";
+import ObraDaVezCard from "../perfil/ObraDaVezCard";
+import MaratonaCard from "../perfil/MaratonaCard";
+import ListaDestaqueCard from "../perfil/ListaDestaqueCard";
+import DepoimentosCard from "../perfil/DepoimentosCard";
+import { podeEscrever } from "../../lib/depoimentos";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
+import NomeComSelo from "../../components/NomeComSelo";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import "../perfil/perfil.css";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
 import "./social.css";
+import Avatar from "../../components/Avatar";
+import { insigniasGuardadas } from "../../lib/insignias";
+import { statusEmUso } from "../../lib/status";
+import { modulosVisiveis } from "../perfil/modulos";
+import NivelBarra from "../perfil/NivelBarra";
+import { useEstatisticas } from "../../hooks/useEstatisticas";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
 const TIPOS_MANGA = ["manga", "livro"];
@@ -36,6 +51,8 @@ export default function PerfilAmigo() {
     bloqueados,
     desbloquearPessoa,
     garantirPerfilDe,
+    aparencias,
+    garantirAparenciaDe,
   } = useCampos(
     "amigoPerfilAberto",
     "fecharPerfilAmigo",
@@ -51,7 +68,9 @@ export default function PerfilAmigo() {
     "abrirBloqueio",
     "bloqueados",
     "desbloquearPessoa",
-    "garantirPerfilDe"
+    "garantirPerfilDe",
+    "aparencias",
+    "garantirAparenciaDe"
   );
   // `bloqueados` é `null` até a carga do social terminar. Nesse
   // intervalo o menu diz "Bloquear", que é o certo: mostrar
@@ -82,7 +101,19 @@ export default function PerfilAmigo() {
   const [confirmando, setConfirmando] = useState(false);
 
   const info = nomes[amigoPerfilAberto.id] || {};
+  const { numeros } = useEstatisticas(amigoPerfilAberto.id);
   const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
+
+  // ---------- a aparência é de quem é dono desta estante ----------
+  // Lida pela CHAVE da pessoa, e não de um "perfil aberto agora": é isso
+  // que faz trocar de A para B mostrar B, e faz a resposta atrasada de A
+  // cair na gaveta de A em vez de pintar B. Ver o comentário de
+  // `aparencias` no socialSlice.
+  //
+  // Enquanto ela não chega — e num banco sem a migração, onde ela nunca
+  // chega —, o perfil desenha como desenhava antes deste recurso.
+  const aparencia = aparencias[amigoPerfilAberto.id] || {};
+  const destaque = estiloDeAcento(aparencia.cor);
 
   const relacao = relacaoCom(user && user.id, amigoPerfilAberto.id, { amizades, seguindo });
   const botao = acaoDeSeguir(relacao);
@@ -100,6 +131,51 @@ export default function PerfilAmigo() {
   const verEstante = podeVerEstante(relacao, info.estanteVisivel);
 
   const favoritas = (obras || []).filter((o) => o.favorite && !estaArquivada(o));
+
+  // ---------- Etapa 8: a ordem que o DONO escolheu vale aqui também ----------
+  // Ela chega pela `aparencia_publica`, junto do resto da personalização.
+  // Se ela valesse só no perfil do dono, o que ele arruma para si não
+  // seria o que os amigos veem — e o perfil do dono existe justamente
+  // para ele conferir como os outros o veem.
+  //
+  // O mapa é menor que o do `Perfil.jsx`, e de propósito: sequência,
+  // título, "No ar", diário e amigos não descem para quem visita. O
+  // `flatMap` do `desenhar` pula o id sem bloco, então não há lista de
+  // exceções a manter em lugar nenhum — basta não ter a chave.
+  const blocos = {
+    destaques: <DestaquesCard ids={aparencia.destaques} obras={obras} />,
+    // `leituras` vazio de propósito: a lista de capítulos com hora é
+    // privada e não desce para ninguém. Sem ela, a regra automática cai
+    // no `updated_at` das obras em "lendo" — que é dado que quem vê a
+    // estante já vê — e o resultado pode diferir do que o dono vê no
+    // próprio perfil. Diferir é o preço de não abrir o diário de leitura
+    // de alguém.
+    //
+    // Sem `aoAbrir`: quem visita não edita obra dos outros.
+    "lendo-agora": (
+      <LendoAgoraCard
+        obras={obras}
+        leituras={[]}
+        escolhida={aparencia.lendoAgora}
+        ordem={aparencia.ordemModulos}
+      />
+    ),
+    // Sem `aoAbrir`, então vazio é invisível: ninguém abre o perfil de
+    // outra pessoa para ler que ela não escolheu nada. E a resenha não
+    // chega aqui — a `estante_do_perfil` não devolve a coluna —, então o
+    // que sai é capa e nota.
+    "obra-da-vez": (
+      <ObraDaVezCard obras={obras} escolhida={aparencia.obraDaVez} ordem={aparencia.ordemModulos} />
+    ),
+  };
+
+  // O mapa é argumento porque o do acervo só pode ser montado depois de
+  // as obras chegarem — `agruparStats(null)` não é pergunta que valha a
+  // pena responder.
+  const desenhar = (familia, mapa) =>
+    modulosVisiveis(aparencia.ordemModulos, familia).flatMap((id) =>
+      mapa[id] ? [<Fragment key={id}>{mapa[id]}</Fragment>] : []
+    );
 
   useEffect(() => {
     if (!verEstante) return;
@@ -126,7 +202,8 @@ export default function PerfilAmigo() {
   // "estante fechada" sobre quem tem a estante em `publico`.
   useEffect(() => {
     garantirPerfilDe(amigoPerfilAberto.id);
-  }, [amigoPerfilAberto.id, garantirPerfilDe]);
+    garantirAparenciaDe(amigoPerfilAberto.id);
+  }, [amigoPerfilAberto.id, garantirPerfilDe, garantirAparenciaDe]);
 
   // ---------- as listas ----------
   // Consulta separada da estante porque a resposta é outra (nome,
@@ -195,7 +272,15 @@ export default function PerfilAmigo() {
   };
 
   return (
-    <div className="perfil-page">
+    // Repetição do que o `#app-view` já faz — quem pinta o cabeçalho, o
+    // rail e a barra de baixo com a cor de Ana é o HomePage.jsx. Aqui o
+    // valor é o mesmo, e fica pelo motivo explicado no Perfil.jsx: toda
+    // superfície que pertence a alguém declara de quem ela é, e assim
+    // esta tela continua correta renderizada sozinha.
+    //
+    // Num CONTÊINER e nunca no `<html>`: fechar o perfil desmonta o
+    // elemento e leva a variável junto, que é o que faz a cor sair.
+    <div className={`perfil-page ${classeDeAcento(aparencia.cor)}`} style={destaque}>
       <div className="perfil-topbar-row">
         <button className="perfil-voltar" onClick={fecharPerfilAmigo}>
           ← Voltar
@@ -235,15 +320,26 @@ export default function PerfilAmigo() {
       <section className="perfil-card">
         <span className="perfil-handle">Leitor</span>
         <div className="perfil-hero-top">
-          <div className="perfil-avatar" aria-hidden="true" style={{ cursor: "default" }}>
-            {info.avatarUrl ? (
-              <img src={info.avatarUrl} alt="" />
-            ) : (
-              <span>{nome.slice(0, 1).toUpperCase()}</span>
-            )}
-          </div>
-          <div>
-            <h2 className="perfil-hero-nome display">{nome}</h2>
+          <Avatar
+            classe="perfil-avatar nao-clicavel"
+            url={info.avatarUrl}
+            nome={nome}
+            moldura={aparencia.moldura}
+            corMoldura={aparencia.molduraCor}
+            cor={aparencia.cor}
+            animarMoldura
+          />
+          <div className="perfil-hero-texto">
+            <h2 className="perfil-hero-nome display">
+              <NomeComSelo
+                className="empilhado"
+                nome={nome}
+                nick={info.nick || null}
+                titulo={aparencia.titulo || info.titulo || null}
+                insignias={insigniasGuardadas(aparencia.insignias || info.insignias)}
+                status={statusEmUso(aparencia.statusExpiraEm !== undefined ? aparencia : info)}
+              />
+            </h2>
             {/* Um botão que abre uma tela vazia é pior do que um botão
                 que não existe: ver o cabeçalho de lib/relacao.js. */}
             {verEstante && (
@@ -257,6 +353,17 @@ export default function PerfilAmigo() {
           </div>
         </div>
         {info.bio && <p className="perfil-bio">{info.bio}</p>}
+
+        {/* ---------- o nível de quem se visita ----------
+            Os quatro totais vêm da mesma RPC que a "Maior maratona" já
+            pede, e o hook compartilha a promessa: abrir este perfil
+            continua custando uma ida só.
+
+            `mostrarNivel` chega da `aparencia_publica`. Ele é
+            preferência de EXIBIÇÃO e não segredo — quem chegou até aqui
+            já pode somar os mesmos totais —, e por isso mora na tela e
+            não numa função estreita no banco. */}
+        <NivelBarra totais={numeros && numeros.totais} mostrar={aparencia.mostrarNivel !== false} />
 
         {/* Seguir e ser amigo CONVIVEM: são níveis, não alternativas.
             Por isso o botão aparece mesmo para quem já é amigo — a
@@ -287,16 +394,38 @@ export default function PerfilAmigo() {
         )}
       </section>
 
+      {/* ---------- a vitrine, com a mesma trava de visibilidade ----------
+          `obras` é o que a `estante_do_perfil` deixou passar; o que não
+          está lá não vira capa. Estante fechada é `obras === null`, e a
+          família inteira some junto — a personalização não abre porta
+          nenhuma que a `visibilidade` e o bloqueio já tenham fechado.
+
+          A ORDEM de dentro é a que o dono escolheu (Etapa 8): ver o
+          `blocos` lá em cima. */}
+      {verEstante && desenhar("identidade", blocos)}
+
       {!verEstante ? (
-        <section className="perfil-card">
-          {/* Diz o que ESTA pessoa escolheu, e não "você não tem
-              permissão": o controle é dela, e a tela não deve sugerir
-              que há um jeito de contornar. */}
-          <p className="perfil-empty">
-            {nome} mantém a estante fechada. Quem escolhe quem vê é cada um, em Perfil ›
-            Configurações.
-          </p>
-        </section>
+        <>
+          <section className="perfil-card">
+            {/* Diz o que ESTA pessoa escolheu, e não "você não tem
+                permissão": o controle é dela, e a tela não deve sugerir
+                que há um jeito de contornar. */}
+            <p className="perfil-empty">
+              {nome} mantém a estante fechada. Quem escolhe quem vê é cada um, em Perfil ›
+              Configurações.
+            </p>
+          </section>
+          {/* Os depoimentos são sobre a PESSOA, não sobre a estante: quem
+              fechou a estante e deixou o perfil aberto continua com os
+              depoimentos aprovados à vista. A RLS de `depoimentos` olha
+              a `visibilidade` do perfil, e não a `estante_visivel`. */}
+          <DepoimentosCard
+            dono={amigoPerfilAberto.id}
+            nome={nome}
+            ordem={aparencia.ordemModulos}
+            podeEscrever={podeEscrever(relacao)}
+          />
+        </>
       ) : erro ? (
         <p className="perfil-empty" style={{ marginTop: 20 }}>
           Não deu para carregar a estante agora.
@@ -307,36 +436,82 @@ export default function PerfilAmigo() {
         </p>
       ) : (
         <>
-          <StatsCard
-            titulo="Anime, séries & filmes"
-            dados={agruparStats(obras, TIPOS_ANIME)}
-            tipoRef={{ tipo: "anime" }}
-            mostrarBotao={false}
-          />
-          <StatsCard
-            titulo="Mangá & livros"
-            cor="verde"
-            dados={agruparStats(obras, TIPOS_MANGA)}
-            tipoRef={{ tipo: "manga" }}
-            mostrarBotao={false}
-          />
+          {desenhar("acervo", {
+            "stats-anime": (
+              <StatsCard
+                titulo="Anime, séries & filmes"
+                dados={agruparStats(obras, TIPOS_ANIME)}
+                tipoRef={{ tipo: "anime" }}
+                mostrarBotao={false}
+              />
+            ),
+            "stats-manga": (
+              <StatsCard
+                titulo="Mangá & livros"
+                cor="verde"
+                dados={agruparStats(obras, TIPOS_MANGA)}
+                tipoRef={{ tipo: "manga" }}
+                mostrarBotao={false}
+              />
+            ),
+            favoritos: (
+              <section className="perfil-card">
+                <span className="perfil-handle alt">Favoritos</span>
+                <h3 className="perfil-section-title display">Obras favoritas</h3>
+                {favoritas.length === 0 ? (
+                  <p className="perfil-empty">Nada favoritado ainda.</p>
+                ) : (
+                  <div className="perfil-fav-grid">
+                    {favoritas.map((o) => (
+                      <div className="perfil-fav-item somente-ver" key={o.id}>
+                        <Capa url={o.cover_url} nome={o.name} />
+                        <span className="perfil-fav-nome">{o.name}</span>
+                        {/* A anotação que o dono marcou. Chega junto das obras
+                        (`obrasDoAmigo`), já filtrada pela
+                        `estante_do_perfil` — aqui não há decisão de
+                        visibilidade a tomar, e um `if` a mais daria a
+                        impressão de que ela protege alguma coisa.
 
-          <section className="perfil-card">
-            <span className="perfil-handle alt">Favoritos</span>
-            <h3 className="perfil-section-title display">Obras favoritas</h3>
-            {favoritas.length === 0 ? (
-              <p className="perfil-empty">Nada favoritado ainda.</p>
-            ) : (
-              <div className="perfil-fav-grid">
-                {favoritas.map((o) => (
-                  <div className="perfil-fav-item somente-ver" key={o.id}>
-                    <Capa url={o.cover_url} nome={o.name} />
-                    <span className="perfil-fav-nome">{o.name}</span>
+                        Cortada em duas linhas por CSS: a célula tem 88px
+                        e a grade tem de continuar sendo uma grade. Quem
+                        quiser o texto inteiro abre a estante, onde ele
+                        aparece sem corte. */}
+                        {o.nota && <span className="perfil-fav-nota">{o.nota}</span>}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
+                )}
+              </section>
+            ),
+            // `leituras` vazio de novo: o histórico com hora é privado,
+            // e por isso a maratona de quem se visita vem do banco (a
+            // `estatisticas_publicas`, atrás da mesma `pode_ver_estante`)
+            // e sem a lista de obras do dia.
+            maratona: (
+              <MaratonaCard
+                dono={amigoPerfilAberto.id}
+                obras={obras}
+                leituras={[]}
+                ordem={aparencia.ordemModulos}
+              />
+            ),
+            // `meu` falso: lista despublicada some em silêncio para quem
+            // visita, e só o dono recebe o aviso.
+            "lista-destaque": (
+              <ListaDestaqueCard share={aparencia.listaDestaque} ordem={aparencia.ordemModulos} />
+            ),
+            // Quem escreve é amigo aceito (`podeEscrever`); quem lê é
+            // quem a RLS deixa — a lista já chega filtrada, e o cartão
+            // some sozinho quando não há nada a mostrar nem a escrever.
+            depoimentos: (
+              <DepoimentosCard
+                dono={amigoPerfilAberto.id}
+                nome={nome}
+                ordem={aparencia.ordemModulos}
+                podeEscrever={podeEscrever(relacao)}
+              />
+            ),
+          })}
 
           {/* ---------- as listas ----------
               O cartão só existe quando há lista: quem não publicou

@@ -53,6 +53,25 @@ describe("a capa que carrega fora do catálogo", () => {
     expect(capaQueCarrega("")).toBe(null);
     expect(capaQueCarrega("   ")).toBe(null);
   });
+
+  // Apontado na revisão do PR #324: a regra procurava o texto em
+  // qualquer lugar da URL, e escondia a capa de um proxy de imagem que
+  // leva o endereço do MangaDex na busca — e que carrega, porque quem
+  // pede ao MangaDex é o proxy.
+  it("é pelo host: o MangaDex no caminho ou na busca de outro site não conta", () => {
+    const PROXY = "https://images.weserv.nl/?url=uploads.mangadex.org/covers/abc/def.256.jpg";
+    const CAMINHO = "https://exemplo.com/uploads.mangadex.org/capa.jpg";
+    expect(capaQueCarrega(PROXY)).toBe(PROXY);
+    expect(capaQueCarrega(CAMINHO)).toBe(CAMINHO);
+  });
+
+  it("o host do MangaDex continua fora em qualquer grafia que o navegador pediria", () => {
+    expect(capaQueCarrega("https://UPLOADS.MangaDex.org/covers/abc/def.jpg")).toBe(null);
+    expect(capaQueCarrega("//uploads.mangadex.org/covers/abc/def.jpg")).toBe(null);
+    expect(capaQueCarrega("https://uploads.mangadex.org./covers/abc/def.jpg")).toBe(null);
+    expect(capaQueCarrega("http://uploads.mangadex.org:80/covers/abc/def.jpg")).toBe(null);
+    expect(capaQueCarrega("  https://uploads.mangadex.org/covers/abc/def.jpg  ")).toBe(null);
+  });
 });
 
 // ---------- a chave é o ID, não o título ----------

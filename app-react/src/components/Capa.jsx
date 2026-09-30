@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { capaQueCarrega } from "../lib/sugestoes";
 
 // ---------- A capa, e o quadrinho que fica no lugar dela ----------
 // O `<img>` cru tem um estado que ninguém desenha: quando a URL falha, o
@@ -38,6 +39,15 @@ export default function Capa({
   // depender de desmontar o componente ou recarregar a página.
   const [urlQueFalhou, setUrlQueFalhou] = useState(null);
 
+  // ---------- a capa do MangaDex nunca chega a ser pedida ----------
+  // O `uploads.mangadex.org` não FALHA fora do site dele: responde 200
+  // com um cartão escrito "You can read this at MangaDex". O `onError`
+  // abaixo não pega isso, e o cartão aparecia no lugar da capa — em
+  // 26/09, o Jujutsu Kaisen das "Populares de sempre", vindo do catálogo
+  // compartilhado. A regra é a mesma das sugestões (`capaQueCarrega`):
+  // pela origem, porque pelo resultado não dá para saber.
+  const capa = capaQueCarrega(url);
+
   // ---------- o quadrinho é um `<span>`, e não um `<div>` ----------
   // Ele nasceu `<div>`, e isso passou a importar quando a descoberta pôs
   // a capa DENTRO de um botão (o cartão que abre a ficha): o modelo de
@@ -49,7 +59,7 @@ export default function Capa({
   // declara o próprio `display` (`.cover-ph` é `flex`, os da sessão são
   // `grid`), então nada depende do `display: block` que o `<div>` trazia.
   // Quem não tem capa e quem tem uma URL quebrada chegam ao mesmo desenho.
-  if (!url || urlQueFalhou === url) {
+  if (!capa || urlQueFalhou === capa) {
     return (
       <span
         className={
@@ -69,7 +79,7 @@ export default function Capa({
       className={
         baseClass === "cover" ? `cover ${className}`.trim() : classes(baseClass, className)
       }
-      src={url}
+      src={capa}
       alt={alt !== undefined ? alt : nome ? "Capa de " + nome : ""}
       loading="lazy"
       decoding="async"
@@ -78,14 +88,14 @@ export default function Capa({
       // para ela deixar de tratá-la como quebrada.
       onLoad={() => {
         setUrlQueFalhou(null);
-        onCarregou?.(url);
+        onCarregou?.(capa);
       }}
       // Além de trocar o desenho, avisa a estante qual URL falhou. Nada
       // é salvo aqui; o registro apenas torna a capa elegível para a
       // recuperação que a pessoa inicia em Configurações.
       onError={() => {
-        setUrlQueFalhou(url);
-        onFalha?.(url);
+        setUrlQueFalhou(capa);
+        onFalha?.(capa);
       }}
     />
   );

@@ -239,8 +239,8 @@ describe("diversificar", () => {
   });
 
   it("corta a franquia repetida", () => {
-    const lista = [item("Fate stay night"), item("Fate Zero"), item("Berserk")];
-    expect(diversificar([lista]).map((i) => i.titulo)).toEqual(["Fate stay night", "Berserk"]);
+    const lista = [item("Fate/stay night"), item("Fate/Zero"), item("Berserk")];
+    expect(diversificar([lista]).map((i) => i.titulo)).toEqual(["Fate/stay night", "Berserk"]);
   });
 
   it("respeita o teto", () => {
@@ -377,5 +377,29 @@ describe("generosDoTipo", () => {
     expect(
       generosDoTipo([null, { genero: "Ação", motivo: "m", base: "notas" }], "serie")
     ).toHaveLength(1);
+  });
+});
+
+describe("qualidade dos sinais de recomendação", () => {
+  it("notas baixas não viram elogio nem preferência por quantidade", () => {
+    const ruins = [1, 2, 3].map((n) => obra(n, { tags: ["Terror"], rating: 2 }));
+    expect(generosParaVoce(ruins)).toEqual([]);
+    expect(generosParaVoce(ruins, ["Terror"])[0].base).toBe("escolhido");
+  });
+
+  it("títulos com artigos iguais continuam sendo obras distintas", () => {
+    const titulos = [
+      "O Hobbit",
+      "O Iluminado",
+      "The Matrix",
+      "The Office",
+      "A Viagem",
+      "A Chegada",
+      "Re:Zero",
+      "Re:Creators",
+    ];
+    expect(diversificar([titulos.map((titulo) => ({ titulo }))]).map((o) => o.titulo)).toEqual(
+      titulos
+    );
   });
 });

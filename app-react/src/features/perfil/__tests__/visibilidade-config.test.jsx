@@ -29,7 +29,13 @@ const montar = (perfil = null) =>
     toast: null,
   });
 
-beforeEach(() => salvarPerfil.mockClear());
+// A aba virou um índice com painéis; os três controles moram em
+// "Privacidade", que fica aberto para todos os testes daqui. O
+// comportamento medido não mudou — só a tela em que ele mora.
+beforeEach(() => {
+  salvarPerfil.mockClear();
+  useStore.setState({ painelConfig: "privacidade" });
+});
 afterEach(cleanup);
 
 // ---------- dois grupos, os MESMOS três rótulos ----------
@@ -228,11 +234,11 @@ describe("Configurações — o que vai para o feed", () => {
     montar({ user_id: "u1", feed_tipos: ["iniciou", "finalizou"], avatar_url: "velho.png" });
     salvarPerfil.mockResolvedValueOnce({
       user_id: "u1",
-      feed_tipos: ["iniciou", "finalizou", "listou"],
+      feed_tipos: ["iniciou", "finalizou", "releu"],
       avatar_url: "novo-de-outro-aparelho.png",
     });
     const { getByText } = render(<ConfiguracoesTab />);
-    fireEvent.click(getByText("Publiquei uma lista"));
+    fireEvent.click(getByText("Voltei a ler/ver"));
 
     await waitFor(() =>
       expect(useStore.getState().perfil.avatar_url).toBe("novo-de-outro-aparelho.png")

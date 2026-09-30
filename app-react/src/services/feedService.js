@@ -11,6 +11,7 @@
 
 /** @typedef {{ n: number, eu: boolean }} Contagem */
 import { sb } from "../lib/supabase";
+import { TIPOS_DO_FEED, vaiParaOBanco } from "../lib/feed";
 
 // ---------- Camada de serviço: Feed ----------
 // A tabela `atividades` só existe depois de rodar o
@@ -26,7 +27,10 @@ import { sb } from "../lib/supabase";
  * @returns {Promise<void>}
  */
 export async function publicarAtividades(eventos) {
-  const linhas = (eventos || []).filter((e) => e && e.tipo);
+  // A última tranca do `TIPOS_GRAVADOS` (lib/feed.js): o `publicarNoFeed`
+  // já filtra, mas a fila offline pode trazer eventos enfileirados antes
+  // da regra existir, e o `criarPost` chama esta função direto.
+  const linhas = (eventos || []).filter((e) => e && e.tipo && vaiParaOBanco(e.tipo));
   if (!linhas.length) return;
   const { error } = await sb.from("atividades").insert(
     linhas.map((e) => ({
@@ -65,14 +69,15 @@ export async function publicarAtividades(eventos) {
 // não se perdeu: virou regra no `agruparFeed`. Está lá, e não aqui,
 // porque a página precisa voltar CRUA — `temMais` e `cursorDe` decidem a
 // paginação pela contagem que o banco devolveu.
-// O `original` de um repost NÃO vem como embed (`atividades` se
-// consultando por dentro, via `repost_de`) — chegou a ser assim, mas um
-// AUTO-join numa tabela com RLS pode voltar vazio SEM ERRO NENHUM,
-// mesmo quando a linha existe e é visível (medido em produção: os
-// posts gravavam certo no banco e nunca voltavam na consulta, sem
-// nenhum erro pra investigar). Por segurança, o original é uma SEGUNDA
-// consulta, só pelos ids que apareceram na página — mais uma ida ao
-// banco por página com repost, mas sempre correto.
+//
+// ---------- só as colunas que a tela desenha ----------
+// Saíram `colecao` (do `listou`), `repost_de` (do `repostou`) e a
+// `cover_url` da obra: nenhum dos dois tipos está no `TIPOS_DO_FEED`,
+// e a capa deixou de ser desenhada no cartão. Eram bytes baixados a cada
+// página e guardados na loja (`feed`) sem ninguém ler. Com eles foi a
+// segunda consulta que buscava o `original` de cada repost — ela só
+// entrava quando a página tinha `repost_de`, e o filtro de tipos
+// garante que nunca tem.
 /**
  * @param {string[]|null|undefined} ids
  * @param {{ created_at?: string, id?: string }|null} [cursor]
@@ -83,10 +88,20 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
   if (!ids || !ids.length) return [];
   let q = sb
     .from("atividades")
-    .select(
-      "id,user_id,tipo,obra_id,colecao,dados,created_at,repost_de,obras(id,name,tipo,cover_url)"
-    )
+    .select("id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo)")
     .in("user_id", ids)
+    // ---------- só o que a pessoa viu ou está vendo ----------
+    // A lista fechada mora no `lib/feed.js`, com o porquê de cada
+    // exclusão. Ela é aplicada AQUI, e não só na tela, por causa da
+    // paginação: sem o filtro no banco, uma página de 20 podia voltar
+    // com 18 `adicionou` de uma importação em lote e render duas linhas
+    // — o `temMais` continuaria dizendo "tem mais" e o feed andaria aos
+    // trancos. Filtrado no banco, as 20 que voltam são 20 que aparecem.
+    //
+    // O `somenteLeituras` do agrupamento continua valendo por cima: ele
+    // é a guarda para o que não passou por aqui (cache, teste, caminho
+    // novo).
+    .in("tipo", TIPOS_DO_FEED)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limite);
@@ -102,27 +117,7 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
 
   const { data, error } = await q;
   if (error) throw error;
-  // O tipo do `select()` não conhece o `original`, que é pendurado
-  // logo abaixo — ver o `EventoDoFeed` no topo. A conversão diz o que
-  // esta função DEVOLVE, e não o que a consulta trouxe.
-  const pagina = /** @type {EventoDoFeed[]} */ (data || []);
-
-  const idsDosOriginais = [...new Set(pagina.filter((e) => e.repost_de).map((e) => e.repost_de))];
-  if (idsDosOriginais.length) {
-    const { data: originais } = await sb
-      .from("atividades")
-      .select("id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo,cover_url)")
-      .in("id", idsDosOriginais);
-    // Falha aqui não derruba a página inteira: sem os originais, os
-    // reposts ficam sem `original` (o `originalVisivel` do
-    // agruparFeed já sabe tratar isso como "escondido").
-    const porId = new Map((originais || []).map((o) => [o.id, o]));
-    pagina.forEach((e) => {
-      if (e.repost_de) e.original = porId.get(e.repost_de) || null;
-    });
-  }
-
-  return pagina;
+  return /** @type {EventoDoFeed[]} */ (data || []);
 }
 
 // ---------- Curtir um post ----------

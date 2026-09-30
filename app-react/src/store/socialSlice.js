@@ -91,6 +91,17 @@ export const criarSocialSlice = (set, get) => ({
   visitas: 0, // visualizações da sua estante
   amizades: [],
   nomes: {}, // user_id -> { nome, nick }
+  // ---------- a aparência de cada pessoa, por user_id ----------
+  // A regra central deste recurso é que a aparência PERTENCE ao dono da
+  // estante, e essa regra vive ou morre neste `{}`: a cor de alguém é um
+  // valor guardado NA CHAVE DELE, e nunca um "cor atual" global que uma
+  // tela escreve e a próxima esquece de limpar.
+  //
+  // Isso resolve de graça os dois casos difíceis. Trocar do perfil de A
+  // para o de B lê outra chave, então B nunca aparece com a cor de A. E
+  // a resposta atrasada de A, que chega depois da troca, escreve na
+  // chave de A — onde ninguém está olhando — em vez de pintar B.
+  aparencias: {}, // user_id -> { titulo, cor, destaques }
   grupos: [],
   membrosGrupo: {}, // grupo_id -> [user_id]
   marcarNaoLida: (id) => set({ naoLidas: [...new Set([...get().naoLidas, id])] }),
@@ -345,17 +356,67 @@ export const criarSocialSlice = (set, get) => ({
   // tela continua no padrão fechado, que é o lado certo de falhar.
   //
   // Uma vez por pessoa: quem já está em `nomes` não é buscado de novo.
-  garantirPerfilDe: async (userId) => {
+  garantirPerfilDe: (userId) => get().garantirPerfisDe([userId]),
+
+  // ---------- o mesmo, para uma lista ----------
+  // Nasceu com as sugestões. Elas vêm da `sugestoes_de_perfil`, que
+  // devolve nome e avatar e mais nada — e com o título aparecendo ao
+  // lado do nome em toda a aba Social, o cartão de sugestão era o único
+  // lugar que mostrava gente sem ele.
+  //
+  // ---------- por que NÃO estender a função do banco ----------
+  // Era o caminho óbvio: mais duas colunas no `returns table` e pronto,
+  // zero consulta a mais. O cabeçalho da `sugestoes-de-perfil.sql`
+  // desaconselha em voz alta, e com razão: o `bloqueio.sql` roda DEPOIS
+  // dela e costura um `not public.ha_bloqueio(...)` dentro do corpo.
+  // Recriar a função por aqui desfaria essa costura sem quebrar nada —
+  // quem bloqueou voltaria a ser sugerido, em silêncio. Duas colunas
+  // cosméticas não valem um furo de bloqueio.
+  //
+  // Uma consulta para os dez, e não dez consultas: o `nomesDe` já filtra
+  // por `in (...)`. E ela passa pela RLS de `perfis`, então quem não
+  // pode ser lido simplesmente não volta — sugestão nenhuma ganha
+  // acesso que a pessoa não teria de outro jeito.
+  garantirPerfisDe: async (ids) => {
     const { user, nomes } = get();
-    if (!user || !userId || userId === user.id || nomes[userId]) return;
+    if (!user) return;
+    const faltam = [...new Set(ids || [])].filter((id) => id && id !== user.id && !nomes[id]);
+    if (!faltam.length) return;
     try {
-      const achados = await socialService.nomesDe([userId]);
-      if (!achados[userId]) return;
+      const achados = await socialService.nomesDe(faltam);
+      if (!Object.keys(achados).length) return;
       // Relê o `nomes` do store em vez de espalhar o do fechamento: uma
       // carga do social pode ter chegado enquanto esta busca ia e voltava.
-      set({ nomes: { ...get().nomes, [userId]: achados[userId] } });
+      // E o que veio entra POR BAIXO do que já existe, para não desfazer
+      // uma carga mais nova que chegou no meio do caminho.
+      set({ nomes: { ...achados, ...get().nomes } });
     } catch (e) {
       /* sem nome é o estado de antes; a tela já sabe lidar com ele */
+    }
+  },
+
+  // ---------- a vitrine e a cor de UMA pessoa ----------
+  // Chamada pelo perfil e pela estante de alguém, que são as duas telas
+  // que desenham a vitrine. O feed não chama: lá o que aparece (selo e
+  // cor) já veio no `nomes`, pelo `nomesDe`.
+  //
+  // Uma vez por pessoa, como o `garantirPerfilDe` acima — e, como ele,
+  // relê o mapa do store na volta em vez de espalhar o do fechamento: a
+  // busca de outra pessoa pode ter chegado no meio do caminho.
+  //
+  // Sem guarda de "é a tela atual?" de propósito. Ela não é necessária
+  // porque a escrita é ENDEREÇADA: o resultado de A vai para a chave de
+  // A, e quem desenha o perfil de B lê a chave de B. Uma resposta
+  // atrasada aqui não tem como pintar a pessoa errada.
+  garantirAparenciaDe: async (userId) => {
+    const { user, aparencias } = get();
+    if (!user || !userId || aparencias[userId]) return;
+    try {
+      const achada = await socialService.aparenciaDe(userId);
+      if (!achada) return;
+      set({ aparencias: { ...get().aparencias, [userId]: achada } });
+    } catch (e) {
+      /* sem aparência é o padrão; nenhuma tela depende dela para abrir */
     }
   },
 

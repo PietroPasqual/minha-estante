@@ -14,10 +14,12 @@ import {
   IconEngrenagem,
   IconSair,
   IconGlobo,
+  IconFeed,
 } from "./Icons";
 import { traduzir } from "../lib/i18n";
 import { nivelDe } from "../lib/marcos";
-import { nomeDeExibicao, inicialDe } from "../lib/helpers";
+import { nomeDeExibicao } from "../lib/helpers";
+import Avatar from "./Avatar";
 
 // ---------- Navegação lateral (PC) ----------
 // A coluna fixa à esquerda, acima de 1200px. É a resposta à tese do
@@ -25,15 +27,17 @@ import { nomeDeExibicao, inicialDe } from "../lib/helpers";
 // uma pilha de celular, só que mais larga, com a navegação rolando para
 // fora da tela junto com o resto.
 //
-// ---------- os mesmos três caminhos, e nenhum a mais ----------
-// Estante, Social e Perfil: exatamente os do `BottomNav`, na mesma
-// ordem. Não é economia, é o ponto — quem aprendeu a navegar no celular
-// não reaprende nada no computador. Idioma e Guia continuam no
+// ---------- os mesmos caminhos do celular, e nenhum a mais ----------
+// Estante, For you, Feed, Social e Perfil: exatamente os do `BottomNav`,
+// na mesma ordem. Não é economia, é o ponto — quem aprendeu a navegar no
+// celular não reaprende nada no computador. Idioma e Guia continuam no
 // cabeçalho: são configuração, não navegação.
 //
-// O Feed não está aqui pelo mesmo motivo que não está no BottomNav nem
-// no Masthead: foi desligado por segurança (ver uiSlice.js, junto do
-// `secao`). Religá-lo é acrescentar um item nos três lugares.
+// O Feed voltou aos três lugares (aqui, no `BottomNav` e no `Masthead`)
+// no mesmo gesto: ele esteve fora por segurança, e quem fechou o buraco
+// foi o supabase/feed-desligado.sql — a política que abria a atividade
+// de todo perfil `publico` caiu, e a plateia do feed voltou a ser dono,
+// amigos e seguidores.
 //
 // ---------- por que o CSS esconde, e não um `if` ----------
 // Este elemento existe no DOM em QUALQUER largura; quem o segura fora do
@@ -309,7 +313,8 @@ export default function RailNav() {
         {/* Em segundo, na mesma ordem da BottomNav: duas navegações para
             o mesmo app não podem discordar sobre onde as coisas ficam.
             O porquê do segundo lugar está no cabeçalho de lá. */}
-        {item("alta", () => setSecao("alta"), IconGlobo, t("Em alta"))}
+        {item("alta", () => setSecao("alta"), IconGlobo, t("For you"))}
+        {item("feed", () => setSecao("feed"), IconFeed, t("Feed"))}
         {item(
           "social",
           () => setSecao("social"),
@@ -357,7 +362,7 @@ export default function RailNav() {
           Os quatro operam sobre a ESTANTE: as estatísticas são das
           obras, o sorteio tira uma obra da fila, o arquivo é uma vista
           da estante e a seleção marca cards que só a estante desenha.
-          Em Social, Em alta e Perfil eles ficavam ali, acesos, sem nada
+          Em Feed, Social, For you e Perfil eles ficavam ali, acesos, sem nada
           para fazer — tocar em "Selecionar" no Perfil trocava de seção
           por baixo do dedo, que é o pior jeito de um botão responder.
 
@@ -441,14 +446,12 @@ export default function RailNav() {
         aria-expanded={menuContaAberto}
         aria-controls="menu-conta"
       >
-        <span className="rail-avatar" aria-hidden="true">
-          {perfil?.avatar_url ? <img src={perfil.avatar_url} alt="" /> : inicialDe(nome)}
-        </span>
+        <Avatar classe="rail-avatar" url={perfil?.avatar_url} nome={nome} />
         <span className="rail-eu">
           <span className="rail-nome">{nome}</span>
           {streak.atual > 0 && (
             <span
-              className="rail-streak"
+              className="rail-streak com-chama"
               data-nivel={nivelDe(streak.atual)}
               title={`${streak.atual} dia${streak.atual === 1 ? "" : "s"} seguidos lendo`}
             >
