@@ -189,7 +189,13 @@ export default function Ranking() {
       ) : (
         <div className="rank-lista">
           {linhas.map((l) => (
-            <div className={`rank-linha ${l.eu ? "eu" : ""}`} key={l.uid}>
+            <div
+              className={`rank-linha ${l.eu ? "eu" : ""}`}
+              key={l.uid}
+              // o pódio pinta a faixa e o selo da posição com a cor da
+              // medalha (ver social.css); do 4º em diante não há atributo
+              data-pos={l.pos <= POSICOES_COM_MEDALHA ? l.pos : undefined}
+            >
               {/* Medalha até o 3º, número do 4º em diante. A posição vem
                   do total, não da ordem na lista: empatados dividem o
                   lugar. */}
