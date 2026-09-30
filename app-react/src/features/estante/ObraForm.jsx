@@ -26,7 +26,7 @@ import { registrarEscolha } from "../../services/buscaCompartilhadaService";
 import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
-import { focoAutomatico } from "../../lib/media";
+import { focoAutomatico, ehCelular } from "../../lib/media";
 import {
   chaveRascunhoObra,
   lerRascunhoObra,
@@ -56,6 +56,8 @@ export default function ObraForm() {
     "user"
   );
   const edit = formAberto && formAberto.id ? formAberto : null;
+  // lido uma vez, como o próprio Modal faz: ver o clique fora, no JSX
+  const [celular] = useState(ehCelular);
   // ---------- aberto sem obra, mas não em branco ----------
   // `edit` é a obra que EXISTE; sem id, o formulário é de obra nova. Só
   // que "nova" não quer dizer "vazia": a descoberta abre esta tela como
@@ -823,11 +825,21 @@ export default function ObraForm() {
     // gaveta some (por CSS; ver `.mais-campos` no index.css).
     // `campo-largo` marca quem não pode virar meia-coluna. A classe não
     // faz nada abaixo de 900px: no celular a folha continua idêntica.
+    //
+    // ---------- clicar fora fecha, mas só no PC ----------
+    // Pedido do dono (30/09): no PC o formulário é uma caixa no meio da
+    // tela, e clicar no fundo é o jeito natural de sair dela. Perder o
+    // preenchimento não é mais o risco que era quando o clique fora foi
+    // desligado: o rascunho guarda tudo (ver "rascunho contra saídas
+    // involuntárias"), e reabrir traz de volta.
+    //
+    // No celular continua desligado: a folha ocupa quase a tela toda, e a
+    // faixa de fundo que sobra no topo é onde o polegar esbarra ao rolar.
     <Modal
       onClose={fecharForm}
       className="medio form-obra"
       rotulo="Nova obra"
-      fecharAoClicarFora={false}
+      fecharAoClicarFora={!celular}
     >
       <h2 className="display">{edit ? "Editar obra" : "Nova obra"}</h2>
 
