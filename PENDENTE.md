@@ -3343,3 +3343,12 @@ A aba não tem contagem ao lado do nome, ao contrário de Amigos e Trilha:
 o número que caberia ali é a sua posição, e ela depende do recorte
 escolhido lá dentro. A aba ativa tem o mesmo fundo `--social` das outras
 duas (o `contraste-acento.test.js` cobra isso).
+
+**Ajuste do mesmo dia, pela foto do dono no celular:** no celular a
+fileira quebrava linha, e o Ranking ficava sozinho numa segunda linha.
+Medido num Chromium com o CSS do build, de 320 a 412px: as três somavam
+mais que a fileira em todas as larguras. Agora, até 559px, as três
+dividem a linha (`flex: 1 1 auto`, `nowrap`), e abaixo de 380px os
+ícones saem. Remedido: uma linha só de 320 a 800px, nenhum texto
+cortado, nenhuma rolagem lateral. Uma quarta aba pede medir de novo — o
+comentário no `index.css` diz por quê.
