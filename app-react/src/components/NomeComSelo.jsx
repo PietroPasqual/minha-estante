@@ -47,9 +47,9 @@ export default function NomeComSelo({
   // alta) e de teste: ele identifica O NOME, e não o par. Por isso a
   // prop desce para o `<span>` de dentro.
   idNome,
-  // O @nick, sem a arroba. Só o cabeçalho do perfil passa: é o lugar
-  // onde o nome de exibição pode não bater com o nick, e a pessoa quer
-  // ver os dois. No `empilhado` ele ganha linha própria, entre o nome
+  // O @nick, sem a arroba. Só os cabeçalhos de perfil (o do dono e o
+  // de quem se visita) passam: é onde o nome de exibição pode não bater
+  // com o nick, e a pessoa quer ver os dois. No `empilhado` ele ganha linha própria, entre o nome
   // e o selo.
   nick = null,
 }) {
