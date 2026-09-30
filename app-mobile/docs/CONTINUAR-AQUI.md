@@ -5,6 +5,10 @@ histórico. Ele diz o que está de pé, o que está medido, o que eu errei e
 consertei, e o que falta — nessa ordem, porque é a ordem em que essas coisas
 custam caro.
 
+Companheiro: **`PROMPT-QUE-FALTA.md`**, que compara o prompt mestre original
+(recuperado verbatim do transcript) com o que existe, e traz o texto literal
+dos passos não tocados. Leia os dois.
+
 Branch: `claude/estanty-native-master-prompt-1trv94`
 Último commit ao escrever isto: `793d7cb`
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
