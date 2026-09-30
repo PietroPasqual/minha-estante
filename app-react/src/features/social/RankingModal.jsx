@@ -58,7 +58,14 @@ export default function RankingModal() {
   // O recorte de mangás só vai à rede quando é escolhido: quem abre o
   // ranking e fica no Geral não paga uma segunda consulta que não vai
   // ver. Uma vez carregado, alternar não busca de novo.
-  const [mangas, setMangas] = useState(null);
+  //
+  // ---------- o resultado vale para UMA lista de amigos ----------
+  // Guardado junto da `chave` (os ids) que o produziu. Guardado sozinho,
+  // o primeiro resultado ficava para sempre: abrir o ranking antes de as
+  // amizades carregarem congelava uma lista vazia, e aceitar ou desfazer
+  // uma amizade com o modal aberto não mudava nada até reabrir. Com a
+  // chave junto, lista de amigos nova é resultado velho — e busca de novo.
+  const [mangasGuardados, setMangasGuardados] = useState(null);
   const querMangas = recorte === "mangas";
 
   const ids = useMemo(
@@ -96,10 +103,14 @@ export default function RankingModal() {
   // ---------- o recorte de mangás, no mesmo molde ----------
   // O banco soma (`ranking_mangas_dos_amigos`); sem a função, `null`, e
   // a conta vem para o navegador pela MESMA regra (`resumosDeMangas`).
-  // Um erro qualquer vira ranking vazio, como no Geral — a tela diz
-  // "adicione amigos" em vez de ficar carregando para sempre.
+  // Um erro qualquer vira ranking vazio, como no Geral — a tela diz que
+  // ninguém entra em vez de ficar carregando para sempre.
+  const mangas =
+    mangasGuardados && mangasGuardados.chave === chave ? mangasGuardados.porPessoa : null;
+
   useEffect(() => {
     if (!querMangas || mangas) return;
+    const setMangas = (porPessoa) => setMangasGuardados({ chave, porPessoa });
     let vivo = true;
     const ids = chave ? chave.split(",") : [];
     rankingMangasDosAmigos(ids)
@@ -159,8 +170,17 @@ export default function RankingModal() {
 
       {!linhas ? (
         <div className="loading mono">carregando…</div>
-      ) : linhas.length <= 1 ? (
-        <p className="con-vazio">Adicione amigos para comparar as estantes.</p>
+      ) : !linhas.some((l) => !l.eu) ? (
+        // ---------- vazio é "nenhum amigo na lista", e não "uma linha só" ----------
+        // Era `linhas.length <= 1`, que valia enquanto a sua linha estava
+        // sempre lá. No recorte de mangás ela é opcional (o mínimo de 2), e
+        // "uma linha só" pode ser justamente o único amigo que entrou — a
+        // tela o escondia atrás de um "Adicione amigos".
+        <p className="con-vazio">
+          {querMangas && ids.length
+            ? `Nenhum amigo entra neste recorte ainda: é preciso ter pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
+            : "Adicione amigos para comparar as estantes."}
+        </p>
       ) : (
         <div className="rank-lista">
           {linhas.map((l) => (

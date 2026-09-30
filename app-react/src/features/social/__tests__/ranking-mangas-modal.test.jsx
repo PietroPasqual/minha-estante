@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, cleanup, screen, fireEvent, waitFor, act } from "@testing-library/react";
 
 const resumoDosAmigos = vi.hoisted(() => vi.fn());
 const rankingMangasDosAmigos = vi.hoisted(() => vi.fn());
@@ -158,7 +158,7 @@ describe("Mangás/Manhwas, sem a função no banco", () => {
     rankingMangasDosAmigos.mockRejectedValue(new Error("rede"));
     montar([m(10)]);
     fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
-    await waitFor(() => expect(screen.getByText(/Adicione amigos/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Nenhum amigo entra neste recorte/)).toBeTruthy());
   });
 });
 
@@ -196,5 +196,68 @@ describe("quem entra no recorte", () => {
     await waitFor(() => expect(linhas()).toHaveLength(2));
     expect(screen.queryByText(/ainda não entra/)).toBeNull();
     expect(screen.getByText(/pelo menos 2 mangás na estante/)).toBeTruthy();
+  });
+});
+
+// ---------- os dois achados da revisão do PR #326 ----------
+describe("o vazio e a lista de amigos que muda", () => {
+  // Você fora (um mangá só) e um único amigo dentro: a lista tem UMA
+  // linha, e ela é o amigo. Com `linhas.length <= 1` a tela o escondia.
+  it("um único amigo que entra aparece, mesmo sem a sua linha", async () => {
+    rankingMangasDosAmigos.mockResolvedValue({ ana: { pontos: 42, finalizadas: 0, mangas: 2 } });
+    montar([m(300)]);
+    fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
+    await waitFor(() => expect(linhas()).toHaveLength(1));
+    expect(linhas()[0].nome).toBe("Ana");
+    expect(screen.queryByText(/Adicione amigos/)).toBeNull();
+  });
+
+  it("amigos que não entram: a tela diz por quê, e não manda adicionar amigos", async () => {
+    rankingMangasDosAmigos.mockResolvedValue({});
+    montar([m(3), m(4)]);
+    fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
+    await waitFor(() =>
+      expect(screen.getByText(/Nenhum amigo entra neste recorte ainda/)).toBeTruthy()
+    );
+  });
+
+  it("sem amigo nenhum, continua 'Adicione amigos'", async () => {
+    rankingMangasDosAmigos.mockResolvedValue({});
+    useStore.setState({
+      user: { id: "eu" },
+      amizades: [],
+      nomes: {},
+      obras: [m(3), m(4)],
+      perfil: null,
+      fecharRanking: () => {},
+    });
+    render(<RankingModal />);
+    fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
+    await waitFor(() => expect(screen.getByText(/Adicione amigos/)).toBeTruthy());
+  });
+
+  // O resultado é da lista de amigos que o produziu. Amizade nova com o
+  // modal aberto (ou amizades que terminam de carregar depois dele)
+  // tem de buscar de novo, e não ficar no resultado antigo.
+  it("amizade nova com o modal aberto busca de novo", async () => {
+    rankingMangasDosAmigos.mockImplementation(async (ids) =>
+      Object.fromEntries(ids.map((id) => [id, { pontos: 10, finalizadas: 0, mangas: 2 }]))
+    );
+    montar([m(3), m(4)]);
+    fireEvent.click(screen.getByRole("radio", { name: "Mangás/Manhwas" }));
+    await waitFor(() => expect(linhas()).toHaveLength(3));
+
+    act(() =>
+      useStore.setState({
+        amizades: [
+          { de: "eu", para: "ana", status: "aceita" },
+          { de: "bia", para: "eu", status: "aceita" },
+          { de: "eu", para: "caio", status: "aceita" },
+        ],
+      })
+    );
+    await waitFor(() => expect(linhas()).toHaveLength(4));
+    expect(rankingMangasDosAmigos).toHaveBeenLastCalledWith(["ana", "bia", "caio"]);
+    expect(linhas().map((l) => l.nome)).toContain("Caio");
   });
 });
