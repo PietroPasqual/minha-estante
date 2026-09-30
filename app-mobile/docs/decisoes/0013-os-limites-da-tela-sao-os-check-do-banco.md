@@ -65,6 +65,17 @@ aprovaria tudo em silêncio.
   como 4, que é "2 estrelas". Nenhuma nota foi gravada em produção — o app
   ainda não rodou em aparelho nenhum —, mas se rodar antes desta correção
   chegar, é uma migração de dados, e não um conserto de código.
-- As restrições estão todas `not valid` no banco: elas valem para linha nova
-  e não foram aplicadas ao que já existe. O app respeita o limite mesmo
-  assim, porque `not valid` não é "desligada" — ela barra toda escrita nova.
+- ~~As restrições estão todas `not valid` no banco.~~ — **medido e errado,
+  corrigido em 30/09/2026.** Eu tinha lido isso do `integridade.sql`, que as
+  cria `not valid` e deixa os `validate constraint` comentados. Mas elas
+  foram validadas depois: consultando `pg_constraint` no projeto
+  `minhaEstante`, as sete que o app confere (`obras_name_check`,
+  `obras_chapter_check`, `obras_rating_check`, `obras_tags_check`,
+  `obras_status_check`, `obras_tipo_check`, `leituras_delta_check`) têm
+  `convalidated = true`, e não há nenhum check `not valid` pendente no
+  schema `public`.
+
+  Isso é melhor do que eu supunha: os limites valem também para o que já
+  existia, e não só para escrita nova. Nada muda no app — ele já respeitava
+  os números —, mas a afirmação estava errada e ler o SQL não substitui
+  consultar o catálogo.
