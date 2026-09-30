@@ -37,6 +37,31 @@ const RECORTES = [
   { id: "mangas", rotulo: "Mangás/Manhwas" },
 ];
 
+// ---------- os números de uma linha, um por pílula ----------
+// O primeiro é o que ordena a lista e sai em destaque (`forte`). No Geral
+// a frase de unidades (`lido`) já vem com " · " entre as partes — é ali
+// que ela é separada. No recorte de mangás, pontos e finalizadas lado a
+// lado, e nunca somados: ver `finalizadaNoRecorte` em lib/ranking.js.
+function pilulasDa(l, querMangas) {
+  if (querMangas) {
+    return [
+      { texto: `${fmtChap(l.pontos)} ${TIPOS.manga.unidade}`, classe: "forte" },
+      {
+        texto: `${l.finalizadas} ${l.finalizadas === 1 ? "finalizado" : "finalizados"}`,
+        classe: "rank-fim",
+      },
+    ];
+  }
+  const lido = (l.lido || fmtChap(l.caps)).split(" · ");
+  return [
+    ...lido.map((texto, i) => ({ texto, classe: i === 0 ? "forte" : "" })),
+    { texto: `${l.obras} ${l.obras === 1 ? "obra" : "obras"}` },
+    ...(l.ativas > 0
+      ? [{ texto: `${l.ativas} ${l.ativas === 1 ? "ativa" : "ativas"}`, classe: "rank-ativo" }]
+      : []),
+  ];
+}
+
 // ---------- Ranking entre amigos ----------
 // Montado com as estantes (legíveis entre amigos). A tabela de leituras
 // é privada de cada um, então a comparação usa o total acumulado.
@@ -189,7 +214,13 @@ export default function Ranking() {
       ) : (
         <div className="rank-lista">
           {linhas.map((l) => (
-            <div className={`rank-linha ${l.eu ? "eu" : ""}`} key={l.uid}>
+            <div
+              className={`rank-linha ${l.eu ? "eu" : ""}`}
+              key={l.uid}
+              // o pódio pinta a faixa e o selo da posição com a cor da
+              // medalha (ver social.css); do 4º em diante não há atributo
+              data-pos={l.pos <= POSICOES_COM_MEDALHA ? l.pos : undefined}
+            >
               {/* Medalha até o 3º, número do 4º em diante. A posição vem
                   do total, não da ordem na lista: empatados dividem o
                   lugar. */}
@@ -228,28 +259,20 @@ export default function Ranking() {
                     l.eu ? perfil && perfil.insignias : nomes[l.uid] && nomes[l.uid].insignias
                   )}
                 />
-                {querMangas ? (
-                  // Os pontos e a coluna de finalizadas lado a lado, e
-                  // nunca somados: ver `finalizadaNoRecorte` em
-                  // lib/ranking.js.
-                  <span className="rank-dados mono">
-                    {fmtChap(l.pontos)} {TIPOS.manga.unidade}
-                    <span className="rank-fim">
-                      {" "}
-                      · {l.finalizadas} {l.finalizadas === 1 ? "finalizado" : "finalizados"}
+                {/* Cada número numa pílula. Numa frase mono só, a linha
+                    "200987 cap. · 49 ep. · 1 min · 15 obras · 2 ativas"
+                    quebrava no meio de um par número/unidade. O " · "
+                    continua no texto (a leitura em voz alta e o copiar
+                    colar dizem a mesma frase de antes); só não aparece,
+                    porque a pílula já separa. */}
+                <span className="rank-dados">
+                  {pilulasDa(l, querMangas).map((p, i) => (
+                    <span key={i} className="rank-dado-par">
+                      {i > 0 && <span className="rank-sep"> · </span>}
+                      <span className={`rank-pilula ${p.classe || ""}`}>{p.texto}</span>
                     </span>
-                  </span>
-                ) : (
-                  <span className="rank-dados mono">
-                    {l.lido || `${fmtChap(l.caps)}`} · {l.obras} {l.obras === 1 ? "obra" : "obras"}
-                    {l.ativas > 0 && (
-                      <span className="rank-ativo">
-                        {" "}
-                        · {l.ativas} {l.ativas === 1 ? "ativa" : "ativas"}
-                      </span>
-                    )}
-                  </span>
-                )}
+                  ))}
+                </span>
               </div>
             </div>
           ))}

@@ -17,7 +17,7 @@ import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
 import { TAG_ARQUIVO, tagsVisiveis, estaArquivada } from "../../lib/arquivo";
 import { statusTravado, avisoDeStatusTravado } from "../../lib/releitura";
-import { IconeTipo, IconBusca, IconEnviar } from "../../components/Icons";
+import { IconeTipo, IconBusca, IconEnviar, IconChevronDir } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
 import { enviarCapa } from "../../services/capaService";
@@ -880,6 +880,12 @@ export default function ObraForm() {
         {erro && <div className="field-error">{erro}</div>}
         {sugestoes.length > 0 && (
           <div className="sugestoes">
+            {/* Diz de onde a lista vem e o que o toque faz: sem isso ela
+                parecia parte do formulário, e não uma escolha a fazer. */}
+            <div className="sug-cabeca" aria-hidden="true">
+              <span>Do catálogo</span>
+              <span className="sug-cabeca-dica">toque para {edit ? "vincular" : "preencher"}</span>
+            </div>
             {sugestoes.map((sug) => (
               <button
                 type="button"
@@ -894,13 +900,25 @@ export default function ObraForm() {
                 )}
                 <span className="sug-info">
                   <span className="sug-nome">{sug.titulo}</span>
-                  <span className="sug-meta mono">
+                  {/* Pílulas, e não uma frase em fonte mono: o número,
+                      o ano e o "finalizada" são coisas diferentes, e
+                      juntos numa linha só um lia como continuação do
+                      outro. */}
+                  <span className="sug-meta">
                     {/* era "caps" fixo: anime e filme apareciam com a
                           unidade de mangá na hora de escolher */}
-                    {sug.total ? `${sug.total} ${t.unidade}` : "sem contagem"}
-                    {sug.ano ? ` · ${sug.ano}` : ""}
-                    {sug.nota ? ` · ★ ${sug.nota.toFixed(1)}` : ""}
-                    {sug.pub === "finalizada" ? " · finalizada" : ""}
+                    {sug.total ? (
+                      <span className="sug-pilula forte">{`${sug.total} ${t.unidade}`}</span>
+                    ) : (
+                      <span className="sug-pilula vazia">sem contagem</span>
+                    )}
+                    {sug.ano ? <span className="sug-pilula">{sug.ano}</span> : null}
+                    {sug.nota ? (
+                      <span className="sug-pilula nota">{`★ ${sug.nota.toFixed(1)}`}</span>
+                    ) : null}
+                    {sug.pub === "finalizada" ? (
+                      <span className="sug-pilula fim">finalizada</span>
+                    ) : null}
                   </span>
                   {sug.sinopse && <span className="sug-sinopse">{resumo(sug.sinopse, 150)}</span>}
                   {sug.generos && sug.generos.length > 0 && (
@@ -916,6 +934,7 @@ export default function ObraForm() {
                     </span>
                   )}
                 </span>
+                <IconChevronDir className="sug-seta" aria-hidden="true" />
               </button>
             ))}
           </div>
