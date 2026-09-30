@@ -266,7 +266,7 @@ describe("o botão de começar", () => {
     const { container, getByRole } = render(<EmAlta />);
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
-    fireEvent.click(getByRole("button", { name: "Adicionar One Piece em Começar" }));
+    fireEvent.click(getByRole("button", { name: "Adicionar One Piece na Fila" }));
     expect(adicionarDoCatalogo).toHaveBeenCalledWith(POPULARES[0]);
   });
 
@@ -277,7 +277,7 @@ describe("o botão de começar", () => {
     const { container, getByRole } = render(<EmAlta />);
     await waitFor(() => expect(container.textContent).toContain("Berserk"));
 
-    fireEvent.click(getByRole("button", { name: "Adicionar Berserk em Começar" }));
+    fireEvent.click(getByRole("button", { name: "Adicionar Berserk na Fila" }));
     expect(adicionarDoCatalogo).toHaveBeenCalledWith(LISTA[0]);
   });
 
@@ -295,15 +295,15 @@ describe("o botão de começar", () => {
     const { container, getByRole } = render(<EmAlta />);
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
-    const daSemana = getByRole("button", { name: "Adicionar Berserk em Começar" });
-    const daTira = getByRole("button", { name: "Adicionar One Piece em Começar" });
-    expect(daSemana.textContent).toBe("＋ Começar");
+    const daSemana = getByRole("button", { name: "Adicionar Berserk na Fila" });
+    const daTira = getByRole("button", { name: "Adicionar One Piece na Fila" });
+    expect(daSemana.textContent).toBe("＋ Fila");
     expect(daTira.textContent).toBe(daSemana.textContent);
   });
 
   // ---------- enquanto o banco não responde ----------
   // A trava contra o toque dobrado mora na store; isto aqui é o que a
-  // pessoa VÊ. Um botão que continua dizendo "＋ Começar" depois do
+  // pessoa VÊ. Um botão que continua dizendo "＋ Fila" depois do
   // toque parece que não funcionou, e convida ao segundo.
   it("mostra `Adicionando…` e não aceita um segundo toque enquanto espera", async () => {
     let soltar;
@@ -312,7 +312,7 @@ describe("o botão de começar", () => {
     const { container, getByRole } = render(<EmAlta />);
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
-    const botao = getByRole("button", { name: "Adicionar One Piece em Começar" });
+    const botao = getByRole("button", { name: "Adicionar One Piece na Fila" });
     fireEvent.click(botao);
     await waitFor(() => expect(botao.textContent).toContain("Adicionando"));
     expect(botao.disabled).toBe(true);
@@ -321,7 +321,7 @@ describe("o botão de começar", () => {
     expect(adicionarDoCatalogo).toHaveBeenCalledTimes(1);
 
     soltar();
-    await waitFor(() => expect(botao.textContent).toContain("Começar"));
+    await waitFor(() => expect(botao.textContent).toContain("Fila"));
   });
 
   // Só o cartão tocado espera: os outros nove continuam clicáveis.
@@ -332,11 +332,11 @@ describe("o botão de começar", () => {
     const { container, getByRole } = render(<EmAlta />);
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
 
-    fireEvent.click(getByRole("button", { name: "Adicionar One Piece em Começar" }));
+    fireEvent.click(getByRole("button", { name: "Adicionar One Piece na Fila" }));
     await waitFor(() =>
-      expect(getByRole("button", { name: "Adicionar One Piece em Começar" }).disabled).toBe(true)
+      expect(getByRole("button", { name: "Adicionar One Piece na Fila" }).disabled).toBe(true)
     );
-    expect(getByRole("button", { name: "Adicionar Frieren em Começar" }).disabled).toBe(false);
+    expect(getByRole("button", { name: "Adicionar Frieren na Fila" }).disabled).toBe(false);
     soltar();
   });
 
@@ -387,7 +387,7 @@ describe("o botão de começar", () => {
     await waitFor(() => expect(container.textContent).toContain("Vinland Saga"));
 
     // A linha do anime segue oferecendo o botão de adicionar…
-    fireEvent.click(getByRole("button", { name: "Adicionar Vinland Saga em Começar" }));
+    fireEvent.click(getByRole("button", { name: "Adicionar Vinland Saga na Fila" }));
     expect(adicionarDoCatalogo).toHaveBeenCalledWith(LISTA[1]);
     expect(container.textContent).not.toContain("Ver na estante");
   });

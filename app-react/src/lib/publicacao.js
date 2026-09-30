@@ -33,8 +33,12 @@ export function noAr(obras) {
   return (obras || [])
     .filter((o) => !estaArquivada(o) && pubDe(o) === "lancamento")
     .sort((a, b) => {
-      // quem está lendo agora vem primeiro; depois a fila; depois o resto
-      const peso = { lendo: 0, comecar: 1 };
+      // quem está lendo agora vem primeiro; depois a fila; depois o resto;
+      // e a dropada por último. Ela continua na lista — Dropado não some
+      // da estante, e a obra ainda está saindo —, mas é a que a pessoa
+      // decidiu não acompanhar, e não pode ficar à frente da que espera
+      // o próximo capítulo.
+      const peso = { lendo: 0, comecar: 1, dropado: 3 };
       const pa = peso[a.status] ?? 2;
       const pb = peso[b.status] ?? 2;
       if (pa !== pb) return pa - pb;

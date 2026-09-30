@@ -12,6 +12,8 @@
 // Ou seja: com as trezentas obras falhando, a pessoa era informada de
 // que estava tudo certo, e ia embora sem backup nenhum importado.
 
+import { STATUS } from "./helpers";
+
 /**
  * As colunas que uma obra pode trazer do arquivo. Lista de ACEITE: o que
  * não está aqui é descartado em silêncio, e é isso que faz um arquivo de
@@ -101,6 +103,18 @@ export function problemaNaObra(obra) {
   if (obra.chapter != null && !Number.isFinite(Number(obra.chapter)))
     return "capítulo não é número";
   if (obra.tags != null && !Array.isArray(obra.tags)) return "etiquetas em formato errado";
+  // ---------- o status é conferido AQUI, e não só pelo banco ----------
+  // Status que o app não conhece era recusado pelo CHECK do banco, obra
+  // por obra, e virava "falha" com a mensagem crua do PostgREST. Aqui
+  // vira linha inválida com o motivo em português, antes de qualquer
+  // gravação. A lista é a do `STATUS` — `dropado` incluso —, e ausente
+  // continua valendo: o banco põe 'lendo', como sempre pôs.
+  //
+  // O caso real é o arquivo exportado DEPOIS do status-dropado.sql e
+  // restaurado num app anterior a ele: lá esta lista não tem `dropado`,
+  // e a obra sai do relatório com o motivo, em vez de sumir numa recusa.
+  if (obra.status != null && !Object.hasOwn(STATUS, obra.status))
+    return `status desconhecido (${String(obra.status).slice(0, 30)})`;
   return null;
 }
 

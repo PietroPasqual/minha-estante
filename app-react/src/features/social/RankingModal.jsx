@@ -1,9 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store/useStore";
 import Modal from "../../components/Modal";
-import { estantesDe, outroLado, resumoDosAmigos } from "../../services/socialService";
-import { montarRanking, montarRankingDeResumos } from "../../lib/ranking";
-import { fmtChap } from "../../lib/helpers";
+import {
+  estantesDe,
+  outroLado,
+  resumoDosAmigos,
+  rankingMangasDosAmigos,
+  COLUNAS_RANKING_MANGAS,
+} from "../../services/socialService";
+import {
+  montarRanking,
+  montarRankingDeResumos,
+  montarRankingDeMangas,
+  resumosDeMangas,
+  resumoDeMangas,
+  entraNoRecorte,
+  RECORTE_MANGAS,
+} from "../../lib/ranking";
+import { fmtChap, TIPOS } from "../../lib/helpers";
+import Segmentado from "../../components/Segmentado";
 import { IconTrofeu, IconMedalha } from "../../components/Icons";
 import NomeComSelo from "../../components/NomeComSelo";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
@@ -12,6 +27,16 @@ import "./social.css";
 import { insigniasGuardadas } from "../../lib/insignias";
 
 const POSICOES_COM_MEDALHA = 3;
+
+// ---------- os dois recortes ----------
+// "Geral" é o ranking de sempre, e continua sendo o que abre: quem não
+// tocar no controle vê exatamente a tela de antes. "Mangás/Manhwas" é a
+// comparação numa unidade só — ver o cabeçalho de `pontosDeManga` em
+// lib/ranking.js para o que conta e por quê.
+const RECORTES = [
+  { id: "geral", rotulo: "Geral" },
+  { id: "mangas", rotulo: "Mangás/Manhwas" },
+];
 
 // ---------- Ranking entre amigos ----------
 // Montado com as estantes (legíveis entre amigos). A tabela de leituras
@@ -29,6 +54,19 @@ export default function RankingModal() {
   // dois fica preenchido.
   const [resumos, setResumos] = useState(null);
   const [estantes, setEstantes] = useState(null);
+  const [recorte, setRecorte] = useState("geral");
+  // O recorte de mangás só vai à rede quando é escolhido: quem abre o
+  // ranking e fica no Geral não paga uma segunda consulta que não vai
+  // ver. Uma vez carregado, alternar não busca de novo.
+  //
+  // ---------- o resultado vale para UMA lista de amigos ----------
+  // Guardado junto da `chave` (os ids) que o produziu. Guardado sozinho,
+  // o primeiro resultado ficava para sempre: abrir o ranking antes de as
+  // amizades carregarem congelava uma lista vazia, e aceitar ou desfazer
+  // uma amizade com o modal aberto não mudava nada até reabrir. Com a
+  // chave junto, lista de amigos nova é resultado velho — e busca de novo.
+  const [mangasGuardados, setMangasGuardados] = useState(null);
+  const querMangas = recorte === "mangas";
 
   const ids = useMemo(
     () => amizades.filter((a) => a.status === "aceita").map((a) => outroLado(a, user.id)),
@@ -62,25 +100,87 @@ export default function RankingModal() {
     };
   }, [chave]);
 
+  // ---------- o recorte de mangás, no mesmo molde ----------
+  // O banco soma (`ranking_mangas_dos_amigos`); sem a função, `null`, e
+  // a conta vem para o navegador pela MESMA regra (`resumosDeMangas`).
+  // Um erro qualquer vira ranking vazio, como no Geral — a tela diz que
+  // ninguém entra em vez de ficar carregando para sempre.
+  const mangas =
+    mangasGuardados && mangasGuardados.chave === chave ? mangasGuardados.porPessoa : null;
+
+  useEffect(() => {
+    if (!querMangas || mangas) return;
+    const setMangas = (porPessoa) => setMangasGuardados({ chave, porPessoa });
+    let vivo = true;
+    const ids = chave ? chave.split(",") : [];
+    rankingMangasDosAmigos(ids)
+      .then((porPessoa) => {
+        if (!vivo) return;
+        if (porPessoa) return setMangas(porPessoa);
+        return estantesDe(ids, { colunas: COLUNAS_RANKING_MANGAS, tipo: RECORTE_MANGAS.tipo })
+          .then((estantesPorPessoa) => vivo && setMangas(resumosDeMangas(estantesPorPessoa)))
+          .catch(() => vivo && setMangas({}));
+      })
+      .catch(() => vivo && setMangas({}));
+    return () => {
+      vivo = false;
+    };
+  }, [chave, querMangas, mangas]);
+
   // o seu total sai da estante que já está na memória: muda na hora, sem
   // ir à rede de novo
   const linhas = useMemo(() => {
+    if (querMangas) return mangas ? montarRankingDeMangas(mangas, obras, nomes, user.id) : null;
     if (resumos) return montarRankingDeResumos(resumos, obras, nomes, user.id);
     if (estantes) return montarRanking({ ...estantes, [user.id]: obras }, nomes, user.id);
     return null;
-  }, [resumos, estantes, obras, nomes, user.id]);
+  }, [querMangas, mangas, resumos, estantes, obras, nomes, user.id]);
+
+  // Você também só entra com o mínimo de mangás. Sumir da própria lista
+  // sem explicação pareceria defeito, então a tela diz quanto falta.
+  const faltamMeus = useMemo(() => {
+    if (!querMangas) return 0;
+    const meu = resumoDeMangas(obras);
+    return entraNoRecorte(meu) ? 0 : RECORTE_MANGAS.minimo - meu.mangas;
+  }, [querMangas, obras]);
 
   return (
     <Modal onClose={fecharRanking} className="medio" rotulo="Ranking entre amigos">
       <h2 className="display">
         <IconTrofeu /> Ranking
       </h2>
-      <p className="sub">Comparação por capítulos acumulados nas estantes.</p>
+      <Segmentado
+        opcoes={RECORTES}
+        valor={recorte}
+        onChange={setRecorte}
+        rotulo="Recorte do ranking"
+        className="rank-recorte"
+      />
+      <p className="sub">
+        {querMangas
+          ? `Capítulos de mangá/manhwa lidos — Lendo, Em pausa e Finalizado. Fila e Dropado não contam. Entra quem tem pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
+          : "Comparação por capítulos acumulados nas estantes."}
+      </p>
+      {faltamMeus > 0 && (
+        <p className="label-hint rank-falta">
+          Você ainda não entra neste recorte: falta{faltamMeus === 1 ? "" : "m"} {faltamMeus}{" "}
+          {faltamMeus === 1 ? "mangá" : "mangás"} na sua estante.
+        </p>
+      )}
 
       {!linhas ? (
         <div className="loading mono">carregando…</div>
-      ) : linhas.length <= 1 ? (
-        <p className="con-vazio">Adicione amigos para comparar as estantes.</p>
+      ) : !linhas.some((l) => !l.eu) ? (
+        // ---------- vazio é "nenhum amigo na lista", e não "uma linha só" ----------
+        // Era `linhas.length <= 1`, que valia enquanto a sua linha estava
+        // sempre lá. No recorte de mangás ela é opcional (o mínimo de 2), e
+        // "uma linha só" pode ser justamente o único amigo que entrou — a
+        // tela o escondia atrás de um "Adicione amigos".
+        <p className="con-vazio">
+          {querMangas && ids.length
+            ? `Nenhum amigo entra neste recorte ainda: é preciso ter pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
+            : "Adicione amigos para comparar as estantes."}
+        </p>
       ) : (
         <div className="rank-lista">
           {linhas.map((l) => (
@@ -123,15 +223,28 @@ export default function RankingModal() {
                     l.eu ? perfil && perfil.insignias : nomes[l.uid] && nomes[l.uid].insignias
                   )}
                 />
-                <span className="rank-dados mono">
-                  {l.lido || `${fmtChap(l.caps)}`} · {l.obras} {l.obras === 1 ? "obra" : "obras"}
-                  {l.ativas > 0 && (
-                    <span className="rank-ativo">
+                {querMangas ? (
+                  // Os pontos e a coluna de finalizadas lado a lado, e
+                  // nunca somados: ver `finalizadaNoRecorte` em
+                  // lib/ranking.js.
+                  <span className="rank-dados mono">
+                    {fmtChap(l.pontos)} {TIPOS.manga.unidade}
+                    <span className="rank-fim">
                       {" "}
-                      · {l.ativas} {l.ativas === 1 ? "ativa" : "ativas"}
+                      · {l.finalizadas} {l.finalizadas === 1 ? "finalizado" : "finalizados"}
                     </span>
-                  )}
-                </span>
+                  </span>
+                ) : (
+                  <span className="rank-dados mono">
+                    {l.lido || `${fmtChap(l.caps)}`} · {l.obras} {l.obras === 1 ? "obra" : "obras"}
+                    {l.ativas > 0 && (
+                      <span className="rank-ativo">
+                        {" "}
+                        · {l.ativas} {l.ativas === 1 ? "ativa" : "ativas"}
+                      </span>
+                    )}
+                  </span>
+                )}
               </div>
             </div>
           ))}

@@ -15,7 +15,7 @@ import "./sessao.css";
 // resposta em 9 de 10 casos. A lista inteira transformaria uma escolha de
 // um toque numa rolagem de 140 cards.
 //
-// Mas ela não é a única: quem tem tudo em "Começar" (estante nova, ou
+// Mas ela não é a única: quem tem tudo na Fila (estante nova, ou
 // quem não usa o status) veria uma lista vazia e nenhuma saída. Por isso
 // as outras entram DEPOIS das em andamento, na mesma lista, em vez de
 // ficarem atrás de um segundo botão.

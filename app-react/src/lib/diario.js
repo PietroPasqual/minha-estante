@@ -67,8 +67,16 @@ const instante = (iso) => {
 // A guarda é conservadora de propósito: só cala quando TODOS os sinais
 // dizem que nada aconteceu. Basta um capítulo marcado, um término ou
 // uma releitura para a obra entrar.
+//
+// Dropado passa pela MESMA guarda: ele vale com ou sem progresso
+// (pedido do dono, 27/09), e uma obra largada antes do primeiro
+// capítulo não foi começada — dizer "começou a ler" seria inventar. A
+// dropada com progresso entra normalmente. E o diário não ganha um
+// evento "dropou": ele é feito de DATAS guardadas (registro, términos,
+// releituras), e dropar não carimba data nenhuma — o `updated_at` muda
+// a cada capítulo e não diria quando a pessoa parou.
 function nuncaComecou(obra) {
-  if (!obra || obra.status !== "comecar") return false;
+  if (!obra || (obra.status !== "comecar" && obra.status !== "dropado")) return false;
   if (datasDeFim(obra).length || datasDeReleitura(obra).length) return false;
   const primeiro = Number(obra.first_chapter);
   const base = primeiro > 0 ? primeiro - 1 : 0;

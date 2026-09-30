@@ -437,7 +437,7 @@ alter table public.obras
 alter table public.obras
   add constraint obras_resenha_tamanho CHECK (((resenha IS NULL) OR (length(resenha) <= 2000)));
 alter table public.obras
-  add constraint obras_status_check CHECK ((status = ANY (ARRAY['lendo'::text, 'comecar'::text, 'finalizado'::text, 'em_pausa'::text])));
+  add constraint obras_status_check CHECK ((status = ANY (ARRAY['lendo'::text, 'comecar'::text, 'finalizado'::text, 'em_pausa'::text, 'dropado'::text])));
 alter table public.obras
   add constraint obras_temporada_check CHECK (((temporada IS NULL) OR ((temporada >= 1) AND (temporada <= 99))));
 alter table public.obras

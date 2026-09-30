@@ -81,8 +81,10 @@ describe("limparNick", () => {
 // Parei por ora, pretendo voltar. Diferente de arquivada (desisti, e é
 // a tag `_arquivada`) e de finalizado (acabei).
 describe("em_pausa", () => {
-  it("é um dos quatro status, com o rótulo certo", () => {
-    expect(Object.keys(STATUS)).toEqual(["lendo", "comecar", "em_pausa", "finalizado"]);
+  // Eram quatro; o Dropado entrou entre Em pausa e Finalizado (ver o
+  // describe "dropado" logo abaixo).
+  it("é um dos cinco status, com o rótulo certo", () => {
+    expect(Object.keys(STATUS)).toEqual(["lendo", "comecar", "em_pausa", "dropado", "finalizado"]);
     expect(STATUS.em_pausa.label).toBe("Em pausa");
   });
 
@@ -94,9 +96,17 @@ describe("em_pausa", () => {
     expect(Object.keys(STATUS)).not.toContain("pausada");
   });
 
-  it("tem aba própria, entre Começar e Finalizados", () => {
+  it("tem aba própria, entre Fila e Dropados", () => {
     const ids = ABAS.map((a) => a.id);
-    expect(ids).toEqual(["todos", "lendo", "comecar", "em_pausa", "finalizado", "favoritos"]);
+    expect(ids).toEqual([
+      "todos",
+      "lendo",
+      "comecar",
+      "em_pausa",
+      "dropado",
+      "finalizado",
+      "favoritos",
+    ]);
   });
 
   // Sem isto a aba vazia mostraria "undefined" na tela.
@@ -110,6 +120,62 @@ describe("em_pausa", () => {
     expect(statusLabel({ tipo: "manga" }, "em_pausa")).toBe("Em pausa");
     expect(statusLabel({ tipo: "anime" }, "em_pausa")).toBe("Em pausa");
     expect(statusLabel({ tipo: "filme" }, "em_pausa")).toBe("Em pausa");
+  });
+});
+
+// ---------- Fila e Dropado ----------
+// `comecar` continua sendo o valor do banco; só o rótulo virou "Fila".
+// `dropado` é "comecei e decidi parar", e fica NA estante — diferente da
+// tag `_arquivada`, que tira a obra dela. Ver status-dropado.sql.
+describe("dropado e a Fila", () => {
+  it("a ordem é Lendo, Fila, Em pausa, Dropado, Finalizado", () => {
+    expect(Object.keys(STATUS).map((k) => statusLabel({ tipo: "manga" }, k))).toEqual([
+      "Lendo",
+      "Fila",
+      "Em pausa",
+      "Dropado",
+      "Finalizado",
+    ]);
+  });
+
+  it("as abas seguem a mesma ordem", () => {
+    expect(ABAS.map((a) => a.label)).toEqual([
+      "Todos",
+      "Lendo",
+      "Fila",
+      "Em pausa",
+      "Dropados",
+      "Finalizados",
+      "★ Favoritos",
+    ]);
+  });
+
+  // D1: um status só para todas as mídias.
+  it("Dropado vale para todo tipo, com o mesmo rótulo", () => {
+    for (const tipo of Object.keys(TIPOS)) expect(statusLabel({ tipo }, "dropado")).toBe("Dropado");
+  });
+
+  it("tem texto de aba vazia", () => {
+    expect(VAZIO.dropado).toHaveLength(3);
+    expect(VAZIO.dropado[0]).toBe("Nada dropado.");
+  });
+
+  // D2: a Fila mudou de nome e não de frase.
+  it("a atividade: 'dropou', e a Fila continua 'quer começar'", () => {
+    expect(atividadeDe("dropado").verbo).toBe("dropou");
+    expect(atividadeDe("dropado", { tipo: "anime" }).verbo).toBe("dropou");
+    expect(atividadeDe("comecar").verbo).toBe("quer começar");
+  });
+
+  it("todo status tem frase de atividade, rótulo e texto de aba vazia", () => {
+    for (const k of Object.keys(STATUS)) {
+      expect(ATIVIDADE[k], k).toBeTruthy();
+      expect(VAZIO[k], k).toHaveLength(3);
+      expect(
+        ABAS.some((a) => a.id === k),
+        k
+      ).toBe(true);
+    }
   });
 });
 

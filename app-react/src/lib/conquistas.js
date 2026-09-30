@@ -295,7 +295,7 @@ export const CONQUISTAS = [
     emo: "🌱",
     id: "fila-cheia",
     nome: "Fila cheia",
-    desc: "5 obras esperando em Começar",
+    desc: "5 obras esperando na Fila",
     progressoCampo: "naFila",
     progressoAlvo: 5,
     test: (s) => s.naFila >= 5,

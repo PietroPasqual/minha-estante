@@ -97,7 +97,7 @@ describe("adicionarDoCatalogo", () => {
     expect(useStore.getState().obras).toHaveLength(1);
     // O aviso diz a ABA em que a obra está: "fila de leitura" descrevia o
     // mesmo lugar com um nome que não existe em tela nenhuma.
-    expect(aviso()).toBe("Adicionado em Começar");
+    expect(aviso()).toBe("Adicionado na Fila");
   });
 
   // ---------- o total do cartão NÃO vira o total da pessoa ----------
@@ -288,7 +288,7 @@ describe("adicionarDoCatalogo", () => {
       // O texto do aparelho é diferente do texto do servidor de
       // propósito: aqui a obra ainda não subiu.
       expect(msg).toContain("Sem conexão");
-      expect(msg).not.toContain("Adicionado em Começar");
+      expect(msg).not.toContain("Adicionado na Fila");
 
       acao.onClick();
       expect(useStore.getState().formAberto.name).toBe("Jujutsu Kaisen");
@@ -453,7 +453,7 @@ describe("adicionarDoCatalogo", () => {
         midia_id: null,
       });
       expect(vincular).not.toHaveBeenCalled();
-      expect(aviso()).toBe("Adicionado em Começar");
+      expect(aviso()).toBe("Adicionado na Fila");
     });
 
     // ---------- o vínculo acontece na ESCOLHA ----------

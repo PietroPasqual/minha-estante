@@ -49,10 +49,29 @@ describe("o status de lá vira o status daqui", () => {
     expect(statusDe("REPEATING").status).toBe("lendo");
   });
 
-  // Desistir não é pausar, e o app já tem onde guardar isso.
-  it("largada entra arquivada, fora da estante ativa", () => {
-    expect(statusDe("DROPPED")).toEqual({ status: "em_pausa", arquivar: true });
-    expect(obraDeEntrada(entrada({ statusExterno: "Dropped" })).tags).toEqual([TAG_ARQUIVO]);
+  // D4: desistir ganhou status próprio, DENTRO da estante. Antes era
+  // `em_pausa` + a tag `_arquivada`, porque não havia outro lugar.
+  it("largada entra como Dropado, sem arquivar", () => {
+    expect(statusDe("DROPPED")).toEqual({ status: "dropado" });
+    expect(statusDe("Dropped")).toEqual({ status: "dropado" });
+    const o = obraDeEntrada(entrada({ statusExterno: "Dropped", progresso: 12 }));
+    expect(o.status).toBe("dropado");
+    expect(o.tags).not.toContain(TAG_ARQUIVO);
+    expect(o.chapter).toBe(12);
+  });
+
+  // A regra "Dropado exige progresso" guarda as portas onde a PESSOA
+  // escolhe. Aqui quem afirma é a lista de fora: mandar para a Fila
+  // faria a Roleta sortear o que ela largou, e pular perderia a obra.
+  it("largada sem progresso continua Dropado, e o capítulo não é inventado", () => {
+    const o = obraDeEntrada(entrada({ statusExterno: "DROPPED", progresso: 0 }));
+    expect(o.status).toBe("dropado");
+    expect(o.chapter).toBe(0);
+  });
+
+  it("nenhum status de fora arquiva mais nada", () => {
+    for (const s of ["CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "???"])
+      expect(obraDeEntrada(entrada({ statusExterno: s })).tags).not.toContain(TAG_ARQUIVO);
   });
 
   // Em "lendo" ela entraria na conferida diária de capítulos: cinquenta
@@ -197,13 +216,12 @@ describe("o gênero que a fonte manda vira tag", () => {
     ]);
   });
 
-  // A tag de arquivo é a que tira a obra da estante ativa. Um gênero
-  // entrando no lugar dela devolveria cinquenta obras largadas para a
-  // conferida diária de capítulos.
-  it("o gênero não empurra a tag de arquivo para fora", () => {
+  // A largada não é mais arquivada (D4), então o que sobra desta regra
+  // é o gênero entrar nela como em qualquer outra — e sem arrastar a
+  // tag de arquivo de volta.
+  it("a largada recebe o gênero, e só ele", () => {
     const o = obraDeEntrada(entrada({ statusExterno: "DROPPED", generos: ["Horror"] }));
-    expect(o.tags[0]).toBe(TAG_ARQUIVO);
-    expect(o.tags).toContain("Terror");
+    expect(o.tags).toEqual(["Terror"]);
   });
 
   // A fonte que não manda gênero (o export do MAL não tem o campo) segue

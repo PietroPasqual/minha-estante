@@ -15,6 +15,7 @@ const funcaoAusente = (e) => !!e && (e.code === "42883" || e.code === "PGRST202"
 /** @typedef {import("../tipos/tabelas").ObraVisivel} ObraVisivel */
 /** @typedef {import("../tipos/tabelas").ObraDaTrilha} ObraDaTrilha */
 /** @typedef {import("../tipos/tabelas").ObraDeProgresso} ObraDeProgresso */
+/** @typedef {import("../tipos/tabelas").ObraDoRankingDeMangas} ObraDoRankingDeMangas */
 
 // ---------- Camada de serviço: Social ----------
 // Amizades, grupos e leitura da estante de um amigo.
@@ -674,6 +675,46 @@ export async function resumoDosAmigos(ids) {
 }
 
 /**
+ * O recorte "Mangás/Manhwas" do ranking, somado no banco.
+ *
+ * No molde do `resumoDosAmigos`: `null` quer dizer "este banco ainda
+ * não tem a função" (supabase/status-dropado.sql não rodou), e aí quem
+ * chama faz a conta no navegador com `estantesDe` + `resumosDeMangas` —
+ * a MESMA regra, que mora em lib/ranking.js.
+ *
+ * Não é `security definer`: a RLS de `obras` decide de quem se vê a
+ * estante (amizade, bloqueio, `estante_visivel`), e o `ids` é só o
+ * recorte, nunca a permissão.
+ *
+ * Só vem quem tem pelo menos dois mangás na estante (o `having` da
+ * função); `mangas` é essa contagem, para o app aplicar a mesma régua.
+ *
+ * @param {string[]} ids
+ * @returns {Promise<Record<string, {pontos:number, finalizadas:number, mangas:number}>|null>}
+ */
+export async function rankingMangasDosAmigos(ids) {
+  if (!ids || !ids.length) return {};
+  const { data, error } = await sb.rpc("ranking_mangas_dos_amigos", { p_ids: ids });
+  if (error) {
+    if (funcaoAusente(error)) return null;
+    throw error;
+  }
+  /** @type {Record<string, {pontos:number, finalizadas:number, mangas:number}>} */
+  const mapa = {};
+  for (const l of data || []) {
+    mapa[l.user_id] = {
+      // `numeric` chega como número no JSON do PostgREST, mas um proxy
+      // ou uma versão futura que o mande como texto não pode virar NaN
+      // no placar.
+      pontos: Number(l.pontos) || 0,
+      finalizadas: Number(l.finalizadas) || 0,
+      mangas: Number(l.mangas) || 0,
+    };
+  }
+  return mapa;
+}
+
+/**
  * A última obra que cada pessoa mexeu — uma linha por amigo, em vez da
  * estante toda.
  *
@@ -795,19 +836,31 @@ export function registrarVisitaShare(shareId) {
 }
 
 // Estantes de vários amigos de uma vez (usado pelo ranking).
+//
+// Sem opções, pede exatamente o que sempre pediu: é o caminho de
+// reserva do ranking Geral, e ele não muda. O recorte de mangás precisa
+// de mais quatro colunas (a regra olha tipo, arquivo, total e
+// finalizações) e só das obras de mangá — o mesmo `where tipo =
+// 'manga'` da função do banco, que é o que faz os dois caminhos
+// listarem as MESMAS pessoas.
+export const COLUNAS_RANKING_MANGAS =
+  "user_id,chapter,status,updated_at,tipo,tags,last_chapter,finalizacoes";
 /**
  * @param {string[]} ids
- * @returns {Promise<Record<string, ObraDeProgresso[]>>}
+ * @param {{colunas?: string, tipo?: string}} [opcoes]
+ * @returns {Promise<Record<string, (ObraDeProgresso | ObraDoRankingDeMangas)[]>>}
  */
-export async function estantesDe(ids) {
+export async function estantesDe(
+  ids,
+  { colunas = "user_id,chapter,status,updated_at", tipo } = {}
+) {
   if (!ids.length) return {};
-  const { data } = await sb
-    .from("obras")
-    .select("user_id,chapter,status,updated_at")
-    .in("user_id", ids);
-  /** @type {Record<string, ObraDeProgresso[]>} */
+  let consulta = sb.from("obras").select(colunas).in("user_id", ids);
+  if (tipo) consulta = consulta.eq("tipo", tipo);
+  const { data } = await consulta;
+  /** @type {Record<string, (ObraDeProgresso | ObraDoRankingDeMangas)[]>} */
   const porPessoa = {};
-  (data || []).forEach((o) => {
+  /** @type {any[]} */ (data || []).forEach((o) => {
     (porPessoa[o.user_id] = porPessoa[o.user_id] || []).push(o);
   });
   return porPessoa;

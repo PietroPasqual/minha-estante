@@ -78,10 +78,10 @@ describe("o botão de começar cabe numa linha", () => {
 
   it("e o rótulo é curto na fonte única, e não encurtado numa lista só", () => {
     const botao = fonte("features/alta/BotaoQueroComecar.jsx");
-    expect(botao).toMatch(/"＋ Começar"/);
+    expect(botao).toMatch(/"＋ Fila"/);
     expect(botao).toMatch(/Ver na estante/);
     // A frase inteira continua onde ela ajuda: no nome acessível.
-    expect(botao).toMatch(/aria-label=\{`Adicionar \$\{titulo\} em Começar`\}/);
+    expect(botao).toMatch(/aria-label=\{`Adicionar \$\{titulo\} na Fila`\}/);
   });
 });
 

@@ -4,7 +4,7 @@ import { escrever, ler } from "./armazenamento";
 // Espelham o app antigo, mas sem SVG em string: os ícones agora são
 // componentes React (veja components/Icons.jsx).
 
-// ---------- Os quatro status ----------
+// ---------- Os cinco status ----------
 // A ORDEM aqui não é enfeite: a barra de seleção monta os botões de
 // mover em lote com `Object.keys(STATUS)`, e as abas da estante seguem
 // a mesma sequência. `em_pausa` entra ANTES de "finalizado" porque é
@@ -25,10 +25,33 @@ import { escrever, ler } from "./armazenamento";
 // E "abandonada" não entra: já existe, como a tag reservada `_arquivada`
 // (lib/arquivo.js). Desistir e pausar são coisas diferentes, e só uma
 // faltava.
+//
+// ---------- `dropado`, e por que não é a `_arquivada` ----------
+// A frase acima valia enquanto "desisti" não tinha lugar na estante. O
+// dono pediu que tivesse: "Dropado" é "comecei e decidi parar", e a
+// obra CONTINUA à vista — nas abas, no card, na estante pública, nas
+// estatísticas. A `_arquivada` é o contrário: tira a obra da estante. As
+// duas convivem, e uma não substitui a outra (ver supabase/
+// status-dropado.sql e o item 42 do PENDENTE.md).
+//
+// Ele vale para todas as mídias porque `STATUS` é um objeto só para os
+// seis tipos. Um status por tipo seria um segundo sistema de status, e
+// o app já pagou caro por regra espalhada.
+//
+// ---------- onde o Dropado entra na ordem ----------
+// Lendo, Fila, Em pausa, Dropado, Finalizado — pedido do dono. Entre Em
+// pausa e Finalizado pelo mesmo motivo que pôs `em_pausa` ali: é onde
+// ele cai na história de uma obra. Pausar, dropar e finalizar são as
+// três saídas de "Lendo", da mais reversível para a menos.
+//
+// `comecar` continua sendo o VALOR do banco; só o rótulo virou "Fila".
+// Trocar o valor pediria migrar toda linha de toda estante, backup
+// antigo incluso, para mudar uma palavra da tela.
 export const STATUS = {
   lendo: { label: "Lendo" },
-  comecar: { label: "Começar" },
+  comecar: { label: "Fila" },
   em_pausa: { label: "Em pausa" },
+  dropado: { label: "Dropado" },
   finalizado: { label: "Finalizado" },
 };
 
@@ -97,8 +120,9 @@ export const TIPOS = {
 export const ABAS = [
   { id: "todos", label: "Todos" },
   { id: "lendo", label: "Lendo" },
-  { id: "comecar", label: "Começar" },
+  { id: "comecar", label: "Fila" },
   { id: "em_pausa", label: "Em pausa" },
+  { id: "dropado", label: "Dropados" },
   { id: "finalizado", label: "Finalizados" },
   { id: "favoritos", label: "★ Favoritos" },
 ];
@@ -123,6 +147,11 @@ export const VAZIO = {
     "Nada em pausa.",
     "Parou uma obra no meio e pretende voltar? Mova ela para cá — ela sai da aba Lendo sem sair da estante.",
     "(￣～￣;)",
+  ],
+  dropado: [
+    "Nada dropado.",
+    "Começou uma obra e decidiu parar? Marque como Dropado — ela continua na estante, com o progresso onde você parou.",
+    "(╯°□°)╯",
   ],
   finalizado: [
     "Nenhuma obra finalizada ainda.",
@@ -217,13 +246,19 @@ export const statusLabel = (it, k) => {
 // diferentes. Com três status isso já mentia: obra na FILA aparecia
 // como "está lendo". Com "em pausa" mentiria de novo.
 // Alinhada à mão: com os verbos e os emojis em coluna dá para conferir
-// de um relance que os quatro status têm frase própria — que é
+// de um relance que os cinco status têm frase própria — que é
 // justamente o bug que esta tabela veio consertar.
+//
+// A Fila mudou de rótulo e NÃO de frase: "quer começar" continua
+// dizendo o que a obra na fila é, e "está na fila" leria como fila de
+// banco. O Dropado ganha "dropou", no pretérito como "pausou" e
+// "finalizou" — é uma decisão que a pessoa tomou, não um estado.
 // prettier-ignore
 export const ATIVIDADE = {
   lendo:      { verbo: "está lendo",   emoji: "📖" },
   comecar:    { verbo: "quer começar", emoji: "🔖" },
   em_pausa:   { verbo: "pausou",       emoji: "⏸" },
+  dropado:    { verbo: "dropou",       emoji: "🛑" },
   finalizado: { verbo: "finalizou",    emoji: "🏁" },
 };
 
@@ -232,8 +267,8 @@ export const ATIVIDADE = {
 // não trazia a coluna `tipo`; agora traz (socialService.obrasDeVarios).
 //
 // A obra é OPCIONAL: sem ela o verbo é o de leitura, que é o que a tela
-// mostrava antes. Só "lendo" muda — "quer começar", "pausou" e
-// "finalizou" servem igual para mangá e para série.
+// mostrava antes. Só "lendo" muda — "quer começar", "pausou", "dropou"
+// e "finalizou" servem igual para mangá e para série.
 //
 // Status estranho (backup antigo, linha importada) cai em "está lendo",
 // que é o que a tela mostrava antes para qualquer coisa.

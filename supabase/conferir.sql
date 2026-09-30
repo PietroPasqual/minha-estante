@@ -48,6 +48,19 @@ with itens as (
                  and conname = 'obras_status_check'), false)
 
   union all select
+    'status "Dropado" aceito em obras.status',
+    'supabase/status-dropado.sql',
+    coalesce((select position('dropado' in pg_get_constraintdef(oid)) > 0
+                from pg_constraint
+               where conrelid = 'public.obras'::regclass
+                 and conname = 'obras_status_check'), false)
+
+  union all select
+    'ranking "Mangás/Manhwas" somado no banco',
+    'supabase/status-dropado.sql',
+    to_regprocedure('public.ranking_mangas_dos_amigos(uuid[])') is not null
+
+  union all select
     'tabela midias (catálogo canônico)',
     'supabase/midias.sql',
     to_regclass('public.midias') is not null

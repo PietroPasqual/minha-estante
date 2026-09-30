@@ -131,8 +131,8 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
     const local = { ...obra, id: tmp, created_at: agora, updated_at: agora };
     get().definirObras([local, ...get().obras]);
     // ---------- o aviso do aparelho não é o aviso do servidor ----------
-    // Os dois textos são diferentes de propósito: "Adicionado em
-    // Começar" afirma que está guardado LÁ, e aqui ainda não está. A
+    // Os dois textos são diferentes de propósito: "Adicionado na Fila"
+    // afirma que está guardado LÁ, e aqui ainda não está. A
     // obra existe, é a mesma, dá para abrir e mexer — o que falta é o
     // envio, e é isso que a segunda metade da frase promete.
     get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.", null, 6000, {
@@ -158,11 +158,13 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
     get().definirObras(inserirObra(get().obras, nova));
     // ---------- o aviso diz ONDE a obra foi parar ----------
     // "foi para sua fila de leitura" descrevia a mesma coisa com um
-    // nome que não existe em tela nenhuma: a aba se chama "Começar", e
-    // é nela que a obra está. O atalho existe porque adicionar de uma
-    // seção que NÃO é a estante deixa a pessoa longe do que ela acabou
-    // de guardar — e voltar na mão é seção, aba e rolagem.
-    get().mostrarToast("Adicionado em Começar", null, 5000, {
+    // nome que não existia em tela nenhuma: a aba se chamava "Começar".
+    // Agora ela se chama "Fila" (ver STATUS em lib/helpers.js), e o
+    // aviso segue o nome da aba — é nela que a obra está. O atalho
+    // existe porque adicionar de uma seção que NÃO é a estante deixa a
+    // pessoa longe do que ela acabou de guardar — e voltar na mão é
+    // seção, aba e rolagem.
+    get().mostrarToast("Adicionado na Fila", null, 5000, {
       label: "Ver na estante",
       onClick: () => get().irParaObra(nova),
     });
@@ -686,6 +688,10 @@ export const criarEstanteSlice = (set, get) => ({
     // Aplica no que dá e conta o resto. Recusar as dez porque três estão
     // travadas seria punir as sete; e pular em silêncio deixaria a
     // pessoa achando que funcionou em todas.
+    //
+    // Dropado não tem guarda aqui: vale com ou sem progresso (pedido do
+    // dono, 27/09 — ver o item 42 do PENDENTE.md). Quem marcou dez obras
+    // como dropadas largou as dez, tenha lido ou não.
     const alvos = campos.status
       ? selecionadas.filter((id) => !statusTravado(porId.get(id)))
       : selecionadas;
@@ -1427,6 +1433,7 @@ export const criarEstanteSlice = (set, get) => ({
     // que os comentários de `carimbarFim` e `eventosDe` avisam que
     // acontece quando a regra não tem porta única.
     const antes = editando ? get().obras.find((o) => o.id === formAberto.id) : null;
+
     const campos = editando ? carimbarFim(antes, dados) : dados;
     const publicar = () => editando && get().publicarNoFeed(eventosDe(antes, campos));
 

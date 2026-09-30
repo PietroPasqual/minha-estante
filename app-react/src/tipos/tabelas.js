@@ -50,7 +50,7 @@
  * @property {string} name
  * @property {string|null} [link]
  * @property {number|null} [chapter]
- * @property {"lendo"|"comecar"|"finalizado"} status
+ * @property {"lendo"|"comecar"|"em_pausa"|"dropado"|"finalizado"} status  o CHECK `obras_status_check` (status-dropado.sql)
  * @property {boolean} favorite
  * @property {number|null} [rating]
  * @property {string|null} [cover_url]
@@ -465,6 +465,13 @@
  * O recorte da Trilha, que precisa do nome para desenhar a linha.
  *
  * @typedef {ObraDeProgresso & Pick<ObraLinha, "name"|"last_chapter"> & { midia_id?: string|null }} ObraDaTrilha
+ */
+
+/**
+ * O recorte do ranking "Mangás/Manhwas" no cálculo local: o que a regra
+ * de `pontosDeManga` (lib/ranking.js) olha, e nada além.
+ *
+ * @typedef {ObraDeProgresso & Pick<ObraLinha, "tipo"|"tags"|"last_chapter"|"finalizacoes">} ObraDoRankingDeMangas
  */
 
 // Só `@typedef` moram aqui, e um módulo sem exportação nenhuma não é

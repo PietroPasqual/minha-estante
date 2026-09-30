@@ -68,11 +68,18 @@ export default function ObraForm() {
   // ainda não existe não tem leitura nenhuma.
   const inicial = formAberto || {};
   const chaveRascunho = chaveRascunhoObra(user?.id, formAberto);
+  // ---------- obra nova que chega na Fila começa no 0 ----------
+  // O padrão do campo é 1 porque quem cadastra à mão quase sempre está
+  // lendo. Mas a descoberta abre esta tela JÁ em Fila (quando não dá
+  // para adicionar direto — ver `adicionarDoCatalogo`), e ali o 1
+  // afirmava uma leitura que não aconteceu: a obra entrava na Fila "no
+  // capítulo 1" e o diário a contava como começada. O caminho direto do
+  // catálogo grava 0; este passa a nascer igual.
   const [valoresIniciais] = useState(() => ({
     tipo: inicial.tipo || "manga",
     nome: inicial.name || "",
     link: edit?.link || "",
-    chap: edit?.chapter ?? 1,
+    chap: edit?.chapter ?? (inicial.status === "comecar" ? 0 : 1),
     status: inicial.status || "lendo",
     fav: !!edit?.favorite,
     capa: inicial.cover_url || "",

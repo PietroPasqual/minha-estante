@@ -306,7 +306,7 @@ describe("a estante em preto e branco", () => {
   // Um status novo (ou uma regra nova de cor de status) que não ganhar a
   // versão sem cor aparece aqui, e não numa foto da estante colorida no
   // meio da preta e branca.
-  const STATUS = ["lendo", "comecar", "finalizado", "em_pausa"];
+  const STATUS = ["lendo", "comecar", "finalizado", "em_pausa", "dropado"];
   const precisam = [
     ...[...STATUS, "favoritos"].map((st) => `.tab.active[data-tab="${st}"]`),
     ...STATUS.map((st) => `.card.st-${st}::before`),

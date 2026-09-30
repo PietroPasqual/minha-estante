@@ -717,6 +717,159 @@ begin
 
 end $$;
 
+-- ============================================================
+--  28–30) O status `dropado` e o ranking "Mangás/Manhwas"
+--  (supabase/status-dropado.sql)
+-- ============================================================
+-- Contas próprias: o bloco de cima deixa A e B bloqueados um pelo
+-- outro, e o ranking precisa de amizades limpas.
+insert into auth.users (id) values
+  ('44444444-4444-4444-4444-444444444444'),  -- quem pergunta
+  ('55555555-5555-5555-5555-555555555555'),  -- Ana
+  ('66666666-6666-6666-6666-666666666666'),  -- Bruno
+  ('77777777-7777-7777-7777-777777777777'),  -- Carla
+  ('88888888-8888-8888-8888-888888888888'),  -- Duda
+  ('99999999-9999-9999-9999-999999999999'),  -- Eli
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),  -- Gil (só anime)
+  ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'),  -- Fabi (um mangá só)
+  ('ffffffff-ffff-ffff-ffff-ffffffffffff'),  -- Hugo (dois, um arquivado)
+  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),  -- estranho: não é amigo
+  ('cccccccc-cccc-cccc-cccc-cccccccccccc'),  -- amigo com a estante em "Só eu"
+  ('dddddddd-dddd-dddd-dddd-dddddddddddd')   -- amigo bloqueado
+on conflict do nothing;
+
+-- As MESMAS linhas do app-react/src/lib/__fixtures__/ranking-mangas.js.
+-- Geradas de lá por `linhasSql()`, e o ranking-mangas.test.js confere
+-- que cada uma continua aqui: mudou a fixture, mude este bloco.
+insert into public.obras (user_id, name, tipo, status, chapter, last_chapter, tags, finalizacoes) values
+    ('55555555-5555-5555-5555-555555555555', 'rk-1', 'manga', 'lendo', 120, null, '{}', '[]'),
+    ('55555555-5555-5555-5555-555555555555', 'rk-2', 'manga', 'finalizado', 50, 50, '{}', '["2026-01-10T12:00:00.000Z"]'),
+    ('55555555-5555-5555-5555-555555555555', 'rk-3', 'anime', 'lendo', 300, null, '{}', '[]'),
+    ('55555555-5555-5555-5555-555555555555', 'rk-4', 'manga', 'comecar', 0, null, '{}', '[]'),
+    ('55555555-5555-5555-5555-555555555555', 'rk-5', 'manga', 'dropado', 40, null, '{}', '[]'),
+    ('66666666-6666-6666-6666-666666666666', 'rk-1', 'manga', 'em_pausa', 30.5, null, '{}', '[]'),
+    ('66666666-6666-6666-6666-666666666666', 'rk-2', 'manga', 'lendo', 3, 100, '{}', '["2026-01-10T12:00:00.000Z"]'),
+    ('66666666-6666-6666-6666-666666666666', 'rk-3', 'manga', 'lendo', 39.5, null, '{}', '[]'),
+    ('66666666-6666-6666-6666-666666666666', 'rk-4', 'manga', 'finalizado', 500, 500, '{_arquivada}', '["2026-01-10T12:00:00.000Z"]'),
+    ('77777777-7777-7777-7777-777777777777', 'rk-1', 'manga', 'lendo', 0.1, null, '{}', '[]'),
+    ('77777777-7777-7777-7777-777777777777', 'rk-2', 'manga', 'lendo', 0.2, null, '{}', '[]'),
+    ('77777777-7777-7777-7777-777777777777', 'rk-3', 'manga', 'lendo', null, null, '{}', '[]'),
+    ('77777777-7777-7777-7777-777777777777', 'rk-4', 'manga', 'em_pausa', 7, null, '{}', '["2026-01-10T12:00:00.000Z"]'),
+    ('88888888-8888-8888-8888-888888888888', 'rk-1', 'manga', 'finalizado', 7.3, null, '{}', '[]'),
+    ('88888888-8888-8888-8888-888888888888', 'rk-2', 'manga', 'dropado', 90, 120, '{}', '["2026-01-10T12:00:00.000Z"]'),
+    ('99999999-9999-9999-9999-999999999999', 'rk-1', 'manga', 'comecar', 0, null, '{}', '[]'),
+    ('99999999-9999-9999-9999-999999999999', 'rk-2', 'manga', 'comecar', 0, null, '{}', '[]'),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'rk-1', 'anime', 'finalizado', 24, 24, '{}', '["2026-01-10T12:00:00.000Z"]'),
+    ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'rk-1', 'manga', 'lendo', 500, null, '{}', '[]'),
+    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'rk-1', 'manga', 'lendo', 400, null, '{}', '[]'),
+    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'rk-2', 'manga', 'lendo', 1, null, '{_arquivada}', '[]'),
+    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'rk-3', 'anime', 'lendo', 10, null, '{}', '[]');
+
+-- E três que a RLS tem de esconder, com mangá de sobra para aparecer
+-- se ela falhasse.
+insert into public.obras (user_id, name, tipo, status, chapter) values
+  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'rk-estranho', 'manga', 'lendo', 999),
+  ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'rk-privado',  'manga', 'lendo', 999),
+  ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'rk-bloqueado', 'manga', 'lendo', 999);
+
+insert into public.perfis (user_id, estante_visivel)
+  values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'privado');
+
+-- Amizade aceita com todos, menos o estranho. O bloqueado continua
+-- amigo de propósito: é o `ha_bloqueio` da política que tem de segurar,
+-- e não o `bloquear()` desfazendo a amizade.
+insert into public.amizades (de, para, status)
+select '44444444-4444-4444-4444-444444444444', x::uuid, 'aceita'
+  from unnest(array[
+    '55555555-5555-5555-5555-555555555555', '66666666-6666-6666-6666-666666666666',
+    '77777777-7777-7777-7777-777777777777', '88888888-8888-8888-8888-888888888888',
+    '99999999-9999-9999-9999-999999999999', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'cccccccc-cccc-cccc-cccc-cccccccccccc', 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'ffffffff-ffff-ffff-ffff-ffffffffffff'
+  ]) x;
+insert into public.bloqueios (bloqueador, bloqueado)
+  values ('44444444-4444-4444-4444-444444444444', 'dddddddd-dddd-dddd-dddd-dddddddddddd');
+
+do $$
+declare
+  eu uuid := '44444444-4444-4444-4444-444444444444';
+  todos uuid[] := array[
+    '55555555-5555-5555-5555-555555555555', '66666666-6666-6666-6666-666666666666',
+    '77777777-7777-7777-7777-777777777777', '88888888-8888-8888-8888-888888888888',
+    '99999999-9999-9999-9999-999999999999', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+    'dddddddd-dddd-dddd-dddd-dddddddddddd', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+    'ffffffff-ffff-ffff-ffff-ffffffffffff'
+  ]::uuid[];
+  sobra text;
+begin
+  -- ---------- 28) o CHECK aceita `dropado`, e só o que existe ----------
+  -- Com ou sem progresso: Dropado não exige capítulo (27/09).
+  insert into public.obras (user_id, name, status, chapter) values (eu, 'rk-dropada', 'dropado', 3);
+  insert into public.obras (user_id, name, status, chapter) values (eu, 'rk-dropada-no-zero', 'dropado', 0);
+  begin
+    insert into public.obras (user_id, name, status) values (eu, 'X', 'abandonada');
+    raise exception 'o banco aceitou um status que não existe';
+  exception when check_violation then null;
+  end;
+
+  -- ---------- 29) o ranking de mangás, pelos olhos de quem pergunta ----------
+  -- Como `authenticated`, com a RLS valendo: é assim que o app chama.
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', eu::text, true);
+
+  -- A diferença simétrica entre o que a função devolve e o esperado
+  -- (os números do ranking-mangas.test.js). Vazia = iguais. O estranho,
+  -- o privado e o bloqueado estão em `todos` e NÃO podem aparecer; Gil
+  -- (só anime) também não; Fabi e Hugo (um mangá só na estante) ficam
+  -- abaixo do mínimo de 2.
+  with devolvido as (
+    select r.user_id, r.pontos, r.finalizadas, r.mangas
+      from public.ranking_mangas_dos_amigos(todos) r
+  ),
+  esperado(user_id, pontos, finalizadas, mangas) as (values
+      ('55555555-5555-5555-5555-555555555555'::uuid, 170::numeric, 1::bigint, 4::bigint),
+      ('66666666-6666-6666-6666-666666666666'::uuid, 170::numeric, 0::bigint, 3::bigint),
+      ('77777777-7777-7777-7777-777777777777'::uuid, 7.3::numeric, 0::bigint, 4::bigint),
+      ('88888888-8888-8888-8888-888888888888'::uuid, 7.3::numeric, 1::bigint, 2::bigint),
+      ('99999999-9999-9999-9999-999999999999'::uuid, 0::numeric, 0::bigint, 2::bigint)
+  )
+  select string_agg(format('%s → %s pts, %s fin., %s mangás', user_id, pontos, finalizadas, mangas), '; ')
+    into sobra
+    from ((select * from devolvido except select * from esperado)
+          union all
+          (select * from esperado except select * from devolvido)) d;
+  if sobra is not null then
+    raise exception 'o ranking de mangás divergiu do esperado: %', sobra;
+  end if;
+
+  -- ---------- 30) o recorte não passa por cima da RLS ----------
+  -- Pedir SÓ os três escondidos, um por vez: nenhuma linha. `p_ids` é o
+  -- recorte, nunca a permissão.
+  if exists (select 1 from public.ranking_mangas_dos_amigos(
+               array['bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb']::uuid[])) then
+    raise exception 'o ranking de mangás mostrou a estante de um estranho';
+  end if;
+  if exists (select 1 from public.ranking_mangas_dos_amigos(
+               array['cccccccc-cccc-cccc-cccc-cccccccccccc']::uuid[])) then
+    raise exception 'o ranking de mangás mostrou uma estante em "Só eu"';
+  end if;
+  if exists (select 1 from public.ranking_mangas_dos_amigos(
+               array['dddddddd-dddd-dddd-dddd-dddddddddddd']::uuid[])) then
+    raise exception 'o ranking de mangás mostrou a estante de quem foi bloqueado';
+  end if;
+  reset role;
+
+  -- e o visitante nem chama: o EXECUTE do `anon` foi revogado
+  if has_function_privilege('anon', 'public.ranking_mangas_dos_amigos(uuid[])', 'EXECUTE') then
+    raise exception 'o visitante pode chamar o ranking de mangás';
+  end if;
+  if (select prosecdef from pg_proc
+       where oid = to_regprocedure('public.ranking_mangas_dos_amigos(uuid[])')) then
+    raise exception 'o ranking de mangás virou security definer — a RLS deixou de valer';
+  end if;
+end $$;
+
 -- Em stdout, e não como NOTICE: é esta linha que o
 -- `instalacao-limpa.test.js` procura, e NOTICE sai por stderr.
 select 'todas as provas passaram' as resultado;

@@ -89,7 +89,7 @@ describe("abrir e fechar", () => {
   it("o corpo do item abre a ficha; o botão de adicionar NÃO", async () => {
     const tela = await montar();
 
-    fireEvent.click(tela.getByRole("button", { name: "Adicionar Berserk em Começar" }));
+    fireEvent.click(tela.getByRole("button", { name: "Adicionar Berserk na Fila" }));
     expect(tela.container.querySelector(".ficha-midia")).toBeNull();
     expect(adicionarDoCatalogo).toHaveBeenCalledTimes(1);
 
@@ -298,7 +298,7 @@ describe("dados que faltam e consulta que falha", () => {
     // O que a lista sabia continua na tela, e a ação também. Buscado
     // DENTRO da ficha: o mesmo rótulo existe na linha atrás dela.
     expect(ficha.querySelector("h2").textContent).toBe("Berserk");
-    expect(ficha.querySelector(".ficha-add").textContent).toBe("＋ Começar");
+    expect(ficha.querySelector(".ficha-add").textContent).toBe("＋ Fila");
   });
 
   it("consulta que falha diz que falhou, e oferece tentar de novo", async () => {
@@ -426,7 +426,7 @@ describe("adicionar pela ficha", () => {
     // Dois botões com este nome enquanto a ficha está aberta (o da linha
     // e o da ficha): o da ficha é o que está dentro dela.
     const naFicha = tela.container.querySelector(".ficha-add");
-    expect(naFicha.getAttribute("aria-label")).toBe("Adicionar Berserk em Começar");
+    expect(naFicha.getAttribute("aria-label")).toBe("Adicionar Berserk na Fila");
     fireEvent.click(naFicha);
     expect(adicionarDoCatalogo).toHaveBeenCalledWith(LISTA[0]);
   });

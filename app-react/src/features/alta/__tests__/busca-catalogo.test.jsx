@@ -312,7 +312,7 @@ describe("os resultados", () => {
     await waitFor(() => expect(tela.container.textContent).toContain("Obra 2"));
     const botoes = [...tela.container.querySelectorAll(".bcat-add")];
     expect(botoes[0].textContent).toBe("Ver na estante");
-    expect(botoes[1].textContent).toBe("＋ Começar");
+    expect(botoes[1].textContent).toBe("＋ Fila");
 
     fireEvent.click(botoes[0]);
     expect(irParaObra).toHaveBeenCalledWith(minha);
