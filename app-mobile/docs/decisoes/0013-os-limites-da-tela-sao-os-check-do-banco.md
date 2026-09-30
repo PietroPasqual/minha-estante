@@ -14,7 +14,7 @@ Fui escrever a tela de adicionar obra e precisei saber o que o banco aceita.
 | `obras_chapter_check` | 0 a 999999 |
 | `obras_rating_check` | **0 a 10** |
 | `obras_tags_check` | até 30 tags, de até 60 caracteres |
-| `obras_status_check` | os quatro status |
+| `obras_status_check` | os status — quatro até 30/09, cinco desde então (ADR 0022) |
 | `obras_tipo_check` | os seis tipos |
 
 Um valor que fere qualquer um desses volta **23514**, que a fila classifica

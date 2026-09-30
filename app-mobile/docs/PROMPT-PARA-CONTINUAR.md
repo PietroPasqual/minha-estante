@@ -1,17 +1,21 @@
 Assuma a continuação do app nativo do Estanty (iOS + Android), em
-`app-mobile/`. O trabalho está em andamento: 18 passos planejados, 9 feitos e
-2 parciais. Este prompt substitui o prompt mestre original para os passos que
+`app-mobile/`. O trabalho está em andamento: 18 passos planejados — 4 feitos,
+8 parciais e 6 não tocados, contados da tabela de `PROMPT-QUE-FALTA.md` em
+30/09. Este prompt substitui o prompt mestre original para os passos que
 faltam; o original está descrito em `app-mobile/docs/PROMPT-QUE-FALTA.md`.
 
-Branch de trabalho: `claude/estanty-native-master-prompt-1trv94`
-Último commit: `3eed914`
+Branch de trabalho: `claude/estanty-native-master-prompt-1trv94` (o mesmo
+histórico também está em `ccr-d8d2df78-10bwtl`)
+Base: **o `main` foi fundido em 30/09, até `367b782`** — leia a seção 0 do
+`CONTINUAR-AQUI.md` antes de tudo.
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ## Antes de qualquer coisa, leia dois arquivos
 
 - `app-mobile/docs/CONTINUAR-AQUI.md` — o estado de cada peça, o que foi
-  medido no banco em 30/09, três coisas que a sessão anterior afirmou e
-  estavam erradas, e como ela achou quase todo defeito.
+  medido no banco em 30/09, o que a sincronização com o `main` achou, quatro
+  coisas que as sessões anteriores afirmaram e estavam erradas, e como quase
+  todo defeito foi achado.
 - `app-mobile/docs/PROMPT-QUE-FALTA.md` — a comparação passo a passo com o
   prompt mestre, o texto literal do que não foi tocado, e a tabela de
   mapeamento entre a numeração dos commits e a do prompt.
@@ -24,6 +28,11 @@ todos, partes do **Passo 9** do prompt; o "Passo 16" é o **5** e o "Passo 17"
 
 - **Um passo por vez.** Entregue o relatório padrão ao fim de cada passo e
   **pare**. Só avance com aprovação explícita.
+- **Traga o `main` no começo de todo passo** (`git fetch origin main && git
+  merge origin/main`), regenere os vetores pelo comando do cabeçalho e rode o
+  portão. O branch já ficou 20 dias e 189 commits atrás da produção, e os
+  dois mecanismos abaixo passaram esse tempo comparando o app com a web de
+  outro dia.
 - **Diagnóstico antes de código.** Todo passo começa confirmando no código e
   no banco o que ele assume. Documentação, ADR e este prompt podem estar
   errados; **código e banco decidem.** O MCP do Supabase está disponível para
@@ -68,7 +77,7 @@ próximo passo. E então **pare**.
 | pasta | regra |
 | --- | --- |
 | `app-mobile/` | o app novo. É aqui que se trabalha. |
-| `app-react/` | **produção** (Cloudflare Pages, estanty.com.br). Só mudança **aditiva e justificada**, sempre com a suíte web inteira verde (`npx vitest run`, ~3 min, 5.262 testes). |
+| `app-react/` | **produção** (Cloudflare Pages, estanty.com.br). Só mudança **aditiva e justificada**, sempre com a suíte web inteira verde (`npx vitest run`, ~4 min, 7.132 testes em 30/09). |
 | `legacy/` | congelado. Não tocar. |
 | `supabase/` | migração nova é **arquivo novo**, aditivo, idempotente, com rollback, registrado em `instalacao/ordem.txt` ou `nao-instala.txt` (o `instalacao-limpa.test.js` cobra isso). |
 
@@ -82,7 +91,8 @@ defeitos achados até aqui. Nunca transcreva uma tabela ou uma regra: gere.
 **O SQL do repositório é o oráculo.** `src/testes/sql-do-repo.ts` lê
 `supabase/*.sql` em tempo de teste e exige que as colunas e os limites do app
 batam com os `create table` e os `check`. Foi assim que caíram sete tabelas
-transcritas erradas.
+transcritas erradas. Ele lê os arquivos na ordem de `instalacao/ordem.txt`,
+porque a última definição de uma restrição é a que vale (ADR 0022).
 
 ## O portão
 
@@ -90,7 +100,8 @@ transcritas erradas.
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest
 ```
 
-Deve estar verde ao fim de todo passo. Hoje: 995 testes em 31 suítes.
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 30/09: 1.014
+testes em 32 suítes.
 
 Para provar que o código chegou ao bundle, `npx expo export --platform ios
 --platform android --clear` e procure marcadores no `.hbc` — **nas duas
@@ -102,6 +113,12 @@ marcador de menos de três caracteres**, que dá falso positivo num binário de
 
 Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 
+- **Fechar o Passo 7 — baixar obras. É o próximo.** O app só sobe:
+  `COLUNAS_DA_ESTANTE` está declarada e ninguém a usa, e quem já usa a web
+  abre o app com a estante vazia. Antes da primeira linha baixada: um status
+  desconhecido não pode quebrar o card (ADR 0022), e o 401 de relógio
+  atrasado — resolvido na web em `lib/sessaoRecusada.js` — precisa de
+  resposta no app.
 - **Passo 10 — Ler:** sessão de leitura como recurso de sistema. Nenhum timer
   JS em segundo plano; instantes absolutos em SQLite e tempo sempre derivado.
   Portar `lib/sessaoLeitura.js` com os mesmos casos de teste. Live Activity no
@@ -138,14 +155,14 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   é que o revisor consiga denunciar, bloquear, apagar a conta e achar Termos,
   Privacidade e suporte. Hoje ele só consegue apagar a conta.**
 
-## Duas coisas em produção que não estão no repositório
+## Catálogo: leia o servidor antes de mexer
 
-Pergunte ao dono antes de mexer em catálogo ou em `midias`:
-
-- Edge Function **`catalogo-verificado`** — ACTIVE, v2, criada em 24/09/2026,
-  **sem fonte em `supabase/functions/`**.
-- Schema **`interno`** com `catalogo_votos` e `limites`, com faxina por cron,
-  sem migração que eu ache no repositório.
+A Edge Function **`catalogo-verificado`** e o schema **`interno`** estão no
+repositório (vindos do `main`: `supabase/functions/catalogo-verificado/`,
+`catalogo-verificado.sql`, `limites-de-uso.sql`, `catalogo-com-fronteira.sql`).
+Uma versão anterior deste prompt dizia que não estavam — a busca tinha sido
+feita só no branch do app. Desde 24/09 o catálogo **só se escreve pelo
+servidor**; leia `catalogo-corte.sql` antes de mexer em catálogo ou `midias`.
 
 ## O que depende do dono, e trava a loja
 
@@ -158,13 +175,15 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-Passo 10 (Ler) — é o coração do produto no nativo, é o que o Passo 8 precisa
-para ter card de sessão, e não depende do dono. Depois fechar o Passo 9, e
-então o CI.
+Fechar o Passo 7 (baixar obras): sem ele, a tela Ler de quem já usa a web
+nasce sem obra para escolher. Depois o Passo 10 (Ler) — o coração do produto
+no nativo e o que o Passo 8 precisa para ter card de sessão. Depois fechar o
+Passo 9, e então o CI, que teria pego o portão não reproduzível no primeiro
+commit.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 995 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.014 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

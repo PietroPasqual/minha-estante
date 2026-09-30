@@ -48,7 +48,7 @@ dos meus commits **não** correspondem a eles.
 | 4 — contrato do backend | **feito** | — |
 | 5 — confiança e conformidade | **parcial** | ver seção própria abaixo |
 | 6 — autenticação | **feito** | @nick no cadastro ficou de fora (decisão registrada no ADR 0018) |
-| 7 — offline e sync | **feito** | só sobe; não baixa (exceto `leituras`) |
+| 7 — offline e sync | **parcial** | só sobe; **não baixa obras** (só `leituras` e a meta) — quem já usa a web vê a estante vazia. É o próximo passo |
 | 8 — shell e Pilha | **parcial** | ver seção própria abaixo |
 | 9 — Estante, detalhe, catálogo | **parcial** | ver seção própria abaixo |
 | **10 — Ler** | **não feito** | tela com 28 linhas de esqueleto |
@@ -56,7 +56,7 @@ dos meus commits **não** correspondem a eles.
 | **12 — Perfil e configurações** | **não feito** | existe só "Conta" com sair e apagar |
 | **13 — Push e deep links** | **não feito** | `push_nativo` nem existe no banco |
 | **14 — Acessibilidade e desempenho** | **não feito** | rótulos e alvos foram cuidados por tela; **nada foi medido** |
-| 15 — testes e CI | **parcial** | 995 testes; **nenhum CI, nenhum E2E, nenhum teto de tamanho** |
+| 15 — testes e CI | **parcial** | 1.014 testes (30/09); **nenhum CI, nenhum E2E, nenhum teto de tamanho** |
 | 16 — lojas | **parcial** | ícones, splash, permissões e `eas.json` feitos; o resto não |
 | **17 — entrega e lançamento** | **não feito** | — |
 
@@ -124,7 +124,8 @@ toques." Não pode ser verificado: não há sessão de leitura.
 
 Também marcado "feito" no meu relatório, e também parcial.
 
-**Feito:** os seis tipos com a unidade certa; os quatro status; lista e
+**Feito:** os seis tipos com a unidade certa; os cinco status (o Dropado
+chegou em 30/09, ADR 0022); lista e
 lombada; busca; nota em meia estrela (escala 1–10, corrigida); detalhe em
 tela cheia com ações frequentes em cima e destrutivas no fim; catálogo por
 TMDB, MangaDex, AniList e Open Library com cache.
@@ -210,7 +211,7 @@ Widgets e superfícies extras só com aprovação.
 - Relatório de tamanho do app por plataforma com teto, no mesmo espírito do `orcamento.json`.
 - Nenhum segredo em log. Números publicados só da execução atual.
 
-*Feito deste passo:* 995 testes em 31 suítes, lint, typecheck estrito e
+*Feito deste passo:* 1.014 testes em 32 suítes (30/09), lint, typecheck estrito e
 contratos de schema (o `sql-do-repo.ts`). **Nada de CI, E2E ou teto de
 tamanho.**
 
@@ -247,24 +248,31 @@ cegamente". Valeu:
 2. **"`denunciante_id` anulável em produção"** como pendência. Feito em
    15/09/2026, medido nos dois sentidos.
 
-E duas coisas que o prompt não prevê, achadas em produção: a Edge Function
-**`catalogo-verificado`** (ACTIVE, v2, 24/09) sem fonte no repositório, e um
-schema **`interno`** com `catalogo_votos` e `limites`. Ver a seção 3 do
+E duas coisas que o prompt não prevê: a Edge Function **`catalogo-verificado`**
+(ACTIVE, v2, 24/09) e o schema **`interno`**. Uma versão anterior deste
+arquivo dizia que estavam em produção sem fonte no repositório; **estão no
+repositório, no `main`**, e a busca tinha sido feita só no branch do app.
+Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
 `CONTINUAR-AQUI.md` antes de mexer em catálogo.
 
 ---
 
 ## O caminho que eu recomendaria
 
-1. **Passo 10 (Ler)** — é o coração do produto no nativo, é o que o Passo 8
+0. **Sincronizar com o `main`** — feito em 30/09 (seção 0 do
+   `CONTINUAR-AQUI.md`). Repetir no começo de todo passo.
+1. **Fechar o Passo 7: baixar obras.** Sem ele a tela Ler de quem já usa a
+   web nasce sem obra para escolher.
+2. **Passo 10 (Ler)** — é o coração do produto no nativo, é o que o Passo 8
    precisa para ter card de sessão, e não depende de nada do dono.
-2. **Fechar o Passo 9** — filtros, favoritos, grade e Descobrir. Muita coisa
+3. **Fechar o Passo 9** — filtros, favoritos, grade e Descobrir. Muita coisa
    pequena sobre uma base que já existe e está testada.
-3. **Passo 15 (CI)** — antes de o repositório crescer mais.
-4. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
+4. **Passo 15 (CI)** — antes de o repositório crescer mais. Teria pego o
+   portão que só era verde no container da sessão anterior.
+5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.
-5. **Passo 14** só faz sentido com aparelho na mão.
+6. **Passo 14** só faz sentido com aparelho na mão.
 
 **Nada disso jamais rodou num telefone.** O prompt exige, na regra 11,
 validação real em iOS e Android incluindo um Android fraco. Esse item nunca

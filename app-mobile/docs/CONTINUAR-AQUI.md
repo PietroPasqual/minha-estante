@@ -9,9 +9,50 @@ Companheiro: **`PROMPT-QUE-FALTA.md`**, que compara o prompt mestre original
 (recuperado verbatim do transcript) com o que existe, e traz o texto literal
 dos passos não tocados. Leia os dois.
 
-Branch: `claude/estanty-native-master-prompt-1trv94`
-Último commit ao escrever isto: `793d7cb`
+Branch: `claude/estanty-native-master-prompt-1trv94` (o mesmo histórico
+também está em `ccr-d8d2df78-10bwtl`, o branch da sessão de 30/09)
+Base: **o `main` foi fundido em 30/09, até `367b782`** — ver a seção 0.
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
+
+---
+
+## 0. A sincronização de 30/09 (leia antes do resto)
+
+A sessão que escreveu este arquivo trabalhou **20 dias sem receber o
+`main`**: o branch saiu dele em 10/09 e tinha 22 commits próprios contra 189
+do `main`. Os dois mecanismos anti-erro da seção 2 comparavam o app contra a
+web e o SQL **daquele dia**. A sessão de 30/09 fundiu o `main` (`a13e119`,
+e de novo `aa33518` com três commits que chegaram no meio) e achou, medindo:
+
+- **A web ganhou um quinto status em 26/09, Dropado, e "Começar" virou
+  "Fila".** Produção aceita o valor. O app agora tem os cinco (ADR 0022).
+- **O oráculo SQL tinha um ponto cego:** lia os arquivos em ordem
+  alfabética, e a última definição de uma restrição vencia. Um arquivo
+  histórico de quatro status apagava o de cinco, e o teste continuava verde.
+  Agora lê na ordem de `instalacao/ordem.txt`.
+- **O rótulo que o card desenha vinha de `tokens.status`, que nenhum vetor
+  conferia.** Agora um teste amarra as duas listas.
+- **O `npm run conferir` só era verde no container onde alguém tinha gerado
+  os vetores por último:** o lint reprovava numa cópia limpa (17 erros de
+  import do `/tmp`). E o comando documentado em 7 dos 9 geradores gravava num
+  caminho diferente do que o import lia. Os dois consertados, com teste.
+- **O filtro de identidade que o branch pôs na web** (nome, @nick, bio,
+  nome de grupo) nunca tinha chegado à produção. O conflito foi resolvido
+  levando-o para `config/useSalvarConta.js`, com teste. Chega à produção
+  quando este branch for fundido.
+- **O `main` tem 15 colunas novas** em `perfis` e `obras_notas`, conferidas
+  no banco e declaradas em `COLUNAS_DO_BANCO`.
+
+**A regra que isso cria:** comece todo passo com `git fetch origin main &&
+git merge origin/main`, rode os geradores pelo comando do cabeçalho e o
+portão. A web andou ~9 commits por dia nesse período; cada passo sobre base
+velha aumenta a conta.
+
+**E o que a medição mostrou sobre o produto:** o app **nunca baixa obras**
+— só sobe (`COLUNAS_DA_ESTANTE` não tem quem a use). Quem já usa o Estanty
+na web abre o app e vê a estante vazia. Por isso o próximo passo é fechar o
+Passo 7 (baixar obras) antes do Passo 10 (Ler): a tela Ler começa por
+"escolher obra".
 
 ---
 
@@ -71,10 +112,12 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-12 telas, 61 arquivos de fonte em `src/`, 31 suítes, **995 testes**, 21 ADRs,
-9 vetores gerados com 9 geradores versionados. `npm run conferir` (lint +
-prettier + tsc + jest) verde. `expo export` gera os dois bundles: iOS
-~3,47 MiB, Android ~3,75 MiB.
+Medido em 30/09, depois da sincronização: 10 rotas de tela em `app/` (sem
+contar os `_layout`), 61 arquivos de fonte em `src/` (sem teste), 32 suítes,
+**1.014 testes**, 22 ADRs, 9 vetores gerados com 9 geradores versionados.
+`npm run conferir` (lint + prettier + tsc + jest) verde **numa cópia limpa**.
+`expo export` gerava os dois bundles em 15/09 (iOS ~3,47 MiB, Android
+~3,75 MiB) — **não remedido depois da sincronização.**
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -117,12 +160,22 @@ npx esbuild src/lib/<arquivo>.js --bundle --format=esm --platform=node \
 node ../app-mobile/src/nucleo/vetores/gerar-<nome>.mjs
 ```
 
-O cabeçalho de cada gerador tem o comando exato.
+O cabeçalho de cada gerador tem o comando exato, e desde 30/09
+`src/testes/geradores.test.ts` exige que ele produza o que o gerador
+importa. Para regenerar os nove de uma vez, da raiz do repositório:
+
+```bash
+for g in app-mobile/src/nucleo/vetores/gerar*.mjs; do
+  bash -e -c "$(awk '/^\/\/   /{sub(/^\/\/   /,""); print} /^import/{exit}' $g)"
+done
+```
 
 **O SQL do repositório é o oráculo (ADR 0009 e 0013).**
 `src/testes/sql-do-repo.ts` lê `supabase/*.sql` em tempo de teste e exige que
 `COLUNAS_DO_BANCO` e os limites do app batam com os `create table` e os
-`check`. Foi assim que caíram sete tabelas transcritas erradas.
+`check`. Foi assim que caíram sete tabelas transcritas erradas. Desde 30/09
+ele lê os arquivos **na ordem de `instalacao/ordem.txt`**, e não no alfabeto
+— a última definição de uma restrição é a que vale (ADR 0022).
 
 ---
 
@@ -153,18 +206,27 @@ afirmações minhas dos relatórios anteriores:
    valor `<false/>`). Marcador de menos de 3 caracteres num binário de 3,5 MB
    não prova nada; em UTF-16 acham-se até emojis que o app nunca viu.
 
-### Duas coisas em produção que não estão no repositório
+### E uma quarta, achada pela sessão de 30/09
 
-- **Edge Function `catalogo-verificado`** — ACTIVE, v2, criada em 24/09/2026.
-  **Não existe em `supabase/functions/`.** Função publicada sem fonte no git.
-- **Schema `interno`** com `catalogo_votos` e `limites`, com faxina por cron.
-  Não achei migração para eles no repositório.
+4. **"Duas coisas em produção que não estão no repositório."** Estão — no
+   `main`. A Edge Function `catalogo-verificado` tem fonte e testes em
+   `supabase/functions/catalogo-verificado/` e migração em
+   `supabase/catalogo-verificado.sql`; o schema `interno` (`catalogo_votos`,
+   `limites`, `marcos` e outros) nasce em `limites-de-uso.sql` e
+   `catalogo-com-fronteira.sql`. A busca foi feita só no branch do app, que
+   estava 20 dias atrás. Com o `main` fundido, os dois estão aqui também.
+
+A lição é a da seção 0: **o repositório é o `main`**, e não o branch em que
+se está. Antes de afirmar que algo "não existe no repositório", procure com
+`git grep ... origin/main`.
 
 Também: `supabase/functions/buscar-trakt` existe no repo e **não** está
-publicada.
+publicada (medido em 30/09 pela sessão anterior; não remedido).
 
-**Recomendação:** perguntar ao dono de onde vem esse trabalho antes de mexer
-em catálogo ou em `midias`. Pode haver outra frente em paralelo.
+Antes de mexer em catálogo ou em `midias`, leia
+`supabase/catalogo-verificado.sql` e `catalogo-corte.sql`: desde 24/09
+(`bb7306f`) o catálogo **só se escreve pelo servidor**, e as duas portas
+antigas foram cortadas.
 
 ---
 
@@ -191,14 +253,18 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 5. **Seis segredos da sonda de RLS**, para rodar `supabase/sondar-rls.mjs`.
 6. **Quem modera, e com que SLA.**
 7. **`push_nativo`** nunca foi criada. Decidir se entra (a migração está
-   pronta em `supabase/push-nativo.sql`, registrada como passo 10 da
-   `ordem.txt`).
+   pronta em `supabase/push-nativo.sql`, registrada como o último arquivo
+   da `ordem.txt` — 40 de 40 depois da sincronização).
 
 ### O que dá para fazer sem o dono
 
-- **Importação** — trazer a estante da web para o app. Hoje quem instala
-  começa com a estante vazia até a primeira sincronização, e não há caminho
-  para trazer as obras existentes.
+- **Baixar obras — fechar o Passo 7. É o próximo passo.** O app só sobe:
+  `COLUNAS_DA_ESTANTE` (`src/dados/obras.ts`) está declarada e ninguém a
+  usa. Quem já usa a web abre o app com a estante vazia. Duas condições
+  antes da primeira linha baixada: um status desconhecido não pode quebrar o
+  card (ADR 0022), e o 401 de relógio atrasado — que a web resolveu em
+  `lib/sessaoRecusada.js` depois do incidente de 24/09 — precisa ter
+  resposta no app, que cria o cliente em `src/dados/supabase.ts` sem ela.
 - **A tela "Ler"** (`app/(abas)/ler.tsx`) — esqueleto desde o Passo 4. É a
   sessão de leitura com timer.
 - **A tela "Descobrir"** (`app/(abas)/descobrir.tsx`) — idem.
@@ -213,7 +279,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 995 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.014 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
@@ -246,8 +312,9 @@ rm -rf dist && EXPO_PUBLIC_SUPABASE_URL=https://e.supabase.co \
 npx expo prebuild --platform android --no-install --clean
 ```
 
-A suíte web inteira (`cd app-react && npx vitest run`) leva ~3 min e tem
-5.262 testes. Rode sempre que tocar em `app-react/`.
+A suíte web inteira (`cd app-react && npx vitest run`) leva ~4 min e tem
+7.132 testes (7.129 passam, 3 pulados — medido em 30/09, depois da
+sincronização). Rode sempre que tocar em `app-react/`.
 
 ---
 
@@ -267,3 +334,12 @@ Vale mais que a lista de features:
 4. **Perguntar ao oráculo, não à memória.** SQL para colunas e limites,
    vetor gerado para regra portada, catálogo do Postgres para estado do
    banco.
+
+E dois que a sessão de 30/09 acrescentou:
+
+5. **Um oráculo também envelhece.** Vetor e SQL provam que o app bate com a
+   web *de algum dia*. Se esse dia ficou para trás, o verde é sobre outro
+   produto. Traga o `main` antes de confiar no portão.
+6. **Rode o portão numa cópia limpa.** Um verde que depende de arquivo
+   sobrado no `/tmp` não é verde: é a lembrança de um verde. Um CI teria
+   pego isso no primeiro commit.
