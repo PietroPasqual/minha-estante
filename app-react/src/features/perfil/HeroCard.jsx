@@ -127,6 +127,7 @@ export default function HeroCard({ amigosCount, obrasCount }) {
               <NomeComSelo
                 className="empilhado"
                 nome={nome}
+                nick={perfil?.username || null}
                 titulo={perfil?.titulo || null}
                 insignias={insigniasEmUso(perfil?.insignias, stats)}
                 status={statusEmUso({

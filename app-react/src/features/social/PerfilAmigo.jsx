@@ -334,6 +334,7 @@ export default function PerfilAmigo() {
               <NomeComSelo
                 className="empilhado"
                 nome={nome}
+                nick={info.nick || null}
                 titulo={aparencia.titulo || info.titulo || null}
                 insignias={insigniasGuardadas(aparencia.insignias || info.insignias)}
                 status={statusEmUso(aparencia.statusExpiraEm !== undefined ? aparencia : info)}
