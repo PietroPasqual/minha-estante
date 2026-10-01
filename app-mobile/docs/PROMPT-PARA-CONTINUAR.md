@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.330
-testes em 45 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.431
+testes em 48 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -130,10 +130,14 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 9a — feito em 01/10** (ADR 0027): favoritos, folha de filtros
   (a regra da web portada e conferida por vetor), ordem estável, grade,
   arquivadas fora da Estante/Pilha/Ler, lista virtualizada, `serie` no
-  aparelho. **Falta do Passo 9:** pastas e volumes, seleção múltipla,
-  releituras e finalizações, anotação privada, resenha com spoiler, capa
-  por câmera/galeria/URL validada, compartilhamento nativo, Descobrir,
-  `midia_id`, importação (AniList, MAL, Trakt) e desfazer.
+  aparelho.
+- **Passo 9b — feito em 01/10** (ADR 0028): as regras de fim e recomeço
+  da web (teto do total, travas, fim automático com data, Reler) no
+  repositório, com desfazer; histórico das vezes que leu; editar nome e
+  tags. **Falta do Passo 9:** anotação privada e resenha (9c), pastas,
+  volumes e seleção múltipla (9d), Descobrir e `midia_id` (9e), capa por
+  câmera/galeria/URL, compartilhamento nativo, importação (AniList, MAL,
+  Trakt).
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -183,13 +187,15 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 9b: o detalhe completo — anotação privada (`obras_notas`), resenha
-com spoiler, editar nome e tags, releituras e finalizações. Mesma tela e
-mesmo repositório; o 9a deixou a Estante pronta para mostrar o resultado.
+O Passo 9c: a anotação privada (`obras_notas`, com a marca `publica`) e a
+resenha com spoiler. A anotação é dado privado — nunca em log (regra 7) —
+e pede tabela nova no aparelho e um tipo novo na fila de sync. A folga do
+teto de tamanho está em ~44 KiB: meça o custo e traga a decisão de subir
+o teto com o número.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 1.330 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.431 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

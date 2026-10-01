@@ -15,7 +15,8 @@ Base: **o `main` foi fundido em 01/10, até `02271cb`** — ver a seção 0.
 Últimos passos fechados, todos em 01/10: **Passo 7, a estante desce** (seção
 0.1, ADR 0023), **Passo 10, Ler** (seção 0.2, ADR 0024), **Passo 8, a
 Pilha** (seção 0.3, ADR 0025), **Passo 15, o CI** (seção 0.4, ADR 0026) e
-**Passo 9a, a Estante filtra como a web** (seção 0.5, ADR 0027).
+**Passo 9a, a Estante filtra como a web** (seção 0.5, ADR 0027) e **Passo
+9b, o fim e o recomeço** (seção 0.6, ADR 0028).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -141,6 +142,26 @@ mostrava, e a maior estante tem 736 obras — que o app montava inteiras.
 aparelho:** a ordem estável cair ao trocar de aba e não ao abrir o
 detalhe.
 
+## 0.6 O Passo 9b (01/10): o fim e o recomeço
+
+Detalhe no ADR 0028. As regras de `lib/releitura.js` portadas e conferidas
+por vetor, aplicadas no repositório — a porta única das quatro telas com
++: o + não passa do total, obra finalizada não mexe no capítulo, bater no
+último capítulo finaliza com a data, marcar "Finalizado" carimba e leva o
+capítulo ao total, quem acabou os capítulos não troca de status à mão, e
+o Reler recomeça guardando a data. Desfazer no fim automático, no salto e
+no Reler (este a web não tem). "Quantas vezes você já leu", selo "2ª vez",
+editar nome e tags. Colunas `first_chapter`, `releituras`, `finalizacoes`
+e `created_at` no aparelho.
+
+Medido antes: 811 das 1.029 obras de produção estão finalizadas, e o app
+gravava "Finalizado" sem data e sem levar o capítulo ao fim.
+
+**O recorte mudou:** a anotação privada e a resenha foram para o 9c — a
+anotação pede tabela nova no aparelho e um tipo novo na fila de sync.
+**A folga do teto de tamanho caiu para ~44 KiB**: o 9c ou o 9d vão pedir a
+decisão de subir o teto, com o número medido.
+
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -200,11 +221,11 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 ## 2. O que está de pé
 
 Medido em 01/10, ao fechar o Passo 15: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 85 arquivos de fonte em `src/` (sem teste), 45 suítes,
-**1.330 testes**, 27 ADRs, 12 vetores gerados com 12 geradores versionados.
+contar os `_layout`), 89 arquivos de fonte em `src/` (sem teste), 48 suítes,
+**1.431 testes**, 28 ADRs, 13 vetores gerados com 13 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os dois jobs do `mobile.yml` também. `expo export`: iOS
-3.753 KiB de bundle + 651 KiB de assets, Android 4.047 + 1.595 (os números
+3.788 KiB de bundle + 651 KiB de assets, Android 4.083 + 1.595 (os números
 exatos e o teto estão no `orcamento.json`).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
@@ -346,10 +367,11 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Passo 9b, o detalhe completo — recomendo como o próximo.** Anotação
-  privada (`obras_notas`), resenha com spoiler, editar nome e tags,
-  releituras e finalizações: tudo na tela de detalhe e no mesmo
-  repositório. Depois, 9c (pastas, volumes e seleção múltipla) e 9d
+- **Passo 9c, a anotação e a resenha — recomendo como o próximo.** A
+  anotação privada (`obras_notas`: 59 em 12 contas, 34 públicas) pede
+  tabela nova no aparelho, descida própria e um tipo novo na fila de sync,
+  e nunca pode aparecer em log (regra 7). A resenha (zero em produção) é
+  coluna em `obras`. Depois, 9d (pastas, volumes e seleção múltipla) e 9e
   (Descobrir, `midia_id` e as novidades de capítulo).
 - **Remover o `react-native-reanimated`** (e com ele o `worklets`, hoje
   fora da versão do SDK): nada o importa. Muda o build nativo — ver ADR 0026.
@@ -365,7 +387,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.330 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.431 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
