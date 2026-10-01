@@ -8,6 +8,11 @@ import type { Criterios } from "@/nucleo/filtros";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { mensagemDeVazio } from "@/recursos/estante/vazio";
 
+// O card importa o `BotaoReler`, que importa Tela.tsx e com ela o
+// expo-router — ESM que o Jest não carrega. O router de mentira só existe
+// para o import.
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+
 // A folha usa as margens do aparelho; o pacote traz o próprio dublê.
 jest.mock(
   "react-native-safe-area-context",
@@ -33,6 +38,10 @@ const obra = (campos: Partial<Obra> = {}): Obra => ({
   rating: null,
   tags: [],
   serie: null,
+  primeiroCapitulo: null,
+  releituras: [],
+  finalizacoes: [],
+  criadaEm: null,
   atualizadaEm: 0,
   ...campos,
 });
@@ -70,6 +79,7 @@ describe("o card da lista", () => {
         obra={obra()}
         aoAbrir={aoAbrir}
         aoAvancar={aoAvancar}
+        aoReler={() => {}}
         aoFavoritar={aoFavoritar}
       />
     );
@@ -81,7 +91,13 @@ describe("o card da lista", () => {
 
   it("o botão de abrir não contém os outros dois", () => {
     comTema(
-      <CartaoDaObra obra={obra()} aoAbrir={() => {}} aoAvancar={() => {}} aoFavoritar={() => {}} />
+      <CartaoDaObra
+        obra={obra()}
+        aoAbrir={() => {}}
+        aoAvancar={() => {}}
+        aoReler={() => {}}
+        aoFavoritar={() => {}}
+      />
     );
     const abrir = screen.getByLabelText("Abrir Berserk, Lendo, 10 de 375 cap.");
     expect(

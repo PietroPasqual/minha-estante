@@ -22,6 +22,10 @@ export const COLUNAS_DA_ESTANTE = [
   "rating",
   "tags",
   "serie",
+  "first_chapter",
+  "releituras",
+  "finalizacoes",
+  "created_at",
   "updated_at",
 ] as const satisfies readonly ColunaDe<"obras">[];
 
@@ -35,6 +39,11 @@ const finito = (valor: unknown): number | null => {
   const n = Number(valor);
   return Number.isFinite(n) ? n : null;
 };
+
+// As duas listas de datas (releituras, finalizacoes) só guardam texto: o
+// CHECK do banco garante, e a peneira não confia.
+const textos = (valor: unknown): string[] =>
+  Array.isArray(valor) ? valor.filter((d): d is string => typeof d === "string") : [];
 
 // ---------- o que chega do servidor é dado, e não promessa ----------
 // Mesmo desenho do `peneirarLeituras`. Linha sem id UUID ou sem nome não
@@ -62,6 +71,13 @@ export function peneirarObras(linhas: readonly Bruta[] | null, agora: number): O
       rating: finito(l.rating),
       tags: Array.isArray(l.tags) ? l.tags.filter((t): t is string => typeof t === "string") : [],
       serie: typeof l.serie === "string" && l.serie ? l.serie : null,
+      primeiroCapitulo: finito(l.first_chapter),
+      releituras: textos(l.releituras),
+      finalizacoes: textos(l.finalizacoes),
+      criadaEm:
+        typeof l.created_at === "string" && !Number.isNaN(Date.parse(l.created_at))
+          ? l.created_at
+          : null,
       atualizadaEm: Number.isFinite(atualizadaEm) ? atualizadaEm : agora,
     });
   }

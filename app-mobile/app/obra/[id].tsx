@@ -3,8 +3,10 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
+import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { Estrelas } from "@/componentes/Estrelas";
+import { BotaoReler, EditarObra, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
@@ -19,9 +21,22 @@ import {
   tipografia,
 } from "@/design/tokens";
 import { alternarArquivo, estaArquivada, tagsVisiveis } from "@/nucleo/filtros";
+import {
+  avisoDeStatusTravado,
+  capTravado,
+  seloDeReleitura,
+  statusTravado,
+  type LeituraComData,
+} from "@/nucleo/releitura";
 import { agruparPorDia, interpretarTotal, porExtenso, type DiaDeLeitura } from "@/nucleo/historico";
 import { ORDEM_DOS_STATUS, STATUS, fmtChap, tipoDe, type NomeDeStatus } from "@/nucleo/tipos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
+import {
+  avisoDoAvanco,
+  avisoDoReler,
+  avisoDoSalto,
+  type Aviso,
+} from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { registrar } from "@/seguranca/logger";
 
@@ -32,8 +47,9 @@ export default function DetalheDaObra() {
   const userId = useUserId();
   const [obra, setObra] = useState<Obra | null>(null);
   const [dias, setDias] = useState<DiaDeLeitura[]>([]);
+  const [leituras, setLeituras] = useState<LeituraComData[]>([]);
   const [carregando, setCarregando] = useState(true);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
 
   const recarregar = useCallback(async () => {
     if (!userId || !id) {
@@ -43,7 +59,9 @@ export default function DetalheDaObra() {
     try {
       const repo = await obterRepositorio();
       setObra(await repo.porId(userId, id));
-      setDias(agruparPorDia(await repo.leituras.todasDaObra(userId, id)));
+      const linhas = await repo.leituras.todasDaObra(userId, id);
+      setLeituras(linhas);
+      setDias(agruparPorDia(linhas));
     } catch (erro) {
       registrar.erro("não foi possível abrir a obra", erro);
     } finally {
@@ -57,13 +75,15 @@ export default function DetalheDaObra() {
     }, [recarregar])
   );
 
+  // A tarefa devolve o aviso que a mudança merece (ou nada): o fim
+  // automático, o teto, o salto, o Reler — cada um com a sua frase, e os
+  // três primeiros com desfazer (ADR 0028).
   const comRepo = async (
-    tarefa: (repo: Awaited<ReturnType<typeof obterRepositorio>>) => Promise<unknown>
+    tarefa: (repo: Awaited<ReturnType<typeof obterRepositorio>>) => Promise<Aviso | null | void>
   ) => {
     if (!userId || !id) return;
     try {
-      await tarefa(await obterRepositorio());
-      setAviso(null);
+      setAviso((await tarefa(await obterRepositorio())) ?? null);
       await recarregar();
     } catch (erro) {
       // ---------- o erro é dito na tela (regra 5) ----------
@@ -72,14 +92,16 @@ export default function DetalheDaObra() {
       // uma obra que já tem as 30 tags do limite); o resto, uma frase geral.
       registrar.erro("não foi possível salvar a alteração", erro);
       const motivo = erro instanceof Error && "campo" in erro && erro.message ? erro.message : null;
-      setAviso(motivo ?? "Não foi possível salvar a alteração. Tente de novo.");
+      setAviso({ texto: motivo ?? "Não foi possível salvar a alteração. Tente de novo." });
     }
   };
 
   const favoritar = () => {
     if (!obra) return;
     void Haptics.selectionAsync();
-    void comRepo((repo) => repo.mudarCampos(userId as string, id, { favorite: !obra.favorite }));
+    void comRepo(async (repo) => {
+      await repo.mudarCampos(userId as string, id, { favorite: !obra.favorite });
+    });
   };
 
   // Arquivar é a tag reservada da web (ADR 0027): a obra sai da estante,
@@ -87,12 +109,42 @@ export default function DetalheDaObra() {
   const arquivar = () => {
     if (!obra) return;
     void Haptics.selectionAsync();
-    void comRepo((repo) => repo.mudarCampos(userId as string, id, { tags: alternarArquivo(obra) }));
+    void comRepo(async (repo) => {
+      await repo.mudarCampos(userId as string, id, { tags: alternarArquivo(obra) });
+    });
   };
 
   const mover = (quanto: number) => {
+    if (!obra) return;
     void Haptics.selectionAsync();
-    void comRepo((repo) => repo.avancar(userId as string, id, quanto));
+    void comRepo(async (repo) =>
+      avisoDoAvanco(obra, await repo.avancar(userId as string, id, quanto))
+    );
+  };
+
+  const mudarStatus = (status: NomeDeStatus) => {
+    if (!obra) return;
+    void Haptics.selectionAsync();
+    void comRepo(async (repo) => {
+      const { volta } = await repo.mudarCampos(userId as string, id, { status });
+      return volta ? avisoDoSalto(obra, obra.lastChapter ?? obra.chapter, volta) : null;
+    });
+  };
+
+  const reler = () => {
+    if (!obra) return;
+    void Haptics.selectionAsync();
+    void comRepo(async (repo) => {
+      const { mudanca, volta } = await repo.reler(userId as string, id);
+      return avisoDoReler(obra, mudanca.releituras, volta);
+    });
+  };
+
+  const desfazer = (volta: NonNullable<Aviso["volta"]>) => {
+    void Haptics.selectionAsync();
+    void comRepo(async (repo) => {
+      await repo.desfazer(userId as string, id, volta);
+    });
   };
 
   // ---------- apagar pede confirmação, e diz o que some junto ----------
@@ -109,7 +161,9 @@ export default function DetalheDaObra() {
           text: "Apagar",
           style: "destructive",
           onPress: () => {
-            void comRepo((repo) => repo.apagar(userId as string, id)).then(() => router.back());
+            void comRepo(async (repo) => {
+              await repo.apagar(userId as string, id);
+            }).then(() => router.back());
           },
         },
       ]
@@ -135,33 +189,25 @@ export default function DetalheDaObra() {
       <Stack.Screen options={{ title: obra.name }} />
       <Tela titulo={obra.name} contentContainerStyle={{ paddingBottom: espaco.bloco }}>
         {aviso ? (
-          <Pressable
-            onPress={() => setAviso(null)}
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            accessibilityHint="Toque para fechar o aviso"
-            style={{
-              borderWidth: borda.padrao,
-              borderColor: cor.red,
-              borderRadius: raio.pequeno,
-              backgroundColor: cor.surface,
-              padding: espaco.padrao,
-            }}
-          >
-            <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
-              {aviso}
-            </Text>
-          </Pressable>
+          <AvisoComDesfazer
+            texto={aviso.texto}
+            aoDesfazer={
+              aviso.volta ? () => desfazer(aviso.volta as NonNullable<Aviso["volta"]>) : undefined
+            }
+            aoFechar={() => setAviso(null)}
+          />
         ) : null}
         <Cabecalho obra={obra} aoFavoritar={favoritar} />
 
         <Sombra>
           <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
-            <Contador obra={obra} aoMover={mover} />
+            <Contador obra={obra} aoMover={mover} aoReler={reler} />
             <CapituloFinal
               obra={obra}
               aoMudar={(n) =>
-                void comRepo((repo) => repo.mudarCampos(userId as string, id, { lastChapter: n }))
+                void comRepo(async (repo) => {
+                  await repo.mudarCampos(userId as string, id, { lastChapter: n });
+                })
               }
             />
           </View>
@@ -174,25 +220,44 @@ export default function DetalheDaObra() {
               key={nome}
               nome={nome}
               ativo={obra.status === nome}
-              aoTocar={() => {
-                void Haptics.selectionAsync();
-                void comRepo((repo) => repo.mudarCampos(userId as string, id, { status: nome }));
-              }}
+              travado={statusTravado(obra)}
+              aoTocar={() => mudarStatus(nome)}
             />
           ))}
         </View>
+        {/* Os chips desligados não bastam: quem toca precisa saber POR QUÊ
+            e qual é a saída. A trava de verdade mora no repositório. */}
+        {statusTravado(obra) ? (
+          <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 18 }}>
+            {avisoDeStatusTravado(obra)}
+          </Text>
+        ) : null}
 
         <TituloDeSecao>Nota</TituloDeSecao>
         <Estrelas
           nota={obra.rating}
           aoMudar={(nota) => {
             void Haptics.selectionAsync();
-            void comRepo((repo) => repo.mudarCampos(userId as string, id, { rating: nota }));
+            void comRepo(async (repo) => {
+              await repo.mudarCampos(userId as string, id, { rating: nota });
+            });
           }}
         />
 
+        <VezesQueLeu obra={obra} leituras={leituras} />
+
         <TituloDeSecao>Leituras</TituloDeSecao>
         <Historico dias={dias} unidade={tipo.unidade} />
+
+        <EditarObra
+          key={`${obra.id}|${obra.name}|${obra.tags.join(",")}`}
+          obra={obra}
+          aoSalvar={(campos) =>
+            void comRepo(async (repo) => {
+              await repo.mudarCampos(userId as string, id, campos);
+            })
+          }
+        />
 
         <Pressable
           onPress={arquivar}
@@ -252,6 +317,7 @@ function Cabecalho({ obra, aoFavoritar }: { obra: Obra; aoFavoritar: () => void 
         </Text>
         <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
           {tipo.emoji} {tipo.label}
+          {seloDeReleitura(obra) ? ` · ${seloDeReleitura(obra)}` : ""}
         </Text>
         {tags.length > 0 ? (
           <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
@@ -290,9 +356,38 @@ function Cabecalho({ obra, aoFavoritar }: { obra: Obra; aoFavoritar: () => void 
 // Os dois são alvos de 48 dp, mas o + é o gesto de todo dia e o − é o de
 // consertar. Dar a eles o mesmo peso visual faz a pessoa errar o que usa
 // mais — e errar para baixo custa um capítulo de histórico.
-function Contador({ obra, aoMover }: { obra: Obra; aoMover: (n: number) => void }) {
+// ---------- obra finalizada não mexe no capítulo ----------
+// No lugar do − e do +, o número parado e o Reler — como o card da web. A
+// trava de verdade mora no repositório; aqui é só não oferecer o que seria
+// recusado.
+function Contador({
+  obra,
+  aoMover,
+  aoReler,
+}: {
+  obra: Obra;
+  aoMover: (n: number) => void;
+  aoReler: () => void;
+}) {
   const { cor } = useTema();
   const tipo = tipoDe(obra);
+
+  if (capTravado(obra)) {
+    return (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: familias.contador, fontSize: 30, color: cor.ink }}>
+            {fmtChap(obra.chapter)}
+          </Text>
+          <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+            {obra.lastChapter ? `de ${fmtChap(obra.lastChapter)} ${tipo.unidade}` : tipo.unidade} ·
+            finalizada
+          </Text>
+        </View>
+        <BotaoReler obra={obra} aoReler={aoReler} />
+      </View>
+    );
+  }
 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
@@ -397,10 +492,12 @@ function CapituloFinal({ obra, aoMudar }: { obra: Obra; aoMudar: (n: number | nu
 function ChipDeStatus({
   nome,
   ativo,
+  travado,
   aoTocar,
 }: {
   nome: NomeDeStatus;
   ativo: boolean;
+  travado: boolean;
   aoTocar: () => void;
 }) {
   const { cor } = useTema();
@@ -409,9 +506,11 @@ function ChipDeStatus({
   return (
     <Pressable
       onPress={aoTocar}
+      disabled={travado}
       accessibilityRole="button"
-      accessibilityState={{ selected: ativo }}
+      accessibilityState={{ selected: ativo, disabled: travado }}
       style={{
+        opacity: travado && !ativo ? 0.5 : 1,
         minHeight: 44,
         justifyContent: "center",
         borderWidth: borda.padrao,

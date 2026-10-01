@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
+import { BotaoReler } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
 import { Sombra } from "@/componentes/Sombra";
 import { useTema } from "@/design/tema";
@@ -12,6 +13,7 @@ import {
   status as tokensDeStatus,
   tipografia,
 } from "@/design/tokens";
+import { capTravado, seloDeReleitura } from "@/nucleo/releitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import type { Obra } from "@/recursos/estante/repositorio";
 
@@ -58,11 +60,13 @@ export function CartaoDaObra({
   obra,
   aoAbrir,
   aoAvancar,
+  aoReler,
   aoFavoritar,
 }: {
   obra: Obra;
   aoAbrir: () => void;
   aoAvancar: () => void;
+  aoReler: () => void;
   aoFavoritar: () => void;
 }) {
   const { cor } = useTema();
@@ -92,7 +96,20 @@ export function CartaoDaObra({
             >
               {obra.name}
             </Text>
-            <SeloDeStatus obra={obra} />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.respiro }}>
+              <SeloDeStatus obra={obra} />
+              {seloDeReleitura(obra) ? (
+                <Text
+                  style={{
+                    fontFamily: familias.corpoExtrabold,
+                    fontSize: 10,
+                    color: cor.muted,
+                  }}
+                >
+                  {seloDeReleitura(obra)}
+                </Text>
+              ) : null}
+            </View>
             <Text
               style={{
                 fontFamily: familias.contador,
@@ -105,25 +122,30 @@ export function CartaoDaObra({
           </View>
         </Pressable>
         <BotaoFavorito nome={obra.name} favorita={obra.favorite} aoAlternar={aoFavoritar} />
-        <Pressable
-          onPress={aoAvancar}
-          accessibilityRole="button"
-          accessibilityLabel={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
-          style={{
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: raio.pequeno,
-            backgroundColor: cor.red,
-            paddingHorizontal: espaco.padrao,
-            paddingVertical: espaco.apertado,
-            minWidth: 48,
-            minHeight: 44,
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.sobreRed }}>+1</Text>
-        </Pressable>
+        {/* Finalizada não mexe no capítulo: no lugar do +1, o Reler. */}
+        {capTravado(obra) ? (
+          <BotaoReler obra={obra} aoReler={aoReler} />
+        ) : (
+          <Pressable
+            onPress={aoAvancar}
+            accessibilityRole="button"
+            accessibilityLabel={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
+            style={{
+              borderWidth: borda.padrao,
+              borderColor: cor.ink,
+              borderRadius: raio.pequeno,
+              backgroundColor: cor.red,
+              paddingHorizontal: espaco.padrao,
+              paddingVertical: espaco.apertado,
+              minWidth: 48,
+              minHeight: 44,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.sobreRed }}>+1</Text>
+          </Pressable>
+        )}
       </View>
     </Sombra>
   );

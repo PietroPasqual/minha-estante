@@ -3,6 +3,7 @@ import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 
+import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
 import { Chip, FiltrosDaEstante, type MudancaDeFiltro } from "@/componentes/FiltrosDaEstante";
 import { Lombada } from "@/componentes/Lombada";
@@ -19,9 +20,10 @@ import {
   type Criterios,
 } from "@/nucleo/filtros";
 import { ABAS, TIPOS, type NomeDeAba, type NomeDeTipo } from "@/nucleo/tipos";
+import { avisoDoAvanco, avisoDoReler, type Aviso } from "@/recursos/estante/avisoDoAvanco";
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
-import type { Obra } from "@/recursos/estante/repositorio";
+import type { Obra, Volta } from "@/recursos/estante/repositorio";
 import { mensagemDeVazio } from "@/recursos/estante/vazio";
 import { registrar } from "@/seguranca/logger";
 
@@ -54,7 +56,9 @@ export default function Estante() {
   const [criterios, setCriterios] = useState<Criterios>({});
   const [modo, setModo] = useState<Modo>("lista");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
+  // O aviso lembra de QUAL obra ele fala: o desfazer volta aquela, e não a
+  // que estiver no topo da lista agora.
+  const [aviso, setAviso] = useState<(Aviso & { obraId?: string }) | null>(null);
   const [ordemEstavel] = useState(criarOrdemEstavel);
 
   // Sem conta não há o que ler: "carregando" é derivado, e não um estado
@@ -68,7 +72,7 @@ export default function Estante() {
       setTodas(await repo.todas(userId));
     } catch (erro) {
       registrar.erro("não foi possível ler a estante", erro);
-      setAviso("Não foi possível ler a estante deste aparelho.");
+      setAviso({ texto: "Não foi possível ler a estante deste aparelho." });
     } finally {
       setLida(true);
     }
@@ -130,29 +134,49 @@ export default function Estante() {
   // precisa saber que o toque não ficou (regra 5).
   const comRepo = async (
     oque: string,
-    tarefa: (repo: Awaited<ReturnType<typeof obterRepositorio>>) => Promise<unknown>
+    obraId: string,
+    tarefa: (repo: Awaited<ReturnType<typeof obterRepositorio>>) => Promise<Aviso | null | void>
   ) => {
     if (!userId) return;
     try {
-      await tarefa(await obterRepositorio());
-      setAviso(null);
+      const novo = await tarefa(await obterRepositorio());
+      setAviso(novo ? { ...novo, obraId } : null);
       await recarregar();
     } catch (erro) {
       registrar.erro(`não foi possível salvar ${oque}`, erro);
-      setAviso(`Não foi possível salvar ${oque}. Tente de novo.`);
+      setAviso({ texto: `Não foi possível salvar ${oque}. Tente de novo.` });
     }
   };
 
+  // As regras de fim moram no repositório (ADR 0028); aqui só se conta o
+  // resultado: chegou ao fim (com desfazer), esbarrou no total, está travada.
   const avancar = (obra: Obra) => {
     void Haptics.selectionAsync();
-    void comRepo("o capítulo", (repo) => repo.avancar(userId as string, obra.id));
+    void comRepo("o capítulo", obra.id, async (repo) =>
+      avisoDoAvanco(obra, await repo.avancar(userId as string, obra.id))
+    );
+  };
+
+  const reler = (obra: Obra) => {
+    void Haptics.selectionAsync();
+    void comRepo("o recomeço", obra.id, async (repo) => {
+      const { mudanca, volta } = await repo.reler(userId as string, obra.id);
+      return avisoDoReler(obra, mudanca.releituras, volta);
+    });
+  };
+
+  const desfazer = (obraId: string, volta: Volta) => {
+    void Haptics.selectionAsync();
+    void comRepo("o desfazer", obraId, async (repo) => {
+      await repo.desfazer(userId as string, obraId, volta);
+    });
   };
 
   const favoritar = (obra: Obra) => {
     void Haptics.selectionAsync();
-    void comRepo("o favorito", (repo) =>
-      repo.mudarCampos(userId as string, obra.id, { favorite: !obra.favorite })
-    );
+    void comRepo("o favorito", obra.id, async (repo) => {
+      await repo.mudarCampos(userId as string, obra.id, { favorite: !obra.favorite });
+    });
   };
 
   const filtrosAtivos = contarFiltros({ ...criterios, busca: "" });
@@ -203,6 +227,11 @@ export default function Estante() {
             aoAbrirFiltros={() => setFiltrosAbertos(true)}
             aoAdicionar={() => router.push("/obra/nova")}
             aoFecharAviso={() => setAviso(null)}
+            aoDesfazer={
+              aviso?.volta && aviso.obraId
+                ? () => desfazer(aviso.obraId as string, aviso.volta as Volta)
+                : undefined
+            }
           />
         }
         renderItem={({ item }) =>
@@ -211,6 +240,7 @@ export default function Estante() {
               obra={item}
               aoAbrir={() => abrir(item)}
               aoAvancar={() => avancar(item)}
+              aoReler={() => reler(item)}
               aoFavoritar={() => favoritar(item)}
             />
           ) : modo === "grade" ? (
@@ -259,13 +289,14 @@ function CabecalhoDaEstante({
   aoAbrirFiltros,
   aoAdicionar,
   aoFecharAviso,
+  aoDesfazer,
 }: {
   criterios: Criterios;
   modo: Modo;
   total: number;
   carregando: boolean;
   filtrosAtivos: number;
-  aviso: string | null;
+  aviso: Aviso | null;
   vazio: string | null;
   aoMudar: (mudanca: MudancaDeFiltro & { aba?: NomeDeAba; busca?: string }) => void;
   aoLimpar: () => void;
@@ -273,6 +304,7 @@ function CabecalhoDaEstante({
   aoAbrirFiltros: () => void;
   aoAdicionar: () => void;
   aoFecharAviso: () => void;
+  aoDesfazer?: () => void;
 }) {
   const { cor } = useTema();
   const aba = criterios.aba ?? "todos";
@@ -283,23 +315,7 @@ function CabecalhoDaEstante({
   return (
     <View style={{ gap: espaco.padrao }}>
       {aviso ? (
-        <Pressable
-          onPress={aoFecharAviso}
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          accessibilityHint="Toque para fechar o aviso"
-          style={{
-            borderWidth: borda.padrao,
-            borderColor: cor.red,
-            borderRadius: raio.pequeno,
-            backgroundColor: cor.surface,
-            padding: espaco.padrao,
-          }}
-        >
-          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
-            {aviso}
-          </Text>
-        </Pressable>
+        <AvisoComDesfazer texto={aviso.texto} aoDesfazer={aoDesfazer} aoFechar={aoFecharAviso} />
       ) : null}
 
       <View

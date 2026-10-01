@@ -314,7 +314,7 @@ describe("recuar o capítulo", () => {
   it("o capítulo trava em zero, e o clique travado não grava nada", async () => {
     const obra = await repo.adicionar(ANA, { name: "X" });
     await fila.limparConta(ANA);
-    expect(await repo.avancar(ANA, obra.id, -1)).toBe(0);
+    expect(await repo.avancar(ANA, obra.id, -1)).toEqual({ capitulo: 0, mudou: false });
 
     expect(await fila.pendentesDe(ANA)).toHaveLength(0);
     expect(await repo.leituras.todasDaObra(ANA, obra.id)).toHaveLength(0);

@@ -104,7 +104,7 @@ describe("a estante local", () => {
 
     const novo = await repo.avancar(ANA, obra.id);
 
-    expect(novo).toBe(112);
+    expect(novo).toEqual({ capitulo: 112, mudou: true });
     const pendentes = await fila.pendentesDe(ANA);
     expect(pendentes.map((o) => o.tipo).sort()).toEqual(["leitura", "update"]);
   });
@@ -183,7 +183,10 @@ describe("a estante local", () => {
     await expect(repo.avancar(ANA, "nao-existe")).rejects.toThrow();
   });
 
-  it("mudar status grava local e enfileira só o que mudou", async () => {
+  // Desde o Passo 9b, atravessar para "Finalizado" leva junto a data do
+  // término (ADR 0028) — é o que a web grava. Sem total conhecido, o
+  // capítulo fica onde está.
+  it("mudar status grava local e enfileira só o que mudou, com a data do fim", async () => {
     const obra = await repo.adicionar(ANA, { name: "X" });
     await fila.limparConta(ANA);
 
@@ -191,8 +194,12 @@ describe("a estante local", () => {
 
     const atual = await repo.porId(ANA, obra.id);
     expect(atual?.status).toBe("finalizado");
+    expect(atual?.finalizacoes).toEqual([new Date(1_000_000).toISOString()]);
     const pendente = (await fila.pendentesDe(ANA))[0];
-    expect(pendente?.campos).toEqual({ status: "finalizado" });
+    expect(pendente?.campos).toEqual({
+      status: "finalizado",
+      finalizacoes: [new Date(1_000_000).toISOString()],
+    });
   });
 
   it("favorito sai como booleano para a fila e como 0/1 no SQLite", async () => {
@@ -491,7 +498,7 @@ describe("a estante recusa o que o banco recusaria", () => {
       campo: "nota",
     });
     expect(await fila.pendentesDe(ANA)).toHaveLength(0);
-    expect(await repo.mudarCampos(ANA, obra.id, { rating: 10 })).toBeUndefined();
+    expect(await repo.mudarCampos(ANA, obra.id, { rating: 10 })).toEqual({});
   });
 
   it("o nome entra aparado, e não com o espaço que a pessoa digitou", async () => {
@@ -672,6 +679,10 @@ describe("arquivadas, ordem de entrada e pasta", () => {
     rating: null,
     tags: [] as string[],
     serie: null,
+    primeiroCapitulo: null,
+    releituras: [] as string[],
+    finalizacoes: [] as string[],
+    criadaEm: null,
     atualizadaEm: 1_000,
     ...campos,
   });

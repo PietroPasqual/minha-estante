@@ -34,6 +34,10 @@ describe("o que chega do servidor é dado, e não promessa", () => {
     rating: 8,
     tags: ["dark", "seinen"],
     serie: "Guts",
+    first_chapter: 1,
+    releituras: ["2026-05-01T10:00:00.000Z"],
+    finalizacoes: ["2026-04-01T10:00:00.000Z"],
+    created_at: "2026-01-01T10:00:00.000Z",
     updated_at: "2026-09-30T10:00:00.000Z",
     ...extra,
   });
@@ -52,6 +56,10 @@ describe("o que chega do servidor é dado, e não promessa", () => {
         rating: 8,
         tags: ["dark", "seinen"],
         serie: "Guts",
+        primeiroCapitulo: 1,
+        releituras: ["2026-05-01T10:00:00.000Z"],
+        finalizacoes: ["2026-04-01T10:00:00.000Z"],
+        criadaEm: "2026-01-01T10:00:00.000Z",
         atualizadaEm: Date.parse("2026-09-30T10:00:00.000Z"),
       },
     ]);
@@ -62,6 +70,16 @@ describe("o que chega do servidor é dado, e não promessa", () => {
   // não pede chegaria sempre vazia, e o teste de cima continuaria verde.
   it("a consulta pede exatamente as colunas que a peneira lê", () => {
     expect([...COLUNAS_DA_ESTANTE].sort()).toEqual(Object.keys(linha()).sort());
+  });
+
+  // As listas de datas descem só com texto, e o carimbo de criação só se
+  // for uma data: é o início da 1ª leitura no histórico (ADR 0028).
+  it("listas de datas só com texto; created_at só se for data", () => {
+    const [o] = peneirarObras(
+      [linha({ releituras: ["a", 3, null], finalizacoes: "x", created_at: "ontem" })],
+      AGORA
+    );
+    expect(o).toMatchObject({ releituras: ["a"], finalizacoes: [], criadaEm: null });
   });
 
   // A pasta (`serie`) desce para a busca da estante achar por ela (ADR 0027).

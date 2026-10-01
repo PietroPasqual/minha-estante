@@ -39,6 +39,10 @@ export type ObraDoServidor = {
   rating: number | null;
   tags: string[];
   serie: string | null;
+  primeiroCapitulo: number | null;
+  releituras: string[];
+  finalizacoes: string[];
+  criadaEm: string | null;
   atualizadaEm: number;
 };
 

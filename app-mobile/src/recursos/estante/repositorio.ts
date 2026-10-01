@@ -2,6 +2,18 @@ import { conciliar, type ObraDoServidor } from "@/nucleo/conciliar";
 import { filtrarObras, type Criterios } from "@/nucleo/filtros";
 import { ehUuid, PREFIXO_TEMPORARIO } from "@/nucleo/ids";
 import { conferirCapitulo, conferirNome, conferirNota, conferirTags } from "@/nucleo/limites";
+import {
+  avisoDeStatusTravado,
+  avisoDeTeto,
+  capTravado,
+  carimbarFim,
+  chegouAoFim,
+  completarProgresso,
+  limitarAoTotal,
+  reler as recomecar,
+  semCarimbo,
+  statusTravado,
+} from "@/nucleo/releitura";
 import { TIPO_PADRAO, statusDe, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
 import type { BancoLocal, Fila } from "@/sync/fila";
@@ -20,6 +32,10 @@ export const ESQUEMA_DA_ESTANTE = [
      rating real,
      tags text not null default '[]',
      serie text,
+     first_chapter real,
+     releituras text not null default '[]',
+     finalizacoes text not null default '[]',
+     created_at text,
      updated_at integer not null,
      primary key (id, user_id)
    )`,
@@ -32,7 +48,17 @@ export const ESQUEMA_DA_ESTANTE = [
 // com ela estouraria. Cada coluna nova entra aqui, e o `preparar` a
 // acrescenta onde faltar. `serie` é a pasta da web (Passo 9a, ADR 0027):
 // a busca da estante procura nela.
-const COLUNAS_ACRESCENTADAS: readonly (readonly [string, string])[] = [["serie", "text"]];
+//
+// As quatro do Passo 9b (ADR 0028) servem às regras de fim e releitura:
+// `first_chapter` diz para onde o Reler volta, as duas listas guardam as
+// datas, e `created_at` é o início da 1ª leitura no histórico.
+const COLUNAS_ACRESCENTADAS: readonly (readonly [string, string])[] = [
+  ["serie", "text"],
+  ["first_chapter", "real"],
+  ["releituras", "text not null default '[]'"],
+  ["finalizacoes", "text not null default '[]'"],
+  ["created_at", "text"],
+];
 
 export type Obra = {
   id: string;
@@ -46,6 +72,10 @@ export type Obra = {
   rating: number | null;
   tags: string[];
   serie: string | null;
+  primeiroCapitulo: number | null;
+  releituras: string[];
+  finalizacoes: string[];
+  criadaEm: string | null;
   atualizadaEm: number;
 };
 
@@ -61,7 +91,42 @@ type LinhaDeObra = {
   rating: number | null;
   tags: string;
   serie: string | null;
+  first_chapter: number | null;
+  releituras: string | null;
+  finalizacoes: string | null;
+  created_at: string | null;
   updated_at: number;
+};
+
+// As listas moram como JSON no SQLite. Só este código as escreve, mas uma
+// linha corrompida não pode derrubar a estante inteira: vira lista vazia.
+const lista = (texto: string | null): string[] => {
+  try {
+    const valor: unknown = JSON.parse(texto ?? "[]");
+    return Array.isArray(valor) ? valor.filter((d): d is string => typeof d === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+// O que a tela recebe de volta de um avanço: onde o capítulo ficou e por
+// quê. As regras moram aqui (ADR 0028), e a tela só conta à pessoa.
+export type Volta = {
+  status: string;
+  chapter?: number;
+  finalizacoes?: string[];
+  releituras?: string[];
+};
+
+export type ResultadoDoAvanco = {
+  capitulo: number;
+  mudou: boolean;
+  // obra finalizada: o capítulo não mexe (a saída é o Reler)
+  travada?: boolean;
+  // o + esbarrou no total: o aviso diz o número e a saída
+  teto?: string;
+  // atravessou o último capítulo: finalizou sozinha, e isto desfaz
+  fim?: { volta: Volta };
 };
 
 const paraObra = (l: LinhaDeObra): Obra => ({
@@ -76,6 +141,10 @@ const paraObra = (l: LinhaDeObra): Obra => ({
   rating: l.rating,
   tags: JSON.parse(l.tags) as string[],
   serie: l.serie ?? null,
+  primeiroCapitulo: l.first_chapter ?? null,
+  releituras: lista(l.releituras),
+  finalizacoes: lista(l.finalizacoes),
+  criadaEm: l.created_at ?? null,
   atualizadaEm: l.updated_at,
 });
 
@@ -193,14 +262,21 @@ export function criarRepositorio(
       rating: null,
       tags: [...(dados.tags ?? [])],
       serie: null,
+      primeiroCapitulo: null,
+      releituras: [],
+      finalizacoes: [],
+      // O servidor carimba o dele no insert; até a descida trazê-lo, o
+      // início da 1ª leitura é este instante.
+      criadaEm: new Date(momento).toISOString(),
       atualizadaEm: momento,
     };
 
     await comFila(async () => {
       await banco.executar(
         `insert into obras
-           (id, user_id, name, chapter, last_chapter, status, tipo, tags, cover_url, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, user_id, name, chapter, last_chapter, status, tipo, tags, cover_url, created_at,
+            updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           tmp,
           userId,
@@ -211,6 +287,7 @@ export function criarRepositorio(
           obra.tipo,
           JSON.stringify(obra.tags),
           obra.coverUrl,
+          obra.criadaEm,
           momento,
         ]
       );
@@ -238,7 +315,7 @@ export function criarRepositorio(
     campos: Partial<
       Pick<Obra, "chapter" | "status" | "favorite" | "rating" | "name" | "lastChapter" | "tags">
     >
-  ): Promise<void> {
+  ): Promise<{ volta?: Volta }> {
     const recusa =
       (campos.name === undefined ? null : conferirNome(campos.name)) ??
       (campos.chapter === undefined ? null : conferirCapitulo(campos.chapter)) ??
@@ -250,14 +327,48 @@ export function criarRepositorio(
     if (recusa) throw Object.assign(new Error(recusa.motivo), { campo: recusa.campo });
 
     const momento = agora();
+
+    // ---------- mudar o status passa pelas regras de fim (ADR 0028) ----------
+    // A web as aplica no `mudarStatus`, que é por onde todo caminho passa;
+    // aqui a porta única é esta. Quem ACABOU os capítulos não troca de
+    // status à mão (a saída é o Reler, ou sair capítulo novo). Atravessar
+    // para "Finalizado" carimba a data e, sem capítulo junto, leva o
+    // progresso até o total — e esse salto volta com um desfazer, porque
+    // depois dele a obra tranca.
+    let finalizacoes: string[] | undefined;
+    let volta: Volta | undefined;
+    let capitulo = campos.chapter;
+    if (campos.status !== undefined) {
+      const antes = await porId(userId, id);
+      if (!antes) throw new Error("obra não encontrada");
+      if (statusTravado(antes)) {
+        throw Object.assign(new Error(avisoDeStatusTravado(antes)), { campo: "status" });
+      }
+      const pedido =
+        capitulo === undefined
+          ? { status: campos.status }
+          : { status: campos.status, chapter: capitulo };
+      const mudanca = completarProgresso(antes, carimbarFim(antes, pedido, new Date(momento)));
+      finalizacoes = mudanca.finalizacoes;
+      if (capitulo === undefined && typeof mudanca.chapter === "number") {
+        capitulo = mudanca.chapter;
+        volta = { ...semCarimbo(antes, antes.status), chapter: antes.chapter };
+      }
+    }
+
     const paraBanco: Record<string, unknown> = {};
     const sets: string[] = ["updated_at = ?"];
     const valores: unknown[] = [momento];
 
-    if (campos.chapter !== undefined) {
+    if (finalizacoes !== undefined) {
+      sets.push("finalizacoes = ?");
+      valores.push(JSON.stringify(finalizacoes));
+      paraBanco.finalizacoes = finalizacoes;
+    }
+    if (capitulo !== undefined) {
       sets.push("chapter = ?");
-      valores.push(campos.chapter);
-      paraBanco.chapter = campos.chapter;
+      valores.push(capitulo);
+      paraBanco.chapter = capitulo;
     }
     if (campos.status !== undefined) {
       sets.push("status = ?");
@@ -303,6 +414,73 @@ export function criarRepositorio(
       ]);
       await fila.enfileirar(userId, { tipo: "update", id, campos: paraBanco });
     });
+    return volta ? { volta } : {};
+  }
+
+  // ---------- o Reler: recomeça e guarda a data ----------
+  // Zera o capítulo (para antes do primeiro), devolve a obra para "Lendo" e
+  // acrescenta a data à lista. Não mexe na meta nem nas leituras: recomeçar
+  // não é ler. É a saída das duas travas.
+  //
+  // Devolve também o desfazer — que a web não tem. No celular o toque
+  // errado é bem mais provável que o clique, e sem volta ele grava uma
+  // releitura falsa no histórico (ADR 0028).
+  async function reler(userId: string, id: string) {
+    const obra = await porId(userId, id);
+    if (!obra) throw new Error("obra não encontrada");
+    const momento = agora();
+    const mudanca = recomecar(obra, new Date(momento));
+    await comFila(async () => {
+      await banco.executar(
+        `update obras set chapter = ?, status = ?, releituras = ?, updated_at = ?
+         where user_id = ? and id = ?`,
+        [mudanca.chapter, mudanca.status, JSON.stringify(mudanca.releituras), momento, userId, id]
+      );
+      await fila.enfileirar(userId, { tipo: "update", id, campos: { ...mudanca } });
+    });
+    const volta: Volta = {
+      status: obra.status,
+      chapter: obra.chapter,
+      releituras: obra.releituras,
+    };
+    return { mudanca, volta };
+  }
+
+  // ---------- desfazer o fim, o salto ou o Reler ----------
+  // Volta a obra a EXATAMENTE o que era — o status e o que mais a mudança
+  // tocou (capítulo, lista de términos, lista de releituras). Passa por
+  // fora das regras de propósito: depois do salto a obra está travada, e o
+  // desfazer é justamente a saída que a trava não pode bloquear.
+  async function desfazer(userId: string, id: string, volta: Volta): Promise<void> {
+    const momento = agora();
+    const campos: Record<string, unknown> = { status: volta.status };
+    const sets = ["status = ?"];
+    const valores: unknown[] = [volta.status];
+    if (volta.chapter !== undefined) {
+      sets.push("chapter = ?");
+      valores.push(volta.chapter);
+      campos.chapter = volta.chapter;
+    }
+    if (volta.finalizacoes !== undefined) {
+      sets.push("finalizacoes = ?");
+      valores.push(JSON.stringify(volta.finalizacoes));
+      campos.finalizacoes = volta.finalizacoes;
+    }
+    if (volta.releituras !== undefined) {
+      sets.push("releituras = ?");
+      valores.push(JSON.stringify(volta.releituras));
+      campos.releituras = volta.releituras;
+    }
+    sets.push("updated_at = ?");
+    valores.push(momento);
+    await comFila(async () => {
+      await banco.executar(`update obras set ${sets.join(", ")} where user_id = ? and id = ?`, [
+        ...valores,
+        userId,
+        id,
+      ]);
+      await fila.enfileirar(userId, { tipo: "update", id, campos });
+    });
   }
 
   // ---------- o carimbo vai como ISO, e isso não é estilo ----------
@@ -327,14 +505,27 @@ export function criarRepositorio(
   // o defeito que o dono relatou. A linha negativa fica só no aparelho,
   // limitada ao que esta obra pôs na semana, e não toca na sequência:
   // corrigir um engano às 23h não inventa um dia de leitura.
-  async function avancar(userId: string, id: string, quanto = 1): Promise<number> {
+  //
+  // ---------- e as regras de fim valem aqui, para as quatro telas ----------
+  // Estante, detalhe, Pilha e Ler chamam este mesmo `avancar` (o
+  // `mudarCap` da web): obra finalizada não mexe; o + não passa do total
+  // (sem rebaixar quem já passou); e atravessar o último capítulo finaliza
+  // a obra, com a data, na MESMA gravação do capítulo.
+  async function avancar(userId: string, id: string, quanto = 1): Promise<ResultadoDoAvanco> {
     const obra = await porId(userId, id);
     if (!obra) throw new Error("obra não encontrada");
-    if (quanto === 0) return obra.chapter;
+    const antes = obra.chapter;
+    if (capTravado(obra)) return { capitulo: antes, mudou: false, travada: true };
+    if (quanto === 0) return { capitulo: antes, mudou: false };
 
-    const novo = Math.max(0, obra.chapter + quanto);
-    const andou = novo - obra.chapter;
-    if (andou === 0) return obra.chapter;
+    const pedido = Math.max(0, antes + quanto);
+    const novo = limitarAoTotal(obra, pedido);
+    const andou = novo - antes;
+    if (andou === 0) {
+      return pedido > novo
+        ? { capitulo: antes, mudou: false, teto: avisoDeTeto(obra) }
+        : { capitulo: antes, mudou: false };
+    }
 
     const momento = agora();
     const carimbo = new Date(momento).toISOString();
@@ -343,12 +534,29 @@ export function criarRepositorio(
         ? -Math.min(await leituras.saldoDaSemana(userId, id, new Date(momento)), -andou)
         : 0;
 
+    const fim = chegouAoFim(obra, novo)
+      ? carimbarFim(obra, { status: "finalizado" }, new Date(momento))
+      : null;
+
     await comFila(async () => {
-      await banco.executar(
-        "update obras set chapter = ?, updated_at = ? where user_id = ? and id = ?",
-        [novo, momento, userId, id]
-      );
-      await fila.enfileirar(userId, { tipo: "update", id, campos: { chapter: novo } });
+      if (fim) {
+        await banco.executar(
+          `update obras set chapter = ?, status = ?, finalizacoes = ?, updated_at = ?
+           where user_id = ? and id = ?`,
+          [novo, fim.status, JSON.stringify(fim.finalizacoes), momento, userId, id]
+        );
+        await fila.enfileirar(userId, {
+          tipo: "update",
+          id,
+          campos: { chapter: novo, status: fim.status, finalizacoes: fim.finalizacoes },
+        });
+      } else {
+        await banco.executar(
+          "update obras set chapter = ?, updated_at = ? where user_id = ? and id = ?",
+          [novo, momento, userId, id]
+        );
+        await fila.enfileirar(userId, { tipo: "update", id, campos: { chapter: novo } });
+      }
 
       if (andou > 0) {
         const opId = gerarId();
@@ -379,7 +587,9 @@ export function criarRepositorio(
       }
     });
 
-    return novo;
+    return fim
+      ? { capitulo: novo, mudou: true, fim: { volta: semCarimbo(obra, obra.status) } }
+      : { capitulo: novo, mudou: true };
   }
 
   async function apagar(userId: string, id: string): Promise<void> {
@@ -441,14 +651,18 @@ export function criarRepositorio(
         await banco.executar(
           `insert into obras
              (id, user_id, name, chapter, last_chapter, status, tipo, cover_url, favorite,
-              rating, tags, serie, updated_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              rating, tags, serie, first_chapter, releituras, finalizacoes, created_at,
+              updated_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            on conflict(id, user_id) do update set
              name = excluded.name, chapter = excluded.chapter,
              last_chapter = excluded.last_chapter, status = excluded.status,
              tipo = excluded.tipo, cover_url = excluded.cover_url,
              favorite = excluded.favorite, rating = excluded.rating,
-             tags = excluded.tags, serie = excluded.serie, updated_at = excluded.updated_at`,
+             tags = excluded.tags, serie = excluded.serie,
+             first_chapter = excluded.first_chapter, releituras = excluded.releituras,
+             finalizacoes = excluded.finalizacoes, created_at = excluded.created_at,
+             updated_at = excluded.updated_at`,
           [
             o.id,
             userId,
@@ -462,6 +676,10 @@ export function criarRepositorio(
             o.rating,
             JSON.stringify(o.tags),
             o.serie,
+            o.primeiroCapitulo,
+            JSON.stringify(o.releituras),
+            JSON.stringify(o.finalizacoes),
+            o.criadaEm,
             o.atualizadaEm,
           ]
         );
@@ -491,6 +709,8 @@ export function criarRepositorio(
     adicionar,
     mudarCampos,
     avancar,
+    reler,
+    desfazer,
     apagar,
     limparConta,
     remapear,

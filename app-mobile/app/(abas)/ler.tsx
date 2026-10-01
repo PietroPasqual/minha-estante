@@ -3,6 +3,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
+import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { Botao, PainelDoCronometro, Preferencia } from "@/componentes/Cronometro";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
@@ -11,6 +12,7 @@ import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
+import { avisoDoAvanco, type Aviso } from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { useSessaoLeitura } from "@/recursos/sessao/useSessaoLeitura";
 import { registrar } from "@/seguranca/logger";
@@ -34,6 +36,9 @@ export default function Ler() {
   const [mesa, setMesa] = useState<Obra[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
   const [nestaSessao, setNestaSessao] = useState(0);
+  // O aviso do capítulo é separado do da sessão (`s.aviso`): um fala do
+  // cronômetro, o outro do + — fim da obra, total, trava (ADR 0028).
+  const [avisoDoCapitulo, setAvisoDoCapitulo] = useState<(Aviso & { obraId: string }) | null>(null);
 
   const carregarMesa = useCallback(async () => {
     if (!userId) return;
@@ -73,13 +78,36 @@ export default function Ler() {
 
   const avancar = async (quanto: number) => {
     if (!userId || !s.obra) return;
+    const obra = s.obra;
     void Haptics.selectionAsync();
     try {
       const repo = await obterRepositorio();
-      await repo.avancar(userId, s.obra.id, quanto);
+      const novo = avisoDoAvanco(obra, await repo.avancar(userId, obra.id, quanto));
+      setAvisoDoCapitulo(novo ? { ...novo, obraId: obra.id } : null);
       await s.recarregarObra();
     } catch (erro) {
       registrar.erro("não foi possível registrar o progresso", erro);
+      setAvisoDoCapitulo({
+        texto: "Não foi possível registrar o progresso. Tente de novo.",
+        obraId: obra.id,
+      });
+    }
+  };
+
+  const desfazer = async () => {
+    if (!userId || !avisoDoCapitulo?.volta) return;
+    void Haptics.selectionAsync();
+    try {
+      const repo = await obterRepositorio();
+      await repo.desfazer(userId, avisoDoCapitulo.obraId, avisoDoCapitulo.volta);
+      setAvisoDoCapitulo(null);
+      await s.recarregarObra();
+    } catch (erro) {
+      registrar.erro("não foi possível desfazer", erro);
+      setAvisoDoCapitulo({
+        ...avisoDoCapitulo,
+        texto: "Não foi possível desfazer. Tente de novo.",
+      });
     }
   };
 
@@ -132,6 +160,13 @@ export default function Ler() {
         >
           <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>{s.aviso}</Text>
         </Pressable>
+      ) : null}
+      {avisoDoCapitulo ? (
+        <AvisoComDesfazer
+          texto={avisoDoCapitulo.texto}
+          aoDesfazer={avisoDoCapitulo.volta ? () => void desfazer() : undefined}
+          aoFechar={() => setAvisoDoCapitulo(null)}
+        />
       ) : null}
 
       {sessao && s.maquina.antiga ? (

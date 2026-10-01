@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { Capa } from "@/componentes/Capa";
 import {
   CarrosselDeLombadas,
@@ -22,6 +23,7 @@ import { rotuloDoDia, ultimosProgressos } from "@/nucleo/progressos";
 import { resumirSemana, type Resumo } from "@/nucleo/resumo";
 import type { Sessao } from "@/nucleo/sessaoLeitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
+import { avisoDoAvanco, type Aviso } from "@/recursos/estante/avisoDoAvanco";
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -65,6 +67,7 @@ export default function Pilha() {
   // `null` enquanto não leu. Separado de `estante` porque quem arquivou
   // tudo tem estante ativa vazia e NÃO é primeiro uso.
   const [nenhumaObra, setNenhumaObra] = useState<boolean | null>(null);
+  const [aviso, setAviso] = useState<(Aviso & { obraId?: string }) | null>(null);
   const [progressos, setProgressos] = useState<ProgressoNaTela[]>([]);
   const [sessao, setSessao] = useState<{ dados: Sessao; obra: string | null } | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
@@ -169,20 +172,46 @@ export default function Pilha() {
 
   const abrirObra = (id: string) => router.push({ pathname: "/obra/[id]", params: { id } });
 
+  // O + da mesa passa pelas mesmas regras de fim que o da Estante (ADR
+  // 0028): o resultado vira aviso, e o fim automático vem com desfazer. O
+  // erro, que antes só ia para o registro, aparece (regra 5).
   const avancar = async (obra: Obra) => {
     if (!userId) return;
     void Haptics.selectionAsync();
     try {
       const repo = await obterRepositorio();
-      await repo.avancar(userId, obra.id);
+      const novo = avisoDoAvanco(obra, await repo.avancar(userId, obra.id));
+      setAviso(novo ? { ...novo, obraId: obra.id } : null);
       await carregar();
     } catch (erro) {
       registrar.erro("não foi possível avançar", erro);
+      setAviso({ texto: "Não foi possível registrar o capítulo. Tente de novo." });
+    }
+  };
+
+  const desfazer = async () => {
+    if (!userId || !aviso?.volta || !aviso.obraId) return;
+    void Haptics.selectionAsync();
+    try {
+      const repo = await obterRepositorio();
+      await repo.desfazer(userId, aviso.obraId, aviso.volta);
+      setAviso(null);
+      await carregar();
+    } catch (erro) {
+      registrar.erro("não foi possível desfazer", erro);
+      setAviso({ texto: "Não foi possível desfazer. Tente de novo." });
     }
   };
 
   return (
     <Tela comMarca>
+      {aviso ? (
+        <AvisoComDesfazer
+          texto={aviso.texto}
+          aoDesfazer={aviso.volta ? () => void desfazer() : undefined}
+          aoFechar={() => setAviso(null)}
+        />
+      ) : null}
       {pendentes > 0 ? (
         <Pressable
           onPress={() => router.push("/sincronizacao")}
