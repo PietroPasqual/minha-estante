@@ -2494,9 +2494,24 @@
    entre o fim de um cartão e a etiqueta do próximo. Por dentro, a mesma
    alça ficava a 13px da moldura do avatar.
 
-   Só a partir de 900px: no celular a tela é estreita e cada pixel de
-   respiro é uma linha de conteúdo a menos — e o `perfil-cabe-em-320`
-   guarda aquele layout. */
+   No celular o respiro é menor (cada pixel é conteúdo a menos numa tela
+   estreita), mas não zero: a foto do dono (01/10, celular) mostrou a
+   alça "LEITOR" encostando na moldura do avatar. As molduras desenham
+   para fora da caixa da foto (a Janela ganha uma barra de título em
+   cima), então os 26px de cima não bastavam. Só a altura muda — a
+   largura que o `perfil-cabe-em-320` guarda fica igual. */
+@media (max-width: 899px) {
+  .perfil-page > .perfil-card {
+    margin-top: 32px;
+  }
+  .perfil-card.perfil-identidade {
+    padding-top: 34px;
+  }
+  /* a moldura sobe ~14px acima da foto: o cabeçalho ganha esse tanto */
+  .perfil-card-hero.perfil-identidade {
+    padding-top: 40px;
+  }
+}
 @media (min-width: 900px) {
   .perfil-topbar-row {
     margin-bottom: 14px;
