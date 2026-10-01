@@ -14,7 +14,8 @@ também está em `ccr-d8d2df78-10bwtl`, o branch da sessão de 30/09)
 Base: **o `main` foi fundido em 01/10, até `02271cb`** — ver a seção 0.
 Últimos passos fechados, todos em 01/10: **Passo 7, a estante desce** (seção
 0.1, ADR 0023), **Passo 10, Ler** (seção 0.2, ADR 0024), **Passo 8, a
-Pilha** (seção 0.3, ADR 0025) e **Passo 15, o CI** (seção 0.4, ADR 0026).
+Pilha** (seção 0.3, ADR 0025), **Passo 15, o CI** (seção 0.4, ADR 0026) e
+**Passo 9a, a Estante filtra como a web** (seção 0.5, ADR 0027).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -121,6 +122,25 @@ nova `set-state-in-effect` ficou como aviso com catraca de 5, igual à web.
 checks obrigatórios. **Recomendado, sem depender dele:** remover o
 `react-native-reanimated`, que nada importa (ver o ADR).
 
+## 0.5 O Passo 9a (01/10): a Estante filtra como a web
+
+Detalhe no ADR 0027. O bloco Estante do Passo 9: a regra de filtro, busca,
+ordenação e arquivo da web foi portada (`nucleo/filtros.ts`) e é conferida
+por vetor; o repositório filtra por ela (`todas` + `listar`), e não mais
+no SQL. Favoritar pelo card, pela grade e pelo detalhe; folha de filtros;
+três modos; lista virtualizada; ordem que não pula embaixo do dedo;
+arquivar pelo detalhe. A coluna `serie` desce e entra no SQLite por
+migração. As arquivadas saíram da Estante, da Pilha e do Ler.
+
+Medido em produção antes de escrever: 19 de 43 contas usam favoritos (e
+não havia como marcar), 3 contas têm 22 obras arquivadas que o app
+mostrava, e a maior estante tem 736 obras — que o app montava inteiras.
+
+**Fica com o dono:** a camada de filtros da WEB mostra um chip
+`#_arquivada` (uma linha em `FiltrosCamada.jsx`; produção). **Só no
+aparelho:** a ordem estável cair ao trocar de aba e não ao abrir o
+detalhe.
+
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -180,11 +200,11 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 ## 2. O que está de pé
 
 Medido em 01/10, ao fechar o Passo 15: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 80 arquivos de fonte em `src/` (sem teste), 43 suítes,
-**1.240 testes**, 26 ADRs, 11 vetores gerados com 11 geradores versionados.
+contar os `_layout`), 85 arquivos de fonte em `src/` (sem teste), 45 suítes,
+**1.330 testes**, 27 ADRs, 12 vetores gerados com 12 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os dois jobs do `mobile.yml` também. `expo export`: iOS
-3.727 KiB de bundle + 651 KiB de assets, Android 4.021 + 1.595 (os números
+3.753 KiB de bundle + 651 KiB de assets, Android 4.047 + 1.595 (os números
 exatos e o teto estão no `orcamento.json`).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
@@ -326,8 +346,11 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Fechar o Passo 9 — recomendo como o próximo.** Favoritos primeiro: a
-  coluna existe, a estrela é desenhada, e nenhuma tela marca.
+- **Passo 9b, o detalhe completo — recomendo como o próximo.** Anotação
+  privada (`obras_notas`), resenha com spoiler, editar nome e tags,
+  releituras e finalizações: tudo na tela de detalhe e no mesmo
+  repositório. Depois, 9c (pastas, volumes e seleção múltipla) e 9d
+  (Descobrir, `midia_id` e as novidades de capítulo).
 - **Remover o `react-native-reanimated`** (e com ele o `worklets`, hoje
   fora da versão do SDK): nada o importa. Muda o build nativo — ver ADR 0026.
 - **A tela "Descobrir"** (`app/(abas)/descobrir.tsx`) — idem.
@@ -342,7 +365,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.240 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.330 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

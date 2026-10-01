@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.240
-testes em 43 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.330
+testes em 45 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -127,12 +127,13 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   tempo derivado no SQLite e aviso por notificação local. Adiados: Live
   Activity e contagem viva na notificação. **Pendente do dono:** aceitar o
   Firebase Messaging que o `expo-notifications` traz.
-- **Fechar o Passo 9:** grade, filtros em sheet (tipo, status, tags AND/OR,
-  nota, e os demais de `lib/filtros.js`), ordenação estável, pastas e volumes,
-  seleção múltipla, releituras e finalizações, anotação privada, resenha com
-  spoiler, capa por câmera/galeria/URL validada, compartilhamento nativo,
-  Descobrir, importação (AniList, MAL, Trakt) e desfazer. **E favoritos: a
-  coluna existe, a estrela é desenhada, e não há como marcar em tela nenhuma.**
+- **Passo 9a — feito em 01/10** (ADR 0027): favoritos, folha de filtros
+  (a regra da web portada e conferida por vetor), ordem estável, grade,
+  arquivadas fora da Estante/Pilha/Ler, lista virtualizada, `serie` no
+  aparelho. **Falta do Passo 9:** pastas e volumes, seleção múltipla,
+  releituras e finalizações, anotação privada, resenha com spoiler, capa
+  por câmera/galeria/URL validada, compartilhamento nativo, Descobrir,
+  `midia_id`, importação (AniList, MAL, Trakt) e desfazer.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -182,13 +183,13 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-Fechar o Passo 9 — o maior que falta sem depender do dono: favoritos (a
-coluna existe e nenhuma tela marca), filtros, grade, Descobrir. O CI do
-Passo 15 já protege o caminho.
+O Passo 9b: o detalhe completo — anotação privada (`obras_notas`), resenha
+com spoiler, editar nome e tags, releituras e finalizações. Mesma tela e
+mesmo repositório; o 9a deixou a Estante pronta para mostrar o resultado.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 1.240 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.330 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 
