@@ -1,5 +1,12 @@
 import type { Resposta, Tabelas } from "@/dados/obras";
-import { COLUNAS_DA_ESTANTE, lerEstante, peneirarObras } from "@/recursos/estante/baixar";
+import {
+  COLUNAS_DA_ESTANTE,
+  COLUNAS_DAS_NOTAS,
+  juntarNotas,
+  lerEstante,
+  lerNotas,
+  peneirarObras,
+} from "@/recursos/estante/baixar";
 import { ESQUEMA_DA_ESTANTE } from "@/recursos/estante/repositorio";
 import { uuidDeTeste } from "@/testes/uuid-de-teste";
 
@@ -38,6 +45,8 @@ describe("o que chega do servidor é dado, e não promessa", () => {
     releituras: ["2026-05-01T10:00:00.000Z"],
     finalizacoes: ["2026-04-01T10:00:00.000Z"],
     created_at: "2026-01-01T10:00:00.000Z",
+    resenha: "Uma resenha.",
+    resenha_spoiler: true,
     updated_at: "2026-09-30T10:00:00.000Z",
     ...extra,
   });
@@ -60,6 +69,11 @@ describe("o que chega do servidor é dado, e não promessa", () => {
         releituras: ["2026-05-01T10:00:00.000Z"],
         finalizacoes: ["2026-04-01T10:00:00.000Z"],
         criadaEm: "2026-01-01T10:00:00.000Z",
+        resenha: "Uma resenha.",
+        resenhaSpoiler: true,
+        // a anotação não vem da linha de `obras`: quem junta é `juntarNotas`
+        nota: null,
+        notaPublica: false,
         atualizadaEm: Date.parse("2026-09-30T10:00:00.000Z"),
       },
     ]);
@@ -132,6 +146,7 @@ describe("o que chega do servidor é dado, e não promessa", () => {
 describe("a leitura em páginas", () => {
   const tabelasCom = (paginas: Resposta<Record<string, unknown>[]>[]) => {
     const pedidos: (string | null)[] = [];
+    const consultas: { tabela: string; colunas: string; chave: string }[] = [];
     const naoUsado = async (): Promise<never> => {
       throw new Error("a descida só lê");
     };
@@ -141,12 +156,15 @@ describe("a leitura em páginas", () => {
       apagar: naoUsado,
       desde: naoUsado,
       uma: naoUsado,
-      async pagina(_t, _c, _u, depoisDe) {
+      gravar: naoUsado,
+      apagarPor: naoUsado,
+      async pagina(t, c, _u, depoisDe, _limite, chave) {
         pedidos.push(depoisDe);
+        consultas.push({ tabela: t, colunas: c, chave: chave ?? "id" });
         return paginas.shift() ?? { data: [], error: null };
       },
     };
-    return { tabelas, pedidos };
+    return { tabelas, pedidos, consultas };
   };
 
   it("segue o cursor até a página vazia", async () => {
@@ -172,5 +190,66 @@ describe("a leitura em páginas", () => {
       { data: [{ id: "a" }], error: null },
     ]);
     await expect(lerEstante(tabelas, "ana")).rejects.toThrow(/não avançou/);
+  });
+});
+
+// ---------- a anotação desce de `obras_notas` (Passo 9c, ADR 0029) ----------
+describe("as anotações", () => {
+  const OUTRA = uuidDeTeste(2);
+  const obraDe = (id: string) =>
+    peneirarObras([{ id, name: "X", updated_at: "2026-09-30T10:00:00.000Z" }], 0)[0]!;
+
+  it("juntam-se à obra pelo id; texto vazio não é anotação; a marca só vale com texto", () => {
+    const [a, b, c] = juntarNotas(
+      [obraDe(ID), obraDe(OUTRA), obraDe(uuidDeTeste(3))],
+      [
+        { obra_id: ID, texto: "minha nota", publica: true },
+        { obra_id: OUTRA, texto: "   ", publica: true },
+        { obra_id: uuidDeTeste(99), texto: "de obra que não desceu", publica: false },
+      ]
+    );
+    expect(a).toMatchObject({ nota: "minha nota", notaPublica: true });
+    expect(b).toMatchObject({ nota: null, notaPublica: false });
+    expect(c).toMatchObject({ nota: null, notaPublica: false });
+  });
+
+  it("a marca só é verdade quando o servidor diz `true`", () => {
+    const [a] = juntarNotas([obraDe(ID)], [{ obra_id: ID, texto: "x", publica: "true" }]);
+    expect(a?.notaPublica).toBe(false);
+  });
+
+  it("a leitura pede as três colunas e anda pelo obra_id, e não pelo id", async () => {
+    const naoUsado = async (): Promise<never> => {
+      throw new Error("a descida só lê");
+    };
+    const consultas: {
+      tabela: string;
+      colunas: string;
+      chave?: string;
+      depoisDe: string | null;
+    }[] = [];
+    const paginas = [
+      { data: [{ obra_id: ID, texto: "a" }], error: null },
+      { data: [], error: null },
+    ];
+    const tabelas: Tabelas = {
+      inserir: naoUsado,
+      atualizar: naoUsado,
+      apagar: naoUsado,
+      desde: naoUsado,
+      uma: naoUsado,
+      gravar: naoUsado,
+      apagarPor: naoUsado,
+      async pagina(tabela, colunas, _u, depoisDe, _l, chave) {
+        consultas.push({ tabela, colunas, chave, depoisDe });
+        return paginas.shift() ?? { data: [], error: null };
+      },
+    };
+    expect(await lerNotas(tabelas, "ana")).toHaveLength(1);
+    expect(consultas.map((c) => [c.tabela, c.colunas, c.chave, c.depoisDe])).toEqual([
+      ["obras_notas", "obra_id,texto,publica", "obra_id", null],
+      ["obras_notas", "obra_id,texto,publica", "obra_id", ID],
+    ]);
+    expect([...COLUNAS_DAS_NOTAS]).toEqual(["obra_id", "texto", "publica"]);
   });
 });

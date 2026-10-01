@@ -24,6 +24,8 @@ function tabelasFalsas(
     inserir: naoUsado,
     atualizar: naoUsado,
     apagar: naoUsado,
+    gravar: naoUsado,
+    apagarPor: naoUsado,
     uma: naoUsado,
     pagina: naoUsado,
     async desde(tabela, colunas, coluna, valor) {
@@ -121,6 +123,8 @@ function paraUma(
     inserir: naoUsado,
     atualizar: naoUsado,
     apagar: naoUsado,
+    gravar: naoUsado,
+    apagarPor: naoUsado,
     desde: naoUsado,
     pagina: naoUsado,
     async uma(tabela, colunas, coluna, valor, ordem) {

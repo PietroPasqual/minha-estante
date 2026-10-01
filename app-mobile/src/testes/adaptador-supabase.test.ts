@@ -10,7 +10,17 @@ type Chamada = [string, ...unknown[]];
 function clienteQueAnota(resposta: { data: unknown; error: unknown }) {
   const chamadas: Chamada[] = [];
   const consulta: Record<string, unknown> = {};
-  for (const metodo of ["select", "filter", "order", "limit", "gte", "single"]) {
+  for (const metodo of [
+    "select",
+    "filter",
+    "order",
+    "limit",
+    "gte",
+    "single",
+    "upsert",
+    "delete",
+    "eq",
+  ]) {
     consulta[metodo] = (...args: unknown[]) => {
       chamadas.push([metodo, ...args]);
       return consulta;
@@ -52,5 +62,36 @@ describe("a página da descida", () => {
     const { cliente } = clienteQueAnota({ data: null, error: { code: "57014", message: "t" } });
     const r = await tabelasDoSupabase(cliente).pagina("obras", "id", "ana", null, 500);
     expect(r.error).toEqual({ code: "57014", message: "t" });
+  });
+});
+
+// ---------- a anotação (Passo 9c, ADR 0029) ----------
+describe("obras_notas", () => {
+  it("a página anda pelo obra_id quando a chave é obra_id", async () => {
+    const { cliente, chamadas } = clienteQueAnota({ data: [], error: null });
+    await tabelasDoSupabase(cliente).pagina("obras_notas", "obra_id", "ana", "x", 500, "obra_id");
+    expect(chamadas).toEqual([
+      ["from", "obras_notas"],
+      ["select", "obra_id"],
+      ["filter", "user_id", "eq", "ana"],
+      ["filter", "obra_id", "gt", "x"],
+      ["order", "obra_id", { ascending: true }],
+      ["limit", 500],
+    ]);
+  });
+
+  it("grava por upsert na chave de conflito pedida", async () => {
+    const { cliente, chamadas } = clienteQueAnota({ data: null, error: null });
+    await tabelasDoSupabase(cliente).gravar("obras_notas", { obra_id: "o" }, "obra_id");
+    expect(chamadas).toEqual([
+      ["from", "obras_notas"],
+      ["upsert", { obra_id: "o" }, { onConflict: "obra_id" }],
+    ]);
+  });
+
+  it("apaga pela coluna pedida, e não pelo id", async () => {
+    const { cliente, chamadas } = clienteQueAnota({ data: null, error: null });
+    await tabelasDoSupabase(cliente).apagarPor("obras_notas", "obra_id", "o");
+    expect(chamadas).toEqual([["from", "obras_notas"], ["delete"], ["eq", "obra_id", "o"]]);
   });
 });

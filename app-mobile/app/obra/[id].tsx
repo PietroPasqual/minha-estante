@@ -3,6 +3,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
+import { EditarAnotacao, EditarResenha } from "@/componentes/AnotacaoEResenha";
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { Estrelas } from "@/componentes/Estrelas";
@@ -242,6 +243,26 @@ export default function DetalheDaObra() {
               await repo.mudarCampos(userId as string, id, { rating: nota });
             });
           }}
+        />
+
+        <EditarAnotacao
+          key={`nota|${obra.id}|${obra.nota ?? ""}|${obra.notaPublica}`}
+          obra={obra}
+          aoSalvar={(texto, publica) =>
+            void comRepo(async (repo) => {
+              await repo.mudarNota(userId as string, id, texto, publica);
+            })
+          }
+        />
+
+        <EditarResenha
+          key={`resenha|${obra.id}|${obra.resenha ?? ""}|${obra.resenhaSpoiler}`}
+          obra={obra}
+          aoSalvar={(texto, spoiler) =>
+            void comRepo(async (repo) => {
+              await repo.mudarResenha(userId as string, id, texto, spoiler);
+            })
+          }
         />
 
         <VezesQueLeu obra={obra} leituras={leituras} />

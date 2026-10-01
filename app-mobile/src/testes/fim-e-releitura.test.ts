@@ -36,6 +36,10 @@ async function semear(campos: Record<string, unknown> = {}) {
       releituras: [],
       finalizacoes: ["2025-12-01T10:00:00.000Z"],
       criadaEm: "2025-11-01T10:00:00.000Z",
+      resenha: null,
+      resenhaSpoiler: false,
+      nota: null,
+      notaPublica: false,
       atualizadaEm: 1_000,
       ...campos,
     },
@@ -240,7 +244,7 @@ describe("as colunas novas", () => {
     });
   });
 
-  it("um aparelho com a tabela antiga ganha as cinco colunas no preparar", async () => {
+  it("um aparelho com a tabela antiga ganha as colunas novas no preparar", async () => {
     const velho = bancoDeTeste();
     await velho.executar(
       `create table obras (
@@ -270,7 +274,17 @@ describe("as colunas novas", () => {
       (c) => c.name
     );
     expect(nomes).toEqual(
-      expect.arrayContaining(["serie", "first_chapter", "releituras", "finalizacoes", "created_at"])
+      expect.arrayContaining([
+        "serie",
+        "first_chapter",
+        "releituras",
+        "finalizacoes",
+        "created_at",
+        "resenha",
+        "resenha_spoiler",
+        "nota",
+        "nota_publica",
+      ])
     );
     expect(await r.porId(ANA, ID)).toMatchObject({
       releituras: [],

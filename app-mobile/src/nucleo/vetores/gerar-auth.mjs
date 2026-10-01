@@ -9,7 +9,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { mensagemDeAuth } from "/tmp/claude-0/web/erroAuth.js";
-import { encontrarEmIdentidade, recusaDeIdentidade } from "/tmp/claude-0/web/moderacao.js";
+import {
+  censurar,
+  encontrarEmIdentidade,
+  encontrarPalavrao,
+  recusaDeIdentidade,
+} from "/tmp/claude-0/web/moderacao.js";
 import { DICA_SENHA, MINIMO_SENHA, problemaNaSenha } from "/tmp/claude-0/web/senha.js";
 
 // As raízes saem do próprio arquivo, e não da minha memória — foi o erro que
@@ -79,6 +84,23 @@ const saida = {
       encontrado: encontrarEmIdentidade(entrada),
       recusa: recusaDeIdentidade("O nome", entrada),
     })),
+    // O filtro de TEXTO LIVRE (a resenha, Passo 9c): só com fronteira de
+    // palavra, ao contrário do de identidade.
+    palavrao: [
+      "Uma obra linda, chorei no fim.",
+      "que merda de final",
+      "Que MÉRDA de final",
+      "pörra, que capítulo",
+      "o computador do deputado",
+      "euodeiomerda",
+      "cuscuz no café",
+      "",
+      null,
+      "Desgraçado do vilão",
+    ].map((entrada) => {
+      const encontrado = encontrarPalavrao(entrada);
+      return { entrada, encontrado, censurado: censurar(encontrado) };
+    }),
     raizes: RAIZES,
   },
 };

@@ -43,6 +43,10 @@ export type ObraDoServidor = {
   releituras: string[];
   finalizacoes: string[];
   criadaEm: string | null;
+  resenha: string | null;
+  resenhaSpoiler: boolean;
+  nota: string | null;
+  notaPublica: boolean;
   atualizadaEm: number;
 };
 

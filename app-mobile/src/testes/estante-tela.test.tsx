@@ -42,6 +42,10 @@ const obra = (campos: Partial<Obra> = {}): Obra => ({
   releituras: [],
   finalizacoes: [],
   criadaEm: null,
+  resenha: null,
+  resenhaSpoiler: false,
+  nota: null,
+  notaPublica: false,
   atualizadaEm: 0,
   ...campos,
 });

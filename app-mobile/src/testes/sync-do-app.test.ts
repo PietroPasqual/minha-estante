@@ -67,10 +67,14 @@ const erro = (code: string, message: string): Erro => ({ code, message });
 function servidorDeMentira() {
   const obras = new Map<string, Linha>();
   const leituras = new Map<string, Linha>();
+  // `obras_notas`: chave em `obra_id`, RLS só do dono (nem amigo lê), e
+  // chave estrangeira para `obras` com cascade.
+  const notas = new Map<string, Linha>();
   const estado = {
     sessao: ANA as string | null,
     amigos: new Set<string>(),
     falharAtualizacao: false,
+    falharNota: false,
     paginasPedidas: [] as { userId: string; colunas: string }[],
   };
   let relogio = Date.parse("2026-09-30T12:00:00.000Z");
@@ -112,7 +116,33 @@ function servidorDeMentira() {
       if (atual && atual.user_id === estado.sessao) {
         obras.delete(id);
         for (const [lid, l] of leituras) if (l.obra_id === id) leituras.delete(lid);
+        notas.delete(id);
       }
+      return ok(null);
+    },
+    async gravar(tabela, linha, conflito) {
+      if (tabela !== "obras_notas" || conflito !== "obra_id") {
+        return nao(erro("", "o teste só conhece o upsert da anotação"));
+      }
+      if (estado.falharNota) return nao(erro("", "Network request failed"));
+      if (!estado.sessao || linha.user_id !== estado.sessao) {
+        return nao(erro("42501", "row-level security"));
+      }
+      if (!obras.has(linha.obra_id as string)) return nao(erro("23503", "foreign key"));
+      notas.set(linha.obra_id as string, {
+        ...linha,
+        id: linha.obra_id as string,
+        user_id: linha.user_id as string,
+      });
+      return ok(null);
+    },
+    async apagarPor(tabela, coluna, valor) {
+      if (tabela !== "obras_notas" || coluna !== "obra_id") {
+        return nao(erro("", "o teste só conhece o apagar da anotação"));
+      }
+      if (estado.falharNota) return nao(erro("", "Network request failed"));
+      const atual = notas.get(valor);
+      if (atual && atual.user_id === estado.sessao) notas.delete(valor);
       return ok(null);
     },
     async desde() {
@@ -121,9 +151,20 @@ function servidorDeMentira() {
     async uma() {
       return { data: null, error: null };
     },
-    async pagina(_tabela, colunas, userId, depoisDe, limite) {
+    async pagina(tabela, colunas, userId, depoisDe, limite, chave = "id") {
       estado.paginasPedidas.push({ userId, colunas });
       if (colunas.includes("*")) return nao(erro("", "o teste proíbe select *"));
+      if (tabela === "obras_notas") {
+        if (chave !== "obra_id") return nao(erro("42703", "column obras_notas.id does not exist"));
+        // A RLS de `obras_notas` é só do dono: amigo nenhum enxerga.
+        const minhas = [...notas.values()]
+          .filter((n) => n.user_id === estado.sessao && n.user_id === userId)
+          .filter((n) => depoisDe === null || (n.obra_id as string) > depoisDe)
+          .sort((a, b) => ((a.obra_id as string) < (b.obra_id as string) ? -1 : 1))
+          .slice(0, Math.min(limite, 1000));
+        const pedidas = colunas.split(",");
+        return ok(minhas.map((n) => Object.fromEntries(pedidas.map((c) => [c, n[c] ?? null]))));
+      }
       const visiveis = [...obras.values()]
         .filter((o) => o.user_id === estado.sessao || estado.amigos.has(o.user_id))
         .filter((o) => o.user_id === userId)
@@ -157,7 +198,12 @@ function servidorDeMentira() {
     return id;
   };
 
-  return { tabelas, obras, leituras, estado, naWeb };
+  // Uma anotação escrita "na web".
+  const notaNaWeb = (dono: string, obraId: string, texto: string, publica = false) => {
+    notas.set(obraId, { id: obraId, obra_id: obraId, user_id: dono, texto, publica });
+  };
+
+  return { tabelas, obras, leituras, notas, estado, naWeb, notaNaWeb };
 }
 
 describe("a sincronização do app, de ponta a ponta", () => {
@@ -425,6 +471,96 @@ describe("a sincronização do app, de ponta a ponta", () => {
       expect(d.feito).toBe(true);
       expect(sync.ultimoResultado()?.descida).toEqual({ feita: false, porque: "erro" });
       expect(servidor.obras.size).toBe(1);
+    });
+  });
+
+  // ---------- a anotação privada, de ponta a ponta (Passo 9c, ADR 0029) ----------
+  describe("a anotação privada", () => {
+    it("escrita offline numa obra nova sobe para obras_notas com o id real", async () => {
+      const criada = await repo.adicionar(ANA, { name: "Do celular" });
+      await repo.mudarNota(ANA, criada.id, "  lida no ônibus  ", true);
+      await sync.disparar("manual");
+
+      const real = criada.id.replace(/^tmp_/, "");
+      expect(servidor.notas.get(real)).toMatchObject({
+        obra_id: real,
+        user_id: ANA,
+        texto: "lida no ônibus",
+        publica: true,
+      });
+      expect(await repo.porId(ANA, real)).toMatchObject({
+        nota: "lida no ônibus",
+        notaPublica: true,
+      });
+    });
+
+    it("apagar o texto apaga a linha no servidor", async () => {
+      const criada = await repo.adicionar(ANA, { name: "X" });
+      await repo.mudarNota(ANA, criada.id, "rascunho", true);
+      await sync.disparar("manual");
+      const real = criada.id.replace(/^tmp_/, "");
+      expect(servidor.notas.has(real)).toBe(true);
+
+      await repo.mudarNota(ANA, real, "   ", true);
+      await sync.disparar("manual");
+      expect(servidor.notas.has(real)).toBe(false);
+      expect(await repo.porId(ANA, real)).toMatchObject({ nota: null, notaPublica: false });
+    });
+
+    it("a escrita na web desce, com a marca", async () => {
+      const id = servidor.naWeb(ANA, 1);
+      servidor.notaNaWeb(ANA, id, "da web", true);
+      await sync.disparar("sessao-restaurada");
+      expect(await repo.porId(ANA, id)).toMatchObject({ nota: "da web", notaPublica: true });
+    });
+
+    it("editada na web depois, a descida seguinte traz o texto novo e a marca nova", async () => {
+      const id = servidor.naWeb(ANA, 1);
+      servidor.notaNaWeb(ANA, id, "primeira", true);
+      await sync.disparar("sessao-restaurada");
+      servidor.notaNaWeb(ANA, id, "segunda", false);
+      await sync.disparar("manual");
+      expect(await repo.porId(ANA, id)).toMatchObject({ nota: "segunda", notaPublica: false });
+    });
+
+    it("a anotação do amigo nunca desce — nem a obra dele", async () => {
+      const dele = servidor.naWeb(BRUNO, 7);
+      servidor.notaNaWeb(BRUNO, dele, "privada do Bruno");
+      servidor.estado.amigos.add(BRUNO);
+      await sync.disparar("sessao-restaurada");
+      expect(await repo.todas(ANA)).toEqual([]);
+      expect(servidor.estado.paginasPedidas.every((p) => p.userId === ANA)).toBe(true);
+    });
+
+    // A edição local que ainda não subiu é protegida pela fila: a descida
+    // não a troca pelo texto antigo do servidor.
+    it("o texto escrito no aparelho e ainda não enviado não é desfeito pela descida", async () => {
+      const id = servidor.naWeb(ANA, 1);
+      servidor.notaNaWeb(ANA, id, "antigo");
+      await sync.disparar("sessao-restaurada");
+      await repo.mudarNota(ANA, id, "novo", false);
+
+      servidor.estado.falharNota = true;
+      await sync.disparar("manual");
+      expect((await repo.porId(ANA, id))?.nota).toBe("novo");
+      expect(servidor.notas.get(id)?.texto).toBe("antigo");
+    });
+
+    // A obra subiu, a nota falhou: a operação fica na fila COM o texto,
+    // para a próxima rodada (o 23505 do insert repetido vira "segue para a
+    // nota" — ver obras.test.ts).
+    it("se a nota falha depois do insert, a operação fica na fila com o texto", async () => {
+      const criada = await repo.adicionar(ANA, { name: "Nova" });
+      await repo.mudarNota(ANA, criada.id, "não se perde", false);
+      servidor.estado.falharNota = true;
+      await sync.disparar("manual");
+
+      const real = criada.id.replace(/^tmp_/, "");
+      expect(servidor.obras.has(real)).toBe(true);
+      expect(servidor.notas.has(real)).toBe(false);
+      const pendentes = await fila.pendentesDe(ANA);
+      expect(pendentes).toHaveLength(1);
+      expect(pendentes[0]?.campos).toMatchObject({ notes: "não se perde" });
     });
   });
 });

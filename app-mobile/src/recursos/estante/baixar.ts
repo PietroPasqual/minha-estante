@@ -26,8 +26,20 @@ export const COLUNAS_DA_ESTANTE = [
   "releituras",
   "finalizacoes",
   "created_at",
+  "resenha",
+  "resenha_spoiler",
   "updated_at",
 ] as const satisfies readonly ColunaDe<"obras">[];
+
+// ---------- a anotação desce de outra tabela (Passo 9c, ADR 0029) ----------
+// `obras_notas` tem RLS só do dono, e a chave é `obra_id` — é ela o cursor
+// da paginação. A marca `publica` vem junto do texto, na mesma leitura: duas
+// consultas poderiam discordar no meio (o motivo da web, `comNotas`).
+export const COLUNAS_DAS_NOTAS = [
+  "obra_id",
+  "texto",
+  "publica",
+] as const satisfies readonly ColunaDe<"obras_notas">[];
 
 // O mesmo tamanho do `lerPaginas` da web.
 export const TAMANHO_DA_PAGINA = 500;
@@ -78,6 +90,11 @@ export function peneirarObras(linhas: readonly Bruta[] | null, agora: number): O
         typeof l.created_at === "string" && !Number.isNaN(Date.parse(l.created_at))
           ? l.created_at
           : null,
+      resenha: typeof l.resenha === "string" && l.resenha.trim() ? l.resenha : null,
+      resenhaSpoiler: l.resenha_spoiler === true,
+      // A anotação não vem desta linha: quem a junta é `juntarNotas`.
+      nota: null,
+      notaPublica: false,
       atualizadaEm: Number.isFinite(atualizadaEm) ? atualizadaEm : agora,
     });
   }
@@ -92,24 +109,50 @@ export function peneirarObras(linhas: readonly Bruta[] | null, agora: number): O
 // e não na página "menor que o limite": o servidor pode impor um limite
 // menor que o pedido. O cursor tem de andar; se não andar, é erro, e não
 // um laço infinito.
-export async function lerEstante(
+async function lerPaginas(
   tabelas: Tabelas,
+  tabela: string,
+  colunas: string,
+  chave: string,
   userId: string,
-  limite = TAMANHO_DA_PAGINA
+  limite: number
 ): Promise<Bruta[]> {
-  const colunas = COLUNAS_DA_ESTANTE.join(",");
   const linhas: Bruta[] = [];
   let cursor: string | null = null;
   for (;;) {
-    const r = await tabelas.pagina("obras", colunas, userId, cursor, limite);
+    const r = await tabelas.pagina(tabela, colunas, userId, cursor, limite, chave);
     if (r.error) throw Object.assign(new Error(r.error.message ?? "erro"), { code: r.error.code });
     const pagina = r.data ?? [];
     if (!pagina.length) return linhas;
-    const proximo = pagina[pagina.length - 1]?.id;
+    const proximo = pagina[pagina.length - 1]?.[chave];
     if (typeof proximo !== "string" || (cursor !== null && proximo <= cursor)) {
-      throw new Error("a leitura da estante não avançou");
+      throw new Error(`a leitura de ${tabela} não avançou`);
     }
     linhas.push(...pagina);
     cursor = proximo;
   }
+}
+
+export const lerEstante = (tabelas: Tabelas, userId: string, limite = TAMANHO_DA_PAGINA) =>
+  lerPaginas(tabelas, "obras", COLUNAS_DA_ESTANTE.join(","), "id", userId, limite);
+
+// Uma página que falha estoura a descida inteira, como nas obras: uma
+// leitura incompleta não prova que as outras anotações estão vazias, e
+// conciliar com ela APAGARIA do aparelho o texto que a pessoa escreveu.
+export const lerNotas = (tabelas: Tabelas, userId: string, limite = TAMANHO_DA_PAGINA) =>
+  lerPaginas(tabelas, "obras_notas", COLUNAS_DAS_NOTAS.join(","), "obra_id", userId, limite);
+
+// Junta as anotações às obras que desceram. Texto vazio não é anotação; a
+// marca de publicar só vale com texto (a mesma regra da subida).
+export function juntarNotas(
+  obras: readonly ObraDoServidor[],
+  notas: readonly Bruta[]
+): ObraDoServidor[] {
+  const porObra = new Map<string, Bruta>();
+  for (const n of notas) if (typeof n.obra_id === "string") porObra.set(n.obra_id, n);
+  return obras.map((o) => {
+    const n = porObra.get(o.id);
+    const texto = typeof n?.texto === "string" && n.texto.trim() ? n.texto : null;
+    return { ...o, nota: texto, notaPublica: texto !== null && n?.publica === true };
+  });
 }

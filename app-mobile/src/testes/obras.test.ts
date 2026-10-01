@@ -45,6 +45,16 @@ function tabelasDeMentira(
       chamadas.push(c);
       return talvezFalhar(c, null);
     },
+    async gravar(tabela, linha) {
+      const c: Chamada = { tabela, op: "gravar", linha };
+      chamadas.push(c);
+      return talvezFalhar(c, null);
+    },
+    async apagarPor(tabela, _coluna, valor) {
+      const c: Chamada = { tabela, op: "apagarPor", id: valor };
+      chamadas.push(c);
+      return talvezFalhar(c, null);
+    },
   };
 }
 
@@ -95,9 +105,18 @@ describe("as funções de sync", () => {
 
   it("o erro do PostgREST sobe com o código, para a fila poder classificar", async () => {
     const tabelas = tabelasDeMentira(() => ({ code: "42501", message: "permission denied" }));
-    await expect(funcoesDeSync(tabelas, ANA).atualizar?.("obra-1", {})).rejects.toMatchObject({
-      code: "42501",
-    });
+    await expect(
+      funcoesDeSync(tabelas, ANA).atualizar?.("obra-1", { chapter: 3 })
+    ).rejects.toMatchObject({ code: "42501" });
+  });
+
+  // Desde o Passo 9c a função olha o que sobra depois da peneira: sem
+  // coluna conhecida e sem anotação, não há o que mandar — um `update({})`
+  // não diria nada ao servidor.
+  it("update sem nenhuma coluna conhecida nem anotação não vai ao servidor", async () => {
+    const tabelas = tabelasDeMentira();
+    await funcoesDeSync(tabelas, ANA).atualizar?.("obra-1", { campo_inventado: 1 });
+    expect(tabelas.chamadas).toEqual([]);
   });
 
   it("insert que não devolve id é erro, e não sucesso silencioso", async () => {
@@ -109,6 +128,12 @@ describe("as funções de sync", () => {
         return { data: null, error: null };
       },
       async apagar() {
+        return { data: null, error: null };
+      },
+      async gravar() {
+        return { data: null, error: null };
+      },
+      async apagarPor() {
         return { data: null, error: null };
       },
       async desde() {
@@ -274,5 +299,91 @@ describe("o sincronizador, ligado aos gatilhos", () => {
     const s = montar();
     await s.disparar("manual");
     expect(s.ultimoDisparo()?.gatilho).toBe("manual");
+  });
+});
+
+// ---------- a anotação na subida (Passo 9c, ADR 0029) ----------
+// Na fila ela é `notes`/`notes_publica`, dentro da obra; aqui ela sai da
+// linha de `obras` e vai para `obras_notas`.
+describe("a anotação sobe para obras_notas", () => {
+  const OBRA = "11111111-1111-4111-8111-111111111111";
+
+  it("só a anotação mudou: a obra é tocada (sobe em Recentes) e a nota é gravada", async () => {
+    const tabelas = tabelasDeMentira();
+    await funcoesDeSync(tabelas, ANA).atualizar?.(OBRA, {
+      notes: "  li no ônibus  ",
+      notes_publica: true,
+    });
+    const [obra, nota] = tabelas.chamadas;
+    expect(obra).toMatchObject({ tabela: "obras", op: "atualizar", id: OBRA });
+    expect(Object.keys(obra?.linha ?? {})).toEqual(["updated_at"]);
+    expect(nota).toMatchObject({
+      tabela: "obras_notas",
+      op: "gravar",
+      linha: { obra_id: OBRA, user_id: ANA, texto: "li no ônibus", publica: true },
+    });
+  });
+
+  it("a anotação nunca vai para a linha de obras", async () => {
+    const tabelas = tabelasDeMentira();
+    await funcoesDeSync(tabelas, ANA).atualizar?.(OBRA, { chapter: 3, notes: "x" });
+    expect(tabelas.chamadas[0]?.linha).toEqual({ chapter: 3 });
+  });
+
+  it("texto vazio apaga a linha — a marca vai junto", async () => {
+    const tabelas = tabelasDeMentira();
+    await funcoesDeSync(tabelas, ANA).atualizar?.(OBRA, { notes: "   ", notes_publica: true });
+    expect(tabelas.chamadas.at(-1)).toMatchObject({
+      tabela: "obras_notas",
+      op: "apagarPor",
+      id: OBRA,
+    });
+  });
+
+  it("a marca só é verdade quando veio `true`", async () => {
+    const tabelas = tabelasDeMentira();
+    await funcoesDeSync(tabelas, ANA).atualizar?.(OBRA, { notes: "x" });
+    expect(tabelas.chamadas.at(-1)?.linha?.publica).toBe(false);
+  });
+
+  it("no insert, a nota vai DEPOIS da obra, com o id dela", async () => {
+    const tabelas = tabelasDeMentira();
+    await funcoesDeSync(tabelas, ANA).criar?.({ name: "Nova", notes: "começo" }, OBRA);
+    expect(tabelas.chamadas.map((c) => [c.tabela, c.op])).toEqual([
+      ["obras", "inserir"],
+      ["obras_notas", "gravar"],
+    ]);
+    expect(tabelas.chamadas[0]?.linha).not.toHaveProperty("notes");
+    expect(tabelas.chamadas[1]?.linha).toMatchObject({ obra_id: OBRA, texto: "começo" });
+  });
+
+  // A obra subiu, a nota falhou, e a operação voltou para a fila: na nova
+  // tentativa o insert dá 23505. Com anotação junto, isso é "a obra já está
+  // lá" — e a nota segue, em vez de se perder.
+  it("insert duplicado com anotação: segue para a nota", async () => {
+    const tabelas = tabelasDeMentira((c) =>
+      c.op === "inserir" ? { code: "23505", message: "duplicate key" } : null
+    );
+    const r = await funcoesDeSync(tabelas, ANA).criar?.({ name: "Nova", notes: "começo" }, OBRA);
+    expect(r).toEqual({ id: OBRA });
+    expect(tabelas.chamadas.at(-1)).toMatchObject({ tabela: "obras_notas", op: "gravar" });
+  });
+
+  it("insert duplicado SEM anotação continua erro — quem decide é a fila", async () => {
+    const tabelas = tabelasDeMentira((c) =>
+      c.op === "inserir" ? { code: "23505", message: "duplicate key" } : null
+    );
+    await expect(funcoesDeSync(tabelas, ANA).criar?.({ name: "Nova" }, OBRA)).rejects.toMatchObject(
+      { code: "23505" }
+    );
+  });
+
+  it("a falha da nota sobe com o código, para a fila tentar de novo", async () => {
+    const tabelas = tabelasDeMentira((c) =>
+      c.tabela === "obras_notas" ? { code: "", message: "Network request failed" } : null
+    );
+    await expect(funcoesDeSync(tabelas, ANA).atualizar?.(OBRA, { notes: "x" })).rejects.toThrow(
+      /Network/
+    );
   });
 });

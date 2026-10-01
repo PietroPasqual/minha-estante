@@ -24,6 +24,16 @@ const PADRAO_COLADO = new RegExp(
 
 const semAcento = (s: string): string => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+// ---------- texto livre: só com fronteira de palavra ----------
+// O `encontrarPalavrao` da web, que filtra a resenha (Passo 9c, ADR 0029).
+// Num texto corrido a fronteira resolve: "computador" não cai em "puta",
+// e o que vai colado ("euodeiomerda") não é como alguém escreve uma frase.
+export function encontrarPalavrao(texto: string | null | undefined): string | null {
+  if (!texto) return null;
+  const m = PADRAO.exec(semAcento(String(texto)).toLowerCase());
+  return m ? m[0] : null;
+}
+
 // Devolve a forma NORMALIZADA, e não o trecho digitado: é ela que vai para a
 // frase censurada, e o trecho cru poderia levar o acento de volta para a
 // tela.

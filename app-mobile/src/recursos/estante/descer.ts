@@ -1,6 +1,6 @@
 import type { Tabelas } from "@/dados/obras";
 import { avisarEstante } from "@/recursos/estante/avisos";
-import { lerEstante, peneirarObras } from "@/recursos/estante/baixar";
+import { juntarNotas, lerEstante, lerNotas, peneirarObras } from "@/recursos/estante/baixar";
 import type { Repositorio } from "@/recursos/estante/repositorio";
 import type { Descida } from "@/sync/enviar";
 import type { Gatilho } from "@/sync/gatilhos";
@@ -58,7 +58,10 @@ export async function descerEstante({
 }): Promise<Descida> {
   if (!valeDescer(userId, gatilho, agora)) return { feita: false, porque: "espacamento" };
 
-  const servidor = peneirarObras(await lerEstante(tabelas, userId), agora);
+  // As duas leituras ANTES de conciliar: se a das anotações falhar, nada
+  // é gravado — melhor descer da próxima vez do que conciliar sem o texto.
+  const obras = peneirarObras(await lerEstante(tabelas, userId), agora);
+  const servidor = juntarNotas(obras, await lerNotas(tabelas, userId));
   const r = await repo.receberDoServidor(userId, servidor);
   ultima.set(userId, agora);
 

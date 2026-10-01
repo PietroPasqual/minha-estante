@@ -1,6 +1,7 @@
 import { conciliar, type ObraDoServidor } from "@/nucleo/conciliar";
 import { filtrarObras, type Criterios } from "@/nucleo/filtros";
 import { ehUuid, PREFIXO_TEMPORARIO } from "@/nucleo/ids";
+import { recusaDaResenha } from "@/nucleo/resenha";
 import { conferirCapitulo, conferirNome, conferirNota, conferirTags } from "@/nucleo/limites";
 import {
   avisoDeStatusTravado,
@@ -36,6 +37,10 @@ export const ESQUEMA_DA_ESTANTE = [
      releituras text not null default '[]',
      finalizacoes text not null default '[]',
      created_at text,
+     resenha text,
+     resenha_spoiler integer not null default 0,
+     nota text,
+     nota_publica integer not null default 0,
      updated_at integer not null,
      primary key (id, user_id)
    )`,
@@ -58,6 +63,13 @@ const COLUNAS_ACRESCENTADAS: readonly (readonly [string, string])[] = [
   ["releituras", "text not null default '[]'"],
   ["finalizacoes", "text not null default '[]'"],
   ["created_at", "text"],
+  // Passo 9c (ADR 0029): a resenha mora em `obras` no servidor; a anotação
+  // mora em `obras_notas`, mas no aparelho ela é a obra — uma por obra, e
+  // a fila já a carrega dentro da obra, como a web.
+  ["resenha", "text"],
+  ["resenha_spoiler", "integer not null default 0"],
+  ["nota", "text"],
+  ["nota_publica", "integer not null default 0"],
 ];
 
 export type Obra = {
@@ -76,6 +88,12 @@ export type Obra = {
   releituras: string[];
   finalizacoes: string[];
   criadaEm: string | null;
+  resenha: string | null;
+  resenhaSpoiler: boolean;
+  // A anotação privada. Nunca em log (regra 7): o logger redige `notes`,
+  // `texto`, `anotacao` e `nota_privada`.
+  nota: string | null;
+  notaPublica: boolean;
   atualizadaEm: number;
 };
 
@@ -95,6 +113,10 @@ type LinhaDeObra = {
   releituras: string | null;
   finalizacoes: string | null;
   created_at: string | null;
+  resenha: string | null;
+  resenha_spoiler: number | null;
+  nota: string | null;
+  nota_publica: number | null;
   updated_at: number;
 };
 
@@ -145,6 +167,10 @@ const paraObra = (l: LinhaDeObra): Obra => ({
   releituras: lista(l.releituras),
   finalizacoes: lista(l.finalizacoes),
   criadaEm: l.created_at ?? null,
+  resenha: l.resenha ?? null,
+  resenhaSpoiler: l.resenha_spoiler === 1,
+  nota: l.nota ?? null,
+  notaPublica: l.nota_publica === 1,
   atualizadaEm: l.updated_at,
 });
 
@@ -268,6 +294,10 @@ export function criarRepositorio(
       // O servidor carimba o dele no insert; até a descida trazê-lo, o
       // início da 1ª leitura é este instante.
       criadaEm: new Date(momento).toISOString(),
+      resenha: null,
+      resenhaSpoiler: false,
+      nota: null,
+      notaPublica: false,
       atualizadaEm: momento,
     };
 
@@ -415,6 +445,61 @@ export function criarRepositorio(
       await fila.enfileirar(userId, { tipo: "update", id, campos: paraBanco });
     });
     return volta ? { volta } : {};
+  }
+
+  // ---------- a anotação privada (Passo 9c, ADR 0029) ----------
+  // Na fila ela viaja como `notes`/`notes_publica`, os nomes da web: é a
+  // subida (dados/obras.ts) que a tira da obra e a grava em `obras_notas`.
+  // Texto vazio é "sem anotação" e apaga a linha no servidor. A marca de
+  // publicar só vale com texto, e vem sempre de quem chamou: reescrever o
+  // texto não renova sozinho uma permissão de publicar.
+  async function mudarNota(
+    userId: string,
+    id: string,
+    texto: string,
+    publica: boolean
+  ): Promise<void> {
+    const limpo = texto.trim();
+    const marca = limpo !== "" && publica;
+    const momento = agora();
+    await comFila(async () => {
+      await banco.executar(
+        "update obras set nota = ?, nota_publica = ?, updated_at = ? where user_id = ? and id = ?",
+        [limpo || null, marca ? 1 : 0, momento, userId, id]
+      );
+      await fila.enfileirar(userId, {
+        tipo: "update",
+        id,
+        campos: { notes: limpo || null, notes_publica: marca },
+      });
+    });
+  }
+
+  // ---------- a resenha ----------
+  // Coluna de `obras` (resenhas.sql), editável. A recusa vem antes da fila:
+  // vazia, acima de 2.000 caracteres (a constraint) ou com palavrão (o
+  // filtro que a web aplica antes de salvar).
+  async function mudarResenha(
+    userId: string,
+    id: string,
+    texto: string,
+    spoiler: boolean
+  ): Promise<void> {
+    const motivo = recusaDaResenha(texto);
+    if (motivo) throw Object.assign(new Error(motivo), { campo: "resenha" });
+    const limpo = texto.trim();
+    const momento = agora();
+    await comFila(async () => {
+      await banco.executar(
+        "update obras set resenha = ?, resenha_spoiler = ?, updated_at = ? where user_id = ? and id = ?",
+        [limpo, spoiler ? 1 : 0, momento, userId, id]
+      );
+      await fila.enfileirar(userId, {
+        tipo: "update",
+        id,
+        campos: { resenha: limpo, resenha_spoiler: spoiler },
+      });
+    });
   }
 
   // ---------- o Reler: recomeça e guarda a data ----------
@@ -652,8 +737,8 @@ export function criarRepositorio(
           `insert into obras
              (id, user_id, name, chapter, last_chapter, status, tipo, cover_url, favorite,
               rating, tags, serie, first_chapter, releituras, finalizacoes, created_at,
-              updated_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              resenha, resenha_spoiler, nota, nota_publica, updated_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            on conflict(id, user_id) do update set
              name = excluded.name, chapter = excluded.chapter,
              last_chapter = excluded.last_chapter, status = excluded.status,
@@ -662,6 +747,8 @@ export function criarRepositorio(
              tags = excluded.tags, serie = excluded.serie,
              first_chapter = excluded.first_chapter, releituras = excluded.releituras,
              finalizacoes = excluded.finalizacoes, created_at = excluded.created_at,
+             resenha = excluded.resenha, resenha_spoiler = excluded.resenha_spoiler,
+             nota = excluded.nota, nota_publica = excluded.nota_publica,
              updated_at = excluded.updated_at`,
           [
             o.id,
@@ -680,6 +767,10 @@ export function criarRepositorio(
             JSON.stringify(o.releituras),
             JSON.stringify(o.finalizacoes),
             o.criadaEm,
+            o.resenha,
+            o.resenhaSpoiler ? 1 : 0,
+            o.nota,
+            o.notaPublica ? 1 : 0,
             o.atualizadaEm,
           ]
         );
@@ -711,6 +802,8 @@ export function criarRepositorio(
     avancar,
     reler,
     desfazer,
+    mudarNota,
+    mudarResenha,
     apagar,
     limparConta,
     remapear,

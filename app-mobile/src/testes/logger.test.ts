@@ -38,6 +38,10 @@ describe("redigir", () => {
       email: "a@b.co",
       mensagem: "texto privado de alguém",
       anotacao: "nota privada",
+      notes: "a anotação como viaja na fila",
+      notes_publica: true,
+      texto: "a anotação como desce de obras_notas",
+      resenha: "a resenha",
       capitulo: 112,
     }) as Record<string, unknown>;
 
@@ -46,6 +50,10 @@ describe("redigir", () => {
     expect(saida.email).toBe(REDIGIDO);
     expect(saida.mensagem).toBe(REDIGIDO);
     expect(saida.anotacao).toBe(REDIGIDO);
+    expect(saida.notes).toBe(REDIGIDO);
+    expect(saida.notes_publica).toBe(REDIGIDO);
+    expect(saida.texto).toBe(REDIGIDO);
+    expect(saida.resenha).toBe(REDIGIDO);
     expect(saida.capitulo).toBe(112);
   });
 

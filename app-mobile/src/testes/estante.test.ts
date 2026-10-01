@@ -683,6 +683,10 @@ describe("arquivadas, ordem de entrada e pasta", () => {
     releituras: [] as string[],
     finalizacoes: [] as string[],
     criadaEm: null,
+    resenha: null,
+    resenhaSpoiler: false,
+    nota: null,
+    notaPublica: false,
     atualizadaEm: 1_000,
     ...campos,
   });

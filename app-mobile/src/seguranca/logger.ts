@@ -1,7 +1,11 @@
 export const REDIGIDO = "[redigido]";
 
+// `notes` e `texto` entraram no Passo 9c (ADR 0029): a anotação privada
+// viaja na fila como `notes` (o nome que a web usa) e desce de
+// `obras_notas` como `texto`. Uma falha de sync que registrasse a operação
+// levaria o texto para o log (regra 7).
 const CHAVES_PROIBIDAS =
-  /(token|senha|password|authorization|apikey|api_key|anon|jwt|secret|refresh|access|email|e_mail|mensagem|conteudo|corpo|anotacao|resenha|nota_privada|bio)/i;
+  /(token|senha|password|authorization|apikey|api_key|anon|jwt|secret|refresh|access|email|e_mail|mensagem|conteudo|corpo|anotacao|resenha|nota_privada|notes|texto|bio)/i;
 
 const JWT = /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b/g;
 const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;

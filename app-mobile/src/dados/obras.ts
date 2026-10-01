@@ -1,4 +1,5 @@
 import { COLUNAS_DO_BANCO } from "@/dados/esquema";
+import { ehDuplicata } from "@/nucleo/fila-regras";
 import type { Funcoes } from "@/sync/enviar";
 
 export type Resposta<T> = { data: T | null; error: { code?: string; message?: string } | null };
@@ -16,6 +17,11 @@ export type Tabelas = {
   ): Promise<Resposta<Record<string, unknown>>>;
   atualizar(tabela: string, id: string, campos: Record<string, unknown>): Promise<Resposta<null>>;
   apagar(tabela: string, id: string): Promise<Resposta<null>>;
+  // ---------- a anotação mora em outra tabela (Passo 9c, ADR 0029) ----------
+  // `obras_notas` tem a chave em `obra_id`, e não em `id`: grava-se por
+  // upsert nessa chave, e apaga-se por ela.
+  gravar(tabela: string, linha: Record<string, unknown>, conflito: string): Promise<Resposta<null>>;
+  apagarPor(tabela: string, coluna: string, valor: string): Promise<Resposta<null>>;
   // ---------- o único caminho de LEITURA do servidor ----------
   // Colunas explícitas, nunca `*` — a regra 3 vale igual num select de
   // tabela própria: `*` hoje traz o que a tabela tem, e amanhã traz o que
@@ -42,12 +48,15 @@ export type Tabelas = {
   // estante com a estante dos outros. Cursor pelo `id` (imutável), como o
   // `lerPaginas` da web: atualizar o progresso durante a leitura não
   // desloca as páginas.
+  //
+  // A `chave` é a coluna do cursor: `id` nas obras, `obra_id` nas notas.
   pagina(
     tabela: string,
     colunas: string,
     userId: string,
     depoisDe: string | null,
-    limite: number
+    limite: number,
+    chave?: string
   ): Promise<Resposta<Record<string, unknown>[]>>;
 };
 
@@ -87,20 +96,71 @@ const donoDe = (dono: Dono): string => {
   return id;
 };
 
+// ---------- a anotação viaja dentro da obra ----------
+// Como na web (`estanteService.js`): na fila, a anotação são dois campos
+// da obra — `notes` e `notes_publica` —, e é aqui, na subida, que eles
+// saem da linha de `obras` (onde não são coluna) e vão para `obras_notas`.
+// Assim as regras da fila, portadas da web, valem para a anotação sem um
+// tipo de operação novo: a edição offline funde com as outras, e a de uma
+// obra ainda sem id sobe junto com o insert.
+export const NOTA = "notes";
+export const NOTA_PUBLICA = "notes_publica";
+
 export function funcoesDeSync(tabelas: Tabelas, dono: Dono): Funcoes {
+  // Texto vazio APAGA a linha: "sem anotação" é ausência, e a marca de
+  // publicar some junto. A marca só vale com texto, e vem sempre de quem
+  // pediu — nunca do que estava gravado (a regra do `salvarNota` da web).
+  async function salvarNota(obraId: string, userId: string, campos: Record<string, unknown>) {
+    const limpo = String(campos[NOTA] ?? "").trim();
+    if (!limpo) {
+      estourar(await tabelas.apagarPor("obras_notas", "obra_id", obraId));
+      return;
+    }
+    const linha = {
+      obra_id: obraId,
+      user_id: userId,
+      texto: limpo,
+      publica: campos[NOTA_PUBLICA] === true,
+      updated_at: new Date().toISOString(),
+    };
+    estourar(await tabelas.gravar("obras_notas", peneirar("obras_notas", linha), "obra_id"));
+  }
+
   return {
+    // ---------- o insert, e a anotação DEPOIS dele ----------
+    // `obras_notas` tem chave estrangeira para a obra: a nota só existe
+    // depois do insert. Se o insert passa e a nota falha, a operação volta
+    // para a fila — e na nova tentativa o insert dá 23505. Aqui dentro
+    // isso é "a obra já está lá": segue-se para a nota, em vez de dar a
+    // operação por concluída e perder o texto.
     async criar(obra, id) {
       const userId = donoDe(dono);
       const linha = { ...peneirar("obras", obra), user_id: userId, ...(id ? { id } : {}) };
       const r = await tabelas.inserir("obras", linha, "id");
-      estourar(r);
-      const criada = r.data as { id?: string } | null;
-      if (!criada?.id) throw new Error("o insert não devolveu id");
-      return { id: criada.id };
+      let criadaId: string;
+      if (r.error && id && ehDuplicata(r.error) && NOTA in obra) {
+        criadaId = id;
+      } else {
+        estourar(r);
+        const criada = r.data as { id?: string } | null;
+        if (!criada?.id) throw new Error("o insert não devolveu id");
+        criadaId = criada.id;
+      }
+      if (NOTA in obra) await salvarNota(criadaId, userId, obra);
+      return { id: criadaId };
     },
 
+    // Só a anotação mudou: a obra ainda é tocada (o gatilho carimba o
+    // `updated_at`), como na web — anotar sobe a obra em "Recentes".
     async atualizar(id, campos) {
-      estourar(await tabelas.atualizar("obras", id, peneirar("obras", campos)));
+      const daObra = peneirar("obras", campos);
+      const temNota = NOTA in campos;
+      if (Object.keys(daObra).length > 0 || temNota) {
+        const corpo =
+          Object.keys(daObra).length > 0 ? daObra : { updated_at: new Date().toISOString() };
+        estourar(await tabelas.atualizar("obras", id, corpo));
+      }
+      if (temNota) await salvarNota(id, donoDe(dono), campos);
     },
 
     async remover(id) {
@@ -162,6 +222,10 @@ type ClienteMinimo = {
       select(colunas: string): Selecao;
       then: PromiseLike<Resposta<null>>["then"];
     };
+    upsert(
+      linha: Record<string, unknown>,
+      opcoes: { onConflict: string }
+    ): PromiseLike<Resposta<null>>;
     update(campos: Record<string, unknown>): {
       eq(coluna: string, valor: string): PromiseLike<Resposta<null>>;
     };
@@ -187,6 +251,12 @@ export function tabelasDoSupabase(cliente: ClienteMinimo): Tabelas {
     async apagar(tabela, id) {
       return cliente.from(tabela).delete().eq("id", id);
     },
+    async gravar(tabela, linha, conflito) {
+      return cliente.from(tabela).upsert(linha, { onConflict: conflito });
+    },
+    async apagarPor(tabela, coluna, valor) {
+      return cliente.from(tabela).delete().eq(coluna, valor);
+    },
     async desde(tabela, colunas, coluna, valor) {
       return cliente.from(tabela).select(colunas).gte(coluna, valor).order(coluna, {
         ascending: false,
@@ -211,10 +281,10 @@ export function tabelasDoSupabase(cliente: ClienteMinimo): Tabelas {
       return { data: r.data?.[0] ?? null, error: r.error };
     },
     // `filter` pela mesma razão do `uma` logo acima.
-    async pagina(tabela, colunas, userId, depoisDe, limite) {
+    async pagina(tabela, colunas, userId, depoisDe, limite, chave = "id") {
       let consulta = cliente.from(tabela).select(colunas).filter("user_id", "eq", userId);
-      if (depoisDe) consulta = consulta.filter("id", "gt", depoisDe);
-      return consulta.order("id", { ascending: true }).limit(limite);
+      if (depoisDe) consulta = consulta.filter(chave, "gt", depoisDe);
+      return consulta.order(chave, { ascending: true }).limit(limite);
     },
   };
 }

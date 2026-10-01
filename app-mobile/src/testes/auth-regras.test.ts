@@ -1,4 +1,9 @@
-import { censurar, encontrarEmIdentidade, recusaDeIdentidade } from "@/nucleo/auth/identidade";
+import {
+  censurar,
+  encontrarEmIdentidade,
+  encontrarPalavrao,
+  recusaDeIdentidade,
+} from "@/nucleo/auth/identidade";
 import { mensagemDeAuth } from "@/nucleo/auth/mensagens";
 import { DICA_SENHA, MINIMO_SENHA, problemaNaSenha } from "@/nucleo/auth/senha";
 import vetores from "@/nucleo/vetores/auth.json";
@@ -90,6 +95,15 @@ describe("a moderação de identidade bate com a web", () => {
     expect(vetores.moderacao.raizes).toHaveLength(vetores.moderacao.quantasRaizes);
     expect(vetores.moderacao.quantasRaizes).toBeGreaterThanOrEqual(20);
   });
+
+  // O filtro do texto livre (a resenha): a web responde, o porte confere.
+  it.each(vetores.moderacao.palavrao.map((c) => [JSON.stringify(c.entrada), c] as const))(
+    "palavrão em texto livre: %s",
+    (_nome, caso) => {
+      expect(encontrarPalavrao(caso.entrada)).toBe(caso.encontrado);
+      expect(censurar(caso.encontrado)).toBe(caso.censurado);
+    }
+  );
 
   it.each(vetores.moderacao.identidade.map((c) => [JSON.stringify(c.entrada), c] as const))(
     "identidade %s",
