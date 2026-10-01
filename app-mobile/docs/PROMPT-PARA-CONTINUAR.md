@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.674
-testes em 55 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.798
+testes em 60 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -143,9 +143,13 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   (abrir, criar pelo detalhe), o selo de volume e temporada (só leitura) e
   a seleção múltipla com status, favoritar e arquivar em lote, pelas regras
   de fim, numa transação. **O teto de tamanho subiu no `orcamento.json`
-  (iOS 4.695.000, Android 5.962.000) e espera o dono.** **Falta do Passo
-  9:** Descobrir, `midia_id` e as novidades de capítulo (9e), editar a obra
-  por inteiro (volumes, temporada, capa, link), capa por
+  (iOS 4.695.000, Android 5.962.000) e espera o dono.**
+- **Passo 9e — feito em 01/10** (ADR 0031): a Descobrir (busca, Em alta,
+  Populares, a ficha da mídia), o botão que adiciona na Fila com o vínculo
+  ou leva à obra que já está na estante, o `midia_id` na estante e o
+  vínculo ao escolher uma sugestão na Nova obra. Cabe só no teto proposto.
+  **Falta do Passo 9:** as novidades de capítulo (9f), o "Para você" (9g),
+  editar a obra por inteiro (volumes, temporada, capa, link), capa por
   câmera/galeria/URL, compartilhamento nativo, importação (AniList, MAL,
   Trakt).
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
@@ -197,13 +201,14 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 9e: Descobrir, o vínculo com `midias` (`midia_id`) e as novidades
-de capítulo, fechando o bloco 9. Antes, o dono decide o teto de tamanho
-novo (ADR 0030): a folga voltou a ~100 KiB só se ele aceitar.
+O Passo 9f: as novidades de capítulo (a conferida diária da web, com o
+cache do catálogo e três fontes cruzadas, e a coluna `pub_status`). Antes,
+o dono decide o teto de tamanho novo (ADR 0030): o 9e já o usa, e a folga
+que sobra é de 65 KiB.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 1.674 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.798 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

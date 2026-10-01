@@ -7,11 +7,11 @@
   "medido_em": "2026-10-01",
   "medido_export_bytes": {
     "ios": {
-      "bundle": 3924002,
+      "bundle": 3961231,
       "assets": 666780
     },
     "android": {
-      "bundle": 4225212,
+      "bundle": 4262384,
       "assets": 1632938
     }
   },
@@ -21,6 +21,9 @@
     "A folga de ~104 KiB do Passo 15 foi gasta nas quatro partes do Passo 9, todas em JavaScript (os assets não mudaram um byte desde o Passo 15): 9a +26 KiB, 9b +35, 9c +16, 9d +27. Nenhuma dependência entrou.",
     "O teto novo repete a regra com que ele nasceu: o medido mais uns 100 KiB (iOS 104.218 bytes de folga, Android 103.850). É a ordem de três ou quatro passos como estes, e continua não cabendo uma dependência nativa média — essa ainda pede justificativa de peso (regra 10).",
     "O que NÃO foi feito para caber: nada. Cortar 782 bytes do 9d (a pasta na grade, por exemplo) só adiaria a mesma linha para o próximo passo, e o recorte foi o aprovado."
+  ],
+  "depois_do_passo_9e": [
+    "O Passo 9e (ADR 0031: a Descobrir e o vínculo com o catálogo) custou +36,4 KiB por plataforma, de novo só JavaScript: iOS 4.628.011 bytes, Android 5.895.322, medidos numa cópia limpa. Folga de 65 KiB nas duas, dentro do teto proposto no 9d — que continua esperando o dono. Com o teto antigo, o iOS passaria por 38.011 bytes."
   ],
   "por_que_o_teto_nasceu_assim": [
     "Medido no Passo 15 (ADR 0026) numa cópia limpa, com as variáveis de mentira do CI e as fontes já importadas peso a peso: iOS 4.483.416 bytes (3.727 KiB de bundle + 651 KiB de assets) e Android 5.750.616 (4.021 + 1.595).",
