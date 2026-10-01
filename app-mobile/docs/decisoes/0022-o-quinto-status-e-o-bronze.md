@@ -59,7 +59,10 @@ status; o `medalha3` não é medido como texto, e não precisa ser.
 
 A ordem é a da web: Lendo, Fila, Em pausa, **Dropado**, Finalizado.
 
-## A consequência que ainda não está paga
+## A consequência que ainda não estava paga
+
+*Paga em 01/10/2026 — ver ADR 0023: status desconhecido é lido como "lendo",
+aparece na aba Lendo e o valor cru é preservado.*
 
 `tokensDeStatus[obra.status].cor` quebra a tela com um status que o app não
 conhece. Hoje isso não acontece: o app **não baixa obras**, só sobe, então

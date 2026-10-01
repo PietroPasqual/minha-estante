@@ -1,12 +1,12 @@
 Assuma a continuação do app nativo do Estanty (iOS + Android), em
-`app-mobile/`. O trabalho está em andamento: 18 passos planejados — 4 feitos,
-8 parciais e 6 não tocados, contados da tabela de `PROMPT-QUE-FALTA.md` em
-30/09. Este prompt substitui o prompt mestre original para os passos que
+`app-mobile/`. O trabalho está em andamento: 18 passos planejados — 5 feitos,
+7 parciais e 6 não tocados, contados da tabela de `PROMPT-QUE-FALTA.md` em
+01/10. Este prompt substitui o prompt mestre original para os passos que
 faltam; o original está descrito em `app-mobile/docs/PROMPT-QUE-FALTA.md`.
 
 Branch de trabalho: `claude/estanty-native-master-prompt-1trv94` (o mesmo
 histórico também está em `ccr-d8d2df78-10bwtl`)
-Base: **o `main` foi fundido em 30/09, até `367b782`** — leia a seção 0 do
+Base: **o `main` foi fundido em 01/10, até `382fd5c`** — leia as seções 0 e 0.1 do
 `CONTINUAR-AQUI.md` antes de tudo.
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
@@ -100,8 +100,10 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 30/09: 1.014
-testes em 32 suítes.
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.105
+testes em 37 suítes. Quando mexer em sync, rode primeiro
+`src/testes/sync-do-app.test.ts`: é o único teste que monta o sincronizador do
+app contra um servidor que recusa o que o Postgres recusaria.
 
 Para provar que o código chegou ao bundle, `npx expo export --platform ios
 --platform android --clear` e procure marcadores no `.hbc` — **nas duas
@@ -113,12 +115,10 @@ marcador de menos de três caracteres**, que dá falso positivo num binário de
 
 Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 
-- **Fechar o Passo 7 — baixar obras. É o próximo.** O app só sobe:
-  `COLUNAS_DA_ESTANTE` está declarada e ninguém a usa, e quem já usa a web
-  abre o app com a estante vazia. Antes da primeira linha baixada: um status
-  desconhecido não pode quebrar o card (ADR 0022), e o 401 de relógio
-  atrasado — resolvido na web em `lib/sessaoRecusada.js` — precisa de
-  resposta no app.
+- **Passo 7 — fechado em 01/10** (ADR 0023): a estante desce, quatro defeitos
+  da subida consertados, status desconhecido tratado, renovação no 401
+  portada. Fica um risco anterior: `banco.transacao` não isola transações
+  concorrentes.
 - **Passo 10 — Ler:** sessão de leitura como recurso de sistema. Nenhum timer
   JS em segundo plano; instantes absolutos em SQLite e tempo sempre derivado.
   Portar `lib/sessaoLeitura.js` com os mesmos casos de teste. Live Activity no
@@ -175,15 +175,14 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-Fechar o Passo 7 (baixar obras): sem ele, a tela Ler de quem já usa a web
-nasce sem obra para escolher. Depois o Passo 10 (Ler) — o coração do produto
-no nativo e o que o Passo 8 precisa para ter card de sessão. Depois fechar o
-Passo 9, e então o CI, que teria pego o portão não reproduzível no primeiro
-commit.
+Passo 10 (Ler) — o coração do produto no nativo e o que o Passo 8 precisa
+para ter card de sessão; com a estante descendo, ele já tem obra para
+escolher. Depois fechar o Passo 9, e então o CI, que teria pego o portão não
+reproduzível no primeiro commit.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 1.014 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.105 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

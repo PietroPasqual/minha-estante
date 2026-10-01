@@ -48,7 +48,7 @@ dos meus commits **não** correspondem a eles.
 | 4 — contrato do backend | **feito** | — |
 | 5 — confiança e conformidade | **parcial** | ver seção própria abaixo |
 | 6 — autenticação | **feito** | @nick no cadastro ficou de fora (decisão registrada no ADR 0018) |
-| 7 — offline e sync | **parcial** | só sobe; **não baixa obras** (só `leituras` e a meta) — quem já usa a web vê a estante vazia. É o próximo passo |
+| 7 — offline e sync | **feito** (01/10, ADR 0023) | desce `obras`, `leituras` e a meta; as outras tabelas entram com as telas que as usam |
 | 8 — shell e Pilha | **parcial** | ver seção própria abaixo |
 | 9 — Estante, detalhe, catálogo | **parcial** | ver seção própria abaixo |
 | **10 — Ler** | **não feito** | tela com 28 linhas de esqueleto |
@@ -56,7 +56,7 @@ dos meus commits **não** correspondem a eles.
 | **12 — Perfil e configurações** | **não feito** | existe só "Conta" com sair e apagar |
 | **13 — Push e deep links** | **não feito** | `push_nativo` nem existe no banco |
 | **14 — Acessibilidade e desempenho** | **não feito** | rótulos e alvos foram cuidados por tela; **nada foi medido** |
-| 15 — testes e CI | **parcial** | 1.014 testes (30/09); **nenhum CI, nenhum E2E, nenhum teto de tamanho** |
+| 15 — testes e CI | **parcial** | 1.105 testes (01/10); **nenhum CI, nenhum E2E, nenhum teto de tamanho** |
 | 16 — lojas | **parcial** | ícones, splash, permissões e `eas.json` feitos; o resto não |
 | **17 — entrega e lançamento** | **não feito** | — |
 
@@ -211,7 +211,7 @@ Widgets e superfícies extras só com aprovação.
 - Relatório de tamanho do app por plataforma com teto, no mesmo espírito do `orcamento.json`.
 - Nenhum segredo em log. Números publicados só da execução atual.
 
-*Feito deste passo:* 1.014 testes em 32 suítes (30/09), lint, typecheck estrito e
+*Feito deste passo:* 1.105 testes em 37 suítes (01/10), lint, typecheck estrito e
 contratos de schema (o `sql-do-repo.ts`). **Nada de CI, E2E ou teto de
 tamanho.**
 
@@ -261,8 +261,7 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
 
 0. **Sincronizar com o `main`** — feito em 30/09 (seção 0 do
    `CONTINUAR-AQUI.md`). Repetir no começo de todo passo.
-1. **Fechar o Passo 7: baixar obras.** Sem ele a tela Ler de quem já usa a
-   web nasce sem obra para escolher.
+1. **Fechar o Passo 7: baixar obras** — feito em 01/10 (ADR 0023).
 2. **Passo 10 (Ler)** — é o coração do produto no nativo, é o que o Passo 8
    precisa para ter card de sessão, e não depende de nada do dono.
 3. **Fechar o Passo 9** — filtros, favoritos, grade e Descobrir. Muita coisa

@@ -11,7 +11,8 @@ dos passos não tocados. Leia os dois.
 
 Branch: `claude/estanty-native-master-prompt-1trv94` (o mesmo histórico
 também está em `ccr-d8d2df78-10bwtl`, o branch da sessão de 30/09)
-Base: **o `main` foi fundido em 30/09, até `367b782`** — ver a seção 0.
+Base: **o `main` foi fundido em 01/10, até `382fd5c`** — ver a seção 0.
+Último passo fechado: **Passo 7, a estante desce** (01/10) — ver a seção 0.1 e o ADR 0023.
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -48,11 +49,35 @@ git merge origin/main`, rode os geradores pelo comando do cabeçalho e o
 portão. A web andou ~9 commits por dia nesse período; cada passo sobre base
 velha aumenta a conta.
 
-**E o que a medição mostrou sobre o produto:** o app **nunca baixa obras**
-— só sobe (`COLUNAS_DA_ESTANTE` não tem quem a use). Quem já usa o Estanty
-na web abre o app e vê a estante vazia. Por isso o próximo passo é fechar o
-Passo 7 (baixar obras) antes do Passo 10 (Ler): a tela Ler começa por
-"escolher obra".
+**E o que a medição mostrou sobre o produto:** o app **nunca baixava
+obras** — só subia. Isso foi o Passo 7, fechado em 01/10 (seção 0.1).
+
+## 0.1 O Passo 7 (01/10): a estante desce, e a subida tinha quatro defeitos
+
+Detalhe no ADR 0023. Em uma linha cada:
+
+- **D1.** Toda leitura (+1) feita no app ia para a quarentena: o id não era
+  UUID e `leituras.id` é `uuid` no banco (22P02 = permanente).
+- **D2.** A obra criada no app ficava `tmp_` na estante depois de subir:
+  alterações seguintes adiadas para sempre, exclusão pulada.
+- **D3.** Um insert repetido duplicava a obra no servidor.
+- **D4.** O dono das operações era o da montagem do app: `""` numa
+  instalação nova, o da conta anterior depois de trocar.
+
+Os quatro passavam porque o dublê de servidor aceitava qualquer coisa.
+`src/testes/sync-do-app.test.ts` agora monta o sincronizador do app contra
+um servidor de mentira que recusa o que o Postgres e a RLS recusariam — é o
+teste a rodar primeiro quando mexer em sync.
+
+A descida (`recursos/estante/descer.ts`) roda na trava da subida, depois
+dela, espaçada em 5 min; a conciliação (`nucleo/conciliar.ts`) não pisa no
+que ainda não subiu. Status desconhecido cai em "lendo" sem perder o valor
+cru. A renovação no 401 de relógio atrasado foi portada da web, com 19
+cenários gerados.
+
+**O risco que ficou:** `banco.transacao` usa um contador global, e uma
+chamada concorrente entra na transação de outra em vez de esperar (ADR
+0023). Anterior a este passo; merece um passo próprio.
 
 ---
 
@@ -112,12 +137,11 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 30/09, depois da sincronização: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 61 arquivos de fonte em `src/` (sem teste), 32 suítes,
-**1.014 testes**, 22 ADRs, 9 vetores gerados com 9 geradores versionados.
+Medido em 01/10, ao fechar o Passo 7: 10 rotas de tela em `app/` (sem
+contar os `_layout`), 68 arquivos de fonte em `src/` (sem teste), 37 suítes,
+**1.105 testes**, 23 ADRs, 10 vetores gerados com 10 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest) verde **numa cópia limpa**.
-`expo export` gerava os dois bundles em 15/09 (iOS ~3,47 MiB, Android
-~3,75 MiB) — **não remedido depois da sincronização.**
+`expo export` gera os dois bundles: iOS 3.584 KiB, Android 3.872 KiB.
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -258,15 +282,9 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Baixar obras — fechar o Passo 7. É o próximo passo.** O app só sobe:
-  `COLUNAS_DA_ESTANTE` (`src/dados/obras.ts`) está declarada e ninguém a
-  usa. Quem já usa a web abre o app com a estante vazia. Duas condições
-  antes da primeira linha baixada: um status desconhecido não pode quebrar o
-  card (ADR 0022), e o 401 de relógio atrasado — que a web resolveu em
-  `lib/sessaoRecusada.js` depois do incidente de 24/09 — precisa ter
-  resposta no app, que cria o cliente em `src/dados/supabase.ts` sem ela.
 - **A tela "Ler"** (`app/(abas)/ler.tsx`) — esqueleto desde o Passo 4. É a
-  sessão de leitura com timer.
+  sessão de leitura com timer. **É o próximo passo (Passo 10):** com a
+  estante descendo, ela já tem obra para escolher.
 - **A tela "Descobrir"** (`app/(abas)/descobrir.tsx`) — idem.
 - **Vínculo com `midias`** (`obra.midia_id` via `vincular_midia()`). Hoje a
   obra tem capa e não tem ficha. **Ver o aviso da seção 3 antes.**
@@ -279,7 +297,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.014 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.105 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
