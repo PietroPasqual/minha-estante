@@ -11,9 +11,10 @@ dos passos não tocados. Leia os dois.
 
 Branch: `claude/estanty-native-master-prompt-1trv94` (o mesmo histórico
 também está em `ccr-d8d2df78-10bwtl`, o branch da sessão de 30/09)
-Base: **o `main` foi fundido em 01/10, até `08063f5`** — ver a seção 0.
-Últimos passos fechados: **Passo 7, a estante desce** (seção 0.1, ADR 0023) e
-**Passo 10, Ler** (seção 0.2, ADR 0024), os dois em 01/10.
+Base: **o `main` foi fundido em 01/10, até `02271cb`** — ver a seção 0.
+Últimos passos fechados, todos em 01/10: **Passo 7, a estante desce** (seção
+0.1, ADR 0023), **Passo 10, Ler** (seção 0.2, ADR 0024) e **Passo 8, a
+Pilha** (seção 0.3, ADR 0025).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -96,6 +97,16 @@ por `avisosDesligados` e remove-se o pacote.
 
 **Adiado:** Live Activity (iOS) e contagem viva na notificação (Android).
 
+## 0.3 O Passo 8 (01/10): a Pilha fecha
+
+Detalhe no ADR 0025. A Pilha ganhou o card da sessão ativa (um toque até o
+Ler, com o tempo derivado — é o aceite "voltar a ler em dois toques"), o
+primeiro uso, os últimos progressos (derivados das leituras, por obra e
+dia local) e as lombadas em carrossel. O botão central Ler já existia; o
+documento que dizia o contrário estava errado. As novidades de capítulo
+ficaram com o catálogo: sem a conferida da web portada, não há o que
+mostrar.
+
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -155,10 +166,10 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 ## 2. O que está de pé
 
 Medido em 01/10, ao fechar o Passo 7: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 76 arquivos de fonte em `src/` (sem teste), 40 suítes,
-**1.205 testes**, 24 ADRs, 11 vetores gerados com 11 geradores versionados.
+contar os `_layout`), 80 arquivos de fonte em `src/` (sem teste), 42 suítes,
+**1.228 testes**, 25 ADRs, 11 vetores gerados com 11 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest) verde **numa cópia limpa**.
-`expo export` gera os dois bundles: iOS 3.724 KiB, Android 4.020 KiB.
+`expo export` gera os dois bundles: iOS 3.736 KiB, Android 4.032 KiB.
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -299,8 +310,9 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Fechar o Passo 8 — é o próximo:** o card de sessão ativa na Pilha e o
-  botão central Ler dependiam do Passo 10, que agora existe.
+- **O CI (Passo 15) — recomendo como o próximo.** Pequeno, e protege tudo o que
+  vem: um workflow próprio rodando o `npm run conferir` numa cópia limpa
+  teria pego o portão que só era verde num container.
 - **A tela "Descobrir"** (`app/(abas)/descobrir.tsx`) — idem.
 - **Vínculo com `midias`** (`obra.midia_id` via `vincular_midia()`). Hoje a
   obra tem capa e não tem ficha. **Ver o aviso da seção 3 antes.**
@@ -313,7 +325,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.205 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.228 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

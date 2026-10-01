@@ -1,12 +1,12 @@
 Assuma a continuação do app nativo do Estanty (iOS + Android), em
-`app-mobile/`. O trabalho está em andamento: 18 passos planejados — 6 feitos
-(um deles, o 10, só no MVP), 7 parciais e 5 não tocados, contados da tabela
+`app-mobile/`. O trabalho está em andamento: 18 passos planejados — 7 feitos
+(um deles, o 10, só no MVP), 6 parciais e 5 não tocados, contados da tabela
 de `PROMPT-QUE-FALTA.md` em 01/10. Este prompt substitui o prompt mestre original para os passos que
 faltam; o original está descrito em `app-mobile/docs/PROMPT-QUE-FALTA.md`.
 
 Branch de trabalho: `claude/estanty-native-master-prompt-1trv94` (o mesmo
 histórico também está em `ccr-d8d2df78-10bwtl`)
-Base: **o `main` foi fundido em 01/10, até `08063f5`** — leia as seções 0, 0.1 e 0.2 do
+Base: **o `main` foi fundido em 01/10, até `02271cb`** — leia as seções 0 a 0.3 do
 `CONTINUAR-AQUI.md` antes de tudo.
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.205
-testes em 40 suítes. Quando mexer em sync, rode primeiro
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.228
+testes em 42 suítes. Quando mexer em sync, rode primeiro
 `src/testes/sync-do-app.test.ts`: é o único teste que monta o sincronizador do
 app contra um servidor que recusa o que o Postgres recusaria.
 
@@ -129,9 +129,9 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   spoiler, capa por câmera/galeria/URL validada, compartilhamento nativo,
   Descobrir, importação (AniList, MAL, Trakt) e desfazer. **E favoritos: a
   coluna existe, a estrela é desenhada, e não há como marcar em tela nenhuma.**
-- **Fechar o Passo 8:** card de sessão ativa (depende do 10), lombadas em
-  carrossel na Pilha, novidades de capítulo, últimos progressos, estado de
-  primeiro uso, botão central Ler.
+- **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
+  uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
+  ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
 - **Passo 11 — Social e mensagens.** Só depois do Passo 5 aprovado. Feed fora.
 - **Passo 12 — Perfil, dados e configurações.** Hoje existe só "Conta", com
   sair e apagar.
@@ -174,14 +174,14 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-Fechar o Passo 8: o card de sessão ativa na Pilha e o botão central Ler
-dependiam do Passo 10, que agora existe — e "voltar a ler em dois toques" é o
-aceite que o prompt dá para a Pilha. Depois fechar o Passo 9, e então o CI,
-que teria pego o portão não reproduzível no primeiro commit.
+O CI (Passo 15): um workflow próprio (`mobile.yml`) rodando o `npm run
+conferir` numa cópia limpa, sem mexer nos fluxos da web. É pequeno, e teria
+pego no primeiro commit o portão que só era verde num container. Depois
+fechar o Passo 9 — o maior que falta sem depender do dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 1.205 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.228 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

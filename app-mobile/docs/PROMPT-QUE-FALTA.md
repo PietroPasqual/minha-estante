@@ -49,14 +49,14 @@ dos meus commits **não** correspondem a eles.
 | 5 — confiança e conformidade | **parcial** | ver seção própria abaixo |
 | 6 — autenticação | **feito** | @nick no cadastro ficou de fora (decisão registrada no ADR 0018) |
 | 7 — offline e sync | **feito** (01/10, ADR 0023) | desce `obras`, `leituras` e a meta; as outras tabelas entram com as telas que as usam |
-| 8 — shell e Pilha | **parcial** | ver seção própria abaixo |
+| 8 — shell e Pilha | **feito** (01/10, ADR 0025) | novidades de capítulo ficaram com o catálogo (Passo 9) |
 | 9 — Estante, detalhe, catálogo | **parcial** | ver seção própria abaixo |
 | 10 — Ler | **feito no MVP** (01/10, ADR 0024) | Live Activity e contagem viva adiadas; Firebase pendente do dono; aceite só no aparelho |
 | **11 — Social e mensagens** | **não feito** | — |
 | **12 — Perfil e configurações** | **não feito** | existe só "Conta" com sair e apagar |
 | **13 — Push e deep links** | **não feito** | `push_nativo` nem existe no banco |
 | **14 — Acessibilidade e desempenho** | **não feito** | rótulos e alvos foram cuidados por tela; **nada foi medido** |
-| 15 — testes e CI | **parcial** | 1.205 testes (01/10); **nenhum CI, nenhum E2E, nenhum teto de tamanho** |
+| 15 — testes e CI | **parcial** | 1.228 testes (01/10); **nenhum CI, nenhum E2E, nenhum teto de tamanho** |
 | 16 — lojas | **parcial** | ícones, splash, permissões e `eas.json` feitos; o resto não |
 | **17 — entrega e lançamento** | **não feito** | — |
 
@@ -104,19 +104,18 @@ O prompt pede mais do que eu entreguei, e o meu relatório disse "feito".
 faixa de pendências); "em cima da mesa" com as três obras em andamento e
 `+1` direto.
 
-**Falta:**
-- **Card de sessão ativa** com tempo derivado dos instantes salvos — o
-  Passo 10 existe desde 01/10; falta ligá-lo à Pilha.
-- **Lombadas em carrossel acessível** na Pilha. Eu fiz lombadas, mas na
-  Estante, e em grade — não há carrossel.
-- **Novidades de capítulo/episódio** (avaliar se `lib/novidades.js` serve).
-- **Últimos progressos.**
-- **Estado de primeiro uso** ensinando a adicionar a primeira obra.
-- **Botão central Ler** na barra de abas. A barra tem quatro destinos com o
-  lugar do quinto reservado (ADR 0004); o `ler` é uma aba comum.
+**Fechado em 01/10 (ADR 0025):** card da sessão ativa com o tempo derivado,
+lombadas em carrossel, últimos progressos e primeiro uso. O **botão central
+Ler já existia** — esta seção dizia que "o `ler` é uma aba comum", e estava
+errada: a `BarraDeAbas` o desenha na coluna 3, como o ADR 0004 pede.
+
+**Novidades de capítulo:** avaliadas e deixadas para o catálogo. O
+`lib/novidades.js` só compara números; quem descobre o capítulo novo é a
+conferida da web, que o app não tem.
 
 **Aceite do prompt:** "abrir o app e voltar a ler leva no máximo dois
-toques." Não pode ser verificado: não há sessão de leitura.
+toques." Atendido em teste: a Pilha é a primeira tela, e o card da sessão é
+um toque até o Ler.
 
 ---
 
@@ -211,7 +210,7 @@ Widgets e superfícies extras só com aprovação.
 - Relatório de tamanho do app por plataforma com teto, no mesmo espírito do `orcamento.json`.
 - Nenhum segredo em log. Números publicados só da execução atual.
 
-*Feito deste passo:* 1.205 testes em 40 suítes (01/10), lint, typecheck estrito e
+*Feito deste passo:* 1.228 testes em 42 suítes (01/10), lint, typecheck estrito e
 contratos de schema (o `sql-do-repo.ts`). **Nada de CI, E2E ou teto de
 tamanho.**
 
@@ -263,11 +262,11 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
    `CONTINUAR-AQUI.md`). Repetir no começo de todo passo.
 1. **Fechar o Passo 7: baixar obras** — feito em 01/10 (ADR 0023).
 2. **Passo 10 (Ler)** — feito no MVP em 01/10 (ADR 0024).
-2b. **Fechar o Passo 8** — card de sessão ativa e botão central Ler.
-3. **Fechar o Passo 9** — filtros, favoritos, grade e Descobrir. Muita coisa
-   pequena sobre uma base que já existe e está testada.
-4. **Passo 15 (CI)** — antes de o repositório crescer mais. Teria pego o
-   portão que só era verde no container da sessão anterior.
+2b. **Fechar o Passo 8** — feito em 01/10 (ADR 0025).
+3. **Passo 15 (CI)** — o próximo: antes de o repositório crescer mais. Teria
+   pego o portão que só era verde no container da sessão anterior.
+4. **Fechar o Passo 9** — filtros, favoritos, grade, Descobrir e as
+   novidades de capítulo (a conferida da web).
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.
