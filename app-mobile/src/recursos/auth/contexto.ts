@@ -1,4 +1,6 @@
+import { local } from "@/dados/local";
 import { cofre, CHAVE_DA_SESSAO, obterCliente } from "@/dados/supabase";
+import { chaveDasPreferencias } from "@/nucleo/gostos";
 import { esquecerCacheDeBusca, obterCacheDeBusca } from "@/recursos/catalogo/contexto";
 import type {
   ClienteDeAuth,
@@ -7,6 +9,7 @@ import type {
   FaxinaDaConta,
 } from "@/recursos/auth/servico";
 import { obterRepositorio } from "@/recursos/estante/contexto";
+import { chaveDoDia } from "@/recursos/novidades/conferir";
 import { obterFila } from "@/sync/contexto";
 import { registrar } from "@/seguranca/logger";
 
@@ -56,6 +59,15 @@ export const faxinaDaConta = (): FaxinaDaConta => ({
       await (await obterFila()).limparConta(userId);
     } catch (erro) {
       registrar.erro("não deu para apagar a fila da conta", erro);
+    }
+    // As marcas da conta no aparelho: o que ela dispensou e escolheu na
+    // Descobrir (Passo 9g) e o dia da última conferida (Passo 9f).
+    for (const chave of [chaveDasPreferencias(userId), chaveDoDia(userId)]) {
+      try {
+        await local.apagar(chave);
+      } catch (erro) {
+        registrar.erro("não deu para apagar uma marca da conta", erro);
+      }
     }
   },
 });

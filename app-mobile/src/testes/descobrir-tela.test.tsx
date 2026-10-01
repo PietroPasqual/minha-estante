@@ -39,7 +39,21 @@ jest.mock("@/dados/useUserId", () => ({ useUserId: () => "ana" }));
 const mockRepo = { todas: jest.fn(), adicionar: jest.fn() };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
 let mockFonte: FonteDaDescoberta;
-jest.mock("@/recursos/descobrir/contexto", () => ({ fonteDaDescoberta: () => mockFonte }));
+// O "Para você" tem a tela dele (para-voce-tela.test.tsx); aqui, sem gosto
+// na estante, ele só convida — e não pergunta nada.
+jest.mock("@/recursos/descobrir/contexto", () => ({
+  fonteDaDescoberta: () => mockFonte,
+  fontesDoParaVoce: () => ({
+    idsDoAniList: async () => new Map(),
+    parecidasCom: async () => [],
+    popularesPorGenero: async () => [],
+    popularesPorGeneroTmdb: async () => [],
+    espera: () => 0,
+  }),
+}));
+jest.mock("@/dados/local", () => ({
+  local: { ler: async () => null, gravar: async () => {}, apagar: async () => {} },
+}));
 
 const comTema = (no: React.ReactElement) => render(<ProvedorDeTema>{no}</ProvedorDeTema>);
 
@@ -216,6 +230,7 @@ describe("a tela Descobrir", () => {
     return {
       rpc,
       midia: jest.fn(async () => ({ data: null, error: null })),
+      midias: jest.fn(async () => ({ data: [], error: null })),
       invocar: jest.fn(async () => ({ data: null, error: null })),
     } satisfies FonteDaDescoberta;
   };

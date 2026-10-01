@@ -5,6 +5,7 @@ import {
   TETO_POR_CHAMADA,
   emAlta,
   ficha,
+  fichaDaSugestao,
   notasDaComunidade,
   peneirarItens,
   populares,
@@ -36,6 +37,10 @@ function fonteDeMentira(respostas: Partial<Record<string, Resposta>> = {}) {
     midia: async (id, colunas) => {
       chamadas.push({ tipo: "midia", nome: id, args: colunas });
       return respostas.midia ?? ok(null);
+    },
+    midias: async (ids, colunas) => {
+      chamadas.push({ tipo: "midias", nome: ids.join(","), args: colunas });
+      return respostas.midias ?? ok([]);
     },
     invocar: async (nome, corpo) => {
       chamadas.push({ tipo: "invocar", nome, args: corpo });
@@ -306,5 +311,48 @@ describe("o midia_id na estante", () => {
     expect((await repo.porId(ANA, uuidDeTeste(950)))?.midiaId).toBe(M1);
     await repo.receberDoServidor(ANA, [doServidor({ midiaId: null, atualizadaEm: 2 })]);
     expect((await repo.porId(ANA, uuidDeTeste(950)))?.midiaId).toBeNull();
+  });
+});
+
+// ---------- a ficha de uma sugestão (Passo 9g, ADR 0033) ----------
+describe("a ficha que chega pronta com a sugestão", () => {
+  it("traz o que a sugestão sabe, e só valores que valem", () => {
+    expect(
+      fichaDaSugestao(
+        {
+          titulo: "Claymore",
+          capa: "https://c",
+          altTitles: ["クレイモア", 3],
+          sinopse: "Guerreiras.",
+          generos: ["Action", ""],
+          ano: 2001,
+          adulto: false,
+          total: 155,
+          pub: "finalizada",
+        },
+        "manga"
+      )
+    ).toEqual({
+      id: "",
+      tipo: "manga",
+      titulo: "Claymore",
+      titulo_alt: ["クレイモア"],
+      sinopse: "Guerreiras.",
+      capa_url: "https://c",
+      generos: ["Action"],
+      ano: 2001,
+      adulto: false,
+      total: 155,
+      pub: "finalizada",
+    });
+  });
+
+  it("total zero, ano zero, situação estranha e sinopse vazia viram ausência", () => {
+    const f = fichaDaSugestao(
+      { titulo: "X", capa: null, total: 0, ano: 0, pub: "talvez", sinopse: "", adulto: "sim" },
+      "anime"
+    );
+    expect([f.total, f.ano, f.pub, f.sinopse, f.adulto]).toEqual([null, null, null, null, false]);
+    expect(fichaDaSugestao({ titulo: "Y", capa: null, total: -3 }, "anime").total).toBeNull();
   });
 });

@@ -164,7 +164,7 @@ async function viaMangaDex(termo: string, ambiente: Ambiente): Promise<SugestaoC
   }
 }
 
-const CAMPOS_DA_SUGESTAO = `
+export const CAMPOS_DA_SUGESTAO = `
   id idMal status chapters episodes duration averageScore isAdult season seasonYear format
   title { english romaji native }
   synonyms description genres
@@ -322,7 +322,9 @@ export async function buscarSugestoes(
   const limpo = termo.trim();
   if (limpo.length < MINIMO_DE_LETRAS) return [];
 
-  const lista = await comCache(limpo, tipo, ambiente, () => naRede(limpo, tipo, ambiente));
+  const lista = await comCache(limpo, tipo, QUANTAS_SUGESTOES, ambiente, () =>
+    naRede(limpo, tipo, ambiente)
+  );
   return lista.filter((s) => s && s.adulto !== true);
 }
 
@@ -332,9 +334,13 @@ export async function buscarSugestoes(
 //
 // Falha do cache nunca impede uma busca: ler que estoura vira "não achei", e
 // gravar que estoura vira aviso no log. O pior caso é a busca de sempre.
-async function comCache(
+//
+// O "Para você" (Passo 9g) guarda aqui também, com um termo que ninguém
+// digita ("genero:r2:Fantasy:p1") e o limite dele: é a mesma porta da web.
+export async function comCache(
   termo: string,
   tipo: NomeDeTipo,
+  limite: number,
   ambiente: Ambiente,
   daRede: () => Promise<SugestaoComNota[]>
 ): Promise<SugestaoComNota[]> {
@@ -342,7 +348,7 @@ async function comCache(
   if (!cache) return daRede();
 
   try {
-    const guardada = await cache.ler(termo, tipo, QUANTAS_SUGESTOES);
+    const guardada = await cache.ler(termo, tipo, limite);
     if (guardada) return guardada;
   } catch (erro) {
     registrar.aviso("não deu para ler o cache de busca", erro);
@@ -350,7 +356,7 @@ async function comCache(
 
   const lista = await daRede();
   try {
-    await cache.gravar(termo, tipo, QUANTAS_SUGESTOES, lista);
+    await cache.gravar(termo, tipo, limite, lista);
   } catch (erro) {
     registrar.aviso("não deu para gravar o cache de busca", erro);
   }

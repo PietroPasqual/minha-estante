@@ -11,7 +11,7 @@ import { seloDaComunidade, type NotaDaComunidade } from "@/nucleo/comunidade";
 import { emPortugues } from "@/nucleo/generos";
 import { PUB } from "@/nucleo/publicacao";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
-import type { FichaDaMidia as Ficha, ItemDaDescoberta } from "@/recursos/descobrir/servico";
+import type { FichaDaMidia as Ficha } from "@/recursos/descobrir/servico";
 
 // ---------- a ficha de uma mídia (Passo 9e, ADR 0031) ----------
 // A `FichaMidia` da web: responde "o que é isso?" sem tirar a pessoa da
@@ -28,10 +28,20 @@ const NA_PREVIA = 320;
 export type EstadoDaFicha =
   { tipo: "carregando" } | { tipo: "falhou" } | { tipo: "pronta"; ficha: Ficha | null };
 
+// O mínimo para o primeiro quadro: o item de uma lista do banco OU uma
+// sugestão do catálogo (o "Para você", Passo 9g), que chega com a ficha
+// pronta e sem linha em `midias`.
+export type ItemDaFicha = { titulo: string; capa_url: string | null; tipo: string };
+
+// A nota de FORA (só o AniList a devolve), com a fonte escrita ao lado:
+// uma estrela órfã não diria de quem é.
+export type NotaExterna = { valor: number; fonte: string };
+
 export function FichaDaMidia({
   item,
   estado,
   nota,
+  notaExterna = null,
   minhaNota,
   naEstante,
   aoTentar,
@@ -39,9 +49,10 @@ export function FichaDaMidia({
   aoAbrirNaEstante,
   aoFechar,
 }: {
-  item: ItemDaDescoberta | null;
+  item: ItemDaFicha | null;
   estado: EstadoDaFicha;
   nota: NotaDaComunidade | null;
+  notaExterna?: NotaExterna | null;
   minhaNota: number | null;
   naEstante: boolean;
   aoTentar: () => void;
@@ -128,6 +139,12 @@ export function FichaDaMidia({
                 {/* Toda nota diz de onde veio: a dos outros e a sua não se
                     substituem, e um "★ 8" solto não diria qual é qual. */}
                 {daComunidade ? <Text style={textoMenor}>{daComunidade.descricao}</Text> : null}
+                {notaExterna && notaExterna.valor > 0 ? (
+                  <Text style={textoMenor}>
+                    Nota {fmtChap(Number(notaExterna.valor.toFixed(1)))} de 10 no{" "}
+                    {notaExterna.fonte}
+                  </Text>
+                ) : null}
                 {minhaNota !== null && minhaNota > 0 ? (
                   <Text style={textoMenor}>Sua nota: ★ {fmtChap(minhaNota)} de 10</Text>
                 ) : null}

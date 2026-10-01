@@ -8,6 +8,7 @@ import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
 import { FichaDaMidia, type EstadoDaFicha } from "@/componentes/FichaDaMidia";
 import { IconeBusca } from "@/componentes/Icones";
+import { ParaVoce, type Aviso } from "@/componentes/ParaVoce";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -15,23 +16,27 @@ import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import type { NotaDaComunidade } from "@/nucleo/comunidade";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { chaveDaMidia, indiceDaEstante, nomeDoTipo } from "@/nucleo/vinculo";
-import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
+import { fonteDaDescoberta, fontesDoParaVoce } from "@/recursos/descobrir/contexto";
+import type { Item } from "@/recursos/descobrir/paraVoce";
 import {
   emAlta,
   ficha,
+  fichaDaSugestao,
   notasDaComunidade,
   populares,
+  vincular,
   type ItemDaDescoberta,
 } from "@/recursos/descobrir/servico";
+import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { registrar } from "@/seguranca/logger";
 
-// ---------- a Descobrir (Passo 9e, ADR 0031) ----------
-// A aba "Em alta" da web, sem o "Para você" (fica para o 9g): a busca no
-// catálogo, o que está em alta nesta semana, as populares de sempre e a
-// ficha de cada mídia — com o mesmo botão em todo lugar, que adiciona na
-// Fila ou leva à obra que já está na estante.
+// ---------- a Descobrir (Passos 9e e 9g, ADRs 0031 e 0033) ----------
+// A aba "Em alta" da web: a busca no catálogo, o que está em alta nesta
+// semana, as recomendadas para você, as populares de sempre e a ficha de
+// cada mídia — com o mesmo botão em todo lugar, que adiciona na Fila ou leva
+// à obra que já está na estante.
 //
 // Cada lista responde por si: a semana carregando, vazia ou quebrada não
 // mexe na tira das populares, e vice-versa. A aba com metade do conteúdo
@@ -65,6 +70,35 @@ function useSecao(buscar: () => Promise<ItemDaDescoberta[]>) {
 const buscarEmAlta = () => emAlta(fonteDaDescoberta());
 const buscarPopulares = () => populares(fonteDaDescoberta());
 
+// O que se adiciona: a mídia de uma lista do banco (já vinculada) ou uma
+// sugestão do catálogo, que se vincula na hora (o `adicionarDoCatalogo` da
+// web).
+type ParaAdicionar = {
+  titulo: string;
+  capa_url: string | null;
+  tipo: string;
+  midia_id: string | null;
+  sugestao?: Item["sug"];
+};
+
+const daLista = (item: ItemDaDescoberta): ParaAdicionar => ({
+  titulo: item.titulo,
+  capa_url: item.capa_url,
+  tipo: item.tipo,
+  midia_id: item.midia_id,
+});
+const daSugestao = ({ sug, tipo }: Item): ParaAdicionar => ({
+  titulo: sug.titulo,
+  capa_url: sug.capa,
+  tipo,
+  midia_id: null,
+  sugestao: sug,
+});
+
+// A ficha aberta: de uma lista (consulta o banco) ou de uma sugestão (chega
+// pronta, com a nota do AniList).
+type Aberta = { de: "lista"; item: ItemDaDescoberta } | { de: "sugestao"; item: Item };
+
 export default function Descobrir() {
   const { cor } = useTema();
   const router = useRouter();
@@ -72,8 +106,11 @@ export default function Descobrir() {
   const semana = useSecao(buscarEmAlta);
   const sempre = useSecao(buscarPopulares);
   const [obras, setObras] = useState<Obra[]>([]);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [aberta, setAberta] = useState<ItemDaDescoberta | null>(null);
+  // A estante ainda não lida não é estante vazia (ver `useParaVoce`).
+  const [estanteLida, setEstanteLida] = useState(false);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [aberta, setAberta] = useState<Aberta | null>(null);
+  const fontes = useMemo(() => fontesDoParaVoce(), []);
   const [estadoDaFicha, setEstadoDaFicha] = useState<EstadoDaFicha>({ tipo: "carregando" });
   const [notas, setNotas] = useState<Record<string, NotaDaComunidade>>({});
   // A trava contra o toque dobrado mora aqui, por MÍDIA: dois toques
@@ -87,12 +124,21 @@ export default function Descobrir() {
     if (!userId) return [];
     const todas = await (await obterRepositorio()).todas(userId);
     setObras(todas);
+    setEstanteLida(true);
     return todas;
   }, [userId]);
-  useFocusEffect(
-    useCallback(() => {
-      lerEstante().catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
-    }, [lerEstante])
+  const releitura = useCallback(() => {
+    lerEstante().catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
+  }, [lerEstante]);
+  useFocusEffect(releitura);
+  // A descida da estante grava em segundo plano: quem acabou de entrar vê as
+  // recomendações refeitas quando as obras chegam.
+  useEffect(
+    () =>
+      ouvirEstante((dono) => {
+        if (dono === userId) releitura();
+      }),
+    [releitura, userId]
   );
 
   const indice = useMemo(() => indiceDaEstante(obras), [obras]);
@@ -115,8 +161,12 @@ export default function Descobrir() {
 
   const abrirFicha = (item: ItemDaDescoberta) => {
     void Haptics.selectionAsync();
-    setAberta(item);
+    setAberta({ de: "lista", item });
     void carregarFicha(item);
+  };
+  const abrirFichaDaSugestao = (item: Item) => {
+    void Haptics.selectionAsync();
+    setAberta({ de: "sugestao", item });
   };
 
   const abrirNaEstante = (obra: Obra) => {
@@ -126,33 +176,48 @@ export default function Descobrir() {
 
   // ---------- adicionar na Fila ----------
   // A obra nasce como na web: nome e capa da mídia, capítulo 0, status
-  // Fila, e o vínculo — que aqui já existe, porque as duas listas só trazem
-  // mídia do catálogo. A gravação é local e entra na fila de sync, então
-  // funciona sem rede.
-  const adicionar = async (item: ItemDaDescoberta) => {
+  // Fila, e o vínculo. As listas do banco já trazem o vínculo; a sugestão
+  // do "Para você" o busca agora (até oito segundos, e falhar não impede de
+  // salvar — vínculo é enfeite). A gravação é local e entra na fila de
+  // sync, então funciona sem rede.
+  const adicionar = async (midia: ParaAdicionar) => {
     if (!userId) return;
-    const chave = chaveDaMidia(item);
+    const chave = chaveDaMidia(midia);
     if (!chave || adicionando.current.has(chave)) return;
+    // A trava vem ANTES do vínculo: é a janela mais larga para um segundo
+    // toque.
     adicionando.current.add(chave);
+    const travas = [chave];
     try {
       // A estante pode ter mudado desde a última leitura: confere de novo.
-      if (indiceDaEstante(await lerEstante()).obraDe(item)) return;
+      if (indiceDaEstante(await lerEstante()).obraDe(midia)) return;
+      const midiaId =
+        midia.midia_id ??
+        (midia.sugestao ? await vincular(fonteDaDescoberta(), midia.sugestao, midia.tipo) : null);
+      if (midiaId && midiaId !== chave) {
+        // O id pode revelar uma obra já salva com outro nome, ou um toque
+        // em curso pela outra porta.
+        if (adicionando.current.has(midiaId)) return;
+        adicionando.current.add(midiaId);
+        travas.push(midiaId);
+        if (indiceDaEstante(await lerEstante()).obraDe({ ...midia, midia_id: midiaId })) return;
+      }
       const repo = await obterRepositorio();
       await repo.adicionar(userId, {
-        name: item.titulo,
-        tipo: nomeDoTipo(item.tipo),
+        name: midia.titulo,
+        tipo: nomeDoTipo(midia.tipo),
         status: "comecar",
-        coverUrl: item.capa_url,
-        midiaId: item.midia_id,
+        coverUrl: midia.capa_url,
+        midiaId,
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setAviso(`"${item.titulo}" entrou na Fila.`);
+      setAviso({ texto: `"${midia.titulo}" entrou na Fila.` });
       await lerEstante();
     } catch (erro) {
       registrar.erro("não foi possível adicionar da Descobrir", erro);
-      setAviso("Não foi possível adicionar a obra. Tente de novo.");
+      setAviso({ texto: "Não foi possível adicionar a obra. Tente de novo." });
     } finally {
-      adicionando.current.delete(chave);
+      for (const t of travas) adicionando.current.delete(t);
     }
   };
 
@@ -162,18 +227,30 @@ export default function Descobrir() {
       <BotaoQueroComecar
         titulo={item.titulo}
         naEstante={Boolean(obra)}
-        aoAdicionar={() => adicionar(item)}
+        aoAdicionar={() => adicionar(daLista(item))}
         aoAbrir={() => obra && abrirNaEstante(obra)}
       />
     );
   };
 
-  const obraDaFicha = aberta ? indice.obraDe(aberta) : null;
+  const obraDaFicha = !aberta
+    ? null
+    : aberta.de === "lista"
+      ? indice.obraDe(aberta.item)
+      : indice.obraDe({ titulo: aberta.item.sug.titulo, tipo: aberta.item.tipo });
   const textoMenor = { fontSize: tipografia.meta.tamanho, color: cor.muted } as const;
 
   return (
     <Tela titulo="Descobrir">
-      {aviso ? <AvisoComDesfazer texto={aviso} aoFechar={() => setAviso(null)} /> : null}
+      {aviso ? (
+        <AvisoComDesfazer
+          // a chave troca o aviso inteiro: um novo não herda o tempo do velho
+          key={aviso.texto}
+          texto={aviso.texto}
+          aoDesfazer={aviso.aoDesfazer}
+          aoFechar={() => setAviso(null)}
+        />
+      ) : null}
 
       {/* ---------- a busca vem primeiro ----------
           É a mesma do "Nova obra": procura no catálogo, e escolher uma
@@ -254,6 +331,23 @@ export default function Descobrir() {
         />
       )}
 
+      {/* ---------- "Para você" fica ENTRE as duas listas ----------
+          Depois da semana, que é o assunto do momento, e antes das
+          populares, que são a lista de sempre. A `key` é a conta: as
+          preferências são lidas na montagem. */}
+      {userId ? (
+        <ParaVoce
+          key={userId}
+          userId={userId}
+          obras={obras}
+          esperandoEstante={!estanteLida}
+          fontes={fontes}
+          aoAdicionar={(item) => adicionar(daSugestao(item))}
+          aoAbrirFicha={abrirFichaDaSugestao}
+          avisar={setAviso}
+        />
+      ) : null}
+
       {sempre.secao.estado === "pronta" && sempre.secao.itens.length === 0 ? null : (
         <>
           <TituloDeSecao>Populares de sempre</TituloDeSecao>
@@ -307,16 +401,39 @@ export default function Descobrir() {
         </>
       )}
 
-      {aberta ? (
+      {aberta?.de === "lista" ? (
         <FichaDaMidia
-          key={aberta.midia_id}
-          item={aberta}
+          key={aberta.item.midia_id}
+          item={aberta.item}
           estado={estadoDaFicha}
-          nota={notas[aberta.midia_id] ?? null}
+          nota={notas[aberta.item.midia_id] ?? null}
           minhaNota={obraDaFicha?.rating ?? null}
           naEstante={Boolean(obraDaFicha)}
-          aoTentar={() => void carregarFicha(aberta)}
-          aoAdicionar={() => adicionar(aberta)}
+          aoTentar={() => void carregarFicha(aberta.item)}
+          aoAdicionar={() => adicionar(daLista(aberta.item))}
+          aoAbrirNaEstante={() => obraDaFicha && abrirNaEstante(obraDaFicha)}
+          aoFechar={() => setAberta(null)}
+        />
+      ) : null}
+      {aberta?.de === "sugestao" ? (
+        <FichaDaMidia
+          key={`${aberta.item.tipo}:${aberta.item.sug.id}`}
+          item={{
+            titulo: aberta.item.sug.titulo,
+            capa_url: aberta.item.sug.capa,
+            tipo: aberta.item.tipo,
+          }}
+          estado={{ tipo: "pronta", ficha: fichaDaSugestao(aberta.item.sug, aberta.item.tipo) }}
+          nota={null}
+          notaExterna={
+            aberta.item.sug.nota && aberta.item.sug.nota > 0
+              ? { valor: aberta.item.sug.nota, fonte: "AniList" }
+              : null
+          }
+          minhaNota={obraDaFicha?.rating ?? null}
+          naEstante={Boolean(obraDaFicha)}
+          aoTentar={() => {}}
+          aoAdicionar={() => adicionar(daSugestao(aberta.item))}
           aoAbrirNaEstante={() => obraDaFicha && abrirNaEstante(obraDaFicha)}
           aoFechar={() => setAberta(null)}
         />

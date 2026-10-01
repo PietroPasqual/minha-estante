@@ -203,6 +203,9 @@ export const COLUNAS = {
   // `vezes_buscada` e `buscada_em` são manutenção do catálogo e não têm o
   // que fazer numa tela — o mesmo recorte do `CAMPOS_DA_FICHA` da web.
   midias: {
+    // O "Para você" (Passo 9g, ADR 0033) só precisa do id do AniList de
+    // cada obra vinculada: a pergunta "quem gostou desta" é feita lá.
+    vinculo: ["id", "ids_externos"],
     publicas: [
       "id",
       "tipo",
@@ -238,7 +241,7 @@ export const COLUNAS = {
   [T in Tabela]: Partial<Record<Escopo, readonly ColunaDe<T>[]>>;
 }>;
 
-export type Escopo = "proprias" | "deAmigo" | "publicas";
+export type Escopo = "proprias" | "deAmigo" | "publicas" | "vinculo";
 
 export type TabelaComColunas = keyof typeof COLUNAS;
 

@@ -21,6 +21,8 @@ export type Resposta = { data: unknown; error: { code?: string; message?: string
 export type FonteDaDescoberta = {
   rpc(nome: string, args: Record<string, unknown>): Promise<Resposta>;
   midia(id: string, colunas: string): Promise<Resposta>;
+  // várias linhas de `midias` de uma vez (o "Para você", Passo 9g)
+  midias(ids: readonly string[], colunas: string): Promise<Resposta>;
   invocar(nome: string, corpo: Record<string, unknown>): Promise<Resposta>;
 };
 
@@ -126,6 +128,42 @@ export async function ficha(fonte: FonteDaDescoberta, id: string): Promise<Ficha
     adulto: l.adulto === true,
     total: numero(l.total),
     pub: ehPublicacao(l.pub) ? l.pub : null,
+  };
+}
+
+// ---------- a ficha de uma SUGESTÃO do catálogo (Passo 9g, ADR 0033) ----------
+// O `midiaDaSugestao` da web: um resultado do AniList ou do TMDB não tem
+// linha em `midias`, e traz consigo sinopse, gêneros, ano e nota. Não há o
+// que perguntar ao banco — perguntar por um id que não existe daria "sem
+// descrição" para uma obra que tem uma à vista.
+export function fichaDaSugestao(
+  sug: {
+    titulo: string;
+    capa: string | null;
+    altTitles?: unknown;
+    sinopse?: unknown;
+    generos?: unknown;
+    ano?: unknown;
+    adulto?: unknown;
+    total?: unknown;
+    pub?: unknown;
+  },
+  tipo: string
+): FichaDaMidia {
+  const total = numero(sug.total);
+  const ano = numero(sug.ano);
+  return {
+    id: "",
+    tipo,
+    titulo: sug.titulo,
+    titulo_alt: textos(sug.altTitles),
+    sinopse: texto(sug.sinopse),
+    capa_url: sug.capa,
+    generos: textos(sug.generos),
+    ano: ano && ano > 0 ? ano : null,
+    adulto: sug.adulto === true,
+    total: total && total > 0 ? total : null,
+    pub: ehPublicacao(sug.pub) ? sug.pub : null,
   };
 }
 
