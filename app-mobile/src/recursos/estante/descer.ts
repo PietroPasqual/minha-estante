@@ -27,6 +27,12 @@ export function esquecerDescidas(): void {
   ultima.clear();
 }
 
+// ---------- a estante já desceu nesta sessão? (Passo 9i, ADR 0035) ----------
+// A prévia da importação compara a lista de fora com a estante DO
+// APARELHO. Antes da primeira descida, o que a pessoa tem na web ainda não
+// está aqui, e tudo pareceria novo — setecentas obras repetidas de uma vez.
+export const jaDesceu = (userId: string): boolean => ultima.has(userId);
+
 // Por conta, como a recarga: trocar de conta não herda a espera da outra.
 export function valeDescer(
   userId: string,

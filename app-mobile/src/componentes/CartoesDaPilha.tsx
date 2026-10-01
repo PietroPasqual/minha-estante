@@ -91,7 +91,13 @@ export function CartaoDaSessao({
 // ---------- o primeiro uso ensina o primeiro gesto ----------
 // Estante vazia e nenhuma sessão: a Pilha não tem o que mostrar, e "Nada
 // aberto agora" não diz o que fazer. Aqui ela diz, e leva até lá.
-export function PrimeiroUso({ aoAdicionar }: { aoAdicionar: () => void }) {
+export function PrimeiroUso({
+  aoAdicionar,
+  aoImportar,
+}: {
+  aoAdicionar: () => void;
+  aoImportar?: () => void;
+}) {
   const { cor } = useTema();
   return (
     <Sombra>
@@ -133,6 +139,20 @@ export function PrimeiroUso({ aoAdicionar }: { aoAdicionar: () => void }) {
             + Adicionar a primeira obra
           </Text>
         </Pressable>
+        {/* Quem já acompanha em outro site tem a lista pronta lá:
+            recadastrar à mão é o motivo mais comum de não voltar (o
+            onboarding da web oferece o mesmo). */}
+        {aoImportar ? (
+          <Pressable
+            onPress={aoImportar}
+            accessibilityRole="button"
+            style={{ minHeight: 44, justifyContent: "center", alignItems: "center" }}
+          >
+            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+              Trazer minha lista do AniList
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </Sombra>
   );

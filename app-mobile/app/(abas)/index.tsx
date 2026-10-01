@@ -248,7 +248,10 @@ export default function Pilha() {
       ) : null}
 
       {nenhumaObra === true && !sessao ? (
-        <PrimeiroUso aoAdicionar={() => router.push("/obra/nova")} />
+        <PrimeiroUso
+          aoAdicionar={() => router.push("/obra/nova")}
+          aoImportar={() => router.push("/importar")}
+        />
       ) : null}
 
       {resumo.semana ? <MetaDaSemana resumo={resumo} alvo={alvo} /> : null}

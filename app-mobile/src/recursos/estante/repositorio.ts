@@ -25,6 +25,7 @@ import {
   semCarimbo,
   statusTravado,
 } from "@/nucleo/releitura";
+import type { ObraImportada } from "@/nucleo/importar";
 import { aplicarConferida, type ResultadoDaFonte } from "@/nucleo/novidades";
 import { ehPublicacao, type Publicacao } from "@/nucleo/publicacao";
 import {
@@ -457,6 +458,99 @@ export function criarRepositorio(
     });
 
     return obra;
+  }
+
+  // ---------- importar uma lista de fora (Passo 9i, ADR 0035) ----------
+  // O `importarObras` da web, sem a rede no meio: cada obra entra no SQLite
+  // e na fila como um insert comum (com a anotação, quando há, no mesmo
+  // `notes` da Nova obra), e sobe quando a sincronização rodar.
+  //
+  // Em blocos, cada um numa transação: setecentas obras numa transação só
+  // seguraria o banco local o tempo todo, e uma de cada vez seriam
+  // setecentas idas ao disco. Uma obra que fere um limite do banco é
+  // contada como falha e fica de fora — sem levar as outras junto, e sem
+  // morrer depois na quarentena da fila.
+  //
+  // A capa que não é https não derruba a obra: a obra entra sem capa.
+  const BLOCO_DA_IMPORTACAO = 50;
+
+  async function importar(
+    userId: string,
+    obras: readonly ObraImportada[],
+    aoAndar?: (feitas: number, total: number) => void
+  ): Promise<{ criadas: number; falhas: number }> {
+    let criadas = 0;
+    let falhas = 0;
+    for (let i = 0; i < obras.length; i += BLOCO_DA_IMPORTACAO) {
+      const parte = obras.slice(i, i + BLOCO_DA_IMPORTACAO);
+      const validas = parte.filter((o) => {
+        const recusa =
+          conferirNome(o.name) ??
+          conferirCapitulo(o.chapter) ??
+          (o.lastChapter === null ? null : conferirCapitulo(o.lastChapter, "capituloFinal")) ??
+          conferirTags(o.tags) ??
+          (o.rating === undefined ? null : conferirNota(o.rating));
+        return !recusa && NOMES_DE_TIPO.includes(o.tipo);
+      });
+      falhas += parte.length - validas.length;
+      try {
+        await comFila(async () => {
+          for (const o of validas) {
+            const tmp = `${PREFIXO_TEMPORARIO}${gerarId()}`;
+            const momento = agora();
+            const capa = o.coverUrl && !conferirCapa(o.coverUrl) ? o.coverUrl : null;
+            const pub = o.pubStatus && ehPublicacao(o.pubStatus) ? o.pubStatus : null;
+            const nota = o.nota?.trim() || null;
+            await banco.executar(
+              `insert into obras
+                 (id, user_id, name, chapter, last_chapter, status, tipo, tags, cover_url,
+                  rating, pub_status, nota, created_at, updated_at)
+               values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [
+                tmp,
+                userId,
+                o.name.trim(),
+                o.chapter,
+                o.lastChapter,
+                o.status,
+                o.tipo,
+                JSON.stringify(o.tags),
+                capa,
+                o.rating ?? null,
+                pub,
+                nota,
+                new Date(momento).toISOString(),
+                momento,
+              ]
+            );
+            await fila.enfileirar(userId, {
+              tipo: "insert",
+              tmp,
+              campos: {
+                name: o.name.trim(),
+                chapter: o.chapter,
+                last_chapter: o.lastChapter,
+                status: o.status,
+                tipo: o.tipo,
+                tags: o.tags,
+                cover_url: capa,
+                ...(o.rating !== undefined ? { rating: o.rating } : {}),
+                ...(pub ? { pub_status: pub } : {}),
+                // a anotação PRIVADA vai para `obras_notas` na subida
+                ...(nota ? { notes: nota, notes_publica: false } : {}),
+              },
+            });
+          }
+        });
+        criadas += validas.length;
+      } catch {
+        // O bloco inteiro voltou atrás (transação): conta como falha, e o
+        // resto da lista segue.
+        falhas += validas.length;
+      }
+      aoAndar?.(Math.min(i + BLOCO_DA_IMPORTACAO, obras.length), obras.length);
+    }
+    return { criadas, falhas };
   }
 
   // ---------- uma mudança vira um plano, e o plano vira gravação ----------
@@ -1198,6 +1292,7 @@ export function criarRepositorio(
     listar,
     porId,
     adicionar,
+    importar,
     mudarCampos,
     mudarEmLote,
     arquivarEmLote,

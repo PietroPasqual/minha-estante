@@ -107,6 +107,28 @@ export default function Conta() {
         </Pressable>
       ) : null}
 
+      {/* ---------- importar (Passo 9i, ADR 0035) ----------
+          O lugar da web é "Seus dados", no perfil; aqui, a Conta. */}
+      <TituloDeSecao>Seus dados</TituloDeSecao>
+      <Pressable
+        onPress={() => router.push("/importar")}
+        accessibilityRole="button"
+        accessibilityHint="Traz a sua lista do AniList, com prévia antes de salvar"
+        style={{
+          minHeight: 48,
+          justifyContent: "center",
+          paddingHorizontal: espaco.padrao,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pilula,
+          backgroundColor: cor.surface,
+        }}
+      >
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          Importar lista do AniList
+        </Text>
+      </Pressable>
+
       <TituloDeSecao>Sair</TituloDeSecao>
       <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
         Sair apaga a sessão deste aparelho. A sua estante, o histórico de leitura e o que ainda não
