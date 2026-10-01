@@ -1,7 +1,7 @@
 {
   "teto_export_bytes": {
-    "ios": 4695000,
-    "android": 5962000
+    "ios": 4890000,
+    "android": 6157000
   },
   "regua": "bundle Hermes (.hbc) + assets de cada plataforma, em bytes crus, como o `expo export` os grava — ver scripts/orcamento.js",
   "medido_em": "2026-10-01",
@@ -24,6 +24,11 @@
   ],
   "depois_do_passo_9e": [
     "O Passo 9e (ADR 0031: a Descobrir e o vínculo com o catálogo) custou +36,4 KiB por plataforma, de novo só JavaScript: iOS 4.628.011 bytes, Android 5.895.322, medidos numa cópia limpa. Folga de 65 KiB nas duas, dentro do teto proposto no 9d — que continua esperando o dono. Com o teto antigo, o iOS passaria por 38.011 bytes."
+  ],
+  "por_que_subiu_de_novo_no_passo_9f": [
+    "O dono aceitou em 01/10 o teto proposto no 9d e pediu folga para o que vem. A conta: as cinco partes do Passo 9 custaram 26, 35, 16, 27 e 36 KiB (média de 28 KiB por passo com tela), e ainda faltam umas oito peças desse tamanho até a próxima revisão (9f, 9g, editar a obra por inteiro, Perfil e as telas do Social).",
+    "O teto novo é o medido depois do 9e mais 256 KiB, arredondado para baixo: iOS 4.628.011 + 262.144 → 4.890.000; Android 5.895.322 + 262.144 → 6.157.000.",
+    "O que ele continua pegando: o defeito que o fez nascer (1.753 KiB de fontes sobrando por plataforma, Passo 15) e qualquer dependência pesada que passe sem ninguém ver. Dependência nova continua pedindo justificativa de peso pela regra 10, com ou sem folga."
   ],
   "por_que_o_teto_nasceu_assim": [
     "Medido no Passo 15 (ADR 0026) numa cópia limpa, com as variáveis de mentira do CI e as fontes já importadas peso a peso: iOS 4.483.416 bytes (3.727 KiB de bundle + 651 KiB de assets) e Android 5.750.616 (4.021 + 1.595).",

@@ -142,12 +142,13 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 9d — feito em 01/10** (ADR 0030): pastas na lista e na grade
   (abrir, criar pelo detalhe), o selo de volume e temporada (só leitura) e
   a seleção múltipla com status, favoritar e arquivar em lote, pelas regras
-  de fim, numa transação. **O teto de tamanho subiu no `orcamento.json`
-  (iOS 4.695.000, Android 5.962.000) e espera o dono.**
+  de fim, numa transação. **O teto de tamanho subiu no `orcamento.json`,
+  e o dono aceitou em 01/10 pedindo folga para o que vem: hoje é o medido
+  depois do 9e mais 256 KiB (iOS 4.890.000, Android 6.157.000).**
 - **Passo 9e — feito em 01/10** (ADR 0031): a Descobrir (busca, Em alta,
   Populares, a ficha da mídia), o botão que adiciona na Fila com o vínculo
   ou leva à obra que já está na estante, o `midia_id` na estante e o
-  vínculo ao escolher uma sugestão na Nova obra. Cabe só no teto proposto.
+  vínculo ao escolher uma sugestão na Nova obra. Cabe no teto aceito.
   **Falta do Passo 9:** as novidades de capítulo (9f), o "Para você" (9g),
   editar a obra por inteiro (volumes, temporada, capa, link), capa por
   câmera/galeria/URL, compartilhamento nativo, importação (AniList, MAL,
@@ -202,9 +203,8 @@ sonda de RLS.
 ## O que recomendo fazer primeiro
 
 O Passo 9f: as novidades de capítulo (a conferida diária da web, com o
-cache do catálogo e três fontes cruzadas, e a coluna `pub_status`). Antes,
-o dono decide o teto de tamanho novo (ADR 0030): o 9e já o usa, e a folga
-que sobra é de 65 KiB.
+cache do catálogo e três fontes cruzadas, e a coluna `pub_status`). O teto já
+foi aceito e tem folga de ~256 KiB para os passos que vêm.
 
 ## Um item que nunca saiu de "não atendido"
 

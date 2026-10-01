@@ -196,10 +196,11 @@ em 15 contas, 10 com temporada. Achado: a web estoura com uma pasta
 chamada "constructor" (objeto literal); zero casos em produção; o app usa
 um Map.
 
-**O teto de tamanho subiu, e é decisão do dono:** o 9d custou +27,3 KiB e
-o iOS passou do teto por 782 bytes. A proposta, já no `orcamento.json`
-com o motivo medido: iOS 4.695.000, Android 5.962.000 (o medido mais uns
-100 KiB, a regra com que o teto nasceu). Rollback: reverter essa linha.
+**O teto de tamanho subiu:** o 9d custou +27,3 KiB e o iOS passou do teto
+por 782 bytes. A proposta (iOS 4.695.000, Android 5.962.000) foi aceita
+pelo dono em 01/10, que pediu folga para o que vem — no início do 9f o
+teto foi para o medido depois do 9e mais 256 KiB (iOS 4.890.000, Android
+6.157.000), com a conta no `orcamento.json`.
 
 
 ## 0.9 O Passo 9e (01/10): a Descobrir e o vínculo com o catálogo
@@ -218,8 +219,7 @@ pessoas ativas em 7 dias); 17 populares elegíveis.
 
 **O 9e foi partido:** as novidades de capítulo viram o 9f (a conferida
 diária, com três fontes cruzadas e `pub_status`) e o "Para você" o 9g.
-**Custou +36,4 KiB e só cabe no teto proposto no 9d**, que ainda espera o
-dono.
+**Custou +36,4 KiB**, dentro do teto que o dono aceitou.
 ---
 
 ## 1. O modo de trabalho (não é opcional)

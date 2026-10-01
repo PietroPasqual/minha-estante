@@ -277,8 +277,8 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
 4. **Passo 9** — o 9a (Estante) e o 9b (fim e recomeço) foram feitos em
    01/10 (ADR 0027 e 0028), o 9c (anotação e resenha) e o 9d (pastas,
    volumes, seleção múltipla) também (ADR 0029 e 0030). O 9d subiu o teto
-   de tamanho, e isso espera o dono. O 9e (a Descobrir e o vínculo, ADR
-   0031) foi feito e já usa esse teto. O próximo é o 9f (as novidades de
+   de tamanho, e o dono aceitou pedindo folga (hoje, o medido depois do 9e
+   mais 256 KiB). O 9e (a Descobrir e o vínculo, ADR 0031) foi feito. O próximo é o 9f (as novidades de
    capítulo); depois o 9g ("Para você").
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e

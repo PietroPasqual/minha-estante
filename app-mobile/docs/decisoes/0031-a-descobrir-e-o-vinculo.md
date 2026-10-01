@@ -1,7 +1,7 @@
 # 0031 — A Descobrir e o vínculo com o catálogo
 
 Data: 2026-10-01
-Situação: aceita (cabe só no teto de tamanho proposto no ADR 0030, que espera o dono)
+Situação: aceita. O teto proposto no ADR 0030, de que este passo dependia, foi aceito pelo dono em 01/10 (e subiu de novo no 9f).
 Contexto do passo: Passo 9e do prompt mestre
 
 ## O que a produção disse (contagens agregadas, 01/10)

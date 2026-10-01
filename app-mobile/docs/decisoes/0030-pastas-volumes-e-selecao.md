@@ -1,7 +1,7 @@
 # 0030 — Pastas, volumes e seleção múltipla
 
 Data: 2026-10-01
-Situação: aceita (o teto de tamanho novo espera o dono — ver "Custo")
+Situação: aceita. O teto proposto em "Custo" foi aceito pelo dono em 01/10, que pediu folga para o que vem: ele subiu de novo no início do 9f (ver `orcamento.json`).
 Contexto do passo: Passo 9d do prompt mestre
 
 ## O que a produção disse (contagens agregadas, 01/10)
