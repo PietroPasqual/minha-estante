@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 2.301
-testes em 76 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 2.381
+testes em 80 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -163,9 +163,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   link, capa por endereço, capítulos, situação, temporada, mapa de volumes,
   tags e pasta), com "Buscar total e capa", "Buscar volumes" e "Vincular ao
   catálogo". O link mora no aparelho e só abre se for endereço.
-  **Falta do Passo 9:** capa por câmera ou galeria (dependência nova,
-  decisão do dono), compartilhamento nativo, importação (AniList, MAL,
-  Trakt).
+- **Passo 9i — feito em 01/10** (ADR 0035): importar a lista pública do
+  AniList pelo @, com prévia (novas marcadas, as que já estão na estante à
+  parte), gravação em blocos pela fila e resumo. O nome vale junto do tipo.
+  **Falta do Passo 9:** capa por câmera ou galeria e o MyAnimeList na
+  importação (dependências novas, decisão do dono), compartilhamento
+  nativo.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -215,12 +218,12 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 9i: a importação de AniList, MAL e Trakt com prévia, fechando o
-Passo 9. O teto tem 126 KiB de folga.
+O Passo 9j: o compartilhamento nativo (a folha do sistema, sem dependência
+nova). O teto tem 96 KiB de folga e precisa de nova conta antes do Passo 11.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 2.301 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 2.381 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

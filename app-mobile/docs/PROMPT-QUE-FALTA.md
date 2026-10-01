@@ -50,7 +50,7 @@ dos meus commits **não** correspondem a eles.
 | 6 — autenticação | **feito** | @nick no cadastro ficou de fora (decisão registrada no ADR 0018) |
 | 7 — offline e sync | **feito** (01/10, ADR 0023) | desce `obras`, `leituras` e a meta; as outras tabelas entram com as telas que as usam |
 | 8 — shell e Pilha | **feito** (01/10, ADR 0025) | novidades de capítulo ficaram com o catálogo (Passo 9) |
-| 9 — Estante, detalhe, catálogo | **parcial** (9a a 9h feitos em 01/10, ADR 0027 a 0034) | ver seção própria abaixo |
+| 9 — Estante, detalhe, catálogo | **parcial** (9a a 9i feitos em 01/10, ADR 0027 a 0035) | ver seção própria abaixo |
 | 10 — Ler | **feito no MVP** (01/10, ADR 0024) | Live Activity e contagem viva adiadas; Firebase pendente do dono; aceite só no aparelho |
 | **11 — Social e mensagens** | **não feito** | — |
 | **12 — Perfil e configurações** | **não feito** | existe só "Conta" com sair e apagar |
@@ -151,7 +151,9 @@ favoritar, arquivar em lote, pelas regras de fim, numa transação).
   O bloco entrou no 9g; Em alta, Populares, a ficha e o vínculo, no 9e.
 - **O aviso do sistema de capítulo novo** (Passo 13, decisão do dono). A
   conferida e o selo entraram no 9f (ADR 0032).
-- **Importação** de AniList, MAL e Trakt com prévia.
+- **O MyAnimeList e o Trakt na importação.** O AniList, com prévia, entrou
+  no 9i (ADR 0035); o MAL pede duas dependências novas (decisão do dono), e
+  o Trakt nem a web oferece (sem chave).
 - **Desfazer** em ações seguras.
 
 ---
@@ -281,8 +283,8 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
    de tamanho, e o dono aceitou pedindo folga (hoje, o medido depois do 9e
    mais 256 KiB). O 9e (a Descobrir e o vínculo, ADR 0031), o 9f (as novidades de
    capítulo, ADR 0032), o 9g (o "Para você", ADR 0033) e o 9h (editar a
-   obra por inteiro, ADR 0034) foram feitos. O próximo recomendado é o 9i
-   (a importação com prévia).
+   obra por inteiro, ADR 0034) e o 9i (importar do AniList, ADR 0035) foram
+   feitos. O próximo recomendado é o 9j (compartilhamento nativo).
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.

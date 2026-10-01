@@ -7,11 +7,11 @@
   "medido_em": "2026-10-01",
   "medido_export_bytes": {
     "ios": {
-      "bundle": 4094129,
+      "bundle": 4124093,
       "assets": 666780
     },
     "android": {
-      "bundle": 4395284,
+      "bundle": 4425276,
       "assets": 1632938
     }
   },
@@ -32,6 +32,9 @@
   ],
   "depois_do_passo_9f": [
     "O Passo 9f (ADR 0032: as novidades de capítulo) custou +29,6 KiB por plataforma, só JavaScript: iOS 4.658.294 bytes, Android 5.925.618, medidos numa cópia limpa. Folga de 226 KiB nas duas."
+  ],
+  "depois_do_passo_9i": [
+    "O Passo 9i (ADR 0035: importar a lista do AniList) custou +29,3 KiB por plataforma (iOS +29.964 bytes, Android +29.992), só JavaScript: iOS 4.790.873 bytes, Android 6.058.214, medidos numa cópia limpa. Folga de 97 KiB no iOS e 96 KiB no Android — ao ritmo dos últimos passos, dois ou três de tela."
   ],
   "depois_do_passo_9h": [
     "O Passo 9h (ADR 0034: editar a obra por inteiro) custou +43,2 KiB no iOS (+44.261 bytes) e +43,3 KiB no Android (+44.307), só JavaScript: iOS 4.760.909 bytes, Android 6.028.222, medidos numa cópia limpa. Folga de 126 KiB nas duas."
