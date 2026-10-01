@@ -1,28 +1,372 @@
-import { Text } from "react-native";
+import * as Haptics from "expo-haptics";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Alert, Pressable, Text, View } from "react-native";
 
+import { Botao, PainelDoCronometro, Preferencia } from "@/componentes/Cronometro";
 import { Sombra } from "@/componentes/Sombra";
-import { Tela } from "@/componentes/Tela";
+import { Tela, TituloDeSecao } from "@/componentes/Tela";
+import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
-import { espaco, familias } from "@/design/tokens";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { fmtChap, tipoDe } from "@/nucleo/tipos";
+import { obterRepositorio } from "@/recursos/estante/contexto";
+import type { Obra } from "@/recursos/estante/repositorio";
+import { useSessaoLeitura } from "@/recursos/sessao/useSessaoLeitura";
+import { registrar } from "@/seguranca/logger";
+
+// ---------- Ler: a sessão de leitura no nativo ----------
+// O que a "janelinha" PiP tentava fazer na web. A regra é a da web, portada
+// e conferida contra ela (nucleo/sessaoLeitura.ts); o tempo é derivado de
+// instantes gravados no SQLite, e quem avisa o fim com a tela bloqueada é
+// uma notificação local agendada (ver recursos/sessao/). ADR 0024.
+const ROTULO_DO_ESTADO = {
+  lendo: "Lendo",
+  pausado: "Sessão pausada",
+  intervalo: "Em pausa",
+} as const;
 
 export default function Ler() {
   const { cor } = useTema();
+  const userId = useUserId();
+  const s = useSessaoLeitura(userId);
+  const sessao = s.maquina.sessao;
+  const [mesa, setMesa] = useState<Obra[]>([]);
+  const [escolhendo, setEscolhendo] = useState(false);
+  const [nestaSessao, setNestaSessao] = useState(0);
+
+  const carregarMesa = useCallback(async () => {
+    if (!userId) return;
+    const repo = await obterRepositorio();
+    setMesa((await repo.listar(userId, { status: "lendo" })).slice(0, 12));
+  }, [userId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void carregarMesa().catch((erro) => registrar.erro("não foi possível ler a mesa", erro));
+    }, [carregarMesa])
+  );
+
+  // ---------- "nesta sessão" é derivado, e não um contador ----------
+  // As leituras que o `+1` grava já têm carimbo. Somar as desta obra desde
+  // que a sessão começou é o progresso da sessão — sem um número a mais
+  // para guardar, e sem divergir do que a meta da semana conta.
+  const obraId = s.obra?.id ?? null;
+  const criadaEm = sessao?.criadaEm ?? null;
+  const capitulo = s.obra?.chapter ?? null;
+  useEffect(() => {
+    if (!userId || !obraId || criadaEm === null) {
+      setNestaSessao(0);
+      return;
+    }
+    void (async () => {
+      const repo = await obterRepositorio();
+      // Instante contra instante: as leituras que descem do servidor vêm
+      // como "+00:00" e as gravadas aqui como "Z", e comparar o TEXTO das
+      // duas erraria na fronteira.
+      const linhas = await repo.leituras.todasDaObra(userId, obraId);
+      setNestaSessao(
+        linhas.filter((l) => Date.parse(l.created_at) >= criadaEm).reduce((t, l) => t + l.delta, 0)
+      );
+    })().catch((erro) => registrar.erro("não foi possível somar a sessão", erro));
+  }, [userId, obraId, criadaEm, capitulo]);
+
+  const avancar = async (quanto: number) => {
+    if (!userId || !s.obra) return;
+    void Haptics.selectionAsync();
+    try {
+      const repo = await obterRepositorio();
+      await repo.avancar(userId, s.obra.id, quanto);
+      await s.recarregarObra();
+    } catch (erro) {
+      registrar.erro("não foi possível registrar o progresso", erro);
+    }
+  };
+
+  const escolher = (obra: Obra) => {
+    setEscolhendo(false);
+    void s.despachar(
+      sessao ? { tipo: "definirObraDaSessao", obra } : { tipo: "iniciarSessaoLeitura", obra }
+    );
+  };
+
+  const encerrar = () => {
+    const unidade = s.obra ? tipoDe(s.obra).unidade : "cap.";
+    Alert.alert(
+      "Encerrar a sessão?",
+      nestaSessao > 0
+        ? `Nesta sessão: +${fmtChap(nestaSessao)} ${unidade}. O progresso já está salvo.`
+        : "O cronômetro para e a sessão sai do aparelho.",
+      [
+        { text: "Continuar lendo", style: "cancel" },
+        {
+          text: "Encerrar",
+          style: "destructive",
+          onPress: () => void s.despachar({ tipo: "encerrarSessaoLeitura" }),
+        },
+      ]
+    );
+  };
+
+  const iniciar =
+    (tipo: "iniciarLimiteLeitura" | "iniciarCronometroPausa") => async (minutos: number | string) =>
+      (await s.despachar({ tipo, minutos }))?.retorno === true;
 
   return (
     <Tela titulo="Ler">
-      <Sombra>
-        <Text
+      {s.aviso ? (
+        <Pressable
+          onPress={s.limparAviso}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+          accessibilityHint="Toque para dispensar"
           style={{
-            fontFamily: familias.corpo,
-            fontSize: 16,
-            lineHeight: 24,
-            color: cor.ink,
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderLeftWidth: 8,
+            borderLeftColor: cor.green,
+            backgroundColor: cor.surface,
             padding: espaco.padrao,
+            borderRadius: raio.pequeno,
           }}
         >
-          Destino montado pela fundação. O conteúdo chega no passo próprio.
-        </Text>
-      </Sombra>
+          <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>{s.aviso}</Text>
+        </Pressable>
+      ) : null}
+
+      {sessao && s.maquina.antiga ? (
+        <Sombra>
+          <View style={cartao(cor)}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}>
+              Há uma sessão de mais de 24 horas.
+            </Text>
+            <Text style={{ fontFamily: familias.corpo, color: cor.ink }}>
+              Quer retomar de onde parou, ou começar do zero?
+            </Text>
+            <View style={{ flexDirection: "row", gap: espaco.apertado, flexWrap: "wrap" }}>
+              <Botao
+                rotulo="Retomar"
+                principal
+                aoTocar={() => void s.despachar({ tipo: "aceitarSessaoAntiga" })}
+              />
+              <Botao
+                rotulo="Descartar"
+                perigo
+                aoTocar={() => void s.despachar({ tipo: "encerrarSessaoLeitura" })}
+              />
+            </View>
+          </View>
+        </Sombra>
+      ) : null}
+
+      {!sessao ? (
+        <>
+          <Sombra>
+            <View style={cartao(cor)}>
+              <Text
+                style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}
+              >
+                O cronômetro começa agora; a obra você escolhe depois — ou comece por uma delas,
+                logo abaixo.
+              </Text>
+              <Botao
+                rotulo="Começar a ler"
+                principal
+                aoTocar={() => void s.despachar({ tipo: "abrirFoco" })}
+              />
+            </View>
+          </Sombra>
+          <ListaDaMesa obras={mesa} aoEscolher={escolher} />
+        </>
+      ) : !s.maquina.antiga ? (
+        <>
+          <Text
+            accessibilityRole="header"
+            style={{
+              fontFamily: familias.corpoExtrabold,
+              fontSize: tipografia.rotulo.tamanho,
+              letterSpacing: tipografia.rotulo.espacamento,
+              color: cor.ink,
+            }}
+          >
+            {ROTULO_DO_ESTADO[sessao.estado].toUpperCase()}
+          </Text>
+
+          <Sombra>
+            <View style={cartao(cor)}>
+              {s.obra ? (
+                <>
+                  <Text
+                    numberOfLines={2}
+                    style={{ fontFamily: familias.corpoExtrabold, fontSize: 18, color: cor.ink }}
+                  >
+                    {s.obra.name}
+                  </Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+                    <Botao
+                      rotulo="−1"
+                      dica={`Volta 1 ${tipoDe(s.obra).unidade}`}
+                      aoTocar={() => void avancar(-1)}
+                    />
+                    <Text
+                      accessibilityLabel={`${tipoDe(s.obra).unidade} ${fmtChap(s.obra.chapter)}`}
+                      style={{ fontFamily: familias.contador, fontSize: 22, color: cor.ink }}
+                    >
+                      {tipoDe(s.obra).unidade} {fmtChap(s.obra.chapter)}
+                    </Text>
+                    <Botao
+                      rotulo="+1"
+                      principal
+                      dica={`Avança 1 ${tipoDe(s.obra).unidade}`}
+                      aoTocar={() => void avancar(1)}
+                    />
+                  </View>
+                  <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>
+                    {nestaSessao > 0
+                      ? `Nesta sessão: +${fmtChap(nestaSessao)} ${tipoDe(s.obra).unidade}`
+                      : "Nada registrado nesta sessão ainda."}
+                  </Text>
+                </>
+              ) : sessao.obraId && s.obra === null ? (
+                <Text style={{ fontFamily: familias.corpo, color: cor.ink }}>
+                  A obra desta sessão saiu da estante. Escolha outra ou siga só com o cronômetro.
+                </Text>
+              ) : (
+                <Text style={{ fontFamily: familias.corpo, color: cor.ink }}>
+                  Sessão só com o cronômetro.
+                </Text>
+              )}
+              <Botao
+                rotulo={s.obra ? "Trocar a obra" : "Escolher a obra"}
+                aoTocar={() => setEscolhendo((v) => !v)}
+              />
+            </View>
+          </Sombra>
+
+          {escolhendo ? <ListaDaMesa obras={mesa} aoEscolher={escolher} /> : null}
+
+          <PainelDoCronometro
+            titulo="Tempo de leitura"
+            tipo="leitura"
+            timer={sessao.limiteLeitura}
+            agora={s.agora}
+            iniciar={iniciar("iniciarLimiteLeitura")}
+            pausar={() => void s.despachar({ tipo: "pausarLimiteLeitura" })}
+            retomar={() => void s.despachar({ tipo: "retomarLimiteLeitura" })}
+            acrescentar={() => void s.despachar({ tipo: "acrescentarLimiteLeitura", minutos: 5 })}
+            cancelar={() => void s.despachar({ tipo: "cancelarLimiteLeitura" })}
+          />
+          <PainelDoCronometro
+            titulo="Pausa"
+            tipo="pausa"
+            timer={sessao.cronometroPausa}
+            agora={s.agora}
+            iniciar={iniciar("iniciarCronometroPausa")}
+            pausar={() => void s.despachar({ tipo: "pausarCronometroPausa" })}
+            retomar={() => void s.despachar({ tipo: "retomarCronometroPausa" })}
+            acrescentar={() => void s.despachar({ tipo: "acrescentarCronometroPausa", minutos: 5 })}
+            cancelar={() => void s.despachar({ tipo: "cancelarCronometroPausa" })}
+          />
+
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+            {sessao.estado === "intervalo" ? (
+              <Botao
+                rotulo="Voltar para a leitura"
+                principal
+                aoTocar={() => void s.despachar({ tipo: "voltarParaLeitura" })}
+              />
+            ) : (
+              <Botao
+                rotulo={sessao.estado === "lendo" ? "Pausar a sessão" : "Retomar a sessão"}
+                aoTocar={() => void s.despachar({ tipo: "alternarPausaSessao" })}
+              />
+            )}
+            <Botao rotulo="Encerrar" perigo aoTocar={encerrar} />
+          </View>
+
+          {s.permissao === false ? (
+            <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.ink }}>
+              As notificações estão desligadas para o Estanty: o fim do cronômetro só aparece com o
+              app aberto. Dá para ligar nos ajustes do aparelho.
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+
+      <TituloDeSecao>Ao terminar</TituloDeSecao>
+      <View style={{ gap: espaco.respiro }}>
+        <Preferencia
+          rotulo="Tocar som"
+          valor={s.preferencias.som}
+          aoMudar={(v) => void s.mudarPreferencia("som", v)}
+        />
+        <Preferencia
+          rotulo="Vibrar"
+          valor={s.preferencias.vibrar}
+          aoMudar={(v) => void s.mudarPreferencia("vibrar", v)}
+        />
+        <Preferencia
+          rotulo="Manter a tela acesa enquanto lê"
+          valor={s.preferencias.telaAcesa}
+          aoMudar={(v) => void s.mudarPreferencia("telaAcesa", v)}
+        />
+      </View>
     </Tela>
   );
 }
+
+function ListaDaMesa({ obras, aoEscolher }: { obras: Obra[]; aoEscolher: (o: Obra) => void }) {
+  const { cor } = useTema();
+  if (!obras.length) {
+    return (
+      <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>
+        Nenhuma obra em “Lendo” na estante.
+      </Text>
+    );
+  }
+  return (
+    <View style={{ gap: espaco.apertado }}>
+      <TituloDeSecao>Em cima da mesa</TituloDeSecao>
+      {obras.map((obra) => (
+        <Pressable
+          key={obra.id}
+          onPress={() => aoEscolher(obra)}
+          accessibilityRole="button"
+          accessibilityLabel={`Ler ${obra.name}, ${tipoDe(obra).unidade} ${fmtChap(obra.chapter)}`}
+          style={{
+            minHeight: 48,
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.pequeno,
+            backgroundColor: cor.surface,
+            paddingHorizontal: espaco.padrao,
+            paddingVertical: espaco.apertado,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: espaco.padrao,
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            style={{ flex: 1, fontFamily: familias.corpoBold, color: cor.ink }}
+          >
+            {obra.name}
+          </Text>
+          <Text style={{ fontFamily: familias.contador, color: cor.ink }}>
+            {tipoDe(obra).unidade} {fmtChap(obra.chapter)}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const cartao = (cor: { ink: string; surface: string }) => ({
+  borderWidth: borda.padrao,
+  borderColor: cor.ink,
+  borderRadius: raio.medio,
+  backgroundColor: cor.surface,
+  padding: espaco.padrao,
+  gap: espaco.padrao,
+});
