@@ -9,6 +9,7 @@ import InsigniasCard from "./InsigniasCard";
 import StatusCard from "./StatusCard";
 import LendoAgoraCard from "./LendoAgoraCard";
 import VitrinesCard from "./VitrinesCard";
+import InstalarAppCard from "./InstalarAppCard";
 
 // ---------- Painel: Aparência ----------
 // O que muda o que a pessoa VÊ, sem mudar o que ela tem guardado: o
@@ -85,6 +86,11 @@ export default function PainelAparencia() {
         </p>
       </div>
 
+      <hr className="divider" />
+
+      {/* Junto do tema e da anotação porque é da mesma natureza: muda
+          como o app aparece NESTE aparelho, e nada vai para o banco. */}
+      <InstalarAppCard />
       <hr className="divider" />
 
       <div className="field">

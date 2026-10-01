@@ -1,8 +1,16 @@
 {
+  "id": "/",
   "name": "Estanty",
   "short_name": "Estanty",
   "description": "Sua estante de mangás, manhwas, séries, animes, doramas, filmes e livros.",
+  "lang": "pt-BR",
+  "categories": [
+    "books",
+    "entertainment",
+    "lifestyle"
+  ],
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#181410",
@@ -30,6 +38,32 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "For you",
+      "short_name": "For you",
+      "description": "Obras em alta e sugestões para você",
+      "url": "/?secao=alta"
+    },
+    {
+      "name": "Social",
+      "short_name": "Social",
+      "description": "O que seus amigos estão lendo e assistindo",
+      "url": "/?secao=social"
+    },
+    {
+      "name": "Estatísticas",
+      "short_name": "Estatísticas",
+      "description": "Seus números de leitura",
+      "url": "/?modal=stats"
+    },
+    {
+      "name": "Perfil",
+      "short_name": "Perfil",
+      "description": "Seu perfil e suas configurações",
+      "url": "/?secao=perfil"
     }
   ]
 }

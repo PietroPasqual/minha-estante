@@ -55,7 +55,7 @@ export const CATEGORIAS = [
     painel: "aparencia",
     icone: IconBrilho,
     titulo: "Aparência",
-    descricao: "Tema, cards e organização do perfil.",
+    descricao: "Tema, cards, organização do perfil e instalar o app.",
   },
   {
     painel: "dados",

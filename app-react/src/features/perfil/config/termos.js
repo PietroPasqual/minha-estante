@@ -136,6 +136,23 @@ export const TERMOS_APARENCIA = [
     sinonimos: ["arrumar perfil", "organizar perfil", "ordem", "módulos", "mostrar módulos"],
     campo: "g-organizar-perfil",
   },
+  {
+    painel: "aparencia",
+    rotulo: "Instalar como aplicativo",
+    sinonimos: [
+      "instalar",
+      "aplicativo",
+      "app",
+      "pwa",
+      "launcher",
+      "atalho",
+      "computador",
+      "pc",
+      "área de trabalho",
+      "tela inicial",
+    ],
+    campo: "g-instalar",
+  },
 ];
 
 // ---------- Seus dados ----------

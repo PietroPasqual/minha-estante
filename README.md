@@ -112,6 +112,12 @@ metas de Open Graph antes de o HTML sair.
 marcou sem rede entra numa fila que sobe sozinha quando ela volta. Push de
 capítulo novo, para quem autorizar.
 
+**No computador.** O mesmo PWA, instalado pelo Chrome ou pelo Edge, é o
+"launcher" do PC: janela própria, ícone no Menu Iniciar e na barra de
+tarefas, e atalhos no botão direito do ícone (For you, Social,
+Estatísticas, Perfil — o `shortcuts` do `manifest.json`). O botão de
+instalar mora em Configurações → Aparência, além do onboarding.
+
 ## Rodar na sua máquina
 
 ```bash
