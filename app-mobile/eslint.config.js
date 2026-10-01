@@ -25,19 +25,18 @@ module.exports = [
   },
   // ---------- aviso, e não erro: dívida reconhecida ----------
   // O `eslint-config-expo` que o SDK 57 pede (~57.0.2; o projeto estava no
-  // 10.0.0) traz o `react-hooks` 7, cuja regra nova acusa cinco efeitos
-  // que carregam dados do SQLite: estante.tsx, ler.tsx, sincronizacao.tsx,
-  // useSessao.ts e useSessaoLeitura.ts. Ela está certa em quatro — um
-  // `setState` síncrono no caminho de borda (sem usuário, sem obra, sem
-  // configuração), uma renderização a mais — e erra no quinto: a análise
-  // não enxerga o `await`, e o carregar da sincronização só grava DEPOIS
-  // dele.
+  // 10.0.0) traz o `react-hooks` 7, cuja regra nova acusou cinco efeitos
+  // que carregam dados do SQLite. A Estante saiu da lista no Passo 9a (o
+  // "carregando" virou derivado); sobram ler.tsx, sincronizacao.tsx,
+  // useSessao.ts e useSessaoLeitura.ts. A regra está certa em três — um
+  // `setState` síncrono num caminho de borda (sem usuário, sem obra, sem
+  // configuração), uma renderização a mais — e erra no da sincronização: a
+  // análise não enxerga o `await`, e o carregar de lá só grava DEPOIS dele.
   //
   // É a mesma decisão da web (app-react/eslint.config.js): consertar é
-  // derivar o estado da chave que mudou, cinco telas reescritas, e isso é
-  // tarefa própria, não efeito colateral de alinhar o lint. O `--max-warnings`
-  // do script `lint` é a catraca: a dívida fica em cinco e não cresce
-  // (ADR 0026).
+  // derivar o estado da chave que mudou, tela por tela, e isso é tarefa
+  // própria. O `--max-warnings` do script `lint` é a catraca: a dívida só
+  // desce — era 5 no Passo 15, é 4 desde o 9a (ADR 0026 e 0027).
   {
     rules: { "react-hooks/set-state-in-effect": "warn" },
   },

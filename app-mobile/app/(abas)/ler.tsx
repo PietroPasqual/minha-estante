@@ -38,7 +38,7 @@ export default function Ler() {
   const carregarMesa = useCallback(async () => {
     if (!userId) return;
     const repo = await obterRepositorio();
-    setMesa((await repo.listar(userId, { status: "lendo" })).slice(0, 12));
+    setMesa((await repo.listar(userId, { aba: "lendo" })).slice(0, 12));
   }, [userId]);
 
   useFocusEffect(

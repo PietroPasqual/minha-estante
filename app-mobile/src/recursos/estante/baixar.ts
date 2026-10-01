@@ -21,6 +21,7 @@ export const COLUNAS_DA_ESTANTE = [
   "favorite",
   "rating",
   "tags",
+  "serie",
   "updated_at",
 ] as const satisfies readonly ColunaDe<"obras">[];
 
@@ -60,6 +61,7 @@ export function peneirarObras(linhas: readonly Bruta[] | null, agora: number): O
       favorite: l.favorite === true,
       rating: finito(l.rating),
       tags: Array.isArray(l.tags) ? l.tags.filter((t): t is string => typeof t === "string") : [],
+      serie: typeof l.serie === "string" && l.serie ? l.serie : null,
       atualizadaEm: Number.isFinite(atualizadaEm) ? atualizadaEm : agora,
     });
   }

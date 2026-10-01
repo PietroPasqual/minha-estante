@@ -1,7 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 
-import { ABAS, ORDEM_DOS_STATUS } from "@/nucleo/tipos";
-import { criarRepositorio, type Filtro } from "@/recursos/estante/repositorio";
+import type { Criterios } from "@/nucleo/filtros";
+import { ABAS, ORDEM_DOS_STATUS, type NomeDeAba } from "@/nucleo/tipos";
+import { criarRepositorio } from "@/recursos/estante/repositorio";
 import { criarFila, type BancoLocal } from "@/sync/fila";
 import { ehUuid, idRealDe } from "@/nucleo/ids";
 import { uuidDeTeste } from "@/testes/uuid-de-teste";
@@ -254,16 +255,16 @@ describe("os filtros da estante", () => {
   });
 
   it("filtra por status", async () => {
-    const pausadas = await repo.listar(ANA, { status: "em_pausa" });
+    const pausadas = await repo.listar(ANA, { aba: "em_pausa" });
     expect(pausadas.map((o) => o.name)).toEqual(["Duna"]);
   });
 
   it("'todos' não filtra nada", async () => {
-    expect(await repo.listar(ANA, { status: "todos" })).toHaveLength(3);
+    expect(await repo.listar(ANA, { aba: "todos" })).toHaveLength(3);
   });
 
   it("favoritos atravessa os status", async () => {
-    const favoritas = await repo.listar(ANA, { status: "favoritos" });
+    const favoritas = await repo.listar(ANA, { aba: "favoritos" });
     expect(favoritas.map((o) => o.name).sort()).toEqual(["Berserk", "Shogun"]);
   });
 
@@ -272,7 +273,7 @@ describe("os filtros da estante", () => {
   });
 
   it("a busca combina com o status", async () => {
-    expect(await repo.listar(ANA, { status: "em_pausa", busca: "berserk" })).toHaveLength(0);
+    expect(await repo.listar(ANA, { aba: "em_pausa", busca: "berserk" })).toHaveLength(0);
   });
 
   it("busca em branco não filtra", async () => {
@@ -369,12 +370,12 @@ describe("cada aba da tela corresponde a um filtro real", () => {
   afterEach(() => banco.fechar());
 
   it.each(ABAS.map((a) => [a.id] as const))("a aba %s encontra alguma coisa", async (id) => {
-    const filtro: Filtro = { status: id };
-    expect(await repo.listar(ANA, filtro)).not.toHaveLength(0);
+    const criterios: Criterios = { aba: id };
+    expect(await repo.listar(ANA, criterios)).not.toHaveLength(0);
   });
 
   it("e um status que não existe devolve zero — o teste acima teria valor", async () => {
-    expect(await repo.listar(ANA, { status: "abandonado" as Filtro["status"] })).toHaveLength(0);
+    expect(await repo.listar(ANA, { aba: "abandonado" as NomeDeAba })).toHaveLength(0);
   });
 });
 
@@ -584,9 +585,9 @@ describe("um status que o app não conhece", () => {
   });
 
   it("aparece na aba Lendo, e não só em Todos", async () => {
-    expect((await repo.listar(ANA, { status: "lendo" })).map((o) => o.id)).toEqual([ID]);
-    expect(await repo.listar(ANA, { status: "comecar" })).toHaveLength(0);
-    expect(await repo.listar(ANA, { status: "dropado" })).toHaveLength(0);
+    expect((await repo.listar(ANA, { aba: "lendo" })).map((o) => o.id)).toEqual([ID]);
+    expect(await repo.listar(ANA, { aba: "comecar" })).toHaveLength(0);
+    expect(await repo.listar(ANA, { aba: "dropado" })).toHaveLength(0);
   });
 
   it("o valor cru continua no SQLite — só a leitura o interpreta", async () => {
@@ -606,11 +607,148 @@ describe("um status que o app não conhece", () => {
   it("o status conhecido continua sendo o que é", async () => {
     await banco.executar("update obras set status = 'dropado' where id = ?", [ID]);
     expect((await repo.porId(ANA, ID))?.status).toBe("dropado");
-    expect(await repo.listar(ANA, { status: "lendo" })).toHaveLength(0);
+    expect(await repo.listar(ANA, { aba: "lendo" })).toHaveLength(0);
   });
 
   it("'toString' não é status — `in` diria que é", async () => {
     await banco.executar("update obras set status = 'toString' where id = ?", [ID]);
     expect((await repo.porId(ANA, ID))?.status).toBe("lendo");
+  });
+});
+
+// ---------- Passo 9a: a estante filtra pela regra da web (ADR 0027) ----------
+describe("a coluna serie chega a um aparelho que já tinha a tabela", () => {
+  it("o preparar a acrescenta, mantém as linhas, e pode rodar de novo", async () => {
+    const banco = bancoDeTeste();
+    // A tabela como a versão anterior do app a criava: sem `serie`.
+    await banco.executar(
+      `create table obras (
+         id text not null, user_id text not null, name text not null,
+         chapter real not null default 0, last_chapter real,
+         status text not null default 'lendo', tipo text not null default 'manga',
+         cover_url text, favorite integer not null default 0, rating real,
+         tags text not null default '[]', updated_at integer not null,
+         primary key (id, user_id))`
+    );
+    await banco.executar(`insert into obras (id, user_id, name, updated_at) values (?, ?, ?, ?)`, [
+      uuidDeTeste(900),
+      ANA,
+      "De antes",
+      1,
+    ]);
+    const fila = criarFila(banco, () => 1_000_000);
+    const repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => uuidDeTeste(901)
+    );
+    await fila.preparar();
+    await repo.preparar();
+    await repo.preparar();
+
+    const colunas = await banco.todas<{ name: string }>("pragma table_info(obras)");
+    expect(colunas.filter((c) => c.name === "serie")).toHaveLength(1);
+    const [obra] = await repo.todas(ANA);
+    expect(obra).toMatchObject({ name: "De antes", serie: null });
+    banco.fechar();
+  });
+});
+
+describe("arquivadas, ordem de entrada e pasta", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let fila: ReturnType<typeof criarFila>;
+  let repo: ReturnType<typeof criarRepositorio>;
+
+  const servidor = (n: number, campos: Record<string, unknown>) => ({
+    id: uuidDeTeste(n),
+    name: `Obra ${n}`,
+    chapter: 0,
+    lastChapter: null,
+    status: "lendo",
+    tipo: "manga",
+    coverUrl: null,
+    favorite: false,
+    rating: null,
+    tags: [] as string[],
+    serie: null,
+    atualizadaEm: 1_000,
+    ...campos,
+  });
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    let n = 0;
+    fila = criarFila(banco, () => 1_000_000);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => uuidDeTeste((n += 1))
+    );
+    await fila.preparar();
+    await repo.preparar();
+    await repo.receberDoServidor(ANA, [
+      servidor(11, { name: "Ativa velha", atualizadaEm: 1_000 }),
+      servidor(12, { name: "Arquivada lendo", tags: ["_arquivada"], atualizadaEm: 9_000 }),
+      servidor(13, { name: "Favorita velha", favorite: true, atualizadaEm: 500 }),
+      // O id maior entra PRIMEIRO: sem o `id` no desempate, o SQLite devolveria
+      // na ordem de inserção e o teste de ordem não veria a diferença.
+      servidor(15, { name: "Empate A", atualizadaEm: 5_000, serie: "Musashi" }),
+      servidor(14, { name: "Empate B", atualizadaEm: 5_000 }),
+    ]);
+  });
+
+  afterEach(() => banco.fechar());
+
+  it("a estante, a Pilha e o Ler não veem a arquivada", async () => {
+    const nomes = (await repo.listar(ANA, { aba: "lendo" })).map((o) => o.name);
+    expect(nomes).not.toContain("Arquivada lendo");
+    expect(await repo.listar(ANA)).toHaveLength(4);
+  });
+
+  it("'ver arquivadas' mostra só elas, e `todas` vê as cinco", async () => {
+    expect((await repo.listar(ANA, { mostrarArquivadas: true })).map((o) => o.name)).toEqual([
+      "Arquivada lendo",
+    ]);
+    expect(await repo.todas(ANA)).toHaveLength(5);
+  });
+
+  // A ordem de entrada é a da web: updated_at decrescente e depois id.
+  // Ela desempata as ordenações, então tem de ser a mesma.
+  it("entrada em updated_at decrescente e id; em Recentes a favorita sobe", async () => {
+    expect((await repo.todas(ANA)).map((o) => o.name)).toEqual([
+      "Arquivada lendo",
+      "Empate B",
+      "Empate A",
+      "Ativa velha",
+      "Favorita velha",
+    ]);
+    expect((await repo.listar(ANA)).map((o) => o.name)).toEqual([
+      "Favorita velha",
+      "Empate B",
+      "Empate A",
+      "Ativa velha",
+    ]);
+  });
+
+  it("a pasta que desceu do servidor é achada pela busca", async () => {
+    expect((await repo.listar(ANA, { busca: "musa" })).map((o) => o.name)).toEqual(["Empate A"]);
+  });
+
+  it("a pasta que muda no servidor muda aqui na descida seguinte", async () => {
+    await repo.receberDoServidor(ANA, [
+      servidor(15, { name: "Empate A", atualizadaEm: 6_000, serie: "Kojiro" }),
+    ]);
+    expect(await repo.listar(ANA, { busca: "musa" })).toHaveLength(0);
+    expect((await repo.listar(ANA, { busca: "koji" })).map((o) => o.name)).toEqual(["Empate A"]);
+  });
+
+  it("arquivar é a tag reservada, e ela sobe como tag", async () => {
+    const [ativa] = await repo.listar(ANA, { busca: "Ativa velha" });
+    await repo.mudarCampos(ANA, ativa!.id, { tags: [...ativa!.tags, "_arquivada"] });
+    expect(await repo.listar(ANA, { busca: "Ativa velha" })).toHaveLength(0);
+    const pendentes = await fila.pendentesDe(ANA);
+    expect(pendentes.at(-1)?.campos).toEqual({ tags: ["_arquivada"] });
   });
 });

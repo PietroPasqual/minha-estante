@@ -33,6 +33,7 @@ describe("o que chega do servidor é dado, e não promessa", () => {
     favorite: true,
     rating: 8,
     tags: ["dark", "seinen"],
+    serie: "Guts",
     updated_at: "2026-09-30T10:00:00.000Z",
     ...extra,
   });
@@ -50,9 +51,24 @@ describe("o que chega do servidor é dado, e não promessa", () => {
         favorite: true,
         rating: 8,
         tags: ["dark", "seinen"],
+        serie: "Guts",
         atualizadaEm: Date.parse("2026-09-30T10:00:00.000Z"),
       },
     ]);
+  });
+
+  // A linha de cima é a linha COMPLETA que o `peneirarObras` lê. A descida
+  // tem de pedir exatamente essas colunas: uma que o parser lê e a consulta
+  // não pede chegaria sempre vazia, e o teste de cima continuaria verde.
+  it("a consulta pede exatamente as colunas que a peneira lê", () => {
+    expect([...COLUNAS_DA_ESTANTE].sort()).toEqual(Object.keys(linha()).sort());
+  });
+
+  // A pasta (`serie`) desce para a busca da estante achar por ela (ADR 0027).
+  it("pasta vazia, ausente ou que não é texto vira null", () => {
+    for (const serie of ["", null, undefined, 7, ["x"]]) {
+      expect(peneirarObras([linha({ serie })], AGORA)[0]?.serie).toBe(null);
+    }
   });
 
   it("sem id UUID não entra: é o id que casa a obra com a fila", () => {

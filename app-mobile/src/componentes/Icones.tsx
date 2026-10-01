@@ -98,3 +98,26 @@ export function IconePasta(props: PropsDeIcone) {
     </Moldura>
   );
 }
+
+// ---------- a estrela do favorito ----------
+// O dourado é PREENCHIMENTO (ADR 0002): sobre o papel ele tem 1,94:1, e
+// sozinho não diria nada a quem enxerga pouco. Por isso o contorno é a
+// tinta e o estado não depende só do dourado — apagada, a estrela é um
+// traço fino na cor `muted`; acesa, traço cheio na tinta com o miolo
+// dourado.
+export function IconeEstrela({ tamanho = 24, cheia }: { tamanho?: number; cheia: boolean }) {
+  const { cor } = useTema();
+  return (
+    <Svg
+      width={tamanho}
+      height={tamanho}
+      viewBox="0 0 24 24"
+      stroke={cheia ? cor.ink : cor.muted}
+      strokeWidth={cheia ? 2.2 : 1.6}
+      strokeLinejoin="round"
+      fill={cheia ? cor.gold : "none"}
+    >
+      <Path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.36L12 17.37l-5.7 3 1.09-6.36-4.62-4.5 6.38-.93z" />
+    </Svg>
+  );
+}

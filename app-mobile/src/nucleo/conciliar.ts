@@ -38,6 +38,7 @@ export type ObraDoServidor = {
   favorite: boolean;
   rating: number | null;
   tags: string[];
+  serie: string | null;
   atualizadaEm: number;
 };
 

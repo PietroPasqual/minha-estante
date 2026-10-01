@@ -3,6 +3,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
+import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { Estrelas } from "@/componentes/Estrelas";
 import { Capa } from "@/componentes/Capa";
 import { Sombra } from "@/componentes/Sombra";
@@ -17,6 +18,7 @@ import {
   status as tokensDeStatus,
   tipografia,
 } from "@/design/tokens";
+import { alternarArquivo, estaArquivada, tagsVisiveis } from "@/nucleo/filtros";
 import { agruparPorDia, interpretarTotal, porExtenso, type DiaDeLeitura } from "@/nucleo/historico";
 import { ORDEM_DOS_STATUS, STATUS, fmtChap, tipoDe, type NomeDeStatus } from "@/nucleo/tipos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
@@ -31,6 +33,7 @@ export default function DetalheDaObra() {
   const [obra, setObra] = useState<Obra | null>(null);
   const [dias, setDias] = useState<DiaDeLeitura[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   const recarregar = useCallback(async () => {
     if (!userId || !id) {
@@ -60,10 +63,31 @@ export default function DetalheDaObra() {
     if (!userId || !id) return;
     try {
       await tarefa(await obterRepositorio());
+      setAviso(null);
       await recarregar();
     } catch (erro) {
+      // ---------- o erro é dito na tela (regra 5) ----------
+      // Antes ele só ia para o registro, e o toque parecia ter sido
+      // ignorado. Recusa de validação traz o motivo pronto (ex.: arquivar
+      // uma obra que já tem as 30 tags do limite); o resto, uma frase geral.
       registrar.erro("não foi possível salvar a alteração", erro);
+      const motivo = erro instanceof Error && "campo" in erro && erro.message ? erro.message : null;
+      setAviso(motivo ?? "Não foi possível salvar a alteração. Tente de novo.");
     }
+  };
+
+  const favoritar = () => {
+    if (!obra) return;
+    void Haptics.selectionAsync();
+    void comRepo((repo) => repo.mudarCampos(userId as string, id, { favorite: !obra.favorite }));
+  };
+
+  // Arquivar é a tag reservada da web (ADR 0027): a obra sai da estante,
+  // da Pilha e do Ler, e continua guardada — inclusive as leituras.
+  const arquivar = () => {
+    if (!obra) return;
+    void Haptics.selectionAsync();
+    void comRepo((repo) => repo.mudarCampos(userId as string, id, { tags: alternarArquivo(obra) }));
   };
 
   const mover = (quanto: number) => {
@@ -110,7 +134,26 @@ export default function DetalheDaObra() {
     <>
       <Stack.Screen options={{ title: obra.name }} />
       <Tela titulo={obra.name} contentContainerStyle={{ paddingBottom: espaco.bloco }}>
-        <Cabecalho obra={obra} />
+        {aviso ? (
+          <Pressable
+            onPress={() => setAviso(null)}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            accessibilityHint="Toque para fechar o aviso"
+            style={{
+              borderWidth: borda.padrao,
+              borderColor: cor.red,
+              borderRadius: raio.pequeno,
+              backgroundColor: cor.surface,
+              padding: espaco.padrao,
+            }}
+          >
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
+              {aviso}
+            </Text>
+          </Pressable>
+        ) : null}
+        <Cabecalho obra={obra} aoFavoritar={favoritar} />
 
         <Sombra>
           <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
@@ -152,6 +195,28 @@ export default function DetalheDaObra() {
         <Historico dias={dias} unidade={tipo.unidade} />
 
         <Pressable
+          onPress={arquivar}
+          accessibilityRole="button"
+          accessibilityHint={
+            estaArquivada(obra)
+              ? "Volta para a estante, a Pilha e o Ler"
+              : "Sai da estante, da Pilha e do Ler, e continua guardada"
+          }
+          style={{
+            marginTop: espaco.padrao,
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.pequeno,
+            paddingVertical: espaco.padrao,
+            alignItems: "center",
+          }}
+        >
+          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+            {estaArquivada(obra) ? "Desarquivar obra" : "Arquivar obra"}
+          </Text>
+        </Pressable>
+
+        <Pressable
           onPress={apagar}
           accessibilityRole="button"
           style={{
@@ -172,9 +237,11 @@ export default function DetalheDaObra() {
   );
 }
 
-function Cabecalho({ obra }: { obra: Obra }) {
+function Cabecalho({ obra, aoFavoritar }: { obra: Obra; aoFavoritar: () => void }) {
   const { cor } = useTema();
   const tipo = tipoDe(obra);
+  // A tag reservada do arquivo nunca aparece como tag: vira o selo abaixo.
+  const tags = tagsVisiveis(obra);
 
   return (
     <View style={{ flexDirection: "row", gap: espaco.padrao }}>
@@ -186,12 +253,35 @@ function Cabecalho({ obra }: { obra: Obra }) {
         <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
           {tipo.emoji} {tipo.label}
         </Text>
-        {obra.tags.length > 0 ? (
+        {tags.length > 0 ? (
           <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-            {obra.tags.join(" · ")}
+            {tags.join(" · ")}
+          </Text>
+        ) : null}
+        {estaArquivada(obra) ? (
+          <Text
+            style={{
+              alignSelf: "flex-start",
+              fontFamily: familias.corpoExtrabold,
+              fontSize: tipografia.rotulo.tamanho,
+              letterSpacing: tipografia.rotulo.espacamento,
+              color: cor.ink,
+              backgroundColor: cor.surface2,
+              paddingHorizontal: 6,
+              paddingVertical: 2,
+              borderRadius: 4,
+            }}
+          >
+            ARQUIVADA
           </Text>
         ) : null}
       </View>
+      <BotaoFavorito
+        nome={obra.name}
+        favorita={obra.favorite}
+        aoAlternar={aoFavoritar}
+        tamanho={26}
+      />
     </View>
   );
 }

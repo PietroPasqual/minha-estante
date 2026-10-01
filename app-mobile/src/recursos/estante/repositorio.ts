@@ -1,13 +1,8 @@
 import { conciliar, type ObraDoServidor } from "@/nucleo/conciliar";
+import { filtrarObras, type Criterios } from "@/nucleo/filtros";
 import { ehUuid, PREFIXO_TEMPORARIO } from "@/nucleo/ids";
 import { conferirCapitulo, conferirNome, conferirNota, conferirTags } from "@/nucleo/limites";
-import {
-  ORDEM_DOS_STATUS,
-  TIPO_PADRAO,
-  statusDe,
-  type NomeDeStatus,
-  type NomeDeTipo,
-} from "@/nucleo/tipos";
+import { TIPO_PADRAO, statusDe, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
 import type { BancoLocal, Fila } from "@/sync/fila";
 
@@ -24,11 +19,20 @@ export const ESQUEMA_DA_ESTANTE = [
      favorite integer not null default 0,
      rating real,
      tags text not null default '[]',
+     serie text,
      updated_at integer not null,
      primary key (id, user_id)
    )`,
   `create index if not exists obras_por_conta on obras (user_id, status, updated_at desc)`,
 ];
+
+// ---------- colunas que chegaram depois da tabela ----------
+// O `create table if not exists` não mexe numa tabela que já existe: um
+// aparelho com a versão anterior ficaria sem a coluna, e o primeiro insert
+// com ela estouraria. Cada coluna nova entra aqui, e o `preparar` a
+// acrescenta onde faltar. `serie` é a pasta da web (Passo 9a, ADR 0027):
+// a busca da estante procura nela.
+const COLUNAS_ACRESCENTADAS: readonly (readonly [string, string])[] = [["serie", "text"]];
 
 export type Obra = {
   id: string;
@@ -41,6 +45,7 @@ export type Obra = {
   favorite: boolean;
   rating: number | null;
   tags: string[];
+  serie: string | null;
   atualizadaEm: number;
 };
 
@@ -55,6 +60,7 @@ type LinhaDeObra = {
   favorite: number;
   rating: number | null;
   tags: string;
+  serie: string | null;
   updated_at: number;
 };
 
@@ -69,10 +75,9 @@ const paraObra = (l: LinhaDeObra): Obra => ({
   favorite: l.favorite === 1,
   rating: l.rating,
   tags: JSON.parse(l.tags) as string[],
+  serie: l.serie ?? null,
   atualizadaEm: l.updated_at,
 });
-
-export type Filtro = { status?: NomeDeStatus | "favoritos" | "todos"; busca?: string };
 
 // ---------- o gerador de id é obrigatório, e tem de dar UUID ----------
 // Ele tinha um padrão, `Math.random().toString(36)`, e a produção usava o
@@ -97,36 +102,39 @@ export function criarRepositorio(
 
   async function preparar(): Promise<void> {
     for (const sql of ESQUEMA_DA_ESTANTE) await banco.executar(sql);
+    const existentes = new Set(
+      (await banco.todas<{ name: string }>("pragma table_info(obras)")).map((c) => c.name)
+    );
+    for (const [coluna, tipo] of COLUNAS_ACRESCENTADAS) {
+      if (!existentes.has(coluna))
+        await banco.executar(`alter table obras add column ${coluna} ${tipo}`);
+    }
     await leituras.preparar();
   }
 
-  async function listar(userId: string, filtro: Filtro = {}): Promise<Obra[]> {
-    const partes = ["user_id = ?"];
-    const valores: unknown[] = [userId];
-
-    if (filtro.status === "favoritos") partes.push("favorite = 1");
-    else if (filtro.status === "lendo") {
-      // O que `statusDe` desenha como "Lendo" tem de aparecer na aba Lendo
-      // (e na Pilha, que lista a mesma coisa): um status que o app não
-      // conhece entra aqui, e não fica visível só em "Todos".
-      partes.push(`(status = ? or status not in (${ORDEM_DOS_STATUS.map(() => "?").join(", ")}))`);
-      valores.push("lendo", ...ORDEM_DOS_STATUS);
-    } else if (filtro.status && filtro.status !== "todos") {
-      partes.push("status = ?");
-      valores.push(filtro.status);
-    }
-
-    const busca = (filtro.busca ?? "").trim();
-    if (busca) {
-      partes.push("lower(name) like ?");
-      valores.push(`%${busca.toLowerCase()}%`);
-    }
-
+  // ---------- tudo, na ordem em que a web carrega ----------
+  // `updated_at` decrescente e depois `id` — o `listarObras` da web. A
+  // ordem de entrada importa: é ela que desempata nas ordenações (ver
+  // nucleo/filtros.ts). Inclui as arquivadas; quem precisa de TUDO (a
+  // contagem de apagar a conta) lê daqui, e não do `listar`.
+  async function todas(userId: string): Promise<Obra[]> {
     const linhas = await banco.todas<LinhaDeObra>(
-      `select * from obras where ${partes.join(" and ")} order by updated_at desc`,
-      valores
+      "select * from obras where user_id = ? order by updated_at desc, id",
+      [userId]
     );
     return linhas.map(paraObra);
+  }
+
+  // ---------- o que a estante mostra: a regra da web, portada ----------
+  // A filtragem saiu do SQL para `filtrarObras`, que o teste confere contra
+  // a web (ADR 0027). No SQL ela era uma segunda regra: só nome na busca,
+  // sem pasta nem tag, sem arquivadas e sem o favorito no topo.
+  //
+  // O status passa por `statusDe` ANTES do filtro: um status que o app não
+  // conhece é desenhado como "Lendo", e por isso aparece na aba Lendo (ADR
+  // 0022) — na web, ele só apareceria em "Todos".
+  async function listar(userId: string, criterios: Criterios = {}): Promise<Obra[]> {
+    return filtrarObras(await todas(userId), criterios);
   }
 
   async function porId(userId: string, id: string): Promise<Obra | null> {
@@ -184,6 +192,7 @@ export function criarRepositorio(
       favorite: false,
       rating: null,
       tags: [...(dados.tags ?? [])],
+      serie: null,
       atualizadaEm: momento,
     };
 
@@ -432,14 +441,14 @@ export function criarRepositorio(
         await banco.executar(
           `insert into obras
              (id, user_id, name, chapter, last_chapter, status, tipo, cover_url, favorite,
-              rating, tags, updated_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              rating, tags, serie, updated_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            on conflict(id, user_id) do update set
              name = excluded.name, chapter = excluded.chapter,
              last_chapter = excluded.last_chapter, status = excluded.status,
              tipo = excluded.tipo, cover_url = excluded.cover_url,
              favorite = excluded.favorite, rating = excluded.rating,
-             tags = excluded.tags, updated_at = excluded.updated_at`,
+             tags = excluded.tags, serie = excluded.serie, updated_at = excluded.updated_at`,
           [
             o.id,
             userId,
@@ -452,6 +461,7 @@ export function criarRepositorio(
             o.favorite ? 1 : 0,
             o.rating,
             JSON.stringify(o.tags),
+            o.serie,
             o.atualizadaEm,
           ]
         );
@@ -475,6 +485,7 @@ export function criarRepositorio(
 
   return {
     preparar,
+    todas,
     listar,
     porId,
     adicionar,

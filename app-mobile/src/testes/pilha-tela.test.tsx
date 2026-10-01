@@ -30,6 +30,7 @@ const obra = (id: string, name: string, status: Obra["status"] = "lendo"): Obra 
   favorite: false,
   rating: null,
   tags: [],
+  serie: null,
   atualizadaEm: 0,
 });
 

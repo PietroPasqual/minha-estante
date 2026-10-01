@@ -16,6 +16,7 @@ import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { filtrarObras } from "@/nucleo/filtros";
 import { ALVO_PADRAO } from "@/nucleo/meta";
 import { rotuloDoDia, ultimosProgressos } from "@/nucleo/progressos";
 import { resumirSemana, type Resumo } from "@/nucleo/resumo";
@@ -61,6 +62,9 @@ export default function Pilha() {
   const [naMesa, setNaMesa] = useState<Obra[]>([]);
   const [alvo, setAlvo] = useState(ALVO_PADRAO);
   const [estante, setEstante] = useState<Obra[] | null>(null);
+  // `null` enquanto não leu. Separado de `estante` porque quem arquivou
+  // tudo tem estante ativa vazia e NÃO é primeiro uso.
+  const [nenhumaObra, setNenhumaObra] = useState<boolean | null>(null);
   const [progressos, setProgressos] = useState<ProgressoNaTela[]>([]);
   const [sessao, setSessao] = useState<{ dados: Sessao; obra: string | null } | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
@@ -72,11 +76,15 @@ export default function Pilha() {
     const local = async () => {
       const historia = await repo.leituras.desde(userId, JANELA_DA_HISTORIA);
       setResumo(resumirSemana(historia));
-      setNaMesa((await repo.listar(userId, { status: "lendo" })).slice(0, 3));
+      setNaMesa((await repo.listar(userId, { aba: "lendo" })).slice(0, 3));
 
-      const todas = await repo.listar(userId);
-      setEstante(todas);
-      const porId = new Map(todas.map((o) => [o.id, o]));
+      // As arquivadas somem da Pilha como somem da estante e dos números da
+      // web (`soAtivas`): nem lombada, nem progresso (ADR 0027).
+      const todas = await repo.todas(userId);
+      const ativas = filtrarObras(todas);
+      setNenhumaObra(todas.length === 0);
+      setEstante(ativas);
+      const porId = new Map(ativas.map((o) => [o.id, o]));
       const momento = Date.now();
       const recentes = await repo.leituras.recentes(
         userId,
@@ -210,13 +218,13 @@ export default function Pilha() {
         />
       ) : null}
 
-      {estante !== null && estante.length === 0 && !sessao ? (
+      {nenhumaObra === true && !sessao ? (
         <PrimeiroUso aoAdicionar={() => router.push("/obra/nova")} />
       ) : null}
 
       {resumo.semana ? <MetaDaSemana resumo={resumo} alvo={alvo} /> : null}
 
-      {estante === null || estante.length > 0 ? (
+      {nenhumaObra !== true ? (
         <>
           <TituloDeSecao>Em cima da mesa</TituloDeSecao>
           {naMesa.length === 0 ? (

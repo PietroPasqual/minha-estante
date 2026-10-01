@@ -56,7 +56,9 @@ export default function ApagarConta() {
       void (async () => {
         try {
           const repo = await obterRepositorio();
-          const obras = await repo.listar(userId);
+          // `todas`, e não `listar`: a conta apaga as arquivadas também, e o
+          // relatório tem de contá-las.
+          const obras = await repo.todas(userId);
           const leituras = await repo.leituras.desde(userId, DESDE_SEMPRE);
           setContagens(
             [
