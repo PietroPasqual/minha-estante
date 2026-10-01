@@ -361,3 +361,11 @@ E dois que a sessão de 30/09 acrescentou:
 6. **Rode o portão numa cópia limpa.** Um verde que depende de arquivo
    sobrado no `/tmp` não é verde: é a lembrança de um verde. Um CI teria
    pego isso no primeiro commit.
+7. **Arquivo "novo" pode já existir.** No Passo 7, um teste novo foi gravado
+   como `src/testes/sessao.test.ts` — nome que já existia, com os testes da
+   sessão no cofre — e o original foi sobrescrito sem ser lido. A
+   ferramenta respondeu "updated", e não "created", e foi isso que acusou.
+   Restaurado do git, idêntico; o teste novo foi para
+   `renovacao-no-401.test.ts`. Antes de criar, confira se o nome está livre.
+   E o relatório daquele passo disse que isto já estava registrado aqui
+   quando não estava — foi escrito só no começo do passo seguinte.
