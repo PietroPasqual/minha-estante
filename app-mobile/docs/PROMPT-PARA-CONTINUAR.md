@@ -1,12 +1,12 @@
 Assuma a continuação do app nativo do Estanty (iOS + Android), em
-`app-mobile/`. O trabalho está em andamento: 18 passos planejados — 5 feitos,
-7 parciais e 6 não tocados, contados da tabela de `PROMPT-QUE-FALTA.md` em
-01/10. Este prompt substitui o prompt mestre original para os passos que
+`app-mobile/`. O trabalho está em andamento: 18 passos planejados — 6 feitos
+(um deles, o 10, só no MVP), 7 parciais e 5 não tocados, contados da tabela
+de `PROMPT-QUE-FALTA.md` em 01/10. Este prompt substitui o prompt mestre original para os passos que
 faltam; o original está descrito em `app-mobile/docs/PROMPT-QUE-FALTA.md`.
 
 Branch de trabalho: `claude/estanty-native-master-prompt-1trv94` (o mesmo
 histórico também está em `ccr-d8d2df78-10bwtl`)
-Base: **o `main` foi fundido em 01/10, até `382fd5c`** — leia as seções 0 e 0.1 do
+Base: **o `main` foi fundido em 01/10, até `08063f5`** — leia as seções 0, 0.1 e 0.2 do
 `CONTINUAR-AQUI.md` antes de tudo.
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.105
-testes em 37 suítes. Quando mexer em sync, rode primeiro
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.205
+testes em 40 suítes. Quando mexer em sync, rode primeiro
 `src/testes/sync-do-app.test.ts`: é o único teste que monta o sincronizador do
 app contra um servidor que recusa o que o Postgres recusaria.
 
@@ -119,11 +119,10 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   da subida consertados, status desconhecido tratado, renovação no 401
   portada. Fica um risco anterior: `banco.transacao` não isola transações
   concorrentes.
-- **Passo 10 — Ler:** sessão de leitura como recurso de sistema. Nenhum timer
-  JS em segundo plano; instantes absolutos em SQLite e tempo sempre derivado.
-  Portar `lib/sessaoLeitura.js` com os mesmos casos de teste. Live Activity no
-  iOS e notificação agendada no Android. **Não feito** — `app/(abas)/ler.tsx`
-  tem 28 linhas de esqueleto.
+- **Passo 10 — feito no MVP em 01/10** (ADR 0024): sessão de leitura com
+  tempo derivado no SQLite e aviso por notificação local. Adiados: Live
+  Activity e contagem viva na notificação. **Pendente do dono:** aceitar o
+  Firebase Messaging que o `expo-notifications` traz.
 - **Fechar o Passo 9:** grade, filtros em sheet (tipo, status, tags AND/OR,
   nota, e os demais de `lib/filtros.js`), ordenação estável, pastas e volumes,
   seleção múltipla, releituras e finalizações, anotação privada, resenha com
@@ -175,14 +174,14 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-Passo 10 (Ler) — o coração do produto no nativo e o que o Passo 8 precisa
-para ter card de sessão; com a estante descendo, ele já tem obra para
-escolher. Depois fechar o Passo 9, e então o CI, que teria pego o portão não
-reproduzível no primeiro commit.
+Fechar o Passo 8: o card de sessão ativa na Pilha e o botão central Ler
+dependiam do Passo 10, que agora existe — e "voltar a ler em dois toques" é o
+aceite que o prompt dá para a Pilha. Depois fechar o Passo 9, e então o CI,
+que teria pego o portão não reproduzível no primeiro commit.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 1.105 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.205 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

@@ -51,12 +51,12 @@ dos meus commits **não** correspondem a eles.
 | 7 — offline e sync | **feito** (01/10, ADR 0023) | desce `obras`, `leituras` e a meta; as outras tabelas entram com as telas que as usam |
 | 8 — shell e Pilha | **parcial** | ver seção própria abaixo |
 | 9 — Estante, detalhe, catálogo | **parcial** | ver seção própria abaixo |
-| **10 — Ler** | **não feito** | tela com 28 linhas de esqueleto |
+| 10 — Ler | **feito no MVP** (01/10, ADR 0024) | Live Activity e contagem viva adiadas; Firebase pendente do dono; aceite só no aparelho |
 | **11 — Social e mensagens** | **não feito** | — |
 | **12 — Perfil e configurações** | **não feito** | existe só "Conta" com sair e apagar |
 | **13 — Push e deep links** | **não feito** | `push_nativo` nem existe no banco |
 | **14 — Acessibilidade e desempenho** | **não feito** | rótulos e alvos foram cuidados por tela; **nada foi medido** |
-| 15 — testes e CI | **parcial** | 1.105 testes (01/10); **nenhum CI, nenhum E2E, nenhum teto de tamanho** |
+| 15 — testes e CI | **parcial** | 1.205 testes (01/10); **nenhum CI, nenhum E2E, nenhum teto de tamanho** |
 | 16 — lojas | **parcial** | ícones, splash, permissões e `eas.json` feitos; o resto não |
 | **17 — entrega e lançamento** | **não feito** | — |
 
@@ -105,8 +105,8 @@ faixa de pendências); "em cima da mesa" com as três obras em andamento e
 `+1` direto.
 
 **Falta:**
-- **Card de sessão ativa** com tempo derivado dos instantes salvos — depende
-  do Passo 10.
+- **Card de sessão ativa** com tempo derivado dos instantes salvos — o
+  Passo 10 existe desde 01/10; falta ligá-lo à Pilha.
 - **Lombadas em carrossel acessível** na Pilha. Eu fiz lombadas, mas na
   Estante, e em grade — não há carrossel.
 - **Novidades de capítulo/episódio** (avaliar se `lib/novidades.js` serve).
@@ -211,7 +211,7 @@ Widgets e superfícies extras só com aprovação.
 - Relatório de tamanho do app por plataforma com teto, no mesmo espírito do `orcamento.json`.
 - Nenhum segredo em log. Números publicados só da execução atual.
 
-*Feito deste passo:* 1.105 testes em 37 suítes (01/10), lint, typecheck estrito e
+*Feito deste passo:* 1.205 testes em 40 suítes (01/10), lint, typecheck estrito e
 contratos de schema (o `sql-do-repo.ts`). **Nada de CI, E2E ou teto de
 tamanho.**
 
@@ -262,8 +262,8 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
 0. **Sincronizar com o `main`** — feito em 30/09 (seção 0 do
    `CONTINUAR-AQUI.md`). Repetir no começo de todo passo.
 1. **Fechar o Passo 7: baixar obras** — feito em 01/10 (ADR 0023).
-2. **Passo 10 (Ler)** — é o coração do produto no nativo, é o que o Passo 8
-   precisa para ter card de sessão, e não depende de nada do dono.
+2. **Passo 10 (Ler)** — feito no MVP em 01/10 (ADR 0024).
+2b. **Fechar o Passo 8** — card de sessão ativa e botão central Ler.
 3. **Fechar o Passo 9** — filtros, favoritos, grade e Descobrir. Muita coisa
    pequena sobre uma base que já existe e está testada.
 4. **Passo 15 (CI)** — antes de o repositório crescer mais. Teria pego o

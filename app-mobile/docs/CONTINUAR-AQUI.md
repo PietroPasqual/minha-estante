@@ -11,8 +11,9 @@ dos passos não tocados. Leia os dois.
 
 Branch: `claude/estanty-native-master-prompt-1trv94` (o mesmo histórico
 também está em `ccr-d8d2df78-10bwtl`, o branch da sessão de 30/09)
-Base: **o `main` foi fundido em 01/10, até `382fd5c`** — ver a seção 0.
-Último passo fechado: **Passo 7, a estante desce** (01/10) — ver a seção 0.1 e o ADR 0023.
+Base: **o `main` foi fundido em 01/10, até `08063f5`** — ver a seção 0.
+Últimos passos fechados: **Passo 7, a estante desce** (seção 0.1, ADR 0023) e
+**Passo 10, Ler** (seção 0.2, ADR 0024), os dois em 01/10.
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -79,6 +80,22 @@ cenários gerados.
 chamada concorrente entra na transação de outra em vez de esperar (ADR
 0023). Anterior a este passo; merece um passo próprio.
 
+## 0.2 O Passo 10 (01/10): Ler
+
+Detalhe no ADR 0024. A aba Ler tem a sessão de leitura: cronômetro de
+leitura e de pausa, pausar a sessão, voltar da pausa, encerrar, e o `+1` da
+obra com "nesta sessão: +N" derivado das leituras. A regra foi portada da
+web por vetores que DIRIGEM o slice real da web (`gerar-cronometro.mjs`).
+O tempo é derivado de instantes no SQLite; o fim é avisado por notificação
+local agendada; som, vibração e tela acesa são preferências do aparelho.
+
+**Decisão pendente do dono:** o `expo-notifications` traz o
+`firebase-messaging` para o binário, mesmo sem push remoto. Recomendação:
+aceitar (o Passo 13 o traria de qualquer jeito). Se não, troca-se a porta
+por `avisosDesligados` e remove-se o pacote.
+
+**Adiado:** Live Activity (iOS) e contagem viva na notificação (Android).
+
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -138,10 +155,10 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 ## 2. O que está de pé
 
 Medido em 01/10, ao fechar o Passo 7: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 68 arquivos de fonte em `src/` (sem teste), 37 suítes,
-**1.105 testes**, 23 ADRs, 10 vetores gerados com 10 geradores versionados.
+contar os `_layout`), 76 arquivos de fonte em `src/` (sem teste), 40 suítes,
+**1.205 testes**, 24 ADRs, 11 vetores gerados com 11 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest) verde **numa cópia limpa**.
-`expo export` gera os dois bundles: iOS 3.584 KiB, Android 3.872 KiB.
+`expo export` gera os dois bundles: iOS 3.724 KiB, Android 4.020 KiB.
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -282,9 +299,8 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **A tela "Ler"** (`app/(abas)/ler.tsx`) — esqueleto desde o Passo 4. É a
-  sessão de leitura com timer. **É o próximo passo (Passo 10):** com a
-  estante descendo, ela já tem obra para escolher.
+- **Fechar o Passo 8 — é o próximo:** o card de sessão ativa na Pilha e o
+  botão central Ler dependiam do Passo 10, que agora existe.
 - **A tela "Descobrir"** (`app/(abas)/descobrir.tsx`) — idem.
 - **Vínculo com `midias`** (`obra.midia_id` via `vincular_midia()`). Hoje a
   obra tem capa e não tem ficha. **Ver o aviso da seção 3 antes.**
@@ -297,7 +313,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.105 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.205 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
