@@ -2,6 +2,7 @@ import { mensagemDeAuth } from "@/nucleo/auth/mensagens";
 import { problemaNaSenha } from "@/nucleo/auth/senha";
 import { lerResultado } from "@/nucleo/auth/exclusao";
 import { recusaDeIdentidade } from "@/nucleo/auth/identidade";
+import { SITE } from "@/nucleo/compartilhar";
 
 export type Resposta = { erro: string | null };
 
@@ -74,7 +75,7 @@ export async function cadastrar(
 // a pessoa troca a senha lá e volta ao app para entrar.
 //
 // Quando o link universal existir, é só esta constante que muda.
-export const DESTINO_DA_RECUPERACAO = "https://estanty.com.br";
+export const DESTINO_DA_RECUPERACAO = SITE;
 
 export async function recuperarSenha(
   cliente: ClienteDeAuth,

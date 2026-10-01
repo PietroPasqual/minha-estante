@@ -107,6 +107,28 @@ export default function Conta() {
         </Pressable>
       ) : null}
 
+      {/* ---------- a estante pública (Passo 9j, ADR 0036) ----------
+          Na web, o cartão mora em Configurações → Privacidade. */}
+      <TituloDeSecao>Compartilhar</TituloDeSecao>
+      <Pressable
+        onPress={() => router.push("/compartilhar")}
+        accessibilityRole="button"
+        accessibilityHint="Liga, desliga e manda o link só de leitura da sua estante"
+        style={{
+          minHeight: 48,
+          justifyContent: "center",
+          paddingHorizontal: espaco.padrao,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pilula,
+          backgroundColor: cor.surface,
+        }}
+      >
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          Estante pública (link só de leitura)
+        </Text>
+      </Pressable>
+
       {/* ---------- importar (Passo 9i, ADR 0035) ----------
           O lugar da web é "Seus dados", no perfil; aqui, a Conta. */}
       <TituloDeSecao>Seus dados</TituloDeSecao>

@@ -64,6 +64,7 @@ function Raiz() {
           <Stack.Screen name="obra/nova" />
           <Stack.Screen name="obra/editar" />
           <Stack.Screen name="importar" />
+          <Stack.Screen name="compartilhar" />
           <Stack.Screen name="conta" />
           <Stack.Screen name="apagar-conta" />
         </Stack.Protected>

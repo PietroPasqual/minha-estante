@@ -28,6 +28,20 @@ describe("redigirTexto", () => {
   it("não mexe no que é inofensivo", () => {
     expect(redigirTexto("capítulo 112 de 179")).toBe("capítulo 112 de 179");
   });
+
+  // ---------- o token da estante pública é credencial (ADR 0036) ----------
+  it("apaga o token do `?share=` e do `?lista=`, e guarda o endereço", () => {
+    const token = "0f8e7d6c-5b4a-4321-9876-0123456789ab";
+    expect(redigirTexto(`abrindo https://estanty.com.br/?share=${token} agora`)).toBe(
+      `abrindo https://estanty.com.br/?share=${REDIGIDO} agora`
+    );
+    expect(redigirTexto(`https://estanty.com.br/?utm=x&lista=${token}#topo`)).toBe(
+      `https://estanty.com.br/?utm=x&lista=${REDIGIDO}#topo`
+    );
+    expect(redigirTexto(`?SHARE=${token}&b=1`)).toBe(`?SHARE=${REDIGIDO}&b=1`);
+    // a palavra sozinha, sem `=`, não é token
+    expect(redigirTexto("compartilhar o link (share)")).toBe("compartilhar o link (share)");
+  });
 });
 
 describe("redigir", () => {
@@ -42,6 +56,8 @@ describe("redigir", () => {
       notes_publica: true,
       texto: "a anotação como desce de obras_notas",
       resenha: "a resenha",
+      share_id: "0f8e7d6c-5b4a-4321-9876-0123456789ab",
+      shareId: "0f8e7d6c-5b4a-4321-9876-0123456789ab",
       capitulo: 112,
     }) as Record<string, unknown>;
 
@@ -54,6 +70,8 @@ describe("redigir", () => {
     expect(saida.notes_publica).toBe(REDIGIDO);
     expect(saida.texto).toBe(REDIGIDO);
     expect(saida.resenha).toBe(REDIGIDO);
+    expect(saida.share_id).toBe(REDIGIDO);
+    expect(saida.shareId).toBe(REDIGIDO);
     expect(saida.capitulo).toBe(112);
   });
 

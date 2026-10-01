@@ -1,5 +1,6 @@
 import { local } from "@/dados/local";
 import { cofre, CHAVE_DA_SESSAO, obterCliente } from "@/dados/supabase";
+import { chaveDoAvisoDoLinkAntigo } from "@/nucleo/compartilhar";
 import { chaveDasPreferencias } from "@/nucleo/gostos";
 import { esquecerCacheDeBusca, obterCacheDeBusca } from "@/recursos/catalogo/contexto";
 import type {
@@ -61,8 +62,13 @@ export const faxinaDaConta = (): FaxinaDaConta => ({
       registrar.erro("não deu para apagar a fila da conta", erro);
     }
     // As marcas da conta no aparelho: o que ela dispensou e escolheu na
-    // Descobrir (Passo 9g) e o dia da última conferida (Passo 9f).
-    for (const chave of [chaveDasPreferencias(userId), chaveDoDia(userId)]) {
+    // Descobrir (Passo 9g), o dia da última conferida (Passo 9f) e o aviso
+    // do link antigo já dispensado (Passo 9j).
+    for (const chave of [
+      chaveDasPreferencias(userId),
+      chaveDoDia(userId),
+      chaveDoAvisoDoLinkAntigo(userId),
+    ]) {
       try {
         await local.apagar(chave);
       } catch (erro) {
