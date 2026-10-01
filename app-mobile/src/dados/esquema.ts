@@ -198,6 +198,25 @@ export const COLUNAS = {
   obras_notas: {
     proprias: COLUNAS_DO_BANCO.obras_notas,
   },
+  // A ficha da Descobrir (Passo 9e, ADR 0031). `midias` é o catálogo
+  // compartilhado, legível por quem tem conta; `ids_externos`, `fonte`,
+  // `vezes_buscada` e `buscada_em` são manutenção do catálogo e não têm o
+  // que fazer numa tela — o mesmo recorte do `CAMPOS_DA_FICHA` da web.
+  midias: {
+    publicas: [
+      "id",
+      "tipo",
+      "titulo",
+      "titulo_alt",
+      "sinopse",
+      "capa_url",
+      "generos",
+      "ano",
+      "adulto",
+      "total",
+      "pub",
+    ],
+  },
   perfis_share: {
     proprias: COLUNAS_DO_BANCO.perfis_share,
   },

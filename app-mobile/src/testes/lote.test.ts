@@ -42,6 +42,7 @@ const doServidor = (id: string, campos: Partial<ObraDoServidor> = {}): ObraDoSer
   notaPublica: false,
   volumes: [],
   temporada: null,
+  midiaId: null,
   atualizadaEm: 1_000,
   ...campos,
 });

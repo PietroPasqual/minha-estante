@@ -50,6 +50,7 @@ export const ESQUEMA_DA_ESTANTE = [
      nota_publica integer not null default 0,
      temporada real,
      volumes text not null default '[]',
+     midia_id text,
      updated_at integer not null,
      primary key (id, user_id)
    )`,
@@ -83,6 +84,9 @@ const COLUNAS_ACRESCENTADAS: readonly (readonly [string, string])[] = [
   // quem os preenche ainda é a web.
   ["temporada", "real"],
   ["volumes", "text not null default '[]'"],
+  // Passo 9e (ADR 0031): o vínculo com o catálogo. É ele que a Descobrir
+  // usa para dizer "já está na sua estante".
+  ["midia_id", "text"],
 ];
 
 export type Obra = {
@@ -109,6 +113,7 @@ export type Obra = {
   notaPublica: boolean;
   volumes: Faixa[];
   temporada: number | null;
+  midiaId: string | null;
   atualizadaEm: number;
 };
 
@@ -134,6 +139,7 @@ type LinhaDeObra = {
   nota_publica: number | null;
   temporada: number | null;
   volumes: string | null;
+  midia_id: string | null;
   updated_at: number;
 };
 
@@ -215,6 +221,7 @@ const paraObra = (l: LinhaDeObra): Obra => ({
   notaPublica: l.nota_publica === 1,
   volumes: mapaDeVolumes(l.volumes),
   temporada: l.temporada ?? null,
+  midiaId: l.midia_id ?? null,
   atualizadaEm: l.updated_at,
 });
 
@@ -307,6 +314,10 @@ export function criarRepositorio(
       status?: NomeDeStatus;
       tags?: readonly string[];
       coverUrl?: string | null;
+      // O vínculo com o catálogo (ADR 0031). Só um uuid vale: a chave
+      // estrangeira recusaria outra coisa, e a operação morreria na
+      // quarentena. Sem vínculo, a obra entra igual — vínculo é enfeite.
+      midiaId?: string | null;
     }
   ): Promise<Obra> {
     const recusa =
@@ -344,6 +355,7 @@ export function criarRepositorio(
       notaPublica: false,
       volumes: [],
       temporada: null,
+      midiaId: ehUuid(dados.midiaId) ? (dados.midiaId as string) : null,
       atualizadaEm: momento,
     };
 
@@ -351,8 +363,8 @@ export function criarRepositorio(
       await banco.executar(
         `insert into obras
            (id, user_id, name, chapter, last_chapter, status, tipo, tags, cover_url, created_at,
-            updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            midia_id, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           tmp,
           userId,
@@ -364,6 +376,7 @@ export function criarRepositorio(
           JSON.stringify(obra.tags),
           obra.coverUrl,
           obra.criadaEm,
+          obra.midiaId,
           momento,
         ]
       );
@@ -378,6 +391,8 @@ export function criarRepositorio(
           tipo: obra.tipo,
           tags: obra.tags,
           cover_url: obra.coverUrl,
+          // Como a web: a coluna só vai quando há vínculo.
+          ...(obra.midiaId ? { midia_id: obra.midiaId } : {}),
         },
       });
     });
@@ -871,8 +886,9 @@ export function criarRepositorio(
           `insert into obras
              (id, user_id, name, chapter, last_chapter, status, tipo, cover_url, favorite,
               rating, tags, serie, first_chapter, releituras, finalizacoes, created_at,
-              resenha, resenha_spoiler, nota, nota_publica, temporada, volumes, updated_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              resenha, resenha_spoiler, nota, nota_publica, temporada, volumes, midia_id,
+              updated_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            on conflict(id, user_id) do update set
              name = excluded.name, chapter = excluded.chapter,
              last_chapter = excluded.last_chapter, status = excluded.status,
@@ -884,7 +900,7 @@ export function criarRepositorio(
              resenha = excluded.resenha, resenha_spoiler = excluded.resenha_spoiler,
              nota = excluded.nota, nota_publica = excluded.nota_publica,
              temporada = excluded.temporada, volumes = excluded.volumes,
-             updated_at = excluded.updated_at`,
+             midia_id = excluded.midia_id, updated_at = excluded.updated_at`,
           [
             o.id,
             userId,
@@ -908,6 +924,7 @@ export function criarRepositorio(
             o.notaPublica ? 1 : 0,
             o.temporada,
             JSON.stringify(o.volumes),
+            o.midiaId,
             o.atualizadaEm,
           ]
         );

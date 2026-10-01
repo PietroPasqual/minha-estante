@@ -51,6 +51,8 @@ export type ObraDoServidor = {
   // Só leitura no app (Passo 9d, ADR 0030): quem preenche é a web.
   volumes: Faixa[];
   temporada: number | null;
+  // O vínculo com o catálogo (ADR 0031).
+  midiaId: string | null;
   atualizadaEm: number;
 };
 

@@ -31,6 +31,7 @@ export const COLUNAS_DA_ESTANTE = [
   "resenha_spoiler",
   "temporada",
   "volumes",
+  "midia_id",
   "updated_at",
 ] as const satisfies readonly ColunaDe<"obras">[];
 
@@ -106,6 +107,8 @@ export function peneirarObras(linhas: readonly Bruta[] | null, agora: number): O
       notaPublica: false,
       volumes: faixasDoMapa(l.volumes),
       temporada: temporadaDe(l.temporada),
+      // Só uuid: é chave estrangeira, e é o que a Descobrir compara.
+      midiaId: ehUuid(l.midia_id) ? l.midia_id : null,
       atualizadaEm: Number.isFinite(atualizadaEm) ? atualizadaEm : agora,
     });
   }

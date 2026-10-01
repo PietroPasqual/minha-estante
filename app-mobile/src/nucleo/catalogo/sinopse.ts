@@ -40,3 +40,26 @@ export function limpar(texto: string | null | undefined): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
+
+// ---------- a sinopse curta (Passo 9e, ADR 0031) ----------
+// Corta sem partir palavra no meio. O "…" só entra quando houve corte de
+// verdade — reticência em texto completo faz parecer que falta coisa.
+export function cortar(texto: string | null | undefined, max = 160): string {
+  const t = (texto ?? "").trim();
+  if (!t || max <= 0) return "";
+  if (t.length <= max) return t;
+
+  const pedaco = t.slice(0, max);
+  // O corte caiu bem no fim de uma palavra: ela está inteira, não há o
+  // que recuar.
+  const cortouEmPalavraInteira = /\s/.test(t[max] ?? "");
+  const espaco = pedaco.lastIndexOf(" ");
+  // Palavra única maior que o limite (url, nome longo): corta no seco,
+  // senão devolveria vazio.
+  const base = cortouEmPalavraInteira || espaco <= max * 0.5 ? pedaco : pedaco.slice(0, espaco);
+  return base.replace(/[\s,;:.!?—–-]+$/, "") + "…";
+}
+
+// Uma linha, sem quebra, curta — a prévia da ficha.
+export const resumo = (texto: string | null | undefined, max = 160): string =>
+  cortar(limpar(texto).replace(/\n+/g, " "), max);

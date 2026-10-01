@@ -689,6 +689,7 @@ describe("arquivadas, ordem de entrada e pasta", () => {
     notaPublica: false,
     volumes: [],
     temporada: null,
+    midiaId: null,
     atualizadaEm: 1_000,
     ...campos,
   });

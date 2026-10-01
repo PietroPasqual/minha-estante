@@ -31,3 +31,11 @@ export function generosConhecidos(brutos: readonly unknown[] | null | undefined)
   }
   return saida;
 }
+
+// ---------- o gênero do catálogo, em português (Passo 9e, ADR 0031) ----------
+// O `emPortugues` da web: o catálogo guarda o gênero como a fonte o
+// escreveu ("Action", "Slice of Life"), e a ficha o mostra traduzido. O
+// que a tabela não conhece passa como veio — na ficha é informação, e não
+// tag que vai morar na estante.
+export const emPortugues = <T extends string | null | undefined>(g: T): T | string =>
+  (g ? nomeDeGenero(g) : null) ?? g;

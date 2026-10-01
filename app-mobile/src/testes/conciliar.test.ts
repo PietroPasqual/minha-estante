@@ -27,6 +27,7 @@ const obra = (id: string, nome = id): ObraDoServidor => ({
   notaPublica: false,
   volumes: [],
   temporada: null,
+  midiaId: null,
   atualizadaEm: 1,
 });
 

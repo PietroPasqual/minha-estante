@@ -41,6 +41,7 @@ const obra = (id: string, name: string, status: Obra["status"] = "lendo"): Obra 
   notaPublica: false,
   volumes: [],
   temporada: null,
+  midiaId: null,
   atualizadaEm: 0,
 });
 

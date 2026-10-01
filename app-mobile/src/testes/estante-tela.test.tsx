@@ -48,6 +48,7 @@ const obra = (campos: Partial<Obra> = {}): Obra => ({
   notaPublica: false,
   volumes: [],
   temporada: null,
+  midiaId: null,
   atualizadaEm: 0,
   ...campos,
 });

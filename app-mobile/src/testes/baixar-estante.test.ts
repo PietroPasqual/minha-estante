@@ -12,6 +12,7 @@ import { uuidDeTeste } from "@/testes/uuid-de-teste";
 
 const AGORA = Date.parse("2026-10-01T12:00:00.000Z");
 const ID = uuidDeTeste(1);
+const MIDIA = uuidDeTeste(700);
 
 describe("as colunas que descem", () => {
   // Desce só o que a estante local guarda: cada coluna pedida tem de ter
@@ -52,6 +53,7 @@ describe("o que chega do servidor é dado, e não promessa", () => {
       { v: 2, de: 5, ate: 10 },
       { v: 1, de: 1, ate: 4 },
     ],
+    midia_id: MIDIA,
     updated_at: "2026-09-30T10:00:00.000Z",
     ...extra,
   });
@@ -85,6 +87,7 @@ describe("o que chega do servidor é dado, e não promessa", () => {
           { v: 2, de: 5, ate: 10 },
         ],
         temporada: 2,
+        midiaId: MIDIA,
         atualizadaEm: Date.parse("2026-09-30T10:00:00.000Z"),
       },
     ]);
@@ -122,6 +125,13 @@ describe("o que chega do servidor é dado, e não promessa", () => {
     expect(semMapa?.temporada).toBeNull();
     const [nulo] = peneirarObras([linha({ volumes: null, temporada: null })], AGORA);
     expect(nulo).toMatchObject({ volumes: [], temporada: null });
+  });
+
+  // O vínculo é chave estrangeira: só uuid desce (ADR 0031).
+  it("midia_id só se for uuid", () => {
+    for (const ruim of ["m-1", "", 3, null, undefined]) {
+      expect(peneirarObras([linha({ midia_id: ruim })], AGORA)[0]?.midiaId).toBeNull();
+    }
   });
 
   // As listas de datas descem só com texto, e o carimbo de criação só se

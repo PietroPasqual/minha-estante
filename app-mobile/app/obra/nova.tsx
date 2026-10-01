@@ -31,6 +31,9 @@ import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import { MINIMO_DE_LETRAS, buscarSugestoes } from "@/recursos/catalogo/buscar";
 import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
+import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
+import { vincular } from "@/recursos/descobrir/servico";
+import { criarVinculoDaEscolha } from "@/recursos/descobrir/vinculoDaEscolha";
 import { registrar } from "@/seguranca/logger";
 
 // A web abre o formulário com o capítulo em 1, e não em 0: quem está
@@ -52,6 +55,11 @@ export default function NovaObra() {
   const [capa, setCapa] = useState<string | null>(null);
   const [recusa, setRecusa] = useState<Recusa | null>(null);
   const [salvando, setSalvando] = useState(false);
+  // O vínculo com o catálogo da sugestão escolhida (ADR 0031): sai na
+  // frente e não é esperado.
+  const [vinculo] = useState(() =>
+    criarVinculoDaEscolha((sugestao, t) => vincular(fonteDaDescoberta(), sugestao, t))
+  );
   const [sugestoes, setSugestoes] = useState<SugestaoComNota[] | null>(null);
   const [buscando, setBuscando] = useState(false);
 
@@ -86,6 +94,7 @@ export default function NovaObra() {
     if (s.total > 0 && total.trim() === "") setTotal(String(s.total));
     setSugestoes(null);
     setRecusa(null);
+    void vinculo.escolher(s, tipo);
   };
 
   // ---------- salvar não espera a rede ----------
@@ -107,6 +116,7 @@ export default function NovaObra() {
         lastChapter: interpretarTotal(total),
         tags: lerTags(tags),
         coverUrl: capa,
+        midiaId: vinculo.midiaId,
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
@@ -134,6 +144,7 @@ export default function NovaObra() {
             ativo={tipo === nomeDoTipo}
             aoTocar={() => {
               void Haptics.selectionAsync();
+              if (nomeDoTipo !== tipo) vinculo.esquecer();
               setTipo(nomeDoTipo);
             }}
           />
