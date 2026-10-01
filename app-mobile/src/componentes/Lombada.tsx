@@ -10,13 +10,22 @@ import type { Obra } from "@/recursos/estante/repositorio";
 // 116 pt passa dos 48 dp do Android com folga. Saiu da Estante para cá
 // porque a Pilha também a usa, no carrossel; duas cópias divergiriam no
 // primeiro ajuste feito de um lado só.
-export function Lombada({ obra, aoAbrir }: { obra: Obra; aoAbrir: () => void }) {
+export function Lombada({
+  obra,
+  aoAbrir,
+  aoSegurar,
+}: {
+  obra: Obra;
+  aoAbrir: () => void;
+  aoSegurar?: () => void;
+}) {
   const { cor } = useTema();
   const corDoStatus = cor[tokensDeStatus[obra.status].cor];
 
   return (
     <Pressable
       onPress={aoAbrir}
+      onLongPress={aoSegurar}
       accessibilityRole="button"
       accessibilityLabel={`${obra.name}, ${tokensDeStatus[obra.status].rotulo}`}
       style={{

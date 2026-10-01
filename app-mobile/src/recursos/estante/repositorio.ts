@@ -1,8 +1,14 @@
 import { conciliar, type ObraDoServidor } from "@/nucleo/conciliar";
-import { filtrarObras, type Criterios } from "@/nucleo/filtros";
+import { alternarArquivo, estaArquivada, filtrarObras, type Criterios } from "@/nucleo/filtros";
 import { ehUuid, PREFIXO_TEMPORARIO } from "@/nucleo/ids";
 import { recusaDaResenha } from "@/nucleo/resenha";
-import { conferirCapitulo, conferirNome, conferirNota, conferirTags } from "@/nucleo/limites";
+import {
+  conferirCapitulo,
+  conferirNome,
+  conferirNota,
+  conferirPasta,
+  conferirTags,
+} from "@/nucleo/limites";
 import {
   avisoDeStatusTravado,
   avisoDeTeto,
@@ -16,6 +22,7 @@ import {
   statusTravado,
 } from "@/nucleo/releitura";
 import { TIPO_PADRAO, statusDe, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
+import { faixasDoMapa, type Faixa } from "@/nucleo/volumes";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
 import type { BancoLocal, Fila } from "@/sync/fila";
 
@@ -41,6 +48,8 @@ export const ESQUEMA_DA_ESTANTE = [
      resenha_spoiler integer not null default 0,
      nota text,
      nota_publica integer not null default 0,
+     temporada real,
+     volumes text not null default '[]',
      updated_at integer not null,
      primary key (id, user_id)
    )`,
@@ -70,6 +79,10 @@ const COLUNAS_ACRESCENTADAS: readonly (readonly [string, string])[] = [
   ["resenha_spoiler", "integer not null default 0"],
   ["nota", "text"],
   ["nota_publica", "integer not null default 0"],
+  // Passo 9d (ADR 0030): o mapa de volumes (JSON) e a temporada. Só descem:
+  // quem os preenche ainda é a web.
+  ["temporada", "real"],
+  ["volumes", "text not null default '[]'"],
 ];
 
 export type Obra = {
@@ -94,6 +107,8 @@ export type Obra = {
   // `texto`, `anotacao` e `nota_privada`.
   nota: string | null;
   notaPublica: boolean;
+  volumes: Faixa[];
+  temporada: number | null;
   atualizadaEm: number;
 };
 
@@ -117,6 +132,8 @@ type LinhaDeObra = {
   resenha_spoiler: number | null;
   nota: string | null;
   nota_publica: number | null;
+  temporada: number | null;
+  volumes: string | null;
   updated_at: number;
 };
 
@@ -131,6 +148,16 @@ const lista = (texto: string | null): string[] => {
   }
 };
 
+// O mapa de volumes mora como JSON. Mesma guarda das listas: corrompido
+// vira "sem mapa".
+const mapaDeVolumes = (texto: string | null): Faixa[] => {
+  try {
+    return faixasDoMapa(JSON.parse(texto ?? "[]"));
+  } catch {
+    return [];
+  }
+};
+
 // O que a tela recebe de volta de um avanço: onde o capítulo ficou e por
 // quê. As regras moram aqui (ADR 0028), e a tela só conta à pessoa.
 export type Volta = {
@@ -138,6 +165,21 @@ export type Volta = {
   chapter?: number;
   finalizacoes?: string[];
   releituras?: string[];
+};
+
+// O que se pode mudar numa obra pela porta única.
+type CamposEditaveis = Partial<
+  Pick<
+    Obra,
+    "chapter" | "status" | "favorite" | "rating" | "name" | "lastChapter" | "tags" | "serie"
+  >
+>;
+
+type Plano = {
+  sets: string[];
+  valores: unknown[];
+  paraBanco: Record<string, unknown>;
+  volta?: Volta;
 };
 
 export type ResultadoDoAvanco = {
@@ -171,6 +213,8 @@ const paraObra = (l: LinhaDeObra): Obra => ({
   resenhaSpoiler: l.resenha_spoiler === 1,
   nota: l.nota ?? null,
   notaPublica: l.nota_publica === 1,
+  volumes: mapaDeVolumes(l.volumes),
+  temporada: l.temporada ?? null,
   atualizadaEm: l.updated_at,
 });
 
@@ -298,6 +342,8 @@ export function criarRepositorio(
       resenhaSpoiler: false,
       nota: null,
       notaPublica: false,
+      volumes: [],
+      temporada: null,
       atualizadaEm: momento,
     };
 
@@ -339,25 +385,10 @@ export function criarRepositorio(
     return obra;
   }
 
-  async function mudarCampos(
-    userId: string,
-    id: string,
-    campos: Partial<
-      Pick<Obra, "chapter" | "status" | "favorite" | "rating" | "name" | "lastChapter" | "tags">
-    >
-  ): Promise<{ volta?: Volta }> {
-    const recusa =
-      (campos.name === undefined ? null : conferirNome(campos.name)) ??
-      (campos.chapter === undefined ? null : conferirCapitulo(campos.chapter)) ??
-      (campos.lastChapter === undefined || campos.lastChapter === null
-        ? null
-        : conferirCapitulo(campos.lastChapter, "capituloFinal")) ??
-      (campos.rating === undefined ? null : conferirNota(campos.rating)) ??
-      (campos.tags === undefined ? null : conferirTags(campos.tags));
-    if (recusa) throw Object.assign(new Error(recusa.motivo), { campo: recusa.campo });
-
-    const momento = agora();
-
+  // ---------- uma mudança vira um plano, e o plano vira gravação ----------
+  // Separado em dois para o lote (Passo 9d) passar pelas MESMAS regras que
+  // a edição de uma obra só, numa transação para todas.
+  function planejar(antes: Obra | null, campos: CamposEditaveis, momento: number): Plano {
     // ---------- mudar o status passa pelas regras de fim (ADR 0028) ----------
     // A web as aplica no `mudarStatus`, que é por onde todo caminho passa;
     // aqui a porta única é esta. Quem ACABOU os capítulos não troca de
@@ -369,7 +400,6 @@ export function criarRepositorio(
     let volta: Volta | undefined;
     let capitulo = campos.chapter;
     if (campos.status !== undefined) {
-      const antes = await porId(userId, id);
       if (!antes) throw new Error("obra não encontrada");
       if (statusTravado(antes)) {
         throw Object.assign(new Error(avisoDeStatusTravado(antes)), { campo: "status" });
@@ -435,16 +465,112 @@ export function criarRepositorio(
       valores.push(JSON.stringify(campos.tags));
       paraBanco.tags = campos.tags;
     }
+    // A pasta é a coluna `serie`. Vazia é "sem pasta", e vai como null —
+    // o mesmo `pasta.trim() || null` da web.
+    if (campos.serie !== undefined) {
+      const serie = campos.serie?.trim() || null;
+      sets.push("serie = ?");
+      valores.push(serie);
+      paraBanco.serie = serie;
+    }
+    return volta ? { sets, valores, paraBanco, volta } : { sets, valores, paraBanco };
+  }
 
+  // Dentro de uma transação já aberta (`comFila`).
+  async function gravar(userId: string, id: string, plano: Plano): Promise<void> {
+    await banco.executar(`update obras set ${plano.sets.join(", ")} where user_id = ? and id = ?`, [
+      ...plano.valores,
+      userId,
+      id,
+    ]);
+    await fila.enfileirar(userId, { tipo: "update", id, campos: plano.paraBanco });
+  }
+
+  async function mudarCampos(
+    userId: string,
+    id: string,
+    campos: CamposEditaveis
+  ): Promise<{ volta?: Volta }> {
+    const recusa =
+      (campos.name === undefined ? null : conferirNome(campos.name)) ??
+      (campos.chapter === undefined ? null : conferirCapitulo(campos.chapter)) ??
+      (campos.lastChapter === undefined || campos.lastChapter === null
+        ? null
+        : conferirCapitulo(campos.lastChapter, "capituloFinal")) ??
+      (campos.rating === undefined ? null : conferirNota(campos.rating)) ??
+      (campos.tags === undefined ? null : conferirTags(campos.tags)) ??
+      (campos.serie === undefined || campos.serie === null ? null : conferirPasta(campos.serie));
+    if (recusa) throw Object.assign(new Error(recusa.motivo), { campo: recusa.campo });
+
+    const momento = agora();
+    const antes = campos.status === undefined ? null : await porId(userId, id);
+    const plano = planejar(antes, campos, momento);
+    await comFila(() => gravar(userId, id, plano));
+    return plano.volta ? { volta: plano.volta } : {};
+  }
+
+  // ---------- a mesma mudança em várias obras (Passo 9d, ADR 0030) ----------
+  // O `aplicarEmLote` da web: cada obra ganha a SUA mudança — o carimbo de
+  // fim e o salto até o total dependem do que já havia em cada uma —, e a
+  // trava do status vale por obra. Aplica no que dá e conta o resto:
+  // recusar as dez porque três estão travadas puniria as sete, e pular em
+  // silêncio deixaria a pessoa achando que funcionou em todas. A trava só
+  // entra quando a mudança MEXE no status; favoritar não tem nada com ela.
+  //
+  // Diferente da web, tudo numa transação só: ou as dez gravam (no SQLite e
+  // na fila), ou nenhuma. Obra que sumiu entre marcar e aplicar (a descida
+  // a apagou) é só ignorada.
+  async function mudarEmLote(
+    userId: string,
+    ids: readonly string[],
+    campos: Pick<CamposEditaveis, "status" | "favorite">
+  ): Promise<{ feitas: number; barradas: number; voltas: { id: string; volta: Volta }[] }> {
+    const momento = agora();
+    const obras: Obra[] = [];
+    for (const id of new Set(ids)) {
+      const obra = await porId(userId, id);
+      if (obra) obras.push(obra);
+    }
+    const alvos =
+      campos.status === undefined ? obras : obras.filter((obra) => !statusTravado(obra));
+    const planos = alvos.map((obra) => ({ id: obra.id, plano: planejar(obra, campos, momento) }));
     await comFila(async () => {
-      await banco.executar(`update obras set ${sets.join(", ")} where user_id = ? and id = ?`, [
-        ...valores,
-        userId,
-        id,
-      ]);
-      await fila.enfileirar(userId, { tipo: "update", id, campos: paraBanco });
+      for (const { id, plano } of planos) await gravar(userId, id, plano);
     });
-    return volta ? { volta } : {};
+    return {
+      feitas: alvos.length,
+      barradas: obras.length - alvos.length,
+      voltas: planos.flatMap(({ id, plano }) => (plano.volta ? [{ id, volta: plano.volta }] : [])),
+    };
+  }
+
+  // ---------- arquivar as marcadas ----------
+  // O `arquivarSelecionadas` da web: só as que ainda não estão arquivadas,
+  // e conta o que realmente foi arquivado. Uma diferença: obra que já tem
+  // as 30 tags do teto não cabe a tag do arquivo — o banco a recusaria
+  // (23514), a operação morreria na quarentena e a tela diria que
+  // arquivou. Ela fica de fora, e é contada.
+  async function arquivarEmLote(
+    userId: string,
+    ids: readonly string[]
+  ): Promise<{ arquivadas: number; semEspaco: number }> {
+    const momento = agora();
+    const planos: { id: string; plano: Plano }[] = [];
+    let semEspaco = 0;
+    for (const id of new Set(ids)) {
+      const obra = await porId(userId, id);
+      if (!obra || estaArquivada(obra)) continue;
+      const tags = alternarArquivo(obra);
+      if (conferirTags(tags)) {
+        semEspaco += 1;
+        continue;
+      }
+      planos.push({ id, plano: planejar(obra, { tags }, momento) });
+    }
+    await comFila(async () => {
+      for (const { id, plano } of planos) await gravar(userId, id, plano);
+    });
+    return { arquivadas: planos.length, semEspaco };
   }
 
   // ---------- a anotação privada (Passo 9c, ADR 0029) ----------
@@ -536,35 +662,43 @@ export function criarRepositorio(
   // tocou (capítulo, lista de términos, lista de releituras). Passa por
   // fora das regras de propósito: depois do salto a obra está travada, e o
   // desfazer é justamente a saída que a trava não pode bloquear.
-  async function desfazer(userId: string, id: string, volta: Volta): Promise<void> {
-    const momento = agora();
-    const campos: Record<string, unknown> = { status: volta.status };
+  function planoDaVolta(volta: Volta, momento: number): Plano {
+    const paraBanco: Record<string, unknown> = { status: volta.status };
     const sets = ["status = ?"];
     const valores: unknown[] = [volta.status];
     if (volta.chapter !== undefined) {
       sets.push("chapter = ?");
       valores.push(volta.chapter);
-      campos.chapter = volta.chapter;
+      paraBanco.chapter = volta.chapter;
     }
     if (volta.finalizacoes !== undefined) {
       sets.push("finalizacoes = ?");
       valores.push(JSON.stringify(volta.finalizacoes));
-      campos.finalizacoes = volta.finalizacoes;
+      paraBanco.finalizacoes = volta.finalizacoes;
     }
     if (volta.releituras !== undefined) {
       sets.push("releituras = ?");
       valores.push(JSON.stringify(volta.releituras));
-      campos.releituras = volta.releituras;
+      paraBanco.releituras = volta.releituras;
     }
     sets.push("updated_at = ?");
     valores.push(momento);
+    return { sets, valores, paraBanco };
+  }
+
+  async function desfazer(userId: string, id: string, volta: Volta): Promise<void> {
+    await desfazerTodas(userId, [{ id, volta }]);
+  }
+
+  // O desfazer do lote: as obras que saltaram até o total voltam juntas,
+  // na mesma transação, como saíram.
+  async function desfazerTodas(
+    userId: string,
+    voltas: readonly { id: string; volta: Volta }[]
+  ): Promise<void> {
+    const momento = agora();
     await comFila(async () => {
-      await banco.executar(`update obras set ${sets.join(", ")} where user_id = ? and id = ?`, [
-        ...valores,
-        userId,
-        id,
-      ]);
-      await fila.enfileirar(userId, { tipo: "update", id, campos });
+      for (const { id, volta } of voltas) await gravar(userId, id, planoDaVolta(volta, momento));
     });
   }
 
@@ -737,8 +871,8 @@ export function criarRepositorio(
           `insert into obras
              (id, user_id, name, chapter, last_chapter, status, tipo, cover_url, favorite,
               rating, tags, serie, first_chapter, releituras, finalizacoes, created_at,
-              resenha, resenha_spoiler, nota, nota_publica, updated_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              resenha, resenha_spoiler, nota, nota_publica, temporada, volumes, updated_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            on conflict(id, user_id) do update set
              name = excluded.name, chapter = excluded.chapter,
              last_chapter = excluded.last_chapter, status = excluded.status,
@@ -749,6 +883,7 @@ export function criarRepositorio(
              finalizacoes = excluded.finalizacoes, created_at = excluded.created_at,
              resenha = excluded.resenha, resenha_spoiler = excluded.resenha_spoiler,
              nota = excluded.nota, nota_publica = excluded.nota_publica,
+             temporada = excluded.temporada, volumes = excluded.volumes,
              updated_at = excluded.updated_at`,
           [
             o.id,
@@ -771,6 +906,8 @@ export function criarRepositorio(
             o.resenhaSpoiler ? 1 : 0,
             o.nota,
             o.notaPublica ? 1 : 0,
+            o.temporada,
+            JSON.stringify(o.volumes),
             o.atualizadaEm,
           ]
         );
@@ -799,9 +936,12 @@ export function criarRepositorio(
     porId,
     adicionar,
     mudarCampos,
+    mudarEmLote,
+    arquivarEmLote,
     avancar,
     reler,
     desfazer,
+    desfazerTodas,
     mudarNota,
     mudarResenha,
     apagar,

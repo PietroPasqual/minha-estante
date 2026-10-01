@@ -1,4 +1,5 @@
 import { idRealDe, PREFIXO_TEMPORARIO } from "@/nucleo/ids";
+import type { Faixa } from "@/nucleo/volumes";
 
 // ---------- descer a estante sem pisar no que ainda não subiu ----------
 // O app só subia: quem já usa a web abria o app com a estante vazia. A
@@ -47,6 +48,9 @@ export type ObraDoServidor = {
   resenhaSpoiler: boolean;
   nota: string | null;
   notaPublica: boolean;
+  // Só leitura no app (Passo 9d, ADR 0030): quem preenche é a web.
+  volumes: Faixa[];
+  temporada: number | null;
   atualizadaEm: number;
 };
 

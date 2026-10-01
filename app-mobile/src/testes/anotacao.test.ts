@@ -82,6 +82,8 @@ describe("a anotação", () => {
         resenhaSpoiler: true,
         nota: "privada",
         notaPublica: false,
+        volumes: [],
+        temporada: null,
         atualizadaEm: 1,
       },
     ]);

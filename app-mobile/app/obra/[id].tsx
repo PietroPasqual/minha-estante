@@ -9,6 +9,7 @@ import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { Estrelas } from "@/componentes/Estrelas";
 import { BotaoReler, EditarObra, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
+import { IconePasta } from "@/componentes/Icones";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -31,6 +32,7 @@ import {
 } from "@/nucleo/releitura";
 import { agruparPorDia, interpretarTotal, porExtenso, type DiaDeLeitura } from "@/nucleo/historico";
 import { ORDEM_DOS_STATUS, STATUS, fmtChap, tipoDe, type NomeDeStatus } from "@/nucleo/tipos";
+import { seloDoVolume } from "@/nucleo/volumes";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import {
   avisoDoAvanco,
@@ -271,7 +273,7 @@ export default function DetalheDaObra() {
         <Historico dias={dias} unidade={tipo.unidade} />
 
         <EditarObra
-          key={`${obra.id}|${obra.name}|${obra.tags.join(",")}`}
+          key={`${obra.id}|${obra.name}|${obra.tags.join(",")}|${obra.serie ?? ""}`}
           obra={obra}
           aoSalvar={(campos) =>
             void comRepo(async (repo) => {
@@ -338,8 +340,18 @@ function Cabecalho({ obra, aoFavoritar }: { obra: Obra; aoFavoritar: () => void 
         </Text>
         <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
           {tipo.emoji} {tipo.label}
+          {tipo.temporadas && obra.temporada ? ` · T${obra.temporada}` : ""}
+          {seloDoVolume(obra) ? ` · ${seloDoVolume(obra)}` : ""}
           {seloDeReleitura(obra) ? ` · ${seloDeReleitura(obra)}` : ""}
         </Text>
+        {obra.serie ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <IconePasta tamanho={14} cor={cor.muted} />
+            <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+              {obra.serie}
+            </Text>
+          </View>
+        ) : null}
         {tags.length > 0 ? (
           <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
             {tags.join(" · ")}

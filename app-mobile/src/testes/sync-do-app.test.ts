@@ -412,6 +412,40 @@ describe("a sincronização do app, de ponta a ponta", () => {
     });
   });
 
+  // ---------- pasta, lote e volumes (Passo 9d, ADR 0030) ----------
+  describe("pasta, lote e volumes", () => {
+    it("o mapa de volumes e a temporada da web descem para o aparelho", async () => {
+      const id = servidor.naWeb(ANA, 1, {
+        volumes: [
+          { v: 2, de: 5, ate: 10 },
+          { v: 1, de: 1, ate: 4 },
+        ],
+        temporada: 3,
+      });
+      await sync.disparar("sessao-restaurada");
+      expect(await repo.porId(ANA, id)).toMatchObject({
+        volumes: [
+          { v: 1, de: 1, ate: 4 },
+          { v: 2, de: 5, ate: 10 },
+        ],
+        temporada: 3,
+      });
+    });
+
+    it("a pasta e o lote sobem como colunas de obras", async () => {
+      const a = servidor.naWeb(ANA, 1);
+      const b = servidor.naWeb(ANA, 2);
+      await sync.disparar("sessao-restaurada");
+      await repo.mudarCampos(ANA, a, { serie: "Fate" });
+      await repo.mudarEmLote(ANA, [a, b], { favorite: true });
+      await sync.disparar("manual");
+
+      expect(servidor.obras.get(a)).toMatchObject({ serie: "Fate", favorite: true });
+      expect(servidor.obras.get(b)).toMatchObject({ favorite: true });
+      expect(await fila.pendentesDe(ANA)).toHaveLength(0);
+    });
+  });
+
   describe("a descida não desfaz o que ainda não subiu", () => {
     it("com a subida falhando, a alteração do aparelho continua na tela", async () => {
       const id = servidor.naWeb(ANA, 1, { chapter: 5 });

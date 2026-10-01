@@ -111,12 +111,18 @@ export function EditarObra({
   aoSalvar,
 }: {
   obra: Obra;
-  aoSalvar: (campos: { name: string; tags: string[] }) => void;
+  aoSalvar: (campos: { name: string; tags: string[]; serie: string }) => void;
 }) {
   const { cor } = useTema();
   const [nome, setNome] = useState(obra.name);
   const [tags, setTags] = useState(tagsVisiveis(obra).join(", "));
-  const mudou = nome.trim() !== obra.name || tags !== tagsVisiveis(obra).join(", ");
+  // A pasta (Passo 9d, ADR 0030): duas ou mais obras com o mesmo nome aqui
+  // viram uma pilha na Estante. É o único jeito de criar uma pelo app.
+  const [pasta, setPasta] = useState(obra.serie ?? "");
+  const mudou =
+    nome.trim() !== obra.name ||
+    tags !== tagsVisiveis(obra).join(", ") ||
+    pasta.trim() !== (obra.serie ?? "");
 
   const campo = {
     borderWidth: borda.padrao,
@@ -153,12 +159,22 @@ export function EditarObra({
         placeholderTextColor={cor.muted}
         style={campo}
       />
+      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>Pasta / coleção</Text>
+      <TextInput
+        value={pasta}
+        onChangeText={setPasta}
+        accessibilityLabel="Pasta ou coleção"
+        accessibilityHint="Obras com o mesmo nome de pasta ficam juntas na Estante"
+        placeholder="Fate, Universo Marvel…"
+        placeholderTextColor={cor.muted}
+        style={campo}
+      />
       <Pressable
-        onPress={() => aoSalvar({ name: nome, tags: tagsParaGravar(obra, tags) })}
+        onPress={() => aoSalvar({ name: nome, tags: tagsParaGravar(obra, tags), serie: pasta })}
         disabled={!mudou}
         accessibilityRole="button"
         accessibilityState={{ disabled: !mudou }}
-        accessibilityLabel="Salvar nome e tags"
+        accessibilityLabel="Salvar nome, tags e pasta"
         style={{
           minHeight: 44,
           justifyContent: "center",

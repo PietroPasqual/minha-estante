@@ -42,3 +42,45 @@ export const avisoDoReler = (
   texto: `"${obra.name}" — ${leituraAtual({ ...obra, releituras })}ª vez começando agora.`,
   volta,
 });
+
+// ---------- o que se diz depois do lote (Passo 9d, ADR 0030) ----------
+// As frases do `aplicarEmLote` da web. O desfazer volta as obras que o
+// lote fez saltar até o total — depois do salto elas trancam, e a segunda
+// passagem pela barra recusaria todas.
+export type VoltaDeObra = { id: string; volta: Volta };
+export type AvisoDoLote = { texto: string; voltas?: VoltaDeObra[] };
+
+export function avisoDoLote(r: {
+  feitas: number;
+  barradas: number;
+  voltas: VoltaDeObra[];
+}): AvisoDoLote | null {
+  if (!r.feitas) {
+    if (!r.barradas) return null;
+    return {
+      texto:
+        r.barradas === 1
+          ? "A obra chegou ao fim — use Reler para começar de novo."
+          : `As ${r.barradas} obras chegaram ao fim — use Reler para começar de novo.`,
+    };
+  }
+  const feitas = r.feitas === 1 ? "1 obra atualizada" : `${r.feitas} obras atualizadas`;
+  const texto = r.barradas ? `${feitas} — ${r.barradas} já no fim ficaram de fora.` : `${feitas}.`;
+  return r.voltas.length ? { texto, voltas: r.voltas } : { texto };
+}
+
+// As frases do `arquivarSelecionadas`, e a de quem não coube: a obra que
+// já tem as 30 tags do teto não ganha a do arquivo (ver `arquivarEmLote`).
+export function avisoDoArquivo(r: { arquivadas: number; semEspaco: number }): string {
+  const cheias =
+    r.semEspaco === 1
+      ? "1 já tem 30 tags, e a do arquivo não cabe"
+      : `${r.semEspaco} já têm 30 tags, e a do arquivo não cabe`;
+  if (!r.arquivadas) {
+    return r.semEspaco
+      ? `Nenhuma obra arquivada: ${cheias}.`
+      : "Essas obras já estavam arquivadas.";
+  }
+  const feitas = r.arquivadas === 1 ? "1 obra arquivada" : `${r.arquivadas} obras arquivadas`;
+  return r.semEspaco ? `${feitas} — ${cheias}.` : `${feitas}.`;
+}

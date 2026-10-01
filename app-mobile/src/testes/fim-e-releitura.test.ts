@@ -40,6 +40,8 @@ async function semear(campos: Record<string, unknown> = {}) {
       resenhaSpoiler: false,
       nota: null,
       notaPublica: false,
+      volumes: [],
+      temporada: null,
       atualizadaEm: 1_000,
       ...campos,
     },
@@ -284,6 +286,8 @@ describe("as colunas novas", () => {
         "resenha_spoiler",
         "nota",
         "nota_publica",
+        "temporada",
+        "volumes",
       ])
     );
     expect(await r.porId(ANA, ID)).toMatchObject({
@@ -291,6 +295,8 @@ describe("as colunas novas", () => {
       finalizacoes: [],
       primeiroCapitulo: null,
       criadaEm: null,
+      volumes: [],
+      temporada: null,
     });
     velho.fechar();
   });

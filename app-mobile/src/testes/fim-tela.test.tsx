@@ -33,6 +33,8 @@ const obra = (campos: Partial<Obra> = {}): Obra => ({
   resenhaSpoiler: false,
   nota: null,
   notaPublica: false,
+  volumes: [],
+  temporada: null,
   atualizadaEm: 0,
   ...campos,
 });
@@ -162,16 +164,31 @@ describe("as vezes que leu", () => {
   });
 });
 
-describe("editar nome e tags", () => {
+describe("editar nome, tags e pasta", () => {
   it("salvar fica desligado até mudar alguma coisa", () => {
     const aoSalvar = jest.fn();
     comTema(<EditarObra obra={obra({ tags: ["seinen"] })} aoSalvar={aoSalvar} />);
-    const salvar = screen.getByLabelText("Salvar nome e tags");
+    const salvar = screen.getByLabelText("Salvar nome, tags e pasta");
     expect(salvar.props.accessibilityState).toEqual({ disabled: true });
 
     fireEvent.changeText(screen.getByLabelText("Tags, separadas por vírgula"), "seinen, dark");
-    fireEvent.press(screen.getByLabelText("Salvar nome e tags"));
-    expect(aoSalvar).toHaveBeenCalledWith({ name: "Berserk", tags: ["seinen", "dark"] });
+    fireEvent.press(screen.getByLabelText("Salvar nome, tags e pasta"));
+    expect(aoSalvar).toHaveBeenCalledWith({ name: "Berserk", tags: ["seinen", "dark"], serie: "" });
+  });
+
+  // A pasta é o único jeito de criar uma pilha pelo app (ADR 0030).
+  it("a pasta vem preenchida, e mudar só ela já liga o salvar", () => {
+    const aoSalvar = jest.fn();
+    comTema(<EditarObra obra={obra({ serie: "Berserk" })} aoSalvar={aoSalvar} />);
+    const campo = screen.getByLabelText("Pasta ou coleção");
+    expect(campo.props.value).toBe("Berserk");
+    fireEvent.changeText(campo, "Berserk  ");
+    expect(screen.getByLabelText("Salvar nome, tags e pasta").props.accessibilityState).toEqual({
+      disabled: true,
+    });
+    fireEvent.changeText(campo, "Kentaro Miura");
+    fireEvent.press(screen.getByLabelText("Salvar nome, tags e pasta"));
+    expect(aoSalvar).toHaveBeenCalledWith({ name: "Berserk", tags: [], serie: "Kentaro Miura" });
   });
 
   // Editar as tags de uma obra arquivada não pode desarquivá-la sem querer.
@@ -180,10 +197,11 @@ describe("editar nome e tags", () => {
     comTema(<EditarObra obra={obra({ tags: ["seinen", "_arquivada"] })} aoSalvar={aoSalvar} />);
     expect(screen.getByLabelText("Tags, separadas por vírgula").props.value).toBe("seinen");
     fireEvent.changeText(screen.getByLabelText("Nome da obra"), "Berserk Deluxe");
-    fireEvent.press(screen.getByLabelText("Salvar nome e tags"));
+    fireEvent.press(screen.getByLabelText("Salvar nome, tags e pasta"));
     expect(aoSalvar).toHaveBeenCalledWith({
       name: "Berserk Deluxe",
       tags: ["seinen", "_arquivada"],
+      serie: "",
     });
   });
 

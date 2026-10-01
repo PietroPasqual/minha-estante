@@ -1,11 +1,22 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
+import {
+  BackHandler,
+  FlatList,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
+import { BarraDeSelecao, Marcavel } from "@/componentes/BarraDeSelecao";
 import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
+import { CartaoDePasta, PastaDeGrade } from "@/componentes/CartaoDePasta";
 import { Chip, FiltrosDaEstante, type MudancaDeFiltro } from "@/componentes/FiltrosDaEstante";
+import { IconePasta } from "@/componentes/Icones";
 import { Lombada } from "@/componentes/Lombada";
 import { Masthead } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -19,11 +30,19 @@ import {
   tagsVisiveis,
   type Criterios,
 } from "@/nucleo/filtros";
-import { ABAS, TIPOS, type NomeDeAba, type NomeDeTipo } from "@/nucleo/tipos";
-import { avisoDoAvanco, avisoDoReler, type Aviso } from "@/recursos/estante/avisoDoAvanco";
+import { agruparEmPastas, membrosDaPasta, type EntradaDaEstante } from "@/nucleo/pastas";
+import { ABAS, TIPOS, type NomeDeAba, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
+import {
+  avisoDoArquivo,
+  avisoDoAvanco,
+  avisoDoLote,
+  avisoDoReler,
+  type Aviso,
+  type AvisoDoLote,
+} from "@/recursos/estante/avisoDoAvanco";
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
-import type { Obra, Volta } from "@/recursos/estante/repositorio";
+import type { Obra } from "@/recursos/estante/repositorio";
 import { mensagemDeVazio } from "@/recursos/estante/vazio";
 import { registrar } from "@/seguranca/logger";
 
@@ -45,6 +64,11 @@ const MODOS: readonly { id: Modo; rotulo: string }[] = [
 
 const LARGURA_DA_LOMBADA = 36;
 
+// O aviso de uma obra só (`volta`) vira o do lote (`voltas`): o desfazer
+// lembra de QUAIS obras ele fala, e não do que estiver no topo da lista.
+const doAviso = (aviso: Aviso, obraId: string): AvisoDoLote =>
+  aviso.volta ? { texto: aviso.texto, voltas: [{ id: obraId, volta: aviso.volta }] } : aviso;
+
 export default function Estante() {
   const { cor } = useTema();
   const router = useRouter();
@@ -56,10 +80,14 @@ export default function Estante() {
   const [criterios, setCriterios] = useState<Criterios>({});
   const [modo, setModo] = useState<Modo>("lista");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-  // O aviso lembra de QUAL obra ele fala: o desfazer volta aquela, e não a
-  // que estiver no topo da lista agora.
-  const [aviso, setAviso] = useState<(Aviso & { obraId?: string }) | null>(null);
+  const [aviso, setAviso] = useState<AvisoDoLote | null>(null);
   const [ordemEstavel] = useState(criarOrdemEstavel);
+  // ---------- a pasta aberta e a seleção (Passo 9d, ADR 0030) ----------
+  // Como na web, abrir a pasta é um estado da Estante, e não uma tela: a
+  // busca, as abas e os filtros continuam onde estavam na volta.
+  const [pasta, setPasta] = useState<string | null>(null);
+  const [selecionando, setSelecionando] = useState(false);
+  const [marcadas, setMarcadas] = useState<string[]>([]);
 
   // Sem conta não há o que ler: "carregando" é derivado, e não um estado
   // que um efeito desliga.
@@ -101,18 +129,60 @@ export default function Estante() {
   // detalhe não conta — a pessoa volta para o mesmo lugar da lista. A
   // diferença entre os dois: trocando de aba, o grupo das abas continua em
   // foco; abrindo o detalhe, que é uma tela por cima dele, não.
+  //
+  // A seleção cai junto, como na troca de tela da web: marcar três obras,
+  // ir ao Perfil e voltar não deixa a barra de lote esperando.
   useEffect(
     () =>
       navegacao.addListener("blur", () => {
-        if (navegacao.getParent()?.isFocused()) ordemEstavel.esquecer();
+        if (!navegacao.getParent()?.isFocused()) return;
+        ordemEstavel.esquecer();
+        setSelecionando(false);
+        setMarcadas([]);
       }),
     [navegacao, ordemEstavel]
+  );
+
+  // ---------- o voltar do Android ----------
+  // Primeiro sai da seleção, depois fecha a pasta; só então sai da tela.
+  useFocusEffect(
+    useCallback(() => {
+      const assinatura = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (selecionando) {
+          setSelecionando(false);
+          setMarcadas([]);
+          return true;
+        }
+        if (pasta !== null) {
+          setPasta(null);
+          return true;
+        }
+        return false;
+      });
+      return () => assinatura.remove();
+    }, [selecionando, pasta])
   );
 
   const visiveis = useMemo(
     () => ordemEstavel.aplicar(filtrarObras(todas, criterios), chaveDoContexto(criterios)),
     [todas, criterios, ordemEstavel]
   );
+
+  const naPasta = useMemo(
+    () =>
+      pasta === null ? null : membrosDaPasta(todas, pasta, Boolean(criterios.mostrarArquivadas)),
+    [todas, pasta, criterios.mostrarArquivadas]
+  );
+
+  // Na lista e na grade, duas ou mais obras da mesma pasta viram uma pilha
+  // (a regra da web, por vetor). Na lombada não: ela é a estante vista de
+  // lado, como o modo compacto da web, que também não agrupa.
+  const itens = useMemo((): EntradaDaEstante<Obra>[] => {
+    const soObras = (lista: readonly Obra[]) => lista.map((it) => ({ tipo: "obra" as const, it }));
+    if (naPasta) return soObras(naPasta);
+    if (modo === "lombada") return soObras(visiveis);
+    return agruparEmPastas(visiveis);
+  }, [naPasta, visiveis, modo]);
 
   // A tag reservada do arquivo nunca vira chip (na web ela vira: ADR 0027).
   const tags = useMemo(
@@ -134,13 +204,14 @@ export default function Estante() {
   // precisa saber que o toque não ficou (regra 5).
   const comRepo = async (
     oque: string,
-    obraId: string,
-    tarefa: (repo: Awaited<ReturnType<typeof obterRepositorio>>) => Promise<Aviso | null | void>
+    tarefa: (
+      repo: Awaited<ReturnType<typeof obterRepositorio>>
+    ) => Promise<AvisoDoLote | null | void>
   ) => {
     if (!userId) return;
     try {
       const novo = await tarefa(await obterRepositorio());
-      setAviso(novo ? { ...novo, obraId } : null);
+      setAviso(novo ?? null);
       await recarregar();
     } catch (erro) {
       registrar.erro(`não foi possível salvar ${oque}`, erro);
@@ -152,35 +223,82 @@ export default function Estante() {
   // resultado: chegou ao fim (com desfazer), esbarrou no total, está travada.
   const avancar = (obra: Obra) => {
     void Haptics.selectionAsync();
-    void comRepo("o capítulo", obra.id, async (repo) =>
-      avisoDoAvanco(obra, await repo.avancar(userId as string, obra.id))
-    );
+    void comRepo("o capítulo", async (repo) => {
+      const novo = avisoDoAvanco(obra, await repo.avancar(userId as string, obra.id));
+      return novo && doAviso(novo, obra.id);
+    });
   };
 
   const reler = (obra: Obra) => {
     void Haptics.selectionAsync();
-    void comRepo("o recomeço", obra.id, async (repo) => {
+    void comRepo("o recomeço", async (repo) => {
       const { mudanca, volta } = await repo.reler(userId as string, obra.id);
-      return avisoDoReler(obra, mudanca.releituras, volta);
+      return doAviso(avisoDoReler(obra, mudanca.releituras, volta), obra.id);
     });
   };
 
-  const desfazer = (obraId: string, volta: Volta) => {
+  const desfazer = (voltas: NonNullable<AvisoDoLote["voltas"]>) => {
     void Haptics.selectionAsync();
-    void comRepo("o desfazer", obraId, async (repo) => {
-      await repo.desfazer(userId as string, obraId, volta);
+    void comRepo("o desfazer", async (repo) => {
+      await repo.desfazerTodas(userId as string, voltas);
     });
   };
 
   const favoritar = (obra: Obra) => {
     void Haptics.selectionAsync();
-    void comRepo("o favorito", obra.id, async (repo) => {
+    void comRepo("o favorito", async (repo) => {
       await repo.mudarCampos(userId as string, obra.id, { favorite: !obra.favorite });
     });
   };
 
+  // ---------- a seleção ----------
+  // Segurar um card entra no modo e já marca aquele; o "Selecionar" do
+  // cabeçalho entra sem marcar nada — é a porta de quem usa leitor de tela
+  // ou não consegue segurar (na web, o `selecionarPrimeira`).
+  const segurar = (obra: Obra) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSelecionando(true);
+    setMarcadas((atuais) => (atuais.includes(obra.id) ? atuais : [...atuais, obra.id]));
+  };
+  const alternarMarca = (obra: Obra) => {
+    void Haptics.selectionAsync();
+    setMarcadas((atuais) =>
+      atuais.includes(obra.id) ? atuais.filter((id) => id !== obra.id) : [...atuais, obra.id]
+    );
+  };
+  const sairDaSelecao = () => {
+    setSelecionando(false);
+    setMarcadas([]);
+  };
+
+  // A seleção é limpa ANTES de gravar, como na web: o lote age sobre o que
+  // estava marcado no toque.
+  const emLote = (oque: string, tarefa: Parameters<typeof comRepo>[1]) => {
+    void Haptics.selectionAsync();
+    sairDaSelecao();
+    void comRepo(oque, tarefa);
+  };
+  const moverMarcadas = (status: NomeDeStatus) =>
+    emLote("o status", async (repo) =>
+      avisoDoLote(await repo.mudarEmLote(userId as string, marcadas, { status }))
+    );
+  const favoritarMarcadas = () =>
+    emLote("o favorito", async (repo) =>
+      avisoDoLote(await repo.mudarEmLote(userId as string, marcadas, { favorite: true }))
+    );
+  const arquivarMarcadas = () =>
+    emLote("o arquivo", async (repo) => ({
+      texto: avisoDoArquivo(await repo.arquivarEmLote(userId as string, marcadas)),
+    }));
+
   const filtrosAtivos = contarFiltros({ ...criterios, busca: "" });
-  const vazio = mensagemDeVazio({ carregando, visiveis, todas, criterios });
+  const vazio =
+    naPasta === null
+      ? mensagemDeVazio({ carregando, visiveis, todas, criterios })
+      : naPasta.length === 0
+        ? "Nenhuma obra nesta pasta por aqui."
+        : null;
+  const total = naPasta === null ? visiveis.length : naPasta.length;
 
   const colunas =
     modo === "lista"
@@ -201,9 +319,9 @@ export default function Estante() {
       <Masthead titulo="Estante" />
       <FlatList
         key={`${modo}-${colunas}`}
-        data={visiveis}
+        data={itens}
         numColumns={colunas}
-        keyExtractor={(o) => o.id}
+        keyExtractor={(e) => (e.tipo === "pasta" ? `pasta:${e.serie}` : e.it.id)}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={modo === "lombada" ? 60 : 10}
         contentContainerStyle={{ padding: espaco.folgado, paddingBottom: espaco.bloco }}
@@ -216,7 +334,9 @@ export default function Estante() {
           <CabecalhoDaEstante
             criterios={criterios}
             modo={modo}
-            total={visiveis.length}
+            total={total}
+            pasta={pasta}
+            selecionando={selecionando}
             carregando={carregando}
             filtrosAtivos={filtrosAtivos}
             aviso={aviso}
@@ -226,35 +346,70 @@ export default function Estante() {
             aoModo={setModo}
             aoAbrirFiltros={() => setFiltrosAbertos(true)}
             aoAdicionar={() => router.push("/obra/nova")}
+            aoSelecionar={() => setSelecionando(true)}
+            aoFecharPasta={() => setPasta(null)}
             aoFecharAviso={() => setAviso(null)}
-            aoDesfazer={
-              aviso?.volta && aviso.obraId
-                ? () => desfazer(aviso.obraId as string, aviso.volta as Volta)
-                : undefined
-            }
+            aoDesfazer={aviso?.voltas ? () => desfazer(aviso.voltas ?? []) : undefined}
           />
         }
-        renderItem={({ item }) =>
-          modo === "lista" ? (
-            <CartaoDaObra
-              obra={item}
-              aoAbrir={() => abrir(item)}
-              aoAvancar={() => avancar(item)}
-              aoReler={() => reler(item)}
-              aoFavoritar={() => favoritar(item)}
-            />
-          ) : modo === "grade" ? (
-            <CartaoDeGrade
-              obra={item}
-              largura={larguraDaGrade}
-              aoAbrir={() => abrir(item)}
-              aoFavoritar={() => favoritar(item)}
-            />
+        renderItem={({ item: entrada }) => {
+          if (entrada.tipo === "pasta") {
+            const abrirPasta = () => setPasta(entrada.serie);
+            return modo === "grade" ? (
+              <PastaDeGrade
+                serie={entrada.serie}
+                membros={entrada.membros}
+                largura={larguraDaGrade}
+                aoAbrir={abrirPasta}
+              />
+            ) : (
+              <CartaoDePasta serie={entrada.serie} membros={entrada.membros} aoAbrir={abrirPasta} />
+            );
+          }
+          const item = entrada.it;
+          const cartao =
+            modo === "lista" ? (
+              <CartaoDaObra
+                obra={item}
+                aoAbrir={() => abrir(item)}
+                aoAvancar={() => avancar(item)}
+                aoReler={() => reler(item)}
+                aoFavoritar={() => favoritar(item)}
+                aoSegurar={() => segurar(item)}
+              />
+            ) : modo === "grade" ? (
+              <CartaoDeGrade
+                obra={item}
+                largura={larguraDaGrade}
+                aoAbrir={() => abrir(item)}
+                aoFavoritar={() => favoritar(item)}
+                aoSegurar={() => segurar(item)}
+              />
+            ) : (
+              <Lombada obra={item} aoAbrir={() => abrir(item)} aoSegurar={() => segurar(item)} />
+            );
+          return selecionando ? (
+            <Marcavel
+              nome={item.name}
+              marcada={marcadas.includes(item.id)}
+              aoAlternar={() => alternarMarca(item)}
+            >
+              {cartao}
+            </Marcavel>
           ) : (
-            <Lombada obra={item} aoAbrir={() => abrir(item)} />
-          )
-        }
+            cartao
+          );
+        }}
       />
+      {selecionando ? (
+        <BarraDeSelecao
+          marcadas={marcadas.length}
+          aoMudarStatus={moverMarcadas}
+          aoFavoritar={favoritarMarcadas}
+          aoArquivar={arquivarMarcadas}
+          aoCancelar={sairDaSelecao}
+        />
+      ) : null}
       <FiltrosDaEstante
         visivel={filtrosAbertos}
         criterios={criterios}
@@ -279,6 +434,8 @@ function CabecalhoDaEstante({
   criterios,
   modo,
   total,
+  pasta,
+  selecionando,
   carregando,
   filtrosAtivos,
   aviso,
@@ -288,21 +445,27 @@ function CabecalhoDaEstante({
   aoModo,
   aoAbrirFiltros,
   aoAdicionar,
+  aoSelecionar,
+  aoFecharPasta,
   aoFecharAviso,
   aoDesfazer,
 }: {
   criterios: Criterios;
   modo: Modo;
   total: number;
+  pasta: string | null;
+  selecionando: boolean;
   carregando: boolean;
   filtrosAtivos: number;
-  aviso: Aviso | null;
+  aviso: AvisoDoLote | null;
   vazio: string | null;
   aoMudar: (mudanca: MudancaDeFiltro & { aba?: NomeDeAba; busca?: string }) => void;
   aoLimpar: () => void;
   aoModo: (modo: Modo) => void;
   aoAbrirFiltros: () => void;
   aoAdicionar: () => void;
+  aoSelecionar: () => void;
+  aoFecharPasta: () => void;
   aoFecharAviso: () => void;
   aoDesfazer?: () => void;
 }) {
@@ -312,11 +475,72 @@ function CabecalhoDaEstante({
   const tagsAtivas = criterios.tags ?? [];
   const notaMin = criterios.notaMin ?? 0;
 
+  const avisoNaTela = aviso ? (
+    <AvisoComDesfazer texto={aviso.texto} aoDesfazer={aoDesfazer} aoFechar={aoFecharAviso} />
+  ) : null;
+
+  const modos = (
+    <View
+      style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: espaco.respiro }}
+    >
+      <View
+        accessibilityLabel="Modo de ver a estante"
+        style={{ flexDirection: "row", gap: espaco.respiro }}
+      >
+        {MODOS.map((m) => (
+          <Chip key={m.id} rotulo={m.rotulo} ativo={modo === m.id} aoTocar={() => aoModo(m.id)} />
+        ))}
+      </View>
+      {!selecionando && total > 0 ? (
+        <Chip
+          rotulo="Selecionar"
+          rotuloAcessivel="Selecionar várias obras"
+          ativo={false}
+          aoTocar={aoSelecionar}
+        />
+      ) : null}
+    </View>
+  );
+
+  // ---------- dentro da pasta ----------
+  // Busca, abas e filtros somem: a pasta mostra a coleção inteira, e um
+  // filtro que não filtra nada seria mentira na tela.
+  if (pasta !== null) {
+    return (
+      <View style={{ gap: espaco.padrao }}>
+        {avisoNaTela}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+          <Chip
+            rotulo="← Voltar"
+            rotuloAcessivel="Fechar a pasta"
+            ativo={false}
+            aoTocar={aoFecharPasta}
+          />
+          <IconePasta tamanho={18} />
+          <Text
+            accessibilityRole="header"
+            numberOfLines={2}
+            style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 17, color: cor.ink }}
+          >
+            {pasta}
+          </Text>
+          <Text style={{ fontFamily: familias.contador, fontSize: 13, color: cor.muted }}>
+            {total} {total === 1 ? "obra" : "obras"}
+          </Text>
+        </View>
+        {modos}
+        {vazio ? (
+          <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.muted, lineHeight: 24 }}>
+            {vazio}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
+
   return (
     <View style={{ gap: espaco.padrao }}>
-      {aviso ? (
-        <AvisoComDesfazer texto={aviso.texto} aoDesfazer={aoDesfazer} aoFechar={aoFecharAviso} />
-      ) : null}
+      {avisoNaTela}
 
       <View
         style={{
@@ -408,14 +632,7 @@ function CabecalhoDaEstante({
         </Pressable>
       </View>
 
-      <View
-        accessibilityLabel="Modo de ver a estante"
-        style={{ flexDirection: "row", gap: espaco.respiro }}
-      >
-        {MODOS.map((m) => (
-          <Chip key={m.id} rotulo={m.rotulo} ativo={modo === m.id} aoTocar={() => aoModo(m.id)} />
-        ))}
-      </View>
+      {modos}
 
       {/* Os filtros ativos ficam à vista, cada um com o próprio "tirar" —
           o mesmo papel da Tagbar da web. */}

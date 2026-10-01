@@ -15,14 +15,27 @@ import {
 } from "@/design/tokens";
 import { capTravado, seloDeReleitura } from "@/nucleo/releitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
+import { prefixoDaTemporada, seloDoVolume } from "@/nucleo/volumes";
 import type { Obra } from "@/recursos/estante/repositorio";
 
+// A temporada entra na frente só em quem tem temporada (ADR 0030).
 const progresso = (obra: Obra) => {
   const tipo = tipoDe(obra);
+  const parte = prefixoDaTemporada(obra);
   return obra.lastChapter
-    ? `${fmtChap(obra.chapter)} de ${fmtChap(obra.lastChapter)} ${tipo.unidade}`
-    : `${fmtChap(obra.chapter)} ${tipo.unidade}`;
+    ? `${parte}${fmtChap(obra.chapter)} de ${fmtChap(obra.lastChapter)} ${tipo.unidade}`
+    : `${parte}${fmtChap(obra.chapter)} ${tipo.unidade}`;
 };
+
+// O selo pequeno ao lado do status: a vez da releitura e o volume.
+function SeloMiudo({ texto }: { texto: string }) {
+  const { cor } = useTema();
+  return (
+    <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 10, color: cor.muted }}>
+      {texto}
+    </Text>
+  );
+}
 
 function SeloDeStatus({ obra }: { obra: Obra }) {
   const { cor } = useTema();
@@ -56,21 +69,29 @@ function SeloDeStatus({ obra }: { obra: Obra }) {
 // VoiceOver lê o botão de fora como um elemento só, e o +1 de dentro fica
 // inalcançável para quem não enxerga. Aqui abrir, favoritar e avançar são
 // irmãos: cada um é um alvo de 44 pt com o próprio nome.
+//
+// Segurar o alvo de abrir começa a seleção múltipla (Passo 9d), o gesto da
+// web no celular. Segurar a estrela ou o +1 não seleciona: são outros
+// alvos, como lá.
 export function CartaoDaObra({
   obra,
   aoAbrir,
   aoAvancar,
   aoReler,
   aoFavoritar,
+  aoSegurar,
 }: {
   obra: Obra;
   aoAbrir: () => void;
   aoAvancar: () => void;
   aoReler: () => void;
   aoFavoritar: () => void;
+  aoSegurar?: () => void;
 }) {
   const { cor } = useTema();
   const tipo = tipoDe(obra);
+  const releitura = seloDeReleitura(obra);
+  const volume = seloDoVolume(obra);
 
   return (
     <Sombra>
@@ -84,6 +105,7 @@ export function CartaoDaObra({
       >
         <Pressable
           onPress={aoAbrir}
+          onLongPress={aoSegurar}
           accessibilityRole="button"
           accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}`}
           style={{ flex: 1, flexDirection: "row", gap: espaco.padrao }}
@@ -98,17 +120,8 @@ export function CartaoDaObra({
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.respiro }}>
               <SeloDeStatus obra={obra} />
-              {seloDeReleitura(obra) ? (
-                <Text
-                  style={{
-                    fontFamily: familias.corpoExtrabold,
-                    fontSize: 10,
-                    color: cor.muted,
-                  }}
-                >
-                  {seloDeReleitura(obra)}
-                </Text>
-              ) : null}
+              {releitura ? <SeloMiudo texto={releitura} /> : null}
+              {volume ? <SeloMiudo texto={volume} /> : null}
             </View>
             <Text
               style={{
@@ -160,17 +173,20 @@ export function CartaoDeGrade({
   largura,
   aoAbrir,
   aoFavoritar,
+  aoSegurar,
 }: {
   obra: Obra;
   largura: number;
   aoAbrir: () => void;
   aoFavoritar: () => void;
+  aoSegurar?: () => void;
 }) {
   const { cor } = useTema();
   return (
     <View style={{ width: largura }}>
       <Pressable
         onPress={aoAbrir}
+        onLongPress={aoSegurar}
         accessibilityRole="button"
         accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}`}
         style={{ gap: espaco.respiro }}

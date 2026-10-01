@@ -3,6 +3,7 @@ import type { Tabelas } from "@/dados/obras";
 import type { ObraDoServidor } from "@/nucleo/conciliar";
 import { ehUuid } from "@/nucleo/ids";
 import { TIPO_PADRAO } from "@/nucleo/tipos";
+import { faixasDoMapa } from "@/nucleo/volumes";
 
 // ---------- só o que a estante local guarda ----------
 // Colunas explícitas (regra 3), e só as que a tabela `obras` do SQLite tem:
@@ -28,6 +29,8 @@ export const COLUNAS_DA_ESTANTE = [
   "created_at",
   "resenha",
   "resenha_spoiler",
+  "temporada",
+  "volumes",
   "updated_at",
 ] as const satisfies readonly ColunaDe<"obras">[];
 
@@ -56,6 +59,12 @@ const finito = (valor: unknown): number | null => {
 // CHECK do banco garante, e a peneira não confia.
 const textos = (valor: unknown): string[] =>
   Array.isArray(valor) ? valor.filter((d): d is string => typeof d === "string") : [];
+
+// `temporada` é inteiro de 1 a 99 no banco (`obras_temporada_check`).
+const temporadaDe = (valor: unknown): number | null => {
+  const n = finito(valor);
+  return n !== null && Number.isInteger(n) && n >= 1 ? n : null;
+};
 
 // ---------- o que chega do servidor é dado, e não promessa ----------
 // Mesmo desenho do `peneirarLeituras`. Linha sem id UUID ou sem nome não
@@ -95,6 +104,8 @@ export function peneirarObras(linhas: readonly Bruta[] | null, agora: number): O
       // A anotação não vem desta linha: quem a junta é `juntarNotas`.
       nota: null,
       notaPublica: false,
+      volumes: faixasDoMapa(l.volumes),
+      temporada: temporadaDe(l.temporada),
       atualizadaEm: Number.isFinite(atualizadaEm) ? atualizadaEm : agora,
     });
   }

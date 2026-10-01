@@ -4,6 +4,7 @@ import {
   conferirCapitulo,
   conferirNome,
   conferirNota,
+  conferirPasta,
   conferirTags,
   lerTags,
 } from "@/nucleo/limites";
@@ -24,6 +25,7 @@ describe("os limites batem com os CHECK do SQL", () => {
       "obras_tags_check",
       "obras_status_check",
       "obras_tipo_check",
+      "obras_textos_check",
       "leituras_delta_check",
     ].filter((nome) => !restricoes[nome]);
     expect(faltando).toEqual([]);
@@ -65,6 +67,12 @@ describe("os limites batem com os CHECK do SQL", () => {
 
   it("os seis tipos do app são os seis que o banco aceita", () => {
     expect(valoresDe(restricoes.obras_tipo_check ?? "")).toEqual([...NOMES_DE_TIPO].sort());
+  });
+
+  it("o nome da pasta cabe em 200", () => {
+    expect(restricoes.obras_textos_check).toContain(
+      `serie is null or char_length(serie) <= ${LIMITES.pasta.maximo})`
+    );
   });
 
   it("a leitura tem de ser positiva — a razão de a devolução não subir", () => {
@@ -124,14 +132,28 @@ describe("o que a tela recusa antes de enfileirar", () => {
     expect(conferirTags(["a".repeat(61)])?.campo).toBe("tags");
   });
 
+  it("pasta de 200 passa, de 201 não; vazia é 'sem pasta', e o espaço em volta não conta", () => {
+    expect(conferirPasta("")).toBe(null);
+    expect(conferirPasta("a".repeat(200))).toBe(null);
+    expect(conferirPasta(`  ${"a".repeat(200)}  `)).toBe(null);
+    expect(conferirPasta("a".repeat(201))?.campo).toBe("pasta");
+  });
+
   it("toda recusa traz um motivo escrito, e não só um campo", () => {
     const recusas = [
       conferirNome(""),
       conferirCapitulo(-1),
       conferirNota(99),
       conferirTags(["a".repeat(61)]),
+      conferirPasta("a".repeat(201)),
     ];
-    expect(recusas.map((r) => (r?.motivo ?? "").length > 10)).toEqual([true, true, true, true]);
+    expect(recusas.map((r) => (r?.motivo ?? "").length > 10)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
   });
 });
 

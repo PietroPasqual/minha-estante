@@ -11,10 +11,11 @@ export const LIMITES = {
   capitulo: { minimo: 0, maximo: 999_999 },
   nota: { minimo: 0, maximo: 10 },
   tags: { quantidade: 30, tamanho: 60 },
+  pasta: { maximo: 200 },
 } as const;
 
 export type Recusa = {
-  campo: "nome" | "capitulo" | "capituloFinal" | "nota" | "tags";
+  campo: "nome" | "capitulo" | "capituloFinal" | "nota" | "tags" | "pasta";
   motivo: string;
 };
 
@@ -58,6 +59,18 @@ export function conferirTags(tags: readonly string[]): Recusa | null {
   const longa = tags.find((t) => t.length > LIMITES.tags.tamanho);
   if (longa !== undefined) {
     return { campo: "tags", motivo: `Cada tag cabe em ${LIMITES.tags.tamanho} caracteres.` };
+  }
+  return null;
+}
+
+// A pasta é texto livre e opcional: vazia quer dizer "sem pasta". O teto é
+// o de `obras_textos_check` (integridade.sql), medido já aparado.
+export function conferirPasta(pasta: string): Recusa | null {
+  if (pasta.trim().length > LIMITES.pasta.maximo) {
+    return {
+      campo: "pasta",
+      motivo: `O nome da pasta cabe em ${LIMITES.pasta.maximo} caracteres.`,
+    };
   }
   return null;
 }

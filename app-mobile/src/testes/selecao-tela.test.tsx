@@ -1,0 +1,289 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { Text } from "react-native";
+
+import { BarraDeSelecao, Marcavel } from "@/componentes/BarraDeSelecao";
+import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
+import { CartaoDePasta, PastaDeGrade } from "@/componentes/CartaoDePasta";
+import { Lombada } from "@/componentes/Lombada";
+import { ProvedorDeTema } from "@/design/tema";
+import { TAG_ARQUIVO } from "@/nucleo/filtros";
+import { membrosDaPasta } from "@/nucleo/pastas";
+import { avisoDoArquivo, avisoDoLote } from "@/recursos/estante/avisoDoAvanco";
+import type { Obra } from "@/recursos/estante/repositorio";
+
+// O card importa o `BotaoReler`, que importa Tela.tsx e com ela o
+// expo-router — ESM que o Jest não carrega. O router de mentira só existe
+// para o import.
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+
+const comTema = (no: React.ReactElement) => render(<ProvedorDeTema>{no}</ProvedorDeTema>);
+
+const obra = (campos: Partial<Obra> = {}): Obra => ({
+  id: "o1",
+  name: "Berserk",
+  chapter: 10,
+  lastChapter: 375,
+  status: "lendo",
+  tipo: "manga",
+  coverUrl: null,
+  favorite: false,
+  rating: null,
+  tags: [],
+  serie: null,
+  primeiroCapitulo: null,
+  releituras: [],
+  finalizacoes: [],
+  criadaEm: null,
+  resenha: null,
+  resenhaSpoiler: false,
+  nota: null,
+  notaPublica: false,
+  volumes: [],
+  temporada: null,
+  atualizadaEm: 0,
+  ...campos,
+});
+
+// ---------- a pasta (ADR 0030) ----------
+describe("o card da pasta", () => {
+  const membros = [
+    obra({ id: "a", name: "Fate/Zero", chapter: 25, tipo: "anime" }),
+    obra({ id: "b", name: "Fate/stay night", chapter: 12, tipo: "anime" }),
+    obra({ id: "c", name: "Fate/Apocrypha", chapter: 0 }),
+    obra({ id: "d", name: "Fate/strange Fake", chapter: 7 }),
+  ];
+
+  it("diz o que abre e quantas obras tem, e abre", () => {
+    const aoAbrir = jest.fn();
+    comTema(<CartaoDePasta serie="Fate" membros={membros} aoAbrir={aoAbrir} />);
+    fireEvent.press(screen.getByLabelText("Abrir pasta Fate com 4 obras"));
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+    // o quanto já leu, separado por unidade
+    expect(screen.getByText("4 obras · 7 cap. · 37 ep.")).toBeTruthy();
+  });
+
+  // O "+1" repetiria a contagem que o nome do botão já diz.
+  it("o '+N' das capas que o leque não mostra fica fora do leitor de tela", () => {
+    comTema(<CartaoDePasta serie="Fate" membros={membros} aoAbrir={() => {}} />);
+    expect(screen.queryByText("+1")).toBeNull();
+    expect(screen.getByText("+1", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("com três ou menos, não há '+N'", () => {
+    comTema(<CartaoDePasta serie="Fate" membros={membros.slice(0, 3)} aoAbrir={() => {}} />);
+    expect(screen.queryByText(/^\+\d/, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("na grade, o mesmo alvo com o mesmo nome", () => {
+    const aoAbrir = jest.fn();
+    comTema(<PastaDeGrade serie="Fate" membros={membros} largura={100} aoAbrir={aoAbrir} />);
+    fireEvent.press(screen.getByLabelText("Abrir pasta Fate com 4 obras"));
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("dentro da pasta", () => {
+  const todas = [
+    obra({ id: "z", name: "Zeta", serie: "S" }),
+    obra({ id: "a", name: "Álbum", serie: "S" }),
+    obra({ id: "b", name: "Beta", serie: "S", tags: [TAG_ARQUIVO] }),
+    obra({ id: "x", name: "Fora", serie: "Outra" }),
+  ];
+
+  it("só as obras dela, de A a Z, e obedecendo o arquivo", () => {
+    expect(membrosDaPasta(todas, "S", false).map((o) => o.id)).toEqual(["a", "z"]);
+    expect(membrosDaPasta(todas, "S", true).map((o) => o.id)).toEqual(["b"]);
+  });
+});
+
+// ---------- os volumes no card ----------
+describe("o card com volume e temporada", () => {
+  const mapa = [
+    { v: 1, de: 1, ate: 4 },
+    { v: 2, de: 5, ate: 12 },
+  ];
+  const montar = (o: Obra) =>
+    comTema(
+      <CartaoDaObra
+        obra={o}
+        aoAbrir={() => {}}
+        aoAvancar={() => {}}
+        aoReler={() => {}}
+        aoFavoritar={() => {}}
+      />
+    );
+
+  it("o selo diz o volume do capítulo atual", () => {
+    montar(obra({ volumes: mapa }));
+    expect(screen.getByText("vol. 2")).toBeTruthy();
+  });
+
+  it("a temporada entra na frente do progresso, e o selo some", () => {
+    montar(obra({ tipo: "serie", volumes: mapa, temporada: 2, lastChapter: 24 }));
+    expect(screen.getByLabelText("Abrir Berserk, Lendo, T2 · 10 de 24 ep.")).toBeTruthy();
+    expect(screen.queryByText(/^T\d$/)).toBeNull();
+  });
+});
+
+// ---------- a seleção ----------
+describe("segurar começa a seleção", () => {
+  it("no card da lista, na grade e na lombada", () => {
+    const aoSegurar = jest.fn();
+    const o = obra();
+    comTema(
+      <>
+        <CartaoDaObra
+          obra={o}
+          aoAbrir={() => {}}
+          aoAvancar={() => {}}
+          aoReler={() => {}}
+          aoFavoritar={() => {}}
+          aoSegurar={aoSegurar}
+        />
+        <CartaoDeGrade
+          obra={{ ...o, name: "Grade" }}
+          largura={100}
+          aoAbrir={() => {}}
+          aoFavoritar={() => {}}
+          aoSegurar={aoSegurar}
+        />
+        <Lombada obra={{ ...o, name: "Lombada" }} aoAbrir={() => {}} aoSegurar={aoSegurar} />
+      </>
+    );
+    fireEvent(screen.getByLabelText("Abrir Berserk, Lendo, 10 de 375 cap."), "longPress");
+    fireEvent(screen.getByLabelText("Abrir Grade, Lendo, 10 de 375 cap."), "longPress");
+    fireEvent(screen.getByLabelText("Lombada, Lendo"), "longPress");
+    expect(aoSegurar).toHaveBeenCalledTimes(3);
+  });
+
+  // Segurar a estrela não seleciona: é outro alvo, como na web.
+  it("segurar a estrela não seleciona", () => {
+    const aoSegurar = jest.fn();
+    comTema(
+      <CartaoDaObra
+        obra={obra()}
+        aoAbrir={() => {}}
+        aoAvancar={() => {}}
+        aoReler={() => {}}
+        aoFavoritar={() => {}}
+        aoSegurar={aoSegurar}
+      />
+    );
+    fireEvent(screen.getByLabelText("Favoritar Berserk"), "longPress");
+    expect(aoSegurar).not.toHaveBeenCalled();
+  });
+});
+
+describe("o card enquanto se seleciona", () => {
+  it("vira uma caixa de marcar com o nome da obra, e o de dentro sai do leitor de tela", () => {
+    const aoAlternar = jest.fn();
+    const { rerender } = comTema(
+      <Marcavel nome="Berserk" marcada={false} aoAlternar={aoAlternar}>
+        <Text accessibilityRole="button">Abrir Berserk</Text>
+      </Marcavel>
+    );
+    const caixa = screen.getByRole("checkbox", { name: "Berserk" });
+    expect(caixa.props.accessibilityState).toEqual({ checked: false });
+    expect(screen.queryByRole("button", { name: "Abrir Berserk" })).toBeNull();
+    fireEvent.press(caixa);
+    expect(aoAlternar).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ProvedorDeTema>
+        <Marcavel nome="Berserk" marcada aoAlternar={aoAlternar}>
+          <Text>Abrir Berserk</Text>
+        </Marcavel>
+      </ProvedorDeTema>
+    );
+    expect(screen.getByRole("checkbox", { name: "Berserk" }).props.accessibilityState).toEqual({
+      checked: true,
+    });
+  });
+});
+
+describe("a barra de seleção", () => {
+  const montar = (marcadas: number) => {
+    const f = {
+      aoMudarStatus: jest.fn(),
+      aoFavoritar: jest.fn(),
+      aoArquivar: jest.fn(),
+      aoCancelar: jest.fn(),
+    };
+    comTema(<BarraDeSelecao marcadas={marcadas} {...f} />);
+    return f;
+  };
+
+  it("sem nada marcado, ensina e deixa as ações desligadas", () => {
+    const f = montar(0);
+    expect(screen.getByText("Toque nas obras para marcar")).toBeTruthy();
+    const mover = screen.getByLabelText("Mover para Finalizado");
+    expect(mover.props.accessibilityState).toEqual({ disabled: true });
+    fireEvent.press(mover);
+    expect(f.aoMudarStatus).not.toHaveBeenCalled();
+  });
+
+  it("com obras marcadas, cada ação chama a sua", () => {
+    const f = montar(2);
+    expect(screen.getByText(/obras marcadas/)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Mover para Finalizado"));
+    fireEvent.press(screen.getByLabelText("Mover para Fila"));
+    fireEvent.press(screen.getByLabelText("Favoritar"));
+    fireEvent.press(screen.getByLabelText("Arquivar"));
+    expect(f.aoMudarStatus.mock.calls).toEqual([["finalizado"], ["comecar"]]);
+    expect(f.aoFavoritar).toHaveBeenCalledTimes(1);
+    expect(f.aoArquivar).toHaveBeenCalledTimes(1);
+  });
+
+  it("uma marcada fala no singular", () => {
+    montar(1);
+    expect(screen.getByText(/obra marcada/)).toBeTruthy();
+  });
+
+  // O ✕ da web foi lido como exclusão em lote: aqui ele diz o que faz.
+  it("cancelar diz que sai da seleção, e está sempre ligado", () => {
+    const f = montar(0);
+    fireEvent.press(screen.getByLabelText("Sair da seleção"));
+    expect(f.aoCancelar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("o que se diz depois do lote", () => {
+  const volta = { status: "lendo", finalizacoes: [], chapter: 3 };
+
+  it("as frases da web", () => {
+    expect(avisoDoLote({ feitas: 1, barradas: 0, voltas: [] })).toEqual({
+      texto: "1 obra atualizada.",
+    });
+    expect(avisoDoLote({ feitas: 3, barradas: 2, voltas: [] })?.texto).toBe(
+      "3 obras atualizadas — 2 já no fim ficaram de fora."
+    );
+    expect(avisoDoLote({ feitas: 0, barradas: 1, voltas: [] })?.texto).toBe(
+      "A obra chegou ao fim — use Reler para começar de novo."
+    );
+    expect(avisoDoLote({ feitas: 0, barradas: 4, voltas: [] })?.texto).toBe(
+      "As 4 obras chegaram ao fim — use Reler para começar de novo."
+    );
+    expect(avisoDoLote({ feitas: 0, barradas: 0, voltas: [] })).toBeNull();
+  });
+
+  it("o desfazer vem junto quando alguma saltou até o total", () => {
+    expect(avisoDoLote({ feitas: 2, barradas: 0, voltas: [{ id: "a", volta }] })).toEqual({
+      texto: "2 obras atualizadas.",
+      voltas: [{ id: "a", volta }],
+    });
+  });
+
+  it("o arquivo conta só o que arquivou, e diz por que alguma ficou de fora", () => {
+    expect(avisoDoArquivo({ arquivadas: 1, semEspaco: 0 })).toBe("1 obra arquivada.");
+    expect(avisoDoArquivo({ arquivadas: 3, semEspaco: 0 })).toBe("3 obras arquivadas.");
+    expect(avisoDoArquivo({ arquivadas: 0, semEspaco: 0 })).toBe(
+      "Essas obras já estavam arquivadas."
+    );
+    expect(avisoDoArquivo({ arquivadas: 2, semEspaco: 1 })).toBe(
+      "2 obras arquivadas — 1 já tem 30 tags, e a do arquivo não cabe."
+    );
+    expect(avisoDoArquivo({ arquivadas: 0, semEspaco: 2 })).toBe(
+      "Nenhuma obra arquivada: 2 já têm 30 tags, e a do arquivo não cabe."
+    );
+  });
+});

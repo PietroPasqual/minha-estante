@@ -39,6 +39,8 @@ const obra = (id: string, name: string, status: Obra["status"] = "lendo"): Obra 
   resenhaSpoiler: false,
   nota: null,
   notaPublica: false,
+  volumes: [],
+  temporada: null,
   atualizadaEm: 0,
 });
 

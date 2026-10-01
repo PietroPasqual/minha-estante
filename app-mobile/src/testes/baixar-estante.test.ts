@@ -47,6 +47,11 @@ describe("o que chega do servidor é dado, e não promessa", () => {
     created_at: "2026-01-01T10:00:00.000Z",
     resenha: "Uma resenha.",
     resenha_spoiler: true,
+    temporada: 2,
+    volumes: [
+      { v: 2, de: 5, ate: 10 },
+      { v: 1, de: 1, ate: 4 },
+    ],
     updated_at: "2026-09-30T10:00:00.000Z",
     ...extra,
   });
@@ -74,6 +79,12 @@ describe("o que chega do servidor é dado, e não promessa", () => {
         // a anotação não vem da linha de `obras`: quem junta é `juntarNotas`
         nota: null,
         notaPublica: false,
+        // o mapa desce já na ordem do capítulo inicial
+        volumes: [
+          { v: 1, de: 1, ate: 4 },
+          { v: 2, de: 5, ate: 10 },
+        ],
+        temporada: 2,
         atualizadaEm: Date.parse("2026-09-30T10:00:00.000Z"),
       },
     ]);
@@ -84,6 +95,33 @@ describe("o que chega do servidor é dado, e não promessa", () => {
   // não pede chegaria sempre vazia, e o teste de cima continuaria verde.
   it("a consulta pede exatamente as colunas que a peneira lê", () => {
     expect([...COLUNAS_DA_ESTANTE].sort()).toEqual(Object.keys(linha()).sort());
+  });
+
+  // O CHECK do banco garante a forma; a peneira não confia (ADR 0030). Só
+  // faixa de número, só os três campos, e temporada só inteira de 1 em diante.
+  it("o mapa de volumes só guarda faixa de número; a temporada só inteira", () => {
+    const [o] = peneirarObras(
+      [
+        linha({
+          volumes: [
+            { v: 1, de: 1, ate: 4, extra: "x" },
+            { v: 2, de: "5", ate: 10 },
+            { v: 3, de: 12, ate: 11 },
+            null,
+            "1:1-4",
+          ],
+          temporada: 0,
+        }),
+      ],
+      AGORA
+    );
+    expect(o?.volumes).toEqual([{ v: 1, de: 1, ate: 4 }]);
+    expect(o?.temporada).toBeNull();
+    const [semMapa] = peneirarObras([linha({ volumes: "1:1-4", temporada: 1.5 })], AGORA);
+    expect(semMapa?.volumes).toEqual([]);
+    expect(semMapa?.temporada).toBeNull();
+    const [nulo] = peneirarObras([linha({ volumes: null, temporada: null })], AGORA);
+    expect(nulo).toMatchObject({ volumes: [], temporada: null });
   });
 
   // As listas de datas descem só com texto, e o carimbo de criação só se

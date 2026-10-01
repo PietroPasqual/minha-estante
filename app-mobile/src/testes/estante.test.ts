@@ -687,6 +687,8 @@ describe("arquivadas, ordem de entrada e pasta", () => {
     resenhaSpoiler: false,
     nota: null,
     notaPublica: false,
+    volumes: [],
+    temporada: null,
     atualizadaEm: 1_000,
     ...campos,
   });
