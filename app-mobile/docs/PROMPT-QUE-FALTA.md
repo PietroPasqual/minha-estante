@@ -56,7 +56,7 @@ dos meus commits **não** correspondem a eles.
 | **12 — Perfil e configurações** | **não feito** | existe só "Conta" com sair e apagar |
 | **13 — Push e deep links** | **não feito** | `push_nativo` nem existe no banco |
 | **14 — Acessibilidade e desempenho** | **não feito** | rótulos e alvos foram cuidados por tela; **nada foi medido** |
-| 15 — testes e CI | **parcial** | 1.228 testes (01/10); **nenhum CI, nenhum E2E, nenhum teto de tamanho** |
+| 15 — testes e CI | **parcial** (01/10, ADR 0026) | CI do app com teto de tamanho e deriva dos vetores; **falta build nativo e E2E Maestro** (conta EAS do dono) |
 | 16 — lojas | **parcial** | ícones, splash, permissões e `eas.json` feitos; o resto não |
 | **17 — entrega e lançamento** | **não feito** | — |
 
@@ -210,9 +210,14 @@ Widgets e superfícies extras só com aprovação.
 - Relatório de tamanho do app por plataforma com teto, no mesmo espírito do `orcamento.json`.
 - Nenhum segredo em log. Números publicados só da execução atual.
 
-*Feito deste passo:* 1.228 testes em 42 suítes (01/10), lint, typecheck estrito e
-contratos de schema (o `sql-do-repo.ts`). **Nada de CI, E2E ou teto de
-tamanho.**
+*Feito deste passo (01/10, ADR 0026):* `mobile.yml` próprio, sem tocar no
+ci.yml — `npm ci`, audit (`--omit=dev`, `high`), lint, typecheck estrito,
+1.240 testes em 43 suítes com pisos de cobertura, contratos de schema (o
+`sql-do-repo.ts`), versões do SDK conferidas offline, export iOS+Android e
+**teto de tamanho por plataforma** (`orcamento.json`, bundle + assets), e um
+job que refaz os vetores a partir da web. **Falta:** build Android e iOS
+(EAS ou runner macOS) e o E2E Maestro — os dois precisam de conta e decisão
+de custo do dono.
 
 ### Passo 16 — Preparação para as lojas (o que falta)
 
@@ -263,10 +268,9 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
 1. **Fechar o Passo 7: baixar obras** — feito em 01/10 (ADR 0023).
 2. **Passo 10 (Ler)** — feito no MVP em 01/10 (ADR 0024).
 2b. **Fechar o Passo 8** — feito em 01/10 (ADR 0025).
-3. **Passo 15 (CI)** — o próximo: antes de o repositório crescer mais. Teria
-   pego o portão que só era verde no container da sessão anterior.
-4. **Fechar o Passo 9** — filtros, favoritos, grade, Descobrir e as
-   novidades de capítulo (a conferida da web).
+3. **Passo 15 (CI)** — feito em 01/10 (ADR 0026), menos build nativo e E2E.
+4. **Fechar o Passo 9** — o próximo: filtros, favoritos, grade, Descobrir e
+   as novidades de capítulo (a conferida da web).
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.

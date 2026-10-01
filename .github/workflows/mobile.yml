@@ -9,9 +9,10 @@
 name: CI do app
 
 # ---------- quando ----------
-# `paths` em vez de rodar sempre: um PR só de web não precisa de 4 minutos
-# de Metro. Mas o app LÊ três coisas de fora da própria pasta, e mudar
-# qualquer uma delas pode quebrá-lo sem tocar nele:
+# `paths` em vez de rodar sempre: um PR só de web não precisa instalar o
+# Expo e empacotar dois bundles (uns 2 minutos numa cópia limpa, medidos
+# com o cache do npm já quente). Mas o app LÊ três coisas de fora da
+# própria pasta, e mudar qualquer uma delas pode quebrá-lo sem tocar nele:
 #   - supabase/: o oráculo de colunas (ADR 0009) lê os .sql do repositório;
 #   - app-react/src/lib e src/store: os vetores são a web executada
 #     (ADR 0007), e uma regra que muda lá deixa o vetor gravado velho;

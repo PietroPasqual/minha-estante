@@ -3,13 +3,13 @@
   "regua": "bundle Hermes (.hbc) + assets de cada plataforma, em bytes crus, como o `expo export` os grava — ver scripts/orcamento.js",
   "medido_em": "2026-10-01",
   "medido_export_bytes": {
-    "ios": { "bundle": 3816635, "assets": 666780 },
+    "ios": { "bundle": 3816636, "assets": 666780 },
     "android": { "bundle": 4117678, "assets": 1632938 }
   },
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo medido vai junto, como no app-react/orcamento.json",
   "por_que_o_teto_nasceu_assim": [
-    "Medido no Passo 15 (ADR 0026), com as fontes já importadas peso a peso: iOS 4.483.415 bytes (3.727 KiB de bundle + 651 KiB de assets) e Android 5.750.616 (4.021 + 1.595).",
-    "A folga é de uns 100 KiB por plataforma (106.585 no iOS, 109.384 no Android). É a ordem de algumas telas: a Pilha do Passo 8 custou ~12 KiB de bundle. Não cabe uma dependência nativa média — o expo-notifications do Passo 10 custou ~148 KiB —, e é de propósito: dependência nova já pede justificativa de peso (regra 10), e esta é a linha onde o peso fica escrito.",
+    "Medido no Passo 15 (ADR 0026) numa cópia limpa, com as variáveis de mentira do CI e as fontes já importadas peso a peso: iOS 4.483.416 bytes (3.727 KiB de bundle + 651 KiB de assets) e Android 5.750.616 (4.021 + 1.595).",
+    "A folga é de uns 100 KiB por plataforma (106.584 no iOS, 109.384 no Android). É a ordem de algumas telas: a Pilha do Passo 8 custou ~12 KiB de bundle. Não cabe uma dependência nativa média — o expo-notifications do Passo 10 custou ~148 KiB —, e é de propósito: dependência nova já pede justificativa de peso (regra 10), e esta é a linha onde o peso fica escrito.",
     "O que NÃO foi feito para caber: nada. O teto nasceu depois de o defeito das fontes sair (19 arquivos .ttf no binário para 5 desenhados, 1.753 KiB por plataforma); medir antes do conserto teria deixado essa sobra como folga."
   ]
 }

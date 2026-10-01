@@ -97,11 +97,15 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 ## O portão
 
 ```bash
-cd app-mobile && npm run conferir   # lint + prettier + tsc + jest
+cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.228
-testes em 42 suítes. Quando mexer em sync, rode primeiro
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.240
+testes em 43 suítes. Desde o Passo 15 o mesmo portão roda no CI
+(`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
+do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
+export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
+`app-react/src/lib`? Rode `npm run vetores` antes do PR. Quando mexer em sync, rode primeiro
 `src/testes/sync-do-app.test.ts`: é o único teste que monta o sincronizador do
 app contra um servidor que recusa o que o Postgres recusaria.
 
@@ -139,8 +143,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   banco: a migração `supabase/push-nativo.sql` está pronta e nunca rodou.
 - **Passo 14 — Acessibilidade, desempenho e endurecimento.** Rótulos e alvos
   foram cuidados por tela; **nada foi medido.** Só faz sentido com aparelho.
-- **Passo 15 — CI.** Nenhum workflow, nenhum E2E Maestro, nenhum teto de
-  tamanho de app.
+- **Passo 15 — CI feito em 01/10** (ADR 0026): `mobile.yml` com audit, lint
+  (catraca de 5 avisos), tipos, cobertura com piso, versões do SDK, export
+  iOS+Android com teto de tamanho e a deriva dos vetores. **Falta build
+  nativo e E2E Maestro**, que precisam da conta EAS do dono. Achado
+  pendente: o `react-native-reanimated` não é usado por nada (recomendo
+  remover).
 - **Passo 16 — Lojas.** Ícones, splash, permissões justificadas e perfis de
   build feitos. Falta o resto — e as instruções ao revisor mostrando denúncia
   e bloqueio não podem ser escritas enquanto os dois não existirem.
@@ -174,14 +182,13 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O CI (Passo 15): um workflow próprio (`mobile.yml`) rodando o `npm run
-conferir` numa cópia limpa, sem mexer nos fluxos da web. É pequeno, e teria
-pego no primeiro commit o portão que só era verde num container. Depois
-fechar o Passo 9 — o maior que falta sem depender do dono.
+Fechar o Passo 9 — o maior que falta sem depender do dono: favoritos (a
+coluna existe e nenhuma tela marca), filtros, grade, Descobrir. O CI do
+Passo 15 já protege o caminho.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 1.228 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.240 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

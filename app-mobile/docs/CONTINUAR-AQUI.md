@@ -1,4 +1,4 @@
-# Continuar aqui — o estado do app-mobile em 30/09/2026
+# Continuar aqui — o estado do app-mobile em 01/10/2026
 
 Este arquivo existe para outra sessão assumir o trabalho sem reler o
 histórico. Ele diz o que está de pé, o que está medido, o que eu errei e
@@ -13,8 +13,8 @@ Branch: `claude/estanty-native-master-prompt-1trv94` (o mesmo histórico
 também está em `ccr-d8d2df78-10bwtl`, o branch da sessão de 30/09)
 Base: **o `main` foi fundido em 01/10, até `02271cb`** — ver a seção 0.
 Últimos passos fechados, todos em 01/10: **Passo 7, a estante desce** (seção
-0.1, ADR 0023), **Passo 10, Ler** (seção 0.2, ADR 0024) e **Passo 8, a
-Pilha** (seção 0.3, ADR 0025).
+0.1, ADR 0023), **Passo 10, Ler** (seção 0.2, ADR 0024), **Passo 8, a
+Pilha** (seção 0.3, ADR 0025) e **Passo 15, o CI** (seção 0.4, ADR 0026).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -107,6 +107,20 @@ documento que dizia o contrário estava errado. As novidades de capítulo
 ficaram com o catálogo: sem a conferida da web portada, não há o que
 mostrar.
 
+## 0.4 O Passo 15 (01/10): o app tem CI
+
+Detalhe no ADR 0026. `.github/workflows/mobile.yml` roda o portão numa
+cópia limpa, mais audit, versões do SDK, export com teto de tamanho
+(`orcamento.json`) e um job que refaz os vetores a partir da web e reprova
+se algum mudar. Medir o tamanho achou um defeito: o `_layout.tsx` levava 19
+fontes ao binário para 5 desenhadas (1.753 KiB a mais por plataforma);
+consertado. O `eslint-config-expo` foi alinhado ao SDK (10 → 57), e a regra
+nova `set-state-in-effect` ficou como aviso com catraca de 5, igual à web.
+
+**Fica com o dono:** build nativo e E2E (conta EAS), e tornar os dois jobs
+checks obrigatórios. **Recomendado, sem depender dele:** remover o
+`react-native-reanimated`, que nada importa (ver o ADR).
+
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -165,11 +179,13 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 01/10, ao fechar o Passo 7: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 80 arquivos de fonte em `src/` (sem teste), 42 suítes,
-**1.228 testes**, 25 ADRs, 11 vetores gerados com 11 geradores versionados.
-`npm run conferir` (lint + prettier + tsc + jest) verde **numa cópia limpa**.
-`expo export` gera os dois bundles: iOS 3.736 KiB, Android 4.032 KiB.
+Medido em 01/10, ao fechar o Passo 15: 10 rotas de tela em `app/` (sem
+contar os `_layout`), 80 arquivos de fonte em `src/` (sem teste), 43 suítes,
+**1.240 testes**, 26 ADRs, 11 vetores gerados com 11 geradores versionados.
+`npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
+cópia limpa**, e os dois jobs do `mobile.yml` também. `expo export`: iOS
+3.727 KiB de bundle + 651 KiB de assets, Android 4.021 + 1.595 (os números
+exatos e o teto estão no `orcamento.json`).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -310,9 +326,10 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O CI (Passo 15) — recomendo como o próximo.** Pequeno, e protege tudo o que
-  vem: um workflow próprio rodando o `npm run conferir` numa cópia limpa
-  teria pego o portão que só era verde num container.
+- **Fechar o Passo 9 — recomendo como o próximo.** Favoritos primeiro: a
+  coluna existe, a estrela é desenhada, e nenhuma tela marca.
+- **Remover o `react-native-reanimated`** (e com ele o `worklets`, hoje
+  fora da versão do SDK): nada o importa. Muda o build nativo — ver ADR 0026.
 - **A tela "Descobrir"** (`app/(abas)/descobrir.tsx`) — idem.
 - **Vínculo com `midias`** (`obra.midia_id` via `vincular_midia()`). Hoje a
   obra tem capa e não tem ficha. **Ver o aviso da seção 3 antes.**
@@ -325,7 +342,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.228 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.240 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
@@ -343,8 +360,11 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ```bash
 cd app-mobile
-npm run conferir        # lint + prettier + tsc + jest  (o portão)
+npm run conferir        # lint + prettier + tsc + jest com cobertura  (o portão)
 npm test                # só jest
+npm run sdk             # versões contra o SDK instalado (offline)
+npm run vetores         # refaz os vetores da web e acusa deriva
+npm run orcamento       # teto de tamanho — rode DEPOIS do export abaixo
 npx tsc --noEmit
 
 # provar que o código chegou ao bundle (Hermes guarda acentuado em UTF-16:
@@ -397,3 +417,9 @@ E dois que a sessão de 30/09 acrescentou:
    `renovacao-no-401.test.ts`. Antes de criar, confira se o nome está livre.
    E o relatório daquele passo disse que isto já estava registrado aqui
    quando não estava — foi escrito só no começo do passo seguinte.
+8. **Uma trava mede o que você escolheu medir.** No Passo 15, a primeira
+   régua de tamanho cobrava só o bytecode, como a web cobra só a entrada.
+   Olhar os assets antes de fixar o teto achou 19 fontes no binário para 5
+   desenhadas — 1.753 KiB por plataforma, que uma trava só sobre o `.hbc`
+   teria deixado passar para sempre, e como folga. Antes de escolher o
+   número que trava, liste o que vai no artefato.
