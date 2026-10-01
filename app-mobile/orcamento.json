@@ -7,11 +7,11 @@
   "medido_em": "2026-10-01",
   "medido_export_bytes": {
     "ios": {
-      "bundle": 3991514,
+      "bundle": 4049868,
       "assets": 666780
     },
     "android": {
-      "bundle": 4292680,
+      "bundle": 4350977,
       "assets": 1632938
     }
   },
@@ -32,6 +32,9 @@
   ],
   "depois_do_passo_9f": [
     "O Passo 9f (ADR 0032: as novidades de capítulo) custou +29,6 KiB por plataforma, só JavaScript: iOS 4.658.294 bytes, Android 5.925.618, medidos numa cópia limpa. Folga de 226 KiB nas duas."
+  ],
+  "depois_do_passo_9g": [
+    "O Passo 9g (ADR 0033: o \"Para você\") custou +57,0 KiB por plataforma, só JavaScript (iOS +58.354 bytes, Android +58.297): iOS 4.716.648 bytes, Android 5.983.915, medidos numa cópia limpa. Folga de 169 KiB nas duas. O vetor de teste (82 KB) não entra no bundle."
   ],
   "por_que_o_teto_nasceu_assim": [
     "Medido no Passo 15 (ADR 0026) numa cópia limpa, com as variáveis de mentira do CI e as fontes já importadas peso a peso: iOS 4.483.416 bytes (3.727 KiB de bundle + 651 KiB de assets) e Android 5.750.616 (4.021 + 1.595).",

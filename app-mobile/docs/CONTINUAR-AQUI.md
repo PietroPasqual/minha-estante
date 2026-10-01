@@ -19,8 +19,9 @@ Pilha** (seção 0.3, ADR 0025), **Passo 15, o CI** (seção 0.4, ADR 0026) e
 9b, o fim e o recomeço** (seção 0.6, ADR 0028), **Passo 9c, a anotação e a
 resenha** (seção 0.7, ADR 0029), **Passo 9d, pastas, volumes e seleção
 múltipla** (seção 0.8, ADR 0030), **Passo 9e, a Descobrir e o vínculo com
-o catálogo** (seção 0.9, ADR 0031) e **Passo 9f, as novidades de
-capítulo** (seção 0.10, ADR 0032).
+o catálogo** (seção 0.9, ADR 0031), **Passo 9f, as novidades de
+capítulo** (seção 0.10, ADR 0032) e **Passo 9g, o "Para você"** (seção
+0.11, ADR 0033).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -240,6 +241,24 @@ novidade — no app, nenhum dos dois.
 
 O teto de tamanho subiu no início do passo (aceito pelo dono, com folga):
 o 9f custou +29,6 KiB e sobram 226.
+
+## 0.11 O Passo 9g (01/10): o "Para você"
+
+Detalhe no ADR 0033. O bloco "Recomendadas" da web entrou na Descobrir,
+entre "Em alta" e "Populares": por gênero (AniList para mangá, anime e
+livro; TMDB, pela Edge Function, para série, dorama e filme) e por obra
+parecida, com a frase da regra; filtro por tipo, "Trocar", "Não tenho
+interesse" com desfazer, e o convite com sete gêneros para quem não tem
+base. Adicionar vincula ao catálogo antes. As regras vêm de
+`lib/gostos.js`, da parte de gêneros de `lib/estatisticas.js` e da volta
+dos gêneros em `lib/generos.js`, por vetor (19 geradores). As
+preferências moram no aparelho, por conta, e saem ao apagar a conta.
+
+Medido: das 43 contas com obras, 6 têm base de gênero e **37 veem o
+convite**; 13 das 18 contas com uma obra boa e vinculada não têm gênero, e
+na regra da web a semente sozinha não abre a seção — **decisão pendente do
+dono** (recomendação no ADR: deixar a semente bastar, na web e no app
+juntos). Custou +57,0 KiB; sobram 169 no teto.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -298,13 +317,13 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 01/10, ao fechar o Passo 9f: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 108 arquivos de fonte em `src/` (sem teste), 66 suítes,
-**1.904 testes**, 32 ADRs, 18 vetores gerados com 18 geradores versionados.
+Medido em 01/10, ao fechar o Passo 9g: 10 rotas de tela em `app/` (sem
+contar os `_layout`), 115 arquivos de fonte em `src/` (sem teste), 71 suítes,
+**2.159 testes**, 33 ADRs, 19 vetores gerados com 19 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 3.898 KiB de bundle + 651 KiB de assets, Android 4.192 + 1.595
-(os números exatos e o teto estão no `orcamento.json`).
+export`: iOS 3.955 KiB de bundle + 651 KiB de assets, Android 4.249 + 1.595
+(o teto está no `orcamento.json`; folga de 169 KiB nas duas plataformas).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -445,12 +464,10 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Passo 9g, o "Para você" — recomendo como o próximo**, fechando o bloco
-  9 da Descobrir: recomendações por gênero e por obra parecida (AniList e
-  TMDB), com a regra explicada, preferências e dispensas.
-- **Editar a obra por inteiro**: o mapa de volumes (com o do MangaDex e o
-  das temporadas do TMDB), a temporada, a capa e o link. Ficou fora do 9d
-  (ADR 0030); hoje o app só mostra o volume.
+- **Editar a obra por inteiro — recomendo como o próximo (9h)**: o mapa
+  de volumes (com o do MangaDex e o das temporadas do TMDB), a temporada,
+  a capa e o link. Ficou fora do 9d (ADR 0030); hoje o app só mostra o
+  volume, e o detalhe é a tela mais usada depois da Estante.
 - **Remover o `react-native-reanimated`** (e com ele o `worklets`, hoje
   fora da versão do SDK): nada o importa. Muda o build nativo — ver ADR 0026.
 - **Cache compartilhado de busca** (`busca_em_cache` / `registrar_busca`, já
@@ -461,7 +478,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.904 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 2.159 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
