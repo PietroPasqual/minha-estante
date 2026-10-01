@@ -4,22 +4,42 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
+import {
+  CarrosselDeLombadas,
+  CartaoDaSessao,
+  PrimeiroUso,
+  UltimosProgressos,
+  type ItemDeProgresso,
+} from "@/componentes/CartoesDaPilha";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { ALVO_PADRAO } from "@/nucleo/meta";
+import { rotuloDoDia, ultimosProgressos } from "@/nucleo/progressos";
 import { resumirSemana, type Resumo } from "@/nucleo/resumo";
+import type { Sessao } from "@/nucleo/sessaoLeitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { recarregarHistoria } from "@/recursos/leituras/contexto";
+import { obterRepositorioDaSessao } from "@/recursos/sessao/contexto";
+import { resumoDaSessao } from "@/recursos/sessao/resumo";
 import { registrar } from "@/seguranca/logger";
 import { obterFila } from "@/sync/contexto";
 
 const JANELA_DA_HISTORIA = "1970-01-01T00:00:00.000Z";
+
+// Duas semanas bastam para "últimos": o que andou antes disso não é último.
+const JANELA_DOS_PROGRESSOS_MS = 14 * 86_400_000;
+
+// A estante inteira cabe de lado; vinte lombadas já passam da largura de
+// qualquer telefone, e o "Ver tudo" leva ao resto.
+const LOMBADAS_NA_PILHA = 20;
+
+type ProgressoNaTela = Omit<ItemDeProgresso, "aoAbrir"> & { obraId: string };
 
 // `semana` vazia marca "ainda não carregou". Sem isso a barra apareceria
 // com "Faltam 0 dias para virar" no instante entre abrir a tela e ler o
@@ -40,6 +60,10 @@ export default function Pilha() {
   const [resumo, setResumo] = useState<Resumo>(VAZIO);
   const [naMesa, setNaMesa] = useState<Obra[]>([]);
   const [alvo, setAlvo] = useState(ALVO_PADRAO);
+  const [estante, setEstante] = useState<Obra[] | null>(null);
+  const [progressos, setProgressos] = useState<ProgressoNaTela[]>([]);
+  const [sessao, setSessao] = useState<{ dados: Sessao; obra: string | null } | null>(null);
+  const [agora, setAgora] = useState(() => Date.now());
 
   const carregar = useCallback(async () => {
     if (!userId) return;
@@ -49,6 +73,42 @@ export default function Pilha() {
       const historia = await repo.leituras.desde(userId, JANELA_DA_HISTORIA);
       setResumo(resumirSemana(historia));
       setNaMesa((await repo.listar(userId, { status: "lendo" })).slice(0, 3));
+
+      const todas = await repo.listar(userId);
+      setEstante(todas);
+      const porId = new Map(todas.map((o) => [o.id, o]));
+      const momento = Date.now();
+      const recentes = await repo.leituras.recentes(
+        userId,
+        new Date(momento - JANELA_DOS_PROGRESSOS_MS).toISOString()
+      );
+      setProgressos(
+        ultimosProgressos(recentes).flatMap((p) => {
+          const obra = porId.get(p.obraId);
+          if (!obra) return [];
+          const tipo = tipoDe(obra);
+          return [
+            {
+              chave: `${p.obraId}|${p.dia}`,
+              obraId: p.obraId,
+              nome: obra.name,
+              quanto: `+${fmtChap(p.delta)} ${tipo.unidade}`,
+              quando: rotuloDoDia(p.dia, momento),
+            },
+          ];
+        })
+      );
+
+      // A sessão é só LIDA aqui: quem a grava é a tela Ler.
+      const lida = await (await obterRepositorioDaSessao()).ler(userId, momento);
+      setSessao(
+        lida.sessao && lida.sessao.usuarioId === userId
+          ? {
+              dados: lida.sessao,
+              obra: lida.sessao.obraId ? (porId.get(lida.sessao.obraId)?.name ?? null) : null,
+            }
+          : null
+      );
     };
 
     await local();
@@ -76,6 +136,18 @@ export default function Pilha() {
     }, [carregar])
   );
 
+  // O tique só redesenha o tempo do card: ele é derivado dos instantes da
+  // sessão, e sem sessão não há o que redesenhar.
+  const temSessao = sessao !== null;
+  useFocusEffect(
+    useCallback(() => {
+      if (!temSessao) return undefined;
+      setAgora(Date.now());
+      const tique = setInterval(() => setAgora(Date.now()), 1000);
+      return () => clearInterval(tique);
+    }, [temSessao])
+  );
+
   // A descida grava em segundo plano (ver recursos/estante/avisos.ts): sem
   // ouvir, quem vem da web veria a mesa vazia até sair e voltar à aba.
   useEffect(
@@ -86,6 +158,8 @@ export default function Pilha() {
       }),
     [carregar, userId]
   );
+
+  const abrirObra = (id: string) => router.push({ pathname: "/obra/[id]", params: { id } });
 
   const avancar = async (obra: Obra) => {
     if (!userId) return;
@@ -128,23 +202,49 @@ export default function Pilha() {
         </Pressable>
       ) : null}
 
+      {sessao ? (
+        <CartaoDaSessao
+          obra={sessao.obra}
+          resumo={resumoDaSessao(sessao.dados, agora)}
+          aoAbrir={() => router.push("/ler")}
+        />
+      ) : null}
+
+      {estante !== null && estante.length === 0 && !sessao ? (
+        <PrimeiroUso aoAdicionar={() => router.push("/obra/nova")} />
+      ) : null}
+
       {resumo.semana ? <MetaDaSemana resumo={resumo} alvo={alvo} /> : null}
 
-      <TituloDeSecao>Em cima da mesa</TituloDeSecao>
-      {naMesa.length === 0 ? (
-        <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.muted, lineHeight: 24 }}>
-          Nada aberto agora. O que estiver como “Lendo” aparece aqui.
-        </Text>
-      ) : (
-        naMesa.map((obra) => (
-          <NaMesa
-            key={obra.id}
-            obra={obra}
-            aoAbrir={() => router.push({ pathname: "/obra/[id]", params: { id: obra.id } })}
-            aoAvancar={() => void avancar(obra)}
-          />
-        ))
-      )}
+      {estante === null || estante.length > 0 ? (
+        <>
+          <TituloDeSecao>Em cima da mesa</TituloDeSecao>
+          {naMesa.length === 0 ? (
+            <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.muted, lineHeight: 24 }}>
+              Nada aberto agora. O que estiver como “Lendo” aparece aqui.
+            </Text>
+          ) : (
+            naMesa.map((obra) => (
+              <NaMesa
+                key={obra.id}
+                obra={obra}
+                aoAbrir={() => abrirObra(obra.id)}
+                aoAvancar={() => void avancar(obra)}
+              />
+            ))
+          )}
+        </>
+      ) : null}
+
+      <UltimosProgressos
+        itens={progressos.map((p) => ({ ...p, aoAbrir: () => abrirObra(p.obraId) }))}
+      />
+
+      <CarrosselDeLombadas
+        obras={(estante ?? []).slice(0, LOMBADAS_NA_PILHA)}
+        aoAbrir={(obra) => abrirObra(obra.id)}
+        aoVerTudo={() => router.push("/estante")}
+      />
     </Tela>
   );
 }

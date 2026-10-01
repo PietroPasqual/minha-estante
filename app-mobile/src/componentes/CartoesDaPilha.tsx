@@ -1,0 +1,232 @@
+import { Pressable, ScrollView, Text, View } from "react-native";
+
+import { Lombada } from "@/componentes/Lombada";
+import { Sombra } from "@/componentes/Sombra";
+import { TituloDeSecao } from "@/componentes/Tela";
+import { useTema } from "@/design/tema";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import type { Obra } from "@/recursos/estante/repositorio";
+import type { ResumoDaSessao } from "@/recursos/sessao/resumo";
+
+// ---------- a sessão em andamento, a um toque ----------
+// O aceite do Passo 8: abrir o app e voltar a ler em no máximo dois toques.
+// A Pilha é a primeira tela; este card é o toque.
+export function CartaoDaSessao({
+  obra,
+  resumo,
+  aoAbrir,
+}: {
+  obra: string | null;
+  resumo: ResumoDaSessao;
+  aoAbrir: () => void;
+}) {
+  const { cor } = useTema();
+  const tempo = resumo.restante
+    ? `${resumo.cronometro}: ${resumo.restante}${resumo.pausado ? " (pausado)" : ""}`
+    : null;
+
+  return (
+    <Sombra>
+      <Pressable
+        onPress={aoAbrir}
+        accessibilityRole="button"
+        accessibilityLabel={[
+          "Sessão de leitura",
+          obra,
+          resumo.estado,
+          tempo,
+          "Toque para voltar a ler",
+        ]
+          .filter(Boolean)
+          .join(". ")}
+        style={{
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderLeftWidth: 8,
+          borderLeftColor: cor.red,
+          borderRadius: raio.medio,
+          backgroundColor: cor.surface,
+          padding: espaco.padrao,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: espaco.padrao,
+        }}
+      >
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text
+            style={{
+              fontFamily: familias.corpoExtrabold,
+              fontSize: tipografia.rotulo.tamanho,
+              letterSpacing: tipografia.rotulo.espacamento,
+              color: cor.muted,
+            }}
+          >
+            {resumo.estado.toUpperCase()}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}
+          >
+            {obra ?? "Sessão só com o cronômetro"}
+          </Text>
+        </View>
+        {resumo.restante ? (
+          <Text
+            style={{
+              fontFamily: familias.contador,
+              fontSize: 24,
+              color: resumo.pausado ? cor.muted : cor.ink,
+              fontVariant: ["tabular-nums"],
+            }}
+          >
+            {resumo.restante}
+          </Text>
+        ) : null}
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 18, color: cor.red }}>›</Text>
+      </Pressable>
+    </Sombra>
+  );
+}
+
+// ---------- o primeiro uso ensina o primeiro gesto ----------
+// Estante vazia e nenhuma sessão: a Pilha não tem o que mostrar, e "Nada
+// aberto agora" não diz o que fazer. Aqui ela diz, e leva até lá.
+export function PrimeiroUso({ aoAdicionar }: { aoAdicionar: () => void }) {
+  const { cor } = useTema();
+  return (
+    <Sombra>
+      <View
+        style={{
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.medio,
+          backgroundColor: cor.surface,
+          padding: espaco.folgado,
+          gap: espaco.padrao,
+        }}
+      >
+        <Text
+          accessibilityRole="header"
+          style={{ fontFamily: familias.corpoExtrabold, fontSize: 20, color: cor.ink }}
+        >
+          Sua pilha começa com uma obra
+        </Text>
+        <Text style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}>
+          Mangá, série, anime, dorama, filme ou livro. Busque no catálogo ou digite o nome — o
+          capítulo em que você está vai junto, e cada +1 conta na meta da semana.
+        </Text>
+        <Pressable
+          onPress={aoAdicionar}
+          accessibilityRole="button"
+          accessibilityLabel="Adicionar a primeira obra"
+          style={{
+            minHeight: 48,
+            justifyContent: "center",
+            alignItems: "center",
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.pilula,
+            backgroundColor: cor.red,
+          }}
+        >
+          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.sobreRed }}>
+            + Adicionar a primeira obra
+          </Text>
+        </Pressable>
+      </View>
+    </Sombra>
+  );
+}
+
+export type ItemDeProgresso = {
+  chave: string;
+  nome: string;
+  quanto: string;
+  quando: string;
+  aoAbrir: () => void;
+};
+
+export function UltimosProgressos({ itens }: { itens: readonly ItemDeProgresso[] }) {
+  const { cor } = useTema();
+  if (!itens.length) return null;
+  return (
+    <View style={{ gap: espaco.apertado }}>
+      <TituloDeSecao>Últimos progressos</TituloDeSecao>
+      {itens.map((item) => (
+        <Pressable
+          key={item.chave}
+          onPress={item.aoAbrir}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.nome}, ${item.quanto}, ${item.quando}`}
+          style={{
+            minHeight: 44,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: espaco.padrao,
+            borderBottomWidth: 1,
+            borderBottomColor: cor.surface2,
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+          >
+            {item.nome}
+          </Text>
+          <Text style={{ fontFamily: familias.contador, fontSize: 15, color: cor.green }}>
+            {item.quanto}
+          </Text>
+          <Text
+            style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted, minWidth: 44 }}
+          >
+            {item.quando}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+// ---------- as lombadas em carrossel ----------
+// A estante inteira cabe de lado, na largura do polegar. Cada lombada é um
+// botão com nome e status para o leitor de tela, e a rolagem horizontal é
+// a do sistema — que o VoiceOver e o TalkBack já sabem atravessar.
+export function CarrosselDeLombadas({
+  obras,
+  aoAbrir,
+  aoVerTudo,
+}: {
+  obras: readonly Obra[];
+  aoAbrir: (obra: Obra) => void;
+  aoVerTudo: () => void;
+}) {
+  const { cor } = useTema();
+  if (!obras.length) return null;
+  return (
+    <View style={{ gap: espaco.apertado }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <TituloDeSecao>Na estante</TituloDeSecao>
+        <Pressable
+          onPress={aoVerTudo}
+          accessibilityRole="link"
+          accessibilityLabel="Ver a estante inteira"
+          style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
+        >
+          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
+            Ver tudo ›
+          </Text>
+        </Pressable>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityLabel={`Lombadas da estante, ${obras.length} obras`}
+        contentContainerStyle={{ gap: espaco.apertado, paddingVertical: espaco.respiro }}
+      >
+        {obras.map((obra) => (
+          <Lombada key={obra.id} obra={obra} aoAbrir={() => aoAbrir(obra)} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}

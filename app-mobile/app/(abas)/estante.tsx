@@ -17,6 +17,7 @@ import {
   tipografia,
 } from "@/design/tokens";
 import { ABAS, fmtChap, tipoDe, type NomeDeAba } from "@/nucleo/tipos";
+import { Lombada } from "@/componentes/Lombada";
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -294,59 +295,5 @@ function Card({
         </Pressable>
       </Pressable>
     </Sombra>
-  );
-}
-
-// ---------- a lombada ----------
-// A assinatura do Passo 2: no modo denso a obra vira uma lombada vertical
-// com a cor do status na cabeça. Ela é estreita, então o alvo de toque vem
-// da altura — 116 pt passa dos 48 dp do Android com folga. Agora que ela
-// abre a tela de detalhe, ela volta a ser um botão para o leitor de tela.
-function Lombada({ obra, aoAbrir }: { obra: Obra; aoAbrir: () => void }) {
-  const { cor } = useTema();
-  const corDoStatus = cor[tokensDeStatus[obra.status].cor];
-
-  return (
-    <Pressable
-      onPress={aoAbrir}
-      accessibilityRole="button"
-      accessibilityLabel={`${obra.name}, ${tokensDeStatus[obra.status].rotulo}`}
-      style={{
-        width: 36,
-        height: 116,
-        borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: 4,
-        backgroundColor: cor.coverBg,
-        overflow: "hidden",
-        justifyContent: "flex-end",
-        alignItems: "center",
-        paddingBottom: espaco.apertado,
-      }}
-    >
-      <View
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 6,
-          backgroundColor: corDoStatus,
-        }}
-      />
-      <Text
-        numberOfLines={1}
-        style={{
-          fontFamily: familias.display,
-          fontSize: 12,
-          color: cor.ink,
-          transform: [{ rotate: "-90deg" }],
-          width: 84,
-          textAlign: "left",
-        }}
-      >
-        {obra.name}
-      </Text>
-    </Pressable>
   );
 }

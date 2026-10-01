@@ -64,6 +64,23 @@ export function criarLeituras(banco: BancoLocal) {
     return linhas.map((l) => ({ delta: l.delta, created_at: l.created_at }));
   }
 
+  // As leituras recentes COM a obra: os "últimos progressos" da Pilha
+  // precisam saber de qual obra é cada +1, e o `desde` não traz isso.
+  async function recentes(userId: string, desdeIso: string): Promise<LinhaLocal[]> {
+    const linhas = await banco.todas<Linha>(
+      `select id, obra_id, delta, created_at from leituras
+        where user_id = ? and created_at >= ?
+        order by created_at desc`,
+      [userId, desdeIso]
+    );
+    return linhas.map((l) => ({
+      id: l.id,
+      obraId: l.obra_id,
+      delta: l.delta,
+      createdAt: l.created_at,
+    }));
+  }
+
   async function todasDaObra(userId: string, obraId: string): Promise<Linha[]> {
     return banco.todas<Linha>(
       `select id, obra_id, delta, created_at from leituras
@@ -116,6 +133,7 @@ export function criarLeituras(banco: BancoLocal) {
     registrar,
     absorver,
     desde,
+    recentes,
     todasDaObra,
     apagarDaObra,
     saldoDaSemana,
