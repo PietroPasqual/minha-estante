@@ -1,13 +1,13 @@
 import * as Haptics from "expo-haptics";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 
 import { EditarAnotacao, EditarResenha } from "@/componentes/AnotacaoEResenha";
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { Estrelas } from "@/componentes/Estrelas";
-import { BotaoReler, EditarObra, VezesQueLeu } from "@/componentes/FimDaLeitura";
+import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
 import { IconePasta } from "@/componentes/Icones";
 import { Sombra } from "@/componentes/Sombra";
@@ -22,6 +22,7 @@ import {
   status as tokensDeStatus,
   tipografia,
 } from "@/design/tokens";
+import { hostDe, urlDoLink } from "@/nucleo/edicao";
 import { alternarArquivo, estaArquivada, tagsVisiveis } from "@/nucleo/filtros";
 import {
   avisoDeStatusTravado,
@@ -200,7 +201,16 @@ export default function DetalheDaObra() {
             aoFechar={() => setAviso(null)}
           />
         ) : null}
-        <Cabecalho obra={obra} aoFavoritar={favoritar} />
+        <Cabecalho
+          obra={obra}
+          aoFavoritar={favoritar}
+          aoAbrirLink={(url) =>
+            void Linking.openURL(url).catch((erro: unknown) => {
+              registrar.aviso("não foi possível abrir o link da obra", erro);
+              setAviso({ texto: "Não foi possível abrir o link." });
+            })
+          }
+        />
 
         <Sombra>
           <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
@@ -272,15 +282,28 @@ export default function DetalheDaObra() {
         <TituloDeSecao>Leituras</TituloDeSecao>
         <Historico dias={dias} unidade={tipo.unidade} />
 
-        <EditarObra
-          key={`${obra.id}|${obra.name}|${obra.tags.join(",")}|${obra.serie ?? ""}`}
-          obra={obra}
-          aoSalvar={(campos) =>
-            void comRepo(async (repo) => {
-              await repo.mudarCampos(userId as string, id, campos);
-            })
-          }
-        />
+        {/* ---------- editar a obra por inteiro (Passo 9h, ADR 0034) ----------
+            Nome, tags e pasta moravam aqui; com tipo, capa, link, volumes e
+            o resto, o bloco virou uma tela própria, como o "Editar obra"
+            da web. */}
+        <Pressable
+          onPress={() => router.push({ pathname: "/obra/editar", params: { id } })}
+          accessibilityRole="button"
+          accessibilityHint="Tipo, nome, link, capa, capítulos, volumes, tags e pasta"
+          style={{
+            minHeight: 48,
+            justifyContent: "center",
+            alignItems: "center",
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.pilula,
+            backgroundColor: cor.surface,
+          }}
+        >
+          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+            ✎ Editar a obra
+          </Text>
+        </Pressable>
 
         <Pressable
           onPress={arquivar}
@@ -325,9 +348,21 @@ export default function DetalheDaObra() {
   );
 }
 
-function Cabecalho({ obra, aoFavoritar }: { obra: Obra; aoFavoritar: () => void }) {
+function Cabecalho({
+  obra,
+  aoFavoritar,
+  aoAbrirLink,
+}: {
+  obra: Obra;
+  aoFavoritar: () => void;
+  aoAbrirLink: (url: string) => void;
+}) {
   const { cor } = useTema();
   const tipo = tipoDe(obra);
+  // ---------- o link: abre se for endereço, e só se for ----------
+  // Texto livre ("Netflix") é mostrado como texto: abrir um esquema
+  // qualquer chamaria outro app (ver `urlDoLink`).
+  const url = urlDoLink(obra.link);
   // A tag reservada do arquivo nunca aparece como tag: vira o selo abaixo.
   const tags = tagsVisiveis(obra);
 
@@ -355,6 +390,24 @@ function Cabecalho({ obra, aoFavoritar }: { obra: Obra; aoFavoritar: () => void 
         {tags.length > 0 ? (
           <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
             {tags.join(" · ")}
+          </Text>
+        ) : null}
+        {url ? (
+          <Pressable
+            onPress={() => aoAbrirLink(url)}
+            accessibilityRole="link"
+            accessibilityLabel={`Abrir ${hostDe(url)}, onde você acompanha`}
+            hitSlop={8}
+            style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}
+          >
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
+              {tipo.verbo === "Lendo" ? "Ler" : "Ver"} ↗{" "}
+              <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>{hostDe(url)}</Text>
+            </Text>
+          </Pressable>
+        ) : obra.link ? (
+          <Text numberOfLines={1} style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+            Onde: {obra.link}
           </Text>
         ) : null}
         {estaArquivada(obra) ? (

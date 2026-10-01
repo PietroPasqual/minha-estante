@@ -116,3 +116,24 @@ export function generoDoTmdb(portugues: string | null | undefined, tipo: string)
   if (!par) return null;
   return tipo === "filme" ? par[0] : par[1];
 }
+
+// ---------- os gêneros do catálogo oferecidos como tag (Passo 9h, ADR 0034) ----------
+// O `aOferecer` da web, conferido por vetor: o que a fonte devolveu, em
+// português, menos o que a pessoa já tem nas tags — sem diferenciar
+// maiúscula, acento nem espaço (quem digitou "ação" não recebe "Ação" de
+// novo) — e sem repetir dois que traduzem igual.
+export function aOferecer(
+  generos: readonly (string | null | undefined)[] | null | undefined,
+  tagsAtuais: readonly (string | null | undefined)[] | null | undefined
+): string[] {
+  const jaTem = new Set((tagsAtuais ?? []).map(chaveDeGenero).filter(Boolean));
+  const saida: string[] = [];
+  for (const g of generos ?? []) {
+    const pt = emPortugues(g);
+    const chave = chaveDeGenero(pt);
+    if (!pt || !chave || jaTem.has(chave)) continue;
+    jaTem.add(chave);
+    saida.push(pt);
+  }
+  return saida;
+}

@@ -8,7 +8,7 @@ import { faixasDoMapa } from "@/nucleo/volumes";
 
 // ---------- só o que a estante local guarda ----------
 // Colunas explícitas (regra 3), e só as que a tabela `obras` do SQLite tem:
-// resenha, link e o resto não têm onde morar no aparelho ainda, e baixá-los
+// o que não tem onde morar no aparelho (`compartilhada_de`), baixá-lo
 // seria gastar rede de quem está no 4G para jogar fora. O `satisfies` faz
 // um nome errado estourar no `tsc`, e o teste confere que cada uma tem
 // coluna no SQLite.
@@ -34,6 +34,7 @@ export const COLUNAS_DA_ESTANTE = [
   "volumes",
   "midia_id",
   "pub_status",
+  "link",
   "updated_at",
 ] as const satisfies readonly ColunaDe<"obras">[];
 
@@ -113,6 +114,8 @@ export function peneirarObras(linhas: readonly Bruta[] | null, agora: number): O
       midiaId: ehUuid(l.midia_id) ? l.midia_id : null,
       // Só os três valores do banco; o resto é "não disse".
       pubStatus: ehPublicacao(l.pub_status) ? l.pub_status : null,
+      // Texto livre (Passo 9h): vazio é "sem link".
+      link: typeof l.link === "string" && l.link.trim() ? l.link : null,
       atualizadaEm: Number.isFinite(atualizadaEm) ? atualizadaEm : agora,
     });
   }

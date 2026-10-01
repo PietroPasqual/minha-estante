@@ -12,7 +12,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 
-import { chaveDeGenero, nomeDeGenero } from "/tmp/claude-0/web/generos.js";
+import { aOferecer, chaveDeGenero, nomeDeGenero } from "/tmp/claude-0/web/generos.js";
 
 // A web monta o canônico a partir de um MAPA que não é exportado.
 // Perguntar só pelas formas que EU lembrasse daria uma tabela do tamanho
@@ -61,6 +61,19 @@ const saida = {
     (entrada) => ({ entrada, saida: nomeDeGenero(entrada) })
   ),
 };
+
+// ---------- os gêneros do catálogo oferecidos como tag (Passo 9h) ----------
+// O que o formulário de editar mostra em "Do catálogo:", dado o que a fonte
+// devolveu e as tags que a pessoa já tem.
+saida.oferecer = [
+  { generos: ["Action", "Drama", "Slice of Life"], tags: ["ação", "seinen"] },
+  { generos: ["Action", "Ação", "action"], tags: [] },
+  { generos: ["Fantasia", "Mistério"], tags: [" FANTASIA ", "misterio"] },
+  { generos: ["Dark Fantasy", "Isekai"], tags: [] },
+  { generos: ["", null, "Romance"], tags: [null, ""] },
+  { generos: [], tags: ["x"] },
+  { generos: null, tags: null },
+].map((c) => ({ ...c, oferecidos: aOferecer(c.generos, c.tags) }));
 
 writeFileSync(new URL("./generos.json", import.meta.url), JSON.stringify(saida, null, 2) + "\n");
 console.log(

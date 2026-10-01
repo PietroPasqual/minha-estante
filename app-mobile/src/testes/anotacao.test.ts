@@ -86,6 +86,7 @@ describe("a anotação", () => {
         temporada: null,
         midiaId: null,
         pubStatus: null,
+        link: null,
         atualizadaEm: 1,
       },
     ]);

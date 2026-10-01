@@ -12,10 +12,27 @@ export const LIMITES = {
   nota: { minimo: 0, maximo: 10 },
   tags: { quantidade: 30, tamanho: 60 },
   pasta: { maximo: 200 },
+  // Passo 9h (ADR 0034): `obras_textos_check`, `obras_temporada_check` e
+  // `obras_volumes_forma_check`.
+  link: { maximo: 2000 },
+  capa: { maximo: 2000 },
+  temporada: { minimo: 1, maximo: 99 },
+  volumes: { maximo: 500 },
 } as const;
 
 export type Recusa = {
-  campo: "nome" | "capitulo" | "capituloFinal" | "nota" | "tags" | "pasta";
+  campo:
+    | "nome"
+    | "capitulo"
+    | "capituloInicial"
+    | "capituloFinal"
+    | "nota"
+    | "tags"
+    | "pasta"
+    | "link"
+    | "capa"
+    | "temporada"
+    | "volumes";
   motivo: string;
 };
 
@@ -31,7 +48,7 @@ export function conferirNome(nome: string): Recusa | null {
 
 export function conferirCapitulo(
   valor: number,
-  campo: "capitulo" | "capituloFinal" = "capitulo"
+  campo: "capitulo" | "capituloInicial" | "capituloFinal" = "capitulo"
 ): Recusa | null {
   if (!Number.isFinite(valor)) return { campo, motivo: "Isso não é um número." };
   if (valor < LIMITES.capitulo.minimo) return { campo, motivo: "Não existe capítulo negativo." };
@@ -71,6 +88,57 @@ export function conferirPasta(pasta: string): Recusa | null {
       campo: "pasta",
       motivo: `O nome da pasta cabe em ${LIMITES.pasta.maximo} caracteres.`,
     };
+  }
+  return null;
+}
+
+// ---------- o link de onde se acompanha (Passo 9h) ----------
+// Texto livre, como na web: em produção, 9 dos 30 links nem são endereço
+// ("onde você acompanha" escrito por extenso). O banco só limita o tamanho,
+// e a tela só ABRE o que for endereço (ver `urlDoLink`).
+export function conferirLink(link: string): Recusa | null {
+  if (link.trim().length > LIMITES.link.maximo) {
+    return { campo: "link", motivo: `O link cabe em ${LIMITES.link.maximo} caracteres.` };
+  }
+  return null;
+}
+
+// ---------- a capa colada à mão tem de ser https ----------
+// O banco só limita o tamanho; o aparelho é mais estrito. O iOS e o Android
+// recusam imagem por http sem exceção configurada, e um endereço que não é
+// imagem nenhuma mostraria a capa quebrada para sempre. As 288 capas de
+// produção são https (medido em 01/10).
+export function conferirCapa(url: string): Recusa | null {
+  const limpa = url.trim();
+  if (!limpa) return null;
+  if (limpa.length > LIMITES.capa.maximo) {
+    return { campo: "capa", motivo: `O endereço cabe em ${LIMITES.capa.maximo} caracteres.` };
+  }
+  let valida = false;
+  try {
+    const u = new URL(limpa);
+    valida = u.protocol === "https:" && u.hostname.includes(".");
+  } catch {
+    valida = false;
+  }
+  return valida
+    ? null
+    : { campo: "capa", motivo: "Cole o endereço da imagem, começando por https://." };
+}
+
+// A temporada é inteira, de 1 a 99. Vazia é "não é uma temporada só".
+export function conferirTemporada(valor: number | null): Recusa | null {
+  if (valor === null) return null;
+  const { minimo, maximo } = LIMITES.temporada;
+  if (!Number.isInteger(valor) || valor < minimo || valor > maximo) {
+    return { campo: "temporada", motivo: `A temporada é um número de ${minimo} a ${maximo}.` };
+  }
+  return null;
+}
+
+export function conferirVolumes(mapa: readonly unknown[]): Recusa | null {
+  if (mapa.length > LIMITES.volumes.maximo) {
+    return { campo: "volumes", motivo: `O mapa cabe em ${LIMITES.volumes.maximo} faixas.` };
   }
   return null;
 }

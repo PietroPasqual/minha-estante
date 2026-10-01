@@ -691,6 +691,7 @@ describe("arquivadas, ordem de entrada e pasta", () => {
     temporada: null,
     midiaId: null,
     pubStatus: null,
+    link: null,
     atualizadaEm: 1_000,
     ...campos,
   });

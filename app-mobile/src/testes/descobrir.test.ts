@@ -302,6 +302,7 @@ describe("o midia_id na estante", () => {
     temporada: null,
     midiaId: null,
     pubStatus: null,
+    link: null,
     atualizadaEm: 1,
     ...campos,
   });

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { CartaoDaObra } from "@/componentes/CartaoDaObra";
-import { BotaoReler, EditarObra, VezesQueLeu, tagsParaGravar } from "@/componentes/FimDaLeitura";
+import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { ProvedorDeTema } from "@/design/tema";
 import { avisoDoAvanco, avisoDoReler, avisoDoSalto } from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -37,6 +37,7 @@ const obra = (campos: Partial<Obra> = {}): Obra => ({
   temporada: null,
   midiaId: null,
   pubStatus: null,
+  link: null,
   atualizadaEm: 0,
   ...campos,
 });
@@ -163,51 +164,5 @@ describe("as vezes que leu", () => {
       "começou em 01/03/2026",
       "começou em 10/01/2026 · terminou em 20/02/2026",
     ]);
-  });
-});
-
-describe("editar nome, tags e pasta", () => {
-  it("salvar fica desligado até mudar alguma coisa", () => {
-    const aoSalvar = jest.fn();
-    comTema(<EditarObra obra={obra({ tags: ["seinen"] })} aoSalvar={aoSalvar} />);
-    const salvar = screen.getByLabelText("Salvar nome, tags e pasta");
-    expect(salvar.props.accessibilityState).toEqual({ disabled: true });
-
-    fireEvent.changeText(screen.getByLabelText("Tags, separadas por vírgula"), "seinen, dark");
-    fireEvent.press(screen.getByLabelText("Salvar nome, tags e pasta"));
-    expect(aoSalvar).toHaveBeenCalledWith({ name: "Berserk", tags: ["seinen", "dark"], serie: "" });
-  });
-
-  // A pasta é o único jeito de criar uma pilha pelo app (ADR 0030).
-  it("a pasta vem preenchida, e mudar só ela já liga o salvar", () => {
-    const aoSalvar = jest.fn();
-    comTema(<EditarObra obra={obra({ serie: "Berserk" })} aoSalvar={aoSalvar} />);
-    const campo = screen.getByLabelText("Pasta ou coleção");
-    expect(campo.props.value).toBe("Berserk");
-    fireEvent.changeText(campo, "Berserk  ");
-    expect(screen.getByLabelText("Salvar nome, tags e pasta").props.accessibilityState).toEqual({
-      disabled: true,
-    });
-    fireEvent.changeText(campo, "Kentaro Miura");
-    fireEvent.press(screen.getByLabelText("Salvar nome, tags e pasta"));
-    expect(aoSalvar).toHaveBeenCalledWith({ name: "Berserk", tags: [], serie: "Kentaro Miura" });
-  });
-
-  // Editar as tags de uma obra arquivada não pode desarquivá-la sem querer.
-  it("a tag reservada não aparece no campo e não se perde ao salvar", () => {
-    const aoSalvar = jest.fn();
-    comTema(<EditarObra obra={obra({ tags: ["seinen", "_arquivada"] })} aoSalvar={aoSalvar} />);
-    expect(screen.getByLabelText("Tags, separadas por vírgula").props.value).toBe("seinen");
-    fireEvent.changeText(screen.getByLabelText("Nome da obra"), "Berserk Deluxe");
-    fireEvent.press(screen.getByLabelText("Salvar nome, tags e pasta"));
-    expect(aoSalvar).toHaveBeenCalledWith({
-      name: "Berserk Deluxe",
-      tags: ["seinen", "_arquivada"],
-      serie: "",
-    });
-  });
-
-  it("digitar a tag reservada não arquiva", () => {
-    expect(tagsParaGravar({ tags: [] }, "a, _arquivada")).toEqual(["a"]);
   });
 });

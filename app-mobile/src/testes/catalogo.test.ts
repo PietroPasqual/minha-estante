@@ -8,7 +8,7 @@ import {
   lerSerie,
   mapaDeTemporadas,
 } from "@/nucleo/catalogo/tmdb";
-import { chaveDeGenero, generosConhecidos, nomeDeGenero } from "@/nucleo/generos";
+import { aOferecer, chaveDeGenero, generosConhecidos, nomeDeGenero } from "@/nucleo/generos";
 import { criarPorteiro, segundosDeRetry } from "@/nucleo/limite";
 import vetores from "@/nucleo/vetores/catalogo.json";
 import generos from "@/nucleo/vetores/generos.json";
@@ -146,6 +146,11 @@ describe("os gêneros", () => {
       expect(chaveDeGenero(caso.entrada)).toBe(caso.saida);
     }
   );
+
+  // O que o editor oferece como tag (Passo 9h, ADR 0034).
+  it.each(generos.oferecer.map((c, i) => [i, c] as const))("aOferecer %i", (_i, caso) => {
+    expect(aOferecer(caso.generos, caso.tags)).toEqual(caso.oferecidos);
+  });
 
   it.each(generos.recusadas.map((c) => [JSON.stringify(c.entrada), c] as const))(
     "%s não é gênero",

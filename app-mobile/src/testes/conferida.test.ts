@@ -39,6 +39,7 @@ const doServidor = (n: number, campos: Partial<ObraDoServidor> = {}): ObraDoServ
   temporada: null,
   midiaId: null,
   pubStatus: "lancamento",
+  link: null,
   atualizadaEm: 1_000,
   ...campos,
 });

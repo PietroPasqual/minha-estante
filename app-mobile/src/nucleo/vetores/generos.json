@@ -1,6 +1,6 @@
 {
   "gerado_de": "app-react/src/lib/generos.js",
-  "gerado_em": "2026-09-12",
+  "gerado_em": "2026-10-01",
   "nao_reconhecidas": [],
   "canonico": {
     "acao": "Ação",
@@ -141,6 +141,82 @@
     {
       "entrada": null,
       "saida": null
+    }
+  ],
+  "oferecer": [
+    {
+      "generos": [
+        "Action",
+        "Drama",
+        "Slice of Life"
+      ],
+      "tags": [
+        "ação",
+        "seinen"
+      ],
+      "oferecidos": [
+        "Drama",
+        "Cotidiano"
+      ]
+    },
+    {
+      "generos": [
+        "Action",
+        "Ação",
+        "action"
+      ],
+      "tags": [],
+      "oferecidos": [
+        "Ação"
+      ]
+    },
+    {
+      "generos": [
+        "Fantasia",
+        "Mistério"
+      ],
+      "tags": [
+        " FANTASIA ",
+        "misterio"
+      ],
+      "oferecidos": []
+    },
+    {
+      "generos": [
+        "Dark Fantasy",
+        "Isekai"
+      ],
+      "tags": [],
+      "oferecidos": [
+        "Dark Fantasy",
+        "Isekai"
+      ]
+    },
+    {
+      "generos": [
+        "",
+        null,
+        "Romance"
+      ],
+      "tags": [
+        null,
+        ""
+      ],
+      "oferecidos": [
+        "Romance"
+      ]
+    },
+    {
+      "generos": [],
+      "tags": [
+        "x"
+      ],
+      "oferecidos": []
+    },
+    {
+      "generos": null,
+      "tags": null,
+      "oferecidos": []
     }
   ]
 }

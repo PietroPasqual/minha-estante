@@ -48,13 +48,15 @@ export type ObraDoServidor = {
   resenhaSpoiler: boolean;
   nota: string | null;
   notaPublica: boolean;
-  // Só leitura no app (Passo 9d, ADR 0030): quem preenche é a web.
+  // Editáveis no app desde o Passo 9h (ADR 0034).
   volumes: Faixa[];
   temporada: number | null;
   // O vínculo com o catálogo (ADR 0031).
   midiaId: string | null;
   // lancamento | finalizada | pausada (ADR 0032)
   pubStatus: string | null;
+  // Onde a pessoa acompanha (Passo 9h): texto livre, como na web.
+  link: string | null;
   atualizadaEm: number;
 };
 

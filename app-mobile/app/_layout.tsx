@@ -62,6 +62,7 @@ function Raiz() {
           <Stack.Screen name="sincronizacao" />
           <Stack.Screen name="obra/[id]" />
           <Stack.Screen name="obra/nova" />
+          <Stack.Screen name="obra/editar" />
           <Stack.Screen name="conta" />
           <Stack.Screen name="apagar-conta" />
         </Stack.Protected>

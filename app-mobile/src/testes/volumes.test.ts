@@ -1,6 +1,14 @@
 import {
   ROTULOS,
+  deTexto,
+  faixaDe,
+  familiaDoMapa,
+  mapaDoAggregate,
   normalizar,
+  paraTexto,
+  problemas,
+  totalDeVolumes,
+  ultimoCapitulo,
   prefixoDaTemporada,
   rotuloDe,
   seloDoVolume,
@@ -30,12 +38,57 @@ describe("o mapa de volumes responde como a web", () => {
 
   it.each(vetores.rotulos.map((c) => [String(c.tipo), c] as const))("rotuloDe: %s", (_n, caso) => {
     const r = rotuloDe(caso.tipo);
-    expect({ um: r.um, plural: r.plural, selo3: r.selo(3), selo12: r.selo(12.5) }).toEqual({
+    expect({
+      um: r.um,
+      oUm: r.oUm,
+      plural: r.plural,
+      formato: r.formato,
+      exemplo: r.exemplo,
+      selo3: r.selo(3),
+      selo12: r.selo(12.5),
+      familia: familiaDoMapa(caso.tipo),
+    }).toEqual({
       um: caso.um,
+      oUm: caso.oUm,
       plural: caso.plural,
+      formato: caso.formato,
+      exemplo: caso.exemplo,
       selo3: caso.selo3,
       selo12: caso.selo12,
+      familia: caso.familia,
     });
+  });
+});
+
+// ---------- o editor do mapa (Passo 9h, ADR 0034) ----------
+describe("o editor do mapa responde como a web", () => {
+  it.each(vetores.textos.map((c) => [JSON.stringify(c.texto), c] as const))(
+    "deTexto: %s",
+    (_t, caso) => {
+      expect(deTexto(caso.texto)).toEqual(caso.mapa);
+    }
+  );
+
+  it.each(vetores.escritos.map((c, i) => [i, c] as const))("paraTexto %i", (_i, caso) => {
+    expect(paraTexto(caso.mapa)).toBe(caso.texto);
+  });
+
+  it.each(vetores.leituras.map((c) => [c.nome, c] as const))("o que se diz de: %s", (_n, caso) => {
+    expect(totalDeVolumes(caso.mapa)).toBe(caso.total);
+    expect(ultimoCapitulo(caso.mapa)).toBe(caso.ultimo);
+    expect(problemas(caso.mapa)).toEqual(caso.problemas);
+    for (const { volume, faixa } of caso.faixas) {
+      expect(faixaDe(caso.mapa, volume)).toEqual(faixa);
+    }
+  });
+
+  it.each(vetores.agregados.map((c) => [c.nome, c] as const))("MangaDex: %s", (_n, caso) => {
+    expect(mapaDoAggregate(caso.agg)).toEqual(caso.mapa);
+  });
+
+  it("ida e volta: o texto escrito lê o mesmo mapa", () => {
+    const mapa = deTexto("1:1-4, 2:5, 3:6-9.5");
+    expect(deTexto(paraTexto(mapa))).toEqual(mapa);
   });
 });
 

@@ -55,6 +55,7 @@ describe("o que chega do servidor é dado, e não promessa", () => {
     ],
     midia_id: MIDIA,
     pub_status: "pausada",
+    link: "https://onde.leio/berserk",
     updated_at: "2026-09-30T10:00:00.000Z",
     ...extra,
   });
@@ -90,6 +91,7 @@ describe("o que chega do servidor é dado, e não promessa", () => {
         temporada: 2,
         midiaId: MIDIA,
         pubStatus: "pausada",
+        link: "https://onde.leio/berserk",
         atualizadaEm: Date.parse("2026-09-30T10:00:00.000Z"),
       },
     ]);
@@ -100,6 +102,14 @@ describe("o que chega do servidor é dado, e não promessa", () => {
   // não pede chegaria sempre vazia, e o teste de cima continuaria verde.
   it("a consulta pede exatamente as colunas que a peneira lê", () => {
     expect([...COLUNAS_DA_ESTANTE].sort()).toEqual(Object.keys(linha()).sort());
+  });
+
+  // O link é texto livre (Passo 9h): vazio, espaço ou não-texto é "sem link".
+  it("o link desce como texto, e o vazio vira null", () => {
+    for (const ruim of ["", "   ", 42, null, undefined]) {
+      expect(peneirarObras([linha({ link: ruim })], AGORA)[0]?.link).toBeNull();
+    }
+    expect(peneirarObras([linha({ link: "Netflix" })], AGORA)[0]?.link).toBe("Netflix");
   });
 
   // O CHECK do banco garante a forma; a peneira não confia (ADR 0030). Só

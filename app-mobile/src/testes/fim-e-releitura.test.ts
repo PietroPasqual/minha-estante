@@ -44,6 +44,7 @@ async function semear(campos: Record<string, unknown> = {}) {
       temporada: null,
       midiaId: null,
       pubStatus: null,
+      link: null,
       atualizadaEm: 1_000,
       ...campos,
     },

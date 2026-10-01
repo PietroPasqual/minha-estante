@@ -26,6 +26,9 @@ describe("os limites batem com os CHECK do SQL", () => {
       "obras_status_check",
       "obras_tipo_check",
       "obras_textos_check",
+      "obras_temporada_check",
+      "obras_volumes_forma_check",
+      "obras_capitulos_externos_check",
       "leituras_delta_check",
     ].filter((nome) => !restricoes[nome]);
     expect(faltando).toEqual([]);
@@ -72,6 +75,30 @@ describe("os limites batem com os CHECK do SQL", () => {
   it("o nome da pasta cabe em 200", () => {
     expect(restricoes.obras_textos_check).toContain(
       `serie is null or char_length(serie) <= ${LIMITES.pasta.maximo})`
+    );
+  });
+
+  // ---------- os campos do editor (Passo 9h, ADR 0034) ----------
+  it("link e capa cabem em 2000, como o banco", () => {
+    expect(restricoes.obras_textos_check).toContain(
+      `link is null or char_length(link) <= ${LIMITES.link.maximo})`
+    );
+    expect(restricoes.obras_textos_check).toContain(
+      `cover_url is null or char_length(cover_url) <= ${LIMITES.capa.maximo})`
+    );
+  });
+
+  it("a temporada vai de 1 a 99, e o mapa cabe em 500 faixas", () => {
+    expect(restricoes.obras_temporada_check).toContain(`temporada >= ${LIMITES.temporada.minimo}`);
+    expect(restricoes.obras_temporada_check).toContain(`temporada <= ${LIMITES.temporada.maximo}`);
+    expect(restricoes.obras_volumes_forma_check).toContain(
+      `jsonb_array_length(volumes) <= ${LIMITES.volumes.maximo}`
+    );
+  });
+
+  it("o capítulo inicial tem o mesmo teto do capítulo", () => {
+    expect(restricoes.obras_capitulos_externos_check).toContain(
+      `first_chapter <= ${LIMITES.capitulo.maximo}`
     );
   });
 

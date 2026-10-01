@@ -3,11 +3,15 @@ import { alternarArquivo, estaArquivada, filtrarObras, type Criterios } from "@/
 import { ehUuid, PREFIXO_TEMPORARIO } from "@/nucleo/ids";
 import { recusaDaResenha } from "@/nucleo/resenha";
 import {
+  conferirCapa,
   conferirCapitulo,
+  conferirLink,
   conferirNome,
   conferirNota,
   conferirPasta,
   conferirTags,
+  conferirTemporada,
+  conferirVolumes,
 } from "@/nucleo/limites";
 import {
   avisoDeStatusTravado,
@@ -23,8 +27,14 @@ import {
 } from "@/nucleo/releitura";
 import { aplicarConferida, type ResultadoDaFonte } from "@/nucleo/novidades";
 import { ehPublicacao, type Publicacao } from "@/nucleo/publicacao";
-import { TIPO_PADRAO, statusDe, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
-import { faixasDoMapa, type Faixa } from "@/nucleo/volumes";
+import {
+  NOMES_DE_TIPO,
+  TIPO_PADRAO,
+  statusDe,
+  type NomeDeStatus,
+  type NomeDeTipo,
+} from "@/nucleo/tipos";
+import { faixasDoMapa, normalizar as normalizarMapa, type Faixa } from "@/nucleo/volumes";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
 import type { BancoLocal, Fila } from "@/sync/fila";
 
@@ -54,6 +64,7 @@ export const ESQUEMA_DA_ESTANTE = [
      volumes text not null default '[]',
      midia_id text,
      pub_status text,
+     link text,
      updated_at integer not null,
      primary key (id, user_id)
    )`,
@@ -106,6 +117,8 @@ const COLUNAS_ACRESCENTADAS: readonly (readonly [string, string])[] = [
   // Passo 9f (ADR 0032): a situação da publicação — o que a conferida
   // regrava e o que decide se uma finalizada ainda é conferida.
   ["pub_status", "text"],
+  // Passo 9h (ADR 0034): onde a pessoa acompanha a obra.
+  ["link", "text"],
 ];
 
 export type Obra = {
@@ -135,6 +148,8 @@ export type Obra = {
   midiaId: string | null;
   // lancamento | finalizada | pausada; null quando o servidor não disse
   pubStatus: Publicacao | null;
+  // Texto livre, como na web; a tela só ABRE o que for endereço.
+  link: string | null;
   atualizadaEm: number;
 };
 
@@ -162,6 +177,7 @@ type LinhaDeObra = {
   volumes: string | null;
   midia_id: string | null;
   pub_status: string | null;
+  link: string | null;
   updated_at: number;
 };
 
@@ -195,8 +211,10 @@ export type Volta = {
   releituras?: string[];
 };
 
-// O que se pode mudar numa obra pela porta única.
-type CamposEditaveis = Partial<
+// O que se pode mudar numa obra pela porta única. Desde o Passo 9h (ADR
+// 0034), a obra inteira: tipo, capa, link, capítulo inicial, temporada, o
+// mapa de volumes e o vínculo com o catálogo.
+export type CamposEditaveis = Partial<
   Pick<
     Obra,
     | "chapter"
@@ -208,6 +226,13 @@ type CamposEditaveis = Partial<
     | "tags"
     | "serie"
     | "pubStatus"
+    | "tipo"
+    | "coverUrl"
+    | "link"
+    | "primeiroCapitulo"
+    | "temporada"
+    | "volumes"
+    | "midiaId"
   >
 >;
 
@@ -253,6 +278,7 @@ const paraObra = (l: LinhaDeObra): Obra => ({
   temporada: l.temporada ?? null,
   midiaId: l.midia_id ?? null,
   pubStatus: ehPublicacao(l.pub_status) ? l.pub_status : null,
+  link: l.link ?? null,
   atualizadaEm: l.updated_at,
 });
 
@@ -388,6 +414,7 @@ export function criarRepositorio(
       temporada: null,
       midiaId: ehUuid(dados.midiaId) ? (dados.midiaId as string) : null,
       pubStatus: null,
+      link: null,
       atualizadaEm: momento,
     };
 
@@ -527,6 +554,59 @@ export function criarRepositorio(
       valores.push(campos.pubStatus);
       paraBanco.pub_status = campos.pubStatus;
     }
+    // ---------- o resto da obra (Passo 9h, ADR 0034) ----------
+    // Só um dos seis tipos do `obras_tipo_check`: outro morreria na
+    // quarentena. As conferências de valor moram no `mudarCampos`.
+    if (campos.tipo !== undefined && NOMES_DE_TIPO.includes(campos.tipo)) {
+      sets.push("tipo = ?");
+      valores.push(campos.tipo);
+      paraBanco.tipo = campos.tipo;
+    }
+    // Capa e link: texto aparado, e vazio é "sem" (null), como a web.
+    if (campos.coverUrl !== undefined) {
+      const capa = campos.coverUrl?.trim() || null;
+      sets.push("cover_url = ?");
+      valores.push(capa);
+      paraBanco.cover_url = capa;
+    }
+    if (campos.link !== undefined) {
+      const link = campos.link?.trim() || null;
+      sets.push("link = ?");
+      valores.push(link);
+      paraBanco.link = link;
+    }
+    if (campos.primeiroCapitulo !== undefined) {
+      sets.push("first_chapter = ?");
+      valores.push(campos.primeiroCapitulo);
+      paraBanco.first_chapter = campos.primeiroCapitulo;
+    }
+    if (campos.temporada !== undefined) {
+      sets.push("temporada = ?");
+      valores.push(campos.temporada);
+      paraBanco.temporada = campos.temporada;
+    }
+    // O mapa é ordenado e limpo antes de gravar. No servidor, mapa vazio é
+    // null — "não tem volumes", e não "tem zero" —; no SQLite a coluna é
+    // `not null default '[]'`.
+    if (campos.volumes !== undefined) {
+      const mapa = normalizarMapa(campos.volumes).map(({ v, de, ate }) => ({
+        v: Number(v),
+        de: Number(de),
+        ate: Number(ate),
+      }));
+      sets.push("volumes = ?");
+      valores.push(JSON.stringify(mapa));
+      paraBanco.volumes = mapa.length ? mapa : null;
+    }
+    // O vínculo: só uuid, ou null para desfazer. A web nunca manda o null
+    // (trocar o tipo lá apaga o vínculo da tela, e o servidor o mantém);
+    // aqui ele sobe, e a obra deixa de apontar para a mídia de outro tipo.
+    if (campos.midiaId !== undefined) {
+      const midia = ehUuid(campos.midiaId) ? (campos.midiaId as string) : null;
+      sets.push("midia_id = ?");
+      valores.push(midia);
+      paraBanco.midia_id = midia;
+    }
     return volta ? { sets, valores, paraBanco, volta } : { sets, valores, paraBanco };
   }
 
@@ -553,7 +633,16 @@ export function criarRepositorio(
         : conferirCapitulo(campos.lastChapter, "capituloFinal")) ??
       (campos.rating === undefined ? null : conferirNota(campos.rating)) ??
       (campos.tags === undefined ? null : conferirTags(campos.tags)) ??
-      (campos.serie === undefined || campos.serie === null ? null : conferirPasta(campos.serie));
+      (campos.serie === undefined || campos.serie === null ? null : conferirPasta(campos.serie)) ??
+      (campos.primeiroCapitulo === undefined || campos.primeiroCapitulo === null
+        ? null
+        : conferirCapitulo(campos.primeiroCapitulo, "capituloInicial")) ??
+      (campos.coverUrl === undefined || campos.coverUrl === null
+        ? null
+        : conferirCapa(campos.coverUrl)) ??
+      (campos.link === undefined || campos.link === null ? null : conferirLink(campos.link)) ??
+      (campos.temporada === undefined ? null : conferirTemporada(campos.temporada)) ??
+      (campos.volumes === undefined ? null : conferirVolumes(campos.volumes));
     if (recusa) throw Object.assign(new Error(recusa.motivo), { campo: recusa.campo });
 
     const momento = agora();
@@ -1037,8 +1126,8 @@ export function criarRepositorio(
              (id, user_id, name, chapter, last_chapter, status, tipo, cover_url, favorite,
               rating, tags, serie, first_chapter, releituras, finalizacoes, created_at,
               resenha, resenha_spoiler, nota, nota_publica, temporada, volumes, midia_id,
-              pub_status, updated_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              pub_status, link, updated_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            on conflict(id, user_id) do update set
              name = excluded.name, chapter = excluded.chapter,
              last_chapter = excluded.last_chapter, status = excluded.status,
@@ -1051,7 +1140,7 @@ export function criarRepositorio(
              nota = excluded.nota, nota_publica = excluded.nota_publica,
              temporada = excluded.temporada, volumes = excluded.volumes,
              midia_id = excluded.midia_id, pub_status = excluded.pub_status,
-             updated_at = excluded.updated_at`,
+             link = excluded.link, updated_at = excluded.updated_at`,
           [
             o.id,
             userId,
@@ -1077,6 +1166,7 @@ export function criarRepositorio(
             JSON.stringify(o.volumes),
             o.midiaId,
             o.pubStatus,
+            o.link,
             o.atualizadaEm,
           ]
         );
