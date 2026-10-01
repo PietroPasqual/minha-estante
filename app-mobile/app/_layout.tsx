@@ -21,6 +21,7 @@ import { arrancar } from "@/dados/arranque";
 import { config } from "@/dados/config";
 import { aplicarEstado, obterCliente, type EstadoDoApp } from "@/dados/supabase";
 import { ProvedorDeTema, useTema } from "@/design/tema";
+import { useConferida } from "@/recursos/novidades/useConferida";
 import { useSincronizacao } from "@/sync/useSincronizacao";
 import { registrar } from "@/seguranca/logger";
 
@@ -30,6 +31,8 @@ function Raiz() {
   const { cor, nome } = useTema();
   const { userId, pronto } = useSessao();
   useSincronizacao();
+  // Passo 9f (ADR 0032): os capítulos novos, uma vez por dia.
+  useConferida(userId);
 
   if (!config.ok) {
     return (

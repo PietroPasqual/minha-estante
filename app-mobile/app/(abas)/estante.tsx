@@ -76,6 +76,8 @@ export default function Estante() {
   const userId = useUserId();
   const { width } = useWindowDimensions();
   const [todas, setTodas] = useState<Obra[]>([]);
+  // O selo 🆕 de cada obra (a conferida diária, ADR 0032).
+  const [novidades, setNovidades] = useState<Record<string, number>>({});
   const [lida, setLida] = useState(false);
   const [criterios, setCriterios] = useState<Criterios>({});
   const [modo, setModo] = useState<Modo>("lista");
@@ -98,6 +100,7 @@ export default function Estante() {
     try {
       const repo = await obterRepositorio();
       setTodas(await repo.todas(userId));
+      setNovidades(await repo.novidades(userId));
     } catch (erro) {
       registrar.erro("não foi possível ler a estante", erro);
       setAviso({ texto: "Não foi possível ler a estante deste aparelho." });
@@ -376,6 +379,7 @@ export default function Estante() {
                 aoReler={() => reler(item)}
                 aoFavoritar={() => favoritar(item)}
                 aoSegurar={() => segurar(item)}
+                novos={novidades[item.id]}
               />
             ) : modo === "grade" ? (
               <CartaoDeGrade

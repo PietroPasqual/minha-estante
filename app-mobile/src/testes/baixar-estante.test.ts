@@ -54,6 +54,7 @@ describe("o que chega do servidor é dado, e não promessa", () => {
       { v: 1, de: 1, ate: 4 },
     ],
     midia_id: MIDIA,
+    pub_status: "pausada",
     updated_at: "2026-09-30T10:00:00.000Z",
     ...extra,
   });
@@ -88,6 +89,7 @@ describe("o que chega do servidor é dado, e não promessa", () => {
         ],
         temporada: 2,
         midiaId: MIDIA,
+        pubStatus: "pausada",
         atualizadaEm: Date.parse("2026-09-30T10:00:00.000Z"),
       },
     ]);
@@ -125,6 +127,16 @@ describe("o que chega do servidor é dado, e não promessa", () => {
     expect(semMapa?.temporada).toBeNull();
     const [nulo] = peneirarObras([linha({ volumes: null, temporada: null })], AGORA);
     expect(nulo).toMatchObject({ volumes: [], temporada: null });
+  });
+
+  // A situação da publicação: só os três valores do banco (ADR 0032).
+  it("pub_status só com um dos três valores", () => {
+    for (const ruim of ["toString", "", 1, null, undefined]) {
+      expect(peneirarObras([linha({ pub_status: ruim })], AGORA)[0]?.pubStatus).toBeNull();
+    }
+    expect(peneirarObras([linha({ pub_status: "lancamento" })], AGORA)[0]?.pubStatus).toBe(
+      "lancamento"
+    );
   });
 
   // O vínculo é chave estrangeira: só uuid desce (ADR 0031).

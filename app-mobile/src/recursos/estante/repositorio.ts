@@ -21,6 +21,8 @@ import {
   semCarimbo,
   statusTravado,
 } from "@/nucleo/releitura";
+import { aplicarConferida, type ResultadoDaFonte } from "@/nucleo/novidades";
+import { ehPublicacao, type Publicacao } from "@/nucleo/publicacao";
 import { TIPO_PADRAO, statusDe, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
 import { faixasDoMapa, type Faixa } from "@/nucleo/volumes";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
@@ -51,8 +53,22 @@ export const ESQUEMA_DA_ESTANTE = [
      temporada real,
      volumes text not null default '[]',
      midia_id text,
+     pub_status text,
      updated_at integer not null,
      primary key (id, user_id)
+   )`,
+  // ---------- a conferida de capítulos novos (Passo 9f, ADR 0032) ----------
+  // Uma linha por obra conferida: o maior total já visto (`conhecido`, o
+  // "conhecidos" da web), quantos capítulos novos ainda não foram vistos
+  // (`novos`, o selo 🆕) e quando ela foi conferida — a conferida anda
+  // pelas mais antigas primeiro.
+  `create table if not exists conferidas (
+     user_id text not null,
+     obra_id text not null,
+     conhecido real,
+     novos real not null default 0,
+     conferida_em integer,
+     primary key (user_id, obra_id)
    )`,
   `create index if not exists obras_por_conta on obras (user_id, status, updated_at desc)`,
 ];
@@ -87,6 +103,9 @@ const COLUNAS_ACRESCENTADAS: readonly (readonly [string, string])[] = [
   // Passo 9e (ADR 0031): o vínculo com o catálogo. É ele que a Descobrir
   // usa para dizer "já está na sua estante".
   ["midia_id", "text"],
+  // Passo 9f (ADR 0032): a situação da publicação — o que a conferida
+  // regrava e o que decide se uma finalizada ainda é conferida.
+  ["pub_status", "text"],
 ];
 
 export type Obra = {
@@ -114,6 +133,8 @@ export type Obra = {
   volumes: Faixa[];
   temporada: number | null;
   midiaId: string | null;
+  // lancamento | finalizada | pausada; null quando o servidor não disse
+  pubStatus: Publicacao | null;
   atualizadaEm: number;
 };
 
@@ -140,6 +161,7 @@ type LinhaDeObra = {
   temporada: number | null;
   volumes: string | null;
   midia_id: string | null;
+  pub_status: string | null;
   updated_at: number;
 };
 
@@ -177,7 +199,15 @@ export type Volta = {
 type CamposEditaveis = Partial<
   Pick<
     Obra,
-    "chapter" | "status" | "favorite" | "rating" | "name" | "lastChapter" | "tags" | "serie"
+    | "chapter"
+    | "status"
+    | "favorite"
+    | "rating"
+    | "name"
+    | "lastChapter"
+    | "tags"
+    | "serie"
+    | "pubStatus"
   >
 >;
 
@@ -222,6 +252,7 @@ const paraObra = (l: LinhaDeObra): Obra => ({
   volumes: mapaDeVolumes(l.volumes),
   temporada: l.temporada ?? null,
   midiaId: l.midia_id ?? null,
+  pubStatus: ehPublicacao(l.pub_status) ? l.pub_status : null,
   atualizadaEm: l.updated_at,
 });
 
@@ -356,6 +387,7 @@ export function criarRepositorio(
       volumes: [],
       temporada: null,
       midiaId: ehUuid(dados.midiaId) ? (dados.midiaId as string) : null,
+      pubStatus: null,
       atualizadaEm: momento,
     };
 
@@ -487,6 +519,13 @@ export function criarRepositorio(
       sets.push("serie = ?");
       valores.push(serie);
       paraBanco.serie = serie;
+    }
+    // Só a conferida a mexe (Passo 9f), e só com um dos três valores do
+    // `obras_pub_status_check`: outro morreria na quarentena.
+    if (campos.pubStatus !== undefined && ehPublicacao(campos.pubStatus)) {
+      sets.push("pub_status = ?");
+      valores.push(campos.pubStatus);
+      paraBanco.pub_status = campos.pubStatus;
     }
     return volta ? { sets, valores, paraBanco, volta } : { sets, valores, paraBanco };
   }
@@ -793,6 +832,12 @@ export function criarRepositorio(
       }
 
       if (andou > 0) {
+        // Ler é ver: o selo de capítulo novo some, como o `verNovidade` que
+        // a web chama no + (ADR 0032).
+        await banco.executar(
+          "update conferidas set novos = 0 where user_id = ? and obra_id = ? and novos > 0",
+          [userId, id]
+        );
         const opId = gerarId();
         await fila.enfileirar(userId, {
           tipo: "leitura",
@@ -826,9 +871,108 @@ export function criarRepositorio(
       : { capitulo: novo, mudou: true };
   }
 
+  // ---------- a conferida de capítulos novos (Passo 9f, ADR 0032) ----------
+  // QUEM é conferida é a regra da web (`emConferida`): mangá e anime — os
+  // dois tipos com fonte boa —, fora do arquivo, lendo, ou finalizados
+  // cuja PUBLICAÇÃO continua (sem isso, a trava do status de quem acabou
+  // os capítulos nunca destravaria: `last_chapter` só cresce por aqui).
+  //
+  // QUANTAS, por rodada, é decisão do app: no máximo `limite`, as conferidas
+  // há mais tempo primeiro (as nunca conferidas antes de todas). A web
+  // confere todas de uma vez — e uma conta de produção tem 598 obras nesse
+  // recorte, que seriam 598 consultas seguidas no celular, todo dia.
+  async function alvoDaConferida(
+    userId: string,
+    limite: number
+  ): Promise<{ obras: Obra[]; conhecidos: Record<string, number> }> {
+    const linhas = await banco.todas<
+      LinhaDeObra & { conhecido: number | null; conferida_em: number | null }
+    >(
+      `select o.*, c.conhecido as conhecido, c.conferida_em as conferida_em
+         from obras o
+         left join conferidas c on c.user_id = o.user_id and c.obra_id = o.id
+        where o.user_id = ? and o.tipo in ('manga', 'anime')
+        order by c.conferida_em is not null, c.conferida_em, o.id`,
+      [userId]
+    );
+    const obras: Obra[] = [];
+    const conhecidos: Record<string, number> = {};
+    for (const l of linhas) {
+      const obra = paraObra(l);
+      const emConferida =
+        obra.status === "lendo" ||
+        (obra.status === "finalizado" && obra.pubStatus === "lancamento");
+      if (!emConferida || estaArquivada(obra)) continue;
+      obras.push(obra);
+      if (l.conhecido !== null) conhecidos[obra.id] = l.conhecido;
+      if (obras.length >= limite) break;
+    }
+    return { obras, conhecidos };
+  }
+
+  // Grava o que a conferida achou, numa transação: o total que subiu e a
+  // situação que mudou vão para a obra e para a fila (como qualquer edição,
+  // pela porta única); o selo soma ao que ainda não foi visto; e TODA obra
+  // da leva ganha a data, achando ou não — é isso que faz a próxima rodada
+  // começar pelas outras.
+  async function registrarConferida(
+    userId: string,
+    obras: readonly Obra[],
+    resultados: Readonly<Record<string, ResultadoDaFonte | null | undefined>>,
+    conhecidosAntes: Readonly<Record<string, number>>
+  ): Promise<{ comNovidade: number; atualizadas: number }> {
+    const momento = agora();
+    const { novidades, atualizar, conhecidos } = aplicarConferida(
+      obras.map((o) => ({ id: o.id, lastChapter: o.lastChapter, pubStatus: o.pubStatus })),
+      resultados,
+      conhecidosAntes
+    );
+    const porId = new Map(obras.map((o) => [o.id, o]));
+    const planos: { id: string; plano: Plano }[] = [];
+    for (const a of atualizar) {
+      const campos: CamposEditaveis = {};
+      // O total da fonte passa pelo mesmo limite do banco que a tela usa.
+      if (a.last_chapter !== undefined && !conferirCapitulo(a.last_chapter, "capituloFinal")) {
+        campos.lastChapter = a.last_chapter;
+      }
+      if (a.pub_status !== undefined && ehPublicacao(a.pub_status)) campos.pubStatus = a.pub_status;
+      if (Object.keys(campos).length) {
+        planos.push({ id: a.id, plano: planejar(porId.get(a.id) ?? null, campos, momento) });
+      }
+    }
+    await comFila(async () => {
+      for (const { id, plano } of planos) await gravar(userId, id, plano);
+      for (const o of obras) {
+        await banco.executar(
+          `insert into conferidas (user_id, obra_id, conhecido, novos, conferida_em)
+           values (?, ?, ?, ?, ?)
+           on conflict(user_id, obra_id) do update set
+             conhecido = excluded.conhecido,
+             novos = conferidas.novos + excluded.novos,
+             conferida_em = excluded.conferida_em`,
+          [userId, o.id, conhecidos[o.id] ?? null, novidades[o.id] ?? 0, momento]
+        );
+      }
+    });
+    return { comNovidade: Object.keys(novidades).length, atualizadas: planos.length };
+  }
+
+  // O selo de cada obra: quantos capítulos saíram e ainda não foram vistos.
+  async function novidades(userId: string): Promise<Record<string, number>> {
+    const linhas = await banco.todas<{ obra_id: string; novos: number }>(
+      "select obra_id, novos from conferidas where user_id = ? and novos > 0",
+      [userId]
+    );
+    return Object.fromEntries(linhas.map((l) => [l.obra_id, l.novos]));
+  }
+
   async function apagar(userId: string, id: string): Promise<void> {
     await comFila(async () => {
       await banco.executar("delete from obras where user_id = ? and id = ?", [userId, id]);
+      await banco.executar("delete from conferidas where user_id = ? and obra_id = ?", [
+        userId,
+        id,
+      ]);
       await leituras.apagarDaObra(userId, id);
       await fila.enfileirar(userId, { tipo: "delete", id });
     });
@@ -839,6 +983,7 @@ export function criarRepositorio(
   // deixou, inclusive o que ainda não subiu.
   async function limparConta(userId: string): Promise<void> {
     await banco.executar("delete from obras where user_id = ?", [userId]);
+    await banco.executar("delete from conferidas where user_id = ?", [userId]);
     await leituras.limparConta(userId);
   }
 
@@ -847,6 +992,11 @@ export function criarRepositorio(
   // não conhece, e o próximo update iria para o lugar errado.
   async function remapear(userId: string, de: string, para: string): Promise<void> {
     await banco.executar("update obras set id = ? where user_id = ? and id = ?", [
+      para,
+      userId,
+      de,
+    ]);
+    await banco.executar("update conferidas set obra_id = ? where user_id = ? and obra_id = ?", [
       para,
       userId,
       de,
@@ -887,8 +1037,8 @@ export function criarRepositorio(
              (id, user_id, name, chapter, last_chapter, status, tipo, cover_url, favorite,
               rating, tags, serie, first_chapter, releituras, finalizacoes, created_at,
               resenha, resenha_spoiler, nota, nota_publica, temporada, volumes, midia_id,
-              updated_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              pub_status, updated_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            on conflict(id, user_id) do update set
              name = excluded.name, chapter = excluded.chapter,
              last_chapter = excluded.last_chapter, status = excluded.status,
@@ -900,7 +1050,8 @@ export function criarRepositorio(
              resenha = excluded.resenha, resenha_spoiler = excluded.resenha_spoiler,
              nota = excluded.nota, nota_publica = excluded.nota_publica,
              temporada = excluded.temporada, volumes = excluded.volumes,
-             midia_id = excluded.midia_id, updated_at = excluded.updated_at`,
+             midia_id = excluded.midia_id, pub_status = excluded.pub_status,
+             updated_at = excluded.updated_at`,
           [
             o.id,
             userId,
@@ -925,6 +1076,7 @@ export function criarRepositorio(
             o.temporada,
             JSON.stringify(o.volumes),
             o.midiaId,
+            o.pubStatus,
             o.atualizadaEm,
           ]
         );
@@ -934,6 +1086,10 @@ export function criarRepositorio(
       // semana contaria capítulos de uma obra que não existe mais.
       for (const id of plano.apagar) {
         await banco.executar("delete from obras where user_id = ? and id = ?", [userId, id]);
+        await banco.executar("delete from conferidas where user_id = ? and obra_id = ?", [
+          userId,
+          id,
+        ]);
         await leituras.apagarDaObra(userId, id);
       }
 
@@ -955,6 +1111,9 @@ export function criarRepositorio(
     mudarCampos,
     mudarEmLote,
     arquivarEmLote,
+    alvoDaConferida,
+    registrarConferida,
+    novidades,
     avancar,
     reler,
     desfazer,

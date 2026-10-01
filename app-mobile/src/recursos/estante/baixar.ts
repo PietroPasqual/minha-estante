@@ -3,6 +3,7 @@ import type { Tabelas } from "@/dados/obras";
 import type { ObraDoServidor } from "@/nucleo/conciliar";
 import { ehUuid } from "@/nucleo/ids";
 import { TIPO_PADRAO } from "@/nucleo/tipos";
+import { ehPublicacao } from "@/nucleo/publicacao";
 import { faixasDoMapa } from "@/nucleo/volumes";
 
 // ---------- só o que a estante local guarda ----------
@@ -32,6 +33,7 @@ export const COLUNAS_DA_ESTANTE = [
   "temporada",
   "volumes",
   "midia_id",
+  "pub_status",
   "updated_at",
 ] as const satisfies readonly ColunaDe<"obras">[];
 
@@ -109,6 +111,8 @@ export function peneirarObras(linhas: readonly Bruta[] | null, agora: number): O
       temporada: temporadaDe(l.temporada),
       // Só uuid: é chave estrangeira, e é o que a Descobrir compara.
       midiaId: ehUuid(l.midia_id) ? l.midia_id : null,
+      // Só os três valores do banco; o resto é "não disse".
+      pubStatus: ehPublicacao(l.pub_status) ? l.pub_status : null,
       atualizadaEm: Number.isFinite(atualizadaEm) ? atualizadaEm : agora,
     });
   }

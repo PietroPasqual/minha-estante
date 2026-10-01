@@ -80,6 +80,7 @@ export function CartaoDaObra({
   aoReler,
   aoFavoritar,
   aoSegurar,
+  novos,
 }: {
   obra: Obra;
   aoAbrir: () => void;
@@ -87,11 +88,20 @@ export function CartaoDaObra({
   aoReler: () => void;
   aoFavoritar: () => void;
   aoSegurar?: () => void;
+  // capítulos que a conferida achou e ainda não foram vistos (ADR 0032)
+  novos?: number;
 }) {
   const { cor } = useTema();
   const tipo = tipoDe(obra);
   const releitura = seloDeReleitura(obra);
   const volume = seloDoVolume(obra);
+  // O texto do card da web: "🆕 3 novos". No rótulo do botão vai por
+  // extenso, porque o rótulo substitui o texto de dentro para o leitor de tela.
+  const temNovos = (novos ?? 0) > 0;
+  const seloDeNovos = temNovos ? `🆕 ${fmtChap(novos)} novo${(novos ?? 0) > 1 ? "s" : ""}` : null;
+  const novosPorExtenso = temNovos
+    ? `, ${fmtChap(novos)} ${tipo.unidadeLonga.toLowerCase()}${(novos ?? 0) > 1 ? "s" : ""} novo${(novos ?? 0) > 1 ? "s" : ""}`
+    : "";
 
   return (
     <Sombra>
@@ -107,7 +117,7 @@ export function CartaoDaObra({
           onPress={aoAbrir}
           onLongPress={aoSegurar}
           accessibilityRole="button"
-          accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}`}
+          accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}${novosPorExtenso}`}
           style={{ flex: 1, flexDirection: "row", gap: espaco.padrao }}
         >
           <Capa url={obra.coverUrl} nome={obra.name} largura={44} altura={60} />
@@ -122,6 +132,11 @@ export function CartaoDaObra({
               <SeloDeStatus obra={obra} />
               {releitura ? <SeloMiudo texto={releitura} /> : null}
               {volume ? <SeloMiudo texto={volume} /> : null}
+              {seloDeNovos ? (
+                <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 10, color: cor.red }}>
+                  {seloDeNovos}
+                </Text>
+              ) : null}
             </View>
             <Text
               style={{

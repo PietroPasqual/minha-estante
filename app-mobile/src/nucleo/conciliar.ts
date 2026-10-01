@@ -53,6 +53,8 @@ export type ObraDoServidor = {
   temporada: number | null;
   // O vínculo com o catálogo (ADR 0031).
   midiaId: string | null;
+  // lancamento | finalizada | pausada (ADR 0032)
+  pubStatus: string | null;
   atualizadaEm: number;
 };
 

@@ -43,6 +43,7 @@ async function semear(campos: Record<string, unknown> = {}) {
       volumes: [],
       temporada: null,
       midiaId: null,
+      pubStatus: null,
       atualizadaEm: 1_000,
       ...campos,
     },
@@ -290,6 +291,7 @@ describe("as colunas novas", () => {
         "temporada",
         "volumes",
         "midia_id",
+        "pub_status",
       ])
     );
     expect(await r.porId(ANA, ID)).toMatchObject({
