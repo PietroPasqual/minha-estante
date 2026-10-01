@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 2.381
-testes em 80 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 2.437
+testes em 83 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -166,9 +166,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 9i — feito em 01/10** (ADR 0035): importar a lista pública do
   AniList pelo @, com prévia (novas marcadas, as que já estão na estante à
   parte), gravação em blocos pela fila e resumo. O nome vale junto do tipo.
-  **Falta do Passo 9:** capa por câmera ou galeria e o MyAnimeList na
-  importação (dependências novas, decisão do dono), compartilhamento
-  nativo.
+- **Passo 9j — feito em 01/10** (ADR 0036): a Estante pública (Conta →
+  Compartilhar): ligar e desligar o link só de leitura, mandá-lo pela folha
+  do sistema, gerar um novo com confirmação e o aviso do link antigo. Só
+  `perfis_share`, sem fila; o token não vai ao log. **Falta do Passo 9,
+  tudo do dono:** capa por câmera ou galeria e o MyAnimeList (dependências
+  novas), publicar a pasta (feed e Passo 11), página pública de uma obra.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -218,12 +221,15 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 9j: o compartilhamento nativo (a folha do sistema, sem dependência
-nova). O teto tem 96 KiB de folga e precisa de nova conta antes do Passo 11.
+O Passo 12 (perfil, dados e configurações), começando por estatísticas,
+meta, sequência e conquistas — as regras da web por vetor, lendo a estante
+que já está no aparelho. O Passo 9 acabou o que dava sem o dono. Antes, o
+dono precisa refazer a conta do teto de tamanho: sobram 74 KiB, e o 9j, o
+menor passo de tela recente, custou 22,6 KiB.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 2.381 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 2.437 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

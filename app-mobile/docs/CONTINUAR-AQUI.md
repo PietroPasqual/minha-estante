@@ -22,8 +22,9 @@ múltipla** (seção 0.8, ADR 0030), **Passo 9e, a Descobrir e o vínculo com
 o catálogo** (seção 0.9, ADR 0031), **Passo 9f, as novidades de
 capítulo** (seção 0.10, ADR 0032), **Passo 9g, o "Para você"** (seção
 0.11, ADR 0033), **Passo 9h, editar a obra por inteiro** (seção 0.12,
-ADR 0034) e **Passo 9i, importar a lista do AniList** (seção 0.13, ADR
-0035).
+ADR 0034), **Passo 9i, importar a lista do AniList** (seção 0.13, ADR
+0035) e **Passo 9j, a estante pública pela folha do sistema** (seção 0.14,
+ADR 0036).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -291,6 +292,25 @@ Trakt (sem chave, nem a web oferece) ficaram de fora.
 
 Custou +29,3 KiB; sobram **96 KiB no Android e 97 no iOS** — o teto
 precisa de nova conta antes do Passo 11.
+
+## 0.14 O Passo 9j (01/10): a estante pública pela folha do sistema
+
+Detalhe no ADR 0036. Conta → "Compartilhar" abre a **Estante pública**, o
+`EstantePublicaCard` da web: o interruptor, o link selecionável,
+"Compartilhar" pela folha do sistema (`Share` do React Native, sem
+dependência nem permissão), "Gerar novo link" com confirmação (também com a
+estante desligada) e o aviso do link antigo. Lê e grava só `perfis_share`,
+sem fila e sem otimismo: a tela mostra o que o servidor respondeu, e relê
+depois de toda falha. O token não chega ao log (o erro sobe sem `details`;
+o logger redige `share` e `?share=`/`?lista=`). A pasta por link (zero em
+produção, e na web ela anuncia no feed) e a obra avulsa (não há página
+pública de obra) ficaram de fora.
+
+Pende do dono: a `estante_publica` entrega o **link de leitura** de cada
+obra a quem tem o token, e a página nem o usa.
+
+Custou +22,6 KiB; sobram **74 KiB nas duas plataformas** — menos que um
+passo de tela. O teto precisa de nova conta do dono antes do próximo.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -349,9 +369,9 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 01/10, ao fechar o Passo 9i: 12 rotas de tela em `app/` (sem
-contar os `_layout`), 119 arquivos de fonte em `src/` (sem teste), 80 suítes,
-**2.381 testes**, 35 ADRs, 20 vetores gerados com 20 geradores versionados.
+Medido em 01/10, ao fechar o Passo 9j: 13 rotas de tela em `app/` (sem
+contar os `_layout`), 123 arquivos de fonte em `src/` (sem teste), 83 suítes,
+**2.437 testes**, 36 ADRs, 20 vetores gerados com 20 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
 export`: iOS 4.027 KiB de bundle + 651 KiB de assets, Android 4.322 + 1.595
@@ -496,10 +516,12 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Compartilhamento nativo — recomendo como o próximo (9j)**, o último
-  pedaço do Passo 9 que não depende do dono: compartilhar uma obra ou a
-  estante pela folha do sistema (`Share` do React Native, sem dependência
-  nova), com o link público da web.
+- **O Passo 12 (perfil, dados e configurações) — recomendo como o
+  próximo**, começando pelo que lê a estante que já está no aparelho e não
+  pede dependência: estatísticas, meta, sequência e marcos, conquistas (as
+  regras da web por vetor). O Passo 9 acabou o que dava sem o dono. **Antes,
+  o teto de tamanho precisa de nova conta** (ver o ADR 0036): a folga não
+  cabe um passo de tela.
 - **O MyAnimeList na importação**: arquivo `.xml.gz`, duas dependências
   novas (`expo-document-picker` e `fflate`) — decisão do dono (ADR 0035).
 - **Capa pela câmera ou galeria**: pede `expo-image-picker` (dependência
@@ -515,7 +537,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 2.381 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 2.437 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

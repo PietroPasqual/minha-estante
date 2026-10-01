@@ -33,6 +33,9 @@
   "depois_do_passo_9f": [
     "O Passo 9f (ADR 0032: as novidades de capítulo) custou +29,6 KiB por plataforma, só JavaScript: iOS 4.658.294 bytes, Android 5.925.618, medidos numa cópia limpa. Folga de 226 KiB nas duas."
   ],
+  "depois_do_passo_9j": [
+    "O Passo 9j (ADR 0036: a estante pública pela folha do sistema) custou +22,6 KiB no iOS (+23.116 bytes) e +22,5 KiB no Android (+23.040), só JavaScript: iOS 4.813.989 bytes, Android 6.081.254, medidos numa cópia limpa. Folga de 74 KiB nas duas — menos que qualquer passo de tela desde o 9g (22 a 57 KiB). O teto precisa de nova conta do dono antes do próximo."
+  ],
   "depois_do_passo_9i": [
     "O Passo 9i (ADR 0035: importar a lista do AniList) custou +29,3 KiB por plataforma (iOS +29.964 bytes, Android +29.992), só JavaScript: iOS 4.790.873 bytes, Android 6.058.214, medidos numa cópia limpa. Folga de 97 KiB no iOS e 96 KiB no Android — ao ritmo dos últimos passos, dois ou três de tela."
   ],

@@ -50,7 +50,7 @@ dos meus commits **não** correspondem a eles.
 | 6 — autenticação | **feito** | @nick no cadastro ficou de fora (decisão registrada no ADR 0018) |
 | 7 — offline e sync | **feito** (01/10, ADR 0023) | desce `obras`, `leituras` e a meta; as outras tabelas entram com as telas que as usam |
 | 8 — shell e Pilha | **feito** (01/10, ADR 0025) | novidades de capítulo ficaram com o catálogo (Passo 9) |
-| 9 — Estante, detalhe, catálogo | **parcial** (9a a 9i feitos em 01/10, ADR 0027 a 0035) | ver seção própria abaixo |
+| 9 — Estante, detalhe, catálogo | **feito o que não depende do dono** (9a a 9j em 01/10, ADR 0027 a 0036) | ver seção própria abaixo |
 | 10 — Ler | **feito no MVP** (01/10, ADR 0024) | Live Activity e contagem viva adiadas; Firebase pendente do dono; aceite só no aparelho |
 | **11 — Social e mensagens** | **não feito** | — |
 | **12 — Perfil e configurações** | **não feito** | existe só "Conta" com sair e apagar |
@@ -139,14 +139,19 @@ nome e tags. E, no **9c (01/10, ADR 0029)**: a anotação privada
 (`obras_notas`, com "mostrar no perfil") e a resenha com spoiler. E, no
 **9d (01/10, ADR 0030)**: pastas na lista e na grade (abrir, criar pelo
 detalhe), o selo de volume e temporada, e a seleção múltipla (status,
-favoritar, arquivar em lote, pelas regras de fim, numa transação).
+favoritar, arquivar em lote, pelas regras de fim, numa transação). Do
+9e ao 9i, ver os itens abaixo e os ADR 0031 a 0035. E, no **9j (01/10, ADR
+0036)**: a estante pública pela folha do sistema — ligar, desligar,
+compartilhar e gerar um link novo.
 
 **Falta:**
-- **Publicar a pasta no perfil** (`PublicarPasta` da web) — é social.
 - **Capa por câmera ou galeria** (dependência nova, decisão do dono). A
   capa por endereço https, o mapa de volumes e temporadas, o link e o
   resto da obra entraram no 9h (ADR 0034).
-- **Compartilhamento nativo.**
+- **Publicar a pasta** (privada, por link ou no perfil) e **uma página
+  pública de obra**. A estante pública pela folha do sistema entrou no 9j
+  (ADR 0036); a pasta por link anuncia no feed na web (regra 8) e "no
+  perfil" é social (Passo 11); página de obra pede função nova no banco.
 - **A semente sozinha abrir o "Para você"** (decisão do dono, ADR 0033).
   O bloco entrou no 9g; Em alta, Populares, a ficha e o vínculo, no 9e.
 - **O aviso do sistema de capítulo novo** (Passo 13, decisão do dono). A
@@ -283,8 +288,12 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
    de tamanho, e o dono aceitou pedindo folga (hoje, o medido depois do 9e
    mais 256 KiB). O 9e (a Descobrir e o vínculo, ADR 0031), o 9f (as novidades de
    capítulo, ADR 0032), o 9g (o "Para você", ADR 0033) e o 9h (editar a
-   obra por inteiro, ADR 0034) e o 9i (importar do AniList, ADR 0035) foram
-   feitos. O próximo recomendado é o 9j (compartilhamento nativo).
+   obra por inteiro, ADR 0034), o 9i (importar do AniList, ADR 0035) e o
+   9j (a estante pública pela folha do sistema, ADR 0036) foram feitos. O
+   que sobrou do Passo 9 é do dono.
+4b. **Passo 12** — o próximo recomendado, pelo que lê a estante do
+   aparelho e não pede dependência: estatísticas, meta, sequência e marcos,
+   conquistas. Antes, o dono refaz a conta do teto de tamanho.
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.
