@@ -1,3 +1,4 @@
+import type { Pendencia } from "@/nucleo/conciliar";
 import {
   consolidar,
   marcarFalha,
@@ -244,6 +245,27 @@ export function criarFila(banco: BancoLocal, agora: () => number = Date.now) {
     ]);
   }
 
+  // ---------- o que a descida precisa saber para não pisar ----------
+  // Todas as operações da conta, com a marca de quarentena — que é o que
+  // decide se ela protege a obra ou não (ver nucleo/conciliar.ts). Sem os
+  // campos: a conciliação só precisa saber QUAL obra está em trânsito.
+  async function pendencias(userId: string): Promise<Pendencia[]> {
+    const linhas = await banco.todas<{
+      tipo: string;
+      id: string | null;
+      tmp: string | null;
+      obra_id: string | null;
+      quarentena: number;
+    }>("select tipo, id, tmp, obra_id, quarentena from fila where user_id = ?", [userId]);
+    return linhas.map((l) => ({
+      tipo: l.tipo,
+      id: l.id,
+      tmp: l.tmp,
+      obraId: l.obra_id,
+      quarentena: l.quarentena === 1,
+    }));
+  }
+
   async function diagnostico(userId: string) {
     const total = await banco.primeira<{ q: number }>(
       "select count(*) as q from fila where user_id = ?",
@@ -286,6 +308,7 @@ export function criarFila(banco: BancoLocal, agora: () => number = Date.now) {
     falhar,
     soltarNoAr,
     remapear,
+    pendencias,
     diagnostico,
     limparConta,
     tomarTrava,

@@ -1,5 +1,13 @@
+import { conciliar, type ObraDoServidor } from "@/nucleo/conciliar";
+import { ehUuid, PREFIXO_TEMPORARIO } from "@/nucleo/ids";
 import { conferirCapitulo, conferirNome, conferirNota, conferirTags } from "@/nucleo/limites";
-import { TIPO_PADRAO, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
+import {
+  ORDEM_DOS_STATUS,
+  TIPO_PADRAO,
+  statusDe,
+  type NomeDeStatus,
+  type NomeDeTipo,
+} from "@/nucleo/tipos";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
 import type { BancoLocal, Fila } from "@/sync/fila";
 
@@ -55,7 +63,7 @@ const paraObra = (l: LinhaDeObra): Obra => ({
   name: l.name,
   chapter: l.chapter,
   lastChapter: l.last_chapter,
-  status: l.status as NomeDeStatus,
+  status: statusDe(l.status),
   tipo: l.tipo as NomeDeTipo,
   coverUrl: l.cover_url,
   favorite: l.favorite === 1,
@@ -66,13 +74,26 @@ const paraObra = (l: LinhaDeObra): Obra => ({
 
 export type Filtro = { status?: NomeDeStatus | "favoritos" | "todos"; busca?: string };
 
+// ---------- o gerador de id é obrigatório, e tem de dar UUID ----------
+// Ele tinha um padrão, `Math.random().toString(36)`, e a produção usava o
+// padrão: toda leitura subia com um id que o Postgres recusa (ver
+// nucleo/ids.ts). Sem padrão, quem monta o repositório tem de escolher; e a
+// conferência abaixo faz um gerador errado estourar no primeiro toque, na
+// frente de quem testa, em vez de mandar a alteração em silêncio para a
+// quarentena.
 export function criarRepositorio(
   banco: BancoLocal,
   fila: Fila,
-  agora: () => number = Date.now,
-  novoId: () => string = () => Math.random().toString(36).slice(2)
+  agora: () => number,
+  novoId: () => string
 ) {
   const leituras = criarLeituras(banco);
+
+  const gerarId = (): string => {
+    const id = novoId();
+    if (!ehUuid(id)) throw new Error("o gerador de id do repositório não devolveu um UUID");
+    return id;
+  };
 
   async function preparar(): Promise<void> {
     for (const sql of ESQUEMA_DA_ESTANTE) await banco.executar(sql);
@@ -84,7 +105,13 @@ export function criarRepositorio(
     const valores: unknown[] = [userId];
 
     if (filtro.status === "favoritos") partes.push("favorite = 1");
-    else if (filtro.status && filtro.status !== "todos") {
+    else if (filtro.status === "lendo") {
+      // O que `statusDe` desenha como "Lendo" tem de aparecer na aba Lendo
+      // (e na Pilha, que lista a mesma coisa): um status que o app não
+      // conhece entra aqui, e não fica visível só em "Todos".
+      partes.push(`(status = ? or status not in (${ORDEM_DOS_STATUS.map(() => "?").join(", ")}))`);
+      valores.push("lendo", ...ORDEM_DOS_STATUS);
+    } else if (filtro.status && filtro.status !== "todos") {
       partes.push("status = ?");
       valores.push(filtro.status);
     }
@@ -144,7 +171,7 @@ export function criarRepositorio(
       conferirTags(dados.tags ?? []);
     if (recusa) throw Object.assign(new Error(recusa.motivo), { campo: recusa.campo });
 
-    const tmp = `tmp_${novoId()}`;
+    const tmp = `${PREFIXO_TEMPORARIO}${gerarId()}`;
     const momento = agora();
     const obra: Obra = {
       id: tmp,
@@ -315,7 +342,7 @@ export function criarRepositorio(
       await fila.enfileirar(userId, { tipo: "update", id, campos: { chapter: novo } });
 
       if (andou > 0) {
-        const opId = novoId();
+        const opId = gerarId();
         await fila.enfileirar(userId, {
           tipo: "leitura",
           id,
@@ -335,7 +362,7 @@ export function criarRepositorio(
         // ganhar um. Se um dia alguém escrever a subida do histórico, o
         // prefixo é o que diz o que não sobe.
         await leituras.registrar(userId, {
-          id: `local_${novoId()}`,
+          id: `local_${gerarId()}`,
           obraId: id,
           delta: devolver,
           createdAt: carimbo,
@@ -374,6 +401,78 @@ export function criarRepositorio(
     await leituras.remapear(userId, de, para);
   }
 
+  // ---------- o que desceu do servidor entra aqui, numa transação só ----------
+  // Ler o que está na fila, decidir e gravar são UMA coisa: separados, uma
+  // alteração enfileirada entre a decisão e a gravação seria sobrescrita
+  // pela cópia do servidor, que ainda não a tem. A rede fica FORA daqui
+  // (ver descer.ts): dentro só há SQLite, e a transação dura milissegundos.
+  //
+  // O que sai daqui não sobe: remapear, gravar e apagar a partir do
+  // servidor é o aparelho alcançando o servidor, e não uma alteração da
+  // pessoa. Nada disso vai para a fila.
+  async function receberDoServidor(
+    userId: string,
+    servidor: readonly ObraDoServidor[]
+  ): Promise<{ gravadas: number; apagadas: number; remapeadas: number; protegidas: number }> {
+    return banco.transacao(async () => {
+      const locais = await banco.todas<{ id: string }>("select id from obras where user_id = ?", [
+        userId,
+      ]);
+      const plano = conciliar(
+        servidor,
+        locais.map((l) => l.id),
+        await fila.pendencias(userId)
+      );
+
+      for (const { de, para } of plano.remapear) {
+        await remapear(userId, de, para);
+        await fila.remapear(userId, de, para);
+      }
+      for (const o of plano.gravar) {
+        await banco.executar(
+          `insert into obras
+             (id, user_id, name, chapter, last_chapter, status, tipo, cover_url, favorite,
+              rating, tags, updated_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           on conflict(id, user_id) do update set
+             name = excluded.name, chapter = excluded.chapter,
+             last_chapter = excluded.last_chapter, status = excluded.status,
+             tipo = excluded.tipo, cover_url = excluded.cover_url,
+             favorite = excluded.favorite, rating = excluded.rating,
+             tags = excluded.tags, updated_at = excluded.updated_at`,
+          [
+            o.id,
+            userId,
+            o.name,
+            o.chapter,
+            o.lastChapter,
+            o.status,
+            o.tipo,
+            o.coverUrl,
+            o.favorite ? 1 : 0,
+            o.rating,
+            JSON.stringify(o.tags),
+            o.atualizadaEm,
+          ]
+        );
+      }
+      // Apagada no servidor, as leituras dela foram junto (a chave
+      // estrangeira é `on delete cascade`). Aqui também, senão a meta da
+      // semana contaria capítulos de uma obra que não existe mais.
+      for (const id of plano.apagar) {
+        await banco.executar("delete from obras where user_id = ? and id = ?", [userId, id]);
+        await leituras.apagarDaObra(userId, id);
+      }
+
+      return {
+        gravadas: plano.gravar.length,
+        apagadas: plano.apagar.length,
+        remapeadas: plano.remapear.length,
+        protegidas: plano.protegidas,
+      };
+    });
+  }
+
   return {
     preparar,
     listar,
@@ -384,6 +483,7 @@ export function criarRepositorio(
     apagar,
     limparConta,
     remapear,
+    receberDoServidor,
     leituras,
   };
 }

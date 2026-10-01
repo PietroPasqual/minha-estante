@@ -1,5 +1,11 @@
 import { registrar } from "@/seguranca/logger";
-import { sincronizar, type Funcoes, type Sincronizacao } from "@/sync/enviar";
+import {
+  sincronizar,
+  type Descida,
+  type Funcoes,
+  type RemapearLocal,
+  type Sincronizacao,
+} from "@/sync/enviar";
 import type { Fila } from "@/sync/fila";
 import { criarPorteiro, deveSincronizar, type Ambiente, type Gatilho } from "@/sync/gatilhos";
 
@@ -9,6 +15,12 @@ export type Contexto = {
   userId: () => string | null;
   ambiente: () => Ambiente;
   processo: string;
+  // A estante local recebe o id real de cada obra que subiu (ver
+  // enviar.ts), e a descida roda na mesma trava, depois da subida. O
+  // gatilho vai junto porque é ele que decide se a descida espera o
+  // espaçamento ou vai agora (o `manual` e a sessão nova não esperam).
+  remapearLocal?: RemapearLocal;
+  descer?: (userId: string, gatilho: Gatilho) => Promise<Descida>;
 };
 
 export type Disparo = { gatilho: Gatilho; feito: boolean; porque?: string };
@@ -31,11 +43,17 @@ export function criarSincronizador(contexto: Contexto) {
     }
 
     try {
+      const userId = contexto.userId();
+      const descer = contexto.descer;
       ultimoResultado = await sincronizar(
         contexto.fila,
         contexto.funcoes,
-        contexto.userId(),
-        contexto.processo
+        userId,
+        contexto.processo,
+        {
+          remapearLocal: contexto.remapearLocal,
+          ...(descer && userId ? { descer: () => descer(userId, gatilho) } : {}),
+        }
       );
       ultimo = {
         gatilho,

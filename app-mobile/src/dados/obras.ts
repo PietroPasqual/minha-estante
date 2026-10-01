@@ -1,4 +1,4 @@
-import { COLUNAS_DO_BANCO, selecao } from "@/dados/esquema";
+import { COLUNAS_DO_BANCO } from "@/dados/esquema";
 import type { Funcoes } from "@/sync/enviar";
 
 export type Resposta<T> = { data: T | null; error: { code?: string; message?: string } | null };
@@ -36,6 +36,19 @@ export type Tabelas = {
     valor: string,
     ordem: string
   ): Promise<Resposta<Record<string, unknown>>>;
+  // ---------- uma página das linhas de UMA conta ----------
+  // O `user_id` é obrigatório e não opcional: a RLS de `obras` também
+  // entrega as obras dos AMIGOS, e uma descida sem esse filtro encheria a
+  // estante com a estante dos outros. Cursor pelo `id` (imutável), como o
+  // `lerPaginas` da web: atualizar o progresso durante a leitura não
+  // desloca as páginas.
+  pagina(
+    tabela: string,
+    colunas: string,
+    userId: string,
+    depoisDe: string | null,
+    limite: number
+  ): Promise<Resposta<Record<string, unknown>[]>>;
 };
 
 const estourar = (r: Resposta<unknown>) => {
@@ -56,9 +69,28 @@ function peneirar(tabela: keyof typeof COLUNAS_DO_BANCO, campos: Record<string, 
   return saida;
 }
 
-export function funcoesDeSync(tabelas: Tabelas, userId: string): Funcoes {
+// ---------- o dono é lido a cada envio, e não na montagem ----------
+// `useSincronizacao` monta estas funções uma vez só, ao abrir o app. Com o
+// dono passado como texto, ele ficava congelado no que existia naquele
+// instante: numa instalação nova — sem sessão ao abrir — tudo o que a
+// pessoa criasse depois de entrar subia com `user_id: ""`, que o Postgres
+// recusa como uuid inválido (22P02, quarentena na 1ª tentativa); e depois
+// de uma troca de conta subia com o id da conta ANTERIOR, que a RLS recusa
+// (42501, quarentena também). A função é perguntada na hora; sem dono, o
+// envio estoura com um erro sem código, que a fila trata como passageiro e
+// tenta de novo, em vez de condenar.
+export type Dono = string | (() => string | null);
+
+const donoDe = (dono: Dono): string => {
+  const id = typeof dono === "function" ? dono() : dono;
+  if (!id) throw new Error("sem conta: a operação espera alguém entrar");
+  return id;
+};
+
+export function funcoesDeSync(tabelas: Tabelas, dono: Dono): Funcoes {
   return {
     async criar(obra, id) {
+      const userId = donoDe(dono);
       const linha = { ...peneirar("obras", obra), user_id: userId, ...(id ? { id } : {}) };
       const r = await tabelas.inserir("obras", linha, "id");
       estourar(r);
@@ -82,7 +114,7 @@ export function funcoesDeSync(tabelas: Tabelas, userId: string): Funcoes {
       const linha = {
         ...peneirar("leituras", campos),
         obra_id: obraId,
-        user_id: userId,
+        user_id: donoDe(dono),
         ...(opId ? { id: opId } : {}),
       };
       estourar(await tabelas.inserir("leituras", linha, null));
@@ -93,7 +125,7 @@ export function funcoesDeSync(tabelas: Tabelas, userId: string): Funcoes {
     async atividade(campos, opId) {
       const linha = {
         ...peneirar("atividades", campos),
-        user_id: userId,
+        user_id: donoDe(dono),
         ...(opId ? { id: opId } : {}),
       };
       estourar(await tabelas.inserir("atividades", linha, null));
@@ -111,10 +143,17 @@ type Uma = PromiseLike<Resposta<Record<string, unknown>>>;
 
 type Ordenavel = { order(coluna: string, opcoes: { ascending: boolean }): Muitas };
 
+type Limitavel = Muitas & { limit(quantas: number): Muitas };
+
+type Filtravel = {
+  filter(coluna: string, operador: string, valor: string): Filtravel;
+  order(coluna: string, opcoes: { ascending: boolean }): Limitavel;
+};
+
 type Selecao = {
   single(): Uma;
   gte(coluna: string, valor: string): Ordenavel;
-  filter(coluna: string, operador: string, valor: string): Ordenavel;
+  filter(coluna: string, operador: string, valor: string): Filtravel;
 };
 
 type ClienteMinimo = {
@@ -171,7 +210,11 @@ export function tabelasDoSupabase(cliente: ClienteMinimo): Tabelas {
         .order(ordem, { ascending: false });
       return { data: r.data?.[0] ?? null, error: r.error };
     },
+    // `filter` pela mesma razão do `uma` logo acima.
+    async pagina(tabela, colunas, userId, depoisDe, limite) {
+      let consulta = cliente.from(tabela).select(colunas).filter("user_id", "eq", userId);
+      if (depoisDe) consulta = consulta.filter("id", "gt", depoisDe);
+      return consulta.order("id", { ascending: true }).limit(limite);
+    },
   };
 }
-
-export const COLUNAS_DA_ESTANTE = selecao("obras", "proprias");

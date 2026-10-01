@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
@@ -12,6 +12,7 @@ import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { ALVO_PADRAO } from "@/nucleo/meta";
 import { resumirSemana, type Resumo } from "@/nucleo/resumo";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
+import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { recarregarHistoria } from "@/recursos/leituras/contexto";
@@ -73,6 +74,17 @@ export default function Pilha() {
     useCallback(() => {
       void carregar().catch((erro) => registrar.erro("não foi possível montar a Pilha", erro));
     }, [carregar])
+  );
+
+  // A descida grava em segundo plano (ver recursos/estante/avisos.ts): sem
+  // ouvir, quem vem da web veria a mesa vazia até sair e voltar à aba.
+  useEffect(
+    () =>
+      ouvirEstante((dono) => {
+        if (dono !== userId) return;
+        void carregar().catch((erro) => registrar.erro("não foi possível reler a Pilha", erro));
+      }),
+    [carregar, userId]
   );
 
   const avancar = async (obra: Obra) => {

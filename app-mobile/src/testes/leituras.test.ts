@@ -5,6 +5,7 @@ import { calcularStreak } from "@/nucleo/streak";
 import { criarRepositorio } from "@/recursos/estante/repositorio";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
 import { criarFila, type BancoLocal } from "@/sync/fila";
+import { uuidDeTeste } from "@/testes/uuid-de-teste";
 
 function bancoDeTeste(): BancoLocal & { fechar(): void } {
   const db = new DatabaseSync(":memory:");
@@ -134,7 +135,7 @@ describe("o +1 alimenta a sequência sem esperar a rede", () => {
       banco,
       fila,
       () => relogio,
-      () => `id-${(n += 1)}`
+      () => uuidDeTeste((n += 1))
     );
     await fila.preparar();
     await repo.preparar();
@@ -217,7 +218,7 @@ describe("recuar o capítulo", () => {
       banco,
       fila,
       () => relogio,
-      () => `id-${(n += 1)}`
+      () => uuidDeTeste((n += 1))
     );
     await fila.preparar();
     await repo.preparar();

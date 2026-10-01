@@ -1,4 +1,6 @@
 import { decidirDespacho, ehDuplicata, type ErroBruto, type Operacao } from "@/nucleo/fila-regras";
+import { idRealDe } from "@/nucleo/ids";
+import { registrar } from "@/seguranca/logger";
 import type { Fila } from "@/sync/fila";
 
 export type Funcoes = {
@@ -16,18 +18,21 @@ export type Resultado = {
   remapeados: Record<string, string>;
 };
 
-const idRealDe = (tmp: string | null): string | null => {
-  if (!tmp) return null;
-  const resto = tmp.replace(/^tmp_/, "");
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  return uuid.test(resto) ? resto : null;
-};
+// ---------- a estante local também precisa saber o id novo ----------
+// A fila remapeava as próprias operações e ninguém avisava a estante: a
+// obra criada no app continuava `tmp_` na tela depois de subir. A partir
+// daí toda alteração nela entrava na fila com o id temporário — e era
+// ADIADA para sempre ("id-temporario"), e apagá-la era PULADO ("nunca
+// existiu"), com a obra continuando no servidor. `repo.remapear` existia e
+// tinha teste; só não tinha quem o chamasse.
+export type RemapearLocal = (userId: string, de: string, para: string) => Promise<void>;
 
 export async function despachar(
   operacoes: readonly Operacao[],
   funcoes: Funcoes,
   fila: Fila,
-  userId: string
+  userId: string,
+  remapearLocal?: RemapearLocal
 ): Promise<Resultado> {
   const remapeados: Record<string, string> = {};
   let enviados = 0;
@@ -70,6 +75,7 @@ export async function despachar(
   // Ficaria tentando para sempre, em silêncio.
   for (const [de, para] of Object.entries(remapeados)) {
     await fila.remapear(userId, de, para);
+    await remapearLocal?.(userId, de, para);
   }
   await fila.soltarNoAr(userId);
 
@@ -131,15 +137,50 @@ async function executar(
 
 export const NOME_DA_TRAVA = "sync:fila";
 
+// ---------- a descida ----------
+// Depois de subir, o app desce a estante (ver recursos/estante/descer.ts).
+// O resumo dela vai junto do resultado da subida, para a tela de
+// diagnóstico responder "por que a estante não atualizou".
+export type Descida =
+  | { feita: true; recebidas: number; gravadas: number; apagadas: number; remapeadas: number }
+  | { feita: false; porque: "espacamento" | "erro" };
+
+export type Extras = {
+  remapearLocal?: RemapearLocal;
+  descer?: () => Promise<Descida>;
+};
+
 export type Sincronizacao =
-  | { ok: true; resultado: Resultado }
-  | { ok: false; porque: "sem-conta" | "trava-ocupada" | "nada-a-fazer" };
+  | { ok: true; resultado: Resultado; descida?: Descida }
+  | { ok: false; porque: "sem-conta" | "trava-ocupada"; descida?: undefined }
+  | { ok: false; porque: "nada-a-fazer"; descida?: Descida };
+
+// ---------- descer DENTRO da trava, e depois de subir ----------
+// Fora da trava, uma subida podia concluir uma alteração entre o momento
+// em que a descida leu o servidor e o momento em que ela conciliou: a
+// operação já não estaria pendente para protegê-la, e a cópia velha do
+// servidor desfaria na tela o que a pessoa acabou de fazer. Na mesma
+// trava, a ordem é fixa — primeiro sobe, depois desce — e a descida vê o
+// servidor já com o que acabou de subir.
+//
+// Uma descida que falha não é falha da fila: ela é registrada e a subida
+// continua valendo. Deixá-la estourar faria o `ligar.ts` tratar o
+// resultado inteiro como erro do sincronizador.
+async function descerSemEstourar(descer: () => Promise<Descida>): Promise<Descida> {
+  try {
+    return await descer();
+  } catch (erro) {
+    registrar.erro("a descida da estante falhou", erro);
+    return { feita: false, porque: "erro" };
+  }
+}
 
 export async function sincronizar(
   fila: Fila,
   funcoes: Funcoes,
   userId: string | null,
-  processo: string
+  processo: string,
+  extras: Extras = {}
 ): Promise<Sincronizacao> {
   if (!userId) return { ok: false, porque: "sem-conta" };
 
@@ -148,11 +189,16 @@ export async function sincronizar(
 
   try {
     const operacoes = await fila.reivindicar(userId);
-    if (!operacoes.length) {
+    let resultado: Resultado | null = null;
+    if (operacoes.length) {
+      resultado = await despachar(operacoes, funcoes, fila, userId, extras.remapearLocal);
+    } else {
       await fila.soltarNoAr(userId);
-      return { ok: false, porque: "nada-a-fazer" };
     }
-    return { ok: true, resultado: await despachar(operacoes, funcoes, fila, userId) };
+    const descida = extras.descer ? await descerSemEstourar(extras.descer) : undefined;
+    const comDescida = descida ? { descida } : {};
+    if (!resultado) return { ok: false, porque: "nada-a-fazer", ...comDescida };
+    return { ok: true, resultado, ...comDescida };
   } finally {
     await fila.soltarTrava(NOME_DA_TRAVA, processo);
   }

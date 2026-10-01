@@ -37,6 +37,9 @@ function tabelasDeMentira(
     async desde() {
       return { data: [], error: null };
     },
+    async pagina() {
+      return { data: [], error: null };
+    },
     async apagar(tabela, id) {
       const c: Chamada = { tabela, op: "apagar", id };
       chamadas.push(c);
@@ -113,6 +116,9 @@ describe("as funções de sync", () => {
       },
       async uma() {
         return { data: null, error: null };
+      },
+      async pagina() {
+        return { data: [], error: null };
       },
     };
     await expect(funcoesDeSync(tabelas, ANA).criar?.({ name: "X" }, null)).rejects.toThrow();

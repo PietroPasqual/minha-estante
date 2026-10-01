@@ -1,3 +1,5 @@
+import * as Crypto from "expo-crypto";
+
 import { banco } from "@/dados/banco";
 import { criarRepositorio, type Repositorio } from "@/recursos/estante/repositorio";
 import { obterFila } from "@/sync/contexto";
@@ -11,7 +13,10 @@ let preparado: Promise<Repositorio> | null = null;
 // Pedir a fila aqui garante a ordem sem espalhar `preparar()` pelas telas.
 async function montar(): Promise<Repositorio> {
   const fila = await obterFila();
-  const repo = criarRepositorio(banco, fila);
+  // UUID porque é o que o banco aceita como id (ver nucleo/ids.ts). O
+  // `expo-crypto` já é dependência: é ele que dá o id de cada processo de
+  // sincronização.
+  const repo = criarRepositorio(banco, fila, Date.now, () => Crypto.randomUUID());
   await repo.preparar();
   instancia = repo;
   return repo;

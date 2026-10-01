@@ -122,6 +122,23 @@ export type NomeDeStatus = keyof typeof STATUS;
 
 export const ORDEM_DOS_STATUS = Object.keys(STATUS) as NomeDeStatus[];
 
+// ---------- status desconhecido cai em "lendo" ----------
+// Com a estante descendo do servidor, um status de uma web mais nova chega
+// antes da versão do app que o conhece — foi assim com o Dropado (ADR
+// 0022). O card desenha cor e rótulo por `tokens.status[obra.status]`, e
+// um valor fora da lista quebrava a tela inteira.
+//
+// "lendo" é a escolha do `atividadeDe` da web ("status estranho cai em
+// 'está lendo'"). O valor cru NÃO é trocado no SQLite: só a leitura o
+// interpreta, e a fila só sobe `status` quando a pessoa o muda. Uma obra
+// com status novo continua com ele no servidor. ADR 0023.
+//
+// `includes` e não `in STATUS`: `"toString" in STATUS` é verdadeiro.
+export const statusDe = (valor: unknown): NomeDeStatus =>
+  typeof valor === "string" && (ORDEM_DOS_STATUS as readonly string[]).includes(valor)
+    ? (valor as NomeDeStatus)
+    : "lendo";
+
 export const ABAS = [
   { id: "todos", label: "Todos" },
   { id: "lendo", label: "Lendo" },

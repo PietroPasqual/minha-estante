@@ -17,6 +17,7 @@ import {
   tipografia,
 } from "@/design/tokens";
 import { ABAS, fmtChap, tipoDe, type NomeDeAba } from "@/nucleo/tipos";
+import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { registrar } from "@/seguranca/logger";
@@ -51,6 +52,17 @@ export default function Estante() {
   useEffect(() => {
     void recarregar();
   }, [recarregar]);
+
+  // A descida e a troca de id gravam em segundo plano (ver
+  // recursos/estante/avisos.ts). Sem ouvir, a estante recém-descida só
+  // apareceria no próximo toque de aba ou de busca.
+  useEffect(
+    () =>
+      ouvirEstante((dono) => {
+        if (dono === userId) void recarregar();
+      }),
+    [recarregar, userId]
+  );
 
   const abrir = (obra: Obra) => router.push({ pathname: "/obra/[id]", params: { id: obra.id } });
 

@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 
 import { config } from "@/dados/config";
-import { funcoesDeSync, tabelasDoSupabase } from "@/dados/obras";
+import { tabelasDoSupabase } from "@/dados/obras";
 import { obterCliente } from "@/dados/supabase";
 import { registrar } from "@/seguranca/logger";
+import { obterRepositorio } from "@/recursos/estante/contexto";
 import { obterFila } from "@/sync/contexto";
+import { contextoDoApp } from "@/sync/doApp";
 import type { Gatilho } from "@/sync/gatilhos";
 import { criarSincronizador, type Sincronizador } from "@/sync/ligar";
 
@@ -34,13 +36,16 @@ export function useSincronizacao(): EstadoDaSync {
       let userId = data.session?.user.id ?? null;
       ambiente.current.temSessao = Boolean(userId);
 
-      sincronizador.current = criarSincronizador({
-        fila,
-        funcoes: funcoesDeSync(tabelasDoSupabase(cliente), userId ?? ""),
-        userId: () => userId,
-        ambiente: () => ({ ...ambiente.current }),
-        processo,
-      });
+      sincronizador.current = criarSincronizador(
+        contextoDoApp({
+          fila,
+          tabelas: tabelasDoSupabase(cliente),
+          repo: obterRepositorio,
+          userId: () => userId,
+          ambiente: () => ({ ...ambiente.current }),
+          processo,
+        })
+      );
 
       // ---------- a sessão restaurada é um gatilho, e o primeiro ----------
       // O app abre, lê a sessão do cofre e só então sabe de quem é a fila.

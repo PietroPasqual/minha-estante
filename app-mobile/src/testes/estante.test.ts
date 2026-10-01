@@ -3,6 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 import { ABAS, ORDEM_DOS_STATUS } from "@/nucleo/tipos";
 import { criarRepositorio, type Filtro } from "@/recursos/estante/repositorio";
 import { criarFila, type BancoLocal } from "@/sync/fila";
+import { ehUuid, idRealDe } from "@/nucleo/ids";
+import { uuidDeTeste } from "@/testes/uuid-de-teste";
 
 function bancoDeTeste(): BancoLocal & { fechar(): void } {
   const db = new DatabaseSync(":memory:");
@@ -53,7 +55,7 @@ describe("a estante local", () => {
       banco,
       fila,
       () => 1_000_000,
-      () => `id-${(contador += 1)}`
+      () => uuidDeTeste((contador += 1))
     );
     await fila.preparar();
     await repo.preparar();
@@ -88,7 +90,7 @@ describe("a estante local", () => {
       banco,
       filaQuebrada,
       () => 1_000_000,
-      () => "x"
+      () => uuidDeTeste(999)
     );
 
     await expect(repoFragil.adicionar(ANA, { name: "Nunca" })).rejects.toThrow();
@@ -112,8 +114,51 @@ describe("a estante local", () => {
     await repo.avancar(ANA, obra.id);
 
     const leitura = (await fila.pendentesDe(ANA)).find((o) => o.tipo === "leitura");
-    expect(leitura?.campos.opId).toBeTruthy();
+    // UUID, e não só "alguma coisa": o opId vira `leituras.id`, que é
+    // `uuid` no banco. Com `toBeTruthy` aqui, um id como "k2j3h4" passava
+    // no teste e voltava 22P02 do Postgres — quarentena na 1ª tentativa.
+    expect(ehUuid(leitura?.campos.opId)).toBe(true);
     expect(leitura?.campos.delta).toBe(1);
+  });
+
+  // ---------- o id que sobe é o que o banco aceita ----------
+  // Ver nucleo/ids.ts: `obras.id` é uuid, e o id nascer aqui é o que faz um
+  // insert repetido cair na chave primária em vez de duplicar a obra.
+  it("a obra nasce com tmp_ + UUID, e o id real é dedutível dele", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X" });
+    const insert = (await fila.pendentesDe(ANA)).find((o) => o.tipo === "insert");
+
+    expect(obra.id).toMatch(/^tmp_/);
+    expect(insert?.tmp).toBe(obra.id);
+    expect(ehUuid(idRealDe(obra.id))).toBe(true);
+  });
+
+  it("um gerador que não dá UUID estoura no primeiro toque, sem gravar nada", async () => {
+    const repoErrado = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => Math.random().toString(36).slice(2)
+    );
+
+    await expect(repoErrado.adicionar(ANA, { name: "Nunca" })).rejects.toThrow(/UUID/);
+    expect(await repo.listar(ANA)).toHaveLength(0);
+    expect(await fila.pendentesDe(ANA)).toHaveLength(0);
+  });
+
+  it("e no +1 também: nem o estado nem a história ficam pela metade", async () => {
+    const obra = await repo.adicionar(ANA, { name: "X", chapter: 5 });
+    await fila.limparConta(ANA);
+    const repoErrado = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => "k2j3h4"
+    );
+
+    await expect(repoErrado.avancar(ANA, obra.id)).rejects.toThrow(/UUID/);
+    expect((await repo.porId(ANA, obra.id))?.chapter).toBe(5);
+    expect(await fila.pendentesDe(ANA)).toHaveLength(0);
   });
 
   // ---------- o carimbo tem de ser ISO ----------
@@ -189,7 +234,7 @@ describe("os filtros da estante", () => {
       banco,
       fila,
       () => 1_000_000,
-      () => `id-${(contador += 1)}`
+      () => uuidDeTeste((contador += 1))
     );
     await fila.preparar();
     await repo.preparar();
@@ -253,7 +298,7 @@ describe("a estante é por conta", () => {
       banco,
       fila,
       () => 1_000_000,
-      () => `id-${(contador += 1)}`
+      () => uuidDeTeste((contador += 1))
     );
     await fila.preparar();
     await repo.preparar();
@@ -310,7 +355,7 @@ describe("cada aba da tela corresponde a um filtro real", () => {
       banco,
       fila,
       () => 1_000_000,
-      () => `id-${(contador += 1)}`
+      () => uuidDeTeste((contador += 1))
     );
     await fila.preparar();
     await repo.preparar();
@@ -346,7 +391,7 @@ describe("os campos que a tela de detalhe mexe", () => {
       banco,
       fila,
       () => 1_000_000,
-      () => `id-${(n += 1)}`
+      () => uuidDeTeste((n += 1))
     );
     await fila.preparar();
     await repo.preparar();
@@ -408,7 +453,7 @@ describe("a estante recusa o que o banco recusaria", () => {
       banco,
       fila,
       () => 1_000_000,
-      () => `id-${(n += 1)}`
+      () => uuidDeTeste((n += 1))
     );
     await fila.preparar();
     await repo.preparar();
@@ -480,7 +525,7 @@ describe("a capa vinda do catálogo", () => {
       banco,
       fila,
       () => 1_000_000,
-      () => `id-${(n += 1)}`
+      () => uuidDeTeste((n += 1))
     );
     await fila.preparar();
     await repo.preparar();
@@ -500,5 +545,72 @@ describe("a capa vinda do catálogo", () => {
     const obra = await repo.adicionar(ANA, { name: "Sem capa" });
     expect((await repo.porId(ANA, obra.id))?.coverUrl).toBe(null);
     expect((await fila.pendentesDe(ANA))[0]?.campos.cover_url).toBe(null);
+  });
+});
+
+// ---------- um status que o app não conhece (ADR 0023) ----------
+// Com a estante descendo do servidor, um status de uma web mais nova chega
+// antes da versão do app que o conhece. O card desenha pela tabela de
+// status, e um valor fora dela quebrava a tela inteira.
+describe("um status que o app não conhece", () => {
+  let banco: ReturnType<typeof bancoDeTeste>;
+  let fila: ReturnType<typeof criarFila>;
+  let repo: ReturnType<typeof criarRepositorio>;
+  const ID = uuidDeTeste(500);
+
+  beforeEach(async () => {
+    banco = bancoDeTeste();
+    let n = 0;
+    fila = criarFila(banco, () => 1_000_000);
+    repo = criarRepositorio(
+      banco,
+      fila,
+      () => 1_000_000,
+      () => uuidDeTeste((n += 1))
+    );
+    await fila.preparar();
+    await repo.preparar();
+    // Como a descida grava: o valor cru do servidor, sem interpretar.
+    await banco.executar(
+      `insert into obras (id, user_id, name, status, updated_at) values (?, ?, ?, ?, ?)`,
+      [ID, ANA, "Vinda do futuro", "abandonado", 1]
+    );
+  });
+
+  afterEach(() => banco.fechar());
+
+  it("é lido como 'lendo', que é onde a web o faz cair", async () => {
+    expect((await repo.porId(ANA, ID))?.status).toBe("lendo");
+  });
+
+  it("aparece na aba Lendo, e não só em Todos", async () => {
+    expect((await repo.listar(ANA, { status: "lendo" })).map((o) => o.id)).toEqual([ID]);
+    expect(await repo.listar(ANA, { status: "comecar" })).toHaveLength(0);
+    expect(await repo.listar(ANA, { status: "dropado" })).toHaveLength(0);
+  });
+
+  it("o valor cru continua no SQLite — só a leitura o interpreta", async () => {
+    const linha = await banco.primeira<{ status: string }>(
+      "select status from obras where id = ?",
+      [ID]
+    );
+    expect(linha?.status).toBe("abandonado");
+  });
+
+  it("mexer em outra coisa não sobe o status, e o servidor fica com o dele", async () => {
+    await repo.mudarCampos(ANA, ID, { rating: 8 });
+    const [op] = await fila.pendentesDe(ANA);
+    expect(op?.campos).toEqual({ rating: 8 });
+  });
+
+  it("o status conhecido continua sendo o que é", async () => {
+    await banco.executar("update obras set status = 'dropado' where id = ?", [ID]);
+    expect((await repo.porId(ANA, ID))?.status).toBe("dropado");
+    expect(await repo.listar(ANA, { status: "lendo" })).toHaveLength(0);
+  });
+
+  it("'toString' não é status — `in` diria que é", async () => {
+    await banco.executar("update obras set status = 'toString' where id = ?", [ID]);
+    expect((await repo.porId(ANA, ID))?.status).toBe("lendo");
   });
 });

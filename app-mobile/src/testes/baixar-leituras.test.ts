@@ -25,6 +25,7 @@ function tabelasFalsas(
     atualizar: naoUsado,
     apagar: naoUsado,
     uma: naoUsado,
+    pagina: naoUsado,
     async desde(tabela, colunas, coluna, valor) {
       pedidos.push({ tabela, colunas, coluna, valor });
       return resposta;
@@ -121,6 +122,7 @@ function paraUma(
     atualizar: naoUsado,
     apagar: naoUsado,
     desde: naoUsado,
+    pagina: naoUsado,
     async uma(tabela, colunas, coluna, valor, ordem) {
       pedidos.push({ tabela, colunas, coluna, valor, ordem });
       return resposta;
