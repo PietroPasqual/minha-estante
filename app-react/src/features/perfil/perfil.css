@@ -2483,3 +2483,68 @@
     text-shadow: var(--sombra-titulo-grande, 3px 3px 0 var(--acento));
   }
 }
+
+/* ============================================================
+   Respiro no PC
+   ============================================================
+   Pedido do dono (01/10, foto do PC): os blocos do Perfil pareciam
+   colados. Medido a 1280px, a causa é a ALÇA ("LEITOR", "TÍTULO",
+   "NO AR"): ela pende 15px para fora da borda de cima, e come esse tanto
+   do espaço entre cartões — dos 26px de vão sobravam 11px visíveis
+   entre o fim de um cartão e a etiqueta do próximo. Por dentro, a mesma
+   alça ficava a 13px da moldura do avatar.
+
+   Só a partir de 900px: no celular a tela é estreita e cada pixel de
+   respiro é uma linha de conteúdo a menos — e o `perfil-cabe-em-320`
+   guarda aquele layout. */
+@media (min-width: 900px) {
+  .perfil-topbar-row {
+    margin-bottom: 14px;
+  }
+  .perfil-page > .perfil-card {
+    margin-top: 36px;
+  }
+  /* Por dentro: a alça e a régua de cima têm de caber ANTES do
+     conteúdo, e os lados acompanham para o cartão não ficar alto e
+     apertado. */
+  .perfil-card {
+    padding: 30px 24px 22px;
+  }
+  .perfil-card.perfil-identidade {
+    padding-top: 36px;
+  }
+  /* ---------- o cabeçalho da pessoa ----------
+     Avatar, nome, @nick, selo e "Leitor desde" eram cinco peças a 6px
+     umas das outras. */
+  .perfil-hero-top {
+    gap: 22px;
+  }
+  .perfil-hero-nome {
+    margin-bottom: 10px;
+  }
+  .perfil-hero-texto .nome-com-selo.empilhado {
+    gap: 9px;
+  }
+  .perfil-badge-membro {
+    margin-top: 4px;
+  }
+}
+@media (min-width: 1200px) {
+  /* Na grade, o vão entre fileiras é o `gap`: a alça do cartão de baixo
+     pende 15px dentro dele, então a fileira ganha 10px a mais que a
+     coluna. */
+  .perfil-page {
+    row-gap: 36px;
+  }
+  /* o vão da grade já separa a barra de cima do primeiro cartão */
+  .perfil-topbar-row {
+    margin-bottom: 0;
+  }
+  .perfil-page > .perfil-card {
+    margin-top: 0;
+  }
+  .perfil-zona-corpo {
+    row-gap: 36px;
+    margin-top: 30px;
+  }
+}
